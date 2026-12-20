@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.key
+*.pem
+*.zip
+/public/index.html
+/public/game.js
+/public/lobby.js
+/public/licenses.txt
+test-build/
+/public/individual.html

@@ -1,0 +1,79 @@
+.login #game,.login #shade{visibility:hidden}
+#loader{background:linear-gradient(#071019c7,#080f19f2),url(plaza.webp) 66% center/cover}
+#loader h2{color:#fff;font-size:64px;font-style:italic}#cancel{margin-top:20px;text-decoration:none;font-size:14px;color:#ffcb49}
+#destinations button.active{background:#ffcb4924;color:var(--accent);border-radius:4px}
+#feed{position:absolute;left:var(--gap);top:calc(var(--gap) + 5.2em);display:grid;gap:4px;justify-items:start;font-size:.94em}
+#feed div,#warn{padding:.49em .88em;border-radius:4px;background:#0d1722d4;border-left:3px solid var(--accent)}
+#feed div{animation:report 5.5s ease forwards}
+@keyframes report{0%,100%{opacity:0}4%,88%{opacity:1}}
+#warn{position:absolute;left:50%;transform:translateX(-50%);top:28%;border:1px solid #ff7474;color:white;background:#871928de;font:18px Cond;letter-spacing:.07em;text-transform:uppercase}
+#blood,#optic,#fallen{position:absolute;inset:0;pointer-events:none}
+#blood{opacity:0;background:radial-gradient(ellipse at center,transparent 39%,#c908168c 85%,#86000c)}
+#optic{display:grid;place-items:center;overflow:hidden}
+#optic>div{height:88vmin;aspect-ratio:1;border-radius:50%;border:5px solid #080c0f;box-shadow:0 0 0 130vmax #030608f7,inset 0 0 22px 10px #000b;background:radial-gradient(circle,#fe4c3b 2px,#111 2px 3px,transparent 3px),linear-gradient(to right,#121518 50%,transparent 50%) center/1px 100% no-repeat,linear-gradient(#121518 50%,transparent 50%) center/100% 1px no-repeat;display:grid;place-items:center}
+#optic>div:after{content:'';height:29%;width:29%;background:repeating-linear-gradient(#121518 0 2px,transparent 2px 10%) center/10px 100% no-repeat,repeating-linear-gradient(90deg,#121518 0 2px,transparent 2px 10%) center/100% 10px no-repeat}
+#fallen{background:linear-gradient(#2c0712aa,#091119da);display:flex;align-items:center;justify-content:center;flex-direction:column;backdrop-filter:grayscale(.76);text-align:center;gap:12px}
+#fallen .tag{font:italic clamp(40px,7vw,98px)/.97 Heavy;color:#ff7060;letter-spacing:.025em}
+#who{font:clamp(22px,3vw,34px)/1.2 Cond}
+#fallen p{color:#c3ccd2}
+#delay{margin-top:22px;border:1px solid #ffffff3b;background:#141e29b5;border-radius:6px;padding:12px 25px;color:var(--accent);font:20px Cond}
+#lost .panel p{margin:18px 0 26px;line-height:1.55}
+.liveNote{margin:12px 0;color:#c5d0d5;font-size:14px}
+#leave{color:#ff857c}.footmenu #rank{color:var(--accent);border-left:1px solid #ffffff44;padding-left:13px}
+#pausemenu{padding:clamp(18px,3.8vh,34px)}
+#keylist{gap:clamp(7px,1.5vh,16px) 7px;margin:clamp(14px,2.7vh,25px) 0}
+#status{max-width:76vw;text-align:center;white-space:normal}
+#hud:has(#enter:not([hidden])) #near{display:none}
+@media(max-width:850px),(max-height:550px){
+ #enter,#tip{bottom:calc(var(--gap) + 10em)}
+ #tip{font-size:11px;white-space:normal;text-align:center;width:max-content;max-width:67vw}
+ #feed{font-size:11px;max-width:32%}
+}
+@media(pointer:coarse){
+ #tip,#feed{display:none}
+ #pad #trigger{right:23px;bottom:136px}
+ #pad #zoom,#pad #reload,#pad #jump,#pad #swap{right:107px;bottom:178px;width:43px;height:43px;font:22px Cond}
+ #pad #reload{bottom:127px}
+ #pad #jump,#pad #swap{bottom:223px;right:43px}
+ #pad #swap{bottom:230px;right:106px}
+ #joystick{bottom:132px}
+}
+@media(pointer:coarse) and (max-height:550px){
+ #joystick{left:4%;bottom:16px;width:94px;height:94px}
+ #pad #trigger{bottom:26px;right:16px;width:71px;height:71px}
+ #pad #zoom{right:93px;bottom:66px}
+ #pad #reload{right:93px;bottom:14px}
+ #pad #jump{right:25px;bottom:105px}
+ #pad #swap{right:88px;bottom:118px}
+ #status{top:26%}
+ .playing #mapbtn{top:69px}
+}
+@media(max-width:600px){
+ #enter{bottom:calc(22% + 15px)}
+ #tip{bottom:auto;top:31%}
+ #status{top:23%;font-size:11px}
+ #keylist kbd{font-size:11px}
+ #pausemenu .actions button{font-size:15px}
+}
+@media(pointer:coarse) and (min-height:551px) and (max-height:610px) and (orientation:portrait){
+ #pad #swap{right:86px;bottom:222px}
+ #pad #zoom,#pad #reload{right:98px}
+ #pad #trigger{right:12px}
+ #pad #jump{right:27px}
+}
+#optic:not([hidden])~#hud :is(#near,#tip){display:none}
+#optic>div{background:radial-gradient(circle,#fe4c3b 2px,#111 2px 3px,transparent 3px),linear-gradient(#121518,#121518) center/1px 100% no-repeat,linear-gradient(#121518,#121518) center/100% 1px no-repeat}
+#modal,#guide,#lost{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#modal .panel,#guide .panel,#lost .panel{min-width:0;min-height:0}
+@media(max-width:600px){
+ #modal .panel .close,#guide .close{top:12px;right:12px;width:34px;height:34px}
+ #guide .panel .tag{font-size:10px;letter-spacing:.14em}
+ #guidekeys{gap:9px 5px}
+ #guidekeys div{font-size:12px}
+ #guidekeys kbd{font-size:11px;padding:3px}
+ #modal #keylist{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pausemenu .tag{font-size:10px}
+ #pausemenu h2{font-size:30px}
+ #mapmenu h2{font-size:28px}
+ #modal .panel{overflow-wrap:anywhere}
+}

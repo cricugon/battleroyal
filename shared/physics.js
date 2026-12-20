@@ -1,0 +1,168 @@
+import {blocked,barrier,solid,ground,meshHeight,houses} from '../world.js'
+import {approach,underfoot,passable,x0,z0,uv,road} from './tunnel.js'
+import {inBounds} from './perimeter.js'
+import eaves from '../terrain/eaves.json'
+import obstacles from './obstacles.json'
+
+const PLAYER_RADIUS=.328
+export function canMove(p,x,z){
+  return inBounds(x,z,PLAYER_RADIUS) && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS)
+}
+
+export function floorY(p){
+  return underfoot(p,p.x,p.z)
+}
+
+// Both prediction and simulation slide along the same collision surfaces.
+// Splitting long frames prevents crossing thin fences and tunnel entrances.
+export function moveStep(p,dx,dz){
+  const n=Math.ceil(Math.hypot(dx,dz)/.12)
+  if(!Number.isFinite(n)||n>10000||!n)return false
+  const oldX=p.x,oldZ=p.z
+  for(let i=0;i<n;i++){
+    const x=p.x+dx/n, z=p.z+dz/n
+    if(dx&&canMove(p,x,p.z))p.x=x
+    if(dz&&canMove(p,p.x,z))p.z=z
+    if(approach(p.x,p.z))p.tunnel=true
+    else if((p.x-x0)**2+(p.z-z0)**2>7.64**2)p.tunnel=false
+  }
+  return p.x!==oldX || p.z!==oldZ
+}
+
+// Server only. The client already registers solid() and barrier() while
+// drawing the town. The server instead loads their captured parameters plus
+// a simplified structural mesh of the custom sites, independent of the GPU.
+// The safety overlap on each bucket is larger than one terrain sample.
+const bins=new Map(),cell=x=>Math.floor(x/8)
+let installed=false,serial=0
+function index(shape,x,z,X,Z){
+  for(let i=cell(x-.55);i<=cell(X+.55);i++)
+    for(let j=cell(z-.55);j<=cell(Z+.55);j++){
+      const k=i*1e4+j
+      if(!bins.has(k))bins.set(k,[])
+      bins.get(k).push(shape)
+    }
+}
+function tri(x,y,z,a,b,c,u,v,w){
+  index({stamp:0,x,y,z,ux:a-x,uy:b-y,uz:c-z,vx:u-x,vy:v-y,vz:w-z},
+    Math.min(x,a,u),Math.min(z,c,w),Math.max(x,a,u),Math.max(z,c,w))
+}
+function quad(x,y,z,a,b,c,u,v,w,R,S,T){
+  tri(x,y,z,a,b,c,u,v,w)
+  tri(x,y,z,u,v,w,R,S,T)
+}
+function panel(x,z,a,b,H,K){
+  quad(x,0,z,a,0,b,a,K,b,x,H,z)
+}
+function wall(x,z,X,Z,r,height){
+  // At the school the high pavement hides the lower part of the building.
+  // Break the walls into short spans, rather than levelling a steep plot.
+  const dx=X-x,dz=Z-z,len=Math.hypot(dx,dz),n=Math.ceil(len/1.44)
+  const nx=-r*dz/len,nz=r*dx/len
+  const h=(a,b)=>Math.max(meshHeight(a,b)+height,r===.118?24.26:0)
+  let a=x,b=z,H=h(a,b)
+  for(let j=1;j<=n;j++){
+    const u=x+dx*j/n,v=z+dz*j/n,K=h(u,v)
+    panel(a+nx,b+nz,u+nx,v+nz,H,K)
+    panel(a-nx,b-nz,u-nx,v-nz,H,K)
+    quad(a+nx,H,b+nz,u+nx,K,v+nz,u-nx,K,v-nz,a-nx,H,b-nz)
+    if(j===1)panel(a-nx,b-nz,a+nx,b+nz,H,H)
+    if(j===n)panel(u-nx,v-nz,u+nx,v+nz,K,K)
+    a=u;b=v;H=K
+  }
+}
+export function installObstacles(){
+  if(installed)return
+  installed=true
+  // circles = movement position/radius and optional sight-line column.
+  // segments = movement capsule endpoints/radius and wall height.
+  for(const [x,z,r,h,R] of obstacles.circles){
+    solid(x,z,r)
+    if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
+  }
+  for(const [x,z,X,Z,r,h] of obstacles.segments){
+    barrier([x,z],[X,Z],r)
+    wall(x,z,X,Z,r,h)
+  }
+  // Coordinates stored in cm with three or four (x,y,z) vertices per face.
+  for(const face of obstacles.mesh){
+    const p=face.map(v=>v*.01)
+    if(p.length===9)tri(...p)
+    else quad(...p)
+  }
+  // The other houses use the same roof triangles and survey heights as
+  // buildings.js. Walls extend below grade on the uphill side.
+  const bespoke=new Set([12,14,16,27,35,183,364,376,378])
+  for(const [i,{pts,roof}] of houses.entries()){
+    if(bespoke.has(i)||(i>=379&&i<=385))continue
+    const e=eaves[i]
+    const H=i===13?ground(-42.1,-895.61)+7.04:e.eave
+    const scale=i===13?1:(e.peak-e.eave)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
+    for(let j=0;j<pts.length;j++)panel(...pts[j],...pts[(j+1)%pts.length],H,H)
+    for(const t of roof)tri(...t.flatMap(([x,z,y])=>[x,H+y*scale,z]))
+  }
+}
+
+// Double-sided ray/triangle intersection. No dependency on rendering quality,
+// client camera frustum, or which distant objects the client has culled.
+function intersect(o,x,y,z,dx,dy,dz){
+  const a=x-o.x,c=z-o.z
+  if(o.r){
+    const A=dx*dx+dz*dz,B=a*dx+c*dz,C=a*a+c*c-o.r*o.r
+    const D=B*B-A*C
+    if(D<0||A<1e-10)return Infinity
+    const t=(-B-Math.sqrt(D))/A
+    return t>0&&y+t*dy<=o.top?t:Infinity
+  }
+  const b=y-o.y
+  const P=dy*o.vz-dz*o.vy,Q=dz*o.vx-dx*o.vz,R=dx*o.vy-dy*o.vx
+  const det=o.ux*P+o.uy*Q+o.uz*R
+  if(Math.abs(det)<1e-10)return Infinity
+  const u=(a*P+b*Q+c*R)/det
+  if(u< -1e-8||u>1.00000001)return Infinity
+  const U=b*o.uz-c*o.uy,V=c*o.ux-a*o.uz,W=a*o.uy-b*o.ux
+  const v=(dx*U+dy*V+dz*W)/det
+  if(v< -1e-8||u+v>1.00000001)return Infinity
+  const t=(o.vx*U+o.vy*V+o.vz*W)/det
+  return t>0?t:Infinity
+}
+
+function buried(x,y,z){
+  if(Math.abs(x-x0)<22&&Math.abs(z-z0)<22){
+    const [u,v]=uv(x,z)
+    if(Math.abs(v)<2.69&&u> -16&&u<19&&(Math.abs(u)>5.7||y<23.612))
+      return y<road(u,v)
+  }
+  return y<ground(x,z)
+}
+
+// The supplied direction is a unit vector. Distances use world metres.
+export function rayLimit(x,y,z,dx,dy,dz,max){
+  if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
+  let last=Infinity
+  const stamp=++serial
+  for(let t=0;;t+=.48){
+    const s=Math.min(t,max),a=x+dx*s,b=z+dz*s
+    const key=cell(a)*1e4+cell(b)
+    if(key!==last){
+      last=key
+      const nearby=bins.get(key)
+      if(nearby)for(const obj of nearby){
+        if(obj.stamp===stamp)continue
+        obj.stamp=stamp
+        const hit=intersect(obj,x,y,z,dx,dy,dz)
+        if(hit<max)max=hit
+      }
+    }
+    if(!inBounds(a,b)||buried(a,y+s*dy,b)){
+      let lo=Math.max(0,s-.48),hi=s
+      for(let j=0;j<6;j++){
+        const d=(lo+hi)*.5,A=x+dx*d,B=z+dz*d
+        if(!inBounds(A,B)||buried(A,y+d*dy,B))hi=d
+        else lo=d
+      }
+      return Math.min(max,hi)
+    }
+    if(t>=max)return max
+  }
+}

@@ -1,0 +1,97 @@
+const el=id=>document.getElementById(id)
+let current=null,register=false,pending=false,ready=false
+const displayError=text=>{el('loginError').textContent=text;el('loginError').hidden=!text}
+function select(isNew){
+ register=isNew
+ for(const [id,b] of [['signIn',!isNew],['signUp',isNew]]){
+  el(id).classList.toggle('selected',b);el(id).setAttribute('aria-pressed',String(b))
+ }
+ el('password').autocomplete=isNew?'new-password':'current-password'
+ el('password').placeholder=isNew?'Mínimo 8 caracteres':'Tu contraseña'
+ el('username').placeholder=isNew?'Elige tu nombre':'Tu nombre'
+ el('connect').firstChild.textContent=isNew?'Crear cuenta y jugar':'Entrar en partida'
+ displayError('')
+}
+function profile(data){
+ current=data
+ el('authwrap').hidden=!!data
+ el('identity').hidden=!data
+ el('authform').noValidate=!!data
+ if(data){
+  el('password').value=''
+  el('nickname').textContent=data.name
+  el('kills').textContent=data.kills
+  el('deaths').textContent=data.deaths
+  el('kd').textContent=(data.kills/Math.max(1,data.deaths)).toLocaleString('es-ES',{maximumFractionDigits:2})
+  select(false)
+ }
+}
+async function request(path,data){
+ const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
+ if(!res.headers.get('content-type')?.includes('application/json'))throw new Error('Servidor no disponible. Vuelve a intentarlo.')
+ const value=await res.json()
+ if(!res.ok)throw new Error(value.error||'No se ha podido acceder.')
+ return value
+}
+async function status(){
+ try{
+  const {players,max,archive}=await request('status')
+  el('presence').textContent=players+' / '+max+' en línea'
+  el('presence').parentElement.classList.add('live')
+  el('package').hidden=!archive
+ }catch{
+  el('presence').textContent='Sin conexión'
+  el('presence').parentElement.classList.remove('live')
+ }
+}
+const refresh=()=>request('me').then(data=>profile(data.user))
+function busy(value){
+ pending=value
+ for(let id of ['connect','signIn','signUp','logout'])el(id).disabled=value
+ el('connect').firstChild.textContent=value?'Conectando…':register?'Crear cuenta y jugar':'Entrar en partida'
+}
+el('signIn').onclick=()=>select(false)
+el('signUp').onclick=()=>select(true)
+el('visiblePass').onclick=()=>{
+ const visible=el('password').type==='password'
+ el('password').type=visible?'text':'password'
+ el('visiblePass').classList.toggle('exposed',visible)
+ el('visiblePass').setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña')
+}
+el('guidekeys').innerHTML=el('keylist').innerHTML
+el('guideBtn').onclick=()=>{el('guide').hidden=false;el('guideClose').focus()}
+el('guideClose').onclick=()=>{el('guide').hidden=true;el('guideBtn').focus()}
+el('guide').onclick=e=>{if(e.target===el('guide'))el('guideClose').click()}
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!el('guide').hidden)el('guideClose').click()})
+el('homefull').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{displayError('Usa la opción de pantalla completa de tu navegador.')}
+}
+el('logout').onclick=async()=>{
+ try{await request('logout',{});profile(null);el('authform').reset();select(false)}
+ catch(e){displayError(e.message)}
+}
+el('authform').onsubmit=async e=>{
+ e.preventDefault()
+ if(pending)return
+ busy(true);displayError('')
+ try{
+  if(!current){
+   const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
+   profile(data.user)
+  }
+  el('message').textContent='Cargando el pueblo…'
+  el('home').hidden=true
+  document.body.classList.add('loading')
+  const s=document.createElement('script')
+  s.src='game.js'
+  s.onerror=()=>{document.body.classList.remove('loading');el('home').hidden=false;displayError('Error de descarga. Vuelve a intentarlo.');busy(false)}
+  document.body.appendChild(s)
+ }catch(e){displayError(e.message==='Failed to fetch'?'No hay conexión con el servidor.':e.message);busy(false)}
+}
+const reason=sessionStorage.getItem('robledo-message')
+sessionStorage.removeItem('robledo-message')
+if(!document.fullscreenEnabled)el('homefull').hidden=true
+status();setInterval(()=>{if(!el('home').hidden)status()},6000)
+busy(true)
+refresh().catch(()=>displayError('No se pudo consultar la sesión.')).finally(()=>{busy(false);if(reason)displayError(reason)})

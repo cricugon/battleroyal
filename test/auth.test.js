@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import test from 'node:test'
+import express from 'express'
+import { MongoClient } from 'mongodb'
+import { setupAuth } from '../server/auth.js'
+
+const uri = process.env.MONGO_TEST_URI
+
+test('La API rechaza peticiones no válidas antes de consultar usuarios', async t => {
+  const app = express()
+  await setupAuth(app, { collection: () => ({ createIndex() {} }) })
+  const server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  const api = 'http://127.0.0.1:' + server.address().port + '/api/'
+  const guest = await fetch(api + 'me', { headers: { cookie: 'robledo_sid=falso' } })
+  assert.deepEqual(await guest.json(), { user: null })
+  for (const [body, status] of [
+    ['{"name":', 400],
+    [JSON.stringify({ name: 'a'.repeat(5000) }), 413],
+    [JSON.stringify({ name: 'Perfil_12', password: ' '.repeat(10) }), 400],
+    [JSON.stringify({ name: { $ne: null }, password: 'clave-inválida' }), 400]
+  ]) {
+    const response = await fetch(api + 'register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body
+    })
+    assert.equal(response.status, status)
+    assert.equal(typeof (await response.json()).error, 'string')
+  }
+})
+
+test('Usuarios, sesiones y estadísticas de MongoDB', {
+  skip: !uri && 'Define MONGO_TEST_URI para probar con una base temporal.'
+}, async t => {
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 6000 })
+  await client.connect()
+  const db = client.db('robledo_test_' + randomUUID().replaceAll('-', ''))
+  const app = express()
+  let server
+  t.after(async () => {
+    if (server) await new Promise(resolve => server.close(resolve))
+    try { await db.dropDatabase() } finally { await client.close() }
+  })
+  const auth = await setupAuth(app, db)
+  server = app.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/'
+  const credentials = { name: 'Piloto_Ñ-19', password: 'ensayo-' + randomUUID() }
+  const request = async (path, body = undefined, cookie = '') => {
+    const res = await fetch(base + path, {
+      method: path === 'me' ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify(body)
+    })
+    assert.equal(res.headers.get('cache-control'), 'no-store')
+    const json = await res.json()
+    const header = res.headers.get('set-cookie') || ''
+    return { status: res.status, header, cookie: header.split(';')[0], json, retry: res.headers.get('retry-after') }
+  }
+  const req = cookie => ({ headers: { cookie } })
+
+  assert.deepEqual((await request('me')).json, { user: null })
+  for (const body of [
+    { ...credentials, name: { $ne: null } },
+    { ...credentials, name: 'xx' },
+    { ...credentials, name: '<script>' },
+    { ...credentials, password: 'corta' },
+    { ...credentials, password: 'a'.repeat(129) },
+    { ...credentials, password: { $ne: null } }
+  ]) {
+    assert.equal((await request('register', body)).status, 400)
+  }
+  const first = await request('register', credentials)
+  assert.equal(first.status, 201)
+  const user = first.json.user
+  assert.match(user.id, /^[a-f0-9]{24}$/)
+  assert.deepEqual(user, { id: user.id, name: credentials.name, kills: 0, deaths: 0 })
+  assert.match(first.header, /HttpOnly/i)
+  assert.match(first.header, /SameSite=Lax/i)
+  assert.match(first.header, /Max-Age=604800/i)
+  assert.deepEqual(await auth.identify(req('other=y; ' + first.cookie + '; next=z')), user)
+  assert.equal(await auth.identify(req('x' + first.cookie)), null)
+  assert.equal(await auth.identify(req(first.cookie + 'x')), null)
+  const token = first.cookie.split('=')[1]
+  const stored = await db.collection('users').findOne({})
+  const session = await db.collection('sessions').findOne({})
+  assert(!JSON.stringify(stored).includes(credentials.password))
+  assert(!JSON.stringify(session).includes(token))
+  assert.equal(session._id, auth.sessionKey(req(first.cookie)))
+  const indexes = await db.collection('sessions').indexes()
+  assert(indexes.some(i => i.key.expiresAt === 1 && i.expireAfterSeconds === 0))
+
+  const lower = { ...credentials, name: credentials.name.toLowerCase() }
+  assert.equal((await request('register', lower)).status, 409)
+  const wrong = await request('login', { ...credentials, password: 'clave-errónea' })
+  assert.equal(wrong.status, 401)
+  assert.deepEqual((await request('login', { ...credentials, name: 'Desconocido-31' })).json, wrong.json)
+  await Promise.all([auth.record(user.id, 1, 0), auth.record(user.id, 1, 1)])
+  await assert.rejects(() => auth.record(user.id, -1, 0))
+  const updated = { ...user, kills: 2, deaths: 1 }
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, updated)
+
+  const revoked = []
+  auth.events.on('revoke', id => revoked.push(id))
+  const second = await request('login', lower, first.cookie)
+  assert.equal(second.status, 200)
+  assert.deepEqual(second.json.user, updated)
+  assert.notEqual(first.cookie, second.cookie)
+  assert.deepEqual(revoked, [session._id])
+  assert.equal(await auth.identify(req(first.cookie)), null)
+
+  const other = await request('login', credentials)
+  const logout = await request('logout', {}, second.cookie)
+  assert.deepEqual(logout.json, { user: null })
+  assert.equal(await auth.identify(req(second.cookie)), null)
+  assert.equal(revoked[1], auth.sessionKey(req(second.cookie)))
+  assert.deepEqual(await auth.identify(req(other.cookie)), updated)
+  await db.collection('sessions').updateOne({ _id: auth.sessionKey(req(other.cookie)) }, {
+    $set: { expiresAt: new Date(0) }
+  })
+  assert.equal(await auth.identify(req(other.cookie)), null)
+
+  let throttled
+  for (let i = 0; i < 10; i++) {
+    throttled = await request('login', { ...credentials, password: 'clave-errónea' })
+    if (throttled.status === 429) break
+  }
+  assert.equal(throttled.status, 429)
+  assert(Number(throttled.retry) > 0)
+})

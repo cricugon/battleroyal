@@ -1,0 +1,391 @@
+import {createTraffic} from './traffic.js'
+import {io} from 'socket.io-client'
+import {ready as texturesReady} from './surfaces.js'
+import {clamp,mix} from './world.js'
+import {start} from './preview.js'
+import {attachHUD,by} from './hud.js'
+import {audio,quiet,mute,bang,distant,mag,foot,ambience} from './sound.js'
+import {createBag} from './online/bag.js'
+import {createStatus} from './online/status.js'
+import {createEntities} from './online/entities.js'
+import {integrate} from './shared/motion.js'
+import {moveStep} from './shared/physics.js'
+import {inBounds} from './shared/perimeter.js'
+import {ITEMS,REACH,distance} from './shared/catalog.js'
+
+const touch=matchMedia('(pointer:coarse)').matches,canvas=by('game')
+const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+async function game(){
+ await document.fonts.ready
+ await frame()
+ await texturesReady()
+ const core=start(createTraffic),{scene,player:p,traffic}=core
+ const entities=createEntities(scene,core.soft)
+ const ui=attachHUD(p),status=createStatus()
+ const bag=createBag(by('bag'),dispatch,dismiss)
+ const socket=io({autoConnect:false})
+ const keys=new Set()
+ let me,players=[],loot=[],near=null,connected=false,leaving=false
+ let mode='initial',wasPlaying=false,locked=false,drag=null,trigger=false,ads=false,jx=0,jy=0
+ let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
+ let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
+ const active=()=>mode==='play'&&connected&&!me?.dead
+ const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
+ function input(){
+  const move=active()
+  return {right:move?clamp(jx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),-1,1):0,
+   forward:move?clamp(-jy+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),-1,1):0,
+   yaw:p.yaw,pitch:p.pitch,run:move&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92),
+   aim:move&&ads&&!!me.weapon,firing:move&&trigger}
+ }
+ function send(){
+  if(!me||!connected||!socket.connected||me.dead)return
+  socket.volatile.emit('input',input());lastSent=performance.now()
+ }
+ function dispatch(action){
+  if(connected&&socket.connected&&!me.dead)socket.emit('action',action)
+ }
+ function clear(){
+  keys.clear();trigger=ads=false;drag=null;jx=jy=0
+  by('joystick').firstElementChild.style.transform=''
+  send()
+ }
+ function tip(s=''){
+  clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0
+  tipTimer=setTimeout(()=>by('tip').style.opacity=0,4100)
+ }
+ function message(s){
+  clearTimeout(messageTimer);by('status').textContent=s;by('status').style.opacity=1
+  messageTimer=setTimeout(()=>by('status').style.opacity=0,1750)
+ }
+ function show(id){
+  mode=id
+  const playing=id==='play'
+  document.body.classList.toggle('playing',playing)
+  by('hud').hidden=!playing&&id!=='initial'
+  by('enter').hidden=id!=='initial'
+  by('bag').hidden=id!=='bag'
+  by('lost').hidden=id!=='lost'
+  by('modal').hidden=['bag','play','initial','lost'].includes(id)
+  for(const key of ['pausemenu','mapmenu','about','scores'])by(key).hidden=key!==id
+  if(!playing){
+   clear();quiet();tip()
+   if(document.pointerLockElement)document.exitPointerLock()
+  }
+  if(id==='mapmenu')ui.showMap()
+  if(id==='scores')status.scores(players,me.id)
+  if(id==='bag')bag.paint(me,near)
+ }
+ function fallback(){if(active()&&!locked)tip('Arrastra para mirar · Clic para disparar')}
+ function play(){
+  if(!connected||mode==='play')return
+  clear();show('play');audio()
+  if(!wasPlaying)tip(touch?'Desliza para mirar · Pulsa ◎ para disparar':'WASD  Moverse   ·   I  Inventario   ·   M  Mapa   ·   Esc  Menú')
+  wasPlaying=true
+  if(!touch){
+   try{canvas.requestPointerLock()?.catch(fallback)}catch{fallback()}
+  }
+ }
+ function dismiss(){
+  if(mode==='about')show('pausemenu')
+  else if(wasPlaying)play()
+  else show('initial')
+ }
+ function look(dx,dy){
+  if(!active()||Math.abs(dx)>680||Math.abs(dy)>600)return
+  const v=Number(by('sens').value)*.000205*(touch?2.36:1)/(1+aim*((ITEMS[me.weapon]?.zoom||1)-1))
+  p.yaw=(p.yaw-dx*v)%(2*Math.PI);p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
+ }
+ function shoot(){
+  if(!active())return
+  if(!me.weapon)return message(me.holstered?'Pulsa H para sacar el arma':touch?'Toca el aviso de recogida junto al arma':'Recoge un arma con E')
+  if(!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
+  dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
+  trigger=true
+  send()
+ }
+ function pickup(){if(near)dispatch({type:'pickup',id:near.id});else message('Acércate a un objeto')}
+ function heal(){
+  const item=me.bag.bandage&&(me.hp>=70||!me.bag.medkit)?'bandage':'medkit'
+  if(me.bag[item])dispatch({type:'use',item})
+  else message('No tienes curas')
+ }
+ function full(){
+  try{
+   if(document.fullscreenElement)document.exitFullscreen()
+   else document.documentElement.requestFullscreen().catch(()=>message('Pantalla completa no disponible'))
+  }catch{message('Pantalla completa no disponible')}
+ }
+ function volume(){
+  const off=mute()
+  by('sounduse').setAttribute('href',off?'#muteicon':'#soundicon')
+  by('audio').setAttribute('aria-label',off?'Activar sonido':'Silenciar')
+  message(off?'Sonido desactivado':'Sonido activado')
+ }
+ function back(){
+  if(leaving)return
+  leaving=true
+  if(!socket.connected)return location.reload()
+  socket.once('disconnect',()=>location.reload())
+  socket.emit('leave')
+  setTimeout(()=>location.reload(),600)
+ }
+ by('begin').onclick=by('resume').onclick=play
+ by('mapbtn').onclick=by('atlas').onclick=()=>show('mapmenu')
+ by('board').onclick=by('rank').onclick=()=>show('scores')
+ by('info').onclick=()=>show('about')
+ by('pause').onclick=()=>show('pausemenu')
+ by('leave').onclick=by('return').onclick=back
+ by('audio').onclick=volume;by('fullscreen').onclick=full
+ by('bagBtn').onclick=()=>show('bag');by('near').onclick=pickup
+ for(const e of document.querySelectorAll('#modal .close'))e.onclick=dismiss
+ by('modal').onclick=e=>{if(e.target===by('modal'))dismiss()}
+ if(touch)by('call').textContent='Toca para jugar'
+ document.addEventListener('pointerlockchange',()=>{
+  const now=document.pointerLockElement===canvas
+  if(!now&&locked&&mode==='play')show('pausemenu')
+  locked=now
+ })
+ document.addEventListener('pointerlockerror',fallback)
+ document.addEventListener('contextmenu',e=>e.preventDefault())
+ addEventListener('blur',()=>{if(mode==='play')show('pausemenu')})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')show('pausemenu')})
+ document.addEventListener('keydown',e=>{
+  if(!connected||e.altKey||e.ctrlKey||e.metaKey)return
+  const k=e.code
+  if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
+  if(e.repeat)return
+  if(k==='Escape'||k==='KeyP'){
+   if(mode==='play'||mode==='initial')show('pausemenu')
+   else if(!locked)dismiss()
+   return
+  }
+  if(me.dead)return
+  const panel={KeyM:'mapmenu',KeyI:'bag',Tab:'scores'}[k]
+  if(panel){if(mode===panel)dismiss();else show(panel);return}
+  if(k==='KeyV'){volume();return}
+  if(k==='KeyF'){full();return}
+  if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
+  if(!active())return
+  keys.add(k)
+  if(k==='KeyE')pickup()
+  if(k==='KeyQ')heal()
+  if(k==='KeyH'){trigger=ads=false;dispatch({type:'holster'})}
+  if(k==='KeyR')dispatch({type:'reload'})
+  if(k==='Space')dispatch({type:'jump'})
+  if(k==='Digit1'||k==='Digit2')dispatch({type:'equip',slot:k==='Digit1'?0:1})
+  send()
+ })
+ document.addEventListener('keyup',e=>{if(keys.delete(e.code))send()})
+ let mx=0,my=0,dragDist=0,enterClick=false
+ canvas.addEventListener('pointerdown',e=>{
+  enterClick=mode==='initial'
+  if(enterClick){play();return}
+  if(!active())return
+  if(e.pointerType==='touch'||!locked){
+   drag=e.pointerId;mx=e.clientX;my=e.clientY;dragDist=0
+   canvas.setPointerCapture(drag)
+   return
+  }
+ })
+ // Pointer events only report the first mouse button. Use mouse events
+ // here so the left trigger also works while holding right to aim.
+ canvas.addEventListener('mousedown',e=>{
+  if(enterClick||!active()||e.sourceCapabilities?.firesTouchEvents)return
+  if(e.button===2){ads=true;send()}
+  if(e.button===0&&(locked||ads))shoot()
+ })
+ document.addEventListener('mouseup',e=>{
+  if(e.sourceCapabilities?.firesTouchEvents)return
+  if(e.button===0)trigger=false
+  if(e.button===2)ads=false
+  send()
+ })
+ document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)})
+ document.addEventListener('pointermove',e=>{
+  if(e.pointerId!==drag||locked)return
+  const dx=e.clientX-mx,dy=e.clientY-my;mx=e.clientX;my=e.clientY
+  dragDist+=Math.hypot(dx,dy);look(dx,dy)
+ })
+ function release(e){
+  if(e.pointerId===drag){
+   drag=null
+   if(dragDist<6&&!trigger&&!ads&&e.pointerType!=='touch'&&e.button===0&&e.type==='pointerup')shoot()
+  }
+  if(e.type==='pointercancel'){trigger=ads=false;send()}
+ }
+ document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
+ const pad=by('joystick')
+ function stick(e){
+  if(!pad.hasPointerCapture(e.pointerId))return
+  const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+  const scale=1/Math.max(31,Math.hypot(x,y))
+  jx=x*scale;jy=y*scale
+  pad.firstElementChild.style.transform='translate('+jx*32+'px,'+jy*32+'px)'
+ }
+ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=stick
+ pad.onlostpointercapture=()=>{jx=jy=0;pad.firstElementChild.style.transform='';send()}
+ by('trigger').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);shoot()}
+ by('trigger').onlostpointercapture=()=>{trigger=false;send()}
+ by('zoom').onclick=()=>{ads=!ads;send()}
+ by('reload').onclick=()=>dispatch({type:'reload'})
+ by('jump').onclick=()=>dispatch({type:'jump'})
+ by('swap').onclick=()=>dispatch({type:'equip',slot:1-me.slot})
+ function closest(){
+  let best=null,score=Infinity
+  for(const l of loot){
+   const d=distance(l,me)
+   if(d>REACH||Math.abs(l.y-me.y+me.jump)>1.3)continue
+   const blocked=ITEMS[l.item].type==='weapon'&&me.weapons.every(Boolean)
+   const priority=d+(blocked?4:0)
+   if(priority<score){score=priority;best=l}
+  }
+  return best
+ }
+ function update(data){
+  const old=me
+  me=data.me;players=data.players
+  received=performance.now()
+  if(!old||me.life!==old.life){
+   const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
+   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel})
+   aim=kick=walk=sprint=hit=phase=nextStep=0
+   clear()
+  }
+  p.weapon=me.weapon
+  if(old&&!old.reload&&me.reload&&active())mag()
+  if(me.dead&&!old?.dead){
+   clear();by('who').textContent=me.by?'Te ha eliminado '+me.by:'Eliminado'
+   if(!['play','initial'].includes(mode))show('initial')
+  }
+  by('fallen').hidden=!me.dead
+  if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
+  entities.sync(players,null,me.id)
+  near=closest();status.paint(me,players,near)
+  if(mode==='bag')bag.paint(me,near)
+  if(mode==='scores')status.scores(players,me.id)
+  if(mode==='mapmenu'&&received-lastPanel>550){ui.showMap();lastPanel=received}
+ }
+ function groundLoot(list){
+  loot=list;ui.setLoot(list);entities.sync(null,list,me.id)
+  near=closest();status.paint(me,players,near)
+  if(mode==='bag')bag.paint(me,near)
+ }
+ function lost(reason,fatal=false){
+  if(leaving)return
+  connected=false;show('lost')
+  document.body.classList.remove('loading','login')
+  by('fallen').hidden=true
+  by('lostTitle').textContent=fatal?'Partida no disponible':'Reconectando…'
+  by('lostText').textContent=reason
+  if(fatal)socket.disconnect()
+ }
+ socket.on('disconnect',why=>{
+  if(mode!=='lost')lost(why==='io server disconnect'?'Se ha cerrado la conexión.':'Intentando recuperar la conexión con el servidor.',why==='io server disconnect')
+ })
+ socket.on('end',reason=>lost(reason,true))
+ socket.on('connect_error',e=>lost(socket.active?'No se ha podido contactar con el servidor. Se volverá a intentar.':e.message,!socket.active))
+ socket.on('welcome',data=>{
+  core.weather.sync(data.serverTime)
+  me=null;connected=true
+  traffic.reset();traffic.sync(data.crowd)
+  show('initial')
+  update(data);groundLoot(data.loot)
+  render(0,true)
+  document.body.classList.remove('loading','login')
+  window.ready=true
+  if(first){first=false;requestAnimationFrame(loop)}
+ })
+ socket.on('state',data=>{if(connected)update(data)})
+ socket.on('loot',list=>{if(connected)groundLoot(list)})
+ socket.on('crowd',v=>traffic.sync(v))
+ socket.on('notice',message)
+ socket.on('feed',v=>{
+  const line=document.createElement('div')
+  line.textContent=v.text||[v.killer,ITEMS[v.weapon]?.name,v.victim].join('  ·  ')
+  const feed=by('feed')
+  feed.prepend(line)
+  while(feed.children.length>4)feed.lastChild.remove()
+  setTimeout(()=>line.remove(),5500)
+ })
+ socket.on('wound',v=>{
+  by('blood').animate([{opacity:1},{opacity:0}],{duration:790})
+  if(v.damage<100)message('Te ha alcanzado '+v.by+' · −'+v.damage)
+ })
+ socket.on('shot',v=>{
+  if(!connected)return
+  entities.shot(v)
+  if(v.id===me.id){
+   if(active())bang()
+   kick=1
+   if(v.hit)hit=.24
+  }else if(active())distant(distance(v,p))
+ })
+ function predict(dt){
+  const command=input(),x=p.x,z=p.z
+  const age=Math.max(0,(performance.now()-received)*.001)
+  if(!me.dead&&age<.34){
+   const steps=Math.ceil(dt/.025)
+   for(let i=0;i<steps;i++)integrate(p,command,dt/steps)
+  }
+  // Corrections follow the same collision rules as walking. A large
+  // discrepancy (e.g. after a suspended tab) resets the local prediction.
+  const ahead=Math.min(.09,age+.027)
+  const dx=me.x+me.vx*ahead-p.x,dz=me.z+me.vz*ahead-p.z
+  const error=Math.hypot(dx,dz)
+  if(error>1.3||p.tunnel!==me.tunnel||me.dead){
+   p.x=me.x;p.z=me.z;p.vx=me.vx;p.vz=me.vz;p.tunnel=me.tunnel
+  }else if(error>.22||(!command.right&&!command.forward&&error>.014)){
+   const t=1-Math.exp(-11*dt)
+   moveStep(p,dx*t,dz*t)
+  }
+  if(Math.abs(me.jump-p.jump)>.16||(!p.vy&&me.vy)||(!me.vy&&me.jump===0)){
+   p.jump=me.jump;p.vy=me.vy
+  }
+  const moving=active()&&dt>0
+  sprint=ease(sprint,command.run&&command.forward>0&&!command.aim?1:0,10,dt)
+  aim=ease(aim,command.aim&&!me.reload?1:0,17,dt)
+  const meters=Math.min(Math.hypot(p.x-x,p.z-z),7*dt)
+  walk=ease(walk,moving&&p.jump===0?clamp(meters/dt/3.3):0,9,dt)
+  phase+=meters*(2.88-.56*sprint)
+  if(moving&&phase>nextStep&&p.jump===0){foot();nextStep=phase+Math.PI}
+ }
+ function render(dt,force=false){
+  p.zoom=1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
+  traffic.update(dt,p);entities.update(dt,p)
+  const scoped=aim>.79&&['sniper','marksman'].includes(me.weapon)
+  by('optic').hidden=!scoped
+  by('warn').hidden=inBounds(p.x,p.z,5)
+  const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
+  const hidden=!me.weapon||scoped||me.dead
+  core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump+walk*Math.sin(phase*2)*.034,hidden)
+  ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
+  if(active())ambience(traffic.agents,p.x,p.z)
+  hit-=dt;kick=Math.max(0,kick-dt*4.86)
+ }
+ let avg=.017,steps=0
+ function loop(t){
+  requestAnimationFrame(loop)
+  if(!connected)return
+  if(mode!=='play'&&t-lastTick<(mode==='initial'?33:360))return
+  const elapsed=Math.max(.001,(t-lastTick)*.001)
+  lastTick=t
+  const dt=Math.min(.145,elapsed)
+  if(active()){
+   avg=mix(avg,elapsed,.1)
+   if(++steps%55===0&&avg>.04)core.adapt(avg>.12?Math.min(.76,755/innerWidth):Math.min(.82,1270/innerWidth))
+  }
+  predict(dt);render(dt)
+ }
+ setInterval(()=>{if(connected&&performance.now()-lastSent>38)send()},25)
+ if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,stats:()=>({me,near,players,mode,locked,connected,steps,aim})}
+ // Prepare the world before joining, so the first shader compilation
+ // does not use up a player's initial protection.
+ by('message').textContent='Preparando las calles…'
+ core.render(0,0,0,0,0,0,0,1.69,true)
+ await frame()
+ by('message').textContent='Entrando en la partida…'
+ socket.connect()
+}
+game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})

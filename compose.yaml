@@ -1,0 +1,47 @@
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      MONGODB_URI: "${MONGODB_URI:-mongodb://mongo:27017/robledo}"
+      MONGODB_DB: "${MONGODB_DB:-}"
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-0}"
+      TRUST_PROXY: "${TRUST_PROXY:-0}"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [default, database]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    networks: [database]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--norc", "--eval", "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 8
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  mongo-data:

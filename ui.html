@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Robledo · Albacete | Multijugador 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%231a2025'/%3E%3Cpath d='M9 55V22L32 8l23 14v33H37V38H27v17Z' fill='%23ffcb4b'/%3E%3C/svg%3E">
+<style>STYLES</style></head>
+<body class="login">
+<canvas id="game"></canvas>
+<svg style="position:absolute;width:0;height:0"><defs>
+<symbol id="townicon" viewBox="0 0 60 60">
+<circle cx="27" cy="31" r="24" fill="#ffbf3c"/><g stroke="#212932" stroke-width="2" stroke-linejoin="round"><path fill="#fff9e9" d="M5 53V34h13V21h22v13h14v19Z"/><path fill="#27333a" d="M2 35l4-6h11v6Zm39-6h10l6 6H41ZM14 21l15-9 15 9Z"/><path d="M29 8v7m-6-5h12"/><circle cx="29" cy="28" r="4.3" fill="#fed069"/><path fill="#212932" stroke="none" d="M9 40h5v9H9zm35 0h5v9h-5zM24 53V42a5 5 0 0110 0v11Z"/><path d="M1 54h57" stroke-width="3.5"/></g></symbol>
+<symbol id="mouseicon" viewBox="0 0 24 24"><rect x="5" y="1.5" width="14" height="21" rx="7"/><path d="M5 10h14m-7-8v8"/><path d="M5 9q0-7 7-7v8H5Z" fill="currentColor"/></symbol>
+<symbol id="pauseicon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="soundicon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke-width="1"/><path d="M15.5 8a6 6 0 010 8M18 5a10 10 0 010 14"/></symbol>
+<symbol id="muteicon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke-width="1"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="expandicon" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="mapicon" viewBox="0 0 24 24"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2Zm6-2v15m6-12v15"/></symbol>
+<symbol id="pinicon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 23C10 20 3.8 13.9 3.8 9A8.2 8.2 0 0 1 20.2 9c0 4.9-6.2 11-8.2 14ZM12 5.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z"/></symbol>
+<symbol id="closeicon" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="pistol" viewBox="0 0 116 64"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M3 8h6l1-4h5v4h78l1-4h7v4h5v16h-5v4H73l-6 11H47c-6 0-7 4-9 11l-2 9 2 3H12l-2-4 9-27-1-4H7l-4-4Zm46 20-3 8h17l4-8h-9q-3 4 2 7-8-1-6-7ZM11 12v8h2v-8Zm5 0v8h2v-8Zm5 0v8h2v-8Zm5 0v8h2v-8Z"/></symbol>
+</defs></svg>
+<div id="shade"></div><div id="blood"></div><div id="optic" hidden><div></div></div>
+<div id="hud" hidden>
+<div class="brand"><svg><use href="#townicon"/></svg><div><h1>ROBLEDO</h1><div class="province">ALBACETE</div></div></div>
+<div id="north"><canvas id="bearing" width="900" height="102"></canvas><i></i></div>
+<div class="tools">
+<button id="audio" aria-label="Silenciar" title="Sonido (V)"><svg><use id="sounduse" href="#soundicon"/></svg></button>
+<button id="fullscreen" aria-label="Pantalla completa" title="Pantalla completa (F)"><svg><use href="#expandicon"/></svg></button>
+<button id="pause" aria-label="Menú y controles" title="Menú y controles (Esc)"><svg><use href="#pauseicon"/></svg></button>
+</div>
+<button id="mapbtn" aria-label="Abrir mapa (M)" title="Mapa (M)">
+<span id="radar"><canvas width="416" height="416" id="mini"></canvas></span>
+<span id="location"><strong><svg><use href="#pinicon"/></svg><span id="street">Plaza Mayor</span></strong>
+<span id="details"><kbd>M</kbd> MAPA <em></em><span id="alt">1032 m</span></span></span>
+</button>
+<div id="netstats"><button id="board" aria-label="Clasificación" title="Clasificación (Tab)"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 19v-2a7 5 0 0 1 14 0v2zM15 4a3 3 0 1 1 0 6M18 13q4 .6 4 6h-3"/></svg><span id="onlineCount">1</span></button><span id="mykills">0 bajas</span></div>
+ <div id="feed"></div><div id="protection" hidden></div>
+ <div id="vitals"><div id="nameTag"></div><div class="vital"><i>+</i><b id="hp">100</b><div><span id="hpbar"></span></div></div><div class="vital armour"><i>◆</i><b id="armor">0</b><div><span id="armorbar"></span></div></div></div>
+ <div id="gun"><div id="loadingGun"></div><div id="weaponName">Sin arma</div><div id="number"><div id="weaponImg"></div><b id="ammo">0</b><span>/</span><strong id="reserve">0</strong></div><div id="bars"></div>
+ <button id="bagBtn" title="Inventario (I)"><kbd>I</kbd><span>Inventario</span><strong id="load">0 / 16 kg</strong></button></div>
+ <button id="near" hidden><kbd>E</kbd><span id="nearIcon"></span><span id="nearLabel"></span></button>
+ <div id="warn" hidden>Límite del mapa</div>
+<div id="reticle"><i></i><i></i><i></i><i></i><b></b></div>
+<div id="hit"></div>
+<div id="enter"><button id="begin" class="primary"><svg><use href="#mouseicon"/></svg><span id="call">Clic para jugar</span></button></div>
+<div id="tip"></div><div id="status"></div>
+</div>
+<div id="pad"><div id="joystick"><span></span></div><button id="trigger" aria-label="Disparar">◎</button><button id="zoom">＋</button><button id="reload" aria-label="Recargar">R</button><button id="jump" aria-label="Saltar">↑</button><button id="swap" aria-label="Cambiar arma">⇄</button></div>
+<div class="overlay" id="bag" hidden></div>
+<div class="overlay" id="lost" hidden><section class="panel"><div class="tag">PARTIDA EN LÍNEA</div><h2 id="lostTitle">Reconectando…</h2><p id="lostText">Intentando recuperar la conexión.</p><button class="primary" id="return">Volver al inicio</button></section></div>
+<div id="fallen" hidden><div class="tag">HAS CAÍDO</div><h2 id="who"></h2><p>Has perdido tu equipo</p><div id="delay"></div></div>
+<div class="overlay" id="modal" hidden>
+<section class="panel" id="scores" hidden><div class="tag">TODOS CONTRA TODOS</div><h2>Clasificación</h2><div id="rows"></div><button class="close" aria-label="Cerrar"><svg><use href="#closeicon"/></svg></button></section>
+<section class="panel" id="pausemenu">
+ <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2 id="pausetitle">Menú de partida</h2><p class="liveNote">La partida sigue en curso mientras recorres el menú.</p>
+ <div id="keylist">
+ <div><kbd>W A S D</kbd> Moverse</div><div><kbd>Mayús</kbd> Correr</div>
+ <div><kbd>Ratón</kbd> Mirar</div><div><kbd>Espacio</kbd> Saltar</div>
+ <div><kbd>Clic izq.</kbd> Disparar</div><div><kbd>Clic der.</kbd> Apuntar</div>
+ <div><kbd>R</kbd> Recargar</div><div><kbd>H</kbd> Guardar arma</div>
+ <div><kbd>E</kbd> Recoger</div><div><kbd>I</kbd> Inventario</div>
+ <div><kbd>1 / 2</kbd> Cambiar arma</div><div><kbd>Q</kbd> Usar cura</div>
+ <div><kbd>M</kbd> Mapa</div><div><kbd>Tab</kbd> Clasificación</div>
+ <div><kbd>F</kbd> Pantalla completa</div><div><kbd>Esc</kbd> Menú</div>
+ </div>
+ <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
+ <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="leave">Salir</button></div>
+ <div class="footmenu"><button id="info">Fuentes y créditos</button><button id="rank">Clasificación</button></div>
+</section>
+<section class="panel" id="mapmenu" hidden>
+ <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2>Mapa del pueblo</h2>
+ <div class="mapbody"><div id="bigwrap"><canvas id="large" width="1180" height="1020"></canvas></div>
+ <div><h3>Ubicaciones</h3><div id="destinations"></div></div></div>
+ <div class="source">Los puntos dorados indican armas próximas. La línea roja delimita la partida. &nbsp; © Colaboradores de OpenStreetMap · Cartografía adaptada · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">ODbL</a></div>
+ <button class="close" aria-label="Cerrar mapa"><svg><use href="#closeicon"/></svg></button>
+</section>
+<section class="panel" id="about" hidden>
+<div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2>Fuentes</h2>
+<p>Recreación 3D del núcleo urbano y sus alrededores. Las alturas, los cerramientos, las fachadas y el mobiliario son aproximados. El paisaje representa el verano. Los personajes son ficticios.</p>
+<p>Calles y contornos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Colaboradores de OpenStreetMap</a>, ODbL. Parcelas, plantas y colores aproximados a partir de datos y fotografías de la Dirección General del Catastro, Ministerio de Hacienda.</p>
+<p>Relieve, ortofoto, vegetación y alturas adaptados de MDT05, PNOA-MA y PNOA-LiDAR © Instituto Geográfico Nacional (IGN), <a target="_blank" rel="noopener" href="https://www.scne.es/">scne.es</a>, CC BY 4.0.</p>
+<p>Referencias visuales de Google Maps y Street View (2014 y 2025), la <a href="https://robledo.es/galeria/" target="_blank" rel="noopener">galería municipal</a>, Wikimedia Commons y VerPueblos.</p>
+<p>Texturas de <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> (CC0) · Three.js · Earcut · Tipografías Barlow y Barlow Condensed.</p>
+<button class="close" aria-label="Volver"><svg><use href="#closeicon"/></svg></button>
+</section>
+</div>
+<div id="loader"><svg><use href="#townicon"/></svg><h2>Robledo</h2><p id="message">Cargando el pueblo…</p><div></div><a id="cancel" href="./">Volver al inicio</a></div>
+LOBBY_MARKUP
+<script src="lobby.js"></script>
+</body></html>

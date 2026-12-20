@@ -1,0 +1,92 @@
+# Robledo en línea
+
+## Desplegar en Render + MongoDB Atlas
+
+El proyecto incluye `render.yaml` para ejecutar el servidor Node en Render y desplegar automáticamente los cambios de GitHub. Sigue la [guía de despliegue](DEPLOY_RENDER.md) para conectar el repositorio y configurar MongoDB Atlas.
+
+Juego 3D de navegador para una sala de hasta 24 jugadores. La partida compartida sigue en marcha al abrir los menús. El modo individual es independiente y se puede descargar desde su menú.
+
+## Arranque rápido con Docker
+
+Descomprime el ZIP en una carpeta y abre una terminal en la carpeta que contiene `compose.yaml`. Con Docker y el complemento Docker Compose instalados, ejecuta
+
+```sh
+docker compose up --build -d
+docker compose ps
+```
+
+La primera compilación descarga las imágenes y los paquetes de npm. Cuando ambos servicios estén en estado `healthy`, abre [http://localhost:3000](http://localhost:3000) en el equipo servidor.
+
+Para jugar en la misma red, cada invitado abre la dirección IP privada del equipo servidor con el puerto 3000 en su navegador. Por ejemplo, si el equipo tiene la IP 192.168.1.50, la dirección es `http://192.168.1.50:3000`. Autoriza el tráfico TCP de ese puerto en la red local de confianza. Cada jugador debe pulsar **Crear cuenta** y elegir un nombre diferente. Una misma cuenta solo puede ocupar una plaza. Usa contraseñas exclusivas del juego.
+
+- El archivo `.env` es opcional. Para cambiar el puerto, copia `.env.example` a `.env`, cambia `PORT` y vuelve a ejecutar el comando de inicio.
+- Para ver el diagnóstico del servicio, abre `/health` o usa `docker compose logs -f app`. El número de jugadores conectados está en `/api/status`.
+- Para detenerlo usa `docker compose down`. Las cuentas y las estadísticas se conservan en el volumen de MongoDB. Evita la opción `-v` si quieres conservar los datos.
+- La aplicación usa Node.js 22. MongoDB 8 está en una red interna de Docker, sin puerto publicado en el equipo. El servidor no necesita claves de Google ni acceso a servicios cartográficos en ejecución.
+
+## Arranque directo con Node.js
+
+El ZIP contiene una compilación lista para usar. Con Node.js 22 o superior y MongoDB local en el puerto 27017, ejecuta en la carpeta del juego
+
+```sh
+npm ci --omit=dev
+npm start
+```
+
+Si usas otra base de datos, define `MONGODB_URI` en el entorno del proceso. Por defecto es `mongodb://127.0.0.1:27017/robledo`. También puedes definir `MONGODB_DB` para cambiar el nombre de la base, `PORT` para el puerto HTTP y `HOST` para la dirección de escucha. El inicio directo con npm lee las variables del sistema. Con un archivo .env ya preparado puedes ejecutar `node --env-file=.env dist/server.mjs`.
+
+## Acceso desde Internet
+
+La configuración de inicio está pensada para una red de confianza. En HTTP las credenciales se transmiten sin cifrado. Para jugar por Internet, instala el servidor en un equipo accesible para todos y usa HTTPS y un proxy inverso. Sirve la página, /api/ y /socket.io/ bajo el mismo origen. El proxy debe reenviar las cabeceras Host, X-Forwarded-Proto y X-Forwarded-For, permitir la actualización a WebSocket y mantener un tiempo de espera superior a 30 segundos. Mantén el sondeo HTTP disponible como alternativa.
+
+En una instalación con un solo proxy de confianza, limita el acceso a la aplicación a ese proxy, por ejemplo publicando en Compose `127.0.0.1:3000:3000` si el proxy corre en el mismo equipo. Configura `PUBLIC_ORIGIN=https://juego.ejemplo.es` con tu dominio real, `COOKIE_SECURE=1` y `TRUST_PROXY=1`. No expongas MongoDB a Internet. Para una base externa, usa autenticación y permisos restringidos a la base del juego. Protege las credenciales y haz copias del volumen. El registro del juego está abierto a quien pueda llegar a la web.
+
+Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una cookie HttpOnly de siete días y el servidor solo guarda la huella de cada token. Hay límites de solicitudes e intentos de acceso. Para un grupo de más de 18 jugadores que se registran desde una misma IP en menos de un minuto, respeta la espera que indique la aplicación.
+
+## Cómo jugar
+
+| Acción | Control |
+|---|---|
+| Moverse, correr y saltar | W A S D, Mayús y Espacio |
+| Mirar, disparar y apuntar | Ratón, botón izquierdo y botón derecho |
+| Recoger el objeto próximo | E |
+| Inventario, equipar protección y soltar objetos | I |
+| Usar una cura | Q |
+| Cambiar arma, recargar y guardar o sacar el arma | 1 o 2, R y H |
+| Mapa y clasificación de la partida | M y Tab |
+| Menú, sonido y pantalla completa | Esc, V y F |
+
+Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si el navegador bloquea la captura del ratón, abre el juego en su propia pestaña o arrastra para girar.
+
+Entras sin equipo. Busca armas en los puntos dorados del mapa. Los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
+
+- Caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.
+- La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
+- Un impacto causa 100 de daño. El chaleco absorbe 55 y el blindaje reforzado 80. Se consumen con el impacto. Los vendajes curan 30 y el botiquín restablece la salud completa.
+- Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
+- La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
+- Al perder la conexión, el personaje sigue en el mapa hasta 25 segundos y puede recibir daño. Al reconectar en ese plazo se recupera su estado. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
+
+## Tiempo atmosférico
+
+La partida usa clima simulado. Los jugadores de la sala reciben la hora del servidor al entrar o reconectar. Todos comparten el mismo ciclo de unos cuatro minutos con claros, cielos cubiertos, chubascos y recuperación del sol. La humedad depende de la lluvia acumulada, el drenaje y la evaporación. El indicador de la esquina superior izquierda muestra las condiciones y la velocidad del viento simulado en km/h.
+
+En solitario, la tecla **T**, el indicador meteorológico o la opción **Tiempo** del menú permiten cambiar entre Automático, Soleado, Nublado y Lluvia. Abre `/individual.html?clima=chubasco` para comenzar en plena lluvia y ver cómo escampa. Los enlaces `?clima=sol`, `?clima=nubes` y `?clima=lluvia` fijan el tiempo inicial hasta que vuelvas al modo automático. La selección manual solo afecta a la sesión individual.
+
+`weather.js` define las condiciones y las ráfagas. El cielo y la iluminación se calculan en `atmosphere.js`. Las banderas tienen una malla de tela en `flags.js` y el movimiento de las ramas se aplica en `foliage.js`. `rain.js` obtiene una cuadrícula local de alturas para las gotas. `pavement.js` aproxima las reflexiones con una cámara invertida de resolución reducida. En desniveles pronunciados las reflexiones pierden precisión. Por rendimiento, la frecuencia de actualización baja en equipos sin aceleración gráfica.
+
+## Desarrollo y comprobaciones
+
+Para desarrollar, instala también las dependencias de desarrollo con `npm ci`. Modifica los originales y ejecuta `npm run build` para regenerar el cliente y el servidor. El servidor valida el movimiento, los límites, la visibilidad de los impactos, la munición, la capacidad y las reapariciones. La geometría de colisión es una simplificación del modelo visual. Al cambiar las calles y los obstáculos, revisa también `shared/obstacles.json` y `shared/physics.js`.
+
+- `server/` contiene las cuentas, los eventos y las reglas de la sala.
+- `shared/` contiene el perímetro, el movimiento, el catálogo y la simulación del tráfico.
+- `online/`, `main.js` y `ui.html` contienen la interfaz, las entidades, las armas y la conexión.
+- `public/individual.html` es la versión individual autónoma. Se genera desde `solo/` y el motor 3D común al compilar. `public/plaza.webp` es la ilustración de portada.
+- `npm test` comprueba las reglas y la validación. Para incluir MongoDB y dos clientes de Socket.IO, usa en una terminal compatible con POSIX `MONGO_TEST_URI=mongodb://127.0.0.1:27017/robledo_test npm test`. Estas pruebas crean y borran bases temporales con nombres únicos. Usa una instancia de pruebas con permisos adecuados.
+
+Una prueba adicional de capacidad se lanza con `node test/load.mjs` tras compilar. Usa MongoDB de pruebas local o la variable `MONGO_TEST_URI`. Registra 25 usuarios temporales y espera el límite de registro. Verifica 24 conexiones, la denegación de una plaza adicional y la reconexión de un jugador. Cuenta mensajes de red, sin simular el coste gráfico de 24 navegadores.
+
+## Fuentes
+
+Calles y contornos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Parcelas y plantas a partir de la Dirección General del Catastro. Relieve y ortofotografía adaptados de MDT05, PNOA-MA y PNOA-LiDAR © [Instituto Geográfico Nacional](https://www.scne.es/), CC BY 4.0. Recreación artística con alturas, edificios y acabados aproximados. Personajes ficticios. El menú del juego reúne las referencias visuales y los créditos. Texturas de Poly Haven (CC0), Three.js, Earcut y fuentes Barlow y Barlow Condensed. Las licencias de bibliotecas del cliente se generan en `public/licenses.txt`.

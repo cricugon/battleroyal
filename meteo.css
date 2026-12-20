@@ -1,0 +1,43 @@
+#conditions{position:absolute;left:var(--gap);top:calc(var(--gap) + 4.65em);display:flex;align-items:center;gap:.45em;font-size:.95em;line-height:1;height:2.28em;padding:0 .72em;background:#0b1821ba;border:1px solid #fff3;border-radius:6px;color:#fffcf6;white-space:nowrap;box-shadow:0 2px 6px #0001}
+#conditions i{display:block;width:1px;height:1.04em;margin:0 .14em;background:#ffffff45}
+#conditions b,#conditions strong{font:normal .96em/1 Barlow,sans-serif}
+#conditions span svg{color:#ffcd56;width:1.26em;height:1.26em}
+#conditions[data-kind=rain] span svg{color:#83daff}
+#conditions[data-kind=cloud] span svg{color:#ecf4ff}
+#conditions>svg{width:1.14em;height:1.14em;stroke-width:1.7;color:#d2e6f4}
+#conditions strong{font-variant-numeric:tabular-nums}
+#conditions kbd{font-size:.82em;margin-left:.28em;color:#ffcf61;border-color:#ffe8b860}
+button#conditions:hover{background:#121e2cde;border-color:#ffcd56}
+#feed{top:calc(var(--gap) + 7.7em)}
+.weatherChoice{padding:10px 0}
+.weatherChoice select{color:#ffdb7b;border:1px solid #ffffff3b;background:#131e26;border-radius:5px;padding:7px 10px;font:14px Barlow,Arial,sans-serif;cursor:pointer}
+#pausemenu .weatherChoice+label{padding:14px 0}
+#modal{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+@media(max-width:850px),(max-height:550px){
+ #conditions{font-size:11px;top:calc(var(--gap) + 43px);height:24px}
+ #feed{top:calc(var(--gap) + 73px)}
+}
+@media(max-width:600px){
+ #conditions{top:calc(var(--gap) + 42px);height:21px;font-size:10px;padding:0 5px}
+ #conditions>svg,#conditions kbd{display:none}
+ #hud #north{top:83px}
+ #feed{display:none}
+}
+@media(pointer:coarse){
+ #conditions kbd{display:none}
+ .playing #hud #mapbtn{top:calc(var(--gap) + 6.9em)}
+}
+@media(pointer:coarse) and (max-width:600px){
+ .playing #hud #mapbtn{top:110px}
+ #conditions>svg,#conditions i,#conditions strong{display:none}
+ .playing #hud #radar{width:68px}
+}
+@media(pointer:coarse) and (max-height:550px){
+ .playing #hud #mapbtn{top:85px}
+ .playing #hud #north{top:10px}
+ #conditions{top:60px;height:20px}
+}
+@media(pointer:coarse) and (max-height:365px){
+ #conditions{display:none}
+ .playing #hud #mapbtn{top:64px}
+}

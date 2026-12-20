@@ -1,0 +1,307 @@
+import {randomInt} from 'node:crypto'
+import {roads,places,blocked,clamp} from '../world.js'
+import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance} from '../shared/catalog.js'
+import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
+import {still,integrate} from '../shared/motion.js'
+import {createCrowd} from '../shared/crowd.js'
+import {inBounds} from '../shared/perimeter.js'
+
+const round=n=>Math.round(n*100)/100
+const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
+const pick=arr=>arr[randomInt(arr.length)]
+const free=(x,z)=>inBounds(x,z,2)&&!blocked(x,z,.6)&&canMove({},x,z)
+const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
+const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
+function spot(p,d=1.36,a=p.yaw||0){
+ for(let k=0;k<16;k++){
+  const q=point(p,d,k*.79+a)
+  if(free(q.x,q.z)&&Math.abs(q.y-floorY(p))<.8)return q
+ }
+ return floor(p.x,p.z)
+}
+// The centre lines of walkable streets give continuous, publicly accessible
+// positions, without needing to spawn items on inaccessible private plots.
+function streets(){
+ const result=[]
+ for(const r of roads){
+  if(!r.name||!['residential','living_street'].includes(r.type))continue
+  let next=8
+  for(let i=1;i<r.pts.length;i++){
+   const [x,z]=r.pts[i-1],[u,v]=r.pts[i],len=Math.hypot(u-x,v-z)
+   while(next<len){
+    const X=x+(u-x)*next/len,Z=z+(v-z)*next/len
+    if(free(X,Z)&&!result.some(p=>Math.hypot(p.x-X,p.z-Z)<12))result.push({...floor(X,Z),yaw:Math.atan2(x-u,z-v)})
+    next+=20+randomInt(11)
+   }
+   next-=len
+  }
+ }
+ return result
+}
+function hitDistance(o,d,target,radius,height){
+ const x=o.x-target.x,z=o.z-target.z,y=o.y-target.y
+ const A=d.x*d.x+d.z*d.z,B=x*d.x+z*d.z,C=x*x+z*z-radius*radius
+ const det=B*B-A*C
+ if(det<0||A<1e-10)return Infinity
+ let near=Math.max(.02,(-B-Math.sqrt(det))/A),far=(-B+Math.sqrt(det))/A
+ if(Math.abs(d.y)<.00001){if(y<0||y>height)return Infinity}
+ else{
+  const lo=-y/d.y,hi=(height-y)/d.y
+  near=Math.max(near,Math.min(lo,hi));far=Math.min(far,Math.max(lo,hi))
+ }
+ return near<=far?near:Infinity
+}
+export class Match{
+ constructor({emit=()=>{},tell=()=>{},record=()=>{},now=Date.now(),crowd=true}={}){
+  installObstacles()
+  this.now=now;this.emit=emit;this.tell=tell;this.record=record
+  this.players=new Map();this.loot=new Map();this.serial=0;this.version=0;this.spawns=[]
+  this.traffic=crowd?createCrowd():null
+  const streetsList=streets()
+  for(const [x,z,name,yaw] of places){
+   if(!free(x,z))continue
+   const sp={...floor(x,z),yaw}
+   this.spawns.push(sp)
+   this.addLoot(spot(sp,1.77,yaw),'pistol',1,12,true)
+   this.addLoot(spot(sp,1.94,yaw+.81),'light',24,0,true)
+  }
+  for(const [i,p] of streetsList.entries()){
+   const q=spot(p,1.21,p.yaw+Math.PI/2)
+   let item=i%2===0?pick(rifleIds):pick(['vest','plate','medkit','bandage','bandage','light','heavy','vest','medkit'])
+   this.addLoot(q,item,ITEMS[item].pack||1,ITEMS[item].mag||0,true)
+   if(ITEMS[item].ammo){
+    const ammo=ITEMS[item].ammo
+    this.addLoot(spot(p,1.23,p.yaw-.84),ammo,ITEMS[ammo].pack,0,true)
+    if(i%4===0)this.spawns.push(p)
+   }
+  }
+  for(const [i,item] of ['rifle','marksman','sniper','smg','shotgun','plate','vest','bandage','medkit'].entries()){
+   const p=this.spawns[i]
+   this.addLoot(spot(p,4.7,p.yaw-.3),item,1,ITEMS[item].mag||0,true)
+  }
+ }
+ get online(){return [...this.players.values()].filter(p=>p.connected)}
+ addLoot(q,item,count=1,mag=0,base=false){
+  if(!count)return
+  if(!base){
+   for(const l of this.loot.values()){
+    if(!l.base&&l.item===item&&l.mag===mag&&distance(l,q)<1.2&&ITEMS[item].type!=='weapon'){
+     l.count+=count;l.expires=this.now+120000;this.version++;return
+    }
+   }
+   if(this.loot.size>720){
+    const old=[...this.loot.values()].find(l=>!l.base)
+    if(old)this.loot.delete(old.id)
+   }
+  }
+  const id=(++this.serial).toString(36)
+  const {x,y,z}=q
+  this.loot.set(id,{id,x,y,z,item,count,mag,base,expires:base?0:this.now+120000,respawn:0})
+  this.version++
+ }
+ listLoot(){
+  return [...this.loot.values()].filter(l=>!l.respawn).map(({id,x,y,z,item,count,mag})=>({id,x,y,z,item,count,mag}))
+ }
+ spawn(p,first=false){
+  const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
+  const safe=q=>!rivals.some(a=>distance(a,q)<32)&&!this.traffic?.actors.some(a=>distance(a,q)<(a.car?3:1))
+  const armed=this.spawns.filter(q=>safe(q)&&[...this.loot.values()].some(l=>!l.respawn&&ITEMS[l.item].type==='weapon'&&distance(q,l)<2.65))
+  const candidates=armed.length?armed:this.spawns.filter(safe)
+  const start=first&&!rivals.length?this.spawns[0]:pick(candidates.length?candidates:this.spawns)
+  Object.assign(p,start,{hp:100,armor:0,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
+   pitch:-.15,input:still(),jump:0,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
+   bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null})
+ }
+ join(user){
+  const prev=this.players.get(user.id)
+  if(prev?.connected)throw new Error('Tu cuenta ya está en la partida.')
+  if(this.online.length>=MAX_PLAYERS)throw new Error('Sala completa. Vuelve en unos instantes.')
+  if(prev){
+   prev.connected=true;prev.leftAt=0;prev.input=still()
+   return prev
+  }
+  const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true}
+  this.spawn(p,true);this.players.set(p.id,p);this.emit('feed',{text:p.name+' ha entrado'})
+  return p
+ }
+ disconnect(p){
+  p.connected=false;p.leftAt=this.now;p.input=still()
+ }
+ leave(p){
+  if(!this.players.has(p.id))return
+  if(!p.dead)this.spill(p)
+  this.players.delete(p.id)
+  this.emit('feed',{text:p.name+' ha salido'})
+ }
+ input(p,v){
+  if(!p.connected||p.dead||!v||typeof v!=='object')return
+  const {yaw,pitch,right,forward}=v
+  if(![yaw,pitch,right,forward].every(Number.isFinite))return
+  p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
+  p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
+  p.lastInput=this.now
+ }
+ notice(p,text){this.tell(p.id,'notice',text)}
+ take(p,id){
+  const l=this.loot.get(id)
+  if(!l||l.respawn||distance(l,p)>REACH||Math.abs(l.y-floorY(p))>1.3)return this.notice(p,'Objeto fuera de alcance')
+  const dx=l.x-p.x,dy=l.y+.34-p.y-1.11,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
+  if(len>.1&&rayLimit(p.x,p.y+1.11,p.z,dx/len,dy/len,dz/len,len)<len-.14)return this.notice(p,'Hay un obstáculo')
+  const item=ITEMS[l.item],gun=item.type==='weapon'
+  const slot=p.weapons.indexOf(null)
+  if(gun&&slot<0)return this.notice(p,'Dos armas equipadas · Suelta una en el inventario')
+  const amount=Math.min(l.count,Math.floor((CAPACITY-load(p)+.0001)/item.weight))
+  if(amount<1)return this.notice(p,'Mochila llena · Abre el inventario')
+  if(gun){
+   p.weapons[slot]={id:l.item,mag:l.mag};p.slot=slot;p.holstered=false;p.reloadAt=0
+  }else p.bag[l.item]=(p.bag[l.item]||0)+amount
+  if(l.base){
+   // A partial pickup leaves the remainder available until collected.
+   l.full??=l.count
+   l.count-=amount
+   if(!l.count)l.respawn=this.now+(gun?43000:30000)
+  }else if((l.count-=amount)<=0)this.loot.delete(id)
+  this.version++;this.notice(p,item.name+(amount>1?' × '+amount:''))
+ }
+ consume(p,id,n){
+  if((p.bag[id]-=n)===0)delete p.bag[id]
+ }
+ drop(p,v){
+  if((v.slot===0||v.slot===1)&&p.weapons[v.slot]){
+   const w=p.weapons[v.slot];this.addLoot(spot(p),w.id,1,w.mag)
+   p.weapons[v.slot]=null
+   if(v.slot===p.slot){p.slot=1-p.slot;p.reloadAt=0}
+  }else if(typeof v.item==='string'&&Object.hasOwn(p.bag,v.item)){
+   const n=Math.min(ITEMS[v.item].pack||1,p.bag[v.item])
+   this.addLoot(spot(p),v.item,n);this.consume(p,v.item,n)
+  }
+ }
+ use(p,id){
+  if(typeof id!=='string'||!Object.hasOwn(p.bag,id)||this.now<p.lastUse+500)return
+  const item=ITEMS[id]
+  if(item.type==='heal'){
+   if(p.hp===100)return this.notice(p,'Salud completa')
+   p.hp=Math.min(100,p.hp+item.value)
+  }else if(item.type==='armor'){
+   if(p.armor>=item.value)return this.notice(p,'Ya tienes esa protección o una mejor')
+   p.armor=item.value
+  }else return
+  this.consume(p,id,1);p.lastUse=this.now
+  this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
+ }
+ action(p,v){
+  if(!v||typeof v!=='object'||!p.connected||p.dead)return
+  switch(v.type){
+   case 'pickup':return this.take(p,v.id)
+   case 'drop':return this.drop(p,v)
+   case 'use':return this.use(p,v.item)
+   case 'equip':
+    if((v.slot===0||v.slot===1)&&p.weapons[v.slot]){
+     p.slot=v.slot;p.holstered=false;p.reloadAt=0
+    }
+    break
+   case 'holster':if(weapon(p)){p.holstered=!p.holstered;p.reloadAt=0}break
+   case 'jump':if(p.jump===0&&!p.vy)p.vy=4.62;break
+   case 'reload':{
+    const w=p.weapons[p.slot],a=ITEMS[w?.id]
+    if(!a||p.holstered||w.mag===a.mag||p.reloadAt)return
+    if(!p.bag[a.ammo])return this.notice(p,'Sin munición de reserva')
+    p.reloadAt=this.now+a.reload;break
+   }
+   case 'fire':
+    if(Number.isFinite(v.yaw)&&Number.isFinite(v.pitch)){
+     p.yaw=v.yaw%(2*Math.PI);p.pitch=clamp(v.pitch,-1.45,1.45)
+     this.fire(p)
+    }
+  }
+ }
+ spill(p){
+  let angle=p.yaw
+  const next=()=>p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(p,.84,angle+=2.4)
+  for(const w of p.weapons)if(w)this.addLoot(next(),w.id,1,w.mag)
+  for(const [id,n] of Object.entries(p.bag))this.addLoot(next(),id,n)
+  if(p.armor)this.addLoot(next(),p.armor===80?'plate':'vest')
+  p.armor=0;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
+ }
+ damage(p,attacker,gun){
+  if(p.dead||this.now<p.shieldUntil)return false
+  const damage=100-p.armor
+  p.armor=0;p.hp=Math.max(0,p.hp-damage)
+  this.tell(p.id,'wound',{by:attacker.name,damage})
+  if(p.hp>0)return true
+  p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++;p.by=attacker.name;attacker.kills++
+  this.spill(p)
+  this.record(p.id,0,1);this.record(attacker.id,1,0)
+  this.emit('feed',{killer:attacker.name,victim:p.name,weapon:gun})
+  return true
+ }
+ fire(p){
+  const w=p.weapons[p.slot]
+  if(!w||p.dead||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
+  const g=ITEMS[w.id]
+  p.shieldUntil=0;p.nextShot=this.now+g.interval;w.mag--
+  const o={x:p.x,y:p.y+1.62,z:p.z}
+  const actors=this.traffic?.actors||[]
+  let hit=false,kill=false,mainEnd
+  const targets=new Set()
+  const pellets=w.id==='shotgun'?7:1
+  for(let i=0;i<pellets;i++){
+   const spread=i===0?0:p.input.aim?.033:.064
+   const yaw=p.yaw+spread*Math.cos(i*Math.PI/3),pitch=p.pitch+spread*Math.sin(i*Math.PI/3)
+   const d={x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}
+   let t=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,g.range),target=null
+   for(const a of [...this.players.values(),...actors]){
+    if(a===p||a.dead)continue
+    let l=hitDistance(o,d,a,a.car?1.39:.316,a.car?1.47:1.829)
+    if(l<t){t=l;target=a}
+   }
+   if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
+   if(target&&!target.car)targets.add(target)
+  }
+  for(const q of targets){
+   if(this.players.get(q.id)===q){
+    if(this.damage(q,p,w.id)){hit=true;kill||=q.dead}
+    else this.notice(p,'Protección de reaparición')
+   }else if(this.traffic?.kill(q.id))hit=true
+  }
+  this.traffic?.panic(p.x,p.z)
+  this.emit('shot',{id:p.id,weapon:w.id,...o,...mainEnd,hit,kill})
+ }
+ step(dt,now){
+  this.now=now
+  for(const l of this.loot.values()){
+   if(l.expires&&now>=l.expires){this.loot.delete(l.id);this.version++}
+   if(l.respawn&&now>=l.respawn){l.respawn=0;l.count=l.full;this.version++}
+  }
+  const active=[]
+  for(const p of this.players.values()){
+   if(!p.connected&&now-p.leftAt>=25000){this.leave(p);continue}
+   if(p.dead){
+    if(p.connected&&now>=p.respawnAt)this.spawn(p)
+    continue
+   }
+   if(now-p.lastInput>400)p.input=still()
+   integrate(p,p.input,dt)
+   if(p.reloadAt&&now>=p.reloadAt){
+    const w=p.weapons[p.slot]
+    if(w){
+     const g=ITEMS[w.id],n=Math.min(p.bag[g.ammo]||0,g.mag-w.mag)
+     if(n){w.mag+=n;this.consume(p,g.ammo,n)}
+    }
+    p.reloadAt=0
+   }
+   if(p.input.firing&&ITEMS[weapon(p)]?.auto)this.fire(p)
+   if(p.connected)active.push(p)
+  }
+  if(active.length)this.traffic?.step(dt,active)
+ }
+ publicState(p){
+  return {id:p.id,name:p.name,x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered?null:weapon(p),
+   armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
+ }
+ privateState(p){
+  return {...this.publicState(p),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,slot:p.slot,weapons:p.weapons,bag:p.bag,
+   weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
+   jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
+ }
+}

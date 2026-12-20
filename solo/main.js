@@ -1,0 +1,307 @@
+import {createTraffic} from './traffic.js'
+import {ready as texturesReady} from '../surfaces.js'
+import {approach,underfoot,passable} from '../underpass.js';
+import * as T from 'three';
+import {ground,dist,clamp,mix,blocked,places,freePosition} from '../world.js';
+import {start} from '../preview.js';
+import {solids} from '../geometry.js';
+import {attachHUD,by} from './hud.js';
+import {audio,quiet,mute,bang,mag,foot,ambience} from '../sound.js';
+if(location.protocol==='file:')by('download').href=location.href
+const isTouch=matchMedia('(pointer:coarse)').matches
+const PI=Math.PI
+const sceneCanvas=by('game')
+const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
+const speedScale=()=>Number(by('sens').value)*.000205
+const sleepFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+async function game(){
+ await document.fonts.ready
+ await sleepFrame();await sleepFrame();
+ await texturesReady()
+ const core=start(createTraffic,true),{camera,renderer,player:p,traffic,spawn,scene}=core;
+ const keys=new Set()
+ let mode='initial',running=false,wasPlaying=false,lockFallback=false,locked=false,didRun=false
+ let bullets=12,reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,elevation=0,vy=0,speedX=0,speedZ=0,lastShot=-1000,trigger=false,ads=false,hidden=false,time=0,nextStep=0
+ let jx=0,jy=0
+ const ui=attachHUD(p,jumpTo)
+ let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
+ function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
+ function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
+ function controls(){tip(isTouch?'Desliza para mirar · Pulsa ◎ para disparar':lockFallback?'Arrastra para mirar · Clic para disparar · Esc para pausar':'WASD  Moverse    ·    Mayús  Correr    ·    Clic  Disparar    ·    Esc  Pausa')}
+ function clear(){
+ keys.clear();trigger=ads=false;jx=jy=0;by('joystick').firstElementChild.style.transform=''
+ }
+ function play(){
+ if(running)return
+ clear();running=true;wasPlaying=true;mode='play';prev=performance.now()
+ document.body.classList.add('playing')
+ by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=true
+ audio()
+ if(!isTouch){
+ try{
+ if(!sceneCanvas.requestPointerLock)throw 0
+ let result=sceneCanvas.requestPointerLock()
+ if(result?.catch)result.catch(fallback)
+ }catch{fallback()}
+ }
+ if(!didRun){didRun=true;controls()}
+ schedule()
+ }
+ function fallback(){if(running&&!locked){lockFallback=true;controls()}}
+ function initial(){
+ running=false;mode='initial';by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=false
+ document.body.classList.remove('playing');draw(0,true)
+ }
+ function overlay(id){
+ running=false;mode=id;clear();quiet();tip();document.body.classList.remove('playing')
+ if(document.pointerLockElement)document.exitPointerLock();
+ by('hud').hidden=true;by('modal').hidden=false;
+ for(let pane of ['pausemenu','mapmenu','about'])by(pane).hidden=pane!==id;
+ by('pausetitle').textContent=wasPlaying?'Pausa':'Controles';by('resume').textContent=wasPlaying?'Continuar':'Jugar'
+ if(id==='mapmenu')ui.showMap()
+ }
+ function dismiss(){
+ if(mode==='about')overlay('pausemenu')
+ else if(wasPlaying)play()
+ else initial()
+ }
+ function jumpTo(i,x,z){
+ let yaw=p.yaw
+ if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
+ ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056})[i]??.012
+ speedX=speedZ=vy=elevation=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
+ }
+ function reset(){
+ Object.assign(p,spawn);p.tunnel=false
+ speedX=speedZ=vy=elevation=walk=aim=kick=sprint=hit=phase=reload=nextStep=0;bullets=12;hidden=false;lastShot=-1000
+ for(let b of debris)b.visible=false;
+ traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
+ }
+ function look(dx,dy){
+ if(!running||Math.abs(dx)>650||Math.abs(dy)>600)return;
+ let v=speedScale()*(1-.47*aim)*(isTouch?2.36:1)
+ p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
+ }
+ function full(){
+ try{
+ if(document.fullscreenElement)document.exitFullscreen()
+ else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>message('Pantalla completa no disponible'))
+ else message('Pantalla completa no disponible')
+ }catch{message('Pantalla completa no disponible')}
+ }
+ function volume(){let off=mute();by('sounduse').setAttribute('href',off?'#muteicon':'#soundicon');by('audio').setAttribute('aria-label',off?'Activar sonido':'Silenciar');if(running)message(off?'Sonido desactivado':'Sonido activado')}
+ by('begin').onclick=play;by('resume').onclick=play
+ by('mapbtn').onclick=by('atlas').onclick=()=>overlay('mapmenu')
+ by('info').onclick=()=>overlay('about')
+ by('pause').onclick=()=>overlay('pausemenu')
+ by('reset').onclick=reset
+ by('audio').onclick=volume;by('fullscreen').onclick=full
+ for(let e of document.querySelectorAll('.close'))e.onclick=dismiss
+ by('modal').onclick=e=>{if(e.target===by('modal'))dismiss()}
+ if(isTouch){by('call').textContent='Toca para jugar';by('begin').querySelector('svg').hidden=true}
+ document.addEventListener('pointerlockchange',()=>{
+ let active=document.pointerLockElement===sceneCanvas;
+ if(!active&&locked&&running)overlay('pausemenu')
+ locked=active;if(locked)lockFallback=false
+ })
+ document.addEventListener('pointerlockerror',fallback);
+ document.addEventListener('contextmenu',e=>e.preventDefault())
+ addEventListener('blur',()=>{clear();if(running)overlay('pausemenu')})
+ addEventListener('resize',()=>{if(!running)draw(0,true)})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)overlay('pausemenu')})
+ document.addEventListener('keydown',e=>{
+ let k=e.code;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
+ if(e.repeat)return
+ if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!locked)dismiss();return}
+ if(k==='KeyM'){if(mode==='mapmenu')dismiss();else overlay('mapmenu');return}
+ if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+  core.weather.next();message('Tiempo · '+core.weather.title)
+  if(!running)draw(0,true)
+  return
+ }
+ if(k==='KeyV'){volume();return}
+ if(k==='KeyF'){full();return}
+ if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
+ if(!running)return
+ if(k==='KeyP'){overlay('pausemenu');return}
+ keys.add(k)
+ if(k==='KeyH'){hidden=!hidden;reload=0;trigger=false;ads=false;message(hidden?'Arma guardada · H para sacar':'Arma equipada')}
+ if(k==='KeyR')refill()
+ if(k==='Space'&&elevation===0)vy=4.62
+ })
+ document.addEventListener('keyup',e=>keys.delete(e.code))
+ let dragging=null,mx=0,my=0,dragDist=0
+ sceneCanvas.addEventListener('pointerdown',e=>{
+ if(mode==='initial'){play();return}
+ if(!running)return;
+ if(e.pointerType==='touch'||(!locked&&lockFallback)){
+ dragging=e.pointerId;mx=e.clientX;my=e.clientY;dragDist=0;sceneCanvas.setPointerCapture(e.pointerId)
+ if(e.button===2)ads=true
+ return
+ }
+ if(e.button===2)ads=true
+ if(e.button===0){trigger=true;shoot()}
+ })
+ document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)})
+ document.addEventListener('pointermove',e=>{
+ if(e.pointerId!==dragging||!running||locked)return
+ let dx=e.clientX-mx,dy=e.clientY-my;mx=e.clientX;my=e.clientY;dragDist+=Math.hypot(dx,dy);look(dx,dy)
+ })
+ function release(e){
+ if(e.pointerId===dragging){
+ dragging=null
+ if(dragDist<6&&e.pointerType!=='touch'&&e.button===0&&running)shoot()
+ }
+ if(e.button===0)trigger=false;if(e.button===2)ads=false
+ }
+ document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
+ const pad=by('joystick')
+ function stick(e){
+ if(!pad.hasPointerCapture(e.pointerId))return
+ let r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ let ratio=1/Math.max(31,Math.hypot(x,y));jx=x*ratio;jy=y*ratio;pad.firstElementChild.style.transform='translate('+jx*32+'px,'+jy*32+'px)'
+ }
+ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=stick
+ pad.onlostpointercapture=()=>{jx=jy=0;pad.firstElementChild.style.transform=''}
+ by('trigger').onpointerdown=e=>{trigger=true;shoot()}
+ by('zoom').onclick=()=>ads=!ads;by('reload').onclick=()=>refill()
+ const ray=new T.Raycaster(),forward=new T.Vector3(),probe=new T.Vector3()
+ const debris=Array.from({length:18},()=>{
+ let m=new T.Mesh(new T.BoxGeometry(.046,.046,.046),new T.MeshBasicMaterial({color:0xf7cd80}));m.visible=false;m.velocity=new T.Vector3();scene.add(m);return m
+ })
+ function impact(at,car){
+ for(let m of debris){
+ m.visible=true;m.position.copy(at).addScaledVector(forward,-.085)
+ m.velocity.set((Math.random()-.5)*3,Math.random()*2.9,(Math.random()-.5)*3).addScaledVector(forward,-1.21)
+ m.rotation.set(Math.random()*6,Math.random()*6,0)
+ m.material.color.setHex(car?0xffbe41:Math.random()>.52?0xffe6c1:0x9e8665);m.life=.241+Math.random()*.247
+ }}
+ function shoot(){
+ if(!running||hidden||reload||time-lastShot<.197)return
+ if(bullets===0){refill();return}
+ lastShot=time;bullets--;kick=1;bang()
+ traffic.panic(p.x,p.z)
+ camera.getWorldDirection(forward)
+ ray.set(camera.position,forward);ray.far=125
+ let target=null,nearest=Infinity
+ for(let a of traffic.agents){
+ if(a.dead||!a.group.visible)continue
+ let g=a.group;
+ if(ray.ray.distanceSqToPoint(probe.set(a.x,g.position.y+.87,a.z))>(a.car?7:1.55))continue
+ let h=ray.intersectObject(g,true)[0]
+ if(!h&&!a.car){
+ for(let y=.4;y<1.78;y+=.22){
+ let radius=y>1.49?.158:.233;
+ let contact=ray.ray.intersectSphere(new T.Sphere(new T.Vector3(a.x,g.position.y+y,a.z),radius),new T.Vector3())
+ if(contact){h={distance:camera.position.distanceTo(contact)};break}
+ }}
+ if(h&&h.distance<nearest){nearest=h.distance;target=a}
+ }
+ let max=Math.min(nearest,125)
+ for(let s=.38;s<max;s+=.35){
+ ray.ray.at(s,probe);if(probe.y<underfoot(p,probe.x,probe.z)){max=s;target=null;break}
+ }
+ ray.far=max
+ let blocks=[]
+ for(let obj of solids){
+ if(!obj.visible)continue;
+ let ball=obj.geometry.boundingSphere
+ if(ray.ray.intersectsSphere(ball)&&ball.center.distanceTo(camera.position)-ball.radius<max)blocks.push(obj)
+ }
+ let wall=ray.intersectObjects(blocks,false)[0]
+ if(wall&&wall.distance<max){max=wall.distance;target=null}
+ if(target&&!target.car){if(traffic.kill(target))hit=.195}
+ else if(max<125)impact(ray.ray.at(max,new T.Vector3()),!!target?.car)
+ if(!bullets)setTimeout(()=>{if(running&&!bullets&&!hidden)refill()},337)
+ }
+ function refill(){if(!hidden&&!reload&&bullets<12){reload=.001;mag()}}
+ function obstructed(x,z){
+ if(x<-632||x>645||z<-1640||z>-288)return true;
+ if(!passable(p,x,z)||blocked(x,z,.328))return true
+ for(let a of traffic.agents){
+ if(a.dead||!a.group.visible)continue
+ let dx=x-a.x,dz=z-a.z
+ if(dx*dx+dz*dz>6.4)continue
+ if(a.car){
+ let f=Math.sin(a.yaw),v=Math.cos(a.yaw)
+ if(Math.abs(dx*v-dz*f)<1.07&&Math.abs(dx*f+dz*v)<2.141&&elevation<1.42)return true
+ }else if(dx*dx+dz*dz<.207)return true
+ }
+ return false
+ }
+ function move(dt){
+ const key=k=>keys.has(k)?1:0
+ p.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.93;
+ p.pitch=clamp(p.pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.46,-1.46,1.46)
+ let right=key('KeyD')-key('KeyA')+jx,fwd=key('KeyW')-key('KeyS')-jy
+ let norm=Math.max(1,Math.hypot(right,fwd))
+ let run=fwd>.1&&!ads&&!reload&&!trigger&&(key('ShiftLeft')||key('ShiftRight')||jy<-.94)
+ aim=ease(aim,ads&&!reload&&!hidden?1:0,16,dt)
+ sprint=ease(sprint,run?1:0,9,dt)
+ let speed=(3.91+3.1*sprint-1.82*aim)/norm;
+ const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw)
+ speedX=ease(speedX,speed*(right*cs-fwd*sn),13,dt)
+ speedZ=ease(speedZ,speed*(-fwd*cs-right*sn),13,dt)
+ let a=p.x,b=p.z
+ let n=Math.max(1,Math.ceil(dt*speed/.12))
+ for(let i=0;i<n;i++){
+ let x=p.x+speedX*dt/n,z=p.z+speedZ*dt/n;
+ if(!obstructed(x,p.z))p.x=x
+ if(!obstructed(p.x,z))p.z=z
+ if(approach(p.x,p.z))p.tunnel=true;
+ else if(dist(p.x,p.z,-68.59,-985.895)>7.64)p.tunnel=false
+ }
+ let meters=dist(a,b,p.x,p.z)
+ elevation=Math.max(0,elevation+vy*dt-7.9*dt*dt);vy=elevation>0?vy-15.8*dt:0;
+ if(p.tunnel&&elevation>.39){elevation=.39;vy=0}
+ walk=ease(walk,elevation>0?0:clamp(meters/dt/3.3),9,dt)
+ phase+=meters*(2.88-.56*sprint)
+ if(phase>nextStep&&elevation===0){foot();nextStep=phase+PI}
+ }
+ function draw(dt,force=false){
+ core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation+walk*Math.sin(phase*2)*.034,hidden)
+ ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden,force)
+ }
+ let framePending=false
+ function schedule(){if(!framePending){framePending=true;requestAnimationFrame(loop)}}
+ function loop(t){
+ framePending=false
+ if(!running)return
+ let elapsed=Math.max(.001,(t-prev)*.001);prev=t;let dt=Math.min(.164,elapsed);time+=dt
+ if(steps>3){
+ avg=mix(avg,elapsed,.1)
+ if(steps%40===0&&avg>.04)core.adapt(avg>.12?Math.min(.76,755/innerWidth):.82)
+ }
+ steps++
+ let sub=Math.ceil(dt/.029)
+ for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p)}
+ hit-=dt;kick=Math.max(0,kick-dt*4.86)
+ if(reload>0){reload+=dt/1.4;if(reload>=1){bullets=12;reload=0}}
+ else if(!bullets&&time-lastShot>.36)refill()
+ if(trigger)shoot()
+ for(let m of debris)if(m.visible){
+ m.velocity.y-=9.8*dt;m.position.addScaledVector(m.velocity,dt);m.life-=dt;m.scale.setScalar(m.life*2.7);if(m.life<=0)m.visible=false
+ }
+ ambience(traffic.agents,p.x,p.z)
+ draw(dt)
+ if(running)schedule()
+ }
+ draw(0,true)
+ await sleepFrame()
+ document.body.classList.remove('loading')
+ // The opening view is live even before the first click.
+ let idleStamp=performance.now()
+ function idle(now){
+   if(didRun)return
+   if(mode==='initial'&&now-idleStamp>33){
+    const dt=Math.min(.13,(now-idleStamp)*.001);idleStamp=now
+    traffic.update(dt,p);draw(dt)
+   }
+   requestAnimationFrame(idle)
+ }
+ requestAnimationFrame(idle)
+ window.ready=true
+ if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets,mode,locked,steps,hit,reload,hidden,kick,avg})}
+}
+game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})
