@@ -266,6 +266,7 @@ async function game(){
   const old=me
   me=data.me;players=data.players
   received=performance.now()
+  ui.radar.sync(data,received)
   if(!old||me.life!==old.life){
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel})
@@ -343,7 +344,10 @@ async function game(){
    if(active())bang()
    kick=1
    if(v.hit)hit=.24
-  }else if(active())distant(distance(v,p))
+  }else{
+   ui.radar.shot(v,performance.now())
+   if(active())distant(distance(v,p))
+  }
  })
  function predict(dt){
   const command=input(),x=p.x,z=p.z
@@ -392,6 +396,7 @@ async function game(){
  function loop(t){
   requestAnimationFrame(loop)
   if(!connected)return
+  if(mode==='mapmenu')ui.mapSignals(t)
   if(mode==='play'&&!due(t))return
   if(mode!=='play'&&t-lastTick<(mode==='initial'?33:360))return
   const elapsed=Math.max(.001,(t-lastTick)*.001)

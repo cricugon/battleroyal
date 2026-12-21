@@ -28,7 +28,7 @@
 <button id="pause" aria-label="Menú y controles" title="Menú y controles (Esc)"><svg><use href="#pauseicon"/></svg></button>
 </div>
 <button id="mapbtn" aria-label="Abrir mapa (M)" title="Mapa (M)">
-<span id="radar"><canvas width="416" height="416" id="mini"></canvas></span>
+<span id="radar"><canvas width="416" height="416" id="mini"></canvas><canvas id="miniSignals" width="416" height="416" aria-hidden="true"></canvas></span>
 <span id="location"><strong><svg><use href="#pinicon"/></svg><span id="street">Plaza Mayor</span></strong>
 <span id="details"><kbd>M</kbd> MAPA <em></em><span id="alt">1032 m</span></span></span>
 </button>
@@ -68,9 +68,10 @@
 </section>
 <section class="panel" id="mapmenu" hidden>
  <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2>Mapa del pueblo</h2>
- <div class="mapbody"><div id="bigwrap"><canvas id="large" width="1180" height="1020"></canvas></div>
+ <div class="mapKey"><span class="rival">Rivales cada 5 s</span><span class="fire">Disparos</span><span class="weapon">Armas</span><span class="limit">Límite</span></div>
+ <div class="mapbody"><div id="bigwrap"><canvas id="large" width="1180" height="1020"></canvas><canvas id="mapSignals" width="1180" height="1020" aria-hidden="true"></canvas></div>
  <div><h3>Ubicaciones</h3><div id="destinations"></div></div></div>
- <div class="source">Los puntos dorados indican armas próximas. La línea roja delimita la partida. &nbsp; © Colaboradores de OpenStreetMap · Cartografía adaptada · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">ODbL</a></div>
+ <div class="source">© Colaboradores de OpenStreetMap · Cartografía adaptada · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">ODbL</a></div>
  <button class="close" aria-label="Cerrar mapa"><svg><use href="#closeicon"/></svg></button>
 </section>
 <section class="panel" id="about" hidden>

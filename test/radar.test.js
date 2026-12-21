@@ -1,0 +1,99 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createRadar} from '../online/radar.js'
+
+const player=(id,x=10)=>({id,x,z:-900,connected:true,dead:false})
+const me=player('yo',0)
+const state=(...others)=>({me,players:[me,...others]})
+function visible(radar,now){
+ const marks=[]
+ radar.each(now,({x,z,shot},alpha)=>{
+  assert.ok(alpha>0&&alpha<=1)
+  marks.push({x,z,shot,alpha})
+ })
+ return marks
+}
+
+test('El barrido toma una posición cada 5 s del servidor y se desvanece en 2 s incluso en reposo',()=>{
+ const radar=createRadar(),rival=player('rival')
+ // El primer barrido corresponde al instante local 1400. El primer estado llega 50 ms tarde.
+ radar.sync({...state(rival),serverTime:124000},400)
+ radar.sync(state(rival),1399)
+ assert.deepEqual(visible(radar,1399),[])
+ rival.x=18
+ radar.sync(state(rival),1450)
+ const [start]=visible(radar,1450)
+ assert.equal(start.shot,false)
+ rival.x=26
+ radar.sync(state(rival),1600)
+ const [late]=visible(radar,2900)
+ assert.equal(late.x,18)
+ assert.ok(late.alpha<start.alpha)
+ assert.equal(visible(radar,3399).length,1)
+ assert.deepEqual(visible(radar,3400),[])
+ radar.sync(state(rival),6399)
+ assert.deepEqual(visible(radar,6399),[])
+ radar.sync(state(rival),6400)
+ assert.equal(visible(radar,6400)[0].x,26)
+})
+
+test('Solo aparecen rivales reales vivos y conectados y se retiran al morir o salir',()=>{
+ const radar=createRadar(),a=player('a'),b=player('b',22),c=player('c',33)
+ const dead={...player('caído'),dead:true},offline={...player('ausente'),connected:false}
+ const npc=player('peatón')
+ const data={...state(a,b,c,dead,offline),crowd:[npc]}
+ radar.sync({...data,serverTime:14900},0)
+ radar.sync(data,100)
+ for(const p of [me,dead,offline,npc])radar.shot(p,120)
+ assert.deepEqual(visible(radar,120).map(p=>p.x).sort((a,b)=>a-b),[10,22,33])
+ radar.shot(a,150)
+ radar.sync(state({...a,dead:true},{...b,connected:false}),200)
+ assert.deepEqual(visible(radar,200),[])
+ radar.sync(state(a,b,c),250)
+ assert.deepEqual(visible(radar,250),[])
+})
+
+test('El disparo marca al instante el origen y la ráfaga renueva una única señal por tirador',()=>{
+ const radar=createRadar(),rival=player('rival')
+ radar.sync({...state(rival),serverTime:14900},0)
+ radar.sync(state(rival),100)
+ const fire={id:rival.id,x:15,z:-905,endX:150,endZ:-1000}
+ radar.shot(fire,500)
+ const first=visible(radar,500)
+ assert.equal(first.length,1)
+ assert.equal(first[0].shot,true)
+ assert.equal(first[0].x,15)
+ assert.equal(first[0].z,-905)
+ radar.shot({...fire,x:17},700)
+ radar.sync(state(rival),800)
+ assert.deepEqual(visible(radar,800).map(p=>p.x),[17])
+ assert.equal(visible(radar,2500).length,1)
+ assert.deepEqual(visible(radar,2700),[])
+})
+
+test('Al reconectar se limpian las marcas y se ajusta el siguiente barrido al reloj recibido',()=>{
+ const radar=createRadar(),data=state(player('a'),player('b',22))
+ radar.sync({...data,serverTime:14900},0)
+ radar.sync(data,100)
+ radar.shot(data.players[1],150)
+ radar.sync({...data,serverTime:15400},300)
+ assert.deepEqual(visible(radar,300),[])
+ radar.sync(data,4899)
+ assert.deepEqual(visible(radar,4899),[])
+ radar.sync(data,4900)
+ assert.equal(visible(radar,4900).length,2)
+})
+
+test('Un disparo justo antes del barrido no duplica al tirador y el radar se limpia al caer',()=>{
+ const radar=createRadar(),rival=player('rival'),data=state(rival)
+ radar.sync({...data,serverTime:14000},0)
+ radar.shot(rival,100)
+ rival.x=16
+ radar.sync(data,1000)
+ assert.deepEqual(visible(radar,1100).map(m=>[m.x,m.shot]),[[10,true]])
+ assert.deepEqual(visible(radar,2100).map(m=>[m.x,m.shot]),[[16,false]])
+ radar.sync({...data,me:{...me,dead:true}},2200)
+ assert.deepEqual(visible(radar,2200),[])
+ radar.sync(data,2300)
+ assert.deepEqual(visible(radar,2300),[])
+})

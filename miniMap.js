@@ -56,13 +56,18 @@ export function createMiniMap(p,interval,perimeter){
  const name=document.getElementById('street'),alt=document.getElementById('alt')
  const draw=backdrop(perimeter)
  const face=overlay(),n=centre
- let last=-Infinity,x,z,yaw,tunnel,previousDrops
+ // Overlays need the camera of the last painted frame, even when the
+ // underlying map is throttled and the player is still turning.
+ const view={centre,scale}
+ let last=-Infinity,tunnel,previousDrops
  return (time,force,drops)=>{
-  if(!force&&time-last<=interval)return
+  if(!force&&time-last<=interval)return view
   last=time
-  const moved=x!==p.x||z!==p.z||tunnel!==p.tunnel
-  if(!force&&!moved&&yaw===p.yaw&&drops===previousDrops)return
-  x=p.x;z=p.z;yaw=p.yaw;tunnel=p.tunnel;previousDrops=drops
+  const {x,z,yaw}=p
+  const moved=x!==view.x||z!==view.z||tunnel!==p.tunnel
+  if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops)return view
+  view.x=x;view.z=z;view.yaw=yaw;view.time=time
+  tunnel=p.tunnel;previousDrops=drops
   g.save();g.translate(n,n);g.rotate(yaw);g.scale(scale,scale);g.translate(-x,-z)
   draw(g,p)
   if(drops)for(const q of drops){
@@ -86,5 +91,6 @@ export function createMiniMap(p,interval,perimeter){
    if(name.textContent!==label)name.textContent=label
    if(alt.textContent!==height)alt.textContent=height
   }
+  return view
  }
 }

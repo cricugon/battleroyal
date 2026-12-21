@@ -66,6 +66,8 @@ Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomiend
 
 Entras sin equipo. Busca armas en los puntos dorados del mapa. Los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
+En línea, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minimapa) muestran la posición de los rivales vivos y conectados cada 5 segundos. El punto rojo queda fijo donde estaba cada jugador en el momento del barrido y se desvanece en 2 segundos. Un rombo naranja con ondas marca el origen de un disparo en cuanto ocurre y dura 2 segundos desde el último tiro. Las flechas del borde del minimapa indican la dirección de los rivales y disparos que quedan fuera de su alcance.
+
 - Caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.
 - La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
 - Un impacto causa 100 de daño. El chaleco absorbe 55 y el blindaje reforzado 80. Se consumen con el impacto. Los vendajes curan 30 y el botiquín restablece la salud completa.

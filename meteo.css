@@ -30,7 +30,6 @@ button#conditions:hover{background:#121e2cde;border-color:#ffcd56}
 @media(pointer:coarse) and (max-width:600px){
  .playing #hud #mapbtn{top:110px}
  #conditions>svg,#conditions i,#conditions strong{display:none}
- .playing #hud #radar{width:68px}
 }
 @media(pointer:coarse) and (max-height:550px){
  .playing #hud #mapbtn{top:85px}
@@ -39,5 +38,5 @@ button#conditions:hover{background:#121e2cde;border-color:#ffcd56}
 }
 @media(pointer:coarse) and (max-height:365px){
  #conditions{display:none}
- .playing #hud #mapbtn{top:64px}
+ .playing #hud #mapbtn,#hud:has(#vitals) #mapbtn{top:70px}
 }

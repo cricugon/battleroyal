@@ -1,5 +1,4 @@
 #hud{
- --st-radar:clamp(140px,min(13.2vw,22vh),224px);
  --st-bg:linear-gradient(112deg,#121f27ed,#0d171fd9);
  --st-hp:#83ebbb;--st-armor:#8ed4ff
 }
@@ -22,9 +21,9 @@
 }
 #protection svg{height:1.12em;width:1.12em;color:var(--st-armor)}
 #hud #location{margin-bottom:5.4em}
-#hud #street{display:block;max-width:22vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#hud #street{max-width:22vw}
 #vitals{
- width:min(21vw,15em);left:calc(var(--gap) + var(--st-radar) + 1.1em);bottom:var(--gap);
+ width:min(21vw,15em);left:calc(var(--gap) + var(--radar-size) + 1.1em);bottom:var(--gap);
  display:grid;gap:.22em;filter:drop-shadow(0 1px 3px #0008)
 }
 #nameTag{
@@ -92,9 +91,8 @@
  #loadingGun.st-reload:before{content:'R · '}
 }
 @media(max-width:850px),(max-height:550px){
- #hud{--st-radar:min(22vw,129px)}
  #hud #location{margin-bottom:7px}
- #hud #street{max-width:31vw}
+ #hud #street{max-width:min(31vw,50vw - 142px)}
  #vitals{font-size:11px;width:15em}
  #gun{font-size:11px}
  #near{max-width:41vw}
@@ -116,7 +114,13 @@
 }
 @media(pointer:fine) and (max-width:600px){
  #hud #mapbtn{bottom:calc(var(--gap) + 6em)}
- #hud #radar{width:min(22vw,72px)}
+ #hud #radar{width:min(26vw,84px)}
+ #enter{bottom:110px;left:max(50%,205px)}
+}
+@media(pointer:fine) and (max-width:600px) and (max-height:550px){
+ #hud #street{max-width:min(24vw,50vw - 106px)}
+ #hud:has(#near:not([hidden])) #location{display:none}
+ #near{left:calc(50% + 50px);max-width:calc(100vw - 130px)}
 }
 @media(pointer:coarse){
  #hud #vitals{left:var(--gap);width:min(15em,38vw)}
@@ -129,13 +133,13 @@
  #hud #location{margin-bottom:0}
  #hud #mapbtn{top:calc(var(--gap) + 6.9em);bottom:auto;flex-direction:column;align-items:start;gap:0}
  #hud #location{position:relative;bottom:auto;margin-top:4px}
- #hud #radar{width:68px}
+ #hud #radar{width:82px}
  #hud #street{max-width:39vw}
  #board{padding:.5em .68em}
  #near{top:57%;font-size:13px}
 }
 @media(pointer:coarse) and (min-height:551px) and (max-height:730px){
- #near{top:41%}
+ #near{top:max(41%,247px)}
 }
 @media(pointer:coarse) and (max-height:550px){
  #hud #mapbtn{top:85px}
@@ -167,10 +171,11 @@
 @media(pointer:coarse) and (max-height:550px) and (max-width:479px){
  #hud #north{top:64px;width:min(34vw,100vw - 232px)}
  #protection{top:91px}
- #hud #radar{width:58px}
+ #hud #mapbtn{flex-direction:row;align-items:end;gap:8px}
+ #hud #radar{width:68px}
  #weaponName,#nameTag{display:none}
  #hud #gun{top:122px;right:var(--gap);bottom:auto}
- #hud #vitals{top:157px;left:var(--gap);bottom:auto;width:31vw}
- #hud #street{max-width:38vw}
+ #hud #vitals{top:162px;left:var(--gap);bottom:auto;width:31vw}
+ #hud #street{max-width:min(38vw,100vw - 266px)}
  #near{max-width:59vw;top:59%;left:45%}
 }

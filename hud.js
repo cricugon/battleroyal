@@ -3,6 +3,8 @@ import {ITEMS} from './shared/catalog.js'
 import {places,dist} from './world.js'
 import {path,dot,pins,streetMap,streetLabels} from './streetMap.js'
 import {arrow,createMiniMap} from './miniMap.js'
+import {createRadar} from './online/radar.js'
+import {createSignals} from './online/signals.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
 const marker=([x,z])=>[590+(x+5)*1.41,510+(z+911)*1.41]
@@ -20,6 +22,9 @@ function compass(p){
  g.globalAlpha=1
 }
 export function attachHUD(player){
+ const radar=createRadar()
+ const miniSignals=createSignals(by('miniSignals'),radar)
+ const mapSignals=createSignals(by('mapSignals'),radar,marker)
  let active=-1,drops=[]
  function highlight(i){active=i;showMap()}
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
@@ -55,12 +60,14 @@ export function attachHUD(player){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
+ mapSignals(performance.now(),null,true)
  }
  const miniMap=createMiniMap(player,102,BOUNDS)
  let lastYaw
- return {showMap,setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon')},
+ return {showMap,radar,mapSignals,setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon')},
  paint(time,reload,kick,aim,sprint,hit,hidden,force=false){
- miniMap(time,force,drops)
+ const view=miniMap(time,force,drops)
+ miniSignals(time,view,view.time===time)
  if(force||player.yaw!==lastYaw){compass(player);lastYaw=player.yaw}
  by('hit').style.opacity=hit>0?1:0
  by('reticle').style.opacity=hidden||reload?0:1-aim*.7
