@@ -7,6 +7,8 @@ import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress} from './churchGround.js'
 import {gardenTrees} from './shared/tunnelPlan.js'
+import {prunedTrees,concrete,openPlot} from './shared/mayor.js'
+import {veraCruzYard} from './shared/veraCruz.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
 import * as T from 'three';
@@ -140,7 +142,7 @@ groveTrees.push(
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
-export const mapTrees=[...plazaTrees,...groveTrees]
+export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
  [-142,-1032,'Piscina municipal',-1.52,'pool'],[13,-1047,'Travesía Huertas',-2.37,'food'],[88,-837,'Calle Mayor',-1.69,'pin'],
@@ -180,13 +182,15 @@ function accessible(x,z){
 export function freePosition(x,z,map=false,allowed){
  if(map){
   // Clicking behind a continuous wall must still lead to an accessible street.
-  let d=accessible(x,z)?21:80,p=null
+  const reachable=accessible(x,z)&&!inside(x,z,veraCruzYard)
+  let d=reachable?21:80,p=null
   for(let road of roads)for(let i=1;i<road.pts.length;i++){
    let [a,b]=road.pts[i-1],[u,v]=road.pts[i],dx=u-a,dz=v-b
    let t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)),X=a+t*dx,Z=b+t*dz,dd=dist(x,z,X,Z)
    if(dd<d){d=dd;p=[X,Z]}
   }
-  if(p&&d>2.42&&(!accessible(x,z)||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))||d<9&&!pip(x,z,0,squares[0].pts))) [x,z]=p
+  const publicSpace=inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)
+  if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))||d<9&&!publicSpace)) [x,z]=p
  }
  const valid=(u,v)=>(!map||accessible(u,v))&&!blocked(u,v,.56)&&(!allowed||allowed(u,v))
  if(valid(x,z))return [x,z]

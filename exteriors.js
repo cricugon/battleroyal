@@ -31,10 +31,15 @@ const real={
 const finish=(paint,soc,mat,wood,wall='plaster')=>({paint,soc,mat,wood,wall})
 const twoTone=(paint,soc,mat,wood)=>finish(paint,soc,null,wood,{soc,mat})
 const observed={
+ // Vera-Cruz, desde la esquina con Mayor hasta la curva
+ 245:finish(0xf1dfbf,0xb7a58d,'stone',0x594032),
+ 372:finish(0xf4eee2,0xb9a893,'rock',0x4a673c),
+ 242:finish(0xe4aa67,0xd4ac84,'rock',0x482d25),
  // Consultorio y farmacia
  15:finish(0xf8f7f3,0xbcaa95,'rock',0x375599),
  77:twoTone(0xf9f8f5,0xdac6a6,'rock',0xe9e9e5),
  // Mayor
+ 153:finish(0xead5b4,0xb7aa9c,'plaster',0xe8ddca),
  254:finish(0xd0bda4,0xb5a18e,'old',0x63564a,'old'),
  45:finish(0xf7f4ed,0xbcaa93,'rock',0x724030),
  73:finish(0xcbb999,0xbca483,'rock',0x556b44,'rock'),
@@ -183,13 +188,14 @@ export function pavement(f,len,depth,kind=0){
  face([p(t,depth,.094),p(t,depth,-.073),p(t,0,-.073),p(t,0,.127)],0x8e8477)}
  }
 }
-export function tileLip(f,len,H,tile,hall,random=r){
+export function tileLip(f,len,H,tile,hall,random=r,exposed=len){
  let n=Math.max(2,Math.round(len/.218)),s=len/n
  let color=tint(tile,hall?1.38:1.04)
  let {pt}=f
  const p=(a,t,d)=>pt(a+s*.486*Math.cos(t),H+.016+s*.371*Math.sin(t)-d*.113,d)
  for(let i=0;i<n;i++){
  let a=-len/2+(i+.5)*s,c=tint(color,.793+random()*.428)
+ if(a+len/2>exposed)continue // Los hastiales pueden ocultar parte o todo el alero.
  for(let k=0;k<4;k++){
  let t=k*Math.PI/4,b=t+Math.PI/4
  face([p(a,t,.31),p(a,b,.31),p(a,b,-.013),p(a,t,-.013)],c)

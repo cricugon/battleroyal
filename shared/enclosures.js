@@ -1,6 +1,7 @@
 import fences from '../geo/fences.json'
 import {fairBoundary} from './fairWall.js'
 import {townWalls,garageFront} from './tunnelPlan.js'
+import {veraCruzWalls} from './veraCruz.js'
 
 // Both the rendered walls and the server use the same surveyed spans.
 const extra=[
@@ -13,7 +14,7 @@ const extra=[
  // Short return from the existing white wall to the corner of the pool lawn.
  {pts:[[-105.4,-986],fairBoundary.at(-1)],type:'wall',height:.91,color:0xefefeb,hedge:4.18}
 ]
-export const allFences=[...fences,...extra]
+export const allFences=[...fences,...extra,...veraCruzWalls]
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront

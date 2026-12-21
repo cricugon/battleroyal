@@ -1,8 +1,40 @@
+// Mayor, frente a la explanada de Zapateros. Los hastiales encalados
+// sobresalen de las cubiertas. Las alturas son cotas del mundo, estimadas
+// a partir de la vista de calle. El espesor queda hacia dentro del solar.
+function partyWalls(i,walls,top){
+ const gables=[]
+ // Cada sección va del paramento exterior al interior. En los quiebros
+ // se ajusta el inglete para que ambos sigan dentro de la huella.
+ const corner=(j,k,y,dx=.19,dz=-.03)=>{
+  const [[x,z],[X,Z]]=walls[j]
+  const u=x+k*(X-x),v=z+k*(Z-z)
+  return [[u,y,v],[u+dx,y,v+dz]]
+ }
+ const path=i===151?[corner(5,0,36.54),corner(5,1,36.54,.19,-.04)]:[
+  corner(5,0,38.17),corner(5,.39,39.97),corner(5,.84,39.29),
+  corner(5,.84,38.75),corner(6,0,38.98,.21,.096),corner(7,0,39.46,.26,.09),
+  corner(8,0,38.28,.07,-.24),corner(8,1,36.69,-.065,-.18)
+ ]
+ for(let j=5;j<=(i===151?5:9);j++)walls[j][3]='party'
+ const base=([x,,z])=>[x,top,z]
+ const end=([p,q])=>gables.push([base(p),p,q,base(q)])
+ end(path[0])
+ for(let j=1;j<path.length;j++){
+  const [a,c]=path[j-1],[b,d]=path[j]
+  gables.push([a,b,d,c])
+  if(a[0]===b[0]&&a[2]===b[2])continue // salto vertical entre los dos faldones
+  gables.push([base(a),base(b),b,a],[d,c,base(c),base(d)])
+ }
+ end(path.at(-1))
+ return gables
+}
+
 // Wall heights and tiled surfaces are shared by the renderer and rayLimit.
 export function houseShell(i,{pts,roof},top,peak){
  const rise=i===13?1:(peak-top)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
  const lift=([x,z,h])=>[x,top+h*rise,z]
  const walls=pts.map((a,j)=>[a,pts[(j+1)%pts.length],top])
+ if(i===151||i===152)return {walls,tiles:roof.map(t=>t.map(lift)),gables:partyWalls(i,walls,top)}
  if(i!==67)return {walls,tiles:roof.map(t=>t.map(lift))}
 
  // N-322 at Travesía Carretera. Project the back corner of the garage

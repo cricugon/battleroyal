@@ -2,6 +2,7 @@ import {houses,squares,grounds,roads,places,mapTrees} from './world.js'
 import {mapFences} from './shared/enclosures.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
+import {openPlot,concrete,kerb} from './shared/mayor.js'
 import lots from './geo/lots.json'
 import surfaces from './geo/roadSurface.json'
 import cubillico from './geo/cubillico.json'
@@ -67,6 +68,11 @@ export function streetMap(g,x,z,size){
   if(!r.tunnel)path(g,r.pts,null,dirt?'#ac977d':'#ddd8ca',dirt?3.2:2.55,false)
  }
  for(const [outline,color] of surfaceLayers){g.fillStyle=color;g.fill(outline)}
+ if(near(...kerb[1])){
+  path(g,concrete,'#c9bdae')
+  path(g,openPlot,'#86855f')
+  path(g,kerb,null,'#ebe2cc',.27,false)
+ }
  if(near(...eye)){
   path(g,apron,'#c9bdae')
   for(const outline of [canopy,yard,annex,eastShed])path(g,outline,'#868c94','#243c56',.8)

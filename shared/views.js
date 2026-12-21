@@ -8,6 +8,6 @@ export function viewpoint(id,side){
  if(!row)return null
  const [,x,z,axis,lat,lng]=row
  const offset=side==='izq'?-57:side==='der'?57:0
- const heading=(axis+offset+360)%360
+ const heading=Math.round((axis+offset+360)*100)%36000/100
  return {x,z,lat,lng,heading,yaw:-heading*Math.PI/180}
 }

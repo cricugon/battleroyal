@@ -8,6 +8,7 @@ import {buildSchool} from './school.js'
 import {library} from './library.js'
 import {arena} from './arena.js'
 import {fairground} from './fair.js'
+import {mayorCourt} from './mayor.js'
 import {pool} from './pool.js'
 import {highway} from './highway.js'
 import {plant,grove} from './foliage.js'
@@ -75,6 +76,6 @@ export function scenery(scene){
  }
  }
  }
- cubillico();busStop()
+ cubillico();busStop();mayorCourt()
  flush(scene);grove(scene);flush(scene)
 }

@@ -4,6 +4,7 @@ import {frame,face,tint,lod,chunk,addTex,grain,materials,blob} from './geometry.
 import {dist,meshHeight,barrier,prng} from './world.js'
 import {cypress} from './cypress.js'
 import {shade} from './surfaces.js'
+import {veraCruzGate} from './veraCruz.js'
 const iron=0x323331
 function skins(){
  addTex('cinder',512,512,(g,w,h)=>{
@@ -136,6 +137,7 @@ function fence(a,b,q,seed){
  const thick=halfWidth(q)
  chunk((X+x)/2,(Z+z)/2,4)
  barrier(a,b,thick)
+ if(q.veraCruz)return veraCruzGate(f,len,base,h,c)
  if(q.welded)return buildingSite(f,len,base,h)
  if(k==='gate'){
   let floor=.5*(base(-len/2)+base(len/2))

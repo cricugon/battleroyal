@@ -14,6 +14,7 @@ import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
 import streetLamps from '../geo/streetLamps.json'
+import {prunedTrees} from './mayor.js'
 
 const PLAYER_RADIUS=.328
 export function canMove(p,x,z){
@@ -88,7 +89,8 @@ export function installObstacles(){
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
   const lamps=streetLamps.map(([x,z])=>[x,z,.1,3.45,.054])
-  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts]){
+  const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
+  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -125,9 +127,10 @@ export function installObstacles(){
     if(bespoke.has(i)||(i>=379&&i<=385))continue
     const e=eaves[i]
     const H=i===13?ground(-42.1,-895.61)+7.04:e.eave
-    const {walls,tiles}=houseShell(i,house,H,e.peak)
+    const {walls,tiles,gables}=houseShell(i,house,H,e.peak)
     for(const [a,b,height] of walls)panel(...a,...b,height,height)
     for(const t of tiles)tri(...t.flat())
+    if(gables)for(const p of gables)quad(...p.flat())
   }
 }
 

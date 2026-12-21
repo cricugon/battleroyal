@@ -7,12 +7,12 @@ function ring(x,z,a,r,h){
  const u=x+r*Math.cos(a),v=z-r*Math.sin(a)
  return [u,ground(u,v)+h,v]
 }
-export function drain(x,z){
+export function drain(x,z,h=.003){
  chunk(x,z,1)
- const p=a=>ring(x,z,a,.326,.003),uv=a=>[.5+.5*Math.cos(a),.5+.5*Math.sin(a)]
+ const p=a=>ring(x,z,a,.326,h),uv=a=>[.5+.5*Math.cos(a),.5+.5*Math.sin(a)]
  for(let i=0;i<24;i++){
  let a=i*tau/24,b=(i+1)*tau/24
- face([[x,ground(x,z)+.003,z],p(a),p(b)],0xf2eee3,'sewer',[.5,.5,...uv(a),...uv(b)])
+ face([[x,ground(x,z)+h,z],p(a),p(b)],0xf2eee3,'sewer',[.5,.5,...uv(a),...uv(b)])
  }
 }
 export function treeBed(x,z,big){

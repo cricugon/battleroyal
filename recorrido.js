@@ -5,13 +5,14 @@ import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
 import streetTrees from './geo/streetTrees.json'
 import {gardenTrees} from './shared/tunnelPlan.js'
+import {openPlot,concrete,kerb,prunedTrees} from './shared/mayor.js'
 import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,houses=OUTLINES
 const boundaries=mapFences(roads)
-const trees=[...streetTrees,...gardenTrees]
+const trees=[...streetTrees,...gardenTrees,...prunedTrees]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))
 const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
 const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])
@@ -59,6 +60,9 @@ function draw(){
  for(const r of roads)path(r.pts,r.type==='trunk'?'#cfa973':'#fffdf3',r.type==='trunk'?9:r.type==='track'?3:5.7)
  g.fillStyle='#ddc09a';g.beginPath();g.arc(-164,-965.08,14.65,0,Math.PI*2);g.fill()
  path(apron,'#fffdf3')
+ path(concrete,'#ede2d1')
+ path(openPlot,'#b3b786')
+ path(kerb,'#938571',.32)
  path(canopy,'#8895a4')
  g.fillStyle='#70b9bc';g.beginPath();g.arc(...eye,eyeRadius,0,Math.PI*2);g.fill()
  path(laneWall,'#785647',.5)

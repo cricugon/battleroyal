@@ -6,6 +6,7 @@ import eaves from './terrain/eaves.json'
 import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
 import {houseShell} from './shared/houseShell.js'
+import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
 import {hedge} from './foliage.js'
@@ -300,7 +301,7 @@ export function buildings(scene){
  levels=e.n
  let base=hc?ground(-42.1,-895.61):e.base,top=hc?base+7.04:e.eave
  const fl=clamp((top-base)/levels,2.585,3.523)
- const {walls,tiles}=houseShell(i,h,top,e.peak)
+ const {walls,tiles,gables}=houseShell(i,h,top,e.peak)
  if(hc)tile=0xbb704c
  let tr=rand()<.52?paint:pick([0xcfb695,0xe0c7a6,0xe9d5bd,0xfcf1db,0xbdb9ae])
  let hasBal=rand()<.419
@@ -316,6 +317,10 @@ export function buildings(scene){
  if(len<.1)continue
  let a=ground(x,z),b=ground(X,Z),y=hc?base:(a+b)*.5
  const f=frame((x+X)/2,y,(z+Z)/2,dx,dz),{plane:p,box,pt}=f,H=wallTop-y,L=len*.5
+ if(part==='party'){
+  partyFront(i,j,f,L,H,a-y,b-y)
+  continue
+ }
  lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
@@ -335,6 +340,7 @@ export function buildings(scene){
  }
  lod(0)
  if(hc&&j===0){hall(f,scene);continue}
+ if(mayorFront(i,j,f,L,H,a-y,b-y))continue
  if(streetFront(i,j,f,L,H))continue
  if(healthFront(i,j,f,L,H))continue
  if(front(i,j,f,L,H,paint,windowBay,doorway))continue
@@ -390,6 +396,7 @@ export function buildings(scene){
  lod(0)
  }
  lod(5)
+ if(gables)for(const panel of gables)limePanel(panel)
  let long=0,dx=1,dz=0
  for(let j=0;j<pts.length;j++){
  let [x,z]=pts[j],[X,Z]=pts[(j+1)%pts.length],l=dist(x,z,X,Z)

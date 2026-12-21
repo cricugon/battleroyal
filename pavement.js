@@ -120,7 +120,7 @@ export function wetStreets(scene,renderer,floor,soft){
  }
  bind(floor.children[0].material,uniforms,
  'max(concrete,max(.10*lot.b,.12*lot.g)+smoothstep(.26,.64,roadway.r)*(1.-max(max(lot.g,lot.b),lot.r)))')
- for(const [key,seal] of Object.entries({curb:'.68',pattern:'.63',sewer:'.73',tennisCourt:'.78',multiCourt:'.96',terraceFloor:'.71',footballField:'.025',sandy:'.035'})){
+ for(const [key,seal] of Object.entries({curb:'.68',worn:'.68',pattern:'.63',sewer:'.73',tennisCourt:'.78',multiCourt:'.96',terraceFloor:'.71',footballField:'.025',sandy:'.035'})){
   if(materials[key])bind(materials[key],uniforms,seal)
  }
  const porous=['tile','plaster','brick','old','rock','stone','wood','schoolBrick','yardWall'].map(k=>materials[k]).filter(Boolean)

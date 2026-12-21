@@ -1,6 +1,7 @@
 import {face,tint,addTex,grain,materials,lod} from './geometry.js'
 import {ground,prng,rand} from './world.js'
 import {baseboard,reveal} from './exteriors.js'
+import {veraCruzFront} from './veraCruz.js'
 
 // The plot on Mayor ends at an old single-storey storehouse. Its timber
 // door faces the pavement, the gable facing the field has no windows.
@@ -129,6 +130,7 @@ export function travesia(f,L,H,part){
 }
 
 export function streetFront(i,j,f,L,H){
+ if(veraCruzFront(i,j,f,L,H))return true
  if(i===350){
   if(j===4)cubillicoGarage(f,L,H)
   return true

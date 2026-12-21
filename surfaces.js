@@ -124,16 +124,20 @@ bind('stone',stone,'mix(c*vec3(1.63,1.8,1.99),vec3(lum*1.76),.47)*max(.35,1.+(lu
 bind('brick',brick,'c*vec3(1.29,1.35,1.4)*max(.41,1.+(lum-.65)*1.7)')
 bind('wood',timber,'mix(c*vec3(3.75,5.15,7.13),vec3(4.79*lum),.52)')
 bind('tile',terracotta,'mix(c*vec3(1.52,2.77,4.87),vec3(2.26*lum),.7)*clamp(1.+(lum-.43)*.83,.5,1.31)')
-addTex('curb',512,512,(g,w,h)=>{
+function pavingTile(g,w,h,worn=false){
  grain(g,w,h,37,202)
+ const random=worn?prng(742):r
  for(let row=0;row<8;row++)for(let col=0;col<8;col++){
   const i=row*64,j=col*64
-  g.fillStyle=(row+col)%2?'rgba(147,62,54,'+(r()*.12+.65)+')':'rgba(255,244,218,'+(.35+r()*.4)+')';g.fillRect(i,j,64,64)
+  g.fillStyle=(row+col)%2?'rgba(147,62,54,'+(random()*.12+.65)+')':'rgba(255,244,218,'+(.35+random()*.4)+')';g.fillRect(i,j,64,64)
+  if(worn){g.fillStyle='rgba(171,145,124,'+(.42+random()*.29)+')';g.fillRect(i,j,64,64)}
   g.fillStyle='#6457534d'
   for(let n=0;n<12;n++){g.fillRect(i+2+n*5,j,1.21,64);g.fillRect(i,j+2+n*5,64,1.21)}
   g.strokeStyle='#594a4488';g.strokeRect(i,j,64,64)
  }
-})
+}
+addTex('curb',512,512,pavingTile)
+addTex('worn',512,512,(g,w,h)=>pavingTile(g,w,h,true))
 addTex('pattern',512,512,(g,w,h)=>{
  grain(g,w,h,49,225)
  for(let i=0;i<8;i++)for(let j=0;j<8;j++){

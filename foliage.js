@@ -1,4 +1,5 @@
 import {dist,ground,solid,groveTrees,mapTrees,plazaTrees} from './world.js'
+import {prunedTrees} from './shared/mayor.js'
 import {detailed as highDetail} from './quality.js'
 import * as THREE from 'three'
 
@@ -467,7 +468,33 @@ function crownAtlas(g,w) {
   }
   g.putImageData(data,0,w/4)
 }
-function lesserTree(group,x,y,z,r,type,street,detailed,R){
+// Brotes de poda en la calle Mayor. Comparten la corteza, el viento y el
+// lote de geometría del arbolado de la calle, sin generar copas de hojas.
+function pollard(start,join,span,radius,branch,R){
+  const mature=radius>.1
+  branch(start,join,radius*1.08,radius*.98,highDetail?12:8,true)
+  branch(join.clone().lerp(start,.11),join.clone().add(V(.018,.22,0)),radius*.88,radius*.19,8)
+  for(let i=0;i<(mature?7:4);i++){
+    const a=2.4*i+R()*.38
+    const stem=join.clone().lerp(start,.06+.095*R())
+    const reach=radius*1.73
+    const knot=join.clone().add(V(Math.cos(a)*reach,.26+R()*.48,Math.sin(a)*reach))
+    branch(stem,knot,radius*.61,radius*.31,6)
+    if(mature)branch(knot.clone().lerp(stem,.22),knot.clone().add(V(0,.026,0)),.089,.018,7)
+    for(let k=0;k<(mature?5:3);k++){
+      const b=a+R()*2.2-1.1,s=span*(.21+R()*.66)
+      const tip=knot.clone().add(V(Math.cos(b)*s,.82+R()*1.43,Math.sin(b)*s))
+      const mid=knot.clone().lerp(tip,.42).add(V(.06*R(),.11,-.09*R()))
+      branch(knot,mid,.023,.013,4)
+      branch(mid,tip,.014,.002,3)
+      if(highDetail)for(const d of [-1,1]){
+        const bud=mid.clone().lerp(tip,.24*R())
+        branch(bud,bud.clone().add(V(.41*Math.cos(b+d),.34+.42*R(),.41*Math.sin(b+d))),.008,.001,3)
+      }
+    }
+  }
+}
+function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
   const {wood,leaf}=group,spin=R()*TAU
   const pine=type===2,plum=type===1
   const height=(street?1.98:pine?2.36:1.55)+R()*(pine?1.42:.38)
@@ -479,7 +506,7 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R){
   function branch(a,b,base,tip,n,trunk=false){
     const first=wood.next(),axis=b.clone().sub(a).normalize()
     const right=V().crossVectors(axis,V(1,0,0)).normalize(),front=V().crossVectors(right,axis)
-    const curved=detailed&&(trunk||highDetail&&street),rings=curved?2:1
+    const curved=detailed&&(trunk||highDetail&&street&&(!pruned||a.distanceToSquared(b)>.14)),rings=curved?2:1
     for(let k=0;k<=rings;k++){
       const t=k/rings,ctr=a.clone().lerp(b,t)
       const root=trunk&&!k
@@ -505,8 +532,13 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R){
         }
       }
     }
+    if(pruned&&tip>.018){
+      const top=first+rings*(n+1)
+      for(let j=1;j<n-1;j++)wood.idx.push(top,top+j+1,top+j)
+    }
   }
   const start=V(x,y-.22,z),join=V(x+R()*.22-.105,y+height*.84,z+R()*.22-.105)
+  if(pruned)return pollard(start,join,r,pruned,branch,R)
   const radius=street?.105:.117+r*.024
   branch(start,detailed?join:center,radius*1.12,detailed?radius*.85:.052,detailed?(street&&highDetail?9:6):4,true)
   if(detailed){
@@ -558,18 +590,19 @@ export function grove(scene){
   }
   evergreens.clear()
   const R=rng(834),byCell=new Map()
-  function add(x,z,r,detailed,street,plum){
+  function add(x,z,r,detailed,street,plum,pruned){
     const cell=detailed?88:199,k=(detailed?'u':'r')+Math.floor(x/cell)+':'+Math.floor(z/cell)
     let rec=byCell.get(k)
     if(!rec){rec={wood:batch(),leaf:batch(),detailed};byCell.set(k,rec)}
-    if(detailed)solid(x,z,.15)
+    if(detailed)solid(x,z,pruned||.15)
     const nearPool=dist(x,z,-133,-1031)<76
     const type=plum?1:!street&&(nearPool||R()<.33)?2:0
-    lesserTree(rec,x,ground(x,z),z,r,type,street,detailed,R)
+    lesserTree(rec,x,ground(x,z),z,r,type,street,detailed,R,pruned)
   }
   for(const [x,z,r,street,plum] of groveTrees){
     add(x,z,r,dist(x,z,0,-936)<380,street,plum)
   }
+  for(const [x,z,r,trunk] of prunedTrees)add(x,z,r,true,true,false,trunk)
   for(let {wood,leaf,detailed} of byCell.values()){
     const group=new THREE.Group()
     wood.finish(group,bark);leaf.finish(group,sprayMaterial)

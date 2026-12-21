@@ -6,7 +6,7 @@ import {dist,meshHeight,solid,prng,ground,blocked} from './world.js'
 import {shade} from './surfaces.js'
 import {plant} from './foliage.js'
 const iron=0x323535
-function walk(x,z,X,Z,width,yellow,gate){
+function walk(x,z,X,Z,width,yellow,gate,finish){
  const len=dist(x,z,X,Z),dx=(X-x)/len,dz=(Z-z)/len,tx=2.383
  chunk((x+X)/2,(z+Z)/2,0)
  const n=Math.ceil(len/.637),step=len/n,edge=width-.136
@@ -17,7 +17,7 @@ function walk(x,z,X,Z,width,yellow,gate){
  for(let j=0;j<n;j++){
   const a=j*step,b=a+step
   const curb=yellow?(j%3===1?0xbe924a:0xdfa639):j%2?0xa9a397:0xbab5a8
-  face([P(a,-.048,.116),P(a,edge,.083),P(b,edge,.083),P(b,-.048,.116)],shade(gate?0xc99c89:0xf8f5ed,[.626,1,1,.626]),gate?'pattern':'curb',[a/tx,-.027,a/tx,edge/tx,b/tx,edge/tx,b/tx,-.027])
+  face([P(a,-.048,.116),P(a,edge,.083),P(b,edge,.083),P(b,-.048,.116)],shade(gate?0xc99c89:0xf8f5ed,[.626,1,1,.626]),finish||(gate?'pattern':'curb'),[a/tx,-.027,a/tx,edge/tx,b/tx,edge/tx,b/tx,-.027])
   face([P(a,edge,.088),P(a,width,.084),P(b,width,.084),P(b,edge,.088)],curb)
   face([P(a,width,.084),P(a,width,-.121),P(b,width,-.121),P(b,width,.084)],shade(curb,[.82,.21,.21,.82]))
   if(j===0||j===n-1){

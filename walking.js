@@ -1,6 +1,7 @@
 import walks from './geo/sidewalks.json'
 import {schoolParcel} from './schoolGround.js'
 import {forecourtRise} from './shared/forecourt.js'
+import {kerb} from './shared/mayor.js'
 import {platform,slab,rampHeight,rampInner,rampOuter,rampEnd,rail} from './shared/fair.js'
 import {clamp,meshHeight,ground,mix,inside,lineDist} from './world.js'
 // Only the raised strips define a kerb, including the dropped entrances.
@@ -44,6 +45,14 @@ export function walkingY(x,z){
  const strips=bins.get(cell(x)*1e4+cell(z)),natural=ground(x,z)
  const rise=forecourtRise(x,z)
  if(rise)return meshHeight(x,z)+.017+rise
+ if(x>12&&x<36&&z> -933&&z< -908){
+  let gap=.41
+  for(let i=1;i<kerb.length;i++)gap=Math.min(gap,lineDist(x,z,kerb[i-1],kerb[i]))
+  if(gap<.41){
+   const t=gap/.41
+   return mix(meshHeight(x,z)+.107,natural,t*t*(3-2*t))
+  }
+ }
  if(!strips)return natural
  let offset=0
  for(let w of strips){

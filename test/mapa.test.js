@@ -104,6 +104,53 @@ function walk(route){
  }
 }
 
+test('La explanada de Mayor permite pasar del hormigón al solar y salir a Zapateros',()=>{
+ const {x,z,heading}=map.viewpoint('explanada','frente')
+ assert.deepEqual([x,z],[2.86,-934.76])
+ assert.ok(Math.abs(heading-108.24)<.01)
+ walk([[x,z],[8,-933],[15,-934],[15,-926],[22,-921],[27,-915],[30,-911],[30.69,-906.05]])
+ walk(map.roads[14].pts.slice(0,4))
+ for(const p of [[17,-934],[20,-925],[25,-914]])assert.deepEqual(map.freePosition(...p,true),p)
+ for(const p of [[7.35,-936.2],[17.8,-930.08],[23.59,-931.32],[25.87,-934.59]])assert.ok(map.blocked(...p))
+ for(const p of [[6.783,-932.771],[26.889,-909.195],[22.3,-914]])assert.ok(map.canMove({},...p))
+ const edge={x:15,z:-929.745}
+ assert.ok(map.floorY(edge)-map.ground(edge.x,edge.z)>.075)
+})
+
+test('Los disparos chocan con la medianera escalonada de Mayor hasta su remate',()=>{
+ const hit=(z,y)=>map.rayLimit(23,y,z,1,0,0,9)
+ assert.ok(Math.abs(hit(-930,35.9)-5.25)<.02)
+ assert.ok(Math.abs(hit(-926,38.2)-5.89)<.02)
+ assert.equal(hit(-926,40.5),9)
+})
+
+test('Vera Cruz deja libre el giro hacia Mayor y cierra los dos huecos entre fachadas',()=>{
+ const {x,z,heading}=map.viewpoint('veracruz','frente')
+ assert.deepEqual([x,z],[53.44,-861.63])
+ assert.ok(Math.abs(heading-203.44)<.01)
+ walk(map.roads[41].pts)
+ walk([[x,z],[48,-855],[43.2,-851.6],[40,-848],[34,-856]])
+ for(const [a,b,u,v] of [[50.32,-851.76,49.41,-850.99],[44.16,-846.65,38.24,-845.24]]){
+  const len=Math.hypot(u-a,v-b),dx=(v-b)/len,dz=(a-u)/len
+  for(let i=0;i<=24;i++){
+   const X=a+(u-a)*i/24,Z=b+(v-b)*i/24
+   assert.ok(map.blocked(X,Z,.05))
+   for(const h of [.3,1.58,2.4]){
+    const hit=map.rayLimit(X-dx,map.ground(X,Z)+h,Z-dz,dx,0,dz,2)
+    assert.ok(hit<1.1,'Hueco en '+X+', '+Z)
+   }
+  }
+  const X=(a+u)/2,Z=(b+v)/2,p={x:X-dx,z:Z-dz}
+  assert.ok(map.canMove(p,p.x,p.z))
+  map.moveStep(p,2*dx,2*dz)
+  assert.ok((p.x-X)*dx+(p.z-Z)*dz<-.32)
+ }
+ for(const p of [[41,-843],[46,-833]]){
+  const [a,b]=map.freePosition(...p,true)
+  assert.ok(b< -854&&map.canMove({},a,b))
+ }
+})
+
 test('La subida de Mayor, los dos accesos al puente y Travesía hasta Huertas se recorren de ida y vuelta',()=>{
  const via=i=>map.roads[i].pts
  walk([...via(45),...via(74).slice(1),...via(75).slice(1)])
