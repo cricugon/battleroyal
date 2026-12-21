@@ -2,11 +2,14 @@ import walks from '../geo/sidewalks.json'
 
 // Los bordillos giran alrededor de la esquina de la casa. Calcular el
 // arco con las normales de las dos aceras, respetando ambos anchos.
-export const huertasCorners=new Map()
-for(const [x,z] of [[3.15,-944.81],[2.35,-953.05],[-.64,-953.39],[40.03,-1010.91],[49.62,-1019.79],[63.28,-1032.61],[76.06,-1037.51]]){
+export const sidewalkCorners=new Map()
+for(const [x,z] of [
+ [3.15,-944.81],[2.35,-953.05],[-.64,-953.39],[40.03,-1010.91],[49.62,-1019.79],[63.28,-1032.61],[76.06,-1037.51],
+ [97.63,-1122.98],[94.34,-1149] // García Lorca, giro del seto y casa con celosía
+]){
  const [a,b,,,from]=walks.find(w=>w[2]===x&&w[3]===z)
  const next=walks.find(w=>w[0]===x&&w[1]===z)
  const start=Math.atan2(x-a,b-z),end=Math.atan2(next[2]-x,z-next[3])
  const turn=Math.atan2(Math.sin(end-start),Math.cos(end-start))
- huertasCorners.set(next,{x,z,start,turn,from,to:next[4]})
+ sidewalkCorners.set(next,{x,z,start,turn,from,to:next[4]})
 }

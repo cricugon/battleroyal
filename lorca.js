@@ -1,22 +1,34 @@
 import {frame,face,tint,lod,chunk,addTex,materials} from './geometry.js'
 import {ground,meshHeight,prng,rand,solid} from './world.js'
 import {cypress} from './cypress.js'
+import {hastialLorca,setoLorca,piedra} from './lorcaPiedra.js'
+import {lorcaYards} from './lorcaYards.js'
 import {baseboard,overhead,tileLip,reveal,skipFinish} from './exteriors.js'
-import {shade} from './surfaces.js'
 
 const iron=0x262525,white=0xf5f2ea,honey=0xd6ac80,cream=0xead6b1
 
 // Las pilastras llevan dos tejas a dos aguas en el 5 y una albardilla
 // piramidal en la casa de la celosía.
-function pier({pt,box,plane},x,y,h,w,col,roof=false){
+function pier({pt,box,plane,rod},x,y,h,w,col,roof=false){
+ if(roof)piedra()
  const top=y+h,d=w/2+.009
  box(x,y+h/2-.05,0,w,h+.1,w,col)
- for(const s of [-1,1])plane(x,y+h/2,s*d,w,h,col,roof?'rock':'stone',1.64)
+ for(const s of [-1,1])plane(x,y+h/2,s*d,w,h,roof?0xffffff:col,roof?'lorcaLajas':'stone',roof?3.89:1.64)
  box(x,top,0,w+.064,.074,w+.064,roof?0xb88153:cream)
+ if(roof){
+  for(const s of [-1,1]){
+   const edge=(a,b)=>pt(x+a*(d+.048),top+.159-Math.abs(a)*.126,b*(d+.058))
+   face([edge(0,s),edge(1,s),edge(-1,s)],0xd3a988)
+   face([edge(0,-1),edge(0,1),edge(s,1),edge(s,-1)],0xc16b4b)
+   rod(x+s*(d+.048),top+.033,-d-.058,x+s*(d+.048),top+.033,d+.058,.035,0xc57850,6)
+  }
+  rod(x,top+.158,-d-.062,x,top+.158,d+.062,.043,0xc87653,6)
+  return
+ }
  for(let i=0;i<4;i++){
   const c=[[-d,-d],[-d,d],[d,d],[d,-d]]
   const cap=([u,v])=>pt(x+1.14*u,top+.036,1.14*v)
-  face([cap(c[i]),cap(c[(i+1)%4]),pt(x,top+.175,0)],roof?0xc36a45:honey)
+  face([cap(c[i]),cap(c[(i+1)%4]),pt(x,top+.175,0)],honey)
  }
 }
 
@@ -38,7 +50,13 @@ function grille(f,L,y,h,c,red){
   for(let i=1;i<n;i++){
    const a=s*L*i/n
    box(a,y+(low+h)/2,0,.022,h-low,.032,c)
-   if(!red)rod(a,y+h-.02,0,a,y+h+.047,0,.034,c,4,0)
+   if(!red){
+    rod(a,y+h-.02,0,a,y+h+.047,0,.034,c,4,0)
+    if(i<n-1)for(let k=0;k<8;k++){
+     const v=k*Math.PI/4,b=v+Math.PI/4,r=L/(2*n),u=a+s*r
+     rod(u+r*Math.cos(v),y+low+.062+r*Math.sin(v),0,u+r*Math.cos(b),y+low+.062+r*Math.sin(b),0,.009,c,4)
+    }
+   }
   }
   lod(4)
  }
@@ -82,6 +100,9 @@ function lattice(f,L,base,c){
  for(const x of [-L,left,right,L])pier(f,x,base(x),1.96,.331,cream)
  box(left,base(left)+1.08,.214,.304,.265,.133,0x524c48)
  box(left,base(left)+1.155,.287,.241,.029,.021,iron)
+ box(left,base(left)+1.035,.284,.121,.043,.012,0xc0ad8e)
+ box(right,base(right)+1.14,.187,.109,.195,.054,0xa69b8a)
+ box(right,base(right)+1.19,.216,.067,.039,.013,iron)
 }
 
 function bars({box,plane},x,y,w,h,door=false){
@@ -97,10 +118,12 @@ function bars({box,plane},x,y,w,h,door=false){
 export function lorcaFence(q,f,len,base){
  const L=len/2,{box,plane,rod,pt}=f,h=q.height,c=q.color,y=base(0)
  switch(q.lorca){
+  case 'seto':setoLorca(q,f,L,base);return true
   case 'cancel':
   case 'corral': {
-   const red=q.lorca==='corral',bottom=red?base(-L):y
-   grille(f,L,bottom,h,c,red)
+   const red=q.lorca==='corral'
+   if(red)box(0,y-.15,0,len,.32,.067,c)
+   grille(f,L,y,h,c,red)
    if(red)for(const u of [-L,L])box(u,base(u)+.935,0,.322,1.98,.318,0xc3ac8f)
    else {
     box(L,y+1,0,.325,2.1,.312,white)
@@ -140,7 +163,14 @@ export function lorcaFence(q,f,len,base){
    return true
   }
   case 'reja':
+   piedra()
+   for(const s of [-1,1]){
+    const A=base(-L),B=base(L),v=.111*s
+    face([pt(-L,A-.1,v),pt(L,B-.1,v),pt(L,B+.71,v),pt(-L,A+.71,v)],0xffffff,'lorcaLajas',[0,0,len/3.89,0,len/3.89,.21,0,.21])
+   }
    for(const u of [-L,0,L])pier(f,u,base(u),1.86,.333,honey,true)
+   box(L,base(L)+1.12,-.192,.165,.246,.059,0xe6e1d6)
+   plane(L,base(L)+1.18,-.226,.114,.044,0x676863)
    return false
   case 'cochera':
    pier(f,L,base(L),1.86,.333,honey,true)
@@ -220,13 +250,7 @@ export function lorcaFront(i,j,f,L,H,a,b,tile){
   return true
  }
  if(i===26&&j===7){
-  const uv=([x,y,z])=>[(x*.89-z*.46)/2.86,y/2.86]
-  const main=[pt(-L,-1,.008),pt(L,-1,.008),pt(L,H,.008),pt(-L,H,.008)]
-  face(main,0xd6ac91,'rock',main.flatMap(uv))
-  for(const s of [-1,1])rod(s*L,H,.047,0,H+1.55,.047,.085,0xc87650,7)
-  rod(L-.22,-.42,.09,L-.22,H+.073,.09,.063,white)
-  box(-.48,.872,.043,.84,2.11,.087,0xaa7455)
-  plane(-.48,.94,.096,.63,1.61,0x9b785e,'lightBrick',1.46)
+  hastialLorca(f,L,H)
   return true
  }
  box(0,H-.08,.026,L*2,.127,.28,i===22?0xdfb2a1:white)
@@ -269,6 +293,7 @@ export function lorcaLamp(x,z){
 }
 
 export function lorcaStreet(){
+ lorcaYards()
  overhead(103.23,-1179.32,98.48,-1131.85,6.72)
  overhead(98.48,-1131.85,101.96,-1111.92,6.72)
  overhead(98.48,-1131.85,90.68,-1140.24,6.06,1)
@@ -277,7 +302,7 @@ export function lorcaStreet(){
  // Sumidero entre el bordillo a cuadros y el muro, antes de la cancela.
  const p=(u,v)=>{
   const x=99.39+u*.992-v*.126,z=-1176.03+u*.126+v*.992
-  return [x,meshHeight(x,z)+.004,z]
+  return [x,meshHeight(x,z)+.015,z]
  }
  for(let j=0;j<68;j++){
   const left=j*.056,right=left+.056
@@ -292,13 +317,4 @@ export function lorcaStreet(){
   face(slot,0x8e6e5a)
  }
  cypress(frame(87.11,ground(87.11,-1175.3),-1175.3),0,0,0,5.72,.87,.78,random)
- lod(1)
- for(let i=0;i<265;i++){
-  const x=90+random()*7,z=-1172-random()*9.6,y=meshHeight(x,z),h=.41+random()*.72
-  for(let k=0;k<4;k++){
-   const a=k*1.57,dx=Math.sin(a)*.078,dz=Math.cos(a)*.078
-   face([[x-dx,y-.05,z-dz],[x+dx,y-.05,z+dz],[x-dz*2,y+h,z+dx*2]],shade(i%2?0xb89c62:0xd9bc78,[.34,.63,1]))
-  }
- }
- lod(0)
 }

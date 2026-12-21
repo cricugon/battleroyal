@@ -139,7 +139,9 @@ groveTrees.push(
  [-152.31,-948.58,4.81,false],[-157.39,-946.99,4.97,true],[-162.32,-945.33,4.65,true],
  [-173.92,-948.68,4.71,false],[-179.86,-952.59,5.12,true],[-181.81,-959.43,5.29,false],
  [-183.16,-966.06,5.62,true],[-185.67,-972.82,4.99,true],[-192.83,-969.27,5.09,false],
- ...gardenTrees
+ ...gardenTrees,
+ // Árbol podado en la finca baja de García Lorca, detrás de la malla.
+ [95.04,-1163.07,1.56,true,false,.115]
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])

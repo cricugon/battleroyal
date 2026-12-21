@@ -1,6 +1,6 @@
 import {garden,axis,gardenY as Y} from './libraryGround.js'
 import {ground,houses,solid,prng,meshHeight} from './world.js'
-import {frame,face,tube,chunk,addTex,materials,grain,blob,tint} from './geometry.js'
+import {frame,face,tube,chunk,addTex,materials,grain,blob,tint,lod} from './geometry.js'
 
 const {cos,sin,PI,hypot}=Math, TAU=2*PI, ink=0x202327,cream=0xfff8ec,wine=0x8c3640
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
@@ -168,7 +168,18 @@ function libraryWall(a,b,top,mode='',base=21.04){
      rod(0,h-.05,.246,l,h-.05,.246,.075,0x777777)
    }else{
      const u=l*.51,v=y(u)
-     plane(l/2,h-1.76,.014,l,3.43,0xf5edeb,'plaster',3.3)
+     plane(l/2,h-1.76,.014,l,3.43,0xf9f4f1,'plaster',3.3)
+     // Manchas irregulares de escorrentía debajo de la albardilla.
+     const r=prng(2701)
+     lod(1)
+     for(let i=0;i<38;i++){
+       const a=.14+r()*(l-.28),b=h-.13-r()*.105
+       for(let j=0;j<5;j++){
+         const x=a+(r()-.5)*.23,d=.01+r()*.027
+         plane(x,b-r()*.114,.018,d,d*(.63+r()*1.35),j%2?0xc6bdb2:0xd9d3cd)
+       }
+     }
+     lod(5)
      box(u,v+.83,.094,.134,.436,.152,0x484644)
      rod(u,v+.53,.28,u,v+1.15,.28,.141,0x126bb5,10,.222)
      rod(u,v+1.138,.28,u,v+1.188,.28,.237,0x21232a,10)
@@ -189,6 +200,40 @@ function libraryWall(a,b,top,mode='',base=21.04){
      tube([x,y+.332,z],[x,y+.46,z],.18,.024,ink,4)
    }
  }
+}
+// Tras la tapia de García Lorca asoman las dos condensadoras del ala
+// interior. La pendiente de teja queda entre ellas y la papelera azul.
+function rearServices(e,f){
+ const {pt,box,plane,rod,l}=between(e,f,0)
+ const zinc=0x88847d,ivory=0xdedbcf
+ lod(0)
+ // Retorno del ala del colegio detrás de la cumbrera.
+ box(2.15,27.18,-6.18,7.1,2.13,3.34,0xe8c9bc)
+ box(2.15,28.24,-4.43,7.28,.13,.24,0xb99c89)
+ plane(2.15,28.43,-7.85,7.1,.39,0xe8c9bc)
+ face([pt(-1.48,28.31,-4.31),pt(5.78,28.31,-4.31),pt(5.78,28.64,-7.95),pt(-1.48,28.64,-7.95)],
+   0xc98262,'tile',[0,0,3.63,0,3.63,1.82,0,1.82])
+ for(const x of [-1.4,5.7])face([pt(x,28.24,-4.51),pt(x,28.24,-7.85),pt(x,28.64,-7.85),pt(x,28.32,-4.51)],0xe8c9bc)
+ rod(.08,27.52,-4.46,5.62,27.52,-4.46,.026,zinc,5)
+ for(const x of [1.73,4.16]){
+   box(x,27.86,-4.296,.838,.56,.349,ivory)
+   box(x,27.57,-4.291,.88,.042,.431,zinc)
+   rod(x-.096,27.86,-4.125,x-.096,27.86,-4.108,.228,0x6a6865,14)
+   lod(1)
+   for(let j=-4;j<=4;j++){
+     const r=Math.sqrt(.216**2-(j*.046)**2)
+     plane(x-.096,27.86+j*.046,-4.098,2*r,.013,0xb8b7ae)
+   }
+   rod(x-.096,27.86,-4.097,x-.096,27.86,-4.089,.046,ivory,8)
+   plane(x+.274,28.045,-4.11,.138,.048,0x7d8893)
+   rod(x+.438,27.77,-4.36,x+.51,27.52,-4.46,.022,0xc0bdb4,5)
+   lod(0)
+ }
+ // Bajante y conducto de servicio en el extremo opuesto del tejado.
+ rod(l-.15,26.86,-.56,l-.15,27.67,-.56,.071,zinc,7)
+ rod(l-.15,27.67,-.56,l-.15,27.75,-.28,.071,zinc,7)
+ rod(l-.12,27.47,-.28,l-.12,27.47,-3.41,.016,0x62544b,5)
+ lod(5)
 }
 function roof(p,eave,k,q){
  const tile=0xd27d58
@@ -221,6 +266,7 @@ function building(){
  const ridge1=[86.96,27.58,-1127.24],ridge2=[93.42,27.38,-1109.64]
  face([l,r,ridge2,ridge1],0xcb7053,'tile',[0,0,9,0,9,3.5,0,3.5])
  face([ridge1,ridge2,edge2,edge1],0xcb7053,'tile',[0,0,9,0,9,1.47,0,1.47])
+ rearServices(e,f)
  libraryWall(w[5],w[6],27.38)
  libraryWall(w[6],w[7],27.38,'tower',21.5)
  libraryWall(w[7],w[8],27.38,'tower',21.98)

@@ -1,5 +1,5 @@
 import walks from './geo/sidewalks.json'
-import {huertasCorners} from './shared/huertasCorners.js'
+import {sidewalkCorners} from './shared/sidewalkCorners.js'
 import {schoolParcel} from './schoolGround.js'
 import {forecourtRise} from './shared/forecourt.js'
 import {kerb} from './shared/mayor.js'
@@ -12,7 +12,7 @@ const [A,C,D,E,F]=schoolParcel
 for(const strip of [...walks,[...A,...F,1.344,1,2],[...F,...E,1.213],[...E,...D,1.521],[...D,...C,.824]]){
  const [x,z,u,v,width,,gate]=strip
  const len=Math.hypot(u-x,v-z)
- let data={x,z,len,width,gate,dx:(u-x)/len,dz:(v-z)/len,corner:huertasCorners.get(strip)}
+ let data={x,z,len,width,gate,dx:(u-x)/len,dz:(v-z)/len,corner:sidewalkCorners.get(strip)}
  for(let i=cell(Math.min(x,u)-width-1);i<=cell(Math.max(x,u)+width+1);i++)
   for(let j=cell(Math.min(z,v)-width-1);j<=cell(Math.max(z,v)+width+1);j++){
    const k=i*1e4+j

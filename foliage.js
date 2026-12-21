@@ -599,8 +599,8 @@ export function grove(scene){
     const type=plum?1:!street&&(nearPool||R()<.33)?2:0
     lesserTree(rec,x,ground(x,z),z,r,type,street,detailed,R,pruned)
   }
-  for(const [x,z,r,street,plum] of groveTrees){
-    add(x,z,r,dist(x,z,0,-936)<380,street,plum)
+  for(const [x,z,r,street,plum,pruned] of groveTrees){
+    add(x,z,r,dist(x,z,0,-936)<380,street,plum,pruned)
   }
   for(const [x,z,r,trunk] of prunedTrees)add(x,z,r,true,true,false,trunk)
   for(let {wood,leaf,detailed} of byCell.values()){

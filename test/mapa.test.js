@@ -185,9 +185,19 @@ test('Federico García Lorca conserva el eje transitable, la acera y la pendient
   assert.ok(Math.abs(map.ground(x-1.4,z)-map.ground(x+1.4,z))<.09)
  }
  assert.ok(map.ground(...via[0])+1.5<map.ground(...via[4]))
- for(const id of ['lorca','verja','cancela']){
+ for(const id of ['lorca','corral','verja','cancela','huerto','malla','escuela']){
   const {x,z}=map.viewpoint(id,'frente')
   assert.deepEqual(map.freePosition(x,z),[x,z])
+ }
+})
+
+test('García Lorca tiene acera en ambos giros y se puede bajar al huerto entre los muretes',()=>{
+ for(const [x,z] of [[96.9,-1122.9],[95.02,-1148.83]]){
+  assert.ok(map.floorY({x,z})-map.ground(x,z)>.073)
+ }
+ walk([[94.42,-1163.98],[90.05,-1163.98]])
+ for(const [x,z] of [[91.11,-1163.26],[91.11,-1164.7],[95.61,-1172.94],[95.04,-1163.07]]){
+  assert.ok(map.blocked(x,z))
  }
 })
 

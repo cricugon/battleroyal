@@ -1,5 +1,5 @@
 import walks from './geo/sidewalks.json'
-import {huertasCorners} from './shared/huertasCorners.js'
+import {sidewalkCorners} from './shared/sidewalkCorners.js'
 import streetTrees from './geo/streetTrees.json'
 import {containers,glassBins,containerSolids} from './shared/containers.js'
 import {frame,face,tint,lod,chunk,addTex,grain,blob} from './geometry.js'
@@ -135,7 +135,7 @@ function hump(x,z,w){
 }
 export function avenues(scene,bench,lamp){
  for(let q of walks)walk(...q)
- for(const corner of huertasCorners.values())tiledCorner(corner)
+ for(const corner of sidewalkCorners.values())tiledCorner(corner)
  treeWells()
  recycling()
  hump(75.16,-1062.21,4.782);hump(52.95,-1111.57,5.02)

@@ -36,13 +36,17 @@ El recorrido va de García Lorca a Mayor. Las ocho capturas de febrero de 2025 y
 
 ### Calle Federico García Lorca
 
-Se puede recorrer desde Huertas hasta la cancela del número 1, con el colegio y la biblioteca a la izquierda al ir hacia el norte. Las capturas de febrero de 2025 y la ortofoto del PNOA sirvieron para situar las puertas y aceras. Las alturas y la pendiente entre la calzada y las parcelas son aproximadas.
+Se puede recorrer desde Huertas hasta la cancela del número 1, con el colegio y la biblioteca a la izquierda al ir hacia el norte. Las siete capturas de febrero de 2025 y la ortofoto del PNOA sirvieron para situar las puertas y aceras. Las alturas, la pendiente del huerto y los encuadres son aproximados.
 
 | Vista directa en individual | Qué comprobar |
 |---|---|
-| [Fondo del número 1](/individual.html?vista=cancela) | La rejilla cruza el asfalto antes de la cancela negra. A la izquierda hay una malla sobre el huerto y al otro lado queda el muro de la nave. |
-| [Casa de la celosía](/individual.html?vista=verja) | La cancela marrón, el buzón y el porche quedan detrás de la acera de baldosas rojas y blancas. |
-| [Curva del número 5](/individual.html?vista=lorca) | Bajante, hastial de piedra, seto y tapia con la papelera azul. [Mira a la izquierda](/individual.html?vista=lorca&lado=izq) para ver el portón rojo. |
+| [Curva del número 5](/individual.html?vista=lorca) | Poste de hormigón y brezo sobre la piedra, frente a la tapia blanca. |
+| [Portón rojo](/individual.html?vista=corral) | Vado del corral, murete, puerta tapiada del hastial de piedra y bajante. |
+| [Casa de la celosía](/individual.html?vista=verja) | Puerta marrón entre los pilares del buzón y el portero. Se ve la escalera exterior detrás de la verja. |
+| [Fondo del número 1](/individual.html?vista=cancela) | Rejilla transversal y entrada de hormigón hasta la cancela negra. |
+| [Huerto junto a la N-322](/individual.html?vista=huerto) | Malla de alambre con el arcón, los bidones y las cañas detrás. |
+| [Vuelta desde el 1](/individual.html?vista=malla) | Árbol podado junto a la escalera que baja entre muretes de color salmón. |
+| [Trasera de la biblioteca](/individual.html?vista=escuela) | Aceras de cuadros, pilares con tejas, papelera azul y dos equipos de aire acondicionado sobre la tapia. |
 
 ### De Mayor a Zapateros y Vera Cruz
 

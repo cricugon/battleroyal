@@ -15,6 +15,7 @@ import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
 import streetLamps from '../geo/streetLamps.json'
 import {prunedTrees} from './mayor.js'
+import {orchardProps} from './lorca.js'
 
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
@@ -103,14 +104,15 @@ export function installObstacles({movement=true}={}){
   // segments = movement capsule endpoints/radius and wall height.
   const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,kind==='huertas'?6.51:kind==='poste'?6.79:3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
-  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks]){
+  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...orchardProps]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
-  for(const [x,z] of groveTrees){
+  for(const [x,z,,,,trunk] of groveTrees){
     if(dist(x,z,0,-936)>=380)continue
-    solid(x,z,.15)
-    index({stamp:0,x,z,r:.12,top:ground(x,z)+3},x-.12,z-.12,x+.12,z+.12)
+    const r=trunk||.12
+    solid(x,z,trunk||.15)
+    index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
   }
   for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments()]){
     barrier([x,z],[X,Z],r,vault)
