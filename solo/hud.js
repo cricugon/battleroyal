@@ -58,22 +58,26 @@ export function attachHUD(player,jump,cars,guns,select){
   return btn
  })
  function showWeapons(){
-  guns.forEach(({id,mag},index)=>{
+  guns.forEach(({id,mag,skin},index)=>{
    const def=ITEMS[id],btn=buttons[index]
+   if(skin&&btn.dataset.skin!==skin){
+    btn.querySelector('svg').outerHTML=itemIcon(id,skin)
+    btn.dataset.skin=skin
+   }
    btn.setAttribute('aria-pressed',String(player.weapon===id))
    btn.querySelector('span').textContent=mag+'/'+def.mag
   })
  }
- let lastYaw,ammo=-1,lastGun
+ let lastYaw,ammo=-1,lastGun,lastSkin
  return {showMap,showWeapons,paint(time,n,reload,kick,aim,sprint,hit,hidden,force=false){
  miniMap(time,force)
  if(force||player.yaw!==lastYaw){compass(player);lastYaw=player.yaw}
  const def=ITEMS[player.weapon]
- if(lastGun!==player.weapon){
-  lastGun=player.weapon;ammo=-1
+ if(lastGun!==player.weapon||lastSkin!==player.weaponSkin){
+  lastGun=player.weapon;lastSkin=player.weaponSkin;ammo=-1
   by('weaponName').textContent=def.name
   by('gun').setAttribute('aria-label','Elegir arma · '+def.name)
-  by('number').firstElementChild.outerHTML=itemIcon(lastGun)
+  by('number').firstElementChild.outerHTML=itemIcon(lastGun,lastSkin)
   by('bars').innerHTML='<i></i>'.repeat(def.mag)
  }
  if(ammo!==n){

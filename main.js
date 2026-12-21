@@ -394,6 +394,7 @@ export async function game(socket,duel){
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
   }
   p.weapon=me.weapon
+  p.weaponSkin=me.weaponSkin
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
    stopCarAudio()

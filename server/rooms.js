@@ -3,6 +3,7 @@ import {Match} from './match.js'
 import {MatchLog} from './matchLog.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
 import {detectDevice} from './device.js'
+import {eligiblePlayers} from './rewards.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -102,7 +103,7 @@ class Room{
  }
 }
 
-export function createRooms(record,save){
+export function createRooms(record,save,award){
  const publicRoom=new Room(record,save),duels=new Map(),queue=new Map(),clients=new Map()
  const finished=new Map()
  function admission(id,{mode,duelId}={}){
@@ -123,11 +124,12 @@ export function createRooms(record,save){
   }))
   for(const [myId,s] of queue)s.emit('duel:queue',{players,adminId:players[0].id,myId})
  }
- function updateAvatar(id,avatar){
+ function updateAvatar(id,avatar,equippedSkins){
   const data=clients.get(id)?.data
   if(!data)return
   data.user.avatar=avatar
-  if(data.room)data.room.match.setAvatar(data.player,avatar)
+  data.user.equippedSkins=equippedSkins
+  if(data.room)data.room.match.setAvatar(data.player,avatar,equippedSkins)
   else if(queue.has(id))updateQueue()
  }
  function start(socket){
@@ -146,8 +148,7 @@ export function createRooms(record,save){
   if(reason){socket.emit('end',reason);socket.disconnect(true);return}
   const duel=mode==='duel'
   if(duel&&duelId&&finished.has(duelId)){
-   socket.emit('duel:result',finished.get(duelId).result)
-   socket.disconnect(true)
+   sendResult(socket,finished.get(duelId))
    return
   }
   const target=duel?duels.get(duelId):publicRoom
@@ -201,17 +202,38 @@ export function createRooms(record,save){
    updateQueue()
   }
  }
+ async function settle(room,result){
+  // Never add a player's reward to the shared scoreboard or reroll on
+  // reconnect. Wait for persistence before letting clients return home.
+  const prizes=new Map()
+  await Promise.all(eligiblePlayers(result).map(async p=>{
+   try{
+    const reward=await award(room.id,p,result.winner)
+    prizes.set(p.id,{reward})
+   }catch(error){
+    console.error('No se pudo guardar la caja del duelo',room.id,error.name)
+    prizes.set(p.id,{rewardError:true})
+   }
+  }))
+  room.match.history.finish(room.endsAt,result,prizes)
+  return prizes
+ }
+ async function sendResult(socket,{result,prizes}){
+  const personal=(await prizes).get(socket.data.user.id)
+  if(!socket.connected)return
+  socket.emit('duel:result',personal?{...result,...personal}:result)
+  socket.disconnect(true)
+ }
  function tick(now,dt){
   publicRoom.tick(now,dt)
   for(const [id,room] of duels){
    if(now>=room.endsAt){
     const result=room.result()
-    room.match.history.finish(room.endsAt,result)
     // A brief outage at the buzzer should not cost a participant the results.
-    finished.set(id,{result,until:now+25000})
+    const final={result,prizes:settle(room,result),until:now+25000}
+    finished.set(id,final)
     duels.delete(id)
-    room.emit('duel:result',result)
-    for(const s of room.sockets.values())s.disconnect(true)
+    for(const s of room.sockets.values())sendResult(s,final)
    }else{
     room.tick(now,dt)
     if(!room.match.players.size)duels.delete(id)
@@ -219,9 +241,10 @@ export function createRooms(record,save){
   }
   for(const [id,item] of finished)if(item.until<=now)finished.delete(id)
  }
- function close(){
+ async function close(){
   const now=Date.now()
   for(const room of [publicRoom,...duels.values()])room.match.history.finish(now)
+  await Promise.all([...finished.values()].map(item=>item.prizes))
  }
  return {clients,publicRoom,duels,queue,admission,enter,tick,updateAvatar,close}
 }

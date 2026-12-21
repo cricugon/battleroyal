@@ -19,7 +19,7 @@ function select(isNew){
  }
  el('password').autocomplete=isNew?'new-password':'current-password'
  el('password').placeholder=isNew?'Mínimo 8 caracteres':'Tu contraseña'
- el('setupAvatar').querySelector('span').textContent=isNew?'Crear cuenta y personalizar avatar':'Mi avatar'
+ el('setupAvatar').querySelector('span').textContent=isNew?'Crear cuenta y personalizar avatar':'Avatar y armas'
  el('setupAvatar').title=isNew?'Crear cuenta y personalizar avatar':'Entrar y personalizar avatar'
  el('loginHistory').hidden=isNew
  el('username').placeholder=isNew?'Elige tu nombre':'Tu nombre'
@@ -90,12 +90,12 @@ el('historyBtn').onclick=()=>{
 }
 el('editAvatar').onclick=()=>{
  if(!current||pending)return
- openWardrobe(current,async avatar=>{
-  const {user}=await request('avatar',avatar)
+ openWardrobe(current,async (avatar,equippedSkins)=>{
+  const {user}=await request('avatar',{avatar,equippedSkins})
   profile(user)
   const label=el('currentOutfit')
-  label.textContent='Avatar guardado'
-  savedTimer=setTimeout(()=>{label.textContent=outfits[user.avatar.outfit]},2200)
+  label.textContent='Cambios guardados'
+  savedTimer=setTimeout(()=>{label.textContent=user.avatar?outfits[user.avatar.outfit]:'Aspecto inicial'},2200)
  })
 }
 el('signIn').onclick=()=>select(false)

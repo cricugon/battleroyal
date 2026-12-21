@@ -1,4 +1,5 @@
 import {equipment} from './online/arsenal.js'
+import {paintWeapon} from './online/weaponFinish.js'
 import {sleeveColors} from './online/avatarOutfit.js'
 import {finish} from './finish.js'
 import {detailed} from './quality.js'
@@ -37,10 +38,14 @@ export function makeWeapon() {
   function append(geo,c,x,y,z,rot) {
     if(!buffers.has(target)) buffers.set(target,new Map());
     const set=buffers.get(target);
-    if(!set.has(mode))set.set(mode,{pos:[],norm:[],rgb:[]});
-    const {pos,norm,rgb}=set.get(mode);
+    if(!set.has(mode)){
+      const paint=(target===slide||target===rig||target===clip)&&mode!==soft&&mode!==glow
+      set.set(mode,{pos:[],norm:[],rgb:[],paint:paint?[]:null})
+    }
+    const {pos,norm,rgb,paint}=set.get(mode);
     if(rot) geo.applyQuaternion(Array.isArray(rot)?new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)):rot);
-    const col=new THREE.Color(c);
+    const region=Array.isArray(c)?c[1]:c===graphite?1:c===rim?2:c===copper||c===brass?3:0
+    const col=new THREE.Color(Array.isArray(c)?c[0]:c);
     const {position:p,normal:n}=geo.attributes, idx=geo.index;
     for(let i=0,end=idx?idx.count:p.count;i<end;i++){
       const j=idx?idx.getX(i):i;
@@ -54,6 +59,7 @@ export function makeWeapon() {
         f=.78+.62*elevation+.24*THREE.MathUtils.clamp(-Z/210,0,1);
       }
       rgb.push(col.r*f,col.g*f,col.b*f);
+      paint?.push(region,Math.round(100*f))
     }
     geo.dispose();
   }
@@ -84,7 +90,7 @@ export function makeWeapon() {
   profile(graphite,profileA,-212,120,1.2);
   profile(graphite,profileA,-53,51,1.2);
   profile(rim,[[-16.4,1.8],[-16.4,21],[-13,25],[8,25],[16,14],[16,1.8]],-93,41,.65);
-  box(shade,0,11,-108,33.85,19,205,.5);
+  box([shade,1],0,11,-108,33.85,19,205,.5);
   for(const s of sides){
     box(steel,s*17.2,2.85,-107,.35,.7,206);
     box(0x8c949d,s*16.8,23.6,-152,.8,.67,114,0,[0,0,s*.7]);
@@ -100,7 +106,7 @@ export function makeWeapon() {
     }
     box(steel,s*9.85,30.22,-139,.44,.28,87);
     // Fine chamfers, round tool recess and ridge on either side.
-    box(0x323d49,s*17.13,13.25,-130,.7,12,56,.3);
+    box([0x323d49,1],s*17.13,13.25,-130,.7,12,56,.3);
     box(0x626568,s*17.5,7.1,-130,.4,.6,56);
     box(0x171b23,s*17.5,19.5,-130,.4,.85,56);
     for(let i=0;i<2;i++) box(copper,s*17.7,13.3,-151+i*3.5,.32,6,1.75,0,[-.36,0,0]);
@@ -110,7 +116,7 @@ export function makeWeapon() {
     rod(steel,[s*17,13,-59],[s*18.15,13,-59],1.95);
     box(rim,s*18.2,13,-59,.4,.6,3.8,0,[.4,0,0]);
   }
-  box(0x272d36,0,30.35,-148,13,.75,109,.3);
+  box([0x272d36,1],0,30.35,-148,13,.75,109,.3);
   for(let i=-2;i<=2;i++)box(0x485058,i*2.35,30.81,-146,.68,.26,103);
   box(0x222932,0,30.25,-38,15,.8,23,.4);
   for(let i=0;i<4;i++)box(0x101319,0,30.64,-44+4*i,11,.42,1);
@@ -127,7 +133,7 @@ export function makeWeapon() {
   target=slide;
   // Striker cover with double chevron insignia and a recessed pin.
   box(shade,0,15,-2.5,24.5,24,3.6,1.7);
-  box(rim,0,15,-1.7,21.4,21.6,3.4,1.6);
+  box([rim,1],0,15,-1.7,21.4,21.6,3.4,1.6);
   for(const s of sides) {
     box(0x666969,s*13.4,13.4,-2.16,.5,16,.47);
     for(let i=0;i<4;i++)box(shade,s*7.55,9+i*3,.27,3,1.1,.65);
@@ -155,7 +161,7 @@ export function makeWeapon() {
   // Polymer lower frame, beavertail, accessory rail and trigger.
   target=rig;
   box(0x14181c,0,-1,-104,32,5,205,1.8);
-  box(0x444246,0,-9,-105,34,13,195,3);
+  box([0x444246,1],0,-9,-105,34,13,195,3);
   box(rim,0,-13,-50,37,18,119,4);
   box(rim,0,-8,2,34,12,25,3,[-.24,0,0]);
   box(0x514f4c,0,-5,9,30,4.0,20,1.7,[-.24,0,0]);
@@ -172,7 +178,7 @@ export function makeWeapon() {
   for(let i=0;i<12;i++)box(0x312f2d,0,-51-i*5.4,11+i*1.3,27,2.4,4,0,gripRot);
   box(0x252327,0,-129,2,42,12,65,3,gripRot);
   target=clip;
-  box(0x393a3b,0,-79,-10,27,110,44,3,gripRot);
+  box([0x393a3b,2],0,-79,-10,27,110,44,3,gripRot);
   box(shade,0,-139,5.2,40,9,63,3,gripRot);
   box(copper,0,-143,6,31,2,50,1,gripRot);
   target=rig;
@@ -398,11 +404,12 @@ export function makeWeapon() {
   rod(fabric,[64,-8,-68],[69,-11,-85],13,10,9)
   for(const s of sides)line(tan,[[s*27,18,-14],[s*33,20,-42],[s*27,19,-61]],1.3,5)
 
-  for(const [g,mats] of buffers) for(const [mat,{pos,norm,rgb,bands}] of mats) {
+  for(const [g,mats] of buffers) for(const [mat,{pos,norm,rgb,bands,paint}] of mats) {
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+    if(paint)geo.setAttribute('gunPaint',new THREE.Uint8BufferAttribute(paint,2))
     if(bands)bindSleeve(geo.attributes.color,bands)
     g.add(new THREE.Mesh(geo,mat));
   }
@@ -412,9 +419,9 @@ export function makeWeapon() {
   support.add(palm,arm,otherPalm,otherArm)
   const pistol=[slide,left,clip,...rig.children.filter(c=>c.isMesh)]
   const inventory=new Map()
-  let active='pistol', current=null
-  function setWeapon(id){
-    if(id===active)return
+  let active='pistol', current=null,activeSkin
+  function setWeapon(id,skinId){
+    if(id===active&&skinId===activeSkin)return
     if(current)current.root.visible=false
     current=null
     if(id&&id!=='pistol'){
@@ -426,6 +433,8 @@ export function makeWeapon() {
       if(!current)id=null
     }
     active=id
+    activeSkin=skinId
+    if(active)paintWeapon(current?[current.root]:pistol,id,skinId)
     pivot.visible=!!active
     for(let part of pistol)part.visible=active==='pistol'
     if(current)current.root.visible=true

@@ -88,7 +88,8 @@ export class Match{
    kills:p.kills,deaths:p.deaths,totalKills:p.priorKills+p.kills,totalDeaths:p.priorDeaths+p.deaths
   }))}
  }
- setAvatar(p,avatar){
+ setAvatar(p,avatar,equippedSkins){
+  p.equippedSkins=equippedSkins||{}
   const code=encodeAvatar(avatar)
   if(p.avatarCode===code)return
   p.avatar=code?avatar:undefined
@@ -148,7 +149,7 @@ export class Match{
    // The current score has already been incremented in MongoDB. Retain the
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
-   this.setAvatar(prev,user.avatar)
+   this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
    if(!prev.dead&&!prev.tunnel&&prev.deck==null&&this.carAt(prev.x,prev.z)){
@@ -161,7 +162,7 @@ export class Match{
   }
   const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true,
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
-  this.setAvatar(p,user.avatar)
+  this.setAvatar(p,user.avatar,user.equippedSkins)
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0})
@@ -455,7 +456,8 @@ export class Match{
    hit=true
   }
   this.traffic?.panic(p.x,p.z)
-  this.emit('shot',{id:p.id,weapon:w.id,...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
+  const skin=p.equippedSkins[w.id]
+  this.emit('shot',{id:p.id,weapon:w.id,...(skin&&{weaponSkin:skin}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  step(dt,now){
   this.now=now
@@ -507,7 +509,9 @@ export class Match{
  }
  publicState(p,includeAvatar=false){
   const pose=vaultPose(p)
-  return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered||p.vehicle?null:weapon(p),
+  const gun=p.holstered||p.vehicle?null:weapon(p),skin=gun&&p.equippedSkins[gun]
+  return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
+   ...(skin&&{weaponSkin:skin}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
     integrity:carCondition(p.vehicle).integrity}),
    ...(p.deck!=null&&{deck:p.deck}),
@@ -517,7 +521,8 @@ export class Match{
    jump:round(p.jump),armor:p.armor,...(p.plate&&{plate:true}),dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
  }
  privateState(p,includeAvatar=false){
-  return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,
+  const weapons=p.weapons.map(w=>w&&p.equippedSkins[w.id]?{...w,skin:p.equippedSkins[w.id]}:w)
+  return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(p.wreck&&{wreck:p.wreck}),
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),

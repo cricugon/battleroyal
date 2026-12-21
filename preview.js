@@ -168,7 +168,7 @@ export function start(createTraffic,solo=false){
   loading=false
  }else composite(scene,graphics.contact)
  if(!holstered||vaultPose){
- if(!holstered)weapon.setWeapon(view.weapon)
+ if(!holstered)weapon.setWeapon(view.weapon,view.weaponSkin)
  weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint,vaultPose,camera,holstered)
  renderer.clearDepth();renderer.render(weapon.scene,weapon.camera)}
  }

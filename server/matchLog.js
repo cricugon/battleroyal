@@ -68,8 +68,12 @@ export class MatchLog{
   // Departed duel members can still earn delayed kills and appear in the final ranking.
   if(!p.team)this.entries.delete(p)
  }
- finish(now,result){
-  for(const p of this.entries.keys())this.write(p,now,result?'finished':'interrupted',result)
+ finish(now,result,prizes){
+  for(const [p,{row}] of this.entries){
+   const reward=prizes?.get(p.id)?.reward
+   if(reward)row.reward=reward
+   this.write(p,now,result?'finished':'interrupted',result)
+  }
   this.entries.clear()
  }
 }

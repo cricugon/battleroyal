@@ -1,5 +1,6 @@
 import {MAX_PLAYERS} from '../shared/catalog.js'
 import {portrait} from './portrait.js'
+import {showReward} from './reward.js'
 
 const by=id=>document.getElementById(id)
 const teams={blue:'Azul',red:'Rojo'}
@@ -57,6 +58,7 @@ export function createDuelUI({start,leave,home}){
       <span>${icon('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>')}10 minutos</span>
       <span>${icon('<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 2-3 4-3h3m-3-3 3 3-3 3"/>')}Equipos al azar</span>
       <span>${icon('<path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6"/>')}Sin fuego amigo</span>
+      <span>${icon('<path d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C1-1 1 8 7 8M12 8c11-9 11 0 5 0"/>')}Caja si terminan al menos 2 por equipo</span>
      </div>
      <p class="duelPerks">Sin morir · 3 bajas para UAV, 5 para ataque aéreo y 7 para soltar la jauría.</p>
     </header>
@@ -83,6 +85,7 @@ export function createDuelUI({start,leave,home}){
       <span data-team="red">Rojo <b></b></span>
      </div>
      <p id="duelPosition"></p>
+     <div id="duelReward" aria-live="polite" aria-atomic="true"></div>
     </header>
     <div class="duelBoard">
      <h3>Clasificación <span>Bajas</span><span>Muertes</span></h3>
@@ -104,9 +107,11 @@ export function createDuelUI({start,leave,home}){
  const waiting=by('duelQueue'),results=by('duelResult'),board=by('duelHud')
  const blue=by('duelBlue'),red=by('duelRed'),time=by('duelTime')
  const list=by('duelList'),begin=by('duelStart'),hint=by('duelHint')
- let timer
+ let timer,clearReward
  function hide(){
   clearTimeout(timer)
+  clearReward?.()
+  clearReward=null
   waiting.hidden=results.hidden=board.hidden=true
   hud.classList.remove('duelActive')
  }
@@ -147,9 +152,12 @@ export function createDuelUI({start,leave,home}){
   for(const label of by('duelTotal').children)label.querySelector('b').textContent=data[label.dataset.team]
   by('duelPosition').textContent=index<0?'':'Equipo '+teams[ranked[index].team]+' · Puesto '+(index+1)+' de '+ranked.length
   by('duelRanking').replaceChildren(...ranked.map((p,i)=>resultRow(p,i,myId)))
+  clearReward=showReward(by('duelReward'),data,ranked[index])
+  results.classList.toggle('hasReward',!!clearReward)
   results.hidden=false
+  results.scrollTop=by('duelRanking').scrollTop=0
   // Use a deadline so background tab throttling cannot extend the countdown.
-  const end=performance.now()+15000
+  const end=performance.now()+(clearReward?22000:15000)
   function countdown(){
    const left=end-performance.now()
    if(left<=0)return returnHome()

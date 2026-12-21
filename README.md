@@ -50,11 +50,17 @@ Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una c
 
 ## Personalizar el avatar
 
-En la portada, pulsa **Personalizar avatar** bajo tu nombre. También puedes pulsar **Mi avatar** al iniciar sesión o **Crear cuenta y personalizar avatar** al registrarte.
+En la portada, pulsa **Avatar y armas** bajo tu nombre o al iniciar sesión. Al registrarte, pulsa **Crear cuenta y personalizar avatar**.
 
 El vestuario permite combinar dos modelos, 12 peinados, 8 colores de pelo, 8 tonos de piel y 3 tipos de gafas, o ir sin ellas. En **Ropa** encontrarás ropa de calle, Guardia Civil, mantenimiento de la N-322, militar, bombero, mono azul de fontanero y dos equipaciones de fútbol. Arrastra el personaje para girarlo y pulsa **Cara** o **Cuerpo** para cambiar la vista.
 
 **Guardar avatar** asocia el aspecto a tu cuenta en MongoDB. Puedes cambiar de dispositivo sin perderlo. Si cierras con la X, se descartan los cambios. Las cuentas que aún no han guardado su avatar conservan su personaje original. La ropa es estética y el brazalete sigue indicando el equipo.
+
+### Skins de armas
+
+En **Avatar y armas → Armas**, elige el tipo de arma, selecciona una skin desbloqueada y pulsa **Guardar cambios**. Puedes elegir un acabado distinto para cada una de las seis armas, ver las bloqueadas sin cambiar tu selección y volver a **Original** cuando quieras. Hay 60 acabados por arma, 12 de cada nivel.
+
+La selección se guarda en tu cuenta y se aplica al recoger cualquier arma de ese tipo, aunque la haya soltado otro jugador. Los demás ven tu acabado. Es un cambio visual que conserva el daño, el alcance y la cadencia. **Individual** también usa tus skins si tienes una sesión abierta en el servidor. El archivo descargado sin conexión usa las armas originales.
 
 ## Historial de partidas
 
@@ -140,7 +146,13 @@ En **Individual** empiezas con la pistola. Puedes probar las seis armas con las 
 3. Solo los participantes de esa cola comparten el mapa, el botín y los disparos. No hay peatones, tráfico ni fuego amigo. Quien llegue después entra en la cola del siguiente duelo. Se pueden jugar varios duelos a la vez.
 4. El marcador indica tu equipo, las bajas de ambos bandos y el tiempo restante. El color del brazalete y las letras **A** y **R** identifican los equipos. Las cruces celestes del mapa siguen a tus aliados en tiempo real.
 5. Cada baja enemiga vale un punto, que se conserva aunque el jugador se marche. Si se corta la conexión, el personaje desaparece del mapa y la reconexión automática recupera su equipo y puntuación durante la reserva.
-6. Al terminar los **10 minutos**, gana el equipo con más bajas. Si empatan, el duelo queda en tablas. La clasificación individual incluye a todos los participantes y se ordena por bajas, menos muertes y nombre. Vuelves al menú tras 15 segundos o al pulsar **Volver al menú**.
+6. Al terminar los **10 minutos**, gana el equipo con más bajas. Si empatan, el duelo queda en tablas. La clasificación individual incluye a todos los participantes y se ordena por bajas, menos muertes y nombre. Vuelves al menú tras 22 segundos si recibes caja o 15 si no la hay. También puedes pulsar **Volver al menú**.
+
+### Cajas de regalo
+
+Si al terminar quedan **al menos dos jugadores conectados en cada equipo**, cada uno recibe una caja con una skin de su nivel. El servidor guarda el premio antes de la animación. Puedes saltarla y consultar el premio más tarde en el historial del duelo.
+
+Las cajas pueden ser comunes, poco comunes, raras, épicas o legendarias. Ganar, conseguir bajas y morir menos mejora tus probabilidades. La legendaria tiene entre un **0,10 % y un 0,50 %** de probabilidad. Pulsa el porcentaje del premio para ver las cinco probabilidades de esa partida. Los premios de un nivel solo se repiten cuando ya tienes sus 72 skins.
 
 ### Rachas de bajas
 

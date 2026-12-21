@@ -102,6 +102,10 @@
 .histIntro .histScore{font-size:28px}
 .histTeam{margin-top:10px;color:var(--quiet)}
 .histDetail .histStats{margin-top:18px}
+.histPrize{display:flex;align-items:center;gap:12px;padding:8px 14px;margin-top:14px;background:#ffffff08;border-left:3px solid var(--case)}
+.histPrize svg{width:clamp(72px,24vw,136px);height:auto}
+.histPrize small{color:var(--case);display:block;text-transform:uppercase;letter-spacing:.08em}
+.histPrize b{font:20px/1.1 Cond}
 .histRanking{width:100%;border-spacing:0;border-collapse:collapse;text-align:right;font-size:15px}
 .histRanking td,.histRanking th{padding:9px 8px;border-block:1px solid var(--line)}
 .histRanking th{color:var(--quiet);font:14px/1.1 Barlow;background:#192a37}

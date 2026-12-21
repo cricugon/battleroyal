@@ -1,6 +1,7 @@
 import {hash} from './appearance.js'
 import {bodies,hairstyles,hairColors,hairNames,skinColors,outfits,glasses} from './avatarCatalog.js'
 import {AVATAR_LIMITS} from '../shared/avatar.js'
+import {skinCollection} from './skinCollection.js'
 
 const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'
 const shirts=[
@@ -51,7 +52,7 @@ const palette=(field,colors,names)=>`<div class="choices tones" data-field="${fi
  const name=names?.[i]||'Tono de piel '+(i+1)
  return `<button type="button" data-choice="${i}" title="${name}" aria-label="${name}" style="--swatch:${color}"></button>`
 }).join('')}</div>`
-const tabs=['Ropa','Pelo','Aspecto']
+const tabs=['Ropa','Pelo','Aspecto','Armas']
 const zoomIn=icon('M4 21a8 7 0 0 1 16 0M7 8a5 5 0 1 0 10 0A5 5 0 1 0 7 8Z')
 const zoomOut=icon('M5 9l7-1 7 1m-7 0v5l-4 8m4-8 4 8M10 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0')
 const layout=`
@@ -67,16 +68,20 @@ const layout=`
   <span>Girar 360°</span><button type="button" aria-label="Girar a la derecha" data-turn="1">${icon('m9 6 6 6-6 6')}</button></div>
   <span id="avWait" role="status">Cargando personaje…</span>
  </div>
+ <div class="skinStage" hidden></div>
  <div class="avOptions">
   <nav aria-label="Personalización">${tabs.map((name,i)=>`<button data-tab="${i}">${name}</button>`).join('')}</nav>
+  <div class="skinTools" hidden></div>
   <div class="avScroll">
    <section><h3>Equipación</h3>${options('outfit',outfits,shirt)}</section>
    <section hidden><h3>Color de pelo</h3>${palette('hairColor',hairColors,hairNames)}<h3>Peinado</h3>${options('hair',hairstyles,cut)}</section>
    <section hidden><h3>Cuerpo</h3>${options('body',bodies)}<h3>Tono de piel</h3>${palette('skin',skinColors)}<h3>Gafas</h3>${options('glasses',glasses,i=>lens[i])}</section>
+   <section class="skinGrid" aria-label="Skins de arma" hidden></section>
   </div>
  </div>
  <footer>
   <div role="alert" hidden></div>
+  <p class="skinHint" hidden>${icon('M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9C-2 9 8-4 12 9m0 0c14 0 4-13 0 0')}Una caja por duelo de 2 contra 2 o más.</p>
   <button id="randomAvatar" type="button">${icon('M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-3m4-6q2-3 5-3h2m-3-3 3 3-3 3')}Al azar</button>
   <button type="button" id="saveAvatar" class="primary" disabled>${icon('m4 12 5 5L20 6')}<span>Guardar avatar</span></button>
  </footer>`
@@ -92,7 +97,9 @@ export function openWardrobe(user,save){
  const stage=one('#avatarView'),confirm=one('#saveAvatar'),error=one('[role=alert]')
  const seed=hash(user.id),body=seed%2
  let draft=user.avatar?{...user.avatar}:{body,hair:body?7:2,hairColor:1,skin:2,outfit:0,glasses:0}
- let view,zoom=false,saving=false,drag=null
+ const initialAvatar=draft,equipped={...user.equippedSkins}
+ let view,skins,zoom=false,saving=false,drag=null
+ const saveLabel=()=>one('.skinStage').hidden?'Guardar avatar':'Guardar cambios'
  function setZoom(near){
   zoom=near
   view?.zoom(near)
@@ -100,10 +107,17 @@ export function openWardrobe(user,save){
   one('.avStage').classList.toggle('zoom',near)
  }
  function tab(index){
+  const weapons=index===3
+  if(weapons)skins??=skinCollection(dialog,user.ownedSkins,equipped)
+  one('#wardrobeTitle').textContent=weapons?'Mis armas':'Mi avatar'
+  one('.avStage').hidden=one('#randomAvatar').hidden=weapons
+  one('.skinStage').hidden=one('.skinTools').hidden=one('.skinHint').hidden=!weapons
+  one('#saveAvatar span').textContent=saveLabel()
+  confirm.disabled=!weapons&&!view
   for(const btn of all('[data-tab]'))btn.setAttribute('aria-pressed',String(+btn.dataset.tab===index))
-  all('section').forEach((section,i)=>section.hidden=i!==index)
+  all('.avScroll > section').forEach((section,i)=>section.hidden=i!==index)
   one('.avScroll').scrollTop=0
-  setZoom(index!==0)
+  if(!weapons)setZoom(index!==0)
  }
  function update(){
   for(const btn of all('[data-choice]')){
@@ -129,6 +143,7 @@ export function openWardrobe(user,save){
   if(!b||saving)return
   if(b.matches('.close'))return dialog.close()
   if(b.dataset.tab)return tab(+b.dataset.tab)
+  if(b.matches('[data-skin],[data-cycle]'))return skins.choose(b)
   if(b.id==='avZoom')return setZoom(!zoom)
   if(b.dataset.turn)return view?.rotate(+b.dataset.turn*Math.PI/4)
   if(b.dataset.choice){
@@ -146,13 +161,14 @@ export function openWardrobe(user,save){
    error.hidden=true
    one('#saveAvatar span').textContent='Guardando…'
    try{
-    await save(draft)
+    // Saving only a weapon should preserve the original, uncustomized avatar.
+    await save(draft===initialAvatar&&!one('.skinStage').hidden?undefined:draft,equipped)
     dialog.close()
    }catch(err){
     error.textContent=err.message
     error.hidden=false
     confirm.disabled=false
-    one('#saveAvatar span').textContent='Guardar avatar'
+    one('#saveAvatar span').textContent=saveLabel()
    }finally{saving=false}
   }
  }
@@ -166,7 +182,7 @@ export function openWardrobe(user,save){
   if(draft!==initial)view.change(draft)
   view.zoom(zoom)
   one('#avWait').hidden=true
-  confirm.disabled=false
+  confirm.disabled=saving
  }).catch(()=>{
   one('#avWait').textContent='No se pudo cargar la vista 3D. Cierra y vuelve a intentarlo.'
  })

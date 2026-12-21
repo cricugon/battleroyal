@@ -1,4 +1,6 @@
 import {ITEMS} from '../shared/catalog.js'
+import {getSkin,TIERS} from '../shared/skins.js'
+import {skinIcon} from './skinIcon.js'
 
 const modes={all:'Todas',public:'Todos contra todos',duel:'Duelo por equipos'}
 const labels={win:'Victoria',loss:'Derrota',draw:'Empate',active:'En curso',finished:'Finalizada',abandoned:'Abandono',interrupted:'Interrumpida'}
@@ -76,6 +78,15 @@ function detail(m){
   sheet.append(node('p','histTeam',span(m.team,'Equipo '+teamName[m.team]),m.rank?' · Puesto '+m.rank+' de '+m.playerCount:''))
  }
  sheet.append(node('div','histStats',stat('Bajas',m.kills),stat('Muertes',m.deaths),stat('B/M',ratio(m)),stat('Mejor racha',m.bestStreak)))
+ const skin=getSkin(m.reward?.skinId)
+ if(skin){
+  const tier=TIERS[skin.tier],art=span('')
+  art.innerHTML=skinIcon(skin.weapon,skin.id)
+  const prize=node('div','histPrize',art,span('',node('small','','Caja '+tier.name.toLowerCase()),
+   node('b','',weapon(skin.weapon)+' · '+skin.name)))
+  prize.style.setProperty('--case',tier.color)
+  sheet.append(prize)
+ }
  if(m.ranking)sheet.append(heading('Clasificación final'),ranking(m))
  if(m.kills){
   sheet.append(heading('Bajas por arma y apoyo'))

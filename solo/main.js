@@ -7,6 +7,7 @@ import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from 
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
 import {ITEMS} from '../shared/catalog.js'
+import {WEAPONS,validLoadout} from '../shared/skins.js'
 import {EYE_HEIGHT,nextShotAt,shotDirection,traceShot,shotDamage} from '../shared/ballistics.js'
 import {pavementHeight} from '../shared/crowd.js'
 import {markHit} from '../hitMarker.js'
@@ -58,11 +59,23 @@ async function game(){
  }
  const keys=new Set()
  let mode='initial',running=false,wasPlaying=false,lockFallback=false,locked=false,didRun=false
- const guns=['pistol','smg','rifle','marksman','shotgun','sniper'].map(id=>({id,mag:ITEMS[id].mag}))
+ const guns=WEAPONS.map(id=>({id,mag:ITEMS[id].mag}))
  let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
  p.jump=p.vy=0
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
+ // The standalone file has no session. On the game server, use the same
+ // account as the lobby without blocking a guest or offline game.
+ if(location.protocol!=='file:'){
+  fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+   const skins=data?.user?.equippedSkins
+   if(!validLoadout(skins))return
+   for(const w of guns)w.skin=skins[w.id]
+   p.weaponSkin=weapon.skin
+   if(mode==='armory')ui.showWeapons()
+   if(!running)draw(0,true)
+  }).catch(()=>{})
+ }
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
@@ -70,7 +83,7 @@ async function game(){
  function selectWeapon(index){
   if(respawn||driving||p.vault||!guns[index])return
   if(weapon!==guns[index]||hidden){
-   weapon=guns[index];gun=ITEMS[weapon.id];p.weapon=weapon.id
+   weapon=guns[index];gun=ITEMS[weapon.id];p.weapon=weapon.id;p.weaponSkin=weapon.skin
    reload=kick=aim=0;hidden=ads=trigger=false
   }
   if(mode==='armory')play()

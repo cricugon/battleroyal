@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {finish as surfaceFinish} from '../finish.js'
 import {detailed} from '../quality.js'
+import {paintWeapon} from './weaponFinish.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // View models are built in the same local coordinates as the glove rig.
@@ -33,8 +34,11 @@ function parts(id, detail, bindSleeve){
     let g=detail?target:root,m=detail?material:basic
     if(!bins.has(g))bins.set(g,new Map())
     const group=bins.get(g)
-    if(!group.has(m))group.set(m,{p:[],n:[],a:[],idx:[]})
-    const {p,n,a,idx}=group.get(m),base=p.length/3,colour=new T.Color(c)
+    if(!group.has(m))group.set(m,{p:[],n:[],a:[],idx:[],paint:g!==hand&&m!==reticle?[]:null})
+    // Keep hardware and sights unpainted. An explicit [colour,region]
+    // can mark some otherwise black parts, such as a scope's outer casing.
+    const region=Array.isArray(c)?c[1]:c===main?1:c===pad?2:c===trim?3:0
+    const {p,n,a,idx,paint}=group.get(m),base=p.length/3,colour=new T.Color(Array.isArray(c)?c[0]:c)
     if(rot)geo.applyQuaternion(Array.isArray(rot)?new T.Quaternion().setFromEuler(new T.Euler(...rot)):rot)
     let {position:P,normal:N}=geo.attributes
     for(let i=0;i<P.count;i++){
@@ -43,6 +47,7 @@ function parts(id, detail, bindSleeve){
       n.push(N.getX(i),N.getY(i),N.getZ(i))
       const weight=m===reticle?1:1+.16*Math.tanh(h*.045)+.13*N.getY(i)
       a.push(colour.r*weight,colour.g*weight,colour.b*weight)
+      paint?.push(region,Math.round(100*weight))
     }
     if(geo.index)for(const i of geo.index.array)idx.push(i+base)
     else for(let j=0;j<P.count;j++)idx.push(j+base)
@@ -61,11 +66,12 @@ function parts(id, detail, bindSleeve){
     rod(c,[0,y,z],[0,y,Z],r,s,num)
   }
   function finish(){
-    for(const [g,materials] of bins)for(const [m,{p,n,a,idx,bands}] of materials){
+    for(const [g,materials] of bins)for(const [m,{p,n,a,idx,bands,paint}] of materials){
       const shape=new T.BufferGeometry()
       shape.setAttribute('position',new T.Float32BufferAttribute(p,3))
       shape.setAttribute('normal',new T.Float32BufferAttribute(n,3))
       shape.setAttribute('color',new T.Float32BufferAttribute(a,3))
+      if(paint)shape.setAttribute('gunPaint',new T.Uint8BufferAttribute(paint,2))
       if(bands)bindSleeve?.(shape.attributes.color,bands)
       shape.setIndex(idx)
       shape.computeBoundingSphere()
@@ -79,7 +85,7 @@ function parts(id, detail, bindSleeve){
   box(black,0,-52,-76,11,7,57,2)
   if(id==='pistol'){
     box(main,0,12,-95,37,42,216,5)
-    box(black,0,-13,-98,33,13,195,4)
+    box([black,2],0,-13,-98,33,13,195,4)
     if(detailed)for(const s of sides)for(let i=0;i<8;i++)box(steel,s*18.4,11,-7-4*i,1,25,2)
     box(trim,0,35,-7,26,6,13)
     barrel(black,13,-194,-221,10)
@@ -98,7 +104,7 @@ function parts(id, detail, bindSleeve){
   // Different silhouettes are kept in the lower-poly third person versions.
   const length=forward-bodyLength+31
   box(main,0,9,-bodyLength*.5+25,47,61,bodyLength,5)
-  box(black,0,-12,-bodyLength*.5+25,48,18,bodyLength-4,4,null,matte)
+  box([black,2],0,-12,-bodyLength*.5+25,48,18,bodyLength-4,4,null,matte)
   box(wood?steel:pad,0,14,-(forward+bodyLength-25)/2,wood?29:51,wood?23:55,length,6)
   barrel(dark,15,-forward,-end,zoom?15:11)
   barrel(steel,15,-forward+9,-forward-27,zoom?18:14)
@@ -106,10 +112,10 @@ function parts(id, detail, bindSleeve){
   barrel(trim,15,-end+49,-end+43,wood?14:short?24:18)
   if(wood)barrel(dark,-13,-190,-end+91,11)
   if(scoped)barrel(steel,15,-end+10,-end,19)
-  box(black,0,7,41,38,46,46,7)
+  box([black,1],0,7,41,38,46,46,7)
   if(short){
     for(let d of [-1,1])rod(steel,[d*13,5,39],[d*13,5,rear],7)
-    box(dark,0,5,147,36,23,81,4)
+    box([dark,1],0,5,147,36,23,81,4)
   }else if(wood){
     barrel(pad,3,32,115,23,22)
     box(pad,0,-8,158,44,55,147,10,[.077,0,0])
@@ -117,7 +123,7 @@ function parts(id, detail, bindSleeve){
   }else{
     barrel(black,9,37,173,16)
     box(pad,0,1,162,46,53,137,6)
-    box(zoom?black:pad,0,16,134,48,31,104,8)
+    box([zoom?black:pad,1],0,16,134,48,31,104,8)
     box(pad,0,-32,216,45,75,71,6,[.215,0,0])
   }
   box(dark,0,-20,rear,46,short?83:99,19,6,[-.095,0,0],matte)
@@ -126,7 +132,7 @@ function parts(id, detail, bindSleeve){
     target=mag
     const width=short?40:71,height=short?183:scoped?90:133
     const body=short?-129:-153
-    box(black,0,-22-height*.5,body,35,height,width,4,[.075,0,0],matte)
+    box([black,2],0,-22-height*.5,body,35,height,width,4,[.075,0,0],matte)
     box(dark,0,-height-21,body-height*.036,38,14,width+3,2,[.075,0,0],matte)
     box(trim,0,-height-11,body-height*.036,37,5,width+2,1,[.075,0,0])
     if(detail||detailed)for(let s of sides){
@@ -139,7 +145,7 @@ function parts(id, detail, bindSleeve){
     target=bolt
     box(pad,0,-8,-328,52,54,170,11,null,matte)
     if(detail){
-      for(let j=0;j<16;j++)box(j%3===0?0x38241e:0x653324,0,-7,-400+j*9.41,52.4,54.8,3,1.3,null,matte)
+      for(let j=0;j<16;j++)box(j%3===0?0x38241e:[0x653324,1],0,-7,-400+j*9.41,52.4,54.8,3,1.3,null,matte)
       for(let s of sides)for(let j=0;j<6;j++)box(0xb76745,26.35*s,-22+j*6,-325,.34,.63,126,0,[(j-3)*.008,0,0])
     }
     target=root
@@ -153,7 +159,7 @@ function parts(id, detail, bindSleeve){
   }
   if(detail){
     for(let s of sides){
-      box(black,21*s,33,-bodyLength*.5+24,6.8,14,bodyLength-12,1, [0,0,s*.60])
+      box([black,1],21*s,33,-bodyLength*.5+24,6.8,14,bodyLength-12,1, [0,0,s*.60])
       box(steel,22.55*s,35,-bodyLength*.5+24,.96,.78,bodyLength-13)
       box(dark,s*23.5,14,port,1.9,24,80,1)
       box(steel,s*24.4,2,port,1.2,1.25,74)
@@ -243,9 +249,9 @@ function parts(id, detail, bindSleeve){
   // both ends of each optic in hip-fire and while aiming.
   if(scoped){
     const radius=zoom?32:24,inside=radius-6,near=zoom?40:18,far=zoom?-287:-207
-    if(detail)ring(black,sight,(near+far)/2,inside,radius,near-far)
-    else barrel(black,sight,near,far,radius)
-    for(let z of [far+30,near-30])ring(dark,sight,z,radius-.1,radius+4,58)
+    if(detail)ring([black,1],sight,(near+far)/2,inside,radius,near-far)
+    else barrel([black,1],sight,near,far,radius)
+    for(let z of [far+30,near-30])ring([dark,1],sight,z,radius-.1,radius+4,58)
     ring(trim,sight,far+50,radius+3,radius+5,4)
     ring(steel,sight,near-13,radius+3,radius+4.8,2)
     for(let z of [-32,far+83]){
@@ -271,7 +277,7 @@ function parts(id, detail, bindSleeve){
       }
     }
     if(detail){
-      ring(0x151b20,sight,near+1,inside-1.5,radius+3,3)
+      ring([0x151b20,2],sight,near+1,inside-1.5,radius+3,3)
       ring(steel,sight,near+2.6,inside+.45,inside+1.35,.61)
       ring(0x3e555c,sight,near-2,inside-2,inside,1.5)
       for(let i=0;i<7;i++)ring(i===5?trim:0x11151c,sight,near-18-4*i,radius+3.625,radius+5.23,1.66)
@@ -297,16 +303,16 @@ function parts(id, detail, bindSleeve){
     }
   }else{
     const z=short?-91:-121
-    box(dark,0,51,z,42,16,74,3)
+    box([dark,1],0,51,z,42,16,74,3)
     if(short){
       for(let s of sides){
-        box(black,s*19,sight,z,6,42,22,2)
+        box([black,1],s*19,sight,z,6,42,22,2)
         box(trim,s*19,sight,z+11,3,27,1)
       }
-      box(black,0,sight+20,z,42,7,22,2)
+      box([black,1],0,sight+20,z,42,7,22,2)
     }else{
-      ring(black,sight,z,19,25,48)
-      ring(dark,sight,z+22,18,27,10)
+      ring([black,1],sight,z,19,25,48)
+      ring([dark,2],sight,z+22,18,27,10)
       ring(trim,sight,z+27,23,24,1)
       ring(dark,sight,z-22,18,27,9)
     }
@@ -370,7 +376,7 @@ function parts(id, detail, bindSleeve){
   return asset
 }
 
-export function miniWeapon(id) {
+export function miniWeapon(id,skinId) {
   const prop=new T.Group()
   if(!Object.hasOwn(sets,id))return prop
   if(!miniCache.has(id)){
@@ -380,6 +386,7 @@ export function miniWeapon(id) {
     miniCache.set(id,model)
   }
   prop.add(miniCache.get(id).clone())
+  if(skinId)paintWeapon([prop],id,skinId)
   prop.name='Equipo '+id
   return prop
 }

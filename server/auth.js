@@ -4,6 +4,7 @@ import { promisify } from 'node:util'
 import express from 'express'
 import { ObjectId } from 'mongodb'
 import { isAvatar } from '../shared/avatar.js'
+import { validLoadout } from '../shared/skins.js'
 
 const derive = promisify(scrypt)
 const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
@@ -25,11 +26,13 @@ function cookieOptions(req) {
   }
 }
 
-const profileFields = { name: 1, kills: 1, deaths: 1, avatar: 1 }
+const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1 }
+const profileFields = { ...playerFields, ownedSkins: 1 }
 function profile(account) {
   if (!account) return null
-  const { _id, name, kills, deaths, avatar } = account
-  return { id: _id.toHexString(), name, kills, deaths, ...(isAvatar(avatar) && { avatar }) }
+  const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins } = account
+  return { id: _id.toHexString(), name, kills, deaths, ...(isAvatar(avatar) && { avatar }),
+    ...(ownedSkins?.length && { ownedSkins }), ...(equippedSkins && { equippedSkins }) }
 }
 
 // Bound both the memory used for rate limiting and outstanding scrypt jobs.
@@ -65,11 +68,11 @@ export async function setupAuth(app, db) {
     return sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
   }
 
-  async function identify(req, { forMatch = false } = {}) {
+  async function identify(req, { forMatch = false, collection = false } = {}) {
     const session = await activeSession(req)
     if (!session) return null
     const account = await users.findOne({ _id: session.userId }, {
-      projection: { ...profileFields, ...(forMatch && { createdAt: 1 }) }
+      projection: collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1 }) }
     })
     const user = profile(account)
     if (user && forMatch) {
@@ -164,11 +167,18 @@ export async function setupAuth(app, db) {
   })
   router.post('/register', json, (req, res) => signIn(req, res, true))
   router.post('/login', json, (req, res) => signIn(req, res, false))
-  router.get('/me', async (req, res) => res.json({ user: await identify(req) }))
+  router.get('/me', async (req, res) => res.json({ user: await identify(req, { collection: true }) }))
   router.post('/avatar', json, async (req, res) => {
     const session = await activeSession(req)
     if (!session) return res.status(401).json({ error: 'Inicia sesión para guardar tu avatar.' })
-    if (!isAvatar(req.body)) return res.status(400).json({ error: 'Avatar inválido.' })
+    // Older clients send the avatar alone. They must not reset a loadout.
+    const combined = Object.hasOwn(req.body ?? {}, 'equippedSkins')
+    const skinsOnly = combined && !Object.hasOwn(req.body, 'avatar')
+    const avatar = combined ? req.body.avatar : req.body
+    if (!skinsOnly && !isAvatar(avatar)) return res.status(400).json({ error: 'Avatar inválido.' })
+    if (combined && (Object.keys(req.body).length !== (skinsOnly ? 1 : 2) || !validLoadout(req.body.equippedSkins))) {
+      return res.status(400).json({ error: 'El acabado no corresponde al arma.' })
+    }
     const wait = attempt('avatar:' + session.userId, 30, 60000)
     if (wait) {
       res.set('Retry-After', String(wait))
@@ -176,12 +186,19 @@ export async function setupAuth(app, db) {
     }
     // Only the authenticated account's appearance changes, even when another
     // session is playing and match statistics are being updated concurrently.
-    const account = await users.findOneAndUpdate({ _id: session.userId }, {
-      $set: { avatar: req.body }
+    const fields = skinsOnly ? {} : { avatar }, filter = { _id: session.userId }
+    if (combined) {
+      fields.equippedSkins = req.body.equippedSkins
+      const selected = Object.values(fields.equippedSkins)
+      if (selected.length) filter.ownedSkins = { $all: selected }
+    }
+    const account = await users.findOneAndUpdate(filter, {
+      $set: fields
     }, { projection: profileFields, returnDocument: 'after' })
+    if (!account && filter.ownedSkins) return res.status(403).json({ error: 'Solo puedes equipar skins de tu colección.' })
     if (!account) return res.status(401).json({ error: 'Vuelve a iniciar sesión.' })
     const user = profile(account)
-    events.emit('avatar', user.id, user.avatar)
+    events.emit('avatar', user.id, user.avatar, user.equippedSkins)
     res.json({ user })
   })
   router.post('/logout', async (req, res) => {

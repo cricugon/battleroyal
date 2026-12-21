@@ -24,7 +24,7 @@ export function createStatus(){
  label.innerHTML='<small>Recoger</small><span></span>'
  const large=label.lastElementChild,small=label.firstElementChild
  const ammoBox=by('number'),gun=by('gun')
- let lastGun,lastMag,lastItem,lastWeight
+ let lastGun,lastSkin,lastMag,lastItem,lastWeight
  function paint(me,players,near){
   if(!me)return
   const total=players.reduce((n,p)=>n+Number(present(p)),0)
@@ -49,10 +49,11 @@ export function createStatus(){
    bag.classList.toggle('st-packed',me.weight>=CAPACITY)
   }
   const slot=me.weapons[me.slot],id=slot?.id||'',spec=ITEMS[id]
-  if(id!==lastGun){
+  if(id!==lastGun||lastSkin!==slot?.skin){
    lastGun=id
+   lastSkin=slot?.skin
    lastMag=null
-   img.innerHTML=id?itemIcon(id):''
+   img.innerHTML=id?itemIcon(id,lastSkin):''
    hide(ammoBox,!id)
    hide(bars,!id)
    bars.innerHTML='<i></i>'.repeat(spec?.mag||0)

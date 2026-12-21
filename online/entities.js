@@ -433,11 +433,12 @@ export function createEntities(scene,soft=false){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
       fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false})
     }
-    if(t.weapon!==a.weapon){
+    if(t.weapon!==a.weapon||t.weaponSkin!==a.weaponSkin){
      a.weapon=t.weapon
+     a.weaponSkin=t.weaponSkin
      a.carry.clear()
      if(guns.has(t.weapon)){
-      const weapon=template(t.weapon)
+      const weapon=miniWeapon(t.weapon,t.weaponSkin)
       weapon.rotation.y=PI
       a.carry.add(weapon)
      }

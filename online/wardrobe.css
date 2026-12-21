@@ -169,3 +169,112 @@
  .kitIcon{width:25px;height:25px}
  .avOptions nav button{font-size:14px}
 }
+
+.skinStage{
+ grid-area:stage;display:grid;grid-template-rows:auto minmax(0,1fr) auto;isolation:isolate;
+ position:relative;overflow:hidden;padding:clamp(16px,3vw,30px);border-right:1px solid var(--line);
+ background:radial-gradient(ellipse at 50% 46%,#395161,#152734 68%,#0d1924)
+}
+.skinStage:before,.skinStage:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+.skinStage:before{background:radial-gradient(ellipse at center,var(--rarity),transparent 72%);opacity:.28}
+.skinStage:after{
+ background:linear-gradient(90deg,#ebf7ff14 1px,transparent 1px),linear-gradient(#ebf7ff14 1px,transparent 1px);
+ background-size:34px 34px;mask-image:linear-gradient(transparent,#0009 35%,#0007 65%,transparent)
+}
+.skinWeapons,.skinTools,.skinTier,.skinState,.skinHint{display:flex;align-items:center}
+.skinWeapons,.skinTools{justify-content:space-between;gap:8px}
+.skinWeapons button,.skinSelect select{
+ background:#0b1924ad;border:1px solid #ffffff47;border-radius:7px;min-height:44px;
+ font:18px Cond;text-transform:uppercase;letter-spacing:.025em;cursor:pointer;color:#fff
+}
+.skinWeapons button{width:44px;flex:none;justify-content:center}
+.skinSelect{position:relative}
+.skinWeapons .skinSelect{flex:1}
+.skinSelect select{display:block;width:100%;padding:0 28px 0 12px;appearance:none;touch-action:manipulation}
+.skinSelect option{background:#12202b}
+.skinSelect svg{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:16px;pointer-events:none}
+.skinWeapons button:hover,.skinSelect select:hover{border-color:var(--accent)}
+.skinWeapons select{text-align:center}
+.skinArt{position:relative;min-height:0;pointer-events:none}
+.skinArt svg,.skinThumb svg{width:100%;height:100%;stroke:none}
+.skinArt svg{position:absolute;inset:0;transform:rotate(-12deg);filter:drop-shadow(0 13px 10px #02121c99)}
+@media(prefers-reduced-motion:no-preference){
+ .skinArt svg{animation:skinInspect .18s ease-out}
+ @keyframes skinInspect{from{transform:translateY(7px) rotate(-10deg);opacity:.45}}
+}
+.skinCaption{display:grid;gap:8px;justify-items:center;margin-bottom:12%}
+.skinTier{font:13px/1 Cond;letter-spacing:.07em;color:var(--rarity);text-transform:uppercase}
+.skinCaption .skinTier{font-size:16px;letter-spacing:.16em;gap:10px}
+.skinCaption .skinTier:before,.skinCaption .skinTier:after{content:'';width:30px;height:2px;background:currentColor}
+.skinCaption strong{font:italic clamp(34px,5vw,52px)/1 Heavy;text-transform:uppercase}
+.skinState{gap:6px;color:#e3edf6;font-size:15px}
+.skinState svg{width:17px}
+.skinTools{margin:12px 26px}
+.skinCount{font:16px Cond;letter-spacing:.04em;text-transform:uppercase;color:var(--quiet)}
+.skinTools select{font-size:15px;min-height:38px}
+.skinGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:3px 0}
+.skinGrid button{
+ min-width:0;display:grid;gap:4px;padding:7px 9px;border-radius:7px;border:1px solid var(--line);
+ background:#1e303e;touch-action:pan-y;text-align:left;position:relative
+}
+.skinGrid button:hover{border-color:#b8c6ce}
+.skinGrid button:focus-visible,.skinSelect select:focus-visible{outline:2px solid white;outline-offset:1px}
+.skinGrid .inspected{border-color:var(--rarity);box-shadow:inset 0 0 0 1px var(--rarity)}
+.skinGrid [aria-pressed=true]{border-color:var(--accent);background:#ffcb4910}
+.skinGrid [aria-pressed=true].inspected{box-shadow:inset 0 0 0 1px var(--accent)}
+.skinGrid .skinTier{height:16px;justify-content:space-between;font-size:12px}
+.skinGrid .skinTier svg{width:14px;height:14px;color:var(--quiet)}
+.skinGrid [aria-pressed=true] .skinTier:after{
+ content:'';height:10px;width:5px;border:solid var(--accent);border-width:0 2px 2px 0;
+ transform:translateX(-4px) rotate(45deg)
+}
+.skinThumb{display:block;aspect-ratio:240/86;min-width:0}
+.skinThumb svg{filter:drop-shadow(0 3px 3px #0006)}
+.skinName{font:16px/1.1 Cond}
+.skinHint{flex:1;gap:9px;color:var(--quiet);font:14px/1.15 Barlow}
+#wardrobe .skinHint svg{color:var(--accent);width:23px;height:23px;flex:none}
+@media(max-width:820px),(max-height:610px){
+ .skinStage{padding:14px}
+ .skinCaption{margin-bottom:3%;gap:5px}
+ .skinWeapons select{font-size:16px}
+ .skinTools{margin:8px 16px}
+ .skinGrid{gap:6px}
+ .skinGrid button{padding:6px}
+ .skinHint{font-size:13px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ .skinStage{padding:7px 14px 12px;border:0}
+ .skinCaption{gap:3px;margin:0}
+ .skinCaption strong{font-size:30px}
+ .skinCaption .skinTier,.skinState{font-size:14px}
+ .skinArt svg{transform:rotate(-5deg);filter:drop-shadow(0 4px 6px #02121c99)}
+ .skinTools select{min-height:40px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .skinStage{padding:8px}
+ .skinCaption strong{font-size:28px}
+ .skinCaption .skinTier,.skinState{font-size:13px}
+ .skinWeapons{gap:5px}
+ .skinWeapons button{width:36px}
+ .skinWeapons select{padding:0 20px 0 4px;font-size:15px}
+ .skinWeapons svg{right:4px}
+ .skinTools{margin:5px 16px}
+ .skinTools select{min-height:34px}
+}
+@media(max-width:700px) and (orientation:landscape),(max-width:380px){
+ .skinGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .skinCount{font-size:14px}
+ .skinHint{font-size:12px}
+ #wardrobe .skinHint svg{display:none}
+}
+@media(max-width:645px) and (orientation:landscape){
+ .skinWeapons button{display:none}
+ .skinState{font-size:12px}
+ .skinCaption strong{font-size:23px}
+}
+@media(max-height:630px) and (orientation:portrait){
+ .skinCaption{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px}
+ .skinCaption .skinTier:before,.skinCaption .skinTier:after{display:none}
+ .skinCaption strong{font-size:21px}
+ .skinState{justify-content:center;width:100%}
+}
