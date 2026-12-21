@@ -1,4 +1,5 @@
 import {setupGraphics} from '../graphics.js'
+import {setupSound} from '../soundSettings.js'
 import {openRoster} from './roster.js'
 import {io} from 'socket.io-client'
 import {createDuelUI} from './duel.js'
@@ -8,6 +9,7 @@ import {openWardrobe} from './wardrobe.js'
 import {openHistory} from './history.js'
 const el=id=>document.getElementById(id)
 setupGraphics(el('homeGraphics'))
+setupSound(el('homeSound'))
 let current=null,register=false,pending=false,ready=false,savedTimer
 const displayError=text=>{el('loginError').textContent=text;el('loginError').hidden=!text}
 function select(isNew){

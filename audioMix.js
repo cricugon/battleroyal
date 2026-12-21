@@ -1,0 +1,76 @@
+import {createMusic} from './music.js'
+
+const storageKey='robledo.sound.v1'
+export const defaults=Object.freeze({
+ master:80,effects:80,steps:80,alerts:80,ambience:80,rain:80,music:0,muted:false
+})
+const channels=['effects','steps','alerts','ambience','rain','music']
+
+export function normalizeSound(input){
+ const value={...defaults}
+ for(const key of ['master',...channels]){
+  const n=input?.[key]
+  if(Number.isInteger(n)&&n>=0&&n<=100)value[key]=n
+ }
+ value.muted=input?.muted===true
+ return value
+}
+function initial(){
+ let saved
+ try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
+ // The lobby and the online game load as separate bundles. Retain the
+ // selection for this page even when persistent storage is blocked.
+ return normalizeSound(globalThis.robledoSound??saved)
+}
+let settings=initial(),applyMix
+export const soundSettings=()=>({...settings})
+export const isMuted=()=>settings.muted||!settings.master
+
+export function saveSound(value){
+ settings=normalizeSound(value)
+ globalThis.robledoSound=soundSettings()
+ applyMix?.()
+ try{localStorage.setItem(storageKey,JSON.stringify(settings));return true}
+ catch{return false}
+}
+
+export function toggleMute(){
+ saveSound({...settings,master:settings.master||defaults.master,muted:!isMuted()})
+ return isMuted()
+}
+
+// At 80% match the original mix exactly, leaving room to boost quiet sounds.
+export function volumeGain(key,value){
+ if(key==='master')return value.muted?0:.65*value.master/defaults.master
+ return value[key]/(defaults[key]||100)
+}
+export function setLevel(ctx,node,level){
+ // Smooth a live change, but set the correct gain before resuming from pause.
+ if(ctx.state==='running')node.gain.setTargetAtTime(level,ctx.currentTime,.015)
+ else{
+  node.gain.cancelScheduledValues(0)
+  node.gain.value=level
+ }
+}
+export function createMix(ctx){
+ function bus(key,output){
+  const node=ctx.createGain()
+  node.gain.value=volumeGain(key,settings)
+  node.connect(output)
+  return node
+ }
+ const master=bus('master',ctx.destination)
+ const buses=Object.fromEntries(channels.map(key=>[key,bus(key,master)]))
+ let stopMusic
+ function music(){
+  if(settings.music&&!stopMusic&&!isMuted())stopMusic=createMusic(ctx,buses.music)
+  if(!settings.music&&stopMusic){stopMusic();stopMusic=null}
+ }
+ applyMix=()=>{
+  setLevel(ctx,master,volumeGain('master',settings))
+  for(const key of channels)setLevel(ctx,buses[key],volumeGain(key,settings))
+  music()
+ }
+ music()
+ return buses
+}

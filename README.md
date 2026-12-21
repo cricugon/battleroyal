@@ -138,6 +138,12 @@ La lista ordena a los jugadores conectados por bajas de la partida, después por
 
 El icono de móvil incluye las tabletas. La detección depende de lo que comunique el navegador y puede equivocarse si se solicita la versión de escritorio. El servidor solo comparte la categoría de dispositivo. El listado requiere una sesión iniciada y se actualiza al cambiar la clasificación o las conexiones. En la portada se consulta cada cinco segundos mientras esté abierto. Los jugadores que pierden la conexión desaparecen de la lista durante la reserva para reconectar.
 
+## Sonido
+
+Abre **Sonido** en la portada o **Esc → Ajustes de sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia y la música. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
+
+Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suena. **Aplicar** guarda los niveles en este navegador para el modo individual y los dos modos online. **Restablecer** recupera los valores iniciales y cerrar sin aplicar descarta los cambios. Durante la partida, **V** o el altavoz silencian y reactivan el sonido sin cambiar la mezcla.
+
 ## Gráficos y rendimiento
 
 Abre **Gráficos** en la portada (el icono de los deslizadores en móvil) o **Esc → Ajustes gráficos** en la partida. Elige un perfil o pulsa **Recomendado** para partir de la configuración sugerida para tu equipo. Puedes cambiar cada opción por separado. Pulsa **Aplicar** para guardar la selección en este navegador. Así puedes usar ajustes distintos en el móvil y en el ordenador con la misma cuenta.

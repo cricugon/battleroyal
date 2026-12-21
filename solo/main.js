@@ -9,6 +9,7 @@ import {viewpoint} from '../shared/views.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
+import {setupSound,syncSoundIcon} from '../soundSettings.js'
 import {solids} from '../geometry.js';
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,mag,foot,ambience} from '../sound.js';
@@ -105,7 +106,11 @@ async function game(){
  else message('Pantalla completa no disponible')
  }catch{message('Pantalla completa no disponible')}
  }
- function volume(){let off=mute();by('sounduse').setAttribute('href',off?'#muteicon':'#soundicon');by('audio').setAttribute('aria-label',off?'Activar sonido':'Silenciar');if(running)message(off?'Sonido desactivado':'Sonido activado')}
+ function volume(){
+  const off=mute()
+  syncSoundIcon()
+  if(running)message(off?'Sonido desactivado':'Sonido activado')
+ }
  by('begin').onclick=play;by('resume').onclick=play
  by('mapbtn').onclick=by('atlas').onclick=()=>overlay('mapmenu')
  by('info').onclick=()=>overlay('about')
@@ -287,6 +292,7 @@ async function game(){
  core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation,hidden,p,vaultPose(p))
  ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden,force)
  }
+ setupSound(by('soundSettings'))
  setupGraphics(by('graphics'),()=>{
   core.applyGraphics()
   draw(0,true)

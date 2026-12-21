@@ -5,6 +5,7 @@ import {clamp,mix} from './world.js'
 import {start} from './preview.js'
 import {frameLimiter} from './quality.js'
 import {setupGraphics} from './graphics.js'
+import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
 import {audio,quiet,mute,bang,distant,mag,foot,ambience} from './sound.js'
 import {createBag} from './online/bag.js'
@@ -142,8 +143,7 @@ export async function game(socket,duel){
  }
  function volume(){
   const off=mute()
-  by('sounduse').setAttribute('href',off?'#muteicon':'#soundicon')
-  by('audio').setAttribute('aria-label',off?'Activar sonido':'Silenciar')
+  syncSoundIcon()
   message(off?'Sonido desactivado':'Sonido activado')
  }
  function back(){
@@ -576,6 +576,7 @@ export async function game(socket,duel){
   core=start(duel?null:createTraffic)
   p=core.player;traffic=core.traffic
   setupGraphics(by('graphics'),core.applyGraphics)
+  setupSound(by('soundSettings'))
   entities=createEntities(core.scene,core.soft)
   ui=attachHUD(p);status=createStatus()
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})

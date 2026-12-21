@@ -122,7 +122,10 @@ a{color:inherit}
 .footmenu{display:flex;justify-content:center;align-items:center;font-size:13px;margin:27px 0 0;gap:12px;color:#cad0d2}
 .footmenu a{text-decoration:none;border-left:1px solid #ffffff47;padding-left:13px;color:var(--accent)}
 .footmenu button:hover,.footmenu a:hover{text-decoration:underline}
-.gfxOpen{width:100%;border-top:1px solid #ffffff1f;justify-content:space-between;font-size:15px;padding:14px 0;color:var(--accent)}
+.gameSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+.gfxOpen{width:100%;border-top:1px solid #ffffff1f;justify-content:space-between;font-size:15px;padding:14px 0;color:var(--accent);text-align:left}
+.gfxOpen:hover{color:#fff}
+@media(max-width:400px){.gameSettings{gap:10px}.gfxOpen{font-size:13px}}
 .gfxOpen svg{width:18px}
 .gfx{border:1px solid #ffffff35;padding:0;max-height:94dvh;width:min(510px,94vw);max-width:94vw;background:linear-gradient(125deg,#243340,#121d25);color:var(--off);border-radius:16px;box-shadow:0 16px 70px #0009;touch-action:pan-y;color-scheme:dark;overscroll-behavior:contain}
 .gfx::backdrop{background:#050b12ba;backdrop-filter:blur(6px)}
@@ -173,3 +176,73 @@ a{color:inherit}
 #destinations button{padding:clamp(4px,.75vh,8px) 2px;gap:6px}
 }
 @media(max-width:600px){#destinations span{display:none}}
+
+.soundPanel{width:min(562px,94vw);scrollbar-width:thin}
+.soundPanel form{display:block}
+.soundPanel .soundRow{display:grid;grid-template-columns:37% minmax(0,1fr) 44px 36px;gap:12px;align-items:center;min-height:59px}
+.soundChannels .soundRow+.soundRow{border-top:1px solid #ffffff17}
+.soundPanel .master{margin:15px -12px 5px;padding:4px 11px;background:#ffcb490c;border:1px solid #ffcb493d;border-radius:10px;color:var(--accent)}
+.soundPanel .soundRow label{padding:0;justify-content:start;gap:12px;border:0;cursor:pointer;font-size:16px}
+.soundRow label svg{width:21px;height:21px;flex:none;color:#b6c8d6}
+.soundPanel .soundRow label span{width:auto;display:block;min-width:0}
+.soundRow label small{display:block;margin-top:3px;letter-spacing:0;font:12px Barlow;color:#aabdc9}
+.soundRow input[type=range]{appearance:none;height:36px;background:linear-gradient(to right,var(--accent) var(--level),#ffffff30 var(--level)) center/100% 5px no-repeat}
+.soundRow input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--accent);border:2px solid #ffe29a;border-radius:50%;height:15px;width:15px;box-shadow:0 2px 6px #0005}
+.soundRow input[type=range]::-moz-range-thumb{background:var(--accent);border:2px solid #ffe29a;border-radius:50%;height:12px;width:12px}
+.soundRow input[type=range]:focus-visible{outline:2px solid #ffe198;outline-offset:3px;border-radius:4px}
+.soundRow output{font-size:14px}
+.soundRow .listen{width:36px;height:36px;justify-content:center;border:1px solid #ffffff30;border-radius:50%;color:#eaf1f6;background:#0b141d55}
+.soundChannels .listen svg{fill:currentColor;stroke-width:1.1;width:17px}
+.soundRow.master .listen{border-radius:8px}
+.soundRow.master label svg,.soundRow.master .listen,.soundRow:focus-within label svg{color:var(--accent)}
+.soundRow .listen[aria-pressed=true],.soundRow .listen:enabled:hover{border-color:var(--accent);color:var(--accent);background:#ffcb4915}
+.soundRow.silent .listen,.soundRow.silent output{color:#8e9da8;cursor:default}
+.soundPanel p{min-height:1.4em;font-size:13px;margin:10px 0 17px}
+.soundPanel .gfxAuto{gap:7px;text-decoration:none}
+.soundPanel .gfxAuto svg{width:16px}
+.soundPanel footer{margin:0;padding:14px 0 0;background:none;position:static;border-top:1px solid #ffffff20}
+@media(max-height:780px),(max-width:525px){
+ .soundPanel form{padding:14px 17px}
+ .soundPanel .soundRow{min-height:51px;gap:9px}
+ .soundPanel .soundRow label{gap:8px;font-size:15px}
+ .soundPanel p{margin:8px 0}
+ .soundPanel footer{padding-top:10px}
+}
+@media(max-width:525px),(max-height:600px) and (min-width:560px){
+ .soundPanel .soundRow{grid-template-columns:112px minmax(0,1fr) 34px 34px;gap:7px}
+ .soundPanel .soundRow label{font-size:14px;gap:7px}
+ .soundRow label svg{width:17px}
+ .soundRow label small{display:none}
+ .soundRow .listen{width:34px;height:34px}
+ .soundRow output{font-size:12px;min-width:34px}
+ .soundPanel .master{margin:10px -8px 4px;padding:0 7px}
+ .soundPanel .master label svg{display:none}
+ .soundPanel .primary{padding:10px 22px}
+}
+@media(max-width:370px){
+ .soundPanel .soundRow{grid-template-columns:89px minmax(0,1fr) 34px 34px;gap:5px}
+ .soundPanel .master{grid-template-columns:102px minmax(0,1fr) 34px 34px}
+ .soundPanel .soundRow label{font-size:13px}
+ .soundRow label svg{display:none}
+}
+@media(max-height:600px) and (min-width:560px){
+ .soundPanel{width:min(830px,96vw)}
+ .soundPanel header small{display:none}
+ .soundPanel h2{font-size:23px}
+ .soundChannels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 21px}
+ .soundChannels .soundRow:nth-child(2){border:0}
+ .soundPanel .soundRow{min-height:43px;grid-template-columns:92px minmax(0,1fr) 34px 34px}
+ .soundPanel .master{grid-template-columns:148px minmax(0,1fr) 34px 34px}
+ .soundPanel .master label svg{display:block}
+ .soundPanel form{padding:10px 16px}
+ .soundPanel footer{padding-top:7px}
+ .soundPanel p{margin:6px 0}
+ .soundPanel .primary{padding:7px 25px}
+}
+@media(max-height:600px) and (min-width:560px) and (max-width:660px){
+ .soundPanel form{padding:7px 14px}
+ .soundPanel .soundRow:not(.master){grid-template-columns:64px minmax(0,1fr) 34px 34px}
+ .soundChannels label svg{display:none}
+ .soundPanel .soundRow{min-height:40px}
+ .soundPanel p{font-size:12px;min-height:0}
+}
