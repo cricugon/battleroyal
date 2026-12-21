@@ -5,14 +5,14 @@ import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
 import streetTrees from './geo/streetTrees.json'
 import {gardenTrees} from './shared/tunnelPlan.js'
-import {openPlot,concrete,kerb,prunedTrees} from './shared/mayor.js'
+import {openPlot,concrete,kerb,prunedTrees,estancoTree} from './shared/mayor.js'
 import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,houses=OUTLINES
 const boundaries=mapFences(roads)
-const trees=[...streetTrees,...gardenTrees,...prunedTrees]
+const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))
 const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
 const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])

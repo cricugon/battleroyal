@@ -7,7 +7,7 @@ import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress} from './churchGround.js'
 import {gardenTrees} from './shared/tunnelPlan.js'
-import {prunedTrees,concrete,openPlot} from './shared/mayor.js'
+import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
@@ -101,11 +101,12 @@ export const groveTrees=[]
 // Several crowns straddle walls. Put their trunks on the planted side,
 // including the row between the pool lawn and the fairground.
 const trunks={
+ 114:estancoTree,
  132:[-130.58,-996.38],140:[-141.6,-997.06],168:[-155.78,-997.65],
  217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26]
 }
 for(let i=13;i<trees.length;i++){
- const [x,z]=trunks[i]||trees[i],r=trees[i][2]
+ const [x,z,r=trees[i][2]]=trunks[i]||trees[i]
  if(inSports(x,z,1.3)||x>48&&x<87&&z< -1090&&z> -1155||x>56&&x<110&&z> -1106&&z< -1057)continue
  if(dist(x,z,-164,-965.08)<20.46||dist(x,z,-124.885,-1031.29)<17.78||dist(x,z,-68.59,-985.89)<16||blocked(x,z,.43,true)||dist(x,z,110,-1026)<16||dist(x,z,-40,-884)<20)continue
  const {d,road}=closestRoad(x,z)
@@ -113,9 +114,9 @@ for(let i=13;i<trees.length;i++){
  const street=d<5&&road.type==='residential'
  groveTrees.push([x,z,Math.min(r,dist(x,z,0,-936)<380?street?2.16:3.52:4.7),street,false])
 }
-// Street trees use 0 for deciduous, 1 for plum and 2 for the conifers
-// behind the pool gate. Keep their trunks in the shared collision list.
-for(const [x,z,r,kind] of streetTrees)groveTrees.push([x,z,r,kind!==2,kind===1])
+// Street trees use 0 for deciduous, 1 for plum, 2 for conifers and
+// 3 for pollards. The last field is the thin trunk's collision radius.
+for(const [x,z,r,kind] of streetTrees)groveTrees.push([x,z,r,kind!==2,kind===1,kind===3?.073:undefined])
 // Broadleaf trees between the darker conifers. Append after the other
 // groves to preserve the seeded branch shapes throughout the village.
 groveTrees.push(

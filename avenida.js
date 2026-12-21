@@ -1,6 +1,7 @@
 import walks from './geo/sidewalks.json'
 import {sidewalkCorners} from './shared/sidewalkCorners.js'
 import streetTrees from './geo/streetTrees.json'
+import {estancoTree} from './shared/mayor.js'
 import {containers,glassBins,containerSolids} from './shared/containers.js'
 import {frame,face,tint,lod,chunk,addTex,grain,blob} from './geometry.js'
 import {dist,meshHeight,solid,prng,ground,blocked} from './world.js'
@@ -47,7 +48,7 @@ function tiledCorner({x,z,start,turn,from,to}){
 }
 function treeWells(){
  // Align each lip with the local kerb, including the slope along the street.
- for(const [x,z,,,angle] of streetTrees){
+ for(const [x,z,,,angle] of [...streetTrees,estancoTree]){
   if(angle===undefined)continue
   chunk(x,z)
   const {pt}=frame(x,0,z,Math.cos(angle),Math.sin(angle))
@@ -149,15 +150,15 @@ export function avenues(scene,bench,lamp){
  chunk(105,-818)
  bench(105.41,-818.78,.2084,.9781)
  for(let [i,[x,z]] of [[...f(1.47,1.04)],[...f(8.014,1.046)],[...f(14.029,1.018)],[...f(19.49,1.004)],...[
-  [104.617,-820.543],[109.323,-803.531],[58.02,-1094.11],[55.13,-1100.57],[52.042,-1107.53],[49,-1114.62],[46.09,-1121.32],[49.447,-1130.177],[53.03,-1121.55],[56.26,-1114.04],[60.12,-1105.52],[65.13,-1094.61]
+  [104.617,-820.543],[58.02,-1094.11],[55.13,-1100.57],[52.042,-1107.53],[49,-1114.62],[46.09,-1121.32],[49.447,-1130.177],[53.03,-1121.55],[56.26,-1114.04],[60.12,-1105.52],[65.13,-1094.61]
  ]].entries()){
   if(blocked(x,z,.183))continue
   let y=meshHeight(x,z),g=frame(x,y+.101,z,dx,dz)
   chunk(x,z)
   g.box(0,.01,0,.544,.037,.531,0x927c5d);g.box(0,.042,0,.494,.032,.488,0x594630)
   solid(x,z,.134)
-  let t=plant(scene,x,y,z,1.77,i+61)
-  if(x===109.323)t.scale.set(.348,.595,.348);else t.scale.set(.735,.813,.731)
+  let t=plant(scene,x,y,z,1.77,i<5?i+61:i+62)
+  t.scale.set(.735,.813,.731)
   let rgb=t.children[1].geometry.attributes.color
   for(let k=0;k<rgb.count;k++)rgb.setXYZ(k,rgb.getX(k)*.747,rgb.getY(k)*.776,rgb.getZ(k)*.601)
  }

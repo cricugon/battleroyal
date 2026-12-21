@@ -10,6 +10,8 @@ import {lorcaFront} from './lorca.js'
 import {huertasEntradaFront} from './huertasEntrada.js'
 import {huertasMayorFront} from './huertasMayor.js'
 import {huertasFront} from './huertas.js'
+import {vecinosMayor} from './estancoVecinos.js'
+import {estancoFront} from './estanco.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
@@ -179,8 +181,6 @@ function hall(f,scene){
  hip(frame(...pt(0,0,-1.89),a-x,d-z),10.32,2.217,2.29,.61,0xc7633a)
 }
 function specialSigns(){
- sign('caracol','CALLE CARACOL')
- sign('tobacco','ESTANCO','#6c3022','#eaba5d',228,117)
  hallTextures()
  addTex('numberOne',64,92,g=>{
   g.fillStyle='#fffbec';g.fillRect(0,0,64,92)
@@ -328,6 +328,11 @@ export function buildings(scene){
  lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  if(lorcaFront(i,j,f,L,H,a-y,b-y,tile))continue
+ if(i===316&&(j===0||j===10)){
+  estancoFront(j,f,L,H,a-y,b-y,tile)
+  continue
+ }
+ if(vecinosMayor(i,j,f,L,H,a-y,b-y,tile))continue
  if(huertasEntradaFront(i,j,f,L,H,a-y,b-y,tile)||huertasFront(i,j,f,L,H,a-y,b-y,tile)||huertasMayorFront(i,j,f,L,H,a-y,b-y,tile))continue
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
  box(0,H-.027,.121,len+.08,.055,.266,tint(tile,.66),true)

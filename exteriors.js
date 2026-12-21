@@ -24,7 +24,7 @@ const real={
  228:[0xc5744f,0xdbbc8f,'stone',0x71412f,2],158:[0xdec9ac,0xbca586,'plaster',0x69823d,2],
  217:[0xf8e8d1,0xc3b192,'stone',0x69402b],218:[0xe6cfb0,0xd8bf98,'stone',0x69402b],
  212:[0xfffbf4,0xddc4a4,'rock',0x674335,2],248:[0xe7be96,0xccae87,'stone',0x6a4530,1],
- 397:[0xead6bd,0xcf9776,'plaster',0xb88357,3],316:[0xe4c194,0xd0b490,'plaster',0x663031,2]
+ 397:[0xead6bd,0xcf9776,'plaster',0xb88357,3],316:[0xedd3b6,0xd0b490,'plaster',0x663031,2]
 }
 // Acabados del frente observado en las vistas de calle. Se aplican después
 // de generar cada casa para conservar los sorteos de las demás fachadas.
@@ -45,6 +45,8 @@ const observed={
  15:finish(0xf8f7f3,0xbcaa95,'rock',0x375599),
  77:twoTone(0xf9f8f5,0xdac6a6,'rock',0xe9e9e5),
  // Mayor
+ 251:finish(0xfaf8f4,0xb7afac,'stone',0x773439),
+ 319:finish(0xe4c49f,0xc0a484,'rock',0x76432e,'stone'),
  153:finish(0xead5b4,0xb7aa9c,'plaster',0xe8ddca),
  254:finish(0xd0bda4,0xb5a18e,'old',0x63564a,'old'),
  45:finish(0xf7f4ed,0xbcaa93,'rock',0x724030),

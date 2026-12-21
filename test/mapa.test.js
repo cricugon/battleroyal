@@ -104,6 +104,22 @@ function walk(route){
  }
 }
 
+test('El estanco deja paso por la esquina de Caracol, la acera y la calzada de Mayor',()=>{
+ walk(map.roads[4].pts.slice(5))
+ walk(map.roads[38].pts.slice(-2))
+ walk([[108.88,-808.57],[108.72,-808.06],[111.95,-796.24]])
+ assert.ok(map.floorY({x:108.88,z:-808.57})-map.ground(108.88,-808.57)>.065)
+ for(const [x,z] of [[109.13,-804.38],[111.47,-795.8]])assert.ok(map.blocked(x,z))
+ // Sin colisiones fantasma en los antiguos postes, el alcorque ni la calzada.
+ for(const [x,z] of [[107.283,-805.648],[110.955,-792.382],[109.323,-803.531],[110.3,-798.8]]){
+  assert.ok(map.canMove({},x,z))
+ }
+ for(const id of ['caracol','estanco','estanco-bajada']){
+  const {x,z}=map.viewpoint(id)
+  assert.deepEqual(map.freePosition(x,z),[x,z])
+ }
+})
+
 test('Huertas conecta Mayor, Iglesia, la travesía y García Lorca con sus aceras y accesos',()=>{
  walk([...map.roads[25].pts,...map.roads[44].pts.slice(1)])
  walk(map.roads[13].pts)

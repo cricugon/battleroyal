@@ -1,3 +1,6 @@
+// El árbol del portal ocupa el alcorque de Mayor, fuera de la calzada.
+export const estancoTree=[111.47,-795.8,1.34,0,1.307]
+
 // Mayor 11, mirando hacia Zapateros. Del muro blanco al chaflán y al
 // extremo de la parcela. El bordillo es bajo y se puede cruzar a pie.
 export const kerb=[

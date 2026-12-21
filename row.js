@@ -135,37 +135,6 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
   }
   return true
  }
- if(i===316&&(j===0||j===10)){
-  const cut=0xd4b992,slab=0xd1b080
-  socle(H-5.276,'old',slab)
-  if(j===0){
-   for(let k=0;k<16;k++)b(-L+.182,H-.332-k*.369,.086,k%2?.301:.452,.334,.174,cut,true)
-   const x=-1.199,y=H-3.184
-   windowBay(f,x,y,1.238,2.133,wood,cut,true,false,.951,false,0x694e39)
-   for(let n=0;n<9;n++){
-    let u=x+(n-4)*.174
-    r(u,y+.39,.622,u,y+.552,.622,.04,iron,4,.015)
-   }
-   b(x,y+2.253,.134,1.691,.133,.214,cut)
-   let a=1.317
-   door(a,1.312,0x5c3626,false,cut,2.531)
-   b(a,Y(a)+2.651,.131,1.849,.179,.303,cut)
-   win(3.445,H-4.702,1.18,1.815,.354,cut)
-   door(5.225,1.22,0x553222,false,cut,2.604)
-   windowBay(f,5.079,H-2.983,1.063,2.01,wood,cut,true,false,.55,false,0x5e493d)
-   p(5.138,H-2.504,.665,.919,.572,0xffffff,'tobacco')
-  }else{
-   for(let k=0;k<16;k++)b(L-.128,H-.332-k*.369,.073,.279,.334,.133,cut,true)
-   for(let a of [L-1.649,L-9.508,-L+4.4]){
-    let y=Math.max(Y(a)+.13,H-5.44)
-    win(a,y,.918,Math.min(1.528,H-3.76-y),.32,cut)
-   }
-   for(let a of [L-7.936,-L+3.838])win(a,H-2.573,1.03,1.211,.853,cut,wood,false)
-   door(L-10.896,1.142,0x4d3023,false,cut)
-   p(L-1.173,H-3.126,.132,1.151,.311,0xffffff,'caracol')
-  }
-  return true
- }
  if(i===377&&j===2){
   socle(H-2.934,'rock',0xcbb99c)
   for(let a of [-6.65,-2.36,1.976]){

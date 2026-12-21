@@ -19,6 +19,16 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 | [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
 | [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
 
+### El estanco de la calle Mayor
+
+Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la planta del edificio. La posición de los huecos, los árboles y la banderola se ha estimado a partir de las fotos.
+
+| Vista | Qué comparar a pie de calle |
+|---|---|
+| [Desde Caracol](/individual.html?vista=caracol) | Placa azul, esquina en piedra, bordillo curvo y coche granate en la acera opuesta. |
+| [Estanco de Robledo](/individual.html?vista=estanco) | Banderola granate y amarilla de TABACOS sobre la puerta doble, reja de forja, buzón y número 9. |
+| [Bajada hacia Correos](/individual.html?vista=estanco-bajada) | Reverso del rótulo, casa de mampostería, luminaria mural y balcones de enfrente. |
+
 ### Calle Huertas y Travesía Huertas
 
 El recorrido va de García Lorca a Mayor. Las ocho capturas de febrero de 2025 y la ortofoto del PNOA sirven de referencia. Se conserva la escala del mapa. Las alturas, la posición de las puertas y los puntos de cámara son aproximados.

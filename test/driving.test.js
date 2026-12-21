@@ -56,6 +56,24 @@ test('Los vehículos están aparcados en calles despejadas con las puertas acces
  }
 })
 
+test('El coche granate frente al estanco de Mayor deja libres los dos carriles',()=>{
+ const cars=createCars(),car=cars.find(c=>distance(c,{x:101.13,z:-803})<.5)
+ assert.ok(car&&car.seed===9&&Math.cos(car.yaw)>.9)
+ for(const side of [-1.58,1.58])assert.equal(nearCar(cars,local(car,.22,side)),car)
+ const {createNetwork,roads}=bundle.exports
+ const directions=new Set()
+ for(const e of createNetwork(roads,blocked).edges){
+  if(e.drive===null||distance(car,e.from)>8)continue
+  for(let d=0;d<=e.len;d+=.25){
+   const x=e.from.x+e.fx*d-e.fz*e.drive,z=e.from.z+e.fz*d+e.fx*e.drive
+   if(dist(x,z,car.x,car.z)>5)continue
+   directions.add(Math.sign(e.fz))
+   assert.equal(carBlocks([car],x,z,1.15),false)
+  }
+ }
+ assert.deepEqual(directions,new Set([-1,1]))
+})
+
 test('El coche azul sale del ensanche de Huertas y se incorpora a Iglesia',()=>{
  const cars=createCars(),car=cars.find(c=>distance(c,huertasBay)<.5)
  assert.ok(car&&car.seed===7)
