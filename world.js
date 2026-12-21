@@ -11,10 +11,13 @@ import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
+import {nearSite,siteBlocked} from './shared/obra.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
-export const {houses,roads,squares,grounds,sites,trees}=data;
+export const {roads,squares,grounds,sites,trees}=data;
+// Las dos últimas huellas dibujaban casas en el patio del 31 de Mayor.
+export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
 // This narrow entrance opens into a yard behind the avenue.
 roads[47].type='pedestrian'
 export const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)), mix=(a,b,t)=>a+t*(b-a);
@@ -80,7 +83,8 @@ export function barrier(a,b,r=.106,vault){
 }
 barrier(...buttress)
 export const nearbyObstacles=(x,z)=>buckets.get(cell(x)*1e4+cell(z))
-export function blocked(x,z,r=.32,onlyHouses=false,ignore){
+export function blocked(x,z,r=.32,onlyHouses=false,ignore,feet){
+ if(!onlyHouses&&nearSite(x,z)&&siteBlocked(x,z,r,feet??ground(x,z)))return true
  let list=nearbyObstacles(x,z);if(!list)return false;
  for(let h of list)if(h!==ignore&&(h.pts?pip(x,z,r,h.pts):!onlyHouses&&(h.a?lineDist(x,z,h.a,h.b):dist(x,z,h.x,h.z))<h.r+r))return true;
  return false
@@ -106,6 +110,7 @@ const trunks={
  217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26]
 }
 for(let i=13;i<trees.length;i++){
+ if(i===75||i===105)continue // Patio del 31 y fachada de la obra.
  const [x,z,r=trees[i][2]]=trunks[i]||trees[i]
  if(inSports(x,z,1.3)||x>48&&x<87&&z< -1090&&z> -1155||x>56&&x<110&&z> -1106&&z< -1057)continue
  if(dist(x,z,-164,-965.08)<20.46||dist(x,z,-124.885,-1031.29)<17.78||dist(x,z,-68.59,-985.89)<16||blocked(x,z,.43,true)||dist(x,z,110,-1026)<16||dist(x,z,-40,-884)<20)continue

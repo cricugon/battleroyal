@@ -194,15 +194,25 @@ test('Los peatones y los otros vehículos frenan el coche y permiten dar marcha 
 test('Los peatones rodean los coches aunque estén aparcados en su ruta',()=>{
  const cars=createCars(),crowd=createCrowd(cars),[x,z]=places[0]
  const players=[{x,z}],walkers=crowd.actors.filter(a=>!a.car)
- const mayor=cars[4],passed=new Set()
+ // Situar a un peatón en la subida a Correos. Al añadir calles u obstáculos
+ // cambian los sorteos de la multitud y puede no pasar nadie por Mayor.
+ const {roads,createNetwork}=bundle.exports
+ const [u,v]=roads[67].pts[2]
+ const mayor=cars[4],walker=walkers[0]
+ const edge=createNetwork(roads,blocked).edges.find(e=>e.from.x===u&&e.from.z===v&&e.fx>0)
+ const next=edge.to.out.find(e=>e!==edge.reverse)
+ const offset=edge.walk*walker.side
+ Object.assign(walker,{edge,next,x:u-edge.fz*offset,z:v+edge.fx*offset,
+  yaw:Math.atan2(edge.fx,edge.fz),goalX:edge.to.x-edge.fz*offset,goalZ:edge.to.z+edge.fx*offset})
+ assert.ok(carBlocks([mayor],walker.goalX,walker.goalZ,.327))
+ let closest=Infinity
  for(let i=0;i<1400;i++){
   crowd.step(.025,players)
-  for(const a of walkers){
-   assert.ok(!carBlocks(cars,a.x,a.z,.327))
-   if(distance(a,mayor)<2.7)passed.add(a)
-  }
+  for(const a of walkers)assert.ok(!carBlocks(cars,a.x,a.z,.327))
+  closest=Math.min(closest,distance(walker,mayor))
  }
- assert.ok([...passed].some(a=>distance(a,mayor)>7))
+ assert.ok(closest<2.7)
+ assert.ok((walker.x-mayor.x)*edge.fx+(walker.z-mayor.z)*edge.fz>7)
 })
 
 test('En los límites del mapa se puede retroceder después de frenar',()=>{

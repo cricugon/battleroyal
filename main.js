@@ -376,7 +376,7 @@ export async function game(socket,duel){
    driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    dash.paint(driving,false)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
-   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,vault:null})
+   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
    aim=kick=walk=sprint=hit=phase=nextStep=0
    clear()
   }
@@ -392,14 +392,14 @@ export async function game(socket,duel){
    }
   }else if(old?.crossing&&!newLife){
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
-   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,vault:null})
+   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
   }
   p.weapon=me.weapon
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
    clear();showKiller(by('who'),me)
    if(!['play','initial'].includes(mode))show('initial')
-   startReplay(received)
+   if(me.by)startReplay(received)
   }
   by('fallen').hidden=!me.dead
   if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
@@ -542,13 +542,21 @@ export async function game(socket,duel){
   const ahead=Math.min(.09,age+.027)
   const dx=me.x+me.vx*ahead-p.x,dz=me.z+me.vz*ahead-p.z
   const error=Math.hypot(dx,dz)
-  if(error>1.3||p.tunnel!==me.tunnel||me.dead){
+  // Al salir de un forjado, jump cambia de referencia varios metros
+  // de golpe. Compara la altura absoluta antes de corregir la caída.
+  const elevated=p.deck!=null||me.deck!=null||p.jump>1||me.jump>1
+  const wrongLevel=elevated&&Math.abs(p.y-me.y)>1.3+Math.abs(me.vy)*ahead
+  if(error>1.3||p.tunnel!==me.tunnel||me.dead||wrongLevel){
    p.x=me.x;p.z=me.z;p.vx=me.vx;p.vz=me.vz;p.tunnel=me.tunnel
+   p.y=me.y;p.deck=me.deck??null;p.jump=me.jump;p.vy=me.vy
   }else if(error>.22||(!command.right&&!command.forward&&error>.014)){
    const t=1-Math.exp(-11*dt)
    moveStep(p,dx*t,dz*t,p.tunnel?null:fleet.blocked)
   }
-  if(Math.abs(me.jump-p.jump)>.16||(!p.vy&&me.vy)||(!me.vy&&me.jump===0)){
+  const syncJump=elevated
+   ?me.vy>0&&!p.vy&&Math.abs(p.y-me.y)<.8
+   :Math.abs(me.jump-p.jump)>.16||(!p.vy&&me.vy)||(!me.vy&&me.jump===0)
+  if(syncJump){
    p.jump=me.jump;p.vy=me.vy
   }
   const moving=active()&&dt>0

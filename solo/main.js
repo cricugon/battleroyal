@@ -14,7 +14,8 @@ import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
 import {setupSound,syncSoundIcon} from '../soundSettings.js'
-import {installObstacles,rayLimit} from '../shared/physics.js'
+import {installObstacles,moveStep,rayLimit} from '../shared/physics.js'
+import {advanceHeight} from '../shared/motion.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,stopCarAudio} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar} from '../shared/driving.js'
@@ -57,15 +58,16 @@ async function game(){
  const keys=new Set()
  let mode='initial',running=false,wasPlaying=false,lockFallback=false,locked=false,didRun=false
  const guns=['pistol','smg','rifle','marksman','shotgun','sniper'].map(id=>({id,mag:ITEMS[id].mag}))
- let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,elevation=0,vy=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
- let jx=0,jy=0
+ let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
+ p.jump=p.vy=0
+ let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
  function controls(){tip(isTouch?'Desliza para mirar · Pulsa ◎ para disparar · Toca el arma para cambiar':lockFallback?'Arrastra para mirar · Clic para disparar · I para elegir arma':'WASD  Moverse    ·    Clic  Disparar    ·    I  Armas    ·    Esc  Pausa')}
  function selectWeapon(index){
-  if(driving||p.vault||!guns[index])return
+  if(respawn||driving||p.vault||!guns[index])return
   if(weapon!==guns[index]||hidden){
    weapon=guns[index];gun=ITEMS[weapon.id];p.weapon=weapon.id
    reload=kick=aim=0;hidden=ads=trigger=false
@@ -74,7 +76,7 @@ async function game(){
  }
  function openWeapons(){
   if(mode==='armory')dismiss()
-  else if(running&&!driving&&!p.vault)overlay('armory')
+  else if(running&&!respawn&&!driving&&!p.vault)overlay('armory')
  }
  function clear(){
  keys.clear();trigger=ads=false;jx=jy=0;by('joystick').firstElementChild.style.transform=''
@@ -88,7 +90,7 @@ async function game(){
   dash.paint(null,false)
  }
  function toggleCar(){
-  if(!running||p.vault||vy||elevation)return
+  if(!running||respawn||p.vault||p.vy||p.jump)return
   if(driving){
    if(Math.abs(driving.speed)>1)return message('Frena para bajar del coche')
    const to=exitPoint(driving,cars,traffic.agents)
@@ -126,6 +128,7 @@ async function game(){
  document.body.classList.remove('playing');draw(0,true)
  }
  function overlay(id){
+ if(respawn&&id==='mapmenu')return
  running=false;mode=id;clear();quiet();tip();document.body.classList.remove('playing')
  if(document.pointerLockElement)document.exitPointerLock();
  by('hud').hidden=true;by('modal').hidden=false;by('optic').hidden=true
@@ -140,25 +143,27 @@ async function game(){
  else initial()
  }
  function jumpTo(i,x,z){
+ if(respawn)return
  park()
  let yaw=p.yaw
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
  ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056})[i]??.012
- p.vault=null;p.jump=0
- speedX=speedZ=vy=elevation=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
+ p.vault=null;p.deck=null;p.jump=p.vy=0
+ speedX=speedZ=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }
  function reset(){
  park()
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
- Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.jump=0
- speedX=speedZ=vy=elevation=walk=aim=kick=sprint=hit=phase=reload=nextStep=nextShot=0
+ Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
+ respawn=0;by('fall').hidden=true
+ speedX=speedZ=walk=aim=kick=sprint=hit=phase=reload=nextStep=nextShot=0
  for(const w of guns)w.mag=ITEMS[w.id].mag
  selectWeapon(0)
  for(let b of debris)b.visible=false;
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
  }
  function look(dx,dy){
- if(!running||driving||p.vault||Math.abs(dx)>650||Math.abs(dy)>600)return;
+ if(!running||respawn||driving||p.vault||Math.abs(dx)>650||Math.abs(dy)>600)return;
  let v=speedScale()*(isTouch?2.36:1)/(1+aim*(gun.zoom-1))
  p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
@@ -199,7 +204,7 @@ async function game(){
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return
  if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!locked)dismiss();return}
- if(k==='KeyM'){if(mode==='mapmenu')dismiss();else overlay('mapmenu');return}
+ if(k==='KeyM'&&!respawn){if(mode==='mapmenu')dismiss();else overlay('mapmenu');return}
  if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
   core.weather.next();message('Tiempo · '+core.weather.title)
   if(!running)draw(0,true)
@@ -283,7 +288,7 @@ async function game(){
  m.material.color.setHex(car?0xffbe41:Math.random()>.52?0xffe6c1:0x9e8665);m.life=.241+Math.random()*.247
  }}
  function shoot(held=false){
-  if(!running||driving||p.vault||hidden||reload||time*1000<nextShot)return
+  if(!running||respawn||driving||p.vault||hidden||reload||time*1000<nextShot)return
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
   weapon.mag--;kick=1;bang()
@@ -293,7 +298,7 @@ async function game(){
   const hits=new Map()
   // Walking is simulated before drawing. The camera still contains the
   // previous frame's position when an automatic weapon fires here.
-  const o={x:p.x,y:underfoot(p,p.x,p.z)+elevation+EYE_HEIGHT,z:p.z}
+  const o={x:p.x,y:underfoot(p,p.x,p.z)+p.jump+EYE_HEIGHT,z:p.z}
   let hitZone
   for(let i=0;i<(gun.pellets||1);i++){
    forward.copy(shotDirection(p.yaw,p.pitch,i,ads))
@@ -310,22 +315,18 @@ async function game(){
   }
   if(hits.size)hit=markHit(by('hit'),hitZone)
  }
- function refill(){if(!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag){reload=.001;mag()}}
+ function refill(){if(!respawn&&!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag){reload=.001;mag()}}
  function occupied(x,z){
  if(!p.tunnel&&carBlocks(cars,x,z))return true
  for(let a of traffic.agents){
- if(a.group.visible&&actorBlocks(a,x,z,elevation))return true
+ if(a.group.visible&&actorBlocks(a,x,z,p.jump))return true
  }
  return false
  }
- function obstructed(x,z){
- if(x<-632||x>645||z<-1640||z>-288)return true;
- return !passable(p,x,z)||blocked(x,z,.328)||occupied(x,z)
- }
  function jump(){
- if(!running||driving||p.vault||elevation||vy)return
+ if(!running||respawn||driving||p.vault||p.jump||p.vy)return
  const vault=planVault(p,occupied)
- if(!vault){vy=4.62;return}
+ if(!vault){p.vy=4.62;return}
  p.vault=vault;speedX=speedZ=0;ads=trigger=false
  }
  function runOver(target,amount){
@@ -336,8 +337,21 @@ async function game(){
   message(target.dead?'Atropello mortal':'Atropello · −'+amount)
  }
  function move(dt){
+ if(respawn){
+  respawn=Math.max(0,respawn-dt)
+  by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
+  if(!respawn){
+   clear()
+   const gate=viewpoint('mayor31')
+   const [x,z]=freePosition(gate.x,gate.z)
+   Object.assign(p,{x,z,yaw:gate.yaw,pitch:0,jump:0,vy:0,deck:null,vault:null})
+   p.y=underfoot(p,x,z)
+   by('fall').hidden=true
+  }
+  return
+ }
  if(p.vault){
-  advanceVault(p,dt);elevation=p.jump
+  advanceVault(p,dt)
   aim=ease(aim,0,20,dt);sprint=ease(sprint,0,16,dt);walk=ease(walk,0,16,dt)
   return
  }
@@ -361,28 +375,25 @@ async function game(){
  speedX=ease(speedX,speed*(right*cs-fwd*sn),13,dt)
  speedZ=ease(speedZ,speed*(-fwd*cs-right*sn),13,dt)
  let a=p.x,b=p.z
- let n=Math.max(1,Math.ceil(dt*speed/.12))
- for(let i=0;i<n;i++){
- let x=p.x+speedX*dt/n,z=p.z+speedZ*dt/n;
- if(!obstructed(x,p.z))p.x=x
- if(!obstructed(p.x,z))p.z=z
- if(approach(p.x,p.z))p.tunnel=true;
- else if(dist(p.x,p.z,-68.59,-985.895)>7.64)p.tunnel=false
- }
+ moveStep(p,speedX*dt,speedZ*dt,occupied,true)
  let meters=dist(a,b,p.x,p.z)
- elevation=Math.max(0,elevation+vy*dt-7.9*dt*dt);vy=elevation>0?vy-15.8*dt:0;
- if(p.tunnel&&elevation>.39){elevation=.39;vy=0}
- walk=ease(walk,elevation>0?0:clamp(meters/dt/3.3),9,dt)
+ const fatal=advanceHeight(p,dt)
+ if(fatal){
+  clear();speedX=speedZ=walk=aim=kick=sprint=reload=0
+  respawn=3;by('fallDelay').textContent='Reapareces en 3 s';by('fall').hidden=false
+  return
+ }
+ walk=ease(walk,p.jump>0?0:clamp(meters/dt/3.3),9,dt)
  phase+=meters*(2.88-.56*sprint)
- if(phase>nextStep&&elevation===0){foot();nextStep=phase+PI}
+ if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
  vehicles.update(cars,p,dt,p.vehicle)
- dash.paint(driving,running&&!driving&&!elevation&&!vy&&nearCar(cars,p))
+ dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p))
  const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
  by('optic').hidden=!scoped
  if(driving)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving,dt))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,EYE_HEIGHT+elevation,hidden||scoped,p,vaultPose(p))
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,EYE_HEIGHT+p.jump,hidden||scoped||respawn>0,p,vaultPose(p))
  ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,hidden||!!driving,force)
  }
  setupSound(by('soundSettings'))
@@ -415,7 +426,7 @@ async function game(){
  m.velocity.y-=9.8*dt;m.position.addScaledVector(m.velocity,dt);m.life-=dt;m.scale.setScalar(m.life*2.7);if(m.life<=0)m.visible=false
  }
  ambience()
- p.y=underfoot(p,p.x,p.z)+elevation
+ p.y=underfoot(p,p.x,p.z)+p.jump
  carAudio(audible,p,p.vehicle,performance.now()+clock)
  draw(dt)
  if(running)schedule()

@@ -51,7 +51,7 @@ export class MatchLog{
     entry.streak=p.team?p.streak:entry.streak+1
     row.bestStreak=Math.max(row.bestStreak,entry.streak)
    }else entry.streak=0
-   row.events.push({at:Math.max(0,now-row.startedAt),kind:kill?'kill':'death',name:kill?victim.name:attacker.name,weapon})
+   row.events.push({at:Math.max(0,now-row.startedAt),kind:kill?'kill':'death',name:kill?victim.name:attacker?.name??'Caída',weapon})
    // A public session can run indefinitely. Bound the timeline, never the totals.
    if(row.events.length>100)row.events.shift()
    this.write(p,now)

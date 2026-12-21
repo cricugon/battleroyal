@@ -1,4 +1,5 @@
 import {houses,squares,grounds,roads,places,mapTrees} from './world.js'
+import {footprint} from './shared/obra.js'
 import {mapFences} from './shared/enclosures.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
@@ -104,6 +105,7 @@ export function streetMap(g,x,z,size){
   for(const [a,b,r] of cubillico.circles.slice(0,5))dot(g,a,b,r,'#a2a19a')
  }
  for(const [a,b,r] of mapTrees)if(near(a,b))dot(g,a,b,r*1.12,'#517461')
+ if(near(...footprint[0]))path(g,footprint,'#958577','#343d43',.92)
  for(const [i,h] of houses.entries()){
   if(i>=379&&i<=385||!near(...h.ctr))continue
   path(g,h.pts,landmarks.has(i)?'#839899':'#676e70','#343d43',.92)

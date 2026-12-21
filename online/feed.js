@@ -10,7 +10,7 @@ function playerName(name,team){
 
 export function showKiller(who,me){
  if(me.by)who.replaceChildren('Te ha eliminado ',playerName(me.by,me.byTeam))
- else who.textContent='Eliminado'
+ else who.textContent=me.dead?'Caída mortal':'Eliminado'
 }
 
 export function report(feed,event,myId){
@@ -39,7 +39,8 @@ export function report(feed,event,myId){
    line.append(cause)
   }
   const names=document.createElement('span')
-  names.append(playerName(killer,killerTeam),' eliminó a ',playerName(victim,victimTeam))
+  if(weapon==='fall')names.append(playerName(victim,victimTeam),' murió por una caída')
+  else names.append(playerName(killer,killerTeam),' eliminó a ',playerName(victim,victimTeam))
   line.append(names)
   feed.prepend(line)
  }

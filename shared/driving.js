@@ -53,7 +53,7 @@ function clearPath(car,cars,x,z){
 }
 
 export function nearCar(cars,p){
- if(p.dead||p.vault||p.jump||p.vy||p.tunnel)return null
+ if(p.dead||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null)return null
  let best=null,limit=1.55**2
  for(const car of cars){
   if(car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
@@ -66,7 +66,7 @@ export function nearCar(cars,p){
 // The driver's predicted car and the last network snapshot can be two
 // different objects. A pedestrian in the underpass is below the road deck.
 function ignore(car,a){
- return a.dead||a.tunnel||(a.car?a.id===car.id:car.driver!=null&&a.id===car.driver)
+ return a.dead||a.tunnel||a.deck!=null||a.jump>1.8||(a.car?a.id===car.id:car.driver!=null&&a.id===car.driver)
 }
 
 // Driver's side first. If parked tight against a wall use the other door,

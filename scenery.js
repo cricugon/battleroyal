@@ -1,5 +1,7 @@
 import {barNuevo} from './barnuevo.js'
 import {avenues} from './avenida.js'
+import {casaRoja} from './casaRoja.js'
+import {obra} from './obra.js'
 import {enclosures} from './walls.js'
 import {cubillico} from './cubillico.js'
 import {busStop} from './parada.js'
@@ -48,6 +50,7 @@ export function scenery(scene){
  let f=frame(x,ground(x,z),z);f.rod(0,-.02,0,0,.83,0,.22,metal,12,.28);f.rod(0,.79,0,0,.85,0,.31,0x19262c,12)
  }
  enclosures();avenues(scene,bench,lamp);details();highway()
+ casaRoja();obra()
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
  // The road lamps are fixed so an edit to a house cannot move a pole
  // or leave a stale collision on the server.

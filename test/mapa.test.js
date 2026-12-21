@@ -8,6 +8,8 @@ import {inBounds} from '../shared/perimeter.js'
 import {forecourtPoint} from '../shared/forecourt.js'
 import {stopPoint} from '../shared/shelter.js'
 import {pt,garageFront,townWalls} from '../shared/tunnelPlan.js'
+import {point as obra,width as frontage} from '../shared/obra.js'
+import {patioFences} from '../shared/casaRoja.js'
 
 test('Los ejes de las calles del área jugable quedan libres cada 25 cm',()=>{
  let samples=0
@@ -33,6 +35,21 @@ test('El callejón de la avenida está abierto y el solar de Mayor conserva su m
  map.moveStep(q,-8,0)
  assert.ok(q.x>106&&q.x<107.5)
  assert.ok(map.canMove({},-118,-884),'La parcela de Huertas queda abierta por la parte de tierra')
+})
+
+test('Mayor y Correos · las vistas quedan en la calle y el mapa no evita el salto al patio',()=>{
+ for(const id of ['mayor25','mayor27','fuente','correos','mayor31','cubillico3']){
+  const {x,z}=map.viewpoint(id)
+  assert.deepEqual(map.freePosition(x,z),[x,z])
+ }
+ for(const {pts:[a,b]} of patioFences){
+  for(let i=0;i<=20;i++)assert.ok(map.blocked(a[0]+(b[0]-a[0])*i/20,a[1]+(b[1]-a[1])*i/20,.328))
+ }
+ for(let u=0;u<=frontage;u+=.1)assert.ok(map.blocked(...obra(u,.1),.328))
+ for(const q of [[106,-834],obra(2,5.2),obra(13,10)]){
+  const street=map.freePosition(...q,true)
+  assert.ok(Math.hypot(street[0]-q[0],street[1]-q[1])>2)
+ }
 })
 
 test('En Cubillico la malla baja y la piedra tienen distintas alturas de colisión',()=>{

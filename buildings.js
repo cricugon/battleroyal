@@ -12,6 +12,7 @@ import {huertasMayorFront} from './huertasMayor.js'
 import {huertasFront} from './huertas.js'
 import {vecinosMayor} from './estancoVecinos.js'
 import {estancoFront} from './estanco.js'
+import {correosFront} from './correos.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
@@ -333,6 +334,7 @@ export function buildings(scene){
   continue
  }
  if(vecinosMayor(i,j,f,L,H,a-y,b-y,tile))continue
+ if(correosFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(huertasEntradaFront(i,j,f,L,H,a-y,b-y,tile)||huertasFront(i,j,f,L,H,a-y,b-y,tile)||huertasMayorFront(i,j,f,L,H,a-y,b-y,tile))continue
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
  box(0,H-.027,.121,len+.08,.055,.266,tint(tile,.66),true)

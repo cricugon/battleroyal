@@ -13,7 +13,8 @@ export const containers=[
  [-118.83,-888.63,-3.01,0x375692,1.36,1.45],
  // Huertas, junto a la ochava de bloques de la travesía.
  [45.95,-1018.69,-.028,0x63814d,1.28,1.19,true],
- [47.39,-1018.72,-.012,0x546d46,1.28,1.2,true]
+ [47.39,-1018.72,-.012,0x546d46,1.28,1.2,true],
+ [64.46,-862.26,-2.3,0x566244,1.28,1.15] // Mayor 25, frente a la esquina blanca
 ]
 export const glassBins=[[-14.56,-1039.18],[-173.12,-1064.48]]
 

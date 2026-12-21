@@ -1,6 +1,6 @@
 import {riders} from './fragua.js'
 // Architectural features of the terraces and stepped facades visible from the street.
-import {ground,clamp} from './world.js'
+import {ground,clamp,rand} from './world.js'
 import {tint,lod,face} from './geometry.js'
 export function front(i,j,f,L,H,paint,windowBay,doorway){
  const {plane:p,box:b,rod:r,pt}=f
@@ -85,7 +85,30 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
   return true
  }
  if(i===36&&(j===2||j===7))return true
- // Calle Mayor at the ascending entrance to Caracol, photographed from the SW.
+ // Fachada de patio del 31, visible desde Cubillico por encima de la malla.
+ if(i===300&&(j===6||j===7)){
+  // Conservar la secuencia de las demás casas de la manzana.
+  for(let k=0;k<(j===6?11:30);k++)rand()
+  socle(.69,'plaster',0xe8e5da)
+  if(j===6){
+   p(0,(H+.69)/2,.051,L*2,H-.69,0xb54740,'plaster',2.45)
+   b(0,2.935,.098,2*L,.121,.194,0x9f4338)
+  }else{
+   const Y0=Y(1.34)
+   p(0,(2.981-.32)/2,.049,L*2,3.301,0xf2eee3,'plaster',2.38)
+   p(1.34,Y0+1.128,.074,1.193,2.256,0x462e22,'wood',1.72)
+   b(1.34,Y0+.02,.169,1.315,.096,.387,0xb08463)
+   for(const a of [-2.26,.224,2.86]){
+    p(a,H-1.583,.042,.782,1.161,0x3f3531)
+    p(a,H-1.583,.056,.714,1.115,0xb6977d,'shutter',1.38)
+    b(a,H-2.161,.094,.871,.078,.197,0xfbefe0)
+   }
+   b(0,2.923,.137,L*2,.128,.296,0xa15440)
+   for(let k=-22;k<=22;k++)r(k*.173,3.057,.011,k*.173,2.994,.36,.086,0xb76945,6)
+  }
+  return true
+ }
+ // Casa roja, del portón del patio al chaflán de Caracol.
  if(i===300&&(j===0||j===9||j===10)){
   const red=0xad3f32,plinth=0xe6e1d8
   function lip(x,y,w){
@@ -104,7 +127,7 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
   }
   for(let k=0;k<4;k++){
    let x=L*(k*.5-.75)
-   socle(Y(x)+.581,'plaster',plinth,L*.5,x)
+   socle(Y(x)+(j===9?.942:.581),'plaster',plinth,L*.5,x)
   }
   for(let y of [H-.27,H-.155])b(0,y,.098,2*L+.045,.083,.194,0x963c30)
   if(j===10){
@@ -116,12 +139,17 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
    b(-.876,y+1.233,.134,.283,.363,.149,0x3c7970)
    sillGrill(0,H-2.37,1.01)
   }else if(j===9){
-   for(let a of [-4.791,-1.47,2.06,5.1])sillGrill(a,H-2.382,1.122)
+   for(let a of [-4.151,-1.47,2.06,5.1])sillGrill(a,H-2.382,1.122)
    for(let a of [-4.48,4.517]){
-    let v=Y(a)+.639
-    win(a,v,1.154,1.527,.697,red,0x512e20)
-    lip(a,v+1.684,1.405)
+    let v=Y(a)+.791
+    win(a,v,1.154,1.583,.919,red,0x382a23)
+    lip(a,v+1.719,1.405)
    }
+   lod(1)
+   b(-L+.273,H-2.111,.087,.228,.151,.181,0xe3e0cf)
+   for(let n=0;n<3;n++)r(-L+.24,H-2.15-n*.034,.176,L,H-2.15-n*.034,.176,.013,0x3b3330,4)
+   r(-L+.111,Y(-L)-.103,.092,-L+.111,H-.174,.092,.057,0x773b31)
+   lod(0)
    door(-.748,1.454,0x693626,false,0xc58259,2.339)
    lip(-.748,Y(-.748)+2.488,1.813)
   }else{

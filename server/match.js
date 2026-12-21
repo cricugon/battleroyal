@@ -18,6 +18,7 @@ const free=(x,z)=>inBounds(x,z,2)&&!blocked(x,z,.6)&&canMove({},x,z)
 const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
 const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
 function spot(p,d=1.36,a=p.yaw||0){
+ if(p.deck!=null)return {x:p.x,y:floorY(p),z:p.z}
  for(let k=0;k<16;k++){
   const q=point(p,d,k*.79+a)
   if(free(q.x,q.z)&&Math.abs(q.y-floorY(p))<.8)return q
@@ -129,7 +130,7 @@ export class Match{
   const open=candidates.length?candidates:this.spawns.filter(q=>!this.carAt(q.x,q.z))
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
-   pitch:-.15,input:still(),jump:0,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
+   pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null})
  }
  join(user,device='pc',team){
@@ -149,7 +150,7 @@ export class Match{
    this.setAvatar(prev,user.avatar)
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
-   if(!prev.dead&&!prev.tunnel&&this.carAt(prev.x,prev.z)){
+   if(!prev.dead&&!prev.tunnel&&prev.deck==null&&this.carAt(prev.x,prev.z)){
     const c=this.cars.find(car=>carBlocks([car],prev.x,prev.z))
     const to=this.safeDoor(c)
     Object.assign(prev,to,{jump:0,vy:0,vx:0,vz:0,vault:null})
@@ -358,6 +359,11 @@ export class Match{
   p.hp=Math.max(0,p.hp-damage)
   this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun,...(absorbed&&{absorbed})})
   if(p.hp>0)return true
+  return this.eliminate(p,attacker,gun,life)
+ }
+ eliminate(p,attacker,gun,life){
+  if(p.dead)return false
+  p.hp=0
   if(p.vehicle)this.park(p,true)
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault){
@@ -365,17 +371,19 @@ export class Match{
    p.x=v.x+v.nx*d;p.z=v.z+v.nz*d;p.y=floorY(p)
    p.jump=0;p.vault=null
   }
-  p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++;attacker.kills++
-  p.by=attacker.name;p.byTeam=attacker.team??null
-  if(p.team){
-   p.streak=0
-   this.streaks.award(this,attacker,life)
+  p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++
+  p.by=attacker?.name??null;p.byTeam=attacker?.team??null
+  if(p.team)p.streak=0
+  if(attacker){
+   attacker.kills++
+   if(p.team)this.streaks.award(this,attacker,life)
   }
   this.rosterVersion++
   this.spill(p)
-  this.record(p.id,0,1);this.record(attacker.id,1,0)
+  this.record(p.id,0,1)
+  if(attacker)this.record(attacker.id,1,0)
   this.history?.kill(attacker,p,gun,this.now)
-  this.emit('feed',{killer:p.by,killerId:attacker.id,killerTeam:p.byTeam,
+  this.emit('feed',{killer:p.by,killerId:attacker?.id??null,killerTeam:p.byTeam,
    victim:p.name,victimId:p.id,victimTeam:p.team??null,weapon:gun})
   return true
  }
@@ -439,7 +447,10 @@ export class Match{
    if(p.vehicle){
     drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount))
     this.seat(p,p.vehicle)
-   }else integrate(p,p.input,dt,p.tunnel?null:this.carAt)
+   }else if(integrate(p,p.input,dt,p.tunnel?null:this.carAt)){
+    this.eliminate(p,null,'fall')
+    continue
+   }
    if(p.reloadAt&&now>=p.reloadAt){
     const w=p.weapons[p.slot]
     if(w){
@@ -458,6 +469,7 @@ export class Match{
   const pose=vaultPose(p)
   return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered||p.vehicle?null:weapon(p),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer)}),
+   ...(p.deck!=null&&{deck:p.deck}),
    ...(pose&&{vault:round(pose.progress),gap:round(pose.distance),ledge:round(pose.top-p.y)}),
    ...(p.input.aim&&!p.reloadAt&&{aim:1}),
    ...(p.avatarCode&&{avatarCode:p.avatarCode}),...(includeAvatar&&p.avatar&&{avatar:p.avatar}),

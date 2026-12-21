@@ -1,6 +1,7 @@
 import {locations,viewpoint} from './shared/views.js'
 import {municipalStreets} from './streetNames.js'
 import {mapFences} from './shared/enclosures.js'
+import {footprint} from './shared/obra.js'
 import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
 import streetTrees from './geo/streetTrees.json'
@@ -10,7 +11,7 @@ import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
-const roads=ROADS,houses=OUTLINES
+const roads=ROADS,houses=[...OUTLINES,footprint]
 const boundaries=mapFences(roads)
 const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))

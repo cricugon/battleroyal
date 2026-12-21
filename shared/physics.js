@@ -16,11 +16,15 @@ import cubillico from '../geo/cubillico.json'
 import streetLamps from '../geo/streetLamps.json'
 import {prunedTrees} from './mayor.js'
 import {orchardProps} from './lorca.js'
+import {patioCircles,patioSegments} from './casaRoja.js'
+import {nearSite,sitePanels,siteFloor} from './obra.js'
 
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
-export function canMove(p,x,z){
-  return inBounds(x,z,PLAYER_RADIUS) && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS)
+export function canMove(p,x,z,roam=false){
+  const bounds=roam?x>=-632&&x<=645&&z>=-1640&&z<=-288:inBounds(x,z,PLAYER_RADIUS)
+  const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
+  return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,null,feet)
 }
 
 export function floorY(p){
@@ -29,14 +33,28 @@ export function floorY(p){
 
 // Both prediction and simulation slide along the same collision surfaces.
 // Splitting long frames prevents crossing thin fences and tunnel entrances.
-export function moveStep(p,dx,dz,occupied){
+function stepTo(p,x,z,occupied,roam){
+  if(!canMove(p,x,z,roam))return
+  const elevated=p.deck!=null||p.jump>1.8
+  if(!elevated&&occupied?.(x,z))return
+  if(nearSite(x,z)||p.deck!=null){
+    const feet=floorY(p)+(p.jump||0),base=underfoot({},x,z)
+    const support=siteFloor(x,z,feet,PLAYER_RADIUS)
+    p.deck=support>base?support:null
+    const gap=feet-Math.max(support,base)
+    // Al perder el apoyo no se traslada la cámara al suelo de la calle.
+    if(gap>.24||p.jump>0)p.jump=Math.max(0,gap)
+  }
+  p.x=x;p.z=z
+}
+export function moveStep(p,dx,dz,occupied,roam=false){
   const n=Math.ceil(Math.hypot(dx,dz)/.12)
   if(!Number.isFinite(n)||n>10000||!n)return false
   const oldX=p.x,oldZ=p.z
   for(let i=0;i<n;i++){
     const x=p.x+dx/n, z=p.z+dz/n
-    if(dx&&canMove(p,x,p.z)&&!occupied?.(x,p.z))p.x=x
-    if(dz&&canMove(p,p.x,z)&&!occupied?.(p.x,z))p.z=z
+    if(dx)stepTo(p,x,p.z,occupied,roam)
+    if(dz)stepTo(p,p.x,z,occupied,roam)
     if(approach(p.x,p.z))p.tunnel=true
     else if((p.x-x0)**2+(p.z-z0)**2>7.64**2)p.tunnel=false
   }
@@ -104,7 +122,7 @@ export function installObstacles({movement=true}={}){
   // segments = movement capsule endpoints/radius and wall height.
   const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,kind==='huertas'?6.51:kind==='poste'?6.79:3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
-  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...orchardProps]){
+  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...orchardProps,...patioCircles]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -114,7 +132,7 @@ export function installObstacles({movement=true}={}){
     solid(x,z,trunk||.15)
     index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
   }
-  for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments()]){
+  for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments(),...patioSegments]){
     barrier([x,z],[X,Z],r,vault)
     wall(x,z,X,Z,r,h,opening)
   }
@@ -122,6 +140,7 @@ export function installObstacles({movement=true}={}){
   forecourtSteps(meshHeight,points=>quad(...points.flat()))
   tunnelPanels(points=>quad(...points.flat()))
   churchPanels(points=>quad(...points.flat()),terrainY)
+  sitePanels(quad)
   // The fairground shares its geometry with the client in world metres.
   const fair={barrier,solid,ground,face(points){
     if(points.length===3)tri(...points.flat())

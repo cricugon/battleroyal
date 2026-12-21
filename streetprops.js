@@ -2,6 +2,7 @@ import {ground,solid,dist,prng} from './world.js'
 import {frame,face,tint,lod,chunk,blob,addTex} from './geometry.js'
 import {overhead} from './exteriors.js'
 import {shade} from './surfaces.js'
+import {correosStreet} from './correos.js'
 const tau=2*Math.PI
 function ring(x,z,a,r,h){
  const u=x+r*Math.cos(a),v=z-r*Math.sin(a)
@@ -118,6 +119,7 @@ function buzon(){
 }
 export function details(){
  buzon();fuente()
+ correosStreet()
  for(let p of [[-43.9,-881.64],[-37.68,-892.12],[-53.12,-898.18]])drain(...p)
  overhead(-45,-894,-58,-889,5,3);overhead(-36.4,-898.64,-30.6,-897.13,5.218,2)
 }

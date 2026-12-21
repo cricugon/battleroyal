@@ -6,7 +6,7 @@ const teamName={blue:'Azul',red:'Rojo'}
 const date=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2})
 const ratio=m=>number(m.kills/Math.max(1,m.deaths))
-const weapon=id=>ITEMS[id]?.name||({dogs:'Perros',airstrike:'Ataque aéreo',vehicle:'Atropello'})[id]||id
+const weapon=id=>ITEMS[id]?.name||({dogs:'Perros',airstrike:'Ataque aéreo',vehicle:'Atropello',fall:'Caída'})[id]||id
 function clock(ms){
  const s=Math.floor(ms/1000),pad=n=>String(n).padStart(2,'0')
  return (s>=3600?Math.floor(s/3600)+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)
@@ -91,7 +91,7 @@ function detail(m){
  const events=node('ol','histTimeline')
  for(const e of m.events){
   const kill=e.kind==='kill'
-  const text=span('',span(kill?'win':'loss',kill?'Eliminaste a ':'Te eliminó '),e.name)
+  const text=e.weapon==='fall'?span('loss','Caída mortal'):span('',span(kill?'win':'loss',kill?'Eliminaste a ':'Te eliminó '),e.name)
   if(e.at>m.durationMs)text.append(node('small','','Tras tu salida'))
   events.append(node('li','',span('',clock(e.at)),text,span('',weapon(e.weapon))))
  }

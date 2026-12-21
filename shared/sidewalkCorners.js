@@ -4,6 +4,8 @@ import walks from '../geo/sidewalks.json'
 // arco con las normales de las dos aceras, respetando ambos anchos.
 export const sidewalkCorners=new Map()
 for(const [x,z] of [
+ [70.73,-863.98],[74.65,-859], // Mayor, acceso a Correos
+ [102.83,-848.62],[104.51,-846.55],[101.37,-839.93],[104.22,-827.07], // Cubillico
  [109.31,-808.19], // Estanco, de Caracol a Mayor
  [3.15,-944.81],[2.35,-953.05],[-.64,-953.39],[40.03,-1010.91],[49.62,-1019.79],[63.28,-1032.61],[76.06,-1037.51],
  [97.63,-1122.98],[94.34,-1149] // García Lorca, giro del seto y casa con celosía

@@ -29,6 +29,20 @@ Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la
 | [Estanco de Robledo](/individual.html?vista=estanco) | Banderola granate y amarilla de TABACOS sobre la puerta doble, reja de forja, buzón y número 9. |
 | [Bajada hacia Correos](/individual.html?vista=estanco-bajada) | Reverso del rótulo, casa de mampostería, luminaria mural y balcones de enfrente. |
 
+### De Mayor a la obra de Cubillico
+
+| Vista en Individual | Qué buscar |
+|---|---|
+| [Mayor 25](/individual.html?vista=mayor25) y [Mayor 27](/individual.html?vista=mayor27) | Tapia blanca, zócalo de piedra, rejas y aceras de cuadros. |
+| [Fuente de Correos](/individual.html?vista=fuente) | Pila bajo el arco de ladrillo, cochera y murete con barandilla. |
+| [Cruce de Mayor y Correos](/individual.html?vista=correos) | La casa roja y la estructura de hormigón detrás de la malla verde. |
+| [Mayor 31](/individual.html?vista=mayor31) | Punto de salto frente al portón rojo del patio. |
+| [Cubillico 3](/individual.html?vista=cubillico3) | Frente tapiado con ladrillo, pilares vistos y voladizos. |
+
+En los tres modos, mira de frente la valla verde del 31 y pulsa **Espacio** o el botón de salto del móvil. Cruza el patio hacia la abertura en el lateral de la obra. Toma la escalera de la izquierda y cambia de sentido en cada descansillo hasta salir a la cubierta de la tercera planta. La posición de los escalones y las alturas se han estimado a partir del exterior.
+
+La azotea y los forjados están abiertos, sin barandillas. Una caída de unos cinco metros o más es mortal, incluso con protección. Si aterrizas en el corral trasero desde la primera planta puedes volver a las escaleras por el hueco del fondo. La entrada desde la calle permanece tapiada.
+
 ### Calle Huertas y Travesía Huertas
 
 El recorrido va de García Lorca a Mayor. Las ocho capturas de febrero de 2025 y la ortofoto del PNOA sirven de referencia. Se conserva la escala del mapa. Las alturas, la posición de las puertas y los puntos de cámara son aproximados.
