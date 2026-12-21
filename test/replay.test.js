@@ -69,6 +69,27 @@ test('La repetición toma los últimos tres segundos del tirador y muestra una s
  assert.equal(r.begin(me,players(impact,true),begin+5100),false)
 })
 
+test('La repetición interpola el apoyo y libera las manos si el tirador dispara justo al caer',()=>{
+ const r=new KillReplay()
+ for(let t=impact-1200;t<impact;t+=50){
+  const [shooter,victim]=players(t)
+  const vault=(t-impact+800)/800
+  const pose=vault<0?shooter:{...shooter,vault,ledge:1-2*vault,gap:.8-1.6*vault}
+  r.state([pose,victim],t)
+ }
+ r.feed(feed,me.id,impact)
+ r.shot(shot(impact,true),impact)
+ assert.ok(r.begin(me,players(impact,true),begin))
+ const {view}=r.frame(begin+775/.68)
+ assert.ok(Math.abs(view.vault-375/800)<.001)
+ assert.ok(Math.abs(view.gap-.05)<.001)
+ assert.ok(Math.abs(view.ledge-.0625)<.001)
+ const last=r.frame(begin+2000)
+ assert.equal(last.view.vault,null)
+ assert.equal(last.view.jump,0)
+ assert.equal(last.shots.length,1)
+})
+
 test('Solo se reproduce una baja propia por disparo identificable, con muestras y tiempo suficientes',()=>{
  for(const [cause,options,respawn=me.respawn] of [
   ['perros',{event:{...feed,weapon:'dogs'}}],

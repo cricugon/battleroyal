@@ -75,13 +75,14 @@ export function solidFootprint(pts){
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
 for(const pts of [room,yard,annex,eastShed])solidFootprint(pts)
-export function barrier(a,b,r=.106){
- put({a,b,r},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
+export function barrier(a,b,r=.106,vault){
+ put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
 barrier(...buttress)
-export function blocked(x,z,r=.32,onlyHouses=false){
- let list=buckets.get(cell(x)*1e4+cell(z));if(!list)return false;
- for(let h of list)if(h.pts?pip(x,z,r,h.pts):!onlyHouses&&(h.a?lineDist(x,z,h.a,h.b):dist(x,z,h.x,h.z))<h.r+r)return true;
+export const nearbyObstacles=(x,z)=>buckets.get(cell(x)*1e4+cell(z))
+export function blocked(x,z,r=.32,onlyHouses=false,ignore){
+ let list=nearbyObstacles(x,z);if(!list)return false;
+ for(let h of list)if(h!==ignore&&(h.pts?pip(x,z,r,h.pts):!onlyHouses&&(h.a?lineDist(x,z,h.a,h.b):dist(x,z,h.x,h.z))<h.r+r))return true;
  return false
 }
 export const namedRoads=municipalStreets(roads)

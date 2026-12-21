@@ -88,12 +88,34 @@ export function start(createTraffic,solo=false){
   const next=sample(dt,graphics.limit)
   if(next!==ratio){ratio=next;resize()}
  }
- function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=1.69,holstered=false,view=player){
+ function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=1.69,holstered=false,view=player,vaultPose=null){
  let {x,z,yaw,pitch}=view;
+ let roll=0,plant=0
+ if(vaultPose){
+  // Tuck the legs as the feet clear the wall. Blend the dip, glance and
+  // weight transfer out before returning control of the view to the player.
+  const t=vaultPose.progress,step=T.MathUtils.smoothstep
+  const bend=step(t,0,.20)-step(t,.46,.91)
+  plant=step(t,0,.23)-step(t,.30,.68)
+  const release=step(t,.35,.59)-step(t,.59,.91)
+  eye-=.63*bend+.046*(step(t,.78,.9)-step(t,.9,1))
+  pitch+=T.MathUtils.clamp(-.46-pitch,-.68,.45)*plant*.88
+  roll=-.058*plant+.038*release
+  const lower=step(t,0,.16)-step(t,.75,1)
+  aim*=1-lower;sprint*=1-lower;walk*=1-lower
+ }
  // Keep head movement subtle, especially through a magnified sight.
  // Replay poses already contain world height, including jumps and the tunnel.
  let y=(view===player?underfoot(player,x,z):view.y)+eye+walk*Math.sin(phase*2)*.012*(1-aim)
- camera.rotation.set(pitch+kick*.042,yaw,0,'YXZ');camera.position.set(x,y,z);
+ if(plant){
+  // Bend a little further for low rails and rock back inside the body
+  // radius, leaving the palms anchored on the original contact line.
+  y-=plant*T.MathUtils.clamp(y-vaultPose.top-.39,0,.17)
+  const lean=plant*.075
+  x-=vaultPose.nx*lean;z-=vaultPose.nz*lean
+  vaultPose={...vaultPose,distance:vaultPose.distance+lean}
+ }
+ camera.rotation.set(pitch+kick*.042,yaw,roll,'YXZ');camera.position.set(x,y,z);
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
  environment?.(climate,direct)
@@ -144,9 +166,9 @@ export function start(createTraffic,solo=false){
   finally{for(const mesh of warm)mesh.frustumCulled=true}
   loading=false
  }else composite(scene,graphics.contact)
- if(!holstered){
- weapon.setWeapon(view.weapon)
- weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint)
+ if(!holstered||vaultPose){
+ if(!holstered)weapon.setWeapon(view.weapon)
+ weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint,vaultPose,camera,holstered)
  renderer.clearDepth();renderer.render(weapon.scene,weapon.camera)}
  }
  return {weather,weapon,meshes,soft,resize,render,renderer,camera,player,traffic,spawn,scene,floor,adapt,applyGraphics}

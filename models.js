@@ -77,6 +77,37 @@ function sample(bones,clip,time,weight=1){
 function cycle(bones,clip,phase,weight=1){
  sample(bones,clip,fract(phase+clip.lead)*clip.duration,weight)
 }
+
+// Push from both hands. The leading knee folds before the trailing
+// foot leaves the near side. All offsets are local to the animated rig.
+function vaultPose(b,{vault:t,gap,ledge}){
+ const lift=smooth(t,.035,.35)*(1-smooth(t,.56,.95))
+ const trail=smooth(t,.17,.43)*(1-smooth(t,.62,.98))
+ const crouch=smooth(t,.04,.36)*(1-smooth(t,.56,.94))
+ const plant=smooth(t,0,.19)*(1-smooth(t,.28,.59))
+ const brace=smooth(t,.76,.89)*(1-smooth(t,.89,1))
+ const low=1-smooth(ledge,.12,.62),close=1-smooth(gap,.26,.68)
+ const lean=.76*crouch+(.34+.22*low)*plant+.16*brace
+ // When taking off against a wall, pull the hips back until the knees clear.
+ b.Pelvis.position.z-=.29*close*smooth(t,.01,.17)*(1-smooth(t,.24,.47))
+ b.Pelvis.position.y-=.39*crouch+.062*brace+.112*plant
+ b.L_Clavicle.rotateY(-.43*plant)
+ b.R_Clavicle.rotateY(.43*plant)
+ b.Spine.rotateX(.68*lean)
+ b.Spine1.rotateX(.32*lean)
+ b.Spine2.rotateZ(-.058*plant)
+ b.Spine2.rotateY(-.055*plant)
+ b.Neck.rotateX(-.46*lean)
+ b.Head.rotateX(-.37*lean)
+ b.R_Thigh.rotateX(-2.01*lift-.34*brace)
+ b.R_Thigh.rotateZ(-.19*lift)
+ b.R_Calf.rotateX(1.71*lift+.72*brace+.83*plant)
+ b.L_Thigh.rotateX(-1.83*trail-.34*brace)
+ b.L_Thigh.rotateZ(.23*trail)
+ b.L_Calf.rotateX(1.97*trail+.78*plant+.73*brace)
+ b.R_Foot.rotateX(.27*lift-.38*brace)
+ b.L_Foot.rotateX(.24*trail-.39*brace)
+}
 function cloneSkin(source){
  // Share vertex data, inverse bind matrices and textures, never bone poses.
  const mesh=new T.SkinnedMesh(source.geometry,source.material)
@@ -138,7 +169,9 @@ export function makePerson(seed=0){
   if(!fresh&&!fall&&!motion.player&&distance>(detailed?32:21)&&time-lastPose<(distance>58?.095:.054))return
   lastPose=time
   if(distance<14||fall)expression(fall?0:time,fall,panic)
-  const moving=smooth(speed,.02,.72)*(1-fall)
+  const vault=motion.vault
+  const gait=vault==null?1:1-smooth(vault,0,.17)*(1-smooth(vault,.79,1))
+  const moving=smooth(speed,.02,.72)*(1-fall)*gait
   if(jog<1)cycle(bones,walk,step)
   if(jog>0)cycle(bones,run,step,jog)
   if(dash>0)cycle(bones,fast,step,dash)
@@ -161,11 +194,12 @@ export function makePerson(seed=0){
    Spine2.rotateZ(-lean*(.014+.022*jog)*moving)
   }
   if(side){
-   temp.setFromAxisAngle(axis,side)
+   temp.setFromAxisAngle(axis,side*gait)
    L_Thigh.quaternion.premultiply(temp)
    R_Thigh.quaternion.premultiply(temp)
   }
-  if(jump){
+  if(vault!=null)vaultPose(byName,motion)
+  else if(jump){
    L_Thigh.rotateX(-jump*.64);R_Thigh.rotateX(-jump*.2)
    L_Calf.rotateX(.83*jump);R_Calf.rotateX(.7*jump)
    Spine.rotateX(.11*jump)

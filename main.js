@@ -15,6 +15,7 @@ import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
 import {KillReplay} from './online/replay.js'
 import {integrate} from './shared/motion.js'
+import {advanceVault,vaultPose} from './shared/vault.js'
 import {moveStep} from './shared/physics.js'
 import {inBounds} from './shared/perimeter.js'
 import {ITEMS,REACH,distance} from './shared/catalog.js'
@@ -38,7 +39,7 @@ export async function game(socket,duel){
   const move=active()
   return {right:move?clamp(jx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),-1,1):0,
    forward:move?clamp(-jy+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),-1,1):0,
-   yaw:p.yaw,pitch:p.pitch,run:move&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92),
+   yaw:p.vault?.yaw??p.yaw,pitch:p.pitch,run:move&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92),
    aim:move&&ads&&!!me.weapon,firing:move&&trigger}
  }
  function send(){
@@ -46,7 +47,13 @@ export async function game(socket,duel){
   socket.volatile.emit('input',input());lastSent=performance.now()
  }
  function dispatch(action){
-  if(connected&&socket.connected&&!me.dead)socket.emit('action',action)
+  if(connected&&socket.connected&&!me.dead&&!me.crossing)socket.emit('action',action)
+ }
+ function jump(){
+  if(!active()||me.crossing||!socket.connected)return
+  // Keep the final camera turn ordered with the jump even on a busy socket.
+  socket.emit('input',input());lastSent=performance.now()
+  dispatch({type:'jump'})
  }
  function clear(){
   keys.clear();trigger=ads=false;drag=null;jx=jy=0
@@ -109,12 +116,12 @@ export async function game(socket,duel){
   else show('initial')
  }
  function look(dx,dy){
-  if(!active()||Math.abs(dx)>680||Math.abs(dy)>600)return
+  if(!active()||me.crossing||Math.abs(dx)>680||Math.abs(dy)>600)return
   const v=Number(by('sens').value)*.000205*(touch?2.36:1)/(1+aim*((ITEMS[me.weapon]?.zoom||1)-1))
   p.yaw=(p.yaw-dx*v)%(2*Math.PI);p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
  function shoot(){
-  if(!active())return
+  if(!active()||me.crossing)return
   if(!me.weapon)return message(me.holstered?'Pulsa H para sacar el arma':touch?'Toca el aviso de recogida junto al arma':'Recoge un arma con E')
   if(!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
@@ -202,7 +209,7 @@ export async function game(socket,duel){
   if(k==='KeyQ')heal()
   if(k==='KeyH'){trigger=ads=false;dispatch({type:'holster'})}
   if(k==='KeyR')dispatch({type:'reload'})
-  if(k==='Space')dispatch({type:'jump'})
+  if(k==='Space')return jump()
   if(k==='Digit1'||k==='Digit2')dispatch({type:'equip',slot:k==='Digit1'?0:1})
   send()
  })
@@ -264,7 +271,7 @@ export async function game(socket,duel){
  by('trigger').onlostpointercapture=()=>{trigger=false;send()}
  by('zoom').onclick=()=>{ads=!ads;send()}
  by('reload').onclick=()=>dispatch({type:'reload'})
- by('jump').onclick=()=>dispatch({type:'jump'})
+ by('jump').onclick=jump
  by('swap').onclick=()=>dispatch({type:'equip',slot:1-me.slot})
  function closest(){
   let best=null,score=Infinity
@@ -321,9 +328,23 @@ export async function game(socket,duel){
   if(!me.dead)replay.state(players,received,{crowd,support})
   if(newLife){
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
-   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel})
+   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,vault:null})
    aim=kick=walk=sprint=hit=phase=nextStep=0
    clear()
+  }
+  // Follow the accepted trajectory between snapshots. Walking corrections
+  // would otherwise push the camera back against the wall halfway over.
+  if(me.crossing){
+   if(!old?.crossing||newLife||old.crossing.elapsed>me.crossing.elapsed){
+    p.vault={...me.crossing}
+    p.pitch=me.pitch;trigger=ads=false
+    advanceVault(p,0)
+   }else if(p.vault&&Math.abs(p.vault.elapsed-me.crossing.elapsed)>.11){
+    p.vault.elapsed=me.crossing.elapsed
+   }
+  }else if(old?.crossing&&!newLife){
+   const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
+   Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,vault:null})
   }
   p.weapon=me.weapon
   if(old&&!old.reload&&me.reload&&active())mag()
@@ -441,6 +462,11 @@ export async function game(socket,duel){
   }
  })
  function predict(dt){
+  if(me.crossing){
+   if(p.vault)advanceVault(p,dt)
+   aim=ease(aim,0,20,dt);sprint=ease(sprint,0,16,dt);walk=ease(walk,0,16,dt)
+   return
+  }
   const command=input(),x=p.x,z=p.z
   const age=Math.max(0,(performance.now()-received)*.001)
   if(!me.dead&&age<.34){
@@ -506,7 +532,9 @@ export async function game(socket,duel){
   const scoped=r.aim>.79&&['sniper','marksman'].includes(view.weapon)
   by('optic').hidden=!scoped
   by('fallen').style.setProperty('--replay-progress',progress)
-  core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,1.62,!view.weapon||scoped,view)
+  const pose=view.vault==null?null:{progress:view.vault,top:view.y+view.ledge,distance:view.gap,
+   nx:-Math.sin(view.yaw),nz:-Math.cos(view.yaw)}
+  core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,1.62,!view.weapon||scoped,view,pose)
   return true
  }
  function render(dt,force=false){
@@ -517,7 +545,7 @@ export async function game(socket,duel){
   by('warn').hidden=inBounds(p.x,p.z,5)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
   const hidden=!me.weapon||scoped||me.dead
-  core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden)
+  core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden,p,vaultPose(p))
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
   if(active())ambience(traffic?.agents,p.x,p.z)
   hit-=dt;kick=Math.max(0,kick-dt*4.86)

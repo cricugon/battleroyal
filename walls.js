@@ -1,4 +1,4 @@
-import {allFences,halfWidth} from './shared/enclosures.js'
+import {allFences,halfWidth,vaultProfile} from './shared/enclosures.js'
 export {allFences}
 import {frame,face,tint,lod,chunk,addTex,grain,materials,blob} from './geometry.js'
 import {dist,meshHeight,barrier,prng} from './world.js'
@@ -136,7 +136,7 @@ function fence(a,b,q,seed){
  const R=prng(1139+seed*79+Math.round(len*11))
  const thick=halfWidth(q)
  chunk((X+x)/2,(Z+z)/2,4)
- barrier(a,b,thick)
+ barrier(a,b,thick,vaultProfile(q))
  if(q.veraCruz)return veraCruzGate(f,len,base,h,c)
  if(q.welded)return buildingSite(f,len,base,h)
  if(k==='gate'){

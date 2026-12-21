@@ -23,8 +23,31 @@ export function mapFences(roads){
 export function halfWidth(q){
  return q.type==='stone'||q.type==='low'?.145:.105
 }
+// Include the coping and rail tips, not just the height of the plinth.
+// Only surveyed walls and fences participate. Other barriers stay solid.
+export function vaultProfile(q){
+ if(q.hedge||q.welded)return
+ const k=q.type
+ if(k==='gate'&&!q.grille&&!q.wire)return
+ if(!['stone','low','wall','rail','mesh','gate'].includes(k))return
+ let cap=0
+ if(q.rough)cap=.13
+ else if(k==='rail')cap=.081
+ else if(k==='gate')cap=q.grille?.086:.029
+ else if(k==='mesh'||q.coping||k==='wall'&&!q.cap&&!q.blocks)cap=.014
+ return {height:q.height+cap,spacing:k==='rail'?2.36:k==='mesh'?2.871:1.648,
+  level:k==='gate',post:k==='mesh'?.058:0,
+  pillars:q.base==='brick'||k==='rail'&&q.base==='white'}
+}
+export function* cubillicoSegments(walls){
+ // Four wire runs and the mesh gate. The remaining panels are the tank.
+ for(const [i,row] of walls.entries()){
+  const profile=i<5?{height:row[5]+.022,spacing:i===4?0:2.95,post:.038}:undefined
+  yield [...row,profile]
+ }
+}
 export function* fenceSegments(){
  for(const q of allFences){
-  for(let i=1;i<q.pts.length;i++)yield [...q.pts[i-1],...q.pts[i],halfWidth(q),q.height]
+  for(let i=1;i<q.pts.length;i++)yield [...q.pts[i-1],...q.pts[i],halfWidth(q),q.height,vaultProfile(q)]
  }
 }

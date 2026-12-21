@@ -51,6 +51,121 @@ function caminar(m, p, yaw, pasos) {
   }
 }
 
+// Punto de partida a 76 cm del eje del muro de piedra de Calle Milagros.
+const muro = { x: -54.4966, z: -851.2676, yaw: -5.1945 }
+
+test('El servidor decide el salto, muestra el apoyo a los demás y devuelve el control al aterrizar', () => {
+  const { m, a } = partida()
+  recoger(m, a, 'pistol')
+  Object.assign(a, muro)
+  m.step(0, m.now)
+  assert.ok(!('vault' in m.publicState(a)))
+  m.action(a, { type: 'jump', x: 123, z: 456, duration: 0 })
+  const v = a.vault
+  assert.ok(v && v.duration > .5 && v.duration < 1)
+  assert.equal(m.publicState(a).vault, 0)
+  assert.ok(!('crossing' in m.publicState(a)))
+  assert.deepEqual(m.privateState(a).crossing, v)
+  m.step(v.duration / 2, m.now + 388)
+  const pose = m.publicState(a)
+  assert.equal(pose.vault, .5)
+  assert.equal(Math.abs(pose.gap), 0)
+  assert.ok(pose.ledge < 0 && a.y > v.top)
+  const mag = a.weapons[0].mag
+  m.action(a, { type: 'fire', yaw: 0, pitch: 0 })
+  m.input(a, { yaw: 0, pitch: 0, forward: 1, right: 1, firing: true })
+  m.action(a, { type: 'jump' })
+  assert.equal(a.weapons[0].mag, mag)
+  assert.equal(a.vault, v)
+  m.step(.45, m.now + 450)
+  assert.ok(Math.hypot(a.x + 55.923, a.z + 852.014) < .01)
+  assert.equal(a.y, v.to)
+  assert.equal(a.jump, 0)
+  assert.equal(a.vault, null)
+  assert.ok(!('crossing' in m.privateState(a)))
+  m.action(a, { type: 'fire', yaw: 0, pitch: 0 })
+  assert.equal(a.weapons[0].mag, mag - 1)
+})
+
+test('Se puede saltar en ambos sentidos por muretes, muros, malla y verjas incluso en pendiente', () => {
+  const { m, a } = partida()
+  for (const [x, z, yaw] of [
+    [77.7941, -860.7713, -5.558], [46.4382, -1020.4798, -3.1195],
+    [63.4494, -1034.1189, -2.3779], [105.2563, -863.2045, 1.3863],
+    [-157.21159, -878.3067, .218]
+  ]) {
+    Object.assign(a, { x, z, yaw })
+    for (let side = 0; side < 2; side++) {
+      m.action(a, { type: 'jump' })
+      assert.ok(a.vault, 'Cruce en ' + x + ', ' + z)
+      const { top, from, to } = a.vault
+      assert.ok(top - Math.min(from, to) <= 1.829)
+      for (let i = 0; i < 20; i++) m.step(.05, m.now + 50)
+      assert.equal(a.vault, null)
+      assert.equal(a.jump, 0)
+      assert.ok(side ? Math.hypot(a.x - x, a.z - z) < .15 : Math.hypot(a.x - x, a.z - z) > 1)
+      a.yaw += Math.PI
+    }
+  }
+})
+
+test('Lejos, de lado, ante obstáculos altos o con la caída bloqueada se conserva el salto normal', () => {
+  const { m, a } = partida()
+  for (const [x, z, yaw] of [
+    [muro.x, muro.z, muro.yaw + Math.PI / 2], [muro.x, muro.z, muro.yaw + Math.PI],
+    [muro.x + .7, muro.z + .36, muro.yaw],
+    [-10.5041, -918.7929, -2.7513], // Muro de más de dos metros
+    [-91.1213, -995.1101, -2.5139], // Seto sobre el cerramiento
+    [67.0087, -946.1142, -5.4765], // Portón ciego
+    [179.5596, -851.4069, -.2668] // Sin espacio libre detrás
+  ]) {
+    Object.assign(a, { x, z, yaw })
+    m.action(a, { type: 'jump', vault: true })
+    assert.equal(a.vault, null)
+    assert.ok(a.vy > 0)
+    m.step(.18, m.now + 180)
+    assert.ok(a.jump > 0)
+    m.step(.5, m.now + 500)
+    assert.equal(a.jump, 0)
+    assert.equal(a.x, x)
+    assert.equal(a.z, z)
+  }
+})
+
+test('No se puede atravesar a otro jugador ni iniciar el apoyo en el aire o al caminar', () => {
+  const { m, a, b } = partida(2)
+  Object.assign(a, muro)
+  Object.assign(b, { x: -55.923, z: -852.014 })
+  m.action(a, { type: 'jump' })
+  assert.equal(a.vault, null)
+  b.z -= 5
+  m.step(.15, m.now + 150)
+  m.action(a, { type: 'jump' })
+  assert.equal(a.vault, null)
+  m.step(.6, m.now + 600)
+  caminar(m, a, muro.yaw, 3)
+  assert.ok(Math.hypot(a.x - muro.x, a.z - muro.z) < .45)
+  assert.equal(a.vault, null)
+  m.action(a, { type: 'jump' })
+  assert.ok(a.vault)
+})
+
+test('La eliminación interrumpe el apoyo sin dejar al jugador suspendido ni alterar su reaparición', () => {
+  const { m, a, b, avanzar } = partida(2)
+  avanzar(SHIELD + 1)
+  Object.assign(a, muro)
+  m.action(a, { type: 'jump' })
+  m.step(.2, m.now + 200)
+  assert.ok(a.vault && a.jump > 0)
+  m.damage(a, b, 'pistol')
+  assert.ok(a.dead)
+  assert.equal(a.vault, null)
+  assert.equal(a.jump, 0)
+  assert.ok(Math.hypot(a.x - muro.x, a.z - muro.z) < .01)
+  avanzar(RESPAWN)
+  assert.ok(!a.dead && !a.vault && !a.jump)
+})
+
 test('Una sola conexión por usuario, límite de sala y reconexión breve', () => {
   const { m, a, avanzar } = partida(MAX_PLAYERS)
   const user = { id: a.id, name: a.name }

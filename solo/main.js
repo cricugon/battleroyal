@@ -6,6 +6,7 @@ import * as T from 'three';
 import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from '../world.js';
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
+import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
 import {solids} from '../geometry.js';
@@ -83,16 +84,17 @@ async function game(){
  let yaw=p.yaw
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
  ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056})[i]??.012
+ p.vault=null;p.jump=0
  speedX=speedZ=vy=elevation=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }
  function reset(){
- Object.assign(p,spawn);p.tunnel=false
+ Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.jump=0
  speedX=speedZ=vy=elevation=walk=aim=kick=sprint=hit=phase=reload=nextStep=0;bullets=12;hidden=false;lastShot=-1000
  for(let b of debris)b.visible=false;
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
  }
  function look(dx,dy){
- if(!running||Math.abs(dx)>650||Math.abs(dy)>600)return;
+ if(!running||p.vault||Math.abs(dx)>650||Math.abs(dy)>600)return;
  let v=speedScale()*(1-.47*aim)*(isTouch?2.36:1)
  p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
@@ -142,7 +144,7 @@ async function game(){
  keys.add(k)
  if(k==='KeyH'){hidden=!hidden;reload=0;trigger=false;ads=false;message(hidden?'Arma guardada · H para sacar':'Arma equipada')}
  if(k==='KeyR')refill()
- if(k==='Space'&&elevation===0)vy=4.62
+ if(k==='Space')jump()
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
  let dragging=null,mx=0,my=0,dragDist=0
@@ -180,6 +182,7 @@ async function game(){
  pad.onlostpointercapture=()=>{jx=jy=0;pad.firstElementChild.style.transform=''}
  by('trigger').onpointerdown=e=>{trigger=true;shoot()}
  by('zoom').onclick=()=>ads=!ads;by('reload').onclick=()=>refill()
+ by('jump').onclick=jump
  const ray=new T.Raycaster(),forward=new T.Vector3(),probe=new T.Vector3()
  const debris=Array.from({length:18},()=>{
  let m=new T.Mesh(new T.BoxGeometry(.046,.046,.046),new T.MeshBasicMaterial({color:0xf7cd80}));m.visible=false;m.velocity=new T.Vector3();scene.add(m);return m
@@ -192,7 +195,7 @@ async function game(){
  m.material.color.setHex(car?0xffbe41:Math.random()>.52?0xffe6c1:0x9e8665);m.life=.241+Math.random()*.247
  }}
  function shoot(){
- if(!running||hidden||reload||time-lastShot<.197)return
+ if(!running||p.vault||hidden||reload||time-lastShot<.197)return
  if(bullets===0){refill();return}
  lastShot=time;bullets--;kick=1;bang()
  traffic.panic(p.x,p.z)
@@ -230,21 +233,28 @@ async function game(){
  if(!bullets)setTimeout(()=>{if(running&&!bullets&&!hidden)refill()},337)
  }
  function refill(){if(!hidden&&!reload&&bullets<12){reload=.001;mag()}}
- function obstructed(x,z){
- if(x<-632||x>645||z<-1640||z>-288)return true;
- if(!passable(p,x,z)||blocked(x,z,.328))return true
+ function occupied(x,z){
  for(let a of traffic.agents){
- if(a.dead||!a.group.visible)continue
- let dx=x-a.x,dz=z-a.z
- if(dx*dx+dz*dz>6.4)continue
- if(a.car){
- let f=Math.sin(a.yaw),v=Math.cos(a.yaw)
- if(Math.abs(dx*v-dz*f)<1.07&&Math.abs(dx*f+dz*v)<2.141&&elevation<1.42)return true
- }else if(dx*dx+dz*dz<.207)return true
+ if(a.group.visible&&actorBlocks(a,x,z,elevation))return true
  }
  return false
  }
+ function obstructed(x,z){
+ if(x<-632||x>645||z<-1640||z>-288)return true;
+ return !passable(p,x,z)||blocked(x,z,.328)||occupied(x,z)
+ }
+ function jump(){
+ if(!running||p.vault||elevation||vy)return
+ const vault=planVault(p,occupied)
+ if(!vault){vy=4.62;return}
+ p.vault=vault;speedX=speedZ=0;ads=trigger=false
+ }
  function move(dt){
+ if(p.vault){
+  advanceVault(p,dt);elevation=p.jump
+  aim=ease(aim,0,20,dt);sprint=ease(sprint,0,16,dt);walk=ease(walk,0,16,dt)
+  return
+ }
  const key=k=>keys.has(k)?1:0
  p.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.93;
  p.pitch=clamp(p.pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.46,-1.46,1.46)
@@ -274,7 +284,7 @@ async function game(){
  if(phase>nextStep&&elevation===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
- core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation,hidden)
+ core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation,hidden,p,vaultPose(p))
  ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden,force)
  }
  setupGraphics(by('graphics'),()=>{

@@ -1,5 +1,7 @@
 import {moveStep,floorY} from './physics.js'
+import {advanceVault} from './vault.js'
 export function integrate(p,input,dt){
+ if(p.vault)return advanceVault(p,dt)
  const {right,forward,yaw}=input,s=Math.sin(yaw),c=Math.cos(yaw)
  const speed=(input.aim?2.16:input.run&&forward>0?7:3.95)/Math.max(1,Math.hypot(right,forward))
  const ease=1-Math.exp(-15*dt)

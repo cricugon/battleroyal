@@ -1,5 +1,5 @@
 import {blocked,barrier,solid,ground,terrainY,meshHeight,houses,groveTrees,dist} from '../world.js'
-import {fenceSegments} from './enclosures.js'
+import {fenceSegments,cubillicoSegments} from './enclosures.js'
 import {containerSolids} from './containers.js'
 import {guardrailSegments} from './guardrail.js'
 import {forecourtSteps} from './forecourt.js'
@@ -16,7 +16,7 @@ import cubillico from '../geo/cubillico.json'
 import streetLamps from '../geo/streetLamps.json'
 import {prunedTrees} from './mayor.js'
 
-const PLAYER_RADIUS=.328
+export const PLAYER_RADIUS=.328,PLAYER_HEIGHT=1.829
 export function canMove(p,x,z){
   return inBounds(x,z,PLAYER_RADIUS) && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS)
 }
@@ -99,8 +99,8 @@ export function installObstacles(){
     solid(x,z,.15)
     index({stamp:0,x,z,r:.12,top:ground(x,z)+3},x-.12,z-.12,x+.12,z+.12)
   }
-  for(const [x,z,X,Z,r,h] of [...obstacles.segments,...cubillico.walls,...stopWalls,...fenceSegments(),...guardrailSegments()]){
-    barrier([x,z],[X,Z],r)
+  for(const [x,z,X,Z,r,h,vault] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments()]){
+    barrier([x,z],[X,Z],r,vault)
     wall(x,z,X,Z,r,h)
   }
   quad(...stopRoof(meshHeight(...stop)).flat())

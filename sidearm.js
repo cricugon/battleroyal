@@ -227,14 +227,14 @@ export function makeWeapon() {
     }
     for(const paint of sleeves)paint()
   }
-  function sleeve(a,b) {
+  function sleeve(a,b,end=1) {
     const A=V(...a),B=V(...b);
     const p=t=>A.clone().lerp(B,t).toArray();
     const band=(c,t1,t2,r1,r2=r1)=>rod(c,p(t1),p(t2),r1,r2,14);
     band(fabric,0,.4,29,39);
     const cloth=buffers.get(target).get(soft)
     cloth.bands=[]
-    for(const [color,u,v,r,s] of [[blue,.26,1,44,55],[0x24303c,.26,.38,45,46],
+    for(const [color,u,v,r,s] of [[blue,.26,end,44,55],[0x24303c,.26,.38,45,46],
       [0x455b70,.39,.45,46,49],[0x263e54,.45,.50,49,46],[0x3e5366,.53,.64,47,51]]){
       const from=cloth.rgb.length
       band(color,u,v,r,s)
@@ -374,6 +374,30 @@ export function makeWeapon() {
     shells.push({g:target,age:99});
   }
 
+  // Open glove with the wrist at the origin and the fingertips hooking
+  // over the far edge. The sleeve pivots separately as the body goes by.
+  const support=new THREE.Group(),palm=new THREE.Group(),arm=new THREE.Group()
+  support.visible=false
+  scene.add(support)
+  mode=soft
+  target=arm
+  sleeve([0,0,-12],[0,0,320],2.08)
+  target=palm
+  oval(fabric,0,0,-42,47,24,64)
+  box(suede,0,12,-43,73,18,75,8)
+  box(rubber,0,18,-41,61,12,42,6)
+  box(leather,0,23,-41,51,6,32,3)
+  for(let i=0;i<4;i++){
+    const x=-32+i*21,tip=[130,148,156,147][i],end=x*1.4
+    line(fabric,[[x,0,-68],[x*1.18,1,-101],[end,-4,-tip+14],[end,-14,-tip]],10,7)
+    rod(suede,[x,7,-82],[x*1.2,7,-107],8,7,8)
+    box(rubber,x,13,-75,18,14,24,6)
+    rod(leather,[end,-5,-tip+12],[end,-14,-tip],10,8,8)
+  }
+  line(suede,[[27,-3,-19],[46,-5,-43],[61,-7,-60],[68,-12,-81]],14,8)
+  rod(fabric,[64,-8,-68],[69,-11,-85],13,10,9)
+  for(const s of sides)line(tan,[[s*27,18,-14],[s*33,20,-42],[s*27,19,-61]],1.3,5)
+
   for(const [g,mats] of buffers) for(const [mat,{pos,norm,rgb,bands}] of mats) {
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -383,6 +407,9 @@ export function makeWeapon() {
     g.add(new THREE.Mesh(geo,mat));
   }
   buffers.clear();
+  const otherPalm=palm.clone(),otherArm=arm.clone()
+  otherPalm.scale.x=-1
+  support.add(palm,arm,otherPalm,otherArm)
   const pistol=[slide,left,clip,...rig.children.filter(c=>c.isMesh)]
   const inventory=new Map()
   let active='pistol', current=null
@@ -434,7 +461,31 @@ export function makeWeapon() {
   fireLight.position.set(-30,60,-218); rig.add(fireLight);
   let t=0,lastKick=0,shot=99,caseIndex=0;
   const mix=THREE.MathUtils.lerp, ease=THREE.MathUtils.smoothstep;
-  function update(dt,aspect,walkPhase=0,walkAmount=0,kick=0,reload=0,aim=0,sprint=0) {
+  const inverse=new THREE.Quaternion(),edge=new THREE.Quaternion()
+  const up=V(0,1,0),back=V(0,0,1),elbow=V()
+  function brace(hand,sleeve,side,pose,view){
+    const {progress,distance,top,nx,nz}=pose
+    const t=progress-(side===1?.023:0)
+    const reach=ease(t,.025,.173),press=ease(t,.12,.215),release=ease(t,.34,.47)
+    const span=side*Math.min(202,view.aspect*178)
+    const depth=1000*distance-52
+    const p=hand.position
+    p.set(nx*depth-nz*span,(top-view.position.y)*1000+23,nz*depth+nx*span).applyQuaternion(inverse)
+    // Keep the extension within arm's reach along the same projection ray.
+    p.multiplyScalar(Math.min(1,710/Math.max(1,-p.z)))
+    // Both hands start below the frame, lift towards the lip, then lock
+    // onto the world-space contact points until they push away.
+    p.x=mix(span*(1.55-.63*reach),p.x,press)+side*release*92
+    p.y=mix(-436+262*reach,p.y,press)-330*release
+    p.z=mix(-188-205*reach,p.z,press)
+    hand.quaternion.copy(edge)
+    hand.rotateY(-side*.16)
+    hand.rotateX((1-press)*.23-release*.32)
+    sleeve.position.copy(p)
+    elbow.set(span*1.86,-555,-62).sub(p)
+    sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
+  }
+  function update(dt,aspect,walkPhase=0,walkAmount=0,kick=0,reload=0,aim=0,sprint=0,vault=null,view=null,holstered=false) {
     t+=dt;
     shot+=dt;
     if(kick>lastKick+.05) {
@@ -498,6 +549,24 @@ export function makeWeapon() {
     if(current){
       pivot.rotation.x=.066*(1-aim)+.084*jump+.145*lift-.15*sprint+.008*Math.sin(walkPhase*2)*sway
       pivot.rotation.y=.172*wide*(1-aim)+.014*jump+.296*lift+.435*sprint
+    }
+    support.visible=!!vault&&vault.progress>.065&&vault.progress<.52
+    pivot.visible=!!active&&!holstered
+    if(vault){
+      const drop=ease(vault.progress,0,.15)-ease(vault.progress,.76,1)
+      pivot.position.y-=390*drop
+      pivot.rotation.x-=.73*drop
+      if(drop===1)pivot.visible=false
+    }
+    if(support.visible){
+      // The weapon camera uses a narrower lens. Match the projected world
+      // view for only the supporting arms so the hands stay on the edge.
+      const lens=Math.tan(camera.fov*Math.PI/360)/Math.tan(view.fov*Math.PI/360)
+      support.scale.set(lens,lens,1)
+      inverse.copy(view.quaternion).invert()
+      edge.setFromAxisAngle(up,Math.atan2(-vault.nx,-vault.nz)).premultiply(inverse)
+      brace(palm,arm,-1,vault,view)
+      brace(otherPalm,otherArm,1,vault,view)
     }
   }
   update(0,1.77,0,0,0,0,0,0);

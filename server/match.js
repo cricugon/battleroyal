@@ -1,7 +1,8 @@
 import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
 import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance} from '../shared/catalog.js'
-import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
+import {floorY,canMove,rayLimit,installObstacles,PLAYER_HEIGHT} from '../shared/physics.js'
+import {planVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {still,integrate} from '../shared/motion.js'
 import {createCrowd} from '../shared/crowd.js'
 import {inBounds} from '../shared/perimeter.js'
@@ -129,7 +130,7 @@ export class Match{
   const candidates=armed.length?armed:this.spawns.filter(safe)
   const start=first&&!rivals.length?this.spawns[0]:pick(candidates.length?candidates:this.spawns)
   Object.assign(p,start,{hp:100,armor:0,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
-   pitch:-.15,input:still(),jump:0,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
+   pitch:-.15,input:still(),jump:0,vault:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null})
  }
  join(user,device='pc',team){
@@ -174,7 +175,7 @@ export class Match{
   this.emit('feed',{text:p.name+' ha salido'})
  }
  input(p,v){
-  if(!p.connected||p.dead||!v||typeof v!=='object')return
+  if(!p.connected||p.dead||p.vault||!v||typeof v!=='object')return
   const {yaw,pitch,right,forward}=v
   if(![yaw,pitch,right,forward].every(Number.isFinite))return
   p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
@@ -230,7 +231,7 @@ export class Match{
   this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
  }
  action(p,v){
-  if(!v||typeof v!=='object'||!p.connected||p.dead)return
+  if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault)return
   switch(v.type){
    case 'uav':case 'airstrike':
     if(p.team)this.streaks.activate(this,p,v)
@@ -244,7 +245,17 @@ export class Match{
     }
     break
    case 'holster':if(weapon(p)){p.holstered=!p.holstered;p.reloadAt=0}break
-   case 'jump':if(p.jump===0&&!p.vy)p.vy=4.62;break
+   case 'jump':{
+    if(p.jump||p.vy)break
+    // The client asks to jump. The server alone picks the wall and landing.
+    const vault=planVault(p,(x,z)=>{
+     for(const a of this.players.values())if(a!==p&&a.connected&&actorBlocks(a,x,z))return true
+     return this.traffic?.actors.some(a=>actorBlocks(a,x,z))
+    })
+    if(!vault){p.vy=4.62;break}
+    p.vault=vault;p.input=still();p.vx=p.vz=0
+    break
+   }
    case 'reload':{
     const w=p.weapons[p.slot],a=ITEMS[w?.id]
     if(!a||p.holstered||w.mag===a.mag||p.reloadAt)return
@@ -275,6 +286,12 @@ export class Match{
   p.hp=Math.max(0,p.hp-damage)
   this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun})
   if(p.hp>0)return true
+  // Keep the body and dropped items on the side reached at impact.
+  if(p.vault){
+   const v=p.vault,d=v.elapsed<v.duration/2?-v.start:v.end
+   p.x=v.x+v.nx*d;p.z=v.z+v.nz*d;p.y=floorY(p)
+   p.jump=0;p.vault=null
+  }
   p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++;attacker.kills++
   p.by=attacker.name;p.byTeam=attacker.team??null
   if(p.team){
@@ -291,7 +308,7 @@ export class Match{
  }
  fire(p){
   const w=p.weapons[p.slot]
-  if(!w||p.dead||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
+  if(!w||p.dead||p.vault||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
   const g=ITEMS[w.id]
   p.shieldUntil=0;p.nextShot=this.now+g.interval;w.mag--
   const o={x:p.x,y:p.y+1.62,z:p.z}
@@ -307,7 +324,7 @@ export class Match{
    let t=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,g.range),target=null
    for(const a of [...this.players.values(),...actors]){
     if(a===p||a.dead||(p.team&&(a.team===p.team||!a.connected)))continue
-    let l=hitDistance(o,d,a,a.car?1.39:.316,a.car?1.47:1.829)
+    let l=hitDistance(o,d,a,a.car?1.39:.316,a.car?1.47:PLAYER_HEIGHT)
     if(l<t){t=l;target=a}
    }
    if(pack)for(const dog of pack.dogs){
@@ -356,7 +373,9 @@ export class Match{
   this.streaks?.step(this,dt)
  }
  publicState(p,includeAvatar=false){
+  const pose=vaultPose(p)
   return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered?null:weapon(p),
+   ...(pose&&{vault:round(pose.progress),gap:round(pose.distance),ledge:round(pose.top-p.y)}),
    ...(p.input.aim&&!p.reloadAt&&{aim:1}),
    ...(p.avatarCode&&{avatarCode:p.avatarCode}),...(includeAvatar&&p.avatar&&{avatar:p.avatar}),
    jump:round(p.jump),armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
@@ -365,6 +384,6 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
-   jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
+   ...(p.vault&&{crossing:{...p.vault}}),jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
  }
 }

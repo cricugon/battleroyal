@@ -4,6 +4,7 @@ import {houses,meshHeight,solid,barrier,prng} from './world.js'
 import {chunk,lod,frame,face,tube,blob} from './geometry.js'
 import eaves from './terrain/eaves.json'
 import objects from './geo/cubillico.json'
+import {cubillicoSegments} from './shared/enclosures.js'
 
 const steel=0x747979,zinc=0x9ca19e,cement=0xb9b4a9
 const sides=[-1,1]
@@ -201,7 +202,7 @@ function lastLamp([x,z]){
 export function cubillico(){
  const {circles,walls}=objects
  for(const [x,z,r] of circles)solid(x,z,r)
- for(const [x,z,X,Z,r] of walls)barrier([x,z],[X,Z],r)
+ for(const [x,z,X,Z,r,,vault] of cubillicoSegments(walls))barrier([x,z],[X,Z],r,vault)
  shed(7);shed(353)
  antenna(circles[0],true);antenna(circles[1],false)
  const [near,far,west]=circles.slice(2,5).map(pylon)

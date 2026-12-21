@@ -6,9 +6,15 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 function interpolate(a,b,t){
  if(!b||a.dead!==b.dead||distance(a,b)>5)return {...a}
  const turn=b.yaw-a.yaw
- return {...a,x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),z:mix(a.z,b.z,t),
+ const pose={...a,x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),z:mix(a.z,b.z,t),
   yaw:a.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*t,
   pitch:mix(a.pitch,b.pitch,t),jump:mix(a.jump||0,b.jump||0,t)}
+ if(a.vault!=null||b.vault!=null){
+  pose.vault=mix(a.vault??0,b.vault??1,t)
+  pose.ledge=mix(a.ledge??b.ledge,b.ledge??a.ledge,t)
+  pose.gap=mix(a.gap??b.gap,b.gap??a.gap,t)
+ }
+ return pose
 }
 
 // Retain references to already decoded public snapshots, never private inventories
@@ -79,8 +85,12 @@ export class KillReplay{
   // Align the eye with the same 1.62 m origin used for hit detection.
   const final=last.players.map(p=>{
    if(p.id===killer)return {...p,x:shot.x,y:shot.y-1.62,z:shot.z,weapon:shot.weapon,
+    // The trigger can be pressed just after landing, before the next snapshot.
+    ...(p.vault!=null&&{vault:null,gap:null,ledge:null,jump:0}),
     yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}
-   if(p.id===me.id)return {...p,x:target.x,y:target.y,z:target.z,jump:target.jump}
+   // A victim caught over a wall falls to one side on the live server.
+   // Hold their last airborne pose until the hit instead of sliding to the ground.
+   if(p.id===me.id&&p.vault==null)return {...p,x:target.x,y:target.y,z:target.z,jump:target.jump}
    return p
   })
   frames.push({at:end,players:final,extras:last.extras})

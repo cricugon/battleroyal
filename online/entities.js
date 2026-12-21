@@ -172,6 +172,23 @@ function armIK(upper,lower,target,side){
  upper.quaternion.premultiply(q.copy(clavicle.quaternion).invert())
 }
 
+const reach=new T.Vector3(),gripUpper=new T.Quaternion(),gripLower=new T.Quaternion()
+function vaultHand(a,arm,fore,side,weight){
+ // Aim for the top edge in metres relative to the feet, then let the
+ // palm swing behind the hip as the body crosses. Convert to chest space
+ // using the sampled pose and this resident's actual scale.
+ const release=T.MathUtils.smoothstep(a.vault-(side<0?.034:0),.31,.6)
+ const {Pelvis,Spine,Spine1,Spine2}=a.body.userData.joints
+ reach.set(side*.29,blend(a.ledge+.02,.75,release),blend(a.gap,-.23,release)).divideScalar(a.mesh.scale.x)
+ for(const b of [Pelvis,Spine,Spine1,Spine2]){
+  reach.sub(b.position).applyQuaternion(q.copy(b.quaternion).invert())
+ }
+ gripUpper.copy(arm.quaternion);gripLower.copy(fore.quaternion)
+ armIK(arm,fore,reach,side)
+ arm.quaternion.slerp(gripUpper,1-weight)
+ fore.quaternion.slerp(gripLower,1-weight)
+}
+
 function avatar(player,soft,template,label=player.name){
  const group=new T.Group(),body=makeAvatar(player.avatar??decodeAvatar(player.avatarCode),hash(player.id))
  const mesh=body.children[0]
@@ -200,6 +217,7 @@ function avatar(player,soft,template,label=player.name){
  group.add(body,tag,shield,shadow)
  const a={group,body,mesh,tag,shield,shadow,light,heavy,uniform,chest,head,armR,foreR,armL,foreL,carry,
   speed:0,side:0,fall:player.dead?1:0,weapon:null,lastCheck:-1,occluded:false,target:player,avatarCode:player.avatarCode,
+  vault:player.vault,ledge:player.ledge,gap:player.gap,
   x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,kick:0}
  return a
 }
@@ -210,6 +228,15 @@ function animate(a,dt,p,time,replaying,focus){
  const x=blend(a.x,t.x,k),z=blend(a.z,t.z,k)
  const dx=x-a.x,dz=z-a.z,travel=hypot(dx,dz)
  a.x=x;a.y=blend(a.y,t.y,k);a.z=z
+ // Smooth the contact point with the same delay as the world position.
+ if(t.vault!=null&&!t.dead){
+  const first=a.vault==null||t.vault<a.vault-.5
+  a.vault=blend(first?0:a.vault,t.vault,k)
+  a.ledge=blend(first?t.ledge:a.ledge,t.ledge,k)
+  a.gap=blend(first?t.gap:a.gap,t.gap,k)
+ }else if(a.vault!=null){
+  a.vault=t.dead||replaying||a.vault>.99?null:blend(a.vault,1,k)
+ }
  a.yaw+=Math.atan2(sin(delta),cos(delta))*k
  a.pitch=blend(a.pitch,t.pitch,k)
  a.group.position.set(x,a.y,z)
@@ -229,17 +256,26 @@ function animate(a,dt,p,time,replaying,focus){
  a.body.position.y=.176*fall
  const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)*(1-fall)
  a.body.userData.pose(0,0,fall,{player:true,dt,time,speed:a.speed,distance,
-  meters:direction*travel,side:a.side*(1-fall),jump})
+  meters:direction*travel,side:a.side*(1-fall),jump,vault:a.vault,gap:a.gap,ledge:a.ledge})
  if(!t.dead){
-  a.head.rotateX(-a.pitch*.48)
-  a.chest.rotateX(-a.pitch*.34)
+  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,.67,.95))
+  const pitch=a.pitch*(1-support)
+  a.head.rotateX(-pitch*.48)
+  a.chest.rotateX(-pitch*.34)
   if(t.weapon){
-   a.carry.rotation.x=-a.pitch*.66-a.kick*.099
-   a.carry.position.set(-.073,.06+.224*sin(a.pitch*.66),.285*cos(a.pitch*.66)-a.kick*.037)
-   armIK(a.armR,a.foreR,a.carry.position,-1)
-   const grip=t.weapon==='pistol'?.072:t.weapon==='smg'?.125:.192
-   const support=barrel.set(.042,.039,grip).applyQuaternion(a.carry.quaternion).add(a.carry.position)
-   armIK(a.armL,a.foreL,support,1)
+   // Lower the gun beside the hip while both hands are off the grips.
+   a.carry.rotation.set(-pitch*.66-a.kick*.099+1.23*support,-.14*support,0)
+   a.carry.position.set(-.073-.246*support,.06+.224*sin(pitch*.66)-.29*support,.285*cos(pitch*.66)-a.kick*.037-.32*support)
+   if(support<1){
+    armIK(a.armR,a.foreR,a.carry.position,-1)
+    const grip=t.weapon==='pistol'?.072:t.weapon==='smg'?.125:.192
+    const foregrip=barrel.set(.042,.039,grip).applyQuaternion(a.carry.quaternion).add(a.carry.position)
+    armIK(a.armL,a.foreL,foregrip,1)
+   }
+  }
+  if(support){
+   vaultHand(a,a.armL,a.foreL,1,support)
+   vaultHand(a,a.armR,a.foreR,-1,support)
   }
  }
  a.carry.visible=!t.dead
@@ -394,7 +430,8 @@ export function createEntities(scene,soft=false){
     }
     // Never blend the long displacement of a respawn through buildings.
     if(snap||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
-     Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false})
+     Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
+      fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false})
     }
     if(t.weapon!==a.weapon){
      a.weapon=t.weapon

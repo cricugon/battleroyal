@@ -112,6 +112,7 @@ a{color:inherit}
 #pad #trigger{right:7%;bottom:21%;width:76px;height:76px;font-size:49px}
 #pad #zoom,#pad #reload{right:calc(7% + 84px);bottom:calc(21% + 44px);width:41px;height:41px;font-size:20px}
 #pad #reload{bottom:calc(21% - 9px)}
+#pad #jump{right:calc(7% + 15px);bottom:calc(21% + 84px);width:46px;height:46px;font-size:26px}
 .playing #mapbtn{bottom:auto;top:75px;flex-direction:column;align-items:start;gap:0}.playing #location{position:relative;bottom:auto;margin-top:4px}.playing #radar{width:96px}
 }
 @media(pointer:coarse) and (max-width:600px){.playing #radar{width:82px}}

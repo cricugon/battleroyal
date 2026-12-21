@@ -84,6 +84,8 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 
 Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si el navegador bloquea la captura del ratón, abre el juego en su propia pestaña o arrastra para girar.
 
+Para pasar un muro o una verja baja, acércate a un paso, mira de frente y pulsa **Espacio** o toca **↑**. El personaje se apoya, recoge las piernas y cae al otro lado. El salto asistido requiere que el borde no supere la altura del personaje y que haya sitio para aterrizar. Mientras tienes las manos apoyadas no puedes disparar. Si no se cumplen las condiciones, haces el salto normal.
+
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
 En ambos modos online, si otro jugador te elimina de un disparo, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. Tu personaje lleva la etiqueta **TÚ**. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Los cinco segundos de reaparición se mantienen.
