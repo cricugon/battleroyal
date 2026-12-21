@@ -115,7 +115,7 @@ const weave=new Float32Array(links)
 function relax(p,reverse){
  for(let q=0;q<weave.length;q+=5){
   const k=reverse?weave.length-5-q:q
-  const i=weave[k],j=weave[k+1]
+  const i=weave[k]|0,j=weave[k+1]|0
   const x=p[i]-p[j],y=p[i+1]-p[j+1],z=p[i+2]-p[j+2]
   const scale=(1-weave[k+2]/Math.sqrt(x*x+y*y+z*z+1e-12))*weave[k+3]
   p[i]-=x*scale;p[i+1]-=y*scale;p[i+2]-=z*scale
@@ -162,7 +162,7 @@ function cloth(scene,f,u,regional){
  scene.add(mesh)
  // Verlet integration with fixed steps. A wind-driven disturbance travels
  // from the hoist to the fly. Water increases inertia and suppresses flutter.
- let timeLeft=0,flutter=phase,started=false
+ let timeLeft=0,flutter=phase
  function advance(w,t){
   const wet=.75*w.wet+.25*w.rain
   const wind=w.wind
@@ -208,10 +208,11 @@ function cloth(scene,f,u,regional){
   if(player){
    const distance=(x-player.x)**2+(z-player.z)**2
    mesh.visible=distance<98*98
-   if(!mesh.visible)return
+   if(!mesh.visible){timeLeft=0;return}
   }
-  timeLeft+=started?Math.min(.11,Math.max(0,dt)):.28
-  started=true
+  // Start from the draped mesh. Limit stalls to three physics steps and
+  // keep only the fractional remainder for the next frame.
+  timeLeft+=Math.min(3*step,Math.max(0,dt))
   if(timeLeft<step)return
   while(timeLeft>=step){advance(w,w.time-timeLeft);timeLeft-=step}
   pos.needsUpdate=true

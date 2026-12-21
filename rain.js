@@ -10,76 +10,138 @@ import {underfoot} from './underpass.js'
 // eight metre steps. Static geometry is never re-rendered into a GPU target.
 const N=224, span=56, density=N/span
 function makeSurface(){
- const pixels=new Float32Array(N*N)
- const map=new T.DataTexture(pixels,N,N,T.RedFormat,T.FloatType)
+ const map=new T.DataTexture(new Float32Array(N*N),N,N,T.RedFormat,T.FloatType)
  map.magFilter=map.minFilter=T.NearestFilter
  map.generateMipmaps=false
  const origin=new T.Vector2(Infinity,Infinity),cache=new WeakMap()
- // Keep broad triangles only: roofs, eaves, balconies, paving and the bridge.
- // Wires and thin vertical faces should not create stripes of missing rain.
- function surfaces(mesh){
-  let faces=cache.get(mesh)
-  if(faces)return faces
+ const grid=new Float32Array(14*14),outside={}
+ let pixels=new Float32Array(N*N),pending
+
+ // Cache only broad faces. Chunk both the scan and the Float32 conversion
+ // so that a dense building cannot monopolise the first rainy frame.
+ function* surfaces(mesh){
   const p=mesh.geometry.attributes.position.array,i=mesh.geometry.index.array
-  const list=[]
-  for(let n=0;n<i.length;n+=3){
-   const a=3*i[n],b=3*i[n+1],c=3*i[n+2]
-   const x=p[a],z=p[a+2],dx=p[b]-x,dz=p[b+2]-z,ex=p[c]-x,ez=p[c+2]-z
-   const det=dx*ez-dz*ex
-   if(Math.abs(det)<.054)continue
-   list.push(x,p[a+1],z,dx,p[b+1]-p[a+1],dz,ex,p[c+1]-p[a+1],ez,1/det)
+  const faces=[],list=[]
+  for(let n=0;n<i.length;){
+   const end=Math.min(n+3*512,i.length)
+   for(;n<end;n+=3){
+    const a=3*i[n],b=3*i[n+1],c=3*i[n+2]
+    const x=p[a],z=p[a+2],dx=p[b]-x,dz=p[b+2]-z,ex=p[c]-x,ez=p[c+2]-z
+    const det=dx*ez-dz*ex
+    if(Math.abs(det)<.054)continue
+    list.push(x,p[a+1],z,dx,p[b+1]-p[a+1],dz,ex,p[c+1]-p[a+1],ez,1/det)
+   }
+   if(list.length){faces.push(new Float32Array(list));list.length=0}
+   yield
   }
-  faces=new Float32Array(list)
   cache.set(mesh,faces)
   return faces
  }
- function stamp(f){
-  for(let k=0;k<f.length;k+=10){
-   const x=f[k]-origin.x,z=f[k+2]-origin.y,dx=f[k+3],dz=f[k+5],ex=f[k+6],ez=f[k+8]
-   const x0=Math.max(0,Math.ceil((x+Math.min(0,dx,ex))*density-.5))
-   const x1=Math.min(N-1,Math.floor((x+Math.max(0,dx,ex))*density-.5))
-   const z0=Math.max(0,Math.ceil((z+Math.min(0,dz,ez))*density-.5))
-   const z1=Math.min(N-1,Math.floor((z+Math.max(0,dz,ez))*density-.5))
-   if(x1<x0||z1<z0)continue
-   const inv=f[k+9]
-   for(let j=z0;j<=z1;j++){
-    const v=(j+.5)/density-z
-    for(let i=x0;i<=x1;i++){
-     const u=(i+.5)/density-x
-     const a=(u*ez-v*ex)*inv,b=(v*dx-u*dz)*inv
-     if(a<0||b<0||a+b>1)continue
-     const offset=i+j*N
-     pixels[offset]=Math.max(pixels[offset],f[k+1]+a*f[k+4]+b*f[k+7])
+
+ // Exclusive bounds of a newly exposed rectangle in the back buffer.
+ function* fill(ox,oz,X,Z,left,top,right,bottom){
+  // The same land triangles and special surfaces as the initial full pass.
+  for(let j=top;j<bottom;j++){
+   const pz=oz+(j+.5)/density,b=Math.floor((pz-Z)*.2),v=(pz-Z-b*5)*.2
+   for(let i=left;i<right;i++){
+    // Measure fractions from the cell itself, so a change of window cannot
+    // change the rounding of a shared sample.
+    const px=ox+(i+.5)/density,a=Math.floor((px-X)*.2),u=(px-X-a*5)*.2,k=a+14*b
+    let y=u<v?grid[k]*(1-v)+grid[k+14]*(v-u)+grid[k+15]*u:grid[k]*(1-u)+grid[k+1]*(u-v)+grid[k+15]*v
+    if(px< -119&&px> -260&&pz< -995&&pz> -1175&&inSports(px,pz,0))y=ground(px,pz)
+    if(px>48&&px<109&&pz< -1058&&pz> -1154)y=schoolGround(px,pz,libraryGround(px,pz,y))
+    if(Math.abs(px+68.59)<21&&Math.abs(pz+985.895)<21)y=underfoot(outside,px,pz)
+    pixels[i+j*N]=y
+   }
+   yield
+  }
+
+  const cx=ox+(left+right)/(2*density),cz=oz+(top+bottom)/(2*density)
+  const rx=(right-left)/(2*density),rz=(bottom-top)/(2*density)
+  let work=0
+  for(let m=0;m<meshes.length;m++){
+   if((m&127)===127)yield
+   const mesh=meshes[m],{center,radius,detail}=mesh.userData
+   if(detail===3||Math.abs(center.x-cx)>radius+rx||Math.abs(center.z-cz)>radius+rz)continue
+   const faces=cache.get(mesh)??(yield* surfaces(mesh))
+   for(const f of faces)for(let k=0;k<f.length;k+=10){
+    work+=12
+    if(work>=2048){work=0;yield}
+    const x=f[k]-ox,z=f[k+2]-oz,dx=f[k+3],dz=f[k+5],ex=f[k+6],ez=f[k+8]
+    const x0=Math.max(left,Math.ceil((x+Math.min(0,dx,ex))*density-.5))
+    const x1=Math.min(right-1,Math.floor((x+Math.max(0,dx,ex))*density-.5))
+    const z0=Math.max(top,Math.ceil((z+Math.min(0,dz,ez))*density-.5))
+    const z1=Math.min(bottom-1,Math.floor((z+Math.max(0,dz,ez))*density-.5))
+    if(x1<x0||z1<z0)continue
+    const inv=f[k+9]
+    for(let j=z0;j<=z1;j++){
+     const v=(j+.5)/density-z
+     for(let i=x0;i<=x1;i++){
+      const u=(i+.5)/density-x
+      const a=(u*ez-v*ex)*inv,b=(v*dx-u*dz)*inv
+      if(a<0||b<0||a+b>1)continue
+      const offset=i+j*N
+      pixels[offset]=Math.max(pixels[offset],f[k+1]+a*f[k+4]+b*f[k+7])
+     }
+     // A single large roof can cover most of a rectangle.
+     work+=x1-x0+1
+     if(work>=2048){work=0;yield}
     }
    }
   }
  }
- function update(x,z){
-  const ox=8*Math.round(x/8)-span/2,oz=8*Math.round(z/8)-span/2
-  if(ox===origin.x&&oz===origin.y)return
-  origin.set(ox,oz)
-  // Reuse the two triangular slopes of land.js instead of interpolating
-  // across a ridge. The sports grounds and the sunken yards have their own
-  // surfaces, as do the ramps at either end of the Calle Mayor underpass.
-  const X=5*Math.floor(ox/5),Z=5*Math.floor(oz/5),grid=new Float32Array(14*14)
-  for(let j=0;j<14;j++)for(let i=0;i<14;i++)grid[i+j*14]=terrainY(X+i*5,Z+j*5)-.022
-  for(let j=0;j<N;j++){
-   const pz=oz+(j+.5)/density,w=(pz-Z)*.2,b=Math.floor(w),v=w-b
-   for(let i=0;i<N;i++){
-    const px=ox+(i+.5)/density,h=(px-X)*.2,a=Math.floor(h),u=h-a,k=a+14*b
-    let y=u<v?grid[k]*(1-v)+grid[k+14]*(v-u)+grid[k+15]*u:grid[k]*(1-u)+grid[k+1]*(u-v)+grid[k+15]*v
-    if(px< -119&&px> -260&&pz< -995&&pz> -1175&&inSports(px,pz,0))y=ground(px,pz)
-    if(px>48&&px<109&&pz< -1058&&pz> -1154)y=schoolGround(px,pz,libraryGround(px,pz,y))
-    if(Math.abs(px+68.59)<21&&Math.abs(pz+985.895)<21)y=underfoot({},px,pz)
-    pixels[i+j*N]=y
+
+ function* build(ox,oz){
+  const X=5*Math.floor(ox/5),Z=5*Math.floor(oz/5)
+  for(let j=0;j<14;j++){
+   for(let i=0;i<14;i++)grid[i+j*14]=terrainY(X+i*5,Z+j*5)-.022
+   yield
+  }
+  // An 8 m shift is exactly 32 texels. Copy the completed overlap, including
+  // its roofs, then compute at most two non-overlapping strips.
+  const dx=(ox-origin.x)*density,dz=(oz-origin.y)*density
+  if(Math.abs(dx)>=N||Math.abs(dz)>=N){
+   yield* fill(ox,oz,X,Z,0,0,N,N)
+   return
+  }
+  const left=Math.max(0,-dx),right=Math.min(N,N-dx)
+  const top=Math.max(0,-dz),bottom=Math.min(N,N-dz)
+  for(let j=top;j<bottom;j++){
+   const row=(j+dz)*N+dx
+   pixels.set(map.image.data.subarray(row+left,row+right),j*N+left)
+   if((j&31)===31)yield
+  }
+  if(dz)yield* fill(ox,oz,X,Z,0,dz>0?bottom:0,N,dz>0?N:top)
+  if(dx)yield* fill(ox,oz,X,Z,dx>0?right:0,top,dx>0?N:left,bottom)
+ }
+
+ function update(x,z,loading){
+  const distance=(ox,oz)=>Math.max(Math.abs(x-ox-span/2),Math.abs(z-oz-span/2))
+  const offset=distance(origin.x,origin.y)
+  // Hysteresis around the 4 m midpoint also prevents restarting a pending
+  // diagonal shift while straddling a boundary.
+  if(offset<=4.75)return true
+  if(!pending||distance(pending.ox,pending.oz)>(offset<16?4.75:10)){
+   const ox=8*Math.round(x/8)-span/2,oz=8*Math.round(z/8)-span/2
+   pending={ox,oz,steps:build(ox,oz)}
+  }
+  const deadline=performance.now()+.85
+  // Only the loading screen may finish the initial field synchronously.
+  // The batch cap also bounds work when the clock has coarse precision.
+  for(let batch=0;loading||batch<320;batch++){
+   if(pending.steps.next().done){
+    const previous=map.image.data
+    map.image.data=pixels
+    pixels=previous
+    origin.set(pending.ox,pending.oz)
+    map.needsUpdate=true
+    pending=null
+    return true
    }
+   if(!loading&&performance.now()>=deadline)break
   }
-  for(const mesh of meshes){
-   const {center,radius,detail}=mesh.userData
-   if(detail===3||Math.abs(center.x-ox-span/2)>radius+span/2||Math.abs(center.z-oz-span/2)>radius+span/2)continue
-   stamp(surfaces(mesh))
-  }
-  map.needsUpdate=true
+  // No valid surface yet on first entry or after a teleport.
+  return offset<16
  }
  return {map,origin,update}
 }
@@ -113,6 +175,9 @@ const vertexShader=`
   float dist=length(drop-cameraPosition);
   float fade=(1.-smoothstep(.76*band.y,band.y,dist))*smoothstep(band.x*.62,band.x,dist);
   float fadeGoal=1.-smoothstep(.41*spread,.49*spread,length(goal-eye));
+  // Fade out at the old field's edge while the next strip is being prepared.
+  vec2 edge=abs(goal-origin-vec2(28.));
+  fadeGoal*=1.-smoothstep(27.,28.,max(edge.x,edge.y));
   opacityRain=0.;
   gl_Position=vec4(3.,3.,3.,1.);
   if(fade*fadeGoal<.005)return;
@@ -187,13 +252,12 @@ function makeBand(scene,shared,band,count,random){
  material.forceSinglePass=true
  const mesh=new T.Mesh(geometry,material)
  mesh.name='Lluvia'
- mesh.userData.hideFromWater=true
  mesh.frustumCulled=mesh.castShadow=mesh.visible=false
  mesh.raycast=()=>{}
  mesh.renderOrder=10
  scene.add(mesh)
- return intensity=>{
-  mesh.visible=intensity>.001
+ return (intensity,warm=false)=>{
+  mesh.visible=warm||intensity>.001
   geometry.instanceCount=Math.floor(count*intensity)
  }
 }
@@ -204,12 +268,15 @@ export function createRain(scene,soft=false){
  const near=makeBand(scene,shared,[1.32,8.8,20.5],soft?3700:7100,random)
  const far=makeBand(scene,shared,[9.8,21.,47.5],soft?5700:12900,random)
  let active=false
- return (w,camera,player,dt)=>{
+ return (w,camera,player,dt,amountScale=1,loading=false)=>{
   const amount=Math.max(0,Math.min(w.rain,1))
   const intensity=Math.pow(amount,.74)
-  near(intensity);far(intensity)
-  if(intensity<=.001){active=false;return}
-  surface.update(camera.position.x,camera.position.z)
+  // Even when spawning in sunshine, prepare the shader with zero instances.
+  // Leave the height field until it is needed.
+  if(intensity<=.001){near(0,loading);far(0,loading);active=false;return}
+  const ready=surface.update(camera.position.x,camera.position.z,loading)
+  const count=ready?Math.max(0,Math.min(1,intensity*amountScale)):0
+  near(count);far(count)
   const blend=active?1-Math.exp(-4.2*Math.max(0,dt)):1
   wind.x+=(w.wx-wind.x)*blend
   wind.y+=(w.wz-wind.y)*blend

@@ -50,6 +50,27 @@ function initial(){
 export const graphics=initial()
 // Geometry, texture downloads and the antialias buffer are chosen on startup.
 export const detailed=graphics.materials===1
+// Average a window of real frames, limiting the weight of an isolated pause.
+// Changing resolution reallocates the colour, depth and AO buffers, so
+// recover more slowly than we downscale and leave a band between thresholds.
+export function adaptiveResolution(){
+ let ratio=1,seconds=0,frames=0,stable=0
+ return (dt,limit)=>{
+  seconds+=Math.min(.1,dt)
+  frames++
+  if(seconds<1.6)return ratio
+  const mean=seconds/frames
+  seconds=frames=0
+  const slow=limit===2?.041:.023
+  if(mean>slow){
+   ratio=Math.max(.55,ratio-(mean>slow*1.6?.15:.075))
+   stable=0
+  }else if(mean<(limit===2?.035:.018)){
+   if(++stable>=3){ratio=Math.min(1,ratio+.05);stable=0}
+  }else stable=0
+  return ratio
+ }
+}
 // Keep a separate deadline to avoid rounding a 60 FPS cap down to 48 on
 // a 144 Hz display. Advance by one interval, never by a backlog of frames.
 export function frameLimiter(){

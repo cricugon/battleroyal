@@ -274,7 +274,7 @@ async function game(){
  if(phase>nextStep&&elevation===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
- core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation+walk*Math.sin(phase*2)*.034,hidden)
+ core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation,hidden)
  ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden,force)
  }
  setupGraphics(by('graphics'),()=>{
@@ -291,11 +291,12 @@ async function game(){
  let elapsed=Math.max(.001,(t-prev)*.001);prev=t;let dt=Math.min(.164,elapsed);time+=dt
  if(steps>3){
  avg=mix(avg,elapsed,.1)
- if(steps%40===0)core.adapt(avg)
+ core.adapt(elapsed)
  }
  steps++
  let sub=Math.ceil(dt/.029)
- for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p)}
+ // Step collisions as before, but animate the models only once per frame.
+ for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p,i===sub-1?dt:null)}
  hit-=dt;kick=Math.max(0,kick-dt*4.86)
  if(reload>0){reload+=dt/1.4;if(reload>=1){bullets=12;reload=0}}
  else if(!bullets&&time-lastShot>.36)refill()

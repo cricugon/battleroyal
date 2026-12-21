@@ -400,7 +400,7 @@ export function buildings(scene){
  if(rand()<.53){f.rod(1,0,0,1,3.26,0,.022,iron);for(let k=0;k<4;k++)f.rod(.48,2.9,k*.201-.29,1.53,2.9,k*.201-.29,.016,iron)
  f.rod(1,2.9,-.47,1,2.9,.49,.024,iron)}
  }
- if(i%80===79)flush(scene)
+ if(i%80===79)flush(scene,true)
  }
  plaques.draw()
  flush(scene)

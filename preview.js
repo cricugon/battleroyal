@@ -14,7 +14,7 @@ import {createRain} from './rain.js'
 import {wetStreets} from './pavement.js'
 import {weatherDisplay} from './meteo.js'
 import {makeWeapon} from './sidearm.js'
-import {graphics,detailed,softwareRendering} from './quality.js'
+import {graphics,detailed,softwareRendering,adaptiveResolution} from './quality.js'
 import {daylight,townFinishes} from './daylight.js'
 import {contactPass} from './contact.js'
 export function start(createTraffic,solo=false){
@@ -29,14 +29,17 @@ export function start(createTraffic,solo=false){
  const fps=document.createElement('span')
  fps.id='fpsDisplay'
  document.getElementById('hud').append(fps)
- let ratio=1,frames=0,measureTime=0
+ let ratio=1,frames=0,measureTime=0,sample
+ const viewport=new T.Vector2()
  function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.updateProjectionMatrix()
   const width=Math.max(innerWidth,innerHeight)
   const base=Math.min(window.devicePixelRatio,2,1920/width)
-  renderer.setPixelRatio(base*graphics.resolution*.01*ratio)
-  renderer.setSize(innerWidth,innerHeight,false)
+  const scale=base*graphics.resolution*.01*ratio
+  renderer.getSize(viewport)
+  if(viewport.x!==innerWidth||viewport.y!==innerHeight||renderer.getPixelRatio()!==scale)
+   renderer.setDrawingBufferSize(innerWidth,innerHeight,scale)
  }
  window.addEventListener('resize',resize)
  const light=new T.DirectionalLight(0xfff0d7,2.77)
@@ -56,11 +59,12 @@ export function start(createTraffic,solo=false){
  const rain=createRain(scene,soft)
  const wet=wetStreets(scene,renderer,floor,soft)
  
- let lx=9000,lz=0,stamp=0;
+ let lx,lz,stamp=0,loading=true
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  renderer.info.autoReset=false
  function applyGraphics(){
   ratio=1
+  sample=adaptiveResolution()
   fps.hidden=!graphics.fps
   frames=0;measureTime=0
   resize()
@@ -70,21 +74,24 @@ export function start(createTraffic,solo=false){
    light.shadow.map=null
   }
   light.castShadow=renderer.shadowMap.enabled=size>0
+  // Fine trim still receives shadows. Only Ultra casts individual shadows
+  // from every roof tile and narrow piece of joinery.
+  for(const mesh of meshes)mesh.castShadow=mesh.userData.detail!==1||graphics.shadows===3
   light.shadow.mapSize.set(size||1,size||1)
   light.shadow.normalBias=size>1024?.018:.034
   renderer.shadowMap.needsUpdate=true
-  lx=9000
+  lx=undefined
  }
  applyGraphics()
- function adapt(avg){
+ function adapt(dt){
   if(!graphics.dynamic)return
-  const next=avg>.039?Math.max(.55,ratio-(avg>.095?.18:.08)):
-    avg<(graphics.limit===2?.035:.022)?Math.min(1,ratio+.05):ratio
-  if(Math.abs(ratio-next)>.01){ratio=next;resize()}
+  const next=sample(dt,graphics.limit)
+  if(next!==ratio){ratio=next;resize()}
  }
  function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=1.69,holstered=false){
  let {x,z,yaw,pitch}=player;
- let y=underfoot(player,x,z)+eye;
+ // Keep head movement subtle, especially through a magnified sight.
+ let y=underfoot(player,x,z)+eye+walk*Math.sin(phase*2)*.012*(1-aim)
  camera.rotation.set(pitch+kick*.042,yaw,0,'YXZ');camera.position.set(x,y,z);
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
@@ -99,14 +106,18 @@ export function start(createTraffic,solo=false){
  const u=Math.round(x),v=Math.round(z),w=Math.round(y)
  // Keep static shadows fixed in world space while walking. Refresh moving
  // casters independently, at a lower rate on the inexpensive preset.
- if(Math.hypot(u-lx,v-lz)>8){
+ const sunlit=direct>.05
+ // Fade out the last map as the sun disappears. Do not recenter and
+ // redraw it at every 8 m crossing in the middle of a downpour.
+ light.shadow.intensity*=T.MathUtils.smoothstep(direct,.05,.14)
+ if(lx===undefined||(sunlit&&Math.hypot(u-lx,v-lz)>8)){
   lx=u;lz=v
   light.position.set(u-31,w+62,v+55);light.target.position.set(u,w,v)
   renderer.shadowMap.needsUpdate=true
  }
- if(graphics.shadows&&now-stamp>(soft?600:[0,115,48,25][graphics.shadows])){
-  stamp=now;renderer.shadowMap.needsUpdate=true
- }
+ if(graphics.shadows&&sunlit&&now-stamp>(soft?600:[0,115,48,25][graphics.shadows]))
+  renderer.shadowMap.needsUpdate=true
+ if(renderer.shadowMap.needsUpdate)stamp=now
  if(graphics.fps){
   if(!measureTime){measureTime=now;frames=0}
   frames++
@@ -117,9 +128,21 @@ export function start(createTraffic,solo=false){
   }
  }
  cull(x,z,graphics.distance*.01);cullPlants(x,z,soft||graphics.distance<=70)
+ renderer.info.reset()
  wet(climate,camera,player,direct)
- rain(climate,camera,player,dt)
- renderer.info.reset();composite(scene,graphics.contact)
+ const density=Math.min(1,graphics.distance*.008)
+ rain(climate,camera,player,dt,density*density*ratio,loading)
+ if(loading){
+  // Upload nearby geometry and textures behind us while the loading screen
+  // is up. Keep distance culling, and only relax the frustum on this draw.
+  const warm=[]
+  scene.traverseVisible(obj=>{
+   if(obj.isMesh&&obj.frustumCulled){obj.frustumCulled=false;warm.push(obj)}
+  })
+  try{composite(scene,graphics.contact)}
+  finally{for(const mesh of warm)mesh.frustumCulled=true}
+  loading=false
+ }else composite(scene,graphics.contact)
  if(!holstered){
  weapon.setWeapon(player.weapon)
  weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint)

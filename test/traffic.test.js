@@ -131,3 +131,17 @@ test('El modo individual aplica el desnivel del suelo y conserva las reacciones 
   view.reset()
   assert.equal(walker.fall,0)
 })
+
+test('Un fotograma largo conserva los pasos del tráfico y anima cada modelo una sola vez',()=>{
+  const view=solo({scene:new Scene(),ground,roads,blocked,spawn})
+  const walker=view.agents[0],x=walker.x,z=walker.z
+  const updates=[]
+  walker.group.userData.pose=(_phase,_run,_fall,motion)=>updates.push(motion.dt)
+  view.update(dt,spawn,null)
+  assert.ok(Math.hypot(walker.x-x,walker.z-z)>0)
+  assert.deepEqual(updates,[])
+  view.update(dt,spawn,2*dt)
+  assert.deepEqual(updates,[2*dt])
+  assert.equal(walker.group.position.x,walker.x)
+  assert.equal(walker.group.position.z,walker.z)
+})

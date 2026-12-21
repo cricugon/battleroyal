@@ -24,19 +24,24 @@ export function weatherDisplay(clock,solo){
   chooser.value=clock.mode
   chooser.onchange=()=>clock.select(chooser.value)
  }
- let last=-1,previous
+ let last=-Infinity,previous,kind,title,wind
  return w=>{
   const now=performance.now()
   if(now-last<420&&previous===clock.mode)return
   last=now;previous=clock.mode
   if(chooser&&chooser.value!==clock.mode)chooser.value=clock.mode
   const k=w.rain>.06?'rain':w.cloud>.29?'cloud':'sun'
-  if(k!==badge.dataset.kind){
-   badge.dataset.kind=k
+  if(k!==kind){
+   badge.dataset.kind=kind=k
    symbol.innerHTML=icon(k)
   }
-  label.textContent=w.label
-  speed.textContent=Math.round(w.wind*3.6)+' km/h'
-  badge.setAttribute('aria-label',w.label+', viento de '+speed.textContent+(solo?'. Cambiar el tiempo con T':'. Tiempo en la sala'))
+  const kmh=Math.round(w.wind*3.6)
+  if(title===w.label&&wind===kmh)return
+  if(title!==w.label)label.textContent=title=w.label
+  if(wind!==kmh){
+   wind=kmh
+   speed.textContent=kmh+' km/h'
+  }
+  badge.setAttribute('aria-label',title+', viento de '+kmh+' km/h'+(solo?'. Cambiar el tiempo con T':'. Tiempo en la sala'))
  }
 }

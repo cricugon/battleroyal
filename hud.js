@@ -1,45 +1,11 @@
 import {BOUNDS} from './shared/perimeter.js'
 import {ITEMS} from './shared/catalog.js'
-let drops=[]
-import {underfoot} from './underpass.js'
-import {places,dist,street} from './world.js'
-import {path,dot,pois,pins,streetMap,streetLabels} from './streetMap.js'
+import {places,dist} from './world.js'
+import {path,dot,pins,streetMap,streetLabels} from './streetMap.js'
+import {arrow,createMiniMap} from './miniMap.js'
 export const by=id=>document.getElementById(id)
-const pi=Math.PI,tau=2*pi
+const pi=Math.PI
 const marker=([x,z])=>[590+(x+5)*1.41,510+(z+911)*1.41]
-function layout(g,x,z,size,big,px=x,pz=z){
- streetMap(g,x,z,size)
- path(g,BOUNDS,null,'#ff565b',big?3:2)
- for(const q of drops)if(Math.hypot(q.x-px,q.z-pz)<=75)dot(g,q.x,q.z,big?3.5:2.55,'#ffcf50','#312815',big?1.4:1)
-}
-function arrow(g,x,z,yaw,r){
- g.save();g.translate(x,z);g.rotate(-yaw);g.shadowColor='#17232e';g.shadowBlur=6;
- path(g,[[0,-r],[r*.735,r*.75],[0,r*.37],[-r*.735,r*.75]],'#ffca42','#16232d',r*.231)
- g.shadowBlur=0;g.strokeStyle='white';g.lineWidth=r*.099;g.stroke()
- g.restore()
-}
-function miniMap(p){
- let g=by('mini').getContext('2d'),n=208,r=96,s=n/r
- g.fillStyle='#374449';g.fillRect(0,0,416,416)
- g.save();g.translate(n,n);g.rotate(p.yaw);g.scale(s,s);g.translate(-p.x,-p.z)
- layout(g,p.x,p.z,r,false)
- g.restore()
- for(let [x,z,token] of pois){
- let u=x-p.x,v=z-p.z,ds=Math.hypot(u,v)
- if(ds>118||ds<18)continue
- let t=Math.atan2(v,u)+p.yaw,X=n+Math.cos(t)*Math.min(182,s*ds),Y=n+Math.sin(t)*Math.min(182,s*ds)
- dot(g,X,Y,15,token==='★'?'#faca45':'#69dfd7','#1b2932',3);g.font='bold 22px Arial';g.fillStyle='#172531';g.textAlign='center';g.fillText(token,X,Y+8)
- }
- let grad=g.createRadialGradient(n,n,5,n,n,124);grad.addColorStop(0,'#ffcb479c');grad.addColorStop(1,'#ffcb4700')
- g.beginPath();g.moveTo(n,n);g.arc(n,n,124,-2.16,-.98);g.fillStyle=grad;g.fill()
- let shade=g.createRadialGradient(n,n,123,n,n,212);shade.addColorStop(0,'#06172b00');shade.addColorStop(1,'#05152366');g.fillStyle=shade;g.fillRect(0,0,416,416)
- let a=n+Math.sin(p.yaw)*177,b=n-Math.cos(p.yaw)*177
- dot(g,a,b,24,'#1b272df7','#fffa',2)
- g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
- arrow(g,n,n,0,34)
- by('street').textContent=p.tunnel?'Calle Mayor':street(p.x,p.z)
- by('alt').textContent=Math.round(1000+underfoot(p,p.x,p.z))+' m'
-}
 function compass(p){
  let g=by('bearing').getContext('2d'),deg=-p.yaw*180/pi
  g.clearRect(0,0,900,102);g.textAlign='center'
@@ -54,7 +20,7 @@ function compass(p){
  g.globalAlpha=1
 }
 export function attachHUD(player){
- let active=-1
+ let active=-1,drops=[]
  function highlight(i){active=i;showMap()}
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
  for(let i=0;i<places.length;i++){
@@ -68,7 +34,9 @@ export function attachHUD(player){
  function showMap(){
  let g=mctx;g.fillStyle='#334149';g.fillRect(0,0,1180,1020)
  g.save();g.translate(...marker([0,0]));g.scale(1.41,1.41)
- layout(g,-5,-911,500,true,player.x,player.z)
+ streetMap(g,-5,-911,500)
+ path(g,BOUNDS,null,'#ff565b',3)
+ for(const q of drops)if((q.x-player.x)**2+(q.z-player.z)**2<=75**2)dot(g,q.x,q.z,3.5,'#ffcf50','#312815',1.4)
  g.restore()
  streetLabels(g,marker,player)
  g.strokeStyle='#fffd';g.lineWidth=2;g.fillStyle='#fff';g.textAlign='center';g.font='30px Cond';g.fillText('N',1122,57)
@@ -88,10 +56,11 @@ export function attachHUD(player){
  }
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  }
- let prev=0,lastYaw
+ const miniMap=createMiniMap(player,102,BOUNDS)
+ let lastYaw
  return {showMap,setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon')},
  paint(time,reload,kick,aim,sprint,hit,hidden,force=false){
- if(force||time-prev>102){miniMap(player);prev=time}
+ miniMap(time,force,drops)
  if(force||player.yaw!==lastYaw){compass(player);lastYaw=player.yaw}
  by('hit').style.opacity=hit>0?1:0
  by('reticle').style.opacity=hidden||reload?0:1-aim*.7

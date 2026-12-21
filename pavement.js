@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {materials} from './geometry.js'
+import {townReflection} from './reflection.js'
 import {graphics} from './quality.js'
 import {dampMaterials} from './surfaces.js'
 import {prng,meshHeight,clamp} from './world.js'
@@ -46,7 +47,9 @@ const params=`
  }
 `
 const gloss=`
- if(water.x>.003){
+ if(water.x>.003 && water.w<.5){
+   outgoingLight*=mix(vec3(1.),vec3(.39,.435,.475),water.x*mix(.64,.86,clamp(solidSurface,0.,1.)));
+ }else if(water.x>.003){
    vec2 stone=dampPoint.xz;
    vec3 line=cameraPosition-dampPoint;
    float range=length(line);
@@ -66,7 +69,7 @@ const gloss=`
    float seal=clamp(solidSurface,0.,1.);
    float wash=wetness*mix(.60,.82,seal)+.16*film;
    outgoingLight*=mix(vec3(1.),vec3(.39,.435,.475),wash);
-   if(water.w>.0 && seal>.025 && nearStreet>.0){
+   if(seal>.025 && nearStreet>.0){
     vec2 rough=texture2D(wetMap,stone*.089).gb-.5;
     vec2 smallWaves=texture2D(wetMap,stone*.21-breeze).bg-.5;
     vec3 drops=vec3(0.);
@@ -121,7 +124,8 @@ export function wetStreets(scene,renderer,floor,soft){
   if(materials[key])bind(materials[key],uniforms,seal)
  }
  const porous=['tile','plaster','brick','old','rock','stone','wood','schoolBrick','yardWall'].map(k=>materials[k]).filter(Boolean)
- let last=-1e9,valid=false
+ let town
+ let last=-1e9,valid=false,lastDirect=0,lastWet=0
  const stamp=new T.Vector3(),heading=new T.Quaternion()
  return (w,camera,p,direct)=>{
   const {wet,rain,time}=w
@@ -132,23 +136,34 @@ export function wetStreets(scene,renderer,floor,soft){
   for(const mat of porous)mat.color.setScalar(1-.176*wet)
   water.set(wet,rain,time%100,0)
   const levelOfDetail=graphics.reflections
-  if(!levelOfDetail||wet<.04||p.tunnel||p.pitch>.59){
+  if(!levelOfDetail&&target.width>1){
+   target.setSize(1,1)
+   uniforms.reflectedTown.value=null
+  }
+  // Prepare the reflection shader and buffers on loading or first enabling
+  // the setting, so the first shower does not incur a compilation stall.
+  if(!levelOfDetail||(wet<.04&&town)||p.tunnel||p.pitch>.59){
    valid=false;return
   }
   const width=levelOfDetail===2?768:soft?208:400
   if(target.width!==width){target.setSize(width,Math.round(width*.625));valid=false}
   const clock=performance.now()
-  const changed=stamp.distanceToSquared(camera.position)>.23||Math.abs(heading.dot(camera.quaternion))<.988
-  // Reproject the last low-resolution capture for intervening frames.
-  // Limit updates under software rasterization and never render a recursive pass.
-  if(!valid || clock-last>(soft?(changed?410:1800):(levelOfDetail===2?(changed?31:105):(changed?73:230)))){
+  const distance=stamp.distanceToSquared(camera.position),turn=Math.abs(heading.dot(camera.quaternion))
+  const fov=Math.min(118,camera.fov*1.18+6)
+  const changed=distance>.025||turn<.9994||Math.abs(mirror.fov-fov)>3
+  const relight=Math.abs(lastDirect-direct)>.08||Math.abs(lastWet-wet)>.07
+  // Reproject while moving. A stationary view can reuse the same capture
+  // until the lighting changes. Ripples still run at full frame rate.
+  if(!valid||distance>16||turn<.97||camera.aspect!==mirror.aspect||
+     (changed&&clock-last>(soft?260:levelOfDetail===2?40:84))||(relight&&clock-last>480)){
    last=clock
+   lastDirect=direct;lastWet=wet
    stamp.copy(camera.position);heading.copy(camera.quaternion)
    const level=meshHeight(p.x,p.z)-.024
    mirror.position.copy(camera.position);mirror.position.y=2*level-camera.position.y
    mirror.rotation.set(-camera.rotation.x,camera.rotation.y,0,'YXZ')
-   mirror.fov=Math.min(118,camera.fov*1.18+6);mirror.aspect=camera.aspect
-   mirror.near=.085;mirror.far=2450
+   mirror.fov=fov;mirror.aspect=camera.aspect
+   mirror.near=.085;mirror.far=105
    mirror.updateProjectionMatrix();mirror.updateMatrixWorld()
    projection.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
    // Oblique near plane clips the underside of walls (Lengyel).
@@ -161,23 +176,16 @@ export function wetStreets(scene,renderer,floor,soft){
    c.multiplyScalar(2/denom)
    e[2]=c.x;e[6]=c.y;e[10]=c.z+1;e[14]=c.w
    const dest=renderer.getRenderTarget(),shadows=renderer.shadowMap.needsUpdate
-   const hide=[]
-   scene.traverseVisible(obj=>{if(obj.isSprite||obj.userData.hideFromWater)hide.push(obj)})
-   for(const obj of hide)obj.visible=false
-   floor.visible=false
-   uniforms.reflectedTown.value=null
-   water.x=0
+   town??=townReflection(scene.fog.color)
    renderer.shadowMap.needsUpdate=false
    try{
-    renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,mirror)
+    renderer.setRenderTarget(target);renderer.clear();renderer.render(town(p.x,p.z,direct),mirror)
     valid=true
    }finally{
     renderer.setRenderTarget(dest);renderer.shadowMap.needsUpdate=shadows
-    floor.visible=true;water.x=wet
-    for(const obj of hide)obj.visible=true
     uniforms.reflectedTown.value=target.texture
    }
   }
-  water.w=+valid
+  if(wet>=.04)water.w=+valid
  }
 }

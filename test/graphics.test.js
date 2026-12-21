@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {profiles,matchingProfile,normalizeSettings,recommended,frameLimiter} from '../quality.js'
+import {profiles,matchingProfile,normalizeSettings,recommended,frameLimiter,adaptiveResolution} from '../quality.js'
 
 test('Cada perfil gráfico conserva sus ajustes y admite cambios independientes',()=>{
  for(const [name,profile] of Object.entries(profiles)){
@@ -32,4 +32,23 @@ test('El limitador respeta 30 y 60 FPS en monitores con distintas frecuencias',(
    assert.equal(due(45002,0),true)
   }
  }
+})
+
+test('La resolución ignora parones aislados y exige una recuperación sostenida',()=>{
+ const frame=adaptiveResolution()
+ for(let i=0;i<240;i++)assert.equal(frame(i===87?.28:1/60,0),1)
+ let ratio=1
+ for(let i=0;i<96&&ratio===1;i++)ratio=frame(1/30,0)
+ assert.ok(ratio<1)
+ const low=ratio
+ for(let i=0;i<120;i++)assert.equal(frame(1/60,0),low)
+ for(let i=0;i<240;i++)ratio=frame(1/60,0)
+ assert.ok(ratio>low&&ratio<=1)
+ for(let i=0;i<600;i++)ratio=frame(.06,0)
+ assert.equal(ratio,.55)
+})
+
+test('El límite de 30 FPS no reduce la resolución de un equipo estable',()=>{
+ const frame=adaptiveResolution()
+ for(let i=0;i<360;i++)assert.equal(frame(1/30,2),1)
 })

@@ -64,6 +64,7 @@ async function game(){
   messageTimer=setTimeout(()=>by('status').style.opacity=0,1750)
  }
  function show(id){
+  if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
   const playing=id==='play'
   document.body.classList.toggle('playing',playing)
@@ -363,12 +364,12 @@ async function game(){
   by('warn').hidden=inBounds(p.x,p.z,5)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
   const hidden=!me.weapon||scoped||me.dead
-  core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump+walk*Math.sin(phase*2)*.034,hidden)
+  core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
   if(active())ambience(traffic.agents,p.x,p.z)
   hit-=dt;kick=Math.max(0,kick-dt*4.86)
  }
- let avg=.017,steps=0
+ let steps=0
  const due=frameLimiter()
  function loop(t){
   requestAnimationFrame(loop)
@@ -379,8 +380,7 @@ async function game(){
   lastTick=t
   const dt=Math.min(.145,elapsed)
   if(active()){
-   avg=mix(avg,elapsed,.1)
-   if(++steps%55===0)core.adapt(avg)
+   if(++steps>3)core.adapt(elapsed)
   }
   predict(dt);render(dt)
  }

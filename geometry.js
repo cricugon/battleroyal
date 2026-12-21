@@ -65,25 +65,34 @@ class Batch{
  let m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m
  }
 }
-let sets=new Map(),sector='',detail=0;
+const sets=new Map()
+let sector='',farSector='',detail=0
 export const solids=[],meshes=[];
-export function chunk(x,z,l=0){sector=Math.floor(x/(l===3?120:28))+':'+Math.floor(z/(l===3?120:28));detail=l}
+export function chunk(x,z,l=0){
+ const size=l===3?120:28
+ sector=Math.floor(x/size)+':'+Math.floor(z/size)
+ farSector=Math.floor(x/64)+':'+Math.floor(z/64)
+ detail=l
+}
 export function lod(l){detail=l}
 export function face(pts,c,k='std',uv){
- let tag=sector+':'+detail+':'+k,unit=sets.get(tag);
+ let tag=(detail>=4?farSector:sector)+':'+detail+':'+k,unit=sets.get(tag);
  if(!unit){unit={batch:new Batch(),k,detail};sets.set(tag,unit)}
  unit.batch.face(pts,c,uv)
 }
-export function flush(scene){
- for(let {batch,k,detail} of sets.values()){
+export function flush(scene,nearOnly=false){
+ for(let [tag,{batch,k,detail}] of sets){
+ // Keep distant walls and roofs together across successive house batches.
+ if(nearOnly&&detail>=4)continue
  let obj=batch.mesh(materials[k]);obj.userData.k=k;
+ obj.matrixAutoUpdate=obj.matrixWorldAutoUpdate=false
  let s=obj.geometry.boundingSphere;
  obj.userData.range=[98,32,25,595,172,278][detail]+s.radius*.78;
  obj.userData.center=s.center;obj.userData.tris=obj.geometry.index.count/3;obj.userData.detail=detail;obj.userData.radius=s.radius;
  scene.add(obj);meshes.push(obj)
  if(detail!==3)solids.push(obj)
+ sets.delete(tag)
  }
- sets.clear()
 }
 export function cull(x,z,scale=1){
  for(const m of meshes){

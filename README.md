@@ -83,7 +83,9 @@ Abre **Gráficos** en la portada (el icono de los deslizadores en móvil) o **Es
 | Alta | 100 % | Altas | Alta definición | Media | Medios | 100 % | Sin límite |
 | Ultra | 125 % | Ultra | Alta definición | Alta | Altos | 125 % | Sin límite |
 
-Activa **Mostrar FPS y resolución** para comprobar cómo responde tu equipo. Si el juego va a tirones, baja primero las sombras y la resolución. **Ajustar resolución si bajan los FPS** reduce automáticamente el tamaño de la imagen 3D cuando baja el rendimiento y lo recupera cuando mejora. Esta opción viene activada en todos los perfiles salvo Ultra.
+Activa **Mostrar FPS y resolución** para comprobar cómo responde tu equipo. Para probar los giros en PC, empieza con **Equilibrado** y prueba **Sin límite** si la pantalla supera los 60 Hz. Si usas Ahorro, puedes cambiar **Límite de FPS** de 30 a 60 sin subir el detalle. **Ajustar resolución si bajan los FPS** mide el rendimiento durante varios fotogramas y recupera la resolución por etapas cuando se estabiliza. Esta opción viene activada en todos los perfiles salvo Ultra.
+
+Al cargar la partida se preparan también las calles cercanas que quedan a la espalda del jugador. El minimapa reutiliza el plano del pueblo al caminar y girar. Las sombras del sol se atenúan y dejan de actualizarse cuando el cielo está completamente cubierto. Ultra conserva las sombras de las piezas pequeñas de las fachadas.
 
 Durante la partida, el cambio de **Texturas y modelos** se aplica al volver a entrar en el juego. El resto de los ajustes se aplica en el momento. En línea, la opción **Ligeros** evita descargar los 15 mapas de detalle (unos 3,9 MB). La versión individual descargable los incluye para poder jugar sin conexión.
 
@@ -101,7 +103,9 @@ La partida usa clima simulado. Los jugadores de la sala reciben la hora del serv
 
 En solitario, la tecla **T**, el indicador meteorológico o la opción **Tiempo** del menú permiten cambiar entre Automático, Soleado, Nublado y Lluvia. Abre `/individual.html?clima=chubasco` para comenzar en plena lluvia y ver cómo escampa. Los enlaces `?clima=sol`, `?clima=nubes` y `?clima=lluvia` fijan el tiempo inicial hasta que vuelvas al modo automático. La selección manual solo afecta a la sesión individual.
 
-`weather.js` define las condiciones y las ráfagas. El cielo y la iluminación se calculan en `atmosphere.js`. Las banderas tienen una malla de tela en `flags.js` y el movimiento de las ramas se aplica en `foliage.js`. `rain.js` obtiene una cuadrícula local de alturas para las gotas. `pavement.js` aproxima las reflexiones con una cámara invertida de resolución reducida. En desniveles pronunciados las reflexiones pierden precisión. Por rendimiento, la frecuencia de actualización baja en equipos sin aceleración gráfica.
+`weather.js` define las condiciones y las ráfagas. El cielo y la iluminación se calculan en `atmosphere.js`. Las banderas tienen una malla de tela en `flags.js` y el movimiento de las ramas se aplica en `foliage.js`. Al caminar, `rain.js` actualiza por partes las franjas nuevas de la cuadrícula de alturas donde impactan las gotas. La distancia de detalle y la resolución dinámica ajustan la cantidad de gotas visibles.
+
+`pavement.js` y `reflection.js` reflejan una versión simplificada de las fachadas, los tejados, los muros y los árboles cercanos. Los charcos omiten los personajes y los coches en movimiento. En pendientes pronunciadas los reflejos pierden precisión. Con la cámara y la luz estables se reutiliza la captura y las ondas siguen animadas. Si desactivas los reflejos, el suelo se oscurece al mojarse.
 
 ## Desarrollo y comprobaciones
 

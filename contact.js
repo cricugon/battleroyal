@@ -44,12 +44,15 @@ const occlusion=depth+`
  }`
 const composite=depth+`
  uniform sampler2D sceneTex,aoTex;
+ uniform int samplesAO;
  void main(){
   vec3 light=texture2D(sceneTex,uv0).rgb;
   float z=distanceAt(uv0);
   if(z<58.){
    float value=0.,weight=0.;
    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    // Five depth-aware taps on medium. Retain the full 3x3 filter on high.
+    if(samplesAO==10&&i!=0&&j!=0)continue;
     vec2 k=vec2(i,j);
     vec2 at=uv0+k*pixel;
     float w=(1.-.19*dot(k,k))/(1.+48.*abs(distanceAt(at)-z)/z);

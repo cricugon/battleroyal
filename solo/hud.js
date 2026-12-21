@@ -1,37 +1,9 @@
-import {underfoot} from '../underpass.js'
-import {places,dist,street} from '../world.js'
-import {path,dot,pois,pins,streetMap,streetLabels} from '../streetMap.js'
+import {places,dist} from '../world.js'
+import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
+import {arrow,createMiniMap} from '../miniMap.js'
 export const by=id=>document.getElementById(id)
-const pi=Math.PI,tau=2*pi
+const pi=Math.PI
 const marker=([x,z])=>[590+(x+34)*1.69,510+(z+917)*1.69]
-function arrow(g,x,z,yaw,r){
- g.save();g.translate(x,z);g.rotate(-yaw);g.shadowColor='#17232e';g.shadowBlur=6;
- path(g,[[0,-r],[r*.735,r*.75],[0,r*.37],[-r*.735,r*.75]],'#ffca42','#16232d',r*.231)
- g.shadowBlur=0;g.strokeStyle='white';g.lineWidth=r*.099;g.stroke()
- g.restore()
-}
-function miniMap(p){
- let g=by('mini').getContext('2d'),n=208,r=96,s=n/r
- g.fillStyle='#374449';g.fillRect(0,0,416,416)
- g.save();g.translate(n,n);g.rotate(p.yaw);g.scale(s,s);g.translate(-p.x,-p.z)
- streetMap(g,p.x,p.z,r)
- g.restore()
- for(let [x,z,token] of pois){
- let u=x-p.x,v=z-p.z,ds=Math.hypot(u,v)
- if(ds>118||ds<18)continue
- let t=Math.atan2(v,u)+p.yaw,X=n+Math.cos(t)*Math.min(182,s*ds),Y=n+Math.sin(t)*Math.min(182,s*ds)
- dot(g,X,Y,15,token==='★'?'#faca45':'#69dfd7','#1b2932',3);g.font='bold 22px Arial';g.fillStyle='#172531';g.textAlign='center';g.fillText(token,X,Y+8)
- }
- let grad=g.createRadialGradient(n,n,5,n,n,124);grad.addColorStop(0,'#ffcb479c');grad.addColorStop(1,'#ffcb4700')
- g.beginPath();g.moveTo(n,n);g.arc(n,n,124,-2.16,-.98);g.fillStyle=grad;g.fill()
- let shade=g.createRadialGradient(n,n,123,n,n,212);shade.addColorStop(0,'#06172b00');shade.addColorStop(1,'#05152366');g.fillStyle=shade;g.fillRect(0,0,416,416)
- let a=n+Math.sin(p.yaw)*177,b=n-Math.cos(p.yaw)*177
- dot(g,a,b,24,'#1b272df7','#fffa',2)
- g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
- arrow(g,n,n,0,34)
- by('street').textContent=p.tunnel?'Calle Mayor':street(p.x,p.z)
- by('alt').textContent=Math.round(1000+underfoot(p,p.x,p.z))+' m'
-}
 function compass(p){
  let g=by('bearing').getContext('2d'),deg=-p.yaw*180/pi
  g.clearRect(0,0,900,102);g.textAlign='center'
@@ -73,10 +45,11 @@ export function attachHUD(player,jump){
  }
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  }
- let prev=0,lastYaw,ammo=-1;
+ const miniMap=createMiniMap(player,82)
+ let lastYaw,ammo=-1
  by('bars').innerHTML='<i></i>'.repeat(12)
  return {showMap,paint(time,n,reload,kick,aim,sprint,hit,hidden,force=false){
- if(force||time-prev>82){miniMap(player);prev=time}
+ miniMap(time,force)
  if(force||player.yaw!==lastYaw){compass(player);lastYaw=player.yaw}
  if(ammo!==n){
  by('ammo').textContent=n;ammo=n

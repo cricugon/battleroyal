@@ -155,7 +155,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
 
   // Redistribute distant actors behind buildings. After a jump on the map
   // populate the destination in one step, before rendering the new view.
-  function update(dt,p) {
+  function update(dt,p,poseDelta=dt) {
     if(!Number.isFinite(dt)||dt<0)return
     time+=dt;players[0]=p
     const jumped=(p.x-lastX)**2+(p.z-lastZ)**2>35**2
@@ -185,7 +185,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
         }
       }else if(dist2(a,p)<165**2)moveActor(a,slice,players,agents,aimAtNode,blocked,false)
     }
-    for(const a of agents)view.pose(a,p,dt,time)
+    if(poseDelta!==null)for(const a of agents)view.pose(a,p,poseDelta,time)
   }
   reset()
   return {agents,update,panic,kill,reset}
