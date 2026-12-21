@@ -114,18 +114,20 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 
 ### Daño y alcance en los tres modos
 
-Cada proyectil pierde potencia gradualmente a partir de la distancia de daño completo. El alcance máximo marca el límite del disparo. En la mochila puedes consultar el daño al torso sin protección y el alcance de cada arma.
+Cada proyectil pierde potencia gradualmente a partir de la distancia de daño completo. El alcance máximo marca el límite del disparo. En la mochila y en el selector de Individual puedes comparar el daño al torso sin protección, el alcance y la cadencia máxima en disparos por minuto.
 
 | Arma | Torso de cerca | Cabeza de cerca | Daño completo hasta | Alcance máximo |
 |---|---:|---:|---:|---:|
 | Pistola | 34 | 102 | 13 m | 55 m |
-| Subfusil | 22 | 48 | 16 m | 80 m |
+| Subfusil | 25 | 55 | 16 m | 80 m |
 | Fusil de asalto | 36 | 108 | 45 m | 185 m |
 | Fusil de tirador | 64 | 138 | 90 m | 280 m |
 | Escopeta, por perdigón | 17 | 26 | 9 m | 36 m |
 | Francotirador | 110 | 220 | 190 m | 465 m |
 
-Un acierto en la cabeza se marca con un círculo rojo sobre la cruz de impacto. Las piernas reciben el 63 % del daño al torso y los pies el 32 %, redondeados al punto más cercano. La escopeta dispara siete perdigones que se agrupan más al apuntar. Solo cuentan los que alcanzan al objetivo.
+La mira indica la zona del impacto y marca los aciertos en la cabeza con un círculo rojo. Las piernas reciben el 63 % del daño al torso y los pies el 32 %, redondeados al punto más cercano. La escopeta dispara siete perdigones que se agrupan más al apuntar. Solo cuentan los que alcanzan al objetivo.
+
+El subfusil dispara hasta 800 balas por minuto. A corta distancia hacen falta cuatro aciertos en el torso para quitar 100 de salud sin protección. El francotirador puede conseguirlo con uno hasta 190 m y tarda 1,1 segundos entre tiros.
 
 En **Individual** empiezas con la pistola. Puedes probar las seis armas con las teclas **1–6**, la rueda del ratón o el selector que se abre con **I** o tocando el arma. Cada una conserva su cargador y puedes recargar sin gastar reservas.
 

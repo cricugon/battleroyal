@@ -1,7 +1,7 @@
 import {places,dist} from '../world.js'
 import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
 import {arrow,createMiniMap,parkingIcons} from '../miniMap.js'
-import {ITEMS} from '../shared/catalog.js'
+import {ITEMS,rate} from '../shared/catalog.js'
 import {itemIcon} from '../online/bag.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
@@ -52,7 +52,7 @@ export function attachHUD(player,jump,cars,guns,select){
  const buttons=guns.map(({id},index)=>{
   const btn=document.createElement('button'),def=ITEMS[id]
   const damage=def.pellets?def.pellets+'×'+def.damage:def.damage
-  btn.innerHTML='<kbd>'+(index+1)+'</kbd>'+itemIcon(id)+'<span></span><b>'+def.name+'</b><small>Daño '+damage+' · '+def.range+' m'+(def.zoom>=3?' · '+def.zoom+'×':def.auto?' · Auto':'')+'</small>'
+  btn.innerHTML='<kbd>'+(index+1)+'</kbd>'+itemIcon(id)+'<span></span><b>'+def.name+'</b><small>Daño '+damage+' · '+def.range+' m<br>'+rate(def)+(def.zoom>=3?' · '+def.zoom+'×':def.auto?' · Auto':'')+'</small>'
   btn.onclick=()=>select(index)
   by('weaponList').append(btn)
   return btn

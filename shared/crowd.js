@@ -4,6 +4,7 @@ import {roads,blocked,ground} from '../world.js'
 import {walkingY} from '../walking.js'
 import {inBounds} from './perimeter.js'
 import {carBlocks} from './driving.js'
+import {ITEMS,weapon} from './catalog.js'
 const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const blend=(a,b,f)=>a+(b-a)*f
@@ -439,12 +440,19 @@ export function createCrowd(cars=[]){
     a.fall=a.run=a.fear=a.reaction=0
     a.speed=a.cruise
   }
+  // Keep the entire firing lane clear of automatic despawns, even beyond
+  // the normal traffic draw distance. Players here are server snapshots.
+  function inSight(p,dx,dz,d2){
+    if(!p.weapons||p.holstered||p.vehicle)return false
+    const range=ITEMS[weapon(p)]?.range
+    return !!range&&d2<=(range+3)**2&&-dx*sin(p.yaw)-dz*cos(p.yaw)>.3*Math.sqrt(d2)
+  }
   // Existing living characters are never moved while visible. New ones
   // enter on a street hidden behind a building or outside drawing range.
   function concealed(x,z,car,players){
     for(const p of players){
       const dx=x-p.x,dz=z-p.z,d2=dx*dx+dz*dz
-      if(d2>(car?146:106)**2)continue
+      if(d2>(car?146:106)**2&&!inSight(p,dx,dz,d2))continue
       if(d2<28**2)return false
       let inside=0
       for(let j=1;j<24;j++){
@@ -541,7 +549,10 @@ export function createCrowd(cars=[]){
       const group=actors.filter(a=>a.car===car&&!a.dead)
       const wanted=car?1:5
       if(group.filter(a=>dist2(a,center)<90**2).length>=wanted)continue
-      const far=group.find(a=>!a.fear&&players.every(p=>dist2(p,a)>(car?155:118)**2))
+      const far=group.find(a=>!a.fear&&players.every(p=>{
+        const d2=dist2(p,a)
+        return d2>(car?155:118)**2&&!inSight(p,a.x-p.x,a.z-p.z,d2)
+      }))
       if(far)relocate(far,players,center,40,89)
     }
   }

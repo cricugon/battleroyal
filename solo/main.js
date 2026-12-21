@@ -7,7 +7,9 @@ import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from 
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
 import {ITEMS} from '../shared/catalog.js'
-import {EYE_HEIGHT,shotDirection,traceShot,shotDamage} from '../shared/ballistics.js'
+import {EYE_HEIGHT,nextShotAt,shotDirection,traceShot,shotDamage} from '../shared/ballistics.js'
+import {pavementHeight} from '../shared/crowd.js'
+import {markHit} from '../hitMarker.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
@@ -281,36 +283,32 @@ async function game(){
  m.material.color.setHex(car?0xffbe41:Math.random()>.52?0xffe6c1:0x9e8665);m.life=.241+Math.random()*.247
  }}
  function shoot(held=false){
-  if(!running||driving||p.vault||hidden||reload||time<nextShot)return
+  if(!running||driving||p.vault||hidden||reload||time*1000<nextShot)return
   if(!weapon.mag){refill();return}
-  // Keep the cadence across frame boundaries without accumulating a burst
-  // after a pause or weapon change. Every gun keeps its own magazine.
-  const due=held&&nextShot&&time-nextShot<=.08?nextShot:time
-  nextShot=due+gun.interval/1000
+  nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
   weapon.mag--;kick=1;bang()
   traffic.panic(p.x,p.z)
   const actors=traffic.agents.filter(a=>!a.dead&&a.group.visible)
-  for(const a of actors)a.y=a.group.position.y
+  for(const a of actors)a.y=pavementHeight(a.x,a.z,a.car)
   const hits=new Map()
-  const o=camera.position
-  let headshot=false
+  // Walking is simulated before drawing. The camera still contains the
+  // previous frame's position when an automatic weapon fires here.
+  const o={x:p.x,y:underfoot(p,p.x,p.z)+elevation+EYE_HEIGHT,z:p.z}
+  let hitZone
   for(let i=0;i<(gun.pellets||1);i++){
    forward.copy(shotDirection(p.yaw,p.pitch,i,ads))
    const limit=rayLimit(o.x,o.y,o.z,forward.x,forward.y,forward.z,gun.range,false)
    const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
    if(target){
     hits.set(target,(hits.get(target)||0)+shotDamage(gun,zone,distance))
-    if(zone==='head')headshot=true
+    if(!hitZone||zone==='head')hitZone=zone
    }else if(!i&&distance<gun.range)impact(probe.copy(o).addScaledVector(forward,distance),distance<limit)
   }
   for(const [target,damage] of hits){
    target.hp=Math.max(0,target.hp-damage)
    if(!target.hp)traffic.kill(target)
   }
-  if(hits.size){
-   hit=.195
-   by('hit').classList.toggle('headshot',headshot)
-  }
+  if(hits.size)hit=markHit(by('hit'),hitZone)
  }
  function refill(){if(!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag){reload=.001;mag()}}
  function occupied(x,z){
@@ -411,7 +409,7 @@ async function game(){
  for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p,i===sub-1?dt:null)}
  hit-=dt;kick=Math.max(0,kick-dt*4.86)
  if(reload>0){reload+=dt*1000/gun.reload;if(reload>=1){weapon.mag=gun.mag;reload=0}}
- else if(!weapon.mag&&time>=nextShot)refill()
+ else if(!weapon.mag&&time*1000>=nextShot)refill()
  if(trigger&&gun.auto)shoot(true)
  for(let m of debris)if(m.visible){
  m.velocity.y-=9.8*dt;m.position.addScaledVector(m.velocity,dt);m.life-=dt;m.scale.setScalar(m.life*2.7);if(m.life<=0)m.visible=false

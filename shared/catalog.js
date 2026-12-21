@@ -5,8 +5,8 @@ export const ITEMS={
  // of the close hit at the range limit. Distances are in world metres.
  pistol:{name:'Pistola',type:'weapon',weight:1,ammo:'light',mag:12,auto:false,interval:240,reload:1180,zoom:1.4,info:'Semiautomática · 9 mm',
   damage:34,head:3,effective:13,range:55,falloff:.35},
- smg:{name:'Subfusil',type:'weapon',weight:2.6,ammo:'light',mag:30,auto:true,interval:84,reload:1650,zoom:1.65,info:'Automático · 9 mm',
-  damage:22,head:2.2,effective:16,range:80,falloff:.36},
+ smg:{name:'Subfusil',type:'weapon',weight:2.6,ammo:'light',mag:30,auto:true,interval:75,reload:1650,zoom:1.65,info:'Automático · 9 mm',
+  damage:25,head:2.2,effective:16,range:80,falloff:.36},
  rifle:{name:'Fusil de asalto',type:'weapon',weight:3.8,ammo:'heavy',mag:30,auto:true,interval:115,reload:1850,zoom:2,info:'Automático · 5,56 mm',
   damage:36,head:3,effective:45,range:185,falloff:.54},
  marksman:{name:'Fusil de tirador',type:'weapon',weight:4.15,ammo:'heavy',mag:15,auto:false,interval:325,reload:1720,zoom:3,info:'Semiautomático · Mira 3×',
@@ -31,5 +31,6 @@ export function load(p){
  return Math.round((weapons+goods+protection)*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
+export function rate(gun){return Math.round(60000/gun.interval)+' disp/min'}
 export function reinforced(p){return !!p.plate||p.armor===ITEMS.plate.value}
 export function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}

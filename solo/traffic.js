@@ -172,6 +172,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
         let need=(car?4:13)-pool.filter(a=>dist2(p,a)<80**2).length
         if(need<=0)continue
         for(const far of pool) {
+          if(!jumped&&far.group.visible)continue
           if(dist2(p,far)<(jumped?85:car?150:115)**2)continue
           if(!relocate(far,p,jumped?10:29,79,!jumped))break
           far.run=0;far.fear=0;far.speed=far.cruise
@@ -187,7 +188,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
           a.fall=min(1,a.fall+slice*(1.15+1.9*a.fall))
           a.yaw+=(a.fall-prev)*a.fallTurn
         }
-      }else if(dist2(a,p)<165**2)moveActor(a,slice,players,agents,aimAtNode,blocked,false)
+      }else if(a.group.visible||dist2(a,p)<165**2)moveActor(a,slice,players,agents,aimAtNode,blocked,false)
     }
     if(poseDelta!==null)for(const a of agents)view.pose(a,p,poseDelta,time)
   }

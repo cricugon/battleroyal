@@ -2,7 +2,7 @@ import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
 import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced} from '../shared/catalog.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
-import {EYE_HEIGHT,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
+import {EYE_HEIGHT,nextShotAt,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {still,integrate} from '../shared/motion.js'
 import {createCars,nearCar,exitPoint,drive,carBlocks} from '../shared/driving.js'
@@ -383,15 +383,12 @@ export class Match{
   const w=p.weapons[p.slot]
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
   const g=ITEMS[w.id]
-  // Carry at most one server tick of rounding through a held burst.
-  // Never bank extra rounds while idle, reloading or disconnected.
-  const due=held&&p.nextShot&&this.now-p.nextShot<=25?p.nextShot:this.now
-  p.shieldUntil=0;p.nextShot=due+g.interval;w.mag--
+  p.shieldUntil=0;p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
   const o={x:p.x,y:p.y+EYE_HEIGHT,z:p.z}
   const actors=[...this.players.values()].filter(a=>a!==p&&(!p.team||a.team!==p.team&&a.connected))
   if(this.traffic)actors.push(...this.traffic.actors)
   const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
-  let hit=false,kill=false,headshot=false,mainEnd
+  let hit=false,kill=false,hitZone,mainEnd
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(p.yaw,p.pitch,i,p.input.aim)
@@ -399,11 +396,11 @@ export class Match{
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(!target)continue
-   const impact=targets.get(target)||{amount:0,torso:0,head:false}
+   const impact=targets.get(target)||{amount:0,torso:0,zone}
    const damage=shotDamage(g,zone,t)
    impact.amount+=damage
    if(zone==='torso')impact.torso+=damage
-   if(zone==='head')impact.head=true
+   if(zone==='head')impact.zone=zone
    targets.set(target,impact)
   }
   // Deal a whole cartridge at once so only one wound, death and score
@@ -419,10 +416,11 @@ export class Match{
     q.hp=Math.max(0,q.hp-impact.amount)
     if(!q.hp)this.traffic.kill(q.id)
    }
-   hit=true;headshot||=impact.head
+   if(!hit||impact.zone==='head')hitZone=impact.zone
+   hit=true
   }
   this.traffic?.panic(p.x,p.z)
-  this.emit('shot',{id:p.id,weapon:w.id,...o,...mainEnd,hit,kill,...(headshot&&{headshot})})
+  this.emit('shot',{id:p.id,weapon:w.id,...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  step(dt,now){
   this.now=now
