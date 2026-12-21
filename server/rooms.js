@@ -3,7 +3,7 @@ import {Match} from './match.js'
 import {MatchLog} from './matchLog.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
 import {detectDevice} from './device.js'
-import {eligiblePlayers} from './rewards.js'
+import {assignDuelAwards} from './rewards.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -55,9 +55,11 @@ class Room{
  }
  result(){
   const {blue,red}=this.score(this.endsAt)
-  const players=this.members.map(({id,name,team,kills,deaths,avatar})=>({
-   id,name,team,kills,deaths,connected:this.sockets.has(id),...(avatar&&{avatar})
-  })).sort(order)
+  const players=this.members.map(p=>{
+   const {id,name,team,kills,deaths,avatar}=p
+   return {id,name,team,kills,deaths,bestStreak:this.match.history.bestStreak(p),
+    connected:this.sockets.has(id),...(avatar&&{avatar})}
+  }).sort(order)
   return {blue,red,winner:blue===red?null:blue>red?'blue':'red',players}
  }
  players(includeAvatar=false){
@@ -203,13 +205,13 @@ export function createRooms(record,save,award){
   }
  }
  async function settle(room,result){
-  // Never add a player's reward to the shared scoreboard or reroll on
-  // reconnect. Wait for persistence before letting clients return home.
+  // Only the team and individual bonuses are public. Keep each receipt
+  // for reconnections so a player can never collect the same prize twice.
   const prizes=new Map()
-  await Promise.all(eligiblePlayers(result).map(async p=>{
+  await Promise.all(assignDuelAwards(result).map(async p=>{
    try{
-    const earned=room.match.players.get(p.id).coins
-    const reward=await award(room.id,p,result.winner,earned)
+    const collected=room.match.players.get(p.id).coins
+    const reward=await award(room.id,p,result.winner,collected)
     prizes.set(p.id,{reward})
    }catch(error){
     console.error('No se pudo guardar la caja del duelo',room.id,error.name)

@@ -2,6 +2,7 @@ import {randomInt} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {SKINS,TIERS} from '../shared/skins.js'
 import {twoPerTeam} from '../shared/catalog.js'
+import {killDeathRatio} from '../shared/duelAwards.js'
 
 const pools=TIERS.map((_,tier)=>SKINS.filter(s=>s.tier===tier))
 
@@ -9,6 +10,27 @@ const pools=TIERS.map((_,tier)=>SKINS.filter(s=>s.tier===tier))
 // receive a reward. Only a completed team duel calls this function.
 export function eligiblePlayers({players}){
  return twoPerTeam(players)?players.filter(p=>p.connected):[]
+}
+
+// Annotate only the public snapshot. The carried coins and the box remain
+// private. Resolve ties across both teams before any account is credited.
+export function assignDuelAwards(result){
+ const players=eligiblePlayers(result)
+ if(!players.length)return players
+ const mostKills=Math.max(...players.map(p=>p.kills))
+ const longest=Math.max(...players.map(p=>p.bestStreak))
+ const bestRatio=Math.max(...players.map(killDeathRatio))
+ const fewestDeaths=Math.min(...players.map(p=>p.deaths))
+ const hasDeaths=players.some(p=>p.deaths>0)
+ for(const p of players){
+  const team=p.team===result.winner?2:1,medals=[]
+  if(longest>0&&p.bestStreak===longest)medals.push('streak')
+  if(bestRatio>0&&killDeathRatio(p)===bestRatio)medals.push('ratio')
+  if(hasDeaths&&p.deaths===fewestDeaths)medals.push('survivor')
+  if(mostKills>0&&p.kills===mostKills)medals.push('kills')
+  p.awards={team,medals,total:team+medals.length}
+ }
+ return players
 }
 
 // Integer basis points. A win contributes 35 points, kills up to 48 and
@@ -54,9 +76,11 @@ function grant(reward,fields,key,receipt){
 // in the same atomic write so retrying after a lost reply is safe.
 export function setupRewards(db){
  const users=db.collection('users')
- return async function award(duelId,player,winner,coins=0){
+ return async function award(duelId,player,winner,collected=0){
   const _id=new ObjectId(player.id)
-  const reward={...drawReward(player,winner),coins}
+  const {awards}=player
+  const coins=collected+(awards?.total??0)
+  const reward={...drawReward(player,winner),coins,...(awards&&{collected,awards})}
   const update=grant(reward,{coins:{$add:[{$ifNull:['$coins',0]},coins]}},'lastBox',{duelId})
   const projection={lastBox:1}
   for(let attempt=0;attempt<2;attempt++){

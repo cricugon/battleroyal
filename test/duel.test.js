@@ -175,6 +175,9 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   Object.assign(target, plaza, { z: plaza.z - 3.5, shieldUntil: 0 })
   attacker.weapons[0] = { id: 'pistol', mag: 12 }
   assert.equal(match.damage(friend, attacker, 'pistol'), false)
+  // La plaza tiene pendiente. Calcula la mira después de que la simulación
+  // haya actualizado la altura de los tres jugadores en sus nuevas posiciones.
+  await next(observer, 'state', s => s.players.some(p => p.id === killer.id && p.weapon === 'pistol'))
   const point = Promise.all([
     next(observer, 'duel:score', s => s[killer.team] === 1),
     next(observer, 'shot'),

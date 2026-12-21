@@ -1,4 +1,5 @@
 import {MAX_PLAYERS} from '../shared/catalog.js'
+import {coinBreakdown,medalText} from '../shared/duelAwards.js'
 import {portrait} from './portrait.js'
 import {showReward} from './reward.js'
 import {coinIcon} from './coinIcon.js'
@@ -35,14 +36,37 @@ function waitingRow(p,index,myId,adminId){
  return row
 }
 
-function resultRow(p,index,myId){
+function resultRow(p,index,myId,withAwards){
  const row=playerRow(p,index,myId)
  row.dataset.team=p.team
- row.querySelector('.duelMeta').textContent=teams[p.team]+(p.connected===false?' · Desconectado':'')
- for(const value of [p.kills,p.deaths]){
+ const {awards}=p
+ const teamBonus=awards?' · Equipo +'+awards.team:''
+ row.querySelector('.duelMeta').textContent=teams[p.team]+(p.connected===false?' · Desconectado':teamBonus)
+ for(const [key,value] of [['duelKills',p.kills],['duelDeaths',p.deaths]]){
   const stat=document.createElement('span')
+  stat.className=key
   stat.textContent=value
   row.append(stat)
+ }
+ if(withAwards){
+  const total=document.createElement('span')
+  total.className='duelBonus'
+  if(awards){
+   total.innerHTML=coinIcon
+   total.append('+'+awards.total)
+   total.setAttribute('aria-label',awards.total+(awards.total===1?' moneda de premio':' monedas de premio'))
+  }else total.textContent='—'
+  row.append(total)
+ }
+ if(awards?.medals.length){
+  const badges=document.createElement('span')
+  badges.className='duelMedals'
+  for(const key of awards.medals){
+   const badge=document.createElement('span')
+   badge.textContent=medalText(key,p)
+   badges.append(badge)
+  }
+  row.append(badges)
  }
  return row
 }
@@ -89,11 +113,12 @@ export function createDuelUI({start,leave,home}){
      <p class="duelSummary">
       <span id="duelPosition"></span>
       <span id="duelPayout" hidden>${coinIcon}<b></b></span>
+      <span id="duelBreakdown" hidden></span>
      </p>
      <div id="duelReward" aria-live="polite" aria-atomic="true"></div>
     </header>
     <div class="duelBoard">
-     <h3>Clasificación <span>Bajas</span><span>Muertes</span></h3>
+     <h3>Clasificación <span>Bajas</span><span>Muertes</span><span id="duelBonusHead" hidden>Premios</span></h3>
      <ol id="duelRanking" aria-label="Clasificación individual" tabindex="0"></ol>
     </div>
     <footer>
@@ -156,13 +181,19 @@ export function createDuelUI({start,leave,home}){
   title.textContent=winner?'Gana el equipo '+teams[winner].toLowerCase():'Empate'
   for(const label of by('duelTotal').children)label.querySelector('b').textContent=data[label.dataset.team]
   by('duelPosition').textContent=index<0?'':'Equipo '+teams[ranked[index].team]+' · Puesto '+(index+1)+' de '+ranked.length
-  const payout=by('duelPayout'),coins=data.reward?.coins
+  const payout=by('duelPayout'),breakdown=by('duelBreakdown')
+  const {coins,collected,awards}=data.reward||{}
   payout.hidden=!Number.isInteger(coins)
   if(!payout.hidden){
    text(payout.querySelector('b'),'+'+coins+(coins===1?' moneda':' monedas'))
    payout.title=coins?'Monedas añadidas a tu saldo':'Has terminado sin monedas encima'
   }
-  by('duelRanking').replaceChildren(...ranked.map((p,i)=>resultRow(p,i,myId)))
+  breakdown.hidden=payout.hidden||!awards||!Number.isInteger(collected)
+  if(!breakdown.hidden)text(breakdown,coinBreakdown(data.reward))
+  const withAwards=ranked.some(p=>p.awards)
+  by('duelBonusHead').hidden=!withAwards
+  results.classList.toggle('withAwards',withAwards)
+  by('duelRanking').replaceChildren(...ranked.map((p,i)=>resultRow(p,i,myId,withAwards)))
   clearReward=showReward(by('duelReward'),data,ranked[index])
   results.classList.toggle('hasReward',!!clearReward)
   results.hidden=false

@@ -160,6 +160,15 @@ En **Duelo por equipos** con al menos dos jugadores conectados por equipo, cada 
 
 Si un equipo se queda con menos de dos jugadores, se pausa la recogida y dejan de generarse monedas hasta que vuelva a cumplirse el mínimo. Al terminar con el mínimo de jugadores, las monedas que sigas llevando pasan a tu cuenta junto con la caja gratuita. Las monedas de partidas anteriores están a salvo. Si abandonas el duelo, dejas en el suelo las que llevabas. Una reconexión dentro del plazo de reserva conserva las monedas de esa partida.
 
+Al cerrar un duelo con ese mínimo, cada jugador recibe **2 monedas por ganar o 1 por perder o empatar**. Además puedes sumar **1 moneda por cada mérito** entre los jugadores que terminan, sean del equipo que sean.
+
+- Mejor racha de bajas sin morir en cualquier momento del duelo.
+- Mejor promedio de bajas por muerte (B/M). Si no has muerto, se usa tu número de bajas.
+- Menos muertes.
+- Más bajas.
+
+Todos los que empaten en una categoría cobran su moneda. Si nadie logra bajas o rachas, no se conceden los premios correspondientes. Hace falta al menos una muerte para premiar a quien menos ha muerto. Puedes ganar hasta **6 monedas extra** además de las que conserves. La clasificación final y el historial muestran los premios de cada jugador. Solo tú ves el desglose de lo que has guardado en tu cuenta.
+
 En el menú principal, pulsa **Tienda**, elige una caja y pulsa **Comprar y abrir**. Puedes consultar el saldo que te quedará antes de confirmar.
 
 | Caja | Monedas |

@@ -95,10 +95,36 @@
 }
 #duelPayout svg{width:18px;height:18px}
 #duelPayout b{font:15px/1 Cond;text-transform:uppercase;letter-spacing:.025em}
-#duelResult h3{grid-template-columns:minmax(0,1fr) repeat(2,var(--stat));padding:0;text-indent:16px}
+#duelBreakdown{flex-basis:100%;font-size:14px;color:var(--muted)}
+#duelResult .duelBoard{--stats:repeat(2,var(--stat));container-type:inline-size}
+#duelResult.withAwards .duelBoard{--stats:max(12%,34px) max(14%,45px) max(16%,44px)}
+#duelResult h3{grid-template-columns:minmax(0,1fr) var(--stats);padding:0;text-indent:16px}
 #duelResult h3 span{text-indent:0}
-#duelRanking li{grid-template-columns:9% auto minmax(0,1fr) repeat(2,var(--stat))}
-#duelRanking li>span:nth-last-child(2){color:var(--accent)}
+#duelRanking li{grid-template-columns:9% auto minmax(0,1fr) var(--stats)}
+#duelBonusHead,#duelRanking :is(.duelBonus,.duelMedals,.duelKills){color:var(--accent)}
+.duelBonus{display:flex;align-items:center;justify-content:center;gap:4px}
+.duelBonus svg{width:17px;height:17px}
+.duelMedals{
+ display:flex;flex-wrap:wrap;gap:4px;grid-column:2/-1;padding:0 6px 9px 0;
+ font:13px/1.1 Barlow
+}
+.duelMedals span{background:#ffcb4912;padding:3px 6px;border-radius:4px;white-space:nowrap}
+@container (max-width:390px){
+ .duelMedals{font-size:12px;padding-bottom:7px}
+ .duelMedals span{padding:3px 4px}
+ .duelBonus{font-size:16px;gap:2px}
+ .duelBonus svg{width:15px;height:15px}
+}
+@container (max-width:260px){
+ #duelResult.withAwards h3{font-size:12px;letter-spacing:0;text-indent:6px}
+ #duelRanking .duelMeta{font-family:Cond}
+ #duelRanking .duelIdentity{padding-inline:3px}
+ #duelRanking .duelIdentity>span{gap:2px}
+ #duelRanking .duelIdentity b{font:14px/1.17 Cond}
+}
+@container (max-width:225px){
+ #duelRanking .duelMeta{font-size:11px;letter-spacing:-.03em}
+}
 #duelHud{
  top:var(--gap);left:50%;transform:translateX(-50%);position:absolute;display:grid;grid-template-columns:1fr auto 1fr;
  width:clamp(260px,25vw,320px);background:#08131deb;box-shadow:0 3px 12px #0003;
@@ -176,7 +202,7 @@
  .duelCard{padding:12px;gap:12px}
  .duelBoard .portrait{display:none}
  .duelBoard li{grid-template-columns:9% minmax(0,1fr) auto}
- #duelRanking li{grid-template-columns:9% minmax(0,1fr) repeat(2,var(--stat))}
+ #duelRanking li{grid-template-columns:9% minmax(0,1fr) var(--stats)}
  .duelBoard{--stat:18%}
 }
 @media(max-height:345px){
@@ -276,6 +302,7 @@
  @keyframes revealFinish{from{transform:scale(.32) rotate(9deg);opacity:0}}
 }
 @media(max-width:900px),(max-height:640px){
+ #duelBreakdown{font-size:12px}
  #duelPayout{padding:2px 6px}
  #duelPayout b{font-size:14px}
  #duelPayout svg{width:16px;height:16px}
@@ -304,6 +331,10 @@
  .hasReward .duelBoard{align-self:stretch}
  .hasReward .duelBoard ol{max-height:calc(100vh - 175px)}
  .hasReward #duelReward{height:clamp(145px,100vh - 172px,205px)}
+ .hasReward.withAwards #duelReward{height:clamp(136px,100vh - 190px,205px)}
+ .hasReward.withAwards ol{max-height:calc(100vh - 164px)}
+ .withAwards #duelRanking li{min-height:45px}
+ .withAwards .duelIdentity{padding-block:4px}
  .rewardBox{padding-block:10px}
 }
 @media(max-width:559px) and (max-height:615px) and (min-height:521px){
@@ -315,6 +346,7 @@
 }
 @media(max-width:365px),(min-width:465px) and (max-width:650px) and (max-height:520px){
  #duelResult .duelSummary{font:14px/1.2 Cond;column-gap:4px}
+ #duelBreakdown{font-family:Cond}
  #duelPayout{padding:2px 4px;gap:3px}
  #duelPayout b{font-size:13px;letter-spacing:0}
  .rewardTitle{font-size:13px;padding-inline:7px;letter-spacing:0}
@@ -327,7 +359,9 @@
  .rewardHint{font-size:11px}
 }
 @media(min-width:465px) and (max-width:530px) and (max-height:520px){
- #duelResult.hasReward h3{font-size:14px;text-indent:6px}
+ #duelResult.hasReward:not(.withAwards) h3{font-size:14px;text-indent:6px}
+ #duelResult .duelSummary{font-size:12px}
+ #duelPayout b{font-size:12px}
  .hasReward .duelBoard{--stat:21%}
  .rewardTitle button{padding-inline:4px}
 }
@@ -339,6 +373,7 @@
 }
 @media(min-width:465px) and (max-height:400px){
  #duelResult.hasReward{padding:6px}
+ .hasReward.withAwards ol{max-height:calc(100vh - 155px)}
  #duelQueue .duelCard{
   grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'intro list' 'intro actions'
  }

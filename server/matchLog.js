@@ -17,6 +17,9 @@ export class MatchLog{
   this.write(p,p.joinedAt)
   if(!this.nextCheckpoint)this.nextCheckpoint=p.joinedAt+30000
  }
+ bestStreak(p){
+  return this.entries.get(p)?.row.bestStreak??0
+ }
  write(p,now,status,result){
   const entry=this.entries.get(p)
   if(!entry)return
@@ -33,7 +36,9 @@ export class MatchLog{
   }
   if(result){
    const {blue,red,winner,players}=result
-   const ranking=players.map(({name,team,kills,deaths,id})=>({name,team,kills,deaths,self:id===p.id}))
+   const ranking=players.map(({name,team,kills,deaths,id,awards,bestStreak})=>({
+    name,team,kills,deaths,self:id===p.id,...(awards&&{awards,bestStreak})
+   }))
    Object.assign(row,{blue,red,winner,ranking,rank:ranking.findIndex(r=>r.self)+1,playerCount:ranking.length})
    if(row.status==='finished')row.outcome=!winner?'draw':winner===p.team?'win':'loss'
   }

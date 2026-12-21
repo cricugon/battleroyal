@@ -1,4 +1,5 @@
 import {ITEMS} from '../shared/catalog.js'
+import {coinBreakdown,killDeathRatio,medalText} from '../shared/duelAwards.js'
 import {getSkin,TIERS} from '../shared/skins.js'
 import {skinIcon} from './skinIcon.js'
 import {coinIcon} from './coinIcon.js'
@@ -8,7 +9,7 @@ const labels={win:'Victoria',loss:'Derrota',draw:'Empate',active:'En curso',fini
 const teamName={blue:'Azul',red:'Rojo'}
 const date=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2})
-const ratio=m=>number(m.kills/Math.max(1,m.deaths))
+const ratio=m=>number(killDeathRatio(m))
 const weapon=id=>ITEMS[id]?.name||({dogs:'Perros',airstrike:'Ataque aéreo',vehicle:'Atropello',fall:'Caída',explosion:'Explosión de coche'})[id]||id
 function clock(ms){
  const s=Math.floor(ms/1000),pad=n=>String(n).padStart(2,'0')
@@ -61,15 +62,33 @@ function matchRow(m,open){
  row.dataset.mode=m.mode
  return row
 }
+function coinsLabel(amount,compact=false){
+ const coin=span('')
+ coin.innerHTML=coinIcon
+ const text='+'+amount,full=text+(amount===1?' moneda':' monedas')
+ const label=span(compact?'histBonus':'histCoins',coin,compact?text:full)
+ if(compact)label.setAttribute('aria-label',full)
+ return label
+}
+function awardCell(p){
+ const {awards}=p
+ if(!awards)return node('td','histAward','—')
+ const parts=['Equipo +'+awards.team,...awards.medals.map(key=>medalText(key,p))]
+ const details=span('histAwardParts',...parts.map(part=>span('',part)))
+ return node('td','histAward',span('histAwardLine',coinsLabel(awards.total,true),details))
+}
 function ranking(m){
- const table=node('table','histRanking')
+ const prizes=m.ranking.some(p=>p.awards)
+ const table=node('table',prizes?'histRanking histWithAwards':'histRanking')
  const head=table.createTHead().insertRow()
  for(const label of ['#','Jugador','Equipo','Bajas','Muertes'])head.append(node('th','',label))
+ if(prizes)head.append(node('th','histAward','Premios'))
  const body=table.createTBody()
  m.ranking.forEach((p,i)=>{
   const row=body.insertRow()
   if(p.self)row.className='histSelf'
   row.append(node('td','',i+1),node('td','',p.name+(p.self?' (tú)':'')),node('td',p.team,teamName[p.team]),node('td','',p.kills),node('td','',p.deaths))
+  if(prizes)row.append(awardCell(p))
  })
  return table
 }
@@ -83,15 +102,17 @@ function detail(m){
  if(skin){
   const tier=TIERS[skin.tier],art=span('')
   art.innerHTML=skinIcon(skin.weapon,skin.id)
-  const {duplicate,copies,coins}=m.reward
+  const {duplicate,copies,coins,collected,awards}=m.reward
   const description=span('',node('small','','Caja '+tier.name.toLowerCase()),
    node('b','',weapon(skin.weapon)+' · '+skin.name))
   if(duplicate)description.append(span('histRepeat','Repetida'+(copies?' · '+copies+' copias tras el duelo':'')))
   const prize=node('div','histPrize',art,description)
   if(Number.isInteger(coins)){
-   const coin=span('')
-   coin.innerHTML=coinIcon
-   prize.append(span('histCoins',coin,'+'+coins+(coins===1?' moneda':' monedas')))
+   const payout=span('histPayout',coinsLabel(coins))
+   if(awards&&Number.isInteger(collected)){
+    payout.append(span('histSplit',coinBreakdown(m.reward)))
+   }
+   prize.append(payout)
   }
   prize.style.setProperty('--case',tier.color)
   sheet.append(prize)
