@@ -3,7 +3,7 @@ import {getSkin,TIERS} from '../shared/skins.js'
 import {skinIcon} from './skinIcon.js'
 
 // A case has a separate lid and catches, so only the selected case opens.
-function crate(index){
+export function crate(index){
  const stars=Array.from({length:index+1},(_,i)=>
   `<path transform="translate(${70+(i-index/2)*12} 57)" d="m0-5 1.5 3.4 3.9.4-2.9 2.6.8 3.7L0 3.2l-3.3 1.9.8-3.7-2.9-2.6 3.9-.4Z"/>`).join('')
  return `<svg class="rewardCase" viewBox="0 0 140 92" aria-hidden="true">
@@ -55,10 +55,11 @@ export function showReward(panel,{reward,rewardError,winner},player){
  if(!skin){
   panel.innerHTML='<p></p>'
   panel.firstChild.textContent=rewardError||reward?'No se pudo recuperar tu recompensa.'
-   :'Sin caja de regalo. Deben seguir conectados al menos dos jugadores por equipo al terminar.'
+   :'Sin caja ni monedas. Deben seguir conectados al menos dos jugadores por equipo al terminar.'
   return null
  }
- const {tier,duplicate,odds}=reward
+ const {tier,duplicate,copies,odds}=reward
+ const hint=duplicate?'Repetida'+(copies?' · Ya tienes '+copies+' copias':''):'Guardada en tu colección · Avatar y armas'
  const level=TIERS[tier]
  panel.style.setProperty('--rarity',level.color)
  let timer
@@ -75,7 +76,7 @@ export function showReward(panel,{reward,rewardError,winner},player){
    <div class="rewardFinish">
     <div class="rewardArt" aria-hidden="true">${skinIcon(skin.weapon,skin.id)}</div>
     <div class="rewardName">${ITEMS[skin.weapon].name} <b>${skin.name}</b></div>
-    <div class="rewardHint">${duplicate?'Ya la tenías':'Guardada en tu colección'} · Avatar y armas</div>
+    <div class="rewardHint">${hint}</div>
    </div>
    ${oddsPanel(odds,winner,player)}
   </div>`

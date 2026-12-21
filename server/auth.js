@@ -5,6 +5,7 @@ import express from 'express'
 import { ObjectId } from 'mongodb'
 import { isAvatar } from '../shared/avatar.js'
 import { validLoadout } from '../shared/skins.js'
+import { purchaseBox } from './rewards.js'
 
 const derive = promisify(scrypt)
 const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
@@ -27,12 +28,13 @@ function cookieOptions(req) {
 }
 
 const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1 }
-const profileFields = { ...playerFields, ownedSkins: 1 }
+const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1 }
 function profile(account) {
   if (!account) return null
-  const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins } = account
+  const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins, skinCounts, coins, shopVersion } = account
   return { id: _id.toHexString(), name, kills, deaths, ...(isAvatar(avatar) && { avatar }),
-    ...(ownedSkins?.length && { ownedSkins }), ...(equippedSkins && { equippedSkins }) }
+    ...(ownedSkins?.length && { ownedSkins }), ...(equippedSkins && { equippedSkins }),
+    ...(skinCounts && { skinCounts }), ...(coins != null && { coins }), ...(shopVersion && { shopVersion }) }
 }
 
 // Bound both the memory used for rate limiting and outstanding scrypt jobs.
@@ -168,6 +170,18 @@ export async function setupAuth(app, db) {
   router.post('/register', json, (req, res) => signIn(req, res, true))
   router.post('/login', json, (req, res) => signIn(req, res, false))
   router.get('/me', async (req, res) => res.json({ user: await identify(req, { collection: true }) }))
+  router.post('/shop', json, async (req, res) => {
+    const session = await activeSession(req)
+    if (!session) return res.status(401).json({ error: 'Inicia sesión para comprar cajas.' })
+    const wait = attempt('shop:' + session.userId, 45, 60000)
+    if (wait) {
+      res.set('Retry-After', String(wait))
+      return res.status(429).json({ error: 'Espera unos segundos antes de comprar otra caja.' })
+    }
+    const { account, reward, status, error } = await purchaseBox(users, session.userId, req.body, profileFields)
+    if (error) return res.status(status).json({ error })
+    res.json({ user: profile(account), reward })
+  })
   router.post('/avatar', json, async (req, res) => {
     const session = await activeSession(req)
     if (!session) return res.status(401).json({ error: 'Inicia sesión para guardar tu avatar.' })

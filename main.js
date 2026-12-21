@@ -310,6 +310,9 @@ export async function game(socket,duel){
   if(me.vehicle)return null
   let best=null,score=Infinity
   for(const l of loot){
+   // Coin drops are collected by walking over them. Keep E and the
+   // inventory's pickup button available for nearby gear.
+   if(l.item==='coin')continue
    const d=distance(l,me)
    if(d>REACH||Math.abs(l.y-me.y+me.jump)>1.3)continue
    const blocked=ITEMS[l.item].type==='weapon'&&me.weapons.every(Boolean)

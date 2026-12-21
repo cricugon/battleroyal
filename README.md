@@ -64,7 +64,7 @@ La selección se guarda en tu cuenta y se aplica al recoger cualquier arma de es
 
 ## Historial de partidas
 
-En la portada, abre **Historial de partidas** bajo tus estadísticas. Si todavía tienes que iniciar sesión, escribe tu nombre y contraseña y pulsa **Mi historial**. Solo tu cuenta puede consultar estas fichas. Se guardan en la colección `matchHistory` de MongoDB y puedes verlas desde cualquier dispositivo.
+En la portada, abre **Historial** bajo tus estadísticas. Si todavía tienes que iniciar sesión, escribe tu nombre y contraseña y pulsa **Mi historial**. Solo tu cuenta puede consultar estas fichas. Se guardan en la colección `matchHistory` de MongoDB y puedes verlas desde cualquier dispositivo.
 
 Filtra por modo para consultar el tiempo jugado, las bajas y muertes, la mejor racha y el máximo de bajas en una partida. Abre una fila para ver la fecha, la duración, las bajas por arma o apoyo y los rivales que eliminaste o te eliminaron. La cronología muestra los 100 eventos más recientes de esa partida. Los totales y récords incluyen todos los eventos.
 
@@ -152,7 +152,25 @@ En **Individual** empiezas con la pistola. Puedes probar las seis armas con las 
 
 Si al terminar quedan **al menos dos jugadores conectados en cada equipo**, cada uno recibe una caja con una skin de su nivel. El servidor guarda el premio antes de la animación. Puedes saltarla y consultar el premio más tarde en el historial del duelo.
 
-Las cajas pueden ser comunes, poco comunes, raras, épicas o legendarias. Ganar, conseguir bajas y morir menos mejora tus probabilidades. La legendaria tiene entre un **0,10 % y un 0,50 %** de probabilidad. Pulsa el porcentaje del premio para ver las cinco probabilidades de esa partida. Los premios de un nivel solo se repiten cuando ya tienes sus 72 skins.
+Las cajas pueden ser comunes, poco comunes, raras, épicas o legendarias. Ganar, conseguir bajas y morir menos mejora tus probabilidades. La legendaria tiene entre un **0,10 % y un 0,50 %** de probabilidad. Pulsa el porcentaje del premio para ver las cinco probabilidades de esa partida.
+
+### Monedas y tienda
+
+En **Duelo por equipos** con al menos dos jugadores conectados por equipo, cada muerte deja una moneda más todas las que llevara el jugador. Acércate a pie para recogerlas automáticamente. Las puede recoger cualquiera de los dos equipos. El contador junto a las bajas indica cuántas llevas en ese duelo.
+
+Si un equipo se queda con menos de dos jugadores, se pausa la recogida y dejan de generarse monedas hasta que vuelva a cumplirse el mínimo. Al terminar con el mínimo de jugadores, las monedas que sigas llevando pasan a tu cuenta junto con la caja gratuita. Las monedas de partidas anteriores están a salvo. Si abandonas el duelo, dejas en el suelo las que llevabas. Una reconexión dentro del plazo de reserva conserva las monedas de esa partida.
+
+En el menú principal, pulsa **Tienda**, elige una caja y pulsa **Comprar y abrir**. Puedes consultar el saldo que te quedará antes de confirmar.
+
+| Caja | Monedas |
+|---|---:|
+| Común | 6 |
+| Poco común | 18 |
+| Rara | 45 |
+| Épica | 120 |
+| Legendaria | 300 |
+
+Cada caja, comprada o gratuita, sortea una de las 72 skins de su nivel con la misma probabilidad para todas. Si sale una que ya tenías, se añade otra copia. Para consultar las cantidades, abre **Avatar y armas → Armas** y selecciona **Repetidas** en el filtro. Desde la tienda, **Ver en vestuario** abre la skin que acaba de salir. Pulsa **Equipar** y **Guardar cambios** para usarla.
 
 ### Rachas de bajas
 

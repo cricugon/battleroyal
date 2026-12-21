@@ -1,14 +1,14 @@
 import {randomInt} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {SKINS,TIERS} from '../shared/skins.js'
+import {twoPerTeam} from '../shared/catalog.js'
 
 const pools=TIERS.map((_,tier)=>SKINS.filter(s=>s.tier===tier))
 
 // The final ranking also includes leavers. They cannot fill a team or
 // receive a reward. Only a completed team duel calls this function.
 export function eligiblePlayers({players}){
- const present=players.filter(p=>p.connected)
- return ['red','blue'].every(team=>present.filter(p=>p.team===team).length>=2)?present:[]
+ return twoPerTeam(players)?players.filter(p=>p.connected):[]
 }
 
 // Integer basis points. A win contributes 35 points, kills up to 48 and
@@ -22,37 +22,79 @@ export function boxWeights({team,kills,deaths},winner){
  return [10000-uncommon-rare-epic-legendary,uncommon,rare,epic,legendary]
 }
 
-export function drawReward(player,winner,owned=[],random=randomInt){
+// Every skin in the selected tier can drop, even if it is already owned.
+export function openBox(tier,random=randomInt){
+ const pool=pools[tier]
+ return {tier,skinId:pool[random(pool.length)].id}
+}
+
+export function drawReward(player,winner,random=randomInt){
  const weights=boxWeights(player,winner)
  let roll=random(10000)
  const tier=weights.findIndex(w=>(roll-=w)<0)
- const unlocked=new Set(owned)
- const missing=pools[tier].filter(s=>!unlocked.has(s.id))
- const pool=missing.length?missing:pools[tier]
- return {tier,skinId:pool[random(pool.length)].id,duplicate:!missing.length,odds:weights.map(w=>w/100)}
+ return {...openBox(tier,random),odds:weights.map(w=>w/100)}
+}
+
+// MongoDB applies both stages to a single document atomically. Legacy
+// accounts have a list of unlocks but no counts, i.e. one copy per skin.
+// The receipt captures the actual copy number, even on concurrent grants.
+function grant(reward,fields,key,receipt){
+ const {skinId}=reward
+ const owned={$ifNull:['$ownedSkins',[]]},has={$in:[skinId,owned]}
+ const path='skinCounts.'+skinId
+ const previous={$ifNull:['$'+path,{$cond:[has,1,0]}]}
+ return [
+  {$set:{...fields,ownedSkins:{$cond:[has,owned,{$concatArrays:[owned,[skinId]]}]},
+   [path]:{$add:[previous,1]}}},
+  {$set:{[key]:{...receipt,reward:{...reward,copies:'$'+path,duplicate:{$gt:['$'+path,1]}}}}}
+ ]
 }
 
 // One account can be in just one game. Keep its last draw with the unlock
 // in the same atomic write so retrying after a lost reply is safe.
 export function setupRewards(db){
  const users=db.collection('users')
- return async function award(duelId,player,winner){
+ return async function award(duelId,player,winner,coins=0){
   const _id=new ObjectId(player.id)
-  let reward
+  const reward={...drawReward(player,winner),coins}
+  const update=grant(reward,{coins:{$add:[{$ifNull:['$coins',0]},coins]}},'lastBox',{duelId})
+  const projection={lastBox:1}
   for(let attempt=0;attempt<2;attempt++){
    try{
-    const user=await users.findOne({_id},{projection:{ownedSkins:1,lastBox:1}})
-    if(!user)throw new Error('Cuenta no disponible')
-    if(user.lastBox?.duelId===duelId)return user.lastBox.reward
-    reward??=drawReward(player,winner,user.ownedSkins)
-    const update=await users.updateOne({_id,'lastBox.duelId':{$ne:duelId}},{
-     $addToSet:{ownedSkins:reward.skinId},$set:{lastBox:{duelId,reward}}
-    })
-    if(update.matchedCount)return reward
+    const user=await users.findOneAndUpdate({_id,'lastBox.duelId':{$ne:duelId}},update,
+     {projection,returnDocument:'after'})??await users.findOne({_id},{projection})
+    if(user?.lastBox?.duelId===duelId)return user.lastBox.reward
    }catch(error){
     if(attempt)throw error
    }
   }
   throw new Error('No se pudo confirmar la caja')
  }
+}
+
+// Compare the shop version as well as the balance. A second tab or a
+// replay of a previous request cannot spend even if there is enough left.
+export async function purchaseBox(users,_id,order,fields){
+ const {tier,version,orderId}=order??{}
+ if(!Number.isInteger(tier)||tier<0||tier>=TIERS.length||
+    !Number.isSafeInteger(version)||version<0||version>=Number.MAX_SAFE_INTEGER||
+    typeof orderId!=='string'||!/^[a-f0-9]{32}$/.test(orderId)||Object.keys(order).length!==3){
+  return {status:400,error:'Pedido de caja inválido.'}
+ }
+ const price=TIERS[tier].price
+ const filter={_id,coins:{$gte:price},'lastPurchase.orderId':{$ne:orderId},shopVersion:version||{$in:[null,0]}}
+ const update=grant(openBox(tier),{coins:{$subtract:['$coins',price]},shopVersion:version+1},
+  'lastPurchase',{version,orderId})
+ const projection={...fields,lastPurchase:1}
+ const account=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
+  ??await users.findOne({_id},{projection})
+ if(!account)return {status:401,error:'Vuelve a iniciar sesión.'}
+ const last=account.lastPurchase
+ if(last?.version===version&&last.orderId===orderId&&last.reward.tier===tier){
+  return {account,reward:last.reward}
+ }
+ if((account.shopVersion??0)!==version||last?.orderId===orderId){
+  return {status:409,error:'El saldo ha cambiado. Revisa la tienda antes de comprar.'}
+ }
+ return {status:409,error:'No tienes suficientes monedas.'}
 }

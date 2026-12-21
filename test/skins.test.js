@@ -56,21 +56,19 @@ test('El resultado, las bajas y la eficacia mejoran las probabilidades, con tope
  assert.equal(values.at(-1)[4],50)
 })
 
-test('El premio coincide siempre con su caja y solo se repite al completar ese nivel',()=>{
+test('El premio coincide con el nivel de la caja y admite repetir el mismo acabado',()=>{
  const player={team:'red',kills:4,deaths:3},weights=boxWeights(player,'red')
  let roll=0
  for(const [tier,w] of weights.entries()){
   const pool=SKINS.filter(s=>s.tier===tier)
   const random=n=>n===10000?roll:n-1
-  const owned=pool.slice(1).map(s=>s.id)
-  const prize=drawReward(player,'red',owned,random)
+  const prize=drawReward(player,'red',random)
   assert.equal(prize.tier,tier)
-  assert.equal(prize.skinId,pool[0].id)
-  assert.ok(!prize.duplicate)
+  assert.equal(prize.skinId,pool.at(-1).id)
   assert.equal(prize.odds[tier],w/100)
   roll+=w-1
-  const repeat=drawReward(player,'red',[...owned,prize.skinId],random)
-  assert.ok(repeat.duplicate)
+  const repeat=drawReward(player,'red',random)
+  assert.equal(repeat.skinId,prize.skinId)
   assert.equal(getSkin(repeat.skinId).tier,tier)
   roll++
  }
@@ -155,8 +153,8 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  const avatar={body:0,hair:2,hairColor:3,skin:3,outfit:5,glasses:1}
  for(let i=0;i<4;i++){
   const credentials={name:'Jugador'+i,password:randomUUID()}
-  const acc=await api('register','',{...credentials,ownedSkins:['pistol-gold'],equippedSkins:{pistol:'pistol-gold'}},201)
-  assert.ok(!acc.user.ownedSkins&&!acc.user.equippedSkins)
+  const acc=await api('register','',{...credentials,ownedSkins:['pistol-gold'],equippedSkins:{pistol:'pistol-gold'},coins:2000,skinCounts:{'pistol-gold':10}},201)
+  assert.ok(!acc.user.ownedSkins&&!acc.user.equippedSkins&&!acc.user.coins&&!acc.user.skinCounts)
   players.push({...acc,credentials})
  }
  const [a,b]=players
@@ -164,19 +162,38 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  await api('avatar',a.cookie,{avatar,equippedSkins:{pistol:'sniper-gold'}},400)
  const room=await start(players)
  const me=room.match.players.get(a.user.id)
- me.kills=15
+ const target=room.match.online.find(p=>p.team!==me.team)
+ me.kills=9
+ for(let i=0;i<6;i++){
+  if(target.dead)room.match.spawn(target)
+  Object.assign(target,{x:me.x,y:me.y,z:me.z})
+  room.match.eliminate(target,me,'pistol',me.life)
+ }
+ let collected
+ do{
+  const [state]=await once(a.socket,'state')
+  collected=state.me.coins
+ }while(collected===0)
+ assert.equal(collected,6)
+ assert.equal((await api('me',a.cookie)).user.coins??0,0)
  const results=await finish(room,players)
  for(const [i,result] of results.entries()){
   const {reward}=result
   assert.ok(reward&&!reward.duplicate)
   assert.equal(getSkin(reward.skinId).tier,reward.tier)
-  assert.ok(result.players.every(p=>!p.reward&&!p.ownedSkins))
-  assert.deepEqual((await api('me',players[i].cookie)).user.ownedSkins,[reward.skinId])
+  assert.ok(result.players.every(p=>!p.reward&&!p.ownedSkins&&!('coins' in p)))
+  const {user}=await api('me',players[i].cookie)
+  assert.deepEqual(user.ownedSkins,[reward.skinId])
+  assert.equal(user.skinCounts[reward.skinId],1)
+  assert.equal(reward.copies,1)
+  assert.equal(reward.coins,i===0?6:0)
+  assert.equal(user.coins,reward.coins)
  }
  const reward=results[0].reward
  assert.equal(reward.odds[4],.5)
  assert.deepEqual(await connect(a,'duel',room.id),results[0])
- assert.deepEqual(await setupRewards(svc.db)(room.id,me,me.team),reward)
+ assert.deepEqual(await setupRewards(svc.db)(room.id,me,me.team,6),reward)
+ assert.equal((await api('me',a.cookie)).user.coins,6)
  const {matches}=await api('history',a.cookie)
  assert.deepEqual((await api('history/'+matches[0].id,a.cookie)).match.reward,reward)
  const skin=getSkin(reward.skinId),loadout={[skin.weapon]:skin.id}
@@ -222,6 +239,8 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  }
  const again=await start(players)
  inspect(again.match)
+ assert.equal(again.match.players.get(a.user.id).coins,0)
+ again.match.players.get(a.user.id).coins=11
  const gone=once(players[3].socket,'disconnect')
  players[3].socket.emit('leave')
  await gone
@@ -230,4 +249,9 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  assert.deepEqual(reset.user.avatar,avatar)
  assert.deepEqual(reset.user.equippedSkins,{})
  assert.deepEqual(reset.user.ownedSkins,[skin.id])
+ assert.equal(reset.user.coins,6)
+ const bought=await api('shop',a.cookie,{version:0,tier:0,orderId:randomUUID().replaceAll('-','')})
+ assert.equal(bought.user.coins,0)
+ assert.equal(getSkin(bought.reward.skinId).tier,0)
+ assert.equal(Object.values(bought.user.skinCounts).reduce((a,b)=>a+b),2)
 })

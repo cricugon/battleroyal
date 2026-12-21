@@ -1,5 +1,6 @@
 import {ITEMS,CAPACITY} from '../shared/catalog.js'
 import {itemIcon} from './bag.js'
+import {coinIcon} from './coinIcon.js'
 
 const by=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==String(v))el.textContent=v}
@@ -8,8 +9,35 @@ const mass=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
 const present=p=>p.connected!==false
 const percent=n=>Math.min(100,Math.max(0,n))+'%'
 
+function coinCounter(kills){
+ kills.insertAdjacentHTML('afterend',`<span id="duelCoins" role="status" hidden>
+  ${coinIcon}<b></b><small>En pausa</small>
+ </span>`)
+ const chip=by('duelCoins'),amount=chip.querySelector('b')
+ let previous,paused
+ chip.onanimationend=()=>chip.classList.remove('st-gain')
+ return me=>{
+  const n=me.coins,stop=me.coinsActive===false
+  if(n===previous&&stop===paused)return
+  hide(chip,!Number.isFinite(n))
+  if(!chip.hidden){
+   text(amount,n)
+   chip.classList.toggle('st-paused',stop)
+   const label=n+(n===1?' moneda encima':' monedas encima')+(stop?' · En pausa. Hacen falta dos jugadores por equipo.':'')
+   chip.title=label
+   chip.setAttribute('aria-label',label)
+   if(n>previous&&!stop){
+    chip.classList.add('st-gain')
+    for(const animation of chip.getAnimations?.()||[])animation.currentTime=0
+   }else chip.classList.remove('st-gain')
+  }
+  previous=n;paused=stop
+ }
+}
+
 export function createStatus(){
  const count=by('onlineCount'),kills=by('mykills'),name=by('nameTag'),hp=by('hp'),armor=by('armor')
+ const coins=coinCounter(kills)
  const hpbar=by('hpbar'),armorbar=by('armorbar'),safe=by('protection')
  const img=by('weaponImg'),weapon=by('weaponName'),rounds=by('ammo'),reserve=by('reserve')
  const bars=by('bars'),hint=by('loadingGun'),load=by('load'),bag=by('bagBtn')
@@ -30,6 +58,7 @@ export function createStatus(){
   const total=players.reduce((n,p)=>n+Number(present(p)),0)
   text(count,total)
   text(kills,me.kills+(me.kills===1?' baja':' bajas'))
+  coins(me)
   text(name,me.name)
   if(hp.textContent!==String(me.hp)||!hpbar.style.width){
    text(hp,me.hp)

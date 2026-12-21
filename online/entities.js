@@ -7,6 +7,7 @@ import {ground,blocked} from '../world.js'
 import {BOUNDS} from '../shared/perimeter.js'
 import {ITEMS,reinforced} from '../shared/catalog.js'
 import {hash} from './appearance.js'
+import {coinDrops} from './coinDrops.js'
 
 const {sin,cos,hypot,PI,min,max}=Math
 const guns=new Set(Object.keys(ITEMS).filter(k=>ITEMS[k].type==='weapon'))
@@ -393,7 +394,7 @@ export function createEntities(scene,soft=false){
  stage.add(zone)
  scene.add(stage)
  const actors=new Map(),active=new Set(),drops=new Map(),effects=[]
- let myId,time=0,replayVictim=null,snap=false
+ let myId,time=0,replayVictim=null,snap=false,coins
  const streak=new T.CylinderGeometry(1,1,1,5,1,true)
  const ray=new T.MeshBasicMaterial({color:0xffe682,transparent:true,depthWrite:false,toneMapped:false,opacity:.91})
  const flash=new T.OctahedronGeometry(1),axis=new T.Vector3(0,1,0)
@@ -454,9 +455,10 @@ export function createEntities(scene,soft=false){
    }
   }
   if(loot){
-   const available=new Set()
+   const available=new Set(),stacks=[]
    for(const t of loot){
     if(!Number.isFinite(t.x+t.y+t.z))continue
+    if(t.item==='coin'){stacks.push(t);continue}
     available.add(t.id)
     let drop=drops.get(t.id)
     if(!drop||t.item!==drop.item){
@@ -466,6 +468,8 @@ export function createEntities(scene,soft=false){
      stage.add(drop.group)
     }else drop.group.position.set(t.x,t.y,t.z)
    }
+   if(stacks.length)coins??=coinDrops(stage)
+   coins?.sync(stacks)
    for(const [key,d] of drops)if(!available.has(key)){
     stage.remove(d.group);drops.delete(key)
    }
@@ -478,6 +482,7 @@ export function createEntities(scene,soft=false){
    snap=true
    while(effects.length)removeEffect(effects.length-1)
    for(const d of drops.values())d.group.visible=false
+   coins?.sync([])
   }
   sync(players,null,killerId)
  }
@@ -524,6 +529,7 @@ export function createEntities(scene,soft=false){
   const replaying=replayVictim!==null
   for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim)
   const far=soft?42:66
+  if(!replaying)coins?.update(time,p,far)
   if(!replaying)for(const d of drops.values()){
    const pos=d.group.position
    const distance=(p.x-pos.x)**2+(p.z-pos.z)**2
@@ -554,6 +560,7 @@ export function createEntities(scene,soft=false){
   for(const [id,a] of actors)leave(id,a)
   for(const d of drops.values())stage.remove(d.group)
   drops.clear()
+  coins?.sync([])
   while(effects.length)removeEffect(effects.length-1)
   stage.visible=false
  }

@@ -106,6 +106,15 @@
 .histPrize svg{width:clamp(72px,24vw,136px);height:auto}
 .histPrize small{color:var(--case);display:block;text-transform:uppercase;letter-spacing:.08em}
 .histPrize b{font:20px/1.1 Cond}
+.histRepeat{display:block;color:var(--quiet);font:14px/1.2 Barlow;margin-top:3px}
+.histCoins{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--accent);font:17px Cond;white-space:nowrap}
+.histCoins svg{display:block;width:19px;height:19px}
+@media(max-width:540px){
+ .histPrize{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;padding:10px}
+ .histPrize>span:first-child{grid-row:1/3}
+ .histCoins{grid-column:2;margin:0;font-size:15px}
+ .histRepeat{font-size:13px}
+}
 .histRanking{width:100%;border-spacing:0;border-collapse:collapse;text-align:right;font-size:15px}
 .histRanking td,.histRanking th{padding:9px 8px;border-block:1px solid var(--line)}
 .histRanking th{color:var(--quiet);font:14px/1.1 Barlow;background:#192a37}

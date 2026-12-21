@@ -1,6 +1,7 @@
 import {ITEMS} from '../shared/catalog.js'
 import {getSkin,TIERS} from '../shared/skins.js'
 import {skinIcon} from './skinIcon.js'
+import {coinIcon} from './coinIcon.js'
 
 const modes={all:'Todas',public:'Todos contra todos',duel:'Duelo por equipos'}
 const labels={win:'Victoria',loss:'Derrota',draw:'Empate',active:'En curso',finished:'Finalizada',abandoned:'Abandono',interrupted:'Interrumpida'}
@@ -82,8 +83,16 @@ function detail(m){
  if(skin){
   const tier=TIERS[skin.tier],art=span('')
   art.innerHTML=skinIcon(skin.weapon,skin.id)
-  const prize=node('div','histPrize',art,span('',node('small','','Caja '+tier.name.toLowerCase()),
-   node('b','',weapon(skin.weapon)+' · '+skin.name)))
+  const {duplicate,copies,coins}=m.reward
+  const description=span('',node('small','','Caja '+tier.name.toLowerCase()),
+   node('b','',weapon(skin.weapon)+' · '+skin.name))
+  if(duplicate)description.append(span('histRepeat','Repetida'+(copies?' · '+copies+' copias tras el duelo':'')))
+  const prize=node('div','histPrize',art,description)
+  if(Number.isInteger(coins)){
+   const coin=span('')
+   coin.innerHTML=coinIcon
+   prize.append(span('histCoins',coin,'+'+coins+(coins===1?' moneda':' monedas')))
+  }
   prize.style.setProperty('--case',tier.color)
   sheet.append(prize)
  }

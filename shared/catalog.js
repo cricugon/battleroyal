@@ -1,6 +1,7 @@
 export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
 export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
 export const ITEMS={
+ coin:{name:'Moneda',type:'coin',weight:0},
  // Damage is per projectile. Beyond effective range it tapers to a fraction
  // of the close hit at the range limit. Distances are in world metres.
  pistol:{name:'Pistola',type:'weapon',weight:1,ammo:'light',mag:12,auto:false,interval:240,reload:1180,zoom:1.4,info:'Semiautomática · 9 mm',
@@ -31,6 +32,16 @@ export function load(p){
  return Math.round((weapons+goods+protection)*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
+export function twoPerTeam(players){
+ let red=0,blue=0
+ for(const p of players){
+  if(!p.connected)continue
+  if(p.team==='red')red++
+  if(p.team==='blue')blue++
+  if(red>=2&&blue>=2)return true
+ }
+ return false
+}
 export function rate(gun){return Math.round(60000/gun.interval)+' disp/min'}
 export function reinforced(p){return !!p.plate||p.armor===ITEMS.plate.value}
 export function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}

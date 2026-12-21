@@ -7,6 +7,8 @@ import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
 import {openHistory} from './history.js'
+import {openShop} from './shop.js'
+import {coinIcon} from './coinIcon.js'
 const el=id=>document.getElementById(id)
 setupGraphics(el('homeGraphics'))
 setupSound(el('homeSound'))
@@ -37,6 +39,9 @@ function profile(data){
  if(data){
   el('password').value=''
   el('nickname').textContent=data.name
+  const coins=data.coins||0
+  el('shopBalance').innerHTML=coinIcon+coins.toLocaleString('es-ES')
+  el('shopBtn').setAttribute('aria-label','Tienda de cajas · '+coins+(coins===1?' moneda':' monedas'))
   portrait(el('editAvatar').querySelector('.portrait'),data)
   el('currentOutfit').textContent=data.avatar?outfits[data.avatar.outfit]:'Aspecto inicial'
   el('kills').textContent=data.kills
@@ -45,11 +50,11 @@ function profile(data){
   select(false)
  }
 }
-async function request(path,data){
- const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
+async function request(path,data,signal){
+ const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal}:{cache:'no-store',signal})
  if(!res.headers.get('content-type')?.includes('application/json'))throw new Error('Servidor no disponible. Vuelve a intentarlo.')
  const value=await res.json()
- if(!res.ok)throw new Error(value.error||'No se ha podido acceder.')
+ if(!res.ok)throw Object.assign(new Error(value.error||'No se ha podido acceder.'),{status:res.status})
  return value
 }
 async function status(){
@@ -83,12 +88,16 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','shopBtn'])el(id).disabled=value
 }
 el('historyBtn').onclick=()=>{
  if(current&&!pending)openHistory(current.name,request)
 }
-el('editAvatar').onclick=()=>{
+el('shopBtn').onclick=()=>{
+ if(current&&!pending)openShop(current,request,profile,wardrobe)
+}
+el('editAvatar').onclick=()=>wardrobe()
+function wardrobe(skinId){
  if(!current||pending)return
  openWardrobe(current,async (avatar,equippedSkins)=>{
   const {user}=await request('avatar',{avatar,equippedSkins})
@@ -96,7 +105,7 @@ el('editAvatar').onclick=()=>{
   const label=el('currentOutfit')
   label.textContent='Cambios guardados'
   savedTimer=setTimeout(()=>{label.textContent=user.avatar?outfits[user.avatar.outfit]:'Aspecto inicial'},2200)
- })
+ },skinId)
 }
 el('signIn').onclick=()=>select(false)
 el('signUp').onclick=()=>select(true)

@@ -208,7 +208,8 @@ export function createRooms(record,save,award){
   const prizes=new Map()
   await Promise.all(eligiblePlayers(result).map(async p=>{
    try{
-    const reward=await award(room.id,p,result.winner)
+    const earned=room.match.players.get(p.id).coins
+    const reward=await award(room.id,p,result.winner,earned)
     prizes.set(p.id,{reward})
    }catch(error){
     console.error('No se pudo guardar la caja del duelo',room.id,error.name)

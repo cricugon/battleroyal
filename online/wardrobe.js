@@ -81,12 +81,12 @@ const layout=`
  </div>
  <footer>
   <div role="alert" hidden></div>
-  <p class="skinHint" hidden>${icon('M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9C-2 9 8-4 12 9m0 0c14 0 4-13 0 0')}Una caja por duelo de 2 contra 2 o más.</p>
+  <p class="skinHint" hidden>${icon('M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9C-2 9 8-4 12 9m0 0c14 0 4-13 0 0')}Consigue cajas en duelos y en la tienda.</p>
   <button id="randomAvatar" type="button">${icon('M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-3m4-6q2-3 5-3h2m-3-3 3 3-3 3')}Al azar</button>
   <button type="button" id="saveAvatar" class="primary" disabled>${icon('m4 12 5 5L20 6')}<span>Guardar avatar</span></button>
  </footer>`
 
-export function openWardrobe(user,save){
+export function openWardrobe(user,save,skinId){
  const dialog=document.createElement('dialog')
  dialog.id='wardrobe'
  dialog.setAttribute('aria-labelledby','wardrobeTitle')
@@ -108,7 +108,7 @@ export function openWardrobe(user,save){
  }
  function tab(index){
   const weapons=index===3
-  if(weapons)skins??=skinCollection(dialog,user.ownedSkins,equipped)
+  if(weapons)skins??=skinCollection(dialog,user,equipped,skinId)
   one('#wardrobeTitle').textContent=weapons?'Mis armas':'Mi avatar'
   one('.avStage').hidden=one('#randomAvatar').hidden=weapons
   one('.skinStage').hidden=one('.skinTools').hidden=one('.skinHint').hidden=!weapons
@@ -143,7 +143,7 @@ export function openWardrobe(user,save){
   if(!b||saving)return
   if(b.matches('.close'))return dialog.close()
   if(b.dataset.tab)return tab(+b.dataset.tab)
-  if(b.matches('[data-skin],[data-cycle]'))return skins.choose(b)
+  if(b.matches('[data-skin],[data-cycle],[data-wear]'))return skins.choose(b)
   if(b.id==='avZoom')return setZoom(!zoom)
   if(b.dataset.turn)return view?.rotate(+b.dataset.turn*Math.PI/4)
   if(b.dataset.choice){
@@ -172,7 +172,7 @@ export function openWardrobe(user,save){
    }finally{saving=false}
   }
  }
- tab(0)
+ tab(skinId?3:0)
  update()
  dialog.showModal()
  import('./avatarView.js').then(async module=>{

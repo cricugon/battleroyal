@@ -2,11 +2,11 @@
 // el catálogo no modifica las colecciones guardadas en las cuentas.
 export const WEAPONS=['pistol','smg','rifle','marksman','shotgun','sniper']
 export const TIERS=[
- {name:'Común',color:'#b8c8d6'},
- {name:'Poco común',color:'#62e5a1'},
- {name:'Rara',color:'#57b8ff'},
- {name:'Épica',color:'#d293ff'},
- {name:'Legendaria',color:'#ffc750'}
+ {name:'Común',color:'#b8c8d6',price:6},
+ {name:'Poco común',color:'#62e5a1',price:18},
+ {name:'Rara',color:'#57b8ff',price:45},
+ {name:'Épica',color:'#d293ff',price:120},
+ {name:'Legendaria',color:'#ffc750',price:300}
 ]
 
 // Clave, nombre, dibujo y colores de base, contraste y detalle.

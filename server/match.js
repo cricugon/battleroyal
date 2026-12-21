@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
-import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced} from '../shared/catalog.js'
+import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {EYE_HEIGHT,nextShotAt,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks} from '../shared/vault.js'
@@ -11,6 +11,7 @@ import {createCrowd} from '../shared/crowd.js'
 import {inBounds} from '../shared/perimeter.js'
 import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
+import {DuelCoins} from './coins.js'
 
 const round=n=>Math.round(n*100)/100
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
@@ -122,7 +123,17 @@ export class Match{
   this.version++
  }
  listLoot(){
-  return [...this.loot.values()].filter(l=>!l.respawn).map(({id,x,y,z,item,count,mag})=>({id,x,y,z,item,count,mag}))
+  const items=[...this.loot.values()].filter(l=>!l.respawn).map(({id,x,y,z,item,count,mag})=>({id,x,y,z,item,count,mag}))
+  if(this.coins?.active)for(const pile of this.coins.piles.values())items.push({...pile})
+  return items
+ }
+ refreshCoins(){
+  const active=twoPerTeam(this.players.values())
+  if(active&&!this.coins)this.coins=new DuelCoins()
+  if(this.coins&&this.coins.active!==active){
+   this.coins.active=active
+   this.version++
+  }
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -158,6 +169,7 @@ export class Match{
     Object.assign(prev,to,{jump:0,vy:0,vx:0,vz:0,vault:null})
    }
    prev.connected=true;prev.leftAt=0;prev.input=still()
+   if(prev.team)this.refreshCoins()
    return prev
   }
   const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true,
@@ -165,15 +177,17 @@ export class Match{
   this.setAvatar(p,user.avatar,user.equippedSkins)
   if(team){
    this.streaks??=new Streaks()
-   Object.assign(p,{team,streak:0,uavs:0,airstrikes:0})
+   Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
   }
   this.spawn(p,true);this.players.set(p.id,p);this.emit('feed',{text:p.name+' ha entrado'})
+  if(team)this.refreshCoins()
   return p
  }
  disconnect(p){
   if(p.connected&&this.players.has(p.id))this.rosterVersion++
   if(p.vehicle)this.park(p,true)
   p.connected=false;p.leftAt=this.now;p.input=still()
+  if(p.team)this.refreshCoins()
  }
  leave(p,voluntary=false){
   if(!this.players.has(p.id))return
@@ -182,7 +196,9 @@ export class Match{
   if(voluntary&&!p.team&&p.dead){p.quit=true;return}
   if(p.connected)this.rosterVersion++
   if(!p.dead)this.spill(p)
+  if(this.coins?.drop(p,false))this.version++
   this.players.delete(p.id)
+  if(p.team)this.refreshCoins()
   this.emit('feed',{text:p.name+' ha salido'})
  }
  input(p,v){
@@ -404,6 +420,7 @@ export class Match{
   }
   this.rosterVersion++
   this.spill(p)
+  if(this.coins?.drop(p,true))this.version++
   this.record(p.id,0,1)
   if(attacker)this.record(attacker.id,1,0)
   this.history?.kill(attacker,p,gun,this.now)
@@ -506,6 +523,7 @@ export class Match{
   }
   if(active.length)this.traffic?.step(dt,active)
   this.streaks?.step(this,dt)
+  if(this.coins?.collect(active))this.version++
  }
  publicState(p,includeAvatar=false){
   const pose=vaultPose(p)
@@ -524,6 +542,7 @@ export class Match{
   const weapons=p.weapons.map(w=>w&&p.equippedSkins[w.id]?{...w,skin:p.equippedSkins[w.id]}:w)
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(p.wreck&&{wreck:p.wreck}),
+   ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
    ...(p.vault&&{crossing:{...p.vault}}),jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
