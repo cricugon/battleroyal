@@ -4,7 +4,7 @@
 
 El proyecto incluye `render.yaml` para ejecutar el servidor Node en Render y desplegar automáticamente los cambios de GitHub. Sigue la [guía de despliegue](DEPLOY_RENDER.md) para conectar el repositorio y configurar MongoDB Atlas.
 
-Juego 3D de navegador para una sala de hasta 24 jugadores. La partida compartida sigue en marcha al abrir los menús. El modo individual es independiente y se puede descargar desde su menú.
+Juego 3D de navegador con una sala pública y duelos privados de hasta 24 jugadores por partida. La partida compartida sigue en marcha al abrir los menús. El modo individual es independiente y se puede descargar desde su menú.
 
 En la portada, **Recorrer Robledo** abre el plano de calles. Permite saltar al modo individual y contrastar el mismo lugar con Street View. La [guía del mapa](MAPA.md) explica la cobertura y los puntos pendientes de confirmar.
 
@@ -22,7 +22,7 @@ La primera compilación descarga las imágenes y los paquetes de npm. Cuando amb
 Para jugar en la misma red, cada invitado abre la dirección IP privada del equipo servidor con el puerto 3000 en su navegador. Por ejemplo, si el equipo tiene la IP 192.168.1.50, la dirección es `http://192.168.1.50:3000`. Autoriza el tráfico TCP de ese puerto en la red local de confianza. Cada jugador debe pulsar **Crear cuenta** y elegir un nombre diferente. Una misma cuenta solo puede ocupar una plaza. Usa contraseñas exclusivas del juego.
 
 - El archivo `.env` es opcional. Para cambiar el puerto, copia `.env.example` a `.env`, cambia `PORT` y vuelve a ejecutar el comando de inicio.
-- Para ver el diagnóstico del servicio, abre `/health` o usa `docker compose logs -f app`. El número de jugadores conectados está en `/api/status`.
+- Para ver el diagnóstico del servicio, abre `/health` o usa `docker compose logs -f app`. En `/api/status`, `players` cuenta a quienes juegan en la sala pública y `waiting` a quienes esperan el próximo duelo.
 - Para detenerlo usa `docker compose down`. Las cuentas y las estadísticas se conservan en el volumen de MongoDB. Evita la opción `-v` si quieres conservar los datos.
 - La aplicación usa Node.js 22. MongoDB 8 está en una red interna de Docker, sin puerto publicado en el equipo. El servidor no necesita claves de Google ni acceso a servicios cartográficos en ejecución.
 
@@ -64,7 +64,7 @@ Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una c
 
 Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si el navegador bloquea la captura del ratón, abre el juego en su propia pestaña o arrastra para girar.
 
-Entras sin equipo. Busca armas en los puntos dorados del mapa. Los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
+Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
 En línea, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minimapa) muestran la posición de los rivales vivos y conectados cada 5 segundos. El punto rojo queda fijo donde estaba cada jugador en el momento del barrido y se desvanece en 2 segundos. Un rombo naranja con ondas marca el origen de un disparo en cuanto ocurre y dura 2 segundos desde el último tiro. Las flechas del borde del minimapa indican la dirección de los rivales y disparos que quedan fuera de su alcance.
 
@@ -73,11 +73,20 @@ En línea, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minim
 - Un impacto causa 100 de daño. El chaleco absorbe 55 y el blindaje reforzado 80. Se consumen con el impacto. Los vendajes curan 30 y el botiquín restablece la salud completa.
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
 - La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
-- Al perder la conexión, el personaje sigue en el mapa hasta 25 segundos y puede recibir daño. Al reconectar en ese plazo se recupera su estado. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
+- Al perder la conexión, se reserva la plaza durante 25 segundos. En la sala pública el personaje permanece en el mapa y puede recibir daño durante ese tiempo. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
+
+## Duelo por equipos
+
+1. Pulsa **Duelo por equipos** para entrar en la cola. Verás quién está listo mientras se carga el mapa. El primer jugador es el administrador. Si sale de la cola, pasa a serlo el siguiente.
+2. Cuando haya entre 2 y 24 jugadores y todos estén listos, el administrador puede pulsar **Empezar**. El servidor reparte al azar los equipos azul y rojo. Si hay un número impar de jugadores, un equipo tendrá una persona más.
+3. Solo los participantes de esa cola comparten el mapa, el botín y los disparos. No hay peatones, tráfico ni fuego amigo. Quien llegue después entra en la cola del siguiente duelo. Se pueden jugar varios duelos a la vez.
+4. El marcador indica tu equipo, las bajas de ambos bandos y el tiempo restante. El color del brazalete y las letras **A** y **R** identifican los equipos. En el mapa, las cruces celestes siguen a tus aliados y los puntos rojos señalan a tus rivales en cada barrido.
+5. Cada baja enemiga vale un punto, que se conserva aunque el jugador se marche. Si se corta la conexión, el personaje desaparece del mapa y la reconexión automática recupera su equipo y puntuación durante la reserva.
+6. Al terminar los **10 minutos**, gana el equipo con más bajas. Si empatan, el duelo queda en tablas. La clasificación individual incluye a todos los participantes y se ordena por bajas, menos muertes y nombre. Vuelves al menú tras 15 segundos o al pulsar **Volver al menú**.
 
 ## Jugadores en línea
 
-En partida, pulsa **Tab**, toca el contador de jugadores o abre **Menú → Jugadores y clasificación**. Selecciona un nombre para ver su perfil. En PC también puedes moverte con las flechas arriba y abajo. En la portada, si ya tienes la sesión iniciada, puedes pulsar el contador para consultar la sala antes de entrar.
+En partida, pulsa **Tab**, toca el contador de jugadores o abre **Menú → Jugadores y clasificación**. Selecciona un nombre para ver su perfil. En PC también puedes moverte con las flechas arriba y abajo. En la portada, si ya tienes la sesión iniciada, puedes pulsar el contador para consultar la sala pública antes de entrar.
 
 La lista ordena a los jugadores conectados por bajas de la partida, después por menos muertes y por nombre en caso de empate. El perfil muestra el retrato del personaje, el puesto, el tiempo en la sala, el mes de registro y las estadísticas de la partida y de la cuenta. **B/M** son las bajas por muerte. Si todavía no hay muertes se muestra el número de bajas.
 

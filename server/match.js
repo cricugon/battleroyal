@@ -86,7 +86,7 @@ export class Match{
  // private inventory keep their own, independent wire formats.
  roster(){
   return {serverTime:this.now,players:this.online.map(p=>({
-   id:p.id,name:p.name,device:p.device,joinedAt:p.joinedAt,memberSince:p.memberSince,
+   id:p.id,name:p.name,device:p.device,joinedAt:p.joinedAt,memberSince:p.memberSince,...(p.team&&{team:p.team}),
    kills:p.kills,deaths:p.deaths,totalKills:p.priorKills+p.kills,totalDeaths:p.priorDeaths+p.deaths
   }))}
  }
@@ -121,7 +121,7 @@ export class Match{
    pitch:-.15,input:still(),jump:0,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null})
  }
- join(user,device='pc'){
+ join(user,device='pc',team){
   const prev=this.players.get(user.id)
   if(prev?.connected)throw new Error('Tu cuenta ya está en la partida.')
   if(this.online.length>=MAX_PLAYERS)throw new Error('Sala completa. Vuelve en unos instantes.')
@@ -135,6 +135,7 @@ export class Match{
   }
   const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true,
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
+  if(team)p.team=team
   this.spawn(p,true);this.players.set(p.id,p);this.emit('feed',{text:p.name+' ha entrado'})
   return p
  }
@@ -240,6 +241,7 @@ export class Match{
   p.armor=0;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
  }
  damage(p,attacker,gun){
+  if(p.team&&(attacker.team===p.team||!p.connected))return false
   if(p.dead||this.now<p.shieldUntil)return false
   const damage=100-p.armor
   p.armor=0;p.hp=Math.max(0,p.hp-damage)
@@ -268,7 +270,7 @@ export class Match{
    const d={x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}
    let t=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,g.range),target=null
    for(const a of [...this.players.values(),...actors]){
-    if(a===p||a.dead)continue
+    if(a===p||a.dead||(p.team&&(a.team===p.team||!a.connected)))continue
     let l=hitDistance(o,d,a,a.car?1.39:.316,a.car?1.47:1.829)
     if(l<t){t=l;target=a}
    }
@@ -313,7 +315,7 @@ export class Match{
   if(active.length)this.traffic?.step(dt,active)
  }
  publicState(p){
-  return {id:p.id,name:p.name,x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered?null:weapon(p),
+  return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered?null:weapon(p),
    jump:round(p.jump),armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
  }
  privateState(p){

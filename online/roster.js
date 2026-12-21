@@ -4,6 +4,7 @@ import {hash} from './appearance.js'
 const by=id=>document.getElementById(id)
 const month=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric',timeZone:'UTC'})
 const ratio=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2})
+const teamNames={blue:'Azul',red:'Rojo'}
 const devices={
  mobile:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
  pc:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>'
@@ -22,7 +23,7 @@ function row(p,rank,self){
  button.className='rosterRow'
  button.dataset.id=p.id
  button.innerHTML='<span class="place"></span><span class="playerCell"><span class="portrait" aria-hidden="true"></span>'+
-  '<span class="playerText"><span class="playerLine"><b dir="auto"></b><small>Tú</small></span><span class="device"></span></span></span>'+
+  '<span class="playerText"><span class="playerLine"><b dir="auto"></b><small>Tú</small></span><span class="playerMeta"><span class="device"></span></span></span></span>'+
   '<span class="rosterKills"></span><span class="rosterDeaths"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
  button.querySelector('.place').textContent=rank
  button.querySelector('b').textContent=p.name
@@ -30,8 +31,15 @@ function row(p,rank,self){
  button.querySelector('.rosterKills').textContent=p.kills
  button.querySelector('.rosterDeaths').textContent=p.deaths
  portrait(button.querySelector('.portrait'),p.id)
- device(button.querySelector('.device'),p.device)
- button.title='Ver perfil de '+p.name
+ const line=button.querySelector('.device')
+ device(line,p.device)
+ if(p.team){
+  const badge=document.createElement('span')
+  badge.dataset.team=p.team
+  badge.textContent=teamNames[p.team]
+  line.after(badge)
+ }
+ button.title='Ver perfil de '+p.name+(p.team?' · Equipo '+teamNames[p.team]:'')
  button.setAttribute('aria-label',button.title+(self?' (tú)':'')+', '+(p.device==='mobile'?'móvil':'PC')+', '+p.kills+' bajas, '+p.deaths+' muertes')
  button.setAttribute('aria-controls','playerProfile')
  return button
@@ -46,13 +54,15 @@ function stats(prefix,kills,deaths){
 // tracked by account, never by position in a changing ranking.
 export function openRoster(myId,dismiss){
  const dialog=by('scores'),rows=by('rows'),body=by('rosterBody'),back=by('profileBack')
+ const title=dialog.querySelector('.rosterTop .rosterTag'),profile=dialog.querySelector('.profileCover .rosterTag')
  const message=by('rosterMessage'),count=by('rosterCount'),hint=by('rosterHint')
- const help='Selecciona un jugador para ver su perfil.'
+ const publicTitle=title.textContent,help='Selecciona un jugador para ver su perfil.'
  let players=[],selected,clockOffset=0,closed=false,key
  function empty(text){
   players=[];selected=null;key=null
   rows.replaceChildren()
-  dialog.classList.remove('showProfile')
+  dialog.classList.remove('showProfile','duelRoster')
+  title.textContent=publicTitle
   body.hidden=true;message.hidden=false;message.textContent=text
   count.hidden=true;hint.hidden=true
  }
@@ -67,7 +77,9 @@ export function openRoster(myId,dismiss){
   selected=players.find(p=>p.id===id)
   const rank=players.indexOf(selected)+1
   for(const button of rows.children)button.setAttribute('aria-pressed',String(button.dataset.id===id))
-  const {name,device:type,kills,deaths,totalKills,totalDeaths,memberSince}=selected
+  const {name,device:type,kills,deaths,totalKills,totalDeaths,memberSince,team}=selected
+  profile.dataset.team=team||''
+  profile.textContent=team?'Equipo '+teamNames[team]:'Perfil de jugador'
   by('profileName').textContent=name
   device(by('profileDevice'),type)
   portrait(dialog.querySelector('.profileCover .portrait'),id)
@@ -97,7 +109,10 @@ export function openRoster(myId,dismiss){
   const current=players.find(p=>p.id===selected?.id)
   const left=selected&&!current
   if(left)dialog.classList.remove('showProfile')
-  count.textContent=players.length+' / '+MAX_PLAYERS+' en línea'
+  const duel=!!players[0].team
+  dialog.classList.toggle('duelRoster',duel)
+  title.textContent=duel?'Duelo por equipos':publicTitle
+  count.textContent=players.length+(duel?'':' / '+MAX_PLAYERS)+' en línea'
   count.hidden=false;hint.hidden=false;body.hidden=false;message.hidden=true
   hint.textContent=left?selected.name+' ha salido de la sala.':help
   rows.replaceChildren(...players.map((p,i)=>row(p,i+1,p.id===myId)))

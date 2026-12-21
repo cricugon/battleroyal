@@ -52,10 +52,11 @@ async function load(url){
    angles:bones.map((b,i)=>[i,tracks.get(b.name+'.quaternion')]).filter(([,track])=>track)}
  }
 }
-export function actorsReady(){
- if(!pending)pending=Promise.all([vehiclesReady(),detailed?load(full).catch(()=>load(lite)):load(lite)])
-  .then(()=>setDriverFactory(makePerson))
- return pending
+export async function actorsReady(withTraffic=true){
+ if(!pending)pending=detailed?load(full).catch(()=>load(lite)):load(lite)
+ if(!withTraffic)return pending
+ await Promise.all([pending,vehiclesReady()])
+ setDriverFactory(makePerson)
 }
 
 const temp=new T.Quaternion(),offset=new T.Vector3(),axis=new T.Vector3(0,1,0)

@@ -47,6 +47,12 @@
 .playerLine small{font:12px Cond;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
 .device,#profileDevice,.profileFacts>span{gap:5px;color:var(--muted);font:13px/1 Barlow}
 .device svg,#profileDevice svg,.profileFacts svg{width:15px;height:15px;flex:none}
+#scores [data-team=red]{color:#ff8792}
+#scores [data-team=blue]{color:#83c9ff}
+.playerMeta{display:flex;align-items:center;gap:6px}
+.playerMeta [data-team]{font:12px/1 Cond;text-transform:uppercase;letter-spacing:.04em;
+ padding-left:6px;border-left:1px solid #ffffff47}
+#scores.duelRoster .rosterTop .rosterTag{display:block;font-size:12px;letter-spacing:.12em}
 #playerProfile{border-radius:10px;background:#0e1b24;border:1px solid #ffffff26;min-width:0;align-self:start;max-height:100%}
 #profileBack{display:none}
 .profileCover{position:relative;isolation:isolate;gap:12px;padding:12px 14px 0 4px;

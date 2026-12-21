@@ -1,4 +1,4 @@
-const red='#ff304e',orange='#ff892b',ink='#301723'
+const red='#ff304e',orange='#ff892b',cyan='#45ecff',ink='#301723',navy='#052535'
 
 function ring(g,x,y,r,width,color){
  g.beginPath()
@@ -7,7 +7,7 @@ function ring(g,x,y,r,width,color){
 }
 
 function symbol(g,mark,alpha,now,x,y,r,bearing){
- const color=mark.shot?orange:red
+ const color=mark.ally?cyan:mark.shot?orange:red
  g.save()
  g.translate(x,y)
  g.globalAlpha=alpha
@@ -17,6 +17,14 @@ function symbol(g,mark,alpha,now,x,y,r,bearing){
   g.beginPath()
   g.moveTo(1.25*r,0);g.lineTo(-r,r);g.lineTo(-.5*r,0);g.lineTo(-r,-r)
   g.closePath()
+ }else if(mark.ally){
+  g.beginPath()
+  g.moveTo(-.9*r,0);g.lineTo(.9*r,0);g.moveTo(0,-.9*r);g.lineTo(0,.9*r)
+  g.lineCap='square'
+  g.lineWidth=r*1.36;g.strokeStyle=navy;g.stroke()
+  g.lineWidth=r*.72;g.strokeStyle=cyan;g.stroke()
+  g.restore()
+  return
  }else if(mark.shot){
   const wave=Math.max(0,now-mark.time)%800/800
   g.globalAlpha=alpha*(1-wave)
@@ -28,7 +36,7 @@ function symbol(g,mark,alpha,now,x,y,r,bearing){
  }else{
   g.beginPath();g.arc(0,0,r,0,Math.PI*2)
  }
- g.lineWidth=r*.76;g.strokeStyle=ink;g.stroke()
+ g.lineWidth=r*.76;g.strokeStyle=mark.ally?navy:ink;g.stroke()
  g.fillStyle=color;g.fill()
  g.lineWidth=r*.18;g.strokeStyle='#fff9ed';g.stroke()
  g.restore()
@@ -40,15 +48,19 @@ export function createSignals(canvas,radar,marker){
  const g=canvas.getContext('2d')
  const r=matchMedia('(pointer:coarse)').matches?15:11
  g.lineJoin='round'
- let painted=false,last=-Infinity
+ let painted=false,last=-Infinity,staticRevision=-1
  return (now,view,force=false)=>{
-  if(!force&&now-last<32)return
+  // A stationary teammate shouldn't require clearing the entire village
+  // overlay each frame. Keep drawing whenever a wave or fade is in flight.
+  if(!force&&(now-last<32||staticRevision===radar.revision))return
   last=now
+  staticRevision=radar.revision
   if(painted)g.clearRect(0,0,canvas.width,canvas.height)
   painted=false
   if(view){
    const wave=radar.sweep(now),n=view.centre
    if(wave>=0&&wave<1){
+    staticRevision=-1
     g.globalAlpha=.72*(1-wave*wave)
     ring(g,n,n,30+(n-30)*wave,4,'#74ffdf')
     g.globalAlpha=1
@@ -56,6 +68,7 @@ export function createSignals(canvas,radar,marker){
    }
   }
   radar.each(now,(mark,alpha)=>{
+   if(!mark.ally)staticRevision=-1
    painted=true
    if(!view){
     const [x,y]=marker([mark.x,mark.z])

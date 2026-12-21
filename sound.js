@@ -122,7 +122,7 @@ export function foot(){
 export function ambience(cars,x,z){
  if(!ctx)return;
  let near=44,s=0
- for(let a of cars)if(a.car){let t=Math.hypot(x-a.x,z-a.z);if(t<near){near=t;s=a.speed}}
+ if(cars)for(let a of cars)if(a.car){let t=Math.hypot(x-a.x,z-a.z);if(t<near){near=t;s=a.speed}}
  amp.gain.setTargetAtTime(.085*(1-near/44)**2,ctx.currentTime,.11);motor.frequency.setTargetAtTime(54+s*8,ctx.currentTime,.14)
  if(ctx.currentTime>nextBird){
   nextBird=ctx.currentTime+2.6+Math.random()*6.2

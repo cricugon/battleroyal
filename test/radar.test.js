@@ -7,9 +7,9 @@ const me=player('yo',0)
 const state=(...others)=>({me,players:[me,...others]})
 function visible(radar,now){
  const marks=[]
- radar.each(now,({x,z,shot},alpha)=>{
+ radar.each(now,({x,z,shot,ally},alpha)=>{
   assert.ok(alpha>0&&alpha<=1)
-  marks.push({x,z,shot,alpha})
+  marks.push({x,z,shot,ally,alpha})
  })
  return marks
 }
@@ -96,4 +96,48 @@ test('Un disparo justo antes del barrido no duplica al tirador y el radar se lim
  assert.deepEqual(visible(radar,2200),[])
  radar.sync(data,2300)
  assert.deepEqual(visible(radar,2300),[])
+})
+
+test('En duelo solo los enemigos dejan ecos de radar y disparos, los aliados se actualizan en vivo',()=>{
+ for(const team of ['blue','red']){
+  const radar=createRadar(),self={...me,team}
+  const ally={...player('aliado',36),team},rival={...player('rival',54),team:team==='red'?'blue':'red'}
+  const data={me:self,players:[self,ally,rival]}
+  radar.sync({...data,serverTime:14900},0)
+  radar.shot(ally,50)
+  const allyMark=()=>({x:ally.x,z:ally.z,shot:false,ally:true,alpha:1})
+  assert.deepEqual(visible(radar,50),[allyMark()])
+  radar.sync(data,100)
+  assert.equal(visible(radar,100).length,2)
+  radar.shot(ally,120)
+  radar.shot(rival,140)
+  ally.x=42;ally.z=-860;rival.x=73
+  radar.sync(data,150)
+  const marks=visible(radar,150)
+  assert.equal(marks.length,2)
+  assert.deepEqual(marks.find(m=>m.ally),allyMark())
+  assert.equal(marks.find(m=>m.shot).x,54)
+  assert.deepEqual(visible(radar,3100),[allyMark()])
+ }
+})
+
+test('Los compañeros dejan de marcarse al morir, desconectarse o abandonar la partida',()=>{
+ const radar=createRadar(),self={...me,team:'red'},ally={...player('aliado'),team:'red'}
+ const data={me:self,players:[self,ally],serverTime:15000}
+ radar.sync(data,0)
+ assert.equal(radar.sweep(0),Infinity)
+ const revision=radar.revision
+ radar.sync({me:self,players:[self,ally]},50)
+ assert.equal(radar.revision,revision)
+ let time=100
+ for(const other of [{...ally,dead:true},{...ally,connected:false},null]){
+  radar.sync({me:self,players:other?[self,other]:[self]},time)
+  assert.deepEqual(visible(radar,time),[])
+  time+=50
+  radar.sync({me:self,players:[self,ally]},time)
+  assert.equal(visible(radar,time).length,1)
+  time+=50
+ }
+ radar.sync({me:{...self,dead:true},players:[self,ally]},time)
+ assert.deepEqual(visible(radar,time),[])
 })

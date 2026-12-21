@@ -9,7 +9,7 @@
   </div>
  </header>
  <main class="h-main">
-  <div class="h-intro"><div class="eyebrow"><i></i><i></i><i></i><span>Todos contra todos</span></div>
+  <div class="h-intro"><div class="eyebrow"><i></i><i></i><i></i><span>Combate urbano</span></div>
    <h1>ROBLEDO</h1>
    <div class="h-online"><span></span> MULTIJUGADOR <span></span></div>
   </div>
@@ -28,7 +28,12 @@
    <div class="h-record"><span><strong id="kills"></strong> Bajas</span><span><strong id="deaths"></strong> Muertes</span><span><strong id="kd"></strong> B/M</span></div>
   </div>
   <div id="loginError" role="alert" hidden></div>
-  <button id="connect" type="submit" form="authform" class="join"><span>Entrar en partida</span><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
+  <button id="connect" type="submit" form="authform" class="join"><span>Todos contra todos</span><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
+  <button id="joinDuel" type="submit" form="authform">
+   <svg viewBox="0 0 36 28" aria-hidden="true"><g stroke="#62c6ff"><circle cx="8" cy="8" r="4"/><path d="M1 24v-3a7 7 0 0 1 13-4"/></g><path stroke="#fff" d="M22 2 14 26"/><g stroke="#ff737d"><circle cx="28" cy="8" r="4"/><path d="M22 17a7 7 0 0 1 13 4v3"/></g></svg>
+   <span>Duelo por equipos<small>10 min · <span id="duelWaiting">Entrar en cola</span></small></span>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </button>
   <a id="solo" href="individual.html"><svg viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z" /></svg>Jugar en solitario</a>
  </main>
  <footer class="h-foot">
@@ -39,7 +44,8 @@
  </footer>
  <div id="guide" hidden class="overlay">
   <section class="panel"><div class="tag">ROBLEDO &nbsp; / &nbsp; MULTIJUGADOR</div><h2>Cómo jugar</h2>
-   <p>Entra con tu cuenta en la sala compartida. Reconocerás a los rivales por su nombre y el brazalete amarillo. Las personas sin nombre son personajes del pueblo.</p>
+   <p>En <b>Todos contra todos</b> compartes el pueblo con todos los jugadores de la sala pública. Los rivales llevan nombre y brazalete amarillo. Las personas sin nombre son habitantes del pueblo.</p>
+   <p>En <b>Duelo por equipos</b> entras en una cola. El primero puede empezar cuando haya al menos dos jugadores y todos estén listos. Jugaréis solos en el mapa, en dos equipos al azar y sin fuego amigo. Gana quien consiga más bajas en 10 minutos. Las cruces celestes del mapa indican aliados.</p>
    <p>Pulsa <b>Tab</b> o toca el contador de jugadores para abrir la clasificación. Elige un nombre para ver su perfil. Los iconos de móvil y PC se estiman a partir del navegador.</p>
    <p>Empiezas sin equipo. Busca los objetos luminosos y usa <b>E</b> para recogerlos. Puedes llevar dos armas y un máximo de 16 kg. Equipa el chaleco desde el inventario.</p>
    <p>Sin protección, un disparo basta. Al caer sueltas todo el equipo y reapareces a los 5 segundos. El escudo azul te protege durante 7 segundos o hasta que dispares.</p>

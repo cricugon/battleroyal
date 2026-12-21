@@ -1,0 +1,170 @@
+import {MAX_PLAYERS} from '../shared/catalog.js'
+import {hash} from './appearance.js'
+
+const by=id=>document.getElementById(id)
+const teams={blue:'Azul',red:'Rojo'}
+const two=n=>String(n).padStart(2,'0')
+const text=(el,value)=>{if(el.textContent!==String(value))el.textContent=value}
+const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>'
+const computer=icon('<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>')
+const mobile=icon('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/>')
+
+function playerRow(p,index,myId){
+ const row=document.createElement('li')
+ row.innerHTML='<span class="duelPlace"></span><span class="portrait" aria-hidden="true"></span>'+
+  '<span class="duelIdentity"><span><b dir="auto"></b><small>Tú</small></span><span class="duelMeta"></span></span>'
+ row.querySelector('.duelPlace').textContent=index+1
+ const n=Math.abs(hash(p.id)|0)%12
+ row.querySelector('.portrait').style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*50+'%'
+ row.querySelector('b').textContent=p.name
+ row.querySelector('small').hidden=p.id!==myId
+ row.classList.toggle('duelSelf',p.id===myId)
+ return row
+}
+
+function waitingRow(p,index,myId,adminId){
+ const row=playerRow(p,index,myId)
+ const device=row.querySelector('.duelMeta')
+ device.innerHTML=p.device==='mobile'?mobile+'Móvil':computer+'PC'
+ if(p.id===adminId)device.insertAdjacentHTML('beforeend','<strong>Admin</strong>')
+ const status=document.createElement('span')
+ status.className=p.ready?'duelReady':'duelLoading'
+ status.textContent=p.ready?'Listo':'Cargando mapa'
+ row.append(status)
+ return row
+}
+
+function resultRow(p,index,myId){
+ const row=playerRow(p,index,myId)
+ row.dataset.team=p.team
+ row.querySelector('.duelMeta').textContent=teams[p.team]+(p.connected===false?' · Desconectado':'')
+ for(const value of [p.kills,p.deaths]){
+  const stat=document.createElement('span')
+  stat.textContent=value
+  row.append(stat)
+ }
+ return row
+}
+
+export function createDuelUI({start,leave,home}){
+ document.body.insertAdjacentHTML('beforeend',`
+  <section id="duelQueue" class="duelScreen" hidden aria-labelledby="duelTitle">
+   <div class="duelCard">
+    <header>
+     <div class="duelTag">Robledo · Multijugador</div>
+     <h2 id="duelTitle">Duelo por equipos</h2>
+     <p>Gana el equipo que consiga más bajas.</p>
+     <div class="duelRules">
+      <span>${icon('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>')}10 minutos</span>
+      <span>${icon('<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 2-3 4-3h3m-3-3 3 3-3 3"/>')}Equipos al azar</span>
+      <span>${icon('<path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6"/>')}Sin fuego amigo</span>
+     </div>
+    </header>
+    <div class="duelBoard">
+     <h3>Jugadores en cola <span id="duelCount"></span></h3>
+     <ol id="duelList" aria-label="Jugadores en cola" tabindex="0"></ol>
+    </div>
+    <footer>
+     <p id="duelHint" role="status"></p>
+     <div class="duelButtons">
+      <button id="duelStart" disabled>Empezar</button>
+      <button id="duelLeave">Salir de la cola</button>
+     </div>
+    </footer>
+   </div>
+  </section>
+  <section id="duelResult" class="duelScreen" hidden aria-labelledby="duelWinner">
+   <div class="duelCard">
+    <header>
+     <div class="duelTag">Duelo por equipos · Final</div>
+     <h2 id="duelWinner"></h2>
+     <div id="duelTotal">
+      <span data-team="blue">Azul <b></b></span>
+      <span data-team="red">Rojo <b></b></span>
+     </div>
+     <p id="duelPosition"></p>
+    </header>
+    <div class="duelBoard">
+     <h3>Clasificación <span>Bajas</span><span>Muertes</span></h3>
+     <ol id="duelRanking" aria-label="Clasificación individual" tabindex="0"></ol>
+    </div>
+    <footer>
+     <p id="duelReturn"></p>
+     <button id="duelHome">Volver al menú</button>
+    </footer>
+   </div>
+  </section>`)
+ const hud=by('hud')
+ hud.insertAdjacentHTML('beforeend',`
+  <div id="duelHud" hidden>
+   <span data-team="blue"><span>Azul<small> · Tú</small></span><b id="duelBlue"></b></span>
+   <span id="duelTime" role="timer" aria-label="Tiempo restante"></span>
+   <span data-team="red"><b id="duelRed"></b><span>Rojo<small> · Tú</small></span></span>
+  </div>`)
+ const waiting=by('duelQueue'),results=by('duelResult'),board=by('duelHud')
+ const blue=by('duelBlue'),red=by('duelRed'),time=by('duelTime')
+ const list=by('duelList'),begin=by('duelStart'),hint=by('duelHint')
+ let timer
+ function hide(){
+  clearTimeout(timer)
+  waiting.hidden=results.hidden=board.hidden=true
+  hud.classList.remove('duelActive')
+ }
+ function queue({players,adminId},myId){
+  if(waiting.hidden){hide();waiting.hidden=false}
+  const admin=myId===adminId
+  const ready=players.every(p=>p.ready)
+  const scroll=list.scrollTop
+  list.replaceChildren(...players.map((p,i)=>waitingRow(p,i,myId,adminId)))
+  list.scrollTop=scroll
+  text(by('duelCount'),players.length+' / '+MAX_PLAYERS)
+  begin.hidden=!admin
+  begin.disabled=!admin||players.length<2||!ready
+  if(players.length<2)text(hint,'Eres el administrador. Falta otro jugador para empezar.')
+  else if(!ready)text(hint,'Esperando a que todos carguen el mapa…')
+  else if(admin)text(hint,'Puedes empezar ya o esperar a más jugadores.')
+  else text(hint,'Todos listos. El administrador puede iniciar el duelo.')
+ }
+ function play(team){
+  hide()
+  for(const label of board.querySelectorAll('[data-team]'))label.querySelector('small').hidden=label.dataset.team!==team
+  hud.classList.add('duelActive')
+  board.hidden=false
+ }
+ function score(data){
+  const seconds=Math.max(0,Math.ceil(data.remaining/1000))
+  text(blue,data.blue)
+  text(red,data.red)
+  text(time,two(Math.floor(seconds/60))+':'+two(seconds%60))
+ }
+ function finish(data,myId){
+  hide()
+  const {winner,players:ranked}=data
+  const index=ranked.findIndex(p=>p.id===myId)
+  const title=by('duelWinner')
+  title.dataset.team=winner||''
+  title.textContent=winner?'Gana el equipo '+teams[winner].toLowerCase():'Empate'
+  for(const label of by('duelTotal').children)label.querySelector('b').textContent=data[label.dataset.team]
+  by('duelPosition').textContent=index<0?'':'Equipo '+teams[ranked[index].team]+' · Puesto '+(index+1)+' de '+ranked.length
+  by('duelRanking').replaceChildren(...ranked.map((p,i)=>resultRow(p,i,myId)))
+  results.hidden=false
+  // Use a deadline so background tab throttling cannot extend the countdown.
+  const end=performance.now()+15000
+  function countdown(){
+   const left=end-performance.now()
+   if(left<=0)return returnHome()
+   text(by('duelReturn'),'Regreso automático en '+Math.ceil(left/1000)+' s')
+   timer=setTimeout(countdown,Math.min(left,1000))
+  }
+  countdown()
+ }
+ function returnHome(){
+  if(results.hidden)return
+  hide()
+  home()
+ }
+ by('duelHome').onclick=returnHome
+ begin.onclick=()=>start()
+ by('duelLeave').onclick=()=>leave()
+ return {queue,play,score,finish,hide}
+}

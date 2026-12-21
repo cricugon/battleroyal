@@ -12,6 +12,7 @@ const guns=new Set(Object.keys(ITEMS).filter(k=>ITEMS[k].type==='weapon'))
 const munitions=new Set(Object.keys(ITEMS).filter(k=>ITEMS[k].type==='ammo'))
 const drawDistance=max(...[...guns].map(k=>ITEMS[k].range))+32
 const amber=0xffc246, mint=0x65efbd, cyan=0x6acfff
+const teamColors={blue:'#50afff',red:'#ff5364'}
 const steel=0x354153, ash=0x212933, bone=0xe8e8d9
 const blend=(a,b,t)=>a+(b-a)*t
 const unitCube=new T.BoxGeometry()
@@ -66,15 +67,21 @@ function pickup(item){
   b(0,.22,0,.152,.025,.034,ash)
  })
 }
-function plate(name){
+function plate(name,team){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  const font='bold 34px Barlow, Arial, sans-serif'
  g.font=font
  const w=canvas.width=min(396,Math.ceil(g.measureText(name).width)+84)
  canvas.height=64
  g.fillStyle='#101920e8';g.beginPath();g.roundRect(2,2,w-4,60,13);g.fill()
- g.strokeStyle='#ffcb4e';g.lineWidth=3
- g.beginPath();g.moveTo(20,21);g.lineTo(31,32);g.lineTo(20,43);g.lineTo(32,43);g.lineTo(43,32);g.lineTo(32,21);g.closePath();g.fillStyle='#ffcb4e';g.fill()
+ if(team){
+  // The initial remains legible even when the colour is hard to distinguish.
+  g.fillStyle=teamColors[team];g.beginPath();g.roundRect(8,10,40,44,8);g.fill()
+  g.fillStyle='#0b1722';g.font='34px Cond, sans-serif';g.textAlign='center'
+  g.fillText(team==='blue'?'A':'R',28,44);g.textAlign='start'
+ }else{
+  g.beginPath();g.moveTo(20,21);g.lineTo(31,32);g.lineTo(20,43);g.lineTo(32,43);g.lineTo(43,32);g.lineTo(32,21);g.closePath();g.fillStyle='#ffcb4e';g.fill()
+ }
  g.fillStyle='white';g.font=font;g.textBaseline='middle';g.fillText(name,56,33,w-76)
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
  const label=new T.Sprite(new T.SpriteMaterial({map,depthTest:true,depthWrite:false,toneMapped:false,transparent:true}))
@@ -169,7 +176,7 @@ function avatar(player,soft,template){
  const mesh=body.children[0]
  if(soft)mesh.castShadow=false
  const {Spine2:chest,Head:head,R_UpperArm:armR,R_Forearm:foreR,L_UpperArm:armL,L_Forearm:foreL}=body.userData.joints
- const tag=plate(player.name),carry=new T.Group()
+ const tag=plate(player.name,player.team),carry=new T.Group()
  carry.position.set(-.073,.027,.275)
  const uniform=template('rig')
  const light=template('vest'),heavy=template('plate')
@@ -177,7 +184,7 @@ function avatar(player,soft,template){
  const slim=armL.position.x<.11
  for(const part of [light,heavy,uniform])part.scale.set(slim?.87:1,slim?.92:1,slim?.93:1)
  for(const arm of [armR,armL]){
-  const band=template('armband')
+  const band=template('armband',player.team)
   band.position.copy(arm.children[0].position).multiplyScalar(.41)
   const width=slim?.72:.90
   band.scale.set(width,1,width)
@@ -279,18 +286,19 @@ function supplies(soft){
   }
   return colorset.get(color)
  }
- function template(item){
-  if(!prototypes.has(item)){
+ function template(item,team){
+  const key=team?item+'-'+team:item
+  if(!prototypes.has(key)){
    if(item==='armband'){
     const ring=new T.LatheGeometry([[-.041,.066],[-.036,.073],[-.026,.073],[-.023,.074],
      [.023,.075],[.026,.074],[.036,.074],[.041,.069]].map(([y,r])=>new T.Vector2(r,y)),20)
-    const color=new T.Color(),position=ring.attributes.position,colors=[]
+    const color=new T.Color(),position=ring.attributes.position,colors=[],stripe=teamColors[team]||amber
     for(let i=0;i<position.count;i++){
-     color.set(Math.abs(position.getY(i))<.025?amber:ash)
+     color.set(Math.abs(position.getY(i))<.025?stripe:ash)
      colors.push(color.r,color.g,color.b)
     }
     ring.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    prototypes.set(item,new T.Mesh(ring,kitMaterial))
+    prototypes.set(key,new T.Mesh(ring,kitMaterial))
    }
    else if(item==='footprint'){
     const c=document.createElement('canvas')
@@ -299,17 +307,17 @@ function supplies(soft){
     grad.addColorStop(0,'rgba(40,26,13,.64)');grad.addColorStop(1,'rgba(40,26,13,0)')
     g.fillStyle=grad;g.fillRect(0,0,64,64)
     const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
-    prototypes.set(item,new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})))
+    prototypes.set(key,new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})))
    }
    else if(item==='protection'){
     const protective=new T.Mesh(new T.SphereGeometry(1,16,12),
      new T.MeshBasicMaterial({color:0x55deff,transparent:true,depthWrite:false,opacity:.18,toneMapped:false}))
     protective.scale.set(.586,1.091,.592)
-    prototypes.set(item,protective)
+    prototypes.set(key,protective)
    }
-   else prototypes.set(item,pickup(item))
+   else prototypes.set(key,pickup(item))
   }
-  return prototypes.get(item).clone()
+  return prototypes.get(key).clone()
  }
  function create(t){
   const group=new T.Group(),model=template(t.item),spin=new T.Group()

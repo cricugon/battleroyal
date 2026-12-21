@@ -1,5 +1,7 @@
 import {setupGraphics} from '../graphics.js'
 import {openRoster} from './roster.js'
+import {io} from 'socket.io-client'
+import {createDuelUI} from './duel.js'
 const el=id=>document.getElementById(id)
 setupGraphics(el('homeGraphics'))
 let current=null,register=false,pending=false,ready=false
@@ -12,13 +14,12 @@ function select(isNew){
  el('password').autocomplete=isNew?'new-password':'current-password'
  el('password').placeholder=isNew?'Mínimo 8 caracteres':'Tu contraseña'
  el('username').placeholder=isNew?'Elige tu nombre':'Tu nombre'
- el('connect').firstChild.textContent=isNew?'Crear cuenta y jugar':'Entrar en partida'
  displayError('')
 }
 function profile(data){
  current=data
  el('homePlayers').disabled=!data
- el('homePlayers').title=data?'Ver jugadores y perfiles':'Inicia sesión para ver los jugadores'
+ el('homePlayers').title=data?'Ver jugadores de Todos contra todos':'Inicia sesión para ver los jugadores'
  el('authwrap').hidden=!!data
  el('identity').hidden=!data
  el('authform').noValidate=!!data
@@ -40,8 +41,9 @@ async function request(path,data){
 }
 async function status(){
  try{
-  const {players,max,archive}=await request('status')
+  const {players,max,archive,waiting}=await request('status')
   el('presence').textContent=players+' / '+max+' en línea'
+  el('duelWaiting').textContent=waiting?waiting+' en cola':'Entrar en cola'
   el('presence').parentElement.classList.add('live')
   el('package').hidden=!archive
  }catch{
@@ -68,8 +70,7 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','signIn','signUp','logout'])el(id).disabled=value
- el('connect').firstChild.textContent=value?'Conectando…':register?'Crear cuenta y jugar':'Entrar en partida'
+ for(let id of ['connect','joinDuel','signIn','signUp','logout'])el(id).disabled=value
 }
 el('signIn').onclick=()=>select(false)
 el('signUp').onclick=()=>select(true)
@@ -92,22 +93,57 @@ el('logout').onclick=async()=>{
  try{await request('logout',{});profile(null);el('authform').reset();select(false)}
  catch(e){displayError(e.message)}
 }
+async function enterGame(teams){
+ const socket=io({autoConnect:false,auth:{mode:teams?'duel':'public',
+  macTouch:navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1}})
+ const home=()=>location.reload()
+ const duel=teams?createDuelUI({
+  start:()=>{if(socket.connected)socket.emit('duel:start')},
+  leave:()=>{socket.off('disconnect',failed);socket.emit('leave');home()},home
+ }):null
+ const waiting=data=>{
+  document.body.classList.remove('loading','login')
+  duel.queue(data,data.myId)
+ }
+ const failed=e=>{
+  sessionStorage.setItem('robledo-message',e.message||'Se ha perdido la conexión con la cola.')
+  home()
+ }
+ // Reserve the place before downloading the 3D game. The same socket
+ // remains authenticated through loading, the match and the final board.
+ if(duel){
+  socket.on('duel:queue',waiting)
+  socket.once('connect_error',failed)
+  socket.once('disconnect',failed)
+  socket.connect()
+ }
+ try{
+  const {game}=await import('./game.js')
+  socket.off('duel:queue',waiting)
+  socket.off('connect_error',failed)
+  socket.off('disconnect',failed)
+  await game(socket,duel)
+ }catch(e){
+  console.error(e)
+  socket.off('disconnect',failed)
+  socket.disconnect()
+  failed(new Error('No se pudo cargar el juego. Vuelve a intentarlo.'))
+ }
+}
 el('authform').onsubmit=async e=>{
  e.preventDefault()
  if(pending)return
+ const duel=e.submitter===el('joinDuel')
  busy(true);displayError('')
  try{
   if(!current){
    const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
    profile(data.user)
   }
-  el('message').textContent='Cargando el pueblo…'
+  el('message').textContent=duel?'Entrando en la cola…':'Cargando el pueblo…'
   el('home').hidden=true
   document.body.classList.add('loading')
-  const s=document.createElement('script')
-  s.src='game.js'
-  s.onerror=()=>{document.body.classList.remove('loading');el('home').hidden=false;displayError('Error de descarga. Vuelve a intentarlo.');busy(false)}
-  document.body.appendChild(s)
+  await enterGame(duel)
  }catch(e){displayError(e.message==='Failed to fetch'?'No hay conexión con el servidor.':e.message);busy(false)}
 }
 const reason=sessionStorage.getItem('robledo-message')

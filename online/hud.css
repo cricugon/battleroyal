@@ -10,6 +10,7 @@
 .mapKey span{display:inline-flex;align-items:center;gap:.5em;white-space:nowrap}
 .mapKey span:before{content:'';width:.68em;height:.68em;box-sizing:border-box;border-radius:50%;background:#ff304e;border:1px solid #fff9ed}
 .mapKey .fire:before{background:#ff892b;border-radius:1px;transform:rotate(45deg)}
+.mapKey .ally:before{background:#45ecff;border:0;border-radius:0;width:.85em;height:.85em;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
 .mapKey .weapon:before{background:#ffcf50;border:none;width:.5em;height:.5em}
 .mapKey .limit:before{background:#ff565b;border:none;border-radius:0;width:1em;height:2px}
 #feed{position:absolute;left:var(--gap);top:calc(var(--gap) + 5.2em);display:grid;gap:4px;justify-items:start;font-size:.94em}
@@ -105,7 +106,7 @@
  #destinations button{padding:6px 3px;gap:5px;font-size:13px}
  #mapmenu .source{margin-top:5px;font-size:10px}
 }
-@media(min-width:480px) and (max-width:599px) and (orientation:landscape){
+@media(min-width:480px) and (max-width:639px) and (max-height:600px) and (orientation:landscape){
  #mapmenu h2{display:none}
  #mapmenu .mapKey{margin:0;line-height:32px}
 }

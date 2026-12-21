@@ -1,0 +1,205 @@
+import {randomInt,randomUUID} from 'node:crypto'
+import {Match} from './match.js'
+import {MAX_PLAYERS} from '../shared/catalog.js'
+import {detectDevice} from './device.js'
+
+const duration=10*60*1000
+const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
+
+// A room owns its sockets as well as its simulation. In particular a wound,
+// shot or drop can never be sent to a different match or to the queue.
+class Room{
+ constructor(record,duel=false){
+  this.sockets=new Map()
+  this.endsAt=Infinity
+  this.frame=0
+  this.rosterVersion=this.version=-1
+  this.match=new Match({
+   record,crowd:!duel,
+   emit:(event,data)=>this.emit(event,data),
+   tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
+  })
+  if(duel)this.id=randomUUID()
+ }
+ emit(event,value){
+  for(const s of this.sockets.values())s.emit(event,value)
+ }
+ join(socket,team){
+  const {user,device}=socket.data
+  const p=this.match.join(user,device,team)
+  socket.data.room=this
+  socket.data.player=p
+  this.sockets.set(p.id,socket)
+ }
+ start(sockets){
+  for(let i=sockets.length-1;i>0;i--){
+   const j=randomInt(i+1)
+   ;[sockets[i],sockets[j]]=[sockets[j],sockets[i]]
+  }
+  const first=randomInt(2)
+  sockets.forEach((s,i)=>this.join(s,(i+first)%2?'red':'blue'))
+  // Retain every participant's counters in the final ranking, even when
+  // Match.leave removes their avatar from the simulation.
+  this.members=[...this.match.players.values()]
+  this.endsAt=Date.now()+duration
+  for(const s of sockets)this.welcome(s)
+ }
+ score(now){
+  const score={blue:0,red:0,remaining:Math.max(0,this.endsAt-now)}
+  for(const p of this.members)score[p.team]+=p.kills
+  return score
+ }
+ result(){
+  const {blue,red}=this.score(this.endsAt)
+  const players=this.members.map(({id,name,team,kills,deaths})=>({
+   id,name,team,kills,deaths,connected:this.sockets.has(id)
+  })).sort(order)
+  return {blue,red,winner:blue===red?null:blue>red?'blue':'red',players}
+ }
+ players(){
+  const all=this.id?this.match.online:[...this.match.players.values()]
+  return all.map(p=>this.match.publicState(p))
+ }
+ welcome(socket){
+  const serverTime=Date.now(),m=this.match
+  const data={serverTime,me:m.privateState(socket.data.player),players:this.players(),
+   loot:m.listLoot(),crowd:m.traffic?.snapshot()||[]}
+  if(this.id)data.duel={id:this.id,...this.score(serverTime)}
+  socket.emit('welcome',data)
+ }
+ tick(now,dt){
+  const m=this.match
+  if(!m.players.size&&this.version===m.version&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
+  m.step(dt,now)
+  if(!this.sockets.size)return
+  const changed=m.rosterVersion!==this.rosterVersion
+  if(changed){this.rosterVersion=m.rosterVersion;this.emit('roster',m.roster())}
+  if(m.version!==this.version){this.version=m.version;this.emit('loot',m.listLoot())}
+  if(this.id){
+   const seconds=Math.ceil((this.endsAt-now)/1000)
+   if(changed||this.seconds!==seconds){
+    this.seconds=seconds
+    this.emit('duel:score',this.score(now))
+   }
+  }
+  // Separate volatile sends so crowd traffic cannot displace player snapshots.
+  this.frame++
+  if(m.traffic&&this.frame%4===1){
+   const crowd=m.traffic.snapshot()
+   for(const s of this.sockets.values())s.volatile.emit('crowd',crowd)
+  }
+  if(this.frame%2===0){
+   const players=this.players()
+   for(const s of this.sockets.values())s.volatile.emit('state',{me:m.privateState(s.data.player),players})
+  }
+ }
+}
+
+export function createRooms(record){
+ const publicRoom=new Room(record),duels=new Map(),queue=new Map(),clients=new Map()
+ const finished=new Map()
+ function admission(id,{mode,duelId}={}){
+  if(clients.has(id))return 'Esta cuenta ya está jugando. Usa otra cuenta o sal de la otra partida.'
+  if(mode==='duel'){
+   if(duelId){
+    const room=duels.get(duelId)
+    if(room?.match.players.has(id)&&Date.now()<room.endsAt)return
+    if(finished.get(duelId)?.result.players.some(p=>p.id===id))return
+    return 'Ya no puedes volver a ese duelo. Vuelve al menú para entrar en la cola.'
+   }
+   if(queue.size>=MAX_PLAYERS)return 'Cola completa. Vuelve en unos instantes.'
+  }else if(publicRoom.sockets.size>=MAX_PLAYERS)return 'Sala completa. Vuelve en unos instantes.'
+ }
+ function updateQueue(){
+  const players=[...queue.values()].map(({data:{user,ready,device}})=>({id:user.id,name:user.name,ready,device}))
+  for(const [myId,s] of queue)s.emit('duel:queue',{players,adminId:players[0].id,myId})
+ }
+ function start(socket){
+  if(queue.values().next().value!==socket||queue.size<2)return
+  const group=[...queue.values()]
+  if(!group.every(s=>s.data.ready&&s.connected))return
+  const room=new Room(record,true)
+  queue.clear()
+  room.start(group)
+  duels.set(room.id,room)
+ }
+ function enter(socket){
+  const {user}=socket.data,{id}=user
+  const {mode,duelId}=socket.handshake.auth||{}
+  const reason=admission(id,{mode,duelId})
+  if(reason){socket.emit('end',reason);socket.disconnect(true);return}
+  const duel=mode==='duel'
+  if(duel&&duelId&&finished.has(duelId)){
+   socket.emit('duel:result',finished.get(duelId).result)
+   socket.disconnect(true)
+   return
+  }
+  const target=duel?duels.get(duelId):publicRoom
+  // Choosing another mode after a network loss forfeits the old reservation.
+  for(const room of [publicRoom,...duels.values()]){
+   const p=room.match.players.get(id)
+   if(room!==target&&p&&!p.connected)room.match.leave(p)
+  }
+  socket.data.device=detectDevice(socket.request.headers,socket.handshake.auth)
+  clients.set(id,socket)
+  let quota=110,stamp=Date.now()
+  function allow(cost){
+   const t=Date.now()
+   quota=Math.min(110,quota+Math.max(0,t-stamp)*.082)-cost;stamp=t
+   if(quota< -100){socket.emit('end','Demasiados mensajes.');socket.disconnect(true)}
+   return quota>=0&&socket.connected
+  }
+  socket.on('disconnect',()=>{
+   if(clients.get(id)!==socket)return
+   clients.delete(id)
+   if(queue.delete(id)){updateQueue();return}
+   const {room,player}=socket.data
+   if(!room)return
+   room.sockets.delete(id)
+   room.match.disconnect(player)
+  })
+  socket.on('leave',()=>{
+   const {room,player}=socket.data
+   if(room&&(room.id||!player.dead))room.match.leave(player)
+   socket.disconnect(true)
+  })
+  for(const event of ['input','action'])socket.on(event,v=>{
+   const {room,player}=socket.data
+   if(!allow(event==='input'?1:2)||!room||Date.now()>=room.endsAt)return
+   room.match[event](player,v)
+  })
+  if(target){
+   target.match.now=Date.now()
+   try{target.join(socket)}catch(e){socket.emit('end',e.message);socket.disconnect(true);return}
+   target.welcome(socket)
+  }else{
+   socket.data.ready=false
+   queue.set(id,socket)
+   socket.on('duel:ready',()=>{
+    if(!allow(1)||queue.get(id)!==socket||socket.data.ready)return
+    socket.data.ready=true
+    updateQueue()
+   })
+   socket.on('duel:start',()=>{if(allow(3))start(socket)})
+   updateQueue()
+  }
+ }
+ function tick(now,dt){
+  publicRoom.tick(now,dt)
+  for(const [id,room] of duels){
+   if(now>=room.endsAt){
+    const result=room.result()
+    // A brief outage at the buzzer should not cost a participant the results.
+    finished.set(id,{result,until:now+25000})
+    duels.delete(id)
+    room.emit('duel:result',result)
+    for(const s of room.sockets.values())s.disconnect(true)
+   }else{
+    room.tick(now,dt)
+    if(!room.match.players.size)duels.delete(id)
+   }
+  }
+  for(const [id,item] of finished)if(item.until<=now)finished.delete(id)
+ }
+ return {clients,publicRoom,duels,queue,admission,enter,tick}
+}

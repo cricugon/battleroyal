@@ -1,5 +1,4 @@
 import {createTraffic} from './traffic.js'
-import {io} from 'socket.io-client'
 import {ready as texturesReady} from './surfaces.js'
 import {actorsReady} from './models.js'
 import {clamp,mix} from './world.js'
@@ -19,21 +18,13 @@ import {ITEMS,REACH,distance} from './shared/catalog.js'
 
 const touch=matchMedia('(pointer:coarse)').matches,canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
-const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
-async function game(){
- await document.fonts.ready
- await frame()
- await Promise.all([texturesReady(),actorsReady()])
- const core=start(createTraffic),{scene,player:p,traffic}=core
- setupGraphics(by('graphics'),core.applyGraphics)
- const entities=createEntities(scene,core.soft)
- const ui=attachHUD(p),status=createStatus()
- const bag=createBag(by('bag'),dispatch,dismiss)
- const socket=io({autoConnect:false,auth:{macTouch:navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1}})
+const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requestAnimationFrame(resolve))
+export async function game(socket,duel){
+ let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set()
  let me,players=[],loot=[],near=null,connected=false,leaving=false
  let roster,scores
- let mode='initial',wasPlaying=false,locked=false,drag=null,trigger=false,ads=false,jx=0,jy=0
+ let mode='initial',wasPlaying=false,locked=false,awaitingClick=false,drag=null,trigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const active=()=>mode==='play'&&connected&&!me?.dead
@@ -76,7 +67,7 @@ async function game(){
   by('enter').hidden=id!=='initial'
   by('bag').hidden=id!=='bag'
   by('lost').hidden=id!=='lost'
-  by('modal').hidden=['bag','play','initial','lost','scores'].includes(id)
+  by('modal').hidden=!['pausemenu','mapmenu','about'].includes(id)
   for(const key of ['pausemenu','mapmenu','about'])by(key).hidden=key!==id
   if(!playing){
    clear();quiet();tip()
@@ -90,14 +81,20 @@ async function game(){
   if(id==='bag')bag.paint(me,near)
  }
  function fallback(){if(active()&&!locked)tip('Arrastra para mirar · Clic para disparar')}
- function play(){
+ function captureMouse(){
+  awaitingClick=false
+  try{canvas.requestPointerLock()?.catch(fallback)}catch{fallback()}
+ }
+ function play(automatic=false){
   if(!connected||mode==='play')return
   clear();show('play');audio()
-  if(!wasPlaying)tip(touch?'Desliza para mirar · Pulsa ◎ para disparar':'WASD  Moverse   ·   I  Inventario   ·   M  Mapa   ·   Esc  Menú')
+  // A socket event can start the match, but only a local gesture can
+  // capture the mouse. The first click must not also fire the weapon.
+  awaitingClick=automatic===true&&!touch
+  if(awaitingClick)tip('Clic para activar el ratón · WASD para moverte')
+  else if(!wasPlaying)tip(touch?'Desliza para mirar · Pulsa ◎ para disparar':'WASD  Moverse   ·   I  Inventario   ·   M  Mapa   ·   Esc  Menú')
   wasPlaying=true
-  if(!touch){
-   try{canvas.requestPointerLock()?.catch(fallback)}catch{fallback()}
-  }
+  if(!touch&&!awaitingClick)captureMouse()
  }
  function dismiss(){
   if(mode==='about')show('pausemenu')
@@ -202,6 +199,7 @@ async function game(){
   enterClick=mode==='initial'
   if(enterClick){play();return}
   if(!active())return
+  if(awaitingClick){enterClick=true;tip();captureMouse();return}
   if(e.pointerType==='touch'||!locked){
    drag=e.pointerId;mx=e.clientX;my=e.clientY;dragDist=0
    canvas.setPointerCapture(drag)
@@ -292,7 +290,8 @@ async function game(){
   if(mode==='bag')bag.paint(me,near)
  }
  function lost(reason,fatal=false){
-  if(leaving)return
+  if(leaving||finished)return
+  duel?.hide()
   connected=false;show('lost')
   document.body.classList.remove('loading','login')
   by('fallen').hidden=true
@@ -305,14 +304,41 @@ async function game(){
  })
  socket.on('end',reason=>lost(reason,true))
  socket.on('connect_error',e=>lost(socket.active?'No se ha podido contactar con el servidor. Se volverá a intentar.':e.message,!socket.active))
+ if(duel){
+  socket.on('connect',()=>{
+   if(loaded&&!socket.auth.duelId)socket.emit('duel:ready')
+  })
+  socket.on('duel:queue',data=>{
+   if(mode!=='queue')show('queue')
+   document.body.classList.remove('loading','login')
+   duel.queue(data,data.myId)
+  })
+  socket.on('duel:score',duel.score)
+  socket.on('duel:result',data=>{
+   if(leaving||finished)return
+   finished=true;connected=false
+   show('results')
+   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+   by('fallen').hidden=by('optic').hidden=true
+   duel.finish(data,me.id)
+   socket.disconnect()
+  })
+ }
  socket.on('welcome',data=>{
   core.weather.sync(data.serverTime)
   me=null;roster=null;connected=true
-  traffic.reset();traffic.sync(data.crowd)
+  traffic?.reset();traffic?.sync(data.crowd)
+  if(data.duel){
+   socket.auth.duelId=data.duel.id
+   by('allyKey').hidden=false
+   duel.play(data.me.team)
+   duel.score(data.duel)
+  }
   show('initial')
   update(data);groundLoot(data.loot)
   render(0,true)
   document.body.classList.remove('loading','login')
+  if(data.duel)play(true)
   window.ready=true
   if(first){first=false;requestAnimationFrame(loop)}
  })
@@ -323,7 +349,7 @@ async function game(){
   scores?.update(data)
  })
  socket.on('loot',list=>{if(connected)groundLoot(list)})
- socket.on('crowd',v=>traffic.sync(v))
+ socket.on('crowd',v=>traffic?.sync(v))
  socket.on('notice',message)
  socket.on('feed',v=>{
   const line=document.createElement('div')
@@ -380,7 +406,7 @@ async function game(){
  }
  function render(dt,force=false){
   p.zoom=1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
-  traffic.update(dt,p);entities.update(dt,p)
+  traffic?.update(dt,p);entities.update(dt,p)
   const scoped=aim>.79&&['sniper','marksman'].includes(me.weapon)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5)
@@ -388,7 +414,7 @@ async function game(){
   const hidden=!me.weapon||scoped||me.dead
   core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
-  if(active())ambience(traffic.agents,p.x,p.z)
+  if(active())ambience(traffic?.agents,p.x,p.z)
   hit-=dt;kick=Math.max(0,kick-dt*4.86)
  }
  let steps=0
@@ -407,14 +433,29 @@ async function game(){
   }
   predict(dt);render(dt)
  }
+ // The clock starts only once every participant has prepared WebGL.
+ try{
+  await document.fonts.ready
+  await frame()
+  await Promise.all([texturesReady(),actorsReady(!duel)])
+  by('message').textContent='Preparando las calles…'
+  core=start(duel?null:createTraffic)
+  p=core.player;traffic=core.traffic
+  setupGraphics(by('graphics'),core.applyGraphics)
+  entities=createEntities(core.scene,core.soft)
+  ui=attachHUD(p);status=createStatus()
+  bag=createBag(by('bag'),dispatch,dismiss)
+  core.render(0,0,0,0,0,0,0,1.69,true)
+  await frame()
+ }catch(e){
+  lost('No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.',true)
+  console.error(e)
+  return
+ }
+ loaded=true
  setInterval(()=>{if(connected&&performance.now()-lastSent>38)send()},25)
  if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,stats:()=>({me,near,players,mode,locked,connected,steps,aim})}
- // Prepare the world before joining, so the first shader compilation
- // does not use up a player's initial protection.
- by('message').textContent='Preparando las calles…'
- core.render(0,0,0,0,0,0,0,1.69,true)
- await frame()
  by('message').textContent='Entrando en la partida…'
- socket.connect()
+ if(!duel)socket.connect()
+ else if(socket.connected)socket.emit('duel:ready')
 }
-game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})
