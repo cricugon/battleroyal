@@ -1,9 +1,9 @@
-.duelScreen,#duelHud{
+.duelScreen,#duelHud,#feed,#who{
  --blue:#79ccff;--red:#ff8b89;--line:#ffffff26;--muted:#b5c7d2;
  font-variant-numeric:tabular-nums
 }
-:is(.duelScreen,#duelHud) [data-team=red]{--team:var(--red)}
-:is(.duelScreen,#duelHud) [data-team=blue]{--team:var(--blue)}
+:is(.duelScreen,#duelHud,#feed,#who) [data-team=red]{--team:var(--red)}
+:is(.duelScreen,#duelHud,#feed,#who) [data-team=blue]{--team:var(--blue)}
 .duelScreen{
  position:fixed;inset:0;z-index:10;display:flex;padding:clamp(12px,4vmin,44px);
  background:linear-gradient(100deg,#06111bef,#07131e94 85%),url(plaza.webp) 62% center/cover;

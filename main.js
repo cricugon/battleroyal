@@ -9,6 +9,7 @@ import {attachHUD,by} from './hud.js'
 import {audio,quiet,mute,bang,distant,mag,foot,ambience} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
+import {report,showKiller} from './online/feed.js'
 import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
 import {integrate} from './shared/motion.js'
@@ -274,7 +275,7 @@ export async function game(socket,duel){
   p.weapon=me.weapon
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
-   clear();by('who').textContent=me.by?'Te ha eliminado '+me.by:'Eliminado'
+   clear();showKiller(by('who'),me)
    if(!['play','initial'].includes(mode))show('initial')
   }
   by('fallen').hidden=!me.dead
@@ -326,6 +327,7 @@ export async function game(socket,duel){
  }
  socket.on('welcome',data=>{
   core.weather.sync(data.serverTime)
+  by('feed').replaceChildren()
   me=null;roster=null;connected=true
   traffic?.reset();traffic?.sync(data.crowd)
   if(data.duel){
@@ -351,14 +353,7 @@ export async function game(socket,duel){
  socket.on('loot',list=>{if(connected)groundLoot(list)})
  socket.on('crowd',v=>traffic?.sync(v))
  socket.on('notice',message)
- socket.on('feed',v=>{
-  const line=document.createElement('div')
-  line.textContent=v.text||[v.killer,ITEMS[v.weapon]?.name,v.victim].join('  ·  ')
-  const feed=by('feed')
-  feed.prepend(line)
-  while(feed.children.length>4)feed.lastChild.remove()
-  setTimeout(()=>line.remove(),5500)
- })
+ socket.on('feed',v=>{if(connected)report(by('feed'),v,me.id)})
  socket.on('wound',v=>{
   by('blood').animate([{opacity:1},{opacity:0}],{duration:790})
   if(v.damage<100)message('Te ha alcanzado '+v.by+' · −'+v.damage)

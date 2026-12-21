@@ -66,6 +66,8 @@ Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomiend
 
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
+En ambos modos en línea verás quién eliminó a quién debajo del contador de bajas. En **Duelo por equipos** cada nombre lleva el azul o el rojo de su equipo. En **Todos contra todos** quien elimina aparece en dorado y quien cae en blanco. Una raya dorada señala los avisos en los que participas. Los más recientes aparecen arriba y se desvanecen tras 5,5 segundos.
+
 En línea, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minimapa) muestran la posición de los rivales vivos y conectados cada 5 segundos. El punto rojo queda fijo donde estaba cada jugador en el momento del barrido y se desvanece en 2 segundos. Un rombo naranja con ondas marca el origen de un disparo en cuanto ocurre y dura 2 segundos desde el último tiro. Las flechas del borde del minimapa indican la dirección de los rivales y disparos que quedan fuera de su alcance.
 
 - Caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.

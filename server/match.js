@@ -119,7 +119,7 @@ export class Match{
   const start=first&&!rivals.length?this.spawns[0]:pick(candidates.length?candidates:this.spawns)
   Object.assign(p,start,{hp:100,armor:0,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
-   bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null})
+   bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null})
  }
  join(user,device='pc',team){
   const prev=this.players.get(user.id)
@@ -247,11 +247,13 @@ export class Match{
   p.armor=0;p.hp=Math.max(0,p.hp-damage)
   this.tell(p.id,'wound',{by:attacker.name,damage})
   if(p.hp>0)return true
-  p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++;p.by=attacker.name;attacker.kills++
+  p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++;attacker.kills++
+  p.by=attacker.name;p.byTeam=attacker.team??null
   this.rosterVersion++
   this.spill(p)
   this.record(p.id,0,1);this.record(attacker.id,1,0)
-  this.emit('feed',{killer:attacker.name,victim:p.name,weapon:gun})
+  this.emit('feed',{killer:p.by,killerId:attacker.id,killerTeam:p.byTeam,
+   victim:p.name,victimId:p.id,victimTeam:p.team??null,weapon:gun})
   return true
  }
  fire(p){
@@ -319,7 +321,7 @@ export class Match{
    jump:round(p.jump),armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
  }
  privateState(p){
-  return {...this.publicState(p),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,slot:p.slot,weapons:p.weapons,bag:p.bag,
+  return {...this.publicState(p),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
    jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
  }

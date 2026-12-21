@@ -168,16 +168,28 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   assert.equal(match.damage(friend, attacker, 'pistol'), false)
   const point = Promise.all([
     next(observer, 'duel:score', s => s[killer.team] === 1),
-    next(enemy, 'feed', e => e.killer === killer.name),
-    next(observer, 'shot')
+    next(observer, 'shot'),
+    next(enemy, 'state', s => s.me.dead),
+    ...group.map(player => next(player, 'feed', e => e.killer === killer.name))
   ])
   shooter.socket.emit('action', { type: 'fire', yaw: 0, pitch: -.19 })
-  const [score, feed, shot] = await point
+  const [score, shot, fallen, ...feeds] = await point
   assert.equal(shot.id, killer.id)
   assert.equal(shot.kill, true)
   assert.equal(friend.hp, 100)
   assert.equal(score[victim.team], 0)
-  assert.equal(feed.victim, victim.name)
+  for (const feed of feeds) assert.deepEqual(feed, {
+    killer: killer.name, killerId: killer.id, killerTeam: killer.team,
+    victim: victim.name, victimId: victim.id, victimTeam: victim.team, weapon: 'pistol'
+  })
+  assert.equal(fallen.me.by, killer.name)
+  assert.equal(fallen.me.byTeam, killer.team)
+  assert.ok(fallen.players.every(p => !('byTeam' in p)))
+  const respawn = next(enemy, 'state', s => !s.me.dead && s.me.life > fallen.me.life)
+  target.respawnAt = Date.now() - 1
+  const { me } = await respawn
+  assert.equal(me.by, null)
+  assert.equal(me.byTeam, null)
   const tick = await next(observer, 'duel:score', s => s.remaining < score.remaining)
   assert.equal(tick[killer.team], 1)
 

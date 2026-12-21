@@ -8,20 +8,17 @@
 #conditions strong{font-variant-numeric:tabular-nums}
 #conditions kbd{font-size:.82em;margin-left:.28em;color:#ffcf61;border-color:#ffe8b860}
 button#conditions:hover{background:#121e2cde;border-color:#ffcd56}
-#feed{top:calc(var(--gap) + 7.7em)}
 .weatherChoice{padding:10px 0}
 .weatherChoice select{color:#ffdb7b;border:1px solid #ffffff3b;background:#131e26;border-radius:5px;padding:7px 10px;font:14px Barlow,Arial,sans-serif;cursor:pointer}
 #pausemenu .weatherChoice+label{padding:14px 0}
 #modal{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 @media(max-width:850px),(max-height:550px){
  #conditions{font-size:11px;top:calc(var(--gap) + 43px);height:24px}
- #feed{top:calc(var(--gap) + 73px)}
 }
 @media(max-width:600px){
  #conditions{top:calc(var(--gap) + 42px);height:21px;font-size:10px;padding:0 5px}
  #conditions>svg,#conditions kbd{display:none}
  #hud #north{top:83px}
- #feed{display:none}
 }
 @media(pointer:coarse){
  #conditions kbd{display:none}

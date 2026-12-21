@@ -32,8 +32,10 @@
 <span id="location"><strong><svg><use href="#pinicon"/></svg><span id="street">Plaza Mayor</span></strong>
 <span id="details"><kbd>M</kbd> MAPA <em></em><span id="alt">1032 m</span></span></span>
 </button>
-<div id="netstats"><button id="board" aria-label="Jugadores en línea y clasificación" aria-haspopup="dialog" title="Jugadores y perfiles (Tab)"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 19v-2a7 5 0 0 1 14 0v2zM15 4a3 3 0 1 1 0 6M18 13q4 .6 4 6h-3"/></svg><span id="onlineCount">1</span><span class="boardLabel">En línea</span></button><span id="mykills">0 bajas</span></div>
- <div id="feed"></div><div id="protection" hidden></div>
+<div id="netstats"><button id="board" aria-label="Jugadores en línea y clasificación" aria-haspopup="dialog" title="Jugadores y perfiles (Tab)"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 19v-2a7 5 0 0 1 14 0v2zM15 4a3 3 0 1 1 0 6M18 13q4 .6 4 6h-3"/></svg><span id="onlineCount">1</span><span class="boardLabel">En línea</span></button><span id="mykills">0 bajas</span>
+ <div id="feed" role="log" aria-label="Bajas y avisos de la partida" aria-live="polite" aria-relevant="additions"></div>
+</div>
+ <div id="protection" hidden></div>
  <div id="vitals"><div id="nameTag"></div><div class="vital"><i>+</i><b id="hp">100</b><div><span id="hpbar"></span></div></div><div class="vital armour"><i>◆</i><b id="armor">0</b><div><span id="armorbar"></span></div></div></div>
  <div id="gun"><div id="loadingGun"></div><div id="weaponName">Sin arma</div><div id="number"><div id="weaponImg"></div><b id="ammo">0</b><span>/</span><strong id="reserve">0</strong></div><div id="bars"></div>
  <button id="bagBtn" title="Inventario (I)"><kbd>I</kbd><span>Inventario</span><strong id="load">0 / 16 kg</strong></button></div>

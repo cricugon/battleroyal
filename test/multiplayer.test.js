@@ -104,9 +104,10 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
 
   const peer = (state, id) => state.players.find(p => p.id === id)
   const both = state => state.players.length === 2
-  const [rosterA, rosterB, bWelcome] = await Promise.all([
-    next(a, 'roster', both), next(b, 'roster', both), enter(b)
+  const [rosterA, rosterB, joined, bWelcome] = await Promise.all([
+    next(a, 'roster', both), next(b, 'roster', both), next(a, 'feed'), enter(b)
   ])
+  assert.deepEqual(joined, { text: two.user.name + ' ha entrado' })
   assert.deepEqual(rosterA.players, rosterB.players)
   assert.deepEqual(await roster(one.cookie), rosterA.players)
   const desktop = peer(rosterA, one.user.id), mobile = peer(rosterA, two.user.id)
@@ -128,6 +129,14 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.equal(peer(beforeA, two.user.id).name, two.user.name)
   assert.ok(!('bag' in peer(beforeB, one.user.id)))
   assert.ok(!('weapons' in peer(beforeA, two.user.id)))
+
+  // El jugador en la cola de duelo no debe recibir bajas de la partida pública.
+  const waiting = await api('register', { name: 'EnCola', password: randomUUID() })
+  const queued = client(waiting.cookie, 'websocket')
+  queued.auth = { mode: 'duel' }
+  const leaks = []
+  queued.on('feed', event => leaks.push(event))
+  await enter(queued, 'duel:queue')
 
   const movement = next(b, 'state', s => peer(s, one.user.id).z < beforeA.me.z - .05)
   a.emit('input', { right: 0, forward: 1, yaw: 0, pitch: 0 })
@@ -173,7 +182,8 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
     next(b, 'state', s => s.me.dead),
     next(b, 'loot', items => items.some(l => l.item === 'sniper' && l.mag === 3 && l.id !== sniper.id)),
     next(a, 'roster', s => peer(s, p.id)?.kills === 1),
-    next(b, 'roster', s => peer(s, q.id)?.deaths === 1)
+    next(b, 'roster', s => peer(s, q.id)?.deaths === 1),
+    next(a, 'feed'), next(b, 'feed')
   ])
   const dx = target.x - shooter.x, dz = target.z - shooter.z
   a.emit('action', {
@@ -181,7 +191,12 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
     yaw: Math.atan2(-dx, -dz),
     pitch: Math.atan2(target.y + 1.12 - shooter.y - 1.62, Math.hypot(dx, dz))
   })
-  const [shotA, shotB, winner, loser, drops, scoresA, scoresB] = await fallen
+  const [shotA, shotB, winner, loser, drops, scoresA, scoresB, feedA, feedB] = await fallen
+  assert.deepEqual(feedA, {
+    killer: one.user.name, killerId: one.user.id, killerTeam: null,
+    victim: two.user.name, victimId: two.user.id, victimTeam: null, weapon: 'pistol'
+  })
+  assert.deepEqual(feedB, feedA)
   assert.deepEqual(scoresA.players, scoresB.players)
   const firstProfile = { ...desktop, kills: 1, totalKills: 1 }
   const secondProfile = { ...mobile, deaths: 1, totalDeaths: 4 }
@@ -191,6 +206,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.ok(shotA.hit && shotA.kill)
   assert.equal(winner.me.weapons[0].mag, pistol.mag - 1)
   assert.equal(loser.me.by, one.user.name)
+  assert.equal(loser.me.byTeam, null)
   assert.equal(loser.me.deaths, 1)
   assert.equal(loser.me.hp, 0)
   assert.ok(loser.me.respawn > 0)
@@ -206,6 +222,10 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   q.respawnAt = Date.now() - 1
   const { me } = await respawn
   empty(me)
+  assert.equal(me.by, null)
+  assert.equal(me.byTeam, null)
+  assert.equal(queued.connected, true)
+  assert.deepEqual(leaks, [])
   assert.equal(me.hp, 100)
   assert.ok(me.shield > 0)
 
