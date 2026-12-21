@@ -91,7 +91,7 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Omitir la repetición al morir | Espacio o botón Omitir |
 | Menú, sonido y pantalla completa | Esc, V y F |
 
-Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si el navegador bloquea la captura del ratón, abre el juego en su propia pestaña o arrastra para girar.
+Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si conectas un ratón a la tablet, muévelo para mirar sin mantener pulsado ningún botón. El botón derecho apunta y el izquierdo dispara. Si el navegador no permite capturar el ratón, la cámara sigue el movimiento mientras el puntero esté en la zona de juego.
 
 **Coches y radio.** Hay doce coches aparcados en Individual, Todos contra todos y Duelo por equipos. El rojo de la Plaza Mayor está cerca del Ayuntamiento. El azul de Huertas está en el ensanche frente a la calle de la Iglesia. El granate de la calle Mayor está frente al estanco, junto al cruce con Caracol. Los iconos azules del mapa y el minimapa indican coches libres. Acércate a la carrocería hasta que aparezca **Conducir**. Puedes conducir a 60 km/h, frenar y dar marcha atrás. Para bajar, detente donde quede espacio libre junto al coche. Cada coche admite un conductor. No puedes disparar al volante. Los demás jugadores pueden alcanzarte a través de las ventanillas. El coche se queda aparcado al salir, morir o desconectarte. Cada sala conserva sus propios coches.
 

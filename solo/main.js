@@ -22,6 +22,7 @@ import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopC
 import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
+import {bindLookControls} from '../lookControls.js'
 import {carHud} from '../carHud.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=matchMedia('(pointer:coarse)').matches
@@ -58,7 +59,7 @@ async function game(){
   Object.assign(p,{x,z,tunnel:approach(x,z),yaw:view.yaw,pitch:0})
  }
  const keys=new Set()
- let mode='initial',running=false,wasPlaying=false,lockFallback=false,locked=false,didRun=false
+ let mode='initial',running=false,wasPlaying=false,didRun=false
  const guns=WEAPONS.map(id=>({id,mag:ITEMS[id].mag}))
  let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
  p.jump=p.vy=0
@@ -79,7 +80,6 @@ async function game(){
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
- function controls(){tip(isTouch?'Desliza para mirar · Pulsa ◎ para disparar · Toca el arma para cambiar':lockFallback?'Arrastra para mirar · Clic para disparar · I para elegir arma':'WASD  Moverse    ·    Clic  Disparar    ·    I  Armas    ·    Esc  Pausa')}
  function selectWeapon(index){
   if(respawn||driving||p.vault||!guns[index])return
   if(weapon!==guns[index]||hidden){
@@ -93,7 +93,7 @@ async function game(){
   else if(running&&!respawn&&!driving&&!p.vault)overlay('armory')
  }
  function clear(){
- keys.clear();trigger=ads=false;jx=jy=0;by('joystick').firstElementChild.style.transform=''
+ keys.clear();trigger=ads=false;pointer.reset();jx=jy=0;by('joystick').firstElementChild.style.transform=''
  dash.release()
  }
  function park(){
@@ -120,23 +120,20 @@ async function game(){
   speedX=speedZ=walk=aim=sprint=kick=reload=0
   clear();tip()
  }
- function play(){
+ function play(event){
  if(running)return
  clear();running=true;wasPlaying=true;mode='play';prev=performance.now()
  document.body.classList.add('playing')
  by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=true
  audio()
- if(!isTouch){
- try{
- if(!sceneCanvas.requestPointerLock)throw 0
- let result=sceneCanvas.requestPointerLock()
- if(result?.catch)result.catch(fallback)
- }catch{fallback()}
+ const mouse=event?.pointerType?event.pointerType==='mouse':!isTouch
+ pointer.start(mouse)
+ if(!didRun){
+  didRun=true
+  tip(mouse?'WASD  Moverse    ·    Clic  Disparar    ·    I  Armas    ·    Esc  Pausa':'Desliza para mirar · Pulsa ◎ para disparar · Toca el arma para cambiar')
  }
- if(!didRun){didRun=true;controls()}
  schedule()
  }
- function fallback(){if(running&&!locked){lockFallback=true;controls()}}
  function initial(){
  running=false;mode='initial';by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=false
  document.body.classList.remove('playing');draw(0,true)
@@ -176,9 +173,9 @@ async function game(){
  for(let b of debris)b.visible=false;
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
  }
- function look(dx,dy){
- if(!running||respawn||driving||p.vault||Math.abs(dx)>650||Math.abs(dy)>600)return;
- let v=speedScale()*(isTouch?2.36:1)/(1+aim*(gun.zoom-1))
+ function look(dx,dy,finger){
+ if(Math.abs(dx)>650||Math.abs(dy)>600)return;
+ let v=speedScale()*(finger?2.36:1)/(1+aim*(gun.zoom-1))
  p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
  function full(){
@@ -203,12 +200,6 @@ async function game(){
  for(let e of document.querySelectorAll('.close'))e.onclick=dismiss
  by('modal').onclick=e=>{if(e.target===by('modal'))dismiss()}
  if(isTouch){by('call').textContent='Toca para jugar';by('begin').querySelector('svg').hidden=true}
- document.addEventListener('pointerlockchange',()=>{
- let active=document.pointerLockElement===sceneCanvas;
- if(!active&&locked&&running)overlay('pausemenu')
- locked=active;if(locked)lockFallback=false
- })
- document.addEventListener('pointerlockerror',fallback);
  document.addEventListener('contextmenu',e=>e.preventDefault())
  addEventListener('blur',()=>{clear();if(running)overlay('pausemenu')})
  addEventListener('resize',()=>{if(!running)draw(0,true)})
@@ -217,7 +208,7 @@ async function game(){
  let k=e.code;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return
- if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!locked)dismiss();return}
+ if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!pointer.locked)dismiss();return}
  if(k==='KeyM'&&!respawn){if(mode==='mapmenu')dismiss();else overlay('mapmenu');return}
  if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
   core.weather.next();message('Tiempo · '+core.weather.title)
@@ -245,39 +236,15 @@ async function game(){
   selectWeapon((guns.indexOf(weapon)+Math.sign(e.deltaY)+guns.length)%guns.length)
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
- let dragging=null,mx=0,my=0,dragDist=0,enterClick=false
- sceneCanvas.addEventListener('pointerdown',e=>{
- enterClick=mode==='initial'
- if(enterClick){play();return}
- if(!running||driving)return;
- if(e.pointerType==='touch'||(!locked&&lockFallback)){
- dragging=e.pointerId;mx=e.clientX;my=e.clientY;dragDist=0;sceneCanvas.setPointerCapture(e.pointerId)
- }
+ const pointer=bindLookControls(sceneCanvas,{
+  playing:()=>running,enabled:()=>!respawn&&!driving&&!p.vault,
+  look,pause:()=>overlay('pausemenu'),
+  enter(e){if(mode==='initial'){play(e);return true}},
+  button(which,down){
+   if(which===2)ads=down
+   else{trigger=down;if(down)shoot()}
+  }
  })
- // A mouse can fire while its right button is already held down. Pointer
- // events alone only report the first button and the last release.
- sceneCanvas.addEventListener('mousedown',e=>{
- if(enterClick||!running||driving||e.sourceCapabilities?.firesTouchEvents)return
- if(e.button===2)ads=true
- if(e.button===0&&(locked||ads)){trigger=true;shoot()}
- })
- document.addEventListener('mouseup',e=>{
- if(e.sourceCapabilities?.firesTouchEvents)return
- if(e.button===0)trigger=false
- if(e.button===2)ads=false
- })
- document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)})
- document.addEventListener('pointermove',e=>{
- if(e.pointerId!==dragging||!running||locked)return
- let dx=e.clientX-mx,dy=e.clientY-my;mx=e.clientX;my=e.clientY;dragDist+=Math.hypot(dx,dy);look(dx,dy)
- })
- function release(e){
- if(e.pointerId===dragging){
- dragging=null
- if(dragDist<6&&!trigger&&!ads&&e.pointerType!=='touch'&&e.button===0&&running&&e.type==='pointerup')shoot()
- }
- }
- document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -484,6 +451,6 @@ async function game(){
  }
  requestAnimationFrame(idle)
  window.ready=true
- if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked,steps,hit,reload,hidden,kick,avg})}
+ if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked:pointer.locked,steps,hit,reload,hidden,kick,avg})}
 }
 game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})

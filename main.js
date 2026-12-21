@@ -4,6 +4,7 @@ import {ready as texturesReady} from './surfaces.js'
 import {actorsReady} from './models.js'
 import {clamp,mix,ground} from './world.js'
 import {createCarView} from './carView.js'
+import {bindLookControls} from './lookControls.js'
 import {carHud} from './carHud.js'
 import {nearCar} from './shared/driving.js'
 import {onlineCars,stationClock} from './online/cars.js'
@@ -40,7 +41,7 @@ export async function game(socket,duel){
  let vehicles,driving,audible
  const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send)
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
- let mode='initial',wasPlaying=false,locked=false,awaitingClick=false,drag=null,trigger=false,ads=false,jx=0,jy=0
+ let mode='initial',wasPlaying=false,awaitingClick=false,trigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const active=()=>mode==='play'&&connected&&!me?.dead
@@ -76,7 +77,7 @@ export async function game(socket,duel){
  }
  function clear(){
   const wasFiring=trigger
-  keys.clear();trigger=ads=false;drag=null;jx=jy=0
+  keys.clear();trigger=ads=false;pointer.reset();jx=jy=0
   dash.release()
   by('joystick').firstElementChild.style.transform=''
   send(wasFiring)
@@ -118,30 +119,26 @@ export async function game(socket,duel){
   }
   if(id==='bag')bag.paint(me,near)
  }
- function fallback(){if(active()&&!locked&&!me.vehicle)tip('Arrastra para mirar · Clic para disparar')}
- function captureMouse(){
-  awaitingClick=false
-  try{canvas.requestPointerLock()?.catch(fallback)}catch{fallback()}
- }
- function play(automatic=false){
+ function play(event){
   if(!connected||mode==='play')return
   clear();show('play');audio()
   // A socket event can start the match, but only a local gesture can
   // capture the mouse. The first click must not also fire the weapon.
-  awaitingClick=automatic===true&&!touch
+  const mouse=event?.pointerType?event.pointerType==='mouse':!touch
+  awaitingClick=event===true&&mouse
   if(awaitingClick)tip('Clic para activar el ratón · WASD para moverte')
-  else if(!wasPlaying)tip(touch?'Desliza para mirar · Pulsa ◎ para disparar':'WASD  Moverse   ·   I  Inventario   ·   M  Mapa   ·   Esc  Menú')
+  else if(!wasPlaying)tip(mouse?'WASD  Moverse   ·   I  Inventario   ·   M  Mapa   ·   Esc  Menú':'Desliza para mirar · Pulsa ◎ para disparar')
   wasPlaying=true
-  if(!touch&&!awaitingClick)captureMouse()
+  pointer.start(mouse&&!awaitingClick)
  }
  function dismiss(){
   if(mode==='about')show('pausemenu')
   else if(wasPlaying)play()
   else show('initial')
  }
- function look(dx,dy){
-  if(!active()||me.crossing||me.vehicle||Math.abs(dx)>680||Math.abs(dy)>600)return
-  const v=Number(by('sens').value)*.000205*(touch?2.36:1)/(1+aim*((ITEMS[me.weapon]?.zoom||1)-1))
+ function look(dx,dy,finger){
+  if(Math.abs(dx)>680||Math.abs(dy)>600)return
+  const v=Number(by('sens').value)*.000205*(finger?2.36:1)/(1+aim*((ITEMS[me.weapon]?.zoom||1)-1))
   p.yaw=(p.yaw-dx*v)%(2*Math.PI);p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
  function shoot(){
@@ -189,12 +186,6 @@ export async function game(socket,duel){
  for(const e of document.querySelectorAll('#modal .close'))e.onclick=dismiss
  by('modal').onclick=e=>{if(e.target===by('modal'))dismiss()}
  if(touch)by('call').textContent='Toca para jugar'
- document.addEventListener('pointerlockchange',()=>{
-  const now=document.pointerLockElement===canvas
-  if(!now&&locked&&mode==='play')show('pausemenu')
-  locked=now
- })
- document.addEventListener('pointerlockerror',fallback)
  document.addEventListener('contextmenu',e=>e.preventDefault())
  function leaveView(){
   if(mode==='play')show('pausemenu')
@@ -220,7 +211,7 @@ export async function game(socket,duel){
   if(k==='Space'&&replay.active){stopReplay();return}
   if(k==='Escape'||k==='KeyP'){
    if(mode==='play'||mode==='initial')show('pausemenu')
-   else if(!locked)dismiss()
+   else if(!pointer.locked)dismiss()
    return
   }
   if(me.dead)return
@@ -246,50 +237,26 @@ export async function game(socket,duel){
   send()
  })
  document.addEventListener('keyup',e=>{if(keys.delete(e.code))send()})
- let mx=0,my=0,dragDist=0,enterClick=false
- canvas.addEventListener('pointerdown',e=>{
-  if(replay.active){
-   if(locked&&e.button===0)stopReplay()
-   return
+ const pointer=bindLookControls(canvas,{
+  playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
+  look,pause:()=>show('pausemenu'),
+  enter(e){
+   if(replay.active){
+    if(pointer.locked&&e.button===0)stopReplay()
+    return true
+   }
+   if(mode==='initial'){play(e);return true}
+   if(awaitingClick&&active()&&e.pointerType==='mouse'){
+    awaitingClick=false;tip();pointer.capture()
+    return true
+   }
+  },
+  button(which,down){
+   if(which===2){ads=down;send()}
+   else if(down)shoot()
+   else if(trigger){trigger=false;send(true)}
   }
-  enterClick=mode==='initial'
-  if(enterClick){play();return}
-  if(!active())return
-  if(awaitingClick){enterClick=true;tip();captureMouse();return}
-  if(e.pointerType==='touch'||!locked){
-   drag=e.pointerId;mx=e.clientX;my=e.clientY;dragDist=0
-   canvas.setPointerCapture(drag)
-   return
-  }
  })
- // Pointer events only report the first mouse button. Use mouse events
- // here so the left trigger also works while holding right to aim.
- canvas.addEventListener('mousedown',e=>{
-  if(enterClick||!active()||me.vehicle||e.sourceCapabilities?.firesTouchEvents)return
-  if(e.button===2){ads=true;send()}
-  if(e.button===0&&(locked||ads))shoot()
- })
- document.addEventListener('mouseup',e=>{
-  if(e.sourceCapabilities?.firesTouchEvents)return
-  const released=e.button===0&&trigger
-  if(e.button===0)trigger=false
-  if(e.button===2)ads=false
-  send(released)
- })
- document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)})
- document.addEventListener('pointermove',e=>{
-  if(e.pointerId!==drag||locked)return
-  const dx=e.clientX-mx,dy=e.clientY-my;mx=e.clientX;my=e.clientY
-  dragDist+=Math.hypot(dx,dy);look(dx,dy)
- })
- function release(e){
-  if(e.pointerId===drag){
-   drag=null
-   if(dragDist<6&&!trigger&&!ads&&e.pointerType!=='touch'&&e.button===0&&e.type==='pointerup')shoot()
-  }
-  if(e.type==='pointercancel'){trigger=ads=false;send(true)}
- }
- document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
  const pad=by('joystick')
  function stick(e){
   if(!pad.hasPointerCapture(e.pointerId))return
@@ -701,7 +668,7 @@ export async function game(socket,duel){
  }
  loaded=true
  setInterval(()=>{if(connected&&performance.now()-lastSent>38)send()},25)
- if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,fleet,clock,stats:()=>({me,near,players,mode,locked,connected,steps,aim})}
+ if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,fleet,clock,stats:()=>({me,near,players,mode,locked:pointer.locked,connected,steps,aim})}
  by('message').textContent='Entrando en la partida…'
  if(!duel)socket.connect()
  else if(socket.connected)socket.emit('duel:ready')
