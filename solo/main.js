@@ -414,6 +414,7 @@ async function game(){
  framePending=false
  if(!running)return
  if(!due(t)){schedule();return}
+ pointer.flush()
  let elapsed=Math.max(.001,(t-prev)*.001);prev=t;let dt=Math.min(.164,elapsed);time+=dt
  if(steps>3){
  avg=mix(avg,elapsed,.1)

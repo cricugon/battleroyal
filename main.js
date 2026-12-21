@@ -635,6 +635,7 @@ export async function game(socket,duel){
   const elapsed=Math.max(.001,(t-lastTick)*.001)
   lastTick=t
   const dt=Math.min(.145,elapsed)
+  pointer.flush()
   if(replay.active&&renderReplay(t))return
   if(active()){
    if(++steps>3)core.adapt(elapsed)

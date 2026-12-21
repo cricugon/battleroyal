@@ -114,6 +114,7 @@ test('La tablet puede pasar de apuntar con ratón a arrastrar con el dedo sin pa
  emit(canvas,'touchmove',{changedTouches:[{...finger,clientX:140}]})
  emit(canvas,'touchcancel',{changedTouches:[finger]})
  move(48,9)
+ pointer.flush()
  assert.equal(attempts,0)
  assert.deepEqual(state.turns,[[10,-1,false],[11,-3,true],[9,3,true],[6,1,false]])
  assert.deepEqual(state.buttons,[[2,true],[2,false]])
@@ -121,25 +122,30 @@ test('La tablet puede pasar de apuntar con ratón a arrastrar con el dedo sin pa
 })
 
 test('Tras reconectar el ratón, mousemove sigue funcionando aunque se interrumpa pointermove',()=>{
- const {doc,state,emit,move}=setup(true)
+ const {doc,state,emit,move,pointer}=setup(true)
  move(90,80)
  move(104,75)
  emit(doc,'mousemove',{clientX:104,clientY:75,movementX:14,movementY:-5})
+ pointer.flush()
  emit(doc,'mousemove',{clientX:107,clientY:83,movementX:0,movementY:0})
+ pointer.flush()
  move(112,82)
+ pointer.flush()
  assert.deepEqual(state.turns,[[14,-5,false],[3,8,false],[5,-1,false]])
 })
 
 test('El movimiento directo sin botones sigue girando y no suma dos veces las ráfagas agrupadas',()=>{
- const {doc,state,emit,move}=setup(true)
+ const {doc,state,emit,move,pointer}=setup(true)
  move(120,100)
  const sample={pointerType:'mouse',buttons:0,clientX:140,clientY:108,movementX:20,movementY:8}
  emit(doc,'pointerrawupdate',sample)
+ pointer.flush()
  assert.deepEqual(state.turns,[[20,8,false]])
  const batch={...sample,clientX:180,clientY:124,movementX:60,movementY:24}
  emit(doc,'pointermove',batch)
  emit(doc,'mousemove',batch)
  emit(doc,'pointerrawupdate',{...batch,movementX:40,movementY:16})
+ pointer.flush()
  assert.deepEqual(state.turns,[[20,8,false],[40,16,false]])
 })
 
@@ -177,7 +183,7 @@ test('Si solo hay movimiento al arrastrar, se activa el ratón al soltar y el pr
   const point={identifier:3,clientX:100,clientY:100}
   emit(canvas,'touchstart',{changedTouches:[point]})
   emit(canvas,'touchmove',{changedTouches:[{...point,clientX:75}]})
-  assert.deepEqual(state.turns,[[10,0,false],[12,-3,false],[18,-3,false],[-25,0,true]])
+  assert.deepEqual(state.turns,[[10,0,false],[30,-6,false],[-25,0,true]])
   assert.deepEqual(state.buttons,[[button,true],[button,false]])
   assert.equal(state.pauses,0)
   assert.equal(state.locks,1)
@@ -195,5 +201,88 @@ test('La activación manual se deshace si Chrome acepta la captura pero no enví
  assert.equal(state.pauses,0)
  move(15,30)
  move(22,33)
+ pointer.flush()
  assert.deepEqual(state.turns,[[7,3,false]])
+})
+
+test('Un ratón sin pulsar avanza aunque un canal vuelva al centro o use otro origen',()=>{
+ const {doc,pointer,state,emit}=tablet()
+ for(let i=0;i<7;i++){
+  const x=220+7*i
+  for(const type of ['pointerrawupdate','pointermove','mousemove']){
+   const pos=type==='pointerrawupdate'?(i%2?25:x+82):x
+   emit(doc,type,{pointerType:'mouse',buttons:0,clientX:pos,clientY:150,screenX:pos,screenY:150})
+  }
+  pointer.flush()
+ }
+ assert.deepEqual(state.turns,Array(6).fill([7,0,false]))
+})
+
+for(const rawOnly of [false,true])test('Con captura, el giro sin pulsar se mantiene aunque falle '+(rawOnly?'la pareja pointermove y mousemove':'el movimiento directo'),()=>{
+ const {doc,emit,state,pointer}=tablet()
+ pointer.activateMouse()
+ for(let i=0;i<6;i++){
+  for(const type of ['pointerrawupdate','pointermove','mousemove']){
+   const dx=(type==='pointerrawupdate')===rawOnly?6:(i%2?1:-1)
+   emit(doc,type,{pointerType:'mouse',buttons:0,movementX:dx,movementY:0})
+  }
+  pointer.flush()
+ }
+ assert.deepEqual(state.turns,Array(6).fill([6,0,false]))
+ emit(doc,'pointerdown',{pointerType:'touch'})
+ assert.equal(pointer.locked,false)
+})
+
+test('Alternar canales en cada fotograma no duplica el recorrido del ratón',()=>{
+ const {doc,emit,state,pointer}=tablet()
+ for(let i=0;i<7;i++){
+  const x=220+7*i+(i%2?82:0)
+  emit(doc,i%2?'pointerrawupdate':'pointermove',{pointerType:'mouse',buttons:0,screenX:x,screenY:10,movementX:i?7:0})
+  pointer.flush()
+ }
+ assert.deepEqual(state.turns,Array(6).fill([7,0,false]))
+})
+
+test('La oscilación de un píxel no valida la captura ni mueve la cámara',t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const {doc,emit,state,pointer}=tablet()
+ pointer.activateMouse()
+ for(let i=0;i<12;i++){
+  emit(doc,'pointerrawupdate',{pointerType:'mouse',buttons:0,movementX:i%2?1:-1})
+  pointer.flush()
+ }
+ t.mock.timers.tick(4000)
+ assert.deepEqual(state.turns,[])
+ assert.equal(pointer.locked,false)
+})
+
+test('Si todas las señales repiten un desplazamiento y su inverso se detiene el temblor y se libera el ratón',t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const {doc,emit,state,pointer}=tablet()
+ pointer.activateMouse()
+ for(let i=0;i<14;i++){
+  for(const type of ['pointerrawupdate','pointermove','mousemove']){
+   emit(doc,type,{pointerType:'mouse',buttons:0,clientX:240,clientY:100,
+    screenX:240,screenY:100,movementX:i%2?-7:7,movementY:i%2?4:-4})
+  }
+  pointer.flush()
+ }
+ assert.deepEqual(state.turns,[[7,-4,false],[-7,4,false]])
+ t.mock.timers.tick(4000)
+ assert.equal(pointer.locked,false)
+})
+
+test('Con captura y deltas a cero se aprovecha el desplazamiento de pantalla si está disponible',t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const {doc,emit,state,pointer}=tablet()
+ pointer.activateMouse()
+ for(let i=0;i<4;i++){
+  emit(doc,'pointermove',{pointerType:'mouse',buttons:0,screenX:55+5*i,screenY:14,movementX:0,movementY:0})
+  pointer.flush()
+ }
+ assert.deepEqual(state.turns,Array(3).fill([5,0,false]))
+ t.mock.timers.tick(4000)
+ assert.equal(pointer.locked,true)
+ emit(doc,'pointerdown',{pointerType:'touch'})
+ assert.equal(pointer.locked,false)
 })
