@@ -126,7 +126,12 @@ export function createDuelUI({start,leave,home}){
      <button id="duelHome">Volver al menú</button>
     </footer>
    </div>
-  </section>`)
+  </section>
+  <div id="duelActivity" hidden>
+   <div role="status" aria-atomic="true"><strong></strong><span></span></div>
+   <b role="timer" aria-label="Tiempo hasta la segunda comprobación"></b>
+   <small>Sin premios por inactividad</small>
+  </div>`)
  const hud=by('hud')
  hud.insertAdjacentHTML('beforeend',`
   <div id="duelHud" hidden>
@@ -137,9 +142,45 @@ export function createDuelUI({start,leave,home}){
  const waiting=by('duelQueue'),results=by('duelResult'),board=by('duelHud')
  const blue=by('duelBlue'),red=by('duelRed'),time=by('duelTime')
  const list=by('duelList'),begin=by('duelStart'),hint=by('duelHint')
- let timer,clearReward
+ const activity=by('duelActivity'),checkTime=activity.querySelector('b')
+ let timer,clearReward,activityTimer
+ function resetActivity(){
+  clearTimeout(activityTimer)
+  activity.hidden=true
+  activity.classList.remove('compact')
+  delete activity.dataset.stage
+ }
+ function activityNotice(report){
+  const previous=activity.dataset.stage
+  const stage=report?.stage??(previous==='warning'?'recovered':null)
+  if(!stage)return
+  // The server sends a fresh countdown with each score. Keep the timer
+  // outside the live region so a screen reader only announces changes.
+  const title=activity.querySelector('strong'),detail=activity.querySelector('span')
+  if(stage==='warning'){
+   text(checkTime,report.paused?'En pausa':Math.ceil(report.remaining/1000)+' s')
+   text(title,'Aviso 1 · '+(report.paused?'Inactividad':report.inactive+'/'+report.total+' inactivos'))
+  }
+  if(previous===stage)return
+  resetActivity()
+  activity.dataset.stage=stage
+  checkTime.hidden=stage!=='warning'
+  activity.hidden=false
+  if(stage==='warning'){
+   text(detail,'Si sigue así, no habrá skins ni monedas.')
+  }else if(stage==='blocked'){
+   text(title,'Aviso 2 · Inactividad')
+   text(detail,'Nadie recibirá cajas ni monedas.')
+   activityTimer=setTimeout(()=>activity.classList.add('compact'),9000)
+  }else{
+   text(title,'Aviso retirado')
+   text(detail,'Se ha recuperado la actividad.')
+   activityTimer=setTimeout(resetActivity,5000)
+  }
+ }
  function hide(){
   clearTimeout(timer)
+  resetActivity()
   clearReward?.()
   clearReward=null
   waiting.hidden=results.hidden=board.hidden=true
@@ -171,6 +212,7 @@ export function createDuelUI({start,leave,home}){
   text(blue,data.blue)
   text(red,data.red)
   text(time,two(Math.floor(seconds/60))+':'+two(seconds%60))
+  activityNotice(data.inactivity)
  }
  function finish(data,myId){
   hide()

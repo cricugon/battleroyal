@@ -51,6 +51,7 @@ class Room{
  score(now){
   const score={blue:0,red:0,remaining:Math.max(0,this.endsAt-now)}
   for(const p of this.members)score[p.team]+=p.kills
+  if(this.match.activity?.notice)score.inactivity=this.match.activity.notice
   return score
  }
  result(){
@@ -60,7 +61,8 @@ class Room{
    return {id,name,team,kills,deaths,bestStreak:this.match.history.bestStreak(p),
     connected:this.sockets.has(id),...(avatar&&{avatar})}
   }).sort(order)
-  return {blue,red,winner:blue===red?null:blue>red?'blue':'red',players}
+  return {blue,red,winner:blue===red?null:blue>red?'blue':'red',players,
+   ...(this.match.activity?.blocked&&{rewardsBlocked:true})}
  }
  players(includeAvatar=false){
   const all=this.id?this.match.online:[...this.match.players.values()]
@@ -87,7 +89,9 @@ class Room{
   if(m.version!==this.version){this.version=m.version;this.emit('loot',m.listLoot())}
   if(this.id){
    const seconds=Math.ceil((this.endsAt-now)/1000)
-   if(changed||this.seconds!==seconds){
+   const stage=m.activity?.notice?.stage
+   if(changed||this.seconds!==seconds||stage!==this.activityStage){
+    this.activityStage=stage
     this.seconds=seconds
     this.emit('duel:score',this.score(now))
    }

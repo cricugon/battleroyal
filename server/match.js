@@ -12,6 +12,7 @@ import {inBounds} from '../shared/perimeter.js'
 import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
+import {DuelActivity} from './duelActivity.js'
 
 const round=n=>Math.round(n*100)/100
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
@@ -128,8 +129,12 @@ export class Match{
   return items
  }
  refreshCoins(){
+  if(this.activity?.blocked)return
   const active=twoPerTeam(this.players.values())
-  if(active&&!this.coins)this.coins=new DuelCoins()
+  if(active&&!this.coins){
+   this.coins=new DuelCoins()
+   this.activity=new DuelActivity(this.now)
+  }
   if(this.coins&&this.coins.active!==active){
    this.coins.active=active
    this.version++
@@ -288,6 +293,7 @@ export class Match{
    l.count-=amount
    if(!l.count)l.respawn=this.now+(gun?43000:30000)
   }else if((l.count-=amount)<=0)this.loot.delete(id)
+  this.activity?.gear(p)
   this.version++;this.notice(p,item.name+(amount>1?' × '+amount:''))
  }
  consume(p,id,n){
@@ -314,6 +320,7 @@ export class Match{
    p.armor=item.value;p.plate=id==='plate'
   }else return
   this.consume(p,id,1);p.lastUse=this.now
+  this.activity?.engage(p)
   this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
  }
  action(p,v){
@@ -472,6 +479,7 @@ export class Match{
    if(!hit||impact.zone==='head')hitZone=impact.zone
    hit=true
   }
+  if(!held||hit)this.activity?.engage(p)
   this.traffic?.panic(p.x,p.z)
   const skin=p.equippedSkins[w.id]
   this.emit('shot',{id:p.id,weapon:w.id,...(skin&&{weaponSkin:skin}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
@@ -514,7 +522,7 @@ export class Match{
     const w=p.weapons[p.slot]
     if(w){
      const g=ITEMS[w.id],n=Math.min(p.bag[g.ammo]||0,g.mag-w.mag)
-     if(n){w.mag+=n;this.consume(p,g.ammo,n)}
+     if(n){w.mag+=n;this.consume(p,g.ammo,n);this.activity?.gear(p)}
     }
     p.reloadAt=0
    }
@@ -523,6 +531,15 @@ export class Match{
   }
   if(active.length)this.traffic?.step(dt,active)
   this.streaks?.step(this,dt)
+  if(this.coins){
+   this.activity.update(this.players.values(),now)
+   if(this.activity.blocked){
+    // Discard only coins carried or dropped during this duel.
+    for(const p of this.players.values())p.coins=0
+    this.coins=null
+    this.version++
+   }
+  }
   if(this.coins?.collect(active))this.version++
  }
  publicState(p,includeAvatar=false){

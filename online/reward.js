@@ -50,11 +50,12 @@ function oddsPanel(odds,winner,player){
   ${rows.join('')}</div>`
 }
 
-export function showReward(panel,{reward,rewardError,winner},player){
+export function showReward(panel,{reward,rewardError,winner,rewardsBlocked},player){
  const skin=getSkin(reward?.skinId)
  if(!skin){
   panel.innerHTML='<p></p>'
-  panel.firstChild.textContent=rewardError||reward?'No se pudo recuperar tu recompensa.'
+  panel.firstChild.textContent=rewardsBlocked?'Sin caja ni monedas para ningún jugador. La inactividad continuó tras el primer aviso.'
+   :rewardError||reward?'No se pudo recuperar tu recompensa.'
    :'Sin caja ni monedas. Deben seguir conectados al menos dos jugadores por equipo al terminar.'
   return null
  }

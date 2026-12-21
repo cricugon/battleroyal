@@ -116,6 +116,9 @@ function detail(m){
   }
   prize.style.setProperty('--case',tier.color)
   sheet.append(prize)
+ }else if(m.mode==='duel'&&m.rewardsBlocked===true){
+  sheet.append(node('p','histBlocked',node('strong','','Sin premios por inactividad'),
+   'La clasificación se mantiene. Ningún jugador recibió caja ni monedas.'))
  }
  if(m.ranking)sheet.append(heading('Clasificación final'),ranking(m))
  if(m.kills){

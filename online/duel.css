@@ -139,6 +139,59 @@
 #duelHud small{color:white;font-size:inherit}
 #duelHud b{color:white;font:24px/1 Heavy}
 #duelTime{align-self:center;text-align:center;min-width:3.25em;font:21px/1 Cond;letter-spacing:.035em}
+/* Use the town logo's space for the notice, clear of the compass and sights. */
+#duelActivity{
+ --signal:var(--accent);position:fixed;top:var(--gap);left:var(--gap);pointer-events:none;z-index:8;
+ display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;
+ width:min(298px,50vw - 130px - var(--gap) * 2);padding:7px 12px;
+ border:1px solid #ffffff36;border-left:4px solid var(--signal);border-radius:5px;
+ color:white;background:#08131df2;box-shadow:0 3px 12px #0003;font:14px/1.1 Barlow
+}
+#duelActivity[data-stage=blocked]{--signal:#ff928a}
+#duelActivity[data-stage=recovered]{--signal:#83ebbb}
+#duelActivity div{display:contents}
+#duelActivity :is(strong,small){color:var(--signal);font:16px/1 Cond;text-transform:uppercase;letter-spacing:.035em}
+#duelActivity b{
+ grid-column:2;grid-row:1;padding:2px 6px;border-radius:3px;
+ color:#101822;background:var(--signal);font:15px/1 Cond;font-variant-numeric:tabular-nums
+}
+#duelActivity span{grid-column:1/-1}
+#duelActivity small,#duelActivity.compact div{display:none}
+#duelActivity.compact{width:max-content}
+#duelActivity.compact small{display:block}
+body:has(#duelActivity:not([hidden])) #hud .brand{display:none}
+@media(max-width:1000px),(max-height:550px){
+ #duelActivity{font:12px/1.05 Cond;padding:3px 6px;gap:1px 4px}
+ #duelActivity :is(strong,small){font-size:14px;letter-spacing:0}
+ #duelActivity b{font-size:13px}
+}
+@media(max-width:700px),(max-height:550px){
+ #duelActivity{
+  top:calc(var(--gap) + 40px);width:min(195px,100vw - 162px);
+  font:11.5px/1 Cond;padding:2px 5px;border-left-width:3px
+ }
+ #duelActivity :is(strong,small){font-size:12px}
+ #duelActivity b{font-size:11px;padding:0 3px}
+ body:has(#duelActivity:not([hidden])) #conditions{display:none}
+}
+@media(max-width:600px) and (min-height:551px){
+ body:has(#duelActivity:not([hidden])) #hud #north{top:100px}
+}
+@media(pointer:coarse) and (max-height:550px){
+ body:has(#duelActivity:not([hidden])) #hud.duelActive #mapbtn{top:91px}
+}
+@media(pointer:coarse) and (max-width:479px) and (max-height:550px){
+ body:has(#duelActivity:not([hidden])) #hud #radar{max-width:68px}
+}
+@media(pointer:fine) and (max-width:600px) and (max-height:550px){
+ body:has(#duelActivity:not([hidden])) #hud #radar{max-width:84px}
+}
+@media(max-width:479px) and (max-height:550px){
+ body:has(#duelActivity:not([hidden])) #hud.duelActive #north{top:14px;left:53%;width:max(0px,100vw - 330px)}
+}
+body:is(.replaying,:has(#hud[hidden])) #duelActivity{
+ top:var(--gap);left:50%;transform:translateX(-50%)
+}
 @media(min-width:701px) and (min-height:551px){
  #hud.duelActive #north{top:calc(var(--gap) + 42px)}
  #hud.duelActive #protection{top:calc(var(--gap) + min(3.65vw,50px) + 48px)}

@@ -32,12 +32,14 @@ export class Streaks{
   if(type==='uav'&&p.uavs>0){
    if(this.uavUntil[team]>now)return match.notice(p,'Tu equipo ya tiene un UAV activo')
    p.uavs--
+   match.activity?.engage(p)
    this.uavUntil[team]=now+UAV_DURATION
   }
   if(type==='airstrike'&&p.airstrikes>0){
    if(!inBounds(x,z))return match.notice(p,'Objetivo fuera del mapa')
    if(this.strikes.some(s=>s.team===team&&s.at>now))return match.notice(p,'Ya hay un ataque aliado en camino')
    p.airstrikes--
+   match.activity?.engage(p)
    this.strikes.push({id:++this.serial,owner:p,life:p.life,team,x,z,y:floorY({x,z}),at:now+AIR_DELAY})
    match.notice(p,'Ataque aéreo en camino')
   }

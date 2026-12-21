@@ -169,6 +169,16 @@ Al cerrar un duelo con ese mínimo, cada jugador recibe **2 monedas por ganar o 
 
 Todos los que empaten en una categoría cobran su moneda. Si nadie logra bajas o rachas, no se conceden los premios correspondientes. Hace falta al menos una muerte para premiar a quien menos ha muerto. Puedes ganar hasta **6 monedas extra** además de las que conserves. La clasificación final y el historial muestran los premios de cada jugador. Solo tú ves el desglose de lo que has guardado en tu cuenta.
 
+### Avisos de inactividad en el duelo
+
+En los duelos con premios, si **al menos el 40 %** de los jugadores conectados acumula **75 segundos de juego efectivo** sin actividad suficiente, todos reciben un aviso. Son dos jugadores en un duelo de cuatro o de cinco, y cuatro en uno de ocho. Hay **60 segundos** para recuperar la actividad. Si la proporción baja del 40 %, el aviso se retira. Si vuelve a alcanzarse ese porcentaje, comienza un nuevo plazo completo.
+
+Puedes vigilar desde una posición fija. El servidor reconoce los barridos de cámara, los ajustes finos con visor, los disparos, el desplazamiento a pie o en coche y el uso de equipo o apoyos. Mantener la mira quieta, caminar contra una pared o mover un poco el joystick de vez en cuando no basta. El tiempo de reaparición y los cortes de conexión no suman inactividad. Cuando falta el mínimo de dos por equipo, se pausa la cuenta.
+
+Si se agota el plazo y la inactividad continúa, el **segundo aviso** anula las cajas y todas las monedas de ese duelo para ambos equipos, incluidas las recogidas y los premios de clasificación. Podéis terminar la partida y consultar su resultado en el historial. Conserváis todo lo ganado antes de este duelo.
+
+### Comprar cajas
+
 En el menú principal, pulsa **Tienda**, elige una caja y pulsa **Comprar y abrir**. Puedes consultar el saldo que te quedará antes de confirmar.
 
 | Caja | Monedas |

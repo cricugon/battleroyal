@@ -8,8 +8,8 @@ const pools=TIERS.map((_,tier)=>SKINS.filter(s=>s.tier===tier))
 
 // The final ranking also includes leavers. They cannot fill a team or
 // receive a reward. Only a completed team duel calls this function.
-export function eligiblePlayers({players}){
- return twoPerTeam(players)?players.filter(p=>p.connected):[]
+export function eligiblePlayers({players,rewardsBlocked}){
+ return !rewardsBlocked&&twoPerTeam(players)?players.filter(p=>p.connected):[]
 }
 
 // Annotate only the public snapshot. The carried coins and the box remain

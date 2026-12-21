@@ -40,6 +40,7 @@ export class MatchLog{
     name,team,kills,deaths,self:id===p.id,...(awards&&{awards,bestStreak})
    }))
    Object.assign(row,{blue,red,winner,ranking,rank:ranking.findIndex(r=>r.self)+1,playerCount:ranking.length})
+   if(result.rewardsBlocked)row.rewardsBlocked=true
    if(row.status==='finished')row.outcome=!winner?'draw':winner===p.team?'win':'loss'
   }
   this.save({...row,weaponKills:{...row.weaponKills},events:row.events.slice()})
