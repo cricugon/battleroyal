@@ -4,6 +4,7 @@ import {libraryGround,garden} from './libraryGround.js'
 import lots from './geo/lots.json'
 import closed from './geo/closed.json'
 import {nivelar} from './nivelar.js'
+import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress} from './churchGround.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
@@ -33,7 +34,7 @@ export function terrainY(x,z){
   return sportsGround(x,z,mix(18.41,near(x,z),clamp(edge/7)))
  }
  const t=clamp((Math.max(Math.abs(x-50),Math.abs(z+950))-540)/55);
- return sportsGround(x,z,nivelar(x,z,t===0?near(x,z):t===1?far(x,z):mix(near(x,z),far(x,z),t)))
+ return sportsGround(x,z,fairTerrain(x,z,nivelar(x,z,t===0?near(x,z):t===1?far(x,z):mix(near(x,z),far(x,z),t))))
 }
 const churchDatum=terrainY(...houses[12].pts[0])
 export function ground(x,z){
@@ -66,6 +67,10 @@ for(let [idx,h] of houses.entries()){
  const a=h.pts.map(p=>p[0]),b=h.pts.map(p=>p[1]);put(h,Math.min(...a),Math.min(...b),Math.max(...a),Math.max(...b))
 }
 put(grounds[9],71,-1106,109,-1058)
+for(const pts of [room,yard,annex,eastShed]){
+ const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
+ put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
+}
 export function barrier(a,b,r=.106){
  put({a,b,r},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
@@ -88,9 +93,12 @@ export function closestRoad(x,z,named=false){
 // Keep the recorded rural canopy. In the streets use the tree pits instead
 // of generating trunks every few metres regardless of doors or driveways.
 export const groveTrees=[]
-// Centres of four crowns fell on parcel boundaries. Offset their trunks
-// onto the planted side, clear of the masonry and the metal fence.
-const trunks={217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26]}
+// Several crowns straddle walls. Put their trunks on the planted side,
+// including the row between the pool lawn and the fairground.
+const trunks={
+ 132:[-130.58,-996.38],140:[-141.6,-997.06],168:[-155.78,-997.65],
+ 217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26]
+}
 for(let i=13;i<trees.length;i++){
  const [x,z]=trunks[i]||trees[i],r=trees[i][2]
  if(inSports(x,z,1.3)||x>48&&x<87&&z< -1090&&z> -1155||x>56&&x<110&&z> -1106&&z< -1057)continue
@@ -103,6 +111,30 @@ for(let i=13;i<trees.length;i++){
 // Street trees use 0 for deciduous, 1 for plum and 2 for the conifers
 // behind the pool gate. Keep their trunks in the shared collision list.
 for(const [x,z,r,kind] of streetTrees)groveTrees.push([x,z,r,kind!==2,kind===1])
+// Broadleaf trees between the darker conifers. Append after the other
+// groves to preserve the seeded branch shapes throughout the village.
+groveTrees.push(
+ [-161.74,-999.04,3.31,true,false],[-148.51,-997.51,3.91,true,false],
+ [-136.19,-998.39,3.69,true,false],[-122.06,-996.48,3.51,true,false],
+ [-115.82,-993.58,3.94,false,false],[-105.84,-995.22,3.55,true,false],
+ // The crowns overlap above the rear service fence and the approach.
+ // Keep the trunks behind the walls and off the public paths.
+ [-174.06,-1001.28,5.1,false],[-179.55,-997.17,5.4,true],[-181.92,-992.37,5.12,false],
+ [-183.48,-988.09,4.52,true],[-186.6,-983.21,5.92,false],[-189.8,-978.8,4.42,true],
+ [-191.81,-990.82,5.63,true],[-184.06,-995.53,4.88,false],[-176.65,-1004.91,4.1,true],
+ [-151.8,-996.17,4.71,false],[-159.02,-997.46,5.22,false],[-144.96,-996.22,4.47,true],
+ [-134.53,-994.91,4.28,false],[-118.87,-992.14,4.51,true],
+ [-143.07,-966.45,5.3,true],[-138.55,-965.43,5.82,true],[-133.73,-967.77,4.84,true],
+ [-129.68,-968.84,4.69,false],[-124.31,-970.38,4.51,true],[-120.01,-971.32,4.81,false],
+ [-113.95,-973.05,4.21,true],[-132.39,-959.44,4.31,true],[-145.12,-955.82,4.91,false],
+ // Clumps on both sides of the ring leave the two gates and the road open.
+ [-111.43,-975.04,4.68,false],[-108.39,-969.69,5.08,true],[-104.54,-974.16,4.27,true],
+ [-116.56,-963.67,4.18,false],[-123.44,-963.42,5.52,true],[-129.65,-963.59,4.95,true],
+ [-137.99,-960.71,5.34,false],[-145.17,-962.10,4.34,true],[-142.08,-950.88,4.82,true],
+ [-152.31,-948.58,4.81,false],[-157.39,-946.99,4.97,true],[-162.32,-945.33,4.65,true],
+ [-173.92,-948.68,4.71,false],[-179.86,-952.59,5.12,true],[-181.81,-959.43,5.29,false],
+ [-183.16,-966.06,5.62,true],[-185.67,-972.82,4.99,true],[-192.83,-969.27,5.09,false]
+)
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
 export const mapTrees=[...plazaTrees,...groveTrees]
@@ -113,10 +145,12 @@ export const places=[
  [126.65,-670,'Calle Mayor (sur)',.085,'pin'],[254,-808.77,'Calle Cubillico',1.31,'pin'],
  [67.32,-1079.22,'Av. del Ayuntamiento',-1.953,'pin'],[-168.32,-1018.78,'Pista polideportiva',-.361,'pin'],
  [53.5,-1116.6,'Biblioteca municipal',-1.101,'pin'],[-194.407,-1097.55,'Pista de tenis',-.981,'pin'],
- [-218.28,-1097.29,'Campo de fútbol',-.374,'pin']
+ [-218.28,-1097.29,'Campo de fútbol',-.374,'pin'],
+ [-136.75,-989.55,'Recinto ferial',1.64,'pin']
 ];
 export function street(x,z){
  if(pip(x,z,1,squares[0].pts))return squares[0].name
+ if(x< -106&&x> -182&&z< -969&&z> -1000&&inside(x,z,apron))return 'Recinto ferial'
  if(inSports(x,z,1.3)&&x< -145)return z> -1062?'Pista polideportiva':(x+210)*.815+(z+1126)*.58>21?'Pista de tenis':'Campo de fútbol'
  if(dist(x,z,...grounds[13].center)<26)return 'Piscina municipal'
  if(dist(x,z,...grounds[15].center)<24)return 'Plaza de toros'

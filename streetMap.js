@@ -1,5 +1,7 @@
 import {houses,squares,grounds,roads,places,mapTrees} from './world.js'
 import {allFences} from './shared/enclosures.js'
+import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
+import {fairBoundary} from './shared/fairWall.js'
 import lots from './geo/lots.json'
 import surfaces from './geo/roadSurface.json'
 import cubillico from './geo/cubillico.json'
@@ -20,6 +22,8 @@ const centres={
  0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,
  12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z]
 }
+// Use the fairground's arrival point in the lane so its pin clears both
+// the ring and the pool even at the multiplayer map's smaller scale.
 export const pins=places.map((p,i)=>centres[i]||p)
 
 export function path(g,points,fill,stroke,width=1,loop=true){
@@ -61,6 +65,13 @@ export function streetMap(g,x,z,size){
   if(!r.tunnel)path(g,r.pts,null,dirt?'#ac977d':'#ddd8ca',dirt?3.2:2.55,false)
  }
  for(const [outline,color] of surfaceLayers){g.fillStyle=color;g.fill(outline)}
+ if(near(...eye)){
+  path(g,apron,'#c9bdae')
+  for(const outline of [canopy,yard,annex,eastShed])path(g,outline,'#868c94','#243c56',.8)
+  dot(g,...eye,eyeRadius,'#79babf','#354454',.56)
+  path(g,laneWall,null,'#8c8a7f',.57,false)
+  path(g,fairBoundary,null,'#f8c644',.82,false)
+ }
  for(const r of roads)if(r.type==='trunk')path(g,r.pts,null,'#edaf54',9.5,false)
  for(const r of roads)if(r.tunnel){
   g.setLineDash([2,1.4]);path(g,r.pts,null,'#514c46',2.45,false);g.setLineDash([])

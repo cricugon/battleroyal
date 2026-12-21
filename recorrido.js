@@ -1,6 +1,8 @@
 import {locations,viewpoint} from './shared/views.js'
 import {municipalStreets} from './streetNames.js'
 import {allFences} from './shared/enclosures.js'
+import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
+import {fairBoundary} from './shared/fairWall.js'
 import trees from './geo/streetTrees.json'
 import walks from './geo/sidewalks.json'
 
@@ -52,6 +54,12 @@ function draw(){
   else{g.fillStyle=color;g.fill()}
  }
  for(const r of roads)path(r.pts,r.type==='trunk'?'#cfa973':'#fffdf3',r.type==='trunk'?9:r.type==='track'?3:5.7)
+ g.fillStyle='#ddc09a';g.beginPath();g.arc(-164,-965.08,14.65,0,Math.PI*2);g.fill()
+ path(apron,'#fffdf3')
+ path(canopy,'#8895a4')
+ g.fillStyle='#70b9bc';g.beginPath();g.arc(...eye,eyeRadius,0,Math.PI*2);g.fill()
+ path(laneWall,'#785647',.5)
+ path(fairBoundary,'#dca62a',.77)
  if(zoom>=3){
   for(const [x,z,a,b] of walks)path([[x,z],[a,b]],'#bb9584',1.25)
   for(const q of allFences)path(q.pts,'#785647',.5)
@@ -76,7 +84,9 @@ function update(){
  const {lat,lng,heading}=current,loc=lat+','+lng
  by('number').textContent=(select.selectedIndex+1)+' / '+locations.length
  by('coord').textContent=loc.replace(',',', ')+' · '+heading+'°'
- by('note').textContent=missing.has(id)?'Sin imagen útil en la revisión. Para este punto se usó la ortofoto del IGN.':
+ by('note').textContent=['ferial','casetas','toros'].includes(id)?
+  'Esta zona se recreó con fotos del recinto y la vista aérea. Street View puede situarte en la carretera.':
+  missing.has(id)?'Sin imagen útil en la revisión. Para este punto se usó la ortofoto del IGN.':
   nearby.has(i)?'Street View puede mostrar una vía cercana. Comprueba el cruce en la vista aérea.':
   'Abre las dos vistas para comparar el entorno desde la misma orientación.'
  by('game').href='individual.html?vista='+encodeURIComponent(id)+'&lado='+side

@@ -6,6 +6,7 @@ import {grassMap,gravelMap,sandMap,cracked,tarmac,cobbles,asphaltNormal} from '.
 import {contact,rolling,groundNoise,smoothSeams} from './terrain/groundDetail.js'
 import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
+import {apron} from './shared/fair.js'
 import {stairCut} from './shared/tunnel.js'
 import {libraryMask} from './libraryGround.js'
 import {terrainY,meshHeight,reliefCell,roads,grounds,squares} from './world.js'
@@ -56,6 +57,7 @@ function scape(g,w,h){
  path([[85,-841],[91,-845],[99,-842],[98,-832],[91,-831],[87,-835]],0,'#bf0000')
  path([[91.81,-835.46],[94.39,-844.74],[97.65,-844.15],[95.09,-834.12]],0,'#ff0000')
  for(let q of squares){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
+ path(apron,0,'#b80000')
  contact(g)
 }
 function parcels(g,w,h){
@@ -73,6 +75,7 @@ function parcels(g,w,h){
   g.stroke()
  }
  streetSurfaces(g,'#000000',inks.gravel)
+ path(apron);g.fillStyle='#000000';g.fill()
  path(roads[47].pts)
  g.lineWidth=3.45;g.strokeStyle=inks.gravel;g.stroke()
  rolling(g)

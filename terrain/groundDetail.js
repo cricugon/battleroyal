@@ -1,5 +1,7 @@
 import {houses,mapTrees,roads,prng} from '../world.js'
 import {allFences} from '../shared/enclosures.js'
+import {fairBoundary} from '../shared/fairWall.js'
+import {platform,laneWall,room,rail} from '../shared/fair.js'
 import {containerSolids} from '../shared/containers.js'
 import cubillico from '../geo/cubillico.json'
 import lamps from '../geo/streetLamps.json'
@@ -26,6 +28,10 @@ export function contact(g){
   stroke(g,loop,.44,.47)
  }
  for(const {pts} of allFences)stroke(g,pts,.85,.39)
+ for(const line of [fairBoundary,laneWall,rail,platform,[...room,room[0]]]){
+  stroke(g,line,1.9,.13)
+  stroke(g,line,.65,.31)
+ }
  for(const [x,z,X,Z] of cubillico.walls)stroke(g,[[x,z],[X,Z]],.72,.35)
  for(const [x,z,X,Z] of walks)stroke(g,[[x,z],[X,Z]],.49,.31)
  function spot(x,z,r,alpha){

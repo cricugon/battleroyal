@@ -3,6 +3,8 @@ import {fenceSegments} from './enclosures.js'
 import {containerSolids} from './containers.js'
 import {guardrailSegments} from './guardrail.js'
 import {forecourtSteps} from './forecourt.js'
+import {fairWallObstacles} from './fairWall.js'
+import {fairObstacles} from './fair.js'
 import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
 import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight} from './tunnel.js'
 import {churchPanels} from '../churchGround.js'
@@ -102,6 +104,13 @@ export function installObstacles(){
   forecourtSteps(meshHeight,points=>quad(...points.flat()))
   tunnelPanels(points=>quad(...points.flat()))
   churchPanels(points=>quad(...points.flat()),terrainY)
+  // The fairground shares its geometry with the client in world metres.
+  const fair={barrier,solid,ground,face(points){
+    if(points.length===3)tri(...points.flat())
+    else quad(...points.flat())
+  }}
+  fairWallObstacles(fair)
+  fairObstacles(fair)
   // Coordinates stored in cm with three or four (x,y,z) vertices per face.
   for(const face of obstacles.mesh){
     const p=face.map(v=>v*.01)

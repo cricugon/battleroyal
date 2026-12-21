@@ -19,9 +19,21 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 | [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
 | [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
 
+### Del recinto ferial al ruedo
+
+En individual, pulsa **M** y elige **17 · Recinto ferial**. En multijugador, el mismo punto sirve de referencia en el mapa. Las tres vistas siguientes se pueden abrir también en `/recorrido.html` desde **Lugares destacados**.
+
+| Vista directa en individual | Qué se ve |
+|---|---|
+| `/individual.html?vista=ferial` | Paso entre el porche curvo y el muro amarillo con malla que da al césped de la piscina |
+| `/individual.html?vista=casetas` | Rampa, barandilla azul, casetas numeradas y acceso a los toriles al fondo |
+| `/individual.html?vista=toros` | Callejón de entrada, torre redonda y puerta abierta hacia el ruedo |
+
+El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela de la piscina. Se conservaron las dimensiones del mapa, el ruedo y los vasos de la piscina. La planta se ajustó con la vista aérea y los acabados con las fotografías aportadas del recinto. Para el lucernario se siguió la cubierta translúcida que muestran las fotos de la obra terminada. Las alturas son estimaciones y los carteles de fiestas son recreaciones. No se ha confirmado la cobertura de Street View dentro del ferial.
+
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras siete vistas destacadas. Se revisaron dos direcciones laterales por punto con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras diez vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

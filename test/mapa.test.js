@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import map from '../tools/mapa.cjs'
+import {ring,rampStart,rampEnd,shadePoint,tower} from '../shared/fair.js'
+import {fairBoundary,fairLayout} from '../shared/fairWall.js'
 import {inBounds} from '../shared/perimeter.js'
 import {forecourtPoint} from '../shared/forecourt.js'
 import {stopPoint} from '../shared/shelter.js'
@@ -79,4 +82,125 @@ test('El recorrido abre puntos válidos, con el mismo rumbo en el mapa y la cám
   }
  }
  assert.equal(map.viewpoint('desconocido'),null)
+})
+
+// Walk the measured routes in both directions. Check the actual position
+// after every step so sliding around a misplaced collider cannot mask it.
+function walk(route){
+ for(const path of [route,[...route].reverse()]){
+  const p={x:path[0][0],z:path[0][1]}
+  assert.ok(map.canMove(p,p.x,p.z))
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[X,Z]=path[i]
+   const n=Math.ceil(Math.hypot(X-x,Z-z)/.1)
+   for(let j=1;j<=n;j++){
+    const a=x+(X-x)*j/n,b=z+(Z-z)*j/n,y=map.floorY(p)
+    map.moveStep(p,a-p.x,b-p.z)
+    assert.ok(Math.hypot(a-p.x,b-p.z)<.001,'Paso obstruido en '+a+', '+b)
+    assert.ok(Math.abs(map.floorY(p)-y)<.12,'Desnivel brusco en '+a+', '+b)
+   }
+  }
+ }
+}
+
+test('El ferial sigue la parcela de la piscina y conserva el centro del ruedo',()=>{
+ const {grounds}=JSON.parse(readFileSync(new URL('../data.json',import.meta.url),'utf8'))
+ assert.deepEqual(grounds[13].center,[-124.89,-1031.29])
+ assert.deepEqual(fairBoundary,grounds[14].pts.slice(13,17).reverse())
+ assert.deepEqual(ring(0,0),grounds[15].center)
+ const [x,z,name,yaw]=map.places[16],view=map.viewpoint('ferial','frente')
+ assert.equal(name,'Recinto ferial')
+ assert.deepEqual([x,z],[view.x,view.z])
+ assert.ok(Math.abs(yaw-view.yaw-2*Math.PI)<.001)
+ for(const id of ['ferial','casetas','toros']){
+  const {x,z}=map.viewpoint(id,'frente')
+  assert.deepEqual(map.freePosition(x,z),[x,z])
+ }
+})
+
+test('La calle del ferial enlaza con las dos puertas de la plaza de toros',()=>{
+ walk([[-119,-977],[-136,-971.82],[-143.25,-969.62],[-149.766,-968.894],
+  [-163,-965],[-166.875,-950.627],[-168.28,-943.62]])
+
+ // The eastern gate is open below the lintel.
+ const [x,z]=[-143.25,-969.62],dx=-163-x,dz=-965-z,d=Math.hypot(dx,dz)
+ const shoot=h=>map.rayLimit(x,map.ground(-163,-965)+h,z,dx/d,0,dz/d,d)
+ assert.equal(shoot(1.65),d)
+ const hit=shoot(2.9)
+ assert.ok(hit>6&&hit<6.6)
+})
+
+test('Se puede recorrer la explanada del ferial y entrar bajo el porche',()=>{
+ walk([[-119,-977],[-127,-980],[-130,-988],[-141,-991],[-156,-992],[-171,-993]])
+ walk([[-145.8,-991],[-145.8,-985]])
+ const ceiling=(x,z)=>{
+  const y=map.floorY({x,z})+1.6
+  return y+map.rayLimit(x,y,z,0,1,0,6)
+ }
+ assert.ok(Math.abs(ceiling(-143,-984)-23.18)<.02)
+ assert.ok(Math.abs(ceiling(-145.8,-985)-23.79)<.02)
+ const [x,y,z]=shadePoint(.5,.5)
+ assert.ok(map.canMove({},x,z))
+ assert.ok(Math.abs(ceiling(x,z)-y)<.02)
+ assert.ok(Math.abs(30-map.rayLimit(tower[0],30,tower[1],0,-1,0,9)-26.99)<.02)
+})
+
+test('La rampa rodea las gradas y llega hasta el lucernario sin saltos',()=>{
+ const ramp=Array.from({length:11},(_,i)=>ring(rampEnd-(rampEnd-rampStart)*i/10,25.6))
+ walk([[-151.5,-991],ring(.467,27),ring(.467,25.9),...ramp,ring(.067,22.8),ring(.24,22.8),
+  ring(.438,22.8),[-150,-985],[-145.8,-985]])
+ walk([ring(.38,25.6),ring(.38,23.5)])
+ walk([[-169.91,-983.8],[-169.91,-986.6]])
+ const levels=ramp.map(([x,z])=>{
+  const y=map.floorY({x,z})
+  assert.ok(Math.abs(map.rayLimit(x,y+1,z,0,-1,0,2)-1)<.03,'Impacto bajo la rampa')
+  return y
+ })
+ assert.ok(levels.at(-1)-levels[0]>.38)
+ for(let i=1;i<levels.length;i++)assert.ok(levels[i]>=levels[i-1])
+})
+
+test('El frente de las barracas detiene el paso y los disparos bajo el porche',()=>{
+ for(const x of [-144,-140]){
+  const p={x,z:-984},y=map.floorY(p)+1.6
+  assert.ok(map.canMove(p,x,p.z))
+  const hit=map.rayLimit(x,y,p.z,0,0,1,6)
+  assert.ok(hit>2&&hit<4)
+  map.moveStep(p,0,6)
+  const gap=-984+hit-p.z
+  assert.ok(gap>.32&&gap<.65)
+  assert.ok(!map.canMove(p,x,-979))
+ }
+})
+
+test('Los anexos cerrados no admiten apariciones en su interior',()=>{
+ for(const [x,z] of [[-180,-979],[-175,-983],[-122,-987],[-140,-979]]){
+  assert.ok(!map.canMove({},x,z))
+  const [a,b]=map.freePosition(x,z)
+  assert.ok(map.canMove({},a,b)&&Math.hypot(x-a,z-b)<6)
+  const roof=26-map.rayLimit(x,26,z,0,-1,0,9)
+  assert.ok(roof>22&&roof<24)
+ }
+})
+
+test('El murete, la malla y el portón cierran el paso hasta su altura real',()=>{
+ const {bays,posts}=fairLayout(map.ground)
+ assert.ok(bays.some(b=>b.gate)&&bays.some(b=>!b.gate))
+ for(const {start:a,end:b,gate,dx,dz} of bays){
+  // Approach from the pool to avoid the shed next to the eastern span.
+  const x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=map.ground(x,z)
+  const p={x:x+dz,z:z-dx}
+  assert.ok(map.canMove(p,p.x,p.z))
+  const shoot=h=>map.rayLimit(p.x,y+h,p.z,-dz,0,dx,1.2)
+  assert.ok(Math.abs(shoot(.4)-(gate?1:.877))<.01)
+  assert.ok(Math.abs(shoot(1.65)-1)<.01)
+  assert.equal(shoot(2.45),1.2)
+  map.moveStep(p,-2*dz,2*dx)
+  const distance=(p.x-x)*dz-(p.z-z)*dx
+  assert.ok(distance>.32&&distance<.6,'Colisión incorrecta en '+x+', '+z)
+ }
+ for(const {x,y,z} of posts){
+  const height=3-map.rayLimit(x,y+3,z,0,-1,0,4)
+  assert.ok(Math.abs(height-2.22)<.01)
+ }
 })

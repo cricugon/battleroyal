@@ -1,7 +1,8 @@
 import walks from './geo/sidewalks.json'
 import {schoolParcel} from './schoolGround.js'
 import {forecourtRise} from './shared/forecourt.js'
-import {clamp,meshHeight,ground,mix} from './world.js'
+import {platform,slab,rampHeight,rampInner,rampOuter,rampEnd,rail} from './shared/fair.js'
+import {clamp,meshHeight,ground,mix,inside,lineDist} from './world.js'
 // Only the raised strips define a kerb, including the dropped entrances.
 // Store short lists for a 12 m neighbourhood for foot traffic and the camera.
 const bins=new Map(),cell=v=>Math.floor(v/12)
@@ -16,7 +17,30 @@ for(let [x,z,u,v,width,,gate] of [...walks,[...A,...F,1.344,1,2],[...F,...E,1.21
    bins.get(k).push(data)
   }
 }
+// Interpolate across the two treads and around their end caps. Crossing
+// the raised kerb from the ramp also needs a continuous camera height.
+function fairFloor(x,z){
+ if(x< -171||x> -129||z< -993||z> -977)return
+ if(inside(x,z,platform))return slab
+ let gap=.68
+ for(let i=0,j=platform.length-1;i<platform.length;j=i++){
+  const a=platform[j],b=platform[i]
+  if(x<Math.min(a[0],b[0])-gap||x>Math.max(a[0],b[0])+gap||
+     z<Math.min(a[1],b[1])-gap||z>Math.max(a[1],b[1])+gap)continue
+  gap=Math.min(gap,lineDist(x,z,a,b))
+ }
+ let y=ground(x,z)
+ if(x>=-164){
+  const a=Math.atan2(x+164,-965.08-z),r=Math.hypot(x+164,z+965.08)
+  if(a<rampEnd&&r>rampInner-.08&&r<rampOuter)y=rampHeight(a)
+ }else if(Math.hypot(x+164,z-rail[0][1])<rampOuter-19.60){
+  y=mix(y,rampHeight(0),clamp((rail[0][1]-z)/.68))
+ }
+ return mix(slab,y,gap/.68)
+}
 export function walkingY(x,z){
+ const raised=fairFloor(x,z)
+ if(raised!==undefined)return raised
  const strips=bins.get(cell(x)*1e4+cell(z)),natural=ground(x,z)
  const rise=forecourtRise(x,z)
  if(rise)return meshHeight(x,z)+.017+rise
