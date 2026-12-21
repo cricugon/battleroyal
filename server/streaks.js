@@ -70,12 +70,13 @@ export class Streaks{
  }
  state(now){
   const strikes=this.strikes.map(({id,x,y,z,at,team})=>({id,x,y,z,team,remaining:at-now}))
-  const packs=[],dogs=[]
+  const packs=[],dogs=[],fallen=[]
   for(const pack of this.packs.values()){
    packs.push({team:pack.team,remaining:pack.endsAt-now})
+   for(const [id,until] of pack.fallen)if(until>now)fallen.push(id)
    for(const d of pack.dogs)dogs.push({id:d.id,team:d.team,x:round(d.x),y:round(d.y),z:round(d.z),
     yaw:round(d.yaw),bite:d.biteAt?Math.max(0,400-(now-d.biteAt)):0})
   }
-  return {strikes,packs,dogs}
+  return {strikes,packs,dogs,fallen}
  }
 }

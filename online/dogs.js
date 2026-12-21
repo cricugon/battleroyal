@@ -214,7 +214,7 @@ function dog(target,geometry,material,contact){
  group.position.set(target.x,target.y,target.z)
  group.rotation.y=target.yaw
  return {group,mesh,bones,shadow,target,phase,speed:0,vx:0,vz:0,age:phase*8,stamp:phase*8,
-  bite:0,turn:0,down:0,lastPose:-1,
+  bite:0,turn:0,down:0,retiring:0,lastPose:-1,
   side:seed%2?1:-1}
 }
 
@@ -254,7 +254,7 @@ function animate(a,dt,p){
  // Allow up to one 50 ms packet of travel while closing the gap. This
  // limits aim error against a crossing dog if a snapshot arrives late.
  // A bite or fall stops extrapolation immediately.
- const lead=a.down||a.bite?0:min(.05,a.age-a.stamp+.02)
+ const lead=a.down||a.retiring||a.bite?0:min(.05,a.age-a.stamp+.02)
  const dx=(t.x+lead*a.vx-pos.x)*k,dz=(t.z+lead*a.vz-pos.z)*k
  const travel=hypot(dx,dz)
  const diff=t.yaw-group.rotation.y
@@ -272,8 +272,8 @@ function animate(a,dt,p){
  const run=smoothstep(a.speed,1.9,4.7)
  const meters=lerp(1.19,2.26,run)
  a.phase=(a.phase+travel/meters)%1
- mesh.castShadow=distance<45
- shadow.visible=distance<33
+ mesh.castShadow=distance<45&&!a.retiring
+ shadow.visible=distance<33&&!a.retiring
  if(distance>38&&a.age-a.lastPose<(distance>90?.12:.055))return
  a.lastPose=a.age
  const fall=smoothstep(a.down,0,.38)
@@ -295,8 +295,12 @@ function animate(a,dt,p){
 
 export function createDogs(scene){
  const active=new Map()
+ // Reuse a handful of opacity levels for every wave. The active pack keeps
+ // its single opaque material, including when both teams have dogs running.
+ const fade=[]
+ const retreat=.18
  let geometry,material,contact
- function sync(list){
+ function sync(list,fallen){
   if(!list.length&&!active.size)return
   if(list.length&&!geometry){
    geometry=shepherd()
@@ -319,9 +323,15 @@ export function createDogs(scene){
    }
    a.target=t
    a.bite=clamp((t.bite||0)*.001,0,.4)
-   a.down=0
+   a.down=a.retiring=0
+   a.mesh.material=material
   }
-  for(const [id,a] of active)if(!seen.has(id)&&!a.down)a.down=.001
+  for(const [id,a] of active)if(!seen.has(id)&&!a.down&&!a.retiring){
+   // Older servers only reported the live list. Now only a confirmed hit
+   // rolls a dog onto its side. A patrol rotating out fades where it was.
+   if(fallen===undefined||fallen.includes(id))a.down=.001
+   else a.retiring=.001
+  }
  }
  function remove(id,a){
   scene.remove(a.group)
@@ -334,6 +344,16 @@ export function createDogs(scene){
    if(a.down){
     a.down+=dt
     if(a.down>=1.27){remove(id,a);continue}
+   }else if(a.retiring){
+    a.retiring+=dt
+    if(a.retiring>=retreat){remove(id,a);continue}
+    const level=Math.floor(8*a.retiring/retreat)
+    if(!fade[level]){
+     fade[level]=material.clone()
+     fade[level].transparent=true
+     fade[level].opacity=1-(level+.5)/8
+    }
+    a.mesh.material=fade[level]
    }
    animate(a,dt,p)
   }

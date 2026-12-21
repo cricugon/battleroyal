@@ -118,7 +118,7 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
  }
  function sync({me,support,serverTime}){
   const {strikes,packs,dogs:animals}=support
-  air.sync(strikes);dogs.sync(animals)
+  air.sync(strikes);dogs.sync(animals,support.fallen)
   sound.sync(support,me)
   danger(me,strikes)
   const friendly=packs.find(v=>v.team===me.team),enemy=packs.find(v=>v.team!==me.team)

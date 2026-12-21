@@ -146,8 +146,9 @@ test('A las 7 bajas sale una jauría. Abatir un perro enemigo no suma bajas huma
  teleport(d)
  advance(25)
  const pack=m.streaks.packs.get(a.team)
- assert.ok(pack.dogs.length>=4)
- const dog=pack.dogs[0]
+ const dog=pack.dogs.find(v=>v.target===d.id)
+ assert.ok(dog)
+ assert.ok(!pack.dogs.some(v=>v.target===c.id))
  teleport(dog,0,-3)
  d.weapons[0]={id:'pistol',mag:10}
  m.action(d,{type:'fire',yaw:0,pitch:-.35})
@@ -156,6 +157,8 @@ test('A las 7 bajas sale una jauría. Abatir un perro enemigo no suma bajas huma
  assert.equal(d.streak,0)
  assert.ok(!pack.dogs.includes(dog))
  assert.ok(!m.streaks.state(m.now).dogs.some(v=>v.id===dog.id))
+ assert.deepEqual(m.streaks.state(m.now).fallen,[dog.id])
+ assert.deepEqual(m.streaks.state(m.now+1001).fallen,[])
  assert.equal(c.dead,true)
  advance(DOG_DURATION-25)
  assert.equal(m.streaks.packs.size,0)

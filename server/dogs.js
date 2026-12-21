@@ -4,7 +4,6 @@ import {DOG_DURATION} from '../shared/streaks.js'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const between=(lo,hi)=>lo+Math.random()*(hi-lo)
 const heading=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z)
-const turn=Math.PI*2
 let serial=0
 
 // Test at muzzle height, including the vertical separation of the two
@@ -19,23 +18,44 @@ function reachable(dog,target){
   canMove(dog,(dog.x+target.x)/2,(dog.z+target.z)/2)
 }
 
-function origin(target,players,dogs,spawns){
- const valid=p=>canMove(p,p.x,p.z)&&players.every(q=>distance(p,q)>=14)&&dogs.every(q=>distance(p,q)>=4)
- if(target){
-  // Try different sides of the street, favouring an unobstructed approach.
-  const start=between(0,turn)
-  for(let i=0;i<20;i++){
-   const a=start+i*2.4,r=between(17,26)
-   const p={x:target.x+r*Math.sin(a),z:target.z+r*Math.cos(a)}
-   if(!valid(p))continue
-   p.y=floorY(p)
-   if(visible(p,target))return p
+// Search outwards from a player, not from the global player spawn list.
+// A clear sight line alone would allow spawning across a low wall. Sample
+// the whole approach too, including the correct level of the underpass.
+function leg(from,angle,r){
+ const dx=-Math.sin(angle)*r,dz=-Math.cos(angle)*r
+ const p={x:from.x+dx,z:from.z+dz,tunnel:!!from.tunnel}
+ if(!canMove(p,p.x,p.z))return
+ const steps=Math.ceil(r/.48)
+ for(let i=1;i<steps;i++){
+  if(!canMove(p,from.x+dx*i/steps,from.z+dz*i/steps))return
+ }
+ p.y=floorY(p)
+ if(visible(p,from))return p
+}
+
+const ahead=[0,.29,-.29,.57,-.57]
+function origin(anchor,players,dogs,flank){
+ const clear=p=>players.every(q=>distance(p,q)>=11)&&dogs.every(q=>distance(p,q)>=3)
+ // Try the player's field of view first, then both directions along narrow
+ // streets. The second dog comes from another angle and starts a bit later.
+ const start=(anchor.yaw||0)+between(-.18,.18)+(flank?Math.PI:0)
+ const bends=[]
+ for(let i=0;i<36;i++){
+  const angle=start+(ahead[i]??(i-ahead.length+1)*2.4)
+  const p=leg(anchor,angle,i<20?between(14,20):between(11.5,17))
+  if(p&&clear(p))return p
+  if(i<14&&bends.length<3){
+   const corner=leg(anchor,angle,between(7,10))
+   if(corner)bends.push({corner,angle})
   }
  }
- const start=Math.floor(Math.random()*spawns.length)
- for(let i=0;i<spawns.length;i++){
-  const p=spawns[(start+i)%spawns.length]
-  if(valid(p))return {x:p.x,y:floorY(p),z:p.z}
+ // Around a corner, keep the last stretch in sight of the player. If the
+ // street is blocked, try again next wave instead of sending a distant dog.
+ for(const {corner,angle} of bends){
+  for(const turn of [1.55,-1.55,.8,-.8,0]){
+   const p=leg(corner,angle+turn,between(8,13))
+   if(p&&distance(p,anchor)>=12&&clear(p))return {...p,corner}
+  }
  }
 }
 
@@ -87,78 +107,136 @@ function run(dog,target,now,dt){
  dog.speed=dt>0?Math.hypot(dog.x-x,dog.z-z)/dt:0
 }
 
+// Stagger arrivals. A respawn takes 5 s plus up to 7 s of protection,
+// so the second pass in a 30 s duel reward has little time to get there.
+const waveTime=600
+const active=p=>p&&p.connected&&!p.dead
+const huntable=(p,team,now)=>active(p)&&p.team!==team&&p.shieldUntil<=now+waveTime
+
+function release(dog,now){
+ // Run past the victim after a bite, or leave combat if the route closed.
+ dog.target=undefined
+ dog.corner=dog.pass=null
+ dog.skirtUntil=0
+ dog.retireAt=now+2500
+}
+
 export class Pack{
  constructor(team,owner,now){
   this.team=team
   this.owner=owner
   this.life=owner.life
   this.endsAt=now+DOG_DURATION
-  this.nextWave=now
+  this.nextWave=this.now=now
   this.dogs=[]
   this.bites=new Map()
+  this.fallen=new Map()
+  this.nextAttack=new Map()
+  this.patrol=0
  }
  kill(dog){
   const i=this.dogs.indexOf(dog)
   if(i<0)return false
   this.dogs.splice(i,1)
   dog.dead=true
+  this.fallen.set(dog.id,this.now+1000)
+  // Shooting a pursuer buys time before its replacement can set off.
+  if(dog.target!==undefined)this.nextAttack.set(dog.target,this.now+1800)
   return true
  }
  pursuing(id){
   return this.dogs.reduce((n,d)=>n+Number(d.target===id),0)
  }
- wave(match,enemies){
-  const {now,spawns}=match,players=[]
-  let opponents=0
-  for(const p of match.players.values()){
-   if(!p.connected)continue
-   if(!p.dead)players.push(p)
-   if(p.team!==this.team)opponents++
+ send(anchor,players,hunt,flank){
+  const pos=origin(anchor,players,this.dogs,flank)
+  if(!pos)return false
+  const now=this.now,yaw=heading(pos,pos.corner||anchor)
+  const dog={...pos,id:'d'+(++serial).toString(36),team:this.team,
+   yaw,heading:yaw,speed:0,pace:between(7.7,8.5),side:Math.random()<.5?1:-1,
+   steerAt:now,skirtUntil:0,biteAt:0,retireAt:now+between(5200,6800)}
+  if(hunt){
+   dog.target=anchor.id
+   dog.reactAt=Math.max(now+1600,anchor.shieldUntil+1500)
+   dog.best=distance(pos,anchor)
+   dog.progressAt=now
+  }else{
+   // A pass is a fixed point on the street. Never track a teammate or a
+   // shielded player's movements just to make the patrol visible.
+   const offset=dog.side*1.35
+   const x=anchor.x+Math.cos(yaw)*offset,z=anchor.z-Math.sin(yaw)*offset
+   dog.pass=canMove(anchor,x,z)?{x,y:anchor.y,z}:{x:anchor.x,y:anchor.y,z:anchor.z}
   }
-  // Keep patrols near combat. In a 1v1 the last victim can spend 5 s dead
-  // plus 7 s shielded, so idle patrols rotate after that grace period.
-  this.dogs=this.dogs.filter(d=>now<d.retireAt||players.some(p=>distance(d,p)<18))
-  const limit=Math.min(9,3+Math.max(1,Math.ceil(opponents/2)))
-  while(this.dogs.length<limit){
-   const choices=enemies.filter(p=>this.pursuing(p.id)<2)
-   const fresh=choices.filter(p=>!this.pursuing(p.id))
-   const pool=fresh.length?fresh:choices
-   const p=pool[Math.floor(Math.random()*pool.length)]
-   const pos=origin(p,players,this.dogs,spawns)
-   if(!pos)break
-   const target=p&&distance(pos,p)<45?p:null
-   const yaw=target?heading(pos,target):between(0,turn)
-   this.dogs.push({...pos,id:'d'+(++serial).toString(36),team:this.team,
-    yaw,heading:yaw,speed:0,pace:between(7.7,8.5),side:Math.random()<.5?1:-1,
-    steerAt:now,reactAt:now,skirtUntil:0,retireAt:now+(target?between(7500,11500):12000),biteAt:0,target:target?.id})
+  this.dogs.push(dog)
+  return true
+ }
+ wave(players){
+  const now=this.now
+  this.nextWave=now+waveTime
+  for(const [id,until] of this.fallen)if(until<=now)this.fallen.delete(id)
+  const connected=[...players.values()].filter(p=>p.connected)
+  const alive=connected.filter(active)
+  const opponents=connected.filter(p=>p.team!==this.team)
+  const allies=alive.filter(p=>p.team===this.team)
+  const ready=p=>this.nextAttack.get(p.id)??0
+  const enemies=opponents.filter(p=>huntable(p,this.team,now)&&ready(p)<=now)
+   .sort((a,b)=>ready(a)-ready(b))
+  const limit=Math.min(16,4+Math.ceil(opponents.length*1.5))
+  const hunters=Math.min(2*opponents.length,limit-Math.min(4,allies.length))
+  const patrols=limit-hunters
+  // Leave room for the first wave after respawn, even if everyone on the
+  // other team is still waiting. Never teleport a visible dog to a new life.
+  this.dogs=this.dogs.filter(d=>d.target!==undefined||now<d.retireAt||
+   now<d.retireAt+2400&&alive.some(p=>distance(d,p)<18))
+  if(!alive.length)return
+  // Give every exposed rival a first pursuer before sending flankers.
+  // Failed searches also rotate to the back so a blocked alley cannot
+  // consume the search budget for an entire team.
+  let budget=4,assigned=this.dogs.filter(d=>d.target!==undefined).length
+  for(let n=0;n<2;n++){
+   for(const p of enemies){
+    if(assigned>=hunters||this.dogs.length>=limit||!budget)break
+    if(this.pursuing(p.id)!==n||ready(p)>now)continue
+    budget--
+    const sent=this.send(p,alive,true,n>0)
+    if(sent)assigned++
+    this.nextAttack.set(p.id,now+(sent?1800:waveTime))
+   }
   }
-  this.nextWave=now+2500
+  // Alternate streets near allies and rivals. In a short-handed game the
+  // reserves keep running where the action is, not across the whole village.
+  const observers=[...allies,...opponents.filter(active)]
+  for(let i=0;i<observers.length&&budget&&this.dogs.length-assigned<patrols;i++){
+   const p=observers[this.patrol++%observers.length]
+   budget--
+   this.send(p,alive,false,false)
+  }
  }
  step(match,dt){
   const {now,players}=match
+  this.now=now
   if(now>=this.endsAt){this.dogs.length=0;return}
-  const eligible=p=>p&&p.team!==this.team&&p.connected&&!p.dead&&now>=p.shieldUntil
-  const enemies=[...players.values()].filter(eligible)
-  if(now>=this.nextWave)this.wave(match,enemies)
+  if(now>=this.nextWave)this.wave(players)
   for(const dog of this.dogs){
    let target=players.get(dog.target)
-   if(!eligible(target)||distance(dog,target)>55){
-    target=null
-    dog.target=undefined
-    let best=45
-    for(const p of enemies){
-     const d=distance(dog,p)
-     if(!p.dead&&d<best&&this.pursuing(p.id)<2){target=p;best=d}
+   if(dog.target!==undefined){
+    const gap=active(target)?distance(dog,target):Infinity
+    if(gap<dog.best-.85){dog.best=gap;dog.progressAt=now}
+    if(!huntable(target,this.team,now)||gap>32||now-dog.progressAt>2500&&(gap>2||!reachable(dog,target))){
+     release(dog,now)
+     target=null
     }
-    if(target){dog.target=target.id;dog.steerAt=now;dog.reactAt=now+850;dog.skirtUntil=0}
    }
-   run(dog,target,now,dt)
-   if(!target||now<dog.reactAt||distance(dog,target)>1.3)continue
-   // The victim has time to escape or fire even if two dogs arrive together.
+   if(dog.corner&&distance(dog,dog.corner)<1.6){
+    dog.corner=null;dog.steerAt=now;dog.skirtUntil=0
+   }
+   if(dog.pass&&distance(dog,dog.pass)<2.8)dog.pass=null
+   run(dog,dog.corner||target||dog.pass,now,dt)
+   if(!target||now<dog.reactAt||now<target.shieldUntil||distance(dog,target)>1.3)continue
    if(now<this.bites.get(target.id)||!reachable(dog,target))continue
    dog.biteAt=now
    this.bites.set(target.id,now+1800)
    match.damage(target,this.owner,'dogs',this.life)
+   release(dog,now)
   }
  }
 }

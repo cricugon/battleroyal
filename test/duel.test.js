@@ -205,6 +205,18 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   const tick = await next(observer, 'duel:score', s => s.remaining < score.remaining)
   assert.equal(tick[killer.team], 1)
 
+  // Ambos equipos reciben el recorrido de la misma jauría, incluso durante
+  // la protección de reaparición. El otro duelo sigue sin perros.
+  attacker.streak = 6
+  match.streaks.award(match, attacker, attacker.life)
+  const views = await Promise.all(group.map(p => next(p, 'state', s => s.support.dogs.length)))
+  const dog = views[0].support.dogs[0]
+  assert.equal(dog.team, killer.team)
+  for (const view of views) assert.ok(view.support.dogs.some(d => d.id === dog.id))
+  const moved = s => s.support.dogs.some(d => d.id === dog.id && Math.hypot(d.x - dog.x, d.z - dog.z) > .5)
+  await Promise.all(group.map(p => next(p, 'state', moved)))
+  assert.deepEqual((await next(first, 'state')).support.dogs, [])
+
   const left = next(observer, 'roster', s => !s.players.some(p => p.id === killer.id))
   shooter.socket.disconnect()
   await left

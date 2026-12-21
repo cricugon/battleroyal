@@ -98,7 +98,11 @@ Cada recompensa se desbloquea una vez por vida. Al morir, el contador vuelve a c
 
 El bombardeo tarda 5 segundos. En ambos mapas, el círculo rojo indica un ataque enemigo y el celeste, uno aliado. Si estás dentro del círculo enemigo, verás una cuenta atrás. Sal antes del impacto para sobrevivir. El ataque elimina a los rivales que sigan dentro, incluso con chaleco. Tanto los perros como el bombardeo respetan la protección de reaparición y el fuego amigo está desactivado.
 
-Cada jauría mantiene entre 4 y 9 perros según el número de rivales, con refuerzos cada 2,5 segundos. Como máximo te persiguen dos a la vez. Sin blindaje basta un mordisco. Con blindaje, el primero quita 50 de salud y la mitad de la protección, y el segundo puede matarte. Tienes al menos 1,8 segundos entre mordiscos. Un disparo abate a un perro enemigo y no suma una baja al marcador.
+Cada jauría puede tener hasta 6 perros en un duelo de 1 contra 1, 10 en uno de 4 contra 4 y 16 en partidas grandes. Cada 0,6 segundos el servidor revisa si hacen falta refuerzos. Busca calles transitables cerca de los jugadores, normalmente a entre 14 y 20 metros. Los dos equipos ven correr a los mismos perros.
+
+La jauría da prioridad a los rivales que aún no tienen perseguidor. Pueden perseguirte hasta dos perros a la vez y volver a por ti después de reaparecer. Tienes al menos 1,5 segundos tras perder el escudo de reaparición antes de recibir un mordisco. Un disparo abate a un perro enemigo y no suma una baja al marcador.
+
+Sin blindaje basta un mordisco. Con blindaje, el primero quita 50 de salud y la mitad de la protección, y el segundo puede matarte. Tienes al menos 1,8 segundos entre mordiscos.
 
 ## Jugadores en línea
 
