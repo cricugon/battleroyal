@@ -102,6 +102,21 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
   const updated = { ...user, kills: 2, deaths: 1 }
   assert.deepEqual((await request('me', undefined, first.cookie)).json.user, updated)
 
+  const avatar = { body: 1, hair: 11, hairColor: 7, skin: 7, outfit: 7, glasses: 3 }
+  assert.equal((await request('avatar', avatar)).status, 401)
+  assert.equal((await request('register', { ...credentials, avatar: { ...avatar, hair: 12 } })).status, 400)
+  const peer = await request('register', { ...credentials, name: 'Piloto_2', avatar: { ...avatar, outfit: 3 } })
+  assert.deepEqual(peer.json.user.avatar, { ...avatar, outfit: 3 })
+  const saved = await request('avatar', avatar, first.cookie)
+  assert.equal(saved.status, 200)
+  updated.avatar = avatar
+  assert.deepEqual(saved.json.user, updated)
+  for (const invalid of [{ ...avatar, id: peer.json.user.id }, { ...avatar, kills: 99 }, { ...avatar, outfit: -1 }]) {
+    assert.equal((await request('avatar', invalid, first.cookie)).status, 400)
+  }
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, updated)
+  assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
+
   const revoked = []
   auth.events.on('revoke', id => revoked.push(id))
   const second = await request('login', lower, first.cookie)
@@ -110,6 +125,7 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
   assert.notEqual(first.cookie, second.cookie)
   assert.deepEqual(revoked, [session._id])
   assert.equal(await auth.identify(req(first.cookie)), null)
+  assert.equal((await request('avatar', avatar, first.cookie)).status, 401)
 
   const other = await request('login', credentials)
   const logout = await request('logout', {}, second.cookie)
@@ -121,6 +137,7 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
     $set: { expiresAt: new Date(0) }
   })
   assert.equal(await auth.identify(req(other.cookie)), null)
+  assert.equal((await request('avatar', avatar, other.cookie)).status, 401)
 
   let throttled
   for (let i = 0; i < 10; i++) {

@@ -1,5 +1,5 @@
 import {MAX_PLAYERS} from '../shared/catalog.js'
-import {hash} from './appearance.js'
+import {portrait} from './portrait.js'
 
 const by=id=>document.getElementById(id)
 const month=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric',timeZone:'UTC'})
@@ -14,10 +14,6 @@ function device(el,type){
  el.dataset.device=mobile?'mobile':'pc'
  el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+devices[el.dataset.device]+'</svg>'+(mobile?'Móvil':'PC')
 }
-function portrait(el,id){
- const n=Math.abs(hash(id)|0)%12
- el.style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*50+'%'
-}
 function row(p,rank,self){
  const button=document.createElement('button')
  button.className='rosterRow'
@@ -30,7 +26,7 @@ function row(p,rank,self){
  button.querySelector('small').hidden=!self
  button.querySelector('.rosterKills').textContent=p.kills
  button.querySelector('.rosterDeaths').textContent=p.deaths
- portrait(button.querySelector('.portrait'),p.id)
+ portrait(button.querySelector('.portrait'),p)
  const line=button.querySelector('.device')
  device(line,p.device)
  if(p.team){
@@ -82,7 +78,7 @@ export function openRoster(myId,dismiss){
   profile.textContent=team?'Equipo '+teamNames[team]:'Perfil de jugador'
   by('profileName').textContent=name
   device(by('profileDevice'),type)
-  portrait(dialog.querySelector('.profileCover .portrait'),id)
+  portrait(dialog.querySelector('.profileCover .portrait'),selected)
   by('profileRank').textContent='Puesto '+rank+' de '+players.length
   stats('session',kills,deaths)
   stats('total',totalKills,totalDeaths)

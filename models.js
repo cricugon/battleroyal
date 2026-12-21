@@ -53,7 +53,12 @@ async function load(url){
  }
 }
 export async function actorsReady(withTraffic=true){
- if(!pending)pending=detailed?load(full).catch(()=>load(lite)):load(lite)
+ if(!pending){
+  pending=(detailed?load(full).catch(()=>load(lite)):load(lite)).catch(error=>{
+   pending=null
+   throw error
+  })
+ }
  if(!withTraffic)return pending
  await Promise.all([pending,vehiclesReady()])
  setDriverFactory(makePerson)

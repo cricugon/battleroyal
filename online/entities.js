@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {equipmentVest} from './gear.js'
-import {makePerson} from '../models.js'
+import {makeAvatar} from './avatarModel.js'
+import {decodeAvatar} from '../shared/avatar.js'
 import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
 import {BOUNDS} from '../shared/perimeter.js'
@@ -172,7 +173,7 @@ function armIK(upper,lower,target,side){
 }
 
 function avatar(player,soft,template){
- const group=new T.Group(),seed=hash(player.id),body=makePerson(seed)
+ const group=new T.Group(),body=makeAvatar(player.avatar??decodeAvatar(player.avatarCode),hash(player.id))
  const mesh=body.children[0]
  if(soft)mesh.castShadow=false
  const {Spine2:chest,Head:head,R_UpperArm:armR,R_Forearm:foreR,L_UpperArm:armL,L_Forearm:foreL}=body.userData.joints
@@ -241,7 +242,7 @@ function animate(a,dt,p,time){
   }
  }
  a.carry.visible=!t.dead
- a.uniform.visible=!t.armor
+ a.uniform.visible=!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t.armor)
  a.heavy.visible=reinforced(t.armor)
  a.shield.visible=t.shield>0&&!t.dead
@@ -362,7 +363,7 @@ export function createEntities(scene,soft=false){
  function leave(id,a){
   stage.remove(a.group)
   // The mesh shares its geometry and atlas with other residents.
-  a.mesh.skeleton.dispose()
+  a.body.userData.dispose()
   a.tag.material.map.dispose()
   a.tag.material.dispose()
   actors.delete(id)
@@ -376,6 +377,10 @@ export function createEntities(scene,soft=false){
     if(t.id===myId||!Number.isFinite(t.x+t.z+t.y))continue
     active.add(t.id)
     let a=actors.get(t.id)
+    if(a&&a.target.avatarCode!==t.avatarCode){
+     leave(t.id,a)
+     a=null
+    }
     if(!a){
      a=avatar(t,soft,template)
      actors.set(t.id,a)

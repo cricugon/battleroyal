@@ -1,0 +1,321 @@
+import * as T from 'three'
+import {hairColors,skinColors} from './avatarCatalog.js'
+
+const {cos,sin,PI,abs,max,min,pow}=Math
+const TAU=2*PI
+const vec=(x,y,z)=>new T.Vector3(x,y,z)
+const clamp=v=>max(0,min(1,v))
+const mix=(x,y,t)=>x+(y-x)*t
+
+// Local dimensions in millimetres, relative to the Head joint. Corrections
+// to the two scalp ellipsoids were sampled on each Rocketbox mesh from
+// crown to nape, in order from forehead to the back of the head.
+const profiles=[
+ [
+  [0,0,0,0,0,0,0],
+  [-2,-2,0,3,2,0,-1],
+  [-1,0,0,6,6,1,0],
+  [2,3,-4,-1,5,0,-3],
+  [10,4,-4,-6,0,-4,-5],
+  [10,10,10,1,2,2,1],
+  [10,10,10,1,4,8,7]
+ ],
+ [
+  [0,0,0,0,0,0,0],
+  [2,2,2,2,1,0,0],
+  [10,11,8,10,8,3,6],
+  [9,10,1,4,3,-1,-4],
+  [10,8,-2,-2,-4,0,0],
+  [10,10,4,-4,-6,-2,0],
+  [10,10,4,-4,-6,-2,0]
+ ]
+]
+function scalp(body,t,a){
+ const u=min(5.999,abs(t)*6/PI),v=min(5.999,a*7/PI)
+ const j=Math.floor(u),i=Math.floor(v)
+ const line=row=>mix(row[j],row[j+1],u-j)
+ const c=profiles[body],k=1+mix(line(c[i]),line(c[i+1]),v-i)*.01
+ const x=sin(a)*sin(t),y=cos(a),z=sin(a)*cos(t)
+ return body?vec(1+79*x*k,90+109*y*k,11+102*z*k):vec(84*x*k,100+108*y*k,16+106*z*k)
+}
+
+const hairline=[[0,1.07],[.28,1.02],[.64,1.065],[.87,1.17],[1.08,1.21],[1.19,1.45],[1.32,1.8],[1.44,1.46],[1.71,1.44],[1.86,1.58],[2.12,2.21],[2.54,2.34],[PI,2.33]]
+function edge(t){
+ const a=abs(t)
+ for(let i=1;i<hairline.length;i++){
+  const [x,y]=hairline[i]
+  if(a<=x){
+   const [u,v]=hairline[i-1]
+   return mix(v,y,(a-u)/(x-u))+.018*sin(19*t)+.012*sin(47*t)
+  }
+ }
+ return 2.33
+}
+
+// Share the two small tiles across all wearers. V follows the strand
+// direction, except on the stubble. Mipmaps stabilise fine detail at range.
+function fibres(buzz=false){
+ const n=256,data=new Uint8Array(n*n*4)
+ let seed=341
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ const shade=Array.from({length:n},()=>rand())
+ for(let j=0;j<n;j++){
+  const a=j*TAU/n
+  for(let i=0;i<n;i++){
+   const k=i+2.6*sin(a+i*.052)+1.2*sin(3*a+i*.025)
+   const b=Math.floor(k),f=k-b
+   const v=89+152*mix(shade[b&255],shade[(b+1)&255],f)+33*rand()+28*sin(k*.29+a)+16*sin(k*.66)
+   const c=buzz?76+rand()*167:min(255,v),id=(j*n+i)*4
+   data[id]=data[id+1]=data[id+2]=c;data[id+3]=255
+  }
+ }
+ const tex=new T.DataTexture(data,n,n)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter
+ tex.anisotropy=4;tex.generateMipmaps=true;tex.needsUpdate=true
+ return tex
+}
+
+let hairMaterial,cropMaterial,framesMaterial
+// Batch the scalp and shaped locks into a single draw. The same builder
+// joins lenses, frames, temples and bridge for a second optional draw.
+function surface(){
+ const positions=[],tints=[],uv=[],indices=[]
+ function grid(cols,rows,sample){
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+   const [p,c,k,u,v]=sample(i/cols,j/rows,i,j)
+   const n=positions.length/3
+   positions.push(p.x*.001,p.y*.001,p.z*.001)
+   tints.push(c.r*k,c.g*k,c.b*k)
+   uv.push(u||0,v||0)
+   if(i&&j)indices.push(n-cols-2,n-1,n,n,n-cols-1,n-cols-2)
+  }
+ }
+ function geometry(){
+  const g=new T.BufferGeometry()
+  for(const [name,data,size] of [['position',positions,3],['color',tints,3],['uv',uv,2]]){
+   g.setAttribute(name,new T.Float32BufferAttribute(data,size))
+  }
+  g.setIndex(indices);g.computeVertexNormals()
+  return g
+ }
+ return {grid,geometry}
+}
+
+function style({body,hair:id,hairColor,skin},lite){
+ const {grid,geometry}=surface()
+ const hair=new T.Color(hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),.39)
+ const h=body?-9:0
+ const crop=id===0||id===1||id===5
+ const volume=[1,2,6,6,23,2,9,9,7,7,7,7][id]
+ const layers=lite?9:12
+ grid(lite?36:48,layers,(u,v,i,j)=>{
+  const t=(u-.5)*TAU
+  const depth=clamp(v*layers/(layers-1))
+  const a=(edge(t)-(id===0?.035:0))*max(.003,depth)
+  const p=scalp(body,t,a),n=vec(sin(a)*sin(t),cos(a),sin(a)*cos(t))
+  const tuft=sin(21*t+.87*sin(8*t+a)-a*2)
+  const front=clamp(1.4-a*.78+.32*cos(t))
+  let r=volume
+  if(id===1)r+=9*clamp((front-.56)*2)
+  if(id===3)r+=8*front
+  if(id===2||id===4)r+=6*front
+  const k=clamp((1-depth)*6)
+  p.addScaledVector(n,j===layers?-13:3.3+k+r*(.08+.92*k)+(crop?.17:1.35)*tuft)
+  const fade=id===0?.18+.25*depth:clamp((a-.76)*1.38)*clamp((1.2-cos(t))*1.18)
+  const tint=crop?hair.clone().lerp(shaved,fade*fade):hair
+  const factor=(.8+.4*k)*(.96+(crop?.025:.11)*tuft+.07*sin(35*t+a))*(.91+.18*front)
+  return [p,tint,factor,u*(crop?1.8:2.35)+.021*sin(6*t+a*2),a*(crop?.42:.58)]
+ })
+ // Each section follows a smooth centreline. Independent width, thickness
+ // and taper keep fringe tips light and gathered hair full near the tie.
+ let index=0
+ function lock(path,width,thickness,normal,taper=.8,steps=9,cols=7,tone=1){
+  const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>vec(x,y+h,z)))
+  const seed=++index*13.8
+  const shade=tone*(1.12+.2*cos(seed*8))
+  const ref=vec(...normal)
+  let centre,across,out
+  if(lite){cols=max(4,cols-2);steps=max(5,Math.round(steps*.68))}
+  grid(cols,steps,(u,v,i)=>{
+   if(!i){
+    centre=curve.getPoint(v)
+    const tangent=curve.getTangent(v)
+    across=vec().crossVectors(ref,tangent).normalize()
+    out=vec().crossVectors(tangent,across).normalize()
+   }
+   const a=u*TAU
+   const radius=pow(max(.002,sin(PI*v)),.23)*mix(1,1-v*v,taper)
+   const p=centre.clone().addScaledVector(across,width*radius*sin(a)).addScaledVector(out,thickness*radius*cos(a))
+   const k=(.88+.2*cos(a))*(1+.19*sin(seed+u*19+v*3))*(.8+.34*sin(v*PI))
+   return [p,hair,k*shade,u*width*.019+seed,v*.68]
+  })
+ }
+ if(id===1){
+  for(let i=-5;i<=5;i++){
+   const x=i*12,k=1-(i/6)**2
+   lock([[x,141,74],[x-3,156+25*k,59*k+45],[x+4,166+52*k,47],[x+4,170+42*k,-3],[x*.86,143,-45]],15,15,[1,0,0],.38,10)
+  }
+ }
+ if(id===2){
+  // Off-centre part and swept forelock.
+  for(let i=0;i<8;i++){
+   const z=102-i*17,y=153+52*sin((i+.5)*.298)
+   lock([[-39,y-17,z-11],[-21,y+11,z],[17,y+20,z+6],[54,y-4,z*.82],[76,y-39,z*.6],[73,118,z*.37]],19,18,[0,1,.55],.45,12)
+   lock([[-39,y-12,z-15],[-52,y+2,z*.83],[-72,y-17,z*.64],[-76,117,z*.47]],14,12,[0,1,.7],.5,8)
+  }
+ }
+ if(id===3){
+  for(let i=-6;i<=6;i++){
+   const x=i*11,k=1-(i/6.6)**2
+   lock([[x*.85,136,68],[x*.96+4,166+7*k,41+72*k],[x-6,181+49*k,37+51*k],[x-11,176+62*k,21],[x*.86,168+37*k,-32],[x*.76,139,-59]],15,16,[1,0,0],.52,13,8)
+  }
+ }
+ if(id===4){
+  // Vary curl size, direction and elevation across the crown.
+  for(let i=0;i<65;i++){
+   const t=i*2.39996%TAU-PI,a=Math.sqrt(i/64)*min(edge(t)*.98,1.38)
+   const c=scalp(body,t,a),n=vec(sin(a)*sin(t),cos(a),sin(a)*cos(t))
+   c.addScaledVector(n,17+5*sin(9*i))
+   const u=vec(cos(t),0,-sin(t)),v=vec().crossVectors(n,u)
+   const path=[]
+   for(let j=0;j<=5;j++){
+    const f=j/5,b=f*5.7+i*2.5
+    const p=c.clone().addScaledVector(n,19*sin(PI*f)-6).addScaledVector(u,11*cos(b)).addScaledVector(v,15*sin(b))
+    path.push([p.x,p.y-h,p.z])
+   }
+   lock(path,13,15,n.toArray(),.28,8,6,.86)
+  }
+ }
+ if(id===5){
+  for(let i=-5;i<=6;i++){
+   const a=i*.211+.18
+   const path=[84,109,129+6*sin(i*4),148+9*cos(i*.66)].map((r,j)=>
+    [sin(i*7+j)*5,103+r*cos(a+j*.06),15-r*sin(a+j*.06)])
+   lock(path,20,20,[0,-sin(a),cos(a)],.83,6,8)
+  }
+ }
+ if(id===6){
+  for(let i=-7;i<=7;i++){
+   const x=i*11,k=1-(i/7.8)**2
+   lock([[x*.26,202,0],[x*.61,218-33*(1-k),45],[x+6,179-18*(1-k),50+51*k],[x+2,149,56+k*61],[x-10+4*cos(i),118+8*cos(i*4),39+86*k]],16,13,[0,0,1],.72,10)
+  }
+ }
+ if(id===7||id===8){
+  const long=id===8
+  for(const s of [-1,1])for(let i=0;i<15;i++){
+   const t=s*(.83+i*.161)
+   const x=sin(t),z=cos(t),endY=(long?-149:-17)+14*cos(8*i),wave=long?cos(3*t)*6:0
+   lock([[(long?-25:0),197,i<5?53:9],[56*x,193+wave,16+66*z],[89*x-wave,142,14+104*z],[96*x,73,13+118*z],
+    [(long?104:96)*x+wave,21,16+109*z],[x*(long?116+7*cos(i):89),endY*.63,20+109*z],[x*(long?144:82),endY,17+(long?141:96)*z]],
+    19,14,[x,0,z],long?.67:.34,14)
+  }
+  for(const s of [-1,1])for(let i=0;i<4;i++){
+   const k=i*4,part=long?-28:0
+   lock([[part,166,81],[part+24*s,188,77-k],[s*(57+k),154,98-k],
+    [s*(72+k),89,82-k],[s*(77+k),40,76-k],[s*(long?124:85),long?-101:-14,90-k]],
+    13,11,[s,0,1],.93,11)
+  }
+ }
+ if(id>=9){
+  // Fine wisps in front of the ears.
+  for(const s of [-1,1])for(let i=0;i<3;i++){
+   const d=i*5
+   lock([[53*s,160,63],[77*s,121,55+d],[77*s,73,41+d],[81*s,32+19*i,50+d]],5,5,[s,0,1],1,7,5)
+  }
+  if(id===10){
+   for(let i=0;i<14;i++){
+    const t=i*TAU/14
+    const path=[0,.18,.39,.61,.82,1].map(f=>{
+     const x=sin(t+f),z=cos(t+f),r=13+27*sin(f*PI)
+     return [r*x,174+86*f,-38+r*z-11*f]
+    })
+    lock(path,17,14,[sin(t),0,cos(t)],.2,9,7)
+   }
+  }else{
+   const twin=id===11
+   for(const s of twin?[-1,1]:[0])for(let i=0;i<10;i++){
+    const t=i*TAU/10,x=sin(t),z=cos(t)
+    const path=twin?
+     [[60*s,128,-24],[98*s+12*x,149,-36+17*z],[127*s+25*x,116,-25+26*z],
+      [134*s+23*x,63,-14+27*z],[132*s+25*x,14,30*z],[142*s+11*x,-39+24*z,20+26*z]]:
+     [[4*x,172,-30],[20*x,202,-73+19*z],[28+33*x,164,-121+31*z],[57+34*x,85,-117+30*z],
+      [77+38*x,25,-105+27*z],[116+30*x,-56+30*z,-110+37*z]]
+    lock(path,19,17,[x,0,z],.41,12)
+   }
+  }
+ }
+ return geometry()
+}
+
+function glasses({body,glasses:id},lite){
+ const {grid,geometry}=surface()
+ const aviator=id===2,clear=id===3
+ const frame=new T.Color(aviator?0xd4ac62:clear?0x2d1f1b:0x15161a)
+ const highlight=new T.Color(aviator?0xffefb5:0xb8c3d0)
+ const lens=new T.Color(aviator?0x295062:0x101822)
+ const y=body?84:94,z=body?125:131
+ const r=aviator?1.18:clear?1.74:2.66
+ function tube(points,radius,color=frame){
+  const curve=new T.CatmullRomCurve3(points.map(p=>vec(...p)))
+  const length=points.length*(lite?1:2)
+  curve.arcLengthDivisions=length*2
+  const frames=curve.computeFrenetFrames(length,false)
+  grid(lite?4:6,length,(u,v,i,j)=>{
+   const p=curve.getPointAt(v).addScaledVector(frames.normals[j],radius*cos(TAU*u))
+    .addScaledVector(frames.binormals[j],radius*sin(TAU*u))
+   return [p,color,.83+.17*cos(TAU*u)]
+  })
+ }
+ function profile(t){
+  const p=aviator?.84:clear?.71:.55
+  const shape=x=>Math.sign(x)*pow(abs(x),p)
+  const a=shape(cos(t)),b=shape(sin(t))
+  const x=(body?33.8:35.4)+(body?25.5:27.5)*a
+  const h=clear?18:aviator?24:21
+  return vec(x,y+b*h+a*(aviator?-4:1),z+.15*b*h-x*x*.00435)
+ }
+ for(const s of [-1,1]){
+  const side=body?76:80
+  grid(lite?20:32,lite?4:6,(u,v)=>{
+   const c=profile(TAU*u),a=TAU*v
+   const dir=profile(TAU*u+.01).sub(c).normalize()
+   c.x+=r*cos(a)*dir.y;c.y-=r*cos(a)*dir.x;c.z+=r*sin(a);c.x*=s
+   return [c,frame,.93+.42*sin(a)]
+  })
+  if(!clear){
+   grid(lite?20:32,lite?2:5,(u,v)=>{
+    const p=profile(TAU*u)
+    p.lerp(vec(body?34:35,y,z-1.6),v);p.x*=s
+    const k=clamp((p.y-y+17)*.029)
+    return [p,lens,.35+1.5*k*k+.23*sin(12*k)]
+   })
+  }
+  const corner=profile(.45),X=corner.x
+  tube([[s*X,corner.y,corner.z],[s*(X+4),y+9,corner.z-3],
+   [s*side,y+9,59],[s*side,y+6,10],[s*(side-2),y-6,-18]],r*.92)
+  tube([[s*(X-.8),corner.y,corner.z+r],[s*(X+1.7),corner.y,corner.z+r-.1]],1,highlight)
+ }
+ tube([[-10,y+6,z],[0,y+9,z+1],[10,y+6,z]],r)
+ if(aviator)tube([[-21,y+21,z+1],[0,y+21,z+2],[21,y+21,z+1]],1.35)
+ return geometry()
+}
+
+export function wearHair(person,avatar){
+ const head=person.userData.joints.Head
+ const lite=person.children[0].material.map.image.width<1024
+ if(avatar.hair)hairMaterial??=new T.MeshStandardMaterial({map:fibres(),vertexColors:true,roughness:.8,side:T.DoubleSide})
+ else cropMaterial??=new T.MeshStandardMaterial({map:fibres(true),vertexColors:true,roughness:.89,side:T.DoubleSide})
+ const hair=new T.Mesh(style(avatar,lite),avatar.hair?hairMaterial:cropMaterial)
+ head.add(hair)
+ let shades
+ if(avatar.glasses){
+  framesMaterial??=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,side:T.DoubleSide})
+  shades=new T.Mesh(glasses(avatar,lite),framesMaterial)
+  head.add(shades)
+ }
+ return ()=>{
+  head.remove(hair);hair.geometry.dispose()
+  if(shades){head.remove(shades);shades.geometry.dispose()}
+ }
+}

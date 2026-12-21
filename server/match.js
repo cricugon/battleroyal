@@ -5,6 +5,7 @@ import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {still,integrate} from '../shared/motion.js'
 import {createCrowd} from '../shared/crowd.js'
 import {inBounds} from '../shared/perimeter.js'
+import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 
 const round=n=>Math.round(n*100)/100
@@ -88,8 +89,16 @@ export class Match{
  roster(){
   return {serverTime:this.now,players:this.online.map(p=>({
    id:p.id,name:p.name,device:p.device,joinedAt:p.joinedAt,memberSince:p.memberSince,...(p.team&&{team:p.team}),
+   ...(p.avatar&&{avatar:p.avatar}),
    kills:p.kills,deaths:p.deaths,totalKills:p.priorKills+p.kills,totalDeaths:p.priorDeaths+p.deaths
   }))}
+ }
+ setAvatar(p,avatar){
+  const code=encodeAvatar(avatar)
+  if(p.avatarCode===code)return
+  p.avatar=code?avatar:undefined
+  p.avatarCode=code
+  this.rosterVersion++
  }
  addLoot(q,item,count=1,mag=0,base=false){
   if(!count)return
@@ -131,11 +140,13 @@ export class Match{
    // The current score has already been incremented in MongoDB. Retain the
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
+   this.setAvatar(prev,user.avatar)
    prev.connected=true;prev.leftAt=0;prev.input=still()
    return prev
   }
   const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true,
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
+  this.setAvatar(p,user.avatar)
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0})
@@ -335,12 +346,13 @@ export class Match{
   if(active.length)this.traffic?.step(dt,active)
   this.streaks?.step(this,dt)
  }
- publicState(p){
+ publicState(p,includeAvatar=false){
   return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered?null:weapon(p),
+   ...(p.avatarCode&&{avatarCode:p.avatarCode}),...(includeAvatar&&p.avatar&&{avatar:p.avatar}),
    jump:round(p.jump),armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
  }
- privateState(p){
-  return {...this.publicState(p),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,
+ privateState(p,includeAvatar=false){
+  return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
    jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}

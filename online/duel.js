@@ -1,5 +1,5 @@
 import {MAX_PLAYERS} from '../shared/catalog.js'
-import {hash} from './appearance.js'
+import {portrait} from './portrait.js'
 
 const by=id=>document.getElementById(id)
 const teams={blue:'Azul',red:'Rojo'}
@@ -14,8 +14,7 @@ function playerRow(p,index,myId){
  row.innerHTML='<span class="duelPlace"></span><span class="portrait" aria-hidden="true"></span>'+
   '<span class="duelIdentity"><span><b dir="auto"></b><small>Tú</small></span><span class="duelMeta"></span></span>'
  row.querySelector('.duelPlace').textContent=index+1
- const n=Math.abs(hash(p.id)|0)%12
- row.querySelector('.portrait').style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*50+'%'
+ portrait(row.querySelector('.portrait'),p)
  row.querySelector('b').textContent=p.name
  row.querySelector('small').hidden=p.id!==myId
  row.classList.toggle('duelSelf',p.id===myId)

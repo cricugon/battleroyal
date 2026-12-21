@@ -22,7 +22,7 @@ const reticle = new T.MeshBasicMaterial({vertexColors:true})
 const V=(...xyz)=>new T.Vector3(...xyz)
 const sides=[-1,1]
 
-function parts(id, detail){
+function parts(id, detail, bindSleeve){
   const root=new T.Group()
   const bolt=new T.Group(), mag=new T.Group(), hand=new T.Group()
   if(detail)root.add(bolt,mag,hand)
@@ -61,11 +61,12 @@ function parts(id, detail){
     rod(c,[0,y,z],[0,y,Z],r,s,num)
   }
   function finish(){
-    for(const [g,materials] of bins)for(const [m,{p,n,a,idx}] of materials){
+    for(const [g,materials] of bins)for(const [m,{p,n,a,idx,bands}] of materials){
       const shape=new T.BufferGeometry()
       shape.setAttribute('position',new T.Float32BufferAttribute(p,3))
       shape.setAttribute('normal',new T.Float32BufferAttribute(n,3))
       shape.setAttribute('color',new T.Float32BufferAttribute(a,3))
+      if(bands)bindSleeve?.(shape.attributes.color,bands)
       shape.setIndex(idx)
       shape.computeBoundingSphere()
       g.add(new T.Mesh(shape,m))
@@ -351,9 +352,16 @@ function parts(id, detail){
     }
     const a=V(-62,-55,handZ+33),b=V(-301,-248,handZ+(short?229:333))
     const at=t=>a.clone().lerp(b,t).toArray()
-    for(const [color,u,v,r,s] of [[blackGlove,-.02,.16,31,41],[leather,.05,.14,42,43],[brown,.066,.073,43,43],
-      [0x273446,.13,.98,50,73],[0x3e5366,.168,.218,52,53],[0x32465a,.238,.295,53,56],[0x263e54,.335,.396,57,59]]){
+    for(const [color,u,v,r,s] of [[blackGlove,-.02,.16,31,41],[leather,.05,.14,42,43],[brown,.066,.073,43,43]]){
       rod(color,at(u),at(v),r,s,12,matte)
+    }
+    const cloth=bins.get(hand).get(matte)
+    cloth.bands=[]
+    for(const [color,u,v,r,s] of [[0x273446,.13,.98,50,73],[0x3e5366,.168,.218,52,53],
+      [0x32465a,.238,.295,53,56],[0x263e54,.335,.396,57,59]]){
+      const from=cloth.a.length
+      rod(color,at(u),at(v),r,s,12,matte)
+      cloth.bands.push([from,cloth.a.length,color])
     }
   }
   const asset=finish()
@@ -375,6 +383,6 @@ export function miniWeapon(id) {
   prop.name='Equipo '+id
   return prop
 }
-export function equipment(id){
-  return id!=='pistol'&&Object.hasOwn(sets,id)?parts(id,true):null
+export function equipment(id,bindSleeve){
+  return id!=='pistol'&&Object.hasOwn(sets,id)?parts(id,true,bindSleeve):null
 }

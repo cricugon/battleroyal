@@ -15,6 +15,7 @@ coverage
 public/index.html
 public/lobby.js
 public/game.js
+public/avatarView.js
 public/licenses.txt
 
 test-build

@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 import { promisify } from 'node:util'
 import express from 'express'
 import { ObjectId } from 'mongodb'
+import { isAvatar } from '../shared/avatar.js'
 
 const derive = promisify(scrypt)
 const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
@@ -24,10 +25,11 @@ function cookieOptions(req) {
   }
 }
 
+const profileFields = { name: 1, kills: 1, deaths: 1, avatar: 1 }
 function profile(account) {
   if (!account) return null
-  const { _id, name, kills, deaths } = account
-  return { id: _id.toHexString(), name, kills, deaths }
+  const { _id, name, kills, deaths, avatar } = account
+  return { id: _id.toHexString(), name, kills, deaths, ...(isAvatar(avatar) && { avatar }) }
 }
 
 // Bound both the memory used for rate limiting and outstanding scrypt jobs.
@@ -56,14 +58,18 @@ export async function setupAuth(app, db) {
     sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   ])
 
-  async function identify(req, { forMatch = false } = {}) {
+  async function activeSession(req) {
     const key = sessionKey(req)
     if (!key) return null
     // The TTL monitor runs asynchronously. Expiry is enforced on every read.
-    const session = await sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
+    return sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
+  }
+
+  async function identify(req, { forMatch = false } = {}) {
+    const session = await activeSession(req)
     if (!session) return null
     const account = await users.findOne({ _id: session.userId }, {
-      projection: { name: 1, kills: 1, deaths: 1, ...(forMatch && { createdAt: 1 }) }
+      projection: { ...profileFields, ...(forMatch && { createdAt: 1 }) }
     })
     const user = profile(account)
     if (user && forMatch) {
@@ -98,7 +104,8 @@ export async function setupAuth(app, db) {
     }
     const wait = attempt('ip:' + req.ip, 45, 60000)
     if (wait) return slow(wait)
-    const { name: raw, password } = req.body ?? {}
+    const { name: raw, password, avatar } = req.body ?? {}
+    if (register && avatar !== undefined && !isAvatar(avatar)) return fail(400, 'Avatar inválido.')
     const name = typeof raw === 'string' ? raw.trim().normalize('NFKC') : ''
     if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(name)) {
       return fail(400, 'Usa de 3 a 20 letras, números, guiones o guiones bajos.')
@@ -121,6 +128,7 @@ export async function setupAuth(app, db) {
         const salt = randomBytes(16).toString('hex')
         const key = (await derive(password, salt, 32, scryptOptions)).toString('hex')
         account = { _id: new ObjectId(), name, normalized, salt, key, kills: 0, deaths: 0, createdAt: new Date() }
+        if (avatar !== undefined) account.avatar = avatar
         try {
           await users.insertOne(account)
         } catch (error) {
@@ -157,6 +165,25 @@ export async function setupAuth(app, db) {
   router.post('/register', json, (req, res) => signIn(req, res, true))
   router.post('/login', json, (req, res) => signIn(req, res, false))
   router.get('/me', async (req, res) => res.json({ user: await identify(req) }))
+  router.post('/avatar', json, async (req, res) => {
+    const session = await activeSession(req)
+    if (!session) return res.status(401).json({ error: 'Inicia sesión para guardar tu avatar.' })
+    if (!isAvatar(req.body)) return res.status(400).json({ error: 'Avatar inválido.' })
+    const wait = attempt('avatar:' + session.userId, 30, 60000)
+    if (wait) {
+      res.set('Retry-After', String(wait))
+      return res.status(429).json({ error: 'Espera unos segundos antes de volver a guardar tu avatar.' })
+    }
+    // Only the authenticated account's appearance changes, even when another
+    // session is playing and match statistics are being updated concurrently.
+    const account = await users.findOneAndUpdate({ _id: session.userId }, {
+      $set: { avatar: req.body }
+    }, { projection: profileFields, returnDocument: 'after' })
+    if (!account) return res.status(401).json({ error: 'Vuelve a iniciar sesión.' })
+    const user = profile(account)
+    events.emit('avatar', user.id, user.avatar)
+    res.json({ user })
+  })
   router.post('/logout', async (req, res) => {
     await revoke(req)
     res.clearCookie(cookieName, cookieOptions(req))

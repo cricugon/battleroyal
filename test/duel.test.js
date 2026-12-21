@@ -93,6 +93,14 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   assert.deepEqual(queue.players.map(p => p.id), [first.id, admin.id])
   assert.equal(queue.adminId, first.id)
   assert.equal(queue.players[1].ready, false)
+  const avatar = { body: 1, hair: 8, hairColor: 2, skin: 1, outfit: 4, glasses: 1 }
+  const change = next(first, 'duel:queue', q => q.players[1]?.avatar)
+  const saved = await fetch(url + '/api/avatar', {
+    method: 'POST', headers: { Cookie: admin.cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify(avatar)
+  })
+  assert.equal(saved.status, 200)
+  assert.deepEqual((await change).players[1].avatar, avatar)
   // El administrador aún no puede empezar mientras otro carga el mapa.
   const transfer = next(admin, 'duel:queue', q => q.adminId === admin.id)
   first.socket.emit('duel:start')
@@ -124,6 +132,7 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
     assert.equal(data.me.id, group[index].id)
     assert.equal(data.me.team, players.find(p => p.id === data.me.id).team)
     assert.deepEqual(teams(data.players), teams(players))
+    assert.deepEqual(data.players.find(p => p.id === admin.id).avatar, avatar)
   }
   const blue = players.filter(p => p.team === 'blue')
   const red = players.filter(p => p.team === 'red')
@@ -230,6 +239,7 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   await departed
   const [result, copy] = await finish(room, [observer, enemy])
   assert.deepEqual(result, copy)
+  assert.deepEqual(result.players.find(p => p.id === admin.id).avatar, avatar)
   assert.equal(result.winner, killer.team)
   assert.equal(result[killer.team], 1)
   assert.equal(result[victim.team], 0)

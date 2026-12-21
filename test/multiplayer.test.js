@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { MongoClient } from 'mongodb'
 import { io } from 'socket.io-client'
 import { createService } from '../dist/service.mjs'
+import { decodeAvatar } from '../shared/avatar.js'
 
 const uri = process.env.MONGO_TEST_URI
 
@@ -78,7 +79,8 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
 
   assert.equal((await fetch(url + '/api/players')).status, 401)
   const credentials = { name: 'PilotoUno', password: randomUUID() }
-  const one = await api('register', credentials)
+  const avatar = { body: 0, hair: 3, hairColor: 5, skin: 2, outfit: 3, glasses: 1 }
+  const one = await api('register', { ...credentials, avatar })
   const two = await api('register', { name: 'PilotoDos', password: randomUUID() })
   // El historial previo se suma una sola vez, incluso al cambiar de dispositivo.
   const users = verification.db(database).collection('users')
@@ -93,6 +95,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   const b = client(two.cookie, 'polling', 'Mozilla/5.0 (Linux; Android 14) Chrome/125.0 Mobile')
   const welcome = await enter(a)
   assert.equal(welcome.me.id, one.user.id)
+  assert.deepEqual(welcome.me.avatar, avatar)
   assert.ok(Number.isFinite(welcome.serverTime) && Math.abs(Date.now()-welcome.serverTime)<5000)
   assert.ok(welcome.loot.length > 0)
   assert.ok(welcome.crowd.length > 0)
@@ -111,6 +114,8 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(rosterA.players, rosterB.players)
   assert.deepEqual(await roster(one.cookie), rosterA.players)
   const desktop = peer(rosterA, one.user.id), mobile = peer(rosterA, two.user.id)
+  assert.deepEqual(desktop.avatar, avatar)
+  assert.deepEqual(peer(bWelcome, one.user.id).avatar, avatar)
   assert.equal(desktop.device, 'pc')
   assert.ok(Number.isFinite(rosterA.serverTime))
   assert.ok(mobile.joinedAt >= welcome.serverTime && mobile.joinedAt <= rosterA.serverTime)
@@ -129,6 +134,17 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.equal(peer(beforeA, two.user.id).name, two.user.name)
   assert.ok(!('bag' in peer(beforeB, one.user.id)))
   assert.ok(!('weapons' in peer(beforeA, two.user.id)))
+  assert.deepEqual(decodeAvatar(peer(beforeB, one.user.id).avatarCode), avatar)
+  assert.ok(!('avatar' in peer(beforeB, one.user.id)))
+  assert.ok(!('avatarCode' in peer(beforeA, two.user.id)))
+
+  // Otra sesión de la misma cuenta edita el aspecto durante la partida.
+  const edited = { ...avatar, outfit: 6, hair: 7 }
+  const changed = next(b, 'roster', s => peer(s, one.user.id)?.avatar?.outfit === edited.outfit)
+  await api('avatar', edited, alternate.cookie)
+  assert.deepEqual(peer(await changed, one.user.id).avatar, edited)
+  const current = await next(b, 'state', s => peer(s, one.user.id).avatarCode !== beforeA.me.avatarCode)
+  assert.deepEqual(decodeAvatar(peer(current, one.user.id).avatarCode), edited)
 
   // El jugador en la cola de duelo no debe recibir bajas de la partida pública.
   const waiting = await api('register', { name: 'EnCola', password: randomUUID() })
@@ -198,7 +214,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   })
   assert.deepEqual(feedB, feedA)
   assert.deepEqual(scoresA.players, scoresB.players)
-  const firstProfile = { ...desktop, kills: 1, totalKills: 1 }
+  const firstProfile = { ...desktop, avatar: edited, kills: 1, totalKills: 1 }
   const secondProfile = { ...mobile, deaths: 1, totalDeaths: 4 }
   assert.deepEqual(peer(scoresA, p.id), firstProfile)
   assert.deepEqual(peer(scoresA, q.id), secondProfile)
@@ -247,10 +263,12 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   b.disconnect()
   assert.deepEqual((await alone).players, [firstProfile])
   assert.deepEqual(await roster(two.cookie), [firstProfile])
+  await api('avatar', avatar, two.cookie)
   const c = client(two.cookie, 'websocket')
   const [returned, resumed] = await Promise.all([next(a, 'roster', both), enter(c)])
   assert.equal(resumed.me.deaths, 1)
-  assert.deepEqual(peer(returned, q.id), { ...secondProfile, device: 'pc' })
+  assert.deepEqual(resumed.me.avatar, avatar)
+  assert.deepEqual(peer(returned, q.id), { ...secondProfile, device: 'pc', avatar })
   assert.deepEqual(await roster(one.cookie), returned.players)
 
   const closed = next(c, 'disconnect')

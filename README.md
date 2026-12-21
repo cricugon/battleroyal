@@ -48,6 +48,14 @@ En una instalación con un solo proxy de confianza, limita el acceso a la aplica
 
 Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una cookie HttpOnly de siete días y el servidor solo guarda la huella de cada token. Hay límites de solicitudes e intentos de acceso. Para un grupo de más de 18 jugadores que se registran desde una misma IP en menos de un minuto, respeta la espera que indique la aplicación.
 
+## Personalizar el avatar
+
+En la portada, pulsa **Personalizar avatar** bajo tu nombre. También puedes pulsar **Entrar y personalizar avatar** al iniciar sesión o **Crear cuenta y personalizar avatar** al registrarte.
+
+El vestuario permite combinar dos modelos, 12 peinados, 8 colores de pelo, 8 tonos de piel y 3 tipos de gafas, o ir sin ellas. En **Ropa** encontrarás ropa de calle, Guardia Civil, mantenimiento de la N-322, militar, bombero, mono azul de fontanero y dos equipaciones de fútbol. Arrastra el personaje para girarlo y pulsa **Cara** o **Cuerpo** para cambiar la vista.
+
+**Guardar avatar** asocia el aspecto a tu cuenta en MongoDB. Puedes cambiar de dispositivo sin perderlo. Si cierras con la X, se descartan los cambios. Las cuentas que aún no han guardado su avatar conservan su personaje original. La ropa es estética y el brazalete sigue indicando el equipo.
+
 ## Cómo jugar
 
 | Acción | Control |

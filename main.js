@@ -17,6 +17,7 @@ import {integrate} from './shared/motion.js'
 import {moveStep} from './shared/physics.js'
 import {inBounds} from './shared/perimeter.js'
 import {ITEMS,REACH,distance} from './shared/catalog.js'
+import {decodeAvatar} from './shared/avatar.js'
 
 const touch=matchMedia('(pointer:coarse)').matches,canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
@@ -270,6 +271,9 @@ export async function game(socket,duel){
  function update(data){
   const old=me
   me=data.me;players=data.players
+  if(!old||old.avatarCode!==me.avatarCode){
+   core.weapon.setOutfit((me.avatar??decodeAvatar(me.avatarCode))?.outfit)
+  }
   received=performance.now()
   ui.radar.sync(data,received)
   streaks?.sync(data)

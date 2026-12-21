@@ -2,9 +2,12 @@ import {setupGraphics} from '../graphics.js'
 import {openRoster} from './roster.js'
 import {io} from 'socket.io-client'
 import {createDuelUI} from './duel.js'
+import {portrait} from './portrait.js'
+import {outfits} from './avatarCatalog.js'
+import {openWardrobe} from './wardrobe.js'
 const el=id=>document.getElementById(id)
 setupGraphics(el('homeGraphics'))
-let current=null,register=false,pending=false,ready=false
+let current=null,register=false,pending=false,ready=false,savedTimer
 const displayError=text=>{el('loginError').textContent=text;el('loginError').hidden=!text}
 function select(isNew){
  register=isNew
@@ -13,19 +16,24 @@ function select(isNew){
  }
  el('password').autocomplete=isNew?'new-password':'current-password'
  el('password').placeholder=isNew?'Mínimo 8 caracteres':'Tu contraseña'
+ el('setupAvatar').querySelector('span').textContent=isNew?'Crear cuenta y personalizar avatar':'Entrar y personalizar avatar'
  el('username').placeholder=isNew?'Elige tu nombre':'Tu nombre'
  displayError('')
 }
 function profile(data){
+ clearTimeout(savedTimer)
  current=data
  el('homePlayers').disabled=!data
  el('homePlayers').title=data?'Ver jugadores de Todos contra todos':'Inicia sesión para ver los jugadores'
  el('authwrap').hidden=!!data
  el('identity').hidden=!data
+ el('setupAvatar').hidden=!!data
  el('authform').noValidate=!!data
  if(data){
   el('password').value=''
   el('nickname').textContent=data.name
+  portrait(el('editAvatar').querySelector('.portrait'),data)
+  el('currentOutfit').textContent=data.avatar?outfits[data.avatar.outfit]:'Aspecto inicial'
   el('kills').textContent=data.kills
   el('deaths').textContent=data.deaths
   el('kd').textContent=(data.kills/Math.max(1,data.deaths)).toLocaleString('es-ES',{maximumFractionDigits:2})
@@ -70,7 +78,17 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','signIn','signUp','logout'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar'])el(id).disabled=value
+}
+el('editAvatar').onclick=()=>{
+ if(!current||pending)return
+ openWardrobe(current,async avatar=>{
+  const {user}=await request('avatar',avatar)
+  profile(user)
+  const label=el('currentOutfit')
+  label.textContent='Avatar guardado'
+  savedTimer=setTimeout(()=>{label.textContent=outfits[user.avatar.outfit]},2200)
+ })
 }
 el('signIn').onclick=()=>select(false)
 el('signUp').onclick=()=>select(true)
@@ -139,6 +157,12 @@ el('authform').onsubmit=async e=>{
   if(!current){
    const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
    profile(data.user)
+  }
+  if(e.submitter===el('setupAvatar')){
+   busy(false)
+   el('editAvatar').focus()
+   el('editAvatar').click()
+   return
   }
   el('message').textContent=duel?'Entrando en la cola…':'Cargando el pueblo…'
   el('home').hidden=true

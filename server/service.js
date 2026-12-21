@@ -83,6 +83,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  auth.events.on('revoke',key=>{
   for(const s of clients.values())if(auth.sessionKey(s.request)===key)terminate(s,'Sesión cerrada.')
  })
+ auth.events.on('avatar',rooms.updateAvatar)
  io.on('connection',rooms.enter)
  let last=Date.now()
  const loop=setInterval(()=>{

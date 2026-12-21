@@ -1,4 +1,5 @@
 import {equipment} from './online/arsenal.js'
+import {sleeveColors} from './online/avatarOutfit.js'
 import {finish} from './finish.js'
 import {detailed} from './quality.js'
 export {miniWeapon} from './online/arsenal.js'
@@ -190,16 +191,55 @@ export function makeWeapon() {
   const fabric=0x303337, leather=0x3c3937, tan=0x795742, suede=0x553f35, seam=0xc28b60;
   const rubber=0x1d2125, blue=0x32465a;
   mode=soft;
+  // Sleeves and gloves share a draw call. Recolour only the cloth ranges
+  // when the outfit changes, retaining the baked shading on each vertex.
+  const sleeves=[]
+  let outfit,palette
+  function bindSleeve(colors,bands){
+    const start=bands[0][0],end=bands[bands.length-1][1]
+    const initial=colors.array.slice(start,end)
+    function paint(){
+      if(!palette)colors.array.set(initial,start)
+      else for(const [slot,[from,to,base]] of bands.entries()){
+        const tint=palette[slot],shade=new THREE.Color(base)
+        const total=shade.r+shade.g+shade.b
+        for(let i=from;i<to;i+=3){
+          const j=i-start,f=(initial[j]+initial[j+1]+initial[j+2])/total
+          colors.setXYZ(i/3,tint.r*f,tint.g*f,tint.b*f)
+        }
+      }
+      colors.clearUpdateRanges()
+      colors.addUpdateRange(start,end-start)
+      colors.needsUpdate=true
+    }
+    sleeves.push(paint)
+    if(palette)paint()
+  }
+  function setOutfit(id){
+    if(outfit===id)return
+    outfit=id
+    palette=null
+    if(id!==undefined){
+      const [base,trim]=sleeveColors(id).map(c=>new THREE.Color(c))
+      palette=id===2||id===4
+        ?[base,trim,new THREE.Color(0xdae5d9),trim,base]
+        :[base,base.clone().multiplyScalar(.53),trim,base.clone().multiplyScalar(.76),base.clone().multiplyScalar(1.13)]
+    }
+    for(const paint of sleeves)paint()
+  }
   function sleeve(a,b) {
     const A=V(...a),B=V(...b);
     const p=t=>A.clone().lerp(B,t).toArray();
     const band=(c,t1,t2,r1,r2=r1)=>rod(c,p(t1),p(t2),r1,r2,14);
     band(fabric,0,.4,29,39);
-    band(blue,.26,1,44,55);
-    band(0x24303c,.26,.38,45,46);
-    band(0x455b70,.39,.45,46,49);
-    band(0x263e54,.45,.50,49,46);
-    band(0x3e5366,.53,.64,47,51);
+    const cloth=buffers.get(target).get(soft)
+    cloth.bands=[]
+    for(const [color,u,v,r,s] of [[blue,.26,1,44,55],[0x24303c,.26,.38,45,46],
+      [0x455b70,.39,.45,46,49],[0x263e54,.45,.50,49,46],[0x3e5366,.53,.64,47,51]]){
+      const from=cloth.rgb.length
+      band(color,u,v,r,s)
+      cloth.bands.push([from,cloth.rgb.length,color])
+    }
     band(rubber,.08,.23,36,39);
     band(suede,.11,.21,37.5,39.6);
     band(tan,.14,.15,38.6,38.6);
@@ -334,11 +374,12 @@ export function makeWeapon() {
     shells.push({g:target,age:99});
   }
 
-  for(const [g,mats] of buffers) for(const [mat,{pos,norm,rgb}] of mats) {
+  for(const [g,mats] of buffers) for(const [mat,{pos,norm,rgb,bands}] of mats) {
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     geo.setAttribute('normal',new THREE.Float32BufferAttribute(norm,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+    if(bands)bindSleeve(geo.attributes.color,bands)
     g.add(new THREE.Mesh(geo,mat));
   }
   buffers.clear();
@@ -351,7 +392,7 @@ export function makeWeapon() {
     current=null
     if(id&&id!=='pistol'){
       if(!inventory.has(id)){
-        const asset=equipment(id)
+        const asset=equipment(id,bindSleeve)
         if(asset){rig.add(asset.root);inventory.set(id,asset)}
       }
       current=inventory.get(id)
@@ -460,5 +501,5 @@ export function makeWeapon() {
     }
   }
   update(0,1.77,0,0,0,0,0,0);
-  return {scene,camera,update,setWeapon};
+  return {scene,camera,update,setWeapon,setOutfit};
 }

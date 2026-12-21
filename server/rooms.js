@@ -51,18 +51,18 @@ class Room{
  }
  result(){
   const {blue,red}=this.score(this.endsAt)
-  const players=this.members.map(({id,name,team,kills,deaths})=>({
-   id,name,team,kills,deaths,connected:this.sockets.has(id)
+  const players=this.members.map(({id,name,team,kills,deaths,avatar})=>({
+   id,name,team,kills,deaths,connected:this.sockets.has(id),...(avatar&&{avatar})
   })).sort(order)
   return {blue,red,winner:blue===red?null:blue>red?'blue':'red',players}
  }
- players(){
+ players(includeAvatar=false){
   const all=this.id?this.match.online:[...this.match.players.values()]
-  return all.map(p=>this.match.publicState(p))
+  return all.map(p=>this.match.publicState(p,includeAvatar))
  }
  welcome(socket){
   const serverTime=Date.now(),m=this.match
-  const data={serverTime,me:m.privateState(socket.data.player),players:this.players(),
+  const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true),
    loot:m.listLoot(),crowd:m.traffic?.snapshot()||[]}
   if(this.id){
    data.duel={id:this.id,...this.score(serverTime)}
@@ -114,8 +114,17 @@ export function createRooms(record){
   }else if(publicRoom.sockets.size>=MAX_PLAYERS)return 'Sala completa. Vuelve en unos instantes.'
  }
  function updateQueue(){
-  const players=[...queue.values()].map(({data:{user,ready,device}})=>({id:user.id,name:user.name,ready,device}))
+  const players=[...queue.values()].map(({data:{user,ready,device}})=>({
+   id:user.id,name:user.name,ready,device,...(user.avatar&&{avatar:user.avatar})
+  }))
   for(const [myId,s] of queue)s.emit('duel:queue',{players,adminId:players[0].id,myId})
+ }
+ function updateAvatar(id,avatar){
+  const data=clients.get(id)?.data
+  if(!data)return
+  data.user.avatar=avatar
+  if(data.room)data.room.match.setAvatar(data.player,avatar)
+  else if(queue.has(id))updateQueue()
  }
  function start(socket){
   if(queue.values().next().value!==socket||queue.size<2)return
@@ -204,5 +213,5 @@ export function createRooms(record){
   }
   for(const [id,item] of finished)if(item.until<=now)finished.delete(id)
  }
- return {clients,publicRoom,duels,queue,admission,enter,tick}
+ return {clients,publicRoom,duels,queue,admission,enter,tick,updateAvatar}
 }

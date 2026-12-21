@@ -10,6 +10,7 @@ coverage/
 *.zip
 /public/index.html
 /public/game.js
+/public/avatarView.js
 /public/lobby.js
 /public/licenses.txt
 test-build/
