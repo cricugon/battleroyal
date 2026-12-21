@@ -1,98 +1,191 @@
-// The same physical movement can arrive as several differently batched
-// streams. Keep their origins separate and apply only one net turn per frame.
-export function tabletMouse(turn){
- const streams=new Map()
- let selected,dirty=false,confirmed=false,travelX=0,travelY=0,sentX=0,sentY=0,lastTime=-Infinity
- let prevX=0,prevY=0,reversals=0
- function clear(last){
-  streams.clear()
-  selected=null
-  dirty=confirmed=false
-  travelX=travelY=sentX=sentY=0
-  prevX=prevY=reversals=0
-  lastTime=-Infinity
-  if(last?.type)sample({type:last.type,clientX:last.x,clientY:last.y,timeStamp:last.time},false)
+// Android can send three copies of a movement with unrelated origins.
+// Never subtract positions from different events or coordinate systems.
+const events=['pointermove','mousemove','pointerrawupdate']
+const coordinates=['client','screen','movement']
+const sources=coordinates.flatMap(axis=>events.map(type=>({type,axis,id:type+'-'+axis,xKey:axis+'X',yKey:axis+'Y'})))
+const lockedCoordinates=['movement','client','screen']
+
+function readings(){
+ const tracks=sources.map(s=>({...s,dx:0,dy:0,time:-Infinity}))
+ function sample(e){
+  for(const s of tracks){
+   if(s.type!==e.type||s.time>e.timeStamp)continue
+   const x=e[s.xKey],y=e[s.yKey]
+   const relative=s.axis==='movement'
+   const dx=relative?x??0:x-s.x,dy=relative?y??0:y-s.y
+   s.x=x;s.y=y;s.time=e.timeStamp
+   if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)>650||Math.abs(dy)>600)continue
+   s.dx+=dx;s.dy+=dy
+  }
  }
- function sample(e,locked){
-  if(e.timeStamp<=lastTime)return
-  let source=streams.get(e.type)
-  if(!source){
-   source={x:0,y:0,path:0,stamp:-Infinity,netX:0,netY:0,distance:0}
-   streams.set(e.type,source)
+ return {tracks,sample}
+}
+
+export function tabletMouse(turn){
+ let input=readings(),lastTime=-Infinity,locked=false,dragging=false,dirty=false,mode='auto',calibrated
+ let prevX=0,prevY=0,reversals=0,travelX=0,travelY=0,confirmed=false
+ function clear(origin){
+  input=readings()
+  lastTime=-Infinity
+  dirty=confirmed=false
+  prevX=prevY=reversals=travelX=travelY=0
+  if(origin){
+   // Anchor a drag to the press even if there were no hover events.
+   const {clientX,clientY,screenX,screenY,timeStamp}=origin
+   for(const type of events)input.sample({type,clientX,clientY,screenX,screenY,timeStamp})
   }
-  if(e.timeStamp<source.stamp)return
-  const x=e.clientX,y=e.clientY,sx=e.screenX,sy=e.screenY
-  let dx=e.movementX||0,dy=e.movementY||0
-  if(!locked||!dx&&!dy){
-   const mx=x-source.clientX,my=y-source.clientY
-   const ax=sx-source.screenX,ay=sy-source.screenY
-   // Screen coordinates remain usable if only the client origin jumps.
-   if(Number.isFinite(ax)&&Number.isFinite(ay)&&(ax||ay)){
-    dx=ax;dy=ay
-   }else if(Number.isFinite(mx)&&Number.isFinite(my)&&(mx||my)&&(!dx&&!dy||source.stamp<lastTime)){
-    dx=mx;dy=my
-   }
-  }
-  source.clientX=x;source.clientY=y;source.screenX=sx;source.screenY=sy
-  source.stamp=e.timeStamp
-  if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)>650||Math.abs(dy)>600)return
-  if(!dx&&!dy)return
-  source.x+=dx;source.y+=dy
-  source.path+=Math.hypot(dx,dy)
+ }
+ function sample(e,captured,down){
+  if(e.timeStamp<=lastTime||mode==='drag'&&!down&&!captured)return
+  if(calibrated&&!down&&!captured&&e.type!==calibrated.type)return
+  locked=captured
+  dragging=!!down
+  input.sample(e)
   dirty=true
+ }
+ function choose(){
+  // When calibrated, wait for that exact signal. No other stream can
+  // counteract it, including a delayed compatibility event.
+  if(calibrated&&!locked){
+   const chosen=input.tracks.find(s=>s.id===mode)
+   // Some devices stop sending raw updates when dragging.
+   if(!dragging||chosen.dx||chosen.dy)return chosen
+  }
+  // Prefer movement within the page. A real lock normally freezes the
+  // cursor, so use relative movement there. Raw events are a fallback.
+  let fallback
+  for(const axis of locked?lockedCoordinates:coordinates){
+   for(const s of input.tracks){
+    if(s.axis!==axis||!s.dx&&!s.dy)continue
+    if(Math.hypot(s.dx,s.dy)>=2)return s
+    fallback??=s
+   }
+   if(fallback)return fallback
+  }
  }
  function flush(){
   if(!dirty)return
   dirty=false
-  let best,score=0,agreement
-  for(const s of streams.values()){
-   if(!s.path)continue
-   // A stream that alternates +d/-d should not win over steady motion.
-   s.netX=s.netX*.65+s.x
-   s.netY=s.netY*.65+s.y
-   s.distance=s.distance*.65+s.path
-   const stability=Math.hypot(s.netX,s.netY)/s.distance
-   const progress=(s.x*s.x+s.y*s.y)/s.path
-   const rank=progress*stability*stability*(s===selected?1.15:1)
-   if(rank>score){best=s;score=rank}
-   lastTime=Math.max(lastTime,s.stamp)
-   // Two matching reports outweigh an unrelated jump to the centre,
-   // unless both just repeat the same noise (pointermove + mousemove).
-   if(s.path<2||stability<.5)continue
-   for(const other of streams.values()){
-    if(other!==s&&other.path&&Math.hypot(other.x-s.x,other.y-s.y)<1)agreement=s
+  const best=choose()
+  const dx=best?.dx||0,dy=best?.dy||0
+  for(const s of input.tracks)lastTime=Math.max(lastTime,s.time)
+  for(const s of input.tracks){
+   // If a source missed a frame, its next position includes the turn
+   // already applied. Advance only that source's stale baseline.
+   if(s.axis!=='movement'&&s.time<lastTime&&s.time!==-Infinity&&!s.dx&&!s.dy){
+    s.x+=dx;s.y+=dy
    }
+   s.dx=s.dy=0
   }
-  if(agreement&&best&&Math.hypot(best.x-agreement.x,best.y-agreement.y)>Math.max(2,agreement.path*.2))best=agreement
-  const dx=best?.x||0,dy=best?.y||0
-  for(const s of streams.values()){
-   // If a source missed this frame, its next coordinate difference will
-   // include the turn we just applied. Advance that baseline as well.
-   if(!s.path&&s.stamp<lastTime){
-    s.clientX+=dx;s.clientY+=dy
-    s.screenX+=dx;s.screenY+=dy
-   }
-   s.x=s.y=s.path=0
-  }
-  if(!best)return
-  selected=best
-  // A single reversal is a normal correction. Repeated exact inverse
-  // packets with no other usable signal are a cursor bouncing in place.
+  if(!dx&&!dy)return
   reversals=dx===-prevX&&dy===-prevY?reversals+1:0
   prevX=dx;prevY=dy
   if(reversals>=2){
    confirmed=false
-   travelX=travelY=sentX=sentY=0
+   travelX=travelY=0
    return
   }
-  // Tiny oscillations are not proof that free movement works.
-  if(!confirmed){
+  // Do not validate a broken pointer lock on a single jittering pixel.
+  if(locked&&!confirmed){
    travelX+=dx;travelY+=dy
-   if(Math.hypot(travelX-sentX,travelY-sentY)<2)return
+   if(Math.hypot(travelX,travelY)<2)return
    if(Math.hypot(travelX,travelY)>=8)confirmed=true
-   turn(travelX-sentX,travelY-sentY,confirmed)
-   sentX=travelX;sentY=travelY
-  }else turn(dx,dy,true)
+  }
+  turn(dx,dy,confirmed)
  }
- return {sample,flush,clear,get oscillating(){return reversals>=2}}
+ return {sample,flush,clear,discard(){if(dirty)clear()},get oscillating(){return reversals>=2},
+  setMode(value){mode=value;calibrated=sources.find(s=>s.id===mode);clear()}}
+}
+
+// Test a deliberate right-and-left sweep in the pause menu. Store only
+// the name of the channel that followed both directions, never positions.
+export function mouseCalibration(){
+ const input=readings()
+ let returning=false,received=false
+ function sample(e){
+  if(e.buttons)return
+  received=true
+  input.sample(e)
+  for(const s of input.tracks){
+   const dx=s.dx
+   s.dx=s.dy=0
+   if(!dx||Math.abs(dx)<.5)continue
+   const sign=Math.sign(dx)
+   if(s.sign!==sign){
+    s.sign=sign
+    s.length=0
+    s.count=0
+   }
+   s.length+=Math.abs(dx)
+   if(++s.count<3||s.length<42)continue
+   if(sign===1){
+    s.right=true
+    returning=true
+   }else if(s.right)return s.id
+  }
+ }
+ return {sample,get returning(){return returning},get received(){return received}}
+}
+
+export function setupMouseSettings(doc,mouse,activate){
+ const row=doc.getElementById('mouseMode')
+ const capture=row.querySelector('#captureMouse'),calibrate=row.querySelector('#calibrateMouse')
+ const select=row.querySelector('select'),calibrated=select.querySelector('[value=calibrated]')
+ const status=row.querySelector('output')
+ const key='robledo.mouse.v1'
+ let calibration,timer,source=''
+ row.hidden=false
+ capture.hidden=!activate
+ capture.onclick=activate
+ try{
+  const saved=JSON.parse(doc.defaultView.localStorage.getItem(key))
+  if(sources.some(s=>s.id===saved?.source))source=saved.source
+  if(saved?.mode==='drag'||saved?.mode==='calibrated'&&source)select.value=saved.mode
+ }catch{}
+ function apply(){
+  calibrated.disabled=!source
+  mouse.setMode(select.value==='calibrated'?source:select.value)
+  capture.disabled=select.value!=='auto'
+  status.textContent=select.value==='drag'?'Mantén pulsado el botón de apuntar o disparar para girar.':
+   select.value==='calibrated'?'Ratón calibrado. Pulsa Continuar para jugar.':'Gira sin pulsar. Si la cámara tiembla, calibra el ratón.'
+ }
+ function save(){
+  apply()
+  try{doc.defaultView.localStorage.setItem(key,JSON.stringify({mode:select.value,source}))}catch{}
+ }
+ function cancel(){
+  if(!calibration)return
+  clearTimeout(timer)
+  calibration=null
+  calibrate.textContent='Calibrar ratón'
+  apply()
+ }
+ select.onchange=()=>{cancel();save()}
+ calibrate.onclick=()=>{
+  if(calibration)return cancel()
+  calibration=mouseCalibration()
+  calibrate.textContent='Cancelar'
+  capture.disabled=true
+  status.textContent='Sin pulsar botones, mueve el ratón hacia la derecha →'
+  timer=setTimeout(()=>{
+   const received=calibration.received
+   cancel()
+   status.textContent=received?'Sin señal estable. Repite el recorrido o elige «Solo al pulsar».':
+    'No se detectó movimiento sin pulsar. Prueba «Solo al pulsar».'
+  },10000)
+ }
+ function sample(e){
+  const wasReturning=calibration.returning
+  const result=calibration.sample(e)
+  if(result){
+   source=result
+   cancel()
+   select.value='calibrated'
+   save()
+  }else if(!wasReturning&&calibration.returning){
+   status.textContent='Ahora muévelo hacia la izquierda sin pulsar ←'
+  }
+ }
+ apply()
+ return {sample,cancel,get calibrating(){return !!calibration}}
 }

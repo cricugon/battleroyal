@@ -175,7 +175,7 @@ async function game(){
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
  }
  function look(dx,dy,finger){
- if(Math.abs(dx)>650||Math.abs(dy)>600)return;
+ if((finger||!isTouch)&&(Math.abs(dx)>650||Math.abs(dy)>600))return;
  let v=speedScale()*(finger?2.36:1)/(1+aim*(gun.zoom-1))
  p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }

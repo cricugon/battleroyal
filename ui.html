@@ -85,8 +85,14 @@
   <button class="gfxOpen" id="soundSettings">Ajustes de sonido <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
  </div>
  <div id="mouseMode" hidden>
-  <button type="button"><svg aria-hidden="true"><use href="#mouseicon"/></svg>Activar ratón</button>
-  <span>Gira sin mantener pulsado un botón. Toca la pantalla para soltar el ratón.</span>
+  <select aria-label="Giro con ratón">
+   <option value="auto">Automático</option>
+   <option value="calibrated" disabled>Calibrado</option>
+   <option value="drag">Solo al pulsar</option>
+  </select>
+  <button type="button" id="calibrateMouse">Calibrar ratón</button>
+  <button type="button" id="captureMouse"><svg aria-hidden="true"><use href="#mouseicon"/></svg>Capturar cursor</button>
+  <output aria-live="polite"></output>
  </div>
  <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
  <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="leave">Salir</button></div>

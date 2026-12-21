@@ -1,4 +1,4 @@
-import {tabletMouse} from './tabletMouse.js'
+import {tabletMouse,setupMouseSettings} from './tabletMouse.js'
 
 // A tablet may report a coarse primary pointer even while using a mouse.
 // Select the input path per event, independently of the layout of the HUD.
@@ -7,21 +7,21 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
  const events=doc.defaultView||doc
  const held=new Set()
  let locked=false,attempted=false,drag=null,mouse=null,ignorePress=false
- let hover=false,dragged=false,tabletLock=false,probe,relativeSource
+ let hover=false,tabletLock=false,probe,settings
  const free=touch?tabletMouse((dx,dy,confirmed)=>{
   if(confirmed)hover=true
   look(dx,dy,false)
  }):null
  function flush(){
   if(!free)return
-  if(!playing()||!enabled())return free.clear()
+  if(!playing()||!enabled())return free.discard()
   free.flush()
   if(free.oscillating)hover=false
  }
  function reset(){
   free?.clear()
   drag=mouse=null
-  dragged=false
+  settings?.cancel()
   if(touch)releaseMouse()
   held.clear()
  }
@@ -42,8 +42,7 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
   flush()
   tabletLock=false
   clearTimeout(probe)
-  dragged=false
-  if(hover)attempted=hover=false
+  hover=false
   if(doc.pointerLockElement===canvas)doc.exitPointerLock()
  }
  function lockFailed(){
@@ -53,7 +52,7 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
  }
  function activateMouse(){
   if(!touch||!playing()||tabletLock)return
-  attempted=tabletLock=true
+  tabletLock=true
   if(!canvas.requestPointerLock)return lockFailed()
   try{canvas.requestPointerLock()?.catch(lockFailed)}catch{lockFailed()}
  }
@@ -63,22 +62,13 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
   doc.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')releaseMouse()},true)
   doc.addEventListener('touchstart',releaseMouse,{capture:true,passive:true})
   doc.addEventListener('pointerlockerror',lockFailed)
-  if(resume){
-   const row=doc.getElementById('mouseMode')
-   row.hidden=false
-   const action=row.querySelector('button')
-   if(canvas.requestPointerLock)action.onclick=()=>{resume();activateMouse()}
-   else{
-    action.hidden=true
-    row.querySelector('span').textContent='Este navegador no permite capturar el ratón. Si solo gira al pulsar, prueba otro navegador.'
-   }
-  }
+  if(resume)settings=setupMouseSettings(doc,free,canvas.requestPointerLock?()=>{resume();activateMouse()}:null)
  }
  doc.addEventListener('pointerlockchange',()=>{
   const wasLocked=locked
   locked=doc.pointerLockElement===canvas
   free?.clear()
-  mouse=relativeSource=null
+  mouse=null
   if(locked&&(!playing()||touch&&!tabletLock))return doc.exitPointerLock()
   if(touch&&locked){
    hover=false
@@ -109,8 +99,17 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
    return
   }
   if(isMouse){
+   if(touch){
+    // An accepted but silent lock would also swallow the next drag.
+    if(locked&&!hover)releaseMouse()
+    if(!locked){
+     free.clear(e)
+     // Keep the drag on the canvas when crossing an on-screen button.
+     try{canvas.setPointerCapture(e.pointerId)}catch{}
+    }
+    return
+   }
    mouse={x:e.clientX,y:e.clientY}
-   dragged=false
    capture()
    return
   }
@@ -148,22 +147,14 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
   for(const name of ['touchmove','touchend','touchcancel'])canvas.addEventListener(name,fingerEvent,{passive:true})
  }
  function mouseMove(e){
+  if(settings?.calibrating)return settings.sample(e)
   if(!playing()||!enabled())return
   if(!locked&&e.target!==canvas&&e.target!==doc.body&&e.target!==doc.documentElement)return
-  if(free&&!held.size&&!e.buttons){
-   free.sample(e,locked)
-   return
-  }
+  if(free)return free.sample(e,locked,held.size||(e.buttons&3))
   let dx=e.movementX||0,dy=e.movementY||0
-  if(locked){
-   // Relative events can be batched differently. Use just the first
-   // stream with real deltas for this lock, then reselect on the next.
-   if(!dx&&!dy||relativeSource&&relativeSource!==e.type)return
-   relativeSource=e.type
-  }else{
+  if(!locked){
    const x=e.clientX,y=e.clientY
-   // A coalesced pointermove can cover several raw updates, some still
-   // queued. Use its absolute endpoint, never add overlapping deltas.
+   // On desktop, suppress the duplicate mousemove after pointermove.
    if(mouse){
     if(mouse.time>e.timeStamp)return
     const mx=x-mouse.x,my=y-mouse.y
@@ -175,7 +166,6 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
    mouse={x,y,type:e.type,time:e.timeStamp}
   }
   if(!Number.isFinite(dx)||!Number.isFinite(dy)||!dx&&!dy)return
-  if(touch&&e.buttons&3)dragged=true
   look(dx,dy,false)
  }
  canvas.addEventListener('pointerleave',e=>{
@@ -206,10 +196,8 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
  })
  doc.addEventListener('mouseup',e=>{
   if(e.sourceCapabilities?.firesTouchEvents||!held.delete(e.button))return
+  flush()
   button(e.button,false)
-  if(!held.size)free?.clear(locked?null:mouse)
-  // Try once after a real drag if Chrome never supplied a free movement.
-  if(touch&&!held.size&&dragged&&!hover&&!attempted&&!drag&&playing()&&enabled())activateMouse()
  })
  function release(e){
   if(drag?.id===e.pointerId)drag=null
@@ -220,6 +208,7 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
   release(e)
   if(e.pointerType==='mouse'){
    mouse=null
+   free?.clear()
    for(const which of held)button(which,false)
    held.clear()
   }

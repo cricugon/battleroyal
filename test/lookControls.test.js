@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bindLookControls} from '../lookControls.js'
+import {mouseCalibration,tabletMouse} from '../tabletMouse.js'
 
 function setup(touch=false){
  const doc=new EventTarget(),canvas=new EventTarget()
@@ -165,18 +166,21 @@ function tablet(){
  return controls
 }
 
-test('Si solo hay movimiento al arrastrar, se activa el ratón al soltar y el primer toque lo libera',()=>{
+test('Soltar el botón no captura el ratón y el primer toque libera una captura manual',()=>{
  for(const button of [0,2]){
   const {doc,canvas,state,emit,pointer}=tablet()
   emit(canvas,'pointerdown',{pointerType:'mouse',clientX:40,clientY:60})
   emit(canvas,'mousedown',{button})
   emit(doc,'pointermove',{pointerType:'mouse',clientX:50,clientY:60,buttons:button===0?1:2})
   emit(doc,'mouseup',{button})
+  assert.equal(state.locks,0)
+  assert.equal(pointer.locked,false)
+  pointer.activateMouse()
   assert.ok(pointer.locked)
   const delta={pointerType:'mouse',buttons:0,movementX:12,movementY:-3}
   emit(doc,'pointerrawupdate',delta)
-  emit(doc,'pointermove',{...delta,movementX:30})
-  emit(doc,'mousemove',{...delta,movementX:30})
+  emit(doc,'pointermove',{...delta,movementX:30,movementY:-6})
+  emit(doc,'mousemove',{...delta,movementX:30,movementY:-6})
   emit(doc,'pointerrawupdate',{...delta,movementX:18})
   emit(doc,'pointerdown',{pointerType:'touch'})
   assert.equal(pointer.locked,false)
@@ -203,6 +207,20 @@ test('La activación manual se deshace si Chrome acepta la captura pero no enví
  move(22,33)
  pointer.flush()
  assert.deepEqual(state.turns,[[7,3,false]])
+})
+
+test('Si la captura manual no responde, se libera en el primer intento de apuntar',()=>{
+ const {doc,canvas,state,pointer,emit}=tablet()
+ pointer.activateMouse()
+ assert.equal(pointer.locked,true)
+ emit(canvas,'pointerdown',{pointerType:'mouse',pointerId:6,clientX:21,clientY:75})
+ assert.equal(pointer.locked,false)
+ emit(canvas,'mousedown',{button:2})
+ emit(doc,'pointermove',{pointerType:'mouse',clientX:52,clientY:75,buttons:2})
+ emit(doc,'mouseup',{button:2})
+ assert.deepEqual(state.turns,[[31,0,false]])
+ assert.equal(state.locks,1)
+ assert.equal(state.pauses,0)
 })
 
 test('Un ratón sin pulsar avanza aunque un canal vuelva al centro o use otro origen',()=>{
@@ -285,4 +303,76 @@ test('Con captura y deltas a cero se aprovecha el desplazamiento de pantalla si 
  assert.equal(pointer.locked,true)
  emit(doc,'pointerdown',{pointerType:'touch'})
  assert.equal(pointer.locked,false)
+})
+
+test('La posición del puntero manda aunque tiemblen las otras lecturas al mirar, apuntar o disparar',()=>{
+ for(const button of [null,2,0]){
+  const {doc,canvas,state,emit,pointer}=tablet()
+  const buttons=button===null?0:button===2?2:1
+  const start={pointerType:'mouse',pointerId:5,clientX:240,clientY:100,screenX:240,screenY:100,buttons}
+  if(button===null)emit(doc,'pointermove',start)
+  else{
+   emit(canvas,'pointerdown',start)
+   emit(canvas,'mousedown',{button})
+   assert.equal(state.captured,5)
+  }
+  for(let i=1;i<=8;i++){
+   for(const type of ['pointerrawupdate','pointermove','mousemove']){
+    const noise=i%2?34:-17
+    emit(doc,type,{...start,clientX:240+i*7+(type==='mousemove'?noise:0),
+     screenX:240+noise,movementX:noise,movementY:-noise})
+   }
+   pointer.flush()
+  }
+  if(button!==null)emit(doc,'mouseup',{button})
+  assert.deepEqual(state.turns,Array(8).fill([7,0,false]))
+  assert.equal(state.locks,0)
+ }
+})
+
+test('Se puede seguir apuntando en varios arrastres aunque el navegador no envíe nada al soltar',()=>{
+ const {doc,canvas,state,emit}=tablet()
+ for(const dx of [45,-38,60,-51]){
+  emit(canvas,'pointerdown',{pointerType:'mouse',pointerId:1,clientX:350,clientY:200})
+  emit(canvas,'mousedown',{button:2})
+  emit(doc,'pointermove',{pointerType:'mouse',buttons:2,clientX:350+dx,clientY:200})
+  emit(doc,'mouseup',{button:2})
+ }
+ assert.equal(state.locks,0)
+ assert.deepEqual(state.turns,[45,-38,60,-51].map(x=>[x,0,false]))
+})
+
+test('La calibración aísla el canal que sigue el recorrido de ida y vuelta sin botones',()=>{
+ const calibration=mouseCalibration(),turns=[]
+ const mouse=tabletMouse((x,y)=>turns.push([x,y]))
+ const event=(x,i)=>({type:'pointermove',buttons:0,clientX:i%2?180:200,clientY:50,
+  screenX:x,screenY:20,movementX:i%2?50:-50,movementY:0,timeStamp:i})
+ const sweep=[50,70,90,110,90,70,50]
+ for(const [i,x] of sweep.entries())assert.equal(calibration.sample({...event(x,i),buttons:1}),undefined)
+ assert.equal(calibration.returning,false)
+ let result
+ for(const [i,x] of sweep.entries())result=calibration.sample(event(x,i))
+ assert.equal(result,'pointermove-screen')
+ mouse.setMode(result)
+ for(let i=0;i<5;i++){
+  mouse.sample(event(100+i*9,i),false,i>2)
+  mouse.sample({...event(500-i*18,i),type:'mousemove'},false,i>2)
+  mouse.flush()
+ }
+ assert.deepEqual(turns,Array(4).fill([9,0]))
+})
+
+test('Solo al pulsar descarta el ruido libre y mantiene el arrastre desde el punto de clic',()=>{
+ const turns=[]
+ const mouse=tabletMouse((x,y)=>turns.push([x,y]))
+ mouse.setMode('drag')
+ const origin={type:'pointermove',clientX:100,clientY:50,timeStamp:1}
+ mouse.sample({...origin,movementX:44,movementY:7},false,false)
+ mouse.flush()
+ mouse.clear(origin)
+ mouse.sample({...origin,clientX:115,timeStamp:2},false,true)
+ mouse.flush()
+ mouse.sample({...origin,clientX:95,timeStamp:3},false,false)
+ mouse.flush()
+ assert.deepEqual(turns,[[15,0]])
 })

@@ -138,7 +138,7 @@ export async function game(socket,duel){
   else show('initial')
  }
  function look(dx,dy,finger){
-  if(Math.abs(dx)>680||Math.abs(dy)>600)return
+  if((finger||!touch)&&(Math.abs(dx)>680||Math.abs(dy)>600))return
   const v=Number(by('sens').value)*.000205*(finger?2.36:1)/(1+aim*((ITEMS[me.weapon]?.zoom||1)-1))
   p.yaw=(p.yaw-dx*v)%(2*Math.PI);p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
