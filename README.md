@@ -50,11 +50,22 @@ Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una c
 
 ## Personalizar el avatar
 
-En la portada, pulsa **Personalizar avatar** bajo tu nombre. También puedes pulsar **Entrar y personalizar avatar** al iniciar sesión o **Crear cuenta y personalizar avatar** al registrarte.
+En la portada, pulsa **Personalizar avatar** bajo tu nombre. También puedes pulsar **Mi avatar** al iniciar sesión o **Crear cuenta y personalizar avatar** al registrarte.
 
 El vestuario permite combinar dos modelos, 12 peinados, 8 colores de pelo, 8 tonos de piel y 3 tipos de gafas, o ir sin ellas. En **Ropa** encontrarás ropa de calle, Guardia Civil, mantenimiento de la N-322, militar, bombero, mono azul de fontanero y dos equipaciones de fútbol. Arrastra el personaje para girarlo y pulsa **Cara** o **Cuerpo** para cambiar la vista.
 
 **Guardar avatar** asocia el aspecto a tu cuenta en MongoDB. Puedes cambiar de dispositivo sin perderlo. Si cierras con la X, se descartan los cambios. Las cuentas que aún no han guardado su avatar conservan su personaje original. La ropa es estética y el brazalete sigue indicando el equipo.
+
+## Historial de partidas
+
+En la portada, abre **Historial de partidas** bajo tus estadísticas. Si todavía tienes que iniciar sesión, escribe tu nombre y contraseña y pulsa **Mi historial**. Solo tu cuenta puede consultar estas fichas. Se guardan en la colección `matchHistory` de MongoDB y puedes verlas desde cualquier dispositivo.
+
+Filtra por modo para consultar el tiempo jugado, las bajas y muertes, la mejor racha y el máximo de bajas en una partida. Abre una fila para ver la fecha, la duración, las bajas por arma o apoyo y los rivales que eliminaste o te eliminaron. La cronología muestra los 100 eventos más recientes de esa partida. Los totales y récords incluyen todos los eventos.
+
+- **Todos contra todos** guarda una partida por cada visita a la sala. Si se corta la conexión, tienes 25 segundos para volver a la misma partida. Salir al menú cierra la visita.
+- **Duelo por equipos** se registra desde el inicio del duelo. Al terminar se guarda la clasificación de ambos equipos, tu puesto y el marcador azul y rojo. Los abandonos e interrupciones se distinguen de las victorias, derrotas y empates. Si un apoyo consigue una baja tras tu salida, la ficha lo indica.
+
+Las partidas en curso se actualizan con cada baja y periódicamente durante el juego. El historial empieza al instalar esta versión. Los totales anteriores siguen en el perfil.
 
 ## Cómo jugar
 

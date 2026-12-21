@@ -54,9 +54,10 @@ function hitDistance(o,d,target,radius,height){
  return near<=far?near:Infinity
 }
 export class Match{
- constructor({emit=()=>{},tell=()=>{},record=()=>{},now=Date.now(),crowd=true}={}){
+ constructor({emit=()=>{},tell=()=>{},record=()=>{},history,now=Date.now(),crowd=true}={}){
   installObstacles()
   this.now=now;this.emit=emit;this.tell=tell;this.record=record
+  this.history=history
   this.players=new Map();this.loot=new Map();this.serial=0;this.version=0;this.spawns=[]
   this.rosterVersion=0
   this.traffic=crowd?createCrowd():null
@@ -137,6 +138,11 @@ export class Match{
   if(this.online.length>=MAX_PLAYERS)throw new Error('Sala completa. Vuelve en unos instantes.')
   this.rosterVersion++
   if(prev){
+   if(prev.quit){
+    // A voluntary exit ends the visit, but cannot skip the respawn countdown.
+    prev.priorKills+=prev.kills;prev.priorDeaths+=prev.deaths
+    prev.kills=prev.deaths=0;prev.joinedAt=this.now;prev.quit=false
+   }
    // The current score has already been incremented in MongoDB. Retain the
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
@@ -158,8 +164,10 @@ export class Match{
   if(p.connected&&this.players.has(p.id))this.rosterVersion++
   p.connected=false;p.leftAt=this.now;p.input=still()
  }
- leave(p){
+ leave(p,voluntary=false){
   if(!this.players.has(p.id))return
+  this.history?.leave(p,this.now)
+  if(voluntary&&!p.team&&p.dead){p.quit=true;return}
   if(p.connected)this.rosterVersion++
   if(!p.dead)this.spill(p)
   this.players.delete(p.id)
@@ -276,6 +284,7 @@ export class Match{
   this.rosterVersion++
   this.spill(p)
   this.record(p.id,0,1);this.record(attacker.id,1,0)
+  this.history?.kill(attacker,p,gun,this.now)
   this.emit('feed',{killer:p.by,killerId:attacker.id,killerTeam:p.byTeam,
    victim:p.name,victimId:p.id,victimTeam:p.team??null,weapon:gun})
   return true

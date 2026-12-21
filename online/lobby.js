@@ -5,6 +5,7 @@ import {createDuelUI} from './duel.js'
 import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
+import {openHistory} from './history.js'
 const el=id=>document.getElementById(id)
 setupGraphics(el('homeGraphics'))
 let current=null,register=false,pending=false,ready=false,savedTimer
@@ -16,7 +17,9 @@ function select(isNew){
  }
  el('password').autocomplete=isNew?'new-password':'current-password'
  el('password').placeholder=isNew?'Mínimo 8 caracteres':'Tu contraseña'
- el('setupAvatar').querySelector('span').textContent=isNew?'Crear cuenta y personalizar avatar':'Entrar y personalizar avatar'
+ el('setupAvatar').querySelector('span').textContent=isNew?'Crear cuenta y personalizar avatar':'Mi avatar'
+ el('setupAvatar').title=isNew?'Crear cuenta y personalizar avatar':'Entrar y personalizar avatar'
+ el('loginHistory').hidden=isNew
  el('username').placeholder=isNew?'Elige tu nombre':'Tu nombre'
  displayError('')
 }
@@ -27,7 +30,7 @@ function profile(data){
  el('homePlayers').title=data?'Ver jugadores de Todos contra todos':'Inicia sesión para ver los jugadores'
  el('authwrap').hidden=!!data
  el('identity').hidden=!data
- el('setupAvatar').hidden=!!data
+ el('accountTools').hidden=!!data
  el('authform').noValidate=!!data
  if(data){
   el('password').value=''
@@ -78,7 +81,10 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn'])el(id).disabled=value
+}
+el('historyBtn').onclick=()=>{
+ if(current&&!pending)openHistory(current.name,request)
 }
 el('editAvatar').onclick=()=>{
  if(!current||pending)return
@@ -158,10 +164,11 @@ el('authform').onsubmit=async e=>{
    const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
    profile(data.user)
   }
-  if(e.submitter===el('setupAvatar')){
+  if(e.submitter===el('setupAvatar')||e.submitter===el('loginHistory')){
    busy(false)
-   el('editAvatar').focus()
-   el('editAvatar').click()
+   const button=el(e.submitter===el('setupAvatar')?'editAvatar':'historyBtn')
+   button.focus()
+   button.click()
    return
   }
   el('message').textContent=duel?'Entrando en la cola…':'Cargando el pueblo…'

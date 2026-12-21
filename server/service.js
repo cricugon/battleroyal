@@ -5,6 +5,7 @@ import express from 'express'
 import {Server} from 'socket.io'
 import {MongoClient} from 'mongodb'
 import {setupAuth} from './auth.js'
+import {setupHistory} from './history.js'
 import {createRooms} from './rooms.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
 
@@ -32,6 +33,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   next()
  })
  const auth=await setupAuth(app,db)
+ const history=await setupHistory(app,db,auth)
  const server=http.createServer(app)
  const io=new Server(server,{serveClient:false,pingInterval:10000,pingTimeout:20000,maxHttpBufferSize:8192,
   allowRequest:(req,next)=>next(null,originAllowed(req))})
@@ -39,7 +41,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const rooms=createRooms((...args)=>{
   const task=auth.record(...args).catch(e=>console.error('No se pudieron guardar estadísticas',e.name)).finally(()=>pending.delete(task))
   pending.add(task)
- })
+ },history.save)
  const {clients,publicRoom,duels,queue}=rooms
  const {match}=publicRoom
  const archive=fileURLToPath(new URL('../../../output/Robledo-Online.zip',import.meta.url))
@@ -101,7 +103,9 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  async function close(){
   clearInterval(loop);clearInterval(check)
   await new Promise(resolve=>io.close(resolve))
-  await Promise.allSettled([...pending]);await mongo.close()
+  rooms.close()
+  await Promise.all([...pending,history.flush()])
+  await mongo.close()
  }
  return {app,server,match,duels,db,close}
 }

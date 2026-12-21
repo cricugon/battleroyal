@@ -1,5 +1,6 @@
 import {randomInt,randomUUID} from 'node:crypto'
 import {Match} from './match.js'
+import {MatchLog} from './matchLog.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
 import {detectDevice} from './device.js'
 
@@ -9,13 +10,13 @@ const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.na
 // A room owns its sockets as well as its simulation. In particular a wound,
 // shot or drop can never be sent to a different match or to the queue.
 class Room{
- constructor(record,duel=false){
+ constructor(record,save,duel=false){
   this.sockets=new Map()
   this.endsAt=Infinity
   this.frame=0
   this.rosterVersion=this.version=-1
   this.match=new Match({
-   record,crowd:!duel,
+   record,crowd:!duel,history:new MatchLog(save),
    emit:(event,data)=>this.emit(event,data),
    tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
   })
@@ -27,6 +28,7 @@ class Room{
  join(socket,team){
   const {user,device}=socket.data
   const p=this.match.join(user,device,team)
+  this.match.history.join(p)
   socket.data.room=this
   socket.data.player=p
   this.sockets.set(p.id,socket)
@@ -37,11 +39,12 @@ class Room{
    ;[sockets[i],sockets[j]]=[sockets[j],sockets[i]]
   }
   const first=randomInt(2)
+  this.match.now=Date.now()
   sockets.forEach((s,i)=>this.join(s,(i+first)%2?'red':'blue'))
   // Retain every participant's counters in the final ranking, even when
   // Match.leave removes their avatar from the simulation.
   this.members=[...this.match.players.values()]
-  this.endsAt=Date.now()+duration
+  this.endsAt=this.match.now+duration
   for(const s of sockets)this.welcome(s)
  }
  score(now){
@@ -75,6 +78,7 @@ class Room{
   if(!m.players.size&&this.version===m.version&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
   m.step(dt,now)
   if(!this.sockets.size)return
+  m.history.checkpoint(now)
   const changed=m.rosterVersion!==this.rosterVersion
   if(changed){this.rosterVersion=m.rosterVersion;this.emit('roster',m.roster())}
   if(m.version!==this.version){this.version=m.version;this.emit('loot',m.listLoot())}
@@ -98,8 +102,8 @@ class Room{
  }
 }
 
-export function createRooms(record){
- const publicRoom=new Room(record),duels=new Map(),queue=new Map(),clients=new Map()
+export function createRooms(record,save){
+ const publicRoom=new Room(record,save),duels=new Map(),queue=new Map(),clients=new Map()
  const finished=new Map()
  function admission(id,{mode,duelId}={}){
   if(clients.has(id))return 'Esta cuenta ya está jugando. Usa otra cuenta o sal de la otra partida.'
@@ -130,7 +134,7 @@ export function createRooms(record){
   if(queue.values().next().value!==socket||queue.size<2)return
   const group=[...queue.values()]
   if(!group.every(s=>s.data.ready&&s.connected))return
-  const room=new Room(record,true)
+  const room=new Room(record,save,true)
   queue.clear()
   room.start(group)
   duels.set(room.id,room)
@@ -172,7 +176,7 @@ export function createRooms(record){
   })
   socket.on('leave',()=>{
    const {room,player}=socket.data
-   if(room&&(room.id||!player.dead))room.match.leave(player)
+   if(room)room.match.leave(player,true)
    socket.disconnect(true)
   })
   for(const event of ['input','action'])socket.on(event,v=>{
@@ -201,6 +205,7 @@ export function createRooms(record){
   for(const [id,room] of duels){
    if(now>=room.endsAt){
     const result=room.result()
+    room.match.history.finish(room.endsAt,result)
     // A brief outage at the buzzer should not cost a participant the results.
     finished.set(id,{result,until:now+25000})
     duels.delete(id)
@@ -213,5 +218,9 @@ export function createRooms(record){
   }
   for(const [id,item] of finished)if(item.until<=now)finished.delete(id)
  }
- return {clients,publicRoom,duels,queue,admission,enter,tick,updateAvatar}
+ function close(){
+  const now=Date.now()
+  for(const room of [publicRoom,...duels.values()])room.match.history.finish(now)
+ }
+ return {clients,publicRoom,duels,queue,admission,enter,tick,updateAvatar,close}
 }
