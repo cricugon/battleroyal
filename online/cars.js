@@ -1,0 +1,85 @@
+import {createCars,drive,carBlocks} from '../shared/driving.js'
+
+// Keep the clock running on the monotonic timer even if the device's
+// wall clock changes. The shortest reply is least affected by queuing.
+export function stationClock(socket){
+ let offset=Date.now()-performance.now(),best=Infinity,generation=0
+ function sync(time){
+  const token=++generation
+  offset=time-performance.now();best=Infinity
+  function sample(){
+   if(token!==generation||!socket.connected)return
+   const sent=performance.now()
+   socket.timeout(2500).emit('clock',(err,now)=>{
+    if(err||token!==generation||!Number.isFinite(now))return
+    const rtt=performance.now()-sent
+    if(rtt<best){best=rtt;offset=now-sent-rtt/2}
+   })
+  }
+  sample()
+  setTimeout(sample,600)
+  setTimeout(sample,2000)
+ }
+ return {sync,now:()=>performance.now()+offset}
+}
+
+// Parked transforms are reliable events, shared by reference with the
+// replay buffer. Only occupied cars need a per-frame driver snapshot.
+export function onlineCars(){
+ const cars=createCars(),targets=new Map()
+ let parked=[]
+ const blocked=(x,z)=>carBlocks(cars,x,z)
+ function reset(list){
+  parked=list
+  targets.clear()
+  for(const car of cars)Object.assign(car,list.find(c=>c.id===car.id),{driver:null,speed:0,steer:0})
+ }
+ function park(data){
+  parked=parked.map(c=>c.id===data.id?data:c)
+ }
+ function sync(players,me,stops=parked,replay=false){
+  targets.clear()
+  for(const p of players)if(p.vehicle)targets.set(p.vehicle,p.id===me?.id?me:p)
+  for(const [i,c] of cars.entries()){
+   const q=targets.get(c.id)
+   if(!q){
+    // The parking event may be the only update delivered on a slow link.
+    const stop=stops[i]
+    if(c.driver||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw)
+     Object.assign(c,stop,{driver:null,speed:0,steer:0})
+    continue
+   }
+   if(replay||c.driver!==q.id||Math.hypot(c.x-q.x,c.z-q.z)>3){
+    Object.assign(c,{x:q.x,y:q.y,z:q.z,yaw:q.yaw+Math.PI,speed:q.speed,steer:q.steer,driver:q.id})
+   }
+  }
+ }
+ function update(dt,age,me,command,players,traffic){
+  let own=null
+  for(const c of cars){
+   const q=targets.get(c.id)
+   if(!q)continue
+   const local=c.id===me.vehicle
+   if(local){
+    own=c
+    if(age<.32){
+     const actors=players.filter(p=>!p.vehicle&&!p.dead&&p.connected).concat(traffic||[])
+     drive(c,command,dt,cars,actors)
+    }
+   }
+   // Follow server motion between updates. Stop extrapolating if the
+   // connection stalls, and reconcile angular errors across ±pi.
+   const yaw=q.yaw+Math.PI,turn=yaw-c.yaw
+   const ahead=Math.min(.13,age+(local?.045:.018))*q.speed
+   const t=1-Math.exp(-(local?8:21)*dt)
+   c.x+=(q.x+Math.sin(yaw)*ahead-c.x)*t
+   c.z+=(q.z+Math.cos(yaw)*ahead-c.z)*t
+   c.y+=(q.y-c.y)*t
+   c.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*t
+   c.speed+=(q.speed-c.speed)*t
+   c.steer+=(q.steer-c.steer)*t
+  }
+  return own
+ }
+ return {cars,blocked,reset,park,sync,update,get parked(){return parked}}
+}

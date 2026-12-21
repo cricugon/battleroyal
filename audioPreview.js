@@ -1,13 +1,14 @@
 import {makeWeather,makeTones} from './audioSamples.js'
-import {volumeGain,setLevel} from './audioMix.js'
+import {channels,volumeGain,setLevel} from './audioMix.js'
 import {createMusic} from './music.js'
+import {tuneRadio,playRadio} from './carSound.js'
 
 // Audition a single channel without waking a paused match. One temporary
 // context per open dialog, created only after the user requests a sample.
 export function createPreview(){
  const ctx=new AudioContext()
  const mix={}
- for(const key of ['effects','steps','alerts','ambience','rain','music']){
+ for(const key of channels){
   const node=ctx.createGain()
   node.gain.value=0
   node.connect(ctx.destination)
@@ -37,6 +38,16 @@ export function createPreview(){
    case 'steps':for(let i=0;i<5;i++)tones.foot(0,.04+i*.33);break
    case 'alerts':tones.alertTone(false);break
    case 'music':stopMusic=createMusic(ctx,mix.music);break
+   case 'radio':{
+    let active=true,radio
+    stopMusic=()=>{active=false;radio?.stop(true)}
+    return Promise.all([ready,tuneRadio(ctx)]).then(([,buffer])=>{
+     if(!active)return
+     if(!buffer)throw Error('Radio sin señal')
+     radio=playRadio(ctx,mix.radio,buffer,Date.now())
+     radio.move(1)
+    })
+   }
    case 'rain':
    case 'ambience':
     weather??=makeWeather(ctx,mix)

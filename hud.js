@@ -2,7 +2,7 @@ import {BOUNDS} from './shared/perimeter.js'
 import {ITEMS} from './shared/catalog.js'
 import {places,dist} from './world.js'
 import {path,dot,pins,streetMap,streetLabels} from './streetMap.js'
-import {arrow,createMiniMap} from './miniMap.js'
+import {arrow,createMiniMap,parkingIcons} from './miniMap.js'
 import {createRadar} from './online/radar.js'
 import {createSignals} from './online/signals.js'
 export const by=id=>document.getElementById(id)
@@ -22,7 +22,7 @@ function compass(p){
  }
  g.globalAlpha=1
 }
-export function attachHUD(player){
+export function attachHUD(player,cars=[]){
  const radar=createRadar()
  const miniSignals=createSignals(by('miniSignals'),radar)
  const mapSignals=createSignals(by('mapSignals'),radar,marker,mapScale)
@@ -61,10 +61,11 @@ export function attachHUD(player){
  g.fillStyle='#ffdf77';g.font=(i>=11?'24':'28')+'px Cond';g.fillText(i+1,x,z+9)
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
+ parkingIcons(g,cars,marker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }
- const miniMap=createMiniMap(player,102,BOUNDS)
+ const miniMap=createMiniMap(player,102,BOUNDS,cars)
  let lastYaw
  return {showMap,radar,mapSignals,selectTarget(fn){pick=fn},setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon')},
  paint(time,reload,kick,aim,sprint,hit,hidden,force=false){

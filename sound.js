@@ -1,7 +1,9 @@
 import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
-let ctx,buses,tones,motor,amp,nextBird=0
+import {createCarAudio} from './carSound.js'
+export {radioTitle} from './carSound.js'
+let ctx,buses,tones,vehicles,nextBird=0
 let weather,wetPavement=0,birds=1
 const limit=v=>Math.min(1,Math.max(0,v))
 
@@ -44,21 +46,35 @@ export function audio(){
  if(!ctx){
  ctx=new AudioContext();buses=createMix(ctx)
  tones=makeTones(ctx,buses,isMuted)
- motor=ctx.createOscillator();motor.type='triangle';amp=ctx.createGain();amp.gain.value=0;motor.connect(amp);amp.connect(buses.ambience);motor.start()
+ vehicles=createCarAudio(ctx,buses,tones.white)
  weather=makeWeather(ctx,buses)
  }
  ctx.resume()
 }
-export function mute(){return toggleMute()}
-export function quiet(){if(ctx)ctx.suspend()}
+export function radioMuted(){return isMuted('radio')}
+export function carAudio(cars,listener,ownId,serverTime){
+ if(!vehicles)return
+ if(ctx.state!=='running'||isMuted())return stopCarAudio()
+ vehicles.update(cars,listener,ownId,serverTime,!isMuted('ambience'),!radioMuted())
+}
+export function stopCarAudio(){vehicles?.stop()}
+export function mute(){
+ const muted=toggleMute()
+ if(muted)stopCarAudio()
+ return muted
+}
+export function quiet(){stopCarAudio();if(ctx)ctx.suspend()}
 export function bang(){tones?.bang()}
+export function bump(d,damage){
+ if(!tones||d>36)return
+ const v=(.22+.33*damage/100)/(1+d/5)
+ tones.tone(138,35,v,.21)
+ tones.tone(580,90,v*.68,.16,0,true)
+}
 export function mag(){tones?.mag()}
 export function foot(){tones?.foot(wetPavement)}
-export function ambience(cars,x,z){
+export function ambience(){
  if(!ctx)return;
- let near=44,s=0
- if(cars)for(let a of cars)if(a.car){let t=Math.hypot(x-a.x,z-a.z);if(t<near){near=t;s=a.speed}}
- amp.gain.setTargetAtTime(.085*(1-near/44)**2,ctx.currentTime,.11);motor.frequency.setTargetAtTime(54+s*8,ctx.currentTime,.14)
  if(ctx.currentTime>nextBird){
   nextBird=ctx.currentTime+2.6+Math.random()*6.2
   if(birds>0){

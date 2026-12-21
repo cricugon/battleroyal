@@ -6,7 +6,7 @@ const teamName={blue:'Azul',red:'Rojo'}
 const date=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2})
 const ratio=m=>number(m.kills/Math.max(1,m.deaths))
-const weapon=id=>ITEMS[id]?.name||({dogs:'Perros',airstrike:'Ataque aéreo'})[id]||id
+const weapon=id=>ITEMS[id]?.name||({dogs:'Perros',airstrike:'Ataque aéreo',vehicle:'Atropello'})[id]||id
 function clock(ms){
  const s=Math.floor(ms/1000),pad=n=>String(n).padStart(2,'0')
  return (s>=3600?Math.floor(s/3600)+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60)

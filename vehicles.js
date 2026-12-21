@@ -45,7 +45,7 @@ function bodyMaterial(n){
    const rgb=i===0?paint[n]:c
    return [rgb>>16,(rgb>>8)&255,rgb&255]
  },true))
- const lamps=lookup((_,i)=>i===4?[79,77,73]:[0,0,0])
+ const lamps=lookup(()=>[0,0,0])
  const options={map:colours.get(n),vertexColors:true,roughnessMap:finish,metalnessMap:finish,
    metalness:detailed?1:.42,roughness:1,emissive:0xffffff,emissiveMap:lamps,
    emissiveIntensity:1.8,side:THREE.DoubleSide,envMapIntensity:1.29}
@@ -135,9 +135,9 @@ function limb(base,joint,end,pole,tip){
  }
 }
 
-function seatDriver(shell,n,type){
- const person=driverFactory(n),skin=person.children[0],j=person.userData.joints
- const [x,y,z,r,hipY,hipZ,floor,fit]=cabins[type],size=fit*(n%2?1.06:1)
+function seatDriver(shell,n,type,person){
+ const skin=person.children[0],j=person.userData.joints
+ const [x,y,z,r,hipY,hipZ,floor,fit]=cabins[type],size=fit*(j.Pelvis.name.startsWith('f_')?1.06:1)
  skin.castShadow=skin.receiveShadow=false
  skin.raycast=()=>{}
  skin.pose()
@@ -164,7 +164,7 @@ function seatDriver(shell,n,type){
  person.scale.setScalar(size)
  shell.add(person)
  let previous
- return (visible,steer,turn,time=0)=>{
+ function pose(visible,steer,turn,time=0){
    person.visible=visible
    if(!visible)return
    j.Head.rotation.set(.013*sin(time*1.35+n),clamp(steer*.68,.31)+.032*sin(.83*time+n),0)
@@ -177,6 +177,12 @@ function seatDriver(shell,n,type){
        z-hipZ+.34*r*cos(angle)-.061).divideScalar(size))
    }
  }
+ function dispose(){
+   shell.remove(person)
+   if(person.userData.dispose)person.userData.dispose()
+   else skin.skeleton.dispose()
+ }
+ return {pose,dispose}
 }
 
 function install(group,n){
@@ -200,7 +206,7 @@ function install(group,n){
  shell.add(wheel)
  mesh.bind(new THREE.Skeleton([shell,...wheels,...hubs,wheel]))
  group.add(mesh)
- let near=false,previousTime,previousPhase,driver
+ let near=false,previousTime,previousPhase,driver,seated
  let pitch=0,roll=0,heave=0,vPitch=0,vRoll=0,vHeave=0
  group.userData.pose=(phase,run=0,fall=0,motion={})=>{
    const {distance=0,steer=0,accel=0,brake=0,speed=run*6,time}=motion
@@ -211,15 +217,24 @@ function install(group,n){
      mesh.geometry=near?close[type]:traffic[type]
      mesh.material=near?materials:body
    }
-   if(near&&driverFactory&&!driver)driver=seatDriver(shell,n,type)
+   // Ambient traffic has a permanent driver. The other cars can change
+   // occupants, and an empty parked car should not allocate an avatar.
+   const id=motion.driver,occupied=id!==null
+   if(driver&&seated!==id){driver.dispose();driver=null}
+   if(near&&occupied&&!driver&&driverFactory){
+     seated=id
+     driver=seatDriver(shell,n,type,motion.driverModel?.(id,n)??driverFactory(n))
+   }
    const turn=clamp(steer*1.8,.56)
    if(near)wheel.quaternion.setFromAxisAngle(column,-turn)
-   driver?.(near,steer,turn,time)
-   // Only the rear lamp swatch changes with braking. The daylight running
-   // lights keep their own intensity. Reuse the same 128-byte texture.
-   const intensity=9+Math.round(246*max(0,min(1,brake)))
+   driver?.pose(near,steer,turn,time)
+   // The daylight running lights and brake lights use separate swatches.
+   const intensity=occupied?9+Math.round(246*max(0,min(1,brake))):0
    const lights=body.emissiveMap.image.data
    if(lights[20]!==intensity){
+     lights[16]=occupied?79:0
+     lights[17]=occupied?77:0
+     lights[18]=occupied?73:0
      lights[20]=intensity
      lights[21]=intensity*.031
      lights[22]=intensity*.009

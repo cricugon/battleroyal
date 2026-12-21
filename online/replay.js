@@ -43,7 +43,7 @@ export class ReplayTransition{
 }
 
 function interpolate(a,b,t){
- if(!b||a.dead!==b.dead||distance(a,b)>5)return {...a}
+ if(!b||a.dead!==b.dead||a.vehicle!==b.vehicle||distance(a,b)>5)return {...a}
  const turn=b.yaw-a.yaw
  const pose={...a,x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),z:mix(a.z,b.z,t),
   yaw:a.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*t,
@@ -77,7 +77,7 @@ export class KillReplay{
  }
  feed(event,myId,at){
   if(!this.active&&event.victimId===myId){
-   this.pending=ITEMS[event.weapon]?.type==='weapon'?{event,at}:null
+   this.pending=event.weapon==='vehicle'||ITEMS[event.weapon]?.type==='weapon'?{event,at}:null
   }
  }
  shot(event,at){
@@ -92,24 +92,38 @@ export class KillReplay{
  begin(me,players,now){
   const death=this.pending
   this.pending=null
-  if(this.active||!death?.fatal||!me.dead||me.id!==death.event.victimId||me.respawn<1000)return false
-  const {event:shot,at:end}=death.fatal
-  const killer=shot.id
-  if(now-end>800||killer===me.id||!Number.isFinite(shot.x+shot.y+shot.z+shot.endX+shot.endY+shot.endZ))return false
-  const dx=shot.endX-shot.x,dy=shot.endY-shot.y,dz=shot.endZ-shot.z
+  if(this.active||!death||!me.dead||me.id!==death.event.victimId||me.respawn<1000)return false
+  const {killerId:killer,weapon}=death.event
+  const end=death.fatal?.at??death.at
+  if(now-end>800||killer===me.id)return false
   const target=players.find(p=>p.id===me.id)
-  if(!target||Math.hypot(dx,dy,dz)<.01)return false
+  if(!target)return false
+  let finalPose
+  if(weapon==='vehicle'){
+   // The state following the impact already has the driver's transform.
+   // No separate replay stream or synthetic bullet is necessary.
+   finalPose=players.find(p=>p.id===killer)
+   if(!finalPose?.vehicle||finalPose.dead||distance(finalPose,target)>5)return false
+  }else{
+   const shot=death.fatal?.event
+   if(!shot||!Number.isFinite(shot.x+shot.y+shot.z+shot.endX+shot.endY+shot.endZ))return false
+   const dx=shot.endX-shot.x,dy=shot.endY-shot.y,dz=shot.endZ-shot.z
+   if(Math.hypot(dx,dy,dz)<.01)return false
+   // Match the exact aim and eye height even after a last-moment turn.
+   finalPose={x:shot.x,y:shot.y-1.62,z:shot.z,weapon,vault:null,gap:null,ledge:null,
+    yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}
+  }
 
   // Keep only a continuous stretch of this life. Never fly through a wall
   // between two spawn points, or bridge a long network/visibility gap.
   const frames=[]
-  let next={x:shot.x,y:shot.y-1.62,z:shot.z},time=end
+  let next=finalPose,time=end
   for(let i=this.frames.length-1;i>=0;i--){
    const frame=this.frames[i]
    if(frame.at>=time)continue
    const shooter=frame.players.find(p=>p.id===killer)
    const victim=frame.players.find(p=>p.id===me.id)
-   if(!shooter||shooter.dead||!victim||victim.dead||time-frame.at>400||distance(shooter,next)>4)break
+   if(!shooter||shooter.dead||shooter.vehicle!==finalPose.vehicle||!victim||victim.dead||time-frame.at>400||distance(shooter,next)>4)break
    frames.push(frame)
    next=shooter;time=frame.at
    if(time<=end-windowMs)break
@@ -120,23 +134,18 @@ export class KillReplay{
   if(span<400)return false
   frames.reverse()
   const last=frames.at(-1)
-  // The actual ray has full precision, including a flick between two ticks.
-  // Align the eye with the same 1.62 m origin used for hit detection.
   const final=last.players.map(p=>{
-   if(p.id===killer)return {...p,x:shot.x,y:shot.y-1.62,z:shot.z,weapon:shot.weapon,
-    // The trigger can be pressed just after landing, before the next snapshot.
-    ...(p.vault!=null&&{vault:null,gap:null,ledge:null,jump:0}),
-    yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}
+   if(p.id===killer)return {...p,...finalPose,...(p.vault!=null&&{jump:0})}
    // A victim caught over a wall falls to one side on the live server.
    // Hold their last airborne pose until the hit instead of sliding to the ground.
-   if(p.id===me.id&&p.vault==null)return {...p,x:target.x,y:target.y,z:target.z,jump:target.jump}
+   if(p.id===me.id&&p.vault==null&&!p.vehicle)return {...p,x:target.x,y:target.y,z:target.z,jump:target.jump}
    return p
   })
   frames.push({at:end,players:final,extras:last.extras})
   const shots=this.shots.filter(s=>s.at>=start&&s.at<=end)
   // Leave time for the impact and falling animation before the real respawn.
   const duration=span/rate
-  this.clip={frames,shots,killer,weapon:shot.weapon,victim:me.id,start,span,duration,now,index:0,cursor:0,elapsed:0}
+  this.clip={frames,shots,killer,weapon,victim:me.id,start,span,duration,now,index:0,cursor:0,elapsed:0}
   this.frames.length=this.shots.length=0
   return true
  }

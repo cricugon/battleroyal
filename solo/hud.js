@@ -1,6 +1,6 @@
 import {places,dist} from '../world.js'
 import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
-import {arrow,createMiniMap} from '../miniMap.js'
+import {arrow,createMiniMap,parkingIcons} from '../miniMap.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
 const marker=([x,z])=>[590+(x+34)*1.69,510+(z+917)*1.69]
@@ -17,7 +17,7 @@ function compass(p){
  }
  g.globalAlpha=1
 }
-export function attachHUD(player,jump){
+export function attachHUD(player,jump,cars=[]){
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
@@ -43,9 +43,10 @@ export function attachHUD(player,jump){
  g.fillStyle='#ffdf77';g.font=(i>=11?'24':'28')+'px Cond';g.fillText(i+1,x,z+9)
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
+ parkingIcons(g,cars,marker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  }
- const miniMap=createMiniMap(player,82)
+ const miniMap=createMiniMap(player,82,null,cars)
  let lastYaw,ammo=-1
  by('bars').innerHTML='<i></i>'.repeat(12)
  return {showMap,paint(time,n,reload,kick,aim,sprint,hit,hidden,force=false){

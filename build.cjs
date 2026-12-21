@@ -3,7 +3,7 @@ const get=f=>fs.readFileSync(f,'utf8'),font=(family,w)=>'data:font/woff2;base64,
 const testing=process.argv.includes('test')
 const out=testing?'test-build/':'public/'
 fs.mkdirSync(out,{recursive:true})
-const opts={bundle:true,loader:{'.jpg':'dataurl','.glb':'dataurl'},logLevel:'info'}
+const opts={bundle:true,loader:{'.jpg':'dataurl','.glb':'dataurl','.mp3':'dataurl'},logLevel:'info'}
 es.buildSync({...opts,entryPoints:{server:'server/index.js',match:'server/match.js',service:'server/service.js'},platform:'node',external:['mongodb','socket.io','express'],target:'node22',format:'esm',outdir:'dist',outExtension:{'.js':'.mjs'}})
 if(process.argv.includes('server'))process.exit(0)
 const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing)}}
@@ -11,15 +11,16 @@ const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testin
 // client never requests them. The downloadable solo HTML stays self-contained.
 // The wardrobe and the match share Three.js, the character models and animation
 // code. Opening the wardrobe doesn't request the town or its surface textures.
-es.buildSync({...client,format:'esm',splitting:true,loader:{'.jpg':'file','.glb':'file'},
- publicPath:'/',assetNames:'relief/[name]-[hash]',chunkNames:'relief/chunk-[hash]',
+const online={...client,loader:{'.jpg':'file','.glb':'file','.mp3':'file'},
+ publicPath:'/',assetNames:'relief/[name]-[hash]'}
+es.buildSync({...online,format:'esm',splitting:true,chunkNames:'relief/chunk-[hash]',
  entryPoints:{game:'main.js',avatarView:'online/avatarView.js'},outdir:out})
-es.buildSync({...client,external:['./game.js','./avatarView.js'],entryPoints:['online/lobby.js'],outfile:out+'lobby.js'})
+es.buildSync({...online,external:['./game.js','./avatarView.js'],entryPoints:['online/lobby.js'],outfile:out+'lobby.js'})
 const {houses,roads}=JSON.parse(get('data.json'))
 const outlines=houses.filter((_,i)=>i<379||i>385).map(h=>h.pts)
 const review=es.buildSync({...client,entryPoints:['recorrido.js'],write:false,define:{OUTLINES:JSON.stringify(outlines),ROADS:JSON.stringify(roads.map(({name,type,pts})=>({name,type,pts})))}}).outputFiles[0].text
 fs.writeFileSync(out+'recorrido.html',get('recorrido.html').replace('MAP_SCRIPT',()=>review.replace(/<\/script/gi,'<\\/script')))
-const css=files=>files.map(get).join('\n').replace('FONTBARLOW',font('barlow',600)).replace('FONTCOND',font('barlow-condensed',700)).replace('FONTHEAVY',font('barlow-condensed',800))
+const css=files=>[...files,'carHud.css'].map(get).join('\n').replace('FONTBARLOW',font('barlow',600)).replace('FONTCOND',font('barlow-condensed',700)).replace('FONTHEAVY',font('barlow-condensed',800))
 const licenses=['three','earcut','@fontsource/barlow','@fontsource/barlow-condensed','socket.io-client','engine.io-client','socket.io-parser','engine.io-parser'].flatMap(x=>{
  const f=['LICENSE','LICENSE.md','LICENSE.txt'].find(n=>fs.existsSync('node_modules/'+x+'/'+n))
  return f?[x+'\n'+get('node_modules/'+x+'/'+f)]:[]

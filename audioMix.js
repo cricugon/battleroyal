@@ -2,9 +2,9 @@ import {createMusic} from './music.js'
 
 const storageKey='robledo.sound.v1'
 export const defaults=Object.freeze({
- master:80,effects:80,steps:80,alerts:80,ambience:80,rain:80,music:0,muted:false
+ master:80,effects:80,steps:80,alerts:80,ambience:80,rain:80,music:0,radio:80,muted:false
 })
-const channels=['effects','steps','alerts','ambience','rain','music']
+export const channels=['effects','steps','alerts','ambience','rain','music','radio']
 
 export function normalizeSound(input){
  const value={...defaults}
@@ -24,7 +24,7 @@ function initial(){
 }
 let settings=initial(),applyMix
 export const soundSettings=()=>({...settings})
-export const isMuted=()=>settings.muted||!settings.master
+export const isMuted=channel=>settings.muted||!settings.master||settings[channel]===0
 
 export function saveSound(value){
  settings=normalizeSound(value)
@@ -61,9 +61,12 @@ export function createMix(ctx){
  }
  const master=bus('master',ctx.destination)
  const buses=Object.fromEntries(channels.map(key=>[key,bus(key,master)]))
+ // Duck only the backing guitar when a passing car's radio takes over.
+ buses.guitar=ctx.createGain()
+ buses.guitar.connect(buses.music)
  let stopMusic
  function music(){
-  if(settings.music&&!stopMusic&&!isMuted())stopMusic=createMusic(ctx,buses.music)
+  if(settings.music&&!stopMusic&&!isMuted())stopMusic=createMusic(ctx,buses.guitar)
   if(!settings.music&&stopMusic){stopMusic();stopMusic=null}
  }
  applyMix=()=>{

@@ -1,0 +1,197 @@
+import {blocked,ground,clamp} from '../world.js'
+import {canMove,floorY,PLAYER_RADIUS} from './physics.js'
+import {inBounds} from './perimeter.js'
+import {approach,passable} from './tunnel.js'
+
+const {abs,min,max,sin,cos,hypot}=Math
+const halfWidth=.93,halfLength=2.12,axle=1.218
+// World metres, heading along local +Z, then paint / model index. Keep the
+// opening street and sight line from the plaza to the town hall clear.
+const parking=[
+ [-36.72,-880,1.70,0],         // Plaza Mayor, facing Zapateros
+ [-166.41,-1063.69,2.449,5],  // Camino de Viveros
+ [79.36,-1058.60,-2.722,7],   // Av. del Ayuntamiento
+ [115.42,-960.98,-.146,10],   // Correos
+ [75.21,-850.55,.730,6],      // Mayor
+ [229.68,-820.71,.847,9],     // Cubillico
+ [125.63,-707.80,-3.079,3],   // Mayor (sur)
+ [-81.29,-741.08,-1.976,11],  // Bolea
+ [-176.42,-878.39,2.335,8],   // N-322, by Huertas
+ [-42.83,-1016.04,2.548,2]    // N-322, north of the underpass
+]
+
+export function createCars(){
+ return parking.map(([x,z,yaw,seed],i)=>({
+  id:'car'+(i+1),car:true,seed,x,y:ground(x,z),z,yaw,speed:0,steer:0,driver:null
+ }))
+}
+
+// Squared distance to the body, including the bumpers at either end.
+function gap(dx,dz,s,c){
+ const across=max(0,abs(dx*c-dz*s)-halfWidth),along=max(0,abs(dx*s+dz*c)-halfLength)
+ return across*across+along*along
+}
+export function carBlocks(cars,x,z,r=.35,ignoreId=null){
+ for(const car of cars){
+  if(car.id===ignoreId||abs(car.x-x)>2.4+r||abs(car.z-z)>2.4+r)continue
+  if(gap(x-car.x,z-car.z,sin(car.yaw),cos(car.yaw))<=r*r)return true
+ }
+ return false
+}
+
+// Sweep a player's footprint from the seat outwards. A wall, another car
+// or a change of road level must not turn entering/exiting into a shortcut.
+function clearPath(car,cars,x,z){
+ const steps=Math.ceil(hypot(x-car.x,z-car.z)/.24)
+ for(let i=1;i<=steps;i++){
+  const u=car.x+(x-car.x)*i/steps,v=car.z+(z-car.z)*i/steps
+  if(!canMove(car,u,v)||approach(u,v)||carBlocks(cars,u,v,PLAYER_RADIUS,car.id))return false
+ }
+ return abs(floorY({x,z})-car.y)<.9
+}
+
+export function nearCar(cars,p){
+ if(p.dead||p.vault||p.jump||p.vy||p.tunnel)return null
+ let best=null,limit=1.55**2
+ for(const car of cars){
+  if(car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
+  const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw))
+  if(d<limit&&clearPath(car,cars,p.x,p.z)){best=car;limit=d}
+ }
+ return best
+}
+
+// The driver's predicted car and the last network snapshot can be two
+// different objects. A pedestrian in the underpass is below the road deck.
+function ignore(car,a){
+ return a.dead||a.tunnel||(a.car?a.id===car.id:car.driver!=null&&a.id===car.driver)
+}
+
+// Driver's side first. If parked tight against a wall use the other door,
+// then try the rear doors and finally either end of the vehicle.
+const exits=[[1.58,.22],[-1.58,.22],[1.5,-.87],[-1.5,-.87],[0,-2.79],[0,2.79]]
+export function exitPoint(car,cars,actors=[]){
+ const s=sin(car.yaw),c=cos(car.yaw)
+ for(const [side,ahead] of exits){
+  const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
+  if(!clearPath(car,cars,x,z))continue
+  const y=floorY({x,z})
+  if(actors.some(a=>{
+   if(ignore(car,a))return false
+   const dx=x-a.x,dz=z-a.z
+   return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw))<.4**2:dx*dx+dz*dz<.72**2
+  }))continue
+  return {x,y,z}
+ }
+ return null
+}
+
+// Two oriented bodies overlap only if they overlap on all four axes.
+function overlap(dx,dz,s,c,other){
+ const u=sin(other.yaw),v=cos(other.yaw)
+ const a=abs(s*u+c*v),b=abs(s*v-c*u)
+ const side=halfWidth*(1+a)+halfLength*b,end=halfLength*(1+a)+halfWidth*b
+ return abs(dx*c-dz*s)<side&&abs(dx*v-dz*u)<side&&
+        abs(dx*s+dz*c)<end&&abs(dx*u+dz*v)<end
+}
+
+// A stationary bumper must not drain health when the accelerator is held.
+// One collision stops the car. A new hit needs a fresh run-up.
+export function impactDamage(speed){
+ const kmh=abs(speed)*3.6
+ if(kmh<1)return 0
+ return kmh>=25?100:Math.round(4+kmh*3)
+}
+const contacts=new WeakMap()
+
+function occupied(car,x,z,s,c,actors,impact){
+ for(const a of actors){
+  if(ignore(car,a))continue
+  const dx=a.x-x,dz=a.z-z,d2=dx*dx+dz*dz
+  if(d2>25)continue
+  if(!(a.car?overlap(dx,dz,s,c,a):gap(dx,dz,s,c)<PLAYER_RADIUS**2))continue
+  // Allow separation only if an NPC has already strayed into the footprint.
+  // A corner can otherwise swing into a pedestrian as the centre moves away.
+  const u=a.x-car.x,v=a.z-car.z
+  if(d2>u*u+v*v){
+   const S=sin(car.yaw),C=cos(car.yaw)
+   if(a.car?overlap(u,v,S,C,a):gap(u,v,S,C)<PLAYER_RADIUS**2)continue
+  }
+  if(impact&&!a.car){
+   const damage=impactDamage(car.speed)
+   if(damage){
+    let touching=contacts.get(car)
+    if(!touching)contacts.set(car,touching=new Set())
+    if(!touching.has(a)){
+     touching.add(a)
+     impact(a,damage)
+    }
+   }
+   if(a.dead)continue
+  }
+  return true
+ }
+ return false
+}
+
+// Test both axles and the middle, plus the outer corners of the bumpers.
+// As with ambient traffic, the N-322 deck is the road surface here.
+function clear(x,z,s,c){
+ if(!inBounds(x,z,2.36)||blocked(x,z,1.02))return false
+ for(const sign of [-1,1]){
+  const u=x+sign*s*axle,v=z+sign*c*axle
+  if(blocked(u,v,.97)||!passable({},u,v)||approach(u,v))return false
+  const a=u+sign*s*.45,b=v+sign*c*.45
+  if(blocked(a+c*.47,b-s*.47,.45)||blocked(a-c*.47,b+s*.47,.45))return false
+ }
+ return true
+}
+
+function move(car,travel,turn,cars,actors,impact){
+ const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
+ // Integrate along the rear axle, then return to the car's centre.
+ const x=car.x+sin(yaw-turn*.5)*travel+axle*(s-sin(car.yaw))
+ const z=car.z+cos(yaw-turn*.5)*travel+axle*(c-cos(car.yaw))
+ if(occupied(car,x,z,s,c,cars)||!clear(x,z,s,c))return false
+ const y=ground(x,z)
+ if(abs(y-car.y)>.36)return false
+ if(occupied(car,x,z,s,c,actors,impact)){
+  car.speed=0
+  return false
+ }
+ car.x=x;car.z=z;car.y=y;car.yaw=Math.atan2(s,c)
+ return true
+}
+
+const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0
+export function drive(car,input,dt,cars,actors=[],impact){
+ if(!Number.isFinite(dt)||dt<=0)return
+ // At the last safe substep the bumper can be a few cm away. Require
+ // actual separation before letting the same person take another hit.
+ const touching=contacts.get(car)
+ if(touching?.size)for(const a of touching){
+  if(a.dead||!carBlocks([car],a.x,a.z,.72))touching.delete(a)
+ }
+ const forward=axis(input.forward),right=axis(input.right)
+ // Cap elapsed time on resume and keep each sweep below 28 cm at 60 km/h.
+ dt=min(dt,.25)
+ const n=Math.ceil(dt*60),step=dt/n
+ for(let i=0;i<n;i++){
+  const v=car.speed,steer=-right*.59/(1+(v/10)**2)
+  car.steer+=(steer-car.steer)*(1-Math.exp(-10*step))
+  if(input.brake||!forward||v*forward<0){
+   const decel=input.brake||forward?12:2.4
+   car.speed=v<0?min(0,v+decel*step):max(0,v-decel*step)
+  }else{
+   const accel=forward>0?5.2-.12*v:3.5
+   car.speed=clamp(v+accel*forward*step,-5,60/3.6)
+  }
+  const travel=(v+car.speed)*.5*step
+  if(!travel)continue
+  const turn=travel*Math.tan(car.steer)/(2*axle)
+  if(move(car,travel,turn,cars,actors,impact))continue
+  if(turn&&car.speed&&move(car,travel,0,cars,actors,impact))continue
+  car.speed=0
+  break
+ }
+}

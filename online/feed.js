@@ -32,10 +32,10 @@ export function report(feed,event,myId){
    gun.setAttribute('aria-label',ITEMS[weapon].name)
    gun.innerHTML=itemIcon(weapon)
    line.append(gun)
-  }else if(weapon==='airstrike'||weapon==='dogs'){
+  }else if(weapon==='airstrike'||weapon==='dogs'||weapon==='vehicle'){
    const cause=document.createElement('span')
    cause.className='killCause'
-   cause.textContent=weapon==='dogs'?'Perros':'Ataque aéreo'
+   cause.textContent=weapon==='vehicle'?'Atropello':weapon==='dogs'?'Perros':'Ataque aéreo'
    line.append(cause)
   }
   const names=document.createElement('span')

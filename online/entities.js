@@ -241,7 +241,7 @@ function animate(a,dt,p,time,replaying,focus){
  a.pitch=blend(a.pitch,t.pitch,k)
  a.group.position.set(x,a.y,z)
  const distance=hypot(x-p.x,z-p.z)
- a.group.visible=distance<drawDistance
+ a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
  a.fall=t.dead?min(1,a.fall+dt*2.7):0
  // Turn just the legs when strafing. Reverse the stride for backpedalling.
@@ -429,7 +429,7 @@ export function createEntities(scene,soft=false){
      stage.add(a.group)
     }
     // Never blend the long displacement of a respawn through buildings.
-    if(snap||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
+    if(snap||a.target.vehicle!==t.vehicle||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
       fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false})
     }

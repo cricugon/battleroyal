@@ -5,7 +5,7 @@ import {makeTones,makeWeather} from '../audioSamples.js'
 
 test('Los valores iniciales conservan la mezcla anterior y la música es opcional',()=>{
  assert.equal(volumeGain('master',defaults),.65)
- for(const key of ['effects','rain','steps','alerts','ambience']){
+ for(const key of ['effects','rain','steps','alerts','ambience','radio']){
   assert.equal(volumeGain(key,defaults),1)
   assert.ok(volumeGain(key,{[key]:100})>1)
   assert.equal(volumeGain(key,{[key]:0}),0)
@@ -60,7 +60,7 @@ test('El menú y la partida comparten niveles, el silencio los respeta y la mús
   setItem:(key,v)=>storage.set(key,v),getItem:key=>storage.get(key)
  }})
  const lobby=await import('../audioMix.js?lobby')
- const selection={...defaults,rain:0,steps:95,master:72}
+ const selection={...defaults,rain:0,radio:48,steps:95,master:72}
  assert.ok(lobby.saveSound(selection))
  delete globalThis.robledoSound
  const game=await import('../audioMix.js?game')
@@ -68,8 +68,12 @@ test('El menú y la partida comparten niveles, el silencio los respeta y la mús
  const ctx=context(),buses=game.createMix(ctx),master=buses.rain.output
  assert.equal(ctx.sources.length,0)
  assert.equal(buses.rain.gain.value,0)
+ assert.equal(buses.radio.gain.value,48/80)
+ assert.equal(game.isMuted('rain'),true)
+ assert.equal(game.isMuted('radio'),false)
  assert.equal(buses.steps.gain.value,95/80)
  assert.equal(game.toggleMute(),true)
+ assert.equal(game.isMuted('radio'),true)
  assert.equal(master.gain.value,0)
  assert.equal(game.toggleMute(),false)
  assert.deepEqual(game.soundSettings(),selection)

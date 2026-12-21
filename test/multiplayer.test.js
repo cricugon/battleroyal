@@ -99,6 +99,9 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.ok(Number.isFinite(welcome.serverTime) && Math.abs(Date.now()-welcome.serverTime)<5000)
   assert.ok(welcome.loot.length > 0)
   assert.ok(welcome.crowd.length > 0)
+  assert.equal(welcome.cars.length,svc.match.cars.length)
+  const clock = await a.timeout(3000).emitWithAck('clock')
+  assert.ok(Math.abs(Date.now()-clock)<3000)
   const anonymous = await enter(client('', 'polling'), 'connect_error')
   assert.match(anonymous.message, /sesión/i)
   const duplicate = await enter(client(alternate.cookie, 'websocket'), 'connect_error')
@@ -167,6 +170,19 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   const p = match.players.get(one.user.id)
   const q = match.players.get(two.user.id)
   const plaza = match.spawns[0]
+  // Se transmite la posición al circular y un evento fiable al aparcar,
+  // incluso si el otro jugador usa el transporte por sondeo HTTP.
+  const car = match.cars[0]
+  Object.assign(p,{x:car.x,z:car.z+2,y:car.y,vx:0,vz:0})
+  const driving = next(b,'state',s=>peer(s,p.id).vehicle===car.id)
+  a.emit('action',{type:'enter',id:car.id})
+  const driver = peer(await driving,p.id)
+  assert.equal(driver.weapon,null)
+  assert.equal(driver.speed,0)
+  const parked = next(b,'parked',s=>s.id===car.id)
+  a.emit('action',{type:'exit'})
+  assert.deepEqual(await parked,match.carState(car))
+  assert.equal(car.driver,null)
   Object.assign(p, plaza, { vx: 0, vz: 0, shieldUntil: 0, tunnel: false })
   Object.assign(q, plaza, { z: plaza.z - 3.5, shieldUntil: 0, tunnel: false })
   await next(b, 'state', s => s.me.z === q.z && !s.me.shield)

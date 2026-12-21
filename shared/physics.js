@@ -27,14 +27,14 @@ export function floorY(p){
 
 // Both prediction and simulation slide along the same collision surfaces.
 // Splitting long frames prevents crossing thin fences and tunnel entrances.
-export function moveStep(p,dx,dz){
+export function moveStep(p,dx,dz,occupied){
   const n=Math.ceil(Math.hypot(dx,dz)/.12)
   if(!Number.isFinite(n)||n>10000||!n)return false
   const oldX=p.x,oldZ=p.z
   for(let i=0;i<n;i++){
     const x=p.x+dx/n, z=p.z+dz/n
-    if(dx&&canMove(p,x,p.z))p.x=x
-    if(dz&&canMove(p,p.x,z))p.z=z
+    if(dx&&canMove(p,x,p.z)&&!occupied?.(x,p.z))p.x=x
+    if(dz&&canMove(p,p.x,z)&&!occupied?.(p.x,z))p.z=z
     if(approach(p.x,p.z))p.tunnel=true
     else if((p.x-x0)**2+(p.z-z0)**2>7.64**2)p.tunnel=false
   }

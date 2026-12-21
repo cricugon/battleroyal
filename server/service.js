@@ -46,6 +46,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const {match}=publicRoom
  const archive=fileURLToPath(new URL('../../../output/Robledo-Online.zip',import.meta.url))
  const downloadable=()=>Boolean(previewHost&&existsSync(archive))
+ app.get('/api/clock',(req,res)=>res.set('Cache-Control','no-store').json(Date.now()))
  app.get('/api/status',(req,res)=>res.set('Cache-Control','no-store').json({
   players:publicRoom.sockets.size,waiting:queue.size,max:MAX_PLAYERS,archive:downloadable()
  }))
@@ -61,7 +62,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  })
  app.use(express.static(publicDir,{setHeaders:(res,file)=>{
   // esbuild gives each texture and model a new URL when its contents change.
-  const hashedAsset=/[\\/]relief[\\/][\w-]+-[A-Z0-9]{8}\.(jpg|glb)$/i.test(file)
+  const hashedAsset=/[\\/]relief[\\/][\w-]+-[A-Z0-9]{8}\.(jpg|glb|mp3)$/i.test(file)
   res.set('Cache-Control',hashedAsset?'public, max-age=31536000, immutable':'no-cache')
  }}))
  app.use((err,req,res,next)=>{

@@ -100,11 +100,11 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
  function updateButtons(me,friendly,enemy,busy){
   bar.hidden=me.dead
   text(bar.querySelector('strong'),me.streak)
-  const left=Math.ceil(me.uav/1000),ready=me.uavs>0&&!left
+  const left=Math.ceil(me.uav/1000),ready=me.uavs>0&&!left&&!me.vehicle
   uav.disabled=!ready
   uav.classList.toggle('running',!!left)
   text(uav.lastElementChild,left?'UAV '+left+' s':ready?(touch?'Activar':'UAV · U'):'3 · UAV')
-  strike.disabled=!me.airstrikes||busy
+  strike.disabled=!me.airstrikes||busy||!!me.vehicle
   text(strike.lastElementChild,busy?'En vuelo':me.airstrikes?(touch?'Marcar':'Aéreo · B'):'5 · Aéreo')
   const active=friendly||enemy
   pack.classList.toggle('running',!!friendly)
@@ -136,7 +136,7 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
    if(me.airstrikes>previous.airstrikes)msg=touch?'Ataque aéreo disponible':'Pulsa B para elegir el objetivo'
    if(msg){message(msg);alertTone(false)}
   }
-  const key=[me.dead,me.streak,me.uavs,me.airstrikes,Math.ceil(me.uav/1000),busy,
+  const key=[me.dead,me.vehicle,me.streak,me.uavs,me.airstrikes,Math.ceil(me.uav/1000),busy,
    Math.ceil((friendly?.remaining||0)/1000),Math.ceil((enemy?.remaining||0)/1000)].join('/')
   if(key!==previous?.key)updateButtons(me,friendly,enemy,busy)
   previous={key,uav:me.uav,uavs:me.uavs,airstrikes:me.airstrikes}

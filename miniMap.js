@@ -1,6 +1,6 @@
 import {street} from './world.js'
 import {underfoot} from './underpass.js'
-import {dot,path,pois,streetMap} from './streetMap.js'
+import {dot,path,pois,pins,streetMap} from './streetMap.js'
 
 const centre=208, radius=96, scale=centre/radius
 const margin=Math.ceil(Math.SQRT2*radius)+2
@@ -51,7 +51,36 @@ function overlay(){
  return g.canvas
 }
 
-export function createMiniMap(p,interval,perimeter){
+function vehicleIcon(g,x,y,r){
+ g.save()
+ g.translate(x,y);g.scale(r/16,r/16)
+ dot(g,0,0,16,'#135368','#e3ffff',2)
+ g.lineJoin='round'
+ path(g,[[-10,5],[-10,0],[-7,-2],[-5,-7],[5,-7],[7,-2],[10,0],[10,5]],'#fff')
+ path(g,[[-5,-2],[-3.5,-5.5],[3.5,-5.5],[5,-2]],'#135368')
+ g.fillStyle='white'
+ for(const side of [-1,1]){
+  g.fillRect(side*7-1.6,4,3.2,3)
+  g.fillStyle='#135368';g.fillRect(side*7-1.5,1,3,2);g.fillStyle='white'
+ }
+ g.restore()
+}
+
+export function parkingIcons(g,cars,marker){
+ const labels=pins.map(marker)
+ for(const c of cars){
+  if(c.driver)continue
+  const [x,y]=marker([c.x,c.z])
+  // Keep the numbered landmark readable when a car is right beside it.
+  const overlap=labels.find(([u,v])=>Math.hypot(u-x,v-y)<41)
+  if(overlap){
+   const [u,v]=overlap,a=Math.atan2(y-v,x-u)
+   vehicleIcon(g,u+42*Math.cos(a),v+42*Math.sin(a),18)
+  }else vehicleIcon(g,x,y,18)
+ }
+}
+
+export function createMiniMap(p,interval,perimeter,cars=[]){
  const g=document.getElementById('mini').getContext('2d')
  const name=document.getElementById('street'),alt=document.getElementById('alt')
  const draw=backdrop(perimeter)
@@ -59,13 +88,16 @@ export function createMiniMap(p,interval,perimeter){
  // Overlays need the camera of the last painted frame, even when the
  // underlying map is throttled and the player is still turning.
  const view={centre,scale}
- let last=-Infinity,tunnel,previousDrops
+ let last=-Infinity,tunnel,previousDrops,previousFree
  return (time,force,drops)=>{
   if(!force&&time-last<=interval)return view
   last=time
   const {x,z,yaw}=p
   const moved=x!==view.x||z!==view.z||tunnel!==p.tunnel
-  if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops)return view
+  // The ten-bit mask changes only when somebody takes or parks a car.
+  const free=cars.reduce((mask,c,i)=>c.driver?mask:mask|(1<<i),0)
+  if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree)return view
+  previousFree=free
   view.x=x;view.z=z;view.yaw=yaw;view.time=time
   tunnel=p.tunnel;previousDrops=drops
   g.save();g.translate(n,n);g.rotate(yaw);g.scale(scale,scale);g.translate(-x,-z)
@@ -81,6 +113,13 @@ export function createMiniMap(p,interval,perimeter){
    const X=n+Math.cos(t)*r,Y=n+Math.sin(t)*r
    dot(g,X,Y,15,token==='★'?'#faca45':'#69dfd7','#1b2932',3)
    g.font='bold 22px Arial';g.fillStyle='#172531';g.textAlign='center';g.fillText(token,X,Y+8)
+  }
+  for(const c of cars){
+   if(c.driver)continue
+   const u=c.x-x,v=c.z-z,d=u*u+v*v
+   if(d<15**2||d>86**2)continue
+   const a=Math.cos(yaw),b=Math.sin(yaw)
+   vehicleIcon(g,n+scale*(u*a-v*b),n+scale*(u*b+v*a),17)
   }
   g.drawImage(face,0,0)
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177

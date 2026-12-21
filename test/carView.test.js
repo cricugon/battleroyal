@@ -1,0 +1,79 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+import {buildSync} from 'esbuild'
+
+// Exercise the real two vehicle LODs, driver rig and camera without WebGL.
+const {outputFiles}=buildSync({
+ stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+   export {Scene,PerspectiveCamera,Vector3} from 'three'
+   export {createCarView} from './carView.js'
+   export {actorsReady,makePerson} from './models.js'
+   export {barrier,blocked,ground} from './world.js'
+ `},
+ bundle:true,platform:'node',format:'cjs',loader:{'.glb':'dataurl'},write:false
+})
+const init=new Function('module','self','globalThis','createImageBitmap','ProgressEvent',outputFiles[0].text)
+const bundle={exports:{}}
+init(bundle,globalThis,{location:{search:'?graficos=alta'}},async()=>({width:1,height:1}),class {})
+const {Scene,PerspectiveCamera,Vector3,createCarView,actorsReady,makePerson,barrier,blocked,ground}=bundle.exports
+await actorsReady()
+const vehicle=()=>({id:'c',seed:0,x:-41.39,z:-875.52,yaw:0,speed:0,steer:0,driver:null})
+
+test('Aparcado sin luces ni conductor. Al entrar se ve el ocupante y las ruedas giran en ambos sentidos',()=>{
+ const created=[],removed=[]
+ const cars=createCarView(new Scene(),ground,id=>{
+  const person=makePerson(1)
+  created.push(id)
+  person.userData.dispose=()=>removed.push(id)
+  return person
+ })
+ const car=vehicle()
+ const draw=()=>cars.update([car],car,1/60,car.driver?car.id:null)
+ draw()
+ const a=cars.agents[0],mesh=a.group.children[0]
+ const lights=mesh.material[0].emissiveMap.image.data
+ assert.ok(a.group.visible&&a.shadow.visible)
+ assert.equal(lights[16]+lights[20],0)
+ assert.deepEqual(created,[])
+ car.driver='Ana';car.speed=5;car.steer=.3;car.z+=.1
+ draw()
+ assert.ok(lights[16]&&lights[20])
+ assert.ok(a.motion.steer>0&&a.phase>0)
+ car.speed=-2;car.z-=.2
+ draw()
+ assert.ok(a.phase<0)
+ car.driver='José'
+ draw()
+ assert.deepEqual(created,['Ana','José'])
+ assert.deepEqual(removed,['Ana'])
+ car.driver=null;car.speed=0
+ draw()
+ assert.equal(lights[16]+lights[20],0)
+ assert.deepEqual(removed,['Ana','José'])
+ cars.update([car],{x:car.x+75,z:car.z},.1,null)
+ assert.ok(a.group.visible&&!a.shadow.visible&&!Array.isArray(mesh.material))
+ cars.reset()
+ assert.ok(!a.group.visible&&!a.shadow.visible)
+})
+
+test('La cámara respeta un muro fino, se aleja suavemente al salir y eleva la vista en marcha atrás',()=>{
+ const cars=createCarView(new Scene(),ground),cam=new PerspectiveCamera(64,16/9,.065,2500)
+ const car=vehicle()
+ const draw=()=>cars.camera(cam,car,1/60)
+ const initial=draw().z
+ assert.ok(car.z-initial>6)
+ barrier([car.x-1,car.z-3],[car.x+1,car.z-3],.02)
+ const behind=draw().z
+ assert.ok(behind>car.z-3&&!blocked(car.x,behind,.24))
+ car.x+=2
+ const next=draw().z
+ assert.ok(next<behind&&next>initial)
+ for(let i=0;i<120;i++)draw()
+ assert.ok(Math.abs(cam.position.z-initial)<.001)
+ const level=cam.position.y
+ car.speed=-3
+ for(let i=0;i<60;i++)draw()
+ assert.ok(cam.position.y>level+1)
+ assert.ok(cam.getWorldDirection(new Vector3()).z>.7)
+})

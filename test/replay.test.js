@@ -30,6 +30,23 @@ function recorded({duration=4000,event=feed,fatal=shot(impact,true)}={}){
  return replay
 }
 
+test('El atropello se reconstruye desde el coche del conductor sin inventar ningún disparo',()=>{
+ const replay=new KillReplay()
+ const drive=(t,dead=false)=>players(t,dead).map(p=>p.id==='a'?
+  {...p,vehicle:'car1',weapon:null,z:-886-(impact-t)*.01,speed:10,steer:0}:p)
+ for(let t=start;t<impact;t+=50)replay.state(drive(t),t)
+ replay.feed({...feed,weapon:'vehicle'},me.id,impact)
+ assert.ok(replay.begin(me,drive(impact,true),begin))
+ const frame=replay.frame(begin)
+ assert.equal(frame.view.vehicle,'car1')
+ assert.equal(frame.view.z,-916)
+ assert.equal(replay.weapon,'vehicle')
+ const final=replay.frame(begin+4600)
+ assert.equal(final.view.z,-886)
+ assert.equal(final.players.find(p=>p.id===me.id).dead,true)
+ assert.deepEqual(final.shots,[])
+})
+
 test('El fundido deja ver el impacto y acompaña la reaparición sin esperar a la animación',()=>{
  const layer={},cut=new ReplayTransition(layer)
  cut.reveal(true)

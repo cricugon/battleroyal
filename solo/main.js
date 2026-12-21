@@ -12,7 +12,10 @@ import {setupGraphics} from '../graphics.js'
 import {setupSound,syncSoundIcon} from '../soundSettings.js'
 import {solids} from '../geometry.js';
 import {attachHUD,by} from './hud.js';
-import {audio,quiet,mute,bang,mag,foot,ambience} from '../sound.js';
+import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,stopCarAudio} from '../sound.js';
+import {createCars,drive,carBlocks,exitPoint,nearCar} from '../shared/driving.js'
+import {createCarView} from '../carView.js'
+import {carHud} from '../carHud.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=matchMedia('(pointer:coarse)').matches
 const PI=Math.PI
@@ -23,12 +26,23 @@ const sleepFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 // Check the destination on its own level, even when jumping from below
 // the bridge to the road above it. The map grid cannot resolve the rails.
 const allowed=(x,z)=>passable({tunnel:approach(x,z)},x,z)
-const freePosition=(x,z,map)=>findPosition(x,z,map,allowed)
+const cars=createCars()
+const freePosition=(x,z,map)=>findPosition(x,z,map,(a,b)=>allowed(a,b)&&!carBlocks(cars,a,b))
 async function game(){
  await document.fonts.ready
  await sleepFrame();await sleepFrame();
  await Promise.all([texturesReady(),actorsReady()])
- const core=start(createTraffic,true),{camera,renderer,player:p,traffic,spawn,scene}=core;
+ const core=start(options=>createTraffic({...options,cars}),true),{camera,renderer,player:p,traffic,spawn,scene}=core;
+ const vehicles=createCarView(scene,ground),dash=carHud(toggleCar)
+ const audible=cars.concat(traffic.agents.filter(a=>a.car))
+ let clock=Date.now()-performance.now()
+ if(location.protocol!=='file:'){
+  const start=performance.now()
+  fetch('/api/clock',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(time=>{
+   if(Number.isFinite(time))clock=time-(start+performance.now())/2
+  }).catch(()=>{}) // Downloaded games can also run on an offline static host.
+ }
+ let driving=null
  const params=new URLSearchParams(location.search)
  const view=viewpoint(params.get('vista'),params.get('lado'))
  if(view){
@@ -39,13 +53,38 @@ async function game(){
  let mode='initial',running=false,wasPlaying=false,lockFallback=false,locked=false,didRun=false
  let bullets=12,reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,elevation=0,vy=0,speedX=0,speedZ=0,lastShot=-1000,trigger=false,ads=false,hidden=false,time=0,nextStep=0
  let jx=0,jy=0
- const ui=attachHUD(p,jumpTo)
+ const ui=attachHUD(p,jumpTo,cars)
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
  function controls(){tip(isTouch?'Desliza para mirar · Pulsa ◎ para disparar':lockFallback?'Arrastra para mirar · Clic para disparar · Esc para pausar':'WASD  Moverse    ·    Mayús  Correr    ·    Clic  Disparar    ·    Esc  Pausa')}
  function clear(){
  keys.clear();trigger=ads=false;jx=jy=0;by('joystick').firstElementChild.style.transform=''
+ dash.release()
+ }
+ function park(){
+  if(!driving)return
+  driving.driver=null;driving.speed=driving.steer=0
+  driving=p.vehicle=null
+  stopCarAudio()
+  dash.paint(null,false)
+ }
+ function toggleCar(){
+  if(!running||p.vault||vy||elevation)return
+  if(driving){
+   if(Math.abs(driving.speed)>1)return message('Frena para bajar del coche')
+   const to=exitPoint(driving,cars,traffic.agents)
+   if(!to)return message('No hay sitio para bajar · Mueve el coche')
+   Object.assign(p,to,{pitch:-.08})
+   park()
+  }else{
+   const c=nearCar(cars,p)
+   if(!c)return message('Acércate a un coche aparcado')
+   driving=c;p.vehicle=c.id;c.driver='solo'
+   p.x=c.x;p.z=c.z;p.yaw=c.yaw-PI;p.pitch=0
+  }
+  speedX=speedZ=walk=aim=sprint=kick=reload=0
+  clear();tip()
  }
  function play(){
  if(running)return
@@ -82,6 +121,7 @@ async function game(){
  else initial()
  }
  function jumpTo(i,x,z){
+ park()
  let yaw=p.yaw
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
  ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056})[i]??.012
@@ -89,13 +129,15 @@ async function game(){
  speedX=speedZ=vy=elevation=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }
  function reset(){
+ park()
+ createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.jump=0
  speedX=speedZ=vy=elevation=walk=aim=kick=sprint=hit=phase=reload=nextStep=0;bullets=12;hidden=false;lastShot=-1000
  for(let b of debris)b.visible=false;
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
  }
  function look(dx,dy){
- if(!running||p.vault||Math.abs(dx)>650||Math.abs(dy)>600)return;
+ if(!running||driving||p.vault||Math.abs(dx)>650||Math.abs(dy)>600)return;
  let v=speedScale()*(1-.47*aim)*(isTouch?2.36:1)
  p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
@@ -146,7 +188,9 @@ async function game(){
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
+ if(k==='KeyC')return toggleCar()
  keys.add(k)
+ if(driving)return
  if(k==='KeyH'){hidden=!hidden;reload=0;trigger=false;ads=false;message(hidden?'Arma guardada · H para sacar':'Arma equipada')}
  if(k==='KeyR')refill()
  if(k==='Space')jump()
@@ -155,7 +199,7 @@ async function game(){
  let dragging=null,mx=0,my=0,dragDist=0
  sceneCanvas.addEventListener('pointerdown',e=>{
  if(mode==='initial'){play();return}
- if(!running)return;
+ if(!running||driving)return;
  if(e.pointerType==='touch'||(!locked&&lockFallback)){
  dragging=e.pointerId;mx=e.clientX;my=e.clientY;dragDist=0;sceneCanvas.setPointerCapture(e.pointerId)
  if(e.button===2)ads=true
@@ -200,14 +244,14 @@ async function game(){
  m.material.color.setHex(car?0xffbe41:Math.random()>.52?0xffe6c1:0x9e8665);m.life=.241+Math.random()*.247
  }}
  function shoot(){
- if(!running||p.vault||hidden||reload||time-lastShot<.197)return
+ if(!running||driving||p.vault||hidden||reload||time-lastShot<.197)return
  if(bullets===0){refill();return}
  lastShot=time;bullets--;kick=1;bang()
  traffic.panic(p.x,p.z)
  camera.getWorldDirection(forward)
  ray.set(camera.position,forward);ray.far=125
  let target=null,nearest=Infinity
- for(let a of traffic.agents){
+ for(let a of [...traffic.agents,...vehicles.agents]){
  if(a.dead||!a.group.visible)continue
  let g=a.group;
  if(ray.ray.distanceSqToPoint(probe.set(a.x,g.position.y+.87,a.z))>(a.car?7:1.55))continue
@@ -237,8 +281,9 @@ async function game(){
  else if(max<125)impact(ray.ray.at(max,new T.Vector3()),!!target?.car)
  if(!bullets)setTimeout(()=>{if(running&&!bullets&&!hidden)refill()},337)
  }
- function refill(){if(!hidden&&!reload&&bullets<12){reload=.001;mag()}}
+ function refill(){if(!driving&&!hidden&&!reload&&bullets<12){reload=.001;mag()}}
  function occupied(x,z){
+ if(!p.tunnel&&carBlocks(cars,x,z))return true
  for(let a of traffic.agents){
  if(a.group.visible&&actorBlocks(a,x,z,elevation))return true
  }
@@ -249,10 +294,17 @@ async function game(){
  return !passable(p,x,z)||blocked(x,z,.328)||occupied(x,z)
  }
  function jump(){
- if(!running||p.vault||elevation||vy)return
+ if(!running||driving||p.vault||elevation||vy)return
  const vault=planVault(p,occupied)
  if(!vault){vy=4.62;return}
  p.vault=vault;speedX=speedZ=0;ads=trigger=false
+ }
+ function runOver(target,amount){
+  target.hp=Math.max(0,target.hp-amount)
+  if(!target.hp)traffic.kill(target)
+  else traffic.panic(p.x,p.z)
+  bump(0,amount)
+  message(target.dead?'Atropello mortal':'Atropello · −'+amount)
  }
  function move(dt){
  if(p.vault){
@@ -261,6 +313,13 @@ async function game(){
   return
  }
  const key=k=>keys.has(k)?1:0
+ if(driving){
+  const forward=(key('KeyW')||key('ArrowUp'))-(key('KeyS')||key('ArrowDown'))-jy
+  const right=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'))+jx
+  drive(driving,{forward,right,brake:dash.braking||keys.has('Space')},dt,cars,traffic.agents,runOver)
+  p.x=driving.x;p.z=driving.z;p.yaw=driving.yaw-PI
+  return
+ }
  p.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.93;
  p.pitch=clamp(p.pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.46,-1.46,1.46)
  let right=key('KeyD')-key('KeyA')+jx,fwd=key('KeyW')-key('KeyS')-jy
@@ -289,8 +348,11 @@ async function game(){
  if(phase>nextStep&&elevation===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
- core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation,hidden,p,vaultPose(p))
- ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden,force)
+ vehicles.update(cars,p,dt,p.vehicle)
+ dash.paint(driving,running&&!driving&&!elevation&&!vy&&nearCar(cars,p))
+ if(driving)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving,dt))
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation,hidden,p,vaultPose(p))
+ ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden||!!driving,force)
  }
  setupSound(by('soundSettings'))
  setupGraphics(by('graphics'),()=>{
@@ -320,7 +382,9 @@ async function game(){
  for(let m of debris)if(m.visible){
  m.velocity.y-=9.8*dt;m.position.addScaledVector(m.velocity,dt);m.life-=dt;m.scale.setScalar(m.life*2.7);if(m.life<=0)m.visible=false
  }
- ambience(traffic.agents,p.x,p.z)
+ ambience()
+ p.y=underfoot(p,p.x,p.z)+elevation
+ carAudio(audible,p,p.vehicle,performance.now()+clock)
  draw(dt)
  if(running)schedule()
  }
@@ -339,6 +403,6 @@ async function game(){
  }
  requestAnimationFrame(idle)
  window.ready=true
- if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets,mode,locked,steps,hit,reload,hidden,kick,avg})}
+ if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets,mode,locked,steps,hit,reload,hidden,kick,avg})}
 }
 game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})

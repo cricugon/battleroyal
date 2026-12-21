@@ -1,0 +1,169 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Match} from '../dist/match.mjs'
+import {buildSync} from 'esbuild'
+import {fileURLToPath} from 'node:url'
+
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const enter=(m,p,c)=>m.action(p,{type:'enter',id:c.id})
+function beside(p,c,side=1){
+ Object.assign(p,{x:c.x+side*1.65*Math.cos(c.yaw),z:c.z-side*1.65*Math.sin(c.yaw),y:c.y})
+}
+function match(duel=false){
+ const parked=[]
+ const m=new Match({now:100000,crowd:!duel,emit:(name,event)=>{if(name==='parked')parked.push(event)}})
+ const a=m.join({id:'a',name:'Ana'},'pc',duel?'red':undefined)
+ const b=m.join({id:'b',name:'Bea'},'mobile',duel?'blue':undefined)
+ const c=m.cars[0]
+ function run(forward,steps,brake=false){
+  for(let i=0;i<steps;i++){
+   m.input(a,{forward,brake,right:0,yaw:3,pitch:-1,firing:true})
+   m.step(.025,m.now+25)
+  }
+ }
+ return {m,a,b,c,parked,run}
+}
+
+for(const duel of [false,true])test('Solo se puede conducir un coche cercano, libre y de la propia sala · '+(duel?'Duelo':'Todos contra todos'),()=>{
+ const {m,a,b,c,parked,run}=match(duel),start={...c}
+ assert.ok(m.listLoot().every(q=>!m.carAt(q.x,q.z)))
+ enter(m,a,c);assert.equal(c.driver,null)
+ beside(a,c);beside(b,c,-1)
+ a.weapons[0]={id:'smg',mag:10}
+ enter(m,a,c);enter(m,b,c)
+ assert.equal(c.driver,a.id)
+ assert.equal(b.vehicle,null)
+ assert.equal(m.publicState(a).weapon,null)
+ assert.equal(m.privateState(a).vehicle,c.id)
+ m.action(a,{type:'jump'})
+ m.action(a,{type:'fire',yaw:0,pitch:0})
+ run(20,40)
+ assert.equal(a.weapons[0].mag,10)
+ assert.equal(a.jump,0)
+ assert.ok(dist(c,start)>1&&c.speed>3&&c.speed<6)
+ assert.equal(dist(a,c),0)
+ m.action(a,{type:'exit'})
+ assert.equal(c.driver,a.id)
+ run(0,30,true)
+ assert.equal(c.speed,0)
+ m.action(a,{type:'exit'})
+ assert.equal(c.driver,null)
+ assert.equal(a.vehicle,null)
+ assert.ok(dist(a,c)>1.4&&!m.carAt(a.x,a.z))
+ assert.deepEqual(parked,[m.carState(c)])
+ assert.deepEqual(match(!duel).c,start)
+})
+
+test('El coche queda disponible tras morir, desconectarse o salir de la partida',()=>{
+ for(const reason of ['damage','disconnect','leave']){
+  const {m,a,b,c,parked}=match(true)
+  beside(a,c);enter(m,a,c)
+  a.shieldUntil=0
+  if(reason==='damage')m.damage(a,b,'airstrike')
+  else m[reason](a)
+  assert.equal(parked.length,1)
+  assert.equal(c.driver,null)
+  assert.equal(a.vehicle,null)
+  beside(b,c,-1);enter(m,b,c)
+  assert.equal(c.driver,b.id)
+  if(reason==='disconnect'){
+   a.x=c.x;a.z=c.z
+   const back=m.join({id:a.id,name:a.name})
+   assert.ok(!m.carAt(back.x,back.z))
+  }
+ }
+})
+
+test('El conductor puede recibir disparos por la ventana y la carrocería detiene los disparos bajos',()=>{
+ const {m,a,b,c}=match(true)
+ beside(a,c);enter(m,a,c)
+ a.shieldUntil=0
+ b.weapons[0]={id:'rifle',mag:10}
+ b.x=c.x;b.y=c.y;b.z=c.z+3
+ const shot=y=>m.action(b,{type:'fire',yaw:0,pitch:Math.atan2(c.y+y-b.y-1.62,3)})
+ shot(.45);assert.equal(a.hp,100)
+ m.step(.025,m.now+1000)
+ shot(1.22);assert.ok(a.dead);assert.equal(c.driver,null)
+})
+
+function collision({duel=true,pedestrian=false,speed=9,shield=false,ally=false}={}){
+ const {m,a,b,c,run}=match(duel)
+ const events=[]
+ m.emit=(name,data)=>events.push({name,data})
+ beside(a,c);enter(m,a,c)
+ const target=pedestrian?m.traffic.actors.find(p=>!p.car):b
+ const distance=Math.sign(speed)*2.48
+ Object.assign(target,{x:c.x+Math.sin(c.yaw)*distance,z:c.z+Math.cos(c.yaw)*distance,
+  y:c.y,armor:80,shieldUntil:shield?m.now+7000:0})
+ if(ally)target.team=a.team
+ c.speed=speed
+ run(Math.sign(speed),1)
+ return {m,a,c,target,events,run}
+}
+
+for(const duel of [false,true])test('Un atropello rápido cuenta en el marcador y el aviso · '+(duel?'Duelo':'Todos contra todos'),()=>{
+ const {a,c,target,events,run}=collision({duel})
+ assert.ok(target.dead)
+ assert.equal(a.kills,1)
+ if(duel)assert.equal(a.streak,1)
+ assert.equal(events.find(e=>e.name==='feed').data.weapon,'vehicle')
+ assert.equal(events.find(e=>e.name==='feed').data.killerId,a.id)
+ assert.ok(c.speed>1)
+ run(1,20)
+ assert.equal(a.kills,1)
+})
+
+test('Un golpe lento solo resta salud una vez hasta tomar impulso de nuevo',()=>{
+ for(const speed of [2,-4]){
+  const {c,a,target,events,run}=collision({speed})
+  const remaining=target.hp
+  assert.ok(remaining>0&&remaining<100)
+  assert.equal(c.speed,0)
+  run(Math.sign(speed),30)
+  assert.equal(target.hp,remaining)
+  assert.equal(events.filter(e=>e.name==='impact').length,1)
+  assert.equal(a.kills,0)
+  run(-Math.sign(speed),24)
+  run(Math.sign(speed),45)
+  assert.ok(target.hp<remaining)
+ }
+})
+
+test('Los compañeros y los jugadores con escudo de reaparición quedan protegidos',()=>{
+ for(const protection of [{ally:true},{shield:true}]){
+  const {a,c,target,events}=collision(protection)
+  assert.equal(target.hp,100)
+  assert.equal(c.speed,0)
+  assert.equal(a.kills,0)
+  assert.equal(events.length,0)
+ }
+})
+
+test('Los peatones sufren daño o caen según la velocidad sin sumar bajas al conductor',()=>{
+ for(const speed of [3,11]){
+  const {a,target}=collision({duel:false,pedestrian:true,speed})
+  assert.equal(target.dead,speed===11)
+  assert.ok(target.hp<100)
+  assert.equal(a.kills,0)
+ }
+})
+
+test('Un aparcamiento fiable corrige paquetes perdidos sin modificar la repetición anterior',()=>{
+ const {outputFiles}=buildSync({entryPoints:[fileURLToPath(new URL('../online/cars.js',import.meta.url))],
+  bundle:true,platform:'node',format:'cjs',write:false})
+ const module={exports:{}}
+ new Function('module',outputFiles[0].text)(module)
+ const fleet=module.exports.onlineCars()
+ const {m,c,a}=match(true)
+ fleet.reset(m.cars.map(car=>m.carState(car)))
+ const previous=fleet.parked
+ const moved={...previous[0],x:c.x+6}
+ fleet.park(moved)
+ fleet.sync([],null)
+ assert.equal(fleet.cars[0].x,moved.x)
+ fleet.sync([],null,previous,true)
+ assert.equal(fleet.cars[0].x,c.x)
+ beside(a,c);enter(m,a,c)
+ fleet.sync([m.publicState(a)],m.privateState(a))
+ assert.equal(fleet.cars[0].driver,a.id)
+})

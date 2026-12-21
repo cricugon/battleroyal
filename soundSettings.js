@@ -1,5 +1,11 @@
 import {defaults,isMuted,saveSound,soundSettings} from './audioMix.js'
 import {createPreview} from './audioPreview.js'
+import url from './assets/radio/rumba-tres.mp3'
+
+// The lobby and the online match are separate bundles in the same page.
+// Share the decoded track, but load it only on a preview or an audible car.
+// Use the last full tenth of a second, before the MP3 encoder padding.
+globalThis.robledoRadio??={url,title:'Rumba Tres · Acuérdate que te quiero',duration:187.7}
 
 const channels=[
  ['effects','Efectos','Armas, explosiones y rachas','M2 12h3l2-7 4 14 3-10 2 6 2-3h4',1600],
@@ -7,7 +13,8 @@ const channels=[
  ['alerts','Avisos','Alertas de equipo y peligro','M5 11a7 7 0 1 1 14 0l2 6H3zM10 20q2 3 4 0M12 2v2',650],
  ['ambience','Ambiente','Viento, pájaros y tráfico','M3 8h8a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3',4000],
  ['rain','Lluvia','Lluvia y gotas al caer','M5 14a4 4 0 0 1 1-8 6 6 0 0 1 11 1 4 4 0 1 1 2 7M9 13l-2 5m7-5-3 8m7-4-1 3',4500],
- ['music','Música','Guitarra instrumental','M9 17V5l11-2v12M9 9l11-2M9 17a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M20 15a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0',12000]
+ ['music','Música','Guitarra instrumental','M9 17V5l11-2v12M9 9l11-2M9 17a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M20 15a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0',12000],
+ ['radio','Radio','Emisora de los coches','M3 8l15-6M4 8h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2v-9q0-2 2-2ZM11 14.5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M15 12h4m-4 4h3',12000]
 ]
 const svg=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
 const speaker=off=>`<svg aria-hidden="true"><use href="#${off?'mute':'sound'}icon"/></svg>`

@@ -6,7 +6,7 @@ const {min,max,hypot,sin,cos,atan2,PI}=Math
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const blend=(a,b,f)=>a+(b-a)*f
 
-export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCast}){
+export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCast,cars=[]}){
   let randomSeed
   const rand=()=>((randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0)/4294967296)
   const {edges,vertices}=createNetwork(roads,blocked,false)
@@ -102,6 +102,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
         }
       }
       if(agents.some(b=>a!==b&&((x-b.x)**2+(z-b.z)**2)<max(spacing,b.car?9:4)**2))continue
+      if(cars.some(c=>(x-c.x)**2+(z-c.z)**2<(a.car?25:7)))continue
       place(a,x,z,e)
       return true
     }
@@ -115,6 +116,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
     for(const a of agents){a.x=Infinity;a.z=Infinity}
     for(const a of agents) {
       a.dead=false;a.fear=0;a.fall=0;a.reaction=0;a.run=0;a.stall=0
+      a.hp=100
       a.phase=rand()*2*PI
       a.speed=a.cruise=a.car?4.1+rand()*1.8:1.12+rand()*.41
       a.side=a.car?1:.87+rand()*.13
@@ -157,7 +159,9 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
   // populate the destination in one step, before rendering the new view.
   function update(dt,p,poseDelta=dt) {
     if(!Number.isFinite(dt)||dt<0)return
-    time+=dt;players[0]=p
+    time+=dt;players.length=0
+    if(!p.vehicle)players.push(p)
+    players.push(...cars)
     const jumped=(p.x-lastX)**2+(p.z-lastZ)**2>35**2
     lastX=p.x;lastZ=p.z
     clock-=dt

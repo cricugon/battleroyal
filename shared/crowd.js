@@ -3,6 +3,7 @@
 import {roads,blocked,ground} from '../world.js'
 import {walkingY} from '../walking.js'
 import {inBounds} from './perimeter.js'
+import {carBlocks} from './driving.js'
 const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const blend=(a,b,f)=>a+(b-a)*f
@@ -156,7 +157,7 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
     const x1=fx*(1-.46*k)+a.next.fx*.82*k,z1=fz*(1-.46*k)+a.next.fz*.82*k,m=hypot(x1,z1)
     fx=x1/m;fz=z1/m
   }
-  let gap=Infinity,steer=0,traffic=false
+  let gap=Infinity,steer=0,traffic
   for(let n=-players.length;n<actors.length;n++){
     const b=n<0?players[-1-n]:actors[n]
     if(a===b||b.dead)continue
@@ -176,8 +177,8 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
     }else if(b.car){
       const cx=sin(b.yaw),cz=cos(b.yaw)
       const bx=-rx*cx-rz*cz,bz=rx*cz-rz*cx
-      if(ds<49)traffic=true
-      if(bx>-2.25&&bx<max(4.6,b.speed*1.15)&&Math.abs(bz)<1.55){
+      if(ds<49)(traffic??=[]).push(b)
+      if(bx> -4&&bx<max(4.6,b.speed*1.15)&&Math.abs(bz)<1.55){
         const s=bz>0?1:-1
         fx-=cz*s*.96;fz+=cx*s*.96
       }
@@ -201,6 +202,12 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
       return
     }
   }else{
+    // A car may be parked exactly on the next footpath waypoint. Walk
+    // around it towards the following node instead of oscillating in place.
+    if(traffic&&d<2.7&&carBlocks(traffic,a.goalX,a.goalZ,.37)){
+      aimAtNode(a,a.next)
+      return
+    }
     // Stagger brief stops at walking paths and pavements. A passing car
     // or a nearby shot always cancels a stop, including the reaction delay.
     a.restIn-=dt
@@ -259,7 +266,16 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
   let nx=x+fx*step,nz=z+fz*step
   function clear(){
     if(restrict&&!inBounds(nx,nz,car?2.45:.4)||blocked(nx,nz,car?.93:.33))return false
-    if(!car)return true
+    if(!car){
+      if(!traffic||!carBlocks(traffic,nx,nz,.33))return true
+      // If moving traffic has already brushed a pedestrian, let them
+      // step away. Never take the fallback path through a parked car.
+      for(const b of traffic){
+        if(!carBlocks([b],nx,nz,.33))continue
+        if((nx-b.x)**2+(nz-b.z)**2<=dist2(a,b)||!carBlocks([b],x,z,.33))return false
+      }
+      return true
+    }
     const u=sin(heading)*1.23,v=cos(heading)*1.23
     if(blocked(nx+u,nz+v,.86)||blocked(nx-u,nz-v,.86))return false
     // Check the swept ends when turning beside a vehicle or a player.
@@ -302,6 +318,15 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
       }
     }else{
       nx=x+dx/d*step;nz=z+dz/d*step
+      // Try a sidestep along the kerb if steering around a bumper would
+      // push the pedestrian into the adjacent building.
+      if(traffic&&!clear()){
+        const toward=atan2(dx,dz)
+        for(const offset of [.45,-.45,.9,-.9,1.35,-1.35]){
+          nx=x+sin(toward+offset)*step;nz=z+cos(toward+offset)*step
+          if(clear())break
+        }
+      }
     }
     if(!clear()){
       a.speed=a.accel=0
@@ -332,7 +357,7 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
   if(a.phase!==undefined)a.phase=(a.phase+step*(car?(reversing?-1:1)/.31:turn/(1.4+1.4*a.run)))%turn
 }
 
-export function createCrowd(){
+export function createCrowd(cars=[]){
   let randomSeed=14735
   const rand=()=>((randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0)/4294967296)
   const {edges,vertices}=createNetwork(roads,blocked)
@@ -410,6 +435,7 @@ export function createCrowd(){
 
   function revive(a){
     a.dead=false
+    a.hp=100
     a.fall=a.run=a.fear=a.reaction=0
     a.speed=a.cruise
   }
@@ -445,6 +471,7 @@ export function createCrowd(){
       if(blocked(x,z,a.car?1.04:.4))continue
       if(a.car&&[-1.28,1.28].some(d=>blocked(x+d*e.fx,z+d*e.fz,.9)))continue
       if(actors.some(b=>a!==b&&((x-b.x)**2+(z-b.z)**2)<max(spacing,b.car?9:4)**2))continue
+      if(cars.some(c=>(x-c.x)**2+(z-c.z)**2<(a.car?25:7)))continue
       if(!concealed(x,z,a.car,players))continue
       revive(a)
       place(a,x,z,e)
@@ -495,7 +522,7 @@ export function createCrowd(){
     return true
   }
 
-  function advance(a,dt,players) {
+  function advance(a,dt,players,obstacles) {
     const {x,z,car}=a
     if(car&&a.pause>18){
       // A long queue can only clear by respawning off-screen. Never do
@@ -503,7 +530,7 @@ export function createCrowd(){
       a.pause=0
       if(concealed(x,z,true,players)&&relocate(a,players))return
     }
-    moveActor(a,dt,players,actors,aimAtNode,blocked)
+    moveActor(a,dt,obstacles,actors,aimAtNode,blocked)
   }
 
   let clock=0,cursor=0
@@ -522,10 +549,11 @@ export function createCrowd(){
     if(!Number.isFinite(dt)||dt<=0)return
     clock-=dt
     if(clock<=0){clock=1.5;balance(players)}
+    const obstacles=cars.length?players.filter(p=>!p.vehicle).concat(cars):players
     const count=Math.ceil(dt/.05),slice=dt/count
     for(let i=0;i<count;i++){
       for(const a of actors){
-        if(!a.dead){advance(a,slice,players);continue}
+        if(!a.dead){advance(a,slice,players,obstacles);continue}
         if(a.fall<1) {
           const prev=a.fall
           a.fall=min(1,a.fall+slice*(1.15+1.9*a.fall))

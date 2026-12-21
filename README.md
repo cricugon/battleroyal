@@ -72,6 +72,9 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Acción | Control |
 |---|---|
 | Moverse, correr y saltar | W A S D, Mayús y Espacio |
+| Subir al coche o bajar cuando esté parado | C o botones Conducir y Bajar |
+| Acelerar, girar y dar marcha atrás | W A S D, flechas o palanca táctil |
+| Frenar al conducir | Espacio o botón Frenar |
 | Mirar, disparar y apuntar | Ratón, botón izquierdo y botón derecho |
 | Recoger el objeto próximo | E |
 | Inventario, equipar protección y soltar objetos | I |
@@ -84,11 +87,17 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 
 Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si el navegador bloquea la captura del ratón, abre el juego en su propia pestaña o arrastra para girar.
 
+**Coches y radio.** Hay diez coches aparcados en Individual, Todos contra todos y Duelo por equipos. El rojo de la Plaza Mayor está cerca del Ayuntamiento. Los iconos azules del mapa y el minimapa indican coches libres. Acércate a la carrocería hasta que aparezca **Conducir**. Puedes conducir a 60 km/h, frenar y dar marcha atrás. Para bajar, detente donde quede espacio libre junto al coche. Cada coche admite un conductor. No puedes disparar al volante. Los demás jugadores pueden alcanzarte a través de las ventanillas. El coche se queda aparcado al salir, morir o desconectarte. Cada sala conserva sus propios coches.
+
+Los atropellos a **25 km/h o más** son mortales para peatones y rivales, incluso con chaleco. Entre 1 y 25 km/h restan salud en función de la velocidad, también marcha atrás. Se mantiene la protección al reaparecer y los compañeros de equipo están protegidos. Solo las bajas de jugadores suman puntos y rachas. El aviso y el historial identifican la causa como **Atropello**.
+
+Radio Robledo reproduce «Acuérdate que te quiero», de Rumba Tres. La emisora suena en los coches en marcha y se atenúa con la distancia. En **Ajustes de sonido**, **Radio** regula la canción y **Ambiente** regula los motores. El navegador carga el MP3 de `assets/radio/rumba-tres.mp3` al escucharlo por primera vez. Calcula el punto del bucle con la hora del servidor, compartida entre partidas. La versión descargable incluye el audio y usa el reloj del dispositivo cuando se juega sin conexión.
+
 Para pasar un muro o una verja baja, acércate a un paso, mira de frente y pulsa **Espacio** o toca **↑**. El personaje se apoya, recoge las piernas y cae al otro lado. El salto asistido requiere que el borde no supere la altura del personaje y que haya sitio para aterrizar. Mientras tienes las manos apoyadas no puedes disparar. Si no se cumplen las condiciones, haces el salto normal.
 
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
-En ambos modos online, si otro jugador te elimina de un disparo, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. La marca **REPETICIÓN** identifica esa cámara y la etiqueta **TÚ** señala a tu personaje. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Las transiciones respetan la opción de reducir movimiento del dispositivo y se mantienen los cinco segundos de reaparición.
+En ambos modos online, si otro jugador te elimina de un disparo o te atropella, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. En un atropello verás la cámara de conducción. La marca **REPETICIÓN** identifica esa cámara y la etiqueta **TÚ** señala a tu personaje cuando vas a pie. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Las transiciones respetan la opción de reducir movimiento del dispositivo y se mantienen los cinco segundos de reaparición.
 
 El navegador reconstruye la escena con las posiciones, los disparos y el estado de la mira que recibe durante el juego. La cámara y las animaciones son aproximadas. El servidor no graba vídeos y la repetición se descarta al volver a jugar. Si faltan datos por una reconexión o la baja se debe a perros o a un ataque aéreo, verás el aviso de muerte habitual.
 
@@ -140,7 +149,7 @@ El icono de móvil incluye las tabletas. La detección depende de lo que comuniq
 
 ## Sonido
 
-Abre **Sonido** en la portada o **Esc → Ajustes de sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia y la música. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
+Abre **Sonido** en la portada o **Esc → Ajustes de sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia, la música y la radio. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
 
 Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suena. **Aplicar** guarda los niveles en este navegador para el modo individual y los dos modos online. **Restablecer** recupera los valores iniciales y cerrar sin aplicar descarta los cambios. Durante la partida, **V** o el altavoz silencian y reactivan el sonido sin cambiar la mezcla.
 

@@ -1,0 +1,52 @@
+.driving #hud :is(#gun,#near,#reticle,#hit,#tip),.driving #pad>button,
+body:not(.playing) #getIn,body:not(.playing) #cockpit{display:none!important}
+#getIn,#cockpit{position:absolute;color:var(--off);font:1.26em Cond;text-transform:uppercase;letter-spacing:.045em}
+#getIn{top:43%;left:50%;transform:translate(-50%,-50%);padding:.56em .9em .56em .65em;gap:.55em;
+ background:#101a23f2;border:1px solid #ffcb4980;border-left:3px solid var(--accent);border-radius:6px;box-shadow:0 4px 14px #0005}
+#getIn kbd,.carButtons kbd{background:var(--accent);color:var(--dark);border-color:#e2af3f;font:1em Cond;min-width:1.6em}
+#getIn svg{width:1.46em;height:1.46em}
+#getIn:hover{border-color:var(--accent)}
+#cockpit{right:var(--gap);bottom:var(--gap);width:15.5em;font-size:clamp(14px,1.22vw,20px)}
+.instruments{background:linear-gradient(112deg,#0f1b22f2,#16222dea);border:1px solid #ffffff36;
+ border-radius:9px;padding:.6em 1em .82em;box-shadow:0 4px 20px #0004}
+.velocity,.carButtons,.station{display:flex;align-items:center}
+.velocity strong{font:italic 3.24em/.94 Heavy}
+.velocity span{margin:.92em 0 0 .58em;color:#dfe3e6;font-size:.93em}
+.velocity b{margin-left:auto;background:#ffcb491a;border:1px solid #ffcb49a6;color:var(--accent);
+ text-align:center;border-radius:4px;width:1.44em;font:1.25em/1.36 Heavy}
+.speedTrack{height:.34em;transform:skewX(-18deg);background:#ffffff30;margin:.55em 0 .75em;
+ mask-image:repeating-linear-gradient(90deg,black 0 calc(5% - 2px),transparent calc(5% - 2px) 5%)}
+.speedTrack i{display:block;height:100%;background:var(--accent);transform-origin:left}
+.station{font-size:.77em;letter-spacing:.14em;color:var(--accent);gap:.52em}
+.station svg{width:1.4em;height:1.36em}
+#track{font:.94em/1.18 Barlow;text-transform:none;letter-spacing:0;margin-top:.25em;text-wrap:pretty}
+.carButtons{gap:.42em;margin-top:.4em}
+.carButtons button{justify-content:center;flex:1;gap:.45em;font:1em Cond;text-transform:uppercase;
+ background:#0e1922dc;border:1px solid #fff3;border-radius:5px;padding:.44em .36em}
+.carButtons button:active{background:#ffcb49;color:#131d25}
+@media(pointer:coarse){
+ #getIn kbd,.carButtons kbd{display:none}
+ #getIn{min-height:48px;font-size:17px}
+ #cockpit{font-size:12px;width:min(45vw,18em)}
+ .carButtons{position:fixed;right:var(--gap);bottom:138px;flex-direction:column-reverse;gap:12px}
+ .carButtons button{width:88px;min-height:48px;font-size:16px;background:#0e1922ce;border-color:#fff8}
+ #brake{min-height:70px;border-radius:18px;border:2px solid #ffcb49ba}
+ #track{font-size:12px}
+ .instruments{padding:.52em .75em}
+ .velocity strong{font-size:2.48em}
+ .speedTrack{margin:.4em 0}
+ .driving #pad #joystick{bottom:145px}
+}
+@media(max-height:550px) and (pointer:coarse){
+ .driving #pad #joystick{bottom:15px}
+ #cockpit{right:max(18vw,113px);bottom:9px;width:29vw;font-size:11px}
+ .carButtons{bottom:16px;gap:8px}
+ .carButtons button{width:80px}
+ .station{display:none}
+ .velocity strong{font-size:2em}
+ #track{font-size:11px}
+}
+@media(max-height:550px) and (max-width:595px) and (pointer:coarse){
+ #cockpit{right:105px;width:calc(50vw - 83px)}
+ .driving #hud #vitals{bottom:103px;left:var(--gap)}
+}

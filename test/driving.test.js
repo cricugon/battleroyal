@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+import {buildSync} from 'esbuild'
+
+// Use the same town geometry as the server, without a renderer or socket.
+const {outputFiles}=buildSync({
+ stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+  export * from './shared/driving.js'
+  export {createCrowd} from './shared/crowd.js'
+  export {installObstacles,canMove,floorY} from './shared/physics.js'
+  export {blocked,barrier,places,ground,dist} from './world.js'
+  export {inBounds} from './shared/perimeter.js'
+  export {pt,si,co} from './shared/tunnel.js'
+ `},platform:'node',bundle:true,format:'cjs',write:false
+})
+const bundle={exports:{}}
+new Function('module',outputFiles[0].text)(bundle)
+const {createCars,nearCar,exitPoint,drive,carBlocks,createCrowd,installObstacles,canMove,floorY,
+ blocked,barrier,places,ground,dist,inBounds,pt,si,co}=bundle.exports
+installObstacles()
+
+function local(car,ahead,side=0){
+ const s=Math.sin(car.yaw),c=Math.cos(car.yaw)
+ const x=car.x+s*ahead+c*side,z=car.z+c*ahead-s*side
+ return {x,z,y:ground(x,z)}
+}
+const distance=(a,b)=>dist(a.x,a.z,b.x,b.z)
+
+test('Los vehículos están aparcados en calles despejadas con las puertas accesibles',()=>{
+ const cars=createCars(),[x,z]=places[0]
+ assert.deepEqual(cars,createCars())
+ assert.equal(new Set(cars.map(c=>c.id)).size,cars.length)
+ assert.ok(cars.length>=6&&distance(cars[0],{x,z})<8)
+ for(let i=0;i<16;i++)assert.equal(carBlocks(cars,x,z-i),false)
+ for(const car of cars){
+  assert.ok(car.car&&car.driver===null&&car.speed===0&&inBounds(car.x,car.z,2.4))
+  assert.equal(car.y,ground(car.x,car.z))
+  for(const d of [-1.22,0,1.22]){
+   const p=local(car,d)
+   assert.ok(!blocked(p.x,p.z,.97)&&carBlocks(cars,p.x,p.z))
+   assert.ok(!carBlocks(cars,p.x,p.z,.35,car.id))
+  }
+  const seat=exitPoint(car,cars)
+  assert.ok(seat&&canMove({},seat.x,seat.z)&&!carBlocks(cars,seat.x,seat.z))
+  assert.equal(seat.y,floorY(seat))
+  assert.equal(nearCar(cars,seat),car)
+  const start={...car}
+  for(let i=0;i<60;i++)drive(car,{forward:1},.05,cars)
+  assert.ok(distance(start,car)>18&&car.speed>10)
+  Object.assign(car,start)
+ }
+})
+
+test('El asiento es exclusivo, se entra a pie y se busca otra puerta si hay alguien',()=>{
+ const cars=createCars(),[car]=cars,p=exitPoint(car,cars)
+ assert.equal(nearCar(cars,local(car,0,3)),null)
+ for(const state of [{dead:true},{tunnel:true},{jump:.1},{vy:4},{vault:{}}]){
+  assert.equal(nearCar(cars,{...p,...state}),null)
+ }
+ car.driver='ana'
+ assert.equal(nearCar(cars,p),null)
+ const q=exitPoint(car,cars,[p])
+ assert.ok(q&&distance(q,p)>2)
+ const crowd=[]
+ for(let i=0;i<6;i++)crowd.push(exitPoint(car,cars,crowd))
+ assert.equal(exitPoint(car,cars,crowd),null)
+})
+
+test('El volante gira en el sentido de la marcha, con freno y velocidad limitada',()=>{
+ for(const forward of [-1,1])for(const right of [-1,1]){
+  const cars=createCars(),[car]=cars,{yaw}=car
+  for(let i=0;i<8;i++)drive(car,{forward,right},.1,cars)
+  assert.ok(car.speed*forward>2&&(yaw-car.yaw)*right*forward>.25)
+  for(let i=0;i<5;i++)drive(car,{forward,right,brake:true},.1,cars)
+  assert.equal(car.speed,0)
+  const stopped={...car}
+  drive(car,{right:-right},.1,cars)
+  assert.equal(distance(stopped,car),0)
+  assert.equal(car.yaw,stopped.yaw)
+ }
+ const cars=createCars(),car=cars[1]
+ for(let i=0;i<100;i++)drive(car,{forward:15},.05,cars)
+ assert.ok(Math.abs(car.speed*3.6-60)<1e-6)
+ for(let i=0;i<100;i++)drive(car,{forward:-1},.05,cars)
+ assert.equal(car.speed,-5)
+ const before={...car}
+ drive(car,{forward:NaN,right:NaN},Infinity,cars)
+ assert.deepEqual(car,before)
+})
+
+test('Los peatones y los otros vehículos frenan el coche y permiten dar marcha atrás',()=>{
+ for(const kind of ['player','traffic','parked']){
+  const [car,b]=createCars(),cars=[car],actors=[]
+  car.driver='ana'
+  actors.push({...local(car,1),id:'ana'},{...local(car,2),dead:true})
+  const p=local(car,9)
+  if(kind==='player')actors.push(p)
+  else (kind==='parked'?cars:actors).push({...b,...p,yaw:car.yaw+Math.PI/2})
+  car.speed=16
+  for(let i=0;i<8;i++)drive(car,{forward:1},.25,cars,actors)
+  assert.equal(car.speed,0)
+  const stop=distance(car,p)
+  assert.ok(stop>(kind==='player'?2.4:3)&&stop<3.4)
+  for(let i=0;i<5;i++)drive(car,{forward:-1},.2,cars,actors)
+  assert.ok(distance(car,p)>stop+1)
+ }
+})
+
+test('Los peatones rodean los coches aunque estén aparcados en su ruta',()=>{
+ const cars=createCars(),crowd=createCrowd(cars),[x,z]=places[0]
+ const players=[{x,z}],walkers=crowd.actors.filter(a=>!a.car)
+ const mayor=cars[4],passed=new Set()
+ for(let i=0;i<1400;i++){
+  crowd.step(.025,players)
+  for(const a of walkers){
+   assert.ok(!carBlocks(cars,a.x,a.z,.327))
+   if(distance(a,mayor)<2.7)passed.add(a)
+  }
+ }
+ assert.ok([...passed].some(a=>distance(a,mayor)>7))
+})
+
+test('En los límites del mapa se puede retroceder después de frenar',()=>{
+ const cars=createCars(),car=cars[1]
+ for(let i=0;i<90;i++)drive(car,{forward:1},.25,cars)
+ assert.equal(car.speed,0)
+ assert.ok(inBounds(car.x,car.z,2.35)&&!inBounds(car.x,car.z,2.7))
+ for(let i=0;i<8;i++)drive(car,{forward:-1},.25,cars)
+ assert.ok(car.speed<0&&inBounds(car.x,car.z,6))
+})
+
+test('La N-322 queda transitable aunque haya peatones en el paso inferior',()=>{
+ const [x,,z]=pt(0,0,-13),[u,,v]=pt(0,0,0)
+ const car={...createCars()[0],x,z,y:ground(x,z),yaw:Math.atan2(-si,co)}
+ const snapshot={...car},actors=[{x:u,z:v,tunnel:true}]
+ for(let i=0;i<32;i++)drive(car,{forward:1},.1,[snapshot],actors)
+ assert.ok(distance(car,snapshot)>22)
+})
+
+test('Una verja delgada bloquea el paso a toda velocidad y el acceso al asiento',()=>{
+ const cars=createCars(),car=cars[5],start={...car}
+ const a=local(car,10,5),b=local(car,10,-5)
+ barrier([a.x,a.z],[b.x,b.z],.03)
+ car.speed=16
+ for(let i=0;i<5;i++)drive(car,{forward:1},.25,cars)
+ assert.equal(car.speed,0)
+ assert.ok(distance(start,car)>7&&distance(start,car)<8)
+ const across=local(start,10.6)
+ assert.ok(canMove({},across.x,across.z))
+ assert.equal(nearCar(cars,across),null)
+})

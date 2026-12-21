@@ -1,13 +1,19 @@
 import {createTraffic} from './traffic.js'
 import {ready as texturesReady} from './surfaces.js'
 import {actorsReady} from './models.js'
-import {clamp,mix} from './world.js'
+import {clamp,mix,ground} from './world.js'
+import {createCarView} from './carView.js'
+import {carHud} from './carHud.js'
+import {nearCar} from './shared/driving.js'
+import {onlineCars,stationClock} from './online/cars.js'
+import {hash} from './online/appearance.js'
+import {makeAvatar} from './online/avatarModel.js'
 import {start} from './preview.js'
 import {frameLimiter} from './quality.js'
 import {setupGraphics} from './graphics.js'
 import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
-import {audio,quiet,mute,bang,distant,mag,foot,ambience} from './sound.js'
+import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,stopCarAudio} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
 import {createStreaks} from './online/streaks.js'
@@ -30,6 +36,8 @@ export async function game(socket,duel){
  const keys=new Set()
  let me,players=[],loot=[],near=null,connected=false,leaving=false
  let roster,scores,streaks,crowd,support,playback
+ let vehicles,driving,audible
+ const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send)
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
  let mode='initial',wasPlaying=false,locked=false,awaitingClick=false,drag=null,trigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
@@ -41,7 +49,8 @@ export async function game(socket,duel){
   return {right:move?clamp(jx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),-1,1):0,
    forward:move?clamp(-jy+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),-1,1):0,
    yaw:p.vault?.yaw??p.yaw,pitch:p.pitch,run:move&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92),
-   aim:move&&ads&&!!me.weapon,firing:move&&trigger}
+   aim:move&&ads&&!!me.weapon,firing:move&&trigger,
+   ...(me?.vehicle&&{brake:!move||keys.has('Space')||dash.braking})}
  }
  function send(){
   if(!me||!connected||!socket.connected||me.dead)return
@@ -49,6 +58,13 @@ export async function game(socket,duel){
  }
  function dispatch(action){
   if(connected&&socket.connected&&!me.dead&&!me.crossing)socket.emit('action',action)
+ }
+ function toggleCar(){
+  if(!active()||me.crossing)return
+  if(me.vehicle)return dispatch({type:'exit'})
+  const c=nearCar(fleet.cars,p)
+  if(c)dispatch({type:'enter',id:c.id})
+  else message('Acércate a un coche aparcado')
  }
  function jump(){
   if(!active()||me.crossing||!socket.connected)return
@@ -58,6 +74,7 @@ export async function game(socket,duel){
  }
  function clear(){
   keys.clear();trigger=ads=false;drag=null;jx=jy=0
+  dash.release()
   by('joystick').firstElementChild.style.transform=''
   send()
  }
@@ -98,7 +115,7 @@ export async function game(socket,duel){
   }
   if(id==='bag')bag.paint(me,near)
  }
- function fallback(){if(active()&&!locked)tip('Arrastra para mirar · Clic para disparar')}
+ function fallback(){if(active()&&!locked&&!me.vehicle)tip('Arrastra para mirar · Clic para disparar')}
  function captureMouse(){
   awaitingClick=false
   try{canvas.requestPointerLock()?.catch(fallback)}catch{fallback()}
@@ -120,12 +137,12 @@ export async function game(socket,duel){
   else show('initial')
  }
  function look(dx,dy){
-  if(!active()||me.crossing||Math.abs(dx)>680||Math.abs(dy)>600)return
+  if(!active()||me.crossing||me.vehicle||Math.abs(dx)>680||Math.abs(dy)>600)return
   const v=Number(by('sens').value)*.000205*(touch?2.36:1)/(1+aim*((ITEMS[me.weapon]?.zoom||1)-1))
   p.yaw=(p.yaw-dx*v)%(2*Math.PI);p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
  function shoot(){
-  if(!active()||me.crossing)return
+  if(!active()||me.crossing||me.vehicle)return
   if(!me.weapon)return message(me.holstered?'Pulsa H para sacar el arma':touch?'Toca el aviso de recogida junto al arma':'Recoge un arma con E')
   if(!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
@@ -204,17 +221,19 @@ export async function game(socket,duel){
    return
   }
   if(me.dead)return
-  if(streaks&&(mode==='play'||mode==='mapmenu')){
+  if(!me.vehicle&&streaks&&(mode==='play'||mode==='mapmenu')){
    if(k==='KeyU')return streaks.activate()
    if(k==='KeyB')return streaks.aim()
   }
-  const panel={KeyM:'mapmenu',KeyI:'bag',Tab:'scores'}[k]
+  const panel={KeyM:'mapmenu',KeyI:me.vehicle?null:'bag',Tab:'scores'}[k]
   if(panel){if(mode===panel)dismiss();else show(panel);return}
   if(k==='KeyV'){volume();return}
   if(k==='KeyF'){full();return}
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
+  if(k==='KeyC')return toggleCar()
   keys.add(k)
+  if(me.vehicle)return send()
   if(k==='KeyE')pickup()
   if(k==='KeyQ')heal()
   if(k==='KeyH'){trigger=ads=false;dispatch({type:'holster'})}
@@ -243,7 +262,7 @@ export async function game(socket,duel){
  // Pointer events only report the first mouse button. Use mouse events
  // here so the left trigger also works while holding right to aim.
  canvas.addEventListener('mousedown',e=>{
-  if(enterClick||!active()||e.sourceCapabilities?.firesTouchEvents)return
+  if(enterClick||!active()||me.vehicle||e.sourceCapabilities?.firesTouchEvents)return
   if(e.button===2){ads=true;send()}
   if(e.button===0&&(locked||ads))shoot()
  })
@@ -284,6 +303,7 @@ export async function game(socket,duel){
  by('jump').onclick=jump
  by('swap').onclick=()=>dispatch({type:'equip',slot:1-me.slot})
  function closest(){
+  if(me.vehicle)return null
   let best=null,score=Infinity
   for(const l of loot){
    const d=distance(l,me)
@@ -295,6 +315,8 @@ export async function game(socket,duel){
   return best
  }
  function startReplay(now){
+  stopCarAudio()
+  vehicles.reset()
   cut.reset()
   if(document.hidden||!replay.begin(me,players,now)){
    replay.reset()
@@ -304,7 +326,8 @@ export async function game(socket,duel){
   traffic?.reset()
   streaks?.reset()
   core.weapon.setWeapon(null)
-  by('replayWeapon').textContent=ITEMS[replay.weapon].name
+  by('replayWeapon').textContent=replay.weapon==='vehicle'?'Atropello':ITEMS[replay.weapon].name
+  by('fallen').classList.toggle('vehicleReplay',replay.weapon==='vehicle')
   by('fallen').style.setProperty('--replay-progress',0)
   document.body.classList.add('replaying')
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)cut.begin()
@@ -313,6 +336,7 @@ export async function game(socket,duel){
   if(!restore||document.hidden)cut.reset()
   else cut.reveal(!me.dead)
   if(!replay.active){replay.reset();return}
+  stopCarAudio()
   replay.reset()
   playback=null
   document.body.classList.remove('replaying')
@@ -323,6 +347,9 @@ export async function game(socket,duel){
   core.weapon.setWeapon(null)
   core.weapon.setOutfit((me.avatar??decodeAvatar(me.avatarCode))?.outfit)
   if(restore){
+   vehicles.reset()
+   fleet.reset(fleet.parked)
+   fleet.sync(players,me)
    entities.sync(players,loot,me.id)
    traffic?.sync(crowd)
    if(support)streaks?.sync({me,support})
@@ -339,8 +366,11 @@ export async function game(socket,duel){
   }
   received=performance.now()
   ui.radar.sync(data,received)
-  if(!me.dead)replay.state(players,received,{crowd,support})
-  if(newLife){
+  if(!replay.active)fleet.sync(players,me)
+  if(!me.dead)replay.state(players,received,{crowd,support,parked:fleet.parked})
+  if(newLife||old?.vehicle!==me.vehicle){
+   driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
+   dash.paint(driving,false)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,vault:null})
    aim=kick=walk=sprint=hit=phase=nextStep=0
@@ -425,6 +455,9 @@ export async function game(socket,duel){
  socket.on('welcome',data=>{
   stopReplay(false)
   core.weather.sync(data.serverTime)
+  clock.sync(data.serverTime)
+  vehicles.reset()
+  fleet.reset(data.cars)
   by('feed').replaceChildren()
   me=null;roster=null;connected=true
   crowd=data.crowd
@@ -444,6 +477,7 @@ export async function game(socket,duel){
   if(first){first=false;requestAnimationFrame(loop)}
  })
  socket.on('state',data=>{if(connected)update(data)})
+ socket.on('parked',fleet.park)
  socket.on('roster',data=>{
   if(!connected)return
   roster=data
@@ -459,7 +493,12 @@ export async function game(socket,duel){
  })
  socket.on('wound',v=>{
   by('blood').animate([{opacity:1},{opacity:0}],{duration:790})
-  if(v.damage<100)message((v.weapon==='dogs'?'Mordisco · Perros de ':'Te ha alcanzado ')+v.by+' · −'+v.damage)
+  if(v.damage<100)message((v.weapon==='vehicle'?'Atropello de ':v.weapon==='dogs'?'Mordisco · Perros de ':'Te ha alcanzado ')+v.by+' · −'+v.damage)
+ })
+ socket.on('impact',v=>{
+  if(!active())return
+  bump(v.id===me.id?0:distance(v,p),v.damage)
+  if(v.id===me.id)message(v.dead?'Atropello mortal':'Atropello · −'+v.damage)
  })
  socket.on('shot',v=>{
   if(!connected)return
@@ -476,16 +515,22 @@ export async function game(socket,duel){
   }
  })
  function predict(dt){
+  const command=input(),age=Math.max(0,(performance.now()-received)*.001)
+  driving=fleet.update(dt,age,me,command,players,traffic?.agents)
+  if(driving){
+   const {x,y,z,yaw}=driving
+   Object.assign(p,{x,y,z,yaw:yaw-Math.PI})
+   return
+  }
   if(me.crossing){
    if(p.vault)advanceVault(p,dt)
    aim=ease(aim,0,20,dt);sprint=ease(sprint,0,16,dt);walk=ease(walk,0,16,dt)
    return
   }
-  const command=input(),x=p.x,z=p.z
-  const age=Math.max(0,(performance.now()-received)*.001)
+  const x=p.x,z=p.z
   if(!me.dead&&age<.34){
    const steps=Math.ceil(dt/.025)
-   for(let i=0;i<steps;i++)integrate(p,command,dt/steps)
+   for(let i=0;i<steps;i++)integrate(p,command,dt/steps,p.tunnel?null:fleet.blocked)
   }
   // Corrections follow the same collision rules as walking. A large
   // discrepancy (e.g. after a suspended tab) resets the local prediction.
@@ -496,7 +541,7 @@ export async function game(socket,duel){
    p.x=me.x;p.z=me.z;p.vx=me.vx;p.vz=me.vz;p.tunnel=me.tunnel
   }else if(error>.22||(!command.right&&!command.forward&&error>.014)){
    const t=1-Math.exp(-11*dt)
-   moveStep(p,dx*t,dz*t)
+   moveStep(p,dx*t,dz*t,p.tunnel?null:fleet.blocked)
   }
   if(Math.abs(me.jump-p.jump)>.16||(!p.vy&&me.vy)||(!me.vy&&me.jump===0)){
    p.jump=me.jump;p.vy=me.vy
@@ -536,6 +581,8 @@ export async function game(socket,duel){
    streaks?.effects(r.support,view)
   }
   entities.replay(actors,view.id,me.id)
+  fleet.sync(actors,null,extras.parked,true)
+  vehicles.update(fleet.cars,view,dt,view.vehicle)
   r.kick=Math.max(0,r.kick-dt*4.86)
   for(const shot of shots){
    entities.shot(shot)
@@ -544,29 +591,42 @@ export async function game(socket,duel){
     if(mode==='play')bang()
    }else if(mode==='play')distant(distance(shot,view))
   }
-  if(progress===1)r.impact=true
+  if(progress===1&&!r.impact){
+   r.impact=true
+   if(view.vehicle&&mode==='play')bump(0,100)
+  }
   traffic?.update(dt,view);entities.update(dt,view);streaks?.update(dt,view)
   const scoped=r.aim>.79&&['sniper','marksman'].includes(view.weapon)
   by('optic').hidden=!scoped
   by('fallen').style.setProperty('--replay-progress',progress)
   const pose=view.vault==null?null:{progress:view.vault,top:view.y+view.ledge,distance:view.gap,
    nx:-Math.sin(view.yaw),nz:-Math.cos(view.yaw)}
-  core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,1.62,!view.weapon||scoped,view,pose)
+  if(view.vehicle){
+   const car=fleet.cars.find(c=>c.id===view.vehicle)
+   core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,car,dt))
+   if(mode==='play')carAudio(fleet.cars,view,view.vehicle,clock.now())
+  }else core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,1.62,!view.weapon||scoped,view,pose)
   cut.drawn(true)
   return true
  }
  function render(dt,force=false){
   p.zoom=1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
   traffic?.update(dt,p);entities.update(dt,p);streaks?.update(dt,p)
+  vehicles.update(fleet.cars,p,dt,me.vehicle)
+  dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p))
   const scoped=aim>.79&&['sniper','marksman'].includes(me.weapon)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
-  const hidden=!me.weapon||scoped||me.dead
-  core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden,p,vaultPose(p))
+  const hidden=!me.weapon||scoped||me.dead||!!driving
+  if(driving)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,driving,dt))
+  else core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden,p,vaultPose(p))
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
-  if(active())ambience(traffic?.agents,p.x,p.z)
+  if(active()){
+   ambience()
+   carAudio(audible,p,me.vehicle,clock.now())
+  }
   hit-=dt;kick=Math.max(0,kick-dt*4.86)
  }
  let steps=0
@@ -590,14 +650,19 @@ export async function game(socket,duel){
  try{
   await document.fonts.ready
   await frame()
-  await Promise.all([texturesReady(),actorsReady(!duel)])
+  await Promise.all([texturesReady(),actorsReady()])
   by('message').textContent='Preparando las calles…'
   core=start(duel?null:createTraffic)
   p=core.player;traffic=core.traffic
+  audible=fleet.cars.concat(traffic?.agents.filter(a=>a.car)||[])
+  vehicles=createCarView(core.scene,ground,id=>{
+   const driver=players.find(q=>q.id===id)
+   return makeAvatar(driver?.avatar??decodeAvatar(driver?.avatarCode),hash(id))
+  })
   setupGraphics(by('graphics'),core.applyGraphics)
   setupSound(by('soundSettings'))
   entities=createEntities(core.scene,core.soft)
-  ui=attachHUD(p);status=createStatus()
+  ui=attachHUD(p,fleet.cars);status=createStatus()
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   bag=createBag(by('bag'),dispatch,dismiss)
   core.render(0,0,0,0,0,0,0,1.69,true)
@@ -609,7 +674,7 @@ export async function game(socket,duel){
  }
  loaded=true
  setInterval(()=>{if(connected&&performance.now()-lastSent>38)send()},25)
- if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,stats:()=>({me,near,players,mode,locked,connected,steps,aim})}
+ if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,fleet,clock,stats:()=>({me,near,players,mode,locked,connected,steps,aim})}
  by('message').textContent='Entrando en la partida…'
  if(!duel)socket.connect()
  else if(socket.connected)socket.emit('duel:ready')

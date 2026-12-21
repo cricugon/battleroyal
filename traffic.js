@@ -73,14 +73,17 @@ export function trafficView(scene,ground){
       roll=blend(g.rotation.z,Math.atan((fr+br-fl-bl)/3.024),t)
       h=(fl+fr+bl+br)*.25
       const rate=fresh||dt<=0?0:angle(yaw-g.rotation.y)/dt
-      const steer=Math.atan(2.436*rate/max(1.7,motion.speed))
+      // Driven cars report the front axle angle, including while parking
+      // or reversing. Ambient traffic still derives it from the yaw rate.
+      const steer=a.steer??Math.atan(2.436*rate/max(1.7,motion.speed))
       const accel=dt>0?(motion.speed-previous)/dt:0
       if(fresh)motion.steer=motion.accel=motion.roll=motion.brake=0
       const k=1-exp(-10*dt)
       motion.steer=blend(motion.steer,limit(steer,.59),k)
       motion.accel=blend(motion.accel,limit(accel,7),k)
       motion.roll=blend(motion.roll,limit(rate*motion.speed*.008,.046),k)
-      motion.brake=blend(motion.brake,speed<.09?1:min(1,max(0,-motion.accel*.36)),k)
+      const brake=Math.abs(speed)<.09?1:min(1,max(0,-Math.sign(speed)*motion.accel*.36))
+      motion.brake=motion.driver===null?0:blend(motion.brake,brake,k)
     }else{
       h=pavementHeight(x,z,false)
       pitch=-Math.atan((ground(x+u*.44,z+v*.44)-ground(x-u*.44,z-v*.44))/.88)

@@ -66,7 +66,7 @@ class Room{
  welcome(socket){
   const serverTime=Date.now(),m=this.match
   const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true),
-   loot:m.listLoot(),crowd:m.traffic?.snapshot()||[]}
+   loot:m.listLoot(),crowd:m.traffic?.snapshot()||[],cars:m.cars.map(c=>m.carState(c))}
   if(this.id){
    data.duel={id:this.id,...this.score(serverTime)}
    data.support=m.streaks.state(serverTime)
@@ -165,6 +165,7 @@ export function createRooms(record,save){
    if(quota< -100){socket.emit('end','Demasiados mensajes.');socket.disconnect(true)}
    return quota>=0&&socket.connected
   }
+  socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
   socket.on('disconnect',()=>{
    if(clients.get(id)!==socket)return
    clients.delete(id)
