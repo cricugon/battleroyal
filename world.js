@@ -6,6 +6,7 @@ import closed from './geo/closed.json'
 import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress} from './churchGround.js'
+import {gardenTrees} from './shared/tunnelPlan.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
 import * as T from 'three';
@@ -67,10 +68,11 @@ for(let [idx,h] of houses.entries()){
  const a=h.pts.map(p=>p[0]),b=h.pts.map(p=>p[1]);put(h,Math.min(...a),Math.min(...b),Math.max(...a),Math.max(...b))
 }
 put(grounds[9],71,-1106,109,-1058)
-for(const pts of [room,yard,annex,eastShed]){
+export function solidFootprint(pts){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
+for(const pts of [room,yard,annex,eastShed])solidFootprint(pts)
 export function barrier(a,b,r=.106){
  put({a,b,r},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
@@ -133,7 +135,8 @@ groveTrees.push(
  [-137.99,-960.71,5.34,false],[-145.17,-962.10,4.34,true],[-142.08,-950.88,4.82,true],
  [-152.31,-948.58,4.81,false],[-157.39,-946.99,4.97,true],[-162.32,-945.33,4.65,true],
  [-173.92,-948.68,4.71,false],[-179.86,-952.59,5.12,true],[-181.81,-959.43,5.29,false],
- [-183.16,-966.06,5.62,true],[-185.67,-972.82,4.99,true],[-192.83,-969.27,5.09,false]
+ [-183.16,-966.06,5.62,true],[-185.67,-972.82,4.99,true],[-192.83,-969.27,5.09,false],
+ ...gardenTrees
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])

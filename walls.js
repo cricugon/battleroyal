@@ -178,8 +178,8 @@ function fence(a,b,q,seed){
   if(!mesh&&!rail){
    if(q.screen)face([pp(u,tA,1),pp(v,tB,1),pp(v,tB,-1),pp(u,tA,-1)],c)
    if(q.rough){lod(0);coping(pt,u,v,P,Q,c,R);lod(4)}
-   if(!q.cap&&k==='wall'&&!q.blocks){
-    let cornice=seed%5===1?0xad5534:0xd1c3aa
+   if(q.coping||!q.cap&&k==='wall'&&!q.blocks){
+    let cornice=q.coping?0xf8f2de:seed%5===1?0xad5534:0xd1c3aa
     for(let s of [-1,1])face([pp(u,P-.074,1.12*s),pp(v,Q-.074,1.12*s),pp(v,Q+.014,1.12*s),pp(u,P+.014,1.12*s)],cornice)
     face([pp(u,P+.014,1.12),pp(v,Q+.014,1.12),pp(v,Q+.014,-1.12),pp(u,P+.014,-1.12)],cornice)
    }

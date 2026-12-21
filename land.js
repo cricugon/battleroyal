@@ -8,6 +8,7 @@ import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {apron} from './shared/fair.js'
 import {stairCut} from './shared/tunnel.js'
+import {laneCut} from './shared/tunnelPlan.js'
 import {libraryMask} from './libraryGround.js'
 import {terrainY,meshHeight,reliefCell,roads,grounds,squares} from './world.js'
 import * as T from 'three';
@@ -107,7 +108,7 @@ export function terrain(scene,detailed=false){
   }
   vec2 offset=p-vec2(-68.59,-985.895);
   vec2 lane=mat2(.83265,-.5538,.5538,.83265)*offset;
-  if(abs(lane.y)<2.69&&abs(lane.x)>5.665&&lane.x> -15.95&&lane.x<18.93)discard;
+  ${laneCut}
   ${stairCut}
   vec2 mapuv=(p-vec2(-10.,-935.))*vec2(1.,-1.)/1070.+.5;
   float fade=1.-smoothstep(.475,.499,max(abs(mapuv.x-.5),abs(mapuv.y-.5)));

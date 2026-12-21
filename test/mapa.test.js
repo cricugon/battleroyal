@@ -7,6 +7,7 @@ import {fairBoundary,fairLayout} from '../shared/fairWall.js'
 import {inBounds} from '../shared/perimeter.js'
 import {forecourtPoint} from '../shared/forecourt.js'
 import {stopPoint} from '../shared/shelter.js'
+import {pt,garageFront,townWalls} from '../shared/tunnelPlan.js'
 
 test('Los ejes de las calles del área jugable quedan libres cada 25 cm',()=>{
  let samples=0
@@ -102,6 +103,68 @@ function walk(route){
   }
  }
 }
+
+test('La subida de Mayor, los dos accesos al puente y Travesía hasta Huertas se recorren de ida y vuelta',()=>{
+ const via=i=>map.roads[i].pts
+ walk([...via(45),...via(74).slice(1),...via(75).slice(1)])
+ walk([...via(60),...via(63).slice(1),via(62)[0],via(61).at(-1)])
+ walk(via(18))
+ for(const name of ['paso','tapias','travesia','subida']){
+  const {x,z}=map.viewpoint(name,'frente')
+  assert.deepEqual(map.freePosition(x,z),[x,z])
+  assert.equal(map.approach(x,z),name==='paso'||name==='subida')
+ }
+})
+
+test('La mampostería, la pared blanca y los dos portones frenan el paso y los disparos a pie de calle',()=>{
+ for(const {pts:[a,b]} of townWalls(map.roads)){
+  for(let i=0;i<=30;i++){
+   const x=a[0]+(b[0]-a[0])*i/30,z=a[1]+(b[1]-a[1])*i/30
+   assert.ok(map.blocked(x,z,.1),'Hueco en la tapia junto a la escalera')
+  }
+ }
+ // Test the two sides from the actual floor of the cutting, below the
+ // terrain on which conventional fences are placed.
+ for(const [u,v,side,range] of [[11,-1,1,2.925],[11,-1,-1,2.794],[16,-2.2,1,2.85],[17,-3,-1,3.51]]){
+  const [x,,z]=pt(u,0,v),[X,,Z]=pt(u,0,v+side)
+  const p={x,z,tunnel:true},y=map.floorY(p)
+  assert.ok(map.canMove(p,x,z))
+  for(const height of [.25,1.58]){
+   const hit=map.rayLimit(x,y+height,z,X-x,0,Z-z,5)
+   assert.ok(Math.abs(hit-range)<.04,'Impacto a '+hit+' m en lugar de '+range)
+  }
+  assert.equal(map.rayLimit(x,y+5,z,X-x,0,Z-z,5),5)
+  map.moveStep(p,(X-x)*(range+.4),(Z-z)*(range+.4))
+  // The player slides along the oblique wall as the input continues.
+  assert.ok(!map.blocked(p.x,p.z,.327)&&map.blocked(p.x,p.z,.5))
+  assert.ok(map.rayLimit(p.x,y+1.58,p.z,X-x,0,Z-z,1)<.58)
+ }
+ const [x,,z]=pt(16,0,3)
+ assert.ok(map.blocked(x,z),'El interior del garaje está cerrado')
+ assert.ok(Math.abs(30-map.rayLimit(x,30,z,0,-1,0,9)-garageFront.top[0])<.01)
+})
+
+test('La esquina de Travesía distingue el murete bajo, la tapia alta y el paso peatonal',()=>{
+ for(const [u,v,range,high] of [[.7,30,.91,false],[3,32.25,1.37,true],[12,33.92,1.32,true]]){
+  const [x,,z]=pt(u,0,v),[X,,Z]=pt(u,0,v+1)
+  const y=map.floorY({x,z}),hit=h=>map.rayLimit(x,y+h,z,X-x,0,Z-z,1.65)
+  assert.ok(Math.abs(hit(.18)-range)<.05)
+  assert.equal(hit(1.57)<1.65,high)
+  assert.ok(map.blocked(x+(X-x)*range,z+(Z-z)*range))
+ }
+ const roof=(x,z)=>40-map.rayLimit(x,40,z,0,-1,0,20)
+ const garage=roof(-76.06,-965.64),house=roof(-81.1,-960.59)
+ assert.ok(garage>28.7&&garage<29.1&&house>31.3&&house<32.1)
+})
+
+test('Al pulsar en los patios cerrados de la N-322 se llega a una vía transitable',()=>{
+ const valid=(x,z)=>map.passable({tunnel:map.approach(x,z)},x,z)
+ for(const [x,z] of [[-64.96,-967.87],[-88.8,-953.7],[-51.5,-982.7]]){
+  const [a,b]=map.freePosition(x,z,true,valid)
+  assert.ok(valid(a,b)&&!map.blocked(a,b,.56))
+  assert.ok(Math.hypot(x-a,z-b)>1&&Math.hypot(x-a,z-b)<11)
+ }
+})
 
 test('El ferial sigue la parcela de la piscina y conserva el centro del ruedo',()=>{
  const {grounds}=JSON.parse(readFileSync(new URL('../data.json',import.meta.url),'utf8'))

@@ -4,13 +4,14 @@ export {updateFlags} from './flags.js'
 import {fragua} from './fragua.js'
 import eaves from './terrain/eaves.json'
 import {front} from './row.js'
-import {streetFront} from './fachadas.js'
+import {streetFront,travesia} from './fachadas.js'
+import {houseShell} from './shared/houseShell.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
 import {hedge} from './foliage.js'
 import {buildChurch} from './iglesia.js'
 import {shade} from './surfaces.js'
-import {houses,ground,dist,rand,pick,clamp,solid} from './world.js';
+import {houses,ground,dist,rand,prng,pick,clamp,solid} from './world.js';
 import {streetPlaques,reserve} from './streetSigns.js'
 import {chunk,face,frame,blob,tube,tint,lod,addTex,flush} from './geometry.js';
 const brick=0xa44936,iron=0x29343b,oak=0x865037,glass=0x172b3b,white=0xfff8e9;
@@ -290,7 +291,7 @@ export function buildings(scene){
  const plaques=streetPlaques()
  for(let [i,h] of houses.entries()){
  if(i>=379&&i<=385||[7,14,16,27,35,353,364,376,378].includes(i))continue
- let {pts,ctr,roof,edges,area}=h;chunk(...ctr)
+ let {pts,ctr,edges,area}=h;chunk(...ctr)
  if(i===183){fragua(windowBay,doorway);continue}
  if(i===12){buildChurch(h,lamp,scene);continue}
  let {soc,mat,paint,wall,wood,n:levels,H:height,tile}=housing(i,h)
@@ -299,8 +300,7 @@ export function buildings(scene){
  levels=e.n
  let base=hc?ground(-42.1,-895.61):e.base,top=hc?base+7.04:e.eave
  const fl=clamp((top-base)/levels,2.585,3.523)
- const ridge=Math.max(.001,...roof.flatMap(tri=>tri.map(p=>p[2])))
- const rise=hc?1:(e.peak-e.eave)/ridge
+ const {walls,tiles}=houseShell(i,h,top,e.peak)
  if(hc)tile=0xbb704c
  let tr=rand()<.52?paint:pick([0xcfb695,0xe0c7a6,0xe9d5bd,0xfcf1db,0xbdb9ae])
  let hasBal=rand()<.419
@@ -311,16 +311,22 @@ export function buildings(scene){
  }
  if(e.front>=0&&edges[e.front]>=0)best=e.front
  const baseH=hc?.77:Math.min(1.167,.49+rand()*.697)
- for(let j=0;j<pts.length;j++){
- let [x,z]=pts[j],[X,Z]=pts[(j+1)%pts.length],len=dist(x,z,X,Z),dx=(X-x)/len,dz=(Z-z)/len
+ for(const [j,[[x,z],[X,Z],wallTop,part]] of walls.entries()){
+ let len=dist(x,z,X,Z),dx=(X-x)/len,dz=(Z-z)/len
  if(len<.1)continue
  let a=ground(x,z),b=ground(X,Z),y=hc?base:(a+b)*.5
- const f=frame((x+X)/2,y,(z+Z)/2,dx,dz),{plane:p,box,pt}=f,H=top-y,L=len*.5
- lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,edges[j]>=0)
+ const f=frame((x+X)/2,y,(z+Z)/2,dx,dz),{plane:p,box,pt}=f,H=wallTop-y,L=len*.5
+ lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
  box(0,H-.027,.121,len+.08,.055,.266,tint(tile,.66),true)
- lod(1);if(!ind)tileLip(f,len,H,tile,hc)
+ lod(1);if(!ind)tileLip(f,len,H,tile,hc,part==='gable'?prng(i):undefined)
+ if(part){
+  if(part==='road'||part==='lane')wires(f,L,H,y,i,j)
+  lod(0)
+  travesia(f,L,H,part)
+  continue
+ }
  if(len>2&&edges[j]<8&&H>2.82&&i!==36&&i!==377&&(rand()<.776||hc)){
   wires(f,L,H,y,i,j)
   const Y=hc?3.23:clamp(H-.37,2.77,3.34)
@@ -389,9 +395,8 @@ export function buildings(scene){
  let [x,z]=pts[j],[X,Z]=pts[(j+1)%pts.length],l=dist(x,z,X,Z)
  if(l>long){long=l;dx=(X-x)/l;dz=(Z-z)/l}
  }
- for(let tri of roof){
- const p=tri.map(([x,z,h])=>[x,top+h*rise,z])
- face(p,tile,ind?'plaster':'tile',tri.flatMap(([x,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
+ for(let tri of tiles){
+ face(tri,tile,ind?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
  }
  lod(0)
  if(!hc&&rand()<.74&&area>40){

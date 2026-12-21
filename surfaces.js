@@ -57,6 +57,11 @@ const relief={
  tile:[tileN,tileARM,.87,.91]
 }
 const coatings=[]
+// The lower road needs its own triangles where the terrain is cut away.
+// Reuse the carriageway textures, including its normal map at high detail.
+const lane={vertexColors:true,side:T.DoubleSide,map:tarmac}
+materials.lane=detailed?new T.MeshStandardMaterial({...lane,normalMap:asphaltNormal,roughness:.94}):new T.MeshLambertMaterial(lane)
+if(detailed)coatings.push([materials.lane,.94])
 // Tileable variation in the plaster and mortar. This layer is projected
 // in metres, so the stains span individual repeats of the masonry scan.
 function ageMap(){

@@ -59,6 +59,8 @@ const observed={
  338:finish(0xf8f6f1,0xb09884,'old',0x367739),
  339:finish(0xece6da,0x9b9388,'old',0x72422b,'old'),
  350:finish(0xfaf9f4,0xc0ad96,'rock',0x186338),
+ // Esquina de la N-322 y Travesía Carretera
+ 67:finish(0xefbb91,0xc0a482,'pattern',0x514333),
  // Huertas
  114:finish(0xf9f7f2,0xb95b32,'plaster',0x53392a),
  112:finish(0xcab79f,0x9a8b7b,'old',0x8c483a,'old'),
@@ -135,7 +137,7 @@ export function reveal(f,u,v,w,h,z,margin=.1,color=0xeff1e9){
 }
 export function wires(f,L,h,y,idx,j){
  const {pt,box:b,rod}=f
- const Y=idx===13?3.23:clamp(h-.37,2.77,3.34)
+ const Y=idx===13?3.23:idx===67&&j>=6?29-y:clamp(h-.37,2.77,3.34)
  let c=0x443f3a
  let Seg=Math.min(8,Math.max(3,Math.floor(L/1.22)))
  function wire(a,b,c){face([a,b,[b[0],b[1]+.027,b[2]],[a[0],a[1]+.027,a[2]]],c)}
@@ -181,13 +183,13 @@ export function pavement(f,len,depth,kind=0){
  face([p(t,depth,.094),p(t,depth,-.073),p(t,0,-.073),p(t,0,.127)],0x8e8477)}
  }
 }
-export function tileLip(f,len,H,tile,hall){
+export function tileLip(f,len,H,tile,hall,random=r){
  let n=Math.max(2,Math.round(len/.218)),s=len/n
  let color=tint(tile,hall?1.38:1.04)
  let {pt}=f
  const p=(a,t,d)=>pt(a+s*.486*Math.cos(t),H+.016+s*.371*Math.sin(t)-d*.113,d)
  for(let i=0;i<n;i++){
- let a=-len/2+(i+.5)*s,c=tint(color,.793+r()*.428)
+ let a=-len/2+(i+.5)*s,c=tint(color,.793+random()*.428)
  for(let k=0;k<4;k++){
  let t=k*Math.PI/4,b=t+Math.PI/4
  face([p(a,t,.31),p(a,b,.31),p(a,b,-.013),p(a,t,-.013)],c)

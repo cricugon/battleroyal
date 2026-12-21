@@ -1,5 +1,6 @@
-import {face,tint,addTex,grain,materials} from './geometry.js'
-import {ground,prng} from './world.js'
+import {face,tint,addTex,grain,materials,lod} from './geometry.js'
+import {ground,prng,rand} from './world.js'
+import {baseboard,reveal} from './exteriors.js'
 
 // The plot on Mayor ends at an old single-storey storehouse. Its timber
 // door faces the pavement, the gable facing the field has no windows.
@@ -61,6 +62,70 @@ function cubillicoGarage({pt,plane,box,rod},L,H){
  for(let i=-6;i<=6;i++)box(win+.117*i,1.89,.108,.021,1.55,.023,iron)
  for(const h of [1.12,1.76,2.66])box(win,h,.108,1.47,.027,.029,iron)
  box(win,1.085,.067,1.55,.058,.162,0xc7b5a2)
+}
+
+// El garaje de una planta linda con la tapia de la N-322. La fachada
+// de dos plantas gira en la esquina y sube por Travesía Carretera.
+export function travesia(f,L,H,part){
+ if(part==='gable')return
+ const {pt,plane,box,rod}=f
+ const nivel=u=>{const [x,y,z]=pt(u,0,.08);return ground(x,z)-y}
+ const piedra=0xd5bc98,hierro=0x293632,canalon=0x948c80
+ baseboard(f,L,nivel(-L),nivel(L),.72,0xc0a482,'pattern')
+ if(part==='rear'){
+  // Mantener la secuencia de las demás casas. Los cuatro frentes
+  // originales consumían en conjunto 138 sorteos de la semilla global.
+  for(let n=0;n<138;n++)rand()
+  return
+ }
+ if(part==='end')return
+ if(part==='garage'){
+  const y=nivel(0)+.056,w=2.86,h=2.48
+  reveal(f,0,y,w,h,.155,.1,0xc88f68)
+  plane(0,y+h/2,.05,w-.045,h-.025,0x564339,'sheetMetal',1.46)
+  plane(0,y+.235,.062,w-.045,.47,0xb6ab99,'sheetMetal',2.4)
+  box(0,y+h/2,.08,.034,h,.041,0x382d24)
+  box(0,y+.022,.186,w+.19,.106,.43,0xb8a897)
+  return
+ }
+ const esquina=part==='road'?L:-L
+ box(esquina,H/2,.017,.106,H,.075,piedra,true)
+ box(-L+.073,29.03-pt(0,0,0)[1],.097,.05,.11,.214,hierro)
+ function ventana(u,w,alta){
+  const y=alta?H-1.82:nivel(u)+.85,h=alta?1.26:1.32
+  reveal(f,u,y,w,h,.098,.08,piedra)
+  plane(u,y+h/2,.045,w-.03,h-.03,0xf2e5d8,'glass')
+  if(alta)plane(u+w*.25,y+h/2,.056,w*.49,h-.03,0x645749,'shutter',1.45)
+  box(u,y+h/2,.073,.047,h,.061,0x554331,true)
+  box(u,y-.04,.08,w+.28,.08,.23,piedra,true)
+  box(u,y+h+.053,.049,w+.4,.106,.11,piedra,true)
+  for(const s of [-1,1])for(let i=0;i<5;i++){
+   const a=i%2?.13:.203
+   box(u+s*(w+a)/2,y+h*(i+.5)/5,.041,a,h/5-.004,.089,piedra,true)
+  }
+  if(alta)return
+  lod(1)
+  const n=Math.ceil(w/.125)
+  for(let i=0;i<=n;i++)box(u+w*(i/n-.5),y+h/2,.142,.023,h+.072,.024,hierro)
+  for(const v of [0,.16,h-.16,h])box(u,y+v,.144,w+.072,.032,.04,hierro)
+  lod(0)
+ }
+ if(part==='lane'){
+  for(const u of [-L+3.1,-L+6.6,-L+9.7])ventana(u,1.04,false)
+  for(const u of [-L+6.6,-L+9.7])ventana(u,.89,true)
+  return
+ }
+ ventana(L-3.18,1.34,false)
+ ventana(L-3.18,1.44,true)
+ ventana(-L+1.07,1.12,true)
+ lod(1)
+ rod(-L,H-.095,.237,L,H-.095,.237,.076,canalon,8)
+ for(const u of [-L+.12,L-.23]){
+  rod(u,-.28,.14,u,H-.22,.14,.058,canalon,8)
+  rod(u,H-.22,.14,u,H-.095,.237,.058,canalon,8)
+  for(let h=.41;h<H;h+=1.46)rod(u,h,.14,u,h+.045,.14,.069,0x6a6259,8)
+ }
+ lod(0)
 }
 
 export function streetFront(i,j,f,L,H){

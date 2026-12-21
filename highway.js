@@ -1,5 +1,5 @@
 import {ground,solid,blocked,meshHeight,barrier} from './world.js'
-import {guardrailSegments,highwayPoint} from './shared/guardrail.js'
+import {beamProfile,guardrailSegments,highwayPoint} from './shared/guardrail.js'
 import {uv as tunnelUV} from './shared/tunnel.js'
 import {addTex,frame,face,chunk} from './geometry.js'
 function sign(x,z,dx,dz){
@@ -65,7 +65,6 @@ function markings(){
 
 function guardrails(){
  const metal=0x9ca6aa,posts=new Set()
- const section=[[-.31,0],[-.26,.057],[-.17,0],[-.065,.057],[0,0]]
  for(const [x,z,X,Z,r,height] of guardrailSegments()){
   barrier([x,z],[X,Z],r)
   chunk(x,z,4)
@@ -73,8 +72,8 @@ function guardrails(){
   const {box,pt}=frame(x,0,z,dx,dz)
   const y=meshHeight(x,z),Y=meshHeight(X,Z)
   // The ridged galvanized section follows the grade between its posts.
-  for(let i=1;i<section.length;i++){
-   const [a,d]=section[i-1],[b,D]=section[i]
+  for(let i=1;i<beamProfile.length;i++){
+   const [a,d]=beamProfile[i-1],[b,D]=beamProfile[i]
    const A=height+a,B=height+b
    face([pt(0,y+A,d),pt(len,Y+A,d),pt(len,Y+B,D),pt(0,y+B,D)],i%2?0xbcc5c7:0x909a9e)
   }

@@ -6,8 +6,9 @@ import {forecourtSteps} from './forecourt.js'
 import {fairWallObstacles} from './fairWall.js'
 import {fairObstacles} from './fair.js'
 import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
-import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight} from './tunnel.js'
+import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight,inLane} from './tunnel.js'
 import {churchPanels} from '../churchGround.js'
+import {houseShell} from './houseShell.js'
 import {inBounds} from './perimeter.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
@@ -120,13 +121,13 @@ export function installObstacles(){
   // The other houses use the same roof triangles and survey heights as
   // buildings.js. Walls extend below grade on the uphill side.
   const bespoke=new Set([12,14,16,27,35,183,364,376,378])
-  for(const [i,{pts,roof}] of houses.entries()){
+  for(const [i,house] of houses.entries()){
     if(bespoke.has(i)||(i>=379&&i<=385))continue
     const e=eaves[i]
     const H=i===13?ground(-42.1,-895.61)+7.04:e.eave
-    const scale=i===13?1:(e.peak-e.eave)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
-    for(let j=0;j<pts.length;j++)panel(...pts[j],...pts[(j+1)%pts.length],H,H)
-    for(const t of roof)tri(...t.flatMap(([x,z,y])=>[x,H+y*scale,z]))
+    const {walls,tiles}=houseShell(i,house,H,e.peak)
+    for(const [a,b,height] of walls)panel(...a,...b,height,height)
+    for(const t of tiles)tri(...t.flat())
   }
 }
 
@@ -158,7 +159,7 @@ function buried(x,y,z){
   if(Math.abs(x-x0)<22&&Math.abs(z-z0)<22){
     const [u,v]=uv(x,z)
     if(stairHeight(u,v)!==null)return false // exact stair panels are indexed
-    if(Math.abs(v)<2.69&&u> -16&&u<19&&(Math.abs(u)>5.7||y<soffit(u,v)))
+    if(inLane(u,v)&&u> -16&&u<19&&(Math.abs(u)>5.7||y<soffit(u,v)))
       return y<road(u,v)
     return y<meshHeight(x,z)-.022
   }

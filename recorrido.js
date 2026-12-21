@@ -1,14 +1,17 @@
 import {locations,viewpoint} from './shared/views.js'
 import {municipalStreets} from './streetNames.js'
-import {allFences} from './shared/enclosures.js'
+import {mapFences} from './shared/enclosures.js'
 import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
-import trees from './geo/streetTrees.json'
+import streetTrees from './geo/streetTrees.json'
+import {gardenTrees} from './shared/tunnelPlan.js'
 import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,houses=OUTLINES
+const boundaries=mapFences(roads)
+const trees=[...streetTrees,...gardenTrees]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))
 const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
 const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])
@@ -62,7 +65,7 @@ function draw(){
  path(fairBoundary,'#dca62a',.77)
  if(zoom>=3){
   for(const [x,z,a,b] of walks)path([[x,z],[a,b]],'#bb9584',1.25)
-  for(const q of allFences)path(q.pts,'#785647',.5)
+  for(const q of boundaries)path(q.pts,'#785647',.5)
   for(const [x,z,r] of trees){g.fillStyle='#72906b';g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
  }
  for(const pts of houses)path(pts,'#98a99c')
@@ -86,6 +89,7 @@ function update(){
  by('coord').textContent=loc.replace(',',', ')+' · '+heading+'°'
  by('note').textContent=['ferial','casetas','toros'].includes(id)?
   'Esta zona se recreó con fotos del recinto y la vista aérea. Street View puede situarte en la carretera.':
+  ['paso','subida'].includes(id)?'Esta vista está a pie de calle. Street View puede situarte en la N-322, encima del túnel.':
   missing.has(id)?'Sin imagen útil en la revisión. Para este punto se usó la ortofoto del IGN.':
   nearby.has(i)?'Street View puede mostrar una vía cercana. Comprueba el cruce en la vista aérea.':
   'Abre las dos vistas para comparar el entorno desde la misma orientación.'

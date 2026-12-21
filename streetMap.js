@@ -1,5 +1,5 @@
 import {houses,squares,grounds,roads,places,mapTrees} from './world.js'
-import {allFences} from './shared/enclosures.js'
+import {mapFences} from './shared/enclosures.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
 import lots from './geo/lots.json'
@@ -8,6 +8,8 @@ import cubillico from './geo/cubillico.json'
 import {garden} from './libraryGround.js'
 import {schoolParcel} from './schoolGround.js'
 import {football,tennis,court} from './sportsGround.js'
+
+const boundaries=mapFences(roads)
 
 // Use the same landmarks and street outlines for both game modes. The cross
 // marks the pharmacy. House 147, previously shown with a cross, is a shop.
@@ -86,7 +88,7 @@ export function streetMap(g,x,z,size){
   path(g,[pt(-L,-W),pt(-L,W),pt(L,W),pt(L,-W)],color,'#a2ac94',.667)
   path(g,[pt(0,W),pt(0,-W)],null,'#dcdac3',.583,false)
  }
- for(const q of allFences)if(near(...q.pts[0])){
+ for(const q of boundaries)if(near(...q.pts[0])){
   if(q.hedge)path(g,q.pts,null,'#375f46',1.8,false)
   path(g,q.pts,null,q.type==='gate'?'#d4b68e':'#8c8a7f',q.type==='gate'?.88:.535,false)
  }

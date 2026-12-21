@@ -1,5 +1,7 @@
 import {roads} from '../world.js'
-import {pt} from './tunnel.js'
+import {pt} from './tunnelPlan.js'
+
+export const beamProfile=[[-.31,0],[-.26,.057],[-.17,0],[-.065,.057],[0,0]]
 
 // N-322 towards Jaén. Distances along the mapped centreline are measured
 // from the bridge over Calle Mayor. Positive offsets face the fields.
