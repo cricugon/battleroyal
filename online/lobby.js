@@ -1,5 +1,6 @@
 import {setupGraphics} from '../graphics.js'
 import {setupSound} from '../soundSettings.js'
+import {touchDevice} from '../touchDevice.js'
 import {openRoster} from './roster.js'
 import {io} from 'socket.io-client'
 import {createDuelUI} from './duel.js'
@@ -129,8 +130,7 @@ el('logout').onclick=async()=>{
  catch(e){displayError(e.message)}
 }
 async function enterGame(teams){
- const socket=io({autoConnect:false,auth:{mode:teams?'duel':'public',
-  macTouch:navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1}})
+ const socket=io({autoConnect:false,auth:{mode:teams?'duel':'public',touchDevice:touchDevice()}})
  const home=()=>location.reload()
  const duel=teams?createDuelUI({
   start:()=>{if(socket.connected)socket.emit('duel:start')},

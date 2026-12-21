@@ -5,6 +5,7 @@ import {actorsReady} from './models.js'
 import {clamp,mix,ground} from './world.js'
 import {createCarView} from './carView.js'
 import {bindLookControls} from './lookControls.js'
+import {touchDevice} from './touchDevice.js'
 import {carHud} from './carHud.js'
 import {nearCar} from './shared/driving.js'
 import {onlineCars,stationClock} from './online/cars.js'
@@ -30,7 +31,7 @@ import {inBounds} from './shared/perimeter.js'
 import {ITEMS,REACH,distance,EYE_HEIGHT} from './shared/catalog.js'
 import {decodeAvatar} from './shared/avatar.js'
 
-const touch=matchMedia('(pointer:coarse)').matches,canvas=by('game')
+const touch=touchDevice(),canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
 const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requestAnimationFrame(resolve))
 export async function game(socket,duel){
@@ -238,7 +239,7 @@ export async function game(socket,duel){
  })
  document.addEventListener('keyup',e=>{if(keys.delete(e.code))send()})
  const pointer=bindLookControls(canvas,{
-  playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
+  touch,playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
   look,pause:()=>show('pausemenu'),
   enter(e){
    if(replay.active){

@@ -1,6 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {detectDevice} from '../server/device.js'
+import {touchDevice} from '../touchDevice.js'
+
+test('Chrome de tablet en modo escritorio comparte el criterio de los controles con el listado',()=>{
+ const ua='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'
+ const headers={'user-agent':ua,'sec-ch-ua-platform':'"Linux"','sec-ch-ua-mobile':'?0'}
+ const browser={navigator:{userAgent:ua,platform:'Linux x86_64',maxTouchPoints:5},matchMedia:()=>({matches:false})}
+ const icon=()=>detectDevice(headers,{touchDevice:touchDevice(browser)})
+ assert.equal(icon(),'mobile')
+ browser.navigator.maxTouchPoints=0
+ assert.equal(icon(),'pc')
+ browser.matchMedia=()=>({matches:true})
+ assert.equal(icon(),'mobile')
+ assert.equal(detectDevice(headers,{touchDevice:'true'}),'pc')
+ browser.matchMedia=()=>({matches:false})
+ Object.assign(browser.navigator,{platform:'Win32',maxTouchPoints:10})
+ assert.equal(icon(),'pc')
+})
 
 test('El listado reconoce teléfonos y tabletas aunque pidan la versión de escritorio',()=>{
  for(const ua of [

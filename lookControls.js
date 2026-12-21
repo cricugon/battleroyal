@@ -1,16 +1,17 @@
 // A tablet may report a coarse primary pointer even while using a mouse.
 // Select the input path per event, independently of the layout of the HUD.
-export function bindLookControls(canvas,{enabled,playing,enter,look,button,pause}){
+export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button,pause}){
  const doc=canvas.ownerDocument
  const held=new Set()
  let locked=false,attempted=false,drag=null,mouse=null,ignorePress=false
- let mousePointers=false
  function reset(){
   drag=mouse=null
   held.clear()
  }
  function capture(){
-  if(locked||attempted||!canvas.requestPointerLock)return
+  // Chrome can grant Pointer Lock on a tablet but then freeze touch
+  // coordinates and reject setPointerCapture for the other controls.
+  if(touch||locked||attempted||!canvas.requestPointerLock)return
   attempted=true
   // Free look remains available if a browser refuses or lacks pointer lock.
   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
@@ -41,36 +42,64 @@ export function bindLookControls(canvas,{enabled,playing,enter,look,button,pause
    capture()
    return
   }
+  if(drag?.finger!=null)return
   drag={id:e.pointerId,x:e.clientX,y:e.clientY}
-  canvas.setPointerCapture(e.pointerId)
+  // Direct touch already has implicit capture. Track other pointers on
+  // the document even if the device disconnects during capture.
+  if(!touch||e.pointerType!=='touch'){
+   try{canvas.setPointerCapture(e.pointerId)}catch{}
+  }
  })
+ function pan(point){
+  const dx=point.clientX-drag.x,dy=point.clientY-drag.y
+  drag.x=point.clientX;drag.y=point.clientY
+  if(playing()&&enabled()&&(dx||dy))look(dx,dy,true)
+ }
+ if(touch){
+  // Use one stream per gesture. Android can keep delivering TouchEvents
+  // while pointer events are interrupted by a change of input device.
+  canvas.addEventListener('touchstart',e=>{
+   if(!playing()||!enabled()||drag?.finger!=null)return
+   const t=e.changedTouches[0]
+   drag={finger:t.identifier,x:t.clientX,y:t.clientY}
+   e.preventDefault()
+  },{passive:false})
+  function fingerEvent(e){
+   if(drag?.finger==null)return
+   for(const t of e.changedTouches){
+    if(t.identifier!==drag.finger)continue
+    if(e.type==='touchmove')pan(t)
+    else drag=null
+    return
+   }
+  }
+  for(const name of ['touchmove','touchend','touchcancel'])canvas.addEventListener(name,fingerEvent,{passive:true})
+ }
  function freeLook(e){
   if(locked||!enabled()||!playing()||e.target!==canvas)return
+  // One physical move can produce both events. Suppress only its paired
+  // mousemove, not the entire mouse stream after the first pointermove.
+  if(e.type==='mousemove'&&mouse?.pointer){
+   mouse.pointer=false
+   if(e.clientX==null||Math.abs(e.clientX-mouse.x)<1&&Math.abs(e.clientY-mouse.y)<1)return
+  }
   const dx=e.movementX||(mouse?e.clientX-mouse.x:0)
   const dy=e.movementY||(mouse?e.clientY-mouse.y:0)
-  mouse={x:e.clientX,y:e.clientY}
+  mouse={x:e.clientX,y:e.clientY,pointer:e.type==='pointermove'}
   if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx||dy))look(dx,dy,false)
  }
  canvas.addEventListener('pointerleave',e=>{
   if(e.pointerType==='mouse')mouse=null
  })
  doc.addEventListener('pointermove',e=>{
-  if(e.pointerType==='mouse'){
-   mousePointers=true
-   freeLook(e)
-  }else if(drag?.id===e.pointerId){
-   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-   drag.x=e.clientX;drag.y=e.clientY
-   if(playing()&&enabled())look(dx,dy,true)
-  }
+  if(e.pointerType==='mouse')freeLook(e)
+  else if(drag?.id===e.pointerId)pan(e)
  })
  doc.addEventListener('mousemove',e=>{
   if(e.sourceCapabilities?.firesTouchEvents)return
-  // Under lock client coordinates are fixed. Outside lock use one stream
-  // only, even when the browser sends both pointermove and mousemove.
   if(locked){
    if(playing()&&enabled())look(e.movementX||0,e.movementY||0,false)
-  }else if(!mousePointers)freeLook(e)
+  }else freeLook(e)
  })
  // Pointer events only report the first mouse button and last release.
  // Mouse events allow firing while aiming, in either order.

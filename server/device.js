@@ -2,7 +2,7 @@
 // a display hint for the roster, and includes tablets in the mobile group.
 export function detectDevice(headers,hints={}){
  const ua=headers?.['user-agent']||''
- if(headers?.['sec-ch-ua-mobile']==='?1')return 'mobile'
+ if(hints?.touchDevice===true||headers?.['sec-ch-ua-mobile']==='?1')return 'mobile'
  // Tablets may advertise a desktop layout even with an Android platform.
  if(/^"?(Android|iOS|iPadOS)"?$/i.test(headers?.['sec-ch-ua-platform']))return 'mobile'
  if(/Android|iPhone|iPad|iPod|Mobile|Tablet|Kindle|Silk\/|Windows Phone|Opera Mini/i.test(ua))return 'mobile'

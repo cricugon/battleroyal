@@ -1,4 +1,5 @@
 import {by} from '../hud.js'
+import {touchDevice} from '../touchDevice.js'
 import {street} from '../world.js'
 import {inBounds} from '../shared/perimeter.js'
 import {AIR_RADIUS,AIR_DELAY,inStrike} from '../shared/streaks.js'
@@ -14,7 +15,7 @@ const reticle=icon('<circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 1
 const paw=icon('<g fill="currentColor" stroke="none"><ellipse cx="9" cy="5" rx="2.4" ry="3.5"/><ellipse cx="15" cy="5" rx="2.4" ry="3.5"/><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><path d="M5 16q7-13 14 0c3 6-1 7-7 5-6 2-10 1-7-5"/></g>')
 
 export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
- const touch=matchMedia('(pointer:coarse)').matches
+ const touch=touchDevice()
  const air=createAirstrikes(scene),dogs=createDogs(scene),sound=supportAudio()
  const menu=by('mapmenu'),rival=menu.querySelector('.rival')
  const locations=by('destinations').parentElement

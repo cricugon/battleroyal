@@ -23,9 +23,10 @@ import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../share
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
 import {bindLookControls} from '../lookControls.js'
+import {touchDevice} from '../touchDevice.js'
 import {carHud} from '../carHud.js'
 if(location.protocol==='file:')by('download').href=location.href
-const isTouch=matchMedia('(pointer:coarse)').matches
+const isTouch=touchDevice()
 const PI=Math.PI
 const sceneCanvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
@@ -237,7 +238,7 @@ async function game(){
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
  const pointer=bindLookControls(sceneCanvas,{
-  playing:()=>running,enabled:()=>!respawn&&!driving&&!p.vault,
+  touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!driving&&!p.vault,
   look,pause:()=>overlay('pausemenu'),
   enter(e){if(mode==='initial'){play(e);return true}},
   button(which,down){
