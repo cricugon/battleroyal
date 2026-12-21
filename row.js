@@ -77,7 +77,14 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
   }
   lod(0);return true
  }
- if(i===36&&(j===0||j===2||j===7))return true
+ if(i===36&&j===0){
+  const u=-L+2.55
+  p(u,H-1.51,.031,.87,1.05,0x151f26)
+  for(let k=-2;k<=2;k++)b(u+k*.152,H-1.51,.062,.025,1.08,.03,iron,true)
+  for(const s of [-1,1])b(u,H-1.51+s*.48,.065,.91,.032,.036,iron,true)
+  return true
+ }
+ if(i===36&&(j===2||j===7))return true
  // Calle Mayor at the ascending entrance to Caracol, photographed from the SW.
  if(i===300&&(j===0||j===9||j===10)){
   const red=0xad3f32,plinth=0xe6e1d8
@@ -174,9 +181,21 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
   return true
  }
  if(i===41&&j<=3){
+  if(j===3){
+   p(0,(H-1)/2,.003,2*L,H+1,0xecd5b4,'plaster',3.3)
+   for(let j=0;j<4;j++){
+    const u=L*(j*.5-.75)
+    socle(Y(u)+.83,'rock',0xc6ae93,L/2,u)
+   }
+   for(const u of [-4.84,1.67,4.85])win(u,H-2.37,1.2,1.48,.24,0xeee7d5,0xe0ded3,false)
+   win(4.85,Y(4.85)+1.08,1.08,1.17,.23,0xcbac83)
+   door(1.67,1.23,0x735445)
+   r(-L+.21,-.57,.087,-L+.21,H,.087,.064,0x8e5e45)
+   return true
+  }
   socle(H-3.113,'rock',0xd6b491)
-  if(j===0||j===3){
-   for(let a of (j===0?[-1.42,1.42]:[-5.26,-2.37,1.34,4.747])){
+  if(j===0){
+   for(let a of [-1.42,1.42]){
     win(a,H-2.705,1.337,1.58,.729,0xc58b6a)
     let y=Math.max(H-4.74,Y(a)+.157)
     if(H-3.443-y>.28)win(a,y,1.829,H-3.443-y,.063,0xa27653)

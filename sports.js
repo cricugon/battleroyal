@@ -1,5 +1,6 @@
 import {frame,face,chunk,lod,addTex,materials,grain,tint} from './geometry.js'
 import {solid,prng,ground} from './world.js'
+import {cypress} from './cypress.js'
 import {football,tennis,court,terrace,bar,playArea} from './sportsGround.js'
 
 const white=0xf9f6ec,steel=0x9ca5a5,green=0x345c50,iron=0x394244
@@ -237,28 +238,10 @@ function hoop(f,s){
 }
 function cypresses(f,W,L){
  const R=prng(2013)
- addTex('cypress',256,512,(g,w,h)=>{
-   const gr=g.createLinearGradient(0,0,w,0)
-   gr.addColorStop(0,'#1d3b20');gr.addColorStop(.52,'#4e672c');gr.addColorStop(1,'#243b21')
-   g.fillStyle=gr;g.fillRect(0,0,w,h)
-   for(let j=0;j<32000;j++){
-     const x=R()*w,y=R()*h
-     const n=20+17*R()+7*Math.sin(x*.087+y*.04)-y*.015
-     g.fillStyle='hsla('+(81+R()*38)+',37%,'+n+'%,.47)'
-     g.fillRect(x,y,1+R()*3,1+R()*9)
-   }
- })
- const {pt}=f
  const count=26
  for(let i=0;i<count;i++){
    const u=(i+.5)*2*L/count-L,v=W+1.01+R()*.23,height=3.11+R()*.72,rx=1.11+R()*.27
-   const radii=[1,1.015,.82,.46,.02],rings=[-.32,height*.69,height*.9,height*.98,height]
-   const point=(j,a)=>pt(u+rx*radii[j]*Math.cos(a),rings[j],v+.79*radii[j]*Math.sin(a))
-   for(let j=0;j<4;j++)for(let k=0;k<8;k++){
-     const a=twoPi*k/8,A=twoPi*(k+1)/8
-     const c=tint(0xeeffde,.58+.12*j+R()*.12),v0=rings[j]/height,v1=rings[j+1]/height
-     face([point(j,a),point(j+1,a),point(j+1,A),point(j,A)],c,'cypress',[k/4,v0,k/4,v1,(k+1)/4,v1,(k+1)/4,v0])
-   }
+   cypress(f,u,0,v,height,rx,.79,R)
  }
  f.barrier(-L,W+1,L,W+1,.63)
 }

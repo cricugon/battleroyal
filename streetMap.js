@@ -1,0 +1,130 @@
+import {houses,squares,grounds,roads,places,mapTrees} from './world.js'
+import {allFences} from './shared/enclosures.js'
+import lots from './geo/lots.json'
+import surfaces from './geo/roadSurface.json'
+import cubillico from './geo/cubillico.json'
+import {garden} from './libraryGround.js'
+import {schoolParcel} from './schoolGround.js'
+import {football,tennis,court} from './sportsGround.js'
+
+// Use the same landmarks and street outlines for both game modes. The cross
+// marks the pharmacy. House 147, previously shown with a cross, is a shop.
+export const pois=[
+ [...houses[13].ctr,'★'],[...houses[12].ctr,'✝'],
+ [...grounds[15].center,'◉'],[...grounds[13].center,'≈'],
+ [...houses[77].ctr,'+'],[...houses[27].ctr,'B']
+]
+// Los destinos del modo individual son puntos de llegada transitables.
+// En el plano marcamos el edificio, la pista o la plaza propiamente dichos.
+const centres={
+ 0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,
+ 12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z]
+}
+export const pins=places.map((p,i)=>centres[i]||p)
+
+export function path(g,points,fill,stroke,width=1,loop=true){
+ g.beginPath()
+ for(const [x,z] of points)g.lineTo(x,z)
+ if(loop)g.closePath()
+ if(fill){g.fillStyle=fill;g.fill()}
+ if(stroke){g.lineWidth=width;g.strokeStyle=stroke;g.stroke()}
+}
+export function dot(g,x,z,r,c,border,width=2){
+ g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fillStyle=c;g.fill()
+ if(border){g.lineWidth=width;g.strokeStyle=border;g.stroke()}
+}
+
+const fills={grass:'#455d52',dirt:'#5b5650',concrete:'#525b5f',gravel:'#525651'}
+const landmarks=new Set([12,13,14,15,27,77])
+const pitches=[[football,'#578255'],[tennis,'#808bab'],[court,'#b57762']]
+const surfaceLayers=['asphalt','dirt'].map(type=>{
+ const outline=new Path2D()
+ for(const s of surfaces)if(s.type===type){
+  outline.moveTo(...s.pts[0])
+  for(let i=1;i<s.pts.length;i++)outline.lineTo(...s.pts[i])
+  outline.closePath()
+ }
+ return [outline,type==='asphalt'?'#dcd7c6':'#b29a7d']
+})
+
+export function streetMap(g,x,z,size){
+ g.lineJoin=g.lineCap='round'
+ const near=(a,b)=>Math.abs(a-x)<size+42&&Math.abs(b-z)<size+42
+ for(const k of grounds){
+  if(['grassland','park','cemetery'].includes(k.type))path(g,k.pts,'#4a7763')
+  if(k.type==='bullfighting')path(g,k.pts,k===grounds[15]?'#c5a16d':'#967858','#dbc59c',.75)
+ }
+ for(const q of lots)if(near(...q.pts[0]))path(g,q.pts,fills[q.type])
+ // Continue the lanes beyond the limits of the municipal survey.
+ for(const r of roads){
+  const dirt=r.type==='track'
+  if(!r.tunnel)path(g,r.pts,null,dirt?'#ac977d':'#ddd8ca',dirt?3.2:2.55,false)
+ }
+ for(const [outline,color] of surfaceLayers){g.fillStyle=color;g.fill(outline)}
+ for(const r of roads)if(r.type==='trunk')path(g,r.pts,null,'#edaf54',9.5,false)
+ for(const r of roads)if(r.tunnel){
+  g.setLineDash([2,1.4]);path(g,r.pts,null,'#514c46',2.45,false);g.setLineDash([])
+ }
+ for(const s of squares)path(g,s.pts,'#ece5cc')
+ path(g,garden,'#4e745d','#a7aa8e',.725)
+ path(g,schoolParcel,'#9b795a','#d2b88a',.787)
+ path(g,grounds[13].pts,'#5595a8','#d0e7e4',.8)
+ for(const [{x:X,z:Z,dx,dz,L,W},color] of pitches){
+  if(!near(X,Z))continue
+  const pt=(a,b)=>[X+dx*a-dz*b,Z+dz*a+dx*b]
+  path(g,[pt(-L,-W),pt(-L,W),pt(L,W),pt(L,-W)],color,'#a2ac94',.667)
+  path(g,[pt(0,W),pt(0,-W)],null,'#dcdac3',.583,false)
+ }
+ for(const q of allFences)if(near(...q.pts[0])){
+  if(q.hedge)path(g,q.pts,null,'#375f46',1.8,false)
+  path(g,q.pts,null,q.type==='gate'?'#d4b68e':'#8c8a7f',q.type==='gate'?.88:.535,false)
+ }
+ if(near(...grounds[4].center)){
+  path(g,grounds[4].pts,'#767e78','#343d43',.92)
+  for(const [a,b,c,d] of cubillico.walls.slice(0,5))path(g,[[a,b],[c,d]],null,'#8c8a7f',.535,false)
+  for(const [a,b,r] of cubillico.circles.slice(0,5))dot(g,a,b,r,'#a2a19a')
+ }
+ for(const [a,b,r] of mapTrees)if(near(a,b))dot(g,a,b,r*1.12,'#517461')
+ for(const [i,h] of houses.entries()){
+  if(i>=379&&i<=385||!near(...h.ctr))continue
+  path(g,h.pts,landmarks.has(i)?'#839899':'#676e70','#343d43',.92)
+ }
+}
+
+// Label anchors follow the long axis of each block, leaving room for the
+// numbered destinations. Distances are in world metres, angles in degrees.
+const labels=[
+ [-220,-846,-27,'N-322'],[48,-1150,-55,'N-322'],
+ [-114,-1079,37,'Cno. de Viveros'],[-103,-913,-32,'Huertas'],
+ [-161,-829,87,'Nueva'],[-112,-779,-44,'Milagros'],
+ [-84,-739,23,'Bolea'],[76,-742,-19,'Bolea'],
+ [-53,-804,5,'Tr. Milagros'],[5,-769,48,'Tr. Zapateros'],
+ [43,-754,-73,'Tr. Mayor'],[118,-757,77,'Mayor'],
+ [142,-786,83,'Caracol'],[159,-814,-87,'Fragua'],
+ [142,-847,-7,'Cubillico'],[142,-909,65,'Fragua'],
+ [83,-894,-48,'Veracruz'],[118,-956,-83,'Correos'],
+ [67,-951,-43,'Zapateros'],[45,-884,47,'Mayor'],
+ [63,-991,-40,'Iglesia'],[28,-992,-53,'Huertas'],
+ [-40,-976,16,'Mayor'],[-15,-911,-33,'Horno'],
+ [-45,-929,70,'Barcelona'],[101,-1166,-80,'García Lorca']
+]
+
+export function streetLabels(g,marker,player){
+ const avoid=[...pins.map(marker),marker([player.x,player.z])]
+ g.save()
+ g.textAlign='center';g.textBaseline='middle'
+ g.font='18px Cond, sans-serif';g.lineJoin='round';g.lineWidth=4
+ g.strokeStyle='#233039';g.fillStyle='#fffbec'
+ for(const [a,b,degrees,label] of labels){
+  const [x,y]=marker([a,b]),angle=degrees*Math.PI/180
+  const w=g.measureText(label).width*.5,c=Math.cos(angle),s=Math.sin(angle)
+  if(avoid.some(([u,v])=>{
+   const dx=u-x,dy=v-y
+   return Math.hypot(Math.max(0,Math.abs(dx*c+dy*s)-w),Math.max(0,Math.abs(dy*c-dx*s)-9))<25
+  }))continue
+  g.save();g.translate(x,y);g.rotate(angle)
+  g.strokeText(label,0,0);g.fillText(label,0,0)
+  g.restore()
+ }
+ g.restore()
+}

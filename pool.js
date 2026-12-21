@@ -1,10 +1,25 @@
 import * as T from 'three'
 import {frame,face,tube,chunk,addTex,grain} from './geometry.js'
-import {ground,grounds,solid} from './world.js'
+import {ground,grounds,meshHeight,solid} from './world.js'
+
+// Rejilla al pie del muro blanco.
+function entrance(){
+ const f=frame(-88.61,0,-995.04,-.809,.588)
+ const p=(u,v,h)=>{
+  const [x,,z]=f.pt(u,0,v)
+  return [x,meshHeight(x,z)+h,z]
+ }
+ chunk(-88,-995,1)
+ const strip=(a,b,h,c)=>face([p(a,-.2,h),p(b,-.2,h),p(b,.2,h),p(a,.2,h)],c)
+ strip(-.86,.86,.021,0x2b2b26)
+ for(let i=0;i<34;i++)strip(i*.05-.85,i*.05-.822,.029,0x807d6a)
+ for(const side of [-1,1])tube(p(-.86,.2*side,.03),p(.86,.2*side,.03),.023,.023,0x756954,4)
+}
 
 // Oriented to the municipal basin shown in the PNOA orthophoto. Local +u
 // follows its 25 m length. The shorter +v axis leads to the children's pool.
 export function pool(scene){
+ entrance()
  const [x,z]=grounds[13].center,dx=.84745,dz=.53086
  const L=12.5,W=6.4
  const X=(u,v)=>x+u*dx-v*dz,Z=(u,v)=>z+u*dz+v*dx

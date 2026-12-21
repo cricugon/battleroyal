@@ -1,6 +1,7 @@
 // Iglesia de la Purísima Concepción. Coordinates are metres measured from
 // the SW quoin along the entrance façade. +v points out to the churchyard.
-import {ground,solid,prng} from './world.js'
+import {ground,terrainY,solid,prng} from './world.js'
+import {sacristy,churchPanels,enclosure} from './churchGround.js'
 import {frame,face,tint,lod,blob,addTex} from './geometry.js'
 import {plant} from './foliage.js'
 
@@ -54,7 +55,7 @@ function arch(f,x,base,w,spring,border,stone,opening,kind='window',d=.04){
       f.box(center,spring-.063,front*.51,border+.033,.058,front+.049,stone)
     }
   }
-  if(!door)f.box(x,base-.054,front*.57,R*2+.155,.109,front+.136,stone)
+  if(!door&&kind!=='tower')f.box(x,base-.054,front*.57,R*2+.155,.109,front+.136,stone)
   if(kind==='window'){
     lod(1)
     const num=Math.floor(w/.105)
@@ -112,15 +113,25 @@ function entrance(f,lamp){
   }
   f.rod(.13,5.766,.054,10.223,5.763,.054,.015,iron,4)
   lod(0)
-  f.box(1.379,3.42,.033,.532,.761,.077,0xe6dccc)
-  f.plane(1.379,3.42,.076,.409,.626,0x2a2723)
-  for(let j=-1;j<=1;j++)f.box(1.379+j*.108,3.42,.106,.019,.626,.024,iron)
-  f.box(1.379,3.37,.112,.41,.026,.027,iron)
-  f.box(13.45,2.169,.192,.218,3.836,.19,iron)
-  f.box(13.45,3.12,.195,2.124,.197,.191,iron)
-  f.box(13.45,.417,.312,.77,.453,.59,0x91806e)
-  f.box(13.45,.69,.279,.578,.133,.561,sand)
-  arch(f,18.3,2.594,.984,4.671,.159,0xc2ac93,0x322d29)
+  f.box(1.379,3.42,.033,.623,.648,.077,0xe6dccc)
+  f.plane(1.379,3.42,.076,.522,.528,0x2a2723)
+  for(let j=-1;j<=1;j++){
+    f.box(1.379+j*.127,3.42,.106,.018,.528,.024,0x988a72)
+    f.box(1.379,3.42+j*.131,.112,.522,.018,.027,0x988a72)
+  }
+  // Cruz de madera independiente del muro, sobre un pedestal escalonado.
+  f.box(13.45,2.13,.473,.228,3.1,.203,darkWood)
+  f.box(13.45,3.01,.473,1.598,.222,.21,darkWood)
+  f.plane(13.45,2.13,.577,.222,3.1,0x965c39,'wood',1.64)
+  f.plane(13.45,3.01,.581,1.598,.211,0x925332,'wood',1.64)
+  for(const [w,y,h] of [[.91,.411,.22],[.748,.579,.128],[.573,.715,.15]]){
+    f.box(13.45,y,.473,w,h,w*.85,0xb79a73)
+    f.plane(13.45,y,.475+w*.425,w,h,0xc3aa8b,'stone',.982)
+  }
+  arch(f,18.3,2.594,.984,4.671,.11,0xf2eedf,0x322d29)
+  for(const side of [-1,1])f.box(18.3+side*.482,3.602,.138,.074,2.12,.106,0x965b36)
+  f.box(18.3,4.626,.138,1.018,.078,.106,0x78442b)
+  f.box(18.3,2.575,.131,1.028,.067,.112,0xa97552)
 }
 
 
@@ -195,13 +206,30 @@ function steeple(f,wall){
     lower.plane(0,3.8,.009,side%2?d:w,10.178,lime,'plaster',2.52)
     lower.plane(0,-.179,.033,side%2?d:w,2.597,0xd3c0a3,'rock',2.89)
     lower.box(0,1.135,.059,side%2?d+.13:w+.13,.088,.097,trim)
-    arch(lower,0,6.998,.793,7.901,.111,0xb18a6b,0x33231e)
+    arch(lower,0,7.082,.844,8.036,.143,0xb29976,0x574b39,'tower')
+    for(let i=-1;i<2;i++)lower.plane(i*.205,7.573,.054,.011,.975,0xb7996a)
+    for(let i=1;i<=4;i++)lower.plane(0,7.082+i*.199,.057,.844,.011,0xb7996a)
     for(const s of [-1,1])g.plane(s*(width+1.028)/4,11.358,.009,(width-1.028)/2,4.022,lime,'plaster',2.82)
     g.plane(0,9.642,.007,1.028,.667,lime,'plaster',2.82)
     g.plane(0,12.745,.007,1.028,1.265,lime,'plaster',2.82)
     arch(g,0,9.986,1.028,11.596,.149,0x914029,null,'bell')
+    lod(1)
+    // Juntas radiales del ladrillo visto en el arco del campanario.
+    for(let j=0;j<=29;j++){
+      const t=j*Math.PI/29
+      const p=(a,r)=>g.pt(r*Math.cos(a),11.596+r*Math.sin(a),.118)
+      face([p(t-.007,.514),p(t+.007,.514),p(t+.007,.663),p(t-.007,.663)],0xc78660)
+    }
+    for(const s of [-1,1])for(let i=1;i<25;i++)
+      g.plane(s*.588,9.986+i*.064,.119,.149,.008,0xc98867)
+    lod(0)
     if(side===0||side===2){
       g.box(0,11.541,-.281,1.169,.169,.189,0x502e20)
+      for(const s of [-1,1]){
+        g.rod(s*.192,11.442,-.171,-s*.134,11.904,-.171,.029,0xa69783,5)
+        g.rod(s*.134,11.904,-.171,0,11.982,-.171,.032,0xad9b88,5)
+      }
+      g.rod(-.191,11.463,-.171,.191,11.463,-.171,.032,0xc2b7a3,5)
       g.rod(0,10.469,-.287,0,10.56,-.287,.437,0x56391e,12,.426)
       g.rod(0,10.56,-.287,0,10.69,-.287,.417,0x8e6131,12,.288)
       g.rod(0,10.69,-.287,0,11.099,-.287,.288,0x775332,12,.206)
@@ -217,7 +245,7 @@ function steeple(f,wall){
       const p=a=>[.514*Math.cos(a),11.596+.514*Math.sin(a)]
       const [u,h]=p(i*Math.PI/12),[U,H]=p((i+1)*Math.PI/12)
       face([g.pt(u,h,0),g.pt(U,H,0),g.pt(U,12.12,0),g.pt(u,12.12,0)],lime)
-      face([g.pt(u,h,0),g.pt(U,H,0),g.pt(U,H,-.262),g.pt(u,h,-.262)],0xb39c89)
+      face([g.pt(u,h,0),g.pt(U,H,0),g.pt(U,H,-.262),g.pt(u,h,-.262)],0x724332)
     }
     for(let j=0;j<5;j++)g.box((j-2)*(width-.38)/4,T-.18,.189,.132,.179,.479,0x613720)
     g.box(0,T-.127,.111,width+.472,.105,.32,0xc3ac8f)
@@ -251,8 +279,8 @@ function nave(f,wall){
       lod(1)
       for(let j=0;j<7;j++)g.plane(0,b-.172-j*.209,.045,w,.009,0xbca489)
     }
-    const opening=g===front?doorCenter:g===aisleRight?w/2-1.096:null
-    const gap=g===front?1.354:.614
+    const opening=g===front?doorCenter:g===aisleRight?-sacristy[1].v-D:g===aisleLeft?B+sacristy[0].v:null
+    const gap=g===front?1.354:.685
     const spans=opening===null?[[0,w]]:[[0,opening-gap],[opening+gap,w]]
     for(let [L,R] of spans){
       const u=(L+R-w)/2
@@ -267,26 +295,82 @@ function nave(f,wall){
   roof(f,-.301,W+.301,-B-.311,-D+.015,A,1.313,0xb99377,2.77,true)
   // Narrow wrought iron grilles, fieldstone base and recessed sacristy door.
   for(let i=0;i<6;i++)arch(aisle,(i-2.5)*3.827,1.272,.986,2.609,.138,0xbaaa92,0x35312d)
-  const sideX=-1.096
-  aisleRight.box(sideX,.989,.052,1.301,2.481,.183,0xc2b7a5)
-  aisleRight.plane(sideX,.98,.158,1.056,2.243,0x67402f,'wood')
-  aisleRight.box(sideX,-.197,.248,1.362,.221,.46,terra)
-  aisleRight.box(sideX,-.326,.372,1.393,.152,.693,0xdbcfb9)
-  for(let i=0;i<3;i++)aisleRight.box(sideX,.196+i*.658,.174,1.052,.051,.041,darkWood)
-  for(let i=0;i<2;i++)aisleRight.box(sideX+(i-.5)*.51,.982,.174,.031,2.244,.041,darkWood)
+  for(const entry of sacristy)sideEntrance(wall(entry.wall,entry.v,entry.sign<0?3:1),entry)
   for(let x of [-W/2+.011,W/2-.011])aisle.rod(x,-.64,.073,x,A-.062,.073,.046,0xb9b0a1)
-  // Stepped pier beside the apse.
-  f.box(21.782,2.162,.166,.601,4.677,.441,trim)
-  f.box(21.782,1.26,.261,.627,2.396,.591,trim)
-  f.box(21.782,.71,.265,.688,1.174,.672,0xe3d3bd)
-  f.box(21.782,4.496,.139,.652,.121,.537,0xc88b68)
+  // Canalón y bajantes de la fachada de Zapateros.
+  f.rod(-.21,6.097,.374,W+.21,6.097,.374,.076,0x714832,10)
+  for(const u of [.705,22.731]){
+    f.rod(u,6.083,.372,u,5.796,.114,.056,0x654130)
+    f.rod(u,5.796,.114,u,-.032,.114,.057,0x654130)
+    for(let i=0;i<4;i++)f.rod(u,1.024+i*1.468,.114,u,1.077+i*1.468,.114,.069,iron)
+  }
   steeple(f,wall)
 }
 
+// La puerta de la avenida tiene seis gradas concéntricas de baldosa.
+// En Correos el desnivel es menor y se salva con dos peldaños.
+function sideEntrance(g,{steps,sign}){
+  const west=sign<0,base=steps[0].y,w=west?1.265:1.04,H=2.234
+  for(let i=0;i<steps.length;i++){
+    const {depth,half,y}=steps[i],bottom=steps[i+1]?.y??(west?-1.127:-.647)
+    g.box(0,(bottom+y-.026)/2,depth/2,2*half,y-bottom-.026,depth,0xe1d7c7)
+    g.box(0,y-.013,depth/2,2*half+.021,.026,depth+.019,0xb67558)
+    lod(1)
+    const n=Math.ceil(2*half/.31)
+    for(let j=1;j<n;j++){
+      const x=half*(2*j/n-1)
+      g.plane(x,y-.013,depth+.011,.005,.026,0xead6bf)
+      const start=steps[i-1]?.depth??0
+      face([[x-.002,start],[x+.002,start],[x+.002,depth],[x-.002,depth]].map(([u,d])=>g.pt(u,y+.002,d)),0xd3b69b)
+    }
+    lod(0)
+  }
+  const mid=base+H/2
+  g.box(0,mid,.056,w+.263,H+.204,.174,lime)
+  g.plane(0,mid,.148,w+.034,H,0x29211b)
+  g.plane(0,mid,.153,w,H-.046,west?0x393736:0x643a2c,west?'glass':'wood')
+  if(west){
+    for(let j=-3;j<=3;j++)g.box(w*j/6,mid,.186,j===0?.077:.047,H,.061,0x846644)
+    g.box(0,base+.194,.177,w,.361,.056,0x69543e)
+    g.box(0,base+1.052,.247,.106,.176,.061,0x37291b)
+    // Paños de piedra a ambos lados de la entrada, hasta la primera hilada.
+    for(const s of [-1,1])g.plane(s*.941,.18,.087,.502,1.308,0xd1b793,'rock',2.55)
+    g.rod(1.468,2.421,.032,1.468,2.421,.131,.071,0x524f4d,8)
+  }else{
+    for(const s of [-1,1])for(let i=0;i<6;i++){
+      const y=base+.223+i*.353,x=s*.252
+      g.box(x,y,.171,.437,.313,.031,darkWood)
+      g.plane(x,y,.19,.363,.262,0x784531,'wood',1.3)
+    }
+  }
+}
+
+function ironwork(pt,span){
+  lod(1)
+  const band=(x,y,r,X,Y,R)=>{
+    face([pt(x,y-r),pt(X,Y-R),pt(X,Y+R),pt(x,y+r)],iron)
+  }
+  const ring=(x,y,r)=>{
+    const p=(j,d)=>pt(x+d*Math.cos(j*Math.PI/5),y+d*Math.sin(j*Math.PI/5))
+    for(let i=0;i<10;i++)face([p(i,r-.007),p(i+1,r-.007),p(i+1,r+.007),p(i,r+.007)],iron)
+  }
+  const m=span/2
+  for(let j=0;j<12;j++)for(const h of [.099,.668])ring((j+.5)*span/12,h,.05)
+  for(const side of [-1,1]){
+    const u=m+side*span/12
+    for(const h of [.207,.561]){
+      band(m,h,.012,u,.383,.012)
+      ring(m+side*.039,h,.037)
+    }
+    ring(u+side*.047,.383,.04)
+  }
+  ring(m,.383,.037)
+  lod(0)
+}
 
 function parvis(scene,lamp,point,edge,footpath){
   // The main gate opens by Zapateros. The second gap is on Calle Correos.
-  const a=[-3.54,-2.14],b=[1.007,2.966],c=[3.09,5.494],d=[8.89,12.075],e=[13.31,11.86],j=[22.425,.051]
+  const [[a,b],[c,d],[e,j]]=enclosure
   const centre=[10.81,4.76]
   const corners=[a,[-.06,-2.14],[0,0],j,e,d,c,b]
   // Triangulate the apron separately beside the return of the bell tower.
@@ -326,14 +410,18 @@ function parvis(scene,lamp,point,edge,footpath){
       }
     }
   }
-  for(const [A,B] of [[a,b],[c,d],[e,j]])parapet(A,B)
+  for(const [A,B] of enclosure)parapet(A,B)
+  churchPanels((points,stone)=>{
+    if(stone)face(points,lime,'plaster',points.flatMap(([x,y,z])=>[(x+z)/2.51,y/2.09]))
+    else face(points,iron)
+  },terrainY,ironwork)
   for(const [u,v] of [b,c,d,e]){
     const [x,y,z]=point(u,v)
     const p=frame(x,y,z,.952,.306)
     p.box(0,.801,0,.42,1.688,.42,0x927c62)
     for(let i=0;i<4;i++){
       const dx=Math.cos(i*Math.PI/2+.319),dz=Math.sin(i*Math.PI/2+.319)
-      frame(x,y,z,dx,dz).plane(0,.801,.214,.424,1.688,0xb79f82,'stone',1.494)
+      frame(x,y,z,dx,dz).plane(0,.801,.214,.424,1.688,0xaa8764,'rock',1.19)
     }
     p.box(0,1.637,0,.467,.122,.467,sand)
     p.box(0,1.721,0,.412,.068,.412,0xa18b69)
@@ -365,7 +453,7 @@ function garden(f,lamp,point,footpath){
   }
   for(let i=0;i<32;i++){
     const q=i+1,c=i%2?0xc6bdb0:0xc38d25
-    face([edge(i,0,.112),edge(q,0,.112),edge(q,.906,.094),edge(i,.906,.094)],0xcbc3b3,'pattern',[0,i*.213,0,q*.213,.72,q*.213,.72,i*.213])
+    face([edge(i,0,.112),edge(q,0,.112),edge(q,.906,.094),edge(i,.906,.094)],0xfff9ef,'curb',[0,i*.198,0,q*.198,.72,q*.198,.72,i*.198])
     face([edge(i,.906,.094),edge(q,.906,.094),edge(q,1,.082),edge(i,1,.082)],c)
     face([edge(i,1,.082),edge(q,1,.082),edge(q,1,-.114),edge(i,1,-.114)],tint(c,.73))
   }
@@ -460,7 +548,7 @@ export function buildChurch(h,lamp,scene){
   }
   const point=(u,v,H=0)=>{
     const [x,,z]=f.pt(u,0,v)
-    return [x,ground(x,z)+H,z]
+    return [x,terrainY(x,z)+H,z]
   }
   const post=(u,v,r)=>{
     const [x,,z]=f.pt(u,0,v)

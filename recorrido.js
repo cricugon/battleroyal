@@ -1,0 +1,117 @@
+import {locations,viewpoint} from './shared/views.js'
+import {municipalStreets} from './streetNames.js'
+import {allFences} from './shared/enclosures.js'
+import trees from './geo/streetTrees.json'
+import walks from './geo/sidewalks.json'
+
+const by=id=>document.getElementById(id)
+const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
+const roads=ROADS,houses=OUTLINES
+const named=municipalStreets(roads.map((r,i)=>({...r,i})))
+const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
+const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])
+const groups=new Map()
+for(const [id,x,z,,,,title] of locations){
+ const i=Number(id.split('-')[0])
+ const names=named.filter(r=>r.i===i)
+ let name=names[0]?.name
+ if(i===17||i===24){
+  const distance=r=>Math.min(...r.pts.map(([a,b])=>Math.hypot(x-a,z-b)))
+  name=names.sort((a,b)=>distance(a)-distance(b))[0].name
+ }
+ const kind=roads[i]?.type
+ const fallback=kind==='steps'?'Escaleras':kind==='track'?'Camino':kind==='footway'?'Senda':'Acceso'
+ const label=title?'Lugares destacados':name||fallback+' · tramo '+i
+ if(!groups.has(label))groups.set(label,[])
+ const points=groups.get(label)
+ const status=missing.has(id)?' (sin imagen)':''
+ points.push(new Option(title||label+' · punto '+(points.length+1)+status,id))
+}
+for(const [key,options] of groups){
+ const group=document.createElement('optgroup')
+ group.label=key
+ group.append(...options)
+ select.append(group)
+}
+let side='frente',zoom=1,current,project
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio||1,2)
+ canvas.width=w*ratio;canvas.height=h*ratio
+ const s=Math.min(w,h)*zoom/710,half=355-355/zoom
+ const cap=v=>Math.max(-half,Math.min(half,v))
+ const cx=cap(current.x),cz=cap(current.z+920)-920
+ project=(x,z)=>[w/2+(x-cx)*s,h/2+(z-cz)*s]
+ g.setTransform(ratio,0,0,ratio,0,0)
+ g.fillStyle='#dce4cf';g.fillRect(0,0,w,h)
+ g.save();g.translate(w/2,h/2);g.scale(s,s);g.translate(-cx,-cz)
+ g.lineJoin=g.lineCap='round'
+ const path=(pts,color,width)=>{
+  g.beginPath()
+  for(const [x,z] of pts)g.lineTo(x,z)
+  if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+  else{g.fillStyle=color;g.fill()}
+ }
+ for(const r of roads)path(r.pts,r.type==='trunk'?'#cfa973':'#fffdf3',r.type==='trunk'?9:r.type==='track'?3:5.7)
+ if(zoom>=3){
+  for(const [x,z,a,b] of walks)path([[x,z],[a,b]],'#bb9584',1.25)
+  for(const q of allFences)path(q.pts,'#785647',.5)
+  for(const [x,z,r] of trees){g.fillStyle='#72906b';g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
+ }
+ for(const pts of houses)path(pts,'#98a99c')
+ g.restore()
+ for(const [id,x,z,,,,title] of locations){
+  const [u,v]=project(x,z)
+  g.fillStyle=title?'#be532e':missing.has(id)?'#fffef6':'#21544a'
+  g.beginPath();g.arc(u,v,title?5:3.3,0,Math.PI*2);g.fill()
+  g.strokeStyle=missing.has(id)?'#21544a':'#fffef6';g.lineWidth=missing.has(id)?1.8:1;g.stroke()
+ }
+ g.save();g.translate(...project(current.x,current.z));g.rotate(-current.yaw)
+ g.beginPath();g.moveTo(0,-23);g.lineTo(11,10);g.lineTo(0,5);g.lineTo(-11,10);g.closePath()
+ g.fillStyle='#bd4120';g.fill();g.lineWidth=2;g.strokeStyle='white';g.stroke();g.restore()
+ g.fillStyle='#183d36';g.font='600 13px system-ui';g.fillText('↑ N',16,26)
+}
+function update(){
+ const id=select.value,i=Number(id.split('-')[0])
+ current=viewpoint(id,side)
+ const {lat,lng,heading}=current,loc=lat+','+lng
+ by('number').textContent=(select.selectedIndex+1)+' / '+locations.length
+ by('coord').textContent=loc.replace(',',', ')+' · '+heading+'°'
+ by('note').textContent=missing.has(id)?'Sin imagen útil en la revisión. Para este punto se usó la ortofoto del IGN.':
+  nearby.has(i)?'Street View puede mostrar una vía cercana. Comprueba el cruce en la vista aérea.':
+  'Abre las dos vistas para comparar el entorno desde la misma orientación.'
+ by('game').href='individual.html?vista='+encodeURIComponent(id)+'&lado='+side
+ by('link').href='#'+id+'/'+side
+ by('street').href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+loc+'&heading='+heading+'&pitch=0&fov=90'
+ by('air').href='https://www.google.com/maps/@?api=1&map_action=map&center='+loc+'&zoom=20&basemap=satellite'
+ by('earth').href='https://earth.google.com/web/search/'+loc
+ for(const b of document.querySelectorAll('[data-side]'))b.setAttribute('aria-pressed',String(b.dataset.side===side))
+ draw()
+}
+select.onchange=update
+for(const b of document.querySelectorAll('[data-side]'))b.onclick=()=>{side=b.dataset.side;update()}
+for(const [button,delta] of [['prev',-1],['next',1]])by(button).onclick=()=>{
+ select.selectedIndex=(select.selectedIndex+delta+locations.length)%locations.length
+ update()
+}
+by('in').onclick=()=>{zoom=Math.min(16,zoom*2);draw()}
+by('out').onclick=()=>{zoom=Math.max(1,zoom/2);draw()}
+by('whole').onclick=()=>{zoom=1;draw()}
+canvas.onclick=e=>{
+ let best=24
+ for(const [id,x,z] of locations){
+  const [u,v]=project(x,z),d=Math.hypot(e.offsetX-u,e.offsetY-v)
+  if(d<best){best=d;select.value=id}
+ }
+ update()
+}
+function openLocation(){
+ const [id,direction]=window.location.hash.slice(1).split('/')
+ if(viewpoint(id,direction)){
+  select.value=id
+  side=['izq','der'].includes(direction)?direction:'frente'
+ }
+ update()
+}
+window.addEventListener('resize',draw)
+window.addEventListener('hashchange',openLocation)
+openLocation()

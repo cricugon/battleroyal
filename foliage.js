@@ -1,5 +1,4 @@
-import {inSports} from './sportsGround.js'
-import {dist,blocked,ground,solid,roads,trees,closestRoad} from './world.js'
+import {dist,ground,solid,groveTrees,mapTrees,plazaTrees} from './world.js'
 import * as THREE from 'three'
 
 // Plaza Mayor. All eight trees share one atlas of leafy branchlets and one
@@ -209,6 +208,7 @@ function batch() {
 }
 export function plant(scene,x,y,z,r,i) {
   if(!bark)setup()
+  if(!plazaTrees.some(([a,b])=>x===a&&z===b))mapTrees.push([x,z,r])
   const tree=new THREE.Group(),R=rng(91423+3161*i)
   tree.position.set(x,y,z);tree.name='Árbol de la plaza'
   const wood=batch(),leaf=batch()
@@ -465,51 +465,18 @@ export function grove(scene){
   if(!sprayMaterial){
     sprayMaterial=new THREE.MeshLambertMaterial({vertexColors:true,map:mapTexture(1024,512,crownAtlas),alphaTest:.47})
   }
-  const R=rng(834),byCell=new Map(),placed=[]
+  const R=rng(834),byCell=new Map()
   function add(x,z,r,detailed,street,plum){
     const cell=detailed?88:199,k=(detailed?'u':'r')+Math.floor(x/cell)+':'+Math.floor(z/cell)
     let rec=byCell.get(k)
     if(!rec){rec={wood:batch(),leaf:batch(),detailed};byCell.set(k,rec)}
-    if(detailed){solid(x,z,.15);placed.push([x,z])}
+    if(detailed)solid(x,z,.15)
     const nearPool=dist(x,z,-133,-1031)<76
     const type=plum?1:!street&&(nearPool||R()<.33)?2:0
     lesserTree(rec,x,ground(x,z),z,r,type,street,detailed,R)
   }
-  for(let i=13;i<trees.length;i++){
-    let [x,z,r]=trees[i]
-    if(inSports(x,z,1.3)||x>48&&x<87&&z< -1090&&z> -1155||x>56&&x<110&&z> -1106&&z< -1057)continue
-    if(dist(x,z,-164,-965.08)<20.46||dist(x,z,-124.885,-1031.29)<17.78||dist(x,z,-68.59,-985.89)<16||blocked(x,z,.43,true)||dist(x,z,110,-1026)<16||dist(x,z,-40,-884)<20)continue
-    const {d,road}=closestRoad(x,z)
-    if(d<2.96||d<5&&road.type==='trunk')continue
-    const detailed=dist(x,z,0,-936)<380,street=detailed&&d<5&&road.type==='residential'
-    const plum=street&&R()<(road.name==='Calle Mayor'||road.name==='Calle Huertas'?.72:.29)
-    r=Math.min(r,detailed?street?2.16:3.52:4.7)
-    add(x,z,r,detailed,street,plum)
-  }
-  // Fill the clear verges along the two main streets; leave entrances,
-  // crossroads and the ramp under the highway open.
-  for(let road of roads){
-    if(road.type!=='residential'||!['Calle Mayor','Calle Huertas'].includes(road.name))continue
-    const pts=road.pts
-    let along=5.1,side=R()>.5?-1:1
-    for(let k=1;k<pts.length;k++){
-      const [a,b]=pts[k-1],[u,v]=pts[k],len=dist(a,b,u,v)
-      if(len<.1)continue
-      const dx=(u-a)/len,dz=(v-b)/len
-      while(along<len){
-        for(let which of [side,-side]){
-          const x=a+dx*along-dz*3.08*which,z=b+dz*along+dx*3.08*which
-          if(x>79&&x<119&&z< -1048||x>99&&x<116&&z> -829&&z< -793||dist(x,z,-68.59,-985.89)<23||dist(x,z,110,-1026)<16||dist(x,z,-40,-884)<24)continue
-          if(blocked(x,z,.89)||closestRoad(x,z).d<2.95||placed.some(([A,B])=>dist(A,B,x,z)<6.13))continue
-          if(blocked(x+dx*.94,z+dz*.94,.62)||blocked(x-dx*.94,z-dz*.94,.62))continue
-          add(x,z,1.36+R()*.36,true,true,R()<.76)
-          break
-        }
-        along+=8.7+R()*2.2
-        if(R()<.25)side=-side
-      }
-      along-=len
-    }
+  for(const [x,z,r,street,plum] of groveTrees){
+    add(x,z,r,dist(x,z,0,-936)<380,street,plum)
   }
   for(let {wood,leaf,detailed} of byCell.values()){
     const group=new THREE.Group()

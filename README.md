@@ -6,6 +6,8 @@ El proyecto incluye `render.yaml` para ejecutar el servidor Node en Render y des
 
 Juego 3D de navegador para una sala de hasta 24 jugadores. La partida compartida sigue en marcha al abrir los menús. El modo individual es independiente y se puede descargar desde su menú.
 
+En la portada, **Recorrer Robledo** abre el plano de calles. Permite saltar al modo individual y contrastar el mismo lugar con Street View. La [guía del mapa](MAPA.md) explica la cobertura y los puntos pendientes de confirmar.
+
 ## Arranque rápido con Docker
 
 Descomprime el ZIP en una carpeta y abre una terminal en la carpeta que contiene `compose.yaml`. Con Docker y el complemento Docker Compose instalados, ejecuta
@@ -26,12 +28,15 @@ Para jugar en la misma red, cada invitado abre la dirección IP privada del equi
 
 ## Arranque directo con Node.js
 
-El ZIP contiene una compilación lista para usar. Con Node.js 22 o superior y MongoDB local en el puerto 27017, ejecuta en la carpeta del juego
+Tras clonar el repositorio, con Node.js 22 o superior y MongoDB local en el puerto 27017, ejecuta en la carpeta del juego
 
 ```sh
-npm ci --omit=dev
+npm ci --include=dev
+npm run build
 npm start
 ```
+
+Si usas un ZIP que ya incluye la compilación en `dist` y `public`, basta con `npm ci --omit=dev` y `npm start`.
 
 Si usas otra base de datos, define `MONGODB_URI` en el entorno del proceso. Por defecto es `mongodb://127.0.0.1:27017/robledo`. También puedes definir `MONGODB_DB` para cambiar el nombre de la base, `PORT` para el puerto HTTP y `HOST` para la dirección de escucha. El inicio directo con npm lee las variables del sistema. Con un archivo .env ya preparado puedes ejecutar `node --env-file=.env dist/server.mjs`.
 

@@ -401,7 +401,7 @@ function planting(scene){
       lod(0)
     }
   }
-  // Wall-side litter bin, lamp and a small grey and green recycling pair.
+  // Wall-side litter bin and lamp. The bins by the gate are in shared/containers.js.
   const [x,y,z]=av.at(15.543,.757,.114)
   const bin=frame(x,y,z)
   bin.rod(0,-.116,0,0,1.086,0,.041,0x4d5650,7)
@@ -410,15 +410,6 @@ function planting(scene){
   solid(x,z,.169)
   const [a,b,c]=high.at(.947,.89,.103)
   lamp(a,c,b)
-  for(let [u,col] of [[24.51,0x4e7458],[25.31,0xb5b692]]){
-    const [x,y,z]=high.at(u,.718,.097)
-    const g=frame(x,y,z,.738,-.674)
-    g.box(0,.531,0,.657,.787,.612,col)
-    g.box(0,.929,0,.716,.089,.696,tint(col,.763))
-    g.box(0,1.017,-.179,.712,.094,.36,tint(col,.651))
-    for(const j of [-.247,.247])g.rod(j,.113,-.23,j,.113,-.13,.101,0x303132,8)
-    solid(x,z,.342)
-  }
 }
 
 export function buildSchool(scene){

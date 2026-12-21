@@ -1,4 +1,4 @@
-import {trees} from './world.js'
+import {mapTrees as trees} from './world.js'
 let ctx,dest,white,motor,amp,nextBird=0,muted=false
 let weather,wetPavement=0,birds=1
 const limit=v=>Math.min(1,Math.max(0,v))

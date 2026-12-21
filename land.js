@@ -1,17 +1,32 @@
 import lots from './geo/lots.json'
 import walks from './geo/sidewalks.json'
+import surfaces from './geo/roadSurface.json'
 
 import {grassMap,gravelMap,sandMap,cracked} from './surfaces.js'
 import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
+import {stairCut} from './shared/tunnel.js'
 import {libraryMask} from './libraryGround.js'
-import {terrainY} from './world.js'
+import {terrainY,meshHeight,reliefCell} from './world.js'
 import {tarmac,cobbles} from './surfaces.js'
 import * as T from 'three';
 import fields from './terrain/fields.jpg'
 import {ground,roads,grounds,trees,squares,houses,clamp,prng,dist} from './world.js'
 import {canvas,texture,grain} from './geometry.js'
-const random=prng(28765)
+// PI-07.1 separates the paved right-of-way from unsealed approaches.
+// Fill each material at once so the joins between survey polygons disappear.
+function streetSurfaces(g,asphalt,dirt){
+ for(const [type,ink] of [['asphalt',asphalt],['dirt',dirt]]){
+  g.beginPath()
+  for(const s of surfaces)if(s.type===type){
+   g.moveTo(...s.pts[0])
+   for(let j=1;j<s.pts.length;j++)g.lineTo(...s.pts[j])
+   g.closePath()
+  }
+  g.fillStyle=ink
+  g.fill()
+ }
+}
 function scape(g,w,h){
  let s=w/1070;g.fillStyle='black';g.fillRect(0,0,w,h);g.translate(w*.5,h*.5);g.scale(s,s);g.translate(10,935)
  function path(pts,width,c){
@@ -24,16 +39,18 @@ function scape(g,w,h){
  if((a.type==='park'&&a!==grounds[23])||a.type==='grassland')path(a.pts,0,'#00ff13')
  if(a.type==='swimming'||a.type==='swimming_pool')path(a.pts,0,'#00fffe')
  }
- let wide=t=>['track','cycleway','footway','steps','pedestrian'].includes(t)?t==='track'?3.24:2.1:t==='trunk'?8.9:5.54
+ let wide=t=>t==='track'?3.24:t==='trunk'?8.9:t==='residential'?2.74:2.1
  for(let r of roads)path(r.pts,wide(r.type)+.734,r.type==='track'?'#000091':'#8a0011')
  for(let r of roads)path(r.pts,wide(r.type),r.type==='track'?'#0000bb':r.type==='trunk'?'#8f0000':'#b80000')
+ streetSurfaces(g,'#b80000','#000070')
+ for(const r of roads)if(r.type==='trunk')path(r.pts,8.9,'#8f0000')
  // In the avenue the carriageway runs right up to the narrow tiled kerbs.
  path([[42.41,-1128.02],[50.49,-1110],[57.54,-1093.61],[62.6,-1081.63],[71.91,-1060.86],[73.11,-1056.61],[74.13,-1043.24],[83.62,-1044.47],[91.11,-1051.32],[84.9,-1058.22],[82.73,-1058.19],[71.28,-1084.48],[66.96,-1091.94],[48.79,-1132.674]],0,'#b80000')
  path([[81.65,-1047.58],[107.25,-1070.63],[112.75,-1072.37]],6.81,'#b80000')
  path([[93.96,-1130],[95.23,-1122.67],[106.84,-1089.84],[112.75,-1072.37]],6.42,'#ba0000')
  for(let [x,z,X,Z,width] of walks){
   let l=Math.hypot(X-x,Z-z),dx=(X-x)/l,dz=(Z-z)/l
-  let d=width+2.298
+  let d=width+.45
   path([[x,z],[X,Z],[X-dz*d,Z+dx*d],[x-dz*d,z+dx*d]],0,'#b80000')
  }
  path([[97.79,-827.82],[104.86,-828.4],[107.24,-812.93],[109.19,-811.48],[109.31,-808.19],[113.67,-795.072],[99.52,-794.74],[98.627,-817.58]],0,'#b80000')
@@ -60,6 +77,9 @@ function parcels(g,w,h){
   g.lineWidth=q.type==='trunk'?8.41:q.type==='track'?2.774:q.type==='residential'?3.06:1.885
   g.stroke()
  }
+ streetSurfaces(g,'#000000',inks.gravel)
+ path(roads[47].pts)
+ g.lineWidth=3.45;g.strokeStyle=inks.gravel;g.stroke()
 }
 const noise=texture(canvas(256,256,(g,w,h)=>grain(g,w,h,152,125)),true,false)
 export function terrain(scene){
@@ -80,7 +100,8 @@ export function terrain(scene){
   }
   vec2 offset=p-vec2(-68.59,-985.895);
   vec2 lane=mat2(.83265,-.5538,.5538,.83265)*offset;
-  if(abs(lane.y)<2.684&&abs(lane.x)>5.665&&lane.x> -15.95&&lane.x<18.93)discard;
+  if(abs(lane.y)<2.69&&abs(lane.x)>5.665&&lane.x> -15.95&&lane.x<18.93)discard;
+  ${stairCut}
   vec2 mapuv=(p-vec2(-10.,-935.))*vec2(1.,-1.)/1070.+.5;
   float fade=1.-smoothstep(.475,.499,max(abs(mapuv.x-.5),abs(mapuv.y-.5)));
   vec3 roadway=texture2D(mask,mapuv).rgb*fade;
@@ -121,18 +142,30 @@ export function terrain(scene){
  let sequence=[];
  for(let d=-2200;d<=2200;){sequence.push(d);d+=d < -600||d>=600?80:d < -360||d>=360?15:5}
  const n=sequence.length;
- let pos=[],idx=[]
+ let pos=[]
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
  let x=sequence[i]+50,z=sequence[j]-950;pos.push(x,terrainY(x,z)-.022,z)
- if(i&&j){let o=j*n+i;idx.push(o-n-1,o-1,o,o-n-1,o,o-n)}
  }
- let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
  let terrain=new T.Group();
  for(let j=0;j<n-1;j+=24)for(let i=0;i<n-1;i+=24){
- let ix=[],vs=[];
+ let ix=[],vs=[],ids=new Map()
+ const id=(x,z)=>{
+  const key=x*10000+z
+  if(!ids.has(key)){
+   ids.set(key,vs.length/3)
+   vs.push(x,meshHeight(x,z)-.022,z)
+  }
+  return ids.get(key)
+ }
  for(let b=j;b<Math.min(n,j+25);b++)for(let a=i;a<Math.min(i+25,n);a++){
- let k=b*n+a;vs.push(pos[k*3],pos[k*3+1],pos[k*3+2]);
- if(a>i&&b>j){let o=vs.length/3-1,w=Math.min(n-i,25);ix.push(o-w-1,o-1,o,o-w-1,o,o-w)}
+ const k=(b*n+a)*3
+ ids.set(pos[k]*10000+pos[k+2],vs.length/3)
+ vs.push(pos[k],pos[k+1],pos[k+2])
+ }
+ const w=Math.min(n-i,25)
+ for(let b=j+1;b<Math.min(n,j+25);b++)for(let a=i+1;a<Math.min(i+25,n);a++){
+  const o=(b-j)*w+a-i,k=(o-w-1)*3
+  if(!reliefCell(vs[k],vs[k+2],id,ix))ix.push(o-w-1,o-1,o,o-w-1,o,o-w)
  }
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(ix);g.computeVertexNormals()
  let mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;terrain.add(mesh)

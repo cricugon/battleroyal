@@ -1,4 +1,6 @@
 import walks from './geo/sidewalks.json'
+import streetTrees from './geo/streetTrees.json'
+import {containers,glassBins,containerSolids} from './shared/containers.js'
 import {frame,face,tint,lod,chunk,addTex,grain,blob} from './geometry.js'
 import {dist,meshHeight,solid,prng,ground,blocked} from './world.js'
 import {shade} from './surfaces.js'
@@ -25,6 +27,62 @@ function walk(x,z,X,Z,width,yellow,gate){
   if(j>0)face([P(a,edge,.09),P(a,width,.087),P(a+.009,width,.087),P(a+.009,edge,.09)],0x655e54)
  }
 }
+function treeWells(){
+ // Align each lip with the local kerb, including the slope along the street.
+ for(const [x,z,,,angle] of streetTrees){
+  if(angle===undefined)continue
+  chunk(x,z)
+  const {pt}=frame(x,0,z,Math.cos(angle),Math.sin(angle))
+  const ring=(r,h)=>[[-r,-r],[-r,r],[r,r],[r,-r]].map(([u,v])=>{
+   const [X,,Z]=pt(u,0,v)
+   return [X,meshHeight(X,Z)+h-.023*v,Z]
+  })
+  const soil=ring(.228,.116),lip=ring(.278,.132),edge=ring(.278,.064)
+  face(soil,0x624a35,'old',[0,0,0,.32,.32,.32,.32,0])
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   face([soil[i],soil[j],lip[j],lip[i]],0xc3b7a3)
+   face([lip[i],lip[j],edge[j],edge[i]],0x877970)
+  }
+ }
+}
+function recycling(){
+ for(const [x,z,r] of containerSolids())solid(x,z,r)
+ for(const [x,z] of glassBins){
+  chunk(x,z)
+  const {rod,plane}=frame(x,meshHeight(x,z),z,-.8494,.52775)
+  const green=0x48835a
+  rod(0,-.076,0,0,.91,0,.786,green,16,.763)
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/12,b=a+Math.PI/12
+   rod(0,.91+.84*Math.sin(a),0,0,.91+.84*Math.sin(b),0,.763*Math.cos(a),green,16,.763*Math.cos(b))
+  }
+  for(const s of [-1,1]){
+   rod(0,1.262,s*.676,0,1.295,s*.743,.153,0x2d3b31,14)
+   rod(s*.692,1.262,0,s*.752,1.295,0,.146,0x27342b,14)
+   plane(0,.713,s*.773,.292,.36,0xe0e1c4)
+  }
+  rod(0,1.74,0,0,1.86,0,.044,iron)
+ }
+ for(const [x,z,rot,c,w,h] of containers){
+  chunk(x,z)
+  const {box,rod}=frame(x,meshHeight(x,z),z,Math.cos(rot),Math.sin(rot))
+  const d=w<1?.63:.9,trim=tint(c,.73)
+  box(0,h/2+.033,0,w-.047,h-.226,d-.029,c)
+  box(0,h-.056,0,w,.114,d,trim)
+  box(0,h-.012,0,w-.055,.062,d-.062,c)
+  for(const s of [-1,1]){
+   for(const v of [-1,1])rod(s*w*.33,.092,v*d*.36,s*w*.42,.092,v*d*.36,.093,iron,7)
+   box(s*w*.429,h/2+.05,d*.49,.04,h-.24,.031,trim)
+   rod(s*w*.455,h-.23,-d*.39,s*w*.455,h+.063,-d*.39,.024,iron,5)
+  }
+  rod(-w*.455,h+.063,-d*.39,w*.455,h+.063,-d*.39,.024,iron,5)
+  if(h>1.3){
+   box(0,h-.21,d*.5,w*.66,.14,.037,trim)
+   box(0,h-.215,d*.527,w*.601,.074,.022,0x292925)
+  }
+ }
+}
 function hump(x,z,w){
  chunk(x,z)
  const dx=.913302,dz=-.40728,n=Math.ceil(w/.249),step=w/n
@@ -46,6 +104,8 @@ function hump(x,z,w){
 }
 export function avenues(scene,bench,lamp){
  for(let q of walks)walk(...q)
+ treeWells()
+ recycling()
  hump(75.16,-1062.21,4.782);hump(52.95,-1111.57,5.02)
  const lampAt=(x,z)=>{chunk(x,z);lamp(x,z,meshHeight(x,z)+.066,3.555)}
  for(let [x,z] of [[51.86,-1124.37],[55.76,-1115.69],[58.97,-1108.35],[63.42,-1098.39]])lampAt(x,z)

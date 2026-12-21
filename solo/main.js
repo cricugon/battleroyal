@@ -2,8 +2,9 @@ import {createTraffic} from './traffic.js'
 import {ready as texturesReady} from '../surfaces.js'
 import {approach,underfoot,passable} from '../underpass.js';
 import * as T from 'three';
-import {ground,dist,clamp,mix,blocked,places,freePosition} from '../world.js';
+import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from '../world.js';
 import {start} from '../preview.js';
+import {viewpoint} from '../shared/views.js'
 import {solids} from '../geometry.js';
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,mag,foot,ambience} from '../sound.js';
@@ -14,11 +15,21 @@ const sceneCanvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
 const speedScale=()=>Number(by('sens').value)*.000205
 const sleepFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+// Check the destination on its own level, even when jumping from below
+// the bridge to the road above it. The map grid cannot resolve the rails.
+const allowed=(x,z)=>passable({tunnel:approach(x,z)},x,z)
+const freePosition=(x,z,map)=>findPosition(x,z,map,allowed)
 async function game(){
  await document.fonts.ready
  await sleepFrame();await sleepFrame();
  await texturesReady()
  const core=start(createTraffic,true),{camera,renderer,player:p,traffic,spawn,scene}=core;
+ const params=new URLSearchParams(location.search)
+ const view=viewpoint(params.get('vista'),params.get('lado'))
+ if(view){
+  const [x,z]=freePosition(view.x,view.z)
+  Object.assign(p,{x,z,tunnel:approach(x,z),yaw:view.yaw,pitch:0})
+ }
  const keys=new Set()
  let mode='initial',running=false,wasPlaying=false,lockFallback=false,locked=false,didRun=false
  let bullets=12,reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,elevation=0,vy=0,speedX=0,speedZ=0,lastShot=-1000,trigger=false,ads=false,hidden=false,time=0,nextStep=0

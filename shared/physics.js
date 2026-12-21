@@ -1,8 +1,16 @@
-import {blocked,barrier,solid,ground,meshHeight,houses} from '../world.js'
-import {approach,underfoot,passable,x0,z0,uv,road} from './tunnel.js'
+import {blocked,barrier,solid,ground,terrainY,meshHeight,houses,groveTrees,dist} from '../world.js'
+import {fenceSegments} from './enclosures.js'
+import {containerSolids} from './containers.js'
+import {guardrailSegments} from './guardrail.js'
+import {forecourtSteps} from './forecourt.js'
+import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
+import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight} from './tunnel.js'
+import {churchPanels} from '../churchGround.js'
 import {inBounds} from './perimeter.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
+import cubillico from '../geo/cubillico.json'
+import streetLamps from '../geo/streetLamps.json'
 
 const PLAYER_RADIUS=.328
 export function canMove(p,x,z){
@@ -76,14 +84,24 @@ export function installObstacles(){
   installed=true
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
-  for(const [x,z,r,h,R] of obstacles.circles){
+  const lamps=streetLamps.map(([x,z])=>[x,z,.1,3.45,.054])
+  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
-  for(const [x,z,X,Z,r,h] of obstacles.segments){
+  for(const [x,z] of groveTrees){
+    if(dist(x,z,0,-936)>=380)continue
+    solid(x,z,.15)
+    index({stamp:0,x,z,r:.12,top:ground(x,z)+3},x-.12,z-.12,x+.12,z+.12)
+  }
+  for(const [x,z,X,Z,r,h] of [...obstacles.segments,...cubillico.walls,...stopWalls,...fenceSegments(),...guardrailSegments()]){
     barrier([x,z],[X,Z],r)
     wall(x,z,X,Z,r,h)
   }
+  quad(...stopRoof(meshHeight(...stop)).flat())
+  forecourtSteps(meshHeight,points=>quad(...points.flat()))
+  tunnelPanels(points=>quad(...points.flat()))
+  churchPanels(points=>quad(...points.flat()),terrainY)
   // Coordinates stored in cm with three or four (x,y,z) vertices per face.
   for(const face of obstacles.mesh){
     const p=face.map(v=>v*.01)
@@ -130,8 +148,10 @@ function intersect(o,x,y,z,dx,dy,dz){
 function buried(x,y,z){
   if(Math.abs(x-x0)<22&&Math.abs(z-z0)<22){
     const [u,v]=uv(x,z)
-    if(Math.abs(v)<2.69&&u> -16&&u<19&&(Math.abs(u)>5.7||y<23.612))
+    if(stairHeight(u,v)!==null)return false // exact stair panels are indexed
+    if(Math.abs(v)<2.69&&u> -16&&u<19&&(Math.abs(u)>5.7||y<soffit(u,v)))
       return y<road(u,v)
+    return y<meshHeight(x,z)-.022
   }
   return y<ground(x,z)
 }

@@ -1,6 +1,8 @@
 import {barNuevo} from './barnuevo.js'
 import {avenues} from './avenida.js'
 import {enclosures} from './walls.js'
+import {cubillico} from './cubillico.js'
+import {busStop} from './parada.js'
 import {sports} from './sports.js'
 import {buildSchool} from './school.js'
 import {library} from './library.js'
@@ -11,7 +13,8 @@ import {plant,grove} from './foliage.js'
 import {overhead} from './exteriors.js'
 import {treeBed,drain,details} from './streetprops.js'
 import {tunnelGeometry} from './underpass.js';
-import {dist,blocked,ground,solid,roads,trees,rand,pick,grounds,closestRoad} from './world.js'
+import {dist,blocked,ground,solid,roads,plazaTrees,rand} from './world.js'
+import streetLamps from './geo/streetLamps.json'
 import {face,chunk,frame,tube,flush,lod,blob,tint} from './geometry.js'
 import {lamp} from './buildings.js'
 const metal=0x304045,wood=0x985032;
@@ -29,11 +32,7 @@ function bench(x,z,dx,dz,stone=false){
 }
 export function scenery(scene){
  chunk(-40,-885)
- for(let j=0;j<11;j++){
- let [x,z,r]=trees[j]
- if(j===5)x-=2.1;if(j===0)x+=.5;
- if(j===6)x+=1.17;
- if(j===7||j===8||j===9)continue;
+ for(const [x,z,r,j] of plazaTrees){
  plant(scene,x,ground(x,z),z,r,j);solid(x,z,j===0?.44:.167);treeBed(x,z,j===0)
  }
  bench(-28.36,-893.1,.718,.696)
@@ -46,22 +45,21 @@ export function scenery(scene){
  }
  enclosures();avenues(scene,bench,lamp);details();highway()
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();tunnelGeometry()
+ // The road lamps are fixed so an edit to a house cannot move a pole
+ // or leave a stale collision on the server.
+ for(const [x,z] of streetLamps){chunk(x,z);lamp(x,z)}
  for(let r of roads){
- if(r.type!=='residential'&&r.type!=='trunk')continue;
- let D=0,holes=14,wire=7
+ if(r.type!=='residential')continue
+ let holes=14,wire=7
  for(let j=1;j<r.pts.length;j++){
  let [x,z]=r.pts[j-1],[X,Z]=r.pts[j],len=dist(x,z,X,Z),dx=(X-x)/len,dz=(Z-z)/len;
  if(len<.1)continue;
  for(let q=0;q<len;q+=2.9){
  let a=x+dx*q,b=z+dz*q;
  if(dist(a,b,-68.59,-985.89)<19||Math.abs(a)>440||Math.abs(b+914)>496)continue;
- let step=Math.min(2.9,len-q);D+=step;wire+=step;holes+=step;chunk(a,b);
+ let step=Math.min(2.9,len-q);wire+=step;holes+=step;chunk(a,b);
  if(r.name==='Avenida del Ayuntamiento'&&b< -1048)continue
- if(D>29&&dist(a,b,-40,-884)>32){
- lod(1);let sign=rand()<.5?1:-1,l=r.type==='trunk'?5.24:3.47,px=a-sign*dz*l,pz=b+sign*dx*l;
- if(!blocked(px,pz,.31)&&closestRoad(px,pz).d>l-.73){lamp(px,pz);D=0}
- }
- if(r.type==='trunk'||dist(a,b,-40,-884)<20)continue
+ if(dist(a,b,-40,-884)<20)continue
  if(holes>31){
    drain(a+.831*dz,b-.831*dx);holes=0
  }
@@ -76,5 +74,6 @@ export function scenery(scene){
  }
  }
  }
+ cubillico();busStop()
  flush(scene);grove(scene);flush(scene)
 }

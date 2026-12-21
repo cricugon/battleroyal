@@ -40,6 +40,18 @@ addTex('stone',512,512,(g,w,h)=>{
  }}
  for(let j=0;j<40000;j++){g.fillStyle=j%2?'#36220b12':'#fff2';g.fillRect(r()*w,r()*h,r()*6,r()*2)}
 })
+// The garage doors use this material before the walls are built.
+addTex('sheetMetal',512,512,(g,w,h)=>{
+ grain(g,w,h,28,229)
+ for(let k=0;k<16;k++){
+  let x=k*32
+  g.fillStyle='#211c1544';g.fillRect(x,0,9,h)
+  g.fillStyle='#1f18164f';g.fillRect(x,0,4,h)
+  g.fillStyle='#ffffff90';g.fillRect(x+10,0,3,h)
+ }
+ let f=g.createLinearGradient(0,0,0,h);f.addColorStop(0,'#fff0');f.addColorStop(.83,'#46261106');f.addColorStop(1,'#3624196a')
+ g.fillStyle=f;g.fillRect(0,0,w,h)
+})
 class Batch{
  constructor(){this.pos=[];this.col=[];this.uv=[];this.idx=[]}
  face(pts,c,uv){let i=this.pos.length/3,flat=c.corners?null:colour(c);

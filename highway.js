@@ -1,11 +1,7 @@
-import {roads,ground,solid,dist,blocked} from './world.js'
+import {ground,solid,blocked,meshHeight,barrier} from './world.js'
+import {guardrailSegments,highwayPoint} from './shared/guardrail.js'
+import {uv as tunnelUV} from './shared/tunnel.js'
 import {addTex,frame,face,chunk} from './geometry.js'
-// Sample the two triangles within the 5 m terrain grid for thin surface details.
-function h(x,z){
- let u=Math.floor(x/5)*5,v=Math.floor(z/5)*5,tx=(x-u)/5,tz=(z-v)/5
- let A=ground(u,v),B=ground(u+5,v),C=ground(u,v+5),D=ground(u+5,v+5)
- return tx<tz?A*(1-tz)+C*(tz-tx)+D*tx:A*(1-tx)+B*(tx-tz)+D*tz
-}
 function sign(x,z,dx,dz){
  const u=x+dz*4.86,v=z-dx*4.86
  if(blocked(u,v,.6))return
@@ -25,27 +21,71 @@ export function highway(){
  g.textAlign='center';g.fillStyle='#222124';g.font='800 95px Barlow, sans-serif';g.fillText('ROBLEDO',256,122,432)
  })
  sign(61,-1169,-.567,.824);sign(-284.5,-817.49,.929,-.371)
- let routes=roads.filter(r=>r.type==='trunk')
- let accum=0
- const mouth=roads.filter(q=>q.type==='residential').flatMap(q=>[q.pts[0],q.pts.at(-1)])
- for(let r of routes)for(let i=1;i<r.pts.length;i++){
- const [x,z]=r.pts[i-1],[X,Z]=r.pts[i],len=dist(x,z,X,Z),dx=(X-x)/len,dz=(Z-z)/len
- const pt=(s,d)=>{
- const a=x+s*dx-dz*d,b=z+s*dz+dx*d
- return [a,h(a,b)+.004,b]
+ markings()
+ guardrails()
+}
+
+function markings(){
+ const paint=(s,d)=>{
+  const [x,z]=highwayPoint(s,d)
+  return [x,meshHeight(x,z)+.004,z]
  }
- for(let s=0;s<len;s+=.71){
- const t=Math.min(len,s+.71),a=x+s*dx,b=z+s*dz
- if(a>314||a< -315||b< -1235||b> -601)continue
- chunk(a,b,4)
- for(let side of [-1,0,1]){
- if(!side&&(accum+s)%7.1>3.52)continue
- let d=side*3.632,C=a-d*dz,D=b+d*dx
- if(mouth.some(([u,v])=>dist(u,v,C,D)<4.875))continue
- const w=.074
- face([pt(s,d-w),pt(s,d+w),pt(t,d+w),pt(t,d-w)],0xe5e1d3,'old',[0,0,0,.052,.48,.052,.48,0])
+ const ink=0xeeeae0
+ function strip(s,t,d,w=.074){
+  face([paint(s,d-w),paint(s,d+w),paint(t,d+w),paint(t,d-w)],ink,'old',[0,0,0,.05,.35,.05,.35,0])
  }
+ // The broken edge lines continue around the lay-bys and entrances.
+ const left=[[-239,-174],[-147,-66],[18,39],[92,138],[199,235],[275,290]]
+ const right=[[-96,-70],[122,148],[277,292]]
+ const opening=(s,spans)=>spans.some(([a,b])=>s>=a&&s<b)
+ for(let s=-300;s<312;s+=.5){
+  chunk(...highwayPoint(s,0),4)
+  const t=s+.5
+  const dash=(s+300)%2<1
+  if(dash||!opening(s,left))strip(s,t,-3.63)
+  if(dash||!opening(s,right))strip(s,t,3.63)
+  if(s< -82){
+   if((s+300)%10<4)strip(s,t,0)
+  }else if(s<5){
+   strip(s,t,.105)
+   if((s+82)%7<3.5)strip(s,t,-.105)
+  }else if(!(s>=122&&s<148||s>=196&&s<220)||s%8<3.5)strip(s,t,0)
  }
- accum+=len
+ // Return arrows on the north approach curve towards the travel lane.
+ for(const s of [-260,-188,-139,-115]){
+  chunk(...highwayPoint(s,0),4)
+  const point=(t,w)=>paint(s+t,.24+.53*(t/4)**2+w)
+  for(let j=0;j<8;j++){
+   const a=j*.45,b=a+.45
+   face([point(a,-.08),point(a,.08),point(b,.08),point(b,-.08)],ink)
+  }
+  face([point(3.35,-.32),point(3.35,.32),point(4.55,0)],ink)
+ }
+}
+
+function guardrails(){
+ const metal=0x9ca6aa,posts=new Set()
+ const section=[[-.31,0],[-.26,.057],[-.17,0],[-.065,.057],[0,0]]
+ for(const [x,z,X,Z,r,height] of guardrailSegments()){
+  barrier([x,z],[X,Z],r)
+  chunk(x,z,4)
+  const len=Math.hypot(X-x,Z-z),dx=(X-x)/len,dz=(Z-z)/len
+  const {box,pt}=frame(x,0,z,dx,dz)
+  const y=meshHeight(x,z),Y=meshHeight(X,Z)
+  // The ridged galvanized section follows the grade between its posts.
+  for(let i=1;i<section.length;i++){
+   const [a,d]=section[i-1],[b,D]=section[i]
+   const A=height+a,B=height+b
+   face([pt(0,y+A,d),pt(len,Y+A,d),pt(len,Y+B,D),pt(0,y+B,D)],i%2?0xbcc5c7:0x909a9e)
+  }
+  for(const [a,b,t,h] of [[x,z,0,y],[X,Z,len,Y]]){
+   const key=a+','+b
+   if(posts.has(key))continue
+   posts.add(key)
+   const [u,v]=tunnelUV(a,b)
+   if(Math.abs(Math.abs(u)-5.7)<.01&&Math.abs(Math.abs(v)-3.6)<.01)continue
+   box(t,h+.34,-.065,.102,.94,.096,metal)
+   box(t,h+.63,.062,.105,.112,.024,0xf5f2d9)
+  }
  }
 }

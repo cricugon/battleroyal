@@ -1,61 +1,20 @@
-import {allFences} from '../walls.js'
-import lots from '../geo/lots.json'
-import {garden} from '../libraryGround.js'
-import {schoolParcel} from '../schoolGround.js'
-import {football,tennis,court} from '../sportsGround.js'
-import {underfoot} from '../underpass.js';
-import {houses,squares,grounds,roads,ground,places,trees,dist,street} from '../world.js'
+import {underfoot} from '../underpass.js'
+import {places,dist,street} from '../world.js'
+import {path,dot,pois,pins,streetMap,streetLabels} from '../streetMap.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI,tau=2*pi
 const marker=([x,z])=>[590+(x+34)*1.69,510+(z+917)*1.69]
-function path(g,points,fill,stroke,width=1,loop=true){
- g.beginPath();for(let [x,z] of points)g.lineTo(x,z)
- if(loop)g.closePath()
- if(fill){g.fillStyle=fill;g.fill()}
- if(stroke){g.lineWidth=width;g.strokeStyle=stroke;g.stroke()}
-}
-function dot(g,x,z,r,c,border,width=2){
- g.beginPath();g.arc(x,z,r,0,tau);g.fillStyle=c;g.fill()
- if(border){g.lineWidth=width;g.strokeStyle=border;g.stroke()}
-}
-function layout(g,x,z,size,scale,big){
- g.lineJoin=g.lineCap='round'
- for(let k of grounds){
- if(['grassland','park','cemetery','pitch','tennis','soccer','swimming','bullfighting'].includes(k.type))
- path(g,k.pts,k.type==='swimming'?'#5595a8':k.type==='bullfighting'?'#b99058':'#4a7763')
- }
- const near=(a,b)=>Math.abs(a-x)<size+42&&Math.abs(b-z)<size+42
- for(let q of lots)if(near(...q.pts[0]))path(g,q.pts,({grass:'#455d52',dirt:'#5b5650',concrete:'#525b5f',gravel:'#525651'})[q.type])
- for(let q of allFences)if(near(...q.pts[0]))path(g,q.pts,null,q.type==='gate'?'#d4b68e':'#8c8a7f',q.type==='gate'?.88:.535,false)
- path(g,garden,'#4e745d','#a7aa8e',.725)
- path(g,schoolParcel,'#9b795a','#d2b88a',.787)
- for(let [pitch,color] of [[football,'#578255'],[tennis,'#808bab'],[court,'#b57762']]){
-    let {x:X,z:Z,dx,dz,L,W}=pitch
-    if(!near(X,Z))continue
-    let pt=(a,b)=>[X+dx*a-dz*b,Z+dz*a+dx*b]
-    path(g,[pt(-L,-W),pt(-L,W),pt(L,W),pt(L,-W)],color,'#a2ac94',.667)
-    path(g,[pt(0,W),pt(0,-W)],null,'#dcdac3',.583,false)
- }
- for(let [a,b,r] of trees)if(Math.abs(a-x)<size&&Math.abs(b-z)<size)dot(g,a,b,r*1.12,'#517461')
- for(let h of houses)if(Math.abs(h.ctr[0]-x)<size+25&&Math.abs(h.ctr[1]-z)<size+25)path(g,h.pts,'#676e70','#343d43',.92)
- for(let s of squares)path(g,s.pts,'#dcd7c6')
- for(let r of roads){
- let n=r.type==='trunk'?9.5:r.type==='residential'?5.2:3.3
- path(g,r.pts,null,n===9.5?'#edaf54':n===5.2?'#e1ddce':'#a6a99f',n,false)
- }
-}
 function arrow(g,x,z,yaw,r){
  g.save();g.translate(x,z);g.rotate(-yaw);g.shadowColor='#17232e';g.shadowBlur=6;
  path(g,[[0,-r],[r*.735,r*.75],[0,r*.37],[-r*.735,r*.75]],'#ffca42','#16232d',r*.231)
  g.shadowBlur=0;g.strokeStyle='white';g.lineWidth=r*.099;g.stroke()
  g.restore()
 }
-const pois=[[-42.1,-898,'★'],[108,-1031,'✝'],[-165,-965,'◉'],[-120,-1031,'≈'],[13,-956,'+'],[-144,-871,'+']]
 function miniMap(p){
  let g=by('mini').getContext('2d'),n=208,r=96,s=n/r
  g.fillStyle='#374449';g.fillRect(0,0,416,416)
  g.save();g.translate(n,n);g.rotate(p.yaw);g.scale(s,s);g.translate(-p.x,-p.z)
- layout(g,p.x,p.z,r,s,false)
+ streetMap(g,p.x,p.z,r)
  g.restore()
  for(let [x,z,token] of pois){
  let u=x-p.x,v=z-p.z,ds=Math.hypot(u,v)
@@ -93,19 +52,20 @@ export function attachHUD(player,jump){
  }
  large.addEventListener('click',e=>{
  let r=large.getBoundingClientRect(),x=(e.clientX-r.left)*1180/r.width,z=(e.clientY-r.top)*1020/r.height
- let n=-1,near=31;places.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
+ let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  if(n!==-1)jump(n)
  else jump(-1,(x-590)/1.69-34,(z-510)/1.69-917)
  })
  function showMap(){
  let g=mctx;g.fillStyle='#334149';g.fillRect(0,0,1180,1020)
  g.save();g.translate(...marker([0,0]));g.scale(1.69,1.69)
- layout(g,-34,-917,500,1.69,true)
+ streetMap(g,-34,-917,500)
  g.restore()
+ streetLabels(g,marker,player)
  g.strokeStyle='#fffd';g.lineWidth=2;g.fillStyle='#fff';g.textAlign='center';g.font='30px Cond';g.fillText('N',1122,57)
  path(g,[[1122,69],[1135,113],[1122,101],[1109,113]],'#fcfcf8')
  g.lineWidth=3;g.strokeStyle='#fefefa';g.strokeRect(40,970,169,4);g.font='21px Barlow';g.fillText('100 m',125,956)
- for(let [i,p] of places.entries()){
+ for(let [i,p] of pins.entries()){
  let [x,z]=marker(p)
  dot(g,x,z,i>=11?19:22,'#15222d','#ffcb49',3)
  g.fillStyle='#ffdf77';g.font=(i>=11?'24':'28')+'px Cond';g.fillText(i+1,x,z+9)

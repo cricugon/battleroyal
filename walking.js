@@ -1,5 +1,6 @@
 import walks from './geo/sidewalks.json'
 import {schoolParcel} from './schoolGround.js'
+import {forecourtRise} from './shared/forecourt.js'
 import {clamp,meshHeight,ground,mix} from './world.js'
 // Only the raised strips define a kerb, including the dropped entrances.
 // Store short lists for a 12 m neighbourhood for foot traffic and the camera.
@@ -17,6 +18,8 @@ for(let [x,z,u,v,width,,gate] of [...walks,[...A,...F,1.344,1,2],[...F,...E,1.21
 }
 export function walkingY(x,z){
  const strips=bins.get(cell(x)*1e4+cell(z)),natural=ground(x,z)
+ const rise=forecourtRise(x,z)
+ if(rise)return meshHeight(x,z)+.017+rise
  if(!strips)return natural
  let offset=0
  for(let w of strips){

@@ -1,0 +1,49 @@
+import {roads} from '../world.js'
+import {pt} from './tunnel.js'
+
+// N-322 towards Jaén. Distances along the mapped centreline are measured
+// from the bridge over Calle Mayor. Positive offsets face the fields.
+const axis=[...roads[29].pts.slice(5),...roads[59].pts.slice(1,13)]
+const stations=[-300.2],normals=[]
+for(let i=1;i<axis.length;i++){
+ const [x,z]=axis[i-1],[a,b]=axis[i],length=Math.hypot(a-x,b-z)
+ stations.push(stations[i-1]+length)
+ normals.push([(z-b)/length,(a-x)/length])
+}
+// Miter the offsets so the paint and rails also join on the bends.
+const offsets=axis.map((_,i)=>{
+ const [x,z]=normals[i-1]??normals[0],[a,b]=normals[i]??normals.at(-1)
+ const scale=1/(1+x*a+z*b)
+ return [(x+a)*scale,(z+b)*scale]
+})
+export function highwayPoint(s,d){
+ let i=1
+ while(i<stations.length-1&&stations[i]<s)i++
+ const t=(s-stations[i-1])/(stations[i]-stations[i-1])
+ const coord=k=>(axis[i-1][k]+offsets[i-1][k]*d)*(1-t)+(axis[i][k]+offsets[i][k]*d)*t
+ return [coord(0),coord(1)]
+}
+
+// Estimated limits from the aerial view and road views. Leave the field
+// entrances, sports grounds, footpaths and the separate bridge rails open.
+const runs=[
+ [-255,-153,4.96],
+ [-66,-3.45,4.98,-1],[4.4,102,4.98,1],
+ [-10.4,-3.75,-4.54,-1],[3.36,13.2,-4.54,1]
+]
+export function* guardrailSegments(){
+ for(const [a,b,d,bridge] of runs){
+  const count=Math.ceil((b-a)/3.8)
+  let prev
+  for(let i=0;i<=count;i++){
+   let p=highwayPoint(a+(b-a)*i/count,d)
+   if(bridge===-1&&i===count||bridge===1&&i===0){
+    const [x,,z]=pt(-Math.sign(d)*5.7,0,bridge*3.6)
+    p=[x,z]
+   }
+   // Orient the reflective face of the steel beam towards the traffic.
+   if(prev)yield d>0?[...p,...prev,.091,.8]:[...prev,...p,.091,.8]
+   prev=p
+  }
+ }
+}

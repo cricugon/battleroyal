@@ -1,0 +1,43 @@
+# Recorrer Robledo, Albacete
+
+En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También se puede abrir directamente `public/recorrido.html` después de ejecutar `npm run build`. El archivo de la raíz es la plantilla de compilación.
+
+1. Pulsa un punto o elige una calle en el desplegable. Acerca el plano para distinguir aceras, cerramientos y árboles.
+2. Selecciona **Izquierda**, **De frente** o **Derecha**. Los dos giros laterales son de 57°. La flecha roja indica el rumbo.
+3. Abre **Ver este punto en el juego** y **Comparar en Street View**. Ambas vistas parten de las mismas coordenadas y rumbo. La cámara del juego se desplaza al espacio transitable más próximo si hay un obstáculo. Google puede elegir una panorámica cercana.
+4. Usa **Enlace a esta vista** para guardar la ubicación y el sentido. Por ejemplo, `/recorrido.html#solar/frente` lleva al solar de Mayor. Para entrar directamente al juego usa `/individual.html?vista=solar&lado=frente`. Estos saltos solo afectan al modo individual.
+
+## Lugares destacados
+
+| Vista | Qué comparar a pie de calle |
+|---|---|
+| [Plaza Mayor](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7578876,-2.4504761&heading=3) | Balcones, reloj y soportes de las banderas del Ayuntamiento |
+| [Huertas](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.757955,-2.451783&heading=141) | Escalera, barandilla, fachada de la farmacia y acceso al consultorio |
+| [Solar de Mayor](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.756982,-2.4487231&heading=275) | Vallado de obra, restos de piedra, árboles y acera ajedrezada |
+| [Parada de la N-322](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7594685,-2.4502761&heading=141) | Marquesina, contenedores, cargador y plazas de aparcamiento |
+| [Callejón de la avenida](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7595586,-2.4491258&heading=245) | Abertura entre las casas, zócalos y rebaje de la acera |
+| [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
+| [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
+
+## Cobertura y límites
+
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras siete vistas destacadas. Se revisaron dos direcciones laterales por punto con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+
+Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
+
+Las tomas pueden tener fechas diferentes. En [la salida de Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573784,-2.4472967&heading=73), por ejemplo, se ha representado el hueco con malla baja que aparece en una de las vistas. Otras muestran más mampostería en pie. No se ha podido confirmar qué imagen es la más reciente. Las alturas, materiales, especies, acabados y algunos límites siguen siendo aproximaciones. Google Earth se ofrece como enlace de consulta. No se pudo cotejar el modelo 3D interactivo de Earth.
+
+## Fuentes
+
+- La red viaria parte de [OpenStreetMap](https://www.openstreetmap.org/#map=17/38.7580/-2.4504), © [sus colaboradores](https://www.openstreetmap.org/copyright), ODbL. Las parcelas y plantas proceden de la [Dirección General del Catastro](https://www.catastro.hacienda.gob.es/).
+- El relieve y la vegetación se contrastaron con [ortofotografía PNOA](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities) y [modelos de superficie](https://wcs-mds.idee.es/mds?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities) del IGN. Datos adaptados de MDT05, PNOA-MA y PNOA-LiDAR © Instituto Geográfico Nacional, CC BY 4.0.
+- Del [POM de Robledo](https://robledo.es/pom-2023/) se consultaron los planos de [red viaria y espacios libres](https://robledo.es/wp-content/uploads/2024/04/PI-07-RED-VIARIA-Y-ESPACIOS-LIBRES.pdf), [alturas](https://robledo.es/wp-content/uploads/2024/04/PI-14.1_ALTURAS-DE-LA-EDIFICACION.pdf) y el [catálogo de bienes protegidos](https://robledo.es/wp-content/uploads/2024/04/VII_CATALOGO-DE-BIENES-Y-ESPACIOS-PROTEGIDOS.pdf#page=31).
+- Las fotografías de calle sirven de referencia visual. El juego y el plano no incorporan imágenes de Google ni necesitan claves externas. Solo se requiere conexión para abrir las vistas externas o jugar en línea.
+
+## Mantenimiento
+
+Cada registro de `geo/recorrido.json` contiene identificador, coordenadas locales X y Z en metros, rumbo desde el norte en grados, latitud y longitud WGS84 y, opcionalmente, un nombre destacado. X crece hacia el este y Z hacia el sur. `shared/views.js` convierte el rumbo en el giro de la cámara.
+
+Los nombres se ajustan en `streetNames.js` y las superficies en `geo/roadSurface.json`. Las aceras se definen en `geo/sidewalks.json`, los árboles en `geo/streetTrees.json` y las farolas en `geo/streetLamps.json`. El juego y el servidor comparten los cerramientos de `geo/fences.json` y `shared/enclosures.js`.
+
+Tras cambiar obstáculos, ejecuta `node tools/mapa.cjs --write` para regenerar `geo/closed.json`. Con `node tools/mapa.cjs` puedes comprobar que coincide con las zonas accesibles desde la plaza. Ejecuta `npm test` para compilar y verificar las rutas, los puntos de aparición y las reglas multijugador. El [README](README.md) explica cómo incluir las pruebas con una base temporal de MongoDB.

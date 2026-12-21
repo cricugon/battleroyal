@@ -1,0 +1,25 @@
+// [east, south, rotation, colour, width, lid height] in the street, outside the kerb.
+export const containers=[
+ [113.16,-761.61,-1.855,0x55714a,.61,1.04],
+ [112.86,-762.66,-1.855,0xe5bc39,1.36,1.45],
+ [112.45,-764.07,-1.855,0x37589f,1.36,1.45],
+ [103.71,-1072.69,-.74,0x6a8555,1.16,1.22],
+ [104.45,-1073.36,-.74,0x559054,.63,1.13],
+ [105.31,-1074.14,-.74,0x637448,1.16,1.22],
+ [-21.39,-1034.65,2.586,0xd3ab32,1.36,1.45],
+ [-20.12,-1035.44,2.586,0x305b99,1.36,1.45],
+ [-13.28,-1039.96,2.586,0x38734b,.68,1.09],
+ [-12.24,-1040.61,2.586,0x3b6449,1.24,1.21],
+ [-118.83,-888.63,-3.01,0x375692,1.36,1.45]
+]
+export const glassBins=[[-14.56,-1039.18],[-173.12,-1064.48]]
+
+export function* containerSolids(){
+ for(const [x,z] of glassBins)yield [x,z,.76,1.69,.72]
+ for(const [x,z,a,,w,h] of containers){
+  const radius=w<1?.3:.428
+  for(const u of (w<1?[0]:[-.31*w,.31*w])){
+   yield [x+u*Math.cos(a),z+u*Math.sin(a),radius,h,radius]
+  }
+ }
+}

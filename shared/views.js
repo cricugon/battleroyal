@@ -1,0 +1,13 @@
+import locations from '../geo/recorrido.json'
+
+// Each record gives the target, game coordinates, bearing from north, WGS84
+// coordinates and an optional label for a closer look at a landmark.
+export {locations}
+export function viewpoint(id,side){
+ const row=locations.find(q=>q[0]===id)
+ if(!row)return null
+ const [,x,z,axis,lat,lng]=row
+ const offset=side==='izq'?-57:side==='der'?57:0
+ const heading=(axis+offset+360)%360
+ return {x,z,lat,lng,heading,yaw:-heading*Math.PI/180}
+}

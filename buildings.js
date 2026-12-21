@@ -1,31 +1,23 @@
 import {hallFlags} from './flags.js'
+import {hallTextures,tower,frieze} from './ayuntamiento.js'
 export {updateFlags} from './flags.js'
 import {fragua} from './fragua.js'
 import eaves from './terrain/eaves.json'
 import {front} from './row.js'
+import {streetFront} from './fachadas.js'
+import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
 import {hedge} from './foliage.js'
 import {buildChurch} from './iglesia.js'
 import {shade} from './surfaces.js'
-import {houses,roads,ground,dist,rand,pick,clamp,closestRoad,solid} from './world.js';
+import {houses,ground,dist,rand,pick,clamp,solid} from './world.js';
+import {streetPlaques,reserve} from './streetSigns.js'
 import {chunk,face,frame,blob,tube,tint,lod,addTex,flush} from './geometry.js';
 const brick=0xa44936,iron=0x29343b,oak=0x865037,glass=0x172b3b,white=0xfff8e9;
 function sign(key,label,bg='#22405d',fg='#ffffff',wid=384,h=96){
  addTex(key,wid,h,(g,w,h)=>{
  g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=fg;g.lineWidth=3;g.strokeRect(6,6,w-12,h-12);
  g.font='bold '+h*.55+'px Arial';g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(label,w/2,h*.54,w-28)
- })
-}
-function clock(){
- addTex('clock',512,512,(g,w,h)=>{
- g.translate(256,256);g.fillStyle='#fffbec';g.fillRect(-256,-256,512,512);
- g.lineWidth=9;g.strokeStyle='#604336';g.beginPath();g.arc(0,0,247,0,7);g.stroke();
- g.fillStyle=g.strokeStyle='#212530';g.font='bold 62px Arial';g.textAlign='center';g.textBaseline='middle';
- for(let i=0;i<60;i++){
- const a=i/30*Math.PI;g.save();g.rotate(a);g.fillRect(-3,-237,6,i%5?7:16);g.restore();
- if(i%5===0)g.fillText(i?i/5:12,Math.sin(a)*179,-Math.cos(a)*179+3)}
- g.lineWidth=17;g.lineCap='round';g.beginPath();g.moveTo(-92,-74);g.lineTo(0,0);g.lineTo(153,-93);g.stroke()
- g.beginPath();g.arc(0,0,19,0,7);g.fill()
  })
 }
 function hip(f,y,w,d,h,col){
@@ -35,6 +27,7 @@ function hip(f,y,w,d,h,col){
  f.box(0,y-.08,0,w*2,.16,d*2,tint(col,.72))
 }
 function doorway(f,u,y,w,h,wood,trim,grand=false,garage=false,town=false){
+ reserve(f,u,w+.46,y,y+h+.27)
  const {box:b,plane:p}=f;
  let stone=town||grand||rand()<.37,sw=town?.119:stone?.139:.038,z=.135
  p(u,y+h/2,.029,w+.076,h+.069,0x231e1a)
@@ -44,11 +37,15 @@ function doorway(f,u,y,w,h,wood,trim,grand=false,garage=false,town=false){
  reveal(f,u,y,w,h,z,.09,trim)
  if(town){
  p(u,y+h*.5,.048,w-.08,h-.085,oak)
- p(u,y+h-.23,.06,w-.17,.276,0x9ca5a1,'glass')
+ p(u,y+h-.23,.06,w-.17,.276,0xaab5b9)
  p(u+.22,y+1.123,.059,1.02,2.218,0xb67139)
- p(u+.22,y+1.123,.068,.92,2.047,0x9c5e33,'shutter',13)
+ p(u+.22,y+1.123,.068,.917,2.057,0x83482b)
+ p(u+.22,y+1.123,.071,.887,2.021,0xb66e3c,'wood',2.94)
  for(let j=0;j<4;j++)p(u-.55,y+.295+j*.556,.062,.357,.487,0xa3b4ba)
- b(u-.189,y+1.147,.134,.034,.59,.075,0xb9b7aa)
+ b(u-.187,y+1.147,.127,.032,1.973,.049,0x574332)
+ for(let side of [-1,1])b(u-.187,y+1.147+side*.946,.092,.032,.03,.069,iron)
+ for(let j=0;j<3;j++)b(u,y+h+.035+j*.069,.191,w-.043,.014,.026,tint(trim,.681))
+ f.rod(u+.914,y+1.476,.13,u+.914,y+1.476,.165,.035,iron,8)
  }else if(garage){
  if(rand()<.4)p(u,y+h/2,.053,w-.065,h-.048,tint(wood,1.08),'wood')
  else{
@@ -71,6 +68,7 @@ function doorway(f,u,y,w,h,wood,trim,grand=false,garage=false,town=false){
  b(u,y+.041,.23,w+.17,.115,.475,0xc6beb4)
 }
 function windowBay(f,u,y,w,h,wd,tr,bal,grate,shutter=false,grand=false,shutterColor=null,lr=0){
+ reserve(f,u,w+(bal?.61:.3),y-.19,y+h+.12)
  const {box:b,plane:p,rod,pt}=f,mid=y+h/2,W=w+(grand?.76:.41)
  let sw=grand?.106:.064;
  for(let s of [-1,1]){
@@ -139,7 +137,7 @@ export function lamp(x,z,y=ground(x,z),h=3.45,wall=false){
  rod(0,h+.47,0,0,h+.66,0,.29,iron,4,.056);rod(0,h+.66,0,0,h+.78,0,.047,iron,5,.008)
 }
 function hall(f,scene){
- let {plane:p,pt,box:b,rod}=f; const tr=0xb2675e,dark=0x8e4943;
+ let {plane:p,pt,box:b,rod}=f; const tr=0xa95d58,dark=0x8e4943;
  b(0,8.48,-1.89,3.8,3.45,4.04,white)
  b(0,6.96,.21,3.95,.19,.27,tr)
  for(let s of [-1,1]){
@@ -154,63 +152,40 @@ function hall(f,scene){
  }
  b(s*3.973,.79,.079,4.79,.038,.1,white,true)
  b(s*6.28,6.68,.057,.237,.28,.13,tr,true)
- windowBay(f,s*3.82,1,1.36,1.59,oak,tr,false,true,false,true)
- windowBay(f,s*3.82,3.48,1.56,2.38,oak,tr,true,false,s===1?.902:.719,true,0xc08255)
+ windowBay(f,s*3.82,1,1.36,1.59,oak,tr,false,true,.74,true,0xb87e59)
+ windowBay(f,s*3.82,3.48,1.56,2.38,oak,tr,true,false,s===1?.932:.819,true,0xc08255)
  let [x,y,z]=pt(s*4.68,0,1.29);lamp(x,z);
  let [A,B,C]=pt(s*3.37,0,1.17);hedge(scene,A,ground(A,C)-.115,C);solid(A,C,.81)
- rod(s*1.59,5.01,.26,s*1.59,5.01,.69,.038,iron)
- let S=pt(s*1.59,0,.68);lamp(S[0],S[2],S[1],5.14,true)
+ // Fajas molduradas que enmarcan los tres cuerpos.
+ for(const offset of [-.062,.062])b(s*1.86+offset,5.559,.302,.017,8.969,.016,dark)
+ for(const h of [.805,.941,1.094,6.901,7.049])b(s*1.86,h,.243,.29,.061,.215,tr)
  }
  windowBay(f,0,3.48,1.79,2.46,oak,tr,true,false,.571,true,0xc48858)
  doorway(f,0,.088,1.63,2.71,oak,tr,true,false,true);
  b(0,.016,.32,2.43,.094,.87,0xafa395)
- p(0,6.485,.216,1.139,.584,white,'ayun');p(0,7.535,.175,.42,.68,0xffffff,'shield');
- p(5.916,3.15,.123,.776,.39,white,'mayor');
+ p(0,6.485,.216,1.139,.584,white,'ayun');p(0,7.495,.175,.526,.698,0xffffff,'shield');
+ p(5.916,3.15,.123,.513,.294,white,'mayor')
+ p(0,3.131,.051,.075,.105,white,'numberOne')
  hallFlags(scene,f)
- for(let j=0;j<4;j++){
- let a=Math.PI*.5*j;let [cx,cy,cz]=pt(Math.sin(a)*1.918,8.9,-1.89+Math.cos(a)*2.02)
- const cf=frame(cx,cy,cz,Math.cos(a)*.906-Math.sin(a)*.425,-Math.cos(a)*.425-Math.sin(a)*.906)
- cf.rod(0,0,0,0,0,.077,.716,0xf2e5cf,48)
- for(let i=0;i<42;i++){
- let brick=(q,r)=>cf.pt(Math.cos(q/42*6.28318)*r,Math.sin(q/42*6.28318)*r,.081)
- face([brick(i,.64),brick(i+.8,.64),brick(i+.8,.715),brick(i,.715)],i%2?0xa35b45:0x9a5747)
- }
- cf.rod(0,0,.079,0,0,.123,.65,0xfff7dd,32)
- for(let i=0;i<44;i++){
- const co=it=>[Math.cos(it*Math.PI/22)*.625,Math.sin(it*Math.PI/22)*.625]
- let [l,t]=co(i),[u,v]=co(i+1);face([cf.pt(0,0,.133),cf.pt(l,t,.133),cf.pt(u,v,.133)],0xffffff,'clock',[.5,.5,.5+l/1.25,.5+t/1.25,.5+u/1.25,.5+v/1.25])
- }
- }
- for(let i=-6.24;i<6.45;i+=.464){
- b(i,6.88,.18,.126,.154,.486,dark)
- if(Math.abs(i)>2)p(i+.218,6.713,.017,.106,.106,tr)
- }
+ tower(f,tr)
  for(let i=-1.52;i<1.6;i+=.213)rod(i,10.05,.26,i,9.78-rand()*.27,.26,.0049,0xbfb8aa,3)
- for(let i=-1.87;i<1.98;i+=.32)b(i,10.12,.24,.135,.17,.4,dark)
- hip(frame(...pt(0,0,-1.89),.905,-.425),10.32,2.217,2.29,.77,0xc7633a)
- rod(0,10.88,-1.89,0,12.76,-1.89,.031,iron)
- rod(-.49,11.86,-1.89,.49,11.86,-1.89,.03,iron)
- rod(-.25,12.25,-1.9,.45,12.26,-1.9,.062,iron,8,.22)
- rod(-.05,12.35,-1.98,-.53,12.35,-1.68,.073,iron,8,.18)
- rod(-.07,11.46,-1.9,.33,11.46,-1.9,.048,iron,4,.113)
+ const [x,,z]=pt(0,0,0),[a,,d]=pt(1,0,0)
+ hip(frame(...pt(0,0,-1.89),a-x,d-z),10.32,2.217,2.29,.61,0xc7633a)
 }
 function specialSigns(){
  sign('caracol','CALLE CARACOL')
  sign('tobacco','ESTANCO','#6c3022','#eaba5d',228,117)
- clock()
- addTex('ayun',512,255,(g,w,h)=>{
- g.fillStyle='#fffcf2';g.fillRect(0,0,w,h)
- g.textAlign='center';g.fillStyle='#284160';g.font='bold 54px serif'
- for(let [i,line] of ['AYUNTAMIENTO','DE','ROBLEDO'].entries())g.fillText(line,256,63+i*79,462)
+ hallTextures()
+ addTex('numberOne',64,92,g=>{
+  g.fillStyle='#fffbec';g.fillRect(0,0,64,92)
+  g.fillStyle='#283544';g.font='bold 80px serif';g.fillText('1',12,76)
  })
- addTex('shield',180,270,(g,w,h)=>{
- g.fillStyle='#fff9ee';g.fillRect(0,0,w,h);g.fillStyle='#9a8042';g.fillRect(16,54,149,140);g.beginPath();g.arc(90,194,74,0,Math.PI);g.fill()
- g.fillStyle='#9f3731';g.fillRect(27,65,58,118);g.fillStyle='#677e84';g.fillRect(94,65,60,118)
- for(let i=0;i<5;i++){g.strokeStyle='#bc9348';g.lineWidth=7;g.beginPath();g.arc(27+i*31,32,20,0,7);g.stroke()}
- g.fillStyle='#fbdd91';g.font='96px serif';g.fillText('♜',12,157)
- g.font='64px serif';g.fillText('✤',94,143)
+ addTex('mayor',288,165,(g,w,h)=>{
+  g.fillStyle='#214064';g.fillRect(0,0,w,h)
+  g.strokeStyle=g.fillStyle='#fff9e9';g.lineWidth=3;g.strokeRect(5,5,w-10,h-10)
+  g.textAlign='center';g.font='bold 56px Arial'
+  g.fillText('PLAZA',w/2,68);g.fillText('MAYOR',w/2,138)
  })
- sign('mayor','PLAZA MAYOR','#214064','#fff',342,126)
 }
 function series(house,edge,L,H,f,wood,trim,paint,levels){
  const {pt,box:b,plane:p}=f
@@ -227,17 +202,23 @@ function series(house,edge,L,H,f,wood,trim,paint,levels){
  }
  b(-L+.127,3.47,.05,.255,6.927,.138,0xa84b41)
  b(L-.12,3.47,.05,.214,6.927,.138,0xa84b41)
- p(-L+.731,3.06,.185,.88,.324,0xffffff,'mayor')
- door(-1.65,1.27)
- grate(1.59,1.09)
+ // Calle Barcelona. Los dos huecos inferiores son ventanas enrejadas.
+ for(const x of [-1.57,1.57]){
+  windowBay(f,x,.956,1.17,1.628,oak,0xa95d58,false,true,.64+rand()*.21,true,tint(0xb98059,.93+rand()*.12))
+ }
  for(let x of [-1.57,1.57])windowBay(f,x,3.54,1.27,2.29,oak,0xb2675e,true,false,.87,true,0xc38963)
+ frieze(f,-L+.22,L-.22,12,6.795,.137,0xa95d58)
+ const [lx,ly,lz]=pt(1.021,0,.842)
+ f.rod(1.021,3.208,.024,1.021,3.208,.849,.023,iron)
+ f.rod(1.021,2.945,.024,1.021,3.208,.625,.018,iron)
+ lamp(lx,lz,ly,3.329,true)
  }
  return true
  }
  if(house===104&&edge===2){
  grate(-1.819,.86);door(.038,1.02,0x563925);grate(1.862,.976)
  windowBay(f,1.895,H-1.706,.806,.939,0x59382b,paint,false,false,.11)
- p(-L+.72,3.072,.141,1.04,.338,0xffffff,'mayor')
+ p(-L+.72,3.072,.141,.557,.318,0xffffff,'mayor')
  return true
  }
  if(house===104&&edge===1){
@@ -306,13 +287,9 @@ function series(house,edge,L,H,f,wood,trim,paint,levels){
 }
 export function buildings(scene){
  specialSigns()
- const streetSigns={}
- for(let r of roads)if(r.name&&!streetSigns[r.name]){
- let key='street'+roads.indexOf(r)
- sign(key,r.name.toUpperCase());streetSigns[r.name]=key
- }
+ const plaques=streetPlaques()
  for(let [i,h] of houses.entries()){
- if(i>=379&&i<=385||[14,16,27,35,364,376,378].includes(i))continue
+ if(i>=379&&i<=385||[7,14,16,27,35,353,364,376,378].includes(i))continue
  let {pts,ctr,roof,edges,area}=h;chunk(...ctr)
  if(i===183){fragua(windowBay,doorway);continue}
  if(i===12){buildChurch(h,lamp,scene);continue}
@@ -344,9 +321,16 @@ export function buildings(scene){
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
  box(0,H-.027,.121,len+.08,.055,.266,tint(tile,.66),true)
  lod(1);if(!ind)tileLip(f,len,H,tile,hc)
- if(len>2&&edges[j]<8&&H>2.82&&i!==36&&i!==377&&(rand()<.776||hc))wires(f,L,H,y,i,j)
+ if(len>2&&edges[j]<8&&H>2.82&&i!==36&&i!==377&&(rand()<.776||hc)){
+  wires(f,L,H,y,i,j)
+  const Y=hc?3.23:clamp(H-.37,2.77,3.34)
+  reserve(f,0,len,Y-.06,Y+.15)
+  reserve(f,L-.57,.33,Y-.26,Y+.29)
+ }
  lod(0)
  if(hc&&j===0){hall(f,scene);continue}
+ if(streetFront(i,j,f,L,H))continue
+ if(healthFront(i,j,f,L,H))continue
  if(front(i,j,f,L,H,paint,windowBay,doorway))continue
  if(i===36||i===377||i===41||i===42&&j!==0)continue
  baseboard(f,L,a-y,b-y,Math.min(baseH,Math.max(.175,top-Math.max(a,b)-.32)),hc?0xbd6f62:soc,hc?'plaster':mat)
@@ -368,7 +352,7 @@ export function buildings(scene){
  if((garage||k===doorIdx&&(j===best||len>10||rand()<.33))&&clearance>2.506){
  doorway(f,u,v,garage?Math.min(len/n-.55,ind?4.8:2.85):Math.min(1.22,len/n-.58),Math.min(clearance-.25,garage&&ind?3.12:2.28),garage?pick([0x9c9b8a,wood,0x63787b,0x874537,0xc4b197]):wood,tr,false,garage)
  if(h.name&&j===best&&i!==129&&clearance>2.863){
- let key='shop'+i;sign(key,h.name.toUpperCase(),i===77?'#17885d':'#874532','#fff',475,96)
+ let key='shop'+i;sign(key,h.name.toUpperCase(),'#874532','#fff',475,96)
  p(u,Math.min(groundCeil-.311,(ind?3.58:2.693)+v),.221,Math.min(2.67,len/n-.14),.487,white,key);signed=true
  }}
  else if(!ind&&clearance>1.036){
@@ -389,10 +373,9 @@ export function buildings(scene){
  f.rod(-L,H-.106,.248,L,H-.106,.248,.082,c,7)
  for(let h=.383;h<H;h+=1.682)f.rod(u,h,.143,u,h+.046,.143,.075,tint(c,.64),7)
  }
- if(len>3&&edges[j]<8&&(rand()<.24||i===104)&&!signed){
- let u=i===104&&j===1?L-.73:-L+.72;let r=closestRoad(x,z,true)
- if(r.d<11&&i!==104)p(u,Math.min(H-.325,2.697+a-y),.23,1.033,.307,white,streetSigns[r.road.name])
- if(i===104&&j===1)p(u,3.06+b-y,.233,1.033,.341,white,streetSigns['Calle Milagros'])
+ if(len>3&&edges[j]<8){
+ const tie=rand()
+ if(!signed)plaques.consider(f,i,j,L,H,dx,dz,tie)
  }
  if(len>4&&H>3.5&&edges[j]<8&&rand()<.162){
  f.rod(L-.44,3.03,.07,L-.44,3.38,.81,.032,iron)
@@ -419,5 +402,6 @@ export function buildings(scene){
  }
  if(i%80===79)flush(scene)
  }
+ plaques.draw()
  flush(scene)
 }

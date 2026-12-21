@@ -26,6 +26,60 @@ const real={
  212:[0xfffbf4,0xddc4a4,'rock',0x674335,2],248:[0xe7be96,0xccae87,'stone',0x6a4530,1],
  397:[0xead6bd,0xcf9776,'plaster',0xb88357,3],316:[0xe4c194,0xd0b490,'plaster',0x663031,2]
 }
+// Acabados del frente observado en las vistas de calle. Se aplican después
+// de generar cada casa para conservar los sorteos de las demás fachadas.
+const finish=(paint,soc,mat,wood,wall='plaster')=>({paint,soc,mat,wood,wall})
+const twoTone=(paint,soc,mat,wood)=>finish(paint,soc,null,wood,{soc,mat})
+const observed={
+ // Consultorio y farmacia
+ 15:finish(0xf8f7f3,0xbcaa95,'rock',0x375599),
+ 77:twoTone(0xf9f8f5,0xdac6a6,'rock',0xe9e9e5),
+ // Mayor
+ 254:finish(0xd0bda4,0xb5a18e,'old',0x63564a,'old'),
+ 45:finish(0xf7f4ed,0xbcaa93,'rock',0x724030),
+ 73:finish(0xcbb999,0xbca483,'rock',0x556b44,'rock'),
+ 273:finish(0xe4cba3,0xcb9271,'lightBrick',0xede4d4,'rock'),
+ 274:finish(0xece0d4,0xb59772,'rock',0x986633),
+ 324:finish(0xf9f7f3,0xd2a575,'rock',0xb18448),
+ // Esquina de la Fragua y calle Cubillico
+ 285:finish(0xf4eedf,0xcbad84,'rock',0x77523e),
+ 286:finish(0xdfc9a7,0xd6bf9e,'rock',0x61382c,'rock'),
+ 289:finish(0x9b3736,0xf4eee4,'plaster',0x67372e),
+ 191:finish(0xf6f3eb,0xd7b88d,'rock',0x68422a),
+ 194:finish(0xf8f5ed,0xc3ac95,'stone',0x62372c),
+ 196:finish(0xd9ccb9,0xc9bca6,'old',0x718365,'old'),
+ 200:finish(0xf1c8ab,0xd99986,'plaster',0x81482f),
+ 201:finish(0xf7f6f1,0xc5a881,'rock',0x74452d),
+ 288:finish(0xfaf9f4,0xb79770,'rock',0x39733b),
+ 290:finish(0xdcd3c1,0xccc1aa,'old',0x508946,'old'),
+ 292:finish(0xf8f6ef,0xcb775a,'plaster',0x275144),
+ 293:finish(0xfafaf6,0xdedcd4,'plaster',0x4c4941),
+ 336:finish(0xf7f4ed,0xad8a65,'rock',0xe8e3d8),
+ 337:finish(0xc69b78,0xad8a65,'rock',0x80563c,'rock'),
+ 338:finish(0xf8f6f1,0xb09884,'old',0x367739),
+ 339:finish(0xece6da,0x9b9388,'old',0x72422b,'old'),
+ 350:finish(0xfaf9f4,0xc0ad96,'rock',0x186338),
+ // Huertas
+ 114:finish(0xf9f7f2,0xb95b32,'plaster',0x53392a),
+ 112:finish(0xcab79f,0x9a8b7b,'old',0x8c483a,'old'),
+ 68:finish(0xf8edd5,0xe2c188,'plaster',0x875239),
+ // Tramos del casco norte y entorno de Correos
+ 141:finish(0xf0dabb,0xc19771,'rock',0xbb926c),
+ 140:finish(0xf5e7bf,0xc6b399,'rock',0x928e87),
+ 138:finish(0xfaf8f1,0xd0b38b,'rock',0xafa396),
+ 175:finish(0xf5f2eb,0xb0a99e,'plaster',0xc09f7c),
+ 174:finish(0xf7f4ee,0xbb784f,'lightBrick',0x754d31),
+ 176:finish(0xf7f4ef,0xd4c9ad,'rock',0x5c4235),
+ 182:finish(0xe9e4dc,0x545255,'stone',0xeee9e1),
+ 172:finish(0xf1ece2,0xd2b083,'rock',0xa5a7a4,'old'),
+ 173:finish(0xd8c6a9,0xc3ac8f,'old',0x785339,'old'),
+ 169:finish(0xf2cdb9,0xc69974,'rock',0x623d30),
+ 168:finish(0xefdfca,0xbc996f,'rock',0x8e613b),
+ 170:finish(0xf2ebe2,0xbc9e7f,'rock',0x52605a,'old'),
+ 159:finish(0xf5ecdf,0xb06e54,'plaster',0x53372a,'old'),
+ 213:finish(0xe8ae98,0xd5b391,'plaster',0x633e30),
+ 148:twoTone(0xf3e3bc,0xd6c3a4,'old',0x86583c)
+}
 export function housing(i,h){
  let d=real[i],q=tones[i],t=roofs[i],n=d?.[4]||h.levels;
  let soc=d?.[1]??pick([0x998e84,0x999494,0xc7a883,0xd0bfa4,0x887671,0xded1b4,0xb89c87,0xaba7a3])
@@ -38,20 +92,27 @@ export function housing(i,h){
  let H=ind?clamp(t.height??4.6,3.8,8.85):clamp(t.height??(n*(2.87+r()*.4)+.32),n*2.7+.25,n*3.59+.42)
  if(i===109)H=5.1
  if(i===104)H=5.36
- return {soc,mat,paint,wall,wood:d?.[3]??pick([0x6f4e3b,0x623728,0x574035,0x6f6354,0xa7a494,0x795945,0x704132,0x404c45,0x6c655b]),n,H,tile:t.color}
+ const wood=d?.[3]??pick([0x6f4e3b,0x623728,0x574035,0x6f6354,0xa7a494,0x795945,0x704132,0x404c45,0x6c655b])
+ return {soc,mat,paint,wall,wood,n,H,tile:t.color,...observed[i]}
 }
 const lerp=(a,b,q)=>a+(b-a)*q
 // Ambient shade below eaves, stains on the base, and light falloff inside the window reveals.
 export function wallSkin(f,a,b,H,L,paint,material,visible){
  const low=Math.min(a,b,-.15)-1.15
  let hi=H+0.001;
- for(let [v,w] of (visible?[[low,.48],[.2,.74],[1.29,.99],[hi-.51,1.019],[hi-.085,.68],[hi,.31]]:[[low,.74],[hi,1]]).reduce((a,p,i,arr)=>i?[...a,[arr[i-1],p]]:a,[])){
+ const split=typeof material==='object',cut=H*.5
+ const stops=visible?[[low,.48],[.2,.74],[1.29,.99],[hi-.51,1.019],[hi-.085,.68],[hi,.31]]:[[low,.74],[hi,1]]
+ if(split)stops.splice(visible?3:1,0,[cut,1])
+ for(let i=1;i<stops.length;i++){
+ const v=stops[i-1],w=stops[i]
  if(w[0]<v[0])continue
- let t=material==='lightBrick'?1.65:material==='old'?5.31:3.74
- face([f.pt(-L,v[0],-.004),f.pt(L,v[0],-.004),f.pt(L,w[0],-.004),f.pt(-L,w[0],-.004)],shade(paint,[v[1],v[1],w[1],w[1]]),material,[0,v[0]/t,L*2/t,v[0]/t,L*2/t,w[0]/t,0,w[0]/t])
+ const lower=split&&w[0]<=cut,k=split?(lower?material.mat:'plaster'):material
+ const t=k==='lightBrick'?1.65:k==='old'?5.31:k==='rock'?2.86:3.74
+ face([f.pt(-L,v[0],-.004),f.pt(L,v[0],-.004),f.pt(L,w[0],-.004),f.pt(-L,w[0],-.004)],shade(lower?material.soc:paint,[v[1],v[1],w[1],w[1]]),k,[0,v[0]/t,L*2/t,v[0]/t,L*2/t,w[0]/t,0,w[0]/t])
  }
 }
 export function baseboard(f,L,a,b,high,c,k){
+ if(!k)return // El revestimiento ya cubre la planta baja.
  let top=high,baseline=Math.min(a,b)-.36
  const s=k==='pattern'?1.8:2.86
  const n=Math.max(1,Math.ceil(L/1.26))

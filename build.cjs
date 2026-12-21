@@ -9,6 +9,10 @@ if(process.argv.includes('server'))process.exit(0)
 const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing)}}
 es.buildSync({...client,entryPoints:['main.js'],outfile:out+'game.js'})
 es.buildSync({...client,entryPoints:['online/lobby.js'],outfile:out+'lobby.js'})
+const {houses,roads}=JSON.parse(get('data.json'))
+const outlines=houses.filter((_,i)=>i<379||i>385).map(h=>h.pts)
+const review=es.buildSync({...client,entryPoints:['recorrido.js'],write:false,define:{OUTLINES:JSON.stringify(outlines),ROADS:JSON.stringify(roads.map(({name,type,pts})=>({name,type,pts})))}}).outputFiles[0].text
+fs.writeFileSync(out+'recorrido.html',get('recorrido.html').replace('MAP_SCRIPT',()=>review.replace(/<\/script/gi,'<\\/script')))
 const css=files=>files.map(get).join('\n').replace('FONTBARLOW',font('barlow',600)).replace('FONTCOND',font('barlow-condensed',700)).replace('FONTHEAVY',font('barlow-condensed',800))
 const licenses=['three','earcut','@fontsource/barlow','@fontsource/barlow-condensed','socket.io-client','engine.io-client','socket.io-parser','engine.io-parser'].flatMap(x=>{
  const f=['LICENSE','LICENSE.md','LICENSE.txt'].find(n=>fs.existsSync('node_modules/'+x+'/'+n))

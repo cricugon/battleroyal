@@ -44,7 +44,7 @@
 #home #solo{background:#0b141f80;border:1px solid #ffffff50;font-size:16px;height:clamp(40px,5.7vh,54px);margin-top:12px;gap:10px}
 #home #solo svg{width:17px}
 #loginError{color:#ffb5a7;font-size:14px;line-height:1.32;margin-top:13px}
-.h-foot{gap:26px;min-height:clamp(70px,10vh,125px);color:#e5e9e9}
+.h-foot{gap:12px 26px;flex-wrap:wrap;min-height:clamp(70px,10vh,125px);color:#e5e9e9}
 .h-foot button,.h-foot a,.h-pin{display:flex;align-items:center;gap:9px;font-size:14px}
 .h-foot svg{width:19px}.h-foot button:hover,.h-foot a:hover,.h-player button:hover{color:var(--gold)}
 .h-pin{margin-left:auto;text-shadow:0 2px 4px #000a}.h-pin em{font-style:normal;color:var(--gold);margin:0 3px}.h-pin svg{color:var(--gold);width:16px}
@@ -70,6 +70,6 @@
  #homefull{width:35px;height:35px}.seal{gap:6px}.seal b{font-size:20px}.seal span{font-size:8px}.seal svg{width:32px}
  .h-main{width:min(87vw,380px);margin:clamp(34px,10vh,102px) auto 8px}
  #home h1{font-size:min(25.5vw,110px)}.h-online{font-size:16px}
- .h-pin{display:none}.h-foot{justify-content:space-between;gap:12px;min-height:60px}.h-foot a,.h-foot button{font-size:13px}
+ .h-pin{display:none}.h-foot{justify-content:space-between;gap:0 12px;min-height:60px;flex-shrink:0;padding-block:8px}.h-foot a,.h-foot button{font-size:13px;min-height:44px}
  #authnav{margin:26px 0 17px}
 }
