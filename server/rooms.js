@@ -64,7 +64,10 @@ class Room{
   const serverTime=Date.now(),m=this.match
   const data={serverTime,me:m.privateState(socket.data.player),players:this.players(),
    loot:m.listLoot(),crowd:m.traffic?.snapshot()||[]}
-  if(this.id)data.duel={id:this.id,...this.score(serverTime)}
+  if(this.id){
+   data.duel={id:this.id,...this.score(serverTime)}
+   data.support=m.streaks.state(serverTime)
+  }
   socket.emit('welcome',data)
  }
  tick(now,dt){
@@ -89,8 +92,8 @@ class Room{
    for(const s of this.sockets.values())s.volatile.emit('crowd',crowd)
   }
   if(this.frame%2===0){
-   const players=this.players()
-   for(const s of this.sockets.values())s.volatile.emit('state',{me:m.privateState(s.data.player),players})
+   const players=this.players(),support=m.streaks?.state(now)
+   for(const s of this.sockets.values())s.volatile.emit('state',{me:m.privateState(s.data.player),players,support})
   }
  }
 }

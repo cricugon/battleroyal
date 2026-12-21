@@ -7,7 +7,8 @@ import {createRadar} from './online/radar.js'
 import {createSignals} from './online/signals.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
-const marker=([x,z])=>[590+(x+5)*1.41,510+(z+911)*1.41]
+const mapScale=1.41
+const marker=([x,z])=>[590+(x+5)*mapScale,510+(z+911)*mapScale]
 function compass(p){
  let g=by('bearing').getContext('2d'),deg=-p.yaw*180/pi
  g.clearRect(0,0,900,102);g.textAlign='center'
@@ -24,8 +25,8 @@ function compass(p){
 export function attachHUD(player){
  const radar=createRadar()
  const miniSignals=createSignals(by('miniSignals'),radar)
- const mapSignals=createSignals(by('mapSignals'),radar,marker)
- let active=-1,drops=[]
+ const mapSignals=createSignals(by('mapSignals'),radar,marker,mapScale)
+ let active=-1,drops=[],pick=null
  function highlight(i){active=i;showMap()}
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
  for(let i=0;i<places.length;i++){
@@ -33,12 +34,13 @@ export function attachHUD(player){
  }
  large.addEventListener('click',e=>{
  let r=large.getBoundingClientRect(),x=(e.clientX-r.left)*1180/r.width,z=(e.clientY-r.top)*1020/r.height
+ if(pick)return pick({x:(x-590)/mapScale-5,z:(z-510)/mapScale-911})
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  highlight(n)
  })
  function showMap(){
  let g=mctx;g.fillStyle='#334149';g.fillRect(0,0,1180,1020)
- g.save();g.translate(...marker([0,0]));g.scale(1.41,1.41)
+ g.save();g.translate(...marker([0,0]));g.scale(mapScale,mapScale)
  streetMap(g,-5,-911,500)
  path(g,BOUNDS,null,'#ff565b',3)
  for(const q of drops)if((q.x-player.x)**2+(q.z-player.z)**2<=75**2)dot(g,q.x,q.z,3.5,'#ffcf50','#312815',1.4)
@@ -64,7 +66,7 @@ export function attachHUD(player){
  }
  const miniMap=createMiniMap(player,102,BOUNDS)
  let lastYaw
- return {showMap,radar,mapSignals,setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon')},
+ return {showMap,radar,mapSignals,selectTarget(fn){pick=fn},setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon')},
  paint(time,reload,kick,aim,sprint,hit,hidden,force=false){
  const view=miniMap(time,force,drops)
  miniSignals(time,view,view.time===time)

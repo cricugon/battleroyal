@@ -9,6 +9,7 @@ import {attachHUD,by} from './hud.js'
 import {audio,quiet,mute,bang,distant,mag,foot,ambience} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
+import {createStreaks} from './online/streaks.js'
 import {report,showKiller} from './online/feed.js'
 import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
@@ -24,7 +25,7 @@ export async function game(socket,duel){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set()
  let me,players=[],loot=[],near=null,connected=false,leaving=false
- let roster,scores
+ let roster,scores,streaks
  let mode='initial',wasPlaying=false,locked=false,awaitingClick=false,drag=null,trigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
@@ -59,6 +60,7 @@ export async function game(socket,duel){
  }
  function show(id){
   const previous=mode
+  if(previous==='mapmenu'&&id!=='mapmenu')streaks?.cancel()
   if(scores){scores.close();scores=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
@@ -179,6 +181,10 @@ export async function game(socket,duel){
    return
   }
   if(me.dead)return
+  if(streaks&&(mode==='play'||mode==='mapmenu')){
+   if(k==='KeyU')return streaks.activate()
+   if(k==='KeyB')return streaks.aim()
+  }
   const panel={KeyM:'mapmenu',KeyI:'bag',Tab:'scores'}[k]
   if(panel){if(mode===panel)dismiss();else show(panel);return}
   if(k==='KeyV'){volume();return}
@@ -266,6 +272,7 @@ export async function game(socket,duel){
   me=data.me;players=data.players
   received=performance.now()
   ui.radar.sync(data,received)
+  streaks?.sync(data)
   if(!old||me.life!==old.life){
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel})
@@ -293,6 +300,7 @@ export async function game(socket,duel){
  function lost(reason,fatal=false){
   if(leaving||finished)return
   duel?.hide()
+  streaks?.reset()
   connected=false;show('lost')
   document.body.classList.remove('loading','login')
   by('fallen').hidden=true
@@ -318,6 +326,7 @@ export async function game(socket,duel){
   socket.on('duel:result',data=>{
    if(leaving||finished)return
    finished=true;connected=false
+   streaks?.reset()
    show('results')
    for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
    by('fallen').hidden=by('optic').hidden=true
@@ -356,7 +365,7 @@ export async function game(socket,duel){
  socket.on('feed',v=>{if(connected)report(by('feed'),v,me.id)})
  socket.on('wound',v=>{
   by('blood').animate([{opacity:1},{opacity:0}],{duration:790})
-  if(v.damage<100)message('Te ha alcanzado '+v.by+' · −'+v.damage)
+  if(v.damage<100)message((v.weapon==='dogs'?'Mordisco · Perros de ':'Te ha alcanzado ')+v.by+' · −'+v.damage)
  })
  socket.on('shot',v=>{
   if(!connected)return
@@ -401,7 +410,7 @@ export async function game(socket,duel){
  }
  function render(dt,force=false){
   p.zoom=1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
-  traffic?.update(dt,p);entities.update(dt,p)
+  traffic?.update(dt,p);entities.update(dt,p);streaks?.update(dt,p)
   const scoped=aim>.79&&['sniper','marksman'].includes(me.weapon)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5)
@@ -439,6 +448,7 @@ export async function game(socket,duel){
   setupGraphics(by('graphics'),core.applyGraphics)
   entities=createEntities(core.scene,core.soft)
   ui=attachHUD(p);status=createStatus()
+  if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   bag=createBag(by('bag'),dispatch,dismiss)
   core.render(0,0,0,0,0,0,0,1.69,true)
   await frame()

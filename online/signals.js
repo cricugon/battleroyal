@@ -1,3 +1,4 @@
+import {AIR_RADIUS} from '../shared/streaks.js'
 const red='#ff304e',orange='#ff892b',cyan='#45ecff',ink='#301723',navy='#052535'
 
 function ring(g,x,y,r,width,color){
@@ -44,7 +45,7 @@ function symbol(g,mark,alpha,now,x,y,r,bearing){
 
 // Only clear and animate the transparent layer while there is something
 // to show. The street plan and the 3D scene keep their own refresh rates.
-export function createSignals(canvas,radar,marker){
+export function createSignals(canvas,radar,marker,mapScale){
  const g=canvas.getContext('2d')
  const r=matchMedia('(pointer:coarse)').matches?15:11
  g.lineJoin='round'
@@ -67,6 +68,33 @@ export function createSignals(canvas,radar,marker){
     painted=true
    }
   }
+  radar.areas((zone,preview,friendly)=>{
+   let x,y,radius
+   if(view){
+    const dx=zone.x-view.x,dz=zone.z-view.z
+    const a=Math.atan2(dz,dx)+view.yaw,d=Math.hypot(dx,dz)*view.scale
+    radius=AIR_RADIUS*view.scale
+    if(d>view.centre+radius)return
+    x=view.centre+d*Math.cos(a);y=view.centre+d*Math.sin(a)
+   }else{
+    [x,y]=marker([zone.x,zone.z])
+    radius=AIR_RADIUS*mapScale
+   }
+   painted=true
+   g.save()
+   ring(g,x,y,radius,7,ink)
+   g.fillStyle=preview?'#ffcd4866':friendly?'#45ecff40':'#ff343c66';g.fill()
+   const color=preview?'#ffdc64':friendly?cyan:'#ff5448'
+   ring(g,x,y,radius,4,color)
+   if(preview){
+    g.translate(x,y)
+    for(let i=0;i<4;i++){
+     g.rotate(Math.PI/2)
+     g.fillStyle=color;g.fillRect(-2,radius*.65,4,radius*.85)
+    }
+   }
+   g.restore()
+  })
   radar.each(now,(mark,alpha)=>{
    if(!mark.ally)staticRevision=-1
    painted=true

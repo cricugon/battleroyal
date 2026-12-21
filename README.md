@@ -68,7 +68,7 @@ Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra to
 
 En ambos modos en línea verás quién eliminó a quién debajo del contador de bajas. En **Duelo por equipos** cada nombre lleva el azul o el rojo de su equipo. En **Todos contra todos** quien elimina aparece en dorado y quien cae en blanco. Una raya dorada señala los avisos en los que participas. Los más recientes aparecen arriba y se desvanecen tras 5,5 segundos.
 
-En línea, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minimapa) muestran la posición de los rivales vivos y conectados cada 5 segundos. El punto rojo queda fijo donde estaba cada jugador en el momento del barrido y se desvanece en 2 segundos. Un rombo naranja con ondas marca el origen de un disparo en cuanto ocurre y dura 2 segundos desde el último tiro. Las flechas del borde del minimapa indican la dirección de los rivales y disparos que quedan fuera de su alcance.
+En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minimapa) muestran la posición de los rivales vivos y conectados cada 5 segundos. En **Duelo por equipos** este barrido requiere un UAV aliado. El punto rojo queda fijo donde estaba cada jugador en el momento del barrido y se desvanece en 2 segundos. En ambos modos, un rombo naranja con ondas marca el origen de un disparo enemigo en cuanto ocurre y dura 2 segundos desde el último tiro. Las flechas del borde del minimapa indican la dirección de los rivales y disparos que quedan fuera de su alcance.
 
 - Caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.
 - La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
@@ -82,9 +82,23 @@ En línea, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minim
 1. Pulsa **Duelo por equipos** para entrar en la cola. Verás quién está listo mientras se carga el mapa. El primer jugador es el administrador. Si sale de la cola, pasa a serlo el siguiente.
 2. Cuando haya entre 2 y 24 jugadores y todos estén listos, el administrador puede pulsar **Empezar**. El servidor reparte al azar los equipos azul y rojo. Si hay un número impar de jugadores, un equipo tendrá una persona más.
 3. Solo los participantes de esa cola comparten el mapa, el botín y los disparos. No hay peatones, tráfico ni fuego amigo. Quien llegue después entra en la cola del siguiente duelo. Se pueden jugar varios duelos a la vez.
-4. El marcador indica tu equipo, las bajas de ambos bandos y el tiempo restante. El color del brazalete y las letras **A** y **R** identifican los equipos. En el mapa, las cruces celestes siguen a tus aliados y los puntos rojos señalan a tus rivales en cada barrido.
+4. El marcador indica tu equipo, las bajas de ambos bandos y el tiempo restante. El color del brazalete y las letras **A** y **R** identifican los equipos. Las cruces celestes del mapa siguen a tus aliados en tiempo real.
 5. Cada baja enemiga vale un punto, que se conserva aunque el jugador se marche. Si se corta la conexión, el personaje desaparece del mapa y la reconexión automática recupera su equipo y puntuación durante la reserva.
 6. Al terminar los **10 minutos**, gana el equipo con más bajas. Si empatan, el duelo queda en tablas. La clasificación individual incluye a todos los participantes y se ordena por bajas, menos muertes y nombre. Vuelves al menú tras 15 segundos o al pulsar **Volver al menú**.
+
+### Rachas de bajas
+
+Cada recompensa se desbloquea una vez por vida. Al morir, el contador vuelve a cero y conservas los UAV y ataques aéreos que aún no hayas usado. Las bajas de un ataque o una jauría cuentan para tu equipo. Solo se suman a la racha si sigues en la misma vida.
+
+| Bajas seguidas | Recompensa | Cómo se usa |
+|---|---|---|
+| 3 | UAV | Pulsa **U**, toca el radar dorado o actívalo desde el mapa. Durante 60 segundos todo tu equipo verá un barrido inmediato y otro cada 5 segundos. No se gasta otro UAV mientras haya uno activo. |
+| 5 | Ataque aéreo | Pulsa **B**, toca el avión o elige **Ataque aéreo** en el mapa. Marca un punto dentro del límite, revisa el círculo de 16 m de radio y confirma **Lanzar ataque**. Puedes cambiar el objetivo o cancelar antes de confirmar. |
+| 7 | Jauría | Sale automáticamente durante 30 segundos. Si ya hay una jauría aliada, la siguiente espera su turno. Los perros llevan el color de su equipo. |
+
+El bombardeo tarda 5 segundos. En ambos mapas, el círculo rojo indica un ataque enemigo y el celeste, uno aliado. Si estás dentro del círculo enemigo, verás una cuenta atrás. Sal antes del impacto para sobrevivir. El ataque elimina a los rivales que sigan dentro, incluso con chaleco. Tanto los perros como el bombardeo respetan la protección de reaparición y el fuego amigo está desactivado.
+
+Cada jauría mantiene entre 4 y 9 perros según el número de rivales, con refuerzos cada 2,5 segundos. Como máximo te persiguen dos a la vez. Sin blindaje basta un mordisco. Con blindaje, el primero quita 50 de salud y la mitad de la protección, y el segundo puede matarte. Tienes al menos 1,8 segundos entre mordiscos. Un disparo abate a un perro enemigo y no suma una baja al marcador.
 
 ## Jugadores en línea
 

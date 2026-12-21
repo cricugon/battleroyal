@@ -185,6 +185,18 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   assert.equal(fallen.me.by, killer.name)
   assert.equal(fallen.me.byTeam, killer.team)
   assert.ok(fallen.players.every(p => !('byTeam' in p)))
+  // Probamos aquí el transporte de la recompensa. Los umbrales de bajas
+  // se comprueban con el reloj controlado en streaks.test.js.
+  attacker.uavs = 1
+  const active = Promise.all([shooter, observer].map(p => next(p, 'state', s => s.me.uav > 0)))
+  shooter.socket.emit('action', { type: 'uav' })
+  const [pilot, teammate] = await active
+  assert.equal(pilot.me.uav, teammate.me.uav)
+  assert.equal(pilot.me.uavs, 0)
+  assert.ok(pilot.players.every(p => !('uav' in p) && !('streak' in p)))
+  assert.equal((await next(enemy, 'state')).me.uav, 0)
+  assert.equal((await next(first, 'state')).me.uav, 0)
+  assert.equal((await next(outside, 'state')).support, undefined)
   const respawn = next(enemy, 'state', s => !s.me.dead && s.me.life > fallen.me.life)
   target.respawnAt = Date.now() - 1
   const { me } = await respawn
@@ -199,6 +211,7 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   const resumed = await join(shooter, { mode: 'duel', duelId: duel.id }, 'welcome')
   assert.equal(resumed.me.team, killer.team)
   assert.equal(resumed.me.kills, 1)
+  assert.ok(resumed.me.uav > 0 && resumed.me.uav < pilot.me.uav)
   assert.equal(resumed.duel[killer.team], 1)
   const departed = next(observer, 'roster', s => !s.players.some(p => p.id === killer.id))
   shooter.socket.emit('leave')

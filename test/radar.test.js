@@ -98,7 +98,7 @@ test('Un disparo justo antes del barrido no duplica al tirador y el radar se lim
  assert.deepEqual(visible(radar,2300),[])
 })
 
-test('En duelo solo los enemigos dejan ecos de radar y disparos, los aliados se actualizan en vivo',()=>{
+test('Sin UAV, el duelo mantiene aliados y disparos pero nunca hace barridos',()=>{
  for(const team of ['blue','red']){
   const radar=createRadar(),self={...me,team}
   const ally={...player('aliado',36),team},rival={...player('rival',54),team:team==='red'?'blue':'red'}
@@ -108,7 +108,7 @@ test('En duelo solo los enemigos dejan ecos de radar y disparos, los aliados se 
   const allyMark=()=>({x:ally.x,z:ally.z,shot:false,ally:true,alpha:1})
   assert.deepEqual(visible(radar,50),[allyMark()])
   radar.sync(data,100)
-  assert.equal(visible(radar,100).length,2)
+  assert.deepEqual(visible(radar,100),[allyMark()])
   radar.shot(ally,120)
   radar.shot(rival,140)
   ally.x=42;ally.z=-860;rival.x=73
@@ -118,7 +118,54 @@ test('En duelo solo los enemigos dejan ecos de radar y disparos, los aliados se 
   assert.deepEqual(marks.find(m=>m.ally),allyMark())
   assert.equal(marks.find(m=>m.shot).x,54)
   assert.deepEqual(visible(radar,3100),[allyMark()])
+  radar.sync(data,5100)
+  radar.sync(data,10100)
+  assert.deepEqual(visible(radar,10100),[allyMark()])
+  assert.equal(radar.sweep(10100),Infinity)
  }
+})
+
+test('Un UAV da doce barridos al equipo, separados por 5 s con ecos de 2 s',()=>{
+ const radar=createRadar(),rival={...player('otro'),team:'red'}
+ const tick=ms=>{
+  const self={...me,team:'blue',uav:Math.max(0,60000-ms)}
+  radar.sync({me:self,players:[self,rival]},ms)
+ }
+ for(let t=0;t<60000;t+=5000){
+  tick(t)
+  assert.equal(radar.sweep(t),0)
+  const x=rival.x++
+  tick(t+100)
+  assert.equal(visible(radar,t+100)[0].x,x)
+  assert.equal(visible(radar,t+2000).length,0)
+ }
+ tick(60000)
+ assert.equal(radar.sweep(60000),Infinity)
+ assert.deepEqual(visible(radar,60000),[])
+ radar.shot(rival,60500)
+ tick(61000)
+ assert.equal(visible(radar,61000)[0].shot,true)
+ tick(65000)
+ assert.deepEqual(visible(radar,65000),[])
+})
+
+test('El mapa diferencia ataque aliado, enemigo y selección, y limpia la zona al impactar',()=>{
+ const radar=createRadar(),self={...me,team:'red',uav:0}
+ const data={me:self,players:[self]}
+ const strikes=[{team:'red',x:10,remaining:50},{team:'blue',x:11,remaining:200}]
+ radar.sync({...data,serverTime:15000,support:{strikes}},0)
+ const zones=()=>{
+  const all=[]
+  radar.areas((s,preview,ally)=>all.push([s.x,preview,ally]))
+  return all
+ }
+ radar.target({x:12})
+ assert.deepEqual(zones(),[[10,false,true],[11,false,false],[12,true,undefined]])
+ radar.target(null)
+ radar.sync({...data,support:{strikes:strikes.map(s=>({...s,remaining:s.remaining-50}))}},50)
+ assert.deepEqual(zones(),[[11,false,false]])
+ radar.sync({...data,support:{strikes:[]}},250)
+ assert.deepEqual(zones(),[])
 })
 
 test('Los compañeros dejan de marcarse al morir, desconectarse o abandonar la partida',()=>{

@@ -1,19 +1,37 @@
-const period=5000, lifetime=2000
+import {SCAN_PERIOD as period,ECHO_DURATION as lifetime,UAV_DURATION} from '../shared/streaks.js'
 
 // Use the room clock for the cadence, then the monotonic client clock for
 // both maps. Opening the map or switching tabs must not trigger a new scan.
 export function createRadar(){
  const rivals=new Map(),allies=[]
- let next=Infinity,last=-Infinity,revision=0
- function sync({me,players,serverTime},now){
+ let next=Infinity,last=-Infinity,revision=0,cycle=-1
+ let zones=[],target=null,team
+ function sync({me,players,serverTime,support},now){
   if(serverTime!==undefined){
    rivals.clear()
    revision++
-   last=-Infinity
+   last=-Infinity;cycle=-1;target=null;team=me.team
    next=now+(period-serverTime%period)%period
   }
-  const scan=now>=next
-  if(scan){
+  if(support?.strikes.length||zones.length){
+   zones=(support?.strikes||[]).filter(s=>s.remaining>0)
+   revision++
+  }
+  let scan=false
+  if(me.team){
+   // The server sends the same remaining time to every member of this team.
+   // Scan immediately at activation, then once per five-second interval.
+   const elapsed=UAV_DURATION-me.uav
+   const current=me.uav>0?Math.floor(elapsed/period):-1
+   if(current!==cycle){
+    cycle=current
+    revision++
+    last=cycle<0?-Infinity:now-elapsed%period
+    scan=cycle>=0&&now-last<lifetime
+    for(const entry of rivals.values())entry.ping=null
+   }
+  }else if(now>=next){
+   scan=true
    revision++
    last=now-(now-next)%period
    next=last+period
@@ -39,7 +57,7 @@ export function createRadar(){
    if(scan)entry.ping={x:p.x,z:p.z,shot:false,time:last}
   }
   if(count!==allies.length){allies.length=count;revision++}
-  for(const [id,entry] of rivals)if(!entry.present)rivals.delete(id)
+  for(const [id,entry] of rivals)if(!entry.present){rivals.delete(id);revision++}
  }
  function shot({id,x,z},now){
   const entry=rivals.get(id)
@@ -59,5 +77,7 @@ export function createRadar(){
    if(age<1)draw(mark,1-age*age)
   }
  }
- return {sync,shot,each,get revision(){return revision},sweep:now=>rivals.size?(now-last)/850:Infinity}
+ return {sync,shot,each,get revision(){return revision},sweep:now=>rivals.size?(now-last)/850:Infinity,
+  target(point){target=point;revision++},
+  areas(draw){for(const zone of zones)draw(zone,false,zone.team===team);if(target)draw(target,true)}}
 }

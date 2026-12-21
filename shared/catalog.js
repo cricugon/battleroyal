@@ -18,8 +18,9 @@ export const ITEMS={
 export function load(p){
  const weapons=p.weapons.reduce((sum,w)=>sum+(w?ITEMS[w.id].weight:0),0)
  const goods=Object.entries(p.bag).reduce((sum,[item,n])=>sum+ITEMS[item].weight*n,0)
- const protection=p.armor?ITEMS[p.armor>55?'plate':'vest'].weight:0
+ const protection=p.armor?ITEMS[reinforced(p.armor)?'plate':'vest'].weight:0
  return Math.round((weapons+goods+protection)*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
+export function reinforced(armor){return armor===80||armor===40}
 export function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}

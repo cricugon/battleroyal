@@ -32,6 +32,11 @@ export function report(feed,event,myId){
    gun.setAttribute('aria-label',ITEMS[weapon].name)
    gun.innerHTML=itemIcon(weapon)
    line.append(gun)
+  }else if(weapon==='airstrike'||weapon==='dogs'){
+   const cause=document.createElement('span')
+   cause.className='killCause'
+   cause.textContent=weapon==='dogs'?'Perros':'Ataque aéreo'
+   line.append(cause)
   }
   const names=document.createElement('span')
   names.append(playerName(killer,killerTeam),' eliminó a ',playerName(victim,victimTeam))

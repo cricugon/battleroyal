@@ -1,0 +1,109 @@
+.duelCard .duelPerks{margin-top:16px;color:#ffdf93;font-size:14px}
+#feed .killCause{font:1.04em Cond;white-space:nowrap;color:#ffe09a}
+#streakBar{
+ position:absolute;display:flex;gap:3px;left:var(--gap);top:calc(var(--gap) + 7.3em);
+ font-variant-numeric:tabular-nums;filter:drop-shadow(0 2px 3px #0003)
+}
+#streakBar>*{
+ display:grid;place-items:center;gap:3px;width:62px;padding:5px 1px;
+ color:#ced9e2;background:#091622e8;border:1px solid #fff3;border-radius:5px;
+ font:14px/1 Cond;text-transform:uppercase
+}
+#streakBar svg{width:21px;height:21px}
+#streakBar span{text-align:center;white-space:nowrap;letter-spacing:-.02em}
+#streakBar #streakCount{width:44px;color:white}
+#streakCount strong{font:22px/.95 Heavy;color:var(--accent)}
+#streakCount small{font-size:.84em}
+#streakBar button:disabled{pointer-events:none}
+#streakBar button:enabled,#mapRewards button,#sendAir{
+ background:var(--accent);color:#171d25;border-color:#ffe295;text-shadow:none
+}
+#streakBar .running{background:#0d3844f2;color:#85ecff;border-color:#77ddec}
+#streakBar .hostile{color:#ffac9e;background:#52101bee;border-color:#ff775e}
+#mapRewards{display:grid;gap:6px;margin-bottom:12px}
+#mapRewards button,#airPanel button{
+ gap:7px;min-height:40px;padding:6px 12px;border-radius:5px;
+ width:100%;justify-content:center;text-transform:uppercase;font:17px/1.05 Cond
+}
+#airPanel{align-self:center;display:grid;gap:14px}
+#airPanel h3{display:flex;align-items:center;gap:9px;color:var(--accent);margin:0}
+#airPanel p{color:#e1e9ee;font-size:15px;line-height:1.4}
+.strikeInfo{display:flex;justify-content:space-between;font:16px Cond;color:#b1bfca}
+.strikeInfo b{color:#fff;font-weight:normal}
+#targetName{background:#0b141a88;color:#ffe1a0;padding:12px;font:18px/1.1 Cond;border-left:3px solid var(--accent)}
+#sendAir:disabled{background:#44535c;color:#c7cfd5;cursor:default}
+#cancelAir{border:1px solid #fff5}
+#airWarning{
+ position:fixed;top:max(18%,124px);left:50%;transform:translateX(-50%);pointer-events:none;
+ z-index:30;background:#640e1af5;color:white;display:grid;grid-template-columns:auto auto;
+ align-items:center;gap:2px 12px;padding:9px 16px;border:1px solid #ff8e72;
+ box-shadow:0 3px 20px #38000455;border-radius:6px;text-align:left;white-space:nowrap
+}
+#airWarning svg{grid-row:span 2;width:32px;height:32px;color:#ffb6a5}
+#airWarning strong{font:23px/1 Heavy;text-transform:uppercase}
+#airWarning span{font-size:14px}
+body:has(#airWarning:not([hidden])) #hud #status{visibility:hidden}
+@media(max-width:850px),(max-height:550px),(pointer:coarse){
+ #streakBar{top:calc(var(--gap) + 74px)}
+ #streakBar>*{font-size:11px;width:47px;gap:2px;padding:4px 1px}
+ #streakBar #streakCount{width:32px}
+ #streakCount strong{font-size:17px}
+ #streakBar svg{width:16px;height:16px}
+ #feed .killCause{display:none}
+}
+@media(pointer:coarse) and (min-height:551px){
+ #streakBar{top:calc(var(--gap) + 7em + 116px)}
+}
+@media(pointer:coarse) and (max-width:600px) and (min-height:551px){
+ #streakBar{top:225px}
+ #streakBar>*{min-height:42px}
+ #airWarning{top:min(37vh,286px)}
+ #hud.duelActive #status{top:108px;max-width:calc(100vw - 120px);left:auto;right:var(--gap);transform:none}
+}
+@media(pointer:coarse) and (max-width:600px) and (min-height:551px) and (max-height:740px){
+ #airWarning{top:103px;right:var(--gap);left:auto;transform:none;padding:4px 8px;gap:0 6px}
+ #airWarning svg{width:20px;height:20px}
+ #airWarning strong{font-size:15px}
+ #airWarning span{font-size:11px}
+}
+@media(pointer:coarse) and (max-height:550px){
+ #streakBar{top:92px;left:112px}
+ #hud.duelActive #status{top:44px;max-width:calc(100vw - 380px);line-height:1.15;padding:6px;left:53%}
+ #hud.duelActive #protection{top:69px}
+ #airWarning{top:78px;gap:2px 8px;padding:5px 10px}
+ #airWarning strong{font-size:17px}
+ #airWarning span{font-size:11px}
+ #airWarning svg{width:21px;height:21px}
+}
+@media(pointer:coarse) and (max-width:640px) and (max-height:550px){
+ #streakBar{left:108px;top:88px}
+ #streakBar>*{width:40px;font-size:10px}
+ #streakBar #streakCount{width:28px}
+ #hud.duelActive #status{max-width:39vw;font-size:9px}
+ #airWarning{top:44px;left:55%}
+}
+@media(max-width:600px) and (min-height:551px){
+ #airPanel{gap:9px;margin:12px 0}
+ #airPanel p,#airPanel h3{font-size:14px}
+ #airPanel button{min-height:38px}
+ #targetName{padding:8px}
+ #mapRewards{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:12px 0}
+ #mapRewards button{font-size:14px;padding:6px 4px}
+ #mapmenu.targeting .tag,#mapmenu.targeting .mapKey{display:none}
+ #mapmenu.targeting h2{font-size:23px}
+}
+@media(min-width:480px) and (max-height:600px) and (orientation:landscape){
+ #placesPanel{max-height:var(--plan-height);overflow-y:auto;touch-action:pan-y}
+ #placesPanel #destinations{max-height:none;overflow:visible}
+ #mapRewards{gap:4px;margin-bottom:7px}
+ #mapRewards button,#airPanel button{font-size:15px;min-height:34px;padding:4px}
+ #mapRewards svg,#airPanel svg{width:16px;height:16px}
+ #airPanel{gap:7px}
+ #airPanel p{font-size:12px;line-height:1.2}
+ #targetName{padding:6px 8px;font-size:15px}
+ .strikeInfo{font-size:14px}
+ .duelCard .duelPerks{margin-top:8px;font-size:12px}
+}
+@media(max-width:460px),(max-height:350px){
+ .duelCard .duelPerks{font-size:12px;margin-top:8px}
+}

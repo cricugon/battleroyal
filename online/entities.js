@@ -4,7 +4,7 @@ import {makePerson} from '../models.js'
 import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
 import {BOUNDS} from '../shared/perimeter.js'
-import {ITEMS} from '../shared/catalog.js'
+import {ITEMS,reinforced} from '../shared/catalog.js'
 import {hash} from './appearance.js'
 
 const {sin,cos,hypot,PI,min,max}=Math
@@ -242,8 +242,8 @@ function animate(a,dt,p,time){
  }
  a.carry.visible=!t.dead
  a.uniform.visible=!t.armor
- a.light.visible=t.armor>0&&t.armor<=55
- a.heavy.visible=t.armor>55
+ a.light.visible=t.armor>0&&!reinforced(t.armor)
+ a.heavy.visible=reinforced(t.armor)
  a.shield.visible=t.shield>0&&!t.dead
  a.shadow.visible=distance<42&&a.y-ground(x,z)<.36
  if(a.shadow.visible){

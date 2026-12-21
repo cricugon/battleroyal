@@ -5,6 +5,7 @@ import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {still,integrate} from '../shared/motion.js'
 import {createCrowd} from '../shared/crowd.js'
 import {inBounds} from '../shared/perimeter.js'
+import {Streaks} from './streaks.js'
 
 const round=n=>Math.round(n*100)/100
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
@@ -135,7 +136,10 @@ export class Match{
   }
   const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true,
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
-  if(team)p.team=team
+  if(team){
+   this.streaks??=new Streaks()
+   Object.assign(p,{team,streak:0,uavs:0,airstrikes:0})
+  }
   this.spawn(p,true);this.players.set(p.id,p);this.emit('feed',{text:p.name+' ha entrado'})
   return p
  }
@@ -209,6 +213,9 @@ export class Match{
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead)return
   switch(v.type){
+   case 'uav':case 'airstrike':
+    if(p.team)this.streaks.activate(this,p,v)
+    return
    case 'pickup':return this.take(p,v.id)
    case 'drop':return this.drop(p,v)
    case 'use':return this.use(p,v.item)
@@ -237,18 +244,24 @@ export class Match{
   const next=()=>p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(p,.84,angle+=2.4)
   for(const w of p.weapons)if(w)this.addLoot(next(),w.id,1,w.mag)
   for(const [id,n] of Object.entries(p.bag))this.addLoot(next(),id,n)
-  if(p.armor)this.addLoot(next(),p.armor===80?'plate':'vest')
+  if(p.armor>=55)this.addLoot(next(),p.armor===80?'plate':'vest')
   p.armor=0;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
  }
- damage(p,attacker,gun){
+ damage(p,attacker,gun,life=attacker.life){
   if(p.team&&(attacker.team===p.team||!p.connected))return false
   if(p.dead||this.now<p.shieldUntil)return false
-  const damage=100-p.armor
-  p.armor=0;p.hp=Math.max(0,p.hp-damage)
-  this.tell(p.id,'wound',{by:attacker.name,damage})
+  const bite=gun==='dogs'
+  const damage=gun==='airstrike'?100:bite?(p.armor?50:100):100-p.armor
+  p.armor=bite&&p.armor>=55?Math.floor(p.armor/2):0
+  p.hp=Math.max(0,p.hp-damage)
+  this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun})
   if(p.hp>0)return true
   p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++;attacker.kills++
   p.by=attacker.name;p.byTeam=attacker.team??null
+  if(p.team){
+   p.streak=0
+   this.streaks.award(this,attacker,life)
+  }
   this.rosterVersion++
   this.spill(p)
   this.record(p.id,0,1);this.record(attacker.id,1,0)
@@ -263,6 +276,7 @@ export class Match{
   p.shieldUntil=0;p.nextShot=this.now+g.interval;w.mag--
   const o={x:p.x,y:p.y+1.62,z:p.z}
   const actors=this.traffic?.actors||[]
+  const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
   let hit=false,kill=false,mainEnd
   const targets=new Set()
   const pellets=w.id==='shotgun'?7:1
@@ -276,6 +290,10 @@ export class Match{
     let l=hitDistance(o,d,a,a.car?1.39:.316,a.car?1.47:1.829)
     if(l<t){t=l;target=a}
    }
+   if(pack)for(const dog of pack.dogs){
+    const l=hitDistance(o,d,dog,.42,.94)
+    if(l<t){t=l;target=dog}
+   }
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(target&&!target.car)targets.add(target)
   }
@@ -283,7 +301,7 @@ export class Match{
    if(this.players.get(q.id)===q){
     if(this.damage(q,p,w.id)){hit=true;kill||=q.dead}
     else this.notice(p,'Protección de reaparición')
-   }else if(this.traffic?.kill(q.id))hit=true
+   }else if(pack?.kill(q)||this.traffic?.kill(q.id))hit=true
   }
   this.traffic?.panic(p.x,p.z)
   this.emit('shot',{id:p.id,weapon:w.id,...o,...mainEnd,hit,kill})
@@ -315,6 +333,7 @@ export class Match{
    if(p.connected)active.push(p)
   }
   if(active.length)this.traffic?.step(dt,active)
+  this.streaks?.step(this,dt)
  }
  publicState(p){
   return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered?null:weapon(p),
@@ -322,6 +341,7 @@ export class Match{
  }
  privateState(p){
   return {...this.publicState(p),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,
+   ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
    jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
  }

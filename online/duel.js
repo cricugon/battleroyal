@@ -59,6 +59,7 @@ export function createDuelUI({start,leave,home}){
       <span>${icon('<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 2-3 4-3h3m-3-3 3 3-3 3"/>')}Equipos al azar</span>
       <span>${icon('<path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6"/>')}Sin fuego amigo</span>
      </div>
+     <p class="duelPerks">Sin morir · 3 bajas para UAV, 5 para ataque aéreo y 7 para soltar la jauría.</p>
     </header>
     <div class="duelBoard">
      <h3>Jugadores en cola <span id="duelCount"></span></h3>

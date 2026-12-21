@@ -140,3 +140,85 @@ export function distant(distance){
  tone(139,52,v,.285)
  tone(783,215,v*.58,.56,.11,true)
 }
+
+export function alertTone(danger){
+ if(ctx?.state!=='running')return
+ tone(danger?810:620,danger?690:835,.12,.19)
+ tone(danger?810:968,danger?690:1250,.09,.19,.15)
+}
+
+// Follow the jets on the same timeline as the formation, including a
+// reconnect during the pass. One continuous noise source per formation.
+function engine(){
+ const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+ const pan=ctx.createStereoPanner?.()
+ source.buffer=white;source.loop=true;source.start()
+ gain.gain.value=0
+ filter.type='lowpass'
+ source.connect(filter);filter.connect(gain);gain.connect(pan||dest)
+ pan?.connect(dest)
+ function move(s,p){
+  const dx=s.x+72*(1-s.remaining/1000)-p.x,dz=s.z-p.z
+  const distance=Math.hypot(dx,dz,49),now=ctx.currentTime
+  const level=.9*Math.min(1,(5000-s.remaining)/1350,(s.remaining+3500)/1000)/(1+(distance/102)**2)
+  gain.gain.setTargetAtTime(Math.max(0,level),now,.08)
+  filter.frequency.setTargetAtTime(370+level*1100,now,.08)
+  source.playbackRate.setTargetAtTime(1-.22*dx/distance,now,.05)
+  if(pan)pan.pan.setTargetAtTime((dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/distance,now,.04)
+ }
+ return {move,stop(){source.stop();gain.disconnect();pan?.disconnect()}}
+}
+
+function blast(d){
+ const volume=1/(1+d/68)
+ for(let i=0;i<4;i++){
+  const delay=i*.083,v=volume/(1+i*.7)
+  tone(4100,90,v*1.12,.7,delay,true)
+  tone(124,29,v*.48,.86,delay)
+  tone(515,55,v*1.2,1.66,delay+.04,true)
+ }
+}
+function bark(d){
+ const level=.27/(1+d/11),pitch=330+Math.random()*90
+ for(let i=1;i<=5;i++)tone(pitch*i,132*i,level/i,.21)
+ tone(1560,440,level,.24,0,true)
+}
+
+export function supportAudio(){
+ const sounds=new Map()
+ let nextBark=0
+ function reset(){
+  for(const entry of sounds.values())entry.jet.stop()
+  sounds.clear()
+ }
+ function sync({strikes,dogs},p){
+  if(!ctx||ctx.state!=='running'||muted){
+   if(sounds.size)reset()
+   return
+  }
+  for(const [id,entry] of sounds)if(!strikes.some(s=>s.id===id)){
+   entry.jet.stop();sounds.delete(id)
+  }
+  for(const s of strikes){
+   let entry=sounds.get(s.id)
+   if(!entry){
+    entry={jet:engine(),hit:s.remaining< -350}
+    sounds.set(s.id,entry)
+   }
+   entry.jet.move(s,p)
+   const d=Math.hypot(s.x-p.x,s.z-p.z)
+   if(s.remaining>0&&s.remaining<1700&&!entry.fall){
+    entry.fall=true
+    tone(1380,380,.083/(1+d/63),s.remaining/1000)
+   }
+   if(s.remaining<=0&&!entry.hit){entry.hit=true;blast(d)}
+  }
+  if(dogs.length&&ctx.currentTime>=nextBark){
+   let d=50
+   for(const dog of dogs)d=Math.min(d,Math.hypot(p.x-dog.x,p.z-dog.z))
+   if(d<50)bark(d)
+   nextBark=ctx.currentTime+(d<10?.38:.85)+Math.random()*.55
+  }
+ }
+ return {sync,reset}
+}
