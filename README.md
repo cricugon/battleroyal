@@ -88,7 +88,7 @@ Para pasar un muro o una verja baja, acércate a un paso, mira de frente y pulsa
 
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
-En ambos modos online, si otro jugador te elimina de un disparo, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. Tu personaje lleva la etiqueta **TÚ**. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Los cinco segundos de reaparición se mantienen.
+En ambos modos online, si otro jugador te elimina de un disparo, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. La marca **REPETICIÓN** identifica esa cámara y la etiqueta **TÚ** señala a tu personaje. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Las transiciones respetan la opción de reducir movimiento del dispositivo y se mantienen los cinco segundos de reaparición.
 
 El navegador reconstruye la escena con las posiciones, los disparos y el estado de la mira que recibe durante el juego. La cámara y las animaciones son aproximadas. El servidor no graba vídeos y la repetición se descarta al volver a jugar. Si faltan datos por una reconexión o la baja se debe a perros o a un ataque aéreo, verás el aviso de muerte habitual.
 

@@ -51,7 +51,10 @@
 <div class="overlay" id="lost" hidden><section class="panel"><div class="tag">PARTIDA EN LÍNEA</div><h2 id="lostTitle">Reconectando…</h2><p id="lostText">Intentando recuperar la conexión.</p><button class="primary" id="return">Volver al inicio</button></section></div>
 <div id="fallen" hidden>
  <div class="tag">HAS CAÍDO</div>
- <div class="replayBadge">Repetición <span>Cámara lenta</span></div>
+ <div class="replayBadge">
+  <svg viewBox="0 0 42 32" aria-hidden="true"><path d="M22 1 1 16l21 15V1Zm19 0L20 16l21 15V1Z"/></svg>
+  <strong>Repetición</strong><span>Cámara lenta</span>
+ </div>
  <svg class="replayAim" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/><circle cx="12" cy="12" r=".6"/></svg>
  <div class="fallBar">
   <h2 id="who"></h2><p>Has perdido tu equipo</p>
@@ -62,6 +65,7 @@
   </button>
  </div>
 </div>
+<div id="replayCut" aria-hidden="true"></div>
 <div class="overlay" id="modal" hidden>
 <section class="panel" id="pausemenu">
  <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2 id="pausetitle">Menú de partida</h2><p class="liveNote">La partida sigue en curso mientras recorres el menú.</p>

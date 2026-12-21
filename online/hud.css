@@ -51,15 +51,43 @@
 .replaying #hud[hidden]~#fallen{display:none!important}
 .replaying #fallen{
  --left:max(var(--gap),env(safe-area-inset-left));--right:max(var(--gap),env(safe-area-inset-right));
- background:none;backdrop-filter:none;padding:0;justify-content:end;text-align:left
+ background:linear-gradient(180deg,#06111c99,transparent min(27vh,160px));backdrop-filter:none;padding:0;justify-content:end;text-align:left
 }
 .replaying .replayBadge{
- display:flex;align-items:center;gap:10px;position:absolute;left:var(--left);top:max(var(--gap),env(safe-area-inset-top));
- background:#08131deb;border:1px solid #ffffff42;border-radius:5px;padding:10px 13px;
- font:16px/1 Cond;text-transform:uppercase;letter-spacing:.085em
+ display:grid;grid-template-columns:auto auto;align-items:center;column-gap:.28em;row-gap:.2em;
+ position:absolute;left:var(--left);top:max(var(--gap),env(safe-area-inset-top));opacity:.9;
+ font-size:clamp(29px,3vw,44px);text-transform:uppercase;color:#fff;
+ text-shadow:0 1px 3px #000b,0 3px 14px #0008
 }
-.replayBadge:before{content:'';background:#ff565c;width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px #fb485580}
-.replayBadge span{border-left:1px solid #ffffff4d;padding-left:10px;color:#c2d2dd;font-size:.86em}
+.replayBadge svg{width:.92em;height:.72em;fill:var(--accent);stroke:none;filter:drop-shadow(0 1px 2px #0009)}
+.replayBadge strong{font:italic 1em/1 Heavy;letter-spacing:.035em}
+.replayBadge span{grid-column:1/-1;display:flex;align-items:center;gap:.74em;font:clamp(12px,1vw,15px)/1 Cond;letter-spacing:.21em}
+.replayBadge span:before{content:'';height:2px;flex:1;background:var(--accent)}
+
+/* Shutters uncover the replay. The return fades above both cameras, even
+   after #fallen has disappeared. No copy of the WebGL framebuffer is needed. */
+#replayCut{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#hud[hidden]~#replayCut{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #replayCut.covered{background:#07121cdb}
+ .replaying #replayCut.covered{background:#07121c}
+ #replayCut.opening:before,#replayCut.opening:after{
+  content:'';position:absolute;inset:0 0 calc(50% - 1px);background:#07121c;
+  border-bottom:2px solid #ffcb49bb;transform:translateY(-101%);
+  animation:replayShutter .34s cubic-bezier(.42,0,.17,1)
+ }
+ #replayCut.opening:after{inset:calc(50% - 1px) 0 0;border:0;border-top:2px solid #ffcb49bb;transform:translateY(101%)}
+ .replaying .replayBadge{animation:replayMark .26s .09s ease-out backwards}
+ .replaying .fallBar{animation:replayBar .22s .08s ease-out backwards}
+ #replayCut.closing,#replayCut.returning{background:#07121c;opacity:0}
+ #replayCut.closing{animation:replayFade .16s ease-in both}
+ #replayCut.returning{animation:replayReturn .24s ease-out}
+}
+@keyframes replayShutter{0%,9%{transform:translateY(0)}}
+@keyframes replayMark{from{opacity:0;transform:translateX(-22px)}}
+@keyframes replayBar{from{opacity:0;transform:translateY(10px)}}
+@keyframes replayFade{to{opacity:.86}}
+@keyframes replayReturn{from{opacity:.86}}
 .replaying #optic[hidden]~#fallen .replayAim{
  display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:24px;height:24px;
  stroke-width:1.55;filter:drop-shadow(0 1px 1px #000)
@@ -90,7 +118,8 @@
 #replaySkip kbd{font:13px Barlow;letter-spacing:0;text-transform:none;color:var(--accent);border-color:#ffcb4980}
 @media(pointer:coarse){#replaySkip kbd{display:none}}
 @media(max-width:850px),(max-height:550px){
- .replaying .replayBadge{font-size:14px;padding:8px 10px;gap:8px}
+ .replaying .replayBadge{font-size:24px}
+ .replayBadge span{font-size:11px;letter-spacing:.16em}
  .replaying .fallBar{padding-block:8px max(8px,env(safe-area-inset-bottom));column-gap:12px}
  .replaying #replayWeapon{font-size:14px}
  .replaying #replaySkip{font-size:15px;gap:5px;padding-inline:10px}
@@ -100,7 +129,6 @@
  .replaying #who,.replaying #replayWeapon{grid-column:1/-1}
  .replaying #delay,.replaying #replaySkip{grid-area:auto}
 }
-@media(max-width:350px){.replayBadge span{display:none}}
 #lost .panel p{margin:18px 0 26px;line-height:1.55}
 .liveNote{margin:12px 0;color:#c5d0d5;font-size:14px}
 #leave{color:#ff857c}.footmenu #rank{color:var(--accent);border-left:1px solid #ffffff44;padding-left:13px}

@@ -3,6 +3,45 @@ import {ITEMS} from '../shared/catalog.js'
 const windowMs=3000,rate=.68
 const mix=(a,b,t)=>a+(b-a)*t
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+
+// Keep the overlay independent of the clip and the respawn clock. A short
+// history or a manual skip can return to the countdown before the new life.
+export class ReplayTransition{
+ constructor(layer){
+  this.layer=layer
+  this.reset()
+  layer.onanimationend=e=>{
+   if(e.target===layer&&layer.className==='returning'&&e.animationName==='replayReturn')layer.className=''
+  }
+ }
+ reset(){
+  this.layer.className=''
+  this.pending=false
+ }
+ begin(){
+  this.pending=true
+  this.layer.className='covered'
+ }
+ // A socket event may arrive between two slow WebGL frames. Don't uncover
+ // the old camera while the first frame from the new one is still pending.
+ drawn(replaying){
+  if(this.layer.className==='covered')this.layer.className=replaying?'opening':'returning'
+ }
+ // Keep the hit visible before fading towards the earlier of the two cuts.
+ finish(after,remaining){
+  if(after>650)return true
+  if(after>=240&&Math.min(650-after,remaining)<=180&&this.layer.className==='opening'){
+   this.layer.className='closing'
+  }
+  return false
+ }
+ reveal(spawned=false){
+  if(!this.pending)return
+  if(this.layer.className!=='returning')this.layer.className='covered'
+  if(spawned)this.pending=false
+ }
+}
+
 function interpolate(a,b,t){
  if(!b||a.dead!==b.dead||distance(a,b)>5)return {...a}
  const turn=b.yaw-a.yaw

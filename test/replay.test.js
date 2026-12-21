@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {KillReplay} from '../online/replay.js'
+import {KillReplay,ReplayTransition} from '../online/replay.js'
 
 const start=10000,impact=start+4000,begin=impact+50
 const feed={killerId:'a',killer:'Alba',victimId:'b',victim:'Bruno',weapon:'rifle'}
@@ -29,6 +29,67 @@ function recorded({duration=4000,event=feed,fatal=shot(impact,true)}={}){
  if(fatal)replay.shot(fatal,impact+1)
  return replay
 }
+
+test('El fundido deja ver el impacto y acompaña la reaparición sin esperar a la animación',()=>{
+ const layer={},cut=new ReplayTransition(layer)
+ cut.reveal(true)
+ assert.equal(layer.className,'')
+ cut.begin()
+ assert.equal(layer.className,'covered')
+ cut.drawn(true)
+ assert.equal(layer.className,'opening')
+ assert.equal(cut.finish(100,160),false)
+ assert.equal(layer.className,'opening')
+ assert.equal(cut.finish(350,150),false)
+ assert.equal(layer.className,'closing')
+ cut.reveal(true)
+ assert.equal(layer.className,'covered')
+ cut.drawn(false)
+ assert.equal(layer.className,'returning')
+ layer.onanimationend({target:layer,animationName:'replayReturn'})
+ cut.reveal(true)
+ assert.equal(layer.className,'')
+})
+
+test('Una repetición corta o saltada vuelve a la cuenta atrás y después al jugador',()=>{
+ for(const skip of [true,false]){
+  const layer={},cut=new ReplayTransition(layer)
+  cut.begin()
+  cut.drawn(true)
+  if(!skip){
+   assert.equal(cut.finish(490,2000),false)
+   assert.equal(layer.className,'closing')
+   assert.equal(cut.finish(651,1800),true)
+  }
+  cut.reveal(false)
+  cut.drawn(false)
+  assert.equal(layer.className,'returning')
+  layer.onanimationend({target:layer,animationName:'replayReturn'})
+  assert.equal(layer.className,'')
+  cut.reveal(true)
+  cut.drawn(false)
+  assert.equal(layer.className,'returning')
+ }
+})
+
+test('Pausa, desconexión y fin del duelo cancelan también las transiciones pendientes',()=>{
+ const layer={},cut=new ReplayTransition(layer)
+ for(const phase of ['covered','opening','closing','returning']){
+  cut.begin()
+  if(phase!=='covered')cut.drawn(true)
+  if(phase==='closing')cut.finish(420,110)
+  if(phase==='returning'){cut.reveal(false);cut.drawn(false)}
+  cut.reset()
+  cut.reveal(true)
+  cut.drawn(false)
+  assert.equal(layer.className,'')
+ }
+ // Una animación antigua no puede borrar el rótulo de la siguiente baja.
+ cut.begin()
+ cut.drawn(true)
+ layer.onanimationend({target:layer,animationName:'replayReturn'})
+ assert.equal(layer.className,'opening')
+})
 
 test('La repetición toma los últimos tres segundos del tirador y muestra una sola vez el disparo mortal',()=>{
  const r=recorded()

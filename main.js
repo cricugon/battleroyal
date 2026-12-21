@@ -14,7 +14,7 @@ import {createStreaks} from './online/streaks.js'
 import {report,showKiller} from './online/feed.js'
 import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
-import {KillReplay} from './online/replay.js'
+import {KillReplay,ReplayTransition} from './online/replay.js'
 import {integrate} from './shared/motion.js'
 import {advanceVault,vaultPose} from './shared/vault.js'
 import {moveStep} from './shared/physics.js'
@@ -30,7 +30,7 @@ export async function game(socket,duel){
  const keys=new Set()
  let me,players=[],loot=[],near=null,connected=false,leaving=false
  let roster,scores,streaks,crowd,support,playback
- const replay=new KillReplay()
+ const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
  let mode='initial',wasPlaying=false,locked=false,awaitingClick=false,drag=null,trigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
@@ -71,7 +71,10 @@ export async function game(socket,duel){
  }
  function show(id){
   const previous=mode
-  if(replay.active&&id!=='play'&&id!=='initial')stopReplay()
+  if(id!=='play'&&id!=='initial'){
+   cut.reset()
+   if(replay.active)stopReplay()
+  }
   if(previous==='mapmenu'&&id!=='mapmenu')streaks?.cancel()
   if(scores){scores.close();scores=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
@@ -173,8 +176,15 @@ export async function game(socket,duel){
  })
  document.addEventListener('pointerlockerror',fallback)
  document.addEventListener('contextmenu',e=>e.preventDefault())
- addEventListener('blur',()=>{if(mode==='play')show('pausemenu')})
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')show('pausemenu')})
+ function leaveView(){
+  if(mode==='play')show('pausemenu')
+  else if(mode==='initial'){
+   cut.reset()
+   if(replay.active)stopReplay()
+  }
+ }
+ addEventListener('blur',leaveView)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveView()})
  document.addEventListener('keydown',e=>{
   if(!connected||e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
@@ -285,6 +295,7 @@ export async function game(socket,duel){
   return best
  }
  function startReplay(now){
+  cut.reset()
   if(document.hidden||!replay.begin(me,players,now)){
    replay.reset()
    return
@@ -296,8 +307,11 @@ export async function game(socket,duel){
   by('replayWeapon').textContent=ITEMS[replay.weapon].name
   by('fallen').style.setProperty('--replay-progress',0)
   document.body.classList.add('replaying')
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)cut.begin()
  }
  function stopReplay(restore=true){
+  if(!restore||document.hidden)cut.reset()
+  else cut.reveal(!me.dead)
   if(!replay.active){replay.reset();return}
   replay.reset()
   playback=null
@@ -498,7 +512,10 @@ export async function game(socket,duel){
  function renderReplay(now){
   const {view,players:actors,dt,extras,shots,progress,after}=replay.frame(now)
   const r=playback
-  if(after>650&&r.impact){stopReplay();return false}
+  if(r.impact&&cut.finish(after,me.respawn-Math.max(0,now-received))){
+   stopReplay()
+   return false
+  }
   if(!r.prev||r.prev.avatarCode!==view.avatarCode){
    core.weapon.setOutfit((view.avatar??decodeAvatar(view.avatarCode))?.outfit)
   }
@@ -535,6 +552,7 @@ export async function game(socket,duel){
   const pose=view.vault==null?null:{progress:view.vault,top:view.y+view.ledge,distance:view.gap,
    nx:-Math.sin(view.yaw),nz:-Math.cos(view.yaw)}
   core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,1.62,!view.weapon||scoped,view,pose)
+  cut.drawn(true)
   return true
  }
  function render(dt,force=false){
@@ -546,6 +564,7 @@ export async function game(socket,duel){
   const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
   const hidden=!me.weapon||scoped||me.dead
   core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden,p,vaultPose(p))
+  cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
   if(active())ambience(traffic?.agents,p.x,p.z)
   hit-=dt;kick=Math.max(0,kick-dt*4.86)
