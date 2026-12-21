@@ -49,7 +49,19 @@
 <div id="pad"><div id="joystick"><span></span></div><button id="trigger" aria-label="Disparar">◎</button><button id="zoom">＋</button><button id="reload" aria-label="Recargar">R</button><button id="jump" aria-label="Saltar">↑</button><button id="swap" aria-label="Cambiar arma">⇄</button></div>
 <div class="overlay" id="bag" hidden></div>
 <div class="overlay" id="lost" hidden><section class="panel"><div class="tag">PARTIDA EN LÍNEA</div><h2 id="lostTitle">Reconectando…</h2><p id="lostText">Intentando recuperar la conexión.</p><button class="primary" id="return">Volver al inicio</button></section></div>
-<div id="fallen" hidden><div class="tag">HAS CAÍDO</div><h2 id="who"></h2><p>Has perdido tu equipo</p><div id="delay"></div></div>
+<div id="fallen" hidden>
+ <div class="tag">HAS CAÍDO</div>
+ <div class="replayBadge">Repetición <span>Cámara lenta</span></div>
+ <svg class="replayAim" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/><circle cx="12" cy="12" r=".6"/></svg>
+ <div class="fallBar">
+  <h2 id="who"></h2><p>Has perdido tu equipo</p>
+  <span id="replayWeapon"></span>
+  <div id="delay"></div>
+  <button type="button" id="replaySkip" aria-keyshortcuts="Space" aria-label="Omitir repetición">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 5v14l10-7Z"/><path d="M19 5v14"/></svg>Omitir <kbd>Espacio</kbd>
+  </button>
+ </div>
+</div>
 <div class="overlay" id="modal" hidden>
 <section class="panel" id="pausemenu">
  <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2 id="pausetitle">Menú de partida</h2><p class="liveNote">La partida sigue en curso mientras recorres el menú.</p>

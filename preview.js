@@ -88,19 +88,20 @@ export function start(createTraffic,solo=false){
   const next=sample(dt,graphics.limit)
   if(next!==ratio){ratio=next;resize()}
  }
- function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=1.69,holstered=false){
- let {x,z,yaw,pitch}=player;
+ function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=1.69,holstered=false,view=player){
+ let {x,z,yaw,pitch}=view;
  // Keep head movement subtle, especially through a magnified sight.
- let y=underfoot(player,x,z)+eye+walk*Math.sin(phase*2)*.012*(1-aim)
+ // Replay poses already contain world height, including jumps and the tunnel.
+ let y=(view===player?underfoot(player,x,z):view.y)+eye+walk*Math.sin(phase*2)*.012*(1-aim)
  camera.rotation.set(pitch+kick*.042,yaw,0,'YXZ');camera.position.set(x,y,z);
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
  environment?.(climate,direct)
  report(climate)
  updatePlants(climate)
- updateFlags(climate,dt,player)
- updateWeatherAudio(climate,player)
- let zoom=1+aim*((ITEMS[player.weapon]?.zoom||1)-1)
+ updateFlags(climate,dt,view)
+ updateWeatherAudio(climate,view)
+ let zoom=1+aim*((ITEMS[view.weapon]?.zoom||1)-1)
  let f=360/Math.PI*Math.atan(Math.tan((64+3*sprint)*Math.PI/360)/zoom);if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix()}
  const now=performance.now()
  const u=Math.round(x),v=Math.round(z),w=Math.round(y)
@@ -129,9 +130,9 @@ export function start(createTraffic,solo=false){
  }
  cull(x,z,graphics.distance*.01);cullPlants(x,z,soft||graphics.distance<=70)
  renderer.info.reset()
- wet(climate,camera,player,direct)
+ wet(climate,camera,view,direct)
  const density=Math.min(1,graphics.distance*.008)
- rain(climate,camera,player,dt,density*density*ratio,loading)
+ rain(climate,camera,view,dt,density*density*ratio,loading)
  if(loading){
   // Upload nearby geometry and textures behind us while the loading screen
   // is up. Keep distance culling, and only relax the frustum on this draw.
@@ -144,7 +145,7 @@ export function start(createTraffic,solo=false){
   loading=false
  }else composite(scene,graphics.contact)
  if(!holstered){
- weapon.setWeapon(player.weapon)
+ weapon.setWeapon(view.weapon)
  weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint)
  renderer.clearDepth();renderer.render(weapon.scene,weapon.camera)}
  }

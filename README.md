@@ -79,11 +79,16 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Cambiar arma, recargar y guardar o sacar el arma | 1 o 2, R y H |
 | Mapa | M |
 | Jugadores, perfiles y clasificación | Tab o contador de jugadores |
+| Omitir la repetición al morir | Espacio o botón Omitir |
 | Menú, sonido y pantalla completa | Esc, V y F |
 
 Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si el navegador bloquea la captura del ratón, abre el juego en su propia pestaña o arrastra para girar.
 
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
+
+En ambos modos online, si otro jugador te elimina de un disparo, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. Tu personaje lleva la etiqueta **TÚ**. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Los cinco segundos de reaparición se mantienen.
+
+El navegador reconstruye la escena con las posiciones, los disparos y el estado de la mira que recibe durante el juego. La cámara y las animaciones son aproximadas. El servidor no graba vídeos y la repetición se descarta al volver a jugar. Si faltan datos por una reconexión o la baja se debe a perros o a un ataque aéreo, verás el aviso de muerte habitual.
 
 En ambos modos en línea verás quién eliminó a quién debajo del contador de bajas. En **Duelo por equipos** cada nombre lleva el azul o el rojo de su equipo. En **Todos contra todos** quien elimina aparece en dorado y quien cae en blanco. Una raya dorada señala los avisos en los que participas. Los más recientes aparecen arriba y se desvanecen tras 5,5 segundos.
 

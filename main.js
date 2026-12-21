@@ -13,6 +13,7 @@ import {createStreaks} from './online/streaks.js'
 import {report,showKiller} from './online/feed.js'
 import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
+import {KillReplay} from './online/replay.js'
 import {integrate} from './shared/motion.js'
 import {moveStep} from './shared/physics.js'
 import {inBounds} from './shared/perimeter.js'
@@ -26,7 +27,8 @@ export async function game(socket,duel){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set()
  let me,players=[],loot=[],near=null,connected=false,leaving=false
- let roster,scores,streaks
+ let roster,scores,streaks,crowd,support,playback
+ const replay=new KillReplay()
  let mode='initial',wasPlaying=false,locked=false,awaitingClick=false,drag=null,trigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
@@ -61,6 +63,7 @@ export async function game(socket,duel){
  }
  function show(id){
   const previous=mode
+  if(replay.active&&id!=='play'&&id!=='initial')stopReplay()
   if(previous==='mapmenu'&&id!=='mapmenu')streaks?.cancel()
   if(scores){scores.close();scores=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
@@ -150,6 +153,7 @@ export async function game(socket,duel){
  by('info').onclick=()=>show('about')
  by('pause').onclick=()=>show('pausemenu')
  by('leave').onclick=by('return').onclick=back
+ by('replaySkip').onclick=()=>stopReplay()
  by('audio').onclick=volume;by('fullscreen').onclick=full
  by('bagBtn').onclick=()=>show('bag');by('near').onclick=pickup
  for(const e of document.querySelectorAll('#modal .close'))e.onclick=dismiss
@@ -176,6 +180,7 @@ export async function game(socket,duel){
   }
   if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
   if(e.repeat)return
+  if(k==='Space'&&replay.active){stopReplay();return}
   if(k==='Escape'||k==='KeyP'){
    if(mode==='play'||mode==='initial')show('pausemenu')
    else if(!locked)dismiss()
@@ -204,6 +209,10 @@ export async function game(socket,duel){
  document.addEventListener('keyup',e=>{if(keys.delete(e.code))send()})
  let mx=0,my=0,dragDist=0,enterClick=false
  canvas.addEventListener('pointerdown',e=>{
+  if(replay.active){
+   if(locked&&e.button===0)stopReplay()
+   return
+  }
   enterClick=mode==='initial'
   if(enterClick){play();return}
   if(!active())return
@@ -268,16 +277,49 @@ export async function game(socket,duel){
   }
   return best
  }
+ function startReplay(now){
+  if(document.hidden||!replay.begin(me,players,now)){
+   replay.reset()
+   return
+  }
+  playback={kick:0,walk:0,phase:0,aim:0}
+  traffic?.reset()
+  streaks?.reset()
+  core.weapon.setWeapon(null)
+  by('replayWeapon').textContent=ITEMS[replay.weapon].name
+  by('fallen').style.setProperty('--replay-progress',0)
+  document.body.classList.add('replaying')
+ }
+ function stopReplay(restore=true){
+  if(!replay.active){replay.reset();return}
+  replay.reset()
+  playback=null
+  document.body.classList.remove('replaying')
+  by('optic').hidden=true
+  entities.endReplay()
+  traffic?.reset()
+  streaks?.reset()
+  core.weapon.setWeapon(null)
+  core.weapon.setOutfit((me.avatar??decodeAvatar(me.avatarCode))?.outfit)
+  if(restore){
+   entities.sync(players,loot,me.id)
+   traffic?.sync(crowd)
+   if(support)streaks?.sync({me,support})
+  }
+ }
  function update(data){
   const old=me
-  me=data.me;players=data.players
-  if(!old||old.avatarCode!==me.avatarCode){
+  me=data.me;players=data.players;support=data.support
+  const newLife=!old||me.life!==old.life
+  const restoring=newLife&&replay.active
+  if(newLife)stopReplay()
+  if(!replay.active&&(!old||old.avatarCode!==me.avatarCode)){
    core.weapon.setOutfit((me.avatar??decodeAvatar(me.avatarCode))?.outfit)
   }
   received=performance.now()
   ui.radar.sync(data,received)
-  streaks?.sync(data)
-  if(!old||me.life!==old.life){
+  if(!me.dead)replay.state(players,received,{crowd,support})
+  if(newLife){
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel})
    aim=kick=walk=sprint=hit=phase=nextStep=0
@@ -288,21 +330,27 @@ export async function game(socket,duel){
   if(me.dead&&!old?.dead){
    clear();showKiller(by('who'),me)
    if(!['play','initial'].includes(mode))show('initial')
+   startReplay(received)
   }
   by('fallen').hidden=!me.dead
   if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
-  entities.sync(players,null,me.id)
+  if(!replay.active&&!restoring){
+   streaks?.sync(data)
+   entities.sync(players,null,me.id)
+  }
   near=closest();status.paint(me,players,near)
   if(mode==='bag')bag.paint(me,near)
   if(mode==='mapmenu'&&received-lastPanel>550){ui.showMap();lastPanel=received}
  }
  function groundLoot(list){
-  loot=list;ui.setLoot(list);entities.sync(null,list,me.id)
+  loot=list;ui.setLoot(list)
+  if(!replay.active)entities.sync(null,list,me.id)
   near=closest();status.paint(me,players,near)
   if(mode==='bag')bag.paint(me,near)
  }
  function lost(reason,fatal=false){
   if(leaving||finished)return
+  stopReplay(false)
   duel?.hide()
   streaks?.reset()
   connected=false;show('lost')
@@ -330,6 +378,7 @@ export async function game(socket,duel){
   socket.on('duel:result',data=>{
    if(leaving||finished)return
    finished=true;connected=false
+   stopReplay(false)
    streaks?.reset()
    show('results')
    for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
@@ -339,10 +388,12 @@ export async function game(socket,duel){
   })
  }
  socket.on('welcome',data=>{
+  stopReplay(false)
   core.weather.sync(data.serverTime)
   by('feed').replaceChildren()
   me=null;roster=null;connected=true
-  traffic?.reset();traffic?.sync(data.crowd)
+  crowd=data.crowd
+  traffic?.reset();traffic?.sync(crowd)
   if(data.duel){
    socket.auth.duelId=data.duel.id
    by('allyKey').hidden=false
@@ -364,15 +415,21 @@ export async function game(socket,duel){
   scores?.update(data)
  })
  socket.on('loot',list=>{if(connected)groundLoot(list)})
- socket.on('crowd',v=>traffic?.sync(v))
+ socket.on('crowd',v=>{crowd=v;if(!replay.active)traffic?.sync(v)})
  socket.on('notice',message)
- socket.on('feed',v=>{if(connected)report(by('feed'),v,me.id)})
+ socket.on('feed',v=>{
+  if(!connected)return
+  replay.feed(v,me.id,performance.now())
+  report(by('feed'),v,me.id)
+ })
  socket.on('wound',v=>{
   by('blood').animate([{opacity:1},{opacity:0}],{duration:790})
   if(v.damage<100)message((v.weapon==='dogs'?'Mordisco · Perros de ':'Te ha alcanzado ')+v.by+' · −'+v.damage)
  })
  socket.on('shot',v=>{
   if(!connected)return
+  if(!me.dead)replay.shot(v,performance.now())
+  if(replay.active)return
   entities.shot(v)
   if(v.id===me.id){
    if(active())bang()
@@ -412,6 +469,46 @@ export async function game(socket,duel){
   phase+=meters*(2.88-.56*sprint)
   if(moving&&phase>nextStep&&p.jump===0){foot();nextStep=phase+Math.PI}
  }
+ function renderReplay(now){
+  const {view,players:actors,dt,extras,shots,progress,after}=replay.frame(now)
+  const r=playback
+  if(after>650&&r.impact){stopReplay();return false}
+  if(!r.prev||r.prev.avatarCode!==view.avatarCode){
+   core.weapon.setOutfit((view.avatar??decodeAvatar(view.avatarCode))?.outfit)
+  }
+  const meters=r.prev?Math.min(7*dt,Math.hypot(view.x-r.prev.x,view.z-r.prev.z)):0
+  const speed=meters/Math.max(.001,dt)
+  r.walk=ease(r.walk,view.jump?0:clamp(speed/3.3),9,dt)
+  r.phase+=meters*2.88
+  const zoom=view.aim&&view.weapon?1:0
+  r.aim=r.prev?ease(r.aim,zoom,17,dt):zoom
+  view.zoom=1+r.aim*((ITEMS[view.weapon]?.zoom||1)-1)
+  r.prev=view
+  if(extras.crowd!==r.crowd){
+   r.crowd=extras.crowd
+   traffic?.sync(r.crowd)
+  }
+  if(extras.support!==r.support){
+   r.support=extras.support
+   streaks?.effects(r.support,view)
+  }
+  entities.replay(actors,view.id,me.id)
+  r.kick=Math.max(0,r.kick-dt*4.86)
+  for(const shot of shots){
+   entities.shot(shot)
+   if(shot.id===view.id){
+    r.kick=1
+    if(mode==='play')bang()
+   }else if(mode==='play')distant(distance(shot,view))
+  }
+  if(progress===1)r.impact=true
+  traffic?.update(dt,view);entities.update(dt,view);streaks?.update(dt,view)
+  const scoped=r.aim>.79&&['sniper','marksman'].includes(view.weapon)
+  by('optic').hidden=!scoped
+  by('fallen').style.setProperty('--replay-progress',progress)
+  core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,1.62,!view.weapon||scoped,view)
+  return true
+ }
  function render(dt,force=false){
   p.zoom=1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
   traffic?.update(dt,p);entities.update(dt,p);streaks?.update(dt,p)
@@ -436,6 +533,7 @@ export async function game(socket,duel){
   const elapsed=Math.max(.001,(t-lastTick)*.001)
   lastTick=t
   const dt=Math.min(.145,elapsed)
+  if(replay.active&&renderReplay(t))return
   if(active()){
    if(++steps>3)core.adapt(elapsed)
   }

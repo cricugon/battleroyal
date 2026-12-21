@@ -172,12 +172,12 @@ function armIK(upper,lower,target,side){
  upper.quaternion.premultiply(q.copy(clavicle.quaternion).invert())
 }
 
-function avatar(player,soft,template){
+function avatar(player,soft,template,label=player.name){
  const group=new T.Group(),body=makeAvatar(player.avatar??decodeAvatar(player.avatarCode),hash(player.id))
  const mesh=body.children[0]
  if(soft)mesh.castShadow=false
  const {Spine2:chest,Head:head,R_UpperArm:armR,R_Forearm:foreR,L_UpperArm:armL,L_Forearm:foreL}=body.userData.joints
- const tag=plate(player.name,player.team),carry=new T.Group()
+ const tag=plate(label,player.team),carry=new T.Group()
  carry.position.set(-.073,.027,.275)
  const uniform=template('rig')
  const light=template('vest'),heavy=template('plate')
@@ -199,13 +199,14 @@ function avatar(player,soft,template){
  shield.position.y=.924
  group.add(body,tag,shield,shadow)
  const a={group,body,mesh,tag,shield,shadow,light,heavy,uniform,chest,head,armR,foreR,armL,foreL,carry,
-  speed:0,side:0,fall:player.dead?1:0,weapon:null,lastCheck:-1,occluded:false,target:player,
+  speed:0,side:0,fall:player.dead?1:0,weapon:null,lastCheck:-1,occluded:false,target:player,avatarCode:player.avatarCode,
   x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,kick:0}
  return a
 }
-function animate(a,dt,p,time){
+function animate(a,dt,p,time,replaying,focus){
  const t=a.target
- const k=1-Math.exp(-dt*20),delta=t.yaw-a.yaw
+ // Replay samples already share the camera's interpolated timestamp.
+ const k=replaying?1:1-Math.exp(-dt*20),delta=t.yaw-a.yaw
  const x=blend(a.x,t.x,k),z=blend(a.z,t.z,k)
  const dx=x-a.x,dz=z-a.z,travel=hypot(dx,dz)
  a.x=x;a.y=blend(a.y,t.y,k);a.z=z
@@ -253,18 +254,19 @@ function animate(a,dt,p,time){
   a.shadow.position.x=.59*fall*sin(a.yaw)
   a.shadow.position.z=.59*fall*cos(a.yaw)
  }
- if(time-a.lastCheck>.136&&distance<39){
+ if(replaying&&!focus){a.tag.visible=false;return}
+ if(time-a.lastCheck>.136&&(focus||distance<39)){
   a.lastCheck=time;a.occluded=false
   for(let i=.55;i<distance-.28;i+=.57){
    if(blocked(blend(p.x,x,i/distance),blend(p.z,z,i/distance),.008,true)){a.occluded=true;break}
   }
  }
- a.tag.visible=!t.dead&&distance<38&&!a.occluded
+ a.tag.visible=!t.dead&&(focus||distance<38)&&!a.occluded
  if(a.tag.visible){
-  const size=min(.83,.066+distance*.033)/(p.zoom||1)
+  const size=(focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
   a.tag.scale.set(size*a.tag.userData.ratio,size,1)
   a.tag.position.y=1.899+size*.58
-  a.tag.material.opacity=min(1,(38-distance)*.125)
+  a.tag.material.opacity=focus?1:min(1,(38-distance)*.125)
  }
 }
 
@@ -354,8 +356,8 @@ export function createEntities(scene,soft=false){
  stage.name='Arena de Robledo'
  stage.add(zone)
  scene.add(stage)
- const actors=new Map(),drops=new Map(),effects=[]
- let myId,time=0
+ const actors=new Map(),active=new Set(),drops=new Map(),effects=[]
+ let myId,time=0,replayVictim=null,snap=false
  const streak=new T.CylinderGeometry(1,1,1,5,1,true)
  const ray=new T.MeshBasicMaterial({color:0xffe682,transparent:true,depthWrite:false,toneMapped:false,opacity:.91})
  const flash=new T.OctahedronGeometry(1),axis=new T.Vector3(0,1,0)
@@ -372,23 +374,27 @@ export function createEntities(scene,soft=false){
   myId=id
   stage.visible=true
   if(players){
-   const active=new Set()
+   const replaying=replayVictim!==null
+   active.clear()
    for(const t of players){
     if(t.id===myId||!Number.isFinite(t.x+t.z+t.y))continue
-    active.add(t.id)
     let a=actors.get(t.id)
-    if(a&&a.target.avatarCode!==t.avatarCode){
+    const focus=t.id===replayVictim
+    // Reuse live rigs. A departed bystander needs no new avatar for a replay.
+    if(replaying&&!focus&&!a)continue
+    active.add(t.id)
+    if(a&&(!replaying||focus)&&a.avatarCode!==t.avatarCode){
      leave(t.id,a)
      a=null
     }
     if(!a){
-     a=avatar(t,soft,template)
+     a=avatar(t,soft,template,focus?'TÚ':t.name)
      actors.set(t.id,a)
      stage.add(a.group)
     }
     // Never blend the long displacement of a respawn through buildings.
-    if(a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
-     Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,fall:0,speed:0,side:0,kick:0,lastCheck:-1})
+    if(snap||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
+     Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false})
     }
     if(t.weapon!==a.weapon){
      a.weapon=t.weapon
@@ -401,7 +407,13 @@ export function createEntities(scene,soft=false){
     }
     a.target=t
    }
-   for(const [key,a] of actors)if(!active.has(key))leave(key,a)
+   snap=false
+   for(const [key,a] of actors)if(!active.has(key)){
+    // Keep the camera owner and the local player's rig hidden instead of
+    // rebuilding their skinned meshes and custom outfit on every death.
+    if(replaying||key===myId)a.group.visible=false
+    else leave(key,a)
+   }
   }
   if(loot){
    const available=new Set()
@@ -420,6 +432,23 @@ export function createEntities(scene,soft=false){
     stage.remove(d.group);drops.delete(key)
    }
   }
+ }
+
+ function replay(players,killerId,victimId){
+  if(replayVictim===null){
+   replayVictim=victimId
+   snap=true
+   while(effects.length)removeEffect(effects.length-1)
+   for(const d of drops.values())d.group.visible=false
+  }
+  sync(players,null,killerId)
+ }
+ function endReplay(){
+  if(replayVictim===null)return
+  while(effects.length)removeEffect(effects.length-1)
+  myId=replayVictim
+  replayVictim=null
+  snap=true
  }
 
  function shot(event){
@@ -454,9 +483,10 @@ export function createEntities(scene,soft=false){
   dt=min(.32,max(0,dt))
   time+=dt
   zone.material.uniforms.time.value=time
-  for(const a of actors.values())animate(a,dt,p,time)
+  const replaying=replayVictim!==null
+  for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim)
   const far=soft?42:66
-  for(const d of drops.values()){
+  if(!replaying)for(const d of drops.values()){
    const pos=d.group.position
    const distance=(p.x-pos.x)**2+(p.z-pos.z)**2
    d.group.visible=distance<far*far
@@ -481,11 +511,13 @@ export function createEntities(scene,soft=false){
   }
  }
  function clear(){
+  endReplay()
+  active.clear()
   for(const [id,a] of actors)leave(id,a)
   for(const d of drops.values())stage.remove(d.group)
   drops.clear()
   while(effects.length)removeEffect(effects.length-1)
   stage.visible=false
  }
- return {sync,update,shot,clear}
+ return {sync,update,shot,replay,endReplay,clear}
 }

@@ -1,0 +1,133 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {KillReplay} from '../online/replay.js'
+
+const start=10000,impact=start+4000,begin=impact+50
+const feed={killerId:'a',killer:'Alba',victimId:'b',victim:'Bruno',weapon:'rifle'}
+const me={id:'b',dead:true,by:'Alba',respawn:4950}
+function players(t,dead=false){
+ const base={x:(t-start)/1000,y:12,jump:0,pitch:0,armor:0,shield:0,connected:true}
+ // El tirador mira hacia +Z y cruza repetidamente el límite de ±π.
+ const yaw=Math.floor(t/50)%2?3.12:-3.12
+ return Object.freeze([
+  Object.freeze({...base,id:'a',name:'Alba',z:-900,yaw,weapon:'rifle',dead:false}),
+  Object.freeze({...base,id:'b',name:'Bruno',z:-884,yaw:0,weapon:dead?null:'pistol',dead})
+ ])
+}
+function shot(t,kill){
+ return Object.freeze({id:'a',weapon:'rifle',x:(t-start)/1000,y:13.62,z:-900,
+  endX:(t-start)/1000,endY:13.62,endZ:kill?-884.316:-780,hit:kill,kill})
+}
+function recorded({duration=4000,event=feed,fatal=shot(impact,true)}={}){
+ const replay=new KillReplay()
+ for(let t=impact-duration;t<impact;t+=50){
+  replay.state(players(t),t)
+  if(t===start+300||t===start+2300)replay.shot(shot(t,false),t)
+ }
+ // Match.damage publica la baja antes de que Match.fire emita la trayectoria.
+ if(event)replay.feed(event,me.id,impact)
+ if(fatal)replay.shot(fatal,impact+1)
+ return replay
+}
+
+test('La repetición toma los últimos tres segundos del tirador y muestra una sola vez el disparo mortal',()=>{
+ const r=recorded()
+ assert.equal(r.frame(impact),null)
+ assert.equal(r.begin(me,players(impact,true),begin),true)
+ const first=r.frame(begin)
+ assert.equal(first.view.id,feed.killerId)
+ assert.ok(Math.abs(first.view.x-1)<.12)
+ assert.equal(first.players.find(p=>p.id===me.id).dead,false)
+ assert.equal(first.progress,0)
+ assert.equal(first.shots.length,0)
+
+ // Las posiciones y disparos nuevos de la partida en vivo no pertenecen a la repetición.
+ const shots=[]
+ let progress=0
+ for(let dt=17;dt<5000;dt+=17){
+  if(dt===170){
+   r.state(players(begin+dt,true),begin+dt)
+   r.shot(shot(begin+dt,false),begin+dt)
+  }
+  const frame=r.frame(begin+dt)
+  assert.ok(frame.progress>=progress&&frame.progress<=1)
+  progress=frame.progress
+  assert.ok(Math.cos(frame.view.yaw)<-.98,'La cámara debe seguir el arco corto al cruzar ±π')
+  if(dt>2900&&dt<3000){
+   assert.ok(frame.view.x>2&&frame.view.x<3.8,'Los tres segundos deben pasar a cámara lenta')
+   assert.equal(frame.players.find(p=>p.id===me.id).dead,false)
+  }
+  shots.push(...frame.shots)
+ }
+ const last=r.frame(begin+5000)
+ assert.equal(last.progress,1)
+ assert.equal(last.players.find(p=>p.id===me.id).dead,true)
+ assert.deepEqual(shots,[shot(start+2300,false),shot(impact,true)])
+ assert.deepEqual(last.shots,[])
+ r.reset()
+ assert.equal(r.frame(begin+5100),null)
+ assert.equal(r.begin(me,players(impact,true),begin+5100),false)
+})
+
+test('Solo se reproduce una baja propia por disparo identificable, con muestras y tiempo suficientes',()=>{
+ for(const [cause,options,respawn=me.respawn] of [
+  ['perros',{event:{...feed,weapon:'dogs'}}],
+  ['ataque aéreo',{event:{...feed,weapon:'airstrike'}}],
+  ['sin aviso de baja',{event:null}],
+  ['otra víctima',{event:{...feed,victimId:'otro'}}],
+  ['sin disparo mortal',{fatal:null}],
+  ['disparo de otra persona',{fatal:{...shot(impact,true),id:'otro'}}],
+  ['historial demasiado breve',{duration:150}],
+  ['reaparición inminente',{},500]
+ ]){
+  const r=recorded(options)
+  assert.equal(r.begin({...me,respawn},players(impact,true),begin),false,cause)
+  assert.equal(r.frame(begin),null,cause)
+ }
+})
+
+test('El disparo final usa la trayectoria exacta y conserva la altura del tirador y la mira',()=>{
+ const r=new KillReplay()
+ for(let t=start;t<impact;t+=50){
+  const [shooter,victim]=players(t)
+  r.state([{...shooter,aim:1},victim],t,{crowd:[t]})
+ }
+ const fatal={...shot(impact,true),endX:5,endY:12.9}
+ r.feed(feed,me.id,impact)
+ r.shot(fatal,impact)
+ assert.ok(r.begin(me,players(impact,true),begin))
+ const frame=r.frame(begin+4600)
+ assert.equal(frame.view.aim,1)
+ assert.equal(frame.view.weapon,'rifle')
+ assert.ok(Math.abs(frame.view.y+1.62-fatal.y)<1e-9)
+ assert.equal(frame.view.yaw,Math.atan2(fatal.x-fatal.endX,fatal.z-fatal.endZ))
+ assert.equal(frame.view.pitch,Math.atan2(fatal.endY-fatal.y,Math.hypot(fatal.endX-fatal.x,fatal.endZ-fatal.z)))
+ assert.deepEqual(frame.extras.crowd,[impact-50])
+ assert.deepEqual(r.frame(begin+4700).shots,[])
+})
+
+test('La cámara no cruza una reaparición, un teletransporte ni una pérdida de conexión',()=>{
+ for(const reason of ['spawn','jump','gap']){
+  const r=new KillReplay()
+  for(let t=start;t<impact;t+=50){
+   const [shooter,victim]=players(t)
+   if(t<impact-250){
+    if(reason==='gap'&&t>impact-1000)continue
+    r.state([{...shooter,dead:reason==='spawn',z:reason==='jump'?-750:shooter.z},victim],t)
+   }else r.state([shooter,victim],t)
+  }
+  r.feed(feed,me.id,impact)
+  r.shot(shot(impact,true),impact)
+  assert.equal(r.begin(me,players(impact,true),begin),false,reason)
+ }
+})
+
+test('Si llega tarde la muerte, se acorta el inicio y se mantiene la cámara lenta',()=>{
+ const r=recorded()
+ assert.ok(r.begin({...me,respawn:2300},players(impact,true),begin))
+ const first=r.frame(begin)
+ const second=r.frame(begin+1000)
+ assert.ok(first.view.x>2.6)
+ assert.ok(Math.abs((second.view.x-first.view.x)-.68)<.01)
+ assert.equal(r.frame(begin+1900).progress,1)
+})

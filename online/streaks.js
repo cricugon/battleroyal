@@ -117,10 +117,13 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
   if(left)text(rival,'UAV · '+left+' s')
   if(!panel.hidden&&strike.disabled)cancel()
  }
+ function effects(support,viewer){
+  air.sync(support.strikes);dogs.sync(support.dogs,support.fallen)
+  sound.sync(support,viewer)
+ }
  function sync({me,support,serverTime}){
-  const {strikes,packs,dogs:animals}=support
-  air.sync(strikes);dogs.sync(animals,support.fallen)
-  sound.sync(support,me)
+  const {strikes,packs}=support
+  effects(support,me)
   danger(me,strikes)
   const friendly=packs.find(v=>v.team===me.team),enemy=packs.find(v=>v.team!==me.team)
   const busy=strikes.some(s=>s.team===me.team&&s.remaining>0)
@@ -143,5 +146,5 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
   air.reset();dogs.reset();sound.reset();cancel()
   warning.hidden=true;seconds=0;previous=null;allied=hostile=false
  }
- return {sync,activate,aim,cancel,reset,update(dt,p){air.update(dt,p);dogs.update(dt,p)}}
+ return {sync,effects,activate,aim,cancel,reset,update(dt,p){air.update(dt,p);dogs.update(dt,p)}}
 }

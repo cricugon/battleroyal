@@ -96,6 +96,17 @@ test('El perfil conserva su historial durante la reconexión y reinicia solo la 
   assert.deepEqual(m.roster().players, [{ ...expected, joinedAt: m.now, totalKills: 14 }])
 })
 
+test('La repetición recibe el indicador de la mira solo durante el apuntado', () => {
+  const { m, a } = partida()
+  recoger(m, a, 'sniper')
+  assert.ok(!('aim' in m.publicState(a)))
+  m.input(a, { right: 0, forward: 0, yaw: 0, pitch: 0, aim: true })
+  assert.equal(m.publicState(a).aim, 1)
+  assert.ok(!('input' in m.publicState(a)))
+  a.reloadAt = m.now + 500
+  assert.ok(!('aim' in m.publicState(a)))
+})
+
 test('Un objeto no se recoge a distancia ni dos veces entre jugadores', () => {
   const { m, a, b, avanzar } = partida(2)
   const id = colocar(m, a, 'sniper')
