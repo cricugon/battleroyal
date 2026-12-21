@@ -15,14 +15,15 @@
 #streakCount strong{font:22px/.95 Heavy;color:var(--accent)}
 #streakCount small{font-size:.84em}
 #streakBar button:disabled{pointer-events:none}
-#streakBar button:enabled,#mapRewards button,#sendAir{
+#streakBar button:enabled,#mapRewards button{
  background:var(--accent);color:#171d25;border-color:#ffe295;text-shadow:none
 }
 #streakBar .running{background:#0d3844f2;color:#85ecff;border-color:#77ddec}
 #streakBar .hostile{color:#ffac9e;background:#52101bee;border-color:#ff775e}
 #mapRewards{display:grid;gap:6px;margin-bottom:12px}
+#mapRewards button{gap:7px;min-height:40px;border-radius:5px}
 #mapRewards button,#airPanel button{
- gap:7px;min-height:40px;padding:6px 12px;border-radius:5px;
+ padding:6px 12px;
  width:100%;justify-content:center;text-transform:uppercase;font:17px/1.05 Cond
 }
 #airPanel{align-self:center;display:grid;gap:14px}
@@ -31,8 +32,26 @@
 .strikeInfo{display:flex;justify-content:space-between;font:16px Cond;color:#b1bfca}
 .strikeInfo b{color:#fff;font-weight:normal}
 #targetName{background:#0b141a88;color:#ffe1a0;padding:12px;font:18px/1.1 Cond;border-left:3px solid var(--accent)}
-#sendAir:disabled{background:#44535c;color:#c7cfd5;cursor:default}
-#cancelAir{border:1px solid #fff5}
+#airPanel button{
+ appearance:none;min-height:46px;gap:8px;border:1px solid;border-radius:7px;
+ letter-spacing:.035em;text-shadow:none;box-shadow:0 3px 0 #0b121a;
+ transition:background-color .12s,transform .12s
+}
+#airPanel button svg{width:20px;height:20px;flex:none;stroke-width:2.2}
+#airPanel .primary{
+ background:var(--accent,#ffcb49);color:#171d25;border-color:#ffe295;
+ box-shadow:0 3px 0 #ad7221
+}
+#airPanel .primary:disabled{
+ background:#35434d;color:#c0ccd3;border-color:#586874;
+ box-shadow:none;transform:none;opacity:1;cursor:default
+}
+#airPanel #cancelAir{background:#364d5d;color:#fff;border-color:#839bad}
+@media(hover:hover){
+ #airPanel .primary:enabled:hover{background:#ffdf80}
+ #airPanel #cancelAir:hover{background:#486476;border-color:#c5d6e0}
+}
+#airPanel button:enabled:active{transform:translateY(2px);box-shadow:none}
 #airWarning{
  position:fixed;top:max(18%,124px);left:50%;transform:translateX(-50%);pointer-events:none;
  z-index:30;background:#640e1af5;color:white;display:grid;grid-template-columns:auto auto;
@@ -82,21 +101,31 @@ body:has(#airWarning:not([hidden])) #hud #status{visibility:hidden}
  #hud.duelActive #status{max-width:39vw;font-size:9px}
  #airWarning{top:44px;left:55%}
 }
-@media(max-width:600px) and (min-height:551px){
+@media(max-width:600px) and (orientation:portrait){
  #airPanel{gap:9px;margin:12px 0}
  #airPanel p,#airPanel h3{font-size:14px}
- #airPanel button{min-height:38px}
+ #airPanel button{min-height:44px}
  #targetName{padding:8px}
  #mapRewards{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:12px 0}
  #mapRewards button{font-size:14px;padding:6px 4px}
  #mapmenu.targeting .tag,#mapmenu.targeting .mapKey{display:none}
  #mapmenu.targeting h2{font-size:23px}
 }
+@media(max-width:600px) and (orientation:portrait) and (max-height:700px){
+ #modal:has(#mapmenu.targeting){padding:6px}
+ #mapmenu.targeting{padding:14px}
+ #mapmenu.targeting #bigwrap{max-width:max(210px,calc((100vh - 350px) * 1180 / 1020))}
+ #mapmenu.targeting .source{margin-top:8px;font-size:10px}
+ #airPanel{gap:7px;margin-bottom:0}
+ #airPanel p{font-size:13px;line-height:1.2}
+ #targetName{padding:6px 8px;font-size:16px}
+}
 @media(min-width:480px) and (max-height:600px) and (orientation:landscape){
  #placesPanel{max-height:var(--plan-height);overflow-y:auto;touch-action:pan-y}
  #placesPanel #destinations{max-height:none;overflow:visible}
  #mapRewards{gap:4px;margin-bottom:7px}
- #mapRewards button,#airPanel button{font-size:15px;min-height:34px;padding:4px}
+ #mapRewards button{font-size:15px;min-height:34px;padding:4px}
+ #airPanel button{font-size:15px;min-height:44px;padding:4px}
  #mapRewards svg,#airPanel svg{width:16px;height:16px}
  #airPanel{gap:7px}
  #airPanel p{font-size:12px;line-height:1.2}

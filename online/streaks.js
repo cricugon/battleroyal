@@ -10,6 +10,7 @@ const text=(el,t)=>{if(el.textContent!==String(t))el.textContent=t}
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'
 const scan=icon('<circle cx="12" cy="12" r="10"/><path d="M12 12 19 5M12 6a6 6 0 1 0 6 6"/><circle cx="12" cy="12" r="1"/>')
 const jet=icon('<path fill="currentColor" stroke="none" d="M12 1q2 0 2 4v4l9 6v2l-9-3v5l3 2v2l-5-1-5 1v-2l3-2v-5l-9 3v-2l9-6V5q0-4 2-4Z"/>')
+const reticle=icon('<circle cx="12" cy="12" r="7.5"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/>')
 const paw=icon('<g fill="currentColor" stroke="none"><ellipse cx="9" cy="5" rx="2.4" ry="3.5"/><ellipse cx="15" cy="5" rx="2.4" ry="3.5"/><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><path d="M5 16q7-13 14 0c3 6-1 7-7 5-6 2-10 1-7-5"/></g>')
 
 export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
@@ -38,8 +39,8 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
    <p>Marca el objetivo en el mapa. Solo afecta a rivales.</p>
    <div class="strikeInfo"><span>Radio <b>${AIR_RADIUS} m</b></span><span>Impacto <b>${AIR_DELAY/1000} s</b></span></div>
    <div id="targetName" aria-live="polite"></div>
-   <button id="sendAir" disabled>Lanzar ataque</button>
-   <button id="cancelAir">Cancelar</button>
+   <button id="sendAir" class="primary" type="button" disabled>${reticle} Lanzar ataque</button>
+   <button id="cancelAir" type="button">${icon('<use href="#closeicon"/>')} Cancelar</button>
   </section>`)
  const bar=by('streakBar'),uav=by('callUav'),strike=by('callAir'),pack=by('packState')
  const warning=by('airWarning'),panel=by('airPanel'),launch=by('sendAir'),label=by('targetName')
