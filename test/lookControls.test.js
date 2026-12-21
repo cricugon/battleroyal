@@ -16,7 +16,7 @@ function setup(touch=false){
   const event=new Event(type,{cancelable:true})
   Object.assign(event,props)
   // Deliver the bubbled events with the same target as in the browser.
-  if(type==='pointermove'||type==='mousemove')Object.defineProperty(event,'target',{value:canvas})
+  if(['pointerrawupdate','pointermove','mousemove'].includes(type))Object.defineProperty(event,'target',{value:canvas})
   target.dispatchEvent(event)
   return event
  }
@@ -128,4 +128,72 @@ test('Tras reconectar el ratón, mousemove sigue funcionando aunque se interrump
  emit(doc,'mousemove',{clientX:107,clientY:83,movementX:0,movementY:0})
  move(112,82)
  assert.deepEqual(state.turns,[[14,-5,false],[3,8,false],[5,-1,false]])
+})
+
+test('El movimiento directo sin botones sigue girando y no suma dos veces las ráfagas agrupadas',()=>{
+ const {doc,state,emit,move}=setup(true)
+ move(120,100)
+ const sample={pointerType:'mouse',buttons:0,clientX:140,clientY:108,movementX:20,movementY:8}
+ emit(doc,'pointerrawupdate',sample)
+ assert.deepEqual(state.turns,[[20,8,false]])
+ const batch={...sample,clientX:180,clientY:124,movementX:60,movementY:24}
+ emit(doc,'pointermove',batch)
+ emit(doc,'mousemove',batch)
+ emit(doc,'pointerrawupdate',{...batch,movementX:40,movementY:16})
+ assert.deepEqual(state.turns,[[20,8,false],[40,16,false]])
+})
+
+function tablet(){
+ const controls=setup(true)
+ const {doc,canvas,state,emit}=controls
+ state.locks=0
+ canvas.requestPointerLock=()=>{
+  state.locks++
+  doc.pointerLockElement=canvas
+  emit(doc,'pointerlockchange')
+ }
+ doc.exitPointerLock=()=>{
+  doc.pointerLockElement=null
+  emit(doc,'pointerlockchange')
+ }
+ return controls
+}
+
+test('Si solo hay movimiento al arrastrar, se activa el ratón al soltar y el primer toque lo libera',()=>{
+ for(const button of [0,2]){
+  const {doc,canvas,state,emit,pointer}=tablet()
+  emit(canvas,'pointerdown',{pointerType:'mouse',clientX:40,clientY:60})
+  emit(canvas,'mousedown',{button})
+  emit(doc,'pointermove',{pointerType:'mouse',clientX:50,clientY:60,buttons:button===0?1:2})
+  emit(doc,'mouseup',{button})
+  assert.ok(pointer.locked)
+  const delta={pointerType:'mouse',buttons:0,movementX:12,movementY:-3}
+  emit(doc,'pointerrawupdate',delta)
+  emit(doc,'pointermove',{...delta,movementX:30})
+  emit(doc,'mousemove',{...delta,movementX:30})
+  emit(doc,'pointerrawupdate',{...delta,movementX:18})
+  emit(doc,'pointerdown',{pointerType:'touch'})
+  assert.equal(pointer.locked,false)
+  const point={identifier:3,clientX:100,clientY:100}
+  emit(canvas,'touchstart',{changedTouches:[point]})
+  emit(canvas,'touchmove',{changedTouches:[{...point,clientX:75}]})
+  assert.deepEqual(state.turns,[[10,0,false],[12,-3,false],[18,-3,false],[-25,0,true]])
+  assert.deepEqual(state.buttons,[[button,true],[button,false]])
+  assert.equal(state.pauses,0)
+  assert.equal(state.locks,1)
+ }
+})
+
+test('La activación manual se deshace si Chrome acepta la captura pero no envía movimiento libre',t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const {doc,state,pointer,emit,move}=tablet()
+ pointer.activateMouse()
+ assert.equal(pointer.locked,true)
+ emit(doc,'mousemove',{buttons:0,movementX:0,movementY:0})
+ t.mock.timers.tick(4000)
+ assert.equal(pointer.locked,false)
+ assert.equal(state.pauses,0)
+ move(15,30)
+ move(22,33)
+ assert.deepEqual(state.turns,[[7,3,false]])
 })

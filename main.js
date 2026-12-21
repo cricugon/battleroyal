@@ -240,7 +240,7 @@ export async function game(socket,duel){
  document.addEventListener('keyup',e=>{if(keys.delete(e.code))send()})
  const pointer=bindLookControls(canvas,{
   touch,playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
-  look,pause:()=>show('pausemenu'),
+  look,message,resume:play,pause:()=>show('pausemenu'),
   enter(e){
    if(replay.active){
     if(pointer.locked&&e.button===0)stopReplay()

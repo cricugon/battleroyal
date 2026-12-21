@@ -239,7 +239,7 @@ async function game(){
  document.addEventListener('keyup',e=>keys.delete(e.code))
  const pointer=bindLookControls(sceneCanvas,{
   touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!driving&&!p.vault,
-  look,pause:()=>overlay('pausemenu'),
+  look,message,resume:play,pause:()=>overlay('pausemenu'),
   enter(e){if(mode==='initial'){play(e);return true}},
   button(which,down){
    if(which===2)ads=down

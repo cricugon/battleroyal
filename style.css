@@ -132,6 +132,10 @@ a{color:inherit}
 .footmenu a{text-decoration:none;border-left:1px solid #ffffff47;padding-left:13px;color:var(--accent)}
 .footmenu button:hover,.footmenu a:hover{text-decoration:underline}
 .gameSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+#mouseMode{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #ffffff1f;font:13px/1.35 Barlow;color:#dae1e2}
+#mouseMode button{flex:none;gap:7px;min-height:44px;padding:0 12px;color:var(--accent);background:#ffcb4914;border:1px solid #ffcb4980;border-radius:7px;font:17px Cond}
+#mouseMode button:active{background:#ffcb4933}
+@media(max-width:390px){#mouseMode{align-items:stretch;flex-direction:column;gap:6px}#mouseMode button{justify-content:center}}
 .gfxOpen{width:100%;border-top:1px solid #ffffff1f;justify-content:space-between;font-size:15px;padding:14px 0;color:var(--accent);text-align:left}
 .gfxOpen:hover{color:#fff}
 @media(max-width:400px){.gameSettings{gap:10px}.gfxOpen{font-size:13px}}
