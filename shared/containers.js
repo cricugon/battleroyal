@@ -1,4 +1,4 @@
-// [east, south, rotation, colour, width, lid height] in the street, outside the kerb.
+// [east, south, rotation, colour, width, lid height, municipal mark] outside the kerb.
 export const containers=[
  [113.16,-761.61,-1.855,0x55714a,.61,1.04],
  [112.86,-762.66,-1.855,0xe5bc39,1.36,1.45],
@@ -10,7 +10,10 @@ export const containers=[
  [-20.12,-1035.44,2.586,0x305b99,1.36,1.45],
  [-13.28,-1039.96,2.586,0x38734b,.68,1.09],
  [-12.24,-1040.61,2.586,0x3b6449,1.24,1.21],
- [-118.83,-888.63,-3.01,0x375692,1.36,1.45]
+ [-118.83,-888.63,-3.01,0x375692,1.36,1.45],
+ // Huertas, junto a la ochava de bloques de la travesía.
+ [45.95,-1018.69,-.028,0x63814d,1.28,1.19,true],
+ [47.39,-1018.72,-.012,0x546d46,1.28,1.2,true]
 ]
 export const glassBins=[[-14.56,-1039.18],[-173.12,-1064.48]]
 

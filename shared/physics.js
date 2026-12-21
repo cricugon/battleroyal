@@ -1,5 +1,5 @@
 import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,groveTrees,dist} from '../world.js'
-import {fenceSegments,cubillicoSegments} from './enclosures.js'
+import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {containerSolids} from './containers.js'
 import {guardrailSegments} from './guardrail.js'
 import {forecourtSteps} from './forecourt.js'
@@ -67,11 +67,21 @@ function quad(x,y,z,a,b,c,u,v,w,R,S,T){
 function panel(x,z,a,b,H,K){
   quad(x,0,z,a,0,b,a,K,b,x,H,z)
 }
-function wall(x,z,X,Z,r,height){
+function wall(x,z,X,Z,r,height,opening){
   // At the school the high pavement hides the lower part of the building.
   // Break the walls into short spans, rather than levelling a steep plot.
   const dx=X-x,dz=Z-z,len=Math.hypot(dx,dz),n=Math.ceil(len/1.44)
   const nx=-r*dz/len,nz=r*dx/len
+  if(opening){
+    const base=meshHeight((x+X)/2,(z+Z)/2)
+    const p=(u,v,s)=>[x+dx*u/len+s*nx,base+v,z+dz*u/len+s*nz]
+    for(const [a,b,lo,hi] of windowSpans(len,height,opening)){
+      for(const s of [-1,1])quad(...p(a,lo,s),...p(a,hi,s),...p(b,hi,s),...p(b,lo,s))
+      for(const u of [a,b])quad(...p(u,lo,1),...p(u,hi,1),...p(u,hi,-1),...p(u,lo,-1))
+      for(const v of [lo,hi])quad(...p(a,v,1),...p(b,v,1),...p(b,v,-1),...p(a,v,-1))
+    }
+    return
+  }
   const h=(a,b)=>Math.max(meshHeight(a,b)+height,r===.118?24.26:0)
   let a=x,b=z,H=h(a,b)
   for(let j=1;j<=n;j++){
@@ -91,7 +101,7 @@ export function installObstacles({movement=true}={}){
   const solid=movement?registerSolid:ignore,barrier=movement?registerBarrier:ignore
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
-  const lamps=streetLamps.map(([x,z])=>[x,z,.1,3.45,.054])
+  const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,kind==='huertas'?6.51:kind==='poste'?6.79:3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks]){
     solid(x,z,r)
@@ -102,9 +112,9 @@ export function installObstacles({movement=true}={}){
     solid(x,z,.15)
     index({stamp:0,x,z,r:.12,top:ground(x,z)+3},x-.12,z-.12,x+.12,z+.12)
   }
-  for(const [x,z,X,Z,r,h,vault] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments()]){
+  for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments()]){
     barrier([x,z],[X,Z],r,vault)
-    wall(x,z,X,Z,r,h)
+    wall(x,z,X,Z,r,h,opening)
   }
   quad(...stopRoof(meshHeight(...stop)).flat())
   forecourtSteps(meshHeight,points=>quad(...points.flat()))

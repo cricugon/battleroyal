@@ -12,12 +12,27 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 | Vista | Qué comparar a pie de calle |
 |---|---|
 | [Plaza Mayor](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7578876,-2.4504761&heading=3) | Balcones, reloj y soportes de las banderas del Ayuntamiento |
-| [Huertas](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.757955,-2.451783&heading=141) | Escalera, barandilla, fachada de la farmacia y acceso al consultorio |
+| [Huertas · Consultorio](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.757955,-2.451783&heading=141) | Escalera, barandilla, fachada de la farmacia y acceso al consultorio |
 | [Solar de Mayor](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.756982,-2.4487231&heading=275) | Vallado de obra, restos de piedra, árboles y acera ajedrezada |
 | [Parada de la N-322](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7594685,-2.4502761&heading=141) | Marquesina, contenedores, cargador y plazas de aparcamiento |
 | [Callejón de la avenida](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7595586,-2.4491258&heading=245) | Abertura entre las casas, zócalos y rebaje de la acera |
 | [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
 | [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
+
+### Calle Huertas y Travesía Huertas
+
+El recorrido va de García Lorca a Mayor. Las ocho capturas de febrero de 2025 y la ortofoto del PNOA sirven de referencia. Se conserva la escala del mapa. Las alturas, la posición de las puertas y los puntos de cámara son aproximados.
+
+| Vista directa en individual | Qué comprobar |
+|---|---|
+| [Huertas 1](/individual.html?vista=huertas) | Portón verde, piedra de la planta baja, rejas y árboles en la acera de cuadros. |
+| [Desde la travesía](/individual.html?vista=obra) | Puerta de chapa verde, tapia de bloques y postes frente a la obra. |
+| [Huertas 7](/individual.html?vista=paneles) | Se puede entrar al solar por el hueco junto a las placas de hormigón y mirar por la ventana. |
+| [Huertas 9 hacia García Lorca](/individual.html?vista=esquina) | Dos contenedores verdes junto al murete del cruce. |
+| [Ensanche de Iglesia](/individual.html?vista=ensanche) | El coche azul se puede sacar de la explanada e incorporar a Iglesia. |
+| [Huertas 16](/individual.html?vista=super) | Super M, escaparates, balcón y puerta de garaje de madera. |
+| [Vuelta hacia la travesía](/individual.html?vista=huertas-vuelta) | Zócalos de piedra, portón verde oscuro y acera rebajada. |
+| [Huertas 20](/individual.html?vista=huertas-mayor) | Esquina redondeada, placa de calle Mayor y poste con seis indicaciones. |
 
 ### Calle Federico García Lorca
 

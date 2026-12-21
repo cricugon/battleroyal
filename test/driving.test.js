@@ -26,6 +26,7 @@ function local(car,ahead,side=0){
  return {x,z,y:ground(x,z)}
 }
 const distance=(a,b)=>dist(a.x,a.z,b.x,b.z)
+const huertasBay={x:18.8,z:-995.35}
 
 test('Los vehículos están aparcados en calles despejadas con las puertas accesibles',()=>{
  const cars=createCars(),[x,z]=places[0]
@@ -46,9 +47,48 @@ test('Los vehículos están aparcados en calles despejadas con las puertas acces
   assert.equal(seat.y,floorY(seat))
   assert.equal(nearCar(cars,seat),car)
   const start={...car}
+  // El del ensanche debe girar en el cruce antes de los 18 m. Su prueba
+  // de salida a Iglesia mantiene la misma distancia y velocidad mínimas.
+  if(distance(car,huertasBay)<.5)continue
   for(let i=0;i<60;i++)drive(car,{forward:1},.05,cars)
   assert.ok(distance(start,car)>18&&car.speed>10)
   Object.assign(car,start)
+ }
+})
+
+test('El coche azul sale del ensanche de Huertas y se incorpora a Iglesia',()=>{
+ const cars=createCars(),car=cars.find(c=>distance(c,huertasBay)<.5)
+ assert.ok(car&&car.seed===7)
+ const [[,crossingZ],[x,z]]=bundle.exports.roads[42].pts
+ const start={...car}
+ for(let i=0;i<60;i++){
+  // Volante a la izquierda al llegar al cruce y soltarlo antes de
+  // quedar alineado con Iglesia, porque el retorno es progresivo.
+  const right=car.z>=crossingZ-1&&car.yaw<.94?-1:0
+  drive(car,{forward:1,right},.05,cars)
+  assert.ok(car.speed>0)
+ }
+ assert.ok(distance(start,car)>18&&car.speed>10)
+ assert.ok(dist(car.x,car.z,x,z)<12)
+})
+
+test('Huertas se recorre en coche en ambos sentidos entre Mayor y García Lorca',()=>{
+ const {roads}=bundle.exports
+ const path=[...roads[25].pts,...roads[44].pts.slice(1)]
+ // Centrar el coche entre la casa y el poste del nº 9.
+ path.splice(4,0,[34.52,-1001.54])
+ for(const route of [path,path.toReversed()]){
+  const [[x,z],[u,v]]=route,cars=createCars()
+  const car=Object.assign(cars[0],{x,z,y:ground(x,z),yaw:Math.atan2(u-x,v-z)})
+  let steps=0
+  for(const [a,b] of route.slice(1)){
+   while(dist(car.x,car.z,a,b)>3){
+    const heading=Math.atan2(a-car.x,b-car.z)
+    const right=1.8*Math.sin(car.yaw-heading)
+    drive(car,{forward:car.speed<4.5?1:0,right},.05,cars)
+    assert.ok(++steps<1000&&car.speed>0,'Paso bloqueado en '+car.x+', '+car.z)
+   }
+  }
  }
 })
 

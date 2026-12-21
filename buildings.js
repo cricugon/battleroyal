@@ -7,6 +7,9 @@ import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
 import {houseShell} from './shared/houseShell.js'
 import {lorcaFront} from './lorca.js'
+import {huertasEntradaFront} from './huertasEntrada.js'
+import {huertasMayorFront} from './huertasMayor.js'
+import {huertasFront} from './huertas.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
@@ -325,6 +328,7 @@ export function buildings(scene){
  lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  if(lorcaFront(i,j,f,L,H,a-y,b-y,tile))continue
+ if(huertasEntradaFront(i,j,f,L,H,a-y,b-y,tile)||huertasFront(i,j,f,L,H,a-y,b-y,tile)||huertasMayorFront(i,j,f,L,H,a-y,b-y,tile))continue
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
  box(0,H-.027,.121,len+.08,.055,.266,tint(tile,.66),true)
  lod(1);if(!ind)tileLip(f,len,H,tile,hc,part==='gable'?prng(i):undefined)

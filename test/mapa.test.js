@@ -104,6 +104,32 @@ function walk(route){
  }
 }
 
+test('Huertas conecta Mayor, Iglesia, la travesía y García Lorca con sus aceras y accesos',()=>{
+ walk([...map.roads[25].pts,...map.roads[44].pts.slice(1)])
+ walk(map.roads[13].pts)
+ walk([[24.44,-987.99],[21,-990.4],[18.8,-995.35]])
+ for(const [x,z] of [[19.15,-972.24],[38.73,-1024.55],[40.6,-1022.56],[34.83,-998.36],[65.1,-1025.21],
+  [74.32,-1034.88],[65.89,-1035.41],[45.95,-1018.69],[47.39,-1018.72]])assert.ok(map.blocked(x,z),[x,z].join(','))
+ assert.ok(map.canMove({},48.92,-1018.39),'No queda la colisión del antiguo contenedor')
+ assert.ok(map.floorY({x:2.5,z:-944.88})-map.ground(2.5,-944.88)>.065,'Bordillo curvo de Mayor')
+ for(const id of ['huertas','obra','paneles','esquina','ensanche','super','huertas-vuelta','huertas-mayor']){
+  const {x,z}=map.viewpoint(id)
+  assert.deepEqual(map.freePosition(x,z),[x,z])
+ }
+})
+
+test('Huertas 7 permite entrar por la obra y ver por el hueco de la placa de hormigón',()=>{
+ walk([[44.2,-1011.8],[45.93,-1009.9],[48.52,-1008.1],[51,-1009]])
+ const len=Math.hypot(5.11,4.02),dx=-5.11/len,dz=4.02/len
+ const ray=(u,h)=>map.rayLimit(52.5+u*dx-1.6*dz,27.1+h,-1014.97+u*dz+1.6*dx,dz,0,-dx,4)
+ assert.equal(ray(2,1.6),4)
+ for(const h of [.81,2.45])assert.ok(ray(2,h)<1.6)
+ assert.ok(ray(4,1.6)<1.6)
+ assert.equal(ray(8.1,1.6),4)
+ assert.ok(map.blocked(52.5+2*dx,-1014.97+2*dz))
+ assert.equal(map.rayLimit(49,29,-1009,0,1,0,8),8,'El solar no conserva el antiguo tejado')
+})
+
 test('La explanada de Mayor permite pasar del hormigón al solar y salir a Zapateros',()=>{
  const {x,z,heading}=map.viewpoint('explanada','frente')
  assert.deepEqual([x,z],[2.86,-934.76])

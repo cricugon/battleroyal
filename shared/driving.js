@@ -17,7 +17,8 @@ const parking=[
  [125.63,-707.80,-3.079,3],   // Mayor (sur)
  [-81.29,-741.08,-1.976,11],  // Bolea
  [-176.42,-878.39,2.335,8],   // N-322, by Huertas
- [-42.83,-1016.04,2.548,2]    // N-322, north of the underpass
+ [-42.83,-1016.04,2.548,2],   // N-322, north of the underpass
+ [18.8,-995.35,.65,7]         // Huertas, blue SUV facing the junction with Iglesia
 ]
 
 export function createCars(){

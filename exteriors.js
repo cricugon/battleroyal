@@ -73,6 +73,22 @@ const observed={
  // Esquina de la N-322 y Travesía Carretera
  67:finish(0xefbb91,0xc0a482,'pattern',0x514333),
  // Huertas
+ 130:finish(0xf8f5ee,0xc3ac91,'rock',0x5e4433),
+ 135:finish(0xf8f5ee,0xc3ac91,'rock',0x5e4433),
+ 136:finish(0xe8c69f,0xae8b72,'rock',0x774230),
+ 137:finish(0xf8f5ee,0xc3ac91,'rock',0x5e4433),
+ 40:finish(0xf8f5ee,0xc3ac91,'rock',0x5e4433),
+ 43:finish(0xf6f2e7,0xd1b7a0,'rock',0xe8e4d8),
+ 44:finish(0xebd2b2,0xdac6ae,'plaster',0x755541),
+ 139:finish(0xe3c7ac,0xb89c82,'rock',0xc2b7a6),
+ 393:finish(0xceb797,0xbd986f,'stone',0xd1c7ae,'old'),
+ 142:finish(0xbfa882,0xd3a56e,'stone',0x653c25,'old'),
+ 143:finish(0xf8efd8,0xcac0ad,'stone',0x6a4830),
+ 147:twoTone(0xf6ebdf,0xe0b69d,'lightBrick',0x925c36),
+ 148:twoTone(0xe4d5c1,0xdac6ae,'plaster',0x604731),
+ 54:finish(0xf7f6f0,0xb9987e,'rock',0x654431),
+ 55:finish(0xf7f6f0,0xb9987e,'rock',0x654431),
+ 52:finish(0xf8f7ef,0xcb9270,'rock',0x785442),
  114:finish(0xf9f7f2,0xb95b32,'plaster',0x53392a),
  112:finish(0xcab79f,0x9a8b7b,'old',0x8c483a,'old'),
  68:finish(0xf8edd5,0xe2c188,'plaster',0x875239),
@@ -90,8 +106,7 @@ const observed={
  168:finish(0xefdfca,0xbc996f,'rock',0x8e613b),
  170:finish(0xf2ebe2,0xbc9e7f,'rock',0x52605a,'old'),
  159:finish(0xf5ecdf,0xb06e54,'plaster',0x53372a,'old'),
- 213:finish(0xe8ae98,0xd5b391,'plaster',0x633e30),
- 148:twoTone(0xf3e3bc,0xd6c3a4,'old',0x86583c)
+ 213:finish(0xe8ae98,0xd5b391,'plaster',0x633e30)
 }
 // Mantener la secuencia de acabados al sustituir aleros automáticos.
 export function skipFinish(n){

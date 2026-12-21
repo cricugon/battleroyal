@@ -90,8 +90,8 @@ test('El servidor decide el salto, muestra el apoyo a los demás y devuelve el c
 test('Se puede saltar en ambos sentidos por muretes, muros, malla y verjas incluso en pendiente', () => {
   const { m, a } = partida()
   for (const [x, z, yaw] of [
-    [77.7941, -860.7713, -5.558], [46.4382, -1020.4798, -3.1195],
-    [63.4494, -1034.1189, -2.3779], [105.2563, -863.2045, 1.3863],
+    [77.7941, -860.7713, -5.558], [44.5, -1020.46, -3.1195], // Extremo libre del chaflán de Huertas
+    [105.70914, -1116.06266, -2.41333], [105.2563, -863.2045, 1.3863],
     [-157.21159, -878.3067, .218]
   ]) {
     Object.assign(a, { x, z, yaw })
@@ -115,6 +115,8 @@ test('Lejos, de lado, ante obstáculos altos o con la caída bloqueada se conser
     [muro.x, muro.z, muro.yaw + Math.PI / 2], [muro.x, muro.z, muro.yaw + Math.PI],
     [muro.x + .7, muro.z + .36, muro.yaw],
     [-10.5041, -918.7929, -2.7513], // Muro de más de dos metros
+    [46.4382, -1020.4798, -3.1195], // Contenedores detrás del murete de Huertas
+    [63.4494, -1034.1189, -2.3779], // Tapia blanca alta frente al número 1
     [-91.1213, -995.1101, -2.5139], // Seto sobre el cerramiento
     [67.0087, -946.1142, -5.4765], // Portón ciego
     [179.5596, -851.4069, -.2668] // Sin espacio libre detrás

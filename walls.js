@@ -6,6 +6,8 @@ import {cypress} from './cypress.js'
 import {shade} from './surfaces.js'
 import {veraCruzGate} from './veraCruz.js'
 import {lorcaFence} from './lorca.js'
+import {huertasEntradaFence} from './huertasEntrada.js'
+import {huertasFence} from './huertas.js'
 const iron=0x323331
 function skins(){
  addTex('cinder',512,512,(g,w,h)=>{
@@ -140,6 +142,7 @@ function fence(a,b,q,seed){
  barrier(a,b,thick,vaultProfile(q))
  if(q.veraCruz)return veraCruzGate(f,len,base,h,c)
  if(q.lorca&&lorcaFence(q,f,len,base))return
+ if(q.huertas&&(huertasEntradaFence(q,f,len,base)||huertasFence(q,f,len,base)))return
  if(q.welded)return buildingSite(f,len,base,h)
  if(k==='gate'){
   let floor=.5*(base(-len/2)+base(len/2))

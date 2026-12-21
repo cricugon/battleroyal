@@ -1,4 +1,5 @@
 import walks from './geo/sidewalks.json'
+import {huertasCorners} from './shared/huertasCorners.js'
 import streetTrees from './geo/streetTrees.json'
 import {containers,glassBins,containerSolids} from './shared/containers.js'
 import {frame,face,tint,lod,chunk,addTex,grain,blob} from './geometry.js'
@@ -25,6 +26,23 @@ function walk(x,z,X,Z,width,yellow,gate,finish){
    face([P(t,-.03,.116),P(t,-.03,-.122),P(t,width,-.122),P(t,width,.084)],0xb1a896)
   }
   if(j>0)face([P(a,edge,.09),P(a,width,.087),P(a+.009,width,.087),P(a+.009,edge,.09)],0x655e54)
+ }
+}
+function tiledCorner({x,z,start,turn,from,to}){
+ chunk(x,z)
+ const n=Math.ceil(Math.abs(turn)/.25),center=[x,meshHeight(x,z)+.116,z]
+ const point=(i,d,h)=>{
+  const t=i/n,a=start+t*turn,r=from+(to-from)*t-d
+  const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r
+  return [X,meshHeight(X,Z)+h,Z]
+ }
+ for(let i=0;i<n;i++){
+  const a=point(i,.136,.083),b=point(i+1,.136,.083)
+  const c=point(i,0,.084),d=point(i+1,0,.084)
+  const uv=([X,,Z])=>[(X-x)/2.383,(Z-z)/2.383]
+  face([center,a,b],shade(0xf8f5ed,[.626,1,1]),'curb',[0,0,...uv(a),...uv(b)])
+  face([a,c,d,b],0xbab5a8)
+  face([c,point(i,0,-.121),point(i+1,0,-.121),d],shade(0xbab5a8,[.82,.21,.21,.82]))
  }
 }
 function treeWells(){
@@ -64,9 +82,9 @@ function recycling(){
   }
   rod(0,1.74,0,0,1.86,0,.044,iron)
  }
- for(const [x,z,rot,c,w,h] of containers){
+ for(const [x,z,rot,c,w,h,mark] of containers){
   chunk(x,z)
-  const {box,rod}=frame(x,meshHeight(x,z),z,Math.cos(rot),Math.sin(rot))
+  const {box,rod,plane}=frame(x,meshHeight(x,z),z,Math.cos(rot),Math.sin(rot))
   const d=w<1?.63:.9,trim=tint(c,.73)
   box(0,h/2+.033,0,w-.047,h-.226,d-.029,c)
   box(0,h-.056,0,w,.114,d,trim)
@@ -77,6 +95,19 @@ function recycling(){
    rod(s*w*.455,h-.23,-d*.39,s*w*.455,h+.063,-d*.39,.024,iron,5)
   }
   rod(-w*.455,h+.063,-d*.39,w*.455,h+.063,-d*.39,.024,iron,5)
+  if(mark){
+   lod(1)
+   box(0,h-.119,0,w+.028,.056,d+.042,trim)
+   for(const s of [-1,1]){
+    box(0,h-.234,s*.468,.47,.063,.078,trim)
+    for(let i=0;i<11;i++){
+     const a=i*Math.PI*2/11,b=a+Math.PI*2/11
+     rod(.13*Math.cos(a),.695+.13*Math.sin(a),s*.438,.13*Math.cos(b),.695+.13*Math.sin(b),s*.438,.012,0xf2eed9,4)
+    }
+    plane(0,.492,s*.439,.32,.046,0xe6e1d0)
+   }
+   lod(0)
+  }
   if(h>1.3){
    box(0,h-.21,d*.5,w*.66,.14,.037,trim)
    box(0,h-.215,d*.527,w*.601,.074,.022,0x292925)
@@ -104,6 +135,7 @@ function hump(x,z,w){
 }
 export function avenues(scene,bench,lamp){
  for(let q of walks)walk(...q)
+ for(const corner of huertasCorners.values())tiledCorner(corner)
  treeWells()
  recycling()
  hump(75.16,-1062.21,4.782);hump(52.95,-1111.57,5.02)
@@ -130,7 +162,7 @@ export function avenues(scene,bench,lamp){
   for(let k=0;k<rgb.count;k++)rgb.setXYZ(k,rgb.getX(k)*.747,rgb.getY(k)*.776,rgb.getZ(k)*.601)
  }
  // Rectangular green street bins at the foot of the block walls.
- for(let [x,z,rot] of [[49.28,-1018.73,-.757],[-134.62,-887.33,-.441],[34.6,-900.226,-.826]]){
+ for(let [x,z,rot] of [[-134.62,-887.33,-.441],[34.6,-900.226,-.826]]){
   if(blocked(x,z,.45))continue
   chunk(x,z,0)
   const {box,rod}=frame(x,meshHeight(x,z),z,Math.cos(rot),Math.sin(rot))

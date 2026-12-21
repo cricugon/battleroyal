@@ -48,6 +48,15 @@ export function* cubillicoSegments(walls){
 }
 export function* fenceSegments(){
  for(const q of allFences){
-  for(let i=1;i<q.pts.length;i++)yield [...q.pts[i-1],...q.pts[i],halfWidth(q),q.height,vaultProfile(q)]
+  for(let i=1;i<q.pts.length;i++)yield [...q.pts[i-1],...q.pts[i],halfWidth(q),q.height,vaultProfile(q),q.opening]
  }
+}
+
+// Huertas 7. The window is open but the sill remains solid. Both the
+// renderer and ray tests use metres from the first end of the panel.
+export function* windowSpans(length,height,[left,right,sill,head]){
+ yield [0,left,-.3,height]
+ yield [left,right,-.3,sill]
+ yield [left,right,head,height]
+ yield [right,length,-.3,height]
 }
