@@ -1,4 +1,6 @@
+import {setupGraphics} from '../graphics.js'
 const el=id=>document.getElementById(id)
+setupGraphics(el('homeGraphics'))
 let current=null,register=false,pending=false,ready=false
 const displayError=text=>{el('loginError').textContent=text;el('loginError').hidden=!text}
 function select(isNew){

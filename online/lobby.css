@@ -18,6 +18,12 @@
 #homefull{width:39px}
 #homefull:hover,#home #solo:hover{border-color:var(--gold);color:var(--gold);background:#09151fce}
 #homefull svg{width:18px}
+#homeGraphics{height:39px;background:#09151fbb;backdrop-filter:blur(8px);border:1px solid #fff3;border-radius:6px;padding:0 12px;gap:8px;font-size:14px}
+#homeGraphics svg{width:18px}
+#homeGraphics:hover{color:var(--gold);border-color:var(--gold)}
+@media(max-width:680px){#homeGraphics span{display:none}#homeGraphics{height:35px;padding:0 8px}}
+@media(max-width:390px){#home .h-signal{padding:0 6px;gap:4px;font-size:11px}#home .h-net{gap:4px}}
+@media(max-width:345px){#home .h-signal i,#home .seal svg{display:none}}
 .h-main{margin:16px 0 12px clamp(28px,8.85vw,236px);width:clamp(336px,28vw,432px);max-width:90vw}
 .h-intro{display:flex;align-items:stretch;flex-direction:column}
 .eyebrow{font:normal clamp(13px,1vw,17px)/1 Cond;text-transform:uppercase;letter-spacing:.208em;gap:4px;color:var(--gold);margin-left:4px}

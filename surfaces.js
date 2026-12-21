@@ -1,6 +1,22 @@
 import * as T from 'three'
 import {materials,addTex,texture,canvas,grain,tint} from './geometry.js'
 import {prng} from './world.js'
+import {detailed} from './quality.js'
+import asphaltN from './textures/relief/asphalt_04-normal.jpg'
+import plasterN from './textures/relief/white_stucco_02-normal.jpg'
+import plasterARM from './textures/relief/white_stucco_02-arm.jpg'
+import wornN from './textures/relief/white_rough_plaster-normal.jpg'
+import wornARM from './textures/relief/white_rough_plaster-arm.jpg'
+import rockN from './textures/relief/rock_wall_11-normal.jpg'
+import rockARM from './textures/relief/rock_wall_11-arm.jpg'
+import stoneN from './textures/relief/rustic_stone_wall_02-normal.jpg'
+import stoneARM from './textures/relief/rustic_stone_wall_02-arm.jpg'
+import brickN from './textures/relief/brown_brick_02-normal.jpg'
+import brickARM from './textures/relief/brown_brick_02-arm.jpg'
+import timberN from './textures/relief/wooden_gate-normal.jpg'
+import timberARM from './textures/relief/wooden_gate-arm.jpg'
+import tileN from './textures/relief/clay_roof_tiles_02-normal.jpg'
+import tileARM from './textures/relief/clay_roof_tiles_02-arm.jpg'
 import plaster from './textures/white_stucco_02.jpg'
 import worn from './textures/white_rough_plaster.jpg'
 import stone from './textures/rustic_stone_wall_02.jpg'
@@ -16,25 +32,85 @@ import sandy from './textures/gravelly_sand-s.jpg'
 import dry from './textures/dry_ground_01-s.jpg'
 const r=prng(1152), loader=new T.TextureLoader()
 const queue=[]
-function surface(source){
- let yes,no;queue.push(new Promise((a,b)=>{yes=a;no=b}))
- let tex=loader.load(source,yes,null,no)
- tex.anisotropy=4;tex.wrapS=tex.wrapT=T.RepeatWrapping
+function surface(source,fallback){
+ let complete,fail;queue.push(new Promise((a,b)=>{complete=a;fail=b}))
+ const tex=loader.load(source,complete,null,err=>{
+  if(!fallback)return fail(err)
+  // A stale deployment cache should never leave a player on the loader.
+  tex.image=canvas(2,2,g=>{g.fillStyle=fallback;g.fillRect(0,0,2,2)})
+  tex.needsUpdate=true
+  complete(tex)
+ })
+ tex.anisotropy=detailed&&!fallback?8:4;tex.wrapS=tex.wrapT=T.RepeatWrapping
  return tex
 }
 export const tarmac=surface(asphalt), cobbles=surface(pavers)
+export const asphaltNormal=detailed?surface(asphaltN,'#8080ff'):null
 export const grassMap=surface(weeds), gravelMap=surface(roadGravel), sandMap=surface(sandy), cracked=surface(dry)
 export const ready=()=>Promise.all(queue)
+// Tangent-space OpenGL normals and occlusion/roughness/metalness from
+// the same scans as the color maps. These are linear data, not sRGB.
+const relief={
+ plaster:[plasterN,plasterARM,.66,.97],old:[wornN,wornARM,.89,1.39],
+ rock:[rockN,rockARM,1.07,1.04],stone:[stoneN,stoneARM,1.12,1.1],
+ wood:[timberN,timberARM,.86,1.46],brick:[brickN,brickARM,1.2,1.12],
+ tile:[tileN,tileARM,.87,.91]
+}
+const coatings=[]
+// Tileable variation in the plaster and mortar. This layer is projected
+// in metres, so the stains span individual repeats of the masonry scan.
+function ageMap(){
+ const random=prng(10851),n=256
+ const bytes=new Uint8Array(n*n)
+ for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(random()*256)
+ const tex=new T.DataTexture(bytes,n,n,T.RedFormat)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter
+ tex.generateMipmaps=true;tex.needsUpdate=true
+ return tex
+}
+const stains=detailed?ageMap():null
+function weathering(shader){
+ shader.uniforms.patina={value:stains}
+ const attr='varying vec3 facadePoint;\n'
+ shader.vertexShader=attr+shader.vertexShader.replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  facadePoint=position;
+ `)
+ shader.fragmentShader=attr+'uniform sampler2D patina;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  #include <color_fragment>
+  // Orient streaks down the wall even where facade UVs are mirrored.
+  vec2 wall=vec2(dot(facadePoint.xz,vec2(.73,.92)),facadePoint.y);
+  vec2 ph=wall/256.;
+  float stain=texture2D(patina,ph*.82).r-.5;
+  float drip=texture2D(patina,ph*vec2(16.3,1.8)).r-.5;
+  float fleck=texture2D(patina,ph*68.).r-.5;
+  float dust=clamp(.24*stain+.13*drip+.11*fleck,-.15,.22);
+  diffuseColor.rgb*=1.-dust*vec3(.76,.97,1.16);
+ `)
+}
+export function dampMaterials(wet){
+ for(const [m,dry] of coatings)m.roughness=dry*(1-.38*wet)
+}
 function bind(name,source,formula){
  const t=surface(source)
- let m=materials[name]=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:t})
+ const opts={vertexColors:true,side:T.DoubleSide,map:t}
+ const [normal,arm,strength,roughness]=relief[name]
+ if(detailed){
+  const packed=surface(arm,'#ffde00')
+  Object.assign(opts,{normalMap:surface(normal,'#8080ff'),normalScale:new T.Vector2(strength,strength),
+   roughness,roughnessMap:packed,aoMap:packed,aoMapIntensity:.91})
+ }
+ const m=materials[name]=detailed?new T.MeshStandardMaterial(opts):new T.MeshLambertMaterial(opts)
+ if(detailed)coatings.push([m,roughness])
  m.onBeforeCompile=sh=>{
   sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
   vec3 c=texture2D(map,vMapUv).rgb;
   float lum=dot(c,vec3(.3,.57,.13));
   diffuseColor.rgb*=${formula};`)
+  if(detailed&&name!=='wood'&&name!=='tile')weathering(sh)
  }
- m.customProgramCacheKey=()=>name
+ m.customProgramCacheKey=()=>name+'-surface'
 }
 bind('plaster',plaster,'vec3(clamp(1.02+(lum-.75)*1.46,.46,1.22))')
 bind('old',worn,'mix(c*1.35,vec3(lum*1.29),.43)')

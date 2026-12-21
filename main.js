@@ -3,6 +3,8 @@ import {io} from 'socket.io-client'
 import {ready as texturesReady} from './surfaces.js'
 import {clamp,mix} from './world.js'
 import {start} from './preview.js'
+import {frameLimiter} from './quality.js'
+import {setupGraphics} from './graphics.js'
 import {attachHUD,by} from './hud.js'
 import {audio,quiet,mute,bang,distant,mag,foot,ambience} from './sound.js'
 import {createBag} from './online/bag.js'
@@ -21,6 +23,7 @@ async function game(){
  await frame()
  await texturesReady()
  const core=start(createTraffic),{scene,player:p,traffic}=core
+ setupGraphics(by('graphics'),core.applyGraphics)
  const entities=createEntities(scene,core.soft)
  const ui=attachHUD(p),status=createStatus()
  const bag=createBag(by('bag'),dispatch,dismiss)
@@ -365,16 +368,18 @@ async function game(){
   hit-=dt;kick=Math.max(0,kick-dt*4.86)
  }
  let avg=.017,steps=0
+ const due=frameLimiter()
  function loop(t){
   requestAnimationFrame(loop)
   if(!connected)return
+  if(mode==='play'&&!due(t))return
   if(mode!=='play'&&t-lastTick<(mode==='initial'?33:360))return
   const elapsed=Math.max(.001,(t-lastTick)*.001)
   lastTick=t
   const dt=Math.min(.145,elapsed)
   if(active()){
    avg=mix(avg,elapsed,.1)
-   if(++steps%55===0&&avg>.04)core.adapt(avg>.12?Math.min(.76,755/innerWidth):Math.min(.82,1270/innerWidth))
+   if(++steps%55===0)core.adapt(avg)
   }
   predict(dt);render(dt)
  }

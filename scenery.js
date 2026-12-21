@@ -60,7 +60,7 @@ export function scenery(scene){
  let step=Math.min(2.9,len-q);wire+=step;holes+=step;chunk(a,b);
  if(r.name==='Avenida del Ayuntamiento'&&b< -1048)continue
  if(dist(a,b,-40,-884)<20)continue
- if(holes>31){
+ if(holes>31&&!(r.name==='Calle Cubillico'&&a>245)){
    drain(a+.831*dz,b-.831*dx);holes=0
  }
  if(wire>35){

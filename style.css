@@ -115,6 +115,45 @@ a{color:inherit}
 .footmenu{display:flex;justify-content:center;align-items:center;font-size:13px;margin:27px 0 0;gap:12px;color:#cad0d2}
 .footmenu a{text-decoration:none;border-left:1px solid #ffffff47;padding-left:13px;color:var(--accent)}
 .footmenu button:hover,.footmenu a:hover{text-decoration:underline}
+.gfxOpen{width:100%;border-top:1px solid #ffffff1f;justify-content:space-between;font-size:15px;padding:14px 0;color:var(--accent)}
+.gfxOpen svg{width:18px}
+.gfx{border:1px solid #ffffff35;padding:0;max-height:94dvh;width:min(510px,94vw);max-width:94vw;background:linear-gradient(125deg,#243340,#121d25);color:var(--off);border-radius:16px;box-shadow:0 16px 70px #0009;touch-action:pan-y;color-scheme:dark;overscroll-behavior:contain}
+.gfx::backdrop{background:#050b12ba;backdrop-filter:blur(6px)}
+.gfx form{padding:clamp(16px,4vw,27px);touch-action:pan-y}
+.gfx header,.gfx footer,.gfxSummary,.gfx label,.gfx label span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gfx small{font-size:11px;letter-spacing:.18em;color:var(--accent)}
+.gfx h2{font:38px Heavy;letter-spacing:-.02em;text-transform:uppercase}
+.gfxClose{border:1px solid #ffffff35;border-radius:50%;width:36px;height:36px;justify-content:center}
+.gfxSummary{margin:18px 0 9px;font-size:14px}
+.gfx strong{color:var(--accent)}
+.gfxPresets{display:grid;grid-template-columns:1fr 1.4fr .84fr .84fr;gap:5px;margin-bottom:16px}
+.gfxPresets button,.gfx select{border:1px solid #ffffff32;background:#0b141db0;min-height:36px;color:inherit;font:14px Barlow;border-radius:6px;justify-content:center}
+.gfxPresets button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#ffcb4912}
+.gfx button:not(.primary):hover{color:var(--accent)}
+.gfx label{padding:6px 0;min-height:43px;touch-action:pan-y}
+.gfx label span,.gfx select{width:46%;flex:none}
+.gfx select{cursor:pointer;padding:0 5px}
+.gfx option{color:#fff;background:#13252f}
+.gfx input[type=range]{width:100%;min-width:0;margin:0;touch-action:none}
+.gfx output{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:43px;text-align:right}
+.gfx input[type=checkbox]{width:19px;height:19px;margin-right:2px}
+.gfx p{min-height:2.8em;font:14px/1.4 Barlow;color:#c6d1da;margin:12px 0}
+.gfxAuto{text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.gfx .primary{padding:12px 30px;font-size:18px}
+#fpsDisplay{position:absolute;top:3px;left:4px;font:12px/1.4 monospace;background:#0c141bcc;color:white;padding:2px 6px;border-radius:4px;pointer-events:none}
+@media(max-width:425px){.gfxPresets button,.gfx select,.gfx label{font-size:13px}.gfx form{padding:14px}.gfxSummary{margin-top:10px}}
+@media(max-height:780px){
+ .gfx form{padding:14px 16px}.gfx h2{font-size:30px}
+ .gfxSummary,.gfx p{margin:7px 0}.gfxPresets{margin-bottom:8px}
+ .gfx label{min-height:39px;padding:4px 0}.gfx select{min-height:32px}
+ .gfx footer{position:sticky;bottom:-1px;margin:-2px -16px -14px;background:#17242e;padding:10px 16px 13px;border-top:1px solid #ffffff1f}
+}
+@media(max-height:520px) and (min-width:660px){
+ .gfx{width:min(780px,96vw)}.gfx form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+ .gfx header,.gfxSummary,.gfxPresets,.gfx footer{grid-column:span 2}
+ .gfx h2{font-size:23px}.gfx header small{display:none}.gfx label,.gfx select{font-size:13px}
+ .gfx p{font-size:12px;line-height:1.15;min-height:0}.gfx .primary{padding:8px 26px}
+}
 #large{width:100%;object-fit:fill}
 #destination{min-width:0}
 #keylist>div{white-space:nowrap}

@@ -72,6 +72,21 @@ Entras sin equipo. Busca armas en los puntos dorados del mapa. Los jugadores lle
 - La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
 - Al perder la conexión, el personaje sigue en el mapa hasta 25 segundos y puede recibir daño. Al reconectar en ese plazo se recupera su estado. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
 
+## Gráficos y rendimiento
+
+Abre **Gráficos** en la portada (el icono de los deslizadores en móvil) o **Esc → Ajustes gráficos** en la partida. Elige un perfil o pulsa **Recomendado** para partir de la configuración sugerida para tu equipo. Puedes cambiar cada opción por separado. Pulsa **Aplicar** para guardar la selección en este navegador. Así puedes usar ajustes distintos en el móvil y en el ordenador con la misma cuenta.
+
+| Perfil | Resolución | Sombras | Texturas y modelos | Oclusión ambiental | Reflejos en lluvia | Distancia de detalle | Límite |
+|---|---:|---|---|---|---|---:|---|
+| Ahorro | 65 % | Desactivadas | Ligeros | Desactivada | Desactivados | 60 % | 30 FPS |
+| Equilibrado | 85 % | Bajas | Ligeros | Desactivada | Medios | 85 % | 60 FPS |
+| Alta | 100 % | Altas | Alta definición | Media | Medios | 100 % | Sin límite |
+| Ultra | 125 % | Ultra | Alta definición | Alta | Altos | 125 % | Sin límite |
+
+Activa **Mostrar FPS y resolución** para comprobar cómo responde tu equipo. Si el juego va a tirones, baja primero las sombras y la resolución. **Ajustar resolución si bajan los FPS** reduce automáticamente el tamaño de la imagen 3D cuando baja el rendimiento y lo recupera cuando mejora. Esta opción viene activada en todos los perfiles salvo Ultra.
+
+Durante la partida, el cambio de **Texturas y modelos** se aplica al volver a entrar en el juego. El resto de los ajustes se aplica en el momento. En línea, la opción **Ligeros** evita descargar los 15 mapas de detalle (unos 3,9 MB). La versión individual descargable los incluye para poder jugar sin conexión.
+
 ## Tiempo atmosférico
 
 La partida usa clima simulado. Los jugadores de la sala reciben la hora del servidor al entrar o reconectar. Todos comparten el mismo ciclo de unos cuatro minutos con claros, cielos cubiertos, chubascos y recuperación del sol. La humedad depende de la lluvia acumulada, el drenaje y la evaporación. El indicador de la esquina superior izquierda muestra las condiciones y la velocidad del viento simulado en km/h.
@@ -93,5 +108,7 @@ Para desarrollar, instala también las dependencias de desarrollo con `npm ci`. 
 Una prueba adicional de capacidad se lanza con `node test/load.mjs` tras compilar. Usa MongoDB de pruebas local o la variable `MONGO_TEST_URI`. Registra 25 usuarios temporales y espera el límite de registro. Verifica 24 conexiones, la denegación de una plaza adicional y la reconexión de un jugador. Cuenta mensajes de red, sin simular el coste gráfico de 24 navegadores.
 
 ## Fuentes
+
+Los mapas de normales, oclusión y rugosidad de `textures/relief/` proceden de [Poly Haven](https://polyhaven.com/license) (CC0). Incluyen [estuco](https://polyhaven.com/a/white_stucco_02), [mampostería](https://polyhaven.com/a/rock_wall_11), [tejas](https://polyhaven.com/a/clay_roof_tiles_02) y [asfalto](https://polyhaven.com/a/asphalt_04).
 
 Calles y contornos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. Parcelas y plantas a partir de la Dirección General del Catastro. Relieve y ortofotografía adaptados de MDT05, PNOA-MA y PNOA-LiDAR © [Instituto Geográfico Nacional](https://www.scne.es/), CC BY 4.0. Recreación artística con alturas, edificios y acabados aproximados. Personajes ficticios. El menú del juego reúne las referencias visuales y los créditos. Texturas de Poly Haven (CC0), Three.js, Earcut y fuentes Barlow y Barlow Condensed. Las licencias de bibliotecas del cliente se generan en `public/licenses.txt`.

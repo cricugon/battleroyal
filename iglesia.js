@@ -2,8 +2,9 @@
 // the SW quoin along the entrance façade. +v points out to the churchyard.
 import {ground,terrainY,solid,prng} from './world.js'
 import {sacristy,churchPanels,enclosure} from './churchGround.js'
-import {frame,face,tint,lod,blob,addTex} from './geometry.js'
+import {frame,face,tint,lod,blob} from './geometry.js'
 import {plant} from './foliage.js'
+import {cypress} from './cypress.js'
 
 const lime=0xfffdf5, trim=0xf5eddc, sand=0xd4be9e, iron=0x262625
 const terra=0xb65b39, oldTile=0xce8d6a, darkWood=0x442619
@@ -457,47 +458,17 @@ function garden(f,lamp,point,footpath){
     face([edge(i,.906,.094),edge(q,.906,.094),edge(q,1,.082),edge(i,1,.082)],c)
     face([edge(i,1,.082),edge(q,1,.082),edge(q,1,-.114),edge(i,1,-.114)],tint(c,.73))
   }
-  addTex('cypress',256,384,(g,w,h)=>{
-    const r=prng(142)
-    g.fillStyle='#748270';g.fillRect(0,0,w,h)
-    for(let i=0;i<6300;i++){
-      const x=r()*w,y=r()*h,q=3+r()*8
-      g.beginPath()
-      g.moveTo(x,y)
-      g.lineTo(x-1.583,y-q*.8)
-      g.lineTo(x+r()*5-2.5,y-q)
-      g.lineTo(x+2,y-q*.3)
-      g.fillStyle='hsl('+(65+r()*47)+',22%,'+(29+r()*70)+'%)'
-      g.fill()
-    }
-  })
-  function cypress(u,v){
+  function gardenTree(u,v){
     const [x,y,z]=point(u,v)
     const H=3.712+rand()*1.047,W=.58+rand()*.291
     const base=frame(x,y,z)
     base.rod(0,-.071,0,0,.67,0,.126,0x6b492d)
-    const c=tint(0x587a39,.801+rand()*.55)
-    const rings=[.11,.16,.28,.46,.66,.8,.958,.993],widths=[.52,.88,1,.933,.783,.576,.209,.017]
-    let prev=null
-    for(let j=0;j<rings.length;j++){
-      const ring=[]
-      for(let k=0;k<11;k++){
-        const a=(k+.5*(j%2))*Math.PI*2/11
-        const w=W*widths[j]*(.897+.213*rand())
-        ring.push(base.pt(w*Math.sin(a),H*rings[j]+(rand()-.5)*.177,w*Math.cos(a)))
-      }
-      if(prev)for(let k=0;k<11;k++){
-        const t=(k+1)%11
-        const x=k/5,U=(k+1)/5,y=rings[j-1]*1.36,Y=rings[j]*1.36
-        face([prev[k],prev[t],ring[t],ring[k]],tint(c,.647+rand()*.424+j*.042),'cypress',[x,y,U,y,U,Y,x,Y])
-      }
-      prev=ring
-    }
+    cypress(base,0,0,0,H,W,W,rand,false,true)
     solid(x,z,W*.691)
   }
   lod(0)
   for(const p of [[-1.6,-23.9],[6.2,-24.68],[9.1,-28.06],[-1.88,-30.37],[8.49,-31.85],
-    [14.37,-33.347],[23.516,-35.899],[14.1,-27.252],[18.54,-24.208],[11.051,-21.015]])cypress(...p)
+    [14.37,-33.347],[23.516,-35.899],[14.1,-27.252],[18.54,-24.208],[11.051,-21.015]])gardenTree(...p)
   // Rough limestone garden edging around the two lawns.
   function curb(line){
     for(let i=1;i<line.length;i++){

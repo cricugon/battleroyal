@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {finish as surfaceFinish} from '../finish.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // View models are built in the same local coordinates as the glove rig.
@@ -14,8 +15,8 @@ const sets = {
 const dark=0x14191f, black=0x242a31, steel=0x66727d, nickel=0x939fa1
 const miniCache = new Map()
 const basic = new T.MeshLambertMaterial({vertexColors:true})
-const machined = new T.MeshPhongMaterial({vertexColors:true, specular:0x373f4a, shininess:32})
-const matte = new T.MeshPhongMaterial({vertexColors:true, specular:0x141d21, shininess:12})
+const machined = surfaceFinish('metal')
+const matte = surfaceFinish('polymer')
 const reticle = new T.MeshBasicMaterial({vertexColors:true})
 const V=(...xyz)=>new T.Vector3(...xyz)
 const sides=[-1,1]

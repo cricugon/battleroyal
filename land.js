@@ -2,17 +2,16 @@ import lots from './geo/lots.json'
 import walks from './geo/sidewalks.json'
 import surfaces from './geo/roadSurface.json'
 
-import {grassMap,gravelMap,sandMap,cracked} from './surfaces.js'
+import {grassMap,gravelMap,sandMap,cracked,tarmac,cobbles,asphaltNormal} from './surfaces.js'
+import {contact,rolling,groundNoise,smoothSeams} from './terrain/groundDetail.js'
 import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {stairCut} from './shared/tunnel.js'
 import {libraryMask} from './libraryGround.js'
-import {terrainY,meshHeight,reliefCell} from './world.js'
-import {tarmac,cobbles} from './surfaces.js'
+import {terrainY,meshHeight,reliefCell,roads,grounds,squares} from './world.js'
 import * as T from 'three';
 import fields from './terrain/fields.jpg'
-import {ground,roads,grounds,trees,squares,houses,clamp,prng,dist} from './world.js'
-import {canvas,texture,grain} from './geometry.js'
+import {canvas,texture} from './geometry.js'
 // PI-07.1 separates the paved right-of-way from unsealed approaches.
 // Fill each material at once so the joins between survey polygons disappear.
 function streetSurfaces(g,asphalt,dirt){
@@ -57,11 +56,7 @@ function scape(g,w,h){
  path([[85,-841],[91,-845],[99,-842],[98,-832],[91,-831],[87,-835]],0,'#bf0000')
  path([[91.81,-835.46],[94.39,-844.74],[97.65,-844.15],[95.09,-834.12]],0,'#ff0000')
  for(let q of squares){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
- for(let [idx,a] of houses.entries()){
- if(idx>=379&&idx<=385)continue
- for(let i=0;i<2;i++)path([...a.pts,a.pts[0]],i?.48:1.55,i?'#00000066':'#00000021')
- path(a.pts,0,'#000000bb')
- }
+ contact(g)
 }
 function parcels(g,w,h){
  let s=w/1070;g.fillStyle='black';g.fillRect(0,0,w,h);g.translate(w*.5,h*.5);g.scale(s,s);g.translate(10,935)
@@ -80,18 +75,27 @@ function parcels(g,w,h){
  streetSurfaces(g,'#000000',inks.gravel)
  path(roads[47].pts)
  g.lineWidth=3.45;g.strokeStyle=inks.gravel;g.stroke()
+ rolling(g)
 }
-const noise=texture(canvas(256,256,(g,w,h)=>grain(g,w,h,152,125)),true,false)
-export function terrain(scene){
- let mat=new T.MeshLambertMaterial({color:0xffffff});
- const mask=texture(canvas(3072,3072,scape),false,false);
-
- const lotsMap=texture(canvas(3072,3072,parcels),false,false);
+export function terrain(scene,detailed=false){
+ const relief=detailed&&!!asphaltNormal
+ const mat=new T.MeshLambertMaterial({color:0xffffff})
+ mat.customProgramCacheKey=()=>relief?'ground-detail':'ground'
+ const resolution=detailed?3072:2048
+ const mask=texture(canvas(resolution,resolution,scape),false,false)
+ const lotsMap=texture(canvas(resolution,resolution,parcels),false,false)
+ mask.anisotropy=lotsMap.anisotropy=2
+ const noise=groundNoise()
  const sat=new T.TextureLoader().load(fields);sat.colorSpace=T.SRGBColorSpace;sat.anisotropy=2;
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{mask:{value:mask},sat:{value:sat},noiseTex:{value:noise},tarmac:{value:tarmac},cobbles:{value:cobbles},parcels:{value:lotsMap},dryMap:{value:cracked},sandMap:{value:sandMap},grassMap:{value:grassMap},gravelMap:{value:gravelMap}})
+  if(relief)sh.uniforms.asphaltNormal={value:asphaltNormal}
   sh.vertexShader='varying vec2 worldXZ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldXZ=position.xz;')
-  sh.fragmentShader='varying vec2 worldXZ; uniform sampler2D mask, noiseTex, tarmac, cobbles, sat, parcels, dryMap, sandMap, gravelMap, grassMap;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+  sh.fragmentShader=`
+  varying vec2 worldXZ;
+  uniform sampler2D mask, noiseTex, tarmac, cobbles, sat, parcels, dryMap, sandMap, gravelMap, grassMap;
+  ${relief?'#define ASPHALT_RELIEF\nuniform sampler2D asphaltNormal;':''}
+  `+sh.fragmentShader.replace('#include <map_fragment>',`
   vec2 p=worldXZ;
   ${sportsCut}
   if (p.y < -1057. && p.x>45. && p.x<109. && distance(p,cameraPosition.xz)<102.){
@@ -104,39 +108,106 @@ export function terrain(scene){
   ${stairCut}
   vec2 mapuv=(p-vec2(-10.,-935.))*vec2(1.,-1.)/1070.+.5;
   float fade=1.-smoothstep(.475,.499,max(abs(mapuv.x-.5),abs(mapuv.y-.5)));
-  vec3 roadway=texture2D(mask,mapuv).rgb*fade;
-  float small=texture2D(noiseTex,p*.0063).r-.5;
-  float mid=texture2D(noiseTex,p*.047).r-.5;
-  float large=texture2D(noiseTex,p*.244).r-.5;
-  float speck=texture2D(noiseTex,p*.789).r-.5;
+  float groundRange=length(cameraPosition.xz-p);
+  float closeUp=1.-smoothstep(15.,73.,groundRange);
+  const mat2 turn=mat2(.8,-.6,.6,.8);
+  vec3 cloud=texture2D(noiseTex,p*.0139).rgb;
+  vec3 wear=texture2D(noiseTex,turn*p*.0781).rgb;
+  vec2 grit=texture2D(noiseTex,p*.273).rg;
+  float patchiness=mix(cloud.r,wear.r,.44);
+  vec2 irregular=(vec2(grit.r,wear.g)-.5)*.11/1070.;
+  vec4 surfaceMask=texture2D(mask,mapuv+irregular);
+  vec4 lotMask=texture2D(parcels,mapuv+irregular);
+  float ao=(1.-surfaceMask.a)*fade;
+  float wheels=(1.-lotMask.a)*fade*(.54+.8*patchiness);
+  // Retain these material weights for the rain and puddle pass.
+  vec3 roadway=surfaceMask.rgb*fade;
+  vec3 lot=lotMask.rgb*fade;
+  float concrete=max(0.,lot.r+lot.g-1.);
+  float crossing=smoothstep(.82,.996,roadway.r);
+  float paved=smoothstep(.17,.5,roadway.r);
+  float macadam=paved*(1.-crossing)*(1.-max(max(lot.g,lot.b),lot.r));
+  float track=lot.g-concrete;
+  float cracks=wear.b*smoothstep(.19,.62,cloud.r)*(1.-smoothstep(5.,14.,groundRange));
+
+  // Keep the aerial photograph's field colours at distance. Near the player
+  // its low frequency tint carries over into the mineral and straw layers.
   vec3 field=texture2D(sat,(p-vec2(-2100.,1180.))*vec2(1.,-1.)/4400.).rgb;
-  vec3 base=mix(field*vec3(1.16,1.24,.89), vec3(.32,.288,.128),.29);
-  base=mix(base,vec3(.373,.305,.217),roadway.b);
-  vec2 st=(mat2(.895,-.446,.446,.895)*p)/4.3;
-  float brickP=texture2D(cobbles,st*1.72).r;
-  vec3 pave=vec3(.45,.412,.362)*clamp(1.0+(brickP-.42)*2.65,.45,1.38);
-  base=mix(base,pave*.98,smoothstep(.72,.93,roadway.b));
-  vec3 asp=mix(vec3(.205,.198,.189),vec3(.336,.32,.298),smoothstep(.48,.72,roadway.r));
-  asp*=clamp(1.+(texture2D(tarmac,p*.112).r-.46)*2.1,.38,1.45);
-  base=mix(base,asp,smoothstep(.136,.51,roadway.r));
-  base=mix(base,pave,smoothstep(.82,.996,roadway.r));
-  base=mix(base,mix(vec3(.185,.312,.067),vec3(.045,.5,.61),roadway.b),roadway.g);
-  vec3 lot=texture2D(parcels,mapuv).rgb*fade;
-  float concrete=min(lot.r,lot.g);
-  vec3 sandy=texture2D(sandMap,p*.217).rgb*vec3(.692,.743,.637);
-  vec3 growth=texture2D(grassMap,p*.201).rgb*vec3(.716,1.091,1.00);
-  vec3 barren=texture2D(dryMap,p*.193).rgb*vec3(.752,.625,.483);
-  vec3 gritty=texture2D(gravelMap,p*.181).rgb*vec3(.82,.907,1.076);
-  vec3 dry=mix(barren,sandy,.65+.21*small);
-  vec3 scrub=mix(dry,growth,smoothstep(.33,.56,.47+mid*.64+small*.88));
-  base=mix(base,scrub,.367*(1.-smoothstep(.07,.53,roadway.r+roadway.g)));
+  vec3 sand=texture2D(sandMap,turn*p*.294).rgb*vec3(.66,.62,.56);
+  vec3 barren=texture2D(dryMap,p*.213).rgb*vec3(.69,.58,.47);
+  vec3 growth=texture2D(grassMap,(p*turn)*.314).rgb*vec3(.716,.917,.97);
+  vec3 gravel=texture2D(gravelMap,p*.339).rgb*vec3(.74,.831,.96);
+  float variation=.56*wear.r+.29*cloud.r+.15*grit.r;
+  float chips=smoothstep(.77,.96,wear.g)*smoothstep(.26,.64,patchiness)*closeUp;
+  vec3 dry=mix(barren,sand,.24+.69*smoothstep(.23,.71,variation));
+  float mineralHeight=(dry.r-.30)*.019;
+  dry=mix(dry,vec3(.558,.501,.414),chips*.51);
+  float straw=smoothstep(.34,.69,patchiness+.17*(grit.r-.5)+(field.g-field.r)*1.18);
+  vec3 scrub=mix(dry,growth,straw);
+  vec3 farm=mix(field*vec3(1.12,1.16,.94),vec3(.315,.262,.155),.17);
+  vec3 base=mix(farm,scrub*clamp(.65+1.41*field,.7,1.39),.37+.4*closeUp);
+  base=mix(base,dry,roadway.b);
+  vec3 pathMix=mix(gravel,dry,.16+.49*wear.r);
+  pathMix*=clamp(1.+2.47*(gravel.r-.355),.68,1.52);
+  pathMix=mix(pathMix,vec3(.548,.487,.405),chips*.82);
+  pathMix*=1.+wheels*.53-.25*cloud.r;
+  pathMix=mix(pathMix,growth,(1.-wheels)*.39*smoothstep(.57,.84,variation));
+
+  // Keep the paving joints aligned. Project the bitumen and its normals
+  // through the same rotation so individual stones catch the light.
+  vec2 st=mat2(.895,-.446,.446,.895)*p*.4;
+  vec3 block=texture2D(cobbles,st).rgb;
+  float joint=smoothstep(.29,.446,block.r);
+  vec3 pave=vec3(.421,.387,.334)*clamp(.98+(block.r-.45)*3.36,.33,1.37);
+  pave*=.84+.16*joint+.22*(wear.r-.5);
+  pave=mix(pave,growth,ao*(1.-joint)*.51);
+  vec2 uvRoad=p*.196;
+  vec3 grain=texture2D(tarmac,uvRoad).rgb;
+  vec2 roadSlope=vec2(0.);
+  vec2 gx=dFdx(p),gy=dFdy(p);
+  #ifdef ASPHALT_RELIEF
+   if(macadam*closeUp>.001){
+    vec2 ux=turn*gx*.241,uy=turn*gy*.241,uvAlt=turn*p*.241;
+    float blend=smoothstep(.26,.75,variation)*closeUp;
+    grain=mix(grain,textureGrad(tarmac,uvAlt,ux,uy).rgb,blend);
+    vec2 n0=textureGrad(asphaltNormal,uvRoad,gx*.196,gy*.196).rg*2.-1.;
+    vec2 n1=textureGrad(asphaltNormal,uvAlt,ux,uy).rg*2.-1.;
+    roadSlope=mix(n0,n1*turn,blend)*1.24;
+   }
+  #endif
+  float localRoad=smoothstep(.50,.71,roadway.r);
+  vec3 asp=mix(vec3(.149,.15,.152),vec3(.252,.246,.235),localRoad);
+  asp*=clamp(1.+(grain-vec3(.52,.50,.49))*3.08,.42,1.71);
+  asp*=1.+.44*(patchiness-.5)-.235*wheels;
+  asp=mix(asp,dry,.31*ao*wear.r);
+  asp*=1.-.64*cracks;
+  base=mix(base,asp,paved);
+  base=mix(base,pave,crossing);
+  base=mix(base,mix(growth*vec3(.75,1.28,.88),vec3(.045,.5,.61),roadway.b),roadway.g);
   base=mix(base,scrub,lot.r-concrete);
-  base=mix(base,gritty,lot.g-concrete);
+  base=mix(base,pathMix,track);
   base=mix(base,dry,lot.b);
-  base=mix(base,vec3(.428,.391,.339)*clamp(1.+(texture2D(tarmac,p*.21).r-.46)*1.17,.54,1.32),concrete);
-  float occlamp=clamp(roadway.r+roadway.b,0.,1.);
-  float varr=1.+small*.26+mid*.28+large*.33+speck*.38;
-  diffuseColor.rgb=base*max(.44,varr)*(1.-.24*(1.-occlamp)*fade);
+  base=mix(base,vec3(.393,.365,.327)*clamp(1.+(grain.r-.52)*1.66,.47,1.42),concrete);
+  base*=1.+.27*(cloud.r-.5)+.22*(grit.r-.5)+.103*(grit.g-.5);
+  diffuseColor.rgb=base*(1.-.75*ao);
+  `).replace('#include <normal_fragment_maps>',`
+  #include <normal_fragment_maps>
+  // Convert the small changes in material height (metres) to a world
+  // gradient. This leaves the actual surface and movement mesh untouched.
+  float h=mix(mineralHeight,(growth.r-.22)*.023,straw);
+  h=mix(h,(gravel.r-.355)*.042,track);
+  h=mix(h,mineralHeight,lot.b);
+  h=mix(h,(block.r-.45)*.011+(joint-1.)*.0025,crossing);
+  h=mix(h,(grain.r-.52)*.009,concrete);
+  #ifdef ASPHALT_RELIEF
+   h=mix(h,-cracks*.006,macadam);
+  #else
+   h=mix(h,(grain.r-.52)*.011-cracks*.006,macadam);
+  #endif
+  float det=gx.x*gy.y-gx.y*gy.x;
+  vec2 slope=mat2(gy.y,-gy.x,-gx.y,gx.x)*vec2(dFdx(h),dFdy(h))*sign(det)/max(abs(det),1e-7);
+  slope=clamp(roadSlope*macadam-slope,-.52,.52)*closeUp;
+  normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
   `)
  }
  let sequence=[];
@@ -170,5 +241,6 @@ export function terrain(scene){
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(ix);g.computeVertexNormals()
  let mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;terrain.add(mesh)
  }
+ smoothSeams(terrain)
  scene.add(terrain);return terrain
 }

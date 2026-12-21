@@ -5,6 +5,8 @@ import * as T from 'three';
 import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from '../world.js';
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
+import {frameLimiter} from '../quality.js'
+import {setupGraphics} from '../graphics.js'
 import {solids} from '../geometry.js';
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,mag,foot,ambience} from '../sound.js';
@@ -274,15 +276,21 @@ async function game(){
  core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation+walk*Math.sin(phase*2)*.034,hidden)
  ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden,force)
  }
+ setupGraphics(by('graphics'),()=>{
+  core.applyGraphics()
+  draw(0,true)
+ })
  let framePending=false
+ const due=frameLimiter()
  function schedule(){if(!framePending){framePending=true;requestAnimationFrame(loop)}}
  function loop(t){
  framePending=false
  if(!running)return
+ if(!due(t)){schedule();return}
  let elapsed=Math.max(.001,(t-prev)*.001);prev=t;let dt=Math.min(.164,elapsed);time+=dt
  if(steps>3){
  avg=mix(avg,elapsed,.1)
- if(steps%40===0&&avg>.04)core.adapt(avg>.12?Math.min(.76,755/innerWidth):.82)
+ if(steps%40===0)core.adapt(avg)
  }
  steps++
  let sub=Math.ceil(dt/.029)

@@ -7,7 +7,9 @@ const opts={bundle:true,loader:{'.jpg':'dataurl'},logLevel:'info'}
 es.buildSync({...opts,entryPoints:{server:'server/index.js',match:'server/match.js',service:'server/service.js'},platform:'node',external:['mongodb','socket.io','express'],target:'node22',format:'esm',outdir:'dist',outExtension:{'.js':'.mjs'}})
 if(process.argv.includes('server'))process.exit(0)
 const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing)}}
-es.buildSync({...client,entryPoints:['main.js'],outfile:out+'game.js'})
+// Keep optional detail maps out of the multiplayer bundle. A low-detail
+// client never requests them. The downloadable solo HTML stays self-contained.
+es.buildSync({...client,loader:{'.jpg':'file'},assetNames:'relief/[name]-[hash]',entryPoints:['main.js'],outfile:out+'game.js'})
 es.buildSync({...client,entryPoints:['online/lobby.js'],outfile:out+'lobby.js'})
 const {houses,roads}=JSON.parse(get('data.json'))
 const outlines=houses.filter((_,i)=>i<379||i>385).map(h=>h.pts)

@@ -1,0 +1,73 @@
+// Only this browser's graphics preferences are persisted. Nothing is sent
+// to the match or tied to a MongoDB account.
+const storageKey='robledo.graphics.v1'
+export const profiles={
+ economico:{resolution:65,shadows:0,materials:0,distance:60,reflections:0,contact:0,dynamic:true,limit:2},
+ equilibrado:{resolution:85,shadows:1,materials:0,distance:85,reflections:1,contact:0,dynamic:true,limit:1},
+ alta:{resolution:100,shadows:2,materials:1,distance:100,reflections:1,contact:1,dynamic:true,limit:0},
+ ultra:{resolution:125,shadows:3,materials:1,distance:125,reflections:2,contact:2,dynamic:false,limit:0}
+}
+const isProfile=name=>Object.hasOwn(profiles,name)
+export function softwareRendering(){
+ if(!globalThis.document?.createElement)return false
+ if(typeof globalThis.robledoSoftware==='boolean')return globalThis.robledoSoftware
+ let probe
+ try{
+  probe=document.createElement('canvas').getContext('webgl2')
+  const ext=probe?.getExtension?.('WEBGL_debug_renderer_info')
+  const soft=!!(ext&&/swiftshader|llvmpipe|software renderer/i.test(probe.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
+  globalThis.robledoSoftware=soft
+  return soft
+ }catch{return false}
+ finally{probe?.getExtension?.('WEBGL_lose_context')?.loseContext()}
+}
+export function recommended(device=globalThis.navigator){
+ const cores=device?.hardwareConcurrency||8,ram=device?.deviceMemory||8
+ if(cores<=2||ram<=2||softwareRendering())return 'economico'
+ return cores<=4||ram<=4||globalThis.matchMedia?.('(pointer:coarse)').matches?'equilibrado':'alta'
+}
+export function normalizeSettings(obj,base=recommended()){
+ const defaults=profiles[base],value={...defaults}
+ for(const [key,min,max,step] of [['resolution',50,125,5],['distance',50,125,5],['shadows',0,3,1],
+  ['materials',0,1,1],['contact',0,2,1],['reflections',0,2,1],['limit',0,2,1]]){
+  const n=obj?.[key]
+  if(Number.isInteger(n)&&n>=min&&n<=max&&n%step===0)value[key]=n
+ }
+ if(typeof obj?.dynamic==='boolean')value.dynamic=obj.dynamic
+ value.fps=obj?.fps===true
+ return value
+}
+export function matchingProfile(value){
+ return Object.keys(profiles).find(k=>Object.entries(profiles[k]).every(([key,v])=>v===value[key]))
+}
+function initial(){
+ const name=new URLSearchParams(globalThis.location?.search).get('graficos')
+ if(isProfile(name))return normalizeSettings(profiles[name],name)
+ let saved
+ try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
+ return normalizeSettings(globalThis.robledoGraphics??saved)
+}
+export const graphics=initial()
+// Geometry, texture downloads and the antialias buffer are chosen on startup.
+export const detailed=graphics.materials===1
+// Keep a separate deadline to avoid rounding a 60 FPS cap down to 48 on
+// a 144 Hz display. Advance by one interval, never by a backlog of frames.
+export function frameLimiter(){
+ let deadline=0,previous=0
+ return (time,setting=graphics.limit)=>{
+  const interval=setting*1000/60
+  if(!interval||setting!==previous||time>=deadline+interval)deadline=time
+  previous=setting
+  if(time<deadline-.7)return false
+  deadline+=interval
+  return true
+ }
+}
+export function saveGraphics(settings){
+ Object.assign(graphics,normalizeSettings(settings))
+ globalThis.robledoGraphics={...graphics}
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(graphics))
+  return true
+ }catch{return false}
+}

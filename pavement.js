@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {materials} from './geometry.js'
+import {graphics} from './quality.js'
+import {dampMaterials} from './surfaces.js'
 import {prng,meshHeight,clamp} from './world.js'
 
 // Microrelief, film distortion and drop seeds. Tileable, generated once.
@@ -64,7 +66,7 @@ const gloss=`
    float seal=clamp(solidSurface,0.,1.);
    float wash=wetness*mix(.60,.82,seal)+.16*film;
    outgoingLight*=mix(vec3(1.),vec3(.39,.435,.475),wash);
-   if(seal>.025 && nearStreet>.0){
+   if(water.w>.0 && seal>.025 && nearStreet>.0){
     vec2 rough=texture2D(wetMap,stone*.089).gb-.5;
     vec2 smallWaves=texture2D(wetMap,stone*.21-breeze).bg-.5;
     vec3 drops=vec3(0.);
@@ -106,7 +108,7 @@ function bind(mat,uniforms,surface){
 export function wetStreets(scene,renderer,floor,soft){
  const mirror=new T.PerspectiveCamera(),projection=new T.Matrix4(),clip=new T.Plane()
  const q=new T.Vector4(),c=new T.Vector4(),up=new T.Vector3(0,1,0)
- const target=new T.WebGLRenderTarget(soft?208:464,soft?128:288,
+ const target=new T.WebGLRenderTarget(1,1,
     {minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true})
  const uniforms={
   wetMap:{value:microRelief()},reflectedTown:{value:null},
@@ -126,16 +128,20 @@ export function wetStreets(scene,renderer,floor,soft){
   const water=uniforms.water.value
   uniforms.breeze.value.set(-time*.021,time*.011)
   uniforms.sunStrength.value=direct
+  dampMaterials(wet)
   for(const mat of porous)mat.color.setScalar(1-.176*wet)
   water.set(wet,rain,time%100,0)
-  if(wet<.04||p.tunnel||p.pitch>.59){
+  const levelOfDetail=graphics.reflections
+  if(!levelOfDetail||wet<.04||p.tunnel||p.pitch>.59){
    valid=false;return
   }
+  const width=levelOfDetail===2?768:soft?208:400
+  if(target.width!==width){target.setSize(width,Math.round(width*.625));valid=false}
   const clock=performance.now()
   const changed=stamp.distanceToSquared(camera.position)>.23||Math.abs(heading.dot(camera.quaternion))<.988
   // Reproject the last low-resolution capture for intervening frames.
   // Limit updates under software rasterization and never render a recursive pass.
-  if(!valid || clock-last>(soft?(changed?410:1800):(changed?37:133))){
+  if(!valid || clock-last>(soft?(changed?410:1800):(levelOfDetail===2?(changed?31:105):(changed?73:230)))){
    last=clock
    stamp.copy(camera.position);heading.copy(camera.quaternion)
    const level=meshHeight(p.x,p.z)-.024

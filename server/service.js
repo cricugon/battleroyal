@@ -54,7 +54,11 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await db.command({ping:1})
   res.json({ok:true})
  })
- app.use(express.static(publicDir,{setHeaders:res=>res.set('Cache-Control','no-cache')}))
+ app.use(express.static(publicDir,{setHeaders:(res,file)=>{
+  // esbuild gives each texture a new URL when its contents change.
+  const hashedTexture=/[\\/]relief[\\/][\w-]+-[A-Z0-9]{8}\.jpg$/i.test(file)
+  res.set('Cache-Control',hashedTexture?'public, max-age=31536000, immutable':'no-cache')
+ }}))
  app.use((err,req,res,next)=>{
   console.error('Error de servicio',err.name)
   res.status(503).json({error:'Servicio temporalmente no disponible.'})

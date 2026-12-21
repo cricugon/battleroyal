@@ -80,14 +80,15 @@ void main(){
  vec3 color=mix(air,cloud,alpha);
  color=mix(horizon,color,smoothstep(.0,.13,h));
  gl_FragColor=vec4(color,1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
 export function createSky(scene,light,ambient,weapon){
  const field=cloudField(),flow=new T.Vector2(),sunlight=new T.Vector3(-31,62,55).normalize()
  const color=c=>new T.Color(c)
  const day=color(0xe4e9e9),gray=color(0xb7c1cb),storm=color(0x89969f)
- const blue=color(0xd7e9ff),pale=color(0xe3ecf7),soil=color(0xffe6d5),dark=color(0x939eab)
- const warm=color(0xfff0d7),cool=color(0xd3e0ee)
+ const blue=color(0xc9dfff),pale=color(0xe3ecf7),soil=color(0xdbc2ac),dark=color(0x939eab)
+ const warm=color(0xffebcc),cool=color(0xd3e0ee)
  scene.background=day.clone()
  scene.fog=new T.FogExp2(0xe4e9e9,.00245)
  const uniforms={field:{value:field.map},flow:{value:flow},sunlight:{value:sunlight},
@@ -112,11 +113,11 @@ export function createSky(scene,light,ambient,weapon){
   const a=clamp((density-edge+.10)/.244),blocked=mix(a*a*(3-2*a),1,shade)
   const direct=(1-blocked)*(1-shade*.3)
   light.color.copy(warm).lerp(cool,shade)
-  light.intensity=2.83*direct+.115*(1-rain)
+  light.intensity=3.48*direct+.13*(1-rain)
   light.shadow.intensity=.93-.71*blocked
   ambient.color.copy(blue).lerp(pale,shade)
   ambient.groundColor.copy(soil).lerp(dark,.77*shade+.22*rain)
-  ambient.intensity=1.35+.91*blocked-.52*shade-.42*rain
+  ambient.intensity=1.49+.96*blocked-.52*shade-.42*rain
   scene.fog.color.copy(day).lerp(gray,shade).lerp(storm,rain)
   scene.background.copy(scene.fog.color)
   scene.fog.density=.0022+.00167*shade+.0069*rain

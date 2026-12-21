@@ -1,4 +1,6 @@
 import {equipment} from './online/arsenal.js'
+import {finish} from './finish.js'
+import {detailed} from './quality.js'
 export {miniWeapon} from './online/arsenal.js'
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -26,9 +28,7 @@ export function makeWeapon() {
     return g;
   };
   const slide=group(), left=group(), clip=group(), right=group();
-  const iron=new THREE.MeshPhongMaterial({vertexColors:true, specular:0x535f74, shininess:24});
-  const black=new THREE.MeshPhongMaterial({vertexColors:true, specular:0x13161b, shininess:20});
-  const soft=new THREE.MeshPhongMaterial({vertexColors:true, specular:0x090808, shininess:11});
+  const iron=finish('metal'),black=finish('polymer'),soft=finish('cloth')
   const glow=new THREE.MeshBasicMaterial({vertexColors:true});
   // Collapse the milled details, hands and trim into one draw per moving material.
   let target=slide, mode=iron;
@@ -57,14 +57,14 @@ export function makeWeapon() {
     geo.dispose();
   }
   function box(c,x,y,z,w,h,d,r=0,rot) {
-    append(r>=.5 ? new RoundedBoxGeometry(w,h,d,1,r) : new THREE.BoxGeometry(w,h,d),c,x,y,z,rot);
+    append(r>=.5 ? new RoundedBoxGeometry(w,h,d,detailed&&r>=1.2?2:1,r) : new THREE.BoxGeometry(w,h,d),c,x,y,z,rot);
   }
   function profile(c,p,z,depth,bevel=0){
     const path=new THREE.Shape(p.map(([x,y])=>new THREE.Vector2(x,y)));
     append(new THREE.ExtrudeGeometry(path,{depth:depth-2*bevel,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1}),c,0,0,z+bevel);
   }
   function oval(c,x,y,z,w,h,d,rot){
-    append(new THREE.SphereGeometry(1,w<14?8:12,w<14?5:7).scale(w,h,d),c,x,y,z,rot);
+    append(new THREE.SphereGeometry(1,detailed?19:w<14?8:12,detailed?12:w<14?5:7).scale(w,h,d),c,x,y,z,rot);
   }
   function rod(c,a,b,r1,r2=r1,N=16){
     const mid=V(...a).lerp(V(...b),.5), dir=V(...b).sub(V(...a));

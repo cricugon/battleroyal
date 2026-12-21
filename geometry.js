@@ -85,7 +85,14 @@ export function flush(scene){
  }
  sets.clear()
 }
-export function cull(x,z){for(let m of meshes){let c=m.userData.center;m.visible=(x-c.x)**2+(z-c.z)**2<m.userData.range**2}}
+export function cull(x,z,scale=1){
+ for(const m of meshes){
+  const {center:c,radius,range,detail}=m.userData
+  // Keep the solid outlines of buildings, walls and cover in every profile.
+  const factor=detail>=3?Math.max(.81,scale):scale
+  m.visible=(x-c.x)**2+(z-c.z)**2<(radius+(range-radius)*factor)**2
+ }
+}
 export function frame(x,y,z,dx=1,dz=0){
  const pt=(a,b,d)=>[x+a*dx-d*dz,y+b,z+dz*a+d*dx];
  function plane(a,b,d,w,h,c,k='std',factor=0){face([pt(a-w/2,b-h/2,d),pt(a+w/2,b-h/2,d),pt(a+w/2,b+h/2,d),pt(a-w/2,b+h/2,d)],c,k,factor?[0,0,w/factor,0,w/factor,h/factor,0,h/factor]:[0,0,1,0,1,1,0,1])}
