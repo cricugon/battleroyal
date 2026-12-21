@@ -69,7 +69,7 @@ function vehicleIcon(g,x,y,r){
 export function parkingIcons(g,cars,marker){
  const labels=pins.map(marker)
  for(const c of cars){
-  if(c.driver)continue
+  if(c.driver||c.destroyed)continue
   const [x,y]=marker([c.x,c.z])
   // Keep the numbered landmark readable when a car is right beside it.
   const overlap=labels.find(([u,v])=>Math.hypot(u-x,v-y)<41)
@@ -94,8 +94,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   last=time
   const {x,z,yaw}=p
   const moved=x!==view.x||z!==view.z||tunnel!==p.tunnel
-  // The ten-bit mask changes only when somebody takes or parks a car.
-  const free=cars.reduce((mask,c,i)=>c.driver?mask:mask|(1<<i),0)
+  // Only free, driveable cars get a marker.
+  const free=cars.reduce((mask,c,i)=>c.driver||c.destroyed?mask:mask|(1<<i),0)
   if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree)return view
   previousFree=free
   view.x=x;view.z=z;view.yaw=yaw;view.time=time
@@ -115,7 +115,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    g.font='bold 22px Arial';g.fillStyle='#172531';g.textAlign='center';g.fillText(token,X,Y+8)
   }
   for(const c of cars){
-   if(c.driver)continue
+   if(c.driver||c.destroyed)continue
    const u=c.x-x,v=c.z-z,d=u*u+v*v
    if(d<15**2||d>86**2)continue
    const a=Math.cos(yaw),b=Math.sin(yaw)

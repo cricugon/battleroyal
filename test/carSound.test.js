@@ -86,6 +86,18 @@ test('El motor cambia de revoluciones y, junto a la radio, de distancia y lado',
  assert.ok(playing.every(n=>n.stopped))
 })
 
+test('La explosión apaga tanto el motor como la radio aunque aún figure el conductor',t=>{
+ const {station,track,ctx,sound,playing,car,listener}=setup(t)
+ station.buffer=track
+ car.integrity=10
+ sound.update([car],listener,car.id,10000)
+ assert.ok(playing.length>0&&playing.every(n=>!n.stopped))
+ car.destroyed=true
+ ctx.currentTime=1
+ sound.update([car],listener,car.id,11000)
+ assert.ok(playing.every(n=>n.stopped))
+})
+
 test('El tráfico de la calle comparte la emisora incluso sin otros jugadores',t=>{
  const {station,track,sound,playing,radio,listener}=setup(t)
  station.buffer=track

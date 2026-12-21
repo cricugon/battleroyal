@@ -1,0 +1,33 @@
+// El fusil causa 36 puntos de cerca. Dos impactos graves contra
+// obstáculos o unos 50 disparos de fusil agotan la carrocería.
+const durability=1800
+export const wreckSeconds=12
+export function crashDamage(speed){
+ const kmh=Math.abs(speed)*3.6
+ if(kmh<25)return 0
+ return Math.round(durability*.5*Math.min(1,(kmh-20)/20))
+}
+export function enginePower(car){
+ return .48+.52*Math.min(1,(car.integrity??100)/80)
+}
+export function repairCar(car){
+ car.integrity=100
+ car.destroyed=false
+ car.revive=0
+}
+
+// Devuelve true solo en el impacto que provoca la explosión.
+export function damageCar(car,amount){
+ if(car.destroyed||!(amount>0))return false
+ const remaining=Math.max(0,Math.round((car.integrity??100)*durability/100)-amount)
+ car.integrity=100*remaining/durability
+ if(remaining)return false
+ car.destroyed=true
+ car.speed=car.steer=0
+ car.revive=wreckSeconds
+ return true
+}
+
+export function carCondition(car){
+ return {integrity:car.destroyed?0:Math.max(1,Math.round(car.integrity??100)),destroyed:!!car.destroyed}
+}

@@ -70,6 +70,7 @@ export function trafficView(scene,ground){
     motion.speed=blend(previous,speed,1-exp(-11*dt))
     let h,pitch,roll
     if(car){
+      if(typeof a.id==='number')motion.driver=a.destroyed?null:a.id
       // Four tyre contact patches. Fit the chassis to both axles and
       // damp the transition over a crest without delaying its position.
       const tyre=(side,axle)=>ground(x+v*side+u*axle,z-u*side+v*axle)
@@ -150,12 +151,13 @@ export function createTraffic({scene,ground}){
     lastFrame=now;age=0
     for(const a of agents){
       const target=readMotion(frame,a.id)
-      if(!a.target||dist2(a,target)>36||(a.dead&&!target.fall)){
+      if(!a.target||dist2(a,target)>36||(a.dead&&!target.fall)||a.destroyed!==target.destroyed){
         Object.assign(a,target)
         a.phase=(a.id*2.4)%(2*PI)
         a.placed=true
       }
       a.target=target
+      a.integrity=target.integrity;a.destroyed=target.destroyed
       a.dead=target.fall>0
       a.fromX=a.x;a.fromZ=a.z
       a.fromYaw=a.yaw

@@ -71,6 +71,23 @@ export function bump(d,damage){
  tones.tone(138,35,v,.21)
  tones.tone(580,90,v*.68,.16,0,true)
 }
+export function carExplosion(distance){
+ if(ctx?.state!=='running'||isMuted('effects')||!Number.isFinite(distance))return
+ const d=Math.max(0,distance),level=limit((180-d)/50)/(1+d/18)
+ if(level<.002)return
+ // One pressure wave, a low rumble and a softer reflection off the houses.
+ // The metallic debris loses its treble faster than the initial impact.
+ const close=level/(1+d/30)
+ tones.tone(4600/(1+d/35),180,.94*level,.34,0,true)
+ tones.tone(148,31,.65*level,.86,.009)
+ tones.tone(755,56,1.22*level,1.72,.035,true)
+ tones.tone(1260,79,.49*level,1.19,.175,true)
+ if(close>.025){
+  tones.tone(8500,1100,.29*close,.19,.12,true)
+  tones.tone(1270,810,.086*close,.33,.32)
+  tones.tone(5650,620,.18*close,.25,.49,true)
+ }
+}
 export function mag(){tones?.mag()}
 export function foot(){tones?.foot(wetPavement)}
 export function ambience(){

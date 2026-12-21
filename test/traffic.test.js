@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
+import {damageCar} from '../shared/carDamage.js'
 
 // Use the real map and collision shapes. Replace only the animated assets
 // with empty Three.js groups so the tests never issue browser GLB requests.
@@ -52,6 +53,35 @@ test('El conductor frena al ver al jugador y reanuda la marcha al quedar el carr
     assert.ok(car.speed-speed<2.41*dt)
   }
   assert.ok(car.z>10)
+})
+
+test('El tráfico transmite las averías y la explosión sin alargar los paquetes y repone el coche',()=>{
+ const c=createCrowd(),view=online({scene:new Scene(),ground})
+ const car=c.actors.find(a=>a.car),actor=view.agents[car.id],{x,z}=car
+ const sync=()=>{
+  const frame=c.snapshot()
+  assert.equal(frame.length,c.actors.length*3)
+  view.sync(frame)
+  view.update(dt,car)
+  assert.equal(actor.integrity,car.integrity)
+  assert.equal(actor.destroyed,car.destroyed)
+ }
+ sync()
+ assert.ok(!damageCar(car,900))
+ sync()
+ assert.ok(damageCar(car,900))
+ assert.ok(!damageCar(car,900))
+ c.panic(x,z)
+ c.step(10,[{x,z}])
+ sync()
+ assert.equal(actor.motion.driver,null)
+ assert.equal(car.speed,0)
+ assert.ok(car.x===x&&car.z===z)
+ c.step(3,[{x,z}])
+ sync()
+ assert.equal(car.integrity,100)
+ assert.ok(Math.hypot(car.x-x,car.z-z)>20)
+ assert.notEqual(actor.motion.driver,null)
 })
 
 test('Los vehículos giran y aceleran progresivamente y comprueban ambos ejes',()=>{

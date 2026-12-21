@@ -9,8 +9,9 @@ function playerName(name,team){
 }
 
 export function showKiller(who,me){
- if(me.by)who.replaceChildren('Te ha eliminado ',playerName(me.by,me.byTeam))
- else who.textContent=me.dead?'Caída mortal':'Eliminado'
+ if(me.by&&me.wreck)who.replaceChildren(playerName(me.by,me.byTeam),' hizo explotar tu coche')
+ else if(me.by)who.replaceChildren('Te ha eliminado ',playerName(me.by,me.byTeam))
+ else who.textContent=me.wreck?'Tu coche ha explotado':me.dead?'Caída mortal':'Eliminado'
 }
 
 export function report(feed,event,myId){
@@ -32,14 +33,15 @@ export function report(feed,event,myId){
    gun.setAttribute('aria-label',ITEMS[weapon].name)
    gun.innerHTML=itemIcon(weapon)
    line.append(gun)
-  }else if(weapon==='airstrike'||weapon==='dogs'||weapon==='vehicle'){
+  }else if(weapon==='airstrike'||weapon==='dogs'||weapon==='vehicle'||weapon==='explosion'){
    const cause=document.createElement('span')
    cause.className='killCause'
-   cause.textContent=weapon==='vehicle'?'Atropello':weapon==='dogs'?'Perros':'Ataque aéreo'
+   cause.textContent=weapon==='explosion'?'Explosión':weapon==='vehicle'?'Atropello':weapon==='dogs'?'Perros':'Ataque aéreo'
    line.append(cause)
   }
   const names=document.createElement('span')
   if(weapon==='fall')names.append(playerName(victim,victimTeam),' murió por una caída')
+  else if(weapon==='explosion'&&killerId==null)names.append(playerName(victim,victimTeam),' murió al chocar')
   else names.append(playerName(killer,killerTeam),' eliminó a ',playerName(victim,victimTeam))
   line.append(names)
   feed.prepend(line)

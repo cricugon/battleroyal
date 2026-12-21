@@ -1,6 +1,7 @@
 import {trafficView} from './traffic.js'
 import {blocked} from './world.js'
 import {inBounds} from './shared/perimeter.js'
+import {carEffects} from './carEffects.js'
 
 const {abs,atan2,cos,exp,max,min,PI,sin}=Math
 const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
@@ -28,20 +29,23 @@ function clearance(x,z,u,v,length){
 
 export function createCarView(scene,ground,driverModel){
  const {create,pose}=trafficView(scene,ground)
+ const effects=carEffects(scene,ground)
  const agents=[],byId=new Map(),view={}
  let time=0,frame=0,following,heading,reach,reverse,lift
  function hide(a){
   a.group.visible=a.shadow.visible=false
   a.placed=true
   a.x=a.z=Infinity
+  a.smokeTime=null
   a.phase=0
  }
  function reset(){
   following=null
   time=0
+  effects.reset()
   for(const a of agents)hide(a)
  }
- function update(cars,p,dt,ownId){
+ function update(cars,p,dt,ownId,traffic){
   if(ownId!==following)following=null
   time+=dt
   frame++
@@ -66,9 +70,12 @@ export function createCarView(scene,ground,driverModel){
    }
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
-   a.motion.driver=car.driver??null
+   a.motion.driver=car.destroyed?null:car.driver??null
    pose(a,p,dt,time)
+   effects.apply(a,car,dt)
   }
+  if(traffic)for(const a of traffic)if(a.car)effects.apply(a,a,dt)
+  effects.draw(p,dt)
   for(const a of agents)if(a.frame!==frame)hide(a)
  }
 
@@ -105,5 +112,5 @@ export function createCarView(scene,ground,driverModel){
   cam.rotation.set(view.pitch,view.yaw,0,'YXZ')
   return view
  }
- return {update,camera,reset,agents}
+ return {update,camera,reset,agents,explode:effects.explode}
 }

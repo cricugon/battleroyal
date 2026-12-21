@@ -2,6 +2,7 @@ import {blocked,ground,clamp} from '../world.js'
 import {canMove,floorY,PLAYER_RADIUS} from './physics.js'
 import {inBounds} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
+import {crashDamage,enginePower,repairCar} from './carDamage.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
 const halfWidth=.93,halfLength=2.12,axle=1.218
@@ -24,7 +25,8 @@ const parking=[
 
 export function createCars(){
  return parking.map(([x,z,yaw,seed],i)=>({
-  id:'car'+(i+1),car:true,seed,x,y:ground(x,z),z,yaw,speed:0,steer:0,driver:null
+  id:'car'+(i+1),car:true,seed,x,y:ground(x,z),z,yaw,speed:0,steer:0,driver:null,
+  integrity:100,destroyed:false,revive:0
  }))
 }
 
@@ -56,7 +58,7 @@ export function nearCar(cars,p){
  if(p.dead||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null)return null
  let best=null,limit=1.55**2
  for(const car of cars){
-  if(car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
+  if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw))
   if(d<limit&&clearPath(car,cars,p.x,p.z)){best=car;limit=d}
  }
@@ -131,7 +133,7 @@ function occupied(car,x,z,s,c,actors,impact){
    }
    if(a.dead)continue
   }
-  return true
+  return a
  }
  return false
 }
@@ -154,20 +156,37 @@ function move(car,travel,turn,cars,actors,impact){
  // Integrate along the rear axle, then return to the car's centre.
  const x=car.x+sin(yaw-turn*.5)*travel+axle*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+axle*(c-cos(car.yaw))
- if(occupied(car,x,z,s,c,cars)||!clear(x,z,s,c))return false
+ const other=occupied(car,x,z,s,c,cars)
+ if(other)return other
+ if(!clear(x,z,s,c))return true
  const y=ground(x,z)
- if(abs(y-car.y)>.36)return false
- if(occupied(car,x,z,s,c,actors,impact)){
-  car.speed=0
-  return false
- }
+ if(abs(y-car.y)>.36)return true
+ const actor=occupied(car,x,z,s,c,actors,impact)
+ if(actor)return actor
  car.x=x;car.z=z;car.y=y;car.yaw=Math.atan2(s,c)
- return true
+ return null
+}
+
+// Respawn at the original parking space only when nobody occupies it.
+export function restoreCars(cars,actors,dt,onRestore){
+ for(const [i,car] of cars.entries()){
+  if(!car.destroyed||(car.revive-=dt)>0)continue
+  const [x,z,yaw]=parking[i]
+  const space={id:car.id,x,z,yaw}
+  if(occupied(space,x,z,sin(yaw),cos(yaw),cars)||occupied(space,x,z,sin(yaw),cos(yaw),actors)){
+   car.revive=1
+   continue
+  }
+  Object.assign(car,{x,y:ground(x,z),z,yaw})
+  repairCar(car)
+  contacts.delete(car)
+  onRestore?.(car)
+ }
 }
 
 const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0
 export function drive(car,input,dt,cars,actors=[],impact){
- if(!Number.isFinite(dt)||dt<=0)return
+ if(car.destroyed||!Number.isFinite(dt)||dt<=0)return
  // At the last safe substep the bumper can be a few cm away. Require
  // actual separation before letting the same person take another hit.
  const touching=contacts.get(car)
@@ -175,6 +194,7 @@ export function drive(car,input,dt,cars,actors=[],impact){
   if(a.dead||!carBlocks([car],a.x,a.z,.72))touching.delete(a)
  }
  const forward=axis(input.forward),right=axis(input.right)
+ const power=enginePower(car)
  // Cap elapsed time on resume and keep each sweep below 28 cm at 60 km/h.
  dt=min(dt,.25)
  const n=Math.ceil(dt*60),step=dt/n
@@ -186,14 +206,23 @@ export function drive(car,input,dt,cars,actors=[],impact){
    car.speed=v<0?min(0,v+decel*step):max(0,v-decel*step)
   }else{
    const accel=forward>0?5.2-.12*v:3.5
-   car.speed=clamp(v+accel*forward*step,-5,60/3.6)
+   const limit=60/3.6*power
+   car.speed=v>limit?max(limit,v-3*step):clamp(v+accel*forward*step*power,-5,limit)
   }
   const travel=(v+car.speed)*.5*step
   if(!travel)continue
   const turn=travel*Math.tan(car.steer)/(2*axle)
-  if(move(car,travel,turn,cars,actors,impact))continue
-  if(turn&&car.speed&&move(car,travel,0,cars,actors,impact))continue
+  // Only a failed sweep counts. An unsuccessful steering attempt followed
+  // by a valid straight movement is not a second collision.
+  let obstacle=move(car,travel,turn,cars,actors,impact)
+  if(!obstacle)continue
+  if(turn&&(obstacle===true||obstacle.car)){
+   obstacle=move(car,travel,0,cars,actors,impact)
+   if(!obstacle)continue
+  }
+  const damage=obstacle===true||obstacle.car?crashDamage(car.speed):0
   car.speed=0
+  if(damage)return {damage,other:obstacle.car?obstacle:null}
   break
  }
 }

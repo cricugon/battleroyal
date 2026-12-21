@@ -17,8 +17,9 @@ import {setupSound,syncSoundIcon} from '../soundSettings.js'
 import {installObstacles,moveStep,rayLimit} from '../shared/physics.js'
 import {advanceHeight} from '../shared/motion.js'
 import {attachHUD,by} from './hud.js';
-import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,stopCarAudio} from '../sound.js';
-import {createCars,drive,carBlocks,exitPoint,nearCar} from '../shared/driving.js'
+import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio} from '../sound.js';
+import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
+import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
 import {carHud} from '../carHud.js'
 if(location.protocol==='file:')by('download').href=location.href
@@ -48,7 +49,7 @@ async function game(){
    if(Number.isFinite(time))clock=time-(start+performance.now())/2
   }).catch(()=>{}) // Downloaded games can also run on an offline static host.
  }
- let driving=null
+ let driving=null,wreck=null
  const params=new URLSearchParams(location.search)
  const view=viewpoint(params.get('vista'),params.get('lado'))
  if(view){
@@ -155,7 +156,7 @@ async function game(){
  park()
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
- respawn=0;by('fall').hidden=true
+ respawn=0;wreck=null;by('fall').hidden=true
  speedX=speedZ=walk=aim=kick=sprint=hit=phase=reload=nextStep=nextShot=0
  for(const w of guns)w.mag=ITEMS[w.id].mag
  selectWeapon(0)
@@ -305,11 +306,13 @@ async function game(){
    const limit=rayLimit(o.x,o.y,o.z,forward.x,forward.y,forward.z,gun.range,false)
    const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
    if(target){
+    if(target.car&&!i)impact(probe.copy(o).addScaledVector(forward,distance),true)
     hits.set(target,(hits.get(target)||0)+shotDamage(gun,zone,distance))
     if(!hitZone||zone==='head')hitZone=zone
    }else if(!i&&distance<gun.range)impact(probe.copy(o).addScaledVector(forward,distance),distance<limit)
   }
   for(const [target,damage] of hits){
+   if(target.car){harmCar(target,damage);continue}
    target.hp=Math.max(0,target.hp-damage)
    if(!target.hp)traffic.kill(target)
   }
@@ -336,13 +339,33 @@ async function game(){
   bump(0,amount)
   message(target.dead?'Atropello mortal':'Atropello · −'+amount)
  }
+ function die(car=null){
+  wreck=car
+  if(car)park()
+  clear();speedX=speedZ=walk=aim=kick=sprint=reload=0
+  respawn=3
+  const overlay=by('fall')
+  overlay.classList.toggle('wreck',!!car)
+  overlay.querySelector('strong').textContent=car?'Tu coche ha explotado':'Caída mortal'
+  by('fallDelay').textContent='Reapareces en 3 s'
+  overlay.hidden=false
+ }
+ function harmCar(car,amount){
+  if(!damageCar(car,amount))return
+  vehicles.explode(car)
+  traffic.panic(car.x,car.z)
+  if(car===driving)die(car)
+  carExplosion(dist(p.x,p.z,car.x,car.z))
+ }
  function move(dt){
+ if(cars.some(c=>c.destroyed))restoreCars(cars,driving||respawn?traffic.agents:[p,...traffic.agents],dt)
  if(respawn){
   respawn=Math.max(0,respawn-dt)
   by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
   if(!respawn){
    clear()
-   const gate=viewpoint('mayor31')
+   const gate=wreck?spawn:viewpoint('mayor31')
+   wreck=null
    const [x,z]=freePosition(gate.x,gate.z)
    Object.assign(p,{x,z,yaw:gate.yaw,pitch:0,jump:0,vy:0,deck:null,vault:null})
    p.y=underfoot(p,x,z)
@@ -359,8 +382,14 @@ async function game(){
  if(driving){
   const forward=(key('KeyW')||key('ArrowUp'))-(key('KeyS')||key('ArrowDown'))-jy
   const right=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'))+jx
-  drive(driving,{forward,right,brake:dash.braking||keys.has('Space')},dt,cars,traffic.agents,runOver)
+  const crash=drive(driving,{forward,right,brake:dash.braking||keys.has('Space')},dt,cars,traffic.agents,runOver)
   p.x=driving.x;p.z=driving.z;p.yaw=driving.yaw-PI
+  if(crash){
+   const {damage,other}=crash
+   if(other){other.speed=0;harmCar(other,damage)}
+   harmCar(driving,damage)
+   if(driving)bump(0,75)
+  }
   return
  }
  p.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.93;
@@ -378,23 +407,19 @@ async function game(){
  moveStep(p,speedX*dt,speedZ*dt,occupied,true)
  let meters=dist(a,b,p.x,p.z)
  const fatal=advanceHeight(p,dt)
- if(fatal){
-  clear();speedX=speedZ=walk=aim=kick=sprint=reload=0
-  respawn=3;by('fallDelay').textContent='Reapareces en 3 s';by('fall').hidden=false
-  return
- }
+ if(fatal){die();return}
  walk=ease(walk,p.jump>0?0:clamp(meters/dt/3.3),9,dt)
  phase+=meters*(2.88-.56*sprint)
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
- vehicles.update(cars,p,dt,p.vehicle)
+ vehicles.update(cars,p,dt,p.vehicle,traffic.agents)
  dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p))
  const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
  by('optic').hidden=!scoped
- if(driving)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving,dt))
+ if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt))
  else core.render(dt,phase,walk,kick,reload,aim,sprint,EYE_HEIGHT+p.jump,hidden||scoped||respawn>0,p,vaultPose(p))
- ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,hidden||!!driving,force)
+ ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,hidden||!!driving||!!respawn,force)
  }
  setupSound(by('soundSettings'))
  setupGraphics(by('graphics'),()=>{

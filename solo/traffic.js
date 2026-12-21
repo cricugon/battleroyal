@@ -1,5 +1,6 @@
 import {trafficView} from '../traffic.js'
 import {plazaCast,createNetwork,beginLeg,moveActor} from '../shared/crowd.js'
+import {repairCar} from '../shared/carDamage.js'
 export {plazaCast}
 
 const {min,max,hypot,sin,cos,atan2,PI}=Math
@@ -117,6 +118,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
     for(const a of agents) {
       a.dead=false;a.fear=0;a.fall=0;a.reaction=0;a.run=0;a.stall=0
       a.hp=100
+      if(a.car){repairCar(a);a.steer=undefined}
       a.phase=rand()*2*PI
       a.speed=a.cruise=a.car?4.1+rand()*1.8:1.12+rand()*.41
       a.side=a.car?1:.87+rand()*.13
@@ -131,7 +133,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
   function panic(x,z) {
     for(const a of agents){
       const dx=a.x-x,dz=a.z-z,d=hypot(dx,dz)
-      if(a.dead||d>108)continue
+      if(a.dead||a.destroyed||d>108)continue
       if(a.fear<=0)a.reaction=.055+d/340+rand()*.22
       a.fear=8.5+rand()*5.5
       a.threatX=x;a.threatZ=z
@@ -168,7 +170,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
     if(clock<=0||jumped) {
       clock=.65
       for(const car of [false,true]) {
-        const pool=agents.filter(a=>a.car===car&&!a.dead)
+        const pool=agents.filter(a=>a.car===car&&!a.dead&&!a.destroyed)
         let need=(car?4:13)-pool.filter(a=>dist2(p,a)<80**2).length
         if(need<=0)continue
         for(const far of pool) {
@@ -182,7 +184,14 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
     }
     const count=Math.max(1,Math.ceil(dt/.05)),slice=dt/count
     for(let i=0;i<count;i++)for(const a of agents){
-      if(a.dead){
+      if(a.destroyed){
+        a.revive-=slice
+        if(a.revive<=0){
+          if(relocate(a,p,42,180,true)){
+            repairCar(a);a.steer=undefined;a.speed=a.cruise;a.fear=a.run=0
+          }else a.revive=2
+        }
+      }else if(a.dead){
         if(a.fall<1){
           const prev=a.fall
           a.fall=min(1,a.fall+slice*(1.15+1.9*a.fall))

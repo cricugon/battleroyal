@@ -37,6 +37,8 @@
 #blood,#fallen{position:absolute;inset:0;pointer-events:none}
 #blood{opacity:0;background:radial-gradient(ellipse at center,transparent 39%,#c908168c 85%,#86000c)}
 #fallen{background:linear-gradient(#2c0712aa,#091119da);display:flex;align-items:center;justify-content:center;flex-direction:column;backdrop-filter:grayscale(.76);text-align:center;gap:12px}
+#fallen.wreck{justify-content:flex-start;padding-top:8vh;gap:5px;background:linear-gradient(#180c0cf2,transparent 55%,#180c0c99);backdrop-filter:none;text-shadow:0 2px 6px #180c0c}
+#fallen.wreck .tag{font-size:clamp(28px,5vh,52px)}
 #fallen .tag{font:italic clamp(40px,7vw,98px)/.97 Heavy;color:#ff7060;letter-spacing:.025em}
 #who{font:clamp(22px,3vw,34px)/1.2 Cond;max-width:94vw;overflow-wrap:anywhere}
 #fallen p{color:#c3ccd2}

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
+import {crashDamage,damageCar} from '../shared/carDamage.js'
 
 // Use the same town geometry as the server, without a renderer or socket.
 const {outputFiles}=buildSync({
@@ -232,12 +233,30 @@ test('La N-322 queda transitable aunque haya peatones en el paso inferior',()=>{
  assert.ok(distance(car,snapshot)>22)
 })
 
+test('Aparcar no desgasta el coche y una avería reduce la aceleración y la velocidad punta',()=>{
+ assert.equal(crashDamage(5),0)
+ assert.ok(crashDamage(9)>0&&crashDamage(9)<crashDamage(14))
+ assert.equal(crashDamage(40/3.6),900)
+ const car=createCars()[1],damaged={...car}
+ damageCar(damaged,1350)
+ for(let i=0;i<50;i++){
+  for(const c of [car,damaged])drive(c,{forward:1},.1,[c])
+  if(i===3)assert.ok(damaged.speed<car.speed)
+ }
+ assert.ok(damaged.speed>0&&damaged.speed<car.speed*.7)
+})
+
 test('Una verja delgada bloquea el paso a toda velocidad y el acceso al asiento',()=>{
  const cars=createCars(),car=cars[5],start={...car}
  const a=local(car,10,5),b=local(car,10,-5)
  barrier([a.x,a.z],[b.x,b.z],.03)
  car.speed=16
- for(let i=0;i<5;i++)drive(car,{forward:1},.25,cars)
+ const crashes=[]
+ for(let i=0;i<5;i++){
+  const hit=drive(car,{forward:1},.25,cars)
+  if(hit)crashes.push(hit)
+ }
+ assert.deepEqual(crashes,[{damage:900,other:null}])
  assert.equal(car.speed,0)
  assert.ok(distance(start,car)>7&&distance(start,car)<8)
  const across=local(start,10.6)

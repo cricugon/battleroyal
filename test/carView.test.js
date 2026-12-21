@@ -57,6 +57,29 @@ test('Aparcado sin luces ni conductor. Al entrar se ve el ocupante y las ruedas 
  assert.ok(!a.group.visible&&!a.shadow.visible)
 })
 
+test('El humo aumenta al arder el coche y al reponerlo vuelve la pintura original',()=>{
+ const scene=new Scene(),cars=createCarView(scene,ground),car=vehicle()
+ const draw=()=>cars.update([car],car,1/30,null)
+ draw()
+ const body=cars.agents[0].group.children[0],paint=body.material
+ const layer=()=>scene.getObjectByName('Humo y fuego de vehículos')
+ assert.equal(layer(),undefined)
+ car.integrity=55
+ draw()
+ const smoke=layer().geometry.instanceCount
+ assert.ok(smoke>0)
+ assert.equal(body.material,paint)
+ car.destroyed=true
+ cars.explode(car)
+ draw()
+ assert.ok(layer().geometry.instanceCount>smoke)
+ assert.notEqual(body.material,paint)
+ car.integrity=100;car.destroyed=false
+ for(let i=0;i<90;i++)draw()
+ assert.equal(layer().visible,false)
+ assert.equal(body.material,paint)
+})
+
 test('La cámara respeta un muro fino, se aleja suavemente al salir y eleva la vista en marcha atrás',()=>{
  const cars=createCarView(new Scene(),ground),cam=new PerspectiveCamera(64,16/9,.065,2500)
  const car=vehicle()

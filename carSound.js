@@ -112,16 +112,20 @@ function engine(ctx,bus,sample,noise,speed,distance){
  motor.playbackRate.value=.58
  motor.start(start,Math.random()*sample.duration)
  road.start(start,Math.random()*noise.duration)
- function move(v,d,level,side){
+ function move(v,d,level,side,integrity=100){
   const t=ctx.currentTime,dt=Math.max(.025,t-last)
   const load=Math.min(1,Math.max(0,(v-previous)/(dt*4)))
   const doppler=1+Math.min(.075,Math.max(-.075,(range-d)/(dt*343)))
   const rev=830+v*(v<7.6?356:v<12.5?208:150)+480*load
   const ignition=d<5&&v<1?800*Math.max(0,1-(t-start)*1.7):0
-  motor.playbackRate.setTargetAtTime((rev+ignition)*doppler/1440,t,.105)
+  // An uneven idle and brief misfires on a failing motor. Reuse its
+  // existing voice so damage never needs another continuous audio loop.
+  const wear=Math.max(0,1-integrity/50)
+  const miss=wear?wear*(.5+.5*Math.sin(15*t+1.6*Math.sin(5.7*t)))**3:0
+  motor.playbackRate.setTargetAtTime((rev+ignition)*doppler*(1-.28*miss)/1440,t,wear?.046:.105)
   filter.frequency.setTargetAtTime(590+v*62,t,.09)
   tyres.gain.setTargetAtTime(.016*v,t,.08)
-  audio.move((.135+.07*load+.004*v)*level,side)
+  audio.move((.135+.07*load+.004*v)*level*(1-.64*miss),side)
   last=t;previous=v;range=d
  }
  return {move,stop:immediate=>audio.stop([motor,road],immediate)}
@@ -147,6 +151,7 @@ export function createCarAudio(ctx,buses,white){
   next=t+.032
   const near=[],c=Math.cos(listener.yaw),s=Math.sin(listener.yaw)
   for(const car of cars){
+   if(car.destroyed)continue
    const own=ownId===car.id
    // Parked cars have an explicit null seat. Ambient traffic has a
    // permanent driver and shares the same station, even in solo play.
@@ -171,7 +176,7 @@ export function createCarAudio(ctx,buses,white){
      sample??=cylinders(ctx)
      engines.set(car.id,engine(ctx,buses.ambience,sample,white,speed,d))
     }
-    engines.get(car.id).move(speed,d,own?.76:fade(d,58),pan)
+    engines.get(car.id).move(speed,d,own?.76:fade(d,58),pan,car.integrity)
    }
    const weight=(own?1:.56*fade(d,42))**2
    power+=weight;moment+=weight*pan

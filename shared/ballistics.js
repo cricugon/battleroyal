@@ -70,14 +70,20 @@ function driverSeat(c){
 // nearer target must stop even a headshot that lines up behind it.
 export function traceShot(o,d,limit,actors,cars,dogs=[]){
  let distance=limit,target=null,zone=null
+ function bodywork(c){
+  const t=hitCar(o,d,c,distance)
+  if(t>=distance)return
+  distance=t
+  target=c.destroyed?null:c
+  zone=target?'car':null
+ }
  for(const c of cars){
-  if((c.x-o.x)**2+(c.z-o.z)**2<(distance+2.5)**2)distance=hitCar(o,d,c,distance)
+  if((c.x-o.x)**2+(c.z-o.z)**2<(distance+2.5)**2)bodywork(c)
  }
  for(const a of actors){
   if(a.dead||(a.x-o.x)**2+(a.z-o.z)**2>(distance+2.5)**2)continue
   if(a.car){
-   const t=hitCar(o,d,a,distance)
-   if(t<distance){distance=t;target=zone=null}
+   bodywork(a)
    continue
   }
   if(a.vehicle){

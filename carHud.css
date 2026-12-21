@@ -17,6 +17,16 @@ body:not(.playing) #getIn,body:not(.playing) #cockpit{display:none!important}
 .speedTrack{height:.34em;transform:skewX(-18deg);background:#ffffff30;margin:.55em 0 .75em;
  mask-image:repeating-linear-gradient(90deg,black 0 calc(5% - 2px),transparent calc(5% - 2px) 5%)}
 .speedTrack i{display:block;height:100%;background:var(--accent);transform-origin:left}
+#carCondition{display:flex;align-items:center;gap:.46em;color:#83dfbd;margin:-.28em 0 .45em}
+#carCondition svg{width:1.55em;height:1.32em}
+#conditionPct{font:1.02em/1 Cond;letter-spacing:.02em;min-width:2.55em;text-align:right}
+.conditionTrack{height:.3em;flex:1;background:#ffffff24;border-radius:4px;overflow:hidden}
+#conditionBar{display:block;height:100%;background:currentColor;transform-origin:left}
+#cockpit[data-condition="damaged"] #carCondition{color:var(--accent)}
+#cockpit[data-condition="critical"] #carCondition{color:#ff8980}
+#cockpit[data-condition="critical"] .instruments{border-color:#ff8980}
+#carWarning{background:#a32320;color:#fff;text-align:center;padding:.3em;border-radius:3px;font-size:max(12px,1em)}
+#cockpit[data-condition="critical"] :is(.station,#track){display:none}
 .station{font-size:.77em;letter-spacing:.14em;color:var(--accent);gap:.52em}
 .station svg{width:1.4em;height:1.36em}
 #track{font:.94em/1.18 Barlow;text-transform:none;letter-spacing:0;margin-top:.25em;text-wrap:pretty}
@@ -28,13 +38,14 @@ body:not(.playing) #getIn,body:not(.playing) #cockpit{display:none!important}
  #getIn kbd,.carButtons kbd{display:none}
  #getIn{min-height:48px;font-size:17px}
  #cockpit{font-size:12px;width:min(45vw,18em)}
- .carButtons{position:fixed;right:var(--gap);bottom:138px;flex-direction:column-reverse;gap:12px}
+ .carButtons{position:fixed;right:var(--gap);bottom:152px;flex-direction:column-reverse;gap:12px}
  .carButtons button{width:88px;min-height:48px;font-size:16px;background:#0e1922ce;border-color:#fff8}
  #brake{min-height:70px;border-radius:18px;border:2px solid #ffcb49ba}
  #track{font-size:12px}
  .instruments{padding:.52em .75em}
  .velocity strong{font-size:2.48em}
  .speedTrack{margin:.4em 0}
+ #carCondition{margin:0 0 .36em;font-size:13px}
  .driving #pad #joystick{bottom:145px}
 }
 @media(max-height:550px) and (pointer:coarse){
@@ -49,4 +60,9 @@ body:not(.playing) #getIn,body:not(.playing) #cockpit{display:none!important}
 @media(max-height:550px) and (max-width:595px) and (pointer:coarse){
  #cockpit{right:105px;width:calc(50vw - 83px)}
  .driving #hud #vitals{bottom:103px;left:var(--gap)}
+}
+@media(max-height:550px) and (max-width:370px) and (pointer:coarse){
+ #carCondition svg{display:none}
+ .instruments{padding:.52em .4em}
+ #carCondition{font-size:12px;gap:.2em}
 }

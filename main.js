@@ -14,7 +14,7 @@ import {frameLimiter} from './quality.js'
 import {setupGraphics} from './graphics.js'
 import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
-import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,stopCarAudio} from './sound.js'
+import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
 import {createStreaks} from './online/streaks.js'
@@ -319,7 +319,6 @@ export async function game(socket,duel){
   return best
  }
  function startReplay(now){
-  stopCarAudio()
   vehicles.reset()
   cut.reset()
   if(document.hidden||!replay.begin(me,players,now)){
@@ -397,9 +396,11 @@ export async function game(socket,duel){
   p.weapon=me.weapon
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
+   stopCarAudio()
    clear();showKiller(by('who'),me)
+   by('fallen').classList.toggle('wreck',!!me.wreck)
    if(!['play','initial'].includes(mode))show('initial')
-   if(me.by)startReplay(received)
+   if(me.by&&!me.wreck)startReplay(received)
   }
   by('fallen').hidden=!me.dead
   if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
@@ -482,6 +483,14 @@ export async function game(socket,duel){
  })
  socket.on('state',data=>{if(connected)update(data)})
  socket.on('parked',fleet.park)
+ socket.on('crash',v=>{
+  if(active()&&!replay.active)bump(distance(v,p),75)
+ })
+ socket.on('carExplosion',v=>{
+  if(!connected||replay.active)return
+  vehicles.explode(v)
+  if(active())carExplosion(me.vehicle===v.id?0:distance(v,p))
+ })
  socket.on('roster',data=>{
   if(!connected)return
   roster=data
@@ -595,7 +604,7 @@ export async function game(socket,duel){
   }
   entities.replay(actors,view.id,me.id)
   fleet.sync(actors,null,extras.parked,true)
-  vehicles.update(fleet.cars,view,dt,view.vehicle)
+  vehicles.update(fleet.cars,view,dt,view.vehicle,traffic?.agents)
   r.kick=Math.max(0,r.kick-dt*4.86)
   for(const shot of shots){
    entities.shot(shot)
@@ -625,14 +634,15 @@ export async function game(socket,duel){
  function render(dt,force=false){
   p.zoom=1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
   traffic?.update(dt,p);entities.update(dt,p);streaks?.update(dt,p)
-  vehicles.update(fleet.cars,p,dt,me.vehicle)
+  vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents)
   dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p))
   const scoped=aim>.79&&['sniper','marksman'].includes(me.weapon)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
   const hidden=!me.weapon||scoped||me.dead||!!driving
-  if(driving)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,driving,dt))
+  const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
+  if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt))
   else core.render(dt,phase,walk,kick,progress,aim,sprint,EYE_HEIGHT+p.jump,hidden,p,vaultPose(p))
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)

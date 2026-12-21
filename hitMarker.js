@@ -1,4 +1,4 @@
-const zones={head:'Cabeza',torso:'Torso',legs:'Pierna',feet:'Pie'}
+const zones={head:'Cabeza',torso:'Torso',legs:'Pierna',feet:'Pie',car:'Carrocería'}
 
 // Keep one marker for the whole burst. Only the shooter sees the label.
 export function markHit(marker,zone){

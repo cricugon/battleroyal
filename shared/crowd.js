@@ -4,6 +4,7 @@ import {roads,blocked,ground} from '../world.js'
 import {walkingY} from '../walking.js'
 import {inBounds} from './perimeter.js'
 import {carBlocks} from './driving.js'
+import {carCondition,enginePower,repairCar} from './carDamage.js'
 import {ITEMS,weapon} from './catalog.js'
 const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
@@ -28,18 +29,20 @@ export const roster = [
 
 export const pavementHeight=(x,z,car)=>car?ground(x,z):walkingY(x,z)
 const turn=2*PI
-// Triples of east and south in 2 cm steps, then 23 bits containing
-// heading (10), speed (7), fall progress (5, zero when alive) and panic.
+// Triples of east and south in 2 cm steps, then heading (10), speed (7),
+// fall progress (5), panic (1) and bodywork damage (7, zero when intact).
 function encode(a){
   const yaw=Math.round(a.yaw*1024/turn)&1023
   const speed=min(127,Math.round(a.speed*6))
   const fall=a.dead?max(1,Math.round(31*a.fall)):0
-  return yaw|(speed<<10)|(fall<<17)|((a.run>.4?1:0)<<22)
+  const damage=a.car?100-carCondition(a).integrity:0
+  return yaw|(speed<<10)|(fall<<17)|((a.run>.4?1:0)<<22)|(damage<<23)
 }
 export function readMotion(frame,id){
   const j=id*3,code=frame[j+2]
   return {x:frame[j]/50,z:frame[j+1]/50,yaw:(code&1023)*turn/1024,
-    speed:((code>>10)&127)/6,fall:((code>>17)&31)/31,run:(code>>22)&1}
+    speed:((code>>10)&127)/6,fall:((code>>17)&31)/31,run:(code>>22)&1,
+    integrity:100-(code>>>23),destroyed:(code>>>23)===100}
 }
 
 export function createNetwork(roads,blocked,restrict=true) {
@@ -132,12 +135,12 @@ export function beginLeg(a){
 // One controller for the two simulations. Multiplayer additionally confines
 // the routes to the match perimeter. Only the server chooses its waypoints.
 export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
-  if(!(dt>0))return
+  if(!(dt>0)||a.destroyed)return
   const {x,z,car}=a
   a.fear=max(0,a.fear-dt)
   a.reaction=max(0,a.reaction-dt)
   a.run=blend(a.run,a.fear>0&&a.reaction===0?1:0,1-exp(-8*dt))
-  let speed=car?(a.edge.main?1.6:1)*a.cruise*(1+a.run*.92):a.cruise*(1+a.run*2.35)
+  let speed=car?(a.edge.main?1.6:1)*a.cruise*(1+a.run*.92)*enginePower(a):a.cruise*(1+a.run*2.35)
   let dx=a.goalX-x,dz=a.goalZ-z,d=hypot(dx,dz)
   if(d<(car?.72:.28)){
     aimAtNode(a,a.next)
@@ -436,6 +439,7 @@ export function createCrowd(cars=[]){
 
   function revive(a){
     a.dead=false
+    if(a.car){repairCar(a);a.steer=undefined}
     a.hp=100
     a.fall=a.run=a.fear=a.reaction=0
     a.speed=a.cruise
@@ -503,7 +507,7 @@ export function createCrowd(cars=[]){
   function panic(x,z) {
     for(const a of actors){
       const dx=a.x-x,dz=a.z-z,d=hypot(dx,dz)
-      if(a.dead||d>108)continue
+      if(a.dead||a.destroyed||d>108)continue
       if(a.fear<=0)a.reaction=.055+d/340+rand()*.22
       a.fear=8.5+rand()*5.5
       a.threatX=x;a.threatZ=z
@@ -546,7 +550,7 @@ export function createCrowd(cars=[]){
     if(!players.length)return
     const center=players[cursor++%players.length]
     for(const car of [false,true]){
-      const group=actors.filter(a=>a.car===car&&!a.dead)
+      const group=actors.filter(a=>a.car===car&&!a.dead&&!a.destroyed)
       const wanted=car?1:5
       if(group.filter(a=>dist2(a,center)<90**2).length>=wanted)continue
       const far=group.find(a=>!a.fear&&players.every(p=>{
@@ -564,6 +568,11 @@ export function createCrowd(cars=[]){
     const count=Math.ceil(dt/.05),slice=dt/count
     for(let i=0;i<count;i++){
       for(const a of actors){
+        if(a.destroyed){
+          a.revive-=slice
+          if(a.revive<=0&&!relocate(a,players))a.revive=2
+          continue
+        }
         if(!a.dead){advance(a,slice,players,obstacles);continue}
         if(a.fall<1) {
           const prev=a.fall

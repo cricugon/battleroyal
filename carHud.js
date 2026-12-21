@@ -1,6 +1,6 @@
 import {radioTitle,radioMuted} from './sound.js'
 
-// Both game modes share one prompt and dashboard. The left stick remains
+// All game modes share one prompt and dashboard. The left stick remains
 // available for steering while the other thumb brakes or opens the door.
 export function carHud(toggle,send=()=>{}){
  const get=id=>document.getElementById(id)
@@ -12,6 +12,12 @@ export function carHud(toggle,send=()=>{}){
    <div class="instruments">
     <div class="velocity"><strong id="speed">0</strong><span>KM/H</span><b id="gear">N</b></div>
     <div class="speedTrack"><i id="speedBar"></i></div>
+    <div id="carCondition" role="meter" aria-label="Estado del coche" aria-valuemin="0" aria-valuemax="100">
+     <svg viewBox="0 0 26 20" aria-hidden="true"><path d="M4 8l3-6h12l3 6M2 7l2 1h18l2-1M4 8l-1 3v5h20v-5l-1-3M5 16v2m16-2v2M6 12h2m10 0h2"/></svg>
+     <div class="conditionTrack"><i id="conditionBar"></i></div>
+     <span id="conditionPct"></span>
+    </div>
+    <div id="carWarning" role="alert" hidden>Frena y baja del coche</div>
     <div class="station"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 7v4m4-8v12m5-14v16m5-12v8m4-6v4"/></svg>Radio Robledo</div>
     <div id="track"></div>
    </div>
@@ -22,7 +28,8 @@ export function carHud(toggle,send=()=>{}){
   </div>`)
  const cockpit=get('cockpit'),prompt=get('getIn'),brake=get('brake')
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
- let braking=false,previous=-1
+ const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
+ let braking=false,previous=-1,lastHealth=-1
  prompt.onclick=get('getOut').onclick=toggle
  brake.onpointerdown=e=>{
   brake.setPointerCapture(e.pointerId)
@@ -33,6 +40,7 @@ export function carHud(toggle,send=()=>{}){
  }
  brake.onlostpointercapture=release
  function paint(car,available){
+  if(car?.destroyed)car=null
   if(prompt.hidden===!!available)prompt.hidden=!available
   if(cockpit.hidden===!!car){
    cockpit.hidden=!car
@@ -48,6 +56,15 @@ export function carHud(toggle,send=()=>{}){
   }
   const direction=n?car.speed>0?'D':'R':'N'
   if(gear.textContent!==direction)gear.textContent=direction
+  const health=Math.ceil(car.integrity??100)
+  if(health!==lastHealth){
+   lastHealth=health
+   condition.setAttribute('aria-valuenow',health)
+   pct.textContent=health+'%'
+   healthBar.style.transform='scaleX('+health/100+')'
+   cockpit.dataset.condition=health<=25?'critical':health<=50?'damaged':'good'
+   warning.hidden=health>25
+  }
   const track=radioMuted()?'Silenciada':radioTitle()
   if(title.textContent!==track)title.textContent=track
  }

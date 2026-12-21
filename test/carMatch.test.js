@@ -10,10 +10,14 @@ function beside(p,c,side=1){
  Object.assign(p,{x:c.x+side*1.65*Math.cos(c.yaw),z:c.z-side*1.65*Math.sin(c.yaw),y:c.y})
 }
 function match(duel=false){
- const parked=[]
- const m=new Match({now:100000,crowd:!duel,emit:(name,event)=>{if(name==='parked')parked.push(event)}})
+ const parked=[],events=[]
+ const m=new Match({now:100000,crowd:!duel,emit:(name,event)=>{
+  if(name==='parked')parked.push(event)
+  events.push({name,event})
+ }})
  const a=m.join({id:'a',name:'Ana'},'pc',duel?'red':undefined)
  const b=m.join({id:'b',name:'Bea'},'mobile',duel?'blue':undefined)
+ events.length=0 // Exclude the two connection notices.
  const c=m.cars[0]
  function run(forward,steps,brake=false){
   for(let i=0;i<steps;i++){
@@ -21,7 +25,7 @@ function match(duel=false){
    m.step(.025,m.now+25)
   }
  }
- return {m,a,b,c,parked,run}
+ return {m,a,b,c,parked,run,events}
 }
 
 for(const duel of [false,true])test('Solo se puede conducir un coche cercano, libre y de la propia sala · '+(duel?'Duelo':'Todos contra todos'),()=>{
@@ -52,6 +56,92 @@ for(const duel of [false,true])test('Solo se puede conducir un coche cercano, li
  assert.ok(dist(a,c)>1.4&&!m.carAt(a.x,a.z))
  assert.deepEqual(parked,[m.carState(c)])
  assert.deepEqual(match(!duel).c,start)
+})
+
+for(const duel of [false,true])test('Dos choques fuertes matan al conductor sin otorgarle una baja · '+(duel?'Duelo':'Todos contra todos'),()=>{
+ const {m,a,c,run,events}=match(duel),other=m.cars[1]
+ beside(a,c);enter(m,a,c)
+ Object.assign(other,{x:c.x+4.3*Math.sin(c.yaw),z:c.z+4.3*Math.cos(c.yaw),yaw:c.yaw,y:c.y})
+ c.speed=14
+ run(1,1)
+ assert.equal(m.publicState(a).integrity,50)
+ assert.equal(other.integrity,50)
+ assert.equal(c.speed,0)
+ run(1,30)
+ assert.equal(c.integrity,50)
+ c.speed=14
+ run(1,1)
+ assert.ok(a.dead&&c.destroyed&&other.destroyed)
+ assert.equal(a.vehicle,null)
+ assert.equal(a.deaths,1)
+ assert.equal(a.kills,0)
+ assert.equal(m.privateState(a).wreck,c.id)
+ const feed=events.filter(e=>e.name==='feed')
+ assert.equal(feed.length,1)
+ assert.equal(feed[0].event.weapon,'explosion')
+ assert.equal(feed[0].event.killerId,null)
+ assert.deepEqual(events.filter(e=>e.name==='carExplosion').map(e=>e.event.id).sort(),[c.id,other.id])
+})
+
+for(const duel of [false,true])test('El fusil deteriora el coche hasta matar al conductor y acredita una sola baja · '+(duel?'Duelo':'Todos contra todos'),()=>{
+ const {m,a,b,c,events,parked}=match(duel)
+ beside(a,c);enter(m,a,c)
+ a.shieldUntil=0
+ b.weapons[0]={id:'rifle',mag:60}
+ Object.assign(b,{x:c.x+4.5*Math.sin(c.yaw),z:c.z+4.5*Math.cos(c.yaw),y:c.y})
+ const fire=()=>{
+  m.now+=150
+  m.action(b,{type:'fire',yaw:c.yaw,pitch:Math.atan2(.15-1.62,4.5)})
+ }
+ for(let i=1;i<=49;i++){
+  fire()
+  assert.equal(a.hp,100)
+  assert.equal(m.privateState(a).integrity,100-2*i)
+ }
+ assert.equal(parked.length,0)
+ fire()
+ assert.ok(a.dead&&c.destroyed)
+ assert.equal(events.at(-1).event.zone,'car')
+ assert.equal(events.at(-1).event.kill,true)
+ assert.deepEqual(parked,[m.carState(c)])
+ assert.equal(parked[0].integrity,0)
+ fire()
+ assert.equal(b.kills,1)
+ if(duel)assert.equal(b.streak,1)
+ assert.equal(events.filter(e=>e.name==='carExplosion').length,1)
+ assert.equal(events.find(e=>e.name==='feed').event.killerId,b.id)
+ beside(b,c);enter(m,b,c)
+ assert.equal(b.vehicle,null)
+})
+
+test('El blindaje de reaparición y los compañeros quedan protegidos de las explosiones provocadas',()=>{
+ const {m,a,b,c}=match(true)
+ beside(a,c);enter(m,a,c)
+ assert.equal(m.harmCar(c,2000,b),false)
+ a.shieldUntil=0
+ b.team=a.team
+ assert.equal(m.harmCar(c,2000,b),false)
+ assert.equal(c.integrity,100)
+ assert.ok(!a.dead)
+})
+
+test('Un coche vacío comunica su desgaste y vuelve a su plaza solo al quedar libre',()=>{
+ const {m,c,a,b,parked,events}=match(true),start={...c}
+ c.x+=10
+ m.harmCar(c,900,b)
+ assert.equal(parked.at(-1).integrity,50)
+ m.harmCar(c,900,b)
+ assert.ok(parked.at(-1).destroyed)
+ assert.equal(events.filter(e=>e.name==='feed').length,0)
+ Object.assign(a,{x:start.x,z:start.z,y:start.y})
+ for(let i=0;i<490;i++)m.step(.025,m.now+25)
+ assert.ok(c.destroyed)
+ beside(a,start)
+ for(let i=0;i<50;i++)m.step(.025,m.now+25)
+ assert.deepEqual(c,start)
+ assert.deepEqual(parked.at(-1),m.carState(start))
+ enter(m,a,c)
+ assert.equal(c.driver,a.id)
 })
 
 test('El coche queda disponible tras morir, desconectarse o salir de la partida',()=>{
@@ -172,4 +262,13 @@ test('Un aparcamiento fiable corrige paquetes perdidos sin modificar la repetici
  beside(a,c);enter(m,a,c)
  fleet.sync([m.publicState(a)],m.privateState(a))
  assert.equal(fleet.cars[0].driver,a.id)
+ m.harmCar(c,900)
+ fleet.sync([m.publicState(a)],m.privateState(a))
+ assert.equal(fleet.cars[0].integrity,50)
+ m.harmCar(c,900)
+ fleet.park(m.carState(c))
+ fleet.sync([m.publicState(a)],m.privateState(a))
+ assert.ok(fleet.cars[0].destroyed)
+ assert.equal(fleet.cars[0].driver,null)
+ assert.equal(previous[0].integrity,100)
 })

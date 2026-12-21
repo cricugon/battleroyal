@@ -5,7 +5,8 @@ import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {EYE_HEIGHT,nextShotAt,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {still,integrate} from '../shared/motion.js'
-import {createCars,nearCar,exitPoint,drive,carBlocks} from '../shared/driving.js'
+import {createCars,nearCar,exitPoint,drive,carBlocks,restoreCars} from '../shared/driving.js'
+import {damageCar,carCondition} from '../shared/carDamage.js'
 import {createCrowd} from '../shared/crowd.js'
 import {inBounds} from '../shared/perimeter.js'
 import {encodeAvatar} from '../shared/avatar.js'
@@ -131,7 +132,7 @@ export class Match{
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
-   bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null})
+   bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
  }
  join(user,device='pc',team){
   const prev=this.players.get(user.id)
@@ -197,11 +198,33 @@ export class Match{
   p.lastInput=this.now
  }
  notice(p,text){this.tell(p.id,'notice',text)}
- carState({id,x,y,z,yaw}){
-  return {id,x,y,z,yaw}
+ carState(car){
+  const {id,x,y,z,yaw}=car
+  return {id,x,y,z,yaw,...carCondition(car)}
  }
  occupants(){
   return [...this.players.values()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
+ }
+ harmCar(car,amount,attacker=null){
+  if(car.destroyed)return false
+  const driver=this.players.get(car.driver)
+  // El fuego amigo y el escudo también protegen al conductor frente a
+  // otros jugadores. Los accidentes propios siguen siendo mortales.
+  if(driver&&attacker&&(driver.team&&driver.team===attacker.team||this.now<driver.shieldUntil))return false
+  const exploded=damageCar(car,amount)
+  if(exploded){
+   this.emit('carExplosion',{...this.carState(car),seed:car.seed})
+   this.traffic?.panic(car.x,car.z)
+   if(driver){
+    driver.wreck=car.id
+    // eliminate ya deja el coche aparcado y comunica su estado final.
+    this.eliminate(driver,attacker,'explosion',attacker?.life)
+   }
+  }
+  // El tráfico usa su trama compacta y los conductores su posición
+  // habitual. Un coche vacío solo se transmite cuando cambia.
+  if(!driver&&this.cars.includes(car))this.emit('parked',this.carState(car))
+  return true
  }
  safeDoor(c,force=true){
   const to=exitPoint(c,this.cars,this.occupants())
@@ -414,7 +437,11 @@ export class Match{
   // Deal a whole cartridge at once so only one wound, death and score
   // can be awarded per target, even on mixed armoured and exposed hits.
   for(const [q,impact] of targets){
-   if(this.players.get(q.id)===q){
+   if(q.car){
+    const occupied=q.driver!=null
+    if(!this.harmCar(q,impact.amount,p))continue
+    kill||=occupied&&q.destroyed
+   }else if(this.players.get(q.id)===q){
     if(!this.damage(q,p,w.id,p.life,impact)){
      this.notice(p,'Protección de reaparición')
      continue
@@ -432,6 +459,9 @@ export class Match{
  }
  step(dt,now){
   this.now=now
+  if(this.cars.some(c=>c.destroyed)){
+   restoreCars(this.cars,this.occupants(),dt,c=>this.emit('parked',this.carState(c)))
+  }
   for(const l of this.loot.values()){
    if(l.expires&&now>=l.expires){this.loot.delete(l.id);this.version++}
    if(l.respawn&&now>=l.respawn){l.respawn=0;l.count=l.full;this.version++}
@@ -445,8 +475,18 @@ export class Match{
    }
    if(now-p.lastInput>400)p.input=p.vehicle?{...still(),brake:true}:still()
    if(p.vehicle){
-    drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount))
+    const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount))
     this.seat(p,p.vehicle)
+    if(crash){
+     const {damage,other}=crash
+     if(other){
+      other.speed=0
+      this.harmCar(other,damage,p)
+     }
+     this.harmCar(p.vehicle,damage)
+     if(p.dead)continue
+     this.emit('crash',{x:p.x,z:p.z})
+    }
    }else if(integrate(p,p.input,dt,p.tunnel?null:this.carAt)){
     this.eliminate(p,null,'fall')
     continue
@@ -468,7 +508,8 @@ export class Match{
  publicState(p,includeAvatar=false){
   const pose=vaultPose(p)
   return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered||p.vehicle?null:weapon(p),
-   ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer)}),
+   ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
+    integrity:carCondition(p.vehicle).integrity}),
    ...(p.deck!=null&&{deck:p.deck}),
    ...(pose&&{vault:round(pose.progress),gap:round(pose.distance),ledge:round(pose.top-p.y)}),
    ...(p.input.aim&&!p.reloadAt&&{aim:1}),
@@ -477,6 +518,7 @@ export class Match{
  }
  privateState(p,includeAvatar=false){
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,
+   ...(p.wreck&&{wreck:p.wreck}),
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
    ...(p.vault&&{crossing:{...p.vault}}),jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
