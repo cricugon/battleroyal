@@ -3,13 +3,13 @@ const get=f=>fs.readFileSync(f,'utf8'),font=(family,w)=>'data:font/woff2;base64,
 const testing=process.argv.includes('test')
 const out=testing?'test-build/':'public/'
 fs.mkdirSync(out,{recursive:true})
-const opts={bundle:true,loader:{'.jpg':'dataurl'},logLevel:'info'}
+const opts={bundle:true,loader:{'.jpg':'dataurl','.glb':'dataurl'},logLevel:'info'}
 es.buildSync({...opts,entryPoints:{server:'server/index.js',match:'server/match.js',service:'server/service.js'},platform:'node',external:['mongodb','socket.io','express'],target:'node22',format:'esm',outdir:'dist',outExtension:{'.js':'.mjs'}})
 if(process.argv.includes('server'))process.exit(0)
 const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing)}}
 // Keep optional detail maps out of the multiplayer bundle. A low-detail
 // client never requests them. The downloadable solo HTML stays self-contained.
-es.buildSync({...client,loader:{'.jpg':'file'},assetNames:'relief/[name]-[hash]',entryPoints:['main.js'],outfile:out+'game.js'})
+es.buildSync({...client,loader:{'.jpg':'file','.glb':'file'},assetNames:'relief/[name]-[hash]',entryPoints:['main.js'],outfile:out+'game.js'})
 es.buildSync({...client,entryPoints:['online/lobby.js'],outfile:out+'lobby.js'})
 const {houses,roads}=JSON.parse(get('data.json'))
 const outlines=houses.filter((_,i)=>i<379||i>385).map(h=>h.pts)
@@ -19,7 +19,7 @@ const css=files=>files.map(get).join('\n').replace('FONTBARLOW',font('barlow',60
 const licenses=['three','earcut','@fontsource/barlow','@fontsource/barlow-condensed','socket.io-client','engine.io-client','socket.io-parser','engine.io-parser'].flatMap(x=>{
  const f=['LICENSE','LICENSE.md','LICENSE.txt'].find(n=>fs.existsSync('node_modules/'+x+'/'+n))
  return f?[x+'\n'+get('node_modules/'+x+'/'+f)]:[]
-}).join('\n')
+}).concat(get('assets/people/LICENSE.md'),get('assets/people/MESHOPT-LICENSE.md'),get('assets/vehicles/CREDITS.md')).join('\n')
 const onlineCSS=css(['style.css','online/hud.css','online/status.css','online/bag.css','online/lobby.css','meteo.css'])
 fs.writeFileSync(out+'licenses.txt',licenses)
 fs.writeFileSync(out+'index.html',get('ui.html').replace('STYLES',()=>onlineCSS).replace('LOBBY_MARKUP',()=>get('online/lobby.html')))

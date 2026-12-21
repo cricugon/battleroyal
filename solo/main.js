@@ -1,5 +1,6 @@
 import {createTraffic} from './traffic.js'
 import {ready as texturesReady} from '../surfaces.js'
+import {actorsReady} from '../models.js'
 import {approach,underfoot,passable} from '../underpass.js';
 import * as T from 'three';
 import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from '../world.js';
@@ -24,7 +25,7 @@ const freePosition=(x,z,map)=>findPosition(x,z,map,allowed)
 async function game(){
  await document.fonts.ready
  await sleepFrame();await sleepFrame();
- await texturesReady()
+ await Promise.all([texturesReady(),actorsReady()])
  const core=start(createTraffic,true),{camera,renderer,player:p,traffic,spawn,scene}=core;
  const params=new URLSearchParams(location.search)
  const view=viewpoint(params.get('vista'),params.get('lado'))

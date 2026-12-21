@@ -1,0 +1,133 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+import {build} from 'esbuild'
+
+// Use the real map and collision shapes. Replace only the animated assets
+// with empty Three.js groups so the tests never issue browser GLB requests.
+const dir=fileURLToPath(new URL('../',import.meta.url))
+const {outputFiles}=await build({
+  stdin:{resolveDir:dir,contents:`
+    export {Scene} from 'three'
+    export {installObstacles} from './shared/physics.js'
+    export {createCrowd,readMotion,beginLeg,moveActor} from './shared/crowd.js'
+    export {ground,blocked,roads} from './world.js'
+    export {createTraffic as online} from './traffic.js'
+    export {createTraffic as solo} from './solo/traffic.js'
+  `},
+  platform:'node',bundle:true,format:'cjs',write:false,
+  plugins:[{name:'traffic-test',setup(builder){
+    builder.onLoad({filter:/[\\/]models\.js$/},()=>({resolveDir:dir,contents:`
+      import {Group} from 'three'
+      export function makeCar(){
+        const group=new Group()
+        group.userData.pose=(phase,run,fall,motion)=>{group.userData.motion=motion}
+        return group
+      }
+      export const makePerson=makeCar
+    `}))
+  }}]
+})
+const bundle={exports:{}}
+new Function('module',outputFiles[0].text)(bundle)
+const {Scene,installObstacles,createCrowd,readMotion,ground,blocked,roads,online,solo}=bundle.exports
+installObstacles()
+const spawn={x:-41.39,z:-875.52}
+const dt=.025
+
+test('El conductor frena al ver al jugador y reanuda la marcha al quedar el carril libre',()=>{
+  const {beginLeg,moveActor}=bundle.exports
+  const edge={fx:0,fz:1}
+  const car={id:5,car:true,x:0,z:0,speed:5,cruise:5,edge,next:edge,
+    goalX:0,goalZ:45,yaw:0,reaction:0,run:0,fear:0}
+  beginLeg(car)
+  const players=[{x:0,z:10}]
+  for(let i=0;i<320;i++){
+    const speed=car.speed
+    if(i===200)players.pop()
+    moveActor(car,dt,players,[car],()=>{},()=>false,false)
+    if(i<200)assert.ok(car.z<=7.05)
+    if(i===199)assert.equal(car.speed,0)
+    assert.ok(speed-car.speed<4.81*dt)
+    assert.ok(car.speed-speed<2.41*dt)
+  }
+  assert.ok(car.z>10)
+})
+
+test('Los vehículos giran y aceleran progresivamente y comprueban ambos ejes',()=>{
+  const c=createCrowd(),cars=c.actors.filter(a=>a.car)
+  let turned=false,braked=false
+  for(let i=0;i<480;i++){
+    if(i===240)c.panic(-31,-888)
+    const before=cars.map(({x,z,yaw,speed})=>({x,z,yaw,speed}))
+    c.step(dt,[spawn])
+    const frame=c.snapshot()
+    assert.equal(frame.length,3*c.actors.length)
+    for(const [j,a] of cars.entries()){
+      const b=before[j],sample=readMotion(frame,a.id)
+      assert.ok(Math.hypot(sample.x-a.x,sample.z-a.z)<.015)
+      assert.ok(!blocked(a.x,a.z,.93))
+      for(const d of [-1.23,1.23]){
+        assert.ok(!blocked(a.x+d*Math.sin(a.yaw),a.z+d*Math.cos(a.yaw),.86))
+      }
+      if(Math.hypot(b.x-a.x,b.z-a.z)>2)continue // off-camera relocation
+      const delta=a.yaw-b.yaw
+      const turn=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))/dt
+      assert.ok(turn<1.421)
+      assert.ok(a.speed-b.speed<=3.901*dt)
+      if(turn>.3)turned=true
+      if(b.speed-a.speed>dt)braked=true
+    }
+  }
+  assert.ok(turned&&braked)
+})
+
+test('El cliente interpola sin sobrepasar el último paquete y descarta datos incompletos',()=>{
+  const c=createCrowd(),view=online({scene:new Scene(),ground})
+  const car=view.agents.find(a=>a.car)
+  view.sync(c.snapshot())
+  view.update(dt,spawn)
+  const {x,z}=car
+  c.step(.1,[spawn])
+  const frame=c.snapshot(),goal=readMotion(frame,car.id)
+  view.sync(frame)
+  view.sync(frame.slice(3))
+  view.update(dt,spawn)
+  const moved=Math.hypot(car.x-x,car.z-z)
+  assert.ok(moved>0&&moved<Math.hypot(goal.x-x,goal.z-z))
+  for(let i=0;i<40;i++)view.update(dt,spawn)
+  assert.equal(car.x,goal.x)
+  assert.equal(car.z,goal.z)
+  assert.ok(car.motion.speed<.01&&car.motion.brake>.95)
+  assert.ok(c.kill(0))
+  assert.ok(!c.kill(car.id))
+  c.step(1,[spawn])
+  view.sync(c.snapshot())
+  view.update(.2,spawn)
+  assert.equal(view.agents[0].fall,1)
+  view.reset()
+  assert.ok(view.agents.every(a=>!a.group.visible&&!a.shadow.visible))
+})
+
+test('El modo individual aplica el desnivel del suelo y conserva las reacciones de los peatones',()=>{
+  const slope=(x,z)=>.075*x-.035*z
+  const view=solo({scene:new Scene(),ground:slope,roads,blocked,spawn})
+  const car=view.agents.find(a=>a.car),walker=view.agents[0]
+  view.panic(spawn.x,spawn.z)
+  for(let i=0;i<30;i++)view.update(dt,spawn)
+  assert.ok(walker.run>.9)
+  assert.ok(Math.abs(car.group.position.y-slope(car.x,car.z)+.023)<.00001)
+  assert.ok(Math.hypot(car.group.rotation.x,car.group.rotation.z)>.05)
+  for(const a of [walker,car]){
+    assert.equal(a.group.userData.motion,a.motion)
+    assert.ok(Object.values(a.motion).every(Number.isFinite))
+    assert.equal(a.motion.dt,dt)
+    assert.ok(Math.abs(a.motion.distance-Math.hypot(spawn.x-a.x,spawn.z-a.z))<.00001)
+  }
+  assert.ok(view.kill(walker))
+  assert.ok(!view.kill(car))
+  view.update(1,spawn)
+  assert.equal(walker.fall,1)
+  view.reset()
+  assert.equal(walker.fall,0)
+})

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {equipmentVest} from './gear.js'
 import {makePerson} from '../models.js'
 import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
@@ -40,23 +41,9 @@ function kit(draw){
  return new T.Mesh(geo,kitMaterial)
 }
 
-function armor(type){
- const plates=type==='plate',cloth=plates?0x344454:0x626448
- return kit(b=>{
-  b(0,.229,0,.416,.297,.309,cloth)
-  b(0,.383,0,.332,.103,.293,cloth)
-  for(const s of [-1,1]){
-   b(.114*s,.422,0,.067,.102,.25,ash)
-   b(0,.257,s*.155,.32,.22,.025,plates?steel:0x53553d)
-   b(0,.306,s*.169,.144,.034,.013,plates?cyan:bone)
-   for(let i=-1;i<=1;i++)b(.101*i,.182,s*.18,.093,.132,.052,ash)
-   b(0,.119,s*.171,.398,.059,.026,cloth)
-  }
- })
-}
 function pickup(item){
  if(guns.has(item))return miniWeapon(item)
- if(item==='vest'||item==='plate')return armor(item)
+ if(item==='vest'||item==='plate'||item==='rig')return equipmentVest(item)
  if(munitions.has(item))return kit(b=>{
   const color=({heavy:0x668552,precision:0x57628b,light:0xc39147,shells:0xb45639})[item]
   b(0,.027,0,.353,.194,.22,ash)
@@ -158,37 +145,47 @@ function perimeter(){
  return new T.Mesh(geo,mat)
 }
 
-const tmp=new T.Vector3(),hand=new T.Vector3(),elbow=new T.Vector3()
+const tmp=new T.Vector3(),hand=new T.Vector3(),elbow=new T.Vector3(),shoulder=new T.Vector3()
 const q=new T.Quaternion(),barrel=new T.Vector3(0,0,1)
 function armIK(upper,lower,target,side){
  // Two-bone IK in chest space keeps both hands on the weapon as pitch changes.
- const shoulder=upper.position
+ // Clavicles pivot independently during locomotion. Use the actual length
+ // of the humerus and forearm of each rig, including half the palm.
+ const clavicle=upper.parent
+ shoulder.copy(upper.position).applyQuaternion(clavicle.quaternion).add(clavicle.position)
+ const first=lower.position.length(),wrist=lower.children[0],second=wrist.position.length()+.064
  tmp.subVectors(target,shoulder)
- const dist=min(.58,max(.12,tmp.length()))
+ const dist=min(first+second-.002,max(.12,tmp.length()))
  tmp.normalize()
- const along=(.285**2-.302**2+dist*dist)/(2*dist)
- const out=Math.sqrt(max(0,.285**2-along**2))
+ const along=(first**2-second**2+dist*dist)/(2*dist)
+ const out=Math.sqrt(max(0,first**2-along**2))
  elbow.set(side*.68,-1,-.38)
  elbow.addScaledVector(tmp,-elbow.dot(tmp)).normalize().multiplyScalar(out).addScaledVector(tmp,along)
  upper.quaternion.setFromUnitVectors(hand.copy(lower.position).normalize(),elbow.normalize())
  q.copy(upper.quaternion).invert()
  tmp.copy(target).sub(shoulder).applyQuaternion(q).sub(lower.position).normalize()
- lower.quaternion.setFromUnitVectors(hand.set(0,-.303,.035).normalize(),tmp)
+ lower.quaternion.setFromUnitVectors(hand.copy(wrist.position).normalize(),tmp)
+ upper.quaternion.premultiply(q.copy(clavicle.quaternion).invert())
 }
 
 function avatar(player,soft,template){
- const group=new T.Group(),seed=hash(player.id),body=makePerson([0,2,4,5,7,10][seed%6])
+ const group=new T.Group(),seed=hash(player.id),body=makePerson(seed)
  const mesh=body.children[0]
  if(soft)mesh.castShadow=false
- const [hips,chest,head,armR,foreR,,,,armL,foreL]=mesh.skeleton.bones
+ const {Spine2:chest,Head:head,R_UpperArm:armR,R_Forearm:foreR,L_UpperArm:armL,L_Forearm:foreL}=body.userData.joints
  const tag=plate(player.name),carry=new T.Group()
- carry.position.set(-.073,.343,.285)
+ carry.position.set(-.073,.027,.275)
  const uniform=template('rig')
  const light=template('vest'),heavy=template('plate')
  chest.add(carry,light,heavy,uniform)
- for(const [arm,d] of [[armR,-1],[armL,1]]){
+ const slim=armL.position.x<.11
+ for(const part of [light,heavy,uniform])part.scale.set(slim?.87:1,slim?.92:1,slim?.93:1)
+ for(const arm of [armR,armL]){
   const band=template('armband')
-  band.position.set(.022*d,-.113,.007)
+  band.position.copy(arm.children[0].position).multiplyScalar(.41)
+  const width=slim?.72:.90
+  band.scale.set(width,1,width)
+  band.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),band.position.clone().normalize())
   arm.add(band)
  }
  const shadow=template('footprint')
@@ -197,8 +194,8 @@ function avatar(player,soft,template){
  const shield=template('protection')
  shield.position.y=.924
  group.add(body,tag,shield,shadow)
- const a={group,body,mesh,tag,shield,shadow,light,heavy,hips,chest,head,armR,foreR,armL,foreL,carry,
-  phase:0,walk:0,fall:player.dead?1:0,weapon:null,lastCheck:-1,occluded:false,target:player,
+ const a={group,body,mesh,tag,shield,shadow,light,heavy,uniform,chest,head,armR,foreR,armL,foreL,carry,
+  speed:0,side:0,fall:player.dead?1:0,weapon:null,lastCheck:-1,occluded:false,target:player,
   x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,kick:0}
  return a
 }
@@ -206,7 +203,7 @@ function animate(a,dt,p,time){
  const t=a.target
  const k=1-Math.exp(-dt*20),delta=t.yaw-a.yaw
  const x=blend(a.x,t.x,k),z=blend(a.z,t.z,k)
- const travel=hypot(x-a.x,z-a.z)
+ const dx=x-a.x,dz=z-a.z,travel=hypot(dx,dz)
  a.x=x;a.y=blend(a.y,t.y,k);a.z=z
  a.yaw+=Math.atan2(sin(delta),cos(delta))*k
  a.pitch=blend(a.pitch,t.pitch,k)
@@ -215,33 +212,33 @@ function animate(a,dt,p,time){
  a.group.visible=distance<drawDistance
  if(!a.group.visible)return
  a.fall=t.dead?min(1,a.fall+dt*2.7):0
- a.walk=blend(a.walk,min(1,travel/max(.001,dt*2.61)),k*.74)
- a.phase+=min(travel,.71)*3.81
+ // Turn just the legs when strafing. Reverse the stride for backpedalling.
+ const forward=-dx*sin(a.yaw)-dz*cos(a.yaw),across=-dx*cos(a.yaw)+dz*sin(a.yaw)
+ const direction=forward<-.12*travel?-1:1
+ const angle=travel>.001?Math.atan2(across*direction,max(.001,Math.abs(forward))):0
+ a.side=blend(a.side,angle,k*.65)
+ a.speed=blend(a.speed,min(7,travel/max(.001,dt)),k*.58)
  a.kick=max(0,a.kick-6.1*dt)
  const fall=a.fall*a.fall*(3-2*a.fall)
- const run=max(0,min(1,travel/max(.001,dt)/3.3-1))
- a.body.userData.pose(a.phase,run,fall)
  a.body.rotation.set(-PI*.5*fall,a.yaw+PI,0,'YXZ')
  a.body.position.y=.176*fall
+ const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)*(1-fall)
+ a.body.userData.pose(0,0,fall,{player:true,dt,time,speed:a.speed,distance,
+  meters:direction*travel,side:a.side*(1-fall),jump})
  if(!t.dead){
-  a.hips.position.y=blend(.875,a.hips.position.y,a.walk)
-  a.hips.position.x*=a.walk
-  for(const i of [5,6,7,10,11,12])a.mesh.skeleton.bones[i].rotation.x*=a.walk
-  a.chest.rotation.set(.02+.107*run*a.walk,.044*sin(a.phase)*a.walk,0)
-  a.head.rotation.set(-a.pitch*.76-.03,-.05*sin(a.phase)*a.walk,0)
+  a.head.rotateX(-a.pitch*.48)
+  a.chest.rotateX(-a.pitch*.34)
   if(t.weapon){
-   a.carry.rotation.x=-a.pitch+a.kick*-.099-a.chest.rotation.x
-   a.carry.position.z=.288-a.kick*.037
+   a.carry.rotation.x=-a.pitch*.66-a.kick*.099
+   a.carry.position.set(-.073,.06+.224*sin(a.pitch*.66),.285*cos(a.pitch*.66)-a.kick*.037)
    armIK(a.armR,a.foreR,a.carry.position,-1)
    const grip=t.weapon==='pistol'?.072:t.weapon==='smg'?.125:.192
    const support=barrel.set(.042,.039,grip).applyQuaternion(a.carry.quaternion).add(a.carry.position)
    armIK(a.armL,a.foreL,support,1)
-  }else{
-   a.armR.rotation.x*=a.walk
-   a.armL.rotation.x*=a.walk
   }
  }
  a.carry.visible=!t.dead
+ a.uniform.visible=!t.armor
  a.light.visible=t.armor>0&&t.armor<=55
  a.heavy.visible=t.armor>55
  a.shield.visible=t.shield>0&&!t.dead
@@ -288,25 +285,16 @@ function supplies(soft){
  }
  function template(item){
   if(!prototypes.has(item)){
-   if(item==='rig')prototypes.set(item,kit(b=>{
-    // Distinctive radio harness is visible even before picking up armour.
-    b(0,.229,-.153,.304,.349,.089,ash)
-    b(0,.263,-.203,.251,.175,.038,steel)
-    b(0,.278,-.227,.133,.032,.011,amber)
-    for(const s of [-1,1]){
-     b(s*.121,.384,0,.053,.141,.231,ash)
-     b(s*.129,.241,.124,.05,.255,.057,steel)
-     b(s*.129,.308,.158,.041,.039,.012,amber)
-     b(s*.151,.119,0,.067,.109,.275,ash)
+   if(item==='armband'){
+    const ring=new T.LatheGeometry([[-.041,.066],[-.036,.073],[-.026,.073],[-.023,.074],
+     [.023,.075],[.026,.074],[.036,.074],[.041,.069]].map(([y,r])=>new T.Vector2(r,y)),20)
+    const color=new T.Color(),position=ring.attributes.position,colors=[]
+    for(let i=0;i<position.count;i++){
+     color.set(Math.abs(position.getY(i))<.025?amber:ash)
+     colors.push(color.r,color.g,color.b)
     }
-    b(.116,.385,-.17,.063,.149,.061,steel)
-    b(.116,.517,-.17,.011,.158,.011,ash)
-   }))
-   else if(item==='armband'){
-    prototypes.set(item,kit(b=>{
-     b(0,0,0,.151,.079,.153,ash)
-     b(0,.01,0,.158,.031,.161,amber)
-    }))
+    ring.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    prototypes.set(item,new T.Mesh(ring,kitMaterial))
    }
    else if(item==='footprint'){
     const c=document.createElement('canvas')
@@ -369,7 +357,7 @@ export function createEntities(scene,soft=false){
 
  function leave(id,a){
   stage.remove(a.group)
-  a.mesh.geometry.dispose()
+  // The mesh shares its geometry and atlas with other residents.
   a.mesh.skeleton.dispose()
   a.tag.material.map.dispose()
   a.tag.material.dispose()
@@ -391,7 +379,7 @@ export function createEntities(scene,soft=false){
     }
     // Never blend the long displacement of a respawn through buildings.
     if(a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
-     Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,fall:0,walk:0,kick:0,lastCheck:-1})
+     Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,fall:0,speed:0,side:0,kick:0,lastCheck:-1})
     }
     if(t.weapon!==a.weapon){
      a.weapon=t.weapon

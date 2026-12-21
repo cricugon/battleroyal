@@ -87,6 +87,14 @@ Activa **Mostrar FPS y resolución** para comprobar cómo responde tu equipo. Si
 
 Durante la partida, el cambio de **Texturas y modelos** se aplica al volver a entrar en el juego. El resto de los ajustes se aplica en el momento. En línea, la opción **Ligeros** evita descargar los 15 mapas de detalle (unos 3,9 MB). La versión individual descargable los incluye para poder jugar sin conexión.
 
+## Personajes y tráfico
+
+Los doce personajes tienen ropa, caras y esqueletos propios. El cliente adapta la zancada al desplazamiento en el mapa y combina animaciones de paseo, carrera, respiración y mirada. Los jugadores de la sala usan esos mismos modelos con brazalete amarillo, mochila o chaleco. Los conductores aparecen de cerca en Equilibrado, Alta y Ultra.
+
+El servidor calcula las rutas y reacciones del tráfico en línea. El modo individual usa las mismas reglas de giro, frenada y aceleración. El cliente ajusta la inclinación del coche al suelo, anima la suspensión, el volante, las ruedas y las luces de freno. Pueden formarse colas en los pasos estrechos.
+
+En la primera carga de la partida en línea, los personajes y los coches suman aproximadamente 1,9 MB en Ahorro, 3,3 MB en Equilibrado y 5,8 MB en Alta o Ultra. Se sirven desde la propia aplicación. El navegador puede reutilizar cada archivo mientras su contenido no cambie. La descarga individual incluye ambos niveles de detalle.
+
 ## Tiempo atmosférico
 
 La partida usa clima simulado. Los jugadores de la sala reciben la hora del servidor al entrar o reconectar. Todos comparten el mismo ciclo de unos cuatro minutos con claros, cielos cubiertos, chubascos y recuperación del sol. La humedad depende de la lluvia acumulada, el drenaje y la evaporación. El indicador de la esquina superior izquierda muestra las condiciones y la velocidad del viento simulado en km/h.
@@ -108,6 +116,8 @@ Para desarrollar, instala también las dependencias de desarrollo con `npm ci`. 
 Una prueba adicional de capacidad se lanza con `node test/load.mjs` tras compilar. Usa MongoDB de pruebas local o la variable `MONGO_TEST_URI`. Registra 25 usuarios temporales y espera el límite de registro. Verifica 24 conexiones, la denegación de una plaza adicional y la reconexión de un jugador. Cuenta mensajes de red, sin simular el coste gráfico de 24 navegadores.
 
 ## Fuentes
+
+Se adaptaron los [personajes y animaciones de Microsoft Rocketbox](assets/people/CREDITS.md) y [cuatro coches de tevy](assets/vehicles/CREDITS.md) para el juego. Las matrículas son ficticias.
 
 Los mapas de normales, oclusión y rugosidad de `textures/relief/` proceden de [Poly Haven](https://polyhaven.com/license) (CC0). Incluyen [estuco](https://polyhaven.com/a/white_stucco_02), [mampostería](https://polyhaven.com/a/rock_wall_11), [tejas](https://polyhaven.com/a/clay_roof_tiles_02) y [asfalto](https://polyhaven.com/a/asphalt_04).
 

@@ -1,6 +1,7 @@
 import {createTraffic} from './traffic.js'
 import {io} from 'socket.io-client'
 import {ready as texturesReady} from './surfaces.js'
+import {actorsReady} from './models.js'
 import {clamp,mix} from './world.js'
 import {start} from './preview.js'
 import {frameLimiter} from './quality.js'
@@ -21,7 +22,7 @@ const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 async function game(){
  await document.fonts.ready
  await frame()
- await texturesReady()
+ await Promise.all([texturesReady(),actorsReady()])
  const core=start(createTraffic),{scene,player:p,traffic}=core
  setupGraphics(by('graphics'),core.applyGraphics)
  const entities=createEntities(scene,core.soft)

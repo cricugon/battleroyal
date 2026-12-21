@@ -40,7 +40,7 @@ export function readMotion(frame,id){
     speed:((code>>10)&127)/6,fall:((code>>17)&31)/31,run:(code>>22)&1}
 }
 
-function createNetwork(roads,blocked) {
+export function createNetwork(roads,blocked,restrict=true) {
   const vertices=new Map(),edges=[]
   function vertex(x,z) {
     const key=x.toFixed(2)+','+z.toFixed(2)
@@ -49,7 +49,7 @@ function createNetwork(roads,blocked) {
   }
   function link(a,b,type) {
     const len=hypot(b.x-a.x,b.z-a.z)
-    if(len<.1 || !inBounds(a.x,a.z,5) || !inBounds(b.x,b.z,5)) return
+    if(len<.1||restrict&&(!inBounds(a.x,a.z,5)||!inBounds(b.x,b.z,5)))return
     const ux=(b.x-a.x)/len,uz=(b.z-a.z)/len
     const main=type==='trunk',lane=type!=='pedestrian'
     // Find a clear strip on each side of the road. Narrow streets use a
@@ -117,6 +117,221 @@ function createNetwork(roads,blocked) {
   return {edges,vertices:Array.from(vertices.values())}
 }
 
+const angle=d=>atan2(sin(d),cos(d))
+const limit=(v,bound)=>max(-bound,min(bound,v))
+
+export function beginLeg(a){
+  a.stall=a.wait=a.pause=a.accel=a.turnRate=a.rest=a.reverseTime=0
+  a.jamX=a.jamZ=Infinity
+  a.restIn=8+(a.id*7)%17
+  a.placed=true
+}
+
+// One controller for the two simulations. Multiplayer additionally confines
+// the routes to the match perimeter. Only the server chooses its waypoints.
+export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
+  if(!(dt>0))return
+  const {x,z,car}=a
+  a.fear=max(0,a.fear-dt)
+  a.reaction=max(0,a.reaction-dt)
+  a.run=blend(a.run,a.fear>0&&a.reaction===0?1:0,1-exp(-8*dt))
+  let speed=car?(a.edge.main?1.6:1)*a.cruise*(1+a.run*.92):a.cruise*(1+a.run*2.35)
+  let dx=a.goalX-x,dz=a.goalZ-z,d=hypot(dx,dz)
+  if(d<(car?.72:.28)){
+    aimAtNode(a,a.next)
+    dx=a.goalX-x;dz=a.goalZ-z;d=hypot(dx,dz)
+  }
+  if(d<.01)return
+  let fx=dx/d,fz=dz/d
+  // Anticipate the turn and shed speed before entering it. Keep the
+  // forward vector well-defined when the route doubles back at a dead end.
+  const alignment=fx*a.next.fx+fz*a.next.fz
+  const look=car?min(5.2,2.1+a.speed*.37):1.15
+  if(car&&alignment<.9){
+    const bend=2.1+2.35*max(0,alignment)
+    speed=min(speed,Math.sqrt(bend*bend+6*max(0,d-1.6)))
+  }
+  if(d<look&&alignment>-.85){
+    const k=1-d/look
+    const x1=fx*(1-.46*k)+a.next.fx*.82*k,z1=fz*(1-.46*k)+a.next.fz*.82*k,m=hypot(x1,z1)
+    fx=x1/m;fz=z1/m
+  }
+  let gap=Infinity,steer=0,traffic=false
+  for(let n=-players.length;n<actors.length;n++){
+    const b=n<0?players[-1-n]:actors[n]
+    if(a===b||b.dead)continue
+    const rx=b.x-x,rz=b.z-z,ds=rx*rx+rz*rz
+    if(ds>144)continue
+    const forward=rx*fx+rz*fz,across=rz*fx-rx*fz
+    if(car){
+      const w=b.car?2.08:n<0?1.46:1.29,stop=b.car?4.7:2.95
+      if(n>=0&&!b.car&&forward>0&&forward<8&&Math.abs(across)<1.55){
+        const sign=across>0?-1:1
+        if(!blocked(x+fx*2-fz*sign,z+fz*2+fx*sign,1.05))steer=sign*.33
+      }
+      if(forward>0&&Math.abs(across)<w){
+        gap=min(gap,max(0,forward-stop))
+        if(b.car&&sin(b.yaw)*fx+cos(b.yaw)*fz<-.5)steer=.48
+      }
+    }else if(b.car){
+      const cx=sin(b.yaw),cz=cos(b.yaw)
+      const bx=-rx*cx-rz*cz,bz=rx*cz-rz*cx
+      if(ds<49)traffic=true
+      if(bx>-2.25&&bx<max(4.6,b.speed*1.15)&&Math.abs(bz)<1.55){
+        const s=bz>0?1:-1
+        fx-=cz*s*.96;fz+=cx*s*.96
+      }
+    }else if(forward>-.1&&forward<1.6&&Math.abs(across)<.76){
+      steer+=(across>.18?-.89:.89)*(1-forward/1.6)
+    }
+  }
+  const reversing=car&&a.reverseTime>0
+  if(reversing){
+    a.reverseTime=max(0,a.reverseTime-dt)
+    gap=Infinity
+    speed=min(1.16,a.reverseTime*3.1)
+  }else if(car){
+    // Include the driver's response and brake pressure ramp-up in the
+    // stopping distance: gap = v² / (2 * 3.3) + .8 * v.
+    speed=min(speed,gap<.065?0:Math.sqrt(6.6*gap+2.64**2)-2.64)
+    a.wait=gap<.16?a.wait+dt:0
+    if(a.wait>3.7+(a.id%7)*.53){
+      a.wait=0
+      aimAtNode(a,a.edge.reverse)
+      return
+    }
+  }else{
+    // Stagger brief stops at walking paths and pavements. A passing car
+    // or a nearby shot always cancels a stop, including the reaction delay.
+    a.restIn-=dt
+    a.rest=max(0,a.rest-dt)
+    if(traffic||a.fear>0){
+      a.rest=0;a.restIn=max(a.restIn,4)
+    }else if(a.restIn<=0&&d<1.3&&!a.edge.main&&(a.edge.drive===null||a.edge.walk>1.3)){
+      a.rest=1.1+(a.id%5)*.24
+      a.restIn=14+(a.id*11)%16
+    }
+    if(a.rest>0)speed=0
+  }
+  let yaw=atan2(fx-fz*steer,fz+fx*steer)
+  if(car&&!reversing){
+    // Test the front of the car half a second ahead. Prefer the
+    // smallest correction that gives both axles room at a bend.
+    const reach=1.23+min(d+.42,.67+a.speed*.49)
+    if(blocked(x+sin(yaw)*reach,z+cos(yaw)*reach,1.02)){
+      speed=min(speed,1.94)
+      for(const offset of [.24,-.24,.47,-.47,.74,-.74]){
+        const u=sin(yaw+offset),v=cos(yaw+offset)
+        if(!blocked(x+u*reach,z+v*reach,.98)&&!blocked(x+u*1.6,z+v*1.6,.9)){
+          yaw+=offset
+          break
+        }
+      }
+    }
+  }
+  const diff=angle(yaw-a.yaw)
+  const maxRate=car?min(1.42,5.3/max(1,a.speed)):6.4
+  a.turnRate=blend(a.turnRate,limit(diff*(car?5.8:12),maxRate),1-exp(-(car?11:20)*dt))
+  // Steering only changes the chassis heading while the tyres roll.
+  const slew=limit(a.turnRate*dt,Math.abs(diff))*(car?min(1,a.speed/1.35):1)
+  let heading=angle(a.yaw+slew)
+  if(car){
+    // The front axle leads the heading through a corner. Do not slide
+    // broadside toward a new waypoint when a road ends.
+    speed=min(speed,max(.65,5.4/max(.1,Math.abs(diff)*3.1)))
+    const request=limit((speed-a.speed)*2.65,speed<a.speed?4.8:a.run>.5?3.9:2.4)
+    a.accel=blend(a.accel,request,1-exp(-9*dt))
+    a.speed=max(0,a.speed+a.accel*dt)
+    if(speed===0&&a.speed<.085)a.speed=a.accel=0
+    const travel=reversing?heading+PI:heading+limit(angle(yaw-heading),.21)
+    fx=sin(travel);fz=cos(travel)
+  }else{
+    a.speed=blend(a.speed,speed,1-exp(-7*dt))
+    if(speed===0&&a.speed<.06)a.speed=0
+    fx=sin(yaw);fz=cos(yaw)
+  }
+  let step=min(d,a.speed*dt,gap)
+  if(car){
+    a.pause=step<dt*.18?a.pause+dt:max(0,a.pause-dt*2)
+    if(step<dt*a.speed)a.speed=step/dt
+    if(step===0)heading=a.yaw
+  }
+  let nx=x+fx*step,nz=z+fz*step
+  function clear(){
+    if(restrict&&!inBounds(nx,nz,car?2.45:.4)||blocked(nx,nz,car?.93:.33))return false
+    if(!car)return true
+    const u=sin(heading)*1.23,v=cos(heading)*1.23
+    if(blocked(nx+u,nz+v,.86)||blocked(nx-u,nz-v,.86))return false
+    // Check the swept ends when turning beside a vehicle or a player.
+    for(let i=-players.length;i<actors.length;i++){
+      const b=i<0?players[-1-i]:actors[i]
+      if(a===b||b.dead)continue
+      const dx=b.x-nx,dz=b.z-nz,ds=dx*dx+dz*dz
+      if(ds>25||ds>=dist2(a,b))continue
+      const along=Math.abs(dx*sin(heading)+dz*cos(heading))
+      if(b.car){
+        const side=.97*(1+Math.abs(cos(heading-b.yaw)))+2.1*Math.abs(sin(heading-b.yaw))
+        if(Math.abs(dx*cos(heading)-dz*sin(heading))>side||
+           Math.abs(dx*cos(b.yaw)-dz*sin(b.yaw))>side)continue
+        const other=Math.abs(dx*sin(b.yaw)+dz*cos(b.yaw))
+        const clearance=2.025+1.145*(along+other)/max(.01,Math.sqrt(ds))
+        if(ds<clearance*clearance)return false
+      }else if(along<2.48&&Math.abs(dx*cos(heading)-dz*sin(heading))<1.22)return false
+    }
+    return true
+  }
+  if(!clear()){
+    if(car){
+      // Unwind the wheel while reversing out of a constricted turn.
+      for(const k of (reversing?[-1,0]:[0,.38])){
+        heading=angle(a.yaw+slew*k)
+        const shift=reversing?-step:step
+        nx=x+sin(heading)*shift;nz=z+cos(heading)*shift
+        if(clear())break
+      }
+      if(!clear()&&step>0){
+        // A tight kerb may force the driver to countersteer at walking
+        // speed. Test both sides without pivoting the car in place.
+        for(const side of [-1,1]){
+          heading=angle(a.yaw+side*min(.42*step,dt))
+          const path=heading+side*(reversing?-.38:.38)
+          const shift=reversing?-step:step
+          nx=x+sin(path)*shift;nz=z+cos(path)*shift
+          if(clear())break
+        }
+      }
+    }else{
+      nx=x+dx/d*step;nz=z+dz/d*step
+    }
+    if(!clear()){
+      a.speed=a.accel=0
+      a.stall+=dt
+      if(car){
+        // Back out a short distance when the nose cannot clear a wall.
+        // The same footprint checks apply to both directions.
+        if(!reversing&&a.stall>.39+(a.id%4)*.08){
+          // A second attempt at the same pinch point means the lane
+          // is too narrow. Back out farther and take the opposite exit.
+          const trapped=(x-a.jamX)**2+(z-a.jamZ)**2<2.5**2
+          if(trapped)aimAtNode(a,a.edge.reverse)
+          a.jamX=x;a.jamZ=z
+          a.reverseTime=trapped?2.16:1.36
+          a.stall=0
+        }
+      }
+      if(a.stall>(car?.61:.4)){
+        aimAtNode(a,a.edge.reverse)
+        a.stall=a.reverseTime=0
+      }
+      return
+    }
+  }
+  a.stall=0
+  a.yaw=heading
+  a.x=nx;a.z=nz
+  if(a.phase!==undefined)a.phase=(a.phase+step*(car?(reversing?-1:1)/.31:turn/(1.4+1.4*a.run)))%turn
+}
+
 export function createCrowd(){
   let randomSeed=14735
   const rand=()=>((randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0)/4294967296)
@@ -172,7 +387,7 @@ export function createCrowd(){
   }
 
   function place(a,x,z,e) {
-    a.x=x;a.z=z;a.stall=0;a.wait=0;a.pause=0
+    a.x=x;a.z=z;beginLeg(a)
     aimAtNode(a,e)
     a.yaw=atan2(a.goalX-x,a.goalZ-z)
   }
@@ -244,6 +459,7 @@ export function createCrowd(){
     if(a.start.x!=null&&!blocked(a.start.x,a.start.z,a.car?.99:.34)){
       opening(a)
       revive(a)
+      if(a.car)a.speed=.24*a.cruise
       a.y=pavementHeight(a.x,a.z,a.car)
     }else if(!relocate(a,[],plaza,30,a.id<14?120:310)&&!relocate(a,[])){
       throw new Error('No hay un tramo de calle libre para el tráfico.')
@@ -287,124 +503,7 @@ export function createCrowd(){
       a.pause=0
       if(concealed(x,z,true,players)&&relocate(a,players))return
     }
-    a.fear=max(0,a.fear-dt)
-    a.reaction=max(0,a.reaction-dt)
-    a.run=blend(a.run,a.fear>0&&a.reaction===0?1:0,1-exp(-8*dt))
-    const speed=car?(a.edge.main?1.6:1)*a.cruise*(1+a.run*.92):a.cruise*(1+a.run*2.35)
-    let dx=a.goalX-x,dz=a.goalZ-z,d=hypot(dx,dz)
-    if(d<(car?.65:.28)){
-      aimAtNode(a,a.next)
-      dx=a.goalX-x;dz=a.goalZ-z;d=hypot(dx,dz)
-    }
-    if(d<.01)return
-    let fx=dx/d,fz=dz/d
-    const look=car?3.4:1.15
-    if(d<look){
-      const x1=fx+a.next.fx*(1-d/look),z1=fz+a.next.fz*(1-d/look)
-      const m=hypot(x1,z1)
-      if(m>.15){fx=x1/m;fz=z1/m}
-    }
-    let brake=1,steer=0
-    for(let n=-players.length;n<actors.length;n++) {
-      const b=n<0?players[-1-n]:actors[n]
-      if(a===b||b.dead)continue
-      const rx=b.x-x,rz=b.z-z
-      if(rx*rx+rz*rz>144)continue
-      const forward=rx*fx+rz*fz,across=rz*fx-rx*fz
-      if(car){
-        const w=b.car?2.08:n<0?1.46:1.29,stop=b.car?4.7:2.95
-        if(n>=0&&!b.car&&forward>0&&forward<8&&Math.abs(across)<1.55){
-          const sign=across>0?-1:1
-          if(!blocked(x+fx*2-fz*sign,z+fz*2+fx*sign,1.05))steer=sign*.33
-        }
-        if(forward>0&&forward<stop+max(2,a.speed*.84)&&Math.abs(across)<w){
-          // A stopped car yields to the player. Opposing vehicles pull right.
-          brake=min(brake,max(0,(forward-stop)/max(2,a.speed*.84)))
-          if(b.car&&sin(b.yaw)*fx+cos(b.yaw)*fz<-.5)steer=.48
-        }
-      } else {
-        if(b.car) {
-          const cx=sin(b.yaw),cz=cos(b.yaw)
-          const bx=-rx*cx-rz*cz,bz=rx*cz-rz*cx
-          if(bx>-2.25&&bx<max(4.6,b.speed*1.15)&&Math.abs(bz)<1.55) {
-            const s=bz>0?1:-1
-            fx-=cz*s*.96;fz+=cx*s*.96
-          }
-        } else if(forward>-.1&&forward<1.6&&Math.abs(across)<.76) {
-          steer+=(across>.18?-.89:.89)*(1-forward/1.6)
-        }
-      }
-    }
-    // Give way on narrow streets. A vehicle facing oncoming traffic for
-    // several seconds turns back, instead of trapping an entire queue.
-    if(car){
-      a.wait=brake<.08?a.wait+dt:0
-      if(a.wait>3.7+(a.id%7)*.53){
-        a.wait=0
-        aimAtNode(a,a.edge.reverse)
-        return
-      }
-    }
-    const mx=fx-fz*steer,mz=fz+fx*steer,m=hypot(mx,mz)
-    if(m<.01)return
-    fx=mx/m;fz=mz/m
-    const yaw=atan2(fx,fz)
-    const diff=Math.atan2(sin(yaw-a.yaw),cos(yaw-a.yaw))
-    a.yaw+=diff*(1-exp(-(car?6:11)*dt))
-    if(Math.abs(a.yaw)>PI)a.yaw-=Math.sign(a.yaw)*2*PI
-    a.speed=blend(a.speed,speed*brake,1-exp(-(car?(brake<1?10:2.1):7)*dt))
-    const step=min(d,a.speed*dt)
-    if(car){
-      a.pause=step<dt*.18?a.pause+dt:max(0,a.pause-dt*2)
-      // Use the two vehicles' projected lengths. A pair driving past on
-      // parallel lanes needs much less clearance than a head-on meeting.
-      for(const b of actors){
-        if(!b.car||b===a)continue
-        const dx=b.x-x,dz=b.z-z,ds=dx*dx+dz*dz
-        if(ds>25)continue
-        const forward=dx*fx+dz*fz
-        if(forward<=0)continue
-        const gap=hypot(dx,dz)||.01
-        const u=Math.abs(dx*sin(a.yaw)+dz*cos(a.yaw))/gap
-        const v=Math.abs(dx*sin(b.yaw)+dz*cos(b.yaw))/gap
-        const clearance=2.025+1.145*(u+v)
-        if(ds+step*step-2*forward*step<clearance*clearance){
-          a.speed=0
-          a.stall+=dt
-          if(a.stall>1.6+(a.id%7)*.23){
-            aimAtNode(a,a.edge.reverse)
-            a.stall=0
-          }
-          return
-        }
-      }
-    }
-    let nx=x+fx*step,nz=z+fz*step
-    function clear() {
-      if(!inBounds(nx,nz,car?2.45:.4)||blocked(nx,nz,car?.93:.33))return false
-      if(car&&blocked(nx+sin(a.yaw)*1.23,nz+cos(a.yaw)*1.23,.86))return false
-      return true
-    }
-    if(!clear()){
-      // On very tight corners, follow the chord without cutting the bend.
-      nx=x+dx/d*step;nz=z+dz/d*step
-      if(!clear()){
-        // A vehicle can take a wider line around a tight corner.
-        if(car&&step>.001) {
-          for(const k of [.6,-.6,1.2,-1.2]){
-            nx=x+sin(yaw+k)*step;nz=z+cos(yaw+k)*step
-            if(clear())break
-          }
-        }
-      }
-      if(!clear()){
-        a.stall+=dt
-        if(a.stall>.4){aimAtNode(a,a.edge.reverse);a.stall=0}
-        return
-      }
-    }
-    a.stall=0
-    a.x=nx;a.z=nz
+    moveActor(a,dt,players,actors,aimAtNode,blocked)
   }
 
   let clock=0,cursor=0

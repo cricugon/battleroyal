@@ -297,7 +297,7 @@ export class Match{
  }
  publicState(p){
   return {id:p.id,name:p.name,x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:p.holstered?null:weapon(p),
-   armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
+   jump:round(p.jump),armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
  }
  privateState(p){
   return {...this.publicState(p),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,slot:p.slot,weapons:p.weapons,bag:p.bag,

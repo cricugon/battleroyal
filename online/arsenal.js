@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {finish as surfaceFinish} from '../finish.js'
+import {detailed} from '../quality.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // View models are built in the same local coordinates as the glove rig.
@@ -14,7 +15,7 @@ const sets = {
 }
 const dark=0x14191f, black=0x242a31, steel=0x66727d, nickel=0x939fa1
 const miniCache = new Map()
-const basic = new T.MeshLambertMaterial({vertexColors:true})
+const basic = detailed?new T.MeshStandardMaterial({vertexColors:true,metalness:.39,roughness:.5}):new T.MeshLambertMaterial({vertexColors:true})
 const machined = surfaceFinish('metal')
 const matte = surfaceFinish('polymer')
 const reticle = new T.MeshBasicMaterial({vertexColors:true})
@@ -48,7 +49,8 @@ function parts(id, detail){
     geo.dispose()
   }
   function box(c,x,y,z,w,h,d,r=0,rot=null,m){
-    add(detail&&r>.46?new RoundedBoxGeometry(w,h,d,1,r):new T.BoxGeometry(w,h,d),c,x,y,z,rot,m)
+    const round=detail?r>.46:detailed&&r>=4
+    add(round?new RoundedBoxGeometry(w,h,d,1,r):new T.BoxGeometry(w,h,d),c,x,y,z,rot,m)
   }
   function rod(c,A,B,r,s=r,num=12,m){
     const from=V(...A),to=V(...B),dir=to.clone().sub(from)
@@ -75,8 +77,9 @@ function parts(id, detail){
   box(black,0,-35,-101,12,40,7,2)
   box(black,0,-52,-76,11,7,57,2)
   if(id==='pistol'){
-    box(main,0,12,-95,37,42,216)
-    box(black,0,-13,-98,33,13,195)
+    box(main,0,12,-95,37,42,216,5)
+    box(black,0,-13,-98,33,13,195,4)
+    if(detailed)for(const s of sides)for(let i=0;i<8;i++)box(steel,s*18.4,11,-7-4*i,1,25,2)
     box(trim,0,35,-7,26,6,13)
     barrel(black,13,-194,-221,10)
     return finish()
@@ -125,7 +128,7 @@ function parts(id, detail){
     box(black,0,-22-height*.5,body,35,height,width,4,[.075,0,0],matte)
     box(dark,0,-height-21,body-height*.036,38,14,width+3,2,[.075,0,0],matte)
     box(trim,0,-height-11,body-height*.036,37,5,width+2,1,[.075,0,0])
-    if(detail)for(let s of sides){
+    if(detail||detailed)for(let s of sides){
       for(let j=0;j<4;j++)box(dark,s*17.6,-height*.5-29,body+width*(j-1.5)*.216,1.5,height-27,width*.14,.4,[.075,0,0])
       box(steel,s*17.8,-height*.5-29,body+width*.427,1,height-23,1,.1,[.075,0,0])
     }
@@ -142,6 +145,11 @@ function parts(id, detail){
   }
   // Forward hand guard, broad radiused vents, rail grooves, receiver catch,
   // canted charging handle and inset head fasteners.
+  if(detailed&&!detail)for(const s of sides){
+    box(black,s*23.4,14,port,1.9,24,80)
+    box(steel,s*24.5,4,port,1,2,70)
+    if(!wood)for(let i=0;i<ridges;i++)box(dark,s*25.6,16,-forward+23+(length-46)*i/(ridges-1),1.2,12,16)
+  }
   if(detail){
     for(let s of sides){
       box(black,21*s,33,-bodyLength*.5+24,6.8,14,bodyLength-12,1, [0,0,s*.60])
