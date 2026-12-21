@@ -1,4 +1,5 @@
 import {createTraffic} from './traffic.js'
+import {markHit} from './hitMarker.js'
 import {ready as texturesReady} from './surfaces.js'
 import {actorsReady} from './models.js'
 import {clamp,mix,ground} from './world.js'
@@ -52,9 +53,10 @@ export async function game(socket,duel){
    aim:move&&ads&&!!me.weapon,firing:move&&trigger,
    ...(me?.vehicle&&{brake:!move||keys.has('Space')||dash.braking})}
  }
- function send(){
+ function send(reliable=false){
   if(!me||!connected||!socket.connected||me.dead)return
-  socket.volatile.emit('input',input());lastSent=performance.now()
+  const channel=reliable===true?socket:socket.volatile
+  channel.emit('input',input());lastSent=performance.now()
  }
  function dispatch(action){
   if(connected&&socket.connected&&!me.dead&&!me.crossing)socket.emit('action',action)
@@ -73,10 +75,11 @@ export async function game(socket,duel){
   dispatch({type:'jump'})
  }
  function clear(){
+  const wasFiring=trigger
   keys.clear();trigger=ads=false;drag=null;jx=jy=0
   dash.release()
   by('joystick').firstElementChild.style.transform=''
-  send()
+  send(wasFiring)
  }
  function tip(s=''){
   clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0
@@ -268,9 +271,10 @@ export async function game(socket,duel){
  })
  document.addEventListener('mouseup',e=>{
   if(e.sourceCapabilities?.firesTouchEvents)return
+  const released=e.button===0&&trigger
   if(e.button===0)trigger=false
   if(e.button===2)ads=false
-  send()
+  send(released)
  })
  document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)})
  document.addEventListener('pointermove',e=>{
@@ -283,7 +287,7 @@ export async function game(socket,duel){
    drag=null
    if(dragDist<6&&!trigger&&!ads&&e.pointerType!=='touch'&&e.button===0&&e.type==='pointerup')shoot()
   }
-  if(e.type==='pointercancel'){trigger=ads=false;send()}
+  if(e.type==='pointercancel'){trigger=ads=false;send(true)}
  }
  document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
  const pad=by('joystick')
@@ -297,7 +301,7 @@ export async function game(socket,duel){
  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=stick
  pad.onlostpointercapture=()=>{jx=jy=0;pad.firstElementChild.style.transform='';send()}
  by('trigger').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);shoot()}
- by('trigger').onlostpointercapture=()=>{trigger=false;send()}
+ by('trigger').onlostpointercapture=()=>{trigger=false;send(true)}
  by('zoom').onclick=()=>{ads=!ads;send()}
  by('reload').onclick=()=>dispatch({type:'reload'})
  by('jump').onclick=jump
@@ -509,10 +513,7 @@ export async function game(socket,duel){
   if(v.id===me.id){
    if(active())bang()
    kick=1
-   if(v.hit){
-    hit=.24
-    by('hit').classList.toggle('headshot',!!v.headshot)
-   }
+   if(v.hit)hit=markHit(by('hit'),v.zone)
   }else{
    ui.radar.shot(v,performance.now())
    if(active())distant(distance(v,p))

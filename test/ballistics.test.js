@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import {EYE_HEIGHT,ITEMS,load} from '../shared/catalog.js'
-import {shotDamage,traceShot,shotDirection} from '../shared/ballistics.js'
+import {nextShotAt,shotDamage,traceShot,shotDirection} from '../shared/ballistics.js'
+import {markHit} from '../hitMarker.js'
 
 // Keep the line of sight above the roofs for range tests. No physics
 // step is needed between shots unless testing the actual automatic fire.
@@ -23,15 +24,34 @@ function scene(id='pistol',distance=8){
 }
 
 test('El servidor distingue cabeza, torso, piernas y pies y no admite daño enviado por el cliente',()=>{
- for(const [height,damage] of [[1.63,102],[1.2,34],[.51,21],[.08,11]]){
-  const {b,fire,wounds}=scene()
+ for(const distance of [.5,1,2,8])for(const [height,damage,zone] of [[1.63,102,'head'],[1.2,34,'torso'],[.51,21,'legs'],[.08,11,'feet']]){
+  const {b,fire,wounds}=scene('pistol',distance)
   const shot=fire(height,{damage:999,zone:'head',weapon:'sniper',headshot:true})
   assert.equal(shot.hit,true)
+  assert.equal(shot.zone,zone,'a '+distance+' m, altura '+height)
   assert.equal(!!shot.headshot,height===1.63)
   assert.equal(b.hp,Math.max(0,100-damage))
   assert.equal(wounds[0].damage,damage)
   assert.equal(b.dead,height===1.63)
  }
+})
+
+test('La mira marca la zona que confirma el servidor y no muestra aciertos con protección de reaparición',()=>{
+ let red
+ const marker={dataset:{},classList:{toggle:(key,state)=>{red=state}}}
+ for(const [height,label] of [[1.62,'Cabeza'],[.11,'Pie'],[.5,'Pierna'],[1.1,'Torso']]){
+  const {fire}=scene()
+  markHit(marker,fire(height).zone)
+  assert.equal(marker.dataset.zone,label)
+  assert.equal(red,label==='Cabeza')
+ }
+ const {b,fire}=scene()
+ b.shieldUntil=9000
+ const shot=fire(1.62)
+ assert.equal(shot.hit,false)
+ assert.equal(shot.zone,undefined)
+ assert.equal(shot.headshot,undefined)
+ assert.equal(b.hp,100)
 })
 
 test('La zona de cabeza es más estrecha que los hombros y respeta la altura del salto',()=>{
@@ -95,17 +115,29 @@ test('El cartucho suma solo los perdigones que impactan y produce una sola herid
  assert.ok(far.b.hp>80&&far.b.hp<100)
 })
 
-test('Se respeta la cadencia media del subfusil y el fusil incluso con pasos de 25 ms',()=>{
- for(const id of ['smg','rifle']){
+test('El subfusil requiere cuatro impactos cercanos al torso y el francotirador uno',()=>{
+ const {b,fire}=scene('smg')
+ for(const hp of [75,50,25,0]){
+  assert.equal(fire(1.2).kill,hp===0)
+  assert.equal(b.hp,hp)
+ }
+ assert.equal(scene('sniper').fire(1.2).kill,true)
+})
+
+test('Las ráfagas mantienen su cadencia con pasos de 25, 40 y 50 ms sin acumular disparos tras pausas',()=>{
+ for(const tick of [25,40,50])for(const id of ['smg','rifle']){
   const {m,a,shots}=scene(id)
   Object.assign(a,m.spawns[0])
   const start=m.now
-  for(let i=0;i<=40;i++){
+  for(let elapsed=0;elapsed<=1000;elapsed+=tick){
    m.input(a,{yaw:0,pitch:1,forward:0,right:0,firing:true})
-   m.step(.025,start+i*25)
+   m.step(tick/1000,start+elapsed)
   }
   assert.equal(shots.length,1+Math.floor(1000/ITEMS[id].interval))
   assert.equal(a.weapons[0].mag,ITEMS[id].mag-shots.length)
+  const interval=ITEMS[id].interval
+  assert.equal(nextShotAt(1000,500,interval,true),1000+interval)
+  assert.equal(nextShotAt(1000,980,interval,false),1000+interval)
  }
 })
 

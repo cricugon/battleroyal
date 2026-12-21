@@ -1,6 +1,13 @@
 import {PLAYER_HEIGHT} from './catalog.js'
 export {EYE_HEIGHT} from './catalog.js'
 
+// Keep the clock of the burst across uneven frames. Never accumulate
+// multiple shots during a stall or issue two rounds on the same tick.
+export function nextShotAt(now,previous,interval,held){
+ const late=now-previous
+ return (held&&previous>0&&late>=0&&late<interval&&late<=80?previous:now)+interval
+}
+
 // The centre ray always follows the crosshair. Only the six surrounding
 // pellets diverge, with a tighter pattern when using the sights.
 export function shotDirection(yaw,pitch,index=0,aim=false){
@@ -82,14 +89,20 @@ export function traceShot(o,d,limit,actors,cars,dogs=[]){
    continue
   }
   const head=hitDistance(o,d,a,.19,PLAYER_HEIGHT,1.49)
-  if(head<distance){distance=head;target=a;zone='head'}
   const torso=hitDistance(o,d,a,.316,1.49,.86)
-  if(torso<distance){distance=torso;target=a;zone='torso'}
   const legs=hitDistance(o,d,a,.235,.86)
-  if(legs<distance){
-   distance=legs;target=a
-   zone=o.y+legs*d.y-a.y<.21?'feet':'legs'
-  }
+  const entry=Math.min(head,torso,legs)
+  if(entry>=distance)continue
+  // Keep the first contact for cover and ordering. Classify at the
+  // closest point to the body's axis: up close, a ray aimed at a shoe
+  // can enter the front of the broad collision volume at waist height.
+  const axis=((a.x-o.x)*d.x+(a.z-o.z)*d.z)/(d.x*d.x+d.z*d.z)
+  const height=o.y+Math.min(distance,Math.max(entry,axis))*d.y-a.y
+  if(height>=1.49&&head<distance)zone='head'
+  else if(height>=.86&&height<1.49&&torso<distance)zone='torso'
+  else if(height<.86&&legs<distance)zone=height<.21?'feet':'legs'
+  else zone=entry===head?'head':entry===torso?'torso':'legs'
+  distance=entry;target=a
  }
  for(const dog of dogs){
   const t=hitDistance(o,d,dog,.42,.94)
