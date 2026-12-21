@@ -32,7 +32,7 @@
 <span id="location"><strong><svg><use href="#pinicon"/></svg><span id="street">Plaza Mayor</span></strong>
 <span id="details"><kbd>M</kbd> MAPA <em></em><span id="alt">1032 m</span></span></span>
 </button>
-<div id="netstats"><button id="board" aria-label="Clasificación" title="Clasificación (Tab)"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 19v-2a7 5 0 0 1 14 0v2zM15 4a3 3 0 1 1 0 6M18 13q4 .6 4 6h-3"/></svg><span id="onlineCount">1</span></button><span id="mykills">0 bajas</span></div>
+<div id="netstats"><button id="board" aria-label="Jugadores en línea y clasificación" aria-haspopup="dialog" title="Jugadores y perfiles (Tab)"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 19v-2a7 5 0 0 1 14 0v2zM15 4a3 3 0 1 1 0 6M18 13q4 .6 4 6h-3"/></svg><span id="onlineCount">1</span><span class="boardLabel">En línea</span></button><span id="mykills">0 bajas</span></div>
  <div id="feed"></div><div id="protection" hidden></div>
  <div id="vitals"><div id="nameTag"></div><div class="vital"><i>+</i><b id="hp">100</b><div><span id="hpbar"></span></div></div><div class="vital armour"><i>◆</i><b id="armor">0</b><div><span id="armorbar"></span></div></div></div>
  <div id="gun"><div id="loadingGun"></div><div id="weaponName">Sin arma</div><div id="number"><div id="weaponImg"></div><b id="ammo">0</b><span>/</span><strong id="reserve">0</strong></div><div id="bars"></div>
@@ -49,7 +49,6 @@
 <div class="overlay" id="lost" hidden><section class="panel"><div class="tag">PARTIDA EN LÍNEA</div><h2 id="lostTitle">Reconectando…</h2><p id="lostText">Intentando recuperar la conexión.</p><button class="primary" id="return">Volver al inicio</button></section></div>
 <div id="fallen" hidden><div class="tag">HAS CAÍDO</div><h2 id="who"></h2><p>Has perdido tu equipo</p><div id="delay"></div></div>
 <div class="overlay" id="modal" hidden>
-<section class="panel" id="scores" hidden><div class="tag">TODOS CONTRA TODOS</div><h2>Clasificación</h2><div id="rows"></div><button class="close" aria-label="Cerrar"><svg><use href="#closeicon"/></svg></button></section>
 <section class="panel" id="pausemenu">
  <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2 id="pausetitle">Menú de partida</h2><p class="liveNote">La partida sigue en curso mientras recorres el menú.</p>
  <div id="keylist">
@@ -59,13 +58,13 @@
  <div><kbd>R</kbd> Recargar</div><div><kbd>H</kbd> Guardar arma</div>
  <div><kbd>E</kbd> Recoger</div><div><kbd>I</kbd> Inventario</div>
  <div><kbd>1 / 2</kbd> Cambiar arma</div><div><kbd>Q</kbd> Usar cura</div>
- <div><kbd>M</kbd> Mapa</div><div><kbd>Tab</kbd> Clasificación</div>
+ <div><kbd>M</kbd> Mapa</div><div><kbd>Tab</kbd> Jugadores y perfiles</div>
  <div><kbd>F</kbd> Pantalla completa</div><div><kbd>Esc</kbd> Menú</div>
  </div>
  <button class="gfxOpen" id="graphics">Ajustes gráficos <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
  <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
  <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="leave">Salir</button></div>
- <div class="footmenu"><button id="info">Fuentes y créditos</button><button id="rank">Clasificación</button></div>
+ <div class="footmenu"><button id="info">Fuentes y créditos</button><button id="rank" aria-haspopup="dialog">Jugadores y clasificación</button></div>
 </section>
 <section class="panel" id="mapmenu" hidden>
  <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2>Mapa del pueblo</h2>
@@ -86,6 +85,37 @@
 </section>
 </div>
 <div id="loader"><svg><use href="#townicon"/></svg><h2>Robledo</h2><p id="message">Cargando el pueblo…</p><div></div><a id="cancel" href="./">Volver al inicio</a></div>
+<dialog id="scores" aria-labelledby="rosterTitle">
+ <header class="rosterTop">
+  <div><div class="rosterTag">Robledo &nbsp; / &nbsp; Todos contra todos</div><h2 id="rosterTitle">Jugadores</h2></div>
+  <span id="rosterCount"></span>
+  <button class="close" aria-label="Cerrar jugadores" autofocus><svg><use href="#closeicon"/></svg></button>
+ </header>
+ <div id="rosterMessage" role="status"></div>
+ <div id="rosterBody">
+  <section class="rosterList" aria-label="Clasificación de la partida">
+   <div class="rosterCols" aria-hidden="true"><span>#</span><span>Jugador</span><span>Bajas</span><span>Muertes</span><span></span></div>
+   <div id="rows"></div>
+  </section>
+  <section id="playerProfile" aria-labelledby="profileName">
+   <button id="profileBack"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>Jugadores</button>
+   <div class="profileCover">
+    <span class="portrait" aria-hidden="true"></span>
+    <div><div class="rosterTag">Perfil de jugador</div><h3 id="profileName" dir="auto"></h3><span id="profileDevice"></span></div>
+   </div>
+   <div class="profileInfo">
+    <div class="profileFacts"><span id="profileRank"></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span id="profileTime"></span></span></div>
+    <div class="profileStats">
+     <span></span><span>Bajas</span><span>Muertes</span><abbr title="Bajas por muerte">B/M</abbr>
+     <span>Partida</span><b id="sessionKills"></b><b id="sessionDeaths"></b><b id="sessionRatio"></b>
+     <span>Total</span><b id="totalKills"></b><b id="totalDeaths"></b><b id="totalRatio"></b>
+    </div>
+    <p id="memberSince"></p>
+   </div>
+  </section>
+ </div>
+ <footer id="rosterHint" role="status"></footer>
+</dialog>
 LOBBY_MARKUP
 <script src="lobby.js"></script>
 </body></html>

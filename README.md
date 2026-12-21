@@ -58,7 +58,8 @@ Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una c
 | Inventario, equipar protección y soltar objetos | I |
 | Usar una cura | Q |
 | Cambiar arma, recargar y guardar o sacar el arma | 1 o 2, R y H |
-| Mapa y clasificación de la partida | M y Tab |
+| Mapa | M |
+| Jugadores, perfiles y clasificación | Tab o contador de jugadores |
 | Menú, sonido y pantalla completa | Esc, V y F |
 
 Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción. Si el navegador bloquea la captura del ratón, abre el juego en su propia pestaña o arrastra para girar.
@@ -71,6 +72,14 @@ Entras sin equipo. Busca armas en los puntos dorados del mapa. Los jugadores lle
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
 - La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
 - Al perder la conexión, el personaje sigue en el mapa hasta 25 segundos y puede recibir daño. Al reconectar en ese plazo se recupera su estado. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
+
+## Jugadores en línea
+
+En partida, pulsa **Tab**, toca el contador de jugadores o abre **Menú → Jugadores y clasificación**. Selecciona un nombre para ver su perfil. En PC también puedes moverte con las flechas arriba y abajo. En la portada, si ya tienes la sesión iniciada, puedes pulsar el contador para consultar la sala antes de entrar.
+
+La lista ordena a los jugadores conectados por bajas de la partida, después por menos muertes y por nombre en caso de empate. El perfil muestra el retrato del personaje, el puesto, el tiempo en la sala, el mes de registro y las estadísticas de la partida y de la cuenta. **B/M** son las bajas por muerte. Si todavía no hay muertes se muestra el número de bajas.
+
+El icono de móvil incluye las tabletas. La detección depende de lo que comunique el navegador y puede equivocarse si se solicita la versión de escritorio. El servidor solo comparte la categoría de dispositivo. El listado requiere una sesión iniciada y se actualiza al cambiar la clasificación o las conexiones. En la portada se consulta cada cinco segundos mientras esté abierto. Los jugadores que pierden la conexión desaparecen de la lista durante la reserva para reconectar.
 
 ## Gráficos y rendimiento
 

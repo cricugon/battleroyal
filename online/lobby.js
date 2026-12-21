@@ -1,4 +1,5 @@
 import {setupGraphics} from '../graphics.js'
+import {openRoster} from './roster.js'
 const el=id=>document.getElementById(id)
 setupGraphics(el('homeGraphics'))
 let current=null,register=false,pending=false,ready=false
@@ -16,6 +17,8 @@ function select(isNew){
 }
 function profile(data){
  current=data
+ el('homePlayers').disabled=!data
+ el('homePlayers').title=data?'Ver jugadores y perfiles':'Inicia sesión para ver los jugadores'
  el('authwrap').hidden=!!data
  el('identity').hidden=!data
  el('authform').noValidate=!!data
@@ -47,6 +50,22 @@ async function status(){
  }
 }
 const refresh=()=>request('me').then(data=>profile(data.user))
+el('homePlayers').onclick=()=>{
+ if(!current)return
+ const view=openRoster(current.id,()=>{clearInterval(timer);view.close()})
+ let loading=false
+ async function update(){
+  if(loading||document.hidden)return
+  loading=true
+  try{
+   const data=await request('players')
+   view.update(data)
+  }catch(e){view.error(e.message)}
+  finally{loading=false}
+ }
+ const timer=setInterval(update,5000)
+ update()
+}
 function busy(value){
  pending=value
  for(let id of ['connect','signIn','signUp','logout'])el(id).disabled=value

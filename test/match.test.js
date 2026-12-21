@@ -69,6 +69,33 @@ test('Una sola conexión por usuario, límite de sala y reconexión breve', () =
   assert.equal(m.privateState(m.join(user)).weapon, null)
 })
 
+test('El perfil conserva su historial durante la reconexión y reinicia solo la partida al salir', () => {
+  const { m, avanzar } = partida(0)
+  const user = { id: 'a', name: 'Alba', kills: 12, deaths: 4, memberSince: '2025-03' }
+  const p = m.join(user, 'mobile')
+  const joinedAt = m.now
+  const version = m.rosterVersion
+  caminar(m, p, 0, 3)
+  assert.equal(m.rosterVersion, version)
+  assert.equal('device' in m.publicState(p), false)
+  assert.equal('memberSince' in m.publicState(p), false)
+  const expected = {
+    id: 'a', name: 'Alba', device: 'mobile', joinedAt, memberSince: '2025-03',
+    kills: 0, deaths: 0, totalKills: 12, totalDeaths: 4
+  }
+  assert.deepEqual(m.roster().players, [expected])
+  m.disconnect(p)
+  assert.deepEqual(m.roster().players, [])
+  avanzar(4000)
+  assert.equal(m.join(user, 'pc'), p)
+  assert.deepEqual(m.roster().players, [{ ...expected, device: 'pc' }])
+  m.leave(p)
+  assert.deepEqual(m.roster().players, [])
+  avanzar(500)
+  m.join({ ...user, kills: 14 }, 'mobile')
+  assert.deepEqual(m.roster().players, [{ ...expected, joinedAt: m.now, totalKills: 14 }])
+})
+
 test('Un objeto no se recoge a distancia ni dos veces entre jugadores', () => {
   const { m, a, b, avanzar } = partida(2)
   const id = colocar(m, a, 'sniper')

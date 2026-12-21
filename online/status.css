@@ -88,24 +88,6 @@
 #near.st-full small{color:#ff9b6c}
 #board:hover{color:#fff}
 #near:hover,#bagBtn:hover{background:#1d2b32;border-color:var(--accent)}
-#scores.panel{width:min(630px,100%);display:flex;flex-direction:column;border-radius:9px;overflow:hidden}
-#scores .close{top:18px;right:18px}
-#scores h2{padding-right:35px}
-#rows{margin-top:22px;overflow:auto;scrollbar-color:#879293 #141d22;scrollbar-width:thin;touch-action:pan-y;overscroll-behavior:contain}
-#rows table{width:100%;table-layout:fixed;border-spacing:0;border-collapse:separate;text-align:center;font-size:16px}
-#rows th{
- position:sticky;top:0;background:#10181d;color:#b6c6ce;text-transform:uppercase;
- font:normal 14px/1.3 Cond,sans-serif;letter-spacing:.075em;padding:9px 0
-}
-#rows td{padding:12px 0;border-bottom:1px solid #ffffff1f;font-variant-numeric:tabular-nums}
-#rows :is(th,td):first-child{width:9%;color:#b6c6ce}
-#rows :is(th,td):nth-child(2){width:56%;text-align:left}
-#rows td:nth-child(2)>span{display:inline-block;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#rows td:nth-child(3){color:var(--accent);font:normal 19px/1 Cond,sans-serif}
-#rows .st-self{background:#ffcb4914}
-#rows .st-self td:first-child{box-shadow:inset 3px 0 var(--accent)}
-#rows .st-self td:nth-child(2)>span{max-width:calc(100% - 38px)}
-#rows .st-self small{vertical-align:middle;margin-left:7px;letter-spacing:.05em;font:normal 13px Cond,sans-serif;color:var(--accent);text-transform:uppercase}
 @media(pointer:fine){
  #loadingGun.st-reload:before{content:'R · '}
 }
@@ -122,30 +104,15 @@
  #netstats{font-size:11px;top:60px}
  #mykills{padding:0 .48em}
  #board{padding:.49em}
- #protection{font-size:10px;top:92px}
+ #protection{font-size:10px;top:110px}
  #near{max-width:75vw;top:59%}
  #vitals{width:34vw;left:var(--gap)}
  #gun{font-size:10px}
  #hud #street{max-width:46vw}
- #scores .close{top:10px;right:10px;width:34px;height:34px}
- #scores h2{font-size:31px}
- #scores .tag{font-size:10px}
- #rows table{font-size:14px}
- #rows :is(th,td):nth-child(2){width:47%}
- #rows th{font-size:12px;letter-spacing:.02em}
 }
 @media(max-width:400px){
  #hud #north{left:47%}
  #mykills{font-size:.92em;letter-spacing:0}
-}
-@media(max-height:500px){
- #scores.panel{padding:14px 20px}
- #scores .close{top:12px;right:13px;width:37px;height:37px}
- #scores .tag{font-size:10px;margin-bottom:3px}
- #scores h2{font-size:30px}
- #rows{margin-top:11px}
- #rows td{padding:8px 0}
- #rows th{padding:7px 0}
 }
 @media(pointer:fine) and (max-width:600px){
  #hud #mapbtn{bottom:calc(var(--gap) + 6em)}
@@ -160,7 +127,9 @@
  #bagBtn strong{font-size:1.1em}
  #bagBtn span{display:none}
  #hud #location{margin-bottom:0}
- #hud #mapbtn{top:calc(var(--gap) + 4.65em)}
+ #hud #mapbtn{top:calc(var(--gap) + 6.9em);bottom:auto;flex-direction:column;align-items:start;gap:0}
+ #hud #location{position:relative;bottom:auto;margin-top:4px}
+ #hud #radar{width:68px}
  #hud #street{max-width:39vw}
  #board{padding:.5em .68em}
  #near{top:57%;font-size:13px}
@@ -169,6 +138,7 @@
  #near{top:41%}
 }
 @media(pointer:coarse) and (max-height:550px){
+ #hud #mapbtn{top:85px}
  #hud #vitals{bottom:8px;left:calc(6% + 118px);width:min(18vw,146px);font-size:10px}
  #hud #gun{right:calc(7% + 137px);min-width:115px;bottom:8px;font-size:10px}
  #hud #gun #number svg{max-width:4.5em;height:1.65em}

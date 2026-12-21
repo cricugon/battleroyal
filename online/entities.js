@@ -5,6 +5,7 @@ import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
 import {BOUNDS} from '../shared/perimeter.js'
 import {ITEMS} from '../shared/catalog.js'
+import {hash} from './appearance.js'
 
 const {sin,cos,hypot,PI,min,max}=Math
 const guns=new Set(Object.keys(ITEMS).filter(k=>ITEMS[k].type==='weapon'))
@@ -12,11 +13,6 @@ const munitions=new Set(Object.keys(ITEMS).filter(k=>ITEMS[k].type==='ammo'))
 const drawDistance=max(...[...guns].map(k=>ITEMS[k].range))+32
 const amber=0xffc246, mint=0x65efbd, cyan=0x6acfff
 const steel=0x354153, ash=0x212933, bone=0xe8e8d9
-function hash(value){
- let n=1
- for(const char of String(value))n=(Math.imul(n,31)+char.charCodeAt(0))>>>0
- return n
-}
 const blend=(a,b,t)=>a+(b-a)*t
 const unitCube=new T.BoxGeometry()
 const kitMaterial=new T.MeshLambertMaterial({vertexColors:true})

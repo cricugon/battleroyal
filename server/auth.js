@@ -56,16 +56,20 @@ export async function setupAuth(app, db) {
     sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   ])
 
-  async function identify(req) {
+  async function identify(req, { forMatch = false } = {}) {
     const key = sessionKey(req)
     if (!key) return null
     // The TTL monitor runs asynchronously. Expiry is enforced on every read.
     const session = await sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
     if (!session) return null
     const account = await users.findOne({ _id: session.userId }, {
-      projection: { name: 1, kills: 1, deaths: 1 }
+      projection: { name: 1, kills: 1, deaths: 1, ...(forMatch && { createdAt: 1 }) }
     })
-    return profile(account)
+    const user = profile(account)
+    if (user && forMatch) {
+      user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
+    }
+    return user
   }
 
   async function record(id, deltaKills = 0, deltaDeaths = 0) {

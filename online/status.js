@@ -13,7 +13,7 @@ export function createStatus(){
  const hpbar=by('hpbar'),armorbar=by('armorbar'),safe=by('protection')
  const img=by('weaponImg'),weapon=by('weaponName'),rounds=by('ammo'),reserve=by('reserve')
  const bars=by('bars'),hint=by('loadingGun'),load=by('load'),bag=by('bagBtn')
- const take=by('near'),icon=by('nearIcon'),label=by('nearLabel'),rows=by('rows')
+ const take=by('near'),icon=by('nearIcon'),label=by('nearLabel')
  const healthIcon=hp.previousElementSibling,armorIcon=armor.previousElementSibling
  healthIcon.innerHTML=itemIcon('heart')
  armorIcon.innerHTML=itemIcon('shield')
@@ -24,7 +24,7 @@ export function createStatus(){
  label.innerHTML='<small>Recoger</small><span></span>'
  const large=label.lastElementChild,small=label.firstElementChild
  const ammoBox=by('number'),gun=by('gun')
- let lastGun,lastMag,lastItem,lastScore,lastWeight
+ let lastGun,lastMag,lastItem,lastWeight
  function paint(me,players,near){
   if(!me)return
   const total=players.reduce((n,p)=>n+Number(present(p)),0)
@@ -87,33 +87,5 @@ export function createStatus(){
    take.classList.toggle('st-full',full||noSlot)
   }
  }
- function scores(players,myId){
-  // Changes in positions and view angles should not reset the scroll position.
-  const sorted=players.filter(present).sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es'))
-  const key=JSON.stringify([myId,sorted.map(p=>[p.id,p.name,p.kills,p.deaths])])
-  if(key===lastScore)return
-  lastScore=key
-  const table=document.createElement('table')
-  table.innerHTML='<thead><tr><th scope="col">#</th><th scope="col">Jugador</th><th scope="col">Bajas</th><th scope="col">Muertes</th></tr></thead>'
-  const body=table.createTBody()
-  sorted.forEach((p,i)=>{
-   const row=body.insertRow()
-   row.insertCell().textContent=i+1
-   const player=row.insertCell()
-   const span=document.createElement('span')
-   span.textContent=p.name
-   span.title=p.name
-   player.append(span)
-   if(p.id===myId){
-    row.className='st-self'
-    const tag=document.createElement('small')
-    tag.textContent='Tú'
-    player.append(tag)
-   }
-   row.insertCell().textContent=p.kills
-   row.insertCell().textContent=p.deaths
-  })
-  rows.replaceChildren(table)
- }
- return {paint,scores}
+ return {paint}
 }

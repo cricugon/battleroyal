@@ -10,6 +10,7 @@ import {attachHUD,by} from './hud.js'
 import {audio,quiet,mute,bang,distant,mag,foot,ambience} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
+import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
 import {integrate} from './shared/motion.js'
 import {moveStep} from './shared/physics.js'
@@ -28,9 +29,10 @@ async function game(){
  const entities=createEntities(scene,core.soft)
  const ui=attachHUD(p),status=createStatus()
  const bag=createBag(by('bag'),dispatch,dismiss)
- const socket=io({autoConnect:false})
+ const socket=io({autoConnect:false,auth:{macTouch:navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1}})
  const keys=new Set()
  let me,players=[],loot=[],near=null,connected=false,leaving=false
+ let roster,scores
  let mode='initial',wasPlaying=false,locked=false,drag=null,trigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
@@ -64,6 +66,8 @@ async function game(){
   messageTimer=setTimeout(()=>by('status').style.opacity=0,1750)
  }
  function show(id){
+  const previous=mode
+  if(scores){scores.close();scores=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
   const playing=id==='play'
@@ -72,14 +76,17 @@ async function game(){
   by('enter').hidden=id!=='initial'
   by('bag').hidden=id!=='bag'
   by('lost').hidden=id!=='lost'
-  by('modal').hidden=['bag','play','initial','lost'].includes(id)
-  for(const key of ['pausemenu','mapmenu','about','scores'])by(key).hidden=key!==id
+  by('modal').hidden=['bag','play','initial','lost','scores'].includes(id)
+  for(const key of ['pausemenu','mapmenu','about'])by(key).hidden=key!==id
   if(!playing){
    clear();quiet();tip()
    if(document.pointerLockElement)document.exitPointerLock()
   }
   if(id==='mapmenu')ui.showMap()
-  if(id==='scores')status.scores(players,me.id)
+  if(id==='scores'){
+   scores=openRoster(me.id,()=>previous==='pausemenu'?show('pausemenu'):dismiss())
+   if(roster)scores.update(roster)
+  }
   if(id==='bag')bag.paint(me,near)
  }
  function fallback(){if(active()&&!locked)tip('Arrastra para mirar · Clic para disparar')}
@@ -159,6 +166,13 @@ async function game(){
  document.addEventListener('keydown',e=>{
   if(!connected||e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
+  if(mode==='scores'){
+   if(k==='Tab'||k==='KeyP'){
+    e.preventDefault()
+    if(!e.repeat)scores.dismiss()
+   }
+   return
+  }
   if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
   if(e.repeat)return
   if(k==='Escape'||k==='KeyP'){
@@ -269,7 +283,6 @@ async function game(){
   entities.sync(players,null,me.id)
   near=closest();status.paint(me,players,near)
   if(mode==='bag')bag.paint(me,near)
-  if(mode==='scores')status.scores(players,me.id)
   if(mode==='mapmenu'&&received-lastPanel>550){ui.showMap();lastPanel=received}
  }
  function groundLoot(list){
@@ -293,7 +306,7 @@ async function game(){
  socket.on('connect_error',e=>lost(socket.active?'No se ha podido contactar con el servidor. Se volverá a intentar.':e.message,!socket.active))
  socket.on('welcome',data=>{
   core.weather.sync(data.serverTime)
-  me=null;connected=true
+  me=null;roster=null;connected=true
   traffic.reset();traffic.sync(data.crowd)
   show('initial')
   update(data);groundLoot(data.loot)
@@ -303,6 +316,11 @@ async function game(){
   if(first){first=false;requestAnimationFrame(loop)}
  })
  socket.on('state',data=>{if(connected)update(data)})
+ socket.on('roster',data=>{
+  if(!connected)return
+  roster=data
+  scores?.update(data)
+ })
  socket.on('loot',list=>{if(connected)groundLoot(list)})
  socket.on('crowd',v=>traffic.sync(v))
  socket.on('notice',message)

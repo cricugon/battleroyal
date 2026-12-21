@@ -20,7 +20,7 @@ const licenses=['three','earcut','@fontsource/barlow','@fontsource/barlow-conden
  const f=['LICENSE','LICENSE.md','LICENSE.txt'].find(n=>fs.existsSync('node_modules/'+x+'/'+n))
  return f?[x+'\n'+get('node_modules/'+x+'/'+f)]:[]
 }).concat(get('assets/people/LICENSE.md'),get('assets/people/MESHOPT-LICENSE.md'),get('assets/vehicles/CREDITS.md')).join('\n')
-const onlineCSS=css(['style.css','online/hud.css','online/status.css','online/bag.css','online/lobby.css','meteo.css'])
+const onlineCSS=css(['style.css','online/hud.css','online/status.css','online/bag.css','online/lobby.css','online/roster.css','meteo.css'])
 fs.writeFileSync(out+'licenses.txt',licenses)
 fs.writeFileSync(out+'index.html',get('ui.html').replace('STYLES',()=>onlineCSS).replace('LOBBY_MARKUP',()=>get('online/lobby.html')))
 const js=es.buildSync({...client,entryPoints:['solo/main.js'],legalComments:'inline',write:false}).outputFiles[0].text

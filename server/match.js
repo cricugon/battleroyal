@@ -56,6 +56,7 @@ export class Match{
   installObstacles()
   this.now=now;this.emit=emit;this.tell=tell;this.record=record
   this.players=new Map();this.loot=new Map();this.serial=0;this.version=0;this.spawns=[]
+  this.rosterVersion=0
   this.traffic=crowd?createCrowd():null
   const streetsList=streets()
   for(const [x,z,name,yaw] of places){
@@ -81,6 +82,14 @@ export class Match{
   }
  }
  get online(){return [...this.players.values()].filter(p=>p.connected)}
+ // Only expose the fields used by the scoreboard. Movement snapshots and
+ // private inventory keep their own, independent wire formats.
+ roster(){
+  return {serverTime:this.now,players:this.online.map(p=>({
+   id:p.id,name:p.name,device:p.device,joinedAt:p.joinedAt,memberSince:p.memberSince,
+   kills:p.kills,deaths:p.deaths,totalKills:p.priorKills+p.kills,totalDeaths:p.priorDeaths+p.deaths
+  }))}
+ }
  addLoot(q,item,count=1,mag=0,base=false){
   if(!count)return
   if(!base){
@@ -112,23 +121,30 @@ export class Match{
    pitch:-.15,input:still(),jump:0,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null})
  }
- join(user){
+ join(user,device='pc'){
   const prev=this.players.get(user.id)
   if(prev?.connected)throw new Error('Tu cuenta ya está en la partida.')
   if(this.online.length>=MAX_PLAYERS)throw new Error('Sala completa. Vuelve en unos instantes.')
+  this.rosterVersion++
   if(prev){
+   // The current score has already been incremented in MongoDB. Retain the
+   // original baseline during the reconnect window, even on a new device.
+   prev.device=device
    prev.connected=true;prev.leftAt=0;prev.input=still()
    return prev
   }
-  const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true}
+  const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true,
+   device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
   this.spawn(p,true);this.players.set(p.id,p);this.emit('feed',{text:p.name+' ha entrado'})
   return p
  }
  disconnect(p){
+  if(p.connected&&this.players.has(p.id))this.rosterVersion++
   p.connected=false;p.leftAt=this.now;p.input=still()
  }
  leave(p){
   if(!this.players.has(p.id))return
+  if(p.connected)this.rosterVersion++
   if(!p.dead)this.spill(p)
   this.players.delete(p.id)
   this.emit('feed',{text:p.name+' ha salido'})
@@ -230,6 +246,7 @@ export class Match{
   this.tell(p.id,'wound',{by:attacker.name,damage})
   if(p.hp>0)return true
   p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++;p.by=attacker.name;attacker.kills++
+  this.rosterVersion++
   this.spill(p)
   this.record(p.id,0,1);this.record(attacker.id,1,0)
   this.emit('feed',{killer:attacker.name,victim:p.name,weapon:gun})

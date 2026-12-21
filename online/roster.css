@@ -1,0 +1,132 @@
+#homePlayers:disabled{cursor:default}
+#homePlayers:disabled svg{display:none}
+#homePlayers svg{width:15px;height:15px;color:var(--gold);margin-left:-4px}
+#homePlayers:enabled:hover{border-color:var(--gold);color:var(--gold)}
+.boardLabel{font:normal .96em Cond;letter-spacing:.04em;text-transform:uppercase}
+#board:hover .boardLabel{text-decoration:underline;text-underline-offset:3px}
+#scores{
+ --gold:#ffcb49;--muted:#b3c5ce;--line:#ffffff22;
+ --columns:9% minmax(0,1fr) 13% 17% 6%;
+ box-sizing:border-box;width:min(910px,94vw);max-width:96vw;padding:clamp(16px,2.4vw,27px);
+ max-height:94vh;max-height:94dvh;color:#fffdf6;background:linear-gradient(125deg,#24353e,#121e27 87%);
+ border:1px solid #ffffff38;border-radius:16px;box-shadow:0 24px 80px #0008;
+ font-variant-numeric:tabular-nums;overscroll-behavior:contain;touch-action:pan-y
+}
+#scores[open]{display:flex;flex-direction:column;gap:18px}
+#scores::backdrop{background:#030d16b8;backdrop-filter:blur(8px)}
+.rosterTop,.rosterTop>div,#rosterCount,.playerCell,.playerLine,.device,#profileDevice,.profileCover,.profileFacts,.profileFacts>span{
+ display:flex;align-items:center
+}
+.rosterTop{gap:20px;flex:none}
+.rosterTop>div{align-items:flex-start;flex-direction:column;gap:5px}
+.rosterTag{color:var(--gold);font:13px/1.1 Cond;letter-spacing:.17em;text-transform:uppercase}
+#rosterTitle{font:40px/1 Heavy;letter-spacing:.01em;text-transform:uppercase}
+#rosterCount{gap:8px;color:#edfff8;font-size:14px;white-space:nowrap;margin-top:16px}
+#rosterCount:before{content:'';width:8px;height:8px;border-radius:100%;background:#76e9b4;box-shadow:0 0 11px #75ebbb88}
+#scores .close{position:static;margin-left:auto;flex:none;width:40px;height:40px}
+#rosterMessage{border-top:1px solid var(--line);font-size:16px;color:var(--muted);padding:30px 0 14px;text-align:center}
+#rosterBody{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;min-height:0;grid-template-rows:minmax(0,1fr)}
+.rosterList{display:flex;flex-direction:column;min-height:0}
+.rosterCols,.rosterRow{display:grid;grid-template-columns:var(--columns);align-items:center;text-align:center}
+.rosterCols{color:var(--muted);font:14px/1 Cond;letter-spacing:.08em;text-transform:uppercase;padding:10px 0;background:#0e1b24;border-radius:6px 6px 0 0}
+.rosterCols :nth-child(2){text-align:left}
+#rows,#playerProfile{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#738793 #101c25;scrollbar-width:thin}
+#rows{max-height:360px;scroll-padding-block:3px}
+.rosterRow{width:100%;min-height:60px;border-bottom:1px solid var(--line);font:19px/1.08 Cond;touch-action:pan-y}
+.rosterRow:hover{background:#ffffff0b}
+.rosterRow:focus-visible{outline-offset:-2px}
+.rosterRow[aria-pressed=true]{background:linear-gradient(90deg,#ffcb4924,#ffcb490c);box-shadow:inset 3px 0 var(--gold)}
+.place{color:var(--muted);font-size:16px}
+.rosterRow[aria-pressed=true] :is(.place,svg:last-child),.rosterKills{color:var(--gold)}
+.rosterRow>svg{width:16px;height:16px;color:#a6bbc6}
+.playerCell{gap:11px;text-align:left;min-width:0}
+.portrait{display:block;flex:none;width:40px;aspect-ratio:1;border-radius:7px;background:#415461 url(players.webp) no-repeat;background-size:400% 300%}
+.playerText{display:grid;min-width:0;gap:4px}
+.playerLine{gap:7px;min-width:0}
+.playerLine b{font:16px/1.14 Barlow;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.playerLine small{font:12px Cond;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.device,#profileDevice,.profileFacts>span{gap:5px;color:var(--muted);font:13px/1 Barlow}
+.device svg,#profileDevice svg,.profileFacts svg{width:15px;height:15px;flex:none}
+#playerProfile{border-radius:10px;background:#0e1b24;border:1px solid #ffffff26;min-width:0;align-self:start;max-height:100%}
+#profileBack{display:none}
+.profileCover{position:relative;isolation:isolate;gap:12px;padding:12px 14px 0 4px;
+ background:linear-gradient(90deg,#10253199,#102430d9 42%,#0b1925f2),url(plaza.webp) 72% 54%/cover}
+.profileCover .portrait{width:33%;border-radius:0;background-color:transparent;align-self:flex-end}
+.profileCover>div{min-width:0;padding:10px 0 15px}
+.profileCover .rosterTag{font-size:12px}
+#profileName{margin:5px 0 8px;overflow-wrap:anywhere;font:clamp(23px,2.5vw,29px)/1.07 Cond;text-transform:none;letter-spacing:.01em}
+#profileDevice{color:white;font-size:14px}
+#profileDevice svg{width:17px;height:17px}
+.profileInfo{padding:0 18px 15px}
+.profileFacts{gap:8px;justify-content:space-between;padding:15px 0;border-bottom:1px solid var(--line)}
+.profileFacts #profileRank{color:var(--gold);font:16px Cond;letter-spacing:.03em;text-transform:uppercase}
+.profileStats{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:11px 5px;text-align:center;align-items:center;margin:15px 0;color:var(--muted);font:13px/1 Cond;letter-spacing:.06em;text-transform:uppercase}
+.profileStats abbr{cursor:help;text-underline-offset:3px}
+.profileStats span:nth-child(4n+1){text-align:left;font:14px Barlow;letter-spacing:0;text-transform:none}
+.profileStats b{font:23px/1 Cond;color:white;letter-spacing:0;overflow-wrap:anywhere}
+.profileStats b:nth-child(4n+2){color:var(--gold)}
+#memberSince{font-size:13px;color:var(--muted);padding-top:13px;border-top:1px solid var(--line)}
+#memberSince:empty{display:none}
+#rosterHint{color:var(--muted);font-size:14px}
+@media(min-height:780px){
+ #rows{max-height:420px}
+}
+@media(max-width:850px){
+ .boardLabel{display:none}
+ #rosterBody{gap:12px}
+ .profileInfo{padding:0 13px 12px}
+}
+@media(max-width:740px){
+ #scores{--columns:8% minmax(0,1fr) 13% 18% 6%;padding:14px;width:min(94vw,480px)}
+ #scores[open]{gap:13px}
+ #rosterBody{grid-template-columns:minmax(0,1fr)}
+ .rosterTop{gap:10px;justify-content:space-between}
+ #rosterTitle{font-size:clamp(24px,6.6vw,32px)}
+ .rosterTop .rosterTag{display:none}
+ #rosterCount{font-size:12px;margin:0 0 0 auto;gap:6px}
+ #scores .close{margin:0;width:34px;height:34px}
+ .rosterCols{font-size:12px;letter-spacing:0}
+ .playerLine b{font-size:14px}
+ .playerCell{gap:7px}
+ .rosterRow{font-size:17px;min-height:54px}
+ .playerCell .portrait{width:33px}
+ #rows{max-height:432px}
+ .rosterRow[aria-pressed=true]{background:transparent;box-shadow:none}
+ #profileBack{display:flex;height:42px;width:100%;font-size:14px;gap:4px;padding-left:9px;color:var(--gold)}
+ #profileBack svg{height:17px;width:17px}
+ #scores:not(.showProfile) #playerProfile,#scores.showProfile :is(.rosterList,#rosterHint){display:none}
+ #rosterHint{font-size:13px}
+ #rank{font-size:12px}
+}
+@media(max-height:520px){
+ #scores{padding:11px 15px}
+ #scores[open]{gap:10px}
+ #rosterTitle{font-size:26px}
+ .rosterTop .rosterTag{display:none}
+ #rosterCount{margin-top:0}
+ #scores .close{width:32px;height:32px}
+ .rosterRow{min-height:48px}
+ #rows{max-height:240px}
+ .portrait{width:34px}
+ #rosterHint{display:none}
+ #profileBack{height:34px}
+ .profileCover{padding-top:3px}
+ .profileCover .portrait{width:80px}
+ #profileName{font-size:22px}
+ .profileFacts{padding:9px 0}
+ .profileStats{gap:8px 3px;margin:11px 0}
+ .profileStats b{font-size:19px}
+ #memberSince{padding-top:8px}
+}
+@media(max-width:365px){
+ #homePlayers:enabled svg{display:none}
+ #scores{padding:11px}
+ #rosterCount{font-size:11px}
+ .rosterTop{gap:6px}
+ .profileFacts>span{font-size:12px}
+}
+@media(pointer:coarse){
+ /* Include the adjacent kill count in the touch target. */
+ #board::after{content:'';position:absolute;inset:-6px 0}
+ #board{min-height:32px}
+}

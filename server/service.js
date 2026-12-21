@@ -6,6 +6,7 @@ import {Server} from 'socket.io'
 import {MongoClient} from 'mongodb'
 import {setupAuth} from './auth.js'
 import {Match} from './match.js'
+import {detectDevice} from './device.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
 
 const publicDir=fileURLToPath(new URL('../public/',import.meta.url))
@@ -49,6 +50,11 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  app.get('/api/status',(req,res)=>res.set('Cache-Control','no-store').json({
   players:clients.size,max:MAX_PLAYERS,archive:downloadable()
  }))
+ app.get('/api/players',async(req,res)=>{
+  res.set('Cache-Control','no-store')
+  if(!await auth.identify(req))return res.status(401).json({error:'Inicia sesión para ver los jugadores.'})
+  res.json(match.roster())
+ })
  app.get('/api/download',(req,res)=>downloadable()?res.download(archive,'Robledo-Online.zip'):res.sendStatus(404))
  app.get('/health',async(req,res)=>{
   await db.command({ping:1})
@@ -65,7 +71,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  })
  io.use(async(socket,next)=>{
   try{
-   const user=await auth.identify(socket.request)
+   const user=await auth.identify(socket.request,{forMatch:true})
    if(!user)return next(new Error('Vuelve a iniciar sesión.'))
    if(clients.has(user.id))return next(new Error('Esta cuenta ya está jugando. Usa otra cuenta o sal de la otra partida.'))
    if(clients.size>=MAX_PLAYERS)return next(new Error('Sala completa. Vuelve en unos instantes.'))
@@ -84,7 +90,8 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   const user=socket.data.user
   let p
   match.now=Date.now()
-  try{p=match.join(user)}catch(err){terminate(socket,err.message);return}
+  const device=detectDevice(socket.request.headers,socket.handshake.auth)
+  try{p=match.join(user,device)}catch(err){terminate(socket,err.message);return}
   clients.set(p.id,socket)
   const {id}=p
   socket.emit('welcome',{serverTime:Date.now(),me:match.privateState(p),players:[...match.players.values()].map(q=>match.publicState(q)),
@@ -103,13 +110,15 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    if(clients.get(id)===socket){clients.delete(id);match.disconnect(p)}
   })
  })
- let frame=0,last=Date.now(),version=-1
+ let frame=0,last=Date.now(),version=-1,rosterVersion=-1
  const loop=setInterval(()=>{
   const now=Date.now(),dt=Math.max(0,Math.min(.1,(now-last)/1000))
   last=now
   if(!match.players.size&&version===match.version&& ![...match.loot.values()].some(l=>l.respawn||l.expires))return
   match.step(dt,now)
   if(!clients.size)return
+  // Reliable, event-driven updates. Never repeat profile data at 20 Hz.
+  if(match.rosterVersion!==rosterVersion){rosterVersion=match.rosterVersion;io.emit('roster',match.roster())}
   if(match.version!==version){version=match.version;io.emit('loot',match.listLoot())}
   frame++
   // Separate volatile sends so crowd traffic cannot displace player snapshots.
