@@ -7,9 +7,9 @@ import {buildSync} from 'esbuild'
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export * from './shared/driving.js'
-  export {createCrowd} from './shared/crowd.js'
+  export {createCrowd,createNetwork} from './shared/crowd.js'
   export {installObstacles,canMove,floorY} from './shared/physics.js'
-  export {blocked,barrier,places,ground,dist} from './world.js'
+  export {blocked,barrier,places,ground,dist,roads} from './world.js'
   export {inBounds} from './shared/perimeter.js'
   export {pt,si,co} from './shared/tunnel.js'
  `},platform:'node',bundle:true,format:'cjs',write:false
@@ -65,6 +65,32 @@ test('El asiento es exclusivo, se entra a pie y se busca otra puerta si hay algu
  const crowd=[]
  for(let i=0;i<6;i++)crowd.push(exitPoint(car,cars,crowd))
  assert.equal(exitPoint(car,cars,crowd),null)
+})
+
+test('El coche llega al final de García Lorca, frena ante la cancela y puede retroceder',()=>{
+ const car={...createCars()[0],x:98.78,z:-1157.86,yaw:Math.atan2(2.33,-19.57)}
+ car.y=ground(car.x,car.z)
+ for(let i=0;i<100;i++)drive(car,{forward:1},.05,[car])
+ assert.ok(car.z> -1177.75&&car.z< -1177.24)
+ assert.equal(car.speed,0)
+ assert.ok(exitPoint(car,[car]))
+ for(let i=0;i<30;i++)drive(car,{forward:-1},.05,[car])
+ assert.ok(car.z> -1174&&car.speed<0)
+})
+
+test('El tráfico evita el fondo sin salida del nº 1 y los peatones pueden dar la vuelta',()=>{
+ const {roads,createNetwork}=bundle.exports
+ const [x,z]=roads[12].pts[0]
+ for(const online of [true,false]){
+  const {edges}=createNetwork(roads,blocked,online)
+  const incoming=edges.filter(e=>e.to.x===x&&e.to.z===z)
+  assert.equal(incoming.length,1)
+  const [e]=incoming
+  assert.equal(e.drive,null)
+  assert.notEqual(e.walk,null)
+  assert.notEqual(e.reverse.walk,null)
+  assert.ok(e.from.z>z)
+ }
 })
 
 test('El volante gira en el sentido de la marcha, con freno y velocidad limitada',()=>{

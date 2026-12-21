@@ -7,7 +7,8 @@ export function makeRelief(sample){
   return a<b?lo*(1-b)+value(u,v+size)*(b-a)+hi*a:lo*(1-a)+value(u+size,v)*(a-b)+hi*b
  }
  function fine(u,v){
-  if(u< -260||u>=-95||v< -1180||v>=-920)return false
+  const lorca=u>=80&&u<115&&v>=-1195&&v< -1115
+  if(!lorca&&(u< -260||u>=-95||v< -1180||v>=-920))return false
   const key=u*10000+v
   if(tiles.has(key))return tiles.get(key)
   for(let x=u;x<=u+5;x++)for(let z=v;z<=v+5;z++){
@@ -35,7 +36,8 @@ export function makeRelief(sample){
  // edge samples to the midpoint of the original diagonal preserves both
  // coarse triangles exactly, with no T junctions along the shared edge.
  function reliefCell(x,z,id,indices){
-  if(x< -265||x> -95||z< -1185||z> -920)return false
+  const lorca=x>=75&&x<=115&&z>=-1200&&z<=-1115
+  if(!lorca&&(x< -265||x> -95||z< -1185||z> -920))return false
   if(fine(x,z)){
    for(let i=x;i<x+5;i++)for(let j=z;j<z+5;j++){
     const a=id(i,j),b=id(i+1,j+1)

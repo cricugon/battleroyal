@@ -6,6 +6,7 @@ import eaves from './terrain/eaves.json'
 import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
 import {houseShell} from './shared/houseShell.js'
+import {lorcaFront} from './lorca.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
@@ -323,6 +324,7 @@ export function buildings(scene){
  }
  lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
+ if(lorcaFront(i,j,f,L,H,a-y,b-y,tile))continue
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
  box(0,H-.027,.121,len+.08,.055,.266,tint(tile,.66),true)
  lod(1);if(!ind)tileLip(f,len,H,tile,hc,part==='gable'?prng(i):undefined)
@@ -403,7 +405,8 @@ export function buildings(scene){
  if(l>long){long=l;dx=(X-x)/l;dz=(Z-z)/l}
  }
  for(let tri of tiles){
- face(tri,tile,ind?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
+ if(i===26&&tri===tiles.at(-1))face(tri,0xd6ac91,'rock',tri.flatMap(([x,y,z])=>[(x*.89-z*.46)/2.86,y/2.86]))
+ else face(tri,i===21?0xcbbba1:tile,ind||i===21?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
  }
  lod(0)
  if(!hc&&rand()<.74&&area>40){

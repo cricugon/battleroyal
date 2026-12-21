@@ -9,6 +9,7 @@ import {library} from './library.js'
 import {arena} from './arena.js'
 import {fairground} from './fair.js'
 import {mayorCourt} from './mayor.js'
+import {lorcaLamp,lorcaStreet} from './lorca.js'
 import {pool} from './pool.js'
 import {highway} from './highway.js'
 import {plant,grove} from './foliage.js'
@@ -49,7 +50,7 @@ export function scenery(scene){
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
  // The road lamps are fixed so an edit to a house cannot move a pole
  // or leave a stale collision on the server.
- for(const [x,z] of streetLamps){chunk(x,z);lamp(x,z)}
+ for(const [x,z,kind] of streetLamps){chunk(x,z);if(kind==='poste')lorcaLamp(x,z);else lamp(x,z)}
  for(let r of roads){
  if(r.type!=='residential')continue
  let holes=14,wire=7
@@ -76,6 +77,6 @@ export function scenery(scene){
  }
  }
  }
- cubillico();busStop();mayorCourt()
+ cubillico();busStop();mayorCourt();lorcaStreet()
  flush(scene);grove(scene);flush(scene)
 }

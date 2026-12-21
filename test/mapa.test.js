@@ -151,6 +151,36 @@ test('Vera Cruz deja libre el giro hacia Mayor y cierra los dos huecos entre fac
  }
 })
 
+test('Federico García Lorca conserva el eje transitable, la acera y la pendiente hacia el número 1',()=>{
+ const via=map.roads[12].pts
+ walk(via)
+ walk([[99.31,-1178.74],[95.82,-1155],[94.94,-1148.91],[91.43,-1140.32]])
+ for(const [x,z] of via.slice(0,5)){
+  assert.ok(Math.abs(map.ground(x-1.4,z)-map.ground(x+1.4,z))<.09)
+ }
+ assert.ok(map.ground(...via[0])+1.5<map.ground(...via[4]))
+ for(const id of ['lorca','verja','cancela']){
+  const {x,z}=map.viewpoint(id,'frente')
+  assert.deepEqual(map.freePosition(x,z),[x,z])
+ }
+})
+
+test('La cancela transversal, el portón rojo y los dos frentes del 5 cierran sus parcelas',()=>{
+ const rows=JSON.parse(readFileSync(new URL('../geo/fences.json',import.meta.url),'utf8'))
+ const fixtures=rows.filter(q=>q.lorca)
+ for(const name of ['cancel','corral','celosia','patio','seto','reja','cochera','anexo'])assert.ok(fixtures.some(q=>q.lorca===name))
+ for(const {pts:[[x,z],[a,b]]} of fixtures){
+  for(let i=0;i<=24;i++)assert.ok(map.blocked(x+(a-x)*i/24,z+(b-z)*i/24,.052))
+ }
+ const p={x:101.11,z:-1177.43},y=map.floorY(p)
+ const hit=map.rayLimit(p.x,y+1.55,p.z,0,0,-1,8)
+ assert.ok(hit>2.1&&hit<2.6)
+ assert.equal(map.rayLimit(p.x,y+2.55,p.z,0,0,-1,8),8)
+ map.moveStep(p,0,-6)
+ assert.ok(p.z> -1179.6&&p.z< -1179.1)
+ for(const [x,z] of [[97.26,-1169],[94.34,-1149],[102.28,-1160.17],[103.54,-1179.54]])assert.ok(map.blocked(x,z))
+})
+
 test('La subida de Mayor, los dos accesos al puente y Travesía hasta Huertas se recorren de ida y vuelta',()=>{
  const via=i=>map.roads[i].pts
  walk([...via(45),...via(74).slice(1),...via(75).slice(1)])

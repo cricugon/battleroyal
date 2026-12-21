@@ -5,6 +5,7 @@ import {dist,meshHeight,barrier,prng} from './world.js'
 import {cypress} from './cypress.js'
 import {shade} from './surfaces.js'
 import {veraCruzGate} from './veraCruz.js'
+import {lorcaFence} from './lorca.js'
 const iron=0x323331
 function skins(){
  addTex('cinder',512,512,(g,w,h)=>{
@@ -138,6 +139,7 @@ function fence(a,b,q,seed){
  chunk((X+x)/2,(Z+z)/2,4)
  barrier(a,b,thick,vaultProfile(q))
  if(q.veraCruz)return veraCruzGate(f,len,base,h,c)
+ if(q.lorca&&lorcaFence(q,f,len,base))return
  if(q.welded)return buildingSite(f,len,base,h)
  if(k==='gate'){
   let floor=.5*(base(-len/2)+base(len/2))
@@ -149,7 +151,7 @@ function fence(a,b,q,seed){
  const backing=q.baseColor??(mesh||rail?(q.base==='brick'?0xb86c43:q.base==='white'?0xf1eddd:q.base==='stone'?0xbba889:0xc2b7a7):c)
  let skin=q.base==='brick'?'lightBrick':q.base==='white'?'plaster':q.base==='stone'||k==='stone'||k==='low'?'rock':q.blocks?'cinder':seed%4===0?'plaster':'old'
  let tile=skin==='lightBrick'?1.67:skin==='rock'?2.86:skin==='cinder'?1.66:3.34
- const count=Math.ceil(len/(rail?2.36:mesh?2.871:1.648)),step=len/count
+ const count=q.lorca==='reja'?2:Math.ceil(len/(rail?2.36:mesh?2.871:1.648)),step=len/count
  if(q.hedge){
   const clipped=q.hedge<3,n=Math.ceil(len/(clipped?1.18:1.83))
   for(let i=0;i<n;i++){

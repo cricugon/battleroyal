@@ -31,6 +31,12 @@ const real={
 const finish=(paint,soc,mat,wood,wall='plaster')=>({paint,soc,mat,wood,wall})
 const twoTone=(paint,soc,mat,wood)=>finish(paint,soc,null,wood,{soc,mat})
 const observed={
+ // Federico García Lorca. La vivienda del fondo queda bajo la acera.
+ 21:finish(0xe4cfae,0xd4ad85,'stone',0x69412c),
+ 22:finish(0xdcae9e,0xb89580,'plaster',0x776451),
+ 23:finish(0xf3f1eb,0xb99772,'rock',0x8c2631),
+ 26:finish(0xfaf8ef,0xd4a37a,'rock',0x44332a),
+ 29:twoTone(0xca8053,0xd8ad86,'rock',0x594032),
  // Vera-Cruz, desde la esquina con Mayor hasta la curva
  245:finish(0xf1dfbf,0xb7a58d,'stone',0x594032),
  372:finish(0xf4eee2,0xb9a893,'rock',0x4a673c),
@@ -86,6 +92,10 @@ const observed={
  159:finish(0xf5ecdf,0xb06e54,'plaster',0x53372a,'old'),
  213:finish(0xe8ae98,0xd5b391,'plaster',0x633e30),
  148:twoTone(0xf3e3bc,0xd6c3a4,'old',0x86583c)
+}
+// Mantener la secuencia de acabados al sustituir aleros automáticos.
+export function skipFinish(n){
+ for(let i=0;i<n;i++)r()
 }
 export function housing(i,h){
  let d=real[i],q=tones[i],t=roofs[i],n=d?.[4]||h.levels;

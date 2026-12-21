@@ -19,6 +19,16 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 | [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
 | [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
 
+### Calle Federico García Lorca
+
+Se puede recorrer desde Huertas hasta la cancela del número 1, con el colegio y la biblioteca a la izquierda al ir hacia el norte. Las capturas de febrero de 2025 y la ortofoto del PNOA sirvieron para situar las puertas y aceras. Las alturas y la pendiente entre la calzada y las parcelas son aproximadas.
+
+| Vista directa en individual | Qué comprobar |
+|---|---|
+| [Fondo del número 1](/individual.html?vista=cancela) | La rejilla cruza el asfalto antes de la cancela negra. A la izquierda hay una malla sobre el huerto y al otro lado queda el muro de la nave. |
+| [Casa de la celosía](/individual.html?vista=verja) | La cancela marrón, el buzón y el porche quedan detrás de la acera de baldosas rojas y blancas. |
+| [Curva del número 5](/individual.html?vista=lorca) | Bajante, hastial de piedra, seto y tapia con la papelera azul. [Mira a la izquierda](/individual.html?vista=lorca&lado=izq) para ver el portón rojo. |
+
 ### De Mayor a Zapateros y Vera Cruz
 
 Las dos vistas parten de las coordenadas y los rumbos de las capturas de febrero de 2025. Las alturas de las medianeras, el ancho de las aceras y la posición de los árboles se han estimado sobre las huellas existentes.
@@ -55,7 +65,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras dieciséis vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras diecinueve vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

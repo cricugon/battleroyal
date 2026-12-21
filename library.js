@@ -1,5 +1,5 @@
 import {garden,axis,gardenY as Y} from './libraryGround.js'
-import {ground,houses,solid,prng} from './world.js'
+import {ground,houses,solid,prng,meshHeight} from './world.js'
 import {frame,face,tube,chunk,addTex,materials,grain,blob,tint} from './geometry.js'
 
 const {cos,sin,PI,hypot}=Math, TAU=2*PI, ink=0x202327,cream=0xfff8ec,wine=0x8c3640
@@ -123,12 +123,12 @@ function libraryWall(a,b,top,mode='',base=21.04){
  const {plane,box,rod,l,pt}=between(a,b,base)
  const h=top-base
  plane(l/2,(h-3.1)/2,0,l,h+3.1,cream,'plaster',3.3)
- if(mode!=='school'&&mode!=='rear'){
+ if(mode!=='school'&&mode!=='rear'&&mode!=='north'){
    plane(l/2,-.92,.025,l,3.8,wine,'plaster',2)
    box(l/2,.991,.031,l,.043,.072,0x762c34)
  }
  box(l/2,h-.075,.052,l+.07,.142,.156,cream)
- box(l/2,h+.012,.125,l+.13,.088,.265,0xb46048)
+ box(l/2,h+.012,.125,l+.13,.088,.265,mode==='rear'&&l>8?0xb9a590:0xb46048)
  if(mode==='tower'){
    for(let q of [.17,l-.17])box(q,h/2,.042,.334,h,.085,wine)
  }
@@ -150,7 +150,34 @@ function libraryWall(a,b,top,mode='',base=21.04){
  if(mode==='tower')bay(l/2,1.68,Math.min(h-2,4.38),false,true)
  if(mode==='annex')bay(l/2,1.92)
  if(mode==='school')bay(l-2.6,1.62,1.24)
- if(mode==='rear')for(let x=2.1;x<l-1.6;x+=4.2)bay(x,1.46,1.19,false,h<3.1)
+ if(mode==='rear'){
+   // El frente de García Lorca da a la tapia, no a las ventanas del jardín.
+   const y=u=>{const [x,,z]=pt(u,0,0);return meshHeight(x,z)-base}
+   if(l<8){
+     plane(l/2,h-1.79,.019,l,3.54,0xe89a70,'lightBrick',1.64)
+     box(l/2,.287,.031,l,.77,.071,0xeee3d6)
+     const v=y(1.86)+.066
+     plane(1.86,v+1.12,.071,1.62,2.24,0x714338,'sheetMetal',1.89)
+     box(1.86,v+1.12,.082,.033,2.24,.037,ink)
+     box(1.93,v+.99,.105,.132,.029,.067,0xc0ad91)
+     plane(4.05,v+1.609,.062,1.25,1.37,0xaaa79c,'glass')
+     plane(4.05,v+2.068,.078,1.25,.466,0xada692,'shutter')
+     for(const a of [.94,1.64,2.29])box(4.05,v+a,.127,1.31,.04,.055,ink)
+     for(let i=0;i<10;i++)box(3.43+i*.137,v+1.61,.156,.023,1.4,.033,ink)
+     rod(.16,-.5,.105,.16,h,.105,.061,0x737572)
+     rod(0,h-.05,.246,l,h-.05,.246,.075,0x777777)
+   }else{
+     const u=l*.51,v=y(u)
+     plane(l/2,h-1.76,.014,l,3.43,0xf5edeb,'plaster',3.3)
+     box(u,v+.83,.094,.134,.436,.152,0x484644)
+     rod(u,v+.53,.28,u,v+1.15,.28,.141,0x126bb5,10,.222)
+     rod(u,v+1.138,.28,u,v+1.188,.28,.237,0x21232a,10)
+     rod(u,v+1.235,.227,u,v+1.277,.227,.232,0x2684d0,10)
+     for(const s of [-1,1])rod(u+s*.194,v+1.12,.247,u+s*.194,v+1.255,.247,.022,0x627674,5)
+     box(l-.47,y(l-.47)+.65,.03,.484,.608,.072,0x6a6661)
+     plane(l-.47,y(l-.47)+.65,.079,.394,.508,0xc8bcac)
+   }
+ }
  if(mode==='front'){
    for(let u of [1.73,5.19,12.76,16.3])bay(u,1.91)
    for(let u of [8.78,18.48])bay(u,1.24,.037,true)
@@ -186,12 +213,14 @@ function building(){
  libraryWall(w[0],w[2],27.58)
  libraryWall(w[2],w[3],27.58,'tower')
  libraryWall(w[3],f,27.58)
- libraryWall(f,w[0],27.58,'rear',24.23)
+ libraryWall(f,w[0],27.58,'north',24.23)
  roof([w[2],w[3],f,w[0]],27.58,[79.22,28.76,-1127.61],[86.64,28.76,-1130.26])
  libraryWall(w[4],w[5],24.79,'front')
- libraryWall(e,f,27.62,'rear',24.67)
- const edge1=[f[0],27.7,f[1]],edge2=[e[0],27.7,e[1]],l=[w[4][0],24.88,w[4][1]],r=[w[5][0],24.88,w[5][1]]
- face([l,r,edge2,edge1],0xcb7053,'tile',[0,0,9,0,9,5,0,5])
+ libraryWall(e,f,26.84,'rear',24.67)
+ const edge1=[f[0],26.90,f[1]],edge2=[e[0],26.90,e[1]],l=[w[4][0],24.88,w[4][1]],r=[w[5][0],24.88,w[5][1]]
+ const ridge1=[86.96,27.58,-1127.24],ridge2=[93.42,27.38,-1109.64]
+ face([l,r,ridge2,ridge1],0xcb7053,'tile',[0,0,9,0,9,3.5,0,3.5])
+ face([ridge1,ridge2,edge2,edge1],0xcb7053,'tile',[0,0,9,0,9,1.47,0,1.47])
  libraryWall(w[5],w[6],27.38)
  libraryWall(w[6],w[7],27.38,'tower',21.5)
  libraryWall(w[7],w[8],27.38,'tower',21.98)
