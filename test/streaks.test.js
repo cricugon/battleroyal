@@ -17,7 +17,7 @@ function duel(teams=true){
  function kill(n,owner=a,target=c){
   for(let i=0;i<n;i++){
    teleport(target)
-   assert.ok(m.damage(target,owner,'pistol'))
+   assert.ok(m.damage(target,owner,'sniper'))
    assert.ok(target.dead)
   }
  }

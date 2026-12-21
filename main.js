@@ -25,7 +25,7 @@ import {integrate} from './shared/motion.js'
 import {advanceVault,vaultPose} from './shared/vault.js'
 import {moveStep} from './shared/physics.js'
 import {inBounds} from './shared/perimeter.js'
-import {ITEMS,REACH,distance} from './shared/catalog.js'
+import {ITEMS,REACH,distance,EYE_HEIGHT} from './shared/catalog.js'
 import {decodeAvatar} from './shared/avatar.js'
 
 const touch=matchMedia('(pointer:coarse)').matches,canvas=by('game')
@@ -492,6 +492,7 @@ export async function game(socket,duel){
   report(by('feed'),v,me.id)
  })
  socket.on('wound',v=>{
+  if(!v.damage&&v.absorbed)return message('Chaleco · −'+v.absorbed+' de protección')
   by('blood').animate([{opacity:1},{opacity:0}],{duration:790})
   if(v.damage<100)message((v.weapon==='vehicle'?'Atropello de ':v.weapon==='dogs'?'Mordisco · Perros de ':'Te ha alcanzado ')+v.by+' · −'+v.damage)
  })
@@ -508,7 +509,10 @@ export async function game(socket,duel){
   if(v.id===me.id){
    if(active())bang()
    kick=1
-   if(v.hit)hit=.24
+   if(v.hit){
+    hit=.24
+    by('hit').classList.toggle('headshot',!!v.headshot)
+   }
   }else{
    ui.radar.shot(v,performance.now())
    if(active())distant(distance(v,p))
@@ -605,7 +609,7 @@ export async function game(socket,duel){
    const car=fleet.cars.find(c=>c.id===view.vehicle)
    core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,car,dt))
    if(mode==='play')carAudio(fleet.cars,view,view.vehicle,clock.now())
-  }else core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,1.62,!view.weapon||scoped,view,pose)
+  }else core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,EYE_HEIGHT,!view.weapon||scoped,view,pose)
   cut.drawn(true)
   return true
  }
@@ -620,7 +624,7 @@ export async function game(socket,duel){
   const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
   const hidden=!me.weapon||scoped||me.dead||!!driving
   if(driving)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,driving,dt))
-  else core.render(dt,phase,walk,kick,progress,aim,sprint,1.69+p.jump,hidden,p,vaultPose(p))
+  else core.render(dt,phase,walk,kick,progress,aim,sprint,EYE_HEIGHT+p.jump,hidden,p,vaultPose(p))
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
   if(active()){
@@ -665,7 +669,7 @@ export async function game(socket,duel){
   ui=attachHUD(p,fleet.cars);status=createStatus()
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   bag=createBag(by('bag'),dispatch,dismiss)
-  core.render(0,0,0,0,0,0,0,1.69,true)
+  core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)
   await frame()
  }catch(e){
   lost('No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.',true)

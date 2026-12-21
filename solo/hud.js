@@ -1,6 +1,8 @@
 import {places,dist} from '../world.js'
 import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
 import {arrow,createMiniMap,parkingIcons} from '../miniMap.js'
+import {ITEMS} from '../shared/catalog.js'
+import {itemIcon} from '../online/bag.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
 const marker=([x,z])=>[590+(x+34)*1.69,510+(z+917)*1.69]
@@ -17,7 +19,7 @@ function compass(p){
  }
  g.globalAlpha=1
 }
-export function attachHUD(player,jump,cars=[]){
+export function attachHUD(player,jump,cars,guns,select){
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
@@ -47,16 +49,38 @@ export function attachHUD(player,jump,cars=[]){
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  }
  const miniMap=createMiniMap(player,82,null,cars)
- let lastYaw,ammo=-1
- by('bars').innerHTML='<i></i>'.repeat(12)
- return {showMap,paint(time,n,reload,kick,aim,sprint,hit,hidden,force=false){
+ const buttons=guns.map(({id},index)=>{
+  const btn=document.createElement('button'),def=ITEMS[id]
+  const damage=def.pellets?def.pellets+'×'+def.damage:def.damage
+  btn.innerHTML='<kbd>'+(index+1)+'</kbd>'+itemIcon(id)+'<span></span><b>'+def.name+'</b><small>Daño '+damage+' · '+def.range+' m'+(def.zoom>=3?' · '+def.zoom+'×':def.auto?' · Auto':'')+'</small>'
+  btn.onclick=()=>select(index)
+  by('weaponList').append(btn)
+  return btn
+ })
+ function showWeapons(){
+  guns.forEach(({id,mag},index)=>{
+   const def=ITEMS[id],btn=buttons[index]
+   btn.setAttribute('aria-pressed',String(player.weapon===id))
+   btn.querySelector('span').textContent=mag+'/'+def.mag
+  })
+ }
+ let lastYaw,ammo=-1,lastGun
+ return {showMap,showWeapons,paint(time,n,reload,kick,aim,sprint,hit,hidden,force=false){
  miniMap(time,force)
  if(force||player.yaw!==lastYaw){compass(player);lastYaw=player.yaw}
+ const def=ITEMS[player.weapon]
+ if(lastGun!==player.weapon){
+  lastGun=player.weapon;ammo=-1
+  by('weaponName').textContent=def.name
+  by('gun').setAttribute('aria-label','Elegir arma · '+def.name)
+  by('number').firstElementChild.outerHTML=itemIcon(lastGun)
+  by('bars').innerHTML='<i></i>'.repeat(def.mag)
+ }
  if(ammo!==n){
  by('ammo').textContent=n;ammo=n
- for(let i=0;i<12;i++)by('bars').children[i].classList.toggle('spent',i>=n)
+ for(let i=0;i<def.mag;i++)by('bars').children[i].classList.toggle('spent',i>=n)
  }
- by('gun').hidden=hidden;by('loadingGun').textContent=reload?'Recargando…':n<=3?'R · Recargar':''
+ by('gun').hidden=hidden;by('loadingGun').textContent=reload?'Recargando…':n<=def.mag*.25?'R · Recargar':''
  by('hit').style.opacity=hit>0?1:0
  by('reticle').style.opacity=hidden||reload?0:1-aim;
  by('reticle').style.transform='translate(-50%,-50%) scale('+(1+kick*.66+sprint*.32)+')'

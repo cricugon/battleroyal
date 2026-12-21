@@ -221,7 +221,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   a.emit('action', {
     type: 'fire',
     yaw: Math.atan2(-dx, -dz),
-    pitch: Math.atan2(target.y + 1.12 - shooter.y - 1.62, Math.hypot(dx, dz))
+    pitch: Math.atan2(target.y - shooter.y, Math.hypot(dx, dz))
   })
   const [shotA, shotB, winner, loser, drops, scoresA, scoresB, feedA, feedB] = await fallen
   assert.deepEqual(feedA, {
@@ -236,6 +236,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(peer(scoresA, q.id), secondProfile)
   assert.deepEqual(shotA, shotB)
   assert.ok(shotA.hit && shotA.kill)
+  assert.ok(shotA.headshot)
   assert.equal(winner.me.weapons[0].mag, pistol.mag - 1)
   assert.equal(loser.me.by, one.user.name)
   assert.equal(loser.me.byTeam, null)

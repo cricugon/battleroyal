@@ -1,4 +1,4 @@
-import {ITEMS} from './shared/catalog.js'
+import {ITEMS,EYE_HEIGHT} from './shared/catalog.js'
 import {updatePlants,cullPlants} from './foliage.js'
 import {underfoot} from './underpass.js';
 import * as T from 'three';
@@ -88,7 +88,7 @@ export function start(createTraffic,solo=false){
   const next=sample(dt,graphics.limit)
   if(next!==ratio){ratio=next;resize()}
  }
- function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=1.69,holstered=false,view=player,vaultPose=null){
+ function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=EYE_HEIGHT,holstered=false,view=player,vaultPose=null){
  let {x,z,yaw,pitch}=view;
  let roll=0,plant=0
  if(vaultPose){
@@ -115,7 +115,8 @@ export function start(createTraffic,solo=false){
   x-=vaultPose.nx*lean;z-=vaultPose.nz*lean
   vaultPose={...vaultPose,distance:vaultPose.distance+lean}
  }
- camera.rotation.set(pitch+kick*.042,yaw,roll,'YXZ');camera.position.set(x,y,z);
+ // Animate recoil on the weapon. The crosshair must follow the shot ray.
+ camera.rotation.set(pitch,yaw,roll,'YXZ');camera.position.set(x,y,z);
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
  environment?.(climate,direct)

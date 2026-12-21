@@ -1,7 +1,8 @@
 import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
-import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance} from '../shared/catalog.js'
-import {floorY,canMove,rayLimit,installObstacles,PLAYER_HEIGHT} from '../shared/physics.js'
+import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced} from '../shared/catalog.js'
+import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
+import {EYE_HEIGHT,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {still,integrate} from '../shared/motion.js'
 import {createCars,nearCar,exitPoint,drive,carBlocks} from '../shared/driving.js'
@@ -41,38 +42,6 @@ function streets(){
   }
  }
  return result
-}
-function hitDistance(o,d,target,radius,height){
- const x=o.x-target.x,z=o.z-target.z,y=o.y-target.y
- const A=d.x*d.x+d.z*d.z,B=x*d.x+z*d.z,C=x*x+z*z-radius*radius
- const det=B*B-A*C
- if(det<0||A<1e-10)return Infinity
- let near=Math.max(.02,(-B-Math.sqrt(det))/A),far=(-B+Math.sqrt(det))/A
- if(Math.abs(d.y)<.00001){if(y<0||y>height)return Infinity}
- else{
-  const lo=-y/d.y,hi=(height-y)/d.y
-  near=Math.max(near,Math.min(lo,hi));far=Math.min(far,Math.max(lo,hi))
- }
- return near<=far?near:Infinity
-}
-// In car space a shot can hit the bodywork or pass through the windows
-// to the driver's seat. Test the roof independently of the bonnet.
-function hitCar(o,d,c,limit){
- const s=Math.sin(c.yaw),v=Math.cos(c.yaw),x=o.x-c.x,z=o.z-c.z
- const origins=[x*v-z*s,o.y-c.y,x*s+z*v],dir=[d.x*v-d.z*s,d.y,d.x*s+d.z*v]
- function box(w,h,l,y){
-  let a=.01,b=limit
-  for(let i=0;i<3;i++){
-   const r=i===0?w:i===1?h:l,q=origins[i]-(i===1?y:0)
-   if(Math.abs(dir[i])<1e-8){if(Math.abs(q)>r)return;continue}
-   const lo=(-r-q)/dir[i],hi=(r-q)/dir[i]
-   a=Math.max(a,Math.min(lo,hi));b=Math.min(b,Math.max(lo,hi))
-   if(a>b)return
-  }
-  limit=a
- }
- box(.92,.43,2.1,.54);box(.78,.055,1.08,1.48)
- return limit
 }
 export class Match{
  constructor({emit=()=>{},tell=()=>{},record=()=>{},history,now=Date.now(),crowd=true}={}){
@@ -159,7 +128,7 @@ export class Match{
   const candidates=armed.length?armed:this.spawns.filter(safe)
   const open=candidates.length?candidates:this.spawns.filter(q=>!this.carAt(q.x,q.z))
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
-  Object.assign(p,start,{hp:100,armor:0,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
+  Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null})
  }
@@ -301,7 +270,7 @@ export class Match{
    p.hp=Math.min(100,p.hp+item.value)
   }else if(item.type==='armor'){
    if(p.armor>=item.value)return this.notice(p,'Ya tienes esa protección o una mejor')
-   p.armor=item.value
+   p.armor=item.value;p.plate=id==='plate'
   }else return
   this.consume(p,id,1);p.lastUse=this.now
   this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
@@ -355,12 +324,13 @@ export class Match{
   const next=()=>p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(p,.84,angle+=2.4)
   for(const w of p.weapons)if(w)this.addLoot(next(),w.id,1,w.mag)
   for(const [id,n] of Object.entries(p.bag))this.addLoot(next(),id,n)
-  if(p.armor>=55)this.addLoot(next(),p.armor===80?'plate':'vest')
-  p.armor=0;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
+  const protection=reinforced(p)?'plate':'vest'
+  if(p.armor===ITEMS[protection].value)this.addLoot(next(),protection)
+  p.armor=0;p.plate=false;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
  }
  runOver(driver,target,amount){
   if(this.players.get(target.id)===target){
-   if(!this.damage(target,driver,'vehicle',driver.life,amount))return
+   if(!this.damage(target,driver,'vehicle',driver.life,{amount}))return
   }else{
    target.hp=Math.max(0,target.hp-amount)
    if(!target.hp)this.traffic.kill(target.id)
@@ -368,14 +338,25 @@ export class Match{
   }
   this.emit('impact',{id:driver.id,x:target.x,z:target.z,damage:amount,dead:target.dead})
  }
- damage(p,attacker,gun,life=attacker.life,impact=0){
+ damage(p,attacker,gun,life=attacker.life,impact){
   if(p.team&&(attacker.team===p.team||!p.connected))return false
   if(p.dead||this.now<p.shieldUntil)return false
-  const bite=gun==='dogs'
-  const damage=gun==='vehicle'?impact:gun==='airstrike'?100:bite?(p.armor?50:100):100-p.armor
-  if(gun!=='vehicle')p.armor=bite&&p.armor>=55?Math.floor(p.armor/2):0
+  let damage,absorbed=0
+  const plate=reinforced(p)
+  if(gun==='vehicle')damage=impact.amount
+  else if(gun==='airstrike'){damage=100;p.armor=0}
+  else if(gun==='dogs'){
+   damage=p.armor?50:100
+   p.armor=Math.floor(p.armor/2)
+  }else{
+   const amount=impact?.amount??ITEMS[gun].damage
+   absorbed=Math.min(p.armor,impact?.torso??amount)
+   p.armor-=absorbed
+   damage=amount-absorbed
+  }
+  p.plate=plate&&p.armor>0
   p.hp=Math.max(0,p.hp-damage)
-  this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun})
+  this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun,...(absorbed&&{absorbed})})
   if(p.hp>0)return true
   if(p.vehicle)this.park(p,true)
   // Keep the body and dropped items on the side reached at impact.
@@ -398,45 +379,50 @@ export class Match{
    victim:p.name,victimId:p.id,victimTeam:p.team??null,weapon:gun})
   return true
  }
- fire(p){
+ fire(p,held=false){
   const w=p.weapons[p.slot]
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
   const g=ITEMS[w.id]
-  p.shieldUntil=0;p.nextShot=this.now+g.interval;w.mag--
-  const o={x:p.x,y:p.y+1.62,z:p.z}
-  const actors=this.traffic?.actors||[]
+  // Carry at most one server tick of rounding through a held burst.
+  // Never bank extra rounds while idle, reloading or disconnected.
+  const due=held&&p.nextShot&&this.now-p.nextShot<=25?p.nextShot:this.now
+  p.shieldUntil=0;p.nextShot=due+g.interval;w.mag--
+  const o={x:p.x,y:p.y+EYE_HEIGHT,z:p.z}
+  const actors=[...this.players.values()].filter(a=>a!==p&&(!p.team||a.team!==p.team&&a.connected))
+  if(this.traffic)actors.push(...this.traffic.actors)
   const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
-  let hit=false,kill=false,mainEnd
-  const targets=new Set()
-  const pellets=w.id==='shotgun'?7:1
-  for(let i=0;i<pellets;i++){
-   const spread=i===0?0:p.input.aim?.033:.064
-   const yaw=p.yaw+spread*Math.cos(i*Math.PI/3),pitch=p.pitch+spread*Math.sin(i*Math.PI/3)
-   const d={x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}
-   let t=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,g.range),target=null
-   for(const c of this.cars){
-    if((c.x-o.x)**2+(c.z-o.z)**2<(t+2.5)**2)t=hitCar(o,d,c,t)
-   }
-   for(const a of [...this.players.values(),...actors]){
-    if(a===p||a.dead||(p.team&&(a.team===p.team||!a.connected)))continue
-    let l=hitDistance(o,d,a,a.car?1.39:a.vehicle?.59:.316,a.car?1.47:a.vehicle?1.42:PLAYER_HEIGHT)
-    if(l<t){t=l;target=a}
-   }
-   if(pack)for(const dog of pack.dogs){
-    const l=hitDistance(o,d,dog,.42,.94)
-    if(l<t){t=l;target=dog}
-   }
+  let hit=false,kill=false,headshot=false,mainEnd
+  const targets=new Map()
+  for(let i=0;i<(g.pellets||1);i++){
+   const d=shotDirection(p.yaw,p.pitch,i,p.input.aim)
+   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,g.range)
+   const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
-   if(target&&!target.car)targets.add(target)
+   if(!target)continue
+   const impact=targets.get(target)||{amount:0,torso:0,head:false}
+   const damage=shotDamage(g,zone,t)
+   impact.amount+=damage
+   if(zone==='torso')impact.torso+=damage
+   if(zone==='head')impact.head=true
+   targets.set(target,impact)
   }
-  for(const q of targets){
+  // Deal a whole cartridge at once so only one wound, death and score
+  // can be awarded per target, even on mixed armoured and exposed hits.
+  for(const [q,impact] of targets){
    if(this.players.get(q.id)===q){
-    if(this.damage(q,p,w.id)){hit=true;kill||=q.dead}
-    else this.notice(p,'Protección de reaparición')
-   }else if(pack?.kill(q)||this.traffic?.kill(q.id))hit=true
+    if(!this.damage(q,p,w.id,p.life,impact)){
+     this.notice(p,'Protección de reaparición')
+     continue
+    }
+    kill||=q.dead
+   }else if(!pack?.kill(q)){
+    q.hp=Math.max(0,q.hp-impact.amount)
+    if(!q.hp)this.traffic.kill(q.id)
+   }
+   hit=true;headshot||=impact.head
   }
   this.traffic?.panic(p.x,p.z)
-  this.emit('shot',{id:p.id,weapon:w.id,...o,...mainEnd,hit,kill})
+  this.emit('shot',{id:p.id,weapon:w.id,...o,...mainEnd,hit,kill,...(headshot&&{headshot})})
  }
  step(dt,now){
   this.now=now
@@ -464,7 +450,7 @@ export class Match{
     }
     p.reloadAt=0
    }
-   if(p.input.firing&&ITEMS[weapon(p)]?.auto)this.fire(p)
+   if(p.input.firing&&ITEMS[weapon(p)]?.auto)this.fire(p,true)
    if(p.connected)active.push(p)
   }
   if(active.length)this.traffic?.step(dt,active)
@@ -477,7 +463,7 @@ export class Match{
    ...(pose&&{vault:round(pose.progress),gap:round(pose.distance),ledge:round(pose.top-p.y)}),
    ...(p.input.aim&&!p.reloadAt&&{aim:1}),
    ...(p.avatarCode&&{avatarCode:p.avatarCode}),...(includeAvatar&&p.avatar&&{avatar:p.avatar}),
-   jump:round(p.jump),armor:p.armor,dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
+   jump:round(p.jump),armor:p.armor,...(p.plate&&{plate:true}),dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
  }
  privateState(p,includeAvatar=false){
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons:p.weapons,bag:p.bag,

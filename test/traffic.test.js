@@ -109,6 +109,22 @@ test('El cliente interpola sin sobrepasar el último paquete y descarta datos in
   assert.ok(view.agents.every(a=>!a.group.visible&&!a.shadow.visible))
 })
 
+test('La mira permite ver un peatón lejano sin animar a los que están detrás de la cámara',()=>{
+  const c=createCrowd(),view=online({scene:new Scene(),ground})
+  const frame=c.snapshot(),walker=view.agents.find(a=>!a.car)
+  const {x,z}=readMotion(frame,walker.id)
+  view.sync(frame)
+  const camera={x,z:z+200,yaw:0,weapon:'pistol',zoom:1.4}
+  view.update(dt,camera)
+  assert.equal(walker.group.visible,false)
+  camera.weapon='sniper';camera.zoom=5
+  view.update(dt,camera)
+  assert.equal(walker.group.visible,true)
+  camera.yaw=Math.PI
+  view.update(dt,camera)
+  assert.equal(walker.group.visible,false)
+})
+
 test('El modo individual aplica el desnivel del suelo y conserva las reacciones de los peatones',()=>{
   const slope=(x,z)=>.075*x-.035*z
   const view=solo({scene:new Scene(),ground:slope,roads,blocked,spawn})

@@ -280,8 +280,8 @@ function animate(a,dt,p,time,replaying,focus){
  }
  a.carry.visible=!t.dead
  a.uniform.visible=!t.armor&&!t.avatarCode
- a.light.visible=t.armor>0&&!reinforced(t.armor)
- a.heavy.visible=reinforced(t.armor)
+ a.light.visible=t.armor>0&&!reinforced(t)
+ a.heavy.visible=reinforced(t)
  a.shield.visible=t.shield>0&&!t.dead
  a.shadow.visible=distance<42&&a.y-ground(x,z)<.36
  if(a.shadow.visible){

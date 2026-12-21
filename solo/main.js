@@ -6,11 +6,13 @@ import * as T from 'three';
 import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from '../world.js';
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
+import {ITEMS} from '../shared/catalog.js'
+import {EYE_HEIGHT,shotDirection,traceShot,shotDamage} from '../shared/ballistics.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
 import {setupSound,syncSoundIcon} from '../soundSettings.js'
-import {solids} from '../geometry.js';
+import {installObstacles,rayLimit} from '../shared/physics.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,stopCarAudio} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar} from '../shared/driving.js'
@@ -33,6 +35,7 @@ async function game(){
  await sleepFrame();await sleepFrame();
  await Promise.all([texturesReady(),actorsReady()])
  const core=start(options=>createTraffic({...options,cars}),true),{camera,renderer,player:p,traffic,spawn,scene}=core;
+ installObstacles({movement:false})
  const vehicles=createCarView(scene,ground),dash=carHud(toggleCar)
  const audible=cars.concat(traffic.agents.filter(a=>a.car))
  let clock=Date.now()-performance.now()
@@ -51,13 +54,26 @@ async function game(){
  }
  const keys=new Set()
  let mode='initial',running=false,wasPlaying=false,lockFallback=false,locked=false,didRun=false
- let bullets=12,reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,elevation=0,vy=0,speedX=0,speedZ=0,lastShot=-1000,trigger=false,ads=false,hidden=false,time=0,nextStep=0
+ const guns=['pistol','smg','rifle','marksman','shotgun','sniper'].map(id=>({id,mag:ITEMS[id].mag}))
+ let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,elevation=0,vy=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
  let jx=0,jy=0
- const ui=attachHUD(p,jumpTo,cars)
+ const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
- function controls(){tip(isTouch?'Desliza para mirar · Pulsa ◎ para disparar':lockFallback?'Arrastra para mirar · Clic para disparar · Esc para pausar':'WASD  Moverse    ·    Mayús  Correr    ·    Clic  Disparar    ·    Esc  Pausa')}
+ function controls(){tip(isTouch?'Desliza para mirar · Pulsa ◎ para disparar · Toca el arma para cambiar':lockFallback?'Arrastra para mirar · Clic para disparar · I para elegir arma':'WASD  Moverse    ·    Clic  Disparar    ·    I  Armas    ·    Esc  Pausa')}
+ function selectWeapon(index){
+  if(driving||p.vault||!guns[index])return
+  if(weapon!==guns[index]||hidden){
+   weapon=guns[index];gun=ITEMS[weapon.id];p.weapon=weapon.id
+   reload=kick=aim=0;hidden=ads=trigger=false
+  }
+  if(mode==='armory')play()
+ }
+ function openWeapons(){
+  if(mode==='armory')dismiss()
+  else if(running&&!driving&&!p.vault)overlay('armory')
+ }
  function clear(){
  keys.clear();trigger=ads=false;jx=jy=0;by('joystick').firstElementChild.style.transform=''
  dash.release()
@@ -110,10 +126,11 @@ async function game(){
  function overlay(id){
  running=false;mode=id;clear();quiet();tip();document.body.classList.remove('playing')
  if(document.pointerLockElement)document.exitPointerLock();
- by('hud').hidden=true;by('modal').hidden=false;
- for(let pane of ['pausemenu','mapmenu','about'])by(pane).hidden=pane!==id;
+ by('hud').hidden=true;by('modal').hidden=false;by('optic').hidden=true
+ for(let pane of ['pausemenu','mapmenu','about','armory'])by(pane).hidden=pane!==id;
  by('pausetitle').textContent=wasPlaying?'Pausa':'Controles';by('resume').textContent=wasPlaying?'Continuar':'Jugar'
  if(id==='mapmenu')ui.showMap()
+ if(id==='armory')ui.showWeapons()
  }
  function dismiss(){
  if(mode==='about')overlay('pausemenu')
@@ -132,13 +149,15 @@ async function game(){
  park()
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.jump=0
- speedX=speedZ=vy=elevation=walk=aim=kick=sprint=hit=phase=reload=nextStep=0;bullets=12;hidden=false;lastShot=-1000
+ speedX=speedZ=vy=elevation=walk=aim=kick=sprint=hit=phase=reload=nextStep=nextShot=0
+ for(const w of guns)w.mag=ITEMS[w.id].mag
+ selectWeapon(0)
  for(let b of debris)b.visible=false;
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
  }
  function look(dx,dy){
  if(!running||driving||p.vault||Math.abs(dx)>650||Math.abs(dy)>600)return;
- let v=speedScale()*(1-.47*aim)*(isTouch?2.36:1)
+ let v=speedScale()*(isTouch?2.36:1)/(1+aim*(gun.zoom-1))
  p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
  function full(){
@@ -154,6 +173,7 @@ async function game(){
   if(running)message(off?'Sonido desactivado':'Sonido activado')
  }
  by('begin').onclick=play;by('resume').onclick=play
+ by('gun').onclick=openWeapons
  by('mapbtn').onclick=by('atlas').onclick=()=>overlay('mapmenu')
  by('info').onclick=()=>overlay('about')
  by('pause').onclick=()=>overlay('pausemenu')
@@ -185,6 +205,10 @@ async function game(){
  }
  if(k==='KeyV'){volume();return}
  if(k==='KeyF'){full();return}
+ if(!e.altKey&&!e.ctrlKey&&!e.metaKey){
+  if(k==='KeyI')return openWeapons()
+  if((running||mode==='armory')&&/^Digit[1-6]$/.test(k))return selectWeapon(Number(k.at(-1))-1)
+ }
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
@@ -195,18 +219,31 @@ async function game(){
  if(k==='KeyR')refill()
  if(k==='Space')jump()
  })
+ document.addEventListener('wheel',e=>{
+  if(!running||e.ctrlKey||!e.deltaY)return
+  selectWeapon((guns.indexOf(weapon)+Math.sign(e.deltaY)+guns.length)%guns.length)
+ })
  document.addEventListener('keyup',e=>keys.delete(e.code))
- let dragging=null,mx=0,my=0,dragDist=0
+ let dragging=null,mx=0,my=0,dragDist=0,enterClick=false
  sceneCanvas.addEventListener('pointerdown',e=>{
- if(mode==='initial'){play();return}
+ enterClick=mode==='initial'
+ if(enterClick){play();return}
  if(!running||driving)return;
  if(e.pointerType==='touch'||(!locked&&lockFallback)){
  dragging=e.pointerId;mx=e.clientX;my=e.clientY;dragDist=0;sceneCanvas.setPointerCapture(e.pointerId)
- if(e.button===2)ads=true
- return
  }
+ })
+ // A mouse can fire while its right button is already held down. Pointer
+ // events alone only report the first button and the last release.
+ sceneCanvas.addEventListener('mousedown',e=>{
+ if(enterClick||!running||driving||e.sourceCapabilities?.firesTouchEvents)return
  if(e.button===2)ads=true
- if(e.button===0){trigger=true;shoot()}
+ if(e.button===0&&(locked||ads)){trigger=true;shoot()}
+ })
+ document.addEventListener('mouseup',e=>{
+ if(e.sourceCapabilities?.firesTouchEvents)return
+ if(e.button===0)trigger=false
+ if(e.button===2)ads=false
  })
  document.addEventListener('mousemove',e=>{if(locked)look(e.movementX,e.movementY)})
  document.addEventListener('pointermove',e=>{
@@ -216,9 +253,8 @@ async function game(){
  function release(e){
  if(e.pointerId===dragging){
  dragging=null
- if(dragDist<6&&e.pointerType!=='touch'&&e.button===0&&running)shoot()
+ if(dragDist<6&&!trigger&&!ads&&e.pointerType!=='touch'&&e.button===0&&running&&e.type==='pointerup')shoot()
  }
- if(e.button===0)trigger=false;if(e.button===2)ads=false
  }
  document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
  const pad=by('joystick')
@@ -229,10 +265,11 @@ async function game(){
  }
  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};pad.onpointermove=stick
  pad.onlostpointercapture=()=>{jx=jy=0;pad.firstElementChild.style.transform=''}
- by('trigger').onpointerdown=e=>{trigger=true;shoot()}
+ by('trigger').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);trigger=true;shoot()}
+ by('trigger').onlostpointercapture=()=>{trigger=false}
  by('zoom').onclick=()=>ads=!ads;by('reload').onclick=()=>refill()
  by('jump').onclick=jump
- const ray=new T.Raycaster(),forward=new T.Vector3(),probe=new T.Vector3()
+ const forward=new T.Vector3(),probe=new T.Vector3()
  const debris=Array.from({length:18},()=>{
  let m=new T.Mesh(new T.BoxGeometry(.046,.046,.046),new T.MeshBasicMaterial({color:0xf7cd80}));m.visible=false;m.velocity=new T.Vector3();scene.add(m);return m
  })
@@ -243,45 +280,39 @@ async function game(){
  m.rotation.set(Math.random()*6,Math.random()*6,0)
  m.material.color.setHex(car?0xffbe41:Math.random()>.52?0xffe6c1:0x9e8665);m.life=.241+Math.random()*.247
  }}
- function shoot(){
- if(!running||driving||p.vault||hidden||reload||time-lastShot<.197)return
- if(bullets===0){refill();return}
- lastShot=time;bullets--;kick=1;bang()
- traffic.panic(p.x,p.z)
- camera.getWorldDirection(forward)
- ray.set(camera.position,forward);ray.far=125
- let target=null,nearest=Infinity
- for(let a of [...traffic.agents,...vehicles.agents]){
- if(a.dead||!a.group.visible)continue
- let g=a.group;
- if(ray.ray.distanceSqToPoint(probe.set(a.x,g.position.y+.87,a.z))>(a.car?7:1.55))continue
- let h=ray.intersectObject(g,true)[0]
- if(!h&&!a.car){
- for(let y=.4;y<1.78;y+=.22){
- let radius=y>1.49?.158:.233;
- let contact=ray.ray.intersectSphere(new T.Sphere(new T.Vector3(a.x,g.position.y+y,a.z),radius),new T.Vector3())
- if(contact){h={distance:camera.position.distanceTo(contact)};break}
- }}
- if(h&&h.distance<nearest){nearest=h.distance;target=a}
+ function shoot(held=false){
+  if(!running||driving||p.vault||hidden||reload||time<nextShot)return
+  if(!weapon.mag){refill();return}
+  // Keep the cadence across frame boundaries without accumulating a burst
+  // after a pause or weapon change. Every gun keeps its own magazine.
+  const due=held&&nextShot&&time-nextShot<=.08?nextShot:time
+  nextShot=due+gun.interval/1000
+  weapon.mag--;kick=1;bang()
+  traffic.panic(p.x,p.z)
+  const actors=traffic.agents.filter(a=>!a.dead&&a.group.visible)
+  for(const a of actors)a.y=a.group.position.y
+  const hits=new Map()
+  const o=camera.position
+  let headshot=false
+  for(let i=0;i<(gun.pellets||1);i++){
+   forward.copy(shotDirection(p.yaw,p.pitch,i,ads))
+   const limit=rayLimit(o.x,o.y,o.z,forward.x,forward.y,forward.z,gun.range,false)
+   const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
+   if(target){
+    hits.set(target,(hits.get(target)||0)+shotDamage(gun,zone,distance))
+    if(zone==='head')headshot=true
+   }else if(!i&&distance<gun.range)impact(probe.copy(o).addScaledVector(forward,distance),distance<limit)
+  }
+  for(const [target,damage] of hits){
+   target.hp=Math.max(0,target.hp-damage)
+   if(!target.hp)traffic.kill(target)
+  }
+  if(hits.size){
+   hit=.195
+   by('hit').classList.toggle('headshot',headshot)
+  }
  }
- let max=Math.min(nearest,125)
- for(let s=.38;s<max;s+=.35){
- ray.ray.at(s,probe);if(probe.y<underfoot(p,probe.x,probe.z)){max=s;target=null;break}
- }
- ray.far=max
- let blocks=[]
- for(let obj of solids){
- if(!obj.visible)continue;
- let ball=obj.geometry.boundingSphere
- if(ray.ray.intersectsSphere(ball)&&ball.center.distanceTo(camera.position)-ball.radius<max)blocks.push(obj)
- }
- let wall=ray.intersectObjects(blocks,false)[0]
- if(wall&&wall.distance<max){max=wall.distance;target=null}
- if(target&&!target.car){if(traffic.kill(target))hit=.195}
- else if(max<125)impact(ray.ray.at(max,new T.Vector3()),!!target?.car)
- if(!bullets)setTimeout(()=>{if(running&&!bullets&&!hidden)refill()},337)
- }
- function refill(){if(!driving&&!hidden&&!reload&&bullets<12){reload=.001;mag()}}
+ function refill(){if(!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag){reload=.001;mag()}}
  function occupied(x,z){
  if(!p.tunnel&&carBlocks(cars,x,z))return true
  for(let a of traffic.agents){
@@ -350,9 +381,11 @@ async function game(){
  function draw(dt,force=false){
  vehicles.update(cars,p,dt,p.vehicle)
  dash.paint(driving,running&&!driving&&!elevation&&!vy&&nearCar(cars,p))
+ const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
+ by('optic').hidden=!scoped
  if(driving)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving,dt))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,1.69+elevation,hidden,p,vaultPose(p))
- ui.paint(performance.now(),bullets,reload,kick,aim,sprint,hit,hidden||!!driving,force)
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,EYE_HEIGHT+elevation,hidden||scoped,p,vaultPose(p))
+ ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,hidden||!!driving,force)
  }
  setupSound(by('soundSettings'))
  setupGraphics(by('graphics'),()=>{
@@ -374,11 +407,12 @@ async function game(){
  steps++
  let sub=Math.ceil(dt/.029)
  // Step collisions as before, but animate the models only once per frame.
+ p.zoom=1+aim*(gun.zoom-1)
  for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p,i===sub-1?dt:null)}
  hit-=dt;kick=Math.max(0,kick-dt*4.86)
- if(reload>0){reload+=dt/1.4;if(reload>=1){bullets=12;reload=0}}
- else if(!bullets&&time-lastShot>.36)refill()
- if(trigger)shoot()
+ if(reload>0){reload+=dt*1000/gun.reload;if(reload>=1){weapon.mag=gun.mag;reload=0}}
+ else if(!weapon.mag&&time>=nextShot)refill()
+ if(trigger&&gun.auto)shoot(true)
  for(let m of debris)if(m.visible){
  m.velocity.y-=9.8*dt;m.position.addScaledVector(m.velocity,dt);m.life-=dt;m.scale.setScalar(m.life*2.7);if(m.life<=0)m.visible=false
  }
@@ -403,6 +437,6 @@ async function game(){
  }
  requestAnimationFrame(idle)
  window.ready=true
- if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets,mode,locked,steps,hit,reload,hidden,kick,avg})}
+ if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked,steps,hit,reload,hidden,kick,avg})}
 }
 game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})

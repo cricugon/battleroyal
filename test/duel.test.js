@@ -181,10 +181,11 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
     next(enemy, 'state', s => s.me.dead),
     ...group.map(player => next(player, 'feed', e => e.killer === killer.name))
   ])
-  shooter.socket.emit('action', { type: 'fire', yaw: 0, pitch: -.19 })
+  shooter.socket.emit('action', { type: 'fire', yaw: 0, pitch: Math.atan2(target.y-attacker.y,3.5) })
   const [score, shot, fallen, ...feeds] = await point
   assert.equal(shot.id, killer.id)
   assert.equal(shot.kill, true)
+  assert.equal(shot.headshot, true)
   assert.equal(friend.hp, 100)
   assert.equal(score[victim.team], 0)
   for (const feed of feeds) assert.deepEqual(feed, {

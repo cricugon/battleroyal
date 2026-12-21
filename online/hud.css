@@ -34,11 +34,8 @@
 #feed .presence{font-size:.92em;background:#091620bf}
 @keyframes report{0%,100%{opacity:0}4%,88%{opacity:1}}
 #warn{position:absolute;left:50%;transform:translateX(-50%);top:28%;padding:.49em .88em;border-radius:4px;border:1px solid #ff7474;color:white;background:#871928de;font:18px Cond;letter-spacing:.07em;text-transform:uppercase}
-#blood,#optic,#fallen{position:absolute;inset:0;pointer-events:none}
+#blood,#fallen{position:absolute;inset:0;pointer-events:none}
 #blood{opacity:0;background:radial-gradient(ellipse at center,transparent 39%,#c908168c 85%,#86000c)}
-#optic{display:grid;place-items:center;overflow:hidden}
-#optic>div{height:88vmin;aspect-ratio:1;border-radius:50%;border:5px solid #080c0f;box-shadow:0 0 0 130vmax #030608f7,inset 0 0 22px 10px #000b;background:radial-gradient(circle,#fe4c3b 2px,#111 2px 3px,transparent 3px),linear-gradient(to right,#121518 50%,transparent 50%) center/1px 100% no-repeat,linear-gradient(#121518 50%,transparent 50%) center/100% 1px no-repeat;display:grid;place-items:center}
-#optic>div:after{content:'';height:29%;width:29%;background:repeating-linear-gradient(#121518 0 2px,transparent 2px 10%) center/10px 100% no-repeat,repeating-linear-gradient(90deg,#121518 0 2px,transparent 2px 10%) center/100% 10px no-repeat}
 #fallen{background:linear-gradient(#2c0712aa,#091119da);display:flex;align-items:center;justify-content:center;flex-direction:column;backdrop-filter:grayscale(.76);text-align:center;gap:12px}
 #fallen .tag{font:italic clamp(40px,7vw,98px)/.97 Heavy;color:#ff7060;letter-spacing:.025em}
 #who{font:clamp(22px,3vw,34px)/1.2 Cond;max-width:94vw;overflow-wrap:anywhere}
@@ -201,8 +198,6 @@
  #pad #trigger{right:12px}
  #pad #jump{right:27px}
 }
-#optic:not([hidden])~#hud :is(#near,#tip){display:none}
-#optic>div{background:radial-gradient(circle,#fe4c3b 2px,#111 2px 3px,transparent 3px),linear-gradient(#121518,#121518) center/1px 100% no-repeat,linear-gradient(#121518,#121518) center/100% 1px no-repeat}
 #modal,#guide,#lost{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #modal .panel,#guide .panel,#lost .panel{min-width:0;min-height:0}
 @media(max-width:600px){

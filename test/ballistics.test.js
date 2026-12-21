@@ -1,0 +1,124 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Match} from '../dist/match.mjs'
+import {EYE_HEIGHT,ITEMS,load} from '../shared/catalog.js'
+import {shotDamage,traceShot,shotDirection} from '../shared/ballistics.js'
+
+// Keep the line of sight above the roofs for range tests. No physics
+// step is needed between shots unless testing the actual automatic fire.
+function scene(id='pistol',distance=8){
+ const shots=[],wounds=[]
+ const m=new Match({now:5000,crowd:false,
+  emit:(event,v)=>{if(event==='shot')shots.push(v)},
+  tell:(p,event,v)=>{if(event==='wound')wounds.push(v)}})
+ const a=m.join({id:'a',name:'Ana'}),b=m.join({id:'b',name:'Bruno'})
+ Object.assign(a,{x:-245,z:-900,y:100,weapons:[{id,mag:ITEMS[id].mag},null]})
+ Object.assign(b,{x:a.x+distance,z:a.z,y:a.y,shieldUntil:0})
+ const fire=(height,extra={})=>{
+  m.now+=ITEMS[id].interval
+  m.action(a,{type:'fire',yaw:-Math.PI/2,pitch:Math.atan2(height-EYE_HEIGHT,distance),...extra})
+  return shots.at(-1)
+ }
+ return {m,a,b,fire,shots,wounds}
+}
+
+test('El servidor distingue cabeza, torso, piernas y pies y no admite daño enviado por el cliente',()=>{
+ for(const [height,damage] of [[1.63,102],[1.2,34],[.51,21],[.08,11]]){
+  const {b,fire,wounds}=scene()
+  const shot=fire(height,{damage:999,zone:'head',weapon:'sniper',headshot:true})
+  assert.equal(shot.hit,true)
+  assert.equal(!!shot.headshot,height===1.63)
+  assert.equal(b.hp,Math.max(0,100-damage))
+  assert.equal(wounds[0].damage,damage)
+  assert.equal(b.dead,height===1.63)
+ }
+})
+
+test('La zona de cabeza es más estrecha que los hombros y respeta la altura del salto',()=>{
+ const origin={x:0,y:EYE_HEIGHT,z:0},d=shotDirection(0,0)
+ const victim={x:.25,y:0,z:-8}
+ assert.equal(traceShot(origin,d,20,[victim],[]).target,null)
+ victim.y=.4
+ assert.equal(traceShot(origin,d,20,[victim],[]).zone,'torso')
+ assert.equal(traceShot(origin,d,6,[victim],[]).target,null)
+})
+
+test('Las seis armas pierden potencia con la distancia y dejan de impactar fuera de alcance',()=>{
+ for(const [id,g] of Object.entries(ITEMS)){
+  if(g.type!=='weapon')continue
+  assert.equal(shotDamage(g,'torso',g.effective),g.damage)
+  assert.ok(shotDamage(g,'torso',g.range)<g.damage)
+  assert.equal(shotDamage(g,'head',g.range+.001),0)
+  const outside=scene(id,g.range+2)
+  assert.equal(outside.fire(1.2).hit,false,id)
+  assert.equal(outside.b.hp,100)
+  const inside=scene(id,g.range-2)
+  assert.equal(inside.fire(1.2).hit,true,id)
+  assert.ok(inside.b.hp>100-g.damage&&inside.b.hp<100,id)
+ }
+ assert.equal(scene('pistol',150).fire(1.62).hit,false)
+ assert.equal(scene('sniper',150).fire(1.2).kill,true)
+ assert.equal(scene('smg').fire(1.62).kill,false)
+})
+
+test('El blindaje protege solo el torso y conserva su tipo y peso hasta agotarse',()=>{
+ const {m,b,fire,wounds}=scene()
+ b.bag.plate=1
+ m.action(b,{type:'use',item:'plate'})
+ fire(1.2)
+ assert.equal(b.hp,100)
+ assert.equal(wounds[0].absorbed,34)
+ assert.equal(b.armor,46)
+ assert.equal(m.publicState(b).plate,true)
+ assert.equal(load(b),ITEMS.plate.weight)
+ fire(.08)
+ assert.equal(b.hp,89)
+ assert.equal(b.armor,46)
+ fire(1.2)
+ fire(1.2)
+ assert.equal(b.hp,67)
+ assert.equal(b.armor,0)
+ assert.equal(load(b),0)
+ assert.ok(!m.publicState(b).plate)
+ const full=scene()
+ full.b.armor=80
+ assert.equal(full.fire(1.64).kill,true)
+})
+
+test('El cartucho suma solo los perdigones que impactan y produce una sola herida',()=>{
+ const close=scene('shotgun',5),far=scene('shotgun',24)
+ assert.equal(close.fire(1.2).kill,true)
+ assert.equal(close.a.kills,1)
+ assert.equal(close.wounds.length,1)
+ assert.equal(close.wounds[0].damage,119)
+ assert.equal(far.fire(1.2).kill,false)
+ assert.ok(far.b.hp>80&&far.b.hp<100)
+})
+
+test('Se respeta la cadencia media del subfusil y el fusil incluso con pasos de 25 ms',()=>{
+ for(const id of ['smg','rifle']){
+  const {m,a,shots}=scene(id)
+  Object.assign(a,m.spawns[0])
+  const start=m.now
+  for(let i=0;i<=40;i++){
+   m.input(a,{yaw:0,pitch:1,forward:0,right:0,firing:true})
+   m.step(.025,start+i*25)
+  }
+  assert.equal(shots.length,1+Math.floor(1000/ITEMS[id].interval))
+  assert.equal(a.weapons[0].mag,ITEMS[id].mag-shots.length)
+ }
+})
+
+test('Los peatones comparten su salud entre disparos y atropellos y no otorgan bajas',()=>{
+ const {m,a,b,fire}=scene()
+ const pedestrian={x:b.x,y:b.y,z:b.z,id:0,hp:100}
+ b.z+=10
+ m.traffic={actors:[pedestrian],panic(){},kill(id){assert.equal(id,0);pedestrian.dead=true}}
+ assert.ok(fire(1.2).hit)
+ assert.equal(pedestrian.hp,66)
+ m.runOver(a,pedestrian,35)
+ assert.equal(pedestrian.hp,31)
+ assert.ok(fire(1.2).hit)
+ assert.ok(pedestrian.dead)
+ assert.equal(a.kills,0)
+})

@@ -37,9 +37,9 @@ function recoger(m, p, ...args) {
   return id
 }
 
-function disparar(m, a, b) {
+function disparar(m, a, b, height = 1.15) {
   const x = b.x - a.x, z = b.z - a.z
-  const pitch = Math.atan2(b.y + 1.15 - (a.y + 1.62), Math.hypot(x, z))
+  const pitch = Math.atan2(b.y + height - (a.y + 1.62), Math.hypot(x, z))
   m.action(a, { type: 'fire', yaw: Math.atan2(-x, -z), pitch })
 }
 
@@ -157,7 +157,7 @@ test('La eliminación interrumpe el apoyo sin dejar al jugador suspendido ni alt
   m.action(a, { type: 'jump' })
   m.step(.2, m.now + 200)
   assert.ok(a.vault && a.jump > 0)
-  m.damage(a, b, 'pistol')
+  m.damage(a, b, 'sniper')
   assert.ok(a.dead)
   assert.equal(a.vault, null)
   assert.equal(a.jump, 0)
@@ -336,6 +336,9 @@ test('La protección inicial caduca y se pierde al disparar', () => {
   assert.equal(m.publicState(b).shield, SHIELD)
   avanzar(SHIELD)
   disparar(m, a, b)
+  assert.equal(b.hp, 100 - ITEMS.pistol.damage)
+  avanzar(ITEMS.pistol.interval)
+  disparar(m, a, b, 1.62)
   assert.equal(b.dead, true)
 })
 
@@ -347,8 +350,8 @@ test('Un impacto mata solo al primero, deja su botín y reaparece sin equipo', (
   recoger(m, b, 'medkit')
   avanzar(SHIELD)
   m.action(b, { type: 'reload' })
-  disparar(m, a, c)
-  disparar(m, a, c)
+  disparar(m, a, c, 1.62)
+  disparar(m, a, c, 1.62)
   assert.ok(b.dead)
   assert.equal(b.hp, 0)
   assert.equal(c.hp, 100)
@@ -394,15 +397,16 @@ for (const armor of ['vest', 'plate']) {
     assert.equal(m.privateState(b).weight, weight)
     avanzar(SHIELD)
     disparar(m, a, b)
-    assert.equal(b.hp, ITEMS[armor].value)
+    const hp = 100 + ITEMS[armor].value - ITEMS.shotgun.damage * ITEMS.shotgun.pellets
+    assert.equal(b.hp, hp)
     assert.equal(b.armor, 0)
     assert.ok(!b.dead)
     use('bandage')
-    assert.equal(b.hp, Math.min(100, ITEMS[armor].value + ITEMS.bandage.value))
+    assert.equal(b.hp, Math.min(100, hp + ITEMS.bandage.value))
     avanzar(500)
     use('medkit')
     assert.equal(b.hp, 100)
-    assert.equal(b.bag.medkit ?? 0, armor === 'plate' ? 1 : 0)
+    assert.equal(b.bag.medkit ?? 0, 0)
     avanzar(ITEMS.shotgun.interval)
     disparar(m, a, b)
     assert.ok(b.dead)

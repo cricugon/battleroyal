@@ -2,7 +2,57 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Robledo · Albacete | Mundo abierto 3D</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%231a2025'/%3E%3Cpath d='M9 55V22L32 8l23 14v33H37V38H27v17Z' fill='%23ffcb4b'/%3E%3C/svg%3E">
-<style>STYLES</style></head>
+<style>STYLES
+#gun{display:block;min-width:12em;padding:.5em .9em .72em;background:#0d1822ae;border:1px solid #fff4;border-radius:8px}
+body:not(.playing) #gun{pointer-events:none}
+#gun:is(:hover,:active){border-color:var(--accent)}
+#number svg{width:5.7em;margin-right:auto}
+#weaponName{display:flex;align-items:center;gap:12px;font:1.26em Cond;text-transform:uppercase;letter-spacing:.04em}
+#weaponName:after{content:'';margin-left:auto;width:.44em;height:.44em;border:solid var(--accent);border-width:2px 2px 0 0;transform:translateY(.12em) rotate(-45deg)}
+#bars{gap:.15em}
+#loadingGun{bottom:105%;font-size:clamp(11px,.87em,15px);white-space:nowrap}
+#armory{width:570px}
+#weaponList{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+#weaponList button{background:#0d182299;border:1px solid #fff4;border-radius:8px;padding:12px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;text-align:left}
+#weaponList button:is(:hover,[aria-pressed=true]){background:#ffcb4914;border-color:var(--accent);color:var(--accent)}
+#weaponList svg{width:100%;height:34px}
+#weaponList kbd{font:16px Cond;color:var(--accent);border-color:#fff4}
+#weaponList span{font:15px Cond}
+#weaponList b,#weaponList small{grid-column:1/-1}
+#weaponList b{font:20px/1 Cond;text-transform:uppercase}
+#weaponList small{color:#c4d2dd;font:14px/1.1 Barlow}
+@media(max-width:520px),(max-height:520px){
+ #armory{padding:16px}
+ #armory h2{font-size:30px}
+ #armory .close{top:10px;right:10px}
+ #weaponList{gap:7px;margin-top:12px}
+ #weaponList button{padding:9px 7px;gap:5px}
+ #weaponList svg{height:25px}
+ #weaponList b{font-size:16px}
+ #weaponList small,#weaponList span{font-size:12px}
+}
+@media(min-width:520px) and (max-height:520px){
+ #weaponList{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:365px){
+ #weaponList small{font:13px/1.1 Cond}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #gun{bottom:10px;right:max(152px,23vw);font-size:10px}
+ #pad #reload{bottom:16px}
+ #pad #trigger{right:18px;bottom:26px}
+ #pad #zoom,#pad #reload{right:104px}
+ #pad #zoom{bottom:67px}
+ #pad #jump{right:33px;bottom:111px}
+ .playing #tip{display:none}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-height:550px){
+ #pad #reload{bottom:116px}
+ #pad #trigger{bottom:119px}
+ #pad #zoom{bottom:168px}
+ #pad #jump{bottom:203px}
+}
+</style></head>
 <body class="loading">
 <canvas id="game"></canvas>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -16,9 +66,8 @@
 <symbol id="mapicon" viewBox="0 0 24 24"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2Zm6-2v15m6-12v15"/></symbol>
 <symbol id="pinicon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 23C10 20 3.8 13.9 3.8 9A8.2 8.2 0 0 1 20.2 9c0 4.9-6.2 11-8.2 14ZM12 5.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z"/></symbol>
 <symbol id="closeicon" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
-<symbol id="pistol" viewBox="0 0 116 64"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M3 8h6l1-4h5v4h78l1-4h7v4h5v16h-5v4H73l-6 11H47c-6 0-7 4-9 11l-2 9 2 3H12l-2-4 9-27-1-4H7l-4-4Zm46 20-3 8h17l4-8h-9q-3 4 2 7-8-1-6-7ZM11 12v8h2v-8Zm5 0v8h2v-8Zm5 0v8h2v-8Zm5 0v8h2v-8Z"/></symbol>
 </defs></svg>
-<div id="shade"></div>
+<div id="shade"></div><div id="optic" hidden><div></div></div>
 <div id="hud">
 <div class="brand"><svg><use href="#townicon"/></svg><div><h1>ROBLEDO</h1><div class="province">ALBACETE</div></div></div>
 <div id="north"><canvas id="bearing" width="900" height="102"></canvas><i></i></div>
@@ -32,13 +81,13 @@
 <span id="location"><strong><svg><use href="#pinicon"/></svg><span id="street">Plaza Mayor</span></strong>
 <span id="details"><kbd>M</kbd> MAPA <em></em><span id="alt">1032 m</span></span></span>
 </button>
-<div id="gun"><div id="number"><svg><use href="#pistol"/></svg><b id="ammo">12</b><span>/</span><strong>∞</strong></div><div id="bars"></div><span id="loadingGun"></span></div>
+<button id="gun" title="Elegir arma (I)" aria-controls="armory"><span id="weaponName"></span><span id="number"><svg></svg><b id="ammo">12</b><span>/</span><strong>∞</strong></span><span id="bars"></span><span id="loadingGun"></span></button>
 <div id="reticle"><i></i><i></i><i></i><i></i><b></b></div>
 <div id="hit"></div>
 <div id="enter"><button id="begin" class="primary"><svg><use href="#mouseicon"/></svg><span id="call">Clic para jugar</span></button></div>
 <div id="tip"></div><div id="status"></div>
 </div>
-<div id="pad"><div id="joystick"><span></span></div><button id="trigger" aria-label="Disparar">◎</button><button id="zoom">＋</button><button id="reload">R</button><button id="jump" aria-label="Saltar o pasar un muro bajo">↑</button></div>
+<div id="pad"><div id="joystick"><span></span></div><button id="trigger" aria-label="Disparar">◎</button><button id="zoom" aria-label="Apuntar">＋</button><button id="reload" aria-label="Recargar">R</button><button id="jump" aria-label="Saltar o pasar un muro bajo">↑</button></div>
 <div class="overlay" id="modal" hidden>
 <section class="panel" id="pausemenu">
  <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2 id="pausetitle">Pausa</h2>
@@ -47,6 +96,7 @@
  <div><kbd>Ratón</kbd> Mirar</div><div><kbd>Espacio</kbd> Saltar o pasar un muro de frente</div>
  <div><kbd>Clic izq.</kbd> Disparar</div><div><kbd>Clic der.</kbd> Apuntar</div>
  <div><kbd>R</kbd> Recargar</div><div><kbd>H</kbd> Guardar arma</div>
+ <div><kbd>I</kbd> Elegir arma</div><div><kbd>1–6</kbd> o rueda · Cambiar arma</div>
  <div><kbd>C</kbd> Subir o bajar del coche</div><div><kbd>Espacio</kbd> Frenar al conducir</div>
  <div><kbd>M</kbd> Mapa y viaje rápido</div><div><kbd>Esc</kbd> Pausa</div>
  </div>
@@ -57,6 +107,11 @@
  <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
  <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="reset">Reiniciar</button></div>
  <div class="footmenu"><button id="info">Fuentes y créditos</button><a id="download" href="./individual.html" download="Robledo.html">Descargar juego</a></div>
+</section>
+<section class="panel" id="armory" hidden>
+ <div class="tag">INDIVIDUAL</div><h2>Elegir arma</h2>
+ <div id="weaponList"></div>
+ <button class="close" aria-label="Cerrar selector de armas"><svg><use href="#closeicon"/></svg></button>
 </section>
 <section class="panel" id="mapmenu" hidden>
  <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2>Mapa del pueblo</h2>

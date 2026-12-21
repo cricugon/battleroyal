@@ -79,7 +79,7 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Recoger el objeto próximo | E |
 | Inventario, equipar protección y soltar objetos | I |
 | Usar una cura | Q |
-| Cambiar arma, recargar y guardar o sacar el arma | 1 o 2, R y H |
+| Cambiar arma, recargar y guardar o sacar el arma | 1 o 2 en línea, 1–6 en individual, R y H |
 | Mapa | M |
 | Jugadores, perfiles y clasificación | Tab o contador de jugadores |
 | Omitir la repetición al morir | Espacio o botón Omitir |
@@ -107,10 +107,27 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 
 - Caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.
 - La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
-- Un impacto causa 100 de daño. El chaleco absorbe 55 y el blindaje reforzado 80. Se consumen con el impacto. Los vendajes curan 30 y el botiquín restablece la salud completa.
+- El chaleco absorbe hasta 55 puntos de daño en el torso y el blindaje reforzado hasta 80. Cada impacto descuenta solo la protección utilizada. Los vendajes curan 30 y el botiquín restablece la salud completa.
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
 - La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
 - Al perder la conexión, se reserva la plaza durante 25 segundos. En la sala pública el personaje permanece en el mapa y puede recibir daño durante ese tiempo. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
+
+### Daño y alcance en los tres modos
+
+Cada proyectil pierde potencia gradualmente a partir de la distancia de daño completo. El alcance máximo marca el límite del disparo. En la mochila puedes consultar el daño al torso sin protección y el alcance de cada arma.
+
+| Arma | Torso de cerca | Cabeza de cerca | Daño completo hasta | Alcance máximo |
+|---|---:|---:|---:|---:|
+| Pistola | 34 | 102 | 13 m | 55 m |
+| Subfusil | 22 | 48 | 16 m | 80 m |
+| Fusil de asalto | 36 | 108 | 45 m | 185 m |
+| Fusil de tirador | 64 | 138 | 90 m | 280 m |
+| Escopeta, por perdigón | 17 | 26 | 9 m | 36 m |
+| Francotirador | 110 | 220 | 190 m | 465 m |
+
+Un acierto en la cabeza se marca con un círculo rojo sobre la cruz de impacto. Las piernas reciben el 63 % del daño al torso y los pies el 32 %, redondeados al punto más cercano. La escopeta dispara siete perdigones que se agrupan más al apuntar. Solo cuentan los que alcanzan al objetivo.
+
+En **Individual** empiezas con la pistola. Puedes probar las seis armas con las teclas **1–6**, la rueda del ratón o el selector que se abre con **I** o tocando el arma. Cada una conserva su cargador y puedes recargar sin gastar reservas.
 
 ## Duelo por equipos
 

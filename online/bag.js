@@ -46,7 +46,7 @@ function weaponCard(item,index){
  const def=ITEMS[item.id]
  return '<div class="bg-slot-title"><span class="bg-index">'+key+'</span><h4>'+def.name+'</h4><small>'+kg(def.weight)+'</small></div>'+
   '<div class="bg-slot-body">'+icon(item.id)+'<div class="bg-rounds"><span class="bg-loaded"></span><small> / '+def.mag+'</small><div class="bg-reserve"></div></div></div>'+
-  '<div class="bg-slot-info">'+def.info+'</div>'+
+  '<div class="bg-slot-info">'+def.info+'<br>Daño '+(def.pellets?def.pellets+' × ':'')+def.damage+' · Alcance '+def.range+' m</div>'+
   '<div class="bg-actions">'+button('equip','Equipar','Equipar '+def.name,true)+drop(def.name)+'</div>'
 }
 function stockRow(id){

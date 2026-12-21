@@ -1,4 +1,4 @@
-import {blocked,barrier,solid,ground,terrainY,meshHeight,houses,groveTrees,dist} from '../world.js'
+import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,groveTrees,dist} from '../world.js'
 import {fenceSegments,cubillicoSegments} from './enclosures.js'
 import {containerSolids} from './containers.js'
 import {guardrailSegments} from './guardrail.js'
@@ -16,7 +16,8 @@ import cubillico from '../geo/cubillico.json'
 import streetLamps from '../geo/streetLamps.json'
 import {prunedTrees} from './mayor.js'
 
-export const PLAYER_RADIUS=.328,PLAYER_HEIGHT=1.829
+export const PLAYER_RADIUS=.328
+export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z){
   return inBounds(x,z,PLAYER_RADIUS) && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS)
 }
@@ -41,9 +42,9 @@ export function moveStep(p,dx,dz,occupied){
   return p.x!==oldX || p.z!==oldZ
 }
 
-// Server only. The client already registers solid() and barrier() while
-// drawing the town. The server instead loads their captured parameters plus
-// a simplified structural mesh of the custom sites, independent of the GPU.
+// The server registers both movement obstacles and the ray index. Solo
+// already registers movement obstacles when drawing the town, so it only
+// needs the ray index. Cover is independent of the graphics preset.
 // The safety overlap on each bucket is larger than one terrain sample.
 const bins=new Map(),cell=x=>Math.floor(x/8)
 let installed=false,serial=0
@@ -83,9 +84,11 @@ function wall(x,z,X,Z,r,height){
     a=u;b=v;H=K
   }
 }
-export function installObstacles(){
+export function installObstacles({movement=true}={}){
   if(installed)return
   installed=true
+  const ignore=()=>{}
+  const solid=movement?registerSolid:ignore,barrier=movement?registerBarrier:ignore
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
   const lamps=streetLamps.map(([x,z])=>[x,z,.1,3.45,.054])
@@ -170,7 +173,8 @@ function buried(x,y,z){
 }
 
 // The supplied direction is a unit vector. Distances use world metres.
-export function rayLimit(x,y,z,dx,dy,dz,max){
+// The barrier around the playable area exists only in online matches.
+export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
   let last=Infinity
   const stamp=++serial
@@ -187,11 +191,11 @@ export function rayLimit(x,y,z,dx,dy,dz,max){
         if(hit<max)max=hit
       }
     }
-    if(!inBounds(a,b)||buried(a,y+s*dy,b)){
+    if((bounded&&!inBounds(a,b))||buried(a,y+s*dy,b)){
       let lo=Math.max(0,s-.48),hi=s
       for(let j=0;j<6;j++){
         const d=(lo+hi)*.5,A=x+dx*d,B=z+dz*d
-        if(!inBounds(A,B)||buried(A,y+d*dy,B))hi=d
+        if((bounded&&!inBounds(A,B))||buried(A,y+d*dy,B))hi=d
         else lo=d
       }
       return Math.min(max,hi)

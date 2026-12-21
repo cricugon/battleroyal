@@ -1,11 +1,20 @@
 export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
+export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
 export const ITEMS={
- pistol:{name:'Pistola',type:'weapon',weight:1,ammo:'light',mag:12,auto:false,interval:240,reload:1180,range:74,zoom:1.4,info:'Semiautomática · 9 mm'},
- smg:{name:'Subfusil',type:'weapon',weight:2.6,ammo:'light',mag:30,auto:true,interval:84,reload:1650,range:98,zoom:1.65,info:'Automático · 9 mm'},
- rifle:{name:'Fusil de asalto',type:'weapon',weight:3.8,ammo:'heavy',mag:30,auto:true,interval:115,reload:1850,range:186,zoom:2,info:'Automático · 5,56 mm'},
- marksman:{name:'Fusil de tirador',type:'weapon',weight:4.15,ammo:'heavy',mag:15,auto:false,interval:325,reload:1720,range:246,zoom:3,info:'Semiautomático · Mira 3×'},
- shotgun:{name:'Escopeta',type:'weapon',weight:3.35,ammo:'shells',mag:6,auto:false,interval:790,reload:2150,range:36,zoom:1.25,info:'Corredera · Cartuchos'},
- sniper:{name:'Francotirador',type:'weapon',weight:5.25,ammo:'precision',mag:5,auto:false,interval:1100,reload:2180,range:465,zoom:5,info:'Cerrojo · Mira 5×'},
+ // Damage is per projectile. Beyond effective range it tapers to a fraction
+ // of the close hit at the range limit. Distances are in world metres.
+ pistol:{name:'Pistola',type:'weapon',weight:1,ammo:'light',mag:12,auto:false,interval:240,reload:1180,zoom:1.4,info:'Semiautomática · 9 mm',
+  damage:34,head:3,effective:13,range:55,falloff:.35},
+ smg:{name:'Subfusil',type:'weapon',weight:2.6,ammo:'light',mag:30,auto:true,interval:84,reload:1650,zoom:1.65,info:'Automático · 9 mm',
+  damage:22,head:2.2,effective:16,range:80,falloff:.36},
+ rifle:{name:'Fusil de asalto',type:'weapon',weight:3.8,ammo:'heavy',mag:30,auto:true,interval:115,reload:1850,zoom:2,info:'Automático · 5,56 mm',
+  damage:36,head:3,effective:45,range:185,falloff:.54},
+ marksman:{name:'Fusil de tirador',type:'weapon',weight:4.15,ammo:'heavy',mag:15,auto:false,interval:325,reload:1720,zoom:3,info:'Semiautomático · Mira 3×',
+  damage:64,head:2.15,effective:90,range:280,falloff:.69},
+ shotgun:{name:'Escopeta',type:'weapon',weight:3.35,ammo:'shells',mag:6,auto:false,interval:790,reload:2150,zoom:1.25,info:'Corredera · Cartuchos',
+  damage:17,pellets:7,head:1.5,effective:9,range:36,falloff:.25},
+ sniper:{name:'Francotirador',type:'weapon',weight:5.25,ammo:'precision',mag:5,auto:false,interval:1100,reload:2180,zoom:5,info:'Cerrojo · Mira 5×',
+  damage:110,head:2,effective:190,range:465,falloff:.76},
  light:{name:'9 mm',type:'ammo',weight:.012,pack:30,info:'Pistola y subfusil'},
  heavy:{name:'5,56 mm',type:'ammo',weight:.017,pack:30,info:'Fusiles de asalto y tirador'},
  shells:{name:'Cartuchos',type:'ammo',weight:.045,pack:10,info:'Escopeta'},
@@ -18,9 +27,9 @@ export const ITEMS={
 export function load(p){
  const weapons=p.weapons.reduce((sum,w)=>sum+(w?ITEMS[w.id].weight:0),0)
  const goods=Object.entries(p.bag).reduce((sum,[item,n])=>sum+ITEMS[item].weight*n,0)
- const protection=p.armor?ITEMS[reinforced(p.armor)?'plate':'vest'].weight:0
+ const protection=p.armor?ITEMS[reinforced(p)?'plate':'vest'].weight:0
  return Math.round((weapons+goods+protection)*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
-export function reinforced(armor){return armor===80||armor===40}
+export function reinforced(p){return !!p.plate||p.armor===ITEMS.plate.value}
 export function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}

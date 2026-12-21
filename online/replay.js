@@ -1,4 +1,4 @@
-import {ITEMS} from '../shared/catalog.js'
+import {ITEMS,EYE_HEIGHT} from '../shared/catalog.js'
 
 const windowMs=3000,rate=.68
 const mix=(a,b,t)=>a+(b-a)*t
@@ -110,7 +110,7 @@ export class KillReplay{
    const dx=shot.endX-shot.x,dy=shot.endY-shot.y,dz=shot.endZ-shot.z
    if(Math.hypot(dx,dy,dz)<.01)return false
    // Match the exact aim and eye height even after a last-moment turn.
-   finalPose={x:shot.x,y:shot.y-1.62,z:shot.z,weapon,vault:null,gap:null,ledge:null,
+   finalPose={x:shot.x,y:shot.y-EYE_HEIGHT,z:shot.z,weapon,vault:null,gap:null,ledge:null,
     yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}
   }
 

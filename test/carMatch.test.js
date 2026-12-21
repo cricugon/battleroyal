@@ -79,11 +79,17 @@ test('El conductor puede recibir disparos por la ventana y la carrocería detien
  beside(a,c);enter(m,a,c)
  a.shieldUntil=0
  b.weapons[0]={id:'rifle',mag:10}
- b.x=c.x;b.y=c.y;b.z=c.z+3
- const shot=y=>m.action(b,{type:'fire',yaw:0,pitch:Math.atan2(c.y+y-b.y-1.62,3)})
- shot(.45);assert.equal(a.hp,100)
+ const s=Math.sin(c.yaw),v=Math.cos(c.yaw)
+ // Look through the front windscreen, first at the empty passenger seat.
+ const shot=(x,y)=>{
+  Object.assign(b,{x:c.x+s*3+x*v,y:c.y,z:c.z+v*3-x*s})
+  m.action(b,{type:'fire',yaw:c.yaw,pitch:Math.atan2(y-1.62,3.26)})
+ }
+ shot(-.35,1.18);assert.equal(a.hp,100)
  m.step(.025,m.now+1000)
- shot(1.22);assert.ok(a.dead);assert.equal(c.driver,null)
+ shot(.35,.45);assert.equal(a.hp,100)
+ m.step(.025,m.now+1000)
+ shot(.35,1.18);assert.ok(a.dead);assert.equal(c.driver,null)
 })
 
 function collision({duel=true,pedestrian=false,speed=9,shield=false,ally=false}={}){

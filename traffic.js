@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import {makePerson,makeCar} from './models.js'
+import {ITEMS} from './shared/catalog.js'
 import {roster,readMotion,pavementHeight} from './shared/crowd.js'
 export {plazaCast} from './shared/crowd.js'
 
@@ -51,6 +52,12 @@ export function trafficView(scene,ground){
     const {group:g,shadow:s,x,z,yaw,car,motion}=a
     const d2=dist2(a,p),fresh=!g.visible||a.placed
     g.visible=d2<(car?143:103)**2
+    // Keep distant traffic in the sight picture without animating the
+    // whole town. The existing crowd snapshot already has these positions.
+    if(!g.visible&&d2<=(ITEMS[p.weapon]?.range+3)**2){
+      const front=(p.x-x)*sin(p.yaw)+(p.z-z)*cos(p.yaw)
+      g.visible=front>Math.sqrt(d2)*(p.zoom>2.5?.7:.3)
+    }
     s.visible=d2<58**2
     if(!g.visible)return
     a.placed=false

@@ -125,6 +125,7 @@ function eliminate(match, killer, victim, weapon) {
   if (attacker.dead) match.spawn(attacker)
   if (target.dead) match.spawn(target)
   target.shieldUntil = 0
+  target.hp = 1 // Último impacto de cada arma elegida para el historial.
   assert.ok(match.damage(target, attacker, weapon))
   assert.ok(target.dead)
 }
