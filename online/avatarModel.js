@@ -4,7 +4,9 @@ import {wearHair} from './avatarHair.js'
 
 // Private style, outside the numeric choices saved in player profiles.
 export function makeEchato(){
- return makeAvatar({body:0,skin:2,hair:'echato',hairColor:5,outfit:'echato'})
+ const person=makeAvatar({body:0,skin:2,hair:'echato',hairColor:5,outfit:'echato'})
+ person.userData.belly=true
+ return person
 }
 
 // Keep the preview, portraits and remote players on the same animated rig.

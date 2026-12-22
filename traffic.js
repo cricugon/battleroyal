@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import {makePerson,makeCar} from './models.js'
+import {poseFall} from './fallPose.js'
 import {ITEMS} from './shared/catalog.js'
 import {roster,readMotion,pavementHeight} from './shared/crowd.js'
 export {plazaCast} from './shared/crowd.js'
@@ -61,15 +62,18 @@ export function trafficView(scene,ground){
     s.visible=d2<58**2
     if(!g.visible)return
     a.placed=false
-    const u=sin(yaw),v=cos(yaw),f=a.fall
+    const f=a.fall
+    if(f===1&&a.resting&&!fresh)return
+    a.resting=f===1
     const speed=f?0:a.speed
     const previous=fresh?speed:motion.speed
     motion.dt=dt
     motion.time=time
     motion.distance=Math.sqrt(d2)
     motion.speed=blend(previous,speed,1-exp(-11*dt))
-    let h,pitch,roll
+    let h,pitch,roll,sx=x,sz=z,sy,heading=yaw
     if(car){
+      const u=sin(yaw),v=cos(yaw)
       if(typeof a.id==='number')motion.driver=a.destroyed?null:a.id
       // Four tyre contact patches. Fit the chassis to both axles and
       // damp the transition over a crest without delaying its position.
@@ -94,18 +98,27 @@ export function trafficView(scene,ground){
       motion.brake=motion.driver===null?0:blend(motion.brake,brake,k)
     }else{
       h=pavementHeight(x,z,false)
-      pitch=-Math.atan((ground(x+u*.44,z+v*.44)-ground(x-u*.44,z-v*.44))/.88)
-      roll=Math.atan((ground(x+v*.38,z-u*.38)-ground(x-v*.38,z+u*.38))/.76)
+      if(f){
+        const centre=poseFall(g,f,a.fallHit,{x,y:h-.017,z,yaw,ground:pavementHeight})
+        sx=centre.x;sy=centre.y;sz=centre.z;heading=centre.yaw
+      }
+      const u=sin(heading),v=cos(heading),floor=f?pavementHeight:ground
+      pitch=-Math.atan((floor(sx+u*.44,sz+v*.44)-floor(sx-u*.44,sz-v*.44))/.88)
+      roll=Math.atan((floor(sx+v*.38,sz-u*.38)-floor(sx-v*.38,sz+u*.38))/.76)
     }
     // The pavement mesh sits 22 mm below the simulation's ground datum.
-    g.position.set(x,h-(car?.023:.017)+f*.172,z)
-    g.rotation.set(car?pitch:(pitch-PI/2)*f,yaw,car?roll:roll*f,'YXZ')
-    if(s.visible){
-      s.position.set(x-u*f*.82,h+.028+Math.sin(pitch)*f*.82,z-v*f*.82)
-      s.rotation.set(pitch,yaw,roll,'YXZ')
+    if(!f){
+      g.position.set(x,h-(car?.023:.017),z)
+      g.rotation.set(car?pitch:0,yaw,car?roll:0,'YXZ')
+      g.userData.pose(a.phase,a.run,0,motion)
+    }
+    // Keep the contact shadow under the hip, including when a settled
+    // body only comes into shadow range after the fall has finished.
+    if(s.visible||a.resting){
+      s.position.set(sx,(sy??h)+.028,sz)
+      s.rotation.set(pitch,heading,roll,'YXZ')
       s.scale.set(car?3.4:1.43,1,car?6.14:1.85+f*1.36)
     }
-    g.userData.pose(a.phase,a.run,f,motion)
     for(const {foot,patch} of a.contacts){
       patch.visible=d2<18**2&&!f
       if(!patch.visible)continue
@@ -141,6 +154,7 @@ export function createTraffic({scene,ground}){
       a.group.visible=a.shadow.visible=false
       a.x=a.z=Infinity
       a.speed=a.phase=a.fall=a.run=0
+      a.fallHit=null
       a.dead=false
     }
   }
@@ -159,6 +173,7 @@ export function createTraffic({scene,ground}){
       a.target=target
       a.integrity=target.integrity;a.destroyed=target.destroyed
       a.dead=target.fall>0
+      a.fallHit=target.fallHit
       a.fromX=a.x;a.fromZ=a.z
       a.fromYaw=a.yaw
       a.deltaYaw=angle(target.yaw-a.yaw)

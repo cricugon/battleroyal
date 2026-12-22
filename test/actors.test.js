@@ -6,7 +6,11 @@ import {fileURLToPath} from 'node:url'
 // Exercise the real GLBs without a DOM. Three.js decodes the geometry,
 // animation and skeleton. Only bitmap decoding is supplied by the test.
 const {outputFiles}=buildSync({
-  entryPoints:[fileURLToPath(new URL('../models.js',import.meta.url))],
+  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+    export {actorsReady,makePerson,makeCar} from './models.js'
+    export {poseFall} from './fallPose.js'
+    export {fallDirection} from './shared/fall.js'
+  `},
   bundle:true,platform:'node',format:'cjs',loader:{'.glb':'dataurl'},write:false
 })
 const init=new Function('module','self','globalThis','createImageBitmap','ProgressEvent',outputFiles[0].text)
@@ -21,7 +25,7 @@ async function load(profile){
 }
 for(const profile of ['economico','alta']){
  test('Modelos y animación de marcha, carrera, reposo y caída en '+profile, async()=>{
-  const {makePerson,makeCar}=await load(profile)
+  const {makePerson,makeCar,poseFall}=await load(profile)
   for(let i=0;i<12;i++){
    const a=makePerson(i),b=makePerson(i)
    const {joints,pose}=a.userData,mesh=a.children[0]
@@ -33,7 +37,9 @@ for(const profile of ['economico','alta']){
    for(let j=0;j<=60;j++){
     const speed=j<30?1.35:j<45?4:0
     a.position.z+=speed/20
-    pose(0,Number(speed>3),Math.max(0,(j-50)/10),{time:j/20,dt:.05,speed})
+    if(j<=50)pose(0,Number(speed>3),0,{time:j/20,dt:.05,speed})
+    else poseFall(a,(j-50)/10,{zone:['head','torso','legs','feet'][i%4],angle:i*Math.PI/6,side:i%2?1:-1},
+      {x:0,y:0,z:a.position.z,yaw:0,ground:()=>0})
     a.updateMatrixWorld(true)
     if(j<30){
      const reach=joints.R_Foot.getWorldPosition(foot).z-a.position.z
@@ -42,7 +48,14 @@ for(const profile of ['economico','alta']){
     for(const bone of mesh.skeleton.bones)assert.ok(bone.matrixWorld.elements.every(Number.isFinite))
    }
    assert.ok(max-min>.39)
-   assert.notEqual(joints.Head.rotation.y,b.userData.joints.Head.rotation.y)
+   for(const name of ['Head','Pelvis','L_Hand','R_Hand','L_Foot','R_Foot']){
+    const height=joints[name].getWorldPosition(foot).y
+    assert.ok(height>0&&height<.41,`${i} ${name} ${height}`)
+   }
+   pose(0,0,0,{time:4,speed:0})
+   const standing=b.userData.joints.Head.getWorldPosition(foot).y
+   assert.ok(Math.abs(joints.Head.getWorldPosition(foot).y-standing)<.02)
+   assert.equal(mesh.boundingSphere.center.y,.92)
    const car=makeCar(i)
    for(const distance of [50,4,36]){
     car.userData.pose(.81,0,0,{distance,steer:.22,accel:-1.3,brake:.7,time:1,roll:.02,speed:2.4})
@@ -52,3 +65,40 @@ for(const profile of ['economico','alta']){
   }
  })
 }
+
+test('El impulso distingue cabeza y pierna, respeta el salto y converge aunque se pierdan fotogramas',async()=>{
+ const {makePerson,poseFall,fallDirection}=await load('alta')
+ const pose={player:true,x:0,y:0,z:0,ground:()=>0,yaw:0}
+ const hit={zone:'head',angle:Math.PI/2,power:1,side:.7}
+ const high=makePerson(2),low=makePerson(2)
+ const hip=a=>a.userData.joints.Pelvis.position
+ poseFall(high,.28,hit,pose)
+ poseFall(low,.28,{...hit,zone:'legs'},pose)
+ assert.ok(hip(high).y>hip(low).y+.15)
+ assert.ok(high.userData.joints.Head.rotation.z<-.1)
+ for(let i=8;i<=25;i++)poseFall(high,i/25,hit,pose)
+ poseFall(low,1,hit,pose)
+ assert.ok(hip(high).x>.7)
+ for(const [name,bone] of Object.entries(high.userData.joints)){
+  const other=low.userData.joints[name]
+  assert.ok(bone.position.distanceTo(other.position)<1e-5,name)
+  assert.ok(bone.quaternion.angleTo(other.quaternion)<.001,name)
+ }
+ const wall=(x,z,r)=>x+r>.67
+ const angle=fallDirection(0,0,hit.angle,wall)
+ assert.ok(Math.abs(Math.cos(angle))>.95)
+ const jumping=makePerson(0)
+ const before=hip(jumping).y
+ const fromRoof={...pose,y:5,jump:5,ground:x=>.15*x}
+ poseFall(jumping,0,hit,fromRoof)
+ const y=()=>jumping.position.y+hip(jumping).y*jumping.children[0].scale.x
+ assert.ok(Math.abs(y()-before)<.02)
+ poseFall(jumping,.4,hit,fromRoof)
+ assert.ok(Math.abs(jumping.rotation.z)<1e-6)
+ const landing=poseFall(jumping,1,hit,fromRoof)
+ const worldHip=jumping.userData.joints.Pelvis.getWorldPosition(hip(jumping).clone())
+ assert.ok(Math.abs(worldHip.y+5-landing.y-.184)<.01)
+ const prone=makePerson(3)
+ poseFall(prone,1,hit,{...pose,posture:2})
+ assert.ok(hip(prone).y<.25&&hip(prone).z<-.5)
+})

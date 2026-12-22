@@ -163,13 +163,13 @@ export function makePerson(seed=0){
  const id=Math.abs(seed|0)%actors.length,base=actors[id],mesh=cloneSkin(base),group=new T.Group()
  const bones=mesh.skeleton.bones,byName=Object.fromEntries(bones.map(b=>[b.name.slice(2),b]))
  group.userData.joints=byName
- const {Pelvis,Spine,Spine2,Neck,Head,L_Thigh,R_Thigh,L_Calf,R_Calf,L_UpperArm,R_UpperArm,L_Forearm,R_Forearm}=byName
+ const {Spine,Spine2,Neck,Head,L_Thigh,R_Thigh,L_Calf,R_Calf}=byName
  group.add(mesh)
  const size=[.994,.970,1.008,.985,.964,.945,1.019,.992,.986,.976,.974,.956][id]
  mesh.scale.setScalar(size)
  const prefix=id%2?'f_':'m_',walk=clips[prefix+(id%4<2?'easy':'walk')]
  const run=clips[prefix+'run'],fast=clips[prefix+'fast'],idle=clips[prefix+'rest'],look=clips[prefix+'look']
- const bias=fract(Math.sin(seed*17.17+2.35)*5791),slump=bias>.5?1:-1
+ const bias=fract(Math.sin(seed*17.17+2.35)*5791)
  const eyes=['L','R'].map(s=>{
   const [eye,lid,lower,lip,brow]=['Eye','EyeBlinkTop','EyeBlinkBottom','MouthCorner','InnerEyebrow'].map(k=>byName[s+k])
   return {eye,lid,lower,lip,brow,y:lid.position.y,z:lid.position.z,under:lower.position.y,corner:lip.position.y,arch:brow.position.y}
@@ -190,6 +190,8 @@ export function makePerson(seed=0){
  }
  let lastX,lastZ,lastYaw,step=0,age=0,lastPose=-Infinity,lean=0
  function pose(phase,panic=0,fall=0,motion={}){
+  if(group.userData.fallen&&!fall&&!motion.player)mesh.boundingSphere.center.set(0,.92,0)
+  group.userData.fallen=false
   const {dt=0,distance=0,speed=1.3,time=age+dt,meters,side=0,jump=0}=motion
   const {x,z}=group.position,yaw=group.rotation.y
   const delta=meters??hypot(x-lastX,z-lastZ)
@@ -247,25 +249,6 @@ export function makePerson(seed=0){
    L_Thigh.rotateX(-jump*.64);R_Thigh.rotateX(-jump*.2)
    L_Calf.rotateX(.83*jump);R_Calf.rotateX(.7*jump)
    Spine.rotateX(.11*jump)
-  }
-  if(fall&&level){
-   // Desde la rodilla o el suelo se vence hacia delante sobre los brazos.
-   Spine2.rotateX(.18*fall)
-   Neck.rotateX(.56*fall)
-   Head.rotateX(.67*fall)
-   Head.rotateY(.93*slump*fall)
-  }else if(fall){
-   const brace=sin(fall*PI)
-   Pelvis.position.y-=.13*brace
-   Spine.rotateX(.4*brace)
-   Spine2.rotateY(.17*slump*brace)
-   Head.rotateY(.62*slump*fall)
-   Head.rotateX(.21*brace)
-   L_UpperArm.rotateZ(.44*fall+.39*brace);R_UpperArm.rotateZ(-.62*fall-.2*brace)
-   L_Forearm.rotateX(-.67*brace);R_Forearm.rotateX(-.81*brace)
-   L_Thigh.rotateX(-.47*brace-.08*fall);R_Thigh.rotateX(-.6*brace-.14*fall)
-   L_Thigh.rotateZ(.14*fall);R_Thigh.rotateZ(-.25*fall)
-   L_Calf.rotateX(.71*brace+.11*fall);R_Calf.rotateX(.77*brace+.26*fall)
   }
  }
  group.userData.pose=pose

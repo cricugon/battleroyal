@@ -2,7 +2,7 @@ import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
 import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
-import {nextShotAt,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
+import {nextShotAt,shotDirection,addShotHit,traceShot,vehicleFallHit} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks,settleVault} from '../shared/vault.js'
 import {still,integrate,toggleStance} from '../shared/motion.js'
 import {eyeHeight,resetStance,standForJump,lowered} from '../shared/stance.js'
@@ -200,7 +200,7 @@ export class Match{
  }
  startLife(p,start){
   resetStance(p)
-  Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
+  Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,fallHit:null,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
  }
@@ -448,11 +448,12 @@ export class Match{
   p.armor=0;p.plate=false;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
  }
  runOver(driver,target,amount){
+  const fallHit=vehicleFallHit(driver.vehicle,target)
   if(target===this.echato||this.players.get(target.id)===target){
-   if(!this.damage(target,driver,'vehicle',driver.life,{amount}))return
+   if(!this.damage(target,driver,'vehicle',driver.life,{amount,fallHit}))return
   }else{
    target.hp=Math.max(0,target.hp-amount)
-   if(!target.hp)this.traffic.kill(target.id)
+   if(!target.hp)this.traffic.kill(target.id,fallHit)
    else this.traffic.panic(driver.x,driver.z)
   }
   this.emit('impact',{id:driver.id,...(target.bot&&{bot:true}),x:target.x,z:target.z,damage:amount,dead:target.dead})
@@ -478,15 +479,15 @@ export class Match{
   if(p.bot)this.echatoAI.hurt(attacker)
   else this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun,...(absorbed&&{absorbed})})
   if(p.hp>0)return true
-  return this.eliminate(p,attacker,gun,life)
+  return this.eliminate(p,attacker,gun,life,impact?.fallHit)
  }
- eliminate(p,attacker,gun,life){
+ eliminate(p,attacker,gun,life,fallHit){
   if(p.dead)return false
   p.hp=0
   if(p.vehicle)this.park(p,true)
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
-  p.dead=true;p.respawnAt=this.now+(p.bot?botRespawn:RESPAWN);p.deaths++
+  p.dead=true;p.fallHit=fallHit;p.respawnAt=this.now+(p.bot?botRespawn:RESPAWN);p.deaths++
   p.by=attacker?.name??null;p.byTeam=attacker?.team??null
   if(p.team)p.streak=0
   if(attacker){
@@ -525,12 +526,7 @@ export class Match{
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(!target)continue
-   const impact=targets.get(target)||{amount:0,torso:0,zone}
-   const damage=shotDamage(g,zone,t)
-   impact.amount+=damage
-   if(zone==='torso')impact.torso+=damage
-   if(zone==='head')impact.zone=zone
-   targets.set(target,impact)
+   addShotHit(targets,g,o,d,target,zone,t)
   }
   // Deal a whole cartridge at once so only one wound, death and score
   // can be awarded per target, even on mixed armoured and exposed hits.
@@ -553,7 +549,7 @@ export class Match{
     kill||=q.dead
    }else if(!pack?.kill(q)){
     q.hp=Math.max(0,q.hp-impact.amount)
-    if(!q.hp)this.traffic.kill(q.id)
+    if(!q.hp)this.traffic.kill(q.id,impact.fallHit)
    }
    if(!hit||impact.zone==='head')hitZone=impact.zone
    hit=true
@@ -641,6 +637,7 @@ export class Match{
    ...(p.deck!=null&&{deck:p.deck}),
    ...(lowered(p)&&{stance:p.stance,posture:round(p.posture)}),
    ...(p.backSlope&&{backSlope:round(p.backSlope)}),
+   ...(p.dead&&p.fallHit&&{fallHit:p.fallHit}),
    ...(pose&&{vault:round(pose.progress),gap:round(pose.distance),ledge:round(pose.top-p.y)}),
    ...(pose?.grille&&{grille:true}),
    ...(pose?.correos&&{correos:true}),

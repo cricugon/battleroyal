@@ -1,9 +1,23 @@
 import {ITEMS} from '../shared/catalog.js'
 import {eyeHeight,posture} from '../shared/stance.js'
+import {fallSeconds} from '../shared/fall.js'
 
 const windowMs=3000,rate=.68
+// Leave the body in its final pose for a moment before the closing fade.
+const fallMs=fallSeconds*1000,fadeMs=180,tailMs=fallMs+80+fadeMs
 const mix=(a,b,t)=>a+(b-a)*t
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+
+// Keep the recorded shot and shooter untouched. After the recoil, lower
+// the sights and gently tilt the replay camera towards the landing.
+export function followFall(view,body){
+ if(view.vehicle||!(body?.fallProgress>.15))return view
+ const d=Math.hypot(body.x-view.x,body.z-view.z)
+ const landing=Math.atan2(body.y-(body.jump||0)-view.y+.12-eyeHeight(view),d)
+ const t=Math.min(1,(body.fallProgress-.15)/.73)
+ const dip=Math.min(.55,Math.max(0,view.pitch-landing))
+ return {...view,aim:0,pitch:view.pitch-dip*t*t*(3-2*t)}
+}
 
 // Keep the overlay independent of the clip and the respawn clock. A short
 // history or a manual skip can return to the countdown before the new life.
@@ -30,8 +44,8 @@ export class ReplayTransition{
  }
  // Keep the hit visible before fading towards the earlier of the two cuts.
  finish(after,remaining){
-  if(after>650)return true
-  if(after>=240&&Math.min(650-after,remaining)<=180&&this.layer.className==='opening'){
+  if(after>tailMs)return true
+  if(after>=240&&Math.min(tailMs-after,remaining)<=fadeMs&&this.layer.className==='opening'){
    this.layer.className='closing'
   }
   return false
@@ -137,10 +151,12 @@ export class KillReplay{
    next=shooter;time=frame.at
    if(time<=end-windowMs)break
   }
-  // Keep the slow-motion rate even if the death packet arrives late. A
-  // shorter lead-in is preferable to speeding up or delaying the respawn.
-  const start=Math.max(time,end-windowMs,end-(me.respawn-480)*rate),span=end-start
+  // Fit the last three seconds at up to 0.8x. If the death packet arrived
+  // too late, trim the lead-in and keep the slower rate for the final shot.
+  const budget=me.respawn-tailMs,history=Math.min(windowMs,end-time)
+  const span=history<=budget*.8?history:budget*rate
   if(span<400)return false
+  const start=end-span,duration=Math.min(budget,span/rate)
   frames.reverse()
   const last=frames.at(-1)
   const final=last.players.map(p=>{
@@ -153,9 +169,7 @@ export class KillReplay{
   })
   frames.push({at:end,players:final,extras:last.extras})
   const shots=this.shots.filter(s=>s.at>=start&&s.at<=end)
-  // Leave time for the impact and falling animation before the real respawn.
-  const duration=span/rate
-  this.clip={frames,shots,killer,weapon,victim:me.id,start,span,duration,now,index:0,cursor:0,elapsed:0}
+  this.clip={frames,shots,killer,weapon,target,start,span,duration,now,index:0,cursor:0,elapsed:0}
   this.frames.length=this.shots.length=0
   return true
  }
@@ -164,7 +178,8 @@ export class KillReplay{
   if(!c)return null
   const elapsed=Math.max(c.elapsed,now-c.now)
   const progress=Math.min(1,elapsed/c.duration)
-  const at=c.start+progress*c.span
+  const after=elapsed-c.duration
+  const at=progress===1?c.frames.at(-1).at:c.start+progress*c.span
   const dt=Math.min(.145,(elapsed-c.elapsed)*.001*(progress<1?c.span/c.duration:1))
   c.elapsed=elapsed
   while(c.index+1<c.frames.length&&c.frames[c.index+1].at<=at)c.index++
@@ -173,12 +188,17 @@ export class KillReplay{
   const players=a.players.map(p=>{
    const other=b?.players.find(q=>q.id===p.id)
    const pose=interpolate(p,other,t)
-   if(progress===1&&p.id===c.victim)pose.dead=true
+   if(progress===1&&p.id===c.target.id){
+    // At impact, use the same side of a vault, stance and hit as the live
+    // victim. An explosion still shows the driver in the vehicle.
+    if(!p.vehicle)return {...c.target,dead:true,fallProgress:Math.min(1,after/fallMs)}
+    pose.dead=true
+   }
    return pose
   })
   const view=players.find(p=>p.id===c.killer)
   const shots=[]
   while(c.cursor<c.shots.length&&c.shots[c.cursor].at<=at)shots.push(c.shots[c.cursor++].event)
-  return {view,players,shots,progress,dt,extras:a.extras,after:elapsed-c.duration}
+  return {view,players,shots,progress,dt,extras:a.extras,after}
  }
 }

@@ -1,4 +1,4 @@
-import {PLAYER_HEIGHT} from './catalog.js'
+import {ITEMS,PLAYER_HEIGHT} from './catalog.js'
 import {posture,eyeHeight,bodyHeight,proneLength} from './stance.js'
 export {EYE_HEIGHT} from './catalog.js'
 
@@ -25,6 +25,58 @@ export function shotDamage(gun,zone,distance){
  const factor=zone==='head'?gun.head:zone==='legs'?.63:zone==='feet'?.32:1
  const fade=Math.max(0,distance-gun.effective)/(gun.range-gun.effective)
  return Math.round(gun.damage*factor*(1-fade*(1-gun.falloff)))
+}
+
+// Desvío perpendicular al tiro, medido desde el centro de la zona alcanzada.
+// Las coordenadas longitudinales se cancelan al proyectar sobre la tangente.
+function sideOfHit(o,a,angle,radius,back=0){
+ const lateral=(o.x-a.x)*Math.cos(angle)-(o.z-a.z)*Math.sin(angle)
+ const offset=lateral-back*Math.sin((a.yaw||0)-angle)
+ return Math.round(Math.max(-1,Math.min(1,offset/radius))*100)/100
+}
+
+function shotSide(o,a,angle,zone){
+ const t=posture(a),low=Math.min(1,t),flat=t-low
+ if(a.vehicle)return sideOfHit(o,driverSeat(a.vehicle),angle,zone==='head'?.18:.28)
+ const radius=zone==='head'?.19:zone==='torso'?.316:.235
+ // Al tumbarse, el origen sigue bajo la cabeza y los pies se alejan.
+ const back=zone==='head'?0:zone==='torso'?.195*low+.275*flat:
+  zone==='legs'?.21*low+.86*flat:.235*low+(proneLength-.235)*flat
+ return sideOfHit(o,a,angle,radius,back)
+}
+
+// Un solo impacto por víctima y cartucho. Conserva el primer rayo de la
+// zona que se anuncia (cabeza si la alcanza alguno de los perdigones).
+export function addShotHit(hits,gun,o,d,target,zone,distance){
+ let hit=hits.get(target)
+ if(!hit){
+  hit={amount:0,torso:0,energy:0}
+  hits.set(target,hit)
+ }
+ const amount=shotDamage(gun,zone,distance)
+ hit.amount+=amount
+ if(zone==='torso')hit.torso+=amount
+ if(!hit.zone||zone==='head'&&hit.zone!=='head'){
+  hit.zone=zone
+  if(zone!=='car'&&zone!=='dog'){
+   const angle=Math.atan2(d.x,d.z)
+   hit.fallHit={zone,angle:Math.round(angle*1000)/1000,side:shotSide(o,target,angle,zone)}
+  }
+ }
+ // El impulso visual depende del arma y del alcance, sin multiplicadores
+ // anatómicos. Los perdigones que no alcanzaron a esta víctima no cuentan.
+ if(hit.fallHit){
+  hit.energy+=zone==='torso'?amount:shotDamage(gun,'torso',distance)
+  hit.fallHit.power=Math.min(1,Math.round(100*Math.sqrt(hit.energy/ITEMS.sniper.damage))/100)
+ }
+}
+
+export function vehicleFallHit(car,target){
+ if(!car)return
+ const yaw=car.yaw+(car.speed<0?Math.PI:0)
+ const angle=Math.atan2(Math.sin(yaw),Math.cos(yaw))
+ return {zone:'legs',angle:Math.round(angle*1000)/1000,side:sideOfHit(car,target,angle,1.2),
+  power:Math.min(1,(55+Math.round(Math.abs(car.speed)*5))/100)}
 }
 
 function hitDistance(o,d,target,radius,height,base=0){

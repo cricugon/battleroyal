@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 import {damageCar} from '../shared/carDamage.js'
+import {fallSeconds} from '../shared/fall.js'
 
 // Use the real map and collision shapes. Replace only the animated assets
 // with empty Three.js groups so the tests never issue browser GLB requests.
@@ -159,6 +160,66 @@ test('El cliente interpola sin sobrepasar el último paquete y descarta datos in
   assert.equal(view.agents[0].fall,1)
   view.reset()
   assert.ok(view.agents.every(a=>!a.group.visible&&!a.shadow.visible))
+})
+
+test('La caída de cada peatón conserva zona, dirección y fuerza sin alargar la trama ni girar sus pies',()=>{
+  const c=createCrowd(),view=online({scene:new Scene(),ground})
+  const hits=['head','torso','legs','feet'].map((zone,i)=>({
+    zone,angle:2.2*i-.41,side:[-1,-.28,0,1][i],power:[1,.8,.56,.14][i]
+  }))
+  const facing=c.actors.map(a=>a.yaw)
+  view.sync(c.snapshot())
+  for(const [id,hit] of hits.entries()){
+    assert.ok(c.kill(id,hit))
+    assert.ok(!c.kill(id))
+  }
+  c.step(fallSeconds/2,[spawn])
+  const frame=c.snapshot()
+  assert.equal(frame.length,c.actors.length*3)
+  view.sync(frame)
+  view.update(.2,spawn)
+  for(const [id,hit] of hits.entries()){
+    const a=view.agents[id],replica=a.fallHit
+    assert.equal(c.actors[id].yaw,facing[id])
+    assert.equal(replica.zone,hit.zone)
+    assert.ok(Math.cos(replica.angle-hit.angle)>.9996)
+    assert.ok(Math.abs(replica.side-hit.side)<=1/6)
+    assert.ok(Math.abs(replica.power-hit.power)<=1/14)
+    assert.ok(Math.abs(a.fall-.5)<.02)
+    assert.equal(a.speed,0)
+    assert.equal(a.integrity,100)
+    assert.equal(a.destroyed,false)
+    assert.ok(a.shadow.position.toArray().every(Number.isFinite))
+  }
+  c.actors[0].revive=.01
+  c.step(.1,[])
+  view.sync(c.snapshot())
+  view.update(.2,spawn)
+  assert.equal(view.agents[0].fall,0)
+  assert.equal(view.agents[0].fallHit,null)
+  view.reset()
+  assert.ok(view.agents.every(a=>a.fallHit===null))
+})
+
+test('En individual el impacto se desvía ante un muro, conserva su rumbo en el suelo y se limpia al reiniciar',()=>{
+  let wall=Infinity
+  const view=solo({scene:new Scene(),ground,roads,blocked:(x,z,r)=>x+r>wall||blocked(x,z,r),spawn})
+  const walker=view.agents[0],initial=walker.yaw
+  wall=walker.x+.65
+  const hit={zone:'legs',angle:Math.PI/2,side:1,power:.65}
+  assert.ok(view.kill(walker,hit))
+  assert.ok(Math.sin(walker.fallHit.angle)<.5)
+  wall=Infinity
+  view.update(fallSeconds/2,spawn)
+  assert.ok(Math.abs(walker.fall-.5)<.01)
+  assert.equal(walker.yaw,initial)
+  view.update(fallSeconds/2,spawn)
+  const settled=walker.shadow.position.clone()
+  view.update(.2,spawn)
+  assert.equal(walker.fall,1)
+  assert.ok(walker.shadow.position.equals(settled))
+  view.reset()
+  assert.equal(walker.fallHit,null)
 })
 
 test('La mira permite ver un peatón lejano sin animar a los que están detrás de la cámara',()=>{

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {KillReplay,ReplayTransition} from '../online/replay.js'
+import {KillReplay,ReplayTransition,followFall} from '../online/replay.js'
+import {fallSeconds} from '../shared/fall.js'
 
 const start=10000,impact=start+4000,begin=impact+50
 const feed={killerId:'a',killer:'Alba',victimId:'b',victim:'Bruno',weapon:'rifle'}
@@ -119,9 +120,9 @@ test('Una repetición corta o saltada vuelve a la cuenta atrás y después al ju
   cut.begin()
   cut.drawn(true)
   if(!skip){
-   assert.equal(cut.finish(490,2000),false)
+   assert.equal(cut.finish(fallSeconds*1000+100,2000),false)
    assert.equal(layer.className,'closing')
-   assert.equal(cut.finish(651,1800),true)
+   assert.equal(cut.finish(fallSeconds*1000+300,1800),true)
   }
   cut.reveal(false)
   cut.drawn(false)
@@ -208,6 +209,49 @@ test('La repetición respeta la altura del tirador y de la víctima al cambiar d
  assert.equal(final.view.posture,2)
  assert.equal(final.view.y,12)
  assert.equal(final.players.find(p=>p.id===victim.id).posture,1)
+})
+
+test('El impacto reproduce la caída entera antes del fundido, incluso si se pierden fotogramas',()=>{
+ const fallHit=Object.freeze({zone:'legs',angle:-1.4,side:.42,power:.83})
+ for(const respawn of [4950,2300]){
+  const r=recorded(),layer={},cut=new ReplayTransition(layer)
+  const [shooter,victim]=players(impact,true)
+  const target=Object.freeze({...victim,fallHit})
+  assert.ok(r.begin({...me,respawn},[shooter,target],begin))
+  cut.begin();cut.drawn(true)
+  const before=r.frame(begin)
+  assert.equal(before.players[1].fallHit,undefined)
+  assert.equal(before.players[1].fallProgress,undefined)
+  const end=begin-before.after
+  for(const fraction of [.02,.55,1.02]){
+   const now=end+fallSeconds*1000*fraction
+   const frame=r.frame(now),body=frame.players[1]
+   assert.equal(body.dead,true)
+   assert.deepEqual(body.fallHit,fallHit)
+   assert.ok(Math.abs(body.fallProgress-Math.min(1,fraction))<.00001)
+   assert.equal(frame.view.fallProgress,undefined)
+   assert.equal(cut.finish(frame.after,respawn-(now-begin)),false)
+   assert.equal(layer.className,'opening')
+  }
+  assert.ok(end+fallSeconds*1000+180<begin+respawn)
+  assert.equal(target.fallProgress,undefined)
+ }
+})
+
+test('La mira acompaña la caída tras el retroceso sin alterar el disparo ni mover al tirador',()=>{
+ const [shooter,body]=players(impact,true)
+ const view=Object.freeze({...shooter,weapon:'sniper',aim:1})
+ const follow=fallProgress=>followFall(view,{...body,fallProgress})
+ assert.equal(follow(0),view)
+ assert.equal(follow(.11),view)
+ const mid=follow(.5),end=follow(1)
+ assert.equal(mid.aim,0)
+ assert.ok(end.pitch<mid.pitch&&mid.pitch<view.pitch)
+ assert.ok(Math.abs(end.pitch-Math.atan2(.12-1.62,16))<1e-9)
+ assert.deepEqual(end,{...view,pitch:end.pitch,aim:0})
+ assert.deepEqual(followFall(view,{...body,y:body.y+.5,jump:.5,fallProgress:1}),end)
+ const car={...view,vehicle:'car1'}
+ assert.equal(followFall(car,{...body,fallProgress:1}),car)
 })
 
 test('La repetición interpola el apoyo y libera las manos si el tirador dispara justo al caer',()=>{

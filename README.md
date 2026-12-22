@@ -139,15 +139,17 @@ Para pasar un muro o una verja baja, acércate a un paso, mira de frente y pulsa
 
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
-Solo en **Todos contra todos** hay un rival controlado por el servidor, **Echato**. Es un hombre mayor, calvo y barrigudo, con bigote blanco, camisa de cuadros rota y abierta y pantalón de campo. Su nombre aparece sobre la cabeza como el de los demás jugadores. Mientras está vivo, un **hexágono violeta** marca su posición en el radar y el mapa. Si queda fuera del minimapa, una flecha violeta indica su dirección.
+Solo en **Todos contra todos** hay un rival controlado por el servidor, **Echato**. Es un hombre mayor, calvo y barrigudo, con unos mechones blancos, camisa de cuadros rota y abierta y pantalón de campo. Su nombre aparece sobre la cabeza como el de los demás jugadores. Mientras está vivo, un **hexágono violeta** marca su posición en el radar y el mapa. Si queda fuera del minimapa, una flecha violeta indica su dirección.
 
 Echato patrulla las calles y se acerca andando al último sitio donde te vio u oyó. Cuando te detecta tarda alrededor de un segundo en abrir fuego. Dispara ráfagas con su fusil de asalto y aprovecha las esquinas y los coches para cubrirse. Respeta a los peatones. Si te dispara, recibes un aviso. Si te elimina, puedes ver la repetición desde su mira. Toda la sala ve las bajas en ambos sentidos.
 
 Hay un solo Echato para toda la sala y no ocupa plaza en la lista de jugadores. Tiene 100 de salud y va sin chaleco. Cuando lo eliminas, reaparece en otro punto del pueblo al cabo de 1,5 segundos.
 
+En los tres modos, la caída depende de la dirección, la fuerza y la zona del último impacto. Un tiro en la cabeza hace que los hombros se venzan primero. Con un impacto bajo cede la pierna alcanzada. El cuerpo puede girar de lado, rebotar al tocar el suelo y desviarse junto a una pared. También reaccionan los peatones y Echato en los modos donde aparecen.
+
 En ambos modos online, si otro jugador te elimina de un disparo o te atropella, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. En un atropello verás la cámara de conducción. La marca **REPETICIÓN** identifica esa cámara y la etiqueta **TÚ** señala a tu personaje cuando vas a pie. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Las transiciones respetan la opción de reducir movimiento del dispositivo y se mantienen los cinco segundos de reaparición.
 
-El navegador reconstruye la escena con las posiciones, los disparos y el estado de la mira que recibe durante el juego. La cámara y las animaciones son aproximadas. El servidor no graba vídeos y la repetición se descarta al volver a jugar. Si faltan datos por una reconexión o la baja se debe a perros o a un ataque aéreo, verás el aviso de muerte habitual.
+El navegador reconstruye la escena con las posiciones, los disparos y el estado de la mira que recibe durante el juego. Tras el disparo final, la cámara sigue la caída salvo si has activado la reducción de movimiento. La cámara y las animaciones son aproximadas. El servidor no graba vídeos y la repetición se descarta al volver a jugar. Si faltan datos por una reconexión o la baja se debe a perros o a un ataque aéreo, verás el aviso de muerte habitual.
 
 En ambos modos en línea verás quién eliminó a quién debajo del contador de bajas. En **Duelo por equipos** cada nombre lleva el azul o el rojo de su equipo. En **Todos contra todos** quien elimina aparece en dorado y quien cae en blanco. Una raya dorada señala los avisos en los que participas. Los más recientes aparecen arriba y se desvanecen tras 5,5 segundos.
 

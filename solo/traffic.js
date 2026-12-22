@@ -1,5 +1,6 @@
 import {trafficView} from '../traffic.js'
-import {plazaCast,createNetwork,beginLeg,moveActor,spawnHeading} from '../shared/crowd.js'
+import {plazaCast,createNetwork,beginLeg,moveActor,spawnHeading,killPedestrian} from '../shared/crowd.js'
+import {fallSeconds} from '../shared/fall.js'
 import {repairCar} from '../shared/carDamage.js'
 export {plazaCast}
 
@@ -117,6 +118,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
     for(const a of agents){a.x=Infinity;a.z=Infinity}
     for(const a of agents) {
       a.dead=false;a.fear=0;a.fall=0;a.reaction=0;a.run=0;a.stall=0
+      a.fallHit=null
       a.hp=100
       if(a.car){repairCar(a);a.steer=undefined}
       a.phase=rand()*2*PI
@@ -141,20 +143,8 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
       else a.next=choose(a,a.edge)
     }
   }
-  function kill(a) {
-    if(!a||a.dead||a.car)return false
-    a.dead=true
-    a.fallTurn=0
-    for(let i=0;i<12;i++){
-      const offset=PI/6*Math.round(i/2)*(i%2?1:-1)
-      const u=sin(a.yaw+offset),v=cos(a.yaw+offset)
-      if(!blocked(a.x-u*1.52,a.z-v*1.52,.24)&&!blocked(a.x-u*.99,a.z-v*.99,.47)){
-        a.fallTurn=offset
-        break
-      }
-    }
-    a.speed=0;a.fear=0;a.run=0;a.fall=.001
-    return true
+  function kill(a,hit) {
+    return killPedestrian(a,hit,blocked)
   }
 
   // Redistribute distant actors behind buildings. After a jump on the map
@@ -192,11 +182,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
           }else a.revive=2
         }
       }else if(a.dead){
-        if(a.fall<1){
-          const prev=a.fall
-          a.fall=min(1,a.fall+slice*(1.15+1.9*a.fall))
-          a.yaw+=(a.fall-prev)*a.fallTurn
-        }
+        if(a.fall<1)a.fall=min(1,a.fall+slice/fallSeconds)
       }else if(a.group.visible||dist2(a,p)<165**2)moveActor(a,slice,players,agents,aimAtNode,blocked,false)
     }
     if(poseDelta!==null)for(const a of agents)view.pose(a,p,poseDelta,time)

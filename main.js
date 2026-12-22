@@ -24,7 +24,7 @@ import {createStreaks} from './online/streaks.js'
 import {report,showKiller} from './online/feed.js'
 import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
-import {KillReplay,ReplayTransition} from './online/replay.js'
+import {KillReplay,ReplayTransition,followFall} from './online/replay.js'
 import {integrate} from './shared/motion.js'
 import {posture,stanceLevel,eyeHeight,lowered} from './shared/stance.js'
 import {stanceControls} from './stanceControls.js'
@@ -383,7 +383,7 @@ export async function game(socket,duel,accountId){
    return
   }
   vehicles.reset()
-  playback={kick:0,walk:0,phase:0,aim:0}
+  playback={kick:0,walk:0,phase:0,aim:0,follow:!matchMedia('(prefers-reduced-motion: reduce)').matches}
   traffic?.reset()
   streaks?.reset()
   core.weapon.setWeapon(null)
@@ -391,7 +391,7 @@ export async function game(socket,duel,accountId){
   by('fallen').classList.toggle('vehicleReplay',replay.weapon==='vehicle')
   by('fallen').style.setProperty('--replay-progress',0)
   document.body.classList.add('replaying')
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)cut.begin()
+  if(playback.follow)cut.begin()
  }
  function stopReplay(restore=true){
   if(!restore||document.hidden)cut.reset()
@@ -660,12 +660,13 @@ export async function game(socket,duel,accountId){
   if(moving&&phase>nextStep&&p.jump===0){foot();nextStep=phase+Math.PI}
  }
  function renderReplay(now){
-  const {view,players:actors,dt,extras,shots,progress,after}=replay.frame(now)
+  const {view:shooter,players:actors,dt,extras,shots,progress,after}=replay.frame(now)
   const r=playback
   if(r.impact&&cut.finish(after,me.respawn-Math.max(0,now-received))){
    stopReplay()
    return false
   }
+  const view=r.follow&&r.impact?followFall(shooter,actors.find(a=>a.id===me.id)):shooter
   if(!r.prev||r.prev.avatarCode!==view.avatarCode){
    core.weapon.setOutfit(view.bot?'echato':(view.avatar??decodeAvatar(view.avatarCode))?.outfit)
   }

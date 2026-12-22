@@ -6,6 +6,7 @@ import {inBounds} from './perimeter.js'
 import {carBlocks} from './driving.js'
 import {carCondition,enginePower,repairCar} from './carDamage.js'
 import {ITEMS,weapon} from './catalog.js'
+import {fallDirection,fallSeconds} from './fall.js'
 const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const blend=(a,b,f)=>a+(b-a)*f
@@ -29,20 +30,43 @@ export const roster = [
 
 export const pavementHeight=(x,z,car)=>car?ground(x,z):walkingY(x,z)
 const turn=2*PI
+const zones=['torso','head','legs','feet']
 // Triples of east and south in 2 cm steps, then heading (10), speed (7),
 // fall progress (5), panic (1) and bodywork damage (7, zero when intact).
+// A fallen pedestrian has no speed, panic or vehicle health. Reuse those
+// bits for world impulse (7), hit zone (2), lateral offset (3) and force (3).
 function encode(a){
   const yaw=Math.round(a.yaw*1024/turn)&1023
+  if(a.dead){
+    const {angle,zone,side,power}=a.fallHit
+    const fall=max(1,Math.round(31*a.fall))
+    const direction=Math.round(angle*128/turn)&127
+    const offset=3+Math.round(3*side)
+    return yaw|(direction<<10)|(fall<<17)|(zones.indexOf(zone)<<22)|(offset<<24)|(Math.round(7*power)<<27)
+  }
   const speed=min(127,Math.round(a.speed*6))
-  const fall=a.dead?max(1,Math.round(31*a.fall)):0
   const damage=a.car?100-carCondition(a).integrity:0
-  return yaw|(speed<<10)|(fall<<17)|((a.run>.4?1:0)<<22)|(damage<<23)
+  return yaw|(speed<<10)|((a.run>.4?1:0)<<22)|(damage<<23)
 }
 export function readMotion(frame,id){
-  const j=id*3,code=frame[j+2]
+  const j=id*3,code=frame[j+2],fall=((code>>17)&31)/31
+  const damage=fall?0:code>>>23
   return {x:frame[j]/50,z:frame[j+1]/50,yaw:(code&1023)*turn/1024,
-    speed:((code>>10)&127)/6,fall:((code>>17)&31)/31,run:(code>>22)&1,
-    integrity:100-(code>>>23),destroyed:(code>>>23)===100}
+    speed:fall?0:((code>>10)&127)/6,fall,run:fall?0:(code>>22)&1,
+    integrity:100-damage,destroyed:damage===100,
+    fallHit:fall?{angle:((code>>10)&127)*turn/128,zone:zones[(code>>22)&3],
+      side:(((code>>24)&7)-3)/3,power:((code>>27)&7)/7}:null}
+}
+
+// Keep the victim facing the original direction. Only the impulse turns
+// when a wall prevents a full fall. Both simulations use the same path.
+export function killPedestrian(a,hit,obstacle=blocked){
+  if(!a||a.dead||a.car)return false
+  const {zone,angle,side,power}=hit??{zone:'torso',angle:a.yaw+PI,side:0,power:.5}
+  a.fallHit={zone,angle:fallDirection(a.x,a.z,angle,obstacle),side,power}
+  a.dead=true
+  a.speed=0;a.fear=0;a.run=0;a.fall=.001
+  return true
 }
 
 export function createNetwork(roads,blocked,restrict=true) {
@@ -451,6 +475,7 @@ export function createCrowd(cars=[]){
 
   function revive(a){
     a.dead=false
+    a.fallHit=null
     if(a.car){repairCar(a);a.steer=undefined}
     a.hp=100
     a.fall=a.run=a.fear=a.reaction=0
@@ -527,22 +552,11 @@ export function createCrowd(cars=[]){
       else a.next=choose(a,a.edge)
     }
   }
-  function kill(id) {
+  function kill(id,hit) {
     if(!Number.isInteger(id))return false
     const a=actors[id]
-    if(!a||a.dead||a.car)return false
-    a.dead=true
+    if(!killPedestrian(a,hit))return false
     a.revive=22+rand()*5
-    a.fallTurn=0
-    for(let i=0;i<12;i++){
-      const offset=PI/6*Math.round(i/2)*(i%2?1:-1)
-      const u=sin(a.yaw+offset),v=cos(a.yaw+offset)
-      if(!blocked(a.x-u*1.52,a.z-v*1.52,.24)&&!blocked(a.x-u*.99,a.z-v*.99,.47)){
-        a.fallTurn=offset
-        break
-      }
-    }
-    a.speed=0;a.fear=0;a.run=0;a.fall=.001
     return true
   }
 
@@ -586,11 +600,7 @@ export function createCrowd(cars=[]){
           continue
         }
         if(!a.dead){advance(a,slice,players,obstacles);continue}
-        if(a.fall<1) {
-          const prev=a.fall
-          a.fall=min(1,a.fall+slice*(1.15+1.9*a.fall))
-          a.yaw+=(a.fall-prev)*a.fallTurn
-        }
+        if(a.fall<1)a.fall=min(1,a.fall+slice/fallSeconds)
         a.revive-=slice
         if(a.revive<=0&&!relocate(a,players))a.revive=2
       }

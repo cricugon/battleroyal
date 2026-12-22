@@ -8,7 +8,7 @@ import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
 import {ITEMS} from '../shared/catalog.js'
 import {WEAPONS,validLoadout} from '../shared/skins.js'
-import {nextShotAt,shotDirection,traceShot,shotDamage} from '../shared/ballistics.js'
+import {nextShotAt,shotDirection,traceShot,addShotHit,vehicleFallHit} from '../shared/ballistics.js'
 import {pavementHeight} from '../shared/crowd.js'
 import {markHit} from '../hitMarker.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
@@ -351,14 +351,14 @@ async function game(){
    const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
    if(target){
     if(target.car&&!i)impact(probe.copy(o).addScaledVector(forward,distance),true)
-    hits.set(target,(hits.get(target)||0)+shotDamage(gun,zone,distance))
+    addShotHit(hits,gun,o,forward,target,zone,distance)
     if(!hitZone||zone==='head')hitZone=zone
    }else if(!i&&distance<gun.range)impact(probe.copy(o).addScaledVector(forward,distance),distance<limit)
   }
-  for(const [target,damage] of hits){
-   if(target.car){harmCar(target,damage);continue}
-   target.hp=Math.max(0,target.hp-damage)
-   if(!target.hp)traffic.kill(target)
+  for(const [target,{amount,fallHit}] of hits){
+   if(target.car){harmCar(target,amount);continue}
+   target.hp=Math.max(0,target.hp-amount)
+   if(!target.hp)traffic.kill(target,fallHit)
   }
   if(hits.size)hit=markHit(by('hit'),hitZone)
  }
@@ -385,7 +385,7 @@ async function game(){
  }
  function runOver(target,amount){
   target.hp=Math.max(0,target.hp-amount)
-  if(!target.hp)traffic.kill(target)
+  if(!target.hp)traffic.kill(target,vehicleFallHit(driving,target))
   else traffic.panic(p.x,p.z)
   bump(0,amount)
   message(target.dead?'Atropello mortal':'Atropello · −'+amount)

@@ -153,7 +153,7 @@ function style({body,hair:id,hairColor,skin,hat},lite){
  }
  if(id==='echato'){
   // Leave the crown bare. Thin tufts curl behind the ears and a few
-  // loose strands sweep back. Brows and moustache follow the same joint.
+  // loose strands sweep back. The brows follow the same joint.
   for(const s of [-1,1]){
    for(let i=0;i<5;i++){
     const z=36-i*11,y=140-i*2
@@ -163,8 +163,6 @@ function style({body,hair:id,hairColor,skin,hat},lite){
    lock([[s*71,124,57],[s*78,113,51],[s*80,89,41],[s*78,76,43]],5,2,[s,0,0])
    lock([[s*9,99,118],[s*25,104,116],[s*41,106,113],[s*56,98,99]],
     5,3,[0,0,1],.6,10,7,.89)
-   lock([[0,40,130],[s*11,37,126],[s*23,33,119],[s*34,23,109],[s*36,13,105]],
-    8,5,[0,0,1],.54,10,7,1.05)
   }
   for(let i=0;i<3;i++){
    lock([[-54,177,20+i*9],[-41,199,21+i*8],[-15,211-i,14+i*10],[14+i*4,208-i,7+i*10]],

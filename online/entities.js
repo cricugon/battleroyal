@@ -4,6 +4,9 @@ import {makeAvatar,makeEchato} from './avatarModel.js'
 import {decodeAvatar} from '../shared/avatar.js'
 import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
+import {underfoot} from '../shared/tunnel.js'
+import {fallSeconds,fallDirection} from '../shared/fall.js'
+import {poseFall} from '../fallPose.js'
 import {BOUNDS} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
@@ -155,7 +158,7 @@ function perimeter(){
 
 const tmp=new T.Vector3(),hand=new T.Vector3(),elbow=new T.Vector3(),shoulder=new T.Vector3()
 const q=new T.Quaternion(),barrel=new T.Vector3(0,0,1)
-function armIK(upper,lower,target,side,crawl=0,slump=0){
+function armIK(upper,lower,target,side,crawl=0){
  // Two-bone IK in chest space keeps both hands on the weapon as pitch changes.
  // Clavicles pivot independently during locomotion. Use the actual length
  // of the humerus and forearm of each rig, including half the palm.
@@ -168,7 +171,7 @@ function armIK(upper,lower,target,side,crawl=0,slump=0){
  const along=(first**2-second**2+dist*dist)/(2*dist)
  const out=Math.sqrt(max(0,first**2-along**2))
  // Al echarse, los codos se abren y apoyan en el suelo.
- elbow.set(side*(.68+.46*crawl),-1+.98*crawl-.89*slump,-.38+1.1*crawl-.25*slump)
+ elbow.set(side*(.68+.46*crawl),-1+.98*crawl,-.38+1.1*crawl)
  elbow.addScaledVector(tmp,-elbow.dot(tmp)).normalize().multiplyScalar(out).addScaledVector(tmp,along)
  upper.quaternion.setFromUnitVectors(hand.copy(lower.position).normalize(),elbow.normalize())
  q.copy(upper.quaternion).invert()
@@ -247,6 +250,65 @@ function avatar(player,soft,template,label=player.name){
   x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,kick:0}
  return a
 }
+function fallen(a,t,distance,dt){
+ a.tag.visible=a.shield.visible=a.carry.visible=a.light.visible=a.heavy.visible=false
+ if(!a.impact){
+  const {x,z,y,yaw,fallHit}=t
+  const floor=y-(t.jump||0)
+  const obstacle=(u,v,r)=>blocked(u,v,r,false,null,floor)
+  const angle=fallDirection(x,z,fallHit?.angle??yaw,obstacle)
+  a.impact={hit:{...fallHit,angle},x,y,z,yaw:yaw+PI,player:true,jump:t.jump||0,posture:posture(t),
+   ground:(u,v)=>underfoot({...t,x:u,z:v},u,v)}
+  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
+ }
+ a.fall=t.fallProgress??min(1,a.fall+dt/fallSeconds)
+ if(a.fall!==a.rest){
+  const centre=poseFall(a.body,a.fall,a.impact.hit,a.impact)
+  const {x,y,z}=a.impact
+  const shadow=a.shadow
+  shadow.scale.set(.93,1.02+a.fall,1)
+  shadow.position.set(centre.x-x,centre.y-y+.059,centre.z-z)
+  shadow.quaternion.copy(a.body.quaternion)
+  shadow.rotateY(centre.yaw-a.impact.yaw)
+  shadow.rotateX(-PI/2)
+  a.rest=a.fall
+ }
+ a.shadow.visible=distance<42
+}
+function aimWeapon(a,t,level,crawl,incline){
+ const release=(a.grille||a.correos) ? .78 : .67
+ const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,release,.95))
+ const pitch=(a.pitch+incline)*(1-support),tilt=chestTilt(level)
+ const upper=pitch*(.34-.31*crawl)
+ a.head.rotateX(-pitch*(.48+.31*crawl))
+ a.chest.rotateX(-upper)
+ if(t.weapon){
+  // Lower the gun beside the hip while both hands are off the grips.
+  const aim=pitch-upper
+  a.carry.rotation.set(-tilt-aim-a.kick*.099+1.23*support,-.14*support,0)
+  const h=.06+.06*crawl+.224*sin(aim)-.29*support
+  const f=.285*cos(aim)-a.kick*.037-.32*support+.077*crawl
+  a.carry.position.set(-.073-.246*support-.066*crawl,h*cos(tilt)+f*sin(tilt),f*cos(tilt)-h*sin(tilt))
+  if(support<1){
+   const grip=t.weapon==='pistol'?.072:t.weapon==='smg'?.125:.192
+   const foregrip=barrel.set(.042,.039,grip).applyQuaternion(a.carry.quaternion).add(a.carry.position)
+   armIK(a.armR,a.foreR,a.carry.position,-1,crawl)
+   armIK(a.armL,a.foreL,foregrip,1,crawl)
+  }
+ }else if(crawl){
+  for(const side of [-1,1]){
+   const arm=side>0?a.armL:a.armR,fore=side>0?a.foreL:a.foreR
+   gripUpper.copy(arm.quaternion);gripLower.copy(fore.quaternion)
+   armIK(arm,fore,reach.set(side*.28,.31,.21),side,crawl)
+   arm.quaternion.slerp(gripUpper,1-crawl)
+   fore.quaternion.slerp(gripLower,1-crawl)
+  }
+ }
+ if(support){
+  vaultHand(a,a.armL,a.foreL,1,support)
+  vaultHand(a,a.armR,a.foreR,-1,support)
+ }
+}
 function animate(a,dt,p,time,replaying,focus){
  const t=a.target
  // Replay samples already share the camera's interpolated timestamp.
@@ -271,7 +333,8 @@ function animate(a,dt,p,time,replaying,focus){
  const distance=hypot(x-p.x,z-p.z)
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
- a.fall=t.dead?min(1,a.fall+dt*2.7):0
+ if(t.dead)return fallen(a,t,distance,dt)
+ a.fall=0
  a.posture=a.vault!=null?0:blend(a.posture,posture(t),k)
  if(a.posture<.001)a.posture=0
  // Turn just the legs when strafing. Reverse the stride for backpedalling.
@@ -281,64 +344,24 @@ function animate(a,dt,p,time,replaying,focus){
  a.side=blend(a.side,angle,k*.65)
  a.speed=blend(a.speed,min(7,travel/max(.001,dt)),k*.58)
  a.kick=max(0,a.kick-6.1*dt)
- const fall=a.fall*a.fall*(3-2*a.fall)
- const collapse=t.dead&&a.posture>.05
- const level=collapse?blend(a.posture,2,fall):t.dead?0:a.posture
+ const level=a.posture
  const low=min(1,level),crawl=max(0,level-1),height=bodyHeight(a)
- const tumble=collapse?0:fall
  // Al arrastrarse por una cuesta, inclinar el cuerpo alrededor de los
  // ojos y compensar el arma para conservar la dirección de disparo.
  a.slope=crawl?blend(a.slope??0,t.backSlope||0,k):0
  const incline=Math.atan(a.slope),offset=eyeHeight(a)*sin(incline)
- a.body.rotation.set(incline-PI*.5*tumble,a.yaw+PI,0,'YXZ')
- a.body.position.set(offset*sin(a.yaw),.176*tumble+eyeHeight(a)*(1-cos(incline)),offset*cos(a.yaw))
- const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)*(1-fall)
+ a.body.rotation.set(incline,a.yaw+PI,0,'YXZ')
+ a.body.position.set(offset*sin(a.yaw),eyeHeight(a)*(1-cos(incline)),offset*cos(a.yaw))
+ const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
- a.body.userData.pose(0,0,fall,{player:true,dt,time,speed:a.speed,distance,posture:level,
-  meters:direction*travel,side:a.side*(1-fall),jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
- if(!t.dead||collapse){
-  const release=(a.grille||a.correos) ? .78 : .67
-  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,release,.95))
-  const pitch=(a.pitch+incline)*(1-support)*(1-fall),tilt=chestTilt(level)
-  const upper=pitch*(.34-.31*crawl)
-  a.head.rotateX(-pitch*(.48+.31*crawl))
-  a.chest.rotateX(-upper)
-  if(t.weapon){
-   // Lower the gun beside the hip while both hands are off the grips.
-   const aim=pitch-upper
-   a.carry.rotation.set(-tilt-aim-a.kick*.099+1.23*support,-.14*support,0)
-   const h=.06+.06*crawl+.224*sin(aim)-.29*support
-   const f=.285*cos(aim)-a.kick*.037-.32*support+.077*crawl
-   a.carry.position.set(-.073-.246*support-.066*crawl,h*cos(tilt)+f*sin(tilt),f*cos(tilt)-h*sin(tilt))
-   if(support<1){
-    const grip=t.weapon==='pistol'?.072:t.weapon==='smg'?.125:.192
-    const foregrip=barrel.set(.042,.039,grip).applyQuaternion(a.carry.quaternion).add(a.carry.position)
-    if(collapse){
-     a.carry.position.lerp(reach.set(-.37,.07,.117),fall)
-     foregrip.lerp(reach.set(.37,.07,.117),fall)
-    }
-    armIK(a.armR,a.foreR,a.carry.position,-1,crawl,fall)
-    armIK(a.armL,a.foreL,foregrip,1,crawl,fall)
-   }
-  }else if(crawl){
-   for(const side of [-1,1]){
-    const arm=side>0?a.armL:a.armR,fore=side>0?a.foreL:a.foreR
-    gripUpper.copy(arm.quaternion);gripLower.copy(fore.quaternion)
-    armIK(arm,fore,reach.set(side*(.28+fall*.09),.31-.24*fall,.21-.093*fall),side,crawl,fall)
-    arm.quaternion.slerp(gripUpper,1-crawl)
-    fore.quaternion.slerp(gripLower,1-crawl)
-   }
-  }
-  if(support){
-   vaultHand(a,a.armL,a.foreL,1,support)
-   vaultHand(a,a.armR,a.foreR,-1,support)
-  }
- }
- a.carry.visible=!t.dead
+ a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
+  meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
+ aimWeapon(a,t,level,crawl,incline)
+ a.carry.visible=true
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)
- a.shield.visible=t.shield>0&&!t.dead
+ a.shield.visible=t.shield>0
  if(a.shield.visible){
   a.shield.position.set(.56*crawl*sin(a.yaw),height*.5,.56*crawl*cos(a.yaw))
   a.shield.rotation.y=a.yaw
@@ -346,8 +369,8 @@ function animate(a,dt,p,time,replaying,focus){
  }
  a.shadow.visible=distance<42&&a.y-ground(x,z)<.36
  if(a.shadow.visible){
-  const behind=.59*tumble+.19*low+.48*crawl
-  a.shadow.scale.set(.93,1.02+tumble+.28*low+1.38*crawl,1)
+  const behind=.19*low+.48*crawl
+  a.shadow.scale.set(.93,1.02+.28*low+1.38*crawl,1)
   a.shadow.rotation.set(-PI/2+incline,a.yaw,0,'YXZ')
   a.shadow.position.y=.069+behind*a.slope
   a.shadow.position.x=behind*sin(a.yaw)
@@ -360,7 +383,7 @@ function animate(a,dt,p,time,replaying,focus){
    if(blocked(blend(p.x,x,i/distance),blend(p.z,z,i/distance),.008,true)){a.occluded=true;break}
   }
  }
- a.tag.visible=!t.dead&&(focus||distance<38)&&!a.occluded&&!p.hiddenNames?.includes(t.id)
+ a.tag.visible=(focus||distance<38)&&!a.occluded&&!p.hiddenNames?.includes(t.id)
  if(a.tag.visible){
   const size=(focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
   a.tag.scale.set(size*a.tag.userData.ratio,size,1)
@@ -494,7 +517,7 @@ export function createEntities(scene,soft=false){
     // Never blend the long displacement of a respawn through buildings.
     if(snap||a.target.vehicle!==t.vehicle||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
-      fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false,posture:posture(t)})
+      impact:null,rest:null,fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false,posture:posture(t)})
     }
     if(t.weapon!==a.weapon||t.weaponSkin!==a.weaponSkin){
      a.weapon=t.weapon
