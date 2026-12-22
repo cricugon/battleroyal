@@ -28,6 +28,24 @@ const {HiddenCoins,installObstacles,canMove,floorY,createCars,carBlocks,places,
 installObstacles()
 const player=({x,y,z})=>({x,y,z,connected:true})
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const hour=60*60*1000
+
+test('Cada escondite tiene su propia hora y llegar al vencer no da premio',()=>{
+ const coins=new HiddenCoins(0),first=coins.current
+ const a=player(first)
+ assert.equal(coins.collect([a],hour-1),a)
+ const second=coins.current
+ assert.notEqual(second.id,first.id)
+ assert.equal(coins.collect([],2*hour-2),undefined)
+ assert.equal(coins.current,second)
+ assert.equal(coins.collect([player(second)],2*hour-1),undefined)
+ const third=coins.current
+ assert.ok(gap(third,second)>20)
+ assert.equal(coins.collect([],3*hour-2),undefined)
+ assert.equal(coins.current,third)
+ assert.equal(coins.collect([],3*hour-1),undefined)
+ assert.ok(gap(coins.current,third)>20)
+})
 
 test('La moneda secreta solo la gana el peatón válido más próximo, una vez',()=>{
  const coins=new HiddenCoins(),first=coins.current
@@ -82,7 +100,7 @@ test('Los escondites son accesibles, cercanos y se agotan antes de repetir con u
   seen.push(site)
  }
  assert.equal(roofs.size,0)
- assert.ok(seen.length>MAX_PLAYERS)
+ assert.ok(seen.length>=MAX_PLAYERS+2)
 
  // Con todas las plazas ocupadas, ni siquiera al reiniciar el ciclo
  // puede aparecer la siguiente debajo de un jugador que esté esperando.
@@ -90,6 +108,17 @@ test('Los escondites son accesibles, cercanos y se agotan antes de repetir con u
  for(let i=0;i<seen.length;i++){
   const p=player(coins.current),players=[p,...waiting]
   assert.equal(coins.collect(players),p)
+  assert.ok(players.every(other=>gap(other,coins.current)>=8))
+ }
+
+ // Al caducar, el sitio anterior también queda excluido aunque nadie
+ // esté allí y los 24 jugadores ocupen otros tantos escondites.
+ const now=Date.now()
+ for(let i=1;i<=seen.length;i++){
+  const previous=coins.current
+  const players=seen.filter(site=>gap(site,previous)>0).slice(0,MAX_PLAYERS).map(player)
+  assert.equal(coins.collect(players,now+i*hour),undefined)
+  assert.ok(gap(previous,coins.current)>20)
   assert.ok(players.every(other=>gap(other,coins.current)>=8))
  }
 })

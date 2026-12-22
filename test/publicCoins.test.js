@@ -10,6 +10,36 @@ import {MatchLog} from '../server/matchLog.js'
 
 const uri=process.env.MONGO_TEST_URI
 
+test('La moneda secreta cambia de sitio tras una hora con la sala vacía y solo se abona al recogerla',async()=>{
+ const credits=[]
+ const m=new Match({now:12000,crowd:false,publicRewards:{
+  secret:async(id,now)=>{
+   credits.push([id,now])
+   return {coins:1,amount:1,day:1}
+  }
+ }})
+ const hidden=m.publicCoins.hidden,first={...hidden.current}
+ const deadline=m.now+3600000
+ m.step(.025,deadline-1)
+ assert.deepEqual(hidden.current,first)
+ m.step(.025,deadline)
+ await m.publicCoins.flush()
+ const {id,x,y,z}=hidden.current
+ assert.notEqual(id,first.id)
+ assert.notDeepEqual([x,z],[first.x,first.z])
+ assert.deepEqual(credits,[])
+
+ const p=m.join({id:'a',name:'Ana'})
+ // Usar la posición exacta del escondite, incluso en tejados inclinados.
+ Object.assign(p,{x,y,z})
+ m.publicCoins.collect([p],deadline+25)
+ await m.publicCoins.flush()
+ assert.deepEqual(credits,[[p.id,deadline+25]])
+ assert.equal(p.wallet,1)
+ assert.equal(m.privateState(p).coinReward.kind,'secret')
+ assert.notEqual(hidden.current.id,id)
+})
+
 test('Echato da una moneda en cada vida y solo el jugador real guarda estadísticas',async()=>{
  const receipts=new Set(),records=[],rows=[]
  const history=new MatchLog(row=>rows.push(row))

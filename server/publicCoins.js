@@ -8,7 +8,7 @@ export class PublicCoins{
  constructor(store,match){
   this.store=store
   this.match=match
-  this.hidden=new HiddenCoins()
+  this.hidden=new HiddenCoins(match.now)
   this.pending=new Map()
  }
  connect(p,now){
@@ -23,7 +23,7 @@ export class PublicCoins{
   }else if(victim.connected)this.credit(p,'kill',()=>this.store.kill(p.id,victim.id,now))
  }
  collect(active,now){
-  const p=this.hidden.collect(active)
+  const p=this.hidden.collect(active,now)
   if(p)this.credit(p,'secret',token=>this.store.secret(p.id,now,token))
  }
  // Una cola por cuenta mantiene el orden incluso al salir y volver. La

@@ -108,7 +108,8 @@ class Room{
  }
  tick(now,dt){
   const m=this.match
-  if(!m.players.size&&!m.echato?.dead&&this.version===m.version&&!m.carUpdateDue(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
+  if(!m.players.size&&!m.echato?.dead&&this.version===m.version&&!m.carUpdateDue(now)&&
+   !m.publicCoins?.hidden.expired(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
   m.step(dt,now)
   if(!this.sockets.size)return
   m.history.checkpoint(now)

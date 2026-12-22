@@ -12,11 +12,13 @@ import {nearestCollector} from './coins.js'
 // Solo el servidor conoce el recorrido. La cota de apoyo se calcula igual
 // que al caminar para seguir las pendientes de las tejas y los peldaños.
 const roof=([x,deck,z])=>[x,z,deck]
+const lifetime=60*60*1000
 const sites=[
  roof(windowPoint(1,lip.top,-3.3)),roof(balconyPoint(2.52,balconyY,.1)),
  roof(garagePoint(16,3,terraceY)),[106.7,-911,correosDeck],
  [97.37,-1031.38], // gradas de la sacristía
  [-166,-951],[-145.8,-985], // ruedo y porche del ferial
+ [-147,-1026], // piscina municipal
  stopPoint(1.3,.47),barPoint(4.32,9.23), // marquesina y esquina de Bar Nuevo
  [51,-1009],[65,-1056], // obra de Huertas y callejón de la avenida
  [17.7,-939.98],[118,-944], // bancos de Mayor y Correos
@@ -28,28 +30,40 @@ const sites=[
 export class HiddenCoins{
  #used=new Set()
  #serial=0
+ #site
+ #expiresAt
 
- constructor(){
-  this.#hide([])
+ constructor(now=Date.now()){
+  this.#hide([],now)
  }
 
- #hide(players){
-  // Hay más escondites que plazas y los separan más de 20 m. Cada
-  // jugador descarta como máximo uno, incluido el que acaba de recoger.
-  const free=sites.filter(([x,z])=>!players.some(p=>(p.x-x)**2+(p.z-z)**2<8**2))
+ expired(now){
+  return now>=this.#expiresAt
+ }
+
+ #hide(players,now){
+  // Con 26 escondites separados más de 20 m se pueden descartar el
+  // anterior y hasta 24 ocupados, incluso al reiniciar el recorrido.
+  const free=sites.filter(site=>site!==this.#site&&!players.some(p=>(p.x-site[0])**2+(p.z-site[1])**2<8**2))
   const fresh=free.filter(site=>!this.#used.has(site))
   if(!fresh.length)this.#used.clear()
   const choices=fresh.length?fresh:free
   const site=choices[randomInt(choices.length)]
   this.#used.add(site)
+  this.#site=site
+  this.#expiresAt=now+lifetime
   const [x,z,deck]=site
   this.current={id:'hidden-'+(++this.#serial),item:'coin',x,y:floorY({x,z,deck}),z,count:1}
  }
 
- collect(players){
+ collect(players,now=Date.now()){
+  if(this.expired(now)){
+   this.#hide(players,now)
+   return
+  }
   const winner=nearestCollector(players,this.current)
   if(!winner)return
-  this.#hide(players)
+  this.#hide(players,now)
   return winner
  }
 }
