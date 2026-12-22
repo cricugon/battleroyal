@@ -602,5 +602,5 @@ export function createCrowd(cars=[]){
     for(const a of actors)frame.push(Math.round(a.x*50),Math.round(a.z*50),encode(a))
     return frame
   }
-  return {step,panic,kill,snapshot,actors}
+  return {step,panic,kill,snapshot,actors,vertices}
 }

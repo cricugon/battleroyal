@@ -33,7 +33,7 @@ test('La moneda secreta solo la gana el peatón válido más próximo, una vez',
  const coins=new HiddenCoins(),first=coins.current
  const a=player(first),b=player(first)
  a.z+=.24
- const invalid=[{dead:true},{connected:false},{vault:{}},{vehicle:{}},{y:b.y+1.2},{x:b.x+1.6}]
+ const invalid=[{bot:true},{dead:true},{connected:false},{vault:{}},{vehicle:{}},{y:b.y+1.2},{x:b.x+1.6}]
   .map(state=>({...b,...state}))
  assert.equal(coins.collect(invalid),undefined)
  assert.equal(coins.current,first)

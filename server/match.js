@@ -15,9 +15,12 @@ import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
 import {DuelActivity} from './duelActivity.js'
+import {Echato,visible} from './echato.js'
 
 const round=n=>Math.round(n*100)/100
 const abandonedCarMs=120000
+const botRadius=80
+const botRespawn=1500
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
 const pick=arr=>arr[randomInt(arr.length)]
 const free=(x,z)=>inBounds(x,z,2)&&!blocked(x,z,.6)&&canMove({},x,z)
@@ -51,7 +54,7 @@ function streets(){
  return result
 }
 export class Match{
- constructor({emit=()=>{},tell=()=>{},record=()=>{},history,publicRewards,now=Date.now(),crowd=true}={}){
+ constructor({emit=()=>{},tell=()=>{},record=()=>{},history,publicRewards,now=Date.now(),crowd=true,echato=false}={}){
   installObstacles()
   this.now=now;this.emit=emit;this.tell=tell;this.record=record
   this.history=history
@@ -83,8 +86,22 @@ export class Match{
    const p=this.spawns[i]
    this.addLoot(spot(p,4.7,p.yaw-.3),item,1,ITEMS[item].mag||0,true)
   }
+  // La sala pública conserva una sola entidad. No tiene cuenta, socket,
+  // plaza en el servidor ni derecho a recoger recompensas.
+  if(echato){
+   this.botSpawns=streetsList
+   this.echato={id:'bot:echato',name:'Echato',bot:true,connected:true,life:0,kills:0,deaths:0,equippedSkins:{}}
+   this.spawnEchato()
+  }
  }
  get online(){return [...this.players.values()].filter(p=>p.connected)}
+ *combatants(){
+  yield* this.players.values()
+  if(this.echato)yield this.echato
+ }
+ nearEchato(p){
+  return !!this.echato&&distance(p,this.echato)<=botRadius
+ }
  // Only expose the fields used by the scoreboard. Movement snapshots and
  // private inventory keep their own, independent wire formats.
  roster(){
@@ -148,11 +165,40 @@ export class Match{
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
   const secret=this.publicCoins?.hidden.current
   const available=q=>!this.carAt(q.x,q.z)&&(!secret||distance(secret,q)>3)
-  const safe=q=>available(q)&&!rivals.some(a=>distance(a,q)<32)&&!this.traffic?.actors.some(a=>distance(a,q)<(a.car?3:1))
+  const safe=q=>available(q)&&!rivals.some(a=>distance(a,q)<32)&&
+   (!this.echato||this.echato.dead||distance(this.echato,q)>=32)&&!this.traffic?.actors.some(a=>distance(a,q)<(a.car?3:1))
   const armed=this.spawns.filter(q=>safe(q)&&[...this.loot.values()].some(l=>!l.respawn&&ITEMS[l.item].type==='weapon'&&distance(q,l)<2.65))
   const candidates=armed.length?armed:this.spawns.filter(safe)
   const open=candidates.length?candidates:this.spawns.filter(available)
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
+  this.startLife(p,start)
+ }
+ spawnEchato(){
+  const bot=this.echato,secret=this.publicCoins?.hidden.current
+  const people=this.online.filter(p=>!p.dead)
+  if(!people.length)people.push(this.spawns[0])
+  // Cambiar de calle al morir, sin aparecer a la vista del asesino ni
+  // en el camino de un vehículo. En una sala llena priorizar la distancia.
+  const near=[],safe=[]
+  let farthest,max=-1
+  for(const q of this.botSpawns){
+   if(bot.life&&distance(bot,q)<55||q===this.previousBotSpawn||this.carAt(q.x,q.z)||secret&&distance(secret,q)<3)continue
+   if(this.traffic?.actors.some(a=>!a.dead&&distance(a,q)<(a.car?4:1.5)))continue
+   const d=Math.min(...people.map(a=>distance(a,q)))
+   if(d>max){farthest=q;max=d}
+   if(d<48||people.some(p=>distance(p,q)<=botRadius&&visible(this,p,q)))continue
+   safe.push(q)
+   if(d<=90)near.push(q)
+  }
+  const start=near.length?pick(near):safe.length?pick(safe):farthest??pick(this.botSpawns)
+  this.previousBotSpawn=start
+  this.startLife(bot,start)
+  bot.weapons[0]={id:'rifle',mag:ITEMS.rifle.mag}
+  bot.bag.heavy=ITEMS.rifle.mag
+  bot.shieldUntil=0
+  this.echatoAI=new Echato(this,bot)
+ }
+ startLife(p,start){
   resetStance(p)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
@@ -234,7 +280,7 @@ export class Match{
   return {id,x,y,z,yaw,...carCondition(car)}
  }
  occupants(){
-  return [...this.players.values()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
+  return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
   if(car.destroyed)return false
@@ -367,7 +413,7 @@ export class Match{
     if(p.jump||p.vy||standForJump(p))break
     // The client asks to jump. The server alone picks the wall and landing.
     const vault=planVault(p,(x,z,landingY)=>{
-     for(const a of this.players.values()){
+     for(const a of this.combatants()){
       if(a===p||!a.connected||landingY!=null&&Math.abs(a.y-landingY)>1.75)continue
       if(actorBlocks(a,x,z))return true
      }
@@ -381,6 +427,7 @@ export class Match{
    case 'reload':{
     const w=p.weapons[p.slot],a=ITEMS[w?.id]
     if(!a||p.holstered||w.mag===a.mag||p.reloadAt)return
+    if(p.bot)p.bag[a.ammo]=a.mag
     if(!p.bag[a.ammo])return this.notice(p,'Sin munición de reserva')
     p.reloadAt=this.now+a.reload;break
    }
@@ -401,14 +448,14 @@ export class Match{
   p.armor=0;p.plate=false;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
  }
  runOver(driver,target,amount){
-  if(this.players.get(target.id)===target){
+  if(target===this.echato||this.players.get(target.id)===target){
    if(!this.damage(target,driver,'vehicle',driver.life,{amount}))return
   }else{
    target.hp=Math.max(0,target.hp-amount)
    if(!target.hp)this.traffic.kill(target.id)
    else this.traffic.panic(driver.x,driver.z)
   }
-  this.emit('impact',{id:driver.id,x:target.x,z:target.z,damage:amount,dead:target.dead})
+  this.emit('impact',{id:driver.id,...(target.bot&&{bot:true}),x:target.x,z:target.z,damage:amount,dead:target.dead})
  }
  damage(p,attacker,gun,life=attacker.life,impact){
   if(p.team&&(attacker.team===p.team||!p.connected))return false
@@ -428,7 +475,8 @@ export class Match{
   }
   p.plate=plate&&p.armor>0
   p.hp=Math.max(0,p.hp-damage)
-  this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun,...(absorbed&&{absorbed})})
+  if(p.bot)this.echatoAI.hurt(attacker)
+  else this.tell(p.id,'wound',{by:attacker.name,damage,weapon:gun,...(absorbed&&{absorbed})})
   if(p.hp>0)return true
   return this.eliminate(p,attacker,gun,life)
  }
@@ -438,19 +486,19 @@ export class Match{
   if(p.vehicle)this.park(p,true)
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
-  p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++
+  p.dead=true;p.respawnAt=this.now+(p.bot?botRespawn:RESPAWN);p.deaths++
   p.by=attacker?.name??null;p.byTeam=attacker?.team??null
   if(p.team)p.streak=0
   if(attacker){
    attacker.kills++
    if(p.team)this.streaks.award(this,attacker,life)
-   else this.publicCoins?.kill(attacker,p,this.now)
+   else if(!attacker.bot)this.publicCoins?.kill(attacker,p,this.now)
   }
   this.rosterVersion++
-  this.spill(p)
+  if(!p.bot)this.spill(p)
   if(this.coins?.drop(p,true))this.version++
-  this.record(p.id,0,1)
-  if(attacker)this.record(attacker.id,1,0)
+  if(!p.bot)this.record(p.id,0,1)
+  if(attacker&&!attacker.bot)this.record(attacker.id,1,0)
   this.history?.kill(attacker,p,gun,this.now)
   this.emit('feed',{killer:p.by,killerId:attacker?.id??null,killerTeam:p.byTeam,
    victim:p.name,victimId:p.id,victimTeam:p.team??null,weapon:gun})
@@ -463,13 +511,17 @@ export class Match{
   p.shieldUntil=0;p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.players.values()].filter(a=>a!==p&&(!p.team||a.team!==p.team&&a.connected))
+  if(!p.bot&&this.echato&&!this.echato.dead){
+   this.echatoAI.heard(p)
+   if(this.nearEchato(p))actors.push(this.echato)
+  }
   if(this.traffic)actors.push(...this.traffic.actors)
   const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
   let hit=false,kill=false,hitZone,mainEnd
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(p.yaw,p.pitch,i,p.input.aim)
-   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,g.range)
+   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(55,g.range):g.range)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(!target)continue
@@ -483,13 +535,19 @@ export class Match{
   // Deal a whole cartridge at once so only one wound, death and score
   // can be awarded per target, even on mixed armoured and exposed hits.
   for(const [q,impact] of targets){
+   // Un peatón, un coche vacío o el tráfico pueden interponerse en el
+   // disparo del bot. Detienen el proyectil y no sufren daño.
+   if(p.bot){
+    const human=q.car?this.players.get(q.driver):this.players.get(q.id)
+    if(!human?.connected||human.dead)continue
+   }
    if(q.car){
     const occupied=q.driver!=null
     if(!this.harmCar(q,impact.amount,p))continue
     kill||=occupied&&q.destroyed
-   }else if(this.players.get(q.id)===q){
+   }else if(q===this.echato||this.players.get(q.id)===q){
     if(!this.damage(q,p,w.id,p.life,impact)){
-     this.notice(p,'Protección de reaparición')
+     if(!p.bot)this.notice(p,'Protección de reaparición')
      continue
     }
     kill||=q.dead
@@ -503,7 +561,7 @@ export class Match{
   if(!held||hit)this.activity?.engage(p)
   this.traffic?.panic(p.x,p.z)
   const skin=p.equippedSkins[w.id]
-  this.emit('shot',{id:p.id,weapon:w.id,...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
+  this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),weapon:w.id,...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  carUpdateDue(now){
   return this.cars.some(c=>c.returnAt==null?c.destroyed:c.returnAt<=now)
@@ -518,13 +576,19 @@ export class Match{
    if(l.respawn&&now>=l.respawn){l.respawn=0;l.count=l.full;this.version++}
   }
   const active=[]
-  for(const p of this.players.values()){
+  for(const p of this.combatants()){
    if(!p.connected&&now-p.leftAt>=25000){this.leave(p);continue}
    if(p.dead){
-    if(p.connected&&now>=p.respawnAt)this.spawn(p)
+    if(p.connected&&now>=p.respawnAt){
+     if(p.bot)this.spawnEchato()
+     else this.spawn(p)
+    }
     continue
    }
-   if(now-p.lastInput>400)p.input=p.vehicle?{...still(),brake:true}:still()
+   if(p.bot){
+    if(!active.length)continue
+    this.echatoAI.step(dt)
+   }else if(now-p.lastInput>400)p.input=p.vehicle?{...still(),brake:true}:still()
    if(p.vehicle){
     const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount))
     this.seat(p,p.vehicle)
@@ -551,9 +615,9 @@ export class Match{
     p.reloadAt=0
    }
    if(p.input.firing&&ITEMS[weapon(p)]?.auto)this.fire(p,true)
-   if(p.connected)active.push(p)
+   if(p.connected&&!p.bot)active.push(p)
   }
-  if(active.length)this.traffic?.step(dt,active)
+  if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
   this.streaks?.step(this,dt)
   if(this.coins){
    this.activity.update(this.players.values(),now)
@@ -570,7 +634,7 @@ export class Match{
  publicState(p,includeAvatar=false){
   const pose=vaultPose(p)
   const gun=p.holstered||p.vehicle?null:weapon(p),skin=gun&&p.equippedSkins[gun]
-  return {id:p.id,name:p.name,...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
+  return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
     integrity:carCondition(p.vehicle).integrity}),

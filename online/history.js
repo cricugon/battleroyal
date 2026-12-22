@@ -100,9 +100,9 @@ function detail(m){
  }
  sheet.append(node('div','histStats',stat('Bajas',m.kills),stat('Muertes',m.deaths),stat('B/M',ratio(m)),stat('Mejor racha',m.bestStreak)))
  if(m.publicCoins){
-  const {daily=0,kill=0,secret=0}=m.publicCoins
-  const parts=[daily&&'Entrada diaria +'+daily,kill&&'Bajas +'+kill,secret&&'Secretas +'+secret]
-  sheet.append(node('div','histPublicCoins',coinsLabel(daily+kill+secret),span('histSplit',parts.filter(Boolean).join(' · '))))
+  const {daily=0,kill=0,echato=0,secret=0}=m.publicCoins
+  const parts=[daily&&'Entrada diaria +'+daily,kill&&'Bajas +'+kill,echato&&'Echato +'+echato,secret&&'Secretas +'+secret]
+  sheet.append(node('div','histPublicCoins',coinsLabel(daily+kill+echato+secret),span('histSplit',parts.filter(Boolean).join(' · '))))
  }
  if(m.reward?.xp)sheet.append(experienceSummary(m.reward.xp))
  const skin=getSkin(m.reward?.skinId)

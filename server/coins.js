@@ -11,7 +11,7 @@ function clearPath(a,b){
 export function nearestCollector(players,pile){
  let nearest,best=1.5**2
  for(const p of players){
-  if(!p.connected||p.dead||p.vehicle||p.vault||Math.abs(p.y-pile.y)>1.1)continue
+  if(p.bot||!p.connected||p.dead||p.vehicle||p.vault||Math.abs(p.y-pile.y)>1.1)continue
   const d=(p.x-pile.x)**2+(p.z-pile.z)**2
   if(d>=best||!clearPath(p,pile))continue
   nearest=p;best=d

@@ -78,6 +78,22 @@ test('La recogida de una moneda secreta tolera reintentos y limita los recibos',
  assert.equal(user.publicSecrets.length,32)
 })
 
+test('Cada baja de Echato suma una moneda sin alterar el límite entre jugadores',integration,async t=>{
+ const {id,other,kill,echato,users,_id,db}=await accounts(t)
+ const first=randomUUID()
+ const grants=await Promise.all([
+  kill(id,other,now),echato(id,now,first),echato(id,now,first)
+ ])
+ assert.deepEqual(grants.map(r=>r.amount).sort(),[0,1,1])
+ assert.equal((await echato(id,now+60000,randomUUID())).coins,3)
+ const rejoined=setupPublicRewards(db)
+ assert.deepEqual(await rejoined.echato(id,now,first),{coins:3,day:0,amount:0})
+ assert.deepEqual(await rejoined.kill(id,other,now+60000),{coins:3,day:0,amount:0})
+ const user=await users.findOne({_id})
+ assert.equal(user.publicKills.length,1)
+ assert.equal(user.publicEchato.length,2)
+})
+
 test('El monedero conserva abonos concurrentes de ambos modos y descuenta la compra',integration,async t=>{
  const {db,id,other,_id,users,daily,kill,secret}=await accounts(t)
  await users.updateOne({_id},{$set:{coins:TIERS[0].price}})

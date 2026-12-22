@@ -131,13 +131,17 @@ Solo en **Todos contra todos**, tras **2 minutos sin conductor** el coche vuelve
 
 **Averías.** Dos choques a **40 km/h o más** destruyen un coche nuevo. A partir de 25 km/h ya acumula daños. También puede explotar tras unos 50 impactos de fusil de asalto a corta distancia en la carrocería. El indicador del salpicadero muestra la resistencia restante. Por debajo del 80 % sale humo y el motor pierde potencia. Al 25 % aparece un aviso para frenar y bajar. La explosión mata al conductor. Si la provoca un rival, suma una baja. El coche vuelve a su aparcamiento tras 12 segundos si la plaza está libre.
 
-Los atropellos a **25 km/h o más** son mortales para peatones y rivales, incluso con chaleco. Entre 1 y 25 km/h restan salud en función de la velocidad, también marcha atrás. Se mantiene la protección al reaparecer y los compañeros de equipo están protegidos. Solo las bajas de jugadores suman puntos y rachas. El aviso y el historial identifican la causa como **Atropello**.
+Los atropellos a **25 km/h o más** son mortales para peatones y rivales, incluso con chaleco. Entre 1 y 25 km/h restan salud en función de la velocidad, también marcha atrás. Se mantiene la protección al reaparecer y los compañeros de equipo están protegidos. Las bajas de jugadores y de Echato cuentan para el marcador y las rachas. El aviso y el historial identifican la causa como **Atropello**.
 
 Radio Robledo reproduce «Acuérdate que te quiero», de Rumba Tres. La emisora suena en los coches en marcha y se atenúa con la distancia. En **Ajustes de sonido**, **Radio** regula la canción y **Ambiente** regula los motores. El navegador carga el MP3 de `assets/radio/rumba-tres.mp3` al escucharlo por primera vez. Calcula el punto del bucle con la hora del servidor, compartida entre partidas. La versión descargable incluye el audio y usa el reloj del dispositivo cuando se juega sin conexión.
 
 Para pasar un muro o una verja baja, acércate a un paso, mira de frente y pulsa **Espacio** o toca **↑**. El personaje se apoya, recoge las piernas y cae al otro lado. El salto asistido requiere que el borde no supere la altura del personaje y que haya sitio para aterrizar. Mientras tienes las manos apoyadas no puedes disparar. Si no se cumplen las condiciones, haces el salto normal.
 
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
+
+Solo en **Todos contra todos** hay un rival controlado por el servidor, **Echato**. Viste como un vecino y lleva un fusil de asalto. Su posición y sus disparos quedan fuera del radar. Busca a los jugadores por las calles, dispara en ráfagas y aprovecha las esquinas y los coches para cubrirse. Respeta a los peatones. Si te dispara, recibes un aviso. Si te elimina, puedes ver la repetición desde su mira. Toda la sala ve las bajas en ambos sentidos.
+
+Hay un solo Echato para toda la sala y no ocupa plaza en la lista de jugadores. Tiene 100 de salud y va sin chaleco. Cuando lo eliminas, reaparece en otro punto del pueblo al cabo de 1,5 segundos.
 
 En ambos modos online, si otro jugador te elimina de un disparo o te atropella, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. En un atropello verás la cámara de conducción. La marca **REPETICIÓN** identifica esa cámara y la etiqueta **TÚ** señala a tu personaje cuando vas a pie. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Las transiciones respetan la opción de reducir movimiento del dispositivo y se mantienen los cinco segundos de reaparición.
 
@@ -202,6 +206,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 - La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
+- Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar.
 
 ## Duelo por equipos

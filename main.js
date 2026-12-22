@@ -377,12 +377,12 @@ export async function game(socket,duel,accountId){
   return best
  }
  function startReplay(now){
-  vehicles.reset()
   cut.reset()
   if(document.hidden||!replay.begin(me,players,now)){
    replay.reset()
    return
   }
+  vehicles.reset()
   playback={kick:0,walk:0,phase:0,aim:0}
   traffic?.reset()
   streaks?.reset()
@@ -418,7 +418,10 @@ export async function game(socket,duel,accountId){
  }
  function update(data){
   const old=me
-  me=data.me;players=data.players;support=data.support
+  me=data.me;support=data.support
+  // Echato comparte físicas, disparos y cámara con los jugadores. El radar
+  // sigue recibiendo la lista original, exclusiva de personas conectadas.
+  players=data.echato?[...data.players,data.echato]:data.players
   const newLife=!old||me.life!==old.life
   const restoring=newLife&&replay.active
   if(newLife)stopReplay()
@@ -468,7 +471,7 @@ export async function game(socket,duel,accountId){
    clear();showKiller(by('who'),me)
    by('fallen').classList.toggle('wreck',!!me.wreck)
    if(!['play','initial'].includes(mode))show('initial')
-   if(me.by&&!me.wreck)startReplay(received)
+   if(me.by)startReplay(received)
   }
   by('fallen').hidden=!me.dead
   if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
@@ -581,7 +584,7 @@ export async function game(socket,duel,accountId){
   report(by('feed'),v,me.id)
  })
  socket.on('wound',v=>{
-  if(!v.damage&&v.absorbed)return message('Chaleco · −'+v.absorbed+' de protección')
+  if(!v.damage&&v.absorbed)return message('Chaleco · −'+v.absorbed+' de protección'+(v.by?' · '+v.by:''))
   by('blood').animate([{opacity:1},{opacity:0}],{duration:790})
   if(v.damage<100)message((v.weapon==='vehicle'?'Atropello de ':v.weapon==='dogs'?'Mordisco · Perros de ':'Te ha alcanzado ')+v.by+' · −'+v.damage)
  })
@@ -684,6 +687,16 @@ export async function game(socket,duel,accountId){
   }
   entities.replay(actors,view.id,me.id)
   fleet.sync(actors,null,extras.parked,true)
+  if(progress===1&&me.wreck){
+   const car=fleet.cars.find(c=>c.id===me.wreck)
+   if(car){
+    car.destroyed=true
+    if(!r.impact){
+     vehicles.explode(car)
+     if(mode==='play')carExplosion(distance(car,view))
+    }
+   }
+  }
   vehicles.update(fleet.cars,view,dt,view.vehicle,traffic?.agents)
   r.kick=Math.max(0,r.kick-dt*4.86)
   for(const shot of shots){

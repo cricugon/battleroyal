@@ -82,7 +82,8 @@ export class KillReplay{
  }
  feed(event,myId,at){
   if(!this.active&&event.victimId===myId){
-   this.pending=event.weapon==='vehicle'||ITEMS[event.weapon]?.type==='weapon'?{event,at}:null
+   const fromShot=ITEMS[event.weapon]?.type==='weapon'||(event.weapon==='explosion'&&event.killerId!=null)
+   this.pending=event.weapon==='vehicle'||fromShot?{event,at}:null
   }
  }
  shot(event,at){
@@ -91,14 +92,17 @@ export class KillReplay{
   remember(this.shots,shot,1024)
   // Match.damage sends the feed before Match.fire sends its single trajectory.
   const death=this.pending
-  if(death&&!death.fatal&&event.kill&&event.id===death.event.killerId&&
-     event.weapon===death.event.weapon&&at-death.at<500)death.fatal=shot
+  // A driver killed by gunfire is announced as an explosion. The fatal
+  // trajectory carries the actual weapon and aim for the killer's camera.
+  if(death&&!death.fatal&&event.kill&&event.id===death.event.killerId&&at-death.at<500&&
+     ITEMS[event.weapon]?.type==='weapon'&&(event.weapon===death.event.weapon||death.event.weapon==='explosion'))death.fatal=shot
  }
  begin(me,players,now){
   const death=this.pending
   this.pending=null
   if(this.active||!death||!me.dead||me.id!==death.event.victimId||me.respawn<1000)return false
-  const {killerId:killer,weapon}=death.event
+  const {killerId:killer}=death.event
+  const weapon=death.fatal?.event.weapon??death.event.weapon
   const end=death.fatal?.at??death.at
   if(now-end>800||killer===me.id)return false
   const target=players.find(p=>p.id===me.id)

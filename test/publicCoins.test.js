@@ -10,6 +10,46 @@ import {MatchLog} from '../server/matchLog.js'
 
 const uri=process.env.MONGO_TEST_URI
 
+test('Echato da una moneda en cada vida y solo el jugador real guarda estadísticas',async()=>{
+ const receipts=new Set(),records=[],rows=[]
+ const history=new MatchLog(row=>rows.push(row))
+ let attempts=0
+ const m=new Match({crowd:false,echato:true,history,record:(...args)=>records.push(args),publicRewards:{
+  echato:async(id,now,token)=>{
+   assert.equal(id,'a')
+   const amount=receipts.has(token)?0:1
+   receipts.add(token)
+   if(++attempts===1)throw new Error('Respuesta perdida tras guardar la moneda')
+   return {coins:receipts.size,amount,day:1}
+  }
+ }})
+ const player=m.join({id:'a',name:'Ana'})
+ history.join(player)
+ history.join(m.echato)
+ for(let n=1;n<=2;n++){
+  assert.ok(m.eliminate(m.echato,player,'pistol',player.life))
+  assert.equal(m.eliminate(m.echato,player,'pistol',player.life),false)
+  await m.publicCoins.flush()
+  assert.equal(player.wallet,n)
+  const {coinReward}=m.privateState(player)
+  assert.equal(coinReward.kind,'echato')
+  assert.equal(coinReward.amount,1)
+  assert.ok(receipts.has(coinReward.id))
+  m.now+=60000
+  m.spawnEchato()
+ }
+ m.eliminate(player,m.echato,'rifle',m.echato.life)
+ await m.publicCoins.flush()
+ assert.equal(attempts,3)
+ assert.equal(player.wallet,2)
+ assert.deepEqual(records,[['a',1,0],['a',1,0],['a',0,1]])
+ assert.ok(rows.every(row=>row.userId==='a'))
+ const last=rows.at(-1)
+ assert.deepEqual(last.publicCoins,{echato:2})
+ assert.deepEqual([last.kills,last.deaths,last.bestStreak],[2,1,2])
+ assert.deepEqual(last.events.map(e=>[e.kind,e.name]),[['kill','Echato'],['kill','Echato'],['death','Echato']])
+})
+
 test('Los abonos siguen en orden al reconectar y se reintentan con el mismo recibo',async()=>{
  const calls=[],visits=new Map()
  const history=new MatchLog(row=>visits.set(row.id,row))

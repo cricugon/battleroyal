@@ -16,8 +16,11 @@ export class PublicCoins{
   this.credit(p,'daily',()=>this.store.daily(p.id,now))
  }
  kill(p,victim,now){
-  if(p.id===victim.id||!p.connected||!victim.connected)return
-  this.credit(p,'kill',()=>this.store.kill(p.id,victim.id,now))
+  if(p.id===victim.id||p.team||!p.connected)return
+  if(victim.bot){
+   // Cada baja tiene su propio recibo, aunque el bot conserve el mismo id.
+   if(victim.id==='bot:echato')this.credit(p,'echato',token=>this.store.echato(p.id,now,token))
+  }else if(victim.connected)this.credit(p,'kill',()=>this.store.kill(p.id,victim.id,now))
  }
  collect(active,now){
   const p=this.hidden.collect(active)
@@ -26,6 +29,7 @@ export class PublicCoins{
  // Una cola por cuenta mantiene el orden incluso al salir y volver. La
  // simulación sigue avanzando mientras MongoDB confirma cada abono.
  credit(p,kind,grant){
+  if(p.bot)return
   const id=randomUUID()
   const receipt=this.match.history?.publicReceipt(p,kind)
   const previous=this.pending.get(p.id)
@@ -35,6 +39,9 @@ export class PublicCoins{
    for(let attempt=0;;attempt++){
     try{
      result=await grant(id)
+     // Si se perdió la respuesta tras escribir, el mismo recibo confirma
+     // el abono previo. No se repite el incremento en la base de datos.
+     if(attempt&&kind==='echato'&&!result.amount)result={...result,amount:1}
      break
     }catch(error){
      if(attempt===2){

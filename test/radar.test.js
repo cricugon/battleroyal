@@ -37,6 +37,18 @@ test('El barrido toma una posición cada 5 s del servidor y se desvanece en 2 s 
  assert.equal(visible(radar,6400)[0].x,26)
 })
 
+test('Echato no delata su posición en los barridos ni al disparar cerca',()=>{
+ const radar=createRadar(),echato={...player('bot:echato',7),name:'Echato',bot:true}
+ radar.sync({...state(),echato,serverTime:10000},0)
+ radar.shot(echato,50)
+ assert.deepEqual(visible(radar,50),[])
+ assert.equal(radar.sweep(50),Infinity)
+ const rival=player('a',12)
+ radar.sync({...state(rival),echato},5000)
+ radar.shot(echato,5100)
+ assert.deepEqual(visible(radar,5100).map(p=>p.x),[12])
+})
+
 test('Solo aparecen rivales reales vivos y conectados y se retiran al morir o salir',()=>{
  const radar=createRadar(),a=player('a'),b=player('b',22),c=player('c',33)
  const dead={...player('caído'),dead:true},offline={...player('ausente'),connected:false}

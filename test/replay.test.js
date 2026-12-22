@@ -30,6 +30,51 @@ function recorded({duration=4000,event=feed,fatal=shot(impact,true)}={}){
  return replay
 }
 
+test('La cámara de Echato solo recorre su última vida aunque salga del alcance al morir la víctima',()=>{
+ const r=new KillReplay(),id='bot:echato'
+ for(let t=impact-2500;t<impact;t+=50){
+  const [shooter,victim]=players(t)
+  const old=t<impact-1000
+  const bot={...shooter,id,name:'Echato',bot:true,aim:1,dead:old&&t>=impact-1500,z:old?-990:-900}
+  r.state([victim,bot],t)
+  if(t===impact-2000)r.shot({...shot(t,false),id,bot:true},t)
+ }
+ const fatal={...shot(impact,true),id,bot:true}
+ r.feed({...feed,killerId:id,killer:'Echato'},me.id,impact)
+ r.shot(fatal,impact+1)
+ assert.ok(r.begin({...me,by:'Echato'},[players(impact,true)[1]],begin))
+ const first=r.frame(begin)
+ assert.equal(first.view.name,'Echato')
+ assert.equal(first.view.aim,1)
+ assert.equal(first.view.x,3)
+ assert.equal(first.view.z,-900)
+ const final=r.frame(begin+2000)
+ assert.equal(final.progress,1)
+ assert.deepEqual(final.shots,[fatal])
+ assert.equal(final.players.find(p=>p.id===me.id).dead,true)
+})
+
+test('Un disparo que destruye el coche reproduce el arma y la puntería, un choque sin tirador no',()=>{
+ const r=new KillReplay(),id='bot:echato'
+ for(let t=impact-1200;t<impact;t+=50){
+  const [shooter,victim]=players(t)
+  r.state([{...shooter,id,name:'Echato',bot:true},{...victim,vehicle:'car1'}],t)
+ }
+ r.feed({...feed,killerId:id,killer:'Echato',weapon:'explosion'},me.id,impact)
+ const fatal={...shot(impact,true),id,bot:true,endY:12.9}
+ r.shot(fatal,impact+1)
+ const driver={...me,by:'Echato',wreck:'car1'}
+ assert.ok(r.begin(driver,players(impact,true),begin))
+ assert.equal(r.weapon,'rifle')
+ const final=r.frame(begin+2000)
+ assert.equal(final.view.id,id)
+ assert.ok(final.view.pitch<0)
+ assert.equal(final.players.find(p=>p.id===me.id).vehicle,'car1')
+ assert.deepEqual(final.shots,[fatal])
+ const crash=recorded({event:{...feed,weapon:'explosion',killerId:null},fatal:null})
+ assert.equal(crash.begin({...driver,by:null},players(impact,true),begin),false)
+})
+
 test('El atropello se reconstruye desde el coche del conductor sin inventar ningún disparo',()=>{
  const replay=new KillReplay()
  const drive=(t,dead=false)=>players(t,dead).map(p=>p.id==='a'?

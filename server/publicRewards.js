@@ -52,14 +52,18 @@ export function setupPublicRewards(db){
   }}])
  }
 
- // Keep a bounded retry window for server-generated pickup tokens.
- async function secret(id,now,token){
-  if(typeof token!=='string'||!token)throw new TypeError('Moneda secreta inválida.')
-  return grant(id,{'publicSecrets.token':{$ne:token}},{
+ // Los recibos de Echato y de los escondites son independientes de la
+ // ventana de una hora entre dos cuentas. Cada recibo solo suma una vez.
+ async function singleCoin(field,id,now,token){
+  if(typeof token!=='string'||!token)throw new TypeError('Recibo de moneda inválido.')
+  return grant(id,{[field+'.token']:{$ne:token}},{
    $inc:{coins:1},
-   $push:{publicSecrets:{$each:[{token,at:now}],$slice:-32}}
+   $push:{[field]:{$each:[{token,at:now}],$slice:-32}}
   })
  }
 
- return {daily,kill,secret}
+ return {daily,kill,
+  secret:(id,now,token)=>singleCoin('publicSecrets',id,now,token),
+  echato:(id,now,token)=>singleCoin('publicEchato',id,now,token)
+ }
 }

@@ -18,14 +18,19 @@ class Room{
   this.frame=0
   this.rosterVersion=this.version=-1
   this.match=new Match({
-   record,crowd:!duel,history:new MatchLog(save),publicRewards,
+   record,crowd:!duel,echato:!duel,history:new MatchLog(save),publicRewards,
    emit:(event,data)=>this.emit(event,data),
    tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
   })
   if(duel)this.id=randomUUID()
  }
  emit(event,value){
-  for(const s of this.sockets.values())s.emit(event,value)
+  for(const s of this.sockets.values()){
+   // Las bajas llegan a toda la sala. Solo los jugadores cercanos reciben
+   // la posición de Echato, también en disparos y atropellos.
+   if(value?.bot&&!this.match.nearEchato(s.data.player))continue
+   s.emit(event,value)
+  }
  }
  join(socket,team,player){
   const {user,device}=socket.data
@@ -81,6 +86,7 @@ class Room{
   const serverTime=Date.now(),m=this.match
   const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true),
    loot:m.listLoot(),crowd:m.traffic?.snapshot()||[],cars:m.cars.map(c=>m.carState(c))}
+  if(m.nearEchato(socket.data.player))data.echato=m.publicState(m.echato)
   if(this.id){
    data.duel={id:this.id,...this.score(serverTime)}
    data.support=m.streaks.state(serverTime)
@@ -102,7 +108,7 @@ class Room{
  }
  tick(now,dt){
   const m=this.match
-  if(!m.players.size&&this.version===m.version&&!m.carUpdateDue(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
+  if(!m.players.size&&!m.echato?.dead&&this.version===m.version&&!m.carUpdateDue(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
   m.step(dt,now)
   if(!this.sockets.size)return
   m.history.checkpoint(now)
@@ -126,9 +132,11 @@ class Room{
   }
   if(this.frame%2===0){
    const players=this.players(),support=m.streaks?.state(now)
+   const echato=m.echato&&m.publicState(m.echato)
    for(const s of this.sockets.values()){
     this.syncSecret(s)
-    s.volatile.emit('state',{me:m.privateState(s.data.player),players,support})
+    const p=s.data.player
+    s.volatile.emit('state',{me:m.privateState(p),players,support,...(m.nearEchato(p)&&{echato})})
    }
   }
  }

@@ -16,7 +16,7 @@ function next(socket, event, matches = () => true) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       socket.off(event, receive)
-      reject(new Error('No llegó ' + event + ' por ' + socket.io.opts.transports[0]))
+      reject(new Error('No llegó ' + event + ' por ' + socket.io.opts.transports[0] + ' para ' + matches))
     }, 7500)
     function receive(value) {
       if (!matches(value)) return
@@ -295,11 +295,42 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(peer(returned, q.id), { ...secondProfile, device: 'pc', avatar })
   assert.deepEqual(await roster(one.cookie), returned.players)
 
+  // El servidor comparte el mismo Echato con los dos clientes. Cuando
+  // uno se aleja sigue recibiendo el parte de bajas, sin coordenadas.
+  const bot = match.echato
+  assert.equal(bot.name, 'Echato')
+  match.echatoAI.step = () => {} // Inmovilizar al tirador para aislar la entrega de eventos.
+  Object.assign(bot, plaza, { input: { forward: 0, right: 0, yaw: 0 }, vx: 0, vz: 0, pitch: .6, stance: 'stand', nextShot: 0, reloadAt: 0 })
+  Object.assign(p, plaza, { z: plaza.z + 4 })
+  Object.assign(q, plaza, { z: plaza.z + 8 })
+  for (const socket of [a, c]) {
+    const local = await next(socket, 'state', s => s.echato?.x === plaza.x)
+    assert.equal(local.echato.id, bot.id)
+    assert.equal(local.echato.bot, true)
+    assert.equal(local.players.length, 2)
+    assert.ok(!local.players.some(peer => peer.bot))
+  }
+  Object.assign(q, match.spawns.find(s => Math.hypot(s.x - bot.x, s.z - bot.z) > 130))
+  await next(c, 'state', s => !('echato' in s))
+  const remoteShots = []
+  c.on('shot', s => { if (s.id === bot.id) remoteShots.push(s) })
+  const localShot = next(a, 'shot', s => s.id === bot.id)
+  match.fire(bot)
+  assert.equal((await localShot).weapon, 'rifle')
+  const messages = [a, c].map(s => next(s, 'feed', f => f.victimId === bot.id))
+  match.damage(bot, p, 'sniper')
+  const [localFeed, remoteFeed] = await Promise.all(messages)
+  assert.deepEqual(localFeed, remoteFeed)
+  assert.equal(remoteFeed.victim, 'Echato')
+  assert.equal(remoteFeed.killer, p.name)
+  assert.deepEqual(remoteShots, [])
+  assert.deepEqual(leaks, [])
+
   const closed = next(c, 'disconnect')
   const remaining = next(a, 'roster', s => s.players.length === 1)
   await api('logout', {}, two.cookie)
   await closed
-  assert.deepEqual((await remaining).players, [firstProfile])
+  assert.deepEqual((await remaining).players, [{ ...firstProfile, kills: 2, totalKills: 2 }])
   assert.equal((await fetch(url + '/api/players', { headers: { cookie: two.cookie } })).status, 401)
   assert.equal(svc.match.online.length, 1)
   assert.equal(a.connected, true)

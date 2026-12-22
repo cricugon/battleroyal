@@ -9,7 +9,7 @@ export class MatchLog{
   this.nextCheckpoint=0
  }
  join(p){
-  if(this.entries.has(p))return
+  if(p.bot||this.entries.has(p))return
   const row={id:randomUUID(),userId:p.id,mode:p.team?'duel':'public',
    startedAt:p.joinedAt,endedAt:null,status:'active',durationMs:0,
    kills:0,deaths:0,bestStreak:0,weaponKills:{},events:[],...(p.team&&{team:p.team})}

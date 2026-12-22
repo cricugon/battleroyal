@@ -6,7 +6,7 @@ const by=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==String(v))el.textContent=v}
 const hide=(el,v)=>{if(el.hidden!==v)el.hidden=v}
 const mass=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
-const present=p=>p.connected!==false
+const present=p=>!p.bot&&p.connected!==false
 const percent=n=>Math.min(100,Math.max(0,n))+'%'
 
 function publicWallet(kills){
@@ -44,7 +44,7 @@ function publicWallet(kills){
   const {kind,amount}=coinReward
   if(kind!=='daily'){
    caption.className=kind==='secret'?'st-secret':''
-   text(caption,kind==='kill'?'Baja':'Secreta')
+   text(caption,kind==='echato'?'Echato':kind==='kill'?'Baja':'Secreta')
   }
   text(gain,'+'+amount)
   gain.hidden=false
