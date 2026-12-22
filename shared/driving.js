@@ -167,17 +167,39 @@ function move(car,travel,turn,cars,actors,impact){
  return null
 }
 
-// Respawn at the original parking space only when nobody occupies it.
-export function restoreCars(cars,actors,dt,onRestore){
+// Los restos usan tiempo de simulación. Solo la sala pública programa
+// devoluciones de coches abandonados, con el reloj del servidor.
+export function restoreCars(cars,actors,dt,onRestore,now){
+ const ready=new Map()
  for(const [i,car] of cars.entries()){
-  if(!car.destroyed||(car.revive-=dt)>0)continue
+  if(car.driver!=null)continue
+  if(car.returnAt!=null){
+   if(now==null||now<car.returnAt)continue
+  }else if(!car.destroyed||(car.revive-=dt)>0)continue
   const [x,z,yaw]=parking[i]
-  const space={id:car.id,x,z,yaw}
-  if(occupied(space,x,z,sin(yaw),cos(yaw),cars)||occupied(space,x,z,sin(yaw),cos(yaw),actors)){
-   car.revive=1
-   continue
+  ready.set(car,{id:car.id,x,z,yaw})
+ }
+ if(!ready.size)return
+ // Dos coches pueden haber intercambiado sus plazas. Se devuelven juntos,
+ // salvo si alguno tiene que quedarse y con ello bloquea otra devolución.
+ const obstacles=cars.filter(c=>!ready.has(c)).concat(actors)
+ let changed
+ do{
+  changed=false
+  for(const [car,space] of ready){
+   const {x,z,yaw}=space
+   if(!occupied(space,x,z,sin(yaw),cos(yaw),obstacles))continue
+   // En el servidor agrupamos los reintentos al inicio de cada segundo.
+   if(now==null)car.revive=1
+   else car.returnAt=(Math.floor(now/1000)+1)*1000
+   ready.delete(car)
+   obstacles.push(car)
+   changed=true
   }
-  Object.assign(car,{x,y:ground(x,z),z,yaw})
+ }while(changed)
+ for(const [car,space] of ready){
+  Object.assign(car,space,{y:ground(space.x,space.z),speed:0,steer:0})
+  delete car.returnAt
   repairCar(car)
   contacts.delete(car)
   onRestore?.(car)

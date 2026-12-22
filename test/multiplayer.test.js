@@ -173,16 +173,23 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   // Se transmite la posición al circular y un evento fiable al aparcar,
   // incluso si el otro jugador usa el transporte por sondeo HTTP.
   const car = match.cars[0]
+  const original = match.carState(car)
   Object.assign(p,{x:car.x,z:car.z+2,y:car.y,vx:0,vz:0})
   const driving = next(b,'state',s=>peer(s,p.id).vehicle===car.id)
   a.emit('action',{type:'enter',id:car.id})
   const driver = peer(await driving,p.id)
   assert.equal(driver.weapon,null)
   assert.equal(driver.speed,0)
+  match.harmCar(car,900)
   const parked = next(b,'parked',s=>s.id===car.id)
   a.emit('action',{type:'exit'})
   assert.deepEqual(await parked,match.carState(car))
   assert.equal(car.driver,null)
+  assert.equal(car.integrity,50)
+  // Adelantar solo el vencimiento del coche, sin alterar los relojes de red.
+  const carUpdates = [a,b].map(socket=>next(socket,'parked',s=>s.id===car.id&&s.integrity===100))
+  car.returnAt=Date.now()
+  assert.deepEqual(await Promise.all(carUpdates),[original,original])
   Object.assign(p, plaza, { vx: 0, vz: 0, shieldUntil: 0, tunnel: false })
   Object.assign(q, plaza, { z: plaza.z - 3.5, shieldUntil: 0, tunnel: false })
   await next(b, 'state', s => s.me.z === q.z && !s.me.shield)

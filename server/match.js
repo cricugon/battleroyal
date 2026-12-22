@@ -16,6 +16,7 @@ import {DuelCoins} from './coins.js'
 import {DuelActivity} from './duelActivity.js'
 
 const round=n=>Math.round(n*100)/100
+const abandonedCarMs=120000
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
 const pick=arr=>arr[randomInt(arr.length)]
 const free=(x,z)=>inBounds(x,z,2)&&!blocked(x,z,.6)&&canMove({},x,z)
@@ -238,6 +239,7 @@ export class Match{
   if(driver&&attacker&&(driver.team&&driver.team===attacker.team||this.now<driver.shieldUntil))return false
   const exploded=damageCar(car,amount)
   if(exploded){
+   delete car.returnAt
    this.emit('carExplosion',{...this.carState(car),seed:car.seed})
    this.traffic?.panic(car.x,car.z)
    if(driver){
@@ -263,6 +265,7 @@ export class Match{
   const c=nearCar(this.cars,p)
   if(!c||c.id!==id)return this.notice(p,'Acércate a un coche libre')
   resetStance(p)
+  delete c.returnAt
   c.driver=p.id;p.vehicle=c;p.reloadAt=0;p.input=still()
   this.seat(p,c)
  }
@@ -273,6 +276,8 @@ export class Match{
   const to=this.safeDoor(c,force)
   if(!to)return this.notice(p,'No hay sitio para bajar · Mueve el coche')
   c.speed=c.steer=0;c.driver=null
+  // También pasan por aquí las bajas, las desconexiones y las salidas.
+  if(!p.team&&!c.destroyed)c.returnAt=this.now+abandonedCarMs
   Object.assign(p,{...to,vehicle:null,pitch:-.08,input:still()})
   // Idle cars cost no bandwidth between parking events. A reconnect
   // always gets the complete set from the room's welcome packet.
@@ -494,10 +499,13 @@ export class Match{
   const skin=p.equippedSkins[w.id]
   this.emit('shot',{id:p.id,weapon:w.id,...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
+ carUpdateDue(now){
+  return this.cars.some(c=>c.returnAt==null?c.destroyed:c.returnAt<=now)
+ }
  step(dt,now){
   this.now=now
-  if(this.cars.some(c=>c.destroyed)){
-   restoreCars(this.cars,this.occupants(),dt,c=>this.emit('parked',this.carState(c)))
+  if(this.carUpdateDue(now)){
+   restoreCars(this.cars,this.occupants(),dt,c=>this.emit('parked',this.carState(c)),now)
   }
   for(const l of this.loot.values()){
    if(l.expires&&now>=l.expires){this.loot.delete(l.id);this.version++}

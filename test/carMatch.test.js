@@ -144,6 +144,92 @@ test('Un coche vacío comunica su desgaste y vuelve a su plaza solo al quedar li
  assert.equal(c.driver,a.id)
 })
 
+for(const duel of [false,true])test('Devolución tras dos minutos sin conductor · '+(duel?'Duelo':'Todos contra todos'),()=>{
+ const {m,a,b,c,parked,run}=match(duel),start={...c}
+ m.traffic=null
+ beside(b,m.cars[1])
+ beside(a,c);enter(m,a,c)
+ run(1,70);run(0,40,true)
+ assert.ok(dist(c,start)>5)
+ m.harmCar(c,900)
+ m.action(a,{type:'exit'})
+ const stop={...c}
+ assert.equal(stop.driver,null)
+ assert.equal(stop.integrity,50)
+ m.step(.025,m.now+119999)
+ assert.deepEqual(c,stop)
+ m.step(.025,m.now+1)
+ m.step(.025,m.now+120000)
+ assert.deepEqual(c,duel?stop:start)
+ assert.deepEqual(parked,duel?[m.carState(stop)]:[m.carState(stop),m.carState(start)])
+})
+
+test('Otro conductor cancela la devolución y al desconectarse deja un plazo completo',()=>{
+ const {m,a,b,c,parked}=match(),start={...c}
+ m.traffic=null
+ beside(a,c);enter(m,a,c)
+ c.x+=8
+ m.action(a,{type:'exit'})
+ m.step(.025,m.now+119000)
+ beside(b,c,-1);enter(m,b,c)
+ m.step(.025,m.now+150000)
+ assert.equal(c.driver,b.id)
+ assert.equal(c.x,start.x+8)
+ m.disconnect(b)
+ m.step(.025,m.now+119999)
+ assert.equal(c.x,start.x+8)
+ Object.assign(a,{x:start.x,y:start.y,z:start.z})
+ m.step(.025,m.now+1)
+ assert.equal(c.x,start.x+8)
+ assert.equal(parked.length,2)
+ beside(a,start)
+ m.step(.025,m.now+1000)
+ assert.deepEqual(c,start)
+ assert.equal(parked.length,3)
+})
+
+test('Los coches con las plazas intercambiadas esperan juntos si hay un peatón',()=>{
+ const {m,a,b,c}=match(),other=m.cars[1]
+ const first={...c},second={...other}
+ m.traffic=null
+ beside(a,c);enter(m,a,c)
+ beside(b,other);enter(m,b,other)
+ const move=(car,{x,y,z,yaw})=>Object.assign(car,{x,y,z,yaw})
+ move(c,second);move(other,first)
+ m.leave(a)
+ m.now+=300
+ m.leave(b)
+ const p=m.join({id:'c',name:'Carlos'})
+ beside(p,m.cars[2])
+ m.step(.025,m.now+119700)
+ assert.equal(c.x,second.x)
+ move(p,second)
+ m.step(.025,m.now+1000)
+ assert.equal(c.x,second.x)
+ assert.equal(other.x,first.x)
+ beside(p,second)
+ m.step(.025,m.now+1000)
+ assert.deepEqual(c,first)
+ assert.deepEqual(other,second)
+})
+
+test('La explosión de un coche abandonado conserva los 12 segundos de reaparición',()=>{
+ const {m,a,b,c,parked}=match(),start={...c}
+ m.traffic=null
+ beside(b,m.cars[1])
+ beside(a,c);enter(m,a,c)
+ c.x+=8
+ m.leave(a)
+ m.step(.025,m.now+119000)
+ m.harmCar(c,2000)
+ m.step(1,m.now+1000)
+ assert.ok(c.destroyed)
+ for(let i=0;i<11;i++)m.step(1,m.now+1000)
+ assert.deepEqual(c,start)
+ m.step(.025,m.now+120000)
+ assert.equal(parked.length,3)
+})
+
 test('El coche queda disponible tras morir, desconectarse o salir de la partida',()=>{
  for(const reason of ['damage','disconnect','leave']){
   const {m,a,b,c,parked}=match(true)
