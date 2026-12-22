@@ -31,13 +31,15 @@ export function highwayPoint(s,d){
 const runs=[
  [-300,-234,-4.94,0,.06], // El extremo baja hasta el arcén antes del vado.
  [-255,-153,4.96],
- [-66,-3.45,4.98,-1],[4.4,102,4.98,1],
+ [-76,-66,4.98,0,.08],[-66,-3.45,4.98,-1],[4.4,102,4.98,1],
  [-10.4,-3.75,-4.54,-1],[3.36,13.2,-4.54,1]
 ]
 // Los paneles direccionales quedan detrás de la barrera. El acceso
 // a la casa del balcón y el arcén de la biblioteca quedan despejados.
 export const curveSigns=[-295,-262].map(s=>highwayPoint(s,-6.43))
+export const speedLimit=highwayPoint(-37,5.92)
 export const signPosts=curveSigns.flatMap(([x,z])=>[-.78,.78].map(t=>[x+t,z,.058,1.97,.047]))
+signPosts.push([...speedLimit,.056,2.1,.04])
 export function* guardrailSegments(){
  for(const [a,b,d,bridge,endHeight] of runs){
   const count=Math.ceil((b-a)/3.8)
@@ -50,7 +52,9 @@ export function* guardrailSegments(){
    }
    // Orient the reflective face of the steel beam towards the traffic.
    if(prev){
-    const height=endHeight&&i===count?[.8,endHeight]:.8
+    // Los tramos de la derecha se dibujan en sentido contrario, por lo
+    // que el extremo que se hunde en el arcén es la primera estación.
+    const height=endHeight&&i===(d>0?1:count)?[.8,endHeight]:.8
     yield d>0?[...p,...prev,.091,height]:[...prev,...p,.091,height]
    }
    prev=p

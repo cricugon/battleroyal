@@ -1,5 +1,5 @@
 import {ground,solid,blocked,meshHeight,barrier} from './world.js'
-import {beamProfile,guardrailSegments,highwayPoint,curveSigns,signPosts} from './shared/guardrail.js'
+import {beamProfile,guardrailSegments,highwayPoint,curveSigns,signPosts,speedLimit} from './shared/guardrail.js'
 import {uv as tunnelUV} from './shared/tunnel.js'
 import {addTex,frame,face,chunk} from './geometry.js'
 function sign(x,z,dx,dz){
@@ -34,8 +34,32 @@ export function highway(){
    }
   }
  }
+ speedSign()
  markings()
  guardrails()
+}
+
+// La placa de 50 asoma sobre la bionda en la bajada de la piscina.
+function speedSign(){
+ const [x,z]=speedLimit
+ chunk(x,z,4)
+ const {pt,box,rod}=frame(x,meshHeight(x,z),z,-.828,-.56)
+ rod(0,-.18,0,0,2.075,0,.037,0x939c9e,8)
+ for(const y of [1.73,2.04])box(0,y,.031,.31,.043,.039,0x707777)
+ addTex('speed50',192,192,(g,w,h)=>{
+  g.fillStyle='#be2721';g.fillRect(0,0,w,h)
+  g.beginPath();g.arc(w/2,h/2,76,0,Math.PI*2);g.fillStyle='#fcfcf8';g.fill()
+  g.textAlign='center';g.fillStyle='#212020';g.font='bold 98px Arial';g.fillText('50',96,131,129)
+ })
+ const edge=0xb9c0bf
+ const at=(a,v)=>pt(.39*Math.cos(a),1.885+.39*Math.sin(a),v)
+ const uv=a=>[.5+.5*Math.cos(a),.5+.5*Math.sin(a)]
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,b=a+Math.PI/12
+  face([pt(0,1.885,.081),at(a,.081),at(b,.081)],0xffffff,'speed50',[.5,.5,...uv(a),...uv(b)])
+  face([pt(0,1.885,.047),at(b,.047),at(a,.047)],edge)
+  face([at(a,.047),at(b,.047),at(b,.081),at(a,.081)],edge)
+ }
 }
 
 function markings(){

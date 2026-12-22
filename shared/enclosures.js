@@ -4,6 +4,7 @@ import {townWalls,garageFront} from './tunnelPlan.js'
 import {veraCruzWalls} from './veraCruz.js'
 import {patioFences} from './casaRoja.js'
 import {vallaPorche} from './porcheZapateros.js'
+import {poolFences} from './poolLane.js'
 
 // Both the rendered walls and the server use the same surveyed spans.
 const extra=[
@@ -18,7 +19,7 @@ const extra=[
  // Iglesia 3. Las dos hojas cierran el solar entre las casas 175 y 144.
  {pts:[[50.57,-977.24],[47.98,-975.14]],type:'gate',height:4.18,color:0xa76e4c,iglesia:true}
 ]
-export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche]
+export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences]
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront

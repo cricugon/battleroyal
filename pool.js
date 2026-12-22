@@ -1,6 +1,8 @@
 import * as T from 'three'
-import {frame,face,tube,chunk,addTex,grain} from './geometry.js'
-import {ground,grounds,meshHeight,solid} from './world.js'
+import {frame,face,tube,chunk,addTex,grain,blob} from './geometry.js'
+import {ground,grounds,meshHeight,solid,prng} from './world.js'
+import {serviceGate,poolPath,bank} from './shared/poolLane.js'
+import {cypress} from './cypress.js'
 
 // Rejilla al pie del muro blanco.
 function entrance(){
@@ -11,15 +13,80 @@ function entrance(){
  }
  chunk(-88,-995,1)
  const strip=(a,b,h,c)=>face([p(a,-.2,h),p(b,-.2,h),p(b,.2,h),p(a,.2,h)],c)
- strip(-.86,.86,.021,0x2b2b26)
- for(let i=0;i<34;i++)strip(i*.05-.85,i*.05-.822,.029,0x807d6a)
+ for(let i=0;i<34;i++){
+  const u=i*.05-.85
+  strip(u,u+.05,.021,0x2b2b26)
+  strip(u,u+.028,.035,0x807d6a)
+ }
  for(const side of [-1,1])tube(p(-.86,.2*side,.03),p(.86,.2*side,.03),.023,.023,0x756954,4)
+}
+
+// La malla y los marcos de las hojas se construyen en walls con la misma
+// traza que la colisión. Aquí van los tirantes, el pasador y el umbral.
+function gateDetails(){
+ const {x,z,dx,dz,span}=serviceGate,r=span/2
+ const y=(meshHeight(x-dx*r,z-dz*r)+meshHeight(x+dx*r,z+dz*r))/2
+ const f=frame(x,y,z,dx,dz),{box,rod}=f
+ const zinc=0xb9c0bd,iron=0x5b625d
+ chunk(x,z,0)
+ box(0,.005,0,span+.12,.102,.36,0xcac1ab)
+ for(const side of [-1,1]){
+  const u=side*r
+  rod(u/2,.095,0,u/2,2.13,0,.022,zinc,6)
+  for(const h of [.28,1.87]){
+   rod(u,h-.065,-.035,u,h+.065,-.035,.035,iron,6)
+   box(u-side*.088,h,-.039,.18,.049,.022,zinc)
+  }
+ }
+ rod(-r,1.79,0,-r-1.08,.32,-.02,.029,zinc,6)
+ box(0,.93,-.04,.34,.11,.027,iron)
+ rod(-.16,.94,-.078,.19,.94,-.078,.022,zinc,6)
+ rod(.08,.94,-.055,.08,.04,-.055,.016,iron,5)
+ const R=prng(4528)
+ for(const [u,v,h] of [[-2.27,3.8,1.87],[-2.63,5.25,2.28],[2.28,5.96,2.16],[-3.14,8.52,2.92]]){
+  const [X,,Z]=f.pt(u,0,v)
+  cypress(f,u,meshHeight(X,Z)-y,v,h,.68,.77,R)
+ }
+}
+
+// Bordillos del paseo y cuneta al pie del talud. Los tramos cortos
+// siguen la pendiente sin cortar la entrada a Viveros ni al paso inferior.
+function verges(){
+ const R=prng(986)
+ for(const line of [bank.slice(0,5),poolPath]){
+  const path=line===poolPath
+  for(let i=1;i<line.length;i++){
+   const [x,z]=line[i-1],[X,Z]=line[i],L=Math.hypot(X-x,Z-z)
+   const {pt}=frame(x,0,z,(X-x)/L,(Z-z)/L)
+   const p=(u,v,h)=>{
+    const [a,,b]=pt(u,0,v)
+    return [a,meshHeight(a,b)+h,b]
+   }
+   chunk(x,z,1)
+   const count=Math.ceil(L/.72)
+   for(let j=0;j<count;j++){
+    const a=L*j/count,b=L*(j+1)/count
+    if(path){
+     for(const side of [-1,1]){
+      const v=side*.98
+      tube(p(a,v,.013),p(b,v,.013),.061,.061,0xede6d7,4)
+     }
+    }else{
+     face([p(a,-.135,.018),p(a,-.32,.018),p(b,-.32,.018),p(b,-.135,.018)],0x8c8676)
+     const [u,h,v]=p(a+.2,.27+R()*1.25,0),r=.068+.103*R()
+     blob(u,h,v,r*1.41,r*.69,r,j%4?0x76703c:0xae9572,0,.32,R)
+    }
+   }
+  }
+ }
 }
 
 // Oriented to the municipal basin shown in the PNOA orthophoto. Local +u
 // follows its 25 m length. The shorter +v axis leads to the children's pool.
 export function pool(scene){
  entrance()
+ gateDetails()
+ verges()
  const [x,z]=grounds[13].center,dx=.84745,dz=.53086
  const L=12.5,W=6.4
  const X=(u,v)=>x+u*dx-v*dz,Z=(u,v)=>z+u*dz+v*dx

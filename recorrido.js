@@ -10,13 +10,17 @@ import {openPlot,concrete,kerb,prunedTrees,estancoTree} from './shared/mayor.js'
 import {barracksGarden,parkMeadow,parkOutline,parkPaths,stoneWalls,ironFence,parkTrees} from './shared/parqueCorreos.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {garden,railings,tableOutline} from './libraryGround.js'
+import {meadow,walks as parkWalks,shadeTrees,rim,rails} from './shared/charca.js'
+import {poolTrees} from './shared/poolLane.js'
+import {viverosTrees} from './shared/viveros.js'
+import {tennis,football,court,workout} from './sportsGround.js'
 import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,houses=[...OUTLINES,footprint]
 const boundaries=mapFences(roads)
-const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees]
+const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))
 const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
 const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])
@@ -68,6 +72,14 @@ function draw(){
  path(explanada,'#ede2d1')
  path(garden,'#a8c494')
  path(tableOutline,'#2873b9')
+ path(meadow,'#9bb383')
+ for(const line of parkWalks)path(line,'#f3e8d2',1.74)
+ for(const line of rails)path(line,'#8a6c4a',.47)
+ path(rim,'#609aa7')
+ for(const [p,fill] of [[football,'#678d5d'],[tennis,'#8293ac'],[court,'#c6866a'],[workout,'#a55650']]){
+  const {x,z,dx,dz,L,W}=p
+  path([[-L,-W],[-L,W],[L,W],[L,-W]].map(([u,v])=>[x+dx*u-dz*v,z+dz*u+dx*v]),fill)
+ }
  for(const pts of [parkOutline,barracksGarden,parkMeadow])path(pts,'#99b58a')
  for(const pts of parkPaths)path(pts,'#e1bd9d')
  path(openPlot,'#b3b786')

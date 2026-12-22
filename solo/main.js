@@ -55,10 +55,12 @@ async function game(){
  }
  let driving=null,wreck=null
  const params=new URLSearchParams(location.search)
- const view=viewpoint(params.get('vista'),params.get('lado'))
+ const vista=params.get('vista'),view=viewpoint(vista,params.get('lado'))
+ const pondPitch=-.287
  if(view){
   const [x,z]=freePosition(view.x,view.z)
-  Object.assign(p,{x,z,tunnel:approach(x,z),yaw:view.yaw,pitch:0})
+  const pitch=({charca:pondPitch,calistenia:-.19,'bajada-piscina':-.16})[vista]??0
+  Object.assign(p,{x,z,tunnel:approach(x,z),yaw:view.yaw,pitch})
  }
  const keys=new Set()
  let mode='initial',running=false,wasPlaying=false,didRun=false
@@ -171,7 +173,7 @@ async function game(){
  park()
  let yaw=p.yaw
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
- ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056})[i]??.012
+ ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056,17:pondPitch})[i]??.012
  p.vault=null;p.deck=null;p.jump=p.vy=0
  speedX=speedZ=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }

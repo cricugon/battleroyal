@@ -11,6 +11,9 @@ import {pt,garageFront,townWalls} from '../shared/tunnelPlan.js'
 import {point as obra,width as frontage} from '../shared/obra.js'
 import {patioFences} from '../shared/casaRoja.js'
 import {columnasPorche,vallaPorche} from '../shared/porcheZapateros.js'
+import {pond,point as pondPoint,walks as pondWalks,lowerTrees,rim,patio} from '../shared/charca.js'
+import {tennis,workout,court,bar} from '../sportsGround.js'
+import {roofTop} from '../shared/viveros.js'
 
 test('Los ejes de las calles del área jugable quedan libres cada 25 cm',()=>{
  let samples=0
@@ -407,6 +410,60 @@ test('Al pulsar en los patios cerrados de la N-322 se llega a una vía transitab
   assert.ok(valid(a,b)&&!map.blocked(a,b,.56))
   assert.ok(Math.hypot(x-a,z-b)>1&&Math.hypot(x-a,z-b)<11)
  }
+})
+
+test('La bajada enlaza la N-322 con el ferial, Viveros y el paso inferior de Mayor',()=>{
+ walk(map.roads[24].pts)
+ walk(map.roads[3].pts)
+ walk(map.roads[30].pts.slice(0,3))
+ walk([[-85.34,-993.53],[-80.5,-993.9],[-73.83,-989.38],[-63.35,-982.41],[-55.11,-979.45],[-49.82,-977]])
+ const x=-85.805,z=-998.785
+ assert.ok(map.blocked(x,z,.1))
+ const gate=map.rayLimit(x+1.562,map.ground(x,z)+1.4,z+1.25,-.781,0,-.625,4)
+ assert.ok(gate>1.8&&gate<2)
+})
+
+test('El paseo de la piscina, la escalera y la vuelta a la charca se recorren sin saltos',()=>{
+ for(const path of pondWalks)walk(path)
+ walk([[-14.02,1],[-9,1],[-9,-6.7],[10,-6.7],[10,6.7],[-9,6.7],[-9,1]].map(p=>pondPoint(...p)))
+ assert.ok(Math.abs(map.ground(...pondPoint(-14,1))-patio)<.001)
+ for(const p of rim)assert.ok(Math.abs(map.ground(...p)-pond.y)<.001)
+ for(const [x,z] of lowerTrees)assert.ok(map.blocked(x,z,.1))
+ const [x,z,name,yaw]=map.places[17],view=map.viewpoint('charca')
+ assert.equal(name,'Charca del parque')
+ assert.deepEqual([x,z,yaw],[view.x,view.z,view.yaw])
+ for(const id of ['bajada-piscina','cancela-piscina','calle-ferial','vestuarios','alameda-pista','charca','pergola','paseo-bajo','calistenia']){
+  const {x,z}=map.viewpoint(id)
+  assert.deepEqual(map.freePosition(x,z),[x,z],id)
+ }
+})
+
+test('La charca queda cerrada y el pretil solo corta los disparos por debajo de la reja',()=>{
+ assert.ok(map.blocked(pond.x,pond.z))
+ for(const sign of [-1,1]){
+  const [x,z]=pondPoint(0,sign*(pond.W+1.5))
+  const shoot=h=>map.rayLimit(x,pond.y+h,z,sign*pond.dz,0,-sign*pond.dx,2.4)
+  assert.ok(shoot(.17)<1.5)
+  assert.equal(shoot(.83),2.4)
+  const p={x,z}
+  map.moveStep(p,sign*pond.dz*3,-sign*pond.dx*3)
+  assert.ok(Math.hypot(p.x-x,p.z-z)<1.1)
+ }
+})
+
+const local=({x,z,dx,dz},u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
+test('La calistenia deja libres las entradas de tenis y el paso bajo las dominadas',()=>{
+ for(const s of [-1,1])walk([local(tennis,-11.31,s*11.9),local(tennis,-11.31,s*8.7)])
+ walk([local(workout,-5.7,-.18),local(workout,5.7,-.18)])
+ for(const [x,z] of workout.posts)assert.ok(map.blocked(x,z,.04))
+ assert.equal(map.ground(workout.x,workout.z),workout.y)
+})
+
+test('La grada deja una entrada a la pista y el tejado del bar coincide con la terraza',()=>{
+ walk([local(court,18,-15),local(court,18,-9)])
+ const [x,z]=local(bar,0,-15)
+ const roof=26-map.rayLimit(x,26,z,0,-1,0,9)
+ assert.ok(Math.abs(roof-(bar.y+.046+roofTop))<.001)
 })
 
 test('El ferial sigue la parcela de la piscina y conserva el centro del ruedo',()=>{

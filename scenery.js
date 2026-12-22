@@ -6,6 +6,8 @@ import {enclosures} from './walls.js'
 import {cubillico} from './cubillico.js'
 import {busStop} from './parada.js'
 import {sports} from './sports.js'
+import {calistenia} from './calistenia.js'
+import {parquePiscina} from './parquePiscina.js'
 import {buildSchool} from './school.js'
 import {library} from './library.js'
 import {arena} from './arena.js'
@@ -55,6 +57,7 @@ export function scenery(scene){
  enclosures();avenues(scene,bench,lamp);details();parqueCorreos(bench,lamp);highway()
  casaRoja();obra()
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
+ calistenia();parquePiscina(scene,bench)
  // The road lamps are fixed so an edit to a house cannot move a pole
  // or leave a stale collision on the server.
  // El tendido sale de la esquina de la casa del 15.

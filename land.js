@@ -7,7 +7,9 @@ import {grassMap,gravelMap,sandMap,cracked,tarmac,cobbles,asphaltNormal} from '.
 import {contact,rolling,groundNoise,smoothSeams} from './terrain/groundDetail.js'
 import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
+import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
+import {bank,meadow,poolPath} from './shared/poolLane.js'
 import {openPlot,concrete} from './shared/mayor.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
@@ -55,6 +57,9 @@ function scape(g,w,h){
  if((a.type==='park'&&a!==grounds[23])||a.type==='grassland')path(a.pts,0,'#00ff13')
  if(a.type==='swimming'||a.type==='swimming_pool')path(a.pts,0,'#00fffe')
  }
+ // Bancal de cereal al otro lado de la talanquera del parque.
+ path([[-321,-1040.5],[-263.2,-1041.9],[-219.5,-1044.4],[-216.65,-1047.44],
+  [-235.1,-1068.92],[-266.4,-1096.91],[-312.7,-1129.77],[-338.31,-1093.6]],0,'#00e200')
  let wide=t=>t==='track'?3.24:t==='trunk'?8.9:t==='residential'?2.74:2.1
  for(let r of roads)path(r.pts,wide(r.type)+.734,r.type==='track'?'#000091':'#8a0011')
  for(let r of roads)path(r.pts,wide(r.type),r.type==='track'?'#0000bb':r.type==='trunk'?'#8f0000':'#b80000')
@@ -79,6 +84,7 @@ function scape(g,w,h){
  // La curva de Vera Cruz está hormigonada hasta los portones.
  for(let q of squares)if(q!==squares[2]){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
  path(apron,0,'#b80000')
+ path(poolPath,1.98,'#b80000')
  contact(g)
 }
 function parcels(g,w,h){
@@ -89,6 +95,15 @@ function parcels(g,w,h){
  // Bare ground and gravel on the approaches to the community sports grounds
  path([[-180,-1055],[-194,-1073],[-179,-1101],[-163,-1105],[-154,-1087],[-136,-1085],[-133,-1076],[-160,-1067]])
  g.fillStyle=inks.dirt;g.fill()
+ // Paseo de tierra entre las dos hileras de árboles de la pista.
+ path([[-167.79,-1062.08],[-170.05,-1059.96],[-175.52,-1051.58],[-181.95,-1042.63],[-188.5,-1031.39],
+  [-194.19,-1020.79],[-193.23,-1016.66],[-190.48,-1017.3],[-189.35,-1021.31],[-178.12,-1040.23],
+  [-167.53,-1053.21],[-165.51,-1053.58],[-166.3,-1058.79],[-163.97,-1059.69]])
+ g.fill()
+ path(poolPark);g.fillStyle=inks.grass;g.fill()
+ for(const line of parkWalks){
+  path(line);g.lineWidth=2.3;g.strokeStyle=inks.dirt;g.stroke()
+ }
  for(let q of roads){
   path(q.pts);g.lineCap='round';g.lineJoin='round'
   g.strokeStyle=q.type==='track'?inks.gravel:'#000000'
@@ -109,6 +124,9 @@ function parcels(g,w,h){
   [42.37,-858.49],[39.25,-858.77],[31.46,-865.53],[28.19,-862.24]])
  g.fill()
  path(openPlot);g.fillStyle=inks.grass;g.fill()
+ path(meadow);g.fill()
+ path(bank);g.fill()
+ path(poolPath);g.lineWidth=1.98;g.strokeStyle=inks.concrete;g.stroke()
  path(apron);g.fillStyle='#000000';g.fill()
  path(roads[47].pts)
  g.lineWidth=3.45;g.strokeStyle=inks.gravel;g.stroke()

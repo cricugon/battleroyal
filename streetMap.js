@@ -11,7 +11,8 @@ import surfaces from './geo/roadSurface.json'
 import cubillico from './geo/cubillico.json'
 import {garden,railings,tableOutline} from './libraryGround.js'
 import {schoolParcel} from './schoolGround.js'
-import {football,tennis,court} from './sportsGround.js'
+import {football,tennis,court,workout} from './sportsGround.js'
+import {pond,meadow,walks as parkWalks,rim,rails} from './shared/charca.js'
 
 const boundaries=mapFences(roads)
 
@@ -26,7 +27,7 @@ export const pois=[
 // En el plano marcamos el edificio, la pista o la plaza propiamente dichos.
 const centres={
  0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,
- 12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z]
+ 12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z],17:[pond.x,pond.z]
 }
 // Use the fairground's arrival point in the lane so its pin clears both
 // the ring and the pool even at the multiplayer map's smaller scale.
@@ -46,7 +47,7 @@ export function dot(g,x,z,r,c,border,width=2){
 
 const fills={grass:'#455d52',dirt:'#5b5650',concrete:'#525b5f',gravel:'#525651'}
 const landmarks=new Set([12,13,14,15,27,77])
-const pitches=[[football,'#578255'],[tennis,'#808bab'],[court,'#b57762']]
+const pitches=[[football,'#578255'],[tennis,'#808bab'],[court,'#b57762'],[workout,'#9b5654']]
 const surfaceLayers=['asphalt','dirt'].map(type=>{
  const outline=new Path2D()
  for(const s of surfaces)if(s.type===type){
@@ -100,11 +101,18 @@ export function streetMap(g,x,z,size){
  path(g,tableOutline,'#2975cf')
  path(g,schoolParcel,'#9b795a','#d2b88a',.787)
  path(g,grounds[13].pts,'#5595a8','#d0e7e4',.8)
- for(const [{x:X,z:Z,dx,dz,L,W},color] of pitches){
+ if(near(pond.x,pond.z)){
+  path(g,meadow,'#62825c')
+  for(const line of parkWalks)path(g,line,null,'#dcd0b6',1.74,false)
+  for(const line of rails)path(g,line,null,'#9d754a',.48,false)
+  path(g,rim,'#568d9b','#d5d1b3',.48)
+ }
+ for(const [pitch,color] of pitches){
+  const {x:X,z:Z,dx,dz,L,W}=pitch
   if(!near(X,Z))continue
   const pt=(a,b)=>[X+dx*a-dz*b,Z+dz*a+dx*b]
   path(g,[pt(-L,-W),pt(-L,W),pt(L,W),pt(L,-W)],color,'#a2ac94',.667)
-  path(g,[pt(0,W),pt(0,-W)],null,'#dcdac3',.583,false)
+  if(pitch!==workout)path(g,[pt(0,W),pt(0,-W)],null,'#dcdac3',.583,false)
  }
  for(const q of boundaries)if(near(...q.pts[0])){
   if(q.hedge)path(g,q.pts,null,'#375f46',1.8,false)

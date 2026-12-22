@@ -131,6 +131,26 @@ En **Recorrer Robledo → Lugares destacados** puedes comparar cuatro vistas a a
 | `/individual.html?vista=paso` | Portón verde, zócalo de mampostería, bajante y paso bajo la carretera hacia la piscina |
 | `/individual.html?vista=subida` | Rampa de Calle Mayor entre el portón de madera y el garaje de la terraza |
 
+### De la N-322 al parque de la piscina
+
+En Individual, abre **M → 18 · Charca del parque** para aparecer en el paseo frente al agua. La escalera del extremo oeste baja a la pérgola. Desde allí, el camino con bordes de ladrillo da la vuelta al parque, pasa junto al campo de fútbol y regresa por la caseta de piedra. Las barras de calistenia están entre la charca y la pista de tenis, sobre una superficie roja. En Todos contra todos y Duelo por equipos puedes orientarte por la misma charca en el mapa.
+
+Las nueve vistas están en **Recorrer Robledo → Lugares destacados**.
+
+| Vista directa en Individual | Referencia |
+|---|---|
+| `/individual.html?vista=bajada-piscina` | Salida de la N-322 y bifurcación del Camino de Viveros |
+| `/individual.html?vista=cancela-piscina` | Portón de dos hojas y paseo entre los cipreses de la piscina |
+| `/individual.html?vista=calle-ferial` | Calle entre las tapias blancas hacia el recinto ferial y la plaza de toros |
+| `/individual.html?vista=vestuarios` | Fachada del bar, terraza con barandilla verde y vestuarios |
+| `/individual.html?vista=alameda-pista` | Paseo arbolado y entrada a la grada de la pista polideportiva |
+| `/individual.html?vista=charca` | Agua, pretil de piedra y reja |
+| `/individual.html?vista=pergola` | Mesa y bancos de piedra, parral y escalones |
+| `/individual.html?vista=paseo-bajo` | Paseo inferior, talanquera y tres árboles con la copa recuperada |
+| `/individual.html?vista=calistenia` | Espaldera, dominadas, paralelas y banco junto al tenis |
+
+El trazado sigue la [ortofoto del PNOA del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-2.45299095,38.75864865,-2.45057518,38.76054054&WIDTH=1050&HEIGHT=1050&FORMAT=image/jpeg). Las alturas y la distribución de los elementos bajo las copas se han estimado a partir de las fotos aportadas. El parque se representa con las obras terminadas.
+
 ### Del recinto ferial al ruedo
 
 En individual, pulsa **M** y elige **17 · Recinto ferial**. En multijugador, el mismo punto sirve de referencia en el mapa. Las tres vistas siguientes se pueden abrir también en `/recorrido.html` desde **Lugares destacados**.

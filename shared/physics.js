@@ -21,6 +21,9 @@ import {orchardProps} from './lorca.js'
 import {patioCircles,patioSegments} from './casaRoja.js'
 import {parkCircles,parkSegments,parkTrees} from './parqueCorreos.js'
 import {libraryPosts,libraryObstacles} from './biblioteca.js'
+import {workout} from '../sportsGround.js'
+import {parkPosts,parkEdges,benchPosts} from './charca.js'
+import {viverosObstacles} from './viveros.js'
 import {nearSite,sitePanels,siteFloor} from './obra.js'
 
 export const PLAYER_RADIUS=.328
@@ -130,7 +133,7 @@ export function installObstacles({movement=true}={}){
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292])
-  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts]){
+  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -140,9 +143,9 @@ export function installObstacles({movement=true}={}){
     solid(x,z,trunk||.15)
     index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
   }
-  for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments(),...patioSegments,...parkSegments]){
+  for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments(),...patioSegments,...parkSegments,...parkEdges,...workout.segments]){
     barrier([x,z],[X,Z],r,vault)
-    wall(x,z,X,Z,r,h,opening)
+    if(h!==0)wall(x,z,X,Z,r,h,opening)
   }
   quad(...stopRoof(meshHeight(...stop)).flat())
   for(const panel of cubiertaPorche())quad(...panel.flat())
@@ -157,6 +160,7 @@ export function installObstacles({movement=true}={}){
   }}
   fairWallObstacles(fair)
   fairObstacles(fair)
+  viverosObstacles(fair)
   libraryObstacles({barrier,meshHeight,face:fair.face},houses[27].pts)
   // Coordinates stored in cm with three or four (x,y,z) vertices per face.
   for(const face of obstacles.mesh){

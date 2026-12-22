@@ -1,5 +1,8 @@
 import {schoolGround,schoolParcel} from './schoolGround.js'
-import {sportsGround,inSports} from './sportsGround.js'
+import {sportsGround,inSports,inWorkout,workout} from './sportsGround.js'
+import {poolLaneY,poolTrees} from './shared/poolLane.js'
+import {viverosTrees} from './shared/viveros.js'
+import {shadeTrees,meadow,rim} from './shared/charca.js'
 import {libraryGround,garden,tableOutline} from './libraryGround.js'
 import {pollard} from './shared/biblioteca.js'
 import lots from './geo/lots.json'
@@ -42,7 +45,8 @@ export function terrainY(x,z){
   return sportsGround(x,z,mix(18.41,near(x,z),clamp(edge/7)))
  }
  const t=clamp((Math.max(Math.abs(x-50),Math.abs(z+950))-540)/55);
- return sportsGround(x,z,fairTerrain(x,z,nivelar(x,z,t===0?near(x,z):t===1?far(x,z):mix(near(x,z),far(x,z),t))))
+ const base=nivelar(x,z,t===0?near(x,z):t===1?far(x,z):mix(near(x,z),far(x,z),t))
+ return sportsGround(x,z,poolLaneY(x,z,fairTerrain(x,z,base)))
 }
 const churchDatum=terrainY(...houses[12].pts[0])
 export function ground(x,z){
@@ -79,7 +83,7 @@ export function solidFootprint(pts){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
-for(const pts of [room,yard,annex,eastShed,tableOutline])solidFootprint(pts)
+for(const pts of [room,yard,annex,eastShed,tableOutline,rim])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
@@ -107,6 +111,9 @@ export const groveTrees=[]
 // Several crowns straddle walls. Put their trunks on the planted side,
 // including the row between the pool lawn and the fairground.
 const trunks={
+ // Los centros de copa de la ortofoto caían en el agua y en los paseos.
+ 287:[-202.88,-1050.68],289:[-193.72,-1061.25],317:[-203.65,-1074.13],329:[-211.78,-1060.3],
+ 355:[-217.92,-1064.95],369:[-220.24,-1072.82],447:[-244.52,-1103.29],
  114:estancoTree,
  132:[-130.58,-996.38],140:[-141.6,-997.06],168:[-155.78,-997.65],
  217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26]
@@ -155,7 +162,8 @@ groveTrees.push(
  // Entre la hiedra y el tejado del chalet que da a la carretera.
  [77.76,-1171.52,4.2,true,false],
  [64.75,-1137.19,3.95,true,false],[68.5,-1147.72,2.4,true,false],
- [...pollard,1.67,true,false,.133]
+ [...pollard,1.67,true,false,.133],
+ ...poolTrees,...shadeTrees,workout.tree,...viverosTrees
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
@@ -168,11 +176,14 @@ export const places=[
  [67.32,-1079.22,'Av. del Ayuntamiento',-1.953,'pin'],[-168.32,-1018.78,'Pista polideportiva',-.361,'pin'],
  [53.5,-1116.6,'Biblioteca municipal',-1.101,'pin'],[-194.407,-1097.55,'Pista de tenis',-.981,'pin'],
  [-218.28,-1097.29,'Campo de fútbol',-.374,'pin'],
- [-136.75,-989.55,'Recinto ferial',1.64,'pin']
+ [-136.75,-989.55,'Recinto ferial',1.64,'pin'],
+ [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin']
 ];
 export function street(x,z){
  if(pip(x,z,1,squares[0].pts))return squares[0].name
  if(x< -106&&x> -182&&z< -969&&z> -1000&&inside(x,z,apron))return 'Recinto ferial'
+ if(inWorkout(x,z))return 'Calistenia'
+ if(x< -174&&z< -1045&&inside(x,z,meadow))return 'Parque de la piscina'
  if(inSports(x,z,1.3)&&x< -145)return z> -1062?'Pista polideportiva':(x+210)*.815+(z+1126)*.58>21?'Pista de tenis':'Campo de fútbol'
  if(dist(x,z,...grounds[13].center)<26)return 'Piscina municipal'
  if(dist(x,z,...grounds[15].center)<24)return 'Plaza de toros'
