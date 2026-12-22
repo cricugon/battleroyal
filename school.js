@@ -317,6 +317,9 @@ function boundary(){
       lod(0)
     }
   }
+  // La verja de colores dobla la esquina y se ve desde el parque.
+  bars(rear,rear.L-5.14,rear.L-2.57,25.39,1.45,fence[1])
+  bars(rear,rear.L-2.57,rear.L,25.39,1.45,fence[2])
   // West gate and fence, viewed uphill along the avenue.
   const edges=[0,3.567,7.134,10.698,14.302,17.893,21.484,25.074,av.L]
   for(let i=0;i<8;i++){

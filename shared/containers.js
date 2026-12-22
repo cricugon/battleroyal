@@ -1,5 +1,8 @@
+import {roadside} from '../libraryGround.js'
 // [east, south, rotation, colour, width, height, municipal mark, rounded lid] outside the kerb.
 export const containers=[
+ // N-322 entre la puerta lateral de la caseta y el tablón de anuncios.
+ ...[15.8,17.31].map((s,i)=>[...roadside.at(s,.76),Math.atan2(roadside.dz,roadside.dx),i?0x46654a:0x527852,1.31,1.21,true]),
  [113.16,-761.61,-1.855,0x55714a,.61,1.04],
  [112.86,-762.66,-1.855,0xe5bc39,1.36,1.45],
  [112.45,-764.07,-1.855,0x37589f,1.36,1.45],

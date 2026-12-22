@@ -3,6 +3,7 @@ import {sidewalkCorners} from './shared/sidewalkCorners.js'
 import streetTrees from './geo/streetTrees.json'
 import {estancoTree} from './shared/mayor.js'
 import {containers,glassBins,containerSolids} from './shared/containers.js'
+import {avenueLamps,avenueTrees} from './shared/biblioteca.js'
 import {frame,face,tint,lod,chunk,addTex,grain,blob} from './geometry.js'
 import {dist,meshHeight,solid,prng,ground,blocked} from './world.js'
 import {shade} from './surfaces.js'
@@ -153,14 +154,20 @@ export function avenues(scene,bench,lamp){
  recycling()
  hump(75.16,-1062.21,4.782);hump(52.95,-1111.57,5.02)
  const lampAt=(x,z)=>{chunk(x,z);lamp(x,z,meshHeight(x,z)+.066,3.555)}
- for(let [x,z] of [[51.86,-1124.37],[55.76,-1115.69],[58.97,-1108.35],[63.42,-1098.39]])lampAt(x,z)
+ for(let [x,z] of avenueLamps)lampAt(x,z)
+ // Señal de estacionamiento en la farola de la esquina del colegio.
+ const [sx,sz]=avenueLamps.at(-1)
+ const sign=frame(sx,meshHeight(sx,sz)+2.35,sz,.54,.842)
+ sign.rod(0,0,.041,0,0,.084,.269,0xc3362c,24)
+ sign.rod(0,0,.084,0,0,.09,.211,0x1957a1,24)
+ sign.rod(-.164,.164,.091,.164,-.164,.091,.026,0xc3362c,6)
  const dx=-.409,dz=-.9125
  const along=(x,z,a,d)=>[x+dx*a-dz*d,z+dz*a+dx*d]
  const f=(t,d)=>along(71.91,-1060.86,t,d)
  const [bx,bz]=f(6.411,.497)
  chunk(bx,bz);bench(bx,bz,dx,dz)
  for(let [i,[x,z]] of [[...f(1.47,1.04)],[...f(8.014,1.046)],[...f(14.029,1.018)],[...f(19.49,1.004)],...[
-  [104.617,-820.543],[58.02,-1094.11],[55.13,-1100.57],[52.042,-1107.53],[49,-1114.62],[46.09,-1121.32],[49.447,-1130.177],[53.03,-1121.55],[56.26,-1114.04],[60.12,-1105.52],[65.13,-1094.61]
+  [104.617,-820.543],[58.02,-1094.11],[55.13,-1100.57],[52.042,-1107.53],[49,-1114.62],[46.09,-1121.32],...avenueTrees
  ]].entries()){
   if(blocked(x,z,.183))continue
   let y=meshHeight(x,z),g=frame(x,y+.101,z,dx,dz)

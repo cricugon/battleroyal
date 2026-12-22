@@ -1,7 +1,7 @@
 import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,groveTrees,dist} from '../world.js'
 import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {containerSolids} from './containers.js'
-import {guardrailSegments} from './guardrail.js'
+import {guardrailSegments,signPosts} from './guardrail.js'
 import {forecourtSteps} from './forecourt.js'
 import {fairWallObstacles} from './fairWall.js'
 import {fairObstacles} from './fair.js'
@@ -20,6 +20,7 @@ import {benchMayor,prunedTrees} from './mayor.js'
 import {orchardProps} from './lorca.js'
 import {patioCircles,patioSegments} from './casaRoja.js'
 import {parkCircles,parkSegments,parkTrees} from './parqueCorreos.js'
+import {libraryPosts,libraryObstacles} from './biblioteca.js'
 import {nearSite,sitePanels,siteFloor} from './obra.js'
 
 export const PLAYER_RADIUS=.328
@@ -104,10 +105,12 @@ function wall(x,z,X,Z,r,height,opening){
     }
     return
   }
-  const h=(a,b)=>Math.max(meshHeight(a,b)+height,r===.118?24.26:0)
+  // El último tramo del guardarraíl desciende hasta el arcén.
+  const [start,end]=Array.isArray(height)?height:[height,height]
+  const h=(a,b,t=0)=>Math.max(meshHeight(a,b)+start+(end-start)*t,r===.118?24.26:0)
   let a=x,b=z,H=h(a,b)
   for(let j=1;j<=n;j++){
-    const u=x+dx*j/n,v=z+dz*j/n,K=h(u,v)
+    const u=x+dx*j/n,v=z+dz*j/n,K=h(u,v,j/n)
     panel(a+nx,b+nz,u+nx,v+nz,H,K)
     panel(a-nx,b-nz,u-nx,v-nz,H,K)
     quad(a+nx,H,b+nz,u+nx,K,v+nz,u-nx,K,v-nz,a-nx,H,b-nz)
@@ -127,7 +130,7 @@ export function installObstacles({movement=true}={}){
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292])
-  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles]){
+  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -154,6 +157,7 @@ export function installObstacles({movement=true}={}){
   }}
   fairWallObstacles(fair)
   fairObstacles(fair)
+  libraryObstacles({barrier,meshHeight,face:fair.face},houses[27].pts)
   // Coordinates stored in cm with three or four (x,y,z) vertices per face.
   for(const face of obstacles.mesh){
     const p=face.map(v=>v*.01)

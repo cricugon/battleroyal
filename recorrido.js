@@ -9,6 +9,7 @@ import {gardenTrees} from './shared/tunnelPlan.js'
 import {openPlot,concrete,kerb,prunedTrees,estancoTree} from './shared/mayor.js'
 import {barracksGarden,parkMeadow,parkOutline,parkPaths,stoneWalls,ironFence,parkTrees} from './shared/parqueCorreos.js'
 import {explanada} from './shared/fuenteCorreos.js'
+import {garden,railings,tableOutline} from './libraryGround.js'
 import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
@@ -65,6 +66,8 @@ function draw(){
  path(apron,'#fffdf3')
  path(concrete,'#ede2d1')
  path(explanada,'#ede2d1')
+ path(garden,'#a8c494')
+ path(tableOutline,'#2873b9')
  for(const pts of [parkOutline,barracksGarden,parkMeadow])path(pts,'#99b58a')
  for(const pts of parkPaths)path(pts,'#e1bd9d')
  path(openPlot,'#b3b786')
@@ -76,6 +79,7 @@ function draw(){
  if(zoom>=3){
   for(const [x,z,a,b] of walks)path([[x,z],[a,b]],'#bb9584',1.25)
   for(const q of boundaries)path(q.pts,'#785647',.5)
+  for(const [a,b] of railings)path([a,b],'#785647',.5)
   for(const [x,z,a,b] of [...stoneWalls,...ironFence])path([[x,z],[a,b]],'#785647',.5)
   for(const [x,z,r] of trees){g.fillStyle='#72906b';g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
  }

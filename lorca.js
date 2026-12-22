@@ -3,6 +3,7 @@ import {ground,meshHeight,prng,rand,solid} from './world.js'
 import {cypress} from './cypress.js'
 import {hastialLorca,setoLorca,piedra} from './lorcaPiedra.js'
 import {lorcaYards} from './lorcaYards.js'
+import {casaN322,chaletN322} from './casasN322.js'
 import {baseboard,overhead,tileLip,reveal,skipFinish} from './exteriors.js'
 
 const iron=0x262525,white=0xf5f2ea,honey=0xd6ac80,cream=0xead6b1
@@ -215,7 +216,7 @@ function porch(f,L,H){
 // sus sorteos deja intactas las casas posteriores y las demás calles.
 const custom={
  17:{0:[1,55],3:[1,62]},
- 21:{0:[127,237],1:[0,0],2:[0,0],3:[0,0],5:[0,0]},
+ 21:{0:[127,237],1:[0,0],2:[0,0],3:[0,0],5:[0,0],6:[0,0]},
  22:{0:[49,67],1:[28,38],2:[50,68]},
  23:{0:[22,52],5:[58,117]},
  26:{0:[23,48],7:[14,55]},
@@ -228,6 +229,7 @@ export function lorcaFront(i,j,f,L,H,a,b,tile){
  for(let k=0;k<draws[0];k++)rand()
  skipFinish(draws[1])
  if(i===21){
+  if(j===0||j===5||j===6){casaN322(j,f,L,H);return true}
   box(0,H-.034,.034,L*2+.071,.091,.156,cream)
   if(j===2)porch(f,L,H)
   if(j===3){
@@ -267,6 +269,7 @@ export function lorcaFront(i,j,f,L,H,a,b,tile){
   }else for(const x of [-3.6,0,3.6])bars(f,x,1.16,1.45,1.62)
  }else if(i===22){
   if(!j)for(let k=-1;k<=1;k++)plane(k*4.45,H-1.12,.025,3.71,2.04,0xa65943,'shutter',1.97)
+  if(j===2)chaletN322(f,L,H,a,b)
  }else if(i===26){
   baseboard(f,L,a,b,.78,honey,'rock')
   for(const x of [-2.27,1.9])bars(f,x,1.16,1.39,1.22)

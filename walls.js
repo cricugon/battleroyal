@@ -7,6 +7,7 @@ import {cypress} from './cypress.js'
 import {shade} from './surfaces.js'
 import {veraCruzGate} from './veraCruz.js'
 import {lorcaFence} from './lorca.js'
+import {puertaChalet,hiedraN322} from './arboledaN322.js'
 import {huertasEntradaFence} from './huertasEntrada.js'
 import {huertasFence} from './huertas.js'
 import {correosFence} from './correos.js'
@@ -151,6 +152,7 @@ function fence(a,b,q,seed){
  if(q.lorca&&lorcaFence(q,f,len,base))return
  if(q.huertas&&(huertasEntradaFence(q,f,len,base)||huertasFence(q,f,len,base)))return
  if(q.welded)return buildingSite(f,len,base,h)
+ if(q.hiedra&&a===q.pts[0])return puertaChalet(f,len,base,h)
  if(k==='gate'){
   let floor=.5*(base(-len/2)+base(len/2))
   if(q.wire)return chainGate(f,len,h,floor,c)
@@ -162,7 +164,8 @@ function fence(a,b,q,seed){
  let skin=q.base==='brick'?'lightBrick':q.base==='white'?'plaster':q.base==='stone'||k==='stone'||k==='low'?'rock':q.blocks?'cinder':seed%4===0?'plaster':'old'
  let tile=skin==='lightBrick'?1.67:skin==='rock'?2.86:skin==='cinder'?1.66:3.34
  const count=q.lorca==='reja'?2:Math.ceil(len/(rail?2.36:mesh?2.871:1.648)),step=len/count
- if(q.hedge){
+ if(q.hiedra)hiedraN322(f,len,base,q.hedge,q.pts.indexOf(a),R)
+ else if(q.hedge){
   const clipped=q.hedge<3,n=Math.ceil(len/(clipped?1.18:1.83))
   for(let i=0;i<n;i++){
    const u=len*((i+.5)/n-.5)

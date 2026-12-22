@@ -89,6 +89,18 @@ Se puede recorrer desde Huertas hasta la cancela del número 1, con el colegio y
 | [Vuelta desde el 1](/individual.html?vista=malla) | Árbol podado junto a la escalera que baja entre muretes de color salmón. |
 | [Trasera de la biblioteca](/individual.html?vista=escuela) | Aceras de cuadros, pilares con tejas, papelera azul y dos equipos de aire acondicionado sobre la tapia. |
 
+### Parque de la biblioteca y N-322
+
+En [Recorrer Robledo](/recorrido.html#biblioteca/frente) hay cinco vistas del parque y las casas que dan a la carretera. El recorrido sigue las fotos aportadas, las vistas de Street View de la [avenida del Ayuntamiento](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.75995,-2.449349&heading=66) y la [N-322](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7603109,-2.4494882&heading=107) y la ortofoto del PNOA. La posición de los elementos del parque, el desnivel del muro y las alturas de las fachadas son aproximados.
+
+| Vista directa en individual | Qué comprobar |
+|---|---|
+| [Entrada del parque](/individual.html?vista=biblioteca) | Pasando entre los pilares con faroles se llega a los bancos, la fuente y los juegos. |
+| [Mesa de ping-pong](/individual.html?vista=pingpong) | La mesa azul queda entre la verja de la avenida y el edificio blanco junto al colegio. |
+| [Caseta](/individual.html?vista=caseta) | Desde la carretera se ven la ventana enrejada, la puerta lateral, los dos contenedores y el tablón al pie del muro. |
+| [Casa del balcón](/individual.html?vista=balcon) | Portal, garaje, persianas marrones y balcón corrido de vidrio oscuro. |
+| [Chalet y arboleda](/individual.html?vista=hiedra) | La cancela junto a la casa alta enlaza con la valla cubierta de hiedra y los cipreses. |
+
 ### De Mayor a Zapateros y Vera Cruz
 
 Las dos vistas parten de las coordenadas y los rumbos de las capturas de febrero de 2025. Las alturas de las medianeras, el ancho de las aceras y la posición de los árboles se han estimado sobre las huellas existentes.
@@ -133,7 +145,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 63 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 68 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

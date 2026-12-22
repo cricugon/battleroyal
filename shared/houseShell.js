@@ -56,6 +56,26 @@ export function houseShell(i,{pts,roof},top,peak){
  const rise=i===13?1:(peak-top)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
  const lift=([x,z,h])=>[x,top+h*rise,z]
  const walls=pts.map((a,j)=>[a,pts[(j+1)%pts.length],top])
+ if(i===21){
+  // La escalera del porche de García Lorca llega a la azotea baja.
+  // El bloque de tres plantas se alza hacia la N-322.
+  const [a,b,c,d,e,f]=pts,terraza=27.17
+  const corte=(u,v)=>u.map((n,k)=>n+.75*(v[k]-n))
+  const p=corte(a,b),q=corte(e,d)
+  walls[0][1]=p
+  for(let j=1;j<=3;j++)walls[j][2]=terraza
+  walls.push([p,b,terraza])
+  const bajo=([x,z])=>[x,terraza,z],alto=([x,z])=>[x,top,z]
+  const panel=(u,v)=>[bajo(u),bajo(v),alto(v),alto(u)]
+  const tiles=[[a,p,q],[a,q,e],[a,e,f]].map(t=>t.map(alto))
+  for(const t of [[p,b,c],[p,c,d],[p,d,q]])tiles.push(t.map(bajo))
+  return {walls,tiles,gables:[panel(p,q),panel(q,e)]}
+ }
+ if(i===28){
+  // Azotea plana de la caseta exterior de la biblioteca.
+  const [a,b,c,d]=pts.map(([x,z])=>[x,top,z])
+  return {walls,tiles:[[a,b,c],[c,d,a]]}
+ }
  if(i===123)return patioMayor(pts,walls,roof,top,lift)
  if(i===170||i===172)return bajos(i,pts,walls,roof,lift)
  if(i===174||i===178)return anexoZapateros(i,pts,walls,roof,lift)

@@ -9,7 +9,7 @@ import {parkOutline,parkPaths,barracksGarden,parkMeadow,ironFence,stoneWalls} fr
 import {explanada} from './shared/fuenteCorreos.js'
 import surfaces from './geo/roadSurface.json'
 import cubillico from './geo/cubillico.json'
-import {garden} from './libraryGround.js'
+import {garden,railings,tableOutline} from './libraryGround.js'
 import {schoolParcel} from './schoolGround.js'
 import {football,tennis,court} from './sportsGround.js'
 
@@ -61,7 +61,7 @@ export function streetMap(g,x,z,size){
  g.lineJoin=g.lineCap='round'
  const near=(a,b)=>Math.abs(a-x)<size+42&&Math.abs(b-z)<size+42
  for(const k of grounds){
-  if(['grassland','park','cemetery'].includes(k.type))path(g,k.pts,'#4a7763')
+  if(k!==grounds[23]&&['grassland','park','cemetery'].includes(k.type))path(g,k.pts,'#4a7763')
   if(k.type==='bullfighting')path(g,k.pts,k===grounds[15]?'#c5a16d':'#967858','#dbc59c',.75)
  }
  for(const q of lots)if(near(...q.pts[0]))path(g,q.pts,fills[q.type])
@@ -95,7 +95,9 @@ export function streetMap(g,x,z,size){
   g.setLineDash([2,1.4]);path(g,r.pts,null,'#514c46',2.45,false);g.setLineDash([])
  }
  for(const s of squares)path(g,s.pts,'#ece5cc')
- path(g,garden,'#4e745d','#a7aa8e',.725)
+ path(g,garden,'#4e745d')
+ for(const [a,b] of railings)path(g,[a,b],null,'#d1bd9b',.59,false)
+ path(g,tableOutline,'#2975cf')
  path(g,schoolParcel,'#9b795a','#d2b88a',.787)
  path(g,grounds[13].pts,'#5595a8','#d0e7e4',.8)
  for(const [{x:X,z:Z,dx,dz,L,W},color] of pitches){

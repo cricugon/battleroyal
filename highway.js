@@ -1,5 +1,5 @@
 import {ground,solid,blocked,meshHeight,barrier} from './world.js'
-import {beamProfile,guardrailSegments,highwayPoint} from './shared/guardrail.js'
+import {beamProfile,guardrailSegments,highwayPoint,curveSigns,signPosts} from './shared/guardrail.js'
 import {uv as tunnelUV} from './shared/tunnel.js'
 import {addTex,frame,face,chunk} from './geometry.js'
 function sign(x,z,dx,dz){
@@ -20,7 +20,20 @@ export function highway(){
  g.beginPath();g.roundRect(11,11,w-22,h-22,17);g.strokeStyle='#c2201f';g.lineWidth=16;g.stroke()
  g.textAlign='center';g.fillStyle='#222124';g.font='800 95px Barlow, sans-serif';g.fillText('ROBLEDO',256,122,432)
  })
- sign(61,-1169,-.567,.824);sign(-284.5,-817.49,.929,-.371)
+ sign(-284.5,-817.49,.929,-.371)
+ for(const [x,z,r] of signPosts)solid(x,z,r)
+ for(const [x,z] of curveSigns){
+  chunk(x,z,4)
+  const {box,pt}=frame(x,meshHeight(x,z),z,-1,0)
+  for(const u of [-.78,.78])box(u,.83,0,.089,2.14,.085,0x939d9d)
+  box(0,1.63,0,2.36,.625,.098,0x1d2831)
+  for(const d of [-.051,.051])for(let i=-2;i<=2;i++){
+   const u=i*.46-.08
+   for(const h of [-.303,.303]){
+    face([pt(u-.238,1.63+h,d),pt(u-.013,1.63+h,d),pt(u+.238,1.63,d),pt(u+.013,1.63,d)],0xf2f5ee)
+   }
+  }
+ }
  markings()
  guardrails()
 }
@@ -35,7 +48,7 @@ function markings(){
   face([paint(s,d-w),paint(s,d+w),paint(t,d+w),paint(t,d-w)],ink,'old',[0,0,0,.05,.35,.05,.35,0])
  }
  // The broken edge lines continue around the lay-bys and entrances.
- const left=[[-239,-174],[-147,-66],[18,39],[92,138],[199,235],[275,290]]
+ const left=[[-234,-174],[-147,-66],[18,39],[92,138],[199,235],[275,290]]
  const right=[[-96,-70],[122,148],[277,292]]
  const opening=(s,spans)=>spans.some(([a,b])=>s>=a&&s<b)
  for(let s=-300;s<312;s+=.5){
@@ -69,15 +82,16 @@ function guardrails(){
   barrier([x,z],[X,Z],r)
   chunk(x,z,4)
   const len=Math.hypot(X-x,Z-z),dx=(X-x)/len,dz=(Z-z)/len
+  const [start,end]=Array.isArray(height)?height:[height,height]
   const {box,pt}=frame(x,0,z,dx,dz)
   const y=meshHeight(x,z),Y=meshHeight(X,Z)
   // The ridged galvanized section follows the grade between its posts.
   for(let i=1;i<beamProfile.length;i++){
    const [a,d]=beamProfile[i-1],[b,D]=beamProfile[i]
-   const A=height+a,B=height+b
-   face([pt(0,y+A,d),pt(len,Y+A,d),pt(len,Y+B,D),pt(0,y+B,D)],i%2?0xbcc5c7:0x909a9e)
+   face([pt(0,y+start+a,d),pt(len,Y+end+a,d),pt(len,Y+end+b,D),pt(0,y+start+b,D)],i%2?0xbcc5c7:0x909a9e)
   }
   for(const [a,b,t,h] of [[x,z,0,y],[X,Z,len,Y]]){
+   if(t&&end<.3)continue
    const key=a+','+b
    if(posts.has(key))continue
    posts.add(key)

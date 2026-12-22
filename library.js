@@ -1,10 +1,12 @@
-import {garden,axis,gardenY as Y} from './libraryGround.js'
-import {ground,houses,solid,prng,meshHeight} from './world.js'
+import {gardenTiles,grades,axis,gardenY as Y} from './libraryGround.js'
+import {houses,solid,prng,meshHeight} from './world.js'
+import {lowWing,wingTop,local,entryLamp,entrySeat,pollard,climbingDeck,bridgePosts} from './shared/biblioteca.js'
+import {parkWalls,pingPong,roadsideDetails} from './parqueBiblioteca.js'
+import {tileLip} from './exteriors.js'
 import {frame,face,tube,chunk,addTex,materials,grain,blob,tint,lod} from './geometry.js'
 
 const {cos,sin,PI,hypot}=Math, TAU=2*PI, ink=0x202327,cream=0xfff8ec,wine=0x8c3640
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
-const local=(u,v)=>[68+.946*u+.324*v,-1119-.324*u+.946*v]
 const uv=([x,z])=>[(x-68)*.946-(z+1119)*.324,axis(x,z)]
 function between([x,z],[a,b],y){
  const l=hypot(a-x,b-z),dx=(a-x)/l,dz=(b-z)/l
@@ -60,7 +62,7 @@ function surfaces(){
  })
 }
 function tileArea(points,dy=0,c=0xdfddd5,m='parkPaving') {
- // Split the paving exactly along the two changes in grade.
+ // Split the paving exactly along each change in grade.
  function clip(poly,v,s){
    const out=[]
    for(let j=0;j<poly.length;j++){
@@ -70,60 +72,62 @@ function tileArea(points,dy=0,c=0xdfddd5,m='parkPaving') {
    }
    return out
  }
- for(let [a,b] of [[-100,-5],[-5,11],[11,100]]){
+ let a=-100
+ for(const b of [...grades,100]){
    const p=clip(clip(points,a,1),b,-1)
    for(let j=2;j<p.length;j++){
      const tri=[p[0],p[j-1],p[j]]
      face(tri.map(([x,z])=>[x,Y(x,z)+dy,z]),c,m,tri.flatMap(uv).map(n=>n/1.53))
    }
+   a=b
  }
 }
-function stoneBlock(a,b,y0,y1,d,c){
- const {plane,box,l}=between(a,b,y0),h=y1-y0
- box(l*.5,h*.5,0,l,h,d-.024,c)
- plane(l*.5,h*.5,d/2,l,h,c,'stone',2.1)
- plane(l*.5,h*.5,-d/2,l,h,c,'stone',2.1)
- box(l*.5,h-.02,0,l+.025,.081,d+.04,0xcbbb9e)
-}
-function fence(a,b,n,open=false){
- const L=hypot(a[0]-b[0],a[1]-b[1])
- for(let i=0;i<n;i++){
-   const A=mix(a,b,i/n),B=mix(a,b,(i+1)/n),C=mix(A,B,.5)
-   const top=Math.max(Y(...C)+.34,ground(C[0]-.29,C[1])+.565)
-   stoneBlock(A,B,top-2.7,top,.355,0xded1b8)
-   const {box,pt,l,plane}=between(A,B,top)
-   for(let h of [.11,.75,.93])box(l/2,h,0,l,.033,.036,ink)
-   box(0,.46,0,.057,.96,.057,ink)
-   const count=Math.ceil(l/.16)
-   for(let j=0;j<=count;j++)plane(j*l/count,.484,0,.023,.898,ink)
-   face([pt(0,.752,0),pt(l,.752,0),pt(l,.93,0),pt(0,.93,0)],0xffffff,'parkScroll',[0,0,count,0,count,1,0,1])
-   for(let j=0;j<l;j+=.55){
-     let [x,,z]=pt(j,0,0);solid(x,z,.195)
-   }
+function pingPongWing(w){
+ const {walls,tiles,u,v}=lowWing(w)
+ const base=Y(...w[8]),h=wingTop-base
+ for(const [i,[a,b]] of walls.entries()){
+  const f=between(a,b,base),{plane,box,rod,l}=f
+  lod(5)
+  plane(l/2,h/2-1,0,l,h+2,0xfffcf7,'plaster',3.3)
+  box(l/2,h-.065,.062,l+.12,.134,.192,cream)
+  box(l/2,h+.012,.108,l+.22,.094,.291,0xc17b59)
+  lod(0)
+  function window(x,width,bottom,height){
+   box(x,bottom+height/2,.029,width+.12,height+.12,.068,0x76513a)
+   plane(x,bottom+height/2,.069,width,height,0x8c5032,'shutter',1.72)
+   box(x,bottom-.043,.08,width+.21,.068,.181,0xe6d6c5)
+   const n=Math.ceil(width/.134)
+   for(let j=0;j<=n;j++)box(x+width*(j/n-.5),bottom+height/2,.149,.023,height+.19,.027,ink)
+   for(const y of [bottom+.13,bottom+height*.71,bottom+height])box(x,y,.158,width+.09,.03,.036,ink)
+  }
+  if(i===0){
+   window(l-3.52,1.31,1.14,1.37)
+   box(l-6.02,1.13,.052,1.19,2.38,.118,cream)
+   plane(l-6.02,1.098,.116,.98,2.24,0x644438,'wood',1.76)
+   box(l-5.67,1.046,.151,.142,.037,.082,0xc99c6b)
+  }
+  if(i===1){
+   window(2.24,1.61,1.015,1.525)
+   window(l-1.42,.651,1.61,.91)
+  }
+  if(i!==2){
+   lod(1)
+   tileLip(frame((a[0]+b[0])/2,base,(a[1]+b[1])/2,f.dx,f.dz),l,h,0xd5835b,false,prng(277+i))
+   rod(.083,-.24,.103,.083,h,.103,.048,0x967f6b)
+  }
  }
- for(const v of (open===2?[a]:open?[b]:[a,b])){
-   const {dx,dz}=between(a,b,0),[x,z]=v,h=Y(x,z)
-   const u=mix(v,[x+dx,z+dz],-.245),w=mix(v,[x+dx,z+dz],.245)
-   stoneBlock(u,w,h-2,h+1.67,.49,0xe4d7bf)
-   let {box}=frame(x,h,z,dx,dz),{plane}=frame(x,h,z,-dz,dx)
-   for(let s of [-1,1])plane(0,-.165,s*.247,.49,3.54,0xe4d7bf,'stone',2.1)
-   box(0,1.682,0,.56,.091,.56,0xc6b79c);box(0,1.761,0,.448,.073,.448,0xddd0b6)
-   solid(x,z,.29)
- }
-}
-function parkWalls(){
- let [A,B,C,,,N]=garden
- const left=mix(A,B,.891),right=mix(A,B,.967)
- fence(A,left,14);fence(right,B,1);fence(B,[71.6,-1094.42],2,true)
- fence(N,A,9,2)
- stoneBlock(N,garden[4],17,21.13,.28,0xdbceb6)
- stoneBlock(left,right,18,21.865,.25,0xeddfc7)
+ lod(5)
+ const high=between(w[7],w[10],wingTop)
+ high.plane(high.l/2,(27.58-wingTop)/2,0,high.l,27.58-wingTop,cream,'plaster',2)
+ for(const t of tiles)face(t,0xd48156,'tile',t.flatMap(([x,,z])=>[(x*.48+z*.87)/1.8,(z*.48-x*.87)/1.8]))
+ tube(u,v,.109,.109,0xc57451,7)
+ for(const [i,p] of [w[8],w[9],w[10],w[7]].entries())tube([p[0],wingTop+.092,p[1]],i<2?u:v,.071,.089,0xc77452,6)
 }
 function libraryWall(a,b,top,mode='',base=21.04){
  const {plane,box,rod,l,pt}=between(a,b,base)
  const h=top-base
  plane(l/2,(h-3.1)/2,0,l,h+3.1,cream,'plaster',3.3)
- if(mode!=='school'&&mode!=='rear'&&mode!=='north'){
+ if(mode!=='rear'&&mode!=='north'){
    plane(l/2,-.92,.025,l,3.8,wine,'plaster',2)
    box(l/2,.991,.031,l,.043,.072,0x762c34)
  }
@@ -134,8 +138,7 @@ function libraryWall(a,b,top,mode='',base=21.04){
  }
  function bay(u,w,y=1.36,door=false,upper=false){
    const H=door?2.54:upper?1.38:1.425
-   const c=mode==='school'?0xac654a:wine
-   box(u,y+H/2,.054,w+.35,H+.30,.108,c)
+   box(u,y+H/2,.054,w+.35,H+.30,.108,wine)
    plane(u,y+H/2,.11,w,H,door?0x624133:0xe9e5d7,door?'wood':'shutter',door?2.4:1.75)
    box(u,y-.016,.137,w+.133,.059,.139,0xe9e3ce)
    if(upper)return
@@ -147,9 +150,18 @@ function libraryWall(a,b,top,mode='',base=21.04){
    for(let k=0;k<=n;k++)plane(u-w/2+w*k/n,y+H/2,.21,.023,H+.34,ink)
    for(let s of [0,.5,1])box(u,y+s*H,.202,w+.14,.033,.041,ink)
  }
- if(mode==='tower')bay(l/2,1.68,Math.min(h-2,4.38),false,true)
+ if(mode==='tower'){
+   bay(l/2,1.68,Math.min(h-2,4.38),false,true)
+   if(base===21.5){
+    const u=l-.97
+    box(u,3.74,.224,.81,.56,.34,0xe3ded3)
+    rod(u-.088,3.74,.396,u-.088,3.74,.412,.224,0x69716e,16)
+    for(let i=-4;i<=4;i++)plane(u-.088,3.74+i*.045,.416,2*Math.sqrt(.22**2-(i*.045)**2),.013,0xb6b8b2)
+    box(u,3.43,.22,.85,.047,.43,0x807d75)
+    rod(u+.42,3.7,.26,u+.47,3.04,.086,.027,cream)
+   }
+ }
  if(mode==='annex')bay(l/2,1.92)
- if(mode==='school')bay(l-2.6,1.62,1.24)
  if(mode==='rear'){
    // El frente de García Lorca da a la tapia, no a las ventanas del jardín.
    const y=u=>{const [x,,z]=pt(u,0,0);return meshHeight(x,z)-base}
@@ -269,13 +281,10 @@ function building(){
  rearServices(e,f)
  libraryWall(w[5],w[6],27.38)
  libraryWall(w[6],w[7],27.38,'tower',21.5)
- libraryWall(w[7],w[8],27.38,'tower',21.98)
- libraryWall(w[8],w[9],27.38)
- libraryWall(w[9],w[10],27.38,'school',24)
+ pingPongWing(w)
  libraryWall(w[10],e,27.38,'rear',24.38)
  libraryWall(e,w[5],27.38)
  roof([w[6],w[7],w[10],e],27.38,[87.1,28.76,-1103.22],[94.8,28.76,-1107.53])
- roof([w[8],w[9],w[10],w[7]],27.38,[75.75,28.82,-1093.16],[85.22,28.82,-1098.86])
 }
 function fountain(){
  const [x,z]=local(3.2,.18),y=Y(x,z)
@@ -327,7 +336,7 @@ function pine(u,v,r,R){
 function gardenPlants(){
  const R=prng(740)
  chunk(66,-1120,4)
- for(const [u,v,w,h] of [[-8.3,-4.7,3.8,19.5],[-1.95,-7.2,6.6,12.2],[4.3,-8.5,6.6,9.3],[1.8,5.9,10.6,3.2],[3.58,-21,4.7,8.5]]){
+ for(const [u,v,w,h] of [[-8.3,-4.7,3.8,19.5],[-1.95,-7.2,6.6,12.2],[4.3,-8.5,6.6,9.3],[1.8,5.9,10.6,3.2],[3.58,-19.5,4.7,5.5]]){
    tileArea([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>local(u+i*w/2,v+j*h/2)),.016,0x74814d,'old')
    for(let i=0;i<7;i++){
      const [x,z]=local(u+w*(R()-.5)*.88,v+h*(R()-.5)*.91)
@@ -343,34 +352,63 @@ function gardenPlants(){
  for(const p of [[-8.1,-.28,3.31],[-7.68,-9.6,4.12],[-.81,-2.16,3.75],[6.36,-5.51,2.96],[.22,5.91,3.37],[6.55,5.99,2.77],[4.2,-11.6,3.95],[3.5,-21.6,4.7],[-2.65,-13.6,3.31]])pine(...p,R)
 }
 function play(){
- const orange=0xf16a21,blue=0x1d7f97,yellow=0xf0af32
- for(const [u,v,w,h] of [[3.5,16.3,7.2,6.35],[-5.06,17.1,3.5,5.9]]){
-   tileArea([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>local(u+i*w/2,v+j*h/2)),.024,0x62403e,'old')
+ const orange=0xe47736,blue=0x35969b,yellow=0xc6ae83
+ const bed=frame(pollard[0],Y(...pollard),pollard[1],.946,-.324)
+ bed.box(0,.01,0,.824,.082,.824,0xbcae9c)
+ bed.box(0,.049,0,.722,.018,.722,0x67543a)
+ tileArea([[-8.23,12],[8.46,12],[8.46,23.7],[-8.23,23.7]].map(p=>local(...p)),.014,0xffccb2)
+ for(const [u,v,w,h] of [[3.5,16.99,7.2,7.73],[-5.06,17.1,3.5,5.9]]){
+   tileArea([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>local(u+i*w/2,v+j*h/2)),.027,0x374957,'old')
  }
  const [x,z]=local(3.44,16.6),y=Y(x,z)
- const {rod,box,pt}=frame(x,y,z,.946,-.324)
+ const {rod,box,pt}=frame(x,y,z,-.946,.324)
  solid(x,z,1.06)
  for(let t of [-1,1]){
-   for(let s of [-1,1])rod(s*.68,-.18,t*.68,s*.68,2.53,t*.68,.065,blue)
-   box(0,1.74,t*.68,1.24,1.03,.095,orange)
-   rod(0,1.81,t*.61,0,1.81,t*.754,.246,0xffd05a,12)
-   rod(0,1.81,t*.606,0,1.81,t*.76,.182,0x2d6177,12)
-   rod(.67,1.19,t*.36,2.8,-.012,t*.36,.074,yellow,7)
+   for(let s of [-1,1])rod(s*.68,-.18,t*.68,s*.68,2.53,t*.68,.065,yellow)
+   if(t===1){
+    box(0,1.74,.68,1.24,1.03,.095,orange)
+    rod(0,1.81,.61,0,1.81,.754,.246,0xffd05a,12)
+    rod(0,1.81,.606,0,1.81,.76,.182,0x2d6177,12)
+   }
+   rod(.67,1.29,t*.36,2.8,.165,t*.36,.074,blue,7)
    let prev=pt(-.64,1.98,t*.52)
    for(let j=1;j<=7;j++){
      let a=j*PI/14,q=pt(-.64-2.23*sin(a),-.069+2.05*cos(a),t*.52)
-     tube(prev,q,.043,.043,0xa54a39,6)
+     tube(prev,q,.043,.043,0x515352,6)
      if(t===1)rod(-.64-2.23*sin(a),-.069+2.05*cos(a),-.52,-.64-2.23*sin(a),-.069+2.05*cos(a),.52,.027,blue,5)
      prev=q
    }
  }
  box(0,1.16,0,1.5,.136,1.5,0xa26039)
  rod(0,2.47,0,0,3.14,0,1.22,blue,4,.02)
- face([pt(.62,1.19,-.35),pt(.62,1.19,.35),pt(2.83,-.051,.35),pt(2.83,-.051,-.35)],0xcbd6d6)
+ face([pt(.62,1.19,-.35),pt(.62,1.19,.35),pt(2.83,.08,.35),pt(2.83,.08,-.35)],0xcbd6d6)
+ box(2.91,.083,0,.24,.059,.76,orange)
+ for(const [a,b,r] of bridgePosts)solid(a,b,r)
+ for(const [i,plank] of [...climbingDeck()].entries()){
+   face(plank,i%2?0xa5805e:0xbe986d,'wood',[0,0,1,0,1,.28,0,.28])
+   const [a,b,c,d]=plank
+   tube(i<10?c:b,i<10?d:c,.028,.028,0x785736,5)
+ }
+ for(const s of [-1,1]){
+   for(const v of [2.64,3.56])rod(s*.49,.04,-v,s*.49,2.11,-v,.056,yellow)
+   rod(s*.49,1.97,-.66,s*.49,1.97,-2.64,.041,yellow)
+   for(let j=0;j<=10;j++){
+    const t=j/10,v=.72+1.92*t
+    rod(s*.43,1.2-.22*sin(PI*t),-v,s*.49,1.97,-v,.013,ink,5)
+   }
+   rod(.49,1.98,-3.1+s*.45,2.55,.62,-3.1+s*.45,.032,0x565659)
+   rod(2.55,.2,-3.1+s*.45,2.55,.65,-3.1+s*.45,.045,yellow)
+ }
+ box(0,1.59,-3.56,.84,.64,.071,orange)
+ rod(-.49,1.99,-2.64,-.49,1.99,-3.56,.045,yellow)
  for(let k=-2;k<=2;k++){const a=pt(k*1.16,0,0);solid(a[0],a[2],.54)}
  const [a,b]=local(-5.14,17.22),f=frame(a,Y(a,b),b,.324,.946)
- for(let s of [-1,1])for(let t of [-1,1])f.rod(s*2.02,-.26,t*1.12,s*2.02,2.42,0,.075,orange)
- f.rod(-2.2,2.43,0,2.2,2.43,0,.072,blue)
+ for(let s of [-1,1]){
+   for(let t of [-1,1])f.rod(s*2.02,-.26,t*1.12,s*2.02,2.42,0,.075,yellow)
+   f.box(2.06*s,2.32,0,.14,.51,.73,s===1?0x2586ce:0xe75d54)
+   for(const u of [-.21,0,.21])f.rod(1.98*s,2.36,u,2.14*s,2.36,u,.029,ink,6)
+ }
+ f.rod(-2.2,2.43,0,2.2,2.43,0,.072,0x777e81)
  for(let s of [-1,1]){
    f.box(.97*s,.52,0,.63,.094,.291,0x353238)
    for(let t of [-.283,.283])f.rod(.97*s+t,.52,0,.97*s+t,2.43,0,.017,ink,5)
@@ -380,14 +418,16 @@ function play(){
 export function library(scene,lamp,bench){
  surfaces()
  chunk(66,-1118,5)
- tileArea(garden)
- parkWalls()
+ for(const poly of gardenTiles)tileArea(poly)
+ parkWalls(lamp)
+ pingPong()
+ roadsideDetails()
  building()
  fountain()
  gardenPlants()
  chunk(72,-1103)
  play()
- for(let [u,v,s,t] of [[-1.61,.48,1,0],[4.73,3.86,0,1],[-6.3,4.15,0,-1],[7.035,-3.18,1,0],[-1.45,10.64,0,1]]){
+ for(let [u,v,s,t] of [[-1.61,.48,1,0],[4.73,3.86,0,1],[-6.3,4.15,0,-1],[7.035,-3.18,1,0],[-1.45,10.64,0,1],entrySeat]){
    const [x,z]=local(u,v),dx=s*.324-t*.946,dz=s*.946+t*.324
    const h=Y(x,z),{box,rod}=frame(x,h,z,dx,dz)
    for(let j of [-.81,.81]){
@@ -400,7 +440,7 @@ export function library(scene,lamp,bench){
      solid(x+j*.689*dx,z+j*.689*dz,.32)
    }
  }
- for(let [u,v] of [[-1.67,-1.69],[7.8,3.98],[-7.62,8.1],[-4.83,-13.79]]){
+ for(let [u,v] of [[-1.67,-1.69],[7.8,3.98],entryLamp,[-4.83,-13.79]]){
    let [x,z]=local(u,v)
    lamp(x,z,Y(x,z),3.34)
  }

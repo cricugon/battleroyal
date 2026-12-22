@@ -12,7 +12,7 @@ import {openPlot,concrete} from './shared/mayor.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
 import {laneCut} from './shared/tunnelPlan.js'
-import {libraryMask} from './libraryGround.js'
+import {libraryMask,forecourt} from './libraryGround.js'
 import {terrainY,meshHeight,reliefCell,roads,grounds,squares} from './world.js'
 import * as T from 'three';
 import fields from './terrain/fields.jpg'
@@ -75,6 +75,7 @@ function scape(g,w,h){
  path(mayorHuertas,0,'#b80000')
  path(calzadaZapateros,0,'#b80000')
  path(explanada,0,'#b80000')
+ path(forecourt,0,'#b80000')
  // La curva de Vera Cruz está hormigonada hasta los portones.
  for(let q of squares)if(q!==squares[2]){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
  path(apron,0,'#b80000')
@@ -101,6 +102,7 @@ function parcels(g,w,h){
  path(calzadaZapateros);g.fill()
  path(concrete);g.fillStyle=inks.concrete;g.fill()
  path(explanada);g.fill()
+ path(forecourt);g.fill()
  // La huella peatonal acaba en el eje. Extender el hormigón hasta la
  // acera opuesta evita que la curva quede dividida en dos pavimentos.
  path([...squares[2].pts.slice(0,8),[60.16,-864.2],[55.36,-865.34],[48.92,-860.22],

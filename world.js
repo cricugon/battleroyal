@@ -1,6 +1,7 @@
 import {schoolGround,schoolParcel} from './schoolGround.js'
 import {sportsGround,inSports} from './sportsGround.js'
-import {libraryGround,garden} from './libraryGround.js'
+import {libraryGround,garden,tableOutline} from './libraryGround.js'
+import {pollard} from './shared/biblioteca.js'
 import lots from './geo/lots.json'
 import closed from './geo/closed.json'
 import {nivelar} from './nivelar.js'
@@ -78,7 +79,7 @@ export function solidFootprint(pts){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
-for(const pts of [room,yard,annex,eastShed])solidFootprint(pts)
+for(const pts of [room,yard,annex,eastShed,tableOutline])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
@@ -150,7 +151,11 @@ groveTrees.push(
  // Árbol podado en la finca baja de García Lorca, detrás de la malla.
  [95.04,-1163.07,1.56,true,false,.115],
  // Los dos árboles del corral de Zapateros asoman tras la tapia de piedra.
- [102.98,-999.84,2.38,true,false,.124],[102.11,-996.04,2.13,true,false,.115]
+ [102.98,-999.84,2.38,true,false,.124],[102.11,-996.04,2.13,true,false,.115],
+ // Entre la hiedra y el tejado del chalet que da a la carretera.
+ [77.76,-1171.52,4.2,true,false],
+ [64.75,-1137.19,3.95,true,false],[68.5,-1147.72,2.4,true,false],
+ [...pollard,1.67,true,false,.133]
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])

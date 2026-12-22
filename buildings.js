@@ -20,7 +20,7 @@ import {zapaterosFront} from './esquinaZapateros.js'
 import {calleZapateros} from './calleZapateros.js'
 import {patioRosa} from './tapiaMayor.js'
 import {healthFront} from './sanidad.js'
-import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
+import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal,skipFinish} from './exteriors.js'
 import {hedge} from './foliage.js'
 import {buildChurch} from './iglesia.js'
 import {shade} from './surfaces.js'
@@ -304,6 +304,8 @@ export function buildings(scene){
  if(i>=379&&i<=385||[7,14,16,27,35,353,364,376,378].includes(i))continue
  let {pts,ctr,edges,area}=h;chunk(...ctr)
  if(i===183){fragua(windowBay,doorway);continue}
+ // La caseta se dibuja con el parque. Conservar los sorteos de las calles siguientes.
+ if(i===28){for(let j=0;j<34;j++)rand();skipFinish(74);continue}
  if(i===12){buildChurch(h,lamp,scene);continue}
  let {soc,mat,paint,wall,wood,n:levels,H:height,tile}=housing(i,h)
  let hc=i===13,ind=h.type==='industrial'
