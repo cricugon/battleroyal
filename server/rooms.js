@@ -12,13 +12,13 @@ const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.na
 // A room owns its sockets as well as its simulation. In particular a wound,
 // shot or drop can never be sent to a different match or to the queue.
 class Room{
- constructor(record,save,duel=false){
+ constructor(record,save,duel=false,publicRewards){
   this.sockets=new Map()
   this.endsAt=Infinity
   this.frame=0
   this.rosterVersion=this.version=-1
   this.match=new Match({
-   record,crowd:!duel,history:new MatchLog(save),
+   record,crowd:!duel,history:new MatchLog(save),publicRewards,
    emit:(event,data)=>this.emit(event,data),
    tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
   })
@@ -41,6 +41,7 @@ class Room{
   socket.data.player=p
   socket.data.ticket=randomUUID()
   this.sockets.set(p.id,socket)
+  this.match.publicCoins?.connect(p,this.match.now)
  }
  start(sockets){
   for(let i=sockets.length-1;i>0;i--){
@@ -85,6 +86,19 @@ class Room{
    data.support=m.streaks.state(serverTime)
   }
   socket.emit('welcome',data)
+  this.syncSecret(socket)
+ }
+ // La posición solo se comunica al acercarse. No se publica en el mapa
+ // ni se reenvía con cada instantánea de movimiento.
+ syncSecret(socket){
+  const coin=this.match.publicCoins?.hidden.current
+  if(!coin)return
+  const p=socket.data.player
+  const near=!p.dead&&(p.x-coin.x)**2+(p.z-coin.z)**2<=18**2
+  const id=near?coin.id:undefined
+  if(socket.data.secretId===id)return
+  socket.data.secretId=id
+  socket.emit('secretCoin',near?coin:null)
  }
  tick(now,dt){
   const m=this.match
@@ -112,13 +126,16 @@ class Room{
   }
   if(this.frame%2===0){
    const players=this.players(),support=m.streaks?.state(now)
-   for(const s of this.sockets.values())s.volatile.emit('state',{me:m.privateState(s.data.player),players,support})
+   for(const s of this.sockets.values()){
+    this.syncSecret(s)
+    s.volatile.emit('state',{me:m.privateState(s.data.player),players,support})
+   }
   }
  }
 }
 
-export function createRooms(record,save,award){
- const publicRoom=new Room(record,save),duels=new Map(),queue=new Map(),clients=new Map()
+export function createRooms(record,save,award,publicRewards){
+ const publicRoom=new Room(record,save,false,publicRewards),duels=new Map(),queue=new Map(),clients=new Map()
  const finished=new Map()
  function admission(id,{mode,duelId,replace}={}){
   const current=clients.get(id)
@@ -286,7 +303,8 @@ export function createRooms(record,save,award){
  async function close(){
   const now=Date.now()
   for(const room of [publicRoom,...duels.values()])room.match.history.finish(now)
-  await Promise.all([...finished.values()].map(item=>item.prizes))
+  const pending=[...finished.values()].map(item=>item.prizes)
+  await Promise.all([publicRoom.match.publicCoins?.flush(),...pending])
  }
  return {clients,publicRoom,duels,queue,admission,enter,tick,updateAvatar,close}
 }

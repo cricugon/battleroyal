@@ -41,7 +41,8 @@ const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requ
 export async function game(socket,duel,accountId){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set(),pauseTitle=by('pausetitle').textContent
- let me,players=[],loot=[],near=null,connected=false,leaving=false
+ let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
+ const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
  let vehicles,driving,audible
  const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send)
@@ -410,7 +411,7 @@ export async function game(socket,duel,accountId){
    vehicles.reset()
    fleet.reset(fleet.parked)
    fleet.sync(players,me)
-   entities.sync(players,loot,me.id)
+   entities.sync(players,visibleLoot(),me.id)
    traffic?.sync(crowd)
    if(support)streaks?.sync({me,support})
   }
@@ -481,7 +482,7 @@ export async function game(socket,duel,accountId){
  }
  function groundLoot(list){
   loot=list;ui.setLoot(list)
-  if(!replay.active)entities.sync(null,list,me.id)
+  if(!replay.active)entities.sync(null,visibleLoot(),me.id)
   near=closest();status.paint(me,players,near)
   if(mode==='bag')bag.paint(me,near)
  }
@@ -534,7 +535,7 @@ export async function game(socket,duel,accountId){
   vehicles.reset()
   fleet.reset(data.cars)
   by('feed').replaceChildren()
-  me=null;roster=null;connected=true
+  me=null;roster=null;secretCoin=null;connected=true
   crowd=data.crowd
   traffic?.reset();traffic?.sync(crowd)
   if(data.duel){
@@ -567,6 +568,11 @@ export async function game(socket,duel,accountId){
   scores?.update(data)
  })
  socket.on('loot',list=>{if(connected)groundLoot(list)})
+ socket.on('secretCoin',coin=>{
+  if(!connected)return
+  secretCoin=coin
+  if(!replay.active)entities.sync(null,visibleLoot(),me.id)
+ })
  socket.on('crowd',v=>{crowd=v;if(!replay.active)traffic?.sync(v)})
  socket.on('notice',message)
  socket.on('feed',v=>{

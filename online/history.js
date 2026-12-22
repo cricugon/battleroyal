@@ -98,6 +98,11 @@ function detail(m){
   sheet.append(node('p','histTeam',span(m.team,'Equipo '+teamName[m.team]),m.rank?' · Puesto '+m.rank+' de '+m.playerCount:''))
  }
  sheet.append(node('div','histStats',stat('Bajas',m.kills),stat('Muertes',m.deaths),stat('B/M',ratio(m)),stat('Mejor racha',m.bestStreak)))
+ if(m.publicCoins){
+  const {daily=0,kill=0,secret=0}=m.publicCoins
+  const parts=[daily&&'Entrada diaria +'+daily,kill&&'Bajas +'+kill,secret&&'Secretas +'+secret]
+  sheet.append(node('div','histPublicCoins',coinsLabel(daily+kill+secret),span('histSplit',parts.filter(Boolean).join(' · '))))
+ }
  const skin=getSkin(m.reward?.skinId)
  if(skin){
   const tier=TIERS[skin.tier],art=span('')

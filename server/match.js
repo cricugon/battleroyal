@@ -13,6 +13,7 @@ import {inBounds} from '../shared/perimeter.js'
 import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
+import {PublicCoins} from './publicCoins.js'
 import {DuelActivity} from './duelActivity.js'
 
 const round=n=>Math.round(n*100)/100
@@ -50,10 +51,11 @@ function streets(){
  return result
 }
 export class Match{
- constructor({emit=()=>{},tell=()=>{},record=()=>{},history,now=Date.now(),crowd=true}={}){
+ constructor({emit=()=>{},tell=()=>{},record=()=>{},history,publicRewards,now=Date.now(),crowd=true}={}){
   installObstacles()
   this.now=now;this.emit=emit;this.tell=tell;this.record=record
   this.history=history
+  if(publicRewards)this.publicCoins=new PublicCoins(publicRewards,this)
   this.players=new Map();this.loot=new Map();this.serial=0;this.version=0;this.spawns=[]
   this.rosterVersion=0
   this.cars=createCars()
@@ -144,10 +146,12 @@ export class Match{
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
-  const safe=q=>!this.carAt(q.x,q.z)&&!rivals.some(a=>distance(a,q)<32)&&!this.traffic?.actors.some(a=>distance(a,q)<(a.car?3:1))
+  const secret=this.publicCoins?.hidden.current
+  const available=q=>!this.carAt(q.x,q.z)&&(!secret||distance(secret,q)>3)
+  const safe=q=>available(q)&&!rivals.some(a=>distance(a,q)<32)&&!this.traffic?.actors.some(a=>distance(a,q)<(a.car?3:1))
   const armed=this.spawns.filter(q=>safe(q)&&[...this.loot.values()].some(l=>!l.respawn&&ITEMS[l.item].type==='weapon'&&distance(q,l)<2.65))
   const candidates=armed.length?armed:this.spawns.filter(safe)
-  const open=candidates.length?candidates:this.spawns.filter(q=>!this.carAt(q.x,q.z))
+  const open=candidates.length?candidates:this.spawns.filter(available)
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
   resetStance(p)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
@@ -439,6 +443,7 @@ export class Match{
   if(attacker){
    attacker.kills++
    if(p.team)this.streaks.award(this,attacker,life)
+   else this.publicCoins?.kill(attacker,p,this.now)
   }
   this.rosterVersion++
   this.spill(p)
@@ -559,6 +564,7 @@ export class Match{
    }
   }
   if(this.coins?.collect(active))this.version++
+  this.publicCoins?.collect(active,now)
  }
  publicState(p,includeAvatar=false){
   const pose=vaultPose(p)
@@ -603,6 +609,8 @@ export class Match{
    ...(hiddenNames&&{hiddenNames}),
    ...(p.wreck&&{wreck:p.wreck}),
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
+   ...(p.wallet!=null&&{wallet:p.wallet,dailyStreak:p.dailyStreak}),
+   ...(this.now<p.rewardUntil&&p.coinReward&&{coinReward:p.coinReward}),
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
    ...(p.vault&&{crossing:{...p.vault}}),jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}

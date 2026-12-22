@@ -244,6 +244,10 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
   observed=state.players.find(p=>p.id===a.user.id)
  }while(!observed?.weapon)
  assert.equal(observed.weaponSkin,skin.id)
+ // Las 12 del primer duelo y la primera entrada en Todos contra todos.
+ await svc.match.publicCoins.flush()
+ const balance=reward.coins+1
+ assert.equal((await api('me',a.cookie)).user.coins,balance)
  for(const p of [a,b]){
   const end=once(p.socket,'disconnect')
   p.socket.emit('leave')
@@ -264,9 +268,9 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  assert.deepEqual(reset.user.avatar,avatar)
  assert.deepEqual(reset.user.equippedSkins,{})
  assert.deepEqual(reset.user.ownedSkins,[skin.id])
- assert.equal(reset.user.coins,12)
+ assert.equal(reset.user.coins,balance)
  const bought=await api('shop',a.cookie,{version:0,tier:0,orderId:randomUUID().replaceAll('-','')})
- assert.equal(bought.user.coins,6)
+ assert.equal(bought.user.coins,balance-6)
  assert.equal(getSkin(bought.reward.skinId).tier,0)
  assert.equal(Object.values(bought.user.skinCounts).reduce((a,b)=>a+b),2)
 })

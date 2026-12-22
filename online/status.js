@@ -9,6 +9,51 @@ const mass=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
 const present=p=>p.connected!==false
 const percent=n=>Math.min(100,Math.max(0,n))+'%'
 
+function publicWallet(kills){
+ kills.insertAdjacentHTML('afterend',`<span id="publicWallet" role="status" aria-atomic="true" hidden>
+  ${coinIcon}<b></b>
+  <span class="st-cycle"><span></span><i aria-hidden="true">${'<i></i>'.repeat(7)}</i></span>
+  <strong hidden></strong>
+ </span>`)
+ const chip=by('publicWallet'),balance=chip.querySelector('b'),gain=chip.querySelector('strong')
+ const caption=chip.querySelector('.st-cycle span'),days=chip.querySelectorAll('i i')
+ let previous,streak,lastId,timer
+ // Repeated snapshots carry the same receipt. Show each confirmed reward once.
+ function reset(){
+  gain.hidden=true
+  chip.classList.remove('st-gain')
+  caption.className='st-day'
+  text(caption,streak?'Día '+streak+'/7':'Día —')
+ }
+ return ({wallet,dailyStreak,coinReward})=>{
+  hide(chip,!Number.isFinite(wallet))
+  if(chip.hidden)return
+  if(wallet!==previous||dailyStreak!==streak){
+   previous=wallet;streak=dailyStreak
+   text(balance,wallet)
+   days.forEach((day,i)=>day.classList.toggle('st-earned',i<streak))
+   chip.title='Saldo de '+wallet+(wallet===1?' moneda':' monedas')+(streak?' · Racha de '+streak+(streak===1?' día':' días'):'')
+   reset()
+  }
+  if(!coinReward?.id){
+   if(!gain.hidden)reset()
+   return
+  }
+  if(coinReward.id===lastId)return
+  lastId=coinReward.id
+  const {kind,amount}=coinReward
+  if(kind!=='daily'){
+   caption.className=kind==='secret'?'st-secret':''
+   text(caption,kind==='kill'?'Baja':'Secreta')
+  }
+  text(gain,'+'+amount)
+  gain.hidden=false
+  chip.classList.add('st-gain')
+  clearTimeout(timer)
+  timer=setTimeout(reset,kind==='daily'?5500:3000)
+ }
+}
+
 function coinCounter(kills){
  kills.insertAdjacentHTML('afterend',`<span id="duelCoins" role="status" hidden>
   ${coinIcon}<b></b><small>En pausa</small>
@@ -37,7 +82,7 @@ function coinCounter(kills){
 
 export function createStatus(){
  const count=by('onlineCount'),kills=by('mykills'),name=by('nameTag'),hp=by('hp'),armor=by('armor')
- const coins=coinCounter(kills)
+ const coins=coinCounter(kills),wallet=publicWallet(kills)
  const hpbar=by('hpbar'),armorbar=by('armorbar'),safe=by('protection')
  const img=by('weaponImg'),weapon=by('weaponName'),rounds=by('ammo'),reserve=by('reserve')
  const bars=by('bars'),hint=by('loadingGun'),load=by('load'),bag=by('bagBtn')
@@ -59,6 +104,7 @@ export function createStatus(){
   text(count,total)
   text(kills,me.kills+(me.kills===1?' baja':' bajas'))
   coins(me)
+  wallet(me)
   text(name,me.name)
   if(hp.textContent!==String(me.hp)||!hpbar.style.width){
    text(hp,me.hp)

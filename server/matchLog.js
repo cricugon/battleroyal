@@ -20,6 +20,20 @@ export class MatchLog{
  bestStreak(p){
   return this.entries.get(p)?.row.bestStreak??0
  }
+ // Capturar la visita al ganar la moneda. Al confirmar el abono puede
+ // que el jugador ya haya salido o iniciado otra visita con la misma cuenta.
+ publicReceipt(p,kind){
+  const row=this.entries.get(p)?.row
+  if(!row||p.team)return
+  return amount=>{
+   const previous=row.publicCoins?.[kind]||0
+   row.publicCoins={...row.publicCoins,[kind]:previous+amount}
+   this.snapshot(row)
+  }
+ }
+ snapshot(row){
+  this.save({...row,weaponKills:{...row.weaponKills},events:row.events.slice()})
+ }
  write(p,now,status,result){
   const entry=this.entries.get(p)
   if(!entry)return
@@ -43,7 +57,7 @@ export class MatchLog{
    if(result.rewardsBlocked)row.rewardsBlocked=true
    if(row.status==='finished')row.outcome=!winner?'draw':winner===p.team?'win':'loss'
   }
-  this.save({...row,weaponKills:{...row.weaponKills},events:row.events.slice()})
+  this.snapshot(row)
  }
  kill(attacker,victim,weapon,now){
   for(const p of [attacker,victim]){

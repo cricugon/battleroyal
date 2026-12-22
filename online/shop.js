@@ -34,7 +34,9 @@ export function openShop(user,request,profile,wardrobe){
     <button type="button" id="shopBuy"></button>
    </div>
    <p class="shopError" role="alert" hidden></p>
-   <footer>${coinIcon}<span><b>Duelo por equipos · Mínimo 2 por equipo</b>
+   <footer>${coinIcon}<span><b>Todos contra todos</b>
+    Gana 1 moneda diaria y 1 por baja (máximo 1 por rival cada 60 min). Suma 1 extra el día 3 de racha y 3 el día 7. Busca monedas secretas. Las conservas todas al morir.</span>
+    <span><b>Duelo por equipos · Mínimo 2 por equipo</b>
     Al morir dejas una moneda y las que llevabas. Recógelas a pie y conserva las que lleves al final.</span></footer>
   </section>
   <section class="shopResult" hidden></section>`

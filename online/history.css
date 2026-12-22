@@ -102,6 +102,7 @@
 .histIntro .histScore{font-size:28px}
 .histTeam{margin-top:10px;color:var(--quiet)}
 .histDetail .histStats{margin-top:18px}
+.histPublicCoins{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:12px}
 .histBlocked{
  margin-top:14px;padding:10px 14px;border-left:3px solid var(--accent);
  background:#ffcb490d;color:var(--quiet);font:15px/1.35 Barlow

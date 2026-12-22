@@ -69,9 +69,10 @@
 #shopBuy:enabled:hover,#shopWardrobe:hover{background:#ffdf7b}
 #shopDialog .shopError{color:#ffb5a7;margin-top:12px}
 #shopDialog footer{
- gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
+ align-items:start;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
  color:var(--quiet);font:15px/1.28 Barlow
 }
+#shopDialog footer span{flex:1}
 #shopDialog footer b{display:block;letter-spacing:.07em;margin-bottom:5px;font-size:15px}
 .shopResult{
  --tier:var(--selected);position:relative;isolation:isolate;overflow:hidden;text-align:center;
@@ -141,7 +142,7 @@
  .shopCheckout h3{font-size:18px;flex:none}
  .shopCheckout span{margin:0;text-align:right;font-size:14px}
  #shopBuy{min-height:46px}
- #shopDialog footer{font-size:14px;padding-top:14px;margin-top:14px}
+ #shopDialog footer{flex-direction:column;gap:10px;font-size:14px;padding-top:14px;margin-top:14px}
  #shopDialog footer b{font-size:14px}
  #shopDialog footer svg{display:none}
  .shopActions{gap:8px}

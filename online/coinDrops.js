@@ -51,7 +51,7 @@ export function coinDrops(stage){
   if(capacity&&(!mesh||mesh.instanceMatrix.count<capacity)){
    if(mesh){stage.remove(mesh);mesh.dispose()}
    mesh=new T.InstancedMesh(geometry,material,Math.max(32,T.MathUtils.ceilPowerOfTwo(capacity)))
-   mesh.name='Monedas de duelo'
+   mesh.name='Monedas'
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
    mesh.frustumCulled=false
    stage.add(mesh)

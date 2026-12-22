@@ -14,28 +14,44 @@
 #board svg{width:1.24em;height:1.24em}
 #onlineCount{font:normal 1.28em/1.05 Cond,sans-serif}
 #mykills{padding:0 .87em;border-left:1px solid #ffffff50;font:normal 1.04em/1 Cond,sans-serif;letter-spacing:.055em;text-transform:uppercase}
-#duelCoins{
+#duelCoins,#publicWallet{
  display:flex;align-items:center;gap:.32em;padding:0 .7em;align-self:stretch;
  box-shadow:inset 1px 0 #ffc33852;border-radius:0 4px 4px 0;background:#ffbc2014;color:#ffdc79
 }
-#duelCoins svg{width:1.35em;height:1.35em}
-#duelCoins b{font:1.35em/1 Cond}
+#duelCoins svg,#publicWallet svg{width:1.35em;height:1.35em}
+#duelCoins b,#publicWallet b{font:1.35em/1 Cond}
 #duelCoins small{display:none;font:1em/1 Cond;text-transform:uppercase}
 #duelCoins.st-paused{color:#d1d9df;background:#ffffff0b}
 #duelCoins.st-paused svg{filter:grayscale(1)}
 #duelCoins.st-paused small{display:block}
-#duelCoins.st-gain{animation:coinCollected .85s ease-out}
+#duelCoins.st-gain,#publicWallet.st-gain{animation:coinCollected .85s ease-out}
+#publicWallet .st-cycle{
+ display:grid;gap:.22em;margin-left:.3em;font:1em/1 Cond;text-transform:uppercase;
+ letter-spacing:.025em;white-space:nowrap;min-width:3.2em
+}
+@media(min-width:851px) and (min-height:551px){
+ .st-cycle .st-day:before{content:'Racha · '}
+ .st-cycle .st-secret:before{content:'Moneda '}
+}
+.st-cycle>i{display:flex;gap:2px;transform:skew(-10deg)}
+.st-cycle>i>i{flex:1;height:3px;background:#fff3}
+.st-cycle>i>i:is(:nth-child(3),:nth-child(7)){box-shadow:inset 0 0 0 1px #ffcf52aa}
+.st-cycle>i>.st-earned{background:var(--accent)}
+#publicWallet strong{
+ margin-left:.15em;padding:.1em .26em;border-radius:3px;font:1.15em/1 Cond;
+ background:var(--accent);color:#322106;text-shadow:none
+}
 @keyframes coinCollected{
  0%,35%{background:#ffcf4b;color:#41220a;text-shadow:none}
  100%{background:#ffbc2014;color:#ffdc79}
 }
 @media(max-width:1050px),(max-height:550px){
- #netstats:has(#duelCoins:not([hidden])) .boardLabel{display:none}
- #duelCoins{padding:0 .5em}
+ #netstats:has(:is(#duelCoins,#publicWallet):not([hidden])) .boardLabel{display:none}
+ #duelCoins,#publicWallet{padding:0 .5em}
  #duelCoins.st-paused small{font-size:0;width:7px;height:10px;border-inline:2px solid currentColor}
 }
 @media(max-width:400px){
- #duelCoins{gap:.22em;padding:0 .34em}
+ #duelCoins,#publicWallet{gap:.22em;padding:0 .34em}
 }
 #protection{
  left:50%;transform:translateX(-50%);top:calc(var(--gap) + min(3.65vw,50px) + 6px);
@@ -138,6 +154,9 @@
 @media(max-width:600px){
  /* Reserve space to the right of the compass for a three-digit haul. */
  #hud:has(#duelCoins:not([hidden])) #north{left:min(50%,81vw - 194px)}
+ #hud:has(#publicWallet:not([hidden])) #north{
+  width:min(38vw,100vw - 268px);left:min(50%,(100vw - 268px)/2 + var(--gap))
+ }
 }
 @media(pointer:fine) and (max-width:600px){
  #hud #mapbtn{bottom:calc(var(--gap) + 6em)}
@@ -205,4 +224,14 @@
  #hud #vitals{top:162px;left:var(--gap);bottom:auto;width:31vw}
  #hud #street{max-width:min(38vw,100vw - 266px)}
  #near{max-width:59vw;top:59%;left:45%}
+}
+@media(min-width:601px) and (max-width:740px){
+ #hud:has(#publicWallet:not([hidden])) #netstats{font-size:11px}
+ #hud:has(#publicWallet:not([hidden])) #protection{left:min(50%,100vw - 340px)}
+}
+@media(pointer:coarse) and (max-height:550px) and (max-width:600px){
+ #hud:has(#publicWallet:not([hidden])) #protection{top:97px}
+ #hud:has(#publicWallet:not([hidden])) #netstats{top:55px}
+ #hud:has(#publicWallet:not([hidden])) #north{top:59px}
+ #hud:has(#publicWallet:not([hidden])) #mapbtn{top:91px}
 }

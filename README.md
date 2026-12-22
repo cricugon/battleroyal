@@ -178,6 +178,14 @@ El subfusil dispara hasta 800 balas por minuto. A corta distancia hacen falta cu
 
 En **Individual** empiezas con la pistola. Puedes probar las seis armas con las teclas **1–6**, la rueda del ratón o el selector que se abre con **I** o tocando el arma. Cada una conserva su cargador y puedes recargar sin gastar reservas.
 
+## Monedas en Todos contra todos
+
+El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las monedas de este modo se guardan en la cuenta y puedes gastarlas en la tienda. Las conservas aunque mueras, salgas o cambies de dispositivo. En el **Historial** puedes abrir cada visita para ver cuántas ganaste por cada motivo.
+
+- La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
+- Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
+- Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar.
+
 ## Duelo por equipos
 
 1. Pulsa **Duelo por equipos** para entrar en la cola. Verás quién está listo mientras se carga el mapa. El primer jugador es el administrador. Si sale de la cola, pasa a serlo el siguiente.
@@ -193,7 +201,7 @@ Si al terminar quedan **al menos dos jugadores conectados en cada equipo**, cada
 
 Las cajas pueden ser comunes, poco comunes, raras, épicas o legendarias. Ganar, conseguir bajas y morir menos mejora tus probabilidades. La legendaria tiene entre un **0,10 % y un 0,50 %** de probabilidad. Pulsa el porcentaje del premio para ver las cinco probabilidades de esa partida.
 
-### Monedas y tienda
+### Monedas del duelo
 
 En **Duelo por equipos** con al menos dos jugadores conectados por equipo, cada muerte deja una moneda más todas las que llevara el jugador. Acércate a pie para recogerlas automáticamente. Las puede recoger cualquiera de los dos equipos. El contador junto a las bajas indica cuántas llevas en ese duelo.
 

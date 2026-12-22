@@ -13,7 +13,7 @@ function beside(a,b,offset=0){
  Object.assign(a,{x:b.x+offset,y:b.y,z:b.z,jump:0,deck:null,vault:null,tunnel:false})
 }
 
-test('Las monedas requieren dos personas de cada equipo y nunca salen en la sala pública',()=>{
+test('Solo se dejan monedas al morir en duelos con dos personas por equipo',()=>{
  for(const teams of [[null,null,null,null],['red','blue'],['red','blue','red'],['red','blue','red','red']]){
   const {m,players:[a,b]}=duel(teams)
   assert.ok(!('coins' in m.privateState(a)))

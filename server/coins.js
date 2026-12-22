@@ -8,6 +8,17 @@ function clearPath(a,b){
  return d<.05||rayLimit(a.x,a.y+.48,a.z,dx/d,dy/d,dz/d,d)>=d-.02
 }
 
+export function nearestCollector(players,pile){
+ let nearest,best=1.5**2
+ for(const p of players){
+  if(!p.connected||p.dead||p.vehicle||p.vault||Math.abs(p.y-pile.y)>1.1)continue
+  const d=(p.x-pile.x)**2+(p.z-pile.z)**2
+  if(d>=best||!clearPath(p,pile))continue
+  nearest=p;best=d
+ }
+ return nearest
+}
+
 export class DuelCoins{
  active=true
  piles=new Map()
@@ -35,13 +46,7 @@ export class DuelCoins{
   if(!this.active||!this.piles.size)return false
   let changed=false
   for(const [id,pile] of this.piles){
-   let nearest=null,best=1.5**2
-   for(const p of players){
-    if(!p.connected||p.dead||p.vehicle||p.vault||Math.abs(p.y-pile.y)>1.1)continue
-    const d=(p.x-pile.x)**2+(p.z-pile.z)**2
-    if(d>=best||!clearPath(p,pile))continue
-    nearest=p;best=d
-   }
+   const nearest=nearestCollector(players,pile)
    if(!nearest)continue
    this.piles.delete(id)
    nearest.coins+=pile.count
