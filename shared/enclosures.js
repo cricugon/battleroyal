@@ -13,7 +13,9 @@ const extra=[
  {pts:[[50.49,-1110],[42.41,-1128.02]],type:'wall',height:1.885,color:0xe6d7bd,blocks:true},
  {pts:[[42.41,-1128.02],[32.11,-1113.86],[33.29,-1098.64]],type:'wall',height:1.889,color:0xd9cbb5,blocks:true},
  // Short return from the existing white wall to the corner of the pool lawn.
- {pts:[[-105.4,-986],fairBoundary.at(-1)],type:'wall',height:.91,color:0xefefeb,hedge:4.18}
+ {pts:[[-105.4,-986],fairBoundary.at(-1)],type:'wall',height:.91,color:0xefefeb,hedge:4.18},
+ // Iglesia 3. Las dos hojas cierran el solar entre las casas 175 y 144.
+ {pts:[[50.57,-977.24],[47.98,-975.14]],type:'gate',height:4.18,color:0xa76e4c,iglesia:true}
 ]
 export const allFences=[...fences,...extra,...veraCruzWalls]
 // The ramp has its own two-level geometry and collision surfaces.

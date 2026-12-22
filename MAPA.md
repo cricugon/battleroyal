@@ -69,6 +69,7 @@ El recorrido va de García Lorca a Mayor. Las ocho capturas de febrero de 2025 y
 | [Huertas 7](/individual.html?vista=paneles) | Se puede entrar al solar por el hueco junto a las placas de hormigón y mirar por la ventana. |
 | [Huertas 9 hacia García Lorca](/individual.html?vista=esquina) | Dos contenedores verdes junto al murete del cruce. |
 | [Ensanche de Iglesia](/individual.html?vista=ensanche) | El coche azul se puede sacar de la explanada e incorporar a Iglesia. |
+| [Iglesia 3](/individual.html?vista=iglesia3) | Las portadas marrones con postigo y alero de teja cierran el solar. La calle continúa por la izquierda hacia la iglesia. |
 | [Huertas 16](/individual.html?vista=super) | Super M, escaparates, balcón y puerta de garaje de madera. |
 | [Vuelta hacia la travesía](/individual.html?vista=huertas-vuelta) | Zócalos de piedra, portón verde oscuro y acera rebajada. |
 | [Huertas 20](/individual.html?vista=huertas-mayor) | Esquina redondeada, placa de calle Mayor y poste con seis indicaciones. |
@@ -123,7 +124,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 53 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 54 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

@@ -115,6 +115,12 @@ test('Huertas se recorre en coche en ambos sentidos entre Mayor y García Lorca'
  driveBothWays(path,1000)
 })
 
+test('Se puede doblar la esquina de Iglesia 3 en ambos sentidos con el solar cerrado',()=>{
+ const [huertas,,,iglesia]=bundle.exports.roads[42].pts
+ // Centrar el coche en el estrechamiento de entrada y abrirse antes de girar.
+ driveBothWays([huertas,[36,-983.15],[39,-981.82],[44.25,-978.85],[47.74,-977.63],iglesia],700)
+})
+
 test('Correos permite conducir en los dos sentidos desde Mayor hasta García Lorca',()=>{
  const {roads}=bundle.exports
  const path=[...roads[12].pts,...roads[66].pts.slice(1)]

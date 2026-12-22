@@ -37,6 +37,29 @@ test('El callejón de la avenida está abierto y el solar de Mayor conserva su m
  assert.ok(map.canMove({},-118,-884),'La parcela de Huertas queda abierta por la parte de tierra')
 })
 
+test('Iglesia 3 · las portadas cierran el solar de pared a pared y dejan libre el giro',()=>{
+ const nx=.63,nz=.776
+ for(let i=0;i<=24;i++){
+  const x=50.57-2.564*i/24,z=-977.24+2.082*i/24
+  for(const height of [.25,1.67,3.8]){
+   const hit=map.rayLimit(x-2*nx,map.ground(x,z)+height,z-2*nz,nx,0,nz,4)
+   assert.ok(hit>1.8&&hit<2)
+  }
+  for(const roam of [false,true]){
+   const p={x:x-2*nx,z:z-2*nz}
+   map.moveStep(p,4*nx,4*nz,null,roam)
+   assert.ok((p.x-x)*nx+(p.z-z)*nz<-.4)
+  }
+ }
+ const [x,z]=map.freePosition(55,-960,true)
+ assert.ok(Math.hypot(x-55,z+960)>10)
+ const p=map.viewpoint('iglesia3')
+ for(const [a,b] of map.roads[42].pts.slice(1,3).concat([[53,-983]])){
+  map.moveStep(p,a-p.x,b-p.z)
+  assert.ok(Math.hypot(a-p.x,b-p.z)<.01)
+ }
+})
+
 test('Mayor y Correos · las vistas quedan en la calle y el mapa no evita el salto al patio',()=>{
  for(const id of ['mayor25','mayor27','fuente','correos','mayor31','cubillico3']){
   const {x,z}=map.viewpoint(id)

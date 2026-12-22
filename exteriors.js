@@ -99,6 +99,7 @@ const observed={
  68:finish(0xf8edd5,0xe2c188,'plaster',0x875239),
  // Tramos del casco norte y entorno de Correos
  141:finish(0xf0dabb,0xc19771,'rock',0xbb926c),
+ 144:finish(0xe4d6c6,0xc9976e,'stone',0x654730),
  140:finish(0xf5e7bf,0xc6b399,'rock',0x928e87),
  138:finish(0xfaf8f1,0xd0b38b,'rock',0xafa396),
  175:finish(0xf5f2eb,0xb0a99e,'plaster',0xc09f7c),

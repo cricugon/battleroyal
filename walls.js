@@ -9,6 +9,7 @@ import {lorcaFence} from './lorca.js'
 import {huertasEntradaFence} from './huertasEntrada.js'
 import {huertasFence} from './huertas.js'
 import {correosFence} from './correos.js'
+import {portadasIglesia} from './calleIglesia.js'
 const iron=0x323331
 function skins(){
  addTex('cinder',512,512,(g,w,h)=>{
@@ -141,6 +142,7 @@ function fence(a,b,q,seed){
  const thick=halfWidth(q)
  chunk((X+x)/2,(Z+z)/2,4)
  barrier(a,b,thick,vaultProfile(q))
+ if(q.iglesia)return portadasIglesia(f,len,base,h,c)
  if(q.correos)return correosFence(q,f,len,base)
  if(q.veraCruz)return veraCruzGate(f,len,base,h,c)
  if(q.lorca&&lorcaFence(q,f,len,base))return
