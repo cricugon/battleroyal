@@ -8,7 +8,7 @@ function floor(f,u,d=.2){
  return ground(x,z)-y+.114
 }
 
-function grille({box,plane},x,y,w,h,z){
+export function grille({box,plane},x,y,w,h,z){
  for(const v of [.036,h-.033])box(x,y+v,z,w+.048,.033,.036,iron)
  for(const s of [-1,1])box(x+s*w/2,y+h/2,z,.028,h,.037,iron)
  lod(1)
@@ -22,7 +22,7 @@ function grille({box,plane},x,y,w,h,z){
  lod(0)
 }
 
-function aperture(f,x,y,w,h,{trim,door,balcony,barred,shutter=0x805a44}={}){
+export function aperture(f,x,y,w,h,{trim,door,balcony,barred,shutter=0x805a44}={}){
  const {plane,box}=f,z=.116
  if(trim){
   for(const s of [-1,1])plane(x+s*(w+.15)/2,y+h/2,z,.15,h,trim,trim===stone?'rock':'plaster',1.81)
@@ -45,12 +45,12 @@ function aperture(f,x,y,w,h,{trim,door,balcony,barred,shutter=0x805a44}={}){
  }
 }
 
-function drain(f,u,H){
+export function drain(f,u,H){
  const c=0x705038
  f.rod(u,floor(f,u)-.163,.09,u,H-.349,.09,.056,c)
  f.rod(u,H-.349,.09,u,H-.136,.24,.055,c)
 }
-function light({box,rod},x,y){
+export function light({box,rod},x,y){
  box(x,y,.066,.192,.29,.118,iron)
  rod(x,y,.12,x,y+.31,.81,.029,0x7d7e78)
  rod(x,y+.31,.81,x,y+.323,1.173,.029,0x7d7e78)
@@ -79,26 +79,35 @@ function stoneHouse(j,f,L,H){
   aperture(f,L-3.74,H-2.017,1.03,1.109,{trim:stone,barred:true})
   return
  }
- const xs=j===1?[-4.718,-1.377,2.74,5.206]:[-1.763,1.217]
+ if(j===2){
+  // El portal queda en el lateral que se descubre al entrar al vado.
+  const w=-L+1.246,d=-L+3.09
+  aperture(f,w,floor(f,w)+.38,.938,1.475,{trim:stone,barred:true})
+  aperture(f,w,H-1.855,.87,1.04,{trim:stone,barred:true})
+  aperture(f,d,floor(f,d)-.025,.905,2.152,{door:true})
+  f.box(d+.69,floor(f,d)+1.2,.099,.302,.467,.156,0xcac1ab)
+  f.box(d+.69,floor(f,d)+1.271,.184,.174,.129,.027,0x645d4e)
+  drain(f,d-.697,H)
+  return
+ }
+ const xs=[-4.718,-1.377,2.74,5.206]
  for(const [k,x] of xs.entries()){
   const y=floor(f,x)+.734
   aperture(f,x,y,1.262,Math.min(1.452,H-2.878-y),{barred:true,trim:stone})
-  const balcony=k===0
+  const balcony=k===0||k===2
   aperture(f,x,H-(balcony?2.425:1.858),balcony?1.23:.929,balcony?1.786:1.053,
    {trim:stone,balcony,barred:!balcony})
-  if(j===1&&k<2){
+  if(k<2){
    lod(1)
    f.box(x,y+.111,.22,.746,.159,.217,0xa86442)
    for(let n=0;n<6;n++)f.box(x-.315+n*.127,y+.227,.212,.118,.145,.116,n%2?0x527035:0x67854c)
    lod(0)
   }
  }
- if(j===1){
-  light(f,-3.824,H-1.561)
-  drain(f,.986,H)
-  f.rod(-L,H-2.91,.068,L,H-2.852,.068,.018,iron,5)
-  f.box(-3.248,1.74,.083,.162,.232,.111,0xc6bcac)
- }else aperture(f,L-.646,floor(f,L-.646),.942,2.153,{door:true,trim:stone})
+ light(f,-3.824,H-1.561)
+ drain(f,.986,H)
+ f.rod(-L,H-2.91,.068,L,H-2.852,.068,.018,iron,5)
+ f.box(-3.248,1.74,.083,.162,.232,.111,0xc6bcac)
 }
 
 // Ochava con cochera gris y dos filas de persianas ocres, al otro lado de Correos.
@@ -166,10 +175,69 @@ export function correosFront(i,j,f,L,H,a,b,tile){
  return true
 }
 
+// La coronación del muro sigue la calzada alta aunque el patio quede a
+// otra cota. Las dos secciones comparten el poste en el cambio de rasante.
+function barandilla(f,len,terminal){
+ const {pt,rod,box}=f,L=len/2,n=Math.round(len/1.82),step=len/n
+ const top=u=>{
+  const [x,,z]=pt(u,0,-.728)
+  return ground(x,z)+.081
+ }
+ const a=top(-L),b=top(L),h=u=>a+(b-a)*(u+L)/len
+ for(const d of [-.135,.135]){
+  const p=(u,v)=>pt(u,h(u)+v,d)
+  face([p(-L,-1),p(L,-1),p(L,-.04),p(-L,-.04)],0xd3b38b,'rock',
+   [0,0,len/2.084,0,len/2.084,.461,0,.461])
+ }
+ const cap=(u,v)=>pt(u,h(u),v)
+ face([cap(-L,.15),cap(L,.15),cap(L,-.15),cap(-L,-.15)],0xd9cdb5)
+ for(const d of [-.15,.15]){
+  face([pt(-L,a-.05,d),pt(L,b-.05,d),cap(L,d),cap(-L,d)],0xc2b59b)
+ }
+ if(terminal){
+  box(L,b-.21,0,.138,.419,.297,0xc2b59b)
+  box(L,b+.448,0,.052,.927,.052,iron)
+ }
+ for(let i=0;i<n;i++){
+  const u=-L+step*i,v=u+step
+  box(u,h(u)+.448,0,.052,.927,.052,iron)
+  box(u,h(u)+.913,0,.081,.041,.081,iron)
+  for(const height of [.072,.861])rod(u,h(u)+height,0,v,h(v)+height,0,.024,iron,6)
+  lod(0)
+  const bars=Math.round(step/.126)
+  for(let k=1;k<bars;k++){
+   const x=u+step*k/bars
+   box(x,h(x)+.466,0,.018,.792,.018,iron)
+   if(k%2===0)box(x,h(x)+.327,0,.032,.066,.032,iron)
+  }
+  lod(4)
+ }
+}
+
+function cochera(f,base){
+ const {box,plane}=f,x=.173,y=base(x)-.024
+ box(x,y+1.25,.126,3.966,2.53,.056,0x534c42)
+ for(const s of [-1,1]){
+  plane(x+s*.966,y+1.225,.158,1.911,2.447,0xb7c5c5,'sheetMetal',2.94)
+  box(x+s*1.942,y+1.228,.166,.043,2.46,.061,0x839294)
+  for(const h of [.391,1.987])box(x+s*1.875,y+h,.201,.137,.047,.041,iron)
+ }
+ // Puerta peatonal encastrada en la hoja derecha de chapa.
+ const door=x+.814
+ box(door,y+1.035,.172,1.153,2.075,.022,0x738183)
+ plane(door,y+1.03,.185,1.068,2.012,0xc1cecc,'sheetMetal',2.94)
+ box(door,y+2.071,.193,1.205,.045,.086,0xd4dedb)
+ box(door-.401,y+.978,.212,.149,.032,.077,iron)
+ box(x-.094,y+1,.194,.117,.038,.073,iron)
+ box(-2.127,y+1.377,.13,.286,.503,.075,0xb4aea4)
+ box(-2.127,y+1.419,.172,.137,.118,.026,0x685f52)
+}
+
 export function correosFence(q,f,len,base){
  // El patio de Mayor 27 lleva tapia encalada y un pequeño ventanuco.
  // La cochera al final de la calleja cierra la parcela junto a la fuente.
  const k=q.correos,L=len/2,t=base(0)+q.height
+ if(k==='barandilla'||k==='barandillaBaja')return barandilla(f,len,k==='barandillaBaja')
  const {pt,box,rod}=f
  const n=Math.ceil(len/.63)
  for(let j=0;j<n;j++){
@@ -186,12 +254,7 @@ export function correosFence(q,f,len,base){
  box(0,t-.039,0,len,.088,.241,white)
  lod(0)
  if(k==='cochera'){
-  const x=.854,y=base(x)-.096
-  box(x,y+1.259,.117,3.985,2.512,.062,0x433d37)
-  f.plane(x,y+1.231,.154,3.88,2.465,0xb7c5c5,'sheetMetal',3.31)
-  box(x,y+1.237,.166,.031,2.469,.031,0x716b60)
-  box(x+.148,y+1,.19,.175,.038,.073,iron)
-  box(-2.208,y+1.377,.13,.286,.503,.075,0xb4aea4)
+  cochera(f,base)
  }else{
   const side=frame(...pt(0,0,.105),...axis(f))
   baseboard(side,L,base(-L),base(L),.891,stone,'rock')
@@ -218,18 +281,19 @@ function axis({pt}){
 }
 
 export function correosStreet(){
- // Vado de hormigón en pendiente junto a la pila de la fuente de ladrillo.
+ // Juntas de la solera de hormigón. La superficie es la del terreno para
+ // que no se solape con el asfalto al subir la rampa de la fuente.
  chunk(93,-841)
- const p=(u,v)=>{
-  const x=(89.96+7.19*u)*(1-v)+(86.119+8.258*u)*v
-  const z=(-843.97+.25*u)*(1-v)+(-839.477+3.354*u)*v
-  return [x,meshHeight(x,z)+.019,z]
+ const p=(x,z)=>[x,meshHeight(x,z)-.014,z]
+ for(const [a,b,x,z] of [[90.8,-845,96.914,-845],[89.149,-842.5,96.29,-842.5],
+   [89.12,-840,95.67,-840],[93,-847.25,93,-836.16]]){
+  const n=Math.ceil(Math.hypot(x-a,z-b)/.124),dx=a===x?.013:0,dz=b===z?.013:0
+  const edge=(i,k)=>p(a+(x-a)*i/n+dx*k,b+(z-b)*i/n+dz*k)
+  for(let i=0;i<n;i++)face([edge(i,0),edge(i,1),edge(i+1,1),edge(i+1,0)],0x756754)
  }
- for(let i=0;i<12;i++)for(let j=0;j<12;j++){
-  const a=i/12,b=(i+1)/12,c=j/12,d=(j+1)/12
-  const pts=[p(a,c),p(b,c),p(b,d),p(a,d)]
-  face(pts,0xc7b59b,'old',pts.flatMap(([x,,z])=>[x/3.6,z/3.6]))
- }
+ const drain=frame(96.16,meshHeight(96.16,-843),-843,-.242,.97)
+ drain.box(0,-.02,0,.473,.029,.264,iron)
+ for(let i=-5;i<=5;i++)drain.box(i*.042,.003,0,.017,.016,.257,0x645d50)
  const pole=frame(94.932,ground(94.932,-836.4),-836.4)
  pole.rod(0,-.116,0,0,6.248,0,.073,0x984d37,8,.047)
  pole.rod(0,.019,0,0,.452,0,.106,0x514139,7)

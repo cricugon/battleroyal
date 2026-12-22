@@ -15,6 +15,7 @@ import {nearSite,siteBlocked} from './shared/obra.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
+import {parkTrees} from './shared/parqueCorreos.js'
 export const {roads,squares,grounds,sites,trees}=data;
 // Las dos últimas huellas dibujaban casas en el patio del 31 de Mayor.
 export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
@@ -151,7 +152,7 @@ groveTrees.push(
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
-export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees]
+export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
  [-142,-1032,'Piscina municipal',-1.52,'pool'],[13,-1047,'Travesía Huertas',-2.37,'food'],[88,-837,'Calle Mayor',-1.69,'pin'],

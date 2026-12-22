@@ -18,6 +18,7 @@ import {highway} from './highway.js'
 import {plant,grove} from './foliage.js'
 import {overhead} from './exteriors.js'
 import {treeBed,drain,details} from './streetprops.js'
+import {parqueCorreos} from './parqueCorreos.js'
 import {tunnelGeometry} from './underpass.js';
 import {dist,blocked,ground,solid,roads,plazaTrees,rand} from './world.js'
 import streetLamps from './geo/streetLamps.json'
@@ -49,7 +50,7 @@ export function scenery(scene){
  for(let [x,z] of [[-50.51,-880.32],[-31.89,-876.57]]){
  let f=frame(x,ground(x,z),z);f.rod(0,-.02,0,0,.83,0,.22,metal,12,.28);f.rod(0,.79,0,0,.85,0,.31,0x19262c,12)
  }
- enclosures();avenues(scene,bench,lamp);details();highway()
+ enclosures();avenues(scene,bench,lamp);details();parqueCorreos(bench,lamp);highway()
  casaRoja();obra()
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
  // The road lamps are fixed so an edit to a house cannot move a pole

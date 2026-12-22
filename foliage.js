@@ -1,5 +1,6 @@
 import {dist,ground,solid,groveTrees,mapTrees,plazaTrees} from './world.js'
 import {prunedTrees} from './shared/mayor.js'
+import {parkTrees} from './shared/parqueCorreos.js'
 import {detailed as highDetail} from './quality.js'
 import * as THREE from 'three'
 
@@ -603,6 +604,7 @@ export function grove(scene){
     add(x,z,r,dist(x,z,0,-936)<380,street,plum,pruned)
   }
   for(const [x,z,r,trunk] of prunedTrees)add(x,z,r,true,true,false,trunk)
+  for(const [x,z,r] of parkTrees)add(x,z,r,true,true,false)
   for(let {wood,leaf,detailed} of byCell.values()){
     const group=new THREE.Group()
     wood.finish(group,bark);leaf.finish(group,sprayMaterial)

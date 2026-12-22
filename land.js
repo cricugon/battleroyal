@@ -1,4 +1,5 @@
 import lots from './geo/lots.json'
+import {parkOutline,barracksGarden,parkMeadow} from './shared/parqueCorreos.js'
 import walks from './geo/sidewalks.json'
 import surfaces from './geo/roadSurface.json'
 
@@ -8,6 +9,7 @@ import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {apron} from './shared/fair.js'
 import {openPlot,concrete} from './shared/mayor.js'
+import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
 import {laneCut} from './shared/tunnelPlan.js'
 import {libraryMask} from './libraryGround.js'
@@ -59,7 +61,7 @@ function scape(g,w,h){
  path([[97.79,-827.82],[104.86,-828.4],[107.24,-812.93],[109.19,-811.48],[109.31,-808.19],[113.67,-795.072],[99.52,-794.74],[98.627,-817.58]],0,'#b80000')
  path([[85,-841],[91,-845],[99,-842],[98,-832],[91,-831],[87,-835]],0,'#bf0000')
  path(mayorCorreos,0,'#b80000')
- path([[91.81,-835.46],[94.39,-844.74],[97.65,-844.15],[95.09,-834.12]],0,'#ff0000')
+ path(explanada,0,'#b80000')
  // La curva de Vera Cruz está hormigonada hasta los portones.
  for(let q of squares)if(q!==squares[2]){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
  path(apron,0,'#b80000')
@@ -80,8 +82,10 @@ function parcels(g,w,h){
   g.stroke()
  }
  streetSurfaces(g,'#000000',inks.gravel)
+ for(const pts of [parkOutline,barracksGarden,parkMeadow]){path(pts);g.fillStyle=inks.grass;g.fill()}
  path(mayorCorreos);g.fillStyle='#000';g.fill()
  path(concrete);g.fillStyle=inks.concrete;g.fill()
+ path(explanada);g.fill()
  // La huella peatonal acaba en el eje. Extender el hormigón hasta la
  // acera opuesta evita que la curva quede dividida en dos pavimentos.
  path([...squares[2].pts.slice(0,8),[60.16,-864.2],[55.36,-865.34],[48.92,-860.22],

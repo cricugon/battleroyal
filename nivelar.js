@@ -1,6 +1,8 @@
+import {fuenteGround} from './shared/fuenteCorreos.js'
 // The 5 m DEM smooths the cut into the hillside across the ring itself.
 // Preserve the street grade outside the immediate perimeter.
 export function nivelar(x,z,original){
+  if(x>90&&x<99&&z> -849&&z< -837)return fuenteGround(x,z,original)
   // El MDT interpola en diagonal desde la N-322 hasta las naves. En la
   // calzada de García Lorca el desnivel es longitudinal. El huerto queda
   // por debajo del bordillo y recupera su cota fuera de la franja.

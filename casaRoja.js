@@ -2,6 +2,7 @@ import {patioFences,patioCircles,patioSegments,poles,seat} from './shared/casaRo
 import {addTex,chunk,face,frame,grain,lod,materials,tint,tube} from './geometry.js'
 import {barrier,meshHeight,prng,solid} from './world.js'
 import {overhead} from './exteriors.js'
+import {virgenCortes} from './virgenCortes.js'
 
 const iron=0x913733,cream=0xe8dfce,brown=0x663425
 
@@ -88,29 +89,27 @@ function bench(){
 }
 
 function patioWall(){
- // El encalado sube en escalones por la medianera de la esquina.
+ // El paño encalado se prolonga sobre el siguiente tramo hasta la puerta del patio.
  const dx=1.71,dz=-.4,L=Math.hypot(dx,dz)
  const {plane,box,rod}=frame(104.22,39.68,-827.07,-dx/L,-dz/L)
- for(let i=0;i<4;i++){
-  const y=5.184-i*.652,x=-(i+.5)*L/4
-  plane(x,(y-.25)/2,.019,L/4+.002,y+.25,0xf5f2e7,'plaster',2.45)
- }
- box(-L/2,2.911,.111,L,.131,.246,0xa15440)
- for(let k=0;k<10;k++){
-  const a=-L*(k+.5)/10
-  rod(a,3.045,.014,a,2.991,.339,.086,0xb76945,6)
- }
+ const w=L+1.79
+ plane(-w/2,2.29,.073,w,5.08,0xf5f2e7,'plaster',2.45)
+ if(!materials.virgenCortes)addTex('virgenCortes',512,512,virgenCortes)
+ box(-w/2,3.17,.085,2.81,2.81,.041,0xc1b8a2)
+ plane(-w/2,3.17,.115,2.8,2.8,0xffffff,'virgenCortes')
+ rod(-w+.18,4.676,.117,-.18,4.676,.117,.018,0x443832,5)
+ for(const x of [-w+.18,-.18])rod(x,4.676,.117,x,4.545,.092,.012,0x443832,5)
  if(!materials.numero31)addTex('numero31',128,128,g=>{
   g.fillStyle='#fffcf1';g.fillRect(0,0,128,128)
   g.fillStyle='#1e376b';g.fillRect(6,6,116,116)
   g.fillStyle='#fff9e6';g.font='bold 86px Georgia, serif';g.fillText('31',16,92)
  })
- plane(-.976,2.62,.038,.215,.215,0xffffff,'numero31')
+ plane(-.19,2.62,.097,.215,.215,0xffffff,'numero31')
 }
 
 function pergola(){
  // Toldo de rayas recogido contra la pared, dejando libre el paso a la obra.
- const {rod,pt}=frame(108.19,40,-828,-.974,.226)
+ const {rod,pt}=frame(110.55,40,-828.54,-.974,.226)
  const d=2.54
  for(const u of [-2.64,2.64]){
   rod(u,2.99,0,u,2.86,d,.028,iron)

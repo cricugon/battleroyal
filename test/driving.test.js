@@ -91,11 +91,7 @@ test('El coche azul sale del ensanche de Huertas y se incorpora a Iglesia',()=>{
  assert.ok(dist(car.x,car.z,x,z)<12)
 })
 
-test('Huertas se recorre en coche en ambos sentidos entre Mayor y García Lorca',()=>{
- const {roads}=bundle.exports
- const path=[...roads[25].pts,...roads[44].pts.slice(1)]
- // Centrar el coche entre la casa y el poste del nº 9.
- path.splice(4,0,[34.52,-1001.54])
+function driveBothWays(path,maxSteps){
  for(const route of [path,path.toReversed()]){
   const [[x,z],[u,v]]=route,cars=createCars()
   const car=Object.assign(cars[0],{x,z,y:ground(x,z),yaw:Math.atan2(u-x,v-z)})
@@ -105,10 +101,26 @@ test('Huertas se recorre en coche en ambos sentidos entre Mayor y García Lorca'
     const heading=Math.atan2(a-car.x,b-car.z)
     const right=1.8*Math.sin(car.yaw-heading)
     drive(car,{forward:car.speed<4.5?1:0,right},.05,cars)
-    assert.ok(++steps<1000&&car.speed>0,'Paso bloqueado en '+car.x+', '+car.z)
+    assert.ok(++steps<maxSteps&&car.speed>0,'Paso bloqueado en '+car.x+', '+car.z)
    }
   }
  }
+}
+
+test('Huertas se recorre en coche en ambos sentidos entre Mayor y García Lorca',()=>{
+ const {roads}=bundle.exports
+ const path=[...roads[25].pts,...roads[44].pts.slice(1)]
+ // Centrar el coche entre la casa y el poste del nº 9.
+ path.splice(4,0,[34.52,-1001.54])
+ driveBothWays(path,1000)
+})
+
+test('Correos permite conducir en los dos sentidos desde Mayor hasta García Lorca',()=>{
+ const {roads}=bundle.exports
+ const path=[...roads[12].pts,...roads[66].pts.slice(1)]
+ // Abrirse a la altura del vehículo estacionado en el 12.
+ path.splice(path.findIndex(([,z])=>z> -961),0,[118.27,-961])
+ driveBothWays(path,1800)
 })
 
 test('El asiento es exclusivo, se entra a pie y se busca otra puerta si hay alguien',()=>{

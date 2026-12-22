@@ -5,6 +5,8 @@ import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/
 import {fairBoundary} from './shared/fairWall.js'
 import {openPlot,concrete,kerb} from './shared/mayor.js'
 import lots from './geo/lots.json'
+import {parkOutline,parkPaths,barracksGarden,parkMeadow,ironFence,stoneWalls} from './shared/parqueCorreos.js'
+import {explanada} from './shared/fuenteCorreos.js'
 import surfaces from './geo/roadSurface.json'
 import cubillico from './geo/cubillico.json'
 import {garden} from './libraryGround.js'
@@ -69,6 +71,13 @@ export function streetMap(g,x,z,size){
   if(!r.tunnel)path(g,r.pts,null,dirt?'#ac977d':'#ddd8ca',dirt?3.2:2.55,false)
  }
  for(const [outline,color] of surfaceLayers){g.fillStyle=color;g.fill(outline)}
+ if(near(...explanada[0]))path(g,explanada,'#c9bdae')
+ if(near(...parkOutline[1])){
+  for(const pts of [parkOutline,barracksGarden,parkMeadow])path(g,pts,'#64825c')
+  for(const pts of parkPaths)path(g,pts,'#d7b59a')
+  for(const run of [stoneWalls,ironFence])for(const [x,z,a,b] of run)
+   path(g,[[x,z],[a,b]],null,run===stoneWalls?'#897664':'#334040',.44,false)
+ }
  if(near(...kerb[1])){
   path(g,concrete,'#c9bdae')
   path(g,openPlot,'#86855f')

@@ -204,12 +204,13 @@ function fence(a,b,q,seed){
    face([pt(u,lA,0),pt(v,lB,0),pt(v,tB,0),pt(u,tA,0)],tint(c,2.1),'wireMesh',[0,0,step/1.67,0,step/1.67,(h-low)/1.67,0,(h-low)/1.67])
    rod(u,tA,0,v,tB,0,.014,c,4)
   }else{
-   for(let d of [low+.113,h-.167])rod(u,A+d,0,v,B+d,0,.022,c,4)
+   for(let d of [low+.113,q.plain?h-.012:h-.167])rod(u,A+d,0,v,B+d,0,.022,c,4)
    lod(0)
    let n=Math.ceil(step/.137)
    for(let k=1;k<n;k++){
     let x=u+k*step/n,y=A+(B-A)*k/n
     box(x,y+(h+low)*.5,0,.021,h-low,.024,c)
+    if(q.plain)continue
     if(q.base==='white'||k%2===0)rod(x,y+h-.035,0,x,y+h+.081,0,.041,c,4,.002)
     if(q.base==='white'&&k%2===1){
      let r=.069

@@ -33,7 +33,7 @@ export function vaultProfile(q){
  if(!['stone','low','wall','rail','mesh','gate'].includes(k))return
  let cap=0
  if(q.rough)cap=.13
- else if(k==='rail')cap=.081
+ else if(k==='rail')cap=q.plain?.01:.081
  else if(k==='gate')cap=q.grille?.086:.029
  else if(k==='mesh'||q.coping||k==='wall'&&!q.cap&&!q.blocks)cap=.014
  return {height:q.height+cap,spacing:k==='rail'?2.36:k==='mesh'?2.871:1.648,

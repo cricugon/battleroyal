@@ -7,13 +7,15 @@ import {fairBoundary} from './shared/fairWall.js'
 import streetTrees from './geo/streetTrees.json'
 import {gardenTrees} from './shared/tunnelPlan.js'
 import {openPlot,concrete,kerb,prunedTrees,estancoTree} from './shared/mayor.js'
+import {barracksGarden,parkMeadow,parkOutline,parkPaths,stoneWalls,ironFence,parkTrees} from './shared/parqueCorreos.js'
+import {explanada} from './shared/fuenteCorreos.js'
 import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,houses=[...OUTLINES,footprint]
 const boundaries=mapFences(roads)
-const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree]
+const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))
 const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
 const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])
@@ -62,6 +64,9 @@ function draw(){
  g.fillStyle='#ddc09a';g.beginPath();g.arc(-164,-965.08,14.65,0,Math.PI*2);g.fill()
  path(apron,'#fffdf3')
  path(concrete,'#ede2d1')
+ path(explanada,'#ede2d1')
+ for(const pts of [parkOutline,barracksGarden,parkMeadow])path(pts,'#99b58a')
+ for(const pts of parkPaths)path(pts,'#e1bd9d')
  path(openPlot,'#b3b786')
  path(kerb,'#938571',.32)
  path(canopy,'#8895a4')
@@ -71,6 +76,7 @@ function draw(){
  if(zoom>=3){
   for(const [x,z,a,b] of walks)path([[x,z],[a,b]],'#bb9584',1.25)
   for(const q of boundaries)path(q.pts,'#785647',.5)
+  for(const [x,z,a,b] of [...stoneWalls,...ironFence])path([[x,z],[a,b]],'#785647',.5)
   for(const [x,z,r] of trees){g.fillStyle='#72906b';g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
  }
  for(const pts of houses)path(pts,'#98a99c')

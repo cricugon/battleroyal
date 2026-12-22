@@ -3,6 +3,7 @@ import {frame,face,tint,lod,chunk,blob,addTex} from './geometry.js'
 import {overhead} from './exteriors.js'
 import {shade} from './surfaces.js'
 import {correosStreet} from './correos.js'
+import {bajadaCorreos} from './calleCorreos.js'
 const tau=2*Math.PI
 function ring(x,z,a,r,h){
  const u=x+r*Math.cos(a),v=z-r*Math.sin(a)
@@ -54,6 +55,9 @@ function fuente(){
  }
  pier(0,2.212,2.24,.249,0,.49);b(0,2.355,0,2.37,.07,.558,0xf5ebda)
  b(0,2.427,0,2.46,.079,.601,0xa44d33)
+ b(0,2.487,0,2.04,.048,.566,0xcab397)
+ b(0,2.241,.259,.246,.12,.038,0xa58560)
+ b(0,2.241,.284,.213,.096,.018,0xd4bf96)
  b(0,.55,0,.688,1.464,.441,0xefe9dd)
  p(0,.657,.223,.688,1.249,0xf5ede2,'plaster',1.3)
  pier(0,1.351,.813,.155,0,.526);b(0,1.454,0,.842,.052,.579,0xc16e55)
@@ -67,19 +71,9 @@ function fuente(){
  r(0,.862,.512,0,.841,.512,.041,brass,12)
  r(0,.942,.376,0,1.011,.376,.018,brass);r(-.069,1.017,.376,.069,1.017,.376,.012,brass)
  solid(x,z,.43);solid(x-.56,z-.14,.43)
- for(let i=0;i<14;i++){
- const a=-1.05-i*.493,d=-.164
- const h=k=>{let [A,,B]=pt(k,0,d);return ground(A,B)-y}
- const U=a-.493,T=h(a),B=h(U)
- let [X,,Z]=pt(a,0,d)
- let col=0x292a28
- solid(X,Z,.141)
- b(a-.247,(T+B)*.5-.06,d,.506,.676,.233,0xaea69a)
- p(a-.247,(T+B)*.5-.06,d+.118,.501,.676,0xe8cdaa,'stone',2.8)
- r(a,T+.214,d,a,T+1.168,d,.023,col,6)
- for(let v of [.394,1.132])r(a,T+v,d,U,B+v,d,.028,col,6)
- for(let k=1;k<4;k++)r(a-k*.123,T+.39,d,a-k*.123,T+1.117,d,.011,col,5)
- }
+ // El murete de la calle continúa por detrás de la pila.
+ b(0,.065,-.273,1.96,.417,.235,0xb9ae9a)
+ b(0,.283,-.273,2.02,.054,.265,0xdfd5c2)
 }
 function marigolds(x,z,r){
  const v=prng(34667),y=ground(x,z)
@@ -120,6 +114,7 @@ function buzon(){
 export function details(){
  buzon();fuente()
  correosStreet()
+ bajadaCorreos()
  for(let p of [[-43.9,-881.64],[-37.68,-892.12],[-53.12,-898.18]])drain(...p)
  overhead(-45,-894,-58,-889,5,3);overhead(-36.4,-898.64,-30.6,-897.13,5.218,2)
 }

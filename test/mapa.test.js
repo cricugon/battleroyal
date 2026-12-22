@@ -121,6 +121,19 @@ function walk(route){
  }
 }
 
+test('Correos se recorre a pie en ambos sentidos y la barandilla separa el rellano',()=>{
+ walk([...map.roads[12].pts,...map.roads[66].pts.slice(1)])
+ walk([[103.9,-885.8],[99,-882.8],[99,-878],[99,-873]])
+ walk([[103.6,-882.3],[103.82,-879],[103.32,-875],[102.93,-870]])
+ for(const [x,z] of [[101.23,-875],[104.17,-861.5],[115.22,-970.2],[118.02,-942.29]]){
+  assert.ok(map.blocked(x,z,.1),'Cierre ausente en '+x+', '+z)
+ }
+ for(const id of ['cortes','correos23','correos18','correos-rellano','correos11','correos7','correos14','correos12','correos10','correos4','parque','correos1','cuartel']){
+  const {x,z}=map.viewpoint(id,'frente')
+  assert.ok(map.canMove({},x,z),id)
+ }
+})
+
 test('El estanco deja paso por la esquina de Caracol, la acera y la calzada de Mayor',()=>{
  walk(map.roads[4].pts.slice(5))
  walk(map.roads[38].pts.slice(-2))

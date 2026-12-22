@@ -34,7 +34,7 @@ Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la
 | Vista en Individual | Qué buscar |
 |---|---|
 | [Mayor 25](/individual.html?vista=mayor25) y [Mayor 27](/individual.html?vista=mayor27) | Tapia blanca, zócalo de piedra, rejas y aceras de cuadros. |
-| [Fuente de Correos](/individual.html?vista=fuente) | Pila bajo el arco de ladrillo, cochera y murete con barandilla. |
+| [Fuente de Correos](/individual.html?vista=fuente) | Pila bajo el arco de ladrillo, explanada en pendiente hasta las portadas y murete con barandilla. |
 | [Cruce de Mayor y Correos](/individual.html?vista=correos) | La casa roja y la estructura de hormigón detrás de la malla verde. |
 | [Mayor 31](/individual.html?vista=mayor31) | Punto de salto frente al portón rojo del patio. |
 | [Cubillico 3](/individual.html?vista=cubillico3) | Frente tapiado con ladrillo, pilares vistos y voladizos. |
@@ -42,6 +42,21 @@ Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la
 En los tres modos, mira de frente la valla verde del 31 y pulsa **Espacio** o el botón de salto del móvil. Cruza el patio hacia la abertura en el lateral de la obra. Toma la escalera de la izquierda y cambia de sentido en cada descansillo hasta salir a la cubierta de la tercera planta. La posición de los escalones y las alturas se han estimado a partir del exterior.
 
 La azotea y los forjados están abiertos, sin barandillas. Una caída de unos cinco metros o más es mortal, incluso con protección. Si aterrizas en el corral trasero desde la primera planta puedes volver a las escaleras por el hueco del fondo. La entrada desde la calle permanece tapiada.
+
+### Calle Correos
+
+En [Recorrer Robledo](/recorrido.html#cortes/frente), avanza con **Siguiente** para recorrer las trece vistas de Correos. En el juego se puede bajar desde Mayor hasta la iglesia y continuar hacia García Lorca. Las posiciones de las puertas, el desnivel de la explanada, las alturas de los cierres y el trazado de los paseos son estimaciones a partir de las fotos de febrero de 2025.
+
+| Vista en Individual | Qué buscar |
+|---|---|
+| [Virgen de Cortes](/individual.html?vista=cortes) | Recreación del mural de azulejos sobre la malla del patio de la casa roja. |
+| [Correos 23](/individual.html?vista=correos23) | Reja plegable blanca, terraza de baldosas, verja de hierro y casa ocre contigua. |
+| [Correos 18](/individual.html?vista=correos18) y [rellano](/individual.html?vista=correos-rellano) | Barandilla, fachada de la persiana verde, contenedores y casas del ramal inferior. |
+| [Vera-Cruz](/individual.html?vista=correos11) y [la Fragua](/individual.html?vista=correos7) | Tapia blanca, portón verde, zócalos de piedra, árboles podados, celosía y banco de la esquina. |
+| [Correos 14](/individual.html?vista=correos14), [12](/individual.html?vista=correos12) y [10](/individual.html?vista=correos10) | Cochera de lamas oscuras, aplacado claro y gris, puerta negra y ventanales con persianas. |
+| [Correos 4](/individual.html?vista=correos4) | Vista de vuelta desde el murete del solar hacia las casas bajas. |
+| [Parque](/individual.html?vista=parque) y [escultura](/individual.html?vista=correos1) | Entrada por el extremo del solar, paseo entre bancos y farolas, arbustos y escultura de hierro. |
+| [Cuartel](/individual.html?vista=cuartel) | Murete blanco escalonado, verja metálica y jardín tras la curva. |
 
 ### Calle Huertas y Travesía Huertas
 
@@ -108,7 +123,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras diecinueve vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 53 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 
