@@ -9,12 +9,13 @@ import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
 import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight,inLane} from './tunnel.js'
 import {churchPanels} from '../churchGround.js'
 import {houseShell} from './houseShell.js'
+import {panelesTerraza} from './terrazaZapateros.js'
 import {inBounds} from './perimeter.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
 import streetLamps from '../geo/streetLamps.json'
-import {prunedTrees} from './mayor.js'
+import {benchMayor,prunedTrees} from './mayor.js'
 import {orchardProps} from './lorca.js'
 import {patioCircles,patioSegments} from './casaRoja.js'
 import {parkCircles,parkSegments,parkTrees} from './parqueCorreos.js'
@@ -123,7 +124,9 @@ export function installObstacles({movement=true}={}){
   // segments = movement capsule endpoints/radius and wall height.
   const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,kind==='huertas'?6.51:kind==='poste'?6.79:3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
-  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...orchardProps,...patioCircles,...parkCircles]){
+  const [bx,bz,dx,dz]=benchMayor
+  const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292])
+  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...bench,...orchardProps,...patioCircles,...parkCircles]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -163,7 +166,11 @@ export function installObstacles({movement=true}={}){
     const e=eaves[i]
     const H=i===13?ground(-42.1,-895.61)+7.04:e.eave
     const {walls,tiles,gables}=houseShell(i,house,H,e.peak)
-    for(const [a,b,height] of walls)panel(...a,...b,height,height)
+    if(i===153)for(const p of panelesTerraza(house.pts,H))quad(...p.flat())
+    for(const [j,[a,b,height]] of walls.entries()){
+      if(i===153&&(j===0||j===4))continue // Dos frentes de la terraza abierta.
+      panel(...a,...b,height,height)
+    }
     for(const t of tiles)tri(...t.flat())
     if(gables)for(const p of gables)quad(...p.flat())
   }

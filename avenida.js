@@ -83,10 +83,22 @@ function recycling(){
   }
   rod(0,1.74,0,0,1.86,0,.044,iron)
  }
- for(const [x,z,rot,c,w,h,mark] of containers){
+ for(const [x,z,rot,c,w,h,mark,rounded] of containers){
   chunk(x,z)
   const {box,rod,plane}=frame(x,meshHeight(x,z),z,Math.cos(rot),Math.sin(rot))
   const d=w<1?.63:.9,trim=tint(c,.73)
+  if(rounded){
+   // Recogida de envases en Mayor. Boca doble y remate abovedado.
+   box(0,.086,0,w+.12,.166,d+.095,trim)
+   box(0,(h-.435)/2,0,w,h-.435,d,c)
+   for(const s of [-1,1]){
+    rod(s*.327,h-.439,-d*.49,s*.327,h-.439,d*.49,.427,c,14)
+    rod(s*.327,h-.342,d/2,s*.327,h-.342,d/2+.033,.155,trim,12)
+    rod(s*.327,h-.342,d/2+.032,s*.327,h-.342,d/2+.041,.132,0x513e2c,12)
+    box(s*w*.339,.54,d/2,.047,.876,.041,trim)
+   }
+   continue
+  }
   box(0,h/2+.033,0,w-.047,h-.226,d-.029,c)
   box(0,h-.056,0,w,.114,d,trim)
   box(0,h-.012,0,w-.055,.062,d-.062,c)

@@ -3,6 +3,7 @@ import {meshHeight,prng,inside,dist} from './world.js'
 import {chunk,face,lod,frame,blob} from './geometry.js'
 import {shade} from './surfaces.js'
 import {drain} from './streetprops.js'
+import {cypress} from './cypress.js'
 
 const point=(x,z,h)=>[x,meshHeight(x,z)+h,z]
 
@@ -70,6 +71,36 @@ function treeBed([x,z,,r],random){
  for(let k=0;k<8;k++)weeds(x+.25*Math.cos(k),z+.25*Math.sin(k),.13,.185,random)
 }
 
+// Pencas plegadas, más abiertas y rastreras en la corona exterior.
+function agave(x,z,r,random){
+ const y=meshHeight(x,z)
+ for(let i=0;i<21;i++){
+  const a=i*2.4+random()*.38,dx=Math.cos(a),dz=Math.sin(a)
+  const k=i/21,h=r*(.33+.94*k)*(.81+.3*random()),l=r*(1-.83*k),w=r*.119
+  const p=(u,v,t)=>[x+dx*l*u-dz*w*v,y+h*t,z+dz*l*u+dx*w*v]
+  for(const s of [-1,1]){
+   const color=s>0?0x78966c:0x52735b
+   face([p(0,0,0),p(.38,s,.62),p(.39,0,.49)],shade(color,[.28,1,.71]))
+   face([p(.39,0,.49),p(.38,s,.62),p(1,0,1)],shade(color,[.71,1,1.52]))
+  }
+ }
+}
+
+function garden(random){
+ chunk(25,-934,1)
+ for(const [x,z,r] of [[25.4,-934.5,.57],[26.24,-934.03,.82],[25.55,-933.62,.39],
+  [24.14,-931.08,.41],[26.29,-931.44,.63],[27.04,-932.04,.34]])agave(x,z,r,random)
+ for(let i=0;i<21;i++){
+  const u=i/21,x=23.65+3.72*u,z=-930.86-.81*u
+  blob(x,meshHeight(x,z)+.051,z,.116,.097,.132,i%2?0xb7a078:0xd9c699,0,.23,random)
+  if(i%3===0)continue
+  weeds(x,z+.234,.12,.19,random)
+  blob(x,meshHeight(x,z)+.19,z+.21,.066,.059,.069,i%4?0xdd8539:0xefcd60,0,.16,random)
+ }
+ // Mata en el rincón de la casa de piedra, a la izquierda de la puerta.
+ cypress(frame(25.14,meshHeight(25.14,-944.07),-945.67),0,0,1.6,1.57,.79,.69,random)
+}
+
 export function mayorCourt(){
  const random=prng(11502)
  chunk(18,-924)
@@ -102,5 +133,6 @@ export function mayorCourt(){
  rod(-.79,.30,-.24,-.79,.305,-.24,.196,0x443020,10)
  for(let i=0;i<4;i++)weeds(25.08,-934.83,.061,.62,random)
  for(let i=0;i<9;i++)weeds(25.37+random()*1.5,-934.38+random()*.7,.265,.47,random)
+ garden(random)
  lod(0)
 }

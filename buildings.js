@@ -16,6 +16,8 @@ import {correosFront} from './correos.js'
 import {calleCorreosFront} from './calleCorreos.js'
 import {calleIglesiaFront} from './calleIglesia.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
+import {zapaterosFront} from './esquinaZapateros.js'
+import {patioRosa} from './tapiaMayor.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
 import {hedge} from './foliage.js'
@@ -328,8 +330,11 @@ export function buildings(scene){
   partyFront(i,j,f,L,H,a-y,b-y)
   continue
  }
+ if(zapaterosFront(i,j,f,L,H,a-y,b-y,tile))continue
+ if(i===123&&patioRosa(j,f,L,H,a-y,b-y,part,tile))continue
  lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
+ if(mayorFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(lorcaFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(i===316&&(j===0||j===10)){
   estancoFront(j,f,L,H,a-y,b-y,tile)
@@ -357,7 +362,6 @@ export function buildings(scene){
  }
  lod(0)
  if(hc&&j===0){hall(f,scene);continue}
- if(mayorFront(i,j,f,L,H,a-y,b-y))continue
  if(streetFront(i,j,f,L,H))continue
  if(healthFront(i,j,f,L,H))continue
  if(front(i,j,f,L,H,paint,windowBay,doorway))continue

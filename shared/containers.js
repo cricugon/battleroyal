@@ -1,4 +1,4 @@
-// [east, south, rotation, colour, width, lid height, municipal mark] outside the kerb.
+// [east, south, rotation, colour, width, height, municipal mark, rounded lid] outside the kerb.
 export const containers=[
  [113.16,-761.61,-1.855,0x55714a,.61,1.04],
  [112.86,-762.66,-1.855,0xe5bc39,1.36,1.45],
@@ -15,12 +15,16 @@ export const containers=[
  [-13.28,-1039.96,2.586,0x38734b,.68,1.09],
  [-12.24,-1040.61,2.586,0x3b6449,1.24,1.21],
  [-118.83,-888.63,-3.01,0x375692,1.36,1.45],
+ // Frente a la placeta, junto al árbol de la tapia.
+ [6.05,-922.10,2.616,0x55714a,.64,1.08],
+ [4.76,-921.34,2.616,0x656651,.58,.94],
+ [3.70,-920.89,2.616,0xe2ad38,1.39,1.58,false,true],
  // Huertas, junto a la ochava de bloques de la travesía.
  [45.95,-1018.69,-.028,0x63814d,1.28,1.19,true],
  [47.39,-1018.72,-.012,0x546d46,1.28,1.2,true],
  [64.46,-862.26,-2.3,0x566244,1.28,1.15] // Mayor 25, frente a la esquina blanca
 ]
-export const glassBins=[[-14.56,-1039.18],[-173.12,-1064.48]]
+export const glassBins=[[-14.56,-1039.18],[-173.12,-1064.48],[2.22,-920.26]]
 
 export function* containerSolids(){
  for(const [x,z] of glassBins)yield [x,z,.76,1.69,.72]

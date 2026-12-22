@@ -10,7 +10,7 @@ function partyWalls(i,walls,top){
   const u=x+k*(X-x),v=z+k*(Z-z)
   return [[u,y,v],[u+dx,y,v+dz]]
  }
- const path=i===151?[corner(5,0,36.54),corner(5,1,36.54,.19,-.04)]:[
+ const path=i===151?[corner(5,.64,36.27),corner(5,1,36.54,.19,-.04)]:[
   corner(5,0,38.17),corner(5,.39,39.97),corner(5,.84,39.29),
   corner(5,.84,38.75),corner(6,0,38.98,.21,.096),corner(7,0,39.46,.26,.09),
   corner(8,0,38.28,.07,-.24),corner(8,1,36.69,-.065,-.18)
@@ -29,11 +29,31 @@ function partyWalls(i,walls,top){
  return gables
 }
 
+// En Mayor la cubierta de la casa rosa acaba en la fachada que mira al
+// patio. La tapia continúa hasta la esquina de los contenedores.
+function patioMayor(pts,walls,roof,top,lift){
+ const cut=(i,j,t)=>pts[i].map((v,k)=>v+(pts[j][k]-v)*t)
+ const back=cut(0,1,.622),front=cut(10,9,.48),low=32.29
+ walls[0][0]=back
+ walls[9][1]=front
+ walls[10]=[pts[10],pts[0],low,'tapia']
+ walls.push([pts[0],back,low,'tapia'],[front,pts[10],low,'tapia'],[front,back,top,'patio'])
+ // Desplazar con el alero los dos extremos interiores de las limatesas.
+ const point=([x,z,h])=>{
+  if(x===pts[0][0]&&z===pts[0][1])return lift([...back,0])
+  if(x===pts[10][0]&&z===pts[10][1])return lift([...front,0])
+  if((x===4.61&&z===-916.61)||(x===6.43&&z===-917.67))return lift([x+7.315,z+7.588,h])
+  return lift([x,z,h])
+ }
+ return {walls,tiles:roof.map(t=>t.map(point))}
+}
+
 // Wall heights and tiled surfaces are shared by the renderer and rayLimit.
 export function houseShell(i,{pts,roof},top,peak){
  const rise=i===13?1:(peak-top)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
  const lift=([x,z,h])=>[x,top+h*rise,z]
  const walls=pts.map((a,j)=>[a,pts[(j+1)%pts.length],top])
+ if(i===123)return patioMayor(pts,walls,roof,top,lift)
  if(i===151||i===152)return {walls,tiles:roof.map(t=>t.map(lift)),gables:partyWalls(i,walls,top)}
  if(i!==67)return {walls,tiles:roof.map(t=>t.map(lift))}
 

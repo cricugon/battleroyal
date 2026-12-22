@@ -16,8 +16,9 @@ export const concrete=[
  [19.11,-913.27],[8.98,-924.45],[9.12,-927.12],[4.81,-934.21],[5.41,-936.41]
 ]
 
-// X, Z, radio de copa y radio del tronco. Los dos plantones nacen en
-// el lado de tierra, al otro lado de la albardilla del patio.
+// Dos troncos junto a los portales y dos plantones en el borde del solar.
 export const prunedTrees=[
- [7.35,-936.2,1.36,.147],[17.8,-930.08,1.07,.062],[23.59,-931.32,.93,.053]
+ [7.35,-936.2,1.36,.147],[17.8,-930.08,1.07,.062],[23.59,-931.32,.93,.053],
+ [11.38,-937.89,1.56,.158]
 ]
+export const benchMayor=[17.69,-941.22,.9175,-.3976]

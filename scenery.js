@@ -11,6 +11,7 @@ import {library} from './library.js'
 import {arena} from './arena.js'
 import {fairground} from './fair.js'
 import {mayorCourt} from './mayor.js'
+import {benchMayor} from './shared/mayor.js'
 import {lorcaLamp,lorcaStreet} from './lorca.js'
 import {huertasPole,huertasStreet} from './huertas.js'
 import {pool} from './pool.js'
@@ -88,5 +89,6 @@ export function scenery(scene){
  }
  }
  cubillico();busStop();mayorCourt();lorcaStreet();huertasStreet()
+ chunk(benchMayor[0],benchMayor[1]);bench(...benchMayor)
  flush(scene);grove(scene);flush(scene)
 }

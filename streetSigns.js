@@ -29,7 +29,7 @@ function frontage(x,z,dx,dz){
  return best.name
 }
 
-function enamel(key,name){
+export function enamel(key,name){
  const avenue=name.startsWith('Avenida del ')
  const split=avenue?name.lastIndexOf(' '):name.indexOf(' ')
  addTex(key,448,152,(g,w,h)=>{

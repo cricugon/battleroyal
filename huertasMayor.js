@@ -1,6 +1,7 @@
 import {addTex,blob,face,lod,tint} from './geometry.js'
 import {baseboard,reveal,skipFinish,tileLip} from './exteriors.js'
 import {ground,prng,rand} from './world.js'
+import {light} from './correos.js'
 
 const iron=0x302d28,cream=0xe7dcd0,white=0xfaf7ed
 const floor=(f,u)=>{
@@ -113,6 +114,78 @@ function door(f,x,w,h,c,metal=false){
  f.box(x+w*.33,y+1.013,.111,.135,.041,.092,0xb89c6b)
  if(w>1.5)f.box(x,y+h/2,.087,.038,h,.048,tint(c,.6))
 }
+// Las dos cortinas de lamas arrancan a ras de las aceras de Mayor.
+function curtain(f,x,w,h,c){
+ const y=floor(f,x)
+ reveal(f,x,y,w,h,.14,.08,cream)
+ f.plane(x,y+h/2,.055,w-.039,h-.038,c,'sheetMetal',.79)
+ f.box(x,y,.119,w+.107,.067,.272,0xbda993)
+ f.box(x,y+h-.035,.095,w,.07,.092,tint(c,.73),true)
+}
+
+function placetaCorner(f,L,H){
+ corner(f,L)
+ const {box,rod,pt}=f,x=-.857,y=floor(f,x)
+ curtain(f,x,1.12,2.32,0xddcdb7)
+ for(const s of [-1,1])box(x+s*.645,y+1.18,.065,.158,2.36,.138,0xba9b78,true)
+ box(x,y+2.42,.079,1.46,.163,.183,0xc0a482,true)
+ const rail=y+2.91
+ balcony(f,x,rail,1.12,0xd3c2a8)
+ // Volutas de forja en el frente y los dos costados del balcón.
+ lod(1)
+ for(const side of [-1,0,1]){
+  for(let n=0;n<(side?2:6);n++){
+   const arc=(a,r)=>{
+    const u=n*.24+r*Math.cos(a),v=rail+.24+r*Math.sin(a)
+    return side?pt(x+side*.746,v,.178+u):pt(x-.60+u,v,.601)
+   }
+   for(let j=0;j<12;j++){
+    const a=j*Math.PI/6,b=a+Math.PI/6
+    face([arc(a,.087),arc(a,.109),arc(b,.109),arc(b,.087)],iron)
+   }
+  }
+ }
+ box(-.027,y+1.68,.083,.253,.207,.064,0xc6beb1)
+ for(const u of [-.08,.026])box(u,y+1.69,.122,.079,.094,.018,0x928775)
+ rod(.24,y-.14,.126,.24,H-.079,.126,.058,0x77412c)
+ for(const v of [.34,2.46,4.62])rod(.24,v,.126,.24,v+.052,.126,.068,0x433e38)
+ lod(0)
+ // Puerta de hierro con rombo central, junto al giro de la placeta.
+ const u=1.54,v=floor(f,u)
+ door(f,u,1.05,2.23,0x594734)
+ lod(1)
+ grille(f,u,v,1.03,2.21,.159)
+ for(const s of [-1,1])for(const t of [-1,1])
+  rod(u,v+1.08+s*.353,.186,u+t*.227,v+1.08,.186,.018,iron,4)
+ light(f,L-.6,4.84)
+ lod(0)
+}
+
+function placetaOpposite(f,j,L,H,a,b){
+ baseboard(f,L,a,b,.76,0xa59c9d,'plaster')
+ if(j===4){
+  curtain(f,.23,1.10,2.24,0xf5ebdf)
+  balcony(f,.23,H-2.67,1.17,0x704b36)
+ }
+ if(j===6){
+  // En el retorno hacia Huertas se mantienen los cuatro ejes de huecos.
+  door(f,-L*.75,1.15,2.24,0x805034)
+  balcony(f,-L*.75,H-2.67,1.17,0x704b36)
+ }
+ const windows=j===4?[-3.02,3.32]:j===5?[-1.42,1.42]:[-L*.25,L*.25,L*.75]
+ for(const x of windows){
+  windowBay(f,x,H-1.955,1.04,1.32,0x734932,.88)
+  const y=floor(f,x)+.816
+  windowBay(f,x,y,1.112,1.52,0x90694e,1,true)
+  lod(1)
+  for(let k=-4;k<=4;k++){
+   const u=x+k*.128
+   f.rod(u,y+1.522,.17,u,y+1.613,.17,.025,iron,4,.002)
+  }
+  lod(0)
+ }
+}
+
 function store(f,H,garage){
  const {plane,box}=f
  if(garage){
@@ -160,6 +233,7 @@ function store(f,H,garage){
 // ventanas, cables y tejados generados del resto del pueblo.
 const fronts={
  52:{7:[52,124]},54:{2:[13,13]},55:{0:[28,30]},143:{4:[51,62]},
+ 118:{4:[43,47],5:[27,31],6:[51,65]},119:{2:[15,15]},
  147:{0:[15,14],2:[47,59]},148:{0:[26,33],1:[30,41]}
 }
 export function huertasMayorFront(i,j,f,L,H,a,b,tile){
@@ -173,8 +247,16 @@ export function huertasMayorFront(i,j,f,L,H,a,b,tile){
  tileLip(f,2*L,H,tile,false,prng(i*173+j))
  rod(-L,H-.073,.252,L,H-.073,.252,.069,0xa39786,7)
  if(i!==147||j===2)rod(L-.153,b,.164,L-.153,H-.1,.164,.055,0x988b7e,7)
- if(i===148||i===52||i===55){
-  const y=i===52?H-.42:3.37
+ const rightSide=i===118||i===119
+ if(i===148||i===52||i===55||rightSide){
+  // El cable pasa por debajo del balcón y continúa a cota constante
+  // al doblar la esquina de la casa de las persianas claras.
+  let y=i===52?H-.42:3.37
+  if(rightSide)y=31.25-f.pt(0,0,0)[1]
+  if(i===148&&j===1){
+   y=2.77
+   rod(-L,y,.145,-L,3.07,.145,.019,iron,4)
+  }
   for(const off of [0,.043]){
    rod(-L,y+off,.145,0,y+off-.12,.156,.016,iron,4)
    rod(0,y+off-.12,.156,L,y+off,.145,.016,iron,4)
@@ -185,7 +267,7 @@ export function huertasMayorFront(i,j,f,L,H,a,b,tile){
  if(i===147)store(f,H,j===0)
  else if(i===148){
   baseboard(f,L,a,b,.56,0xb0a08c,'plaster')
-  if(j===1)corner(f,L)
+  if(j===1)placetaCorner(f,L,H)
   else{
    windowBay(f,1.57,.82,.914,.98,0xa9957f,.63,true)
    windowBay(f,-1.47,.96,1.12,1.44,0xb19c85,.38,true)
@@ -194,6 +276,10 @@ export function huertasMayorFront(i,j,f,L,H,a,b,tile){
    box(-1.77,5.01,1.13,.207,.094,.487,0x99978c)
    box(-1.77,4.956,1.13,.174,.027,.337,0xf1ead2)
   }
+ }else if(i===118)placetaOpposite(f,j,L,H,a,b)
+ else if(i===119){
+  baseboard(f,L,a,b,.779,0xc5ac91,'rock')
+  door(f,0,1.61,2.11,0x925432)
  }else if(i===143){
   baseboard(f,L,a,b,.734,0xc6b79c,'stone')
   // El brazo de la luminaria sale de la fachada junto al portón.
