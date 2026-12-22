@@ -8,7 +8,10 @@ import {advanceStance,lowered,stanceSpeed} from './stance.js'
 export function toggleStance(p,type,occupied,roam=false){
  if(p.dead||p.vehicle||p.vault||p.jump||p.vy)return
  if(type!=='crouch'&&type!=='prone')return
- const target=p.stance===type?'stand':type
+ // El toque corto levanta desde ambas posturas. Mantener el botón
+ // vuelve a pedir la posición tumbada, incluso si ya estaba en el suelo.
+ const target=type==='prone'?'prone':p.stance==='stand'?'crouch':'stand'
+ if(target===p.stance)return
  if(target==='prone'&&!proneRoom(p,p.x,p.z,occupied,roam))return 'Necesitas espacio detrás para tumbarte'
  p.stance=target
 }

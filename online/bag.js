@@ -1,6 +1,6 @@
 import {silhouettes} from './weaponPaths.js'
 import {skinIcon} from './skinIcon.js'
-import {ITEMS,CAPACITY,rate} from '../shared/catalog.js'
+import {ITEMS,CAPACITY,pickupPlan,rate} from '../shared/catalog.js'
 
 const icons={
  pack:'<path d="M9 5V3h6v2M5 10c0-7 14-7 14 0v11H5zM8 21v-7h8v7M8 10h8M3 13v6m18-6v6"/>',
@@ -179,16 +179,21 @@ export function createBag(root,dispatch,close){
   if(pickup){
    const def=ITEMS[pickup.item]
    const count=pickup.count||1
-   const swap=def.type==='weapon'&&carried>=2
-   const amount=Math.max(0,Math.min(count,Math.floor((CAPACITY-load+.0001)/def.weight)))
+   const {amount,replaced}=pickupPlan(me,pickup,load)
+   const old=replaced&&ITEMS[replaced.id].name
    const pick=foot.querySelector('[data-action="pickup"]')
-   const disabled=swap||!amount
-   const label='Recoger '+(amount&&amount<count?amount+' × ':'')+def.name
-   if(pick.getAttribute('aria-label')!==label)pick.setAttribute('aria-label',label)
+   const partial=amount>0&&amount<count
+   const label=old?'Cambiar '+old+' por '+def.name:'Recoger '+(partial?amount+' × ':'')+def.name
+   if(pick.getAttribute('aria-label')!==label){
+    pick.setAttribute('aria-label',label)
+    pick.title=label
+   }
+   const disabled=!amount
    if(pick.disabled!==disabled)pick.disabled=disabled
-   set(pick,amount>0&&amount<count?'Recoger '+amount:'Recoger')
+   set(pick,old?'Cambiar':partial?'Recoger '+amount:'Recoger')
    set(foot.querySelector('.bg-count'),count>1?'×'+count:'')
-   set(foot.querySelector('small'),swap?'Suelta un arma para liberar un hueco.':amount?'En el suelo · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
+   const info=old?'Dejas «'+old+'»':'En el suelo'
+   set(foot.querySelector('small'),amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
   }
  }
  return {paint}

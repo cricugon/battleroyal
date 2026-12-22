@@ -116,6 +116,7 @@ async function game(){
   message(hidden?(controls.clicking?'Arma guardada':'Arma guardada · H para sacar'):'Arma equipada')
  }
  function clear(){
+ stance.cancel()
  keys.clear();trigger=padTrigger=ads=false;pointer.reset();controls.reset();jx=jy=0;by('joystick').firstElementChild.style.transform=''
  dash.release()
  }
@@ -246,7 +247,7 @@ async function game(){
  if(k==='KeyV'){volume();return}
  if(k==='KeyF'){full();return}
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey){
-  if(k==='KeyX'||k==='KeyZ')return changeStance(k==='KeyX'?'crouch':'prone')
+  if(k==='KeyX')return stance.press('keyboard')
   if(k==='KeyI')return openWeapons()
   if((running||mode==='armory')&&/^Digit[1-6]$/.test(k))return selectWeapon(Number(k.at(-1))-1)
  }
@@ -264,7 +265,10 @@ async function game(){
   if(!running||e.ctrlKey||!e.deltaY)return
   cycleWeapon(Math.sign(e.deltaY))
  })
- document.addEventListener('keyup',e=>keys.delete(e.code))
+ document.addEventListener('keyup',e=>{
+  if(e.code==='KeyX')stance.release('keyboard')
+  keys.delete(e.code)
+ })
  const pointer=bindLookControls(sceneCanvas,{
   touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!driving&&!p.vault,
   look,message,resume:play,pause:()=>overlay('pausemenu'),
@@ -292,7 +296,7 @@ async function game(){
    if(action==='fullscreen')return full()
    if(action==='car')return toggleCar()
    if(driving)return
-   if(action==='crouch'||action==='prone')return changeStance(action)
+   if(action==='crouch')return stance.press('gamepad')
    if(action==='jump')return jump()
    if(action==='reload')return refill()
    if(action==='holster')return holster()
@@ -300,7 +304,10 @@ async function game(){
    if(/^slot[1-6]$/.test(action))return selectWeapon(Number(action.at(-1))-1)
    if(action==='fire'&&!hidden&&!p.vault){padTrigger=true;shoot()}
   },
-  release(action){if(action==='fire')padTrigger=false},
+  release(action,cancelled){
+   if(action==='crouch')stance.release('gamepad',cancelled)
+   if(action==='fire')padTrigger=false
+  },
   disconnect(){
    if(!running)return
    overlay('pausemenu')
@@ -320,7 +327,7 @@ async function game(){
  by('trigger').onlostpointercapture=()=>{trigger=false}
  by('zoom').onclick=()=>ads=!ads;by('reload').onclick=()=>refill()
  by('jump').onclick=jump
- const showStance=stanceControls(changeStance)
+ const stance=stanceControls(changeStance,()=>running&&!respawn&&!driving&&!p.vault)
  const forward=new T.Vector3(),probe=new T.Vector3()
  const debris=Array.from({length:18},()=>{
  let m=new T.Mesh(new T.BoxGeometry(.046,.046,.046),new T.MeshBasicMaterial({color:0xf7cd80}));m.visible=false;m.velocity=new T.Vector3();scene.add(m);return m
@@ -474,7 +481,7 @@ async function game(){
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
- showStance(respawn?'stand':p.stance)
+ stance.show(respawn?'stand':p.stance)
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents)
  dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p))
  const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault

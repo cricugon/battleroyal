@@ -62,8 +62,10 @@
 </div>
 <div id="pad"><div id="joystick"><span></span></div><button id="trigger" aria-label="Disparar">◎</button><button id="zoom" aria-label="Apuntar">＋</button><button id="reload" aria-label="Recargar">R</button>
  <button id="jump" aria-label="Saltar, trepar o levantarse">↑</button><button id="swap" aria-label="Cambiar arma">⇄</button>
- <button id="crouch" class="stanceKey" aria-label="Agacharse" aria-pressed="false"><svg aria-hidden="true"><use href="#crouchIcon"/></svg></button>
- <button id="prone" class="stanceKey" aria-label="Tumbarse" aria-pressed="false"><svg aria-hidden="true"><use href="#proneIcon"/></svg></button>
+ <button id="crouch" class="padAction" aria-keyshortcuts="X" aria-label="Agacharse. Mantén pulsado para tumbarte" aria-pressed="false"><svg aria-hidden="true"><use href="#crouchIcon"/></svg></button>
+ <button id="equipArmor" class="padAction" aria-keyshortcuts="G" aria-label="Equipar el mejor blindaje">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 5 9 8 11 3-2 8-6 8-11V5Z"/><path d="m8 12 4-2 4 2"/><path class="extra" d="m8 8 4-2 4 2"/></svg>
+ </button>
 </div>
 <div class="overlay" id="bag" hidden></div>
 <div class="overlay" id="lost" hidden><section class="panel"><div class="tag">PARTIDA EN LÍNEA</div><h2 id="lostTitle">Reconectando…</h2><p id="lostText">Intentando recuperar la conexión.</p><button class="primary" id="return">Volver al inicio</button></section></div>
@@ -90,12 +92,12 @@
  <div id="keylist">
  <div><kbd>W A S D</kbd> Moverse</div><div><kbd>Mayús</kbd> Correr</div>
  <div><kbd>Ratón</kbd> Mirar</div><div><kbd>Espacio</kbd> Saltar o trepar</div>
- <div><kbd>X</kbd> Agacharse</div><div><kbd>Z</kbd> Tumbarse</div>
- <small class="standHint">Para levantarte, pulsa de nuevo el mismo control o el de salto.</small>
+ <div><kbd>X</kbd> Agacharse o levantarse</div><div><kbd>G</kbd> Equipar mejor blindaje</div>
+ <small class="standHint">Mantén pulsada la X o la silueta para tumbarte. Toca de nuevo para levantarte.</small>
  <div><kbd>Clic izq.</kbd> Disparar</div><div><kbd>Clic der.</kbd> Apuntar</div>
  <div><kbd>R</kbd> Recargar</div><div><kbd>H</kbd> Guardar arma</div>
  <div><kbd>C</kbd> Subir o bajar del coche</div><div><kbd>Espacio</kbd> Frenar al conducir</div>
- <div><kbd>E</kbd> Recoger</div><div><kbd>I</kbd> Inventario</div>
+ <div><kbd>E</kbd> Recoger o intercambiar</div><div><kbd>I</kbd> Inventario</div>
  <div><kbd>1 / 2</kbd> Cambiar arma</div><div><kbd>Q</kbd> Usar cura</div>
  <div><kbd>M</kbd> Mapa</div><div><kbd>Tab</kbd> Jugadores y perfiles</div>
  <div><kbd>F</kbd> Pantalla completa</div><div><kbd>Esc</kbd> Menú</div>

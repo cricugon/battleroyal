@@ -102,14 +102,15 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Acción | Control |
 |---|---|
 | Moverse, correr y saltar | W A S D, Mayús y Espacio |
-| Agacharte a media altura o tumbarte | X para agacharte, Z para tumbarte |
-| Volver a ponerte de pie | Repite el mismo control o pulsa Espacio |
+| Agacharte o levantarte | Toque corto en X o en la silueta. También puedes levantarte con Espacio |
+| Tumbarte | Mantén X o la silueta durante 0,4 segundos |
 | Subir al coche o bajar cuando esté parado | C o botones Conducir y Bajar |
 | Acelerar, girar y dar marcha atrás | W A S D, flechas o palanca táctil |
 | Frenar al conducir | Espacio o botón Frenar |
 | Mirar, disparar y apuntar | Ratón, botón izquierdo y botón derecho |
-| Recoger el objeto próximo | E |
+| Recoger un objeto o cambiar el arma en mano | E o botón de recogida |
 | Inventario, equipar protección y soltar objetos | I |
+| Equipar el mejor blindaje de la mochila | G o botón del escudo |
 | Usar una cura | Q |
 | Cambiar arma, recargar y guardar o sacar el arma | 1 o 2 en línea, 1–6 en individual, R y H |
 | Mapa | M |
@@ -119,7 +120,7 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 
 Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa la palanca táctil izquierda para caminar, desliza el dedo para mirar y pulsa los botones de acción.
 
-**Posturas.** En los tres modos, pulsa **X** para agacharte o **Z** para tumbarte. En pantalla táctil, toca la silueta correspondiente. Puedes pasar de una postura a la otra, moverte despacio, apuntar, disparar y recargar. Para correr o trepar, levántate primero con el mismo botón o con el de salto. Para tumbarte, deja espacio detrás de ti. Si giras y las piernas chocan con una pared, te quedas agachado.
+**Posturas.** En los tres modos, pulsa **X** o toca la silueta para agacharte. Mantén el mismo botón durante **0,4 segundos** para tumbarte, tanto de pie como agachado. Un toque corto te vuelve a poner de pie desde cualquiera de las dos posturas. Puedes moverte despacio, apuntar, disparar y recargar. Para correr o trepar, levántate primero. Para tumbarte, deja espacio detrás de ti. Si giras y las piernas chocan con una pared, te quedas agachado.
 
 **Ratón en tablet.** Mueve el ratón para mirar, apunta con el botón derecho y dispara con el izquierdo. Si tiembla la cámara, ve a **Pausa → Calibrar ratón**. Sin pulsar botones, mueve el ratón hacia la derecha y luego hacia la izquierda siguiendo las indicaciones. El juego guarda la opción en ese navegador. También puedes elegir **Automático** para volver al ajuste original o **Solo al pulsar** para ignorar los movimientos sin botón.
 
@@ -155,9 +156,10 @@ En ambos modos en línea verás quién eliminó a quién debajo del contador de 
 
 En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minimapa) muestran la posición de los rivales vivos y conectados cada 5 segundos. En **Duelo por equipos** este barrido requiere un UAV aliado. El punto rojo queda fijo donde estaba cada jugador en el momento del barrido y se desvanece en 2 segundos. En ambos modos, un rombo naranja con ondas marca el origen de un disparo enemigo en cuanto ocurre y dura 2 segundos desde el último tiro. Las flechas del borde del minimapa indican la dirección de los rivales y disparos que quedan fuera de su alcance.
 
-- Caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.
+- En los dos modos en línea caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.
+- Si ya tienes dos armas, pulsa **E** o toca **Cambiar** para dejar la que llevas en la mano y recoger la del suelo. Si la tienes guardada, se cambia la seleccionada. Cada arma conserva su cargador. La otra arma y las reservas se quedan contigo. El límite de peso se comprueba descontando el arma que sueltas.
 - La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
-- El chaleco absorbe hasta 55 puntos de daño en el torso y el blindaje reforzado hasta 80. Cada impacto descuenta solo la protección utilizada. Los vendajes curan 30 y el botiquín restablece la salud completa.
+- Pulsa **G** o toca el **escudo** para equipar el mejor blindaje de la mochila. Se usa el reforzado (80 puntos) antes que el chaleco (55) y solo si mejora la protección que te queda. Cada impacto en el torso descuenta solo la protección utilizada. Los vendajes curan 30 y el botiquín restablece la salud completa.
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
 - La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
 - Al perder la conexión, se reserva la plaza durante 25 segundos. En la sala pública el personaje permanece en el mapa y puede recibir daño durante ese tiempo. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
@@ -173,7 +175,8 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 | Moverse, mirar y correr | Palanca izquierda, palanca derecha y L3 |
 | Apuntar y disparar | L2 y R2. La alternativa usa L1 y R1 |
 | Saltar o trepar, recargar y cambiar de arma | Cruz, cuadrado y triángulo |
-| Agacharte y tumbarte | Asigna los dos botones en **Mando → A pie** |
+| Agacharte, levantarte o tumbarte | Asigna un botón en **Mando → A pie**. Mantenlo pulsado para tumbarte |
+| Equipar el mejor blindaje | Asigna **Equipar mejor blindaje** en **Mando → A pie** |
 | Recoger, arma anterior y guardar o sacar arma | L1, R1 y R3 |
 | Inventario, cura, UAV y bombardeo | Cruceta abajo, izquierda, arriba y derecha |
 | Subir o bajar del coche | Círculo |

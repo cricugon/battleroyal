@@ -39,7 +39,8 @@ export function gamepadState(settings,{press,release}){
   previous=null
   values={}
   waiting.clear()
-  for(const action of old)release(action)
+  // Un cambio de contexto cancela los gestos en curso.
+  for(const action of old)release(action,true)
  }
  function poll(pad,mode,screen=mode){
   const menu=mode==='menu'||mode==='pause'

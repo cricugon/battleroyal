@@ -32,7 +32,7 @@ import {advanceVault,vaultPose} from './shared/vault.js'
 import {landingHint} from './shared/ledges.js'
 import {moveStep} from './shared/physics.js'
 import {inBounds} from './shared/perimeter.js'
-import {ITEMS,REACH,distance,EYE_HEIGHT} from './shared/catalog.js'
+import {ITEMS,REACH,distance,EYE_HEIGHT,pickupPlan,bestArmor} from './shared/catalog.js'
 import {decodeAvatar} from './shared/avatar.js'
 
 const touch=touchDevice(),canvas=by('game')
@@ -87,9 +87,10 @@ export async function game(socket,duel,accountId){
   dispatch({type})
  }
  const jump=()=>moveAction('jump')
- const showStance=stanceControls(moveAction)
+ const stance=stanceControls(moveAction,()=>active()&&!me.vehicle&&!me.crossing)
  function clear(){
   const wasFiring=trigger||padTrigger
+  stance.cancel()
   keys.clear();trigger=padTrigger=ads=false;pointer.reset();controls.reset();jx=jy=0
   dash.release()
   by('joystick').firstElementChild.style.transform=''
@@ -179,6 +180,19 @@ export async function game(socket,duel,accountId){
   send(true)
  }
  function pickup(){if(near)dispatch({type:'pickup',id:near.id});else message('Acércate a un objeto')}
+ const armorButton=by('equipArmor')
+ function equipArmor(){
+  if(active()&&!me.vehicle)dispatch({type:'armor'})
+ }
+ function showArmor(){
+  const id=bestArmor(me.bag)
+  const ready=id&&ITEMS[id].value>me.armor
+  const label=ready?'Equipar '+ITEMS[id].name:id?'Ya tienes esa protección o una mejor':'Sin blindaje en la mochila'
+  if(armorButton.getAttribute('aria-label')===label)return
+  armorButton.setAttribute('aria-label',label)
+  armorButton.classList.toggle('ready',!!ready)
+  armorButton.classList.toggle('reinforced',ready&&id==='plate')
+ }
  function heal(){
   const item=me.bag.bandage&&(me.hp>=70||!me.bag.medkit)?'bandage':'medkit'
   if(me.bag[item])dispatch({type:'use',item})
@@ -212,6 +226,7 @@ export async function game(socket,duel,accountId){
  by('replaySkip').onclick=()=>stopReplay()
  by('audio').onclick=volume;by('fullscreen').onclick=full
  by('bagBtn').onclick=()=>show('bag');by('near').onclick=pickup
+ armorButton.onclick=equipArmor
  for(const e of document.querySelectorAll('#modal .close'))e.onclick=dismiss
  by('modal').onclick=e=>{if(e.target===by('modal'))dismiss()}
  if(touch)by('call').textContent='Toca para jugar'
@@ -257,7 +272,8 @@ export async function game(socket,duel,accountId){
   if(k==='KeyC')return toggleCar()
   keys.add(k)
   if(me.vehicle)return send()
-  if(k==='KeyX'||k==='KeyZ')return moveAction(k==='KeyX'?'crouch':'prone')
+  if(k==='KeyX')return stance.press('keyboard')
+  if(k==='KeyG')return equipArmor()
   if(k==='KeyE')pickup()
   if(k==='KeyQ')heal()
   if(k==='KeyH')return holster()
@@ -266,7 +282,10 @@ export async function game(socket,duel,accountId){
   if(k==='Digit1'||k==='Digit2')dispatch({type:'equip',slot:k==='Digit1'?0:1})
   send()
  })
- document.addEventListener('keyup',e=>{if(keys.delete(e.code))send()})
+ document.addEventListener('keyup',e=>{
+  if(e.code==='KeyX')stance.release('keyboard')
+  if(keys.delete(e.code))send()
+ })
  const controls=bindGamepad({
   context(){
    if(!loaded||!connected||!me||leaving||finished)return 'blocked'
@@ -301,7 +320,8 @@ export async function game(socket,duel,accountId){
    if(action==='car')return toggleCar()
    if(me.vehicle||me.crossing)return send()
    switch(action){
-    case 'crouch':case 'prone':return moveAction(action)
+    case 'crouch':return stance.press('gamepad')
+    case 'armor':return equipArmor()
     case 'jump':return jump()
     case 'fire':return shoot(true)
     case 'pickup':return pickup()
@@ -315,7 +335,8 @@ export async function game(socket,duel,accountId){
     default:send()
    }
   },
-  release(action){
+  release(action,cancelled){
+   if(action==='crouch')return stance.release('gamepad',cancelled)
    if(action==='fire'&&padTrigger){padTrigger=false;send(true)}
    else if(active()&&(action==='aim'||action==='run'||action==='brake'))send()
   },
@@ -370,7 +391,7 @@ export async function game(socket,duel,accountId){
    if(l.item==='coin')continue
    const d=distance(l,me)
    if(d>REACH||Math.abs(l.y-me.y+me.jump)>1.3)continue
-   const blocked=ITEMS[l.item].type==='weapon'&&me.weapons.every(Boolean)
+   const blocked=!pickupPlan(me,l,me.weight).amount
    const priority=d+(blocked?4:0)
    if(priority<score){score=priority;best=l}
   }
@@ -439,7 +460,9 @@ export async function game(socket,duel,accountId){
   const level=posture(me),target=stanceLevel(p.stance)
   if(newLife||me.dead||me.crossing||old?.vehicle!==me.vehicle)p.posture=level
   else p.posture=clamp(p.posture,Math.min(level,target),Math.max(level,target))
-  showStance(me.dead?'stand':p.stance)
+  stance.show(me.dead?'stand':p.stance)
+  showArmor()
+  if(me.crossing)stance.cancel()
   if(newLife||old?.vehicle!==me.vehicle){
    driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    dash.paint(driving,false)

@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
-import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
+import {ITEMS,bestArmor,pickupPlan,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {nextShotAt,shotDirection,addShotHit,traceShot,vehicleFallHit} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks,settleVault} from '../shared/vault.js'
@@ -341,19 +341,19 @@ export class Match{
   const dx=l.x-p.x,dy=l.y+.34-y,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
   if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'
-  const slot=p.weapons.indexOf(null)
-  if(gun&&slot<0)return this.notice(p,'Dos armas equipadas · Suelta una en el inventario')
-  const amount=Math.min(l.count,Math.floor((CAPACITY-load(p)+.0001)/item.weight))
+  const {slot,replaced,amount}=pickupPlan(p,l)
   if(amount<1)return this.notice(p,'Mochila llena · Abre el inventario')
-  if(gun){
-   p.weapons[slot]={id:l.item,mag:l.mag};p.slot=slot;p.holstered=false;p.reloadAt=0
-  }else p.bag[l.item]=(p.bag[l.item]||0)+amount
   if(l.base){
    // A partial pickup leaves the remainder available until collected.
    l.full??=l.count
    l.count-=amount
    if(!l.count)l.respawn=this.now+(gun?43000:30000)
   }else if((l.count-=amount)<=0)this.loot.delete(id)
+  if(gun){
+   // El lugar de la recogida ya es alcanzable, incluso en puentes y tejados.
+   if(replaced)this.addLoot(l,replaced.id,1,replaced.mag)
+   p.weapons[slot]={id:l.item,mag:l.mag};p.slot=slot;p.holstered=false;p.reloadAt=0
+  }else p.bag[l.item]=(p.bag[l.item]||0)+amount
   this.activity?.gear(p)
   this.version++;this.notice(p,item.name+(amount>1?' × '+amount:''))
  }
@@ -398,6 +398,11 @@ export class Match{
    case 'pickup':return this.take(p,v.id)
    case 'drop':return this.drop(p,v)
    case 'use':return this.use(p,v.item)
+   case 'armor':{
+    const item=bestArmor(p.bag)
+    if(!item)return this.notice(p,'No tienes blindaje en la mochila')
+    return this.use(p,item)
+   }
    case 'equip':
     if((v.slot===0||v.slot===1)&&p.weapons[v.slot]){
      p.slot=v.slot;p.holstered=false;p.reloadAt=0

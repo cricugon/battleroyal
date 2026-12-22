@@ -90,8 +90,10 @@ test('Los gatillos no estándar con reposo en un extremo recorren el intervalo c
  assert.equal(readInput(p,'b22',.16),0)
 })
 
-test('El mando permite asignar cada postura a pie sin repetir al mantener pulsado ni cambiar el coche',()=>{
- const {device,events,poll}=setup({bindings:{crouch:'b4',prone:'b5',pickup:'',prev:''}})
+test('El mando permite asignar la postura y el blindaje a pie sin repetir ni cambiar el coche',()=>{
+ assert.equal(preferences({bindings:{prone:'b5'}}).bindings.crouch,'b5')
+ assert.equal(preferences({bindings:{crouch:'b4',prone:'b5'}}).bindings.crouch,'b4')
+ const {device,events,poll}=setup({bindings:{crouch:'b4',armor:'b5',pickup:'',prev:''}})
  poll()
  for(const i of [4,5]){
   device.buttons[i].value=1
@@ -102,7 +104,7 @@ test('El mando permite asignar cada postura a pie sin repetir al mantener pulsad
  poll('car')
  device.buttons[4].value=device.buttons[5].value=1
  poll('car')
- assert.deepEqual(events,['+crouch','-crouch','+prone','-prone'])
+ assert.deepEqual(events,['+crouch','-crouch','+armor','-armor'])
 })
 
 test('La cámara respeta zona muerta, sensibilidad, zoom, tiempo e inversión',()=>{

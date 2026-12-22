@@ -1,4 +1,4 @@
-import {ITEMS,CAPACITY} from '../shared/catalog.js'
+import {ITEMS,CAPACITY,pickupPlan} from '../shared/catalog.js'
 import {itemIcon} from './bag.js'
 import {coinIcon} from './coinIcon.js'
 
@@ -157,10 +157,9 @@ export function createStatus(){
     icon.className='st-'+item.type
    }
    text(large,item.name+(near.count>1?' ×'+near.count:''))
-   const noSlot=item.type==='weapon'&&me.weapons.every(Boolean)
-   const full=CAPACITY-me.weight+.0001<item.weight
-   text(small,noSlot?'Sin huecos de arma':full?'Mochila llena':'Recoger')
-   take.classList.toggle('st-full',full||noSlot)
+   const plan=pickupPlan(me,near,me.weight)
+   text(small,!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
+   take.classList.toggle('st-full',!plan.amount)
   }
  }
  return {paint}

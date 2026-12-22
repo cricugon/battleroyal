@@ -112,8 +112,7 @@ body:not(.playing) #gun{pointer-events:none}
 </div>
 <div id="pad"><div id="joystick"><span></span></div><button id="trigger" aria-label="Disparar">◎</button><button id="zoom" aria-label="Apuntar">＋</button><button id="reload" aria-label="Recargar">R</button>
  <button id="jump" aria-label="Saltar, trepar o levantarse">↑</button>
- <button id="crouch" class="stanceKey" aria-label="Agacharse" aria-pressed="false"><svg aria-hidden="true"><use href="#crouchIcon"/></svg></button>
- <button id="prone" class="stanceKey" aria-label="Tumbarse" aria-pressed="false"><svg aria-hidden="true"><use href="#proneIcon"/></svg></button>
+ <button id="crouch" class="padAction" aria-keyshortcuts="X" aria-label="Agacharse. Mantén pulsado para tumbarte" aria-pressed="false"><svg aria-hidden="true"><use href="#crouchIcon"/></svg></button>
 </div>
 <div class="overlay" id="modal" hidden>
 <section class="panel" id="pausemenu">
@@ -121,8 +120,8 @@ body:not(.playing) #gun{pointer-events:none}
  <div id="keylist">
  <div><kbd>W A S D</kbd> Moverse</div><div><kbd>Mayús</kbd> Correr</div>
  <div><kbd>Ratón</kbd> Mirar</div><div><kbd>Espacio</kbd> Saltar o trepar</div>
- <div><kbd>X</kbd> Agacharse</div><div><kbd>Z</kbd> Tumbarse</div>
- <small class="standHint">Para levantarte, pulsa de nuevo el mismo control o el de salto.</small>
+ <div><kbd>X</kbd> Agacharse o levantarse</div><div><kbd>X</kbd> Mantener para tumbarse</div>
+ <small class="standHint">En pantalla táctil, mantén pulsada la silueta para tumbarte. Toca de nuevo para levantarte.</small>
  <div><kbd>Clic izq.</kbd> Disparar</div><div><kbd>Clic der.</kbd> Apuntar</div>
  <div><kbd>R</kbd> Recargar</div><div><kbd>H</kbd> Guardar arma</div>
  <div><kbd>I</kbd> Elegir arma</div><div><kbd>1–6</kbd> o rueda · Cambiar arma</div>

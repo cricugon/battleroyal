@@ -129,11 +129,14 @@ a{color:inherit}
 .playing #pad{display:block}#pad>*{position:absolute;background:#10161a77;border:2px solid #fff8;border-radius:50%;display:grid;place-items:center}
 #pad{--stick-bottom:16%;--stance-left:6%;--stance-bottom:calc(var(--stick-bottom) - 56px)}
 #joystick{left:6%;bottom:var(--stick-bottom);width:105px;height:105px}#joystick span{background:#fffd;border-radius:100%;width:42px;height:42px}
-#pad .stanceKey{left:var(--stance-left);bottom:var(--stance-bottom);width:46px;height:46px;background:#10161a99}
-#pad #prone{left:calc(var(--stance-left) + 56px)}
-#pad .stanceKey svg{width:30px;height:30px}
-#pad .stanceKey:active{transform:scale(.94)}
-#pad .stanceKey[aria-pressed=true]{color:var(--dark);background:var(--accent);border-color:#fff1b9;box-shadow:0 1px 5px #0006}
+#pad .padAction{left:var(--stance-left);bottom:var(--stance-bottom);width:46px;height:46px;background:#10161a99;touch-action:none;-webkit-touch-callout:none}
+#pad #equipArmor{left:calc(var(--stance-left) + 56px);color:#ffffffa8}
+#pad #equipArmor svg{width:26px;height:26px}
+#pad #equipArmor.ready{color:#bfe7ff;border-color:#8ed4ff;background:#0d3148d9}
+#equipArmor:not(.reinforced) .extra{display:none}
+#pad #crouch svg{width:30px;height:30px}
+#pad .padAction:active{transform:scale(.94)}
+#pad #crouch[aria-pressed=true]{color:var(--dark);background:var(--accent);border-color:#fff1b9;box-shadow:0 1px 5px #0006}
 #pad #trigger{right:7%;bottom:21%;width:76px;height:76px;font-size:49px}
 #pad #zoom,#pad #reload{right:calc(7% + 84px);bottom:calc(21% + 44px);width:41px;height:41px;font-size:20px}
 #pad #reload{bottom:calc(21% - 9px)}
@@ -203,15 +206,15 @@ a{color:inherit}
 @media(pointer:coarse) and (max-height:550px){
  #pad{--stance-left:4%;--stance-bottom:118px}
  #joystick{left:4%;bottom:16px;width:94px;height:94px}
- #pad .stanceKey{width:44px;height:44px}
- #pad #prone{left:calc(var(--stance-left) + 50px)}
+ #pad .padAction{width:44px;height:44px}
+ #pad #equipArmor{left:calc(var(--stance-left) + 50px)}
 }
 @media(pointer:coarse) and (max-height:364px){
  #pad{--stance-left:calc(4% + 101px);--stance-bottom:52px}
 }
 @media(pointer:coarse) and (max-height:450px) and (max-width:479px){
  #pad{--stance-left:calc(4% + 101px);--stance-bottom:16px}
- #pad #prone{left:var(--stance-left)}
+ #pad #equipArmor{left:var(--stance-left)}
  #pad #crouch{bottom:66px}
 }
 @media(pointer:coarse) and (max-height:500px){.playing #radar{width:70px}}

@@ -19,6 +19,23 @@ function setup(team){
 
 for(const team of [undefined,'blue']){
  const mode=team?'Duelo por equipos':'Todos contra todos'
+ test(mode+' · un toque levanta desde las dos posturas y mantener el botón no levanta',()=>{
+  const {p,act,step}=setup(team)
+  for(const start of ['crouch','prone']){
+   act(start)
+   step(16)
+   assert.equal(p.stance,start)
+   if(start==='prone'){
+    act('prone')
+    assert.equal(p.stance,'prone')
+   }
+   act('crouch')
+   step(16)
+   assert.equal(p.stance,'stand')
+   assert.equal(p.posture,0)
+  }
+ })
+
  test(mode+' · se puede cambiar de postura en movimiento, apuntar y volver a saltar',()=>{
   const {m,p,act,step,move}=setup(team)
   const floor=p.y
@@ -42,11 +59,8 @@ for(const team of [undefined,'blue']){
   step(12)
   assert.equal(m.publicState(p).aim,1)
   assert.ok(-p.vz>.5&&-p.vz<.55)
-  act('crouch')
-  step(8)
-  assert.equal(p.posture,1)
   act('jump')
-  step(8)
+  step(16)
   assert.equal(p.posture,0)
   assert.equal(p.vy,0)
   assert.equal(p.jump,0)
@@ -83,7 +97,7 @@ for(const team of [undefined,'blue']){
   assert.ok(b.dead)
   step(201)
   assert.ok(!b.dead&&b.stance==='stand'&&b.posture===0)
-  act('prone')
+  act('crouch')
   step(16)
   assert.equal(eyeHeight(p),1.62)
  })

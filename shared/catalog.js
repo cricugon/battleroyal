@@ -32,6 +32,21 @@ export function load(p){
  return Math.round((weapons+goods+protection)*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
+export function bestArmor(bag){
+ return bag.plate?'plate':bag.vest?'vest':null
+}
+// El HUD y el servidor calculan el peso tras liberar la ranura seleccionada.
+export function pickupPlan(p,loot,weight=load(p)){
+ const item=ITEMS[loot.item]
+ if(item.type==='weapon'){
+  const free=p.weapons.indexOf(null),slot=free<0?p.slot:free
+  const replaced=p.weapons[slot]
+  const total=weight+item.weight-(replaced?ITEMS[replaced.id].weight:0)
+  return {slot,replaced,amount:total<=CAPACITY+.0001?1:0}
+ }
+ const room=Math.floor((CAPACITY-weight+.0001)/item.weight)
+ return {slot:null,replaced:null,amount:Math.max(0,Math.min(loot.count??1,room))}
+}
 export function twoPerTeam(players){
  let red=0,blue=0
  for(const p of players){

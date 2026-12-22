@@ -4,8 +4,8 @@ export const groups={
  'A pie':{
   forward:'Avanzar',back:'Retroceder',left:'Izquierda',right:'Derecha',
   lookUp:'Mirar arriba',lookDown:'Mirar abajo',lookLeft:'Mirar a la izquierda',lookRight:'Mirar a la derecha',
-  run:'Correr',jump:'Saltar o trepar',crouch:'Agacharse',prone:'Tumbarse',
-  pickup:'Recoger',heal:'Usar cura',inventory:'Inventario',weather:'Cambiar el tiempo'
+  run:'Correr',jump:'Saltar o trepar',crouch:'Agacharse o tumbarse',
+  pickup:'Recoger',heal:'Usar cura',armor:'Equipar mejor blindaje',inventory:'Inventario',weather:'Cambiar el tiempo'
  },
  'Combate':{
   aim:'Apuntar',fire:'Disparar',reload:'Recargar',next:'Arma siguiente',prev:'Arma anterior',holster:'Guardar o sacar arma',
@@ -49,7 +49,9 @@ export const storageKey='robledo-gamepad-v1'
 export function preferences(data){
  const bindings=preset()
  for(const action of Object.keys(actions)){
-  const code=data?.bindings?.[action]
+  // Si solo se asignó el antiguo botón de tumbarse, conservarlo para ambos gestos.
+  let code=data?.bindings?.[action]
+  if(action==='crouch'&&!code&&data?.bindings?.prone)code=data.bindings.prone
   if(typeof code==='string'&&/^(?:b\d{1,3}|a\d{1,3}[-+<>]|)$/.test(code))bindings[action]=code
  }
  const number=(n,min,max,fallback)=>Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback
