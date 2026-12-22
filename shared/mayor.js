@@ -1,6 +1,31 @@
 // El árbol del portal ocupa el alcorque de Mayor, fuera de la calzada.
 export const estancoTree=[111.47,-795.8,1.34,0,1.307]
 
+// Solar cercado al otro lado de Zapateros, frente a la casa rosa (213).
+// La huella incluye el recinto completo, sin cubierta.
+export const solarPlaceta=123
+
+// Cotas de coronación en metros. Las dos calles tienen distinta pendiente.
+// Cada tramo comparte los extremos y las dos alturas con la prueba de rayos.
+export function tapiasPlaceta(pts){
+ const top=[32.01,33.13,33.46,33.31,33.4,33.42,33.51,33.68,33.08,33.01,31.89]
+ const walls=[]
+ for(const [j,a] of pts.entries()){
+  const k=(j+1)%pts.length,b=pts[k]
+  if(j===9){
+   // El paño reconstruido con bloques queda un poco más bajo que el revoco.
+   const cut=t=>a.map((v,i)=>v+(b[i]-v)*t)
+   const p=cut(.139),q=cut(.344)
+   walls.push([a,p,top[j],'esquina',32.84],[p,q,32.62,'bloques',32.48],
+    [q,b,32.59,'mayor',top[k]])
+  }else{
+   const part=j===7?'zapateros':j===8?'chaflan':j===10?'contenedores':'fondo'
+   walls.push([a,b,top[j],part,top[k]])
+  }
+ }
+ return walls
+}
+
 // Mayor 11, mirando hacia Zapateros. Del muro blanco al chaflán y al
 // extremo de la parcela. El bordillo es bajo y se puede cruzar a pie.
 export const kerb=[

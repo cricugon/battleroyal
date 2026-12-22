@@ -229,7 +229,7 @@ export function installObstacles({movement=true}={}){
     const H=i===13?ground(-42.1,-895.61)+7.04:e.eave
     const {walls,tiles,gables}=houseShell(i,house,H,e.peak)
     if(i===153)for(const p of panelesTerraza(house.pts,H))quad(...p.flat())
-    for(const [j,[a,b,height]] of walls.entries()){
+    for(const [j,[a,b,height,,endHeight=height]] of walls.entries()){
       if(i===153&&(j===0||j===4))continue // Dos frentes de la terraza abierta.
       if(i===152&&j===10)continue
       if(i===152&&j===11){
@@ -237,7 +237,7 @@ export function installObstacles({movement=true}={}){
         panel(x,z,...b,height,height)
         continue
       }
-      panel(...a,...b,height,height)
+      panel(...a,...b,height,endHeight)
     }
     for(const t of tiles)tri(...t.flat())
     if(gables)for(const p of gables)(p.length===3?tri:quad)(...p.flat())

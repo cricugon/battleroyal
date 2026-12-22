@@ -25,7 +25,9 @@ import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {zapaterosFront} from './esquinaZapateros.js'
 import {calleZapateros} from './calleZapateros.js'
 import {tejasZapateros} from './rejaZapateros.js'
-import {patioRosa} from './tapiaMayor.js'
+import {tapiaMayor} from './tapiaMayor.js'
+import {solarPlaceta} from './shared/mayor.js'
+import {casaRosaMayor} from './casaRosaMayor.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal,skipFinish} from './exteriors.js'
 import {hedge} from './foliage.js'
@@ -322,6 +324,13 @@ export function buildings(scene){
  if(i===28){for(let j=0;j<34;j++)rand();skipFinish(74);continue}
  // Solar entre la chapa y los corrales de Mayor, sin cambiar las casas siguientes.
  if(i===60){for(let j=0;j<162;j++)rand();skipFinish(187);continue}
+ if(i===solarPlaceta){
+  tapiaMayor(pts)
+  // Conservar los sorteos que consumía la vivienda, incluida la chimenea.
+  for(let n=0;n<351;n++)rand()
+  skipFinish(434)
+  continue
+ }
  if(i===12){buildChurch(h,lamp,scene);continue}
  let {soc,mat,paint,wall,wood,n:levels,H:height,tile}=housing(i,h)
  let hc=i===13,ind=h.type==='industrial'
@@ -360,7 +369,11 @@ export function buildings(scene){
  if(cruceFragua(i,j,f,L,H,a-y,b-y))continue
  if(calleZapateros(i,j,f,L,H,a-y,b-y,tile))continue
  if(zapaterosFront(i,j,f,L,H,a-y,b-y,tile))continue
- if(i===123&&patioRosa(j,f,L,H,a-y,b-y,part,tile))continue
+ if(i===213&&casaRosaMayor(j,f,L,H,a-y,b-y,tile)){
+  for(let n=0;n<(j===0?40:48);n++)rand()
+  skipFinish(j===0?50:71)
+  continue
+ }
  if(i===206){
   paint=j===1?0xf9eed7:j===2?0xd4c0a3:0xfffdf6
   wall=j===2?'old':'plaster'

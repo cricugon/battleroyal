@@ -379,7 +379,7 @@ test('La explanada de Mayor permite pasar del hormigón al solar y salir a Zapat
 })
 
 test('La placeta se ve desde ambos extremos y el mobiliario deja sitio para pasar',()=>{
- for(const name of ['placeta','mayor8','mayor11','zapateros']){
+ for(const name of ['placeta','mayor8','mayor11','zapateros','tapia-mayor']){
   const {x,z}=map.viewpoint(name,'frente')
   assert.ok(map.canMove({},x,z),name)
  }
@@ -387,11 +387,32 @@ test('La placeta se ve desde ambos extremos y el mobiliario deja sitio para pasa
  walk([[8,-933],[12,-936],[17.7,-939.98],[21.5,-941],[23,-938],[25,-936]])
 })
 
-test('La tapia de Mayor protege a pie de calle y el patio queda a cielo abierto',()=>{
+test('Mayor y Zapateros · la casa rosa tiene tejado y el solar de enfrente queda a cielo abierto',()=>{
+ for(const [x,z] of [[8,-919],[19,-907],[12,-902],[14,-912],[6,-898]]){
+  assert.ok(map.blocked(x,z))
+  assert.equal(map.rayLimit(x,map.ground(x,z)+.3,z,0,1,0,15),15)
+ }
+ for(const [x,z] of [[24,-899],[16,-894]]){
+  const techo=map.rayLimit(x,map.ground(x,z)+.3,z,0,1,0,15)
+  assert.ok(techo>5&&techo<8)
+ }
+ walk([[30.69,-906.05],[26.11,-904.74],[10.34,-897.04],[-8.34,-885.19]])
+})
+
+test('La tapia de Mayor, el chaflán y el lateral de Zapateros protegen hasta la coronación',()=>{
  const towardPatio=y=>map.rayLimit(9,y,-922,0,0,1,6)
  assert.ok(Math.abs(towardPatio(31.58)-1.95)<.02)
  assert.equal(towardPatio(32.68),6)
- assert.equal(map.rayLimit(8,33,-919,0,1,0,10),10)
+ for(const [x,z,X,Z] of [[.63,-894.54,21.6,-904.84],[21.6,-904.84,22.58,-906.57],[22.58,-906.57,6.99,-922.04]]){
+  const len=Math.hypot(X-x,Z-z),dx=(Z-z)/len,dz=(x-X)/len
+  for(const t of [.1,.25,.49,.65,.82]){
+   const u=x+(X-x)*t,v=z+(Z-z)*t,y=map.ground(u,v)
+   const across=h=>map.rayLimit(u-dx,y+h,v-dz,dx,0,dz,2)
+   assert.ok(map.blocked(u,v,.1))
+   assert.ok(Math.abs(across(1.7)-1)<.01)
+   assert.equal(across(3.13),2)
+  }
+ }
 })
 
 test('La terraza de Zapateros abre a dos calles y conserva pilar, antepecho y dintel',()=>{

@@ -4,7 +4,7 @@ import {cruz,plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {mapFences} from './shared/enclosures.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
-import {openPlot,concrete,kerb} from './shared/mayor.js'
+import {openPlot,concrete,kerb,solarPlaceta} from './shared/mayor.js'
 import lots from './geo/lots.json'
 import {parkOutline,parkPaths,barracksGarden,parkMeadow,ironFence,stoneWalls} from './shared/parqueCorreos.js'
 import {explanada} from './shared/fuenteCorreos.js'
@@ -135,6 +135,10 @@ export function streetMap(g,x,z,size){
  if(near(cruz.x,cruz.z))path(g,plinto,'#f5e4ce','#6e4533',.57)
  for(const [i,h] of builtPlots){
   if(!near(...h.ctr))continue
+  if(i===solarPlaceta){
+   path(g,h.pts,'#645f50','#a29b84',.63)
+   continue
+  }
   path(g,h.pts,landmarks.has(i)?'#839899':'#676e70','#343d43',.92)
  }
 }

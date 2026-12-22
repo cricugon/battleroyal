@@ -4,6 +4,7 @@ import {tejadoFragua} from './fraguaAlta.js'
 import {esquina} from './calvario.js'
 import {roofShell} from './tejadoZapateros.js'
 import {correosShell} from './tejadosCorreos.js'
+import {solarPlaceta,tapiasPlaceta} from './mayor.js'
 
 // Mayor, frente a la explanada de Zapateros. Los hastiales encalados
 // sobresalen de las cubiertas. Las alturas son cotas del mundo, estimadas
@@ -36,27 +37,9 @@ function partyWalls(i,walls,top){
  return gables
 }
 
-// En Mayor la cubierta de la casa rosa acaba en la fachada que mira al
-// patio. La tapia continúa hasta la esquina de los contenedores.
-function patioMayor(pts,walls,roof,top,lift){
- const cut=(i,j,t)=>pts[i].map((v,k)=>v+(pts[j][k]-v)*t)
- const back=cut(0,1,.622),front=cut(10,9,.48),low=32.29
- walls[0][0]=back
- walls[9][1]=front
- walls[10]=[pts[10],pts[0],low,'tapia']
- walls.push([pts[0],back,low,'tapia'],[front,pts[10],low,'tapia'],[front,back,top,'patio'])
- // Desplazar con el alero los dos extremos interiores de las limatesas.
- const point=([x,z,h])=>{
-  if(x===pts[0][0]&&z===pts[0][1])return lift([...back,0])
-  if(x===pts[10][0]&&z===pts[10][1])return lift([...front,0])
-  if((x===4.61&&z===-916.61)||(x===6.43&&z===-917.67))return lift([x+7.315,z+7.588,h])
-  return lift([x,z,h])
- }
- return {walls,tiles:roof.map(t=>t.map(point))}
-}
-
 // Wall heights and tiled surfaces are shared by the renderer and rayLimit.
 export function houseShell(i,{pts,roof},top,peak){
+ if(i===solarPlaceta)return {walls:tapiasPlaceta(pts),tiles:[]}
  if(i===206)return correosShell
  const rise=i===13?1:(peak-top)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
  const lift=([x,z,h])=>[x,top+h*rise,z]
@@ -93,7 +76,6 @@ export function houseShell(i,{pts,roof},top,peak){
   const [a,b,c,d]=pts.map(([x,z])=>[x,top,z])
   return {walls,tiles:[[a,b,c],[c,d,a]]}
  }
- if(i===123)return patioMayor(pts,walls,roof,top,lift)
  if(i===170||i===172)return bajos(i,pts,walls,roof,lift)
  if(i===174||i===178)return anexoZapateros(i,pts,walls,roof,lift)
  if(i===151||i===152)return {walls,tiles:roof.map(t=>t.map(lift)),gables:partyWalls(i,walls,top)}

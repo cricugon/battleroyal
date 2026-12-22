@@ -18,16 +18,6 @@ import {portadasIglesia} from './calleIglesia.js'
 import {tapiaFragua} from './fraguaAlta.js'
 const iron=0x323331
 function skins(){
- addTex('cinder',512,512,(g,w,h)=>{
-  const R=prng(98);grain(g,w,h,34,217)
-  for(let i=0;i<8;i++)for(let j=-1;j<4;j++){
-   let x=j*128+(i%2)*64,y=i*64
-   g.fillStyle='rgba(119,96,76,'+(.033+.146*R())+')';g.fillRect(x,y,128,64)
-   g.strokeStyle='#635950c1';g.lineWidth=2.3;g.strokeRect(x,y,128,64)
-   g.fillStyle='#fffa';g.fillRect(x,y+1.5,128,1.9)
-   for(let p=0;p<147;p++){g.fillStyle=R()<.7?'#46382b33':'#fffcf67d';g.fillRect(x+128*R(),y+64*R(),.7+1.2*R(),.9+R())}
-  }
- })
  addTex('wireMesh',512,512,(g,w,h)=>{
   g.clearRect(0,0,w,h)
   for(let col of ['#1f211fd9','#e4ede8']){

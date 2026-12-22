@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {AIR_RADIUS} from '../shared/streaks.js'
+import {solarPlaceta} from '../shared/mayor.js'
 import {blocked,clamp,ground,houses,inside,mix,prng} from '../world.js'
 import eaves from '../terrain/eaves.json'
 import {billboards,plumeMaterial} from '../plumes.js'
@@ -74,7 +75,7 @@ function impacts(strike){
   let surface=ground(X,Z)
   // A column rising from a roof should not be hidden inside the building.
   if(blocked(X,Z,0,true)){
-   const roof=eaves[houses.findIndex(h=>inside(X,Z,h.pts))]
+   const roof=eaves[houses.findIndex((h,i)=>i!==solarPlaceta&&inside(X,Z,h.pts))]
    if(roof)surface=max(surface,(roof.eave+roof.peak)*.5)
   }
   const y=surface-strike.y,impact=i*.038

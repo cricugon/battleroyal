@@ -11,13 +11,13 @@ import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
 import {at as n322,sections as barWalk} from './shared/barWalk.js'
 import {bank,abutmentGrass,junction,meadow,poolPath} from './shared/poolLane.js'
-import {openPlot,concrete} from './shared/mayor.js'
+import {openPlot,concrete,solarPlaceta} from './shared/mayor.js'
 import {era,solarFragua} from './shared/calvario.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
 import {laneCut} from './shared/tunnelPlan.js'
 import {libraryMask,forecourt} from './libraryGround.js'
-import {terrainY,meshHeight,reliefCell,roads,grounds,squares} from './world.js'
+import {terrainY,meshHeight,reliefCell,roads,grounds,squares,houses} from './world.js'
 import * as T from 'three';
 import fields from './terrain/fields.jpg'
 import {canvas,texture} from './geometry.js'
@@ -29,6 +29,9 @@ const barNuevo=[n322(-36,4.52),n322(3.9,4.52),[-2.27,-1060.6],[13.11,-1051.08],
 const shoulder=[n322(2.4,4.28),...barWalk.map(pair=>pair[0]),n322(90,8.35),n322(90,4.28)]
 // El asfalto llega a la curva de la acera de Mayor junto a la placeta.
 const mayorHuertas=[[.5,-945],[3.36,-944.86],[6.58,-936.81],[5.41,-936.41],[4.81,-934.21],[2,-934]]
+// El adoquín de la plaza llega al chaflán de la tapia, a ras de las puertas.
+const pasoZapateros=[[21.6,-904.84],[24.44,-901.92],[11.07,-894.79],
+ [4.64,-890.18],[-.39,-886.17],[-4.46,-882.72],[-9,-886],[-1.84,-893.18],[.63,-894.54]]
 // Zapateros carece de acera. Incluir los retranqueos de los portones.
 const calzadaZapateros=[
  [35.34,-913.12],[39.86,-928.64],[44.11,-936.76],[47.62,-941.08],[49.71,-940.26],
@@ -87,6 +90,7 @@ function scape(g,w,h){
  path(mayorCorreos,0,'#b80000')
  path(mayorHuertas,0,'#b80000')
  path(calzadaZapateros,0,'#b80000')
+ path(pasoZapateros,0,'#ff0000')
  path(explanada,0,'#b80000')
  path(forecourt,0,'#b80000')
  // La curva de Vera Cruz y la explanada de Bar Nuevo carecen de adoquín.
@@ -127,6 +131,7 @@ function parcels(g,w,h){
  path(mayorCorreos);g.fillStyle='#000';g.fill()
  path(mayorHuertas);g.fill()
  path(calzadaZapateros);g.fill()
+ path(pasoZapateros);g.fill()
  path(concrete);g.fillStyle=inks.concrete;g.fill()
  path(explanada);g.fill()
  path(forecourt);g.fill()
@@ -137,6 +142,7 @@ function parcels(g,w,h){
   [42.37,-858.49],[39.25,-858.77],[31.46,-865.53],[28.19,-862.24]])
  g.fill()
  path(openPlot);g.fillStyle=inks.grass;g.fill()
+ path(houses[solarPlaceta].pts);g.fill()
  path(meadow);g.fill()
  path(bank);g.fill()
  path(abutmentGrass);g.fill()

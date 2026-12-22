@@ -17,7 +17,8 @@ es.buildSync({...online,format:'esm',splitting:true,chunkNames:'relief/chunk-[ha
  entryPoints:{game:'main.js',avatarView:'online/avatarView.js'},outdir:out})
 es.buildSync({...online,external:['./game.js','./avatarView.js'],entryPoints:['online/lobby.js'],outfile:out+'lobby.js'})
 const {houses,roads}=JSON.parse(get('data.json'))
-const outlines=houses.filter((_,i)=>i!==60&&(i<379||i>385)&&i!==396&&i!==397).map(h=>h.pts)
+// Conservar el índice de cada parcela para distinguir los solares del caserío.
+const outlines=houses.map((h,i)=>i!==60&&(i<379||i>385)&&i!==396&&i!==397?h.pts:null)
 const review=es.buildSync({...client,entryPoints:['recorrido.js'],write:false,define:{OUTLINES:JSON.stringify(outlines),ROADS:JSON.stringify(roads.map(({name,type,pts})=>({name,type,pts})))}}).outputFiles[0].text
 fs.writeFileSync(out+'recorrido.html',get('recorrido.html').replace('MAP_SCRIPT',()=>review.replace(/<\/script/gi,'<\\/script')))
 const css=files=>[...files,'carHud.css','gamepad.css'].map(get).join('\n').replace('FONTBARLOW',font('barlow',600)).replace('FONTCOND',font('barlow-condensed',700)).replace('FONTHEAVY',font('barlow-condensed',800))

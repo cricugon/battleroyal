@@ -7,7 +7,7 @@ import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
 import streetTrees from './geo/streetTrees.json'
 import {gardenTrees} from './shared/tunnelPlan.js'
-import {openPlot,concrete,kerb,prunedTrees,estancoTree} from './shared/mayor.js'
+import {openPlot,concrete,kerb,prunedTrees,estancoTree,solarPlaceta} from './shared/mayor.js'
 import {barracksGarden,parkMeadow,parkOutline,parkPaths,stoneWalls,ironFence,parkTrees} from './shared/parqueCorreos.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {garden,railings,tableOutline} from './libraryGround.js'
@@ -20,7 +20,8 @@ import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
-const roads=ROADS,houses=[...OUTLINES,footprint,esquina]
+const roads=ROADS,outlines=OUTLINES,solar=outlines[solarPlaceta]
+const houses=[...outlines.filter(p=>p&&p!==solar),footprint,esquina]
 const {gardenOutline,lawns,trees:churchTrees}=gardenLayout(houses[12])
 const boundaries=mapFences(roads)
 const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees]
@@ -91,6 +92,8 @@ function draw(){
  for(const pts of [parkOutline,barracksGarden,parkMeadow])path(pts,'#99b58a')
  for(const pts of parkPaths)path(pts,'#e1bd9d')
  path(openPlot,'#b3b786')
+ path(solar,'#b3b786')
+ path([...solar,solar[0]],'#938571',.52)
  path(kerb,'#938571',.32)
  path(canopy,'#8895a4')
  g.fillStyle='#70b9bc';g.beginPath();g.arc(...eye,eyeRadius,0,Math.PI*2);g.fill()
