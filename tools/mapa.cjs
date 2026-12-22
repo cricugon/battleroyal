@@ -7,7 +7,8 @@ es.buildSync({
   export {installObstacles,canMove,moveStep,floorY,rayLimit} from './shared/physics.js'
   export {places,blocked,roads,ground,freePosition} from './world.js'
   export {locations,viewpoint} from './shared/views.js'
-  export {approach,passable} from './shared/tunnel.js'
+  export {approach,passable,stairways} from './shared/tunnel.js'
+  export {poolPath,serviceGate} from './shared/poolLane.js'
  `},platform:'node',bundle:true,format:'cjs',outfile
 })
 const world=require(outfile)

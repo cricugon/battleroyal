@@ -155,7 +155,7 @@ Puedes comparar los encuadres en `/recorrido.html#explanada/frente` y `/recorrid
 
 ### Del puente de la N-322 a Huertas por la calle Mayor
 
-En Individual, abre el mapa con **M** y elige **20 · Puente de la N-322**. En Todos contra todos y Duelo por equipos, el 20 señala la entrada del lado de la piscina. El paso inferior se recorre a pie. Las dos escaleras junto a la salida de Mayor comunican con la carretera.
+En Individual, abre el mapa con **M** y elige **20 · Puente de la N-322**. En Todos contra todos y Duelo por equipos, el 20 señala la entrada del lado de la piscina. El paso inferior se recorre a pie. Si miras hacia el túnel desde Mayor, a la izquierda verás la escalera de rejilla con barandilla azul. La de la derecha sube hacia Bar Nuevo por peldaños de hormigón entre muros de piedra.
 
 Para seguir la subida, abre [Recorrer Robledo](/recorrido.html#puente/frente) y pulsa **Siguiente**. Las alturas de la bóveda y las tapias y el ancho de los portones se han estimado a partir de las fotos del [puente](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589659,-2.4508822&heading=151.15) y la [subida](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7588104,-2.4505702&heading=92.58). El trazado del solar se ha contrastado con la [ortofoto del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-2.45075,38.7585,-2.45000,38.75900&WIDTH=1305&HEIGHT=1110&FORMAT=image/jpeg).
 
@@ -163,7 +163,7 @@ Para seguir la subida, abre [Recorrer Robledo](/recorrido.html#puente/frente) y 
 |---|---|
 | `/individual.html?vista=travesia` | Esquina de la casa salmón, murete bajo y entrada de Travesía Carretera hacia Huertas |
 | `/individual.html?vista=tapias` | Tapia del huerto y vuelta del muro blanco junto a las escaleras |
-| [Puente](/individual.html?vista=puente) y [talud](/individual.html?vista=aletas) | Arco de piedra, muros en pendiente, restos de pintura y doble guardarraíl |
+| [Puente](/individual.html?vista=puente) y [talud](/individual.html?vista=aletas) | La tapia blanca que viene de la plaza de toros se une en diagonal al muro de piedra del puente. El paseo de la piscina empieza dentro del recinto, en la cancela. |
 | [Bóveda](/individual.html?vista=boveda) | Paso interior desde la piscina hacia el pueblo |
 | [Vuelta hacia la piscina](/individual.html?vista=paso) | Salida entre las escaleras y zócalo de mampostería |
 | [Subida](/individual.html?vista=subida) y [portón](/individual.html?vista=porton-mayor) | Garaje verde bajo la terraza, árbol podado y portón de madera entre faroles |

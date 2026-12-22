@@ -1,8 +1,8 @@
 import fences from '../geo/fences.json'
-import {uv,pt} from './tunnelPlan.js'
+import {uv,pt,poolEnd,laneEdge} from './tunnelPlan.js'
 
 // Las dos hojas se apoyan a la misma cota, aunque el paseo interior baje.
-const [[x1,z1],[x2,z2]]=fences[260].pts
+const [[x1,z1],[x2,z2]]=fences.find(q=>q.poolGate).pts
 const span=Math.hypot(x2-x1,z2-z1)
 export const serviceGate={x:(x1+x2)/2,z:(z1+z2)/2,dx:(x2-x1)/span,dz:(z2-z1)/span,span}
 
@@ -53,6 +53,13 @@ export function poolLaneY(x,z,y){
   const bank=high+(20.74-high)*clamp((-u-5.22)/5.94)
   y+=weight*(bank-y)
  }
+ // Explanada al salir de la bóveda. Enrasar el cruce hasta las curvas de
+ // las tapias para que el terraplén no invada la calle hacia el ferial.
+ if(v>9&&v<19&&Math.abs(s)<10){
+  const [u,w]=uv(x,z)
+  const t=blend(Math.min((poolEnd+2-u)/1.4,(u+18)/2,(9-Math.abs(w))/2.7))
+  y+=t*(20.62-.013*(u-poolEnd)-.002*w-y)
+ }
  return y
 }
 
@@ -83,20 +90,31 @@ export const bank=[
 ]
 // La hierba llega hasta las albardillas. El recorte de la calzada
 // inferior separa ambos lados del terraplén.
-export const abutmentGrass=[[-5.86,-9],[-5.86,7],[-8.75,11],[-12.68,9],
- [-14.45,3.2],[-14,-5],[-11.8,-10]].map(([u,v])=>{
+function point(u,v){
  const [x,,z]=pt(u,0,v)
  return [x,z]
-})
+}
+// Los dos retornos siguen la tangente de la piedra y giran hacia la calle.
+// El centro del murete queda medio espesor detrás del borde de la calzada.
+const foot=s=>point(poolEnd+.04,laneEdge(poolEnd,s)+s*.13)
+const towardsPool=[foot(-1),[-77.38,-998.08],[-77.6,-998.32],
+ [-77.71,-998.56],[-77.73,-998.77],[-77.69,-998.96],bank[0]]
+const towardsFair=[foot(1),[-83.82,-989.18],[-84.4,-989.25],[-85.54,-989.26],
+ [-86.87,-989.12],[-88.8,-988.7],[-93.5,-986],[-97.8,-983.62]]
+export const abutmentGrass=[...towardsPool,point(-11.8,-10),point(-5.86,-9),
+ point(-5.86,7),point(-8.75,11),point(-12.68,9),...towardsFair.slice(0,4).reverse()]
+export const junction=[...towardsPool,[-81.9,-999.3],[-87.75,-992.1],...towardsFair.slice(0,5).reverse()]
 export const poolPath=[[serviceGate.x,serviceGate.z],[-88.67,-1001],[-94.38,-1006.65],[-101.2,-1012.8],[-107.45,-1019.62]]
 
 // El seto remata la esquina, dejando a la vista la malla que llega a la
 // cancela. Al otro lado de Mayor la tapia blanca gira camino del ferial.
+export const poolReturn={pts:towardsPool,type:'low',base:'white',height:.38,color:0xf8f7ed,curve:true}
+export const fairReturn={pts:towardsFair,type:'low',base:'white',height:1.23,color:0xfcfaf4,curve:true}
 export const poolFences=[
  {pts:[[-60.41,-1030.36],[-74.5,-1013.05]],type:'mesh',base:'white',baseHeight:.31,height:1.9,color:0x626959,hedge:5.7},
- {pts:[[-80.37,-997.07],bank[0]],type:'low',base:'white',height:.38,color:0xf8f7ed},
+ poolReturn,
  {pts:[bank[3],bank[4]],type:'low',base:'white',height:.34,color:0xf8f7ed},
- {pts:[[-82.2,-991.62],[-82.69,-989.82],[-85.11,-989.42],[-88.8,-988.7],[-93.5,-986],[-97.8,-983.62]],type:'low',base:'white',height:1.23,color:0xfcfaf4},
+ fairReturn,
  {pts:[[-97.8,-983.62],[-99.2,-982.88]],type:'gate',height:1.81,color:0x435047,grille:true},
  {pts:[[-99.2,-982.88],[-105.55,-979.72]],type:'low',base:'white',height:1.58,color:0xfcfaf4},
  {pts:[[-105.55,-979.72],[-108.55,-978.21]],type:'rail',height:1.7,baseHeight:1.06,baseColor:0xefe9d7,color:0x74452d}

@@ -172,6 +172,16 @@ function fence(a,b,q,seed){
  let skin=q.base==='brick'?'lightBrick':q.base==='white'||q.tapiaMayor?'plaster':q.base==='stone'||k==='stone'||k==='low'?'rock':q.blocks?'cinder':seed%4===0?'plaster':'old'
  let tile=skin==='lightBrick'?1.67:skin==='rock'?2.86:skin==='cinder'?1.66:3.34
  const count=q.lorca==='reja'?2:Math.ceil(len/(rail?2.36:mesh?2.871:1.648)),step=len/count
+ // Ingletes en las curvas de las tapias del puente. Ambas caras y la
+ // coronación comparten los vértices de la bisectriz, sin cortes a la vista.
+ function miter(p,side){
+  if(!q.curve)return 0
+  const next=q.pts[q.pts.indexOf(p)+side]
+  if(!next)return 0
+  const a=side*(next[0]-p[0]),b=side*(next[1]-p[1])
+  return (a*dz-b*dx)/(Math.hypot(a,b)+a*dx+b*dz)
+ }
+ const start=miter(a,-1),end=miter(b,1)
  if(q.hiedra)hiedraN322(f,len,base,q.hedge,q.pts.indexOf(a),R)
  else if(q.hedge){
   const clipped=q.hedge<3,n=Math.ceil(len/(clipped?1.18:1.83))
@@ -185,7 +195,7 @@ function fence(a,b,q,seed){
   const u=j*step-len*.5,v=u+step,A=base(u),B=base(v)
   const lA=A+low,lB=B+low
   const tA=A+h,tB=B+h
-  let pp=(a,y,s)=>pt(a,y,thick*s)
+  const pp=(a,y,s)=>pt(a+thick*s*(a===u&&!j?start:a===v&&j===count-1?end:0),y,thick*s)
   for(let s of [-1,1]){
    let U=u,V=v,F=A,G=B
    if(s===-1){U=v;V=u;F=B;G=A}
@@ -195,6 +205,7 @@ function fence(a,b,q,seed){
   }
   for(const t of [u,v]){
    if(t===u?j!==0:j!==count-1)continue
+   if(t===u?start:end)continue
    const bs=base(t),top=bs+(q.cap||q.screen?h:low)
    face([pp(t,bs-.134,1),pp(t,bs-.134,-1),pp(t,top,-1),pp(t,top,1)],backing)
   }

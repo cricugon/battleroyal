@@ -607,6 +607,49 @@ test('Al pulsar en los patios cerrados de la N-322 se llega a una vía transitab
  }
 })
 
+test('El paseo de la piscina empieza en su cancela y los bordillos quedan dentro del recinto',()=>{
+ const {x,z,dx,dz}=map.serviceGate
+ assert.ok(Math.hypot(x+85.805,z+998.785)<.01)
+ assert.deepEqual(map.poolPath[0],[x,z])
+ for(const [a,b] of map.poolPath.slice(1)){
+  // Distancia hacia dentro desde la línea de la verja. Un portón de
+  // Huertas llegó a generar un tramo de casi 100 m sobre la N-322.
+  const inside=(b-z)*dx-(a-x)*dz
+  assert.ok(inside>1&&inside<31)
+  assert.ok(Math.abs((a-x)*dx+(b-z)*dz)<5)
+ }
+})
+
+test('La tapia del ferial llega a la aleta sin cortar el giro delante del túnel',()=>{
+ const point=(u,v)=>{
+  const [x,,z]=pt(u,0,v)
+  return [x,z]
+ }
+ walk([point(-14,-4.5),point(-14,4.5)])
+ walk([[-87.73,-992.03],point(-15,3.8),point(-12,2.4),point(-8,0),point(8,0),[-61.15,-980.95],[-49.82,-977]])
+ for(let u=-16;u<=-10;u+=.1){
+  const [x,z]=point(u,0),p={x,z,tunnel:true}
+  const hit=h=>map.rayLimit(x,map.floorY(p)+h,z,-si,0,co,7)
+  const base=hit(.18)
+  assert.ok(base>4&&base<6.5)
+  assert.ok(Math.abs(hit(1.08)-base)<.02)
+  assert.equal(hit(1.4),7)
+  assert.ok(!map.canMove(p,...point(u,base)))
+ }
+})
+
+test('Hacia Bar Nuevo la contrahuella es maciza y en la escalera azul queda abierta',()=>{
+ for(const flight of map.stairways){
+  const {at,rise,span,len}=flight
+  const metal=at(len,0)[0]<-65
+  assert.equal(flight.metal,metal)
+  const [x,y,z]=at(span(0)-.25,0,rise(0)+.064)
+  const [X,,Z]=at(span(0),0),d=Math.hypot(X-x,Z-z)
+  const hit=map.rayLimit(x,y,z,(X-x)/d,0,(Z-z)/d,1)
+  assert.ok(Math.abs(hit-(metal?1:d))<.01)
+ }
+})
+
 test('La bajada enlaza la N-322 con el ferial, Viveros y el paso inferior de Mayor',()=>{
  walk(map.roads[24].pts)
  walk(map.roads[3].pts)

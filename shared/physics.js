@@ -7,6 +7,7 @@ import {fairWallObstacles} from './fairWall.js'
 import {fairObstacles} from './fair.js'
 import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
 import {approach,underfoot,passable,x0,z0,uv,road,soffit,halfSpan,tunnelPanels,stairHeight,inLane} from './tunnel.js'
+import {poolEnd} from './tunnelPlan.js'
 import {churchPanels,gardenPosts,lampPosts} from '../churchGround.js'
 import {houseShell} from './houseShell.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
@@ -184,7 +185,7 @@ export function installObstacles({movement=true}={}){
   quad(...stopRoof(meshHeight(...stop)).flat())
   for(const panel of cubiertaPorche())quad(...panel.flat())
   forecourtSteps(meshHeight,points=>quad(...points.flat()))
-  tunnelPanels(points=>quad(...points.flat()))
+  tunnelPanels(points=>(points.length===3?tri:quad)(...points.flat()))
   const garagePanel=points=>quad(...points.flat())
   parapets(garagePanel)
   for(const box of [counterTop,counterBody])boxPanels(counterPoint,box,garagePanel)
@@ -264,7 +265,7 @@ function buried(x,y,z){
   if(Math.abs(x-x0)<22&&Math.abs(z-z0)<22){
     const [u,v]=uv(x,z)
     if(stairHeight(u,v)!==null)return false // exact stair panels are indexed
-    if(inLane(u,v)&&u> -16&&u<19&&(Math.abs(u)>5.7||Math.abs(v)<halfSpan&&y<soffit(u,v)))
+    if(inLane(u,v)&&u>poolEnd&&u<19&&(Math.abs(u)>5.7||Math.abs(v)<halfSpan&&y<soffit(u,v)))
       return y<road(u,v)
     return y<meshHeight(x,z)-.022
   }

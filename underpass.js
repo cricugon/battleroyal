@@ -11,9 +11,18 @@ const steel=0xb3bcbe,blue=0x28468e
 const colors={
  road:0xaaa6a3,shaded:0xaaa6a3,vault:0xc2b7a4,white:0xf7f4e9,steel,fold:0x899295,
  lining:0xbb9a86,spandrel:0xd9c7af,wing:0xbeb9b0,
- walk:0xbdb5a8,tread:0x77809a,riser:0x334775,wall:0xfff0d7,cap:0xd9d3c7,
+ walk:0xbdb5a8,tread:0xc2bbaa,riser:0xa9a292,nosing:0xded7c6,
+ stairBase:0x423e38,steelLip:0x586783,wall:0xfff0d7,cap:0xd9d3c7,
  rubble:0xb6a189,lime:0xf9f4e9,shutter:0x375c4e
 }
+addTex('peldaño',128,128,(g,w,h)=>{
+ grain(g,w,h,34,180)
+ for(let i=0;i<w;i+=16)for(let j=0;j<h;j+=16){
+  g.fillStyle='#414959';g.fillRect(i,j,12,12)
+  g.fillStyle='#222a36';g.fillRect(i,j,12,5)
+  g.fillStyle='#f8fcff';g.fillRect(i,j+13,16,1)
+ }
+})
 addTex('terrazaMayor',512,512,(g,w,h)=>{
  const R=prng(16435),size=w/6
  grain(g,w,h,34,227)
@@ -43,7 +52,8 @@ addTex('sillares',512,512,(g,w,h)=>{
   }
  }
 })
-const skins={rubble:'rock',wall:'stone',shutter:'sheetMetal',road:'lane',shaded:'lane'}
+const skins={rubble:'rock',wall:'stone',shutter:'sheetMetal',road:'lane',shaded:'lane',
+ tread:'old',riser:'old',nosing:'old'}
 function bridgeStone(points,kind){
  const coords=[],light=[]
  for(const [x,y,z] of points){
@@ -65,6 +75,10 @@ function bridgeStone(points,kind){
 }
 function surface(points,kind){
  if(['wing','spandrel','lining','vault'].includes(kind))return bridgeStone(points,kind)
+ if(kind==='grating'){
+  const [,a,b]=points,depth=Math.hypot(a[0]-b[0],a[2]-b[2])/.32
+  return face(points,0xb6c1cb,'peldaño',[0,0,6,0,6,depth,0,depth])
+ }
  if(kind==='terrace')return face(points,0xdf9e79,'terrazaMayor',[0,0,2,0,2,2,0,2])
  const skin=skins[kind]||'plaster'
  const top=skin==='lane'||['tread','walk','cap'].includes(kind)
@@ -77,12 +91,16 @@ function surface(points,kind){
  if(kind==='shutter')return face(points,c,skin,[0,0,2,0,2,1,0,1])
  if(kind==='steel'||kind==='fold')return face(points,c)
  if(skin==='lane'){
-  const light=points.map(([x,,z])=>{
+  const corners=points.map(([x,,z])=>{
    const u=uv(x,z)[0]
-   return (.19+.81*clamp((Math.abs(u)-3.6)/3.5))*(1-.18*clamp((u-15)/4))
+   const light=(.19+.81*clamp((Math.abs(u)-3.6)/3.5))*(1-.18*clamp((u-15)/4))
+   // Recuperar el tono del asfalto de la explanada al salir de la sombra.
+   const t=clamp((-u-7)/5)
+   return tint(c,light).map((value,i)=>value*(1-t*[.21,.26,.33][i]))
   })
-  return face(points,shade(c,light),skin,coords)
+  return face(points,{corners},skin,coords)
  }
+ if(kind==='tread')return face(points,shade(c,[1,1,.69,.69]),skin,coords)
  face(points,kind==='rubble'?shade(c,[.54,.54,1,1]):c,skin,coords)
 }
 
@@ -170,7 +188,9 @@ function garage(){
  f.rod(u,y+.19,v,u,y+.105,v-.12,.054,0x60615d,9)
  for(const t of [.33,1.05])f.rod(u,y+t,v,u,y+t+.045,v,.064,0x454947,9)
 }
-function rails({at,height,knots,rim,len}){
+function rails({at,height,knots,rim,len,metal,rise}){
+ // Hacia Bar Nuevo solo queda la bionda de la N-322 sobre la mampostería.
+ if(!metal)return
  // Galvanised guard above the opening, behind the roadside beams.
  const railTop=(s,h)=>at(s,-1.07,rim(s,-1)+h)
  for(let i=0;i<4;i++){
@@ -182,8 +202,12 @@ function rails({at,height,knots,rim,len}){
  const rail=(a,b)=>tube(a,b,.026,.026,blue,6)
  for(const d of [-.88,.88]){
   const point=(s,h)=>at(s,d,height(s,d)+h)
+  for(const s of knots.slice(2,4)){
+   tube(at(s,d,rise(0)),point(s,-.079),.071,.071,blue,4)
+  }
   for(let j=1;j<knots.length;j++){
    const a=knots[j-1],b=knots[j],n=Math.ceil((b-a)/.19)
+   tube(point(a,-.08),point(b,-.08),.112,.112,blue,4)
    for(let k=1;k<n;k++){
     const s=a+(b-a)*k/n
     tube(point(s,-.075),point(s,1.02),.016,.016,blue,4)

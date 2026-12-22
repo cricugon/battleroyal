@@ -9,7 +9,7 @@ import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
-import {bank,abutmentGrass,meadow,poolPath} from './shared/poolLane.js'
+import {bank,abutmentGrass,junction,meadow,poolPath} from './shared/poolLane.js'
 import {openPlot,concrete} from './shared/mayor.js'
 import {era,solarFragua} from './shared/calvario.js'
 import {explanada} from './shared/fuenteCorreos.js'
@@ -86,6 +86,7 @@ function scape(g,w,h){
  // La curva de Vera Cruz está hormigonada hasta los portones.
  for(let q of squares)if(q!==squares[2]){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
  path(apron,0,'#b80000')
+ path(junction,0,'#b80000')
  path(poolPath,1.98,'#b80000')
  contact(g)
 }
@@ -129,6 +130,7 @@ function parcels(g,w,h){
  path(meadow);g.fill()
  path(bank);g.fill()
  path(abutmentGrass);g.fill()
+ path(junction);g.fillStyle='#000';g.fill()
  path(poolPath);g.lineWidth=1.98;g.strokeStyle=inks.concrete;g.stroke()
  path(apron);g.fillStyle='#000000';g.fill()
  path(roads[47].pts)
