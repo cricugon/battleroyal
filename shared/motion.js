@@ -1,6 +1,8 @@
 import {moveStep,floorY} from './physics.js'
 import {advanceVault} from './vault.js'
 import {nearSite,siteCeiling} from './obra.js'
+import {drum,soffit} from './balconZapateros.js'
+import {PLAYER_HEIGHT} from './catalog.js'
 
 // 12.5 m/s equivale a unos cinco metros de caída libre con esta gravedad.
 // Los saltos normales y el descenso por los tramos no son mortales.
@@ -13,7 +15,9 @@ export function advanceHeight(p,dt){
   const cap=siteCeiling(p.x,p.z,floor+p.jump)-floor
   if(jump>cap){jump=cap;p.vy=0}
  }
- if(p.tunnel&&jump>.39){jump=.39;p.vy=0}
+ // Si otro jugador ocupa el balcón, el salto en el sitio tiene techo.
+ const limit=p.deck===drum.top?soffit-drum.top-PLAYER_HEIGHT:p.tunnel?.39:Infinity
+ if(jump>limit){jump=limit;p.vy=0}
  const fatal=jump<=0&&falling&&p.vy<=-12.5
  p.jump=Math.max(0,jump)
  if(!p.jump)p.vy=0

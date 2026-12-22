@@ -4,6 +4,7 @@ import {fairBoundary} from '../shared/fairWall.js'
 import {kerb} from '../shared/mayor.js'
 import {platform,laneWall,room,rail} from '../shared/fair.js'
 import {containerSolids} from '../shared/containers.js'
+import {drum,drumX,drumZ} from '../shared/balconZapateros.js'
 import cubillico from '../geo/cubillico.json'
 import lamps from '../geo/streetLamps.json'
 import walks from '../geo/sidewalks.json'
@@ -47,6 +48,7 @@ export function contact(g){
  }
  for(const [x,z] of lamps)spot(x,z,.36,.53)
  for(const [x,z,r] of containerSolids())spot(x,z,r+.23,.49)
+ spot(drumX,drumZ,drum.r+.13,.53)
  for(const [x,z,r] of cubillico.circles)spot(x,z,r+.23,.44)
  g.restore()
 }

@@ -350,9 +350,22 @@ test('La terraza de Zapateros abre a dos calles y conserva pilar, antepecho y di
  for(const y of [33.5,36.4])assert.ok(Math.abs(across(32,y)-1.94)<.02)
 })
 
+test('Zapateros 13 · la tapa del bidón y el balcón coinciden con la geometría de los disparos',()=>{
+ const x=35.98767,z=-913.1884
+ assert.ok(map.blocked(x,z,.1))
+ assert.ok(Math.abs(map.rayLimit(x,32,z,0,-1,0,2)-.8)<.01)
+ assert.ok(Math.abs(map.rayLimit(x,32,z,0,1,0,2)-1.2)<.01)
+ // Dentro del balcón hay suelo, techo y línea de tiro sobre el peto.
+ const X=36.21633,Z=-914.11874
+ assert.ok(Math.abs(map.rayLimit(X,35,Z,0,-1,0,3)-1.59)<.01)
+ assert.ok(Math.abs(map.rayLimit(X,35,Z,0,1,0,3)-1.3)<.01)
+ assert.equal(map.rayLimit(X,35,Z,.8854,0,.4648,2),2)
+ assert.ok(map.rayLimit(X,33.8,Z,.8854,0,.4648,2)<1)
+})
+
 test('Zapateros se recorre en ambos sentidos y deja paso entre fachadas al salir de Mayor',()=>{
  walk(map.roads[14].pts)
- for(const name of ['zapateros15','zapateros19','zapaterosiglesia','zapateros2']){
+ for(const name of ['bidon','zapateros15','zapateros19','zapaterosiglesia','zapateros2']){
   const {x,z}=map.viewpoint(name)
   assert.deepEqual(map.freePosition(x,z),[x,z],name)
  }

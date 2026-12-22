@@ -143,6 +143,7 @@ Las dos vistas parten de las coordenadas y los rumbos de las capturas de febrero
 | [Mayor 11](/individual.html?vista=mayor11) | El tejado más bajo deja ver las medianeras blancas escalonadas junto al solar. Las alturas se han estimado a partir de las fotos de calle. |
 | [Explanada de Mayor y Zapateros](/individual.html?vista=explanada) | Desde Mayor 11 se puede cruzar el patio de hormigón, pasar el bordillo junto a los dos árboles jóvenes y salir a Zapateros por el solar. |
 | [Esquina de Zapateros](/individual.html?vista=zapateros) | La portada verde queda junto a la casa crema con una terraza que se abre a las dos calles. |
+| [Balcón de Zapateros 13](/individual.html?vista=bidon) | Junto al solar, salta al bidón azul y vuelve a saltar para subir al balcón de ladrillo. Para bajar, mira hacia la calle y salta. |
 | [Zapateros 15](/individual.html?vista=zapateros15) | Frente a la cochera con zócalo salmón se ven el portón alto de chapa y la casa de ventanas tapiadas. |
 | [Zapateros 19](/individual.html?vista=zapateros19) | La casa amarilla tiene un porche de cuatro columnas, un patio y dos cancelas de forja frente a la tapia de bloques. |
 | [Hacia el campanario](/individual.html?vista=zapaterosiglesia) | Tras la portada verde, las casas bajas y los corrales dejan ver la torre de la iglesia. |
@@ -203,7 +204,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 102 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 103 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

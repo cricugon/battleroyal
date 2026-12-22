@@ -11,6 +11,7 @@ import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress,gardenOutline,churchTrees} from './churchGround.js'
 import {gardenTrees,counterOutline} from './shared/tunnelPlan.js'
+import {drum,drumX,drumZ} from './shared/balconZapateros.js'
 import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
 import {makeRelief} from './terrain/relief.js'
@@ -82,6 +83,7 @@ function put(block,x,z,X,Z){
  }
 }
 export function solid(x,z,r){put({x,z,r},x-r,z-r,x+r,z+r)}
+solid(drumX,drumZ,drum.r)
 for(const [,h] of builtPlots){
  const a=h.pts.map(p=>p[0]),b=h.pts.map(p=>p[1]);put(h,Math.min(...a),Math.min(...b),Math.max(...a),Math.max(...b))
 }

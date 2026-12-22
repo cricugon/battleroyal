@@ -38,7 +38,7 @@ export function garageJump(p,from,occupied){
  const top=edge===0?terraceY+.87:counterY
  return {x:p.x+t*dx,z:p.z+t*dz,nx:dx/L,nz:dz/L,start:L*t,end:L*(1-t),
   from,to,top,yaw:p.yaw,turn:0,elapsed:0,duration:roof?.98:bar&&!down?1.06:.68,
-  garage:true,launch:p.deck??null,target}
+  climb:true,launch:p.deck??null,target}
 }
 
 export function landingHint(deck){

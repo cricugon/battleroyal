@@ -2,7 +2,8 @@ import {blocked,nearbyObstacles,meshHeight,mix,clamp} from '../world.js'
 import {PLAYER_HEIGHT,PLAYER_RADIUS,floorY} from './physics.js'
 import {passable,approach} from './tunnel.js'
 import {inBounds} from './perimeter.js'
-import {garageDeck,garageJump} from './garage.js'
+import {onLedge,ledgeJump,balconyPose} from './ledges.js'
+import {drumX,drumZ} from './balconZapateros.js'
 
 const reach=1.22,facing=Math.cos(35*Math.PI/180)
 const minLanding=.65,maxLanding=.85,sampleStep=.05
@@ -21,9 +22,11 @@ export function actorBlocks(actor,x,z,elevation=0){
 // The same nearby colliders are used for solo play and by the server.
 export function planVault(p,occupied){
  if(p.vault||p.dead||p.jump||p.vy)return
- // El garaje está dentro de la rampa del túnel. Es la única trepada
- // admitida allí y requiere dos pulsaciones, una por cada apoyo.
- if(p.tunnel||garageDeck(p.deck))return garageJump(p,floorY(p),occupied)
+ if(p.tunnel||onLedge(p.deck))return ledgeJump(p,floorY(p),occupied)
+ if(Math.abs(p.x-drumX)<1.4&&Math.abs(p.z-drumZ)<1.4){
+  const climb=ledgeJump(p,floorY(p),occupied)
+  if(climb)return climb
+ }
  if(p.pitch>1.1)return
  const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw)
  for(const wall of nearbyObstacles(p.x,p.z)||[]){
@@ -73,9 +76,14 @@ export function vaultPose(p){
 
 // Si se interrumpe el salto, conservar la altura del lado alcanzado.
 export function settleVault(p,land){
- const v=p.vault,d=land?v.end:-v.start
- p.x=v.x+v.nx*d;p.z=v.z+v.nz*d
- if(v.garage){
+ const v=p.vault
+ if(v.balcony){
+  p.x=land?v.endX:v.startX;p.z=land?v.endZ:v.startZ
+ }else{
+  const d=land?v.end:-v.start
+  p.x=v.x+v.nx*d;p.z=v.z+v.nz*d
+ }
+ if(v.climb){
   p.deck=land?v.target:v.launch
   p.tunnel=p.deck==null&&approach(p.x,p.z)
  }
@@ -91,9 +99,6 @@ function advanceGarage(p,v,t){
  p.x=v.x+v.nx*gap;p.z=v.z+v.nz*gap
  const high=v.top+.16
  p.y=rising?mix(v.from,high,1-(1-k)**2):mix(high,v.to,k*k)
- p.deck=Math.min(v.from,v.to)
- p.jump=p.y-p.deck
- if(t===1)settleVault(p,true)
 }
 
 // Advance in absolute time so the same motion survives frame drops and
@@ -102,9 +107,14 @@ export function advanceVault(p,dt){
  const v=p.vault
  v.elapsed=Math.min(v.duration,v.elapsed+dt)
  const t=v.elapsed/v.duration,s=smooth(t)
- if(v.garage){
+ if(v.climb){
   p.vx=p.vz=p.vy=0
-  return advanceGarage(p,v,t)
+  if(v.balcony)balconyPose(p,v,t)
+  else advanceGarage(p,v,t)
+  p.deck=Math.min(v.from,v.to)
+  p.jump=p.y-p.deck
+  if(t===1)settleVault(p,true)
+  return
  }
  const gap=Math.cos(Math.PI*t)*mix(v.start,v.end,s)
  p.x=v.x-v.nx*gap;p.z=v.z-v.nz*gap

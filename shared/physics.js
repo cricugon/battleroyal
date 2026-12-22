@@ -28,12 +28,14 @@ import {naveObstacles} from './naveCalvario.js'
 import {obstaculosEra} from './calvario.js'
 import {bancosFragua} from './fraguaAlta.js'
 import {nearSite,sitePanels,siteFloor} from './obra.js'
-import {garageDeck,onGarage,parapets,counterTop,counterBody,counterPoint,boxPanels} from './garage.js'
+import {parapets,counterTop,counterBody,counterPoint,boxPanels} from './garage.js'
+import {onLedge,withinLedge} from './ledges.js'
+import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balconZapateros.js'
 
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false){
-  if(garageDeck(p.deck))return onGarage(p.deck,x,z)
+  if(onLedge(p.deck))return withinLedge(p.deck,x,z)
   const bounds=roam?x>=-632&&x<=645&&z>=-1640&&z<=-288:inBounds(x,z,PLAYER_RADIUS)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
   return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,null,feet)
@@ -49,7 +51,7 @@ function stepTo(p,x,z,occupied,roam){
   if(!canMove(p,x,z,roam))return
   const elevated=p.deck!=null||p.jump>1.8
   if(!elevated&&occupied?.(x,z))return
-  if(!garageDeck(p.deck)&&(nearSite(x,z)||p.deck!=null)){
+  if(!onLedge(p.deck)&&(nearSite(x,z)||p.deck!=null)){
     const feet=floorY(p)+(p.jump||0),base=underfoot({},x,z)
     const support=siteFloor(x,z,feet,PLAYER_RADIUS)
     p.deck=support>base?support:null
@@ -67,7 +69,7 @@ export function moveStep(p,dx,dz,occupied,roam=false){
     const x=p.x+dx/n, z=p.z+dz/n
     if(dx)stepTo(p,x,p.z,occupied,roam)
     if(dz)stepTo(p,p.x,z,occupied,roam)
-    if(garageDeck(p.deck))p.tunnel=false
+    if(onLedge(p.deck))p.tunnel=false
     else if(approach(p.x,p.z))p.tunnel=true
     else if((p.x-x0)**2+(p.z-z0)**2>7.64**2)p.tunnel=false
   }
@@ -161,6 +163,11 @@ export function installObstacles({movement=true}={}){
   const garagePanel=points=>quad(...points.flat())
   parapets(garagePanel)
   for(const box of [counterTop,counterBody])boxPanels(counterPoint,box,garagePanel)
+  balconyPanels(points=>(points.length===3?tri:quad)(...points.flat()))
+  const {top,r}=drum
+  index({stamp:0,x:drumX,z:drumZ,r,top},drumX-r,drumZ-r,drumX+r,drumZ+r)
+  const rim=i=>[drumX+r*Math.cos(i*Math.PI/10),top,drumZ+r*Math.sin(i*Math.PI/10)]
+  for(let i=0;i<20;i++)tri(drumX,top,drumZ,...rim(i),...rim(i+1))
   churchPanels(points=>quad(...points.flat()),terrainY)
   sitePanels(quad)
   // The fairground shares its geometry with the client in world metres.
@@ -191,6 +198,12 @@ export function installObstacles({movement=true}={}){
     if(i===153)for(const p of panelesTerraza(house.pts,H))quad(...p.flat())
     for(const [j,[a,b,height]] of walls.entries()){
       if(i===153&&(j===0||j===4))continue // Dos frentes de la terraza abierta.
+      if(i===152&&j===10)continue
+      if(i===152&&j===11){
+        const [x,,z]=balconyPoint(join[0],height,join[1])
+        panel(x,z,...b,height,height)
+        continue
+      }
       panel(...a,...b,height,height)
     }
     for(const t of tiles)tri(...t.flat())

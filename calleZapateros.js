@@ -5,6 +5,7 @@ import {aperture,drain} from './correos.js'
 import {porcheZapateros} from './calleZapaterosPorche.js'
 import {zapaterosIglesia} from './zapaterosIglesia.js'
 import {zapaterosPortadas} from './zapaterosPortadas.js'
+import {balconZapateros,continuacion} from './balconZapateros.js'
 
 const cal=0xfcfaf4,hierro=0x342e2b
 export function farolaZapateros(x,z,dx,dz){
@@ -149,6 +150,18 @@ function almacen(f,L,H){
  lod(0)
 }
 function entrada(i,j,f,L,H,a,b,tile){
+ if(i===152&&j===10)return balconZapateros()
+ if(i===152&&j===11){
+  continuacion(f,L,H,a,b)
+  for(const u of [-1.34,2.48,5.62]){
+   const y=piso(f,u)
+   aperture(f,u,H-2.237,1.014,1.403,{shutter:0xbaaa92})
+   if(u===-1.34)aperture(f,u,y+.124,1.071,2.27,{door:true})
+   else reja(f,u,y+.918,1.042,1.257,true)
+  }
+  drain(f,L-.241,H)
+  return
+ }
  const patio=i===157||i===156&&j===5
  lod(5)
  wallSkin(f,a,b,H,L,patio?0xf5ebd6:cal,i===156?'old':'calFina',true)
@@ -172,13 +185,10 @@ function entrada(i,j,f,L,H,a,b,tile){
   return
  }
  baseboard(f,L,a,b,.507,0xbcb2a2,'old')
- if(i===152&&j===10)return
- const largo=i===152
- for(const u of largo?[-5.47,-1.34,2.48,5.62]:j===7?[-2.08,1.95]:[0]){
+ for(const u of j===7?[-2.08,1.95]:[0]){
   const y=piso(f,u)
-  aperture(f,u,H-2.237,1.014,1.403,{shutter:largo?0xbaaa92:0x998474})
-  if(largo&&u===-1.34)aperture(f,u,y+.124,1.071,2.27,{door:true})
-  else reja(f,u,y+.918,1.042,1.257,true)
+  aperture(f,u,H-2.237,1.014,1.403,{shutter:0x998474})
+  reja(f,u,y+.918,1.042,1.257,true)
  }
  if(j!==8)drain(f,L-.241,H)
 }

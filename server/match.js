@@ -351,7 +351,7 @@ export class Match{
       if(a===p||!a.connected||landingY!=null&&Math.abs(a.y-landingY)>1.75)continue
       if(actorBlocks(a,x,z))return true
      }
-     if(landingY!=null)return false // El tráfico circula sobre el puente.
+     if(landingY!=null)return false // Apoyos elevados y rampa bajo la carretera.
      return this.carAt(x,z)||this.traffic?.actors.some(a=>actorBlocks(a,x,z))
     })
     if(!vault){p.vy=4.62;break}

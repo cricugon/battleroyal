@@ -27,7 +27,7 @@ import {createEntities} from './online/entities.js'
 import {KillReplay,ReplayTransition} from './online/replay.js'
 import {integrate} from './shared/motion.js'
 import {advanceVault,vaultPose} from './shared/vault.js'
-import {landingHint} from './shared/garage.js'
+import {landingHint} from './shared/ledges.js'
 import {moveStep} from './shared/physics.js'
 import {inBounds} from './shared/perimeter.js'
 import {ITEMS,REACH,distance,EYE_HEIGHT} from './shared/catalog.js'
@@ -442,7 +442,7 @@ export async function game(socket,duel,accountId){
   }else if(old?.crossing&&!newLife){
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
-   if(old.crossing.garage&&!me.dead)tip(landingHint(p.deck))
+   if(old.crossing.climb&&!me.dead)tip(landingHint(p.deck))
   }
   p.weapon=me.weapon
   p.weaponSkin=me.weaponSkin

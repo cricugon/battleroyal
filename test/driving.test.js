@@ -29,6 +29,22 @@ function local(car,ahead,side=0){
 const distance=(a,b)=>dist(a.x,a.z,b.x,b.z)
 const huertasBay={x:18.8,z:-995.35}
 
+test('El bidón de Zapateros 13 deja libre el giro en ambos sentidos',()=>{
+ const {roads,createNetwork}=bundle.exports
+ const [x,z]=roads[14].pts[2]
+ const near=p=>dist(x,z,p.x,p.z)<.01
+ const legs=createNetwork(roads,blocked).edges.filter(e=>near(e.from)||near(e.to))
+ assert.equal(legs.length,4)
+ for(const e of legs){
+  assert.notEqual(e.drive,null)
+  const {x,z}=e.from,car={...createCars()[0],x,z,y:ground(x,z),yaw:Math.atan2(e.fx,e.fz),speed:4}
+  for(let i=0;i<60&&distance(car,e.from)<e.len;i++){
+   assert.ok(!drive(car,{forward:1,right:0},.025,[car]))
+  }
+  assert.ok(distance(car,e.from)>=e.len)
+ }
+})
+
 test('Los vehículos están aparcados en calles despejadas con las puertas accesibles',()=>{
  const cars=createCars(),[x,z]=places[0]
  assert.deepEqual(cars,createCars())
