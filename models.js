@@ -2,6 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {detailed} from './quality.js'
+import {lowPose} from './online/lowPose.js'
 import {vehiclesReady,setDriverFactory} from './vehicles.js'
 import full from './assets/people/pedestrians.glb'
 import lite from './assets/people/pedestrians-lite.glb'
@@ -198,7 +199,9 @@ export function makePerson(seed=0){
   lean+=(T.MathUtils.clamp(turn,-2.5,2.5)-lean)*(1-exp(-dt*8))
   const jog=max(smooth(speed,1.6,2.75),panic*smooth(speed,1.15,2.2))
   const dash=smooth(speed,2.95,5.25)
-  const stride=walk.length+(run.length+(fast.length-run.length)*dash-walk.length)*jog
+  const level=motion.player&&motion.vault==null?motion.posture||0:0
+  const normal=walk.length+(run.length+(fast.length-run.length)*dash-walk.length)*jog
+  const stride=level?T.MathUtils.lerp(normal,1.05-.36*max(level-1,0),Math.min(1,level)):normal
   if(fresh)step=fract(phase/(2*PI)+bias)
   else step=fract(step+delta/(stride*size))
   if(!fresh&&!fall&&!motion.player&&distance>(detailed?32:21)&&time-lastPose<(distance>58?.095:.054))return
@@ -233,7 +236,8 @@ export function makePerson(seed=0){
    L_Thigh.quaternion.premultiply(temp)
    R_Thigh.quaternion.premultiply(temp)
   }
-  if(vault!=null){
+  if(level)lowPose(byName,motion,size,step,moving)
+  else if(vault!=null){
    if(motion.grille)grillePose(byName,vault)
    else vaultPose(byName,motion)
   }
@@ -242,7 +246,13 @@ export function makePerson(seed=0){
    L_Calf.rotateX(.83*jump);R_Calf.rotateX(.7*jump)
    Spine.rotateX(.11*jump)
   }
-  if(fall){
+  if(fall&&level){
+   // Desde la rodilla o el suelo se vence hacia delante sobre los brazos.
+   Spine2.rotateX(.18*fall)
+   Neck.rotateX(.56*fall)
+   Head.rotateX(.67*fall)
+   Head.rotateY(.93*slump*fall)
+  }else if(fall){
    const brace=sin(fall*PI)
    Pelvis.position.y-=.13*brace
    Spine.rotateX(.4*brace)

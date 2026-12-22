@@ -135,6 +135,18 @@
 #keylist{gap:clamp(7px,1.5vh,16px) 7px;margin:clamp(14px,2.7vh,25px) 0}
 #status{max-width:76vw;text-align:center;white-space:normal}
 #hud:has(#enter:not([hidden])) #near{display:none}
+@media(min-width:851px) and (min-height:551px){
+ #stance{bottom:calc(var(--gap) + 10.6em)}
+}
+@media(max-width:600px){
+ #stance{left:var(--gap);bottom:calc(var(--gap) + 53px)}
+ #stance>span{font-size:11px;padding-block:0;border:none}
+ #stance svg{width:1.38em;height:1.38em}
+}
+@media(min-width:601px) and (max-width:730px) and (max-height:400px){
+ #hud:has(#near:not([hidden])) #stance>span{font-size:0;padding:2px}
+ #stance svg{width:22px;height:22px}
+}
 @media(max-width:850px),(max-height:550px){
  #enter,#tip{bottom:calc(var(--gap) + 10em)}
  #tip{font-size:11px;white-space:normal;text-align:center;width:max-content;max-width:67vw}
@@ -175,10 +187,12 @@
  #pad #reload{bottom:127px}
  #pad #jump,#pad #swap{bottom:223px;right:43px}
  #pad #swap{bottom:230px;right:106px}
- #joystick{bottom:132px}
+ #pad{--stick-bottom:132px}
+}
+@media(pointer:coarse) and (min-width:851px) and (min-height:551px){
+ #pad{--stick-bottom:calc(var(--gap) + clamp(68px,5.1vw + 8px,92px) + 56px)}
 }
 @media(pointer:coarse) and (max-height:550px){
- #joystick{left:4%;bottom:16px;width:94px;height:94px}
  #pad #trigger{bottom:26px;right:16px;width:71px;height:71px}
  #pad #zoom{right:93px;bottom:66px}
  #pad #reload{right:93px;bottom:14px}

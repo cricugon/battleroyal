@@ -1,4 +1,5 @@
-import {ITEMS,EYE_HEIGHT} from '../shared/catalog.js'
+import {ITEMS} from '../shared/catalog.js'
+import {eyeHeight,posture} from '../shared/stance.js'
 
 const windowMs=3000,rate=.68
 const mix=(a,b,t)=>a+(b-a)*t
@@ -46,6 +47,8 @@ function interpolate(a,b,t){
  if(!b||a.dead!==b.dead||a.vehicle!==b.vehicle||distance(a,b)>5)return {...a}
  const turn=b.yaw-a.yaw
  const pose={...a,x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),z:mix(a.z,b.z,t),
+  posture:mix(posture(a),posture(b),t),
+  backSlope:mix(a.backSlope||0,b.backSlope||0,t),
   yaw:a.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*t,
   pitch:mix(a.pitch,b.pitch,t),jump:mix(a.jump||0,b.jump||0,t)}
  if(a.vault!=null||b.vault!=null){
@@ -111,7 +114,7 @@ export class KillReplay{
    const dx=shot.endX-shot.x,dy=shot.endY-shot.y,dz=shot.endZ-shot.z
    if(Math.hypot(dx,dy,dz)<.01)return false
    // Match the exact aim and eye height even after a last-moment turn.
-   finalPose={x:shot.x,y:shot.y-EYE_HEIGHT,z:shot.z,weapon,weaponSkin:shot.weaponSkin,vault:null,gap:null,ledge:null,
+   finalPose={x:shot.x,y:shot.y-eyeHeight(shot),z:shot.z,posture:posture(shot),weapon,weaponSkin:shot.weaponSkin,vault:null,gap:null,ledge:null,
     yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}
   }
 
@@ -139,7 +142,8 @@ export class KillReplay{
    if(p.id===killer)return {...p,...finalPose,...(p.vault!=null&&{jump:0})}
    // A victim caught over a wall falls to one side on the live server.
    // Hold their last airborne pose until the hit instead of sliding to the ground.
-   if(p.id===me.id&&p.vault==null&&!p.vehicle)return {...p,x:target.x,y:target.y,z:target.z,jump:target.jump}
+   if(p.id===me.id&&p.vault==null&&!p.vehicle)return {...p,x:target.x,y:target.y,z:target.z,jump:target.jump,
+    posture:posture(target),backSlope:target.backSlope,yaw:target.yaw}
    return p
   })
   frames.push({at:end,players:final,extras:last.extras})

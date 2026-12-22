@@ -30,6 +30,7 @@ import {bancosFragua} from './fraguaAlta.js'
 import {nearSite,sitePanels,siteFloor} from './obra.js'
 import {parapets,counterTop,counterBody,counterPoint,boxPanels} from './garage.js'
 import {onLedge,withinLedge} from './ledges.js'
+import {proneLength} from './stance.js'
 import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balconZapateros.js'
 
 export const PLAYER_RADIUS=.328
@@ -45,12 +46,36 @@ export function floorY(p){
   return underfoot(p,p.x,p.z)
 }
 
+// La cabeza queda en el eje de la cámara. Comprobar el resto del
+// cuerpo impide sacar los pies por una pared o fuera de una terraza.
+export function proneRoom(p,x,z,occupied,roam=false){
+  const sx=Math.sin(p.yaw)*proneLength/4,sz=Math.cos(p.yaw)*proneLength/4
+  for(let i=1;i<=4;i++){
+    const u=x+i*sx,v=z+i*sz
+    if(!canMove(p,u,v,roam)||(!p.tunnel&&p.deck==null&&occupied?.(u,v)))return false
+  }
+  return true
+}
+
+// Pendiente en la dirección cabeza-pies. En Zapateros y en el túnel
+// hay que usar la superficie de apoyo, no el terreno que queda debajo.
+export function backSlope(p,floor){
+  if(!(p.posture>1)||p.jump)return 0
+  const x=p.x+Math.sin(p.yaw)*proneLength,z=p.z+Math.cos(p.yaw)*proneLength
+  const foot=nearSite(x,z)&&p.deck!=null
+    ?siteFloor(x,z,floor+.58,PLAYER_RADIUS)
+    :floorY({x,z,deck:p.deck,tunnel:p.tunnel})
+  const grade=(foot-floor)/proneLength
+  return Math.abs(grade)<.5?grade*(p.posture-1):0
+}
+
 // Both prediction and simulation slide along the same collision surfaces.
 // Splitting long frames prevents crossing thin fences and tunnel entrances.
 function stepTo(p,x,z,occupied,roam){
   if(!canMove(p,x,z,roam))return
   const elevated=p.deck!=null||p.jump>1.8
   if(!elevated&&occupied?.(x,z))return
+  if(p.stance==='prone'&&!proneRoom(p,x,z,occupied,roam))return
   if(!onLedge(p.deck)&&(nearSite(x,z)||p.deck!=null)){
     const feet=floorY(p)+(p.jump||0),base=underfoot({},x,z)
     const support=siteFloor(x,z,feet,PLAYER_RADIUS)

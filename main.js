@@ -26,6 +26,8 @@ import {openRoster} from './online/roster.js'
 import {createEntities} from './online/entities.js'
 import {KillReplay,ReplayTransition} from './online/replay.js'
 import {integrate} from './shared/motion.js'
+import {posture,stanceLevel,eyeHeight,lowered} from './shared/stance.js'
+import {stanceControls} from './stanceControls.js'
 import {advanceVault,vaultPose} from './shared/vault.js'
 import {landingHint} from './shared/ledges.js'
 import {moveStep} from './shared/physics.js'
@@ -57,7 +59,7 @@ export async function game(socket,duel,accountId){
   const y=controls.value(car?'accelerate':'forward')-controls.value(car?'reverse':'back')
   return {right:move?clamp(jx+x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),-1,1):0,
    forward:move?clamp(-jy+y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),-1,1):0,
-   yaw:p.vault?.yaw??p.yaw,pitch:p.pitch,run:move&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92||controls.down('run')),
+   yaw:p.vault?.yaw??p.yaw,pitch:p.pitch,run:move&&!lowered(p)&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92||controls.down('run')),
    aim:move&&(ads||controls.down('aim'))&&!!me.weapon,firing:move&&(trigger||padTrigger),
    ...(car&&{brake:!move||keys.has('Space')||dash.braking||controls.down('brake')})}
  }
@@ -76,12 +78,15 @@ export async function game(socket,duel,accountId){
   if(c)dispatch({type:'enter',id:c.id})
   else message('Acércate a un coche aparcado')
  }
- function jump(){
+ function moveAction(type){
   if(!active()||me.crossing||!socket.connected)return
-  // Keep the final camera turn ordered with the jump even on a busy socket.
-  socket.emit('input',input());lastSent=performance.now()
-  dispatch({type:'jump'})
+  // The server needs the current view direction to check space for
+  // the legs when lying down and to choose a landing when jumping.
+  send(true)
+  dispatch({type})
  }
+ const jump=()=>moveAction('jump')
+ const showStance=stanceControls(moveAction)
  function clear(){
   const wasFiring=trigger||padTrigger
   keys.clear();trigger=padTrigger=ads=false;pointer.reset();controls.reset();jx=jy=0
@@ -251,6 +256,7 @@ export async function game(socket,duel,accountId){
   if(k==='KeyC')return toggleCar()
   keys.add(k)
   if(me.vehicle)return send()
+  if(k==='KeyX'||k==='KeyZ')return moveAction(k==='KeyX'?'crouch':'prone')
   if(k==='KeyE')pickup()
   if(k==='KeyQ')heal()
   if(k==='KeyH')return holster()
@@ -294,6 +300,7 @@ export async function game(socket,duel,accountId){
    if(action==='car')return toggleCar()
    if(me.vehicle||me.crossing)return send()
    switch(action){
+    case 'crouch':case 'prone':return moveAction(action)
     case 'jump':return jump()
     case 'fire':return shoot(true)
     case 'pickup':return pickup()
@@ -421,6 +428,14 @@ export async function game(socket,duel,accountId){
   ui.radar.sync(data,received)
   if(!replay.active)fleet.sync(players,me)
   if(!me.dead)replay.state(players,received,{crowd,support,parked:fleet.parked})
+  p.hiddenNames=me.hiddenNames
+  p.stance=me.stance??'stand'
+  // Avanza con las instantáneas sin retroceder un fotograma al recibir
+  // una postura intermedia después de haber alcanzado la final.
+  const level=posture(me),target=stanceLevel(p.stance)
+  if(newLife||me.dead||me.crossing||old?.vehicle!==me.vehicle)p.posture=level
+  else p.posture=clamp(p.posture,Math.min(level,target),Math.max(level,target))
+  showStance(me.dead?'stand':p.stance)
   if(newLife||old?.vehicle!==me.vehicle){
    driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    dash.paint(driving,false)
@@ -686,7 +701,7 @@ export async function game(socket,duel,accountId){
    const car=fleet.cars.find(c=>c.id===view.vehicle)
    core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,car,dt))
    if(mode==='play')carAudio(fleet.cars,view,view.vehicle,clock.now())
-  }else core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,EYE_HEIGHT,!view.weapon||scoped,view,pose)
+  }else core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,eyeHeight(view),!view.weapon||scoped,view,pose)
   cut.drawn(true)
   return true
  }
@@ -702,7 +717,7 @@ export async function game(socket,duel,accountId){
   const hidden=!me.weapon||scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt))
-  else core.render(dt,phase,walk,kick,progress,aim,sprint,EYE_HEIGHT+p.jump,hidden,p,vaultPose(p))
+  else core.render(dt,phase,walk,kick,progress,aim,sprint,eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
   if(active()){

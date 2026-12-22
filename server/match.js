@@ -2,9 +2,10 @@ import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
 import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
-import {EYE_HEIGHT,nextShotAt,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
+import {nextShotAt,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks,settleVault} from '../shared/vault.js'
-import {still,integrate} from '../shared/motion.js'
+import {still,integrate,toggleStance} from '../shared/motion.js'
+import {eyeHeight,resetStance,standForJump,lowered} from '../shared/stance.js'
 import {createCars,nearCar,exitPoint,drive,carBlocks,restoreCars} from '../shared/driving.js'
 import {damageCar,carCondition} from '../shared/carDamage.js'
 import {createCrowd} from '../shared/crowd.js'
@@ -147,6 +148,7 @@ export class Match{
   const candidates=armed.length?armed:this.spawns.filter(safe)
   const open=candidates.length?candidates:this.spawns.filter(q=>!this.carAt(q.x,q.z))
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
+  resetStance(p)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
@@ -172,6 +174,7 @@ export class Match{
     const c=this.cars.find(car=>carBlocks([car],prev.x,prev.z))
     const to=this.safeDoor(c)
     Object.assign(prev,to,{jump:0,vy:0,vx:0,vz:0,vault:null})
+    resetStance(prev)
    }
    prev.connected=true;prev.leftAt=0;prev.input=still()
    if(prev.team)this.refreshCoins()
@@ -259,6 +262,7 @@ export class Match{
  enter(p,id){
   const c=nearCar(this.cars,p)
   if(!c||c.id!==id)return this.notice(p,'Acércate a un coche libre')
+  resetStance(p)
   c.driver=p.id;p.vehicle=c;p.reloadAt=0;p.input=still()
   this.seat(p,c)
  }
@@ -277,8 +281,9 @@ export class Match{
  take(p,id){
   const l=this.loot.get(id)
   if(!l||l.respawn||distance(l,p)>REACH||Math.abs(l.y-floorY(p))>1.3)return this.notice(p,'Objeto fuera de alcance')
-  const dx=l.x-p.x,dy=l.y+.34-p.y-1.11,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
-  if(len>.1&&rayLimit(p.x,p.y+1.11,p.z,dx/len,dy/len,dz/len,len)<len-.14)return this.notice(p,'Hay un obstáculo')
+  const y=p.y+Math.min(1.11,eyeHeight(p))
+  const dx=l.x-p.x,dy=l.y+.34-y,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
+  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'
   const slot=p.weapons.indexOf(null)
   if(gun&&slot<0)return this.notice(p,'Dos armas equipadas · Suelta una en el inventario')
@@ -343,8 +348,13 @@ export class Match{
     }
     break
    case 'holster':if(weapon(p)){p.holstered=!p.holstered;p.reloadAt=0}break
+   case 'crouch':case 'prone':{
+    const reason=toggleStance(p,v.type,this.carAt)
+    if(reason)this.notice(p,reason)
+    return
+   }
    case 'jump':{
-    if(p.jump||p.vy)break
+    if(p.jump||p.vy||standForJump(p))break
     // The client asks to jump. The server alone picks the wall and landing.
     const vault=planVault(p,(x,z,landingY)=>{
      for(const a of this.players.values()){
@@ -440,7 +450,7 @@ export class Match{
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
   const g=ITEMS[w.id]
   p.shieldUntil=0;p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
-  const o={x:p.x,y:p.y+EYE_HEIGHT,z:p.z}
+  const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.players.values()].filter(a=>a!==p&&(!p.team||a.team!==p.team&&a.connected))
   if(this.traffic)actors.push(...this.traffic.actors)
   const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
@@ -482,7 +492,7 @@ export class Match{
   if(!held||hit)this.activity?.engage(p)
   this.traffic?.panic(p.x,p.z)
   const skin=p.equippedSkins[w.id]
-  this.emit('shot',{id:p.id,weapon:w.id,...(skin&&{weaponSkin:skin}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
+  this.emit('shot',{id:p.id,weapon:w.id,...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  step(dt,now){
   this.now=now
@@ -550,15 +560,38 @@ export class Match{
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
     integrity:carCondition(p.vehicle).integrity}),
    ...(p.deck!=null&&{deck:p.deck}),
+   ...(lowered(p)&&{stance:p.stance,posture:round(p.posture)}),
+   ...(p.backSlope&&{backSlope:round(p.backSlope)}),
    ...(pose&&{vault:round(pose.progress),gap:round(pose.distance),ledge:round(pose.top-p.y)}),
    ...(pose?.grille&&{grille:true}),
    ...(p.input.aim&&!p.reloadAt&&{aim:1}),
    ...(p.avatarCode&&{avatarCode:p.avatarCode}),...(includeAvatar&&p.avatar&&{avatar:p.avatar}),
    jump:round(p.jump),armor:p.armor,...(p.plate&&{plate:true}),dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}
  }
+ // El rótulo flota por encima de la cabeza. No debe delatar a un rival
+ // oculto detrás de un banco, un coche o un murete. Reutiliza el índice
+ // de cobertura del servidor para no cargar otra copia en cada tablet.
+ hiddenNames(p){
+  if(p.dead)return
+  let hidden
+  for(const a of this.players.values()){
+   if(a===p||!a.posture||a.dead||p.team&&p.team===a.team||distance(p,a)>39)continue
+   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
+   const dx=a.x-p.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-p.z,len=Math.hypot(dx,dy,dz)
+   if(len<.5)continue
+   const d={x:dx/len,y:dy/len,z:dz/len}
+   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
+    hidden??=[]
+    hidden.push(a.id)
+   }
+  }
+  return hidden
+ }
  privateState(p,includeAvatar=false){
   const weapons=p.weapons.map(w=>w&&p.equippedSkins[w.id]?{...w,skin:p.equippedSkins[w.id]}:w)
+  const hiddenNames=this.hiddenNames(p)
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
+   ...(hiddenNames&&{hiddenNames}),
    ...(p.wreck&&{wreck:p.wreck}),
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),

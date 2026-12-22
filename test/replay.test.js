@@ -147,6 +147,24 @@ test('La repetición toma los últimos tres segundos del tirador y muestra una s
  assert.equal(r.begin(me,players(impact,true),begin+5100),false)
 })
 
+test('La repetición respeta la altura del tirador y de la víctima al cambiar de postura',()=>{
+ const r=new KillReplay()
+ for(let t=impact-1200;t<impact;t+=50){
+  const [shooter,victim]=players(t)
+  r.state([{...shooter,posture:Math.min(2,(t-impact+1200)/200)},victim],t)
+ }
+ r.feed(feed,me.id,impact)
+ r.shot({...shot(impact,true),y:12.36,endY:12.36,posture:2},impact)
+ const [shooter,victim]=players(impact,true)
+ assert.ok(r.begin(me,[shooter,{...victim,posture:1}],begin))
+ const mid=r.frame(begin+220)
+ assert.ok(mid.view.posture>.7&&mid.view.posture<.8)
+ const final=r.frame(begin+2500)
+ assert.equal(final.view.posture,2)
+ assert.equal(final.view.y,12)
+ assert.equal(final.players.find(p=>p.id===victim.id).posture,1)
+})
+
 test('La repetición interpola el apoyo y libera las manos si el tirador dispara justo al caer',()=>{
  const r=new KillReplay()
  for(let t=impact-1200;t<impact;t+=50){

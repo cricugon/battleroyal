@@ -8,7 +8,7 @@ import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
 import {ITEMS} from '../shared/catalog.js'
 import {WEAPONS,validLoadout} from '../shared/skins.js'
-import {EYE_HEIGHT,nextShotAt,shotDirection,traceShot,shotDamage} from '../shared/ballistics.js'
+import {nextShotAt,shotDirection,traceShot,shotDamage} from '../shared/ballistics.js'
 import {pavementHeight} from '../shared/crowd.js'
 import {markHit} from '../hitMarker.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
@@ -17,7 +17,9 @@ import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
 import {setupSound,syncSoundIcon} from '../soundSettings.js'
 import {installObstacles,moveStep,rayLimit} from '../shared/physics.js'
-import {advanceHeight} from '../shared/motion.js'
+import {advanceHeight,toggleStance,updateStance} from '../shared/motion.js'
+import {eyeHeight,stanceSpeed,lowered,standForJump,resetStance} from '../shared/stance.js'
+import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
@@ -76,6 +78,7 @@ async function game(){
  let padTrigger=false
  const zoom=()=>1+aim*(gun.zoom-1)
  p.jump=p.vy=0
+ resetStance(p)
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
  // The standalone file has no session. On the game server, use the same
@@ -135,6 +138,7 @@ async function game(){
    const c=nearCar(cars,p)
    if(!c)return message('Acércate a un coche aparcado')
    driving=c;p.vehicle=c.id;c.driver='solo'
+   resetStance(p)
    p.x=c.x;p.z=c.z;p.yaw=c.yaw-PI;p.pitch=0
   }
   speedX=speedZ=walk=aim=sprint=kick=reload=0
@@ -182,12 +186,14 @@ async function game(){
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
  ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056,17:pondPitch,18:calvarioPitch,19:bridgePitch})[i]??.012
  p.vault=null;p.deck=null;p.jump=p.vy=0
+ resetStance(p)
  speedX=speedZ=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }
  function reset(){
  park()
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
+ resetStance(p)
  respawn=0;wreck=null;by('fall').hidden=true
  speedX=speedZ=walk=aim=kick=sprint=hit=phase=reload=nextStep=nextShot=0
  for(const w of guns)w.mag=ITEMS[w.id].mag
@@ -240,6 +246,7 @@ async function game(){
  if(k==='KeyV'){volume();return}
  if(k==='KeyF'){full();return}
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey){
+  if(k==='KeyX'||k==='KeyZ')return changeStance(k==='KeyX'?'crouch':'prone')
   if(k==='KeyI')return openWeapons()
   if((running||mode==='armory')&&/^Digit[1-6]$/.test(k))return selectWeapon(Number(k.at(-1))-1)
  }
@@ -285,6 +292,7 @@ async function game(){
    if(action==='fullscreen')return full()
    if(action==='car')return toggleCar()
    if(driving)return
+   if(action==='crouch'||action==='prone')return changeStance(action)
    if(action==='jump')return jump()
    if(action==='reload')return refill()
    if(action==='holster')return holster()
@@ -312,6 +320,7 @@ async function game(){
  by('trigger').onlostpointercapture=()=>{trigger=false}
  by('zoom').onclick=()=>ads=!ads;by('reload').onclick=()=>refill()
  by('jump').onclick=jump
+ const showStance=stanceControls(changeStance)
  const forward=new T.Vector3(),probe=new T.Vector3()
  const debris=Array.from({length:18},()=>{
  let m=new T.Mesh(new T.BoxGeometry(.046,.046,.046),new T.MeshBasicMaterial({color:0xf7cd80}));m.visible=false;m.velocity=new T.Vector3();scene.add(m);return m
@@ -334,7 +343,7 @@ async function game(){
   const hits=new Map()
   // Walking is simulated before drawing. The camera still contains the
   // previous frame's position when an automatic weapon fires here.
-  const o={x:p.x,y:underfoot(p,p.x,p.z)+p.jump+EYE_HEIGHT,z:p.z}
+  const o={x:p.x,y:underfoot(p,p.x,p.z)+p.jump+eyeHeight(p),z:p.z}
   let hitZone
   for(let i=0;i<(gun.pellets||1);i++){
    forward.copy(shotDirection(p.yaw,p.pitch,i,aiming()))
@@ -362,8 +371,14 @@ async function game(){
  }
  return false
  }
+ const carAt=(x,z)=>carBlocks(cars,x,z)
+ function changeStance(type){
+  if(!running||respawn||driving)return
+  const reason=toggleStance(p,type,carAt,true)
+  if(reason)message(reason)
+ }
  function jump(){
- if(!running||respawn||driving||p.vault||p.jump||p.vy)return
+ if(!running||respawn||driving||p.vault||p.jump||p.vy||standForJump(p))return
  const vault=planVault(p,occupied)
  if(!vault){p.vy=4.62;return}
  p.vault=vault;speedX=speedZ=0;ads=trigger=padTrigger=false
@@ -404,6 +419,7 @@ async function game(){
    wreck=null
    const [x,z]=freePosition(gate.x,gate.z)
    Object.assign(p,{x,z,yaw:gate.yaw,pitch:0,jump:0,vy:0,deck:null,vault:null})
+   resetStance(p)
    p.y=underfoot(p,x,z)
    by('fall').hidden=true
   }
@@ -440,10 +456,11 @@ async function game(){
  let right=key('KeyD')-key('KeyA')+jx+padX,fwd=key('KeyW')-key('KeyS')-jy+padY
  let norm=Math.max(1,Math.hypot(right,fwd))
  const scoped=aiming()
- let run=fwd>.1&&!scoped&&!reload&&!trigger&&!padTrigger&&(key('ShiftLeft')||key('ShiftRight')||jy<-.94||controls.down('run'))
+ updateStance(p,dt,carAt,true)
+ let run=!lowered(p)&&fwd>.1&&!scoped&&!reload&&!trigger&&!padTrigger&&(key('ShiftLeft')||key('ShiftRight')||jy<-.94||controls.down('run'))
  aim=ease(aim,scoped&&!reload&&!hidden?1:0,16,dt)
  sprint=ease(sprint,run?1:0,9,dt)
- let speed=(3.91+3.1*sprint-1.82*aim)/norm;
+ let speed=(3.91+3.1*sprint-1.82*aim)*stanceSpeed(p)/norm
  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw)
  speedX=ease(speedX,speed*(right*cs-fwd*sn),13,dt)
  speedZ=ease(speedZ,speed*(-fwd*cs-right*sn),13,dt)
@@ -457,12 +474,13 @@ async function game(){
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
+ showStance(respawn?'stand':p.stance)
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents)
  dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p))
  const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
  by('optic').hidden=!scoped
  if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,EYE_HEIGHT+p.jump,hidden||scoped||respawn>0,p,vaultPose(p))
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,hidden||scoped||respawn>0,p,vaultPose(p))
  ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,hidden||!!driving||!!respawn,force)
  }
  setupSound(by('soundSettings'))

@@ -1,4 +1,5 @@
 import {PLAYER_HEIGHT} from './catalog.js'
+import {posture,eyeHeight,bodyHeight,proneLength} from './stance.js'
 export {EYE_HEIGHT} from './catalog.js'
 
 // Keep the clock of the burst across uneven frames. Never accumulate
@@ -27,17 +28,57 @@ export function shotDamage(gun,zone,distance){
 }
 
 function hitDistance(o,d,target,radius,height,base=0){
+ if(d.x*d.x+d.z*d.z<1e-10)return Infinity
  const x=o.x-target.x,z=o.z-target.z,y=o.y-target.y
- const A=d.x*d.x+d.z*d.z,B=x*d.x+z*d.z,C=x*x+z*z-radius*radius
+ return cylinder(x,y,z,d.x,d.y,d.z,radius,height,base)
+}
+
+function cylinder(x,y,z,dx,dy,dz,radius,height,base){
+ const A=dx*dx+dz*dz,B=x*dx+z*dz,C=x*x+z*z-radius*radius
  const det=B*B-A*C
- if(det<0||A<1e-10)return Infinity
- let near=Math.max(.02,(-B-Math.sqrt(det))/A),far=(-B+Math.sqrt(det))/A
- if(Math.abs(d.y)<.00001){if(y<base||y>height)return Infinity}
+ if(det<0)return Infinity
+ let near=.02,far=Infinity
+ if(A<1e-10){if(C>0)return Infinity}
  else{
-  const lo=(base-y)/d.y,hi=(height-y)/d.y
+  near=Math.max(near,(-B-Math.sqrt(det))/A)
+  far=(-B+Math.sqrt(det))/A
+ }
+ if(Math.abs(dy)<.00001){if(y<base||y>height)return Infinity}
+ else{
+  const lo=(base-y)/dy,hi=(height-y)/dy
   near=Math.max(near,Math.min(lo,hi));far=Math.min(far,Math.max(lo,hi))
  }
  return near<=far?near:Infinity
+}
+
+// La cabeza queda en la vertical de la cámara. Al doblar las rodillas y
+// tenderse, el cuerpo se extiende hacia atrás en el eje Z local del jugador.
+function lowPlayer(o,d,a,t,limit){
+ const s=Math.sin(a.yaw??0),c=Math.cos(a.yaw??0),u=o.x-a.x,v=o.z-a.z
+ const x=u*c-v*s,y=o.y-a.y,z=u*s+v*c
+ const dx=d.x*c-d.z*s,dz=d.x*s+d.z*c
+ const crouch=Math.min(t,1),prone=t-crouch
+ const slope=a.backSlope||0
+ const blend=(up,low,flat)=>up+(low-up)*crouch+(flat-low)*prone
+ // Cilindros de sección elíptica. La misma escala en origen y dirección
+ // conserva la distancia en metros al comparar el impacto con la cobertura.
+ function part(radius,front,back,base,top){
+  const scale=2*radius/(back-front)
+  return cylinder(x,y-slope*z,(z-(front+back)/2)*scale,dx,d.y-slope*dz,dz*scale,radius,top,base)
+ }
+ const neck=eyeHeight(a)-.13
+ const head=cylinder(x,y,z,dx,d.y,dz,.19,bodyHeight(a),neck)
+ const torso=part(.316,blend(-.316,-.15,.1),blend(.316,.54,.84),
+  blend(.86,.38,.015),neck+.2*prone)
+ const legs=part(.235,blend(-.235,-.16,.65),blend(.235,.58,proneLength-.06),
+  blend(.21,.17,0),blend(.86,.41,.285))
+ const feet=part(.235,blend(-.235,-.18,proneLength-.16),blend(.235,.65,proneLength+.16),
+  0,blend(.21,.17,.22))
+ const distance=Math.min(head,torso,legs,feet)
+ if(distance>=limit)return
+ // A la misma altura puede quedar la nuca o la espalda. Cuenta el primer contacto.
+ const zone=distance===head?'head':distance===torso?'torso':distance===legs?'legs':'feet'
+ return {distance,zone}
 }
 // In car space a shot can hit the bodywork or pass through the windows
 // to the driver's seat. Test the roof independently of the bonnet.
@@ -92,6 +133,12 @@ export function traceShot(o,d,limit,actors,cars,dogs=[]){
    const torso=hitDistance(o,d,seat,.28,-.13,-.65)
    const t=Math.min(head,torso)
    if(t<distance){distance=t;target=a;zone=t===head?'head':'torso'}
+   continue
+  }
+  const pose=posture(a)
+  if(pose>0){
+   const hit=lowPlayer(o,d,a,pose,distance)
+   if(hit){distance=hit.distance;target=a;zone=hit.zone}
    continue
   }
   const head=hitDistance(o,d,a,.19,PLAYER_HEIGHT,1.49)

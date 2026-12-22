@@ -84,6 +84,8 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Acción | Control |
 |---|---|
 | Moverse, correr y saltar | W A S D, Mayús y Espacio |
+| Agacharte a media altura o tumbarte | X para agacharte, Z para tumbarte |
+| Volver a ponerte de pie | Repite el mismo control o pulsa Espacio |
 | Subir al coche o bajar cuando esté parado | C o botones Conducir y Bajar |
 | Acelerar, girar y dar marcha atrás | W A S D, flechas o palanca táctil |
 | Frenar al conducir | Espacio o botón Frenar |
@@ -98,6 +100,8 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Menú, sonido y pantalla completa | Esc, V y F |
 
 Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa la palanca táctil izquierda para caminar, desliza el dedo para mirar y pulsa los botones de acción.
+
+**Posturas.** En los tres modos, pulsa **X** para agacharte o **Z** para tumbarte. En pantalla táctil, toca la silueta correspondiente. Puedes pasar de una postura a la otra, moverte despacio, apuntar, disparar y recargar. Para correr o trepar, levántate primero con el mismo botón o con el de salto. Para tumbarte, deja espacio detrás de ti. Si giras y las piernas chocan con una pared, te quedas agachado.
 
 **Ratón en tablet.** Mueve el ratón para mirar, apunta con el botón derecho y dispara con el izquierdo. Si tiembla la cámara, ve a **Pausa → Calibrar ratón**. Sin pulsar botones, mueve el ratón hacia la derecha y luego hacia la izquierda siguiendo las indicaciones. El juego guarda la opción en ese navegador. También puedes elegir **Automático** para volver al ajuste original o **Solo al pulsar** para ignorar los movimientos sin botón.
 
@@ -141,6 +145,7 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 | Moverse, mirar y correr | Palanca izquierda, palanca derecha y L3 |
 | Apuntar y disparar | L2 y R2. La alternativa usa L1 y R1 |
 | Saltar o trepar, recargar y cambiar de arma | Cruz, cuadrado y triángulo |
+| Agacharte y tumbarte | Asigna los dos botones en **Mando → A pie** |
 | Recoger, arma anterior y guardar o sacar arma | L1, R1 y R3 |
 | Inventario, cura, UAV y bombardeo | Cruceta abajo, izquierda, arriba y derecha |
 | Subir o bajar del coche | Círculo |

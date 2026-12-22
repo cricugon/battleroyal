@@ -1,8 +1,23 @@
-import {moveStep,floorY} from './physics.js'
+import {moveStep,floorY,proneRoom,backSlope} from './physics.js'
 import {advanceVault} from './vault.js'
 import {nearSite,siteCeiling} from './obra.js'
 import {drum,soffit} from './balconZapateros.js'
 import {PLAYER_HEIGHT} from './catalog.js'
+import {advanceStance,lowered,stanceSpeed} from './stance.js'
+
+export function toggleStance(p,type,occupied,roam=false){
+ if(p.dead||p.vehicle||p.vault||p.jump||p.vy)return
+ if(type!=='crouch'&&type!=='prone')return
+ const target=p.stance===type?'stand':type
+ if(target==='prone'&&!proneRoom(p,p.x,p.z,occupied,roam))return 'Necesitas espacio detrás para tumbarte'
+ p.stance=target
+}
+
+export function updateStance(p,dt,occupied,roam=false){
+ // Al girar junto a una pared se recogen las piernas sin bloquear la vista.
+ if(p.stance==='prone'&&!proneRoom(p,p.x,p.z,occupied,roam))p.stance='crouch'
+ advanceStance(p,dt)
+}
 
 // 12.5 m/s equivale a unos cinco metros de caída libre con esta gravedad.
 // Los saltos normales y el descenso por los tramos no son mortales.
@@ -22,12 +37,15 @@ export function advanceHeight(p,dt){
  p.jump=Math.max(0,jump)
  if(!p.jump)p.vy=0
  p.y=floor+p.jump
+ p.backSlope=backSlope(p,floor)
  return fatal
 }
 export function integrate(p,input,dt,occupied){
  if(p.vault)return advanceVault(p,dt)
+ updateStance(p,dt,occupied)
  const {right,forward,yaw}=input,s=Math.sin(yaw),c=Math.cos(yaw)
- const speed=(input.aim?2.16:input.run&&forward>0?7:3.95)/Math.max(1,Math.hypot(right,forward))
+ const run=input.run&&forward>0&&!lowered(p)
+ const speed=(input.aim?2.16:run?7:3.95)*stanceSpeed(p)/Math.max(1,Math.hypot(right,forward))
  const ease=1-Math.exp(-15*dt)
  p.vx+=((right*c-forward*s)*speed-p.vx)*ease
  p.vz+=((-forward*c-right*s)*speed-p.vz)*ease

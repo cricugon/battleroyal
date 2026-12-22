@@ -4,7 +4,8 @@ export const groups={
  'A pie':{
   forward:'Avanzar',back:'Retroceder',left:'Izquierda',right:'Derecha',
   lookUp:'Mirar arriba',lookDown:'Mirar abajo',lookLeft:'Mirar a la izquierda',lookRight:'Mirar a la derecha',
-  run:'Correr',jump:'Saltar o trepar',pickup:'Recoger',heal:'Usar cura',inventory:'Inventario',weather:'Cambiar el tiempo'
+  run:'Correr',jump:'Saltar o trepar',crouch:'Agacharse',prone:'Tumbarse',
+  pickup:'Recoger',heal:'Usar cura',inventory:'Inventario',weather:'Cambiar el tiempo'
  },
  'Combate':{
   aim:'Apuntar',fire:'Disparar',reload:'Recargar',next:'Arma siguiente',prev:'Arma anterior',holster:'Guardar o sacar arma',

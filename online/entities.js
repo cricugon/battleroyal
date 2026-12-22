@@ -6,6 +6,8 @@ import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
 import {BOUNDS} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
+import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
+import {chestTilt} from './lowPose.js'
 import {ITEMS,reinforced} from '../shared/catalog.js'
 import {hash} from './appearance.js'
 import {coinDrops} from './coinDrops.js'
@@ -153,7 +155,7 @@ function perimeter(){
 
 const tmp=new T.Vector3(),hand=new T.Vector3(),elbow=new T.Vector3(),shoulder=new T.Vector3()
 const q=new T.Quaternion(),barrel=new T.Vector3(0,0,1)
-function armIK(upper,lower,target,side){
+function armIK(upper,lower,target,side,crawl=0,slump=0){
  // Two-bone IK in chest space keeps both hands on the weapon as pitch changes.
  // Clavicles pivot independently during locomotion. Use the actual length
  // of the humerus and forearm of each rig, including half the palm.
@@ -165,7 +167,8 @@ function armIK(upper,lower,target,side){
  tmp.normalize()
  const along=(first**2-second**2+dist*dist)/(2*dist)
  const out=Math.sqrt(max(0,first**2-along**2))
- elbow.set(side*.68,-1,-.38)
+ // Al echarse, los codos se abren y apoyan en el suelo.
+ elbow.set(side*(.68+.46*crawl),-1+.98*crawl-.89*slump,-.38+1.1*crawl-.25*slump)
  elbow.addScaledVector(tmp,-elbow.dot(tmp)).normalize().multiplyScalar(out).addScaledVector(tmp,along)
  upper.quaternion.setFromUnitVectors(hand.copy(lower.position).normalize(),elbow.normalize())
  q.copy(upper.quaternion).invert()
@@ -235,7 +238,7 @@ function avatar(player,soft,template,label=player.name){
  group.add(body,tag,shield,shadow)
  const a={group,body,mesh,tag,shield,shadow,light,heavy,uniform,chest,head,armR,foreR,armL,foreL,carry,
   speed:0,side:0,fall:player.dead?1:0,weapon:null,lastCheck:-1,occluded:false,target:player,avatarCode:player.avatarCode,
-  vault:player.vault,ledge:player.ledge,gap:player.gap,
+  vault:player.vault,ledge:player.ledge,gap:player.gap,posture:posture(player),
   x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,kick:0}
  return a
 }
@@ -263,6 +266,8 @@ function animate(a,dt,p,time,replaying,focus){
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
  a.fall=t.dead?min(1,a.fall+dt*2.7):0
+ a.posture=a.vault!=null?0:blend(a.posture,posture(t),k)
+ if(a.posture<.001)a.posture=0
  // Turn just the legs when strafing. Reverse the stride for backpedalling.
  const forward=-dx*sin(a.yaw)-dz*cos(a.yaw),across=-dx*cos(a.yaw)+dz*sin(a.yaw)
  const direction=forward<-.12*travel?-1:1
@@ -271,25 +276,50 @@ function animate(a,dt,p,time,replaying,focus){
  a.speed=blend(a.speed,min(7,travel/max(.001,dt)),k*.58)
  a.kick=max(0,a.kick-6.1*dt)
  const fall=a.fall*a.fall*(3-2*a.fall)
- a.body.rotation.set(-PI*.5*fall,a.yaw+PI,0,'YXZ')
- a.body.position.y=.176*fall
+ const collapse=t.dead&&a.posture>.05
+ const level=collapse?blend(a.posture,2,fall):t.dead?0:a.posture
+ const low=min(1,level),crawl=max(0,level-1),height=bodyHeight(a)
+ const tumble=collapse?0:fall
+ // Al arrastrarse por una cuesta, inclinar el cuerpo alrededor de los
+ // ojos y compensar el arma para conservar la dirección de disparo.
+ a.slope=crawl?blend(a.slope??0,t.backSlope||0,k):0
+ const incline=Math.atan(a.slope),offset=eyeHeight(a)*sin(incline)
+ a.body.rotation.set(incline-PI*.5*tumble,a.yaw+PI,0,'YXZ')
+ a.body.position.set(offset*sin(a.yaw),.176*tumble+eyeHeight(a)*(1-cos(incline)),offset*cos(a.yaw))
  const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)*(1-fall)
- a.body.userData.pose(0,0,fall,{player:true,dt,time,speed:a.speed,distance,
+ a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
+ a.body.userData.pose(0,0,fall,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side*(1-fall),jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille})
- if(!t.dead){
+ if(!t.dead||collapse){
   const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,a.grille?.78:.67,.95))
-  const pitch=a.pitch*(1-support)
-  a.head.rotateX(-pitch*.48)
-  a.chest.rotateX(-pitch*.34)
+  const pitch=(a.pitch+incline)*(1-support)*(1-fall),tilt=chestTilt(level)
+  const upper=pitch*(.34-.31*crawl)
+  a.head.rotateX(-pitch*(.48+.31*crawl))
+  a.chest.rotateX(-upper)
   if(t.weapon){
    // Lower the gun beside the hip while both hands are off the grips.
-   a.carry.rotation.set(-pitch*.66-a.kick*.099+1.23*support,-.14*support,0)
-   a.carry.position.set(-.073-.246*support,.06+.224*sin(pitch*.66)-.29*support,.285*cos(pitch*.66)-a.kick*.037-.32*support)
+   const aim=pitch-upper
+   a.carry.rotation.set(-tilt-aim-a.kick*.099+1.23*support,-.14*support,0)
+   const h=.06+.06*crawl+.224*sin(aim)-.29*support
+   const f=.285*cos(aim)-a.kick*.037-.32*support+.077*crawl
+   a.carry.position.set(-.073-.246*support-.066*crawl,h*cos(tilt)+f*sin(tilt),f*cos(tilt)-h*sin(tilt))
    if(support<1){
-    armIK(a.armR,a.foreR,a.carry.position,-1)
     const grip=t.weapon==='pistol'?.072:t.weapon==='smg'?.125:.192
     const foregrip=barrel.set(.042,.039,grip).applyQuaternion(a.carry.quaternion).add(a.carry.position)
-    armIK(a.armL,a.foreL,foregrip,1)
+    if(collapse){
+     a.carry.position.lerp(reach.set(-.37,.07,.117),fall)
+     foregrip.lerp(reach.set(.37,.07,.117),fall)
+    }
+    armIK(a.armR,a.foreR,a.carry.position,-1,crawl,fall)
+    armIK(a.armL,a.foreL,foregrip,1,crawl,fall)
+   }
+  }else if(crawl){
+   for(const side of [-1,1]){
+    const arm=side>0?a.armL:a.armR,fore=side>0?a.foreL:a.foreR
+    gripUpper.copy(arm.quaternion);gripLower.copy(fore.quaternion)
+    armIK(arm,fore,reach.set(side*(.28+fall*.09),.31-.24*fall,.21-.093*fall),side,crawl,fall)
+    arm.quaternion.slerp(gripUpper,1-crawl)
+    fore.quaternion.slerp(gripLower,1-crawl)
    }
   }
   if(support){
@@ -302,12 +332,19 @@ function animate(a,dt,p,time,replaying,focus){
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)
  a.shield.visible=t.shield>0&&!t.dead
+ if(a.shield.visible){
+  a.shield.position.set(.56*crawl*sin(a.yaw),height*.5,.56*crawl*cos(a.yaw))
+  a.shield.rotation.y=a.yaw
+  a.shield.scale.set(1,.55*height,1+.81*crawl)
+ }
  a.shadow.visible=distance<42&&a.y-ground(x,z)<.36
  if(a.shadow.visible){
-  a.shadow.scale.set(.93,1.02+fall,1)
-  a.shadow.rotation.z=a.yaw
-  a.shadow.position.x=.59*fall*sin(a.yaw)
-  a.shadow.position.z=.59*fall*cos(a.yaw)
+  const behind=.59*tumble+.19*low+.48*crawl
+  a.shadow.scale.set(.93,1.02+tumble+.28*low+1.38*crawl,1)
+  a.shadow.rotation.set(-PI/2+incline,a.yaw,0,'YXZ')
+  a.shadow.position.y=.069+behind*a.slope
+  a.shadow.position.x=behind*sin(a.yaw)
+  a.shadow.position.z=behind*cos(a.yaw)
  }
  if(replaying&&!focus){a.tag.visible=false;return}
  if(time-a.lastCheck>.136&&(focus||distance<39)){
@@ -316,11 +353,11 @@ function animate(a,dt,p,time,replaying,focus){
    if(blocked(blend(p.x,x,i/distance),blend(p.z,z,i/distance),.008,true)){a.occluded=true;break}
   }
  }
- a.tag.visible=!t.dead&&(focus||distance<38)&&!a.occluded
+ a.tag.visible=!t.dead&&(focus||distance<38)&&!a.occluded&&!p.hiddenNames?.includes(t.id)
  if(a.tag.visible){
   const size=(focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
   a.tag.scale.set(size*a.tag.userData.ratio,size,1)
-  a.tag.position.y=1.899+size*.58
+  a.tag.position.y=height+.07+size*.58
   a.tag.material.opacity=focus?1:min(1,(38-distance)*.125)
  }
 }
@@ -450,7 +487,7 @@ export function createEntities(scene,soft=false){
     // Never blend the long displacement of a respawn through buildings.
     if(snap||a.target.vehicle!==t.vehicle||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
-      fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false})
+      fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false,posture:posture(t)})
     }
     if(t.weapon!==a.weapon||t.weaponSkin!==a.weaponSkin){
      a.weapon=t.weapon

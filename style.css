@@ -36,6 +36,14 @@ h1{font:normal italic 2.44em/.92 Heavy;letter-spacing:.015em}
 #mapbtn:hover #radar{border-color:var(--accent);transform:scale(1.04)}
 #mini{width:100%;height:100%;border-radius:100%;display:block}
 #location{padding-bottom:.36em;text-align:left}
+#stance{position:absolute;left:calc(var(--gap) + var(--radar-size) + 1.1em);bottom:calc(var(--gap) + 5.2em)}
+#stance>span{display:none;align-items:center;gap:.32em;width:max-content;
+ padding:.18em .55em .18em .32em;border-radius:5px;border:1px solid #ffcb4973;background:#101b22db;
+ color:var(--accent);font:1.04em/1 Cond;text-transform:uppercase;letter-spacing:.06em}
+#stance svg{width:1.55em;height:1.55em}
+@media(pointer:fine),(pointer:none){
+ .playing[data-stance="crouch"] #stance .crouch,.playing[data-stance="prone"] #stance .prone{display:flex}
+}
 #street{display:block;max-width:19vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 #location strong{font:normal 1.65em/1.1 Cond;gap:.22em}
 #location svg{color:var(--accent);width:.84em;height:.84em;filter:drop-shadow(0 1px 2px #1119)}
@@ -78,6 +86,7 @@ kbd{font:inherit;display:inline-flex;align-items:center;justify-content:center;p
 .panel h2,#loader h2{font:normal 44px/1 Heavy;text-transform:uppercase;letter-spacing:.02em}
 #keylist{display:grid;grid-template-columns:1fr 1fr;gap:16px 9px;margin:25px 0;font-size:14px;color:#e3e7ea}
 #keylist div{gap:9px}
+.standHint{grid-column:1/-1;color:#c1d1dc;font-size:.95em;line-height:1.35}
 #keylist kbd{font-size:13px;border-color:#94a1ab77;background:#10151966;color:#fff;padding:4px 7px}
 label{font-size:14px;justify-content:space-between;padding:18px 0 22px;border-top:1px solid #ffffff1f}
 input{accent-color:var(--accent);width:40%}
@@ -110,6 +119,7 @@ a{color:inherit}
 @media(max-width:850px),(max-height:550px){
 :root{--gap:16px}#hud{font-size:12px;--radar-size:min(26vw,152px)}#location{position:absolute;bottom:100%;left:0;margin-bottom:8px;white-space:nowrap}#details{display:none}#location strong{font-size:17px}
 #street{max-width:31vw}
+#stance{bottom:calc(var(--gap) + 6em)}
 #gun{bottom:var(--gap);font-size:10px}#north{width:30vw}.brand{font-size:10px}
 }
 @media(max-width:600px){
@@ -117,7 +127,13 @@ a{color:inherit}
 }
 @media(pointer:coarse){
 .playing #pad{display:block}#pad>*{position:absolute;background:#10161a77;border:2px solid #fff8;border-radius:50%;display:grid;place-items:center}
-#joystick{left:6%;bottom:16%;width:105px;height:105px}#joystick span{background:#fffd;border-radius:100%;width:42px;height:42px}
+#pad{--stick-bottom:16%;--stance-left:6%;--stance-bottom:calc(var(--stick-bottom) - 56px)}
+#joystick{left:6%;bottom:var(--stick-bottom);width:105px;height:105px}#joystick span{background:#fffd;border-radius:100%;width:42px;height:42px}
+#pad .stanceKey{left:var(--stance-left);bottom:var(--stance-bottom);width:46px;height:46px;background:#10161a99}
+#pad #prone{left:calc(var(--stance-left) + 56px)}
+#pad .stanceKey svg{width:30px;height:30px}
+#pad .stanceKey:active{transform:scale(.94)}
+#pad .stanceKey[aria-pressed=true]{color:var(--dark);background:var(--accent);border-color:#fff1b9;box-shadow:0 1px 5px #0006}
 #pad #trigger{right:7%;bottom:21%;width:76px;height:76px;font-size:49px}
 #pad #zoom,#pad #reload{right:calc(7% + 84px);bottom:calc(21% + 44px);width:41px;height:41px;font-size:20px}
 #pad #reload{bottom:calc(21% - 9px)}
@@ -183,7 +199,21 @@ a{color:inherit}
 #destination{min-width:0}
 #keylist>div{white-space:nowrap}
 @media(max-width:425px){#keylist{gap:12px 4px}#keylist div{gap:5px}#keylist kbd{font-size:11px;padding:4px}#keylist>div{white-space:normal}}
-@media(max-height:500px){#large{max-width:100%}#hud{--radar-size:114px}.playing #joystick{bottom:8%}}
+@media(max-height:500px){#large{max-width:100%}#hud{--radar-size:114px}}
+@media(pointer:coarse) and (max-height:550px){
+ #pad{--stance-left:4%;--stance-bottom:118px}
+ #joystick{left:4%;bottom:16px;width:94px;height:94px}
+ #pad .stanceKey{width:44px;height:44px}
+ #pad #prone{left:calc(var(--stance-left) + 50px)}
+}
+@media(pointer:coarse) and (max-height:364px){
+ #pad{--stance-left:calc(4% + 101px);--stance-bottom:52px}
+}
+@media(pointer:coarse) and (max-height:450px) and (max-width:479px){
+ #pad{--stance-left:calc(4% + 101px);--stance-bottom:16px}
+ #pad #prone{left:var(--stance-left)}
+ #pad #crouch{bottom:66px}
+}
 @media(pointer:coarse) and (max-height:500px){.playing #radar{width:70px}}
 
 @media(min-width:601px){
