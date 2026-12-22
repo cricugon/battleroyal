@@ -12,6 +12,7 @@ import {EYE_HEIGHT,nextShotAt,shotDirection,traceShot,shotDamage} from '../share
 import {pavementHeight} from '../shared/crowd.js'
 import {markHit} from '../hitMarker.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
+import {landingHint} from '../shared/garage.js'
 import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
 import {setupSound,syncSoundIcon} from '../soundSettings.js'
@@ -60,7 +61,7 @@ async function game(){
  if(view){
   const [x,z]=freePosition(view.x,view.z)
   const pitch=({charca:pondPitch,calistenia:-.19,'bajada-piscina':-.16,
-   puente:bridgePitch,aletas:.08,boveda:.04,subida:.109,'porton-mayor':.049,chapa:.04,mayor2:.06,'giro-huertas':.03,
+   puente:bridgePitch,aletas:.08,boveda:.04,subida:.109,barra:.035,'porton-mayor':.049,chapa:.04,mayor2:.06,'giro-huertas':.03,
    'subida-calvario':.041,calvario:calvarioPitch,mayor50:-.034,mayor40:-.024,
    fragua24:-.021,fragua33:-.031,'solar-fragua':-.11,fragua29:-.045,fragua34:-.106,
    'fragua-cubillico':-.028,fragua21:-.064,fragua20:-.081,
@@ -409,7 +410,9 @@ async function game(){
   return
  }
  if(p.vault){
+  const garage=p.vault.garage
   advanceVault(p,dt)
+  if(garage&&!p.vault)tip(landingHint(p.deck))
   aim=ease(aim,0,20,dt);sprint=ease(sprint,0,16,dt);walk=ease(walk,0,16,dt)
   return
  }

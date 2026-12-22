@@ -7,7 +7,7 @@ import {fairBoundary,fairLayout} from '../shared/fairWall.js'
 import {inBounds} from '../shared/perimeter.js'
 import {forecourtPoint} from '../shared/forecourt.js'
 import {stopPoint} from '../shared/shelter.js'
-import {pt,co,si,garageFront,townWalls} from '../shared/tunnelPlan.js'
+import {pt,co,si,garageFront,garagePoint,townWalls} from '../shared/tunnelPlan.js'
 import {point as obra,width as frontage} from '../shared/obra.js'
 import {patioFences} from '../shared/casaRoja.js'
 import {columnasPorche,vallaPorche} from '../shared/porcheZapateros.js'
@@ -504,7 +504,7 @@ test('El destino 20 se sitúa frente al puente y la visita sube hasta Huertas',(
  assert.equal(name,'Puente de la N-322')
  assert.deepEqual([x,z,yaw],[v.x,v.z,v.yaw])
  assert.ok(map.approach(x,z))
- for(const id of ['puente','aletas','boveda','74-0','porton-mayor','chapa','mayor2','giro-huertas']){
+ for(const id of ['puente','aletas','boveda','74-0','barra','porton-mayor','chapa','mayor2','giro-huertas']){
   const {x,z,underBridge}=map.viewpoint(id)
   const p={x,z,tunnel:underBridge||map.approach(x,z)}
   assert.deepEqual(map.freePosition(x,z),[x,z],id)
@@ -532,15 +532,29 @@ test('La mampostería, la pared blanca y los dos portones frenan el paso y los d
    const hit=map.rayLimit(x,y+height,z,X-x,0,Z-z,5)
    assert.ok(Math.abs(hit-range)<.04,'Impacto a '+hit+' m en lugar de '+range)
   }
+  // Entre las patas o por encima se alcanza el portón. A media altura
+  // la bala impacta en el panel delantero de la barra.
+  if(u===16)assert.ok(Math.abs(map.rayLimit(x,y+.6,z,X-x,0,Z-z,5)-1.872)<.01)
   assert.equal(map.rayLimit(x,y+5,z,X-x,0,Z-z,5),5)
   map.moveStep(p,(X-x)*(range+.4),(Z-z)*(range+.4))
   // The player slides along the oblique wall as the input continues.
   assert.ok(!map.blocked(p.x,p.z,.327)&&map.blocked(p.x,p.z,.5))
-  assert.ok(map.rayLimit(p.x,y+1.58,p.z,X-x,0,Z-z,1)<.58)
+  assert.ok(map.rayLimit(p.x,y+(u===16?.6:1.58),p.z,X-x,0,Z-z,1)<.58)
  }
  const [x,,z]=pt(16,0,3)
  assert.ok(map.blocked(x,z),'El interior del garaje está cerrado')
  assert.ok(Math.abs(30-map.rayLimit(x,30,z,0,-1,0,9)-garageFront.top[0])<.01)
+})
+
+test('Los muretes laterales y trasero del tejadillo dan cobertura hasta el remate',()=>{
+ const [x,y,z]=garagePoint(16,2,garageFront.top[0])
+ for(const [u,d,range] of [[15,2,1.89],[17,2,1.89],[16,3,2.18]]){
+  const [X,,Z]=garagePoint(u,d,0),len=Math.hypot(X-x,Z-z)
+  const shot=h=>map.rayLimit(x,y+h,z,(X-x)/len,0,(Z-z)/len,3)
+  assert.ok(Math.abs(shot(.75)-range)<.01)
+  assert.ok(Math.abs(shot(1.21)-range+.025)<.01)
+  assert.equal(shot(1.45),3)
+ }
 })
 
 test('La esquina de Travesía distingue el murete bajo, la tapia alta y el paso peatonal',()=>{

@@ -28,10 +28,12 @@ import {naveObstacles} from './naveCalvario.js'
 import {obstaculosEra} from './calvario.js'
 import {bancosFragua} from './fraguaAlta.js'
 import {nearSite,sitePanels,siteFloor} from './obra.js'
+import {garageDeck,onGarage,parapets,counterTop,counterBody,counterPoint,boxPanels} from './garage.js'
 
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false){
+  if(garageDeck(p.deck))return onGarage(p.deck,x,z)
   const bounds=roam?x>=-632&&x<=645&&z>=-1640&&z<=-288:inBounds(x,z,PLAYER_RADIUS)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
   return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,null,feet)
@@ -47,7 +49,7 @@ function stepTo(p,x,z,occupied,roam){
   if(!canMove(p,x,z,roam))return
   const elevated=p.deck!=null||p.jump>1.8
   if(!elevated&&occupied?.(x,z))return
-  if(nearSite(x,z)||p.deck!=null){
+  if(!garageDeck(p.deck)&&(nearSite(x,z)||p.deck!=null)){
     const feet=floorY(p)+(p.jump||0),base=underfoot({},x,z)
     const support=siteFloor(x,z,feet,PLAYER_RADIUS)
     p.deck=support>base?support:null
@@ -65,7 +67,8 @@ export function moveStep(p,dx,dz,occupied,roam=false){
     const x=p.x+dx/n, z=p.z+dz/n
     if(dx)stepTo(p,x,p.z,occupied,roam)
     if(dz)stepTo(p,p.x,z,occupied,roam)
-    if(approach(p.x,p.z))p.tunnel=true
+    if(garageDeck(p.deck))p.tunnel=false
+    else if(approach(p.x,p.z))p.tunnel=true
     else if((p.x-x0)**2+(p.z-z0)**2>7.64**2)p.tunnel=false
   }
   return p.x!==oldX || p.z!==oldZ
@@ -155,6 +158,9 @@ export function installObstacles({movement=true}={}){
   for(const panel of cubiertaPorche())quad(...panel.flat())
   forecourtSteps(meshHeight,points=>quad(...points.flat()))
   tunnelPanels(points=>quad(...points.flat()))
+  const garagePanel=points=>quad(...points.flat())
+  parapets(garagePanel)
+  for(const box of [counterTop,counterBody])boxPanels(counterPoint,box,garagePanel)
   churchPanels(points=>quad(...points.flat()),terrainY)
   sitePanels(quad)
   // The fairground shares its geometry with the client in world metres.

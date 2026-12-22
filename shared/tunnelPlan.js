@@ -38,6 +38,12 @@ function frontage(a,b,[du,dv],top,plinth,gate=false){
 }
 const edge=(u,s)=>[u,laneEdge(u,s)]
 export const garageFront=frontage(edge(14,1),edge(18,1),[0,4.35],[26.72,26.72],null,true)
+// d=0 en el portón, negativo en la calle y positivo dentro de la terraza.
+export const garagePoint=(u,d,y)=>pt(u,y,laneEdge(u,1)+d)
+export const counterOutline=[[14.68,-1.04],[17.32,-1.04],[17.32,-.13],[14.68,-.13]].map(([u,d])=>{
+ const [x,,z]=garagePoint(u,d,0)
+ return [x,z]
+})
 export function townWalls(roads){
  function landing(i){
   const [u,v]=uv(...roads[i].pts[0])

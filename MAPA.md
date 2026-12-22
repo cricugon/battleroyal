@@ -165,6 +165,7 @@ Para seguir la subida, abre [Recorrer Robledo](/recorrido.html#puente/frente) y 
 | [Bóveda](/individual.html?vista=boveda) | Paso interior desde la piscina hacia el pueblo |
 | [Vuelta hacia la piscina](/individual.html?vista=paso) | Salida entre las escaleras y zócalo de mampostería |
 | [Subida](/individual.html?vista=subida) y [portón](/individual.html?vista=porton-mayor) | Garaje verde bajo la terraza, árbol podado y portón de madera entre faroles |
+| [Barra y tejadillo](/individual.html?vista=barra) | Acércate al portón verde y salta a la barra. Vuelve a saltar para subir al tejadillo. Para bajar sin daño, acércate a la barandilla y salta mirando a la calle. |
 | [Solar de Mayor](/individual.html?vista=chapa) | Dos tramos de chapa plegada con una pilastra central y una puerta en la tapia blanca |
 | [Mayor 2](/individual.html?vista=mayor2) y [curva de Huertas](/individual.html?vista=giro-huertas) | Fachadas verde y blanca, ventanas con rejas, aceras de cuadros y alumbrado |
 
@@ -202,7 +203,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 101 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 102 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

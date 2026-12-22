@@ -10,7 +10,7 @@ import closed from './geo/closed.json'
 import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress,gardenOutline,churchTrees} from './churchGround.js'
-import {gardenTrees} from './shared/tunnelPlan.js'
+import {gardenTrees,counterOutline} from './shared/tunnelPlan.js'
 import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
 import {makeRelief} from './terrain/relief.js'
@@ -90,7 +90,7 @@ export function solidFootprint(pts){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
-for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina])solidFootprint(pts)
+for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutline])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }

@@ -3,7 +3,7 @@ import {roads,places,blocked,clamp} from '../world.js'
 import {ITEMS,CAPACITY,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {EYE_HEIGHT,nextShotAt,shotDirection,shotDamage,traceShot} from '../shared/ballistics.js'
-import {planVault,vaultPose,actorBlocks} from '../shared/vault.js'
+import {planVault,vaultPose,actorBlocks,settleVault} from '../shared/vault.js'
 import {still,integrate} from '../shared/motion.js'
 import {createCars,nearCar,exitPoint,drive,carBlocks,restoreCars} from '../shared/driving.js'
 import {damageCar,carCondition} from '../shared/carDamage.js'
@@ -346,8 +346,12 @@ export class Match{
    case 'jump':{
     if(p.jump||p.vy)break
     // The client asks to jump. The server alone picks the wall and landing.
-    const vault=planVault(p,(x,z)=>{
-     for(const a of this.players.values())if(a!==p&&a.connected&&actorBlocks(a,x,z))return true
+    const vault=planVault(p,(x,z,landingY)=>{
+     for(const a of this.players.values()){
+      if(a===p||!a.connected||landingY!=null&&Math.abs(a.y-landingY)>1.75)continue
+      if(actorBlocks(a,x,z))return true
+     }
+     if(landingY!=null)return false // El tráfico circula sobre el puente.
      return this.carAt(x,z)||this.traffic?.actors.some(a=>actorBlocks(a,x,z))
     })
     if(!vault){p.vy=4.62;break}
@@ -413,11 +417,7 @@ export class Match{
   p.hp=0
   if(p.vehicle)this.park(p,true)
   // Keep the body and dropped items on the side reached at impact.
-  if(p.vault){
-   const v=p.vault,d=v.elapsed<v.duration/2?-v.start:v.end
-   p.x=v.x+v.nx*d;p.z=v.z+v.nz*d;p.y=floorY(p)
-   p.jump=0;p.vault=null
-  }
+  if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
   p.dead=true;p.respawnAt=this.now+RESPAWN;p.deaths++
   p.by=attacker?.name??null;p.byTeam=attacker?.team??null
   if(p.team)p.streak=0

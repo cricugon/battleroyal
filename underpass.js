@@ -1,6 +1,8 @@
 import {face,chunk,frame,tube,tint,lod,addTex,grain,blob} from './geometry.js'
 import {x0,z0,co,si,deck,tunnelPanels,stairways,road,uv,pt,arch,halfSpan,soffit} from './shared/tunnel.js'
 import {garageFront,laneEdge} from './shared/tunnelPlan.js'
+import {parapets} from './shared/garage.js'
+import {barraMayor} from './barraMayor.js'
 import {shade} from './surfaces.js'
 import {prng,clamp} from './world.js'
 export {approach,underfoot,passable} from './shared/tunnel.js'
@@ -10,8 +12,20 @@ const colors={
  road:0xaaa6a3,shaded:0xaaa6a3,vault:0xc2b7a4,white:0xf7f4e9,steel,fold:0x899295,
  lining:0xbb9a86,spandrel:0xd9c7af,wing:0xbeb9b0,
  walk:0xbdb5a8,tread:0x77809a,riser:0x334775,wall:0xfff0d7,cap:0xd9d3c7,
- rubble:0xb6a189,lime:0xf9f4e9,shutter:0x375c4e,terrace:0xb19c85
+ rubble:0xb6a189,lime:0xf9f4e9,shutter:0x375c4e
 }
+addTex('terrazaMayor',512,512,(g,w,h)=>{
+ const R=prng(16435),size=w/6
+ grain(g,w,h,34,227)
+ for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+  const x=i*size,y=j*size
+  g.fillStyle='rgba(99,47,19,'+(.03+R()*.17)+')'
+  g.fillRect(x,y,size,size)
+  g.strokeStyle='#4f372ca8';g.lineWidth=1.6
+  g.beginPath();g.roundRect(x,y,size,size,3);g.stroke()
+  g.fillStyle='#ffedd894';g.fillRect(x+4,y+1,size-8,1.3)
+ }
+})
 // Juntas a matajunta, cantos irregulares y picado de la piedra del puente.
 addTex('sillares',512,512,(g,w,h)=>{
  const R=prng(322)
@@ -51,8 +65,9 @@ function bridgeStone(points,kind){
 }
 function surface(points,kind){
  if(['wing','spandrel','lining','vault'].includes(kind))return bridgeStone(points,kind)
+ if(kind==='terrace')return face(points,0xdf9e79,'terrazaMayor',[0,0,2,0,2,2,0,2])
  const skin=skins[kind]||'plaster'
- const top=skin==='lane'||['terrace','tread','walk','cap'].includes(kind)
+ const top=skin==='lane'||['tread','walk','cap'].includes(kind)
  const repeat=skin==='lane'?1/.196:kind==='rubble'?1.82:kind==='lime'?1.49:2.04
  const [[x,,z],[X,,Z]]=points
  const len=Math.hypot(X-x,Z-z)
@@ -113,34 +128,42 @@ function garage(){
  const {pts:[[x,z],[X,Z]],top:[h]}=garageFront
  const w=Math.hypot(X-x,Z-z),iron=0x343936
  // Face out towards the lower street. The threshold follows its slope.
- const {box,rod}=frame(X,h,Z,(x-X)/w,(z-Z)/w)
+ const {box,rod,pt:front}=frame(X,h,Z,(x-X)/w,(z-Z)/w)
  for(const a of [.12,w-.12]){
   box(a,-1.7,.038,.24,3.53,.145,0xe9e3d6)
   box(a,-.08,.054,.31,.16,.19,0xf5ebd8)
  }
  box(w/2,-.33,.047,w,.66,.135,0xf5f0e2)
- box(w/2,-.588,.23,w,.127,.37,0x904c35)
+ box(w/2,-.623,.23,w,.048,.37,0x904c35)
  box(w/2,-.68,.083,w,.07,.159,0x806b57)
  for(const a of [.26,w/2,w-.26])box(a,-2,.018,.052,2.65,.054,0x1e392c)
  box(w/2-.133,-1.95,.05,.22,.038,.092,iron)
- // Curved pantiles project beyond the lintel.
+ // Tejas curvas con el canto y el hueco visibles desde la barra.
  const n=Math.round(w/.199)
  for(let i=0;i<n;i++){
-  const u=w*(i+.5)/n
-  rod(u,-.495,.07,u,-.604,.43,.105,tint(0xbb6d44,.84+.08*(i%4)),8,.113)
+  const u=w*(i+.5)/n,r=w/(2*n),c=tint(0xc3744d,.84+.08*(i%4))
+  const arc=(j,t,rad)=>front(u+rad*Math.cos(j*Math.PI/6),
+   -.496-.108*t+rad*Math.sin(j*Math.PI/6),.07+.36*t)
+  for(let j=0;j<6;j++){
+   face([arc(j,0,r),arc(j,1,r),arc(j+1,1,r),arc(j+1,0,r)],c)
+   face([arc(j,1,r),arc(j,1,r-.017),arc(j+1,1,r-.017),arc(j+1,1,r)],c)
+   face([arc(j,1,r-.017),arc(j,.9,r-.017),arc(j+1,.9,r-.017),arc(j+1,1,r-.017)],0x703927)
+   face([arc(j,.9,r-.017),arc(j,.9,0),arc(j+1,.9,r-.017)],0x3c231e)
+  }
  }
  for(const a of [0,w])rod(a,0,-.09,a,.9,-.09,.033,iron)
  for(const y of [.12,.87])rod(0,y,-.09,w,y,-.09,.032,iron)
- for(let i=0;i<=28;i++)rod(w*i/28,.12,-.09,w*i/28,.87,-.09,.016,iron,5)
- for(let j=0;j<2;j++){
-  const [a,b]=garageFront.pts[j],[c,d]=garageFront.back[j]
-  tube([a,h+.87,b],[c,h+.87,d],.025,.025,iron,6)
-  tube([c,h,d],[c,h+.87,d],.025,.025,iron,6)
-  for(let i=1;i<25;i++){
-   const x=a+(c-a)*i/25,z=b+(d-b)*i/25
-   tube([x,h,z],[x,h+.87,z],.013,.013,iron,5)
+ for(let i=1;i<28;i++){
+  const a=w*i/28
+  rod(a,.12,-.09,a,.87,-.09,.016,iron,5)
+  if(i%2===0){
+   rod(a,.39,-.09,a,.47,-.09,.015,iron,5,.042)
+   rod(a,.47,-.09,a,.55,-.09,.042,iron,5,.015)
   }
  }
+ // Sumidero empotrado en el rincón de la terraza.
+ box(1.47,.004,-3.74,.23,.012,.23,0x43403b)
+ for(let i=-3;i<=3;i++)box(1.47+i*.031,.013,-3.74,.015,.007,.211,steel)
  // Drain through the white wall, just above the masonry plinth.
  const f=frame(x0,0,z0,co,si),u=11.78,v=laneEdge(u,1)-.087,y=road(u,v)
  f.rod(u,y+.19,v,u,y+1.23,v,.052,0x878784,9)
@@ -278,6 +301,7 @@ function canalizacion(){
 export function tunnelGeometry(){
  chunk(x0,z0,4)
  tunnelPanels(surface)
+ parapets(surface)
  // The thin railings are only visible close to the crossing.
  chunk(x0,z0)
  garage()
@@ -302,4 +326,5 @@ export function tunnelGeometry(){
  }
  lod(0)
  for(const flight of stairways)rails(flight)
+ barraMayor()
 }
