@@ -23,6 +23,7 @@ import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../share
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
 import {bindLookControls} from '../lookControls.js'
+import {bindGamepad} from '../gamepad.js'
 import {touchDevice} from '../touchDevice.js'
 import {carHud} from '../carHud.js'
 if(location.protocol==='file:')by('download').href=location.href
@@ -63,6 +64,8 @@ async function game(){
  let mode='initial',running=false,wasPlaying=false,didRun=false
  const guns=WEAPONS.map(id=>({id,mag:ITEMS[id].mag}))
  let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
+ let padTrigger=false
+ const zoom=()=>1+aim*(gun.zoom-1)
  p.jump=p.vy=0
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
@@ -85,7 +88,7 @@ async function game(){
   if(respawn||driving||p.vault||!guns[index])return
   if(weapon!==guns[index]||hidden){
    weapon=guns[index];gun=ITEMS[weapon.id];p.weapon=weapon.id;p.weaponSkin=weapon.skin
-   reload=kick=aim=0;hidden=ads=trigger=false
+   reload=kick=aim=0;hidden=ads=trigger=padTrigger=false
   }
   if(mode==='armory')play()
  }
@@ -93,8 +96,15 @@ async function game(){
   if(mode==='armory')dismiss()
   else if(running&&!respawn&&!driving&&!p.vault)overlay('armory')
  }
+ function cycleWeapon(step){
+  selectWeapon((guns.indexOf(weapon)+step+guns.length)%guns.length)
+ }
+ function holster(){
+  hidden=!hidden;reload=0;trigger=padTrigger=ads=false
+  message(hidden?(controls.clicking?'Arma guardada':'Arma guardada · H para sacar'):'Arma equipada')
+ }
  function clear(){
- keys.clear();trigger=ads=false;pointer.reset();jx=jy=0;by('joystick').firstElementChild.style.transform=''
+ keys.clear();trigger=padTrigger=ads=false;pointer.reset();controls.reset();jx=jy=0;by('joystick').firstElementChild.style.transform=''
  dash.release()
  }
  function park(){
@@ -123,15 +133,17 @@ async function game(){
  }
  function play(event){
  if(running)return
+ const fromPad=controls.clicking||event?.pointerType==='gamepad'
  clear();running=true;wasPlaying=true;mode='play';prev=performance.now()
  document.body.classList.add('playing')
  by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=true
  audio()
- const mouse=event?.pointerType?event.pointerType==='mouse':!isTouch
+ const mouse=!fromPad&&(event?.pointerType?event.pointerType==='mouse':!isTouch)
  pointer.start(mouse)
  if(!didRun){
   didRun=true
-  tip(mouse?'WASD  Moverse    ·    Clic  Disparar    ·    I  Armas    ·    Esc  Pausa':'Desliza para mirar · Pulsa ◎ para disparar · Toca el arma para cambiar')
+  if(fromPad)tip('Mando activo · Configura los botones en el menú de pausa')
+  else tip(mouse?'WASD  Moverse    ·    Clic  Disparar    ·    I  Armas    ·    Esc  Pausa':'Desliza para mirar · Pulsa ◎ para disparar · Toca el arma para cambiar')
  }
  schedule()
  }
@@ -176,7 +188,7 @@ async function game(){
  }
  function look(dx,dy,finger){
  if((finger||!isTouch)&&(Math.abs(dx)>650||Math.abs(dy)>600))return;
- let v=speedScale()*(finger?2.36:1)/(1+aim*(gun.zoom-1))
+ let v=speedScale()*(finger?2.36:1)/zoom()
  p.yaw-=dx*v;p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
  }
  function full(){
@@ -190,6 +202,10 @@ async function game(){
   const off=mute()
   syncSoundIcon()
   if(running)message(off?'Sonido desactivado':'Sonido activado')
+ }
+ function weather(){
+  core.weather.next();message('Tiempo · '+core.weather.title)
+  if(!running)draw(0,true)
  }
  by('begin').onclick=play;by('resume').onclick=play
  by('gun').onclick=openWeapons
@@ -211,11 +227,7 @@ async function game(){
  if(e.repeat)return
  if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!pointer.locked)dismiss();return}
  if(k==='KeyM'&&!respawn){if(mode==='mapmenu')dismiss();else overlay('mapmenu');return}
- if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
-  core.weather.next();message('Tiempo · '+core.weather.title)
-  if(!running)draw(0,true)
-  return
- }
+ if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey)return weather()
  if(k==='KeyV'){volume();return}
  if(k==='KeyF'){full();return}
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey){
@@ -228,13 +240,13 @@ async function game(){
  if(k==='KeyC')return toggleCar()
  keys.add(k)
  if(driving)return
- if(k==='KeyH'){hidden=!hidden;reload=0;trigger=false;ads=false;message(hidden?'Arma guardada · H para sacar':'Arma equipada')}
+ if(k==='KeyH')holster()
  if(k==='KeyR')refill()
  if(k==='Space')jump()
  })
  document.addEventListener('wheel',e=>{
   if(!running||e.ctrlKey||!e.deltaY)return
-  selectWeapon((guns.indexOf(weapon)+Math.sign(e.deltaY)+guns.length)%guns.length)
+  cycleWeapon(Math.sign(e.deltaY))
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
  const pointer=bindLookControls(sceneCanvas,{
@@ -246,6 +258,39 @@ async function game(){
    else{trigger=down;if(down)shoot()}
   }
  })
+ const controls=bindGamepad({
+  context(){
+   if(!window.ready)return 'blocked'
+   if(!running)return mode==='initial'?'initial':mode==='pausemenu'?'pause':'menu'
+   return respawn?'blocked':driving?'car':'foot'
+  },
+  press(action){
+   if(action==='pause')return running||mode==='initial'?overlay('pausemenu'):dismiss()
+   if(mode==='initial'&&action==='accept')return play({pointerType:'gamepad'})
+   if(action==='cancel'&&!running)return dismiss()
+   if(action==='map'&&!respawn)return mode==='mapmenu'?dismiss():overlay('mapmenu')
+   if(action==='inventory')return openWeapons()
+   if(!running||respawn)return
+   if(action==='weather')return weather()
+   if(action==='sound')return volume()
+   if(action==='fullscreen')return full()
+   if(action==='car')return toggleCar()
+   if(driving)return
+   if(action==='jump')return jump()
+   if(action==='reload')return refill()
+   if(action==='holster')return holster()
+   if(action==='next'||action==='prev')return cycleWeapon(action==='next'?1:-1)
+   if(/^slot[1-6]$/.test(action))return selectWeapon(Number(action.at(-1))-1)
+   if(action==='fire'&&!hidden&&!p.vault){padTrigger=true;shoot()}
+  },
+  release(action){if(action==='fire')padTrigger=false},
+  disconnect(){
+   if(!running)return
+   overlay('pausemenu')
+   by('pausetitle').textContent='Mando desconectado'
+  }
+ })
+ const aiming=()=>ads||!hidden&&controls.down('aim')
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -283,7 +328,7 @@ async function game(){
   const o={x:p.x,y:underfoot(p,p.x,p.z)+p.jump+EYE_HEIGHT,z:p.z}
   let hitZone
   for(let i=0;i<(gun.pellets||1);i++){
-   forward.copy(shotDirection(p.yaw,p.pitch,i,ads))
+   forward.copy(shotDirection(p.yaw,p.pitch,i,aiming()))
    const limit=rayLimit(o.x,o.y,o.z,forward.x,forward.y,forward.z,gun.range,false)
    const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
    if(target){
@@ -311,7 +356,7 @@ async function game(){
  if(!running||respawn||driving||p.vault||p.jump||p.vy)return
  const vault=planVault(p,occupied)
  if(!vault){p.vy=4.62;return}
- p.vault=vault;speedX=speedZ=0;ads=trigger=false
+ p.vault=vault;speedX=speedZ=0;ads=trigger=padTrigger=false
  }
  function runOver(target,amount){
   target.hp=Math.max(0,target.hp-amount)
@@ -360,10 +405,13 @@ async function game(){
   return
  }
  const key=k=>keys.has(k)?1:0
+ const padX=controls.value(driving?'steerRight':'right')-controls.value(driving?'steerLeft':'left')
+ const padY=controls.value(driving?'accelerate':'forward')-controls.value(driving?'reverse':'back')
  if(driving){
-  const forward=(key('KeyW')||key('ArrowUp'))-(key('KeyS')||key('ArrowDown'))-jy
-  const right=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'))+jx
-  const crash=drive(driving,{forward,right,brake:dash.braking||keys.has('Space')},dt,cars,traffic.agents,runOver)
+  const forward=(key('KeyW')||key('ArrowUp'))-(key('KeyS')||key('ArrowDown'))-jy+padY
+  const right=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'))+jx+padX
+  const brake=dash.braking||keys.has('Space')||controls.down('brake')
+  const crash=drive(driving,{forward,right,brake},dt,cars,traffic.agents,runOver)
   p.x=driving.x;p.z=driving.z;p.yaw=driving.yaw-PI
   if(crash){
    const {damage,other}=crash
@@ -373,12 +421,15 @@ async function game(){
   }
   return
  }
- p.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.93;
+ const [yaw,pitch]=controls.look(dt,zoom())
+ p.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.93+yaw
  p.pitch=clamp(p.pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.46,-1.46,1.46)
- let right=key('KeyD')-key('KeyA')+jx,fwd=key('KeyW')-key('KeyS')-jy
+ if(pitch)p.pitch=clamp(p.pitch+pitch,-1.45,1.45)
+ let right=key('KeyD')-key('KeyA')+jx+padX,fwd=key('KeyW')-key('KeyS')-jy+padY
  let norm=Math.max(1,Math.hypot(right,fwd))
- let run=fwd>.1&&!ads&&!reload&&!trigger&&(key('ShiftLeft')||key('ShiftRight')||jy<-.94)
- aim=ease(aim,ads&&!reload&&!hidden?1:0,16,dt)
+ const scoped=aiming()
+ let run=fwd>.1&&!scoped&&!reload&&!trigger&&!padTrigger&&(key('ShiftLeft')||key('ShiftRight')||jy<-.94||controls.down('run'))
+ aim=ease(aim,scoped&&!reload&&!hidden?1:0,16,dt)
  sprint=ease(sprint,run?1:0,9,dt)
  let speed=(3.91+3.1*sprint-1.82*aim)/norm;
  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw)
@@ -423,12 +474,12 @@ async function game(){
  steps++
  let sub=Math.ceil(dt/.029)
  // Step collisions as before, but animate the models only once per frame.
- p.zoom=1+aim*(gun.zoom-1)
+ p.zoom=zoom()
  for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p,i===sub-1?dt:null)}
  hit-=dt;kick=Math.max(0,kick-dt*4.86)
  if(reload>0){reload+=dt*1000/gun.reload;if(reload>=1){weapon.mag=gun.mag;reload=0}}
  else if(!weapon.mag&&time*1000>=nextShot)refill()
- if(trigger&&gun.auto)shoot(true)
+ if((trigger||padTrigger)&&gun.auto)shoot(true)
  for(let m of debris)if(m.visible){
  m.velocity.y-=9.8*dt;m.position.addScaledVector(m.velocity,dt);m.life-=dt;m.scale.setScalar(m.life*2.7);if(m.life<=0)m.visible=false
  }

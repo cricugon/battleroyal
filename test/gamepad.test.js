@@ -1,0 +1,182 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {gamepadState} from '../gamepad.js'
+import {actions,conflicts,contexts,detect,inputName,preferences,preset,readInput,snapshot} from '../gamepadConfig.js'
+
+function pad(){
+ return {id:'DualSense Wireless Controller',mapping:'standard',axes:[0,0,0,0],
+  buttons:Array.from({length:18},()=>({value:0,pressed:false}))}
+}
+function setup(options){
+ const device=pad(),events=[],settings=preferences(options)
+ const state=gamepadState(settings,{
+  press(action){assert.ok(state.clicking);events.push('+'+action)},
+  release(action){events.push('-'+action)}
+ })
+ const poll=(mode='foot')=>state.poll(device,mode)
+ return {device,events,state,poll,settings}
+}
+
+test('El mando empieza desactivado y valida las preferencias sin perder botones borrados',()=>{
+ assert.equal(preferences().enabled,false)
+ const p=preferences({enabled:true,invert:'no',speed:-2,deadzone:100,bindings:{jump:'',fire:'a1',reload:'b22',fake:'b1'}})
+ assert.equal(p.enabled,true)
+ assert.equal(p.invert,false)
+ assert.equal(p.speed,30)
+ assert.equal(p.deadzone,50)
+ assert.equal(p.bindings.fire,'b7')
+ assert.equal(p.bindings.reload,'b22')
+ assert.equal(p.bindings.fake,undefined)
+ assert.deepEqual(preferences(JSON.parse(JSON.stringify(p))),p)
+ assert.equal(p.bindings.jump,'')
+})
+
+test('Ambos perfiles son coherentes y comparten controles solo en contextos compatibles',()=>{
+ for(const alternate of [true,false]){
+  const bindings=preset(alternate)
+  for(const [a,code] of Object.entries(bindings)){
+   assert.ok(actions[a])
+   assert.deepEqual(conflicts(bindings,a,code),[])
+  }
+  assert.equal(bindings.fire,alternate?'b5':'b7')
+  assert.equal(bindings.accelerate,'b7')
+ }
+ assert.deepEqual(new Set(Object.values(contexts).flat()),new Set(Object.keys(actions)))
+ assert.deepEqual(conflicts(preset(),'fire','b0'),['jump'])
+ assert.deepEqual(new Set(conflicts(preset(),'pause','b0')),new Set(['jump','brake','accept','skip']))
+ assert.deepEqual(conflicts(preset(),'jump',''),[])
+})
+
+test('La escucha ignora la pulsación inicial y reconoce botones, gatillos y ejes en ambos sentidos',()=>{
+ const p=pad()
+ p.buttons[0].value=1
+ const base=snapshot(p)
+ assert.equal(detect(p,base),'')
+ p.buttons[0].value=0
+ p.axes[2]=.12
+ assert.equal(detect(p,base),'')
+ p.axes[0]=-.81
+ p.axes[2]=.99
+ assert.equal(detect(p,base),'a2+')
+ p.axes[2]=.01
+ assert.equal(detect(p,base),'a0-')
+ p.buttons[7].value=.65
+ assert.equal(detect(p,base),'b7')
+ assert.equal(readInput(p,'b7',.2),.65)
+ p.buttons[7].value=0
+ p.buttons[0].value=1
+ assert.equal(detect(p,base),'b0')
+ assert.equal(inputName('b7',p),'R2')
+ p.id='Xbox Wireless Controller'
+ assert.equal(inputName('b7',p),'RT')
+})
+
+test('Los gatillos no estándar con reposo en un extremo recorren el intervalo completo',()=>{
+ const p=pad()
+ p.mapping=''
+ p.axes.push(-1,1)
+ const base=snapshot(p)
+ assert.equal(detect(p,base),'')
+ assert.equal(readInput(p,'a4>',.16),0)
+ assert.equal(readInput(p,'a5<',.16),0)
+ p.axes[4]=1
+ assert.equal(detect(p,base),'a4>')
+ assert.equal(readInput(p,'a4>',.16),1)
+ p.axes[4]=-1
+ p.axes[5]=-1
+ assert.equal(detect(p,base),'a5<')
+ assert.equal(readInput(p,'a5<',.16),1)
+ assert.equal(readInput(p,'a99+',.16),0)
+ assert.equal(readInput(p,'b22',.16),0)
+})
+
+test('La cámara respeta zona muerta, sensibilidad, zoom, tiempo e inversión',()=>{
+ const {device,state,poll,settings}=setup({speed:180,deadzone:20})
+ poll()
+ device.axes=[-.6,.19,1,-1]
+ poll()
+ assert.ok(Math.abs(state.value('left')-.5)<1e-8)
+ assert.equal(state.value('back'),0)
+ assert.deepEqual(state.look(.5,2),[-Math.PI/4,Math.PI/4])
+ settings.invert=true
+ assert.deepEqual(state.look(.25),[-Math.PI/4,-Math.PI/4])
+})
+
+test('Disparo y movimiento se sueltan al pausar y los gatillos no pasan del coche al arma',()=>{
+ const {device,state,events,poll}=setup()
+ poll()
+ device.buttons[7].value=1
+ device.axes[1]=-.95
+ poll();poll()
+ assert.ok(state.down('fire'))
+ assert.equal(state.clicking,false)
+ poll('pause')
+ assert.equal(state.value('forward'),0)
+ assert.deepEqual(events,['+forward','+fire','-forward','-fire'])
+ poll('car')
+ assert.equal(state.value('accelerate'),0)
+ device.buttons[7].value=0
+ poll('car')
+ device.buttons[7].value=.72
+ poll('car')
+ assert.equal(state.value('accelerate'),.72)
+ poll();poll()
+ assert.equal(state.down('fire'),false)
+ assert.deepEqual(events.slice(4),['+accelerate','-accelerate'])
+ device.buttons[7].value=0
+ poll()
+ device.buttons[7].value=1
+ poll()
+ state.reset()
+ state.reset()
+ assert.deepEqual(events.slice(-2),['+fire','-fire'])
+})
+
+test('Se puede asignar un eje a una acción y un botón al movimiento sin repeticiones espurias',()=>{
+ const {device,state,events,poll}=setup({bindings:{jump:'a5+',forward:'b0'}})
+ device.axes.push(0,0)
+ poll()
+ device.buttons[0].value=1
+ for(const x of [.9,.65,.55,.69,0]){
+  device.axes[5]=x
+  poll()
+ }
+ assert.deepEqual(events,['+forward','+jump','-jump'])
+ assert.equal(state.value('forward'),1)
+ poll('blocked')
+ assert.equal(state.value('forward'),0)
+ assert.equal(events.at(-1),'-forward')
+})
+
+test('Aceptar, omitir, saltar y frenar solo se activan al volver a pulsar en su contexto',()=>{
+ const {device,events,poll}=setup()
+ for(const mode of ['initial','foot','car','replay','menu']){
+  poll(mode)
+  device.buttons[0].value=0
+  poll(mode)
+  device.buttons[0].value=1
+  poll(mode)
+ }
+ assert.deepEqual(events.filter(e=>e.startsWith('+')),['+accept','+jump','+brake','+skip','+accept'])
+})
+
+test('La cruceta navega sin activar rachas y se puede mover la mira del mapa',()=>{
+ const {device,state,events,poll}=setup()
+ poll('menu')
+ device.buttons[15].value=1
+ device.axes[3]=-1
+ poll('menu')
+ assert.deepEqual(events,['+east'])
+ assert.equal(state.value('lookUp'),1)
+ assert.equal(state.down('airstrike'),false)
+ poll('blocked')
+ assert.equal(state.value('lookUp'),0)
+})
+
+test('Cambiar la palanca a aceptar evita que también mueva el foco del menú',()=>{
+ const {device,events,poll}=setup({bindings:{accept:'a1+',west:''}})
+ poll('menu')
+ device.axes=[-1,1,0,0]
+ poll('menu')
+ assert.deepEqual(events,['+accept'])
+})

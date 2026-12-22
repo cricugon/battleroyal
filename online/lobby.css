@@ -18,13 +18,13 @@
 #homefull{width:39px}
 #homefull:hover,#home #solo:hover{border-color:var(--gold);color:var(--gold);background:#09151fce}
 #homefull svg{width:18px}
-:is(#homeGraphics,#homeSound){height:39px;background:#09151fbb;backdrop-filter:blur(8px);border:1px solid #fff3;border-radius:6px;padding:0 12px;gap:8px;font-size:14px}
-:is(#homeGraphics,#homeSound) svg{width:18px}
-:is(#homeGraphics,#homeSound):hover{color:var(--gold);border-color:var(--gold)}
-@media(max-width:740px){:is(#homeGraphics,#homeSound) span{display:none}:is(#homeGraphics,#homeSound){height:35px;padding:0 8px}}
-@media(max-width:430px){#home .h-top{padding:0 12px}#home .h-signal{padding:0 6px;gap:4px;font-size:11px}#home .h-net{gap:4px}}
-@media(max-width:370px){#home .seal svg{display:none}}
-@media(max-width:345px){#home .h-signal i{display:none}}
+:is(#homeGraphics,#homeSound,#homeGamepad){height:39px;background:#09151fbb;backdrop-filter:blur(8px);border:1px solid #fff3;border-radius:6px;padding:0 12px;gap:8px;font-size:14px}
+:is(#homeGraphics,#homeSound,#homeGamepad) svg{width:18px}
+:is(#homeGraphics,#homeSound,#homeGamepad):hover{color:var(--gold);border-color:var(--gold)}
+@media(max-width:850px){:is(#homeGraphics,#homeSound,#homeGamepad) span{display:none}:is(#homeGraphics,#homeSound,#homeGamepad){height:35px;padding:0 8px}}
+@media(max-width:520px){#home .h-net{gap:4px}#home .h-top{padding:0 10px}#home .h-signal{padding:0 6px;gap:4px;font-size:11px}}
+@media(max-width:410px){#home .h-signal svg,#home .seal svg{display:none}#home .h-signal span{max-width:65px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:350px){#home .h-signal{max-width:53px}#home .h-signal i{display:none}}
 .h-main{margin:16px 0 12px clamp(28px,8.85vw,236px);width:clamp(336px,28vw,432px);max-width:90vw}
 .h-intro{display:flex;align-items:stretch;flex-direction:column}
 .eyebrow{font:normal clamp(13px,1vw,17px)/1 Cond;text-transform:uppercase;letter-spacing:.208em;gap:4px;color:var(--gold);margin-left:4px}

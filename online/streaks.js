@@ -37,7 +37,7 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
  locations.insertAdjacentHTML('afterend',`
   <section id="airPanel" hidden>
    <h3>${jet} Ataque aéreo</h3>
-   <p>Marca el objetivo en el mapa. Solo afecta a rivales.</p>
+   <p>Pulsa en el mapa o mueve la mira con el mando. Solo afecta a rivales.</p>
    <div class="strikeInfo"><span>Radio <b>${AIR_RADIUS} m</b></span><span>Impacto <b>${AIR_DELAY/1000} s</b></span></div>
    <div id="targetName" aria-live="polite"></div>
    <button id="sendAir" class="primary" type="button" disabled>${reticle} Lanzar ataque</button>
@@ -52,6 +52,15 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
   ui.radar.target(target)
   launch.disabled=!target
   text(label,target?street(target.x,target.z):point?'Fuera del límite':'Sin objetivo')
+ }
+ function moveTarget(me,dx,dz,dt){
+  const {x,z}=target||me
+  const step=dt*185/Math.max(1,Math.hypot(dx,dz))
+  const u=x+dx*step,v=z+dz*step
+  if(inBounds(u,v))choose({x:u,z:v})
+  else if(inBounds(u,z))choose({x:u,z})
+  else if(inBounds(x,v))choose({x,z:v})
+  if(target&&document.activeElement!==launch)launch.focus({preventScroll:true})
  }
  function cancel(){
   if(panel.hidden)return
@@ -147,5 +156,6 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
   air.reset();dogs.reset();sound.reset();cancel()
   warning.hidden=true;seconds=0;previous=null;allied=hostile=false
  }
- return {sync,effects,activate,aim,cancel,reset,update(dt,p){air.update(dt,p);dogs.update(dt,p)}}
+ return {sync,effects,activate,aim,cancel,reset,moveTarget,get targeting(){return !panel.hidden},
+  update(dt,p){air.update(dt,p);dogs.update(dt,p)}}
 }

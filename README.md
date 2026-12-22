@@ -97,7 +97,7 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 | Omitir la repetición al morir | Espacio o botón Omitir |
 | Menú, sonido y pantalla completa | Esc, V y F |
 
-Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa el mando izquierdo para caminar, desliza el dedo para mirar y pulsa los botones de acción.
+Utiliza un navegador con WebGL 2 y aceleración gráfica. En móvil se recomienda la orientación horizontal. Usa la palanca táctil izquierda para caminar, desliza el dedo para mirar y pulsa los botones de acción.
 
 **Ratón en tablet.** Mueve el ratón para mirar, apunta con el botón derecho y dispara con el izquierdo. Si tiembla la cámara, ve a **Pausa → Calibrar ratón**. Sin pulsar botones, mueve el ratón hacia la derecha y luego hacia la izquierda siguiendo las indicaciones. El juego guarda la opción en ese navegador. También puedes elegir **Automático** para volver al ajuste original o **Solo al pulsar** para ignorar los movimientos sin botón.
 
@@ -129,6 +129,28 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
 - La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
 - Al perder la conexión, se reserva la plaza durante 25 segundos. En la sala pública el personaje permanece en el mapa y puede recibir daño durante ese tiempo. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
+
+### Jugar con mando
+
+1. Conecta el mando por Bluetooth o USB a un dispositivo compatible. Para emparejar un DualSense apagado, mantén pulsados **Crear + PS** hasta que parpadee la barra de luz y selecciónalo en los ajustes Bluetooth de la tablet. Consulta la [guía de PlayStation](https://www.playstation.com/es-es/support/hardware/pair-dualsense-controller-bluetooth/).
+2. Abre el juego por HTTPS o en localhost en un [navegador con acceso al mando](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/getGamepads). Pulsa un botón con la página activa para que lo detecte.
+3. Entra en **Mando** desde la portada, **Cómo jugar** o el menú de pausa. Marca **Activar mando**, elige una distribución y pulsa **Guardar**. El mando empieza desactivado y sus ajustes se guardan en este navegador para los tres modos. El teclado, el ratón y la pantalla táctil siguen disponibles.
+
+| Acción | DualSense con la distribución clásica |
+|---|---|
+| Moverse, mirar y correr | Palanca izquierda, palanca derecha y L3 |
+| Apuntar y disparar | L2 y R2. La alternativa usa L1 y R1 |
+| Saltar o trepar, recargar y cambiar de arma | Cruz, cuadrado y triángulo |
+| Recoger, arma anterior y guardar o sacar arma | L1, R1 y R3 |
+| Inventario, cura, UAV y bombardeo | Cruceta abajo, izquierda, arriba y derecha |
+| Subir o bajar del coche | Círculo |
+| Conducir | Palanca izquierda, R2 para acelerar, L2 para retroceder y cruz para frenar |
+| Mapa y menú de pausa | Crear y Options |
+| Navegar, aceptar y volver | Cruceta o palanca izquierda, cruz y círculo |
+
+Para personalizar una acción, toca su asignación en **A pie**, **Combate**, **Coche** o **Menús**. Pulsa el botón o el gatillo deseado, o mueve una palanca en la dirección que quieras registrar. Si ya tiene otra función en ese contexto, puedes confirmar la reasignación o cancelarla. El botón **×** borra una asignación. Sube la **zona muerta** si alguna palanca se mueve sola en reposo. También puedes ajustar la sensibilidad de giro e invertir la cámara vertical.
+
+Si se pierde la conexión del mando, se abre el menú de pausa. Las partidas en línea continúan mientras está abierto.
 
 ### Daño y alcance en los tres modos
 
@@ -229,13 +251,13 @@ El icono de móvil incluye las tabletas. La detección depende de lo que comuniq
 
 ## Sonido
 
-Abre **Sonido** en la portada o **Esc → Ajustes de sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia, la música y la radio. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
+Abre **Sonido** en la portada o **Esc → Sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia, la música y la radio. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
 
 Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suena. **Aplicar** guarda los niveles en este navegador para el modo individual y los dos modos online. **Restablecer** recupera los valores iniciales y cerrar sin aplicar descarta los cambios. Durante la partida, **V** o el altavoz silencian y reactivan el sonido sin cambiar la mezcla.
 
 ## Gráficos y rendimiento
 
-Abre **Gráficos** en la portada (el icono de los deslizadores en móvil) o **Esc → Ajustes gráficos** en la partida. Elige un perfil o pulsa **Recomendado** para partir de la configuración sugerida para tu equipo. Puedes cambiar cada opción por separado. Pulsa **Aplicar** para guardar la selección en este navegador. Así puedes usar ajustes distintos en el móvil y en el ordenador con la misma cuenta.
+Abre **Gráficos** en la portada (el icono de los deslizadores en móvil) o **Esc → Gráficos** en la partida. Elige un perfil o pulsa **Recomendado** para partir de la configuración sugerida para tu equipo. Puedes cambiar cada opción por separado. Pulsa **Aplicar** para guardar la selección en este navegador. Así puedes usar ajustes distintos en el móvil y en el ordenador con la misma cuenta.
 
 | Perfil | Resolución | Sombras | Texturas y modelos | Oclusión ambiental | Reflejos en lluvia | Distancia de detalle | Límite |
 |---|---:|---|---|---|---|---:|---|

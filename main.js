@@ -5,6 +5,7 @@ import {actorsReady} from './models.js'
 import {clamp,mix,ground} from './world.js'
 import {createCarView} from './carView.js'
 import {bindLookControls} from './lookControls.js'
+import {bindGamepad} from './gamepad.js'
 import {touchDevice} from './touchDevice.js'
 import {carHud} from './carHud.js'
 import {nearCar} from './shared/driving.js'
@@ -36,24 +37,28 @@ const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
 const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requestAnimationFrame(resolve))
 export async function game(socket,duel,accountId){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
- const keys=new Set()
+ const keys=new Set(),pauseTitle=by('pausetitle').textContent
  let me,players=[],loot=[],near=null,connected=false,leaving=false
  let roster,scores,streaks,crowd,support,playback
  let vehicles,driving,audible
  const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send)
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
- let mode='initial',wasPlaying=false,awaitingClick=false,trigger=false,ads=false,jx=0,jy=0
+ let mode='initial',wasPlaying=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const active=()=>mode==='play'&&connected&&!me?.dead
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active()
-  return {right:move?clamp(jx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),-1,1):0,
-   forward:move?clamp(-jy+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),-1,1):0,
-   yaw:p.vault?.yaw??p.yaw,pitch:p.pitch,run:move&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92),
-   aim:move&&ads&&!!me.weapon,firing:move&&trigger,
-   ...(me?.vehicle&&{brake:!move||keys.has('Space')||dash.braking})}
+  const move=active(),car=me.vehicle
+  // Prediction and the server must see the same analog input, including
+  // combinations with a keyboard, mouse or the on-screen joystick.
+  const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
+  const y=controls.value(car?'accelerate':'forward')-controls.value(car?'reverse':'back')
+  return {right:move?clamp(jx+x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),-1,1):0,
+   forward:move?clamp(-jy+y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),-1,1):0,
+   yaw:p.vault?.yaw??p.yaw,pitch:p.pitch,run:move&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92||controls.down('run')),
+   aim:move&&(ads||controls.down('aim'))&&!!me.weapon,firing:move&&(trigger||padTrigger),
+   ...(car&&{brake:!move||keys.has('Space')||dash.braking||controls.down('brake')})}
  }
  function send(reliable=false){
   if(!me||!connected||!socket.connected||me.dead)return
@@ -77,8 +82,8 @@ export async function game(socket,duel,accountId){
   dispatch({type:'jump'})
  }
  function clear(){
-  const wasFiring=trigger
-  keys.clear();trigger=ads=false;pointer.reset();jx=jy=0
+  const wasFiring=trigger||padTrigger
+  keys.clear();trigger=padTrigger=ads=false;pointer.reset();controls.reset();jx=jy=0
   dash.release()
   by('joystick').firstElementChild.style.transform=''
   send(wasFiring)
@@ -109,6 +114,7 @@ export async function game(socket,duel,accountId){
   by('lost').hidden=id!=='lost'
   by('modal').hidden=!['pausemenu','mapmenu','about'].includes(id)
   for(const key of ['pausemenu','mapmenu','about'])by(key).hidden=key!==id
+  if(id==='pausemenu')by('pausetitle').textContent=pauseTitle
   if(!playing){
    clear();quiet();tip()
    if(document.pointerLockElement)document.exitPointerLock()
@@ -122,12 +128,14 @@ export async function game(socket,duel,accountId){
  }
  function play(event){
   if(!connected||mode==='play')return
+  const gamepad=controls.clicking||event?.pointerType==='gamepad'
   clear();show('play');audio()
   // A socket event can start the match, but only a local gesture can
   // capture the mouse. The first click must not also fire the weapon.
-  const mouse=event?.pointerType?event.pointerType==='mouse':!touch
+  const mouse=!gamepad&&(event?.pointerType?event.pointerType==='mouse':!touch)
   awaitingClick=event===true&&mouse
   if(awaitingClick)tip('Clic para activar el ratón · WASD para moverte')
+  else if(gamepad&&!wasPlaying)tip('Mando activo · Configura los botones en el menú de partida')
   else if(!wasPlaying)tip(mouse?'WASD  Moverse   ·   I  Inventario   ·   M  Mapa   ·   Esc  Menú':'Desliza para mirar · Pulsa ◎ para disparar')
   wasPlaying=true
   pointer.start(mouse&&!awaitingClick)
@@ -137,18 +145,31 @@ export async function game(socket,duel,accountId){
   else if(wasPlaying)play()
   else show('initial')
  }
+ const zoom=()=>1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
+ function turn(yaw,pitch){
+  p.yaw=(p.yaw+yaw)%(2*Math.PI);p.pitch=clamp(p.pitch+pitch,-1.45,1.45)
+ }
  function look(dx,dy,finger){
   if((finger||!touch)&&(Math.abs(dx)>680||Math.abs(dy)>600))return
-  const v=Number(by('sens').value)*.000205*(finger?2.36:1)/(1+aim*((ITEMS[me.weapon]?.zoom||1)-1))
-  p.yaw=(p.yaw-dx*v)%(2*Math.PI);p.pitch=clamp(p.pitch-dy*v,-1.45,1.45)
+  const v=Number(by('sens').value)*.000205*(finger?2.36:1)/zoom()
+  turn(-dx*v,-dy*v)
  }
- function shoot(){
+ function shoot(gamepad=false){
   if(!active()||me.crossing||me.vehicle)return
-  if(!me.weapon)return message(me.holstered?'Pulsa H para sacar el arma':touch?'Toca el aviso de recogida junto al arma':'Recoge un arma con E')
+  if(!me.weapon){
+   if(gamepad)return message(me.holstered?'Saca el arma guardada':'Acércate a un arma para recogerla')
+   return message(me.holstered?'Pulsa H para sacar el arma':touch?'Toca el aviso de recogida junto al arma':'Recoge un arma con E')
+  }
   if(!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
-  trigger=true
+  if(gamepad)padTrigger=true
+  else trigger=true
   send()
+ }
+ function holster(){
+  trigger=padTrigger=ads=false
+  dispatch({type:'holster'})
+  send(true)
  }
  function pickup(){if(near)dispatch({type:'pickup',id:near.id});else message('Acércate a un objeto')}
  function heal(){
@@ -231,13 +252,70 @@ export async function game(socket,duel,accountId){
   if(me.vehicle)return send()
   if(k==='KeyE')pickup()
   if(k==='KeyQ')heal()
-  if(k==='KeyH'){trigger=ads=false;dispatch({type:'holster'})}
+  if(k==='KeyH')return holster()
   if(k==='KeyR')dispatch({type:'reload'})
   if(k==='Space')return jump()
   if(k==='Digit1'||k==='Digit2')dispatch({type:'equip',slot:k==='Digit1'?0:1})
   send()
  })
  document.addEventListener('keyup',e=>{if(keys.delete(e.code))send()})
+ const controls=bindGamepad({
+  context(){
+   if(!loaded||!connected||!me||leaving||finished)return 'blocked'
+   if(replay.active)return 'replay'
+   if(me.dead)return 'blocked'
+   if(mode==='play')return me.vehicle?'car':'foot'
+   if(mode==='initial')return 'initial'
+   return mode==='pausemenu'?'pause':'menu'
+  },
+  press(action){
+   if(action==='skip'&&replay.active)return stopReplay()
+   if(action==='accept'&&mode==='initial')return play({pointerType:'gamepad'})
+   if(action==='pause'||action==='cancel'){
+    if(mode==='play'||mode==='initial')return show('pausemenu')
+    if(mode==='scores'){
+     if(action==='cancel'&&by('profileBack').offsetWidth)return by('profileBack').click()
+     return scores.dismiss()
+    }
+    if(action==='cancel'&&streaks?.targeting)return streaks.cancel()
+    return dismiss()
+   }
+   const panel={map:'mapmenu',inventory:me.vehicle?null:'bag',scores:'scores'}[action]
+   if(panel){
+    if(mode!==panel)return show(panel)
+    if(mode==='scores')return scores.dismiss()
+    return dismiss()
+   }
+   if(!active())return
+   if(awaitingClick)tip()
+   if(action==='sound')return volume()
+   if(action==='fullscreen')return full()
+   if(action==='car')return toggleCar()
+   if(me.vehicle||me.crossing)return send()
+   switch(action){
+    case 'jump':return jump()
+    case 'fire':return shoot(true)
+    case 'pickup':return pickup()
+    case 'heal':return heal()
+    case 'holster':return holster()
+    case 'reload':return dispatch({type:'reload'})
+    case 'next':case 'prev':return dispatch({type:'equip',slot:1-me.slot})
+    case 'slot1':case 'slot2':return dispatch({type:'equip',slot:action==='slot1'?0:1})
+    case 'uav':return streaks?.activate()
+    case 'airstrike':return streaks?.aim()
+    default:send()
+   }
+  },
+  release(action){
+   if(action==='fire'&&padTrigger){padTrigger=false;send(true)}
+   else if(active()&&(action==='aim'||action==='run'||action==='brake'))send()
+  },
+  disconnect(){
+   if(!active())return
+   show('pausemenu')
+   by('pausetitle').textContent='Mando desconectado'
+  }
+ })
  const pointer=bindLookControls(canvas,{
   touch,playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
   look,message,resume:play,pause:()=>show('pausemenu'),
@@ -355,7 +433,7 @@ export async function game(socket,duel,accountId){
   if(me.crossing){
    if(!old?.crossing||newLife||old.crossing.elapsed>me.crossing.elapsed){
     p.vault={...me.crossing}
-    p.pitch=me.pitch;trigger=ads=false
+    p.pitch=me.pitch;trigger=padTrigger=ads=false
     advanceVault(p,0)
    }else if(p.vault&&Math.abs(p.vault.elapsed-me.crossing.elapsed)>.11){
     p.vault.elapsed=me.crossing.elapsed
@@ -504,6 +582,10 @@ export async function game(socket,duel,accountId){
   }
  })
  function predict(dt){
+  if(active()&&!me.vehicle&&!me.crossing){
+   const [yaw,pitch]=controls.look(dt,zoom())
+   if(yaw||pitch)turn(yaw,pitch)
+  }
   const command=input(),age=Math.max(0,(performance.now()-received)*.001)
   driving=fleet.update(dt,age,me,command,players,traffic?.agents)
   if(driving){
@@ -607,7 +689,7 @@ export async function game(socket,duel,accountId){
   return true
  }
  function render(dt,force=false){
-  p.zoom=1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
+  p.zoom=zoom()
   traffic?.update(dt,p);entities.update(dt,p);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents)
   dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p))
@@ -627,12 +709,21 @@ export async function game(socket,duel,accountId){
   }
   hit-=dt;kick=Math.max(0,kick-dt*4.86)
  }
- let steps=0
+ let steps=0,lastMapFrame=0
  const due=frameLimiter()
  function loop(t){
   requestAnimationFrame(loop)
   if(!connected)return
-  if(mode==='mapmenu')ui.mapSignals(t)
+  if(mode==='mapmenu'){
+   // The map stays responsive while the 3D view behind it is throttled.
+   if(streaks?.targeting){
+    const dx=controls.value('lookRight')-controls.value('lookLeft')
+    const dz=controls.value('lookDown')-controls.value('lookUp')
+    if(dx||dz)streaks.moveTarget(me,dx,dz,Math.min(.05,(t-lastMapFrame)*.001))
+   }
+   lastMapFrame=t
+   ui.mapSignals(t)
+  }
   if(mode==='play'&&!due(t))return
   if(mode!=='play'&&t-lastTick<(mode==='initial'?33:360))return
   const elapsed=Math.max(.001,(t-lastTick)*.001)

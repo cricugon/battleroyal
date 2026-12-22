@@ -1,5 +1,6 @@
 import {setupGraphics} from '../graphics.js'
 import {setupSound} from '../soundSettings.js'
+import {setupGamepad} from '../gamepadSettings.js'
 import {touchDevice} from '../touchDevice.js'
 import {openRoster} from './roster.js'
 import {io} from 'socket.io-client'
@@ -13,6 +14,8 @@ import {coinIcon} from './coinIcon.js'
 const el=id=>document.getElementById(id)
 setupGraphics(el('homeGraphics'))
 setupSound(el('homeSound'))
+setupGamepad(el('homeGamepad'))
+el('guideGamepad').onclick=()=>el('homeGamepad').click()
 let current=null,register=false,pending=false,ready=false,savedTimer
 const displayError=text=>{el('loginError').textContent=text;el('loginError').hidden=!text}
 function select(isNew){

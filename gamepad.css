@@ -1,0 +1,62 @@
+.padSettings{--pad:clamp(12px,3vw,24px);width:min(590px,96vw);max-width:96vw;height:min(630px,94vh);height:min(630px,94dvh);max-height:96%;padding:0;border:1px solid #ffffff36;border-radius:14px;background:#14232e;color:var(--off);overflow:hidden;box-shadow:0 12px 80px #0008;font:15px Barlow}
+.padSettings::backdrop{background:#020811b8;backdrop-filter:blur(4px)}
+.padSettings[open]{display:flex;flex-direction:column}
+.padSettings :is(header,nav,footer,aside,.padDevice,label,.padProfiles,.padRows>div){display:flex;align-items:center;gap:8px;flex-shrink:0}
+.padSettings :is(header,nav,footer,aside,.padDevice,.padBody){padding-inline:var(--pad)}
+.padSettings :is(button,input){touch-action:manipulation;accent-color:var(--accent)}
+.padSettings header{justify-content:space-between;padding-top:12px}
+.padSettings h2{color:white;font:36px Heavy;text-transform:uppercase}
+.padSettings label{justify-content:start;padding:9px 0}
+.padSettings header label{border:none;font-size:16px}
+.padSettings input[type=checkbox]{width:20px;height:20px;margin:0}
+.padDevice{height:36px;font-size:13px;color:#b1c6d5}
+.padDevice span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.padDevice .connected::before{display:inline-block;content:'';margin-right:7px;background:#62e9ac;width:8px;height:8px;border-radius:50%}
+.padDevice output{margin-left:auto;white-space:nowrap;color:var(--accent)}
+.padSettings nav{gap:0;border-bottom:1px solid #ffffff27}
+.padSettings button{justify-content:center;min-height:40px;padding:4px 10px;border-radius:6px;border:1px solid #ffffff30;background:#0b1821}
+.padSettings nav button{border:none;background:none;border-radius:0;border-bottom:3px solid transparent;flex:1;padding:3px;font:18px Cond}
+.padSettings button:is([aria-pressed=true],.waiting){color:var(--accent);border-color:currentColor;background:#ffca4510}
+.padSettings button:enabled:is(:hover,:focus-visible){color:var(--accent);outline:2px solid currentColor;outline-offset:-2px}
+.padSettings button:disabled{opacity:.42;cursor:default}
+.padBody{flex:1;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#506574 transparent}
+.padBody p{font-size:14px;line-height:1.35;color:#c1d1dc;margin:14px 0}
+.padBody h3{margin:0 0 8px;font-size:18px}
+.padProfiles button{flex:1;flex-direction:column;text-align:left;align-items:start;gap:3px;padding:10px;font:19px Cond}
+.padProfiles small{font:13px Barlow;color:#c1d1dc}
+.padBody label{min-height:48px;flex-wrap:wrap}
+.padBody label output{margin-left:auto;white-space:nowrap;color:var(--accent)}
+.padBody input[type=range]{width:42%;min-width:0;margin:0 0 0 8px;touch-action:none}
+.padRows>div{border-bottom:1px solid #ffffff1a;padding:6px 0}
+.padRows span{flex:1}
+.padRows small{display:block;color:#a6c1d5;font-size:12px}
+.padRows button:first-of-type{width:44%;font-size:14px}
+.padRows button:last-child{font-size:22px;width:40px;color:#aec0cf}
+.padSettings aside{padding-block:8px;background:#354045;font:14px Barlow}
+.padSettings aside span{flex:1}
+.padSettings footer{padding-block:12px;border-top:1px solid #ffffff24;background:#101b25}
+.padSettings footer button:first-child{margin-right:auto;border-color:transparent;background:none;color:#bdd2e2;padding-inline:0}
+.padSettings footer button:last-child{background:var(--accent);color:#15222b;padding-inline:24px;font:18px Cond}
+.padSettings footer button:last-child:enabled:is(:hover,:focus-visible){background:#ffe5a0;color:#15222b}
+@media(max-width:480px){
+ .padBody input[type=range]{width:100%;margin:0;height:24px}
+ .padSettings nav button{font-size:16px}
+ .padBody,.padSettings footer{font-size:14px}
+ .padSettings footer button:last-child{padding-inline:14px}
+ .padSettings aside{flex-wrap:wrap;font-size:13px}
+ .padSettings aside span{min-width:100%}
+ .padSettings .padDevice{font-size:12px}
+ .padProfiles small{min-height:32px}
+}
+@media(max-height:500px){
+ .padSettings{width:min(740px,98vw);height:98vh;max-height:98%;--pad:14px}
+ .padSettings header{padding-top:0}
+ .padSettings h2{font-size:25px}
+ .padSettings :is(aside,footer){padding-block:4px}
+ .padSettings button{min-height:34px}
+ .padSettings .padDevice{height:23px}
+ .padSettings header label{padding-block:4px}
+ .padBody p{margin-block:8px}
+ .padRows>div{padding-block:4px}
+}
+.padFocus:focus{outline:2px solid #ffcb49!important;outline-offset:-2px}
