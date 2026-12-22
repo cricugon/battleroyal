@@ -5,6 +5,7 @@ import {eyeHeight} from '../shared/stance.js'
 import {Patrol,leg,heading} from './echatoNav.js'
 
 const {sin,cos,atan2,hypot,PI}=Math
+const aimAccuracy=.70
 const angle=a=>atan2(sin(a),cos(a))
 const limit=(v,m)=>Math.max(-m,Math.min(v,m))
 const point=(p,h)=>({x:p.x,y:p.y+h,z:p.z})
@@ -131,7 +132,9 @@ export class Echato{
   // La mira sigue muestras espaciadas, con error lateral en metros. Las
   // ráfagas cortas y la corrección entre ellas dan tiempo para reaccionar.
   if(now>=this.aimAt){
-   const error=.4+d*.016
+   // Con desvío uniforme, la probabilidad de acertar a un blanco
+   // centrado es inversamente proporcional al ancho de la dispersión.
+   const error=(.4+d*.016)/aimAccuracy
    const height=a.vehicle?1.13:eyeHeight(a)*.72
    this.yaw=heading(p,a)+atan2((this.random()*2-1)*error,Math.max(d,1))
    this.pitch=limit(atan2(a.y+height+(this.random()-.5)*.27-from.y,d),1.38)

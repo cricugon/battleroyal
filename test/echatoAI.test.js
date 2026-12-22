@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match } from '../dist/match.mjs'
-import { distance } from '../shared/catalog.js'
+import { distance, ITEMS } from '../shared/catalog.js'
 
 // Reloj, posiciones y dispersión fijos. Se conservan el terreno, los muros,
 // los coches aparcados y la integración del movimiento de la sala pública.
@@ -55,6 +55,26 @@ test('Investiga el último ruido sin rastrear al jugador tras un muro ni apuntar
   assert.equal(ai.target, undefined)
   ai.scan(p.shieldUntil)
   assert.equal(ai.target, p)
+})
+
+test('Echato conserva un 70 % de su precisión anterior con el mismo daño por acierto', () => {
+  const { m, p, bot, ai, shots } = scene(-41.39, -875.52, -29.39, -875.52)
+  // A 12 m el torso ocupa unos 53 de cada 100 puntos de la dispersión
+  // original. Recorrer la nueva banda completa sin mover a los dos rivales.
+  let hits = 0
+  for (let i = 0; i < 100; i++) {
+    ai.random = () => (i + .5) / 100
+    bot.weapons[0].mag = ITEMS.rifle.mag
+    p.hp = 100
+    m.now += 1500
+    ai.engage(p, m.now, .025)
+    if (p.hp < 100) {
+      assert.equal(p.hp, 100 - ITEMS.rifle.damage)
+      hits++
+    }
+  }
+  assert.equal(shots.length, 100)
+  assert.ok(hits >= 36 && hits <= 39, `${hits} aciertos de 100`)
 })
 
 test('Interrumpe las ráfagas cuando se cruza un peatón y respeta las pausas de tiro', () => {
