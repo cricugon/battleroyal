@@ -196,7 +196,11 @@ function vaultHand(a,arm,fore,side,weight){
  // using the sampled pose and this resident's actual scale.
  const {Pelvis,Spine,Spine1,Spine2}=a.body.userData.joints
  if(a.grille)grilleHand(a,side)
- else{
+ else if(a.correos){
+  // La izquierda se suelta primero, cuando el pecho rebasa el alero.
+  const release=T.MathUtils.smoothstep(a.vault-(side<0?.023:0),.57,.71)
+  reach.set(side*.222,blend(a.ledge+.04,.75,release),blend(a.gap,-.17,release))
+ }else{
   const release=T.MathUtils.smoothstep(a.vault-(side<0?.034:0),.31,.6)
   reach.set(side*.29,blend(a.ledge+.02,.75,release),blend(a.gap,-.23,release))
  }
@@ -253,6 +257,7 @@ function animate(a,dt,p,time,replaying,focus){
  if(t.vault!=null&&!t.dead){
   const first=a.vault==null||t.vault<a.vault-.5
   a.grille=t.grille
+  a.correos=t.correos
   a.vault=blend(first?0:a.vault,t.vault,k)
   a.ledge=blend(first?t.ledge:a.ledge,t.ledge,k)
   a.gap=blend(first?t.gap:a.gap,t.gap,k)
@@ -289,9 +294,10 @@ function animate(a,dt,p,time,replaying,focus){
  const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)*(1-fall)
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
  a.body.userData.pose(0,0,fall,{player:true,dt,time,speed:a.speed,distance,posture:level,
-  meters:direction*travel,side:a.side*(1-fall),jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille})
+  meters:direction*travel,side:a.side*(1-fall),jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
  if(!t.dead||collapse){
-  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,a.grille?.78:.67,.95))
+  const release=(a.grille||a.correos) ? .78 : .67
+  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,release,.95))
   const pitch=(a.pitch+incline)*(1-support)*(1-fall),tilt=chestTilt(level)
   const upper=pitch*(.34-.31*crawl)
   a.head.rotateX(-pitch*(.48+.31*crawl))

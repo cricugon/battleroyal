@@ -1,18 +1,10 @@
 import data from '../data.json'
 import {lip} from './rejaZapateros.js'
+import {edge} from './roofEdge.js'
 
 // Las dos fachadas dan a Zapateros y al acceso a la plaza. Las otras
 // dos aristas son medianeras. Distancia positiva hacia la calle.
 const [D,A,B,C]=data.houses[224].pts
-function edge([x,z],[X,Z]){
- const length=Math.hypot(X-x,Z-z),dx=(X-x)/length,dz=(Z-z)/length
- return {
-  length,dx,dz,
-  gap:(a,b)=>(b-z)*dx-(a-x)*dz,
-  point:(u,d)=>[x+dx*u-dz*d,z+dz*u+dx*d],
-  along:(a,b)=>(a-x)*dx+(b-z)*dz
- }
-}
 const front=edge(A,B),plaza=edge(B,C),left=edge(D,A),back=edge(C,D)
 export const openEdges=[front,plaza]
 export const partyEdges=[left,back]

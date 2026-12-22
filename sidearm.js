@@ -510,11 +510,13 @@ export function makeWeapon() {
     elbow.set(span*1.78,-530,-64).sub(p)
     sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
   }
-  function brace(hand,sleeve,side,pose,view){
-    const {progress,distance,top,nx,nz}=pose
+  function brace(hand,digits,sleeve,side,pose,view){
+    const {progress,distance,top,nx,nz,correos}=pose
     const t=progress-(side===1?.023:0)
-    const reach=ease(t,.025,.173),press=ease(t,.12,.215),release=ease(t,.34,.47)
-    const span=side*Math.min(202,view.aspect*178)
+    const reach=ease(t,.025,.173),press=ease(t,.12,.215)
+    // Aguantar el peso en la primera hilada hasta que suba el pecho.
+    const release=correos?ease(t,.57,.71):ease(t,.34,.47)
+    const span=side*(correos?Math.min(222,view.aspect*255):Math.min(202,view.aspect*178))
     const depth=1000*distance-52
     const p=hand.position
     p.set(nx*depth-nz*span,(top-view.position.y)*1000+23,nz*depth+nx*span).applyQuaternion(inverse)
@@ -527,7 +529,8 @@ export function makeWeapon() {
     p.z=mix(-188-205*reach,p.z,press)
     hand.quaternion.copy(edge)
     hand.rotateY(-side*.16)
-    hand.rotateX((1-press)*.23-release*.32)
+    hand.rotateX((1-press)*.23-release*.32+(correos?.38*press:0))
+    digits.rotation.x=correos?-.24*(ease(t,.18,.27)-release):0
     sleeve.position.copy(p)
     elbow.set(span*1.86,-555,-62).sub(p)
     sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
@@ -597,7 +600,7 @@ export function makeWeapon() {
       pivot.rotation.x=.066*(1-aim)+.084*jump+.145*lift-.15*sprint+.008*Math.sin(walkPhase*2)*sway
       pivot.rotation.y=.172*wide*(1-aim)+.014*jump+.296*lift+.435*sprint
     }
-    support.visible=!!vault&&(vault.grille?vault.progress>.04&&vault.progress<.78:
+    support.visible=!!vault&&(vault.grille||vault.correos?vault.progress>.04&&vault.progress<.78:
       vault.progress>.065&&vault.progress<.52)
     pivot.visible=!!active&&!holstered
     if(vault){
@@ -617,9 +620,8 @@ export function makeWeapon() {
         gripBar(palm,fingers,arm,-1,vault,view)
         gripBar(otherPalm,otherFingers,otherArm,1,vault,view)
       }else{
-        fingers.rotation.x=otherFingers.rotation.x=0
-        brace(palm,arm,-1,vault,view)
-        brace(otherPalm,otherArm,1,vault,view)
+        brace(palm,fingers,arm,-1,vault,view)
+        brace(otherPalm,otherFingers,otherArm,1,vault,view)
       }
     }
   }

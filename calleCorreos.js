@@ -1,15 +1,16 @@
-import {face,frame,chunk,lod,tint,addTex,materials,blob} from './geometry.js'
+import {face,frame,chunk,lod,tint,addTex,materials,blob,tube} from './geometry.js'
 import {ground,meshHeight,prng,rand} from './world.js'
 import {baseboard,reveal,skipFinish,tileLip} from './exteriors.js'
 import {aperture,drain,grille,light} from './correos.js'
 import {moderna} from './correosModerna.js'
+import {correosFronts,streetEdges,ridges,chimney} from './shared/tejadosCorreos.js'
 
 // Sorteos de la fachada automática y de sus remates. Mantener el resto
 // del pueblo estable al sustituir solo las paredes que dan a Correos.
 const draws={
  211:{12:[74,91],13:[45,53]},199:{0:[26,29],1:[0,8],2:[14,16]},
  197:{0:[38,47],1:[0,7]},193:{0:[25,36]},192:{0:[19,19]},190:{2:[4,33]},
- 208:{1:[65,72],2:[15,14]},206:{1:[11,24],2:[30,59],3:[9,11],4:[25,67]},
+ 208:{1:[65,72],2:[15,14]},206:{1:[11,24],2:[30,59],3:[9,11],4:[25,67],5:[0,0]},
  188:{11:[17,31],12:[23,44]},185:{0:[28,28]},186:{3:[24,38]},
  167:{1:[29,27]},168:{0:[61,83]},169:{0:[28,41]},170:{0:[24,42]},
  173:{3:[10,20]},172:{0:[28,30]},375:{0:[18,53],1:[8,16]},182:{0:[33,81],5:[17,49]},
@@ -160,18 +161,49 @@ function casasAltas(i,j,f,L,H){
  }
 }
 
+const tejas=[0xc98155,0xad6e4d,0xc65839]
+export function tejasCorreos(tiles){
+ const R=prng(206)
+ for(const [k,tri] of tiles.entries()){
+  const i=Math.floor(k/4),edge=k%4<2?correosFronts[i]:streetEdges[3]
+  face(tri,tejas[i],'tile',tri.flatMap(([x,,z])=>[edge.along(x,z)*.48,-edge.gap(x,z)*.44]))
+ }
+ lod(1)
+ function cobijas(a,b,color){
+  const n=Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/.36)
+  const point=t=>a.map((v,k)=>v+(b[k]-v)*t)
+  for(let j=0;j<n;j++)
+   tube(point(j/n),point((j+1.06)/n),.094,.079,tint(color,.8+.38*R()),9)
+ }
+ for(const [i,[a,b]] of ridges.entries()){
+  cobijas(a,b,tejas[i])
+  // Remate de los dos faldones sobre el escalón entre casas y el hastial.
+  cobijas(tiles[4*i][1],b,tejas[i])
+  cobijas(tiles[4*i+2][2],b,tejas[i])
+ }
+ const f=frame(chimney.x,chimney.top,chimney.z)
+ f.box(0,.058,0,.49,.12,.49,0x423738)
+ for(const s of [-1,1])for(const d of [-1,1])f.box(s*.212,.06,d*.212,.089,.129,.089,blanco)
+ f.box(0,.15,0,.62,.064,.62,0xbb7752)
+ lod(5)
+}
+
 function tramoCentral(i,j,f,L,H){
  const sueloEn=u=>suelo(f,u)
  const base=(h,c,m='plaster')=>baseboard(f,L,sueloEn(-L),sueloEn(L),h,c,m)
  const puerta=u=>aperture(f,u,sueloEn(u),1.106,2.117,{door:true})
  if(i===206){
-  // La tapia continúa hacia Vera-Cruz, sin puertas que den al cruce.
-  base(.544,0xcac6c0)
-  if(j===1)aperture(f,.355,.573,.892,.74,{barred:true,shutter:0x708779})
-  if(j===2){
-   porton(f,-3.734,sueloEn(-3.734),1.39,1.756,0x64513c)
-   aperture(f,-1.213,sueloEn(-1.213)+.92,.574,.754,{barred:true,shutter:0x47654c})
-   drain(f,.16,H)
+  if(j===1){
+   base(.37,0xc3ac91,'rock')
+   aperture(f,.355,sueloEn(.355)+1.07,.842,.74,{barred:true,shutter:0x708779})
+  }else if(j===2){
+   porton(f,.25,sueloEn(.25),1.31,1.94,0x75614e)
+   grille(f,.25,sueloEn(.25)+1.34,.99,.43,.134)
+  }else{
+   base(.68,0xbfbdb6)
+   const windows=j===3?[.12]:j===4?[-4.95,-1.23,.62]:[-1.28]
+   for(const u of windows)aperture(f,u,sueloEn(u)+.83,j===3?.61:.82,1.08,{barred:true,shutter:0x786e5e})
+   if(j===5||j===4)drain(f,-L+.13,H)
   }
  }else if(i===188){
   base(.573,0xded7c7,'old')
@@ -259,6 +291,11 @@ export function calleCorreosFront(i,j,f,L,H,tile){
  for(let k=0;k<n[0];k++)rand()
  skipFinish(n[1])
  if(i===182||i===375)return moderna(i,j,f,L,H,tile)
+ if(i===206)tile=tejas[j===1?0:j===2?1:2]
+ if(i===206&&j===3){
+  tramoCentral(i,j,f,L,H)
+  return true
+ }
  f.box(0,H-.109,.068,L*2,.156,.208,i===197?0xc1a480:blanco,true)
  f.box(0,H-.033,.131,L*2,.067,.271,tint(tile,.66),true)
  lod(1);tileLip(f,L*2,H,tile,false,prng(i*29+j));lod(0)

@@ -79,14 +79,15 @@ function cycle(bones,clip,phase,weight=1){
  sample(bones,clip,fract(phase+clip.lead)*clip.duration,weight)
 }
 
-// Trepada de Zapateros. El pie derecho busca la parte baja de la reja,
-// el izquierdo toma el relevo y la primera rodilla entra sobre las tejas.
-function grillePose(b,t){
+// En Correos el salto lleva ambas manos al alero de una vez. En
+// Zapateros se alternan los pies en la reja antes de alcanzar las tejas.
+function roofPose(b,t,direct){
  const coil=smooth(t,0,.045)*(1-smooth(t,.045,.125))
  const hang=smooth(t,.035,.16)*(1-smooth(t,.51,.73))
- const reach=smooth(t,.04,.15)*(1-smooth(t,.225,.36))+
+ const reach=direct?smooth(t,.06,.21)*(1-smooth(t,.29,.45)):
+  smooth(t,.04,.15)*(1-smooth(t,.225,.36))+
   .8*smooth(t,.36,.49)*(1-smooth(t,.53,.63))
- const pull=smooth(t,.51,.7)*(1-smooth(t,.85,.98))
+ const pull=(direct?smooth(t,.38,.65):smooth(t,.51,.7))*(1-smooth(t,.85,.98))
  const land=smooth(t,.76,.9)*(1-smooth(t,.9,1))
  const lean=.2*coil+.24*hang+.65*pull+.32*land
  // Los brazos más cortos necesitan un poco más de impulso.
@@ -99,7 +100,7 @@ function grillePose(b,t){
  b.Head.rotateX(-.22*lean-.14*hang+.24*pull)
  for(const side of [-1,1]){
   const left=side>0
-  const step=left?smooth(t,.25,.44)*(1-smooth(t,.49,.65)):
+  const step=direct?0:left?smooth(t,.25,.44)*(1-smooth(t,.49,.65)):
    smooth(t,.07,.245)*(1-smooth(t,.31,.48))
   const knee=left?smooth(t,.64,.83)*(1-smooth(t,.86,.98)):
    smooth(t,.49,.74)*(1-smooth(t,.825,.96))
@@ -208,7 +209,8 @@ export function makePerson(seed=0){
   lastPose=time
   if(distance<14||fall)expression(fall?0:time,fall,panic)
   const vault=motion.vault
-  const gait=vault==null?1:1-smooth(vault,0,.17)*(1-smooth(vault,motion.grille?.9:.79,1))
+  const roof=motion.grille||motion.correos
+  const gait=vault==null?1:1-smooth(vault,0,.17)*(1-smooth(vault,roof?.9:.79,1))
   const moving=smooth(speed,.02,.72)*(1-fall)*gait
   if(jog<1)cycle(bones,walk,step)
   if(jog>0)cycle(bones,run,step,jog)
@@ -238,7 +240,7 @@ export function makePerson(seed=0){
   }
   if(level)lowPose(byName,motion,size,step,moving)
   else if(vault!=null){
-   if(motion.grille)grillePose(byName,vault)
+   if(roof)roofPose(byName,vault,motion.correos)
    else vaultPose(byName,motion)
   }
   else if(jump){

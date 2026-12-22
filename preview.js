@@ -90,10 +90,18 @@ export function start(createTraffic,solo=false){
  }
  function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=EYE_HEIGHT,holstered=false,view=player,vaultPose=null){
  let {x,z,yaw,pitch}=view;
- let roll=0,plant=0,lean=0
+ let roll=0,plant=0,lean=0,focusEave=0
  if(vaultPose){
   const t=vaultPose.progress,step=T.MathUtils.smoothstep
-  if(vaultPose.grille){
+  if(vaultPose.correos){
+   // Mirar al alero durante el agarre y recoger las piernas al subir.
+   // En vertical hay que separar un poco la cabeza para ver ambos guantes.
+   focusEave=step(t,0,.2)-step(t,.58,.96)
+   const pull=step(t,.29,.63)-step(t,.73,.99)
+   eye-=.56*pull
+   lean=focusEave*(.075+T.MathUtils.clamp(.438/camera.aspect-.475,0,.36))
+   roll=-.029*focusEave+.051*pull
+  }else if(vaultPose.grille){
    // Mirar primero el travesaño, luego el alero. Al cambiar de mano
    // echamos el torso atrás para ver los dos apoyos a la vez.
    const hold=step(t,0,.16)-step(t,.69,.97)
@@ -128,6 +136,10 @@ export function start(createTraffic,solo=false){
   y-=plant*T.MathUtils.clamp(y-vaultPose.top-.39,0,.17)
   x-=vaultPose.nx*lean;z-=vaultPose.nz*lean
   vaultPose={...vaultPose,distance:vaultPose.distance+lean}
+  if(focusEave){
+   const glance=Math.atan2(vaultPose.top+.04-y,Math.max(.4,vaultPose.distance))+.21
+   pitch=T.MathUtils.lerp(pitch,T.MathUtils.clamp(glance,-.47,.69),focusEave)
+  }
  }
  // Animate recoil on the weapon. The crosshair must follow the shot ray.
  camera.rotation.set(pitch,yaw,roll,'YXZ');camera.position.set(x,y,z);

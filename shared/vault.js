@@ -5,7 +5,8 @@ import {inBounds} from './perimeter.js'
 import {onLedge,ledgeJump,balconyPose} from './ledges.js'
 import {drumX,drumZ} from './balconZapateros.js'
 import {grate,lip,point} from './rejaZapateros.js'
-import {advanceRoof,roofJump} from './trepaZapateros.js'
+import {advanceRoof,roofJump,nearCorreos} from './trepaTejados.js'
+import {correosDeck} from './tejadosCorreos.js'
 
 const [grateX,,grateZ]=point(grate.u,0,grate.depth)
 const reach=1.22,facing=Math.cos(35*Math.PI/180)
@@ -25,9 +26,10 @@ export function actorBlocks(actor,x,z,elevation=0){
 // The same nearby colliders are used for solo play and by the server.
 export function planVault(p,occupied){
  if(p.vault||p.dead||p.jump||p.vy)return
- if(p.deck===lip.top||Math.abs(p.x-grateX)<1.5&&Math.abs(p.z-grateZ)<1.5){
+ const onRoof=p.deck===lip.top||p.deck===correosDeck
+ if(onRoof||nearCorreos(p)||Math.abs(p.x-grateX)<1.5&&Math.abs(p.z-grateZ)<1.5){
   const roof=roofJump(p,floorY(p),occupied)
-  if(roof||p.deck===lip.top)return roof
+  if(roof||onRoof)return roof
  }
  if(p.tunnel||onLedge(p.deck))return ledgeJump(p,floorY(p),occupied)
  if(Math.abs(p.x-drumX)<1.4&&Math.abs(p.z-drumZ)<1.4){
@@ -84,7 +86,7 @@ export function vaultPose(p){
   return {progress,grille:true,nx:v.nx,nz:v.nz,top:eave?lip.top:grate.top,
    distance:eave?distance+grate.depth-lip.depth:distance}
  }
- return {progress,top:v.top,nx:v.nx,nz:v.nz,distance}
+ return {progress,top:v.top,nx:v.nx,nz:v.nz,distance,correos:v.correos}
 }
 
 // Si se interrumpe el salto, conservar la altura del lado alcanzado.

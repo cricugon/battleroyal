@@ -267,10 +267,21 @@ test('Correos se recorre a pie en ambos sentidos y la barandilla separa el rella
  for(const [x,z] of [[101.23,-875],[104.17,-861.5],[115.22,-970.2],[118.02,-942.29]]){
   assert.ok(map.blocked(x,z,.1),'Cierre ausente en '+x+', '+z)
  }
- for(const id of ['cortes','correos23','correos18','correos-rellano','correos11','correos7','correos14','correos12','correos10','correos4','parque','correos1','cuartel']){
+ for(const id of ['cortes','correos23','correos18','correos-rellano','alero-correos','correos11','correos7','correos14','correos12','correos10','correos4','parque','correos1','cuartel']){
   const {x,z}=map.viewpoint(id,'frente')
   assert.ok(map.canMove({},x,z),id)
  }
+})
+
+test('Correos · la pisada y la cobertura coinciden en ambas vertientes de las tres casas',()=>{
+ const deck=38.18
+ for(const [x,z] of [[106,-903],[101,-906],[107,-907],[102,-911],[108,-913],[105,-915]]){
+  const p={deck,x,z}
+  assert.ok(map.canMove(p,x,z)&&!map.canMove({},x,z))
+  const hit=map.rayLimit(x,map.floorY(p)+1,z,0,-1,0,2)
+  assert.ok(Math.abs(hit-1)<.001)
+ }
+ assert.ok(!map.canMove({deck},105.54,-910.81),'La chimenea ocupa espacio')
 })
 
 test('El estanco deja paso por la esquina de Caracol, la acera y la calzada de Mayor',()=>{

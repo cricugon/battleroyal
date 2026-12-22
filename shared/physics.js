@@ -233,7 +233,7 @@ export function installObstacles({movement=true}={}){
       panel(...a,...b,height,height)
     }
     for(const t of tiles)tri(...t.flat())
-    if(gables)for(const p of gables)quad(...p.flat())
+    if(gables)for(const p of gables)(p.length===3?tri:quad)(...p.flat())
   }
 }
 

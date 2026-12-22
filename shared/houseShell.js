@@ -3,6 +3,7 @@ import {anexoZapateros} from './anexosZapateros.js'
 import {tejadoFragua} from './fraguaAlta.js'
 import {esquina} from './calvario.js'
 import {roofShell} from './tejadoZapateros.js'
+import {correosShell} from './tejadosCorreos.js'
 
 // Mayor, frente a la explanada de Zapateros. Los hastiales encalados
 // sobresalen de las cubiertas. Las alturas son cotas del mundo, estimadas
@@ -56,6 +57,7 @@ function patioMayor(pts,walls,roof,top,lift){
 
 // Wall heights and tiled surfaces are shared by the renderer and rayLimit.
 export function houseShell(i,{pts,roof},top,peak){
+ if(i===206)return correosShell
  const rise=i===13?1:(peak-top)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
  const lift=([x,z,h])=>[x,top+h*rise,z]
  const walls=pts.map((a,j)=>[a,pts[(j+1)%pts.length],top])

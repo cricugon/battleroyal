@@ -18,7 +18,7 @@ import {huertasFront} from './huertas.js'
 import {vecinosMayor} from './estancoVecinos.js'
 import {estancoFront} from './estanco.js'
 import {correosFront} from './correos.js'
-import {calleCorreosFront} from './calleCorreos.js'
+import {calleCorreosFront,tejasCorreos} from './calleCorreos.js'
 import {calleIglesiaFront} from './calleIglesia.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {zapaterosFront} from './esquinaZapateros.js'
@@ -359,6 +359,10 @@ export function buildings(scene){
  if(calleZapateros(i,j,f,L,H,a-y,b-y,tile))continue
  if(zapaterosFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(i===123&&patioRosa(j,f,L,H,a-y,b-y,part,tile))continue
+ if(i===206){
+  paint=j===1?0xf9eed7:j===2?0xd4c0a3:0xfffdf6
+  wall=j===2?'old':'plaster'
+ }
  lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  if(mayorFront(i,j,f,L,H,a-y,b-y,tile))continue
@@ -451,12 +455,15 @@ export function buildings(scene){
  if(l>long){long=l;dx=(X-x)/l;dz=(Z-z)/l}
  }
  if(i===224)tejasZapateros(tiles,tile)
+ else if(i===206)tejasCorreos(tiles)
  else for(let tri of tiles){
  if(i===26&&tri===tiles.at(-1))face(tri,0xd6ac91,'rock',tri.flatMap(([x,y,z])=>[(x*.89-z*.46)/2.86,y/2.86]))
  else face(tri,i===21?0xcbbba1:tile,i===179?'sheetMetal':ind||i===21?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
  }
  lod(0)
  if(!hc&&rand()<.74&&area>40){
+ // En Correos la chimenea forma parte de la cubierta y tiene colisión.
+ if(i===206){rand();continue}
  let f=frame(ctr[0],top,ctr[1]);f.box(0,1,0,.515,1.83,.56,paint)
  f.box(0,1.927,0,.563,.139,.596,tile);f.box(0,2.055,0,.403,.175,.42,iron);f.box(0,2.17,0,.685,.102,.74,tile)
  if(rand()<.53){f.rod(1,0,0,1,3.26,0,.022,iron);for(let k=0;k<4;k++)f.rod(.48,2.9,k*.201-.29,1.53,2.9,k*.201-.29,.016,iron)

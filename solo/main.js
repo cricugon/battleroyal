@@ -64,7 +64,7 @@ async function game(){
   const [x,z]=freePosition(view.x,view.z)
   const pitch=({charca:pondPitch,calistenia:-.19,'bajada-piscina':-.16,
    puente:bridgePitch,aletas:.08,boveda:.04,subida:.109,barra:.035,bidon:.214,reja:.072,'porton-mayor':.049,chapa:.04,mayor2:.06,'giro-huertas':.03,
-   'subida-calvario':.041,calvario:calvarioPitch,mayor50:-.034,mayor40:-.024,
+   'alero-correos':.38,'subida-calvario':.041,calvario:calvarioPitch,mayor50:-.034,mayor40:-.024,
    fragua24:-.021,fragua33:-.031,'solar-fragua':-.11,fragua29:-.045,fragua34:-.106,
    'fragua-cubillico':-.028,fragua21:-.064,fragua20:-.081,
    'jardines-iglesia':-.04,sacristia:-.146,parterres:-.08,'paseo-iglesia':-.08,'lorca-iglesia':-.03})[vista]??0

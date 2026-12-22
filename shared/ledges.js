@@ -4,17 +4,20 @@ import {garageDeck,onGarage,garageJump,landingHint as garageHint} from './garage
 import {drum,drumX,drumZ,point,dx,dz,local,balconyY,railingY} from './balconZapateros.js'
 import {lip} from './rejaZapateros.js'
 import {withinRoof} from './tejadoZapateros.js'
+import {correosDeck,withinCorreos} from './tejadosCorreos.js'
 
-export const onLedge=y=>garageDeck(y)||y===drum.top||y===balconyY||y===lip.top
+export const onLedge=y=>garageDeck(y)||y===drum.top||y===balconyY||y===lip.top||y===correosDeck
 export function withinLedge(y,x,z){
  if(garageDeck(y))return onGarage(y,x,z)
  if(y===lip.top)return withinRoof(x,z)
+ if(y===correosDeck)return withinCorreos(x,z)
  if(y===drum.top)return (x-drumX)**2+(z-drumZ)**2<.072**2
  const [u,d]=local(x,z)
  return u>=.72&&u<=2.79&&d>=-.23&&d<=.46
 }
 
 export function landingHint(deck){
+ if(deck===correosDeck)return 'Para bajar, salta desde el borde hacia Correos o el callejón'
  if(deck===lip.top)return 'Para bajar, salta desde el borde mirando hacia la calle'
  if(deck===drum.top)return 'Vuelve a saltar hacia la fachada para subir al balcón'
  if(deck===balconyY)return 'Para bajar del balcón, salta mirando a la calle'

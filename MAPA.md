@@ -60,13 +60,14 @@ La azotea y los forjados están abiertos, sin barandillas. Una caída de unos ci
 
 ### Calle Correos
 
-En [Recorrer Robledo](/recorrido.html#cortes/frente), avanza con **Siguiente** para recorrer las trece vistas de Correos. En el juego se puede bajar desde Mayor hasta la iglesia y continuar hacia García Lorca. Las posiciones de las puertas, el desnivel de la explanada, las alturas de los cierres y el trazado de los paseos son estimaciones a partir de las fotos de febrero de 2025.
+En [Recorrer Robledo](/recorrido.html#cortes/frente), avanza con **Siguiente** para recorrer las catorce vistas de Correos. En el juego se puede bajar desde Mayor hasta la iglesia y continuar hacia García Lorca. Las posiciones de las puertas, el desnivel de la explanada, las alturas de los cierres y el trazado de los paseos son estimaciones a partir de las fotos de febrero de 2025.
 
 | Vista en Individual | Qué buscar |
 |---|---|
 | [Virgen de Cortes](/individual.html?vista=cortes) | Recreación del mural de azulejos sobre la malla del patio de la casa roja. |
 | [Correos 23](/individual.html?vista=correos23) | Reja plegable blanca, terraza de baldosas, verja de hierro y casa ocre contigua. |
 | [Correos 18](/individual.html?vista=correos18) y [rellano](/individual.html?vista=correos-rellano) | Barandilla, fachada de la persiana verde, contenedores y casas del ramal inferior. |
+| [Tejados bajos de Correos](/individual.html?vista=alero-correos) | De pie en la acera, mira hacia una de las tres fachadas bajas y pulsa **Espacio** o **Saltar** para agarrarte al alero. Puedes recorrer los tres tejados hasta la medianera de la casa alta. Para bajar, salta desde el borde mirando hacia Correos o hacia el callejón de Vera Cruz. |
 | [Vera-Cruz](/individual.html?vista=correos11) y [la Fragua](/individual.html?vista=correos7) | Tapia blanca, portón verde, zócalos de piedra, árboles podados, celosía y banco de la esquina. |
 | [Correos 14](/individual.html?vista=correos14), [12](/individual.html?vista=correos12) y [10](/individual.html?vista=correos10) | Cochera de lamas oscuras, aplacado claro y gris, puerta negra y ventanales con persianas. |
 | [Correos 4](/individual.html?vista=correos4) | Vista de vuelta desde el murete del solar hacia las casas bajas. |
