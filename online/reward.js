@@ -54,9 +54,9 @@ export function showReward(panel,{reward,rewardError,winner,rewardsBlocked},play
  const skin=getSkin(reward?.skinId)
  if(!skin){
   panel.innerHTML='<p></p>'
-  panel.firstChild.textContent=rewardsBlocked?'Sin caja ni monedas para ningún jugador. La inactividad continuó tras el primer aviso.'
+  panel.firstChild.textContent=rewardsBlocked?'Sin XP, caja ni monedas. La inactividad continuó tras el primer aviso.'
    :rewardError||reward?'No se pudo recuperar tu recompensa.'
-   :'Sin caja ni monedas. Deben seguir conectados al menos dos jugadores por equipo al terminar.'
+   :'Sin XP, caja ni monedas. Deben seguir conectados al menos dos jugadores por equipo al terminar.'
   return null
  }
  const {tier,duplicate,copies,odds}=reward

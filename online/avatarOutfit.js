@@ -9,11 +9,15 @@ const designs=[
  ['#974034','#294666','#dac398'],['#1f5346','#18362f','#e6bc51'],
  ['#ff641c','#313d52','#fff13f'],['#727248','#666340','#c6bd83'],
  ['#273141','#242a37','#f2dc32'],['#2464a7','#215693','#f1b553'],
- ['#c91f32','#18305c','#ffda67'],['#f5f4ea','#18334d','#18334d']
+ ['#c91f32','#18305c','#ffda67'],['#f5f4ea','#18334d','#18334d','#56b2df'],
+ ['#b52e35','#364862','#241b29'],['#146351','#253042','#f0b858','#f3e7c9'],
+ ['#12a3af','#163e58','#f4f8ff'],['#272c35','#1a1d23','#f9b72e'],
+ ['#e44332','#bd2323','#f9fafb'],['#562696','#211844','#51f2ef'],
+ ['#ddeafa','#536a8a','#156096'],['#161921','#161921','#f3c25c']
 ]
 export function sleeveColors(outfit){
- const [shirt,,trim]=designs[outfit]
- return [outfit===7?'#56b2df':shirt,trim]
+ const [shirt,,trim,sleeve=shirt]=designs[outfit]
+ return [sleeve,trim]
 }
 
 function print(outfit,lite){
@@ -21,7 +25,7 @@ function print(outfit,lite){
  canvas.width=canvas.height=lite?512:1024
  const c=canvas.getContext('2d')
  if(lite)c.scale(.5,.5)
- const [shirt,trousers,accent]=designs[outfit],sport=outfit>=6
+ const [shirt,trousers,accent,sleeve=shirt]=designs[outfit],sport=outfit===6||outfit===7
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  function line(x,y,w,h,color,width=2){
   c.strokeStyle=color;c.lineWidth=width;c.strokeRect(x,y,w,h)
@@ -70,7 +74,7 @@ function print(outfit,lite){
  }
  rect(0,0,1024,620,shirt)
  rect(0,620,1024,404,trousers)
- rect(896,0,128,1024,shirt)
+ rect(896,0,128,1024,sleeve)
  if(outfit===3){
   // Repeatable, irregular clusters in four tones, without touching game RNG.
   let seed=131
@@ -107,6 +111,141 @@ function print(outfit,lite){
   rect(0,793,896,16,accent)
   rect(0,809,896,220,outfit===7?'#f5f4ea':'#c91f32')
   for(const y of [833,847])rect(0,y,896,7,accent)
+ }else if(outfit>=8){
+  // Front and back centres are 224 and 672. The rightmost strip wraps
+  // both sleeves and is sampled at 78% of the torso's vertical scale.
+  const dark='#151a23',ivory='#fff4db'
+  function chevron(x,y,h,tint){
+   path(tint,x-224,y,x,y+128,x+224,y,x+224,y+h,x,y+128+h,x-224,y+h)
+  }
+  function zipper(){
+   rect(218,0,12,596,'#0e1224ba')
+   rect(223,0,2,596,'#ffffff95')
+   rect(220,172,8,27,'#c7c7bb')
+  }
+  function checks(x,y,n,rows,d){
+   for(let i=0;i<n;i++)for(let j=0;j<rows;j++){
+    rect(x+i*d,y+j*d,d,d,(i+j)%2?dark:'#fff')
+   }
+  }
+  if(outfit===8){
+   for(let x=0;x<1024;x+=64){
+    rect(x,0,34,620,'#190e2088')
+    rect(x+14,0,3,620,'#edc0a444')
+   }
+   for(let y=0;y<620;y+=64){
+    rect(0,y,1024,34,'#150c1dbb')
+    rect(0,y+14,1024,3,'#edc0a44c')
+   }
+   pocket(258,269,97,92)
+   rect(216,0,16,620,'#261626aa')
+   for(let y=179;y<600;y+=75)snap(224,y,5)
+   rect(0,594,896,26,'#462c1f')
+   line(198,596,52,22,'#ac7946',5)
+  }
+  if(outfit===9){
+   for(const y of [564,585,607])rect(0,y,896,10,ivory)
+   for(const y of [406,433])rect(896,y,128,15,shirt)
+   for(let y=170;y<555;y+=69)snap(224,y,6)
+   for(const s of [-1,1]){
+    const x=224+s*107
+    path(ivory,x-10,411,x+7,411,x+44*s+7,493,x+44*s-10,493)
+   }
+   label('R',299,251,92,116,ivory,accent)
+   label('ROBLEDO',672,223,297,58,ivory,accent)
+   label('76',672,360,196,186,ivory,accent)
+  }
+  if(outfit===10){
+   rect(0,0,1024,190,trousers)
+   for(const [x,y,r] of [[298,253,41],[672,279,78],[960,224,29]]){
+    rect(x-r,y-r/3,2*r,2*r/3,accent)
+    rect(x-r/3,y-r,2*r/3,2*r,accent)
+   }
+   label('112',145,255,90,49,ivory)
+   label('EMERGENCIAS',672,407,290,34,ivory)
+   stripe(448,34);stripe(492,13);stripe(858,22)
+   zipper()
+  }
+  if(outfit===11){
+   for(const x of [224,672]){
+    for(let i=0;i<5;i++)chevron(x,74+16*i,11,'#ffffff20')
+    chevron(x,158,24,accent);chevron(x,190,7,ivory)
+    for(const s of [-1,1])rect(x+s*125,648,11,214,accent)
+   }
+   for(const y of [220,254])rect(896,y,128,19,accent)
+   zipper()
+   rect(566,316,212,86,dark);line(569,319,206,80,accent,5)
+   label('N-322',672,362,182,57,ivory)
+   label('ROBLEDO',672,428,143,23,accent)
+   label('322',300,297,68,31,ivory)
+  }
+  if(outfit===12){
+   rect(0,0,1024,179,dark)
+   checks(0,178,32,2,32);checks(0,557,32,1,32)
+   for(const x of [224,672]){
+    rect(x-91,264,182,159,accent)
+    line(x-85,270,170,147,dark,5)
+    label('22',x,349,150,117,dark)
+    label('RALLY',x,471,184,47,'#fff')
+    for(const s of [-1,1])rect(x+s*129,611,20,410,dark)
+   }
+  }
+  if(outfit===13){
+   for(const x of [224,672]){
+    chevron(x,36,205,'#251346')
+    for(const [y,h,color] of [[61,8,accent],[84,44,'#ec44a5'],[143,38,accent],[196,12,'#fff1c8']]){
+     chevron(x,y,h,color)
+     rect(896,y+36,128,h,color)
+    }
+    for(const s of [-1,1]){
+     rect(x+134*s,634,16,310,accent)
+     rect(x+121*s,634,8,310,'#ec44a5')
+    }
+   }
+   zipper()
+  }
+  if(outfit===14){
+   for(let i=0;i<310;i++){
+    const x=(i*17%83)*13,y=(i*i*31+i*7)%1024
+    const color=['#87a2c6','#476a92','#fff','#325279','#b8cce1'][i%5]
+    rect(x,y,39,26,color);rect(x+13,y-13,39,26,color)
+   }
+   for(const x of [224,672]){
+    rect(x-224,195,448,102,trousers)
+    for(const s of [-1,1])rect(x+110*s-14,0,28,597,'#202e45')
+   }
+   label('ALPINO',672,247,162,36,'#fff')
+   label('❄',284,249,75,64,'#fff')
+   rect(0,567,1024,43,dark)
+   zipper()
+  }
+  if(outfit===15){
+   const gold=c.createLinearGradient(0,0,1024,0)
+   for(let i=0;i<=16;i++)gold.addColorStop(i/16,[accent,'#fff3b3','#c77925','#fee092'][i%4])
+   for(const x of [224,672]){
+    chevron(x,9,10,gold);chevron(x,30,30,gold)
+    for(const s of [-1,1]){
+     rect(x+137*s-7,607,14,380,gold)
+     rect(x+119*s-2,607,4,380,gold)
+    }
+   }
+   for(const [x,y,size] of [[302,283,.39],[672,320,1]]){
+    c.save();c.translate(x,y);c.scale(size,size)
+    label('100',0,0,180,99,gold)
+    for(const s of [-1,1])for(let i=0;i<11;i++){
+     const a=i*.174+.1
+     c.save();c.scale(s,1);c.rotate(-a);c.translate(0,124)
+     path(gold,0,1,8,9,30,19,17,3)
+     path(gold,0,1,7,-11,24,-22,14,-3)
+     c.restore()
+    }
+    c.restore()
+   }
+   label('ROBLEDO',672,500,164,29,gold)
+   zipper()
+   for(const y of [351,379,407])rect(896,y,128,15,gold)
+   rect(0,588,896,12,gold)
+  }
  }else{
   if(outfit===1){
    rect(0,0,1024,194,trousers)
@@ -284,11 +423,11 @@ function tailor(shader,uniforms){
    float tone=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*vCut.w;
    float x=vCut.x>800.0?vCut.x:(vCut.z<0.0?672.0-vCut.x:224.0+vCut.x);
    vec3 cloth=textureGrad(uniformMap,vec2(x,vCut.y)/1024.,cutDx,cutDy).rgb;
-   float contrast=kit>5.5?.24:.58;
+   float contrast=kit>5.5&&kit<7.5?.24:.58;
    diffuseColor.rgb=cloth*clamp(1.+contrast*(tone-1.),.44,1.58);
   }else if(vCut.w < -1.5){
    float leather=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-   if(kit>5.5){
+   if(kit>5.5&&kit<7.5){
     vec3 sock=kit<6.5?vec3(.58,.014,.032):vec3(.92,.9,.82);
     vec3 boot=vCut.y<22.?vec3(.86):vec3(.027,.036,.058);
     diffuseColor.rgb=mix(boot,sock,smoothstep(92.,106.,vCut.y))*clamp(.53+leather*11.,.53,1.5);
@@ -318,7 +457,7 @@ function tailor(shader,uniforms){
 export function dress(person,avatar){
  const mesh=person.children[0],source=mesh.geometry,base=mesh.material
  const {outfit,body,skin,hairColor}=avatar
- const lite=base.map.image.width<1024,key=outfit+(lite?8:0)
+ const lite=base.map.image.width<1024,key=outfit+(lite?designs.length:0)
  if(!cloths.has(key))cloths.set(key,{texture:print(outfit,lite),count:0})
  const cloth=cloths.get(key)
  cloth.count++
@@ -327,7 +466,7 @@ export function dress(person,avatar){
  const under=['#d0cfc4','#163029','#273947','#3c402e','#222734','#112746','#8e1826','#295478']
  const uniforms={
   uniformMap:{value:cloth.texture},complexion:{value:scale},roots:{value:new T.Color(hairColors[hairColor])},
-  kit:{value:outfit},lining:{value:new T.Color(under[outfit])}
+  kit:{value:outfit},lining:{value:new T.Color(under[outfit]??designs[outfit][1])}
  }
  const material=base.clone()
  material.onBeforeCompile=shader=>tailor(shader,uniforms)

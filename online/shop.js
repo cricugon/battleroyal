@@ -27,7 +27,7 @@ export function openShop(user,request,profile,wardrobe){
    <button type="button" class="shopClose" aria-label="Cerrar tienda"><svg aria-hidden="true"><use href="#closeicon"/></svg></button>
   </header>
   <section class="shopCatalog">
-   <p>Cada caja da una skin aleatoria de su nivel. Las repetidas se acumulan.</p>
+   <p>Cada caja da una skin aleatoria de su rareza. Las repetidas se acumulan.</p>
    <div class="shopCards" role="group" aria-label="Nivel de la caja">${TIERS.map(card).join('')}</div>
    <div class="shopCheckout">
     <div role="status"><h3></h3><span></span></div>

@@ -156,6 +156,8 @@ test('El aviso llega a todos, el bloqueo sobrevive a la reconexión y solo afect
   for (const [i, p] of players.entries()) {
     const { user } = await get(p, 'me')
     assert.equal(user.coins, 1)
+    assert.equal(user.xp, 40)
+    assert.equal(user.level, 1)
     assert.deepEqual(user.ownedSkins, [previous[i].reward.skinId])
     assert.equal(user.skinCounts[previous[i].reward.skinId], 1)
     const { matches } = await get(p, 'history')

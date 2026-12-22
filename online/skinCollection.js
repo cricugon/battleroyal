@@ -1,5 +1,6 @@
 import {ITEMS} from '../shared/catalog.js'
 import {WEAPONS,TIERS,SKINS,getSkin} from '../shared/skins.js'
+import {skinLevel} from '../shared/levels.js'
 import {skinIcon} from './skinIcon.js'
 
 const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
@@ -41,18 +42,20 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={}},equipped
  function card(skin){
   const {name,color}=rarity(skin)
   const locked=skin&&!owned.has(skin.id)
+  const level=locked&&skinLevel(skin.id)
   const count=copies(skin)
   const label=locked?'Vista previa de skin bloqueada':'Equipar'
   return `<button type="button" tabindex="-1" data-skin="${skin?.id||''}" style="--rarity:${color}"
-   aria-label="${label} · ${nameOf(skin)} · ${name}${count>1?' · '+count+' copias':''}">
+   aria-label="${label} · ${nameOf(skin)} · ${name}${count>1?' · '+count+' copias':''}${level?' · Nivel '+level+' o caja':''}">
    <span class="skinTier">${name}${locked?lock:''}</span>
    <span class="skinThumb" aria-hidden="true">${skinIcon(weapon.value,skin?.id)}</span>
-   <span class="skinName">${nameOf(skin)}${count>1?'<span class="skinCopies">×'+count+'</span>':''}</span></button>`
+   <span class="skinName">${nameOf(skin)}${count>1?'<span class="skinCopies">×'+count+'</span>':''}${level?'<span class="skinCopies">Nv. '+level+'</span>':''}</span></button>`
  }
  function preview(skin){
   const current=getSkin(equipped[weapon.value])
   const {color,name}=rarity(skin)
   const count=copies(skin)
+  const level=skin&&skinLevel(skin.id)
   for(const btn of grid.querySelectorAll('button')){
    const id=btn.dataset.skin
    btn.setAttribute('aria-pressed',String(id===(current?.id||'')))
@@ -62,7 +65,7 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={}},equipped
   one('.skinArt').innerHTML=skinIcon(weapon.value,skin?.id)
   const state=skin===current?check+'Equipada':count
    ?`<button type="button" class="skinWear" data-wear="${skin.id}">Equipar</button>`
-   :lock+'Bloqueada · Usas '+nameOf(current)
+   :lock+(level?'Nivel '+level+' o caja':'Solo en cajas')
   one('.skinCaption').innerHTML=`
    <span class="skinTier">${name}</span>
    <strong>${nameOf(skin)}</strong>

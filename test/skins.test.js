@@ -179,7 +179,7 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  const results=await finish(room,players)
  for(const [i,result] of results.entries()){
   const {reward}=result
-  assert.ok(reward&&!reward.duplicate)
+  assert.ok(reward)
   assert.equal(getSkin(reward.skinId).tier,reward.tier)
   assert.deepEqual(result.players,results[0].players)
   assert.ok(result.players.every(p=>!p.reward&&!p.ownedSkins&&!('coins' in p)&&!('collected' in p)))
@@ -190,9 +190,16 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
   assert.deepEqual(self.awards,{team,medals,total:team+medals.length})
   assert.deepEqual(reward.awards,self.awards)
   const {user}=await api('me',players[i].cookie)
-  assert.deepEqual(user.ownedSkins,[reward.skinId])
-  assert.equal(user.skinCounts[reward.skinId],1)
-  assert.equal(reward.copies,1)
+  const won=self.team===me.team
+  const xp=i===0?115:won?80:20
+  assert.equal(reward.xp.earned,xp)
+  assert.equal(user.xp,xp)
+  assert.equal(user.level,won?2:1)
+  assert.deepEqual(user.ownedSkins,[...new Set(won?['pistol-clay',reward.skinId]:[reward.skinId])])
+  const same=won&&reward.skinId==='pistol-clay'
+  assert.equal(reward.duplicate,same)
+  assert.equal(user.skinCounts[reward.skinId],same?2:1)
+  assert.equal(reward.copies,same?2:1)
   assert.equal(reward.collected,i===0?6:0)
   assert.equal(reward.coins,reward.collected+self.awards.total)
   assert.equal(user.coins,reward.coins)
@@ -209,14 +216,15 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
   name,team,kills,deaths,awards,bestStreak,self:id===me.id
  })))
  const skin=getSkin(reward.skinId),loadout={[skin.weapon]:skin.id}
- const other=SKINS.find(s=>s.weapon===skin.weapon&&s.id!==skin.id)
+ const owned=[...new Set(['pistol-clay',skin.id])]
+ const other=SKINS.find(s=>s.weapon===skin.weapon&&!owned.includes(s.id))
  await api('avatar',a.cookie,{avatar,equippedSkins:{[skin.weapon]:other.id}},403)
  const skinsOnly=await api('avatar',a.cookie,{equippedSkins:loadout})
  assert.deepEqual(skinsOnly.user.equippedSkins,loadout)
  assert.equal(skinsOnly.user.avatar,undefined)
  const {user}=await api('avatar',a.cookie,{avatar,equippedSkins:loadout})
  assert.deepEqual(user.equippedSkins,loadout)
- assert.deepEqual(user.ownedSkins,[skin.id])
+ assert.deepEqual(user.ownedSkins,owned)
  // El formato antiguo del vestuario conserva las armas.
  assert.deepEqual((await api('avatar',a.cookie,avatar)).user.equippedSkins,loadout)
  const login=await api('login','',a.credentials)
@@ -267,10 +275,11 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  const reset=await api('avatar',a.cookie,{equippedSkins:{}})
  assert.deepEqual(reset.user.avatar,avatar)
  assert.deepEqual(reset.user.equippedSkins,{})
- assert.deepEqual(reset.user.ownedSkins,[skin.id])
+ assert.deepEqual(reset.user.ownedSkins,owned)
+ assert.equal(reset.user.xp,115)
  assert.equal(reset.user.coins,balance)
  const bought=await api('shop',a.cookie,{version:0,tier:0,orderId:randomUUID().replaceAll('-','')})
  assert.equal(bought.user.coins,balance-6)
  assert.equal(getSkin(bought.reward.skinId).tier,0)
- assert.equal(Object.values(bought.user.skinCounts).reduce((a,b)=>a+b),2)
+ assert.equal(Object.values(bought.user.skinCounts).reduce((a,b)=>a+b),3)
 })

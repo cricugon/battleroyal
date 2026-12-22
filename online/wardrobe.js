@@ -1,25 +1,11 @@
 import {hash} from './appearance.js'
-import {bodies,hairstyles,hairColors,hairNames,skinColors,outfits,glasses} from './avatarCatalog.js'
+import {bodies,hairstyles,hairColors,hairNames,skinColors,outfits,glasses,hats} from './avatarCatalog.js'
+import {avatarIcon} from './avatarIcons.js'
+import {requiredLevel,levelForXp} from '../shared/levels.js'
 import {AVATAR_LIMITS} from '../shared/avatar.js'
 import {skinCollection} from './skinCollection.js'
 
 const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'
-const shirts=[
- ['#974034','#dac398','<path d="M15 8v17M18 12h4v3h-4z"/>'],
- ['#376952','#fbda55','<path d="M12 9v17M15 12h5v2h-5zM10 14h2v3h-2z"/>'],
- ['#ff842f','#f3f5e1','<path stroke-width="2.6" d="M8 16h16M8 21h16M12 7v9M20 7v9"/>'],
- ['#687451','#313e30','<path d="m5 10 5 1 4-4 3 6-7 5ZM22 7l4 4-5 5-4-3ZM9 24l5-4 5 3-2 5H9ZM21 18l3 2v5l-4-1Z"/>'],
- ['#35404e','#ffdc38','<path stroke-width="2.5" d="m4 10 4 2m20-2-4 2M8 21h16M8 16h16"/>'],
- ['#3179ca','#162f64','<path d="M12 6h-2v12h12V6h-2v6h-8Z"/><path stroke="#bce4ff" d="M13 14h6v3h-6z"/>'],
- ['#c7443b','#fff5dc','<path d="M11 5v21M21 5v21"/><text x="16" y="20">10</text>'],
- ['#9edbfb','#fff','<path stroke-width="3" d="M10 6v20M16 8v18M22 6v20"/><text x="16" y="20" fill="#192c40">9</text>']
-]
-function shirt(i){
- const [main,trim,pattern]=shirts[i]
- return `<svg viewBox="0 0 32 32" class="kitIcon" aria-hidden="true">
-  <path fill="${main}" stroke="#fff" stroke-opacity=".38" d="M12 4q4 6 8 0l6 2 5 7-5 3-2-3v14H8V13l-2 3-5-3 5-7Z"/>
-  <g stroke="${trim}" fill="${trim}">${pattern}</g><path stroke="#0005" d="M8 26h16M11 4q5 9 10 0"/></svg>`
-}
 const cuts=[
  'M7 11Q12 2 23 7L26 11Q17 5 7 11',
  'M7 12V8Q8 4 16 4T25 8V12L22 9H10Z',
@@ -40,19 +26,15 @@ function cut(i){
  <path fill="currentColor" d="${cuts[i]}"/>
  <path d="M11 17h2m6 0h2m-7 5q2 1 4 0" stroke="#1b2a34" stroke-width="1.5"/></svg>`
 }
-const lens=[
- icon('M4 20 20 4M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0'),
- icon('M2 9h8v4a4 4 0 0 1-8 0Zm12 0h8v4a4 4 0 0 1-8 0Zm-4 2h4M3 12h6m6 0h6M4 14h4m8 0h4'),
- icon('M2 11Q2 6 10 8q2 6-4 9-5 0-4-6Zm20 0q0-5-8-3-2 6 4 9 5 0 4-6ZM9 8h6m-5 3h4'),
- icon('M2 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0Zm12 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0Zm-4-1h4')
-]
 const options=(field,items,pic)=>`<div class="choices" data-field="${field}">${items.map((name,i)=>
  `<button type="button" data-choice="${i}">${pic?.(i)||''}<span>${name}</span></button>`).join('')}</div>`
 const palette=(field,colors,names)=>`<div class="choices tones" data-field="${field}">${colors.map((color,i)=>{
  const name=names?.[i]||'Tono de piel '+(i+1)
  return `<button type="button" data-choice="${i}" title="${name}" aria-label="${name}" style="--swatch:${color}"></button>`
 }).join('')}</div>`
-const tabs=['Ropa','Pelo','Aspecto','Armas']
+const tabs=['Ropa','Pelo','Aspecto','Accesorios','Armas']
+const weaponTab=tabs.indexOf('Armas')
+const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2')
 const zoomIn=icon('M4 21a8 7 0 0 1 16 0M7 8a5 5 0 1 0 10 0A5 5 0 1 0 7 8Z')
 const zoomOut=icon('M5 9l7-1 7 1m-7 0v5l-4 8m4-8 4 8M10 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0')
 const layout=`
@@ -73,15 +55,19 @@ const layout=`
   <nav aria-label="Personalización">${tabs.map((name,i)=>`<button data-tab="${i}">${name}</button>`).join('')}</nav>
   <div class="skinTools" hidden></div>
   <div class="avScroll">
-   <section><h3>Equipación</h3>${options('outfit',outfits,shirt)}</section>
+   <section><h3>Equipación</h3>${options('outfit',outfits,i=>avatarIcon('outfit',i))}</section>
    <section hidden><h3>Color de pelo</h3>${palette('hairColor',hairColors,hairNames)}<h3>Peinado</h3>${options('hair',hairstyles,cut)}</section>
-   <section hidden><h3>Cuerpo</h3>${options('body',bodies)}<h3>Tono de piel</h3>${palette('skin',skinColors)}<h3>Gafas</h3>${options('glasses',glasses,i=>lens[i])}</section>
+   <section hidden><h3>Cuerpo</h3>${options('body',bodies)}<h3>Tono de piel</h3>${palette('skin',skinColors)}</section>
+   <section hidden><h3>Gorros y sombreros</h3>${options('hat',hats,i=>avatarIcon('hat',i))}
+    <h3>Gafas</h3>${options('glasses',glasses,i=>avatarIcon('glasses',i))}</section>
    <section class="skinGrid" aria-label="Skins de arma" hidden></section>
   </div>
  </div>
  <footer>
   <div role="alert" hidden></div>
-  <p class="skinHint" hidden>${icon('M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9C-2 9 8-4 12 9m0 0c14 0 4-13 0 0')}Consigue cajas en duelos y en la tienda.</p>
+  <p class="skinHint" hidden>${icon('M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9C-2 9 8-4 12 9m0 0c14 0 4-13 0 0')}Consigue skins en cajas o al subir de nivel.</p>
+  <button id="endPreview" type="button" hidden>${icon('M8 5 2 11l6 6M2 11h13a6 6 0 0 1 0 12')}Volver</button>
+  <span id="lockedPreview" role="status" hidden>${lock}<span></span></span>
   <button id="randomAvatar" type="button">${icon('M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-3m4-6q2-3 5-3h2m-3-3 3 3-3 3')}Al azar</button>
   <button type="button" id="saveAvatar" class="primary" disabled>${icon('m4 12 5 5L20 6')}<span>Guardar avatar</span></button>
  </footer>`
@@ -96,9 +82,21 @@ export function openWardrobe(user,save,skinId){
  document.body.append(dialog)
  const stage=one('#avatarView'),confirm=one('#saveAvatar'),error=one('[role=alert]')
  const seed=hash(user.id),body=seed%2
+ const level=user.level??levelForXp(user.xp)
+ const unlocked=Object.entries(AVATAR_LIMITS).map(([field,n])=>[
+  field,Array.from({length:n},(_,i)=>i).filter(i=>requiredLevel(field,i)<=level)
+ ])
+ for(const b of all('[data-choice]')){
+  const field=b.parentElement.dataset.field,i=+b.dataset.choice
+  const need=requiredLevel(field,i)
+  if(need<=level)continue
+  b.dataset.required=need
+  b.setAttribute('aria-label','Probar '+b.querySelector('span').textContent+' · Se desbloquea en el nivel '+need)
+  b.querySelector('span').insertAdjacentHTML('beforeend',`<small>${lock}Nivel ${need}</small>`)
+ }
  let draft=user.avatar?{...user.avatar}:{body,hair:body?7:2,hairColor:1,skin:2,outfit:0,glasses:0}
  const initialAvatar=draft,equipped={...user.equippedSkins}
- let view,skins,zoom=false,saving=false,drag=null
+ let view,skins,zoom=false,saving=false,drag=null,preview=null
  const saveLabel=()=>one('.skinStage').hidden?'Guardar avatar':'Guardar cambios'
  function setZoom(near){
   zoom=near
@@ -107,7 +105,8 @@ export function openWardrobe(user,save,skinId){
   one('.avStage').classList.toggle('zoom',near)
  }
  function tab(index){
-  const weapons=index===3
+  if(preview)update()
+  const weapons=index===weaponTab
   if(weapons)skins??=skinCollection(dialog,user,equipped,skinId)
   one('#wardrobeTitle').textContent=weapons?'Mis armas':'Mi avatar'
   one('.avStage').hidden=one('#randomAvatar').hidden=weapons
@@ -119,11 +118,18 @@ export function openWardrobe(user,save,skinId){
   one('.avScroll').scrollTop=0
   if(!weapons)setZoom(index!==0)
  }
- function update(){
+ // Una prueba nunca modifica el borrador que se envía al guardar.
+ function update(button=null){
+  preview=button?{...draft,[button.parentElement.dataset.field]:+button.dataset.choice}:null
+  one('#endPreview').hidden=one('#lockedPreview').hidden=!preview
+  confirm.hidden=one('#randomAvatar').hidden=!!preview
+  confirm.disabled=!!preview||!view
+  if(preview)one('#lockedPreview span').textContent='Vista previa · Nivel '+button.dataset.required
   for(const btn of all('[data-choice]')){
-   btn.setAttribute('aria-pressed',String(+btn.dataset.choice===draft[btn.parentElement.dataset.field]))
+   btn.setAttribute('aria-pressed',String(+btn.dataset.choice===(draft[btn.parentElement.dataset.field]??0)))
+   btn.classList.toggle('trying',btn===button)
   }
-  view?.change(draft)
+  view?.change(preview||draft)
  }
  stage.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return
@@ -146,23 +152,30 @@ export function openWardrobe(user,save,skinId){
   if(b.matches('[data-skin],[data-cycle],[data-wear]'))return skins.choose(b)
   if(b.id==='avZoom')return setZoom(!zoom)
   if(b.dataset.turn)return view?.rotate(+b.dataset.turn*Math.PI/4)
-  if(b.dataset.choice){
-   const field=b.parentElement.dataset.field
-   if(draft[field]!==+b.dataset.choice){
-    draft={...draft,[field]:+b.dataset.choice}
-    update()
-   }
-  }else if(b.id==='randomAvatar'){
-   draft=Object.fromEntries(Object.entries(AVATAR_LIMITS).map(([field,n])=>[field,Math.floor(Math.random()*n)]))
+  if(b.id==='endPreview'){
+   const tried=one('.trying')
    update()
-  }else if(b===confirm){
+   return tried?.focus()
+  }
+  if(b.dataset.choice){
+   if(b.dataset.required)return update(b.classList.contains('trying')?null:b)
+   const field=b.parentElement.dataset.field
+   if((draft[field]??0)!==+b.dataset.choice)draft={...draft,[field]:+b.dataset.choice}
+   else if(!preview)return
+   update()
+  }else if(b.id==='randomAvatar'){
+   draft=Object.fromEntries(unlocked.map(([field,ids])=>[field,ids[Math.floor(Math.random()*ids.length)]]))
+   update()
+  }else if(b===confirm&&!preview){
    saving=true
    confirm.disabled=true
    error.hidden=true
    one('#saveAvatar span').textContent='Guardando…'
    try{
     // Saving only a weapon should preserve the original, uncustomized avatar.
-    await save(draft===initialAvatar&&!one('.skinStage').hidden?undefined:draft,equipped)
+    const avatar={...draft}
+    if(!avatar.hat)delete avatar.hat
+    await save(draft===initialAvatar&&!one('.skinStage').hidden?undefined:avatar,equipped)
     dialog.close()
    }catch(err){
     error.textContent=err.message
@@ -172,17 +185,17 @@ export function openWardrobe(user,save,skinId){
    }finally{saving=false}
   }
  }
- tab(skinId?3:0)
  update()
+ tab(skinId?weaponTab:0)
  dialog.showModal()
  import('./avatarView.js').then(async module=>{
-  const initial=draft
+  const initial=preview||draft
   view=await module.showAvatar(stage,initial,zoom)
   if(!dialog.open){view?.dispose();return}
-  if(draft!==initial)view.change(draft)
+  if((preview||draft)!==initial)view.change(preview||draft)
   view.zoom(zoom)
   one('#avWait').hidden=true
-  confirm.disabled=saving
+  confirm.disabled=saving||!!preview
  }).catch(()=>{
   one('#avWait').textContent='No se pudo cargar la vista 3D. Cierra y vuelve a intentarlo.'
  })

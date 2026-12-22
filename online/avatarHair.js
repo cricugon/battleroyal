@@ -76,7 +76,7 @@ function fibres(buzz=false){
  return tex
 }
 
-let hairMaterial,cropMaterial,framesMaterial
+let hairMaterial,cropMaterial,framesMaterial,fabricMaterial
 // Batch the scalp and shaped locks into a single draw. The same builder
 // joins lenses, frames, temples and bridge for a second optional draw.
 function surface(){
@@ -102,7 +102,7 @@ function surface(){
  return {grid,geometry}
 }
 
-function style({body,hair:id,hairColor,skin},lite){
+function style({body,hair:id,hairColor,skin,hat},lite){
  const {grid,geometry}=surface()
  const hair=new T.Color(hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),.39)
  const h=body?-9:0
@@ -245,17 +245,29 @@ function style({body,hair:id,hairColor,skin},lite){
    }
   }
  }
- return geometry()
+ const g=geometry()
+ if(hat){
+  // Tuck the crown under the hat, keeping the lengths over the shoulders.
+  const p=g.attributes.position
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i),z=p.getZ(i)-.012
+   const top=clamp((y-h*.001-.063-.17*z)/.065)
+   const radius=Math.hypot(p.getX(i)/.078,z/.094)
+   const scale=mix(1,1/max(1,radius),top)
+   p.setXYZ(i,p.getX(i)*scale,min(y,.168+h*.001),z*scale+.012)
+  }
+ }
+ return g
 }
 
-function glasses({body,glasses:id},lite){
- const {grid,geometry}=surface()
+function glasses(grid,{body,glasses:id},lite){
  const aviator=id===2,clear=id===3
- const frame=new T.Color(aviator?0xd4ac62:clear?0x2d1f1b:0x15161a)
- const highlight=new T.Color(aviator?0xffefb5:0xb8c3d0)
- const lens=new T.Color(aviator?0x295062:0x101822)
+ const retro=id===4,snow=id===5,race=id===6,hex=id===7
+ const frame=new T.Color([0,0x15161a,0xd4ac62,0x2d1f1b,0xf2bc76,0xe5f1ff,0x1e1e2d,0xf1ba4f][id])
+ const highlight=new T.Color(aviator||retro||hex?0xffefb5:0xb8c3d0)
+ const lens=new T.Color([0,0x101822,0x295062,0,0x972953,0x198dd9,0xee4e19,0x221f31][id])
  const y=body?84:94,z=body?125:131
- const r=aviator?1.18:clear?1.74:2.66
+ const r=aviator||retro?1.18:clear?1.74:snow?4.7:race?3.5:2.66
  function tube(points,radius,color=frame){
   const curve=new T.CatmullRomCurve3(points.map(p=>vec(...p)))
   const length=points.length*(lite?1:2)
@@ -267,28 +279,57 @@ function glasses({body,glasses:id},lite){
    return [p,color,.83+.17*cos(TAU*u)]
   })
  }
+ if(snow||race){
+  // One curved mirrored shield, recessed over the bridge of the nose.
+  const rim=(u,v)=>{
+   const x=(body?73:77)*u
+   const top=(snow?26:19)-8*u*u
+   const low=(snow?-27:-14)+10*u*u+17*max(0,1-abs(u)*3.9)
+   const dy=mix(low,top,v)
+   return vec(x,y+dy,z+10+.19*dy-42*u*u)
+  }
+  const cols=lite?18:32
+  const amber=new T.Color(race?0xffe973:0x74f4fb)
+  grid(cols,8,(u,v)=>{
+   const x=u*2-1,k=clamp((v-.52+.26*x)*3)
+   return [rim(x,v),lens.clone().lerp(amber,k),.23+v*v*1.35+.3*sin(v*13+x)]
+  })
+  for(const v of [0,1]){
+   tube(Array.from({length:15},(_,i)=>rim(i/7-1,v).toArray()),v?r:r*.65)
+  }
+  for(const s of [-1,1]){
+   const a=rim(s,1),b=rim(s,0)
+   tube([a.toArray(),b.toArray()],r)
+   for(const yy of snow?[-6,0,6]:[3]){
+    tube([[a.x,y+yy,a.z],[86*s,y+yy,46],[89*s,y+yy,4],[79*s,y+yy,-42]],r*1.25,yy===0?lens:frame)
+   }
+  }
+  return
+ }
  function profile(t){
   const p=aviator?.84:clear?.71:.55
   const shape=x=>Math.sign(x)*pow(abs(x),p)
-  const a=shape(cos(t)),b=shape(sin(t))
-  const x=(body?33.8:35.4)+(body?25.5:27.5)*a
-  const h=clear?18:aviator?24:21
+  const radius=hex?.866/cos(t%(PI/3)-PI/6):1
+  const a=hex||retro?cos(t)*radius:shape(cos(t)),b=hex||retro?sin(t)*radius:shape(sin(t))
+  const x=(body?33.8:35.4)+(retro?22:body?25.5:27.5)*a
+  const h=clear?18:aviator||hex?24:retro?22:21
   return vec(x,y+b*h+a*(aviator?-4:1),z+.15*b*h-x*x*.00435)
  }
+ const cols=hex?24:lite?20:32
  for(const s of [-1,1]){
   const side=body?76:80
-  grid(lite?20:32,lite?4:6,(u,v)=>{
+  grid(cols,lite?4:6,(u,v)=>{
    const c=profile(TAU*u),a=TAU*v
    const dir=profile(TAU*u+.01).sub(c).normalize()
    c.x+=r*cos(a)*dir.y;c.y-=r*cos(a)*dir.x;c.z+=r*sin(a);c.x*=s
    return [c,frame,.93+.42*sin(a)]
   })
   if(!clear){
-   grid(lite?20:32,lite?2:5,(u,v)=>{
+   grid(cols,lite?2:5,(u,v)=>{
     const p=profile(TAU*u)
     p.lerp(vec(body?34:35,y,z-1.6),v);p.x*=s
     const k=clamp((p.y-y+17)*.029)
-    return [p,lens,.35+1.5*k*k+.23*sin(12*k)]
+    return [p,lens,.35+1.5*k*k+.23*sin(12*k)+(hex||retro?max(0,1-abs(k-.76)*9):0)]
    })
   }
   const corner=profile(.45),X=corner.x
@@ -296,26 +337,124 @@ function glasses({body,glasses:id},lite){
    [s*side,y+9,59],[s*side,y+6,10],[s*(side-2),y-6,-18]],r*.92)
   tube([[s*(X-.8),corner.y,corner.z+r],[s*(X+1.7),corner.y,corner.z+r-.1]],1,highlight)
  }
- tube([[-10,y+6,z],[0,y+9,z+1],[10,y+6,z]],r)
+ const bridge=retro?15:10
+ tube([[-bridge,y+6,z],[0,y+9,z+1],[bridge,y+6,z]],r)
  if(aviator)tube([[-21,y+21,z+1],[0,y+21,z+2],[21,y+21,z+1]],1.35)
- return geometry()
+}
+
+// Millimetres in the same Head space as the hair. Each horizontal ring
+// gives height, radii, forward tilt, and optionally the lateral offset.
+// Batch the hat, brim, badge and spectacles into a single accessory mesh.
+function headwear(grid,{hat,body},lite){
+ const cols=lite?28:48
+ const h=body?-9:0
+ const point=(x,y,z)=>vec(x*(body?.97:1),y+h,z-(body?5:0))
+ const dark=new T.Color('#161b26'),gold=new T.Color('#ffbf43'),light=new T.Color('#fff7d1')
+ function rings(color,profile,sculpt,n=cols){
+  grid(n,profile.length-1,(u,v,i,j)=>{
+   const [y,rx,rz,tilt=0,dx=0]=profile[j],t=u*TAU
+   const p=point(dx+sin(t)*rx,y+cos(t)*tilt,16+cos(t)*rz)
+   const shade=sculpt?.(p,t,j)??1
+   return [p,color,shade*(.83+.24*v)]
+  })
+ }
+ function visor(color,width,depth,down){
+  grid(cols,4,(u,v)=>{
+   const a=(u-.5)*PI,outer=cos(a)
+   return [point(sin(a)*width,138-17*sin(a)**2-down*v,65+outer*(43+v*depth)),color,.7+.39*v]
+  })
+ }
+ function emblem(x,y,z,r,letter){
+  // Seat the metal edge into the curved front, including at the temples.
+  const badge=(a,size,depth)=>{
+   const dx=sin(a)*size,dy=cos(a)*size
+   return point(x+dx,y+dy,z+depth-.27*dy+(hat===5?.26*dx:0))
+  }
+  grid(24,1,(u,v)=>[badge(TAU*u,r,-18*v),dark,1])
+  for(const [color,size,dz] of [[gold,r,0],[dark,r*.82,1],[light,r*.7,2]]){
+   if(letter&&dz===2)break
+   grid(24,1,(u,v,i)=>{
+    return [badge(TAU*u,v*size*(dz!==2||i%4===0?1:.5),dz),color,1]
+   })
+  }
+  if(letter){
+   // Raised varsity R on the front patch.
+   for(const [x0,y0,x1,y1] of [[-7,-11,-3,11],[-3,7,5,11],[4,0,8,9],[-3,-2,6,2],[-1,-6,5,-2],[3,-11,9,-6]]){
+    grid(1,1,(u,v)=>{
+     const dy=mix(y0,y1,v)
+     return [point(x+mix(x0,x1,u),y+dy,z+2-dy*.27),light,1]
+    })
+   }
+  }
+ }
+ if(hat===1){
+  const red=new T.Color('#ad2131')
+  rings(red,[[108,78,95,28],[108,94,119,28],[134,96,120,15],[171,88,111,8],[198,70,89],[216,43,59],[225,1,1]],
+   (p,t)=>.93-.16*cos(6*t)**18)
+  rings(dark,[[221,9,10],[227,8,9],[230,1,1]],null,12)
+  visor(dark,86,85,11)
+  visor(red,86,81,8)
+  emblem(0,168,135,20,true)
+ }else if(hat===2){
+  const sea=new T.Color('#146f78')
+  const rib=(p,t)=>.84+.24*cos(t*32)
+  rings(sea,[[113,95,114,15],[163,94,115,8],[198,82,91],[221,55,61],[235,2,2]],rib,64)
+  rings(sea,[[101,91,112,29],[104,99,124,29],[148,100,124,18],[152,91,109,16]],rib,64)
+  rings(light,[[114,101,125,26],[120,101,125,25]])
+  rings(gold,[[126,101,125,24],[129,101,125,24]])
+ }else if(hat===3){
+  const leather=new T.Color('#935332')
+  rings(leather,[[128,98,123,14],[219,83,108],[233,68,99],[217,43,63],[216,1,1]],
+   (p,t,j)=>{if(j>1)p.y-=13*abs(cos(t));return 1})
+  const brim=(p,t,j)=>{p.y+=j*11*sin(t)**2-j*4*cos(t);return 1}
+  rings(leather,[[132,85,108,11],[134,128,157,11],[133,162,183,11],[132,178,193,11]],brim)
+  rings(dark,[[139,99,124,13],[160,95,119,10]])
+  emblem(0,160,142,12)
+ }else if(hat===4){
+  const yellow=new T.Color('#ffb618')
+  rings(yellow,[[96,90,116,29],[106,107,132,27],[159,102,124,10],[198,84,101],[221,51,64],[232,2,2]])
+  rings(dark,[[100,108,134,29],[107,108,134,29]])
+  rings(light,[[132,106,131,19],[148,106,131,14]])
+  visor(yellow,98,72,8)
+  for(const x of [-36,0,36]){
+   grid(6,14,(u,v)=>{
+    const a=PI*(v-.5)*1.02,k=Math.sqrt(1-(x/106)**2)
+    return [point(x+10*cos(TAU*u),125+(115+6*sin(TAU*u))*cos(a)*k,16+(132+6*sin(TAU*u))*sin(a)*k),yellow,.86+.18*sin(u*TAU)]
+   })
+  }
+  emblem(0,178,143,21)
+ }else{
+  rings(dark,[[113,93,119,22],[133,96,121,15]])
+  rings(new T.Color('#252837'),[[128,95,116,18],[99,101,114,37,21],[128,125,126,31,16],
+   [169,121,125,14,9],[211,90,109,0,-12],[224,38,53,0,-19],[229,1,1,0,-24]],
+   (p,t,j)=>{p.y-=min(1,(6-j)*.5)*22*sin(t);return .88+.1*cos(t*9)})
+  emblem(-32,176,141,23)
+ }
 }
 
 export function wearHair(person,avatar){
  const head=person.userData.joints.Head
  const lite=person.children[0].material.map.image.width<1024
- if(avatar.hair)hairMaterial??=new T.MeshStandardMaterial({map:fibres(),vertexColors:true,roughness:.8,side:T.DoubleSide})
+ // High buns, crests and ponytails are tied under the hat. Keep the saved
+ // haircut unchanged so removing the hat immediately restores it.
+ const cut=avatar.hat&&![7,8].includes(avatar.hair)?{...avatar,hair:0}:avatar
+ if(cut.hair)hairMaterial??=new T.MeshStandardMaterial({map:fibres(),vertexColors:true,roughness:.8,side:T.DoubleSide})
  else cropMaterial??=new T.MeshStandardMaterial({map:fibres(true),vertexColors:true,roughness:.89,side:T.DoubleSide})
- const hair=new T.Mesh(style(avatar,lite),avatar.hair?hairMaterial:cropMaterial)
+ const hair=new T.Mesh(style(cut,lite),cut.hair?hairMaterial:cropMaterial)
  head.add(hair)
- let shades
- if(avatar.glasses){
-  framesMaterial??=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,side:T.DoubleSide})
-  shades=new T.Mesh(glasses(avatar,lite),framesMaterial)
-  head.add(shades)
+ let accessories
+ if(avatar.glasses||avatar.hat){
+  const cloth=avatar.hat&&avatar.hat!==4
+  if(cloth)fabricMaterial??=new T.MeshStandardMaterial({vertexColors:true,roughness:.76,side:T.DoubleSide})
+  else framesMaterial??=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,side:T.DoubleSide})
+  const {grid,geometry}=surface()
+  if(avatar.glasses)glasses(grid,avatar,lite)
+  if(avatar.hat)headwear(grid,avatar,lite)
+  accessories=new T.Mesh(geometry(),cloth?fabricMaterial:framesMaterial)
+  head.add(accessories)
  }
  return ()=>{
   head.remove(hair);hair.geometry.dispose()
-  if(shades){head.remove(shades);shades.geometry.dispose()}
+  if(accessories){head.remove(accessories);accessories.geometry.dispose()}
  }
 }

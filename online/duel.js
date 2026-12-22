@@ -3,6 +3,7 @@ import {coinBreakdown,medalText} from '../shared/duelAwards.js'
 import {portrait} from './portrait.js'
 import {showReward} from './reward.js'
 import {coinIcon} from './coinIcon.js'
+import {experienceSummary} from './experience.js'
 
 const by=id=>document.getElementById(id)
 const teams={blue:'Azul',red:'Rojo'}
@@ -27,7 +28,7 @@ function playerRow(p,index,myId){
 function waitingRow(p,index,myId,adminId){
  const row=playerRow(p,index,myId)
  const device=row.querySelector('.duelMeta')
- device.innerHTML=p.device==='mobile'?mobile+'Móvil':computer+'PC'
+ device.innerHTML=(p.device==='mobile'?mobile+'Móvil':computer+'PC')+' · Nv. '+(p.level??1)
  if(p.id===adminId)device.insertAdjacentHTML('beforeend','<strong>Admin</strong>')
  const status=document.createElement('span')
  status.className=p.ready?'duelReady':'duelLoading'
@@ -83,7 +84,7 @@ export function createDuelUI({start,leave,home}){
       <span>${icon('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>')}10 minutos</span>
       <span>${icon('<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 2-3 4-3h3m-3-3 3 3-3 3"/>')}Equipos al azar</span>
       <span>${icon('<path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M8 12l3 3 5-6"/>')}Sin fuego amigo</span>
-      <span>${icon('<path d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C1-1 1 8 7 8M12 8c11-9 11 0 5 0"/>')}Caja y monedas si terminan al menos 2 por equipo</span>
+      <span>${icon('<path d="M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C1-1 1 8 7 8M12 8c11-9 11 0 5 0"/>')}XP, caja y monedas si terminan al menos 2 por equipo</span>
       <span>${coinIcon}Recoge monedas al pasar. Si mueres, sueltas todas y una más.</span>
      </div>
      <p class="duelPerks">Sin morir · 3 bajas para UAV, 5 para ataque aéreo y 7 para soltar la jauría.</p>
@@ -115,6 +116,7 @@ export function createDuelUI({start,leave,home}){
       <span id="duelPayout" hidden>${coinIcon}<b></b></span>
       <span id="duelBreakdown" hidden></span>
      </p>
+     <div id="duelXp" aria-live="polite"></div>
      <div id="duelReward" aria-live="polite" aria-atomic="true"></div>
     </header>
     <div class="duelBoard">
@@ -167,10 +169,10 @@ export function createDuelUI({start,leave,home}){
   checkTime.hidden=stage!=='warning'
   activity.hidden=false
   if(stage==='warning'){
-   text(detail,'Si sigue así, no habrá skins ni monedas.')
+   text(detail,'Si sigue así, no habrá XP, cajas ni monedas.')
   }else if(stage==='blocked'){
    text(title,'Aviso 2 · Inactividad')
-   text(detail,'Nadie recibirá cajas ni monedas.')
+   text(detail,'Nadie recibirá XP, cajas ni monedas.')
    activityTimer=setTimeout(()=>activity.classList.add('compact'),9000)
   }else{
    text(title,'Aviso retirado')
@@ -232,6 +234,7 @@ export function createDuelUI({start,leave,home}){
   }
   breakdown.hidden=payout.hidden||!awards||!Number.isInteger(collected)
   if(!breakdown.hidden)text(breakdown,coinBreakdown(data.reward))
+  by('duelXp').replaceChildren(...(data.reward?.xp?[experienceSummary(data.reward.xp)]:[]))
   const withAwards=ranked.some(p=>p.awards)
   by('duelBonusHead').hidden=!withAwards
   results.classList.toggle('withAwards',withAwards)

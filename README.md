@@ -54,17 +54,35 @@ Si tu cuenta ya está jugando o en la cola de un duelo, al entrar en multijugado
 
 Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu puesto en la cola. Si eliges otro modo, sales del anterior. El aviso indica cuándo el cambio implica abandonar un duelo en curso. El modo Individual funciona de forma independiente.
 
+## Niveles y experiencia
+
+Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
+
+Solo sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
+
+| Resultado | XP |
+|---|---:|
+| Victoria | 80 |
+| Empate | 40 |
+| Derrota | 20 |
+| Cada una de tus primeras 10 bajas | 3 |
+| Al menos una baja y tantas bajas como muertes o más | 5 |
+
+El primer ascenso cuesta 60 XP. El coste aumenta en cada nivel hasta acumular **100.000 XP en el nivel 100**. Una victoria con 5 bajas y 5 muertes suma 100 XP, lo que supone 1.000 victorias de ese tipo. Los puntos se acumulan en tu cuenta y se conservan al cambiar de modo.
+
+Cada ascenso del 2 al 100 da una skin de arma. Empiezas con acabados comunes y los seis últimos niveles dan uno legendario por arma. Estas 99 skins también pueden salir en cajas. Si ya tenías una, recibes otra copia. Hay además 17 premios de avatar que solo se desbloquean por nivel.
+
 ## Personalizar el avatar
 
 En la portada, pulsa **Avatar y armas** bajo tu nombre o al iniciar sesión. Al registrarte, pulsa **Crear cuenta y personalizar avatar**.
 
-El vestuario permite combinar dos modelos, 12 peinados, 8 colores de pelo, 8 tonos de piel y 3 tipos de gafas, o ir sin ellas. En **Ropa** encontrarás ropa de calle, Guardia Civil, mantenimiento de la N-322, militar, bombero, mono azul de fontanero y dos equipaciones de fútbol. Arrastra el personaje para girarlo y pulsa **Cara** o **Cuerpo** para cambiar la vista.
+El vestuario permite combinar dos modelos, 12 peinados, 8 colores de pelo y 8 tonos de piel. En **Ropa** tienes 8 trajes iniciales y otros 8 que desbloqueas al subir de nivel, desde Leñador en el 8 hasta Centenario en el 100. En **Accesorios** puedes elegir entre 7 modelos de gafas y 5 complementos para la cabeza, o quitártelos. Puedes probar las prendas bloqueadas y guardarlas al alcanzar el nivel indicado. Arrastra el personaje para girarlo y pulsa **Cara** o **Cuerpo** para cambiar la vista.
 
 **Guardar avatar** asocia el aspecto a tu cuenta en MongoDB. Puedes cambiar de dispositivo sin perderlo. Si cierras con la X, se descartan los cambios. Las cuentas que aún no han guardado su avatar conservan su personaje original. La ropa es estética y el brazalete sigue indicando el equipo.
 
 ### Skins de armas
 
-En **Avatar y armas → Armas**, elige el tipo de arma, selecciona una skin desbloqueada y pulsa **Guardar cambios**. Puedes elegir un acabado distinto para cada una de las seis armas, ver las bloqueadas sin cambiar tu selección y volver a **Original** cuando quieras. Hay 60 acabados por arma, 12 de cada nivel.
+En **Avatar y armas → Armas**, elige el tipo de arma, selecciona una skin desbloqueada y pulsa **Guardar cambios**. Puedes elegir un acabado distinto para cada una de las seis armas, ver las bloqueadas sin cambiar tu selección y volver a **Original** cuando quieras. Hay 60 acabados por arma, 12 de cada rareza.
 
 La selección se guarda en tu cuenta y se aplica al recoger cualquier arma de ese tipo, aunque la haya soltado otro jugador. Los demás ven tu acabado. Es un cambio visual que conserva el daño, el alcance y la cadencia. **Individual** también usa tus skins si tienes una sesión abierta en el servidor. El archivo descargado sin conexión usa las armas originales.
 
@@ -197,7 +215,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 ### Cajas de regalo
 
-Si al terminar quedan **al menos dos jugadores conectados en cada equipo**, cada uno recibe una caja con una skin de su nivel. El servidor guarda el premio antes de la animación. Puedes saltarla y consultar el premio más tarde en el historial del duelo.
+Si al terminar quedan **al menos dos jugadores conectados en cada equipo** y los premios siguen activos, cada uno recibe una caja con una skin de la rareza sorteada. El servidor guarda el premio antes de la animación. Puedes saltarla y consultar el premio más tarde en el historial del duelo.
 
 Las cajas pueden ser comunes, poco comunes, raras, épicas o legendarias. Ganar, conseguir bajas y morir menos mejora tus probabilidades. La legendaria tiene entre un **0,10 % y un 0,50 %** de probabilidad. Pulsa el porcentaje del premio para ver las cinco probabilidades de esa partida.
 
@@ -222,7 +240,7 @@ En los duelos con premios, si **al menos el 40 %** de los jugadores conectados a
 
 Puedes vigilar desde una posición fija. El servidor reconoce los barridos de cámara, los ajustes finos con visor, los disparos, el desplazamiento a pie o en coche y el uso de equipo o apoyos. Mantener la mira quieta, caminar contra una pared o mover un poco el joystick de vez en cuando no basta. El tiempo de reaparición y los cortes de conexión no suman inactividad. Cuando falta el mínimo de dos por equipo, se pausa la cuenta.
 
-Si se agota el plazo y la inactividad continúa, el **segundo aviso** anula las cajas y todas las monedas de ese duelo para ambos equipos, incluidas las recogidas y los premios de clasificación. Podéis terminar la partida y consultar su resultado en el historial. Conserváis todo lo ganado antes de este duelo.
+Si se agota el plazo y la inactividad continúa, el **segundo aviso** anula la experiencia, las cajas y todas las monedas de ese duelo para ambos equipos, incluidas las recogidas y los premios de clasificación. Podéis terminar la partida y consultar su resultado en el historial. Conserváis todo lo ganado antes de este duelo.
 
 ### Comprar cajas
 
@@ -236,7 +254,7 @@ En el menú principal, pulsa **Tienda**, elige una caja y pulsa **Comprar y abri
 | Épica | 120 |
 | Legendaria | 300 |
 
-Cada caja, comprada o gratuita, sortea una de las 72 skins de su nivel con la misma probabilidad para todas. Si sale una que ya tenías, se añade otra copia. Para consultar las cantidades, abre **Avatar y armas → Armas** y selecciona **Repetidas** en el filtro. Desde la tienda, **Ver en vestuario** abre la skin que acaba de salir. Pulsa **Equipar** y **Guardar cambios** para usarla.
+Cada caja, comprada o gratuita, sortea una de las 72 skins de su rareza con la misma probabilidad para todas. Si sale una que ya tenías, se añade otra copia. Para consultar las cantidades, abre **Avatar y armas → Armas** y selecciona **Repetidas** en el filtro. Desde la tienda, **Ver en vestuario** abre la skin que acaba de salir. Pulsa **Equipar** y **Guardar cambios** para usarla.
 
 ### Rachas de bajas
 

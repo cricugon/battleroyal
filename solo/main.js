@@ -85,9 +85,9 @@ async function game(){
  // account as the lobby without blocking a guest or offline game.
  if(location.protocol!=='file:'){
   fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
-   const skins=data?.user?.equippedSkins
-   if(!validLoadout(skins))return
-   for(const w of guns)w.skin=skins[w.id]
+   const skins=data?.user?.equippedSkins,outfit=data?.user?.avatar?.outfit
+   if(Number.isInteger(outfit))core.weapon.setOutfit(outfit)
+   if(validLoadout(skins))for(const w of guns)w.skin=skins[w.id]
    p.weaponSkin=weapon.skin
    if(mode==='armory')ui.showWeapons()
    if(!running)draw(0,true)

@@ -157,7 +157,7 @@ export function createRooms(record,save,award,publicRewards){
  }
  function updateQueue(){
   const players=[...queue.values()].map(({data:{user,ready,device}})=>({
-   id:user.id,name:user.name,ready,device,...(user.avatar&&{avatar:user.avatar})
+   id:user.id,name:user.name,level:user.level,ready,device,...(user.avatar&&{avatar:user.avatar})
   }))
   for(const [myId,s] of queue)s.emit('duel:queue',{players,adminId:players[0].id,myId})
  }

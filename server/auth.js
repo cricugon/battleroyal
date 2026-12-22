@@ -4,6 +4,7 @@ import { promisify } from 'node:util'
 import express from 'express'
 import { ObjectId } from 'mongodb'
 import { isAvatar } from '../shared/avatar.js'
+import { avatarLevel, levelForXp, xpForLevel } from '../shared/levels.js'
 import { validLoadout } from '../shared/skins.js'
 import { purchaseBox } from './rewards.js'
 
@@ -27,12 +28,13 @@ function cookieOptions(req) {
   }
 }
 
-const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1 }
+const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1, xp: 1 }
 const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1 }
 function profile(account) {
   if (!account) return null
   const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins, skinCounts, coins, shopVersion } = account
-  return { id: _id.toHexString(), name, kills, deaths, ...(isAvatar(avatar) && { avatar }),
+  const xp = account.xp ?? 0
+  return { id: _id.toHexString(), name, kills, deaths, xp, level: levelForXp(xp), ...(isAvatar(avatar) && { avatar }),
     ...(ownedSkins?.length && { ownedSkins }), ...(equippedSkins && { equippedSkins }),
     ...(skinCounts && { skinCounts }), ...(coins != null && { coins }), ...(shopVersion && { shopVersion }) }
 }
@@ -111,6 +113,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     if (wait) return slow(wait)
     const { name: raw, password, avatar } = req.body ?? {}
     if (register && avatar !== undefined && !isAvatar(avatar)) return fail(400, 'Avatar inválido.')
+    if (register && avatar && avatarLevel(avatar) > 1) return fail(403, 'Este aspecto requiere subir de nivel.')
     const name = typeof raw === 'string' ? raw.trim().normalize('NFKC') : ''
     if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(name)) {
       return fail(400, 'Usa de 3 a 20 letras, números, guiones o guiones bajos.')
@@ -132,7 +135,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
       if (register) {
         const salt = randomBytes(16).toString('hex')
         const key = (await derive(password, salt, 32, scryptOptions)).toString('hex')
-        account = { _id: new ObjectId(), name, normalized, salt, key, kills: 0, deaths: 0, createdAt: new Date() }
+        account = { _id: new ObjectId(), name, normalized, salt, key, kills: 0, deaths: 0, xp: 0, createdAt: new Date() }
         if (avatar !== undefined) account.avatar = avatar
         try {
           await users.insertOne(account)
@@ -209,6 +212,8 @@ export async function setupAuth(app, db, playingSession = () => false) {
     // Only the authenticated account's appearance changes, even when another
     // session is playing and match statistics are being updated concurrently.
     const fields = skinsOnly ? {} : { avatar }, filter = { _id: session.userId }
+    const required = skinsOnly ? 1 : avatarLevel(avatar)
+    if (required > 1) filter.xp = { $gte: xpForLevel(required) }
     if (combined) {
       fields.equippedSkins = req.body.equippedSkins
       const selected = Object.values(fields.equippedSkins)
@@ -217,6 +222,10 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const account = await users.findOneAndUpdate(filter, {
       $set: fields
     }, { projection: profileFields, returnDocument: 'after' })
+    if (!account && filter.xp) {
+      const skins = filter.ownedSkins ? ' y tener las skins elegidas en tu colección' : ''
+      return res.status(403).json({ error: 'Necesitas alcanzar el nivel ' + required + skins + '.' })
+    }
     if (!account && filter.ownedSkins) return res.status(403).json({ error: 'Solo puedes equipar skins de tu colección.' })
     if (!account) return res.status(401).json({ error: 'Vuelve a iniciar sesión.' })
     const user = profile(account)

@@ -35,7 +35,7 @@ function row(p,rank,self){
   badge.textContent=teamNames[p.team]
   line.after(badge)
  }
- button.title='Ver perfil de '+p.name+(p.team?' · Equipo '+teamNames[p.team]:'')
+ button.title='Ver perfil de '+p.name+' · Nivel '+(p.level??1)+(p.team?' · Equipo '+teamNames[p.team]:'')
  button.setAttribute('aria-label',button.title+(self?' (tú)':'')+', '+(p.device==='mobile'?'móvil':'PC')+', '+p.kills+' bajas, '+p.deaths+' muertes')
  button.setAttribute('aria-controls','playerProfile')
  return button
@@ -75,7 +75,7 @@ export function openRoster(myId,dismiss){
   for(const button of rows.children)button.setAttribute('aria-pressed',String(button.dataset.id===id))
   const {name,device:type,kills,deaths,totalKills,totalDeaths,memberSince,team}=selected
   profile.dataset.team=team||''
-  profile.textContent=team?'Equipo '+teamNames[team]:'Perfil de jugador'
+  profile.textContent=(team?'Equipo '+teamNames[team]:'Perfil de jugador')+' · Nivel '+(selected.level??1)
   by('profileName').textContent=name
   device(by('profileDevice'),type)
   portrait(dialog.querySelector('.profileCover .portrait'),selected)

@@ -70,7 +70,7 @@
 .avOptions{grid-area:pane;min-height:0;display:flex;flex-direction:column}
 .avOptions nav{display:flex;margin:0 26px}
 .avOptions nav button{
- flex:1;justify-content:center;height:45px;color:var(--quiet);font:18px Cond;
+ flex:1 1 auto;justify-content:center;height:45px;color:var(--quiet);font:18px Cond;
  text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid var(--line)
 }
 .avOptions nav [aria-pressed=true]{color:var(--accent);border-color:currentColor}
@@ -84,8 +84,24 @@
 }
 .choices button:hover{border-color:#b8c6ce}
 .choices [aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#ffcb4910;box-shadow:inset 0 0 0 1px var(--accent)}
+.choices button:focus-visible{outline:2px solid white;outline-offset:1px}
+.choices [data-required]{color:#ccdae4;background:#182a36}
+.choices [data-required] small,#lockedPreview{
+ display:flex;align-items:center;gap:5px;font:14px/1 Cond;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet)
+}
+.choices [data-required] small{margin-top:5px}
+.choices [data-required] small svg{width:13px;height:13px}
+.choices button.trying{border-color:#9bd9ff;background:#244056}
+.choices .trying small,#lockedPreview{color:#9bd9ff}
+#lockedPreview{font-size:16px}
+#endPreview{color:#e0eaf0}
 .choices svg{flex:none}
-.choices[data-field=outfit] button{min-height:76px;text-align:left;justify-content:start;padding:9px 12px;line-height:1.13}
+.choices:is([data-field=outfit],[data-field=hat],[data-field=glasses]) button{
+ min-height:60px;text-align:left;justify-content:start;padding:9px 12px;line-height:1.13
+}
+.choices[data-field=outfit] button{min-height:76px}
+.choices:is([data-field=hat],[data-field=glasses]) button>svg{width:36px;height:36px}
+.choices:is([data-field=hat],[data-field=glasses]) button>svg:not(.kitIcon){height:24px;color:var(--quiet)}
 .kitIcon{width:44px;height:44px;stroke:none;stroke-width:1;filter:drop-shadow(0 3px 4px #0004)}
 .kitIcon text{font:14px Heavy;text-anchor:middle;stroke:none}
 .choices[data-field=hair]{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -122,12 +138,12 @@
  .avOptions nav{margin:0 16px}
  .avOptions nav button{height:40px;font-size:16px}
  .choices{gap:7px}
- .choices button,.choices[data-field=outfit] button{min-height:46px;gap:7px;padding:7px;font-size:14px}
+ .choices button,.choices[data-field] button{min-height:46px;gap:7px;padding:7px;font-size:14px}
  .choices[data-field=outfit] button{min-height:60px}
  .choices[data-field=hair] button{min-height:52px;font-size:14px}
  .choices.tones button{min-height:40px;padding:0}
  .cutIcon{width:26px;height:26px}
- .kitIcon{width:32px;height:32px}
+ .kitIcon,.choices:is([data-field=hat],[data-field=glasses]) button>svg{width:32px;height:32px}
 }
 @media(max-width:700px) and (orientation:portrait){
  #wardrobe[open]{
@@ -165,9 +181,10 @@
 }
 @media(max-width:370px),(max-width:570px) and (orientation:landscape){
  #wardrobe footer button{font-size:14px;gap:5px}
- .choices[data-field=outfit] button,.choices button{font-size:12px;gap:4px}
- .kitIcon{width:25px;height:25px}
- .avOptions nav button{font-size:14px}
+ .choices[data-field] button,.choices button{font-size:12px;gap:4px}
+ .kitIcon,.choices:is([data-field=hat],[data-field=glasses]) button>svg{width:25px;height:25px}
+ .avOptions nav button{font-size:14px;letter-spacing:.01em}
+ #lockedPreview{font-size:14px}
 }
 
 .skinStage{

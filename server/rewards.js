@@ -3,6 +3,7 @@ import {ObjectId} from 'mongodb'
 import {SKINS,TIERS} from '../shared/skins.js'
 import {twoPerTeam} from '../shared/catalog.js'
 import {killDeathRatio} from '../shared/duelAwards.js'
+import {duelExperience,unlockedRewards} from '../shared/levels.js'
 
 const pools=TIERS.map((_,tier)=>SKINS.filter(s=>s.tier===tier))
 
@@ -57,17 +58,20 @@ export function drawReward(player,winner,random=randomInt){
  return {...openBox(tier,random),odds:weights.map(w=>w/100)}
 }
 
-// MongoDB applies both stages to a single document atomically. Legacy
+// MongoDB applies all stages to a single document atomically. Legacy
 // accounts have a list of unlocks but no counts, i.e. one copy per skin.
 // The receipt captures the actual copy number, even on concurrent grants.
-function grant(reward,fields,key,receipt){
- const {skinId}=reward
+function addSkin(skinId,fields){
  const owned={$ifNull:['$ownedSkins',[]]},has={$in:[skinId,owned]}
  const path='skinCounts.'+skinId
  const previous={$ifNull:['$'+path,{$cond:[has,1,0]}]}
+ return {$set:{...fields,ownedSkins:{$cond:[has,owned,{$concatArrays:[owned,[skinId]]}]},
+  [path]:{$add:[previous,1]}}}
+}
+function grant(reward,fields,key,receipt){
+ const path='skinCounts.'+reward.skinId
  return [
-  {$set:{...fields,ownedSkins:{$cond:[has,owned,{$concatArrays:[owned,[skinId]]}]},
-   [path]:{$add:[previous,1]}}},
+  addSkin(reward.skinId,fields),
   {$set:{[key]:{...receipt,reward:{...reward,copies:'$'+path,duplicate:{$gt:['$'+path,1]}}}}}
  ]
 }
@@ -81,15 +85,23 @@ export function setupRewards(db){
   const {awards}=player
   const coins=collected+(awards?.total??0)
   const reward={...drawReward(player,winner),coins,...(awards&&{collected,awards})}
-  const update=grant(reward,{coins:{$add:[{$ifNull:['$coins',0]},coins]}},'lastBox',{duelId})
-  const projection={lastBox:1}
-  for(let attempt=0;attempt<2;attempt++){
+  const projection={lastBox:1,xp:1}
+  for(let attempt=0;attempt<3;attempt++){
    try{
-    const user=await users.findOneAndUpdate({_id,'lastBox.duelId':{$ne:duelId}},update,
-     {projection,returnDocument:'after'})??await users.findOne({_id},{projection})
-    if(user?.lastBox?.duelId===duelId)return user.lastBox.reward
+    const current=await users.findOne({_id},{projection})
+    if(!current)break
+    if(current.lastBox?.duelId===duelId)return current.lastBox.reward
+    const xp=duelExperience(player,winner,current.xp??0)
+    // Apply level unlocks before the draw, even when both give the same
+    // finish. Compare the starting XP so concurrent grants cannot skip a level.
+    const update=unlockedRewards(xp).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
+    const fields={coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:xp.total}
+    update.push(...grant({...reward,xp},fields,'lastBox',{duelId}))
+    const user=await users.findOneAndUpdate({_id,xp:current.xp??null,'lastBox.duelId':{$ne:duelId}},
+     update,{projection,returnDocument:'after'})
+    if(user)return user.lastBox.reward
    }catch(error){
-    if(attempt)throw error
+    if(attempt===2)throw error
    }
   }
   throw new Error('No se pudo confirmar la caja')

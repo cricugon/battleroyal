@@ -9,6 +9,7 @@ import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
 import {openHistory} from './history.js'
+import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
 const el=id=>document.getElementById(id)
@@ -43,11 +44,12 @@ function profile(data){
  if(data){
   el('password').value=''
   el('nickname').textContent=data.name
+  showLevel(el('progressBtn'),data)
   const coins=data.coins||0
   el('shopBalance').innerHTML=coinIcon+coins.toLocaleString('es-ES')
   el('shopBtn').setAttribute('aria-label','Tienda de cajas · '+coins+(coins===1?' moneda':' monedas'))
   portrait(el('editAvatar').querySelector('.portrait'),data)
-  el('currentOutfit').textContent=data.avatar?outfits[data.avatar.outfit]:'Aspecto inicial'
+  el('currentOutfit').title=el('currentOutfit').textContent=data.avatar?outfits[data.avatar.outfit]:'Aspecto inicial'
   el('kills').textContent=data.kills
   el('deaths').textContent=data.deaths
   el('kd').textContent=(data.kills/Math.max(1,data.deaths)).toLocaleString('es-ES',{maximumFractionDigits:2})
@@ -92,7 +94,10 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','shopBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','shopBtn','progressBtn'])el(id).disabled=value
+}
+el('progressBtn').onclick=()=>{
+ if(current&&!pending)openProgress(current)
 }
 el('historyBtn').onclick=()=>{
  if(current&&!pending)openHistory(current.name,request)

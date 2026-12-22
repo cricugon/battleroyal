@@ -205,7 +205,7 @@ test('El perfil conserva su historial durante la reconexión y reinicia solo la 
   assert.equal('memberSince' in m.publicState(p), false)
   const expected = {
     id: 'a', name: 'Alba', device: 'mobile', joinedAt, memberSince: '2025-03',
-    kills: 0, deaths: 0, totalKills: 12, totalDeaths: 4
+    level: 1, kills: 0, deaths: 0, totalKills: 12, totalDeaths: 4
   }
   assert.deepEqual(m.roster().players, [expected])
   m.disconnect(p)

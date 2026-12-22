@@ -89,7 +89,7 @@ export class Match{
  // private inventory keep their own, independent wire formats.
  roster(){
   return {serverTime:this.now,players:this.online.map(p=>({
-   id:p.id,name:p.name,device:p.device,joinedAt:p.joinedAt,memberSince:p.memberSince,...(p.team&&{team:p.team}),
+   id:p.id,name:p.name,level:p.level,device:p.device,joinedAt:p.joinedAt,memberSince:p.memberSince,...(p.team&&{team:p.team}),
    ...(p.avatar&&{avatar:p.avatar}),
    kills:p.kills,deaths:p.deaths,totalKills:p.priorKills+p.kills,totalDeaths:p.priorDeaths+p.deaths
   }))}
@@ -172,6 +172,7 @@ export class Match{
    // The current score has already been incremented in MongoDB. Retain the
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
+   prev.level=user.level??1
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
@@ -185,7 +186,7 @@ export class Match{
    if(prev.team)this.refreshCoins()
    return prev
   }
-  const p={id:user.id,name:user.name,kills:0,deaths:0,life:0,connected:true,
+  const p={id:user.id,name:user.name,level:user.level??1,kills:0,deaths:0,life:0,connected:true,
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
   this.setAvatar(p,user.avatar,user.equippedSkins)
   if(team){

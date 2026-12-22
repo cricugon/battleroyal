@@ -125,7 +125,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   // Esta lista explícita también excluye cabeceras, credenciales, posición y mochila.
   assert.deepEqual(mobile, {
     id: two.user.id, name: two.user.name, device: 'mobile', joinedAt: mobile.joinedAt,
-    memberSince: '2024-07', kills: 0, deaths: 0, totalKills: 6, totalDeaths: 3
+    memberSince: '2024-07', level: 1, kills: 0, deaths: 0, totalKills: 6, totalDeaths: 3
   })
   assert.equal(bWelcome.me.id, two.user.id)
   assert.ok(bWelcome.serverTime >= welcome.serverTime && Math.abs(Date.now()-bWelcome.serverTime)<5000)

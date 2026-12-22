@@ -3,6 +3,7 @@ import {coinBreakdown,killDeathRatio,medalText} from '../shared/duelAwards.js'
 import {getSkin,TIERS} from '../shared/skins.js'
 import {skinIcon} from './skinIcon.js'
 import {coinIcon} from './coinIcon.js'
+import {experienceSummary} from './experience.js'
 
 const modes={all:'Todas',public:'Todos contra todos',duel:'Duelo por equipos'}
 const labels={win:'Victoria',loss:'Derrota',draw:'Empate',active:'En curso',finished:'Finalizada',abandoned:'Abandono',interrupted:'Interrumpida'}
@@ -103,6 +104,7 @@ function detail(m){
   const parts=[daily&&'Entrada diaria +'+daily,kill&&'Bajas +'+kill,secret&&'Secretas +'+secret]
   sheet.append(node('div','histPublicCoins',coinsLabel(daily+kill+secret),span('histSplit',parts.filter(Boolean).join(' · '))))
  }
+ if(m.reward?.xp)sheet.append(experienceSummary(m.reward.xp))
  const skin=getSkin(m.reward?.skinId)
  if(skin){
   const tier=TIERS[skin.tier],art=span('')
@@ -123,7 +125,7 @@ function detail(m){
   sheet.append(prize)
  }else if(m.mode==='duel'&&m.rewardsBlocked===true){
   sheet.append(node('p','histBlocked',node('strong','','Sin premios por inactividad'),
-   'La clasificación se mantiene. Ningún jugador recibió caja ni monedas.'))
+   'La clasificación se mantiene. Ningún jugador recibió XP, caja ni monedas.'))
  }
  if(m.ranking)sheet.append(heading('Clasificación final'),ranking(m))
  if(m.kills){

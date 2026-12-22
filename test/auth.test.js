@@ -76,7 +76,7 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
   assert.equal(first.status, 201)
   const user = first.json.user
   assert.match(user.id, /^[a-f0-9]{24}$/)
-  assert.deepEqual(user, { id: user.id, name: credentials.name, kills: 0, deaths: 0 })
+  assert.deepEqual(user, { id: user.id, name: credentials.name, kills: 0, deaths: 0, xp: 0, level: 1 })
   assert.match(first.header, /HttpOnly/i)
   assert.match(first.header, /SameSite=Lax/i)
   assert.match(first.header, /Max-Age=604800/i)

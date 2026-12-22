@@ -39,11 +39,14 @@
   <div id="identity" hidden>
    <p class="idTag">Perfil de jugador</p>
    <div class="h-player"><b id="nickname"></b><button id="logout">Cerrar sesión</button></div>
-   <button id="editAvatar" type="button" aria-haspopup="dialog">
-    <span class="portrait" aria-hidden="true"></span>
-    <span>Avatar y armas<small id="currentOutfit" role="status"></small></span>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4"/></svg>
-   </button>
+   <div class="profileGear">
+    <button id="editAvatar" type="button" aria-haspopup="dialog">
+     <span class="portrait" aria-hidden="true"></span>
+     <span>Avatar y armas<small id="currentOutfit" role="status"></small></span>
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4"/></svg>
+    </button>
+    <button id="progressBtn" type="button" aria-haspopup="dialog"></button>
+   </div>
    <div class="h-record"><span><strong id="kills"></strong> Bajas</span><span><strong id="deaths"></strong> Muertes</span><span><strong id="kd"></strong> B/M</span></div>
    <div class="profileLinks">
     <button id="historyBtn" type="button" aria-haspopup="dialog" aria-label="Historial de partidas">
@@ -87,10 +90,12 @@
    <p>La primera vez que entres en <b>Todos contra todos</b> cada día (hora de Madrid) ganas <b>1 moneda</b>. Si entras varios días seguidos, el día 3 sumas <b>1 extra</b> y el día 7, <b>3 extras</b>. Tras el séptimo día o si te saltas uno, vuelves al día 1.</p>
    <p>Cada baja de otro jugador da <b>1 moneda</b>. Para volver a cobrar por el mismo rival deben pasar 60 minutos. Siempre hay una moneda secreta en el pueblo. Pasa sobre ella a pie para recogerla y aparecerá otra. En este modo <b>conservas todas tus monedas al morir</b>.</p>
    <p>En <b>Duelo por equipos</b> entras en una cola. El primero puede empezar cuando haya al menos dos jugadores y todos estén listos. Jugaréis solos en el mapa, en dos equipos al azar y sin fuego amigo. Gana quien consiga más bajas en 10 minutos. Las cruces celestes del mapa indican aliados.</p>
+   <p>En <b>Progreso</b> puedes consultar los 100 niveles y sus recompensas. Solo ganas experiencia al terminar un duelo con premios. Recibes <b>80 XP por victoria, 40 por empate o 20 por derrota</b>. Tus primeras 10 bajas valen 3 XP cada una. Si consigues al menos una baja y tienes tantas bajas como muertes o más, sumas 5 XP adicionales.</p>
+   <p>Cada subida de nivel te da una skin de arma que también puede salir en una caja. Algunos niveles desbloquean además trajes y accesorios exclusivos. Equípalos en <b>Avatar y armas</b>.</p>
    <p>Si termináis el duelo con <b>al menos dos jugadores conectados por equipo</b>, cada uno recibe una caja con una skin. Ganar y conseguir más bajas con menos muertes mejora las probabilidades. Elige un acabado por tipo en <b>Avatar y armas → Armas</b>.</p>
    <p>En esos duelos, al morir dejas una moneda y todas las que lleves encima. Acércate a pie para recogerlas. Al final se guardan las que conserves. En la <b>Tienda</b> puedes gastarlas en cajas. Las skins repetidas se acumulan en tu colección.</p>
    <p>También ganas <b>2 monedas por victoria o 1 por derrota o empate</b>. La mejor racha, el mejor promedio de bajas por muerte (B/M), el menor número de muertes y el mayor número de bajas dan una moneda cada uno. Los premios se acumulan y, si empatáis en una categoría, todos los empatados cobráis. La clasificación final muestra los premios de cada jugador.</p>
-   <p>Si al menos el <b>40 %</b> lleva 75 segundos sin actividad suficiente, veréis un aviso. Vigilar desde un sitio fijo cuenta si ajustas la mira o disparas. Si recuperáis la actividad, el aviso se retira. Si la situación se mantiene otros <b>60 segundos</b>, el segundo aviso anula las cajas y todas las monedas de ese duelo para ambos equipos.</p>
+   <p>Si al menos el <b>40 %</b> lleva 75 segundos sin actividad suficiente, veréis un aviso. Vigilar desde un sitio fijo cuenta si ajustas la mira o disparas. Si recuperáis la actividad, el aviso se retira. Si la situación se mantiene otros <b>60 segundos</b>, el segundo aviso anula la experiencia, las cajas y todas las monedas de ese duelo para ambos equipos.</p>
    <p>Pulsa <b>Tab</b> o toca el contador de jugadores para abrir la clasificación. Elige un nombre para ver su perfil. Los iconos de móvil y PC se estiman a partir del navegador.</p>
    <p>En la portada, abre <b>Historial</b> para consultar tus récords, las bajas y muertes de cada partida, las monedas ganadas y la clasificación de los duelos.</p>
    <p>Empiezas sin equipo. Busca los objetos luminosos y usa <b>E</b> para recogerlos. Puedes llevar dos armas y un máximo de 16 kg. Equipa el chaleco desde el inventario.</p>
