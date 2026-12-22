@@ -72,7 +72,7 @@ function markings(){
   face([paint(s,d-w),paint(s,d+w),paint(t,d+w),paint(t,d-w)],ink,'old',[0,0,0,.05,.35,.05,.35,0])
  }
  // The broken edge lines continue around the lay-bys and entrances.
- const left=[[-234,-174],[-147,-66],[18,39],[92,138],[199,235],[275,290]]
+ const left=[[-234,-174],[-98,-59],[18,39],[92,138],[199,235],[275,290]]
  const right=[[-96,-70],[122,148],[277,292]]
  const opening=(s,spans)=>spans.some(([a,b])=>s>=a&&s<b)
  for(let s=-300;s<312;s+=.5){

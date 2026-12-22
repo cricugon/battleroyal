@@ -6,7 +6,7 @@ import {ring,rampStart,rampEnd,shadePoint,tower} from '../shared/fair.js'
 import {fairBoundary,fairLayout} from '../shared/fairWall.js'
 import {inBounds} from '../shared/perimeter.js'
 import {forecourtPoint} from '../shared/forecourt.js'
-import {stopPoint} from '../shared/shelter.js'
+import {stopPoint,charger,cafe} from '../shared/shelter.js'
 import {pt,co,si,garageFront,garagePoint,townWalls} from '../shared/tunnelPlan.js'
 import {point as obra,width as frontage} from '../shared/obra.js'
 import {patioFences} from '../shared/casaRoja.js'
@@ -150,6 +150,45 @@ function walk(route){
   }
  }
 }
+
+test('Desde Bar Nuevo se rodea el banco y se baja por los vados hasta la avenida',()=>{
+ for(const id of ['bar-explanada','bar-nuevo','bar-anexos','bar-esquina','bar-anexo','bar-bajada','bar-avenida']){
+  const {x,z}=map.viewpoint(id)
+  assert.deepEqual(map.freePosition(x,z),[x,z])
+ }
+ const at=map.barPoint
+ walk([[-2.81,-1059],at(4.32,9.23),at(4.28,7.36),at(70,7.06),at(80.86,6.83),
+  at(83.13,11.87),at(83.3,12.64),at(82.4,14)])
+ const rise=(u,v)=>{
+  const [x,z]=at(u,v)
+  return map.floorY({x,z})-map.ground(x,z)
+ }
+ assert.ok(rise(10,7.28)>.37)
+ for(const u of map.garages){
+  walk([at(u,4.35),at(u,8.28)])
+  assert.ok(rise(u,6)<.055&&rise(u,8.28)>.078)
+ }
+ assert.ok(map.blocked(42.06,-1123.545))
+})
+
+test('La barandilla de la N-322 corta el paso y deja huecos entre los tubos',()=>{
+ const [x,z]=map.barPoint(7.36,5.14),[X,Z]=map.barPoint(7.36,6.03)
+ const [a,b]=map.barPoint(7.36,6.14)
+ const y=map.floorY({x:X,z:Z})
+ assert.ok(map.blocked(X,Z))
+ const reach=h=>map.rayLimit(x,y+h,z,a-x,0,b-z,1.8)
+ for(const h of [-.16,.38,.91])assert.ok(reach(h)<1)
+ for(const h of [.21,.59,1.14])assert.equal(reach(h),1.8)
+})
+
+test('El cargador y las sillas quedan fuera de la zona de paso de la explanada',()=>{
+ for(const p of [cafe,charger,[-22.575,-4.36]])assert.ok(map.blocked(...stopPoint(...p)))
+ walk([stopPoint(-24,.12),stopPoint(-9.43,.12),stopPoint(-7.3,.12)])
+ walk([[-11,-1059],[2,-1054],[9.13,-1050.39],[12.14,-1048.24]])
+ const [x,z]=stopPoint(-22.575,-6)
+ const hit=map.rayLimit(x,25,z,0,1,0,5)
+ assert.ok(hit>2.3&&hit<2.8)
+})
 
 test('El destino 19 mira a la cruz y se accede a las doce vistas desde la calle',()=>{
  const [x,z,name,yaw]=map.places[18],v=map.viewpoint('calvario')

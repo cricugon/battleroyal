@@ -12,6 +12,7 @@ import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
 import {houseShell} from './shared/houseShell.js'
 import {lorcaFront} from './lorca.js'
+import {bajadaN322} from './bajadaN322.js'
 import {huertasEntradaFront} from './huertasEntrada.js'
 import {huertasMayorFront} from './huertasMayor.js'
 import {huertasFront} from './huertas.js'
@@ -330,6 +331,7 @@ export function buildings(scene){
  const fl=clamp((top-base)/levels,2.585,3.523)
  const {walls,tiles,gables}=houseShell(i,h,top,e.peak)
  if(hc)tile=0xbb704c
+ if(i===34){tile=0xceaf8f;paint=0xfffdf7;wall='plaster'}
  if(i===157)tile=0xbc7652
  if(i===179)tile=0xad6154
  if(i===224)tile=0xba6845
@@ -379,6 +381,12 @@ export function buildings(scene){
  box(0,H-.091,.056,len+.076,.148,.253,paint,true)
  box(0,H-.027,.121,len+.08,.055,.266,tint(tile,.66),true)
  lod(1);if(!ind)tileLip(f,len,H,tile,hc,part==='gable'?prng(i):undefined)
+ if(i===34&&j===6){
+  // Mantener los sorteos que consumía la fachada automática de la bajada.
+  for(let n=0;n<26;n++)rand()
+  bajadaN322(top)
+  continue
+ }
  if(part){
   if(part==='road'||part==='lane')wires(f,L,H,y,i,j)
   lod(0)

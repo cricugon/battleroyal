@@ -9,6 +9,7 @@ import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
+import {at as n322,sections as barWalk} from './shared/barWalk.js'
 import {bank,abutmentGrass,junction,meadow,poolPath} from './shared/poolLane.js'
 import {openPlot,concrete} from './shared/mayor.js'
 import {era,solarFragua} from './shared/calvario.js'
@@ -21,6 +22,11 @@ import * as T from 'three';
 import fields from './terrain/fields.jpg'
 import {canvas,texture} from './geometry.js'
 const mayorCorreos=[[70.23,-858.45],[74.65,-859],[80.63,-852.65],[89.96,-843.97],[88,-838],[74.2,-854.37]]
+// La plaza de la parada está asfaltada hasta la travesía. Su límite
+// peatonal en el mapa llega al eje de la nacional, el pavimento no.
+const barNuevo=[n322(-36,4.52),n322(3.9,4.52),[-2.27,-1060.6],[13.11,-1051.08],
+ [19.9,-1044.39],[16.2,-1040.21],[8.13,-1048.22],[-19.02,-1031.35],[-24.24,-1030.66],[-27.57,-1026.41]]
+const shoulder=[n322(2.4,4.28),...barWalk.map(pair=>pair[0]),n322(90,8.35),n322(90,4.28)]
 // El asfalto llega a la curva de la acera de Mayor junto a la placeta.
 const mayorHuertas=[[.5,-945],[3.36,-944.86],[6.58,-936.81],[5.41,-936.41],[4.81,-934.21],[2,-934]]
 // Zapateros carece de acera. Incluir los retranqueos de los portones.
@@ -83,8 +89,10 @@ function scape(g,w,h){
  path(calzadaZapateros,0,'#b80000')
  path(explanada,0,'#b80000')
  path(forecourt,0,'#b80000')
- // La curva de Vera Cruz está hormigonada hasta los portones.
- for(let q of squares)if(q!==squares[2]){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
+ // La curva de Vera Cruz y la explanada de Bar Nuevo carecen de adoquín.
+ for(let q of squares)if(q!==squares[1]&&q!==squares[2]){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
+ path(shoulder,0,'#aa0000')
+ path(barNuevo,0,'#b80000')
  path(apron,0,'#b80000')
  path(junction,0,'#b80000')
  path(poolPath,1.98,'#b80000')
@@ -114,6 +122,7 @@ function parcels(g,w,h){
   g.stroke()
  }
  streetSurfaces(g,'#000000',inks.gravel)
+ path(shoulder);g.fillStyle='#000';g.fill()
  for(const pts of [parkOutline,barracksGarden,parkMeadow]){path(pts);g.fillStyle=inks.grass;g.fill()}
  path(mayorCorreos);g.fillStyle='#000';g.fill()
  path(mayorHuertas);g.fill()
@@ -121,6 +130,7 @@ function parcels(g,w,h){
  path(concrete);g.fillStyle=inks.concrete;g.fill()
  path(explanada);g.fill()
  path(forecourt);g.fill()
+ path(barNuevo);g.fill()
  // La huella peatonal acaba en el eje. Extender el hormigón hasta la
  // acera opuesta evita que la curva quede dividida en dos pavimentos.
  path([...squares[2].pts.slice(0,8),[60.16,-864.2],[55.36,-865.34],[48.92,-860.22],

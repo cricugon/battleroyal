@@ -151,6 +151,7 @@ function fence(a,b,q,seed){
  if(q.fragua)tapiaFragua(f,len,base)
  if(q.portonMayor)return portonMayor(f,len,base(0),h)
  if(q.porche)return // La reja y las pilastras se dibujan junto al porche del 19.
+ if(q.parada)return // El hueco y el dintel de piedra se rematan junto al alero del anexo.
  if(q.zapateros)return tapiasZapateros(q,f,len,base)
  if(q.iglesia)return portadasIglesia(f,len,base,h,c)
  if(q.correos)return correosFence(q,f,len,base)
@@ -201,7 +202,10 @@ function fence(a,b,q,seed){
    if(s===-1){U=v;V=u;F=B;G=A}
    face([pp(U,F-.141,s),pp(V,G-.141,s),pp(V,G+low,s),pp(U,F+low,s)],shade(backing,[.387,.387,1,1]),skin,[U/tile,-.141/tile,V/tile,-.141/tile,V/tile,low/tile,U/tile,low/tile])
    if(q.cap)face([pp(U,F+low,s),pp(V,G+low,s),pp(V,G+h,s),pp(U,F+h,s)],0xd6cdbd,'cinder',[U/1.66,0,V/1.66,0,V/1.66,.25,U/1.66,.25])
-   if(q.screen)face([pp(U,F+low,s),pp(V,G+low,s),pp(V,G+h,s),pp(U,F+h,s)],c,'lattice',[0,0,Math.round(step/.32),0,Math.round(step/.32),1,0,1])
+   if(q.screen){
+    const cols=Math.round(step/.32),rows=Math.max(1,Math.round((h-low)/.32))
+    face([pp(U,F+low,s),pp(V,G+low,s),pp(V,G+h,s),pp(U,F+h,s)],c,'lattice',[0,0,cols,0,cols,rows,0,rows])
+   }
   }
   for(const t of [u,v]){
    if(t===u?j!==0:j!==count-1)continue

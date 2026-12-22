@@ -2,6 +2,7 @@ import walks from './geo/sidewalks.json'
 import {sidewalkCorners} from './shared/sidewalkCorners.js'
 import {schoolParcel} from './schoolGround.js'
 import {forecourtRise} from './shared/forecourt.js'
+import {barFloor} from './shared/barWalk.js'
 import {kerb} from './shared/mayor.js'
 import {pisoEra} from './shared/calvario.js'
 import {platform,slab,rampHeight,rampInner,rampOuter,rampEnd,rail} from './shared/fair.js'
@@ -43,6 +44,8 @@ function fairFloor(x,z){
  return mix(slab,y,gap/.68)
 }
 export function walkingY(x,z){
+ const travesia=barFloor(x,z)
+ if(travesia!==undefined)return travesia
  const raised=fairFloor(x,z)
  if(raised!==undefined)return raised
  const strips=bins.get(cell(x)*1e4+cell(z)),natural=ground(x,z)

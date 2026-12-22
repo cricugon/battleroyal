@@ -9,6 +9,7 @@ es.buildSync({
   export {locations,viewpoint} from './shared/views.js'
   export {approach,passable,stairways} from './shared/tunnel.js'
   export {poolPath,serviceGate} from './shared/poolLane.js'
+  export {at as barPoint,garages} from './shared/barWalk.js'
  `},platform:'node',bundle:true,format:'cjs',outfile
 })
 const world=require(outfile)

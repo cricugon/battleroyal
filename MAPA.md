@@ -19,6 +19,18 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 | [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
 | [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
 
+### Bar Nuevo y bajada por la N-322
+
+| Vista | Qué comparar a pie de calle |
+|---|---|
+| [Explanada](/individual.html?vista=bar-explanada) | Pavimento claro junto al arcén, plazas y marquesina |
+| [Bar Nuevo](/individual.html?vista=bar-nuevo) | Piedra clara, rótulo rojo, cortina de tiras y rejería |
+| [Terraza](/individual.html?vista=bar-anexos) | Puerta azul, sillas rojas, portón, celosía y punto de recarga |
+| [Esquina](/individual.html?vista=bar-esquina) | Banco, señal de curva, barandilla y bolardos |
+| [Anexo de la carretera](/individual.html?vista=bar-anexo) | Zócalo escalonado y ventanas enrejadas |
+| [Bajada](/individual.html?vista=bar-bajada) | Casa baja con tejaroz, damero y rebajes de las cocheras |
+| [Avenida del Ayuntamiento](/individual.html?vista=bar-avenida) | Tapia de bloques y cancela verde en el chaflán |
+
 ### El estanco de la calle Mayor
 
 Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la planta del edificio. La posición de los huecos, los árboles y la banderola se ha estimado a partir de las fotos.

@@ -4,6 +4,7 @@ import walks from '../geo/sidewalks.json'
 // arco con las normales de las dos aceras, respetando ambos anchos.
 export const sidewalkCorners=new Map()
 for(const [x,z] of [
+ [8.13,-1048.22], // Esquina del anexo de piedra frente a Bar Nuevo
  [66.961,-1091.939], // Avenida del Ayuntamiento, junto a la mesa de ping-pong
  [70.73,-863.98],[74.65,-859], // Mayor, acceso a Correos
  [102.83,-848.62],[104.51,-846.55],[101.37,-839.93],[104.22,-827.07], // Cubillico

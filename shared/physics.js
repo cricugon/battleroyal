@@ -5,11 +5,13 @@ import {guardrailSegments,signPosts} from './guardrail.js'
 import {forecourtSteps} from './forecourt.js'
 import {fairWallObstacles} from './fairWall.js'
 import {fairObstacles} from './fair.js'
-import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
+import {stop,stopPosts,stopWalls,stopRoof,stopBuildings} from './shelter.js'
 import {approach,underfoot,passable,x0,z0,uv,road,soffit,halfSpan,tunnelPanels,stairHeight,inLane} from './tunnel.js'
 import {poolEnd} from './tunnelPlan.js'
 import {churchPanels,gardenPosts,lampPosts} from '../churchGround.js'
 import {houseShell} from './houseShell.js'
+import {barShell} from './barShell.js'
+import {barRails,barPanels,barPosts} from './barWalk.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
 import {inBounds} from './perimeter.js'
@@ -163,12 +165,12 @@ export function installObstacles({movement=true}={}){
   const solid=movement?registerSolid:ignore,barrier=movement?registerBarrier:ignore
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
-  const lampHeight={huertas:6.51,poste:6.79,posteMayor:6.79,zapateros:5.72,fragua:5.72}
+  const lampHeight={huertas:6.51,poste:6.79,posteMayor:6.79,zapateros:5.72,fragua:5.72,travesia:6.22}
   const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,lampHeight[kind]??3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292]).concat(bancosFragua)
-  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts]){
+  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -178,11 +180,14 @@ export function installObstacles({movement=true}={}){
     solid(x,z,trunk||.15)
     index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
   }
+  for(const [a,b] of barRails)barrier(a,b,.045)
+  barPanels(points=>quad(...points.flat()))
   for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments(),...patioSegments,...parkSegments,...parkEdges,...workout.segments]){
     barrier([x,z],[X,Z],r,vault)
     if(h!==0)wall(x,z,X,Z,r,h,opening)
   }
   quad(...stopRoof(meshHeight(...stop)).flat())
+  stopBuildings(points=>quad(...points.flat()))
   for(const panel of cubiertaPorche())quad(...panel.flat())
   forecourtSteps(meshHeight,points=>quad(...points.flat()))
   tunnelPanels(points=>(points.length===3?tri:quad)(...points.flat()))
@@ -207,6 +212,8 @@ export function installObstacles({movement=true}={}){
   naveObstacles(fair)
   obstaculosEra({...fair,meshHeight})
   libraryObstacles({barrier,meshHeight,face:fair.face},houses[27].pts)
+  const bar=barShell(houses[35].pts)
+  for(const panel of [...bar.walls,...bar.tiles])fair.face(panel)
   // Coordinates stored in cm with three or four (x,y,z) vertices per face.
   for(const face of obstacles.mesh){
     const p=face.map(v=>v*.01)

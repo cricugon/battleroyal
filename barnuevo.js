@@ -2,11 +2,14 @@
 // contains a two-storey corner, lower wings, and an open service courtyard.
 import earcut from 'earcut'
 import {houses,meshHeight,solid,prng} from './world.js'
-import {frame,face,chunk,lod,addTex,blob,tint,tube} from './geometry.js'
+import {frame,face,chunk,lod,addTex,blob,tint,tube,materials} from './geometry.js'
+import {barShell,alero,cornisa,esquinaAnexo} from './shared/barShell.js'
+import {barWalkY} from './shared/barWalk.js'
+import {reveal} from './exteriors.js'
 import {shade} from './surfaces.js'
 import {plant} from './foliage.js'
 
-const cream=0xf6edd8,iron=0x343233,wine=0x84392d,wood=0x68422d
+const cream=0xf6e7c9,trim=0xffefcf,iron=0x302b28,wood=0x68422d
 const r=prng(282)
 function segment(a,b){
   const u=b[0]-a[0],v=b[1]-a[1],L=Math.hypot(u,v)
@@ -18,14 +21,32 @@ function segment(a,b){
   return {...f,L,base}
 }
 function surfaces(){
-  addTex('barNuevo',768,152,(g,w,h)=>{
-    g.fillStyle='#6b2c25';g.fillRect(0,0,w,h)
-    g.lineWidth=4;g.strokeStyle='#e2bf8b';g.strokeRect(8,8,w-16,h-16)
-    g.textAlign='center';g.fillStyle='#fff0ce';g.font='bold 92px Georgia, serif'
-    g.fillText('BAR NUEVO',w/2,107,w-126)
-    for(const x of [44,w-44]){
-      g.beginPath();g.moveTo(x-9,76);g.lineTo(x,56);g.lineTo(x+9,76);g.lineTo(x,96);g.fill()
-    }
+  // Trazo propio para que las letras exentas conserven la forma en móvil.
+  addTex('barNuevo',1024,256,(g,w,h)=>{
+    g.scale(w/600,h/150)
+    const letras=new Path2D(`
+      M32 16 Q21 63 26 132 M13 22 C80 23 101 49 29 66 C108 56 94 99 15 118
+      M126 78 C104 58 71 103 91 113 Q107 122 131 76 Q120 135 158 103
+      M156 70 L166 120 Q168 75 198 65
+      M236 117 Q240 51 254 26 Q278 109 301 125 Q293 72 319 13
+      M325 72 Q308 152 362 77 Q356 116 375 109 L397 98
+      M393 98 C443 82 418 56 395 85 C367 121 433 127 448 89
+      M444 73 L466 123 Q486 58 513 28
+      M542 78 C519 64 490 109 510 118 C534 130 557 82 532 74 Q552 92 575 73`)
+    g.strokeStyle='#fff';g.lineWidth=11;g.lineJoin='round'
+    g.stroke(letras)
+  })
+  materials.barNuevo.alphaTest=.28
+  addTex('cortinaBar',256,384,(g,w,h)=>{
+    const hilo=g.createLinearGradient(0,0,8,0)
+    hilo.addColorStop(0,'#493a2d');hilo.addColorStop(.31,'#af9480')
+    hilo.addColorStop(.57,'#e1cfc2');hilo.addColorStop(1,'#615043')
+    g.fillStyle=hilo
+    for(let i=0;i<w;i+=8){g.fillRect(0,0,8,h);g.translate(8,0)}
+    g.setTransform(1,0,0,1,0,0)
+    const shade=g.createLinearGradient(0,0,0,h)
+    shade.addColorStop(0,'#1c0b00b0');shade.addColorStop(.3,'#20120a00');shade.addColorStop(1,'#33201c44')
+    g.fillStyle=shade;g.fillRect(0,0,w,h)
   })
   addTex('barPanels',256,384,(g,w,h)=>{
     const color=g.createLinearGradient(0,0,w,h)
@@ -38,7 +59,7 @@ function surfaces(){
 }
 
 // Split roof triangles at the ridge, keeping the re-entrant corners of the patio.
-function wing(points,h,axis,offset,rise,tile,paint){
+function wing(points,h,axis,offset,rise,tile,paint,bar=false){
   const f=segment(...axis),a=f.pt(1,0,0),b=f.pt(0,0,0),dx=a[0]-b[0],dz=a[2]-b[2]
   const u=([x,z])=>(x-b[0])*dx+(z-b[2])*dz
   const side=([x,z])=>(z-b[2])*dx-(x-b[0])*dz+offset
@@ -60,6 +81,7 @@ function wing(points,h,axis,offset,rise,tile,paint){
     }
   }
   for(let i=0;i<points.length;i++){
+    if(bar&&(i===2||i===3))continue // Medianera y portada recta de la travesía.
     const a=points[i],b=points[(i+1)%points.length],f=segment(a,b)
     const w=f.L,low=Math.min(f.base(0),f.base(w))-.9
     const splits=side(a)*side(b)<0?[a,intersect(a,b),b]:[a,b]
@@ -84,77 +106,164 @@ function wing(points,h,axis,offset,rise,tile,paint){
   }
 }
 
-function bay(g,x,y,w,h,door=false,grille=false,shutter=0){
-  const mid=y+h/2,c=door?wine:wood
-  g.plane(x,mid,.059,w+.209,h+.162,0x453123)
-  g.plane(x,mid,.075,w,h,0xd3cdba,'glass')
-  for(const s of [-1,1]){
-    g.box(x+s*w/2,mid,.128,.088,h+.077,.117,c)
-    g.box(x+s*(w/2+.116),mid,.077,.118,h+.25,.173,0xe6d5bd)
-  }
-  for(const H of [y,y+h])g.box(x,H,.116,w+.145,.085,.133,c)
-  g.box(x,y+h+.093,.118,w+.419,.131,.236,0xe9d8bd)
-  g.box(x,y-.082,.159,w+.33,.122,.351,0xd7c1a8)
-  g.box(x,mid,.115,.052,h,.068,c)
-  g.box(x,y+h-.301,.121,w,.056,.075,c)
-  if(door){
-    for(let d of [-1,1]){
-      g.box(x+d*w*.25,y+.325,.125,w*.478,.651,.121,c)
-      g.plane(x+d*w*.25,y+.338,.189,w*.402,.49,0x996543,'wood')
-      g.box(x+d*.081,y+1.077,.181,.027,.342,.085,0xc9a461)
+// La caliza continúa al doblar la esquina. El ala larga de la N-322 es
+// de cal blanca, con peto escalonado y cubierta plana.
+function corner(p){
+  const {walls,tiles,cornerCount}=barShell(p)
+  lod(5)
+  for(const [i,panel] of walls.entries()){
+    const [[x,y,z],[X,,Z],end]=panel,w=Math.hypot(X-x,Z-z),h=end[1]
+    // Los seis paños de la casa y el frente del bar comparten acabado.
+    const caliza=i<=cornerCount,c=caliza?cream:0xfffdf7,scale=caliza?2.45:2.26
+    const peto=i===walls.length-1
+    face(panel,peto?c:shade(c,caliza?[.65,.65,1,1]:[.86,.86,1,1]),caliza?'calizaN322':'plaster',
+      [0,y,w,y,w,h,0,h].map(v=>v/scale))
+    if(peto){
+      const f=segment([x,z],[X,Z])
+      f.box(w/2,(h+y)/2,-.111,w,h-y,.18,c)
+      f.box(w/2,h,-.09,w,.062,.216,0xe6e3dc)
     }
-    g.box(x,y-.012,.216,w+.394,.126,.52,0xcbb59e)
   }
-  if(shutter)g.plane(x,y+h-shutter/2,.154,w-.082,shutter,0xb28b64,'shutter',1.814)
-  if(grille){
+  for(const [i,panel] of tiles.entries()){
+    if(i>=cornerCount){
+      face(panel,0xbfb8ab,'plaster',panel.flatMap(([x,,z])=>[x/3,z/3]))
+      continue
+    }
+    const [a,b,ridge]=panel,[x,y,z]=a,w=Math.hypot(b[0]-x,b[2]-z)
+    const dx=(b[0]-x)/w,dz=(b[2]-z)/w
+    face(panel,0xc49978,'tile',panel.flatMap(([X,,Z])=>[
+      ((X-x)*dx+(Z-z)*dz)/3.2,((Z-z)*dx-(X-x)*dz)/3.25]))
+    tube(b,ridge,.076,.084,0xac7355,6)
+    if(panel[3]&&i===3)tube(ridge,panel[3],.09,.09,0xb48164,6)
+    const eave=frame(x,y,z,dx,dz)
+    eave.box(w/2,-.092,-.198,w,.106,.42,0x6a4830)
+    eave.rod(0,-.013,0,w,-.013,0,.063,0xbb8461,6)
     lod(1)
-    for(let i=-w/2;i<w/2+.043;i+=.132)g.box(x+i,mid,.223,.022,h+.076,.031,iron)
-    for(let H of [y+.142,y+h-.177])g.box(x,H,.221,w+.102,.041,.045,iron)
+    for(let u=.26;u<w;u+=.48)eave.box(u,-.178,-.24,.088,.094,.36,0x482f24)
+    lod(5)
+  }
+  lod(0)
+  const f=segment(p[14],p[15])
+  f.box(8.01,30.96,-3.59,.48,1.81,.46,cream)
+  for(const y of [31.68,31.82,31.96])f.box(8.01,y,-3.59,.57,.078,.55,0x706459)
+}
+
+// Dinteles con clave en cuña y molduras. En el bar la puerta lleva
+// cortina de tiras, y la de la casa es de madera con pequeñas mirillas.
+function opening(f,u,y,w,h,type,shutter=0){
+  const {plane,box,pt}=f,t=y+h,m=y+h/2,door=type==='bar'||type==='portal'
+  reveal(f,u,y,w,h,.147,.1,trim)
+  for(const s of [-1,1]){
+    const x=u+s*(w/2+.065)
+    box(x,m,.084,.132,h,.172,cream,true)
+    if(door){
+      box(x,m,.16,.069,h-.35,.042,0xe7d2af,true)
+      box(x,y+.122,.107,.194,.244,.232,trim,true)
+      box(x,t-.093,.116,.212,.123,.233,trim,true)
+    }
+  }
+  box(u,t+.082,.091,w+.37,.185,.217,trim,true)
+  box(u,t+.199,.125,w+.436,.064,.263,trim,true)
+  if(door)box(u,t+.265,.128,w+.511,.083,.32,cream,true)
+  const key=d=>[[-.08,0],[.08,0],[.143,.223],[-.143,.223]].map(([a,b])=>pt(u+a,t+b,d))
+  const A=key(.19),B=key(.264)
+  face(B,trim)
+  for(let i=0;i<4;i++){const j=(i+1)%4;face([A[i],A[j],B[j],B[i]],0xd7bf99)}
+  if(door){
+    box(u,y-.054,.145,w+.19,.106,.321,0xd7c6aa)
+    if(type==='bar'){
+      plane(u,m,.062,w-.016,h-.043,0xf2e5d7,'cortinaBar')
+    }else{
+      plane(u,m,.057,w,h,0xb06936,'wood',2.45)
+      for(let j=0;j<4;j++)box(u-.29,y+.72+j*.198,.066,.132,.107,.013,0x37332a,true)
+      box(u+.45,y+1.06,.104,.032,.301,.087,0xc2a675)
+    }
+    return
+  }
+  plane(u,m,.063,w-.04,h-.076,0xdcceba,'glass')
+  for(const x of [u-w/2+.046,u,u+w/2-.046])box(x,m,.081,.065,h,.047,wood,true)
+  if(shutter)plane(u,t-shutter/2,.112,w-.008,shutter,0x75462f,'shutter',1.64)
+  box(u,y-.048,.12,w+.31,.081,.241,trim,true)
+  if(type!=='reja')return
+  const n=Math.ceil(w/.145)
+  for(let i=0;i<=n;i++){
+    const x=u+w*(i/n-.5)
+    box(x,m,.169,.022,h,.024,iron)
+    lod(1)
+    for(const Y of [y+.23,t-.23])plane(x,Y,.183,.043,.071,iron)
     lod(0)
+  }
+  for(const Y of [y+.23,m,t-.23])box(u,Y,.174,w+.03,.023,.03,iron)
+}
+
+function balcony({box,plane},u,y){
+  box(u,y-.106,.433,1.968,.19,.884,cream)
+  box(u,y-.016,.452,2.038,.052,.941,trim)
+  for(const H of [y+.096,y+.963]){
+    box(u,H,.851,1.884,.036,.044,iron)
+    for(const s of [-1,1])box(u+s*.92,H,.449,.038,.038,.803,iron)
+  }
+  for(let i=-7;i<=7;i++){
+    const x=u+i*.131
+    box(x,y+.484,.851,.024,.973,.024,iron)
+    for(const h of [.26,.64])plane(x,y+h,.867,.053,.138,iron)
+  }
+  for(const s of [-1,1]){
+    for(let i=1;i<=5;i++)box(u+s*.92,y+.484,.855-.136*i,.024,.973,.024,iron)
+    box(u+s*.92,y+.982,.853,.055,.116,.055,iron)
   }
 }
+
 function frontage(p){
-  const left=segment(p[14],p[15]),main=segment(p[15],p[16])
-  for(let [i,x] of [1.476,4.918,8.392].entries()){
-    bay(left,x,24.63,1.554,1.623,false,true,.18)
-    bay(left,x,27.541,1.132,1.539,false,false,[.52,.234,1.043][i])
-    left.box(x,27.465,.231,1.579,.102,.492,0xd0b899)
-    for(let j=-5;j<=5;j++)left.box(x+j*.141,27.866,.457,.022,.772,.023,iron)
-    for(const H of [27.611,28.246])left.box(x,H,.455,1.472,.041,.042,iron)
+  const home=segment(p[14],p[15]),main=segment(p[15],p[16])
+  const street=(f,u,d=.2)=>{
+    const [x,,z]=f.pt(u,0,d)
+    return barWalkY(x,z)
   }
-  left.box(left.L*.5,26.992,.114,left.L+.151,.136,.261,cream)
-  for(let x of [.219,left.L-.205])left.rod(x,left.base(x),.086,x,29.571,.086,.049,0x73706a)
-  const u=main.L/2
-  for(let x of [1.284,main.L-1.278])bay(main,x,24.929,1.601,1.535,false,false,.177)
-  bay(main,u,main.base(u)+.141,1.712,2.284,true)
-  main.box(u,26.963,.145,3.519,.714,.216,0x5c3324)
-  main.plane(u,26.963,.26,3.411,.673,0xffffff,'barNuevo')
-  // Fabric canopies and paired metal stays over the street windows.
-  for(let x of [1.269,main.L-1.269]){
-    for(let i=-4;i<=4;i++){
-      const lo=x+(i-.5)*.243,hi=lo+.243,c=i%2?0xf8e8c7:0x912f23
-      face([main.pt(lo,26.95,.064),main.pt(hi,26.95,.064),main.pt(hi,26.579,.931),main.pt(lo,26.579,.931)],c)
-      main.plane((hi+lo)/2,26.501,.933,.243,.157,c)
+  const corner=segment(esquinaAnexo,p[13]),bevel=segment(p[13],p[14])
+  for(const [f,positions] of [[corner,[2.73]],[bevel,[2.03]],[home,[1.72,8.52]]]){
+    for(const x of positions){
+      opening(f,x,24.711,1.12,1.565,'reja',.2)
+      opening(f,x,27.736,1.17,1.421,'ventana',f===bevel?.68:.432)
     }
-    for(let d of [-1,1])main.rod(x+d*1.061,26.165,.098,x+d*1.061,26.568,.902,.019,iron,5)
-    main.box(x,24.983,.258,1.29,.223,.308,0xa35336)
-    main.box(x,25.094,.254,1.353,.046,.342,0x83442d)
+    f.box(f.L/2,24.447,.021,f.L,.066,.073,trim,true)
     lod(1)
-    for(let j=-4;j<=4;j++){
-      blob(...main.pt(x+j*.141,25.179+r()*.099,.249),.156,.116,.133,0x47692d,0,.19,r)
-      blob(...main.pt(x+j*.141,25.305+r()*.089,.339),.076,.054,.072,j%2?0xcc352d:0xf9bd93)
+    for(const s of [-1,1])for(let i=0;i<19;i++){
+      const w=i%2?.238:.353
+      f.box((s<0?0:f.L)-s*w/2,24.214+i*.301,.018,w,.29,.052,0xf6e8d2,true)
     }
     lod(0)
   }
-  main.rod(.065,27.377,.129,main.L-.06,27.377,.128,.016,iron,4)
-  main.rod(main.L-.153,24.196,.104,main.L-.153,27.616,.104,.049,0x6a665d)
+  const u=home.L/2
+  opening(home,u,street(home,u)+.064,1.199,2.295,'portal')
+  opening(home,u,27.063,1.225,2.094,'balcon',.721)
+  balcony(home,u,27.063)
+  for(const s of [-1,1]){
+    const x=u+s*1.235,y=street(home,x,.297)
+    home.rod(x,y-.025,.297,x,y+.414,.297,.162,trim,10,.254)
+    home.rod(x,y+.394,.297,x,y+.45,.297,.271,0xf4debc,10)
+    for(let i=-1;i<=1;i++)blob(...home.pt(x+i*.131,y+.497,.296),.164,.106,.204,0x64803e,1,.241,r)
+  }
+  home.rod(home.L-.113,street(home,home.L),.095,home.L-.113,alero-.036,.095,.049,0xb8a891)
+  const center=main.L/2
+  for(const x of [1.315,main.L-1.42]){
+    opening(main,x,25.279,1.512,1.247,'reja')
+    main.box(x,24.938,.024,2.535,.058,.071,trim,true)
+  }
+  opening(main,center,street(main,center)+.04,1.573,2.344,'bar')
+  for(const [y,h,d] of [[cornisa-.105,.121,.212],[cornisa,.104,.271]])
+    main.box(center,y,0,main.L+.104,h,d,trim)
+  main.rod(main.L-.1,street(main,main.L),.115,main.L-.1,cornisa,.115,.049,0xd3c09d)
+  for(const [d,c] of [[.023,0x6b3229],[.051,0x8e3330],[.078,0xc53639]])
+    main.plane(center,27.68,d,3.456,.864,c,'barNuevo')
+  lod(1)
+  main.box(main.L-.414,25.86,.041,.378,.543,.081,0xd7c1ab,true)
+  main.plane(main.L-.414,25.86,.085,.334,.493,0xf2e5d6)
+  main.box(main.L-.562,25.84,.086,.016,.093,.027,0x775740,true)
+  lod(0)
+  // Ventanas altas al solar cerrado de la travesía.
   const side=segment(p[16],p[17])
-  for(let t of [3.3,8.92,16.827,20.36])bay(side,t,25.004,1.225,1.248,false,true,.388)
-  const returnWall=segment(p[13],p[14])
-  bay(returnWall,2.471,24.699,1.62,1.511,false,true,.236)
-  bay(returnWall,2.471,27.514,1.29,1.51,false,false,.276)
-  const shed=segment(p[12],[.93,-1069.93])
-  for(let i=0;i<4;i++)bay(shed,3.52+i*5.25,24.402,1.604,.688,false,true)
+  for(const x of [3.3,8.92,16.827,20.36])opening(side,x,25.004,1.225,1.248,'reja',.388)
 }
 
 function plantPot(f,u,v,H){
@@ -235,12 +344,11 @@ function courtyard(p){
 }
 
 export function barNuevo(scene){
-  const h=houses[35],p=h.pts,k=[.93,-1069.93]
+  const h=houses[35],p=h.pts
   chunk(...h.ctr)
   surfaces()
-  wing([k,p[13],p[14],p[15],p[5],p[6]],29.541,[p[14],p[15]],4.86,1.379,0xc69b78,0xf3e7d2)
-  wing([k,...p.slice(6,13)],26.152,[p[12],k],2.587,.78,0xccac8e,0xe7d9bb)
-  wing([p[3],p[4],p[5],p[15],p[16],p[17]],27.511,[p[16],p[17]],3.342,.957,0xcb8d67,cream)
+  corner(p)
+  wing([p[3],p[4],p[5],p[15],p[16],p[17]],27.511,[p[16],p[17]],3.342,.957,0xcb8d67,cream,true)
   wing([...p.slice(0,4),...p.slice(17)],25.933,[p[17],p[18]],8.25,1.146,0xc78b77,0xe6d6bc)
   frontage(p)
   courtyard(p)
