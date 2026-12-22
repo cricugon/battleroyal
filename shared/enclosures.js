@@ -5,6 +5,7 @@ import {veraCruzWalls} from './veraCruz.js'
 import {patioFences} from './casaRoja.js'
 import {vallaPorche} from './porcheZapateros.js'
 import {poolFences} from './poolLane.js'
+import {gate,fence} from './calvario.js'
 
 // Both the rendered walls and the server use the same surveyed spans.
 const extra=[
@@ -23,7 +24,8 @@ export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche,...po
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront
- return [...allFences,...patioFences,...townWalls(roads),{pts:[pts[0],...back,pts[1]],type:'wall'}]
+ return [...allFences,...patioFences,...townWalls(roads),{pts:[pts[0],...back,pts[1]],type:'wall'},
+  {pts:gate,type:'gate'},{pts:fence,type:'wall'}]
 }
 export function halfWidth(q){
  return q.type==='stone'||q.type==='low'?.145:.105

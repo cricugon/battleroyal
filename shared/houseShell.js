@@ -1,5 +1,7 @@
 import {bajos} from './zapaterosBajos.js'
 import {anexoZapateros} from './anexosZapateros.js'
+import {tejadoFragua} from './fraguaAlta.js'
+import {esquina} from './calvario.js'
 
 // Mayor, frente a la explanada de Zapateros. Los hastiales encalados
 // sobresalen de las cubiertas. Las alturas son cotas del mundo, estimadas
@@ -56,6 +58,17 @@ export function houseShell(i,{pts,roof},top,peak){
  const rise=i===13?1:(peak-top)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
  const lift=([x,z,h])=>[x,top+h*rise,z]
  const walls=pts.map((a,j)=>[a,pts[(j+1)%pts.length],top])
+ if(i===328)return tejadoFragua(pts,walls,top,peak)
+ if(i===326){
+  // Prolongación del bajo de Mayor hasta las dos cocheras de la Fragua.
+  const [a,b,c,d]=esquina
+  const [A,B,C,D]=esquina.map(([x,z])=>[x,top,z])
+  const caballete=[B,C].map(([x,y,z])=>[x,y+.61,z])
+  walls.push([a,b,top],[b,c,top+.61],[c,d,top])
+  const hastial=(p,q,r)=>[[(p[0]+q[0])/2,top,(p[2]+q[2])/2],q,r,p]
+  return {walls,tiles:[...roof.map(t=>t.map(lift)),[A,...caballete],[A,caballete[1],D]],
+   gables:[hastial(A,B,caballete[0]),hastial(C,D,caballete[1])]}
+ }
  if(i===21){
   // La escalera del porche de García Lorca llega a la azotea baja.
   // El bloque de tres plantas se alza hacia la N-322.

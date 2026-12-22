@@ -13,6 +13,7 @@ import {library} from './library.js'
 import {arena} from './arena.js'
 import {fairground} from './fair.js'
 import {mayorCourt} from './mayor.js'
+import {calvario,posteMayor} from './calvario.js'
 import {benchMayor} from './shared/mayor.js'
 import {lorcaLamp,lorcaStreet} from './lorca.js'
 import {huertasPole,huertasStreet} from './huertas.js'
@@ -58,6 +59,7 @@ export function scenery(scene){
  casaRoja();obra()
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
  calistenia();parquePiscina(scene,bench)
+ calvario()
  // The road lamps are fixed so an edit to a house cannot move a pole
  // or leave a stale collision on the server.
  // El tendido sale de la esquina de la casa del 15.
@@ -65,6 +67,8 @@ export function scenery(scene){
  for(const [x,z,kind,dx,dz] of streetLamps){
   chunk(x,z)
   if(kind==='poste')lorcaLamp(x,z)
+  else if(kind==='posteMayor')posteMayor(x,z)
+  else if(kind==='fragua')farolaZapateros(x,z,dx,dz)
   else if(kind==='huertas')huertasPole(x,z)
   else if(kind==='zapateros'){
    farolaZapateros(x,z,dx,dz)
@@ -96,8 +100,9 @@ export function scenery(scene){
    let A=hit(-1),B=hit(1)
    if(A&&B){
     const count=rand()<.5?1:2
-    // En Zapateros el tendido discurre entre los postes, a lo largo de la calle.
-    if(r.name!=='Calle Zapateros')overhead(...A,...B,4.29,count)
+    // En estas calles el tendido sigue la línea de postes y fachadas.
+    const fragua=r.name==='Calle de la Fragua'&&b> -850
+    if(r.name!=='Calle Zapateros'&&!fragua&&!(b> -779&&a>113&&a<173))overhead(...A,...B,4.29,count)
     wire=0
    }
  }

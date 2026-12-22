@@ -2,6 +2,10 @@ import {hallFlags} from './flags.js'
 import {hallTextures,tower,frieze} from './ayuntamiento.js'
 export {updateFlags} from './flags.js'
 import {fragua} from './fragua.js'
+import {fraguaAlta} from './fraguaAlta.js'
+import {mayorAlta} from './mayorAlta.js'
+import {naveCalvario} from './naveCalvario.js'
+import {cruceFragua} from './cruceFragua.js'
 import eaves from './terrain/eaves.json'
 import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
@@ -304,6 +308,13 @@ export function buildings(scene){
  if(i>=379&&i<=385||[7,14,16,27,35,353,364,376,378].includes(i))continue
  let {pts,ctr,edges,area}=h;chunk(...ctr)
  if(i===183){fragua(windowBay,doorway);continue}
+ if(i===280){
+  naveCalvario()
+  // Mantener los acabados de las demás calles al retirar la casa automática.
+  for(let n=0;n<239;n++)rand()
+  skipFinish(369)
+  continue
+ }
  // La caseta se dibuja con el parque. Conservar los sorteos de las calles siguientes.
  if(i===28){for(let j=0;j<34;j++)rand();skipFinish(74);continue}
  if(i===12){buildChurch(h,lamp,scene);continue}
@@ -317,6 +328,8 @@ export function buildings(scene){
  if(hc)tile=0xbb704c
  if(i===157)tile=0xbc7652
  if(i===179)tile=0xad6154
+ if(i===282||i===326)tile=0xb85540
+ if(i===328)tile=0xb26b49
  let tr=rand()<.52?paint:pick([0xcfb695,0xe0c7a6,0xe9d5bd,0xfcf1db,0xbdb9ae])
  let hasBal=rand()<.419
  let best=0,score=0;
@@ -335,6 +348,8 @@ export function buildings(scene){
   partyFront(i,j,f,L,H,a-y,b-y)
   continue
  }
+ if(mayorAlta(i,j,f,L,H,a-y,b-y,tile)||fraguaAlta(i,j,f,L,H,a-y,b-y,tile))continue
+ if(cruceFragua(i,j,f,L,H,a-y,b-y))continue
  if(calleZapateros(i,j,f,L,H,a-y,b-y,tile))continue
  if(zapaterosFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(i===123&&patioRosa(j,f,L,H,a-y,b-y,part,tile))continue

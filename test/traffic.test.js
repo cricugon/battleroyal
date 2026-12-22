@@ -11,7 +11,7 @@ const {outputFiles}=await build({
   stdin:{resolveDir:dir,contents:`
     export {Scene} from 'three'
     export {installObstacles} from './shared/physics.js'
-    export {createCrowd,readMotion,beginLeg,moveActor} from './shared/crowd.js'
+    export {createCrowd,readMotion,beginLeg,moveActor,spawnHeading} from './shared/crowd.js'
     export {ground,blocked,roads} from './world.js'
     export {createTraffic as online} from './traffic.js'
     export {createTraffic as solo} from './solo/traffic.js'
@@ -82,6 +82,17 @@ test('El tráfico transmite las averías y la explosión sin alargar los paquete
  assert.equal(car.integrity,100)
  assert.ok(Math.hypot(car.x-x,car.z-z)>20)
  assert.notEqual(actor.motion.driver,null)
+})
+
+test('En la Fragua el coche aparece alineado con el carril si el giro mete la trasera en la fachada',()=>{
+  const a={car:true,x:160.953,z:-788.232,goalX:160.63,goalZ:-789.213}
+  const e={fx:.05413,fz:-.99853}
+  const target=Math.atan2(a.goalX-a.x,a.goalZ-a.z)
+  const yaw=bundle.exports.spawnHeading(a,e,blocked)
+  assert.ok(blocked(a.x-1.23*Math.sin(target),a.z-1.23*Math.cos(target),.86))
+  assert.equal(yaw,Math.atan2(e.fx,e.fz))
+  for(const d of [-1.23,1.23])assert.ok(!blocked(a.x+d*Math.sin(yaw),a.z+d*Math.cos(yaw),.86))
+  assert.equal(bundle.exports.spawnHeading(a,e,()=>false),target)
 })
 
 test('Los vehículos giran y aceleran progresivamente y comprueban ambos ejes',()=>{

@@ -29,7 +29,7 @@ export function puertaChalet({box,rod,plane},len,base,h){
 
 // Una ramita de hojas trilobuladas sirve para el fondo tupido y para
 // los brotes colgantes que se recortan contra la piedra y el cielo.
-function hojas(){
+export function hojasHiedra(){
  if(materials.hiedra)return
  const r=prng(322)
  addTex('brote',192,256,g=>{
@@ -69,7 +69,7 @@ function hojas(){
 }
 
 export function hiedraN322(f,len,base,alto,tramo,r){
- hojas()
+ hojasHiedra()
  const L=len/2,n=Math.ceil(len/.45),frente=tramo===3
  // Los cipreses sobresalen a la izquierda del árbol de copa ancha.
  if(frente)for(const [s,h,w] of [[11.7,7.2,.73],[12.52,8.85,.56],[13.31,7.6,.89],[14.36,8.14,.72],[15.11,7.36,.63]]){

@@ -1,5 +1,6 @@
 import {houses,squares,grounds,roads,places,mapTrees} from './world.js'
 import {footprint} from './shared/obra.js'
+import {cruz,plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {mapFences} from './shared/enclosures.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
@@ -17,18 +18,18 @@ import {pond,meadow,walks as parkWalks,rim,rails} from './shared/charca.js'
 
 const boundaries=mapFences(roads)
 
-// Use the same landmarks and street outlines for both game modes. The cross
-// marks the pharmacy. House 147, previously shown with a cross, is a shop.
+// Símbolos de los lugares destacados del pueblo en los tres modos.
 export const pois=[
  [...houses[13].ctr,'★'],[...houses[12].ctr,'✝'],
  [...grounds[15].center,'◉'],[...grounds[13].center,'≈'],
- [...houses[77].ctr,'+'],[...houses[27].ctr,'B']
+ [...houses[77].ctr,'+'],[...houses[27].ctr,'B'],[cruz.x,cruz.z,'✝']
 ]
 // Los destinos del modo individual son puntos de llegada transitables.
 // En el plano marcamos el edificio, la pista o la plaza propiamente dichos.
 const centres={
- 0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,
- 12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z],17:[pond.x,pond.z]
+ 0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,9:roads[4].pts[0],
+ 12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z],17:[pond.x,pond.z],
+ 18:[cruz.x,cruz.z]
 }
 // Use the fairground's arrival point in the lane so its pin clears both
 // the ring and the pool even at the multiplayer map's smaller scale.
@@ -67,6 +68,8 @@ export function streetMap(g,x,z,size){
   if(k.type==='bullfighting')path(g,k.pts,k===grounds[15]?'#c5a16d':'#967858','#dbc59c',.75)
  }
  for(const q of lots)if(near(...q.pts[0]))path(g,q.pts,fills[q.type])
+ if(near(cruz.x,cruz.z))path(g,era,'#ae906b')
+ if(near(...solarFragua[0]))path(g,solarFragua,'#86855f')
  // Continue the lanes beyond the limits of the municipal survey.
  for(const r of roads){
   const dirt=r.type==='track'
@@ -128,6 +131,8 @@ export function streetMap(g,x,z,size){
  }
  for(const [a,b,r] of mapTrees)if(near(a,b))dot(g,a,b,r*1.12,'#517461')
  if(near(...footprint[0]))path(g,footprint,'#958577','#343d43',.92)
+ if(near(...esquina[0]))path(g,esquina,'#676e70','#343d43',.92)
+ if(near(cruz.x,cruz.z))path(g,plinto,'#f5e4ce','#6e4533',.57)
  for(const [i,h] of houses.entries()){
   if(i>=379&&i<=385||!near(...h.ctr))continue
   path(g,h.pts,landmarks.has(i)?'#839899':'#676e70','#343d43',.92)

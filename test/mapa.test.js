@@ -15,6 +15,7 @@ import {pond,point as pondPoint,walks as pondWalks,lowerTrees,rim,patio} from '.
 import {tennis,workout,court,bar} from '../sportsGround.js'
 import {roofTop} from '../shared/viveros.js'
 import {gardenLayout} from '../shared/jardinIglesia.js'
+import {cruz,point as calvario,hilada} from '../shared/calvario.js'
 
 test('Los ejes de las calles del área jugable quedan libres cada 25 cm',()=>{
  let samples=0
@@ -148,6 +149,72 @@ function walk(route){
   }
  }
 }
+
+test('El destino 19 mira a la cruz y se accede a las doce vistas desde la calle',()=>{
+ const [x,z,name,yaw]=map.places[18],v=map.viewpoint('calvario')
+ assert.equal(name,'Cruz del Calvario')
+ assert.deepEqual([x,z,yaw],[v.x,v.z,v.yaw])
+ assert.ok(Math.abs(yaw-Math.atan2(x-cruz.x,z-cruz.z))<.02)
+ for(const id of ['subida-calvario','calvario','mayor50','mayor40','fragua24','fragua33',
+  'solar-fragua','fragua29','fragua34','fragua-cubillico','fragua21','fragua20']){
+  const {x,z}=map.viewpoint(id)
+  assert.deepEqual(map.freePosition(x,z),[x,z],id)
+  assert.ok(inBounds(x,z)&&map.canMove({},x,z),id)
+ }
+ for(const [x,z] of [[129,-694],[163,-760]])assert.deepEqual(map.freePosition(x,z,true),[x,z])
+})
+
+test('Mayor alta · el giro a la Fragua llega a Cubillico y deja abierto el frente del solar',()=>{
+ const mayor=map.roads[4].pts,fragua=map.roads[8].pts,cubillico=map.roads[6].pts
+ walk([...mayor.slice(0,5),...fragua.slice(8,16).reverse(),...cubillico.slice(3,5)])
+ walk([[154,-764],[158,-761],[163,-760],[168,-757.03]])
+ for(const [x,z] of [[157.62,-753],[173.125,-757.03],[171.66,-764.66]]){
+  assert.ok(map.blocked(x,z),'Falta la tapia del solar en '+x+', '+z)
+ }
+ const hit=map.rayLimit(168,49,-757.03,1,0,0,9)
+ assert.ok(hit>5&&hit<5.3)
+})
+
+test('Mayor alta · el rellano rodea la nave y el muro retiene el desnivel de la Fragua',()=>{
+ walk([[127.6,-704],[127.6,-710],[126.35,-720],[125.46,-728.32],[125.8,-731],[137,-735.7]])
+ const top=map.floorY({x:126,z:-731})
+ assert.ok(top-map.floorY({x:126,z:-734})>1.4)
+ assert.ok(map.blocked(126,-733.5))
+ const wall=map.rayLimit(126,top-.69,-734,0,0,1,3)
+ assert.ok(wall>.45&&wall<.56)
+ assert.equal(map.rayLimit(126,top+.45,-734,0,0,1,3),3)
+ assert.ok(map.blocked(149.42,-708.01),'Portón verde de la finca')
+ const door=map.rayLimit(138,51,-700,0,0,-1,12)
+ assert.ok(door>7.9&&door<8.1)
+})
+
+test('Cruz del Calvario · se puede rodear el pedestal tanto en la era como sobre el plinto',()=>{
+ assert.ok(map.blocked(cruz.x,cruz.z))
+ for(const r of [1.32,2.52]){
+  walk([calvario(-r,-r),calvario(r,-r),calvario(r,r),calvario(-r,r),calvario(-r,-r)])
+ }
+ const [x,z]=calvario(1,0),top=map.floorY({x,z})
+ assert.ok(Math.abs(top-map.ground(cruz.x,cruz.z)-cruz.rise)<.01)
+ // La transición del suelo al plinto mide menos de medio metro.
+ let last=top
+ for(let i=0;i<=75;i++){
+  const offset=1+i*.02,[u,v]=calvario(offset,0),y=map.floorY({x:u,z:v})
+  assert.ok(map.canMove({},u,v))
+  assert.ok(Math.abs(y-last)<.08)
+  if(offset<=cruz.half)assert.equal(y,top)
+  if(i===75)assert.equal(y,map.ground(u,v))
+  last=y
+ }
+})
+
+test('Cruz del Calvario · el brazo de ladrillo detiene el disparo y el hueco inferior lo deja pasar',()=>{
+ const [x,z]=calvario(.45,-4),[u,v]=calvario(1,0)
+ const top=map.floorY({x:u,z:v})
+ const shot=n=>map.rayLimit(x,top+n*hilada,z,-cruz.dz,0,cruz.dx,8)
+ const arm=shot(33)
+ assert.ok(arm>3.89&&arm<3.92)
+ assert.equal(shot(28),8)
+})
 
 const church=gardenLayout(JSON.parse(readFileSync(new URL('../data.json',import.meta.url),'utf8')).houses[12].pts)
 test('Jardines de la iglesia · las tres aceras y el paseo central conectan con la explanada',()=>{

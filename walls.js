@@ -12,6 +12,7 @@ import {huertasEntradaFence} from './huertasEntrada.js'
 import {huertasFence} from './huertas.js'
 import {correosFence} from './correos.js'
 import {portadasIglesia} from './calleIglesia.js'
+import {tapiaFragua} from './fraguaAlta.js'
 const iron=0x323331
 function skins(){
  addTex('cinder',512,512,(g,w,h)=>{
@@ -144,6 +145,7 @@ function fence(a,b,q,seed){
  const thick=halfWidth(q)
  chunk((X+x)/2,(Z+z)/2,4)
  barrier(a,b,thick,vaultProfile(q))
+ if(q.fragua)tapiaFragua(f,len,base)
  if(q.porche)return // La reja y las pilastras se dibujan junto al porche del 19.
  if(q.zapateros)return tapiasZapateros(q,f,len,base)
  if(q.iglesia)return portadasIglesia(f,len,base,h,c)

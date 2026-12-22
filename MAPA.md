@@ -29,6 +29,21 @@ Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la
 | [Estanco de Robledo](/individual.html?vista=estanco) | Banderola granate y amarilla de TABACOS sobre la puerta doble, reja de forja, buzón y número 9. |
 | [Bajada hacia Correos](/individual.html?vista=estanco-bajada) | Reverso del rótulo, casa de mampostería, luminaria mural y balcones de enfrente. |
 
+### La Cruz del Calvario y la Fragua hasta Cubillico
+
+En Individual, abre el mapa con **M** y elige **19 · Cruz del Calvario**. En Todos contra todos y Duelo por equipos, el 19 señala la cruz en el plano. Para seguir las doce vistas en orden, abre [Recorrer Robledo](/recorrido.html#subida-calvario/frente) y pulsa **Siguiente**.
+
+| Vista en Individual | Qué se ve |
+|---|---|
+| [Subida por Mayor](/individual.html?vista=subida-calvario) | La cruz al fondo, el rellano de la nave y la acera de cuadros junto a las casas bajas. |
+| [Cruz del Calvario](/individual.html?vista=calvario) y [Mayor 50](/individual.html?vista=mayor50) | Plinto blanco, cruz de ladrillo escalonada, caminos de tierra, acopios y portones de las naves. |
+| [Mayor 40](/individual.html?vista=mayor40) y [vuelta hacia Mayor](/individual.html?vista=fragua24) | Las cocheras de la esquina, la placa del 24 y el muro de contención de la nave. |
+| [La Fragua 33](/individual.html?vista=fragua33) y [solar](/individual.html?vista=solar-fragua) | Bifurcación, portón rojo, banco y entrada libre al solar entre tapias. |
+| [La Fragua 29](/individual.html?vista=fragua29) y [34](/individual.html?vista=fragua34) | Hastial, chimenea, rejas de forja, zócalos y bancos. |
+| [Hacia Cubillico](/individual.html?vista=fragua-cubillico), [La Fragua 21](/individual.html?vista=fragua21) y [20](/individual.html?vista=fragua20) | Casas de piedra y ladrillo, portales y cocheras de chapa frente a la tapia blanca. |
+
+Se contrastaron las fotografías aportadas con la [ortofoto del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-2.449235,38.75550,-2.447278,38.75798&WIDTH=1190&HEIGHT=1925&FORMAT=image/jpeg) y las vistas de febrero de 2025 de [Mayor 48](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7563247,-2.4485713&heading=155), [La Fragua 21](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573318,-2.4481477&heading=176) y [La Fragua 20](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7576072,-2.4481538&heading=176). Las alturas de la cruz, los muros y los aleros, así como la separación de los huecos de fachada, son estimaciones visuales.
+
 ### De Mayor a la obra de Cubillico
 
 | Vista en Individual | Qué buscar |
@@ -181,7 +196,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 68 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 94 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

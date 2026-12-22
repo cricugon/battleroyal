@@ -125,6 +125,18 @@ export function createNetwork(roads,blocked,restrict=true) {
 const angle=d=>atan2(sin(d),cos(d))
 const limit=(v,bound)=>max(-bound,min(bound,v))
 
+// Un destino inmediato en una curva puede girar el coche contra una
+// fachada al aparecer. En ese caso mantenemos el eje del carril despejado.
+export function spawnHeading(a,e,blocked){
+  const yaw=atan2(a.goalX-a.x,a.goalZ-a.z)
+  if(a.car){
+    for(const d of [-1.28,1.28]){
+      if(blocked(a.x+d*sin(yaw),a.z+d*cos(yaw),.9))return atan2(e.fx,e.fz)
+    }
+  }
+  return yaw
+}
+
 export function beginLeg(a){
   a.stall=a.wait=a.pause=a.accel=a.turnRate=a.rest=a.reverseTime=0
   a.jamX=a.jamZ=Infinity
@@ -418,7 +430,7 @@ export function createCrowd(cars=[]){
   function place(a,x,z,e) {
     a.x=x;a.z=z;beginLeg(a)
     aimAtNode(a,e)
-    a.yaw=atan2(a.goalX-x,a.goalZ-z)
+    a.yaw=spawnHeading(a,e,blocked)
   }
   function nearNode(x,z,kind) {
     let best,score=Infinity

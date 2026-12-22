@@ -3,6 +3,7 @@ import {sidewalkCorners} from './shared/sidewalkCorners.js'
 import {schoolParcel} from './schoolGround.js'
 import {forecourtRise} from './shared/forecourt.js'
 import {kerb} from './shared/mayor.js'
+import {pisoEra} from './shared/calvario.js'
 import {platform,slab,rampHeight,rampInner,rampOuter,rampEnd,rail} from './shared/fair.js'
 import {clamp,meshHeight,ground,mix,inside,lineDist,inChurchGarden} from './world.js'
 // Only the raised strips define a kerb, including the dropped entrances.
@@ -45,6 +46,7 @@ export function walkingY(x,z){
  const raised=fairFloor(x,z)
  if(raised!==undefined)return raised
  const strips=bins.get(cell(x)*1e4+cell(z)),natural=ground(x,z)
+ if(x>127&&x<134&&z> -696&&z< -689)return pisoEra(x,z,natural,meshHeight)
  if(inChurchGarden(x,z))return Math.max(natural,meshHeight(x,z)+.091)
  const rise=forecourtRise(x,z)
  if(rise)return meshHeight(x,z)+.017+rise

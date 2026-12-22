@@ -15,6 +15,8 @@ import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
+import {cruz,era,esquina,solarFragua} from './shared/calvario.js'
+import {naveGround} from './shared/naveCalvario.js'
 import {nearSite,siteBlocked} from './shared/obra.js'
 import * as T from 'three';
 import data from './data.json';
@@ -50,7 +52,7 @@ export function terrainY(x,z){
 }
 const churchDatum=terrainY(...houses[12].pts[0])
 export function ground(x,z){
- return churchGround(x,z,libraryGround(x,z,schoolGround(x,z,terrainY(x,z))),churchDatum)
+ return naveGround(x,z,churchGround(x,z,libraryGround(x,z,schoolGround(x,z,terrainY(x,z))),churchDatum))
 }
 export const {meshHeight,reliefCell}=makeRelief(terrainY)
 export function lineDist(x,z,[a,b],[c,d]){
@@ -86,7 +88,7 @@ export function solidFootprint(pts){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
-for(const pts of [room,yard,annex,eastShed,tableOutline,rim])solidFootprint(pts)
+for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
@@ -119,7 +121,8 @@ const trunks={
  355:[-217.92,-1064.95],369:[-220.24,-1072.82],447:[-244.52,-1103.29],
  114:estancoTree,
  132:[-130.58,-996.38],140:[-141.6,-997.06],168:[-155.78,-997.65],
- 217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26]
+ 217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26],
+ 218:[168.53,-758.5,2.24] // Fondo del solar, fuera del acceso desde la Fragua.
 }
 for(let i=13;i<trees.length;i++){
  if(i===75||i===105||i===152)continue // Patio del 31, obra y parterre de la iglesia.
@@ -180,9 +183,11 @@ export const places=[
  [53.5,-1116.6,'Biblioteca municipal',-1.101,'pin'],[-194.407,-1097.55,'Pista de tenis',-.981,'pin'],
  [-218.28,-1097.29,'Campo de fútbol',-.374,'pin'],
  [-136.75,-989.55,'Recinto ferial',1.64,'pin'],
- [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin']
+ [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin'],
+ [125.01,-698.5,'Cruz del Calvario',-137*Math.PI/180,'pin']
 ];
 export function street(x,z){
+ if(dist(x,z,cruz.x,cruz.z)<10&&inside(x,z,era))return 'Cruz del Calvario'
  if(inChurchGarden(x,z))return 'Jardines de la iglesia'
  if(pip(x,z,1,squares[0].pts))return squares[0].name
  if(x< -106&&x> -182&&z< -969&&z> -1000&&inside(x,z,apron))return 'Recinto ferial'
@@ -221,8 +226,8 @@ export function freePosition(x,z,map=false,allowed){
    let t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)),X=a+t*dx,Z=b+t*dz,dd=dist(x,z,X,Z)
    if(dd<d){d=dd;p=[X,Z]}
   }
-  const publicSpace=inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)||inChurchGarden(x,z)
-  if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))||d<9&&!publicSpace)) [x,z]=p
+  const publicSpace=inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)||inChurchGarden(x,z)||inside(x,z,era)||inside(x,z,solarFragua)
+  if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))&&!inside(x,z,solarFragua)||d<9&&!publicSpace)) [x,z]=p
  }
  const valid=(u,v)=>(!map||accessible(u,v))&&!blocked(u,v,.56)&&(!allowed||allowed(u,v))
  if(valid(x,z))return [x,z]

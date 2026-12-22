@@ -11,6 +11,7 @@ import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
 import {bank,meadow,poolPath} from './shared/poolLane.js'
 import {openPlot,concrete} from './shared/mayor.js'
+import {era,solarFragua} from './shared/calvario.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
 import {laneCut} from './shared/tunnelPlan.js'
@@ -131,6 +132,25 @@ function parcels(g,w,h){
  path(apron);g.fillStyle='#000000';g.fill()
  path(roads[47].pts)
  g.lineWidth=3.45;g.strokeStyle=inks.gravel;g.stroke()
+ // Fin del hormigón de Mayor. Los dos ramales de tierra pasan por
+ // fuera del plinto y vuelven a unirse detrás del depósito bajo.
+ path(era);g.fillStyle=inks.dirt;g.fill()
+ for(const [x,z,r,d] of [[130.25,-692.71,3.8,5.46],[133.31,-674.98,5.36,7.86],[166,-759,6,6]]){
+  g.beginPath();g.ellipse(x,z,r,d,-.24,0,Math.PI*2);g.fillStyle=inks.grass;g.fill()
+ }
+ path(solarFragua);g.fillStyle=inks.grass;g.fill()
+ path([[156.2,-763.91],[161.51,-765.11],[164.83,-761.83],[162.37,-756.35],[158.91,-754.59],[153.43,-757.04]])
+ g.fillStyle=inks.dirt;g.fill()
+ path([[119,-717.81],[124.62,-717.69],[125.43,-706.12],[126.22,-697.2],[121,-696.31]])
+ g.fillStyle=inks.concrete;g.fill()
+ for(const [line,width] of [
+  [[[124.1,-697.67],[124.95,-681.42],[127.35,-664.05]],4.29],
+  [[[125.1,-703.37],[136.9,-697],[140.1,-687.43],[140.7,-669.6],[136.64,-661.38]],4.24],
+  [[[134.44,-698.47],[149.69,-699.14],[173.1,-691.43],[192,-687]],3.51],
+  [[[154.98,-760.21],[160.15,-758.56],[163.51,-756.49]],2.42]
+ ]){
+  path(line);g.lineWidth=width;g.strokeStyle=inks.gravel;g.stroke()
+ }
  rolling(g)
 }
 export function terrain(scene,detailed=false){

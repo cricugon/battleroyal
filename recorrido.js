@@ -2,6 +2,7 @@ import {locations,viewpoint} from './shared/views.js'
 import {municipalStreets} from './streetNames.js'
 import {mapFences} from './shared/enclosures.js'
 import {footprint} from './shared/obra.js'
+import {plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
 import streetTrees from './geo/streetTrees.json'
@@ -19,7 +20,7 @@ import walks from './geo/sidewalks.json'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
-const roads=ROADS,houses=[...OUTLINES,footprint]
+const roads=ROADS,houses=[...OUTLINES,footprint,esquina]
 const {gardenOutline,lawns,trees:churchTrees}=gardenLayout(houses[12])
 const boundaries=mapFences(roads)
 const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees]
@@ -67,7 +68,10 @@ function draw(){
   if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}
   else{g.fillStyle=color;g.fill()}
  }
+ path(era,'#d7c09a')
+ path(solarFragua,'#b3b786')
  for(const r of roads)path(r.pts,r.type==='trunk'?'#cfa973':'#fffdf3',r.type==='trunk'?9:r.type==='track'?3:5.7)
+ path(plinto,'#b86745')
  g.fillStyle='#ddc09a';g.beginPath();g.arc(-164,-965.08,14.65,0,Math.PI*2);g.fill()
  path(apron,'#fffdf3')
  path(concrete,'#ede2d1')

@@ -24,6 +24,9 @@ import {libraryPosts,libraryObstacles} from './biblioteca.js'
 import {workout} from '../sportsGround.js'
 import {parkPosts,parkEdges,benchPosts} from './charca.js'
 import {viverosObstacles} from './viveros.js'
+import {naveObstacles} from './naveCalvario.js'
+import {obstaculosEra} from './calvario.js'
+import {bancosFragua} from './fraguaAlta.js'
 import {nearSite,sitePanels,siteFloor} from './obra.js'
 
 export const PLAYER_RADIUS=.328
@@ -129,10 +132,11 @@ export function installObstacles({movement=true}={}){
   const solid=movement?registerSolid:ignore,barrier=movement?registerBarrier:ignore
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
-  const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,kind==='huertas'?6.51:kind==='poste'?6.79:kind==='zapateros'?5.72:3.45,kind?.09:.054])
+  const lampHeight={huertas:6.51,poste:6.79,posteMayor:6.79,zapateros:5.72,fragua:5.72}
+  const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,lampHeight[kind]??3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
-  const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292])
+  const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292]).concat(bancosFragua)
   for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
@@ -161,6 +165,8 @@ export function installObstacles({movement=true}={}){
   fairWallObstacles(fair)
   fairObstacles(fair)
   viverosObstacles(fair)
+  naveObstacles(fair)
+  obstaculosEra({...fair,meshHeight})
   libraryObstacles({barrier,meshHeight,face:fair.face},houses[27].pts)
   // Coordinates stored in cm with three or four (x,y,z) vertices per face.
   for(const face of obstacles.mesh){
@@ -170,7 +176,7 @@ export function installObstacles({movement=true}={}){
   }
   // The other houses use the same roof triangles and survey heights as
   // buildings.js. Walls extend below grade on the uphill side.
-  const bespoke=new Set([12,14,16,27,35,183,364,376,378])
+  const bespoke=new Set([12,14,16,27,35,183,280,364,376,378])
   for(const [i,house] of houses.entries()){
     if(bespoke.has(i)||(i>=379&&i<=385))continue
     const e=eaves[i]

@@ -1,9 +1,9 @@
 import {trafficView} from '../traffic.js'
-import {plazaCast,createNetwork,beginLeg,moveActor} from '../shared/crowd.js'
+import {plazaCast,createNetwork,beginLeg,moveActor,spawnHeading} from '../shared/crowd.js'
 import {repairCar} from '../shared/carDamage.js'
 export {plazaCast}
 
-const {min,max,hypot,sin,cos,atan2,PI}=Math
+const {min,max,hypot,sin,cos,PI}=Math
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const blend=(a,b,f)=>a+(b-a)*f
 
@@ -59,7 +59,7 @@ export function createTraffic({scene,roads,ground,blocked,spawn,anchors=plazaCas
   function place(a,x,z,e) {
     a.x=x;a.z=z;beginLeg(a)
     aimAtNode(a,e)
-    a.yaw=atan2(a.goalX-x,a.goalZ-z)
+    a.yaw=spawnHeading(a,e,blocked)
   }
   function nearNode(x,z,kind) {
     let best,score=Infinity

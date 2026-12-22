@@ -15,7 +15,7 @@ const parking=[
  [115.42,-960.98,-.146,10],   // Correos
  [75.21,-850.55,.730,6],      // Mayor
  [229.68,-820.71,.847,9],     // Cubillico
- [125.63,-707.80,-3.079,3],   // Mayor (sur)
+ [130.75,-666.42,-2.93,3],    // Margen sur de la era, con salida a Mayor junto a la cruz
  [-81.29,-741.08,-1.976,11],  // Bolea
  [-176.42,-878.39,2.335,8],   // N-322, by Huertas
  [-42.83,-1016.04,2.548,2],   // N-322, north of the underpass
