@@ -472,6 +472,40 @@ test('Los disparos chocan con la medianera escalonada de Mayor hasta su remate',
  assert.equal(hit(-926,40.5),9)
 })
 
+test('Veracruz alta y la salida de Plaza Mayor por Zapateros cierran los corrales sin cortar la calle',()=>{
+ for(const i of [40,48,49,41])walk(map.roads[i].pts)
+ walk([[8.65,-857.55],[5.3,-841.65],[9,-840.2],[12,-836.4]])
+ // De fachada a fachada, con la normal dirigida hacia el interior del corral.
+ // El último tramo de la tapia de piedra forma un rincón bajo el balcón.
+ for(const [x,z,u,v,side,t=.5] of [
+  [-.96,-843.83,-1.53,-841.34,1],
+  [9.31,-836.96,14.46,-832.22,1],[14.46,-832.22,16.37,-831.85,1,.25],
+  [21.31,-862.53,28.21,-862.42,-1],
+  [-1.95,-884.54,-.16,-886.14,1]
+ ]){
+  const len=Math.hypot(u-x,v-z),dx=side*(z-v)/len,dz=side*(u-x)/len
+  for(let i=0;i<=60;i++){
+   const a=x+(u-x)*i/60,b=z+(v-z)*i/60
+   assert.ok(map.blocked(a,b,.05))
+   for(const h of [.3,1.62,2.1]){
+    assert.ok(map.rayLimit(a-dx,map.ground(a,b)+h,b-dz,dx,0,dz,2)<1.1,'Hueco en '+[a,b,h])
+   }
+  }
+  const a=x+(u-x)*t,b=z+(v-z)*t
+  for(const roam of [false,true]){
+   const p={x:a-dx,z:b-dz}
+   assert.ok(map.canMove(p,p.x,p.z,roam))
+   map.moveStep(p,3*dx,3*dz,null,roam)
+   assert.ok((p.x-a)*dx+(p.z-b)*dz<-.4)
+  }
+ }
+ for(const [x,z] of [[3,-880],[19,-867],[-8,-841],[10,-832]]){
+  const [a,b]=map.freePosition(x,z,true)
+  assert.ok(Math.hypot(x-a,z-b)>4&&map.canMove({},a,b))
+ }
+ assert.deepEqual(map.freePosition(0,-820,true),[0,-820])
+})
+
 test('Vera Cruz deja libre el giro hacia Mayor y cierra los dos huecos entre fachadas',()=>{
  const {x,z,heading}=map.viewpoint('veracruz','frente')
  assert.deepEqual([x,z],[53.44,-861.63])

@@ -22,7 +22,21 @@ const extra=[
  // Iglesia 3. Las dos hojas cierran el solar entre las casas 175 y 144.
  {pts:[[50.57,-977.24],[47.98,-975.14]],type:'gate',height:4.18,color:0xa76e4c,iglesia:true}
 ]
-export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences]
+// Los extremos entran en las medianeras para cerrar también las esquinas
+// oblicuas. La tapia de piedra del otro lado del ensanche está en fences.
+const corrales=[
+ // Veracruz, entre las casas 237 y 239 y frente al giro hacia Mayor (222 y 220).
+ {pts:[[-.96,-843.83],[-1.53,-841.34]],type:'wall',height:2.42,color:0xe5d7c3,base:'white',coping:true},
+ {pts:[[21.31,-862.53],[28.21,-862.42]],type:'wall',height:2.22,color:0xf0e8da,base:'white',coping:true},
+ // Linderos de los dos corrales de hierba por detrás de las casas bajas.
+ // Se conserva libre el solar de tierra al otro lado de las tapias.
+ {pts:[[-15.7,-838.29],[-4.7,-834.16]],type:'stone',height:2.17,color:0xc9bfad,coping:true},
+ {pts:[[5.98,-829.06],[10,-827.64]],type:'stone',height:2.17,color:0xc9bda5,coping:true},
+ {pts:[[12.96,-830.53],[14.46,-832.22]],type:'stone',height:2.17,color:0xc9bda5,coping:true},
+ // Zapateros, detrás del damero entre la casa baja 221 y la 214.
+ {pts:[[-1.95,-884.54],[-.16,-886.14]],type:'wall',height:2.36,color:0xeee4d3,base:'white',coping:true}
+]
+export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences,...corrales]
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront
