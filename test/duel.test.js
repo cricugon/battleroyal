@@ -132,6 +132,7 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   assert.deepEqual(players.map(p => p.id).sort(), group.map(p => p.id).sort())
   for (const [index, data] of welcomes.entries()) {
     assert.ok(!('echato' in data))
+    assert.ok(!('echatoRadar' in data))
     assert.equal(data.duel.id, duel.id)
     assert.equal(data.me.id, group[index].id)
     assert.equal(data.me.team, players.find(p => p.id === data.me.id).team)

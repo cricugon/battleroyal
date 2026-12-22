@@ -139,7 +139,9 @@ Para pasar un muro o una verja baja, acércate a un paso, mira de frente y pulsa
 
 Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra todos** los jugadores llevan nombre y brazalete amarillo. Los peatones y los coches comparten sus posiciones y reacciones entre clientes. La barrera roja delimita la zona jugable.
 
-Solo en **Todos contra todos** hay un rival controlado por el servidor, **Echato**. Viste como un vecino y lleva un fusil de asalto. Su posición y sus disparos quedan fuera del radar. Busca a los jugadores por las calles, dispara en ráfagas y aprovecha las esquinas y los coches para cubrirse. Respeta a los peatones. Si te dispara, recibes un aviso. Si te elimina, puedes ver la repetición desde su mira. Toda la sala ve las bajas en ambos sentidos.
+Solo en **Todos contra todos** hay un rival controlado por el servidor, **Echato**. Es un hombre mayor, calvo y barrigudo, con bigote blanco, camisa de cuadros rota y abierta y pantalón de campo. Su nombre aparece sobre la cabeza como el de los demás jugadores. Mientras está vivo, un **hexágono violeta** marca su posición en el radar y el mapa. Si queda fuera del minimapa, una flecha violeta indica su dirección.
+
+Echato patrulla las calles y se acerca andando al último sitio donde te vio u oyó. Cuando te detecta tarda alrededor de un segundo en abrir fuego. Dispara ráfagas con su fusil de asalto y aprovecha las esquinas y los coches para cubrirse. Respeta a los peatones. Si te dispara, recibes un aviso. Si te elimina, puedes ver la repetición desde su mira. Toda la sala ve las bajas en ambos sentidos.
 
 Hay un solo Echato para toda la sala y no ocupa plaza en la lista de jugadores. Tiene 100 de salud y va sin chaleco. Cuando lo eliminas, reaparece en otro punto del pueblo al cabo de 1,5 segundos.
 

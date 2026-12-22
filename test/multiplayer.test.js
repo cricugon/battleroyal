@@ -99,6 +99,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.ok(Number.isFinite(welcome.serverTime) && Math.abs(Date.now()-welcome.serverTime)<5000)
   assert.ok(welcome.loot.length > 0)
   assert.ok(welcome.crowd.length > 0)
+  assert.ok(Number.isFinite(welcome.echatoRadar.x) && Number.isFinite(welcome.echatoRadar.z))
   assert.equal(welcome.cars.length,svc.match.cars.length)
   const clock = await a.timeout(3000).emitWithAck('clock')
   assert.ok(Math.abs(Date.now()-clock)<3000)
@@ -296,7 +297,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(await roster(one.cookie), returned.players)
 
   // El servidor comparte el mismo Echato con los dos clientes. Cuando
-  // uno se aleja sigue recibiendo el parte de bajas, sin coordenadas.
+  // uno se aleja sigue recibiendo la señal del radar y el parte de bajas.
   const bot = match.echato
   assert.equal(bot.name, 'Echato')
   match.echatoAI.step = () => {} // Inmovilizar al tirador para aislar la entrega de eventos.
@@ -307,11 +308,13 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
     const local = await next(socket, 'state', s => s.echato?.x === plaza.x)
     assert.equal(local.echato.id, bot.id)
     assert.equal(local.echato.bot, true)
+    assert.deepEqual(local.echatoRadar, { x: local.echato.x, z: local.echato.z })
     assert.equal(local.players.length, 2)
     assert.ok(!local.players.some(peer => peer.bot))
   }
   Object.assign(q, match.spawns.find(s => Math.hypot(s.x - bot.x, s.z - bot.z) > 130))
-  await next(c, 'state', s => !('echato' in s))
+  const far = await next(c, 'state', s => !('echato' in s))
+  assert.deepEqual(far.echatoRadar, { x: plaza.x, z: plaza.z })
   const remoteShots = []
   c.on('shot', s => { if (s.id === bot.id) remoteShots.push(s) })
   const localShot = next(a, 'shot', s => s.id === bot.id)
@@ -323,6 +326,8 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(localFeed, remoteFeed)
   assert.equal(remoteFeed.victim, 'Echato')
   assert.equal(remoteFeed.killer, p.name)
+  const down = await next(a, 'state', s => s.echato?.dead)
+  assert.ok(!('echatoRadar' in down))
   assert.deepEqual(remoteShots, [])
   assert.deepEqual(leaks, [])
 

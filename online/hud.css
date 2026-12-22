@@ -10,6 +10,8 @@
 .mapKey span{display:inline-flex;align-items:center;gap:.5em;white-space:nowrap}
 .mapKey span:before{content:'';width:.68em;height:.68em;box-sizing:border-box;border-radius:50%;background:#ff304e;border:1px solid #fff9ed}
 .mapKey .fire:before{background:#ff892b;border-radius:1px;transform:rotate(45deg)}
+.mapKey .ally:not([hidden])+.echato{display:none}
+.mapKey .echato:before{width:1em;height:.87em;border:0;border-radius:0;background:radial-gradient(circle,#271038 23%,#c881ff 25%);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
 .mapKey .ally:before{background:#45ecff;border:0;border-radius:0;width:.85em;height:.85em;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
 .mapKey .weapon:before{background:#ffcf50;border:none;width:.5em;height:.5em}
 .mapKey .limit:before{background:#ff565b;border:none;border-radius:0;width:1em;height:2px}

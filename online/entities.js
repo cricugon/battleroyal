@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {equipmentVest} from './gear.js'
-import {makeAvatar} from './avatarModel.js'
+import {makeAvatar,makeEchato} from './avatarModel.js'
 import {decodeAvatar} from '../shared/avatar.js'
 import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
@@ -215,13 +215,12 @@ function vaultHand(a,arm,fore,side,weight){
 }
 
 function avatar(player,soft,template,label=player.name){
- const group=new T.Group(),body=makeAvatar(player.avatar??decodeAvatar(player.avatarCode),hash(player.id))
+ const group=new T.Group()
+ const body=player.bot?makeEchato():makeAvatar(player.avatar??decodeAvatar(player.avatarCode),hash(player.id))
  const mesh=body.children[0]
  if(soft)mesh.castShadow=false
  const {Spine2:chest,Head:head,R_UpperArm:armR,R_Forearm:foreR,L_UpperArm:armL,L_Forearm:foreL}=body.userData.joints
- // El bot se distingue de los vecinos por el arma, sin rótulos que
- // sobresalgan de su cobertura. Su nombre sí aparece en el combate.
- const tag=player.bot?null:plate(label,player.team),carry=new T.Group()
+ const tag=plate(label,player.team),carry=new T.Group()
  carry.position.set(-.073,.027,.275)
  const uniform=template('rig')
  const light=template('vest'),heavy=template('plate')
@@ -241,8 +240,7 @@ function avatar(player,soft,template,label=player.name){
  shadow.position.y=.069
  const shield=template('protection')
  shield.position.y=.924
- group.add(body,shield,shadow)
- if(tag)group.add(tag)
+ group.add(body,shield,shadow,tag)
  const a={group,body,mesh,tag,shield,shadow,light,heavy,uniform,chest,head,armR,foreR,armL,foreL,carry,
   speed:0,side:0,fall:player.dead?1:0,weapon:null,lastCheck:-1,occluded:false,target:player,avatarCode:player.avatarCode,
   vault:player.vault,ledge:player.ledge,gap:player.gap,posture:posture(player),
@@ -355,7 +353,6 @@ function animate(a,dt,p,time,replaying,focus){
   a.shadow.position.x=behind*sin(a.yaw)
   a.shadow.position.z=behind*cos(a.yaw)
  }
- if(!a.tag)return
  if(replaying&&!focus){a.tag.visible=false;return}
  if(time-a.lastCheck>.136&&(focus||distance<39)){
   a.lastCheck=time;a.occluded=false
@@ -468,8 +465,8 @@ export function createEntities(scene,soft=false){
   stage.remove(a.group)
   // The mesh shares its geometry and atlas with other residents.
   a.body.userData.dispose()
-  a.tag?.material.map.dispose()
-  a.tag?.material.dispose()
+  a.tag.material.map.dispose()
+  a.tag.material.dispose()
   actors.delete(id)
  }
  function sync(players,loot,id){

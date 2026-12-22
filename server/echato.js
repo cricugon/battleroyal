@@ -65,7 +65,9 @@ export class Echato{
   }
   if(best!==this.target){
    this.target=best
-   this.reactAt=now+530+this.random()*310
+   // Margen para ver al tirador al encontrárselo o al salir de cobertura.
+   // No modifica el ritmo del fusil entre ráfagas sobre el mismo rival.
+   this.reactAt=now+730+this.random()*310
    this.moveAt=this.aimAt=this.burstAt=0
    this.remaining=this.bursts=0
    this.strafe=null
@@ -104,9 +106,10 @@ export class Echato{
   this.side*=-1
   const yaw=heading(p,a)
   // En calles estrechas retrocede por el eje si no puede cambiar de lado.
-  const sidestep=withdraw?2.16:d>24?1.03:1.55
+  const sidestep=withdraw?2.16:d>24?1.2:1.55
   this.strafe=null
-  for(const turn of [sidestep,-sidestep,withdraw?PI:0,1.35,-1.35]){
+  const turns=withdraw?[sidestep,-sidestep,PI,1.35,-1.35]:[sidestep,-sidestep,1.35,-1.35,0]
+  for(const turn of turns){
    const q=leg(match,p,yaw+turn*this.side,withdraw?3.7:1.87)
    if(q&&distance(q,a)>2){this.strafe=q;break}
   }
@@ -186,6 +189,8 @@ export class Echato{
   if(this.peek&&(!this.clue||distance(p,this.peek)<.72||now>this.hideUntil+1700))this.peek=null
   const q=this.peek||this.patrol.follow(this.clue)
   this.turn(heading(p,q),-.035,dt)
-  this.walk(q,!this.peek)
+  // Al llegar al último lugar donde vio u oyó al jugador, entrar andando.
+  const investigating=this.clue&&distance(p,this.clue)<10
+  this.walk(q,!this.peek&&!investigating)
  }
 }

@@ -26,8 +26,8 @@ class Room{
  }
  emit(event,value){
   for(const s of this.sockets.values()){
-   // Las bajas llegan a toda la sala. Solo los jugadores cercanos reciben
-   // la posición de Echato, también en disparos y atropellos.
+   // Las bajas y el radar llegan a toda la sala. Los efectos de disparos
+   // y atropellos de Echato solo se envían a jugadores cercanos.
    if(value?.bot&&!this.match.nearEchato(s.data.player))continue
    s.emit(event,value)
   }
@@ -82,11 +82,21 @@ class Room{
   const all=this.id?this.match.online:[...this.match.players.values()]
   return all.map(p=>this.match.publicState(p,includeAvatar))
  }
+ // Una sola instantánea por turno. Fuera del radio del modelo basta la
+ // posición del radar. Durante la caída se conserva el cuerpo de cerca.
+ echatoState(){
+  const m=this.match
+  if(!m.echato)return {}
+  const echato=m.publicState(m.echato)
+  const radar=echato.dead?{}:{echatoRadar:{x:echato.x,z:echato.z}}
+  return {near:{...radar,echato},far:radar}
+ }
  welcome(socket){
   const serverTime=Date.now(),m=this.match
+  const bot=this.echatoState()
   const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true),
+   ...(m.nearEchato(socket.data.player)?bot.near:bot.far),
    loot:m.listLoot(),crowd:m.traffic?.snapshot()||[],cars:m.cars.map(c=>m.carState(c))}
-  if(m.nearEchato(socket.data.player))data.echato=m.publicState(m.echato)
   if(this.id){
    data.duel={id:this.id,...this.score(serverTime)}
    data.support=m.streaks.state(serverTime)
@@ -133,11 +143,11 @@ class Room{
   }
   if(this.frame%2===0){
    const players=this.players(),support=m.streaks?.state(now)
-   const echato=m.echato&&m.publicState(m.echato)
+   const bot=this.echatoState()
    for(const s of this.sockets.values()){
     this.syncSecret(s)
     const p=s.data.player
-    s.volatile.emit('state',{me:m.privateState(p),players,support,...(m.nearEchato(p)&&{echato})})
+    s.volatile.emit('state',{me:m.privateState(p),players,support,...(m.nearEchato(p)?bot.near:bot.far)})
    }
   }
  }

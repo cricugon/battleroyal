@@ -1,5 +1,6 @@
 import {AIR_RADIUS} from '../shared/streaks.js'
 const red='#ff304e',orange='#ff892b',cyan='#45ecff',ink='#301723',navy='#052535'
+const violet='#c881ff',plum='#271038'
 
 function ring(g,x,y,r,width,color){
  g.beginPath()
@@ -8,7 +9,7 @@ function ring(g,x,y,r,width,color){
 }
 
 function symbol(g,mark,alpha,now,x,y,r,bearing){
- const color=mark.ally?cyan:mark.shot?orange:red
+ const color=mark.echato?violet:mark.ally?cyan:mark.shot?orange:red
  g.save()
  g.translate(x,y)
  g.globalAlpha=alpha
@@ -17,6 +18,11 @@ function symbol(g,mark,alpha,now,x,y,r,bearing){
   g.rotate(bearing)
   g.beginPath()
   g.moveTo(1.25*r,0);g.lineTo(-r,r);g.lineTo(-.5*r,0);g.lineTo(-r,-r)
+  g.closePath()
+ }else if(mark.echato){
+  g.beginPath()
+  g.moveTo(1.25*r,0);g.lineTo(.625*r,1.08*r);g.lineTo(-.625*r,1.08*r)
+  g.lineTo(-1.25*r,0);g.lineTo(-.625*r,-1.08*r);g.lineTo(.625*r,-1.08*r)
   g.closePath()
  }else if(mark.ally){
   g.beginPath()
@@ -37,9 +43,13 @@ function symbol(g,mark,alpha,now,x,y,r,bearing){
  }else{
   g.beginPath();g.arc(0,0,r,0,Math.PI*2)
  }
- g.lineWidth=r*.76;g.strokeStyle=mark.ally?navy:ink;g.stroke()
+ g.lineWidth=r*.76;g.strokeStyle=mark.echato?plum:mark.ally?navy:ink;g.stroke()
  g.fillStyle=color;g.fill()
  g.lineWidth=r*.18;g.strokeStyle='#fff9ed';g.stroke()
+ if(mark.echato&&bearing===undefined){
+  g.beginPath();g.arc(0,0,r*.42,0,Math.PI*2)
+  g.fillStyle=plum;g.fill()
+ }
  g.restore()
 }
 
@@ -96,7 +106,7 @@ export function createSignals(canvas,radar,marker,mapScale){
    g.restore()
   })
   radar.each(now,(mark,alpha)=>{
-   if(!mark.ally)staticRevision=-1
+   if(!mark.ally&&!mark.echato)staticRevision=-1
    painted=true
    if(!view){
     const [x,y]=marker([mark.x,mark.z])
@@ -106,8 +116,9 @@ export function createSignals(canvas,radar,marker,mapScale){
    const dx=mark.x-view.x,dz=mark.z-view.z
    const a=Math.atan2(dz,dx)+view.yaw,n=view.centre
    const distance=Math.hypot(dx,dz)*view.scale
-   const d=Math.min(n-r*1.7,distance)
-   symbol(g,mark,alpha,now,n+d*Math.cos(a),n+d*Math.sin(a),r,distance>n?a:undefined)
+   const size=mark.echato&&distance>n?r*1.3:r
+   const d=Math.min(n-size*1.7,distance)
+   symbol(g,mark,alpha,now,n+d*Math.cos(a),n+d*Math.sin(a),size,distance>n?a:undefined)
   })
  }
 }

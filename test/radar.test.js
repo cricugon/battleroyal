@@ -1,15 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createRadar} from '../online/radar.js'
+import {createSignals} from '../online/signals.js'
 
 const player=(id,x=10)=>({id,x,z:-900,connected:true,dead:false})
 const me=player('yo',0)
 const state=(...others)=>({me,players:[me,...others]})
 function visible(radar,now){
  const marks=[]
- radar.each(now,({x,z,shot,ally},alpha)=>{
+ radar.each(now,({x,z,shot,ally,echato},alpha)=>{
   assert.ok(alpha>0&&alpha<=1)
-  marks.push({x,z,shot,ally,alpha})
+  marks.push({x,z,shot,ally,alpha,...(echato&&{echato})})
  })
  return marks
 }
@@ -37,16 +38,75 @@ test('El barrido toma una posición cada 5 s del servidor y se desvanece en 2 s 
  assert.equal(visible(radar,6400)[0].x,26)
 })
 
-test('Echato no delata su posición en los barridos ni al disparar cerca',()=>{
+test('Echato se sigue en directo incluso lejos, sin caducar ni duplicarse al disparar',()=>{
  const radar=createRadar(),echato={...player('bot:echato',7),name:'Echato',bot:true}
- radar.sync({...state(),echato,serverTime:10000},0)
- radar.shot(echato,50)
- assert.deepEqual(visible(radar,50),[])
- assert.equal(radar.sweep(50),Infinity)
+ const far={x:250,z:-870}
+ const mark=({x,z})=>({x,z,echato:true,shot:false,ally:undefined,alpha:1})
+ radar.sync({...state(),echatoRadar:far,serverTime:10001},0)
+ assert.deepEqual(visible(radar,0),[mark(far)])
+ const revision=radar.revision
+ radar.sync({...state(),echatoRadar:{...far}},50)
+ assert.equal(radar.revision,revision)
+ assert.deepEqual(visible(radar,4200),[mark(far)])
+ assert.equal(radar.sweep(4200),Infinity)
+ const near={x:echato.x,z:echato.z}
+ radar.sync({...state(),echato,echatoRadar:near},4300)
+ assert.ok(radar.revision>revision)
+ assert.deepEqual(visible(radar,4300),[mark(near)])
  const rival=player('a',12)
- radar.sync({...state(rival),echato},5000)
+ radar.sync({...state(rival),echato,echatoRadar:near},5000)
  radar.shot(echato,5100)
- assert.deepEqual(visible(radar,5100).map(p=>p.x),[12])
+ assert.deepEqual(visible(radar,5100).map(p=>p.x),[12,7])
+ assert.deepEqual(visible(radar,7900),[mark(near)])
+})
+
+test('Echato desaparece al morir, reaparece en su posición nueva y nunca aparece en duelos',()=>{
+ const radar=createRadar(),data={...state(),echatoRadar:{x:0,z:-910}}
+ radar.sync({...data,serverTime:14000},0)
+ assert.equal(visible(radar,0).length,1)
+ const revision=radar.revision
+ radar.sync({...state(),echato:{...player('bot:echato'),bot:true,dead:true}},50)
+ assert.ok(radar.revision>revision)
+ assert.deepEqual(visible(radar,50),[])
+ radar.sync({...state(),echatoRadar:{x:-220,z:-950}},1500)
+ assert.deepEqual(visible(radar,1500).map(p=>p.x),[-220])
+ radar.sync({...data,me:{...me,dead:true}},1600)
+ assert.deepEqual(visible(radar,1600),[])
+ radar.sync({...data,me:{...me,team:'red'},serverTime:18000},2000)
+ assert.deepEqual(visible(radar,2000),[])
+})
+
+test('Los dos mapas pintan a Echato en violeta con centro oscuro y el minimapa indica el rumbo si queda fuera',t=>{
+ const original=globalThis.matchMedia
+ t.after(()=>original?globalThis.matchMedia=original:delete globalThis.matchMedia)
+ for(const coarse of [false,true]){
+  globalThis.matchMedia=()=>({matches:coarse})
+  const radar=createRadar(),fills=[],turns=[],positions=[]
+  const g={
+   save(){},restore(){},translate(...xy){positions.push(xy)},rotate(angle){turns.push(angle)},
+   beginPath(){},moveTo(){},lineTo(){},closePath(){},arc(){},stroke(){},fill(){fills.push(this.fillStyle)},
+   clearRect(){fills.length=turns.length=positions.length=0}
+  }
+  const canvas={getContext:()=>g}
+  const mini=createSignals(canvas,radar),big=createSignals(canvas,radar,([x,z])=>[500+x,1000+z],1)
+  const view={...me,centre:208,scale:2,yaw:0}
+  radar.sync({...state(),echatoRadar:{x:14,z:-900},serverTime:12300},0)
+  mini(0,view)
+  assert.deepEqual(positions,[[236,208]])
+  assert.deepEqual(fills,['#c881ff','#271038'])
+  radar.sync({...state(),echatoRadar:{x:200,z:-900}},100)
+  mini(100,{...view,yaw:Math.PI/2})
+  assert.deepEqual(turns,[Math.PI/2])
+  assert.deepEqual(fills,['#c881ff'])
+  assert.ok(positions[0][1]>375&&positions[0][1]<416)
+  fills.length=positions.length=0
+  big(100)
+  assert.deepEqual(positions,[[700,100]])
+  assert.deepEqual(fills,['#c881ff','#271038'])
+  radar.sync(state(),200)
+  big(200)
+  assert.deepEqual(fills,[])
+ }
 })
 
 test('Solo aparecen rivales reales vivos y conectados y se retiran al morir o salir',()=>{

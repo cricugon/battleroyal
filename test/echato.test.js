@@ -72,6 +72,18 @@ test('Un peatón puede tapar el disparo de Echato sin recibir daño', () => {
   assert.equal(p.by, 'Echato')
 })
 
+test('Echato se acerca andando al último ruido y sigue corriendo en trayectos largos', () => {
+  const { m, bot } = plaza()
+  const ai = m.echatoAI
+  ai.scanAt = ai.clueUntil = m.now + 1000
+  for (const [meters, run] of [[6, false], [20, true]]) {
+    ai.clue = { x: bot.x, z: bot.z + meters }
+    ai.step(.025)
+    assert.equal(bot.input.run, run)
+    assert.ok(bot.input.forward > 0)
+  }
+})
+
 test('Combate con Echato, aviso de daño y repetición desde la mira del fusil', () => {
   const { m, p, bot, replay, events, records } = plaza()
   const actors = () => [...m.combatants()].map(a => m.publicState(a))
@@ -86,7 +98,8 @@ test('Combate con Echato, aviso de daño y repetición desde la mira del fusil',
   assert.ok(events.some(e => e.type === 'feed' && e.killer === 'Echato' && e.victim === p.name))
   assert.deepEqual(records, [[p.id, 0, 1]])
   const shots = events.filter(e => e.type === 'shot')
-  assert.ok(shots[0].at - start >= 500)
+  const delay = shots[0].at - start
+  assert.ok(delay >= 730 && delay <= 1100, `Primer disparo tras ${delay} ms`)
   assert.ok(shots.every(s => s.id === bot.id && s.bot && s.weapon === 'rifle'))
   assert.ok(replay.begin(m.privateState(p), actors(), m.now))
   const final = replay.frame(m.now + 5000)

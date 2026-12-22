@@ -5,8 +5,8 @@ import {SCAN_PERIOD as period,ECHO_DURATION as lifetime,UAV_DURATION} from '../s
 export function createRadar(){
  const rivals=new Map(),allies=[]
  let next=Infinity,last=-Infinity,revision=0,cycle=-1
- let zones=[],target=null,team
- function sync({me,players,serverTime,support},now){
+ let zones=[],target=null,team,echato
+ function sync({me,players,serverTime,support,echatoRadar},now){
   if(serverTime!==undefined){
    rivals.clear()
    revision++
@@ -15,6 +15,13 @@ export function createRadar(){
   }
   if(support?.strikes.length||zones.length){
    zones=(support?.strikes||[]).filter(s=>s.remaining>0)
+   revision++
+  }
+  // El servidor comparte su posición incluso fuera del alcance del modelo.
+  // La señal no caduca con el barrido ni se sustituye por un disparo.
+  const bot=me.team||me.dead?null:echatoRadar
+  if(echato?.x!==bot?.x||echato?.z!==bot?.z){
+   echato=bot?{x:bot.x,z:bot.z,echato:true,shot:false}:null
    revision++
   }
   let scan=false
@@ -41,7 +48,7 @@ export function createRadar(){
   for(const entry of rivals.values())entry.present=false
   let count=0
   if(!me.dead)for(const p of players){
-   if(p.id===me.id||p.dead||!p.connected)continue
+   if(p.id===me.id||p.dead||!p.connected||p.bot)continue
    // Teammates have live positions, never enter the shot detector and
    // reuse their markers across the 20 Hz player snapshots.
    if(me.team&&p.team===me.team){
@@ -76,6 +83,7 @@ export function createRadar(){
    const age=Math.max(0,now-mark.time)/lifetime
    if(age<1)draw(mark,1-age*age)
   }
+  if(echato)draw(echato,1)
  }
  return {sync,shot,each,get revision(){return revision},sweep:now=>rivals.size?(now-last)/850:Infinity,
   target(point){target=point;revision++},

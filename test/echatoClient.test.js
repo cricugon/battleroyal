@@ -3,27 +3,34 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 
-// Modelos, arma y animaciones reales. Solo la sombra necesita un lienzo.
+// Modelos, arma y animaciones reales. Simulamos los lienzos de Three.js.
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
    export {Scene} from 'three'
    export {createEntities} from './online/entities.js'
-   export {actorsReady} from './models.js'
+   export {actorsReady,makePerson} from './models.js'
    export {ground} from './world.js'
  `},
  bundle:true,platform:'node',format:'cjs',loader:{'.glb':'dataurl'},write:false
 })
 const init=new Function('module','self','globalThis','createImageBitmap','ProgressEvent','document',outputFiles[0].text)
 const bundle={exports:{}}
-const canvas={getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
-init(bundle,globalThis,{location:{search:'?graficos=alta'}},async()=>({width:1,height:1}),class {},{createElement:()=>canvas})
-const {Scene,createEntities,actorsReady,ground}=bundle.exports
+const labels=[]
+const context={
+ createRadialGradient:()=>({addColorStop(){}}),fillRect(){},scale(){},strokeRect(){},beginPath(){},
+ moveTo(){},lineTo(){},closePath(){},fill(){},arc(){},roundRect(){},
+ measureText:name=>({width:name.length*20}),fillText:name=>labels.push(name)
+}
+init(bundle,globalThis,{location:{search:'?graficos=alta'}},async()=>({width:1,height:1}),class {},{createElement:()=>({getContext:()=>context})})
+const {Scene,createEntities,actorsReady,ground,makePerson}=bundle.exports
 
-test('Echato usa un solo avatar sin rótulo, cae y reaparece sin recorrer la distancia entre vidas',async()=>{
+test('Echato tiene aspecto propio y rótulo de jugador, cae y reaparece sin recorrer la distancia entre vidas',async()=>{
  await actorsReady()
+ const resident=makePerson(4).children[0]
+ const original=resident.geometry.attributes.position.array.slice()
  const scene=new Scene(),actors=createEntities(scene),stage=scene.children[0]
- const me={id:'me',x:0,z:-900,y:ground(0,-900)}
- const bot={id:'bot:echato',bot:true,name:'Echato',x:10,z:-900,y:ground(10,-900),
+ const me={id:'me',x:-41.39,z:-875.52,y:ground(-41.39,-875.52)}
+ const bot={id:'bot:echato',bot:true,name:'Echato',x:me.x,z:me.z-5,y:ground(me.x,me.z-5),
   yaw:0,pitch:0,jump:0,shield:0,dead:false,weapon:'rifle',armor:0}
  const draw=(...others)=>{
   actors.sync([me,...others],[],me.id)
@@ -32,17 +39,32 @@ test('Echato usa un solo avatar sin rótulo, cae y reaparece sin recorrer la dis
   const avatars=stage.children.filter(c=>c.isGroup)
   assert.equal(avatars.length,others.length)
   for(const a of avatars)a.traverse(o=>{
-   assert.ok(!o.isSprite)
    assert.ok(o.matrixWorld.elements.every(Number.isFinite))
   })
   return avatars[0]
  }
  const avatar=draw(bot)
- assert.equal(avatar.position.x,10)
+ const body=avatar.children[0],mesh=body.children[0]
+ assert.equal(mesh.material.defines.ECHATO,1)
+ assert.notDeepEqual(mesh.geometry.attributes.position.array,original)
+ assert.deepEqual(resident.geometry.attributes.position.array,original)
+ assert.ok(body.userData.joints.Head.children.some(c=>c.isMesh))
+ const tag=avatar.children.find(c=>c.isSprite)
+ assert.deepEqual(labels,['Echato'])
+ assert.ok(tag.visible && tag.position.y>1.8)
+ me.hiddenNames=[bot.id]
+ draw(bot)
+ assert.equal(tag.visible,false)
+ me.hiddenNames=[]
+ assert.equal(avatar.position.x,bot.x)
  assert.equal(draw({...bot,dead:true,weapon:null}),avatar)
- const next={...bot,x:-40,y:ground(-40,-900)}
+ assert.equal(tag.visible,false)
+ const next={...bot,x:me.x+45,y:ground(me.x+45,bot.z)}
  assert.equal(draw(next),avatar)
- assert.equal(avatar.position.x,-40)
+ assert.equal(avatar.position.x,next.x)
+ assert.equal(tag.visible,false)
+ draw(bot)
+ assert.equal(tag.visible,true)
  draw()
  assert.notEqual(draw(bot),avatar)
  actors.clear()

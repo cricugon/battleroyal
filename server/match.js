@@ -654,7 +654,7 @@ export class Match{
  hiddenNames(p){
   if(p.dead)return
   let hidden
-  for(const a of this.players.values()){
+  for(const a of this.combatants()){
    if(a===p||!a.posture||a.dead||p.team&&p.team===a.team||distance(p,a)>39)continue
    const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
    const dx=a.x-p.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-p.z,len=Math.hypot(dx,dy,dz)

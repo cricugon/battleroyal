@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {hairColors,skinColors} from './avatarCatalog.js'
+import {fieldColors,paintEchato} from './echatoOutfit.js'
 
 // Garment prints are projected in the bind pose, before the skeleton moves.
 // Each design is shared by both bodies. Front, back and sleeves occupy
 // separate columns so a number never runs across the arms or reads backwards.
-const cloths=new Map(),cuts=new WeakMap()
+const cloths=new Map(),cuts=new WeakMap(),echatoCuts=new WeakMap()
 const designs=[
  ['#974034','#294666','#dac398'],['#1f5346','#18362f','#e6bc51'],
  ['#ff641c','#313d52','#fff13f'],['#727248','#666340','#c6bd83'],
@@ -16,7 +17,7 @@ const designs=[
  ['#ddeafa','#536a8a','#156096'],['#161921','#161921','#f3c25c']
 ]
 export function sleeveColors(outfit){
- const [shirt,,trim,sleeve=shirt]=designs[outfit]
+ const [shirt,,trim,sleeve=shirt]=outfit==='echato'?fieldColors:designs[outfit]
  return [sleeve,trim]
 }
 
@@ -25,7 +26,8 @@ function print(outfit,lite){
  canvas.width=canvas.height=lite?512:1024
  const c=canvas.getContext('2d')
  if(lite)c.scale(.5,.5)
- const [shirt,trousers,accent,sleeve=shirt]=designs[outfit],sport=outfit===6||outfit===7
+ const [shirt,trousers,accent,sleeve=shirt]=outfit==='echato'?fieldColors:designs[outfit]
+ const sport=outfit===6||outfit===7
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  function line(x,y,w,h,color,width=2){
   c.strokeStyle=color;c.lineWidth=width;c.strokeRect(x,y,w,h)
@@ -89,7 +91,9 @@ function print(outfit,lite){
    path(['#434b30','#978554','#353327','#5b6741','#a49a71'][i%5],...shape)
   }
  }
- if(sport){
+ if(outfit==='echato'){
+  paintEchato({rect,line,path,pocket,snap})
+ }else if(sport){
   for(const x of [224,672]){
    for(let i=-2;i<=2;i++)rect(x+94*i-23,0,46,620,outfit===7?'#56b2df':'#8c0c2426')
    for(const side of [-1,1]){
@@ -351,9 +355,10 @@ function panels(g,female){
 
 // The supplied models have different UV islands for sleeves, hands and
 // footwear. Keep all original skinning, normal maps and facial blend weights.
-function cut(mesh,female){
+function cut(mesh,female,echato){
  const source=mesh.geometry
- if(cuts.has(source))return cuts.get(source)
+ const cache=echato?echatoCuts:cuts
+ if(cache.has(source))return cache.get(source)
  const g=source.clone(),{position,uv}=g.attributes
  const panel=panels(g,female)
  const base=mesh.skeleton.boneInverses[0].elements
@@ -363,6 +368,15 @@ function cut(mesh,female){
   const x=(position.getX(i)*base[0]+base[12])*1000
   const y=(position.getY(i)*base[5]+base[13])*1000+(female?919:895)
   const z=(position.getZ(i)*base[10]+base[14])*1000
+  if(echato&&panel(i)!=='arm'){
+   // Round the waist in the bind pose. Fade before the sleeves and
+   // follow the original bone weights through aiming and crouching.
+   const smooth=T.MathUtils.smoothstep
+   const waist=(1-smooth(Math.abs(y-1090),28,370))*(1-smooth(Math.abs(x),169,205))
+   const chin=(1-smooth(Math.abs(y-1604),10,68))*smooth(z,12,70)
+   position.setX(i,position.getX(i)+x*(.31*waist+.115*chin)/(base[0]*1000))
+   position.setZ(i,position.getZ(i)+waist*(160*smooth(z,-52,128)-14)/(base[10]*1000))
+  }
   if(u>1024){
    // The original ponytail also occupies part of the face tile. Drop
    // these triangles, including from the depth and shadow passes.
@@ -374,9 +388,21 @@ function cut(mesh,female){
   const side=Math.abs(u-512)
   const hand=female?side>335&&v<249&&y>600:side>278&&v>853&&y>600
   if(hand){fabric.push(0,0,0,-1);continue}
+  if(echato&&side>155&&side<255&&y>1440){
+   // The separate, folded collar must sample the flannel, not the chest.
+   fabric.push(224+Math.sign(x)*90,y-1440,1,5.4)
+   continue
+  }
   if(panel(i)==='lining'){fabric.push(x,y-1521,z+25,-1);continue}
   const pants=female?side>196&&v>549&&v<899:side>220&&v<450
   const arm=panel(i)==='arm'
+  if(echato&&arm&&y<1160){
+   // Taper the original cuffs to the wrists under the torn sleeves.
+   const taper=.32*(1-T.MathUtils.smoothstep(y,860,1160))
+   const cx=Math.sign(x)*(266-(y-860)*.13),cz=22-(y-860)*.25
+   position.setX(i,position.getX(i)+(cx-x)*taper/(base[0]*1000))
+   position.setZ(i,position.getZ(i)+(cz-z)*taper/(base[10]*1000))
+  }
   const feet=y<(female?344:142)&&!pants
   if(feet){
    // Lower the pronounced heel of the original dress boots. The toe and
@@ -403,8 +429,8 @@ function cut(mesh,female){
   g.setIndex(keep)
  }
  g.setAttribute('cut',new T.Float32BufferAttribute(fabric,4))
- cuts.set(source,g)
- source.addEventListener('dispose',()=>{g.dispose();cuts.delete(source)})
+ cache.set(source,g)
+ source.addEventListener('dispose',()=>{g.dispose();cache.delete(source)})
  return g
 }
 
@@ -424,6 +450,10 @@ function tailor(shader,uniforms){
    float x=vCut.x>800.0?vCut.x:(vCut.z<0.0?672.0-vCut.x:224.0+vCut.x);
    vec3 cloth=textureGrad(uniformMap,vec2(x,vCut.y)/1024.,cutDx,cutDy).rgb;
    float contrast=kit>5.5&&kit<7.5?.24:.58;
+   #ifdef ECHATO
+   if(x<445.0 && vCut.y<617.)contrast*=smoothstep(42.,105.,abs(vCut.x));
+   if(x>895.0 && vCut.y>340.)contrast*=.25;
+   #endif
    diffuseColor.rgb=cloth*clamp(1.+contrast*(tone-1.),.44,1.58);
   }else if(vCut.w < -1.5){
    float leather=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
@@ -441,6 +471,26 @@ function tailor(shader,uniforms){
     vec3 crew=lining*(.91+.18*smoothstep(-6.,-5.,neckline));
     diffuseColor.rgb=mix(crew,diffuseColor.rgb,smoothstep(-.4,.4,neckline));
    }
+   #ifdef ECHATO
+   if(vMapUv.x > .66667){
+    float x=abs(vCut.x),y=vCut.y,z=vCut.z;
+    // Blend the baked hair into sun-browned skin above the temples.
+    float scalp=max(smoothstep(119.,148.,y),1.-smoothstep(-24.,10.,z));
+    scalp=max(scalp,smoothstep(54.,76.,x)*smoothstep(80.,113.,y));
+    float shade=clamp(original.r*.64+.77,.78,1.15);
+    vec3 skin=vec3(.62,.304,.175)*shade;
+    float fringe=(1.-smoothstep(97.,138.,y))*smoothstep(29.,70.,y)*smoothstep(33.,65.,x);
+    vec3 grey=roots*(.49+original.r*3.);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(skin,grey,fringe),scalp*(1.-smoothstep(.15,.55,original.r)));
+    // Fine creases over the brow and soft shadows below both eyes.
+    float brow=y+.003*x*x+.48*sin(x*.37);
+    float crease=abs(mod(brow,8.)-4.);
+    float fold=(1.-smoothstep(.1,.95+fwidth(brow),crease))*smoothstep(119.,124.,brow)*(1.-smoothstep(140.,144.,brow));
+    float bag=length(vec2((x-33.)*.49,y-84.));
+    float under=(1.-smoothstep(1.,4.,abs(bag-11.)))*(1.-smoothstep(73.,80.,y));
+    diffuseColor.rgb*=1.-(.15*fold+.21*under)*smoothstep(80.,109.,z);
+   }
+   #else
    if(vMapUv.x > .66667 && vMapUv.y < .28){
     float high=smoothstep(100.,120.,vCut.y);
     float temple=smoothstep(.037,.049,abs(vMapUv.x-.833333));
@@ -450,6 +500,7 @@ function tailor(shader,uniforms){
     float mask=hairline*(1.-smoothstep(.07,.31,original.r));
     diffuseColor.rgb=mix(diffuseColor.rgb,roots*(.42+original.r*6.),mask);
    }
+   #endif
   }
  `)
 }
@@ -457,6 +508,7 @@ function tailor(shader,uniforms){
 export function dress(person,avatar){
  const mesh=person.children[0],source=mesh.geometry,base=mesh.material
  const {outfit,body,skin,hairColor}=avatar
+ const echato=outfit==='echato'
  const lite=base.map.image.width<1024,key=outfit+(lite?designs.length:0)
  if(!cloths.has(key))cloths.set(key,{texture:print(outfit,lite),count:0})
  const cloth=cloths.get(key)
@@ -466,12 +518,13 @@ export function dress(person,avatar){
  const under=['#d0cfc4','#163029','#273947','#3c402e','#222734','#112746','#8e1826','#295478']
  const uniforms={
   uniformMap:{value:cloth.texture},complexion:{value:scale},roots:{value:new T.Color(hairColors[hairColor])},
-  kit:{value:outfit},lining:{value:new T.Color(under[outfit]??designs[outfit][1])}
+  kit:{value:echato?0:outfit},lining:{value:new T.Color(echato?'#c58863':under[outfit]??designs[outfit][1])}
  }
  const material=base.clone()
+ if(echato)material.defines={...material.defines,ECHATO:1}
  material.onBeforeCompile=shader=>tailor(shader,uniforms)
  material.customProgramCacheKey=()=>'robledoTailor'
- mesh.geometry=cut(mesh,body===1)
+ mesh.geometry=cut(mesh,body===1,echato)
  mesh.material=material
  let disposed=false
  return ()=>{

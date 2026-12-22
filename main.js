@@ -419,8 +419,8 @@ export async function game(socket,duel,accountId){
  function update(data){
   const old=me
   me=data.me;support=data.support
-  // Echato comparte físicas, disparos y cámara con los jugadores. El radar
-  // sigue recibiendo la lista original, exclusiva de personas conectadas.
+  // El radar tiene su propia señal de Echato incluso cuando está lejos.
+  // Solo integramos su modelo en las físicas y la cámara de cerca.
   players=data.echato?[...data.players,data.echato]:data.players
   const newLife=!old||me.life!==old.life
   const restoring=newLife&&replay.active
@@ -667,7 +667,7 @@ export async function game(socket,duel,accountId){
    return false
   }
   if(!r.prev||r.prev.avatarCode!==view.avatarCode){
-   core.weapon.setOutfit((view.avatar??decodeAvatar(view.avatarCode))?.outfit)
+   core.weapon.setOutfit(view.bot?'echato':(view.avatar??decodeAvatar(view.avatarCode))?.outfit)
   }
   const meters=r.prev?Math.min(7*dt,Math.hypot(view.x-r.prev.x,view.z-r.prev.z)):0
   const speed=meters/Math.max(.001,dt)
