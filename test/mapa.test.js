@@ -182,7 +182,7 @@ test('Huertas conecta Mayor, Iglesia, la travesía y García Lorca con sus acera
   [74.32,-1034.88],[65.89,-1035.41],[45.95,-1018.69],[47.39,-1018.72]])assert.ok(map.blocked(x,z),[x,z].join(','))
  assert.ok(map.canMove({},48.92,-1018.39),'No queda la colisión del antiguo contenedor')
  assert.ok(map.floorY({x:2.5,z:-944.88})-map.ground(2.5,-944.88)>.065,'Bordillo curvo de Mayor')
- for(const id of ['huertas','obra','paneles','esquina','ensanche','super','huertas-vuelta','huertas-mayor']){
+ for(const id of ['huertas','huertas1','obra','paneles','esquina','ensanche','super','huertas-vuelta','huertas-mayor']){
   const {x,z}=map.viewpoint(id)
   assert.deepEqual(map.freePosition(x,z),[x,z])
  }

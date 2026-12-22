@@ -5,9 +5,10 @@ import roofs from './terrain/roofdata.json'
 import tones from './geo/visual/paint.json'
 const r=prng(311),pick=a=>a[Math.floor(r()*a.length)],steel=0x343338
 const choices=[0xf1ece4,0xf4efe6,0xe3d3bd,0xf2eee6,0xf3f0e9,0xdead90]
+export const caravistaHuertas=0xd99062
 const real={
  36:[0xecd4b4,0xbeaf9b,'old',0x654730,1],
- 41:[0xd99062,0xcba077,'rock',0x8c5138,1],
+ 41:[caravistaHuertas,0xcba077,'rock',0x8c5138,1],
  42:[0xf6f3eb,0xbeb9b1,'plaster',0x6c4541,2],
  79:[0xcd7951,0xb59a80,'rock',0x774838,2],
  80:[0xe5d2b3,0xe1c7ac,'rock',0xdcdad4,2],

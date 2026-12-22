@@ -178,7 +178,7 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
   for(let k=0;k<18;k++)p(4.72+k*.194,H-1.842,.118,.016,.541,0xf2eee3)
   return true
  }
- if(i===41&&j<=3){
+ if(i===41&&j>=1&&j<=3){
   if(j===3){
    p(0,(H-1)/2,.003,2*L,H+1,0xecd5b4,'plaster',3.3)
    for(let j=0;j<4;j++){
@@ -192,13 +192,6 @@ export function front(i,j,f,L,H,paint,windowBay,doorway){
    return true
   }
   socle(H-3.113,'rock',0xd6b491)
-  if(j===0){
-   for(let a of [-1.42,1.42]){
-    win(a,H-2.705,1.337,1.58,.729,0xc58b6a)
-    let y=Math.max(H-4.74,Y(a)+.157)
-    if(H-3.443-y>.28)win(a,y,1.829,H-3.443-y,.063,0xa27653)
-   }
-  }
   if(j===1){
    win(3.35,H-2.85,2.613,1.684,.787,0xc89368)
    win(3.35,H-4.577,3.252,.899,false,0xb59372)

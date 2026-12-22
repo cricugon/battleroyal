@@ -1,6 +1,6 @@
 import {face,lod,tint,blob,addTex,grain,materials} from './geometry.js'
 import {ground,prng,rand} from './world.js'
-import {baseboard,reveal,skipFinish,tileLip} from './exteriors.js'
+import {baseboard,caravistaHuertas,reveal,skipFinish,tileLip} from './exteriors.js'
 
 const blanco=0xf8f5ee,hierro=0x2d2926,piedra=0xd4b68f,madera=0x6d3b25
 
@@ -101,11 +101,109 @@ function bajante({rod},x,H,c){
  for(let y=.36;y<H-.22;y+=1.67)rod(x,y,.107,x,y+.038,.107,.063,tint(c,.53),7)
 }
 
+// Las dos rejas de Huertas 1 llevan el mismo dibujo. Los barrotes y los
+// travesaños tienen volumen y la forja calada deja ver la persiana.
+function volutas(){
+ if(materials.forjaHuertas)return
+ addTex('forjaHuertas',480,640,g=>{
+  g.lineCap=g.lineJoin='round'
+  g.strokeStyle='#fff'
+  g.lineWidth=4
+  for(const s of [-1,1]){
+   g.save()
+   g.translate(240,0);g.scale(s,1)
+   g.beginPath()
+   g.moveTo(0,96);g.lineTo(0,18);g.lineTo(209,95)
+   g.moveTo(0,34);g.bezierCurveTo(29,-10,61,49,26,47)
+   g.bezierCurveTo(10,46,16,24,27,35)
+   g.moveTo(0,95);g.bezierCurveTo(23,43,69,67,48,84)
+   g.bezierCurveTo(39,92,27,75,39,75)
+   g.moveTo(103,95);g.bezierCurveTo(108,43,167,54,151,73)
+   g.bezierCurveTo(145,82,130,73,141,66)
+   g.stroke();g.restore()
+  }
+  g.lineWidth=3.3
+  for(let k=0;k<6;k++)for(const s of [-1,1]){
+   g.save()
+   g.translate(53+k*74.8,0);g.scale(s,1)
+   g.beginPath()
+   for(const y of [114,604]){
+    g.moveTo(0,y-18)
+    g.bezierCurveTo(2,y+26,32,y+22,26,y+1)
+    g.bezierCurveTo(23,y-13,9,y-4,17,y+2)
+   }
+   g.moveTo(0,335);g.bezierCurveTo(0,302,33,295,24,270)
+   g.bezierCurveTo(19,258,8,273,17,278)
+   g.moveTo(0,335);g.lineTo(31,389)
+   g.bezierCurveTo(48,432,1,426,12,399)
+   g.bezierCurveTo(18,388,31,406,21,406)
+   g.stroke();g.restore()
+  }
+ })
+ materials.forjaHuertas.alphaTest=.28
+}
+
+function testeroHuertas(f,L,H,tile){
+ const {box,plane,rod}=f,c=caravistaHuertas,cobre=0x9d5736
+ const R=prng(410),hilada=1.65/21
+ // El ladrillo de la avenida continúa al doblar la esquina. La hilada
+ // a sardinel pasa sobre las dos piezas de piedra y el machón central.
+ function sardinel(x,y,w,h,d){
+  box(x,y,d/2,w,h,d,tint(c,.69),true)
+  lod(1)
+  const n=Math.round(w/hilada),s=w/n
+  for(let k=0;k<n;k++)plane(x-w/2+s*(k+.5),y,d+.004,s-.007,h-.007,tint(c,.76+.24*R()))
+  lod(0)
+ }
+ lajas()
+ volutas()
+ const base=11*hilada,ancho=L-.242
+ for(const s of [-1,1]){
+  plane(s*(L-ancho/2),base/2-.2,.019,ancho,base+.4,0xffeee0,'lajasHuertas',2.92)
+ }
+ sardinel(0,base+.061,2*L,.122,.041)
+ sardinel(0,H-.412,L*2,.236,.067)
+ for(const x of [-1.46,1.41]){
+  const w=1.38,h=21*hilada,y=H-1.013-h
+  reveal(f,x,y,w,h,.119,.09,c)
+  plane(x,y+h/2,.055,w-.039,h-.044,0xfffcf6,'shutter',1.62)
+  box(x,y-.047,.089,w+.117,.088,.202,tint(c,.77),true)
+  sardinel(x,y+h+.118,w+.181,.236,.122)
+  for(const s of [-1,1]){
+   const u=x+s*(w/2+.171)
+   box(u,y+h/2+3*hilada,.032,.141,h+6*hilada,.071,tint(c,.61),true)
+   lod(1)
+   for(let j=0;j<27;j++)plane(u,y+(j+.5)*hilada,.072,.139,hilada-.007,tint(c,.76+R()*.24))
+   lod(0)
+  }
+  const v=y-.121,alto=h+.41
+  for(let j=0;j<=12;j++){
+   const borde=j===0||j===12,u=x+(j-6)*.116
+   const pie=borde?.032:.092,tope=borde?.898:.873
+   box(u,v+alto*(pie+tope)/2,.181,borde?.028:.017,alto*(tope-pie),.024,hierro)
+   if(borde)for(const t of [.092,.848])box(u,v+t*alto,.094,.035,.034,.18,hierro)
+  }
+  for(const t of [.032,.092,.776,.848])box(x,v+t*alto,.183,1.424,.023,.032,hierro)
+  plane(x,v+alto/2,.197,1.49,alto,hierro,'forjaHuertas')
+ }
+ box(0,H-.165,.057,L*2+.048,.215,.228,0xa65d39,true)
+ rod(-L-.09,H-.135,.257,L+.087,H-.135,.257,.081,cobre,9)
+ bajante(f,-L+.112,H,cobre)
+ rod(-L+.112,H-.277,.107,-L+.112,H-.135,.257,.051,cobre)
+ lod(1)
+ tileLip(f,2*L,H,tile,false,R)
+ lod(0)
+}
+
 export function huertasEntradaFront(i,j,f,L,H,a,b,tile){
  const sorteos=tramos[i]?.[j]
  if(!sorteos)return false
  for(let k=0;k<sorteos[0];k++)rand()
  skipFinish(sorteos[1])
+ if(i===41){
+  testeroHuertas(f,L,H,tile)
+  return true
+ }
  const {plane,box,rod,pt}=f
  const suelo=x=>{const [u,y,v]=pt(x,0,.181);return ground(u,v)-y+.123}
  box(0,H-.084,.063,2*L+.027,.138,.235,blanco,true)
@@ -140,15 +238,11 @@ export function huertasEntradaFront(i,j,f,L,H,a,b,tile){
   baseboard(f,L,a,b,.56,0xe6d6be,'stone')
   if(j===2)acordeon(f,L-1.94,suelo(L-1.94))
   box(0,H-.167,.047,L*2,.216,.102,0xe4c194,true)
- }else if(i===41||i===40||i===130){
-  // El testero a Huertas es blanco aunque la fachada de la avenida sea de ladrillo.
-  if(i===41)plane(0,(H-1)/2,.002,L*2,H+1,blanco,'plaster',3.65)
+ }else if(i===40||i===130){
   baseboard(f,L,a,b,.789,i===40?0xb3805c:piedra,i===40?'lightBrick':'rock')
   if(i===40){
    for(const x of [-2.98,2.77])hueco(f,x,suelo(x)+.918,1.29,1.47,0xb78463,.27)
    puerta(f,-.047,suelo(0),1.09,0x794729)
-  }else if(i===41){
-   for(const x of [-1.46,1.41])hueco(f,x,suelo(x)+.86,1.29,1.49,0x9e7856,.55)
   }else puerta(f,-.2,suelo(-.2),3.12,0x485240,true)
   bajante(f,-L+.156,H,0x744a35)
  }else if(i===135&&j===0){
