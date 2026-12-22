@@ -472,17 +472,9 @@ test('Los disparos chocan con la medianera escalonada de Mayor hasta su remate',
  assert.equal(hit(-926,40.5),9)
 })
 
-test('Veracruz alta y la salida de Plaza Mayor por Zapateros cierran los corrales sin cortar la calle',()=>{
- for(const i of [40,48,49,41])walk(map.roads[i].pts)
- walk([[8.65,-857.55],[5.3,-841.65],[9,-840.2],[12,-836.4]])
- // De fachada a fachada, con la normal dirigida hacia el interior del corral.
- // El último tramo de la tapia de piedra forma un rincón bajo el balcón.
- for(const [x,z,u,v,side,t=.5] of [
-  [-.96,-843.83,-1.53,-841.34,1],
-  [9.31,-836.96,14.46,-832.22,1],[14.46,-832.22,16.37,-831.85,1,.25],
-  [21.31,-862.53,28.21,-862.42,-1],
-  [-1.95,-884.54,-.16,-886.14,1]
- ]){
+// De fachada a fachada, con la normal dirigida hacia el interior del corral.
+function checkClosures(spans){
+ for(const [x,z,u,v,side,t=.5] of spans){
   const len=Math.hypot(u-x,v-z),dx=side*(z-v)/len,dz=side*(u-x)/len
   for(let i=0;i<=60;i++){
    const a=x+(u-x)*i/60,b=z+(v-z)*i/60
@@ -494,16 +486,45 @@ test('Veracruz alta y la salida de Plaza Mayor por Zapateros cierran los corrale
   const a=x+(u-x)*t,b=z+(v-z)*t
   for(const roam of [false,true]){
    const p={x:a-dx,z:b-dz}
-   assert.ok(map.canMove(p,p.x,p.z,roam))
+   assert.ok(map.canMove(p,p.x,p.z,roam),'Acceso obstruido en '+[p.x,p.z])
    map.moveStep(p,3*dx,3*dz,null,roam)
-   assert.ok((p.x-a)*dx+(p.z-b)*dz<-.4)
+   assert.ok((p.x-a)*dx+(p.z-b)*dz<-.4,'Paso abierto en '+[a,b])
   }
  }
+}
+
+test('Veracruz alta y la salida de Plaza Mayor por Zapateros cierran los corrales sin cortar la calle',()=>{
+ for(const i of [40,48,49,41])walk(map.roads[i].pts)
+ walk([[8.65,-857.55],[5.3,-841.65],[9,-840.2],[12,-836.4]])
+ // El último tramo de la tapia de piedra forma un rincón bajo el balcón.
+ checkClosures([
+  [-.96,-843.83,-1.53,-841.34,1],
+  [9.31,-836.96,14.46,-832.22,1],[14.46,-832.22,16.37,-831.85,1,.25],
+  [21.31,-862.53,28.21,-862.42,-1],
+  [-1.95,-884.54,-.16,-886.14,1]
+ ])
  for(const [x,z] of [[3,-880],[19,-867],[-8,-841],[10,-832]]){
   const [a,b]=map.freePosition(x,z,true)
   assert.ok(Math.hypot(x-a,z-b)>4&&map.canMove({},a,b))
  }
  assert.deepEqual(map.freePosition(0,-820,true),[0,-820])
+})
+
+test('Milagros, Veracruz, Fragua y Cubillico cierran los patios hasta las esquinas y conservan los callejones',()=>{
+ for(const i of [35,72,8,73,6,70])walk(map.roads[i].pts)
+ checkClosures([
+  [-56.16,-849.95,-54,-853.71,1],[-49.3,-842.75,-47.75,-849.54,1],
+  [59,-909.61,58.68,-910.54,-1],[58.68,-910.54,60.43,-912.29,-1],
+  [60.43,-912.29,60.91,-912.07,-1],[65.15,-907.36,68.02,-904.23,-1],
+  [148.23,-885.76,148.23,-888.04,-1],[148.27,-880.94,147.94,-875.71,1],
+  [190.52,-821.44,188.41,-818.76,-1],[188.41,-818.76,186.29,-816.08,-1],
+  [186.29,-816.08,184.3,-813.56,-1],[184.3,-813.56,182.96,-811.82,-1],
+  [182.96,-811.82,180.88,-813.6,-1]
+ ])
+ for(const [x,z] of [[-51,-848],[53,-904],[60,-915],[70,-908],[145,-887],[191,-815]]){
+  const [a,b]=map.freePosition(x,z,true)
+  assert.ok(Math.hypot(x-a,z-b)>4&&map.canMove({},a,b),'Destino dentro del patio en '+[x,z])
+ }
 })
 
 test('Vera Cruz deja libre el giro hacia Mayor y cierra los dos huecos entre fachadas',()=>{

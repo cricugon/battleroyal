@@ -51,8 +51,9 @@ function caminar(m, p, yaw, pasos) {
   }
 }
 
-// Punto de partida a 76 cm del eje del muro de piedra de Calle Milagros.
-const muro = { x: -54.4966, z: -851.2676, yaw: -5.1945 }
+// Punto de partida a 76 cm del murete de Milagros, pasado el patio de la plaza.
+const muro = { x: -78.11596, z: -794.16973, yaw: 1.22126 }
+const aterrizaje = { x: -79.6286, z: -794.72109 }
 
 test('El servidor decide el salto, muestra el apoyo a los demás y devuelve el control al aterrizar', () => {
   const { m, a } = partida()
@@ -78,7 +79,7 @@ test('El servidor decide el salto, muestra el apoyo a los demás y devuelve el c
   assert.equal(a.weapons[0].mag, mag)
   assert.equal(a.vault, v)
   m.step(.45, m.now + 450)
-  assert.ok(Math.hypot(a.x + 55.923, a.z + 852.014) < .01)
+  assert.ok(Math.hypot(a.x - aterrizaje.x, a.z - aterrizaje.z) < .01)
   assert.equal(a.y, v.to)
   assert.equal(a.jump, 0)
   assert.equal(a.vault, null)
@@ -114,6 +115,10 @@ test('Lejos, de lado, ante obstáculos altos o con la caída bloqueada se conser
   const { m, a } = partida()
   for (const [x, z, yaw] of [
     [muro.x, muro.z, muro.yaw + Math.PI / 2], [muro.x, muro.z, muro.yaw + Math.PI],
+    [-55.95, -852.33, -2.09], [-54.4966, -851.2676, -5.1945], // Milagros, ambos lados de la tapia
+    [60.26, -910.71, .785], [65.85, -905.12, -.828], // Fondo y lateral de Veracruz
+    [149.23, -886.9, Math.PI / 2], // La Fragua
+    [186.57, -818.04, -2.24], [182.57, -813.47, 2.43], // Portón y vuelta de Cubillico
     [77.7941, -860.7713, -5.558], // La esquina de Mayor 27 tiene una tapia de más de dos metros
     [muro.x + .7, muro.z + .36, muro.yaw],
     [-10.5041, -918.7929, -2.7513], // Muro de más de dos metros
@@ -139,7 +144,7 @@ test('Lejos, de lado, ante obstáculos altos o con la caída bloqueada se conser
 test('No se puede atravesar a otro jugador ni iniciar el apoyo en el aire o al caminar', () => {
   const { m, a, b } = partida(2)
   Object.assign(a, muro)
-  Object.assign(b, { x: -55.923, z: -852.014 })
+  Object.assign(b, aterrizaje)
   m.action(a, { type: 'jump' })
   assert.equal(a.vault, null)
   b.z -= 5

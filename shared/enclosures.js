@@ -34,7 +34,17 @@ const corrales=[
  {pts:[[5.98,-829.06],[10,-827.64]],type:'stone',height:2.17,color:0xc9bda5,coping:true},
  {pts:[[12.96,-830.53],[14.46,-832.22]],type:'stone',height:2.17,color:0xc9bda5,coping:true},
  // Zapateros, detrás del damero entre la casa baja 221 y la 214.
- {pts:[[-1.95,-884.54],[-.16,-886.14]],type:'wall',height:2.36,color:0xeee4d3,base:'white',coping:true}
+ {pts:[[-1.95,-884.54],[-.16,-886.14]],type:'wall',height:2.36,color:0xeee4d3,base:'white',coping:true},
+ // Milagros. Separar el patio del prado, sin cerrar el paso por Zapateros.
+ {pts:[[-49.3,-842.75],[-47.75,-849.54]],type:'stone',height:2.26,color:0xc1bba7,coping:true},
+ // Veracruz. La tapia de enfrente dobla al fondo del callejón en fences.
+ {pts:[[65.15,-907.36],[68.02,-904.23]],type:'wall',height:2.31,color:0xe9dfcf,base:'white',coping:true},
+ // La Fragua, entre las bajantes de la casa baja y la de los balcones.
+ {pts:[[148.23,-885.76],[148.23,-888.04]],type:'wall',height:2.36,color:0xebe4d9,base:'white',coping:true},
+ // Cubillico. Portón entre tapias y vuelta por detrás de la acera hasta la cochera.
+ {pts:[[190.52,-821.44],[188.41,-818.76]],type:'wall',height:2.36,color:0xe4ddcf,coping:true},
+ {pts:[[188.41,-818.76],[186.29,-816.08]],type:'gate',height:2.31,color:0x385247},
+ {pts:[[186.29,-816.08],[184.3,-813.56],[182.96,-811.82],[180.88,-813.6]],type:'wall',height:2.36,color:0xe4ddcf,coping:true,curve:true}
 ]
 export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences,...corrales]
 // The ramp has its own two-level geometry and collision surfaces.

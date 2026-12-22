@@ -12,6 +12,7 @@ for(const [x,z] of [
  [109.31,-808.19], // Estanco, de Caracol a Mayor
  [119.31,-729.43],[118.76,-723.25],[127.07,-741.47], // Mayor alta y la cochera de Fragua
  [44.95,-980.14], // Iglesia 3, frente a las portadas
+ [-54.07,-853.71], // Milagros, entre la casa roja y la tapia del patio
  [6.52,-936.88],[-5.63,-936.06], // Placeta de Mayor y Huertas
  [3.15,-944.81],[2.35,-953.05],[-.64,-953.39],[40.03,-1010.91],[49.62,-1019.79],[63.28,-1032.61],[76.06,-1037.51],
  [97.63,-1122.98],[94.34,-1149] // García Lorca, giro del seto y casa con celosía
