@@ -3,7 +3,7 @@ import {houses,prng} from './world.js'
 import {tileLip,wallSkin} from './exteriors.js'
 import {shade} from './surfaces.js'
 import {bidonZapateros} from './bidonZapateros.js'
-import {balconyPanels,back,corner,cut,dx,dz,drum,drumX,drumZ,eave,ceiling,
+import {balconyPanels,back,corner,wing,cut,dx,dz,drum,drumX,drumZ,eave,ceiling,
  balconyY as y,point,railingY} from './shared/balconZapateros.js'
 
 const brick=0xffce97,cream=0xffecd0,iron=0x433d37,clay=0xbc6542
@@ -43,11 +43,11 @@ function forja(){
 // El vuelo remata en curva sobre la esquina. La fila de tejas sigue
 // la misma curva, con la boca de cada teja orientada hacia la calle.
 function alero(){
- const path=[[0,0],[0,.49]]
+ const path=[[0,0],[wing,0],[wing,.49]]
  const radius=.68,R=prng(1315)
  for(let i=1;i<=6;i++){
   const t=i*Math.PI/12
-  path.push([radius*(1-Math.cos(t)),.49+radius*Math.sin(t)])
+  path.push([wing+radius*(1-Math.cos(t)),.49+radius*Math.sin(t)])
  }
  path.push([2.77,1.17])
  for(let i=1;i<=7;i++){
@@ -61,8 +61,8 @@ function alero(){
   const w=Math.hypot(X-x,Z-z)
   const f=frame((x+X)/2,eave,(z+Z)/2,(X-x)/w,(Z-z)/w)
   f.box(0,-.076,0,w+.022,.155,.087,cream)
-  for(const h of [ceiling-.003,eave]){
-   face([point(a,h,b),point(u,h,v),point(1.7,h,-.51)],h===eave?clay:0xd3ad8b)
+  if(i>1)for(const h of [ceiling-.003,eave]){
+   face([point(a,h,b),point(u,h,v),point(0,h,0)],h===eave?clay:0xd3ad8b)
   }
   lod(1)
   // En cada segmento corto de la curva cabe una teja.
@@ -112,8 +112,11 @@ export function balconZapateros(){
   rod([u,base+.1,.098],[u,base+2.38,.098],.015)
  }
  for(const h of [.22,1.01,2.31])box(.98,base+h,.096,.63,.022,.031,iron)
- rod([.069,base-.04,.078],[.069,eave,.078],.052,cream)
- for(const h of [.5,2.5,4.7])rod([.069,base+h,.078],[.069,base+h+.049,.078],.061,0x998672)
+ // En el piso alto la bajante sigue pegada a la medianera.
+ rod([.069,base-.04,.078],[.069,y,.078],.052,cream)
+ rod([.17,y,-.14],[.17,eave,-.14],.052,cream)
+ for(const h of [.5,2.5])rod([.069,base+h,.078],[.069,base+h+.049,.078],.061,0x998672)
+ rod([.17,y+1.55,-.14],[.17,y+1.6,-.14],.061,0x998672)
  rod([2.04,y+.27,.93],[2.04,y+.23,1.056],.031,0x856041)
  forja()
  alero()

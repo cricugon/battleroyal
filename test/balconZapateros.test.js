@@ -39,7 +39,7 @@ for(const team of [undefined,'blue']){
 
   function checkBalcony(){
    const [u,d]=local(p)
-   assert.ok(!p.dead&&!p.vault&&p.deck===33.41&&u>.1&&u<3.3&&d>-.6&&d<.95,
+   assert.ok(!p.dead&&!p.vault&&p.deck===33.41&&u>-.44&&u<3.3&&d>-.6&&d<.62,
     'Salida del balcón en '+[u,d])
   }
   // Saltar hacia los vecinos y la pared no da acceso a otros tejados.
@@ -60,6 +60,26 @@ for(const team of [undefined,'blue']){
    checkBalcony()
   }
   assert.ok(Math.hypot(p.x-target.x,p.z-target.z)<.25,'No se llega a la barandilla')
+  // Recorrer la barandilla hasta el extremo del solar. El tiro tiene que
+  // pasar por fuera de la medianera, también al apuntar cuesta abajo.
+  for(let i=0;i<35;i++){
+   input(facade+Math.PI/2,1)
+   step()
+   checkBalcony()
+  }
+  input(facade)
+  for(let i=0;i<15;i++)step()
+  assert.ok(local(p)[0]<-.21,'No se alcanza la orilla del solar')
+  const rival=m.join({id:'2',name:'Eva'},'pc',team?'red':undefined)
+  p.weapons[0]={id:'pistol',mag:12}
+  for(const [x,z] of [[6,-924],[-1.4,-940.1]]){
+   Object.assign(rival,{x,z,shieldUntil:0})
+   for(let i=0;i<12;i++)step()
+   const hp=rival.hp,yaw=Math.atan2(p.x-x,p.z-z)
+   const pitch=Math.atan2(rival.y+1.15-p.y-1.62,Math.hypot(p.x-x,p.z-z))
+   m.action(p,{type:'fire',yaw,pitch})
+   assert.ok(rival.hp<hp,'Tiro bloqueado hacia '+[x,z])
+  }
   input(facade-Math.PI)
   jump()
   assert.ok(local(p)[1]>1&&!p.tunnel&&p.deck==null&&Math.abs(p.y-street)<.3)

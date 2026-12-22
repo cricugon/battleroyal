@@ -1,7 +1,7 @@
 import {clamp,mix} from '../world.js'
 import {walkingY} from '../walking.js'
 import {garageDeck,onGarage,garageJump,landingHint as garageHint} from './garage.js'
-import {drum,drumX,drumZ,point,dx,dz,local,balconyY,railingY} from './balconZapateros.js'
+import {drum,drumX,drumZ,point,dx,dz,local,balconyY,railingY,wing} from './balconZapateros.js'
 import {lip} from './rejaZapateros.js'
 import {withinRoof} from './tejadoZapateros.js'
 import {correosDeck,withinCorreos} from './tejadosCorreos.js'
@@ -13,7 +13,9 @@ export function withinLedge(y,x,z){
  if(y===correosDeck)return withinCorreos(x,z)
  if(y===drum.top)return (x-drumX)**2+(z-drumZ)**2<.072**2
  const [u,d]=local(x,z)
- return u>=.72&&u<=2.79&&d>=-.23&&d<=.46
+ // Junto a la barandilla se puede rodear la esquina de la medianera.
+ const minDepth=clamp(.34-1.4*(u-.35),-.23,.34)
+ return u>=wing+.35&&u<=2.79&&d>=minDepth&&d<=.59
 }
 
 export function landingHint(deck){

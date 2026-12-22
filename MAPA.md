@@ -157,7 +157,7 @@ Las dos vistas parten de las coordenadas y los rumbos de las capturas de febrero
 | [Explanada de Mayor y Zapateros](/individual.html?vista=explanada) | Desde Mayor 11 se puede cruzar el patio de hormigón, pasar el bordillo junto a los dos árboles jóvenes y salir a Zapateros por el solar. |
 | [Esquina de Zapateros](/individual.html?vista=zapateros) | La portada verde queda junto a la casa crema con una terraza que se abre a las dos calles. |
 | [Reja de Zapateros 9](/individual.html?vista=reja) | Acércate de frente a la ventana junto a la puerta gris y salta para trepar al tejado. Desde uno de los dos aleros, mira hacia la calle y salta para bajar. |
-| [Balcón de Zapateros 13](/individual.html?vista=bidon) | Junto al solar, salta al bidón azul y vuelve a saltar para subir al balcón de ladrillo. Para bajar, mira hacia la calle y salta. |
+| [Balcón de Zapateros 13](/individual.html?vista=bidon) | Salta al bidón azul y vuelve a saltar para subir al balcón. Sigue la barandilla hasta el extremo del solar para ver la placeta y disparar hacia la entrada de Huertas. Para bajar, mira hacia Zapateros y salta. |
 | [Zapateros 15](/individual.html?vista=zapateros15) | Frente a la cochera con zócalo salmón se ven el portón alto de chapa y la casa de ventanas tapiadas. |
 | [Zapateros 19](/individual.html?vista=zapateros19) | La casa amarilla tiene un porche de cuatro columnas, un patio y dos cancelas de forja frente a la tapia de bloques. |
 | [Hacia el campanario](/individual.html?vista=zapaterosiglesia) | Tras la portada verde, las casas bajas y los corrales dejan ver la torre de la iglesia. |

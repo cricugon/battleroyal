@@ -12,7 +12,10 @@ export const drum={u:.38,d:.34,r:.31,h:.94,top:31.2}
 export const [drumX,,drumZ]=point(drum.u,0,drum.d)
 export const balconyY=33.41,soffit=balconyY-.21,eave=eaves[152].eave
 export const railingY=balconyY+.93,ceiling=eave-.15
-export const corner=[[0,0],[0,.58],[.32,.93],[2.98,.93],[3.5,.4]]
+// El vuelo rodea la bajante por el lado del solar. El frente de Zapateros
+// sigue a la misma distancia del bidón y de la calzada.
+export const wing=-.76
+export const corner=[[0,0],[wing,0],[wing,.7],[wing+.23,.93],[2.98,.93],[3.5,.4]]
 const [end,depth]=local(a,b)
 export const join=[3.5,depth*(3.5-length)/(end-length)]
 corner.push(join)
@@ -41,7 +44,7 @@ export function balconyPanels(panel){
  for(let i=0;i<outline.length;i++){
   const a=outline[i],b=outline[(i+1)%outline.length]
   for(const [h,kind] of [[soffit,'bottom'],[balconyY,'floor'],[ceiling,'ceiling']]){
-   panel([point(1.7,h,0),pt(a,h),pt(b,h)],kind)
+   panel([point(1.7,h,.25),pt(a,h),pt(b,h)],kind)
   }
  }
 }
