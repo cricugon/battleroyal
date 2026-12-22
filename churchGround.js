@@ -1,7 +1,10 @@
 // Origen y ejes de la nave, compartidos por el plano de apoyo y el modelo.
 import data from './data.json'
-const [[x0,z0],[x1,z1]]=data.houses[12].pts
-const length=Math.hypot(x1-x0,z1-z0),dx=(x1-x0)/length,dz=(z1-z0)/length
+import {gardenLayout} from './shared/jardinIglesia.js'
+const [[x0,z0]]=data.houses[12].pts
+export const churchGarden=gardenLayout(data.houses[12].pts)
+const {dx,dz,point}=churchGarden
+export const {gardenOutline,lawns,trees:churchTrees,gardenPosts,lampPosts}=churchGarden
 
 // Las dos puertas de la sacristía salvan desniveles distintos. Las huellas
 // y cotas son aproximaciones relativas a la esquina de la nave.
@@ -33,7 +36,6 @@ export const enclosure=[
 ]
 
 // Contrafuerte encalado inmediatamente a la izquierda de la ventana.
-const point=(u,v)=>[x0+u*dx-v*dz,z0+u*dz+v*dx]
 export const buttress=[point(17.382,0),point(17.382,1.96),.247]
 function buttressFaces(panel,base){
  const side=u=>[[0,.203],[2.13,.203],[2.13,.502],[0,5.366]].map(([v,h])=>{

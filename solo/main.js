@@ -59,7 +59,8 @@ async function game(){
  const pondPitch=-.287
  if(view){
   const [x,z]=freePosition(view.x,view.z)
-  const pitch=({charca:pondPitch,calistenia:-.19,'bajada-piscina':-.16})[vista]??0
+  const pitch=({charca:pondPitch,calistenia:-.19,'bajada-piscina':-.16,
+   'jardines-iglesia':-.04,sacristia:-.146,parterres:-.08,'paseo-iglesia':-.08,'lorca-iglesia':-.03})[vista]??0
   Object.assign(p,{x,z,tunnel:approach(x,z),yaw:view.yaw,pitch})
  }
  const keys=new Set()

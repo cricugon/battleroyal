@@ -14,6 +14,7 @@ import {columnasPorche,vallaPorche} from '../shared/porcheZapateros.js'
 import {pond,point as pondPoint,walks as pondWalks,lowerTrees,rim,patio} from '../shared/charca.js'
 import {tennis,workout,court,bar} from '../sportsGround.js'
 import {roofTop} from '../shared/viveros.js'
+import {gardenLayout} from '../shared/jardinIglesia.js'
 
 test('Los ejes de las calles del área jugable quedan libres cada 25 cm',()=>{
  let samples=0
@@ -147,6 +148,49 @@ function walk(route){
   }
  }
 }
+
+const church=gardenLayout(JSON.parse(readFileSync(new URL('../data.json',import.meta.url),'utf8')).houses[12].pts)
+test('Jardines de la iglesia · las tres aceras y el paseo central conectan con la explanada',()=>{
+ const gardenWalk=route=>walk(route.map(p=>church.point(...p)))
+ gardenWalk([[-3.23,-6.8],[-3.23,-30.68],[-2.92,-31.29],[-2.23,-31.65],
+  [23.43,-37.71],[24.03,-37.36],[24.14,-36.95],[24.75,-15.74]])
+ gardenWalk([[11.34,-37],[11.52,-24.3],[8,-21.6],[7.94,-17],[11,-16],
+  [15.1,-19.9],[15.34,-21.74],[11.52,-24.3]])
+ gardenWalk([[-3.29,-18.04],[24.93,-18.04]])
+ gardenWalk([[-3.24,-15.58],[24.73,-15.58]])
+ const path=church.point(11.45,-32.14)
+ assert.deepEqual(map.freePosition(...path,true),path)
+ for(const id of ['jardines-iglesia','sacristia','parterres','paseo-iglesia','lorca-iglesia']){
+  const {x,z}=map.viewpoint(id)
+  assert.deepEqual(map.freePosition(x,z),[x,z],id)
+ }
+})
+
+test('Jardines de la iglesia · la acera llega hasta las seis gradas de la sacristía',()=>{
+ const p={x:0,z:0}
+ let last,steps=0
+ for(let i=0;i<58;i++){
+  const [x,z]=church.point(-3.3+i*.05,-11.66)
+  if(i===0)Object.assign(p,{x,z})
+  else map.moveStep(p,x-p.x,z-p.z)
+  assert.ok(Math.hypot(p.x-x,p.z-z)<.001)
+  const y=map.floorY(p)
+  if(i===0)assert.ok(y-map.ground(x,z)>.06)
+  if(i&&y-last>.06)steps++
+  if(i)assert.ok(y-last<.18&&y>=last-.001)
+  last=y
+ }
+ assert.equal(steps,6)
+})
+
+test('Jardines de la iglesia · el mobiliario y los troncos coinciden con la geometría del servidor',()=>{
+ const {gardenPosts,lampPosts,trees,dx,dz}=church
+ for(const [x,z] of [...gardenPosts,...lampPosts])assert.ok(map.blocked(x,z,.035))
+ assert.ok(!map.blocked(94.3,-1050.5,.1),'Queda el tronco antiguo en el césped')
+ const [x,z]=trees[2]
+ const hit=map.rayLimit(x+dx*2,map.ground(x,z)+1.4,z+dz*2,-dx,0,-dz,3)
+ assert.ok(hit>1.8&&hit<1.9)
+})
 
 test('Correos se recorre a pie en ambos sentidos y la barandilla separa el rellano',()=>{
  walk([...map.roads[12].pts,...map.roads[66].pts.slice(1)])

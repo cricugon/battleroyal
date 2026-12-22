@@ -54,6 +54,7 @@ function scape(g,w,h){
  }
  for(let a of grounds){
  if(a.type==='residential')path(a.pts,0,'#000070')
+ if(a===grounds[8])continue // La solera y el césped de la iglesia tienen su propia malla.
  if((a.type==='park'&&a!==grounds[23])||a.type==='grassland')path(a.pts,0,'#00ff13')
  if(a.type==='swimming'||a.type==='swimming_pool')path(a.pts,0,'#00fffe')
  }

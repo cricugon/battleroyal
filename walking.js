@@ -4,7 +4,7 @@ import {schoolParcel} from './schoolGround.js'
 import {forecourtRise} from './shared/forecourt.js'
 import {kerb} from './shared/mayor.js'
 import {platform,slab,rampHeight,rampInner,rampOuter,rampEnd,rail} from './shared/fair.js'
-import {clamp,meshHeight,ground,mix,inside,lineDist} from './world.js'
+import {clamp,meshHeight,ground,mix,inside,lineDist,inChurchGarden} from './world.js'
 // Only the raised strips define a kerb, including the dropped entrances.
 // Store short lists for a 12 m neighbourhood for foot traffic and the camera.
 const bins=new Map(),cell=v=>Math.floor(v/12)
@@ -45,6 +45,7 @@ export function walkingY(x,z){
  const raised=fairFloor(x,z)
  if(raised!==undefined)return raised
  const strips=bins.get(cell(x)*1e4+cell(z)),natural=ground(x,z)
+ if(inChurchGarden(x,z))return Math.max(natural,meshHeight(x,z)+.091)
  const rise=forecourtRise(x,z)
  if(rise)return meshHeight(x,z)+.017+rise
  if(x>12&&x<36&&z> -933&&z< -908){

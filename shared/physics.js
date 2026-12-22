@@ -7,7 +7,7 @@ import {fairWallObstacles} from './fairWall.js'
 import {fairObstacles} from './fair.js'
 import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
 import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight,inLane} from './tunnel.js'
-import {churchPanels} from '../churchGround.js'
+import {churchPanels,gardenPosts,lampPosts} from '../churchGround.js'
 import {houseShell} from './houseShell.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
@@ -133,7 +133,7 @@ export function installObstacles({movement=true}={}){
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292])
-  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts]){
+  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }

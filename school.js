@@ -286,6 +286,17 @@ function boundary(){
   pavementCorner(av,corner,1.344,1.213,true)
   pavementCorner(corner,high,1.213,1.521)
   pavementCorner(high,east,1.521,.824)
+  // Pilar de la esquina que se ve desde Federico García Lorca. La placa
+  // azul de calle sin salida queda encima del bordillo, hacia el cruce.
+  const pillar=frame(D[0],meshHeight(...D),D[1],.943,-.3328)
+  pillar.box(0,1.02,0,.49,2.4,.477,white)
+  pillar.box(0,2.238,0,.56,.11,.558,0xaa876a)
+  pillar.box(0,2.315,0,.474,.068,.474,0xb5997b)
+  pillar.box(0,1.392,.252,.414,.414,.026,0xd7d8d1)
+  pillar.plane(0,1.392,.266,.382,.382,0x24558f)
+  pillar.plane(0,1.36,.268,.06,.237,0xf4f5ea)
+  pillar.plane(0,1.499,.269,.183,.072,0xf6f5ef)
+  pillar.plane(0,1.499,.27,.169,.058,0xc83534)
   lod(4)
   retainingWall(rear,0,rear.L,25.39,25.39)
   // Closely spaced galvanized links on the high side, above a concrete wall.

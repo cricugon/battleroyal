@@ -11,6 +11,7 @@ import surfaces from './geo/roadSurface.json'
 import cubillico from './geo/cubillico.json'
 import {garden,railings,tableOutline} from './libraryGround.js'
 import {schoolParcel} from './schoolGround.js'
+import {gardenOutline,lawns} from './churchGround.js'
 import {football,tennis,court,workout} from './sportsGround.js'
 import {pond,meadow,walks as parkWalks,rim,rails} from './shared/charca.js'
 
@@ -100,6 +101,8 @@ export function streetMap(g,x,z,size){
  for(const [a,b] of railings)path(g,[a,b],null,'#d1bd9b',.59,false)
  path(g,tableOutline,'#2975cf')
  path(g,schoolParcel,'#9b795a','#d2b88a',.787)
+ path(g,gardenOutline,'#ddd1bb')
+ for(const lawn of lawns)path(g,lawn,'#82a368','#bdaf8b',.26)
  path(g,grounds[13].pts,'#5595a8','#d0e7e4',.8)
  if(near(pond.x,pond.z)){
   path(g,meadow,'#62825c')

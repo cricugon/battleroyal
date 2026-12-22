@@ -89,6 +89,22 @@ Se puede recorrer desde Huertas hasta la cancela del número 1, con el colegio y
 | [Vuelta desde el 1](/individual.html?vista=malla) | Árbol podado junto a la escalera que baja entre muretes de color salmón. |
 | [Trasera de la biblioteca](/individual.html?vista=escuela) | Aceras de cuadros, pilares con tejas, papelera azul y dos equipos de aire acondicionado sobre la tapia. |
 
+### Jardines de la iglesia
+
+Desde la avenida del Ayuntamiento, gira en el poste de las siete tablillas. La acera de cuadros bordea los jardines frente al colegio. El paseo entre las dos hileras de tuyas llega a la jardinera central, desde donde puedes rodear la iglesia por la fuente de la sacristía o salir a la calle Correos.
+
+En **Recorrer Robledo → Lugares destacados** hay cinco vistas para comparar el entorno desde ambos extremos de la calle.
+
+| Vista directa en Individual | Referencia |
+|---|---|
+| `/individual.html?vista=jardines-iglesia` | Indicadores, farola y esquina de la avenida |
+| `/individual.html?vista=sacristia` | Gradas de barro, puerta lateral, fuente y zócalo de piedra |
+| `/individual.html?vista=parterres` | Aceras rojas y blancas y piedras de los parterres frente al colegio |
+| `/individual.html?vista=paseo-iglesia` | Paseo central y ventanales enrejados de la nave |
+| `/individual.html?vista=lorca-iglesia` | Vista del campanario y los jardines desde Federico García Lorca |
+
+El trazado sigue la [ortofoto del PNOA del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-2.44919475,38.75909910,-2.44838949,38.75972973&WIDTH=1050&HEIGHT=1050&FORMAT=image/jpeg). Las alturas de las plantas y los detalles del mobiliario se estimaron a partir de las fotos de febrero de 2025. Algunas inscripciones de las tablillas son aproximadas.
+
 ### Parque de la biblioteca y N-322
 
 En [Recorrer Robledo](/recorrido.html#biblioteca/frente) hay cinco vistas del parque y las casas que dan a la carretera. El recorrido sigue las fotos aportadas, las vistas de Street View de la [avenida del Ayuntamiento](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.75995,-2.449349&heading=66) y la [N-322](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7603109,-2.4494882&heading=107) y la ortofoto del PNOA. La posición de los elementos del parque, el desnivel del muro y las alturas de las fachadas son aproximados.

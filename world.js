@@ -9,7 +9,7 @@ import lots from './geo/lots.json'
 import closed from './geo/closed.json'
 import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
-import {churchGround,buttress} from './churchGround.js'
+import {churchGround,buttress,gardenOutline,churchTrees} from './churchGround.js'
 import {gardenTrees} from './shared/tunnelPlan.js'
 import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
@@ -61,6 +61,9 @@ export function inside(x,z,pts) {
  let odd=false;
  for(let i=0,j=pts.length-1;i<pts.length;j=i++){let [a,b]=pts[i],[c,d]=pts[j];if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)odd=!odd}
  return odd
+}
+export function inChurchGarden(x,z){
+ return x>84&&x<125&&z< -1023&&z> -1070&&inside(x,z,gardenOutline)
 }
 export function pip(x,z,r,pts){
  if(inside(x,z,pts))return true;
@@ -119,7 +122,7 @@ const trunks={
  217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26]
 }
 for(let i=13;i<trees.length;i++){
- if(i===75||i===105)continue // Patio del 31 y fachada de la obra.
+ if(i===75||i===105||i===152)continue // Patio del 31, obra y parterre de la iglesia.
  const [x,z,r=trees[i][2]]=trunks[i]||trees[i]
  if(inSports(x,z,1.3)||x>48&&x<87&&z< -1090&&z> -1155||x>56&&x<110&&z> -1106&&z< -1057)continue
  if(dist(x,z,-164,-965.08)<20.46||dist(x,z,-124.885,-1031.29)<17.78||dist(x,z,-68.59,-985.89)<16||blocked(x,z,.43,true)||dist(x,z,110,-1026)<16||dist(x,z,-40,-884)<20)continue
@@ -167,7 +170,7 @@ groveTrees.push(
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
-export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees]
+export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees,...churchTrees]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
  [-142,-1032,'Piscina municipal',-1.52,'pool'],[13,-1047,'Travesía Huertas',-2.37,'food'],[88,-837,'Calle Mayor',-1.69,'pin'],
@@ -180,6 +183,7 @@ export const places=[
  [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin']
 ];
 export function street(x,z){
+ if(inChurchGarden(x,z))return 'Jardines de la iglesia'
  if(pip(x,z,1,squares[0].pts))return squares[0].name
  if(x< -106&&x> -182&&z< -969&&z> -1000&&inside(x,z,apron))return 'Recinto ferial'
  if(inWorkout(x,z))return 'Calistenia'
@@ -217,7 +221,7 @@ export function freePosition(x,z,map=false,allowed){
    let t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)),X=a+t*dx,Z=b+t*dz,dd=dist(x,z,X,Z)
    if(dd<d){d=dd;p=[X,Z]}
   }
-  const publicSpace=inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)
+  const publicSpace=inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)||inChurchGarden(x,z)
   if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))||d<9&&!publicSpace)) [x,z]=p
  }
  const valid=(u,v)=>(!map||accessible(u,v))&&!blocked(u,v,.56)&&(!allowed||allowed(u,v))

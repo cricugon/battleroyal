@@ -71,7 +71,7 @@ function treeSeed(R,clipped,raised){
  return prng(seed)
 }
 
-export function cypress({pt},u,y,v,height,rx,rz,R,clipped=false,raised=false){
+export function cypress({pt},u,y,v,height,rx,rz,R,clipped=false,raised=false,columnar=false){
  if(!heart)needles()
  const random=treeSeed(R,clipped,raised)
  const [x0,y0,z0]=pt(u,y,v)
@@ -88,31 +88,35 @@ export function cypress({pt},u,y,v,height,rx,rz,R,clipped=false,raised=false){
    return p
  }
  const phase=random()*tau,tilt=clipped?0:(random()-.5)*.24
- const rings=clipped?[-.12,.32,.72,.92,.987,1]:
+ // Las tuyas del jardín de la iglesia ramifican desde la base y acaban
+ // en varias puntas. Conservan el ancho hasta el tercio superior.
+ const rings=columnar?[.005,.074,.24,.46,.66,.82,.925,1]:clipped?[-.12,.32,.72,.92,.987,1]:
    raised?[.095,.153,.28,.46,.66,.82,.941,1]:[-.06,.22,.46,.65,.79,.87,.954,1]
- const radius=clipped?[1,1,1,.978,.829,.004]:
+ const radius=columnar?[.71,.89,.98,1,.985,.942,.765,.006]:clipped?[1,1,1,.978,.829,.004]:
    raised?[.48,.861,1,.946,.762,.58,.253,.009]:[.86,1,.98,.92,.802,.65,.36,.011]
  const point=(a,h,r)=>{
-   const variation=1+(clipped?.019:.061)*(Math.cos(a*4+phase+h*9)+.79*Math.sin(a*7-h*12))
+   const variation=1+(clipped?.019:columnar?.084:.061)*(Math.cos(a*4+phase+h*9)+.79*Math.sin(a*7-h*12))
    const dx=Math.cos(a)*rx*r*variation+tilt*h*h
    const dz=Math.sin(a)*rz*r*variation+tilt*.7*h*h
-   return clearWall(pos(u+dx,y+height*h,v+dz))
+   const tip=columnar?Math.max(0,(h-.66)*.39)*Math.cos(5*a+phase)*r:0
+   return clearWall(pos(u+dx,y+height*(h+tip),v+dz))
  }
  const normal=(a,h)=>{
    const outward=axis.clone().multiplyScalar(Math.cos(a)/rx).addScaledVector(front,Math.sin(a)/rz).normalize()
    outward.y=clipped?Math.max(0,(h-.88)*13):Math.max(-.1,(h-.48)*1.44)
    return outward.normalize()
  }
- const count=clipped?(detailed?12:9):(detailed?14:10)
+ const count=clipped?(detailed?12:9):columnar?(detailed?21:15):(detailed?14:10)
  const turns=Math.max(2,Math.round((rx+rz)*Math.PI/1.82))
- const start=core.next(),warm=.83+random()*.23
+ const start=core.next(),warm=columnar?1.24+random()*.53:.83+random()*.23
+ const blue=columnar?.72:.98
  for(let j=0;j<rings.length;j++){
    const h=rings[j]
    for(let k=0;k<=count;k++){
      const a=tau*k/count
      const p=point(a,h,radius[j]),n=normal(a,h)
      const tone=(.47+.48*h)*(.95+.092*Math.cos(a*3+phase+h*8))
-     core.vertex(p,n,tone*warm,tone,tone*.98,k/count*turns+phase,h*height/2.54,flex(p))
+     core.vertex(p,n,tone*warm,tone,tone*blue,k/count*turns+phase,h*height/2.54,flex(p))
      if(k&&j){
        const d=start+j*(count+1)+k,c=d-count-1
        core.idx.push(c-1,d-1,d,c-1,d,c)
@@ -121,9 +125,10 @@ export function cypress({pt},u,y,v,height,rx,rz,R,clipped=false,raised=false){
  }
  // Only small clusters protrude beyond the opaque heart, keeping overdraw low.
  if(raised)for(let k=1;k<count-1;k++)core.idx.push(start,start+k,start+k+1)
- const shoots=Math.round((clipped?38:68)*(detailed?1:.61))
+ const shoots=Math.round((clipped?38:columnar?129:68)*(detailed?1:.61))
  for(let i=0;i<shoots;i++){
-   const h=(raised?.15:.09)+(i+random())/shoots*(raised?.831:.893)
+   const t0=(i+random())/shoots
+   const h=columnar?.052+.919*t0:(raised?.15:.09)+t0*(raised?.831:.893)
    const j=rings.findIndex(e=>e>h),a=i*2.399963+phase
    const t=(h-rings[j-1])/(rings[j]-rings[j-1]),r=radius[j-1]*(1-t)+radius[j]*t
    const n=normal(a,h),center=point(a,h,r*1.013)
@@ -138,7 +143,7 @@ export function cypress({pt},u,y,v,height,rx,rz,R,clipped=false,raised=false){
      const s=k===1||k===2?1:0,t=k<2?0:1
      const p=clearWall(center.clone().addScaledVector(up,t-.41).addScaledVector(side,s-.5))
      const light=shade*(t?1.13:.64)
-     tips.vertex(p,n,light*warm,light,light*.97,(tile+.006+s*.988)/4,t,bend,t?.026:.003,phase+i*1.311)
+     tips.vertex(p,n,light*warm,light,light*(blue-.01),(tile+.006+s*.988)/4,t,bend,t?.026:.003,phase+i*1.311)
    }
    tips.idx.push(base,base+1,base+2,base,base+2,base+3)
  }
