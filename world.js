@@ -25,6 +25,9 @@ import {parkTrees} from './shared/parqueCorreos.js'
 export const {roads,squares,grounds,sites,trees}=data;
 // Las dos últimas huellas dibujaban casas en el patio del 31 de Mayor.
 export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
+// Mantener los índices de aleros y fachadas. El 60 es el solar vallado
+// de la subida desde el puente. Del 379 al 385 son del recinto ferial.
+export const builtPlots=Array.from(houses.entries()).filter(([i])=>i!==60&&(i<379||i>385))
 // This narrow entrance opens into a yard behind the avenue.
 roads[47].type='pedestrian'
 export const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)), mix=(a,b,t)=>a+t*(b-a);
@@ -79,8 +82,7 @@ function put(block,x,z,X,Z){
  }
 }
 export function solid(x,z,r){put({x,z,r},x-r,z-r,x+r,z+r)}
-for(let [idx,h] of houses.entries()){
- if(idx>=379&&idx<=385)continue
+for(const [,h] of builtPlots){
  const a=h.pts.map(p=>p[0]),b=h.pts.map(p=>p[1]);put(h,Math.min(...a),Math.min(...b),Math.max(...a),Math.max(...b))
 }
 put(grounds[9],71,-1106,109,-1058)
@@ -184,7 +186,8 @@ export const places=[
  [-218.28,-1097.29,'Campo de fútbol',-.374,'pin'],
  [-136.75,-989.55,'Recinto ferial',1.64,'pin'],
  [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin'],
- [125.01,-698.5,'Cruz del Calvario',-137*Math.PI/180,'pin']
+ [125.01,-698.5,'Cruz del Calvario',-137*Math.PI/180,'pin'],
+ [-78.47,-994.51,'Puente de la N-322',-137*Math.PI/180,'pin']
 ];
 export function street(x,z){
  if(dist(x,z,cruz.x,cruz.z)<10&&inside(x,z,era))return 'Cruz del Calvario'

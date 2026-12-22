@@ -55,6 +55,17 @@ test('El conductor frena al ver al jugador y reanuda la marcha al quedar el carr
   assert.ok(car.z>10)
 })
 
+test('El tráfico sobre el puente no frena por un peatón del paso inferior',()=>{
+  const {beginLeg,moveActor}=bundle.exports
+  const edge={fx:0,fz:1}
+  const car={id:5,car:true,x:0,z:0,speed:5,cruise:5,edge,next:edge,
+    goalX:0,goalZ:45,yaw:0,reaction:0,run:0,fear:0}
+  beginLeg(car)
+  const players=[{x:0,z:7,tunnel:true}]
+  for(let i=0;i<128;i++)moveActor(car,dt,players,[car],()=>{},()=>false,false)
+  assert.ok(car.z>15)
+})
+
 test('El tráfico transmite las averías y la explosión sin alargar los paquetes y repone el coche',()=>{
  const c=createCrowd(),view=online({scene:new Scene(),ground})
  const car=c.actors.find(a=>a.car),actor=view.agents[car.id],{x,z}=car

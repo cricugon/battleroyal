@@ -11,14 +11,17 @@ export const gardenTrees=[
 ]
 // Beyond the two stair mouths Calle Mayor fans out towards the existing
 // plot boundaries. Keep the cut in the terrain on the very same edges.
-const orchard=.552,upper=.305,garage=.255
+const orchard=.552,upper=.305,garage=.255,flare=1.66
 export function laneEdge(u,s){
+ // Las aletas de sillería se abren hasta los muretes blancos de la piscina.
+ if(u< -6)return s*(side+flare*Math.max(0,Math.min((u+14)/3,(-6-u)/5)))
  return s<0?-side-orchard*Math.min(6,Math.max(0,u-9))-upper*Math.max(0,u-15)
             :side-garage*Math.max(0,u-8)
 }
 export const laneCut=`
-  float leftEdge=-${side}-${orchard}*clamp(lane.x-9.,0.,6.)-${upper}*max(0.,lane.x-15.);
-  float rightEdge=${side}-${garage}*max(0.,lane.x-8.);
+  float mouth=${side}+${flare}*max(0.,min((lane.x+14.)/3.,(-6.-lane.x)/5.));
+  float leftEdge=-mouth-${orchard}*clamp(lane.x-9.,0.,6.)-${upper}*max(0.,lane.x-15.);
+  float rightEdge=mouth-${garage}*max(0.,lane.x-8.);
   // Extend the cut a few cm into the solid walls to hide the uphill terrain seam.
   leftEdge-=.035*step(9.,lane.x);
   rightEdge+=.035*step(8.,lane.x);

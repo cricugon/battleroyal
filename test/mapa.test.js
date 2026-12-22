@@ -7,7 +7,7 @@ import {fairBoundary,fairLayout} from '../shared/fairWall.js'
 import {inBounds} from '../shared/perimeter.js'
 import {forecourtPoint} from '../shared/forecourt.js'
 import {stopPoint} from '../shared/shelter.js'
-import {pt,garageFront,townWalls} from '../shared/tunnelPlan.js'
+import {pt,co,si,garageFront,townWalls} from '../shared/tunnelPlan.js'
 import {point as obra,width as frontage} from '../shared/obra.js'
 import {patioFences} from '../shared/casaRoja.js'
 import {columnasPorche,vallaPorche} from '../shared/porcheZapateros.js'
@@ -471,6 +471,48 @@ test('La subida de Mayor, los dos accesos al puente y Travesía hasta Huertas se
   assert.deepEqual(map.freePosition(x,z),[x,z])
   assert.equal(map.approach(x,z),name==='paso'||name==='subida')
  }
+})
+
+test('La bóveda de la N-322 deja paso bajo el tablero y sostiene ambos carriles',()=>{
+ for(const u of [-4,0,4]){
+  for(const v of [-1.1,0,1.1]){
+   const [x,,z]=pt(u,0,v),p={x,z,tunnel:true},y=map.floorY(p)
+   const height=.1+map.rayLimit(x,y+.1,z,0,1,0,5)
+   assert.ok(Math.abs(height-(v?2.287:2.535))<.01)
+   assert.ok(map.floorY({x,z})>y+height+.22)
+   assert.ok(map.canMove(p,x,z)&&map.canMove({},x,z))
+  }
+  for(const s of [-1,1]){
+   const [x,,z]=pt(u,0,0),p={x,z,tunnel:true},dx=-s*si,dz=s*co
+   assert.ok(Math.abs(map.rayLimit(x,map.floorY(p)+1.62,z,dx,0,dz,4)-1.54)<.01)
+   map.moveStep(p,2*dx,2*dz)
+   const offset=(p.x-x)*dx+(p.z-z)*dz
+   assert.ok(offset>1.1&&offset<1.22)
+   assert.equal(map.canMove(p,x+2*dx,z+2*dz),false)
+   assert.ok(map.canMove({},x+2*dx,z+2*dz))
+  }
+ }
+ for(const v of [-2,0,2]){
+  const [x,,z]=pt(-9,0,v)
+  const d=map.rayLimit(x,map.floorY({x,z,tunnel:true})+1.62,z,co,0,si,14)
+  assert.ok(Math.abs(d-(v?3.3:14))<.01)
+ }
+})
+
+test('El destino 20 se sitúa frente al puente y la visita sube hasta Huertas',()=>{
+ const [x,z,name,yaw]=map.places[19],v=map.viewpoint('puente')
+ assert.equal(name,'Puente de la N-322')
+ assert.deepEqual([x,z,yaw],[v.x,v.z,v.yaw])
+ assert.ok(map.approach(x,z))
+ for(const id of ['puente','aletas','boveda','74-0','porton-mayor','chapa','mayor2','giro-huertas']){
+  const {x,z,underBridge}=map.viewpoint(id)
+  const p={x,z,tunnel:underBridge||map.approach(x,z)}
+  assert.deepEqual(map.freePosition(x,z),[x,z],id)
+  assert.ok(map.canMove(p,x,z),id)
+  if(id==='74-0'||id==='boveda')assert.ok(map.floorY(p)<map.floorY({x,z})-3)
+ }
+ walk([[-85.34,-993.53],[-80.5,-993.9],[-73.83,-989.38],[-63.35,-982.41],
+  [-55.11,-979.45],[-49.82,-977],...map.roads[45].pts.slice(0,5).reverse()])
 })
 
 test('La mampostería, la pared blanca y los dos portones frenan el paso y los disparos a pie de calle',()=>{

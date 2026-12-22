@@ -1,4 +1,4 @@
-import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,groveTrees,dist} from '../world.js'
+import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,builtPlots,groveTrees,dist} from '../world.js'
 import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {containerSolids} from './containers.js'
 import {guardrailSegments,signPosts} from './guardrail.js'
@@ -6,7 +6,7 @@ import {forecourtSteps} from './forecourt.js'
 import {fairWallObstacles} from './fairWall.js'
 import {fairObstacles} from './fair.js'
 import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
-import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight,inLane} from './tunnel.js'
+import {approach,underfoot,passable,x0,z0,uv,road,soffit,halfSpan,tunnelPanels,stairHeight,inLane} from './tunnel.js'
 import {churchPanels,gardenPosts,lampPosts} from '../churchGround.js'
 import {houseShell} from './houseShell.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
@@ -177,8 +177,8 @@ export function installObstacles({movement=true}={}){
   // The other houses use the same roof triangles and survey heights as
   // buildings.js. Walls extend below grade on the uphill side.
   const bespoke=new Set([12,14,16,27,35,183,280,364,376,378])
-  for(const [i,house] of houses.entries()){
-    if(bespoke.has(i)||(i>=379&&i<=385))continue
+  for(const [i,house] of builtPlots){
+    if(bespoke.has(i))continue
     const e=eaves[i]
     const H=i===13?ground(-42.1,-895.61)+7.04:e.eave
     const {walls,tiles,gables}=houseShell(i,house,H,e.peak)
@@ -220,7 +220,7 @@ function buried(x,y,z){
   if(Math.abs(x-x0)<22&&Math.abs(z-z0)<22){
     const [u,v]=uv(x,z)
     if(stairHeight(u,v)!==null)return false // exact stair panels are indexed
-    if(inLane(u,v)&&u> -16&&u<19&&(Math.abs(u)>5.7||y<soffit(u,v)))
+    if(inLane(u,v)&&u> -16&&u<19&&(Math.abs(u)>5.7||Math.abs(v)<halfSpan&&y<soffit(u,v)))
       return y<road(u,v)
     return y<meshHeight(x,z)-.022
   }

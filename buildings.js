@@ -4,6 +4,7 @@ export {updateFlags} from './flags.js'
 import {fragua} from './fragua.js'
 import {fraguaAlta} from './fraguaAlta.js'
 import {mayorAlta} from './mayorAlta.js'
+import {mayorBaja} from './mayorBaja.js'
 import {naveCalvario} from './naveCalvario.js'
 import {cruceFragua} from './cruceFragua.js'
 import eaves from './terrain/eaves.json'
@@ -317,6 +318,8 @@ export function buildings(scene){
  }
  // La caseta se dibuja con el parque. Conservar los sorteos de las calles siguientes.
  if(i===28){for(let j=0;j<34;j++)rand();skipFinish(74);continue}
+ // Solar entre la chapa y los corrales de Mayor, sin cambiar las casas siguientes.
+ if(i===60){for(let j=0;j<162;j++)rand();skipFinish(187);continue}
  if(i===12){buildChurch(h,lamp,scene);continue}
  let {soc,mat,paint,wall,wood,n:levels,H:height,tile}=housing(i,h)
  let hc=i===13,ind=h.type==='industrial'
@@ -348,6 +351,7 @@ export function buildings(scene){
   partyFront(i,j,f,L,H,a-y,b-y)
   continue
  }
+ if(mayorBaja(i,j,f,L,H,a-y,b-y))continue
  if(mayorAlta(i,j,f,L,H,a-y,b-y,tile)||fraguaAlta(i,j,f,L,H,a-y,b-y,tile))continue
  if(cruceFragua(i,j,f,L,H,a-y,b-y))continue
  if(calleZapateros(i,j,f,L,H,a-y,b-y,tile))continue

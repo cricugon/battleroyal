@@ -12,11 +12,14 @@ const deck=(u,v)=>{
  const [x,,z]=pt(u,0,v)
  return meshHeight(x,z)-.022
 }
+const grade=(u,v)=>20.879+.063*u+.011*v
 function profile(u,s){
  const v=laneEdge(u,s)
- let y=20.879+.063*u+.011*v
- if(u< -8)y=mix(y,surface(u,v),clamp((-8-u)/8))
- if(u>6)y=mix(y,deck(u,v),clamp((u-6)/(s<0?9:13)))
+ const y=grade(u,v)
+ // El MDT interpola el talud hacia el firme. Tomar solo la cota del
+ // encuentro con el camino, para que no haya una joroba antes de la boca.
+ if(u< -6)return mix(grade(-6,s*side),surface(-16,s*side),clamp((-6-u)/10))
+ if(u>6)return mix(y,deck(u,v),clamp((u-6)/(s<0?9:13)))
  return y
 }
 const sections=Array.from({length:36},(_,i)=>[profile(i-16,-1),profile(i-16,1)])
@@ -30,7 +33,11 @@ function road(u,v){
  if(v>diagonal)return mix(across,mix(left,hi,a),clamp((v-diagonal)/(high-diagonal||1)))
  return mix(across,mix(lo,right,a),clamp((diagonal-v)/(diagonal-low||1)))
 }
-export const soffit=(u,v)=>23.30+.055*u+.017*v
+// Arco rebajado. El intradós sigue la rasante inferior, dejando tablero
+// en la clave aun en el extremo de menor gálibo, junto a la piscina.
+export const halfSpan=1.54
+export const soffit=(u,v)=>grade(u,v)+2.535-.484*(v/halfSpan)**2
+export const arch=Array.from({length:18},(_,i)=>halfSpan*(2*i/17-1))
 
 // Two mapped flights connect the footpaths by the N-322 to the east
 // entrance on Calle Mayor. The endpoints are mapped. Treads and landings
@@ -141,24 +148,34 @@ export function tunnelPanels(panel){
   for(const s of [-1,1]){
    const v=s*side
    if(entrance(u+.5,v)||u>=(s>0?8:9))continue
-   // Stop at the underside of the deck while beneath the highway, or the
-   // retaining wall would project across the carriageway like a kerb.
-   const cuts=u===5?[u,5.7,u+1]:u===-6?[u,-5.7,u+1]:[u,u+1]
-   for(let j=1;j<cuts.length;j++){
-    const a=cuts[j-1],b=cuts[j],outside=Math.abs((a+b)*.5)>5.7
-    const edge=(k,d=0,h=0)=>pt(k,(outside?deck(k,v)+.31:soffit(k,v))+h,v+s*d)
-    panel([bottom(a,v),bottom(b,v),edge(b),edge(a)],u< -10?'white':'wall')
-    if(!outside)continue
-    panel([edge(a),edge(b),edge(b,.18),edge(a,.18)],'cap')
-    panel([edge(a,.18),edge(b,.18),edge(b,.18,-.46),edge(a,.18,-.46)],'white')
-    if(b===stairways[s<0?0:1].base-1){
-     panel([edge(b),edge(b,.18),edge(b,.18,-.46),edge(b,0,-.46)],'cap')
-    }
+   if(u>=-5&&u<5)continue
+   const a=u===5?5.7:u,b=u===-6?-5.7:u+1
+   const edge=(k,d=0,h=0)=>{
+    const w=laneEdge(k,s)
+    return pt(k,deck(k,w)+.31+h,w+s*d)
+   }
+   panel([verge(a,s),verge(b,s),edge(b),edge(a)],u< -11?'white':u<0?'wing':'wall')
+   panel([edge(a),edge(b),edge(b,.18),edge(a,.18)],'cap')
+   panel([edge(a,.18),edge(b,.18),edge(b,.18,-.46),edge(a,.18,-.46)],'white')
+   if(b===stairways[s<0?0:1].base-1){
+    panel([edge(b),edge(b,.18),edge(b,.18,-.46),edge(b,0,-.46)],'cap')
    }
   }
  }
  const ceiling=(u,v)=>pt(u,soffit(u,v),v)
- panel([ceiling(-5.7,-side),ceiling(-5.7,side),ceiling(5.7,side),ceiling(5.7,-side)],'ceiling')
+ // Los mismos paños delimitan sombras, lluvia e impactos en los dos niveles.
+ const bays=[-5.7,-4.8,-2.9,0,2.9,4.8,5.7]
+ for(let j=1;j<bays.length;j++){
+  const a=bays[j-1],b=bays[j]
+  for(const v of [-halfSpan,halfSpan]){
+   const toe=u=>pt(u,road(u,v)-.04,v)
+   panel([toe(a),toe(b),ceiling(b,v),ceiling(a,v)],'lining')
+  }
+  for(let i=1;i<arch.length;i++){
+   const l=arch[i-1],r=arch[i]
+   panel([ceiling(a,l),ceiling(a,r),ceiling(b,r),ceiling(b,l)],'vault')
+  }
+ }
  for(const s of [-1,1]){
   const u=s*5.7
   // At both ends of the cutting the road meets the terrain along a line
@@ -171,9 +188,16 @@ export function tunnelPanels(panel){
    const join=v=>pt(end,deck(end,v)+.004,v)
    panel([bottom(end,a),bottom(end,b),join(b),join(a)],'road')
    const l=side*(i/3-1),r=side*((i+1)/3-1)
-   panel([ceiling(u,l),ceiling(u,r),rim(r),rim(l)],'wall')
    panel([rim(l),rim(r),rim(r,-.28),rim(l,-.28)],'cap')
    panel([rim(l,-.28),rim(r,-.28),rim(r,-.28,-.35),rim(l,-.28,-.35)],'white')
+  }
+  for(let i=1;i<arch.length;i++){
+   const l=arch[i-1],r=arch[i]
+   panel([ceiling(u,l),ceiling(u,r),rim(r),rim(l)],'spandrel')
+  }
+  for(const sign of [-1,1]){
+   const l=sign*halfSpan,r=sign*side
+   panel([bottom(u,l),bottom(u,r),rim(r),rim(l)],'spandrel')
   }
   // Return the kerb around each corner to meet the taller ramp parapet.
   for(const v of [-side,side]){
@@ -186,8 +210,7 @@ export function tunnelPanels(panel){
   // The crash barrier follows the deck, independently of the sloping lane.
   for(let i=0;i<6;i++){
    const v=-3.6+1.2*i,q=(v,h,d=0)=>pt(u-s*d,deck(u,v)+h,v)
-   if(s<0)panel([q(v,.47),q(v+1.2,.47),q(v+1.2,.81),q(v,.81)],'steel')
-   else for(const h of [.77,1.14])for(let j=1;j<beamProfile.length;j++){
+   for(const h of [.8,1.22])for(let j=1;j<beamProfile.length;j++){
     const [a,d]=beamProfile[j-1],[b,D]=beamProfile[j]
     panel([q(v,h+a,d),q(v+1.2,h+a,d),q(v+1.2,h+b,D),q(v,h+b,D)],j%2?'steel':'fold')
    }
@@ -211,6 +234,9 @@ export function underfoot(p,x,z){
 export function passable(p,x,z){
  if(Math.abs(x-x0)>22||Math.abs(z-z0)>22)return true;
  let [u,v]=uv(x,z);
+ // Solo el peatón inferior encuentra las jambas. Una barrera en planta
+ // aquí atravesaría también los carriles de la N-322.
+ if(p.tunnel&&Math.abs(u)<5.7+.33)return Math.abs(v)<halfSpan-.33
  if(Math.abs(v)>2.24 && (stairHeight(u,v)!==null||Math.abs(v)<side&&entrance(u,v)))return true
  if(p.tunnel&&u>-15.36&&u<18.49)return inLane(u,v,.36)
  if(Math.abs(v)<3.6&&Math.abs(Math.abs(u)-5.7)<.38)return false

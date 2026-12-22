@@ -1,28 +1,112 @@
-import {face,chunk,frame,tube,tint} from './geometry.js'
-import {x0,z0,co,si,deck,tunnelPanels,stairways,road} from './shared/tunnel.js'
+import {face,chunk,frame,tube,tint,lod,addTex,grain,blob} from './geometry.js'
+import {x0,z0,co,si,deck,tunnelPanels,stairways,road,uv,pt,arch,halfSpan,soffit} from './shared/tunnel.js'
 import {garageFront,laneEdge} from './shared/tunnelPlan.js'
 import {shade} from './surfaces.js'
+import {prng,clamp} from './world.js'
 export {approach,underfoot,passable} from './shared/tunnel.js'
 
-const steel=0xa9adae,blue=0x28468e
+const steel=0xb3bcbe,blue=0x28468e
 const colors={
- road:0xb8b6b5,shaded:0x858280,ceiling:0x878479,white:0xf7f4e9,steel,fold:0x78838b,
+ road:0xaaa6a3,shaded:0xaaa6a3,vault:0xc2b7a4,white:0xf7f4e9,steel,fold:0x899295,
+ lining:0xbb9a86,spandrel:0xd9c7af,wing:0xbeb9b0,
  walk:0xbdb5a8,tread:0x77809a,riser:0x334775,wall:0xfff0d7,cap:0xd9d3c7,
  rubble:0xb6a189,lime:0xf9f4e9,shutter:0x375c4e,terrace:0xb19c85
 }
+// Juntas a matajunta, cantos irregulares y picado de la piedra del puente.
+addTex('sillares',512,512,(g,w,h)=>{
+ const R=prng(322)
+ grain(g,w,h,49,231)
+ for(let j=0;j<8;j++)for(let i=-1;i<4;i++){
+  const x=i*128+(j%2)*64,y=j*64
+  g.fillStyle='rgba(73,48,36,'+(.02+.19*R())+')'
+  g.fillRect(x,y,128,64)
+  g.strokeStyle='#685e54a4';g.lineWidth=.9+1.6*R()
+  g.beginPath();g.roundRect(x,y,128,64,1+3*R());g.stroke()
+  g.fillStyle='#fffa';g.fillRect(x+4,y+2,119,1.9)
+  for(let k=0;k<110;k++){
+   g.fillStyle=k%2?'#3b362c49':'#fffaf383'
+   g.fillRect(x+128*R(),y+64*R(),.7+R()*3,1+R()*1.7)
+  }
+ }
+})
 const skins={rubble:'rock',wall:'stone',shutter:'sheetMetal',road:'lane',shaded:'lane'}
+function bridgeStone(points,kind){
+ const coords=[],light=[]
+ for(const [x,y,z] of points){
+  const [u,v]=uv(x,z),t=clamp((Math.abs(u)-2.5)/3.2)
+  // La bóveda se despliega siguiendo el arco, sin proyectar el techo
+  // sobre la pared. El fondo se oscurece también sin sombras dinámicas.
+  if(kind==='vault'){
+   coords.push(u/2.95,(v+.024*v**3)/2.13)
+   light.push((.32+.58*t*t)*(1-.14*v*v))
+  }else if(kind==='lining'){
+   coords.push(u/2.47,(y-.063*u)/2.07)
+   light.push((.185+.55*t*t)*(y<soffit(u,v)-.1?.5:1))
+  }else{
+   coords.push((kind==='wing'?u*1.05:v)/2.57,(y-20.47)/2.13)
+   light.push(.48+.52*clamp((y-road(u,v))*.62))
+  }
+ }
+ face(points,shade(colors[kind],light),'sillares',coords)
+}
 function surface(points,kind){
+ if(['wing','spandrel','lining','vault'].includes(kind))return bridgeStone(points,kind)
  const skin=skins[kind]||'plaster'
- const top=skin==='lane'||['terrace','tread','walk','cap','ceiling'].includes(kind)
+ const top=skin==='lane'||['terrace','tread','walk','cap'].includes(kind)
  const repeat=skin==='lane'?1/.196:kind==='rubble'?1.82:kind==='lime'?1.49:2.04
  const [[x,,z],[X,,Z]]=points
  const len=Math.hypot(X-x,Z-z)
- const uv=points.flatMap(([a,y,b])=>top?[a/repeat,b/repeat]:
+ const coords=points.flatMap(([a,y,b])=>top?[a/repeat,b/repeat]:
   [((X-x)*a+(Z-z)*b)/((len||1)*repeat),y/repeat])
  const c=colors[kind]
  if(kind==='shutter')return face(points,c,skin,[0,0,2,0,2,1,0,1])
  if(kind==='steel'||kind==='fold')return face(points,c)
- face(points,kind==='rubble'?shade(c,[.54,.54,1,1]):c,skin,uv)
+ if(skin==='lane'){
+  const light=points.map(([x,,z])=>{
+   const u=uv(x,z)[0]
+   return (.19+.81*clamp((Math.abs(u)-3.6)/3.5))*(1-.18*clamp((u-15)/4))
+  })
+  return face(points,shade(c,light),skin,coords)
+ }
+ face(points,kind==='rubble'?shade(c,[.54,.54,1,1]):c,skin,coords)
+}
+
+// Del muro de piedra al jardín de Mayor 2. La puerta peatonal está
+// enrasada en el propio portón corredero, entre las dos pilastras.
+export function portonMayor({pt,box,rod,plane},w,y,h){
+ const iron=0x343432,W=w/2-.133
+ box(0,y+h/2-.09,0,w,h+.14,.12,0x875233)
+ for(let i=0;i<11;i++){
+  const a=y-.054+(h+.054)*i/11,b=a+(h+.054)/11-.008
+  face([pt(-W,a,.065),pt(W,a,.065),pt(W,b,.065),pt(-W,b,.065)],
+   tint(0xc1804d,.94+.06*(i%3)),'wood',[a,0,a,1.3,b,1.3,b,0])
+ }
+ for(const s of [-1,1]){
+  const x=s*(w/2-.06)
+  box(x,y+h/2-.028,0,.286,h+.313,.324,0xfaf8ed)
+  box(x,y+h+.152,0,.341,.067,.38,0xe5ddcb)
+  box(s*W,y+h/2,.095,.082,h,.078,iron)
+  const a=y+h+.182
+  box(x,a+.062,0,.135,.112,.133,iron)
+  box(x,a+.25,0,.166,.231,.166,0xffefcf)
+  for(const d of [-1,1])for(const k of [-1,1]){
+   rod(x+d*.081,a+.11,k*.081,x+d*.112,a+.384,k*.112,.012,iron,4)
+  }
+  box(x,a+.381,0,.284,.037,.284,iron)
+  rod(x,a+.4,0,x,a+.521,0,.198,iron,4,.023)
+  rod(x,a+.52,0,x,a+.569,0,.018,iron)
+ }
+ lod(1)
+ const door=.49
+ for(const d of [-.395,.395])plane(door+d,y+.914,.07,.023,1.883,0x674331)
+ plane(door,y+1.863,.07,.812,.026,0x62402c)
+ box(door+.334,y+.894,.08,.037,.132,.029,0xbfb9a4)
+ rod(door+.334,y+.91,.109,door+.225,y+.91,.109,.017,0x56514b)
+ box(0,y+h-.035,.013,w,.066,.148,iron)
+ for(let i=1;i<25;i++){
+  const x=W*(i/12.5-1)
+  rod(x,y+h,0,x,y+h+.099,0,.014,iron,4,.003)
+ }
 }
 
 function garage(){
@@ -35,6 +119,7 @@ function garage(){
   box(a,-.08,.054,.31,.16,.19,0xf5ebd8)
  }
  box(w/2,-.33,.047,w,.66,.135,0xf5f0e2)
+ box(w/2,-.588,.23,w,.127,.37,0x904c35)
  box(w/2,-.68,.083,w,.07,.159,0x806b57)
  for(const a of [.26,w/2,w-.26])box(a,-2,.018,.052,2.65,.054,0x1e392c)
  box(w/2-.133,-1.95,.05,.22,.038,.092,iron)
@@ -85,29 +170,136 @@ function rails({at,height,knots,rim,len}){
   for(const s of knots)rail(point(s,-.075),point(s,1.02))
  }
 }
+function embocadura(sign){
+ const u=sign*5.7
+ // Eje horizontal de la fachada y salida hacia el exterior de cada boca.
+ const {box,rod,plane,pt:front}=frame(x0+co*u,0,z0+si*u,si*sign,-co*sign)
+ const base=road(u,0),spring=soffit(u,0)-.484
+ const R=prng(345+sign)
+ const piedra=()=>tint(0xdac6ae,.79+.23*R())
+ const metal=0x332f29
+ // Dovelas vistas de canto en el intradós, con la clave resaltada.
+ for(let i=1;i<arch.length;i++){
+  const key=i===(arch.length/2),h=key?.294:.253,d=key?.078:.054
+  const block=(v,top,depth)=>pt(u+sign*depth,soffit(u,v)+top*h,v*(1+top*.103))
+  const l=arch[i-1]+.003,r=arch[i]-.003
+  const a=block(l,0,d),b=block(r,0,d),c=block(r,1,d),e=block(l,1,d)
+  const color=piedra()
+  face([a,b,c,e],color,'old',[i*.28,0,i*.28+.26,0,i*.28+.28,.5,i*.28,.5])
+  face([a,b,block(r,0,0),block(l,0,0)],tint(color,.68))
+  face([e,c,block(r,1,0),block(l,1,0)],color)
+ }
+ for(const s of [-1,1]){
+  const x=s*(halfSpan+.235),foot=road(u,-sign*x),h=(spring-.011*sign*x-foot)/8
+  for(let i=0;i<8;i++){
+   const w=.43+.045*R()
+   box(s*(halfSpan+w/2),foot+h*(i+.5),.039,w,h-.005,.104,piedra(),true)
+  }
+  box(x,foot+.094,.04,.48,.188,.14,0x897561,true)
+  box(x,spring-.011*sign*x-.047,.049,.485,.089,.129,0xbfae96,true)
+  if(sign<0){
+   // Restos de pintura sobre las jambas junto al camino de la piscina.
+   for(let j=0;j<27;j++){
+    const a=x+R()*.33-.165,b=foot+.19+R()*.78
+    for(let i=0;i<5;i++){
+     const px=a+.103*(R()-.5),py=b+.111*(R()-.5),r=.008+.03*R()
+     const p=(dx,dy)=>front(px+r*dx,py+r*dy,.095+.001*i)
+     face([p(-1,R()-.95),p(.62,-.69),p(1,R()),p(-.6,.5+R())],tint(0x97a3ad,.76+.47*R()))
+    }
+   }
+  }
+ }
+ // Alimentación grapada y pequeño foco sobre la clave.
+ const wire=(x,y,a,b)=>rod(x,y,.111,a,b,.111,.014,metal,5)
+ const high=deck(u,0)+.03
+ wire(-halfSpan,spring,-2.14,spring)
+ wire(-2.14,spring,-2.14,high)
+ wire(-2.14,high,0,high)
+ const y=base+2.94
+ wire(0,high,0,y)
+ box(0,y,.095,.193,.105,.115,metal)
+ plane(0,y,.154,.15,.062,0xfff1cf)
+}
+
+// Remiendos de distinta piedra en la base de las aletas. Las hiladas
+// siguen las juntas de la textura, incluso cuando cambia la pendiente.
+function taludes(){
+ const R=prng(1832)
+ for(const s of [-1,1]){
+  const at=(u,h,d)=>pt(u,h,laneEdge(u,s)-s*d)
+  for(let j=0;j<4;j++)for(let i=0;i<10;i++){
+   const w=2.57/(4*1.05),a=Math.max(-10.92,-(10+i+(j%2)*.5)*w)
+   const b=Math.min(-6,-(9+i+(j%2)*.5)*w)
+   const h=20.47+j*2.13/8,H=h+2.13/8
+   if(b<=a||h>deck(a,laneEdge(a,s))||R()<(s<0?.19:.57)+j*.17)continue
+   const coords=[a/2.57*1.05,j/8,b/2.57*1.05,j/8,b/2.57*1.05,(j+1)/8,a/2.57*1.05,(j+1)/8]
+   face([at(a,h,.012),at(b,h,.012),at(b,H,.012),at(a,H,.012)],
+    tint(s<0?0xa5806d:0x988679,.73+.25*R()),'sillares',coords)
+  }
+  for(let i=0;i<105;i++){
+   const a=-10.64+4.4*R(),h=20.81+.14*R(),b=a+.03+.23*R()
+   const d=.016+.002*R()
+   face([at(a,h,d),at(b,h-.015,d),at(b,h+R()*.064,d),at(a+.022,h+.041,d)],
+    tint(s<0?0x9d6754:0xb39c66,.58+.36*R()))
+  }
+  // Piedras, matas y hierba corta sobre el terraplén entre los dos viales.
+  for(let i=0;i<195;i++){
+   const u=-11.31+5.23*R(),v=laneEdge(u,s)+s*(.39+4.73*R())
+   const y=deck(u,v)
+   if(i%7===0){
+    const [x,,z]=pt(u,0,v),r=.05+.13*R()
+    blob(x,y+.012,z,r,r*.79,r*1.22,tint(0xa49279,.66+.54*R()),0,.21,R)
+   }else{
+    const c=tint(i%3?0x788336:0x9a914f,.47+.69*R())
+    for(let k=0;k<11;k++){
+     const a=u+.23*(R()-.5),b=v+.22*(R()-.5),h=.06+.145*R()
+     const w=k%2?.014:-.014
+     face([pt(a-w,y-.073,b-.016),pt(a+w,y-.073,b+.016),pt(a-.056,y+h,b+R()*.19-.1)],shade(c,[.33,.53,1.32]))
+    }
+   }
+  }
+ }
+}
+
+function canalizacion(){
+ const {rod,box}=frame(x0,0,z0,co,si)
+ const v=-halfSpan+.036
+ for(const w of [v,0]){
+  const h=u=>soffit(u,w)-.063
+  rod(-5.7,h(-5.7),w,5.7,h(5.7),w,.015,0x453e39,6)
+  for(const u of [-4.25,-2,0,2,4.25]){
+   if(w===0&&Math.abs(u)===2){
+    box(u,h(u),w,.52,.082,.135,0x4c4946)
+    box(u,h(u)-.047,w,.46,.017,.106,0xede1b5)
+   }else box(u,h(u),w,.033,.052,.082,0x776b5a)
+  }
+ }
+}
 export function tunnelGeometry(){
  chunk(x0,z0,4)
  tunnelPanels(surface)
  // The thin railings are only visible close to the crossing.
  chunk(x0,z0)
  garage()
- const {rod}=frame(x0,0,z0,co,si)
+ canalizacion()
+ lod(1)
+ taludes()
+ const {rod,box}=frame(x0,0,z0,co,si)
  for(const sign of [-1,1]){
+  lod(0)
+  embocadura(sign)
   const u=sign*5.7
+  lod(4)
   for(let i=0;i<=6;i++){
    const v=-3.6+1.2*i,y=deck(u,v)
-   if(sign>0){
-    rod(u+.063,y-.06,v,u+.063,y+1.1,v,.063,0x778389,6)
-    for(const h of [.6,.97])rod(u-.044,y+h,v,u+.06,y+h,v,.032,0x60696e,6)
-    continue
-   }
-   rod(u,y-.04,v,u,y+1.03,v,.051,0x73797c,6)
-   if(i===6)break
-   for(const h of [.47,.64,.81,1.03]){
-    const t=u-sign*(h===.64?.07:.025)
-    rod(t,y+h,v,t,deck(u,v+1.2)+h,v+1.2,.041,steel,6)
-   }
+   // Apoyar los dos extremos en el arcén, fuera de la cornisa de la boca.
+   const end=i===0||i===6
+   if(end)box(u-sign*.063,y+.018,v,.31,.272,.332,0xb7afa4)
+   box(u-sign*.047,y+.697,v,.11,1.137,.096,0x778389)
+   box(u-sign*.087,y+.162,v,.24,.055,.188,0x67696a)
+   for(const h of [.63,1.05])rod(u-.13*sign,y+h,v,u+.065*sign,y+h,v,.031,0x60696e,6)
   }
  }
+ lod(0)
  for(const flight of stairways)rails(flight)
 }

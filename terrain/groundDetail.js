@@ -1,4 +1,4 @@
-import {houses,mapTrees,roads,prng} from '../world.js'
+import {builtPlots,mapTrees,roads,prng} from '../world.js'
 import {allFences} from '../shared/enclosures.js'
 import {fairBoundary} from '../shared/fairWall.js'
 import {kerb} from '../shared/mayor.js'
@@ -21,8 +21,7 @@ export function contact(g){
  g.save()
  g.globalCompositeOperation='destination-out'
  g.lineJoin=g.lineCap='round'
- for(const [i,{pts}] of houses.entries()){
-  if(i>=379&&i<=385)continue
+ for(const [,{pts}] of builtPlots){
   const loop=[...pts,pts[0]]
   stroke(g,loop,2.38,.13)
   stroke(g,loop,1.12,.22)

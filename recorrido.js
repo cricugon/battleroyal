@@ -124,7 +124,7 @@ function update(){
  by('coord').textContent=loc.replace(',',', ')+' · '+heading+'°'
  by('note').textContent=['ferial','casetas','toros'].includes(id)?
   'Esta zona se recreó con fotos del recinto y la vista aérea. Street View puede situarte en la carretera.':
-  ['paso','subida'].includes(id)?'Esta vista está a pie de calle. Street View puede situarte en la N-322, encima del túnel.':
+  current.underBridge||['paso','subida','puente','aletas'].includes(id)?'Esta vista está a pie de calle. Street View puede situarte en la N-322, encima del túnel.':
   missing.has(id)?'Sin imagen útil en la revisión. Para este punto se usó la ortofoto del IGN.':
   nearby.has(i)?'Street View puede mostrar una vía cercana. Comprueba el cruce en la vista aérea.':
   'Abre las dos vistas para comparar el entorno desde la misma orientación.'

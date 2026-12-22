@@ -9,5 +9,8 @@ export function viewpoint(id,side){
  const [,x,z,axis,lat,lng]=row
  const offset=side==='izq'?-57:side==='der'?57:0
  const heading=Math.round((axis+offset+360)*100)%36000/100
- return {x,z,lat,lng,heading,yaw:-heading*Math.PI/180}
+ // En el cruce hay dos pisos en las mismas X y Z. El tramo 74 y la
+ // vista interior empiezan bajo la bóveda sin pasar por las entradas.
+ const underBridge=id==='74-0'||id==='boveda'
+ return {x,z,lat,lng,heading,yaw:-heading*Math.PI/180,underBridge}
 }

@@ -1,4 +1,5 @@
 import fences from '../geo/fences.json'
+import {uv,pt} from './tunnelPlan.js'
 
 // Las dos hojas se apoyan a la misma cota, aunque el paseo interior baje.
 const [[x1,z1],[x2,z2]]=fences[260].pts
@@ -43,6 +44,15 @@ export function poolLaneY(x,z,y){
   const apron=blend(Math.min((6-Math.abs(u))/2.6,(4.5-v)/3.7,(v+3.4)/2.1))
   y+=(20.43-.066*v-y)*apron
  }
+ // Tablero sobre Mayor. El modelo de elevaciones suaviza el borde de
+ // la carretera y levanta el pie de las dos aletas del puente.
+ if(v>0&&v<16&&Math.abs(s)<16){
+  const [u,w]=uv(x,z)
+  const weight=blend(Math.min(-u/3,(15+u)/3,(15-Math.abs(w))/9))
+  const high=24.28+.027*w
+  const bank=high+(20.74-high)*clamp((-u-5.22)/5.94)
+  y+=weight*(bank-y)
+ }
  return y
 }
 
@@ -71,6 +81,13 @@ export const bank=[
  [-41.96,-1043.35],[-38.74,-1042.95],[-37.07,-1040.56],
  [-51.72,-1018.62],[-70.83,-991.59]
 ]
+// La hierba llega hasta las albardillas. El recorte de la calzada
+// inferior separa ambos lados del terraplén.
+export const abutmentGrass=[[-5.86,-9],[-5.86,7],[-8.75,11],[-12.68,9],
+ [-14.45,3.2],[-14,-5],[-11.8,-10]].map(([u,v])=>{
+ const [x,,z]=pt(u,0,v)
+ return [x,z]
+})
 export const poolPath=[[serviceGate.x,serviceGate.z],[-88.67,-1001],[-94.38,-1006.65],[-101.2,-1012.8],[-107.45,-1019.62]]
 
 // El seto remata la esquina, dejando a la vista la malla que llega a la

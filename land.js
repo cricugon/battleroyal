@@ -9,7 +9,7 @@ import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
-import {bank,meadow,poolPath} from './shared/poolLane.js'
+import {bank,abutmentGrass,meadow,poolPath} from './shared/poolLane.js'
 import {openPlot,concrete} from './shared/mayor.js'
 import {era,solarFragua} from './shared/calvario.js'
 import {explanada} from './shared/fuenteCorreos.js'
@@ -128,6 +128,7 @@ function parcels(g,w,h){
  path(openPlot);g.fillStyle=inks.grass;g.fill()
  path(meadow);g.fill()
  path(bank);g.fill()
+ path(abutmentGrass);g.fill()
  path(poolPath);g.lineWidth=1.98;g.strokeStyle=inks.concrete;g.stroke()
  path(apron);g.fillStyle='#000000';g.fill()
  path(roads[47].pts)

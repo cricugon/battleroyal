@@ -151,16 +151,22 @@ Las dos vistas parten de las coordenadas y los rumbos de las capturas de febrero
 
 Puedes comparar los encuadres en `/recorrido.html#explanada/frente` y `/recorrido.html#veracruz/frente`. Los cierres de Vera Cruz corresponden al frente de la calle que aparece en la foto.
 
-### El paso de la N-322 hacia la piscina
+### Del puente de la N-322 a Huertas por la calle Mayor
 
-En **Recorrer Robledo → Lugares destacados** puedes comparar cuatro vistas a ambos niveles. Las alturas de las tapias, los escalones de piedra y los anchos de los portones son aproximaciones a partir de las fotos de la calle.
+En Individual, abre el mapa con **M** y elige **20 · Puente de la N-322**. En Todos contra todos y Duelo por equipos, el 20 señala la entrada del lado de la piscina. El paso inferior se recorre a pie. Las dos escaleras junto a la salida de Mayor comunican con la carretera.
+
+Para seguir la subida, abre [Recorrer Robledo](/recorrido.html#puente/frente) y pulsa **Siguiente**. Las alturas de la bóveda y las tapias y el ancho de los portones se han estimado a partir de las fotos del [puente](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589659,-2.4508822&heading=151.15) y la [subida](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7588104,-2.4505702&heading=92.58). El trazado del solar se ha contrastado con la [ortofoto del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-2.45075,38.7585,-2.45000,38.75900&WIDTH=1305&HEIGHT=1110&FORMAT=image/jpeg).
 
 | Vista directa en individual | Qué se ve |
 |---|---|
 | `/individual.html?vista=travesia` | Esquina de la casa salmón, murete bajo y entrada de Travesía Carretera hacia Huertas |
 | `/individual.html?vista=tapias` | Tapia del huerto y vuelta del muro blanco junto a las escaleras |
-| `/individual.html?vista=paso` | Portón verde, zócalo de mampostería, bajante y paso bajo la carretera hacia la piscina |
-| `/individual.html?vista=subida` | Rampa de Calle Mayor entre el portón de madera y el garaje de la terraza |
+| [Puente](/individual.html?vista=puente) y [talud](/individual.html?vista=aletas) | Arco de piedra, muros en pendiente, restos de pintura y doble guardarraíl |
+| [Bóveda](/individual.html?vista=boveda) | Paso interior desde la piscina hacia el pueblo |
+| [Vuelta hacia la piscina](/individual.html?vista=paso) | Salida entre las escaleras y zócalo de mampostería |
+| [Subida](/individual.html?vista=subida) y [portón](/individual.html?vista=porton-mayor) | Garaje verde bajo la terraza, árbol podado y portón de madera entre faroles |
+| [Solar de Mayor](/individual.html?vista=chapa) | Dos tramos de chapa plegada con una pilastra central y una puerta en la tapia blanca |
+| [Mayor 2](/individual.html?vista=mayor2) y [curva de Huertas](/individual.html?vista=giro-huertas) | Fachadas verde y blanca, ventanas con rejas, aceras de cuadros y alumbrado |
 
 ### De la N-322 al parque de la piscina
 
@@ -196,7 +202,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 94 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 101 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

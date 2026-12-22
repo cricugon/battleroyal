@@ -176,7 +176,7 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
   let gap=Infinity,steer=0,traffic
   for(let n=-players.length;n<actors.length;n++){
     const b=n<0?players[-1-n]:actors[n]
-    if(a===b||b.dead)continue
+    if(a===b||b.dead||b.tunnel)continue
     const rx=b.x-x,rz=b.z-z,ds=rx*rx+rz*rz
     if(ds>144)continue
     const forward=rx*fx+rz*fz,across=rz*fx-rx*fz
@@ -297,7 +297,7 @@ export function moveActor(a,dt,players,actors,aimAtNode,blocked,restrict=true){
     // Check the swept ends when turning beside a vehicle or a player.
     for(let i=-players.length;i<actors.length;i++){
       const b=i<0?players[-1-i]:actors[i]
-      if(a===b||b.dead)continue
+      if(a===b||b.dead||b.tunnel)continue
       const dx=b.x-nx,dz=b.z-nz,ds=dx*dx+dz*dz
       if(ds>25||ds>=dist2(a,b))continue
       const along=Math.abs(dx*sin(heading)+dz*cos(heading))

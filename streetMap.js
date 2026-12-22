@@ -1,4 +1,4 @@
-import {houses,squares,grounds,roads,places,mapTrees} from './world.js'
+import {houses,builtPlots,squares,grounds,roads,places,mapTrees} from './world.js'
 import {footprint} from './shared/obra.js'
 import {cruz,plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {mapFences} from './shared/enclosures.js'
@@ -133,8 +133,8 @@ export function streetMap(g,x,z,size){
  if(near(...footprint[0]))path(g,footprint,'#958577','#343d43',.92)
  if(near(...esquina[0]))path(g,esquina,'#676e70','#343d43',.92)
  if(near(cruz.x,cruz.z))path(g,plinto,'#f5e4ce','#6e4533',.57)
- for(const [i,h] of houses.entries()){
-  if(i>=379&&i<=385||!near(...h.ctr))continue
+ for(const [i,h] of builtPlots){
+  if(!near(...h.ctr))continue
   path(g,h.pts,landmarks.has(i)?'#839899':'#676e70','#343d43',.92)
  }
 }

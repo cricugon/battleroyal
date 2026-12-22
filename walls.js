@@ -1,5 +1,8 @@
 import {allFences,halfWidth,vaultProfile} from './shared/enclosures.js'
 import {tapiasZapateros} from './zapaterosTapias.js'
+import {solarMayor} from './solarMayor.js'
+import {tapiaMayorBaja} from './mayorBaja.js'
+import {portonMayor} from './underpass.js'
 export {allFences}
 import {frame,face,tint,lod,chunk,addTex,grain,materials,blob} from './geometry.js'
 import {dist,meshHeight,barrier,prng} from './world.js'
@@ -146,6 +149,7 @@ function fence(a,b,q,seed){
  chunk((X+x)/2,(Z+z)/2,4)
  barrier(a,b,thick,vaultProfile(q))
  if(q.fragua)tapiaFragua(f,len,base)
+ if(q.portonMayor)return portonMayor(f,len,base(0),h)
  if(q.porche)return // La reja y las pilastras se dibujan junto al porche del 19.
  if(q.zapateros)return tapiasZapateros(q,f,len,base)
  if(q.iglesia)return portadasIglesia(f,len,base,h,c)
@@ -154,6 +158,8 @@ function fence(a,b,q,seed){
  if(q.lorca&&lorcaFence(q,f,len,base))return
  if(q.huertas&&(huertasEntradaFence(q,f,len,base)||huertasFence(q,f,len,base)))return
  if(q.welded)return buildingSite(f,len,base,h)
+ if(q.solarMayor)return solarMayor(q,f,len,base,b===q.pts.at(-1))
+ if(q.bajadaMayor)return tapiaMayorBaja(q,f,len,base)
  if(q.hiedra&&a===q.pts[0])return puertaChalet(f,len,base,h)
  if(k==='gate'){
   let floor=.5*(base(-len/2)+base(len/2))
@@ -163,7 +169,7 @@ function fence(a,b,q,seed){
   return
  }
  const backing=q.baseColor??(mesh||rail?(q.base==='brick'?0xb86c43:q.base==='white'?0xf1eddd:q.base==='stone'?0xbba889:0xc2b7a7):c)
- let skin=q.base==='brick'?'lightBrick':q.base==='white'?'plaster':q.base==='stone'||k==='stone'||k==='low'?'rock':q.blocks?'cinder':seed%4===0?'plaster':'old'
+ let skin=q.base==='brick'?'lightBrick':q.base==='white'||q.tapiaMayor?'plaster':q.base==='stone'||k==='stone'||k==='low'?'rock':q.blocks?'cinder':seed%4===0?'plaster':'old'
  let tile=skin==='lightBrick'?1.67:skin==='rock'?2.86:skin==='cinder'?1.66:3.34
  const count=q.lorca==='reja'?2:Math.ceil(len/(rail?2.36:mesh?2.871:1.648)),step=len/count
  if(q.hiedra)hiedraN322(f,len,base,q.hedge,q.pts.indexOf(a),R)
