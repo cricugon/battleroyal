@@ -597,7 +597,8 @@ export function grove(scene){
     if(!rec){rec={wood:batch(),leaf:batch(),detailed};byCell.set(k,rec)}
     if(detailed)solid(x,z,pruned||.15)
     const nearPool=dist(x,z,-133,-1031)<76
-    const type=plum?1:!street&&(nearPool||R()<.33)?2:0
+    const pinarBolea=x< -220&&x> -280&&z< -790&&z> -818
+    const type=plum?1:!street&&(nearPool||pinarBolea||R()<.33)?2:0
     lesserTree(rec,x,ground(x,z),z,r,type,street,detailed,R,pruned)
   }
   for(const [x,z,r,street,plum,pruned] of groveTrees){

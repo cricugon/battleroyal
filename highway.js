@@ -1,16 +1,11 @@
-import {ground,solid,blocked,meshHeight,barrier} from './world.js'
-import {beamProfile,guardrailSegments,highwayPoint,curveSigns,signPosts,speedLimit} from './shared/guardrail.js'
+import {ground,solid,meshHeight,barrier} from './world.js'
+import {beamProfile,guardrailSegments,highwayPoint,curveSigns,signPosts,speedLimit,entradaBolea,entradaRobledo,cartelBolea,hitosBolea} from './shared/guardrail.js'
 import {uv as tunnelUV} from './shared/tunnel.js'
 import {addTex,frame,face,chunk} from './geometry.js'
-function sign(x,z,dx,dz){
- const u=x+dz*4.86,v=z-dx*4.86
- if(blocked(u,v,.6))return
+function sign(u,v){
  chunk(u,v)
- const {box,rod,plane}=frame(u,ground(u,v),v,-dz,dx)
- for(let t of [-1,1]){
- rod(t*.728,-.24,0,t*.728,2.52,0,.042,0x899190)
- solid(u-t*dz*.728,v+t*dx*.728,.064)
- }
+ const {box,rod,plane}=frame(u,ground(u,v),v,.371,.929)
+ for(const t of [-.728,.728])rod(t,-.24,0,t,2.52,0,.042,0x899190)
  box(0,2.196,0,2.142,.759,.078,0xabb1ac)
  plane(0,2.196,.044,2.145,.761,0xfefdfa,'townSign')
 }
@@ -20,7 +15,7 @@ export function highway(){
  g.beginPath();g.roundRect(11,11,w-22,h-22,17);g.strokeStyle='#c2201f';g.lineWidth=16;g.stroke()
  g.textAlign='center';g.fillStyle='#222124';g.font='800 95px Barlow, sans-serif';g.fillText('ROBLEDO',256,122,432)
  })
- sign(-284.5,-817.49,.929,-.371)
+ sign(...entradaRobledo)
  for(const [x,z,r] of signPosts)solid(x,z,r)
  for(const [x,z] of curveSigns){
   chunk(x,z,4)
@@ -34,23 +29,45 @@ export function highway(){
    }
   }
  }
- speedSign()
+ speedSigns()
  markings()
  guardrails()
 }
 
-// La placa de 50 asoma sobre la bionda en la bajada de la piscina.
-function speedSign(){
- const [x,z]=speedLimit
- chunk(x,z,4)
- const {pt,box,rod}=frame(x,meshHeight(x,z),z,-.828,-.56)
- rod(0,-.18,0,0,2.075,0,.037,0x939c9e,8)
- for(const y of [1.73,2.04])box(0,y,.031,.31,.043,.039,0x707777)
+function speedSigns(){
  addTex('speed50',192,192,(g,w,h)=>{
   g.fillStyle='#be2721';g.fillRect(0,0,w,h)
   g.beginPath();g.arc(w/2,h/2,76,0,Math.PI*2);g.fillStyle='#fcfcf8';g.fill()
   g.textAlign='center';g.fillStyle='#212020';g.font='bold 98px Arial';g.fillText('50',96,131,129)
  })
+ speedSign(...speedLimit,-.828,-.56)
+ for(const p of entradaBolea)speedSign(...p,.368,.93)
+ for(const [x,z] of hitosBolea){
+  chunk(x,z)
+  const {box}=frame(x,meshHeight(x,z),z,.37,.929)
+  box(0,.39,0,.137,1.09,.088,0xf6f5eb)
+  box(0,.68,0,.143,.31,.094,0x262525)
+  box(0,.68,.054,.072,.134,.023,0xe9a332)
+ }
+ addTex('cartelBolea',360,294,(g,w,h)=>{
+  g.fillStyle='#efe6cb';g.fillRect(0,0,w,h)
+  g.lineWidth=7;g.strokeStyle=g.fillStyle='#5e493a';g.strokeRect(7,7,w-14,h-14)
+  g.textAlign='center';g.font='bold 23px Arial'
+  for(const [i,t] of ['Excmo. Ayuntamiento','de ROBLEDO','','PROHIBIDA','LA VENTA AMBULANTE','EN ESTA POBLACIÓN','EXCEPTO VIERNES'].entries())g.fillText(t,w/2,50+i*34)
+ })
+ const [x,z]=cartelBolea
+ chunk(x,z)
+ const {plane,box}=frame(x,meshHeight(x,z),z,.37,.929)
+ for(const u of [-.39,.39])box(u,.79,0,.051,1.86,.05,0x99978c)
+ box(0,1.36,.063,1.14,.93,.062,0xa9a798)
+ plane(0,1.36,.098,1.14,.93,0xffffff,'cartelBolea')
+}
+
+function speedSign(x,z,dx,dz){
+ chunk(x,z,4)
+ const {pt,box,rod}=frame(x,meshHeight(x,z),z,dx,dz)
+ rod(0,-.18,0,0,2.075,0,.037,0x939c9e,8)
+ for(const y of [1.73,2.04])box(0,y,.031,.31,.043,.039,0x707777)
  const edge=0xb9c0bf
  const at=(a,v)=>pt(.39*Math.cos(a),1.885+.39*Math.sin(a),v)
  const uv=a=>[.5+.5*Math.cos(a),.5+.5*Math.sin(a)]

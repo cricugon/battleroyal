@@ -931,3 +931,58 @@ test('El murete, la malla y el portón cierran el paso hasta su altura real',()=
   assert.ok(Math.abs(height-2.22)<.01)
  }
 })
+
+test('La Bolea desde Travesía Zapateros hasta la N-322 y el ramal de los adosados quedan transitables',()=>{
+ for(const i of [39,2]){
+  const {pts}=map.roads[i]
+  walk(pts)
+  // El centro del coche necesita el radio libre que comprueba driving.clear.
+  for(let j=1;j<pts.length;j++){
+   const [x,z]=pts[j-1],[X,Z]=pts[j],n=Math.ceil(Math.hypot(X-x,Z-z)/.25)
+   for(let k=0;k<=n;k++){
+    const u=x+(X-x)*k/n,v=z+(Z-z)*k/n
+    assert.ok(!map.blocked(u,v,1.02),'Paso estrecho en '+u+', '+v)
+   }
+  }
+ }
+})
+
+test('La Bolea · mallas, ribazos, verjas y tapias frenan el paso y solo la obra detiene los disparos',()=>{
+ // Aproximaciones independientes del trazado de los cierres, desde suelo libre.
+ for(const [x,z,dx,dz,bajo,alto] of [
+  [8,-720,0,-1,false,false],        // Nave de Travesía Zapateros
+  [-163,-779,0,1,true,false],       // Piedra seca junto a calle Nueva
+  [-198,-764,-1,0,true,false],      // Ladrillo y reja de los adosados
+  [-253,-792,0,-1,true,false],      // Zócalo de piedra bajo la tela del chalet
+  [-252,-766,-1,0,true,true],       // Tapia de bloques al final de las eras
+  [-264,-815,0,-1,false,false]      // Malla del pinar junto a la N-322
+ ]){
+  const p={x,z},hit=h=>map.rayLimit(x,map.ground(x,z)+h,z,dx,0,dz,3)<3
+  assert.ok(map.canMove(p,x,z))
+  map.moveStep(p,3*dx,3*dz)
+  const avance=(p.x-x)*dx+(p.z-z)*dz
+  assert.ok(avance>.3&&avance<2.7,'Cierre en '+x+', '+z)
+  assert.equal(hit(.28),bajo)
+  assert.equal(hit(1.47),alto)
+  assert.equal(hit(2.85),false)
+ }
+})
+
+test('La Bolea · las dos cocheras de piedra y el chalet del pinar tienen cubiertas sólidas',()=>{
+ for(const [x,z,y] of [[-187.9,-789,47.72],[-185.4,-789,46.34],[-182.85,-789,47.72],
+                         [-234.35,-801.4,45.55],[-234,-799,44.82],[-234,-804,44.70]]){
+  assert.ok(!map.canMove({},x,z))
+  const techo=55-map.rayLimit(x,55,z,0,-1,0,18)
+  assert.ok(Math.abs(techo-y)<.05,'Altura de cubierta en '+x+', '+z)
+ }
+})
+
+test('La Bolea · la tapia alta de la era conserva los dos huecos sin invadir Milagros',()=>{
+ for(const x of [-171.5,-162.3]){
+  const y=map.ground(x,-740.6)
+  const tiro=(u,h)=>map.rayLimit(u,y+h,-742,0,0,1,3)
+  assert.ok(tiro(x,1)<1.5&&tiro(x,3.2)<1.5)
+  assert.equal(tiro(x,2.4),3)
+  assert.ok(tiro(x-1,2.4)<1.5&&tiro(x+1,2.4)<1.5)
+ }
+})

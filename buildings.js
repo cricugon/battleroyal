@@ -28,6 +28,8 @@ import {tejasZapateros} from './rejaZapateros.js'
 import {tapiaMayor} from './tapiaMayor.js'
 import {solarPlaceta} from './shared/mayor.js'
 import {casaRosaMayor} from './casaRosaMayor.js'
+import {fachadasBolea} from './boleaCasas.js'
+import {fachadasSalida} from './boleaSalida.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal,skipFinish} from './exteriors.js'
 import {hedge} from './foliage.js'
@@ -306,6 +308,23 @@ function series(house,edge,L,H,f,wood,trim,paint,levels){
  }
  return false
 }
+// Tiradas de forma y acabado de los frentes sustituidos en la Bolea.
+// Mantener la secuencia de las demás fachadas y chimeneas del pueblo.
+const sorteosBolea={
+ 82:{0:[48,59],1:[32,48]},
+ 83:{0:[33,85],7:[19,32]},
+ 85:{0:[129,170],1:[49,62],2:[138,171],3:[49,62]},
+ 89:{0:[29,79],1:[0,4],2:[8,12]},
+ 90:{1:[37,42]},
+ 92:{2:[43,42],3:[27,30]},
+ 264:{0:[16,40],1:[23,41]},
+ 265:{0:[25,74],1:[1,54]},
+ 266:{9:[16,41]},
+ 267:{1:[18,51],2:[25,60]},
+ 268:{3:[9,26]},
+ 270:{2:[18,40],3:[8,26],7:[9,21]},
+ 388:{0:[21,69],1:[18,46],2:[11,23],3:[0,6],4:[8,12],5:[0,6],6:[19,45]},
+}
 export function buildings(scene){
  specialSigns()
  const plaques=streetPlaques()
@@ -324,6 +343,7 @@ export function buildings(scene){
  if(i===28){for(let j=0;j<34;j++)rand();skipFinish(74);continue}
  // Solar entre la chapa y los corrales de Mayor, sin cambiar las casas siguientes.
  if(i===60){for(let j=0;j<162;j++)rand();skipFinish(187);continue}
+ if(i===389){for(let j=0;j<13;j++)rand();skipFinish(5);continue} // Nave de la Bolea.
  if(i===solarPlaceta){
   tapiaMayor(pts)
   // Conservar los sorteos que consumía la vivienda, incluida la chimenea.
@@ -339,7 +359,8 @@ export function buildings(scene){
  let base=hc?ground(-42.1,-895.61):e.base,top=hc?base+7.04:e.eave
  const fl=clamp((top-base)/levels,2.585,3.523)
  const {walls,tiles,gables}=houseShell(i,h,top,e.peak)
- if(hc)tile=0xbb704c
+ if(hc||[82,83,85,92,264,265,267].includes(i))tile=0xbb704c
+ if(i===388)tile=0xd9cbb0
  if(i===34){tile=0xceaf8f;paint=0xfffdf7;wall='plaster'}
  if(i===157)tile=0xbc7652
  if(i===179)tile=0xad6154
@@ -360,6 +381,12 @@ export function buildings(scene){
  if(len<.1)continue
  let a=ground(x,z),b=ground(X,Z),y=hc?base:(a+b)*.5
  const f=frame((x+X)/2,y,(z+Z)/2,dx,dz),{plane:p,box,pt}=f,H=wallTop-y,L=len*.5
+ if(fachadasBolea(i,j,f,L,H,a-y,b-y,tile)||fachadasSalida(i,j,f,L,H,a-y,b-y,tile)){
+  const [formas,acabados]=sorteosBolea[i][j]
+  for(let n=0;n<formas;n++)rand()
+  skipFinish(acabados)
+  continue
+ }
  if(part==='party'){
   partyFront(i,j,f,L,H,a-y,b-y)
   continue
@@ -479,12 +506,12 @@ export function buildings(scene){
  else if(i===206)tejasCorreos(tiles)
  else for(let tri of tiles){
  if(i===26&&tri===tiles.at(-1))face(tri,0xd6ac91,'rock',tri.flatMap(([x,y,z])=>[(x*.89-z*.46)/2.86,y/2.86]))
- else face(tri,i===21?0xcbbba1:tile,i===179?'sheetMetal':ind||i===21?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
+ else face(tri,i===21?0xcbbba1:tile,i===179?'sheetMetal':ind||i===21||i===388?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
  }
  lod(0)
  if(!hc&&rand()<.74&&area>40){
  // En Correos la chimenea forma parte de la cubierta y tiene colisión.
- if(i===206){rand();continue}
+ if(i===206||i===388||i===85){rand();continue}
  let f=frame(ctr[0],top,ctr[1]);f.box(0,1,0,.515,1.83,.56,paint)
  f.box(0,1.927,0,.563,.139,.596,tile);f.box(0,2.055,0,.403,.175,.42,iron);f.box(0,2.17,0,.685,.102,.74,tile)
  if(rand()<.53){f.rod(1,0,0,1,3.26,0,.022,iron);for(let k=0;k<4;k++)f.rod(.48,2.9,k*.201-.29,1.53,2.9,k*.201-.29,.016,iron)

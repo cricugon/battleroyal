@@ -28,6 +28,9 @@ import {parqueCorreos} from './parqueCorreos.js'
 import {tunnelGeometry} from './underpass.js';
 import {dist,blocked,ground,solid,roads,plazaTrees,rand} from './world.js'
 import streetLamps from './geo/streetLamps.json'
+import {inicioBolea} from './boleaInicio.js'
+import {salidaBolea} from './boleaSalida.js'
+import {centroBolea,posteBolea} from './bolea.js'
 import {face,chunk,frame,tube,flush,lod,blob,tint} from './geometry.js'
 import {lamp} from './buildings.js'
 const metal=0x304045,wood=0x985032;
@@ -61,6 +64,9 @@ export function scenery(scene){
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
  calistenia();parquePiscina(scene,bench)
  calvario()
+ inicioBolea()
+ centroBolea()
+ salidaBolea()
  // The road lamps are fixed so an edit to a house cannot move a pole
  // or leave a stale collision on the server.
  // El tendido sale de la esquina de la casa del 15.
@@ -68,6 +74,7 @@ export function scenery(scene){
  for(const [x,z,kind,dx,dz] of streetLamps){
   chunk(x,z)
   if(kind==='poste')lorcaLamp(x,z)
+  else if(kind==='bolea')posteBolea(x,z,dx,dz)
   else if(kind==='travesia')travesiaLamp(x,z)
   else if(kind==='posteMayor')posteMayor(x,z)
   else if(kind==='fragua')farolaZapateros(x,z,dx,dz)
@@ -104,7 +111,7 @@ export function scenery(scene){
     const count=rand()<.5?1:2
     // En estas calles el tendido sigue la línea de postes y fachadas.
     const fragua=r.name==='Calle de la Fragua'&&b> -850
-    if(r.name!=='Calle Zapateros'&&!fragua&&!(b> -779&&a>113&&a<173))overhead(...A,...B,4.29,count)
+    if(r.name!=='Calle Zapateros'&&r!==roads[39]&&!fragua&&!(b> -779&&a>113&&a<173))overhead(...A,...B,4.29,count)
     wire=0
    }
  }

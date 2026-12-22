@@ -38,8 +38,17 @@ const runs=[
 // a la casa del balcón y el arcén de la biblioteca quedan despejados.
 export const curveSigns=[-295,-262].map(s=>highwayPoint(s,-6.43))
 export const speedLimit=highwayPoint(-37,5.92)
+// A la entrada desde Jaén hay una señal en cada arcén, pasada la Bolea.
+export const entradaBolea=[[-282.84,-823.76],[-278.83,-813.71]]
+export const entradaRobledo=[-260.56,-821.27]
+export const cartelBolea=[-295.74,-806.72]
+export const hitosBolea=[[-306.17,-803.01],[-301.55,-805.18],[-285.15,-811.48],[-297.02,-817.71],[-312.45,-811.19]]
 export const signPosts=curveSigns.flatMap(([x,z])=>[-.78,.78].map(t=>[x+t,z,.058,1.97,.047]))
 signPosts.push([...speedLimit,.056,2.1,.04])
+for(const p of entradaBolea)signPosts.push([...p,.056,2.1,.04])
+for(const t of [-.728,.728])signPosts.push([entradaRobledo[0]+t*.371,entradaRobledo[1]+t*.929,.064,2.52,.042])
+for(const p of hitosBolea)signPosts.push([...p,.069,.94])
+for(const t of [-.39,.39])signPosts.push([cartelBolea[0]+t*.37,cartelBolea[1]+t*.929,.05,1.67])
 export function* guardrailSegments(){
  for(const [a,b,d,bridge,endHeight] of runs){
   const count=Math.ceil((b-a)/3.8)

@@ -5,6 +5,8 @@ import {esquina} from './calvario.js'
 import {roofShell} from './tejadoZapateros.js'
 import {correosShell} from './tejadosCorreos.js'
 import {solarPlaceta,tapiasPlaceta} from './mayor.js'
+import {naveBolea} from './boleaInicio.js'
+import {adosadosBolea} from './boleaSalida.js'
 
 // Mayor, frente a la explanada de Zapateros. Los hastiales encalados
 // sobresalen de las cubiertas. Las alturas son cotas del mundo, estimadas
@@ -39,11 +41,17 @@ function partyWalls(i,walls,top){
 
 // Wall heights and tiled surfaces are shared by the renderer and rayLimit.
 export function houseShell(i,{pts,roof},top,peak){
+ if(i===389)return naveBolea(pts)
+ if(i===85)return adosadosBolea(pts)
  if(i===solarPlaceta)return {walls:tapiasPlaceta(pts),tiles:[]}
  if(i===206)return correosShell
  const rise=i===13?1:(peak-top)/Math.max(.001,...roof.flatMap(t=>t.map(p=>p[2])))
  const lift=([x,z,h])=>[x,top+h*rise,z]
  const walls=pts.map((a,j)=>[a,pts[(j+1)%pts.length],top])
+ if(i===388){
+  const p=pts.map(([x,z])=>[x,top,z])
+  return {walls,tiles:p.slice(2).map((v,j)=>[p[0],p[j+1],v])}
+ }
  if(i===224)return roofShell(walls)
  if(i===328)return tejadoFragua(pts,walls,top,peak)
  if(i===326){

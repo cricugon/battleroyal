@@ -73,7 +73,10 @@ class Batch{
  let g=new T.BufferGeometry();
  for(let [key,a,n] of [['position',this.pos,3],['uv',this.uv,2],['color',this.col,3]])g.setAttribute(key,new T.Float32BufferAttribute(a,n))
  g.setIndex(this.idx);g.computeVertexNormals();g.computeBoundingSphere()
- let m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m
+ let m=new T.Mesh(g,mat)
+ // La sombra opaca de la tela metálica ocultaría el suelo a través de la malla.
+ m.castShadow=mat!==materials.wireMesh&&mat!==materials.siteMesh
+ m.receiveShadow=true;return m
  }
 }
 const sets=new Map()

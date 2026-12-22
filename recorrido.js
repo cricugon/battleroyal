@@ -1,6 +1,9 @@
 import {locations,viewpoint} from './shared/views.js'
 import {municipalStreets} from './streetNames.js'
 import {mapFences} from './shared/enclosures.js'
+import {prado,cocheras,terraza} from './shared/bolea.js'
+import {mallaNave} from './shared/boleaInicio.js'
+import {arbolesSalida,chaletBolea} from './shared/boleaSalida.js'
 import {footprint} from './shared/obra.js'
 import {plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {apron,canopy,eye,eyeRadius,laneWall} from './shared/fair.js'
@@ -21,10 +24,10 @@ import walks from './geo/sidewalks.json'
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,outlines=OUTLINES,solar=outlines[solarPlaceta]
-const houses=[...outlines.filter(p=>p&&p!==solar),footprint,esquina]
+const houses=[...outlines.filter(p=>p&&p!==solar),footprint,esquina,cocheras,terraza,chaletBolea.pts]
 const {gardenOutline,lawns,trees:churchTrees}=gardenLayout(houses[12])
 const boundaries=mapFences(roads)
-const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees]
+const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees,...arbolesSalida]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))
 const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
 const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])
@@ -71,6 +74,8 @@ function draw(){
  }
  path(era,'#d7c09a')
  path(solarFragua,'#b3b786')
+ path(prado,'#b3b786')
+ path(mallaNave,'#d7c09a')
  for(const r of roads)path(r.pts,r.type==='trunk'?'#cfa973':'#fffdf3',r.type==='trunk'?9:r.type==='track'?3:5.7)
  path(plinto,'#b86745')
  g.fillStyle='#ddc09a';g.beginPath();g.arc(-164,-965.08,14.65,0,Math.PI*2);g.fill()

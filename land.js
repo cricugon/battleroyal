@@ -12,6 +12,9 @@ import {apron} from './shared/fair.js'
 import {at as n322,sections as barWalk} from './shared/barWalk.js'
 import {bank,abutmentGrass,junction,meadow,poolPath} from './shared/poolLane.js'
 import {openPlot,concrete,solarPlaceta} from './shared/mayor.js'
+import {prado} from './shared/bolea.js'
+import {accesoNave,mallaNave} from './shared/boleaInicio.js'
+import {fondoPinar} from './shared/boleaSalida.js'
 import {era,solarFragua} from './shared/calvario.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
@@ -126,6 +129,34 @@ function parcels(g,w,h){
   g.stroke()
  }
  streetSurfaces(g,'#000000',inks.gravel)
+ // Calle de la Bolea. La franja asfaltada, sin aceras en las eras, se
+ // ensancha ante el primer porche. Los dos accesos conservan su firme claro.
+ const bolea=roads[39].pts
+ path(prado);g.fillStyle=inks.grass;g.fill()
+ path([[20,-716.55],[15,-689],[-93,-713],[-90,-739],[-86,-740],[-64.78,-731.38],
+  [-39,-724],[-15.34,-716.98],[12.17,-717.45]]);g.fill()
+ path([[-86,-740],[-82,-755],[-25,-759],[22,-745],[29.5,-731],[33.5,-724],...bolea.slice(1,5)]);g.fill()
+ path(mallaNave);g.fillStyle=inks.dirt;g.fill()
+ path(bolea.slice(1,5));g.lineWidth=4.14;g.strokeStyle=inks.dirt;g.stroke()
+ path([...bolea.slice(1,5),[-85.35,-740.22]]);g.lineWidth=3.35;g.strokeStyle='#000';g.stroke()
+ path(accesoNave);g.fillStyle=inks.concrete;g.fill()
+ path([[-103.55,-757.59],[-87.77,-751.51],[-86.59,-748.01],[-91,-743.76],[-105.3,-750.34]])
+ g.fillStyle='#000';g.fill()
+ path([[-103.55,-757.59],[-87.77,-751.51],[-86.6,-748.24],[-93.65,-744.93],[-102,-749.87]]);g.fillStyle=inks.concrete;g.fill()
+ path(roads[2].pts.slice(0,2).concat([[-180.31,-738.36]]));g.strokeStyle=inks.concrete;g.lineWidth=5.96;g.stroke()
+ path([...fondoPinar,[-217.6,-784.03],[-239.48,-790.15],[-261.82,-796.36],[-274.09,-803.75]])
+ g.fillStyle=inks.dirt;g.fill()
+ path([[-315,-797.65],[-294.65,-806.1],[-290.45,-808.16],[-284.37,-811.87],
+  [-277.97,-800.33],[-266.8,-789.53],[-266,-783],[-287.8,-785.46],[-307,-791]])
+ g.fillStyle=inks.grass;g.fill()
+ path([[-281.66,-810.36],[-275,-801.35],[-260.72,-794.82],[-239.48,-789.24],[-236,-787.7],[-235.91,-789.11],[-261.82,-796.36],[-274.09,-803.75]])
+ g.fillStyle=inks.dirt;g.fill()
+ path(bolea.slice(-5));g.strokeStyle='#000';g.lineWidth=4.21;g.stroke()
+ path([[-308,-801.44],[-291.25,-808.47],[-287.56,-808.12],[-287.07,-811.12],[-292,-808.82],[-308.6,-802.13]])
+ g.fillStyle=inks.gravel;g.fill()
+ path([[-287.51,-810.91],[-279.75,-802.43]]);g.strokeStyle=inks.concrete;g.lineWidth=4.55;g.stroke()
+ path([[-321.35,-801.92],[-291.05,-814.78],[-238.12,-835.72]])
+ g.strokeStyle='#000';g.lineWidth=8.41;g.stroke()
  path(shoulder);g.fillStyle='#000';g.fill()
  for(const pts of [parkOutline,barracksGarden,parkMeadow]){path(pts);g.fillStyle=inks.grass;g.fill()}
  path(mayorCorreos);g.fillStyle='#000';g.fill()

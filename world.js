@@ -14,6 +14,8 @@ import {gardenTrees,counterOutline} from './shared/tunnelPlan.js'
 import {drum,drumX,drumZ} from './shared/balconZapateros.js'
 import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
+import {cocheras,terraza,cierresBolea,deposito} from './shared/bolea.js'
+import {arbolesSalida,chaletBolea} from './shared/boleaSalida.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
 import {cruz,era,esquina,solarFragua} from './shared/calvario.js'
@@ -92,11 +94,13 @@ export function solidFootprint(pts){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
-for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutline])solidFootprint(pts)
+for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutline,cocheras,terraza,chaletBolea.pts])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
 barrier(...buttress)
+solid(...deposito)
+for(const [x,z,X,Z,,r,height] of cierresBolea)barrier([x,z],[X,Z],r,{height,spacing:1.26,post:0})
 export const nearbyObstacles=(x,z)=>buckets.get(cell(x)*1e4+cell(z))
 export function blocked(x,z,r=.32,onlyHouses=false,ignore,feet){
  if(!onlyHouses&&nearSite(x,z)&&siteBlocked(x,z,r,feet??ground(x,z)))return true
@@ -125,7 +129,7 @@ const trunks={
  355:[-217.92,-1064.95],369:[-220.24,-1072.82],447:[-244.52,-1103.29],
  114:estancoTree,
  132:[-130.58,-996.38],140:[-141.6,-997.06],168:[-155.78,-997.65],
- 217:[-206,-839.2],275:[-216.44,-778.16],281:[97.6,-670.02],285:[107.6,-673.26],
+ 217:[-206,-839.2],275:[-216.44,-776.16],281:[97.6,-670.02],285:[107.6,-673.26],
  218:[168.53,-758.5,2.24] // Fondo del solar, fuera del acceso desde la Fragua.
 }
 for(let i=13;i<trees.length;i++){
@@ -173,7 +177,8 @@ groveTrees.push(
  [77.76,-1171.52,4.2,true,false],
  [64.75,-1137.19,3.95,true,false],[68.5,-1147.72,2.4,true,false],
  [...pollard,1.67,true,false,.133],
- ...poolTrees,...shadeTrees,workout.tree,...viverosTrees
+ ...poolTrees,...shadeTrees,workout.tree,...viverosTrees,...arbolesSalida,
+ [-139.66,-781.88,1.63,true],[-194.08,-777.93,1.46,true]
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])

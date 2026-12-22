@@ -2,6 +2,9 @@ import {houses,builtPlots,squares,grounds,roads,places,mapTrees} from './world.j
 import {footprint} from './shared/obra.js'
 import {cruz,plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {mapFences} from './shared/enclosures.js'
+import {prado,cocheras,terraza} from './shared/bolea.js'
+import {mallaNave} from './shared/boleaInicio.js'
+import {chaletBolea} from './shared/boleaSalida.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
 import {openPlot,concrete,kerb,solarPlaceta} from './shared/mayor.js'
@@ -70,6 +73,8 @@ export function streetMap(g,x,z,size){
  for(const q of lots)if(near(...q.pts[0]))path(g,q.pts,fills[q.type])
  if(near(cruz.x,cruz.z))path(g,era,'#ae906b')
  if(near(...solarFragua[0]))path(g,solarFragua,'#86855f')
+ if(near(...prado[0]))path(g,prado,'#86855f')
+ if(near(...mallaNave[0]))path(g,mallaNave,'#907c61')
  // Continue the lanes beyond the limits of the municipal survey.
  for(const r of roads){
   const dirt=r.type==='track'
@@ -131,7 +136,7 @@ export function streetMap(g,x,z,size){
  }
  for(const [a,b,r] of mapTrees)if(near(a,b))dot(g,a,b,r*1.12,'#517461')
  if(near(...footprint[0]))path(g,footprint,'#958577','#343d43',.92)
- if(near(...esquina[0]))path(g,esquina,'#676e70','#343d43',.92)
+ for(const pts of [esquina,cocheras,terraza,chaletBolea.pts])if(near(...pts[0]))path(g,pts,'#676e70','#343d43',.92)
  if(near(cruz.x,cruz.z))path(g,plinto,'#f5e4ce','#6e4533',.57)
  for(const [i,h] of builtPlots){
   if(!near(...h.ctr))continue

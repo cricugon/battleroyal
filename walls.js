@@ -12,7 +12,7 @@ import {veraCruzGate} from './veraCruz.js'
 import {lorcaFence} from './lorca.js'
 import {puertaChalet,hiedraN322} from './arboledaN322.js'
 import {huertasEntradaFence} from './huertasEntrada.js'
-import {huertasFence} from './huertas.js'
+import {huertasFence,concretePanels} from './huertas.js'
 import {correosFence} from './correos.js'
 import {portadasIglesia} from './calleIglesia.js'
 import {tapiaFragua} from './fraguaAlta.js'
@@ -148,6 +148,7 @@ function fence(a,b,q,seed){
  if(q.veraCruz)return veraCruzGate(f,len,base,h,c)
  if(q.lorca&&lorcaFence(q,f,len,base))return
  if(q.huertas&&(huertasEntradaFence(q,f,len,base)||huertasFence(q,f,len,base)))return
+ if(q.blocks&&q.opening)return concretePanels(q,f,len,base)
  if(q.welded)return buildingSite(f,len,base,h)
  if(q.solarMayor)return solarMayor(q,f,len,base,b===q.pts.at(-1))
  if(q.bajadaMayor)return tapiaMayorBaja(q,f,len,base)

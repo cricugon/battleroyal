@@ -7,6 +7,9 @@ import {vallaPorche} from './porcheZapateros.js'
 import {poolFences} from './poolLane.js'
 import {gate,fence} from './calvario.js'
 import {gateA,gateB} from './barWalk.js'
+import {eras} from './bolea.js'
+import {mallaNave,ribazos} from './boleaInicio.js'
+import {frenteAdosados,vueltaAdosados,bloquesSalida,fondoPinar} from './boleaSalida.js'
 
 // Both the rendered walls and the server use the same surveyed spans.
 const extra=[
@@ -51,7 +54,10 @@ export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche,...po
 export function mapFences(roads){
  const {pts,back}=garageFront
  return [...allFences,...patioFences,...townWalls(roads),{pts:[pts[0],...back,pts[1]],type:'wall'},
-  {pts:gate,type:'gate'},{pts:fence,type:'wall'}]
+  {pts:gate,type:'gate'},{pts:fence,type:'wall'},
+  {pts:mallaNave,type:'mesh'},{pts:fondoPinar,type:'mesh'},
+  ...[...ribazos,...eras].map(([,,pts])=>({pts,type:'low'})),
+  ...[frenteAdosados,vueltaAdosados,bloquesSalida].map(pts=>({pts,type:'wall'}))]
 }
 export function halfWidth(q){
  return q.type==='stone'||q.type==='low'?.145:.105
@@ -81,7 +87,8 @@ export function* cubillicoSegments(walls){
 }
 export function* fenceSegments(){
  for(const q of allFences){
-  for(let i=1;i<q.pts.length;i++)yield [...q.pts[i-1],...q.pts[i],halfWidth(q),q.height,vaultProfile(q),q.opening]
+  const h=q.permeable?q.baseHeight:q.height
+  for(let i=1;i<q.pts.length;i++)yield [...q.pts[i-1],...q.pts[i],halfWidth(q),h,vaultProfile(q),q.opening]
  }
 }
 

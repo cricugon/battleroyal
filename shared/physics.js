@@ -1,6 +1,8 @@
 import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,builtPlots,groveTrees,dist} from '../world.js'
 import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {containerSolids} from './containers.js'
+import {alero,cocheras,terraza,faldonesGaraje,cierresBolea,deposito} from './bolea.js'
+import {chaletBolea} from './boleaSalida.js'
 import {guardrailSegments,signPosts} from './guardrail.js'
 import {forecourtSteps} from './forecourt.js'
 import {fairWallObstacles} from './fairWall.js'
@@ -165,7 +167,7 @@ export function installObstacles({movement=true}={}){
   const solid=movement?registerSolid:ignore,barrier=movement?registerBarrier:ignore
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
-  const lampHeight={huertas:6.51,poste:6.79,posteMayor:6.79,zapateros:5.72,fragua:5.72,travesia:6.22}
+  const lampHeight={huertas:6.51,poste:6.79,posteMayor:6.79,zapateros:5.72,fragua:5.72,travesia:6.22,bolea:6.13}
   const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,lampHeight[kind]??3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
@@ -186,6 +188,20 @@ export function installObstacles({movement=true}={}){
     barrier([x,z],[X,Z],r,vault)
     if(h!==0)wall(x,z,X,Z,r,h,opening)
   }
+  // La malla detiene al jugador en world.js, pero deja pasar los tiros.
+  for(const [x,z,X,Z,h,r] of cierresBolea)if(h)wall(x,z,X,Z,r,h)
+  {
+    const [x,z,r]=deposito
+    index({stamp:0,x,z,r,top:meshHeight(x,z)+.82},x-r,z-r,x+r,z+r)
+  }
+  for(const [pts,top] of [[cocheras,alero],[terraza,49.95],[chaletBolea.pts,chaletBolea.alto]]){
+    for(let i=0;i<pts.length;i++)panel(...pts[i],...pts[(i+1)%pts.length],top,top)
+  }
+  const cara=pts=>(pts.length===3?tri:quad)(...pts.flat())
+  faldonesGaraje(cara)
+  for(const p of [...chaletBolea.tiles,...chaletBolea.gables])cara(p)
+  cara(terraza.slice(0,4).map(([x,z])=>[x,49.95,z]))
+  cara([terraza[0],...terraza.slice(3)].map(([x,z])=>[x,49.95,z]))
   quad(...stopRoof(meshHeight(...stop)).flat())
   stopBuildings(points=>quad(...points.flat()))
   for(const panel of cubiertaPorche())quad(...panel.flat())

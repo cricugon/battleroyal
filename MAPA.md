@@ -157,6 +157,10 @@ Las dos vistas parten de las coordenadas y los rumbos de las capturas de febrero
 | [Explanada de Mayor y Zapateros](/individual.html?vista=explanada) | Desde Mayor 11 se puede cruzar el patio de hormigón, pasar el bordillo junto a los dos árboles jóvenes y salir a Zapateros por el solar. |
 | [Esquina de Zapateros](/individual.html?vista=zapateros) | La portada verde queda junto a la casa crema con una terraza que se abre a las dos calles. |
 | [Tapia de Mayor](/individual.html?vista=tapia-mayor) | Mirando hacia la plaza, la casa rosa queda a la izquierda de Zapateros. A la derecha, la tapia del solar dobla la esquina y tiene una puerta de madera en Mayor. |
+| [La Bolea desde Travesía Zapateros](/individual.html?vista=bolea-cruce) | Sigue las farolas junto al cercado de la nave verde hasta el [porche de ladrillo](/individual.html?vista=bolea-porche). |
+| [Curva de la Bolea](/individual.html?vista=bolea-giro) | Tras la casa de los dos balcones y el emparrado se llega al número 16 y a las [cocheras de piedra](/individual.html?vista=bolea-cocheras). |
+| [Eras de la Bolea](/individual.html?vista=bolea-eras) | Los ribazos dejan pasos entre bancales. Al otro lado de las eras sube la calle de los [adosados](/individual.html?vista=bolea-adosados). |
+| [Bajada a la N-322](/individual.html?vista=bolea-bajada) | Las tapias de piedra y ladrillo quedan a la izquierda y el pinar a la derecha. Se puede [mirar la subida desde la carretera](/individual.html?vista=bolea-n322). |
 | [Reja de Zapateros 9](/individual.html?vista=reja) | Acércate de frente a la ventana junto a la puerta gris y salta para trepar al tejado. Desde uno de los dos aleros, mira hacia la calle y salta para bajar. |
 | [Balcón de Zapateros 13](/individual.html?vista=bidon) | Salta al bidón azul y vuelve a saltar para subir al balcón. Sigue la barandilla hasta el extremo del solar para ver la placeta y disparar hacia la entrada de Huertas. Para bajar, mira hacia Zapateros y salta. |
 | [Zapateros 15](/individual.html?vista=zapateros15) | Frente a la cochera con zócalo salmón se ven el portón alto de chapa y la casa de ventanas tapiadas. |

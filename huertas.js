@@ -87,12 +87,16 @@ export function huertasFront(i,j,f,L,H,a,b,tile){
 }
 
 // La ventana y el acceso de la obra son huecos reales, también vistos desde el solar.
-function concretePanels(q,{box,plane,rod},len,base){
+export function concretePanels(q,{box,plane,rod},len,base){
  const L=len/2,h=q.height,y=base(0)
  const spans=q.opening?windowSpans(len,h,q.opening):[[0,len,-.55,h]]
  for(const [a,b,low,top] of spans){
   const u=(a+b)*.5-L,w=b-a
   box(u,y+(low+top)*.5,0,w,top-low,.21,0xc5bdb0)
+  if(q.blocks){
+   for(const s of [-1,1])plane(u,y+(low+top)*.5,s*.106,w,top-low,q.color,'cinder',1.72)
+   continue
+  }
   for(let t=low;t<top-.001;){
    const end=Math.min(top,(Math.floor((t+.01)/1.04)+1)*1.04)
    for(const s of [-1,1]){
@@ -101,6 +105,10 @@ function concretePanels(q,{box,plane,rod},len,base){
    }
    t=end
   }
+ }
+ if(q.blocks){
+  for(const u of [-L,0,L])box(u,y+(h-.24)/2,0,.117,h+.24,.245,0x645c57)
+  return
  }
  for(const u of [-L,0,q.opening?L-.24:L]){
   const bottom=Math.min(y-.18,base(u)-.06),top=y+h+.18
