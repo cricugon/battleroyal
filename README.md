@@ -48,6 +48,12 @@ En una instalación con un solo proxy de confianza, limita el acceso a la aplica
 
 Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una cookie HttpOnly de siete días y el servidor solo guarda la huella de cada token. Hay límites de solicitudes e intentos de acceso. Para un grupo de más de 18 jugadores que se registran desde una misma IP en menos de un minuto, respeta la espera que indique la aplicación.
 
+## Cambiar de dispositivo
+
+Si tu cuenta ya está jugando o en la cola de un duelo, al entrar en multijugador verás **¿Quieres jugar aquí?**. Pulsa **Cancelar** o **Esc** para dejar la otra partida como está. Si eliges **Jugar aquí**, el juego espera a que el mapa esté listo y el servidor admita la conexión antes de cerrar la sesión en el otro dispositivo. Si ambas pestañas comparten la misma sesión, solo se desconecta la partida de la pestaña anterior.
+
+Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu puesto en la cola. Si eliges otro modo, sales del anterior. El aviso indica cuándo el cambio implica abandonar un duelo en curso. El modo Individual funciona de forma independiente.
+
 ## Personalizar el avatar
 
 En la portada, pulsa **Avatar y armas** bajo tu nombre o al iniciar sesión. Al registrarte, pulsa **Crear cuenta y personalizar avatar**.

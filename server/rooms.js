@@ -2,6 +2,7 @@ import {randomInt,randomUUID} from 'node:crypto'
 import {Match} from './match.js'
 import {MatchLog} from './matchLog.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
+import {still} from '../shared/motion.js'
 import {detectDevice} from './device.js'
 import {assignDuelAwards} from './rewards.js'
 
@@ -26,12 +27,19 @@ class Room{
  emit(event,value){
   for(const s of this.sockets.values())s.emit(event,value)
  }
- join(socket,team){
+ join(socket,team,player){
   const {user,device}=socket.data
-  const p=this.match.join(user,device,team)
-  this.match.history.join(p)
+  // Al cambiar de dispositivo solo cambia quién controla al jugador.
+  // No se aparca su coche ni se abre otra visita en el historial.
+  const p=player||this.match.join(user,device,team)
+  if(player){
+   p.device=device
+   p.input=still()
+   this.match.rosterVersion++
+  }else this.match.history.join(p)
   socket.data.room=this
   socket.data.player=p
+  socket.data.ticket=randomUUID()
   this.sockets.set(p.id,socket)
  }
  start(sockets){
@@ -112,17 +120,23 @@ class Room{
 export function createRooms(record,save,award){
  const publicRoom=new Room(record,save),duels=new Map(),queue=new Map(),clients=new Map()
  const finished=new Map()
- function admission(id,{mode,duelId}={}){
-  if(clients.has(id))return 'Esta cuenta ya está jugando. Usa otra cuenta o sal de la otra partida.'
+ function admission(id,{mode,duelId,replace}={}){
+  const current=clients.get(id)
+  // La confirmación vale solo para la conexión que se mostró en el aviso.
+  // Al pasar de la cola al duelo también cambia el identificador.
+  if(current&&(!replace||replace!==current.data.ticket))return replace?
+   'La partida de esta cuenta ha cambiado. Vuelve al menú para confirmar dónde jugar.':
+   'Esta cuenta ya está jugando. Vuelve al menú para iniciar la partida aquí.'
   if(mode==='duel'){
+   if(current?.data.room?.id&&duelId!==current.data.room.id)return 'La cuenta ya está en otro duelo. Vuelve al menú.'
    if(duelId){
     const room=duels.get(duelId)
     if(room?.match.players.has(id)&&Date.now()<room.endsAt)return
-    if(finished.get(duelId)?.result.players.some(p=>p.id===id))return
+    if(!current&&finished.get(duelId)?.result.players.some(p=>p.id===id))return
     return 'Ya no puedes volver a ese duelo. Vuelve al menú para entrar en la cola.'
    }
-   if(queue.size>=MAX_PLAYERS)return 'Cola completa. Vuelve en unos instantes.'
-  }else if(publicRoom.sockets.size>=MAX_PLAYERS)return 'Sala completa. Vuelve en unos instantes.'
+   if(!queue.has(id)&&queue.size>=MAX_PLAYERS)return 'Cola completa. Vuelve en unos instantes.'
+  }else if(!publicRoom.sockets.has(id)&&publicRoom.sockets.size>=MAX_PLAYERS)return 'Sala completa. Vuelve en unos instantes.'
  }
  function updateQueue(){
   const players=[...queue.values()].map(({data:{user,ready,device}})=>({
@@ -149,8 +163,8 @@ export function createRooms(record,save,award){
  }
  function enter(socket){
   const {user}=socket.data,{id}=user
-  const {mode,duelId}=socket.handshake.auth||{}
-  const reason=admission(id,{mode,duelId})
+  const {mode,duelId,replace}=socket.handshake.auth||{}
+  const reason=admission(id,{mode,duelId,replace})
   if(reason){socket.emit('end',reason);socket.disconnect(true);return}
   const duel=mode==='duel'
   if(duel&&duelId&&finished.has(duelId)){
@@ -158,19 +172,42 @@ export function createRooms(record,save,award){
    return
   }
   const target=duel?duels.get(duelId):publicRoom
+  const previous=clients.get(id)
+  const oldRoom=previous?.data.room
+  socket.data.device=detectDevice(socket.request.headers,socket.handshake.auth)
+  // Confirmar la plaza de destino antes de cerrar la anterior. No hay
+  // esperas entre la última comprobación del identificador y el cambio.
+  if(target){
+   target.match.now=Date.now()
+   try{target.join(socket,undefined,oldRoom===target?previous.data.player:null)}
+   catch(e){socket.emit('end',e.message);socket.disconnect(true);return}
+  }else{
+   socket.data.ticket=randomUUID()
+   socket.data.ready=false
+   queue.set(id,socket) // Mantiene la posición y el administrador al sustituir.
+  }
+  clients.set(id,socket)
+  if(previous){
+   if(oldRoom!==target){
+    if(oldRoom){
+     oldRoom.sockets.delete(id)
+     oldRoom.match.leave(previous.data.player)
+    }else if(queue.delete(id))updateQueue()
+   }
+   previous.emit('end','Has iniciado la partida en otro dispositivo o en otra pestaña.')
+   previous.disconnect(true)
+  }
   // Choosing another mode after a network loss forfeits the old reservation.
   for(const room of [publicRoom,...duels.values()]){
    const p=room.match.players.get(id)
    if(room!==target&&p&&!p.connected)room.match.leave(p)
   }
-  socket.data.device=detectDevice(socket.request.headers,socket.handshake.auth)
-  clients.set(id,socket)
   let quota=110,stamp=Date.now()
   function allow(cost){
    const t=Date.now()
    quota=Math.min(110,quota+Math.max(0,t-stamp)*.082)-cost;stamp=t
    if(quota< -100){socket.emit('end','Demasiados mensajes.');socket.disconnect(true)}
-   return quota>=0&&socket.connected
+   return quota>=0&&socket.connected&&clients.get(id)===socket
   }
   socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
   socket.on('disconnect',()=>{
@@ -183,6 +220,7 @@ export function createRooms(record,save,award){
    room.match.disconnect(player)
   })
   socket.on('leave',()=>{
+   if(clients.get(id)!==socket)return
    const {room,player}=socket.data
    if(room)room.match.leave(player,true)
    socket.disconnect(true)
@@ -193,12 +231,8 @@ export function createRooms(record,save,award){
    room.match[event](player,v)
   })
   if(target){
-   target.match.now=Date.now()
-   try{target.join(socket)}catch(e){socket.emit('end',e.message);socket.disconnect(true);return}
    target.welcome(socket)
   }else{
-   socket.data.ready=false
-   queue.set(id,socket)
    socket.on('duel:ready',()=>{
     if(!allow(1)||queue.get(id)!==socket||socket.data.ready)return
     socket.data.ready=true
@@ -207,6 +241,7 @@ export function createRooms(record,save,award){
    socket.on('duel:start',()=>{if(allow(3))start(socket)})
    updateQueue()
   }
+  return previous
  }
  async function settle(room,result){
   // Only the team and individual bonuses are public. Keep each receipt

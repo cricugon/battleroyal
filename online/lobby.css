@@ -147,3 +147,11 @@
  #identity .profileLinks{margin-top:6px;gap:6px}
  #identity #historyBtn,#shopBtn{min-height:40px;padding-inline:5px}
 }
+#switchGame{--gold:var(--accent);width:min(420px,92vw);max-width:92vw;max-height:92dvh;overflow:auto;touch-action:pan-y;color:var(--off);background:#101d27;border:1px solid #ffffff38;border-radius:14px;padding:clamp(20px,4vw,30px);box-shadow:0 24px 80px #0009}
+#switchGame::backdrop{background:#030b13b8;backdrop-filter:blur(5px)}
+#switchGame h2{font:normal clamp(27px,7vw,35px)/1.07 Heavy;margin:11px 0 16px}
+#switchGame p{font:16px/1.45 Barlow;color:#d8e2eb}
+#switchGame #switchEffect{margin-top:8px;color:#fff}
+#switchGame .actions{margin-top:23px}
+#switchGame button{padding:0 8px;touch-action:manipulation}
+@media(max-height:360px){#switchGame{padding:16px 21px}#switchGame h2{margin:6px 0 10px;font-size:26px}#switchGame p{font-size:14px}#switchGame .actions{margin-top:14px}}

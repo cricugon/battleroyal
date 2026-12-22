@@ -33,7 +33,10 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   if(req.method!=='GET'&&req.method!=='HEAD'&&!originAllowed(req))return res.status(403).json({error:'Origen no autorizado.'})
   next()
  })
- const auth=await setupAuth(app,db)
+ const auth=await setupAuth(app,db,(id,key)=>{
+  const active=clients.get(id)
+  return active&&auth.sessionKey(active.request)===key
+ })
  const history=await setupHistory(app,db,auth)
  const server=http.createServer(app)
  const io=new Server(server,{serveClient:false,pingInterval:10000,pingTimeout:20000,maxHttpBufferSize:8192,
@@ -51,6 +54,16 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  app.get('/api/status',(req,res)=>res.set('Cache-Control','no-store').json({
   players:publicRoom.sockets.size,waiting:queue.size,max:MAX_PLAYERS,archive:downloadable()
  }))
+ app.get('/api/playing',async(req,res)=>{
+  res.set('Cache-Control','no-store')
+  const user=await auth.identify(req)
+  if(!user)return res.status(401).json({error:'Vuelve a iniciar sesión.'})
+  const current=clients.get(user.id)
+  if(!current)return res.json({active:null})
+  const {room,ticket}=current.data
+  res.json({active:{mode:room?.id?'duel':room?'public':'queue',duelId:room?.id,ticket,
+   sameSession:auth.sessionKey(req)===auth.sessionKey(current.request)}})
+ })
  app.get('/api/players',async(req,res)=>{
   res.set('Cache-Control','no-store')
   if(!await auth.identify(req))return res.status(401).json({error:'Inicia sesión para ver los jugadores.'})
@@ -88,7 +101,15 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   for(const s of clients.values())if(auth.sessionKey(s.request)===key)terminate(s,'Sesión cerrada.')
  })
  auth.events.on('avatar',rooms.updateAvatar)
- io.on('connection',rooms.enter)
+ io.on('connection',socket=>{
+  const old=rooms.enter(socket)
+  // Dos pestañas pueden compartir cookie. Cerrar la sesión anterior solo
+  // cuando sea distinta de la que acaba de entrar.
+  if(!old||auth.sessionKey(old.request)===auth.sessionKey(socket.request))return
+  const task=auth.revoke(old.request).catch(e=>console.error('No se pudo cerrar la sesión anterior',e.name))
+   .finally(()=>pending.delete(task))
+  pending.add(task)
+ })
  let last=Date.now()
  const loop=setInterval(()=>{
   const now=Date.now(),dt=Math.max(0,Math.min(.1,(now-last)/1000))

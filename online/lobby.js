@@ -129,8 +129,32 @@ el('logout').onclick=async()=>{
  try{await request('logout',{});profile(null);el('authform').reset();select(false)}
  catch(e){displayError(e.message)}
 }
-async function enterGame(teams){
- const socket=io({autoConnect:false,auth:{mode:teams?'duel':'public',touchDevice:touchDevice()}})
+function confirmSwitch(active,teams){
+ const dialog=el('switchGame')
+ const here=active.sameSession?'otra pestaña':'otro dispositivo'
+ const action=active.mode==='queue'?
+  (teams?'Conservarás tu puesto en la cola del duelo.':'Saldrás de la cola del duelo para entrar en Todos contra todos.'):
+  active.mode==='duel'?
+  (teams?'Continuarás el duelo con tu equipo y tu puntuación.':'Abandonarás el duelo en curso para entrar en Todos contra todos.'):
+  (teams?'Saldrás de Todos contra todos para entrar en la cola del duelo.':'Continuarás tu partida de Todos contra todos.')
+ el('switchDetail').textContent='Tu cuenta está en uso en '+here+'. '+action
+ el('switchEffect').textContent=active.sameSession?
+  'Si confirmas, se cerrará la partida en la otra pestaña.':
+  'Si confirmas, se cerrará tu sesión en el otro dispositivo.'
+ dialog.returnValue='cancel'
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>resolve(dialog.returnValue==='switch'),{once:true})
+  dialog.showModal()
+ })
+}
+async function enterGame(teams,active){
+ const auth={mode:teams?'duel':'public',touchDevice:touchDevice()}
+ if(active){
+  auth.replace=active.ticket
+  if(teams&&active.duelId)auth.duelId=active.duelId
+ }
+ const socket=io({autoConnect:false,auth})
+ socket.once('connect',()=>{delete auth.replace})
  const home=()=>location.reload()
  const duel=teams?createDuelUI({
   start:()=>{if(socket.connected)socket.emit('duel:start')},
@@ -141,14 +165,19 @@ async function enterGame(teams){
   duel.queue(data,data.myId)
  }
  const failed=e=>{
+  socket.off('disconnect',failed)
   sessionStorage.setItem('robledo-message',e.message||'Se ha perdido la conexión con la cola.')
   home()
  }
+ const ended=reason=>failed(new Error(reason))
  // Reserve the place before downloading the 3D game. The same socket
  // remains authenticated through loading, the match and the final board.
- if(duel){
+ // En un traslado, dejar la otra partida activa hasta que este dispositivo
+ // pueda recibir el estado del juego, incluso si el duelo ya ha empezado.
+ if(duel&&!active){
   socket.on('duel:queue',waiting)
   socket.once('connect_error',failed)
+  socket.once('end',ended)
   socket.once('disconnect',failed)
   socket.connect()
  }
@@ -156,8 +185,9 @@ async function enterGame(teams){
   const {game}=await import('./game.js')
   socket.off('duel:queue',waiting)
   socket.off('connect_error',failed)
+  socket.off('end',ended)
   socket.off('disconnect',failed)
-  await game(socket,duel)
+  await game(socket,duel,current.id)
  }catch(e){
   console.error(e)
   socket.off('disconnect',failed)
@@ -182,11 +212,21 @@ el('authform').onsubmit=async e=>{
    button.click()
    return
   }
-  el('message').textContent=duel?'Entrando en la cola…':'Cargando el pueblo…'
+  const {active}=await request('playing')
+  if(active&&!await confirmSwitch(active,duel)){
+   busy(false)
+   el(duel?'joinDuel':'connect').focus()
+   return
+  }
+  el('message').textContent=duel&&!active?'Entrando en la cola…':'Cargando el pueblo…'
   el('home').hidden=true
   document.body.classList.add('loading')
-  await enterGame(duel)
- }catch(e){displayError(e.message==='Failed to fetch'?'No hay conexión con el servidor.':e.message);busy(false)}
+  await enterGame(duel,active)
+ }catch(e){
+  if(e.status===401&&current)profile(null)
+  displayError(e.message==='Failed to fetch'?'No hay conexión con el servidor.':e.message)
+  busy(false)
+ }
 }
 const reason=sessionStorage.getItem('robledo-message')
 sessionStorage.removeItem('robledo-message')

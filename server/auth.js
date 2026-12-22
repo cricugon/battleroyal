@@ -52,7 +52,7 @@ function limiter() {
   }
 }
 
-export async function setupAuth(app, db) {
+export async function setupAuth(app, db, playingSession = () => false) {
   const users = db.collection('users')
   const sessions = db.collection('sessions')
   const events = new EventEmitter()
@@ -152,6 +152,14 @@ export async function setupAuth(app, db) {
       pending--
     }
 
+    // Dos pestañas pueden haber abierto el formulario antes del primer
+    // acceso. Tras validar la contraseña, conservar la cookie compartida
+    // si ya controla una partida de esa cuenta hasta que se confirme el cambio.
+    const key = sessionKey(req)
+    if (!register && key && playingSession(account._id.toHexString(), key)) {
+      const session = await activeSession(req)
+      if (session?.userId.equals(account._id)) return res.json({ user: profile(account) })
+    }
     await revoke(req)
     const token = randomBytes(32).toString('base64url')
     await sessions.insertOne({
@@ -226,5 +234,5 @@ export async function setupAuth(app, db) {
     next(err)
   })
   app.use('/api', router)
-  return { identify, record, sessionKey, events }
+  return { identify, record, sessionKey, revoke, events }
 }

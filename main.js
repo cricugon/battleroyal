@@ -34,7 +34,7 @@ import {decodeAvatar} from './shared/avatar.js'
 const touch=touchDevice(),canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
 const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requestAnimationFrame(resolve))
-export async function game(socket,duel){
+export async function game(socket,duel,accountId){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set()
  let me,players=[],loot=[],near=null,connected=false,leaving=false
@@ -392,6 +392,7 @@ export async function game(socket,duel){
  }
  function lost(reason,fatal=false){
   if(leaving||finished)return
+  if(fatal)for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
   stopReplay(false)
   duel?.hide()
   streaks?.reset()
@@ -425,7 +426,9 @@ export async function game(socket,duel){
    show('results')
    for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
    by('fallen').hidden=by('optic').hidden=true
-   duel.finish(data,me.id)
+   // El duelo puede terminar mientras el nuevo dispositivo carga el mapa.
+   document.body.classList.remove('loading','login')
+   duel.finish(data,me?.id??accountId)
    socket.disconnect()
   })
  }
@@ -672,6 +675,6 @@ export async function game(socket,duel){
  setInterval(()=>{if(connected&&performance.now()-lastSent>38)send()},25)
  if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,fleet,clock,stats:()=>({me,near,players,mode,locked:pointer.locked,connected,steps,aim})}
  by('message').textContent='Entrando en la partida…'
- if(!duel)socket.connect()
+ if(!duel||socket.auth.replace)socket.connect()
  else if(socket.connected)socket.emit('duel:ready')
 }
