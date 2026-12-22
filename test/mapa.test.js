@@ -11,6 +11,7 @@ import {pt,co,si,garageFront,garagePoint,townWalls} from '../shared/tunnelPlan.j
 import {point as obra,width as frontage} from '../shared/obra.js'
 import {patioFences} from '../shared/casaRoja.js'
 import {columnasPorche,vallaPorche} from '../shared/porcheZapateros.js'
+import {point as windowPoint,dx as wx,dz as wz,lip} from '../shared/rejaZapateros.js'
 import {pond,point as pondPoint,walks as pondWalks,lowerTrees,rim,patio} from '../shared/charca.js'
 import {tennis,workout,court,bar} from '../sportsGround.js'
 import {roofTop} from '../shared/viveros.js'
@@ -348,6 +349,20 @@ test('La terraza de Zapateros abre a dos calles y conserva pilar, antepecho y di
  assert.equal(across(32,35.25),6)
  assert.ok(Math.abs(across(31.24,35.25)-2.62)<.02)
  for(const y of [33.5,36.4])assert.ok(Math.abs(across(32,y)-1.94)<.02)
+})
+
+test('Zapateros 9 · el suelo sigue las tejas y las medianeras cortan los disparos',()=>{
+ const {x,z}=map.viewpoint('reja')
+ assert.deepEqual(map.freePosition(x,z),[x,z])
+ for(const [u,d] of [[.95,-.88],[1,-1.2],[1,-4.4],[2.5,-1]]){
+  const [x,,z]=windowPoint(u,0,d)
+  const y=map.floorY({x,z,deck:lip.top})
+  assert.ok(Math.abs(39-map.rayLimit(x,39,z,0,-1,0,9)-y)<.005)
+ }
+ const [X,,Z]=windowPoint(1,0,-2.5)
+ const shot=(dx,dz)=>map.rayLimit(X,36.3,Z,dx,0,dz,5)
+ assert.ok(shot(-wx,-wz)<1.4&&shot(wz,-wx)<2.5)
+ assert.equal(shot(-wz,wx),5)
 })
 
 test('Zapateros 13 · la tapa del bidón y el balcón coinciden con la geometría de los disparos',()=>{

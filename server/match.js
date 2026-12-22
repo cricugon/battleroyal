@@ -551,6 +551,7 @@ export class Match{
     integrity:carCondition(p.vehicle).integrity}),
    ...(p.deck!=null&&{deck:p.deck}),
    ...(pose&&{vault:round(pose.progress),gap:round(pose.distance),ledge:round(pose.top-p.y)}),
+   ...(pose?.grille&&{grille:true}),
    ...(p.input.aim&&!p.reloadAt&&{aim:1}),
    ...(p.avatarCode&&{avatarCode:p.avatarCode}),...(includeAvatar&&p.avatar&&{avatar:p.avatar}),
    jump:round(p.jump),armor:p.armor,...(p.plate&&{plate:true}),dead:p.dead,shield:Math.max(0,p.shieldUntil-this.now),kills:p.kills,deaths:p.deaths,connected:p.connected}

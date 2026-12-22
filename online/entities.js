@@ -5,6 +5,7 @@ import {decodeAvatar} from '../shared/avatar.js'
 import {miniWeapon} from '../sidearm.js'
 import {ground,blocked} from '../world.js'
 import {BOUNDS} from '../shared/perimeter.js'
+import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {ITEMS,reinforced} from '../shared/catalog.js'
 import {hash} from './appearance.js'
 import {coinDrops} from './coinDrops.js'
@@ -173,14 +174,30 @@ function armIK(upper,lower,target,side){
  upper.quaternion.premultiply(q.copy(clavicle.quaternion).invert())
 }
 
+// Sujeta el travesaño con una mano mientras la otra busca el alero.
+// Ambos apoyos están fijos en la fachada incluso entre paquetes de red.
+function grilleHand(a,side){
+ const t=a.vault,step=T.MathUtils.smoothstep
+ const swap=side>0?step(t,.365,.49):step(t,.425,.545)
+ const release=step(t-(side>0?0:.03),.665,.75)
+ const [u,d]=grilleLocal(a.x,a.z)
+ const height=blend(grate.top,lip.top+.044,swap)-a.y
+ const gap=d-blend(grate.depth,lip.depth,swap)-.21*swap*(1-swap)
+ reach.set(blend(side*grate.spacing*1.5+u-grate.u,side*.305,release),
+  blend(height+.015,.72,release),blend(gap,-.17,release))
+}
 const reach=new T.Vector3(),gripUpper=new T.Quaternion(),gripLower=new T.Quaternion()
 function vaultHand(a,arm,fore,side,weight){
  // Aim for the top edge in metres relative to the feet, then let the
  // palm swing behind the hip as the body crosses. Convert to chest space
  // using the sampled pose and this resident's actual scale.
- const release=T.MathUtils.smoothstep(a.vault-(side<0?.034:0),.31,.6)
  const {Pelvis,Spine,Spine1,Spine2}=a.body.userData.joints
- reach.set(side*.29,blend(a.ledge+.02,.75,release),blend(a.gap,-.23,release)).divideScalar(a.mesh.scale.x)
+ if(a.grille)grilleHand(a,side)
+ else{
+  const release=T.MathUtils.smoothstep(a.vault-(side<0?.034:0),.31,.6)
+  reach.set(side*.29,blend(a.ledge+.02,.75,release),blend(a.gap,-.23,release))
+ }
+ reach.divideScalar(a.mesh.scale.x)
  for(const b of [Pelvis,Spine,Spine1,Spine2]){
   reach.sub(b.position).applyQuaternion(q.copy(b.quaternion).invert())
  }
@@ -232,6 +249,7 @@ function animate(a,dt,p,time,replaying,focus){
  // Smooth the contact point with the same delay as the world position.
  if(t.vault!=null&&!t.dead){
   const first=a.vault==null||t.vault<a.vault-.5
+  a.grille=t.grille
   a.vault=blend(first?0:a.vault,t.vault,k)
   a.ledge=blend(first?t.ledge:a.ledge,t.ledge,k)
   a.gap=blend(first?t.gap:a.gap,t.gap,k)
@@ -257,9 +275,9 @@ function animate(a,dt,p,time,replaying,focus){
  a.body.position.y=.176*fall
  const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)*(1-fall)
  a.body.userData.pose(0,0,fall,{player:true,dt,time,speed:a.speed,distance,
-  meters:direction*travel,side:a.side*(1-fall),jump,vault:a.vault,gap:a.gap,ledge:a.ledge})
+  meters:direction*travel,side:a.side*(1-fall),jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille})
  if(!t.dead){
-  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,.67,.95))
+  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,a.grille?.78:.67,.95))
   const pitch=a.pitch*(1-support)
   a.head.rotateX(-pitch*.48)
   a.chest.rotateX(-pitch*.34)

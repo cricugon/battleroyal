@@ -50,6 +50,7 @@ function interpolate(a,b,t){
   pitch:mix(a.pitch,b.pitch,t),jump:mix(a.jump||0,b.jump||0,t)}
  if(a.vault!=null||b.vault!=null){
   pose.vault=mix(a.vault??0,b.vault??1,t)
+  if(a.grille||b.grille)pose.grille=true
   pose.ledge=mix(a.ledge??b.ledge,b.ledge??a.ledge,t)
   pose.gap=mix(a.gap??b.gap,b.gap??a.gap,t)
  }

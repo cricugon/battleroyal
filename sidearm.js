@@ -1,6 +1,7 @@
 import {equipment} from './online/arsenal.js'
 import {paintWeapon} from './online/weaponFinish.js'
 import {sleeveColors} from './online/avatarOutfit.js'
+import {grate,lip,point as gratePoint} from './shared/rejaZapateros.js'
 import {finish} from './finish.js'
 import {detailed} from './quality.js'
 export {miniWeapon} from './online/arsenal.js'
@@ -393,13 +394,22 @@ export function makeWeapon() {
   box(suede,0,12,-43,73,18,75,8)
   box(rubber,0,18,-41,61,12,42,6)
   box(leather,0,23,-41,51,6,32,3)
+  // Un solo pivote para las falanges que se cierran tras el travesaño.
+  const fingers=new THREE.Group()
+  fingers.position.z=-101
   for(let i=0;i<4;i++){
     const x=-32+i*21,tip=[130,148,156,147][i],end=x*1.4
-    line(fabric,[[x,0,-68],[x*1.18,1,-101],[end,-4,-tip+14],[end,-14,-tip]],10,7)
-    rod(suede,[x,7,-82],[x*1.2,7,-107],8,7,8)
+    target=palm
+    rod(fabric,[x,0,-68],[x*1.18,1,-101],10,10,7)
+    oval(fabric,x*1.18,1,-101,10,10,10)
+    rod(suede,[x,7,-82],[x*1.18,7,-101],8,7,8)
     box(rubber,x,13,-75,18,14,24,6)
-    rod(leather,[end,-5,-tip+12],[end,-14,-tip],10,8,8)
+    target=fingers
+    const z=101-tip
+    line(fabric,[[x*1.18,1,0],[end,-4,z+14],[end,-14,z]],10,5)
+    rod(leather,[end,-5,z+12],[end,-14,z],10,8,8)
   }
+  target=palm
   line(suede,[[27,-3,-19],[46,-5,-43],[61,-7,-60],[68,-12,-81]],14,8)
   rod(fabric,[64,-8,-68],[69,-11,-85],13,10,9)
   for(const s of sides)line(tan,[[s*27,18,-14],[s*33,20,-42],[s*27,19,-61]],1.3,5)
@@ -415,6 +425,9 @@ export function makeWeapon() {
   }
   buffers.clear();
   const otherPalm=palm.clone(),otherArm=arm.clone()
+  const otherFingers=fingers.clone()
+  palm.add(fingers)
+  otherPalm.add(otherFingers)
   otherPalm.scale.x=-1
   support.add(palm,arm,otherPalm,otherArm)
   const pistol=[slide,left,clip,...rig.children.filter(c=>c.isMesh)]
@@ -471,7 +484,32 @@ export function makeWeapon() {
   let t=0,lastKick=0,shot=99,caseIndex=0;
   const mix=THREE.MathUtils.lerp, ease=THREE.MathUtils.smoothstep;
   const inverse=new THREE.Quaternion(),edge=new THREE.Quaternion()
-  const up=V(0,1,0),back=V(0,0,1),elbow=V()
+  const up=V(0,1,0),back=V(0,0,1),elbow=V(),wrist=V()
+  const [barX,,barZ]=gratePoint(grate.u,grate.top,grate.depth)
+  function gripBar(hand,digits,sleeve,side,pose,view){
+    const {progress:t,nx,nz}=pose
+    const delay=side>0?.03:0
+    const catchBar=ease(t-delay,.04,.156),reach=ease(t-2*delay,.365,.49)
+    const release=ease(t-delay,.665,.75),swing=Math.sin(Math.PI*reach)
+    // Los dos puntos de apoyo permanecen fijos mientras sube el cuerpo.
+    // Cada mano ocupa un hueco distinto y pasa por fuera de las tejas.
+    const depth=1000*(lip.depth-grate.depth)*reach+105*swing
+    const height=1000*(mix(grate.top,lip.top+.044,reach)-view.position.y)
+    const span=side*grate.spacing*1500
+    const p=hand.position
+    p.set(1000*(barX-view.position.x)-nx*depth-nz*span,height,
+      1000*(barZ-view.position.z)-nz*depth+nx*span).applyQuaternion(inverse)
+    hand.quaternion.copy(edge)
+    hand.rotateX(.67-.56*ease(t,.18,.39)+.48*swing-.26*ease(t,.55,.69))
+    digits.rotation.x=.26*reach-1.42*(ease(t-delay,.124,.19)-ease(t-2*delay,.333,.39))
+    p.add(wrist.set(0,25,mix(80,43,reach)).applyQuaternion(hand.quaternion))
+    p.x=mix(span*1.48,p.x,catchBar)+side*release*92
+    p.y=mix(-432,p.y,catchBar)-340*release
+    p.z=mix(-176,p.z,catchBar)
+    sleeve.position.copy(p)
+    elbow.set(span*1.78,-530,-64).sub(p)
+    sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
+  }
   function brace(hand,sleeve,side,pose,view){
     const {progress,distance,top,nx,nz}=pose
     const t=progress-(side===1?.023:0)
@@ -559,7 +597,8 @@ export function makeWeapon() {
       pivot.rotation.x=.066*(1-aim)+.084*jump+.145*lift-.15*sprint+.008*Math.sin(walkPhase*2)*sway
       pivot.rotation.y=.172*wide*(1-aim)+.014*jump+.296*lift+.435*sprint
     }
-    support.visible=!!vault&&vault.progress>.065&&vault.progress<.52
+    support.visible=!!vault&&(vault.grille?vault.progress>.04&&vault.progress<.78:
+      vault.progress>.065&&vault.progress<.52)
     pivot.visible=!!active&&!holstered
     if(vault){
       const drop=ease(vault.progress,0,.15)-ease(vault.progress,.76,1)
@@ -574,8 +613,14 @@ export function makeWeapon() {
       support.scale.set(lens,lens,1)
       inverse.copy(view.quaternion).invert()
       edge.setFromAxisAngle(up,Math.atan2(-vault.nx,-vault.nz)).premultiply(inverse)
-      brace(palm,arm,-1,vault,view)
-      brace(otherPalm,otherArm,1,vault,view)
+      if(vault.grille){
+        gripBar(palm,fingers,arm,-1,vault,view)
+        gripBar(otherPalm,otherFingers,otherArm,1,vault,view)
+      }else{
+        fingers.rotation.x=otherFingers.rotation.x=0
+        brace(palm,arm,-1,vault,view)
+        brace(otherPalm,otherArm,1,vault,view)
+      }
     }
   }
   update(0,1.77,0,0,0,0,0,0);

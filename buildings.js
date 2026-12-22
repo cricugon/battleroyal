@@ -23,6 +23,7 @@ import {calleIglesiaFront} from './calleIglesia.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {zapaterosFront} from './esquinaZapateros.js'
 import {calleZapateros} from './calleZapateros.js'
+import {tejasZapateros} from './rejaZapateros.js'
 import {patioRosa} from './tapiaMayor.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal,skipFinish} from './exteriors.js'
@@ -331,6 +332,7 @@ export function buildings(scene){
  if(hc)tile=0xbb704c
  if(i===157)tile=0xbc7652
  if(i===179)tile=0xad6154
+ if(i===224)tile=0xba6845
  if(i===282||i===326)tile=0xb85540
  if(i===328)tile=0xb26b49
  let tr=rand()<.52?paint:pick([0xcfb695,0xe0c7a6,0xe9d5bd,0xfcf1db,0xbdb9ae])
@@ -448,7 +450,8 @@ export function buildings(scene){
  let [x,z]=pts[j],[X,Z]=pts[(j+1)%pts.length],l=dist(x,z,X,Z)
  if(l>long){long=l;dx=(X-x)/l;dz=(Z-z)/l}
  }
- for(let tri of tiles){
+ if(i===224)tejasZapateros(tiles,tile)
+ else for(let tri of tiles){
  if(i===26&&tri===tiles.at(-1))face(tri,0xd6ac91,'rock',tri.flatMap(([x,y,z])=>[(x*.89-z*.46)/2.86,y/2.86]))
  else face(tri,i===21?0xcbbba1:tile,i===179?'sheetMetal':ind||i===21?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
  }

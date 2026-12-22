@@ -4,7 +4,10 @@ import {passable,approach} from './tunnel.js'
 import {inBounds} from './perimeter.js'
 import {onLedge,ledgeJump,balconyPose} from './ledges.js'
 import {drumX,drumZ} from './balconZapateros.js'
+import {grate,lip,point} from './rejaZapateros.js'
+import {advanceRoof,roofJump} from './trepaZapateros.js'
 
+const [grateX,,grateZ]=point(grate.u,0,grate.depth)
 const reach=1.22,facing=Math.cos(35*Math.PI/180)
 const minLanding=.65,maxLanding=.85,sampleStep=.05
 const smooth=t=>t*t*(3-2*t)
@@ -22,6 +25,10 @@ export function actorBlocks(actor,x,z,elevation=0){
 // The same nearby colliders are used for solo play and by the server.
 export function planVault(p,occupied){
  if(p.vault||p.dead||p.jump||p.vy)return
+ if(p.deck===lip.top||Math.abs(p.x-grateX)<1.5&&Math.abs(p.z-grateZ)<1.5){
+  const roof=roofJump(p,floorY(p),occupied)
+  if(roof||p.deck===lip.top)return roof
+ }
  if(p.tunnel||onLedge(p.deck))return ledgeJump(p,floorY(p),occupied)
  if(Math.abs(p.x-drumX)<1.4&&Math.abs(p.z-drumZ)<1.4){
   const climb=ledgeJump(p,floorY(p),occupied)
@@ -71,13 +78,19 @@ export function planVault(p,occupied){
 export function vaultPose(p){
  const v=p.vault
  if(!v)return null
- return {progress:v.elapsed/v.duration,top:v.top,nx:v.nx,nz:v.nz,distance:(v.x-p.x)*v.nx+(v.z-p.z)*v.nz}
+ const progress=v.elapsed/v.duration,distance=(v.x-p.x)*v.nx+(v.z-p.z)*v.nz
+ if(v.grille){
+  const eave=progress>=.47
+  return {progress,grille:true,nx:v.nx,nz:v.nz,top:eave?lip.top:grate.top,
+   distance:eave?distance+grate.depth-lip.depth:distance}
+ }
+ return {progress,top:v.top,nx:v.nx,nz:v.nz,distance}
 }
 
 // Si se interrumpe el salto, conservar la altura del lado alcanzado.
 export function settleVault(p,land){
  const v=p.vault
- if(v.balcony){
+ if(v.balcony||v.roof){
   p.x=land?v.endX:v.startX;p.z=land?v.endZ:v.startZ
  }else{
   const d=land?v.end:-v.start
@@ -109,7 +122,8 @@ export function advanceVault(p,dt){
  const t=v.elapsed/v.duration,s=smooth(t)
  if(v.climb){
   p.vx=p.vz=p.vy=0
-  if(v.balcony)balconyPose(p,v,t)
+  if(v.roof)advanceRoof(p,v,t)
+  else if(v.balcony)balconyPose(p,v,t)
   else advanceGarage(p,v,t)
   p.deck=Math.min(v.from,v.to)
   p.jump=p.y-p.deck

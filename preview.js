@@ -90,28 +90,42 @@ export function start(createTraffic,solo=false){
  }
  function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=EYE_HEIGHT,holstered=false,view=player,vaultPose=null){
  let {x,z,yaw,pitch}=view;
- let roll=0,plant=0
+ let roll=0,plant=0,lean=0
  if(vaultPose){
-  // Tuck the legs as the feet clear the wall. Blend the dip, glance and
-  // weight transfer out before returning control of the view to the player.
   const t=vaultPose.progress,step=T.MathUtils.smoothstep
-  const bend=step(t,0,.20)-step(t,.46,.91)
-  plant=step(t,0,.23)-step(t,.30,.68)
-  const release=step(t,.35,.59)-step(t,.59,.91)
-  eye-=.63*bend+.046*(step(t,.78,.9)-step(t,.9,1))
-  pitch+=T.MathUtils.clamp(-.46-pitch,-.68,.45)*plant*.88
-  roll=-.058*plant+.038*release
+  if(vaultPose.grille){
+   // Mirar primero el travesaño, luego el alero. Al cambiar de mano
+   // echamos el torso atrás para ver los dos apoyos a la vez.
+   const hold=step(t,0,.16)-step(t,.69,.97)
+   const shift=step(t,.32,.45)-step(t,.45,.57)
+   const pull=step(t,.42,.67)-step(t,.76,.98)
+   const glance=.53-.49*step(t,.13,.38)+.39*step(t,.38,.53)-.91*step(t,.53,.73)-.057*shift
+   pitch=T.MathUtils.lerp(pitch,glance,hold)
+   eye-=.06*shift+.57*pull
+   const portrait=T.MathUtils.clamp(.445/camera.aspect-.475,0,.4)
+   lean=hold*(.063+portrait)+.105*shift
+   roll=-.025*hold+.068*shift-.017*pull
+  }else{
+   // Tuck the legs as the feet clear the wall. Blend the dip, glance and
+   // weight transfer out before returning control of the view to the player.
+   const bend=step(t,0,.20)-step(t,.46,.91)
+   plant=step(t,0,.23)-step(t,.30,.68)
+   const release=step(t,.35,.59)-step(t,.59,.91)
+   eye-=.63*bend+.046*(step(t,.78,.9)-step(t,.9,1))
+   pitch+=T.MathUtils.clamp(-.46-pitch,-.68,.45)*plant*.88
+   roll=-.058*plant+.038*release
+   lean=plant*.075
+  }
   const lower=step(t,0,.16)-step(t,.75,1)
   aim*=1-lower;sprint*=1-lower;walk*=1-lower
  }
  // Keep head movement subtle, especially through a magnified sight.
  // Replay poses already contain world height, including jumps and the tunnel.
  let y=(view===player?underfoot(player,x,z):view.y)+eye+walk*Math.sin(phase*2)*.012*(1-aim)
- if(plant){
+ if(lean){
   // Bend a little further for low rails and rock back inside the body
   // radius, leaving the palms anchored on the original contact line.
   y-=plant*T.MathUtils.clamp(y-vaultPose.top-.39,0,.17)
-  const lean=plant*.075
   x-=vaultPose.nx*lean;z-=vaultPose.nz*lean
   vaultPose={...vaultPose,distance:vaultPose.distance+lean}
  }

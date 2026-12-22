@@ -6,6 +6,7 @@ import {porcheZapateros} from './calleZapaterosPorche.js'
 import {zapaterosIglesia} from './zapaterosIglesia.js'
 import {zapaterosPortadas} from './zapaterosPortadas.js'
 import {balconZapateros,continuacion} from './balconZapateros.js'
+import {rejaZapateros} from './rejaZapateros.js'
 
 const cal=0xfcfaf4,hierro=0x342e2b
 export function farolaZapateros(x,z,dx,dz){
@@ -201,7 +202,7 @@ const draws={
  171:{1:[5,11],2:[10,12],3:[5,11],4:[7,13]},172:{3:[45,58],4:[15,20],5:[46,68]},
  174:{0:[28,28],1:[46,43],9:[45,58]},178:{2:[17,19],3:[29,37]},
  179:{0:[23,45],1:[11,32]},180:{0:[18,24],1:[27,34]},
- 181:{0:[42,47]},392:{0:[17,27],1:[15,35]}
+ 181:{0:[42,47]},224:{1:[10,14],2:[8,24]},392:{0:[17,27],1:[15,35]}
 }
 export function calleZapateros(i,j,f,L,H,a,b,tile){
  const n=draws[i]?.[j]
@@ -209,7 +210,8 @@ export function calleZapateros(i,j,f,L,H,a,b,tile){
  for(let k=0;k<n[0];k++)rand()
  skipFinish(n[1])
  if(!materials.calFina)addTex('calFina',256,256,(g,w,h)=>grain(g,w,h,26,249))
- if(i===157&&j===3)porcheZapateros(f,L,H,a,b,tile)
+ if(i===224)rejaZapateros(j,f,L,H,a,b,tile)
+ else if(i===157&&j===3)porcheZapateros(f,L,H,a,b,tile)
  else if(!zapaterosPortadas(i,j,f,L,H,a,b,tile)&&!zapaterosIglesia(i,j,f,L,H,a,b,tile))
   entrada(i,j,f,L,H,a,b,tile)
  return true

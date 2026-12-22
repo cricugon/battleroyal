@@ -78,6 +78,41 @@ function cycle(bones,clip,phase,weight=1){
  sample(bones,clip,fract(phase+clip.lead)*clip.duration,weight)
 }
 
+// Trepada de Zapateros. El pie derecho busca la parte baja de la reja,
+// el izquierdo toma el relevo y la primera rodilla entra sobre las tejas.
+function grillePose(b,t){
+ const coil=smooth(t,0,.045)*(1-smooth(t,.045,.125))
+ const hang=smooth(t,.035,.16)*(1-smooth(t,.51,.73))
+ const reach=smooth(t,.04,.15)*(1-smooth(t,.225,.36))+
+  .8*smooth(t,.36,.49)*(1-smooth(t,.53,.63))
+ const pull=smooth(t,.51,.7)*(1-smooth(t,.85,.98))
+ const land=smooth(t,.76,.9)*(1-smooth(t,.9,1))
+ const lean=.2*coil+.24*hang+.65*pull+.32*land
+ // Los brazos más cortos necesitan un poco más de impulso.
+ const rise=b.L_Forearm.position.length()<.27?.154:.105
+ b.Pelvis.position.y+=rise*reach-.09*coil-.21*pull-.13*land
+ b.Pelvis.position.z+=.084*hang-.05*coil-.076*pull
+ b.Spine.rotateX(.64*lean)
+ b.Spine1.rotateX(.36*lean)
+ b.Neck.rotateX(-.52*lean-.24*hang)
+ b.Head.rotateX(-.22*lean-.14*hang+.24*pull)
+ for(const side of [-1,1]){
+  const left=side>0
+  const step=left?smooth(t,.25,.44)*(1-smooth(t,.49,.65)):
+   smooth(t,.07,.245)*(1-smooth(t,.31,.48))
+  const knee=left?smooth(t,.64,.83)*(1-smooth(t,.86,.98)):
+   smooth(t,.49,.74)*(1-smooth(t,.825,.96))
+  const clavicle=left?b.L_Clavicle:b.R_Clavicle
+  clavicle.rotateY(-side*(.35*hang+.22*pull))
+  clavicle.rotateZ(side*.64*reach)
+  const thigh=left?b.L_Thigh:b.R_Thigh,calf=left?b.L_Calf:b.R_Calf,foot=left?b.L_Foot:b.R_Foot
+  thigh.rotateX(-.51*coil-.98*step-1.89*knee-.38*land)
+  thigh.rotateZ(side*(.15*step+.22*knee))
+  calf.rotateX(1.02*coil+.45*hang+.62*step+2.03*knee+.65*land)
+  foot.rotateX(-.51*coil+.22*hang-.13*step-.28*land)
+ }
+}
+
 // Push from both hands. The leading knee folds before the trailing
 // foot leaves the near side. All offsets are local to the animated rig.
 function vaultPose(b,{vault:t,gap,ledge}){
@@ -170,7 +205,7 @@ export function makePerson(seed=0){
   lastPose=time
   if(distance<14||fall)expression(fall?0:time,fall,panic)
   const vault=motion.vault
-  const gait=vault==null?1:1-smooth(vault,0,.17)*(1-smooth(vault,.79,1))
+  const gait=vault==null?1:1-smooth(vault,0,.17)*(1-smooth(vault,motion.grille?.9:.79,1))
   const moving=smooth(speed,.02,.72)*(1-fall)*gait
   if(jog<1)cycle(bones,walk,step)
   if(jog>0)cycle(bones,run,step,jog)
@@ -198,7 +233,10 @@ export function makePerson(seed=0){
    L_Thigh.quaternion.premultiply(temp)
    R_Thigh.quaternion.premultiply(temp)
   }
-  if(vault!=null)vaultPose(byName,motion)
+  if(vault!=null){
+   if(motion.grille)grillePose(byName,vault)
+   else vaultPose(byName,motion)
+  }
   else if(jump){
    L_Thigh.rotateX(-jump*.64);R_Thigh.rotateX(-jump*.2)
    L_Calf.rotateX(.83*jump);R_Calf.rotateX(.7*jump)

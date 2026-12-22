@@ -1,4 +1,6 @@
 import {walkingY} from '../walking.js'
+import {lip} from './rejaZapateros.js'
+import {roofY} from './tejadoZapateros.js'
 import {ground,clamp,mix,roads,meshHeight,barrier,solidFootprint} from '../world.js';
 import {x0,z0,co,si,uv,pt,side,laneEdge,townWalls} from './tunnelPlan.js'
 import {beamProfile} from './guardrail.js'
@@ -221,7 +223,7 @@ export function approach(x,z){
  let [u,v]=uv(x,z);return inLane(u,v)&&(u>5.7&&u<19||u< -5.7&&u> -16)
 }
 export function underfoot(p,x,z){
- if(p.deck!=null&&p.x===x&&p.z===z)return p.deck
+ if(p.deck!=null&&p.x===x&&p.z===z)return p.deck===lip.top?roofY(x,z):p.deck
  const radius=Math.max(Math.abs(x-x0),Math.abs(z-z0))
  if(radius>22)return walkingY(x,z)
  let [u,v]=uv(x,z)

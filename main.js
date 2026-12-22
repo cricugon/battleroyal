@@ -680,7 +680,7 @@ export async function game(socket,duel,accountId){
   const scoped=r.aim>.79&&['sniper','marksman'].includes(view.weapon)
   by('optic').hidden=!scoped
   by('fallen').style.setProperty('--replay-progress',progress)
-  const pose=view.vault==null?null:{progress:view.vault,top:view.y+view.ledge,distance:view.gap,
+  const pose=view.vault==null?null:{progress:view.vault,grille:view.grille,top:view.y+view.ledge,distance:view.gap,
    nx:-Math.sin(view.yaw),nz:-Math.cos(view.yaw)}
   if(view.vehicle){
    const car=fleet.cars.find(c=>c.id===view.vehicle)
