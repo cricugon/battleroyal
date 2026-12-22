@@ -17,6 +17,7 @@ import {calleCorreosFront} from './calleCorreos.js'
 import {calleIglesiaFront} from './calleIglesia.js'
 import {mayorFront,partyFront,limePanel} from './mayorFront.js'
 import {zapaterosFront} from './esquinaZapateros.js'
+import {calleZapateros} from './calleZapateros.js'
 import {patioRosa} from './tapiaMayor.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal} from './exteriors.js'
@@ -312,6 +313,8 @@ export function buildings(scene){
  const fl=clamp((top-base)/levels,2.585,3.523)
  const {walls,tiles,gables}=houseShell(i,h,top,e.peak)
  if(hc)tile=0xbb704c
+ if(i===157)tile=0xbc7652
+ if(i===179)tile=0xad6154
  let tr=rand()<.52?paint:pick([0xcfb695,0xe0c7a6,0xe9d5bd,0xfcf1db,0xbdb9ae])
  let hasBal=rand()<.419
  let best=0,score=0;
@@ -330,6 +333,7 @@ export function buildings(scene){
   partyFront(i,j,f,L,H,a-y,b-y)
   continue
  }
+ if(calleZapateros(i,j,f,L,H,a-y,b-y,tile))continue
  if(zapaterosFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(i===123&&patioRosa(j,f,L,H,a-y,b-y,part,tile))continue
  lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
@@ -425,7 +429,7 @@ export function buildings(scene){
  }
  for(let tri of tiles){
  if(i===26&&tri===tiles.at(-1))face(tri,0xd6ac91,'rock',tri.flatMap(([x,y,z])=>[(x*.89-z*.46)/2.86,y/2.86]))
- else face(tri,i===21?0xcbbba1:tile,ind||i===21?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
+ else face(tri,i===21?0xcbbba1:tile,i===179?'sheetMetal':ind||i===21?'plaster':'tile',tri.flatMap(([x,,z])=>[(x*dx+z*dz)*.358,(-x*dz+z*dx)*.36]))
  }
  lod(0)
  if(!hc&&rand()<.74&&area>40){

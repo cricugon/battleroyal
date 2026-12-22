@@ -9,6 +9,7 @@ import {stop,stopPosts,stopWalls,stopRoof} from './shelter.js'
 import {approach,underfoot,passable,x0,z0,uv,road,soffit,tunnelPanels,stairHeight,inLane} from './tunnel.js'
 import {churchPanels} from '../churchGround.js'
 import {houseShell} from './houseShell.js'
+import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
 import {inBounds} from './perimeter.js'
 import eaves from '../terrain/eaves.json'
@@ -122,11 +123,11 @@ export function installObstacles({movement=true}={}){
   const solid=movement?registerSolid:ignore,barrier=movement?registerBarrier:ignore
   // circles = movement position/radius and optional sight-line column.
   // segments = movement capsule endpoints/radius and wall height.
-  const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,kind==='huertas'?6.51:kind==='poste'?6.79:3.45,kind?.09:.054])
+  const lamps=streetLamps.map(([x,z,kind])=>[x,z,.1,kind==='huertas'?6.51:kind==='poste'?6.79:kind==='zapateros'?5.72:3.45,kind?.09:.054])
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292])
-  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...bench,...orchardProps,...patioCircles,...parkCircles]){
+  for(const [x,z,r,h,R] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...stopPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -141,6 +142,7 @@ export function installObstacles({movement=true}={}){
     wall(x,z,X,Z,r,h,opening)
   }
   quad(...stopRoof(meshHeight(...stop)).flat())
+  for(const panel of cubiertaPorche())quad(...panel.flat())
   forecourtSteps(meshHeight,points=>quad(...points.flat()))
   tunnelPanels(points=>quad(...points.flat()))
   churchPanels(points=>quad(...points.flat()),terrainY)

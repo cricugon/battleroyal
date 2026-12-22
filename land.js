@@ -20,6 +20,15 @@ import {canvas,texture} from './geometry.js'
 const mayorCorreos=[[70.23,-858.45],[74.65,-859],[80.63,-852.65],[89.96,-843.97],[88,-838],[74.2,-854.37]]
 // El asfalto llega a la curva de la acera de Mayor junto a la placeta.
 const mayorHuertas=[[.5,-945],[3.36,-944.86],[6.58,-936.81],[5.41,-936.41],[4.81,-934.21],[2,-934]]
+// Zapateros carece de acera. Incluir los retranqueos de los portones.
+const calzadaZapateros=[
+ [35.34,-913.12],[39.86,-928.64],[44.11,-936.76],[47.62,-941.08],[49.71,-940.26],
+ [52.07,-941.52],[71.87,-958.14],[72.84,-959.02],[84.16,-978.42],[91.91,-994.45],
+ [98.91,-1010.2],[104.2,-1014.84],[107.44,-1010.42],[94.81,-986.94],[96.44,-983.62],
+ [93.18,-982.78],[88.93,-976.68],[90.02,-975.86],[87.73,-974.32],[84.31,-970.1],
+ [85.18,-967.19],[80.13,-962.04],[80.25,-959.38],[75.63,-955.47],[63,-942.24],
+ [44.29,-927.14],[42.41,-920.48],[43.19,-918.7],[40.73,-916.42],[39.82,-913.19]
+]
 // PI-07.1 separates the paved right-of-way from unsealed approaches.
 // Fill each material at once so the joins between survey polygons disappear.
 function streetSurfaces(g,asphalt,dirt){
@@ -64,6 +73,7 @@ function scape(g,w,h){
  path([[85,-841],[91,-845],[99,-842],[98,-832],[91,-831],[87,-835]],0,'#bf0000')
  path(mayorCorreos,0,'#b80000')
  path(mayorHuertas,0,'#b80000')
+ path(calzadaZapateros,0,'#b80000')
  path(explanada,0,'#b80000')
  // La curva de Vera Cruz está hormigonada hasta los portones.
  for(let q of squares)if(q!==squares[2]){path(q.pts,0,'#ff0000');path(q.pts,1,'#ff0000')}
@@ -88,6 +98,7 @@ function parcels(g,w,h){
  for(const pts of [parkOutline,barracksGarden,parkMeadow]){path(pts);g.fillStyle=inks.grass;g.fill()}
  path(mayorCorreos);g.fillStyle='#000';g.fill()
  path(mayorHuertas);g.fill()
+ path(calzadaZapateros);g.fill()
  path(concrete);g.fillStyle=inks.concrete;g.fill()
  path(explanada);g.fill()
  // La huella peatonal acaba en el eje. Extender el hormigón hasta la

@@ -3,6 +3,7 @@ import {fairBoundary} from './fairWall.js'
 import {townWalls,garageFront} from './tunnelPlan.js'
 import {veraCruzWalls} from './veraCruz.js'
 import {patioFences} from './casaRoja.js'
+import {vallaPorche} from './porcheZapateros.js'
 
 // Both the rendered walls and the server use the same surveyed spans.
 const extra=[
@@ -17,7 +18,7 @@ const extra=[
  // Iglesia 3. Las dos hojas cierran el solar entre las casas 175 y 144.
  {pts:[[50.57,-977.24],[47.98,-975.14]],type:'gate',height:4.18,color:0xa76e4c,iglesia:true}
 ]
-export const allFences=[...fences,...extra,...veraCruzWalls]
+export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche]
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront
@@ -29,7 +30,7 @@ export function halfWidth(q){
 // Include the coping and rail tips, not just the height of the plinth.
 // Only surveyed walls and fences participate. Other barriers stay solid.
 export function vaultProfile(q){
- if(q.hedge||q.welded)return
+ if(q.hedge||q.welded||q.porche)return
  const k=q.type
  if(k==='gate'&&!q.grille&&!q.wire)return
  if(!['stone','low','wall','rail','mesh','gate'].includes(k))return

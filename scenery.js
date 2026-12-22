@@ -18,6 +18,7 @@ import {pool} from './pool.js'
 import {highway} from './highway.js'
 import {plant,grove} from './foliage.js'
 import {overhead} from './exteriors.js'
+import {farolaZapateros} from './calleZapateros.js'
 import {treeBed,drain,details} from './streetprops.js'
 import {parqueCorreos} from './parqueCorreos.js'
 import {tunnelGeometry} from './underpass.js';
@@ -56,10 +57,17 @@ export function scenery(scene){
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
  // The road lamps are fixed so an edit to a house cannot move a pole
  // or leave a stale collision on the server.
- for(const [x,z,kind] of streetLamps){
+ // El tendido sale de la esquina de la casa del 15.
+ let anterior=[43.92,-927.41]
+ for(const [x,z,kind,dx,dz] of streetLamps){
   chunk(x,z)
   if(kind==='poste')lorcaLamp(x,z)
   else if(kind==='huertas')huertasPole(x,z)
+  else if(kind==='zapateros'){
+   farolaZapateros(x,z,dx,dz)
+   overhead(...anterior,x,z,5.57,1)
+   anterior=[x,z]
+  }
   else lamp(x,z)
  }
  for(let r of roads){
@@ -83,7 +91,12 @@ export function scenery(scene){
     if(blocked(A,B,.02,true))return [A,B]
    }}
    let A=hit(-1),B=hit(1)
-   if(A&&B){overhead(...A,...B,4.29,rand()<.5?1:2);wire=0}
+   if(A&&B){
+    const count=rand()<.5?1:2
+    // En Zapateros el tendido discurre entre los postes, a lo largo de la calle.
+    if(r.name!=='Calle Zapateros')overhead(...A,...B,4.29,count)
+    wire=0
+   }
  }
  }
  }

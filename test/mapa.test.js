@@ -10,6 +10,7 @@ import {stopPoint} from '../shared/shelter.js'
 import {pt,garageFront,townWalls} from '../shared/tunnelPlan.js'
 import {point as obra,width as frontage} from '../shared/obra.js'
 import {patioFences} from '../shared/casaRoja.js'
+import {columnasPorche,vallaPorche} from '../shared/porcheZapateros.js'
 
 test('Los ejes de las calles del área jugable quedan libres cada 25 cm',()=>{
  let samples=0
@@ -233,6 +234,43 @@ test('La terraza de Zapateros abre a dos calles y conserva pilar, antepecho y di
  assert.equal(across(32,35.25),6)
  assert.ok(Math.abs(across(31.24,35.25)-2.62)<.02)
  for(const y of [33.5,36.4])assert.ok(Math.abs(across(32,y)-1.94)<.02)
+})
+
+test('Zapateros se recorre en ambos sentidos y deja paso entre fachadas al salir de Mayor',()=>{
+ walk(map.roads[14].pts)
+ for(const name of ['zapateros15','zapateros19','zapaterosiglesia','zapateros2']){
+  const {x,z}=map.viewpoint(name)
+  assert.deepEqual(map.freePosition(x,z),[x,z],name)
+ }
+ // Antes las fachadas se acercaban a poco más de un metro en este tramo.
+ for(const [x,z] of [[40.21,-920.94],[41.18,-924.45],[42.15,-927.95]]){
+  assert.ok(!map.blocked(x,z,1.31))
+ }
+})
+
+test('Zapateros 19 · los portones y la reja cierran el patio y el porche tiene cubierta y pilares',()=>{
+ for(const {pts:[[x,z],[a,b]]} of vallaPorche){
+  for(let k=0;k<=20;k++)assert.ok(map.blocked(x+(a-x)*k/20,z+(b-z)*k/20,.328))
+ }
+ for(const [x,z] of columnasPorche){
+  assert.ok(map.blocked(x,z))
+  assert.ok(Math.abs(map.rayLimit(x-1,33,z,1,0,0,2)-.896)<.01)
+  assert.ok(Math.abs(map.rayLimit(x,32,z,0,1,0,5)-2.134)<.01)
+ }
+})
+
+test('Los anexos de Zapateros tienen cubierta baja y el corral queda a cielo abierto',()=>{
+ const cima=(x,z)=>42-map.rayLimit(x,42,z,0,-1,0,17)
+ for(const p of [[78,-968],[87.6,-987.5],[85,-971],[89,-974],[85,-982]]){
+  assert.ok(cima(...p)>32.68&&cima(...p)<34.6)
+ }
+ assert.equal(map.rayLimit(99,31,-992,0,1,0,9),9)
+ // El muro de bloque frente al porche y el portón gris de la otra punta.
+ for(const [x,z,dx,dz,h] of [[60.25,-947.82,.645,.764,3.26],[101.23,-999.655,-.879,-.477,2.52]]){
+  const ray=y=>map.rayLimit(x+dx,map.ground(x,z)+y,z+dz,-dx,0,-dz,1.8)
+  assert.ok(Math.abs(ray(h-.12)-.895)<.02)
+  assert.equal(ray(h+.24),1.8)
+ }
 })
 
 test('Los disparos chocan con la medianera escalonada de Mayor hasta su remate',()=>{

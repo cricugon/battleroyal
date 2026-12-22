@@ -1,3 +1,6 @@
+import {bajos} from './zapaterosBajos.js'
+import {anexoZapateros} from './anexosZapateros.js'
+
 // Mayor, frente a la explanada de Zapateros. Los hastiales encalados
 // sobresalen de las cubiertas. Las alturas son cotas del mundo, estimadas
 // a partir de la vista de calle. El espesor queda hacia dentro del solar.
@@ -54,6 +57,8 @@ export function houseShell(i,{pts,roof},top,peak){
  const lift=([x,z,h])=>[x,top+h*rise,z]
  const walls=pts.map((a,j)=>[a,pts[(j+1)%pts.length],top])
  if(i===123)return patioMayor(pts,walls,roof,top,lift)
+ if(i===170||i===172)return bajos(i,pts,walls,roof,lift)
+ if(i===174||i===178)return anexoZapateros(i,pts,walls,roof,lift)
  if(i===151||i===152)return {walls,tiles:roof.map(t=>t.map(lift)),gables:partyWalls(i,walls,top)}
  if(i!==67)return {walls,tiles:roof.map(t=>t.map(lift))}
 

@@ -1,4 +1,5 @@
 import {allFences,halfWidth,vaultProfile} from './shared/enclosures.js'
+import {tapiasZapateros} from './zapaterosTapias.js'
 export {allFences}
 import {frame,face,tint,lod,chunk,addTex,grain,materials,blob} from './geometry.js'
 import {dist,meshHeight,barrier,prng} from './world.js'
@@ -142,6 +143,8 @@ function fence(a,b,q,seed){
  const thick=halfWidth(q)
  chunk((X+x)/2,(Z+z)/2,4)
  barrier(a,b,thick,vaultProfile(q))
+ if(q.porche)return // La reja y las pilastras se dibujan junto al porche del 19.
+ if(q.zapateros)return tapiasZapateros(q,f,len,base)
  if(q.iglesia)return portadasIglesia(f,len,base,h,c)
  if(q.correos)return correosFence(q,f,len,base)
  if(q.veraCruz)return veraCruzGate(f,len,base,h,c)
