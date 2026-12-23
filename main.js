@@ -47,7 +47,7 @@ export async function game(socket,duel,accountId){
  let vehicles,driving,audible
  const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send)
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
- let mode='initial',wasPlaying=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
+ let mode='initial',wasPlaying=false,mapFromPause=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,inputTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const active=()=>mode==='play'&&connected&&!me?.dead
@@ -108,6 +108,7 @@ export async function game(socket,duel,accountId){
  }
  function show(id){
   const previous=mode
+  if(id==='mapmenu')mapFromPause=previous==='pausemenu'
   if(id!=='play'&&id!=='initial'){
    cut.reset()
    if(replay.active)stopReplay()
@@ -315,6 +316,7 @@ export async function game(socket,duel,accountId){
      return scores.dismiss()
     }
     if(action==='cancel'&&streaks?.targeting)return streaks.cancel()
+    if(action==='cancel'&&mode==='mapmenu'&&mapFromPause)return show('pausemenu')
     return dismiss()
    }
    const panel={map:'mapmenu',inventory:me.vehicle?null:'bag',scores:'scores'}[action]

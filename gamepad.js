@@ -1,38 +1,18 @@
 import {camera,contexts,devices,preset,readInput,readPreferences} from './gamepadConfig.js'
 import {setupGamepad} from './gamepadSettings.js'
+import {menuPanel,startMenu,navigate,goBack,scrollMenu} from './gamepadMenu.js'
 
 const stickNav={up:'a1-',down:'a1+',west:'a0-',east:'a0+'}
 const defaults=preset()
-function navigate(root,action){
- const choices=[...root.querySelectorAll('button:enabled,input:enabled')].filter(el=>el.offsetWidth&&el.offsetHeight)
- if(!choices.length)return
- const i=choices.indexOf(document.activeElement)
- const step=action==='up'||action==='west'?-1:1
- const el=choices[i]
- if(el?.type==='range'&&(action==='west'||action==='east')){
-  if(step>0)el.stepUp()
-  else el.stepDown()
-  el.dispatchEvent(new Event('input',{bubbles:true}))
-  el.dispatchEvent(new Event('change',{bubbles:true}))
-  return
- }
- const next=i<0?(root.querySelector('#resume')||choices[0]):choices[(i+step+choices.length)%choices.length]
- const target=action==='accept'&&el?el:next
- if(!target.classList.contains('padFocus')){
-  target.classList.add('padFocus')
-  target.addEventListener('blur',()=>target.classList.remove('padFocus'),{once:true})
- }
- target.focus({preventScroll:true})
- target.scrollIntoView({block:'nearest',inline:'nearest'})
- if(action==='accept')target.click()
-}
 
 // Mantener las entradas del mando separadas de teclas, ratón y punteros.
 // Al cambiar de contexto se exige soltar sólo los controles que ya estaban
 // pulsados, para que aceptar no salte y acelerar no dispare al bajar.
 export function gamepadState(settings,{press,release}){
  let previous,values={},held=new Set(),waiting=new Set(),clicking=false
+ let repeatAt=0
  const value=action=>values[action]||0
+ const strength=action=>value(action)+(held.has(action) ? .12 : 0)
  function reset(){
   const old=held
   held=new Set()
@@ -42,7 +22,7 @@ export function gamepadState(settings,{press,release}){
   // Un cambio de contexto cancela los gestos en curso.
   for(const action of old)release(action,true)
  }
- function poll(pad,mode,screen=mode){
+ function poll(pad,mode,screen=mode,now=performance.now()){
   const menu=mode==='menu'||mode==='pause'
   const changed=previous!==screen
   if(changed){reset();previous=screen}
@@ -62,15 +42,25 @@ export function gamepadState(settings,{press,release}){
    values[action]=waiting.has(action)?0:v
    if(values[action]>(held.has(action) ? .25 : .5))next.add(action)
   }
-  if(mode==='menu')for(const action of camera)values[action]=read(settings.bindings[action])
+  if(menu){
+   for(const action of camera)values[action]=read(settings.bindings[action])
+   // En diagonal se conserva la dirección mientras los dos ejes tengan
+   // fuerzas parecidas. Así el ruido de la palanca no repite pulsaciones.
+   const directions=[...next].filter(action=>stickNav[action])
+   const strongest=directions.reduce((a,b)=>strength(a)>=strength(b)?a:b,null)
+   for(const action of directions)if(action!==strongest)next.delete(action)
+  }
   const old=held
   held=next
   for(const action of old)if(!next.has(action))release(action)
   for(const action of next){
-   if(old.has(action))continue
+   if(menu&&stickNav[action]){
+    if(old.has(action)&&now<repeatAt)continue
+    repeatAt=now+(old.has(action)?115:410)
+   }else if(old.has(action))continue
    clicking=true
    try{press(action)}finally{clicking=false}
-   if(previous!==screen)break
+   if(menu||previous!==screen)break
   }
  }
  return {poll,reset,value,down:action=>held.has(action),get clicking(){return clicking},
@@ -80,51 +70,76 @@ export function gamepadState(settings,{press,release}){
   }}
 }
 
-export function bindGamepad({context,press,release,disconnect}){
+export function bindGamepad({button=document.getElementById('controllerSettings'),context,press=()=>{},release=()=>{},disconnect=()=>{}}){
  const settings=readPreferences()
- let device=null,frame=0,root=null,blurred=false
+ let device=null,frame=0,root=null,blurred=false,usingPad=false,last=0
+ const events=new AbortController()
+ const options={signal:events.signal,capture:true}
+ function highlight(){
+  if(usingPad&&root?.contains(document.activeElement))document.activeElement.classList.add('padFocus')
+ }
+ function manual(){
+  if(!usingPad)return
+  usingPad=false
+  document.activeElement?.classList.remove('padFocus')
+ }
  const state=gamepadState(settings,{
   release,
   press(action){
+   usingPad=true
    if(root){
+    highlight()
     if(action==='accept'||stickNav[action])return navigate(root,action)
-    if(root.matches('dialog.gfx,dialog.padSettings'))return root.close()
+    if(goBack(root,action))return
    }
    press(action)
   }
  })
- function update(){
+ function update(now){
   frame=requestAnimationFrame(update)
   if(blurred||document.hidden)return
   const pads=devices()
   const pad=device?pads.find(p=>p.index===device.index&&p.id===device.id):pads[0]
   if(!pad){
-   if(device){device=null;state.reset();disconnect()}
+   if(device){device=root=null;manual();state.reset();disconnect()}
    return
   }
+  if(!device)usingPad=true
   device=pad
   let mode=context()
-  root=document.querySelector('dialog[open]')
+  const previous=root
+  root=menuPanel(mode)
+  if(root?.matches('.padSettings[data-listening]')){root=null;mode='blocked'}
   if(root){
-   if(root.matches('.padSettings[data-listening]'))mode='blocked'
-   else if(root.matches('.gfx,.padSettings,#scores'))mode='menu'
-   else mode='blocked'
-  }else if(mode==='pause'||mode==='menu'){
-   root=document.querySelector('#modal:not([hidden]) > .panel:not([hidden]),#bag:not([hidden])')
+   mode='menu'
+   if(usingPad&&root!==previous){startMenu(root);highlight()}
   }
-  state.poll(pad,mode,mode==='blocked'?mode:root||mode)
+  state.poll(pad,mode,root||mode,now)
+  if(root)scrollMenu(root,(state.value('lookDown')-state.value('lookUp'))*Math.min(50,now-last)*.6)
+  last=now
  }
  function configure(next){
   cancelAnimationFrame(frame)
   state.reset()
-  device=null
+  device=root=null
+  manual()
   Object.assign(settings,next)
   if(settings.enabled)frame=requestAnimationFrame(update)
  }
- setupGamepad(document.getElementById('controllerSettings'),configure)
- window.addEventListener('blur',()=>{blurred=true;state.reset()})
- window.addEventListener('focus',()=>{blurred=false})
- document.addEventListener('visibilitychange',()=>state.reset())
+ setupGamepad(button,configure)
+ window.addEventListener('blur',()=>{blurred=true;state.reset()},{signal:events.signal})
+ window.addEventListener('focus',()=>{blurred=false},{signal:events.signal})
+ document.addEventListener('visibilitychange',()=>state.reset(),options)
+ document.addEventListener('pointerdown',manual,options)
+ document.addEventListener('keydown',manual,options)
+ document.addEventListener('focusin',highlight,options)
+ document.addEventListener('focusout',e=>e.target.classList.remove('padFocus'),options)
+ state.dispose=()=>{
+  events.abort()
+  cancelAnimationFrame(frame)
+  state.reset()
+  manual()
+ }
  if(settings.enabled)frame=requestAnimationFrame(update)
  return state
 }

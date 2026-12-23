@@ -197,3 +197,43 @@ test('Cambiar la palanca a aceptar evita que también mueva el foco del menú',(
  poll('menu')
  assert.deepEqual(events,['+accept'])
 })
+
+test('La palanca en diagonal recorre una sola opción y solo se repiten las direcciones',()=>{
+ const {device,state,events}=setup()
+ const menu=now=>state.poll(device,'menu','home',now)
+ menu(0)
+ device.axes=[.68,.92,0,0]
+ menu(10)
+ device.axes=[.94,.92,0,0]
+ menu(150);menu(400)
+ assert.deepEqual(events,['+down'])
+ menu(430);menu(500);menu(550)
+ assert.deepEqual(events,['+down','+down','+down'])
+ device.axes=[0,0,0,0]
+ device.buttons[0].value=1
+ menu(560);menu(1100);menu(2100)
+ assert.deepEqual(events.slice(3),['-down','+accept'])
+})
+
+test('Abrir otro menú o salir de la reasignación exige soltar los botones pulsados',()=>{
+ const {device,state,events}=setup()
+ const home={},settings={}
+ state.poll(device,'menu',home,0)
+ device.buttons[0].value=1
+ state.poll(device,'menu',home,100)
+ state.poll(device,'menu',settings,200)
+ state.poll(device,'menu',settings,900)
+ device.buttons[0].value=0
+ state.poll(device,'menu',settings,1000)
+ device.buttons[13].value=1
+ state.poll(device,'menu',settings,1100)
+ state.poll(device,'blocked','listening',1200)
+ state.poll(device,'menu',settings,1300)
+ state.poll(device,'menu',settings,2200)
+ assert.deepEqual(events,['+accept','-accept','+down','-down'])
+ device.buttons[13].value=0
+ state.poll(device,'menu',settings,2300)
+ device.buttons[13].value=1
+ state.poll(device,'menu',settings,2400)
+ assert.equal(events.at(-1),'+down')
+})

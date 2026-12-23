@@ -1,6 +1,6 @@
 import {setupGraphics} from '../graphics.js'
 import {setupSound} from '../soundSettings.js'
-import {setupGamepad} from '../gamepadSettings.js'
+import {bindGamepad} from '../gamepad.js'
 import {touchDevice} from '../touchDevice.js'
 import {openRoster} from './roster.js'
 import {io} from 'socket.io-client'
@@ -13,11 +13,14 @@ import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
 const el=id=>document.getElementById(id)
+let current=null,register=false,pending=false,savedTimer
 setupGraphics(el('homeGraphics'))
 setupSound(el('homeSound'))
-setupGamepad(el('homeGamepad'))
+const homePad=bindGamepad({
+ button:el('homeGamepad'),
+ context:()=>el('home').hidden||pending?'blocked':'home'
+})
 el('guideGamepad').onclick=()=>el('homeGamepad').click()
-let current=null,register=false,pending=false,ready=false,savedTimer
 let waitingCount=0,duelUntil=0
 function showDuelEntry(){
  el('duelWaiting').textContent=performance.now()<duelUntil?'Reanudar partida en curso':
@@ -214,6 +217,8 @@ async function enterGame(teams,active,duelId){
   socket.off('connect_error',failed)
   socket.off('end',ended)
   socket.off('disconnect',failed)
+  // Desde aquí la partida se ocupa también de la cola y del resultado.
+  homePad.dispose()
   await game(socket,duel,current.id)
  }catch(e){
   console.error(e)

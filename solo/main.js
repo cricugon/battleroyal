@@ -72,7 +72,7 @@ async function game(){
   Object.assign(p,{x,z,tunnel,yaw:view.yaw,pitch})
  }
  const keys=new Set()
- let mode='initial',running=false,wasPlaying=false,didRun=false
+ let mode='initial',running=false,wasPlaying=false,mapFromPause=false,didRun=false
  const guns=WEAPONS.map(id=>({id,mag:ITEMS[id].mag}))
  let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
  let padTrigger=false
@@ -167,6 +167,7 @@ async function game(){
  }
  function overlay(id){
  if(respawn&&id==='mapmenu')return
+ if(id==='mapmenu')mapFromPause=mode==='pausemenu'
  running=false;mode=id;clear();quiet();tip();document.body.classList.remove('playing')
  if(document.pointerLockElement)document.exitPointerLock();
  by('hud').hidden=true;by('modal').hidden=false;by('optic').hidden=true
@@ -287,7 +288,7 @@ async function game(){
   press(action){
    if(action==='pause')return running||mode==='initial'?overlay('pausemenu'):dismiss()
    if(mode==='initial'&&action==='accept')return play({pointerType:'gamepad'})
-   if(action==='cancel'&&!running)return dismiss()
+   if(action==='cancel'&&!running)return mode==='mapmenu'&&mapFromPause?overlay('pausemenu'):dismiss()
    if(action==='map'&&!respawn)return mode==='mapmenu'?dismiss():overlay('mapmenu')
    if(action==='inventory')return openWeapons()
    if(!running||respawn)return

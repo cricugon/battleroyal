@@ -84,7 +84,9 @@ export function setupGamepad(button,apply){
   finish()
   listening=action
   dialog.dataset.listening=''
-  if(pad)base=snapshot(pad)
+  // Al abrir con el mando, el lector del menú puede ir un fotograma
+  // por delante del de este diálogo. Ignorar también esa pulsación.
+  if(pad)base=snapshot(devices()[0]||pad)
   message(actions[action]+' · Pulsa un botón o mueve una palanca hasta el extremo.',true)
   paint()
   timer=setTimeout(()=>finish('No se detectó ninguna entrada. Vuelve a intentarlo.'),15000)

@@ -59,4 +59,7 @@
  .padBody p{margin-block:8px}
  .padRows>div{padding-block:4px}
 }
-.padFocus:focus{outline:2px solid #ffcb49!important;outline-offset:-2px}
+.padFocus:focus{
+ outline:3px solid #ffce49!important;outline-offset:-3px!important;
+ box-shadow:inset 0 0 0 5px #14202c,0 0 0 2px #14202c,0 0 12px #ffcb4966!important
+}
