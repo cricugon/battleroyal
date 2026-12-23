@@ -138,6 +138,7 @@ export function bindGamepad({button=document.getElementById('controllerSettings'
   if(settings.enabled)frame=requestAnimationFrame(update)
  }
  setupGamepad(button,configure)
+ state.label=action=>usingPad&&device&&settings.bindings[action]?inputName(settings.bindings[action],device):''
  window.addEventListener('blur',()=>{blurred=true;state.reset()},{signal:events.signal})
  window.addEventListener('focus',()=>{blurred=false},{signal:events.signal})
  document.addEventListener('visibilitychange',()=>state.reset(),options)

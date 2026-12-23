@@ -16,8 +16,13 @@ const designs=[
  ['#e44332','#bd2323','#f9fafb'],['#562696','#211844','#51f2ef'],
  ['#ddeafa','#536a8a','#156096'],['#161921','#161921','#f3c25c']
 ]
+// Estampados propios de los habitantes del pueblo, fuera del catálogo.
+const groundskeeper=['#573a32','#38403e','#ecdab0']
+function colors(outfit){
+ return outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:designs[outfit]
+}
 export function sleeveColors(outfit){
- const [shirt,,trim,sleeve=shirt]=outfit==='echato'?fieldColors:designs[outfit]
+ const [shirt,,trim,sleeve=shirt]=colors(outfit)
  return [sleeve,trim]
 }
 
@@ -26,7 +31,7 @@ function print(outfit,lite){
  canvas.width=canvas.height=lite?512:1024
  const c=canvas.getContext('2d')
  if(lite)c.scale(.5,.5)
- const [shirt,trousers,accent,sleeve=shirt]=outfit==='echato'?fieldColors:designs[outfit]
+ const [shirt,trousers,accent,sleeve=shirt]=colors(outfit)
  const sport=outfit===6||outfit===7
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
  function line(x,y,w,h,color,width=2){
@@ -93,6 +98,21 @@ function print(outfit,lite){
  }
  if(outfit==='echato'){
   paintEchato({rect,line,path,pocket,snap})
+ }else if(outfit==='alguacil'){
+  // Camiseta de la cuadrilla municipal con una encina serigrafiada.
+  for(const x of [224,672]){
+   label('ROBLEDO',x,212,214,44,accent)
+   c.beginPath();c.arc(x,304,58,0,Math.PI*2);c.strokeStyle=accent;c.lineWidth=4;c.stroke()
+   path(accent,x-30,334,x-6,328,x-6,308,x-28,293,x-22,286,x,300,x+22,282,x+31,287,x+6,310,x+7,328,x+29,334)
+   for(const [u,v,r] of [[-25,288,14],[-8,279,17],[10,277,15],[24,286,15]]){
+    c.beginPath();c.arc(x+u,v,r,0,Math.PI*2);c.fillStyle=accent;c.fill()
+   }
+   label('MANTENIMIENTO',x,390,215,25,accent)
+  }
+  for(const y of [318,328])rect(896,y,128,5,accent)
+  rect(0,599,896,31,'#221b19')
+  line(197,599,55,31,'#9b8565',4)
+  for(const x of [62,263])line(x,693,118,74,'#b3a885',2)
  }else if(sport){
   for(const x of [224,672]){
    for(let i=-2;i<=2;i++)rect(x+94*i-23,0,46,620,outfit===7?'#56b2df':'#8c0c2426')
@@ -490,6 +510,18 @@ function tailor(shader,uniforms){
     float under=(1.-smoothstep(1.,4.,abs(bag-11.)))*(1.-smoothstep(73.,80.,y));
     diffuseColor.rgb*=1.-(.15*fold+.21*under)*smoothstep(80.,109.,z);
    }
+   #elif defined(ALGUACIL)
+   if(vMapUv.x > .66667 && vMapUv.y < .28){
+    // Retirar el pelo original de las entradas y marcar el entrecejo.
+    float x=abs(vCut.x),y=vCut.y;
+    float forehead=smoothstep(133.,150.,y)*smoothstep(15.,58.,vCut.z);
+    vec3 skin=vec3(.57,.282,.159)*(.94+original.r*.24);
+    diffuseColor.rgb=mix(diffuseColor.rgb,skin,forehead*(1.-smoothstep(.15,.55,original.r)));
+    float brow=y+.003*x*x+.48*sin(x*.37);
+    float fold=abs(mod(brow,8.)-4.);
+    diffuseColor.rgb*=1.-.13*(1.-smoothstep(.15,.9+fwidth(brow),fold))
+     *smoothstep(122.,126.,brow)*(1.-smoothstep(147.,150.,brow))*smoothstep(65.,94.,vCut.z);
+   }
    #else
    if(vMapUv.x > .66667 && vMapUv.y < .28){
     float high=smoothstep(100.,120.,vCut.y);
@@ -509,6 +541,7 @@ export function dress(person,avatar){
  const mesh=person.children[0],source=mesh.geometry,base=mesh.material
  const {outfit,body,skin,hairColor}=avatar
  const echato=outfit==='echato'
+ const keeper=outfit==='alguacil'
  const lite=base.map.image.width<1024,key=outfit+(lite?designs.length:0)
  if(!cloths.has(key))cloths.set(key,{texture:print(outfit,lite),count:0})
  const cloth=cloths.get(key)
@@ -518,10 +551,11 @@ export function dress(person,avatar){
  const under=['#d0cfc4','#163029','#273947','#3c402e','#222734','#112746','#8e1826','#295478']
  const uniforms={
   uniformMap:{value:cloth.texture},complexion:{value:scale},roots:{value:new T.Color(hairColors[hairColor])},
-  kit:{value:echato?0:outfit},lining:{value:new T.Color(echato?'#c58863':under[outfit]??designs[outfit][1])}
+  kit:{value:echato||keeper?0:outfit},lining:{value:new T.Color(echato?'#c58863':keeper?groundskeeper[0]:under[outfit]??designs[outfit][1])}
  }
  const material=base.clone()
  if(echato)material.defines={...material.defines,ECHATO:1}
+ if(keeper)material.defines={...material.defines,ALGUACIL:1}
  material.onBeforeCompile=shader=>tailor(shader,uniforms)
  material.customProgramCacheKey=()=>'robledoTailor'
  mesh.geometry=cut(mesh,body===1,echato)

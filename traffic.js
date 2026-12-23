@@ -3,6 +3,7 @@ import {makePerson,makeCar} from './models.js'
 import {poseFall} from './fallPose.js'
 import {ITEMS} from './shared/catalog.js'
 import {roster,readMotion,pavementHeight} from './shared/crowd.js'
+import {football} from './sportsGround.js'
 export {plazaCast} from './shared/crowd.js'
 
 const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
@@ -33,8 +34,7 @@ function contactMaterial(car=false) {
 // filters are visual only: they never change a hit box or a waypoint.
 export function trafficView(scene,ground){
   const plane=new THREE.PlaneGeometry(1,1).rotateX(-PI/2), shade=contactMaterial(),underbody=contactMaterial(true)
-  function create(car,seed,id){
-    const group=car?makeCar(seed):makePerson(seed)
+  function create(car,seed,id,group=car?makeCar(seed):makePerson(seed)){
     const shadow=new THREE.Mesh(plane,car?underbody:shade)
     shadow.raycast=()=>{}
     group.visible=shadow.visible=false
@@ -50,7 +50,7 @@ export function trafficView(scene,ground){
     return {group,shadow,id,car,motion:{},contacts}
   }
   function pose(a,p,dt,time){
-    const {group:g,shadow:s,x,z,yaw,car,motion}=a
+    const {group:g,shadow:s,x,z,yaw,car,motion,mower}=a
     const d2=dist2(a,p),fresh=!g.visible||a.placed
     g.visible=d2<(car?143:103)**2
     // Keep distant traffic in the sight picture without animating the
@@ -78,11 +78,12 @@ export function trafficView(scene,ground){
       // Four tyre contact patches. Fit the chassis to both axles and
       // damp the transition over a crest without delaying its position.
       const tyre=(side,axle)=>ground(x+v*side+u*axle,z-u*side+v*axle)
-      const fl=tyre(-.756,1.218),fr=tyre(.756,1.218)
-      const bl=tyre(-.756,-1.218),br=tyre(.756,-1.218)
+      const side=mower?.445:.756,axle=mower?.575:1.218
+      const fl=tyre(-side,axle),fr=tyre(side,axle)
+      const bl=tyre(-side,-axle),br=tyre(side,-axle)
       const t=fresh?1:1-exp(-22*dt)
-      pitch=blend(g.rotation.x,-Math.atan((fl+fr-bl-br)/4.872),t)
-      roll=blend(g.rotation.z,Math.atan((fr+br-fl-bl)/3.024),t)
+      pitch=blend(g.rotation.x,-Math.atan((fl+fr-bl-br)/(4*axle)),t)
+      roll=blend(g.rotation.z,Math.atan((fr+br-fl-bl)/(4*side)),t)
       h=(fl+fr+bl+br)*.25
       const rate=fresh||dt<=0?0:angle(yaw-g.rotation.y)/dt
       // Driven cars report the front axle angle, including while parking
@@ -106,18 +107,19 @@ export function trafficView(scene,ground){
       pitch=-Math.atan((floor(sx+u*.44,sz+v*.44)-floor(sx-u*.44,sz-v*.44))/.88)
       roll=Math.atan((floor(sx+v*.38,sz-u*.38)-floor(sx-v*.38,sz+u*.38))/.76)
     }
-    // The pavement mesh sits 22 mm below the simulation's ground datum.
+    // The pitch surface sits above the terrain; the road sits slightly below it.
+    const turf=mower&&h===football.y?.046:0
     if(!f){
-      g.position.set(x,h-(car?.023:.017),z)
+      g.position.set(x,turf?h+turf:h-(car?.023:.017),z)
       g.rotation.set(car?pitch:0,yaw,car?roll:0,'YXZ')
       g.userData.pose(a.phase,a.run,0,motion)
     }
     // Keep the contact shadow under the hip, including when a settled
     // body only comes into shadow range after the fall has finished.
     if(s.visible||a.resting){
-      s.position.set(sx,(sy??h)+.028,sz)
+      s.position.set(sx,(sy??h)+.028+turf,sz)
       s.rotation.set(pitch,heading,roll,'YXZ')
-      s.scale.set(car?3.4:1.43,1,car?6.14:1.85+f*1.36)
+      s.scale.set(mower?2.16:car?3.4:1.43,1,mower?3.2:car?6.14:1.85+f*1.36)
     }
     for(const {foot,patch} of a.contacts){
       patch.visible=d2<18**2&&!f

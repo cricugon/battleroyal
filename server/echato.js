@@ -11,7 +11,7 @@ const angle=a=>atan2(sin(a),cos(a))
 const limit=(v,m)=>Math.max(-m,Math.min(v,m))
 const point=(p,h)=>({x:p.x,y:p.y+h,z:p.z})
 const eyes=p=>point(p,p.vehicle?1.19:eyeHeight(p))
-const alive=p=>p?.connected&&!p.dead
+const alive=p=>p?.connected&&!p.dead&&!p.cinematic
 
 // El mismo trazado que usa el fusil, también para las ventanillas y la
 // separación entre la carretera y el túnel. Sin visibilidad no hay disparo.

@@ -1,0 +1,81 @@
+#mission{position:absolute;inset:0;pointer-events:none;z-index:4;font:16px Barlow}
+#mission :is(h3,small,b){font:16px/1 Cond;text-transform:uppercase;letter-spacing:.085em;color:var(--accent)}
+.jobCard,#missionAction,.jobReward{position:absolute;left:50%;transform:translateX(-50%)}
+.jobCard{display:flex;align-items:center;gap:14px;top:calc(var(--gap) + 52px);padding:11px 16px;
+ background:linear-gradient(112deg,#0b171fee,#162833de);border-left:4px solid var(--accent);
+ border-radius:4px;box-shadow:0 6px 21px #0003;width:max-content;max-width:min(500px,54vw)}
+.missionTask #north,.missionTask #tip,#hud:has(#missionAction:not([hidden])) :is(#tip,#near){display:none}
+.missionTask .jobCard{top:var(--gap);max-width:min(490px,46vw)}
+#hud:has(#mission:not([hidden]) :is(.jobCard,.jobReward):not([hidden])) :is(#north,.boardLabel,.st-cycle){display:none}
+#hud:has(#mission:not([hidden]) :is(.jobCard,.jobReward):not([hidden])) #protection{left:auto;right:var(--gap);top:calc(var(--gap) + 82px);transform:none}
+.jobCard canvas{width:114px;height:auto;flex:none;border-radius:3px}
+#mission .jobCard h3{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 5px}
+.jobCard time{font:15px Cond;letter-spacing:.04em;color:#e4edf4}
+.jobCard strong{font:18px/1.12 Barlow;text-wrap:pretty;display:block}
+.jobMeter span{display:block;color:#bbe5ca;font:14px Cond;letter-spacing:.045em;text-transform:uppercase;margin-top:5px;white-space:pre}
+.jobMeter i{display:block;margin-top:5px;height:4px;background:linear-gradient(90deg,#85e7af var(--cut),#ffffff24 var(--cut))}
+#missionAction{top:62%;min-height:50px;justify-content:center;gap:10px;white-space:nowrap;border:1px solid #ffe4a0;
+ background:var(--accent);padding:8px 18px 8px 10px;color:#142129;border-radius:6px;box-shadow:0 4px #976b17,0 6px 16px #0006;
+ font:20px/1 Cond;text-transform:uppercase;letter-spacing:.04em;touch-action:manipulation}
+#missionAction:hover{background:#ffdf86}
+.driving #missionAction{top:76%}
+#missionAction kbd{font:17px Cond;color:#fff;background:#1c2a34;padding:5px 9px;border:none}
+#missionCancel{margin:18px auto 0;color:#ffdf8a;font:17px Cond;border:1px solid #ffffff42;justify-content:center;min-height:40px;padding:4px 14px;border-radius:6px}
+.missionMovie #hud>:not(#mission,.tools),.missionMovie #hud .tools>:not(#pause),.missionMovie #pad,.missionMovie #optic{display:none!important}
+.missionMovie #hud .tools{z-index:5}
+.jobFilm{position:absolute;inset:0;border-block:5vh solid #060d12;background:linear-gradient(#0005,transparent 25%,transparent 60%,#030607c7)}
+.jobFilm header{position:absolute;top:4%;left:4%;text-transform:uppercase;font:clamp(14px,1.35vw,22px) Cond;letter-spacing:.08em;text-shadow:0 2px 3px #000}
+.jobFilm header i{display:inline-block;background:var(--accent);margin-inline:8px;width:4px;height:.8em;transform:skewX(-12deg)}
+.jobFilm>div{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);text-align:center;width:min(84vw,890px);text-shadow:0 2px 2px #000,0 0 9px #000}
+#mission .jobFilm b{display:inline-block;color:var(--accent);font-size:clamp(16px,1.6vw,23px)}
+.jobFilm p{font:clamp(21px,2.1vw,34px)/1.13 Cond;min-height:2.26em;margin:6px auto 0;white-space:pre-line;color:white;-webkit-text-stroke:.9px #0009;paint-order:stroke fill}
+.jobReward{top:19%;text-align:center;min-width:min(430px,91vw);padding:18px 24px;color:white;
+ background:linear-gradient(105deg,#0a1a22f5,#132c34e8);border-top:3px solid var(--accent);border-radius:5px;box-shadow:0 15px 40px #0004}
+.jobReward h2{margin:3px 0 9px;color:white;font:italic clamp(34px,4.4vw,60px)/1 Heavy;text-transform:uppercase}
+.jobReward strong{color:#8bf5bd;font:22px Cond;white-space:pre-wrap}
+.jobReward p{margin:8px 0 5px;font:17px Cond}
+.jobReward span{color:#bacdd7;font-size:14px}
+@media(pointer:coarse){
+ #missionAction{padding-inline:18px}
+ #missionAction kbd{display:none}
+}
+@media(max-height:560px),(max-width:900px){
+ .jobCard{gap:9px;padding:8px 10px}
+ #mission .jobCard h3,.jobCard time,.jobMeter span{font-size:13px}
+ .jobCard strong{font-size:15px}
+ .jobCard canvas{width:84px}
+ .jobReward{top:15%;padding:12px}
+ .jobFilm p{font-size:20px}
+}
+@media(max-width:680px){
+ .jobCard,.missionTask .jobCard{top:65px;max-width:85vw}
+ .jobCard canvas{width:74px}
+ .jobFilm p{min-height:3.39em;white-space:normal}
+ .jobFilm header{max-width:71%}
+ #missionAction{top:58%;font-size:17px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #hud:has(#netstats) .jobCard{top:119px}
+ #hud:has(#mission:not([hidden]) :is(.jobCard,.jobReward):not([hidden])) #protection{top:89px}
+ .missionTask #hud #location{display:none}
+ .jobReward{top:max(230px,29%)}
+}
+@media(pointer:coarse) and (max-width:680px){
+ .jobCard,.missionTask .jobCard{left:auto;right:var(--gap);transform:none;max-width:calc(95vw - var(--radar-size) - 2*var(--gap));flex-wrap:wrap}
+ .jobCard canvas{order:2;width:102px}
+ .jobMeter span{white-space:normal}
+}
+@media(pointer:coarse) and (max-width:680px) and (orientation:portrait){
+ .missionTask .jobCard{width:100%}
+ .missionTask .jobCard canvas{position:absolute;right:calc(100% + 24px);top:calc(var(--radar-size) + 6px);width:var(--radar-size)}
+ .driving #missionAction{top:max(246px,36%);left:auto;right:var(--gap);transform:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .jobCard,.missionTask .jobCard{top:8px;max-width:45vw;left:50%;right:auto;transform:translateX(-50%);flex-wrap:nowrap}
+ .jobCard canvas{width:70px}
+ #mission .jobCard h3{margin-bottom:3px}
+ .jobMeter span,.jobMeter i{margin-top:3px}
+ .jobFilm p{font-size:18px;min-height:2.26em}
+ #missionAction{min-height:43px;top:56%;font-size:17px}
+ .driving #missionAction{left:33%;top:65%}
+}

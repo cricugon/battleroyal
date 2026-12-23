@@ -1,6 +1,7 @@
 import {places,dist} from '../world.js'
 import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
-import {arrow,createMiniMap,parkingIcons} from '../miniMap.js'
+import {arrow,createMiniMap,parkingIcons,missionPin} from '../miniMap.js'
+import {START} from '../shared/mowing.js'
 import {ITEMS,rate} from '../shared/catalog.js'
 import {itemIcon,attackControls,reachText} from '../online/bag.js'
 export const by=id=>document.getElementById(id)
@@ -24,8 +25,14 @@ export function attachHUD(player,jump,cars,guns,select){
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
+ const start=document.createElement('button')
+ start.innerHTML='<i>M</i>La primera siega<span></span>'
+ start.onclick=()=>jump(-1,START.x,START.z)
+ d.append(start)
  large.addEventListener('click',e=>{
  let r=large.getBoundingClientRect(),x=(e.clientX-r.left)*1180/r.width,z=(e.clientY-r.top)*1020/r.height
+ const [a,b]=marker([START.x,START.z])
+ if(player.missionMarker?.kind==='start'&&(dist(x,z,a,b)<22||x>=a-242&&x<a-36&&z>=b-50&&z<=b-4))return start.click()
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  if(n!==-1)jump(n)
  else jump(-1,(x-590)/1.69-34,(z-510)/1.69-917)
@@ -46,6 +53,9 @@ export function attachHUD(player,jump,cars,guns,select){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  parkingIcons(g,cars,marker)
+ start.hidden=player.missionMarker?.kind!=='start'
+ start.lastChild.textContent=Math.round(dist(START.x,START.z,player.x,player.z))+' m'
+ missionPin(g,marker,player.missionMarker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  }
  const miniMap=createMiniMap(player,82,null,cars)

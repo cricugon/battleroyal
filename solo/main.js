@@ -30,6 +30,9 @@ import {bindLookControls} from '../lookControls.js'
 import {bindGamepad} from '../gamepad.js'
 import {touchDevice} from '../touchDevice.js'
 import {carHud} from '../carHud.js'
+import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic,unloadMowing} from '../shared/mowing.js'
+import {createMissionView} from '../missionView.js'
+import {soloRewards} from './missionRewards.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
 const PI=Math.PI
@@ -83,10 +86,67 @@ async function game(){
  resetStance(p)
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
+ let mission,mower,rewards,account,attempt=0
+ const job=createMissionView(scene,missionAction,()=>{endMission();play()},()=>controls.label('car'))
+ function removeMower(){
+  if(mower){
+   if(driving===mower)park()
+   cars.splice(cars.indexOf(mower),1)
+   audible.splice(audible.indexOf(mower),1)
+   mower=null
+  }
+ }
+ function endMission(){
+  removeMower()
+  mission=null
+ }
+ function beginMission(){
+  endMission()
+  clear();tip()
+  speedX=speedZ=walk=aim=kick=sprint=reload=0
+  resetStance(p)
+  p.melee=p.recoil=null
+  mission=beginMowing(time*1000,'mower-'+ ++attempt)
+  rewards=soloRewards(account)
+ }
+ function missionAction(type){
+  if(!running||respawn)return
+  if(type==='missionStart'&&!mission&&canStartMowing(p))beginMission()
+  if(type==='missionUnload'&&mower&&driving===mower&&unloadMowing(mission,time*1000,mower)){
+   rewards.mark(mission,mower,time*1000)
+   message('Cesta vacía')
+  }
+ }
+ function stepMission(){
+  if(!mission||respawn)return
+  const now=time*1000
+  if(mower?.destroyed){
+   if(driving)park()
+   Object.assign(p,START,{deck:null,tunnel:false,jump:0,vy:0,vault:null})
+   beginMission()
+   return
+  }
+  const count=mission.count
+  const event=advanceMowing(mission,now,mower,!!mower&&driving===mower)
+  if(mission.count!==count)rewards.mark(mission,mower,now)
+  if(event==='spawn'){
+   mower=createMower(mission.carId)
+   if(carBlocks([mower],p.x,p.z))Object.assign(p,START)
+   cars.push(mower);audible.push(mower)
+   p.yaw=Math.atan2(p.x-mower.x,p.z-mower.z);p.pitch=-.18
+   clear()
+  }else if(event==='outro'){
+   removeMower();clear()
+  }else if(event==='reward'){
+   rewards.finish(now-mission.started).then(job.reward)
+   endMission();clear()
+  }
+ }
  // The standalone file has no session. On the game server, use the same
  // account as the lobby without blocking a guest or offline game.
  if(location.protocol!=='file:'){
   fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+   account=data?.user?.id
    const skins=data?.user?.equippedSkins,outfit=data?.user?.avatar?.outfit
    if(Number.isInteger(outfit))core.weapon.setOutfit(outfit)
    if(validLoadout(skins))for(const w of guns)w.skin=skins[w.id]
@@ -138,7 +198,7 @@ async function game(){
   dash.paint(null,false)
  }
  function toggleCar(){
-  if(!running||respawn||p.vault||p.vy||p.jump)return
+  if(!running||respawn||cinematic(mission)||p.vault||p.vy||p.jump)return
   if(driving){
    if(Math.abs(driving.speed)>1)return message('Frena para bajar del coche')
    const to=exitPoint(driving,cars,traffic.agents)
@@ -192,7 +252,7 @@ async function game(){
  else initial()
  }
  function jumpTo(i,x,z){
- if(respawn)return
+ if(respawn||cinematic(mission))return
  park()
  let yaw=p.yaw
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
@@ -203,6 +263,7 @@ async function game(){
  }
  function reset(){
  park()
+ endMission()
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
  resetStance(p)
@@ -254,6 +315,7 @@ async function game(){
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return
  if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!pointer.locked)dismiss();return}
+ if(running&&cinematic(mission)){if(k==='KeyP')overlay('pausemenu');return}
  if(k==='KeyM'&&!respawn){if(mode==='mapmenu')dismiss();else overlay('mapmenu');return}
  if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey)return weather()
  if(k==='KeyV'){volume();return}
@@ -267,6 +329,7 @@ async function game(){
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
+ if(k==='KeyE'&&job.act())return
  if(k==='KeyC')return toggleCar()
  keys.add(k)
  if(driving)return
@@ -275,7 +338,7 @@ async function game(){
  if(k==='Space')jump()
  })
  document.addEventListener('wheel',e=>{
-  if(!running||e.ctrlKey||!e.deltaY)return
+  if(!running||cinematic(mission)||e.ctrlKey||!e.deltaY)return
   cycleWeapon(Math.sign(e.deltaY))
  })
  document.addEventListener('keyup',e=>{
@@ -283,7 +346,7 @@ async function game(){
   keys.delete(e.code)
  })
  const pointer=bindLookControls(sceneCanvas,{
-  touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!driving&&!p.vault,
+  touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!cinematic(mission)&&!driving&&!p.vault,
   look,message,resume:play,pause:()=>overlay('pausemenu'),
   enter(e){if(mode==='initial'){play(e);return true}},
   button(which,down){
@@ -301,13 +364,15 @@ async function game(){
    if(action==='pause')return running||mode==='initial'?overlay('pausemenu'):dismiss()
    if(mode==='initial'&&action==='accept')return play({pointerType:'gamepad'})
    if(action==='cancel'&&!running)return mode==='mapmenu'&&mapFromPause?overlay('pausemenu'):dismiss()
+   if(running&&cinematic(mission))return
    if(action==='map'&&!respawn)return mode==='mapmenu'?dismiss():overlay('mapmenu')
    if(action==='inventory')return openWeapons()
    if(!running||respawn)return
    if(action==='weather')return weather()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if(action==='car')return toggleCar()
+   if(action==='car')return job.act()||toggleCar()
+   if(action==='pickup')return job.act()
    if(driving)return
    if(action==='crouch')return stance.press('gamepad')
    if(action==='jump')return jump()
@@ -369,7 +434,7 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
-  if(!running||respawn||driving||p.vault||reload||time*1000<nextShot)return
+  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot)return
   if(hidden||gun.type==='melee')return melee()
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
@@ -448,19 +513,21 @@ async function game(){
   carExplosion(dist(p.x,p.z,car.x,car.z))
  }
  function move(dt){
+ if(cinematic(mission))return
  if(cars.some(c=>c.destroyed))restoreCars(cars,driving||respawn?traffic.agents:[p,...traffic.agents],dt)
  if(respawn){
   respawn=Math.max(0,respawn-dt)
   by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
   if(!respawn){
    clear()
-   const gate=wreck?spawn:viewpoint('mayor31')
+   const gate=mission?START:wreck?spawn:viewpoint('mayor31')
    wreck=null
    const [x,z]=freePosition(gate.x,gate.z)
    Object.assign(p,{x,z,yaw:gate.yaw,pitch:0,jump:0,vy:0,deck:null,vault:null})
    resetStance(p)
    p.y=underfoot(p,x,z)
    by('fall').hidden=true
+   if(mission)beginMission()
   }
   return
  }
@@ -513,13 +580,15 @@ async function game(){
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
+ const shot=job.paint(p,mission,mower,false,running&&!respawn,time*1000)
  stance.show(respawn?'stand':p.stance)
- vehicles.update(cars,p,dt,p.vehicle,traffic.agents)
- dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p))
+ vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot)
+ dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted)
  const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
  p.recoilTime=time*1000
  by('optic').hidden=!scoped
- if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt))
+ if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
+ else if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt))
  else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,scoped||respawn>0,p,vaultPose(p))
  if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
  ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn,force)
@@ -547,6 +616,7 @@ async function game(){
  // Step collisions as before, but animate the models only once per frame.
  p.zoom=zoom()
  for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p,i===sub-1?dt:null)}
+ stepMission()
  hit-=dt;kick=Math.max(0,kick-dt*4.86)
  if(reload>0){reload+=dt*1000/gun.reload;if(reload>=1){weapon.mag=gun.mag;reload=0}}
  else if(gun.ammo&&!weapon.mag&&time*1000>=nextShot)refill()
@@ -575,6 +645,6 @@ async function game(){
  }
  requestAnimationFrame(idle)
  window.ready=true
- if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked:pointer.locked,steps,hit,reload,hidden,kick,avg})}
+ if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked:pointer.locked,steps,hit,reload,hidden,kick,avg,mission})}
 }
 game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})

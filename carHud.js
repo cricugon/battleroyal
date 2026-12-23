@@ -26,11 +26,11 @@ export function carHud(toggle,send=()=>{}){
     <button id="getOut" aria-keyshortcuts="C"><kbd>C</kbd> Bajar</button>
    </div>
   </div>`)
- const cockpit=get('cockpit'),prompt=get('getIn'),brake=get('brake')
+ const cockpit=get('cockpit'),prompt=get('getIn'),brake=get('brake'),out=get('getOut')
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
  const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
- let braking=false,previous=-1,lastHealth=-1
- prompt.onclick=get('getOut').onclick=toggle
+ let braking=false,previous=-1,lastHealth=-1,mower=false
+ prompt.onclick=out.onclick=toggle
  brake.onpointerdown=e=>{
   brake.setPointerCapture(e.pointerId)
   braking=true;send()
@@ -39,8 +39,26 @@ export function carHud(toggle,send=()=>{}){
   if(braking){braking=false;send()}
  }
  brake.onlostpointercapture=release
- function paint(car,available){
+ function key(button,name){
+  if(button.firstElementChild.textContent!==name)button.firstElementChild.textContent=name
+ }
+ function paint(car,available,label,missionPrompt=false){
   if(car?.destroyed)car=null
+  // En la zona de descarga el mismo botón del mando confirma la acción.
+  const shortcut=(!missionPrompt&&(available||car)&&label?.('car'))||'C'
+  if(available)key(prompt,shortcut)
+  if(car){
+   key(out,/ [×○□△]$/.test(shortcut)?shortcut.at(-1):shortcut)
+   key(brake,label?.('brake')||'Espacio')
+  }
+  const special=!!(car||available)?.mower
+  if(mower!==special){
+   mower=special
+   prompt.lastChild.textContent=mower?'Subir al cortacésped':'Conducir'
+   warning.textContent=mower?'Frena y baja del cortacésped':'Frena y baja del coche'
+   condition.setAttribute('aria-label',mower?'Estado del cortacésped':'Estado del coche')
+   previous=-1
+  }
   if(prompt.hidden===!!available)prompt.hidden=!available
   if(cockpit.hidden===!!car){
    cockpit.hidden=!car
@@ -51,7 +69,7 @@ export function carHud(toggle,send=()=>{}){
   const n=Math.round(Math.abs(car.speed)*3.6)
   if(previous!==n){
    speed.textContent=n
-   bar.style.transform='scaleX('+n/60+')'
+   bar.style.transform='scaleX('+Math.min(1,n/(mower?19:60))+')'
    previous=n
   }
   const direction=n?car.speed>0?'D':'R':'N'

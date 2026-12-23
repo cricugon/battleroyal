@@ -26,9 +26,20 @@ export class PublicCoins{
   const p=this.hidden.collect(active,now)
   if(p)this.credit(p,'secret',token=>this.store.secret(p.id,now,token))
  }
+ mowing(p,elapsed){
+  const now=this.match.now
+  this.credit(p,'mission',token=>this.store.mowing(p.id,now,token,elapsed),reward=>{
+   const current=this.match.players.get(p.id)
+   if(current&&reward&&current.level!==reward.level){
+    current.level=reward.level
+    this.match.rosterVersion++
+   }
+   this.match.tell(p.id,'missionResult',reward??{error:true,coins:0,xp:0,elapsed})
+  })
+ }
  // Una cola por cuenta mantiene el orden incluso al salir y volver. La
  // simulación sigue avanzando mientras MongoDB confirma cada abono.
- credit(p,kind,grant){
+ credit(p,kind,grant,confirm){
   if(p.bot)return
   const id=randomUUID()
   const receipt=this.match.history?.publicReceipt(p,kind)
@@ -42,11 +53,13 @@ export class PublicCoins{
      // Si se perdió la respuesta tras escribir, el mismo recibo confirma
      // el abono previo. No se repite el incremento en la base de datos.
      if(attempt&&kind==='echato'&&!result.amount)result={...result,amount:1}
+     if(attempt&&kind==='mission'&&!result.amount)result={...result,amount:result.reward.coins}
      break
     }catch(error){
      if(attempt===2){
       console.error('Error al guardar monedas de Todos contra todos',kind,error.name)
-      this.match.notice(p,'No se ha podido confirmar el abono de monedas')
+      if(confirm)confirm()
+      else this.match.notice(p,'No se ha podido confirmar el abono de monedas')
       return
      }
      await wait(250*(attempt+1))
@@ -56,10 +69,13 @@ export class PublicCoins{
    p.wallet=coins
    p.dailyStreak=day
    if(amount){
-    p.coinReward={id,kind,amount}
-    p.rewardUntil=this.match.now+6000
+    if(!confirm){
+     p.coinReward={id,kind,amount}
+     p.rewardUntil=this.match.now+6000
+    }
     receipt?.(amount)
    }
+   confirm?.(result.reward)
   }
   const task=save().finally(()=>{
    if(this.pending.get(p.id)===task)this.pending.delete(p.id)

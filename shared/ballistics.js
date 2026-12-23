@@ -179,10 +179,10 @@ function lowPlayer(o,d,a,t,limit){
 function hitCar(o,d,c,limit){
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),x=o.x-c.x,z=o.z-c.z
  const origins=[x*v-z*s,o.y-c.y,x*s+z*v],dir=[d.x*v-d.z*s,d.y,d.x*s+d.z*v]
- function box(w,h,l,y){
+ function box(w,h,l,y,z=0){
   let a=.01,b=limit
   for(let i=0;i<3;i++){
-   const r=i===0?w:i===1?h:l,q=origins[i]-(i===1?y:0)
+   const r=i===0?w:i===1?h:l,q=origins[i]-(i===1?y:i===2?z:0)
    if(Math.abs(dir[i])<1e-8){if(Math.abs(q)>r)return;continue}
    const lo=(-r-q)/dir[i],hi=(r-q)/dir[i]
    a=Math.max(a,Math.min(lo,hi));b=Math.min(b,Math.max(lo,hi))
@@ -190,7 +190,15 @@ function hitCar(o,d,c,limit){
   }
   limit=a
  }
- box(.92,.43,2.1,.54);box(.78,.055,1.08,1.48)
+ if(c.mower){
+  // Open seat. The deck, engine and rear basket stop shots independently.
+  box(.81,.125,.36,.19)
+  box(.55,.28,.8,.39)
+  box(.33,.22,.38,.76,.67)
+  box(.49,.29,.26,.68,-.96)
+ }else{
+  box(.92,.43,2.1,.54);box(.78,.055,1.08,1.48)
+ }
  return limit
 }
 
@@ -198,6 +206,7 @@ function hitCar(o,d,c,limit){
 const cabinZ=[-.26,-.33,-.49,-.29],cabinY=[1.18,1.17,1.08,1.23]
 function driverSeat(c){
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),type=c.seed%4,z=cabinZ[type]
+ if(c.mower)return {x:c.x-.34*s,y:c.y+1.57,z:c.z-.34*v}
  return {x:c.x+.35*v+z*s,y:c.y+cabinY[type],z:c.z+z*v-.35*s}
 }
 

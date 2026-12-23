@@ -260,6 +260,31 @@ function avatar(player,soft,template,label=player.name){
   x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,kick:0}
  return a
 }
+// Los avatares reutilizan materiales. Clonarlos sólo durante la escena
+// evita volver translúcidos a todos los que llevan la misma ropa.
+function ghost(a,on){
+ if(!!a.ghost===on)return
+ if(!on){
+  for(const [mesh,original] of a.ghost){
+   for(const material of [mesh.material].flat())material.dispose()
+   mesh.material=original
+  }
+  a.ghost=null
+  return
+ }
+ const fade=material=>{
+  const ghost=material.clone()
+  ghost.transparent=true;ghost.opacity*=.31;ghost.depthWrite=false
+  ghost.alphaTest*=.31;ghost.alphaToCoverage=false
+  return ghost
+ }
+ a.ghost=[]
+ a.body.traverse(mesh=>{
+  if(!mesh.isMesh)return
+  a.ghost.push([mesh,mesh.material])
+  mesh.material=Array.isArray(mesh.material)?mesh.material.map(fade):fade(mesh.material)
+ })
+}
 function fallen(a,t,distance,dt){
  a.tag.visible=a.shield.visible=a.carry.visible=a.light.visible=a.heavy.visible=false
  if(!a.impact){
@@ -446,7 +471,7 @@ function animate(a,dt,p,time,replaying,focus){
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)
- a.shield.visible=t.shield>0
+ a.shield.visible=t.shield>0||!!t.cinematic
  if(a.shield.visible){
   a.shield.position.set(.56*crawl*sin(a.yaw),height*.5,.56*crawl*cos(a.yaw))
   a.shield.rotation.y=a.yaw
@@ -572,6 +597,7 @@ export function createEntities(scene,soft=false){
 
  function leave(id,a){
   stage.remove(a.group)
+  ghost(a,false)
   // The mesh shares its geometry and atlas with other residents.
   a.body.userData.dispose()
   a.tag.material.map.dispose()
@@ -620,6 +646,7 @@ export function createEntities(scene,soft=false){
       a.carry.add(weapon)
      }
     }
+    ghost(a,!!t.cinematic)
     a.target=t
    }
    snap=false
@@ -701,7 +728,8 @@ export function createEntities(scene,soft=false){
   stage.remove(trace,blast)
   effects.splice(i,1)
  }
- function update(dt,p){
+ function update(dt,p,cinematic=false){
+  stage.visible=!cinematic
   dt=min(.32,max(0,dt))
   time+=dt
   zone.material.uniforms.time.value=time

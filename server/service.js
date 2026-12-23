@@ -9,6 +9,7 @@ import {setupHistory} from './history.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
 import {setupPublicRewards} from './publicRewards.js'
+import {setupSoloMissions} from './soloMissions.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
 
 const publicDir=fileURLToPath(new URL('../public/',import.meta.url))
@@ -39,6 +40,8 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   return active&&auth.sessionKey(active.request)===key
  })
  const history=await setupHistory(app,db,auth)
+ const publicRewards=setupPublicRewards(db)
+ setupSoloMissions(app,auth,publicRewards)
  const server=http.createServer(app)
  const io=new Server(server,{serveClient:false,pingInterval:10000,pingTimeout:20000,maxHttpBufferSize:8192,
   allowRequest:(req,next)=>next(null,originAllowed(req))})
@@ -46,7 +49,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const rooms=createRooms((...args)=>{
   const task=auth.record(...args).catch(e=>console.error('No se pudieron guardar estadísticas',e.name)).finally(()=>pending.delete(task))
   pending.add(task)
- },history.save,setupRewards(db),setupPublicRewards(db))
+ },history.save,setupRewards(db),publicRewards)
  const {clients,publicRoom,duels,queue}=rooms
  const {match}=publicRoom
  const archiveName='Robledo-Royale.zip'

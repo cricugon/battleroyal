@@ -66,10 +66,36 @@ function vehicleIcon(g,x,y,r){
  g.restore()
 }
 
+function missionIcon(g,x,y,kind,r){
+ const color=kind==='dump'?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
+ g.save()
+ g.translate(x,y)
+ g.shadowBlur=10;g.shadowColor='#17232e'
+ dot(g,0,0,r,'#15222d',color,3)
+ g.shadowBlur=0
+ g.textAlign='center';g.fillStyle=color;g.font='bold '+r*1.52+'px Cond'
+ g.fillText(kind==='dump'?'↓':kind==='grass'?'!':'M',0,r*.5)
+ g.restore()
+}
+
+export function missionPin(g,marker,point){
+ if(!point)return
+ const [x,y]=marker([point.x,point.z])
+ const label={start:'La primera siega',busy:'Misión ocupada',mower:'Cortacésped',dump:'Descarga',grass:'Césped pendiente'}[point.kind]
+ g.save()
+ const left=x>265?x-242:x+36,top=y-50
+ path(g,[[x,y],[left+106,top+23]],null,'#ffcb49',3,false)
+ g.fillStyle='#101e29f5';g.fillRect(left,top,206,46)
+ g.font='26px Cond';g.textAlign='center';g.fillStyle='#ffdc78'
+ g.fillText(label,left+103,top+32)
+ missionIcon(g,x,y,point.kind,18)
+ g.restore()
+}
+
 export function parkingIcons(g,cars,marker){
  const labels=pins.map(marker)
  for(const c of cars){
-  if(c.driver||c.destroyed)continue
+  if(c.driver||c.destroyed||c.mower&&c.owner)continue
   const [x,y]=marker([c.x,c.z])
   // Keep the numbered landmark readable when a car is right beside it.
   const overlap=labels.find(([u,v])=>Math.hypot(u-x,v-y)<41)
@@ -88,7 +114,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
  // Overlays need the camera of the last painted frame, even when the
  // underlying map is throttled and the player is still turning.
  const view={centre,scale}
- let last=-Infinity,tunnel,previousDrops,previousFree
+ let last=-Infinity,tunnel,previousDrops,previousFree,previousMission
  return (time,force,drops)=>{
   if(!force&&time-last<=interval)return view
   last=time
@@ -96,7 +122,10 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const moved=x!==view.x||z!==view.z||tunnel!==p.tunnel
   // Only free, driveable cars get a marker.
   const free=cars.reduce((mask,c,i)=>c.driver||c.destroyed?mask:mask|(1<<i),0)
-  if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree)return view
+  const job=p.missionMarker
+  if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
+   job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind)return view
+  previousMission=job
   previousFree=free
   view.x=x;view.z=z;view.yaw=yaw;view.time=time
   tunnel=p.tunnel;previousDrops=drops
@@ -115,13 +144,18 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    g.font='bold 22px Arial';g.fillStyle='#172531';g.textAlign='center';g.fillText(token,X,Y+8)
   }
   for(const c of cars){
-   if(c.driver||c.destroyed)continue
+   if(c.driver||c.destroyed||c.mower&&c.owner)continue
    const u=c.x-x,v=c.z-z,d=u*u+v*v
    if(d<15**2||d>86**2)continue
    const a=Math.cos(yaw),b=Math.sin(yaw)
    vehicleIcon(g,n+scale*(u*a-v*b),n+scale*(u*b+v*a),17)
   }
   g.drawImage(face,0,0)
+  if(job){
+   const u=job.x-x,v=job.z-z,ds=Math.hypot(u,v)
+   const r=Math.min(179,Math.max(46,ds*scale)),angle=Math.atan2(v,u)+yaw
+   if(ds>2)missionIcon(g,n+Math.cos(angle)*r,n+Math.sin(angle)*r,job.kind,22)
+  }
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)

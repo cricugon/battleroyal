@@ -27,17 +27,30 @@ export function stationClock(socket){
 // replay buffer. Only occupied cars need a per-frame driver snapshot.
 export function onlineCars(){
  const cars=createCars(),targets=new Map()
- let parked=[]
+ let parked=[],layout
  const blocked=(x,z)=>carBlocks(cars,x,z)
+ function reconcile(stops){
+  if(stops===layout)return
+  layout=stops
+  // El minimapa y la predicción comparten el array. Las repeticiones
+  // conservan su propio inventario, incluso si ya se retiró la máquina.
+  const previous=new Map(cars.map(c=>[c.id,c]))
+  cars.splice(0,cars.length,...stops.map(stop=>previous.get(stop.id)||
+   {...stop,car:true,driver:null,speed:0,steer:0}))
+ }
  function reset(list){
   parked=list
+  reconcile(list)
   targets.clear()
   for(const car of cars)Object.assign(car,list.find(c=>c.id===car.id),{driver:null,speed:0,steer:0})
  }
  function park(data){
-  parked=parked.map(c=>c.id===data.id?data:c)
+  if(data.removed)parked=parked.filter(c=>c.id!==data.id)
+  else if(data.mower&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
+  else parked=parked.map(c=>c.id===data.id?data:c)
  }
  function sync(players,me,stops=parked,replay=false){
+  reconcile(stops)
   targets.clear()
   for(const p of players)if(p.vehicle)targets.set(p.vehicle,p.id===me?.id?me:p)
   for(const [i,c] of cars.entries()){
@@ -45,11 +58,12 @@ export function onlineCars(){
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]
-    if(c.driver||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
+    if(c.driver||c.mower||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
      Object.assign(c,stop,{driver:null,speed:0,steer:0})
     continue
    }
    c.integrity=q.integrity??100
+   if(c.mower)c.fill=q.fill??0
    c.destroyed=false
    if(replay||c.driver!==q.id||Math.hypot(c.x-q.x,c.z-q.z)>3){
     Object.assign(c,{x:q.x,y:q.y,z:q.z,yaw:q.yaw+Math.PI,speed:q.speed,steer:q.steer,driver:q.id})

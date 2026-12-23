@@ -135,9 +135,10 @@ function limb(base,joint,end,pole,tip){
  }
 }
 
-function seatDriver(shell,n,type,person){
+export function seatDriver(shell,n,cabin,person){
  const skin=person.children[0],j=person.userData.joints
- const [x,y,z,r,hipY,hipZ,floor,fit]=cabins[type],size=fit*(j.Pelvis.name.startsWith('f_')?1.06:1)
+ const [x,y,z,r,hipY,hipZ,floor,fit,foot=.104,tilt=.34,pedal=.585]=cabin,size=fit*(j.Pelvis.name.startsWith('f_')?1.06:1)
+ const rise=Math.sqrt(1-tilt*tilt)
  skin.castShadow=skin.receiveShadow=false
  skin.raycast=()=>{}
  skin.pose()
@@ -154,7 +155,7 @@ function seatDriver(shell,n,type,person){
    const s=side==='L'?1:-1
    const leg=limb(j[side+'_Thigh'],j[side+'_Calf'],j[side+'_Foot'],
      new THREE.Vector3(.26*s,1,0),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.27))
-   leg(new THREE.Vector3(s*.104,floor+.116-hipY,.585-s*.024).divideScalar(size))
+   leg(new THREE.Vector3(s*foot,floor+.116-hipY,pedal-s*.024).divideScalar(size))
    const wrist=new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.51,-s*.3,-s*.14,'YXZ'))
    const arm=limb(j[side+'_UpperArm'],j[side+'_Forearm'],j[side+'_Hand'],
      new THREE.Vector3(.31*s,-1,0),wrist)
@@ -173,8 +174,8 @@ function seatDriver(shell,n,type,person){
    for(const {s,arm,target} of arms){
      const angle=s*1.23+turn
      // The top of the steering wheel leans towards the windscreen.
-     arm(target.set(r*sin(angle),y-hipY+.94*r*cos(angle)-.028,
-       z-hipZ+.34*r*cos(angle)-.061).divideScalar(size))
+     arm(target.set(r*sin(angle),y-hipY+rise*r*cos(angle)-.028,
+       z-hipZ+tilt*r*cos(angle)-.061).divideScalar(size))
    }
  }
  function dispose(){
@@ -223,7 +224,7 @@ function install(group,n){
    if(driver&&seated!==id){driver.dispose();driver=null}
    if(near&&occupied&&!driver&&driverFactory){
      seated=id
-     driver=seatDriver(shell,n,type,motion.driverModel?.(id,n)??driverFactory(n))
+     driver=seatDriver(shell,n,cabins[type],motion.driverModel?.(id,n)??driverFactory(n))
    }
    const turn=clamp(steer*1.8,.56)
    if(near)wheel.quaternion.setFromAxisAngle(column,-turn)

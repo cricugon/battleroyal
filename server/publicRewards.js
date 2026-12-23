@@ -1,4 +1,7 @@
 import {ObjectId} from 'mongodb'
+import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
+import {MISSION_COINS,MISSION_XP} from '../shared/mowing.js'
+import {addSkin} from './rewards.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const madrid=new Intl.DateTimeFormat('es-ES',{
@@ -62,7 +65,38 @@ export function setupPublicRewards(db){
   })
  }
 
- return {daily,kill,
+ // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
+ // se escriben juntos para que una respuesta perdida no duplique la misión.
+ async function mowing(id,now,token,elapsed){
+  if(typeof token!=='string'||!token)throw new TypeError('Recibo de misión inválido.')
+  const _id=ObjectId.createFromHexString(id)
+  const fields={...projection,xp:1,'missions.mowing':1}
+  const result=(user,reward,amount)=>({coins:user.coins??0,day:user.publicDaily?.day??0,amount,reward})
+  for(let n=0;n<5;n++){
+   const current=await users.findOne({_id},{projection:fields})
+   if(!current)break
+   const mission=current.missions?.mowing,receipts=mission?.receipts??[]
+   const saved=receipts.find(r=>r.token===token)
+   if(saved)return result(current,saved.reward,0)
+   const first=!mission,before=current.xp??0
+   const total=Math.min(MAX_XP,before+(first?MISSION_XP:0))
+   const level=levelForXp(total),runs=(mission?.runs??0)+1,best=Math.min(mission?.best??elapsed,elapsed)
+   const reward={coins:MISSION_COINS,xp:total-before,first,level,runs,best,elapsed}
+   const update=unlockedRewards({from:levelForXp(before),level}).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
+   // Conservar un historial acotado y repetir el cálculo si se ha abonado
+   // otra misión o un duelo mientras se consultaba el nivel.
+   update.push({$set:{
+    coins:{$add:[{$ifNull:['$coins',0]},MISSION_COINS]},xp:total,
+    'missions.mowing':{$literal:{runs,best,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
+   }})
+   const user=await users.findOneAndUpdate({_id,xp:current.xp??null,'missions.mowing.runs':mission?.runs??null},
+    update,{projection,returnDocument:'after'})
+   if(user)return result(user,reward,MISSION_COINS)
+  }
+  throw new Error('No se pudo confirmar la misión')
+ }
+
+ return {daily,kill,mowing,
   secret:(id,now,token)=>singleCoin('publicSecrets',id,now,token),
   echato:(id,now,token)=>singleCoin('publicEchato',id,now,token)
  }

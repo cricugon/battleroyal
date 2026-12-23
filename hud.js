@@ -2,7 +2,7 @@ import {BOUNDS} from './shared/perimeter.js'
 import {ITEMS} from './shared/catalog.js'
 import {places,dist} from './world.js'
 import {path,dot,pins,streetMap,streetLabels} from './streetMap.js'
-import {arrow,createMiniMap,parkingIcons} from './miniMap.js'
+import {arrow,createMiniMap,parkingIcons,missionPin} from './miniMap.js'
 import {createRadar} from './online/radar.js'
 import {createSignals} from './online/signals.js'
 export const by=id=>document.getElementById(id)
@@ -62,6 +62,7 @@ export function attachHUD(player,cars=[]){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  parkingIcons(g,cars,marker)
+ missionPin(g,marker,player.missionMarker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }

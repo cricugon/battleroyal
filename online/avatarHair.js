@@ -104,15 +104,18 @@ function surface(){
 
 function style({body,hair:id,hairColor,skin,hat},lite){
  const {grid,geometry}=surface()
- const hair=new T.Color(hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),.39)
+ const keeper=id==='alguacil'
+ const hair=new T.Color(keeper?'#524942':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),.39)
+ const grey=keeper&&new T.Color('#928b85')
  const h=body?-9:0
  const crop=id===0||id===1||id===5
- const volume=[1,2,6,6,23,2,9,9,7,7,7,7][id]
+ const volume=keeper?4:[1,2,6,6,23,2,9,9,7,7,7,7][id]
  const layers=lite?9:12
  if(id!=='echato')grid(lite?36:48,layers,(u,v,i,j)=>{
   const t=(u-.5)*TAU
   const depth=clamp(v*layers/(layers-1))
-  const a=(edge(t)-(id===0?.035:0))*max(.003,depth)
+  const recess=keeper?(.31+.21*sin(t*2.7)**2)*clamp((1.3-abs(t))*2):0
+  const a=(edge(t)-(id===0?.035:0)-recess)*max(.003,depth)
   const p=scalp(body,t,a),n=vec(sin(a)*sin(t),cos(a),sin(a)*cos(t))
   const tuft=sin(21*t+.87*sin(8*t+a)-a*2)
   const front=clamp(1.4-a*.78+.32*cos(t))
@@ -125,7 +128,8 @@ function style({body,hair:id,hairColor,skin,hat},lite){
   const fade=id===0?.18+.25*depth:clamp((a-.76)*1.38)*clamp((1.2-cos(t))*1.18)
   const tint=crop?hair.clone().lerp(shaved,fade*fade):hair
   const factor=(.8+.4*k)*(.96+(crop?.025:.11)*tuft+.07*sin(35*t+a))*(.91+.18*front)
-  return [p,tint,factor,u*(crop?1.8:2.35)+.021*sin(6*t+a*2),a*(crop?.42:.58)]
+  const tone=keeper?tint.clone().lerp(grey,.07+.61*fade+.09*(tuft+1)):tint
+  return [p,tone,factor,u*(crop?1.8:2.35)+.021*sin(6*t+a*2),a*(crop?.42:.58)]
  })
  // Each section follows a smooth centreline. Independent width, thickness
  // and taper keep fringe tips light and gathered hair full near the tie.
@@ -151,7 +155,14 @@ function style({body,hair:id,hairColor,skin,hat},lite){
    return [p,hair,k*shade,u*width*.019+seed,v*.68]
   })
  }
- if(id==='echato'){
+ if(keeper){
+  // Mechones peinados hacia atrás, con canas en las sienes.
+  for(let i=-10;i<=10;i++){
+   const x=i*4,z=87-.024*x*x+2*sin(i*3),y=175+.009*x*x
+   lock([[x,y,z],[x+7,201-.004*x*x+2*sin(i*6),64],[x+19,217-.009*x*x,16],[x+5,190,-47]],
+    4,3.8,[0,1,.4],.65,10,5,1.31+.35*sin(i*4))
+  }
+ }else if(id==='echato'){
   // Leave the crown bare. Thin tufts curl behind the ears and a few
   // loose strands sweep back. The brows follow the same joint.
   for(const s of [-1,1]){

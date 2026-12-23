@@ -5,7 +5,9 @@ import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar} from './carDamage.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
-const halfWidth=.93,halfLength=2.12,axle=1.218
+const axle=1.218
+const sedan={w:.93,l:2.12},mower={w:.81,l:1.21}
+const bounds=car=>car.mower?mower:sedan
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
 const parking=[
@@ -31,14 +33,15 @@ export function createCars(){
 }
 
 // Squared distance to the body, including the bumpers at either end.
-function gap(dx,dz,s,c){
- const across=max(0,abs(dx*c-dz*s)-halfWidth),along=max(0,abs(dx*s+dz*c)-halfLength)
+function gap(dx,dz,s,c,car){
+ const {w,l}=bounds(car)
+ const across=max(0,abs(dx*c-dz*s)-w),along=max(0,abs(dx*s+dz*c)-l)
  return across*across+along*along
 }
 export function carBlocks(cars,x,z,r=.35,ignoreId=null){
  for(const car of cars){
   if(car.id===ignoreId||abs(car.x-x)>2.4+r||abs(car.z-z)>2.4+r)continue
-  if(gap(x-car.x,z-car.z,sin(car.yaw),cos(car.yaw))<=r*r)return true
+  if(gap(x-car.x,z-car.z,sin(car.yaw),cos(car.yaw),car)<=r*r)return true
  }
  return false
 }
@@ -56,11 +59,16 @@ function clearPath(car,cars,x,z){
 
 export function nearCar(cars,p){
  if(p.dead||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null)return null
- let best=null,limit=1.55**2
+ let best=null,limit=Infinity
  for(const car of cars){
   if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
-  const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw))
-  if(d<limit&&clearPath(car,cars,p.x,p.z)){best=car;limit=d}
+  const reserved=car.mower&&car.owner!=null
+  if(reserved&&car.owner!==p.id)continue
+  const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
+  if(d>=(car.mower?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z))continue
+  // Prefer the mission's mower over a nearby, abandoned one.
+  if(reserved)return car
+  if(d<limit){best=car;limit=d}
  }
  return best
 }
@@ -74,16 +82,17 @@ function ignore(car,a){
 // Driver's side first. If parked tight against a wall use the other door,
 // then try the rear doors and finally either end of the vehicle.
 const exits=[[1.58,.22],[-1.58,.22],[1.5,-.87],[-1.5,-.87],[0,-2.79],[0,2.79]]
+const mowerExits=[[1.26,0],[-1.26,0],[1.26,-.77],[-1.26,-.77],[0,-1.7],[0,1.7]]
 export function exitPoint(car,cars,actors=[]){
  const s=sin(car.yaw),c=cos(car.yaw)
- for(const [side,ahead] of exits){
+ for(const [side,ahead] of car.mower?mowerExits:exits){
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
   if(!clearPath(car,cars,x,z))continue
   const y=floorY({x,z})
   if(actors.some(a=>{
    if(ignore(car,a))return false
    const dx=x-a.x,dz=z-a.z
-   return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw))<.4**2:dx*dx+dz*dz<.72**2
+   return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw),a)<.4**2:dx*dx+dz*dz<.72**2
   }))continue
   return {x,y,z}
  }
@@ -91,12 +100,12 @@ export function exitPoint(car,cars,actors=[]){
 }
 
 // Two oriented bodies overlap only if they overlap on all four axes.
-function overlap(dx,dz,s,c,other){
+function overlap(dx,dz,s,c,car,other){
  const u=sin(other.yaw),v=cos(other.yaw)
  const a=abs(s*u+c*v),b=abs(s*v-c*u)
- const side=halfWidth*(1+a)+halfLength*b,end=halfLength*(1+a)+halfWidth*b
- return abs(dx*c-dz*s)<side&&abs(dx*v-dz*u)<side&&
-        abs(dx*s+dz*c)<end&&abs(dx*u+dz*v)<end
+ const A=bounds(car),B=bounds(other)
+ return abs(dx*c-dz*s)<A.w+a*B.w+b*B.l&&abs(dx*v-dz*u)<B.w+a*A.w+b*A.l&&
+        abs(dx*s+dz*c)<A.l+a*B.l+b*B.w&&abs(dx*u+dz*v)<B.l+a*A.l+b*A.w
 }
 
 // A stationary bumper must not drain health when the accelerator is held.
@@ -113,13 +122,13 @@ function occupied(car,x,z,s,c,actors,impact){
   if(ignore(car,a))continue
   const dx=a.x-x,dz=a.z-z,d2=dx*dx+dz*dz
   if(d2>25)continue
-  if(!(a.car?overlap(dx,dz,s,c,a):gap(dx,dz,s,c)<PLAYER_RADIUS**2))continue
+  if(!(a.car?overlap(dx,dz,s,c,car,a):gap(dx,dz,s,c,car)<PLAYER_RADIUS**2))continue
   // Allow separation only if an NPC has already strayed into the footprint.
   // A corner can otherwise swing into a pedestrian as the centre moves away.
   const u=a.x-car.x,v=a.z-car.z
   if(d2>u*u+v*v){
    const S=sin(car.yaw),C=cos(car.yaw)
-   if(a.car?overlap(u,v,S,C,a):gap(u,v,S,C)<PLAYER_RADIUS**2)continue
+   if(a.car?overlap(u,v,S,C,car,a):gap(u,v,S,C,car)<PLAYER_RADIUS**2)continue
   }
   if(impact&&!a.car){
    const damage=impactDamage(car.speed)
@@ -151,14 +160,25 @@ function clear(x,z,s,c){
  return true
 }
 
+// Compact cutting deck in the middle, narrower bonnet and collector at the ends.
+function clearMower(x,z,s,c){
+ if(!inBounds(x,z,1.45)||blocked(x,z,mower.w))return false
+ for(const sign of [-1,1]){
+  const u=x+sign*s*.65,v=z+sign*c*.65
+  if(blocked(u,v,.56)||!passable({},u,v)||approach(u,v))return false
+ }
+ return true
+}
+
 function move(car,travel,turn,cars,actors,impact){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
- // Integrate along the rear axle, then return to the car's centre.
- const x=car.x+sin(yaw-turn*.5)*travel+axle*(s-sin(car.yaw))
- const z=car.z+cos(yaw-turn*.5)*travel+axle*(c-cos(car.yaw))
+ // A zero-turn mower can pivot without advancing its centre.
+ const pivot=car.mower?0:axle
+ const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
+ const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
- if(!clear(x,z,s,c))return true
+ if(!(car.mower?clearMower:clear)(x,z,s,c))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
@@ -171,7 +191,10 @@ function move(car,travel,turn,cars,actors,impact){
 // devoluciones de coches abandonados, con el reloj del servidor.
 export function restoreCars(cars,actors,dt,onRestore,now){
  const ready=new Map()
- for(const [i,car] of cars.entries()){
+ let index=0
+ for(const car of cars){
+  if(car.mower)continue // La misión gestiona su propia vida útil.
+  const i=index++
   if(car.driver!=null)continue
   if(car.returnAt!=null){
    if(now==null||now<car.returnAt)continue
@@ -216,29 +239,30 @@ export function drive(car,input,dt,cars,actors=[],impact){
   if(a.dead||!carBlocks([car],a.x,a.z,.72))touching.delete(a)
  }
  const forward=axis(input.forward),right=axis(input.right)
- const power=enginePower(car)
+ const power=enginePower(car),cut=car.mower
  // Cap elapsed time on resume and keep each sweep below 28 cm at 60 km/h.
  dt=min(dt,.25)
  const n=Math.ceil(dt*60),step=dt/n
  for(let i=0;i<n;i++){
-  const v=car.speed,steer=-right*.59/(1+(v/10)**2)
+  const v=car.speed,steer=-right*.59/(cut?1:1+(v/10)**2)
   car.steer+=(steer-car.steer)*(1-Math.exp(-10*step))
   if(input.brake||!forward||v*forward<0){
-   const decel=input.brake||forward?12:2.4
+   const decel=input.brake||forward?12:cut?5:2.4
    car.speed=v<0?min(0,v+decel*step):max(0,v-decel*step)
   }else{
    const accel=forward>0?5.2-.12*v:3.5
-   const limit=60/3.6*power
-   car.speed=v>limit?max(limit,v-3*step):clamp(v+accel*forward*step*power,-5,limit)
+   const limit=(cut?5.2-2.7*abs(car.steer):60/3.6)*power
+   car.speed=v>limit?max(limit,v-(cut?6:3)*step):clamp(v+accel*forward*step*power,cut?-2.8:-5,limit)
   }
   const travel=(v+car.speed)*.5*step
-  if(!travel)continue
-  const turn=travel*Math.tan(car.steer)/(2*axle)
+  const turn=cut?(input.brake||!right?0:step*car.steer*3.4*Math.sign(forward||v||1))
+   :travel*Math.tan(car.steer)/(2*axle)
+  if(!travel&&!turn)continue
   // Only a failed sweep counts. An unsuccessful steering attempt followed
   // by a valid straight movement is not a second collision.
   let obstacle=move(car,travel,turn,cars,actors,impact)
   if(!obstacle)continue
-  if(turn&&(obstacle===true||obstacle.car)){
+  if(turn&&travel&&(obstacle===true||obstacle.car)){
    obstacle=move(car,travel,0,cars,actors,impact)
    if(!obstacle)continue
   }

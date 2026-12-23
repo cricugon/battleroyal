@@ -58,7 +58,7 @@ Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu p
 
 Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
 
-Solo sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
+La primera vez que completas **La primera siega** ganas 80 XP. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
 
 | Resultado | XP |
 |---|---:|
@@ -216,6 +216,16 @@ El subfusil dispara hasta 800 balas por minuto. A corta distancia hacen falta cu
 
 En **Individual** empiezas con la pistola. Puedes probar las seis armas con las teclas **1–6**, la rueda del ratón o el selector que se abre con **I** o tocando el arma. Cada una conserva su cargador y puedes recargar sin gastar reservas.
 
+## Misiones
+
+En **Individual** y **Todos contra todos**, busca la **M** de *La primera siega* en el campo de fútbol junto a la charca, frente a la piscina. Entra a pie en el círculo de luz. Pulsa **E**, usa **○ / B** en el mando o toca **Empezar misión**. Puedes pasar de largo o abandonar la misión desde la pausa.
+
+1. Cuando termine de hablar el alguacil, sube al cortacésped con **C**, **○ / B** o el botón de subir. Sigue las zonas verde claro del plano. Cada zona cuenta una sola vez.
+2. Al llegar al **50 %**, conduce hasta el círculo junto a la portería del parque y descarga con **E**, **○ / B** o **Descargar césped**.
+3. Termina de segar para recibir **6 monedas**. Puedes repetir la misión tantas veces como quieras. Los **80 XP** de la primera victoria se conceden una vez por cuenta entre ambos modos. Como invitado o en la versión descargada, las recompensas se guardan en el navegador.
+
+En Todos contra todos solo puede segar una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos.
+
 ## Monedas en Todos contra todos
 
 El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las monedas de este modo se guardan en la cuenta y puedes gastarlas en la tienda. Las conservas aunque mueras, salgas o cambies de dispositivo. En el **Historial** puedes abrir cada visita para ver cuántas ganaste por cada motivo.
@@ -223,6 +233,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
+- Cada vez que completas **La primera siega** ganas **6 monedas**.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
 ## Duelo por equipos

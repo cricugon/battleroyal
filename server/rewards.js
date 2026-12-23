@@ -61,7 +61,7 @@ export function drawReward(player,winner,random=randomInt){
 // MongoDB applies all stages to a single document atomically. Legacy
 // accounts have a list of unlocks but no counts, i.e. one copy per skin.
 // The receipt captures the actual copy number, even on concurrent grants.
-function addSkin(skinId,fields){
+export function addSkin(skinId,fields){
  const owned={$ifNull:['$ownedSkins',[]]},has={$in:[skinId,owned]}
  const path='skinCounts.'+skinId
  const previous={$ifNull:['$'+path,{$cond:[has,1,0]}]}
