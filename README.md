@@ -304,6 +304,10 @@ Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suen
 
 Abre **Gráficos** en la portada (el icono de los deslizadores en móvil) o **Esc → Gráficos** en la partida. Elige un perfil o pulsa **Recomendado** para partir de la configuración sugerida para tu equipo. Puedes cambiar cada opción por separado. Pulsa **Aplicar** para guardar la selección en este navegador. Así puedes usar ajustes distintos en el móvil y en el ordenador con la misma cuenta.
 
+En móviles y tabletas, los tres modos empiezan en **Ahorro** si todavía no has guardado ajustes. Si el dispositivo se calienta y ya tenías una configuración propia, elige **Gráficos → Ahorro → Aplicar**. El límite de 30 FPS, la resolución dinámica y la desactivación de sombras y reflejos reducen el trabajo de la pantalla 3D. Si venías de Alta o Ultra, vuelve a entrar para cargar también los modelos ligeros.
+
+En multijugador, abrir un menú detiene los envíos periódicos de controles. Al cambiar de pestaña o de aplicación se interrumpe el dibujo del escenario y el servidor reduce las actualizaciones de posición y tráfico a una por segundo mientras el navegador mantenga la conexión. La partida sigue en curso y tu personaje puede recibir daño.
+
 | Perfil | Resolución | Sombras | Texturas y modelos | Oclusión ambiental | Reflejos en lluvia | Distancia de detalle | Límite |
 |---|---:|---|---|---|---|---:|---|
 | Ahorro | 65 % | Desactivadas | Ligeros | Desactivada | Desactivados | 60 % | 30 FPS |

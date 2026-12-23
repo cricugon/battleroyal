@@ -136,19 +136,26 @@ class Room{
     this.emit('duel:score',this.score(now))
    }
   }
-  // Separate volatile sends so crowd traffic cannot displace player snapshots.
+  // El servidor sigue simulando la partida. Una pestaña en segundo plano
+  // solo necesita una actualización por segundo de posiciones y tráfico.
   this.frame++
   if(m.traffic&&this.frame%4===1){
-   const crowd=m.traffic.snapshot()
-   for(const s of this.sockets.values())s.volatile.emit('crowd',crowd)
+   let crowd
+   for(const s of this.sockets.values()){
+    if(s.data.background&&this.frame%40!==1)continue
+    crowd??=m.traffic.snapshot()
+    s.volatile.emit('crowd',crowd)
+   }
   }
   if(this.frame%2===0){
-   const players=this.players(),support=m.streaks?.state(now)
-   const bot=this.echatoState()
+   let state,bot
    for(const s of this.sockets.values()){
+    if(s.data.background&&this.frame%40!==0)continue
+    state??={players:this.players(),support:m.streaks?.state(now)}
+    bot??=this.echatoState()
     this.syncSecret(s)
     const p=s.data.player
-    s.volatile.emit('state',{me:m.privateState(p),players,support,...(m.nearEchato(p)?bot.near:bot.far)})
+    s.volatile.emit('state',{me:m.privateState(p),...state,...(m.nearEchato(p)?bot.near:bot.far)})
    }
   }
  }
@@ -259,6 +266,9 @@ export function createRooms(record,save,award,publicRewards){
    return quota>=0&&socket.connected&&clients.get(id)===socket
   }
   socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
+  socket.on('background',hidden=>{
+   if(typeof hidden==='boolean'&&allow(1))socket.data.background=hidden
+  })
   socket.on('disconnect',()=>{
    if(clients.get(id)!==socket)return
    clients.delete(id)

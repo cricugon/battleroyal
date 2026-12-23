@@ -15,13 +15,15 @@ import {wetStreets} from './pavement.js'
 import {weatherDisplay} from './meteo.js'
 import {makeWeapon} from './sidearm.js'
 import {graphics,detailed,softwareRendering,adaptiveResolution} from './quality.js'
+import {touchDevice} from './touchDevice.js'
 import {daylight,townFinishes} from './daylight.js'
 import {contactPass} from './contact.js'
 export function start(createTraffic,solo=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,2500);
  const soft=softwareRendering()
  const antialias=detailed
- const renderer=new T.WebGLRenderer({antialias,alpha:false,canvas:document.querySelector('#game'),powerPreference:'high-performance'})
+ const powerPreference=touchDevice()&&graphics.limit===2?'low-power':'high-performance'
+ const renderer=new T.WebGLRenderer({antialias,alpha:false,canvas:document.querySelector('#game'),powerPreference})
  renderer.autoClear=false;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.04
@@ -59,7 +61,7 @@ export function start(createTraffic,solo=false){
  const rain=createRain(scene,soft)
  const wet=wetStreets(scene,renderer,floor,soft)
  
- let lx,lz,stamp=0,loading=true
+ let lx,lz,stamp=0,loading=true,culledX,culledZ,culledDistance
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  renderer.info.autoReset=false
  function applyGraphics(){
@@ -177,7 +179,12 @@ export function start(createTraffic,solo=false){
    frames=0;measureTime=now
   }
  }
- cull(x,z,graphics.distance*.01);cullPlants(x,z,soft||graphics.distance<=70)
+ // La visibilidad por distancia no cambia al girar la cámara o apuntar.
+ // Three sigue comprobando el campo de visión en cada fotograma.
+ if(x!==culledX||z!==culledZ||graphics.distance!==culledDistance){
+  cull(x,z,graphics.distance*.01);cullPlants(x,z,soft||graphics.distance<=70)
+  culledX=x;culledZ=z;culledDistance=graphics.distance
+ }
  renderer.info.reset()
  wet(climate,camera,view,direct)
  const density=Math.min(1,graphics.distance*.008)

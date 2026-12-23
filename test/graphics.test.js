@@ -20,6 +20,23 @@ test('Las preferencias antiguas o dañadas se recuperan sin salir de los límite
  assert.equal(recommended({hardwareConcurrency:4,deviceMemory:4}),'equilibrado')
 })
 
+test('Un teléfono o tablet empieza en Ahorro incluso con ratón, sin borrar los ajustes elegidos',()=>{
+ const fast={hardwareConcurrency:8,deviceMemory:8,maxTouchPoints:5}
+ for(const device of [
+  {...fast,userAgent:'Android 15'},
+  {...fast,userAgent:'iPhone'},
+  {...fast,platform:'MacIntel'},
+  {...fast,platform:'Linux armv8l'},
+  {...fast,userAgentData:{platform:'Android'}}
+ ]){
+  const base=recommended(device)
+  assert.equal(base,'economico')
+  assert.deepEqual(normalizeSettings(undefined,base),{...profiles.economico,fps:false})
+  assert.deepEqual(normalizeSettings(profiles.alta,base),{...profiles.alta,fps:false})
+ }
+ assert.equal(recommended({...fast,platform:'Win32'}),'alta')
+})
+
 test('El limitador respeta 30 y 60 FPS en monitores con distintas frecuencias',()=>{
  for(const refresh of [60,75,90,120,144,165]){
   for(const [setting,fps] of [[0,refresh],[1,60],[2,30]]){

@@ -38,7 +38,7 @@ export function setupGraphics(button,apply){
   for(const out of dialog.querySelectorAll('output'))out.value=value[out.dataset.for]+' %'
   const reload=apply&&detailed!==!!value.materials
   notice.textContent=(reload?'Texturas y modelos cambiarán al volver a entrar. ':'')+
-   (value.limit===2?'Límite de 30 FPS. Para giros más fluidos, prueba 60 FPS o Sin límite.':
+   (value.limit===2?'El límite de 30 FPS reduce la carga gráfica y ayuda a ahorrar batería.':
     reload?'El resto se aplica ahora.':'Se guarda en este navegador. Si el juego va lento, baja primero las sombras y la resolución.')
  }
  function fill(value){

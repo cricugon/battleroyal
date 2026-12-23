@@ -547,16 +547,15 @@ export function createEntities(scene,soft=false){
     available.add(t.id)
     let drop=drops.get(t.id)
     if(!drop||t.item!==drop.item){
-     if(drop)stage.remove(drop.group)
+     if(drop)drop.group.removeFromParent()
      drop=create(t)
      drops.set(t.id,drop)
-     stage.add(drop.group)
     }else drop.group.position.set(t.x,t.y,t.z)
    }
    if(stacks.length)coins??=coinDrops(stage)
    coins?.sync(stacks)
    for(const [key,d] of drops)if(!available.has(key)){
-    stage.remove(d.group);drops.delete(key)
+    d.group.removeFromParent();drops.delete(key)
    }
   }
  }
@@ -566,7 +565,7 @@ export function createEntities(scene,soft=false){
    replayVictim=victimId
    snap=true
    while(effects.length)removeEffect(effects.length-1)
-   for(const d of drops.values())d.group.visible=false
+   for(const d of drops.values())d.group.removeFromParent()
    coins?.sync([])
   }
   sync(players,null,killerId)
@@ -618,8 +617,13 @@ export function createEntities(scene,soft=false){
   if(!replaying)for(const d of drops.values()){
    const pos=d.group.position
    const distance=(p.x-pos.x)**2+(p.z-pos.z)**2
-   d.group.visible=distance<far*far
-   if(!d.group.visible)continue
+   // Three.js actualiza las matrices incluso con visible=false. Conserva
+   // el modelo para la vuelta, pero fuera de la escena mientras esté lejos.
+   if(distance>=far*far){
+    if(d.group.parent)d.group.removeFromParent()
+    continue
+   }
+   if(!d.group.parent)stage.add(d.group)
    const u=time+d.offset
    d.spin.rotation.y=.72*u
    d.spin.position.y=.427+.056*sin(2.4*u)
@@ -643,7 +647,7 @@ export function createEntities(scene,soft=false){
   endReplay()
   active.clear()
   for(const [id,a] of actors)leave(id,a)
-  for(const d of drops.values())stage.remove(d.group)
+  for(const d of drops.values())d.group.removeFromParent()
   drops.clear()
   coins?.sync([])
   while(effects.length)removeEffect(effects.length-1)

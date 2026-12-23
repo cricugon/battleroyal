@@ -49,7 +49,7 @@ export async function game(socket,duel,accountId){
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
  let mode='initial',wasPlaying=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
- let tipTimer,messageTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
+ let tipTimer,messageTimer,inputTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const active=()=>mode==='play'&&connected&&!me?.dead
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
@@ -94,7 +94,9 @@ export async function game(socket,duel,accountId){
   keys.clear();trigger=padTrigger=ads=false;pointer.reset();controls.reset();jx=jy=0
   dash.release()
   by('joystick').firstElementChild.style.transform=''
-  send(wasFiring)
+  // Al abrir un menú, soltar los mandos y frenar aunque no se envíen
+  // más entradas periódicas hasta volver a jugar.
+  send(wasFiring||!active())
  }
  function tip(s=''){
   clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0
@@ -115,6 +117,10 @@ export async function game(socket,duel,accountId){
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
   const playing=id==='play'
+  clearInterval(inputTimer)
+  if(playing)inputTimer=setInterval(()=>{
+   if(active()&&!document.hidden&&performance.now()-lastSent>38)send()
+  },25)
   document.body.classList.toggle('playing',playing)
   by('hud').hidden=!playing&&id!=='initial'
   by('enter').hidden=id!=='initial'
@@ -239,7 +245,11 @@ export async function game(socket,duel,accountId){
   }
  }
  addEventListener('blur',leaveView)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveView()})
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)leaveView()
+  if(socket.connected)socket.emit('background',document.hidden)
+ })
+ socket.on('connect',()=>{if(document.hidden)socket.emit('background',true)})
  document.addEventListener('keydown',e=>{
   if(!connected||e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
@@ -494,7 +504,7 @@ export async function game(socket,duel,accountId){
    clear();showKiller(by('who'),me)
    by('fallen').classList.toggle('wreck',!!me.wreck)
    if(!['play','initial'].includes(mode))show('initial')
-   if(me.by)startReplay(received)
+   if(me.by&&!document.hidden)startReplay(received)
   }
   by('fallen').hidden=!me.dead
   if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
@@ -574,7 +584,10 @@ export async function game(socket,duel,accountId){
   update(data);groundLoot(data.loot)
   render(0,true)
   document.body.classList.remove('loading','login')
-  if(data.duel)play(true)
+  if(data.duel){
+   if(document.hidden)show('pausemenu')
+   else play(true)
+  }
   window.ready=true
   if(first){first=false;requestAnimationFrame(loop)}
  })
@@ -584,7 +597,7 @@ export async function game(socket,duel,accountId){
   if(active()&&!replay.active)bump(distance(v,p),75)
  })
  socket.on('carExplosion',v=>{
-  if(!connected||replay.active)return
+  if(!connected||replay.active||document.hidden)return
   vehicles.explode(v)
   if(active())carExplosion(me.vehicle===v.id?0:distance(v,p))
  })
@@ -617,7 +630,7 @@ export async function game(socket,duel,accountId){
   if(v.id===me.id)message(v.dead?'Atropello mortal':'Atropello · −'+v.damage)
  })
  socket.on('shot',v=>{
-  if(!connected)return
+  if(!connected||document.hidden)return
   if(!me.dead)replay.shot(v,performance.now())
   if(replay.active)return
   entities.shot(v)
@@ -773,7 +786,7 @@ export async function game(socket,duel,accountId){
  const due=frameLimiter()
  function loop(t){
   requestAnimationFrame(loop)
-  if(!connected)return
+  if(!connected||document.hidden)return
   if(mode==='mapmenu'){
    // The map stays responsive while the 3D view behind it is throttled.
    if(streaks?.targeting){
@@ -784,8 +797,9 @@ export async function game(socket,duel,accountId){
    lastMapFrame=t
    ui.mapSignals(t)
   }
-  if(mode==='play'&&!due(t))return
-  if(mode!=='play'&&t-lastTick<(mode==='initial'?33:360))return
+  if(mode==='play'||replay.active){
+   if(!due(t))return
+  }else if(t-lastTick<(mode==='initial'?(touch?100:33):(touch?1000:360)))return
   const elapsed=Math.max(.001,(t-lastTick)*.001)
   lastTick=t
   const dt=Math.min(.145,elapsed)
@@ -823,7 +837,6 @@ export async function game(socket,duel,accountId){
   return
  }
  loaded=true
- setInterval(()=>{if(connected&&performance.now()-lastSent>38)send()},25)
  if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,fleet,clock,stats:()=>({me,near,players,mode,locked:pointer.locked,connected,steps,aim})}
  by('message').textContent='Entrando en la partida…'
  // Una reserva recibe la partida completa en cuanto conecta. Esperar

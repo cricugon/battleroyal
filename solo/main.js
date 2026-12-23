@@ -533,7 +533,7 @@ async function game(){
  let idleStamp=performance.now()
  function idle(now){
    if(didRun)return
-   if(mode==='initial'&&now-idleStamp>33){
+   if(!document.hidden&&mode==='initial'&&now-idleStamp>=(isTouch?100:33)){
     const dt=Math.min(.13,(now-idleStamp)*.001);idleStamp=now
     traffic.update(dt,p);draw(dt)
    }

@@ -1,3 +1,5 @@
+import {touchDevice} from './touchDevice.js'
+
 // Only this browser's graphics preferences are persisted. Nothing is sent
 // to the match or tied to a MongoDB account.
 const storageKey='robledo.graphics.v1'
@@ -23,8 +25,8 @@ export function softwareRendering(){
 }
 export function recommended(device=globalThis.navigator){
  const cores=device?.hardwareConcurrency||8,ram=device?.deviceMemory||8
- if(cores<=2||ram<=2||softwareRendering())return 'economico'
- return cores<=4||ram<=4||globalThis.matchMedia?.('(pointer:coarse)').matches?'equilibrado':'alta'
+ if(touchDevice(globalThis,device)||cores<=2||ram<=2||softwareRendering())return 'economico'
+ return cores<=4||ram<=4?'equilibrado':'alta'
 }
 export function normalizeSettings(obj,base=recommended()){
  const defaults=profiles[base],value={...defaults}

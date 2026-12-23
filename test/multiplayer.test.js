@@ -142,6 +142,27 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.ok(!('avatar' in peer(beforeB, one.user.id)))
   assert.ok(!('avatarCode' in peer(beforeA, two.user.id)))
 
+  // Solo se espacian las posiciones y el tráfico de la pestaña oculta.
+  // Los cambios de plantilla siguen llegando y el otro jugador sigue activo.
+  const background = async hidden => {
+    a.emit('background', hidden)
+    await a.timeout(3000).emitWithAck('clock')
+  }
+  await background(true)
+  let states = 0, crowds = 0
+  const onState = () => states++
+  const onCrowd = () => crowds++
+  a.on('state', onState)
+  a.on('crowd', onCrowd)
+  for (let i = 0; i < 7; i++) await next(b, 'state', both)
+  assert.ok(states <= 1 && crowds <= 1)
+  await background(false)
+  const previous = states
+  for (let i = 0; i < 6; i++) await next(b, 'state', both)
+  assert.ok(states >= previous + 3)
+  a.off('state', onState)
+  a.off('crowd', onCrowd)
+
   // Otra sesión de la misma cuenta edita el aspecto durante la partida.
   const edited = { ...avatar, outfit: 6, hair: 7 }
   const changed = next(b, 'roster', s => peer(s, one.user.id)?.avatar?.outfit === edited.outfit)
