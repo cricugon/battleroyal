@@ -5,6 +5,8 @@ import {MAX_PLAYERS} from '../shared/catalog.js'
 import {still} from '../shared/motion.js'
 import {detectDevice} from './device.js'
 import {assignDuelAwards} from './rewards.js'
+import {FRAME_VERSION,describeRoom,encodeFrame} from '../shared/stateFrames.js'
+import {nearbyCrowd} from './nearbyCrowd.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -94,6 +96,7 @@ class Room{
  }
  welcome(socket){
   const serverTime=Date.now(),m=this.match
+  socket.data.frames=socket.handshake.auth?.frames===FRAME_VERSION?[]:null
   const bot=this.echatoState()
   const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true),
    ...(m.nearEchato(socket.data.player)?bot.near:bot.far),
@@ -140,22 +143,33 @@ class Room{
   // solo necesita una actualización por segundo de posiciones y tráfico.
   this.frame++
   if(m.traffic&&this.frame%4===1){
-   let crowd
+   let crowd,observers
    for(const s of this.sockets.values()){
     if(s.data.background&&this.frame%40!==1)continue
     crowd??=m.traffic.snapshot()
-    s.volatile.emit('crowd',crowd)
+    const frame=s.data.frames?nearbyCrowd(crowd,s.data.player,observers??=[...m.combatants()]):crowd
+    s.volatile.emit('crowd',frame)
    }
   }
   if(this.frame%2===0){
-   let state,bot
+   let state,bot,room
    for(const s of this.sockets.values()){
     if(s.data.background&&this.frame%40!==0)continue
     state??={players:this.players(),support:m.streaks?.state(now)}
     bot??=this.echatoState()
     this.syncSecret(s)
-    const p=s.data.player
-    s.volatile.emit('state',{me:m.privateState(p),...state,...(m.nearEchato(p)?bot.near:bot.far)})
+    const {player:p,frames}=s.data
+    const extra=m.nearEchato(p)?bot.near:bot.far
+    if(!frames){
+     s.volatile.emit('state',{me:m.privateState(p),...state,...extra})
+     continue
+    }
+    // Con una conexión saturada no encolar posiciones ni adelantar su caché.
+    if(s.conn?.transport.writable===false)continue
+    room??=describeRoom(state)
+    const frame=encodeFrame(frames,room,m.privateState(p),extra)
+    const channel=frame.b?s:s.volatile
+    channel.emit('state',frame)
    }
   }
  }

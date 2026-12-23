@@ -3,6 +3,7 @@ import {setupSound} from '../soundSettings.js'
 import {bindGamepad} from '../gamepad.js'
 import {touchDevice} from '../touchDevice.js'
 import {openRoster} from './roster.js'
+import {FRAME_VERSION} from '../shared/stateFrames.js'
 import {io} from 'socket.io-client'
 import {createDuelUI} from './duel.js'
 import {portrait} from './portrait.js'
@@ -183,7 +184,7 @@ function confirmSwitch(active,teams){
  })
 }
 async function enterGame(teams,active,duelId){
- const auth={mode:teams?'duel':'public',touchDevice:touchDevice()}
+ const auth={mode:teams?'duel':'public',touchDevice:touchDevice(),frames:FRAME_VERSION}
  if(active)auth.replace=active.ticket
  if(teams&&duelId)auth.duelId=duelId
  const socket=io({autoConnect:false,auth})

@@ -387,6 +387,16 @@ El servidor calcula las rutas y reacciones del tráfico en línea. El modo indiv
 
 En la primera carga de la partida en línea, los personajes y los coches suman aproximadamente 1,9 MB en Ahorro, 3,3 MB en Equilibrado y 5,8 MB en Alta o Ultra. Se sirven desde la propia aplicación. El navegador puede reutilizar cada archivo mientras su contenido no cambie. La descarga individual incluye ambos niveles de detalle.
 
+## Consumo de datos
+
+El navegador puede guardar durante un año las texturas, los modelos, la música y los módulos con una huella en su nombre. Al volver a entrar, comprueba los archivos de nombre fijo, incluido `individual.html`. Si conserva la copia y el contenido sigue igual, el servidor responde con un 304 sin volver a enviar el archivo. El navegador puede liberar espacio y volver a descargarlo.
+
+Todos contra todos y Duelo por equipos conservan hasta 20 actualizaciones de jugadores por segundo. El cliente guarda en memoria los datos que se repiten durante la conexión. Los cambios de equipo, mochila o misión llegan por mensajes fiables. Las posiciones se leen sin depender del paquete de movimiento anterior. Al reconectar se reconstruye la caché. Los clientes anteriores pueden seguir jugando con el formato completo.
+
+En Todos contra todos, el servidor envía hasta 10 actualizaciones de tráfico por segundo. Selecciona los peatones y coches según la distancia, las armas que llevas y las posibles cámaras de repetición. Con un francotirador puede ser necesario incluir todo el tráfico. En segundo plano se mantiene una actualización por segundo de jugadores y tráfico.
+
+Para estimar la salida desde la raíz del proyecto, ejecuta `node tools/bandwidth.cjs both 60 move`. Compara ambos formatos en salas de cinco y seis jugadores con los mismos movimientos. Cambia `move` por `all` para incluir jugadores quietos y combates. `MBhPlayer` indica MB por jugador y hora. `GBRoom6h` extrapola los GB de toda la sala a seis horas de juego a partir del intervalo medido. El cálculo incluye los eventos del juego y las cabeceras WebSocket. Excluye la carga inicial, las descargas HTTP, los mensajes de mantenimiento, TLS, TCP y las conexiones a la base de datos.
+
 ## Tiempo atmosférico
 
 La partida usa clima simulado. Los jugadores de la sala reciben la hora del servidor al entrar o reconectar. Todos comparten el mismo ciclo de unos cuatro minutos con claros, cielos cubiertos, chubascos y recuperación del sol. La humedad depende de la lluvia acumulada, el drenaje y la evaporación. El indicador de la esquina superior izquierda muestra las condiciones y la velocidad del viento simulado en km/h.

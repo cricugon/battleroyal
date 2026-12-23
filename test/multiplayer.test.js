@@ -7,6 +7,7 @@ import { MongoClient } from 'mongodb'
 import { io } from 'socket.io-client'
 import { createService } from '../dist/service.mjs'
 import { decodeAvatar } from '../shared/avatar.js'
+import { FRAME_VERSION, decodeFrame } from '../shared/stateFrames.js'
 
 const uri = process.env.MONGO_TEST_URI
 
@@ -93,6 +94,11 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(await roster(one.cookie), [])
   const a = client(one.cookie, 'websocket')
   const b = client(two.cookie, 'polling', 'Mozilla/5.0 (Linux; Android 14) Chrome/125.0 Mobile')
+  // Partida mixta: una pestaña abierta con la versión anterior y un móvil
+  // actualizado por sondeo. Procesar incluso los paquetes entre dos esperas.
+  const bases = []
+  b.auth = { frames: FRAME_VERSION }
+  b.on('state', frame => Object.assign(frame, decodeFrame(bases, frame)))
   const welcome = await enter(a)
   assert.equal(welcome.me.id, one.user.id)
   assert.deepEqual(welcome.me.avatar, avatar)
@@ -134,6 +140,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.equal(a.io.engine.transport.name, 'websocket')
   assert.equal(b.io.engine.transport.name, 'polling')
   const [beforeA, beforeB] = await Promise.all([next(a, 'state', both), next(b, 'state', both)])
+  assert.ok(!beforeA.p && beforeB.p.length === 2)
   assert.equal(peer(beforeB, one.user.id).name, one.user.name)
   assert.equal(peer(beforeA, two.user.id).name, two.user.name)
   assert.ok(!('bag' in peer(beforeB, one.user.id)))

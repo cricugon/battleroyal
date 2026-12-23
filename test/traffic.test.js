@@ -13,6 +13,7 @@ const {outputFiles}=await build({
     export {Scene} from 'three'
     export {installObstacles} from './shared/physics.js'
     export {createCrowd,readMotion,beginLeg,moveActor,spawnHeading} from './shared/crowd.js'
+    export {nearbyCrowd} from './server/nearbyCrowd.js'
     export {ground,blocked,roads} from './world.js'
     export {createTraffic as online} from './traffic.js'
     export {createTraffic as solo} from './solo/traffic.js'
@@ -32,7 +33,7 @@ const {outputFiles}=await build({
 })
 const bundle={exports:{}}
 new Function('module',outputFiles[0].text)(bundle)
-const {Scene,installObstacles,createCrowd,readMotion,ground,blocked,roads,online,solo}=bundle.exports
+const {Scene,installObstacles,createCrowd,readMotion,nearbyCrowd,ground,blocked,roads,online,solo}=bundle.exports
 installObstacles()
 const spawn={x:-41.39,z:-875.52}
 const dt=.025
@@ -160,6 +161,67 @@ test('El cliente interpola sin sobrepasar el último paquete y descarta datos in
   assert.equal(view.agents[0].fall,1)
   view.reset()
   assert.ok(view.agents.every(a=>!a.group.visible&&!a.shadow.visible))
+})
+
+test('El tráfico próximo conserva las miras, el entorno de la cámara de muerte y los vehículos audibles',()=>{
+  const c=createCrowd(),frame=c.snapshot(),p={...spawn,connected:true,weapons:[null,null]}
+  for(const a of c.actors){
+    frame[a.id*3]=Math.round(p.x*50)
+    frame[a.id*3+1]=Math.round((p.z-1000)*50)
+  }
+  const [car,nearCar]=c.actors.filter(a=>a.car).map(a=>a.id)
+  for(const [id,d] of [[0,102],[1,150],[2,232],[3,443],[4,700],[car,142],[nearCar,57]]){
+    frame[id*3+1]=Math.round((p.z-d)*50)
+  }
+  // El alcance se conserva también al cambiar al arma de reserva.
+  for(const [gun,walkers] of [[null,[0]],['rifle',[0,1]],['marksman',[0,1,2]],['sniper',[0,1,2,3]]]){
+    p.weapons[1]=gun&&{id:gun}
+    const packet=nearbyCrowd(frame,p)
+    assert.deepEqual(packet.ids,[...walkers,car,nearCar])
+    assert.ok(JSON.stringify(packet).length<JSON.stringify(frame).length)
+    packet.ids.forEach((id,i)=>assert.deepEqual(readMotion(packet.near,i),readMotion(frame,id)))
+  }
+  p.weapons[1]=null
+  const killer={...p,z:p.z-430,weapons:[{id:'sniper'}]}
+  assert.ok(nearbyCrowd(frame,p,[p,killer]).ids.includes(4))
+  killer.connected=false
+  assert.ok(!nearbyCrowd(frame,p,[p,killer]).ids.includes(4))
+  assert.equal(nearbyCrowd(frame.map(()=>0),{x:0,z:0,weapons:[]}).length,frame.length)
+})
+
+test('Una trama dispersa es autónoma, oculta sin dejar obstáculos y permite ver el tráfico de nuevo',()=>{
+  const c=createCrowd(),view=online({scene:new Scene(),ground})
+  const full=c.snapshot(),p={...spawn,weapons:[null,null]}
+  const packet=nearbyCrowd(full,p)
+  const car=view.agents.find(a=>a.car)
+  view.sync(full)
+  view.sync(packet)
+  view.update(dt,p)
+  assert.ok(car.group.visible&&car.shadow.visible)
+  for(const a of view.agents){
+    if(packet.ids.includes(a.id))assert.deepEqual(a.target,readMotion(full,a.id))
+    else assert.equal(a.target,null)
+  }
+  for(const ids of [[1,1],[3,1],[-1],[.5],[view.agents.length]]){
+    view.sync({ids,near:full.slice(0,ids.length*3)})
+  }
+  view.sync({ids:[1],near:[0,0]})
+  assert.ok(car.target)
+  view.sync({ids:[],near:[]})
+  view.update(dt,p)
+  assert.ok(view.agents.every(a=>a.x===Infinity&&a.z===Infinity&&!a.target&&!a.group.visible&&!a.shadow.visible))
+  const i=car.id*3
+  const previous=full.slice(i,i+3)
+  previous[0]+=200
+  view.sync({ids:[car.id],near:previous})
+  view.update(dt,p)
+  assert.equal(car.x,previous[0]/50)
+  assert.ok(car.group.visible)
+  // La repetición puede saltar a otra zona y alternar ambos formatos.
+  view.sync(full)
+  view.update(.2,p)
+  assert.equal(car.x,full[i]/50)
+  assert.ok(view.agents.every(a=>Number.isFinite(a.x+a.z)))
 })
 
 test('La caída de cada peatón conserva zona, dirección y fuerza sin alargar la trama ni girar sus pies',()=>{

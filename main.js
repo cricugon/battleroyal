@@ -1,4 +1,5 @@
 import {createTraffic} from './traffic.js'
+import {decodeFrame} from './shared/stateFrames.js'
 import {markHit} from './hitMarker.js'
 import {ready as texturesReady} from './surfaces.js'
 import {actorsReady} from './models.js'
@@ -601,7 +602,9 @@ export async function game(socket,duel,accountId){
    socket.disconnect()
   })
  }
+ const frameBases=[]
  socket.on('welcome',data=>{
+  frameBases.length=0
   stopReplay(false)
   core.weather.sync(data.serverTime)
   clock.sync(data.serverTime)
@@ -628,7 +631,7 @@ export async function game(socket,duel,accountId){
   window.ready=true
   if(first){first=false;requestAnimationFrame(loop)}
  })
- socket.on('state',data=>{if(connected)update(data)})
+ socket.on('state',data=>{if(connected)update(decodeFrame(frameBases,data))})
  socket.on('parked',fleet.park)
  socket.on('missionResult',result=>job?.finish(result))
  socket.on('crash',v=>{

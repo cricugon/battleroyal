@@ -149,24 +149,41 @@ export function createTraffic({scene,ground}){
   const {create,pose}=trafficView(scene,ground)
   const agents=roster.map(({car=false,seed},id)=>create(car,seed,id))
   let lastFrame,interval=.1,age=0,time=0
+  function hide(a){
+    a.target=null
+    a.group.visible=a.shadow.visible=false
+    a.x=a.z=Infinity
+    a.speed=a.phase=a.fall=a.run=0
+    a.fallHit=null
+    a.dead=a.destroyed=false
+    a.integrity=100
+  }
   function reset(){
     lastFrame=null;interval=.1;time=age=0
-    for(const a of agents){
-      a.target=null
-      a.group.visible=a.shadow.visible=false
-      a.x=a.z=Infinity
-      a.speed=a.phase=a.fall=a.run=0
-      a.fallHit=null
-      a.dead=false
-    }
+    for(const a of agents)hide(a)
   }
   function sync(frame){
-    if(!Array.isArray(frame)||frame.length!==agents.length*3||!frame.every(Number.isFinite))return
+    // Cada paquete es autónomo, incluida la lista vacía. La bienvenida
+    // y las escenas con mucho tráfico conservan el formato completo.
+    const full=Array.isArray(frame),ids=full?null:frame?.ids
+    if(!full){
+      if(!Array.isArray(ids)||ids.length>agents.length)return
+      for(let i=0;i<ids.length;i++){
+        if(!Number.isInteger(ids[i])||ids[i]<0||ids[i]>=agents.length||i&&ids[i]<=ids[i-1])return
+      }
+      frame=frame.near
+    }
+    if(!Array.isArray(frame)||frame.length!==(ids||agents).length*3||!frame.every(Number.isFinite))return
     const now=performance.now()/1000
     if(lastFrame!==null)interval=blend(interval,min(.16,max(.067,now-lastFrame)),.2)
     lastFrame=now;age=0
+    let index=0
     for(const a of agents){
-      const target=readMotion(frame,a.id)
+      if(ids&&ids[index]!==a.id){
+        if(a.target)hide(a)
+        continue
+      }
+      const target=readMotion(frame,index++)
       if(!a.target||dist2(a,target)>36||(a.dead&&!target.fall)||a.destroyed!==target.destroyed){
         Object.assign(a,target)
         a.phase=(a.id*2.4)%(2*PI)
@@ -191,6 +208,7 @@ export function createTraffic({scene,ground}){
     age+=dt;time+=dt
     const t=min(1,age/interval)
     for(const a of agents){
+      if(!a.target)continue
       const b=a.target, x=a.x,z=a.z
       const u=progress(t,a.startRate,a.endRate)
       a.x=blend(a.fromX,b.x,u)

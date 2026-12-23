@@ -9,6 +9,7 @@ import {setupHistory} from './history.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
 import {setupPublicRewards} from './publicRewards.js'
+import {staticFiles} from './staticFiles.js'
 import {MAX_PLAYERS} from '../shared/catalog.js'
 
 const publicDir=fileURLToPath(new URL('../public/',import.meta.url))
@@ -83,11 +84,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await db.command({ping:1})
   res.json({ok:true})
  })
- app.use(express.static(publicDir,{setHeaders:(res,file)=>{
-  // esbuild gives each texture and model a new URL when its contents change.
-  const hashedAsset=/[\\/]relief[\\/][\w-]+-[A-Z0-9]{8}\.(jpg|glb|mp3)$/i.test(file)
-  res.set('Cache-Control',hashedAsset?'public, max-age=31536000, immutable':'no-cache')
- }}))
+ app.use(await staticFiles(publicDir))
  app.use((err,req,res,next)=>{
   console.error('Error de servicio',err.name)
   res.status(503).json({error:'Servicio temporalmente no disponible.'})
