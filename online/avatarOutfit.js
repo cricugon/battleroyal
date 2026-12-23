@@ -514,13 +514,25 @@ function tailor(shader,uniforms){
    if(vMapUv.x > .66667 && vMapUv.y < .28){
     // Retirar el pelo original de las entradas y marcar el entrecejo.
     float x=abs(vCut.x),y=vCut.y;
-    float forehead=smoothstep(133.,150.,y)*smoothstep(15.,58.,vCut.z);
+    float forehead=max(smoothstep(133.,150.,y)*smoothstep(15.,58.,vCut.z),smoothstep(155.,181.,y));
     vec3 skin=vec3(.57,.282,.159)*(.94+original.r*.24);
     diffuseColor.rgb=mix(diffuseColor.rgb,skin,forehead*(1.-smoothstep(.15,.55,original.r)));
+    // La sombra de las raíces suaviza la transición de la coronilla despejada.
+    float crown=length(vec2(x,(vCut.z-7.)*.88));
+    float fibre=sin(47.*x/max(1.,crown)+.36*vCut.z+sin(1.7*x));
+    float shade=smoothstep(1.,20.,crown+1.6*fibre)*(1.-smoothstep(25.,34.,crown));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.061,.047,.039),shade*smoothstep(190.,200.,y));
     float brow=y+.003*x*x+.48*sin(x*.37);
     float fold=abs(mod(brow,8.)-4.);
     diffuseColor.rgb*=1.-.13*(1.-smoothstep(.15,.9+fwidth(brow),fold))
      *smoothstep(122.,126.,brow)*(1.-smoothstep(147.,150.,brow))*smoothstep(65.,94.,vCut.z);
+    // Las cejas se prolongan hacia el puente de la nariz con vello más fino.
+    float arch=y-106.-.17*x+.009*max(0.,x-30.)*max(0.,x-30.);
+    float strand=sin(x*2.7+arch*.83+sin(5.*x));
+    float hairs=1.-smoothstep(.85,5.+fwidth(arch),abs(arch)+.42*strand);
+    float density=(.31+.42*smoothstep(1.,11.,x))*(1.-smoothstep(32.,58.,x));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.047,.031,.023),
+     density*hairs*(.94+.06*strand)*smoothstep(78.,99.,vCut.z));
    }
    #else
    if(vMapUv.x > .66667 && vMapUv.y < .28){

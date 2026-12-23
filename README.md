@@ -220,6 +220,8 @@ En **Individual** empiezas con la pistola. Puedes probar las seis armas con las 
 
 En **Individual** y **Todos contra todos**, busca la **M** de *La primera siega* en el campo de fútbol junto a la charca, frente a la piscina. Entra a pie en el círculo de luz. Pulsa **E**, usa **○ / B** en el mando o toca **Empezar misión**. Puedes pasar de largo o abandonar la misión desde la pausa.
 
+Para saltar la presentación o la escena final, pulsa **Espacio**, usa **× / A** en el mando o toca **Saltar**. Si el juego ha capturado el ratón, también basta con un clic izquierdo. Saltar la escena conserva los objetivos y las recompensas.
+
 1. Cuando termine de hablar el alguacil, sube al cortacésped con **C**, **○ / B** o el botón de subir. Sigue las zonas verde claro del plano. Cada zona cuenta una sola vez.
 2. Al llegar al **50 %**, conduce hasta el círculo junto a la portería del parque y descarga con **E**, **○ / B** o **Descargar césped**.
 3. Termina de segar para recibir **6 monedas**. Puedes repetir la misión tantas veces como quieras. Los **80 XP** de la primera victoria se conceden una vez por cuenta entre ambos modos. Como invitado o en la versión descargada, las recompensas se guardan en el navegador.

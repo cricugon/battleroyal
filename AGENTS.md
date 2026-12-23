@@ -10,6 +10,8 @@ Al terminar cada cambio, haz commit de los archivos correspondientes, sube el co
 - Marca el inicio en el mapa y en el mundo con un halo de luz circular. Al entrar, ofrece una acción para confirmar sin interrumpir el juego. El jugador puede atravesar el halo y seguir de largo.
 - Si el jugador muere, incluso a manos de otro jugador, reinicia la misión desde el último punto de control o desde el principio si no hay ninguno.
 - Retira los vehículos especiales de la misión al terminarla. Si el jugador muere durante la misión en el servidor, deja el vehículo disponible para cualquiera durante dos minutos.
-- Durante las cinemáticas, protege al jugador de todos los ataques y muéstralo semitransparente a los demás. Los diálogos se leen sin voz y aparecen progresivamente en varias líneas.
+- Durante las cinemáticas, protege al jugador de todos los ataques y muéstralo semitransparente a los demás.
+- Muestra los diálogos sin voz, poco a poco y en varias líneas. Usa un ritmo pausado, de unas 10 letras por segundo, y deja cada frase completa al menos dos segundos en pantalla antes de pasar a la siguiente. Sincroniza los gestos y la cámara con el texto.
+- Ofrece un botón visible para saltar cada cinemática desde el comienzo, con acceso por teclado, mando y pantalla táctil. Al saltarla, continúa desde el mismo punto que al verla entera, con los mismos objetivos y recompensas.
 - Muestra en pantalla la instrucción correspondiente a cada acción de la misión.
 - Al terminar, muestra los logros, las monedas y demás recompensas obtenidas y el tiempo empleado. Devuelve al jugador al mundo abierto.

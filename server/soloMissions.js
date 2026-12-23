@@ -5,15 +5,19 @@ import {beginMowing,advanceMowing,unloadMowing,createMower,INTRO_MS,OUTRO_MS,TOT
 // Individual no tiene un socket de partida. Se reconstruye el avance a
 // partir de las pasadas que cortaron algún sector y la parada de descarga.
 // No se recibe saldo, porcentaje, número de victorias ni XP del navegador.
-export function verifyMowing(path,elapsed,wallTime){
+export function verifyMowing(path,elapsed,wallTime,skipped={}){
  if(!Array.isArray(path)||path.length>TOTAL+1||!Number.isFinite(elapsed)||elapsed>wallTime+1500)return false
+ if(!skipped||typeof skipped!=='object'||Array.isArray(skipped))return false
+ const {intro=INTRO_MS,outro=OUTRO_MS}=skipped
+ if(!Number.isFinite(intro)||intro<0||intro>INTRO_MS||!Number.isFinite(outro)||outro<0||outro>OUTRO_MS)return false
  const m=beginMowing(0,'solo'),car=createMower('solo')
- advanceMowing(m,INTRO_MS)
- let last=INTRO_MS
+ m.skipped={intro,outro}
+ advanceMowing(m,intro)
+ let last=intro
  for(const point of path){
   if(!Array.isArray(point)||point.length!==3||!point.every(Number.isFinite))return false
   const [time,x,z]=point
-  if(time<last||time>elapsed-OUTRO_MS+1||Math.hypot(car.x-x,car.z-z)>(time-last)*.0052+.01)return false
+  if(time<last||time>elapsed-outro+1||Math.hypot(car.x-x,car.z-z)>(time-last)*.0052+.01)return false
   Object.assign(car,{x,z,speed:1})
   if(m.phase==='unload'){
    if(!unloadMowing(m,time,car))return false
@@ -24,7 +28,7 @@ export function verifyMowing(path,elapsed,wallTime){
   }
   last=time
  }
- return m.phase==='outro'&&elapsed-m.since>=OUTRO_MS-1
+ return m.phase==='outro'&&elapsed-m.since>=outro-1
 }
 
 export function setupSoloMissions(app,auth,rewards,clock=Date.now){
@@ -42,8 +46,8 @@ export function setupSoloMissions(app,auth,rewards,clock=Date.now){
   }
   const run=runs.get(user.id)
   if(!run||req.body?.token!==run.token||run.expires<now)return res.sendStatus(409)
-  const {path,elapsed}=req.body
-  if(!verifyMowing(path,elapsed,now-run.start))return res.sendStatus(400)
+  const {path,elapsed,skipped}=req.body
+  if(!verifyMowing(path,elapsed,now-run.start,skipped))return res.sendStatus(400)
   // El mismo recibo sirve si se pierde la respuesta de fin de misión.
   run.payment??=rewards.mowing(user.id,now,run.token,Math.round(elapsed))
   try{

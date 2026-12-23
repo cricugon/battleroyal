@@ -3,7 +3,7 @@ import {repairCar} from '../shared/carDamage.js'
 import {carBlocks} from '../shared/driving.js'
 import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
-import {START,START_RADIUS,fieldPoint,canStartMowing,beginMowing,createMower,advanceMowing,unloadMowing} from '../shared/mowing.js'
+import {START,START_RADIUS,fieldPoint,canStartMowing,beginMowing,createMower,advanceMowing,unloadMowing,skipMowingScene} from '../shared/mowing.js'
 
 const abandonedMs=120000
 
@@ -27,6 +27,9 @@ export class MowingMission{
   this.owner=p
   this.run=beginMowing(m.now,'mower-'+ ++this.serial)
   freeze(p)
+ }
+ skip(p){
+  if(p===this.owner)skipMowingScene(this.run,this.match.now)
  }
  unload(p){
   if(p===this.owner&&this.car&&p.vehicle===this.car)unloadMowing(this.run,this.match.now,this.car)

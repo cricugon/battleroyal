@@ -14,7 +14,7 @@ export const groups={
  'Coche':{car:'Subir o bajar',accelerate:'Acelerar',reverse:'Frenar o retroceder',steerLeft:'Girar a la izquierda',steerRight:'Girar a la derecha',brake:'Freno de mano'},
  'Menús':{
   pause:'Pausa o continuar',map:'Mapa',scores:'Jugadores',sound:'Silenciar o activar sonido',fullscreen:'Pantalla completa',
-  accept:'Iniciar o aceptar',cancel:'Volver',skip:'Omitir repetición',
+  accept:'Iniciar o aceptar',cancel:'Volver',skip:'Saltar escena o repetición',
   pagePrev:'Pestaña o página anterior',pageNext:'Pestaña o página siguiente',
   up:'Menú · arriba',down:'Menú · abajo',west:'Menú · izquierda',east:'Menú · derecha'
  }
@@ -26,7 +26,7 @@ const menus=['pause','accept','cancel',...pages,'up','down','west','east']
 export const contexts={
  foot:[...common,...Object.keys(groups['A pie']),...Object.keys(groups.Combate)],
  car:[...common,...Object.keys(groups.Coche).slice(1)],
- replay:['skip','pause'],initial:['accept','pause'],menu:menus,pause:menus
+ replay:['skip','pause'],cinematic:['skip','pause'],initial:['accept','pause'],menu:menus,pause:menus
 }
 export const camera=['lookLeft','lookRight','lookUp','lookDown']
 export function conflicts(bindings,action,code){

@@ -1,6 +1,6 @@
 import {football as field} from '../sportsGround.js'
 
-export const INTRO_MS=19000,OUTRO_MS=8000,MISSION_COINS=6,MISSION_XP=80
+export const INTRO_MS=34000,OUTRO_MS=14000,MISSION_COINS=6,MISSION_XP=80
 export const START_RADIUS=2.3,DUMP_RADIUS=3.1
 export const COLS=26,ROWS=16,CELL=2.06,TOTAL=COLS*ROWS,HALF=TOTAL/2
 const radius=1.55
@@ -22,6 +22,13 @@ export function canStartMowing(p){
 }
 export const atDump=car=>!!car&&close(car,DUMP,DUMP_RADIUS)
 export const cinematic=m=>m?.phase==='intro'||m?.phase==='outro'
+// Guardar el tiempo visto permite comprobar la ruta de Individual sin
+// añadir al cronómetro los segundos de escena que se han omitido.
+export function skipMowingScene(m,now){
+ if(!cinematic(m))return
+ m.skipped??={}
+ m.skipped[m.phase]??=Math.min(m.phase==='intro'?INTRO_MS:OUTRO_MS,Math.max(0,now-m.since))
+}
 export const fillLevel=m=>m.phase==='unload'?1:m.count%HALF/HALF
 export function createMower(id){
  return {id,...MOWER,car:true,mower:true,seed:0,speed:0,steer:0,driver:null,integrity:100,destroyed:false,revive:0,fill:0}
@@ -65,11 +72,11 @@ function mow(m,car){
 // Misma simulación en Individual y en el servidor público. Nunca se acepta
 // del cliente ni el porcentaje de siega ni la decisión de pagar el premio.
 export function advanceMowing(m,now,car,driving){
- if(m.phase==='intro'&&now-m.since>=INTRO_MS){
+ if(m.phase==='intro'&&now-m.since>=(m.skipped?.intro??INTRO_MS)){
   change(m,'board',now)
   return 'spawn'
  }
- if(m.phase==='outro'&&now-m.since>=OUTRO_MS){
+ if(m.phase==='outro'&&now-m.since>=(m.skipped?.outro??OUTRO_MS)){
   change(m,'done',now)
   return 'reward'
  }

@@ -276,7 +276,10 @@ export async function game(socket,duel,accountId){
    return
   }
   if(me.dead)return
-  if(mode==='play'&&me.cinematic)return
+  if(mode==='play'&&me.cinematic){
+   if(k==='Space')job.skip()
+   return
+  }
   if(!me.vehicle&&streaks&&(mode==='play'||mode==='mapmenu')){
    if(k==='KeyU')return streaks.activate()
    if(k==='KeyB')return streaks.aim()
@@ -310,7 +313,7 @@ export async function game(socket,duel,accountId){
    if(!loaded||!connected||!me||leaving||finished)return 'blocked'
    if(replay.active)return 'replay'
    if(me.dead)return 'blocked'
-   if(mode==='play')return me.vehicle?'car':'foot'
+   if(mode==='play')return me.cinematic?'cinematic':me.vehicle?'car':'foot'
    if(mode==='initial')return 'initial'
    return mode==='pausemenu'?'pause':'menu'
   },
@@ -327,7 +330,10 @@ export async function game(socket,duel,accountId){
     if(action==='cancel'&&mode==='mapmenu'&&mapFromPause)return show('pausemenu')
     return dismiss()
    }
-   if(mode==='play'&&me.cinematic)return
+   if(mode==='play'&&me.cinematic){
+    if(action==='skip')job.skip()
+    return
+   }
    const panel={map:'mapmenu',inventory:me.vehicle?null:'bag',scores:'scores'}[action]
    if(panel){
     if(mode!==panel)return show(panel)
@@ -377,6 +383,10 @@ export async function game(socket,duel,accountId){
     return true
    }
    if(mode==='initial'){play(e);return true}
+   if(mode==='play'&&me?.cinematic){
+    if(pointer.locked&&e.button===0)job.skip()
+    return true
+   }
    if(awaitingClick&&active()&&e.pointerType==='mouse'){
     awaitingClick=false;tip();pointer.capture()
     return true
@@ -865,7 +875,7 @@ export async function game(socket,duel,accountId){
   setupSound(by('soundSettings'))
   entities=createEntities(core.scene,core.soft)
   ui=attachHUD(p,fleet.cars);status=createStatus()
-  if(!duel)job=createMissionView(core.scene,type=>dispatch({type}),()=>{dispatch({type:'missionCancel'});dismiss()},()=>controls.label('car'))
+  if(!duel)job=createMissionView(core.scene,type=>dispatch({type}),()=>{dispatch({type:'missionCancel'});dismiss()},controls.label)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   bag=createBag(by('bag'),dispatch,dismiss)
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)

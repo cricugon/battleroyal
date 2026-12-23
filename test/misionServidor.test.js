@@ -67,6 +67,55 @@ test('El campo exige acercarse y confirmar. La reserva es exclusiva y la escena 
  assert.equal(m.echatoAI.canDetect(a),true)
 })
 
+test('Solo el participante puede saltar sus escenas y el salto no evita segar ni duplica el premio',async()=>{
+ const payments=[]
+ const {m,a,b,start,tick,board}=room({publicRewards:{
+  async mowing(id,now,token,elapsed){
+   payments.push({id,elapsed})
+   return {coins:6,amount:6,day:1,reward:{coins:6,level:2,elapsed}}
+  }
+ }})
+ const skip=p=>m.action(p,{type:'missionSkip'})
+ const began=m.now
+ start(a)
+ skip(b)
+ tick(4000)
+ assert.ok(a.cinematic&&!m.mowing.car)
+ skip(a)
+ skip(a)
+ tick()
+ assert.equal(m.mowing.run.phase,'board')
+ assert.ok(!a.cinematic)
+ const car=m.mowing.car
+ skip(a)
+ tick()
+ assert.equal(m.cars.filter(c=>c.mower).length,1)
+ board(a,car)
+ const mow=point=>{Object.assign(car,point,{speed:1});tick()}
+ cells.slice(0,HALF).forEach(mow)
+ skip(a)
+ mow(cells[HALF])
+ assert.equal(m.mowing.run.phase,'unload')
+ assert.equal(m.mowing.run.count,HALF)
+ Object.assign(car,DUMP)
+ m.action(a,{type:'missionUnload'})
+ cells.slice(HALF).forEach(mow)
+ assert.equal(m.mowing.run.phase,'outro')
+ skip(b)
+ tick(1500)
+ assert.ok(a.cinematic&&!m.cars.includes(car))
+ assert.equal(payments.length,0)
+ skip(a)
+ skip(a)
+ tick()
+ const elapsed=m.now-began
+ assert.ok(!m.mowing.owner&&!a.cinematic)
+ skip(a)
+ tick(OUTRO_MS)
+ await m.publicCoins.flush()
+ assert.deepEqual(payments,[{id:a.id,elapsed}])
+})
+
 test('Duelo por equipos no admite misiones ni vehículos de misión',()=>{
  const {m,a,b,start,tick}=room({},true)
  start(a)

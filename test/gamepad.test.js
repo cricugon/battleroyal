@@ -205,14 +205,14 @@ test('Se puede asignar un eje a una acción y un botón al movimiento sin repeti
 
 test('Aceptar, omitir, saltar y frenar solo se activan al volver a pulsar en su contexto',()=>{
  const {device,events,poll}=setup()
- for(const mode of ['initial','foot','car','replay','menu']){
+ for(const mode of ['initial','foot','car','replay','cinematic','menu']){
   poll(mode)
   device.buttons[0].value=0
   poll(mode)
   device.buttons[0].value=1
   poll(mode)
  }
- assert.deepEqual(events.filter(e=>e.startsWith('+')),['+accept','+jump','+brake','+skip','+accept'])
+ assert.deepEqual(events.filter(e=>e.startsWith('+')),['+accept','+jump','+brake','+skip','+skip','+accept'])
 })
 
 test('La cruceta navega sin activar rachas y se puede mover la mira del mapa',()=>{

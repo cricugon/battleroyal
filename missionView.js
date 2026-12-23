@@ -1,18 +1,19 @@
 import {football as field} from './sportsGround.js'
-import {START,MOWER,DUMP,COLS,ROWS,TOTAL,HALF,CELL,cells,isCut,cinematic,canStartMowing,atDump} from './shared/mowing.js'
+import {START,MOWER,DUMP,COLS,ROWS,TOTAL,HALF,CELL,INTRO_MS,OUTRO_MS,cells,isCut,cinematic,canStartMowing,atDump} from './shared/mowing.js'
 import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
 
+const readingPause=2
 const dialogue={
  intro:[
-  [0,5.8,'Yee, como podrás observar, este campo de fútbol\nse mantiene en perfectas condiciones'],
-  [5.8,11,'gracias a que no dejo que gente\nsin las pelotas negras como tú lo toque.'],
-  [11,16,'Pero se ha empeñado el alcalde en que\nvenía uno nuevo y tenía que aprender.'],
-  [16,19,'Ahí tienes la cortacésped. Apáñate.']
+  [0,10,'Yee, como podrás observar, este campo de fútbol\nse mantiene en perfectas condiciones'],
+  [10,19,'gracias a que no dejo que gente\nsin las pelotas negras como tú lo toque.'],
+  [19,28,'Pero se ha empeñado el alcalde en que\nvenía uno nuevo y tenía que aprender.'],
+  [28,INTRO_MS/1000,'Ahí tienes la cortacésped. Apáñate.']
  ],
  outro:[
-  [0,4.8,'No está mal, pero hay varias calvas\nque antes no estaban.'],
-  [4.8,8,'Si te dedicas a otra cosa, casi que mejor.']
+  [0,8,'No está mal, pero hay varias calvas\nque antes no estaban.'],
+  [8,OUTRO_MS/1000,'Si te dedicas a otra cosa, casi que mejor.']
  ]
 }
 const clock=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')
@@ -27,7 +28,10 @@ const layout=`
   </div>
   <button id="missionAction" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd><span></span></button>
   <div class="jobFilm" hidden>
-   <header>Campo de fútbol <i></i> La primera siega</header>
+   <header><span>Campo de fútbol <i></i></span> La primera siega</header>
+   <button id="missionSkip" type="button" aria-keyshortcuts="Space">
+    <kbd>Espacio</kbd> Saltar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zm10 0 9 7-9 7z"/></svg>
+   </button>
    <div><b>Alguacil</b><p></p></div>
   </div>
   <div class="jobReward" role="status" hidden>
@@ -64,7 +68,8 @@ export function createMissionView(scene,send,cancel,label){
  const movie=createMowingScene(scene),fieldView=createMowingField(scene)
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
  const root=document.getElementById('mission'),find=s=>root.querySelector(s)
- const card=find('.jobCard'),film=find('.jobFilm'),button=find('button'),banner=find('.jobReward')
+ const card=find('.jobCard'),film=find('.jobFilm'),button=find('#missionAction'),banner=find('.jobReward')
+ const skipButton=find('#missionSkip'),subtitle=find('.jobFilm p')
  const instruction=find('.jobCard strong'),timer=find('time'),meter=find('.jobMeter'),bar=find('.jobMeter i')
  const stats=find('.jobMeter span'),map=find('canvas'),g=map.getContext('2d')
  const exit=document.createElement('button')
@@ -80,6 +85,10 @@ export function createMissionView(scene,send,cancel,label){
   return true
  }
  button.onclick=act
+ function skip(){
+  if(!root.hidden&&!film.hidden)send('missionSkip')
+ }
+ skipButton.onclick=skip
  function reward(result){
   const {coins,elapsed,best,xp,level,runs,first,guest,stored,balance,error}=result
   until=performance.now()+9000
@@ -113,8 +122,17 @@ export function createMissionView(scene,send,cancel,label){
    const age=Math.max(0,(now-m.since)/1000)
    const lines=dialogue[m.phase]
    const [start,end,text]=lines.find(row=>age<row[1])||lines.at(-1)
-   write(find('.jobFilm p'),text.slice(0,Math.ceil(text.length*Math.min(1,(age-start)/(end-start-.78)))))
-   return movie.update(m.phase,age)
+   const reveal=end-start-readingPause
+   const shown=Math.min(text.length,Math.ceil(text.length*(age-start)/reveal))
+   // Reservar el espacio de las letras restantes para que no se desplacen
+   // las palabras que el jugador ya está leyendo, incluso en vertical.
+   const visible=text.slice(0,shown)
+   if(subtitle.textContent!==visible){
+    subtitle.textContent=visible
+    subtitle.dataset.rest=text.slice(shown)
+   }
+   write(skipButton.firstElementChild,label('skip')||'Espacio')
+   return movie.update(m.phase,age,age-start,end-readingPause-age)
   }
   movie.hide()
   const driving=!!car&&car.driver!=null
@@ -156,8 +174,8 @@ export function createMissionView(scene,send,cancel,label){
   if(action){
    button.hidden=false
    write(button.lastElementChild,prompt)
-   write(button.firstElementChild,label()||'E')
+   write(button.firstElementChild,label('car')||'E')
   }
  }
- return {act,paint,hide,reward,get prompted(){return !!action&&!root.hidden}}
+ return {act,skip,paint,hide,reward,get prompted(){return !!action&&!root.hidden}}
 }

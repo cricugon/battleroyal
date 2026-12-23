@@ -10,8 +10,8 @@ import {setupSoloMissions,verifyMowing} from '../server/soloMissions.js'
 import {soloRewards} from '../solo/missionRewards.js'
 import {INTRO_MS,OUTRO_MS,HALF,MOWER,DUMP,cells} from '../shared/mowing.js'
 
-function route(){
- let last=MOWER,time=INTRO_MS
+function route({intro=INTRO_MS,outro=OUTRO_MS}={}){
+ let last=MOWER,time=intro
  const path=[]
  function visit(point){
   time+=Math.ceil(Math.hypot(point.x-last.x,point.z-last.z)*250)+50
@@ -22,7 +22,7 @@ function route(){
   if(i===HALF)visit(DUMP)
   visit(p)
  }
- return {path,elapsed:time+OUTRO_MS}
+ return {path,elapsed:time+outro}
 }
 
 test('El recorrido exige dos escenas completas, todas las zonas, una descarga y tiempo suficiente',()=>{
@@ -35,6 +35,21 @@ test('El recorrido exige dos escenas completas, todas las zonas, una descarga y 
  assert.ok(!verifyMowing(path.toSpliced(1,1,path[0]),elapsed,elapsed))
  assert.ok(!verifyMowing(path.toSpliced(0,1,[INTRO_MS,...path[0].slice(1)]),elapsed,elapsed))
  assert.ok(!verifyMowing(path.toSpliced(0,1,[0,NaN,null]),elapsed,elapsed))
+})
+
+test('Individual acepta omitir una o ambas escenas y sigue comprobando el recorrido y la descarga',()=>{
+ for(const skipped of [{intro:0},{outro:1750},{intro:3800,outro:0}]){
+  const {path,elapsed}=route(skipped)
+  assert.ok(verifyMowing(path,elapsed,elapsed,skipped))
+  assert.ok(!verifyMowing(path,elapsed,elapsed))
+  assert.ok(!verifyMowing(path,elapsed,elapsed-5000,skipped))
+  assert.ok(!verifyMowing(path.toSpliced(HALF,1),elapsed,elapsed,skipped))
+  assert.ok(!verifyMowing(path.slice(1),elapsed,elapsed,skipped))
+ }
+ const {path,elapsed}=route()
+ for(const bad of [{intro:-1},{intro:INTRO_MS+1},{outro:'0'},{outro:-1},[],null]){
+  assert.ok(!verifyMowing(path,elapsed,elapsed,bad))
+ }
 })
 
 test('Un invitado recibe el premio local cada vez y XP solo en su primera vuelta',async()=>{
@@ -71,8 +86,9 @@ test('Individual verifica la sesión y el trayecto y comparte el premio con Todo
  const {user}=await reg.json(),cookie=reg.headers.get('set-cookie').split(';')[0]
  const send=data=>post(endpoint,data,cookie)
  const {token}=await (await send({action:'start'})).json()
- const {path,elapsed}=route()
- const finish={token,path,elapsed,coins:900,xp:900}
+ const skipped={intro:2960,outro:550}
+ const {path,elapsed}=route(skipped)
+ const finish={token,path,elapsed,skipped,coins:900,xp:900}
  assert.equal((await send(finish)).status,400)
  now+=elapsed
  assert.equal((await send({...finish,token:'incorrecto'})).status,409)

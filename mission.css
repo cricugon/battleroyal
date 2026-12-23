@@ -26,6 +26,13 @@
 .jobFilm{position:absolute;inset:0;border-block:5vh solid #060d12;background:linear-gradient(#0005,transparent 25%,transparent 60%,#030607c7)}
 .jobFilm header{position:absolute;top:4%;left:4%;text-transform:uppercase;font:clamp(14px,1.35vw,22px) Cond;letter-spacing:.08em;text-shadow:0 2px 3px #000}
 .jobFilm header i{display:inline-block;background:var(--accent);margin-inline:8px;width:4px;height:.8em;transform:skewX(-12deg)}
+#missionSkip{position:absolute;top:calc(var(--gap) - 5vh);right:calc(var(--gap) + 52px);min-height:42px;padding:0 12px;gap:8px;
+ color:white;background:#09151edb;border:1px solid #ffffff59;border-radius:6px;touch-action:manipulation;
+ font:17px Cond;letter-spacing:.045em;text-transform:uppercase}
+#missionSkip kbd{font:15px Cond;color:var(--accent);border:none;background:none;padding:0}
+#missionSkip svg{color:var(--accent);fill:currentColor;stroke:none;width:18px;height:18px}
+#missionSkip:is(:hover,:focus-visible){border-color:var(--accent);background:#162b38}
+.jobFilm p::after{content:attr(data-rest);visibility:hidden}
 .jobFilm>div{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);text-align:center;width:min(84vw,890px);text-shadow:0 2px 2px #000,0 0 9px #000}
 #mission .jobFilm b{display:inline-block;color:var(--accent);font-size:clamp(16px,1.6vw,23px)}
 .jobFilm p{font:clamp(21px,2.1vw,34px)/1.13 Cond;min-height:2.26em;margin:6px auto 0;white-space:pre-line;color:white;-webkit-text-stroke:.9px #0009;paint-order:stroke fill}
@@ -37,7 +44,7 @@
 .jobReward span{color:#bacdd7;font-size:14px}
 @media(pointer:coarse){
  #missionAction{padding-inline:18px}
- #missionAction kbd{display:none}
+ #missionAction kbd,#missionSkip kbd{display:none}
 }
 @media(max-height:560px),(max-width:900px){
  .jobCard{gap:9px;padding:8px 10px}
@@ -51,7 +58,9 @@
  .jobCard,.missionTask .jobCard{top:65px;max-width:85vw}
  .jobCard canvas{width:74px}
  .jobFilm p{min-height:3.39em;white-space:normal}
- .jobFilm header{max-width:71%}
+ .jobFilm header{max-width:43%;top:calc(var(--gap) - 5vh + 12px)}
+ .jobFilm header span{display:none}
+ #missionSkip{right:calc(var(--gap) + 44px);padding:0 9px;min-height:40px;font-size:15px}
  #missionAction{top:58%;font-size:17px}
 }
 @media(max-width:680px) and (orientation:portrait){

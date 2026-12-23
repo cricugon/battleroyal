@@ -417,7 +417,11 @@ export class Match{
   this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
  }
  action(p,v){
-  if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.cinematic)return
+  if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault)return
+  if(p.cinematic){
+   if(v.type==='missionSkip'&&!p.team)this.mowing.skip(p)
+   return
+  }
   if(!p.team){
    if(v.type==='missionStart')return this.mowing.start(p)
    if(v.type==='missionUnload')return this.mowing.unload(p)

@@ -27,11 +27,11 @@ export function soloRewards(account){
  const path=[]
  return {
   mark(m,car,now){if(token)path.push([now-m.started,car.x,car.z])},
-  async finish(elapsed){
+  async finish(elapsed,skipped){
    if(!account)return guestReward(Math.round(elapsed))
    const id=await token
    if(id)for(let attempt=0;attempt<3;attempt++){
-    try{return await request({token:id,path,elapsed})}catch{}
+    try{return await request({token:id,path,elapsed,skipped})}catch{}
    }
    return {error:true,elapsed}
   }

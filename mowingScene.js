@@ -18,31 +18,31 @@ function shot(x,y,z,lookU,height,lookV){
 function camera(intro,t){
  // Del círculo central al área. Las dos manchas grandes de sports.js están
  // en (20.7,-1.7) y (24.8,3.8), justo delante de la portería nordeste.
- if(intro&&t>=2.35&&t<5.8){
-  const f=(t-2.35)/3.45,k=.55*f+.45*step(f,0,1)
+ if(intro&&t>=3.6&&t<10){
+  const f=(t-3.6)/6.4,k=.55*f+.45*step(f,0,1)
   return shot(-3+22*k,10.8-7.5*k,-9+9*k,8+16.8*k,0,4.2-.4*k)
  }
  const portrait=MathUtils.clamp(.84/Math.max(.4,innerWidth/innerHeight)-1,0,1)
  let distance,angle,offset
- if(intro&&t<2.35){
-  distance=1.86-.43*step(t,0,2.4)
-  angle=.51-.16*t
+ if(intro&&t<3.6){
+  distance=1.86-.43*step(t,0,3.6)
+  angle=.51-.105*t
   offset=-.12
- }else if(intro&&t<11){
-  distance=1.25-.36*step(t,5.8,11)
-  angle=-.31+.048*(t-5.8)
+ }else if(intro&&t<19){
+  distance=1.25-.36*step(t,10,19)
+  angle=-.31+.028*(t-10)
   offset=-.09
  }else if(intro){
-  distance=1.28+.47*step(t,15.2,18)
-  angle=.57-.047*(t-11)
-  offset=.12+.21*step(t,15.2,18)
- }else if(t<4.8){
-  distance=1.76-.42*step(t,0,4.8)
-  angle=.52-.14*t
+  distance=1.28+.47*step(t,27,32)
+  angle=.57-.025*(t-19)
+  offset=.12+.21*step(t,27,32)
+ }else if(t<8){
+  distance=1.76-.42*step(t,0,8)
+  angle=.52-.084*t
   offset=-.18
  }else{
-  distance=1.02-.21*step(t,4.8,8)
-  angle=.23-.055*(t-4.8)
+  distance=1.02-.21*step(t,8,14)
+  angle=.23-.029*(t-8)
   offset=.025
  }
  const height=1.65-.19*distance-.09*portrait
@@ -51,20 +51,20 @@ function camera(intro,t){
   u,height,v+offset*(1-portrait))
 }
 
-function animate(body,intro,t){
+function animate(body,intro,t,voice){
  const {joints:b,pose}=body.userData
  const pace=intro?MathUtils.clamp((1.5-t)*2,0,1):0
  const remaining=intro?Math.max(0,1-t)+.25*pace*pace:0
  const p=fieldPoint(u+.984*remaining,v-.178*remaining)
  const greet=intro?gesture(t,0,.49,1.02,1.59):0
- const sweep=intro?gesture(t,1.27,2.44,4.93,5.85):gesture(t,1.47,2.46,3.9,4.72)
- const point=intro?gesture(t,7.14,8.05,9.98,10.79):0
- const shrug=intro?gesture(t,10.94,12.31,13.63,14.62):gesture(t,4.73,5.56,6.20,7.06)
- const mower=intro?gesture(t,15.46,16.67,17.41,18.42):0
- const dismiss=intro?gesture(t,17.75,18.23,18.42,19):gesture(t,6.14,6.77,7.11,7.83)
+ const sweep=intro?gesture(t,2.35,3.67,8.1,9.7):gesture(t,2.2,3.47,5.35,6.55)
+ const point=intro?gesture(t,13.32,14.68,16.39,17.32):0
+ const shrug=intro?gesture(t,19.65,21.13,22.64,23.72):gesture(t,8.1,9.2,10.1,11.12)
+ const mower=intro?gesture(t,27.93,29.03,30.23,31.14):0
+ const dismiss=intro?gesture(t,30.83,31.55,32,32.72):gesture(t,10.94,11.62,12.19,12.96)
  const turn=mower-sweep
- const nod=intro?gesture(t,.18,.45,.53,.9)+gesture(t,13.68,14.07,14.15,14.57):
-  gesture(t,.35,.76,.98,1.33)+gesture(t,6.61,6.95,7.14,7.63)
+ const nod=intro?gesture(t,.18,.45,.53,.9)+gesture(t,11,11.39,11.47,11.89)+gesture(t,24.88,25.27,25.35,25.77):
+  gesture(t,.35,.76,.98,1.33)+gesture(t,11.34,11.68,11.87,12.36)
  // El ciclo de marcha recorre 1,25 m y se funde con el reposo del mismo
  // esqueleto. La fase depende del trayecto, incluso si se omiten fotogramas.
  body.position.set(p.x,p.y+.045,p.z)
@@ -76,9 +76,6 @@ function animate(body,intro,t){
  b.Head.rotateY(.51*turn+.02*point+.08*shrug+.044*sin(t*3))
  b.Head.rotateX(.064*nod+.033*sin(t*4.29)+.12*mower-.09*point)
  b.Head.rotateZ(.11*shrug-.088*dismiss+.028*sin(2*t))
- const pause=intro?gesture(t,5.43,5.7,5.88,6.15)+gesture(t,10.62,10.86,11.06,11.22)+
-  gesture(t,15.61,15.89,16.01,16.24):gesture(t,4.34,4.6,4.88,5.14)
- const voice=(1-pause)*step(t,.04,.16)*(1-step(t,intro?18.52:7.39,intro?18.83:7.85))
  // Saludo, gesto hacia el área, advertencia y encogimiento de hombros.
  for(const side of ['L','R']){
   const left=side==='L',s=left?1:-1
@@ -105,7 +102,7 @@ function animate(body,intro,t){
 
 export function createMowingScene(scene){
  let body,shadow
- function update(phase,elapsedSeconds){
+ function update(phase,elapsedSeconds,lineTime,remaining){
   if(!body){
    body=makeAvatar({body:0,skin:2,hair:'alguacil',hairColor:5,outfit:'alguacil'})
    body.userData.joints.Head.scale.set(1.07,1,1.04)
@@ -121,7 +118,10 @@ export function createMowingScene(scene){
   }
   const intro=phase==='intro'
   body.visible=true
-  animate(body,intro,elapsedSeconds)
+  // El paseo y el parpadeo mantienen su ritmo. El gesto de hablar se
+  // detiene durante la pausa que permite leer la frase completa.
+  const voice=step(lineTime,0,.16)*step(remaining,0,.22)
+  animate(body,intro,elapsedSeconds,voice)
   return camera(intro,elapsedSeconds)
  }
  function hide(){if(body)body.visible=false}

@@ -30,7 +30,7 @@ import {bindLookControls} from '../lookControls.js'
 import {bindGamepad} from '../gamepad.js'
 import {touchDevice} from '../touchDevice.js'
 import {carHud} from '../carHud.js'
-import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic,unloadMowing} from '../shared/mowing.js'
+import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic,unloadMowing,skipMowingScene} from '../shared/mowing.js'
 import {createMissionView} from '../missionView.js'
 import {soloRewards} from './missionRewards.js'
 if(location.protocol==='file:')by('download').href=location.href
@@ -87,7 +87,7 @@ async function game(){
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
  let mission,mower,rewards,account,attempt=0
- const job=createMissionView(scene,missionAction,()=>{endMission();play()},()=>controls.label('car'))
+ const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action))
  function removeMower(){
   if(mower){
    if(driving===mower)park()
@@ -111,6 +111,7 @@ async function game(){
  }
  function missionAction(type){
   if(!running||respawn)return
+  if(type==='missionSkip')return skipMowingScene(mission,time*1000)
   if(type==='missionStart'&&!mission&&canStartMowing(p))beginMission()
   if(type==='missionUnload'&&mower&&driving===mower&&unloadMowing(mission,time*1000,mower)){
    rewards.mark(mission,mower,time*1000)
@@ -138,7 +139,7 @@ async function game(){
   }else if(event==='outro'){
    removeMower();clear()
   }else if(event==='reward'){
-   rewards.finish(now-mission.started).then(job.reward)
+   rewards.finish(now-mission.started,mission.skipped).then(job.reward)
    endMission();clear()
   }
  }
@@ -315,7 +316,11 @@ async function game(){
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return
  if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!pointer.locked)dismiss();return}
- if(running&&cinematic(mission)){if(k==='KeyP')overlay('pausemenu');return}
+ if(running&&cinematic(mission)){
+  if(k==='KeyP')overlay('pausemenu')
+  if(k==='Space')job.skip()
+  return
+ }
  if(k==='KeyM'&&!respawn){if(mode==='mapmenu')dismiss();else overlay('mapmenu');return}
  if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey)return weather()
  if(k==='KeyV'){volume();return}
@@ -348,7 +353,13 @@ async function game(){
  const pointer=bindLookControls(sceneCanvas,{
   touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!cinematic(mission)&&!driving&&!p.vault,
   look,message,resume:play,pause:()=>overlay('pausemenu'),
-  enter(e){if(mode==='initial'){play(e);return true}},
+  enter(e){
+   if(mode==='initial'){play(e);return true}
+   if(running&&cinematic(mission)){
+    if(pointer.locked&&e.button===0)job.skip()
+    return true
+   }
+  },
   button(which,down){
    if(which===2)ads=down
    else{trigger=down;if(down)shoot()}
@@ -358,13 +369,16 @@ async function game(){
   context(){
    if(!window.ready)return 'blocked'
    if(!running)return mode==='initial'?'initial':mode==='pausemenu'?'pause':'menu'
-   return respawn?'blocked':driving?'car':'foot'
+   return respawn?'blocked':cinematic(mission)?'cinematic':driving?'car':'foot'
   },
   press(action){
    if(action==='pause')return running||mode==='initial'?overlay('pausemenu'):dismiss()
    if(mode==='initial'&&action==='accept')return play({pointerType:'gamepad'})
    if(action==='cancel'&&!running)return mode==='mapmenu'&&mapFromPause?overlay('pausemenu'):dismiss()
-   if(running&&cinematic(mission))return
+   if(running&&cinematic(mission)){
+    if(action==='skip')job.skip()
+    return
+   }
    if(action==='map'&&!respawn)return mode==='mapmenu'?dismiss():overlay('mapmenu')
    if(action==='inventory')return openWeapons()
    if(!running||respawn)return
