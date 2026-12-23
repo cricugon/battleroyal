@@ -6,6 +6,7 @@ import {fraguaAlta} from './fraguaAlta.js'
 import {mayorAlta} from './mayorAlta.js'
 import {mayorBaja} from './mayorBaja.js'
 import {naveCalvario} from './naveCalvario.js'
+import {cuadras} from './cuadras.js'
 import {cruceFragua} from './cruceFragua.js'
 import eaves from './terrain/eaves.json'
 import {front} from './row.js'
@@ -331,6 +332,14 @@ export function buildings(scene){
  for(let [i,h] of houses.entries()){
  if(i>=379&&i<=385||[7,14,16,27,35,353,364,376,378].includes(i))continue
  let {pts,ctr,edges,area}=h;chunk(...ctr)
+ if(i>=355&&i<=357){
+  cuadras(i,pts)
+  // Mantener la secuencia de fachadas y acabados del resto del pueblo.
+  const [formas,acabados]=[[11,5],[56,6],[59,231]][i-355]
+  for(let n=0;n<formas;n++)rand()
+  skipFinish(acabados)
+  continue
+ }
  if(i===183){fragua(windowBay,doorway);continue}
  if(i===280){
   naveCalvario()

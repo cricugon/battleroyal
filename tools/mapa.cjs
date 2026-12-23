@@ -19,7 +19,7 @@ module.exports=world
 if(require.main===module){
  // Flood from Plaza Mayor on a 50 cm grid. Search beyond the saved extent
  // so open plots around the edge remain reachable via the countryside.
- const x0=-279,x1=298,z0=-1189,z1=-617,pad=80
+ const x0=-279,x1=298,z0=-1189,z1=-548,pad=80
  const w=(x1-x0+2*pad)*2+1,h=(z1-z0+2*pad)*2+1
  const idx=(x,z)=>Math.round((z-z0+pad)*2)*w+Math.round((x-x0+pad)*2)
  const cells=new Uint8Array(w*h),queue=new Int32Array(w*h)

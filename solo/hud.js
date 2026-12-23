@@ -1,4 +1,5 @@
 import {places,dist} from '../world.js'
+import {mapCenter,mapViewport} from '../mapViewport.js'
 import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin} from '../miniMap.js'
 import {START} from '../shared/mowing.js'
@@ -6,7 +7,6 @@ import {ITEMS,rate} from '../shared/catalog.js'
 import {itemIcon,attackControls,reachText} from '../online/bag.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
-const marker=([x,z])=>[590+(x+34)*1.69,510+(z+917)*1.69]
 function compass(p){
  let g=by('bearing').getContext('2d'),deg=-p.yaw*180/pi
  g.clearRect(0,0,900,102);g.textAlign='center'
@@ -22,6 +22,7 @@ function compass(p){
 }
 export function attachHUD(player,jump,cars,guns,select){
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
+ const {mapScale,marker,worldPoint,click}=mapViewport(large)
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
@@ -30,22 +31,22 @@ export function attachHUD(player,jump,cars,guns,select){
  start.onclick=()=>jump(-1,START.x,START.z)
  d.append(start)
  large.addEventListener('click',e=>{
- let r=large.getBoundingClientRect(),x=(e.clientX-r.left)*1180/r.width,z=(e.clientY-r.top)*1020/r.height
+ const [x,z]=click(e)
  const [a,b]=marker([START.x,START.z])
  if(player.missionMarker?.kind==='start'&&(dist(x,z,a,b)<22||x>=a-242&&x<a-36&&z>=b-50&&z<=b-4))return start.click()
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  if(n!==-1)jump(n)
- else jump(-1,(x-590)/1.69-34,(z-510)/1.69-917)
+ else jump(-1,...worldPoint(x,z))
  })
  function showMap(){
  let g=mctx;g.fillStyle='#334149';g.fillRect(0,0,1180,1020)
- g.save();g.translate(...marker([0,0]));g.scale(1.69,1.69)
- streetMap(g,-34,-917,500)
+ g.save();g.translate(...marker([0,0]));g.scale(mapScale,mapScale)
+ streetMap(g,...mapCenter,500)
  g.restore()
  streetLabels(g,marker,player)
  g.strokeStyle='#fffd';g.lineWidth=2;g.fillStyle='#fff';g.textAlign='center';g.font='30px Cond';g.fillText('N',1122,57)
  path(g,[[1122,69],[1135,113],[1122,101],[1109,113]],'#fcfcf8')
- g.lineWidth=3;g.strokeStyle='#fefefa';g.strokeRect(40,970,169,4);g.font='21px Barlow';g.fillText('100 m',125,956)
+ g.lineWidth=3;g.strokeStyle='#fefefa';g.strokeRect(40,970,100*mapScale,4);g.font='21px Barlow';g.fillText('100 m',40+50*mapScale,956)
  for(let [i,p] of pins.entries()){
  let [x,z]=marker(p)
  dot(g,x,z,i>=11?19:22,'#15222d','#ffcb49',3)

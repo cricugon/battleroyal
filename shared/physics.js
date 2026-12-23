@@ -1,5 +1,6 @@
 import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,builtPlots,groveTrees,dist} from '../world.js'
 import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
+import {elementosAltos} from './caminoAlto.js'
 import {containerSolids} from './containers.js'
 import {alero,cocheras,terraza,faldonesGaraje,cierresBolea,deposito} from './bolea.js'
 import {chaletBolea} from './boleaSalida.js'
@@ -12,6 +13,7 @@ import {approach,underfoot,passable,x0,z0,uv,road,soffit,halfSpan,tunnelPanels,s
 import {poolEnd} from './tunnelPlan.js'
 import {churchPanels,gardenPosts,lampPosts} from '../churchGround.js'
 import {houseShell} from './houseShell.js'
+import {obstaculosSilo} from './cuadras.js'
 import {barShell} from './barShell.js'
 import {barRails,barPanels,barPosts} from './barWalk.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
@@ -172,7 +174,7 @@ export function installObstacles({movement=true}={}){
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292]).concat(bancosFragua)
-  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts]){
+  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -226,6 +228,7 @@ export function installObstacles({movement=true}={}){
   fairObstacles(fair)
   viverosObstacles(fair)
   naveObstacles(fair)
+  obstaculosSilo(fair)
   obstaculosEra({...fair,meshHeight})
   libraryObstacles({barrier,meshHeight,face:fair.face},houses[27].pts)
   const bar=barShell(houses[35].pts)

@@ -7,6 +7,7 @@ import {correosShell} from './tejadosCorreos.js'
 import {solarPlaceta,tapiasPlaceta} from './mayor.js'
 import {naveBolea} from './boleaInicio.js'
 import {adosadosBolea} from './boleaSalida.js'
+import {cubiertaCuadras} from './cuadras.js'
 
 // Mayor, frente a la explanada de Zapateros. Los hastiales encalados
 // sobresalen de las cubiertas. Las alturas son cotas del mundo, estimadas
@@ -41,6 +42,7 @@ function partyWalls(i,walls,top){
 
 // Wall heights and tiled surfaces are shared by the renderer and rayLimit.
 export function houseShell(i,{pts,roof},top,peak){
+ if(i>=355&&i<=357)return cubiertaCuadras(i,pts)
  if(i===389)return naveBolea(pts)
  if(i===85)return adosadosBolea(pts)
  if(i===solarPlaceta)return {walls:tapiasPlaceta(pts),tiles:[]}

@@ -1,4 +1,5 @@
 import fences from '../geo/fences.json'
+import {cierresAltos} from './caminoAlto.js'
 import {fairBoundary} from './fairWall.js'
 import {townWalls,garageFront} from './tunnelPlan.js'
 import {veraCruzWalls} from './veraCruz.js'
@@ -49,7 +50,7 @@ const corrales=[
  {pts:[[188.41,-818.76],[186.29,-816.08]],type:'gate',height:2.31,color:0x385247},
  {pts:[[186.29,-816.08],[184.3,-813.56],[182.96,-811.82],[180.88,-813.6]],type:'wall',height:2.36,color:0xe4ddcf,coping:true,curve:true}
 ]
-export const allFences=[...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences,...corrales]
+export const allFences=cierresAltos([...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences,...corrales])
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront
@@ -60,6 +61,7 @@ export function mapFences(roads){
   ...[frenteAdosados,vueltaAdosados,bloquesSalida].map(pts=>({pts,type:'wall'}))]
 }
 export function halfWidth(q){
+ if(q.camino==='piedra')return .26
  return q.type==='stone'||q.type==='low'?.145:.105
 }
 // Include the coping and rail tips, not just the height of the plinth.

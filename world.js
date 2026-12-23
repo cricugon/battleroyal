@@ -7,6 +7,7 @@ import {libraryGround,garden,tableOutline} from './libraryGround.js'
 import {pollard} from './shared/biblioteca.js'
 import lots from './geo/lots.json'
 import closed from './geo/closed.json'
+import {arbolesAltos,llegadaCuadras,almendro} from './shared/caminoAlto.js'
 import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress,gardenOutline,churchTrees} from './churchGround.js'
@@ -130,7 +131,8 @@ const trunks={
  114:estancoTree,
  132:[-130.58,-996.38],140:[-141.6,-997.06],168:[-155.78,-997.65],
  217:[-206,-839.2],275:[-216.44,-776.16],281:[97.6,-670.02],285:[107.6,-673.26],
- 218:[168.53,-758.5,2.24] // Fondo del solar, fuera del acceso desde la Fragua.
+ 218:[168.53,-758.5,2.24], // Fondo del solar, fuera del acceso desde la Fragua.
+ 406:[50.15,-611.37],417:[84.72,-599.43] // Dejar libre la entrada a los boxes.
 }
 for(let i=13;i<trees.length;i++){
  if(i===75||i===105||i===152)continue // Patio del 31, obra y parterre de la iglesia.
@@ -182,7 +184,8 @@ groveTrees.push(
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
-export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees,...churchTrees]
+for(const [x,z,r] of arbolesAltos)groveTrees.push([x,z,r,true,false])
+export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees,...churchTrees,[...almendro,2.1]]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
  [-142,-1032,'Piscina municipal',-1.52,'pool'],[13,-1047,'Travesía Huertas',-2.37,'food'],[88,-837,'Calle Mayor',-1.69,'pin'],
@@ -194,9 +197,16 @@ export const places=[
  [-136.75,-989.55,'Recinto ferial',1.64,'pin'],
  [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin'],
  [125.01,-698.5,'Cruz del Calvario',-137*Math.PI/180,'pin'],
- [-78.47,-994.51,'Puente de la N-322',-137*Math.PI/180,'pin']
+ [-78.47,-994.51,'Puente de la N-322',-137*Math.PI/180,'pin'],
+ llegadaCuadras
 ];
 export function street(x,z){
+ if(z> -717&&z< -564&&x>17&&x<133){
+  if(dist(x,z,64,-614)<15)return 'Cuadras de caballos'
+  const {road,d}=closestRoad(x,z)
+  if(d<9&&road===roads[37])return 'Camino alto · La Bolea'
+  if(d<9&&road===roads[68])return 'Calle Mayor'
+ }
  if(dist(x,z,cruz.x,cruz.z)<10&&inside(x,z,era))return 'Cruz del Calvario'
  if(inChurchGarden(x,z))return 'Jardines de la iglesia'
  if(pip(x,z,1,squares[0].pts))return squares[0].name

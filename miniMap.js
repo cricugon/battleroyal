@@ -97,11 +97,19 @@ export function parkingIcons(g,cars,marker){
  for(const c of cars){
   if(c.driver||c.destroyed||c.mower&&c.owner)continue
   const [x,y]=marker([c.x,c.z])
-  // Keep the numbered landmark readable when a car is right beside it.
+  // En la era, apartar el coche del 10 sin colocarlo encima del 19.
   const overlap=labels.find(([u,v])=>Math.hypot(u-x,v-y)<41)
   if(overlap){
    const [u,v]=overlap,a=Math.atan2(y-v,x-u)
-   vehicleIcon(g,u+42*Math.cos(a),v+42*Math.sin(a),18)
+   let best=0,px,py
+   for(let i=0;i<24;i++){
+    const angle=a+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/12
+    const X=u+42*Math.cos(angle),Y=v+42*Math.sin(angle)
+    const space=Math.min(...labels.map(([p,q])=>Math.hypot(p-X,q-Y)))
+    if(space>best){best=space;px=X;py=Y}
+    if(space>=41)break
+   }
+   vehicleIcon(g,px,py,18)
   }else vehicleIcon(g,x,y,18)
  }
 }

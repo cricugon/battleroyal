@@ -3,6 +3,7 @@ import {footprint} from './shared/obra.js'
 import {cruz,plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {mapFences} from './shared/enclosures.js'
 import {prado,cocheras,terraza} from './shared/bolea.js'
+import {pradosAltos,corralAlto,carrilesAltos,sembrado} from './shared/caminoAlto.js'
 import {mallaNave} from './shared/boleaInicio.js'
 import {chaletBolea} from './shared/boleaSalida.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
@@ -30,9 +31,9 @@ export const pois=[
 // Los destinos del modo individual son puntos de llegada transitables.
 // En el plano marcamos el edificio, la pista o la plaza propiamente dichos.
 const centres={
- 0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,9:roads[4].pts[0],
+ 0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,9:[127.35,-661],
  12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z],17:[pond.x,pond.z],
- 18:[cruz.x,cruz.z]
+ 18:[cruz.x,cruz.z],20:[65.8,-618.2]
 }
 // Use the fairground's arrival point in the lane so its pin clears both
 // the ring and the pool even at the multiplayer map's smaller scale.
@@ -74,6 +75,12 @@ export function streetMap(g,x,z,size){
  if(near(cruz.x,cruz.z))path(g,era,'#ae906b')
  if(near(...solarFragua[0]))path(g,solarFragua,'#86855f')
  if(near(...prado[0]))path(g,prado,'#86855f')
+ if(near(68,-640)||near(84,-580)){
+  for(const pts of pradosAltos)path(g,pts,'#82865a')
+  path(g,corralAlto,'#978265')
+  path(g,sembrado,'#886345')
+  for(const pts of carrilesAltos)path(g,pts,null,'#ac977d',2.92,false)
+ }
  if(near(...mallaNave[0]))path(g,mallaNave,'#907c61')
  // Continue the lanes beyond the limits of the municipal survey.
  for(const r of roads){
@@ -163,6 +170,7 @@ const labels=[
  [67,-951,-43,'Zapateros'],[45,-884,47,'Mayor'],
  [63,-991,-40,'Iglesia'],[28,-992,-53,'Huertas'],
  [-40,-976,16,'Mayor'],[-15,-911,-33,'Horno'],
+ [27,-673,82,'Camino alto'],[105,-609,-66,'Mayor'],
  [-45,-929,70,'Barcelona'],[101,-1166,-80,'García Lorca']
 ]
 

@@ -41,6 +41,21 @@ Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la
 | [Estanco de Robledo](/individual.html?vista=estanco) | Banderola granate y amarilla de TABACOS sobre la puerta doble, reja de forja, buzón y número 9. |
 | [Bajada hacia Correos](/individual.html?vista=estanco-bajada) | Reverso del rótulo, casa de mampostería, luminaria mural y balcones de enfrente. |
 
+### Camino alto de la Bolea a Mayor por las cuadras
+
+En el cruce de la Bolea con Travesía Zapateros, toma el camino de tierra entre las paredes de piedra. Pasa junto a las cuadras y, al llegar a las dos farolas, gira hacia el portón verde para volver al pueblo por Mayor. La vuelta entera queda dentro del límite de **Todos contra todos** y **Duelo por equipos**. Se puede hacer en ambos sentidos, a pie y en coche.
+
+El número **21 · Cuadras de caballos** marca la nave en el mapa de los tres modos. En **Individual** también sirve para viajar hasta el acceso a los pesebres. Para seguir las siete vistas, abre [Recorrer Robledo](/recorrido.html#bolea-alto/frente) y pulsa **Siguiente**.
+
+| Vista en Individual | Qué se ve |
+|---|---|
+| [Desde la Bolea](/individual.html?vista=bolea-alto) y [camino alto](/individual.html?vista=camino-alto) | Rodadas con hierba en el centro, paredes de piedra seca y el comienzo del olivar. |
+| [Cuadras](/individual.html?vista=cuadras) y [pesebres](/individual.html?vista=boxes) | Entrada junto a la esquina de la nave, caballos asomados a las medias puertas y cubierta verde. |
+| [Bifurcación](/individual.html?vista=horquilla) | Las dos farolas, el almendro, los olivos y la malla sobre la piedra. |
+| [Portón de la finca](/individual.html?vista=porton-cuadras) y [vuelta a Mayor](/individual.html?vista=mayor-alto) | Portón verde, silo, tapia blanca y enlace con la explanada del Calvario. |
+
+El trazado sigue los caminos del mapa y las plantas de los edificios existentes. Los muros y lindes se ajustaron con la [ortofoto del IGN](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&SRS=EPSG:4326&BBOX=-2.45000,38.754955,-2.448159,38.756577&WIDTH=1280&HEIGHT=1440&FORMAT=image/jpeg). Las alturas y los acabados se estimaron a partir de las fotos de la zona.
+
 ### La Cruz del Calvario y la Fragua hasta Cubillico
 
 En Individual, abre el mapa con **M** y elige **19 · Cruz del Calvario**. En Todos contra todos y Duelo por equipos, el 19 señala la cruz en el plano. Para seguir las doce vistas en orden, abre [Recorrer Robledo](/recorrido.html#subida-calvario/frente) y pulsa **Siguiente**.

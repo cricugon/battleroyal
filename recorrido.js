@@ -2,6 +2,8 @@ import {locations,viewpoint} from './shared/views.js'
 import {municipalStreets} from './streetNames.js'
 import {mapFences} from './shared/enclosures.js'
 import {prado,cocheras,terraza} from './shared/bolea.js'
+import {pradosAltos,corralAlto,carrilesAltos,sembrado,arbolesAltos,almendro,vistasAltas} from './shared/caminoAlto.js'
+import {mapCenter} from './mapViewport.js'
 import {mallaNave} from './shared/boleaInicio.js'
 import {arbolesSalida,chaletBolea} from './shared/boleaSalida.js'
 import {footprint} from './shared/obra.js'
@@ -27,7 +29,7 @@ const roads=ROADS,outlines=OUTLINES,solar=outlines[solarPlaceta]
 const houses=[...outlines.filter(p=>p&&p!==solar),footprint,esquina,cocheras,terraza,chaletBolea.pts]
 const {gardenOutline,lawns,trees:churchTrees}=gardenLayout(houses[12])
 const boundaries=mapFences(roads)
-const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees,...arbolesSalida]
+const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees,...arbolesSalida,...arbolesAltos,[...almendro,2.1]]
 const named=municipalStreets(roads.map((r,i)=>({...r,i})))
 const missing=new Set(['19-0','19-1','19-2','19-3','30-1','30-2','33-1','64-0'])
 const nearby=new Set([0,1,2,9,11,19,24,27,30,33,37,47,60,61,62,63,64,65,68])
@@ -58,9 +60,9 @@ let side='frente',zoom=1,current,project
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio||1,2)
  canvas.width=w*ratio;canvas.height=h*ratio
- const s=Math.min(w,h)*zoom/710,half=355-355/zoom
+ const s=Math.min(w,h)*zoom/760,half=380-380/zoom
  const cap=v=>Math.max(-half,Math.min(half,v))
- const cx=cap(current.x),cz=cap(current.z+920)-920
+ const cx=cap(current.x-mapCenter[0])+mapCenter[0],cz=cap(current.z-mapCenter[1])+mapCenter[1]
  project=(x,z)=>[w/2+(x-cx)*s,h/2+(z-cz)*s]
  g.setTransform(ratio,0,0,ratio,0,0)
  g.fillStyle='#dce4cf';g.fillRect(0,0,w,h)
@@ -75,6 +77,10 @@ function draw(){
  path(era,'#d7c09a')
  path(solarFragua,'#b3b786')
  path(prado,'#b3b786')
+ for(const pts of pradosAltos)path(pts,'#b3b786')
+ path(corralAlto,'#d7c09a')
+ path(sembrado,'#bc906a')
+ for(const pts of carrilesAltos)path(pts,'#efe0c9',2.92)
  path(mallaNave,'#d7c09a')
  for(const r of roads)path(r.pts,r.type==='trunk'?'#cfa973':'#fffdf3',r.type==='trunk'?9:r.type==='track'?3:5.7)
  path(plinto,'#b86745')
@@ -135,6 +141,7 @@ function update(){
   id==='barra'?'Acércate al portón verde. Salta a la barra y vuelve a saltar para subir al tejadillo. Para bajar, salta desde la barandilla mirando a la calle.':
   id==='bidon'?'Salta al bidón junto a la bajante y vuelve a saltar para subir al balcón. Para bajar, mira hacia Zapateros y salta.':
   id==='reja'?'Acércate de frente a la reja y salta para trepar al tejado. Para bajar, salta desde el borde mirando a la calle.':
+  vistasAltas.some(v=>v[0]===id)?'El camino rodea las cuadras entre Bolea y Mayor. Street View puede situarte en la pista más cercana.':
   current.underBridge||['paso','subida','puente','aletas'].includes(id)?'Esta vista está a pie de calle. Street View puede situarte en la N-322, encima del túnel.':
   missing.has(id)?'Sin imagen útil en la revisión. Para este punto se usó la ortofoto del IGN.':
   nearby.has(i)?'Street View puede mostrar una vía cercana. Comprueba el cruce en la vista aérea.':

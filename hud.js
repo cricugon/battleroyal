@@ -1,4 +1,5 @@
 import {BOUNDS} from './shared/perimeter.js'
+import {mapCenter,mapViewport} from './mapViewport.js'
 import {ITEMS} from './shared/catalog.js'
 import {places,dist} from './world.js'
 import {path,dot,pins,streetMap,streetLabels} from './streetMap.js'
@@ -7,8 +8,6 @@ import {createRadar} from './online/radar.js'
 import {createSignals} from './online/signals.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
-const mapScale=1.41
-const marker=([x,z])=>[590+(x+5)*mapScale,510+(z+911)*mapScale]
 function compass(p){
  let g=by('bearing').getContext('2d'),deg=-p.yaw*180/pi
  g.clearRect(0,0,900,102);g.textAlign='center'
@@ -23,32 +22,37 @@ function compass(p){
  g.globalAlpha=1
 }
 export function attachHUD(player,cars=[]){
+ const large=by('large'),mctx=large.getContext('2d')
+ const {mapScale,marker,worldPoint,click}=mapViewport(large)
  const radar=createRadar()
  const miniSignals=createSignals(by('miniSignals'),radar)
  const mapSignals=createSignals(by('mapSignals'),radar,marker,mapScale)
  let active=-1,drops=[],pick=null
  function highlight(i){active=i;showMap()}
- let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
+ let d=by('destinations')
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>highlight(i);d.append(btn)
  }
  large.addEventListener('click',e=>{
- let r=large.getBoundingClientRect(),x=(e.clientX-r.left)*1180/r.width,z=(e.clientY-r.top)*1020/r.height
- if(pick)return pick({x:(x-590)/mapScale-5,z:(z-510)/mapScale-911})
+ const [x,z]=click(e)
+ if(pick){
+  const [u,v]=worldPoint(x,z)
+  return pick({x:u,z:v})
+ }
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  highlight(n)
  })
  function showMap(){
  let g=mctx;g.fillStyle='#334149';g.fillRect(0,0,1180,1020)
  g.save();g.translate(...marker([0,0]));g.scale(mapScale,mapScale)
- streetMap(g,-5,-911,500)
+ streetMap(g,...mapCenter,500)
  path(g,BOUNDS,null,'#ff565b',3)
  for(const q of drops)if((q.x-player.x)**2+(q.z-player.z)**2<=75**2)dot(g,q.x,q.z,3.5,'#ffcf50','#312815',1.4)
  g.restore()
  streetLabels(g,marker,player)
  g.strokeStyle='#fffd';g.lineWidth=2;g.fillStyle='#fff';g.textAlign='center';g.font='30px Cond';g.fillText('N',1122,57)
  path(g,[[1122,69],[1135,113],[1122,101],[1109,113]],'#fcfcf8')
- g.lineWidth=3;g.strokeStyle='#fefefa';g.strokeRect(40,970,141,4);g.font='21px Barlow';g.fillText('100 m',110,956)
+ g.lineWidth=3;g.strokeStyle='#fefefa';g.strokeRect(40,970,100*mapScale,4);g.font='21px Barlow';g.fillText('100 m',40+50*mapScale,956)
  for(let [i,p] of pins.entries()){
  let [x,z]=marker(p)
  d.children[i].classList.toggle('active',active===i)

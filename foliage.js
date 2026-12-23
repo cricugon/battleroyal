@@ -497,10 +497,10 @@ function pollard(start,join,span,radius,branch,R){
 }
 function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
   const {wood,leaf}=group,spin=R()*TAU
-  const pine=type===2,plum=type===1
-  const height=(street?1.98:pine?2.36:1.55)+R()*(pine?1.42:.38)
-  const spread=r*(pine?1.04:.97)
-  const half=Math.max(1.13,spread*(pine?.64:.84))
+  const pine=type===2,plum=type===1,olive=type===3
+  const height=(olive?.81:street?1.98:pine?2.36:1.55)+R()*(pine?1.42:.38)
+  const spread=r*(olive?1.11:pine?1.04:.97)
+  const half=Math.max(1.13,spread*(olive?.59:pine?.64:.84))
   const center=V(x,y+height+half,z)
   const seed=Math.floor(R()*100)
   const flex=rootFlex(x,y,z,height*.84,height+2*half,pine?.66:plum?1.09:.87)
@@ -515,7 +515,8 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
       if(curved&&k===1){
         if(trunk){
           ctr.y=a.y+(b.y-a.y)*.26
-          ctr.x+=Math.cos(seed)*.037;ctr.z+=Math.sin(seed)*.037
+          const bend=olive?.153:.037
+          ctr.x+=Math.cos(seed)*bend;ctr.z+=Math.sin(seed)*bend
         }else{
           ctr.y+=.083*Math.cos(b.x+b.z)
           ctr.addScaledVector(right,Math.sin(b.x-b.z)*.137)
@@ -540,7 +541,7 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
   }
   const start=V(x,y-.22,z),join=V(x+R()*.22-.105,y+height*.84,z+R()*.22-.105)
   if(pruned)return pollard(start,join,r,pruned,branch,R)
-  const radius=street?.105:.117+r*.024
+  const radius=olive?.163:street?.105:.117+r*.024
   branch(start,detailed?join:center,radius*1.12,detailed?radius*.85:.052,detailed?(street&&highDetail?9:6):4,true)
   if(detailed){
     for(let k=0;k<4;k++){
@@ -551,6 +552,7 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
     }
   }
   const tint=plum?[.89,.81,.76]:pine?[.43,.57,.99]:[.79+R()*.34,.77+R()*.19,.82+R()*.37]
+  if(olive){tint[0]*=.82;tint[1]*=.93;tint[2]*=1.65}
   let q=.68+R()*.29
   function crown(origin,a,lean,w,h,core=false){
     const tile=plum?4+Math.floor(R()*2):pine?6+Math.floor(R()*2):Math.floor(R()*4)
@@ -599,7 +601,8 @@ export function grove(scene){
     const nearPool=dist(x,z,-133,-1031)<76
     const pinarBolea=x< -220&&x> -280&&z< -790&&z> -818
     const type=plum?1:!street&&(nearPool||pinarBolea||R()<.33)?2:0
-    lesserTree(rec,x,ground(x,z),z,r,type,street,detailed,R,pruned)
+    const olive=x> -23&&x<106&&z> -644&&z< -550
+    lesserTree(rec,x,ground(x,z),z,r,olive?3:type,street,detailed,R,pruned)
   }
   for(const [x,z,r,street,plum,pruned] of groveTrees){
     add(x,z,r,dist(x,z,0,-936)<380,street,plum,pruned)

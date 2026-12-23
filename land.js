@@ -16,6 +16,7 @@ import {prado} from './shared/bolea.js'
 import {accesoNave,mallaNave} from './shared/boleaInicio.js'
 import {fondoPinar} from './shared/boleaSalida.js'
 import {era,solarFragua} from './shared/calvario.js'
+import {pradosAltos,corralAlto,carrilesAltos,sembrado} from './shared/caminoAlto.js'
 import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
 import {laneCut} from './shared/tunnelPlan.js'
@@ -201,6 +202,20 @@ function parcels(g,w,h){
  ]){
   path(line);g.lineWidth=width;g.strokeStyle=inks.gravel;g.stroke()
  }
+ // Alcor de Bolea. El camino de las cuadras conserva hierba entre
+ // las rodadas, mientras que la prolongación de Mayor es más ancha.
+ for(const pts of pradosAltos){path(pts);g.fillStyle=inks.grass;g.fill()}
+ path(sembrado);g.fillStyle='#00ffff';g.fill()
+ path(corralAlto);g.fillStyle=inks.dirt;g.fill()
+ for(const pts of carrilesAltos){path(pts);g.lineWidth=3.12;g.strokeStyle=inks.gravel;g.stroke()}
+ const desdeBolea=[...roads[37].pts.slice(0,-1),[26.2,-718.4]]
+ path(desdeBolea);g.lineWidth=4.57;g.strokeStyle=inks.grass;g.stroke()
+ path(desdeBolea);g.lineWidth=2.86;g.strokeStyle=inks.gravel;g.stroke()
+ path(desdeBolea.slice(1));g.lineWidth=.64;g.strokeStyle=inks.grass;g.stroke()
+ path(roads[68].pts.slice(-5));g.lineWidth=4.63;g.strokeStyle=inks.dirt;g.stroke()
+ g.lineWidth=3.83;g.strokeStyle=inks.gravel;g.stroke()
+ path([roads[37].pts[1],[84.3,-574.7],roads[68].pts.at(-3)])
+ g.lineWidth=3.68;g.stroke()
  rolling(g)
 }
 export function terrain(scene,detailed=false){
@@ -249,6 +264,9 @@ export function terrain(scene,detailed=false){
   // Retain these material weights for the rain and puddle pass.
   vec3 roadway=surfaceMask.rgb*fade;
   vec3 lot=lotMask.rgb*fade;
+  // El cian del plano de parcelas distingue la tierra arada al este de Mayor.
+  float tilled=max(0.,lot.g+lot.b-1.);
+  lot.gb-=vec2(tilled);
   float concrete=max(0.,lot.r+lot.g-1.);
   float crossing=smoothstep(.82,.996,roadway.r);
   float paved=smoothstep(.17,.5,roadway.r);
@@ -310,10 +328,22 @@ export function terrain(scene,detailed=false){
   base=mix(base,asp,paved);
   base=mix(base,pave,crossing);
   base=mix(base,mix(growth*vec3(.75,1.28,.88),vec3(.045,.5,.61),roadway.b),roadway.g);
-  base=mix(base,scrub,lot.r-concrete);
+  vec3 meadowMix=scrub;
+  if(p.y> -720. && p.y< -540. && p.x> -45. && p.x<170.){
+   float highFields=smoothstep(-720.,-712.,p.y);
+   float blades=smoothstep(.18,.62,variation+.23*(grit.r-.5));
+   vec3 moss=mix(dry*vec3(.75,.77,.57),growth*vec3(.8,1.08,.76),.35+.63*blades);
+   meadowMix=mix(scrub,moss,highFields);
+   pathMix*=mix(vec3(1.),vec3(1.04,.91,.81)*(.94+.3*wheels),highFields);
+  }
+  base=mix(base,meadowMix,lot.r-concrete);
   base=mix(base,pathMix,track);
   base=mix(base,dry,lot.b);
   base=mix(base,vec3(.393,.365,.327)*clamp(1.+(grain.r-.52)*1.66,.47,1.42),concrete);
+  if(tilled>0.){
+   float furrow=sin(dot(p,vec2(9.25,4.14))+3.4*cloud.r+.54*wear.r);
+   base=mix(base,barren*vec3(1.02,.58,.365)*(.92+.21*furrow*closeUp+.34*wear.g),tilled);
+  }
   base*=1.+.27*(cloud.r-.5)+.22*(grit.r-.5)+.103*(grit.g-.5);
   diffuseColor.rgb=base*(1.-.75*ao);
   `).replace('#include <normal_fragment_maps>',`

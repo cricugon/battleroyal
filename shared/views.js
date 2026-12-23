@@ -1,8 +1,10 @@
-import locations from '../geo/recorrido.json'
+import survey from '../geo/recorrido.json'
+import {vistasAltas} from './caminoAlto.js'
 
 // Each record gives the target, game coordinates, bearing from north, WGS84
 // coordinates and an optional label for a closer look at a landmark.
-export {locations}
+const lastBolea=survey.findIndex(([id])=>id==='bolea-n322')+1
+export const locations=[...survey.slice(0,lastBolea),...vistasAltas,...survey.slice(lastBolea)]
 export function viewpoint(id,side){
  const row=locations.find(q=>q[0]===id)
  if(!row)return null

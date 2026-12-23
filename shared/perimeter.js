@@ -1,10 +1,11 @@
 // Convex hull of the built-up area, including outlying town houses, the
-// sports fields and the ends of the residential streets. The setback is
-// about 32 m. These are world metres (east, south) in clockwise map order.
+// sports fields and the ends of the residential streets. The southern tip
+// leaves over 20 m around the bend from Bolea to Mayor behind the stables.
+// These are world metres (east, south) in clockwise map order.
 export const BOUNDS = [
   [109,-1242], [-214,-1194], [-235,-1181], [-274,-1124],
   [-321,-1001], [-337,-922], [-323,-811], [-264,-714],
-  [-248,-702], [60,-580], [159,-581], [249,-617],
+  [-248,-702], [88,-546], [249,-617],
   [264,-630], [322,-719], [327,-739], [322,-802],
   [174,-1213], [154,-1233]
 ]
