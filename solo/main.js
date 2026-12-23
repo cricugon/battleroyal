@@ -35,6 +35,7 @@ import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic,unl
 import * as forage from '../shared/forage.js'
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage} from './missionStats.js'
+import {createSoloActivity} from './activity.js'
 import {openMissions} from '../missionHistory.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
@@ -90,7 +91,7 @@ async function game(){
  resetStance(p)
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
- let mission,jobVehicle,account,attempt=0,playedMs=0
+ let mission,jobVehicle,account,activity,attempt=0,playedMs=0
  const hauling=()=>mission?.kind==='forage'
  const missionClock=()=>hauling()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action))
@@ -115,6 +116,8 @@ async function game(){
   resetStance(p)
   p.melee=p.recoil=null
   mission=kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
+  // La mini conserva el reloj original al reaparecer, la siega lo reinicia.
+  if(!hauling()||started==null)activity?.begin(mission.kind||'mowing')
  }
  function missionAction(type){
   if(!running||respawn)return
@@ -175,7 +178,9 @@ async function game(){
    endMission();clear()
   }else if(event==='complete'){
    const record=transport?recordSoloForage:recordSoloMowing
-   job.finish(record(account,Math.round((mission.deliveredAt??now)-mission.started)))
+   const elapsed=Math.round((mission.deliveredAt??now)-mission.started)
+   job.finish(record(account,elapsed))
+   activity?.complete(mission.kind||'mowing',elapsed)
    endMission();clear()
   }
  }
@@ -184,6 +189,10 @@ async function game(){
  if(location.protocol!=='file:'){
   fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
+   if(account){
+    activity=createSoloActivity(account)
+    if(running)activity.play()
+   }
    const skins=data?.user?.equippedSkins,outfit=data?.user?.avatar?.outfit
    if(Number.isInteger(outfit))core.weapon.setOutfit(outfit)
    if(validLoadout(skins))for(const w of guns)w.skin=skins[w.id]
@@ -258,6 +267,7 @@ async function game(){
  if(running)return
  const fromPad=controls.clicking||event?.pointerType==='gamepad'
  clear();running=true;wasPlaying=true;mode='play';prev=performance.now()
+ activity?.play()
  document.body.classList.add('playing')
  by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=true
  audio()
@@ -278,6 +288,7 @@ async function game(){
  if(respawn&&id==='mapmenu')return
  if(id==='mapmenu')mapFromPause=mode==='pausemenu'
  running=false;mode=id;clear();quiet();tip();document.body.classList.remove('playing')
+ activity?.pause()
  if(document.pointerLockElement)document.exitPointerLock();
  by('hud').hidden=true;by('modal').hidden=false;by('optic').hidden=true
  for(let pane of ['pausemenu','mapmenu','about','armory'])by(pane).hidden=pane!==id;
@@ -300,6 +311,7 @@ async function game(){
  speedX=speedZ=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }
  function reset(){
+ activity?.finish()
  park()
  endMission()
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()

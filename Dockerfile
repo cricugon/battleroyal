@@ -10,6 +10,7 @@ WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist/server.mjs ./dist/server.mjs
+COPY --from=build --chown=node:node /app/dist/panel ./dist/panel
 COPY --from=build --chown=node:node /app/public ./public
 USER node
 EXPOSE 3000

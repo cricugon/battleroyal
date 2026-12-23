@@ -9,7 +9,7 @@ import { validLoadout } from '../shared/skins.js'
 import { purchaseBox } from './rewards.js'
 
 const derive = promisify(scrypt)
-const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
+export const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
 const placeholder = { salt: randomBytes(16).toString('hex'), key: randomBytes(32).toString('hex') }
 const cookieName = 'robledo_sid'
 const lifetime = 7 * 24 * 60 * 60 * 1000
@@ -44,7 +44,7 @@ function profile(account) {
 
 // Bound both the memory used for rate limiting and outstanding scrypt jobs.
 // The IP comes from Express, with the deployment's own trust proxy setting.
-function limiter() {
+export function limiter() {
   const counters = new Map()
   return (key, limit, ms) => {
     const now = Date.now()
@@ -78,9 +78,13 @@ export async function setupAuth(app, db, playingSession = () => false) {
   async function identify(req, { forMatch = false, collection = false } = {}) {
     const session = await activeSession(req)
     if (!session) return null
-    const account = await users.findOne({ _id: session.userId }, {
-      projection: collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1 }) }
-    })
+    // Entradas al menú o a la sala. Las verificaciones periódicas de la
+    // sesión y las consultas de datos no cuentan como nuevas conexiones.
+    const filter = { _id: session.userId }
+    const projection = collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1 }) }
+    const account = forMatch || collection
+      ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
+      : await users.findOne(filter, { projection })
     const user = profile(account)
     if (user && forMatch) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
@@ -138,7 +142,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
       if (register) {
         const salt = randomBytes(16).toString('hex')
         const key = (await derive(password, salt, 32, scryptOptions)).toString('hex')
-        account = { _id: new ObjectId(), name, normalized, salt, key, kills: 0, deaths: 0, xp: 0, createdAt: new Date() }
+        account = { _id: new ObjectId(), name, normalized, salt, key, kills: 0, deaths: 0, xp: 0, createdAt: new Date(), lastSeenAt: Date.now() }
         if (avatar !== undefined) account.avatar = avatar
         try {
           await users.insertOne(account)
@@ -153,6 +157,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
         if (!timingSafeEqual(candidate, Buffer.from(key, 'hex')) || !account) {
           return fail(401, 'Nombre o contraseña incorrectos.')
         }
+        await users.updateOne({ _id: account._id }, { $max: { lastSeenAt: Date.now() } })
       }
     } finally {
       pending--

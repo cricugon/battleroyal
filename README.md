@@ -88,7 +88,7 @@ La selección se guarda en tu cuenta y se aplica al recoger cualquier arma de es
 
 ## Historial de partidas
 
-En la portada, abre **Historial** bajo tus estadísticas. Si todavía tienes que iniciar sesión, escribe tu nombre y contraseña y pulsa **Mi historial**. Solo tu cuenta puede consultar estas fichas. Se guardan en la colección `matchHistory` de MongoDB y puedes verlas desde cualquier dispositivo.
+En la portada, abre **Historial** bajo tus estadísticas. Si todavía tienes que iniciar sesión, escribe tu nombre y contraseña y pulsa **Mi historial**. Cada jugador puede consultar sus propias fichas. Se guardan en la colección `matchHistory` de MongoDB y puedes verlas desde cualquier dispositivo.
 
 Filtra por modo para consultar el tiempo jugado, las bajas y muertes, la mejor racha y el máximo de bajas en una partida. Abre una fila para ver la fecha, la duración, las bajas por arma o apoyo y los rivales que eliminaste o te eliminaron. La cronología muestra los 100 eventos más recientes de esa partida. Los totales y récords incluyen todos los eventos.
 
@@ -96,6 +96,17 @@ Filtra por modo para consultar el tiempo jugado, las bajas y muertes, la mejor r
 - **Duelo por equipos** se registra desde el inicio del duelo. Al terminar se guarda la clasificación de ambos equipos, tu puesto y el marcador azul y rojo. Los abandonos e interrupciones se distinguen de las victorias, derrotas y empates. Si un apoyo consigue una baja tras tu salida, la ficha lo indica.
 
 Las partidas en curso se actualizan con cada baja y periódicamente durante el juego. El historial empieza al instalar esta versión. Los totales anteriores siguen en el perfil.
+
+## Panel privado de jugadores
+
+Abre `/panel` en la misma dirección del juego. El acceso es independiente de las cuentas de jugador. La sesión dura dos horas como máximo y termina si se reinicia el servidor. Usa **Cerrar sesión** al acabar. El panel es de consulta y no permite modificar cuentas, premios ni partidas.
+
+- Busca por nombre, filtra por modo o pulsa **en línea**. Puedes ordenar por conexión, partidas, tiempo, nivel, bajas o misiones. El resumen superior incluye todas las cuentas aunque filtres la tabla. Pulsa **Actualizar** para volver a consultar el servidor.
+- Abre un jugador para ver su actividad de los últimos siete días, el tiempo por modo, las bajas por arma, las partidas y resultados, las misiones con sus marcas y reservas, las medallas y el progreso. Las fechas se muestran en hora de Madrid. Cada participación cuenta una vez por jugador, así que un duelo con cuatro jugadores aporta cuatro partidas al total.
+- La última conexión toma la fecha más reciente entre el acceso a la cuenta, la entrada al juego y la actividad registrada. Hasta que una cuenta antigua vuelva a entrar, **≈** indica la última referencia disponible, que puede ser la fecha de alta. Las horas y los resultados abarcan el historial conservado.
+- En **Individual** con cuenta y conexión, el servidor registra las partidas nuevas y los resultados de las misiones en `soloActivity`. El juego comunica el inicio, la pausa, la reanudación, el fin y una señal por minuto de juego activo. Un cierre inesperado puede dejar sin registrar el último intervalo. Las marcas de misión comunicadas por el dispositivo son informativas y no dan premios. Se mantienen los datos locales anteriores sin importarlos. Los invitados y el archivo descargado quedan fuera del panel.
+
+Para configurar una instalación nueva o cambiar la clave, establece `PANEL_PASSWORD` en el entorno privado del servidor y reinicia. Esa variable tiene prioridad sobre el verificador con sal de MongoDB (`panelAccess`, documento `statistics`). Si la retiras, vuelve a aplicarse el verificador de esa base. Sin ninguno de los dos, el acceso queda cerrado. No guardes la clave en Git, en el código del navegador ni en la URL.
 
 ## Cómo jugar
 
@@ -266,8 +277,8 @@ Ambos finales cuentan para los **80 XP** de la primera vez. Puedes consultar tus
 
 En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
 
-- **Todos contra todos** guarda los resultados en tu cuenta. Solo tú puedes consultarlos y ver las monedas y la experiencia que ganaste en cada ocasión.
-- **Individual** guarda los tiempos de cada cuenta y los de invitado por separado en este navegador. También puedes consultarlos en **Pausa → Misiones**, incluso sin conexión.
+- **Todos contra todos** guarda los resultados en tu cuenta. En tu ficha puedes ver las monedas y la experiencia que ganaste en cada ocasión.
+- **Individual** guarda los tiempos de cada cuenta y los de invitado por separado en este navegador. También puedes consultarlos en **Pausa → Misiones**, incluso sin conexión. Con cuenta y conexión se registran además en el panel privado.
 
 Con el mando, usa **L1 / R1** en las pestañas para cambiar de modo y en los botones de la tabla para pasar de página. Usa la palanca derecha para desplazarte.
 

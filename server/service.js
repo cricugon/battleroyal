@@ -6,6 +6,8 @@ import {Server} from 'socket.io'
 import {MongoClient} from 'mongodb'
 import {setupAuth} from './auth.js'
 import {setupHistory} from './history.js'
+import {setupSoloActivity} from './soloActivity.js'
+import {setupPanel} from './panel.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
 import {setupPublicRewards} from './publicRewards.js'
@@ -49,6 +51,8 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   pending.add(task)
  },history.save,setupRewards(db),setupPublicRewards(db))
  const {clients,publicRoom,duels,queue}=rooms
+ await setupSoloActivity(app,db,auth)
+ await setupPanel(app,db,clients)
  const {match}=publicRoom
  const archiveName='Robledo-Royale.zip'
  const archives=[archiveName,'Robledo-Online.zip'].map(name=>fileURLToPath(new URL('../../../output/'+name,import.meta.url)))

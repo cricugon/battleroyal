@@ -1,0 +1,154 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {randomUUID} from 'node:crypto'
+import {MongoClient} from 'mongodb'
+import express from 'express'
+import {setupAuth} from '../server/auth.js'
+import {setupSoloActivity} from '../server/soloActivity.js'
+import {createSoloActivity} from '../solo/activity.js'
+
+const uri=process.env.MONGO_TEST_URI
+const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
+const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
+
+test('Individual · solo emite latidos jugando y conserva la partida al pausar',async()=>{
+ const messages=[]
+ let beat,leave
+ const activity=createSoloActivity('123',{
+  setInterval(fn,ms){assert.equal(ms,60000);beat=fn;return 1},
+  clearInterval(){beat=null},
+  addEventListener(event,fn){assert.equal(event,'pagehide');leave=fn},
+  async fetch(url,{body,keepalive}){
+   assert.equal(url,'/api/solo/activity')
+   assert.equal(keepalive,true)
+   messages.push(JSON.parse(body))
+   return {status:204}
+  }
+ })
+ assert.equal(messages.length,0)
+ activity.play();activity.play();beat()
+ activity.pause();activity.pause()
+ assert.equal(beat,null)
+ activity.play()
+ activity.begin('mowing')
+ activity.complete('mowing',78001)
+ leave({persisted:true})
+ activity.play()
+ leave({persisted:false})
+ assert.deepEqual(messages.map(x=>x.event),['play','tick','pause','play','mission','complete','pause','play','finish'])
+ assert.ok(messages.every((m,i)=>m.id===messages[0].id&&m.seq===i+1))
+ assert.equal(beat,null)
+ activity.play()
+ assert.notEqual(messages.at(-1).id,messages[0].id)
+})
+
+test('Individual · tolera un corte de red y deja de enviar si cambia la cuenta',async()=>{
+ let requests=0,beat
+ const activity=createSoloActivity('123',{
+  setInterval(fn){beat=fn;return 1},
+  clearInterval(){beat=null},
+  addEventListener(){},
+  async fetch(){
+   if(++requests===1)throw new TypeError('Sin conexión')
+   return {status:403}
+  }
+ })
+ activity.play()
+ await Promise.resolve()
+ beat()
+ await Promise.resolve()
+ assert.equal(beat,null)
+ activity.play()
+ activity.begin('mowing')
+ activity.finish()
+ assert.equal(requests,2)
+})
+
+async function setup(t){
+ const mongo=new MongoClient(uri)
+ const db=mongo.db('solo_activity_'+randomUUID().replaceAll('-',''))
+ const app=express()
+ const auth=await setupAuth(app,db)
+ await setupSoloActivity(app,db,auth)
+ const server=app.listen(0,'127.0.0.1')
+ t.after(async()=>{
+  await new Promise(resolve=>server.close(resolve))
+  try{await db.dropDatabase()}finally{await mongo.close()}
+ })
+ await once(server,'listening')
+ const url='http://127.0.0.1:'+server.address().port+'/api/'
+ const post=(path,body,cookie='')=>fetch(url+path,{method:'POST',
+  headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const login=await post('register',{name:'Visita',password:randomUUID()})
+ const cookie=login.headers.get('set-cookie').split(';')[0]
+ const {user}=await login.json()
+ const id=randomUUID().replaceAll('-','')
+ const send=async(seq,event,extra={},key=cookie)=>{
+  const res=await post('solo/activity',{id,userId:user.id,seq,event,...extra},key)
+  return res.status
+ }
+ return {db,send,user,row:()=>db.collection('soloActivity').findOne({userId:user.id})}
+}
+
+test('Individual · cuenta de la sesión, tiempo activo del servidor y una partida por visita',integration,async t=>{
+ const {db,send,row}=await setup(t)
+ let now=Date.now()
+ t.mock.method(Date,'now',()=>now)
+ assert.equal(await send(1,'play',{},''),401)
+ assert.equal(await send(1,'play',{userId:'otra'}),403)
+ assert.equal(await send(1,'play',{id:{$gt:0}}),400)
+ assert.equal(await send(1,'play',{extra:'x'.repeat(600)}),413)
+ assert.equal(await row(),null)
+ const startedAt=now
+ assert.equal(await send(1,'play',{durationMs:9999999,startedAt:1}),204)
+ now+=60000
+ await send(2,'tick')
+ now+=10000
+ await send(4,'pause')
+ await send(3,'play')
+ assert.equal((await row()).durationMs,70000)
+ assert.equal((await row()).status,'paused')
+ now+=600000
+ await send(5,'play')
+ now+=500000
+ await send(6,'finish')
+ await send(7,'tick')
+ const record=await row()
+ assert.equal(record.startedAt,startedAt)
+ assert.equal(record.endedAt,now)
+ assert.equal(record.durationMs,170000)
+ assert.equal(record.status,'finished')
+ assert.equal(record.mode,'solo')
+ assert.equal(await db.collection('soloActivity').countDocuments(),1)
+ assert.equal(await db.collection('matchHistory').countDocuments(),0)
+})
+
+test('Individual · las marcas son informativas, acotadas por el intento y sin premios ni duplicados',integration,async t=>{
+ const {db,send,row}=await setup(t)
+ let now=Date.now()
+ t.mock.method(Date,'now',()=>now)
+ const before=await db.collection('users').findOne({})
+ const grass={kind:'mowing'},hay={kind:'forage'}
+ await send(1,'play')
+ assert.equal(await send(2,'mission',{kind:'housing'}),400)
+ await send(2,'mission',grass)
+ now+=60000
+ await send(3,'pause')
+ now+=60000
+ await send(4,'play')
+ now+=20000
+ await send(5,'complete',{...grass,elapsed:100000})
+ await send(6,'complete',{...hay,elapsed:70000})
+ assert.deepEqual((await row()).missions,[])
+ const completion={...grass,elapsed:80000}
+ await Promise.all([send(7,'complete',completion),send(7,'complete',completion)])
+ await send(8,'complete',completion)
+ const first=now
+ await send(9,'mission',hay)
+ now+=60000
+ assert.equal(await send(10,'complete',{...hay,elapsed:600001}),400)
+ await send(11,'complete',{...hay,elapsed:59000})
+ assert.deepEqual((await row()).missions,[{...completion,at:first},{...hay,elapsed:59000,at:now}])
+ assert.deepEqual(await db.collection('users').findOne({}),before)
+})

@@ -29,6 +29,8 @@ El Blueprint configura Node 22, compilación con dependencias de desarrollo, arr
 
 Opcionalmente, añade `PUBLIC_ORIGIN` en **Environment** con tu URL exacta, por ejemplo `https://robledo-online.onrender.com`, usando el nombre real asignado. Si después cambias a un dominio propio, actualiza esa variable.
 
+El panel privado está en `/panel` bajo el mismo dominio HTTPS. Utiliza la misma base que las cuentas y las partidas. Si esa base ya contiene el verificador de acceso de `panelAccess`, no necesitas añadir otra clave. En un servicio nuevo puedes definir `PANEL_PASSWORD` en **Environment**. Tiene prioridad sobre el verificador mientras esté configurada. El acceso permanece cerrado si faltan ambos. No escribas la clave en `render.yaml`.
+
 Se usa el plan gratuito para comenzar. Puede suspenderse por inactividad, y al reiniciar se pierde el estado de la partida. Para mantenerlo activo, cambia a un plan de pago en Render. Mantén **una sola instancia**: el mundo y las conexiones viven en la memoria del proceso. MongoDB conserva cuentas, sesiones y estadísticas, pero no la partida en curso. Cada despliegue también reinicia la partida.
 
 ## 3. Sincronizar cambios con GitHub

@@ -12,6 +12,7 @@ services:
     environment:
       MONGODB_URI: "${MONGODB_URI:-mongodb://mongo:27017/robledo}"
       MONGODB_DB: "${MONGODB_DB:-}"
+      PANEL_PASSWORD: "${PANEL_PASSWORD:-}"
       PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
       COOKIE_SECURE: "${COOKIE_SECURE:-0}"
       TRUST_PROXY: "${TRUST_PROXY:-0}"
