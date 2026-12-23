@@ -613,6 +613,20 @@ function tailor(shader,uniforms){
     float beard=(1.-smoothstep(9.,39.,y-.008*x*x))*smoothstep(-52.,-21.,y);
     tone=mix(tone,vec3(.26,.177,.155),.79*beard);
     diffuseColor.rgb=mix(diffuseColor.rgb,tone,soften*(.49+.18*front));
+    // Barba de tres días. Los pelos siguen la piel en reposo al hablar.
+    float moustache=(1.-smoothstep(3.,9.,abs(y-35.+.007*x*x)))*(1.-smoothstep(21.,32.,x));
+    float stubble=max(beard*soften,.85*moustache*skin*(1.-max(.72*lips,nose)));
+    vec2 patchUV=vec2(102.*atan(vCut.x,max(z,1.))+.004*vCut.x*y,y+.26*z)*vec2(.55,.45);
+    float pixel=max(length(dFdx(patchUV)),length(dFdy(patchUV)));
+    vec3 seed=fract(floor(patchUV.xyx)*vec3(.1031,.103,.0973));
+    seed+=dot(seed,seed.yzx+33.33);
+    vec3 jitter=fract((seed.xxy+seed.yzz)*seed.zyx)-.5;
+    vec2 tip=fract(patchUV)-.5-.73*jitter.xy;
+    tip.x+=.6*jitter.z*tip.y;
+    float hair=1.-smoothstep(.06,.43,length(tip*vec2(1.34,.74)));
+    // A distancia conservar la sombra media sin que parpadeen los puntos.
+    hair=mix(hair*(.8+.4*jitter.z),.15,smoothstep(.16,.78,pixel));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.033,.023,.02),stubble*(.27+.49*hair));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.174,.144),.18*front*lips);
     // Cejas más rectas, con pelo fino en ambos extremos y sombra de la visera.
     float arch=y-105.-.109*x+.012*pow(max(0.,x-32.),2.);
