@@ -58,7 +58,7 @@ Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu p
 
 Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
 
-La primera vez que completas **La primera siega** en **Todos contra todos** ganas 80 XP. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
+En **Todos contra todos** ganas 80 XP por tu primera victoria en **La primera siega** y otros 80 XP por tu primera victoria en **Cuatro alpacas**. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
 
 | Resultado | XP |
 |---|---:|
@@ -218,17 +218,31 @@ En **Individual** empiezas con la pistola. Puedes probar las seis armas con las 
 
 ## Misiones
 
-En **Individual** y **Todos contra todos**, busca la **M** de *La primera siega* en el campo de fútbol junto a la charca, frente a la piscina. Entra a pie en el círculo de luz. Pulsa **E**, usa **○ / B** en el mando o toca **Empezar misión**. Puedes pasar de largo o abandonar la misión desde la pausa.
+En **Individual** y **Todos contra todos**, busca una **M** en el mapa y entra a pie en el círculo de luz. Pulsa **E**, usa **○ / B** en el mando o toca **Empezar misión**. Puedes pasar de largo, abandonar desde la pausa y repetir cada misión tantas veces como quieras.
 
 Para saltar la presentación o la escena final, pulsa **Espacio**, usa **× / A** en el mando o toca **Saltar**. Si el juego ha capturado el ratón, también basta con un clic izquierdo. Saltar la escena conserva los objetivos y las recompensas.
+
+Solo ganas monedas y experiencia en **Todos contra todos**. Recibes **80 XP** la primera vez que completas cada misión en ese modo. Practicar en **Individual** conserva el premio de la primera victoria en la sala pública.
+
+En Todos contra todos solo puede haber una persona a la vez en cada misión. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos.
+
+### La primera siega
+
+Empieza en el campo de fútbol junto a la charca, frente a la piscina. En Todos contra todos ganas **6 monedas** cada vez que la completas.
 
 1. Cuando termine de hablar el alguacil, sube al cortacésped con **C**, **○ / B** o el botón de subir. Sigue las zonas verde claro del plano. Cada zona cuenta una sola vez.
 2. Al llegar al **50 %**, conduce hasta el círculo junto a la portería del parque y descarga con **E**, **○ / B** o **Descargar césped**.
 3. Termina de segar para ver tu tiempo y tu récord. Puedes repetir la misión tantas veces como quieras.
 
-Las misiones solo dan monedas y experiencia en **Todos contra todos**. En este modo, *La primera siega* da **6 monedas** cada vez y **80 XP** la primera vez por cuenta. Puedes practicar en **Individual** sin perder el premio de la primera victoria en la sala pública.
+### Cuatro alpacas
 
-En Todos contra todos solo puede segar una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos.
+Busca al Caballista en la puerta de las **cuadras de caballos (21)**, en el camino alto. En Todos contra todos ganas **10 monedas** por entrega.
+
+1. Ve a la era del Calvario y sube a la mini con **C**, **○ / B** o **Subir a la mini**. En la sala pública queda reservada para ti hasta que la conduzcas por primera vez.
+2. Baja a la era junto a la N-322, frente a Bar Nuevo, por encima de la piscina. Puedes seguir conduciendo durante la llamada de Javier. Entra en el círculo y pulsa **E**, **○ / B** o **Cargar paja**.
+3. Vuelve por el camino alto hasta la puerta de las cuadras. Dentro del círculo, pulsa **E**, **○ / B** o **Descargar paja**. La mini desaparece y el Caballista vuelve a hablar contigo.
+
+Tienes **10 minutos** desde la confirmación, incluida la presentación. Si mueres, conservas el tiempo que te quedaba. Si se agota, pierdes la misión y queda libre. El reloj se detiene al descargar, así que puedes ver el desenlace sin afectar a tu récord.
 
 ### Historial de misiones
 
@@ -248,7 +262,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
-- Cada vez que completas **La primera siega** ganas **6 monedas**.
+- Ganas **6 monedas** cada vez que completas **La primera siega** y **10 monedas** cada vez que completas **Cuatro alpacas**.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
 ## Duelo por equipos

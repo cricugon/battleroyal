@@ -2,6 +2,11 @@ import {football as field} from './sportsGround.js'
 import {START,MOWER,DUMP,COLS,ROWS,TOTAL,HALF,CELL,INTRO_MS,OUTRO_MS,cells,isCut,cinematic,canStartMowing,atDump} from './shared/mowing.js'
 import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
+import {createForageField} from './forageField.js'
+import {createForageScene,forageDialogue} from './forageScene.js'
+import * as forage from './shared/forage.js'
+import {drivingDialogue} from './forageCall.js'
+import {phoneTone} from './sound.js'
 
 const readingPause=2
 const dialogue={
@@ -19,16 +24,26 @@ const dialogue={
 const clock=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
+const title=transport=>transport?'Cuatro alpacas':'La primera siega'
+function reveal(node,text,count){
+ write(node,text.slice(0,count))
+ const rest=text.slice(count)
+ if(node.dataset.rest!==rest)node.dataset.rest=rest
+}
 const layout=`
  <section id="mission" hidden>
   <div class="jobCard" hidden>
    <canvas width="208" height="128" aria-label="Plano del césped que falta por cortar"></canvas>
-   <div><h3>La primera siega <time></time></h3>
+   <div><h3><span></span><time></time></h3>
    <strong></strong><div class="jobMeter" hidden><span></span><i></i></div></div>
   </div>
   <button id="missionAction" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd><span></span></button>
+  <div class="jobCall" hidden>
+   <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2q2 4 6 6l2-2 5 2v4q0 2-3 1A20 20 0 0 1 3 6q0-3 1-3Z"/></svg><span></span></b>
+   <p></p>
+  </div>
   <div class="jobFilm" hidden>
-   <header><span>Campo de fútbol <i></i></span> La primera siega</header>
+   <header><span><em></em><i></i></span><strong></strong><time hidden></time></header>
    <button id="missionSkip" type="button" aria-keyshortcuts="Space">
     <kbd>Espacio</kbd> Saltar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zm10 0 9 7-9 7z"/></svg>
    </button>
@@ -66,19 +81,37 @@ function plan(g,p,m){
 
 export function createMissionView(scene,send,cancel,label){
  const movie=createMowingScene(scene),fieldView=createMowingField(scene)
+ const stableMovie=createForageScene(scene),stableField=createForageField(scene)
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
  const root=document.getElementById('mission'),find=s=>root.querySelector(s)
  const card=find('.jobCard'),film=find('.jobFilm'),button=find('#missionAction'),banner=find('.jobReward')
  const skipButton=find('#missionSkip'),subtitle=find('.jobFilm p')
  const instruction=find('.jobCard strong'),timer=find('time'),meter=find('.jobMeter'),bar=find('.jobMeter i')
  const stats=find('.jobMeter span'),map=find('canvas'),g=map.getContext('2d')
+ const heading=find('.jobCard h3 span'),filmTimer=find('.jobFilm time'),speaker=find('.jobFilm b')
+ const call=find('.jobCall'),voice=find('.jobCall span'),words=find('.jobCall p')
+ let lastTone
+ function chatter(m,now){
+  const line=drivingDialogue(m,now)
+  call.hidden=!line
+  const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
+  if(tone&&tone!==lastTone)phoneTone(line.cue)
+  lastTone=tone
+  if(!line){
+   if(voice.textContent){write(voice,'');reveal(words,'',0)}
+   return
+  }
+  call.classList.toggle('phone',!!line.phone)
+  write(voice,line.speaker)
+  reveal(words,line.text,line.age==null?line.text.length:Math.ceil(line.age/100))
+ }
  const exit=document.createElement('button')
  exit.id='missionCancel'
  exit.textContent='Abandonar misión'
  exit.hidden=true
  document.querySelector('#pausemenu .footmenu').before(exit)
  exit.onclick=cancel
- let action,until=0,lastPaint=-Infinity
+ let action,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
  function act(){
   if(!action||root.hidden||button.hidden)return false
   send(action)
@@ -86,16 +119,28 @@ export function createMissionView(scene,send,cancel,label){
  }
  button.onclick=act
  function skip(){
-  if(!root.hidden&&!film.hidden)send('missionSkip')
+  if(!root.hidden)send('missionSkip')
  }
  skipButton.onclick=skip
  function finish(result){
   const {coins,elapsed,best,xp,level,runs,first,individual,error}=result
   until=performance.now()+9000
-  const summary=individual?'Individual   ·   Césped 100 %':error?'No se pudo confirmar la recompensa':
+  const transport=result.kind==='forage'
+  finishedKind=transport?'forage':'mowing'
+  write(find('.jobReward small'),title(transport))
+  banner.classList.toggle('failed',!!result.timeout)
+  write(find('.jobReward h2'),result.timeout?'Misión fallida':'Misión superada')
+  if(result.timeout){
+   write(find('.jobReward strong'),'Tiempo agotado   ·   '+clock(forage.LIMIT_MS))
+   write(find('.jobReward p'),'Vuelve a las cuadras para intentarlo de nuevo.')
+   write(find('.jobReward span'),'')
+   return
+  }
+  const goal=transport?'Forraje entregado':'Césped 100 %'
+  const summary=individual?'Individual   ·   '+goal:error?'No se pudo confirmar la recompensa':
    '+'+coins+' monedas'+(xp?'   +'+xp+' XP':'')+'   ·   Nivel '+level
   write(find('.jobReward strong'),summary)
-  write(find('.jobReward p'),(individual?'Tiempo ':'Césped 100 %   ·   ')+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
+  write(find('.jobReward p'),(individual?'Tiempo ':goal+'   ·   ')+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
   const achievement=first?'Primera victoria':elapsed===best?'Mejor tiempo':'Completada '+runs+' veces'
   write(find('.jobReward span'),error?'':achievement)
  }
@@ -104,11 +149,27 @@ export function createMissionView(scene,send,cancel,label){
   action=null
   movie.hide()
   fieldView.hide()
+  stableMovie.hide()
+  stableField.hide()
+  chatter(null)
   document.body.classList.remove('missionMovie','missionTask')
  }
- function paint(p,m,car,busy,playing,now){
+ function paint(p,m,car,busy,playing,now,forageBusy=false){
   exit.hidden=!m||cinematic(m)
-  const filmOn=cinematic(m)
+  const filmOn=cinematic(m),transport=m?.kind==='forage'
+  const atStables=!m&&forage.canStartForage(p)
+  const activeMovie=transport?stableMovie:movie
+  if(transport)movie.hide()
+  else stableMovie.hide()
+  p.forageMarker=null
+  chatter(playing?m:null,now)
+  filmTimer.hidden=!transport||m.phase==='outro'
+  if(transport){
+   const left=Math.max(0,forage.LIMIT_MS-((m.deliveredAt??now)-m.started))
+   const target=filmOn?filmTimer:timer
+   write(target,clock(1000*Math.ceil(left/1000)))
+   target.classList.toggle('urgent',left<=60000)
+  }else timer.classList.remove('urgent')
   document.body.classList.toggle('missionMovie',filmOn&&playing)
   document.body.classList.toggle('missionTask',!!m&&!filmOn&&playing)
   root.hidden=!playing
@@ -116,33 +177,61 @@ export function createMissionView(scene,send,cancel,label){
   action=null
   button.hidden=true
   card.hidden=true
-  if(m?.phase==='intro')until=0
+  if(m&&m.carId!==lastAttempt)until=0
+  lastAttempt=m?.carId
   banner.hidden=filmOn||performance.now()>=until
   if(filmOn){
    fieldView.hide()
+   stableField.hide()
    p.missionMarker=null
    const age=Math.max(0,(now-m.since)/1000)
-   const lines=dialogue[m.phase]
+   write(find('.jobFilm em'),transport?'Cuadras':'Campo de fútbol')
+   write(find('.jobFilm strong'),title(transport))
+   write(speaker,transport?'Caballista':'Alguacil')
+   const lines=(transport?forageDialogue:dialogue)[m.phase]
    const [start,end,text]=lines.find(row=>age<row[1])||lines.at(-1)
-   const reveal=end-start-readingPause
-   const shown=Math.min(text.length,Math.ceil(text.length*(age-start)/reveal))
+   subtitle.parentNode.hidden=!text
+   const shown=Math.ceil(text.length*(age-start)/(end-start-readingPause))
    // Reservar el espacio de las letras restantes para que no se desplacen
    // las palabras que el jugador ya está leyendo, incluso en vertical.
-   const visible=text.slice(0,shown)
-   if(subtitle.textContent!==visible){
-    subtitle.textContent=visible
-    subtitle.dataset.rest=text.slice(shown)
-   }
+   reveal(subtitle,text,shown)
    write(skipButton.firstElementChild,label('skip')||'Espacio')
-   return movie.update(m.phase,age,age-start,end-readingPause-age)
+   return activeMovie.update(m.phase,age,age-start,end-readingPause-age)
   }
-  movie.hide()
+  activeMovie.hide()
   const driving=!!car&&car.driver!=null
   let point=START,kind=busy?'busy':'start',line='',prompt=''
   if(!m){
-   if(canStartMowing(p)){
+   const state=forageBusy?'busy':'start'
+   p.forageMarker={...forage.START,kind:state,mission:'forage'}
+   const gap=distance(p,forage.START)
+   stableField.paint(gap<160?forage.START:null,state,now,false,gap<3)
+   if(atStables){
+    line=forageBusy?'Otro jugador está llevando el forraje.':'Lleva paja al Caballista en menos de 10 minutos.'
+    if(!forageBusy){prompt='Empezar misión';action='forageStart'}
+   }else if(canStartMowing(p)){
     line=busy?'Otro jugador está segando el campo.':'El alguacil necesita ayuda en el campo.'
     if(!busy){prompt='Empezar misión';action='missionStart'}
+   }
+  }else if(transport){
+   if(!car||p.vehicle!==m.carId||m.phase==='board'){
+    point=car||forage.MINI;kind='mini'
+    line=driving&&p.vehicle!==m.carId?'Otro jugador lleva la mini. Sigue el marcador para recuperarla.':
+     m.phase==='board'?'Ve a la era del Calvario y sube a la mini.':'Vuelve a subir a la mini marcada.'
+   }else if(m.phase==='load'){
+    point=forage.LOAD;kind='load'
+    line='Baja a la era frente a Bar Nuevo, junto a la N-322.'
+    if(forage.atLoad(car)){
+     line='Carga las cuatro alpacas en la pala.'
+     action='forageLoad';prompt='Cargar paja'
+    }
+   }else{
+    point=forage.DROP;kind='dump'
+    line='Lleva la paja a la puerta de las cuadras.'
+    if(forage.atDrop(car)){
+     line='Descarga la paja en la puerta.'
+     action='forageUnload';prompt='Descargar paja'
+    }
    }
   }else if(!driving){
    point=car||MOWER;kind='mower'
@@ -158,14 +247,23 @@ export function createMissionView(scene,send,cancel,label){
     for(const [i,cell] of cells.entries())if(!isCut(m.cut,i)&&(!point||distance(cell,p)<distance(point,p)))point=cell
    }
   }
-  p.missionMarker=point?{x:point.x,z:point.z,kind}:null
-  fieldView.paint(m?.cut,point&&distance(point,p)<160?point:null,kind,now)
+  p.missionMarker=point?{x:point.x,z:point.z,kind,mission:transport?'forage':'mowing'}:null
+  const near=point&&distance(point,p)<160?point:null
+  if(transport){
+   fieldView.hide()
+   stableField.paint(near,kind,now,m.phase==='load'&&distance(p,forage.LOAD)<160)
+  }else{
+   if(m)stableField.hide()
+   fieldView.paint(m?.cut,near,kind,now)
+  }
   if(!line)return
-  card.hidden=false
+  card.hidden=!banner.hidden&&!m
+  if(card.hidden&&action&&finishedKind===(atStables?'forage':'mowing'))prompt='Repetir misión'
+  write(heading,title(transport||atStables))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
-  map.hidden=meter.hidden=!m||!m.count&&m.phase==='board'
-  if(m){
+  map.hidden=meter.hidden=!m||transport||!m.count&&m.phase==='board'
+  if(m&&!transport){
    write(timer,clock(now-m.started))
    const percent=Math.floor(m.count*100/TOTAL)
    const load=m.phase==='unload'?100:Math.floor(m.count%HALF*100/HALF)

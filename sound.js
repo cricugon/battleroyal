@@ -65,6 +65,9 @@ export function mute(){
 }
 export function quiet(){stopCarAudio();if(ctx)ctx.suspend()}
 export function bang(){tones?.bang()}
+export function phoneTone(cue){
+ if(ctx?.state==='running'&&!isMuted('alerts'))tones.phoneTone(cue)
+}
 export function swingSound(weapon,hit,distance=0){
  if(!tones||distance>12)return
  const knife=weapon==='knife',volume=1/(1+distance*.48)

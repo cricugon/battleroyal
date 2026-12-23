@@ -78,5 +78,12 @@ export function makeTones(ctx,buses,silent=()=>false){
   signal(danger?810:620,danger?690:835,.12,.19)
   signal(danger?810:968,danger?690:1250,.09,.19,.15)
  }
- return {white,tone,birdTone,bang,mag,foot,alertTone}
+ function phoneTone(cue){
+  if(cue==='hangup')return signal(550,360,.105,.23)
+  if(cue==='answer')return signal(980,1350,.065,.09)
+  const f=cue==='high'?1318:988
+  signal(f,f,.115,.26)
+  signal(f/2,f/2,.055,.25)
+ }
+ return {white,tone,birdTone,bang,mag,foot,alertTone,phoneTone}
 }

@@ -50,7 +50,7 @@ export function trafficView(scene,ground){
     return {group,shadow,id,car,motion:{},contacts}
   }
   function pose(a,p,dt,time){
-    const {group:g,shadow:s,x,z,yaw,car,motion,mower}=a
+    const {group:g,shadow:s,x,z,yaw,car,motion,mower,mini}=a
     const d2=dist2(a,p),fresh=!g.visible||a.placed
     g.visible=d2<(car?143:103)**2
     // Keep distant traffic in the sight picture without animating the
@@ -78,7 +78,7 @@ export function trafficView(scene,ground){
       // Four tyre contact patches. Fit the chassis to both axles and
       // damp the transition over a crest without delaying its position.
       const tyre=(side,axle)=>ground(x+v*side+u*axle,z-u*side+v*axle)
-      const side=mower?.445:.756,axle=mower?.575:1.218
+      const side=mower?.445:mini?.577:.756,axle=mower?.575:mini?.79:1.218
       const fl=tyre(-side,axle),fr=tyre(side,axle)
       const bl=tyre(-side,-axle),br=tyre(side,-axle)
       const t=fresh?1:1-exp(-22*dt)
@@ -119,7 +119,7 @@ export function trafficView(scene,ground){
     if(s.visible||a.resting){
       s.position.set(sx,(sy??h)+.028+turf,sz)
       s.rotation.set(pitch,heading,roll,'YXZ')
-      s.scale.set(mower?2.16:car?3.4:1.43,1,mower?3.2:car?6.14:1.85+f*1.36)
+      s.scale.set(mower?2.16:mini?2.72:car?3.4:1.43,1,mower?3.2:mini?4.24:car?6.14:1.85+f*1.36)
     }
     for(const {foot,patch} of a.contacts){
       patch.visible=d2<18**2&&!f

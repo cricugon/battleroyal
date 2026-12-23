@@ -38,6 +38,8 @@
 .msSheet[data-mission=mowing] .msBanner:before{
  background:repeating-linear-gradient(74deg,#39734a 0 64px,#437e4f 64px 128px)
 }
+.msSheet[data-mission=forage] .msBanner:before{background:linear-gradient(#ec9448,#ffd379 48%,#ac6b34 49%,#d29238)}
+.msSheet[data-mission=forage] .msField{right:0;top:50%;transform:translateY(-50%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
 .msBanner:after{background:linear-gradient(96deg,#102a2a 3%,#112a2aea 32%,transparent 76%),linear-gradient(0deg,#071d2538,transparent)}
 .msField{position:absolute;right:4%;top:55%;width:44%;height:auto;transform:translateY(-50%) rotate(-16deg);stroke:none;z-index:-1}
 .msBanner .msState,.msPlace,.msStats span,.msDiff,.msPay{display:flex;align-items:center;gap:6px}
@@ -81,7 +83,7 @@ td:last-child .msDiff,.msPay{justify-content:flex-end}
 .msNotice{display:grid;justify-items:center;gap:16px;padding:45px 0}
 @media(max-width:650px){
  #missionHistory{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;--inset:4vw}
- #missionHistory:has(.msEmpty,.msNotice){width:96vw;height:fit-content;border-radius:12px}
+ #missionHistory:has(.msNotice){width:96vw;height:fit-content;border-radius:12px}
  #missionHistory h2{font-size:32px}
  .msModes nav{gap:4px}
  .msModes nav button{padding-inline:6px;font-size:16px}

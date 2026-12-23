@@ -97,7 +97,9 @@ export function carEffects(scene,ground){
    return
   }
   const wear=clamp(1-health/80),fire=car.destroyed?1:clamp(1-health/25)*.47
-  hood.set(0,.84,1.43).applyQuaternion(a.group.quaternion).add(a.group.position)
+  if(a.mini)hood.set(0,1.27,-1.15)
+  else hood.set(0,.84,1.43)
+  hood.applyQuaternion(a.group.quaternion).add(a.group.position)
   const period=(detailed?.12:.17)/(1+wear*1.75)
   // Leave puffs behind in world space with a fraction of the car's
   // momentum. Pre-fill a short trail on first sight or reconnection.

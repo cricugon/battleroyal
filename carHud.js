@@ -29,7 +29,12 @@ export function carHud(toggle,send=()=>{}){
  const cockpit=get('cockpit'),prompt=get('getIn'),brake=get('brake'),out=get('getOut')
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
  const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
- let braking=false,previous=-1,lastHealth=-1,mower=false
+ const miniIcon='M5 13h9a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6ZM3 12V8h4V2h7l2 7H7V8M5 16h1m4 0h1m3 0h1m1-7 4 6m0-4v7h5z'
+ const icons=[prompt,condition].map(el=>{
+  const path=el.querySelector('path')
+  return {path,base:path.getAttribute('d')}
+ })
+ let braking=false,previous=-1,lastHealth=-1,vehicle='coche'
  prompt.onclick=out.onclick=toggle
  brake.onpointerdown=e=>{
   brake.setPointerCapture(e.pointerId)
@@ -51,12 +56,15 @@ export function carHud(toggle,send=()=>{}){
    key(out,/ [×○□△]$/.test(shortcut)?shortcut.at(-1):shortcut)
    key(brake,label?.('brake')||'Espacio')
   }
-  const special=!!(car||available)?.mower
-  if(mower!==special){
-   mower=special
-   prompt.lastChild.textContent=mower?'Subir al cortacésped':'Conducir'
-   warning.textContent=mower?'Frena y baja del cortacésped':'Frena y baja del coche'
-   condition.setAttribute('aria-label',mower?'Estado del cortacésped':'Estado del coche')
+  const choice=car||available
+  const kind=choice?.mower?'cortacésped':choice?.mini?'mini':'coche'
+  if(vehicle!==kind){
+   vehicle=kind
+   const from=kind==='mini'?'de la mini':'del '+kind
+   for(const {path,base} of icons)path.setAttribute('d',kind==='mini'?miniIcon:base)
+   prompt.lastChild.textContent=kind==='coche'?'Conducir':kind==='mini'?'Subir a la mini':'Subir al cortacésped'
+   warning.textContent='Frena y baja '+from
+   condition.setAttribute('aria-label','Estado '+from)
    previous=-1
   }
   if(prompt.hidden===!!available)prompt.hidden=!available
@@ -69,7 +77,7 @@ export function carHud(toggle,send=()=>{}){
   const n=Math.round(Math.abs(car.speed)*3.6)
   if(previous!==n){
    speed.textContent=n
-   bar.style.transform='scaleX('+Math.min(1,n/(mower?19:60))+')'
+   bar.style.transform='scaleX('+Math.min(1,n/(car.mower?19:car.mini?27:60))+')'
    previous=n
   }
   const direction=n?car.speed>0?'D':'R':'N'

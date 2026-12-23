@@ -3,7 +3,7 @@ import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
 import {addSkin} from './rewards.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
-const MISSION_COINS=6,MISSION_XP=80
+const MISSION_XP=80
 const madrid=new Intl.DateTimeFormat('es-ES',{
  timeZone:'Europe/Madrid',year:'numeric',month:'numeric',day:'numeric'
 })
@@ -16,11 +16,12 @@ export function madridDay(now){
 
 // Las cuentas anteriores solo guardaban el tiempo del récord y los últimos
 // 32 recibos. Un empate posterior no debe cambiar la fecha del récord.
-export function mowingBestAt(mission){
+export function missionBestAt(mission){
  if(mission?.best==null)return null
  if(mission.bestAt!==undefined)return mission.bestAt
  return mission.receipts?.find(r=>r.reward.elapsed===mission.best)?.at??null
 }
+export {missionBestAt as mowingBestAt}
 
 export function setupPublicRewards(db){
  const users=db.collection('users')
@@ -75,37 +76,40 @@ export function setupPublicRewards(db){
 
  // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
  // se escriben juntos para que una respuesta perdida no duplique la misión.
- async function mowing(id,now,token,elapsed){
+ async function missionReward(kind,coins,id,now,token,elapsed){
   if(typeof token!=='string'||!token)throw new TypeError('Recibo de misión inválido.')
   const _id=ObjectId.createFromHexString(id)
-  const fields={...projection,xp:1,'missions.mowing':1}
+  const path='missions.'+kind
+  const fields={...projection,xp:1,[path]:1}
   const result=(user,reward,amount)=>({coins:user.coins??0,day:user.publicDaily?.day??0,amount,reward})
   for(let n=0;n<5;n++){
    const current=await users.findOne({_id},{projection:fields})
    if(!current)break
-   const mission=current.missions?.mowing,receipts=mission?.receipts??[]
+   const mission=current.missions?.[kind],receipts=mission?.receipts??[]
    const saved=receipts.find(r=>r.token===token)
    if(saved)return result(current,saved.reward,0)
    const first=!mission,before=current.xp??0
    const total=Math.min(MAX_XP,before+(first?MISSION_XP:0))
    const level=levelForXp(total),runs=(mission?.runs??0)+1,best=Math.min(mission?.best??elapsed,elapsed)
-   const bestAt=mission?.best==null||elapsed<mission.best?now:mowingBestAt(mission)
-   const reward={coins:MISSION_COINS,xp:total-before,first,level,runs,best,elapsed}
+   const bestAt=mission?.best==null||elapsed<mission.best?now:missionBestAt(mission)
+   const reward={coins,xp:total-before,first,level,runs,best,elapsed}
    const update=unlockedRewards({from:levelForXp(before),level}).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
    // Conservar un historial acotado y repetir el cálculo si se ha abonado
    // otra misión o un duelo mientras se consultaba el nivel.
    update.push({$set:{
-    coins:{$add:[{$ifNull:['$coins',0]},MISSION_COINS]},xp:total,
-    'missions.mowing':{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
+    coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:total,
+    [path]:{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
-   const user=await users.findOneAndUpdate({_id,xp:current.xp??null,'missions.mowing.runs':mission?.runs??null},
+   const user=await users.findOneAndUpdate({_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null},
     update,{projection,returnDocument:'after'})
-   if(user)return result(user,reward,MISSION_COINS)
+   if(user)return result(user,reward,coins)
   }
   throw new Error('No se pudo confirmar la misión')
  }
 
- return {daily,kill,mowing,
+ return {daily,kill,
+  mowing:(...args)=>missionReward('mowing',6,...args),
+  forage:(...args)=>missionReward('forage',10,...args),
   secret:(id,now,token)=>singleCoin('publicSecrets',id,now,token),
   echato:(id,now,token)=>singleCoin('publicEchato',id,now,token)
  }

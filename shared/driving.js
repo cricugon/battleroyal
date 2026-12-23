@@ -6,8 +6,8 @@ import {crashDamage,enginePower,repairCar} from './carDamage.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218
-const sedan={w:.93,l:2.12},mower={w:.81,l:1.21}
-const bounds=car=>car.mower?mower:sedan
+const sedan={w:.93,l:2.12},mower={w:.81,l:1.21},mini={w:.81,l:1.78}
+const bounds=car=>car.mower?mower:car.mini?mini:sedan
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
 const parking=[
@@ -62,11 +62,11 @@ export function nearCar(cars,p){
  let best=null,limit=Infinity
  for(const car of cars){
   if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
-  const reserved=car.mower&&car.owner!=null
+  const reserved=(car.mower||car.mini)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
-  if(d>=(car.mower?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z))continue
-  // Prefer the mission's mower over a nearby, abandoned one.
+  if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z))continue
+  // Prefer a reserved vehicle over a nearby, abandoned one.
   if(reserved)return car
   if(d<limit){best=car;limit=d}
  }
@@ -83,9 +83,10 @@ function ignore(car,a){
 // then try the rear doors and finally either end of the vehicle.
 const exits=[[1.58,.22],[-1.58,.22],[1.5,-.87],[-1.5,-.87],[0,-2.79],[0,2.79]]
 const mowerExits=[[1.26,0],[-1.26,0],[1.26,-.77],[-1.26,-.77],[0,-1.7],[0,1.7]]
+const miniExits=[[1.29,-.25],[-1.29,-.25],[1.29,.79],[-1.29,.79],[0,-2.23],[0,2.23]]
 export function exitPoint(car,cars,actors=[]){
  const s=sin(car.yaw),c=cos(car.yaw)
- for(const [side,ahead] of car.mower?mowerExits:exits){
+ for(const [side,ahead] of car.mower?mowerExits:car.mini?miniExits:exits){
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
   if(!clearPath(car,cars,x,z))continue
   const y=floorY({x,z})
@@ -170,15 +171,28 @@ function clearMower(x,z,s,c){
  return true
 }
 
+// Las dos esquinas de la pala pueden rozar un muro al girar en el sitio.
+// Comprobarlas también por detrás permite maniobrar marcha atrás en la era.
+function clearMini(x,z,s,c){
+ if(!inBounds(x,z,1.96)||blocked(x,z,mini.w))return false
+ for(const sign of [-1,1]){
+  const u=x+sign*s*.89,v=z+sign*c*.89
+  if(blocked(u,v,mini.w)||!passable({},u,v)||approach(u,v))return false
+  const a=u+sign*s*.48,b=v+sign*c*.48
+  if(blocked(a+c*.4,b-s*.4,.41)||blocked(a-c*.4,b+s*.4,.41))return false
+ }
+ return true
+}
+
 function move(car,travel,turn,cars,actors,impact){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
- // A zero-turn mower can pivot without advancing its centre.
- const pivot=car.mower?0:axle
+ // El cortacésped y la mini de orugas pueden girar sobre su eje.
+ const pivot=car.mower||car.mini?0:axle
  const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
- if(!(car.mower?clearMower:clear)(x,z,s,c))return true
+ if(!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
@@ -193,7 +207,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  const ready=new Map()
  let index=0
  for(const car of cars){
-  if(car.mower)continue // La misión gestiona su propia vida útil.
+  if(car.mower||car.mini)continue // La misión gestiona su propia vida útil.
   const i=index++
   if(car.driver!=null)continue
   if(car.returnAt!=null){
@@ -239,23 +253,24 @@ export function drive(car,input,dt,cars,actors=[],impact){
   if(a.dead||!carBlocks([car],a.x,a.z,.72))touching.delete(a)
  }
  const forward=axis(input.forward),right=axis(input.right)
- const power=enginePower(car),cut=car.mower
+ const power=enginePower(car),compact=car.mower||car.mini
+ const maxSpeed=car.mini?(car.fill?24:27)/3.6:car.mower?5.2:60/3.6
  // Cap elapsed time on resume and keep each sweep below 28 cm at 60 km/h.
  dt=min(dt,.25)
  const n=Math.ceil(dt*60),step=dt/n
  for(let i=0;i<n;i++){
-  const v=car.speed,steer=-right*.59/(cut?1:1+(v/10)**2)
+  const v=car.speed,steer=-right*.59/(compact?1:1+(v/10)**2)
   car.steer+=(steer-car.steer)*(1-Math.exp(-10*step))
   if(input.brake||!forward||v*forward<0){
-   const decel=input.brake||forward?12:cut?5:2.4
+   const decel=input.brake||forward?12:compact?5:2.4
    car.speed=v<0?min(0,v+decel*step):max(0,v-decel*step)
   }else{
-   const accel=forward>0?5.2-.12*v:3.5
-   const limit=(cut?5.2-2.7*abs(car.steer):60/3.6)*power
-   car.speed=v>limit?max(limit,v-(cut?6:3)*step):clamp(v+accel*forward*step*power,cut?-2.8:-5,limit)
+   const accel=car.mini?3.6:forward>0?5.2-.12*v:3.5
+   const limit=(maxSpeed-(compact?2.7*abs(car.steer):0))*power
+   car.speed=v>limit?max(limit,v-(compact?6:3)*step):clamp(v+accel*forward*step*power,compact?-2.8:-5,limit)
   }
   const travel=(v+car.speed)*.5*step
-  const turn=cut?(input.brake||!right?0:step*car.steer*3.4*Math.sign(forward||v||1))
+  const turn=compact?(input.brake||!right?0:step*car.steer*(car.mini?2.7:3.4)*Math.sign(forward||v||1))
    :travel*Math.tan(car.steer)/(2*axle)
   if(!travel&&!turn)continue
   // Only a failed sweep counts. An unsuccessful steering attempt followed

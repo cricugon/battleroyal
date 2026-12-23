@@ -67,24 +67,36 @@ function vehicleIcon(g,x,y,r){
 }
 
 function missionIcon(g,x,y,kind,r){
- const color=kind==='dump'?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
+ const color=kind==='dump'||kind==='load'?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
  g.save()
  g.translate(x,y)
  g.shadowBlur=10;g.shadowColor='#17232e'
  dot(g,0,0,r,'#15222d',color,3)
  g.shadowBlur=0
  g.textAlign='center';g.fillStyle=color;g.font='bold '+r*1.52+'px Cond'
- g.fillText(kind==='dump'?'↓':kind==='grass'?'!':'M',0,r*.5)
+ g.fillText(kind==='dump'?'↓':kind==='load'?'↑':kind==='grass'?'!':'M',0,r*.5)
  g.restore()
 }
 
+export function missionPinLayout(marker,point){
+ const [u,v]=marker([point.x,point.z])
+ // La entrada coincide con el 21 y la mini está entre el 10 y el 19.
+ const stable=point.mission==='forage'&&['start','busy','dump'].includes(point.kind)
+ const overlap=point.kind==='mini'&&pins.some(pin=>{
+  const [a,b]=marker(pin)
+  return Math.hypot(u-a,v-b)<41
+ })
+ const shift=stable?-47:overlap?48:0
+ const x=u+shift,y=v
+ const left=point.kind==='load'?x-103:shift>0||x<265?x+36:x-242
+ return {u,v,x,y,left,top:point.kind==='load'?y-85:y-50}
+}
 export function missionPin(g,marker,point){
  if(!point)return
- const [x,y]=marker([point.x,point.z])
- const label={start:'La primera siega',busy:'Misión ocupada',mower:'Cortacésped',dump:'Descarga',grass:'Césped pendiente'}[point.kind]
+ const {u,v,x,y,left,top}=missionPinLayout(marker,point)
+ const label={start:point.mission==='forage'?'Cuatro alpacas':'La primera siega',busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente'}[point.kind]
  g.save()
- const left=x>265?x-242:x+36,top=y-50
- path(g,[[x,y],[left+106,top+23]],null,'#ffcb49',3,false)
+ path(g,[[u+Math.sign(x-u)*18,v],[x,y],[left+106,top+23]],null,'#ffcb49',3,false)
  g.fillStyle='#101e29f5';g.fillRect(left,top,206,46)
  g.font='26px Cond';g.textAlign='center';g.fillStyle='#ffdc78'
  g.fillText(label,left+103,top+32)
@@ -95,7 +107,7 @@ export function missionPin(g,marker,point){
 export function parkingIcons(g,cars,marker){
  const labels=pins.map(marker)
  for(const c of cars){
-  if(c.driver||c.destroyed||c.mower&&c.owner)continue
+  if(c.driver||c.destroyed||(c.mower||c.mini)&&c.owner)continue
   const [x,y]=marker([c.x,c.z])
   // En la era, apartar el coche del 10 sin colocarlo encima del 19.
   const overlap=labels.find(([u,v])=>Math.hypot(u-x,v-y)<41)
@@ -122,7 +134,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
  // Overlays need the camera of the last painted frame, even when the
  // underlying map is throttled and the player is still turning.
  const view={centre,scale}
- let last=-Infinity,tunnel,previousDrops,previousFree,previousMission
+ let last=-Infinity,tunnel,previousDrops,previousFree,previousMission,previousForage
  return (time,force,drops)=>{
   if(!force&&time-last<=interval)return view
   last=time
@@ -132,8 +144,10 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const free=cars.reduce((mask,c,i)=>c.driver||c.destroyed?mask:mask|(1<<i),0)
   const job=p.missionMarker
   if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
-   job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind)return view
+   job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
+   p.forageMarker?.kind===previousForage)return view
   previousMission=job
+  previousForage=p.forageMarker?.kind
   previousFree=free
   view.x=x;view.z=z;view.yaw=yaw;view.time=time
   tunnel=p.tunnel;previousDrops=drops
@@ -152,21 +166,23 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    g.font='bold 22px Arial';g.fillStyle='#172531';g.textAlign='center';g.fillText(token,X,Y+8)
   }
   for(const c of cars){
-   if(c.driver||c.destroyed||c.mower&&c.owner)continue
+   if(c.driver||c.destroyed||(c.mower||c.mini)&&c.owner)continue
    const u=c.x-x,v=c.z-z,d=u*u+v*v
    if(d<15**2||d>86**2)continue
    const a=Math.cos(yaw),b=Math.sin(yaw)
    vehicleIcon(g,n+scale*(u*a-v*b),n+scale*(u*b+v*a),17)
   }
   g.drawImage(face,0,0)
-  if(job){
-   const u=job.x-x,v=job.z-z,ds=Math.hypot(u,v)
-   const r=Math.min(179,Math.max(46,ds*scale)),angle=Math.atan2(v,u)+yaw
-   if(ds>2)missionIcon(g,n+Math.cos(angle)*r,n+Math.sin(angle)*r,job.kind,22)
-  }
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
+  for(const point of [job,p.forageMarker]){
+   if(!point)continue
+   const u=point.x-x,v=point.z-z,ds=Math.hypot(u,v)
+   // Al bajar a la N-322 el objetivo queda casi al norte de la mini.
+   const r=Math.min(v<0&&Math.abs(u)<ds*.27?126:179,Math.max(46,ds*scale)),angle=Math.atan2(v,u)+yaw
+   if(ds>2)missionIcon(g,n+Math.cos(angle)*r,n+Math.sin(angle)*r,point.kind,22)
+  }
   if(moved||force){
    const label=tunnel?'Calle Mayor':street(x,z),height=Math.round(1000+underfoot(p,x,z))+' m'
    if(name.textContent!==label)name.textContent=label

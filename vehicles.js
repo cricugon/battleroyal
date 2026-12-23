@@ -135,7 +135,7 @@ function limb(base,joint,end,pole,tip){
  }
 }
 
-export function seatDriver(shell,n,cabin,person){
+export function seatDriver(shell,n,cabin,person,joysticks=false){
  const skin=person.children[0],j=person.userData.joints
  const [x,y,z,r,hipY,hipZ,floor,fit,foot=.104,tilt=.34,pedal=.585]=cabin,size=fit*(j.Pelvis.name.startsWith('f_')?1.06:1)
  const rise=Math.sqrt(1-tilt*tilt)
@@ -156,7 +156,7 @@ export function seatDriver(shell,n,cabin,person){
    const leg=limb(j[side+'_Thigh'],j[side+'_Calf'],j[side+'_Foot'],
      new THREE.Vector3(.26*s,1,0),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.27))
    leg(new THREE.Vector3(s*foot,floor+.116-hipY,pedal-s*.024).divideScalar(size))
-   const wrist=new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.51,-s*.3,-s*.14,'YXZ'))
+   const wrist=new THREE.Quaternion().setFromEuler(new THREE.Euler(joysticks?-1.12:-1.51,-s*.3,-s*.14,'YXZ'))
    const arm=limb(j[side+'_UpperArm'],j[side+'_Forearm'],j[side+'_Hand'],
      new THREE.Vector3(.31*s,-1,0),wrist)
    arms.push({s,arm,target:new THREE.Vector3()})
@@ -172,6 +172,10 @@ export function seatDriver(shell,n,cabin,person){
    if(previous!==undefined&&Math.abs(turn-previous)<.005)return
    previous=turn
    for(const {s,arm,target} of arms){
+     if(joysticks){
+       arm(target.set(s*r,y-hipY-.03,z-hipZ-.055-s*turn).divideScalar(size))
+       continue
+     }
      const angle=s*1.23+turn
      // The top of the steering wheel leans towards the windscreen.
      arm(target.set(r*sin(angle),y-hipY+rise*r*cos(angle)-.028,

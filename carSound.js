@@ -100,7 +100,7 @@ function cylinders(ctx){
  return buffer
 }
 
-function engine(ctx,bus,sample,noise,speed,distance){
+function engine(ctx,bus,sample,noise,speed,distance,mini){
  const audio=output(ctx,bus),motor=ctx.createBufferSource(),road=ctx.createBufferSource()
  const tyres=ctx.createGain(),filter=ctx.createBiquadFilter()
  const start=ctx.currentTime
@@ -116,15 +116,17 @@ function engine(ctx,bus,sample,noise,speed,distance){
   const t=ctx.currentTime,dt=Math.max(.025,t-last)
   const load=Math.min(1,Math.max(0,(v-previous)/(dt*4)))
   const doppler=1+Math.min(.075,Math.max(-.075,(range-d)/(dt*343)))
-  const rev=830+v*(v<7.6?356:v<12.5?208:150)+480*load
+  // El diésel gira más despacio y sin cambios de marcha. Las orugas
+  // resuenan a frecuencias más bajas que el roce de los neumáticos.
+  const rev=mini?745+v*173+360*load:830+v*(v<7.6?356:v<12.5?208:150)+480*load
   const ignition=d<5&&v<1?800*Math.max(0,1-(t-start)*1.7):0
   // An uneven idle and brief misfires on a failing motor. Reuse its
   // existing voice so damage never needs another continuous audio loop.
   const wear=Math.max(0,1-integrity/50)
   const miss=wear?wear*(.5+.5*Math.sin(15*t+1.6*Math.sin(5.7*t)))**3:0
   motor.playbackRate.setTargetAtTime((rev+ignition)*doppler*(1-.28*miss)/1440,t,wear?.046:.105)
-  filter.frequency.setTargetAtTime(590+v*62,t,.09)
-  tyres.gain.setTargetAtTime(.016*v,t,.08)
+  filter.frequency.setTargetAtTime(mini?268+v*31:590+v*62,t,.09)
+  tyres.gain.setTargetAtTime((mini?.039:.016)*v,t,.08)
   audio.move((.135+.07*load+.004*v)*level*(1-.64*miss),side)
   last=t;previous=v;range=d
  }
@@ -174,7 +176,7 @@ export function createCarAudio(ctx,buses,white){
     const speed=Math.abs(car.speed)
     if(!engines.has(car.id)){
      sample??=cylinders(ctx)
-     engines.set(car.id,engine(ctx,buses.ambience,sample,white,speed,d))
+     engines.set(car.id,engine(ctx,buses.ambience,sample,white,speed,d,car.mini))
     }
     engines.get(car.id).move(speed,d,own?.76:fade(d,58),pan,car.integrity)
    }

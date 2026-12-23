@@ -25,7 +25,7 @@ function tallGrass(){
  return grass
 }
 
-function beacon(){
+export function beacon(){
  const group=new T.Group()
  const light=new T.CylinderGeometry(1,1,1,64,1,true)
  const colors=[]
@@ -41,16 +41,16 @@ function beacon(){
  const diamond=new T.Mesh(new T.OctahedronGeometry(.27),new T.MeshStandardMaterial({roughness:.5,emissiveIntensity:.65}))
  diamond.scale.y=1.5
  group.add(rim,wall,core)
- return {group,diamond,update(point,kind,now){
+ return {group,diamond,update(point,kind,now,radius){
   const pulse=Math.sin(now*.0038)
-  const color=kind==='dump'?0x62ffdb:kind==='busy'?0xaab5ba:0xffb722
-  const r=kind==='dump'?DUMP_RADIUS:kind==='start'||kind==='busy'?START_RADIUS:1.04
+  const color=kind==='dump'||kind==='load'?0x62ffdb:kind==='busy'?0xaab5ba:0xffb722
+  const r=radius??(kind==='dump'?DUMP_RADIUS:kind==='start'||kind==='busy'?START_RADIUS:1.04)
   group.position.set(point.x,point.y+.074,point.z)
-  group.scale.set(r,kind==='mower'?.55:1.66+.21*pulse,r)
+  group.scale.set(r,kind==='mower'||kind==='mini'?.55:1.66+.21*pulse,r)
   for(const item of group.children)item.material.color.setHex(color)
   wall.material.opacity=.35+.095*pulse
   rim.scale.setScalar(.97+.03*pulse)
-  diamond.position.set(point.x,point.y+(kind==='mower'?2.55:kind==='grass'?.85:2.35)+.12*pulse,point.z)
+  diamond.position.set(point.x,point.y+(kind==='mini'?3.26:kind==='mower'?2.55:kind==='grass'?.85:2.35)+.12*pulse,point.z)
   diamond.rotation.y=now*.00155
   diamond.material.color.setHex(color)
   diamond.material.emissive.setHex(color)

@@ -1,7 +1,7 @@
 import express from 'express'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { ObjectId } from 'mongodb'
-import { mowingBestAt } from './publicRewards.js'
+import { missionBestAt } from './publicRewards.js'
 
 const pageSize = 10
 const newest = { startedAt: -1, id: -1 }
@@ -129,22 +129,28 @@ export async function setupHistory(app, db, auth) {
     const { _id, total, ...summary } = stats[0] || empty
     res.json({ matches: matches.map(currentStatus), page, pageSize, total, summary })
   })
+  const missionKinds = ['mowing', 'forage']
+  const missionProjection = { _id: 0 }
+  for (const kind of missionKinds) {
+    for (const field of ['runs', 'best', 'bestAt', 'receipts.at', 'receipts.reward.elapsed', 'receipts.reward.coins', 'receipts.reward.xp']) {
+      missionProjection['missions.' + kind + '.' + field] = 1
+    }
+  }
   router.get('/missions', async (req, res) => {
     const _id = ObjectId.createFromHexString(res.locals.userId)
-    const user = await db.collection('users').findOne({ _id }, {
-      projection: {
-        _id: 0, 'missions.mowing.runs': 1, 'missions.mowing.best': 1, 'missions.mowing.bestAt': 1,
-        'missions.mowing.receipts.at': 1, 'missions.mowing.receipts.reward.elapsed': 1,
-        'missions.mowing.receipts.reward.coins': 1, 'missions.mowing.receipts.reward.xp': 1
+    const user = await db.collection('users').findOne({ _id }, { projection: missionProjection })
+    const missions = {}
+    for (const kind of missionKinds) {
+      const mission = user?.missions?.[kind]
+      if (!mission && kind !== 'mowing') continue
+      const recent = (mission?.receipts ?? []).slice(-32)
+        .map(({ at, reward: { elapsed, coins, xp } }) => ({ at, elapsed, coins, xp }))
+        .sort((a, b) => b.at - a.at)
+      missions[kind] = {
+        runs: mission?.runs ?? 0, best: mission?.best ?? null, bestAt: missionBestAt(mission), recent
       }
-    })
-    const mowing = user?.missions?.mowing
-    const recent = (mowing?.receipts ?? []).slice(-32)
-      .map(({ at, reward: { elapsed, coins, xp } }) => ({ at, elapsed, coins, xp }))
-      .sort((a, b) => b.at - a.at)
-    res.json({ missions: { mowing: {
-      runs: mowing?.runs ?? 0, best: mowing?.best ?? null, bestAt: mowingBestAt(mowing), recent
-    } } })
+    }
+    res.json({ missions })
   })
   router.get('/:id', async (req, res) => {
     const row = await history.findOne({ id: req.params.id, userId: res.locals.userId }, {

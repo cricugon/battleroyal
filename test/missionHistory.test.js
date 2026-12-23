@@ -57,6 +57,33 @@ test('El historial de misiones solo muestra las propias, sin claves ni recibos',
   } } })
 })
 
+test('El forraje paga una vez por recibo, 80 XP en la primera y conserva su propio récord y fechas', options, async t => {
+  const { register, history, users, mowing, forage } = await setup(t)
+  const a = await register('Cuadras')
+  const _id = ObjectId.createFromHexString(a.id)
+  const before = await users.findOne({ _id })
+  const token = randomUUID()
+  const paid = await Promise.all([
+    forage(a.id, date, token, 180000),
+    forage(a.id, date, token, 180000),
+    mowing(a.id, date, randomUUID(), 120000)
+  ])
+  assert.deepEqual(paid.map(p => p.amount).sort((a, b) => a - b), [0, 6, 10])
+  const again = await forage(a.id, date + 600000, randomUUID(), 150000)
+  assert.equal(again.amount, 10)
+  const after = await users.findOne({ _id })
+  assert.equal(after.coins, (before.coins ?? 0) + 26)
+  assert.equal(after.xp, (before.xp ?? 0) + 160)
+  const { missions } = await history(a)
+  assert.equal(missions.mowing.runs, 1)
+  assert.deepEqual(missions.forage, {
+    runs: 2, best: 150000, bestAt: date + 600000, recent: [
+      { at: date + 600000, elapsed: 150000, coins: 10, xp: 0 },
+      { at: date, elapsed: 180000, coins: 10, xp: 80 }
+    ]
+  })
+})
+
 test('Al recortar las 32 últimas misiones conserva la fecha del récord antiguo y los totales', options, async t => {
   const { register, history, users, mowing } = await setup(t)
   const a = await register('Huertas')

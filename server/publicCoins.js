@@ -26,15 +26,16 @@ export class PublicCoins{
   const p=this.hidden.collect(active,now)
   if(p)this.credit(p,'secret',token=>this.store.secret(p.id,now,token))
  }
- mowing(p,elapsed){
+ mission(p,elapsed,kind){
   const now=this.match.now
-  this.credit(p,'mission',token=>this.store.mowing(p.id,now,token,elapsed),reward=>{
+  this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed),reward=>{
    const current=this.match.players.get(p.id)
    if(current&&reward&&current.level!==reward.level){
     current.level=reward.level
     this.match.rosterVersion++
    }
-   this.match.tell(p.id,'missionResult',reward??{error:true,coins:0,xp:0,elapsed})
+   const result=reward??{error:true,coins:0,xp:0,elapsed}
+   this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})
   })
  }
  // Una cola por cuenta mantiene el orden incluso al salir y volver. La

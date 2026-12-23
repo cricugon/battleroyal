@@ -15,7 +15,7 @@ import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
-import {MowingMission} from './mowing.js'
+import {VehicleMission,mowing,forage} from './missions.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
@@ -66,7 +66,8 @@ export class Match{
   this.players=new Map();this.loot=new Map();this.serial=0;this.version=0;this.spawns=[]
   this.rosterVersion=0
   this.cars=createCars()
-  this.mowing=new MowingMission(this)
+  this.mowing=new VehicleMission(this,mowing)
+  this.forage=new VehicleMission(this,forage)
   this.carAt=(x,z)=>carBlocks(this.cars,x,z)
   this.traffic=crowd?createCrowd(this.cars):null
   const streetsList=streets()
@@ -168,6 +169,10 @@ export class Match{
    this.version++
   }
  }
+ missionFor(p){
+  if(this.mowing.owner===p)return this.mowing
+  if(this.forage.owner===p)return this.forage
+ }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
   const secret=this.publicCoins?.hidden.current
@@ -179,7 +184,7 @@ export class Match{
   const open=candidates.length?candidates:this.spawns.filter(available)
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
   this.startLife(p,start)
-  if(p.retryMowing)this.mowing.restart(p)
+  if(p.retryMission)this[p.retryMission.kind].restart(p,p.retryMission.started)
   if(p.killedByEchato){
    p.echatoIgnoreUntil=this.now+botTruce
    p.killedByEchato=false
@@ -260,16 +265,16 @@ export class Match{
  }
  disconnect(p){
   if(p.connected&&this.players.has(p.id))this.rosterVersion++
-  this.mowing.release(p)
-  delete p.retryMowing
+  this.missionFor(p)?.release(p)
+  delete p.retryMission
   if(p.vehicle)this.park(p,true)
   p.connected=false;p.leftAt=this.now;p.input=still()
   if(p.team)this.refreshCoins()
  }
  leave(p,voluntary=false){
   if(!this.players.has(p.id))return
-  this.mowing.release(p)
-  delete p.retryMowing
+  this.missionFor(p)?.release(p)
+  delete p.retryMission
   if(p.vehicle)this.park(p,true)
   this.history?.leave(p,this.now)
   if(voluntary&&!p.team&&p.dead){p.quit=true;return}
@@ -296,7 +301,8 @@ export class Match{
  notice(p,text){this.tell(p.id,'notice',text)}
  carState(car){
   const {id,x,y,z,yaw}=car
-  return {id,x,y,z,yaw,...carCondition(car),...(car.mower&&{mower:true,owner:car.owner,fill:car.fill,seed:0})}
+  return {id,x,y,z,yaw,...carCondition(car),
+   ...((car.mower||car.mini)&&{[car.mini?'mini':'mower']:true,owner:car.owner,fill:car.fill,seed:0})}
  }
  occupants(){
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
@@ -333,7 +339,17 @@ export class Match{
  }
  enter(p,id){
   const c=nearCar(this.cars,p)
-  if(!c||c.id!==id)return this.notice(p,'Acércate a un coche libre')
+  if(!c||c.id!==id){
+   const mini=this.cars.find(car=>car.mini&&car.id===id)
+   if(mini?.owner!=null&&mini.owner!==p.id&&!mini.destroyed&&distance(p,mini)<3.7)
+    return this.notice(p,'Mini reservada hasta que suba el participante')
+   return this.notice(p,mini?'Acércate a la mini cuando esté libre':'Acércate a un coche libre')
+  }
+  if(c.mini&&c.owner!=null){
+   if(c.owner!==p.id)return
+   c.owner=null
+   this.emit('parked',this.carState(c))
+  }
   resetStance(p)
   delete c.returnAt
   c.driver=p.id;p.vehicle=c;p.reloadAt=0;p.input=still()
@@ -342,12 +358,12 @@ export class Match{
  park(p,force=false){
   const c=p.vehicle
   if(!c)return
-  if(!force&&Math.abs(c.speed)>1)return this.notice(p,'Frena para bajar del coche')
+  if(!force&&Math.abs(c.speed)>1)return this.notice(p,c.mini?'Frena para bajar de la mini':'Frena para bajar del coche')
   const to=this.safeDoor(c,force)
-  if(!to)return this.notice(p,'No hay sitio para bajar · Mueve el coche')
+  if(!to)return this.notice(p,c.mini?'No hay sitio para bajar · Mueve la mini':'No hay sitio para bajar · Mueve el coche')
   c.speed=c.steer=0;c.driver=null
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(!p.team&&!c.destroyed&&!c.mower)c.returnAt=this.now+abandonedCarMs
+  if(!p.team&&!c.destroyed&&!c.mower&&!c.mini)c.returnAt=this.now+abandonedCarMs
   Object.assign(p,{...to,vehicle:null,pitch:-.08,input:still()})
   // Idle cars cost no bandwidth between parking events. A reconnect
   // always gets the complete set from the room's welcome packet.
@@ -419,13 +435,16 @@ export class Match{
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault)return
   if(p.cinematic){
-   if(v.type==='missionSkip'&&!p.team)this.mowing.skip(p)
+   if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
   }
   if(!p.team){
    if(v.type==='missionStart')return this.mowing.start(p)
    if(v.type==='missionUnload')return this.mowing.unload(p)
-   if(v.type==='missionCancel')return this.mowing.release(p)
+   if(v.type==='forageStart')return this.forage.start(p)
+   if(v.type==='forageLoad')return this.forage.load(p)
+   if(v.type==='forageUnload')return this.forage.unload(p)
+   if(v.type==='missionCancel')return this.missionFor(p)?.release(p)
   }
   if(p.vehicle){
    if(v.type==='exit')this.park(p)
@@ -528,7 +547,7 @@ export class Match{
   if(p.dead||p.cinematic)return false
   p.hp=0
   if(p.vehicle)this.park(p,true)
-  this.mowing.release(p,true)
+  this.missionFor(p)?.release(p,true)
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
   p.dead=true;p.fallHit=fallHit;p.respawnAt=this.now+(p.bot?botRespawn:RESPAWN);p.deaths++
@@ -637,7 +656,7 @@ export class Match{
   this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),weapon:w.id,...(recoil&&{recoil}),...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  carUpdateDue(now){
-  return this.cars.some(c=>c.mower?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.returnAt<=now)
+  return this.cars.some(c=>c.mower||c.mini?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.returnAt<=now)
  }
  step(dt,now){
   this.now=now
@@ -692,6 +711,7 @@ export class Match{
    if(p.connected&&!p.bot)active.push(p)
   }
   this.mowing.step(dt)
+  this.forage.step(dt)
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
   this.streaks?.step(this,dt)
   if(this.coins){
@@ -712,7 +732,7 @@ export class Match{
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
-   ...(p.vehicle?.mower&&{fill:p.vehicle.fill}),
+   ...((p.vehicle?.mower||p.vehicle?.mini)&&{fill:p.vehicle.fill}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
     integrity:carCondition(p.vehicle).integrity}),
    ...(p.deck!=null&&{deck:p.deck}),
@@ -751,6 +771,7 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
+   ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
    ...(p.wreck&&{wreck:p.wreck}),
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
    ...(p.wallet!=null&&{wallet:p.wallet,dailyStreak:p.dailyStreak}),

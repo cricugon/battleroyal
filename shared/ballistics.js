@@ -196,6 +196,15 @@ function hitCar(o,d,c,limit){
   box(.55,.28,.8,.39)
   box(.33,.22,.38,.76,.67)
   box(.49,.29,.26,.68,-.96)
+ }else if(c.mini){
+  // Orugas, bloque motor, techo de seguridad y pala. Los laterales de
+  // la cabina están abiertos y las alpacas suben al recoger el forraje.
+  box(.77,.31,1.08,.35,-.21)
+  box(.64,.27,.68,.86,-.26)
+  box(.68,.4,.36,.91,-1.07)
+  box(.57,.065,.63,2.18,-.21)
+  box(.8,.275,.35,c.fill?1.09:.43,c.fill?1.42:1.23)
+  if(c.fill)box(.72,.34,.25,1.29,1.46)
  }else{
   box(.92,.43,2.1,.54);box(.78,.055,1.08,1.48)
  }
@@ -207,6 +216,7 @@ const cabinZ=[-.26,-.33,-.49,-.29],cabinY=[1.18,1.17,1.08,1.23]
 function driverSeat(c){
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),type=c.seed%4,z=cabinZ[type]
  if(c.mower)return {x:c.x-.34*s,y:c.y+1.57,z:c.z-.34*v}
+ if(c.mini)return {x:c.x-.44*s,y:c.y+1.84,z:c.z-.44*v}
  return {x:c.x+.35*v+z*s,y:c.y+cabinY[type],z:c.z+z*v-.35*s}
 }
 

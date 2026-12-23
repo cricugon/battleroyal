@@ -1,4 +1,4 @@
-import {readSoloMowing} from './solo/missionStats.js'
+import {readSoloMowing,readSoloForage} from './solo/missionStats.js'
 import {coinIcon} from './online/coinIcon.js'
 
 const pitch=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
@@ -30,10 +30,36 @@ const pitch=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
   </g>`).join('')}
  </g>
 </svg>`
+const mini=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <circle fill="#ffe696" cx="230" cy="50" r="33"/>
+ <path d="M0 81 57 53l41 3 33-15 80 28 37-6 52 12v77H0" fill="#906432"/>
+ <path d="M0 96q176-27 300-2v58H0Z" fill="#cc8a36"/>
+ <path d="M151 99 0 123m153-23L33 152m144-51 64 51m-43-55 102 26" stroke="#f8c454" stroke-width="7"/>
+ <ellipse cx="176" cy="126" rx="112" ry="9" fill="#673f23"/>
+ <g stroke="#172531" stroke-width="4" stroke-linejoin="round">
+  <rect x="83" y="94" width="115" height="32" rx="16" fill="#495560"/>
+  <g fill="#fcb12a"><circle cx="102" cy="110" r="10"/><circle cx="178" cy="110" r="10"/>
+   <circle cx="128" cy="110" r="8"/><circle cx="152" cy="110" r="8"/></g>
+  <path d="M79 69h28l6-43h54l17 49-7 22H78Z" fill="#ffb517"/>
+  <path d="M122 33h34l13 39h-47Z" fill="#76bacc"/>
+  <path d="m130 34 25 36m-10-37 16 24" stroke="#c1eef0"/>
+  <path d="M104 21h70v9h-70zm-26 57h22m-22 8h22" fill="#354553"/>
+  <path d="m105 65 9-9 109 40-3 15-109-33Z" fill="#f79814"/>
+  <path d="M167 83h-49v8h50" fill="#e1edef"/>
+  <circle cx="115" cy="67" r="6" fill="#fddd88"/>
+  <path d="m211 108 11-27 35 9-7 26Z" fill="#edb442"/>
+  <path d="m230 83-6 26m24-22-6 25" stroke="#94652c"/>
+  <path d="m202 90 14 4 8 15 45 9-3 6h-46l-17-10Z" fill="#505d62"/>
+ </g>
+</svg>`
 const catalog=[{
  id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
  hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
  prize:'Gana 6 monedas cada vez y 80 XP la primera vez.'
+},{
+ id:'forage',name:'Cuatro alpacas',place:'Cuadras de caballos',art:mini,local:readSoloForage,
+ hint:'Busca al Caballista en la puerta de las cuadras (21). Tienes 10 minutos para recoger la mini en el Calvario y traer la paja de la era frente a Bar Nuevo.',
+ prize:'Gana 10 monedas cada vez y 80 XP la primera vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})

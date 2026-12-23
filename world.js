@@ -20,6 +20,7 @@ import {arbolesSalida,chaletBolea} from './shared/boleaSalida.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
 import {cruz,era,esquina,solarFragua} from './shared/calvario.js'
+import {LOAD as eraBar} from './shared/forage.js'
 import {naveGround} from './shared/naveCalvario.js'
 import {nearSite,siteBlocked} from './shared/obra.js'
 import * as T from 'three';
@@ -207,7 +208,8 @@ export function street(x,z){
   if(d<9&&road===roads[37])return 'Camino alto · La Bolea'
   if(d<9&&road===roads[68])return 'Calle Mayor'
  }
- if(dist(x,z,cruz.x,cruz.z)<10&&inside(x,z,era))return 'Cruz del Calvario'
+ if(inside(x,z,era))return dist(x,z,cruz.x,cruz.z)<10?'Cruz del Calvario':'Era del Calvario'
+ if(dist(x,z,eraBar.x,eraBar.z)<12)return 'Era frente a Bar Nuevo'
  if(inChurchGarden(x,z))return 'Jardines de la iglesia'
  if(pip(x,z,1,squares[0].pts))return squares[0].name
  if(x< -106&&x> -182&&z< -969&&z> -1000&&inside(x,z,apron))return 'Recinto ferial'

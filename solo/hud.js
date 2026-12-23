@@ -1,8 +1,9 @@
 import {places,dist} from '../world.js'
 import {mapCenter,mapViewport} from '../mapViewport.js'
 import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
-import {arrow,createMiniMap,parkingIcons,missionPin} from '../miniMap.js'
+import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../miniMap.js'
 import {START} from '../shared/mowing.js'
+import {START as STABLES} from '../shared/forage.js'
 import {ITEMS,rate} from '../shared/catalog.js'
 import {itemIcon,attackControls,reachText} from '../online/bag.js'
 export const by=id=>document.getElementById(id)
@@ -26,14 +27,19 @@ export function attachHUD(player,jump,cars,guns,select){
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
- const start=document.createElement('button')
- start.innerHTML='<i>M</i>La primera siega<span></span>'
- start.onclick=()=>jump(-1,START.x,START.z)
- d.append(start)
+ const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES]].map(([key,title,point])=>{
+  const btn=document.createElement('button')
+  btn.innerHTML='<i>M</i>'+title+'<span></span>'
+  btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)
+  d.append(btn)
+  return {key,btn,point}
+ })
  large.addEventListener('click',e=>{
  const [x,z]=click(e)
- const [a,b]=marker([START.x,START.z])
- if(player.missionMarker?.kind==='start'&&(dist(x,z,a,b)<22||x>=a-242&&x<a-36&&z>=b-50&&z<=b-4))return start.click()
+ for(const {key,btn} of jobs)if(player[key]?.kind==='start'){
+  const {x:a,y:b,left,top}=missionPinLayout(marker,player[key])
+  if(dist(x,z,a,b)<22||x>=left&&x<=left+206&&z>=top&&z<=top+46)return btn.click()
+ }
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  if(n!==-1)jump(n)
  else jump(-1,...worldPoint(x,z))
@@ -54,9 +60,11 @@ export function attachHUD(player,jump,cars,guns,select){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  parkingIcons(g,cars,marker)
- start.hidden=player.missionMarker?.kind!=='start'
- start.lastChild.textContent=Math.round(dist(START.x,START.z,player.x,player.z))+' m'
- missionPin(g,marker,player.missionMarker)
+ for(const {key,btn,point} of jobs){
+  btn.hidden=player[key]?.kind!=='start'
+  btn.lastChild.textContent=Math.round(dist(point.x,point.z,player.x,player.z))+' m'
+  missionPin(g,marker,player[key])
+ }
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  }
  const miniMap=createMiniMap(player,82,null,cars)

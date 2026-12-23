@@ -420,7 +420,23 @@ function headwear(grid,{hat,body},lite){
    }
   }
  }
- if(hat===1){
+ if(hat==='caballista'){
+  const white=new T.Color('#ffffff'),edge=new T.Color('#bda47d')
+  const crown=[[108,78,95,28],[108,94,119,28],[134,96,120,15],[171,88,111,8],[198,70,89],[216,43,59],[225,1,1]]
+  grid(48,crown.length-1,(u,v,i,j)=>{
+   const [y,rx,rz,rise=0]=crown[j],a=TAU*u
+   return [point(rx*sin(a),y+cos(a)*rise,16+rz*cos(a)),white,
+    .87+.15*v-.26*cos(3*a)**18,20*u,.028*(y+cos(a)*rise)]
+  })
+  rings(dark,[[221,9,10],[227,8,9],[230,1,1]],null,12)
+  // Visera curvada con ribete claro y envés oscuro.
+  for(const [color,depth,down] of [[dark,83,14],[edge,83,11],[white,81,9]]){
+   grid(cols,6,(u,v)=>{
+    const a=PI*(u-.5),x=87*sin(a),z=65+cos(a)*(43+depth*v)
+    return [point(x,141-27*sin(a)**2-down*v,z),color,.74+.33*v,.031*x,.031*z]
+   })
+  }
+ }else if(hat===1){
   const red=new T.Color('#ad2131')
   rings(red,[[108,78,95,28],[108,94,119,28],[134,96,120,15],[171,88,111,8],[198,70,89],[216,43,59],[225,1,1]],
    (p,t)=>.93-.16*cos(6*t)**18)
@@ -465,6 +481,20 @@ function headwear(grid,{hat,body},lite){
  }
 }
 
+function riderCap(){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=64
+ const c=canvas.getContext('2d')
+ c.fillStyle='#858672';c.fillRect(0,0,64,64)
+ for(const [color,x,w] of [['#10222dcc',5,17],['#264347a8',31,7],['#d9b469aa',50,3],['#e1ddc2dd',42,2]]){
+  c.fillStyle=color;c.fillRect(x,0,w,64);c.fillRect(0,x,64,w)
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ return new T.MeshStandardMaterial({map,vertexColors:true,roughness:.85,side:T.DoubleSide})
+}
+
 export function wearHair(person,avatar){
  const head=person.userData.joints.Head
  const lite=person.children[0].material.map.image.width<1024
@@ -475,7 +505,7 @@ export function wearHair(person,avatar){
  else cropMaterial??=new T.MeshStandardMaterial({map:fibres(true),vertexColors:true,roughness:.89,side:T.DoubleSide})
  const hair=new T.Mesh(style(cut,lite),cut.hair?hairMaterial:cropMaterial)
  head.add(hair)
- let accessories
+ let accessories,cap
  if(avatar.glasses||avatar.hat){
   const cloth=avatar.hat&&avatar.hat!==4
   if(cloth)fabricMaterial??=new T.MeshStandardMaterial({vertexColors:true,roughness:.76,side:T.DoubleSide})
@@ -483,11 +513,13 @@ export function wearHair(person,avatar){
   const {grid,geometry}=surface()
   if(avatar.glasses)glasses(grid,avatar,lite)
   if(avatar.hat)headwear(grid,avatar,lite)
-  accessories=new T.Mesh(geometry(),cloth?fabricMaterial:framesMaterial)
+  if(avatar.hat==='caballista')cap=riderCap()
+  accessories=new T.Mesh(geometry(),cap??(cloth?fabricMaterial:framesMaterial))
   head.add(accessories)
  }
  return ()=>{
   head.remove(hair);hair.geometry.dispose()
   if(accessories){head.remove(accessories);accessories.geometry.dispose()}
+  if(cap){cap.map.dispose();cap.dispose()}
  }
 }

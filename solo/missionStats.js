@@ -1,13 +1,12 @@
 // El registro local de Individual es independiente de las victorias de la sala.
 // Conservamos también los tiempos de invitados anteriores a este cambio.
 const session=new Map()
-const keyFor=account=>account?'robledo-royale-solo-mowing-'+account:'robledo-royale-guest-mowing'
+const keyFor=(kind,account)=>account?'robledo-royale-solo-'+kind+'-'+account:'robledo-royale-guest-'+kind
 const validTime=n=>Number.isSafeInteger(n)&&n>0
 const validDate=n=>validTime(n)&&n<=8640000000000000
 const limit=32
 
-export function readSoloMowing(account){
- const key=keyFor(account)
+function read(key){
  let data=session.get(key)
  if(!data)try{data=JSON.parse(localStorage.getItem(key))}catch{}
  const runs=validTime(data?.runs)?data.runs:0
@@ -18,8 +17,8 @@ export function readSoloMowing(account){
  return {runs,best,bestAt,recent}
 }
 
-export function recordSoloMowing(account,elapsed,at=Date.now()){
- const key=keyFor(account),previous=readSoloMowing(account)
+function record(key,elapsed,at=Date.now()){
+ const previous=read(key)
  const runs=previous.runs+1,record=!previous.best||elapsed<previous.best
  const best=record?elapsed:previous.best,bestAt=record?at:previous.bestAt
  const recent=[{at,elapsed},...previous.recent.slice(0,limit-1)]
@@ -27,3 +26,8 @@ export function recordSoloMowing(account,elapsed,at=Date.now()){
  try{localStorage.setItem(key,JSON.stringify(data));session.delete(key)}catch{session.set(key,data)}
  return {individual:true,first:runs===1,runs,best,elapsed}
 }
+
+export const readSoloMowing=account=>read(keyFor('mowing',account))
+export const readSoloForage=account=>read(keyFor('forage',account))
+export const recordSoloMowing=(account,elapsed,at)=>record(keyFor('mowing',account),elapsed,at)
+export const recordSoloForage=(account,elapsed,at)=>({kind:'forage',...record(keyFor('forage',account),elapsed,at)})

@@ -5,7 +5,7 @@ import {fieldColors,paintEchato} from './echatoOutfit.js'
 // Garment prints are projected in the bind pose, before the skeleton moves.
 // Each design is shared by both bodies. Front, back and sleeves occupy
 // separate columns so a number never runs across the arms or reads backwards.
-const cloths=new Map(),cuts=new WeakMap(),echatoCuts=new WeakMap()
+const cloths=new Map(),cuts=new WeakMap(),echatoCuts=new WeakMap(),riderCuts=new WeakMap()
 const designs=[
  ['#974034','#294666','#dac398'],['#1f5346','#18362f','#e6bc51'],
  ['#ff641c','#313d52','#fff13f'],['#727248','#666340','#c6bd83'],
@@ -18,8 +18,9 @@ const designs=[
 ]
 // Estampados propios de los habitantes del pueblo, fuera del catálogo.
 const groundskeeper=['#573a32','#38403e','#ecdab0']
+const rider=['#f1f1ec','#202945','#a56d46']
 function colors(outfit){
- return outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:designs[outfit]
+ return outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:designs[outfit]
 }
 export function sleeveColors(outfit){
  const [shirt,,trim,sleeve=shirt]=colors(outfit)
@@ -98,6 +99,39 @@ function print(outfit,lite){
  }
  if(outfit==='echato'){
   paintEchato({rect,line,path,pocket,snap})
+ }else if(outfit==='caballista'){
+  // Cuadros de dos azules con una raya tostada. La manga tiene otra escala.
+  function plaid(x,y,w,h,dx,dy){
+   c.save()
+   c.beginPath();c.rect(x,y,w,h);c.clip()
+   for(const [color,f,size] of [['#2758a5a8',0,.23],['#75a7e38a',.49,.22],['#87503259',.72,.095]]){
+    for(let i=0;i<w;i+=dx)rect(x+i+f*dx,y,dx*size,h,color)
+    for(let i=0;i<h;i+=dy)rect(x,y+i+f*dy,w,dy*size,color)
+   }
+   c.restore()
+  }
+  plaid(0,0,896,620,48,53)
+  plaid(896,0,128,375,18,40)
+  rect(896,315,128,6,'#001c4666')
+  rect(896,324,128,46,'#fff5')
+  rect(896,370,128,5,'#001c46a8')
+  rect(896,375,128,649,'#c38b6d')
+  rect(896,375,128,9,'#522b2244')
+  rect(208,0,32,590,'#fff2')
+  for(const x of [208,238])rect(x,0,2,590,'#16284f99')
+  for(let y=149;y<589;y+=82){
+   for(const [r,color] of [[7,'#18325799'],[5,'#fffcee'],[1.9,'#47516c']]){
+    c.beginPath();c.arc(224,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()
+   }
+  }
+  line(259,199,103,103,'#193255a0')
+  rect(259,199,103,12,'#f3f5ff66')
+  rect(0,582,896,56,'#59301e')
+  for(const y of [587,631])rect(0,y,896,2,accent)
+  for(const x of [128,316,551,766])rect(x,581,17,60,trousers)
+  line(192,591,60,37,'#d8d1b8',6)
+  rect(228,608,31,5,'#e1d4b8')
+  for(const x of [66,263,522,703])line(x,645,118,78,'#b0927155')
  }else if(outfit==='alguacil'){
   // Camiseta de la cuadrilla municipal con una encina serigrafiada.
   for(const x of [224,672]){
@@ -375,9 +409,9 @@ function panels(g,female){
 
 // The supplied models have different UV islands for sleeves, hands and
 // footwear. Keep all original skinning, normal maps and facial blend weights.
-function cut(mesh,female,echato){
+function cut(mesh,female,echato,caballista){
  const source=mesh.geometry
- const cache=echato?echatoCuts:cuts
+ const cache=echato?echatoCuts:caballista?riderCuts:cuts
  if(cache.has(source))return cache.get(source)
  const g=source.clone(),{position,uv}=g.attributes
  const panel=panels(g,female)
@@ -388,14 +422,14 @@ function cut(mesh,female,echato){
   const x=(position.getX(i)*base[0]+base[12])*1000
   const y=(position.getY(i)*base[5]+base[13])*1000+(female?919:895)
   const z=(position.getZ(i)*base[10]+base[14])*1000
-  if(echato&&panel(i)!=='arm'){
+  if((echato||caballista)&&panel(i)!=='arm'){
    // Round the waist in the bind pose. Fade before the sleeves and
    // follow the original bone weights through aiming and crouching.
    const smooth=T.MathUtils.smoothstep
    const waist=(1-smooth(Math.abs(y-1090),28,370))*(1-smooth(Math.abs(x),169,205))
    const chin=(1-smooth(Math.abs(y-1604),10,68))*smooth(z,12,70)
-   position.setX(i,position.getX(i)+x*(.31*waist+.115*chin)/(base[0]*1000))
-   position.setZ(i,position.getZ(i)+waist*(160*smooth(z,-52,128)-14)/(base[10]*1000))
+   position.setX(i,position.getX(i)+x*((caballista?.22:.31)*waist+(caballista?.125:.115)*chin)/(base[0]*1000))
+   position.setZ(i,position.getZ(i)+waist*((caballista?103:160)*smooth(z,-52,128)-14)/(base[10]*1000))
   }
   if(u>1024){
    // The original ponytail also occupies part of the face tile. Drop
@@ -408,7 +442,7 @@ function cut(mesh,female,echato){
   const side=Math.abs(u-512)
   const hand=female?side>335&&v<249&&y>600:side>278&&v>853&&y>600
   if(hand){fabric.push(0,0,0,-1);continue}
-  if(echato&&side>155&&side<255&&y>1440){
+  if((echato||caballista)&&side>155&&side<255&&y>1440){
    // The separate, folded collar must sample the flannel, not the chest.
    fabric.push(224+Math.sign(x)*90,y-1440,1,5.4)
    continue
@@ -416,8 +450,8 @@ function cut(mesh,female,echato){
   if(panel(i)==='lining'){fabric.push(x,y-1521,z+25,-1);continue}
   const pants=female?side>196&&v>549&&v<899:side>220&&v<450
   const arm=panel(i)==='arm'
-  if(echato&&arm&&y<1160){
-   // Taper the original cuffs to the wrists under the torn sleeves.
+  if((echato||caballista)&&arm&&y<1160){
+   // Taper the original cuffs to the wrists under the short sleeves.
    const taper=.32*(1-T.MathUtils.smoothstep(y,860,1160))
    const cx=Math.sign(x)*(266-(y-860)*.13),cz=22-(y-860)*.25
    position.setX(i,position.getX(i)+(cx-x)*taper/(base[0]*1000))
@@ -473,6 +507,9 @@ function tailor(shader,uniforms){
    #ifdef ECHATO
    if(x<445.0 && vCut.y<617.)contrast*=smoothstep(42.,105.,abs(vCut.x));
    if(x>895.0 && vCut.y>340.)contrast*=.25;
+   #endif
+   #ifdef CABALLISTA
+   if(x>895.0 && vCut.y>375.)contrast*=.26;
    #endif
    diffuseColor.rgb=cloth*clamp(1.+contrast*(tone-1.),.44,1.58);
   }else if(vCut.w < -1.5){
@@ -543,9 +580,24 @@ function tailor(shader,uniforms){
     hairline*=1.-smoothstep(66.,76.,abs(vCut.x))*(1.-high);
     float mask=hairline*(1.-smoothstep(.07,.31,original.r));
     diffuseColor.rgb=mix(diffuseColor.rgb,roots*(.42+original.r*6.),mask);
+    #ifdef CABALLISTA
+    // Mejillas sonrosadas y cejas anchas bajo la visera.
+    float x=abs(vCut.x),y=vCut.y;
+    float cheek=length(vec2(x-43.,y-64.));
+    diffuseColor.rgb*=mix(vec3(.94,.89,1.),vec3(1.04,.71,.83),1.-smoothstep(4.,32.,cheek));
+    float arch=y-106.-.17*x+.009*pow(max(0.,x-30.),2.);
+    float brow=(1.-smoothstep(2.,6.+fwidth(arch),abs(arch)))*smoothstep(6.,14.,x)*(1.-smoothstep(42.,59.,x));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.031,.017,.013),.79*brow*smoothstep(78.,99.,vCut.z));
+    #endif
    }
    #endif
   }
+  #ifdef CABALLISTA
+  else if(vCut.y>75.){
+   // El iris comparte el atlas con la boca. Se conserva el brillo del ojo.
+   diffuseColor.rgb*=mix(vec3(.74,.48,.29),vec3(1.),smoothstep(.2,.48,diffuseColor.r));
+  }
+  #endif
  `)
 }
 
@@ -554,6 +606,7 @@ export function dress(person,avatar){
  const {outfit,body,skin,hairColor}=avatar
  const echato=outfit==='echato'
  const keeper=outfit==='alguacil'
+ const caballista=outfit==='caballista'
  const lite=base.map.image.width<1024,key=outfit+(lite?designs.length:0)
  if(!cloths.has(key))cloths.set(key,{texture:print(outfit,lite),count:0})
  const cloth=cloths.get(key)
@@ -563,14 +616,15 @@ export function dress(person,avatar){
  const under=['#d0cfc4','#163029','#273947','#3c402e','#222734','#112746','#8e1826','#295478']
  const uniforms={
   uniformMap:{value:cloth.texture},complexion:{value:scale},roots:{value:new T.Color(hairColors[hairColor])},
-  kit:{value:echato||keeper?0:outfit},lining:{value:new T.Color(echato?'#c58863':keeper?groundskeeper[0]:under[outfit]??designs[outfit][1])}
+  kit:{value:echato||keeper||caballista?0:outfit},lining:{value:new T.Color(echato||caballista?'#c58863':keeper?groundskeeper[0]:under[outfit]??designs[outfit][1])}
  }
  const material=base.clone()
  if(echato)material.defines={...material.defines,ECHATO:1}
  if(keeper)material.defines={...material.defines,ALGUACIL:1}
+ if(caballista)material.defines={...material.defines,CABALLISTA:1}
  material.onBeforeCompile=shader=>tailor(shader,uniforms)
  material.customProgramCacheKey=()=>'robledoTailor'
- mesh.geometry=cut(mesh,body===1,echato)
+ mesh.geometry=cut(mesh,body===1,echato,caballista)
  mesh.material=material
  let disposed=false
  return ()=>{

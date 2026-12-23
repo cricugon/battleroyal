@@ -78,6 +78,8 @@ export async function game(socket,duel,accountId){
   if(me.vehicle)return dispatch({type:'exit'})
   const c=nearCar(fleet.cars,p)
   if(c)dispatch({type:'enter',id:c.id})
+  else if(fleet.cars.some(q=>q.mini&&q.owner!=null&&q.owner!==p.id&&!q.destroyed&&distance(p,q)<3.7))
+   message('Mini reservada hasta que suba quien hace la misión')
   else message('Acércate a un coche aparcado')
  }
  function moveAction(type){
@@ -807,8 +809,8 @@ export async function game(socket,duel,accountId){
  }
  function render(dt,force=false){
   p.zoom=zoom()
-  const mower=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
-  const shot=job?.paint(p,me.mission,mower,me.missionBusy,mode==='play'&&!me.dead,clock.now())
+  const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
+  const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy)
   traffic?.update(dt,p);entities.update(dt,p,!!shot);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot)
   dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted)

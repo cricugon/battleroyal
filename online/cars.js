@@ -46,7 +46,7 @@ export function onlineCars(){
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
-  else if(data.mower&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
+  else if((data.mower||data.mini)&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
   else parked=parked.map(c=>c.id===data.id?data:c)
  }
  function sync(players,me,stops=parked,replay=false){
@@ -58,12 +58,13 @@ export function onlineCars(){
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]
-    if(c.driver||c.mower||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
+    if(c.driver||c.mower||c.mini||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
      Object.assign(c,stop,{driver:null,speed:0,steer:0})
     continue
    }
    c.integrity=q.integrity??100
-   if(c.mower)c.fill=q.fill??0
+   if(c.mower||c.mini)c.fill=q.fill??0
+   if(c.mini)c.owner=null
    c.destroyed=false
    if(replay||c.driver!==q.id||Math.hypot(c.x-q.x,c.z-q.z)>3){
     Object.assign(c,{x:q.x,y:q.y,z:q.z,yaw:q.yaw+Math.PI,speed:q.speed,steer:q.steer,driver:q.id})
