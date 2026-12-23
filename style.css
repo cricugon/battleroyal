@@ -62,6 +62,10 @@ kbd{font:inherit;display:inline-flex;align-items:center;justify-content:center;p
 #number b{font:normal 3.53em/.97 Heavy;font-variant-numeric:tabular-nums}
 #number span{color:var(--accent);font:normal 1.75em Cond}
 #number strong{font:700 2.18em/1 Arial}
+#hud #gun.melee #number :is(span,strong),#gun.melee #bars{display:none}
+#hud #gun.melee #number b{font:1.55em/1 Cond;white-space:nowrap}
+#hud #gun.melee #number svg{width:2.55em;height:2.45em;transform:none}
+#pad #trigger svg{width:55%;height:55%}
 #bars{height:.47em;display:flex;gap:.22em;margin-top:.62em;transform:skewX(-11deg)}
 #bars i{background:var(--accent);border-radius:1px;flex:1}
 #bars i.spent{background:#fff5}

@@ -67,7 +67,7 @@ export function attachHUD(player,cars=[]){
  }
  const miniMap=createMiniMap(player,102,BOUNDS,cars)
  let lastYaw
- return {showMap,radar,mapSignals,selectTarget(fn){pick=fn},setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon')},
+ return {showMap,radar,mapSignals,selectTarget(fn){pick=fn},setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon'||q.item==='knife')},
  paint(time,reload,kick,aim,sprint,hit,hidden,force=false){
  const view=miniMap(time,force,drops)
  miniSignals(time,view,view.time===time)

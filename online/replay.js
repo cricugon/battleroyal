@@ -7,6 +7,8 @@ const windowMs=3000,rate=.68
 const fallMs=fallSeconds*1000,fadeMs=180,tailMs=fallMs+80+fadeMs
 const mix=(a,b,t)=>a+(b-a)*t
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+const melee=id=>ITEMS[id]?.type==='melee'
+const strikeLead=160 // ms from the start of the swing to contact
 
 // Keep the recorded shot and shooter untouched. After the recoil, lower
 // the sights and gently tilt the replay camera towards the landing.
@@ -15,7 +17,7 @@ export function followFall(view,body){
  const d=Math.hypot(body.x-view.x,body.z-view.z)
  const landing=Math.atan2(body.y-(body.jump||0)-view.y+.12-eyeHeight(view),d)
  const t=Math.min(1,(body.fallProgress-.15)/.73)
- const dip=Math.min(.55,Math.max(0,view.pitch-landing))
+ const dip=Math.min(melee(view.weapon) ? .93 : .55,Math.max(0,view.pitch-landing))
  return {...view,aim:0,pitch:view.pitch-dip*t*t*(3-2*t)}
 }
 
@@ -96,7 +98,7 @@ export class KillReplay{
  }
  feed(event,myId,at){
   if(!this.active&&event.victimId===myId){
-   const fromShot=ITEMS[event.weapon]?.type==='weapon'||(event.weapon==='explosion'&&event.killerId!=null)
+   const fromShot=ITEMS[event.weapon]?.type==='weapon'||melee(event.weapon)||(event.weapon==='explosion'&&event.killerId!=null)
    this.pending=event.weapon==='vehicle'||fromShot?{event,at}:null
   }
  }
@@ -109,7 +111,8 @@ export class KillReplay{
   // A driver killed by gunfire is announced as an explosion. The fatal
   // trajectory carries the actual weapon and aim for the killer's camera.
   if(death&&!death.fatal&&event.kill&&event.id===death.event.killerId&&at-death.at<500&&
-     ITEMS[event.weapon]?.type==='weapon'&&(event.weapon===death.event.weapon||death.event.weapon==='explosion'))death.fatal=shot
+     (ITEMS[event.weapon]?.type==='weapon'||melee(event.weapon))&&
+     (event.weapon===death.event.weapon||death.event.weapon==='explosion'&&!melee(event.weapon)))death.fatal=shot
  }
  begin(me,players,now){
   const death=this.pending
@@ -135,6 +138,14 @@ export class KillReplay{
    // Match the exact aim and eye height even after a last-moment turn.
    finalPose={x:shot.x,y:shot.y-eyeHeight(shot),z:shot.z,posture:posture(shot),weapon,weaponSkin:shot.weaponSkin,vault:null,gap:null,ledge:null,
     yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}
+   if(melee(weapon)){
+    // The impact can be right under the lens. Aim at the torso instead
+    // of extending a point-blank line past the victim into the ground.
+    const x=target.x-shot.x,z=target.z-shot.z,d=Math.hypot(x,z)
+    if(d>.15)finalPose.yaw=Math.atan2(-x,-z)
+    finalPose.pitch=Math.atan2(target.y+eyeHeight(target)*.72-shot.y,Math.max(.5,d))
+    finalPose.aim=0
+   }
   }
 
   // Keep only a continuous stretch of this life. Never fly through a wall
@@ -151,9 +162,22 @@ export class KillReplay{
    next=shooter;time=frame.at
    if(time<=end-windowMs)break
   }
+  // A melee attack can be the first event after the two actors enter
+  // replication range. Hold the earliest confirmed pose for the wind-up.
+  // Don't interpolate across missing history or replay unrelated shots.
+  if(melee(weapon)&&end-time<600){
+   const early=frames.at(-1)
+   let opening=early?.players
+   if(!opening){
+    if(!players.some(p=>p.id===killer))return false
+    opening=players.map(p=>p.id===killer?{...p,...finalPose,dead:false,vehicle:undefined}:
+     p.id===me.id?{...p,dead:false,fallHit:undefined}:p)
+   }
+   frames.push({at:end-600,players:opening,extras:early?.extras??{}})
+  }
   // Fit the last three seconds at up to 0.8x. If the death packet arrived
   // too late, trim the lead-in and keep the slower rate for the final shot.
-  const budget=me.respawn-tailMs,history=Math.min(windowMs,end-time)
+  const budget=me.respawn-tailMs,history=Math.min(windowMs,end-(frames.at(-1)?.at??end))
   const span=history<=budget*.8?history:budget*rate
   if(span<400)return false
   const start=end-span,duration=Math.min(budget,span/rate)
@@ -168,8 +192,9 @@ export class KillReplay{
    return p
   })
   frames.push({at:end,players:final,extras:last.extras})
-  const shots=this.shots.filter(s=>s.at>=start&&s.at<=end)
-  this.clip={frames,shots,killer,weapon,target,start,span,duration,now,index:0,cursor:0,elapsed:0}
+  const shots=this.shots.filter(s=>s.at>=Math.max(time,start)&&s.at<=end)
+  const strikes=shots.filter(s=>s.event.id===killer&&melee(s.event.weapon))
+  this.clip={frames,shots,strikes,killer,weapon,target,start,span,duration,now,index:0,cursor:0,elapsed:0}
   this.frames.length=this.shots.length=0
   return true
  }
@@ -197,6 +222,20 @@ export class KillReplay{
    return pose
   })
   const view=players.find(p=>p.id===c.killer)
+  // A melee packet marks the impact. Sample the preceding swing as well,
+  // so the hand reaches the victim on the first frame of the fall.
+  for(let i=c.strikes.length-1;i>=0;i--){
+   const {at:impact,event}=c.strikes[i],ms=at+Math.max(0,after)+strikeLead-impact
+   if(ms<0)continue
+   const {weapon,left,kill}=event
+   if(at>=impact&&(view.weapon||'fists')!==weapon)break
+   if(ms<(weapon==='fists'?500:kill?1000:650)&&view.vault==null&&!view.vehicle){
+    view.melee={weapon,left,kill,age:ms*.001}
+    view.weapon=weapon
+    view.aim=0
+   }
+   break
+  }
   const shots=[]
   while(c.cursor<c.shots.length&&c.shots[c.cursor].at<=at)shots.push(c.shots[c.cursor++].event)
   return {view,players,shots,progress,dt,extras:a.extras,after}

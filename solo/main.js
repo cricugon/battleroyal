@@ -7,8 +7,9 @@ import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from 
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
 import {ITEMS} from '../shared/catalog.js'
+import {meleeTarget} from '../shared/melee.js'
 import {WEAPONS,validLoadout} from '../shared/skins.js'
-import {nextShotAt,shotDirection,traceShot,addShotHit,vehicleFallHit} from '../shared/ballistics.js'
+import {nextShotAt,shotAim,shotDirection,traceShot,addShotHit,vehicleFallHit} from '../shared/ballistics.js'
 import {pavementHeight} from '../shared/crowd.js'
 import {markHit} from '../hitMarker.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
@@ -21,7 +22,7 @@ import {advanceHeight,toggleStance,updateStance} from '../shared/motion.js'
 import {eyeHeight,stanceSpeed,lowered,standForJump,resetStance} from '../shared/stance.js'
 import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
-import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio} from '../sound.js';
+import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
@@ -73,10 +74,11 @@ async function game(){
  }
  const keys=new Set()
  let mode='initial',running=false,wasPlaying=false,mapFromPause=false,didRun=false
- const guns=WEAPONS.map(id=>({id,mag:ITEMS[id].mag}))
+ const guns=[...WEAPONS,'knife'].map(id=>({id,mag:ITEMS[id].mag??0}))
+ let leftPunch=false
  let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
  let padTrigger=false
- const zoom=()=>1+aim*(gun.zoom-1)
+ const zoom=()=>1+aim*((gun.zoom??1)-1)
  p.jump=p.vy=0
  resetStance(p)
  let jx=0,jy=0,respawn=0
@@ -88,7 +90,7 @@ async function game(){
    const skins=data?.user?.equippedSkins,outfit=data?.user?.avatar?.outfit
    if(Number.isInteger(outfit))core.weapon.setOutfit(outfit)
    if(validLoadout(skins))for(const w of guns)w.skin=skins[w.id]
-   p.weaponSkin=weapon.skin
+   if(!hidden)p.weaponSkin=weapon.skin
    if(mode==='armory')ui.showWeapons()
    if(!running)draw(0,true)
   }).catch(()=>{})
@@ -97,9 +99,14 @@ async function game(){
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
  function selectWeapon(index){
+  if(index===guns.length&&mode==='armory'){
+   if(!hidden)holster()
+   return play()
+  }
   if(respawn||driving||p.vault||!guns[index])return
   if(weapon!==guns[index]||hidden){
    weapon=guns[index];gun=ITEMS[weapon.id];p.weapon=weapon.id;p.weaponSkin=weapon.skin
+   p.melee=p.recoil=null
    reload=kick=aim=0;hidden=ads=trigger=padTrigger=false
   }
   if(mode==='armory')play()
@@ -112,8 +119,11 @@ async function game(){
   selectWeapon((guns.indexOf(weapon)+step+guns.length)%guns.length)
  }
  function holster(){
-  hidden=!hidden;reload=0;trigger=padTrigger=ads=false
-  message(hidden?(controls.clicking?'Arma guardada':'Arma guardada · H para sacar'):'Arma equipada')
+  hidden=!hidden;reload=kick=aim=0;trigger=padTrigger=ads=false
+  p.weapon=hidden?'fists':weapon.id
+  p.weaponSkin=hidden?undefined:weapon.skin
+  p.melee=p.recoil=null
+  message(hidden?'Puños · Pulsa para golpear':gun.name)
  }
  function clear(){
  stance.cancel()
@@ -198,7 +208,8 @@ async function game(){
  resetStance(p)
  respawn=0;wreck=null;by('fall').hidden=true
  speedX=speedZ=walk=aim=kick=sprint=hit=phase=reload=nextStep=nextShot=0
- for(const w of guns)w.mag=ITEMS[w.id].mag
+ p.melee=p.recoil=null
+ for(const w of guns)w.mag=ITEMS[w.id].mag??0
  selectWeapon(0)
  for(let b of debris)b.visible=false;
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
@@ -250,7 +261,8 @@ async function game(){
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey){
   if(k==='KeyX')return stance.press('keyboard')
   if(k==='KeyI')return openWeapons()
-  if((running||mode==='armory')&&/^Digit[1-6]$/.test(k))return selectWeapon(Number(k.at(-1))-1)
+  if(mode==='armory'&&k==='KeyH')return selectWeapon(guns.length)
+  if((running||mode==='armory')&&/^Digit[1-7]$/.test(k))return selectWeapon(Number(k.at(-1))-1)
  }
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
@@ -302,8 +314,8 @@ async function game(){
    if(action==='reload')return refill()
    if(action==='holster')return holster()
    if(action==='next'||action==='prev')return cycleWeapon(action==='next'?1:-1)
-   if(/^slot[1-6]$/.test(action))return selectWeapon(Number(action.at(-1))-1)
-   if(action==='fire'&&!hidden&&!p.vault){padTrigger=true;shoot()}
+   if(/^slot[1-7]$/.test(action))return selectWeapon(Number(action.at(-1))-1)
+   if(action==='fire'&&!p.vault){padTrigger=true;shoot()}
   },
   release(action,cancelled){
    if(action==='crouch')stance.release('gamepad',cancelled)
@@ -315,7 +327,7 @@ async function game(){
    by('pausetitle').textContent='Mando desconectado'
   }
  })
- const aiming=()=>ads||!hidden&&controls.down('aim')
+ const aiming=()=>!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -340,8 +352,25 @@ async function game(){
  m.rotation.set(Math.random()*6,Math.random()*6,0)
  m.material.color.setHex(car?0xffbe41:Math.random()>.52?0xffe6c1:0x9e8665);m.life=.241+Math.random()*.247
  }}
+ function melee(){
+  const id=p.weapon,spec=ITEMS[id]
+  nextShot=time*1000+spec.interval
+  const actors=traffic.agents.filter(a=>!a.dead&&a.group.visible)
+  for(const a of actors)a.y=pavementHeight(a.x,a.z,a.car)
+  const o={x:p.x,y:underfoot(p,p.x,p.z)+p.jump+eyeHeight(p),z:p.z}
+  const {target,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,cars,false)
+  if(target){
+   target.hp=id==='knife'?0:Math.max(0,target.hp-spec.damage)
+   if(!target.hp)traffic.kill(target,fallHit)
+   hit=markHit(by('hit'),'torso')
+  }
+  if(id==='fists')leftPunch=!leftPunch
+  p.melee={weapon:id,left:id==='fists'&&leftPunch,age:0,kill:target?.hp===0}
+  swingSound(id,!!target)
+ }
  function shoot(held=false){
-  if(!running||respawn||driving||p.vault||hidden||reload||time*1000<nextShot)return
+  if(!running||respawn||driving||p.vault||reload||time*1000<nextShot)return
+  if(hidden||gun.type==='melee')return melee()
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
   weapon.mag--;kick=1;bang()
@@ -352,9 +381,10 @@ async function game(){
   // Walking is simulated before drawing. The camera still contains the
   // previous frame's position when an automatic weapon fires here.
   const o={x:p.x,y:underfoot(p,p.x,p.z)+p.jump+eyeHeight(p),z:p.z}
+  const aimed=aiming(),{yaw,pitch}=shotAim(p,weapon.id,time*1000,aimed)
   let hitZone
   for(let i=0;i<(gun.pellets||1);i++){
-   forward.copy(shotDirection(p.yaw,p.pitch,i,aiming()))
+   forward.copy(shotDirection(yaw,pitch,i,aimed))
    const limit=rayLimit(o.x,o.y,o.z,forward.x,forward.y,forward.z,gun.range,false)
    const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
    if(target){
@@ -370,7 +400,7 @@ async function game(){
   }
   if(hits.size)hit=markHit(by('hit'),hitZone)
  }
- function refill(){if(!respawn&&!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag){reload=.001;mag()}}
+ function refill(){if(gun.ammo&&!respawn&&!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag){reload=.001;mag()}}
  function occupied(x,z,landingY){
  if(p.tunnel||landingY!=null)return false
  if(carBlocks(cars,x,z))return true
@@ -402,6 +432,7 @@ async function game(){
   wreck=car
   if(car)park()
   clear();speedX=speedZ=walk=aim=kick=sprint=reload=0
+  p.melee=p.recoil=null
   respawn=3
   const overlay=by('fall')
   overlay.classList.toggle('wreck',!!car)
@@ -486,10 +517,12 @@ async function game(){
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents)
  dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p))
  const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
+ p.recoilTime=time*1000
  by('optic').hidden=!scoped
  if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,hidden||scoped||respawn>0,p,vaultPose(p))
- ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,hidden||!!driving||!!respawn,force)
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,scoped||respawn>0,p,vaultPose(p))
+ if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
+ ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn,force)
  }
  setupSound(by('soundSettings'))
  setupGraphics(by('graphics'),()=>{
@@ -516,8 +549,8 @@ async function game(){
  for(let i=0;i<sub;i++){move(dt/sub);traffic.update(dt/sub,p,i===sub-1?dt:null)}
  hit-=dt;kick=Math.max(0,kick-dt*4.86)
  if(reload>0){reload+=dt*1000/gun.reload;if(reload>=1){weapon.mag=gun.mag;reload=0}}
- else if(!weapon.mag&&time*1000>=nextShot)refill()
- if((trigger||padTrigger)&&gun.auto)shoot(true)
+ else if(gun.ammo&&!weapon.mag&&time*1000>=nextShot)refill()
+ if((trigger||padTrigger)&&(hidden||gun.auto||gun.type==='melee'))shoot(true)
  for(let m of debris)if(m.visible){
  m.velocity.y-=9.8*dt;m.position.addScaledVector(m.velocity,dt);m.life-=dt;m.scale.setScalar(m.life*2.7);if(m.life<=0)m.visible=false
  }

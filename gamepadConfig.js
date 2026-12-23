@@ -8,8 +8,8 @@ export const groups={
   pickup:'Recoger',heal:'Usar cura',armor:'Equipar mejor blindaje',inventory:'Inventario',weather:'Cambiar el tiempo'
  },
  'Combate':{
-  aim:'Apuntar',fire:'Disparar',reload:'Recargar',next:'Arma siguiente',prev:'Arma anterior',holster:'Guardar o sacar arma',
-  uav:'Usar UAV',airstrike:'Bombardeo',slot1:'Arma 1',slot2:'Arma 2',slot3:'Arma 3',slot4:'Arma 4',slot5:'Arma 5',slot6:'Arma 6'
+  aim:'Apuntar',fire:'Disparar o golpear',reload:'Recargar',next:'Arma siguiente',prev:'Arma anterior',holster:'Guardar o sacar arma',
+  uav:'Usar UAV',airstrike:'Bombardeo',slot1:'Arma 1',slot2:'Arma 2',slot3:'Arma 3',slot4:'Arma 4',slot5:'Arma 5',slot6:'Arma 6',slot7:'Cuchillo'
  },
  'Coche':{car:'Subir o bajar',accelerate:'Acelerar',reverse:'Frenar o retroceder',steerLeft:'Girar a la izquierda',steerRight:'Girar a la derecha',brake:'Freno de mano'},
  'Menús':{

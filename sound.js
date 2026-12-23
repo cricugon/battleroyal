@@ -65,6 +65,15 @@ export function mute(){
 }
 export function quiet(){stopCarAudio();if(ctx)ctx.suspend()}
 export function bang(){tones?.bang()}
+export function swingSound(weapon,hit,distance=0){
+ if(!tones||distance>12)return
+ const knife=weapon==='knife',volume=1/(1+distance*.48)
+ tones.tone(knife?3900:1450,270,.14*volume,.17,0,true)
+ if(hit){
+  tones.tone(knife?180:125,47,.45*volume,.16,.105)
+  tones.tone(knife?2500:700,130,.4*volume,.13,.106,true)
+ }
+}
 export function bump(d,damage){
  if(!tones||d>36)return
  const v=(.22+.33*damage/100)/(1+d/5)

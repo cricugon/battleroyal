@@ -7,7 +7,7 @@ const up=new T.Vector3(0,1,0), forward=new T.Vector3(0,0,1)
 const weave=0x323438, hide=0x49443e, suede=0x574e44, grip=0x1e2022
 const tau=Math.PI*2
 
-// One indexed mesh per moving hand, including the cuff and sleeve. All
+// One indexed mesh per moving part, including the cuff and sleeve. All
 // measurements are in the same local millimetres as the weapon parts.
 function glove(bindSleeve){
   const pos=[],rgb=[],indices=[],bands=[]
@@ -110,7 +110,7 @@ function glove(bindSleeve){
     // Flatten the tip where it presses on the grip. Small variations in
     // radius and occlusion define the two flexion creases.
     const sections=points.map(([x,y,z,r,shade])=>[x,y,z,r,r*1.04,shade])
-    loft(weave,sections,axis,detailed?12:8)
+    return loft(weave,sections,axis,detailed?12:8)
   }
   function thumb(sections){
     const panel=loft(weave,sections,up,detailed?24:16,(i,a)=>.7+.3*Math.cos(a-.72))
@@ -153,12 +153,63 @@ function glove(bindSleeve){
     geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
     geometry.setIndex(indices)
     geometry.computeVertexNormals()
-    bindSleeve?.(geometry.attributes.color,bands)
+    if(bands.length)bindSleeve?.(geometry.attributes.color,bands)
     const result=new T.Mesh(geometry,cloth)
     result.name=name
     return result
   }
   return {loft,finger,thumb,sleeve,mesh}
+}
+
+// Melee rotates the forearm independently of the clenched hand. The wrist
+// is the origin and the handle runs vertically through the four fingers.
+export function guardSleeve(bindSleeve){
+  const g=glove(bindSleeve)
+  g.sleeve([0,0,0],[0,0,450])
+  return g.mesh('guard-sleeve')
+}
+
+export function closedHand(holding=false){
+  const g=glove()
+  const back=g.loft(weave,[
+    [19,1,-80,23,7],[20,1,-74,36,13],[20,1,-64,43,17],
+    [18,1,-53,45,19],[15,1,-40,44,21],[8,0,-28,43,26],
+    [3,0,-18,40,31],[0,0,-6,35,32],[0,0,8,29,30],[0,0,19,24,25]
+  ])
+  back(hide,.65,7.45,-1.37,2.52,1.52,true)
+  back(grip,1,5.25,-1.48,2.2,2.55)
+  for(let i=0;i<4;i++){
+    const r=10.65-i*.42,y=30-i*19.7,z=-82+Math.max(0,i-1)*3
+    const curl=holding?0:11
+    const folded=g.finger([
+      [-9+curl*1.6,y,-37-i*2,r*.48],[-15+curl*1.5,y,-40-i*2,r*.89],[-19+curl,y,-47-i*2,r],
+      [-22+curl*.7,y,-59,r*.98,.72],[-21+curl*.38,y,z+11,r],[-14,y,z+4,r],[-5,y,z,r],
+      [5,y,z-1,r*.97,.72],[16,y,z,r+1],[22,y,z+7,r+1],[23,y,z+16,r+1]
+    ])
+    if(i===0)folded(hide,3,9.5,-.82,2.61,1.1,true)
+    else if(detailed)folded(hide,3.8,8.7,-1.58,1.95,1.06)
+    back(0x454548,.8,4.54,-.58-i*.565,.54,4.75)
+  }
+  // The heel of the palm fills the pocket behind the curled fingers.
+  g.loft(weave,[[-6,-8,-57,19,7],[-8,-7,-45,28,10],[-10,-4,-34,32,14],
+    [-11,-3,-23,34,17],[-7,-1,-12,30,18],[0,0,1,25,20]])
+  if(!holding)g.loft(weave,[[0,0,-75,29,8],[0,2,-64,40,17],[0,2,-54,41,20],[0,0,-36,39,20]])
+  // Keep the thumb outside the index and middle fingers.
+  const thumb=[
+    [-31,-6,-71,2,2],[-32,-4,-70,6,6],[-33,0,-69,9,9],
+    [-34,5,-67,10,10],[-35,10,-65,11,11],[-35,13,-63,10.4,10.2,.72],
+    [-35,16,-61,11,11],[-35,19,-58,11.5,11.5,.87],[-34,22,-54,12,12],
+    [-32,25,-49,12.5,13],[-29,27,-44,13,14],[-25,27,-39,14,15],
+    [-21,26,-34,15,16],[-16,22,-29,17,18],[-13,17,-23,19,19],
+    [-10,12,-16,20,20],[-6,7,-9,21,21],[-2,2,-3,20,20]
+  ]
+  if(!holding)for(const [i,row] of thumb.entries()){
+    const fold=1-T.MathUtils.smoothstep(i,4,16)
+    row[0]+=5*fold
+    row[1]+=9*fold
+  }
+  g.thumb(thumb)
+  return g.mesh('closed-hand')
 }
 
 // The shooting hand stays on the grip when the support hand reaches

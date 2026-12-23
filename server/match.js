@@ -1,8 +1,9 @@
 import {randomInt} from 'node:crypto'
 import {roads,places,blocked,clamp} from '../world.js'
-import {ITEMS,bestArmor,pickupPlan,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
+import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
+import {meleeTarget} from '../shared/melee.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
-import {nextShotAt,shotDirection,addShotHit,traceShot,vehicleFallHit} from '../shared/ballistics.js'
+import {nextShotAt,shotAim,shotDirection,addShotHit,traceShot,vehicleFallHit} from '../shared/ballistics.js'
 import {planVault,vaultPose,actorBlocks,settleVault} from '../shared/vault.js'
 import {still,integrate,toggleStance} from '../shared/motion.js'
 import {eyeHeight,resetStance,standForJump,lowered} from '../shared/stance.js'
@@ -71,8 +72,10 @@ export class Match{
    this.spawns.push(sp)
    this.addLoot(spot(sp,1.77,yaw),'pistol',1,12,true)
    this.addLoot(spot(sp,1.94,yaw+.81),'light',24,0,true)
+   this.addLoot(spot(sp,3.8,yaw-.95),'knife',1,0,true)
   }
   for(const [i,p] of streetsList.entries()){
+   if(i%8===3)this.addLoot(spot(p,1.3,p.yaw-1.6),'knife',1,0,true)
    const q=spot(p,1.21,p.yaw+Math.PI/2)
    let item=i%2===0?pick(rifleIds):pick(['vest','plate','medkit','bandage','bandage','light','heavy','vest','medkit'])
    this.addLoot(q,item,ITEMS[item].pack||1,ITEMS[item].mag||0,true)
@@ -202,7 +205,7 @@ export class Match{
   resetStance(p)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,fallHit:null,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
-   bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
+   bag:{},weapons:[null,null],gunSlot:0,leftPunch:false,recoil:null,reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
  }
  join(user,device='pc',team,returning){
   const prev=this.players.get(user.id)??returning
@@ -345,8 +348,9 @@ export class Match{
   const y=p.y+Math.min(1.11,eyeHeight(p))
   const dx=l.x-p.x,dy=l.y+.34-y,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
   if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len)<len-.14)return this.notice(p,'Hay un obstáculo')
-  const item=ITEMS[l.item],gun=item.type==='weapon'
-  const {slot,replaced,amount}=pickupPlan(p,l)
+  const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
+  const {slot,replaced,amount,owned}=pickupPlan(p,l)
+  if(owned)return this.notice(p,'Ya llevas un cuchillo')
   if(amount<1)return this.notice(p,'Mochila llena · Abre el inventario')
   if(l.base){
    // A partial pickup leaves the remainder available until collected.
@@ -357,7 +361,8 @@ export class Match{
   if(gun){
    // El lugar de la recogida ya es alcanzable, incluso en puentes y tejados.
    if(replaced)this.addLoot(l,replaced.id,1,replaced.mag)
-   p.weapons[slot]={id:l.item,mag:l.mag};p.slot=slot;p.holstered=false;p.reloadAt=0
+   p.weapons[slot]={id:l.item,mag:l.mag}
+   this.equip(p,slot)
   }else p.bag[l.item]=(p.bag[l.item]||0)+amount
   this.activity?.gear(p)
   this.version++;this.notice(p,item.name+(amount>1?' × '+amount:''))
@@ -365,11 +370,22 @@ export class Match{
  consume(p,id,n){
   if((p.bag[id]-=n)===0)delete p.bag[id]
  }
+ equip(p,slot){
+  if(!Number.isInteger(slot)||!p.weapons[slot])return
+  if(slot!==KNIFE_SLOT)p.gunSlot=slot
+  p.slot=slot;p.holstered=false;p.reloadAt=0
+ }
  drop(p,v){
-  if((v.slot===0||v.slot===1)&&p.weapons[v.slot]){
+  if(Number.isInteger(v.slot)&&p.weapons[v.slot]){
    const w=p.weapons[v.slot];this.addLoot(spot(p),w.id,1,w.mag)
-   p.weapons[v.slot]=null
-   if(v.slot===p.slot){p.slot=1-p.slot;p.reloadAt=0}
+   if(v.slot===KNIFE_SLOT)p.weapons.pop()
+   else p.weapons[v.slot]=null
+   if(v.slot===p.slot){
+    const next=p.weapons[p.gunSlot]?p.gunSlot:p.weapons.findIndex(Boolean)
+    p.slot=Math.max(0,next);p.reloadAt=0
+    if(p.slot!==KNIFE_SLOT)p.gunSlot=p.slot
+    if(next<0)p.holstered=false
+   }
   }else if(typeof v.item==='string'&&Object.hasOwn(p.bag,v.item)){
    const n=Math.min(ITEMS[v.item].pack||1,p.bag[v.item])
    this.addLoot(spot(p),v.item,n);this.consume(p,v.item,n)
@@ -408,11 +424,7 @@ export class Match{
     if(!item)return this.notice(p,'No tienes blindaje en la mochila')
     return this.use(p,item)
    }
-   case 'equip':
-    if((v.slot===0||v.slot===1)&&p.weapons[v.slot]){
-     p.slot=v.slot;p.holstered=false;p.reloadAt=0
-    }
-    break
+   case 'equip':return this.equip(p,v.slot)
    case 'holster':if(weapon(p)){p.holstered=!p.holstered;p.reloadAt=0}break
    case 'crouch':case 'prone':{
     const reason=toggleStance(p,v.type,this.carAt)
@@ -436,7 +448,7 @@ export class Match{
    }
    case 'reload':{
     const w=p.weapons[p.slot],a=ITEMS[w?.id]
-    if(!a||p.holstered||w.mag===a.mag||p.reloadAt)return
+    if(!a?.ammo||p.holstered||w.mag===a.mag||p.reloadAt)return
     if(p.bot)p.bag[a.ammo]=a.mag
     if(!p.bag[a.ammo])return this.notice(p,'Sin munición de reserva')
     p.reloadAt=this.now+a.reload;break
@@ -473,7 +485,8 @@ export class Match{
   if(p.dead||this.now<p.shieldUntil)return false
   let damage,absorbed=0
   const plate=reinforced(p)
-  if(gun==='vehicle')damage=impact.amount
+  if(gun==='knife')damage=p.hp
+  else if(gun==='vehicle')damage=impact.amount
   else if(gun==='airstrike'){damage=100;p.armor=0}
   else if(gun==='dogs'){
    damage=p.armor?50:100
@@ -515,11 +528,41 @@ export class Match{
    victim:p.name,victimId:p.id,victimTeam:p.team??null,weapon:gun})
   return true
  }
+ melee(p){
+  if(p.dead||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now)return
+  const id=p.holstered||!weapon(p)?'fists':'knife'
+  const spec=ITEMS[id]
+  p.shieldUntil=0
+  p.nextShot=this.now+spec.interval
+  p.recoil=null
+  const left=id==='fists'&&(p.leftPunch=!p.leftPunch)
+  const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
+  const actors=[...this.combatants()].filter(a=>a!==p&&a.connected)
+  if(this.traffic)actors.push(...this.traffic.actors)
+  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars)
+  let hit=false
+  if(target){
+   if(target===this.echato||this.players.get(target.id)===target){
+    hit=this.damage(target,p,id,p.life,{amount:spec.damage,torso:spec.damage,fallHit})
+    if(!hit&&target.shieldUntil>this.now)this.notice(p,'Protección de reaparición')
+   }else{
+    target.hp=id==='knife'?0:Math.max(0,target.hp-spec.damage)
+    if(!target.hp)this.traffic.kill(target.id,fallHit)
+    hit=true
+   }
+  }
+  // Sin gasto de munición, golpear el aire en bucle no acredita actividad.
+  if(hit)this.activity?.engage(p)
+  this.emit('shot',{id:p.id,weapon:id,left,...o,...end,hit,kill:hit&&!!target.dead,
+   ...(p.posture&&{posture:p.posture}),...(hit&&{zone:'torso'})})
+ }
  fire(p,held=false){
   const w=p.weapons[p.slot]
+  if(!p.bot&&(!w||p.holstered||w.id==='knife'))return this.melee(p)
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
   const g=ITEMS[w.id]
   p.shieldUntil=0;p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
+  const {yaw,pitch}=shotAim(p,w.id,this.now,p.input.aim)
   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.players.values()].filter(a=>a!==p&&(!p.team||a.team!==p.team&&a.connected))
   if(!p.bot&&this.echato&&!this.echato.dead){
@@ -531,7 +574,7 @@ export class Match{
   let hit=false,kill=false,hitZone,mainEnd
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
-   const d=shotDirection(p.yaw,p.pitch,i,p.input.aim)
+   const d=shotDirection(yaw,pitch,i,p.input.aim)
    const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(55,g.range):g.range)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
@@ -567,7 +610,8 @@ export class Match{
   if(!held||hit)this.activity?.engage(p)
   this.traffic?.panic(p.x,p.z)
   const skin=p.equippedSkins[w.id]
-  this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),weapon:w.id,...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
+  const recoil=p.recoil&&{weapon:w.id,yaw:p.recoil.yaw,pitch:p.recoil.pitch}
+  this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),weapon:w.id,...(recoil&&{recoil}),...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  carUpdateDue(now){
   return this.cars.some(c=>c.returnAt==null?c.destroyed:c.returnAt<=now)
@@ -620,7 +664,7 @@ export class Match{
     }
     p.reloadAt=0
    }
-   if(p.input.firing&&ITEMS[weapon(p)]?.auto)this.fire(p,true)
+   if(p.input.firing&&(p.holstered||!weapon(p)||weapon(p)==='knife'||ITEMS[weapon(p)]?.auto))this.fire(p,true)
    if(p.connected&&!p.bot)active.push(p)
   }
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
@@ -684,6 +728,7 @@ export class Match{
    ...(p.wallet!=null&&{wallet:p.wallet,dailyStreak:p.dailyStreak}),
    ...(this.now<p.rewardUntil&&p.coinReward&&{coinReward:p.coinReward}),
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
+   ...(p.slot===KNIFE_SLOT&&{gunSlot:p.gunSlot}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),
    ...(p.vault&&{crossing:{...p.vault}}),jump:p.jump,vy:p.vy,vx:p.vx,vz:p.vz,tunnel:p.tunnel,holstered:p.holstered}
  }

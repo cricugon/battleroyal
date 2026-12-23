@@ -69,3 +69,39 @@ test('Echato tiene aspecto propio y rótulo de jugador, cae y reaparece sin reco
  assert.notEqual(draw(bot),avatar)
  actors.clear()
 })
+
+test('El avatar empuña el cuchillo y alterna puñetazos sin generar trazadoras',async()=>{
+ await actorsReady()
+ const scene=new Scene(),actors=createEntities(scene),stage=scene.children[0]
+ const me={id:'me',x:-41.39,z:-875.52,y:ground(-41.39,-875.52)}
+ const player={id:'a',name:'Ana',x:me.x,z:me.z-5,y:ground(me.x,me.z-5),
+  yaw:Math.PI,pitch:0,jump:0,shield:0,dead:false,weapon:'knife',armor:0}
+ const draw=dt=>{actors.update(dt,me);scene.updateMatrixWorld(true)}
+ const position=o=>o.getWorldPosition(o.position.clone())
+ actors.sync([me,player],[],me.id)
+ draw(0)
+ const blade=scene.getObjectByName('knife')
+ const {R_Hand,L_Hand}=stage.children.find(c=>c.isGroup).children[0].userData.joints
+ const rest=position(blade),count=stage.children.length
+ const strike={id:player.id,x:player.x,y:player.y+1.62,z:player.z,
+  endX:player.x,endY:player.y+1.3,endZ:player.z+1,hit:true}
+ actors.shot({...strike,weapon:'knife',kill:true})
+ draw(.16)
+ assert.equal(stage.children.length,count)
+ assert.ok(position(blade).z>rest.z+.2)
+ const grip=position(blade).distanceTo(position(R_Hand))
+ assert.ok(grip>.04&&grip<.09)
+ actors.sync([me,{...player,weapon:null}],[],me.id)
+ draw(.2)
+ assert.equal(scene.getObjectByName('knife'),undefined)
+ for(const left of [false,true]){
+  actors.shot({...strike,weapon:'fists',left})
+  draw(.16)
+  assert.equal(stage.children.length,count)
+  const [active,guard]=left?[L_Hand,R_Hand]:[R_Hand,L_Hand]
+  assert.ok(position(active).z>position(guard).z+.16)
+  draw(.25);draw(.25)
+  assert.equal(active.scale.x,1)
+ }
+ actors.clear()
+})

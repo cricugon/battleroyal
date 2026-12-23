@@ -55,14 +55,14 @@ class Participation{
   }
 
   if(p.vehicle||p.input.yaw!==p.yaw||p.input.pitch!==p.pitch)return
-  const aiming=p.input.aim&&!p.holstered&&ITEMS[weapon(p)]
+  const zoom=p.input.aim&&!p.holstered&&ITEMS[weapon(p)]?.zoom
   const turn=p.yaw-this.yaw
   const angle=Math.hypot(Math.atan2(Math.sin(turn),Math.cos(turn)),p.pitch-this.pitch)
   // About 3° normally, 0.3° through the 5x optic. Holding the scope
   // perfectly still or repeatedly toggling it produces no evidence.
-  if(angle<(aiming ? .025/aiming.zoom : .055))return
+  if(angle<(zoom ? .025/zoom : .055))return
   this.yaw=p.yaw;this.pitch=p.pitch
-  if(aiming&&angle*aiming.zoom>=.06)this.confirm()
+  if(zoom&&angle*zoom>=.06)this.confirm()
   else this.signal('look')
  }
 }

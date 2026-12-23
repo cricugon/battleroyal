@@ -2,20 +2,22 @@ export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
 export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
 export const ITEMS={
  coin:{name:'Moneda',type:'coin',weight:0},
+ fists:{name:'Puños',type:'melee',damage:50,range:1.55,interval:550,info:'Golpes alternos · 50 de daño'},
+ knife:{name:'Cuchillo',type:'melee',weight:.35,damage:100,range:1.8,interval:950,info:'Ejecución · Ignora el blindaje'},
  // Damage is per projectile. Beyond effective range it tapers to a fraction
  // of the close hit at the range limit. Distances are in world metres.
  pistol:{name:'Pistola',type:'weapon',weight:1,ammo:'light',mag:12,auto:false,interval:240,reload:1180,zoom:1.4,info:'Semiautomática · 9 mm',
-  damage:34,head:3,effective:13,range:55,falloff:.35},
+  damage:34,head:3,effective:8,range:48,falloff:.30},
  smg:{name:'Subfusil',type:'weapon',weight:2.6,ammo:'light',mag:30,auto:true,interval:75,reload:1650,zoom:1.65,info:'Automático · 9 mm',
-  damage:25,head:2.2,effective:16,range:80,falloff:.36},
+  damage:25,head:2.2,effective:11,range:66,falloff:.30,recoil:.074},
  rifle:{name:'Fusil de asalto',type:'weapon',weight:3.8,ammo:'heavy',mag:30,auto:true,interval:115,reload:1850,zoom:2,info:'Automático · 5,56 mm',
-  damage:36,head:3,effective:45,range:185,falloff:.54},
+  damage:36,head:2.86,effective:14,range:148,falloff:.38,recoil:.058},
  marksman:{name:'Fusil de tirador',type:'weapon',weight:4.15,ammo:'heavy',mag:15,auto:false,interval:325,reload:1720,zoom:3,info:'Semiautomático · Mira 3×',
-  damage:64,head:2.15,effective:90,range:280,falloff:.69},
+  damage:64,head:1.75,effective:53,range:230,falloff:.48},
  shotgun:{name:'Escopeta',type:'weapon',weight:3.35,ammo:'shells',mag:6,auto:false,interval:790,reload:2150,zoom:1.25,info:'Corredera · Cartuchos',
-  damage:17,pellets:7,head:1.5,effective:9,range:36,falloff:.25},
+  damage:17,pellets:7,head:1.5,effective:8,range:31,falloff:.21},
  sniper:{name:'Francotirador',type:'weapon',weight:5.25,ammo:'precision',mag:5,auto:false,interval:1100,reload:2180,zoom:5,info:'Cerrojo · Mira 5×',
-  damage:110,head:2,effective:190,range:465,falloff:.76},
+  damage:110,head:2,effective:175,range:440,falloff:.72},
  light:{name:'9 mm',type:'ammo',weight:.012,pack:30,info:'Pistola y subfusil'},
  heavy:{name:'5,56 mm',type:'ammo',weight:.017,pack:30,info:'Fusiles de asalto y tirador'},
  shells:{name:'Cartuchos',type:'ammo',weight:.045,pack:10,info:'Escopeta'},
@@ -32,14 +34,21 @@ export function load(p){
  return Math.round((weapons+goods+protection)*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
+export const KNIFE_SLOT=2
 export function bestArmor(bag){
  return bag.plate?'plate':bag.vest?'vest':null
 }
 // El HUD y el servidor calculan el peso tras liberar la ranura seleccionada.
 export function pickupPlan(p,loot,weight=load(p)){
  const item=ITEMS[loot.item]
+ if(loot.item==='knife'){
+  const owned=!!p.weapons[KNIFE_SLOT]
+  return {slot:KNIFE_SLOT,replaced:null,owned,amount:!owned&&weight+item.weight<=CAPACITY+.0001?1:0}
+ }
  if(item.type==='weapon'){
-  const free=p.weapons.indexOf(null),slot=free<0?p.slot:free
+  // El cuchillo tiene su propia funda. Si está en la mano se cambia la
+  // última arma de fuego seleccionada, que también se indica en el HUD.
+  const slot=!p.weapons[0]?0:!p.weapons[1]?1:p.slot===KNIFE_SLOT?(p.gunSlot??0):p.slot
   const replaced=p.weapons[slot]
   const total=weight+item.weight-(replaced?ITEMS[replaced.id].weight:0)
   return {slot,replaced,amount:total<=CAPACITY+.0001?1:0}

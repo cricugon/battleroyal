@@ -102,3 +102,24 @@ test('El impulso distingue cabeza y pierna, respeta el salto y converge aunque s
  poseFall(prone,1,hit,{...pose,posture:2})
  assert.ok(hip(prone).y<.25&&hip(prone).z<-.5)
 })
+
+test('La cuchillada recoge ambos brazos, dobla el torso y acaba en el suelo sin un gran desplazamiento',async()=>{
+ const {makePerson,poseFall}=await load('alta')
+ const pose={player:true,x:0,y:0,z:0,ground:()=>0,yaw:0}
+ const hit={zone:'torso',angle:Math.PI,power:.48,side:0}
+ const cut=makePerson(2),shot=makePerson(2)
+ const a=cut.userData.joints,b=shot.userData.joints
+ const position=o=>o.getWorldPosition(o.position.clone())
+ poseFall(cut,.23,{...hit,knife:true},pose)
+ poseFall(shot,.23,hit,pose)
+ for(const hand of ['R_Hand','L_Hand']){
+  assert.ok(position(a[hand]).distanceTo(position(a.Spine2))<position(b[hand]).distanceTo(position(b.Spine2)))
+ }
+ assert.ok(a.Neck.rotation.x>b.Neck.rotation.x+.1)
+ poseFall(cut,1,{...hit,knife:true},pose)
+ poseFall(shot,1,hit,pose)
+ assert.ok(Math.abs(a.Pelvis.position.z)<Math.abs(b.Pelvis.position.z))
+ for(const bone of [a.Head,a.Pelvis,a.R_Hand,a.L_Hand,a.L_Foot,a.R_Foot]){
+  assert.ok(position(bone).y>0&&position(bone).y<.41)
+ }
+})

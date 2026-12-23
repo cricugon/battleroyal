@@ -4,7 +4,7 @@ import {fallSeconds} from './shared/fall.js'
 const {sin,cos,sqrt,min,max,PI,abs}=Math
 const {smoothstep:smooth,lerp:mix,clamp}=T.MathUtils
 const vec=()=>new T.Vector3(),quat=()=>new T.Quaternion()
-const up=new T.Vector3(0,1,0),axis=vec(),twist=quat(),rotation=quat(),slope=quat(),footAngle=new T.Euler()
+const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0),axis=vec(),twist=quat(),rotation=quat(),slope=quat(),footAngle=new T.Euler()
 const base=vec(),goal=vec(),bend=vec(),ray=vec(),joint=vec(),dir=vec(),inverse=quat(),parent=quat()
 const axisOfPalm=vec(),palmTurn=quat(),shoulders=vec()
 const startPoses=new WeakMap()
@@ -60,7 +60,7 @@ function capture(b){
 // already sit in a translated group, pedestrians have a world-space root.
 export function poseFall(g,progress,hit,{x,y,z,yaw,ground,player=false,posture=0,jump=0}){
  const t=progress*fallSeconds,b=g.userData.joints
- const {zone='torso',power=.45,side=0,angle=yaw+PI}=hit||{}
+ const {zone='torso',power=.45,side=0,angle=yaw+PI,knife=false}=hit||{}
  const head=zone==='head',foot=zone==='feet',leg=zone==='legs'||foot
  const low=min(1,posture),prone=max(0,posture-1)
  const impact=angle-yaw
@@ -70,14 +70,17 @@ export function poseFall(g,progress,hit,{x,y,z,yaw,ground,player=false,posture=0
  const force=(.65+.55*power)*(1-.32*low-.48*prone)
  const hitTime=head?.09:leg?.17:.12
  const shock=smooth(t,0,hitTime)*(1-smooth(t,hitTime,.42))
+ // A close strike first folds the torso and draws the hands inward.
+ // Ease the recoil out before contact so the same floor solver can land it.
+ const brace=knife?smooth(t,.01,.14)*(1-smooth(t,.21,.46))*(1-.38*low-.61*prone):0
  const start=.89-.39*low-.32*prone
  // Follow the game's jump gravity. Even a long fall off a roof has to
  // reach the ground inside the replay window.
  const air=max(0,jump-max(7.9*t*t,jump*progress*progress))
- const hipTime=max(0,t-(leg?0:head?.102:.067)*(1-low))
+ const hipTime=max(0,t-(knife?.13:leg?0:head?.102:.067)*(1-low))
  const floor=(g.userData.belly&&dz>0?.243:.163)+.021*abs(dx)
- const height=floor+drop(max(0,start-floor),leg?-.46:0,hipTime)
- const shift=(leg?.43:head?.71:.59)*force*(1-(1-min(1,hipTime/.59))**2)
+ const height=max(floor,floor+drop(max(0,start-floor),leg?-.46:0,hipTime)-.139*brace)
+ const shift=(knife?.31:leg?.43:head?.71:.59)*force*(1-(1-min(1,hipTime/.59))**2)
  const crawl=.21*low+.49*prone
  const px=dx*shift,pz=dz*shift-crawl
  const sx=x+px*cos(yaw)+pz*sin(yaw),sz=z+pz*cos(yaw)-px*sin(yaw)
@@ -112,12 +115,12 @@ export function poseFall(g,progress,hit,{x,y,z,yaw,ground,player=false,posture=0
  // The hips give way first on a low hit. A high impulse tips the shoulders
  // before the hips, with a much faster snap at the neck. Angular gravity
  // accelerates the roll, then the shoulder takes the residual momentum.
- const w=(head?2.45:foot?.31:leg?.66:1.55)*force
- const swing=max(0,t-(foot?.081:leg?.052:0))
+ const w=(knife?.93:head?2.45:foot?.31:leg?.66:1.55)*force
+ const swing=max(0,t-(knife?.106:foot?.081:leg?.052:0))
  const tilt=PI/2-drop(PI/2-.4*low-1.09*prone,-w,swing,.125)
  const settle=smooth(tilt,.25,PI/2)
  const roll=dx*(dz<0?-1:1)*1.12*settle
- const spin=-side*((head?.4:.64)+.29*power)*shock
+ const spin=-side*((head?.4:.64)+.29*power)*shock+sign*.44*brace
  axis.set(dz,0,-dx)
  function orient(a,turn){
   return rotation.setFromAxisAngle(axis,a).multiply(twist.setFromAxisAngle(up,turn))
@@ -125,12 +128,13 @@ export function poseFall(g,progress,hit,{x,y,z,yaw,ground,player=false,posture=0
  const hinge=(leg?.49:head?-.38:.32)*shock*force
  b.Pelvis.quaternion.copy(orient(tilt+hinge,roll*.72+spin*.32))
  const chest=orient(tilt-.44*hinge,roll+spin)
+ if(brace)chest.multiply(twist.setFromAxisAngle(right,.58*brace))
  inverse.copy(b.Pelvis.quaternion).invert().multiply(chest)
  b.Spine.quaternion.identity().slerp(inverse,.5)
  b.Spine1.quaternion.copy(b.Spine.quaternion)
  b.Spine2.quaternion.identity()
  const kick=(head?.78:.27)*shock*force
- b.Neck.rotation.set(kick*dz*.43,spin*.45,-kick*dx*.4)
+ b.Neck.rotation.set(kick*dz*.43+.21*brace,spin*.45,-kick*dx*.4)
  b.Head.rotation.set(kick*dz*.57+.12*settle,.95*sign*settle+spin*.41,-kick*dx*.6)
  const root=b.Pelvis
  shoulders.copy(root.position)
@@ -157,6 +161,7 @@ export function poseFall(g,progress,hit,{x,y,z,yaw,ground,player=false,posture=0
   goal.add(shoulders)
   goal.y=.066+wrist
   goal.z+=.33*(1-open)*(player?1:.48)
+  if(brace)goal.lerp(dir.set(.036*s,struck?-.13:-.21,.19).applyQuaternion(chest).add(shoulders),brace)
   bend.set(s*.87,-.71,-.68).applyQuaternion(chest)
   reach(arm,fore,hand,bend,.078)
   // Lay the palm along the forearm instead of letting the fingers carry
@@ -172,10 +177,10 @@ export function poseFall(g,progress,hit,{x,y,z,yaw,ground,player=false,posture=0
   const thigh=b[prefix+'Thigh'],calf=b[prefix+'Calf'],ankle=b[prefix+'Foot']
   parent.copy(root.quaternion)
   base.copy(root.position).add(dir.copy(thigh.position).applyQuaternion(parent))
-  const buckle=leg&&struck
+  const buckle=(leg||knife)&&struck
   const slide=smooth(t,.12,.58)
   const reachBack=buckle?.54:head?.77:.735
-  const lift=drop(0,(buckle?(foot?2.36:1.64):.67)*force,max(0,t-.09),.16)
+  const lift=drop(0,(knife?.24:buckle?(foot?2.36:1.64):.67)*force,max(0,t-.09),.16)
   const toe=dz>0?2.5*settle:-1.12*settle
   const ankleHeight=max(.114,.129*cos(toe)+.205*sin(toe))
   // Keep the planted foot close to its mark, then let the heels skid

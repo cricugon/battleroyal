@@ -3,6 +3,8 @@ import {equipmentVest} from './gear.js'
 import {makeAvatar,makeEchato} from './avatarModel.js'
 import {decodeAvatar} from '../shared/avatar.js'
 import {miniWeapon} from '../sidearm.js'
+import {knifeModel,meleePhase} from '../firstPersonMelee.js'
+import {closedHand} from '../firstPersonGloves.js'
 import {ground,blocked} from '../world.js'
 import {underfoot} from '../shared/tunnel.js'
 import {fallSeconds,fallDirection} from '../shared/fall.js'
@@ -47,6 +49,14 @@ function kit(draw){
 }
 
 function pickup(item){
+ if(item==='knife'){
+  const blade=knifeModel()
+  blade.scale.setScalar(.001)
+  blade.rotation.x=PI/2
+  const group=new T.Group()
+  group.add(blade)
+  return group
+ }
  if(guns.has(item))return miniWeapon(item)
  if(item==='vest'||item==='plate'||item==='rig')return equipmentVest(item)
  if(munitions.has(item))return kit(b=>{
@@ -275,17 +285,85 @@ function fallen(a,t,distance,dt){
  }
  a.shadow.visible=distance<42
 }
-function aimWeapon(a,t,level,crawl,incline){
+
+// The crowd skeleton has a single bone per hand. At close range, tuck
+// the open palms inside a shared pair of gloves attached at the wrists.
+let glove
+function meleeGloves(a,show){
+ if(!!a.gloves?.visible===show)return
+ if(!a.gloves){
+  glove??=closedHand(true)
+  const attach=(fore,left)=>{
+   const mesh=glove.clone()
+   mesh.position.copy(fore.children[0].position)
+   mesh.quaternion.setFromUnitVectors(tmp.set(0,0,-1),hand.copy(mesh.position).normalize())
+   mesh.rotateZ(PI)
+   mesh.scale.set(left?-.00115:.00115,.00115,.00115)
+   fore.add(mesh)
+   return mesh
+  }
+  a.gloves={right:attach(a.foreR,false),left:attach(a.foreL,true)}
+ }
+ a.gloves.visible=a.gloves.right.visible=a.gloves.left.visible=show
+ for(const fore of [a.foreR,a.foreL])fore.children[0].scale.setScalar(show?.26:1)
+}
+
+// Work in the chest's coordinate system, just like aimWeapon. Move the
+// shoulder into a jab, keep the other hand up and let the arm recoil.
+// The blade follows the solved wrist, even on shorter avatar rigs.
+const restArm=new T.Quaternion(),restFore=new T.Quaternion(),turn=new T.Quaternion(),axisY=new T.Vector3(0,1,0)
+function meleePose(a,blade,crawl,tilt,pitch){
+ const strike=a.strike,age=strike?.age??0
+ const {wind,reach:extend,twist,release}=meleePhase(blade?'knife':'fists',strike)
+ const active=!blade&&strike?.left?1:-1
+ const ease=T.MathUtils.smoothstep
+ const weight=blade?1:ease(age,0,.074)*(1-ease(age,.35,.5))
+ const yaw=-active*(.39*extend-.14*wind+.16*twist)*(1-.66*crawl)
+ const lean=(.18*extend-.06*wind+.11*twist)*(1-crawl)
+ const chest=a.chest
+ chest.rotateX(lean)
+ chest.rotateY(yaw)
+ a.head.rotateY(-.74*yaw)
+ a.head.rotateX(-lean)
+ const angle=tilt+lean
+ turn.setFromAxisAngle(axisY,-yaw)
+ for(const side of [-1,1]){
+  const arm=side>0?a.armL:a.armR,fore=side>0?a.foreL:a.foreR
+  const thrust=side===active?extend:0
+  const pull=side===active?wind+release*.38:0
+  const height=.126+.08*crawl+(side<0&&blade?-.144:0)+.41*sin(pitch)*thrust-.09*pull-.066*twist
+  const out=.317+.059*crawl+thrust*(.13+.174*cos(pitch))-.087*pull
+  const x=side*(.204+.08*pull-.155*thrust)
+  reach.set(x,height*cos(angle)+out*sin(angle),out*cos(angle)-height*sin(angle))
+  reach.applyQuaternion(turn)
+  restArm.copy(arm.quaternion)
+  restFore.copy(fore.quaternion)
+  armIK(arm,fore,reach,side,crawl)
+  arm.quaternion.slerp(restArm,1-weight)
+  fore.quaternion.slerp(restFore,1-weight)
+  if(side<0&&blade){
+   const clavicle=arm.parent,wrist=fore.children[0]
+   a.carry.position.copy(wrist.position).setLength(wrist.position.length()+.064)
+    .applyQuaternion(fore.quaternion).add(fore.position)
+    .applyQuaternion(arm.quaternion).add(arm.position)
+    .applyQuaternion(clavicle.quaternion).add(clavicle.position)
+   a.carry.rotation.set(.69+.72*thrust-.34*pull-angle-pitch*thrust,-yaw+.15,-.38+.38*thrust+.69*twist,'YXZ')
+  }
+ }
+}
+function aimWeapon(a,t,level,crawl,incline,melee){
  const release=(a.grille||a.correos) ? .78 : .67
  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,release,.95))
  const pitch=(a.pitch+incline)*(1-support),tilt=chestTilt(level)
  const upper=pitch*(.34-.31*crawl)
  a.head.rotateX(-pitch*(.48+.31*crawl))
  a.chest.rotateX(-upper)
- if(t.weapon){
+ if(melee){
+  meleePose(a,t.weapon==='knife',crawl,tilt,pitch-upper)
+ }else if(t.weapon&&t.weapon!=='knife'){
   // Lower the gun beside the hip while both hands are off the grips.
   const aim=pitch-upper
-  a.carry.rotation.set(-tilt-aim-a.kick*.099+1.23*support,-.14*support,0)
+  a.carry.rotation.set(-tilt-aim-a.kick*.099+1.23*support,-.14*support,0,'XYZ')
   const h=.06+.06*crawl+.224*sin(aim)-.29*support
   const f=.285*cos(aim)-a.kick*.037-.32*support+.077*crawl
   a.carry.position.set(-.073-.246*support-.066*crawl,h*cos(tilt)+f*sin(tilt),f*cos(tilt)-h*sin(tilt))
@@ -311,6 +389,11 @@ function aimWeapon(a,t,level,crawl,incline){
 }
 function animate(a,dt,p,time,replaying,focus){
  const t=a.target
+ if(a.strike){
+  const strike=a.strike
+  strike.age+=dt
+  if(t.dead||t.vehicle||t.vault!=null||strike.age>=(strike.weapon==='knife'?(strike.kill?1:.65):.5))a.strike=null
+ }
  // Replay samples already share the camera's interpolated timestamp.
  const k=replaying?1:1-Math.exp(-dt*20),delta=t.yaw-a.yaw
  const x=blend(a.x,t.x,k),z=blend(a.z,t.z,k)
@@ -333,6 +416,8 @@ function animate(a,dt,p,time,replaying,focus){
  const distance=hypot(x-p.x,z-p.z)
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
+ const melee=!t.dead&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
+ meleeGloves(a,distance<9&&melee)
  if(t.dead)return fallen(a,t,distance,dt)
  a.fall=0
  a.posture=a.vault!=null?0:blend(a.posture,posture(t),k)
@@ -356,8 +441,8 @@ function animate(a,dt,p,time,replaying,focus){
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
  a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
- aimWeapon(a,t,level,crawl,incline)
- a.carry.visible=true
+ aimWeapon(a,t,level,crawl,incline,melee)
+ a.carry.visible=t.weapon!=='knife'||a.vault==null
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)
@@ -446,7 +531,8 @@ function supplies(soft){
  }
  function create(t){
   const group=new T.Group(),model=template(t.item),spin=new T.Group()
-  const color=guns.has(t.item)?amber:munitions.has(t.item)?0xff914a:t.item==='vest'||t.item==='plate'?cyan:mint
+  const weapon=guns.has(t.item)||t.item==='knife'
+  const color=weapon?amber:munitions.has(t.item)?0xff914a:t.item==='vest'||t.item==='plate'?cyan:mint
   const {solid,cone}=style(color)
   const ring=new T.Mesh(shadow,solid),wave=new T.Mesh(pulse,solid),marker=new T.Mesh(diamond,solid)
   ring.rotation.x=wave.rotation.x=-PI/2
@@ -456,10 +542,10 @@ function supplies(soft){
    beam.position.y=.493
    group.add(beam)
   }
-  if(guns.has(t.item)){
+  if(weapon){
    model.rotation.y=-PI/2
    model.rotation.z=-.143
-   model.scale.setScalar(t.item==='pistol'?1.68:t.item==='smg'?1.18:.939)
+   model.scale.setScalar(t.item==='pistol'||t.item==='knife'?1.68:t.item==='smg'?1.18:.939)
    const center=new T.Box3().setFromObject(model).getCenter(new T.Vector3())
    model.position.sub(center)
   }else if(t.item==='vest'||t.item==='plate')model.position.y=-.241
@@ -517,13 +603,18 @@ export function createEntities(scene,soft=false){
     // Never blend the long displacement of a respawn through buildings.
     if(snap||a.target.vehicle!==t.vehicle||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
-      impact:null,rest:null,fall:t.dead?1:0,speed:0,side:0,kick:0,lastCheck:-1,occluded:false,posture:posture(t)})
+      impact:null,rest:null,fall:t.dead?1:0,speed:0,side:0,kick:0,strike:null,lastCheck:-1,occluded:false,posture:posture(t)})
     }
     if(t.weapon!==a.weapon||t.weaponSkin!==a.weaponSkin){
      a.weapon=t.weapon
      a.weaponSkin=t.weaponSkin
      a.carry.clear()
-     if(guns.has(t.weapon)){
+     if(a.strike&&a.strike.weapon!==(t.weapon||'fists'))a.strike=null
+     if(t.weapon==='knife'){
+      const blade=knifeModel()
+      blade.scale.setScalar(.001)
+      a.carry.add(blade)
+     }else if(guns.has(t.weapon)){
       const weapon=miniWeapon(t.weapon,t.weaponSkin)
       weapon.rotation.y=PI
       a.carry.add(weapon)
@@ -580,13 +671,17 @@ export function createEntities(scene,soft=false){
 
  function shot(event){
   const {id,x,y,z,endX,endY,endZ}=event
+  const a=actors.get(id)
+  if(ITEMS[event.weapon]?.type==='melee'){
+   if(a)a.strike={weapon:event.weapon,left:event.left,kill:event.kill,age:0}
+   return
+  }
   if(!Number.isFinite(x+y+z+endX+endY+endZ))return
   const from=new T.Vector3(x,y,z),to=new T.Vector3(endX,endY,endZ)
   const dir=to.clone().sub(from)
   const len=dir.length()
   if(len<.1)return
   dir.normalize()
-  const a=actors.get(id)
   if(a)a.kick=1
   const start=min(len*.6,id===myId?1.246:.61)
   from.addScaledVector(dir,start)

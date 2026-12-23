@@ -62,6 +62,9 @@
  background:linear-gradient(113deg,#35454e55,#10181e44)
 }
 #bag .bg-slot.bg-current{border-color:var(--bg-gold);background:linear-gradient(116deg,#ffca4217,#20282c91)}
+#bag .bg-slots .bg-slot[data-slot="2"]{grid-column:1/-1;min-height:auto}
+#bag .bg-slot[data-slot="2"] .bg-slot-empty{display:none}
+#bag .bg-slot-title svg{width:24px;height:24px}
 #bag .bg-slot-title{gap:9px;min-height:23px}
 #bag .bg-slot-title h4{font-size:20px;text-transform:uppercase;letter-spacing:.015em}
 #bag .bg-slot-title small{margin-left:auto;white-space:nowrap}
@@ -124,6 +127,11 @@
 #bag .bg-footer .bg-icon .bg-weapon{width:48px;height:auto}
 #bag .bg-footer .bg-btn{height:41px;font-size:16px;padding:0 23px}
 #bag .bg-footer .bg-btn:enabled:hover{background:#ffda80}
+@media(min-width:741px) and (max-height:800px){
+ #bag .bg-scroll{padding-block:12px}
+ #bag .bg-slot{padding-block:9px;min-height:165px;gap:6px}
+ #bag .bg-weapon{max-height:50px}
+}
 @media(min-width:741px) and (max-width:860px){
  #bag .bg-row [data-action="drop"] span{display:none}
 }

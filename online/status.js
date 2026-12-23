@@ -1,5 +1,5 @@
 import {ITEMS,CAPACITY,pickupPlan} from '../shared/catalog.js'
-import {itemIcon} from './bag.js'
+import {itemIcon,attackControls,reachText} from './bag.js'
 import {coinIcon} from './coinIcon.js'
 
 const by=id=>document.getElementById(id)
@@ -123,19 +123,24 @@ export function createStatus(){
    text(load,mass.format(me.weight)+' / '+CAPACITY+' kg')
    bag.classList.toggle('st-packed',me.weight>=CAPACITY)
   }
-  const slot=me.weapons[me.slot],id=slot?.id||'',spec=ITEMS[id]
+  const slot=me.holstered?null:me.weapons[me.slot],id=slot?.id||'fists',spec=ITEMS[id]
   if(id!==lastGun||lastSkin!==slot?.skin){
    lastGun=id
    lastSkin=slot?.skin
    lastMag=null
-   img.innerHTML=id?itemIcon(id,lastSkin):''
-   hide(ammoBox,!id)
-   hide(bars,!id)
+   img.innerHTML=itemIcon(id,lastSkin)
+   attackControls(id)
+   hide(ammoBox,false)
+   hide(bars,!spec.mag)
    bars.innerHTML='<i></i>'.repeat(spec?.mag||0)
    gun.classList.toggle('st-pistol',id==='pistol')
   }
-  text(weapon,id?spec.name:'Sin arma')
-  if(slot){
+  text(weapon,spec.name)
+  if(spec.type==='melee'){
+   text(rounds,reachText(spec))
+   rounds.classList.remove('st-low')
+   text(hint,'')
+  }else if(slot){
    const spare=me.bag[spec.ammo]||0
    text(rounds,slot.mag)
    text(reserve,spare)
@@ -158,7 +163,7 @@ export function createStatus(){
    }
    text(large,item.name+(near.count>1?' ×'+near.count:''))
    const plan=pickupPlan(me,near,me.weight)
-   text(small,!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
+   text(small,plan.owned?'Ya equipado':!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
    take.classList.toggle('st-full',!plan.amount)
   }
  }

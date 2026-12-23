@@ -1,5 +1,6 @@
 import {equipment} from './online/arsenal.js'
 import {triggerHand,pistolSupport} from './firstPersonGloves.js'
+import {meleeHands} from './firstPersonMelee.js'
 import {paintWeapon} from './online/weaponFinish.js'
 import {sleeveColors} from './online/avatarOutfit.js'
 import {grate,lip,point as gratePoint} from './shared/rejaZapateros.js'
@@ -316,12 +317,19 @@ export function makeWeapon() {
   support.add(palm,arm,otherPalm,otherArm)
   const pistol=[slide,left,clip,...rig.children.filter(c=>c.isMesh)]
   const inventory=new Map()
-  let active='pistol', current=null,activeSkin
+  let active='pistol', current=null,activeSkin,meleeRig
   function setWeapon(id,skinId){
     if(id===active&&skinId===activeSkin)return
     if(current)current.root.visible=false
     current=null
-    if(id&&id!=='pistol'){
+    const close=id==='fists'||id==='knife'
+    if(close&&!meleeRig){
+      meleeRig=meleeHands(bindSleeve)
+      scene.add(meleeRig.root)
+    }
+    if(meleeRig)meleeRig.root.visible=close
+    if(close)meleeRig.pose(id,null,t,camera.aspect,0,0,0)
+    if(id&&!close&&id!=='pistol'){
       if(!inventory.has(id)){
         const asset=equipment(id,bindSleeve)
         if(asset){rig.add(asset.root);inventory.set(id,asset)}
@@ -331,8 +339,8 @@ export function makeWeapon() {
     }
     active=id
     activeSkin=skinId
-    if(active)paintWeapon(current?[current.root]:pistol,id,skinId)
-    pivot.visible=!!active
+    if(active&&!close)paintWeapon(current?[current.root]:pistol,id,skinId)
+    pivot.visible=!!active&&!close
     for(let part of pistol)part.visible=active==='pistol'
     if(current)current.root.visible=true
     const end=current?.end||218
@@ -419,8 +427,20 @@ export function makeWeapon() {
     elbow.set(span*1.86,-555,-62).sub(p)
     sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
   }
-  function update(dt,aspect,walkPhase=0,walkAmount=0,kick=0,reload=0,aim=0,sprint=0,vault=null,view=null,holstered=false) {
+  function update(dt,aspect,walkPhase=0,walkAmount=0,kick=0,reload=0,aim=0,sprint=0,vault=null,view=null,holstered=false,melee=null) {
     t+=dt;
+    if(camera.aspect!==aspect) {
+      camera.aspect=aspect;
+      camera.fov=Math.max(42,Math.min(68,42/Math.pow(aspect/1.26,.7)));
+      camera.updateProjectionMatrix();
+    }
+    const close=active==='fists'||active==='knife'
+    if(meleeRig)meleeRig.root.visible=close&&!holstered&&!vault
+    if(close&&!vault){
+      support.visible=false
+      if(!holstered)meleeRig.pose(active,melee,t,aspect,walkPhase,walkAmount,sprint)
+      return
+    }
     shot+=dt;
     if(kick>lastKick+.05) {
       shot=0;
@@ -438,11 +458,6 @@ export function makeWeapon() {
         c.g.position.set(13+980*a,26+a*(1140-5300*a),-68+380*a);
         c.g.rotation.set(a*26,a*30,a*19);
       }
-    }
-    if(camera.aspect!==aspect) {
-      camera.aspect=aspect;
-      camera.fov=Math.max(42,Math.min(68,42/Math.pow(aspect/1.26,.7)));
-      camera.updateProjectionMatrix();
     }
     const lift=ease(reload,0,.24)-ease(reload,.68,1);
     // Swing clear of the grip, then travel with the magazine until seated.
@@ -487,7 +502,7 @@ export function makeWeapon() {
     }
     support.visible=!!vault&&(vault.grille||vault.correos?vault.progress>.04&&vault.progress<.78:
       vault.progress>.065&&vault.progress<.52)
-    pivot.visible=!!active&&!holstered
+    pivot.visible=!!active&&!holstered&&!close
     if(vault){
       const drop=ease(vault.progress,0,.15)-ease(vault.progress,.76,1)
       pivot.position.y-=390*drop

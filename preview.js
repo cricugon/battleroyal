@@ -1,4 +1,5 @@
 import {ITEMS,EYE_HEIGHT} from './shared/catalog.js'
+import {recoilOffset} from './shared/ballistics.js'
 import {updatePlants,cullPlants} from './foliage.js'
 import {underfoot} from './underpass.js';
 import * as T from 'three';
@@ -143,7 +144,13 @@ export function start(createTraffic,solo=false){
    pitch=T.MathUtils.lerp(pitch,T.MathUtils.clamp(glance,-.47,.69),focusEave)
   }
  }
- // Animate recoil on the weapon. The crosshair must follow the shot ray.
+ // The server adds this same offset to the player's input angles. Keep
+ // those angles untouched so each movement packet applies it only once.
+ if(!holstered&&!vaultPose&&view.recoil&&view.recoil.weapon===view.weapon){
+  const offset=recoilOffset(view.recoil,view.recoilTime??performance.now())
+  yaw+=offset.yaw
+  pitch+=offset.pitch
+ }
  camera.rotation.set(pitch,yaw,roll,'YXZ');camera.position.set(x,y,z);
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
@@ -201,8 +208,8 @@ export function start(createTraffic,solo=false){
   loading=false
  }else composite(scene,graphics.contact)
  if(!holstered||vaultPose){
- if(!holstered)weapon.setWeapon(view.weapon,view.weaponSkin)
- weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint,vaultPose,camera,holstered)
+ if(!holstered)weapon.setWeapon(view.weapon||'fists',view.weaponSkin)
+ weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint,vaultPose,camera,holstered,view.melee)
  renderer.clearDepth();renderer.render(weapon.scene,weapon.camera)}
  }
  return {weather,weapon,meshes,soft,resize,render,renderer,camera,player,traffic,spawn,scene,floor,adapt,applyGraphics}

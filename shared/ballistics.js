@@ -9,8 +9,50 @@ export function nextShotAt(now,previous,interval,held){
  return (held&&previous>0&&late>=0&&late<interval&&late<=80?previous:now)+interval
 }
 
-// The centre ray always follows the crosshair. Only the six surrounding
-// pellets diverge, with a tighter pattern when using the sights.
+// Hold the current aim shift for one firing interval plus a little tick
+// jitter. Releasing the button does not reset a burst between rapid taps.
+function remaining(recoil,now){
+ if(!recoil)return 0
+ const elapsed=now-recoil.at-ITEMS[recoil.weapon].interval-35
+ return 1-Math.max(0,Math.min(1,elapsed/260))
+}
+
+export function recoilOffset(recoil,now){
+ const f=remaining(recoil,now)
+ return f?{yaw:recoil.yaw*f,pitch:recoil.pitch*f}:{yaw:0,pitch:0}
+}
+
+// Called only for a round actually fired. Keep the player's input angles
+// separate so the camera and the ray apply this offset exactly once.
+export function shotAim(actor,id,now,aim,random=Math.random){
+ const gun=ITEMS[id]
+ let {yaw,pitch}=actor
+ if(!gun.recoil){
+  actor.recoil=null
+  return {yaw,pitch}
+ }
+ const last=actor.recoil?.weapon===id?actor.recoil:null
+ const f=remaining(last,now)
+ const heat=f?last.heat*f:0
+ const support=(aim ? .64 : 1)*(1-.16*posture(actor))
+ if(f){
+  const spread=gun.recoil*.11*heat*heat*support
+  const angle=random()*Math.PI*2,r=Math.sqrt(random())*spread
+  yaw+=last.yaw*f+Math.cos(angle)*r
+  pitch+=last.pitch*f+Math.sin(angle)*r
+ }
+ // The first bullet is accurate. The lift and horizontal sway below
+ // affect the sights after firing and the trajectory of the next round.
+ const step=f?last.step+1:1
+ const next=Math.min(1,heat+1/9)
+ const rise=gun.recoil*support*next*(.56+.44*next)
+ const sway=rise*(.24*Math.sin(step*.83)+.11*Math.sin(step*1.72))
+ actor.recoil={weapon:id,at:now,heat:next,step,
+  yaw:Math.round(sway*1e5)/1e5,pitch:Math.round(rise*1e5)/1e5}
+ return {yaw,pitch}
+}
+
+// The six surrounding pellets diverge less when using the sights.
 export function shotDirection(yaw,pitch,index=0,aim=false){
  if(index){
   const spread=aim?.021:.033,angle=index*Math.PI/3

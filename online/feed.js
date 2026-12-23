@@ -26,7 +26,7 @@ export function report(feed,event,myId){
   const {killer,killerId,killerTeam,victim,victimId,victimTeam,weapon}=event
   line.className='kill'
   if(killerId===myId||victimId===myId)line.classList.add('personal')
-  if(ITEMS[weapon]?.type==='weapon'){
+  if(ITEMS[weapon]?.type==='weapon'||ITEMS[weapon]?.type==='melee'){
    const gun=document.createElement('span')
    gun.className='killWeapon'
    gun.setAttribute('role','img')
@@ -42,7 +42,8 @@ export function report(feed,event,myId){
   const names=document.createElement('span')
   if(weapon==='fall')names.append(playerName(victim,victimTeam),' murió por una caída')
   else if(weapon==='explosion'&&killerId==null)names.append(playerName(victim,victimTeam),' murió al chocar')
-  else names.append(playerName(killer,killerTeam),' eliminó a ',playerName(victim,victimTeam))
+  else names.append(playerName(killer,killerTeam),' eliminó a ',playerName(victim,victimTeam),
+    weapon==='knife'?' con cuchillo':weapon==='fists'?' a puñetazos':'')
   line.append(names)
   feed.prepend(line)
  }

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import {EYE_HEIGHT,ITEMS,load} from '../shared/catalog.js'
-import {nextShotAt,shotDamage,traceShot,shotDirection} from '../shared/ballistics.js'
+import {nextShotAt,shotDamage,traceShot,shotAim,recoilOffset,shotDirection} from '../shared/ballistics.js'
 import {markHit} from '../hitMarker.js'
 
 // Keep the line of sight above the roofs for range tests. No physics
@@ -65,7 +65,7 @@ test('La zona de cabeza es más estrecha que los hombros y respeta la altura del
 
 test('Las seis armas pierden potencia con la distancia y dejan de impactar fuera de alcance',()=>{
  for(const [id,g] of Object.entries(ITEMS)){
-  if(g.type!=='weapon')continue
+  if(g.type!=='weapon'||!g.mag)continue
   assert.equal(shotDamage(g,'torso',g.effective),g.damage)
   assert.ok(shotDamage(g,'torso',g.range)<g.damage)
   assert.equal(shotDamage(g,'head',g.range+.001),0)
@@ -122,6 +122,65 @@ test('El subfusil requiere cuatro impactos cercanos al torso y el francotirador 
   assert.equal(b.hp,hp)
  }
  assert.equal(scene('sniper').fire(1.2).kill,true)
+})
+
+test('El fusil normal deja de eliminar de un solo tiro a la cabeza a media y larga distancia',()=>{
+ assert.equal(scene('rifle',8).fire(1.62).kill,true)
+ for(const d of [23,45,65,100,140]){
+  const {b,fire}=scene('rifle',d)
+  const shot=fire(1.62)
+  assert.equal(shot.headshot,true)
+  assert.ok(b.hp>0&&b.hp<100)
+ }
+ assert.equal(scene('marksman',65).fire(1.62).kill,true)
+ assert.equal(scene('marksman',100).fire(1.62).kill,false)
+ assert.equal(scene('marksman',150).fire(1.62).kill,false)
+ assert.equal(scene('sniper',150).fire(1.62).kill,true)
+})
+
+test('La ráfaga desvía el rayo del servidor aunque se pulse varias veces y se envíe siempre el mismo ángulo',()=>{
+ for(const id of ['rifle','smg']){
+  const {m,a,b,fire}=scene(id,48)
+  b.shieldUntil=m.now+10000
+  const first=fire(1.62)
+  assert.equal(first.endY,first.y)
+  const start=a.recoil
+  m.action(a,{type:'fire',yaw:-Math.PI/2,pitch:0})
+  assert.equal(a.recoil,start,'un disparo rechazado no añade retroceso')
+  const second=fire(1.62,{recoil:null})
+  assert.ok(second.endY>second.y)
+  assert.ok(second.recoil.pitch>first.recoil.pitch)
+  let last
+  for(let i=0;i<10;i++)last=fire(1.62,{recoil:null})
+  assert.ok(last.endY-last.y>2)
+  assert.ok(last.recoil.pitch>second.recoil.pitch)
+  assert.equal(a.pitch,0)
+  m.now+=500
+  const recovered=fire(1.62)
+  assert.equal(recovered.endY,recovered.y)
+  assert.deepEqual(recovered.recoil,first.recoil)
+ }
+})
+
+test('La mira sigue el retroceso vertical y lateral, estabilizado al apuntar y bajar la postura',()=>{
+ for(const id of ['rifle','smg']){
+  const dt=ITEMS[id].interval
+  function burst(aim=false,posture=0){
+   const actor={yaw:0,pitch:0,posture}
+   for(let i=0;i<12;i++){
+    const now=i*dt
+    const expected=recoilOffset(actor.recoil,now)
+    assert.deepEqual(shotAim(actor,id,now,aim,()=>0),expected)
+   }
+   return actor.recoil
+  }
+  const full=burst(),aim=burst(true),low=burst(true,1),prone=burst(true,2)
+  assert.notEqual(full.yaw,0)
+  assert.ok(full.pitch>aim.pitch&&aim.pitch>low.pitch&&low.pitch>prone.pitch&&prone.pitch>0)
+  const half=recoilOffset(full,full.at+dt+165)
+  assert.ok(half.pitch<full.pitch&&half.pitch>0)
+  assert.deepEqual(recoilOffset(full,full.at+500),{yaw:0,pitch:0})
+ }
 })
 
 test('Las ráfagas mantienen su cadencia con pasos de 25, 40 y 50 ms sin acumular disparos tras pausas',()=>{

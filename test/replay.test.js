@@ -193,6 +193,38 @@ test('La repetición toma los últimos tres segundos del tirador y muestra una s
  assert.equal(r.begin(me,players(impact,true),begin+5100),false)
 })
 
+test('El golpe cuerpo a cuerpo llega a la víctima al empezar la caída incluso sin historial',()=>{
+ for(const weapon of ['knife','fists']){
+  const replay=new KillReplay()
+  const [shooter,victim]=players(impact,true)
+  const left=weapon==='fists',fallHit={zone:'torso',knife:!left}
+  const attacker={...shooter,weapon:left?null:weapon}
+  const target={...victim,z:-898.8,fallHit}
+  const fatal={...shot(impact,true),weapon,left,endZ:target.z,endY:13.3}
+  if(left)replay.state([attacker,{...target,dead:false,fallHit:undefined}],impact-70)
+  replay.feed({...feed,weapon},me.id,impact)
+  replay.shot(fatal,impact)
+  assert.ok(replay.begin(me,[attacker,target],begin))
+  const at=begin-replay.frame(begin).after
+  const wind=replay.frame(at-100)
+  assert.ok(wind.view.melee.age>0&&wind.view.melee.age<.16)
+  assert.equal(wind.view.weapon,weapon)
+  assert.equal(wind.view.melee.left,left)
+  assert.equal(wind.players[1].dead,false)
+  assert.deepEqual(wind.shots,[])
+  const hit=replay.frame(at+.01)
+  assert.ok(Math.abs(hit.view.melee.age-.16)<.0001)
+  assert.ok(hit.view.melee.kill)
+  assert.deepEqual(hit.shots,[fatal])
+  assert.ok(hit.players[1].dead&&hit.players[1].fallProgress<.001)
+  const fall=replay.frame(at+200)
+  assert.ok(fall.players[1].fallProgress>0)
+  assert.deepEqual(fall.players[1].fallHit,fallHit)
+  assert.deepEqual(fall.shots,[])
+  assert.equal(replay.frame(at+1100).view.melee,undefined)
+ }
+})
+
 test('La repetición respeta la altura del tirador y de la víctima al cambiar de postura',()=>{
  const r=new KillReplay()
  for(let t=impact-1200;t<impact;t+=50){
