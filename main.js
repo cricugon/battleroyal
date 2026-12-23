@@ -825,7 +825,7 @@ export async function game(socket,duel,accountId){
   const hidden=scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
-  else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt))
+  else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
   else core.render(dt,phase,walk,kick,progress,aim,sprint,eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
   if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
   cut.drawn(false)

@@ -10,6 +10,10 @@
 #hud:has(#mission:not([hidden]) :is(.jobCard,.jobReward):not([hidden])) #protection{left:auto;right:var(--gap);top:calc(var(--gap) + 82px);transform:none}
 .jobCard canvas{width:114px;height:auto;flex:none;border-radius:3px}
 #mission .jobCard h3{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 5px}
+#mission .jobCard h3:has(.jobHealth:not([hidden])){gap:6px}
+.jobHealth{display:flex;align-items:center;gap:3px;color:#ffb5a3;margin-left:auto;font-style:normal;letter-spacing:0}
+.jobHealth svg{width:1em;height:1em;stroke:none;fill:currentColor}
+.jobImpact{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 41%,#c908168c 85%,#86000c)}
 .jobCard time{font:15px Cond;letter-spacing:.04em;color:#e4edf4}
 .jobCard strong{font:18px/1.12 Barlow;text-wrap:pretty;display:block}
 .jobMeter span{display:block;color:#bbe5ca;font:14px Cond;letter-spacing:.045em;text-transform:uppercase;margin-top:5px;white-space:pre}
@@ -49,6 +53,13 @@
 @media(min-height:541px) and (min-width:681px){
  .driving #mission:has(.jobCall:not([hidden])) #missionAction{top:29%}
  .driving .jobCall{bottom:8%}
+}
+/* Mantener a la vista las barras de salud y el velocímetro durante los disparos. */
+@media(pointer:fine) and (min-width:1050px) and (min-height:541px){
+ .driving .jobCall.ambush{left:57%;max-width:36vw}
+}
+@media(pointer:fine) and (min-width:681px) and (max-width:1049px) and (min-height:541px){
+ .driving .jobCall.ambush{bottom:calc(var(--gap) + 82px);max-width:43vw}
 }
 .jobFilm>div{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);text-align:center;width:min(84vw,890px);text-shadow:0 2px 2px #000,0 0 9px #000}
 #mission .jobFilm b{display:inline-block;color:var(--accent);font-size:clamp(16px,1.6vw,23px)}
@@ -107,6 +118,7 @@
  .jobReward strong{font-size:19px}
  .jobReward p{margin:4px 0}
  #mission .jobCall{bottom:auto;top:24%;padding:5px 10px 7px;max-width:52vw}
+ #mission .jobCall.ambush{top:auto;bottom:calc(87px + var(--gap))}
  #mission .jobCall b{font-size:13px;margin-bottom:2px}
  #mission .jobCall p{font-size:16px}
  .jobCard,.missionTask .jobCard{top:8px;max-width:45vw;left:50%;right:auto;transform:translateX(-50%);flex-wrap:nowrap}

@@ -43,6 +43,33 @@ test('El comentario empieza al conducir y la llamada solo al acercarse con la mi
  assert.equal(drivingDialogue(m,t+20000),undefined)
 })
 
+test('Javier dispara durante la vuelta y se pueden leer las dos frases sin otra llamada',()=>{
+ const {m,c}=start()
+ const p={hp:100}
+ Object.assign(c,LOAD)
+ assert.ok(loadForage(m,24000,c))
+ const t=62000
+ Object.assign(c,{x:26.2,z:-710,speed:5})
+ advanceForage(m,t,c,true,p)
+ assert.equal(drivingDialogue(m,t),undefined)
+ advanceForage(m,t+2000,c,true,p)
+ assert.equal(p.hp,76)
+ const shout=drivingDialogue(m,t+6500)
+ assert.equal(shout.speaker,'Javier')
+ assert.equal(shout.text,'Ven para acá, cabrón, que vas a catar la mini esta.')
+ assert.ok(shout.age>shout.text.length*100)
+ assert.ok(!shout.phone&&!shout.cue)
+ const reply=drivingDialogue(m,t+11500)
+ assert.equal(reply.speaker,'Tú')
+ assert.equal(reply.text,'Me cago en el caballista.')
+ assert.ok(reply.age>reply.text.length*100)
+ assert.equal(drivingDialogue(m,t+13000),undefined)
+ assert.equal(drivingDialogue(beginForage(t+2500,'mini-2',m.started),t+3000),undefined)
+ Object.assign(c,DROP)
+ assert.ok(unloadForage(m,t+12000,c))
+ assert.equal(drivingDialogue(m,t+12000),undefined)
+})
+
 test('Los diálogos no se pisan ni sobreviven a la muerte o cancelación',()=>{
  const {m,c}=start()
  Object.assign(c,LOAD,{speed:2})

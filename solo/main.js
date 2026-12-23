@@ -104,10 +104,12 @@ async function game(){
  }
  function endMission(){
   removeJobVehicle()
+  if(hauling())p.hp=undefined
   mission=null
  }
  function beginMission(kind,started){
   endMission()
+  if(kind==='forage')p.hp=100
   clear();tip()
   speedX=speedZ=walk=aim=kick=sprint=reload=0
   resetStance(p)
@@ -155,7 +157,7 @@ async function game(){
    return
   }
   const advance=transport?forage.advanceForage:advanceMowing
-  const event=advance(mission,now,jobVehicle,!!jobVehicle&&driving===jobVehicle)
+  const event=advance(mission,now,jobVehicle,!!jobVehicle&&driving===jobVehicle,p)
   if(event==='spawn'){
    jobVehicle=transport?parkMini(mission.carId):createMower(mission.carId)
    if(!jobVehicle){
@@ -641,7 +643,7 @@ async function game(){
  p.recoilTime=time*1000
  by('optic').hidden=!scoped
  if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
- else if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt))
+ else if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt,job.focus))
  else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,scoped||respawn>0,p,vaultPose(p))
  if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
  ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn,force)

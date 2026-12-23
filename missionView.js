@@ -6,7 +6,9 @@ import {createForageField} from './forageField.js'
 import {createForageScene,forageDialogue} from './forageScene.js'
 import * as forage from './shared/forage.js'
 import {drivingDialogue} from './forageCall.js'
-import {phoneTone,prepareMissionRadio} from './sound.js'
+import {createJavier,TAKE_COVER,HIDDEN} from './javier.js'
+import {sites} from './shared/forageAmbushSites.js'
+import {bang,phoneTone,prepareMissionRadio} from './sound.js'
 
 const readingPause=2
 const dialogue={
@@ -32,9 +34,10 @@ function reveal(node,text,count){
 }
 const layout=`
  <section id="mission" hidden>
+  <div class="jobImpact"></div>
   <div class="jobCard" hidden>
    <canvas width="208" height="128" aria-label="Plano del césped que falta por cortar"></canvas>
-   <div><h3><span></span><time></time></h3>
+   <div><h3><span></span><i class="jobHealth" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z"/></svg><output aria-label="Salud"></output></i><time></time></h3>
    <strong></strong><div class="jobMeter" hidden><span></span><i></i></div></div>
   </div>
   <button id="missionAction" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd><span></span></button>
@@ -90,6 +93,32 @@ export function createMissionView(scene,send,cancel,label){
  const stats=find('.jobMeter span'),map=find('canvas'),g=map.getContext('2d')
  const heading=find('.jobCard h3 span'),filmTimer=find('.jobFilm time'),speaker=find('.jobFilm b')
  const call=find('.jobCall'),voice=find('.jobCall span'),words=find('.jobCall p')
+ const health=find('.jobHealth'),impact=find('.jobImpact')
+ const javier=createJavier(scene)
+ let focus,seenShots=0,flashAt=-Infinity
+ function ambush(p,m,car,now){
+  focus=null
+  health.hidden=!(m?.phase==='return'&&p.hp!=null)
+  if(!health.hidden)write(health.lastElementChild,String(p.hp))
+  const age=(now-m?.ambushAt)/1000
+  if(m?.phase!=='return'||m.ambushInterrupted||!(age>=0&&age<HIDDEN)||!car||p.vehicle!==m.carId){
+   javier.hide()
+   return
+  }
+  const site=sites[m.ambushSite]
+  if(m.ambushShots>seenShots){
+   seenShots=m.ambushShots
+   // Evitar disparos atrasados al cerrar el mapa o volver a la pestaña.
+   if(now-m.ambushAt-forage.AMBUSH_SHOTS[seenShots-1]<450){
+    flashAt=now
+    bang()
+    if(m.ambushHit)impact.animate([{opacity:.95},{opacity:0}],{duration:480})
+   }
+  }
+  javier.update(site,car,age,(now-flashAt)/1000)
+  const t=Math.min(1,age/.5,(HIDDEN-age)/(HIDDEN-TAKE_COVER))
+  focus={site,weight:t*t*(3-2*t)}
+ }
  let lastTone
  function chatter(m,now){
   const line=drivingDialogue(m,now)
@@ -102,6 +131,7 @@ export function createMissionView(scene,send,cancel,label){
    return
   }
   call.classList.toggle('phone',!!line.phone)
+  call.classList.toggle('ambush',m.ambushAt!=null)
   write(voice,line.speaker)
   reveal(words,line.text,line.age==null?line.text.length:Math.ceil(line.age/100))
  }
@@ -151,6 +181,8 @@ export function createMissionView(scene,send,cancel,label){
   fieldView.hide()
   stableMovie.hide()
   stableField.hide()
+  javier.hide()
+  focus=null
   chatter(null)
   document.body.classList.remove('missionMovie','missionTask')
  }
@@ -162,6 +194,12 @@ export function createMissionView(scene,send,cancel,label){
   if(transport)movie.hide()
   else stableMovie.hide()
   p.forageMarker=null
+  if(lastAttempt!==m?.carId){
+   javier.dispose()
+   seenShots=0
+   flashAt=-Infinity
+  }
+  ambush(p,playing?m:null,car,now)
   chatter(playing?m:null,now)
   filmTimer.hidden=!transport||m.phase==='outro'
   if(transport){
@@ -280,5 +318,5 @@ export function createMissionView(scene,send,cancel,label){
    write(button.firstElementChild,label('car')||'E')
   }
  }
- return {act,skip,paint,hide,finish,get prompted(){return !!action&&!root.hidden}}
+ return {act,skip,paint,hide,finish,get focus(){return focus},get prompted(){return !!action&&!root.hidden}}
 }

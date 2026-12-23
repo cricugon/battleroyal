@@ -1,3 +1,5 @@
+import {ambushSite} from './forageAmbushSites.js'
+
 // La posición y el reloj proceden de la simulación local o de la sala pública.
 export const START={x:62,z:-608.6,y:47.92,yaw:-.436}
 export const MINI={x:138,z:-685,y:49.5,yaw:3.64}
@@ -5,6 +7,7 @@ export const LOAD={x:-33,z:-1074,y:23.97}
 export const DROP={x:61,z:-608,y:47.92}
 export const START_RADIUS=2.5,LOAD_RADIUS=4.5,DROP_RADIUS=4
 export const LIMIT_MS=600000,INTRO_MS=35000,OUTRO_MS=23000
+export const AMBUSH_SHOTS=[750,1320,1950]
 
 const close=(p,q,r)=>!!p&&Math.hypot(p.x-q.x,p.z-q.z)<=r
 export function canStartForage(p){
@@ -56,7 +59,30 @@ export function unloadForage(m,now,car){
  m.delivered=true
  return true
 }
-export function advanceForage(m,now,car,driving){
+// Solo la simulación (local o del servidor) elige el camino y aplica el daño.
+// El reloj de la ráfaga no se reinicia al salir y volver a entrar en la zona.
+function advanceAmbush(m,now,car,driving,player){
+ if(m.ambushInterrupted||m.ambushShots===AMBUSH_SHOTS.length)return
+ if(!driving||!validCar(m,car)||!car.fill||player?.dead||player?.cinematic){
+  if(m.ambushAt!=null)m.ambushInterrupted=true
+  return
+ }
+ if(m.ambushAt==null){
+  const site=ambushSite(car)
+  if(!site)return
+  m.ambushSite=site
+  m.ambushAt=now
+  m.ambushShots=0
+ }
+ const before=m.ambushShots
+ while(m.ambushShots<AMBUSH_SHOTS.length&&now-m.ambushAt>=AMBUSH_SHOTS[m.ambushShots])m.ambushShots++
+ if(m.ambushShots===before)return
+ // Es una herida de la misión. No consume el chaleco ni puede causar una baja.
+ m.ambushHit=player?.hp>1&&!(now<player.shieldUntil)
+ if(m.ambushHit)player.hp=Math.max(1,player.hp-8*(m.ambushShots-before))
+}
+
+export function advanceForage(m,now,car,driving,player){
  if(m.phase==='done')return
  // El tiempo se cierra al entregar. Ver entero el desenlace no penaliza el récord.
  if(m.phase!=='outro'&&now-m.started>=LIMIT_MS){
@@ -75,6 +101,7 @@ export function advanceForage(m,now,car,driving){
   change(m,'done',now)
   return 'complete'
  }
+ if(m.phase==='return')return advanceAmbush(m,now,car,driving,player)
  if(!driving||!validCar(m,car))return
  if(m.phase==='board')change(m,'load',now)
  if(m.phase==='load')drivingLines(m,now,car)

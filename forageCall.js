@@ -2,9 +2,18 @@
 // temporizador que pueda reproducir frases o tonos del intento anterior.
 const aside='No sé yo si esta mini se la prestaban...'
 const threat='¿Va bien la mini, artista? Cuando te coja con la recortada te voy a expabilar.'
+const shout='Ven para acá, cabrón, que vas a catar la mini esta.'
+const reply='Me cago en el caballista.'
 const melody=['low','high','low','high',null,null,'low','high','low','high']
 export function drivingDialogue(m,now){
  if(m?.kind!=='forage'||(m.phase!=='load'&&m.phase!=='return'))return
+ if(m.ambushAt!=null){
+  const t=now-m.ambushAt
+  if(t<450)return
+  if(t<7800)return {speaker:'Javier',text:shout,age:t-450}
+  if(t<12600)return {speaker:'Tú',text:reply,age:t-7800}
+  return
+ }
  const age=now-m.drivingAt
  if(age>=0&&age<6500)return {speaker:'Tú',text:aside,age}
  if(m.callAt==null)return

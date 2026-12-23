@@ -244,7 +244,8 @@ Busca al Caballista en la puerta de las **cuadras de caballos (21)**, en el cami
 
 1. Ve a la era del Calvario y sube a la mini con **C**, **○ / B** o **Subir a la mini**. En la sala pública queda reservada para ti hasta que la conduzcas por primera vez.
 2. Baja a la era junto a la N-322, frente a Bar Nuevo, por encima de la piscina. Puedes seguir conduciendo durante la llamada de Javier. Entra en el círculo y pulsa **E**, **○ / B** o **Cargar paja**.
-3. Vuelve por el camino alto hasta la puerta de las cuadras. Dentro del círculo, pulsa **E**, **○ / B** o **Descargar paja**. La mini desaparece y el Caballista vuelve a hablar contigo.
+3. Vuelve por el Calvario o por el camino de Bolea. Con la mini cargada, Javier te tiende una emboscada una sola vez por intento, en el primer paso que cruces. Puedes seguir conduciendo. Sus tres disparos te quitan hasta **24 de vida** y siempre te dejan al menos **1**.
+4. Entra en el círculo de la puerta de las cuadras y pulsa **E**, **○ / B** o **Descargar paja**. La mini desaparece y el Caballista vuelve a hablar contigo.
 
 La primera vez que alguien sube a cada mini empieza **Rise Up (Radio Edit)** desde el principio. La canción sigue en bucle hasta que desaparece esa máquina. Se oye también desde cerca al bajar y continúa por donde iba aunque cambie el conductor. El volumen se ajusta en **Radio**.
 

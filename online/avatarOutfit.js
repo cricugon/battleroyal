@@ -642,6 +642,20 @@ function tailor(shader,uniforms){
     float side=temple*smoothstep(23.,31.,edge)*(1.-smoothstep(50.,57.,edge+strand));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.036,.024,.021)*(.93+.23*strand),.94*side);
    }
+   #elif defined(JAVIER)
+   if(vMapUv.x > .66667){
+    float x=abs(vCut.x),y=vCut.y,z=vCut.z;
+    float cheek=1.-smoothstep(8.,34.,length(vec2(x-42.,y-60.)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.27,.15),.29*cheek*smoothstep(42.,90.,z));
+    // Barba corta y oscura con las patillas unidas a la mandíbula.
+    float beard=(1.-smoothstep(22.,32.,y-.007*x*x))*smoothstep(-52.,-21.,y);
+    float side=smoothstep(62.,70.,x)*smoothstep(20.,32.,z)*(1.-smoothstep(42.,51.,z));
+    float moustache=(1.-smoothstep(3.,8.,abs(y-35.+.007*x*x)))*(1.-smoothstep(22.,31.,x));
+    float lips=(1.-smoothstep(4.,8.,abs(y-24.)))*(1.-smoothstep(21.,29.,x));
+    float mask=max(max(beard,moustache)*smoothstep(12.,44.,z),side*smoothstep(3.,41.,y));
+    float grain=sin(x*2.7+.3*y+sin(x))*(1.-smoothstep(.2,2.,fwidth(x)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.021,.015),(.91+.06*grain)*mask*(1.-lips));
+   }
    #endif
    #endif
   }
@@ -665,6 +679,7 @@ export function dress(person,avatar){
  const echato=outfit==='echato'
  const keeper=outfit==='alguacil'
  const caballista=outfit==='caballista'
+ const javier=avatar.hair==='javier'
  const lite=base.map.image.width<1024,key=outfit+(lite?designs.length:0)
  if(!cloths.has(key))cloths.set(key,{texture:print(outfit,lite),count:0})
  const cloth=cloths.get(key)
@@ -680,9 +695,10 @@ export function dress(person,avatar){
  if(echato)material.defines={...material.defines,ECHATO:1}
  if(keeper)material.defines={...material.defines,ALGUACIL:1}
  if(caballista)material.defines={...material.defines,CABALLISTA:1}
+ if(javier)material.defines={...material.defines,JAVIER:1}
  material.onBeforeCompile=shader=>tailor(shader,uniforms)
  material.customProgramCacheKey=()=>'robledoTailor'
- mesh.geometry=cut(mesh,body===1,echato,caballista)
+ mesh.geometry=cut(mesh,body===1,echato,caballista||javier)
  mesh.material=material
  let disposed=false
  return ()=>{

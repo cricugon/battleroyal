@@ -112,13 +112,15 @@ export function createCarView(scene,ground,driverModel){
 
  // Return the same world pose for preview.render with an eye offset of 0,
  // keeping reflections, culling, rain and shadows on the actual camera.
- function camera(cam,car,dt){
+ function camera(cam,car,dt,focus){
   const {x,z,yaw,speed}=car,body=byId.get(car.id)?.group
   const snap=following!==car.id||dt>.35
   following=car.id
   const delta=yaw-heading
   heading=snap?yaw:heading+atan2(sin(delta),cos(delta))*(1-exp(-9*dt))
   const u=sin(heading),v=cos(heading)
+  // Mantener la conducción y encuadrar al tirador solo si queda por delante.
+  const sight=focus?focus.weight*min(1,max(0,((focus.site.x-x)*u+(focus.site.z-z)*v-1)/7)):0
   // Lift the view in reverse to show the lane behind the bumper without
   // flipping the controls. Leave more space on narrow portrait screens.
   const backing=min(1,max(0,-speed*.8))
@@ -126,7 +128,7 @@ export function createCarView(scene,ground,driverModel){
   const portrait=max(0,.9/max(.45,cam.aspect)-1)
   // Con la pala vacía se ve más carretera. Al elevarla, la cámara sube
   // gradualmente para mantener las cuatro alpacas por encima del techo.
-  const distance=car.mower?4.7+reverse+portrait:car.mini?(car.fill?4.6:6.1)+reverse+portrait:
+  const distance=car.mower?4.7+reverse+portrait:car.mini?(car.fill?4.6+1.5*sight:6.1)+reverse+portrait:
    6.1+min(.9,abs(speed)*.05)+1.45*reverse+1.3*portrait
   // Test the actual (smoothed) endpoint, including when a corner grazes
   // the camera while the boom is extending away from the car.
@@ -135,7 +137,7 @@ export function createCarView(scene,ground,driverModel){
   view.z=z-v*reach
   const y=body?.visible?body.position.y:ground(x,z)
   const slope=body?.visible?sin(body.rotation.x):0
-  const height=car.mower?5.4+reverse+.8*portrait:car.mini?(car.fill?7.3:5.2)+reverse+portrait:
+  const height=car.mower?5.4+reverse+.8*portrait:car.mini?(car.fill?7.3-2.7*sight:5.2)+reverse+portrait:
    2.98+1.64*reverse+max(-.65,min(.86,slope*reach*.7))
   lift=snap?height:damp(lift,height,7,dt)
   view.y=max(y+lift,ground(view.x,view.z)+1.7)
@@ -144,6 +146,13 @@ export function createCarView(scene,ground,driverModel){
   const ahead=car.mower?1.4-2*reverse*room:car.mini?1.75-2.5*reverse*room:1.28-2.85*reverse*room
   const target=car.mower?.46:car.mini?.9:1.11+.42*room*(1-reverse)
   view.pitch=-atan2(view.y-y-target,reach+ahead)
+  if(sight){
+   const dx=focus.site.x-view.x,dz=focus.site.z-view.z
+   const angle=atan2(dx*v-dz*u,dx*u+dz*v)
+   view.yaw+=sight*max(-.16,min(.16,angle*.45))
+   const pitch=atan2(focus.site.y+1.35-view.y,Math.hypot(dx,dz))-.21+.09*portrait
+   view.pitch+=sight*max(0,min(.36,pitch-view.pitch))
+  }
   cam.position.set(view.x,view.y,view.z)
   cam.rotation.set(view.pitch,view.yaw,0,'YXZ')
   return view

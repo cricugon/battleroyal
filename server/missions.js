@@ -159,7 +159,7 @@ export class VehicleMission{
    this.restart(p,run.started)
    return
   }
-  switch(rules.advance(run,m.now,car,!!car&&p.vehicle===car)){
+  switch(rules.advance(run,m.now,car,!!car&&p.vehicle===car,p)){
    case 'timeout':return this.timeout(p)
    case 'spawn':return this.spawn()
    case 'outro':

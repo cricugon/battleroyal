@@ -104,12 +104,12 @@ function surface(){
 
 function style({body,hair:id,hairColor,skin,hat},lite){
  const {grid,geometry}=surface()
- const keeper=id==='alguacil'
+ const keeper=id==='alguacil',javier=id==='javier'
  const hair=new T.Color(keeper?'#524942':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),.39)
  const grey=keeper&&new T.Color('#928b85')
  const h=body?-9:0
- const crop=id===0||id===1||id===5
- const volume=keeper?2:[1,2,6,6,23,2,9,9,7,7,7,7][id]
+ const crop=id===0||id===1||id===5||javier
+ const volume=keeper?2:javier?5:[1,2,6,6,23,2,9,9,7,7,7,7][id]
  const layers=lite?9:12
  if(id!=='echato')grid(lite?36:48,layers,(u,v,i,j)=>{
   const t=(u-.5)*TAU
@@ -160,7 +160,16 @@ function style({body,hair:id,hairColor,skin,hat},lite){
    return [p,hair,k*shade,u*width*.019+seed,v*.68]
   })
  }
- if(keeper){
+ if(javier){
+  // Laterales cortos y puntas levantadas desde la frente hacia la coronilla.
+  for(let row=0;row<3;row++)for(let i=row-5;i<=5-row;i++){
+   const t=i*.21+.08*sin(i*7+row),a=.85-row*.33+.035*cos(i*4)
+   const {x,y,z}=scalp(body,t,a)
+   const rise=37+5*sin(7*i+row)-10*t*t,lean=7*cos(i*11+row)+4
+   lock([[x,y-9,z],[x,y+8,z+5],[x+lean,y+rise-8,z+9],[x+lean+2,y+rise,z+5]],
+    13,11,[1,0,0],.95,7,6,1.22)
+  }
+ }else if(keeper){
   // Mechones finos y separados sobre la frente despejada.
   for(let i=-13;i<=13;i++){
    const x=i*2.4+sin(i*31),z=54-.017*x*x+4*sin(i*2),y=192-.003*x*x

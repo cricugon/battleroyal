@@ -120,6 +120,100 @@ test('La paja sigue visible al cambiar de conductor y solo el participante puede
  assert.ok(!a.cinematic&&!m.forage.owner)
 })
 
+// Pasos de la mini por ambas rutas de subida a las cuadras.
+const calvario={x:124,y:49.14,z:-698,yaw:.062}
+const bolea={x:26.2,y:49.32,z:-710,yaw:0}
+function loadedMini(){
+ const r=room(),car=r.drive()
+ Object.assign(car,LOAD)
+ r.act(r.a,'forageLoad')
+ assert.equal(r.m.forage.run.phase,'return')
+ return {...r,car}
+}
+
+for(const [site,point] of Object.entries({calvario,bolea})){
+ test('Una sola emboscada al participante al regresar por '+(site==='calvario'?'el Calvario':'Bolea'),()=>{
+  const {m,a,b,car,tick}=loadedMini()
+  a.armor=50
+  Object.assign(car,point)
+  tick(30000)
+  const start=m.now
+  assert.equal(m.privateState(a).mission.ambushSite,site)
+  assert.equal(m.privateState(b).mission,undefined)
+  for(const [age,shots] of [[749,0],[750,1],[1319,1],[1320,2],[1949,2],[1950,3]]){
+   tick(start+age-m.now)
+   const state=m.privateState(a)
+   assert.equal(state.mission.ambushShots,shots)
+   assert.equal(state.hp,100-8*shots)
+   assert.ok(!state.cinematic&&!state.dead)
+  }
+  Object.assign(car,site==='calvario'?bolea:calvario)
+  tick(30000)
+  tick(2500)
+  assert.equal(m.forage.run.ambushAt,start)
+  assert.equal(m.forage.run.ambushSite,site)
+  assert.deepEqual([a.hp,a.armor,b.hp,car.integrity,car.fill],[76,50,100,100,1])
+  assert.equal(a.vehicle,car)
+ })
+}
+
+test('Javier ignora la ida y no dispara si otro jugador conduce la mini cargada',()=>{
+ const {m,a,b,drive,tick,act,board}=room()
+ const car=drive()
+ Object.assign(car,calvario)
+ tick()
+ tick(2500)
+ assert.equal(m.forage.run.ambushAt,undefined)
+ Object.assign(car,LOAD)
+ act(a,'forageLoad')
+ act(a,'exit')
+ board(b,car)
+ assert.equal(b.vehicle,car)
+ Object.assign(car,bolea)
+ tick(30000)
+ tick(2500)
+ assert.equal(m.forage.run.ambushAt,undefined)
+ assert.deepEqual([a.hp,b.hp,car.fill],[100,100,1])
+})
+
+test('La ráfaga deja un punto de vida. Una baja en combate reinicia la emboscada',()=>{
+ const {m,a,b,car,tick}=loadedMini()
+ a.hp=7
+ Object.assign(car,calvario)
+ tick(30000)
+ tick(2000)
+ assert.equal(a.hp,1)
+ assert.ok(!a.dead&&!a.deaths&&!b.kills)
+ assert.equal(a.vehicle,car)
+ assert.ok(m.damage(a,b,'pistol',b.life,{amount:1}))
+ assert.ok(a.dead&&b.kills===1)
+ tick(RESPAWN)
+ const state=m.privateState(a)
+ assert.equal(state.hp,100)
+ assert.equal(state.mission.phase,'intro')
+ assert.equal(state.mission.ambushAt,undefined)
+})
+
+for(const action of ['exit','forageUnload']){
+ test('Se interrumpen los disparos al '+(action==='exit'?'bajar de la mini':'entregar la paja'),()=>{
+  const {a,car,tick,act,board}=loadedMini()
+  Object.assign(car,calvario)
+  tick(30000)
+  tick(750)
+  assert.equal(a.hp,92)
+  if(action==='forageUnload')Object.assign(car,DROP)
+  act(a,action)
+  assert.ok(!a.vehicle)
+  tick(100)
+  if(action==='exit'){
+   board(a,car)
+   assert.equal(a.vehicle,car)
+  }else assert.ok(a.cinematic)
+  tick(2000)
+  assert.equal(a.hp,92)
+ })
+}
+
 test('Las frases se disparan una vez al conducir y al acercarse. Entregar a 9:59,999 congela la marca y la escena completa paga una vez',async()=>{
  const paid=[]
  const {m,a,b,tick,drive,act,results}=room({publicRewards:{
