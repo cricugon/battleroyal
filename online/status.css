@@ -160,7 +160,7 @@
 }
 @media(pointer:fine) and (max-width:600px){
  #hud #mapbtn{bottom:calc(var(--gap) + 6em)}
- #hud #radar{width:min(26vw,84px)}
+ #hud{--radar-base:min(26vw,84px)}
  #enter{bottom:110px;left:max(50%,205px)}
 }
 @media(pointer:fine) and (max-width:600px) and (max-height:550px){
@@ -177,9 +177,8 @@
  #bagBtn strong{font-size:1.1em}
  #bagBtn span{display:none}
  #hud #location{margin-bottom:0}
- #hud #mapbtn{top:calc(var(--gap) + 6.9em);bottom:auto;flex-direction:column;align-items:start;gap:0}
+ #hud #mapbtn{top:var(--radar-top);bottom:auto;flex-direction:column;align-items:start;gap:0}
  #hud #location{position:relative;bottom:auto;margin-top:4px}
- #hud #radar{width:82px}
  #hud #street{max-width:39vw}
  #board{padding:.5em .68em}
  #near{top:57%;font-size:13px}
@@ -188,7 +187,6 @@
  #near{top:max(41%,247px)}
 }
 @media(pointer:coarse) and (max-height:550px){
- #hud #mapbtn{top:85px}
  #hud #vitals{bottom:8px;left:calc(6% + 118px);width:min(18vw,146px);font-size:10px}
  #hud #gun{right:calc(7% + 137px);min-width:115px;bottom:8px;font-size:10px}
  #hud #gun #number svg{max-width:4.5em;height:1.65em}
@@ -218,12 +216,15 @@
  #hud #north{top:64px;width:min(34vw,100vw - 232px)}
  #protection{top:91px}
  #hud #mapbtn{flex-direction:row;align-items:end;gap:8px}
- #hud #radar{width:68px}
+ #hud{--radar-limit:68px}
  #weaponName,#nameTag{display:none}
  #hud #gun{top:122px;right:var(--gap);bottom:auto}
  #hud #vitals{top:162px;left:var(--gap);bottom:auto;width:31vw}
  #hud #street{max-width:min(38vw,100vw - 266px)}
  #near{max-width:59vw;top:59%;left:45%}
+}
+@media(pointer:coarse) and (max-height:319px) and (max-width:479px){
+ #hud #location{display:none}
 }
 @media(min-width:601px) and (max-width:740px){
  #hud:has(#publicWallet:not([hidden])) #netstats{font-size:11px}
@@ -233,5 +234,5 @@
  #hud:has(#publicWallet:not([hidden])) #protection{top:97px}
  #hud:has(#publicWallet:not([hidden])) #netstats{top:55px}
  #hud:has(#publicWallet:not([hidden])) #north{top:59px}
- #hud:has(#publicWallet:not([hidden])) #mapbtn{top:91px}
+ #hud:has(#publicWallet:not([hidden])){--radar-top:91px}
 }

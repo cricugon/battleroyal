@@ -60,6 +60,7 @@ body:not(.playing) #getIn,body:not(.playing) #cockpit{display:none!important}
 @media(max-height:550px) and (max-width:595px) and (pointer:coarse){
  #cockpit{right:105px;width:calc(50vw - 83px)}
  .driving #hud #vitals{bottom:103px;left:var(--gap)}
+ .driving #hud:has(#vitals){--stick-room:143px}
 }
 @media(max-height:550px) and (max-width:370px) and (pointer:coarse){
  #carCondition svg{display:none}

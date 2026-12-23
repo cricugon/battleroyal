@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {profiles,matchingProfile,normalizeSettings,recommended,frameLimiter,adaptiveResolution} from '../quality.js'
+import {profiles,matchingProfile,normalizeSettings,recommended,frameLimiter,adaptiveResolution,minimapSizes} from '../quality.js'
 
 test('Cada perfil gráfico conserva sus ajustes y admite cambios independientes',()=>{
  for(const [name,profile] of Object.entries(profiles)){
@@ -15,7 +15,7 @@ test('Cada perfil gráfico conserva sus ajustes y admite cambios independientes'
 test('Las preferencias antiguas o dañadas se recuperan sin salir de los límites',()=>{
  const values=normalizeSettings({shadows:8,limit:-1,resolution:9999,distance:0,materials:true,
   reflections:0,contact:1,fps:'false',dynamic:0},'alta')
- assert.deepEqual(values,{...profiles.alta,reflections:0,fps:false})
+ assert.deepEqual(values,{...profiles.alta,reflections:0,fps:false,minimap:1})
  assert.equal(recommended({hardwareConcurrency:2,deviceMemory:2}),'economico')
  assert.equal(recommended({hardwareConcurrency:4,deviceMemory:4}),'equilibrado')
 })
@@ -31,10 +31,23 @@ test('Un teléfono o tablet empieza en Ahorro incluso con ratón, sin borrar los
  ]){
   const base=recommended(device)
   assert.equal(base,'economico')
-  assert.deepEqual(normalizeSettings(undefined,base),{...profiles.economico,fps:false})
-  assert.deepEqual(normalizeSettings(profiles.alta,base),{...profiles.alta,fps:false})
+  assert.deepEqual(normalizeSettings(undefined,base),{...profiles.economico,fps:false,minimap:1})
+  assert.deepEqual(normalizeSettings(profiles.alta,base),{...profiles.alta,fps:false,minimap:1})
  }
  assert.equal(recommended({...fast,platform:'Win32'}),'alta')
+})
+
+test('El minimapa admite dos ampliaciones sin modificar la calidad gráfica',()=>{
+ for(const minimap of [undefined,null,-1,1.5,4,'2',false]){
+  assert.equal(normalizeSettings({minimap},'alta').minimap,1)
+ }
+ assert.deepEqual(minimapSizes.map(s=>s.scale),[.75,1,1.25,1.5])
+ for(const minimap of minimapSizes.keys()){
+  const saved=normalizeSettings({...profiles.economico,minimap})
+  assert.equal(saved.minimap,minimap)
+  assert.equal(matchingProfile(saved),'economico')
+  assert.equal(normalizeSettings({...saved,...profiles.ultra}).minimap,minimap)
+ }
 })
 
 test('El limitador respeta 30 y 60 FPS en monitores con distintas frecuencias',()=>{

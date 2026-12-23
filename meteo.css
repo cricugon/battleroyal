@@ -22,18 +22,15 @@ button#conditions:hover{background:#121e2cde;border-color:#ffcd56}
 }
 @media(pointer:coarse){
  #conditions kbd{display:none}
- .playing #hud #mapbtn{top:calc(var(--gap) + 6.9em)}
+ .playing #hud #mapbtn{top:var(--radar-top)}
 }
 @media(pointer:coarse) and (max-width:600px){
- .playing #hud #mapbtn{top:110px}
  #conditions>svg,#conditions i,#conditions strong{display:none}
 }
 @media(pointer:coarse) and (max-height:550px){
- .playing #hud #mapbtn{top:85px}
  .playing #hud #north{top:10px}
  #conditions{top:60px;height:20px}
 }
 @media(pointer:coarse) and (max-height:365px){
  #conditions{display:none}
- .playing #hud #mapbtn,#hud:has(#vitals) #mapbtn{top:70px}
 }

@@ -10,7 +10,12 @@ h1,h2,h3,p{margin:0;font-weight:normal}
 #game{display:block}
 .playing #game{cursor:none}
 #hud,#pad,#shade{pointer-events:none}
-#hud{--radar-size:clamp(166px,min(15.6vw,26vh),264px);font-size:clamp(13px,1.1vw,18px);text-shadow:0 2px 6px #0008}
+#hud{
+ --radar-base:clamp(166px,min(15.6vw,26vh),264px);
+ --radar-limit:min(30vw,40vh);
+ --radar-size:clamp(64px,var(--radar-base) * var(--radar-scale,1),var(--radar-limit));
+ font-size:clamp(13px,1.1vw,18px);text-shadow:0 2px 6px #0008
+}
 #hud button,#pad>*{pointer-events:auto}
 #shade{background:linear-gradient(180deg,#07192859,transparent 19%,transparent 69%,#12151970),radial-gradient(ellipse at 50% 40%,transparent 47%,#19170c3a)}
 #optic{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden}
@@ -117,7 +122,7 @@ a{color:inherit}
 #enter{bottom:calc(var(--gap) + 10em)}
 }
 @media(max-width:850px),(max-height:550px){
-:root{--gap:16px}#hud{font-size:12px;--radar-size:min(26vw,152px)}#location{position:absolute;bottom:100%;left:0;margin-bottom:8px;white-space:nowrap}#details{display:none}#location strong{font-size:17px}
+:root{--gap:16px}#hud{font-size:12px;--radar-base:min(26vw,152px)}#location{position:absolute;bottom:100%;left:0;margin-bottom:8px;white-space:nowrap}#details{display:none}#location strong{font-size:17px}
 #street{max-width:31vw}
 #stance{bottom:calc(var(--gap) + 6em)}
 #gun{bottom:var(--gap);font-size:10px}#north{width:30vw}.brand{font-size:10px}
@@ -141,9 +146,8 @@ a{color:inherit}
 #pad #zoom,#pad #reload{right:calc(7% + 84px);bottom:calc(21% + 44px);width:41px;height:41px;font-size:20px}
 #pad #reload{bottom:calc(21% - 9px)}
 #pad #jump{right:calc(7% + 15px);bottom:calc(21% + 84px);width:46px;height:46px;font-size:26px}
-.playing #mapbtn{bottom:auto;top:75px;flex-direction:column;align-items:start;gap:0}.playing #location{position:relative;bottom:auto;margin-top:4px}.playing #radar{width:96px}
+.playing #mapbtn{bottom:auto;top:75px;flex-direction:column;align-items:start;gap:0}.playing #location{position:relative;bottom:auto;margin-top:4px}
 }
-@media(pointer:coarse) and (max-width:600px){.playing #radar{width:82px}}
 #large{height:auto;max-height:none;max-width:70vh;margin:auto}
 #bigwrap{align-self:center;display:grid;align-content:center}
 @media(min-width:851px) and (max-height:730px){.mapbody{grid-template-columns:1fr 218px;gap:14px}#mapmenu{padding:21px;width:min(94vw,calc(70vh + 288px))}#destinations button{padding:7px 4px}#mapmenu h2{font-size:34px}}
@@ -202,7 +206,7 @@ a{color:inherit}
 #destination{min-width:0}
 #keylist>div{white-space:nowrap}
 @media(max-width:425px){#keylist{gap:12px 4px}#keylist div{gap:5px}#keylist kbd{font-size:11px;padding:4px}#keylist>div{white-space:normal}}
-@media(max-height:500px){#large{max-width:100%}#hud{--radar-size:114px}}
+@media(max-height:500px){#large{max-width:100%}#hud{--radar-base:114px}}
 @media(pointer:coarse) and (max-height:550px){
  #pad{--stance-left:4%;--stance-bottom:118px}
  #joystick{left:4%;bottom:16px;width:94px;height:94px}
@@ -217,7 +221,30 @@ a{color:inherit}
  #pad #equipArmor{left:var(--stance-left)}
  #pad #crouch{bottom:66px}
 }
-@media(pointer:coarse) and (max-height:500px){.playing #radar{width:70px}}
+/* Los dos lienzos del radar se escalan juntos, sin cambiar el alcance.
+   Reservar espacio para la calle, el mando táctil y la conducción. */
+@media(pointer:coarse){
+ #hud{
+  --radar-base:82px;--radar-top:calc(var(--gap) + 6.9em);
+  --radar-caption:4.7em;--stick-room:250px;
+  --radar-limit:min(34vw,100vh - var(--radar-top) - var(--radar-caption) - var(--stick-room) - var(--streak-room,0px))
+ }
+}
+@media(pointer:coarse) and (min-width:601px) and (min-height:551px){
+ #hud{--radar-base:clamp(112px,min(14vw,18vh),160px)}
+}
+@media(pointer:coarse) and (max-width:850px){
+ #hud{--radar-caption:36px}
+}
+@media(pointer:coarse) and (max-width:600px){
+ #hud{--radar-top:110px}
+}
+@media(pointer:coarse) and (max-height:550px){
+ #hud{--radar-top:85px;--radar-caption:36px;--stick-room:162px}
+}
+@media(pointer:coarse) and (max-height:364px){
+ #hud{--radar-top:70px;--stick-room:110px}
+}
 
 @media(min-width:601px){
 #destinations{max-height:clamp(200px,57vh,550px);overflow-y:auto;scrollbar-color:#879293 #141d22;scrollbar-width:thin;padding-right:4px;touch-action:pan-y}

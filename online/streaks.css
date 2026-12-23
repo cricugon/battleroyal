@@ -71,13 +71,22 @@ body:has(#airWarning:not([hidden])) #hud #status{visibility:hidden}
  #feed .killCause{display:none}
 }
 @media(pointer:coarse) and (min-height:551px){
- #streakBar{top:calc(var(--gap) + 7em + 116px)}
+ #hud.duelActive{--streak-room:54px}
+ #streakBar{top:calc(var(--radar-top) + var(--radar-size) + var(--radar-caption))}
+}
+@media(pointer:coarse) and (min-width:601px) and (min-height:551px) and (max-height:700px){
+ #hud.duelActive{--streak-room:0px}
+ #streakBar{left:calc(var(--gap) + var(--radar-size) + 12px);top:calc(var(--radar-top) + var(--radar-size) - 48px)}
 }
 @media(pointer:coarse) and (max-width:600px) and (min-height:551px){
- #streakBar{top:225px}
  #streakBar>*{min-height:42px}
  #airWarning{top:min(37vh,286px)}
  #hud.duelActive #status{top:108px;max-width:calc(100vw - 120px);left:auto;right:var(--gap);transform:none}
+}
+/* En vertical queda más sitio para las rachas con la calle al lado. */
+@media(pointer:coarse) and (max-width:460px) and (min-height:551px) and (max-height:700px){
+ #hud.duelActive{--radar-caption:10px;--radar-limit:min(34vw,50vh - 185px)}
+ #hud.duelActive #mapbtn{flex-direction:row;align-items:end;gap:8px}
 }
 @media(pointer:coarse) and (max-width:600px) and (min-height:551px) and (max-height:740px){
  #airWarning{top:103px;right:var(--gap);left:auto;transform:none;padding:4px 8px;gap:0 6px}
@@ -86,7 +95,7 @@ body:has(#airWarning:not([hidden])) #hud #status{visibility:hidden}
  #airWarning span{font-size:11px}
 }
 @media(pointer:coarse) and (max-height:550px){
- #streakBar{top:92px;left:112px}
+ #streakBar{top:92px;left:calc(var(--gap) + var(--radar-size) + 12px)}
  #hud.duelActive #status{top:44px;max-width:calc(100vw - 380px);line-height:1.15;padding:6px;left:53%}
  #hud.duelActive #protection{top:69px}
  #airWarning{top:78px;gap:2px 8px;padding:5px 10px}
@@ -95,7 +104,7 @@ body:has(#airWarning:not([hidden])) #hud #status{visibility:hidden}
  #airWarning svg{width:21px;height:21px}
 }
 @media(pointer:coarse) and (max-width:640px) and (max-height:550px){
- #streakBar{left:108px;top:88px}
+ #streakBar{top:88px}
  #streakBar>*{width:40px;font-size:10px}
  #streakBar #streakCount{width:28px}
  #hud.duelActive #status{max-width:39vw;font-size:9px}

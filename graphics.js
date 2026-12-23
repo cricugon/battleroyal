@@ -1,10 +1,12 @@
-import {graphics,profiles,matchingProfile,recommended,saveGraphics,detailed} from './quality.js'
+import {graphics,profiles,matchingProfile,recommended,saveGraphics,detailed,minimapSizes} from './quality.js'
 
 const names={economico:'Ahorro',equilibrado:'Equilibrado',alta:'Alta',ultra:'Ultra'}
 const pick=(key,label,values)=>`<label>${label}<select name="${key}">${values.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`
 const range=(key,label)=>`<label>${label}<span><input name="${key}" type="range" min="50" max="125" step="5"><output data-for="${key}"></output></span></label>`
 const toggle=(key,label)=>`<label>${label}<input name="${key}" type="checkbox"></label>`
 export function setupGraphics(button,apply){
+ const sizeMap=()=>document.documentElement.style.setProperty('--radar-scale',minimapSizes[graphics.minimap].scale)
+ sizeMap()
  const dialog=document.createElement('dialog')
  dialog.className='gfx'
  dialog.setAttribute('aria-labelledby',button.id+'Title')
@@ -21,6 +23,7 @@ export function setupGraphics(button,apply){
   ${pick('reflections','Reflejos en lluvia',['Desactivados','Medios','Altos'])}
   ${range('distance','Distancia de detalle')}
   ${pick('limit','Límite de FPS',['Sin límite','60 FPS','30 FPS'])}
+  ${pick('minimap','Tamaño del minimapa',minimapSizes.map(size=>size.label))}
   ${toggle('fps','Mostrar FPS y resolución')}
   <p role="status"></p>
   <footer><button type="button" class="gfxAuto">Recomendado</button><button type="submit" class="primary">Aplicar</button></footer>
@@ -56,14 +59,17 @@ export function setupGraphics(button,apply){
  form.oninput=describe
  form.onsubmit=e=>{
   e.preventDefault()
-  const saved=saveGraphics(read())
+  const next=read()
+  const redraw=Object.keys(next).some(key=>key!=='minimap'&&next[key]!==graphics[key])
+  const saved=saveGraphics(next)
+  sizeMap()
   // A preset in a shared preview link is a starting point for this session.
   const url=new URL(location.href)
   if(url.searchParams.has('graficos')){
    url.searchParams.delete('graficos')
    try{history.replaceState(history.state,'',url)}catch{}
   }
-  apply?.()
+  if(redraw)apply?.()
   if(!saved){
    notice.textContent='Cambios aplicados en esta sesión. El navegador ha bloqueado el guardado. Cierra la ventana para continuar.'
    return

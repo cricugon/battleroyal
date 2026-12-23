@@ -3,6 +3,10 @@ import {touchDevice} from './touchDevice.js'
 // Only this browser's graphics preferences are persisted. Nothing is sent
 // to the match or tied to a MongoDB account.
 const storageKey='robledo.graphics.v1'
+export const minimapSizes=[
+ {label:'Pequeño',scale:.75},{label:'Normal',scale:1},
+ {label:'Grande',scale:1.25},{label:'Muy grande',scale:1.5}
+]
 export const profiles={
  economico:{resolution:65,shadows:0,materials:0,distance:60,reflections:0,contact:0,dynamic:true,limit:2},
  equilibrado:{resolution:85,shadows:1,materials:0,distance:85,reflections:1,contact:0,dynamic:true,limit:1},
@@ -37,6 +41,7 @@ export function normalizeSettings(obj,base=recommended()){
  }
  if(typeof obj?.dynamic==='boolean')value.dynamic=obj.dynamic
  value.fps=obj?.fps===true
+ value.minimap=Number.isInteger(obj?.minimap)&&minimapSizes[obj.minimap]?obj.minimap:1
  return value
 }
 export function matchingProfile(value){
@@ -44,10 +49,11 @@ export function matchingProfile(value){
 }
 function initial(){
  const name=new URLSearchParams(globalThis.location?.search).get('graficos')
- if(isProfile(name))return normalizeSettings(profiles[name],name)
  let saved
  try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
- return normalizeSettings(globalThis.robledoGraphics??saved)
+ const settings=globalThis.robledoGraphics??saved
+ if(isProfile(name))return normalizeSettings({...profiles[name],minimap:settings?.minimap},name)
+ return normalizeSettings(settings)
 }
 export const graphics=initial()
 // Geometry, texture downloads and the antialias buffer are chosen on startup.

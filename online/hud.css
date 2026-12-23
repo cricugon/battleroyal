@@ -192,7 +192,9 @@
  #pad{--stick-bottom:132px}
 }
 @media(pointer:coarse) and (min-width:851px) and (min-height:551px){
- #pad{--stick-bottom:calc(var(--gap) + clamp(68px,5.1vw + 8px,92px) + 56px)}
+ body{--stick-offset:calc(var(--gap) + clamp(68px,5.1vw + 8px,92px) + 56px)}
+ #pad{--stick-bottom:var(--stick-offset)}
+ #hud{--stick-room:max(250px,var(--stick-offset) + 105px)}
 }
 @media(pointer:coarse) and (max-height:550px){
  #pad #trigger{bottom:26px;right:16px;width:71px;height:71px}

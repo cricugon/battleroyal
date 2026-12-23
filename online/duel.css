@@ -196,7 +196,7 @@ body:has(#duelActivity:not([hidden])) #hud .brand{display:none}
  body:has(#duelActivity:not([hidden])) #hud #north{top:100px}
 }
 @media(pointer:coarse) and (max-height:550px){
- body:has(#duelActivity:not([hidden])) #hud.duelActive #mapbtn{top:91px}
+ body:has(#duelActivity:not([hidden])) #hud.duelActive{--radar-top:91px}
 }
 @media(pointer:coarse) and (max-width:479px) and (max-height:550px){
  body:has(#duelActivity:not([hidden])) #hud #radar{max-width:68px}
