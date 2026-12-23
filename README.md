@@ -226,9 +226,20 @@ Para saltar la presentación o la escena final, pulsa **Espacio**, usa **× / A*
 2. Al llegar al **50 %**, conduce hasta el círculo junto a la portería del parque y descarga con **E**, **○ / B** o **Descargar césped**.
 3. Termina de segar para ver tu tiempo y tu récord. Puedes repetir la misión tantas veces como quieras.
 
-Las misiones solo dan monedas y experiencia en **Todos contra todos**. En este modo, *La primera siega* da **6 monedas** cada vez y **80 XP** la primera vez por cuenta. En **Individual**, el navegador guarda tu mejor tiempo y el número de veces que has completado la misión. Puedes practicar sin perder el premio de la primera victoria en la sala pública.
+Las misiones solo dan monedas y experiencia en **Todos contra todos**. En este modo, *La primera siega* da **6 monedas** cada vez y **80 XP** la primera vez por cuenta. Puedes practicar en **Individual** sin perder el premio de la primera victoria en la sala pública.
 
 En Todos contra todos solo puede segar una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos.
+
+### Historial de misiones
+
+En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
+
+- **Todos contra todos** guarda los resultados en tu cuenta. Solo tú puedes consultarlos y ver las monedas y la experiencia que ganaste en cada ocasión.
+- **Individual** guarda los tiempos de cada cuenta y los de invitado por separado en este navegador. También puedes consultarlos en **Pausa → Misiones**, incluso sin conexión.
+
+Con el mando, usa **L1 / R1** en las pestañas para cambiar de modo y en los botones de la tabla para pasar de página. Usa la palanca derecha para desplazarte.
+
+Se conservan los totales y récords antiguos aunque falten fechas o tiempos individuales. Las partidas que se guardaron en la cuenta antes de separar los modos siguen juntas porque no indicaban el modo.
 
 ## Monedas en Todos contra todos
 

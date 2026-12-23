@@ -16,3 +16,4 @@ Al terminar cada cambio, haz commit de los archivos correspondientes, sube el co
 - Ofrece un botón visible para saltar cada cinemática desde el comienzo, con acceso por teclado, mando y pantalla táctil. Al saltarla, continúa desde el mismo punto que al verla entera, con los mismos objetivos y recompensas.
 - Muestra en pantalla la instrucción correspondiente a cada acción de la misión.
 - Al terminar, muestra los logros y el tiempo empleado. En Todos contra todos muestra también las monedas y la experiencia obtenidas. Devuelve al jugador al mundo abierto.
+- Incluye cada nueva misión en la sección Misiones de la ficha del jugador. Separa los resultados por modo y conserva el número de veces completada, el récord personal, las fechas y los últimos tiempos.

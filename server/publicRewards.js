@@ -14,6 +14,14 @@ export function madridDay(now){
  return Date.UTC(parts.year,parts.month-1,parts.day)/86400000
 }
 
+// Las cuentas anteriores solo guardaban el tiempo del récord y los últimos
+// 32 recibos. Un empate posterior no debe cambiar la fecha del récord.
+export function mowingBestAt(mission){
+ if(mission?.best==null)return null
+ if(mission.bestAt!==undefined)return mission.bestAt
+ return mission.receipts?.find(r=>r.reward.elapsed===mission.best)?.at??null
+}
+
 export function setupPublicRewards(db){
  const users=db.collection('users')
  const projection={coins:1,'publicDaily.day':1}
@@ -81,13 +89,14 @@ export function setupPublicRewards(db){
    const first=!mission,before=current.xp??0
    const total=Math.min(MAX_XP,before+(first?MISSION_XP:0))
    const level=levelForXp(total),runs=(mission?.runs??0)+1,best=Math.min(mission?.best??elapsed,elapsed)
+   const bestAt=mission?.best==null||elapsed<mission.best?now:mowingBestAt(mission)
    const reward={coins:MISSION_COINS,xp:total-before,first,level,runs,best,elapsed}
    const update=unlockedRewards({from:levelForXp(before),level}).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
    // Conservar un historial acotado y repetir el cálculo si se ha abonado
    // otra misión o un duelo mientras se consultaba el nivel.
    update.push({$set:{
     coins:{$add:[{$ifNull:['$coins',0]},MISSION_COINS]},xp:total,
-    'missions.mowing':{$literal:{runs,best,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
+    'missions.mowing':{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
    const user=await users.findOneAndUpdate({_id,xp:current.xp??null,'missions.mowing.runs':mission?.runs??null},
     update,{projection,returnDocument:'after'})

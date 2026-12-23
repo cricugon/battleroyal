@@ -48,7 +48,7 @@ function tabContent(root){
 
 export function startMenu(root){
  if(root.id==='wardrobe')return focus(tabContent(root)||root.querySelector('nav [aria-pressed=true]'))
- if(root.id==='matchHistory'||root.id==='progressDialog')return focus(root.querySelector('nav [aria-pressed=true]'))
+ if(root.id==='matchHistory'||root.id==='progressDialog'||root.id==='missionHistory')return focus(root.querySelector('nav [aria-pressed=true]')||root.querySelector('button'))
  const setting=root.querySelector('.gfxPresets [aria-pressed=true],.soundRow.master input')||root.querySelector('.gfxPresets button')
  if(setting)return focus(setting)
  if(root.contains(document.activeElement))return
@@ -62,6 +62,13 @@ export function startMenu(root){
 
 function page(root,step){
  // En la lista se cambia de página. En la cabecera se cambia de modo.
+ if(root.id==='missionHistory'){
+  const pages=root.ownerDocument.activeElement?.closest('.msPages')||(!root.querySelector('nav')&&root.querySelector('.msPages'))
+  if(pages){
+   pages.querySelector(step<0?'button:first-child:enabled':'button:last-child:enabled')?.click()
+   return
+  }
+ }
  if(root.ownerDocument.activeElement?.closest('.histScroll')&&root.querySelector('.histPages,.histScroll[aria-busy]')){
   root.querySelector(step<0?'.histPrev:enabled':'.histNext:enabled')?.click()
   return
@@ -92,7 +99,7 @@ function adjust(el,step){
  el.dispatchEvent(new Event('change',{bubbles:true}))
 }
 
-const lists='.xpList,.histScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,#playerProfile,#rows,#destinations,#weaponList'
+const lists='.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,#playerProfile,#rows,#destinations,#weaponList'
 const column=new WeakMap()
 
 function layout(root,items,el,horizontal){

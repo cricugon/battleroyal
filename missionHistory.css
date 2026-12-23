@@ -1,0 +1,130 @@
+#pausemenu .footmenu:has(#missionsBtn){flex-wrap:wrap}
+#pausemenu #missionsBtn{color:var(--accent);border-right:1px solid #ffffff47;padding-right:12px}
+#missionHistory{
+ --muted:#b3c5d3;--line:#ffffff22;--inset:clamp(16px,3vw,28px);
+ width:min(760px,96vw);max-width:100vw;max-height:94vh;max-height:94dvh;padding:0;
+ color:var(--off);background:#101d27;border:1px solid #ffffff38;border-radius:14px;
+ box-shadow:0 32px 120px #000b;overflow:hidden;font:16px Barlow
+}
+#missionHistory::backdrop{background:#020a11c9;backdrop-filter:blur(5px)}
+#missionHistory[open]{display:flex;flex-direction:column}
+#missionHistory header,.msModes,.msPages{display:flex;align-items:center;justify-content:space-between}
+#missionHistory header{padding:18px var(--inset);background:linear-gradient(112deg,#233849,#13232f);border-bottom:1px solid var(--line)}
+#missionHistory header small{
+ display:block;color:var(--accent);font:13px/1 Cond;text-transform:uppercase;letter-spacing:.14em;
+ max-width:67vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+#missionHistory h2{margin-top:5px;font:40px/1 Heavy;text-transform:uppercase}
+#missionHistory button{justify-content:center;min-height:40px;min-width:40px}
+.msClose,.msPages button,.msNotice button{border:1px solid #ffffff42;border-radius:6px;background:#203340}
+.msModes{padding:0 var(--inset);border-bottom:1px solid var(--line)}
+.msModes nav{display:flex;gap:12px}
+.msModes nav button,.msModes>b{font:18px/1.1 Cond;color:var(--muted);padding:14px 10px 12px;border-bottom:3px solid transparent}
+.msModes nav [aria-pressed=true],.msModes>b{color:var(--accent);border-color:currentColor}
+.msCount{font:15px Cond;letter-spacing:.02em;color:var(--muted)}
+#missionHistory button:hover:enabled{color:var(--accent);border-color:var(--accent)}
+#missionHistory button:focus-visible{outline-offset:-2px}
+.missionScroll{
+ overflow-y:auto;scrollbar-color:#59707f transparent;scrollbar-width:thin;touch-action:pan-y;
+ overscroll-behavior:contain;padding:20px var(--inset) 24px
+}
+.missionScroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.msSheet+.msSheet{border-top:1px solid var(--line);margin-top:24px;padding-top:24px}
+.msBanner{
+ position:relative;overflow:hidden;isolation:isolate;border-radius:10px 10px 0 0;
+ padding:19px 22px;background:#153b32
+}
+.msBanner:before,.msBanner:after{content:'';position:absolute;inset:0;z-index:-1}
+.msSheet[data-mission=mowing] .msBanner:before{
+ background:repeating-linear-gradient(74deg,#39734a 0 64px,#437e4f 64px 128px)
+}
+.msBanner:after{background:linear-gradient(96deg,#102a2a 3%,#112a2aea 32%,transparent 76%),linear-gradient(0deg,#071d2538,transparent)}
+.msField{position:absolute;right:4%;top:55%;width:44%;height:auto;transform:translateY(-50%) rotate(-16deg);stroke:none;z-index:-1}
+.msBanner .msState,.msPlace,.msStats span,.msDiff,.msPay{display:flex;align-items:center;gap:6px}
+.msState{width:max-content;padding:4px 8px;border-radius:4px;font:13px/1 Cond;text-transform:uppercase;letter-spacing:.065em;background:#08211dcc;color:#ffdd97}
+.msState.msDone{color:#102d23;background:#89e4ad}
+.msState svg,.msPlace svg,.msStats svg,.msDiff svg,.msPay svg{height:16px;width:16px;flex:none}
+.msState svg{height:14px;width:14px;stroke-width:2.6}
+#missionHistory .msBanner h3{margin:8px 0 5px;font:italic clamp(28px,4vw,40px)/1 Heavy;letter-spacing:.01em;text-transform:uppercase;text-shadow:0 2px 6px #0005}
+.msPlace{color:#d8e6e2;font:16px Cond;letter-spacing:.02em}
+.msPlace svg{color:var(--accent)}
+.msStats{display:grid;grid-template-columns:repeat(4,1fr);background:#1b303e;border-radius:0 0 10px 10px;padding:15px 0}
+.msStats>div{display:flex;align-items:center;flex-direction:column;gap:6px;padding:1px 5px}
+.msStats>div+div{border-left:1px solid var(--line)}
+.msStats span{font:15px/1 Cond;color:#cad9e4}
+.msStats b{font:29px/1 Heavy}
+.msStats>div:nth-child(2) :is(span,b),.msBest .msDiff,.msBest td:nth-child(3){color:var(--accent)}
+.msStats b small,.msList td small{font-size:.77em}
+.msStats div>small{font:13px/1 Cond;color:var(--muted)}
+#missionHistory h4{font:20px/1 Cond;margin:20px 0 10px}
+.msList table{width:100%;border-collapse:collapse;font:17px/1.1 Cond;text-align:left}
+.msList th,.msList td{border-block:1px solid var(--line);padding:9px 10px;white-space:nowrap}
+.msList th{background:#192a37;font:14px/1.1 Barlow;color:var(--muted)}
+.msList th:first-child,.msList td:first-child{width:8%;color:var(--muted)}
+.msList :is(th,td):last-child{text-align:right}
+.msList td:nth-child(2) small{color:var(--muted);margin-left:5px;font-size:.88em}
+.msDiff{color:var(--muted);font-size:16px;gap:0}
+.msDiff svg{margin-right:5px}
+.msDiff small{align-self:flex-end}
+td:last-child .msDiff,.msPay{justify-content:flex-end}
+.msPay{color:var(--accent);font-size:16px;gap:3px}
+.msPay em{font:15px Cond;color:#8ce7b8;margin-left:6px}
+.msBest{background:linear-gradient(to right,var(--accent) 3px,#ffcb490c 3px)}
+.msPages{margin-top:12px;font:16px Cond;color:var(--muted)}
+.msPages button,.msNotice button{padding:0 14px;color:var(--off)}
+.msPages button:disabled{opacity:.42;cursor:default}
+.msNote,.msEmpty p,.msNotice{color:var(--muted);font-size:14px;line-height:1.45}
+.msNote{margin:14px 0 0}
+.msEmpty{padding:20px 22px;border-radius:0 0 10px 10px;background:#1a2c39}
+#missionHistory .msEmpty h4{margin-top:0}
+.msEmpty p+p{margin-top:6px}
+.msNotice{display:grid;justify-items:center;gap:16px;padding:45px 0}
+@media(max-width:650px){
+ #missionHistory{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;--inset:4vw}
+ #missionHistory:has(.msEmpty,.msNotice){width:96vw;height:fit-content;border-radius:12px}
+ #missionHistory h2{font-size:32px}
+ .msModes nav{gap:4px}
+ .msModes nav button{padding-inline:6px;font-size:16px}
+ .msCount{font-size:13px}
+ .msModes:has(.padFocus) .msCount{display:none}
+ .missionScroll{padding-block:15px max(16px,env(safe-area-inset-bottom))}
+ .msBanner,.msEmpty{padding:16px}
+ .msField{right:-7%;width:56%}
+ .msStats{grid-template-columns:1fr 1fr;padding-block:12px;gap:16px 0}
+ .msStats>div:nth-child(3){border:0}
+ .msStats b{font-size:25px}
+ .msList th,.msList td{padding:8px 5px}
+ .msList th{font-size:13px}
+ .msList td,.msDiff,.msPay{font-size:15px}
+ .msList td:nth-child(2) small,.msPay em{display:block;margin:2px 0 0}
+ .msPay{display:block;text-align:right}
+ .msPay svg{display:inline-block;vertical-align:-2px;margin-right:3px;width:14px;height:14px}
+ .msPay em{font-size:13px}
+}
+@media(max-width:410px){
+ .msList :is(th,td):first-child{display:none}
+ .msList td:nth-child(2){padding-left:8px}
+ .msList th,.msList td{padding-inline:3px}
+ .msModes nav button{padding-inline:4px}
+ .msNote{font-size:13px}
+}
+@media(max-width:355px){
+ .msCount{display:none}
+ #missionHistory .msBanner h3{font-size:7.3vw}
+ .msStats span,.msDiff,.msList td{font-size:14px}
+ .msDiff svg{display:none}
+}
+@media(max-height:520px){
+ #missionHistory{max-height:100dvh;border-block:0;border-radius:0}
+ #missionHistory header{padding-block:6px}
+ #missionHistory header small{display:none}
+ #missionHistory h2{font-size:25px;margin-top:0}
+ .msModes nav button,.msModes>b{padding-block:9px 7px;font-size:16px}
+ .missionScroll{padding-block:12px}
+ .msBanner,.msEmpty{padding:10px 16px}
+ .msField{max-width:256px}
+ #missionHistory .msBanner h3{font-size:min(7.3vw,27px);margin:5px 0 3px}
+ .msStats{padding-block:9px}
+ .msStats b{font-size:22px}
+ #missionHistory h4{margin-top:15px}
+}

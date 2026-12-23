@@ -9,6 +9,7 @@ import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
 import {openHistory} from './history.js'
+import {openMissions} from '../missionHistory.js'
 import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
@@ -117,13 +118,16 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','shopBtn','progressBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','shopBtn','progressBtn'])el(id).disabled=value
 }
 el('progressBtn').onclick=()=>{
  if(current&&!pending)openProgress(current)
 }
 el('historyBtn').onclick=()=>{
  if(current&&!pending)openHistory(current.name,request)
+}
+el('missionsBtn').onclick=()=>{
+ if(current&&!pending)openMissions(current,request)
 }
 el('shopBtn').onclick=()=>{
  if(current&&!pending)openShop(current,request,profile,wardrobe)

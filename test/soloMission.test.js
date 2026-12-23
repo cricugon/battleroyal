@@ -4,10 +4,10 @@ import {randomUUID} from 'node:crypto'
 import {once} from 'node:events'
 import {createService} from '../dist/service.mjs'
 import {setupPublicRewards} from '../server/publicRewards.js'
-import {recordSoloMowing} from '../solo/missionStats.js'
+import {recordSoloMowing,readSoloMowing} from '../solo/missionStats.js'
 import {INTRO_MS,OUTRO_MS,HALF,DUMP,cells,advanceMowing,beginMowing,createMower,skipMowingScene,unloadMowing} from '../shared/mowing.js'
 
-test('Individual guarda solo las veces y el récord, separados por cuenta y sin saldo de invitado',t=>{
+test('Individual conserva los récords antiguos, separa las cuentas y guarda tiempos sin premios',t=>{
  const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
  t.after(()=>{
   if(old)Object.defineProperty(globalThis,'localStorage',old)
@@ -18,12 +18,28 @@ test('Individual guarda solo las veces y el récord, separados por cuenta y sin 
  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
   getItem:k=>storage.get(k),setItem:(k,value)=>storage.set(k,value)
  }})
- assert.deepEqual(recordSoloMowing(null,240000),{individual:true,runs:2,best:195000,elapsed:240000,first:false})
- assert.deepEqual(JSON.parse(storage.get(key)),{runs:2,best:195000})
+ assert.deepEqual(readSoloMowing(null),{runs:1,best:195000,bestAt:null,recent:[]})
+ assert.deepEqual(recordSoloMowing(null,240000,345000),{individual:true,runs:2,best:195000,elapsed:240000,first:false})
+ assert.deepEqual(JSON.parse(storage.get(key)),{runs:2,best:195000,bestAt:null,recent:[{at:345000,elapsed:240000}]})
  assert.deepEqual(recordSoloMowing('Ana',210000),{individual:true,runs:1,best:210000,elapsed:210000,first:true})
  assert.deepEqual(recordSoloMowing('Ana',190000),{individual:true,runs:2,best:190000,elapsed:190000,first:false})
  assert.equal(recordSoloMowing('Luis',260000).best,260000)
- for(const value of storage.values())assert.deepEqual(Object.keys(JSON.parse(value)).sort(),['best','runs'])
+ for(const value of storage.values())assert.deepEqual(Object.keys(JSON.parse(value)).sort(),['best','bestAt','recent','runs'])
+ assert.deepEqual(readSoloMowing('Otra'),{runs:0,best:null,bestAt:null,recent:[]})
+})
+
+test('Individual conserva el récord y su fecha más allá de los últimos 32 tiempos',()=>{
+ const account=randomUUID()
+ for(let i=0;i<38;i++)recordSoloMowing(account,120000+i,200000+i)
+ const saved=readSoloMowing(account)
+ assert.equal(saved.best,120000)
+ assert.equal(saved.bestAt,200000)
+ assert.equal(saved.runs,38)
+ assert.equal(saved.recent.length,32)
+ assert.deepEqual(saved.recent[0],{at:200037,elapsed:120037})
+ assert.deepEqual(saved.recent.at(-1),{at:200006,elapsed:120006})
+ recordSoloMowing(account,110000,300000)
+ assert.equal(readSoloMowing(account).bestAt,300000)
 })
 
 test('Sin almacenamiento local también se puede repetir la misión sin premios',()=>{

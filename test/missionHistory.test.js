@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import test from 'node:test'
+import { ObjectId } from 'mongodb'
+import { createService } from '../dist/service.mjs'
+import { mowingBestAt, setupPublicRewards } from '../server/publicRewards.js'
+
+const uri = process.env.MONGO_TEST_URI
+const options = { skip: !uri && 'Requiere MongoDB de prueba.', timeout: 20000 }
+const date = Date.parse('2026-12-20T14:00:00Z')
+
+async function setup(t) {
+  const svc = await createService({ uri, database: 'mission_history_' + randomUUID().replaceAll('-', '') })
+  t.after(async () => {
+    try { await svc.db.dropDatabase() } finally { await svc.close() }
+  })
+  svc.server.listen(0, '127.0.0.1')
+  await once(svc.server, 'listening')
+  const url = 'http://127.0.0.1:' + svc.server.address().port
+  async function register(name) {
+    const response = await fetch(url + '/api/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, password: randomUUID() })
+    })
+    assert.equal(response.status, 201)
+    const { user } = await response.json()
+    return { id: user.id, cookie: response.headers.get('set-cookie').split(';')[0] }
+  }
+  async function history(player, query = '') {
+    const response = await fetch(url + '/api/history/missions' + query, {
+      headers: { cookie: player?.cookie || '' }
+    })
+    assert.equal(response.status, player ? 200 : 401)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    return response.json()
+  }
+  return { register, history, users: svc.db.collection('users'), ...setupPublicRewards(svc.db) }
+}
+
+test('El historial de misiones solo muestra las propias, sin claves ni recibos', options, async t => {
+  const { register, history, mowing } = await setup(t)
+  const [a, b] = await Promise.all(['Alba', 'Pedro'].map(register))
+  await history(null)
+  const empty = { missions: { mowing: { runs: 0, best: null, bestAt: null, recent: [] } } }
+  assert.deepEqual(await history(a), empty)
+  const token = randomUUID()
+  await mowing(a.id, date, token, 340000)
+  await mowing(a.id, date, token, 340000)
+  await mowing(a.id, date + 600000, randomUUID(), 271500)
+  assert.deepEqual(await history(b, '?userId=' + a.id), empty)
+  assert.deepEqual(await history(a, '?userId=' + b.id), { missions: { mowing: {
+    runs: 2, best: 271500, bestAt: date + 600000, recent: [
+      { at: date + 600000, elapsed: 271500, coins: 6, xp: 0 },
+      { at: date, elapsed: 340000, coins: 6, xp: 80 }
+    ]
+  } } })
+})
+
+test('Al recortar las 32 últimas misiones conserva la fecha del récord antiguo y los totales', options, async t => {
+  const { register, history, users, mowing } = await setup(t)
+  const a = await register('Huertas')
+  const _id = ObjectId.createFromHexString(a.id)
+  const run = (i, elapsed) => mowing(a.id, date + i * 600000, randomUUID(), elapsed)
+  await run(0, 250000)
+  for (let i = 1; i < 32; i++) await run(i, 300000 + i)
+  // Simula una cuenta anterior justo antes de perder el recibo del récord.
+  await users.updateOne({ _id }, { $unset: { 'missions.mowing.bestAt': '' } })
+  assert.equal((await history(a)).missions.mowing.bestAt, date)
+  await run(32, 300032)
+  const { missions: { mowing: rows } } = await history(a)
+  assert.equal(rows.runs, 33)
+  assert.equal(rows.best, 250000)
+  assert.equal(rows.bestAt, date)
+  assert.deepEqual(rows.recent, Array.from({ length: 32 }, (_, i) => ({
+    at: date + (32 - i) * 600000, elapsed: 300032 - i, coins: 6, xp: 0
+  })))
+  await run(33, 250000)
+  assert.equal((await history(a)).missions.mowing.bestAt, date)
+  await run(34, 240000)
+  assert.equal((await history(a)).missions.mowing.bestAt, date + 34 * 600000)
+})
+
+test('La fecha de un récord antiguo sin recibo es desconocida, incluso si luego se iguala', () => {
+  const receipt = elapsed => ({ at: date, reward: { elapsed } })
+  assert.equal(mowingBestAt({ best: 100000, receipts: [receipt(200000)] }), null)
+  assert.equal(mowingBestAt({ best: 100000, bestAt: null, receipts: [receipt(100000)] }), null)
+})

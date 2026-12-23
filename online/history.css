@@ -1,13 +1,13 @@
 #accountTools{display:flex;gap:10px;margin-top:11px}
 #accountTools button{margin:0;flex:1}
-#loginHistory,#historyBtn{
+#loginHistory,#historyBtn,#missionsBtn{
  border:1px solid #ffffff47;border-radius:7px;min-height:44px;background:#152733de;
  justify-content:center;gap:8px;font-size:15px
 }
-#loginHistory svg,#historyBtn svg{color:var(--gold);width:19px}
+#loginHistory svg,#historyBtn svg,#missionsBtn svg{color:var(--gold);width:19px}
 #historyBtn{width:100%;margin-top:10px;justify-content:flex-start;padding:0 14px}
 #historyBtn svg:last-child{margin-left:auto}
-#historyBtn:hover,#loginHistory:hover{background:#203949;border-color:var(--gold)}
+#historyBtn:hover,#loginHistory:hover,#missionsBtn:hover{background:#203949;border-color:var(--gold)}
 #identity .h-record{padding:9px 0}
 #identity #editAvatar{margin-bottom:10px}
 @media(min-width:660px) and (max-height:520px){

@@ -181,6 +181,33 @@ test('En las filas del historial los botones de página no cambian de modo ni de
  assert.equal(item.clicks,0)
 })
 
+test('En Misiones L1 y R1 cambian de modo en la cabecera y de página en la tabla o desde la pausa',t=>{
+ const {root,add,press,active}=panel(t,'missionHistory')
+ const tabs=[add('button','public'),add('button','solo')]
+ let selected=tabs[0]
+ for(const tab of tabs){
+  tab.tab=true
+  tab.getAttribute=()=>String(tab===selected)
+  tab.click=()=>{selected=tab}
+ }
+ const close=add('button','close'),prev=add('button','prev'),next=add('button','next')
+ const pages={querySelector:q=>q.includes('first-child')?prev:next}
+ next.closest=q=>q==='.msPages'?pages:null
+ root.querySelector=q=>q==='nav'?{}:null
+ selected.focus()
+ press('pageNext')
+ assert.equal(active(),tabs[1])
+ next.focus()
+ press('pageNext')
+ assert.equal(next.clicks,1)
+ assert.equal(selected,tabs[1])
+ root.querySelector=q=>q==='.msPages'?pages:null
+ close.focus()
+ press('pagePrev')
+ assert.equal(prev.clicks,1)
+ assert.equal(close.clicks,0)
+})
+
 test('Subir de Continuar a Sensibilidad y bajar vuelve a Continuar aunque la barra esté a la derecha',t=>{
  const {add,active,press}=panel(t,'pausemenu')
  const slider=add('input','sens',false,200,0,100)

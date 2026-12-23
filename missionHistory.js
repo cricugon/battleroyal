@@ -1,0 +1,188 @@
+import {readSoloMowing} from './solo/missionStats.js'
+import {coinIcon} from './online/coinIcon.js'
+
+const pitch=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <g fill="none" stroke="#fff" opacity=".55" stroke-width="2">
+  <path d="M5 5h290v142H5zM150 5v142M5 36h41v80H5m290 0h-41V36h41M5 57h18v38H5m290 0h-18V57h18"/>
+  <circle cx="150" cy="76" r="26"/>
+ </g>
+ <g transform="rotate(16 172 76)">
+  <ellipse cx="176" cy="111" rx="81" ry="9" fill="#072619" opacity=".47"/>
+  <path d="M83 96l-14-2 12 7zm10-9L79 74l7 16zm-9 20-26 6 21 1zm26-1L93 84l7 22zm149-60-8 12 12-6zm14 30-10 5 14-1z" fill="#cfec6c"/>
+  <g stroke="#142330" stroke-linejoin="round" stroke-width="3">
+   <path d="M141 66l-33 1-13 9 9 22h34" fill="#2f414c"/>
+   <path d="M104 85h19m-17 6h13" stroke="#192833"/>
+   <path d="M107 67h26l2 8H96z" fill="#ffb02a"/>
+   <path d="M154 71l-9-35q5-6 14-3l7 21h16q9 0 7 11z" fill="#364952"/>
+   <path d="M169 62h18m18 8-11-25m-8 5 15-10" stroke-width="6"/>
+   <path d="M125 86l7-21h52l2 14h12l-2-26 38 1q14 0 15 13l-2 23-25 9h-72z" fill="#fa671e"/>
+   <path d="M143 85h98v12h-98z" fill="#344454"/>
+   <path d="M163 95h47l6 10h-58z" fill="#f78018"/>
+   <path d="M120 79l10-17h39l9 23h-9l-7-13h-27l-6 11z" fill="#ffab23"/>
+  </g>
+  <path d="M200 56h32q9 0 12 6h-43z" fill="#ffb832"/>
+  <path d="M246 67l-3 15h-9l-3-15z" fill="#15232c"/>
+  <path d="M235 65h12v6h-10z" fill="#fff3ac"/>
+  <path d="M207 69l2 8m5-8 2 8m5-8 2 8" stroke="#772b22" stroke-width="3"/>
+  ${[[147,95,21],[225,98,16]].map(([x,y,r])=>`<g transform="translate(${x} ${y})">
+   <circle r="${r}" fill="#101d26"/><circle r="${r-4}" fill="none" stroke="#36434e" stroke-width="4" stroke-dasharray="5 5"/>
+   <circle r="${r/2}" fill="#ffd04f"/><circle r="4" fill="#91441d"/>
+  </g>`).join('')}
+ </g>
+</svg>`
+const catalog=[{
+ id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
+ hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
+ prize:'Gana 6 monedas cada vez y 80 XP la primera vez.'
+}]
+const pageSize=5
+const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
+const hour=new Intl.DateTimeFormat('es-ES',{hour:'2-digit',minute:'2-digit'})
+const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'
+const cup=icon('M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2v1q0 5 5.5 6M18 5h4v1q0 5-5.5 6M12 14v4m-5 3h10l-2-3H9Z')
+const flag=icon('M5 22V3m0 1q4-3 8-1t7 0v10q-3 2-7 0t-8 1')
+const check=icon('m4 12 5 5L20 6')
+const pad=n=>String(n).padStart(2,'0')
+function clock(ms){
+ if(!Number.isFinite(ms))return '—'
+ const seconds=Math.floor(ms/1000)
+ return (seconds>=3600?Math.floor(seconds/3600)+':':'')+pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60)+
+  '<small>,'+String(ms%1000).padStart(3,'0')+'</small>'
+}
+function stat(label,value,caption=''){
+ return `<div><span>${label}</span><b>${value}</b>${caption?'<small>'+caption+'</small>':''}</div>`
+}
+function line(result,index,best,local){
+ const {at,elapsed,coins,xp}=result
+ const record=elapsed===best
+ const diff=record?cup+'Récord':best?'+'+clock(elapsed-best):'—'
+ const prize=local?'':`<td><span class="msPay">${coinIcon}+${Number(coins)}${xp?'<em>+'+Number(xp)+' XP</em>':''}</span></td>`
+ return `<tr class="${record?'msBest':''}">
+  <td>${index}</td><td>${day.format(at)} <small>${hour.format(at)}</small></td>
+  <td>${clock(elapsed)}</td><td><span class="msDiff">${diff}</span></td>${prize}
+ </tr>`
+}
+
+function missionSheet(item,stats,local){
+ const {runs,best,bestAt,recent}=stats
+ const sheet=document.createElement('section')
+ sheet.className='msSheet'
+ sheet.dataset.mission=item.id
+ sheet.innerHTML=`
+  <div class="msBanner">
+   ${item.art}
+   <div class="msState ${runs?'msDone':''}">${runs?check+'Completada':flag+'Pendiente'}</div>
+   <h3>${item.name}</h3>
+   <div class="msPlace">${icon('M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z')}${item.place}</div>
+  </div>`
+ if(!runs){
+  sheet.insertAdjacentHTML('beforeend',`<div class="msEmpty">
+   <h4>Aún no has completado esta misión</h4>
+   <p>${item.hint}</p>
+   <p>${local?'En Individual puedes practicar y superar tu récord.':item.prize}</p>
+  </div>`)
+  return sheet
+ }
+ const average=recent.length?Math.round(recent.reduce((sum,r)=>sum+r.elapsed,0)/recent.length):null
+ sheet.insertAdjacentHTML('beforeend',`<div class="msStats">
+  ${stat('Veces completada',runs.toLocaleString('es-ES'))}
+  ${stat(cup+'Récord personal',clock(best),bestAt?day.format(bestAt):'')}
+  ${stat('Último tiempo',clock(recent[0]?.elapsed),recent.length?day.format(recent[0].at):'')}
+  ${stat('Media reciente',clock(average),recent.length?recent.length+(recent.length===1?' tiempo':' tiempos'):'')}
+ </div>`)
+ if(!recent.length){
+  sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. Las próximas veces se guardarán también la fecha y el tiempo de cada partida.</p>')
+  return sheet
+ }
+ const pages=Math.ceil(recent.length/pageSize)
+ sheet.insertAdjacentHTML('beforeend',`<div class="msList">
+  <h4>Últimos tiempos</h4>
+  <table aria-label="Últimos tiempos de ${item.name}">
+   <thead><tr><th>N.º</th><th>Fecha y hora</th><th>Tiempo</th><th>Al récord</th>${local?'':'<th>Premios</th>'}</tr></thead>
+   <tbody></tbody>
+  </table>
+  ${pages>1?`<div class="msPages">
+   <button type="button" aria-label="Página anterior">‹ Anterior</button>
+   <span aria-live="polite"></span>
+   <button type="button" aria-label="Página siguiente">Siguiente ›</button>
+  </div>`:''}
+  ${runs>recent.length?'<p class="msNote">El detalle incluye los últimos '+recent.length+' tiempos guardados. El total y el récord incluyen todas las veces completadas.</p>':''}
+ </div>`)
+ const [prev,next]=sheet.querySelectorAll('.msPages button')
+ function page(n){
+  const first=n*pageSize
+  sheet.querySelector('tbody').innerHTML=recent.slice(first,first+pageSize).map((r,i)=>line(r,runs-first-i,best,local)).join('')
+  if(pages===1)return
+  sheet.querySelector('.msPages span').textContent=(n+1)+' / '+pages
+  const focused=document.activeElement
+  prev.disabled=n===0
+  next.disabled=n===pages-1
+  prev.onclick=()=>page(n-1)
+  next.onclick=()=>page(n+1)
+  if(focused===next&&next.disabled)prev.focus({preventScroll:true})
+  if(focused===prev&&prev.disabled)next.focus({preventScroll:true})
+ }
+ page(0)
+ return sheet
+}
+
+// Desde la pausa de Individual también funciona en la versión descargada.
+export function openMissions(user,request){
+ const dialog=document.createElement('dialog')
+ dialog.id='missionHistory'
+ dialog.setAttribute('aria-labelledby','msTitle')
+ dialog.innerHTML=`
+  <header>
+   <div><small></small><h2 id="msTitle">Misiones</h2></div>
+   <button type="button" class="msClose" aria-label="Cerrar misiones">${icon('M5 5l14 14m0-14L5 19')}</button>
+  </header>
+  <div class="msModes">
+   ${request?`<nav aria-label="Modo de juego">
+    <button type="button" aria-pressed="true" autofocus>Todos contra todos</button>
+    <button type="button" aria-pressed="false">Individual</button>
+   </nav>`:'<b>Individual</b>'}
+   <span class="msCount"></span>
+  </div>
+  <div class="missionScroll" tabindex="0"></div>`
+ const one=q=>dialog.querySelector(q),body=one('.missionScroll'),count=one('.msCount')
+ const tabs=[...dialog.querySelectorAll('nav button')]
+ one('header small').textContent=user.name?'Mi perfil  /  '+user.name:'Mi perfil'
+ one('.msClose').onclick=()=>dialog.close()
+ let active
+ async function show(local){
+  active?.abort()
+  const controller=active=new AbortController()
+  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(local===(i===1))))
+  body.scrollTop=0
+  count.textContent=''
+  body.setAttribute('aria-busy','true')
+  body.innerHTML='<p class="msNotice">Cargando misiones…</p>'
+  try{
+   const missions=local?Object.fromEntries(catalog.map(item=>[item.id,item.local(user.id)])):
+    (await request('history/missions',undefined,controller.signal)).missions
+   if(controller.signal.aborted)return
+   const done=catalog.filter(item=>missions[item.id]?.runs).length
+   count.textContent='Completadas '+done+' / '+catalog.length
+   body.replaceChildren(...catalog.map(item=>missionSheet(item,missions[item.id]||{runs:0},local)))
+   if(local)body.insertAdjacentHTML('beforeend','<p class="msNote">Los tiempos de Individual se guardan en este navegador. Las misiones solo dan monedas y experiencia en Todos contra todos.</p>')
+  }catch{
+   if(controller.signal.aborted)return
+   body.innerHTML='<div class="msNotice" role="alert">No se han podido cargar tus misiones.<button type="button">Reintentar</button></div>'
+   one('.msNotice button').onclick=()=>{tabs[0]?.focus();show(local)}
+  }finally{if(!controller.signal.aborted)body.removeAttribute('aria-busy')}
+ }
+ tabs.forEach((tab,i)=>tab.onclick=()=>show(i===1))
+ dialog.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.target.closest('nav')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault()
+   const other=tabs.find(tab=>tab!==e.target)
+   other.focus();other.click()
+  }
+ }
+ dialog.onkeyup=e=>e.stopPropagation()
+ dialog.onclose=()=>{active?.abort();dialog.remove()}
+ document.body.append(dialog)
+ dialog.showModal()
+ show(!request)
+}

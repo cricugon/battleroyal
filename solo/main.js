@@ -33,6 +33,7 @@ import {carHud} from '../carHud.js'
 import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic,unloadMowing,skipMowingScene} from '../shared/mowing.js'
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing} from './missionStats.js'
+import {openMissions} from '../missionHistory.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
 const PI=Math.PI
@@ -297,6 +298,7 @@ async function game(){
  by('gun').onclick=openWeapons
  by('mapbtn').onclick=by('atlas').onclick=()=>overlay('mapmenu')
  by('info').onclick=()=>overlay('about')
+ by('missionsBtn').onclick=()=>openMissions({id:account})
  by('pause').onclick=()=>overlay('pausemenu')
  by('reset').onclick=reset
  by('audio').onclick=volume;by('fullscreen').onclick=full
@@ -309,6 +311,7 @@ async function game(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)overlay('pausemenu')})
  document.addEventListener('keydown',e=>{
  let k=e.code;
+ if(mode==='pausemenu'&&['Enter','Space'].includes(k)&&e.target.closest?.('#pausemenu button,#pausemenu a'))return
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return
  if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!pointer.locked)dismiss();return}
