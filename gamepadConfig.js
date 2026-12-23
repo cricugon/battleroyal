@@ -15,12 +15,14 @@ export const groups={
  'Menús':{
   pause:'Pausa o continuar',map:'Mapa',scores:'Jugadores',sound:'Silenciar o activar sonido',fullscreen:'Pantalla completa',
   accept:'Iniciar o aceptar',cancel:'Volver',skip:'Omitir repetición',
+  pagePrev:'Pestaña o página anterior',pageNext:'Pestaña o página siguiente',
   up:'Menú · arriba',down:'Menú · abajo',west:'Menú · izquierda',east:'Menú · derecha'
  }
 }
 export const actions=Object.assign({},...Object.values(groups))
 const common=['pause','map','scores','sound','fullscreen','car']
-const menus=['pause','accept','cancel','up','down','west','east']
+const pages=['pagePrev','pageNext']
+const menus=['pause','accept','cancel',...pages,'up','down','west','east']
 export const contexts={
  foot:[...common,...Object.keys(groups['A pie']),...Object.keys(groups.Combate)],
  car:[...common,...Object.keys(groups.Coche).slice(1)],
@@ -41,7 +43,7 @@ export function preset(alternative=false){
   jump:'b0',car:'b1',reload:'b2',next:'b3',pickup:'b4',prev:'b5',aim:'b6',fire:'b7',map:'b8',pause:'b9',run:'b10',holster:'b11',
   uav:'b12',inventory:'b13',heal:'b14',airstrike:'b15',scores:'b17',
   accelerate:'b7',reverse:'b6',brake:'b0',steerLeft:'a0-',steerRight:'a0+',
-  accept:'b0',cancel:'b1',skip:'b0',up:'b12',down:'b13',west:'b14',east:'b15',
+  accept:'b0',cancel:'b1',skip:'b0',pagePrev:'b4',pageNext:'b5',up:'b12',down:'b13',west:'b14',east:'b15',
   ...alternative&&{aim:'b4',fire:'b5',pickup:'b6',prev:'b7'}
  }
 }
@@ -53,6 +55,10 @@ export function preferences(data){
   let code=data?.bindings?.[action]
   if(action==='crouch'&&!code&&data?.bindings?.prone)code=data.bindings.prone
   if(typeof code==='string'&&/^(?:b\d{1,3}|a\d{1,3}[-+<>]|)$/.test(code))bindings[action]=code
+ }
+ // Una configuración anterior podía usar L1 o R1 para otra acción de menú.
+ for(const action of pages){
+  if(data?.bindings?.[action]===undefined&&conflicts(bindings,action,bindings[action]).length)bindings[action]=''
  }
  const number=(n,min,max,fallback)=>Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback
  return {enabled:data?.enabled===true,invert:data?.invert===true,

@@ -21,7 +21,7 @@ export function setupGamepad(button,apply){
    <h3>Distribución de botones</h3>
    <div class="padProfiles"><button>Clásica <small></small></button>
     <button>Alternativa <small></small></button></div>
-   <p>Elige una distribución o entra en cada pestaña para asignar botones, gatillos y palancas a tu gusto.</p>
+   <p>Usa ↑ y ↓ para cambiar de fila y ← y → para recorrerla. Cambia de pestaña con L1 y R1 (LB y RB en Xbox). En Menús puedes reasignar estos controles.</p>
    <label>Sensibilidad de cámara <output></output><input type="range" min="30" max="360" step="5" name="speed"></label>
    <label>Zona muerta <output></output><input type="range" min="0" max="50" name="deadzone"></label>
    <label><input type="checkbox" name="invert"> Invertir cámara vertical</label>

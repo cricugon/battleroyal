@@ -1,4 +1,4 @@
-import {camera,contexts,devices,preset,readInput,readPreferences} from './gamepadConfig.js'
+import {camera,contexts,devices,inputName,preset,readInput,readPreferences} from './gamepadConfig.js'
 import {setupGamepad} from './gamepadSettings.js'
 import {menuPanel,startMenu,navigate,goBack,scrollMenu} from './gamepadMenu.js'
 
@@ -89,7 +89,7 @@ export function bindGamepad({button=document.getElementById('controllerSettings'
    usingPad=true
    if(root){
     highlight()
-    if(action==='accept'||stickNav[action])return navigate(root,action)
+    if(action==='accept'||stickNav[action]||action==='pagePrev'||action==='pageNext')return navigate(root,action)
     if(goBack(root,action))return
    }
    press(action)
@@ -112,7 +112,18 @@ export function bindGamepad({button=document.getElementById('controllerSettings'
   if(root?.matches('.padSettings[data-listening]')){root=null;mode='blocked'}
   if(root){
    mode='menu'
-   if(usingPad&&root!==previous){startMenu(root);highlight()}
+   if(root!==previous){
+    const nav=root.querySelector('.avOptions nav,.padSettings nav')
+    if(nav){
+     for(const action of ['pagePrev','pageNext']){
+      const name=inputName(settings.bindings[action],pad)
+      // Reservar las insignias para botones con nombre corto (L1, LB…).
+      if(name.length<=3)nav.dataset[action]=name
+      else delete nav.dataset[action]
+     }
+    }
+    if(usingPad){startMenu(root);highlight()}
+   }
   }
   state.poll(pad,mode,root||mode,now)
   if(root)scrollMenu(root,(state.value('lookDown')-state.value('lookUp'))*Math.min(50,now-last)*.6)

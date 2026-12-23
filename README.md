@@ -185,10 +185,13 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 | Conducir | Palanca izquierda, R2 para acelerar, L2 para retroceder y cruz para frenar |
 | Mapa y menú de pausa | Crear y Options |
 | Navegar, aceptar y volver | Cruceta o palanca izquierda, cruz y círculo |
+| Cambiar de pestaña o página | L1 y R1 (LB y RB en Xbox) |
 | Cambiar el valor de un ajuste o selector | Izquierda y derecha |
 | Desplazar la guía, el historial y las listas de niveles y de duelo | Palanca derecha |
 
 El mando funciona desde la portada, en la cola y en los menús de partida. Un borde amarillo indica la opción seleccionada. Mantén una dirección para recorrer varias opciones. En un mando Xbox, **A** acepta y **B** vuelve. Para escribir el nombre y la contraseña usa el teclado físico o el de la pantalla.
+
+Usa **arriba y abajo** para cambiar de fila e **izquierda y derecha** para recorrerla. En **Avatar y armas → Pelo** puedes pasar de un color al peinado que queda debajo y volver al mismo color con una pulsación hacia arriba. **L1 y R1** cambian de sección desde cualquier opción del vestuario o de los ajustes del mando. En **Historial** cambian el modo desde la cabecera y pasan de página desde la lista de partidas.
 
 Para personalizar una acción, toca su asignación en **A pie**, **Combate**, **Coche** o **Menús**. Pulsa el botón o el gatillo deseado, o mueve una palanca en la dirección que quieras registrar. Si ya tiene otra función en ese contexto, puedes confirmar la reasignación o cancelarla. El botón **×** borra una asignación. Sube la **zona muerta** si alguna palanca se mueve sola en reposo. También puedes ajustar la sensibilidad de giro e invertir la cámara vertical.
 

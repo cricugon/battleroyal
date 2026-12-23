@@ -40,11 +40,49 @@ test('Ambos perfiles son coherentes y comparten controles solo en contextos comp
   }
   assert.equal(bindings.fire,alternate?'b5':'b7')
   assert.equal(bindings.accelerate,'b7')
+  assert.equal(bindings.pagePrev,'b4')
+  assert.equal(bindings.pageNext,'b5')
  }
  assert.deepEqual(new Set(Object.values(contexts).flat()),new Set(Object.keys(actions)))
  assert.deepEqual(conflicts(preset(),'fire','b0'),['jump'])
  assert.deepEqual(new Set(conflicts(preset(),'pause','b0')),new Set(['jump','brake','accept','skip']))
  assert.deepEqual(conflicts(preset(),'jump',''),[])
+ assert.deepEqual(conflicts(preset(),'accept','b4'),['pagePrev'])
+ assert.deepEqual(conflicts(preset(),'pageNext','b4'),['pagePrev'])
+})
+
+test('Los atajos de página respetan botones personalizados, antiguos y sin asignar',()=>{
+ const legacy=preferences({bindings:{up:'b4'}})
+ assert.equal(legacy.bindings.up,'b4')
+ assert.equal(legacy.bindings.pagePrev,'')
+ assert.equal(legacy.bindings.pageNext,'b5')
+ const custom=preferences({bindings:{pagePrev:'b3',pageNext:''}})
+ assert.equal(custom.bindings.pagePrev,'b3')
+ assert.equal(custom.bindings.pageNext,'')
+ assert.deepEqual(preferences(JSON.parse(JSON.stringify(custom))),custom)
+})
+
+test('L1 y R1 cambian de página una vez por pulsación sin activar acciones al volver a jugar',()=>{
+ for(const alternate of [false,true]){
+  const {device,state,events,poll}=setup({bindings:preset(alternate)})
+  for(const [mode,index,action] of [['menu',4,'pagePrev'],['pause',5,'pageNext']]){
+   poll(mode)
+   device.buttons[index].value=1
+   for(const time of [10,500,1400])state.poll(device,mode,mode,time)
+   assert.deepEqual(events,['+'+action])
+   poll('foot')
+   assert.deepEqual(events,['+'+action,'-'+action])
+   device.buttons[index].value=0
+   poll('foot')
+   device.buttons[index].value=1
+   poll('foot')
+   const expected=alternate?['aim','fire']:['pickup','prev']
+   assert.equal(events.at(-1),'+'+expected[index-4])
+   device.buttons[index].value=0
+   poll('foot')
+   events.length=0
+  }
+ }
 })
 
 test('La escucha ignora la pulsación inicial y reconoce botones, gatillos y ejes en ambos sentidos',()=>{

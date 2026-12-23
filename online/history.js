@@ -226,6 +226,7 @@ export function openHistory(name,request){
    }
    list.append(node('p','histNote','Los récords se calculan con las partidas guardadas. Los totales de tu perfil también incluyen las anteriores.'))
    body.replaceChildren(list)
+   if(body.matches('.padFocus:focus'))body.querySelector('.histRow')?.focus()
   })
  }
  for(const [key,label] of Object.entries(modes)){
