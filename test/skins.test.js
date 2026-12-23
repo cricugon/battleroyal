@@ -114,11 +114,10 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
   assert.equal(res.status,status,endpoint)
   return {...await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]}
  }
- async function connect(account,mode='duel',duelId){
+ async function connect(account,mode='duel',duelId,event=duelId?'duel:result':mode==='public'?'welcome':'duel:queue'){
   const s=account.socket=io(url,{auth:{mode,duelId},forceNew:true,reconnection:false,autoConnect:false,
    transports:['websocket'],extraHeaders:{Cookie:account.cookie}})
   sockets.push(s)
-  const event=duelId?'duel:result':mode==='public'?'welcome':'duel:queue'
   const response=once(s,event)
   s.connect()
   const [data]=await response
@@ -176,7 +175,18 @@ test('Duelo 2 contra 2, persistencia, reentrada, control de propiedad y aplicaci
  }while(collected===0)
  assert.equal(collected,6)
  assert.equal((await api('me',a.cookie)).user.coins??0,0)
+ // Un participante que sale al menú y vuelve cuenta una sola vez
+ // para el mínimo de jugadores, el reparto de premios y el historial.
+ const closed=once(b.socket,'disconnect')
+ b.socket.emit('leave')
+ await closed
+ assert.equal(room.match.coins.active,false)
+ const back=await connect(b,'duel',room.id,'welcome')
+ assert.equal(back.me.coinsActive,true)
+ assert.equal(back.duel.id,room.id)
  const results=await finish(room,players)
+ assert.equal(results[0].players.length,4)
+ assert.equal((await api('history',b.cookie)).matches.length,1)
  for(const [i,result] of results.entries()){
   const {reward}=result
   assert.ok(reward)

@@ -36,12 +36,13 @@ class Room{
   const {user,device}=socket.data
   // Al cambiar de dispositivo solo cambia quién controla al jugador.
   // No se aparca su coche ni se abre otra visita en el historial.
-  const p=player||this.match.join(user,device,team)
-  if(player){
+  const transfer=player?.connected
+  const p=transfer?player:this.match.join(user,device,team,player)
+  if(transfer){
    p.device=device
    p.input=still()
    this.match.rosterVersion++
-  }else this.match.history.join(p)
+  }else this.match.history.join(p,this.match.now)
   socket.data.room=this
   socket.data.player=p
   socket.data.ticket=randomUUID()
@@ -155,8 +156,14 @@ class Room{
 
 export function createRooms(record,save,award,publicRewards){
  const publicRoom=new Room(record,save,false,publicRewards),duels=new Map(),queue=new Map(),clients=new Map()
- const finished=new Map()
- function admission(id,{mode,duelId,replace}={}){
+ // La plaza dura todo el duelo, aunque el personaje y su equipo ya
+ // hayan salido de la simulación. La cuenta autenticada es la única llave.
+ const seats=new Map(),finished=new Map()
+ function duelSeat(id){
+  const seat=seats.get(id)
+  if(seat&&Date.now()<seat.room.endsAt)return seat
+ }
+ function admission(id,{mode,duelId,replace,queueOnly}={},seat=duelSeat(id)){
   const current=clients.get(id)
   // La confirmación vale solo para la conexión que se mostró en el aviso.
   // Al pasar de la cola al duelo también cambia el identificador.
@@ -165,12 +172,14 @@ export function createRooms(record,save,award,publicRewards){
    'Esta cuenta ya está jugando. Vuelve al menú para iniciar la partida aquí.'
   if(mode==='duel'){
    if(current?.data.room?.id&&duelId!==current.data.room.id)return 'La cuenta ya está en otro duelo. Vuelve al menú.'
+   // Otra pestaña pudo empezar un duelo mientras se cargaba la cola.
+   if(seat&&queueOnly)return 'Ya tienes un duelo en curso. Pulsa Duelo por equipos para volver.'
    if(duelId){
-    const room=duels.get(duelId)
-    if(room?.match.players.has(id)&&Date.now()<room.endsAt)return
+    if(seat?.room.id===duelId)return
     if(!current&&finished.get(duelId)?.result.players.some(p=>p.id===id))return
     return 'Ya no puedes volver a ese duelo. Vuelve al menú para entrar en la cola.'
    }
+   if(seat)return
    if(!queue.has(id)&&queue.size>=MAX_PLAYERS)return 'Cola completa. Vuelve en unos instantes.'
   }else if(!publicRoom.sockets.has(id)&&publicRoom.sockets.size>=MAX_PLAYERS)return 'Sala completa. Vuelve en unos instantes.'
  }
@@ -196,18 +205,20 @@ export function createRooms(record,save,award,publicRewards){
   queue.clear()
   room.start(group)
   duels.set(room.id,room)
+  for(const player of room.members)seats.set(player.id,{room,player})
  }
  function enter(socket){
   const {user}=socket.data,{id}=user
-  const {mode,duelId,replace}=socket.handshake.auth||{}
-  const reason=admission(id,{mode,duelId,replace})
+  const {mode,duelId}=socket.handshake.auth||{}
+  const seat=duelSeat(id)
+  const reason=admission(id,socket.handshake.auth,seat)
   if(reason){socket.emit('end',reason);socket.disconnect(true);return}
   const duel=mode==='duel'
   if(duel&&duelId&&finished.has(duelId)){
    sendResult(socket,finished.get(duelId))
    return
   }
-  const target=duel?duels.get(duelId):publicRoom
+  const target=duel?seat?.room:publicRoom
   const previous=clients.get(id)
   const oldRoom=previous?.data.room
   socket.data.device=detectDevice(socket.request.headers,socket.handshake.auth)
@@ -215,7 +226,8 @@ export function createRooms(record,save,award,publicRewards){
   // esperas entre la última comprobación del identificador y el cambio.
   if(target){
    target.match.now=Date.now()
-   try{target.join(socket,undefined,oldRoom===target?previous.data.player:null)}
+   const player=oldRoom===target?previous.data.player:duel?seat.player:undefined
+   try{target.join(socket,undefined,player)}
    catch(e){socket.emit('end',e.message);socket.disconnect(true);return}
   }else{
    socket.data.ticket=randomUUID()
@@ -223,6 +235,7 @@ export function createRooms(record,save,award,publicRewards){
    queue.set(id,socket) // Mantiene la posición y el administrador al sustituir.
   }
   clients.set(id,socket)
+  if(!duel)seats.delete(id)
   if(previous){
    if(oldRoom!==target){
     if(oldRoom){
@@ -311,10 +324,11 @@ export function createRooms(record,save,award,publicRewards){
     const final={result,prizes:settle(room,result),until:now+25000}
     finished.set(id,final)
     duels.delete(id)
+    for(const p of room.members)if(seats.get(p.id)?.room===room)seats.delete(p.id)
     for(const s of room.sockets.values())sendResult(s,final)
    }else{
     room.tick(now,dt)
-    if(!room.match.players.size)duels.delete(id)
+    if(!room.match.players.size&&!room.members.some(p=>seats.get(p.id)?.room===room))duels.delete(id)
    }
   }
   for(const [id,item] of finished)if(item.until<=now)finished.delete(id)
@@ -325,5 +339,5 @@ export function createRooms(record,save,award,publicRewards){
   const pending=[...finished.values()].map(item=>item.prizes)
   await Promise.all([publicRoom.match.publicCoins?.flush(),...pending])
  }
- return {clients,publicRoom,duels,queue,admission,enter,tick,updateAvatar,close}
+ return {clients,publicRoom,duels,queue,duelSeat,admission,enter,tick,updateAvatar,close}
 }

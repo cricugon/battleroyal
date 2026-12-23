@@ -204,8 +204,8 @@ export class Match{
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
  }
- join(user,device='pc',team){
-  const prev=this.players.get(user.id)
+ join(user,device='pc',team,returning){
+  const prev=this.players.get(user.id)??returning
   if(prev?.connected)throw new Error('Tu cuenta ya está en la partida.')
   if(this.online.length>=MAX_PLAYERS)throw new Error('Sala completa. Vuelve en unos instantes.')
   this.rosterVersion++
@@ -229,7 +229,12 @@ export class Match{
     resetStance(prev)
    }
    prev.connected=true;prev.leftAt=0;prev.input=still()
-   if(prev.team)this.refreshCoins()
+   if(prev.team){
+    // Tras una salida larga se reutiliza el participante original. El
+    // botín que soltó al salir sigue en el suelo y no se vuelve a crear.
+    this.players.set(prev.id,prev)
+    this.refreshCoins()
+   }
    return prev
   }
   const p={id:user.id,name:user.name,level:user.level??1,kills:0,deaths:0,life:0,connected:true,

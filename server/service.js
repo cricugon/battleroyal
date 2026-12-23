@@ -60,7 +60,10 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   const user=await auth.identify(req)
   if(!user)return res.status(401).json({error:'Vuelve a iniciar sesión.'})
   const current=clients.get(user.id)
-  if(!current)return res.json({active:null})
+  if(!current){
+   const room=rooms.duelSeat(user.id)?.room
+   return res.json({active:null,...(room&&{duelId:room.id,remaining:room.endsAt-Date.now()})})
+  }
   const {room,ticket}=current.data
   res.json({active:{mode:room?.id?'duel':room?'public':'queue',duelId:room?.id,ticket,
    sameSession:auth.sessionKey(req)===auth.sessionKey(current.request)}})

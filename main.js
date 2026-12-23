@@ -826,6 +826,9 @@ export async function game(socket,duel,accountId){
  setInterval(()=>{if(connected&&performance.now()-lastSent>38)send()},25)
  if(TESTMODE)window.sim={p,core,traffic,socket,entities,ui,play,show,shoot,fleet,clock,stats:()=>({me,near,players,mode,locked:pointer.locked,connected,steps,aim})}
  by('message').textContent='Entrando en la partida…'
- if(!duel||socket.auth.replace)socket.connect()
+ // Una reserva recibe la partida completa en cuanto conecta. Esperar
+ // a que WebGL esté listo antes de volver a ocupar la plaza.
+ delete socket.auth.queueOnly
+ if(!duel||socket.auth.replace||socket.auth.duelId)socket.connect()
  else if(socket.connected)socket.emit('duel:ready')
 }

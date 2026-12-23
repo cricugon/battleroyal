@@ -8,8 +8,19 @@ export class MatchLog{
   this.entries=new Map()
   this.nextCheckpoint=0
  }
- join(p){
-  if(p.bot||this.entries.has(p))return
+ join(p,now=p.joinedAt){
+  if(p.bot)return
+  const existing=this.entries.get(p)
+  if(existing){
+   if(p.team){
+    // Si vuelve antes del final, se reanuda la misma ficha, incluso
+    // cuando la salida voluntaria ya se había guardado en el historial.
+    existing.row.status='active'
+    existing.row.endedAt=null
+    this.write(p,now)
+   }
+   return
+  }
   const row={id:randomUUID(),userId:p.id,mode:p.team?'duel':'public',
    startedAt:p.joinedAt,endedAt:null,status:'active',durationMs:0,
    kills:0,deaths:0,bestStreak:0,weaponKills:{},events:[],...(p.team&&{team:p.team})}

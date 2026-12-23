@@ -18,6 +18,11 @@ setupSound(el('homeSound'))
 setupGamepad(el('homeGamepad'))
 el('guideGamepad').onclick=()=>el('homeGamepad').click()
 let current=null,register=false,pending=false,ready=false,savedTimer
+let waitingCount=0,duelUntil=0
+function showDuelEntry(){
+ el('duelWaiting').textContent=performance.now()<duelUntil?'Reanudar partida en curso':
+  '10 min · '+(waitingCount?waitingCount+' en cola':'Entrar en cola')
+}
 const displayError=text=>{el('loginError').textContent=text;el('loginError').hidden=!text}
 function select(isNew){
  register=isNew
@@ -34,6 +39,10 @@ function select(isNew){
 }
 function profile(data){
  clearTimeout(savedTimer)
+ if(current?.id!==data?.id){
+  duelUntil=0
+  showDuelEntry()
+ }
  current=data
  el('homePlayers').disabled=!data
  el('homePlayers').title=data?'Ver jugadores de Todos contra todos':'Inicia sesión para ver los jugadores'
@@ -67,7 +76,8 @@ async function status(){
  try{
   const {players,max,archive,waiting}=await request('status')
   el('presence').textContent=players+' / '+max+' en línea'
-  el('duelWaiting').textContent=waiting?waiting+' en cola':'Entrar en cola'
+  waitingCount=waiting
+  showDuelEntry()
   el('presence').parentElement.classList.add('live')
   el('package').hidden=!archive
  }catch{
@@ -75,7 +85,17 @@ async function status(){
   el('presence').parentElement.classList.remove('live')
  }
 }
-const refresh=()=>request('me').then(data=>profile(data.user))
+async function refresh(){
+ const {user}=await request('me')
+ profile(user)
+ if(!user)return
+ // Es solo el aviso de portada. La reserva se consulta de nuevo al pulsar.
+ request('playing').then(({remaining})=>{
+  if(current?.id!==user.id||!remaining)return
+  duelUntil=performance.now()+remaining
+  showDuelEntry()
+ }).catch(()=>{})
+}
 el('homePlayers').onclick=()=>{
  if(!current)return
  const view=openRoster(current.id,()=>{clearInterval(timer);view.close()})
@@ -155,12 +175,10 @@ function confirmSwitch(active,teams){
   dialog.showModal()
  })
 }
-async function enterGame(teams,active){
+async function enterGame(teams,active,duelId){
  const auth={mode:teams?'duel':'public',touchDevice:touchDevice()}
- if(active){
-  auth.replace=active.ticket
-  if(teams&&active.duelId)auth.duelId=active.duelId
- }
+ if(active)auth.replace=active.ticket
+ if(teams&&duelId)auth.duelId=duelId
  const socket=io({autoConnect:false,auth})
  socket.once('connect',()=>{delete auth.replace})
  const home=()=>location.reload()
@@ -182,7 +200,8 @@ async function enterGame(teams,active){
  // remains authenticated through loading, the match and the final board.
  // En un traslado, dejar la otra partida activa hasta que este dispositivo
  // pueda recibir el estado del juego, incluso si el duelo ya ha empezado.
- if(duel&&!active){
+ if(duel&&!active&&!duelId){
+  auth.queueOnly=true
   socket.on('duel:queue',waiting)
   socket.once('connect_error',failed)
   socket.once('end',ended)
@@ -220,16 +239,17 @@ el('authform').onsubmit=async e=>{
    button.click()
    return
   }
-  const {active}=await request('playing')
+  const {active,duelId}=await request('playing')
   if(active&&!await confirmSwitch(active,duel)){
    busy(false)
    el(duel?'joinDuel':'connect').focus()
    return
   }
-  el('message').textContent=duel&&!active?'Entrando en la cola…':'Cargando el pueblo…'
+  const resume=duel&&(duelId||active?.duelId)
+  el('message').textContent=resume?'Volviendo a tu duelo…':duel&&!active?'Entrando en la cola…':'Cargando el pueblo…'
   el('home').hidden=true
   document.body.classList.add('loading')
-  await enterGame(duel,active)
+  await enterGame(duel,active,resume)
  }catch(e){
   if(e.status===401&&current)profile(null)
   displayError(e.message==='Failed to fetch'?'No hay conexión con el servidor.':e.message)

@@ -162,7 +162,7 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 - Pulsa **G** o toca el **escudo** para equipar el mejor blindaje de la mochila. Se usa el reforzado (80 puntos) antes que el chaleco (55) y solo si mejora la protección que te queda. Cada impacto en el torso descuenta solo la protección utilizada. Los vendajes curan 30 y el botiquín restablece la salud completa.
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
 - La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
-- Al perder la conexión, se reserva la plaza durante 25 segundos. En la sala pública el personaje permanece en el mapa y puede recibir daño durante ese tiempo. Salir voluntariamente de la partida deja el equipo en el suelo. Cerrar sesión se hace desde la pantalla de inicio.
+- En **Todos contra todos** la reserva por desconexión dura 25 segundos. Durante ese tiempo el personaje permanece en el mapa y puede recibir daño. En **Duelo por equipos** tu plaza se mantiene hasta el final de la partida y el personaje desaparece del mapa mientras estás fuera. En ambos modos, al salir voluntariamente o tras 25 segundos sin conexión dejas el equipo en el suelo.
 
 ### Jugar con mando
 
@@ -218,11 +218,11 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 ## Duelo por equipos
 
-1. Pulsa **Duelo por equipos** para entrar en la cola. Verás quién está listo mientras se carga el mapa. El primer jugador es el administrador. Si sale de la cola, pasa a serlo el siguiente.
+1. Pulsa **Duelo por equipos**. Si tienes una partida en curso, volverás directamente a ella con tu cuenta. En caso contrario entrarás en la cola y verás quién está listo mientras se carga el mapa. El primer jugador es el administrador. Si sale de la cola, pasa a serlo el siguiente.
 2. Cuando haya entre 2 y 24 jugadores y todos estén listos, el administrador puede pulsar **Empezar**. El servidor reparte al azar los equipos azul y rojo. Si hay un número impar de jugadores, un equipo tendrá una persona más.
 3. Solo los participantes de esa cola comparten el mapa, el botín y los disparos. No hay peatones, tráfico ni fuego amigo. Quien llegue después entra en la cola del siguiente duelo. Se pueden jugar varios duelos a la vez.
 4. El marcador indica tu equipo, las bajas de ambos bandos y el tiempo restante. El color del brazalete y las letras **A** y **R** identifican los equipos. Las cruces celestes del mapa siguen a tus aliados en tiempo real.
-5. Cada baja enemiga vale un punto, que se conserva aunque el jugador se marche. Si se corta la conexión, el personaje desaparece del mapa y la reconexión automática recupera su equipo y puntuación durante la reserva.
+5. Cada baja enemiga vale un punto, que se conserva aunque el jugador se marche. Si sales al menú, cierras el navegador o pierdes la conexión, pulsa **Duelo por equipos** con la misma cuenta, incluso desde otro dispositivo. Recuperas tu equipo, bajas, muertes y la misma ficha de historial. El reloj sigue corriendo mientras estás fuera. Si entras en **Todos contra todos**, renuncias a la plaza del duelo.
 6. Al terminar los **10 minutos**, gana el equipo con más bajas. Si empatan, el duelo queda en tablas. La clasificación individual incluye a todos los participantes y se ordena por bajas, menos muertes y nombre. Vuelves al menú tras 22 segundos si recibes caja o 15 si no la hay. También puedes pulsar **Volver al menú**.
 
 ### Cajas de regalo
@@ -235,7 +235,7 @@ Las cajas pueden ser comunes, poco comunes, raras, épicas o legendarias. Ganar,
 
 En **Duelo por equipos** con al menos dos jugadores conectados por equipo, cada muerte deja una moneda más todas las que llevara el jugador. Acércate a pie para recogerlas automáticamente. Las puede recoger cualquiera de los dos equipos. El contador junto a las bajas indica cuántas llevas en ese duelo.
 
-Si un equipo se queda con menos de dos jugadores, se pausa la recogida y dejan de generarse monedas hasta que vuelva a cumplirse el mínimo. Al terminar con el mínimo de jugadores, las monedas que sigas llevando pasan a tu cuenta junto con la caja gratuita. Las monedas de partidas anteriores están a salvo. Si abandonas el duelo, dejas en el suelo las que llevabas. Una reconexión dentro del plazo de reserva conserva las monedas de esa partida.
+Si un equipo se queda con menos de dos jugadores, se pausa la recogida y dejan de generarse monedas hasta que vuelva a cumplirse el mínimo. Al terminar con el mínimo de jugadores, las monedas que sigas llevando pasan a tu cuenta junto con la caja gratuita. Las monedas de partidas anteriores están a salvo. Tras un corte de conexión tienes 25 segundos para volver con las monedas del duelo. Si pasa ese tiempo o sales voluntariamente, las dejas en el suelo y aún puedes volver a la partida.
 
 Al cerrar un duelo con ese mínimo, cada jugador recibe **2 monedas por ganar o 1 por perder o empatar**. Además puedes sumar **1 moneda por cada mérito** entre los jugadores que terminan, sean del equipo que sean.
 

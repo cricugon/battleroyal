@@ -189,3 +189,71 @@ test('Otra pestaña conserva la administración de la cola y el marcador del due
   assert.equal(svc.match.players.has(admin.id), false)
   assert.equal((await get(cookie, 'history?mode=public')).matches[0].status, 'finished')
 })
+
+test('El menú recupera el duelo por cuenta tras salir, cerrar el navegador y superar los 25 segundos', options, async t => {
+  const { svc, account, get, join } = await setup(t)
+  const password = randomUUID()
+  const a = await account('Olmo', password)
+  const b = await account('Encina')
+  const duelMode = { mode: 'duel' }
+  const first = await join(a.cookie, duelMode, 'duel:queue')
+  const second = await join(b.cookie, duelMode, 'duel:queue')
+  const ready = next(first.socket, 'duel:queue', q => q.players.every(p => p.ready))
+  first.socket.emit('duel:ready')
+  second.socket.emit('duel:ready')
+  await ready
+  const start = next(first.socket, 'welcome')
+  first.socket.emit('duel:start')
+  const { duel, me } = await start
+  const room = svc.duels.get(duel.id)
+  const { match, endsAt } = room
+  const p = match.players.get(a.id)
+  const [visit] = (await get(a.cookie, 'history')).matches
+  p.weapons[0] = { id: 'pistol', mag: 7 }
+  p.kills = 3
+  p.deaths = 2
+  const leave = async socket => {
+    const closed = next(socket, 'disconnect')
+    socket.emit('leave')
+    await closed
+  }
+  await leave(first.socket)
+  const pistol = () => match.listLoot().filter(l => l.item === 'pistol' && l.mag === 7)
+  assert.equal(pistol().length, 1)
+  // Otra sesión de la misma cuenta no conoce el identificador de la sala.
+  const { cookie } = await account(a.name, password, 'login')
+  const saved = await get(cookie)
+  assert.equal(saved.active, null)
+  assert.equal(saved.duelId, duel.id)
+  assert.ok(saved.remaining > 0 && saved.remaining <= duel.remaining)
+  const resumed = await join(cookie, duelMode)
+  assert.equal(resumed.data.duel.id, duel.id)
+  assert.equal(resumed.data.duel[me.team], 3)
+  assert.equal(resumed.data.me.team, me.team)
+  assert.deepEqual(resumed.data.me.weapons, [null, null])
+  assert.equal(match.players.get(a.id), p)
+  assert.equal(room.members.length, 2)
+  assert.equal(room.endsAt, endsAt)
+  const history = () => get(cookie, 'history?mode=duel')
+  assert.deepEqual((await history()).matches.map(m => [m.id, m.status]), [[visit.id, 'active']])
+
+  const disconnected = next(second.socket, 'roster', s => s.players.length === 1)
+  resumed.socket.disconnect()
+  await disconnected
+  p.leftAt = Date.now() - 30000
+  await next(second.socket, 'state', () => !match.players.has(a.id))
+  await leave(second.socket)
+  await sleep(80) // Dejar que el servidor procese la sala vacía.
+  assert.equal(svc.duels.get(duel.id), room)
+  const again = await join(cookie, { ...duelMode, duelId: (await get(cookie)).duelId })
+  assert.deepEqual([again.data.me.kills, again.data.me.deaths, again.data.me.team], [3, 2, me.team])
+  assert.equal(again.data.players.length, 1)
+  assert.equal(pistol().length, 1)
+  const result = next(again.socket, 'duel:result')
+  room.endsAt = Date.now() - 1
+  assert.equal((await result).winner, me.team)
+  assert.deepEqual((await history()).matches.map(m => [m.id, m.status, m.outcome]), [[visit.id, 'finished', 'win']])
+  assert.equal((await get(cookie)).duelId, undefined)
+  const queue = await join(cookie, duelMode, 'duel:queue')
+  assert.equal(queue.data.adminId, a.id)
+})
