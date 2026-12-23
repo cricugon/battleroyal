@@ -16,12 +16,13 @@ import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
 import {DuelActivity} from './duelActivity.js'
-import {Echato,visible} from './echato.js'
+import {Echato,echatoRange,visible} from './echato.js'
 
 const round=n=>Math.round(n*100)/100
 const abandonedCarMs=120000
 const botRadius=80
 const botRespawn=1500
+const botTruce=30000
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
 const pick=arr=>arr[randomInt(arr.length)]
 const free=(x,z)=>inBounds(x,z,2)&&!blocked(x,z,.6)&&canMove({},x,z)
@@ -175,14 +176,17 @@ export class Match{
   const open=candidates.length?candidates:this.spawns.filter(available)
   const start=first&&!rivals.length&&safe(this.spawns[0])?this.spawns[0]:pick(open.length?open:this.spawns)
   this.startLife(p,start)
+  if(p.killedByEchato){
+   p.echatoIgnoreUntil=this.now+botTruce
+   p.killedByEchato=false
+  }
  }
  spawnEchato(){
   const bot=this.echato,secret=this.publicCoins?.hidden.current
   const people=this.online.filter(p=>!p.dead)
   if(!people.length)people.push(this.spawns[0])
-  // Cambiar de calle al morir, sin aparecer a la vista del asesino ni
-  // en el camino de un vehículo. En una sala llena priorizar la distancia.
-  const near=[],safe=[]
+  // Elegir entre todas las calles seguras, sin preferir las de un jugador.
+  const safe=[]
   let farthest,max=-1
   for(const q of this.botSpawns){
    if(bot.life&&distance(bot,q)<55||q===this.previousBotSpawn||this.carAt(q.x,q.z)||secret&&distance(secret,q)<3)continue
@@ -191,9 +195,8 @@ export class Match{
    if(d>max){farthest=q;max=d}
    if(d<48||people.some(p=>distance(p,q)<=botRadius&&visible(this,p,q)))continue
    safe.push(q)
-   if(d<=90)near.push(q)
   }
-  const start=near.length?pick(near):safe.length?pick(safe):farthest??pick(this.botSpawns)
+  const start=safe.length?pick(safe):farthest??pick(this.botSpawns)
   this.previousBotSpawn=start
   this.startLife(bot,start)
   bot.weapons[0]={id:'rifle',mag:ITEMS.rifle.mag}
@@ -515,6 +518,7 @@ export class Match{
   if(p.team)p.streak=0
   if(attacker){
    attacker.kills++
+   if(attacker===this.echato)this.echatoAI.killed(p)
    if(p.team)this.streaks.award(this,attacker,life)
    else if(!attacker.bot)this.publicCoins?.kill(attacker,p,this.now)
   }
@@ -575,7 +579,7 @@ export class Match{
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim)
-   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(55,g.range):g.range)
+   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(!target)continue
@@ -588,7 +592,7 @@ export class Match{
    // disparo del bot. Detienen el proyectil y no sufren daño.
    if(p.bot){
     const human=q.car?this.players.get(q.driver):this.players.get(q.id)
-    if(!human?.connected||human.dead)continue
+    if(!this.echatoAI.canDetect(human))continue
    }
    if(q.car){
     const occupied=q.driver!=null

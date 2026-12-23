@@ -6,6 +6,7 @@ import {Patrol,leg,heading} from './echatoNav.js'
 
 const {sin,cos,atan2,hypot,PI}=Math
 const aimAccuracy=.70
+export const echatoRange=30
 const angle=a=>atan2(sin(a),cos(a))
 const limit=(v,m)=>Math.max(-m,Math.min(v,m))
 const point=(p,h)=>({x:p.x,y:p.y+h,z:p.z})
@@ -38,14 +39,24 @@ export class Echato{
   this.side=random()<.5?1:-1
   this.bursts=0
  }
+ canDetect(a,now=this.match.now){
+  return alive(a)&&!(a.shieldUntil>now||a.echatoIgnoreUntil>now)&&distance(this.p,a)<=echatoRange
+ }
+ killed(a){
+  // El descanso pertenece a la víctima, incluso si el bot cambia de vida.
+  a.killedByEchato=true
+  if(this.target&&this.target!==a)return
+  this.target=this.clue=this.peek=null
+  this.scanAt=this.hurtUntil=0
+ }
  heard(a){
-  if(this.target||!alive(a)||distance(this.p,a)>47)return
+  if(this.target||!this.canDetect(a))return
   this.clue={x:a.x+this.random()*5-2.5,z:a.z+this.random()*5-2.5}
   this.clueUntil=this.match.now+4700
   this.scanAt=0
  }
  hurt(a){
-  if(!alive(a))return
+  if(!this.canDetect(a))return
   this.heard(a)
   this.hurtUntil=this.match.now+2300
   this.moveAt=0
@@ -56,9 +67,8 @@ export class Echato{
   const {match,p}=this
   let best,score=Infinity
   for(const a of match.players.values()){
-   if(!alive(a)||a.shieldUntil>now)continue
+   if(!this.canDetect(a,now))continue
    const d=distance(p,a)
-   if(d>(now<this.hurtUntil?50:40))continue
    if(d>6&&now>=this.hurtUntil&&Math.abs(angle(heading(p,a)-p.yaw))>1.31)continue
    const rank=d-(a===this.target?7:0)
    if(rank>=score||!visible(match,p,a))continue
@@ -128,6 +138,7 @@ export class Echato{
    run,aim,firing:false}
  }
  engage(a,now,dt){
+  if(!this.canDetect(a,now))return
   const {p,match}=this,d=distance(p,a),from=eyes(p)
   // La mira sigue muestras espaciadas, con error lateral en metros. Las
   // ráfagas cortas y la corrección entre ellas dan tiempo para reaccionar.
@@ -144,7 +155,7 @@ export class Echato{
   this.walk(this.strafe,false,!p.reloadAt)
   if(now<this.reactAt||now<this.burstAt||p.reloadAt||p.nextShot>now||
    Math.abs(angle(this.yaw-p.yaw))>.055||Math.abs(this.pitch-p.pitch)>.05)return
-  if(a.shieldUntil>now||d>(now<this.hurtUntil?50:40)||!clear(match,from,eyes(a)))return
+  if(!clear(match,from,eyes(a)))return
   // El peatón que se cruza tapa el tiro. Esperar, sin disparar a la multitud.
   const actors=match.traffic?.actors
   if(actors&&traceShot(from,shotDirection(p.yaw,p.pitch),d+1,actors,[]).distance<d+1)return
@@ -173,7 +184,7 @@ export class Echato{
   }
   p.stance='stand'
   if(now>=this.hideUntil){
-   if(now>=this.scanAt||this.target&&!alive(this.target))this.scan(now)
+   if(now>=this.scanAt||this.target&&!this.canDetect(this.target,now))this.scan(now)
    if(this.target){
     this.peek=null
     if(now>=this.moveAt)this.maneuver(this.target,now)

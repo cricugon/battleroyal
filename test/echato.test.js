@@ -111,6 +111,56 @@ test('Combate con Echato, aviso de daño y repetición desde la mira del fusil',
   assert.equal(final.view.pitch, Math.atan2(fatal.endY - fatal.y, Math.hypot(fatal.endX - fatal.x, fatal.endZ - fatal.z)))
 })
 
+test('Echato olvida la baja y da 30 segundos a esa víctima desde que reaparece', () => {
+  const { m, p, bot } = plaza()
+  const ai = m.echatoAI
+  ai.scan(m.now)
+  assert.equal(ai.target, p)
+  assert.ok(ai.clue)
+  m.fire(bot)
+  assert.ok(p.dead)
+  assert.ok(!ai.target && !ai.clue)
+
+  // Incluso si la reaparición se retrasa, el tiempo empieza al volver a jugar.
+  m.step(.025, p.respawnAt + 2000)
+  const returned = m.now
+  assert.ok(!p.dead)
+  Object.assign(p, m.spawns[0])
+  m.now = returned + 8000
+  assert.ok(m.now > p.shieldUntil)
+  ai.heard(p)
+  ai.hurt(p)
+  ai.scan(m.now)
+  assert.ok(!ai.target && !ai.clue && !ai.hurtUntil)
+
+  // Ni una bala destinada a otro rival ni la nueva vida de Echato
+  // deben saltarse la tregua. Los demás siguen siendo objetivos válidos.
+  m.fire(bot)
+  assert.equal(p.hp, 100)
+  const other = m.join({ id: 'otro', name: 'Laura' })
+  Object.assign(other, m.spawns[0], { x: p.x + 2, shieldUntil: 0 })
+  ai.scan(m.now)
+  assert.equal(ai.target, other)
+  m.disconnect(other)
+  m.spawnEchato()
+  Object.assign(bot, m.spawns[0], { z: -884, yaw: Math.PI, pitch: 0 })
+  m.echatoAI.scan(returned + 29_999)
+  assert.ok(!m.echatoAI.target)
+  m.echatoAI.scan(returned + 30_000)
+  assert.equal(m.echatoAI.target, p)
+})
+
+test('Una baja de otro jugador no alarga el escudo frente a Echato', () => {
+  const { m, p } = plaza()
+  const other = m.join({ id: 'otro', name: 'Laura' })
+  m.eliminate(p, other, 'rifle', other.life)
+  m.disconnect(other)
+  m.step(.025, p.respawnAt)
+  Object.assign(p, m.spawns[0])
+  m.echatoAI.scan(p.shieldUntil)
+  assert.equal(m.echatoAI.target, p)
+})
+
 test('Echato sigue necesitando el tiempo de recarga durante toda la sesión', () => {
   const { m, bot } = plaza()
   for (let i = 0; i < 3; i++) {

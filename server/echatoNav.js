@@ -85,24 +85,15 @@ export class Patrol{
   this.detour=0
   this.side=1
  }
- // Elegir una zona del pueblo con actividad, nunca las coordenadas
- // exactas de un rival oculto. Se investiga a pie el último ruido o contacto.
+ // Sin un contacto local, la patrulla no conoce posiciones de jugadores.
  destination(clue){
   if(clue)return clue
-  let area,score=Infinity
-  for(const a of this.match.players.values()){
-   if(!a.connected||a.dead)continue
-   const q={x:Math.round(a.x/20)*20,z:Math.round(a.z/20)*20}
-   const d=distance(this.p,q)
-   if(d<score){score=d;area=q}
-  }
-  if(area&&score>14)return area
   const yaw=this.random()*Math.PI*2
   return {x:this.p.x+30*Math.cos(yaw),z:this.p.z+30*Math.sin(yaw)}
  }
  follow(clue){
   const {p,match}=this,now=match.now
-  if(this.until>now)return this.waypoint
+  if(this.until>now&&this.clue===clue)return this.waypoint
   this.until=now+145
   // Si un coche tapa el centro de la calle, mantener el lado elegido
   // hasta superar el parachoques. Sin teletransporte ni pasos por muros.
@@ -116,7 +107,11 @@ export class Patrol{
    this.check=now+980
   }
   const clear=q=>leg(match,p,heading(p,q),distance(p,q))
-  if(clue&&distance(p,clue)<10&&distance(p,clue)>.7&&clear(clue))return this.waypoint=clue
+  if(clue&&distance(p,clue)<10&&distance(p,clue)>.7&&clear(clue)){
+   this.clue=clue
+   this.replan=0
+   return this.waypoint=clue
+  }
   while(this.path.length&&distance(p,this.path[0])<1.15)this.path.shift()
   if(this.replan<=now||this.clue!==clue){
    const vertices=match.traffic?.vertices??(fallback??=createNetwork(roads,()=>false).vertices)

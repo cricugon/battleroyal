@@ -142,7 +142,9 @@ Entras sin armas. Búscalas en los puntos dorados del mapa. En **Todos contra to
 
 Solo en **Todos contra todos** hay un rival controlado por el servidor, **Echato**. Es un hombre mayor, calvo y barrigudo, con unos mechones blancos, camisa de cuadros rota y abierta y pantalón de campo. Su nombre aparece sobre la cabeza como el de los demás jugadores. Mientras está vivo, un **hexágono violeta** marca su posición en el radar y el mapa. Si queda fuera del minimapa, una flecha violeta indica su dirección.
 
-Echato patrulla las calles y se acerca andando al último sitio donde te vio u oyó. Cuando te detecta tarda alrededor de un segundo en abrir fuego. Dispara ráfagas con su fusil de asalto y aprovecha las esquinas y los coches para cubrirse. Respeta a los peatones. Si te dispara, recibes un aviso. Si te elimina, puedes ver la repetición desde su mira. Toda la sala ve las bajas en ambos sentidos.
+Echato patrulla las calles sin conocer tu posición. Puede verte u oír tus disparos a **30 metros como máximo**, incluso cuando está herido. Si te pierde de vista, investiga unos segundos el último lugar donde te vio u oyó y vuelve a patrullar. Si te elimina, **te ignora durante 30 segundos desde que reapareces**. Mientras tanto puede enfrentarse a otros jugadores.
+
+Cuando te detecta tarda alrededor de un segundo en abrir fuego. Dispara ráfagas con su fusil de asalto y aprovecha las esquinas y los coches para cubrirse. Respeta a los peatones. Si te dispara, recibes un aviso. Si te elimina, puedes ver la repetición desde su mira. Toda la sala ve las bajas en ambos sentidos.
 
 Hay un solo Echato para toda la sala y no ocupa plaza en la lista de jugadores. Tiene 100 de salud y va sin chaleco. Cuando lo eliminas, reaparece en otro punto del pueblo al cabo de 1,5 segundos.
 
