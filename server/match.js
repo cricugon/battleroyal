@@ -302,6 +302,7 @@ export class Match{
  carState(car){
   const {id,x,y,z,yaw}=car
   return {id,x,y,z,yaw,...carCondition(car),
+   ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
    ...((car.mower||car.mini)&&{[car.mini?'mini':'mower']:true,owner:car.owner,fill:car.fill,seed:0})}
  }
  occupants(){
@@ -345,8 +346,10 @@ export class Match{
     return this.notice(p,'Mini reservada hasta que suba el participante')
    return this.notice(p,mini?'Acércate a la mini cuando esté libre':'Acércate a un coche libre')
   }
-  if(c.mini&&c.owner!=null){
-   if(c.owner!==p.id)return
+  if(c.mini&&c.radioStartedAt==null){
+   if(c.owner!=null&&c.owner!==p.id)return
+   // También puede estrenarla otro jugador si quedó abandonada antes de subir.
+   c.radioStartedAt=this.now
    c.owner=null
    this.emit('parked',this.carState(c))
   }
@@ -734,6 +737,7 @@ export class Match{
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...((p.vehicle?.mower||p.vehicle?.mini)&&{fill:p.vehicle.fill}),
+   ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
     integrity:carCondition(p.vehicle).integrity}),

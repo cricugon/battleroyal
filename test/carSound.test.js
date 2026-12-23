@@ -19,12 +19,96 @@ function setup(t){
   createBuffer(_,length,rate){return {length,duration:length/rate,getChannelData:()=>new Float32Array(length)}},
   decodeAudioData:async()=>track}
  const buses={ambience:node(),radio:node(),guitar:node()}
- const sound=createCarAudio(ctx,buses,{duration:2})
+ const miniStation={url:'/mini.mp3',title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3}
+ const sound=createCarAudio(ctx,buses,{duration:2},miniStation)
  const radio=()=>playing.filter(n=>n.buffer===track)
  const car={id:'car1',driver:'Ana',x:3,z:0,speed:0}
  const listener={x:0,z:0,yaw:0}
- return {station,track,ctx,buses,sound,playing,radio,car,listener}
+ return {station,miniStation,track,ctx,buses,sound,playing,radio,car,listener}
 }
+
+test('La mini empieza en cero, sigue al bajar sin motor y se apaga al retirarla',t=>{
+ const {station,miniStation,track,ctx,sound,playing,radio,car,listener}=setup(t)
+ station.buffer=track
+ miniStation.buffer={duration:172.2}
+ const mini={...car,id:'mini-1',mini:true,driver:null}
+ const songs=()=>playing.filter(n=>n.buffer===miniStation.buffer)
+ const update=(cars,driver,ms)=>{
+  ctx.currentTime=ms/1000
+  sound.update(cars,listener,driver,124000+ms)
+ }
+ update([mini],null,0)
+ assert.equal(playing.length,0)
+ update([mini,car],null,500)
+ assert.equal(radio().length,1)
+ Object.assign(mini,{driver:'Ana',radioStartedAt:125000})
+ update([mini,car],mini.id,1075)
+ const [song]=songs()
+ assert.ok(radio()[0].stopped)
+ assert.equal(song.offset,0)
+ assert.ok(song.loop)
+ assert.equal(song.loopStart,1.05)
+ assert.equal(song.loopEnd,169.3)
+ assert.equal(radioTitle(miniStation),miniStation.title)
+ assert.equal(radioTitle(),station.title)
+ const gain=song.output.output.gain,inside=gain.value
+ mini.driver=null
+ update([mini],null,6000)
+ assert.ok(gain.value>0&&gain.value<inside)
+ assert.deepEqual(playing.filter(n=>!n.stopped),[song])
+ mini.driver='Bea'
+ update([mini],mini.id,344000)
+ assert.deepEqual(songs(),[song])
+ assert.equal(gain.value,inside)
+ update([car],car.id,345000)
+ assert.ok(song.stopped)
+ assert.equal(radio().length,2)
+})
+
+test('La mini recupera el punto del bucle tras alejarse o silenciar y cada máquina tiene su propio reloj',t=>{
+ const {miniStation,ctx,sound,playing,car,listener}=setup(t)
+ miniStation.buffer={duration:172.2}
+ const mini={...car,mini:true,driver:null,radioStartedAt:5000}
+ const visit=(now,on=true)=>{
+  ctx.currentTime=now/1000
+  sound.update([mini],listener,null,now,false,on)
+ }
+ visit(10000)
+ assert.equal(playing[0].offset,5)
+ mini.x=90
+ visit(18000)
+ assert.ok(playing[0].stopped)
+ mini.x=2
+ visit(175300)
+ assert.ok(Math.abs(playing[1].offset-2.05)<1e-6)
+ visit(179300,false)
+ assert.ok(playing[1].stopped)
+ visit(344000)
+ assert.ok(Math.abs(playing[2].offset-2.5)<1e-6)
+ const next={...mini,id:'mini-2',radioStartedAt:345000,driver:'Ana'}
+ ctx.currentTime=345
+ sound.update([mini,next],listener,next.id,345000,false)
+ assert.ok(playing[2].stopped)
+ assert.equal(playing[3].offset,0)
+ ctx.currentTime++
+ sound.update([],listener,null,346000)
+ assert.ok(playing.every(n=>n.stopped))
+})
+
+test('Si tarda en decodificarse la mini espera al MP3 propio y empieza desde cero',async t=>{
+ const {station,miniStation,track,ctx,sound,playing,car,listener}=setup(t)
+ station.buffer=track
+ const fetch=t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}))
+ const mini={...car,mini:true,radioStartedAt:45000}
+ sound.update([mini],listener,mini.id,45060,false)
+ assert.equal(playing.length,0)
+ await tuneRadio(ctx,miniStation)
+ assert.equal(fetch.mock.callCount(),1)
+ assert.equal(fetch.mock.calls[0].arguments[0],miniStation.url)
+ ctx.currentTime=3
+ sound.update([mini],listener,mini.id,48060,false)
+ assert.equal(playing[0].offset,0)
+})
 
 test('Un solo bucle para todos los coches, sincronizado al entrar, salir y volver de pausa',t=>{
  const {station,track,ctx,buses,sound,playing,radio,car,listener}=setup(t)

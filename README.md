@@ -244,6 +244,8 @@ Busca al Caballista en la puerta de las **cuadras de caballos (21)**, en el cami
 2. Baja a la era junto a la N-322, frente a Bar Nuevo, por encima de la piscina. Puedes seguir conduciendo durante la llamada de Javier. Entra en el círculo y pulsa **E**, **○ / B** o **Cargar paja**.
 3. Vuelve por el camino alto hasta la puerta de las cuadras. Dentro del círculo, pulsa **E**, **○ / B** o **Descargar paja**. La mini desaparece y el Caballista vuelve a hablar contigo.
 
+La primera vez que alguien sube a cada mini empieza **Rise Up (Radio Edit)** desde el principio. La canción sigue en bucle hasta que desaparece esa máquina. Se oye también desde cerca al bajar y continúa por donde iba aunque cambie el conductor. El volumen se ajusta en **Radio**.
+
 Tienes **10 minutos** desde la confirmación, incluida la presentación. Si mueres, conservas el tiempo que te quedaba. Si se agota, pierdes la misión y queda libre. El reloj se detiene al descargar, así que puedes ver el desenlace sin afectar a tu récord.
 
 ### Historial de misiones

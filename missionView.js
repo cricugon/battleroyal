@@ -6,7 +6,7 @@ import {createForageField} from './forageField.js'
 import {createForageScene,forageDialogue} from './forageScene.js'
 import * as forage from './shared/forage.js'
 import {drivingDialogue} from './forageCall.js'
-import {phoneTone} from './sound.js'
+import {phoneTone,prepareMiniRadio} from './sound.js'
 
 const readingPause=2
 const dialogue={
@@ -177,7 +177,10 @@ export function createMissionView(scene,send,cancel,label){
   action=null
   button.hidden=true
   card.hidden=true
-  if(m&&m.carId!==lastAttempt)until=0
+  if(m&&m.carId!==lastAttempt){
+   until=0
+   if(transport)prepareMiniRadio()
+  }
   lastAttempt=m?.carId
   banner.hidden=filmOn||performance.now()>=until
   if(filmOn){

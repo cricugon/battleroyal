@@ -110,7 +110,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    cockpit.dataset.condition=health<=25?'critical':health<=50?'damaged':'good'
    warning.hidden=health>25
   }
-  const track=radioMuted()?'Silenciada':radioTitle()
+  const track=radioMuted()?'Silenciada':radioTitle(car)
   if(title.textContent!==track)title.textContent=track
  }
  return {paint,release,recover,get braking(){return braking}}

@@ -18,6 +18,25 @@ new Function('module',outputFiles[0].text)(bundle)
 const {createCars,drive,exitPoint,nearCar,carBlocks,installObstacles,roads,ground,traceShot,onlineCars}=bundle.exports
 installObstacles()
 
+test('La hora de la radio de la mini sigue al conductor y al aparcamiento incluso al retroceder en una repetición',()=>{
+ const fleet=onlineCars(),mini=createMini('mini1')
+ const initial=[mini]
+ fleet.reset(initial)
+ const car=fleet.cars[0]
+ fleet.sync([{...mini,id:'a',vehicle:mini.id,radioStartedAt:12000}])
+ assert.equal(car.radioStartedAt,12000)
+ fleet.park({...mini,radioStartedAt:12000})
+ fleet.sync([])
+ assert.equal(car.driver,null)
+ assert.equal(car.radioStartedAt,12000)
+ fleet.sync([],null,initial,true)
+ assert.equal(car.radioStartedAt,undefined)
+ fleet.sync([])
+ assert.equal(car.radioStartedAt,12000)
+ fleet.reset(initial)
+ assert.equal(car.radioStartedAt,undefined)
+})
+
 test('El conductor y los demás ven una recolocación de dos metros sin interpolar el salto',()=>{
  for(const local of [true,false]){
   const fleet=onlineCars(),mini=createMini('mini1')

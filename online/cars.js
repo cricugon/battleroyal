@@ -42,7 +42,7 @@ export function onlineCars(){
   parked=list
   reconcile(list)
   targets.clear()
-  for(const car of cars)Object.assign(car,list.find(c=>c.id===car.id),{driver:null,speed:0,steer:0})
+  for(const car of cars)Object.assign(car,{radioStartedAt:undefined},list.find(c=>c.id===car.id),{driver:null,speed:0,steer:0})
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
@@ -55,6 +55,8 @@ export function onlineCars(){
   for(const p of players)if(p.vehicle)targets.set(p.vehicle,p.id===me?.id?me:p)
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
+   // Las repeticiones pueden volver a antes de la primera subida.
+   if(c.mini)c.radioStartedAt=(q||stops[i]).radioStartedAt
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]

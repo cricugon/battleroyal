@@ -1,7 +1,6 @@
-// Only the clock travels over the socket. All the cars hear the same station,
-// so one copy of the track and one stereo voice suffice even in a convoy.
-export function radioTitle(){
- const radio=globalThis.robledoRadio
+// Se decodifica una sola copia de cada canción. La emisora general usa
+// la hora del servidor y cada mini cuenta desde su primera subida.
+export function radioTitle(radio=globalThis.robledoRadio){
  if(!radio?.url||radio.retryAt)return 'Sin señal'
  return radio.buffer?radio.title:'Sintonizando…'
 }
@@ -28,8 +27,7 @@ async function loadRadio(ctx,radio){
  }
 }
 
-export function tuneRadio(ctx){
- const radio=globalThis.robledoRadio
+export function tuneRadio(ctx,radio=globalThis.robledoRadio){
  if(!radio?.url||Date.now()<radio.retryAt)return
  if(radio.buffer)return radio.buffer
  return radio.loading??=loadRadio(ctx,radio)
@@ -52,16 +50,18 @@ function output(ctx,bus){
  return {gain,move,stop}
 }
 
-export function playRadio(ctx,bus,buffer,serverTime){
+export function playRadio(ctx,bus,buffer,serverTime,station=globalThis.robledoRadio,fromStart=false){
  const audio=output(ctx,bus),source=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
  const start=ctx.currentTime
  filter.type='lowpass';filter.Q.value=-3
  // Different MP3 decoders may keep different amounts of trailing padding.
  // Even one sample's difference would drift badly over millions of loops.
- const duration=globalThis.robledoRadio?.duration||buffer.duration
- source.buffer=buffer;source.loop=true;source.loopEnd=duration
+ const duration=station?.duration||buffer.duration,begin=station?.loopStart||0
+ source.buffer=buffer;source.loop=true;source.loopStart=begin;source.loopEnd=duration
  source.connect(filter);filter.connect(audio.gain)
- source.start(start,(serverTime%(duration*1000))/1000)
+ const offset=serverTime<duration*1000?serverTime/1000:
+  begin+((serverTime-begin*1000)%((duration-begin)*1000))/1000
+ source.start(start,fromStart?0:offset)
  return {
   drift:time=>Math.abs((time-serverTime)/1000-(ctx.currentTime-start)),
   move(level,pan=0){
@@ -135,9 +135,9 @@ function engine(ctx,bus,sample,noise,speed,distance,mini){
 
 const fade=(distance,reach)=>Math.max(0,1-distance/reach)**2/(1+(distance/14)**2)
 
-export function createCarAudio(ctx,buses,white){
+export function createCarAudio(ctx,buses,white,miniStation){
  const engines=new Map()
- let sample,radio,next=0
+ let sample,radio,radioId,fromStart=false,next=0
  function stopRadio(immediate){
   if(!radio)return
   radio.stop(immediate);radio=null
@@ -145,23 +145,29 @@ export function createCarAudio(ctx,buses,white){
  }
  function stop(){
   for(const voice of engines.values())voice.stop(true)
-  engines.clear();stopRadio(true);next=0
+  engines.clear();stopRadio(true);fromStart=false;next=0
  }
  function update(cars,listener,ownId,time=Date.now(),hearMotors=true,hearRadio=true){
   const t=ctx.currentTime
   if(t<next)return
   next=t+.032
   const near=[],c=Math.cos(listener.yaw),s=Math.sin(listener.yaw)
+  let mini
   for(const car of cars){
    if(car.destroyed)continue
    const own=ownId===car.id
-   // Parked cars have an explicit null seat. Ambient traffic has a
-   // permanent driver and shares the same station, even in solo play.
-   if(!own&&car.driver===null)continue
+   const parked=!own&&car.driver===null
+   const playing=car.mini&&car.radioStartedAt!=null
+   if(parked&&!playing)continue
    const x=car.x-listener.x,z=car.z-listener.z
    const dy=car.y!=null&&listener.y!=null?car.y-listener.y:0
    const d=own?0:Math.hypot(x,z,dy)
-   if(d<58)near.push({car,own,d,pan:own?0:.93*(x*c-z*s)/Math.max(1.5,d)})
+   if(d>=58)continue
+   const voice={car,own,d,pan:own?0:.93*(x*c-z*s)/Math.max(1.5,d)}
+   // Al bajar se apaga el motor, pero la música sigue en la máquina.
+   // En cabina se escucha el vehículo propio y a pie la mini más cercana.
+   if(playing&&d<42&&(own||ownId==null)&&(!mini||d<mini.d))mini=voice
+   if(!parked)near.push(voice)
   }
   // Bound the number of motor voices, even in a crowded spawn area.
   near.sort((a,b)=>a.d-b.d)
@@ -180,16 +186,28 @@ export function createCarAudio(ctx,buses,white){
     }
     engines.get(car.id).move(speed,d,own?.76:fade(d,58),pan,car.integrity)
    }
+   if(car.mini)continue
    const weight=(own?1:.56*fade(d,42))**2
    power+=weight;moment+=weight*pan
   }
-  if(!hearRadio||!power){stopRadio();return}
-  const station=globalThis.robledoRadio
-  if(!station?.buffer){tuneRadio(ctx);return}
-  if(radio&&radio.drift(time)>.25)stopRadio()
-  radio??=playRadio(ctx,buses.radio,station.buffer,time)
-  const level=Math.min(1,Math.sqrt(power))
-  radio.move(level,level===1?0:moment/power)
+  const id=mini?.car.id
+  const position=mini?Math.max(0,time-mini.car.radioStartedAt):time
+  if(id!==radioId){
+   stopRadio()
+   radioId=id
+   // Compensar el primer fotograma y la latencia de carga del conductor.
+   fromStart=hearRadio&&mini?.own&&position<1000
+  }
+  if(!hearRadio||(!mini&&!power)){stopRadio();fromStart=false;return}
+  const station=mini?miniStation:globalThis.robledoRadio
+  if(!station?.buffer){tuneRadio(ctx,station);return}
+  if(radio&&radio.drift(position)>.25)stopRadio()
+  if(!radio){
+   radio=playRadio(ctx,buses.radio,station.buffer,position,station,fromStart)
+   fromStart=false
+  }
+  const level=mini?(mini.own?1:.56*fade(mini.d,42)):Math.min(1,Math.sqrt(power))
+  radio.move(level,mini?mini.pan:level===1?0:moment/power)
   buses.guitar.gain.setTargetAtTime(Math.max(.03,1-level*2),t,.13)
  }
  return {update,stop}
