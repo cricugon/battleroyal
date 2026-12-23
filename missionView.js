@@ -89,13 +89,15 @@ export function createMissionView(scene,send,cancel,label){
   if(!root.hidden&&!film.hidden)send('missionSkip')
  }
  skipButton.onclick=skip
- function reward(result){
-  const {coins,elapsed,best,xp,level,runs,first,guest,stored,balance,error}=result
+ function finish(result){
+  const {coins,elapsed,best,xp,level,runs,first,individual,error}=result
   until=performance.now()+9000
-  write(find('.jobReward strong'),error?'No se pudo confirmar la recompensa':('+'+coins+' monedas'+(xp?'   +'+xp+' XP':'')+'   ·   Nivel '+level))
-  write(find('.jobReward p'),'Césped 100 %   ·   '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
+  const summary=individual?'Individual   ·   Césped 100 %':error?'No se pudo confirmar la recompensa':
+   '+'+coins+' monedas'+(xp?'   +'+xp+' XP':'')+'   ·   Nivel '+level
+  write(find('.jobReward strong'),summary)
+  write(find('.jobReward p'),(individual?'Tiempo ':'Césped 100 %   ·   ')+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
   const achievement=first?'Primera victoria':elapsed===best?'Mejor tiempo':'Completada '+runs+' veces'
-  write(find('.jobReward span'),error?'':achievement+(guest?'   ·   '+(stored?'Saldo local':'En esta sesión')+' '+balance:''))
+  write(find('.jobReward span'),error?'':achievement)
  }
  function hide(){
   root.hidden=true
@@ -177,5 +179,5 @@ export function createMissionView(scene,send,cancel,label){
    write(button.firstElementChild,label('car')||'E')
   }
  }
- return {act,skip,paint,hide,reward,get prompted(){return !!action&&!root.hidden}}
+ return {act,skip,paint,hide,finish,get prompted(){return !!action&&!root.hidden}}
 }

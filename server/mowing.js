@@ -29,7 +29,7 @@ export class MowingMission{
   freeze(p)
  }
  skip(p){
-  if(p===this.owner)skipMowingScene(this.run,this.match.now)
+  if(p===this.owner)skipMowingScene(this.run)
  }
  unload(p){
   if(p===this.owner&&this.car&&p.vehicle===this.car)unloadMowing(this.run,this.match.now,this.car)
@@ -116,7 +116,7 @@ export class MowingMission{
     this.car=null
     freeze(p)
     break
-   case 'reward':
+   case 'complete':
     this.release(p)
     m.publicCoins?.mowing(p,m.now-run.started)
     break

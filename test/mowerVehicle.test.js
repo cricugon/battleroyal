@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {START,INTRO_MS,OUTRO_MS,DUMP,COLS,ROWS,cells,isCut,createMower,beginMowing,advanceMowing,unloadMowing} from '../shared/mowing.js'
-import {verifyMowing} from '../server/soloMissions.js'
 
 // Use the real pitch and world collisions, plus the same rig as the game.
 const {outputFiles}=buildSync({
@@ -53,15 +52,12 @@ test('El cortacésped tiene su propia huella, asiento reservado y salida a pie',
 
 test('Se puede segar todo el campo y descargar conduciendo con la física real, sin teletransportes',()=>{
  const m=createMower('mower:ruta'),state=beginMowing(0,m.id)
- const path=[]
  let time=INTRO_MS
  advanceMowing(state,time)
  const step=input=>{
   assert.ok(time<600000,'Atasco durante la siega')
   drive(m,input,.05,[m])
-  const before=state.count
   advanceMowing(state,time+=50,m,true)
-  if(state.count!==before)path.push([time,m.x,m.z])
  }
  // Seguir las líneas en zigzag con la palanca y el freno a 20 Hz.
  const axis=n=>Math.max(-1,Math.min(1,n))
@@ -81,15 +77,14 @@ test('Se puede segar todo el campo y descargar conduciendo con la física real, 
   if(state.phase==='unload'){
    go(DUMP)
    assert.ok(unloadMowing(state,time,m))
-   path.push([time,m.x,m.z])
   }
  }
  // La carga puede haberse llenado a mitad de una pasada.
  for(const [index,p] of cells.entries())if(!isCut(state.cut,index))go(p)
  assert.equal(state.count,cells.length)
  assert.equal(state.phase,'outro')
- const elapsed=state.since+OUTRO_MS
- assert.ok(verifyMowing(path,elapsed,elapsed))
+ assert.equal(advanceMowing(state,state.since+OUTRO_MS),'complete')
+ assert.equal(state.phase,'done')
 })
 
 test('El cortacésped aparece, queda libre al morir y se conserva solo en la repetición al caducar',()=>{

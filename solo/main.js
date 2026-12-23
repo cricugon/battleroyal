@@ -32,7 +32,7 @@ import {touchDevice} from '../touchDevice.js'
 import {carHud} from '../carHud.js'
 import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic,unloadMowing,skipMowingScene} from '../shared/mowing.js'
 import {createMissionView} from '../missionView.js'
-import {soloRewards} from './missionRewards.js'
+import {recordSoloMowing} from './missionStats.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
 const PI=Math.PI
@@ -86,7 +86,7 @@ async function game(){
  resetStance(p)
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
- let mission,mower,rewards,account,attempt=0
+ let mission,mower,account,attempt=0
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action))
  function removeMower(){
   if(mower){
@@ -107,14 +107,12 @@ async function game(){
   resetStance(p)
   p.melee=p.recoil=null
   mission=beginMowing(time*1000,'mower-'+ ++attempt)
-  rewards=soloRewards(account)
  }
  function missionAction(type){
   if(!running||respawn)return
-  if(type==='missionSkip')return skipMowingScene(mission,time*1000)
+  if(type==='missionSkip')return skipMowingScene(mission)
   if(type==='missionStart'&&!mission&&canStartMowing(p))beginMission()
   if(type==='missionUnload'&&mower&&driving===mower&&unloadMowing(mission,time*1000,mower)){
-   rewards.mark(mission,mower,time*1000)
    message('Cesta vacía')
   }
  }
@@ -127,9 +125,7 @@ async function game(){
    beginMission()
    return
   }
-  const count=mission.count
   const event=advanceMowing(mission,now,mower,!!mower&&driving===mower)
-  if(mission.count!==count)rewards.mark(mission,mower,now)
   if(event==='spawn'){
    mower=createMower(mission.carId)
    if(carBlocks([mower],p.x,p.z))Object.assign(p,START)
@@ -138,8 +134,8 @@ async function game(){
    clear()
   }else if(event==='outro'){
    removeMower();clear()
-  }else if(event==='reward'){
-   rewards.finish(now-mission.started,mission.skipped).then(job.reward)
+  }else if(event==='complete'){
+   job.finish(recordSoloMowing(account,Math.round(now-mission.started)))
    endMission();clear()
   }
  }

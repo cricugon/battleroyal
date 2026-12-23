@@ -1,9 +1,9 @@
 import {ObjectId} from 'mongodb'
 import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
-import {MISSION_COINS,MISSION_XP} from '../shared/mowing.js'
 import {addSkin} from './rewards.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
+const MISSION_COINS=6,MISSION_XP=80
 const madrid=new Intl.DateTimeFormat('es-ES',{
  timeZone:'Europe/Madrid',year:'numeric',month:'numeric',day:'numeric'
 })

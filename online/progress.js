@@ -89,7 +89,7 @@ export function openProgress(user){
   <ol class="xpList" tabindex="0" aria-label="Recompensas por nivel">
    ${levels.map(n=>milestone(n,level,owned)).join('')}
   </ol>
-  <footer>Gana 80 XP al completar <b>La primera siega</b> por primera vez y suma XP en <b>Duelo por equipos</b> con premios. Las skins también salen en cajas.</footer>`
+  <footer>Gana 80 XP por tu primera siega en <b>Todos contra todos</b> y suma XP en <b>Duelo por equipos</b> con premios. Las skins también salen en cajas.</footer>`
  const one=q=>dialog.querySelector(q)
  const list=one('.xpList'),all=one('.xpAll'),only=one('.xpOnly'),select=one('select')
  function show(gearOnly,n,jump=false){

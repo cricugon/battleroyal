@@ -624,7 +624,7 @@ export async function game(socket,duel,accountId){
  })
  socket.on('state',data=>{if(connected)update(data)})
  socket.on('parked',fleet.park)
- socket.on('missionResult',result=>job?.reward(result))
+ socket.on('missionResult',result=>job?.finish(result))
  socket.on('crash',v=>{
   if(active()&&!replay.active)bump(distance(v,p),75)
  })

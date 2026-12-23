@@ -58,7 +58,7 @@ Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu p
 
 Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
 
-La primera vez que completas **La primera siega** ganas 80 XP. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
+La primera vez que completas **La primera siega** en **Todos contra todos** ganas 80 XP. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
 
 | Resultado | XP |
 |---|---:|
@@ -224,7 +224,9 @@ Para saltar la presentación o la escena final, pulsa **Espacio**, usa **× / A*
 
 1. Cuando termine de hablar el alguacil, sube al cortacésped con **C**, **○ / B** o el botón de subir. Sigue las zonas verde claro del plano. Cada zona cuenta una sola vez.
 2. Al llegar al **50 %**, conduce hasta el círculo junto a la portería del parque y descarga con **E**, **○ / B** o **Descargar césped**.
-3. Termina de segar para recibir **6 monedas**. Puedes repetir la misión tantas veces como quieras. Los **80 XP** de la primera victoria se conceden una vez por cuenta entre ambos modos. Como invitado o en la versión descargada, las recompensas se guardan en el navegador.
+3. Termina de segar para ver tu tiempo y tu récord. Puedes repetir la misión tantas veces como quieras.
+
+Las misiones solo dan monedas y experiencia en **Todos contra todos**. En este modo, *La primera siega* da **6 monedas** cada vez y **80 XP** la primera vez por cuenta. En **Individual**, el navegador guarda tu mejor tiempo y el número de veces que has completado la misión. Puedes practicar sin perder el premio de la primera victoria en la sala pública.
 
 En Todos contra todos solo puede segar una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos.
 
