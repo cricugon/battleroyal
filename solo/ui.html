@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Robledo · Albacete | Mundo abierto 3D</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%231a2025'/%3E%3Cpath d='M9 55V22L32 8l23 14v33H37V38H27v17Z' fill='%23ffcb4b'/%3E%3C/svg%3E">
+<title>Robledo Royale · Individual 3D</title>
+<meta name="application-name" content="Robledo Royale">
+<link rel="icon" type="image/svg+xml" href="robledo-royale.svg">
+<link rel="apple-touch-icon" href="robledo-royale-180.png">
 <style>STYLES
 #gun{display:block;min-width:12em;padding:.5em .9em .72em;background:#0d1822ae;border:1px solid #fff4;border-radius:8px}
 body:not(.playing) #gun{pointer-events:none}
@@ -64,8 +66,6 @@ body:not(.playing) #gun{pointer-events:none}
 <body class="loading">
 <canvas id="game"></canvas>
 <svg style="position:absolute;width:0;height:0"><defs>
-<symbol id="townicon" viewBox="0 0 60 60">
-<circle cx="27" cy="31" r="24" fill="#ffbf3c"/><g stroke="#212932" stroke-width="2" stroke-linejoin="round"><path fill="#fff9e9" d="M5 53V34h13V21h22v13h14v19Z"/><path fill="#27333a" d="M2 35l4-6h11v6Zm39-6h10l6 6H41ZM14 21l15-9 15 9Z"/><path d="M29 8v7m-6-5h12"/><circle cx="29" cy="28" r="4.3" fill="#fed069"/><path fill="#212932" stroke="none" d="M9 40h5v9H9zm35 0h5v9h-5zM24 53V42a5 5 0 0110 0v11Z"/><path d="M1 54h57" stroke-width="3.5"/></g></symbol>
 <symbol id="mouseicon" viewBox="0 0 24 24"><rect x="5" y="1.5" width="14" height="21" rx="7"/><path d="M5 10h14m-7-8v8"/><path d="M5 9q0-7 7-7v8H5Z" fill="currentColor"/></symbol>
 <symbol id="pauseicon" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="soundicon" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke-width="1"/><path d="M15.5 8a6 6 0 010 8M18 5a10 10 0 010 14"/></symbol>
@@ -87,7 +87,7 @@ body:not(.playing) #gun{pointer-events:none}
 </defs></svg>
 <div id="shade"></div><div id="optic" hidden><div></div></div>
 <div id="hud">
-<div class="brand"><svg><use href="#townicon"/></svg><div><h1>ROBLEDO</h1><div class="province">ALBACETE</div></div></div>
+<div class="brand"><img src="robledo-royale.svg" alt=""><h1 class="wordmark">Robledo <span>Royale</span></h1></div>
 <div id="north"><canvas id="bearing" width="900" height="102"></canvas><i></i></div>
 <div class="tools">
 <button id="audio" aria-label="Silenciar" title="Sonido (V)"><svg><use id="sounduse" href="#soundicon"/></svg></button>
@@ -116,7 +116,7 @@ body:not(.playing) #gun{pointer-events:none}
 </div>
 <div class="overlay" id="modal" hidden>
 <section class="panel" id="pausemenu">
- <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2 id="pausetitle">Pausa</h2>
+ <div class="tag">ROBLEDO ROYALE</div><h2 id="pausetitle">Pausa</h2>
  <div id="keylist">
  <div><kbd>W A S D</kbd> Moverse</div><div><kbd>Mayús</kbd> Correr</div>
  <div><kbd>Ratón</kbd> Mirar</div><div><kbd>Espacio</kbd> Saltar o trepar</div>
@@ -145,7 +145,7 @@ body:not(.playing) #gun{pointer-events:none}
  </div>
  <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
  <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="reset">Reiniciar</button></div>
- <div class="footmenu"><button id="info">Fuentes y créditos</button><a id="download" href="./individual.html" download="Robledo.html">Descargar juego</a></div>
+ <div class="footmenu"><button id="info">Fuentes y créditos</button><a id="download" href="./individual.html" download="Robledo-Royale.html">Descargar juego</a></div>
 </section>
 <section class="panel" id="armory" hidden>
  <div class="tag">INDIVIDUAL</div><h2>Elegir arma</h2>
@@ -153,23 +153,23 @@ body:not(.playing) #gun{pointer-events:none}
  <button class="close" aria-label="Cerrar selector de armas"><svg><use href="#closeicon"/></svg></button>
 </section>
 <section class="panel" id="mapmenu" hidden>
- <div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2>Mapa del pueblo</h2>
+ <div class="tag">ROBLEDO ROYALE</div><h2>Mapa del pueblo</h2>
  <div class="mapbody"><div id="bigwrap"><canvas id="large" width="1180" height="1020"></canvas></div>
  <div><h3>Viaje rápido</h3><div id="destinations"></div></div></div>
  <div class="source">Pulsa sobre una calle para viajar hasta ella. &nbsp; © Colaboradores de OpenStreetMap · Cartografía adaptada · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">ODbL</a></div>
  <button class="close" aria-label="Cerrar mapa"><svg><use href="#closeicon"/></svg></button>
 </section>
 <section class="panel" id="about" hidden>
-<div class="tag">ROBLEDO &nbsp; / &nbsp; ALBACETE</div><h2>Fuentes</h2>
+<div class="tag">ROBLEDO ROYALE</div><h2>Fuentes</h2>
 <p>Recreación 3D del núcleo urbano y sus alrededores. Las alturas, los cerramientos, las fachadas y el mobiliario son aproximados. El paisaje representa el verano. Los personajes son ficticios.</p>
 <p>Calles y contornos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Colaboradores de OpenStreetMap</a>, ODbL. Parcelas, plantas y colores aproximados a partir de datos y fotografías de la Dirección General del Catastro, Ministerio de Hacienda.</p>
 <p>Relieve, ortofoto, vegetación y alturas adaptados de MDT05, PNOA-MA y PNOA-LiDAR © Instituto Geográfico Nacional (IGN), <a target="_blank" rel="noopener" href="https://www.scne.es/">scne.es</a>, CC BY 4.0.</p>
-<p>Referencias visuales de Google Maps y Street View (2014, 2025 y 2026), la <a href="https://robledo.es/galeria/" target="_blank" rel="noopener">galería municipal</a>, Wikimedia Commons y VerPueblos.</p>
+<p>Referencias visuales de Google Maps y Street View (2014, 2025 y 2026), la <a href="https://robledo.es/galeria/" target="_blank" rel="noopener">galería municipal</a>, Wikimedia Commons y VerPueblos. Escudo de Robledo según la <a href="https://robledo.sedipualba.es/" target="_blank" rel="noopener">sede municipal</a> y la <a href="https://commons.wikimedia.org/wiki/File:EscudoRobledo.jpg" target="_blank" rel="noopener">imagen de Fernando Cuartero</a> (dominio público).</p>
 <p>Personajes y animaciones de <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">Microsoft Rocketbox</a> (MIT) · Vehículos de <a href="https://tevy.dev/" target="_blank" rel="noopener">tevy</a> (CC0).</p>
 <p>Texturas de <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> (CC0) · Three.js · Meshoptimizer · Earcut · Tipografías Barlow y Barlow Condensed.</p>
 <button class="close" aria-label="Volver"><svg><use href="#closeicon"/></svg></button>
 </section>
 </div>
-<div id="loader"><svg><use href="#townicon"/></svg><h2>Robledo</h2><p id="message">Cargando el pueblo…</p><div></div></div>
+<div id="loader"><img src="robledo-royale.svg" alt=""><h2>Robledo <span>Royale</span></h2><p id="message">Cargando el pueblo…</p><div></div></div>
 <script>BUNDLE</script>
 </body></html>

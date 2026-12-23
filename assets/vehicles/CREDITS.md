@@ -1,4 +1,4 @@
-# Vehículos de Robledo
+# Vehículos de Robledo Royale
 
 Las mallas originales proceden de [tevy](https://tevy.dev/). El autor publicó
 la versión 1 de los cuatro modelos con la dedicación al dominio público

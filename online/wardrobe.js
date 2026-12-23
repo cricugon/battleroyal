@@ -39,7 +39,7 @@ const zoomIn=icon('M4 21a8 7 0 0 1 16 0M7 8a5 5 0 1 0 10 0A5 5 0 1 0 7 8Z')
 const zoomOut=icon('M5 9l7-1 7 1m-7 0v5l-4 8m4-8 4 8M10 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0')
 const layout=`
  <header>
-  <div><small>ROBLEDO &nbsp; / &nbsp; VESTUARIO</small><h2 id="wardrobeTitle">Mi avatar</h2></div>
+  <div><small>ROBLEDO ROYALE &nbsp; / &nbsp; VESTUARIO</small><h2 id="wardrobeTitle">Mi avatar</h2></div>
   <button type="button" class="close" aria-label="Cerrar sin guardar">${icon('m5 5 14 14m0-14L5 19')}</button>
  </header>
  <div class="avStage">

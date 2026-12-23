@@ -22,7 +22,7 @@ export function openShop(user,request,profile,wardrobe){
  dialog.setAttribute('aria-labelledby','shopTitle')
  dialog.innerHTML=`
   <header>
-   <div><small>Robledo &nbsp; / &nbsp; Arsenal</small><h2 id="shopTitle">Tienda de cajas</h2></div>
+   <div><small>Robledo Royale &nbsp; / &nbsp; Arsenal</small><h2 id="shopTitle">Tienda de cajas</h2></div>
    <div class="shopWallet">${coinIcon}<b></b></div>
    <button type="button" class="shopClose" aria-label="Cerrar tienda"><svg aria-hidden="true"><use href="#closeicon"/></svg></button>
   </header>

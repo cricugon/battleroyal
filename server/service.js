@@ -49,11 +49,12 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },history.save,setupRewards(db),setupPublicRewards(db))
  const {clients,publicRoom,duels,queue}=rooms
  const {match}=publicRoom
- const archive=fileURLToPath(new URL('../../../output/Robledo-Online.zip',import.meta.url))
- const downloadable=()=>Boolean(previewHost&&existsSync(archive))
+ const archiveName='Robledo-Royale.zip'
+ const archives=[archiveName,'Robledo-Online.zip'].map(name=>fileURLToPath(new URL('../../../output/'+name,import.meta.url)))
+ const findArchive=()=>previewHost&&archives.find(existsSync)
  app.get('/api/clock',(req,res)=>res.set('Cache-Control','no-store').json(Date.now()))
  app.get('/api/status',(req,res)=>res.set('Cache-Control','no-store').json({
-  players:publicRoom.sockets.size,waiting:queue.size,max:MAX_PLAYERS,archive:downloadable()
+  players:publicRoom.sockets.size,waiting:queue.size,max:MAX_PLAYERS,archive:Boolean(findArchive())
  }))
  app.get('/api/playing',async(req,res)=>{
   res.set('Cache-Control','no-store')
@@ -73,7 +74,11 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   if(!await auth.identify(req))return res.status(401).json({error:'Inicia sesión para ver los jugadores.'})
   res.json(match.roster())
  })
- app.get('/api/download',(req,res)=>downloadable()?res.download(archive,'Robledo-Online.zip'):res.sendStatus(404))
+ app.get('/api/download',(req,res)=>{
+  const archive=findArchive()
+  if(!archive)return res.sendStatus(404)
+  res.download(archive,archiveName)
+ })
  app.get('/health',async(req,res)=>{
   await db.command({ping:1})
   res.json({ok:true})

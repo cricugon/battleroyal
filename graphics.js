@@ -11,7 +11,7 @@ export function setupGraphics(button,apply){
  dialog.className='gfx'
  dialog.setAttribute('aria-labelledby',button.id+'Title')
  dialog.innerHTML=`<form>
-  <header><div><small>ROBLEDO &nbsp; / &nbsp; AJUSTES</small><h2 id="${button.id}Title">Gráficos</h2></div>
+  <header><div><small>ROBLEDO ROYALE &nbsp; / &nbsp; AJUSTES</small><h2 id="${button.id}Title">Gráficos</h2></div>
   <button type="button" class="gfxClose" aria-label="Cancelar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button></header>
   <div class="gfxSummary">Calidad gráfica <strong></strong></div>
   <div class="gfxPresets">${Object.entries(names).map(([k,v])=>`<button type="button" data-profile="${k}">${v}</button>`).join('')}</div>

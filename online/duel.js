@@ -77,7 +77,7 @@ export function createDuelUI({start,leave,home}){
   <section id="duelQueue" class="duelScreen" hidden aria-labelledby="duelTitle">
    <div class="duelCard">
     <header>
-     <div class="duelTag">Robledo · Multijugador</div>
+     <div class="duelTag">Robledo Royale · Multijugador</div>
      <h2 id="duelTitle">Duelo por equipos</h2>
      <p>Gana el equipo que consiga más bajas.</p>
      <div class="duelRules">

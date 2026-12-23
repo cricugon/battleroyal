@@ -1,4 +1,4 @@
-# Personajes de Robledo
+# Personajes de Robledo Royale
 
 Se adaptaron mallas, texturas y animaciones de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets) con [licencia MIT](LICENSE.md). Copyright © 2020 Microsoft.
 

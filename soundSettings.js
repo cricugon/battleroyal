@@ -41,7 +41,7 @@ export function setupSound(button){
    <button type="button" class="listen" aria-pressed="false"></button>
   </div>`
  dialog.innerHTML=`<form>
-  <header><div><small>ROBLEDO &nbsp; / &nbsp; AJUSTES</small><h2 id="${id}Title">Sonido</h2></div>
+  <header><div><small>ROBLEDO ROYALE &nbsp; / &nbsp; AJUSTES</small><h2 id="${id}Title">Sonido</h2></div>
    <button type="button" class="gfxClose" aria-label="Cancelar">${svg('M5 5l14 14m0-14L5 19')}</button></header>
   ${row(['master','Volumen general','Todos los sonidos'])}
   <div class="soundChannels">${channels.map(row).join('')}</div>

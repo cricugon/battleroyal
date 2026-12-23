@@ -30,5 +30,8 @@ const onlineCSS=css(['style.css','online/hud.css','online/status.css','online/ba
 fs.writeFileSync(out+'licenses.txt',licenses)
 fs.writeFileSync(out+'index.html',get('ui.html').replace('STYLES',()=>onlineCSS).replace('LOBBY_MARKUP',()=>get('online/lobby.html')))
 const js=es.buildSync({...client,entryPoints:['solo/main.js'],legalComments:'inline',write:false}).outputFiles[0].text
-const standalone=get('solo/ui.html').replace('STYLES',()=>css(['style.css','meteo.css'])).replace('BUNDLE',()=>js.replace(/<\/script/gi,'<\\/script'))
+const standalone=get('solo/ui.html')
+ .replaceAll('robledo-royale.svg','data:image/svg+xml,'+encodeURIComponent(get('public/robledo-royale.svg')))
+ .replace('robledo-royale-180.png','data:image/png;base64,'+fs.readFileSync('public/robledo-royale-180.png').toString('base64'))
+ .replace('STYLES',()=>css(['style.css','meteo.css'])).replace('BUNDLE',()=>js.replace(/<\/script/gi,'<\\/script'))
 fs.writeFileSync(out+'individual.html',standalone+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->')
