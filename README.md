@@ -58,7 +58,7 @@ Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu p
 
 Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
 
-En **Todos contra todos** ganas 80 XP por tu primera victoria en **La primera siega** y otros 80 XP por tu primera victoria en **Cuatro alpacas**. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
+En **Todos contra todos** ganas 80 XP la primera vez que completas cada misión. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
 
 | Resultado | XP |
 |---|---:|
@@ -218,7 +218,7 @@ En **Individual** empiezas con la pistola. Puedes probar las seis armas con las 
 
 ## Misiones
 
-En **Individual** y **Todos contra todos**, busca una **M** en el mapa y entra a pie en el círculo de luz. Pulsa **E**, usa **○ / B** en el mando o toca **Empezar misión**. Puedes pasar de largo, abandonar desde la pausa y repetir cada misión tantas veces como quieras.
+En **Individual** y **Todos contra todos**, busca una **M** en el mapa y entra a pie en el círculo de luz. Pulsa **E**, usa **○ / B** en el mando o toca **Empezar misión**. Puedes pasar de largo, abandonar desde la pausa y repetir las misiones mientras sigan disponibles.
 
 Para saltar la presentación o la escena final, pulsa **Espacio**, usa **× / A** en el mando o toca **Saltar**. Si el juego ha capturado el ratón, también basta con un clic izquierdo. Saltar la escena conserva los objetivos y las recompensas.
 
@@ -250,6 +250,17 @@ Busca al Caballista en la puerta de las **cuadras de caballos (21)**, en el cami
 La primera vez que alguien sube a cada mini empieza **Rise Up (Radio Edit)** desde el principio. La canción sigue en bucle hasta que desaparece esa máquina. Se oye también desde cerca al bajar y continúa por donde iba aunque cambie el conductor. El volumen se ajusta en **Radio**.
 
 Tienes **10 minutos** desde la confirmación, incluida la presentación. Si mueres, conservas el tiempo que te quedaba. Si se agota, pierdes la misión y queda libre. El reloj se detiene al descargar, así que puedes ver el desenlace sin afectar a tu récord.
+
+### Tu primera ¿vivienda?
+
+Solo en **Todos contra todos**. Salta al patio de **Mayor 31**, la casa del mural de la Virgen de Cortes en el cruce de Correos, Mayor y Cubillico. Habla con el Inversor Misterioso, entra en la obra contigua y sube las escaleras hasta la azotea. Tras la panorámica, vuelve al patio.
+
+El inversor se queda el ático y cada vez te ofrece al azar uno de los otros ocho pisos, A o B del bajo al tercero. Elige con las flechas y **Enter**, con la cruceta y **× / A** o pulsando el botón en pantalla. Mientras eliges pueden atacarte.
+
+- **Rechazar oferta** termina la misión sin gastar monedas. Puedes repetirla y se vuelve a sortear el piso.
+- **Pagar 100 monedas** requiere saldo suficiente. Al terminar la conversación, el servidor descuenta el importe y guarda en tu cuenta el piso y la fecha de la reserva. La misión queda cerrada para ti.
+
+Ambos finales cuentan para los **80 XP** de la primera vez. Puedes consultar tus ofertas y tu reserva en el historial de misiones.
 
 ### Historial de misiones
 

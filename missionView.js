@@ -82,11 +82,12 @@ function plan(g,p,m){
  g.restore()
 }
 
-export function createMissionView(scene,send,cancel,label){
+export function createMissionView(scene,send,cancel,label,createHousing){
  const movie=createMowingScene(scene),fieldView=createMowingField(scene)
  const stableMovie=createForageScene(scene),stableField=createForageField(scene)
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
  const root=document.getElementById('mission'),find=s=>root.querySelector(s)
+ const housing=createHousing?.(scene,root,send)
  const card=find('.jobCard'),film=find('.jobFilm'),button=find('#missionAction'),banner=find('.jobReward')
  const skipButton=find('#missionSkip'),subtitle=find('.jobFilm p')
  const instruction=find('.jobCard strong'),timer=find('time'),meter=find('.jobMeter'),bar=find('.jobMeter i')
@@ -149,17 +150,25 @@ export function createMissionView(scene,send,cancel,label){
  }
  button.onclick=act
  function skip(){
-  if(!root.hidden)send('missionSkip')
+  if(!root.hidden&&!skipButton.hidden)send('missionSkip')
  }
  skipButton.onclick=skip
  function finish(result){
   const {coins,elapsed,best,xp,level,runs,first,individual,error}=result
   until=performance.now()+9000
   const transport=result.kind==='forage'
-  finishedKind=transport?'forage':'mowing'
-  write(find('.jobReward small'),title(transport))
+  const home=result.kind==='housing'
+  finishedKind=home?'housing':transport?'forage':'mowing'
+  write(find('.jobReward small'),home?housing.title:title(transport))
   banner.classList.toggle('failed',!!result.timeout)
   write(find('.jobReward h2'),result.timeout?'Misión fallida':'Misión superada')
+  if(home){
+   write(find('.jobReward strong'),(result.paid?'Reserva confirmada · ':'Oferta rechazada · ')+result.flat)
+   const decision=result.paid?'−'+Math.abs(coins)+' monedas   ·   Saldo '+result.wallet:'Sin coste   ·   Puedes volver cuando quieras'
+   write(find('.jobReward p'),decision+(xp?'   ·   +'+xp+' XP   ·   Nivel '+level:''))
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):'')+(first?'   ·   Primera vez':''))
+   return
+  }
   if(result.timeout){
    write(find('.jobReward strong'),'Tiempo agotado   ·   '+clock(forage.LIMIT_MS))
    write(find('.jobReward p'),'Vuelve a las cuadras para intentarlo de nuevo.')
@@ -181,20 +190,25 @@ export function createMissionView(scene,send,cancel,label){
   fieldView.hide()
   stableMovie.hide()
   stableField.hide()
+  housing?.hide()
   javier.hide()
   focus=null
   chatter(null)
   document.body.classList.remove('missionMovie','missionTask')
  }
  function paint(p,m,car,busy,playing,now,forageBusy=false){
-  exit.hidden=!m||cinematic(m)
-  const filmOn=cinematic(m),transport=m?.kind==='forage'
+  const home=m?.kind==='housing'
+  const visit=housing?.paint(p,m,playing,now)
+  const filmOn=home?visit.film:cinematic(m),transport=m?.kind==='forage'
+  exit.hidden=!m||filmOn
+  skipButton.hidden=!!visit?.facing
   const atStables=!m&&forage.canStartForage(p)
-  const activeMovie=transport?stableMovie:movie
-  if(transport)movie.hide()
-  else stableMovie.hide()
+  const activeMovie=home?housing.movie:transport?stableMovie:movie
+  if(transport||home)movie.hide()
+  if(!transport)stableMovie.hide()
   p.forageMarker=null
-  if(lastAttempt!==m?.carId){
+  const attempt=home?m.started:m?.carId
+  if(lastAttempt!==attempt){
    javier.dispose()
    seenShots=0
    flashAt=-Infinity
@@ -215,22 +229,27 @@ export function createMissionView(scene,send,cancel,label){
   action=null
   button.hidden=true
   card.hidden=true
-  if(m&&m.carId!==lastAttempt){
+  if(m&&attempt!==lastAttempt){
    until=0
-   prepareMissionRadio(transport?'mini':'mower')
+   if(!home)prepareMissionRadio(transport?'mini':'mower')
   }
-  lastAttempt=m?.carId
+  lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until
   if(filmOn){
    fieldView.hide()
    stableField.hide()
    p.missionMarker=null
    const age=Math.max(0,(now-m.since)/1000)
-   write(find('.jobFilm em'),transport?'Cuadras':'Campo de fútbol')
-   write(find('.jobFilm strong'),title(transport))
-   write(speaker,transport?'Caballista':'Alguacil')
-   const lines=(transport?forageDialogue:dialogue)[m.phase]
-   const [start,end,text]=lines.find(row=>age<row[1])||lines.at(-1)
+   write(find('.jobFilm em'),home?(m.phase==='panorama'?'Cubillico 3':'Mayor 31'):transport?'Cuadras':'Campo de fútbol')
+   write(find('.jobFilm strong'),home?housing.title:title(transport))
+   write(speaker,home?'Inversor Misterioso':transport?'Caballista':'Alguacil')
+   if(visit?.facing){
+    subtitle.parentNode.hidden=true
+    return activeMovie.update(m.phase,age)
+   }
+   const lines=(home?housing.dialogue:transport?forageDialogue:dialogue)[m.phase]
+   const [start,end,source]=lines.find(row=>age<row[1])||lines.at(-1)
+   const text=home?source.replace('{vivienda}',m.flat):source
    subtitle.parentNode.hidden=!text
    const shown=Math.ceil(text.length*(age-start)/(end-start-readingPause))
    // Reservar el espacio de las letras restantes para que no se desplacen
@@ -247,13 +266,20 @@ export function createMissionView(scene,send,cancel,label){
    p.forageMarker={...forage.START,kind:state,mission:'forage'}
    const gap=distance(p,forage.START)
    stableField.paint(gap<160?forage.START:null,state,now,false,gap<3)
-   if(atStables){
+   if(visit?.near){
+    line=p.housingBusy?'El Inversor Misterioso está atendiendo a otro jugador.':'Habla con el Inversor Misterioso en el patio.'
+    if(!p.housingBusy){prompt='Empezar misión';action='housingStart'}
+   }else if(atStables){
     line=forageBusy?'Otro jugador está llevando el forraje.':'Lleva paja al Caballista en menos de 10 minutos.'
     if(!forageBusy){prompt='Empezar misión';action='forageStart'}
    }else if(canStartMowing(p)){
     line=busy?'Otro jugador está segando el campo.':'El alguacil necesita ayuda en el campo.'
     if(!busy){prompt='Empezar misión';action='missionStart'}
    }
+  }else if(home){
+   point=null
+   line=m.phase==='climb'?'Entra en la obra por el patio y sube por las escaleras hasta la azotea.':
+    'Baja por las escaleras. El Inversor Misterioso te espera en el patio.'
   }else if(transport){
    if(!car||p.vehicle!==m.carId||m.phase==='board'){
     point=car||forage.MINI;kind='mini'
@@ -290,7 +316,10 @@ export function createMissionView(scene,send,cancel,label){
   }
   p.missionMarker=point?{x:point.x,z:point.z,kind,mission:transport?'forage':'mowing'}:null
   const near=point&&distance(point,p)<160?point:null
-  if(transport){
+  if(home){
+   fieldView.hide()
+   stableField.hide()
+  }else if(transport){
    fieldView.hide()
    stableField.paint(near,kind,now,m.phase==='load'&&distance(p,forage.LOAD)<160)
   }else{
@@ -299,12 +328,13 @@ export function createMissionView(scene,send,cancel,label){
   }
   if(!line)return
   card.hidden=!banner.hidden&&!m
-  if(card.hidden&&action&&finishedKind===(atStables?'forage':'mowing'))prompt='Repetir misión'
-  write(heading,title(transport||atStables))
+  if(card.hidden&&action&&finishedKind===(visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
+  write(heading,home||visit?.near?housing.title:title(transport||atStables))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
-  map.hidden=meter.hidden=!m||transport||!m.count&&m.phase==='board'
-  if(m&&!transport){
+  map.hidden=meter.hidden=!m||transport||home||!m.count&&m.phase==='board'
+  if(home)write(timer,clock(now-m.started))
+  else if(m&&!transport){
    write(timer,clock(now-m.started))
    const percent=Math.floor(m.count*100/TOTAL)
    const load=m.phase==='unload'?100:Math.floor(m.count%HALF*100/HALF)
@@ -318,5 +348,5 @@ export function createMissionView(scene,send,cancel,label){
    write(button.firstElementChild,label('car')||'E')
   }
  }
- return {act,skip,paint,hide,finish,get focus(){return focus},get prompted(){return !!action&&!root.hidden}}
+ return {act,skip,paint,hide,finish,choiceKey:housing?.key,get focus(){return focus},get prompted(){return !!action&&!root.hidden}}
 }

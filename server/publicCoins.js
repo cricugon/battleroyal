@@ -38,6 +38,15 @@ export class PublicCoins{
    this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})
   })
  }
+ // Una reserva gasta saldo. Va en la cola de la cuenta para respetar los
+ // abonos pendientes, sin sumar el gasto como premio en el historial.
+ housing(p,elapsed,flat,pay,confirm){
+  const now=this.match.now
+  this.credit(p,'housing',async token=>{
+   const reward=await this.store.housing(p.id,now,token,elapsed,flat,pay)
+   return {coins:reward.wallet??p.wallet,day:p.dailyStreak,reward}
+  },confirm)
+ }
  // Una cola por cuenta mantiene el orden incluso al salir y volver. La
  // simulación sigue avanzando mientras MongoDB confirma cada abono.
  credit(p,kind,grant,confirm){

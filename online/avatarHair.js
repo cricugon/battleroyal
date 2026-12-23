@@ -160,7 +160,34 @@ function style({body,hair:id,hairColor,skin,hat},lite){
    return [p,hair,k*shade,u*width*.019+seed,v*.68]
   })
  }
- if(javier){
+ if(hat==='investor'){
+  for(const s of [-1,1]){
+   // Melena peinada hacia atrás, con mechas algo más sueltas sobre el cuello.
+   for(let i=0;i<13;i++){
+    const t=s*(1.3+.15*i),x=sin(t),z=cos(t),end=-141+21*sin(i*7+s)
+    lock([[70*x,148,19+95*z],[89*x,105,14+109*z],[90*x,44,3+112*z],
+     [97*x,6,104*z],[x*(114+5*cos(i)),end*.63,12+107*z],[x*(141+9*sin(i)),end,26+135*z]],
+     20,14,[x,0,z],.57,14,8,1.05)
+   }
+   for(let i=0;i<5;i++){
+    const d=i*8
+    lock([[70*s,139,62-d],[79*s,111,53-d],[86*s,70,44-d],[84*s,19,51-d],
+     [101*s,-50,37-d],[s*(123+3*i),-113+11*sin(i),83-d]],11,8,[s,0,.4],.99,13,6,1.46)
+   }
+   // Cejas gruesas y bigote en herradura. Los mechones salen del labio
+   // superior y se abren a cada lado para dejar visible la boca al hablar.
+   lock([[7*s,105,118],[26*s,111,115],[43*s,111,110],[62*s,99,94]],6,4,[0,0,1],.42,9,7,1.2)
+   for(let i=0;i<6;i++){
+    const k=i/5,w=39+k*12
+    lock([[0,37+k*3,116],[11*s,36+3*k,122],[23*s,31+5*k,119],
+     [s*(31+9*k),24+7*k,113],[s*w,7+13*k,110-5*k],
+     [s*(w+4),-14+14*k,101-6*k],[s*(w-1),-44+28*k+4*sin(5*i+s),92+6*cos(i)]],
+     5.5,6.6,[0,0,1],.86,14,7,1.62-.5*k)
+   }
+   for(let i=0;i<3;i++)lock([[4*s,40,120],[22*s,37-i*3,124],[s*(38-i*2),28-i*3,116],
+    [s*(56-i*4),10-i*7,107],[s*(62-i*3),-10-i*8,94]],2,1.9,[0,0,1],.98,10,5,1.6)
+  }
+ }else if(javier){
   // Laterales cortos y puntas levantadas desde la frente hacia la coronilla.
   for(let row=0;row<3;row++)for(let i=row-5;i<=5-row;i++){
    const t=i*.21+.08*sin(i*7+row),a=.85-row*.33+.035*cos(i*4)
@@ -245,7 +272,7 @@ function style({body,hair:id,hairColor,skin,hat},lite){
    lock([[x*.26,202,0],[x*.61,218-33*(1-k),45],[x+6,179-18*(1-k),50+51*k],[x+2,149,56+k*61],[x-10+4*cos(i),118+8*cos(i*4),39+86*k]],16,13,[0,0,1],.72,10)
   }
  }
- if(id===7||id===8){
+ if((id===7||id===8)&&hat!=='investor'){
   const long=id===8
   for(const s of [-1,1])for(let i=0;i<15;i++){
    const t=s*(.83+i*.161)
@@ -304,12 +331,13 @@ function style({body,hair:id,hairColor,skin,hat},lite){
  return g
 }
 
-function glasses(grid,{body,glasses:id},lite){
+function glasses(grid,{body,glasses:id,hat},lite){
  const aviator=id===2,clear=id===3
  const retro=id===4,snow=id===5,race=id===6,hex=id===7
  const frame=new T.Color([0,0x15161a,0xd4ac62,0x2d1f1b,0xf2bc76,0xe5f1ff,0x1e1e2d,0xf1ba4f][id])
  const highlight=new T.Color(aviator||retro||hex?0xffefb5:0xb8c3d0)
  const lens=new T.Color([0,0x101822,0x295062,0,0x972953,0x198dd9,0xee4e19,0x221f31][id])
+ if(hat==='investor')lens.set(0x253448)
  const y=body?84:94,z=body?125:131
  const r=aviator||retro?1.18:clear?1.74:snow?4.7:race?3.5:2.66
  function tube(points,radius,color=frame){
@@ -369,11 +397,13 @@ function glasses(grid,{body,glasses:id},lite){
    return [c,frame,.93+.42*sin(a)]
   })
   if(!clear){
-   grid(cols,lite?2:5,(u,v)=>{
+   grid(cols,hat==='investor'?7:lite?2:5,(u,v)=>{
     const p=profile(TAU*u)
     p.lerp(vec(body?34:35,y,z-1.6),v);p.x*=s
     const k=clamp((p.y-y+17)*.029)
-    return [p,lens,.35+1.5*k*k+.23*sin(12*k)+(hex||retro?max(0,1-abs(k-.76)*9):0)]
+    const reflection=hat==='investor'?.18+.66*k*k+.84*max(0,1-abs(k-.7)*7):
+     .35+1.5*k*k+.23*sin(12*k)+(hex||retro?max(0,1-abs(k-.76)*9):0)
+    return [p,lens,reflection]
    })
   }
   const corner=profile(.45),X=corner.x
@@ -462,6 +492,32 @@ function headwear(grid,{hat,body},lite){
   rings(sea,[[101,91,112,29],[104,99,124,29],[148,100,124,18],[152,91,109,16]],rib,64)
   rings(light,[[114,101,125,26],[120,101,125,25]])
   rings(gold,[[126,101,125,24],[129,101,125,24]])
+ }else if(hat==='investor'){
+  // Fieltro tabaco, ala curvada a ambos lados y hendiduras en la copa.
+  const felt=new T.Color('#70402c'),cord=new T.Color('#cb975b'),turquoise=new T.Color('#178283')
+  rings(felt,[[133,100,122,10],[180,99,118,7],[233,93,110,4],[252,84,101],[260,67,82],[252,51,70],[234,24,46],[227,1,1]],
+   (p,t,j)=>{
+    const dent=clamp((j-1)/2)*abs(sin(t))**2*cos(t)**6
+    p.z-=48*dent;p.y-=j>1?11*cos(t)**2:0
+    return 1-1.6*dent
+   })
+  const brim=(p,t,j)=>{
+   const k=[0,.24,.63,1][j]
+   p.y+=k*(47*sin(t)**4-17*cos(t))
+   return 1
+  }
+  rings(felt,[[135,83,106,11],[137,136,157,11],[136,178,191,11],[136,197,220,11]],brim)
+  rings(cord,[[134,197,220,11],[138,197,220,11]],(p,t)=>brim(p,t,3))
+  rings(dark,[[140,101,123,12],[167,100,122,9]])
+  for(const y of [142,164])rings(cord,[[y,102,124,11],[y+2,102,124,11]])
+  for(let i=0;i<18;i++){
+   const a=TAU*i/18
+   grid(10,2,(u,v)=>{
+    const r=(i?5:12)*v,t=a+sin(u*TAU)*r/104
+    const k=1.02-.016*v
+    return [point(k*102*sin(t),154+cos(a)*10+r*cos(u*TAU),16+k*124*cos(t)),i||v>.6?gold:turquoise,1]
+   })
+  }
  }else if(hat===3){
   const leather=new T.Color('#935332')
   rings(leather,[[128,98,123,14],[219,83,108],[233,68,99],[217,43,63],[216,1,1]],

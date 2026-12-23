@@ -68,6 +68,7 @@ export function attachHUD(player,cars=[]){
  parkingIcons(g,cars,marker)
  missionPin(g,marker,player.missionMarker)
  missionPin(g,marker,player.forageMarker)
+ missionPin(g,marker,player.housingMarker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }

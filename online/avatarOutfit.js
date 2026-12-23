@@ -19,8 +19,9 @@ const designs=[
 // Estampados propios de los habitantes del pueblo, fuera del catálogo.
 const groundskeeper=['#573a32','#38403e','#ecdab0']
 const rider=['#f1f1ec','#202945','#a56d46']
+const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
 function colors(outfit){
- return outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:designs[outfit]
+ return outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
 }
 export function sleeveColors(outfit){
  const [shirt,,trim,sleeve=shirt]=colors(outfit)
@@ -99,6 +100,49 @@ function print(outfit,lite){
  }
  if(outfit==='echato'){
   paintEchato({rect,line,path,pocket,snap})
+ }else if(outfit==='investor'){
+  // Chaleco ribeteado, camisa de lino, pañuelo de seda y hebilla de latón.
+  const leather='#70402a',seam='#bd8854',scarf='#9c2621'
+  rect(0,0,448,619,sleeve)
+  for(let x=14;x<448;x+=12)rect(x,0,1.5,591,'#693e2f26')
+  rect(214,0,20,600,'#a391704d')
+  for(let y=252;y<597;y+=71)snap(224,y,5)
+  for(const s of [-1,1]){
+   c.save()
+   c.translate(224,0)
+   c.scale(s,1)
+   path(shirt,78,0,224,0,224,598,89,618,23,562,23,322)
+   path(leather,80,2,163,0,147,107,117,131,144,157,24,342)
+   path(seam,144,157,23,345,23,338,140,154)
+   path('#0004',145,157,24,355,24,345)
+   path(leather,45,403,168,387,168,407,45,423)
+   path(accent,45,403,168,387,168,390,45,406)
+   path('#e8d9ba',82,93,0,198,65,21)
+   path(scarf,0,56,84,38,77,91,0,214)
+   path('#561613',0,114,77,75,0,150)
+   path('#e1b580',0,180,69,101,0,187)
+   for(let i=1;i<5;i++){
+    const x=12*i,y=149-14*i
+    path(accent,x-6,y,x,y-6,x+6,y,x,y+6)
+   }
+   c.restore()
+  }
+  for(const y of [365,443,521]){
+   rect(189,y-6,70,12,leather)
+   for(const x of [190,258]){
+    c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.fillStyle=accent;c.fill()
+    snap(x,y)
+   }
+  }
+  rect(896,470,128,72,leather)
+  for(const y of [475,534])rect(896,y,128,3,seam)
+  for(const x of [939,981])snap(x,502,7)
+  rect(0,586,896,52,'#261914')
+  for(const y of [592,632])rect(0,y,896,2,seam)
+  for(const x of [117,314,543,780])rect(x,583,16,58,leather)
+  for(const [rx,ry,col] of [[53,32,accent],[47,26,shirt],[41,22,seam],[26,18,accent],[19,12,'#287e80']]){
+   c.beginPath();c.ellipse(224,610,rx,ry,0,0,Math.PI*2);c.fillStyle=col;c.fill()
+  }
  }else if(outfit==='caballista'){
   // Cuadros de dos azules con una raya tostada. La manga tiene otra escala.
   function plaid(x,y,w,h,dx,dy){
@@ -642,6 +686,22 @@ function tailor(shader,uniforms){
     float side=temple*smoothstep(23.,31.,edge)*(1.-smoothstep(50.,57.,edge+strand));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.036,.024,.021)*(.93+.23*strand),.94*side);
    }
+   #elif defined(INVESTOR)
+   if(vMapUv.x > .66667){
+    float x=abs(vCut.x),y=vCut.y,z=vCut.z;
+    // Arrugas en frente, surcos nasolabiales y sombra bajo el ala.
+    float brow=y+.003*x*x+.48*sin(x*.37);
+    float crease=abs(mod(brow,6.)-3.);
+    float fold=(1.-smoothstep(.1,1.+fwidth(brow),crease))*smoothstep(113.,120.,brow)*(1.-smoothstep(145.,149.,brow));
+    float arc=length(vec2(x-8.,.56*(y-8.)));
+    float smile=(1.-smoothstep(.6,2.4+fwidth(arc),abs(arc-28.)))*smoothstep(7.,53.,x)*(1.-smoothstep(45.,58.,y));
+    float bag=length(vec2((x-35.)*.48,y-86.));
+    float lines=(1.-smoothstep(.3,1.6+fwidth(bag),abs(bag-17.)))*(1.-smoothstep(70.,78.,y));
+    diffuseColor.rgb*=1.-(.31*fold+.36*smile+.24*lines)*smoothstep(50.,96.,z);
+    diffuseColor.rgb*=1.-.24*smoothstep(82.,126.,y);
+    float beard=smoothstep(-48.,-9.,y)*(1.-smoothstep(-2.,14.,y-.008*x*x))*smoothstep(50.,90.,z);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.4,.36),.37*beard);
+   }
    #elif defined(JAVIER)
    if(vMapUv.x > .66667){
     float x=abs(vCut.x),y=vCut.y,z=vCut.z;
@@ -679,6 +739,7 @@ export function dress(person,avatar){
  const echato=outfit==='echato'
  const keeper=outfit==='alguacil'
  const caballista=outfit==='caballista'
+ const western=outfit==='investor'
  const javier=avatar.hair==='javier'
  const lite=base.map.image.width<1024,key=outfit+(lite?designs.length:0)
  if(!cloths.has(key))cloths.set(key,{texture:print(outfit,lite),count:0})
@@ -689,12 +750,13 @@ export function dress(person,avatar){
  const under=['#d0cfc4','#163029','#273947','#3c402e','#222734','#112746','#8e1826','#295478']
  const uniforms={
   uniformMap:{value:cloth.texture},complexion:{value:scale},roots:{value:new T.Color(hairColors[hairColor])},
-  kit:{value:echato||keeper||caballista?0:outfit},lining:{value:new T.Color(echato||caballista?'#c58863':keeper?groundskeeper[0]:under[outfit]??designs[outfit][1])}
+  kit:{value:echato||keeper||caballista||western?0:outfit},lining:{value:new T.Color(echato||caballista?'#c58863':keeper?groundskeeper[0]:western?'#9c2621':under[outfit]??designs[outfit][1])}
  }
  const material=base.clone()
  if(echato)material.defines={...material.defines,ECHATO:1}
  if(keeper)material.defines={...material.defines,ALGUACIL:1}
  if(caballista)material.defines={...material.defines,CABALLISTA:1}
+ if(western)material.defines={...material.defines,INVESTOR:1}
  if(javier)material.defines={...material.defines,JAVIER:1}
  material.onBeforeCompile=shader=>tailor(shader,uniforms)
  material.customProgramCacheKey=()=>'robledoTailor'

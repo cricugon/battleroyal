@@ -1,5 +1,6 @@
 import {readSoloMowing,readSoloForage} from './solo/missionStats.js'
 import {coinIcon} from './online/coinIcon.js'
+import {TITLE as housingTitle,PRICE,FLATS} from './shared/housing.js'
 
 const pitch=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <g fill="none" stroke="#fff" opacity=".55" stroke-width="2">
@@ -52,6 +53,27 @@ const mini=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
   <path d="m202 90 14 4 8 15 45 9-3 6h-46l-17-10Z" fill="#505d62"/>
  </g>
 </svg>`
+const flats=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <circle fill="#ffde88" cx="105" cy="69" r="44"/>
+ <path d="M0 81 63 60 113 89 180 65 240 86 300 50V152H0" fill="#806876"/>
+ <path d="m0 98 57-17 73 22 62-24 108 14v59H0" fill="#41465b"/>
+ <path d="M128 122v-10h158v40H128z" fill="#ae5442"/>
+ <path d="M246 48 288 71v81h-42z" fill="#22364c"/>
+ <path d="M153 18h3v11h-3zm9-5h3v16h-3zm64-2h3v18h-3zm6 7h3v11h-3z" fill="#273346"/>
+ ${[28,56,84,112].map((y,i)=>`<g transform="translate(0 ${y})">
+  <path d="M148 0h93v28h-93Z" fill="#553e4a"/>
+  <path d="M150 0v28m28-28v28m32-28v28m28-28v28" stroke="#edad76" stroke-width="8"/>
+  <path d="M${i?128:141} 0H${i?254:247}v7H${i?128:141}Z" fill="#ffcc8f"/>
+  <path d="m${i?254:247} 0 38 14v7L${i?254:247} 7Z" fill="#7d5053"/>
+  <path d="M154 7h80l-80 8z" fill="#203044" opacity=".65"/>
+ </g>`).join('')}
+ <path d="M0 140h300v12H0" fill="#192d3e"/>
+ <g transform="translate(107,83) rotate(32)" stroke="#273448" stroke-width="3" stroke-linejoin="round">
+  <path d="M18-7h68v23H74V8h-8v6H55V7H18a24 24 0 1 1 0-14Z" fill="#ffbd36"/>
+  <circle cx="-10" r="7" fill="#573e42"/>
+  <path d="M21-2h58" stroke="#fff1a7"/>
+ </g>
+</svg>`
 const catalog=[{
  id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
  hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
@@ -60,6 +82,10 @@ const catalog=[{
  id:'forage',name:'Cuatro alpacas',place:'Cuadras de caballos',art:mini,local:readSoloForage,
  hint:'Busca al Caballista en la puerta de las cuadras (21). Tienes 10 minutos para recoger la mini en el Calvario y traer la paja de la era frente a Bar Nuevo.',
  prize:'Gana 10 monedas cada vez y 80 XP la primera vez.'
+},{
+ id:'housing',name:housingTitle,place:'Patio de Mayor 31',art:flats,
+ hint:'Salta al patio de la casa con el mural de la Virgen de Cortes, en el cruce de Mayor, Correos y Cubillico. Busca el círculo de luz para hablar con el Inversor Misterioso.',
+ prize:`Puedes reservar un piso por ${PRICE} monedas o rechazar la oferta y volver otro día. Ganas 80 XP la primera vez.`
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
@@ -78,11 +104,16 @@ function clock(ms){
 function stat(label,value,caption=''){
  return `<div><span>${label}</span><b>${value}</b>${caption?'<small>'+caption+'</small>':''}</div>`
 }
-function line(result,index,best,local){
+function flatLabel(flat){
+ return FLATS.includes(flat)?flat.charAt(0).toUpperCase()+flat.slice(1):'—'
+}
+function line(result,index,best,local,housing){
  const {at,elapsed,coins,xp}=result
  const record=elapsed===best
  const diff=record?cup+'Récord':best?'+'+clock(elapsed-best):'—'
- const prize=local?'':`<td><span class="msPay">${coinIcon}+${Number(coins)}${xp?'<em>+'+Number(xp)+' XP</em>':''}</span></td>`
+ const prize=local?'':housing?
+  `<td class="msFlat">${flatLabel(result.flat)}<small>${result.paid?'Reservado':'Rechazado'}</small>${xp?'<small>+'+Number(xp)+' XP</small>':''}</td>`:
+  `<td><span class="msPay">${coinIcon}+${Number(coins)}${xp?'<em>+'+Number(xp)+' XP</em>':''}</span></td>`
  return `<tr class="${record?'msBest':''}">
   <td>${index}</td><td>${day.format(at)} <small>${hour.format(at)}</small></td>
   <td>${clock(elapsed)}</td><td><span class="msDiff">${diff}</span></td>${prize}
@@ -91,13 +122,15 @@ function line(result,index,best,local){
 
 function missionSheet(item,stats,local){
  const {runs,best,bestAt,recent}=stats
+ const housing=item.id==='housing'
+ const reserved=housing&&recent?.find(r=>r.paid)
  const sheet=document.createElement('section')
  sheet.className='msSheet'
  sheet.dataset.mission=item.id
  sheet.innerHTML=`
   <div class="msBanner">
    ${item.art}
-   <div class="msState ${runs?'msDone':''}">${runs?check+'Completada':flag+'Pendiente'}</div>
+   <div class="msState ${runs?'msDone':''}">${reserved?check+'Piso reservado':runs?check+'Completada':flag+'Pendiente'}</div>
    <h3>${item.name}</h3>
    <div class="msPlace">${icon('M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z')}${item.place}</div>
   </div>`
@@ -116,6 +149,12 @@ function missionSheet(item,stats,local){
   ${stat('Último tiempo',clock(recent[0]?.elapsed),recent.length?day.format(recent[0].at):'')}
   ${stat('Media reciente',clock(average),recent.length?recent.length+(recent.length===1?' tiempo':' tiempos'):'')}
  </div>`)
+ if(housing){
+  const detail=reserved?
+   `<strong>${flatLabel(reserved.flat)} · Reserva confirmada</strong>Pagaste ${PRICE} monedas el ${day.format(reserved.at)}. Esta misión ya está cerrada.`:
+   'Has rechazado la oferta. Vuelve al patio para ver otro piso.'
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing">${detail}</p>`)
+ }
  if(!recent.length){
   sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. Las próximas veces se guardarán también la fecha y el tiempo de cada partida.</p>')
   return sheet
@@ -124,7 +163,7 @@ function missionSheet(item,stats,local){
  sheet.insertAdjacentHTML('beforeend',`<div class="msList">
   <h4>Últimos tiempos</h4>
   <table aria-label="Últimos tiempos de ${item.name}">
-   <thead><tr><th>N.º</th><th>Fecha y hora</th><th>Tiempo</th><th>Al récord</th>${local?'':'<th>Premios</th>'}</tr></thead>
+   <thead><tr><th>N.º</th><th>Fecha y hora</th><th>Tiempo</th><th>Al récord</th>${local?'':housing?'<th>Piso ofrecido</th>':'<th>Premios</th>'}</tr></thead>
    <tbody></tbody>
   </table>
   ${pages>1?`<div class="msPages">
@@ -137,7 +176,7 @@ function missionSheet(item,stats,local){
  const [prev,next]=sheet.querySelectorAll('.msPages button')
  function page(n){
   const first=n*pageSize
-  sheet.querySelector('tbody').innerHTML=recent.slice(first,first+pageSize).map((r,i)=>line(r,runs-first-i,best,local)).join('')
+  sheet.querySelector('tbody').innerHTML=recent.slice(first,first+pageSize).map((r,i)=>line(r,runs-first-i,best,local,housing)).join('')
   if(pages===1)return
   sheet.querySelector('.msPages span').textContent=(n+1)+' / '+pages
   const focused=document.activeElement
@@ -184,12 +223,13 @@ export function openMissions(user,request){
   body.setAttribute('aria-busy','true')
   body.innerHTML='<p class="msNotice">Cargando misiones…</p>'
   try{
-   const missions=local?Object.fromEntries(catalog.map(item=>[item.id,item.local(user.id)])):
+   const available=local?catalog.filter(item=>item.local):catalog
+   const missions=local?Object.fromEntries(available.map(item=>[item.id,item.local(user.id)])):
     (await request('history/missions',undefined,controller.signal)).missions
    if(controller.signal.aborted)return
-   const done=catalog.filter(item=>missions[item.id]?.runs).length
-   count.textContent='Completadas '+done+' / '+catalog.length
-   body.replaceChildren(...catalog.map(item=>missionSheet(item,missions[item.id]||{runs:0},local)))
+   const done=available.filter(item=>missions[item.id]?.runs).length
+   count.textContent='Completadas '+done+' / '+available.length
+   body.replaceChildren(...available.map(item=>missionSheet(item,missions[item.id]||{runs:0},local)))
    if(local)body.insertAdjacentHTML('beforeend','<p class="msNote">Los tiempos de Individual se guardan en este navegador. Las misiones solo dan monedas y experiencia en Todos contra todos.</p>')
   }catch{
    if(controller.signal.aborted)return

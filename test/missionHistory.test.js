@@ -84,6 +84,23 @@ test('El forraje paga una vez por recibo, 80 XP en la primera y conserva su prop
   })
 })
 
+test('La ficha distingue el piso rechazado del reservado y oculta los recibos de la cuenta', options, async t => {
+  const { register, users, history, housing } = await setup(t)
+  const [a, b] = await Promise.all(['Porton', 'Vecino'].map(register))
+  const _id = ObjectId.createFromHexString(a.id)
+  await users.updateOne({ _id }, { $set: { coins: 125 } })
+  await housing(a.id, date, randomUUID(), 93000, 'bajo A', false)
+  await housing(a.id, date + 120000, randomUUID(), 74000, 'tercero B', true)
+  const { missions } = await history(a)
+  assert.deepEqual(missions.housing, {
+    runs: 2, best: 74000, bestAt: date + 120000, recent: [
+      { at: date + 120000, elapsed: 74000, coins: -100, xp: 0, flat: 'tercero B', paid: true },
+      { at: date, elapsed: 93000, coins: 0, xp: 80, flat: 'bajo A', paid: false }
+    ]
+  })
+  assert.equal((await history(b, '?userId=' + a.id)).missions.housing, undefined)
+})
+
 test('Al recortar las 32 últimas misiones conserva la fecha del récord antiguo y los totales', options, async t => {
   const { register, history, users, mowing } = await setup(t)
   const a = await register('Huertas')

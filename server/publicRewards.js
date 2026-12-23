@@ -1,6 +1,7 @@
 import {ObjectId} from 'mongodb'
 import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
 import {addSkin} from './rewards.js'
+import {FLATS,PRICE} from '../shared/housing.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const MISSION_XP=80
@@ -76,40 +77,57 @@ export function setupPublicRewards(db){
 
  // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
  // se escriben juntos para que una respuesta perdida no duplique la misión.
- async function missionReward(kind,coins,id,now,token,elapsed){
+ async function missionReward(kind,coins,id,now,token,elapsed,decision){
   if(typeof token!=='string'||!token)throw new TypeError('Recibo de misión inválido.')
   const _id=ObjectId.createFromHexString(id)
   const path='missions.'+kind
-  const fields={...projection,xp:1,[path]:1}
-  const result=(user,reward,amount)=>({coins:user.coins??0,day:user.publicDaily?.day??0,amount,reward})
+  const fields={...projection,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1})}
+  const result=(user,reward,amount)=>decision?{...reward,wallet:user.coins??0}:
+   {coins:user.coins??0,day:user.publicDaily?.day??0,amount,reward}
   for(let n=0;n<5;n++){
    const current=await users.findOne({_id},{projection:fields})
    if(!current)break
    const mission=current.missions?.[kind],receipts=mission?.receipts??[]
    const saved=receipts.find(r=>r.token===token)
    if(saved)return result(current,saved.reward,0)
+   const filter={_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null}
+   // Rechazar también completa la misión. Solo una reserva descuenta
+   // saldo, comprobándolo de nuevo al escribir por si se usó la tienda.
+   if(decision){
+    if(current.housingReservation)return result(current,{error:'reserved',flat:current.housingReservation.flat})
+    filter.housingReservation=null
+    if(decision.paid){
+     if((current.coins??0)<PRICE)return result(current,{error:'funds'})
+     filter.coins={$gte:PRICE}
+    }
+   }
    const first=!mission,before=current.xp??0
    const total=Math.min(MAX_XP,before+(first?MISSION_XP:0))
    const level=levelForXp(total),runs=(mission?.runs??0)+1,best=Math.min(mission?.best??elapsed,elapsed)
    const bestAt=mission?.best==null||elapsed<mission.best?now:missionBestAt(mission)
-   const reward={coins,xp:total-before,first,level,runs,best,elapsed}
+   const reward={coins,xp:total-before,first,level,runs,best,elapsed,...decision}
    const update=unlockedRewards({from:levelForXp(before),level}).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
    // Conservar un historial acotado y repetir el cálculo si se ha abonado
    // otra misión o un duelo mientras se consultaba el nivel.
    update.push({$set:{
     coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:total,
+    ...(decision?.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
     [path]:{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
-   const user=await users.findOneAndUpdate({_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null},
-    update,{projection,returnDocument:'after'})
+   const user=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
    if(user)return result(user,reward,coins)
   }
   throw new Error('No se pudo confirmar la misión')
  }
 
- return {daily,kill,
-  mowing:(...args)=>missionReward('mowing',6,...args),
-  forage:(...args)=>missionReward('forage',10,...args),
+ async function housing(id,now,token,elapsed,flat,pay){
+  if(!FLATS.includes(flat)||typeof pay!=='boolean')throw new TypeError('Recibo de vivienda inválido.')
+  return missionReward('housing',pay?-PRICE:0,id,now,token,elapsed,{kind:'housing',paid:pay,flat})
+ }
+
+ return {daily,kill,housing,
+  mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
+  forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),
   secret:(id,now,token)=>singleCoin('publicSecrets',id,now,token),
   echato:(id,now,token)=>singleCoin('publicEchato',id,now,token)
  }

@@ -36,6 +36,7 @@ import {inBounds} from './shared/perimeter.js'
 import {ITEMS,REACH,distance,EYE_HEIGHT,pickupPlan,bestArmor} from './shared/catalog.js'
 import {decodeAvatar} from './shared/avatar.js'
 import {createMissionView} from './missionView.js'
+import {createHousingView} from './housingView.js'
 
 const touch=touchDevice(),canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
@@ -54,7 +55,8 @@ export async function game(socket,duel,accountId){
  let mode='initial',wasPlaying=false,mapFromPause=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,inputTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
- const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic
+ const choosing=()=>me?.mission?.phase==='choice'
+ const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
   const move=active(),car=me.vehicle
@@ -159,7 +161,7 @@ export async function game(socket,duel,accountId){
   else if(gamepad&&!wasPlaying)tip('Mando activo · Configura los botones en el menú de partida')
   else if(!wasPlaying)tip(mouse?'WASD  Moverse   ·   I  Inventario   ·   M  Mapa   ·   Esc  Menú':'Desliza para mirar · Pulsa ◎ para disparar')
   wasPlaying=true
-  pointer.start(mouse&&!awaitingClick)
+  pointer.start(mouse&&!awaitingClick&&!choosing())
  }
  function dismiss(){
   if(mode==='about')show('pausemenu')
@@ -281,6 +283,7 @@ export async function game(socket,duel,accountId){
    return
   }
   if(me.dead)return
+  if(mode==='play'&&choosing())return job.choiceKey(e)
   if(mode==='play'&&me.cinematic){
    if(k==='Space')job.skip()
    return
@@ -319,7 +322,7 @@ export async function game(socket,duel,accountId){
    if(!loaded||!connected||!me||leaving||finished)return 'blocked'
    if(replay.active)return 'replay'
    if(me.dead)return 'blocked'
-   if(mode==='play')return me.cinematic?'cinematic':me.vehicle?'car':'foot'
+   if(mode==='play')return choosing()?'housing':me.cinematic?'cinematic':me.vehicle?'car':'foot'
    if(mode==='initial')return 'initial'
    return mode==='pausemenu'?'pause':'menu'
   },
@@ -383,7 +386,7 @@ export async function game(socket,duel,accountId){
  })
  const pointer=bindLookControls(canvas,{
   touch,playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
-  look,message,resume:play,pause:()=>show('pausemenu'),
+  look,message,resume:play,pause:()=>{if(!choosing())show('pausemenu')},
   enter(e){
    if(replay.active){
     if(pointer.locked&&e.button===0)stopReplay()
@@ -480,6 +483,10 @@ export async function game(socket,duel,accountId){
  function update(data){
   const old=me
   me=data.me;support=data.support
+  p.housingReserved=!!me.housingReserved
+  p.housingBusy=!!me.housingBusy
+  p.wallet=me.wallet
+  if(choosing()&&old?.mission?.phase!=='choice'&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id
   p.vehicle=me.vehicle
   // El radar tiene su propia señal de Echato incluso cuando está lejos.
@@ -700,7 +707,7 @@ export async function game(socket,duel,accountId){
   }
   const command=input(),age=Math.max(0,(performance.now()-received)*.001)
   driving=fleet.update(dt,age,me,command,players,traffic?.agents)
-  if(me.cinematic)return
+  if(me.cinematic||choosing())return
   if(driving){
    const {x,y,z,yaw}=driving
    Object.assign(p,{x,y,z,yaw:yaw-Math.PI})
@@ -884,7 +891,10 @@ export async function game(socket,duel,accountId){
   setupSound(by('soundSettings'))
   entities=createEntities(core.scene,core.soft)
   ui=attachHUD(p,fleet.cars);status=createStatus()
-  if(!duel)job=createMissionView(core.scene,type=>dispatch({type}),()=>{dispatch({type:'missionCancel'});dismiss()},controls.label)
+  if(!duel)job=createMissionView(core.scene,type=>{
+   dispatch({type})
+   if(type==='housingPay'||type==='housingReject')pointer.start(!controls.clicking&&!touch)
+  },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   bag=createBag(by('bag'),dispatch,dismiss)
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)

@@ -129,8 +129,10 @@ export async function setupHistory(app, db, auth) {
     const { _id, total, ...summary } = stats[0] || empty
     res.json({ matches: matches.map(currentStatus), page, pageSize, total, summary })
   })
-  const missionKinds = ['mowing', 'forage']
-  const missionProjection = { _id: 0 }
+  const missionKinds = ['mowing', 'forage', 'housing']
+  const missionProjection = {
+    _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1
+  }
   for (const kind of missionKinds) {
     for (const field of ['runs', 'best', 'bestAt', 'receipts.at', 'receipts.reward.elapsed', 'receipts.reward.coins', 'receipts.reward.xp']) {
       missionProjection['missions.' + kind + '.' + field] = 1
@@ -144,7 +146,9 @@ export async function setupHistory(app, db, auth) {
       const mission = user?.missions?.[kind]
       if (!mission && kind !== 'mowing') continue
       const recent = (mission?.receipts ?? []).slice(-32)
-        .map(({ at, reward: { elapsed, coins, xp } }) => ({ at, elapsed, coins, xp }))
+        .map(({ at, reward: { elapsed, coins, xp, flat, paid } }) => ({
+          at, elapsed, coins, xp, ...(kind === 'housing' && { flat, paid })
+        }))
         .sort((a, b) => b.at - a.at)
       missions[kind] = {
         runs: mission?.runs ?? 0, best: mission?.best ?? null, bestAt: missionBestAt(mission), recent

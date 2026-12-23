@@ -1,6 +1,7 @@
 import {street} from './world.js'
 import {underfoot} from './underpass.js'
 import {dot,path,pois,pins,streetMap} from './streetMap.js'
+import {TITLE as housingTitle} from './shared/housing.js'
 
 const centre=208, radius=96, scale=centre/radius
 const margin=Math.ceil(Math.SQRT2*radius)+2
@@ -67,14 +68,14 @@ function vehicleIcon(g,x,y,r){
 }
 
 function missionIcon(g,x,y,kind,r){
- const color=kind==='dump'||kind==='load'?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
+ const color=['dump','load','return','roof'].includes(kind)?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
  g.save()
  g.translate(x,y)
  g.shadowBlur=10;g.shadowColor='#17232e'
  dot(g,0,0,r,'#15222d',color,3)
  g.shadowBlur=0
  g.textAlign='center';g.fillStyle=color;g.font='bold '+r*1.52+'px Cond'
- g.fillText(kind==='dump'?'↓':kind==='load'?'↑':kind==='grass'?'!':'M',0,r*.5)
+ g.fillText(kind==='dump'||kind==='return'?'↓':kind==='load'||kind==='roof'?'↑':kind==='grass'?'!':'M',0,r*.5)
  g.restore()
 }
 
@@ -86,20 +87,25 @@ export function missionPinLayout(marker,point){
   const [a,b]=marker(pin)
   return Math.hypot(u-a,v-b)<41
  })
- const shift=stable?-47:overlap?48:0
+ // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
+ const housing=point.mission==='housing'
+ const shift=stable?-47:overlap||housing?48:0
  const x=u+shift,y=v
  const left=point.kind==='load'?x-103:shift>0||x<265?x+36:x-242
- return {u,v,x,y,left,top:point.kind==='load'?y-85:y-50}
+ return {u,v,x,y,left,top:point.kind==='load'?y-85:y-50,width:housing?246:206}
 }
 export function missionPin(g,marker,point){
  if(!point)return
- const {u,v,x,y,left,top}=missionPinLayout(marker,point)
- const label={start:point.mission==='forage'?'Cuatro alpacas':'La primera siega',busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente'}[point.kind]
+ const {u,v,x,y,left,top,width}=missionPinLayout(marker,point)
+ const title=point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
+ const label={start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- path(g,[[u+Math.sign(x-u)*18,v],[x,y],[left+106,top+23]],null,'#ffcb49',3,false)
- g.fillStyle='#101e29f5';g.fillRect(left,top,206,46)
+ const house=point.mission==='housing'
+ path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
+ if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
+ g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)
  g.font='26px Cond';g.textAlign='center';g.fillStyle='#ffdc78'
- g.fillText(label,left+103,top+32)
+ g.fillText(label,left+width/2,top+32,width-16)
  missionIcon(g,x,y,point.kind,18)
  g.restore()
 }
@@ -134,7 +140,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
  // Overlays need the camera of the last painted frame, even when the
  // underlying map is throttled and the player is still turning.
  const view={centre,scale}
- let last=-Infinity,tunnel,previousDrops,previousFree,previousMission,previousForage
+ let last=-Infinity,tunnel,previousDrops,previousFree,previousMission,previousForage,previousHousing
  return (time,force,drops)=>{
   if(!force&&time-last<=interval)return view
   last=time
@@ -145,9 +151,10 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const job=p.missionMarker
   if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
-   p.forageMarker?.kind===previousForage)return view
+   p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing)return view
   previousMission=job
   previousForage=p.forageMarker?.kind
+  previousHousing=p.housingMarker?.kind
   previousFree=free
   view.x=x;view.z=z;view.yaw=yaw;view.time=time
   tunnel=p.tunnel;previousDrops=drops
@@ -176,12 +183,14 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  for(const point of [job,p.forageMarker]){
+  for(const point of [job,p.forageMarker,p.housingMarker]){
    if(!point)continue
    const u=point.x-x,v=point.z-z,ds=Math.hypot(u,v)
    // Al bajar a la N-322 el objetivo queda casi al norte de la mini.
    const r=Math.min(v<0&&Math.abs(u)<ds*.27?126:179,Math.max(46,ds*scale)),angle=Math.atan2(v,u)+yaw
    if(ds>2)missionIcon(g,n+Math.cos(angle)*r,n+Math.sin(angle)*r,point.kind,22)
+   // En los rellanos se pasa justo debajo del objetivo de la azotea.
+   else if(point.kind==='roof')missionIcon(g,n,n-60,point.kind,22)
   }
   if(moved||force){
    const label=tunnel?'Calle Mayor':street(x,z),height=Math.round(1000+underfoot(p,x,z))+' m'

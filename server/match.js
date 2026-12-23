@@ -16,6 +16,7 @@ import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
 import {VehicleMission,mowing,forage} from './missions.js'
+import {HousingMission} from './housingMission.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
@@ -68,6 +69,7 @@ export class Match{
   this.cars=createCars()
   this.mowing=new VehicleMission(this,mowing)
   this.forage=new VehicleMission(this,forage)
+  this.housing=new HousingMission(this)
   this.carAt=(x,z)=>carBlocks(this.cars,x,z)
   this.traffic=crowd?createCrowd(this.cars):null
   const streetsList=streets()
@@ -170,6 +172,7 @@ export class Match{
   }
  }
  missionFor(p){
+  if(p.housing)return this.housing
   if(this.mowing.owner===p)return this.mowing
   if(this.forage.owner===p)return this.forage
  }
@@ -234,6 +237,7 @@ export class Match{
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
    prev.level=user.level??1
+   if(user.housingReservation)prev.housingReserved=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
@@ -255,6 +259,7 @@ export class Match{
   const p={id:user.id,name:user.name,level:user.level??1,kills:0,deaths:0,life:0,connected:true,
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
   this.setAvatar(p,user.avatar,user.equippedSkins)
+  if(!team&&user.housingReservation)p.housingReserved=true
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
@@ -286,7 +291,7 @@ export class Match{
   this.emit('feed',{text:p.name+' ha salido'})
  }
  input(p,v){
-  if(!p.connected||p.dead||p.vault||p.cinematic||!v||typeof v!=='object')return
+  if(!p.connected||p.dead||p.vault||p.cinematic||p.housing?.phase==='choice'||!v||typeof v!=='object')return
   const {yaw,pitch,right,forward}=v
   if(![yaw,pitch,right,forward].every(Number.isFinite))return
   if(p.vehicle){
@@ -442,12 +447,17 @@ export class Match{
    return
   }
   if(!p.team){
+   if(p.housing?.phase==='choice'){
+    if(v.type==='housingPay'||v.type==='housingReject')this.housing.choose(p,v.type==='housingPay')
+    return
+   }
+   if(v.type==='housingStart')return this.housing.start(p)
    if(v.type==='missionStart')return this.mowing.start(p)
    if(v.type==='missionUnload')return this.mowing.unload(p)
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
    if(v.type==='forageUnload')return this.forage.unload(p)
-   if(v.type==='missionRecover')return this.missionFor(p)?.recover(p)
+   if(v.type==='missionRecover')return this.missionFor(p)?.recover?.(p)
    if(v.type==='missionCancel')return this.missionFor(p)?.release(p)
   }
   if(p.vehicle){
@@ -716,6 +726,7 @@ export class Match{
   }
   this.mowing.step(dt)
   this.forage.step(dt)
+  this.housing.step()
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
   this.streaks?.step(this,dt)
   if(this.coins){
@@ -778,6 +789,8 @@ export class Match{
    ...(hiddenNames&&{hiddenNames}),
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
+   ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),
+   ...(p.housingReserved&&{housingReserved:true}),
    ...(p.wreck&&{wreck:p.wreck}),
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
    ...(p.wallet!=null&&{wallet:p.wallet,dailyStreak:p.dailyStreak}),

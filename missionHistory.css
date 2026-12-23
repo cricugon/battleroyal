@@ -39,7 +39,8 @@
  background:repeating-linear-gradient(74deg,#39734a 0 64px,#437e4f 64px 128px)
 }
 .msSheet[data-mission=forage] .msBanner:before{background:linear-gradient(#ec9448,#ffd379 48%,#ac6b34 49%,#d29238)}
-.msSheet[data-mission=forage] .msField{right:0;top:50%;transform:translateY(-50%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+.msSheet[data-mission=housing] .msBanner:before{background:linear-gradient(#69567a 0%,#ec806b 44%,#ffb968 72%)}
+.msSheet:is([data-mission=forage],[data-mission=housing]) .msField{right:0;top:50%;transform:translateY(-50%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
 .msBanner:after{background:linear-gradient(96deg,#102a2a 3%,#112a2aea 32%,transparent 76%),linear-gradient(0deg,#071d2538,transparent)}
 .msField{position:absolute;right:4%;top:55%;width:44%;height:auto;transform:translateY(-50%) rotate(-16deg);stroke:none;z-index:-1}
 .msBanner .msState,.msPlace,.msStats span,.msDiff,.msPay{display:flex;align-items:center;gap:6px}
@@ -77,6 +78,9 @@ td:last-child .msDiff,.msPay{justify-content:flex-end}
 .msPages button:disabled{opacity:.42;cursor:default}
 .msNote,.msEmpty p,.msNotice{color:var(--muted);font-size:14px;line-height:1.45}
 .msNote{margin:14px 0 0}
+.msHousing{border-left:3px solid var(--accent);padding:3px 12px}
+.msHousing strong{display:block;color:var(--accent);font:18px Cond;margin-bottom:3px}
+.msList .msFlat small{display:block;margin-top:3px;color:var(--muted);font-size:14px}
 .msEmpty{padding:20px 22px;border-radius:0 0 10px 10px;background:#1a2c39}
 #missionHistory .msEmpty h4{margin-top:0}
 .msEmpty p+p{margin-top:6px}
@@ -109,6 +113,13 @@ td:last-child .msDiff,.msPay{justify-content:flex-end}
  .msList th,.msList td{padding-inline:3px}
  .msModes nav button{padding-inline:4px}
  .msNote{font-size:13px}
+}
+@media(max-width:560px){
+ #missionHistory [data-mission=housing] h3{max-width:57%}
+ .msSheet[data-mission=housing] .msField{top:auto;bottom:0;transform:none;width:62%}
+}
+@media(max-width:380px){
+ .msSheet[data-mission=housing] tr>:nth-child(4){display:none}
 }
 @media(max-width:355px){
  .msCount{display:none}

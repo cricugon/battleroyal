@@ -28,13 +28,16 @@ function cookieOptions(req) {
   }
 }
 
-const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1, xp: 1 }
+const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1, xp: 1,
+  'housingReservation.at': 1, 'housingReservation.flat': 1, 'housingReservation.mode': 1 }
 const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1 }
 function profile(account) {
   if (!account) return null
   const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins, skinCounts, coins, shopVersion } = account
   const xp = account.xp ?? 0
+  const { flat, at, mode } = account.housingReservation ?? {}
   return { id: _id.toHexString(), name, kills, deaths, xp, level: levelForXp(xp), ...(isAvatar(avatar) && { avatar }),
+    ...(flat && { housingReservation: { flat, at, mode } }),
     ...(ownedSkins?.length && { ownedSkins }), ...(equippedSkins && { equippedSkins }),
     ...(skinCounts && { skinCounts }), ...(coins != null && { coins }), ...(shopVersion && { shopVersion }) }
 }
