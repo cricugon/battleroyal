@@ -1,5 +1,10 @@
 // Se decodifica una sola copia de cada canción. La emisora general usa
-// la hora del servidor y cada mini cuenta desde su primera subida.
+// la hora del servidor y cada máquina cuenta desde su primera subida.
+export function missionStation(car,stations){
+ if(car?.mini)return stations.mini
+ if(car?.mower)return stations.mower
+}
+
 export function radioTitle(radio=globalThis.robledoRadio){
  if(!radio?.url||radio.retryAt)return 'Sin señal'
  return radio.buffer?radio.title:'Sintonizando…'
@@ -67,7 +72,7 @@ export function playRadio(ctx,bus,buffer,serverTime,station=globalThis.robledoRa
   move(level,pan=0){
    // The closed windows cut the treble before the car fades out of range.
    filter.frequency.setTargetAtTime(900+11000*level**1.5,ctx.currentTime,.055)
-   audio.move(.56*level,pan)
+   audio.move(.56*level*(station?.gain??1),pan)
   },
   stop:immediate=>audio.stop([source],immediate)
  }
@@ -135,7 +140,7 @@ function engine(ctx,bus,sample,noise,speed,distance,mini){
 
 const fade=(distance,reach)=>Math.max(0,1-distance/reach)**2/(1+(distance/14)**2)
 
-export function createCarAudio(ctx,buses,white,miniStation){
+export function createCarAudio(ctx,buses,white,stations={}){
  const engines=new Map()
  let sample,radio,radioId,fromStart=false,next=0
  function stopRadio(immediate){
@@ -152,21 +157,22 @@ export function createCarAudio(ctx,buses,white,miniStation){
   if(t<next)return
   next=t+.032
   const near=[],c=Math.cos(listener.yaw),s=Math.sin(listener.yaw)
-  let mini
+  let machine
   for(const car of cars){
    if(car.destroyed)continue
    const own=ownId===car.id
    const parked=!own&&car.driver===null
-   const playing=car.mini&&car.radioStartedAt!=null
+   const station=missionStation(car,stations)
+   const playing=station&&car.radioStartedAt!=null
    if(parked&&!playing)continue
    const x=car.x-listener.x,z=car.z-listener.z
    const dy=car.y!=null&&listener.y!=null?car.y-listener.y:0
    const d=own?0:Math.hypot(x,z,dy)
    if(d>=58)continue
-   const voice={car,own,d,pan:own?0:.93*(x*c-z*s)/Math.max(1.5,d)}
+   const voice={car,own,station,d,pan:own?0:.93*(x*c-z*s)/Math.max(1.5,d)}
    // Al bajar se apaga el motor, pero la música sigue en la máquina.
-   // En cabina se escucha el vehículo propio y a pie la mini más cercana.
-   if(playing&&d<42&&(own||ownId==null)&&(!mini||d<mini.d))mini=voice
+   // En cabina se escucha el vehículo propio y a pie la máquina más cercana.
+   if(playing&&d<42&&(own||ownId==null)&&(!machine||d<machine.d))machine=voice
    if(!parked)near.push(voice)
   }
   // Bound the number of motor voices, even in a crowded spawn area.
@@ -177,7 +183,7 @@ export function createCarAudio(ctx,buses,white,miniStation){
    voice.stop();engines.delete(id)
   }
   let power=0,moment=0
-  for(const {car,own,d,pan} of near){
+  for(const {car,own,station,d,pan} of near){
    if(hearMotors){
     const speed=Math.abs(car.speed)
     if(!engines.has(car.id)){
@@ -186,28 +192,28 @@ export function createCarAudio(ctx,buses,white,miniStation){
     }
     engines.get(car.id).move(speed,d,own?.76:fade(d,58),pan,car.integrity)
    }
-   if(car.mini)continue
+   if(station)continue
    const weight=(own?1:.56*fade(d,42))**2
    power+=weight;moment+=weight*pan
   }
-  const id=mini?.car.id
-  const position=mini?Math.max(0,time-mini.car.radioStartedAt):time
+  const id=machine?.car.id
+  const position=machine?Math.max(0,time-machine.car.radioStartedAt):time
   if(id!==radioId){
    stopRadio()
    radioId=id
    // Compensar el primer fotograma y la latencia de carga del conductor.
-   fromStart=hearRadio&&mini?.own&&position<1000
+   fromStart=hearRadio&&machine?.own&&position<1000
   }
-  if(!hearRadio||(!mini&&!power)){stopRadio();fromStart=false;return}
-  const station=mini?miniStation:globalThis.robledoRadio
+  if(!hearRadio||(!machine&&!power)){stopRadio();fromStart=false;return}
+  const station=machine?.station??globalThis.robledoRadio
   if(!station?.buffer){tuneRadio(ctx,station);return}
   if(radio&&radio.drift(position)>.25)stopRadio()
   if(!radio){
    radio=playRadio(ctx,buses.radio,station.buffer,position,station,fromStart)
    fromStart=false
   }
-  const level=mini?(mini.own?1:.56*fade(mini.d,42)):Math.min(1,Math.sqrt(power))
-  radio.move(level,mini?mini.pan:level===1?0:moment/power)
+  const level=machine?(machine.own?1:.56*fade(machine.d,42)):Math.min(1,Math.sqrt(power))
+  radio.move(level,machine?machine.pan:level===1?0:moment/power)
   buses.guitar.gain.setTargetAtTime(Math.max(.03,1-level*2),t,.13)
  }
  return {update,stop}

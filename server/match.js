@@ -346,11 +346,11 @@ export class Match{
     return this.notice(p,'Mini reservada hasta que suba el participante')
    return this.notice(p,mini?'Acércate a la mini cuando esté libre':'Acércate a un coche libre')
   }
-  if(c.mini&&c.radioStartedAt==null){
+  if((c.mini||c.mower)&&c.radioStartedAt==null){
    if(c.owner!=null&&c.owner!==p.id)return
-   // También puede estrenarla otro jugador si quedó abandonada antes de subir.
    c.radioStartedAt=this.now
-   c.owner=null
+   // El cortacésped sigue reservado hasta que termina la misión o hay una baja.
+   if(c.mini)c.owner=null
    this.emit('parked',this.carState(c))
   }
   resetStance(p)

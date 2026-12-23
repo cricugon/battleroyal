@@ -1,11 +1,16 @@
 import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
-import {createCarAudio,radioTitle as trackTitle,tuneRadio} from './carSound.js'
+import {createCarAudio,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
 import miniUrl from './assets/radio/rise-up-radio-edit.mp3'
+import mowerUrl from './assets/radio/baila-conmigo.mp3'
 // La primera escucha parte de cero. Las vueltas siguientes omiten el
 // silencio de los extremos del MP3 sin modificar el archivo original.
-const miniStation={url:miniUrl,title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3}
+const stations={
+ mini:{url:miniUrl,title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3},
+ // La grabación de Baila Conmigo suena 2,4 LU más alta que Rise Up.
+ mower:{url:mowerUrl,title:'Baila Conmigo · Dayvi, Víctor Cárdenas y Kelly Ruiz',loopStart:.1,duration:189.65,gain:.76}
+}
 let ctx,buses,tones,vehicles,nextBird=0
 let weather,wetPavement=0,birds=1
 const limit=v=>Math.min(1,Math.max(0,v))
@@ -49,15 +54,15 @@ export function audio(){
  if(!ctx){
  ctx=new AudioContext();buses=createMix(ctx)
  tones=makeTones(ctx,buses,isMuted)
- vehicles=createCarAudio(ctx,buses,tones.white,miniStation)
+ vehicles=createCarAudio(ctx,buses,tones.white,stations)
  weather=makeWeather(ctx,buses)
  }
  ctx.resume()
 }
 export function radioMuted(){return isMuted('radio')}
-export function radioTitle(car){return trackTitle(car?.mini?miniStation:undefined)}
-export function prepareMiniRadio(){
- if(ctx&&!radioMuted())tuneRadio(ctx,miniStation)
+export function radioTitle(car){return trackTitle(missionStation(car,stations))}
+export function prepareMissionRadio(vehicle){
+ if(ctx&&!radioMuted())tuneRadio(ctx,stations[vehicle])
 }
 export function carAudio(cars,listener,ownId,serverTime){
  if(!vehicles)return

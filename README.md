@@ -236,6 +236,8 @@ Empieza en el campo de fútbol junto a la charca, frente a la piscina. En Todos 
 2. Al llegar al **50 %**, conduce hasta el círculo junto a la portería del parque y descarga con **E**, **○ / B** o **Descargar césped**.
 3. Termina de segar para ver tu tiempo y tu récord. Puedes repetir la misión tantas veces como quieras.
 
+Al subir por primera vez al cortacésped empieza **Baila Conmigo** de Dayvi, Víctor Cárdenas y Kelly Ruiz. Suena en bucle hasta que desaparece el cortacésped. Si bajas, la sigues oyendo desde cerca. Al volver a subir, continúa por donde iba.
+
 ### Cuatro alpacas
 
 Busca al Caballista en la puerta de las **cuadras de caballos (21)**, en el camino alto. En Todos contra todos ganas **10 monedas** por entrega.

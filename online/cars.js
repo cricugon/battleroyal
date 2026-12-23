@@ -56,7 +56,7 @@ export function onlineCars(){
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
    // Las repeticiones pueden volver a antes de la primera subida.
-   if(c.mini)c.radioStartedAt=(q||stops[i]).radioStartedAt
+   if(c.mini||c.mower)c.radioStartedAt=(q||stops[i]).radioStartedAt
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]

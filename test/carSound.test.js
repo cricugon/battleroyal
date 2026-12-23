@@ -20,12 +20,76 @@ function setup(t){
   decodeAudioData:async()=>track}
  const buses={ambience:node(),radio:node(),guitar:node()}
  const miniStation={url:'/mini.mp3',title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3}
- const sound=createCarAudio(ctx,buses,{duration:2},miniStation)
+ const mowerStation={url:'/mower.mp3',title:'Baila Conmigo',loopStart:.1,duration:189.65,gain:.76}
+ const sound=createCarAudio(ctx,buses,{duration:2},{mini:miniStation,mower:mowerStation})
  const radio=()=>playing.filter(n=>n.buffer===track)
  const car={id:'car1',driver:'Ana',x:3,z:0,speed:0}
  const listener={x:0,z:0,yaw:0}
- return {station,miniStation,track,ctx,buses,sound,playing,radio,car,listener}
+ return {station,miniStation,mowerStation,track,ctx,buses,sound,playing,radio,car,listener}
 }
+
+test('Baila Conmigo empieza en cero, se oye pasar, continúa aparcado y se apaga al retirar el cortacésped',t=>{
+ const {station,mowerStation,track,ctx,sound,playing,car,listener}=setup(t)
+ station.buffer=track
+ mowerStation.buffer={duration:190.008}
+ const mower={...car,id:'mower-1',mower:true,driver:null}
+ const update=(ms,own=null,cars=[mower])=>{
+  ctx.currentTime=ms/1000
+  sound.update(cars,listener,own,60000+ms,false)
+ }
+ update(0)
+ assert.equal(playing.length,0)
+ Object.assign(mower,{driver:'Ana',radioStartedAt:61000})
+ update(1050,mower.id)
+ const [song]=playing
+ assert.equal(song.buffer,mowerStation.buffer)
+ assert.equal(song.offset,0)
+ assert.ok(song.loop)
+ assert.equal(song.loopStart,.1)
+ assert.equal(song.loopEnd,189.65)
+ const gain=song.output.output,pan=gain.output
+ const inside=gain.gain.value
+ assert.equal(inside,.56*.76)
+ mower.driver='Bea'
+ update(2100)
+ assert.ok(pan.pan.value>0&&gain.gain.value<inside)
+ mower.x=-4
+ update(3250)
+ assert.ok(pan.pan.value<0)
+ mower.driver=null
+ update(7000)
+ assert.ok(!song.stopped&&gain.gain.value>0)
+ mower.x=-43
+ update(8000)
+ assert.ok(song.stopped)
+ mower.x=2
+ update(191650)
+ assert.equal(playing.length,2)
+ assert.ok(Math.abs(playing[1].offset-1.1)<1e-6)
+ update(192000,null,[])
+ assert.ok(playing.every(n=>n.stopped))
+})
+
+test('Cada conductor oye su canción y a pie manda la máquina más cercana, sin mezclar los dos bucles',t=>{
+ const {miniStation,mowerStation,ctx,sound,playing,car,listener}=setup(t)
+ miniStation.buffer={duration:172.2}
+ mowerStation.buffer={duration:190.008}
+ const mini={...car,id:'mini-1',mini:true,x:10,radioStartedAt:1000}
+ const mower={...car,id:'mower-1',mower:true,x:2,radioStartedAt:4000}
+ const check=(own,buffer,offset)=>{
+  ctx.currentTime++
+  sound.update([mini,mower],listener,own,10000+ctx.currentTime*1000,false)
+  const active=playing.filter(s=>!s.stopped)
+  assert.equal(active.length,1)
+  assert.equal(active[0].buffer,buffer)
+  assert.equal(active[0].offset,offset)
+ }
+ check(mini.id,miniStation.buffer,10)
+ check(mower.id,mowerStation.buffer,8)
+ check(null,mowerStation.buffer,8)
+ mini.x=-1
+ check(null,miniStation.buffer,13)
+})
 
 test('La mini empieza en cero, sigue al bajar sin motor y se apaga al retirarla',t=>{
  const {station,miniStation,track,ctx,sound,playing,radio,car,listener}=setup(t)

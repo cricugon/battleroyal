@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import {RESPAWN} from '../shared/catalog.js'
 import {START,LOAD} from '../shared/forage.js'
+import {START as FIELD} from '../shared/mowing.js'
 
 function room(){
  const parked=[]
  const m=new Match({now:100000,crowd:false,emit:(event,value)=>{
-  if(event==='parked'&&value.mini)parked.push(value)
+  if(event==='parked'&&(value.mini||value.mower))parked.push(value)
  }})
  const a=m.join({id:'a',name:'Ana'},'pc')
  const b=m.join({id:'b',name:'Bea'},'mobile')
@@ -74,4 +75,40 @@ test('Una mini abandonada sin estrenar empieza a sonar cuando sube su primer con
  assert.equal(parked.at(-1).radioStartedAt,m.now)
  assert.equal(m.carState(car).radioStartedAt,m.now)
  assert.equal(m.privateState(b).radioStartedAt,m.now)
+})
+
+test('El cortacésped mantiene su reserva y su propio reloj aunque la mini ya esté sonando',()=>{
+ const {m,a,b,car,parked,tick,board}=room()
+ board(a,car)
+ const miniStart=m.now
+ Object.assign(b,FIELD)
+ m.action(b,{type:'missionStart'})
+ m.action(b,{type:'missionSkip'})
+ tick()
+ const mower=m.mowing.car
+ assert.equal(parked.at(-1).id,mower.id)
+ assert.equal(parked.at(-1).radioStartedAt,undefined)
+ tick(4000)
+ board(b,mower)
+ const start=m.now
+ assert.equal(m.privateState(b).radioStartedAt,start)
+ assert.equal(m.publicState(b).radioStartedAt,start)
+ assert.equal(parked.at(-1).radioStartedAt,start)
+ assert.equal(parked.at(-1).owner,b.id)
+ assert.equal(m.publicState(a).radioStartedAt,miniStart)
+ m.action(b,{type:'exit'})
+ assert.equal(parked.at(-1).radioStartedAt,start)
+ m.action(a,{type:'exit'})
+ board(a,mower)
+ assert.ok(!a.vehicle)
+ tick(5000)
+ board(b,mower)
+ assert.equal(m.privateState(b).radioStartedAt,start)
+ m.eliminate(b,a,'knife')
+ assert.equal(parked.at(-1).owner,null)
+ assert.equal(parked.at(-1).radioStartedAt,start)
+ tick()
+ board(a,mower)
+ assert.equal(m.publicState(a).radioStartedAt,start)
+ assert.equal(m.carState(car).radioStartedAt,miniStart)
 })
