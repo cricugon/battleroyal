@@ -444,6 +444,7 @@ export class Match{
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
    if(v.type==='forageUnload')return this.forage.unload(p)
+   if(v.type==='missionRecover')return this.missionFor(p)?.recover(p)
    if(v.type==='missionCancel')return this.missionFor(p)?.release(p)
   }
   if(p.vehicle){
@@ -733,6 +734,7 @@ export class Match{
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...((p.vehicle?.mower||p.vehicle?.mini)&&{fill:p.vehicle.fill}),
+   ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
     integrity:carCondition(p.vehicle).integrity}),
    ...(p.deck!=null&&{deck:p.deck}),

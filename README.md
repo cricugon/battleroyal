@@ -222,6 +222,8 @@ En **Individual** y **Todos contra todos**, busca una **M** en el mapa y entra a
 
 Para saltar la presentación o la escena final, pulsa **Espacio**, usa **× / A** en el mando o toca **Saltar**. Si el juego ha capturado el ratón, también basta con un clic izquierdo. Saltar la escena conserva los objetivos y las recompensas.
 
+Si se atasca la mini o el cortacésped de tu misión, frena y pulsa **R**, usa **□ / X** en el mando o toca **Desatascar**. El juego busca un hueco libre entre 2 y 6,5 metros de tu posición y te lleva allí sin que tengas que bajar. Se conservan la carga, los daños y el progreso. El reloj sigue corriendo y puedes volver a usar el botón tras 5 segundos.
+
 Solo ganas monedas y experiencia en **Todos contra todos**. Recibes **80 XP** la primera vez que completas cada misión en ese modo. Practicar en **Individual** conserva el premio de la primera victoria en la sala pública.
 
 En Todos contra todos solo puede haber una persona a la vez en cada misión. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos.

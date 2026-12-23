@@ -69,6 +69,11 @@ export function createCarView(scene,ground,driverModel){
    // alguacil al reiniciar. Sólo se oculta en el plano del participante.
    if(cinematic){hide(a);continue}
    const dx=car.x-a.x,dz=car.z-a.z
+   if(a.recoveredAt!==car.recoveredAt){
+    a.recoveredAt=car.recoveredAt
+    a.placed=true
+    if(ownId===car.id)following=null
+   }
    // Project displacement onto the chassis. Lateral network corrections
    // don't spin the tyres, and reversing naturally turns them backwards.
    if(dx*dx+dz*dz>36)a.placed=true

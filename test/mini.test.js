@@ -18,6 +18,22 @@ new Function('module',outputFiles[0].text)(bundle)
 const {createCars,drive,exitPoint,nearCar,carBlocks,installObstacles,roads,ground,traceShot,onlineCars}=bundle.exports
 installObstacles()
 
+test('El conductor y los demás ven una recolocación de dos metros sin interpolar el salto',()=>{
+ for(const local of [true,false]){
+  const fleet=onlineCars(),mini=createMini('mini1')
+  fleet.reset([mini])
+  const driver={...mini,id:'a',vehicle:mini.id,yaw:0,speed:.5,steer:.3,fill:1}
+  const sync=p=>fleet.sync([p],local?p:null)
+  sync(driver)
+  const car=fleet.cars[0]
+  const moved={...driver,z:driver.z+2,yaw:1,speed:0,steer:0,recoveredAt:9000}
+  sync(moved)
+  assert.deepEqual([car.z,car.yaw,car.speed,car.steer,car.fill,car.recoveredAt],[moved.z,1+Math.PI,0,0,1,9000])
+  sync({...moved,z:moved.z+.2})
+  assert.equal(car.z,moved.z,'El siguiente movimiento normal vuelve a interpolarse')
+ }
+})
+
 test('La mini se reserva hasta que el dueño monta y la carga se conserva al aparcar y en las repeticiones',()=>{
  const fleet=onlineCars(),mini={...createMini('mini1'),owner:'a'}
  fleet.reset(createCars())

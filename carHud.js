@@ -1,8 +1,9 @@
 import {radioTitle,radioMuted} from './sound.js'
+import {recoverySeconds} from './shared/missionRecovery.js'
 
 // All game modes share one prompt and dashboard. The left stick remains
 // available for steering while the other thumb brakes or opens the door.
-export function carHud(toggle,send=()=>{}){
+export function carHud(toggle,send=()=>{},onRecover){
  const get=id=>document.getElementById(id)
  get('hud').insertAdjacentHTML('beforeend',`
   <button id="getIn" hidden aria-keyshortcuts="C">
@@ -24,9 +25,14 @@ export function carHud(toggle,send=()=>{}){
    <div class="carButtons">
     <button id="brake" aria-keyshortcuts="Space"><kbd>Espacio</kbd> Frenar</button>
     <button id="getOut" aria-keyshortcuts="C"><kbd>C</kbd> Bajar</button>
+    <button id="recoverVehicle" hidden aria-keyshortcuts="R" aria-label="Desatascar vehículo" title="Frena para recolocar el vehículo en un espacio libre cercano">
+     <kbd>R</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.3 8.3 0 1 1 1 6M4 4v6h6"/></svg>
+     <span>Desatascar</span>
+    </button>
    </div>
   </div>`)
  const cockpit=get('cockpit'),prompt=get('getIn'),brake=get('brake'),out=get('getOut')
+ const reset=get('recoverVehicle'),caption=reset.querySelector('span')
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
  const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
  const miniIcon='M5 13h9a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6ZM3 12V8h4V2h7l2 7H7V8M5 16h1m4 0h1m3 0h1m1-7 4 6m0-4v7h5z'
@@ -36,6 +42,10 @@ export function carHud(toggle,send=()=>{}){
  })
  let braking=false,previous=-1,lastHealth=-1,vehicle='coche'
  prompt.onclick=out.onclick=toggle
+ function recover(){
+  if(!cockpit.hidden&&!reset.hidden&&!reset.disabled)onRecover()
+ }
+ reset.onclick=recover
  brake.onpointerdown=e=>{
   brake.setPointerCapture(e.pointerId)
   braking=true;send()
@@ -47,7 +57,7 @@ export function carHud(toggle,send=()=>{}){
  function key(button,name){
   if(button.firstElementChild.textContent!==name)button.firstElementChild.textContent=name
  }
- function paint(car,available,label,missionPrompt=false){
+ function paint(car,available,label,missionPrompt=false,mission,now){
   if(car?.destroyed)car=null
   // En la zona de descarga el mismo botón del mando confirma la acción.
   const shortcut=(!missionPrompt&&(available||car)&&label?.('car'))||'C'
@@ -73,7 +83,16 @@ export function carHud(toggle,send=()=>{}){
    document.body.classList.toggle('driving',!!car)
    if(!car)release()
   }
+  const canRecover=!!(car&&(car.mini||car.mower)&&car.id===mission?.carId)
+  if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
+  if(canRecover){
+   key(reset,label?.('recover')||'R')
+   const wait=recoverySeconds(car,now)
+   if(reset.disabled!==!!wait)reset.disabled=!!wait
+   const text=wait?'Espera '+wait+' s':'Desatascar'
+   if(caption.textContent!==text)caption.textContent=text
+  }
   const n=Math.round(Math.abs(car.speed)*3.6)
   if(previous!==n){
    speed.textContent=n
@@ -94,5 +113,5 @@ export function carHud(toggle,send=()=>{}){
   const track=radioMuted()?'Silenciada':radioTitle()
   if(title.textContent!==track)title.textContent=track
  }
- return {paint,release,get braking(){return braking}}
+ return {paint,release,recover,get braking(){return braking}}
 }

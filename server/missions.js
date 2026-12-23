@@ -1,6 +1,7 @@
 import {distance} from '../shared/catalog.js'
 import {repairCar} from '../shared/carDamage.js'
 import {carBlocks} from '../shared/driving.js'
+import {recoverVehicle} from '../shared/missionRecovery.js'
 import {canMove,floorY} from '../shared/physics.js'
 import {blocked,ground} from '../world.js'
 import {inBounds} from '../shared/perimeter.js'
@@ -61,6 +62,15 @@ export class VehicleMission{
  }
  skip(p){
   if(p===this.owner)this.rules.skip(this.run)
+ }
+ recover(p){
+  const {match:m,car}=this
+  if(p!==this.owner||!car||p.vehicle!==car||car.driver!==p.id)return
+  const error=recoverVehicle(this.run,car,m.now,m.cars,m.occupants())
+  if(error)return m.notice(p,error)
+  p.input=still()
+  m.seat(p,car)
+  m.notice(p,'Vehículo recolocado')
  }
  load(p){
   if(p===this.owner&&this.car&&p.vehicle===this.car)this.rules.load(this.run,this.match.now,this.car)

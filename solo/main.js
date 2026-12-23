@@ -24,6 +24,7 @@ import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
+import {recoverVehicle} from '../shared/missionRecovery.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
 import {bindLookControls} from '../lookControls.js'
@@ -53,7 +54,7 @@ async function game(){
  await Promise.all([texturesReady(),actorsReady()])
  const core=start(options=>createTraffic({...options,cars}),true),{camera,renderer,player:p,traffic,spawn,scene}=core;
  installObstacles({movement:false})
- const vehicles=createCarView(scene,ground),dash=carHud(toggleCar)
+ const vehicles=createCarView(scene,ground),dash=carHud(toggleCar,undefined,()=>missionAction('missionRecover'))
  const audible=cars.concat(traffic.agents.filter(a=>a.car))
  let clock=Date.now()-performance.now()
  if(location.protocol!=='file:'){
@@ -122,6 +123,13 @@ async function game(){
   }
   if(type==='missionSkip')return hauling()?forage.skipForageScene(mission):skipMowingScene(mission)
   if(!jobVehicle||driving!==jobVehicle)return
+  if(type==='missionRecover'){
+   const error=recoverVehicle(mission,driving,missionClock(),cars,traffic.agents)
+   if(error)return message(error)
+   Object.assign(p,{x:driving.x,y:driving.y,z:driving.z,yaw:driving.yaw-PI,pitch:0})
+   clear()
+   return message('Vehículo recolocado')
+  }
   if(hauling()){
    if(type==='forageLoad')forage.loadForage(mission,playedMs,jobVehicle)
    if(type==='forageUnload'&&forage.unloadForage(mission,playedMs,jobVehicle))stepMission()
@@ -364,6 +372,7 @@ async function game(){
  if(k==='KeyP'){overlay('pausemenu');return}
  if(k==='KeyE'&&job.act())return
  if(k==='KeyC')return toggleCar()
+ if(k==='KeyR'&&driving)return dash.recover()
  keys.add(k)
  if(driving)return
  if(k==='KeyH')holster()
@@ -415,6 +424,7 @@ async function game(){
    if(action==='fullscreen')return full()
    if(action==='car')return job.act()||toggleCar()
    if(action==='pickup')return job.act()
+   if(action==='recover')return dash.recover()
    if(driving)return
    if(action==='crouch')return stance.press('gamepad')
    if(action==='jump')return jump()
@@ -625,7 +635,7 @@ async function game(){
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  stance.show(respawn?'stand':p.stance)
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot)
- dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted)
+ dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
  const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
  p.recoilTime=time*1000
  by('optic').hidden=!scoped

@@ -46,7 +46,9 @@ export async function game(socket,duel,accountId){
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
  let vehicles,driving,audible,job
- const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send)
+ const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
+  if(active())dispatch({type:'missionRecover'})
+ })
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
  let mode='initial',wasPlaying=false,mapFromPause=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
@@ -294,6 +296,7 @@ export async function game(socket,duel,accountId){
   if(!active())return
   if(k==='KeyE'&&job?.act())return
   if(k==='KeyC')return toggleCar()
+  if(k==='KeyR'&&me.vehicle)return dash.recover()
   keys.add(k)
   if(me.vehicle)return send()
   if(k==='KeyX')return stance.press('keyboard')
@@ -348,6 +351,7 @@ export async function game(socket,duel,accountId){
    if(action==='fullscreen')return full()
    if((action==='car'||action==='pickup')&&job?.act())return
    if(action==='car')return toggleCar()
+   if(action==='recover')return dash.recover()
    if(me.vehicle||me.crossing)return send()
    switch(action){
     case 'crouch':return stance.press('gamepad')
@@ -500,7 +504,7 @@ export async function game(socket,duel,accountId){
   stance.show(me.dead?'stand':p.stance)
   showArmor()
   if(me.crossing)stance.cancel()
-  if(newLife||old?.vehicle!==me.vehicle||old?.cinematic!==me.cinematic){
+  if(newLife||old?.vehicle!==me.vehicle||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    dash.paint(driving,false)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
@@ -813,7 +817,7 @@ export async function game(socket,duel,accountId){
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy)
   traffic?.update(dt,p);entities.update(dt,p,!!shot);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot)
-  dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted)
+  dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
   const scoped=aim>.79&&['sniper','marksman'].includes(me.weapon)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5)

@@ -201,6 +201,57 @@ function move(car,travel,turn,cars,actors,impact){
  return null
 }
 
+// Ensayar sobre una copia para no provocar impactos, daños ni cambios de
+// estado. Además de caber, hay que poder bajar y maniobrar en ambos sentidos.
+function recoverySpace(car,cars,actors){
+ const probe={...car}
+ if(move(probe,0,0,cars,actors)||!exitPoint(car,cars,actors))return false
+ for(let i=0;i<2;i++)if(move(probe,-.25,0,cars,actors))return false
+ Object.assign(probe,car)
+ for(let i=0;i<10;i++)if(move(probe,.25,0,cars,actors))return false
+ return true
+}
+
+export function recoverMissionVehicle(car,cars,actors=[]){
+ if(!(car?.mini||car?.mower)||car.destroyed||!inBounds(car.x,car.z)||
+    !Number.isFinite(car.yaw)||!Number.isFinite(car.y))return false
+ const {w}=bounds(car)
+ const nearby=cars.concat(actors).filter(a=>!ignore(car,a)&&abs(a.x-car.x)<14&&abs(a.z-car.z)<14)
+ // Seguir el centro con el ancho de la máquina. La pala puede estar encajada
+ // en un rincón, pero nunca se busca al otro lado de un muro o un desnivel.
+ const rays=[]
+ for(let i=0;i<24;i++){
+  const yaw=car.yaw+Math.PI+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/12
+  rays.push({yaw,s:sin(yaw),c:cos(yaw),y:car.y})
+ }
+ const distances=[2,3.5,5,6.5]
+ for(let d=.25;d<=distances.at(-1);d+=.25){
+  for(const ray of rays){
+   if(ray.closed)continue
+   const x=car.x+d*ray.s,z=car.z+d*ray.c,y=ground(x,z)
+   if(!inBounds(x,z,w)||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
+      nearby.some(a=>{
+       const dx=a.x-x,dz=a.z-z
+       return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw),a)<w*w:dx*dx+dz*dz<(w+PLAYER_RADIUS)**2
+      })){
+    ray.closed=true
+    continue
+   }
+   ray.y=y
+   // Primero dos metros hacia atrás, después otros ángulos y distancias
+   // hasta 6,5 m. Si no queda salida de frente, orientar hacia el hueco.
+   if(!distances.includes(d))continue
+   for(const yaw of [car.yaw,ray.yaw]){
+    if(!recoverySpace({...car,x,y,z,yaw},cars,actors))continue
+    Object.assign(car,{x,y,z,yaw:Math.atan2(sin(yaw),cos(yaw)),speed:0,steer:0})
+    contacts.delete(car)
+    return true
+   }
+  }
+ }
+ return false
+}
+
 // Los restos usan tiempo de simulación. Solo la sala pública programa
 // devoluciones de coches abandonados, con el reloj del servidor.
 export function restoreCars(cars,actors,dt,onRestore,now){

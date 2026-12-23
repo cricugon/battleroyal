@@ -66,7 +66,9 @@ export function onlineCars(){
    if(c.mower||c.mini)c.fill=q.fill??0
    if(c.mini)c.owner=null
    c.destroyed=false
-   if(replay||c.driver!==q.id||Math.hypot(c.x-q.x,c.z-q.z)>3){
+   // Una recolocación corta tampoco debe interpolarse a través de obstáculos.
+   if(replay||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){
+    c.recoveredAt=q.recoveredAt
     Object.assign(c,{x:q.x,y:q.y,z:q.z,yaw:q.yaw+Math.PI,speed:q.speed,steer:q.steer,driver:q.id})
    }
   }

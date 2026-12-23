@@ -40,6 +40,7 @@ test('Ambos perfiles son coherentes y comparten controles solo en contextos comp
   }
   assert.equal(bindings.fire,alternate?'b5':'b7')
   assert.equal(bindings.accelerate,'b7')
+  assert.equal(bindings.recover,'b2')
   assert.equal(bindings.pagePrev,'b4')
   assert.equal(bindings.pageNext,'b5')
  }
@@ -49,6 +50,29 @@ test('Ambos perfiles son coherentes y comparten controles solo en contextos comp
  assert.deepEqual(conflicts(preset(),'jump',''),[])
  assert.deepEqual(conflicts(preset(),'accept','b4'),['pagePrev'])
  assert.deepEqual(conflicts(preset(),'pageNext','b4'),['pagePrev'])
+})
+
+test('Cuadrado o X recarga a pie y restablece una vez por pulsación al conducir',()=>{
+ const {device,events,poll}=setup()
+ poll()
+ device.buttons[2].value=1
+ poll()
+ poll('car')
+ assert.deepEqual(events,['+reload','-reload'])
+ device.buttons[2].value=0
+ poll('car')
+ device.buttons[2].value=1
+ poll('car');poll('car')
+ poll()
+ assert.deepEqual(events,['+reload','-reload','+recover','-recover'])
+})
+
+test('Restablecer respeta los botones de conducción personalizados',()=>{
+ const legacy=preferences({bindings:{brake:'b2'}})
+ assert.equal(legacy.bindings.brake,'b2')
+ assert.equal(legacy.bindings.recover,'')
+ assert.equal(preferences({bindings:{recover:'b5'}}).bindings.recover,'b5')
+ assert.equal(preferences({bindings:{recover:''}}).bindings.recover,'')
 })
 
 test('Los atajos de página respetan botones personalizados, antiguos y sin asignar',()=>{
