@@ -96,8 +96,8 @@ function animate(body,intro,t,voice){
  b.Spine.rotateX(.1*carry+.115*doubt+.14*offer-.05*shrug)
  b.Spine2.rotateY(.31*turn+.07*sin(1.8*t)+.18*pocket)
  b.Neck.rotateX(.12*nod-.077*shrug+.12*pocket)
- b.Head.rotateY(.49*turn+.1*sin(1.63*t)-.19*pocket+.08*dismiss)
- b.Head.rotateX(.062+.066*nod+.03*sin(3.2*t)-.057*doubt+.15*pocket-.08*point)
+ b.Head.rotateY(.49*turn+.1*sin(1.63*t)-.19*pocket+.08*dismiss-.17*doubt)
+ b.Head.rotateX(.118+.066*nod+.03*sin(3.2*t)-.057*doubt+.15*pocket-.08*point)
  b.Head.rotateZ(.18*doubt-.087*dismiss-.09*mini+.025*sin(2*t))
  for(const side of ['L','R']){
   const left=side==='L',s=left?1:-1
@@ -117,8 +117,10 @@ function animate(body,intro,t,voice){
   hand.rotateY(s*(.71*shrug+.69*carry+.73*reach))
   hand.rotateZ(.28*wave*sin(t*11)+s*(.23*shrug+.1*carry))
   hand.rotateX(-.26*stress-.29*show+.19*reach)
-  b[side+'MouthCorner'].position.y+=.012-.012*doubt+.005*voice*sin(24*t+1.4*sin(t*8))
-  b[side+'InnerEyebrow'].position.y+=.004*(shrug+greet-point)+.005*s*doubt+.001*voice*sin(t*7.9)
+  b[side+'MouthCorner'].position.y+=.009-.003*doubt+.004*voice*sin(24*t+1.4*sin(t*8))
+  b[side+'InnerEyebrow'].position.y+=.0025*(shrug+greet-point)+.002*s*doubt+.001*voice*sin(t*7.9)
+  b[side+'EyeBlinkTop'].position.y-=.0013
+  b[side+'EyeBlinkBottom'].position.y+=.0006
  }
 }
 

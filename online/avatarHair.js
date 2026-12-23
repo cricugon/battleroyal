@@ -117,7 +117,9 @@ function style({body,hair:id,hairColor,skin,hat},lite){
   // La coronilla del alguacil clareada deja ver el cuero cabelludo entre mechones.
   const recess=keeper?(.58+.085*sin(t*2.3)**2)*clamp((1.38-abs(t))*1.76):0
   const crown=keeper?.12-.088*cos(t)+.014*sin(9*t)+.012*cos(17*t):0
-  const a=mix(crown,edge(t)-(id===0?.035:0)-recess,max(.003,depth))
+  // En el Caballista la patilla sigue la mejilla en la piel del personaje.
+  const border=hat==='caballista'&&abs(t)<1.56?min(1.5,edge(t)):edge(t)
+  const a=mix(crown,border-(id===0?.035:0)-recess,max(.003,depth))
   const p=scalp(body,t,a),n=vec(sin(a)*sin(t),cos(a),sin(a)*cos(t))
   const tuft=sin(21*t+.87*sin(8*t+a)-a*2)
   const front=clamp(1.4-a*.78+.32*cos(t))

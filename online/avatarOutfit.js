@@ -427,9 +427,21 @@ function cut(mesh,female,echato,caballista){
    // follow the original bone weights through aiming and crouching.
    const smooth=T.MathUtils.smoothstep
    const waist=(1-smooth(Math.abs(y-1090),28,370))*(1-smooth(Math.abs(x),169,205))
-   const chin=(1-smooth(Math.abs(y-1604),10,68))*smooth(z,12,70)
-   position.setX(i,position.getX(i)+x*((caballista?.22:.31)*waist+(caballista?.125:.115)*chin)/(base[0]*1000))
+   const chin=echato?(1-smooth(Math.abs(y-1604),10,68))*smooth(z,12,70):0
+   position.setX(i,position.getX(i)+x*((caballista?.22:.31)*waist+.115*chin)/(base[0]*1000))
    position.setZ(i,position.getZ(i)+waist*((caballista?103:160)*smooth(z,-52,128)-14)/(base[10]*1000))
+   if(caballista&&u>1024&&y>1525){
+    // Milímetros en reposo. Dar volumen al mentón y los pómulos sin
+    // desplazar las órbitas ni las uniones con las orejas y la visera.
+    const h=y-1587,side=Math.abs(x)
+    const jaw=(1-smooth(Math.abs(h+6),6,62))*smooth(z,10,75)
+    const cheek=(1-smooth(Math.abs(h-52),5,37))*smooth(side,19,51)*smooth(z,40,90)
+    const nose=(1-smooth(side,8,26))*(1-smooth(Math.abs(h-54),6,29))*smooth(z,114,136)
+    const lip=(1-smooth(Math.abs(h-24),4,15))*(1-smooth(side,26,44))*smooth(z,100,118)
+    position.setX(i,position.getX(i)+x*(.14*jaw+.062*cheek-.1*nose-.11*lip)/(base[0]*1000))
+    position.setY(i,position.getY(i)+(3.2*nose-3*jaw+(2.6+.15*(h-24))*lip)/(base[5]*1000))
+    position.setZ(i,position.getZ(i)+(5*cheek+2*jaw-5*nose)/(base[10]*1000))
+   }
   }
   if(u>1024){
    // The original ponytail also occupies part of the face tile. Drop
@@ -495,6 +507,9 @@ function tailor(shader,uniforms){
  shader.fragmentShader='varying vec4 vCut; uniform sampler2D uniformMap; uniform vec3 complexion; uniform vec3 roots; uniform float kit; uniform vec3 lining;\n'+
  shader.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
+  #ifdef CABALLISTA
+  float soften=0.;
+  #endif
   // Differentiate the continuous projection before switching columns.
   // Otherwise the side seams sample the coarsest mip level.
   vec2 slope=vCut.xy/1024.;
@@ -580,23 +595,52 @@ function tailor(shader,uniforms){
     hairline*=1.-smoothstep(66.,76.,abs(vCut.x))*(1.-high);
     float mask=hairline*(1.-smoothstep(.07,.31,original.r));
     diffuseColor.rgb=mix(diffuseColor.rgb,roots*(.42+original.r*6.),mask);
-    #ifdef CABALLISTA
-    // Mejillas sonrosadas y cejas anchas bajo la visera.
-    float x=abs(vCut.x),y=vCut.y;
-    float cheek=length(vec2(x-43.,y-64.));
-    diffuseColor.rgb*=mix(vec3(.94,.89,1.),vec3(1.04,.71,.83),1.-smoothstep(4.,32.,cheek));
-    float arch=y-106.-.17*x+.009*pow(max(0.,x-30.),2.);
-    float brow=(1.-smoothstep(2.,6.+fwidth(arch),abs(arch)))*smoothstep(6.,14.,x)*(1.-smoothstep(42.,59.,x));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.031,.017,.013),.79*brow*smoothstep(78.,99.,vCut.z));
-    #endif
    }
+   #ifdef CABALLISTA
+   if(vMapUv.x > .66667){
+    float x=abs(vCut.x),y=vCut.y,z=vCut.z;
+    // Reducir las ojeras y los surcos del rostro base, respetando los
+    // párpados, las aletas de la nariz y el contorno de la boca al hablar.
+    float front=smoothstep(72.,100.,z);
+    float eyes=1.-smoothstep(6.,14.,length(vec2((x-33.)*.49,y-92.)));
+    float lips=(1.-smoothstep(5.,11.,abs(y-24.)))*(1.-smoothstep(23.,33.,x));
+    float nose=(1.-smoothstep(3.,11.,abs(y-45.)))*(1.-smoothstep(13.,24.,x));
+    float skin=smoothstep(12.,44.,z)*(1.-smoothstep(115.,143.,y))*smoothstep(-119.,-98.,y);
+    soften=skin*(1.-front*max(eyes,max(lips,nose)));
+    float cheeks=1.-smoothstep(8.,39.,length(vec2(x-45.,y-62.)));
+    vec3 tone=mix(vec3(.58,.278,.211),vec3(.62,.19,.155),cheeks);
+    // Sombra suave de la barba, difuminada hacia los pómulos.
+    float beard=(1.-smoothstep(9.,39.,y-.008*x*x))*smoothstep(-52.,-21.,y);
+    tone=mix(tone,vec3(.26,.177,.155),.79*beard);
+    diffuseColor.rgb=mix(diffuseColor.rgb,tone,soften*(.49+.18*front));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.174,.144),.18*front*lips);
+    // Cejas más rectas, con pelo fino en ambos extremos y sombra de la visera.
+    float arch=y-105.-.109*x+.012*pow(max(0.,x-32.),2.);
+    float fibre=sin(x*2.7-arch*.78+sin(1.7*x));
+    float brow=1.-smoothstep(.6,5.5+fwidth(arch),abs(arch)+.55*fibre);
+    brow*=smoothstep(3.,16.,x)*(1.-smoothstep(36.,56.,x));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.021,.016),(.91+.07*fibre)*brow*front);
+    diffuseColor.rgb*=1.-.24*smoothstep(79.,119.,y)*front;
+    // Patillas cortas y oscuras que nacen bajo la gorra, delante de la oreja.
+    float edge=z-.12*(y-50.);
+    float strand=sin(edge*2.7+.05*y+sin(edge*.93));
+    float temple=smoothstep(60.,68.,x)*smoothstep(45.,52.,y-.12*(z-42.)+strand);
+    float side=temple*smoothstep(23.,31.,edge)*(1.-smoothstep(50.,57.,edge+strand));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.036,.024,.021)*(.93+.23*strand),.94*side);
+   }
+   #endif
    #endif
   }
   #ifdef CABALLISTA
   else if(vCut.y>75.){
    // El iris comparte el atlas con la boca. Se conserva el brillo del ojo.
-   diffuseColor.rgb*=mix(vec3(.74,.48,.29),vec3(1.),smoothstep(.2,.48,diffuseColor.r));
+   diffuseColor.rgb*=mix(vec3(.54,.31,.2),vec3(1.),smoothstep(.2,.48,diffuseColor.r));
   }
+  #endif
+ `).replace('#include <normal_fragment_maps>',`
+  #include <normal_fragment_maps>
+  #ifdef CABALLISTA
+  normal=normalize(mix(normal,nonPerturbedNormal,.77*soften));
   #endif
  `)
 }
