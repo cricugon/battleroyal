@@ -33,6 +33,40 @@ test('Cada arma recuerda su acabado y el cambio de skin conserva las manos y la 
  }
 })
 
+test('Los seis agarres mantienen la mano del gatillo y solo tiñen las mangas al cambiar de traje',()=>{
+ const gun=makeWeapon(),right=gun.scene.getObjectByName('trigger-hand')
+ const pose=reload=>gun.update(.016,16/9,0,0,0,reload,0,0)
+ for(const id of WEAPONS){
+  gun.setWeapon(id)
+  pose(0)
+  const hands=meshes(gun.scene).filter(m=>['trigger-hand','foregrip-hand','pistol-support'].includes(m.name))
+  assert.equal(hands.length,2)
+  assert.ok(hands.includes(right))
+  const left=hands.find(m=>m!==right)
+  assert.equal(left.name,id==='pistol'?'pistol-support':'foregrip-hand')
+  const rest=left.parent.position.clone()
+  pose(.45)
+  assert.ok(left.parent.position.y<rest.y)
+  assert.equal(right.parent.position.length(),0)
+  pose(1)
+  assert.deepEqual(left.parent.position,rest)
+  for(const hand of hands){
+   const {position,normal,color,gunPaint}=hand.geometry.attributes
+   assert.equal(gunPaint,undefined)
+   assert.ok(position.array.every(Number.isFinite))
+   for(let i=0;i<normal.count;i++)assert.ok(Math.hypot(normal.getX(i),normal.getY(i),normal.getZ(i))>.99)
+   const initial=color.array.slice()
+   gun.setOutfit(4)
+   assert.notDeepEqual(color.array,initial)
+   const [{start,count}]=color.updateRanges
+   assert.deepEqual(color.array.slice(0,start),initial.slice(0,start))
+   assert.deepEqual(color.array.slice(start+count),initial.slice(start+count))
+   gun.setOutfit(undefined)
+   assert.deepEqual(color.array,initial)
+  }
+ }
+})
+
 test('Dos jugadores con la misma arma comparten la geometría pero no se pintan las armas del suelo',()=>{
  const held=id=>meshes(miniWeapon('rifle',id))[0]
  const stock=held(),gold=held('rifle-gold'),lava=held('rifle-lava')

@@ -1,4 +1,5 @@
 import {equipment} from './online/arsenal.js'
+import {triggerHand,pistolSupport} from './firstPersonGloves.js'
 import {paintWeapon} from './online/weaponFinish.js'
 import {sleeveColors} from './online/avatarOutfit.js'
 import {grate,lip,point as gratePoint} from './shared/rejaZapateros.js'
@@ -194,8 +195,7 @@ export function makeWeapon() {
     rod(steel,[s*19,-12,-67],[s*20.2,-12,-67],2.6);
     mode=black;
   }
-  // Overlapping padded gloves. Finger segments follow the wrap around the grip.
-  const fabric=0x303337, leather=0x3c3937, tan=0x795742, suede=0x553f35, seam=0xc28b60;
+  const fabric=0x303337, leather=0x3c3937, tan=0x795742, suede=0x553f35;
   const rubber=0x1d2125, blue=0x32465a;
   mode=soft;
   // Sleeves and gloves share a draw call. Recolour only the cloth ranges
@@ -252,124 +252,8 @@ export function makeWeapon() {
     band(tan,.14,.15,38.6,38.6);
     band(leather,.20,.21,39.9);
   }
-  function finger(p,q,r=10,cloth=leather) {
-    rod(cloth,p,q,r,r*.94,11);
-    oval(cloth,...p,r,r,r);
-    oval(cloth,...q,r*.94,r*.94,r*.94);
-  }
-  target=right;
-  sleeve([35,-77,73],[157,-171,233]);
-  oval(fabric,28,-71,31,34,52,59,[.26,.1,-.12]);
-
-  // Cross sections follow the folded thumb across the palm. Independent
-  // cross-sectional axes place the seams on the outside of each glove.
-  function thumb(sections,handedness) {
-    const rings=sections.map(([x,y,z,a,b,angle,tilt,roll])=>{
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt,angle,roll,'YXZ'));
-      return {p:V(x,y,z),u:V(a,0,0).applyQuaternion(q),v:V(0,b,0).applyQuaternion(q)};
-    });
-    function point(index,theta,r=1) {
-      const i=Math.min(rings.length-2,Math.floor(index)),f=index-i;
-      const at=s=>s.p.clone().addScaledVector(s.u,Math.cos(theta)*r).addScaledVector(s.v,Math.sin(theta)*r);
-      return at(rings[i]).lerp(at(rings[i+1]),f);
-    }
-    function patch(c,t0,t1,z0,z1,s,l,r=1) {
-      const verts=[],tri=[];
-      for(let j=0;j<=l;j++) for(let i=0;i<=s;i++) {
-        const p=point(z0+(z1-z0)*j/l,t0+(t1-t0)*i/s,r);
-        verts.push(...p.toArray());
-        if(i>0&&j>0) {
-          const n=j*(s+1)+i;
-          tri.push(n-s-2,n-s-1,n-1,n-1,n-s-1,n);
-        }
-      }
-      const g=new THREE.BufferGeometry();
-      g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-      g.setIndex(tri);
-      g.computeVertexNormals();
-      append(g,c,0,0,0);
-    }
-    const last=rings.length-1, full=Math.PI*2;
-    patch(0x25282c,-1.4,full-1.4,0,last,20,last);
-    patch(0x373c42,.2,3.8,1,5,14,4,1.02);
-    patch(tan,1.1,3.28,1,5,10,4,1.045);
-    patch(0x362b26,.5,3.6,4.7,5.25,12,2,1.07);
-    patch(0x41444a,.5,3.82,5.3,last-1,14,(last-6)*2,1.035);
-    for(let i=0;i<3;i++) {
-      patch(0x161a1c,.73,3.51,5.6+i*.51,5.92+i*.51,14,2,1.056);
-      patch(0x55595d,.73,3.51,5.58+i*.51,5.68+i*.51,14,2,1.065);
-    }
-    patch(0x493630,.43,3.36,7,last-1,14,last-8,1.05);
-    const bound=handedness?2.54:2.57;
-    patch(0x674832,.7,bound,7.15,last-1,11,2*(last-8),1.08);
-    for(let i=0;i<17;i++) {
-      const k=7.23+(last-8.3)*i/17;
-      const m=k+(last-8.3)*.57/17;
-      patch(seam,bound-.16,bound-.108,k,m,1,2,1.093);
-    }
-    for(let i=0;i<6;i++)patch(seam,2.52,2.59,1.58+.49*i,1.93+.49*i,1,2,1.058);
-  }
-  oval(leather,35,-60,28,25,42,38,[.1,0,.19]);
-  oval(fabric,29,-39,19,24,16,42,[.12,.1,-.18]);
-  thumb([
-    [-30,-24,-42,.7,.7,.04,0,0],
-    [-30,-24,-40,6.8,6.6,.04,0,0],
-    [-30,-24,-36,10.8,10.5,.04,0,0],
-    [-30,-24,-29,11.8,11.6,.04,0,0],
-    [-30,-24,-20,12.2,12,.04,.05,.04],
-    [-30,-24.5,-11,11.5,11.8,.04,.09,.07],
-    [-30,-25,-4,12.6,12.7,.05,.1,.09],
-    [-29,-26,5,13.2,13,.22,.11,.08],
-    [-26,-26.5,14,13.5,13.6,.43,.09,.04],
-    [-20,-27,22,14.2,14.4,.7,.1,.02],
-    [-11,-28,28,15.2,15.7,.98,.12,0],
-    [0,-30,32,16.3,17.4,1.17,.2,0],
-    [13,-33,37,18,19,1.14,.36,0],
-    [24,-39,43,20,21,.93,.6,0],
-    [31,-49,52,22,22,.58,.67,0],
-    [34,-61,63,23,25,.22,.63,0],
-    [35,-71,74,25,26,.1,.65,0]
-  ],false);
-  finger([40,-37,13],[37,-34,-47],13.5);
-  finger([37,-34,-47],[21,-34,-78],10.7);
-  finger([21,-34,-78],[-5,-34,-79],10.1);
-  for(let i=0;i<3;i++) {
-    const y=-68-19*i,z=-6+6*i;
-    finger([39,y,z+12],[29,y,z-39],11);
-    finger([29,y,z-39],[-8,y,z-50],10.6);
-    finger([-7,y,z-50],[-29,y,z-36],10);
-  }
-  target=left;
-  sleeve([-39,-95,30],[-175,-195,220]);
-  oval(fabric,-41,-81,-11,32,49,60,[.02,-.05,-.2]);
-  oval(leather,-50,-77,-23,27,38,48,[.04,.02,-.1]);
-  oval(rubber,-65,-79,-27,15,31,39,[.06,0,.06]);
-  oval(0x553f30,-68,-79,-25,14.4,29,35,[.06,0,.06]);
-  oval(fabric,-39,-65,-18,21,21,38,[-.1,-.08,-.13]);
-  for(let i=0;i<4;i++) {
-    const y=-68-16*i,z=-50+5*i;
-    finger([-51,y,z+27],[-42,y,z-6],11,fabric);
-    finger([-42,y,z-6],[-8,y,z-18],10.45,suede);
-    finger([-8,y,z-18],[22,y,z-11],10,leather);
-    oval(0x443730,-45,y,z-4,10.8,11,11);
-  }
-
-  thumb([
-    [-24,-31,-101,.5,.5,-.1,.2,0],
-    [-24.5,-31,-99,7,7,-.12,.18,0],
-    [-25,-31,-95,10,10,-.13,.14,0],
-    [-26,-32,-90,11.8,11.5,-.2,.15,0],
-    [-28,-33,-82,12.4,12.3,-.25,.17,0],
-    [-30,-35,-73,12.4,12,-.28,.2,0],
-    [-33,-37,-65,13.2,12.8,-.35,.24,.1],
-    [-37,-39,-56,14.2,13.8,-.36,.29,.16],
-    [-41,-42,-47,15.4,14.2,-.33,.32,.2],
-    [-44,-46,-37,16.2,15,-.28,.43,.2],
-    [-47,-51,-25,17.7,17.5,-.15,.51,.22],
-    [-48,-58,-13,19,19,-.09,.56,.11],
-    [-48,-67,0,19.5,21,-.03,.62,.06],
-    [-48,-78,9,20,21,-.02,.65,.02]
-  ],true);
+  right.add(triggerHand(bindSleeve))
+  left.add(pistolSupport(bindSleeve))
   const shells=[];
   for(let i=0;i<3;i++) {
     target=group(); mode=iron;
@@ -561,22 +445,23 @@ export function makeWeapon() {
       camera.updateProjectionMatrix();
     }
     const lift=ease(reload,0,.24)-ease(reload,.68,1);
-    const reach=ease(reload,.06,.36)-ease(reload,.7,.97);
-    const insert=ease(reload,.16,.42)-ease(reload,.46,.74);
+    // Swing clear of the grip, then travel with the magazine until seated.
+    const pump=active==='shotgun'
+    const reach=ease(reload,.06,.29)-(pump?ease(reload,.5,.7):ease(reload,.72,.97));
+    const swing=Math.sin(Math.PI*reach)
+    const insert=ease(reload,.29,.45)-ease(reload,.49,.72);
     const rack=ease(reload,.70,.79)-ease(reload,.79,.87);
     const pull=ease(shot,0,.038)-ease(shot,.038,.113);
     slide.position.z=32*(pull+rack);
-    left.position.set(-56*reach,-166*reach,37*reach);
-    left.rotation.x=-.48*reach;
     clip.position.set(0,-195*insert,46*insert);
+    left.position.set(-42*swing,-74*reach+clip.position.y,12*reach+clip.position.z);
+    left.rotation.x=-.24*reach;
 
     if(current){
-      current.bolt.position.z=active==='shotgun'?68*(ease(shot,.055,.18)-ease(shot,.19,.323)):48*(pull+rack)
+      current.bolt.position.z=pump?68*(ease(shot,.055,.18)-ease(shot,.19,.323)+rack):48*(pull+rack)
       current.mag.position.set(0,-205*insert,-44*insert)
-      const pump=active==='shotgun'
-      current.hand.position.set(-12*reach-24*Math.sin(Math.PI*reach),-53*reach-(pump?19:163)*insert,
-        (pump?current.bolt.position.z:-44*insert)+current.handTravel*reach)
-      if(pump)current.bolt.position.z+=68*rack
+      current.hand.position.set(-32*swing,-current.handDrop*reach+(pump?0:current.mag.position.y),
+        (pump?current.bolt.position.z:current.mag.position.z)+current.handTravel*reach)
     }
     const steady=1-.92*aim;
     const jump=kick*kick;
