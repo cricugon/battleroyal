@@ -12,7 +12,7 @@ const x=START.x+1,z=START.z+1.85,facing=atan2(START.x-x,START.z-z)
 // ángulos de la vía, desplazamiento lateral del encuadre y altura de la cámara.
 const shots={
  intro:[
-  [0,2.4,1.42,.37,-.08,.24,1.54],
+  [0,4.85,1.42,-.08,-.2,.19,1.54],
   [6.5,1.84,1.34,-.35,-.24,-.24,1.43],
   [17,1.01,.81,.21,.03,.04,1.61],
   [22.5,1.73,1.51,2.13,2.24,.64,1.13],
@@ -62,7 +62,10 @@ function camera(phase,t){
   d=lerp(d1,d2,k);a=lerp(a1,a2,k);off=side;eye=h+.036*sin(2.4*k)
  }
  const reverse=phase==='intro'&&t>=22.5&&t<30.5
- const height=1.68-.19*d-(pending?.09:0)+(reverse?.43:0)-portrait*(reverse?0:.16)
+ // Abrir sobre las copas del patio y bajar hasta la mirada del inversor.
+ const opening=phase==='intro'?1-step(t,0,6.5):0
+ eye+=1.02*opening
+ const height=1.68-.19*d+.7*opening-(pending?.09:0)+(reverse?.43:0)-portrait*(reverse?0:.16)
  d+=portrait*(.22+.1*d+.36*step(d,1.12,1.67))
  off*=1-(reverse?.55:.88)*portrait
  const yaw=facing+a,dx=d*sin(yaw),dz=d*cos(yaw)

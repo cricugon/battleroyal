@@ -1,5 +1,6 @@
 import {houses,builtPlots,squares,grounds,roads,places,mapTrees} from './world.js'
 import {footprint} from './shared/obra.js'
+import {patioOutline,palms,fountain} from './shared/casaRoja.js'
 import {cruz,plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {mapFences} from './shared/enclosures.js'
 import {prado,cocheras,terraza} from './shared/bolea.js'
@@ -131,6 +132,11 @@ export function streetMap(g,x,z,size){
   const pt=(a,b)=>[X+dx*a-dz*b,Z+dz*a+dx*b]
   path(g,[pt(-L,-W),pt(-L,W),pt(L,W),pt(L,-W)],color,'#a2ac94',.667)
   if(pitch!==workout)path(g,[pt(0,W),pt(0,-W)],null,'#dcdac3',.583,false)
+ }
+ if(near(...patioOutline[0])){
+  path(g,patioOutline,'#699659')
+  for(const [a,b] of palms)dot(g,a,b,1.35,'#38654a','#83b26a',.3)
+  dot(g,fountain[0],fountain[1],fountain[2],'#68c7cc','#eed9b3',.4)
  }
  for(const q of boundaries)if(near(...q.pts[0])){
   if(q.hedge)path(g,q.pts,null,'#375f46',1.8,false)

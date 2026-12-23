@@ -3,6 +3,7 @@ import {addTex,chunk,face,frame,grain,lod,materials,tint,tube} from './geometry.
 import {barrier,meshHeight,prng,solid} from './world.js'
 import {overhead} from './exteriors.js'
 import {virgenCortes} from './virgenCortes.js'
+import {patioGarden} from './patioGarden.js'
 
 const iron=0x913733,cream=0xe8dfce,brown=0x663425
 
@@ -135,6 +136,7 @@ export function casaRoja(){
  bench()
  patioWall()
  pergola()
+ patioGarden()
  for(const [x,z] of poles){
   const y=meshHeight(x,z)
   tube([x,y,z],[x,y+6.12,z],.086,.066,0x80634c,8)

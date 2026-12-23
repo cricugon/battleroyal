@@ -15,6 +15,7 @@ import {gardenTrees} from './shared/tunnelPlan.js'
 import {openPlot,concrete,kerb,prunedTrees,estancoTree,solarPlaceta} from './shared/mayor.js'
 import {barracksGarden,parkMeadow,parkOutline,parkPaths,stoneWalls,ironFence,parkTrees} from './shared/parqueCorreos.js'
 import {explanada} from './shared/fuenteCorreos.js'
+import {patioOutline,palms,fountain} from './shared/casaRoja.js'
 import {garden,railings,tableOutline} from './libraryGround.js'
 import {meadow,walks as parkWalks,shadeTrees,rim,rails} from './shared/charca.js'
 import {poolTrees} from './shared/poolLane.js'
@@ -88,6 +89,8 @@ function draw(){
  path(apron,'#fffdf3')
  path(concrete,'#ede2d1')
  path(explanada,'#ede2d1')
+ path(patioOutline,'#93b576')
+ g.fillStyle='#56a6b0';g.beginPath();g.arc(...fountain.slice(0,3),0,Math.PI*2);g.fill()
  path(garden,'#a8c494')
  path(tableOutline,'#2873b9')
  path(gardenOutline,'#ddd1bb')
@@ -116,6 +119,7 @@ function draw(){
   for(const [a,b] of railings)path([a,b],'#785647',.5)
   for(const [x,z,a,b] of [...stoneWalls,...ironFence])path([[x,z],[a,b]],'#785647',.5)
   for(const [x,z,r] of trees){g.fillStyle='#72906b';g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
+  for(const [x,z] of palms){g.fillStyle='#41765b';g.beginPath();g.arc(x,z,1.35,0,Math.PI*2);g.fill()}
  }
  for(const pts of houses)path(pts,'#98a99c')
  g.restore()

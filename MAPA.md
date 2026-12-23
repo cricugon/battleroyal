@@ -78,7 +78,7 @@ Se contrastaron las fotografías aportadas con la [ortofoto del IGN](https://www
 | [Mayor 25](/individual.html?vista=mayor25) y [Mayor 27](/individual.html?vista=mayor27) | Tapia blanca, zócalo de piedra, rejas y aceras de cuadros. |
 | [Fuente de Correos](/individual.html?vista=fuente) | Pila bajo el arco de ladrillo, explanada en pendiente hasta las portadas y murete con barandilla. |
 | [Cruce de Mayor y Correos](/individual.html?vista=correos) | La casa roja y la estructura de hormigón detrás de la malla verde. |
-| [Mayor 31](/individual.html?vista=mayor31) | Punto de salto frente al portón rojo del patio. |
+| [Mayor 31](/individual.html?vista=mayor31) | Salta el portón rojo para entrar al patio de césped artificial, con tres palmeras y una fuente de piedra. |
 | [Cubillico 3](/individual.html?vista=cubillico3) | Frente tapiado con ladrillo, pilares vistos y voladizos. |
 
 En los tres modos, mira de frente la valla verde del 31 y pulsa **Espacio** o el botón de salto del móvil. Cruza el patio hacia la abertura en el lateral de la obra. Toma la escalera de la izquierda y cambia de sentido en cada descansillo hasta salir a la cubierta de la tercera planta. La posición de los escalones y las alturas se han estimado a partir del exterior.
