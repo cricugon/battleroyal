@@ -307,7 +307,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca **Ha
 | Vendaje, botiquín, chaleco o blindaje reforzado | 1 por 1 moneda | 2 iguales por 1 moneda |
 | Kit integral | 2 monedas | Sin reventa |
 | Inmunidad de 5 segundos | 3 monedas | Sin reventa |
-| Cargador ampliado o mira para un arma concreta | 12 a 32 monedas | Permanente |
+| Cargador ampliado o mira para un arma concreta | 36 a 96 monedas | Permanente |
 
 El servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Solo puedes vender unidades de la mochila, incluidas las recogidas por el pueblo. No se cuentan las balas del cargador ni el blindaje que llevas puesto. Activa los exclusivos desde el inventario con **Usar**. El kit deja la salud en 100 y el blindaje en 80. La inmunidad dura cinco segundos incluso si disparas. Ninguno de los dos aparece como botín. Los consumibles se pierden al morir o abandonar la partida.
 

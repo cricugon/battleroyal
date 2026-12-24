@@ -14,11 +14,14 @@ function snapshot(account){
  return {coins,storeVersion,storeUpgrades}
 }
 
-// Las únicas entradas del cliente son la oferta, el sentido de la operación
-// y la versión de su última consulta. Cantidad y precio vienen del catálogo.
+// El importe se calcula siempre con el catálogo del servidor. En las
+// mejoras comprobamos también el precio que vio el jugador al confirmar.
 function valid(order){
- return order&&Object.keys(order).length===3&&offers.has(order.id)&&typeof order.sell==='boolean'&&
-  Number.isSafeInteger(order.version)&&order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
+ const offer=offers.get(order?.id)
+ if(!offer||typeof order.sell!=='boolean')return false
+ const fields=offer.upgrade&&Object.hasOwn(order,'quote')?4:3
+ return Object.keys(order).length===fields&&Number.isSafeInteger(order.version)&&
+  order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
 }
 
 export function setupStore(db){
@@ -51,6 +54,7 @@ export function setupStore(db){
   const reject=async error=>({...await read(userId),error})
   if(!valid(order))return reject('Pedido no válido.')
   const {id,sell,version}=order,offer=offers.get(id)
+  if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
   if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
   if(pending.has(userId))return reject('Hay una operación en curso.')

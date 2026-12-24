@@ -183,7 +183,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  }
  pay.onclick=()=>{
   if(pending||!data||reason(selected))return
-  request({id:selected.id,sell:selling(),version:data.storeVersion})
+  request({id:selected.id,sell:selling(),version:data.storeVersion,...(selected.upgrade&&{quote:selected.price})})
  }
  el('.smExit').onclick=()=>finish()
  dialog.oncancel=e=>{e.preventDefault();finish()}

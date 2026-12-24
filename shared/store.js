@@ -17,8 +17,8 @@ export const OFFERS=[
 const variants=new Map()
 const magnification=n=>String(n).replace('.',',')+'×'
 for(const [weapon,mag,zoom,magPrice,scopePrice] of [
- ['pistol',18,2,12,14],['smg',45,2.5,20,18],['rifle',45,3,26,24],
- ['marksman',22,4,24,28],['shotgun',9,1.75,16,12],['sniper',8,7,30,32]
+ ['pistol',18,2,36,42],['smg',45,2.5,60,54],['rifle',45,3,78,72],
+ ['marksman',22,4,72,84],['shotgun',9,1.75,48,36],['sniper',8,7,90,96]
 ]){
  const gun=ITEMS[weapon]
  const magazine=weapon+'-mag',scope=weapon+'-scope'

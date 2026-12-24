@@ -75,7 +75,7 @@ test('Súper M en Individual solo vende mejoras a la cuenta conectada y las cons
   assert.ok((await (await solo(request)).json()).error)
  }
  const upgrade=OFFERS.find(o=>o.id==='pistol-scope')
- const buy=order(upgrade.id,0)
+ const buy={...order(upgrade.id,0),quote:upgrade.price}
  const expected={coins:100-upgrade.price,storeUpgrades:[upgrade.id],storeVersion:1}
  assert.deepEqual(await (await solo(buy)).json(),expected)
  assert.ok((await (await solo(buy)).json()).error)

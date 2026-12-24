@@ -14,7 +14,7 @@ const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
 const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
 const offer=id=>OFFERS.find(o=>o.id===id)
-const order=(id,version=0,sell=false)=>({id,version,sell})
+const order=(id,version=0,sell=false)=>({id,version,sell,...(offer(id)?.upgrade&&{quote:offer(id).price})})
 async function fixture(t){
  const mongo=new MongoClient(uri)
  const db=mongo.db('super_m_'+randomUUID().replaceAll('-',''))
@@ -30,7 +30,8 @@ test('Súper M ofrece dos accesorios para cada arma y no modifica las armas de o
  assert.equal(new Set(OFFERS.map(o=>o.id)).size,OFFERS.length)
  const upgrades=OFFERS.filter(o=>o.upgrade)
  assert.equal(upgrades.length,12)
- assert.ok(upgrades.every(o=>o.price>3&&!o.sellPrice))
+ assert.ok(upgrades.every(o=>!o.sellPrice))
+ assert.deepEqual(upgrades.map(o=>o.price),[36,42,60,54,78,72,72,84,48,36,90,96])
  for(const [id,base] of Object.entries(ITEMS)){
   if(base.type!=='weapon')continue
   const [mag,scope]=upgrades.filter(o=>o.weapon===id).map(o=>o.id)
@@ -118,13 +119,20 @@ test('Las mejoras compradas en Individual y Todos contra todos persisten en perf
   body:JSON.stringify({name:'Carmen',password:randomUUID()})})
  const cookie=registration.headers.get('set-cookie').split(';')[0]
  const {user:{id}}=await registration.json()
- await db.collection('users').updateOne({_id:new ObjectId(id)},{$set:{coins:100}})
+ await db.collection('users').updateOne({_id:new ObjectId(id)},{$set:{coins:150}})
+ for(const stale of [{id:'rifle-mag',version:0,sell:false},{...order('rifle-mag'),quote:26}]){
+  const result=await trade(id,stale)
+  assert.match(result.error,/precio/)
+  assert.equal(result.coins,150)
+  assert.deepEqual(result.storeUpgrades,[])
+ }
  const first=await trade(id,order('rifle-mag'))
- assert.equal(first.coins,100-offer('rifle-mag').price)
+ assert.equal(first.coins,150-offer('rifle-mag').price)
  assert.ok((await trade(id,order('rifle-mag',1))).error)
  const p={id,bag:{},weapons:[]}
  const second=await trade(id,order('rifle-scope',1),p)
  assert.equal(second.coins,first.coins-offer('rifle-scope').price)
+ assert.equal(second.coins,0)
  assert.deepEqual(p.storeUpgrades,['rifle-mag','rifle-scope'])
  const {user}=await (await fetch(api+'me',{headers:{cookie}})).json()
  const player=await auth.identify({headers:{cookie}},{forMatch:true})
