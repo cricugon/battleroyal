@@ -1,4 +1,4 @@
-import {MathUtils,Vector3} from 'three'
+import {Euler,MathUtils,Quaternion,Vector3} from 'three'
 import {armIK} from './online/avatarArms.js'
 
 const {sin,cos,atan2,hypot}=Math
@@ -81,4 +81,45 @@ export function lips(b,out){
  for(let bone=b.Head;bone!==b.Spine2;bone=bone.parent)
   out.applyQuaternion(bone.quaternion).add(bone.position)
  return out
+}
+
+// La muñeca sigue la cabeza, incluso cuando el guardia mira a la caja.
+// Guiar los codos hacia delante y mezclar las rotaciones de cada hueso
+// para que las manos suban en arco, sin atravesar el pecho.
+const pole=new Vector3(),palm=new Euler(),headQ=new Quaternion(),armQ=new Quaternion()
+const restUpper=new Quaternion(),restFore=new Quaternion(),palmQ=new Quaternion()
+export function policeReaction(b,t,red){
+ const k=red?pulse(t,6.94,7.99,10.36,11.36):pulse(t,3.8,4.68,6.11,6.94)
+ if(!k)return
+ b.Head.rotateX(k*(red?-.115:.14+.053*sin(5*t)))
+ b.Head.rotateZ(k*(red?.04:-.08))
+ for(const side of ['L','R'])b[side+'InnerEyebrow'].position.y+=.005*k
+ headQ.copy(b.Neck.quaternion).multiply(b.Head.quaternion)
+ for(const s of red?[-1,1]:[-1]){
+  const key=s>0?'L_':'R_',upper=b[key+'UpperArm'],fore=b[key+'Forearm'],hand=b[key+'Hand']
+  const clavicle=upper.parent
+  clavicle.rotateZ(s*.21*k)
+  clavicle.rotateY(-s*.22*k)
+  if(red){
+   target.set(.139*s,.109,.055)
+   pole.set(s*.92,-.19,.94)
+   palm.set(-3.33,0,.62*s,'ZXY')
+  }else{
+   target.set(-.087,.116,.133)
+   pole.set(-.68,-.64,1)
+   palm.set(0,1.41,1.95,'ZXY')
+  }
+  target.applyQuaternion(b.Head.quaternion).add(b.Head.position)
+   .applyQuaternion(b.Neck.quaternion).add(b.Neck.position)
+  restUpper.copy(upper.quaternion)
+  restFore.copy(fore.quaternion)
+  armIK(upper,fore,target,s,0,0,pole)
+  armQ.copy(clavicle.quaternion).multiply(upper.quaternion).multiply(fore.quaternion).invert()
+  armQ.multiply(headQ).multiply(palmQ.setFromEuler(palm))
+  // Doblar antes el codo para no rozar la ventanilla de la pickup.
+  const bend=.13*sin(Math.PI*k)
+  hand.quaternion.slerp(armQ,k)
+  upper.quaternion.slerp(restUpper,1-k+bend)
+  fore.quaternion.slerp(restFore,1-k-bend)
+ }
 }

@@ -10,6 +10,7 @@ const {outputFiles}=buildSync({
     export {actorsReady,makePerson,makeCar} from './models.js'
     export {poseFall} from './fallPose.js'
     export {poseSmokingAvatar} from './smokingView.js'
+    export {policeReaction,stand,talk} from './fiestaMotion.js'
     export {fallDirection} from './shared/fall.js'
   `},
   bundle:true,platform:'node',format:'cjs',loader:{'.glb':'dataurl'},write:false
@@ -86,6 +87,38 @@ test('El observador ve la calada en la boca de ambos avatares al caminar o agach
    assert.equal(foreR.children[0].scale.x,1)
   }
   a.smoking.dispose()
+ }
+})
+
+test('Feria · los guardias levantan los codos hacia delante y mantienen las manos en la cabeza al girarse',async()=>{
+ const {makePerson,stand,talk,policeReaction}=await load('alta')
+ for(const red of [false,true]){
+  const actor=makePerson(4),previous={}
+  const from=red?7:3.8,until=red?11.4:7
+  for(let i=0;i<=(until-from)*60;i++){
+   const t=from+i/60
+   const b=stand(actor,t)
+   talk(b,t,1,{smile:0})
+   if(red)b.Head.rotateY(-.39*Math.min(1,(t-7)/1.7))
+   const left=b.L_UpperArm.quaternion.clone()
+   policeReaction(b,t,red)
+   if(!red)assert.ok(b.L_UpperArm.quaternion.angleTo(left)<.001)
+   actor.updateMatrixWorld(true)
+   const position=bone=>bone.getWorldPosition(bone.position.clone())
+   for(const side of red?['L_','R_']:['R_']){
+    const hand=position(b[side+'Hand'])
+    if(previous[side])assert.ok(previous[side].distanceTo(hand)<.06,'Salto de muñeca en '+t)
+    previous[side]=hand
+    if(t<(red?8:4.7)||t>(red?10.3:6.1))continue
+    const elbow=b.Spine2.worldToLocal(position(b[side+'Forearm']))
+    const shoulder=b.Spine2.worldToLocal(position(b[side+'UpperArm']))
+    assert.ok(elbow.z-shoulder.z>.12)
+    const wrist=b.Head.worldToLocal(hand.clone())
+    assert.ok(wrist.y>.09&&wrist.y<.14)
+    if(red)assert.ok(Math.abs(wrist.x)>.1&&wrist.z<.08)
+    else assert.ok(wrist.z>.12&&wrist.x<0)
+   }
+  }
  }
 })
 

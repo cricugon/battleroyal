@@ -4,7 +4,7 @@ import {ground} from './world.js'
 import {makePerson} from './models.js'
 import {makeFiestaActor,holdGuitar,sitFiestaActor} from './fiestaActors.js'
 import {createPickup,createVan,createPatrol,createGear,rideSeats,gearSpots} from './fiestaVehicles.js'
-import {face,frame,narrow,pulse,reach,setAt,shot,stand,talk,turn} from './fiestaMotion.js'
+import {face,frame,narrow,policeReaction,pulse,reach,setAt,shot,stand,talk,turn} from './fiestaMotion.js'
 import {createParty} from './fiestaStage.js'
 
 const {sin,cos,hypot,PI}=Math
@@ -244,19 +244,16 @@ function police(cast,phase,t,voice,wait=false){
  setAt(red,u,groundAt(STOP,u,v)+.02,v,-1.23+.46*lean+.47*move)
  for(const [i,actor] of [guard,red].entries()){
   const speed=i?sin(lean*PI):sin(approaching*PI)
-  const surprise=i?pulse(age,6.64,7.98,10.55,12.1):pulse(age,3.76,4.61,6.38,7.62)
   const stop=i?0:wait?.63:pulse(age,-.3,.51,1.56,2.49)
   const paper=pass&&!i?pulse(t,.3,1.2,2.81,3.64):0
   const b=stand(actor,t,Math.max(speed,sin(move*PI)))
   talk(b,t,i===voice.role?voice.weight:0,{smile:pass?.49:0,
    show:i&&back?pulse(t,.65,1.43,5.14,6.7):!i&&pass?pulse(t,4.13,5.34,7.94,8.95):0,
    open:!wait&&phase==='stop'&&!i?pulse(t,21.03,21.68,24.7,25.9):0})
-  if(i)b.Head.rotateY(-.72*pulse(age,7,8.7,11.1,13.4))
-  for(const s of [-1,1]){
-   if(surprise)reach(b,s,.113*s,.344,.027,surprise)
-   if(s<0&&stop)reach(b,s,-.21,.38,.48,stop)
-   if(s<0&&paper)reach(b,s,-.164,.036,.589,paper)
-  }
+  if(i)b.Head.rotateY(-.39*pulse(age,7,8.7,11.1,13.4))
+  policeReaction(b,age,!!i)
+  if(stop)reach(b,-1,-.21,.38,.48,stop)
+  if(paper)reach(b,-1,-.164,.036,.589,paper)
   if(pass&&!i){
    const receipt=cast.get('ticket',()=>{
     const page=new T.Mesh(new T.PlaneGeometry(.105,.18),new T.MeshStandardMaterial({color:0xfdf6d9,side:T.DoubleSide}))
@@ -279,8 +276,9 @@ function police(cast,phase,t,voice,wait=false){
  if(pass&&t<4.1)return shot(STOP,.956,1.52,-.22,1.32,1.31,.53)
  if(pass)return shot(STOP,-1.05,2.12,4.71+p,2.13,1.14,.91)
  if(t<2.8)return shot(STOP,.16+.49*step(t,0,2.8),1.56,1.11,2.54,1.34,3.65)
- if(t<7)return shot(STOP,.93,1.58,-.16-.17*p,x,1.36,z)
- if(t<11.38)return shot(STOP,1.15+.18*(u-2.17),1.74,v+.68+.31*p,u,1.54,v)
+ if(t<7)return shot(STOP,.99,1.58,z+.98-.21*step(t,3.8,6.9)+.45*p,x-.12*p,1.39,z)
+ // En vertical abrir el plano sin retroceder hasta el primer guardia.
+ if(t<11.38)return shot(STOP,1.15+.18*(u-2.17)-.1*p,1.74,Math.min(.22,v+.68+.76*p),u,1.54,v)
  if(t<14)return shot(STOP,3.75,2.33,-3.41,0,1.61,-1.04)
  if(t<21){
   const k=step(t,14,21)

@@ -7,6 +7,7 @@ import {makePerson} from './models.js'
 import {detailed} from './quality.js'
 import {poseSmokingAvatar} from './smokingView.js'
 import {holdGuitar} from './fiestaActors.js'
+import {armIK} from './online/avatarArms.js'
 import {face,frame,lips,narrow,pulse,reach,setAt,shot,stand,talk} from './fiestaMotion.js'
 
 const {sin,cos,PI}=Math
@@ -99,11 +100,10 @@ function scenery(group){
  place(group,join(),bulbMaterial)
  const sign=place(group,new T.PlaneGeometry(4.5,1.79),new T.MeshBasicMaterial({map:backdrop()}))
  sign.position.set(0,1.902,-1.09)
- // Los vasos y micrófonos se mueven en el espacio del pecho. La boca
- // real del personaje gobierna la mano y el extremo del micrófono.
- rod(dark,0,0,0,0,-.113,.158,.018,12)
- rod(0xe74a46,0,-.018,.024,0,-.028,.038,.021)
- part(new T.SphereGeometry(.038,12,9),steel,0,0,0)
+ // El mango cruza la palma derecha. La rejilla queda por encima del pulgar.
+ rod(dark,.034,-.077,-.079,.034,-.106,.13,.018,12)
+ rod(0xe74a46,.034,-.099,.082,.034,-.101,.098,.021)
+ part(new T.SphereGeometry(.038,12,9),steel,.034,-.106,.13)
  const mic=join()
  part(new T.CylinderGeometry(.039,.03,.118,12),0xec9928,0,0,0)
  rod(0xffe6af,0,.043,0,0,.058,0,.039,12)
@@ -130,9 +130,36 @@ function scenery(group){
   for(const m of materials){m.map?.dispose();m.dispose()}
   rain.material.dispose();rain.geometry.dispose();rain.dispose()
  }
- return {prop:(b,sing)=>place(b.Spine2,sing?mic:cup),flutter,dispose}
+ function prop(body,sing){
+  const b=body.userData.joints
+  if(!sing)return place(b.Spine2,cup)
+  // Solo el alguacil comparte malla con actores fuera de esta escena.
+  const mesh=body.children[0]
+  if(body.name==='alguacil')geometries.add(mesh.geometry=mesh.geometry.clone())
+  graspMic(mesh,b.R_Hand)
+  return place(b.R_Hand,mic)
+ }
+ return {prop,flutter,dispose}
 }
 
+// Este esqueleto no tiene falanges. Cerrar los cuatro dedos alrededor
+// del mango una sola vez en las coordenadas locales de la palma.
+function graspMic(mesh,hand){
+ const {bones,boneInverses}=mesh.skeleton,index=bones.indexOf(hand)
+ const local=boneInverses[index],bind=local.clone().invert()
+ const {position,normal,skinIndex}=mesh.geometry.attributes,p=new T.Vector3()
+ for(let i=0;i<position.count;i++){
+  if(skinIndex.getX(i)!==index)continue
+  p.fromBufferAttribute(position,i).applyMatrix4(local)
+  const y=-.088-.14*p.z,a=(y-p.y)/.036
+  if(a<=0)continue
+  const r=Math.max(.017,.034-p.x+.019*step(a,0,2))
+  p.set(.034-r*cos(a),y-r*sin(a),p.z).applyMatrix4(bind)
+  position.setXYZ(i,p.x,p.y,p.z)
+  p.fromBufferAttribute(normal,i)
+  normal.setXYZ(i,p.x*cos(a)-p.y*sin(a),p.y*cos(a)+p.x*sin(a),p.z)
+ }
+}
 const lip=new T.Vector3()
 // El trío tiene mallas de vestuario propias. Separar los dos bordes
 // del labio en esas mallas conserva la dentadura y las comisuras del rig.
@@ -165,6 +192,21 @@ function drink(body,t,cup){
  const p=cup.position
  reach(b,-1,p.x-.024,p.y,p.z)
 }
+const wrist=new T.Vector3(),grip=new T.Quaternion(),tilt=new T.Euler()
+function singIntoMic(b,t,i,phase,finish){
+ // Bajar el micro al respirar entre frases y al despedirse. La mano
+ // izquierda queda libre para marcar el compás y saludar al público.
+ const sway=sin(phase*.5+i),beat=cos(phase+i*.69)
+ const breath=pulse((t+i*2.7)%7.55,.18,.69,1.08,1.56)
+ const down=.44*breath*(1-finish)+finish
+ wrist.set(-.112+.018*sway-.113*down,.135+.014*beat-.335*down,.267+.018*sway+.059*sin(PI*down))
+ armIK(b.R_UpperArm,b.R_Forearm,wrist,-1,0,0)
+ // La muñeca gira en el espacio del pecho, sin deslizar el micro
+ // entre los dedos al doblarse el codo.
+ tilt.set(-2.51+.067*beat+1.14*down,0,-.49+.12*sway-.05*down,'ZXY')
+ grip.copy(b.R_Clavicle.quaternion).multiply(b.R_UpperArm.quaternion).multiply(b.R_Forearm.quaternion).invert()
+ b.R_Hand.quaternion.setFromEuler(tilt).premultiply(grip)
+}
 function dance(body,t,i,action,prop,finish=0,mouth){
  const phase=rhythm(t)+.23*sin(i*1.82)
  const k=sin(phase),rock=sin(.5*phase+i*1.82),beat=.5+.5*cos(2*phase)
@@ -194,18 +236,23 @@ function dance(body,t,i,action,prop,finish=0,mouth){
   b[side+'Thigh'].rotateX(-knee)
   b[side+'Calf'].rotateX(knee*1.86)
   b[side+'Foot'].rotateX(-knee*.86)
+  if(sing&&s<0)continue
   if(action==='clap'){
    // Las palmas se encuentran junto a una mejilla y se vuelven a abrir.
    const spread=.022+.187*(1-beat)
    reach(b,s,.088*rock+s*spread,.09+.07*rock,.398)
    b[side+'Hand'].rotateX(-.71)
-  }else if(high||sing){
+  }else if(sing){
+   const raise=.5+.5*sin(.33*phase+2*i)
+   reach(b,s,.32+.11*rock,.025+.39*raise+.05*k,.42-.088*raise)
+   b.L_Hand.rotateY(.37*rock)
+   if(finish)reach(b,s,.37+.12*sin(t*7+i),.64,.188,finish)
+  }else if(high){
    const f=.53+.41*sin(phase*.5+s+i)
    b[side+'UpperArm'].rotateZ(s*(.55+f))
    b[side+'UpperArm'].rotateX(-.61-.67*f)
    b[side+'Forearm'].rotateX(-1.35+.44*k*s)
    b[side+'Hand'].rotateZ(.41*sin(phase*2))
-   if(finish&&s>0)reach(b,s,.37+.12*sin(t*7+i),.64,.188,finish)
   }else{
    b[side+'UpperArm'].rotateZ(s*(.29+.17*rock))
    b[side+'UpperArm'].rotateX(-.25+.41*k*s)
@@ -215,14 +262,7 @@ function dance(body,t,i,action,prop,finish=0,mouth){
  if(guitar)holdGuitar(body,2*phase/15.8,t<lastNote)
  if(action==='cup')drink(body,t+i,prop)
  if(action==='smoke')poseSmokingAvatar(prop,1000*((t-.58)%7.2),3)
- if(sing){
-  lips(b,prop.position)
-  prop.position.z+=.079+.09*finish
-  prop.position.y-=.025+.021*beat*(1-finish)+.33*finish
-  prop.rotation.z=-.42
-  const p=prop.position
-  reach(b,-1,p.x-.052,p.y-.093,p.z+.108)
- }
+ if(sing)singIntoMic(b,t,i,phase,finish)
 }
 
 function shots(t,mayor){
@@ -291,7 +331,7 @@ export function createParty(cast){
   const mouth=action==='guitar'||body.name==='violet'||body.name==='slim'?singingMouth(body):null
   const prop=action==='smoke'?{body,posture:0,chest:b.Spine2,armL:b.L_UpperArm,armR:b.R_UpperArm,
    foreL:b.L_Forearm,foreR:b.R_Forearm,target:{smoke:{kind:'cigarette',started:0}}}:
-   action==='cup'||action==='mic'?stage.prop(b,action==='mic'):null
+   action==='cup'||action==='mic'?stage.prop(body,action==='mic'):null
   setAt(body,x,y,z,yaw)
   people.push({body,action,x,yaw,prop,mouth})
  }
