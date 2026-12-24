@@ -2,22 +2,32 @@ import {ITEMS} from '../shared/catalog.js'
 import {WEAPONS,TIERS,SKINS,getSkin} from '../shared/skins.js'
 import {skinLevel} from '../shared/levels.js'
 import {skinIcon} from './skinIcon.js'
-import {gunSpec} from '../shared/store.js'
+import {OFFERS,gunSpec} from '../shared/store.js'
+import {coinIcon} from './coinIcon.js'
 
 const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
 const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2')
 const check=icon('m4 12 5 5L20 6')
 const down=icon('m6 9 6 6 6-6')
+const pin=icon('M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 1 0 6 0Z')
+const shop='Súper M · Calle Huertas, 16',locationHint='Punto 22 del mapa'
+const symbols={
+ mag:icon('M5 3h12l-.4 3H6Zm1 3c0 5 1 10 5 14l9-4c-3-3-4-7-4-10M9 8l2 7m2-7 2 6M9 21l12-5'),
+ scope:icon('M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 1v7m0 8v7M1 12h7m8 0h7M12 11v2')
+}
 const base={name:'De serie',color:'#b8c8d6'}
 const nameOf=skin=>skin?.name||'Original'
 const rarity=skin=>skin?TIERS[skin.tier]:base
 
-export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgrades},equipped,skinId){
+export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgrades=[],disabledUpgrades=[]},equipped,skinId){
  const owned=new Set(ids)
  const prize=owned.has(skinId)?getSkin(skinId):null
  const copies=skin=>skin&&owned.has(skin.id)?skinCounts[skin.id]||1:0
  const one=q=>dialog.querySelector(q)
  const stage=one('.skinStage'),tools=one('.skinTools'),grid=one('.skinGrid')
+ const mods=one('.weaponMods'),scroll=one('.avScroll'),hint=one('.skinHint span')
+ const skinHint=hint.textContent,disabled=new Set(disabledUpgrades)
+ const active=id=>storeUpgrades.includes(id)&&!disabled.has(id)
  stage.innerHTML=`
   <div class="skinWeapons">
    <button type="button" aria-label="Arma anterior" data-cycle="-1">${icon('m15 6-6 6 6 6')}</button>
@@ -39,6 +49,38 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgr
  const weapon=stage.querySelector('select'),filter=tools.querySelector('select')
  // Start on a weapon with something to try, including a newly earned skin.
  weapon.value=prize?.weapon??getSkin(ids.at(-1))?.weapon??WEAPONS[0]
+
+ function accessories(){
+  const cards=OFFERS.filter(o=>o.weapon===weapon.value).map(o=>{
+   const owned=storeUpgrades.includes(o.id),on=active(o.id)
+   const title=o.name.split(' · ')[0]
+   const status=!owned?'Bloqueado':on?'En uso':'Desbloqueado'
+   return `<article class="modCard${on?' modOn':''}">
+    <div class="modIcon">${symbols[o.upgrade]}</div>
+    <div class="modInfo"><small>${!owned?lock:check}${status}</small>
+     <strong>${title}</strong><span>${o.info}</span></div>
+    ${owned?`<button type="button" data-mod="${o.id}" aria-label="${title}" aria-pressed="${on}">${on?'Quitar':'Equipar'}</button>`
+      :`<span class="modPrice">${coinIcon}${o.price} <span>monedas</span></span>`}
+   </article>`
+  })
+  mods.innerHTML=cards.join('')+`<div class="modShop">${pin}
+   <div><strong>${shop}</strong><span>${locationHint}. Pídele mejoras al tendero.</span></div></div>`
+ }
+ function summary(){
+  const gun=gunSpec(weapon.value,storeUpgrades.filter(active))
+  one('.skinMods').innerHTML=`<span class="${active(gunKey('mag'))?'modOn':''}">Cargador <b>${gun.mag}</b></span>
+   <span class="${active(gunKey('scope'))?'modOn':''}">Mira <b>${String(gun.zoom).replace('.',',')}×</b></span>`
+ }
+ const gunKey=type=>weapon.value+'-'+type
+ function switchMode(mode){
+  const editing=mode==='mods'
+  mods.hidden=!editing
+  grid.hidden=tools.hidden=editing
+  for(const btn of dialog.querySelectorAll('[data-weapons]'))btn.setAttribute('aria-pressed',String(btn.dataset.weapons===mode))
+  if(editing)hint.innerHTML=`<span class="modTip">Puedes volver a equiparlos gratis.</span><span class="modAddress">${shop} · ${locationHint}</span>`
+  else hint.textContent=skinHint
+  list()
+ }
 
  function card(skin){
   const {name,color}=rarity(skin)
@@ -67,16 +109,20 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgr
   const state=skin===current?check+'Equipada':count
    ?`<button type="button" class="skinWear" data-wear="${skin.id}">Equipar</button>`
    :lock+(level?'Nivel '+level+' o caja':'Solo en cajas')
-  const baseGun=ITEMS[weapon.value],gun=gunSpec(weapon.value,storeUpgrades)
-  const upgrades=[gun.mag>baseGun.mag&&'Cargador de '+gun.mag,
-   gun.zoom>baseGun.zoom&&'Mira '+String(gun.zoom).replace('.',',')+'×'].filter(Boolean)
   one('.skinCaption').innerHTML=`
    <span class="skinTier">${name}</span>
    <strong>${nameOf(skin)}</strong>
    <span class="skinState">${state}${count>1?' · '+count+' copias':''}</span>
-   ${upgrades.length?'<small class="skinMods">Súper M · '+upgrades.join(' · ')+'</small>':''}`
+   <small class="skinMods"></small>`
+  summary()
  }
  function list(inspect){
+  scroll.scrollTop=0
+  if(!mods.hidden){
+   accessories()
+   preview(getSkin(equipped[weapon.value]))
+   return
+  }
   const skins=SKINS.filter(s=>s.weapon===weapon.value)
   const mine=skins.filter(s=>owned.has(s.id)).reverse()
   // Keep the latest shop prize at the top even when it was a repeat.
@@ -86,7 +132,6 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgr
     :filter.value==='duplicates'?mine.filter(s=>copies(s)>1)
     :filter.value==='owned'?[null,...mine]:skins.filter(s=>s.tier===+filter.value)
   grid.innerHTML=options.map(card).join('')||'<p class="skinEmpty" role="status">No tienes skins repetidas de esta arma.</p>'
-  grid.parentElement.scrollTop=0
   preview(inspect||getSkin(equipped[weapon.value]))
   const first=grid.querySelector('.inspected')||grid.querySelector('button')
   if(first)first.tabIndex=0
@@ -108,6 +153,20 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgr
  }
  list(prize)
  function choose(btn){
+  if(btn.dataset.weapons)return switchMode(btn.dataset.weapons)
+  if(btn.dataset.mod){
+   const id=btn.dataset.mod
+   if(!storeUpgrades.includes(id))return
+   if(disabled.has(id))disabled.delete(id)
+   else disabled.add(id)
+   const on=active(id),card=btn.closest('.modCard')
+   card.classList.toggle('modOn',on)
+   card.querySelector('small').innerHTML=check+(on?'En uso':'Desbloqueado')
+   btn.setAttribute('aria-pressed',String(on))
+   btn.textContent=on?'Quitar':'Equipar'
+   summary()
+   return
+  }
   if(btn.dataset.cycle){
    weapon.selectedIndex=(weapon.selectedIndex+WEAPONS.length+Number(btn.dataset.cycle))%WEAPONS.length
    list()
@@ -120,5 +179,9 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgr
   preview(skin)
   if(btn.dataset.wear)grid.querySelector('.inspected')?.focus()
  }
- return {choose}
+ return {choose,get disabledUpgrades(){
+  // Guardar una skin no debe cambiar la selección hecha en otro dispositivo.
+  if(disabled.size===disabledUpgrades.length&&disabledUpgrades.every(id=>disabled.has(id)))return
+  return [...disabled]
+ }}
 }

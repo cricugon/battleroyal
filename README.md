@@ -76,7 +76,7 @@ Cada ascenso del 2 al 100 da una skin de arma. Empiezas con acabados comunes y l
 
 En la portada, pulsa **Avatar y armas** bajo tu nombre o al iniciar sesión. Al registrarte, pulsa **Crear cuenta y personalizar avatar**.
 
-El vestuario permite combinar dos modelos, 12 peinados, 8 colores de pelo y 8 tonos de piel. En **Ropa** tienes 8 trajes iniciales y otros 8 que desbloqueas al subir de nivel, desde Leñador en el 8 hasta Centenario en el 100. En **Accesorios** puedes elegir entre 7 modelos de gafas y 5 complementos para la cabeza, o quitártelos. Puedes probar las prendas bloqueadas y guardarlas al alcanzar el nivel indicado. Arrastra el personaje para girarlo y pulsa **Cara** o **Cuerpo** para cambiar la vista.
+El vestuario permite combinar dos modelos, 12 peinados, 8 colores de pelo y 8 tonos de piel. En **Ropa** tienes 8 trajes iniciales y otros 8 que desbloqueas al subir de nivel, desde Leñador en el 8 hasta Centenario en el 100. En **Gafas y gorros** puedes elegir entre 7 modelos de gafas y 5 complementos para la cabeza, o quitártelos. Puedes probar las prendas bloqueadas y guardarlas al alcanzar el nivel indicado. Arrastra el personaje para girarlo y pulsa **Cara** o **Cuerpo** para cambiar la vista.
 
 **Guardar avatar** asocia el aspecto a tu cuenta en MongoDB. Puedes cambiar de dispositivo sin perderlo. Si cierras con la X, se descartan los cambios. Las cuentas que aún no han guardado su avatar conservan su personaje original. La ropa es estética y el brazalete sigue indicando el equipo.
 
@@ -311,7 +311,9 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca **Ha
 
 El servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Solo puedes vender unidades de la mochila, incluidas las recogidas por el pueblo. No se cuentan las balas del cargador ni el blindaje que llevas puesto. Activa los exclusivos desde el inventario con **Usar**. El kit deja la salud en 100 y el blindaje en 80. La inmunidad dura cinco segundos incluso si disparas. Ninguno de los dos aparece como botín. Los consumibles se pierden al morir o abandonar la partida.
 
-Cada una de las seis armas tiene su propio cargador y su propia mira. Las mejoras se equipan automáticamente en los tres modos y las puedes consultar en **Perfil de jugador → Avatar y armas**. El cargador admite más balas al recargar. No añade munición por sí solo. En **Individual** se puede entrar y consultar las mejoras y, con cuenta y conexión, comprarlas. Las reservas ilimitadas de ese modo quedan fuera de la compraventa.
+Cada una de las seis armas tiene su propio cargador y su propia mira. Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, elige el arma y pulsa **Equipar** o **Quitar**. Verás cómo cambian la capacidad y el aumento, y cuánto cuestan los accesorios bloqueados. Pulsa **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis.
+
+El cargador admite más balas al recargar. No añade munición por sí solo. En **Individual** se puede entrar y consultar las mejoras y, con cuenta y conexión, comprarlas. Las reservas ilimitadas de ese modo quedan fuera de la compraventa.
 
 ## Duelo por equipos
 

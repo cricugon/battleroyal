@@ -162,6 +162,12 @@ test('Desde una skin se accede al tipo de arma en un paso y se sale por el filtr
  assert.equal(active(),filter)
  press('down')
  assert.equal(active(),skin)
+ const mods=add('button','mods',false,230,10)
+ const find=root.querySelector
+ root.querySelector=q=>q==='[data-weapons=mods][aria-pressed=true]'?mods:find(q)
+ weapon.focus()
+ press('down')
+ assert.equal(active(),mods)
 })
 
 test('En las filas del historial los botones de página no cambian de modo ni desbordan la última página',t=>{

@@ -8,7 +8,7 @@ import {setupAuth} from '../server/auth.js'
 import {purchaseBox} from '../server/rewards.js'
 import {setupStore} from '../server/store.js'
 import {ITEMS} from '../shared/catalog.js'
-import {OFFERS,gunSpec,tradeError} from '../shared/store.js'
+import {OFFERS,activeUpgrades,gunSpec,tradeError} from '../shared/store.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
@@ -43,6 +43,24 @@ test('Súper M ofrece dos accesorios para cada arma y no modifica las armas de o
   assert.equal(improved.damage,base.damage)
  }
  assert.equal(gunSpec('knife',['rifle-mag']),ITEMS.knife)
+})
+
+test('Las cuentas anteriores mantienen las mejoras activas y solo se quitan las elegidas de cada arma',()=>{
+ const all=OFFERS.filter(o=>o.upgrade).map(o=>o.id)
+ assert.deepEqual(activeUpgrades({}),[])
+ assert.deepEqual(activeUpgrades({storeUpgrades:all}),all)
+ assert.deepEqual(activeUpgrades({storeUpgrades:all,disabledUpgrades:all}),[])
+ for(const item of OFFERS.filter(o=>o.upgrade)){
+  const {id,weapon,upgrade}=item
+  const user={storeUpgrades:[...all],disabledUpgrades:[id],coins:100}
+  const selected=activeUpgrades(user)
+  assert.deepEqual(selected,all.filter(other=>other!==id))
+  assert.deepEqual(user.storeUpgrades,all)
+  assert.ok(tradeError(user,item))
+  const base=ITEMS[weapon],spec=gunSpec(weapon,selected)
+  assert.equal(spec.mag===base.mag,upgrade==='mag')
+  assert.equal(spec.zoom===base.zoom,upgrade==='scope')
+ }
 })
 
 test('Súper M cobra una moneda por lote normal y recompra dos por una, solo de la mochila',()=>{

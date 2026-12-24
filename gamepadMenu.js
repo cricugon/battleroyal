@@ -41,6 +41,8 @@ function focus(el){
 
 function tabContent(root){
  if(root.id==='market')return root.querySelector('[data-offer][aria-pressed=true]')
+ const mods=root.querySelector('.weaponPane:not([hidden]) .weaponMods:not([hidden])')
+ if(mods)return mods.querySelector('[data-mod]')||root.querySelector('[data-weapons=mods]')
  // Entrar directamente en el grupo activo, incluso si hay decenas de diseños.
  const field=root.querySelector('.avScroll section:not([hidden]) [data-field]')
  return field?.querySelector('[aria-pressed=true]')||field?.querySelector('button:enabled')
@@ -163,7 +165,10 @@ function move(root,items,el,horizontal,step){
  }
  if(!best){
   // Cuando no hay nada que equipar, el selector es la única fila de la vista del arma.
-  if(!horizontal&&el.closest('.skinWeapons'))focus(root.querySelector(step<0?'nav [aria-pressed=true]':'.skinTools select'))
+  if(!horizontal&&el.closest('.skinWeapons')){
+   focus(step<0?root.querySelector('nav [aria-pressed=true]'):
+    root.querySelector('[data-weapons=mods][aria-pressed=true]')||root.querySelector('.skinTools select'))
+  }
   return
  }
  column.set(root,{item:best.item,x:horizontal?best.x:x})

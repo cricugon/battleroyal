@@ -21,7 +21,7 @@ import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
 import {insideStore,storePoint} from '../shared/superM.js'
-import {gunSpec} from '../shared/store.js'
+import {activeUpgrades,gunSpec} from '../shared/store.js'
 
 const round=n=>Math.round(n*100)/100
 const abandonedCarMs=120000
@@ -131,6 +131,23 @@ export class Match{
   p.avatarCode=code
   this.rosterVersion++
  }
+ setUpgrades(p,storeUpgrades=[],disabledUpgrades=[]){
+  // Un pedido puede tener reservados huecos o balas de la mochila.
+  if(p.trading){p.pendingDisabled=disabledUpgrades;return}
+  p.storeUpgrades=storeUpgrades
+  p.activeUpgrades=activeUpgrades({storeUpgrades,disabledUpgrades})
+  for(const w of p.weapons??[]){
+   if(!w)continue
+   const gun=gunSpec(w.id,p.activeUpgrades)
+   if(!gun?.ammo||w.mag<=gun.mag)continue
+   // Al quitar el cargador se conservan incluso las balas que ya no caben.
+   const count=w.mag-gun.mag
+   w.mag=gun.mag
+   const {amount}=pickupPlan(p,{item:gun.ammo,count})
+   if(amount)p.bag[gun.ammo]=(p.bag[gun.ammo]||0)+amount
+   if(count>amount)this.addLoot(this.dropPoint(p),gun.ammo,count-amount)
+  }
+ }
  addLoot(q,item,count=1,mag=0,base=false){
   if(!count)return
   if(this.carAt(q.x,q.z)){
@@ -239,7 +256,7 @@ export class Match{
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
    prev.level=user.level??1
-   if(!prev.trading)prev.storeUpgrades=user.storeUpgrades??[]
+   this.setUpgrades(prev,user.storeUpgrades,user.disabledUpgrades)
    if(user.housingReservation)prev.housingReserved=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
@@ -260,7 +277,8 @@ export class Match{
    return prev
   }
   const p={id:user.id,name:user.name,level:user.level??1,kills:0,deaths:0,life:0,connected:true,
-   device,joinedAt:this.now,storeUpgrades:user.storeUpgrades??[],memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
+   device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
+  this.setUpgrades(p,user.storeUpgrades,user.disabledUpgrades)
   this.setAvatar(p,user.avatar,user.equippedSkins)
   if(!team&&user.housingReservation)p.housingReserved=true
   if(team){
@@ -404,7 +422,7 @@ export class Match{
   if(gun){
    // El lugar de la recogida ya es alcanzable, incluso en puentes y tejados.
    if(replaced)this.addLoot(l,replaced.id,1,replaced.mag)
-   p.weapons[slot]={id:l.item,mag:Math.min(l.mag,gunSpec(l.item,p.storeUpgrades).mag??0)}
+   p.weapons[slot]={id:l.item,mag:Math.min(l.mag,gunSpec(l.item,p.activeUpgrades).mag??0)}
    this.equip(p,slot)
   }else p.bag[l.item]=(p.bag[l.item]||0)+amount
   this.activity?.gear(p)
@@ -517,7 +535,7 @@ export class Match{
     break
    }
    case 'reload':{
-    const w=p.weapons[p.slot],a=gunSpec(w?.id,p.storeUpgrades)
+    const w=p.weapons[p.slot],a=gunSpec(w?.id,p.activeUpgrades)
     if(!a?.ammo||p.holstered||w.mag>=a.mag||p.reloadAt)return
     if(p.bot)p.bag[a.ammo]=a.mag
     if(!p.bag[a.ammo])return this.notice(p,'Sin munición de reserva')
@@ -530,12 +548,14 @@ export class Match{
     }
   }
  }
+ dropPoint(p,angle=p.yaw){
+  // Dentro de la tienda no se puede recoger. Dejar el botín en la acera.
+  const origin=insideStore(p)?storePoint(1.45,1.8):p
+  return p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(origin,.84,angle)
+ }
  spill(p){
   let angle=p.yaw
-  // En la tienda no se puede recoger. Si abandonan la partida dentro,
-  // dejar las pertenencias en la acera, a un lado de la puerta.
-  const origin=insideStore(p)?storePoint(1.45,1.8):p
-  const next=()=>p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(origin,.84,angle+=2.4)
+  const next=()=>this.dropPoint(p,angle+=2.4)
   for(const w of p.weapons)if(w)this.addLoot(next(),w.id,1,w.mag)
   for(const [id,n] of Object.entries(p.bag))if(ITEMS[id].type!=='special')this.addLoot(next(),id,n)
   const protection=reinforced(p)?'plate':'vest'
@@ -737,7 +757,7 @@ export class Match{
    if(p.reloadAt&&now>=p.reloadAt){
     const w=p.weapons[p.slot]
     if(w){
-     const g=gunSpec(w.id,p.storeUpgrades),n=Math.max(0,Math.min(p.bag[g.ammo]||0,g.mag-w.mag))
+     const g=gunSpec(w.id,p.activeUpgrades),n=Math.max(0,Math.min(p.bag[g.ammo]||0,g.mag-w.mag))
      if(n){w.mag+=n;this.consume(p,g.ammo,n);this.activity?.gear(p)}
     }
     p.reloadAt=0
@@ -809,7 +829,7 @@ export class Match{
   const hiddenNames=this.hiddenNames(p)
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
-   ...(p.storeUpgrades?.length&&{storeUpgrades:p.storeUpgrades}),
+   ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),
    ...(p.immunityUntil>this.now&&{immunity:true}),
    ...(this.counter?.owner&&insideStore(p)&&{storeBusy:true}),
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),

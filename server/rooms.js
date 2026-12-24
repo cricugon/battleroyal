@@ -211,13 +211,16 @@ export function createRooms(record,save,award,publicRewards){
   }))
   for(const [myId,s] of queue)s.emit('duel:queue',{players,adminId:players[0].id,myId})
  }
- function updateAvatar(id,avatar,equippedSkins){
+ function updateAvatar(id,avatar,equippedSkins,disabledUpgrades){
   const data=clients.get(id)?.data
   if(!data)return
   data.user.avatar=avatar
   data.user.equippedSkins=equippedSkins
-  if(data.room)data.room.match.setAvatar(data.player,avatar,equippedSkins)
-  else if(queue.has(id))updateQueue()
+  if(disabledUpgrades)data.user.disabledUpgrades=disabledUpgrades
+  if(data.room){
+   data.room.match.setAvatar(data.player,avatar,equippedSkins)
+   if(disabledUpgrades)data.room.match.setUpgrades(data.player,data.player.storeUpgrades,disabledUpgrades)
+  }else if(queue.has(id))updateQueue()
  }
  function start(socket){
   if(queue.values().next().value!==socket||queue.size<2)return

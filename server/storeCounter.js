@@ -44,6 +44,13 @@ export class StoreCounter{
    return {coins:reward.coins,day:p.dailyStreak,reward}
   },result=>{
    p.trading=false
+   // Un guardado desde otra pestaña pudo llegar mientras se procesaba el pedido.
+   if(p.pendingDisabled){
+    if(result)result.disabledUpgrades=p.pendingDisabled
+    else this.match.setUpgrades(p,p.storeUpgrades,p.pendingDisabled)
+    delete p.pendingDisabled
+   }
+   if(result)this.match.setUpgrades(p,result.storeUpgrades,result.disabledUpgrades)
    if(p.spillAfterTrade){
     delete p.spillAfterTrade
     this.match.spill(p)
@@ -52,7 +59,6 @@ export class StoreCounter{
     this.close(p)
     return reject('No se pudo confirmar la operación. Revisa tu saldo.')
    }
-   p.storeUpgrades=result.storeUpgrades
    if(this.owner!==p)return reject('El mostrador se ha cerrado.')
    this.until=this.match.now+90000
    reply({...result,bag:{...p.bag},weight:load(p)})

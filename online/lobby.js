@@ -136,8 +136,8 @@ el('shopBtn').onclick=()=>{
 el('editAvatar').onclick=()=>wardrobe()
 function wardrobe(skinId){
  if(!current||pending)return
- openWardrobe(current,async (avatar,equippedSkins)=>{
-  const {user}=await request('avatar',{avatar,equippedSkins})
+ openWardrobe(current,async (avatar,equippedSkins,disabledUpgrades)=>{
+  const {user}=await request('avatar',{avatar,equippedSkins,disabledUpgrades})
   profile(user)
   const label=el('currentOutfit')
   label.textContent='Cambios guardados'

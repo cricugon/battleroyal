@@ -33,6 +33,12 @@ for(const [weapon,mag,zoom,magPrice,scopePrice] of [
  const scoped={...gun,zoom,info:gun.info.replace(/Mira \d+×/,'Mira '+magnification(zoom))}
  variants.set(weapon,{magazine,scope,options:[gun,{...gun,mag},scoped,{...scoped,mag}]})
 }
+// Las compras anteriores siguen equipadas hasta que se quiten expresamente.
+export function activeUpgrades(user){
+ const owned=user?.storeUpgrades??[],disabled=user?.disabledUpgrades
+ return disabled?.length?owned.filter(id=>!disabled.includes(id)):owned
+}
+
 export function gunSpec(id,upgrades){
  const v=variants.get(id)
  if(!v||!upgrades?.length)return ITEMS[id]

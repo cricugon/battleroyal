@@ -6,8 +6,10 @@ import { ObjectId } from 'mongodb'
 import { isAvatar } from '../shared/avatar.js'
 import { avatarLevel, levelForXp, xpForLevel } from '../shared/levels.js'
 import { validLoadout } from '../shared/skins.js'
+import { OFFERS } from '../shared/store.js'
 import { purchaseBox } from './rewards.js'
 
+const accessoryIds = new Set(OFFERS.filter(offer => offer.upgrade).map(offer => offer.id))
 const derive = promisify(scrypt)
 export const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }
 const placeholder = { salt: randomBytes(16).toString('hex'), key: randomBytes(32).toString('hex') }
@@ -29,18 +31,19 @@ function cookieOptions(req) {
 }
 
 const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1, xp: 1,
-  storeUpgrades: 1, storeVersion: 1,
+  storeUpgrades: 1, disabledUpgrades: 1, storeVersion: 1,
   'housingReservation.at': 1, 'housingReservation.flat': 1, 'housingReservation.mode': 1 }
 const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1 }
 function profile(account) {
   if (!account) return null
   const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins, skinCounts, coins, shopVersion } = account
-  const { storeUpgrades, storeVersion } = account
+  const { storeUpgrades, disabledUpgrades, storeVersion } = account
   const xp = account.xp ?? 0
   const { flat, at, mode } = account.housingReservation ?? {}
   return { id: _id.toHexString(), name, kills, deaths, xp, level: levelForXp(xp), ...(isAvatar(avatar) && { avatar }),
     ...(flat && { housingReservation: { flat, at, mode } }),
-    ...(storeUpgrades?.length && { storeUpgrades }), ...(storeVersion != null && { storeVersion }),
+    ...(storeUpgrades?.length && { storeUpgrades }), ...(disabledUpgrades?.length && { disabledUpgrades }),
+    ...(storeVersion != null && { storeVersion }),
     ...(ownedSkins?.length && { ownedSkins }), ...(equippedSkins && { equippedSkins }),
     ...(skinCounts && { skinCounts }), ...(coins != null && { coins }), ...(shopVersion && { shopVersion }) }
 }
@@ -210,17 +213,25 @@ export async function setupAuth(app, db, playingSession = () => false) {
     // Older clients send the avatar alone. They must not reset a loadout.
     const combined = Object.hasOwn(req.body ?? {}, 'equippedSkins')
     const skinsOnly = combined && !Object.hasOwn(req.body, 'avatar')
+    const changesUpgrades = combined && Object.hasOwn(req.body, 'disabledUpgrades')
     const avatar = combined ? req.body.avatar : req.body
     if (!skinsOnly && !isAvatar(avatar)) return res.status(400).json({ error: 'Avatar inválido.' })
-    if (combined && (Object.keys(req.body).length !== (skinsOnly ? 1 : 2) || !validLoadout(req.body.equippedSkins))) {
+    const expectedKeys = (skinsOnly ? 1 : 2) + Number(changesUpgrades)
+    if (combined && (Object.keys(req.body).length !== expectedKeys || !validLoadout(req.body.equippedSkins))) {
       return res.status(400).json({ error: 'El acabado no corresponde al arma.' })
+    }
+    if (changesUpgrades) {
+      const ids = req.body.disabledUpgrades
+      if (!Array.isArray(ids) || ids.length > accessoryIds.size || ids.some(id => !accessoryIds.has(id)) || new Set(ids).size !== ids.length) {
+        return res.status(400).json({ error: 'Selección de accesorios no válida.' })
+      }
     }
     const wait = attempt('avatar:' + session.userId, 30, 60000)
     if (wait) {
       res.set('Retry-After', String(wait))
       return res.status(429).json({ error: 'Espera unos segundos antes de volver a guardar tu avatar.' })
     }
-    // Only the authenticated account's appearance changes, even when another
+    // Only the authenticated account's loadout changes, even when another
     // session is playing and match statistics are being updated concurrently.
     const fields = skinsOnly ? {} : { avatar }, filter = { _id: session.userId }
     const required = skinsOnly ? 1 : avatarLevel(avatar)
@@ -230,9 +241,14 @@ export async function setupAuth(app, db, playingSession = () => false) {
       const selected = Object.values(fields.equippedSkins)
       if (selected.length) filter.ownedSkins = { $all: selected }
     }
+    if (changesUpgrades) {
+      fields.disabledUpgrades = req.body.disabledUpgrades
+      if (fields.disabledUpgrades.length) filter.storeUpgrades = { $all: fields.disabledUpgrades }
+    }
     const account = await users.findOneAndUpdate(filter, {
       $set: fields
     }, { projection: profileFields, returnDocument: 'after' })
+    if (!account && filter.storeUpgrades) return res.status(403).json({ error: 'Comprueba tu nivel, tus skins y los accesorios comprados en Súper M.' })
     if (!account && filter.xp) {
       const skins = filter.ownedSkins ? ' y tener las skins elegidas en tu colección' : ''
       return res.status(403).json({ error: 'Necesitas alcanzar el nivel ' + required + skins + '.' })
@@ -240,7 +256,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     if (!account && filter.ownedSkins) return res.status(403).json({ error: 'Solo puedes equipar skins de tu colección.' })
     if (!account) return res.status(401).json({ error: 'Vuelve a iniciar sesión.' })
     const user = profile(account)
-    events.emit('avatar', user.id, user.avatar, user.equippedSkins)
+    events.emit('avatar', user.id, user.avatar, user.equippedSkins, fields.disabledUpgrades)
     res.json({ user })
   })
   router.post('/logout', async (req, res) => {

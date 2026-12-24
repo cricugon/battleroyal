@@ -38,7 +38,7 @@ import {recordSoloMowing,recordSoloForage} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
 import {insideStore} from '../shared/superM.js'
-import {gunSpec} from '../shared/store.js'
+import {activeUpgrades,gunSpec} from '../shared/store.js'
 import {createStoreView} from '../storeView.js'
 import {openMissions} from '../missionHistory.js'
 if(location.protocol==='file:')by('download').href=location.href
@@ -188,10 +188,14 @@ async function game(){
    endMission();clear()
   }
  }
- function applyUpgrades(upgrades=[]){
+ function applyUpgrades(profile){
+  const upgrades=activeUpgrades(profile)
   p.storeUpgrades=upgrades
   gun=gunSpec(weapon.id,upgrades)
-  if(!didRun)for(const w of guns)w.mag=gunSpec(w.id,upgrades).mag??0
+  for(const w of guns){
+   const max=gunSpec(w.id,upgrades).mag??0
+   w.mag=didRun?Math.min(w.mag,max):max
+  }
  }
  // The standalone file has no session. On the game server, use the same
  // account as the lobby without blocking a guest or offline game.
@@ -199,7 +203,7 @@ async function game(){
   fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
    if(account){
-    applyUpgrades(data.user.storeUpgrades)
+    applyUpgrades(data.user)
     activity=createSoloActivity(account)
     if(running)activity.play()
    }
@@ -477,7 +481,7 @@ async function game(){
    const response=await fetch('/api/solo/store',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({userId:account,order}),signal:AbortSignal.timeout(20000)})
    const result=await response.json()
-   if(response.ok)applyUpgrades(result.storeUpgrades)
+   if(response.ok)applyUpgrades(result)
    return result
   }
  })

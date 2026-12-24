@@ -69,7 +69,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(!data||!selected)return
   const o=selected,sell=selling(),price=cost(o,sell),owned=has(o)
   const issue=reason(o)
-  const sub=o.upgrade?'Se aplica a esta arma en todas tus partidas.':
+  const sub=owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
+   o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
    'En la mochila · '+(data.bag?.[o.item]||0)+' uds. · '+kilos.format(ITEMS[o.item].weight*quantity(o,sell))+' kg por lote'
   const note=o.upgrade?'Permanente':sell?'Venta por lote':o.group==='special'?'Exclusivo de Súper M':'Consumible'
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
@@ -103,7 +104,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   info.textContent=solo?'En Individual tienes munición ilimitada. Solo puedes comprar mejoras permanentes.':
    sell?'El tendero paga una moneda por dos lotes. Solo cuenta la reserva de la mochila.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':
-   'Pagas una vez por arma. La mejora queda equipada en tu cuenta, incluso tras reaparecer.'
+   'Pagas una vez por arma. Elige qué llevar en Avatar y armas → Armas → Accesorios.'
   list.append(info)
   let group
   for(const o of items){

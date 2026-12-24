@@ -4,14 +4,14 @@ import {load} from '../shared/catalog.js'
 import {OFFERS,stockError} from '../shared/store.js'
 
 const offers=new Map(OFFERS.map(offer=>[offer.id,offer]))
-const projection={coins:1,storeVersion:1,storeUpgrades:1}
+const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
 function snapshot(account){
  if(!account)throw new Error('Cuenta de jugador no disponible.')
- const {coins=0,storeVersion=0,storeUpgrades=[]}=account
- return {coins,storeVersion,storeUpgrades}
+ const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades}=account
+ return {coins,storeVersion,storeUpgrades,...(disabledUpgrades?.length&&{disabledUpgrades})}
 }
 
 // El importe se calcula siempre con el catálogo del servidor. En las

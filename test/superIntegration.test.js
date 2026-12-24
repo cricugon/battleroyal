@@ -11,7 +11,10 @@ import {storePoint,storeLocal,atCounter} from '../shared/superM.js'
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
 const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:30000}
-const order=(id,version,sell=false)=>({id,sell,version})
+const order=(id,version,sell=false)=>{
+ const offer=OFFERS.find(o=>o.id===id)
+ return {id,sell,version,...(offer?.upgrade&&{quote:offer.price})}
+}
 
 async function setup(t){
  const database='super_live_'+randomUUID().replaceAll('-','')
@@ -30,14 +33,15 @@ async function setup(t){
  const post=(path,body,cookie='')=>fetch(url+'/api/'+path,{
   method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
  })
- async function account(name){
+ async function account(name,ownedSkins=[]){
   const registration=await post('register',{name,password:randomUUID()})
   assert.equal(registration.status,201)
   const cookie=registration.headers.get('set-cookie').split(';')[0]
   const {user:{id}}=await registration.json()
-  await users.updateOne({_id:new ObjectId(id)},{$set:{coins:100}})
+  await users.updateOne({_id:new ObjectId(id)},{$set:{coins:100,ownedSkins}})
   return {
    id,solo:order=>post('solo/store',{userId:id,order},cookie),
+   save:body=>post('avatar',body,cookie),
    profile:async()=>(await (await fetch(url+'/api/me',{headers:{cookie}})).json()).user,
    async join(mode='public'){
     const socket=io(url,{extraHeaders:{Cookie:cookie},auth:{mode},autoConnect:false,
@@ -75,7 +79,7 @@ test('Súper M en Individual solo vende mejoras a la cuenta conectada y las cons
   assert.ok((await (await solo(request)).json()).error)
  }
  const upgrade=OFFERS.find(o=>o.id==='pistol-scope')
- const buy={...order(upgrade.id,0),quote:upgrade.price}
+ const buy=order(upgrade.id,0)
  const expected={coins:100-upgrade.price,storeUpgrades:[upgrade.id],storeVersion:1}
  assert.deepEqual(await (await solo(buy)).json(),expected)
  assert.ok((await (await solo(buy)).json()).error)
@@ -83,6 +87,84 @@ test('Súper M en Individual solo vende mejoras a la cuenta conectada y las cons
  const {welcome}=await join()
  assert.deepEqual(welcome.me.storeUpgrades,expected.storeUpgrades)
  assert.equal((await solo(order('pistol-mag',1))).status,409)
+})
+
+test('El vestuario comprueba las compras y guarda accesorios, avatar y skins sin cobrar de nuevo',integration,async t=>{
+ const {post,account}=await setup(t)
+ const mag='pistol-mag',equippedSkins={pistol:'pistol-clay'}
+ const avatar={body:0,hair:0,hairColor:0,skin:0,outfit:0,glasses:0}
+ const {solo,save,profile}=await account('Julia',[equippedSkins.pistol])
+ const change={avatar,equippedSkins,disabledUpgrades:[mag]}
+ assert.equal((await post('avatar',change)).status,401)
+ assert.equal((await save(change)).status,403)
+ const purchase=await (await solo(order(mag,0))).json()
+ assert.deepEqual(purchase.storeUpgrades,[mag])
+ for(const disabledUpgrades of [null,mag,{},['light'],['desconocido'],[mag,mag],[{id:mag}]]){
+  assert.equal((await save({...change,disabledUpgrades})).status,400)
+ }
+ assert.equal((await save({...change,disabledUpgrades:[mag,'rifle-mag']})).status,403)
+ assert.equal((await save({...change,storeUpgrades:['rifle-mag']})).status,400)
+ assert.equal((await save({...change,equippedSkins:{pistol:'pistol-night'}})).status,403)
+ const original=await profile()
+ assert.equal(original.avatar,undefined)
+ assert.deepEqual(original.disabledUpgrades??[],[])
+ assert.deepEqual(original.storeUpgrades,[mag])
+ const saved=await save(change)
+ assert.equal(saved.status,200)
+ const {user}=await saved.json()
+ assert.deepEqual(user.avatar,avatar)
+ assert.deepEqual(user.equippedSkins,equippedSkins)
+ assert.deepEqual(user.disabledUpgrades,[mag])
+ // Clientes anteriores envían el avatar plano o solo los acabados.
+ const haircut={...avatar,hair:1}
+ assert.equal((await save(haircut)).status,200)
+ assert.equal((await save({equippedSkins})).status,200)
+ assert.deepEqual((await profile()).disabledUpgrades,[mag])
+ assert.equal((await save({equippedSkins,disabledUpgrades:[]})).status,200)
+ const current=await profile()
+ assert.deepEqual(current.avatar,haircut)
+ assert.deepEqual(current.equippedSkins,equippedSkins)
+ assert.deepEqual(current.disabledUpgrades??[],[])
+ assert.deepEqual(current.storeUpgrades,[mag])
+ assert.equal(current.coins,purchase.coins)
+})
+
+test('Una mejora quitada sigue comprada al entrar en la sala y adquirir otra en el mostrador',integration,async t=>{
+ const {account}=await setup(t)
+ const {solo,save,profile,join}=await account('Nerea')
+ const mag='pistol-mag',scope='pistol-scope'
+ const select=disabledUpgrades=>save({equippedSkins:{},disabledUpgrades})
+ await solo(order(mag,0))
+ assert.equal((await select([mag])).status,200)
+ assert.equal((await profile()).avatar,undefined)
+ const shop=await (await solo()).json()
+ assert.deepEqual(shop.storeUpgrades,[mag])
+ assert.deepEqual(shop.disabledUpgrades,[mag])
+ const {player,welcome,open,trade,socket}=await join()
+ assert.deepEqual(welcome.me.storeUpgrades??[],[])
+ Object.assign(player,storePoint(0,-3))
+ const opened=await open()
+ assert.deepEqual(opened.storeUpgrades,[mag])
+ assert.deepEqual(opened.disabledUpgrades,[mag])
+ const again=await trade(order(mag,opened.storeVersion))
+ assert.ok(again.error)
+ assert.equal(again.coins,opened.coins)
+ const bought=await trade(order(scope,opened.storeVersion))
+ assert.deepEqual(bought.storeUpgrades,[mag,scope])
+ assert.deepEqual(bought.disabledUpgrades,[mag])
+ assert.equal(bought.coins,opened.coins-OFFERS.find(o=>o.id===scope).price)
+ const state=await nextState(socket,me=>me.storeUpgrades?.includes(scope))
+ assert.deepEqual(state.me.storeUpgrades,[scope])
+ socket.emit('store','close')
+ await nextState(socket,me=>!me.storeBusy)
+ // Guardar desde otra pestaña actualiza las armas en la partida abierta.
+ assert.equal((await select([scope])).status,200)
+ const updated=await nextState(socket,me=>me.storeUpgrades?.includes(mag))
+ assert.deepEqual(updated.me.storeUpgrades,[mag])
+ const current=await profile()
+ assert.deepEqual(current.storeUpgrades,[mag,scope])
+ assert.deepEqual(current.disabledUpgrades,[scope])
+ assert.equal(current.coins,bought.coins)
 })
 
 test('Dos jugadores comparten la tienda, ven la caja ocupada y compran o venden por turnos',integration,async t=>{

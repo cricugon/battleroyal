@@ -32,7 +32,7 @@ const palette=(field,colors,names)=>`<div class="choices tones" data-field="${fi
  const name=names?.[i]||'Tono de piel '+(i+1)
  return `<button type="button" data-choice="${i}" title="${name}" aria-label="${name}" style="--swatch:${color}"></button>`
 }).join('')}</div>`
-const tabs=['Ropa','Pelo','Aspecto','Accesorios','Armas']
+const tabs=['Ropa','Pelo','Aspecto','Gafas y gorros','Armas']
 const weaponTab=tabs.indexOf('Armas')
 const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2')
 const zoomIn=icon('M4 21a8 7 0 0 1 16 0M7 8a5 5 0 1 0 10 0A5 5 0 1 0 7 8Z')
@@ -53,19 +53,28 @@ const layout=`
  <div class="skinStage" hidden></div>
  <div class="avOptions">
   <nav aria-label="Personalización">${tabs.map((name,i)=>`<button data-tab="${i}">${name}</button>`).join('')}</nav>
-  <div class="skinTools" hidden></div>
+  <div class="weaponTools" hidden>
+   <div class="weaponModes" role="group" aria-label="Personalizar arma">
+    <button type="button" data-weapons="skins" aria-pressed="true">${icon('M4 13 14 3l7 7-10 10-7-7Zm4-4 7 7M3 16l5 5H3z')}Skins</button>
+    <button type="button" data-weapons="mods" aria-pressed="false">${icon('M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16Zm0-3v7m0 8v7M1 12h7m8 0h7')}Accesorios</button>
+   </div>
+   <div class="skinTools"></div>
+  </div>
   <div class="avScroll">
    <section><h3>Equipación</h3>${options('outfit',outfits,i=>avatarIcon('outfit',i))}</section>
    <section hidden><h3>Color de pelo</h3>${palette('hairColor',hairColors,hairNames)}<h3>Peinado</h3>${options('hair',hairstyles,cut)}</section>
    <section hidden><h3>Cuerpo</h3>${options('body',bodies)}<h3>Tono de piel</h3>${palette('skin',skinColors)}</section>
    <section hidden><h3>Gorros y sombreros</h3>${options('hat',hats,i=>avatarIcon('hat',i))}
     <h3>Gafas</h3>${options('glasses',glasses,i=>avatarIcon('glasses',i))}</section>
-   <section class="skinGrid" aria-label="Skins de arma" hidden></section>
+   <section class="weaponPane" aria-label="Personalización del arma" hidden>
+    <div class="skinGrid" aria-label="Skins de arma"></div>
+    <div class="weaponMods" hidden></div>
+   </section>
   </div>
  </div>
  <footer>
   <div role="alert" hidden></div>
-  <p class="skinHint" hidden>${icon('M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9C-2 9 8-4 12 9m0 0c14 0 4-13 0 0')}Consigue skins en cajas o al subir de nivel.</p>
+  <p class="skinHint" hidden>${icon('M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9C-2 9 8-4 12 9m0 0c14 0 4-13 0 0')}<span>Consigue skins en cajas o al subir de nivel.</span></p>
   <button id="endPreview" type="button" hidden>${icon('M8 5 2 11l6 6M2 11h13a6 6 0 0 1 0 12')}Volver</button>
   <span id="lockedPreview" role="status" hidden>${lock}<span></span></span>
   <button id="randomAvatar" type="button">${icon('M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-3m4-6q2-3 5-3h2m-3-3 3 3-3 3')}Al azar</button>
@@ -110,7 +119,7 @@ export function openWardrobe(user,save,skinId){
   if(weapons)skins??=skinCollection(dialog,user,equipped,skinId)
   one('#wardrobeTitle').textContent=weapons?'Mis armas':'Mi avatar'
   one('.avStage').hidden=one('#randomAvatar').hidden=weapons
-  one('.skinStage').hidden=one('.skinTools').hidden=one('.skinHint').hidden=!weapons
+  one('.skinStage').hidden=one('.weaponTools').hidden=one('.skinHint').hidden=!weapons
   one('#saveAvatar span').textContent=saveLabel()
   confirm.disabled=!weapons&&!view
   for(const btn of all('[data-tab]'))btn.setAttribute('aria-pressed',String(+btn.dataset.tab===index))
@@ -149,7 +158,7 @@ export function openWardrobe(user,save,skinId){
   if(!b||saving)return
   if(b.matches('.close'))return dialog.close()
   if(b.dataset.tab)return tab(+b.dataset.tab)
-  if(b.matches('[data-skin],[data-cycle],[data-wear]'))return skins.choose(b)
+  if(b.matches('[data-skin],[data-cycle],[data-wear],[data-weapons],[data-mod]'))return skins.choose(b)
   if(b.id==='avZoom')return setZoom(!zoom)
   if(b.dataset.turn)return view?.rotate(+b.dataset.turn*Math.PI/4)
   if(b.id==='endPreview'){
@@ -175,7 +184,9 @@ export function openWardrobe(user,save,skinId){
     // Saving only a weapon should preserve the original, uncustomized avatar.
     const avatar={...draft}
     if(!avatar.hat)delete avatar.hat
-    await save(draft===initialAvatar&&!one('.skinStage').hidden?undefined:avatar,equipped)
+    const disabled=skins?.disabledUpgrades
+    const weaponsOnly=draft===initialAvatar&&(!one('.skinStage').hidden||disabled!==undefined)
+    await save(weaponsOnly?undefined:avatar,equipped,disabled)
     dialog.close()
    }catch(err){
     error.textContent=err.message

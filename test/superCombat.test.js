@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
-import {ITEMS} from '../shared/catalog.js'
+import {CAPACITY,ITEMS,load} from '../shared/catalog.js'
 import {storePoint,insideStore} from '../shared/superM.js'
 import {gunSpec} from '../shared/store.js'
 
@@ -50,7 +50,7 @@ test('Súper M impide los ataques de dentro y de fuera incluso al atravesar la p
 test('Los accesorios son de la cuenta en ambos modos. No se transfieren al recoger un arma ajena',()=>{
  for(const team of [undefined,'blue']){
   const {match:m,p,q}=scene(team)
-  const mag=gunSpec('pistol',p.storeUpgrades).mag
+  const mag=gunSpec('pistol',m.privateState(p).storeUpgrades).mag
   const spec=gunSpec('pistol')
   assert.equal(m.privateState(p).storeUpgrades.length,2)
   assert.equal(m.publicState(p).storeUpgrades,undefined)
@@ -66,9 +66,60 @@ test('Los accesorios son de la cuenta en ambos modos. No se transfieren al recog
   m.action(q,{type:'reload'})
   assert.equal(q.reloadAt,0)
   m.startLife(p,m.spawns[0])
-  assert.equal(gunSpec('pistol',p.storeUpgrades).mag,mag)
-  assert.ok(gunSpec('pistol',p.storeUpgrades).zoom>spec.zoom)
+  assert.equal(gunSpec('pistol',m.privateState(p).storeUpgrades).mag,mag)
+  assert.ok(gunSpec('pistol',m.privateState(p).storeUpgrades).zoom>spec.zoom)
  }
+})
+
+test('Cambiar el cargador o la mira al reconectar respeta la selección y la munición en ambos modos',()=>{
+ for(const team of [undefined,'blue']){
+  const {match:m,p}=scene(team)
+  const mag='pistol-mag',scope='pistol-scope'
+  function reconnect(disabledUpgrades){
+   m.disconnect(p)
+   const user={id:p.id,name:p.name,storeUpgrades:[mag,scope],disabledUpgrades}
+   assert.equal(m.join(user,'pc',team),p)
+   assert.equal(m.publicState(p).disabledUpgrades,undefined)
+   return m.privateState(p).storeUpgrades
+  }
+  m.action(p,{type:'reload'})
+  m.step(0,p.reloadAt)
+  const gun=p.weapons[0],base=ITEMS.pistol
+  assert.ok(gun.mag>base.mag)
+  const scopeOnly=reconnect([mag])
+  assert.deepEqual(scopeOnly,[scope])
+  assert.equal(gun.mag,base.mag)
+  assert.equal(p.bag.light,30)
+  m.action(p,{type:'reload'})
+  assert.equal(p.reloadAt,0)
+  const magOnly=reconnect([scope])
+  assert.deepEqual(magOnly,[mag])
+  assert.equal(gunSpec('pistol',magOnly).zoom,base.zoom)
+  assert.equal(gun.mag,base.mag)
+  m.action(p,{type:'reload'})
+  assert.ok(p.reloadAt)
+  m.step(0,p.reloadAt)
+  assert.equal(gun.mag,gunSpec('pistol',magOnly).mag)
+  assert.equal(gun.mag+p.bag.light,base.mag+30)
+ }
+})
+
+test('Al quitar un cargador con la mochila llena, las balas sobrantes se dejan fuera de la tienda',()=>{
+ const {match:m,p}=scene()
+ Object.assign(p,storePoint(0,-3))
+ const gun=p.weapons[0]
+ gun.mag=gunSpec('pistol',['pistol-mag']).mag
+ const excess=gun.mag-ITEMS.pistol.mag
+ p.bag.light=Math.floor((CAPACITY-ITEMS.pistol.weight)/ITEMS.light.weight)
+ assert.equal(load(p),CAPACITY)
+ m.loot.clear()
+ m.disconnect(p)
+ m.join({id:p.id,name:p.name,storeUpgrades:['pistol-mag'],disabledUpgrades:['pistol-mag']})
+ assert.equal(gun.mag,ITEMS.pistol.mag)
+ assert.equal(load(p),CAPACITY)
+ const drops=m.listLoot().filter(o=>o.item==='light')
+ assert.deepEqual(drops.map(o=>o.count),[excess])
+ assert.equal(insideStore(drops[0]),false)
 })
 
 test('Los exclusivos solo se usan desde la mochila y la inmunidad dura cinco segundos incluso al disparar',()=>{
