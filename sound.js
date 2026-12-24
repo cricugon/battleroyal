@@ -13,8 +13,8 @@ const stations={
  mini:{url:miniUrl,title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3},
  // La grabación de Baila Conmigo suena 2,4 LU más alta que Rise Up.
  mower:{url:mowerUrl,title:'Baila Conmigo · Dayvi, Víctor Cárdenas y Kelly Ruiz',loopStart:.1,duration:189.65,gain:.76},
- // Como antes está 8 LU por debajo de la emisora de los turismos.
- pickup:{url:pickupUrl,title:'Como antes',loopStart:.3,duration:245.6,gain:2.5}
+ // Como Antes está 8 LU por debajo de la emisora de los turismos.
+ pickup:{url:pickupUrl,title:'Como Antes · Nani Cortés',loopStart:.3,duration:245.6,gain:2.5}
 }
 let ctx,buses,tones,vehicles,nextBird=0
 let weather,wetPavement=0,birds=1

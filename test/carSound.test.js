@@ -21,7 +21,7 @@ function setup(t){
  const buses={ambience:node(),radio:node(),guitar:node()}
  const miniStation={url:'/mini.mp3',title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3}
  const mowerStation={url:'/mower.mp3',title:'Baila Conmigo',loopStart:.1,duration:189.65,gain:.76}
- const pickupStation={url:'/como-antes.mp3',title:'Como antes',loopStart:.3,duration:245.6,gain:2.5}
+ const pickupStation={url:'/como-antes.mp3',title:'Como Antes · Nani Cortés',loopStart:.3,duration:245.6,gain:2.5}
  const sound=createCarAudio(ctx,buses,{duration:2},{mini:miniStation,mower:mowerStation,pickup:pickupStation})
  const radio=()=>playing.filter(n=>n.buffer===track)
  const car={id:'car1',driver:'Ana',x:3,z:0,speed:0}
@@ -29,7 +29,7 @@ function setup(t){
  return {station,miniStation,mowerStation,pickupStation,track,ctx,buses,sound,playing,radio,car,listener}
 }
 
-test('La pickup lleva Como antes desde la primera subida y retoma el bucle tras el control',t=>{
+test('La pickup lleva Como Antes desde la primera subida y retoma el bucle tras el control',t=>{
  const {station,pickupStation,track,ctx,sound,playing,car,listener}=setup(t)
  station.buffer=track
  pickupStation.buffer={duration:247.22}
