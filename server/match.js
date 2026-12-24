@@ -15,7 +15,7 @@ import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
-import {VehicleMission,mowing,forage} from './missions.js'
+import {VehicleMission,mowing,forage,fiesta} from './missions.js'
 import {HousingMission} from './housingMission.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
@@ -75,6 +75,7 @@ export class Match{
   this.cars=createCars(duel)
   this.mowing=new VehicleMission(this,mowing)
   this.forage=new VehicleMission(this,forage)
+  this.fiesta=new VehicleMission(this,fiesta)
   this.housing=new HousingMission(this)
   this.carAt=(x,z)=>carBlocks(this.cars,x,z)
   this.traffic=crowd&&!duel?createCrowd(this.cars):null
@@ -199,6 +200,7 @@ export class Match{
   if(p.housing)return this.housing
   if(this.mowing.owner===p)return this.mowing
   if(this.forage.owner===p)return this.forage
+  if(this.fiesta.owner===p)return this.fiesta
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -338,7 +340,7 @@ export class Match{
   const {id,x,y,z,yaw}=car
   return {id,x,y,z,yaw,...carCondition(car),
    ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
-   ...((car.mower||car.mini)&&{[car.mini?'mini':'mower']:true,owner:car.owner,fill:car.fill,seed:0})}
+   ...((car.mower||car.mini||car.pickup)&&{[car.pickup?'pickup':car.mini?'mini':'mower']:true,owner:car.owner,fill:car.fill,seed:0})}
  }
  occupants(){
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
@@ -346,7 +348,7 @@ export class Match{
  harmCar(car,amount,attacker=null){
   if(car.destroyed)return false
   const driver=this.players.get(car.driver)
-  if(driver?.immunityUntil>this.now)return false
+  if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
   // otros jugadores. Los accidentes propios siguen siendo mortales.
   if(driver&&attacker&&(driver.team&&driver.team===attacker.team||this.now<driver.shieldUntil))return false
@@ -382,6 +384,11 @@ export class Match{
     return this.notice(p,'Mini reservada hasta que suba el participante')
    return this.notice(p,mini?'Acércate a la mini cuando esté libre':'Acércate a un coche libre')
   }
+  if(c.pickup&&c.owner!=null){
+   if(c.owner!==p.id)return
+   c.owner=null
+   this.emit('parked',this.carState(c))
+  }
   if((c.mini||c.mower)&&c.radioStartedAt==null){
    if(c.owner!=null&&c.owner!==p.id)return
    c.radioStartedAt=this.now
@@ -402,7 +409,7 @@ export class Match{
   if(!to)return this.notice(p,c.mini?'No hay sitio para bajar · Mueve la mini':'No hay sitio para bajar · Mueve el coche')
   c.speed=c.steer=0;c.driver=null
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(!p.team&&!c.destroyed&&!c.mower&&!c.mini)c.returnAt=this.now+abandonedCarMs
+  if(!p.team&&!c.destroyed&&!c.mower&&!c.mini&&!c.pickup)c.returnAt=this.now+abandonedCarMs
   Object.assign(p,{...to,vehicle:null,pitch:-.08,input:still()})
   // Idle cars cost no bandwidth between parking events. A reconnect
   // always gets the complete set from the room's welcome packet.
@@ -495,6 +502,7 @@ export class Match{
   if(p.smoke&&v.type!=='missionCancel')return
   if(shopAt(p)&&['enter','fire','pickup','drop'].includes(v.type))return
   if(p.cinematic){
+   if(v.type==='fiestaPay'||v.type==='fiestaReturn')return this.fiesta.choose(p,v.type==='fiestaPay')
    if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
   }
@@ -506,6 +514,7 @@ export class Match{
    if(v.type==='housingStart')return this.housing.start(p)
    if(v.type==='missionStart')return this.mowing.start(p)
    if(v.type==='missionUnload')return this.mowing.unload(p)
+   if(v.type==='fiestaStart')return this.fiesta.start(p)
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
    if(v.type==='forageUnload')return this.forage.unload(p)
@@ -730,7 +739,7 @@ export class Match{
   this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),weapon:w.id,...(recoil&&{recoil}),...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  carUpdateDue(now){
-  return this.cars.some(c=>c.mower||c.mini?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.returnAt<=now)
+  return this.cars.some(c=>c.mower||c.mini||c.pickup?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.returnAt<=now)
  }
  step(dt,now){
   this.now=now
@@ -770,7 +779,7 @@ export class Match{
      const {damage,other}=crash
      if(other){
       other.speed=0
-      this.harmCar(other,damage,p)
+      this.harmCar(other,crash.otherDamage,p)
      }
      this.harmCar(p.vehicle,damage)
      if(p.dead)continue
@@ -794,6 +803,7 @@ export class Match{
   this.counter?.step()
   this.mowing.step(dt)
   this.forage.step(dt)
+  this.fiesta.step(dt)
   this.housing.step()
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
   this.streaks?.step(this,dt)
@@ -816,7 +826,7 @@ export class Match{
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
-   ...((p.vehicle?.mower||p.vehicle?.mini)&&{fill:p.vehicle.fill}),
+   ...((p.vehicle?.mower||p.vehicle?.mini||p.vehicle?.pickup)&&{fill:p.vehicle.fill}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
@@ -861,6 +871,7 @@ export class Match{
    ...(this.counter?.busy(p)&&{storeBusy:true}),
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
+   ...(this.fiesta.owner===p?{mission:{...this.fiesta.run}}:this.fiesta.owner&&{fiestaBusy:true}),
    ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),
    ...(p.housingReserved&&{housingReserved:true}),
    ...(p.wreck&&{wreck:p.wreck}),

@@ -48,15 +48,16 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const io=new Server(server,{serveClient:false,pingInterval:10000,pingTimeout:20000,maxHttpBufferSize:8192,
   allowRequest:(req,next)=>next(null,originAllowed(req))})
  const pending=new Set()
+ const publicRewards=setupPublicRewards(db)
  const rooms=createRooms((...args)=>{
   const task=auth.record(...args).catch(e=>console.error('No se pudieron guardar estadísticas',e.name)).finally(()=>pending.delete(task))
   pending.add(task)
- },history.save,setupRewards(db),setupPublicRewards(db))
+ },history.save,setupRewards(db),publicRewards)
  const {clients,publicRoom,duels,queue}=rooms
  const store=setupStore(db)
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
  soloStore(app,auth,store,clients)
- await setupSoloActivity(app,db,auth)
+ await setupSoloActivity(app,db,auth,clients,publicRewards)
  await setupPanel(app,db,clients)
  const {match}=publicRoom
  const archiveName='Robledo-Royale.zip'

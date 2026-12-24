@@ -234,7 +234,7 @@ En **Individual** y **Todos contra todos**, busca una **M** en el mapa y entra a
 
 Para saltar la presentación o la escena final, pulsa **Espacio**, usa **× / A** en el mando o toca **Saltar**. Si el juego ha capturado el ratón, también basta con un clic izquierdo. Saltar la escena conserva los objetivos y las recompensas.
 
-Si se atasca la mini o el cortacésped de tu misión, frena y pulsa **R**, usa **□ / X** en el mando o toca **Desatascar**. El juego busca un hueco libre entre 2 y 6,5 metros de tu posición y te lleva allí sin que tengas que bajar. Se conservan la carga, los daños y el progreso. El reloj sigue corriendo y puedes volver a usar el botón tras 5 segundos.
+Si se atasca la pickup, la mini o el cortacésped de tu misión, frena y pulsa **R**, usa **□ / X** en el mando o toca **Desatascar**. El juego busca un hueco libre entre 2 y 6,5 metros de tu posición y te lleva allí sin que tengas que bajar. Se conservan la carga, los daños y el progreso. El reloj sigue corriendo y puedes volver a usar el botón tras 5 segundos.
 
 Solo ganas monedas y experiencia en **Todos contra todos**. Recibes **80 XP** la primera vez que completas cada misión en ese modo. Practicar en **Individual** conserva el premio de la primera victoria en la sala pública.
 
@@ -262,6 +262,18 @@ Busca al Caballista en la puerta de las **cuadras de caballos (21)**, en el cami
 La primera vez que alguien sube a cada mini empieza **Rise Up (Radio Edit)** desde el principio. La canción sigue en bucle hasta que desaparece esa máquina. Se oye también desde cerca al bajar y continúa por donde iba aunque cambie el conductor. El volumen se ajusta en **Radio**.
 
 Tienes **10 minutos** desde la confirmación, incluida la presentación. Si mueres, conservas el tiempo que te quedaba. Si se agota, pierdes la misión y queda libre. El reloj se detiene al descargar, así que puedes ver el desenlace sin afectar a tu récord.
+
+### Que no pare la feria
+
+Habla con **Fabio** bajo la cúpula de las casetas del recinto ferial, junto a la valla de la piscina. Tienes **10 minutos** desde la confirmación hasta que vuelvas con los músicos. El reloj se detiene al entregarlos para que puedas ver la fiesta completa.
+
+1. Sube a la **pickup** junto a las casetas con **C**, **○ / B** o el botón de subir. Sigue el trazado verde del radar por la N-322 hasta el hostal Venta Bonanza. Entra en el círculo para recoger al trío y su equipo.
+2. Vuelve por la N-322 hasta el control de la Guardia Civil, a la altura de la avenida del Ayuntamiento. Elige con las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla.
+   - **Dar la vuelta** es gratis. Regresa hacia la Venta hasta que te avisen de que ya puedes volver al ferial.
+   - **Pagar 10 monedas** te permite seguir directamente. Requiere una cuenta con saldo suficiente. Se descuentan en el momento, también en Individual. El recibo sigue valiendo si tienes que reiniciar el recorrido dentro del mismo intento.
+3. Lleva la pickup al círculo junto a las casetas. En **Todos contra todos** recibes **20 monedas** por entrega y **80 XP** la primera vez. En Individual solo se registra el tiempo.
+
+La pickup resiste los golpes, pero los disparos le hacen el daño habitual. En la sala pública queda reservada hasta que subas por primera vez. Si te la quitan, recupérala para poder continuar. Si explota, habrá otra en el ferial y tendrás que recoger al grupo de nuevo. El tiempo restante se mantiene.
 
 ### Tu primera ¿vivienda?
 
@@ -292,7 +304,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
-- Ganas **6 monedas** cada vez que completas **La primera siega** y **10 monedas** cada vez que completas **Cuatro alpacas**.
+- Cada vez que completas una misión ganas **6 monedas** en **La primera siega**, **10** en **Cuatro alpacas** o **20** en **Que no pare la feria**.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
 ## Súper M y estanco

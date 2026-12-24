@@ -1,7 +1,7 @@
 // Solo se instala tras identificar la cuenta en /api/me. El archivo descargado
 // y las partidas de invitados conservan únicamente sus marcas locales.
 export function createSoloActivity(userId,host=window){
- let id,seq,timer,disabled=false
+ let id,seq,timer,attempt,disabled=false
  function send(event,extra){
   if(disabled||!id)return
   const body=JSON.stringify({userId,id,seq:++seq,event,...extra})
@@ -40,7 +40,15 @@ export function createSoloActivity(userId,host=window){
  }
  host.addEventListener('pagehide',e=>e.persisted?pause():finish())
  return {play,pause,finish,
-  begin:kind=>send('mission',{kind}),
+  begin(kind){send('mission',{kind});attempt=seq},
+  async fine(){
+   const response=await host.fetch('/api/solo/activity/fine',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id,userId,attempt}),signal:AbortSignal.timeout(10000)
+   })
+   if(response.ok)return response.json()
+   return {error:'connection'}
+  },
   complete:(kind,elapsed)=>send('complete',{kind,elapsed})
  }
 }

@@ -9,6 +9,7 @@ import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
 import * as field from '../shared/mowing.js'
 import * as stables from '../shared/forage.js'
+import * as fair from '../shared/fiesta.js'
 
 const abandonedMs=120000
 
@@ -21,6 +22,20 @@ export const mowing={
  clearance:1.56,pitch:-.18,
  *parking(){
   for(let u=-16;u<=16;u+=4)for(let v=10;v>=-14;v-=3)yield field.fieldPoint(u,v)
+ }
+}
+
+export const fiesta={
+ kind:'fiesta',vehicle:'pickup',start:fair.START,radius:fair.START_RADIUS,limit:fair.LIMIT_MS,
+ canStart:fair.canStartFiesta,begin:fair.beginFiesta,skip:fair.skipFiesta,
+ advance:fair.advanceFiesta,create:fair.createPickup,
+ busy:'Fabio ya ha mandado a alguien a la Venta',blocked:'Vuelve a las casetas cuando esté libre la zona de inicio',
+ full:'No hay sitio para la pickup. Vuelve a intentarlo.',wreck:'Pickup destruida.',
+ clearance:fair.CLEARANCE,pitch:-.04,
+ *parking(){
+  for(const {x,z} of fair.parking()){
+   if(inBounds(x,z,this.clearance)&&!blocked(x,z,this.clearance))yield {x,z,y:ground(x,z)}
+  }
  }
 }
 
@@ -54,7 +69,7 @@ export class VehicleMission{
  }
  start(p,started){
   const {match:m,rules}=this
-  if(p.team||p.bot||m.missionFor(p)||!rules.canStart(p))return
+  if(m.duel||p.team||p.bot||m.missionFor(p)||!rules.canStart(p))return
   if(this.owner)return m.notice(p,rules.busy)
   this.owner=p
   this.run=rules.begin(m.now,rules.vehicle+'-'+ ++this.serial,started)
@@ -62,6 +77,21 @@ export class VehicleMission{
  }
  skip(p){
   if(p===this.owner)this.rules.skip(this.run)
+ }
+ choose(p,pay){
+  const {match:m,run,car}=this
+  if(p!==this.owner||this.rules!==fiesta||run.phase!=='choice'||run.saving||
+   !car||p.vehicle!==car||car.driver!==p.id||m.now-run.started>=fair.LIMIT_MS)return
+  if(!pay)return fair.decide(run,m.now,false)
+  if(!(p.wallet>=fair.PRICE)){run.error='funds';return}
+  if(!m.publicCoins){run.error='connection';return}
+  run.saving=true
+  m.publicCoins.fine(p,run,result=>{
+   if(run!==this.run)return
+   delete run.saving
+   if(!result?.paid){run.error=result?.error||'connection';return}
+   fair.decide(run,m.now,true)
+  })
  }
  recover(p){
   const {match:m,car}=this
@@ -91,8 +121,13 @@ export class VehicleMission{
   if(this.owner!==p)return
   const car=this.car,m=this.match
   if(killed){
-   p.retryMission={kind:this.rules.kind,started:this.run.started}
-   if(car){
+   p.retryMission={kind:this.rules.kind,started:this.run.started,...(this.run.paid&&{paid:true})}
+   if(car?.pickup&&car.destroyed){
+    p.retryMission.wreck=true
+    this.remove(car)
+   }
+   else if(car){
+    if(car.pickup)car.fill=0
     car.owner=null
     car.expiresAt=m.now+abandonedMs
     this.abandoned.add(car)
@@ -108,6 +143,7 @@ export class VehicleMission{
  }
  restart(p,started){
   const {match:m,rules}=this
+  const {paid,wreck}=p.retryMission??{}
   delete p.retryMission
   if(rules.limit&&m.now-started>=rules.limit)return this.timeout(p)
   if(this.owner)return m.notice(p,rules.busy)
@@ -120,6 +156,8 @@ export class VehicleMission{
    if(p.vehicle)m.park(p,true)
    Object.assign(p,rules.start,point,{y:floorY(point),jump:0,vy:0,vault:null,deck:null,tunnel:false})
    this.start(p,started)
+   if(this.owner===p&&paid)this.run.paid=true
+   if(wreck)this.skip(p)
    return
   }
   m.notice(p,rules.blocked)
@@ -153,6 +191,19 @@ export class VehicleMission{
   }
   const {owner:p,run,car,rules}=this
   if(!p)return
+  if(car?.pickup&&m.now-run.started>=fair.LIMIT_MS)return this.timeout(p)
+  if(car?.destroyed&&car.pickup){
+   // La pickup vacía o robada puede explotar lejos del participante.
+   // Retirar esa unidad y volver al aparcamiento con el mismo reloj.
+   this.remove(car)
+   this.car=null
+   this.run=fair.beginFiesta(m.now,'pickup-'+ ++this.serial,run.started)
+   if(run.paid)this.run.paid=true
+   this.run.phase='board'
+   this.spawn()
+   if(this.car)m.notice(p,'Pickup destruida. Recoge otra en el ferial.')
+   return
+  }
   if(car?.destroyed){
    this.release(p)
    m.notice(p,rules.wreck+' La misión vuelve a empezar.')
@@ -162,6 +213,13 @@ export class VehicleMission{
   switch(rules.advance(run,m.now,car,!!car&&p.vehicle===car,p)){
    case 'timeout':return this.timeout(p)
    case 'spawn':return this.spawn()
+   case 'film':
+    freeze(p)
+    break
+   case 'resume':
+    p.cinematic=false
+    p.input=still()
+    break
    case 'outro':
     this.remove(car)
     this.car=null

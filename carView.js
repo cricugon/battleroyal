@@ -4,6 +4,7 @@ import {inBounds} from './shared/perimeter.js'
 import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
+import {createPickup} from './fiestaVehicles.js'
 
 const {abs,atan2,cos,exp,max,min,PI,sin}=Math
 const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
@@ -55,9 +56,10 @@ export function createCarView(scene,ground,driverModel,duel=false){
   for(const car of cars){
    let a=byId.get(car.id)
    if(!a){
-    a=create(true,car.seed,car.id,car.mower?makeMower():car.mini?makeMini():undefined)
+    a=create(true,car.seed,car.id,car.mower?makeMower():car.mini?makeMini():car.pickup?createPickup():undefined)
     a.mower=!!car.mower
     a.mini=!!car.mini
+    a.pickup=!!car.pickup
     a.fall=a.run=0
     a.motion.driverModel=driverModel
     byId.set(car.id,a)
@@ -84,12 +86,13 @@ export function createCarView(scene,ground,driverModel,duel=false){
      a.phase+=travel
      const angle=car.yaw-a.yaw
      a.motion.trackTurn+=atan2(sin(angle),cos(angle))
-    }else a.phase=a.mower?a.phase+travel/.275:(a.phase+travel/.31)%(2*PI)
+    }else a.phase=a.mower?a.phase+travel/.275:(a.phase+travel/(a.pickup?.354:.31))%(2*PI)
    }
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
-   if(a.mower||a.mini)a.motion.fill=car.fill
+   if(a.pickup)a.motion.cinematic=!!car.cinematic
+   if(a.mower||a.mini||a.pickup)a.motion.fill=car.destroyed?0:car.fill
    pose(a,p,dt,time)
    effects.apply(a,car,dt)
   }
@@ -99,7 +102,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    const a=agents[i]
    if(a.frame===frame)continue
    hide(a)
-   if(!a.mower&&!a.mini)continue
+   if(!a.mower&&!a.mini&&!a.pickup)continue
    // Dynamic ids are never recycled. Release the seated avatar and the
    // wreck paint reference without resetting the town's permanent cars.
    effects.apply(a,{integrity:100},0)
@@ -129,6 +132,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   // Con la pala vacía se ve más carretera. Al elevarla, la cámara sube
   // gradualmente para mantener las cuatro alpacas por encima del techo.
   const distance=car.mower?4.7+reverse+portrait:car.mini?(car.fill?4.6+1.5*sight:6.1)+reverse+portrait:
+   car.pickup?6.65+min(.77,abs(speed)*.05)+1.4*reverse+1.4*portrait:
    6.1+min(.9,abs(speed)*.05)+1.45*reverse+1.3*portrait
   // Test the actual (smoothed) endpoint, including when a corner grazes
   // the camera while the boom is extending away from the car.
@@ -138,6 +142,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   const y=body?.visible?body.position.y:ground(x,z)
   const slope=body?.visible?sin(body.rotation.x):0
   const height=car.mower?5.4+reverse+.8*portrait:car.mini?(car.fill?7.3-2.7*sight:5.2)+reverse+portrait:
+   car.pickup?3.44+(car.fill?.66:0)+1.28*reverse+max(-.65,min(.86,slope*reach*.7)):
    2.98+1.64*reverse+max(-.65,min(.86,slope*reach*.7))
   lift=snap?height:damp(lift,height,7,dt)
   view.y=max(y+lift,ground(view.x,view.z)+1.7)

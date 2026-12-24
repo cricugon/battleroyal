@@ -1,4 +1,5 @@
-import {readSoloMowing,readSoloForage} from './solo/missionStats.js'
+import {readSoloMowing,readSoloForage,readSoloFiesta} from './solo/missionStats.js'
+import {TITLE as fairTitle} from './shared/fiesta.js'
 import {coinIcon} from './online/coinIcon.js'
 import {TITLE as housingTitle,PRICE,FLATS} from './shared/housing.js'
 
@@ -29,6 +30,21 @@ const pitch=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
    <circle r="${r}" fill="#101d26"/><circle r="${r-4}" fill="none" stroke="#36434e" stroke-width="4" stroke-dasharray="5 5"/>
    <circle r="${r/2}" fill="#ffd04f"/><circle r="4" fill="#91441d"/>
   </g>`).join('')}
+ </g>
+</svg>`
+const festival=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <circle cx="224" cy="69" r="44" fill="#ffce71"/>
+ <path d="M0 82Q40 50 146 84L260 70L300 78V152H0" fill="#573e64"/>
+ <path d="M0 106L132 92L300 105V152H0" fill="#203044"/>
+ <path d="M0 8Q161 63 300 9" stroke="#291f38" stroke-width="2" fill="none"/>
+ ${Array.from({length:13},(_,i)=>`<path transform="translate(${i*24},${8+28*Math.sin(i/12*Math.PI)})" d="M0 0h19l-9 22z" fill="${['#e9486a','#ffe27d','#48e1c0'][i%3]}"/>`).join('')}
+ <g transform="translate(201 101) rotate(-35)" stroke="#422b3f" stroke-width="3">
+  <path d="M-31-32Q-9-24 0-27Q23-32 31-4Q33 28 7 28Q-11 20-30 32A34 34 0 1 1-31-32" fill="#ef9347"/>
+  <circle r="14" fill="#391d35" stroke="#ffeaa7"/>
+  <path d="M16-7H91V7H16Z" fill="#633941"/>
+  <path d="M87-9L109-11V11L87 9Z" fill="#ad6136"/>
+  <path d="M-39-15V15" stroke-width="8"/>
+  <path d="M-39 0H107M-39-4H107M-39 4H107" stroke="#fff1ba" stroke-width=".92"/>
  </g>
 </svg>`
 const mini=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
@@ -82,6 +98,10 @@ const catalog=[{
  id:'forage',name:'Cuatro alpacas',place:'Cuadras de caballos',art:mini,local:readSoloForage,
  hint:'Busca al Caballista en la puerta de las cuadras (21). Tienes 10 minutos para recoger la mini en el Calvario y traer la paja de la era frente a Bar Nuevo.',
  prize:'Gana 10 monedas cada vez y 80 XP la primera vez.'
+},{
+ id:'fiesta',name:fairTitle,place:'Casetas del ferial',art:festival,local:readSoloFiesta,
+ hint:'Habla con Fabio bajo la cúpula del ferial (17). Tienes 10 minutos para traer a los tres músicos desde la Venta Bonanza (24) con la pickup.',
+ prize:'Gana 20 monedas cada vez y 80 XP la primera vez.'
 },{
  id:'housing',name:housingTitle,place:'Patio de Mayor 31',art:flats,
  hint:'Salta al patio de la casa con el mural de la Virgen de Cortes, en el cruce de Mayor, Correos y Cubillico. Busca el círculo de luz para hablar con el Inversor Misterioso.',

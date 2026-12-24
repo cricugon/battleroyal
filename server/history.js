@@ -129,7 +129,7 @@ export async function setupHistory(app, db, auth) {
     const { _id, total, ...summary } = stats[0] || empty
     res.json({ matches: matches.map(currentStatus), page, pageSize, total, summary })
   })
-  const missionKinds = ['mowing', 'forage', 'housing']
+  const missionKinds = ['mowing', 'forage', 'housing', 'fiesta']
   const missionProjection = {
     _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1
   }

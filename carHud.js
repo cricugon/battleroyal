@@ -36,6 +36,7 @@ export function carHud(toggle,send=()=>{},onRecover){
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
  const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
  const miniIcon='M5 13h9a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6ZM3 12V8h4V2h7l2 7H7V8M5 16h1m4 0h1m3 0h1m1-7 4 6m0-4v7h5z'
+ const pickupIcon='M5 17H2v-7h10V4h6l3 6 4 1v6h-3M9 17h9M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0m13 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0M12 10h9'
  const icons=[prompt,condition].map(el=>{
   const path=el.querySelector('path')
   return {path,base:path.getAttribute('d')}
@@ -67,12 +68,13 @@ export function carHud(toggle,send=()=>{},onRecover){
    key(brake,label?.('brake')||'Espacio')
   }
   const choice=car||available
-  const kind=choice?.mower?'cortacésped':choice?.mini?'mini':'coche'
+  const kind=choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':'coche'
   if(vehicle!==kind){
    vehicle=kind
-   const from=kind==='mini'?'de la mini':'del '+kind
-   for(const {path,base} of icons)path.setAttribute('d',kind==='mini'?miniIcon:base)
-   prompt.lastChild.textContent=kind==='coche'?'Conducir':kind==='mini'?'Subir a la mini':'Subir al cortacésped'
+   const feminine=kind==='mini'||kind==='pickup'
+   const from=(feminine?'de la ':'del ')+kind
+   for(const {path,base} of icons)path.setAttribute('d',kind==='mini'?miniIcon:kind==='pickup'?pickupIcon:base)
+   prompt.lastChild.textContent=kind==='coche'?'Conducir':feminine?'Subir a la '+kind:'Subir al cortacésped'
    warning.textContent='Frena y baja '+from
    condition.setAttribute('aria-label','Estado '+from)
    previous=-1
@@ -83,7 +85,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    document.body.classList.toggle('driving',!!car)
    if(!car)release()
   }
-  const canRecover=!!(car&&(car.mini||car.mower)&&car.id===mission?.carId)
+  const canRecover=!!(car&&(car.mini||car.mower||car.pickup)&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
   if(canRecover){

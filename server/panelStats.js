@@ -4,7 +4,7 @@ import {MEDAL_LABELS} from '../shared/duelAwards.js'
 import {missionBestAt} from './publicRewards.js'
 
 const modes=['public','duel','solo']
-const jobs=['mowing','forage','housing']
+const jobs=['mowing','forage','housing','fiesta']
 const medals=Object.keys(MEDAL_LABELS)
 const orderBy=['lastSeenAt','name','durationMs','matches','kills','level','missions']
 const names=new Intl.Collator('es',{sensitivity:'base',numeric:true})
@@ -107,7 +107,7 @@ function publicMissions(user){
 
 const soloMissions=[
  {$unwind:'$missions'},
- {$match:{'missions.kind':{$in:['forage','mowing']}}},
+ {$match:{'missions.kind':{$in:['forage','mowing','fiesta']}}},
  {$group:{
   _id:'$missions.kind',runs:{$sum:1},best:{$min:'$missions.elapsed'},
   bestAt:{$top:{sortBy:{'missions.elapsed':1,'missions.at':1},output:'$missions.at'}},
@@ -205,7 +205,7 @@ export function setupPanelStats(db,clients=new Map()){
   })
   const p=player(user,stats.byMode,client,now)
   const earned=Object.fromEntries(medals.map(key=>[key,stats.medals.find(m=>m._id===key)?.n??0]))
-  const solo=Object.fromEntries(['mowing','forage'].map(kind=>{
+  const solo=Object.fromEntries(['mowing','forage','fiesta'].map(kind=>{
    const {_id,...record}=stats.soloMissions.find(row=>row._id===kind)??{runs:0,best:null,bestAt:null,recent:[]}
    return [kind,record]
   }))

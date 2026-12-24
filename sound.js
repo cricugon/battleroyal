@@ -2,6 +2,7 @@ import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
 import {createCarAudio,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
+import fiestaUrl from './assets/ferial.mp3'
 import miniUrl from './assets/radio/rise-up-radio-edit.mp3'
 import mowerUrl from './assets/radio/baila-conmigo.mp3'
 // La primera escucha parte de cero. Las vueltas siguientes omiten el
@@ -70,6 +71,28 @@ export function carAudio(cars,listener,ownId,serverTime){
  vehicles.update(cars,listener,ownId,serverTime,!isMuted('ambience'),!radioMuted())
 }
 export function stopCarAudio(){vehicles?.stop()}
+// Solo la fiesta final solicita el tema. El reloj de la escena permite
+// entrar a mitad de la pieza si tarda en llegar o se reanuda la partida.
+const fairTrack={url:fiestaUrl}
+let fairSource,fairStart
+export function fiestaMusic(age){
+ if(age==null||!ctx||radioMuted()||age>=49){
+  if(fairSource){fairSource.stop();fairSource=null}
+  return
+ }
+ const buffer=tuneRadio(ctx,fairTrack)
+ const offset=age-6
+ if(!fairTrack.buffer||offset<0||offset>=buffer.duration)return
+ if(fairSource&&Math.abs(ctx.currentTime-fairStart-offset)<.35)return
+ if(fairSource)fairSource.stop()
+ fairSource=ctx.createBufferSource()
+ fairSource.buffer=buffer
+ const volume=ctx.createGain()
+ volume.gain.value=.65
+ fairSource.connect(volume).connect(buses.radio)
+ fairStart=ctx.currentTime-offset
+ fairSource.start(0,offset)
+}
 export function mute(){
  const muted=toggleMute()
  if(muted)stopCarAudio()

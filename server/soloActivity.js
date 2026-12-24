@@ -1,23 +1,39 @@
 import express from 'express'
 import {limiter} from './auth.js'
 import {LIMIT_MS} from '../shared/forage.js'
+import {LIMIT_MS as FAIR_MS} from '../shared/fiesta.js'
 
 // El cliente no controla la duración de la partida. Si falta un latido,
 // no contar como juego toda una noche con la pestaña suspendida.
 const maxGap=100000
 const events=['play','tick','pause','finish','mission','complete']
 
-export async function setupSoloActivity(app,db,auth){
+export async function setupSoloActivity(app,db,auth,clients,publicRewards){
  const sessions=db.collection('soloActivity')
  await sessions.createIndex({userId:1,startedAt:-1,_id:-1})
  const limit=limiter()
  const router=express.Router()
+ // La partida individual solo puede gastar en un intento de feria en curso.
+ // La identidad, el importe y el recibo de ese intento los fija el servidor.
+ router.post('/fine',express.json({limit:'512b'}),async(req,res)=>{
+  const {id,userId,attempt}=req.body??{}
+  if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isSafeInteger(attempt))return res.sendStatus(400)
+  const user=await auth.identify(req)
+  if(!user||user.id!==userId)return res.sendStatus(401)
+  if(limit(user.id,60,60000))return res.sendStatus(429)
+  if(clients.has(user.id))return res.sendStatus(409)
+  const active=await sessions.findOne({_id:user.id+':'+id,status:'active','attempt.kind':'fiesta','attempt.seq':attempt},
+   {projection:{_id:1}})
+  if(!active)return res.sendStatus(409)
+  const {coins,reward}=await publicRewards.fine(user.id,Date.now(),'solo-'+id+'-'+attempt)
+  res.json({...reward,coins})
+ })
  router.post('/',express.json({limit:'512b'}),async(req,res)=>{
   const {id,userId,seq,event,kind,elapsed}=req.body??{}
   const mission=event==='mission'||event==='complete'
   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isSafeInteger(seq)||seq<1||
-   !events.includes(event)||mission&&!['forage','mowing'].includes(kind)||
-   event==='complete'&&(!Number.isSafeInteger(elapsed)||elapsed<1||kind==='forage'&&elapsed>LIMIT_MS)){
+   !events.includes(event)||mission&&!['forage','mowing','fiesta'].includes(kind)||
+   event==='complete'&&(!Number.isSafeInteger(elapsed)||elapsed<1||kind==='forage'&&elapsed>LIMIT_MS||kind==='fiesta'&&elapsed>FAIR_MS)){
    return res.sendStatus(400)
   }
   const user=await auth.identify(req)
@@ -37,7 +53,7 @@ export async function setupSoloActivity(app,db,auth){
   const fields={userId:user.id,mode:'solo',seq,status,lastAt,durationMs,
    startedAt:{$ifNull:['$startedAt',now]},endedAt:status==='active'?null:lastAt,
    missions:{$ifNull:['$missions',[]]}}
-  if(event==='mission')fields.attempt={kind,start:durationMs}
+  if(event==='mission')fields.attempt={kind,start:durationMs,...(kind==='fiesta'&&{seq})}
   if(event==='complete'){
    // El tiempo mostrado por la simulación omite pausas y, en la mini,
    // el desenlace. Debe caber en el tiempo activo del intento, con margen

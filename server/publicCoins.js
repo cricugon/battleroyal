@@ -26,6 +26,13 @@ export class PublicCoins{
   const p=this.hidden.collect(active,now)
   if(p)this.credit(p,'secret',token=>this.store.secret(p.id,now,token))
  }
+ fine(p,run,confirm){
+  const now=this.match.now
+  // Al reintentar desde el menú después de un corte de red, usar el
+  // mismo recibo que en los reintentos internos de la cola.
+  const receipt='feria-'+run.started+'-'+run.carId
+  this.credit(p,'fine',()=>this.store.fine(p.id,now,receipt),confirm)
+ }
  mission(p,elapsed,kind){
   const now=this.match.now
   this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed),reward=>{

@@ -17,6 +17,8 @@ function read(key){
  return {runs,best,bestAt,recent}
 }
 
+export const readSoloFiesta=account=>read(keyFor('fiesta',account))
+export const recordSoloFiesta=(account,elapsed,at)=>({kind:'fiesta',...record(keyFor('fiesta',account),elapsed,at)})
 function record(key,elapsed,at=Date.now()){
  const previous=read(key)
  const runs=previous.runs+1,record=!previous.best||elapsed<previous.best

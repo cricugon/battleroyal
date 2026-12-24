@@ -38,6 +38,27 @@ async function setup(t) {
   return { register, history, users: svc.db.collection('users'), ...setupPublicRewards(svc.db) }
 }
 
+test('Feria · un cobro por recibo, saldo suficiente y premio de experiencia solo en la primera vuelta', options, async t => {
+  const { register, history, users, fiesta, fine } = await setup(t)
+  const p = await register('Feria')
+  await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { coins: 15 } })
+  const token = randomUUID()
+  const receipts = await Promise.all([fine(p.id, date, token), fine(p.id, date, token)])
+  assert.ok(receipts.every(r => r.reward.paid && r.coins === 5))
+  assert.equal((await fine(p.id, date, randomUUID())).reward.error, 'funds')
+  const reward = randomUUID()
+  const first = await fiesta(p.id, date + 1000, reward, 340000)
+  await fiesta(p.id, date + 1000, reward, 340000)
+  const repeat = await fiesta(p.id, date + 2000, randomUUID(), 300000)
+  assert.equal(first.reward.xp, 80)
+  assert.equal(repeat.reward.xp, 0)
+  assert.equal(repeat.coins, 45)
+  const { missions } = await history(p)
+  assert.equal(missions.fiesta.runs, 2)
+  assert.equal(missions.fiesta.best, 300000)
+  assert.equal(missions.fiesta.recent.length, 2)
+})
+
 test('El historial de misiones solo muestra las propias, sin claves ni recibos', options, async t => {
   const { register, history, mowing } = await setup(t)
   const [a, b] = await Promise.all(['Alba', 'Pedro'].map(register))

@@ -2,10 +2,12 @@
 // obstáculos o unos 50 disparos de fusil agotan la carrocería.
 const durability=1800
 export const wreckSeconds=12
-export function crashDamage(speed){
+export function crashDamage(speed,car){
  const kmh=Math.abs(speed)*3.6
  if(kmh<25)return 0
- return Math.round(durability*.5*Math.min(1,(kmh-20)/20))
+ // El refuerzo de la pickup absorbe el 98 % del golpe, también cuando
+ // la embiste otro coche. Las balas siguen pasando por damageCar sin filtro.
+ return Math.round(durability*.5*Math.min(1,(kmh-20)/20)*(car?.pickup ? .02 : 1))
 }
 export function enginePower(car){
  return .48+.52*Math.min(1,(car.integrity??100)/80)

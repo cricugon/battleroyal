@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import {randomUUID} from 'node:crypto'
-import {MongoClient} from 'mongodb'
+import {MongoClient,ObjectId} from 'mongodb'
+import {setupPublicRewards} from '../server/publicRewards.js'
 import express from 'express'
 import {setupAuth} from '../server/auth.js'
 import {setupSoloActivity} from '../server/soloActivity.js'
@@ -70,7 +71,7 @@ async function setup(t){
  const db=mongo.db('solo_activity_'+randomUUID().replaceAll('-',''))
  const app=express()
  const auth=await setupAuth(app,db)
- await setupSoloActivity(app,db,auth)
+ await setupSoloActivity(app,db,auth,new Map(),setupPublicRewards(db))
  const server=app.listen(0,'127.0.0.1')
  t.after(async()=>{
   await new Promise(resolve=>server.close(resolve))
@@ -88,8 +89,27 @@ async function setup(t){
   const res=await post('solo/activity',{id,userId:user.id,seq,event,...extra},key)
   return res.status
  }
- return {db,send,user,row:()=>db.collection('soloActivity').findOne({userId:user.id})}
+ const pay=attempt=>post('solo/activity/fine',{id,userId:user.id,attempt},cookie)
+ return {db,send,user,pay,row:()=>db.collection('soloActivity').findOne({userId:user.id})}
 }
+
+test('Individual · la multa exige un intento de feria activo y no duplica el cargo ni da premios',integration,async t=>{
+ const {db,send,pay,user,row}=await setup(t)
+ const account={_id:new ObjectId(user.id)}
+ const users=db.collection('users')
+ await users.updateOne(account,{$set:{coins:12}})
+ await send(1,'play')
+ await send(2,'mission',{kind:'fiesta'})
+ assert.equal((await pay(1)).status,409)
+ for(let i=0;i<2;i++)assert.deepEqual(await (await pay(2)).json(),{paid:true,coins:2})
+ assert.equal(await send(3,'complete',{kind:'fiesta',elapsed:1}),204)
+ assert.equal((await pay(2)).status,409)
+ assert.equal((await row()).missions[0].kind,'fiesta')
+ const profile=await users.findOne(account)
+ assert.equal(profile.coins,2)
+ assert.equal(profile.xp??0,0)
+ assert.ok(!profile.missions?.fiesta)
+})
 
 test('Individual · cuenta de la sesión, tiempo activo del servidor y una partida por visita',integration,async t=>{
  const {db,send,row}=await setup(t)

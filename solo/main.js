@@ -32,10 +32,13 @@ import {bindLookControls} from '../lookControls.js'
 import {bindGamepad} from '../gamepad.js'
 import {touchDevice} from '../touchDevice.js'
 import {carHud} from '../carHud.js'
-import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic,unloadMowing,skipMowingScene} from '../shared/mowing.js'
+import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic as fieldFilm,unloadMowing,skipMowingScene} from '../shared/mowing.js'
 import * as forage from '../shared/forage.js'
+import * as fair from '../shared/fiesta.js'
+import {makeAvatar} from '../online/avatarModel.js'
+const cinematic=m=>m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import {createMissionView} from '../missionView.js'
-import {recordSoloMowing,recordSoloForage} from './missionStats.js'
+import {recordSoloMowing,recordSoloForage,recordSoloFiesta} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
 import {shopAt} from '../shared/shops.js'
@@ -61,7 +64,7 @@ async function game(){
  await Promise.all([texturesReady(),actorsReady()])
  const core=start(options=>createTraffic({...options,cars}),true),{camera,renderer,player:p,traffic,spawn,scene}=core;
  installObstacles({movement:false})
- const vehicles=createCarView(scene,ground),dash=carHud(toggleCar,undefined,()=>missionAction('missionRecover'))
+ const vehicles=createCarView(scene,ground,()=>makeAvatar(avatar)),dash=carHud(toggleCar,undefined,()=>missionAction('missionRecover'))
  const audible=cars.concat(traffic.agents.filter(a=>a.car))
  let clock=Date.now()-performance.now()
  if(location.protocol!=='file:'){
@@ -97,10 +100,12 @@ async function game(){
  resetStance(p)
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
- let mission,jobVehicle,account,activity,attempt=0,playedMs=0
+ let mission,jobVehicle,account,avatar,activity,attempt=0,playedMs=0
  const hauling=()=>mission?.kind==='forage'
- const missionClock=()=>hauling()?playedMs:time*1000
- const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action))
+ const gig=()=>mission?.kind==='fiesta'
+ const timed=()=>hauling()||gig()
+ const missionClock=()=>timed()?playedMs:time*1000
+ const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar))
  function removeJobVehicle(){
   if(jobVehicle){
    if(driving===jobVehicle)park()
@@ -115,24 +120,48 @@ async function game(){
   mission=null
  }
  function beginMission(kind,started){
+  const paid=kind==='fiesta'&&started!=null&&mission?.paid
   endMission()
   if(kind==='forage')p.hp=100
   clear();tip()
   speedX=speedZ=walk=aim=kick=sprint=reload=0
   resetStance(p)
   p.melee=p.recoil=null
-  mission=kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
-  // La mini conserva el reloj original al reaparecer, la siega lo reinicia.
-  if(!hauling()||started==null)activity?.begin(mission.kind||'mowing')
+  mission=kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
+   kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
+  if(paid)mission.paid=true
+  // Las misiones con límite conservan el reloj y el recibo al reaparecer.
+  if(!timed()||started==null)activity?.begin(mission.kind||'mowing')
+ }
+ async function fine(m){
+  if(!account||!activity||!(p.wallet>=fair.PRICE))return
+  m.saving=true
+  const result=await activity.fine().catch(()=>({error:'connection'}))
+  if(result.coins!=null)p.wallet=result.coins
+  if(mission!==m)return
+  delete m.saving
+  if(result.paid)fair.decide(m,playedMs,true)
+  else{
+   m.error=result.error
+   if(document.pointerLockElement)document.exitPointerLock()
+  }
  }
  function missionAction(type){
   if(!running||respawn)return
   if(!mission){
    if(type==='missionStart'&&canStartMowing(p))beginMission()
+   if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
    if(type==='forageStart'&&forage.canStartForage(p))beginMission('forage')
    return
   }
-  if(type==='missionSkip')return hauling()?forage.skipForageScene(mission):skipMowingScene(mission)
+  if(gig()&&mission.phase==='choice'){
+   if(mission.saving||!['fiestaPay','fiestaReturn'].includes(type))return
+   if(type==='fiestaPay')fine(mission)
+   else fair.decide(mission,playedMs,false)
+   pointer.start(!controls.clicking&&!isTouch)
+   return
+  }
+  if(type==='missionSkip')return gig()?fair.skipFiesta(mission):hauling()?forage.skipForageScene(mission):skipMowingScene(mission)
   if(!jobVehicle||driving!==jobVehicle)return
   if(type==='missionRecover'){
    const error=recoverVehicle(mission,driving,missionClock(),cars,traffic.agents)
@@ -146,44 +175,48 @@ async function game(){
    if(type==='forageUnload'&&forage.unloadForage(mission,playedMs,jobVehicle))stepMission()
   }else if(type==='missionUnload'&&unloadMowing(mission,time*1000,jobVehicle))message('Cesta vacía')
  }
- function parkMini(id){
-  const radius=forage.MINI_CLEARANCE
-  for(const {x,z} of forage.miniSpots()){
+ function parkMissionCar(id){
+  const radius=gig()?fair.CLEARANCE:forage.MINI_CLEARANCE
+  for(const {x,z} of gig()?fair.parking():forage.miniSpots()){
    if(blocked(x,z,radius)||carBlocks(cars,x,z,radius))continue
    if(traffic.agents.some(a=>!a.dead&&dist(a.x,a.z,x,z)<radius+(a.car?2.45:.34)))continue
-   return {...forage.createMini(id),x,z,y:ground(x,z)}
+   return {...(gig()?fair.createPickup(id):forage.createMini(id)),x,z,y:ground(x,z)}
   }
  }
  function stepMission(){
   if(!mission)return
-  const now=missionClock(),transport=hauling()
-  const expired=transport&&now-mission.started>=forage.LIMIT_MS
+  const now=missionClock(),transport=hauling(),music=gig()
+  const expired=timed()&&now-mission.started>=(music?fair.LIMIT_MS:forage.LIMIT_MS)
   if(respawn&&!expired)return
   if(jobVehicle?.destroyed&&!expired){
    if(driving)park()
-   Object.assign(p,transport?forage.START:START,{deck:null,tunnel:false,jump:0,vy:0,vault:null})
+   Object.assign(p,music?fair.START:transport?forage.START:START,{deck:null,tunnel:false,jump:0,vy:0,vault:null})
    beginMission(mission.kind,mission.started)
+   if(music)fair.skipFiesta(mission)
    return
   }
-  const advance=transport?forage.advanceForage:advanceMowing
+  const advance=music?fair.advanceFiesta:transport?forage.advanceForage:advanceMowing
   const event=advance(mission,now,jobVehicle,!!jobVehicle&&driving===jobVehicle,p)
   if(event==='spawn'){
-   jobVehicle=transport?parkMini(mission.carId):createMower(mission.carId)
+   jobVehicle=timed()?parkMissionCar(mission.carId):createMower(mission.carId)
    if(!jobVehicle){
     endMission()
-    return message('No hay sitio para la mini. Vuelve a intentarlo.')
+    return message(music?'No hay sitio para la pickup. Vuelve a intentarlo.':'No hay sitio para la mini. Vuelve a intentarlo.')
    }
-   if(!transport&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
+   if(!timed()&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
    cars.push(jobVehicle);audible.push(jobVehicle)
-   p.yaw=Math.atan2(p.x-jobVehicle.x,p.z-jobVehicle.z);p.pitch=transport?-.04:-.18
+   p.yaw=Math.atan2(p.x-jobVehicle.x,p.z-jobVehicle.z);p.pitch=timed()?-.04:-.18
    clear()
+  }else if(event==='film'||event==='resume'){
+   clear();tip()
+   if(mission.phase==='choice'&&document.pointerLockElement)document.exitPointerLock()
   }else if(event==='outro'){
    removeJobVehicle();clear()
   }else if(event==='timeout'){
-   job.finish({kind:'forage',timeout:true})
+   job.finish({kind:mission.kind,timeout:true})
    endMission();clear()
   }else if(event==='complete'){
-   const record=transport?recordSoloForage:recordSoloMowing
+   const record=music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
    const elapsed=Math.round((mission.deliveredAt??now)-mission.started)
    job.finish(record(account,elapsed))
    activity?.complete(mission.kind||'mowing',elapsed)
@@ -205,6 +238,8 @@ async function game(){
   fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
    if(account){
+    avatar=data.user.avatar
+    p.wallet=data.user.coins??0
     applyUpgrades(data.user)
     activity=createSoloActivity(account)
     if(running)activity.play()
@@ -288,7 +323,7 @@ async function game(){
  by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=true
  audio()
  const mouse=!fromPad&&(event?.pointerType?event.pointerType==='mouse':!isTouch)
- pointer.start(mouse)
+ pointer.start(mouse&&mission?.phase!=='choice')
  if(!didRun){
   didRun=true
   if(fromPad)tip('Mando activo · Configura los botones en el menú de pausa')
@@ -384,6 +419,7 @@ async function game(){
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return
  if(k==='Escape'){if(running||mode==='initial')overlay('pausemenu');else if(!pointer.locked)dismiss();return}
+ if(running&&mission?.phase==='choice')return job.choiceKey(e)
  if(running&&cinematic(mission)){
   if(k==='KeyP')overlay('pausemenu')
   if(k==='Space')job.skip()
@@ -421,7 +457,7 @@ async function game(){
  })
  const pointer=bindLookControls(sceneCanvas,{
   touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!cinematic(mission)&&!driving&&!p.vault,
-  look,message,resume:play,pause:()=>overlay('pausemenu'),
+  look,message,resume:play,pause:()=>{if(mission?.phase!=='choice')overlay('pausemenu')},
   enter(e){
    if(mode==='initial'){play(e);return true}
    if(running&&cinematic(mission)){
@@ -438,7 +474,7 @@ async function game(){
   context(){
    if(!window.ready)return 'blocked'
    if(!running)return mode==='initial'?'initial':mode==='pausemenu'?'pause':'menu'
-   return respawn?'blocked':cinematic(mission)?'cinematic':driving?'car':'foot'
+   return respawn?'blocked':mission?.phase==='choice'?'housing':cinematic(mission)?'cinematic':driving?'car':'foot'
   },
   press(action){
    if(action==='pause')return running||mode==='initial'?overlay('pausemenu'):dismiss()
@@ -483,7 +519,7 @@ async function game(){
    const response=await fetch('/api/solo/store',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({userId:account,order,shop}),signal:AbortSignal.timeout(20000)})
    const result=await response.json()
-   if(response.ok)applyUpgrades(result)
+   if(response.ok){p.wallet=result.coins;applyUpgrades(result)}
    return result
   }
  })
@@ -615,7 +651,8 @@ async function game(){
   by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
   if(!respawn){
    clear()
-   const gate=hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const gate=gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const lostPickup=gig()&&wreck?.pickup
    wreck=null
    const [x,z]=freePosition(gate.x,gate.z)
    Object.assign(p,{x,z,yaw:gate.yaw,pitch:0,jump:0,vy:0,deck:null,vault:null})
@@ -623,6 +660,7 @@ async function game(){
    p.y=underfoot(p,x,z)
    by('fall').hidden=true
    if(mission)beginMission(mission.kind,mission.started)
+   if(lostPickup)fair.skipFiesta(mission)
   }
   return
  }
@@ -644,7 +682,7 @@ async function game(){
   p.x=driving.x;p.z=driving.z;p.yaw=driving.yaw-PI
   if(crash){
    const {damage,other}=crash
-   if(other){other.speed=0;harmCar(other,damage)}
+   if(other){other.speed=0;harmCar(other,crash.otherDamage)}
    harmCar(driving,damage)
    if(driving)bump(0,75)
   }
@@ -729,7 +767,8 @@ async function game(){
  }
  ambience()
  p.y=underfoot(p,p.x,p.z)+p.jump
- carAudio(audible,p,p.vehicle,performance.now()+clock)
+ if(gig()&&cinematic(mission))stopCarAudio()
+ else carAudio(audible,p,p.vehicle,performance.now()+clock)
  draw(dt)
  if(running)schedule()
  }

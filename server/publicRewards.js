@@ -2,6 +2,7 @@ import {ObjectId} from 'mongodb'
 import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
 import {addSkin} from './rewards.js'
 import {FLATS,PRICE} from '../shared/housing.js'
+import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const MISSION_XP=80
@@ -125,7 +126,21 @@ export function setupPublicRewards(db){
   return missionReward('housing',pay?-PRICE:0,id,now,token,elapsed,{kind:'housing',paid:pay,flat})
  }
 
- return {daily,kill,housing,
+ // Gasto independiente del premio. Un mismo recibo confirma el pago
+ // incluso si se corta la conexión después de actualizar el saldo.
+ async function fine(id,now,token){
+  if(typeof token!=='string'||!token)throw new TypeError('Recibo de multa inválido.')
+  const _id=ObjectId.createFromHexString(id)
+  const updated=await users.findOneAndUpdate({_id,coins:{$gte:finePrice},'fiestaFines.token':{$ne:token}},
+   {$inc:{coins:-finePrice},$push:{fiestaFines:{$each:[{token,at:now}],$slice:-32}}},
+   {projection,returnDocument:'after'})
+  const user=updated??await users.findOne({_id},{projection:{...projection,fiestaFines:1}})
+  if(!user)throw new Error('Cuenta de jugador no disponible.')
+  const paid=!!updated||!!user.fiestaFines?.some(r=>r.token===token)
+  return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
+ }
+ return {daily,kill,housing,fine,
+  fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
   forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),
   secret:(id,now,token)=>singleCoin('publicSecrets',id,now,token),

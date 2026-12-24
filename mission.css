@@ -27,6 +27,28 @@
 #missionCancel{margin:18px auto 0;color:#ffdf8a;font:17px Cond;border:1px solid #ffffff42;justify-content:center;min-height:40px;padding:4px 14px;border-radius:6px}
 .missionMovie #hud>:not(#mission,.tools),.missionMovie #hud .tools>:not(#pause),.missionMovie #pad,.missionMovie #optic{display:none!important}
 .missionMovie #hud .tools{z-index:5}
+#fiestaChoice{
+ position:absolute;z-index:7;left:6%;top:51%;transform:translateY(-50%);pointer-events:auto;
+ width:min(440px,47vw);padding:clamp(14px,2.2vw,26px);color:#fff;
+ background:linear-gradient(125deg,#142c34f7,#0d1a26f5);border:1px solid #accbd640;border-left:5px solid var(--accent);
+ border-radius:8px;box-shadow:0 12px 44px #0006;text-align:left
+}
+#fiestaChoice div,#fiestaChoice footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#fiestaChoice b,#fiestaChoice strong{color:var(--accent);font:20px Cond}
+#fiestaChoice b{text-transform:uppercase;letter-spacing:1.6px}
+#fiestaChoice h2{margin:8px 0;font:italic clamp(25px,3vw,42px)/1.07 Heavy;text-transform:uppercase}
+#fiestaChoice p{margin:0 0 16px;color:#deedf1;font:17px/1.26 Barlow}
+#fiestaChoice button{flex:1;min-height:48px;padding:4px 8px;text-align:center;justify-content:center;color:white;background:#2c4453;border:1px solid #668292;border-radius:5px;cursor:pointer;font:20px Cond}
+#fiestaChoice #fiestaPay{flex:1.18;color:#10212d;background:var(--accent);border-color:var(--accent)}
+#fiestaChoice button:enabled:is(:hover,:focus-visible,.padFocus){outline:3px solid white;outline-offset:3px}
+#fiestaChoice button:disabled,#fiestaChoice #fiestaPay:disabled{background:#26333e;color:#a6b0bd;border-color:#53606b;cursor:default}
+@media(max-aspect-ratio:1/1){#fiestaChoice{left:5%;top:auto;bottom:9%;width:90%;transform:none}}
+@media(max-height:500px){
+ #fiestaChoice{left:4%;top:54%;width:min(52vw,385px);padding:12px}
+ #fiestaChoice h2{margin:3px 0}
+ #fiestaChoice p{font-size:14px;margin-bottom:10px}
+ #fiestaChoice button{font-size:17px;min-height:42px}
+}
 .jobFilm{position:absolute;inset:0;border-block:5vh solid #060d12;background:linear-gradient(#0005,transparent 25%,transparent 60%,#030607c7)}
 .jobFilm header{position:absolute;top:4%;left:4%;text-transform:uppercase;font:clamp(14px,1.35vw,22px) Cond;letter-spacing:.08em;text-shadow:0 2px 3px #000}
 .jobFilm header i{display:inline-block;background:var(--accent);margin-inline:8px;width:4px;height:.8em;transform:skewX(-12deg)}

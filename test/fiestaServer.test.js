@@ -1,0 +1,203 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import map from '../tools/mapa.cjs'
+import {Match} from '../dist/match.mjs'
+import {RESPAWN} from '../shared/catalog.js'
+import {START,PARK,HOTEL,STOP,TURN,LIMIT_MS,dialogue,passengerLine} from '../shared/fiesta.js'
+
+function setup(options={}){
+ const messages=[]
+ const m=new Match({crowd:false,now:100000,tell:(id,type,value)=>messages.push({id,type,value}),...options})
+ const a=m.join({id:'a',name:'Ana'},'pc',options.duel?'red':undefined)
+ const b=m.join({id:'b',name:'Bea'},'mobile',options.duel?'blue':undefined)
+ const job=m.fiesta
+ const tick=(ms=25)=>m.step(.025,m.now+ms)
+ const act=(type,p=a,id)=>m.action(p,{type,id})
+ const start=(p=a)=>{Object.assign(p,START,{shieldUntil:0});act('fiestaStart',p)}
+ const skip=()=>{act('missionSkip');tick()}
+ const board=p=>{
+  const c=job.car
+  Object.assign(p,{x:c.x+1.4*Math.cos(c.yaw),z:c.z-1.4*Math.sin(c.yaw),y:c.y})
+  act('enter',p,c.id)
+  tick()
+ }
+ const arrive=q=>{Object.assign(job.car,q,{y:map.ground(q.x,q.z)});tick()}
+ const check=()=>{
+  start();skip();board(a);arrive(HOTEL)
+  assert.ok(a.cinematic)
+  assert.equal(m.harmCar(job.car,2000,b),false)
+  skip()
+  assert.equal(m.publicState(a).fill,1)
+  arrive({x:100,z:-1300})
+  assert.match(passengerLine(job.run,m.now).text,/civiles/)
+  arrive(STOP)
+  assert.equal(job.run.phase,'stop')
+  skip()
+  assert.equal(job.run.phase,'choice')
+ }
+ return {m,a,b,job,messages,tick,act,start,skip,board,arrive,check}
+}
+
+test('Feria · los subtítulos dan tiempo a leer cada línea antes del siguiente plano',()=>{
+ for(const scene of Object.values(dialogue)){
+  let t=0
+  for(const [a,b,,line] of scene){
+   assert.equal(t,a)
+   assert.ok(b-a>=line.length/10+2,line)
+   t=b
+  }
+ }
+})
+
+test('Feria · el menú reutiliza el recibo si la respuesta del cobro se pierde',async()=>{
+ const receipts=[]
+ const {a,m,job,act,check}=setup({publicRewards:{
+  fine:async(id,now,token)=>{
+   receipts.push(token)
+   return receipts.length===1?{coins:22,reward:null}:{coins:12,reward:{paid:true}}
+  }
+ }})
+ a.wallet=22
+ check()
+ act('fiestaPay')
+ await m.publicCoins.flush()
+ assert.equal(job.run.error,'connection')
+ act('fiestaPay')
+ await m.publicCoins.flush()
+ assert.equal(job.run.phase,'paid')
+ assert.equal(receipts.length,2)
+ assert.equal(receipts[0],receipts[1])
+ assert.equal(a.wallet,12)
+})
+
+test('Feria · la pickup que explota con el dueño al volante reaparece sin repetir la charla ni reiniciar el tiempo',()=>{
+ const {job,m,a,b,start,skip,board,tick}=setup()
+ start();skip();board(a)
+ const {car,run}=job
+ m.harmCar(car,1800,b)
+ assert.ok(a.dead&&!m.cars.includes(car))
+ tick(RESPAWN);tick()
+ assert.equal(job.run.phase,'board')
+ assert.ok(job.car.pickup&&job.car.id!==car.id&&!job.car.destroyed)
+ assert.equal(job.run.started,run.started)
+ assert.equal(job.car.owner,a.id)
+})
+
+test('Feria · inicio a pie, turno exclusivo, reserva hasta el primer uso y sin acceso en Duelo',()=>{
+ const duel=setup({duel:true})
+ duel.start()
+ assert.ok(!duel.job.owner)
+ const {a,b,m,act,start,skip,board,job}=setup()
+ act('fiestaStart')
+ assert.ok(!job.owner)
+ start();start(b)
+ assert.equal(job.owner,a)
+ assert.equal(m.privateState(b).fiestaBusy,true)
+ assert.equal(m.eliminate(a,b,'pistol'),false)
+ skip()
+ assert.equal(job.car.owner,a.id)
+ board(b)
+ assert.ok(!b.vehicle)
+ board(a)
+ assert.equal(job.car.owner,null)
+ assert.equal(job.run.phase,'outbound')
+ act('missionCancel')
+ assert.ok(!a.vehicle&&!job.owner&&!m.cars.some(c=>c.pickup))
+})
+
+test('Feria · el ladrón no puede entregar al grupo, el dueño puede recuperar la pickup y una explosión la repone',()=>{
+ const {job,m,act,a,b,check,board,arrive,skip,tick}=setup()
+ check()
+ act('fiestaReturn');skip()
+ arrive(TURN)
+ assert.equal(job.run.phase,'fair')
+ act('exit')
+ board(b)
+ assert.equal(b.vehicle,job.car)
+ arrive(PARK)
+ assert.equal(job.run.phase,'fair')
+ act('exit',b)
+ const {car}=job,started=job.run.started
+ m.harmCar(car,1800,b)
+ tick()
+ assert.ok(!m.cars.includes(car))
+ assert.ok(job.car.pickup&&!job.car.destroyed&&job.car.id!==car.id)
+ assert.equal(job.run.started,started)
+ assert.equal(job.run.phase,'board')
+ assert.ok(Math.hypot(job.car.x-PARK.x,job.car.z-PARK.z)<16)
+ assert.ok(!a.vehicle&&!b.vehicle)
+})
+
+test('Feria · rechazar sin saldo obliga a recorrer el desvío, el final no consume tiempo ni se paga dos veces',async()=>{
+ const rewards=[]
+ const {a,m,job,act,check,arrive,skip,tick,messages}=setup({publicRewards:{
+  fiesta:async(id,now,token,elapsed)=>{
+   rewards.push({id,elapsed})
+   return {coins:20,amount:20,reward:{coins:20,xp:80,level:1,elapsed}}
+  }
+ }})
+ check()
+ a.wallet=9
+ act('fiestaPay');skip()
+ assert.equal(job.run.phase,'choice')
+ assert.equal(job.run.error,'funds')
+ act('fiestaReturn');skip()
+ arrive(PARK)
+ assert.equal(job.run.phase,'detour')
+ arrive(TURN)
+ assert.match(passengerLine(job.run,m.now).text,/Vuelve/)
+ tick(job.run.started+LIMIT_MS-50-m.now)
+ arrive(PARK)
+ assert.ok(!job.car&&!a.vehicle&&a.cinematic)
+ const elapsed=job.run.deliveredAt-job.run.started
+ tick(49000)
+ act('missionSkip')
+ tick()
+ await m.publicCoins.flush()
+ assert.deepEqual(rewards,[{id:a.id,elapsed}])
+ assert.equal(messages.filter(({type})=>type==='missionResult').length,1)
+ assert.equal(m.privateState(a).wallet,20)
+ assert.ok(!a.cinematic&&!job.owner)
+})
+
+test('Feria · el pago solo pertenece a la decisión del conductor, sirve para continuar sin desvío',async()=>{
+ const fines=[]
+ const {a,b,m,job,act,check,arrive,skip}=setup({publicRewards:{
+  fine:async(id,now,token)=>{
+   fines.push({id,token})
+   return {coins:1,reward:{paid:true}}
+  }
+ }})
+ a.wallet=11
+ act('fiestaPay')
+ check()
+ act('fiestaPay',b)
+ act('fiestaPay');act('fiestaPay');act('fiestaReturn')
+ await m.publicCoins.flush()
+ assert.equal(fines.length,1)
+ assert.equal(fines[0].id,a.id)
+ assert.equal(a.wallet,1)
+ assert.equal(job.run.phase,'paid')
+ skip()
+ arrive(PARK)
+ assert.equal(job.run.phase,'outro')
+})
+
+test('Feria · muerte, vehículo abandonado dos minutos, nuevo intento sin renovar el plazo y cierre a los diez minutos',()=>{
+ const {m,a,b,job,start,skip,board,tick,messages}=setup()
+ start();skip();board(a)
+ const car=job.car,started=job.run.started
+ assert.equal(m.eliminate(a,b,'pistol'),true)
+ assert.ok(!job.owner&&!car.owner)
+ tick(RESPAWN)
+ assert.equal(job.run.started,started)
+ skip()
+ assert.ok(job.car!==car&&m.cars.includes(car))
+ tick(120000)
+ assert.ok(!m.cars.includes(car))
+ tick(started+LIMIT_MS-m.now)
+ assert.ok(!job.owner&&!a.cinematic&&!m.cars.some(c=>c.pickup))
+ assert.ok(messages.some(e=>e.type==='missionResult'&&e.value.timeout))
+ start(b)
+ assert.equal(job.owner,b)
+})

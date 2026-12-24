@@ -6,6 +6,7 @@ import {dot,pins} from '../streetMap.js'
 import {drawPlan} from '../routeMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../miniMap.js'
 import {START} from '../shared/mowing.js'
+import {START as FAIR,TITLE as FAIR_TITLE} from '../shared/fiesta.js'
 import {START as STABLES} from '../shared/forage.js'
 import {ITEMS,rate} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
@@ -32,7 +33,7 @@ export function attachHUD(player,jump,cars,guns,select){
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
- const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES]].map(([key,title,point])=>{
+ const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],['fiestaMarker',FAIR_TITLE,FAIR]].map(([key,title,point])=>{
   const btn=document.createElement('button')
   btn.innerHTML='<i>M</i>'+title+'<span></span>'
   btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)
@@ -42,8 +43,8 @@ export function attachHUD(player,jump,cars,guns,select){
  large.addEventListener('click',e=>{
  const [x,z]=click(e)
  for(const {key,btn} of jobs)if(player[key]?.kind==='start'){
-  const {x:a,y:b,left,top}=missionPinLayout(marker,player[key])
-  if(dist(x,z,a,b)<22||x>=left&&x<=left+206&&z>=top&&z<=top+46)return btn.click()
+  const {x:a,y:b,left,top,width}=missionPinLayout(marker,player[key])
+  if(dist(x,z,a,b)<22||x>=left&&x<=left+width&&z>=top&&z<=top+46)return btn.click()
  }
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  if(n!==-1)return jump(n)

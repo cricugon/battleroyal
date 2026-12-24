@@ -7,7 +7,7 @@ import {killDeathRatio} from '../shared/duelAwards.js'
 const by=id=>document.getElementById(id)
 const modes={public:'Todos contra todos',duel:'Duelo por equipos',solo:'Individual'}
 const short={public:'Todos',duel:'Duelo',solo:'Indiv.',queue:'En cola'}
-const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?'}
+const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria'}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

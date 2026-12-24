@@ -46,7 +46,7 @@ export function onlineCars(duel=false){
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
-  else if((data.mower||data.mini)&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
+  else if((data.mower||data.mini||data.pickup)&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
   else parked=parked.map(c=>c.id===data.id?data:c)
  }
  function sync(players,me,stops=parked,replay=false){
@@ -55,18 +55,19 @@ export function onlineCars(duel=false){
   for(const p of players)if(p.vehicle)targets.set(p.vehicle,p.id===me?.id?me:p)
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
+   if(c.pickup)c.cinematic=!!q?.cinematic
    // Las repeticiones pueden volver a antes de la primera subida.
    if(c.mini||c.mower)c.radioStartedAt=(q||stops[i]).radioStartedAt
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]
-    if(c.driver||c.mower||c.mini||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
+    if(c.driver||c.mower||c.mini||c.pickup||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
      Object.assign(c,stop,{driver:null,speed:0,steer:0})
     continue
    }
    c.integrity=q.integrity??100
-   if(c.mower||c.mini)c.fill=q.fill??0
-   if(c.mini)c.owner=null
+   if(c.mower||c.mini||c.pickup)c.fill=q.fill??0
+   if(c.mini||c.pickup)c.owner=null
    c.destroyed=false
    // Una recolocación corta tampoco debe interpolarse a través de obstáculos.
    if(replay||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){

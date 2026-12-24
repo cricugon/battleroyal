@@ -65,6 +65,7 @@ export function attachHUD(player,cars=[],duel=false){
  missionPin(g,marker,player.missionMarker)
  missionPin(g,marker,player.forageMarker)
  missionPin(g,marker,player.housingMarker)
+ missionPin(g,marker,player.fiestaMarker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }

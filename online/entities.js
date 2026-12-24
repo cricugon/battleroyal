@@ -11,6 +11,7 @@ import {ground,blocked} from '../world.js'
 import {underfoot} from '../shared/tunnel.js'
 import {fallSeconds,fallDirection} from '../shared/fall.js'
 import {poseFall} from '../fallPose.js'
+import {ghost} from './ghost.js'
 import {boundsFor} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
@@ -245,31 +246,6 @@ function avatar(player,soft,template,label=player.name){
   vault:player.vault,ledge:player.ledge,gap:player.gap,posture:posture(player),
   x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,kick:0}
  return a
-}
-// Los avatares reutilizan materiales. Clonarlos sólo durante la escena
-// evita volver translúcidos a todos los que llevan la misma ropa.
-function ghost(a,on){
- if(!!a.ghost===on)return
- if(!on){
-  for(const [mesh,original] of a.ghost){
-   for(const material of [mesh.material].flat())material.dispose()
-   mesh.material=original
-  }
-  a.ghost=null
-  return
- }
- const fade=material=>{
-  const ghost=material.clone()
-  ghost.transparent=true;ghost.opacity*=.31;ghost.depthWrite=false
-  ghost.alphaTest*=.31;ghost.alphaToCoverage=false
-  return ghost
- }
- a.ghost=[]
- a.body.traverse(mesh=>{
-  if(!mesh.isMesh)return
-  a.ghost.push([mesh,mesh.material])
-  mesh.material=Array.isArray(mesh.material)?mesh.material.map(fade):fade(mesh.material)
- })
 }
 function fallen(a,t,distance,dt){
  a.tag.visible=a.shield.visible=a.carry.visible=a.light.visible=a.heavy.visible=false

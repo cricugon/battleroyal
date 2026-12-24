@@ -206,6 +206,13 @@ function hitCar(o,d,c,limit){
   box(.57,.065,.63,2.18,-.21)
   box(.8,.275,.35,c.fill?1.09:.43,c.fill?1.42:1.23)
   if(c.fill)box(.72,.34,.25,1.29,1.46)
+ }else if(c.pickup){
+  // La carga es decorativa. Las balas atraviesan la caja abierta por
+  // encima de los laterales y llegan al conductor por las ventanillas.
+  box(.96,.43,2.24,.57)
+  box(.96,.16,1.03,1.16,-1.23)
+  box(.92,.10,1.18,1.08,.96)
+  box(.85,.055,.65,1.85,.35)
  }else{
   box(.92,.43,2.1,.54);box(.78,.055,1.08,1.48)
  }
@@ -218,6 +225,7 @@ function driverSeat(c){
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),type=c.seed%4,z=cabinZ[type]
  if(c.mower)return {x:c.x-.34*s,y:c.y+1.57,z:c.z-.34*v}
  if(c.mini)return {x:c.x-.44*s,y:c.y+1.84,z:c.z-.44*v}
+ if(c.pickup)return {x:c.x+.375*v+.16*s,y:c.y+1.48,z:c.z+.16*v-.375*s}
  return {x:c.x+.35*v+z*s,y:c.y+cabinY[type],z:c.z+z*v-.35*s}
 }
 

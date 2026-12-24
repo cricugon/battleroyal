@@ -493,7 +493,7 @@ export async function game(socket,duel,accountId){
   p.housingReserved=!!me.housingReserved
   p.housingBusy=!!me.housingBusy
   p.wallet=me.wallet
-  if(choosing()&&old?.mission?.phase!=='choice'&&document.pointerLockElement)document.exitPointerLock()
+  if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id
   p.vehicle=me.vehicle
   // El radar tiene su propia señal de Echato incluso cuando está lejos.
@@ -840,7 +840,7 @@ export async function game(socket,duel,accountId){
   if(safe||p.smoke){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
-  const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy)
+  const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy,me.fiestaBusy)
   traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot)
   dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
@@ -917,8 +917,9 @@ export async function game(socket,duel,accountId){
   socket.on('storeClosed',notice=>store.finish(notice))
   if(!duel)job=createMissionView(core.scene,type=>{
    dispatch({type})
-   if(type==='housingPay'||type==='housingReject')pointer.start(!controls.clicking&&!touch)
-  },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView)
+   if(['housingPay','housingReject','fiestaPay','fiestaReturn'].includes(type))pointer.start(!controls.clicking&&!touch)
+  },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
+   ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)))
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   bag=createBag(by('bag'),dispatch,dismiss)
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)

@@ -7,7 +7,8 @@ import {crashDamage,enginePower,repairCar} from './carDamage.js'
 const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
-const bounds=car=>car.mower?mower:car.mini?mini:sedan
+const pickup={w:.97,l:2.27,r:2.47}
+const bounds=car=>car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
 export const carInBounds=(car,x,z,duel)=>inBounds(x,z,bounds(car).r,duel)
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
@@ -47,7 +48,7 @@ function gap(dx,dz,s,c,car){
 }
 export function carBlocks(cars,x,z,r=.35,ignoreId=null){
  for(const car of cars){
-  if(car.id===ignoreId||abs(car.x-x)>2.4+r||abs(car.z-z)>2.4+r)continue
+  if(car.id===ignoreId||abs(car.x-x)>2.5+r||abs(car.z-z)>2.5+r)continue
   if(gap(x-car.x,z-car.z,sin(car.yaw),cos(car.yaw),car)<=r*r)return true
  }
  return false
@@ -69,7 +70,7 @@ export function nearCar(cars,p){
  let best=null,limit=Infinity
  for(const car of cars){
   if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
-  const reserved=(car.mower||car.mini)&&car.owner!=null
+  const reserved=(car.mower||car.mini||car.pickup)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
   if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team))continue
@@ -157,13 +158,14 @@ function occupied(car,x,z,s,c,actors,impact){
 
 // Test both axles and the middle, plus the outer corners of the bumpers.
 // As with ambient traffic, the N-322 deck is the road surface here.
-function clear(x,z,s,c){
+function clear(x,z,s,c,car){
  if(blocked(x,z,1.02))return false
  for(const sign of [-1,1]){
   const u=x+sign*s*axle,v=z+sign*c*axle
   if(blocked(u,v,.97)||!passable({},u,v)||approach(u,v))return false
-  const a=u+sign*s*.45,b=v+sign*c*.45
-  if(blocked(a+c*.47,b-s*.47,.45)||blocked(a-c*.47,b+s*.47,.45))return false
+  const end=car.pickup?.58:.45,side=car.pickup?.48:.47,r=car.pickup?.49:.45
+  const a=u+sign*s*end,b=v+sign*c*end
+  if(blocked(a+c*side,b-s*side,r)||blocked(a-c*side,b+s*side,r))return false
  }
  return true
 }
@@ -199,7 +201,7 @@ function move(car,travel,turn,cars,actors,impact,duel){
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
- if(!carInBounds(car,x,z,duel)||!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c))return true
+ if(!carInBounds(car,x,z,duel)||!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c,car))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
@@ -220,7 +222,7 @@ function recoverySpace(car,cars,actors){
 }
 
 export function recoverMissionVehicle(car,cars,actors=[]){
- if(!(car?.mini||car?.mower)||car.destroyed||!inBounds(car.x,car.z)||
+ if(!(car?.mini||car?.mower||car?.pickup)||car.destroyed||!inBounds(car.x,car.z)||
     !Number.isFinite(car.yaw)||!Number.isFinite(car.y))return false
  const {w}=bounds(car)
  const nearby=cars.concat(actors).filter(a=>!ignore(car,a)&&abs(a.x-car.x)<14&&abs(a.z-car.z)<14)
@@ -265,7 +267,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  const ready=new Map()
  let index=0
  for(const car of cars){
-  if(car.mower||car.mini)continue // La misión gestiona su propia vida útil.
+  if(car.mower||car.mini||car.pickup)continue // La misión gestiona su propia vida útil.
   const i=index++
   if(car.driver!=null)continue
   if(car.returnAt!=null){
@@ -339,9 +341,10 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
    obstacle=move(car,travel,0,cars,actors,impact,duel)
    if(!obstacle)continue
   }
-  const damage=obstacle===true||obstacle.car?crashDamage(car.speed):0
+  const damage=obstacle===true||obstacle.car?crashDamage(car.speed,car):0
+  const otherDamage=obstacle.car?crashDamage(car.speed,obstacle):0
   car.speed=0
-  if(damage)return {damage,other:obstacle.car?obstacle:null}
+  if(damage)return obstacle.car?{damage,other:obstacle,otherDamage}:{damage,other:null}
   break
  }
 }
