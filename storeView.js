@@ -4,6 +4,7 @@ import {touchDevice} from './touchDevice.js'
 import {insideStore,atCounter,nearStore,storeLocal} from './shared/superM.js'
 import {itemIcon} from './online/bag.js'
 import {coinIcon} from './online/coinIcon.js'
+import {storeDialogue} from './storeDialogue.js'
 
 const tabs={buy:'Comprar',upgrade:'Mejoras',sell:'Vender'}
 const sections={ammo:'Munición',care:'Curas y blindaje',special:'Exclusivos',upgrade:'Accesorios permanentes'}
@@ -19,13 +20,20 @@ const door=p=>{
  return Math.abs(x)<1.9&&z>=0&&z<2.8
 }
 
-export function createStoreView({solo=false,duel=false,enter,resume,message,exchange,release,label}){
+export function createStoreView({solo=false,duel=false,account,enter,resume,message,exchange,release,label}){
  const touch=touchDevice()
+ const phrase=storeDialogue(account)
+ const speech=document.createElement('p')
+ speech.className='smSpeech'
+ speech.hidden=true
+ speech.setAttribute('role','status')
+ const speechMarkup='<b>Tendero</b> <span></span>'
+ speech.innerHTML=speechMarkup
  const hint=document.createElement('div')
  hint.id='storeHint'
  hint.hidden=true
  hint.innerHTML='<span>'+itemIcon('shield')+'<b></b></span><button></button>'
- document.getElementById('hud').append(hint)
+ document.getElementById('hud').append(hint,speech)
  const safe=hint.querySelector('b'),talk=hint.querySelector('button')
  const dialog=document.createElement('dialog')
  dialog.id='market'
@@ -33,6 +41,7 @@ export function createStoreView({solo=false,duel=false,enter,resume,message,exch
  dialog.innerHTML=`
  <header><div class="smBrand"><b>M</b></div><div><h2 id="marketTitle">Súper M</h2><small>Calle Huertas · Robledo</small></div>
   <div class="smPurse">${coinIcon}<b></b></div><button class="smExit" aria-label="Salir de la tienda">${itemIcon('cross')}</button></header>
+ <p class="smSpeech" role="status">${speechMarkup}</p>
  <nav aria-label="Mostrador">${Object.entries(tabs).map(([k,t])=>'<button data-tab="'+k+'">'+t+'</button>').join('')}
  <span class="smWeight"></span></nav>
  <div class="smBody"><div class="smList"></div><aside>
@@ -42,6 +51,14 @@ export function createStoreView({solo=false,duel=false,enter,resume,message,exch
  const el=q=>dialog.querySelector(q),pay=el('.smPay'),list=el('.smList'),msg=el('.smMsg')
  const rows=new Map()
  let data,tab,selected,atTill=false,busy=false,pending=false,serial=0
+ let visiting=false,greeting='',speechTimer
+ function say(text){
+  clearTimeout(speechTimer)
+  speech.hidden=!text
+  if(!text)return
+  speech.querySelector('span').textContent=text
+  speechTimer=setTimeout(()=>speech.hidden=true,5500)
+ }
  const selling=()=>tab==='sell'
  const has=o=>o.upgrade&&data.storeUpgrades?.includes(o.id)
  function reason(o){
@@ -114,6 +131,7 @@ export function createStoreView({solo=false,duel=false,enter,resume,message,exch
   serial++
   dialog.close()
   release?.()
+  if(data&&restore&&!notice)say(phrase('bye'))
   if(restore)resume()
   if(notice)message(notice)
  }
@@ -129,6 +147,8 @@ export function createStoreView({solo=false,duel=false,enter,resume,message,exch
    data=result
    pending=false
    if(!order){
+    el('.smSpeech span').textContent=(greeting||phrase('hello'))+' '+phrase('offer')
+    greeting=''
     category(solo?'upgrade':'buy')
     if(!touch||label('pickup'))rows.get(selected)?.focus()
    }
@@ -145,6 +165,8 @@ export function createStoreView({solo=false,duel=false,enter,resume,message,exch
   if(!atTill||dialog.open)return false
   if(busy){message('Tendero ocupado');return true}
   enter()
+  say('')
+  el('.smSpeech span').textContent=''
   list.replaceChildren()
   el('.smCard').replaceChildren()
   el('.smPurse b').textContent='…'
@@ -173,6 +195,17 @@ export function createStoreView({solo=false,duel=false,enter,resume,message,exch
   const inside=!duel&&insideStore(p)
   document.body.classList.toggle('inStore',inside)
   busy=occupied
+  // Saluda a cada visitante aunque haya cola. Solo ofrece productos a
+  // quien obtiene turno, y no se despide dos veces al salir.
+  if(inside&&enabled&&!visiting){
+   visiting=true
+   greeting=phrase('hello')
+   say(greeting)
+  }else if(!inside&&visiting){
+   visiting=false
+   if(greeting&&speech.hidden&&enabled&&door(p))say(phrase('bye'))
+   greeting=''
+  }
   atTill=enabled&&inside&&atCounter(p)
   hint.hidden=!enabled||!inside&&!(duel&&door(p))
   if(hint.hidden)return inside
@@ -186,5 +219,5 @@ export function createStoreView({solo=false,duel=false,enter,resume,message,exch
   }
   return inside
  }
- return {paint,act,finish,get open(){return dialog.open}}
+ return {paint,act,finish,get speaking(){return dialog.open||!speech.hidden}}
 }

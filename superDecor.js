@@ -2,6 +2,7 @@ import {BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Mesh,MeshBasi
 import {makeAvatar} from './online/avatarModel.js'
 import {detailed} from './quality.js'
 import {labels,colours,sign} from './superLabels.js'
+import {hardware,behindTill} from './superHardware.js'
 
 const {sin,cos,PI,atan2}=Math
 const white=0xffffff,navy=0x293d6a,blue=0x1558ae,gold=0xf8c64b,steel=0xc6ced1,milk=0xf8f5e9,charcoal=0x28323b
@@ -49,6 +50,19 @@ function fixtures(group){
   const pt=(a,b,c)=>[x+a*dx+c*dz,b,z-a*dz+c*dx]
   function card(a,b,c,w,h,paint,tag,shade=1){
    face([pt(a-w/2,b-h/2,c),pt(a+w/2,b-h/2,c),pt(a+w/2,b+h/2,c),pt(a-w/2,b+h/2,c)],paint,tag,shade)
+  }
+  // Mangos y filos en el plano de la pared. El último parámetro permite
+  // afilar la pieza hacia el extremo contrario sin mallas independientes.
+  function bar(x,y,X,Y,z,w,c,end=w){
+   const len=Math.hypot(X-x,Y-y),u=(y-Y)*.5/len,v=(X-x)*.5/len
+   const corners=[[x-u*w,y-v*w],[X-u*end,Y-v*end],[X+u*end,Y+v*end],[x+u*w,y+v*w]]
+   const front=corners.map(([a,b])=>pt(a,b,z))
+   const back=corners.map(([a,b])=>pt(a,b,z-.022))
+   face(front,c,plain,[.72,.79,1,.97])
+   for(let j=0;j<4;j++){
+    const k=(j+1)%4
+    face([back[j],back[k],front[k],front[j]],c,plain,j===2?.76:.51)
+   }
   }
   function pane(a,b,c,w,B,C,opacity=.39){
    clear.face([pt(a-w/2,b,c),pt(a+w/2,b,c),pt(a+w/2,B,C),pt(a-w/2,B,C)],white,glass,1,opacity)
@@ -143,7 +157,7 @@ function fixtures(group){
    }
    for(let j=1;j<7;j++)face([corners[0],corners[j],corners[j+1]],white,tag,.97,1,[skin[0],skin[j],skin[j+1]])
   }
-  return {card,box,product,shadow,round,pane,slice,downlight,parcel}
+  return {card,box,product,shadow,round,pane,slice,downlight,parcel,bar}
  }
  return {frame,finish(){opaque.finish();clear.finish()}}
 }
@@ -326,26 +340,7 @@ function produce(frame){
  }
 }
 
-function bakery(frame){
- const f=frame(-2.2,-1.647,PI/2)
- f.shadow(0,-.12,5.12,1.08)
- stock(f,2.88,1.396,.502,[4,0,16,24])
- f.box(0,1.419,-.249,2.89,.079,.52,0xc1894f,wood)
- f.box(0,1.877,-.482,2.88,.934,.094,0xb18458,wood)
- for(let i=0;i<6;i++){
-  const a=(i-2.5)*.479
-  f.box(a,1.62,-.231,.462,.33,.406,0xe8b770,wood)
-  f.box(a,1.752,-.231,.404,.119,.335,0x68401e)
-  for(let j=0;j<5;j++){
-   const h=.375+.13*cos(i*7+j*3),brown=j%2?0xd48631:0xe9a351
-   f.round(a+(j-2)*.083,1.78,-.131-(j%2)*.13,.052,.054,
-    [[0,.93,brown],[h,.8,brown],[h+.05,.45,brown],[h+.066,.25,brown]],plain,detailed?5:4,true)
-   for(let k=0;k<3;k++)f.card(a+(j-2)*.083,1.75+h-k*.081,-.08-(j%2)*.13,.063,.021,0xffcf84)
-  }
-  f.card(a,1.63,-.021,.151,.093,white,sign.price+14+i)
- }
- f.box(0,2.431,-.235,2.871,.215,.49,0xd63121)
- f.card(0,2.431,.016,.845,.211,white,sign.bread)
+function drinks(frame){
  const soda=frame(-2.2,-3.49,PI/2),red=0xd22d1e
  soda.box(0,1.129,-.474,.726,2.25,.04,red)
  for(const s of [-1,1])soda.box(s*.36,1.108,-.229,.042,2.2,.46,red)
@@ -373,8 +368,10 @@ function curedMeats(f){
  box(0,2.418,-.382,4.128,.311,.105,0x92362d)
  card(0,2.418,-.324,1.55,.291,white,sign.deli)
  for(const s of [-1,1])card(s*1.41,2.418,-.324,1.06,.012,gold)
+ // Situar las tres piezas a la derecha del tendero deja la vista libre
+ // desde la puerta, sin taparlas con el expositor en ángulo de la esquina.
  for(let i=0;i<3;i++){
-  const x=-1.82+i*.368,y=2.111
+  const x=-.469+i*.345,y=2.111
   box(x+.03,y-.05,-.16,.016,.168,.014,charcoal)
   const brown=i%2?0xa25826:0x83371b
   round(x,1.21+sin(i*3)*.047,-.16,.14,.12,
@@ -382,8 +379,8 @@ function curedMeats(f){
     [.57,.53,0xab5b29,.06],[.72,.29,0x623620,.067],[.76,.295,0xcd3830,.058],[.79,.27,0x4c3021,.047],[.842,.222,0x573021,.03]],plain,10)
   card(x,1.503+sin(i*3)*.047,-.039,.109,.083,white,sign.logo)
  }
- for(let i=0;i<18;i++){
-  const a=-.69+i*.154
+ for(let i=0;i<17;i++){
+  const a=i<7?-1.63+i*.154:.557+(i-7)*.154
   const h=1.48+.165*sin(i*4.12+.92)
   box(a,2.00,-.134,.009,.251,.009,charcoal)
   const hue=[0x8d3623,0xba6046,0xc18356,0x79381e][i%4]
@@ -477,20 +474,20 @@ function checkout(f){
  box(0,.632,-.262,1.303,.442,.052,0xb47642,wood)
  box(0,.897,-.544,1.54,.102,1.086,0xe0b573,wood)
  box(0,.862,-.018,1.515,.025,.023,navy)
- card(.378,.654,-.232,.482,.194,white,sign.logo)
+ card(.16,.654,-.232,.482,.194,white,sign.logo)
  // Cajón de efectivo, visor orientado al cliente, datáfono y tickets.
- box(.411,1.014,-.461,.479,.132,.467,charcoal)
- box(.41,1.162,-.39,.043,.201,.037,charcoal)
- box(.41,1.25,-.36,.385,.177,.065,0x22262e)
- card(.41,1.25,-.324,.335,.106,white,sign.register)
- box(.257,.987,-.117,.097,.077,.136,charcoal)
- box(.257,1.027,-.143,.087,.007,.072,0x9cdde6)
- for(let j=0;j<4;j++)for(let i=0;i<3;i++)box(.257+(i-1)*.024,1.027,-.096+.012*j,.017,.01,.009,j===3?[0xcf3732,gold,0x46ac57][i]:milk)
- box(.563,.974,-.116,.123,.051,.11,milk)
+ box(.014,1.014,-.461,.479,.132,.467,charcoal)
+ box(.014,1.162,-.39,.043,.201,.037,charcoal)
+ box(.014,1.25,-.36,.385,.177,.065,0x22262e)
+ card(.014,1.25,-.324,.335,.106,white,sign.register)
+ box(.248,.987,-.117,.097,.077,.136,charcoal)
+ box(.248,1.027,-.143,.087,.007,.072,0x9cdde6)
+ for(let j=0;j<4;j++)for(let i=0;i<3;i++)box(.248+(i-1)*.024,1.027,-.096+.012*j,.017,.01,.009,j===3?[0xcf3732,gold,0x46ac57][i]:milk)
+ box(.018,.974,-.116,.123,.051,.11,milk)
  // Balanza al lado de la unión entre el mármol y la madera.
- box(-.599,1.005,-.385,.27,.11,.364,steel,metal)
- card(-.599,1.005,-.201,.24,.079,white,sign.scale)
- box(-.599,1.081,-.385,.315,.044,.389,milk,metal)
+ box(.599,1.005,-.385,.27,.11,.364,steel,metal)
+ card(.599,1.005,-.201,.24,.079,white,sign.scale)
+ box(.599,1.081,-.385,.315,.044,.389,milk,metal)
 }
 function lamps(frame){
  const {downlight}=frame(0,0)
@@ -501,16 +498,16 @@ function merchant(actor,t,x,z,talking){
  const {pose,joints:b}=actor.userData
  const look=MathUtils.clamp(atan2(x-actor.position.x,z-actor.position.z),-1.21,1.21)
  const beat=talking?sin(t*5.2):0
- actor.rotation.y=.27*look
+ actor.rotation.y=.16*look
  pose(0,0,0,{player:true,time:t,speed:0})
  b.Spine.rotateX(.086+.012*beat)
- b.Spine2.rotateY(.15*look)
- b.Head.rotateY(.56*look+.043*sin(1.37*t))
+ b.Spine2.rotateY(.16*look)
+ b.Head.rotateY(.66*look+.043*sin(1.37*t))
  b.Head.rotateX(-.05+.053*beat+.024*cos(2*t))
  for(const s of [-1,1]){
   const side=s<0?'R':'L'
   b[side+'_UpperArm'].rotateX(-.5-.06*beat)
-  b[side+'_Forearm'].rotateX(s>0?-.57-.13*beat:-1.04-.18*beat+.056*sin(2*t))
+  b[side+'_Forearm'].rotateX(s<0?-.57-.13*beat:-1.04-.18*beat+.056*sin(2*t))
   b[side+'_Forearm'].rotateZ(.071*s)
   b[side+'_Hand'].rotateX(.018+.157*beat)
   b[side+'MouthCorner'].position.y+=.003+(talking?.004*sin(t*24):0)
@@ -520,21 +517,23 @@ function merchant(actor,t,x,z,talking){
 export function createSuperDecor(group){
  const {frame,finish}=fixtures(group)
  lamps(frame)
- bakery(frame)
+ hardware(frame(-2.2,-1.647,PI/2))
+ drinks(frame)
+ behindTill(frame)
  produce(frame)
  coldWall(frame)
  aisle(frame)
  freezers(frame)
  curedMeats(frame(-.62,-6.06))
- showcase(frame(-1.375,-3.891))
- checkout(frame(.744,-3.891))
+ checkout(frame(-1.975,-3.891))
+ showcase(frame(.156,-3.891))
  finish()
  let actor
  return (t,x,z,talking=false)=>{
   if(!actor){
-   actor=makeAvatar({body:0,skin:1,hair:2,hairColor:1,outfit:'tendero',glasses:3,hat:0})
+   actor=makeAvatar({body:0,skin:1,hair:2,hairColor:1,outfit:'tendero',glasses:0,hat:0})
    actor.name='Tendero'
-   actor.position.set(.03,.017,-5.145)
+   actor.position.set(-1.253,.017,-5.145)
    actor.children[0].castShadow=false
    group.add(actor)
   }

@@ -102,20 +102,21 @@ function surface(){
  return {grid,geometry}
 }
 
-function style({body,hair:id,hairColor,skin,hat},lite){
+function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
  const {grid,geometry}=surface()
+ const grocer=outfit==='tendero',id=grocer?outfit:cut
  const keeper=id==='alguacil',javier=id==='javier'
- const hair=new T.Color(keeper?'#524942':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),.39)
+ const hair=new T.Color(keeper?'#524942':grocer?'#3f302c':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),grocer?.17:.39)
  const grey=keeper&&new T.Color('#928b85')
  const h=body?-9:0
- const crop=id===0||id===1||id===5||javier
- const volume=keeper?2:javier?5:[1,2,6,6,23,2,9,9,7,7,7,7][id]
+ const crop=id===0||id===1||id===5||javier||grocer
+ const volume=keeper||grocer?2:javier?5:[1,2,6,6,23,2,9,9,7,7,7,7][id]
  const layers=lite?9:12
  if(id!=='echato')grid(lite?36:48,layers,(u,v,i,j)=>{
   const t=(u-.5)*TAU
   const depth=clamp(v*layers/(layers-1))
   // La coronilla del alguacil clareada deja ver el cuero cabelludo entre mechones.
-  const recess=keeper?(.58+.085*sin(t*2.3)**2)*clamp((1.38-abs(t))*1.76):0
+  const recess=keeper?(.58+.085*sin(t*2.3)**2)*clamp((1.38-abs(t))*1.76):grocer?.13*clamp((1.18-abs(t))*2.4):0
   const crown=keeper?.12-.088*cos(t)+.014*sin(9*t)+.012*cos(17*t):0
   // En el Caballista la patilla sigue la mejilla en la piel del personaje.
   const border=hat==='caballista'&&abs(t)<1.56?min(1.5,edge(t)):edge(t)
@@ -128,7 +129,7 @@ function style({body,hair:id,hairColor,skin,hat},lite){
   if(id===3)r+=8*front
   if(id===2||id===4)r+=6*front
   const k=clamp((1-depth)*6)
-  const thickness=3.3+k+r*(.08+.92*k)+(crop?.17:1.35)*tuft
+  const thickness=(grocer?.7:3.3)+k+r*(.08+.92*k)+(crop?.17:1.35)*tuft
   p.addScaledVector(n,j===layers?-13:keeper?mix(-3,thickness,clamp((a-crown)*4.5)):thickness)
   const fade=id===0?.18+.25*depth:clamp((a-.76)*1.38)*clamp((1.2-cos(t))*1.18)
   const tint=crop?hair.clone().lerp(shaved,fade*fade):hair
@@ -186,6 +187,15 @@ function style({body,hair:id,hairColor,skin,hat},lite){
    }
    for(let i=0;i<3;i++)lock([[4*s,40,120],[22*s,37-i*3,124],[s*(38-i*2),28-i*3,116],
     [s*(56-i*4),10-i*7,107],[s*(62-i*3),-10-i*8,94]],2,1.9,[0,0,1],.98,10,5,1.6)
+  }
+ }else if(grocer){
+  // Laterales a máquina y flequillo corto levantado hacia un lado.
+  for(let row=0;row<4;row++)for(let i=row-8;i<=8-row;i++){
+   const t=i*.116+.046*sin(i*7+row),a=.89-row*.27+.037*cos(i*4)
+   const {x,y,z}=scalp(body,t,a)
+   const lift=14-2*row-6*t*t+4*sin(7*i+row),tip=x-8+6*sin(i*3+row)
+   lock([[x,y-8,z-4],[x-2,y+4,z+5],[tip+3,y+lift*.7,z+10],[tip,y+lift,z+14+6*cos(i*2)]],
+    7,5.5,[1,0,0],.99,5,5,1.14)
   }
  }else if(javier){
   // Laterales cortos y puntas levantadas desde la frente hacia la coronilla.

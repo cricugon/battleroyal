@@ -470,7 +470,7 @@ async function game(){
    by('pausetitle').textContent='Mando desconectado'
   }
  })
- const store=createStoreView({solo:true,label:controls.label,message,
+ const store=createStoreView({solo:true,account:()=>account,label:controls.label,message,
   enter:()=>overlay('store'),resume:dismiss,
   async exchange(order){
    if(!account)return {guest:true,coins:0}
@@ -670,7 +670,7 @@ async function game(){
  }
  function draw(dt,force=false){
  const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission))
- updateSuperM(dt,p,undefined,false,store.open)
+ updateSuperM(dt,p,undefined,false,store.speaking)
  if(safe){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  stance.show(respawn?'stand':p.stance)

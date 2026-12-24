@@ -17,3 +17,4 @@ Al terminar cada cambio, haz commit de los archivos correspondientes, sube el co
 - Muestra en pantalla la instrucción correspondiente a cada acción de la misión.
 - Al terminar, muestra los logros y el tiempo empleado. En Todos contra todos muestra también las monedas y la experiencia obtenidas. Devuelve al jugador al mundo abierto.
 - Incluye cada nueva misión en la sección Misiones de la ficha del jugador. Separa los resultados por modo y conserva el número de veces completada, el récord personal, las fechas y los últimos tiempos.
+- Al crear una misión, revisa si algún personaje, objeto o suceso da pie a un guiño gracioso o interesante del tendero de Súper M. Si encaja, añade la frase a los saludos, ofrecimientos o despedidas de `storeDialogue.js`, con su tono de pueblo y sin desvelar el desenlace.

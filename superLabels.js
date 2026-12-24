@@ -21,13 +21,13 @@ const packs=[
 ]
 export const colours=packs.map(([,a,b])=>[parseInt(a,16),parseInt(b,16)])
 export const sign={
- logo:72,deli:73,bread:74,dairy:75,drinks:76,frozen:77,fresh:78,deal:79,
- soda:80,tins:81,snacks:82,clean:83,home:84,register:85,scale:86,grill:87,
- price:88,list:120
+ logo:72,deli:73,hardware:74,dairy:75,drinks:76,frozen:77,fresh:78,deal:79,
+ soda:80,tools:81,electric:82,clean:83,home:84,register:85,scale:86,grill:87,
+ price:88,list:120,pegboard:121,blister:122,paint:128,coil:132
 }
 const headings=[
- 'SUPER M','CHARCUTERÍA','PAN DEL DÍA','LÁCTEOS','BEBIDAS FRÍAS','CONGELADOS',
- 'FRESCOS','OFERTA','REFRESCOS','CONSERVAS','APERITIVOS','LIMPIEZA','HOGAR'
+ 'SUPER M','CHARCUTERÍA','FERRETERÍA','LÁCTEOS','BEBIDAS FRÍAS','CONGELADOS',
+ 'FRESCOS','OFERTA','REFRESCOS','HERRAMIENTAS','ELECTRICIDAD','LIMPIEZA','HOGAR'
 ]
 const navy='#293d6a',gold='#f8c64b'
 export function labels(){
@@ -145,12 +145,13 @@ export function labels(){
     rect(6+k*62,4+j*13,57,9,'#354048');rect(6+k*62,13+j*13,57,2,'#fbfff7')
    }
   }else{
-   const bg=i===1?'#93362d':i===6?'#3b704a':i===7||i===2||i===8?'#c32924':navy
+   const bg=i===1?'#93362d':i===6?'#3b704a':i===7||i===8?'#c32924':i===2||i===9||i===10?'#172936':navy
    rect(0,0,256,80,bg);rect(8,7,240,2,gold);rect(8,71,240,2,gold)
-   text(headings[i],128,41,227,42,i===7?gold:'white')
+   text(headings[i],128,41,227,42,i===7||i===2?gold:'white')
   }
  })
- for(let i=0;i<32;i++)tile(i%16*64,896+Math.floor(i/16)*64,64,64,()=>{
+ for(let i=0;i<32;i++)tile(i%16*64,896+Math.floor(i/16)*32,64,32,()=>{
+  g.scale(1,.5)
   rect(0,0,64,64,i%5?'#fffef2':'#ffce24')
   rect(0,0,64,15,i%5?navy:'#c71b25');text(i%5?'SUPER M':'OFERTA',32,9,50,12)
   text((Math.floor((i*13)%6)+1)+','+['19','75','50','95'][i%4]+'€',32,35,57,29,'#142234')
@@ -171,6 +172,42 @@ export function labels(){
    g.textAlign='right';g.fillText((i*3+5)%7+1+','+(i%2?'50':'95')+' €',174,0,56)
    g.restore()
   })
+ })
+ // El último renglón del atlas alberga el panel perforado, las cajas de
+ // tornillería, los botes de pintura y las bobinas del lateral de la entrada.
+ tile(0,960,64,64,()=>{
+  rect(0,0,64,64,'#babab5')
+  for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+   oval(8+i*12,9+j*12,2,2,'#ede7e0')
+   oval(8+i*12,8+j*12,2,2,'#52514d')
+  }
+ })
+ const tools=['TACOS','TORNILLOS','BROCAS','CLAVOS','GANCHOS','PILAS']
+ const inks=['#ef4e2f','#186ba6','#eab029','#108a79','#28466b','#b03620']
+ tools.forEach((name,i)=>tile(64+i*64,960,64,64,()=>{
+  rect(0,0,64,64,inks[i]);rect(2,20,60,44,'#e5e3d6')
+  rect(24,4,16,4,'#212937');text(name,32,14,55,10)
+  rect(6,23,52,30,'#a5a9a7')
+  for(let k=0;k<6;k++){
+   const x=10+k*8
+   rect(x,28,5,21,'#2e3739');rect(x,26,3,22,i===0?'#ec5832':i===5?gold:'#d4d7d9')
+   rect(x-1,26,5,3,i===5?'#192537':'#5e6161')
+   for(let j=0;j<5;j++)rect(x,31+j*4,2,1,'#4e4f4f')
+  }
+  text((i+1)*5+' ud.',32,58,50,8,'#202326')
+ }))
+ for(let i=0;i<4;i++)tile(448+i*64,960,64,64,()=>{
+  rect(0,0,64,64,'#f3efe2');rect(3,5,58,40,inks[i])
+  oval(32,25,27,17,'#ffffed')
+  text(['Mate','Color','Spray','Barniz'][i],32,26,48,18,'#162a38')
+  text('ROBLEDO',32,53,51,10,navy)
+ })
+ for(let i=0;i<5;i++)tile(704+i*64,960,64,64,()=>{
+  rect(0,0,64,64,'#22303a')
+  for(let r=28;r>8;r-=4){
+   oval(32,32,r,r,inks[i]);oval(32,32,r-2,r-2,'#162027')
+  }
+  rect(24,14,16,35,'#fef5d5');text(i*5+5+'m',32,32,15,12,'#121514')
  })
  const map=new CanvasTexture(canvas)
  map.flipY=false;map.colorSpace=SRGBColorSpace;map.anisotropy=4

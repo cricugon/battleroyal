@@ -5,7 +5,12 @@ import {fieldColors,paintEchato} from './echatoOutfit.js'
 // Garment prints are projected in the bind pose, before the skeleton moves.
 // Each design is shared by both bodies. Front, back and sleeves occupy
 // separate columns so a number never runs across the arms or reads backwards.
-const cloths=new Map(),cuts=new WeakMap(),echatoCuts=new WeakMap(),riderCuts=new WeakMap()
+const cloths=new Map(),cuts=new WeakMap()
+const privateCuts={
+ echato:{cache:new WeakMap(),width:.31,depth:160},
+ caballista:{cache:new WeakMap(),width:.22,depth:103},
+ tendero:{cache:new WeakMap(),width:.26,depth:124}
+}
 const designs=[
  ['#974034','#294666','#dac398'],['#1f5346','#18362f','#e6bc51'],
  ['#ff641c','#313d52','#fff13f'],['#727248','#666340','#c6bd83'],
@@ -20,7 +25,7 @@ const designs=[
 const groundskeeper=['#573a32','#38403e','#ecdab0']
 const rider=['#f1f1ec','#202945','#a56d46']
 const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
-const grocer=['#fdfaf2','#343944','#ffcb50']
+const grocer=['#202941','#343944','#ffcb50']
 function colors(outfit){
  return outfit==='tendero'?grocer:outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
 }
@@ -103,17 +108,21 @@ function print(outfit,lite){
   paintEchato({rect,line,path,pocket,snap})
  }else if(outfit==='tendero'){
   // El mandil sigue la deformación de la camisa al atender a un cliente.
-  const bib='#293d6a'
+  const bib='#315794'
   rect(0,484,896,35,bib)
+  rect(896,320,128,704,'#dfad8e')
+  rect(896,320,128,9,'#522b2244')
+  rect(896,295,128,6,'#eee8df')
+  rect(896,306,128,6,accent)
   for(const s of [-1,1]){
    path(bib,224+s*81,0,224+s*105,0,224+s*94,222,224+s*71,222)
-   rect(896,s*9+464,128,6,bib)
+   path('#ccdbfa',224+s*83,0,224+s*85,0,224+s*75,189,224+s*73,189)
   }
   path(bib,0,620,0,497,91,380,119,189,329,189,357,380,448,497,448,620)
   rect(123,195,202,5,accent)
   for(const x of [141,307])snap(x,213,6)
   label('M',224,290,145,128,accent)
-  label('SUPER M',224,377,183,36,shirt)
+  label('SÚPER M',224,377,183,36,'#fffaf1')
   line(122,453,204,121,'#aec0d2');rect(120,450,208,6,accent)
   rect(268,455,2,118,'#aec0d2')
  }else if(outfit==='investor'){
@@ -469,10 +478,11 @@ function panels(g,female){
 
 // The supplied models have different UV islands for sleeves, hands and
 // footwear. Keep all original skinning, normal maps and facial blend weights.
-function cut(mesh,female,echato,caballista){
+function cut(mesh,female,style){
  const source=mesh.geometry
- const cache=echato?echatoCuts:caballista?riderCuts:cuts
+ const stout=privateCuts[style],cache=stout?.cache??cuts
  if(cache.has(source))return cache.get(source)
+ const echato=style==='echato',tendero=style==='tendero'
  const g=source.clone(),{position,uv}=g.attributes
  const panel=panels(g,female)
  const base=mesh.skeleton.boneInverses[0].elements
@@ -482,15 +492,15 @@ function cut(mesh,female,echato,caballista){
   const x=(position.getX(i)*base[0]+base[12])*1000
   const y=(position.getY(i)*base[5]+base[13])*1000+(female?919:895)
   const z=(position.getZ(i)*base[10]+base[14])*1000
-  if((echato||caballista)&&panel(i)!=='arm'){
+  if(stout&&panel(i)!=='arm'){
    // Round the waist in the bind pose. Fade before the sleeves and
    // follow the original bone weights through aiming and crouching.
    const smooth=T.MathUtils.smoothstep
    const waist=(1-smooth(Math.abs(y-1090),28,370))*(1-smooth(Math.abs(x),169,205))
    const chin=echato?(1-smooth(Math.abs(y-1604),10,68))*smooth(z,12,70):0
-   position.setX(i,position.getX(i)+x*((caballista?.22:.31)*waist+.115*chin)/(base[0]*1000))
-   position.setZ(i,position.getZ(i)+waist*((caballista?103:160)*smooth(z,-52,128)-14)/(base[10]*1000))
-   if(caballista&&u>1024&&y>1525){
+   position.setX(i,position.getX(i)+x*(stout.width*waist+.115*chin)/(base[0]*1000))
+   position.setZ(i,position.getZ(i)+waist*(stout.depth*smooth(z,-52,128)-14)/(base[10]*1000))
+   if(!echato&&u>1024&&y>1525){
     // Milímetros en reposo. Dar volumen al mentón y los pómulos sin
     // desplazar las órbitas ni las uniones con las orejas y la visera.
     const h=y-1587,side=Math.abs(x)
@@ -498,9 +508,18 @@ function cut(mesh,female,echato,caballista){
     const cheek=(1-smooth(Math.abs(h-52),5,37))*smooth(side,19,51)*smooth(z,40,90)
     const nose=(1-smooth(side,8,26))*(1-smooth(Math.abs(h-54),6,29))*smooth(z,114,136)
     const lip=(1-smooth(Math.abs(h-24),4,15))*(1-smooth(side,26,44))*smooth(z,100,118)
-    position.setX(i,position.getX(i)+x*(.14*jaw+.062*cheek-.1*nose-.11*lip)/(base[0]*1000))
-    position.setY(i,position.getY(i)+(3.2*nose-3*jaw+(2.6+.15*(h-24))*lip)/(base[5]*1000))
-    position.setZ(i,position.getZ(i)+(5*cheek+2*jaw-5*nose)/(base[10]*1000))
+    let smile=0
+    if(tendero&&side<55&&h>-10&&h<58){
+     // La línea que separa los labios varía en las comisuras. Levantarlas
+     // y entreabrir la boca conserva la dentadura incluso con la malla ligera.
+     const seam=22.15+(.07-.125*Math.sign(x))*smooth(side,2,8)-.23*smooth(side,11,16)
+     const open=(smooth(h-seam,-.02,.02)-.42)*(1-smooth(side,8,24))*(1-smooth(Math.abs(h-22),1,10))
+     const corners=smooth(side,3,29)*(1-smooth(side,32,55))*(1-smooth(Math.abs(h-24),6,34))*smooth(z,78,111)
+     smile=3.9*open*lip+4*corners
+    }
+    position.setX(i,position.getX(i)+x*(.14*jaw+.062*cheek-.1*nose+(tendero?-.025:-.11)*lip)/(base[0]*1000))
+    position.setY(i,position.getY(i)+(3.2*nose-3*jaw+(2.6+.15*(h-24))*lip+smile)/(base[5]*1000))
+    position.setZ(i,position.getZ(i)+(5*cheek+(tendero?7:2)*jaw-5*nose)/(base[10]*1000))
    }
   }
   if(u>1024){
@@ -514,7 +533,7 @@ function cut(mesh,female,echato,caballista){
   const side=Math.abs(u-512)
   const hand=female?side>335&&v<249&&y>600:side>278&&v>853&&y>600
   if(hand){fabric.push(0,0,0,-1);continue}
-  if((echato||caballista)&&side>155&&side<255&&y>1440){
+  if(stout&&side>155&&side<255&&y>1440){
    // The separate, folded collar must sample the flannel, not the chest.
    fabric.push(224+Math.sign(x)*90,y-1440,1,5.4)
    continue
@@ -522,7 +541,7 @@ function cut(mesh,female,echato,caballista){
   if(panel(i)==='lining'){fabric.push(x,y-1521,z+25,-1);continue}
   const pants=female?side>196&&v>549&&v<899:side>220&&v<450
   const arm=panel(i)==='arm'
-  if((echato||caballista)&&arm&&y<1160){
+  if(stout&&arm&&y<1160){
    // Taper the original cuffs to the wrists under the short sleeves.
    const taper=.32*(1-T.MathUtils.smoothstep(y,860,1160))
    const cx=Math.sign(x)*(266-(y-860)*.13),cz=22-(y-860)*.25
@@ -567,7 +586,7 @@ function tailor(shader,uniforms){
  shader.fragmentShader='varying vec4 vCut; uniform sampler2D uniformMap; uniform vec3 complexion; uniform vec3 roots; uniform float kit; uniform vec3 lining;\n'+
  shader.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
-  #ifdef CABALLISTA
+  #if defined(CABALLISTA) || defined(TENDERO)
   float soften=0.;
   #endif
   // Differentiate the continuous projection before switching columns.
@@ -585,6 +604,9 @@ function tailor(shader,uniforms){
    #endif
    #ifdef CABALLISTA
    if(x>895.0 && vCut.y>375.)contrast*=.26;
+   #endif
+   #ifdef TENDERO
+   if(x>895.0 && vCut.y>320.)contrast*=.23;
    #endif
    diffuseColor.rgb=cloth*clamp(1.+contrast*(tone-1.),.44,1.58);
   }else if(vCut.w < -1.5){
@@ -656,7 +678,7 @@ function tailor(shader,uniforms){
     float mask=hairline*(1.-smoothstep(.07,.31,original.r));
     diffuseColor.rgb=mix(diffuseColor.rgb,roots*(.42+original.r*6.),mask);
    }
-   #ifdef CABALLISTA
+   #if defined(CABALLISTA) || defined(TENDERO)
    if(vMapUv.x > .66667){
     float x=abs(vCut.x),y=vCut.y,z=vCut.z;
     // Reducir las ojeras y los surcos del rostro base, respetando los
@@ -669,13 +691,7 @@ function tailor(shader,uniforms){
     soften=skin*(1.-front*max(eyes,max(lips,nose)));
     float cheeks=1.-smoothstep(8.,39.,length(vec2(x-45.,y-62.)));
     vec3 tone=mix(vec3(.58,.278,.211),vec3(.62,.19,.155),cheeks);
-    // Sombra suave de la barba, difuminada hacia los pómulos.
-    float beard=(1.-smoothstep(9.,39.,y-.008*x*x))*smoothstep(-52.,-21.,y);
-    tone=mix(tone,vec3(.26,.177,.155),.79*beard);
-    diffuseColor.rgb=mix(diffuseColor.rgb,tone,soften*(.49+.18*front));
-    // Barba de tres días. Los pelos siguen la piel en reposo al hablar.
-    float moustache=(1.-smoothstep(3.,9.,abs(y-35.+.007*x*x)))*(1.-smoothstep(21.,32.,x));
-    float stubble=max(beard*soften,.85*moustache*skin*(1.-max(.72*lips,nose)));
+    // Grano de la barba en coordenadas del rostro, estable al moverse.
     vec2 patchUV=vec2(102.*atan(vCut.x,max(z,1.))+.004*vCut.x*y,y+.26*z)*vec2(.55,.45);
     float pixel=max(length(dFdx(patchUV)),length(dFdy(patchUV)));
     vec3 seed=fract(floor(patchUV.xyx)*vec3(.1031,.103,.0973));
@@ -686,6 +702,31 @@ function tailor(shader,uniforms){
     float hair=1.-smoothstep(.06,.43,length(tip*vec2(1.34,.74)));
     // A distancia conservar la sombra media sin que parpadeen los puntos.
     hair=mix(hair*(.8+.4*jitter.z),.15,smoothstep(.16,.78,pixel));
+    #ifdef TENDERO
+    // Barba corta y clara en las mejillas, algo más poblada bajo el mentón.
+    // Dejar libres los labios al sonreír.
+    diffuseColor.rgb=mix(diffuseColor.rgb,tone,.62*soften);
+    float ridge=y-.008*x*x;
+    float jaw=(1.-smoothstep(9.,32.,ridge))*smoothstep(-36.,-11.,y)*smoothstep(8.,42.,z);
+    float side=smoothstep(61.,72.,x)*smoothstep(21.,33.,z)*(1.-smoothstep(47.,57.,z));
+    float moustache=(1.-smoothstep(5.,12.,abs(y-32.+.008*x*x)))*(1.-smoothstep(22.,36.,x));
+    float opening=(1.-smoothstep(4.,8.,abs(y-22.)))*(1.-smoothstep(18.,26.,x));
+    float beard=max(max(jaw,moustache*front),.88*side*smoothstep(-7.,41.,y));
+    float grain=(hair-.15)*.42+jitter.z*.14*(1.-smoothstep(.3,1.,pixel));
+    vec3 bristle=vec3(.033,.029,.03)*(.84+.27*smoothstep(16.,40.,y));
+    float density=.61-.16*smoothstep(-6.,38.,y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,bristle,clamp((density+grain)*beard*(1.-opening),0.,1.));
+    float arch=y-106.-.13*x+.013*pow(max(0.,x-32.),2.);
+    float brow=(1.-smoothstep(1.,5.6+fwidth(arch),abs(arch)+grain))*smoothstep(4.,15.,x)*(1.-smoothstep(37.,60.,x));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.021,.016),(.88+.21*grain)*brow*front);
+    #else
+    // Sombra suave de la barba, difuminada hacia los pómulos.
+    float beard=(1.-smoothstep(9.,39.,y-.008*x*x))*smoothstep(-52.,-21.,y);
+    tone=mix(tone,vec3(.26,.177,.155),.79*beard);
+    diffuseColor.rgb=mix(diffuseColor.rgb,tone,soften*(.49+.18*front));
+    // Barba de tres días. Los pelos siguen la piel en reposo al hablar.
+    float moustache=(1.-smoothstep(3.,9.,abs(y-35.+.007*x*x)))*(1.-smoothstep(21.,32.,x));
+    float stubble=max(beard*soften,.85*moustache*skin*(1.-max(.72*lips,nose)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.033,.023,.02),stubble*(.27+.49*hair));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.174,.144),.18*front*lips);
     // Cejas más rectas, con pelo fino en ambos extremos y sombra de la visera.
@@ -701,6 +742,7 @@ function tailor(shader,uniforms){
     float temple=smoothstep(60.,68.,x)*smoothstep(45.,52.,y-.12*(z-42.)+strand);
     float side=temple*smoothstep(23.,31.,edge)*(1.-smoothstep(50.,57.,edge+strand));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.036,.024,.021)*(.93+.23*strand),.94*side);
+    #endif
    }
    #elif defined(INVESTOR)
    if(vMapUv.x > .66667){
@@ -735,7 +777,7 @@ function tailor(shader,uniforms){
    #endif
    #endif
   }
-  #ifdef CABALLISTA
+  #if defined(CABALLISTA) || defined(TENDERO)
   else if(vCut.y>75.){
    // El iris comparte el atlas con la boca. Se conserva el brillo del ojo.
    diffuseColor.rgb*=mix(vec3(.54,.31,.2),vec3(1.),smoothstep(.2,.48,diffuseColor.r));
@@ -743,7 +785,7 @@ function tailor(shader,uniforms){
   #endif
  `).replace('#include <normal_fragment_maps>',`
   #include <normal_fragment_maps>
-  #ifdef CABALLISTA
+  #if defined(CABALLISTA) || defined(TENDERO)
   normal=normalize(mix(normal,nonPerturbedNormal,.77*soften));
   #endif
  `)
@@ -755,6 +797,7 @@ export function dress(person,avatar){
  const echato=outfit==='echato'
  const keeper=outfit==='alguacil'
  const caballista=outfit==='caballista'
+ const tendero=outfit==='tendero'
  const western=outfit==='investor'
  const javier=avatar.hair==='javier'
  const lite=base.map.image.width<1024,key=outfit+(lite?designs.length:0)
@@ -772,11 +815,12 @@ export function dress(person,avatar){
  if(echato)material.defines={...material.defines,ECHATO:1}
  if(keeper)material.defines={...material.defines,ALGUACIL:1}
  if(caballista)material.defines={...material.defines,CABALLISTA:1}
+ if(tendero)material.defines={...material.defines,TENDERO:1}
  if(western)material.defines={...material.defines,INVESTOR:1}
  if(javier)material.defines={...material.defines,JAVIER:1}
  material.onBeforeCompile=shader=>tailor(shader,uniforms)
  material.customProgramCacheKey=()=>'robledoTailor'
- mesh.geometry=cut(mesh,body===1,echato,caballista||javier)
+ mesh.geometry=cut(mesh,body===1,javier?'caballista':outfit)
  mesh.material=material
  let disposed=false
  return ()=>{

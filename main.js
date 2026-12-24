@@ -830,7 +830,7 @@ export async function game(socket,duel,accountId){
  }
  function render(dt,force=false){
   const safe=store.paint(p,active()&&!me.crossing,!!me.storeBusy)
-  updateSuperM(dt,p,players,!!duel,!!me.storeBusy)
+  updateSuperM(dt,p,players,!!duel,me.storeBusy||store.speaking)
   if(safe){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
@@ -903,7 +903,7 @@ export async function game(socket,duel,accountId){
   setupSound(by('soundSettings'))
   entities=createEntities(core.scene,core.soft)
   ui=attachHUD(p,fleet.cars);status=createStatus()
-  store=createStoreView({duel:!!duel,label:controls.label,message,
+  store=createStoreView({duel:!!duel,account:()=>accountId,label:controls.label,message,
    enter:()=>show('store'),resume:dismiss,
    exchange:order=>socket.timeout(20000).emitWithAck('store',order?'trade':'open',order??null),
    release:()=>{if(socket.connected)socket.emit('store','close')}
