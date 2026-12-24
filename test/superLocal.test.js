@@ -49,6 +49,28 @@ test('Súper M · desde la calle se entra y sale a pie por la puerta en Individu
  }
 })
 
+test('Súper M · se llega a la puerta cerrada entre el frutero y el mostrador sin atravesarla',()=>{
+ for(const solo of [false,true]){
+  const p=storePoint(0,1.4)
+  walk(p,0,-3.40,solo)
+  p.yaw+=Math.PI/2
+  walk(p,-2.34,-3.40,solo)
+  assert.ok(insideStore(p)&&!atCounter(p))
+  const beyond=storePoint(-3.5,-3.40)
+  moveStep(p,beyond.x-p.x,beyond.z-p.z,undefined,solo)
+  assert.ok(storeLocal(p).x>=-2.353)
+  assert.ok(!planVault(p))
+  walk(p,0,-3.40,solo)
+  walk(p,0,1.4,solo)
+  assert.ok(!insideStore(p))
+  // El frutero, el marco y las dos juntas deben seguir siendo sólidos.
+  for(const [x,z] of [[-1.90,-1.25],[-2.39,-2.94],[-2.39,-3.40],[-2.39,-3.865],[-2.39,-4.1]]){
+   const q=storePoint(x,z)
+   assert.equal(canMove(q,q.x,q.z,solo),false)
+  }
+ }
+})
+
 test('Súper M · la puerta sigue cerrada en duelo y para vehículos y NPC',()=>{
  for(const actor of [{team:'red'},{team:'blue'},{bot:true},{car:true},{vehicle:'car1'}]){
   const p={...storePoint(0,1.8),...actor},end=storePoint(0,-3)

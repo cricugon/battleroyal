@@ -21,13 +21,13 @@ const packs=[
 ]
 export const colours=packs.map(([,a,b])=>[parseInt(a,16),parseInt(b,16)])
 export const sign={
- logo:72,deli:73,hardware:74,dairy:75,drinks:76,frozen:77,fresh:78,deal:79,
- soda:80,tools:81,electric:82,clean:83,home:84,register:85,scale:86,grill:87,
- price:88,list:120,pegboard:121,blister:122,paint:128,coil:132
+ logo:72,deli:73,fruit:74,dairy:75,drinks:76,frozen:77,fresh:78,deal:79,
+ private:80,orchard:81,electric:82,clean:83,home:84,register:85,scale:86,grill:87,
+ price:88,list:120,fruitPrice:121,batteries:133,paint:134,coil:138
 }
 const headings=[
- 'SUPER M','CHARCUTERÍA','FERRETERÍA','LÁCTEOS','BEBIDAS FRÍAS','CONGELADOS',
- 'FRESCOS','OFERTA','REFRESCOS','HERRAMIENTAS','ELECTRICIDAD','LIMPIEZA','HOGAR'
+ 'SUPER M','CHARCUTERÍA','FRUTERÍA','LÁCTEOS','BEBIDAS FRÍAS','CONGELADOS',
+ 'FRESCOS','OFERTA','PRIVADO','','ELECTRICIDAD','LIMPIEZA','HOGAR'
 ]
 const navy='#293d6a',gold='#f8c64b'
 export function labels(){
@@ -135,6 +135,13 @@ export function labels(){
     g.font='900 67px Arial';g.strokeText(letter,x,42,51)
     text(letter,x,42,51,67,gold)
    }
+  }else if(i===9){
+   rect(0,0,256,80,'#205339')
+   for(const [x,c] of [[85,'#ed4e29'],[128,'#ffb221'],[171,'#b1d844']]){
+    oval(x,46,22,22,c)
+    oval(x-10,37,6,3,'#fff8',-.77)
+    oval(x+7,20,11,5,'#79bb51',-.55)
+   }
   }else if(i===13||i===14){
    rect(0,0,256,80,'#16252f')
    text(i===13?'CAJA  01':'kg      €/kg     €',128,18,216,25,'#f3fcdf')
@@ -145,9 +152,9 @@ export function labels(){
     rect(6+k*62,4+j*13,57,9,'#354048');rect(6+k*62,13+j*13,57,2,'#fbfff7')
    }
   }else{
-   const bg=i===1?'#93362d':i===6?'#3b704a':i===7||i===8?'#c32924':i===2||i===9||i===10?'#172936':navy
+   const bg=i===1?'#93362d':i===6?'#3b704a':i===7?'#c32924':i===2?'#205339':i===10?'#172936':navy
    rect(0,0,256,80,bg);rect(8,7,240,2,gold);rect(8,71,240,2,gold)
-   text(headings[i],128,41,227,42,i===7||i===2?gold:'white')
+   text(headings[i],128,41,227,i===2?54:42,i===7?gold:'white')
   }
  })
  for(let i=0;i<32;i++)tile(i%16*64,896+Math.floor(i/16)*32,64,32,()=>{
@@ -173,29 +180,30 @@ export function labels(){
    g.restore()
   })
  })
- // El último renglón del atlas alberga el panel perforado, las cajas de
- // tornillería, los botes de pintura y las bobinas del lateral de la entrada.
- tile(0,960,64,64,()=>{
-  rect(0,0,64,64,'#babab5')
-  for(let i=0;i<5;i++)for(let j=0;j<5;j++){
-   oval(8+i*12,9+j*12,2,2,'#ede7e0')
-   oval(8+i*12,8+j*12,2,2,'#52514d')
-  }
- })
- const tools=['TACOS','TORNILLOS','BROCAS','CLAVOS','GANCHOS','PILAS']
- const inks=['#ef4e2f','#186ba6','#eab029','#108a79','#28466b','#b03620']
- tools.forEach((name,i)=>tile(64+i*64,960,64,64,()=>{
-  rect(0,0,64,64,inks[i]);rect(2,20,60,44,'#e5e3d6')
-  rect(24,4,16,4,'#212937');text(name,32,14,55,10)
+ // Pizarras de la frutería y productos de la estantería junto a la caja.
+ const fruit=[
+  ['Sandía','0,89'],['Melón','1,25'],['Mango','2,99'],['Aguacate','3,50'],
+  ['Peras','1,89'],['Manzanas','1,69'],['Naranjas','1,50'],['Ciruelas','2,25'],
+  ['Plátanos','1,95'],['Granny','2,10'],['Limones','1,79'],['Melocotón','2,40']
+ ]
+ fruit.forEach(([name,price],i)=>tile(i%6*64,960+Math.floor(i/6)*32,64,32,()=>{
+  rect(0,0,64,32,'#172a27')
+  text(name,32,9,55,12,'#fffde1')
+  text(price+' €/kg',32,23,56,13,'#ffe367')
+ }))
+ const inks=['#ef4e2f','#186ba6','#eab029','#108a79','#28466b']
+ tile(384,960,64,64,()=>{
+  rect(0,0,64,64,'#b03620');rect(2,20,60,44,'#e5e3d6')
+  rect(24,4,16,4,'#212937');text('PILAS',32,14,55,10)
   rect(6,23,52,30,'#a5a9a7')
   for(let k=0;k<6;k++){
    const x=10+k*8
-   rect(x,28,5,21,'#2e3739');rect(x,26,3,22,i===0?'#ec5832':i===5?gold:'#d4d7d9')
-   rect(x-1,26,5,3,i===5?'#192537':'#5e6161')
+   rect(x,28,5,21,'#2e3739');rect(x,26,3,22,gold)
+   rect(x-1,26,5,3,'#192537')
    for(let j=0;j<5;j++)rect(x,31+j*4,2,1,'#4e4f4f')
   }
-  text((i+1)*5+' ud.',32,58,50,8,'#202326')
- }))
+  text('30 ud.',32,58,50,8,'#202326')
+ })
  for(let i=0;i<4;i++)tile(448+i*64,960,64,64,()=>{
   rect(0,0,64,64,'#f3efe2');rect(3,5,58,40,inks[i])
   oval(32,25,27,17,'#ffffed')

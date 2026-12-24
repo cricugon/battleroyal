@@ -57,7 +57,9 @@ export function doorPosition(state,dt,player,others,duel){
 // Mismo mobiliario que en superDecor.js. Los extremos del mostrador y
 // su pared dejan la trastienda y al tendero fuera de la zona transitable.
 export const shelves=[
- [-2.75,-2.20,-3.88,-.16],[-2.75,1.52,-7.70,-3.88],
+ // El frutero termina antes de la puerta cerrada, cuyo marco sobresale 7 cm.
+ [-2.75,-2.20,-2.93,-.19],[-2.75,-2.68,-3.85,-2.95],
+ [-2.75,1.52,-7.70,-3.88],
  [1.52,6.56,-7.70,-7.03],[6.56,7.30,-7.70,-.16],
  [2.64,3.42,-5.65,-1.95],[4.65,5.43,-5.65,-1.95],[1.20,6.56,-.60,-.16]
 ]

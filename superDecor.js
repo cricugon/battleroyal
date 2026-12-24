@@ -2,7 +2,7 @@ import {BufferGeometry,Float32BufferAttribute,Uint8BufferAttribute,Mesh,MeshBasi
 import {makeAvatar} from './online/avatarModel.js'
 import {detailed} from './quality.js'
 import {labels,colours,sign} from './superLabels.js'
-import {hardware,behindTill} from './superHardware.js'
+import {behindTill} from './superHardware.js'
 
 const {sin,cos,PI,atan2}=Math
 const white=0xffffff,navy=0x293d6a,blue=0x1558ae,gold=0xf8c64b,steel=0xc6ced1,milk=0xf8f5e9,charcoal=0x28323b
@@ -51,7 +51,7 @@ function fixtures(group){
   function card(a,b,c,w,h,paint,tag,shade=1){
    face([pt(a-w/2,b-h/2,c),pt(a+w/2,b-h/2,c),pt(a+w/2,b+h/2,c),pt(a-w/2,b+h/2,c)],paint,tag,shade)
   }
-  // Mangos y filos en el plano de la pared. El último parámetro permite
+  // Piezas alargadas en el plano de la pared. El último parámetro permite
   // afilar la pieza hacia el extremo contrario sin mallas independientes.
   function bar(x,y,X,Y,z,w,c,end=w){
    const len=Math.hypot(X-x,Y-y),u=(y-Y)*.5/len,v=(X-x)*.5/len
@@ -96,7 +96,7 @@ function fixtures(group){
   }
   // Botellas, piezas de embutido, tarros y lonchas. Perfil por alturas,
   // radios y desplazamiento del centro para el jamón colgado por la pezuña.
-  function round(a,b,c,rx,rz,rings,top=plain,n=8,display=false){
+  function round(a,b,c,rx,rz,rings,top=plain,n=8,display=false,stripe){
    const [level,,paint,offset=0]=rings.at(-1)
    const point=(ring,i)=>{
     const angle=(i-.5)*2*PI/n
@@ -109,7 +109,7 @@ function fixtures(group){
     if(!display||side>-.1)for(let k=1;k<rings.length;k++){
      const u=rings[k-1],v=rings[k]
      const light=.63+.33*cos(i*2*PI/n+.66)
-     face([point(u,i),point(u,i+1),point(v,i+1),point(v,i)],u[2],plain,[.76*light,.76*light,light,light])
+     face([point(u,i),point(u,i+1),point(v,i+1),point(v,i)],stripe&&i%2?stripe:u[2],plain,[.76*light,.76*light,light,light])
     }
     if(display){
      if(i>0&&i<n-1)face([point(rings.at(-1),0),point(rings.at(-1),i),point(rings.at(-1),i+1)],paint,top)
@@ -340,22 +340,94 @@ function produce(frame){
  }
 }
 
-function drinks(frame){
- const soda=frame(-2.2,-3.49,PI/2),red=0xd22d1e
- soda.box(0,1.129,-.474,.726,2.25,.04,red)
- for(const s of [-1,1])soda.box(s*.36,1.108,-.229,.042,2.2,.46,red)
- for(let j=0;j<8;j++){
-  const y=.124+j*.24
-  soda.box(0,y,-.235,.71,.041,.469,red)
-  soda.card(0,y,.003,.084,.041,white,sign.price+j)
-  for(let i=0;i<6;i++){
-   const x=(i-2.5)*.105,id=[40,41,43,44,40,41,40,42][j]
-   soda.round(x,y+.022,-.072,.048,.048,[[0,.96,colours[id][0]],[.17,.96,steel],[.183,.91,steel]],metal,5,true)
-   soda.card(x,y+.104,-.03,.076,.146,white,id)
+// Enfrente del lateral del mostrador queda el acceso de servicio.
+// La hoja permanece cerrada, independiente de las correderas de la calle.
+function serviceDoor({box,card,shadow}){
+ const frame=0x5c635f,enamel=0xe0e2d5
+ shadow(0,0,1.28,.45)
+ box(0,1.062,.019,.898,2.124,.036,frame)
+ box(0,1.039,.032,.811,2.053,.03,0x243232)
+ box(0,1.042,.044,.798,2.024,.018,enamel)
+ for(const s of [-1,1])box(s*.424,1.044,.05,.046,2.088,.04,steel,metal)
+ box(0,2.092,.05,.898,.053,.04,steel,metal)
+ box(0,.15,.055,.786,.23,.006,steel,metal)
+ for(const x of [-.36,.36])for(const y of [.052,.247])card(x,y,.059,.009,.009,frame)
+ for(const y of [.32,1.83])box(-.401,y,.068,.017,.114,.019,frame,metal)
+ box(0,1.59,.056,.445,.152,.013,frame)
+ card(0,1.59,.063,.428,.14,white,sign.private)
+ // Escudo de la cerradura, bocallave y manilla de aluminio.
+ box(.332,.974,.065,.06,.203,.023,frame,metal)
+ card(.332,.933,.078,.013,.028,charcoal)
+ box(.332,1.037,.091,.028,.03,.042,steel)
+ box(.275,1.037,.115,.145,.024,.024,white,metal)
+}
+
+function bananas({round},a,b,c){
+ for(let j=0;j<2;j++)for(let i=0;i<3;i++){
+  const x=a+(i-1)*.195,y=b+.005*j+.005*sin(i*12+j*4)
+  for(let k=-2;k<=2;k++){
+   const z=c-.067-.162*j+.012*cos(k)
+   const tint=[0xf1ba16,0xffdb29,0xffeb50,0xffca18,0xf5c11a][k+2]
+   // Cinco plátanos se curvan hacia el mismo tallo.
+   round(x,y+j*.18,z,.02,.031,[[0,.44,0x635125,k*.039],[.014,.73,tint,k*.039],
+    [.065,1,tint,k*.029],[.118,.92,tint,k*.017],[.145,.53,0x739331,k*.006],
+    [.164,.45,0x665024,k*.005]],plain,5,true)
   }
  }
- soda.box(0,2.02,-.231,.755,.344,.46,red)
- soda.card(0,2.035,.001,.704,.237,white,sign.soda)
+}
+
+function fruitStand(f){
+ const {box,card,bar,shadow,round}=f
+ const green=0x205339,pine=0xe8ba77
+ shadow(0,-.12,4.35,1.09)
+ box(0,1.06,-.507,2.73,2.12,.063,0x51432b,wood)
+ box(0,.151,-.248,2.71,.295,.46,green)
+ for(const s of [-1,1]){
+  box(s*1.345,1.086,-.365,.044,2.17,.314,green)
+  card(s*.898,2.155,-.028,.64,.21,white,sign.orchard)
+ }
+ box(0,2.155,-.253,2.74,.277,.44,green)
+ card(0,2.155,-.028,1.035,.25,white,sign.fruit)
+ for(const y of [2.023,2.287])box(0,y,-.031,2.74,.015,.022,gold)
+ box(0,2.004,-.11,2.61,.022,.038,0xfffadc)
+ // Color, número de piezas por fila, filas y altura relativa de cada variedad.
+ const stock=[
+  [0x498238,3,2,1.02],[0xc5c469,3,2,1.18],[0xf39134,5,3,1.24],[0x527528,5,3,1.36],
+  [0xc6cf3a,6,4,1.34],[0xd02926,6,4,.93],[0xff8011,6,4,1],[0x87386f,7,4,1.07],
+  null,[0x97ce31,6,4,.95],[0xffdf24,6,4,1.13],[0xfa885a,6,4,1]
+ ]
+ for(let id=0;id<stock.length;id++){
+  const row=Math.floor(id/4),x=(id%4-1.5)*.656,y=.294+row*.568,z=-.023-row*.034
+  // Cajas de listones escalonados, inclinadas hacia el pasillo.
+  const [base,n,rows,aspect]=stock[id]||[0,0,2,0]
+  const rise=rows===4?.098:rows===3?.129:.18,run=.39/rows
+  for(let k=0;k<rows;k++)box(x,y+.015+k*rise,z-(k+.5)*run,.649,.177,run+.002,0x674529,wood)
+  for(const s of [-1,1]){
+   const edge=x+s*.309
+   for(let j=0;j<4;j++)box(edge,y+.115+j*.109,z-.064-j*.097,.022,.17,.121,pine,wood)
+   box(edge,y+.067,z-.039,.026,.148,.073,pine,wood)
+  }
+  for(const h of [.027,.098])box(x,y+h,z,.645,.056,.027,pine,wood)
+  box(x,y+.05,z+.014,.21,.115,.012,0xaa7137,wood)
+  card(x,y+.05,z+.021,.193,.097,white,sign.fruitPrice+id)
+  if(id===8){bananas(f,x,y+.104,z);continue}
+  const step=.592/n
+  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
+   const phase=sin(i*36+j*52+id*3)
+   const a=x+(i-(n-1)*.5)*step+phase*.006
+   const b=y+.104+j*rise
+   const depth=z-(j+.51)*run+.007*cos(i+id+j*17)
+   const r=step*(.524+.035*phase),h=r*aspect
+   const paint=phase>.42?base+0x000901:phase<-.4?base-0x0c0705:base
+   const pear=id===4||id===3
+   round(a,b,depth,r,r,[[0,.46,paint],[.71*h,1,paint],[1.41*h,pear?.71:.95,paint],
+    [1.85*h,pear?.42:.62,paint],[2*h,.18,0x604922]],plain,id===0?12:detailed?7:5,true,id===0?0x26532c:null)
+   if(id>1&&(i+j)%3===0){
+    bar(a,b+2*h-.004,a+.006,b+2*h+.02,depth,.006,0x685028)
+    bar(a+.003,b+2*h+.011,a-.034,b+2*h+.033,depth,.019,0x4c8c20,.002)
+   }
+  }
+ }
 }
 
 function curedMeats(f){
@@ -517,8 +589,8 @@ function merchant(actor,t,x,z,talking){
 export function createSuperDecor(group){
  const {frame,finish}=fixtures(group)
  lamps(frame)
- hardware(frame(-2.2,-1.647,PI/2))
- drinks(frame)
+ fruitStand(frame(-2.2,-1.56,PI/2))
+ serviceDoor(frame(-2.75,-3.40,PI/2))
  behindTill(frame)
  produce(frame)
  coldWall(frame)

@@ -114,7 +114,7 @@ El recorrido va de García Lorca a Mayor. Las ocho capturas de febrero de 2025 y
 | [Huertas 9 hacia García Lorca](/individual.html?vista=esquina) | Dos contenedores verdes junto al murete del cruce. |
 | [Ensanche de Iglesia](/individual.html?vista=ensanche) | El coche azul se puede sacar de la explanada e incorporar a Iglesia. |
 | [Iglesia 3](/individual.html?vista=iglesia3) | Las portadas marrones con postigo y alero de teja cierran el solar. La calle continúa por la izquierda hacia la iglesia. |
-| [Huertas 16](/individual.html?vista=super) | Súper M (22). Puertas correderas y zona segura. Mostrador de charcutería de frente y pasillos, neveras y arcones a la derecha. Persiana cerrada en duelo. |
+| [Huertas 16](/individual.html?vista=super) | Súper M (22). Puertas correderas y zona segura. Al entrar, frutería y puerta privada cerrada a la izquierda, mostrador de charcutería de frente y pasillos, neveras y arcones a la derecha. Persiana cerrada en duelo. |
 | [Vuelta hacia la travesía](/individual.html?vista=huertas-vuelta) | Zócalos de piedra, portón verde oscuro y acera rebajada. |
 | [Huertas 20](/individual.html?vista=huertas-mayor) | Esquina redondeada, placa de calle Mayor y poste con seis indicaciones. |
 
