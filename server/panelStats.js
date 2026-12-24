@@ -12,8 +12,9 @@ const search=s=>s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
 const soloLiveMs=100000
 const dayMs=86400000
 const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'})
-const userFields={name:1,createdAt:1,lastSeenAt:1,kills:1,deaths:1,coins:1,xp:1}
-const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1,'housingReservation.flat':1,'housingReservation.at':1}
+const userFields={name:1,createdAt:1,lastSeenAt:1,kills:1,deaths:1,coins:1,xp:1,
+ 'housingReservation.flat':1,'housingReservation.at':1}
+const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1}
 for(const job of jobs){
  const path='missions.'+job+'.'
  userFields[path+'runs']=1
@@ -22,13 +23,14 @@ for(const job of jobs){
 }
 
 function options(query,listing){
- const {q='',mode='all',page='1',sort='lastSeenAt',dir='desc'}=query
+ const {q='',mode='all',housing='all',page='1',sort='lastSeenAt',dir='desc'}=query
  if(!['string','number'].includes(typeof page)||!/^\d{1,8}$/.test(page)||Number(page)<1||
   !(mode==='all'||modes.includes(mode)||listing&&mode==='online')||
+  !(housing==='all'||listing&&['paid','unpaid','declined','pending'].includes(housing))||
   typeof q!=='string'||q.length>64||!orderBy.includes(sort)||!['asc','desc'].includes(dir)){
   throw Object.assign(new Error('Filtro, orden o página no válidos.'),{status:400})
  }
- return {q:search(q.trim()),mode,page:Number(page),pageSize:listing?25:10,sort,dir}
+ return {q:search(q.trim()),mode,housing,page:Number(page),pageSize:listing?25:10,sort,dir}
 }
 
 // Las sesiones de Individual no forman parte del historial competitivo. Solo
@@ -78,8 +80,12 @@ function player(user,rows,client,now){
  const sum=field=>all.reduce((total,row)=>total+row[field],0)
  split.public.missions=jobs.reduce((total,kind)=>total+(user.missions?.[kind]?.runs??0),0)
  const createdAt=Number(user.createdAt)||null
+ // Rechazar la oferta también suma una misión. Solo la reserva acredita el pago.
+ const {at,flat}=user.housingReservation??{}
  return {
   id:user._id.toHexString(),name:user.name,createdAt,online,estimated:!user.lastSeenAt,
+  housingStatus:flat?'paid':user.missions?.housing?.runs>0?'declined':'pending',
+  housingReservation:flat?{at,flat}:null,
   lastSeenAt:Math.max(createdAt,user.lastSeenAt??0,...all.map(m=>m.lastAt))||null,
   matches:sum('matches'),durationMs:sum('durationMs'),missions:sum('missions'),modes:split,
   xp:user.xp??0,level:levelForXp(user.xp),coins:user.coins??0,
@@ -128,7 +134,7 @@ export function setupPanelStats(db,clients=new Map()){
  const users=db.collection('users'),history=db.collection('matchHistory')
 
  async function list(query={}){
-  const {q,mode,page,pageSize,sort,dir}=options(query,true)
+  const {q,mode,housing,page,pageSize,sort,dir}=options(query,true)
   // Dos lecturas acotadas por número de usuarios, sin cargar los eventos,
   // las clasificaciones, los recibos de misión ni las credenciales de las cuentas.
   const [accounts,byMode]=await Promise.all([
@@ -138,17 +144,20 @@ export function setupPanelStats(db,clients=new Map()){
   const grouped=Map.groupBy(byMode,row=>row._id.user)
   const now=Date.now(),players=[]
   const summary={players:accounts.length,online:0,matches:0,durationMs:0,missions:0,
+   housing:{paid:0,declined:0,pending:0},
    modes:Object.fromEntries(modes.map(key=>[key,{matches:0,durationMs:0}]))}
   for(const account of accounts){
    const id=account._id.toHexString()
    const p=player(account,grouped.get(id)??[],clients.get(id),now)
    if(p.online)summary.online++
+   summary.housing[p.housingStatus]++
    for(const k of ['matches','durationMs','missions'])summary[k]+=p[k]
    for(const k of modes){
     summary.modes[k].matches+=p.modes[k].matches
     summary.modes[k].durationMs+=p.modes[k].durationMs
    }
    if(q&&!search(p.name).includes(q))continue
+   if(housing==='unpaid'?p.housingStatus==='paid':housing!=='all'&&p.housingStatus!==housing)continue
    if(mode==='online'?!p.online:mode!=='all'&&!p.modes[mode].matches&&p.online!==mode)continue
    players.push(p)
   }
@@ -200,11 +209,9 @@ export function setupPanelStats(db,clients=new Map()){
    const {_id,...record}=stats.soloMissions.find(row=>row._id===kind)??{runs:0,best:null,bestAt:null,recent:[]}
    return [kind,record]
   }))
-  const reservation=user.housingReservation
   return {
    player:{...p,medals:Object.values(earned).reduce((a,b)=>a+b,0),dailyStreak:user.publicDaily?.day??0,
-    skins:user.ownedSkins?.length??0,boxesBought:user.shopVersion??0,device:client?.data.device??null,
-    housingReservation:reservation?{at:reservation.at,flat:reservation.flat}:null},
+    skins:user.ownedSkins?.length??0,boxesBought:user.shopVersion??0,device:client?.data.device??null},
    week,storeUpgrades:user.storeUpgrades??[],missions:{public:publicMissions(user),solo},medals:earned,
    weapons:stats.weapons.map(({_id,kills})=>({id:_id,kills})),
    matches:stats.recent.map(row=>match(row,now)),total:mode==='all'?p.matches:p.modes[mode].matches,page,pageSize

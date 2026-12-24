@@ -50,6 +50,28 @@ function pages({total,page,pageSize}){
 }
 
 const panel=by('board'),login=by('login'),modal=by('detail'),section=by('section')
+const housingButtons=document.querySelectorAll('[data-housing]'),unpaid=by('unpaid')
+const unpaidLabels=Array.from(unpaid.options,o=>o.text)
+let housing='all'
+function selectHousing(value){
+ housing=value
+ unpaid.hidden=value!=='unpaid'
+ unpaid.value='unpaid'
+ for(const button of housingButtons)button.setAttribute('aria-pressed',String(button.dataset.housing===value))
+}
+function housingCounts({paid,declined,pending}){
+ const totals={paid,unpaid:declined+pending,declined,pending}
+ for(const button of housingButtons){
+  const amount=button.querySelector('b')
+  if(amount)amount.textContent=num(totals[button.dataset.housing])
+ }
+ for(const option of unpaid.options)option.text=unpaidLabels[option.index]+' ('+num(totals[option.value])+')'
+}
+function payment(p){
+ const info=p.housingReservation?escape(p.housingReservation.flat):p.housingStatus==='declined'?'Oferta rechazada':'Sin completar'
+ return `<button class="payment ${p.housingStatus}" aria-haspopup="dialog" aria-label="Misiones de ${escape(p.name)} · Inversor Misterioso · ${p.housingReservation?'Pagado':'Sin pago'} · ${info}">
+  <span>${p.housingReservation?'Pagado':'Sin pago'}</span><small>${info}</small></button>`
+}
 let listPage=1,selected,detailTab,historyMode,report,timer,expiry
 const requests=new Map()
 function closeProfile(){
@@ -70,6 +92,9 @@ function lock(message=''){
  by('count').textContent=by('query').value=''
  by('notice').textContent=message
  by('mode').value='all'
+ selectHousing('all')
+ for(const button of housingButtons)button.querySelector('b')?.replaceChildren()
+ for(const option of unpaid.options)option.text=unpaidLabels[option.index]
  visibility(false)
  by('key').value=''
  by('key').focus()
@@ -140,6 +165,7 @@ function headline(s){
 }
 function displayList(data){
  headline(data.summary)
+ housingCounts(data.summary.housing)
  by('count').textContent=num(data.total)
  if(!data.total){
   by('ranking').innerHTML=empty(data.summary.players?'Ningún jugador coincide con estos filtros.':'Aún no hay jugadores registrados.')
@@ -153,15 +179,17 @@ function displayList(data){
    <td data-label="Partidas">${num(p.matches)}</td><td data-label="Tiempo">${playTime(p.durationMs)}</td>
    <td class="played">${played.map(k=>badge(k,short[k])).join('')||'Sin partidas'}</td>
    <td data-label="Bajas / muertes">${num(p.kills)} / ${num(p.deaths)}</td><td data-label="Misiones">${num(p.missions)}</td>
+   <td class="paymentCell">${payment(p)}</td>
    <td class="open">${icons('next')}</td></tr>`
  })
  const th=(key,text)=>`<button data-sort="${key}">${text} ${by('sort').value===key?by('order').textContent:''}</button>`
- by('ranking').innerHTML=rows([th('name','Jugador'),th('lastSeenAt','Última conexión'),th('matches','Partidas'),th('durationMs','Tiempo'), 'Modos',th('kills','Bajas / muertes'),th('missions','Misiones'),''],list)+pages(data)
+ by('ranking').innerHTML=rows([th('name','Jugador'),th('lastSeenAt','Última conexión'),th('matches','Partidas'),th('durationMs','Tiempo'), 'Modos',th('kills','Bajas / muertes'),th('missions','Misiones'),'Inversor Misterioso',''],list)+pages(data)
 }
 async function loadList(page=1){
  clearTimeout(timer)
  listPage=page
  const query=new URLSearchParams({page,q:by('query').value.trim(),mode:by('mode').value,sort:by('sort').value,dir:by('order').textContent==='↓'?'desc':'asc'})
+ if(housing!=='all')query.set('housing',housing==='unpaid'?unpaid.value:housing)
  by('reload').disabled=true
  try{
   const data=await request('players?'+query,null,'list')
@@ -188,6 +216,8 @@ function filter(mode){
 }
 by('query').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>loadList(),280)}
 by('mode').onchange=()=>loadList()
+for(const button of housingButtons)button.onclick=()=>{selectHousing(button.dataset.housing);loadList()}
+unpaid.onchange=()=>loadList()
 by('sort').onchange=()=>{by('order').textContent=by('sort').value==='name'?'↑':'↓';loadList()}
 by('order').onclick=()=>sort(by('sort').value)
 by('reload').onclick=()=>loadList(listPage)
@@ -195,7 +225,7 @@ panel.addEventListener('click',e=>{
  const item=e.target.closest('[data-player],[data-page],[data-mode],[data-sort],[data-retry]')
  if(!item)return
  const d=item.dataset
- if(d.player)return openPlayer(d.player)
+ if(d.player)return openPlayer(d.player,e.target.closest('.paymentCell')?'missions':'summary')
  if(d.mode)return filter(d.mode)
  if(d.sort)return sort(d.sort)
  if(d.page)by('ranking').closest('section').scrollIntoView()
@@ -244,11 +274,15 @@ function history(data){
 }
 function missionList({player:p,missions}){
  const home=p.housingReservation
- const reservation=home?`<div class="reservation">${icons('lock')}<strong>Reserva confirmada · ${escape(home.flat)}</strong>100 monedas · ${stamp(home.at)}</div>`:''
+ const reason=p.housingStatus==='declined'?'Rechazó la oferta. Puede volver a intentarlo.':'Aún no ha completado la misión.'
+ const reservation=`<div class="reservation ${p.housingStatus}">${icons('house')}<div>
+  <strong>Inversor Misterioso · ${home?'Pagado':'Sin pago'}</strong>
+  <small>${home?'Reserva confirmada · '+escape(home.flat)+' · 100 monedas':reason}</small></div>
+  ${home?'<span>'+stamp(home.at)+'</span>':''}</div>`
  const blocks=Object.entries(missions).map(([mode,group])=>`<h3>${badge(mode)}</h3>`+
   Object.entries(group).map(([kind,r])=>{
    const recent=r.recent.map(a=>{
-    const notes=[a.flat&&(escape(a.flat)+(a.paid?' · Reserva':' · Rechazo')),a.coins&&money(a.coins),a.xp&&('+'+a.xp+' XP')].filter(Boolean)
+    const notes=[a.flat&&(escape(a.flat)+(a.paid?' · Pagado':' · Oferta rechazada')),a.coins&&money(a.coins),a.xp&&('+'+a.xp+' XP')].filter(Boolean)
     return `<tr><td>${stamp(a.at)}</td><td>${clock(a.elapsed)}</td>${mode==='public'?'<td>'+notes.join(' · ')+'</td>':''}</tr>`
    })
    const label=`<b>${jobs[kind]}</b><span>${r.runs?count(r.runs,'vez','veces'):'Pendiente'}</span>`
@@ -292,11 +326,11 @@ async function loadDetail(page){
  }catch(err){section.innerHTML=errorBox(err.message,'detail')}
  finally{section.removeAttribute('aria-busy')}
 }
-function openPlayer(id){
+function openPlayer(id,tab){
  selected=id
  report=null;historyMode='all'
  by('profile').innerHTML='<h2 id="playerName">Ficha del jugador</h2>'
- showTab('summary')
+ showTab(tab)
  modal.showModal()
  loadDetail(1)
 }

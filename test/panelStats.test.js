@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupPanelStats} from '../server/panelStats.js'
+import {setupPublicRewards} from '../server/publicRewards.js'
 import {levelForXp} from '../shared/levels.js'
 
 const uri=process.env.MONGO_TEST_URI
@@ -16,14 +17,17 @@ async function fixture(t){
   try{await db.dropDatabase()}finally{await mongo.close()}
  })
  const clients=new Map()
- return {...setupPanelStats(db,clients),clients,users:db.collection('users'),
+ return {...setupPanelStats(db,clients),clients,users:db.collection('users'),rewards:setupPublicRewards(db),
   history:db.collection('matchHistory'),solo:db.collection('soloActivity')}
 }
 
 test('El panel rechaza objetos y filtros inválidos antes de construir consultas',async()=>{
  const {list,detail}=setupPanelStats({collection:()=>({})})
  for(const params of [{page:'1.0'},{page:0},{page:['2']},{page:'9'.repeat(30)},{q:{$ne:''}},{q:'a'.repeat(99)},
-  {dir:'ascending'},{sort:'__proto__'},{mode:'other'}])await assert.rejects(list(params),{status:400})
+  {dir:'ascending'},{sort:'__proto__'},{mode:'other'},{housing:'other'},{housing:['paid']},{housing:{$ne:'paid'}}]){
+  await assert.rejects(list(params),{status:400})
+ }
+ await assert.rejects(detail(new ObjectId().toHexString(),{housing:'paid'}),{status:400})
  await assert.rejects(detail(new ObjectId().toHexString(),{mode:'online'}),{status:400})
  assert.equal(await detail({$ne:null}),null)
  assert.equal(await detail('inválido'),null)
@@ -72,13 +76,15 @@ test('Panel · todas las cuentas, búsqueda, filtros de presencia y estadística
  assert.equal(overview.players[0].matches,0)
  assert.equal(overview.players[0].estimated,false)
  assert.deepEqual(overview.summary,{
-  players:4,online:3,matches:7,durationMs:1398000,missions:5,
+  players:4,online:3,matches:7,durationMs:1398000,missions:5,housing:{paid:1,declined:0,pending:3},
   modes:{public:{matches:2,durationMs:430000},duel:{matches:2,durationMs:690000},solo:{matches:3,durationMs:278000}}
  })
  const filtered=await list({q:'  jOSe ',mode:'online'})
  assert.deepEqual(filtered.summary,overview.summary)
  assert.equal(filtered.total,1)
  const [row]=filtered.players
+ assert.equal(row.housingStatus,'paid')
+ assert.deepEqual(row.housingReservation,{at:then+39000,flat:'bajo B'})
  assert.equal(row.online,'duel')
  assert.equal(row.createdAt,then)
  assert.equal(row.estimated,false)
@@ -119,6 +125,48 @@ test('Panel · todas las cuentas, búsqueda, filtros de presencia y estadística
  assert.deepEqual((await detail(d.toHexString())).matches.map(m=>m.status),['interrupted','interrupted'])
  assert.equal((await detail(c.toHexString())).total,0)
  assert.equal(await detail(new ObjectId().toHexString()),null)
+})
+
+test('Panel · pagos al Inversor Misterioso, rechazos y jugadores sin decisión',integration,async t=>{
+ const {list,detail,users,clients,rewards}=await fixture(t)
+ const now=Date.now(),token=randomUUID(),id=new ObjectId().toHexString()
+ await users.insertMany([
+  {_id:new ObjectId(id),name:'José',coins:100},
+  {name:'Ana',housingReservation:{flat:'primero A',at:now-600000,token}},
+  {name:'Josefa'}
+ ])
+ clients.set(id,{data:{room:{}}})
+ await rewards.housing(id,now-120000,randomUUID(),55000,'bajo A',false)
+ await rewards.housing(id,now-60000,randomUUID(),50000,'bajo B',false)
+ const totals={paid:1,declined:1,pending:1}
+ for(const [housing,names] of Object.entries({
+  all:['Ana','José','Josefa'],paid:['Ana'],unpaid:['José','Josefa'],declined:['José'],pending:['Josefa']
+ })){
+  const result=await list({housing,sort:'name',dir:'asc'})
+  assert.deepEqual(result.players.map(p=>p.name),names)
+  assert.equal(result.total,names.length)
+  assert.deepEqual(result.summary.housing,totals)
+  assert.ok(!JSON.stringify(result).includes(token))
+ }
+ const combined=await list({housing:'unpaid',q:'jose',mode:'online'})
+ assert.deepEqual(combined.players.map(p=>p.id),[id])
+ assert.equal(combined.players[0].housingStatus,'declined')
+ assert.equal((await detail(id)).player.housingReservation,null)
+ const [pending]=(await list({housing:'pending'})).players
+ assert.equal(pending.housingStatus,'pending')
+ assert.equal((await detail(pending.id)).player.housingStatus,'pending')
+
+ // Una reserva posterior sustituye los rechazos en el recuento, sin borrarlos del historial.
+ await rewards.housing(id,now,token,40000,'tercero B',true)
+ const updated=await list({housing:'paid',q:'José'})
+ assert.deepEqual(updated.summary.housing,{paid:2,declined:0,pending:1})
+ assert.deepEqual(updated.players.map(p=>p.id),[id])
+ assert.equal((await list({housing:'unpaid'})).total,1)
+ const report=await detail(id)
+ assert.equal(report.player.housingStatus,'paid')
+ assert.deepEqual(report.player.housingReservation,{at:now,flat:'tercero B'})
+ assert.deepEqual(report.missions.public.housing.recent.map(r=>r.paid),[true,false,false])
+ assert.ok(!JSON.stringify([updated,report]).includes(token))
 })
 
 test('Panel · páginas estables, marcas empatadas y últimas 32 misiones independientes del historial',integration,async t=>{

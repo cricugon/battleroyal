@@ -21,6 +21,7 @@
   <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
   <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
   <symbol id="medal" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6.8"/><path d="m8 15-2 7 6-3 6 3-2-7m-6-6 1.5 1.5 3-3"/></symbol>
+  <symbol id="house" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
  </svg>
  <header><div class="wrap top">
@@ -59,6 +60,21 @@
      <option value="lastSeenAt">Última conexión</option><option value="durationMs">Tiempo jugado</option><option value="matches">Partidas</option><option value="missions">Misiones</option><option value="level">Nivel</option><option value="kills">Bajas</option><option value="name">Nombre</option>
     </select>
     <button id="order" aria-label="Cambiar orden" title="Cambiar orden">↓</button>
+   </div>
+   <div class="investor" role="group" aria-labelledby="investorName">
+    <div class="housingTitle"><svg aria-hidden="true"><use href="#house"/></svg><div>
+     <strong id="investorName">Inversor Misterioso</strong><small>Tu primera ¿vivienda?</small>
+    </div></div>
+    <div class="housingFilters">
+     <button data-housing="all" aria-pressed="true">Todos</button>
+     <button data-housing="paid" aria-pressed="false">Han pagado <b></b></button>
+     <button data-housing="unpaid" aria-pressed="false">Sin pago <b></b></button>
+    </div>
+    <select id="unpaid" aria-label="Jugadores sin pago" hidden>
+     <option value="unpaid">Todos sin pago</option>
+     <option value="declined">Oferta rechazada</option>
+     <option value="pending">Sin completar</option>
+    </select>
    </div>
    <div id="ranking" aria-live="polite"></div>
   </section>
