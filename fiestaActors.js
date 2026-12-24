@@ -16,13 +16,13 @@ const roles={
  guitar:        [3,7,0,0,3,  1.13,1.00,1.07,1.09,1.12],
  slim:          [2,0,0,0,0,   .87,1.03,.92,1.04,-.26],
  violet:        [3,1,0,0,1,  1.09,1.04,1.04,1.00,.44],
- guard:         [3,0,0,1,0,  1.11,.96,1.12,1.07,1.23],
+ guard:         [3,2,0,1,0,  1.08,.96,1.07,1.11,.76],
  red:           [1,2,4,1,0,  1.08,1.103,1.04,1.00,.77]
 }
 
 export function makeFiestaActor(role){
  const [skin,hair,hairColor,outfit,glasses,width,height,depth,head,waist]=roles[role]
- const actor=makeAvatar({body:0,skin,hair,hairColor,outfit,glasses,hat:role==='fabio'?1:0})
+ const actor=makeAvatar({body:0,skin,hair,hairColor,outfit,glasses})
  const {joints,dispose}=actor.userData
  actor.name=role
  actor.children[0].scale.multiply(new T.Vector3(width,height,depth))

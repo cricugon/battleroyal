@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {START,PARK,HOTEL,STOP,dialogue} from './shared/fiesta.js'
+import {START,PARK,HOTEL,STOP,dialogue,PERFORMANCE_AT} from './shared/fiesta.js'
 import {ground} from './world.js'
 import {makePerson} from './models.js'
 import {makeFiestaActor,holdGuitar,sitFiestaActor} from './fiestaActors.js'
@@ -377,7 +377,7 @@ export function createFiestaScene(scene,driverModel){
    return loading(cast,age,{role:[0,1,2,0][index],weight})
   }
   if(phase==='outro'){
-   if(age<7){
+   if(age<PERFORMANCE_AT){
     use('unload',park)
     return unloading(cast,age)
    }

@@ -2,6 +2,10 @@
 // durante las conversaciones y se detiene al entregar el equipo en las casetas.
 export const TITLE='Que no pare la feria'
 export const PRICE=10,REWARD=20,LIMIT_MS=600000
+// Tras la descarga suena la toma entera de «Ramito de violetas».
+// Redondear hacia arriba deja terminar el audio antes de cerrar el plano.
+export const PERFORMANCE_AT=7,PERFORMANCE_SECONDS=53.335
+export const OUTRO_SECONDS=Math.ceil(PERFORMANCE_AT+PERFORMANCE_SECONDS)
 export const START={x:-145.8,z:-985.02,y:19.99,yaw:-.31}
 export const START_RADIUS=2.28
 export const PARK={x:-119,z:-978.6,y:20.32,yaw:1.9}
@@ -35,12 +39,12 @@ export const dialogue={
  paid:[[0,9,'Guardia','Aquí tiene su recibo. Venga, siga.\n¡Y dígale a Fabio que no cante!']],
  refused:[[0,10,'Guardia pelirrojo','Pues media vuelta. Regresen a la Venta Bonanza\ny busquen otra manera de venir.']],
  outro:[
-  [0,7,'',''],
-  [7,16,'Fabio','¡Has salvado las fiestas! Anda, ven,\nque te voy a enseñar una cosa.'],
+  [0,PERFORMANCE_AT,'',''],
+  [PERFORMANCE_AT,16,'Fabio','¡Has salvado las fiestas! Anda, ven,\nque te voy a enseñar una cosa.'],
   [16,25,'Fabio','¡El teniente y el alguacil ya van borrachos\ny han cogido los micros!'],
   [25,32,'Teniente de alcalde','¡Robledo, esas palmas!\n¡Que se oigan en la Venta!'],
   [32,39,'Alguacil','¡Yo el estribillo,\nque el campo ya lo he regao!'],
-  [39,49,'','']
+  [39,OUTRO_SECONDS,'','']
  ]
 }
 export const isFilm=phase=>phase==='choice'||Object.hasOwn(dialogue,phase)

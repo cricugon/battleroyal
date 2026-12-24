@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {machineParts} from './machineParts.js'
 import {eye,slab} from './shared/fair.js'
+import {OUTRO_SECONDS,PERFORMANCE_AT} from './shared/fiesta.js'
 import {walkingY} from './walking.js'
 import {makePerson} from './models.js'
 import {detailed} from './quality.js'
@@ -12,6 +13,10 @@ const {sin,cos,PI}=Math
 const {lerp:mix,smoothstep:step}=T.MathUtils
 const base={x:eye[0],z:eye[1]+1.4,y:slab,yaw:PI}
 const top=.192
+// La primera palma está a 135 ms del comienzo de la toma. Tras el
+// último ataque quedan unos segundos de silencio para el saludo.
+const lastNote=PERFORMANCE_AT+50.545
+const rhythm=t=>(t-PERFORMANCE_AT-.135)*PI/.3775
 const dark=0x202335,gold=0xfeb749,cherry=0xbc213e,steel=0xc6c9d2
 const bulbs=[0xffbd54,0xff658a,0x55eceb,0xfff0a3]
 
@@ -76,6 +81,14 @@ function scenery(group){
   box(dark,s*1.56,top+.076,1.13,.53,.17,.27,.02,.34)
  }
  for(const z of [-1.12,-.93])rod(steel,-2.85,2.86,z,2.85,2.86,z,.026)
+ // Pie de jirafa por la izquierda para que Rafa pueda cantar sin
+ // soltar la guitarra ni chocar con el pie al rasguear.
+ rod(dark,-2.02,top,.78,-2.02,top+.035,.78,.146,16)
+ rod(dark,-2.02,top,.78,-2.02,1.19,.78,.015)
+ rod(steel,-2.02,1.18,.78,-2.02,1.5,.78,.011)
+ rod(dark,-2.13,1.47,.85,-1.63,1.58,.48,.012)
+ rod(dark,-1.73,1.54,.55,-1.55,1.64,.42,.018)
+ part(new T.SphereGeometry(.038,12,9),steel,-1.55,1.64,.42)
  place(group,join())
  const bulbMaterial=new T.MeshBasicMaterial({vertexColors:true})
  for(const s of [-1,1]){
@@ -122,6 +135,26 @@ function scenery(group){
 }
 
 const lip=new T.Vector3()
+// El trío tiene mallas de vestuario propias. Separar los dos bordes
+// del labio en esas mallas conserva la dentadura y las comisuras del rig.
+function singingMouth(body){
+ const mesh=body.children[0],g=mesh.geometry,{cut}=g.attributes
+ const delta=new T.BufferAttribute(new Float32Array(3*cut.count),3)
+ const mm=.001/mesh.skeleton.boneInverses[0].elements[5]
+ for(let i=0;i<cut.count;i++){
+  const x=cut.getX(i),y=cut.getY(i),side=Math.abs(x)
+  if(cut.getW(i)>0||cut.getZ(i)<70||side>48||y< -42||y>36)continue
+  const seam=22.15+(.07-.125*Math.sign(x))*step(side,2,8)-.23*step(side,11,16)
+  const lower=1-step(y,seam-.02,seam+.02)
+  const chin=step(y,-42,-6)*(1-step(side,16,48))
+  const lips=(1-step(side,8,24))*(1-step(Math.abs(y-seam),2,12))
+  delta.setY(i,mm*(2.5*lips-lower*(9*chin+7*lips)))
+ }
+ g.morphTargetsRelative=true
+ g.morphAttributes.position=[delta]
+ mesh.updateMorphTargets()
+ return mesh.morphTargetInfluences
+}
 function drink(body,t,cup){
  const b=body.userData.joints
  const k=pulse(t%7,1.25,2.11,3.54,4.12)
@@ -133,47 +166,60 @@ function drink(body,t,cup){
  const p=cup.position
  reach(b,-1,p.x-.024,p.y,p.z)
 }
-function dance(body,t,i,action,prop){
- const phase=t*6.45+i*1.82,k=sin(phase),rock=sin(.5*phase),beat=.5+.5*cos(2*phase)
+function dance(body,t,i,action,prop,finish=0,mouth){
+ const phase=rhythm(t)+.23*sin(i*1.82)
+ const k=sin(phase),rock=sin(.5*phase+i*1.82),beat=.5+.5*cos(2*phase)
  const b=stand(body,t)
- const sing=action==='mic',high=action==='high'
- const sway=sing?.13:.075
- b.Pelvis.position.y-=.03*beat
+ const sing=action==='mic',high=action==='high',guitar=action==='guitar'
+ const sway=(sing?.13:.075)*(1-finish)
+ b.Pelvis.position.y-=.03*beat*(1-finish)
  b.Spine.rotateZ(sway*rock)
- b.Spine2.rotateY(.14*k)
- b.Head.rotateZ(-.07*k)
- b.Head.rotateX(.053*sin(phase*2)-.112*Number(sing))
- face(b,t,sing?1:.4,.96)
+ b.Spine2.rotateY(.14*k*(1-finish))
+ b.Head.rotateZ(-.07*k*(1-finish))
+ b.Head.rotateX((.053*sin(phase*2)-.112*Number(sing))*(1-finish))
+ if(finish){
+  const bow=pulse(t-.07*i,lastNote,lastNote+.64,lastNote+1,lastNote+1.79)
+  b.Spine.rotateX((guitar?.17:.4)*bow)
+  b.Head.rotateX(.22*bow)
+ }
+ if(mouth){
+  const open=(1-finish)*(.5+.32*sin(2*phase+.86*sin(phase))+.18*sin(phase))
+  mouth[0]=open
+  b.Head.rotateX(-.06*open)
+  if(guitar)b.Spine.rotateX(.067)
+ }
+ face(b,t,(sing||mouth?1:.4)*(1-finish),.96)
  for(const s of [-1,1]){
   const side=s>0?'L_':'R_'
-  const knee=.27*beat+.087*s*rock
+  const knee=(.27*beat+.087*s*rock)*(1-finish)
   b[side+'Thigh'].rotateX(-knee)
   b[side+'Calf'].rotateX(knee*1.86)
   b[side+'Foot'].rotateX(-knee*.86)
   if(action==='clap'){
    // Las palmas se encuentran junto a una mejilla y se vuelven a abrir.
-   const spread=.022+.187*beat
+   const spread=.022+.187*(1-beat)
    reach(b,s,.088*rock+s*spread,.09+.07*rock,.398)
    b[side+'Hand'].rotateX(-.71)
   }else if(high||sing){
-   const f=.53+.41*sin(phase*.5+s)
+   const f=.53+.41*sin(phase*.5+s+i)
    b[side+'UpperArm'].rotateZ(s*(.55+f))
    b[side+'UpperArm'].rotateX(-.61-.67*f)
    b[side+'Forearm'].rotateX(-1.35+.44*k*s)
    b[side+'Hand'].rotateZ(.41*sin(phase*2))
+   if(finish&&s>0)reach(b,s,.37+.12*sin(t*7+i),.64,.188,finish)
   }else{
    b[side+'UpperArm'].rotateZ(s*(.29+.17*rock))
    b[side+'UpperArm'].rotateX(-.25+.41*k*s)
    b[side+'Forearm'].rotateX(-.84-.35*k*s)
   }
  }
- if(action==='guitar')holdGuitar(body,t,true)
+ if(guitar)holdGuitar(body,2*phase/15.8,t<lastNote)
  if(action==='cup')drink(body,t+i,prop)
  if(action==='smoke')poseSmokingAvatar(prop,1000*((t-.58)%7.2),3)
  if(sing){
   lips(b,prop.position)
-  prop.position.z+=.079
-  prop.position.y-=.012
+  prop.position.z+=.079+.09*finish
+  prop.position.y-=.025+.021*beat*(1-finish)+.33*finish
   prop.rotation.z=-.42
   const p=prop.position
   reach(b,-1,p.x-.052,p.y-.093,p.z+.108)
@@ -210,9 +256,28 @@ function shots(t,mayor){
   const k=step(t,39.4,42.9)
   return shot(base,-2.42+.86*k,1.61,2.02-.84*p,-2.3+1.06*k,1.4,3.69)
  }
- if(t<45.6)return shot(base,-1.42-.5*step(t,42.9,45.6),1.27+.094*(t-42.9),1.75+.58*p,-1.55,1.29,.21)
- const k=step(t,45.6,49)
- return shot(base,.17-.55*k,2.11+.77*k,3.63+3.06*k,0,1.26,.42)
+ // De la mano de Rafa a su voz, y la respuesta de los otros dos.
+ if(t<46.5){
+  const k=step(t,42.9,46.5)
+  return shot(base,-1.14+.15*k,1.4+.46*k,1.18-.17*k+.48*p,-1.52,1.34+.35*k,.26)
+ }
+ if(t<50){
+  const k=step(t,46.5,50)
+  // En vertical, abrir desde el lateral para que quepan los dos
+  // manteniendo la cámara entre el tablado y Fabio.
+  return shot(base,1.24+.85*k-p*(.82+.45*k),1.77-.23*k,1.41+.32*p,1.5+.32*k+p*(.25-.3*k),1.63,.13)
+ }
+ // Una pasada por la otra mitad de la pista antes de volver al dúo.
+ if(t<53.5){
+  const k=step(t,50,53.5)
+  return shot(base,.09+1.12*k,1.55+.74*k,2.47,1.4+.84*k,1.4,4.87)
+ }
+ if(t<56.8){
+  const k=step(t,53.5,56.8)
+  return shot(base,-1.17+1.4*k,1.15+.46*k,2.74+.72*p,-.395+.45*k,1.16+.24*k,.56)
+ }
+ const k=step(t,56.8,OUTRO_SECONDS)
+ return shot(base,.17-1.11*k,2.11+.77*k,3.63+3.16*k,0,1.26,.42)
 }
 
 // Solo se instancia al llegar al plano de la fiesta. Los figurantes usan
@@ -223,11 +288,12 @@ export function createParty(cast){
  const stage=scenery(root),people=[]
  function guest(body,action,x,y,z,yaw){
   const b=body.userData.joints
+  const mouth=action==='guitar'||body.name==='violet'||body.name==='slim'?singingMouth(body):null
   const prop=action==='smoke'?{body,posture:0,chest:b.Spine2,armL:b.L_UpperArm,armR:b.R_UpperArm,
    foreL:b.L_Forearm,foreR:b.R_Forearm,target:{smoke:{kind:'cigarette',started:0}}}:
    action==='cup'||action==='mic'?stage.prop(b,action==='mic'):null
   setAt(body,x,y,z,yaw)
-  people.push({body,action,x,yaw,prop})
+  people.push({body,action,x,yaw,prop,mouth})
  }
  const mayor=setAt(actor('fabio'),1.73,.02,2.06,-.18)
  for(const side of [-1,1])setAt(gear((side+1)/2),side*2.85,1.1,.43,-.21*side)
@@ -235,8 +301,8 @@ export function createParty(cast){
  guest(actor('guitar'),'guitar',-1.53,top,.16,.22)
  guest(actor('teniente'),'mic',-.445,top,.57,.055)
  guest(actor('alguacil'),'mic',.436,top,.59,-.068)
- guest(actor('violet'),'clap',1.45,top,.24,-.23)
- guest(actor('slim'),'high',2.22,top,-.28,-.43)
+ guest(actor('violet'),'mic',1.45,top,.24,-.23)
+ guest(actor('slim'),'clap',2.22,top,-.28,-.43)
  const roles=['cup','high','high','clap','dance','cup','clap','high','dance','clap']
  const rows=[[-2.38,-1.27,2.94],[-3.4,-2.11,-.95,.51,1.78,3.03],[-3.69,-2.48,-1.33,-.25,1.2,2.41,3.64],
   [-3.34,-2.03,-.89,.57,1.93,3.34],[-4.03,-2.52,-1.42,-.33,1.07,2.32,3.76]]
@@ -258,17 +324,19 @@ export function createParty(cast){
  }
  function update(t,voice){
   const point=pulse(t,16.9,18,24,25.4)
-  mayor.rotation.y=-.23-.95*point
+  mayor.rotation.y=-.23-.95*point-2.27*step(t,24,26)
   const b=stand(mayor,t)
   if(t<25)talk(b,t,voice,{wave:pulse(t,7,7.6,9,10),show:point,open:pulse(t,12.3,13,14.4,15.2)})
   else dance(mayor,t,0,'clap')
+  const farewell=step(t,lastNote-.28,lastNote+.32)
   for(const [i,p] of people.entries()){
-   const {body,x,yaw,action,prop}=p
+   const {body,x,yaw,action,prop,mouth}=p
    if(i>=5&&p.last!=null&&t>=p.last&&t-p.last<.041)continue
    p.last=t
-   body.position.x=x+.072*sin(3.225*t+i)
-   body.rotation.y=yaw+.109*sin(2.4*t+i)
-   dance(body,t,i,action,prop)
+   const finish=i<5?farewell:0,sway=1-finish
+   body.position.x=x+sway*(action==='guitar'?.03:.072)*sin(.5*rhythm(t)+i)
+   body.rotation.y=yaw+sway*.109*sin(2.4*t+i)
+   dance(body,t,i,action,prop,finish,mouth)
   }
   stage.flutter(t)
   return shots(t,mayor)

@@ -151,6 +151,8 @@ test('Feria · rechazar sin saldo obliga a recorrer el desvío, el final no cons
  assert.ok(!job.car&&!a.vehicle&&a.cinematic)
  const elapsed=job.run.deliveredAt-job.run.started
  tick(49000)
+ assert.ok(a.cinematic&&job.run.phase==='outro')
+ assert.equal(rewards.length,0)
  act('missionSkip')
  tick()
  await m.publicCoins.flush()

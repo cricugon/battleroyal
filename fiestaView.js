@@ -66,11 +66,9 @@ export function createFiestaView(scene,root,send,driverModel){
   marker.group.visible=marker.diamond.visible=false
   if(!m)movie.dispose()
   if(!m&&job){hide();return}
-  if(m&&isFilm(m.phase)){
-   fiestaMusic(playing&&m.phase==='outro'?(now-m.since)/1000:undefined)
-   return
-  }
-  fiestaMusic()
+  // Cargar la actuación al divisar la patrulla, mientras aún queda viaje.
+  fiestaMusic(playing&&m?.phase==='outro'?(now-m.since)/1000:undefined,playing&&m?.warningAt!=null)
+  if(m&&isFilm(m.phase))return
   if(m&&playing)movie.paint(m,p,car,now)
   else movie.hide()
   let point,kind,label,line,radius=3
