@@ -79,9 +79,10 @@
 /* Mantener a la vista las barras de salud y el velocímetro durante los disparos. */
 @media(pointer:fine) and (min-width:1050px) and (min-height:541px){
  .driving .jobCall.ambush{left:57%;max-width:36vw}
+ .driving .jobCall.passengers{left:58%;max-width:34vw;bottom:var(--gap)}
 }
 @media(pointer:fine) and (min-width:681px) and (max-width:1049px) and (min-height:541px){
- .driving .jobCall.ambush{bottom:calc(var(--gap) + 82px);max-width:43vw}
+ .driving .jobCall:is(.ambush,.passengers){bottom:calc(var(--gap) + 82px);max-width:43vw}
 }
 .jobFilm>div{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);text-align:center;width:min(84vw,890px);text-shadow:0 2px 2px #000,0 0 9px #000}
 #mission .jobFilm b{display:inline-block;color:var(--accent);font-size:clamp(16px,1.6vw,23px)}

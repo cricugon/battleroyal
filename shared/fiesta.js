@@ -8,6 +8,7 @@ export const PARK={x:-119,z:-978.6,y:20.32,yaw:1.9}
 export const HOTEL={x:-22,z:-2343,y:-3.2,yaw:3.05}
 export const STOP={x:45,z:-1146,y:18.948,yaw:-.59}
 export const TURN={x:34.74,z:-1740}
+export const WARNING_RADIUS=255,TURN_RADIUS=17,DELIVERY_RADIUS=10
 export const CLEARANCE=2.5
 export const places={intro:'Recinto ferial',load:'Venta Bonanza',outro:'Casetas'}
 export const dialogue={
@@ -95,14 +96,14 @@ export function advanceFiesta(m,now,car,driving){
  if(m.phase==='outbound'&&near(car,HOTEL,8.5))return stop(m,car,now,'load')
  if(!car.fill)return
  if(m.phase==='return'){
-  if(near(car,STOP,255))m.warningAt??=now
+  if(near(car,STOP,WARNING_RADIUS))m.warningAt??=now
   if(near(car,STOP,12))return stop(m,car,now,'stop')
  }
- if(m.phase==='detour'&&near(car,TURN,17)){
+ if(m.phase==='detour'&&near(car,TURN,TURN_RADIUS)){
   change(m,'fair',now)
   m.clearAt=now
  }
- if(m.phase==='fair'&&near(car,PARK,10)){
+ if(m.phase==='fair'&&near(car,PARK,DELIVERY_RADIUS)){
   m.deliveredAt=now
   car.fill=0
   stop(m,car,now,'outro')

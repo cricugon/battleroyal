@@ -3,6 +3,7 @@ import {START,MOWER,DUMP,COLS,ROWS,TOTAL,HALF,CELL,INTRO_MS,OUTRO_MS,cells,isCut
 import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
 import {createFiestaView} from './fiestaView.js'
+import {createFiestaChat} from './fiestaChat.js'
 import * as fair from './shared/fiesta.js'
 import {createForageField} from './forageField.js'
 import {createForageScene,forageDialogue} from './forageScene.js'
@@ -123,9 +124,10 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const t=Math.min(1,age/.5,(HIDDEN-age)/(HIDDEN-TAKE_COVER))
   focus={site,weight:t*t*(3-2*t)}
  }
+ const passengers=createFiestaChat()
  let lastTone
- function chatter(m,now){
-  const line=m?.kind==='fiesta'?fair.passengerLine(m,now):drivingDialogue(m,now)
+ function chatter(m,now,car){
+  const line=m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
   call.hidden=!line
   const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
   if(tone&&tone!==lastTone)phoneTone(line.cue)
@@ -134,6 +136,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    if(voice.textContent){write(voice,'');reveal(words,'',0)}
    return
   }
+  call.classList.toggle('passengers',m.kind==='fiesta')
   call.classList.toggle('phone',!!line.phone)
   call.classList.toggle('ambush',m.ambushAt!=null)
   write(voice,line.speaker)
@@ -223,7 +226,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    flashAt=-Infinity
   }
   ambush(p,playing&&transport?m:null,car,now)
-  chatter(playing&&(!music||p.vehicle===m.carId)?m:null,now)
+  chatter(playing&&(!music||p.vehicle===m.carId)?m:null,now,car)
   filmTimer.hidden=!(transport||music)||m.phase==='outro'
   if(transport||music){
    const left=Math.max(0,(music?fair.LIMIT_MS:forage.LIMIT_MS)-((m.deliveredAt??now)-m.started))
