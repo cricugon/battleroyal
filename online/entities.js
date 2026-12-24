@@ -11,7 +11,7 @@ import {ground,blocked} from '../world.js'
 import {underfoot} from '../shared/tunnel.js'
 import {fallSeconds,fallDirection} from '../shared/fall.js'
 import {poseFall} from '../fallPose.js'
-import {BOUNDS} from '../shared/perimeter.js'
+import {boundsFor} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
 import {chestTilt} from './lowPose.js'
@@ -111,10 +111,10 @@ function plate(name,team){
 
 // Grid measured in metres. The top and base follow the same sampled
 // topography as the streets, including the cut below the sports fields.
-function perimeter(){
+function perimeter(bounds){
  let p=[],uv=[],idx=[],s=0
- for(let i=0;i<BOUNDS.length;i++){
-  const [x,z]=BOUNDS[i],[X,Z]=BOUNDS[(i+1)%BOUNDS.length]
+ for(let i=0;i<bounds.length;i++){
+  const [x,z]=bounds[i],[X,Z]=bounds[(i+1)%bounds.length]
   const len=hypot(X-x,Z-z),n=Math.ceil(len/1.6)
   for(let k=0;k<=n;k++){
    let t=k/n,u=blend(x,X,t),v=blend(z,Z,t),j=p.length/3
@@ -160,6 +160,11 @@ function perimeter(){
       float intensity=.22*lattice+.4*rib+.36*band+border*.9+.09*scan;
       float near=1.-smoothstep(25.,210.,d);
       float alpha=min(.87,.13+.13*near+intensity)*mix(.2,1.,near);
+      // En la N-322 las dos paredes acompañan al coche. Conservar la
+      // línea de borde y mostrar la cuadrícula al acercarse al arcén.
+      float rural=1.-smoothstep(-1280.,-1242.,point.z);
+      float side=smoothstep(4.,12.,d)*smoothstep(.2,1.3,h);
+      alpha*=1.-rural*(.88*side+.10*smoothstep(8.,35.,d));
       gl_FragColor=vec4(1.,.017+.1*intensity,.027+.07*intensity,alpha);
       #include <colorspace_fragment>
     }`
@@ -566,9 +571,9 @@ function supplies(soft){
  return {template,create}
 }
 
-export function createEntities(scene,soft=false){
+export function createEntities(scene,soft=false,duel=false){
  const {template,create}=supplies(soft)
- const zone=perimeter(),stage=new T.Group()
+ const zone=perimeter(boundsFor(duel)),stage=new T.Group()
  stage.name='Arena de Robledo'
  stage.add(zone)
  scene.add(stage)

@@ -12,7 +12,7 @@ const camino=[...bolea.slice().reverse(),...mayor.slice(enlace+1),...map.roads[4
 
 test('La curva de las cuadras tiene margen de maniobra y el campo exterior sigue fuera del mapa',()=>{
  assert.ok(enlace>0)
- // inBounds usa semiplanos, por lo que todos los vértices deben seguir dentro.
+ // El borde dibujado en el mapa pertenece al área jugable.
  for(const p of BOUNDS)assert.ok(inBounds(...p))
  for(const p of camino)assert.ok(inBounds(...p,20))
  for(const p of [[60,-580],[159,-581]])assert.ok(inBounds(...p))

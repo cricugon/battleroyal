@@ -6,7 +6,7 @@ import {rayLimit} from './physics.js'
 // El arco admite un pequeño error al apuntar de cerca. Para cada candidato
 // comprobamos el alcance tridimensional y la línea hasta el cuerpo. Gana
 // el más cercano y un coche o una pared siempre detienen el golpe.
-export function meleeTarget(origin,yaw,pitch,id,actors,cars,bounded=true){
+export function meleeTarget(origin,yaw,pitch,id,actors,cars,bounded=true,duel=false){
  const {range}=ITEMS[id],dir=shotDirection(yaw,pitch)
  let target=null,nearest=Infinity
  let end={endX:origin.x+range*dir.x,endY:origin.y+range*dir.y,endZ:origin.z+range*dir.z}
@@ -19,7 +19,7 @@ export function meleeTarget(origin,yaw,pitch,id,actors,cars,bounded=true){
   const len=Math.hypot(x,y,z)
   if(len>range||len>=nearest||(x*dir.x+y*dir.y+z*dir.z)<len*.83)continue
   const d={x:x/len,y:y/len,z:z/len}
-  if(rayLimit(origin.x,origin.y,origin.z,d.x,d.y,d.z,len,bounded)<len-.02)continue
+  if(rayLimit(origin.x,origin.y,origin.z,d.x,d.y,d.z,len,bounded,duel)<len-.02)continue
   const contact=traceShot(origin,d,len+.02,actors,cars)
   if(contact.target!==a)continue
   nearest=len

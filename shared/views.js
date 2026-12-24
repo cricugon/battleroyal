@@ -1,10 +1,16 @@
 import survey from '../geo/recorrido.json'
 import {vistasAltas} from './caminoAlto.js'
+import {bonanzaPlaces} from './bonanza.js'
 
 // Each record gives the target, game coordinates, bearing from north, WGS84
 // coordinates and an optional label for a closer look at a landmark.
 const lastBolea=survey.findIndex(([id])=>id==='bolea-n322')+1
-export const locations=[...survey.slice(0,lastBolea),...vistasAltas,...survey.slice(lastBolea)]
+const north=[['n322-bonanza',-43.9,-2305,'Entrada a Venta Bonanza',-.52],
+ ...bonanzaPlaces.map((p,i)=>[['bonanza','canoil','itv'][i],...p])]
+const northViews=north.map(([id,x,z,title,yaw])=>[
+ id,x,z,-yaw*180/Math.PI,+(38.75-z/111001).toFixed(7),+(-2.45+x/86930).toFixed(7),title
+])
+export const locations=[...survey.slice(0,lastBolea),...vistasAltas,...survey.slice(lastBolea),...northViews]
 export function viewpoint(id,side){
  const row=locations.find(q=>q[0]===id)
  if(!row)return null

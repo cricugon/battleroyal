@@ -1,4 +1,4 @@
-import {createCars,drive,carBlocks} from '../shared/driving.js'
+import {createCars,drive,carBlocks,carInBounds} from '../shared/driving.js'
 
 // Keep the clock running on the monotonic timer even if the device's
 // wall clock changes. The shortest reply is least affected by queuing.
@@ -25,8 +25,8 @@ export function stationClock(socket){
 
 // Parked transforms are reliable events, shared by reference with the
 // replay buffer. Only occupied cars need a per-frame driver snapshot.
-export function onlineCars(){
- const cars=createCars(),targets=new Map()
+export function onlineCars(duel=false){
+ const cars=createCars(duel),targets=new Map()
  let parked=[],layout
  const blocked=(x,z)=>carBlocks(cars,x,z)
  function reconcile(stops){
@@ -85,7 +85,7 @@ export function onlineCars(){
     own=c
     if(age<.32){
      const actors=players.filter(p=>!p.vehicle&&!p.dead&&p.connected).concat(traffic||[])
-     drive(c,command,dt,cars,actors)
+     drive(c,command,dt,cars,actors,undefined,duel)
     }
    }
    // Follow server motion between updates. Stop extrapolating if the
@@ -93,8 +93,12 @@ export function onlineCars(){
    const yaw=q.yaw+Math.PI,turn=yaw-c.yaw
    const ahead=Math.min(.13,age+(local?.045:.018))*q.speed
    const t=1-Math.exp(-(local?8:21)*dt)
-   c.x+=(q.x+Math.sin(yaw)*ahead-c.x)*t
-   c.z+=(q.z+Math.cos(yaw)*ahead-c.z)*t
+   // Evitar que la extrapolación salte la cinta antes de que llegue la
+   // siguiente posición del servidor, tanto en el arcén como en duelo.
+   const x=q.x+Math.sin(yaw)*ahead,z=q.z+Math.cos(yaw)*ahead
+   const extrapolate=ahead&&carInBounds(c,x,z,duel)
+   c.x+=((extrapolate?x:q.x)-c.x)*t
+   c.z+=((extrapolate?z:q.z)-c.z)*t
    c.y+=(q.y-c.y)*t
    c.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*t
    c.speed+=(q.speed-c.speed)*t

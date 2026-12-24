@@ -33,14 +33,14 @@ const botRespawn=1500
 const botTruce=30000
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
 const pick=arr=>arr[randomInt(arr.length)]
-const free=(x,z)=>inBounds(x,z,2)&&!blocked(x,z,.6)&&canMove({},x,z)
+const free=(x,z,duel)=>inBounds(x,z,2,duel)&&!blocked(x,z,.6)&&canMove({},x,z)
 const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
 const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
-function spot(p,d=1.36,a=p.yaw||0){
+function spot(p,d=1.36,a=p.yaw||0,duel=!!p.team){
  if(p.deck!=null)return {x:p.x,y:floorY(p),z:p.z}
  for(let k=0;k<16;k++){
   const q=point(p,d,k*.79+a)
-  if(free(q.x,q.z)&&Math.abs(q.y-floorY(p))<.8)return q
+  if(free(q.x,q.z,duel)&&Math.abs(q.y-floorY(p))<.8)return q
  }
  return floor(p.x,p.z)
 }
@@ -55,7 +55,7 @@ function streets(){
    const [x,z]=r.pts[i-1],[u,v]=r.pts[i],len=Math.hypot(u-x,v-z)
    while(next<len){
     const X=x+(u-x)*next/len,Z=z+(v-z)*next/len
-    if(free(X,Z)&&!result.some(p=>Math.hypot(p.x-X,p.z-Z)<12))result.push({...floor(X,Z),yaw:Math.atan2(x-u,z-v)})
+    if(free(X,Z,true)&&!result.some(p=>Math.hypot(p.x-X,p.z-Z)<12))result.push({...floor(X,Z),yaw:Math.atan2(x-u,z-v)})
     next+=20+randomInt(11)
    }
    next-=len
@@ -64,46 +64,48 @@ function streets(){
  return result
 }
 export class Match{
- constructor({emit=()=>{},tell=()=>{},record=()=>{},history,publicRewards,now=Date.now(),crowd=true,echato=false}={}){
+ constructor({emit=()=>{},tell=()=>{},record=()=>{},history,publicRewards,now=Date.now(),duel=false,crowd=true,echato=false}={}){
   installObstacles()
   this.now=now;this.emit=emit;this.tell=tell;this.record=record
   this.history=history
   if(publicRewards)this.publicCoins=new PublicCoins(publicRewards,this)
   this.players=new Map();this.loot=new Map();this.serial=0;this.version=0;this.spawns=[]
   this.rosterVersion=0
-  this.cars=createCars()
+  this.duel=duel
+  this.cars=createCars(duel)
   this.mowing=new VehicleMission(this,mowing)
   this.forage=new VehicleMission(this,forage)
   this.housing=new HousingMission(this)
   this.carAt=(x,z)=>carBlocks(this.cars,x,z)
-  this.traffic=crowd?createCrowd(this.cars):null
+  this.traffic=crowd&&!duel?createCrowd(this.cars):null
   const streetsList=streets()
   for(const [x,z,name,yaw] of places){
-   if(!free(x,z))continue
+   if(!free(x,z,duel))continue
    const sp={...floor(x,z),yaw}
-   this.spawns.push(sp)
-   this.addLoot(spot(sp,1.77,yaw),'pistol',1,12,true)
-   this.addLoot(spot(sp,1.94,yaw+.81),'light',24,0,true)
-   this.addLoot(spot(sp,3.8,yaw-.95),'knife',1,0,true)
+   // En la venta hay botín, pero nadie reaparece a un kilómetro del pueblo.
+   if(inBounds(x,z,2,true))this.spawns.push(sp)
+   this.addLoot(spot(sp,1.77,yaw,duel),'pistol',1,12,true)
+   this.addLoot(spot(sp,1.94,yaw+.81,duel),'light',24,0,true)
+   this.addLoot(spot(sp,3.8,yaw-.95,duel),'knife',1,0,true)
   }
   for(const [i,p] of streetsList.entries()){
-   if(i%8===3)this.addLoot(spot(p,1.3,p.yaw-1.6),'knife',1,0,true)
-   const q=spot(p,1.21,p.yaw+Math.PI/2)
+   if(i%8===3)this.addLoot(spot(p,1.3,p.yaw-1.6,duel),'knife',1,0,true)
+   const q=spot(p,1.21,p.yaw+Math.PI/2,duel)
    let item=i%2===0?pick(rifleIds):pick(['vest','plate','medkit','bandage','bandage','light','heavy','vest','medkit'])
    this.addLoot(q,item,ITEMS[item].pack||1,ITEMS[item].mag||0,true)
    if(ITEMS[item].ammo){
     const ammo=ITEMS[item].ammo
-    this.addLoot(spot(p,1.23,p.yaw-.84),ammo,ITEMS[ammo].pack,0,true)
+    this.addLoot(spot(p,1.23,p.yaw-.84,duel),ammo,ITEMS[ammo].pack,0,true)
     if(i%4===0)this.spawns.push(p)
    }
   }
   for(const [i,item] of ['rifle','marksman','sniper','smg','shotgun','plate','vest','bandage','medkit'].entries()){
    const p=this.spawns[i]
-   this.addLoot(spot(p,4.7,p.yaw-.3),item,1,ITEMS[item].mag||0,true)
+   this.addLoot(spot(p,4.7,p.yaw-.3,duel),item,1,ITEMS[item].mag||0,true)
   }
   // La sala pública conserva una sola entidad. No tiene cuenta, socket,
   // plaza en el servidor ni derecho a recoger recompensas.
-  if(echato){
+  if(echato&&!duel){
    this.botSpawns=streetsList
    this.echato={id:'bot:echato',name:'Echato',bot:true,connected:true,life:0,kills:0,deaths:0,equippedSkins:{}}
    this.spawnEchato()
@@ -156,7 +158,7 @@ export class Match{
   if(this.carAt(q.x,q.z)){
    const c=this.cars.find(car=>carBlocks([car],q.x,q.z))
    if(Math.abs(q.y-c.y)<1){
-    const to=exitPoint(c,this.cars)
+    const to=exitPoint(c,this.cars,[],this.duel)
     if(to)q=floor(to.x,to.z)
    }
   }
@@ -365,9 +367,9 @@ export class Match{
   return true
  }
  safeDoor(c,force=true){
-  const to=exitPoint(c,this.cars,this.occupants())
+  const to=exitPoint(c,this.cars,this.occupants(),this.duel)
   if(to||!force)return to
-  return exitPoint(c,this.cars)||this.spawns.find(q=>!this.carAt(q.x,q.z))||this.spawns[0]
+  return exitPoint(c,this.cars,[],this.duel)||this.spawns.find(q=>!this.carAt(q.x,q.z))||this.spawns[0]
  }
  seat(p,c){
   Object.assign(p,{x:c.x,y:c.y,z:c.z,yaw:c.yaw-Math.PI,pitch:0,vx:0,vz:0,vy:0,jump:0,tunnel:false})
@@ -411,7 +413,7 @@ export class Match{
   if(!l||l.respawn||distance(l,p)>REACH||Math.abs(l.y-floorY(p))>1.3)return this.notice(p,'Objeto fuera de alcance')
   const y=p.y+Math.min(1.11,eyeHeight(p))
   const dx=l.x-p.x,dy=l.y+.34-y,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
-  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len)<len-.14)return this.notice(p,'Hay un obstáculo')
+  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned}=pickupPlan(p,l)
   if(owned)return this.notice(p,'Ya llevas un cuchillo')
@@ -651,7 +653,7 @@ export class Match{
   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.combatants()].filter(a=>a!==p&&a.connected&&!a.cinematic)
   if(this.traffic)actors.push(...this.traffic.actors)
-  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars)
+  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars,true,!!p.team)
   let hit=false
   if(target){
    if(target===this.echato||this.players.get(target.id)===target){
@@ -689,7 +691,7 @@ export class Match{
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
-   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range)
+   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(!target)continue
@@ -762,7 +764,7 @@ export class Match{
     this.echatoAI.step(dt)
    }else if(now-p.lastInput>400)p.input=p.vehicle?{...still(),brake:true}:still()
    if(p.vehicle){
-    const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount))
+    const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount),!!p.team)
     this.seat(p,p.vehicle)
     if(crash){
      const {damage,other}=crash
@@ -842,7 +844,7 @@ export class Match{
    const dx=a.x-p.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-p.z,len=Math.hypot(dx,dy,dz)
    if(len<.5)continue
    const d={x:dx/len,y:dy/len,z:dz/len}
-   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
+   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
     hidden??=[]
     hidden.push(a.id)
    }

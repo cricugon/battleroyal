@@ -2,10 +2,10 @@ import {floorY,rayLimit} from '../shared/physics.js'
 
 // Coins have no inventory slot, weight or expiry. Keep them out of the
 // normal loot map so pickup/drop actions and loot cleanup cannot affect them.
-function clearPath(a,b){
+function clearPath(a,b,duel=!!a.team){
  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
  const d=Math.hypot(dx,dy,dz)
- return d<.05||rayLimit(a.x,a.y+.48,a.z,dx/d,dy/d,dz/d,d)>=d-.02
+ return d<.05||rayLimit(a.x,a.y+.48,a.z,dx/d,dy/d,dz/d,d,true,duel)>=d-.02
 }
 
 export function nearestCollector(players,pile){
@@ -32,7 +32,7 @@ export class DuelCoins{
   if(!count)return false
   const at={x:p.x,y:floorY(p),z:p.z}
   for(const pile of this.piles.values()){
-   if(Math.hypot(at.x-pile.x,at.z-pile.z,at.y-pile.y)<.85&&clearPath(at,pile)){
+   if(Math.hypot(at.x-pile.x,at.z-pile.z,at.y-pile.y)<.85&&clearPath(at,pile,true)){
     pile.count+=count
     return true
    }

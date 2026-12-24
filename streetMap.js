@@ -1,5 +1,8 @@
 import {houses,builtPlots,squares,grounds,roads,places,mapTrees} from './world.js'
 import {footprint} from './shared/obra.js'
+import {serviceYard,inspectionYard,industrialTurn} from './shared/bonanza.js'
+import {ventaOutline} from './shared/ventaBonanza.js'
+import {itv,almacen,canoil,vuelos} from './shared/bonanzaServicios.js'
 import {patioOutline,palms,fountain} from './shared/casaRoja.js'
 import {cruz,plinto,era,solarFragua,esquina} from './shared/calvario.js'
 import {mapFences} from './shared/enclosures.js'
@@ -34,7 +37,8 @@ export const pois=[
 const centres={
  0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,9:[127.35,-661],
  12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z],17:[pond.x,pond.z],
- 18:[cruz.x,cruz.z],20:[65.8,-618.2],21:houses[147].ctr
+ 18:[cruz.x,cruz.z],20:[65.8,-618.2],21:houses[147].ctr,
+ 23:[5,-2350],24:[canoil.x,canoil.z],25:[itv.x,itv.z]
 }
 // Use the fairground's arrival point in the lane so its pin clears both
 // the ring and the pool even at the multiplayer map's smaller scale.
@@ -107,6 +111,18 @@ export function streetMap(g,x,z,size){
   dot(g,...eye,eyeRadius,'#79babf','#354454',.56)
   path(g,laneWall,null,'#8c8a7f',.57,false)
   path(g,fairBoundary,null,'#f8c644',.82,false)
+ }
+ if(near(0,-2380)){
+  path(g,serviceYard,'#b4aea1')
+  path(g,inspectionYard,'#858d90')
+  path(g,industrialTurn,null,'#ccc8ba',7.4,false)
+  path(g,ventaOutline,'#b27854','#473630',1)
+  path(g,vuelos.map(p=>canoil.point(...p)),'#cc5646','#6b261b',1)
+  for(const area of [itv,canoil,almacen])for(const {x,z,w,d,base} of area.boxes){
+   if(base>0||w<.65||d<.65)continue
+   path(g,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>area.point(x+u*w/2,z+v*d/2)),'#607c93','#253549',.75)
+  }
+  path(g,[[-11.1,16.2],[11.1,16.2],[11.1,-16.2],[-11.1,-16.2]].map(a=>itv.point(...a)),'#3879ab','#244960',1)
  }
  for(const r of roads)if(r.type==='trunk')path(g,r.pts,null,'#edaf54',9.5,false)
  for(const r of roads)if(r.tunnel){

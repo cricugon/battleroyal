@@ -53,7 +53,7 @@ export async function game(socket,duel,accountId){
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
  let vehicles,driving,audible,job,store
- const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
+ const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
@@ -848,7 +848,7 @@ export async function game(socket,duel,accountId){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=inBounds(p.x,p.z,5)
+  by('warn').hidden=inBounds(p.x,p.z,5,!!duel)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=safe||!!p.smoke||scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
@@ -904,11 +904,11 @@ export async function game(socket,duel,accountId){
   vehicles=createCarView(core.scene,ground,id=>{
    const driver=players.find(q=>q.id===id)
    return makeAvatar(driver?.avatar??decodeAvatar(driver?.avatarCode),hash(id))
-  })
+  },!!duel)
   setupGraphics(by('graphics'),core.applyGraphics)
   setupSound(by('soundSettings'))
-  entities=createEntities(core.scene,core.soft)
-  ui=attachHUD(p,fleet.cars);status=createStatus()
+  entities=createEntities(core.scene,core.soft,!!duel)
+  ui=attachHUD(p,fleet.cars,!!duel);status=createStatus()
   store=createStoreView({duel:!!duel,account:()=>accountId,label:controls.label,message,
    enter:()=>show('store'),resume:dismiss,
    exchange:order=>socket.timeout(20000).emitWithAck('store',order?'trade':'open',order??null),

@@ -10,7 +10,7 @@ let serial=0
 // levels on Calle Mayor. A low fence can stop movement even below this ray.
 function visible(a,b){
  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,len=Math.hypot(dx,dy,dz)
- return len<.01||rayLimit(a.x,a.y+.62,a.z,dx/len,dy/len,dz/len,len)>=len
+ return len<.01||rayLimit(a.x,a.y+.62,a.z,dx/len,dy/len,dz/len,len,true,true)>=len
 }
 
 function reachable(dog,target){
@@ -23,7 +23,7 @@ function reachable(dog,target){
 // the whole approach too, including the correct level of the underpass.
 function leg(from,angle,r){
  const dx=-Math.sin(angle)*r,dz=-Math.cos(angle)*r
- const p={x:from.x+dx,z:from.z+dz,tunnel:!!from.tunnel}
+ const p={x:from.x+dx,z:from.z+dz,tunnel:!!from.tunnel,team:from.team}
  if(!canMove(p,p.x,p.z))return
  const steps=Math.ceil(r/.48)
  for(let i=1;i<steps;i++){

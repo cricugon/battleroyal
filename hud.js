@@ -1,8 +1,10 @@
-import {BOUNDS} from './shared/perimeter.js'
-import {mapCenter,mapViewport} from './mapViewport.js'
+import {boundsFor} from './shared/perimeter.js'
+import {bonanzaPlaces} from './shared/bonanza.js'
+import {mapViewport} from './mapViewport.js'
+import {drawPlan} from './routeMap.js'
 import {ITEMS} from './shared/catalog.js'
 import {places,dist} from './world.js'
-import {path,dot,pins,streetMap,streetLabels} from './streetMap.js'
+import {path,dot,pins} from './streetMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin} from './miniMap.js'
 import {createRadar} from './online/radar.js'
 import {createSignals} from './online/signals.js'
@@ -21,16 +23,18 @@ function compass(p){
  }
  g.globalAlpha=1
 }
-export function attachHUD(player,cars=[]){
+export function attachHUD(player,cars=[],duel=false){
  const large=by('large'),mctx=large.getContext('2d')
- const {mapScale,marker,worldPoint,click}=mapViewport(large)
+ const view=mapViewport(large,duel),bounds=boundsFor(duel)
+ const {mapScale,marker,worldPoint,click}=view
+ const destinations=duel?pins.slice(0,-bonanzaPlaces.length):pins
  const radar=createRadar()
  const miniSignals=createSignals(by('miniSignals'),radar)
  const mapSignals=createSignals(by('mapSignals'),radar,marker,mapScale)
  let active=-1,drops=[],pick=null
  function highlight(i){active=i;showMap()}
  let d=by('destinations')
- for(let i=0;i<places.length;i++){
+ for(let i=0;i<destinations.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>highlight(i);d.append(btn)
  }
  large.addEventListener('click',e=>{
@@ -39,26 +43,18 @@ export function attachHUD(player,cars=[]){
   const [u,v]=worldPoint(x,z)
   return pick({x:u,z:v})
  }
- let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
+ let n=-1,near=31;destinations.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
  highlight(n)
  })
  function showMap(){
- let g=mctx;g.fillStyle='#334149';g.fillRect(0,0,1180,1020)
- g.save();g.translate(...marker([0,0]));g.scale(mapScale,mapScale)
- streetMap(g,...mapCenter,500)
- path(g,BOUNDS,null,'#ff565b',3)
- for(const q of drops)if((q.x-player.x)**2+(q.z-player.z)**2<=75**2)dot(g,q.x,q.z,3.5,'#ffcf50','#312815',1.4)
- g.restore()
- streetLabels(g,marker,player)
- g.strokeStyle='#fffd';g.lineWidth=2;g.fillStyle='#fff';g.textAlign='center';g.font='30px Cond';g.fillText('N',1122,57)
- path(g,[[1122,69],[1135,113],[1122,101],[1109,113]],'#fcfcf8')
- g.lineWidth=3;g.strokeStyle='#fefefa';g.strokeRect(40,970,100*mapScale,4);g.font='21px Barlow';g.fillText('100 m',40+50*mapScale,956)
- for(let [i,p] of pins.entries()){
+ const g=mctx
+ drawPlan(g,view,player,bounds,drops)
+ for(let [i,p] of destinations.entries()){
  let [x,z]=marker(p)
  d.children[i].classList.toggle('active',active===i)
  if(i===active){
   g.save();g.setLineDash([6,7])
-  path(g,[marker([player.x,player.z]),[x,z]],null,'#ffdc84',4,false)
+  if((p[1]>=-1250)===(player.z>=-1250))path(g,[marker([player.x,player.z]),[x,z]],null,'#ffdc84',4,false)
   g.restore();dot(g,x,z,35,'#ffc94655','#ffdc84',5)
  }
  dot(g,x,z,i>=11?19:22,'#15222d','#ffcb49',3)
@@ -72,7 +68,7 @@ export function attachHUD(player,cars=[]){
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }
- const miniMap=createMiniMap(player,102,BOUNDS,cars)
+ const miniMap=createMiniMap(player,102,bounds,cars)
  let lastYaw
  return {showMap,radar,mapSignals,selectTarget(fn){pick=fn},setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon'||q.item==='knife')},
  paint(time,reload,kick,aim,sprint,hit,hidden,force=false){

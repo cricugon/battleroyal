@@ -11,8 +11,8 @@ const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 // Sweep a small disc from the vehicle to the desired camera position. Its
 // diameter exceeds the sampling interval, even at a thin fence. Refine the
 // first contact so the view doesn't advance in steps when backing up.
-function clearance(x,z,u,v,length){
- const clear=d=>inBounds(x-u*d,z-v*d,.24)&&!blocked(x-u*d,z-v*d,.24)
+function clearance(x,z,u,v,length,duel){
+ const clear=d=>inBounds(x-u*d,z-v*d,.24,duel)&&!blocked(x-u*d,z-v*d,.24)
  let safe=0
  while(safe<length){
   let end=min(safe+.3,length)
@@ -29,7 +29,7 @@ function clearance(x,z,u,v,length){
  return safe
 }
 
-export function createCarView(scene,ground,driverModel){
+export function createCarView(scene,ground,driverModel,duel=false){
  const {create,pose}=trafficView(scene,ground)
  const effects=carEffects(scene,ground)
  const agents=[],byId=new Map(),view={}
@@ -132,7 +132,7 @@ export function createCarView(scene,ground,driverModel){
    6.1+min(.9,abs(speed)*.05)+1.45*reverse+1.3*portrait
   // Test the actual (smoothed) endpoint, including when a corner grazes
   // the camera while the boom is extending away from the car.
-  reach=clearance(x,z,u,v,snap?distance:damp(reach,distance,5,dt))
+  reach=clearance(x,z,u,v,snap?distance:damp(reach,distance,5,dt),duel)
   view.x=x-u*reach
   view.z=z-v*reach
   const y=body?.visible?body.position.y:ground(x,z)

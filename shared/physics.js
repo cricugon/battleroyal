@@ -1,6 +1,9 @@
 import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,builtPlots,groveTrees,dist} from '../world.js'
 import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {elementosAltos} from './caminoAlto.js'
+import {ventaObstacles} from './ventaBonanza.js'
+import {northTree} from './bonanza.js'
+import {serviciosObstacles} from './bonanzaServicios.js'
 import {containerSolids} from './containers.js'
 import {alero,cocheras,terraza,faldonesGaraje,cierresBolea,deposito} from './bolea.js'
 import {chaletBolea} from './boleaSalida.js'
@@ -18,7 +21,7 @@ import {barShell} from './barShell.js'
 import {barRails,barPanels,barPosts} from './barWalk.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
-import {inBounds} from './perimeter.js'
+import {inBounds,inSoloBounds} from './perimeter.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
@@ -44,9 +47,9 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
-export function canMove(p,x,z,roam=false){
+export function canMove(p,x,z,roam=false,duel=!!p.team){
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
-  const bounds=roam?x>=-632&&x<=645&&z>=-1640&&z<=-288:inBounds(x,z,PLAYER_RADIUS)
+  const bounds=roam?inSoloBounds(x,z):inBounds(x,z,PLAYER_RADIUS,duel)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
   const entrance=storePassage(p,x,z,PLAYER_RADIUS)?houses[storePlot]:
    estancoPassage(p,x,z,PLAYER_RADIUS)?houses[estancoPlot]:null
@@ -183,7 +186,7 @@ export function installObstacles({movement=true}={}){
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
   for(const [x,z,,,,trunk] of [...groveTrees,...parkTrees]){
-    if(dist(x,z,0,-936)>=380)continue
+    if(dist(x,z,0,-936)>=380&&!northTree(x,z))continue
     const r=trunk||.12
     solid(x,z,trunk||.15)
     index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
@@ -228,6 +231,8 @@ export function installObstacles({movement=true}={}){
     if(points.length===3)tri(...points.flat())
     else quad(...points.flat())
   }}
+  ventaObstacles({face:fair.face})
+  serviciosObstacles({face:fair.face})
   fairWallObstacles(fair)
   fairObstacles(fair)
   viverosObstacles(fair)
@@ -304,7 +309,7 @@ function buried(x,y,z){
 
 // The supplied direction is a unit vector. Distances use world metres.
 // The barrier around the playable area exists only in online matches.
-export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true){
+export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
   let last=Infinity
   const stamp=++serial
@@ -321,11 +326,11 @@ export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true){
         if(hit<max)max=hit
       }
     }
-    if((bounded&&!inBounds(a,b))||buried(a,y+s*dy,b)){
+    if((bounded&&!inBounds(a,b,0,duel))||buried(a,y+s*dy,b)){
       let lo=Math.max(0,s-.48),hi=s
       for(let j=0;j<6;j++){
         const d=(lo+hi)*.5,A=x+dx*d,B=z+dz*d
-        if((bounded&&!inBounds(A,B))||buried(A,y+d*dy,B))hi=d
+        if((bounded&&!inBounds(A,B,0,duel))||buried(A,y+d*dy,B))hi=d
         else lo=d
       }
       return Math.min(max,hi)

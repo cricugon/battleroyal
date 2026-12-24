@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { MongoClient } from 'mongodb'
 import { io } from 'socket.io-client'
 import { createService } from '../dist/service.mjs'
+import { inBounds } from '../shared/perimeter.js'
 
 const uri = process.env.MONGO_TEST_URI
 
@@ -126,6 +127,8 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   assert.ok(svc.match.echato)
   assert.equal(room.match.echato, undefined)
   assert.equal(room.match.echatoAI, undefined)
+  assert.ok(svc.match.cars.some(car => car.z < -2250))
+  assert.ok(svc.match.listLoot().some(item => item.z < -2250))
   assert.ok(room.endsAt >= started + 600000 && room.endsAt <= Date.now() + 600000)
   assert.notEqual(room.match, svc.match)
   const teams = list => list.map(p => [p.id, p.team]).sort()
@@ -133,6 +136,7 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   for (const [index, data] of welcomes.entries()) {
     assert.ok(!('echato' in data))
     assert.ok(!('echatoRadar' in data))
+    assert.ok([...data.cars, ...data.loot].every(q => inBounds(q.x, q.z, 0, true)))
     assert.equal(data.duel.id, duel.id)
     assert.equal(data.me.id, group[index].id)
     assert.equal(data.me.team, players.find(p => p.id === data.me.id).team)

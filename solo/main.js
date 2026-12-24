@@ -6,6 +6,7 @@ import * as T from 'three';
 import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from '../world.js';
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
+import {inSoloBounds} from '../shared/perimeter.js'
 import {ITEMS} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
 import {WEAPONS,validLoadout} from '../shared/skins.js'
@@ -51,7 +52,7 @@ const speedScale=()=>Number(by('sens').value)*.000205
 const sleepFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 // Check the destination on its own level, even when jumping from below
 // the bridge to the road above it. The map grid cannot resolve the rails.
-const allowed=(x,z)=>passable({tunnel:approach(x,z)},x,z)
+const allowed=(x,z)=>inSoloBounds(x,z)&&passable({tunnel:approach(x,z)},x,z)
 const cars=createCars()
 const freePosition=(x,z,map)=>findPosition(x,z,map,(a,b)=>allowed(a,b)&&!carBlocks(cars,a,b))
 async function game(){
@@ -75,7 +76,7 @@ async function game(){
  const pondPitch=-.287,calvarioPitch=-.088,bridgePitch=.062
  if(view){
   const [x,z]=freePosition(view.x,view.z)
-  const pitch=({charca:pondPitch,calistenia:-.19,'bajada-piscina':-.16,
+  const pitch=({charca:pondPitch,calistenia:-.19,'bajada-piscina':-.16,bonanza:.06,itv:.059,'n322-bonanza':.02,
    puente:bridgePitch,aletas:.08,boveda:.04,subida:.109,barra:.035,bidon:.214,reja:.072,'porton-mayor':.049,chapa:.04,mayor2:.06,'giro-huertas':.03,
    'alero-correos':.38,'subida-calvario':.041,calvario:calvarioPitch,mayor50:-.034,mayor40:-.024,
    'bolea-alto':.022,'camino-alto':-.061,cuadras:.026,boxes:.026,horquilla:-.027,'porton-cuadras':.04,'mayor-alto':-.04,

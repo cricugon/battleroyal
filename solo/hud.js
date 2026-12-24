@@ -1,6 +1,9 @@
 import {places,dist} from '../world.js'
-import {mapCenter,mapViewport} from '../mapViewport.js'
-import {path,dot,pins,streetMap,streetLabels} from '../streetMap.js'
+import {mapViewport} from '../mapViewport.js'
+import {roadX} from '../shared/bonanza.js'
+import {inSoloBounds} from '../shared/perimeter.js'
+import {dot,pins} from '../streetMap.js'
+import {drawPlan} from '../routeMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../miniMap.js'
 import {START} from '../shared/mowing.js'
 import {START as STABLES} from '../shared/forage.js'
@@ -24,7 +27,8 @@ function compass(p){
 }
 export function attachHUD(player,jump,cars,guns,select){
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
- const {mapScale,marker,worldPoint,click}=mapViewport(large)
+ const view=mapViewport(large)
+ const {marker,worldPoint,click}=view
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
@@ -42,18 +46,20 @@ export function attachHUD(player,jump,cars,guns,select){
   if(dist(x,z,a,b)<22||x>=left&&x<=left+206&&z>=top&&z<=top+46)return btn.click()
  }
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
- if(n!==-1)jump(n)
- else jump(-1,...worldPoint(x,z))
+ if(n!==-1)return jump(n)
+ const [u,v]=worldPoint(x,z)
+ if(x>=view.townWidth){
+  // En móvil el corredor mide apenas unos píxeles. Llevar un toque
+  // impreciso a la calzada a esa altura, nunca de vuelta a la plaza.
+  if(z<56||z>large.height-61)return
+  if(z>=view.split)return jump(-1,roadX(v),v)
+  if(!inSoloBounds(u,v))return
+ }
+ jump(-1,u,v)
  })
  function showMap(){
- let g=mctx;g.fillStyle='#334149';g.fillRect(0,0,1180,1020)
- g.save();g.translate(...marker([0,0]));g.scale(mapScale,mapScale)
- streetMap(g,...mapCenter,500)
- g.restore()
- streetLabels(g,marker,player)
- g.strokeStyle='#fffd';g.lineWidth=2;g.fillStyle='#fff';g.textAlign='center';g.font='30px Cond';g.fillText('N',1122,57)
- path(g,[[1122,69],[1135,113],[1122,101],[1109,113]],'#fcfcf8')
- g.lineWidth=3;g.strokeStyle='#fefefa';g.strokeRect(40,970,100*mapScale,4);g.font='21px Barlow';g.fillText('100 m',40+50*mapScale,956)
+ const g=mctx
+ drawPlan(g,view,player)
  for(let [i,p] of pins.entries()){
  let [x,z]=marker(p)
  dot(g,x,z,i>=11?19:22,'#15222d','#ffcb49',3)

@@ -25,11 +25,15 @@ import {naveGround} from './shared/naveCalvario.js'
 import {nearSite,siteBlocked} from './shared/obra.js'
 import {storeDestination,insideStore} from './shared/superM.js'
 import {estancoDestination,insideEstanco} from './shared/estanco.js'
+import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
+import {ventaObstacles} from './shared/ventaBonanza.js'
+import {serviciosObstacles} from './shared/bonanzaServicios.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
 import {parkTrees} from './shared/parqueCorreos.js'
-export const {roads,squares,grounds,sites,trees}=data;
+export const {squares,grounds,sites,trees}=data
+export const roads=[...data.roads,{type:'trunk',name:'Carretera de Jaén',pts:continuation}]
 // Las dos últimas huellas dibujaban casas en el patio del 31 de Mayor.
 export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
 // Mantener los índices de aleros y fachadas. El 60 es el solar vallado
@@ -58,6 +62,7 @@ export function terrainY(x,z){
  }
  const t=clamp((Math.max(Math.abs(x-50),Math.abs(z+950))-540)/55);
  const base=nivelar(x,z,t===0?near(x,z):t===1?far(x,z):mix(near(x,z),far(x,z),t))
+ if(z< -1230)return bonanzaGround(x,z,base)
  return sportsGround(x,z,poolLaneY(x,z,fairTerrain(x,z,base)))
 }
 const churchDatum=terrainY(...houses[12].pts[0])
@@ -102,6 +107,8 @@ for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutli
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
+ventaObstacles({solid,solidFootprint})
+serviciosObstacles({solidFootprint})
 barrier(...buttress)
 solid(...deposito)
 for(const [x,z,X,Z,,r,height] of cierresBolea)barrier([x,z],[X,Z],r,{height,spacing:1.26,post:0})
@@ -188,6 +195,7 @@ groveTrees.push(
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
 for(const [x,z,r] of arbolesAltos)groveTrees.push([x,z,r,true,false])
+groveTrees.push(...bonanzaTrees)
 export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees,...churchTrees,[...almendro,2.1]]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
@@ -201,9 +209,17 @@ export const places=[
  [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin'],
  [125.01,-698.5,'Cruz del Calvario',-137*Math.PI/180,'pin'],
  [-78.47,-994.51,'Puente de la N-322',-137*Math.PI/180,'pin'],
- llegadaCuadras,storeDestination,estancoDestination
+ llegadaCuadras,storeDestination,estancoDestination,...bonanzaPlaces
 ];
 export function street(x,z){
+ if(z< -1236){
+  if(Math.abs(x-roadX(z))<6)return 'N-322 · Carretera de Jaén'
+  if(z< -2270&&z>=-2486&&x>roadX(z)&&x<=95){
+   if(z> -2370)return bonanzaPlaces[0][2]
+   if(z> -2412&&x<12)return bonanzaPlaces[1][2]
+   return bonanzaPlaces[2][2]
+  }
+ }
  if(insideStore({x,z}))return 'Súper M · Huertas 16'
  if(insideEstanco({x,z}))return estancoDestination[2]
  if(z> -717&&z< -564&&x>17&&x<133){

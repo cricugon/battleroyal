@@ -4,6 +4,9 @@ import {mapFences} from './shared/enclosures.js'
 import {prado,cocheras,terraza} from './shared/bolea.js'
 import {pradosAltos,corralAlto,carrilesAltos,sembrado,arbolesAltos,almendro,vistasAltas} from './shared/caminoAlto.js'
 import {mapCenter} from './mapViewport.js'
+import {bonanzaTrees,continuation,serviceYard,inspectionYard,industrialTurn} from './shared/bonanza.js'
+import {ventaOutline} from './shared/ventaBonanza.js'
+import {itv,canoil,almacen,vuelos} from './shared/bonanzaServicios.js'
 import {mallaNave} from './shared/boleaInicio.js'
 import {arbolesSalida,chaletBolea} from './shared/boleaSalida.js'
 import {footprint} from './shared/obra.js'
@@ -61,9 +64,11 @@ let side='frente',zoom=1,current,project
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio||1,2)
  canvas.width=w*ratio;canvas.height=h*ratio
- const s=Math.min(w,h)*zoom/760,half=380-380/zoom
+ const north=current.z< -2250,extent=north?260:760
+ const s=Math.min(w,h)*zoom/extent,half=extent*.5*(1-1/zoom)
  const cap=v=>Math.max(-half,Math.min(half,v))
- const cx=cap(current.x-mapCenter[0])+mapCenter[0],cz=cap(current.z-mapCenter[1])+mapCenter[1]
+ const [x0,z0]=north?[12,-2378]:mapCenter
+ const cx=cap(current.x-x0)+x0,cz=cap(current.z-z0)+z0
  project=(x,z)=>[w/2+(x-cx)*s,h/2+(z-cz)*s]
  g.setTransform(ratio,0,0,ratio,0,0)
  g.fillStyle='#dce4cf';g.fillRect(0,0,w,h)
@@ -74,6 +79,15 @@ function draw(){
   for(const [x,z] of pts)g.lineTo(x,z)
   if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}
   else{g.fillStyle=color;g.fill()}
+ }
+ if(north){
+  path(serviceYard,'#fffdf3');path(inspectionYard,'#b7bcb8')
+  path(industrialTurn,'#fffdf3',7);path(continuation,'#cfa973',9.4)
+  path(ventaOutline,'#b67856');path(vuelos.map(p=>canoil.point(...p)),'#bd4120')
+  for(const area of [itv,canoil,almacen])for(const {x,z,w,d,base} of area.boxes){
+   if(base<=.15)path([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>area.point(x+u*w/2,z+v*d/2)),'#7393a4')
+  }
+  for(const [x,z,r] of bonanzaTrees){g.fillStyle='#72906b';g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
  }
  path(era,'#d7c09a')
  path(solarFragua,'#b3b786')
@@ -140,7 +154,9 @@ function update(){
  const {lat,lng,heading}=current,loc=lat+','+lng
  by('number').textContent=(select.selectedIndex+1)+' / '+locations.length
  by('coord').textContent=loc.replace(',',', ')+' · '+heading+'°'
- by('note').textContent=['ferial','casetas','toros'].includes(id)?
+ by('note').textContent=current.z< -2250?
+  'El acceso a Bonanza está a la derecha de la N-322 al salir hacia Albacete. Usa la vista aérea para comparar las explanadas y los edificios.':
+  ['ferial','casetas','toros'].includes(id)?
   'Esta zona se recreó con fotos del recinto y la vista aérea. Street View puede situarte en la carretera.':
   id==='barra'?'Acércate al portón verde. Salta a la barra y vuelve a saltar para subir al tejadillo. Para bajar, salta desde la barandilla mirando a la calle.':
   id==='bidon'?'Salta al bidón junto a la bajante y vuelve a saltar para subir al balcón. Para bajar, mira hacia Zapateros y salta.':

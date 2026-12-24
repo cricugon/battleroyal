@@ -48,7 +48,7 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
  const mapAir=by('mapAir'),mapUav=by('mapUav')
  let target=null,previous,seconds=0,allied=false,hostile=false
  function choose(point){
-  target=point&&inBounds(point.x,point.z)?point:null
+  target=point&&inBounds(point.x,point.z,0,true)?point:null
   ui.radar.target(target)
   launch.disabled=!target
   text(label,target?street(target.x,target.z):point?'Fuera del límite':'Sin objetivo')
@@ -57,9 +57,9 @@ export function createStreaks({scene,ui,dispatch,openMap,resume,message}){
   const {x,z}=target||me
   const step=dt*185/Math.max(1,Math.hypot(dx,dz))
   const u=x+dx*step,v=z+dz*step
-  if(inBounds(u,v))choose({x:u,z:v})
-  else if(inBounds(u,z))choose({x:u,z})
-  else if(inBounds(x,v))choose({x,z:v})
+  if(inBounds(u,v,0,true))choose({x:u,z:v})
+  else if(inBounds(u,z,0,true))choose({x:u,z})
+  else if(inBounds(x,v,0,true))choose({x,z:v})
   if(target&&document.activeElement!==launch)launch.focus({preventScroll:true})
  }
  function cancel(){

@@ -20,7 +20,7 @@ class Room{
   this.frame=0
   this.rosterVersion=this.version=-1
   this.match=new Match({
-   record,crowd:!duel,echato:!duel,history:new MatchLog(save),publicRewards,
+   record,duel,echato:!duel,history:new MatchLog(save),publicRewards,
    emit:(event,data)=>this.emit(event,data),
    tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
   })

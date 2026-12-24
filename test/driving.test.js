@@ -8,6 +8,7 @@ import {crashDamage,damageCar} from '../shared/carDamage.js'
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export * from './shared/driving.js'
+  export {onlineCars} from './online/cars.js'
   export {createCrowd,createNetwork} from './shared/crowd.js'
   export {installObstacles,canMove,floorY} from './shared/physics.js'
   export {blocked,barrier,places,ground,dist,roads} from './world.js'
@@ -257,6 +258,22 @@ test('En los límites del mapa se puede retroceder después de frenar',()=>{
  assert.ok(inBounds(car.x,car.z,2.35)&&!inBounds(car.x,car.z,2.7))
  for(let i=0;i<8;i++)drive(car,{forward:-1},.25,cars)
  assert.ok(car.speed<0&&inBounds(car.x,car.z,6))
+})
+
+test('La predicción de un coche en la N-322 no atraviesa el límite de duelo entre dos paquetes',()=>{
+ const {onlineCars}=bundle.exports
+ for(const duel of [true,false]){
+  for(const local of [false,true]){
+   const fleet=onlineCars(duel),car=fleet.cars[0]
+   const q={id:'a',x:97,z:-1237.6,y:ground(97,-1237.6),vehicle:car.id,yaw:0,speed:14,steer:0}
+   const me=local?q:{id:'b'}
+   fleet.reset(fleet.cars.map(c=>({...c})))
+   fleet.sync([q],me)
+   fleet.update(.11,.12,me,{forward:1},[q])
+   assert.ok(inBounds(car.x,car.z,2.35,duel))
+   assert.ok(duel?car.z>=-1237.9:car.z< -1238.5)
+  }
+ }
 })
 
 test('La N-322 queda transitable aunque haya peatones en el paso inferior',()=>{

@@ -36,7 +36,7 @@ export class Streaks{
    this.uavUntil[team]=now+UAV_DURATION
   }
   if(type==='airstrike'&&p.airstrikes>0){
-   if(!inBounds(x,z))return match.notice(p,'Objetivo fuera del mapa')
+   if(!inBounds(x,z,0,true))return match.notice(p,'Objetivo fuera del mapa')
    if(this.strikes.some(s=>s.team===team&&s.at>now))return match.notice(p,'Ya hay un ataque aliado en camino')
    p.airstrikes--
    match.activity?.engage(p)

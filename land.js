@@ -9,6 +9,7 @@ import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {storeCut} from './shared/superM.js'
 import {estancoCut} from './shared/estanco.js'
+import {northSurface,northCell} from './bonanzaTerrain.js'
 import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
 import {at as n322,sections as barWalk} from './shared/barWalk.js'
@@ -228,15 +229,18 @@ export function terrain(scene,detailed=false){
  const mask=texture(canvas(resolution,resolution,scape),false,false)
  const lotsMap=texture(canvas(resolution,resolution,parcels),false,false)
  mask.anisotropy=lotsMap.anisotropy=2
+ const northMap=texture(canvas(512,2560,northSurface),false,false)
+ northMap.anisotropy=2
  const noise=groundNoise()
  const sat=new T.TextureLoader().load(fields);sat.colorSpace=T.SRGBColorSpace;sat.anisotropy=2;
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{mask:{value:mask},sat:{value:sat},noiseTex:{value:noise},tarmac:{value:tarmac},cobbles:{value:cobbles},parcels:{value:lotsMap},dryMap:{value:cracked},sandMap:{value:sandMap},grassMap:{value:grassMap},gravelMap:{value:gravelMap}})
+  sh.uniforms.northMap={value:northMap}
   if(relief)sh.uniforms.asphaltNormal={value:asphaltNormal}
   sh.vertexShader='varying vec2 worldXZ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldXZ=position.xz;')
   sh.fragmentShader=`
   varying vec2 worldXZ;
-  uniform sampler2D mask, noiseTex, tarmac, cobbles, sat, parcels, dryMap, sandMap, gravelMap, grassMap;
+  uniform sampler2D mask, noiseTex, tarmac, cobbles, sat, parcels, dryMap, sandMap, gravelMap, grassMap, northMap;
   ${relief?'#define ASPHALT_RELIEF\nuniform sampler2D asphaltNormal;':''}
   `+sh.fragmentShader.replace('#include <map_fragment>',`
   vec2 p=worldXZ;
@@ -268,6 +272,13 @@ export function terrain(scene,detailed=false){
   // Retain these material weights for the rain and puddle pass.
   vec3 roadway=surfaceMask.rgb*fade;
   vec3 lot=lotMask.rgb*fade;
+  if(p.y< -1340. && abs(p.x)<160.){
+   vec2 uvNorth=(p+vec2(160.,1264.)+irregular*1070.)/vec2(320.,-1536.);
+   vec3 north=texture2D(northMap,uvNorth).rgb;
+   float t=(1.-smoothstep(-1430.,-1340.,p.y))*(1.-smoothstep(149.,160.,abs(p.x)));
+   roadway=mix(roadway,vec3(north.r,0.,0.),t);
+   lot=mix(lot,vec3(north.b,north.b+north.g,0.),t);
+  }
   // El cian del plano de parcelas distingue la tierra arada al este de Mayor.
   float tilled=max(0.,lot.g+lot.b-1.);
   lot.gb-=vec2(tilled);
@@ -396,6 +407,7 @@ export function terrain(scene,detailed=false){
  const w=Math.min(n-i,25)
  for(let b=j+1;b<Math.min(n,j+25);b++)for(let a=i+1;a<Math.min(i+25,n);a++){
   const o=(b-j)*w+a-i,k=(o-w-1)*3
+  if(northCell(vs[k],vs[k+2],sequence[b]-950,id,ix))continue
   if(!reliefCell(vs[k],vs[k+2],id,ix))ix.push(o-w-1,o-1,o,o-w-1,o,o-w)
  }
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(ix);g.computeVertexNormals()

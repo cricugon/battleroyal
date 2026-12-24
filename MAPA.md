@@ -19,6 +19,19 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 | [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
 | [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
 
+### N-322 hacia Albacete y Venta Bonanza
+
+Desde la salida norte de Robledo sigue la N-322 algo más de un kilómetro. Los tres destinos quedan a la derecha. En Individual puedes viajar hasta ellos desde el mapa. En Todos contra todos el plano muestra el camino en el recuadro de la derecha y el límite sigue las curvas a unos 14 metros del eje por cada lado. Se ensancha en los accesos para poder girar y rodear los edificios. Duelo por equipos conserva el límite del pueblo.
+
+| Vista en Individual | Qué puedes recorrer |
+|---|---|
+| [Acceso desde la N-322](/individual.html?vista=n322-bonanza) | Desvío hacia la explanada y regreso por la carretera |
+| [24 · Hostal Venta Bonanza](/individual.html?vista=bonanza) | Fachada amarilla, porche, patio y aparcamiento |
+| [25 · Gasolinera CANOIL](/individual.html?vista=canoil) | Ambos lados de la isla de surtidores bajo la marquesina |
+| [26 · ITV Robledo](/individual.html?vista=itv) | Dos líneas de inspección que se pueden atravesar en coche |
+
+El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/395252219). Para situar los edificios y los accesos se contrastaron la ortofoto del PNOA, [Google Maps](https://www.google.com/maps/@38.77155,-2.44998,18z) y las cinco fotos facilitadas. Los surtidores y la maquinaria de la ITV son elementos del escenario.
+
 ### Bar Nuevo y bajada por la N-322
 
 | Vista | Qué comparar a pie de calle |
@@ -240,7 +253,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 104 vistas destacadas. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 132 vistas destacadas, entre ellas cuatro de la zona de Venta Bonanza. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

@@ -23,7 +23,7 @@ export function arrow(g,x,z,yaw,r){
 // all four corners at any heading, including the edge of the playable area.
 function backdrop(perimeter){
  // In solo the player can leave the village and reach the rural map limits.
- const bounds=perimeter||[[-632,-1640],[645,-288]]
+ const bounds=perimeter||[[-632,-2486],[645,-288]]
  const xs=bounds.map(p=>p[0]),zs=bounds.map(p=>p[1])
  const x0=Math.min(...xs)-margin,z0=Math.min(...zs)-margin
  const span=Math.max(Math.max(...xs)-x0,Math.max(...zs)-z0)+margin

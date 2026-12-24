@@ -6,11 +6,12 @@ import {crashDamage,enginePower,repairCar} from './carDamage.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218
-const sedan={w:.93,l:2.12},mower={w:.81,l:1.21},mini={w:.81,l:1.78}
+const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
 const bounds=car=>car.mower?mower:car.mini?mini:sedan
+export const carInBounds=(car,x,z,duel)=>inBounds(x,z,bounds(car).r,duel)
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
-const parking=[
+const townParking=[
  [-36.72,-880,1.70,0],         // Plaza Mayor, facing Zapateros
  [-166.41,-1063.69,2.449,5],  // Camino de Viveros
  [79.36,-1058.60,-2.722,7],   // Av. del Ayuntamiento
@@ -24,9 +25,15 @@ const parking=[
  [18.8,-995.35,.65,7],        // Huertas, blue SUV facing the junction with Iglesia
  [101.13,-803,.287,9]         // Mayor, burgundy car opposite the tobacconist, uphill
 ]
+// Las plazas del área de servicio se añaden al final para conservar los
+// identificadores y las posiciones de retorno de todos los coches del casco.
+const parking=[...townParking,
+ [-14.947,-2357.04,-1.6607,3], // Cuarta plaza frente a la galería de Venta Bonanza
+ [25.93,-2407.593,.252,7]     // ITV
+]
 
-export function createCars(){
- return parking.map(([x,z,yaw,seed],i)=>({
+export function createCars(duel=false){
+ return (duel?townParking:parking).map(([x,z,yaw,seed],i)=>({
   id:'car'+(i+1),car:true,seed,x,y:ground(x,z),z,yaw,speed:0,steer:0,driver:null,
   integrity:100,destroyed:false,revive:0
  }))
@@ -48,11 +55,11 @@ export function carBlocks(cars,x,z,r=.35,ignoreId=null){
 
 // Sweep a player's footprint from the seat outwards. A wall, another car
 // or a change of road level must not turn entering/exiting into a shortcut.
-function clearPath(car,cars,x,z){
+function clearPath(car,cars,x,z,duel){
  const steps=Math.ceil(hypot(x-car.x,z-car.z)/.24)
  for(let i=1;i<=steps;i++){
   const u=car.x+(x-car.x)*i/steps,v=car.z+(z-car.z)*i/steps
-  if(!canMove(car,u,v)||approach(u,v)||carBlocks(cars,u,v,PLAYER_RADIUS,car.id))return false
+  if(!canMove(car,u,v,false,duel)||approach(u,v)||carBlocks(cars,u,v,PLAYER_RADIUS,car.id))return false
  }
  return abs(floorY({x,z})-car.y)<.9
 }
@@ -65,7 +72,7 @@ export function nearCar(cars,p){
   const reserved=(car.mower||car.mini)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
-  if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z))continue
+  if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team))continue
   // Prefer a reserved vehicle over a nearby, abandoned one.
   if(reserved)return car
   if(d<limit){best=car;limit=d}
@@ -84,11 +91,11 @@ function ignore(car,a){
 const exits=[[1.58,.22],[-1.58,.22],[1.5,-.87],[-1.5,-.87],[0,-2.79],[0,2.79]]
 const mowerExits=[[1.26,0],[-1.26,0],[1.26,-.77],[-1.26,-.77],[0,-1.7],[0,1.7]]
 const miniExits=[[1.29,-.25],[-1.29,-.25],[1.29,.79],[-1.29,.79],[0,-2.23],[0,2.23]]
-export function exitPoint(car,cars,actors=[]){
+export function exitPoint(car,cars,actors=[],duel=false){
  const s=sin(car.yaw),c=cos(car.yaw)
  for(const [side,ahead] of car.mower?mowerExits:car.mini?miniExits:exits){
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
-  if(!clearPath(car,cars,x,z))continue
+  if(!clearPath(car,cars,x,z,duel))continue
   const y=floorY({x,z})
   if(actors.some(a=>{
    if(ignore(car,a))return false
@@ -151,7 +158,7 @@ function occupied(car,x,z,s,c,actors,impact){
 // Test both axles and the middle, plus the outer corners of the bumpers.
 // As with ambient traffic, the N-322 deck is the road surface here.
 function clear(x,z,s,c){
- if(!inBounds(x,z,2.36)||blocked(x,z,1.02))return false
+ if(blocked(x,z,1.02))return false
  for(const sign of [-1,1]){
   const u=x+sign*s*axle,v=z+sign*c*axle
   if(blocked(u,v,.97)||!passable({},u,v)||approach(u,v))return false
@@ -163,7 +170,7 @@ function clear(x,z,s,c){
 
 // Compact cutting deck in the middle, narrower bonnet and collector at the ends.
 function clearMower(x,z,s,c){
- if(!inBounds(x,z,1.45)||blocked(x,z,mower.w))return false
+ if(blocked(x,z,mower.w))return false
  for(const sign of [-1,1]){
   const u=x+sign*s*.65,v=z+sign*c*.65
   if(blocked(u,v,.56)||!passable({},u,v)||approach(u,v))return false
@@ -174,7 +181,7 @@ function clearMower(x,z,s,c){
 // Las dos esquinas de la pala pueden rozar un muro al girar en el sitio.
 // Comprobarlas también por detrás permite maniobrar marcha atrás en la era.
 function clearMini(x,z,s,c){
- if(!inBounds(x,z,1.96)||blocked(x,z,mini.w))return false
+ if(blocked(x,z,mini.w))return false
  for(const sign of [-1,1]){
   const u=x+sign*s*.89,v=z+sign*c*.89
   if(blocked(u,v,mini.w)||!passable({},u,v)||approach(u,v))return false
@@ -184,7 +191,7 @@ function clearMini(x,z,s,c){
  return true
 }
 
-function move(car,travel,turn,cars,actors,impact){
+function move(car,travel,turn,cars,actors,impact,duel){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
  // El cortacésped y la mini de orugas pueden girar sobre su eje.
  const pivot=car.mower||car.mini?0:axle
@@ -192,7 +199,7 @@ function move(car,travel,turn,cars,actors,impact){
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
- if(!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c))return true
+ if(!carInBounds(car,x,z,duel)||!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
@@ -295,7 +302,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
 }
 
 const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0
-export function drive(car,input,dt,cars,actors=[],impact){
+export function drive(car,input,dt,cars,actors=[],impact,duel=false){
  if(car.destroyed||!Number.isFinite(dt)||dt<=0)return
  // At the last safe substep the bumper can be a few cm away. Require
  // actual separation before letting the same person take another hit.
@@ -326,10 +333,10 @@ export function drive(car,input,dt,cars,actors=[],impact){
   if(!travel&&!turn)continue
   // Only a failed sweep counts. An unsuccessful steering attempt followed
   // by a valid straight movement is not a second collision.
-  let obstacle=move(car,travel,turn,cars,actors,impact)
+  let obstacle=move(car,travel,turn,cars,actors,impact,duel)
   if(!obstacle)continue
   if(turn&&travel&&(obstacle===true||obstacle.car)){
-   obstacle=move(car,travel,0,cars,actors,impact)
+   obstacle=move(car,travel,0,cars,actors,impact,duel)
    if(!obstacle)continue
   }
   const damage=obstacle===true||obstacle.car?crashDamage(car.speed):0

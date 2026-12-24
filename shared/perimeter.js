@@ -1,24 +1,60 @@
-// Convex hull of the built-up area, including outlying town houses, the
-// sports fields and the ends of the residential streets. The southern tip
-// leaves over 20 m around the bend from Bolea to Mayor behind the stables.
-// These are world metres (east, south) in clockwise map order.
-export const BOUNDS = [
+import {approachN322,roadX} from './bonanza.js'
+
+// El duelo conserva el polígono convexo original del pueblo.
+export const DUEL_BOUNDS = [
   [109,-1242], [-214,-1194], [-235,-1181], [-274,-1124],
   [-321,-1001], [-337,-922], [-323,-811], [-264,-714],
   [-248,-702], [88,-546], [249,-617],
   [264,-630], [322,-719], [327,-739], [322,-802],
   [174,-1213], [154,-1233]
 ]
-const planes = BOUNDS.map(([x,z],i)=>{
-  const [u,v] = BOUNDS[(i+1)%BOUNDS.length]
+const planes = DUEL_BOUNDS.map(([x,z],i)=>{
+  const [u,v] = DUEL_BOUNDS[(i+1)%DUEL_BOUNDS.length]
   const len = Math.hypot(u-x,v-z)
   return [x,z,(v-z)/len,(x-u)/len]
 })
 
-export function inBounds(x,z,margin=0){
-  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(margin)) return false
-  for(const [a,b,nx,nz] of planes){
-    if((x-a)*nx+(z-b)*nz < margin-1e-8) return false
-  }
+// En la sala pública se abre solo un tramo de los dos lados de la
+// esquina norte. Dejar unos diez metros de terreno a partir de cada arcén.
+const bends=approachN322.filter(([,z])=>z< -1242&&z> -2250)
+const side=offset=>bends.map(([x,z])=>[x+offset,z])
+export const BOUNDS=[
+ [82,-1242+27*48/323],...DUEL_BOUNDS.slice(1),[112,-1241.4],
+ ...side(14),[roadX(-2250)+14,-2250],[-13,-2271],[23,-2281],[48,-2306],
+ [67,-2355],[75,-2394],[95,-2435],[83,-2462],[43,-2466],[36,-2486],
+ [-51,-2486],[-60,-2436],[-65,-2415],[-63,-2320],[roadX(-2250)-14,-2250],
+ ...side(-14).reverse()
+]
+export function boundsFor(duel){return duel?DUEL_BOUNDS:BOUNDS}
+
+const edges=BOUNDS.map(([x,z],i)=>{
+ const [u,v]=BOUNDS[(i+1)%BOUNDS.length],dx=u-x,dz=v-z
+ return {x,z,dx,dz,low:Math.min(z,v),high:Math.max(z,v),inv:1/(dx*dx+dz*dz)}
+})
+export function inBounds(x,z,margin=0,duel=false){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(margin))return false
+ // El caso más habitual no necesita comprobar la prolongación ni sus entrantes.
+ if(duel||z>=-1235+margin){
+  for(const [a,b,nx,nz] of planes)if((x-a)*nx+(z-b)*nz<margin-1e-8)return false
   return true
+ }
+ if(z< -2486+margin||x< -337||x>327)return false
+ // El polígono es cóncavo. Contar cruces en la horizontal y comprobar la
+ // distancia real al segmento, incluidos sus extremos en curvas y accesos.
+ let inside=false
+ const clearance=Math.max(0,margin-1e-8)
+ for(const {x:a,z:b,dx,dz,low,high,inv} of edges){
+  if(z<low-margin||z>high+margin)continue
+  if(z>=low&&z<high&&x<a+(z-b)*dx/dz)inside=!inside
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)*inv))
+  const d2=(x-a-t*dx)**2+(z-b-t*dz)**2
+  if(d2<clearance*clearance)return false
+  if(d2<1e-16)return true
+ }
+ return inside
+}
+
+export function inSoloBounds(x,z,margin=0){
+ return x>=-632+margin&&x<=645-margin&&z>=-1640+margin&&z<=-288-margin||
+  z< -1600&&inBounds(x,z,margin)
 }

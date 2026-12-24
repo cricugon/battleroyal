@@ -125,7 +125,10 @@ test('El recorrido abre puntos válidos, con el mismo rumbo en el mapa y la cám
   assert.ok(Math.hypot(pos[0]-x,pos[1]-z)<3,id)
   for(const side of ['izq','der','frente']){
    const {lat,lng,yaw,heading}=map.viewpoint(id,side)
-   assert.ok(lat>38.75&&lat<38.77&&lng> -2.46&&lng< -2.44)
+   if(z< -2250){
+    assert.ok(lat>38.7702&&lat<38.7725&&Math.abs(z-(38.75-lat)*111001)<.01)
+    assert.ok(Math.abs(x-(lng+2.45)*86930)<.01)
+   }else assert.ok(lat>38.75&&lat<38.77&&lng> -2.46&&lng< -2.44)
    assert.ok(heading>=0&&heading<360&&Math.abs(yaw*180/Math.PI+heading)<1e-6)
   }
  }
