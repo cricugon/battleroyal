@@ -207,9 +207,9 @@ export function start(createTraffic,solo=false){
   finally{for(const mesh of warm)mesh.frustumCulled=true}
   loading=false
  }else composite(scene,graphics.contact)
- if(!holstered||vaultPose){
+ if(!holstered||vaultPose||view.smoke){
  if(!holstered)weapon.setWeapon(view.weapon||'fists',view.weaponSkin)
- weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint,vaultPose,camera,holstered,view.melee)
+ weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint,vaultPose,camera,holstered,view.melee,view.smoke)
  renderer.clearDepth();renderer.render(weapon.scene,weapon.camera)}
  }
  return {weather,weapon,meshes,soft,resize,render,renderer,camera,player,traffic,spawn,scene,floor,adapt,applyGraphics}

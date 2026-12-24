@@ -1,4 +1,5 @@
-body.inStore :is(#trigger,#zoom,#reticle,#near,#tip,#reload,#gun,#bag [data-action="drop"]){display:none!important}
+body.inStore :is(#trigger,#zoom,#reticle,#near,#tip,#reload,#gun>:not(#bagBtn),#bag [data-action="drop"]){display:none!important}
+body.smoking :is(#trigger,#zoom,#reticle,#near,#reload,#gun,#jump,#hud .smSpeech){display:none!important}
 #storeHint{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);display:grid;justify-items:center;gap:7px;white-space:nowrap;z-index:5}
 #storeHint span,#storeHint button{display:flex;align-items:center;gap:6px;border-radius:8px;box-shadow:0 3px 14px #0005}
 #storeHint span{padding:6px 12px;color:#a6fcdc;background:#062921ec;font-size:14px}
@@ -65,6 +66,18 @@ body.inStore :is(#trigger,#zoom,#reticle,#near,#tip,#reload,#gun,#bag [data-acti
 .smPay{flex:none;background:var(--accent);color:#18201f;justify-content:center;padding:11px 6px;font:21px Heavy}
 #market .smPay:enabled:hover{background:#ffe3a2}
 #market .smPay:focus-visible{outline-color:#152226}
+#market[data-shop=estanco]{
+ --smLine:#594337;--smTint:#ffdb98;--smMuted:#d1beb0;
+ background:#271d19;border-color:#805b42
+}
+#market[data-shop=estanco] header{background:linear-gradient(115deg,#67282a,#49211f 60%,#30201d)}
+#market[data-shop=estanco] .smBrand{color:#71242b;background:#ffcd68;border-radius:4px}
+#market[data-shop=estanco] .smSpeech{background:#33241e;border-color:var(--smLine)}
+#market[data-shop=estanco] :is(.smList,.smPurse){background:#1b1412}
+#market[data-shop=estanco] .smList button{background:#30231d}
+#market[data-shop=estanco] :is(.smList,nav) [aria-pressed=true]{background:#533723}
+#market[data-shop=estanco] .smList button:enabled:hover{background:#4b3329}
+#market[data-shop=estanco] .smPreview{background:radial-gradient(ellipse,#66432b,#2f211a);border-color:#735641}
 @media(max-width:740px),(max-height:560px){
  #market{width:98vw;height:98dvh;border-radius:10px;font-size:14px}
  #market header{padding:7px 12px;gap:8px}

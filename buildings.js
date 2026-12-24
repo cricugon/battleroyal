@@ -20,7 +20,9 @@ import {storePlot} from './shared/superM.js'
 import {installSuperM} from './superM.js'
 import {huertasFront} from './huertas.js'
 import {vecinosMayor} from './estancoVecinos.js'
-import {estancoFront} from './estanco.js'
+import {estancoFront,estancoWall} from './estanco.js'
+import {estancoPlot} from './shared/estanco.js'
+import {installEstanco} from './estancoInterior.js'
 import {correosFront} from './correos.js'
 import {calleCorreosFront,tejasCorreos} from './calleCorreos.js'
 import {calleIglesiaFront} from './calleIglesia.js'
@@ -330,6 +332,7 @@ const sorteosBolea={
 }
 export function buildings(scene){
  installSuperM(scene)
+ installEstanco(scene)
  specialSigns()
  const plaques=streetPlaques()
  for(let [i,h] of houses.entries()){
@@ -419,11 +422,12 @@ export function buildings(scene){
  }
  lod(5)
  if(i===storePlot&&j===2)storeWall(f,L,H,paint,wall)
+ else if(i===estancoPlot&&j===0)estancoWall(f,L,H,a-y,b-y,paint,wall)
  else wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  if(mayorFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(lorcaFront(i,j,f,L,H,a-y,b-y,tile))continue
- if(i===316&&(j===0||j===10)){
+ if(i===estancoPlot&&(j===0||j===10)){
   estancoFront(j,f,L,H,a-y,b-y,tile)
   continue
  }

@@ -88,12 +88,40 @@ export const lines={
  ]
 }
 
+const estanquero={
+ hello:[
+  'Buenas, pasa. Empuja un poquito, que la puerta tiene sus años.',
+  '¡Hombre! Te he visto venir desde la esquina de Caracol.',
+  'Pasa, que a la sombra se está mejor. ¿Qué te hace falta?',
+  '¡Buenas! Arrímate aquí, a la vuelta del mostrador.',
+  'Cuidado con las cajas, que aquí andamos justicos de sitio.',
+  '¿Cómo va eso? Quita el frío y cierra al salir.'
+ ],
+ offer:[
+  'Si buscas la empuñadura, la tengo aquí debajo del cristal.',
+  'Me han traído los mecanismos de recarga que me pedisteis.',
+  'También compro munición. Júntame dos cajas y hacemos trato.',
+  'Tengo de todo. Lo difícil es acordarme de en qué cajón.',
+  'La puerta del fondo es de casa. Tú pídeme lo que necesites.',
+  'Los precios están a lápiz. Si no entiendes mi letra, pregunta.'
+ ],
+ bye:[
+  'Hasta luego. Da recuerdos por casa.',
+  'Hala, con Dios. Y mira al salir, que bajan los coches lanzados.',
+  'Venga, nos vemos por la plaza.',
+  'Hasta otro rato. Ya me contarás qué tal te ha ido.',
+  'Que vaya bien. A ver si para cuando vuelvas he ordenado esto.'
+ ]
+}
+
 // Cada cuenta agota su repertorio en el dispositivo antes de repetir.
 // El último índice evita un bis al cambiar de ronda.
-export function storeDialogue(account,random=Math.random){
+export function storeDialogue(account,random=Math.random,shop='super'){
  const memory=new Map()
+ const phrases=shop==='estanco'?estanquero:lines
+ const prefix=shop==='estanco'?'robledo-estanquero-v1-':'robledo-tendero-v1-'
  return kind=>{
-  const pool=lines[kind],key='robledo-tendero-v1-'+(account()||'invitado')+'-'+kind
+  const pool=phrases[kind],key=prefix+(account()||'invitado')+'-'+kind
   let used=memory.get(key)
   if(!used)try{used=JSON.parse(localStorage.getItem(key))}catch{}
   if(!Array.isArray(used))used=[]

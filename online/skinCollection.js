@@ -2,7 +2,7 @@ import {ITEMS} from '../shared/catalog.js'
 import {WEAPONS,TIERS,SKINS,getSkin} from '../shared/skins.js'
 import {skinLevel} from '../shared/levels.js'
 import {skinIcon} from './skinIcon.js'
-import {OFFERS,gunSpec} from '../shared/store.js'
+import {STORES,offersFor,gunSpec} from '../shared/store.js'
 import {coinIcon} from './coinIcon.js'
 
 const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
@@ -10,10 +10,11 @@ const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2')
 const check=icon('m4 12 5 5L20 6')
 const down=icon('m6 9 6 6 6-6')
 const pin=icon('M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 0-6 0 3 3 0 1 0 6 0Z')
-const shop='Súper M · Calle Huertas, 16',locationHint='Punto 22 del mapa'
 const symbols={
  mag:icon('M5 3h12l-.4 3H6Zm1 3c0 5 1 10 5 14l9-4c-3-3-4-7-4-10M9 8l2 7m2-7 2 6M9 21l12-5'),
- scope:icon('M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 1v7m0 8v7M1 12h7m8 0h7M12 11v2')
+ scope:icon('M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 1v7m0 8v7M1 12h7m8 0h7M12 11v2'),
+ reload:icon('M20.5 9A9 9 0 1 0 21 15M21 3v6h-6M12 7v5l-3 3'),
+ grip:icon('M4 3h16v4H4zM8 7l-2 12 9 2 2-14M9 10l5 1m-6 2 5 1m-5 2 5 1')
 }
 const base={name:'De serie',color:'#b8c8d6'}
 const nameOf=skin=>skin?.name||'Original'
@@ -50,26 +51,31 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgr
  // Start on a weapon with something to try, including a newly earned skin.
  weapon.value=prize?.weapon??getSkin(ids.at(-1))?.weapon??WEAPONS[0]
 
+ function accessoryCard(o){
+  const owned=storeUpgrades.includes(o.id),on=active(o.id)
+  const title=o.name.split(' · ')[0]
+  const status=!owned?'Bloqueado':on?'En uso':'Desbloqueado'
+  return `<article class="modCard${on?' modOn':''}">
+   <small>${!owned?lock:check}${status}</small>
+   <strong>${symbols[o.upgrade]}${title}</strong><span class="modInfo">${o.info}</span>
+   ${owned?`<button type="button" data-mod="${o.id}" aria-label="${title}" aria-pressed="${on}">${on?'Quitar':'Equipar'}</button>`
+     :`<span class="modPrice">${coinIcon}${o.price} <span>monedas</span></span>`}
+  </article>`
+ }
  function accessories(){
-  const cards=OFFERS.filter(o=>o.weapon===weapon.value).map(o=>{
-   const owned=storeUpgrades.includes(o.id),on=active(o.id)
-   const title=o.name.split(' · ')[0]
-   const status=!owned?'Bloqueado':on?'En uso':'Desbloqueado'
-   return `<article class="modCard${on?' modOn':''}">
-    <div class="modIcon">${symbols[o.upgrade]}</div>
-    <div class="modInfo"><small>${!owned?lock:check}${status}</small>
-     <strong>${title}</strong><span>${o.info}</span></div>
-    ${owned?`<button type="button" data-mod="${o.id}" aria-label="${title}" aria-pressed="${on}">${on?'Quitar':'Equipar'}</button>`
-      :`<span class="modPrice">${coinIcon}${o.price} <span>monedas</span></span>`}
-   </article>`
-  })
-  mods.innerHTML=cards.join('')+`<div class="modShop">${pin}
-   <div><strong>${shop}</strong><span>${locationHint}. Pídele mejoras al tendero.</span></div></div>`
+  mods.innerHTML=Object.entries(STORES).map(([id,{name,address,point}])=>`
+   <div class="modGroup" role="group" aria-label="${name}">
+    <div class="modShop">${pin}<div><strong>${name}</strong><span>${address}</span></div>
+     <b aria-label="Punto ${point} del mapa">${point}</b></div>
+    ${offersFor(id).filter(o=>o.weapon===weapon.value).map(accessoryCard).join('')}
+   </div>`).join('')
  }
  function summary(){
   const gun=gunSpec(weapon.value,storeUpgrades.filter(active))
   one('.skinMods').innerHTML=`<span class="${active(gunKey('mag'))?'modOn':''}">Cargador <b>${gun.mag}</b></span>
-   <span class="${active(gunKey('scope'))?'modOn':''}">Mira <b>${String(gun.zoom).replace('.',',')}×</b></span>`
+   <span class="${active(gunKey('scope'))?'modOn':''}">Mira <b>${String(gun.zoom).replace('.',',')}×</b></span>
+   <span class="${active(gunKey('reload'))?'modOn':''}">Recarga <b>${(gun.reload/1000).toLocaleString('es-ES')} s</b></span>
+   <span class="${active(gunKey('grip'))?'modOn':''}">Retroceso <b>${gun.kick?'−'+Math.round(100*(1-gun.kick))+' %':'Normal'}</b></span>`
  }
  const gunKey=type=>weapon.value+'-'+type
  function switchMode(mode){
@@ -77,8 +83,7 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgr
   mods.hidden=!editing
   grid.hidden=tools.hidden=editing
   for(const btn of dialog.querySelectorAll('[data-weapons]'))btn.setAttribute('aria-pressed',String(btn.dataset.weapons===mode))
-  if(editing)hint.innerHTML=`<span class="modTip">Puedes volver a equiparlos gratis.</span><span class="modAddress">${shop} · ${locationHint}</span>`
-  else hint.textContent=skinHint
+  hint.textContent=editing?'Puntos '+STORES.super.point+' y '+STORES.estanco.point+' del mapa. Equipar es gratis.':skinHint
   list()
  }
 

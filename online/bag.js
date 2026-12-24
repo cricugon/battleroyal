@@ -17,6 +17,8 @@ const icons={
  vest:'<path d="M8 3H5v4l-2 4 2 10h14l2-10-2-4V3h-3c0 5-8 5-8 0ZM6 13h12M6 17h12m-9-4v4m6-4v4"/>',
  medkit:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M9 6V3h6v3m-3 4v7m-3.5-3.5h7"/>',
  recovery:'<path d="M12 2 3 5v6c0 5 5 9 9 11 4-2 9-6 9-11V5zM8 11h8m-4-4v8" stroke-width="2"/>',
+ cigarette:'<path d="M2 14h17v4H2zm5 0v4m15-4v4M17 11c0-3-4-2-4-6m8 6c1-5-5-4-4-9"/>',
+ cigar:'<g transform="rotate(-18,12,12)"><path d="M4 10h16v6H4a3 3 0 0 1 0-6Zm3 0v6m4-6v6m12-6v6M20 7c1-3-4-2-3-6"/><path d="M8 11h2v4H8z" fill="currentColor"/></g>',
  immunity:'<path d="M12 2 3 5v6c0 5 5 9 9 11 4-2 9-6 9-11V5z"/><path d="m14 5-7 8h4l-1 5 7-9h-4z" fill="currentColor" stroke="none"/>',
  bandage:'<g transform="rotate(-45,12,12)"><rect x="1" y="8" width="22" height="8" rx="4"/><path d="M9 8v8m6-8v8m-9-5v.1M6 13v.1M18 11v.1M18 13v.1"/></g>',
  light:'<path d="M4 21V8L6 4l2 4v13Zm8 0V8l2-4 2 4v13ZM4 10h4m4 0h4M3 18h6m2 0h6"/>',
@@ -55,7 +57,7 @@ export function attackControls(id,def=ITEMS[id]){
 }
 const kg=n=>number.format(n)+' kg'
 const box=(n,min=0,max=100)=>Math.min(max,Math.max(min,n))
-const supplies=['recovery','immunity','medkit','bandage','plate','vest','light','heavy','shells','precision']
+const supplies=['recovery','immunity','cigarette','cigar','medkit','bandage','plate','vest','light','heavy','shells','precision']
 const button=(action,label,title,primary=false)=>'<button type="button" class="bg-btn'+(primary?' bg-gold':'')+'" data-action="'+action+'" aria-label="'+title+'" title="'+title+'">'+label+'</button>'
 const drop=(name,ammo=false)=>button('drop',icon('drop')+'<span>Soltar</span>',(ammo?'Soltar una caja de ':'Soltar ')+name)
 function weaponCard(item,index,def){
@@ -67,6 +69,8 @@ function weaponCard(item,index,def){
  const base=ITEMS[item.id],extras=[]
  if(def.mag>base.mag)extras.push('Cargador ampliado')
  if(def.zoom>base.zoom)extras.push('Mira '+number.format(def.zoom)+'×')
+ if(def.reload<base.reload)extras.push('Recarga rápida')
+ if(def.kick<1)extras.push('Empuñadura estable')
  const extra=extras.length?'<div class="bg-extra">'+extras.join(' · ')+'</div>':''
  const info=def.zoom>base.zoom?def.info.replace(/ · Mira .+$/,''):def.info
  return '<div class="bg-slot-title"><span class="bg-index">'+key+'</span><h4>'+def.name+'</h4><small>'+kg(def.weight)+'</small></div>'+
@@ -76,13 +80,18 @@ function weaponCard(item,index,def){
 }
 function stockRow(id){
  const def=ITEMS[id],ammo=def.type==='ammo'
- const use=ammo?'':button('use',def.type==='armor'?'Equipar':'Usar','Usar '+def.name,true)
+ const action=def.type==='armor'?'Equipar':def.protectionMs?'Fumar':'Usar'
+ const use=ammo?'':button('use',action,action+' '+def.name,true)
  const discard=def.type==='special'?'':drop(def.name,ammo)
  return '<span class="bg-icon bg-'+def.type+'">'+icon(id)+'</span><div class="bg-description"><h4>'+def.name+'<span class="bg-count"></span><span class="bg-mass"></span></h4><small>'+def.info+'</small></div><div class="bg-actions">'+use+discard+'</div>'
 }
 function unavailable(id,me){
+ if(me.smoke)return 'Espera a terminar de fumar'
  if(id==='recovery')return me.hp>=100&&me.armor>=ITEMS.plate.value?'Salud y blindaje al máximo':''
- if(id==='immunity')return me.immunity?'Inmunidad activa':me.shield>0?'Protección activa':''
+ if(id==='immunity'||ITEMS[id].protectionMs){
+  if(ITEMS[id].healthCost&&me.hp<=ITEMS[id].healthCost)return 'No tienes suficiente vida'
+  return me.immunity?'Inmunidad activa':me.shield>0?'Protección activa':''
+ }
  if(ITEMS[id].type==='heal')return me.hp>=100?'Salud al máximo':''
  return me.armor>=ITEMS[id].value?'Ya tienes esa protección o una mejor':''
 }
@@ -149,7 +158,11 @@ export function createBag(root,dispatch,close){
   if(type==='pickup'){if(pickup)dispatch({type,id:pickup.id});return}
   const slot=btn.closest('[data-slot]')
   if(slot)dispatch({type,slot:Number(slot.dataset.slot)})
-  else dispatch({type,item:btn.closest('[data-item]').dataset.item})
+  else{
+   const item=btn.closest('[data-item]').dataset.item
+   dispatch({type,item})
+   if(type==='use'&&ITEMS[item].protectionMs)close()
+  }
  }
  function set(node,value){
   const text=String(value)
@@ -203,10 +216,10 @@ export function createBag(root,dispatch,close){
    const use=row.querySelector('[data-action="use"]')
    if(use){
     const reason=unavailable(id,me)
-    if(use.disabled!==!!reason){
-     use.disabled=!!reason
-     use.title=reason||'Usar '+ITEMS[id].name
-    }
+    if(use.disabled!==!!reason)use.disabled=!!reason
+    const title=reason||use.getAttribute('aria-label')
+    if(use.title!==title)use.title=title
+    if(ITEMS[id].protectionMs)set(row.querySelector('small'),reason||ITEMS[id].info)
    }
   }
   if(empty.hidden!==!!types)empty.hidden=!!types

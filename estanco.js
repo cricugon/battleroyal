@@ -1,6 +1,7 @@
 import {addTex,face,grain,lod,materials,tint} from './geometry.js'
-import {baseboard,reveal,skipFinish,tileLip} from './exteriors.js'
+import {baseboard,reveal,skipFinish,tileLip,wallSkin} from './exteriors.js'
 import {ground,meshHeight,prng,rand} from './world.js'
+import {estancoOffset,estancoFloor,entranceHalf,entranceTop} from './shared/estanco.js'
 
 const iron=0x2a2523,stone=0xe6c79c,edge=0xf3dcba,pipe=0x50342b
 const white=0xffffff
@@ -88,9 +89,9 @@ function moulding(f,x,y,w,h,depth=.154){
  f.plane(x,y,depth+.003,w,h,stone,'calizaMayor',1.22)
 }
 
-function surround(f,x,y,w,h,door=false){
+function surround(f,x,y,w,h,door=false,open=false){
  const size=door?.181:.122
- reveal(f,x,y,w,h,.144,size,edge)
+ if(!open)reveal(f,x,y,w,h,.144,size,edge)
  for(const s of [-1,1]){
   const u=x+s*(w+size)/2
   moulding(f,u,y+h/2,size,h)
@@ -202,11 +203,15 @@ function corner(f,x,s,y,H){
 }
 
 function mayor(f,L,H){
- const x=3.73,Y=H-2.85
+ const x=estancoOffset,Y=H-2.85
  portal(f,-1.47,1.077,2.51)
  balcony(f,-3.22,H-3.097,1.32,2.25)
  shutter(f,.95,floor(f,.95)+.969,1.464,1.61)
- portal(f,x,1.679,2.461)
+ const threshold=estancoFloor-f.pt(0,0,0)[1]
+ surround(f,x,threshold,entranceHalf*2,entranceTop,true,true)
+ for(const s of [-1,1])f.box(x+s*(entranceHalf+.034),threshold+entranceTop/2,.016,.068,entranceTop,.31,stone)
+ f.box(x,threshold+entranceTop+.03,.016,entranceHalf*2,.06,.31,edge)
+ f.box(x,threshold-.025,.042,entranceHalf*2,.14,.42,stone)
  balcony(f,x,Y,1.539,2.168)
  sign(f,x-.213,Y+.528)
  corner(f,-L,1,floor(f,-L),H)
@@ -254,17 +259,36 @@ function speedMark(){
  }
 }
 
+// Quitar únicamente el vano de la tienda de los paños de yeso y del zócalo.
+function sides(f,L,draw){
+ for(const [a,b] of [[-L,estancoOffset-entranceHalf],[estancoOffset+entranceHalf,L]]){
+  draw({pt:(x,y,z)=>f.pt(x+(a+b)/2,y,z)},(b-a)/2)
+ }
+}
+export function estancoWall(f,L,H,a,b,paint,wall){
+ sides(f,L,(part,width)=>wallSkin(part,a,b,H,width,paint,wall,true))
+ const y=estancoFloor-f.pt(0,0,0)[1]+entranceTop
+ f.plane(estancoOffset,(H+y)/2,-.004,2*entranceHalf,H-y,paint,'plaster',3.74)
+}
+
 export function estancoFront(j,f,L,H,a,b,tile){
  // Mantener las dos secuencias de las fachadas generadas tras la casa 316.
  const front=j===0
  for(let k=0;k<(front?10:8);k++)rand()
  skipFinish(front?57:90)
  textures()
- baseboard(f,L,a,b,.865,0xd9b991,'calizaMayor')
+ const plinth=(part,width)=>baseboard(part,width,a,b,.865,0xd9b991,'calizaMayor')
+ if(front)sides(f,L,plinth)
+ else plinth(f,L)
  // Doble moldura sobre el zócalo de piedra, ajustada a la pendiente.
  const n=Math.ceil(L/1.26)
  for(let i=0;i<n;i++){
-  const u=L*(2*i/n-1),v=L*(2*(i+1)/n-1)
+  let u=L*(2*i/n-1),v=L*(2*(i+1)/n-1)
+  if(front&&v>estancoOffset-entranceHalf&&u<estancoOffset+entranceHalf){
+   if(u<estancoOffset-entranceHalf)v=estancoOffset-entranceHalf
+   else if(v>estancoOffset+entranceHalf)u=estancoOffset+entranceHalf
+   else continue
+  }
   const rise=x=>{
    const [X,y,Z]=f.pt(x,0,0)
    return ground(X,Z)-y+.89

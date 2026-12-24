@@ -1,28 +1,34 @@
-import {OFFERS,tradeError} from './shared/store.js'
+import {STORES as stores,offersFor,tradeError} from './shared/store.js'
 import {ITEMS,CAPACITY} from './shared/catalog.js'
 import {touchDevice} from './touchDevice.js'
-import {insideStore,atCounter,nearStore,storeLocal} from './shared/superM.js'
+import {nearStore,storeLocal} from './shared/superM.js'
+import {nearEstanco,estancoLocal} from './shared/estanco.js'
+import {shopAt,counterAt} from './shared/shops.js'
 import {itemIcon} from './online/bag.js'
 import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
 
 const tabs={buy:'Comprar',upgrade:'Mejoras',sell:'Vender'}
-const sections={ammo:'Munición',care:'Curas y blindaje',special:'Exclusivos',upgrade:'Accesorios permanentes'}
+const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes'}
 const money=n=>n+(n===1?' moneda':' monedas')
 const quantity=(o,sell)=>sell?o.sellCount:o.count
 const cost=(o,sell)=>sell?o.sellPrice:o.price
 const kilos=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2})
 const name=(o,sell)=>o.name+(quantity(o,sell)>1?' × '+quantity(o,sell):'')
 const glyph=o=>itemIcon(o.weapon||o.item)
-const door=p=>{
- if(!nearStore(p.x,p.z)||p.deck!=null||p.vehicle)return false
- const {x,z}=storeLocal(p)
- return Math.abs(x)<1.9&&z>=0&&z<2.8
+function door(p){
+ if(p.deck!=null||p.vehicle)return
+ const shop=nearStore(p.x,p.z)?'super':nearEstanco(p.x,p.z)?'estanco':null
+ if(!shop)return
+ const {x,z}=shop==='super'?storeLocal(p):estancoLocal(p)
+ if(Math.abs(x)<1.9&&z>=0&&z<2.8)return shop
 }
 
 export function createStoreView({solo=false,duel=false,account,enter,resume,message,exchange,release,label}){
  const touch=touchDevice()
- const phrase=storeDialogue(account)
+ const greetings={super:storeDialogue(account),estanco:storeDialogue(account,Math.random,'estanco')}
+ let shop='super'
+ const phrase=kind=>greetings[shop](kind)
  const speech=document.createElement('p')
  speech.className='smSpeech'
  speech.hidden=true
@@ -72,7 +78,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const sub=owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
    o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
    'En la mochila · '+(data.bag?.[o.item]||0)+' uds. · '+kilos.format(ITEMS[o.item].weight*quantity(o,sell))+' kg por lote'
-  const note=o.upgrade?'Permanente':sell?'Venta por lote':o.group==='special'?'Exclusivo de Súper M':'Consumible'
+  const note=o.upgrade?'Permanente':sell?'Venta por lote':o.shop==='estanco'?'Solo en el estanco':o.shop?'Solo en '+stores[o.shop].name:'Consumible'
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
    <h3>${name(o,sell)}</h3><p>${o.info}</p><p class="smSub">${sub}</p>`
   msg.textContent=issue||''
@@ -97,7 +103,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   tab=next
   for(const b of dialog.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
   const sell=selling()
-  const items=OFFERS.filter(o=>sell?o.sellCount:tab==='upgrade'?o.upgrade:!o.upgrade)
+  const items=offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?o.upgrade:!o.upgrade)
   list.replaceChildren()
   rows.clear()
   const info=document.createElement('p')
@@ -142,9 +148,10 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   pay.disabled=true
   msg.textContent=order?'Confirmando operación…':'Consultando tu saldo…'
   try{
-   const result=await exchange(order)
+   const result=await exchange(order,shop)
    if(current!==serial)return
    if(result.closed||result.coins==null)return finish(result.error||'El tendero no está disponible.')
+   if(result.shop&&result.shop!==shop)return finish('Vuelve a acercarte al mostrador.')
    data=result
    pending=false
    if(!order){
@@ -167,6 +174,12 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(busy){message('Tendero ocupado');return true}
   enter()
   say('')
+  const {name,address,seller,initial}=stores[shop]
+  dialog.dataset.shop=shop
+  el('.smBrand b').textContent=initial
+  el('#marketTitle').textContent=name
+  el('header small').textContent=address+' · Robledo'
+  el('.smSpeech b').textContent=seller
   el('.smSpeech span').textContent=''
   list.replaceChildren()
   el('.smCard').replaceChildren()
@@ -193,12 +206,14 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  }
  talk.onclick=act
  function paint(p,enabled,occupied=false){
-  const inside=!duel&&insideStore(p)
+  const location=!duel&&shopAt(p),inside=!!location
   document.body.classList.toggle('inStore',inside)
   busy=occupied
   // Saluda a cada visitante aunque haya cola. Solo ofrece productos a
   // quien obtiene turno, y no se despide dos veces al salir.
-  if(inside&&enabled&&!visiting){
+  if(inside&&enabled&&(!visiting||location!==shop)){
+   shop=location
+   speech.querySelector('b').textContent=stores[shop].seller
    visiting=true
    greeting=phrase('hello')
    say(greeting)
@@ -207,15 +222,16 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    if(greeting&&speech.hidden&&enabled&&door(p))say(phrase('bye'))
    greeting=''
   }
-  atTill=enabled&&inside&&atCounter(p)
-  hint.hidden=!enabled||!inside&&!(duel&&door(p))
+  atTill=enabled&&inside&&counterAt(p)===shop
+  const closed=duel&&door(p)
+  hint.hidden=!enabled||!inside&&!closed
   if(hint.hidden)return inside
-  const title=duel?'Súper M · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':'Súper M · Zona segura'
+  const title=closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
   if(safe.textContent!==title)safe.textContent=title
   talk.hidden=!atTill||busy
   if(!talk.hidden){
    const key=label('pickup')||(touch?'':'E')
-   const text=(key?key+' · ':'')+'Hablar con el tendero'
+   const text=(key?key+' · ':'')+'Hablar con el '+stores[shop].seller.toLowerCase()
    if(talk.textContent!==text)talk.textContent=text
   }
   return inside

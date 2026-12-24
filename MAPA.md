@@ -33,6 +33,8 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 
 ### El estanco de la calle Mayor
 
+El punto 23 del mapa lleva a Mayor, 9. En Individual y Todos contra todos, acércate a pie a la puerta doble. Al entrar verás el mostrador en L y al estanquero a la derecha, con las neveras y la puerta de «Privado» a la izquierda. Los pasillos de la trastienda quedan detrás del mostrador. En Duelo por equipos la puerta permanece cerrada.
+
 Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la planta del edificio. La posición de los huecos, los árboles y la banderola se ha estimado a partir de las fotos.
 
 | Vista | Qué comparar a pie de calle |

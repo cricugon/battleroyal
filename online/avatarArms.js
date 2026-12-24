@@ -3,13 +3,13 @@ import * as T from 'three'
 const {min,max}=Math
 const tmp=new T.Vector3(),hand=new T.Vector3(),elbow=new T.Vector3(),shoulder=new T.Vector3(),q=new T.Quaternion()
 
-export function armIK(upper,lower,target,side,crawl=0){
+export function armIK(upper,lower,target,side,crawl=0,palm=.064){
  // Two-bone IK in chest space keeps both hands on the weapon as pitch changes.
  // Clavicles pivot independently during locomotion. Use the actual length
  // of the humerus and forearm of each rig, including half the palm.
  const clavicle=upper.parent
  shoulder.copy(upper.position).applyQuaternion(clavicle.quaternion).add(clavicle.position)
- const first=lower.position.length(),wrist=lower.children[0],second=wrist.position.length()+.064
+ const first=lower.position.length(),wrist=lower.children[0],second=wrist.position.length()+palm
  tmp.subVectors(target,shoulder)
  const dist=min(first+second-.002,max(.12,tmp.length()))
  tmp.normalize()

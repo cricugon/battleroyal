@@ -104,9 +104,9 @@ function surface(){
 
 function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
  const {grid,geometry}=surface()
- const grocer=outfit==='tendero',id=grocer?outfit:cut
+ const grocer=outfit==='tendero',tobacconist=outfit==='estanquero',id=grocer?outfit:cut
  const keeper=id==='alguacil',javier=id==='javier'
- const hair=new T.Color(keeper?'#524942':grocer?'#3f302c':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),grocer?.17:.39)
+ const hair=new T.Color(keeper?'#524942':grocer?'#3f302c':tobacconist?'#fffef9':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),grocer?.17:.39)
  const grey=keeper&&new T.Color('#928b85')
  const h=body?-9:0
  const crop=id===0||id===1||id===5||javier||grocer
@@ -127,7 +127,8 @@ function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
   let r=volume
   if(id===1)r+=9*clamp((front-.56)*2)
   if(id===3)r+=8*front
-  if(id===2||id===4)r+=6*front
+  if(tobacconist)r=3
+  else if(id===2||id===4)r+=6*front
   const k=clamp((1-depth)*6)
   const thickness=(grocer?.7:3.3)+k+r*(.08+.92*k)+(crop?.17:1.35)*tuft
   p.addScaledVector(n,j===layers?-13:keeper?mix(-3,thickness,clamp((a-crown)*4.5)):thickness)
@@ -238,7 +239,14 @@ function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
    lock([[x,141,74],[x-3,156+25*k,59*k+45],[x+4,166+52*k,47],[x+4,170+42*k,-3],[x*.86,143,-45]],15,15,[1,0,0],.38,10)
   }
  }
- if(id===2){
+ if(tobacconist){
+  // Canas peinadas de lado, casi a ras de la coronilla y largas en las sienes.
+  for(let i=0;i<8;i++){
+   const z=100-i*15,y=210-.0066*(z-16)**2
+   lock([[-41,y-17,z-5],[-23,y+3,z],[12,y+5,z+4],[54,y-19,z*.83],[79,y-56,z*.58],[80,96,z*.37]],13,6,[0,1,.55],.53,12,7,1.3)
+   lock([[-41,y-17,z-7],[-59,y-24,z*.83],[-79,y-54,z*.62],[-80,94,z*.44]],10,7,[0,1,.7],.5,8,7,1.25)
+  }
+ }else if(id===2){
   // Off-centre part and swept forelock.
   for(let i=0;i<8;i++){
    const z=102-i*17,y=153+52*sin((i+.5)*.298)

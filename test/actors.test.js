@@ -9,6 +9,7 @@ const {outputFiles}=buildSync({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {actorsReady,makePerson,makeCar} from './models.js'
     export {poseFall} from './fallPose.js'
+    export {poseSmokingAvatar} from './smokingView.js'
     export {fallDirection} from './shared/fall.js'
   `},
   bundle:true,platform:'node',format:'cjs',loader:{'.glb':'dataurl'},write:false
@@ -65,6 +66,28 @@ for(const profile of ['economico','alta']){
   }
  })
 }
+
+test('El observador ve la calada en la boca de ambos avatares al caminar o agacharse',async()=>{
+ const {makePerson,poseSmokingAvatar}=await load('economico')
+ for(const id of [3,4]){
+  const body=makePerson(id)
+  const {Spine2:chest,Head:head,R_UpperArm:armR,R_Forearm:foreR,L_UpperArm:armL,L_Forearm:foreL}=body.userData.joints
+  const a={body,chest,armR,foreR,armL,foreL,target:{smoke:{kind:'cigar',started:10000}}}
+  const mouth=head.position.clone()
+  for(const posture of [0,1,2]){
+   a.posture=posture
+   body.userData.pose(0,0,0,{player:true,posture,time:3.2,speed:2,meters:.1})
+   assert.equal(poseSmokingAvatar(a,13200,3),true)
+   const cigar=body.getObjectByName('cigar')
+   head.worldToLocal(cigar.getWorldPosition(mouth))
+   assert.ok(Math.abs(mouth.x)<.001&&mouth.y>0&&mouth.y<.04&&mouth.z>.1&&mouth.z<.14)
+   assert.equal(poseSmokingAvatar(a,17200,3),false)
+   assert.equal(body.getObjectByName('cigar'),undefined)
+   assert.equal(foreR.children[0].scale.x,1)
+  }
+  a.smoking.dispose()
+ }
+})
 
 test('El impulso distingue cabeza y pierna, respeta el salto y converge aunque se pierdan fotogramas',async()=>{
  const {makePerson,poseFall,fallDirection}=await load('alta')

@@ -1,6 +1,8 @@
 import {equipment} from './online/arsenal.js'
 import {triggerHand,pistolSupport} from './firstPersonGloves.js'
 import {meleeHands} from './firstPersonMelee.js'
+import {smokingRig} from './smokingView.js'
+import {SMOKE_MS} from './shared/smoking.js'
 import {paintWeapon} from './online/weaponFinish.js'
 import {sleeveColors} from './online/avatarOutfit.js'
 import {grate,lip,point as gratePoint} from './shared/rejaZapateros.js'
@@ -317,7 +319,7 @@ export function makeWeapon() {
   support.add(palm,arm,otherPalm,otherArm)
   const pistol=[slide,left,clip,...rig.children.filter(c=>c.isMesh)]
   const inventory=new Map()
-  let active='pistol', current=null,activeSkin,meleeRig
+  let active='pistol', current=null,activeSkin,meleeRig,smokeRig
   function setWeapon(id,skinId){
     if(id===active&&skinId===activeSkin)return
     if(current)current.root.visible=false
@@ -427,13 +429,25 @@ export function makeWeapon() {
     elbow.set(span*1.86,-555,-62).sub(p)
     sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
   }
-  function update(dt,aspect,walkPhase=0,walkAmount=0,kick=0,reload=0,aim=0,sprint=0,vault=null,view=null,holstered=false,melee=null) {
+  function update(dt,aspect,walkPhase=0,walkAmount=0,kick=0,reload=0,aim=0,sprint=0,vault=null,view=null,holstered=false,melee=null,smoke=null) {
     t+=dt;
     if(camera.aspect!==aspect) {
       camera.aspect=aspect;
       camera.fov=Math.max(42,Math.min(68,42/Math.pow(aspect/1.26,.7)));
       camera.updateProjectionMatrix();
     }
+    if(smoke?.elapsed>=0&&smoke.elapsed<SMOKE_MS&&!vault){
+      if(!smokeRig){
+        smokeRig=smokingRig(bindSleeve)
+        scene.add(smokeRig.root)
+      }
+      pivot.visible=support.visible=false
+      if(meleeRig)meleeRig.root.visible=false
+      smokeRig.root.visible=true
+      smokeRig.pose(smoke.kind,smoke.elapsed,aspect,walkPhase,walkAmount)
+      return
+    }
+    if(smokeRig)smokeRig.root.visible=false
     const close=active==='fists'||active==='knife'
     if(meleeRig)meleeRig.root.visible=close&&!holstered&&!vault
     if(close&&!vault){

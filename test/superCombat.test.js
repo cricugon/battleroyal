@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import {CAPACITY,ITEMS,load} from '../shared/catalog.js'
 import {storePoint,insideStore} from '../shared/superM.js'
+import {estancoPoint,insideEstanco} from '../shared/estanco.js'
+import {SMOKE_MS} from '../shared/smoking.js'
 import {gunSpec} from '../shared/store.js'
 
 function scene(team){
@@ -16,16 +18,17 @@ function scene(team){
  return {match,p,q,shots}
 }
 
-test('Súper M impide los ataques de dentro y de fuera incluso al atravesar la puerta con el gatillo pulsado',()=>{
+for(const [shop,point,inside] of [['Súper M',storePoint,insideStore],['Estanco',estancoPoint,insideEstanco]]){
+test(shop+' impide los ataques de dentro y de fuera incluso al atravesar la puerta con el gatillo pulsado',()=>{
  const {match:m,p,q,shots}=scene()
- Object.assign(q,storePoint(0,.67))
- Object.assign(p,storePoint(0,.12))
+ Object.assign(q,point(0,.67))
+ Object.assign(p,point(0,.12))
  p.weapons[0]={id:'smg',mag:30}
  m.input(p,{yaw:p.yaw,pitch:0,right:0,forward:1,firing:true,aim:true})
  assert.equal(p.input.firing,true)
- Object.assign(p,storePoint(0,-.25))
+ Object.assign(p,point(0,-.25))
  m.step(.02,m.now+20)
- assert.ok(insideStore(p))
+ assert.ok(inside(p))
  m.action(p,{type:'fire',yaw:p.yaw,pitch:0})
  m.fire(p,true)
  assert.equal(p.weapons[0].mag,30)
@@ -41,10 +44,65 @@ test('Súper M impide los ataques de dentro y de fuera incluso al atravesar la p
  }
  assert.equal(p.hp,100)
  assert.equal(q.hp,100)
- Object.assign(p,storePoint(0,1.8))
- assert.equal(insideStore(p),false)
+ Object.assign(p,point(0,1.8))
+ assert.equal(inside(p),false)
  assert.ok(m.damage(p,q,'pistol'))
  assert.equal(p.hp,100-ITEMS.pistol.damage)
+})
+}
+
+for(const [kind,duration] of [['cigarette',5000],['cigar',10000]]){
+ test('Estanco · '+kind+' consume una unidad, se ve en la sala y protege después de la animación',()=>{
+  const {match:m,p,q,shots}=scene()
+  Object.assign(p,estancoPoint(0,-1.62),{bag:{[kind]:2,immunity:1},armor:55,hp:10})
+  const use=item=>m.action(p,{type:'use',item})
+  use(kind)
+  assert.equal(p.bag[kind],2)
+  p.hp=50
+  p.shieldUntil=m.now+50
+  use(kind)
+  assert.equal(p.bag[kind],2)
+  m.now+=100
+  const start=m.now
+  use(kind)
+  assert.deepEqual([p.bag[kind],p.hp,p.armor],[1,40,55])
+  assert.deepEqual(m.publicState(p).smoke,{kind,started:start})
+  assert.deepEqual(m.privateState(p).smoke,m.publicState(p).smoke)
+  Object.assign(p,estancoPoint(0,1.7))
+  m.step(0,start+SMOKE_MS-1)
+  assert.equal(m.privateState(p).immunity,undefined)
+  assert.equal(m.publicState(p).weapon,null)
+  m.fire(p)
+  m.melee(p)
+  assert.equal(shots.filter(s=>s.id===p.id).length,0)
+  use(kind);use('immunity')
+  assert.deepEqual([p.bag[kind],p.bag.immunity],[1,1])
+  m.step(0,start+SMOKE_MS)
+  assert.equal(m.publicState(p).smoke,undefined)
+  assert.equal(m.privateState(p).shield,duration)
+  assert.equal(m.publicState(p).weapon,'pistol')
+  m.fire(p)
+  assert.equal(p.weapons[0].mag,11)
+  m.now+=duration-1
+  assert.equal(m.damage(p,q,'knife'),false)
+  use(kind)
+  assert.equal(p.bag[kind],1)
+  m.now++
+  assert.ok(m.damage(p,q,'knife'))
+  assert.ok(p.dead)
+  assert.ok(!m.listLoot().some(l=>ITEMS[l.item].type==='special'))
+ })
+}
+
+test('Si muere antes de terminar de fumar no conserva el gesto ni la inmunidad',()=>{
+ const {match:m,p,q}=scene()
+ p.bag.cigar=1
+ m.action(p,{type:'use',item:'cigar'})
+ assert.ok(m.publicState(p).smoke)
+ assert.ok(m.damage(p,q,'knife'))
+ assert.equal(m.publicState(p).smoke,undefined)
+ m.step(0,m.now+SMOKE_MS+1)
+ assert.equal(m.privateState(p).immunity,undefined)
 })
 
 test('Los accesorios son de la cuenta en ambos modos. No se transfieren al recoger un arma ajena',()=>{

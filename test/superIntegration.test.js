@@ -7,6 +7,7 @@ import {io} from 'socket.io-client'
 import {createService} from '../dist/service.mjs'
 import {OFFERS} from '../shared/store.js'
 import {storePoint,storeLocal,atCounter} from '../shared/superM.js'
+import {estancoPoint} from '../shared/estanco.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
@@ -40,7 +41,7 @@ async function setup(t){
   const {user:{id}}=await registration.json()
   await users.updateOne({_id:new ObjectId(id)},{$set:{coins:100,ownedSkins}})
   return {
-   id,solo:order=>post('solo/store',{userId:id,order},cookie),
+   id,solo:(order,shop)=>post('solo/store',{userId:id,order,shop},cookie),
    save:body=>post('avatar',body,cookie),
    profile:async()=>(await (await fetch(url+'/api/me',{headers:{cookie}})).json()).user,
    async join(mode='public'){
@@ -227,6 +228,66 @@ test('El mostrador bloquea pedidos a distancia, sin turno o desde Duelo por equi
  assert.ok((await queued.trade(order('light',0))).closed)
 })
 
+test('Estanco · las dos tiendas atienden a la vez y verifican el catálogo desde la posición del jugador',integration,async t=>{
+ const {account,match}=await setup(t)
+ const [a,b,c]=await Promise.all(['Pepe','María','Pilar'].map(async name=>(await account(name)).join()))
+ Object.assign(a.player,estancoPoint(0,-1.62))
+ Object.assign(b.player,storePoint(0,-3))
+ Object.assign(c.player,estancoPoint(-.5,-1.62))
+ const [one,two]=await Promise.all([a.open(),b.open()])
+ assert.equal(one.shop,'estanco')
+ assert.equal(two.shop,'super')
+ assert.equal((await c.open()).error,'Tendero ocupado')
+ assert.equal(match.privateState(c.player).storeBusy,true)
+ const rejected=await a.trade(order('pistol-scope',0))
+ assert.ok(rejected.error)
+ assert.equal(rejected.coins,one.coins)
+ const denied=await b.trade(order('cigarette',0))
+ assert.ok(denied.error)
+ assert.equal(denied.coins,two.coins)
+ const pack=await a.trade(order('cigarette',0))
+ assert.equal(pack.coins,one.coins-1)
+ const cigar=await a.trade(order('cigar',1))
+ assert.equal(cigar.coins,one.coins-3)
+ assert.deepEqual(cigar.bag,{cigarette:1,cigar:1})
+ a.socket.emit('store','close')
+ await nextState(c.socket,me=>!me.storeBusy)
+ c.player.bag.light=60
+ const third=await c.open()
+ assert.equal(third.shop,'estanco')
+ const sale=await c.trade(order('light',0,true))
+ assert.equal(sale.coins,third.coins+1)
+ assert.equal(sale.bag.light,undefined)
+ const upgrade=await c.trade(order('pistol-reload',1))
+ assert.equal(upgrade.coins,third.coins+1-42)
+ assert.deepEqual(upgrade.storeUpgrades,['pistol-reload'])
+ assert.deepEqual(match.privateState(c.player).storeUpgrades,['pistol-reload'])
+ assert.equal((await b.trade(order('immunity',0))).bag.immunity,1)
+ a.player.shieldUntil=0
+ a.socket.emit('action',{type:'use',item:'cigar'})
+ const {me}=await nextState(a.socket,me=>me.smoke)
+ assert.equal(me.hp,90)
+ assert.equal(me.bag.cigar,undefined)
+ const seen=await nextState(c.socket,()=>true)
+ const smoking=seen.players.find(p=>p.id===a.player.id)
+ assert.deepEqual(smoking.smoke,me.smoke)
+ assert.equal(smoking.weapon,null)
+ assert.equal(smoking.bag,undefined)
+})
+
+test('Estanco · Individual compra mejoras de su catálogo y conserva la selección al entrar en la sala',integration,async t=>{
+ const {account}=await setup(t)
+ const ana=await account('Amalia')
+ for(const id of ['cigarette','cigar','pistol-scope'])assert.ok((await (await ana.solo(order(id,0),'estanco')).json()).error)
+ const gear=await (await ana.solo(order('pistol-grip',0),'estanco')).json()
+ assert.equal(gear.coins,64)
+ assert.deepEqual(gear.storeUpgrades,['pistol-grip'])
+ assert.equal((await ana.save({equippedSkins:{},disabledUpgrades:['pistol-grip']})).status,200)
+ const {welcome}=await ana.join()
+ assert.equal(welcome.me.storeUpgrades,undefined)
+ assert.deepEqual((await ana.profile()).storeUpgrades,['pistol-grip'])
+})
+
 test('Dos aperturas simultáneas dan un solo turno y su caducidad deja libre la caja',integration,async t=>{
  const {account,counter}=await setup(t)
  const clients=await Promise.all(['Gema','Hugo'].map(async name=>(await account(name)).join()))
@@ -236,7 +297,7 @@ test('Dos aperturas simultáneas dan un solo turno y su caducidad deja libre la 
  const winner=results.findIndex(r=>!r.error)
  assert.equal(results[1-winner].error,'Tendero ocupado')
  const closed=once(clients[winner].socket,'storeClosed',{signal:AbortSignal.timeout(4000)})
- counter.until=Date.now()-1
+ counter.desks.super.until=Date.now()-1
  await closed
  assert.equal((await clients[1-winner].open()).coins,101)
 })
@@ -262,7 +323,7 @@ test('Si el jugador sale durante una venta, el botín no incluye las balas ya ve
   const left=once(client.socket,'disconnect',{signal:AbortSignal.timeout(4000)})
   client.socket.emit('leave')
   await left
-  assert.equal(counter.owner,null)
+  assert.equal(counter.desks.super.owner,null)
  }finally{release.resolve()}
  await match.publicCoins.flush()
  const loot=[...match.loot.values()].filter(item=>!item.base&&item.item==='light')

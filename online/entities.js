@@ -6,6 +6,7 @@ import {decodeAvatar} from '../shared/avatar.js'
 import {miniWeapon} from '../sidearm.js'
 import {knifeModel,meleePhase} from '../firstPersonMelee.js'
 import {closedHand} from '../firstPersonGloves.js'
+import {poseSmokingAvatar,stopSmokingAvatar} from '../smokingView.js'
 import {ground,blocked} from '../world.js'
 import {underfoot} from '../shared/tunnel.js'
 import {fallSeconds,fallDirection} from '../shared/fall.js'
@@ -392,7 +393,7 @@ function aimWeapon(a,t,level,crawl,incline,melee){
   vaultHand(a,a.armR,a.foreR,-1,support)
  }
 }
-function animate(a,dt,p,time,replaying,focus){
+function animate(a,dt,p,time,replaying,focus,serverTime){
  const t=a.target
  if(a.strike){
   const strike=a.strike
@@ -421,7 +422,8 @@ function animate(a,dt,p,time,replaying,focus){
  const distance=hypot(x-p.x,z-p.z)
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
- const melee=!t.dead&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
+ const melee=!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
+ if(a.smoking&&(!t.smoke||t.dead))stopSmokingAvatar(a)
  meleeGloves(a,distance<9&&melee)
  if(t.dead)return fallen(a,t,distance,dt)
  a.fall=0
@@ -446,8 +448,9 @@ function animate(a,dt,p,time,replaying,focus){
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
  a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
- aimWeapon(a,t,level,crawl,incline,melee)
- a.carry.visible=t.weapon!=='knife'||a.vault==null
+ const smoking=t.smoke&&poseSmokingAvatar(a,serverTime,distance)
+ if(!smoking)aimWeapon(a,t,level,crawl,incline,melee)
+ a.carry.visible=!t.smoke&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)
@@ -580,6 +583,7 @@ export function createEntities(scene,soft=false){
   ghost(a,false)
   // The mesh shares its geometry and atlas with other residents.
   a.body.userData.dispose()
+  a.smoking?.dispose()
   a.tag.material.map.dispose()
   a.tag.material.dispose()
   actors.delete(id)
@@ -626,6 +630,7 @@ export function createEntities(scene,soft=false){
       a.carry.add(weapon)
      }
     }
+    if(t.cinematic)stopSmokingAvatar(a)
     ghost(a,!!t.cinematic)
     a.target=t
    }
@@ -708,13 +713,13 @@ export function createEntities(scene,soft=false){
   stage.remove(trace,blast)
   effects.splice(i,1)
  }
- function update(dt,p,cinematic=false){
+ function update(dt,p,cinematic=false,serverTime=Date.now()){
   stage.visible=!cinematic
   dt=min(.32,max(0,dt))
   time+=dt
   zone.material.uniforms.time.value=time
   const replaying=replayVictim!==null
-  for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim)
+  for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim,serverTime)
   const far=soft?42:66
   if(!replaying)coins?.update(time,p,far)
   if(!replaying)for(const d of drops.values()){

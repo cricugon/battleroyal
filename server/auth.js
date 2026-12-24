@@ -248,7 +248,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const account = await users.findOneAndUpdate(filter, {
       $set: fields
     }, { projection: profileFields, returnDocument: 'after' })
-    if (!account && filter.storeUpgrades) return res.status(403).json({ error: 'Comprueba tu nivel, tus skins y los accesorios comprados en Súper M.' })
+    if (!account && filter.storeUpgrades) return res.status(403).json({ error: 'Comprueba tu nivel, tus skins y los accesorios comprados.' })
     if (!account && filter.xp) {
       const skins = filter.ownedSkins ? ' y tener las skins elegidas en tu colección' : ''
       return res.status(403).json({ error: 'Necesitas alcanzar el nivel ' + required + skins + '.' })

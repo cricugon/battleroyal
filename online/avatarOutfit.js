@@ -26,7 +26,9 @@ const groundskeeper=['#573a32','#38403e','#ecdab0']
 const rider=['#f1f1ec','#202945','#a56d46']
 const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
 const grocer=['#202941','#343944','#ffcb50']
+const tobacconist=['#37534f','#3b3634','#bda371']
 function colors(outfit){
+ if(outfit==='estanquero')return tobacconist
  return outfit==='tendero'?grocer:outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
 }
 export function sleeveColors(outfit){
@@ -106,6 +108,19 @@ function print(outfit,lite){
  }
  if(outfit==='echato'){
   paintEchato({rect,line,path,pocket,snap})
+ }else if(outfit==='estanquero'){
+  // Chaqueta de punto con dos bolsillos, camisa cruda y bolígrafo en el pecho.
+  for(let x=0;x<1024;x+=5)rect(x,0,1.3,612,'#d7e8d526')
+  path('#eee6c9',107,0,341,0,224,274)
+  for(const s of [-1,1]){
+   path('#263b35',224+s*121,0,224+s*106,0,224,246,224,282)
+   path('#fff8dc',224+s*31,0,224+s*99,38,224+s*54,106,224,58)
+   rect(224+s*138-48,478,96,11,'#223730')
+  }
+  rect(212,264,24,343,'#263b35')
+  for(let y=274;y<610;y+=81)snap(224,y,8)
+  rect(328,159,9,65,'#262238');rect(330,161,4,36,accent)
+  rect(283,207,98,72,shirt);rect(282,199,100,11,'#273b35')
  }else if(outfit==='tendero'){
   // El mandil sigue la deformación de la camisa al atender a un cliente.
   const bib='#315794'
@@ -744,6 +759,19 @@ function tailor(shader,uniforms){
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.036,.024,.021)*(.93+.23*strand),.94*side);
     #endif
    }
+   #elif defined(ESTANQUERO)
+   if(vMapUv.x > .66667 && vMapUv.y < .28){
+    float x=abs(vCut.x),y=vCut.y,z=vCut.z;
+    float chin=(1.-smoothstep(8.,30.,y-.008*x*x))*smoothstep(-44.,-15.,y);
+    float lip=(1.-smoothstep(4.,9.,abs(y-23.)))*(1.-smoothstep(20.,27.,x));
+    float moustache=(1.-smoothstep(3.,10.,abs(y-35.+.007*x*x)))*(1.-smoothstep(20.,34.,x));
+    float grain=sin(x*3.+y*.7+sin(y*4.))*(1.-smoothstep(.2,2.,fwidth(x)));
+    float beard=max(chin,moustache)*smoothstep(12.,44.,z)*(1.-lip);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.132,.12,.102),(.42+.23*grain)*beard);
+    float brow=y+.003*x*x+.48*sin(x*.37);
+    float fold=1.-smoothstep(.2,1.1+fwidth(brow),abs(mod(brow,8.)-4.));
+    diffuseColor.rgb*=1.-.19*fold*smoothstep(121.,124.,brow)*(1.-smoothstep(145.,149.,brow))*smoothstep(68.,87.,z);
+   }
    #elif defined(INVESTOR)
    if(vMapUv.x > .66667){
     float x=abs(vCut.x),y=vCut.y,z=vCut.z;
@@ -816,6 +844,7 @@ export function dress(person,avatar){
  if(keeper)material.defines={...material.defines,ALGUACIL:1}
  if(caballista)material.defines={...material.defines,CABALLISTA:1}
  if(tendero)material.defines={...material.defines,TENDERO:1}
+ if(outfit==='estanquero')material.defines={...material.defines,ESTANQUERO:1}
  if(western)material.defines={...material.defines,INVESTOR:1}
  if(javier)material.defines={...material.defines,JAVIER:1}
  material.onBeforeCompile=shader=>tailor(shader,uniforms)

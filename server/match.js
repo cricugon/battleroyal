@@ -20,7 +20,10 @@ import {HousingMission} from './housingMission.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
-import {insideStore,storePoint} from '../shared/superM.js'
+import {storePoint} from '../shared/superM.js'
+import {estancoPoint} from '../shared/estanco.js'
+import {shopAt} from '../shared/shops.js'
+import {SMOKE_MS} from '../shared/smoking.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
 
 const round=n=>Math.round(n*100)/100
@@ -238,7 +241,7 @@ export class Match{
  startLife(p,start){
   resetStance(p)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,fallHit:null,shieldUntil:this.now+SHIELD,immunityUntil:0,respawnAt:0,life:p.life+1,
-   pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
+   pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,smoke:null,
    bag:{},weapons:[null,null],gunSlot:0,leftPunch:false,recoil:null,reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
  }
  join(user,device='pc',team,returning){
@@ -325,7 +328,7 @@ export class Match{
   }
   p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
   p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
-  if(insideStore(p))p.input.aim=p.input.firing=false
+  if(shopAt(p)||p.smoke)p.input.aim=p.input.firing=false
   p.lastInput=this.now
  }
  notice(p,text){this.tell(p.id,'notice',text)}
@@ -456,7 +459,17 @@ export class Match{
  use(p,id){
   if(typeof id!=='string'||!Object.hasOwn(p.bag,id)||this.now<p.lastUse+500)return
   const item=ITEMS[id]
-  if(id==='immunity'){
+  if(p.smoke)return
+  if(item.protectionMs){
+   if(this.now<p.shieldUntil)return this.notice(p,'Ya tienes protección activa')
+   if(p.hp<=item.healthCost)return this.notice(p,'Necesitas más de '+item.healthCost+' de vida')
+   if(p.vehicle||p.jump||p.vault||p.cinematic||p.team)return
+   p.hp-=item.healthCost
+   p.smoke={kind:id,started:this.now}
+   p.input.aim=p.input.firing=false
+   p.reloadAt=0
+   p.recoil=null
+  }else if(id==='immunity'){
    if(this.now<p.shieldUntil)return this.notice(p,'Ya tienes protección activa')
    p.shieldUntil=p.immunityUntil=this.now+5000
   }else if(id==='recovery'){
@@ -471,12 +484,14 @@ export class Match{
   }else return
   this.consume(p,id,1);p.lastUse=this.now
   this.activity?.engage(p)
+  if(item.protectionMs)return this.notice(p,item.name+' · −'+item.healthCost+' de vida · Inmunidad al terminar')
   if(item.type==='special')return this.notice(p,id==='immunity'?'Inmunidad · 5 s':'Salud y blindaje al máximo')
   this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
  }
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
-  if(insideStore(p)&&['enter','fire','pickup','drop'].includes(v.type))return
+  if(p.smoke&&v.type!=='missionCancel')return
+  if(shopAt(p)&&['enter','fire','pickup','drop'].includes(v.type))return
   if(p.cinematic){
    if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
@@ -550,7 +565,8 @@ export class Match{
  }
  dropPoint(p,angle=p.yaw){
   // Dentro de la tienda no se puede recoger. Dejar el botín en la acera.
-  const origin=insideStore(p)?storePoint(1.45,1.8):p
+  const shop=shopAt(p)
+  const origin=shop==='super'?storePoint(1.45,1.8):shop==='estanco'?estancoPoint(-1.28,1.8):p
   return p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(origin,.84,angle)
  }
  spill(p){
@@ -575,7 +591,7 @@ export class Match{
  }
  damage(p,attacker,gun,life=attacker.life,impact){
   if(p.team&&(attacker.team===p.team||!p.connected))return false
-  if(p.dead||p.cinematic||this.now<p.shieldUntil||insideStore(p)||insideStore(attacker))return false
+  if(p.dead||p.cinematic||this.now<p.shieldUntil||shopAt(p)||shopAt(attacker))return false
   let damage,absorbed=0
   const plate=reinforced(p)
   if(gun==='knife')damage=p.hp
@@ -598,7 +614,8 @@ export class Match{
   return this.eliminate(p,attacker,gun,life,impact?.fallHit)
  }
  eliminate(p,attacker,gun,life,fallHit){
-  if(p.dead||p.cinematic||insideStore(p)||p.immunityUntil>this.now)return false
+  if(p.dead||p.cinematic||shopAt(p)||p.immunityUntil>this.now)return false
+  p.smoke=null
   p.hp=0
   if(p.vehicle)this.park(p,true)
   this.missionFor(p)?.release(p,true)
@@ -624,7 +641,7 @@ export class Match{
   return true
  }
  melee(p){
-  if(p.dead||p.cinematic||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||insideStore(p))return
+  if(p.dead||p.cinematic||p.smoke||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||shopAt(p))return
   const id=p.holstered||!weapon(p)?'fists':'knife'
   const spec=ITEMS[id]
   if(!(p.immunityUntil>this.now))p.shieldUntil=0
@@ -652,11 +669,11 @@ export class Match{
    ...(p.posture&&{posture:p.posture}),...(hit&&{zone:'torso'})})
  }
  fire(p,held=false){
-  if(p.cinematic||insideStore(p))return
+  if(p.cinematic||p.smoke||shopAt(p))return
   const w=p.weapons[p.slot]
   if(!p.bot&&(!w||p.holstered||w.id==='knife'))return this.melee(p)
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
-  const g=ITEMS[w.id]
+  const g=gunSpec(w.id,p.activeUpgrades)
   if(!(p.immunityUntil>this.now))p.shieldUntil=0
   p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
   const {yaw,pitch}=shotAim(p,w.id,this.now,p.input.aim)
@@ -671,7 +688,7 @@ export class Match{
   let hit=false,kill=false,hitZone,mainEnd
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
-   const d=shotDirection(yaw,pitch,i,p.input.aim)
+   const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
    const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
@@ -693,7 +710,7 @@ export class Match{
     kill||=occupied&&q.destroyed
    }else if(q===this.echato||this.players.get(q.id)===q){
     if(!this.damage(q,p,w.id,p.life,impact)){
-     if(!p.bot)this.notice(p,insideStore(q)?'Zona segura':q.immunityUntil>this.now?'Inmunidad':'Protección de reaparición')
+     if(!p.bot)this.notice(p,shopAt(q)?'Zona segura':q.immunityUntil>this.now?'Inmunidad':'Protección de reaparición')
      continue
     }
     kill||=q.dead
@@ -731,6 +748,13 @@ export class Match{
      else this.spawn(p)
     }
     continue
+   }
+   if(p.smoke&&now>=p.smoke.started+SMOKE_MS){
+    const duration=ITEMS[p.smoke.kind].protectionMs
+    // El efecto empieza al terminar el gesto. Un tirón no prolonga la inmunidad.
+    p.shieldUntil=p.immunityUntil=p.smoke.started+SMOKE_MS+duration
+    p.smoke=null
+    if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
    if(p.cinematic||p.trading)continue
    if(p.bot){
@@ -785,10 +809,11 @@ export class Match{
  }
  publicState(p,includeAvatar=false){
   const pose=vaultPose(p)
-  const gun=p.holstered||p.vehicle||p.cinematic||insideStore(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
+  const gun=p.holstered||p.vehicle||p.cinematic||p.smoke||shopAt(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
+   ...(p.smoke&&{smoke:p.smoke}),
    ...((p.vehicle?.mower||p.vehicle?.mini)&&{fill:p.vehicle.fill}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
@@ -831,7 +856,7 @@ export class Match{
    ...(hiddenNames&&{hiddenNames}),
    ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),
    ...(p.immunityUntil>this.now&&{immunity:true}),
-   ...(this.counter?.owner&&insideStore(p)&&{storeBusy:true}),
+   ...(this.counter?.busy(p)&&{storeBusy:true}),
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
    ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),

@@ -169,6 +169,55 @@ export function guardSleeve(bindSleeve){
   return g.mesh('guard-sleeve')
 }
 
+// Índice y corazón pinzan el cigarrillo. El eje de la boquilla es -Z,
+// así que el mismo agarre sirve en la cámara y en el esqueleto remoto.
+export function smokingGlove(cigar){
+  const g=glove()
+  const palm=g.loft(weave,[[43,-17,-43,31,9],[48,-17,-44,40,16],[57,-20,-42,45,21],
+    [68,-25,-39,47,24],[80,-32,-36,45,25],[99,-45,-31,39,29],
+    [117,-54,-26,34,30],[128,-62,-23,33,29],[142,-68,-20,26,23]])
+  palm(hide,.5,6.6,1.43,2.1,1.5,true)
+  palm(grip,1,4.6,1.53,1.62,2.5,false,3)
+  const gap=cigar?19:14.5
+  for(const s of [1,-1]){
+    const h=gap*s
+    const finger=g.finger([[-25,h-2,-30,3],[-22,h,-30,8],[-14,h,-30,10.5],
+      [-3,h,-31,10.5,.87],[3,h,-32,10.5],[13,h,-34,10.8],[22,h-2,-38,11,.75],
+      [29,h-3,-40,11.8],[44,h-5,-46,12],[53,h-7,-47,13],[60,h-7,-46,12]])
+    finger(hide,.98,8.5,1.2,2.43,1,true)
+  }
+  for(let i=0;i<2;i++){
+    const y=-35-17*i,r=10-i
+    g.finger([[31,y-4,-23,3],[24,y,-26,8],[21,y,-37,r],[16,y,-44,r,.78],
+      [18,y,-53,r],[24,y,-57,r],[34,y,-59,r+1],[45,y,-58,r,.74],[62,y,-50,r+3]])
+  }
+  const thumb=g.loft(weave,[[21,-19,-12,4,4],[25,-18,-12,10,9],[35,-19,-12,12,11],
+    [48,-21,-11,13,13,.74],[60,-23,-10,14,13],[74,-29,-10,17,14],[87,-37,-11,20,16],
+    [96,-42,-14,20,17],[110,-49,-20,16,14]])
+  thumb(hide,.67,6.1,1.07,2.05,1.1,true)
+  return g.mesh('smoking-glove')
+}
+
+// El pulgar se mueve solo para girar la rueda del mechero.
+export function lighterGlove(){
+  const g=glove()
+  const palm=g.loft(weave,[[-21,-53,-16,32,12],[-28,-54,-14,42,18],
+    [-39,-56,-11,46,22],[-54,-61,-6,44,26],[-70,-71,0,42,30],
+    [-86,-82,8,35,28],[-99,-89,14,30,27],[-110,-99,17,24,21]])
+  palm(hide,.67,5.4,-1.23,1.8,1.7,true)
+  for(let i=0;i<4;i++){
+    const y=-26-i*18,r=10.4-.54*i,x=16-i*i*1.35
+    const finger=g.finger([[x-12,y,18,3],[x-8,y,17,8],[x-1,y,14,r],[x+3,y,9,r,.73],
+      [x+5,y,0,r],[x+3,y,-9,r],[x-5,y,-17,r,.78],[x-19,y,-20,r+1],[-28,y,-20,r+2]])
+    finger(hide,.8,4.7,-1.55,2.11,1)
+  }
+  const thumb=glove()
+  const pad=thumb.loft(weave,[[39,25,-8,3,3],[36,25,-8,8,9],[27,23,-7,11,11],
+    [17,21,-4,12,11,.77],[7,15,-1,13,13],[0,2,0,16,15],[-5,-10,-2,18,16],[-13,-28,-5,19,17],[-21,-36,-13,15,14]])
+  pad(hide,.65,6,1.4,1.72,1.28,true)
+  return {hand:g.mesh('lighter-glove'),thumb:thumb.mesh('lighter-thumb')}
+}
+
 export function closedHand(holding=false){
   const g=glove()
   const back=g.loft(weave,[

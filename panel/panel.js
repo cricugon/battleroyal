@@ -303,8 +303,8 @@ function achievements({player:p,medals,storeUpgrades}){
   ${line('Misiones públicas distintas',Object.values(report.missions.public).filter(m=>m.runs).length+' / '+Object.keys(report.missions.public).length)}</article>
   <h3>Medallas de duelo</h3><div class="medals">${Object.entries(medalNames).map(([k,v])=>`<div class="${medals[k]?'earned':''}">${icons('medal')}<span>${v}</span><b>${medals[k]}</b></div>`).join('')}</div>
   <p class="note">Se cuentan los méritos del jugador en duelos con premios. Una misma partida puede dar varias medallas.</p>
-  <h3>Mejoras de Súper M · ${gear.length}</h3>
-  ${gear.length?'<article>'+gear.map(o=>line(o.name,o.info)).join('')+'</article>':empty('Sin mejoras permanentes.')}`
+  <h3>Accesorios comprados · ${gear.length}</h3>
+  ${gear.length?'<article>'+gear.map(o=>line(o.name+' · '+(o.shop==='estanco'?'Estanco':'Súper M'),o.info)).join('')+'</article>':empty('Sin mejoras permanentes.')}`
 }
 function showTab(tab){
  detailTab=tab

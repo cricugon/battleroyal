@@ -50,10 +50,11 @@ export function setupStore(db){
 
  // Una llamada desde Individual no trae jugador de la sala. Solo puede
  // comprar accesorios de cuenta, nunca acreditar ventas de un inventario local.
- async function trade(userId,order,p,token=randomUUID()){
+ async function trade(userId,order,p,token=randomUUID(),shop='super'){
   const reject=async error=>({...await read(userId),error})
   if(!valid(order))return reject('Pedido no válido.')
   const {id,sell,version}=order,offer=offers.get(id)
+  if(offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
   if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
   if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
@@ -79,8 +80,8 @@ export function setupStore(db){
   const update={
    $inc:{coins:delta,storeVersion:1},
    // Conservar también el recibo de una venta si, tras salir de la sala,
-   // el jugador adquiere los doce accesorios en modo Individual.
-   $push:{storeReceipts:{$each:[{token,id,sell,delta,at:Date.now()}],$slice:-16}},
+   // el jugador adquiere los 24 accesorios en modo Individual.
+   $push:{storeReceipts:{$each:[{token,id,shop,sell,delta,at:Date.now()}],$slice:-32}},
    ...(offer.upgrade&&{$addToSet:{storeUpgrades:id}})
   }
 

@@ -295,11 +295,11 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Ganas **6 monedas** cada vez que completas **La primera siega** y **10 monedas** cada vez que completas **Cuatro alpacas**.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
-## Súper M
+## Súper M y estanco
 
-Busca **Súper M en la calle Huertas, 16** (punto 22 del mapa). Al acercarte a pie, las puertas correderas se abren. Puedes recorrer los pasillos y salir sin cambiar de pantalla. Dentro se guardan las armas y nadie puede atacar ni recibir daño. En **Duelo por equipos** la persiana está bajada.
+Busca **Súper M en la calle Huertas, 16** (punto 22 del mapa) o el **estanco de la calle Mayor, 9** (punto 23). Las puertas se abren al acercarte a pie y puedes entrar y salir sin cambiar de pantalla. Dentro se guardan las armas y nadie puede atacar a los clientes. En **Duelo por equipos** las dos tiendas están cerradas.
 
-Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca **Hablar con el tendero**. En **Todos contra todos** todos comparten la tienda. Si aparece **Tendero ocupado**, espera a que se libere la caja. Se libera al cerrar el menú, alejarse, desconectarse o dejar pasar 90 segundos sin operaciones. Selecciona un producto y confirma la cantidad y el precio con el botón de compra o venta. Con el mando, cambia de sección con L1 y R1.
+Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el botón para hablar. En **Todos contra todos** los jugadores comparten el espacio. Cada tienda atiende a un cliente por turno, así que las dos pueden atender a la vez. La caja se libera al cerrar el menú, alejarse, desconectarse o dejar pasar 90 segundos sin operaciones. Selecciona un producto y confirma la cantidad y el precio con el botón de compra o venta. Con el mando, cambia de sección con L1 y R1.
 
 | Artículo | Compra | Venta |
 |---|---|---|
@@ -307,14 +307,19 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca **Ha
 | Cartuchos o munición de precisión | 10 por 1 moneda | 20 del mismo tipo por 1 moneda |
 | Vendaje, botiquín, chaleco o blindaje reforzado | 1 por 1 moneda | 2 iguales por 1 moneda |
 | Kit integral | 2 monedas | Sin reventa |
-| Inmunidad de 5 segundos | 3 monedas | Sin reventa |
-| Cargador ampliado o mira para un arma concreta | 36 a 96 monedas | Permanente |
+| Inmunidad inmediata de 5 segundos en Súper M | 3 monedas | Sin reventa |
+| Cigarrillo del estanco · 5 segundos de inmunidad | 1 moneda | Sin reventa |
+| Puro del estanco · 10 segundos de inmunidad | 2 monedas | Sin reventa |
+| Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |
+| Recarga rápida o empuñadura estable en el estanco | 36 a 96 monedas | Permanente por arma |
 
-El servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Solo puedes vender unidades de la mochila, incluidas las recogidas por el pueblo. No se cuentan las balas del cargador ni el blindaje que llevas puesto. Activa los exclusivos desde el inventario con **Usar**. El kit deja la salud en 100 y el blindaje en 80. La inmunidad dura cinco segundos incluso si disparas. Ninguno de los dos aparece como botín. Los consumibles se pierden al morir o abandonar la partida.
+En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Solo puedes vender unidades de la mochila, incluidas las recogidas por el pueblo. No se cuentan las balas del cargador ni el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
 
-Cada una de las seis armas tiene su propio cargador y su propia mira. Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, elige el arma y pulsa **Equipar** o **Quitar**. Verás cómo cambian la capacidad y el aumento, y cuánto cuestan los accesorios bloqueados. Pulsa **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis.
+Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 
-El cargador admite más balas al recargar. No añade munición por sí solo. En **Individual** se puede entrar y consultar las mejoras y, con cuenta y conexión, comprarlas. Las reservas ilimitadas de ese modo quedan fuera de la compraventa.
+Cada una de las seis armas admite cuatro accesorios que se pueden combinar. El cargador permite cargar más balas al recargar y la mira aumenta el zoom. La recarga rápida reduce el tiempo de recarga un 20 %. La empuñadura reduce el retroceso un 25 % y, en la escopeta, también la dispersión de los perdigones.
+
+Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, verás la tienda, el precio y el efecto de cada pieza. Pulsa **Equipar** o **Quitar** y luego **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis. En **Individual** puedes consultar las mejoras y, con cuenta y conexión, comprarlas. La compraventa de consumibles solo está disponible en Todos contra todos.
 
 ## Duelo por equipos
 

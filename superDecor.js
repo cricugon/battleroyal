@@ -11,8 +11,7 @@ const color=new Color()
 
 // Un lote para todos los muebles y embalajes y otro para los cristales y
 // las sombras de contacto. La luz de los tubos queda pintada en los vértices.
-function fixtures(group){
- const {map,uv}=labels()
+export function shopFixtures(group,{map,uv}=labels(),name='Super M',lightAt){
  function batch(translucent){
   const vertices=[],colors=[],tex=[],indices=[]
   function face(points,paint,tag=plain,shade=1,opacity=1,projection){
@@ -21,7 +20,7 @@ function fixtures(group){
    color.setHex(paint)
    const {r,g,b}=color
    for(let i=0;i<points.length;i++){
-    const [x,y,z]=points[i],light=255*(Array.isArray(shade)?shade[i]:shade)
+    const [x,y,z]=points[i],light=255*(Array.isArray(shade)?shade[i]:shade)*(lightAt?lightAt(x,y,z):1)
     vertices.push(x,y,z)
     colors.push(Math.round(r*light),Math.round(g*light),Math.round(b*light),Math.round(opacity*255))
     if(i===2)indices.push(j,j+1,j+2)
@@ -39,7 +38,7 @@ function fixtures(group){
    const mat=new MeshBasicMaterial({map,vertexColors:true,transparent:translucent,depthWrite:!translucent,toneMapped:false})
    if(translucent){mat.side=DoubleSide;mat.forceSinglePass=true}
    const mesh=new Mesh(geo,mat)
-   mesh.name=translucent?'Super M · cristalería':'Super M · género'
+   mesh.name=name+(translucent?' · cristalería':' · género')
    group.add(mesh)
   }
   return {face,finish}
@@ -587,7 +586,7 @@ function merchant(actor,t,x,z,talking){
 }
 
 export function createSuperDecor(group){
- const {frame,finish}=fixtures(group)
+ const {frame,finish}=shopFixtures(group)
  lamps(frame)
  fruitStand(frame(-2.2,-1.56,PI/2))
  serviceDoor(frame(-2.75,-3.40,PI/2))

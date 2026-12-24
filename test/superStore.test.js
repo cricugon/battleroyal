@@ -8,7 +8,8 @@ import {setupAuth} from '../server/auth.js'
 import {purchaseBox} from '../server/rewards.js'
 import {setupStore} from '../server/store.js'
 import {ITEMS} from '../shared/catalog.js'
-import {OFFERS,activeUpgrades,gunSpec,tradeError} from '../shared/store.js'
+import {OFFERS,activeUpgrades,gunSpec,offersFor,tradeError} from '../shared/store.js'
+import {shotAim,shotDirection} from '../shared/ballistics.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
@@ -28,7 +29,7 @@ async function fixture(t){
 
 test('Súper M ofrece dos accesorios para cada arma y no modifica las armas de otros jugadores',()=>{
  assert.equal(new Set(OFFERS.map(o=>o.id)).size,OFFERS.length)
- const upgrades=OFFERS.filter(o=>o.upgrade)
+ const upgrades=offersFor('super').filter(o=>o.upgrade)
  assert.equal(upgrades.length,12)
  assert.ok(upgrades.every(o=>!o.sellPrice))
  assert.deepEqual(upgrades.map(o=>o.price),[36,42,60,54,78,72,72,84,48,36,90,96])
@@ -43,6 +44,63 @@ test('Súper M ofrece dos accesorios para cada arma y no modifica las armas de o
   assert.equal(improved.damage,base.damage)
  }
  assert.equal(gunSpec('knife',['rifle-mag']),ITEMS.knife)
+})
+
+test('El estanco comparte las provisiones y la recompra, con tabaco y accesorios propios',()=>{
+ const supermarket=offersFor(),estanco=offersFor('estanco')
+ assert.equal(supermarket,offersFor('super'))
+ assert.deepEqual(offersFor('desconocido'),[])
+ const shared=OFFERS.filter(o=>!o.shop)
+ assert.deepEqual(supermarket.filter(o=>estanco.includes(o)),shared)
+ assert.deepEqual(shared.map(o=>o.id),['light','heavy','shells','precision','bandage','medkit','vest','plate','recovery'])
+ assert.deepEqual(estanco.filter(o=>o.upgrade).map(o=>o.price),[42,36,54,60,72,78,78,72,48,42,96,90])
+ assert.ok(!estanco.includes(offer('immunity')))
+ assert.ok(supermarket.includes(offer('immunity')))
+ for(const [id,price] of [['cigarette',1],['cigar',2]]){
+  assert.ok(!supermarket.includes(offer(id)))
+  assert.ok(estanco.includes(offer(id)))
+  assert.equal(offer(id).price,price)
+  assert.ok(tradeError({bag:{[id]:5}},offer(id),true))
+ }
+})
+
+test('Las cuatro mejoras se combinan de forma independiente sin alterar el arma de serie',()=>{
+ for(const [id,base] of Object.entries(ITEMS)){
+  if(base.type!=='weapon')continue
+  const upgrades=OFFERS.filter(o=>o.weapon===id)
+  assert.deepEqual(upgrades.map(o=>o.upgrade),['mag','scope','reload','grip'])
+  const original={...base}
+  for(let i=0;i<16;i++){
+   const enabled=upgrades.filter((o,n)=>i&(1<<n)).map(o=>o.id)
+   const gun=gunSpec(id,enabled)
+   assert.equal(gun.mag>base.mag,!!(i&1))
+   assert.equal(gun.zoom>base.zoom,!!(i&2))
+   assert.equal(gun.reload,i&4?Math.round(base.reload*.8):base.reload)
+   assert.equal(gun.kick??1,i&8?.75:1)
+   assert.equal(gun.damage,base.damage)
+   assert.equal(gunSpec(id,enabled.reverse()),gun)
+  }
+  assert.deepEqual(base,original)
+ }
+})
+
+test('La empuñadura reduce el retroceso en todos los modos y concentra la dispersión de la escopeta',()=>{
+ const grip=['rifle-grip']
+ const burst=actor=>{
+  Object.assign(actor,{yaw:0,pitch:0})
+  shotAim(actor,'rifle',0,false)
+  return shotAim(actor,'rifle',ITEMS.rifle.interval,false,()=>.5)
+ }
+ const base=burst({}),solo=burst({storeUpgrades:grip}),online=burst({activeUpgrades:grip})
+ assert.deepEqual(solo,online)
+ assert.deepEqual(burst({activeUpgrades:[],storeUpgrades:grip}),base)
+ assert.ok(Math.abs(online.pitch/base.pitch-.75)<.002)
+ for(const aim of [false,true]){
+  const kick=gunSpec('shotgun',['shotgun-grip']).kick
+  assert.deepEqual(shotDirection(0,0,0,aim,kick),shotDirection(0,0,0,aim))
+  const axis=shotDirection(0,0,1,aim),tight=shotDirection(0,0,1,aim,kick)
+  assert.ok(Math.abs(tight.y/axis.y-.75)<.001)
+ }
 })
 
 test('Las cuentas anteriores mantienen las mejoras activas y solo se quitan las elegidas de cada arma',()=>{
@@ -60,6 +118,8 @@ test('Las cuentas anteriores mantienen las mejoras activas y solo se quitan las 
   const base=ITEMS[weapon],spec=gunSpec(weapon,selected)
   assert.equal(spec.mag===base.mag,upgrade==='mag')
   assert.equal(spec.zoom===base.zoom,upgrade==='scope')
+  assert.equal(spec.reload===base.reload,upgrade==='reload')
+  assert.equal(spec.kick==null,upgrade==='grip')
  }
 })
 
@@ -79,6 +139,32 @@ test('Súper M cobra una moneda por lote normal y recompra dos por una, solo de 
  assert.ok(tradeError({coins:20,bag:{},weight:13},offer('recovery')))
  assert.ok(tradeError({coins:0,bag:{},weight:0},offer('medkit')))
  assert.equal(tradeError({coins:1,bag:{},weight:14.9},offer('medkit')),null)
+})
+
+test('Cada tienda comprueba su catálogo y ambas comparten el saldo, las reservas y la propiedad',integration,async t=>{
+ const {id,p,users,_id,trade,read}=await fixture(t)
+ await users.updateOne({_id},{$set:{coins:150}})
+ const estanco=(item,version,actor=p,sell=false)=>trade(id,order(item,version,sell),actor,randomUUID(),'estanco')
+ for(const item of ['pistol-mag','pistol-scope','immunity'])assert.ok((await estanco(item,0)).error)
+ for(const item of ['pistol-grip','pistol-reload','cigarette','cigar'])assert.ok((await trade(id,order(item),p)).error)
+ assert.deepEqual(await read(id),{coins:150,storeVersion:0,storeUpgrades:[]})
+ assert.deepEqual(p.bag,{})
+ // Solo las mejoras permanentes se pueden comprar sin mochila en Individual.
+ assert.ok((await estanco('cigarette',0,null)).error)
+ assert.equal((await estanco('pistol-reload',0,null)).coins,108)
+ assert.equal((await estanco('pistol-grip',1)).coins,72)
+ assert.ok((await estanco('pistol-grip',2)).error)
+ assert.equal((await trade(id,order('pistol-mag',2),p)).coins,36)
+ assert.deepEqual(p.storeUpgrades,['pistol-reload','pistol-grip','pistol-mag'])
+ assert.equal((await estanco('cigarette',3)).coins,35)
+ assert.equal((await estanco('cigar',4)).coins,33)
+ assert.ok((await estanco('cigar',5,p,true)).error)
+ assert.equal((await trade(id,order('light',5),p)).coins,32)
+ assert.ok((await estanco('light',6,p,true)).error)
+ assert.equal((await estanco('light',6)).coins,31)
+ assert.equal((await estanco('light',7,p,true)).coins,32)
+ assert.deepEqual(p.bag,{cigarette:1,cigar:1})
+ assert.deepEqual(await read(id),{coins:32,storeVersion:8,storeUpgrades:p.storeUpgrades})
 })
 
 test('Las compras cargan la cuenta una sola vez y las ventas exigen reservas completas',integration,async t=>{

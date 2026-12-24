@@ -38,7 +38,8 @@ import {decodeAvatar} from './shared/avatar.js'
 import {createMissionView} from './missionView.js'
 import {createHousingView} from './housingView.js'
 import {updateSuperM} from './superM.js'
-import {insideStore} from './shared/superM.js'
+import {shopAt} from './shared/shops.js'
+import {updateEstanco} from './estancoInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
 
@@ -63,7 +64,7 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active(),car=me.vehicle,armed=move&&!insideStore(p)
+  const move=active(),car=me.vehicle,armed=move&&!me.smoke&&!shopAt(p)
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -182,7 +183,7 @@ export async function game(socket,duel,accountId){
   turn(-dx*v,-dy*v)
  }
  function shoot(gamepad=false){
-  if(!active()||me.crossing||me.vehicle||insideStore(p))return
+  if(!active()||me.crossing||me.vehicle||me.smoke||shopAt(p))return
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
   if(gamepad)padTrigger=true
@@ -430,7 +431,7 @@ export async function game(socket,duel,accountId){
  by('jump').onclick=jump
  by('swap').onclick=()=>cycleWeapon(1)
  function closest(){
-  if(me.vehicle||insideStore(me))return null
+  if(me.vehicle||me.smoke||shopAt(me))return null
   let best=null,score=Infinity
   for(const l of loot){
    // Coin drops are collected by walking over them. Keep E and the
@@ -547,6 +548,7 @@ export async function game(socket,duel,accountId){
    ads=false
    kick=0
   }
+  if(newLife||!!old?.smoke!==!!me.smoke)document.body.classList.toggle('smoking',!!me.smoke)
   p.weapon=me.weapon
   p.weaponSkin=me.weaponSkin
   if(old&&!old.reload&&me.reload&&active())mag()
@@ -700,7 +702,7 @@ export async function game(socket,duel,accountId){
   if(v.id===me.id){
    p.recoil=v.recoil?{...v.recoil,at:performance.now()}:null
    if(active())bang()
-   kick=1
+   kick=gunSpec(v.weapon,me.storeUpgrades)?.kick??1
    if(v.hit)hit=markHit(by('hit'),v.zone)
   }else{
    ui.radar.shot(v,performance.now())
@@ -829,13 +831,17 @@ export async function game(socket,duel,accountId){
   return true
  }
  function render(dt,force=false){
-  const safe=store.paint(p,active()&&!me.crossing,!!me.storeBusy)
-  updateSuperM(dt,p,players,!!duel,me.storeBusy||store.speaking)
-  if(safe){trigger=padTrigger=ads=false;aim=0;p.melee=null}
+  const now=clock.now()
+  p.smoke=me.smoke?{kind:me.smoke.kind,elapsed:Math.max(0,now-me.smoke.started)}:null
+  const safe=store.paint(p,active()&&!me.crossing&&!me.smoke,!!me.storeBusy)
+  const talking=me.storeBusy||store.speaking
+  updateSuperM(dt,p,players,!!duel,talking)
+  updateEstanco(dt,p,players,!!duel,talking)
+  if(safe||p.smoke){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy)
-  traffic?.update(dt,p);entities.update(dt,p,!!shot);streaks?.update(dt,p)
+  traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot)
   dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
   const upgraded=me.storeUpgrades?.includes(me.weapon+'-scope')
@@ -843,8 +849,8 @@ export async function game(socket,duel,accountId){
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5)
-  const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
-  const hidden=safe||scoped||me.dead||!!driving
+  const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
+  const hidden=safe||!!p.smoke||scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))

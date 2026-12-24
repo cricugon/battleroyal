@@ -206,7 +206,7 @@
 }
 .skinWeapons button{width:44px;flex:none;justify-content:center}
 .skinSelect{position:relative}
-.skinWeapons .skinSelect{flex:1}
+.skinWeapons .skinSelect{flex:1;min-width:0}
 .skinSelect select{display:block;width:100%;padding:0 28px 0 12px;appearance:none;touch-action:manipulation}
 .skinSelect option{background:#12202b}
 .skinSelect svg{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:16px;pointer-events:none}
@@ -226,7 +226,7 @@
 .skinCaption strong{font:italic clamp(34px,5vw,52px)/1 Heavy;text-transform:uppercase}
 .skinState{gap:6px;color:#e3edf6;font-size:15px}
 .skinState svg{width:17px}
-.skinMods{display:flex;gap:8px;margin-top:3px;color:#cfdee8;font:clamp(13px,1.3vw,16px)/1.1 Cond}
+.skinMods{display:grid;grid-template-columns:auto auto;gap:6px;margin-top:3px;color:#cfdee8;font:clamp(13px,1.3vw,16px)/1.1 Cond;text-align:center}
 .skinMods span{padding:5px 9px;border-radius:5px;background:#09162199;border:1px solid var(--line)}
 .skinMods b{margin-left:4px;color:#fff;font-weight:normal}
 .skinMods .modOn{border-color:#9fefc55c}
@@ -321,66 +321,96 @@
 .weaponModes [aria-pressed=true]{background:var(--slate);color:var(--accent);box-shadow:0 2px 6px #0004}
 .weaponModes svg{width:18px}
 .weaponTools .skinTools{margin-top:0}
-.weaponMods{display:grid;gap:12px}
-.modCard,.modShop{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);border-radius:9px;background:#1e303e}
-.modIcon{display:grid;place-items:center;flex:none;width:50px;height:54px;background:#10212f;border-radius:7px;color:var(--quiet)}
-.modIcon svg{width:30px}
-.modInfo,.modShop div{display:grid;gap:4px;flex:1}
-.modInfo small{display:flex;align-items:center;gap:5px;color:var(--quiet);font:13px/1 Cond;letter-spacing:.08em;text-transform:uppercase}
-.modInfo small svg{width:14px}
-.modInfo strong{font:22px/1.1 Cond}
-.modInfo span,.modShop span{font:15px/1.2 Barlow;color:#c7d6df}
+.weaponMods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.modGroup{display:grid;grid-template-rows:auto 1fr 1fr;gap:8px}
+.modShop{
+ position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:5px 10px;
+ background:#372f22;color:#ffdc81;border:1px solid #ffcb493d;border-radius:7px
+}
+.modShop svg{width:20px;flex:none}
+.modShop strong{display:block;color:inherit;font:18px/1.1 Cond}
+.modShop span,.modInfo{font:14px/1.15 Barlow;color:#c7d6df}
+.modShop b{
+ display:grid;place-items:center;min-width:27px;height:27px;margin-left:auto;border-radius:50%;
+ color:#142330;background:var(--accent);font:16px Cond
+}
+.modCard{
+ display:flex;flex-direction:column;gap:5px;padding:9px 11px;background:#1e303e;
+ border:1px solid var(--line);border-radius:8px
+}
+.modCard small,.modCard strong,.modPrice{display:flex;align-items:center;gap:6px}
+.modCard small{color:var(--quiet);font:12px/1 Cond;letter-spacing:.08em;text-transform:uppercase}
+.modCard small svg{width:13px}
+.modCard strong{font:19px/1.1 Cond}
+.modCard strong svg{width:19px;flex:none;color:var(--quiet)}
+.modInfo{flex:1}
 .modCard.modOn{border-color:#86e6bb6b;background:#1a353b}
-.modOn :is(.modInfo small,.modIcon){color:#9fefc5}
+.modOn :is(small,strong svg){color:#9fefc5}
 .modCard button{
- flex:none;justify-content:center;min-width:94px;min-height:44px;background:var(--accent);color:#091722;
- border:1px solid transparent;border-radius:6px;font:17px Cond;text-transform:uppercase;letter-spacing:.04em
+ justify-content:center;min-height:39px;background:var(--accent);color:#091722;
+ border:1px solid transparent;border-radius:6px;font:16px Cond;text-transform:uppercase;letter-spacing:.04em;
+ scroll-margin:56px 0 10px;touch-action:pan-y
 }
 .modCard button:hover{background:#ffde78}
 .modOn button{background:#0d222a80;border-color:#9fefc580;color:#ecfff6}
 .modOn button:hover{background:#264b4d}
 :is(.modCard,.weaponModes) button:focus-visible{outline:2px solid white;outline-offset:1px}
-.modPrice{display:flex;align-items:center;gap:4px;font:20px Cond;color:var(--accent)}
+.modPrice{font:19px Cond;color:var(--accent);min-height:29px}
 .modPrice span{font-size:15px}
-.modPrice svg{width:20px}
-.modShop{background:#ffcb490c;border-color:#ffcb493d}
-.modShop svg{width:24px;flex:none;color:var(--accent)}
-.modShop strong{font:18px/1.1 Cond;color:#ffdc81}
-.modAddress{display:none}
-@media(max-width:820px),(max-height:610px){
+.modPrice svg{width:19px}
+@media(max-width:900px),(max-height:680px){
  .weaponModes{margin:8px 16px}
  .weaponModes button{font-size:16px;height:36px}
- .weaponMods{gap:8px}
- .modCard,.modShop{gap:10px;padding:11px}
- .modInfo strong{font-size:19px}
- .modInfo span,.modShop span{font-size:14px}
- .modIcon{width:38px;height:46px}
- .modIcon svg{width:24px}
- .modCard button{min-width:78px;font-size:16px}
- .modPrice span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .modShop strong{font-size:17px}
+ .weaponMods,.modGroup{gap:6px}
+ .modCard,.modShop{padding:6px 7px}
+ .modCard{gap:3px}
+ .modCard strong,.modShop strong{font-size:17px}
+ .modCard strong svg{width:16px}
+ .modShop span,.modInfo{font-size:13px}
+ .modShop{gap:5px}
+ .modShop b{min-width:24px;height:24px;font-size:15px}
+ .modShop svg{width:16px}
+ .modCard button{min-height:40px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ .skinMods{display:flex;gap:3px;margin-top:1px}
+ .skinMods span{padding:3px 6px}
+ .skinMods b{display:block;margin-left:0}
+}
+@media(max-width:410px),(max-width:660px) and (orientation:landscape){
+ .modShop svg,.modCard strong svg{display:none}
+ .modCard strong{font-size:16px}
 }
 @media(max-width:380px),(max-width:570px) and (orientation:landscape){
- .modIcon{display:none}
  .avOptions nav button{letter-spacing:0;font-size:14px}
+ .modShop b{min-width:20px;height:20px;font-size:13px}
+ .modShop span,.modInfo{font-size:12px}
+ .modCard,.modShop{padding:6px}
+ .modShop{gap:1px}
 }
 @media(max-height:520px) and (orientation:landscape),(max-height:740px) and (orientation:portrait){
  .weaponModes{margin:5px 16px;padding:2px}
  .weaponModes button{height:32px}
- .weaponMods{gap:6px}
- .modCard,.modShop{padding:4px 10px}
- .modInfo,.modShop div{gap:2px}
- .modInfo strong,.modShop strong{font-size:17px}
- .modInfo span,.modShop span{font-size:13px}
- .modInfo small{font-size:12px}
- .modCard button{min-height:40px}
+ .modCard,.modShop{padding:5px 7px}
+ .modShop{gap:4px}
+ .modShop div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .modShop b{min-width:21px;height:21px;font-size:13px}
+ .modInfo{font-size:12px}
+ .skinMods{font-size:12px;gap:3px}
+ .skinMods span{padding:3px 5px}
 }
-@media(max-height:380px) and (orientation:landscape),(max-height:660px) and (orientation:portrait){
- .modShop,.modTip,#wardrobe .skinHint:has(.modTip) svg{display:none}
- .modAddress{display:block;color:#ffdc81;font:14px/1.1 Cond}
- .weaponMods{gap:4px}
- .modCard{padding:4px 7px;gap:6px}
- .modInfo{gap:1px}
- .modInfo span{font-size:12px}
- .modCard button{min-width:70px}
+@media(max-width:645px) and (orientation:landscape){
+ .skinMods span{padding:3px}
+ .skinMods b{margin-left:2px}
+}
+@media(min-width:778px) and (max-height:520px) and (orientation:landscape){
+ .modCard{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;gap:2px 6px}
+ .modCard button,.modPrice{grid-area:1/2/4/3;align-self:center;min-width:62px;justify-content:center;font-size:15px}
+ .modCard strong{font-size:16px;gap:3px}
+ .modCard strong svg{display:none}
+ .modPrice span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-height:380px) and (orientation:landscape),(max-height:640px) and (orientation:portrait){
+ .modShop{position:static}
+ .modShop div{gap:1px 5px}
 }

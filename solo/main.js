@@ -37,7 +37,8 @@ import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
-import {insideStore} from '../shared/superM.js'
+import {shopAt} from '../shared/shops.js'
+import {updateEstanco} from '../estancoInterior.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
 import {createStoreView} from '../storeView.js'
 import {openMissions} from '../missionHistory.js'
@@ -476,16 +477,16 @@ async function game(){
  })
  const store=createStoreView({solo:true,account:()=>account,label:controls.label,message,
   enter:()=>overlay('store'),resume:dismiss,
-  async exchange(order){
+  async exchange(order,shop){
    if(!account)return {guest:true,coins:0}
    const response=await fetch('/api/solo/store',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({userId:account,order}),signal:AbortSignal.timeout(20000)})
+    body:JSON.stringify({userId:account,order,shop}),signal:AbortSignal.timeout(20000)})
    const result=await response.json()
    if(response.ok)applyUpgrades(result)
    return result
   }
  })
- const aiming=()=>!insideStore(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
+ const aiming=()=>!shopAt(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -527,11 +528,11 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
-  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot||insideStore(p))return
+  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot||shopAt(p))return
   if(hidden||gun.type==='melee')return melee()
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
-  weapon.mag--;kick=1;bang()
+  weapon.mag--;kick=gun.kick??1;bang()
   traffic.panic(p.x,p.z)
   const actors=traffic.agents.filter(a=>!a.dead&&a.group.visible)
   for(const a of actors)a.y=pavementHeight(a.x,a.z,a.car)
@@ -542,7 +543,7 @@ async function game(){
   const aimed=aiming(),{yaw,pitch}=shotAim(p,weapon.id,time*1000,aimed)
   let hitZone
   for(let i=0;i<(gun.pellets||1);i++){
-   forward.copy(shotDirection(yaw,pitch,i,aimed))
+   forward.copy(shotDirection(yaw,pitch,i,aimed,gun.kick))
    const limit=rayLimit(o.x,o.y,o.z,forward.x,forward.y,forward.z,gun.range,false)
    const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
    if(target){
@@ -675,6 +676,7 @@ async function game(){
  function draw(dt,force=false){
  const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission))
  updateSuperM(dt,p,undefined,false,store.speaking)
+ updateEstanco(dt,p,undefined,false,store.speaking)
  if(safe){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  stance.show(respawn?'stand':p.stance)

@@ -1,4 +1,5 @@
 import {ITEMS,PLAYER_HEIGHT} from './catalog.js'
+import {gunSpec} from './store.js'
 import {posture,eyeHeight,bodyHeight,proneLength} from './stance.js'
 export {EYE_HEIGHT} from './catalog.js'
 
@@ -25,7 +26,7 @@ export function recoilOffset(recoil,now){
 // Called only for a round actually fired. Keep the player's input angles
 // separate so the camera and the ray apply this offset exactly once.
 export function shotAim(actor,id,now,aim,random=Math.random){
- const gun=ITEMS[id]
+ const gun=gunSpec(id,actor.activeUpgrades??actor.storeUpgrades)
  let {yaw,pitch}=actor
  if(!gun.recoil){
   actor.recoil=null
@@ -53,9 +54,9 @@ export function shotAim(actor,id,now,aim,random=Math.random){
 }
 
 // The six surrounding pellets diverge less when using the sights.
-export function shotDirection(yaw,pitch,index=0,aim=false){
+export function shotDirection(yaw,pitch,index=0,aim=false,kick=1){
  if(index){
-  const spread=aim?.021:.033,angle=index*Math.PI/3
+  const spread=(aim?.021:.033)*kick,angle=index*Math.PI/3
   yaw+=spread*Math.cos(angle)
   pitch+=spread*Math.sin(angle)
  }

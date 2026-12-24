@@ -46,9 +46,9 @@ function sensor(p){
 }
 // Las dos hojas responden al mismo sensor por ambos lados. Abren en
 // menos de lo que se tarda en llegar al umbral corriendo a 7 m/s.
-export function doorPosition(state,dt,player,others,duel){
- let active=!duel&&sensor(player)
- if(!duel&&!active&&others)for(const p of others)if(sensor(p)){active=true;break}
+export function doorPosition(state,dt,player,others,duel,detect=sensor){
+ let active=!duel&&detect(player)
+ if(!duel&&!active&&others)for(const p of others)if(detect(p)){active=true;break}
  state.wait=active?.6:Math.max(0,state.wait-dt)
  state.open=duel?0:state.wait>0?Math.min(1,state.open+dt/.32):Math.max(0,state.open-dt/.54)
  return state.open*state.open*(3-2*state.open)
