@@ -3,6 +3,7 @@
 export function missionStation(car,stations){
  if(car?.mini)return stations.mini
  if(car?.mower)return stations.mower
+ if(car?.pickup)return stations.pickup
 }
 
 export function radioTitle(radio=globalThis.robledoRadio){

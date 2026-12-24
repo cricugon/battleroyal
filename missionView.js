@@ -243,7 +243,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!music)prepareMissionRadio(transport?'mini':'mower')
+   if(!home)prepareMissionRadio(music?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until

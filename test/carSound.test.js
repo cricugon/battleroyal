@@ -21,12 +21,47 @@ function setup(t){
  const buses={ambience:node(),radio:node(),guitar:node()}
  const miniStation={url:'/mini.mp3',title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3}
  const mowerStation={url:'/mower.mp3',title:'Baila Conmigo',loopStart:.1,duration:189.65,gain:.76}
- const sound=createCarAudio(ctx,buses,{duration:2},{mini:miniStation,mower:mowerStation})
+ const pickupStation={url:'/como-antes.mp3',title:'Como antes',loopStart:.3,duration:245.6,gain:2.5}
+ const sound=createCarAudio(ctx,buses,{duration:2},{mini:miniStation,mower:mowerStation,pickup:pickupStation})
  const radio=()=>playing.filter(n=>n.buffer===track)
  const car={id:'car1',driver:'Ana',x:3,z:0,speed:0}
  const listener={x:0,z:0,yaw:0}
- return {station,miniStation,mowerStation,track,ctx,buses,sound,playing,radio,car,listener}
+ return {station,miniStation,mowerStation,pickupStation,track,ctx,buses,sound,playing,radio,car,listener}
 }
+
+test('La pickup lleva Como antes desde la primera subida y retoma el bucle tras el control',t=>{
+ const {station,pickupStation,track,ctx,sound,playing,car,listener}=setup(t)
+ station.buffer=track
+ pickupStation.buffer={duration:247.22}
+ const pickup={...car,id:'pickup-1',pickup:true,driver:null}
+ const update=(ms,own=null)=>{
+  ctx.currentTime=ms/1000
+  sound.update([pickup],listener,own,60000+ms,false)
+ }
+ update(0)
+ assert.equal(playing.length,0)
+ Object.assign(pickup,{driver:'Ana',radioStartedAt:61000})
+ update(1050,pickup.id)
+ const [song]=playing
+ assert.equal(song.buffer,pickupStation.buffer)
+ assert.equal(song.offset,0)
+ assert.ok(song.loop)
+ assert.equal(song.loopEnd,245.6)
+ const volume=song.output.output.gain,inside=volume.value
+ pickup.driver=null
+ update(5000)
+ assert.ok(!song.stopped&&volume.value>0&&volume.value<inside)
+ sound.stop()
+ pickup.driver='Bea'
+ update(247600,pickup.id)
+ assert.ok(song.stopped)
+ assert.equal(playing.length,2)
+ assert.equal(playing[1].buffer,pickupStation.buffer)
+ assert.ok(Math.abs(playing[1].offset-1.3)<1e-6)
+ pickup.destroyed=true
+ update(248000)
+ assert.ok(playing[1].stopped)
+})
 
 test('Baila Conmigo empieza en cero, se oye pasar, continúa aparcado y se apaga al retirar el cortacésped',t=>{
  const {station,mowerStation,track,ctx,sound,playing,car,listener}=setup(t)

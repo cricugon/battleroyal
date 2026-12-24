@@ -294,7 +294,7 @@ async function game(){
  function park(){
   if(!driving)return
   driving.driver=null;driving.speed=driving.steer=0
-  if(!driving.mini&&!driving.mower)stopCarAudio()
+  if(driving.radioStartedAt==null)stopCarAudio()
   driving=p.vehicle=null
   dash.paint(null,false)
  }
@@ -311,7 +311,7 @@ async function game(){
    if(!c)return message('Acércate a un coche aparcado')
    driving=c;p.vehicle=c.id;c.driver='solo'
    if(c.mini)c.owner=null
-   if(c.mini||c.mower)c.radioStartedAt??=performance.now()+clock
+   if(c.mini||c.mower||c.pickup)c.radioStartedAt??=performance.now()+clock
    resetStance(p)
    p.x=c.x;p.z=c.z;p.yaw=c.yaw-PI;p.pitch=0
   }
