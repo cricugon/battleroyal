@@ -9,7 +9,8 @@ const axle=1.218
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
 const pickup={w:.97,l:2.27,r:2.47}
 const bounds=car=>car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
-export const carInBounds=(car,x,z,duel)=>inBounds(x,z,bounds(car).r,duel)
+const pastControl=(car,z)=>car.stopZ!=null&&z>car.stopZ
+export const carInBounds=(car,x,z,duel)=>!pastControl(car,z)&&inBounds(x,z,bounds(car).r,duel)
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
 const townParking=[
@@ -193,15 +194,18 @@ function clearMini(x,z,s,c){
  return true
 }
 
+// Frenar ante el control sin registrar un choque ni dañar la carrocería.
+const stopLine={car:false}
 function move(car,travel,turn,cars,actors,impact,duel){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
  // El cortacésped y la mini de orugas pueden girar sobre su eje.
  const pivot=car.mower||car.mini?0:axle
  const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
+ if(!carInBounds(car,x,z,duel))return pastControl(car,z)?stopLine:true
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
- if(!carInBounds(car,x,z,duel)||!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c,car))return true
+ if(!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c,car))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
@@ -212,7 +216,7 @@ function move(car,travel,turn,cars,actors,impact,duel){
 
 // Ensayar sobre una copia para no provocar impactos, daños ni cambios de
 // estado. Además de caber, hay que poder bajar y maniobrar en ambos sentidos.
-function recoverySpace(car,cars,actors){
+export function recoverySpace(car,cars,actors){
  const probe={...car}
  if(move(probe,0,0,cars,actors)||!exitPoint(car,cars,actors))return false
  for(let i=0;i<2;i++)if(move(probe,-.25,0,cars,actors))return false

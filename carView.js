@@ -50,7 +50,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   for(const a of agents)hide(a)
  }
  function update(cars,p,dt,ownId,traffic,cinematic=false){
-  if(ownId!==following)following=null
+  if(cinematic||ownId!==following)following=null
   time+=dt
   frame++
   for(const car of cars){

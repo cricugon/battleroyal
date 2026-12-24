@@ -872,6 +872,7 @@ export class Match{
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
    ...(this.fiesta.owner===p?{mission:{...this.fiesta.run}}:this.fiesta.owner&&{fiestaBusy:true}),
+   ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),
    ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),
    ...(p.housingReserved&&{housingReserved:true}),
    ...(p.wreck&&{wreck:p.wreck}),

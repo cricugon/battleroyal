@@ -25,7 +25,7 @@ import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
-import {recoverVehicle} from '../shared/missionRecovery.js'
+import {recoverVehicle,turnPickup} from '../shared/missionRecovery.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
 import {bindLookControls} from '../lookControls.js'
@@ -207,7 +207,11 @@ async function game(){
    cars.push(jobVehicle);audible.push(jobVehicle)
    p.yaw=Math.atan2(p.x-jobVehicle.x,p.z-jobVehicle.z);p.pitch=timed()?-.04:-.18
    clear()
-  }else if(event==='film'||event==='resume'){
+  }else if(event==='film'||event==='resume'||event==='turn'){
+   if(event==='turn'){
+    turnPickup(jobVehicle,cars,traffic.agents)
+    Object.assign(p,{x:jobVehicle.x,y:jobVehicle.y,z:jobVehicle.z,yaw:jobVehicle.yaw-PI,pitch:0})
+   }
    clear();tip()
    if(mission.phase==='choice'&&document.pointerLockElement)document.exitPointerLock()
   }else if(event==='outro'){

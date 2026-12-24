@@ -1,9 +1,28 @@
-import {recoverMissionVehicle} from './driving.js'
+import {ground} from '../world.js'
+import {recoverMissionVehicle,recoverySpace} from './driving.js'
 import {LIMIT_MS} from './forage.js'
-import {LIMIT_MS as fiestaLimit} from './fiesta.js'
+import {LIMIT_MS as fiestaLimit,STOP} from './fiesta.js'
 
 const delay=5000
 const retryAt=new WeakMap()
+
+// Sentido de la N-322 hacia la Venta. Probar huecos en el carril derecho
+// y conservar la misma pickup, los pasajeros, el daño y el reloj.
+export function turnPickup(car,cars,actors){
+ const yaw=STOP.yaw+Math.PI,s=Math.sin(yaw),c=Math.cos(yaw)
+ // El origen de la escena queda unos 60 cm a la izquierda del eje.
+ const lane=1.5+.6
+ car.speed=car.steer=0
+ for(const d of [18,12,24,30,36]){
+  const x=STOP.x+s*d-c*lane,z=STOP.z+c*d+s*lane
+  const pose={x,z,y:ground(x,z),yaw}
+  if(!recoverySpace({...car,...pose},cars,actors))continue
+  Object.assign(car,pose)
+  return
+ }
+ // Si toda la fila está ocupada, el giro de 180° cabe en la misma huella.
+ car.yaw+=Math.PI
+}
 
 export function recoverySeconds(car,now){
  return car.recoveredAt==null?0:Math.max(0,Math.ceil((car.recoveredAt+delay-now)/1000))

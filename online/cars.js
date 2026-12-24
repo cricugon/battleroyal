@@ -55,7 +55,11 @@ export function onlineCars(duel=false){
   for(const p of players)if(p.vehicle)targets.set(p.vehicle,p.id===me?.id?me:p)
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
-   if(c.pickup)c.cinematic=!!q?.cinematic
+   const resumed=c.cinematic&&!q?.cinematic
+   if(c.pickup){
+    c.cinematic=!!q?.cinematic
+    c.stopZ=q?.stopZ
+   }
    // Las repeticiones pueden volver a antes de la primera subida.
    if(c.mini||c.mower)c.radioStartedAt=(q||stops[i]).radioStartedAt
    if(!q){
@@ -70,7 +74,7 @@ export function onlineCars(duel=false){
    if(c.mini||c.pickup)c.owner=null
    c.destroyed=false
    // Una recolocación corta tampoco debe interpolarse a través de obstáculos.
-   if(replay||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){
+   if(replay||resumed||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){
     c.recoveredAt=q.recoveredAt
     Object.assign(c,{x:q.x,y:q.y,z:q.z,yaw:q.yaw+Math.PI,speed:q.speed,steer:q.steer,driver:q.id})
    }

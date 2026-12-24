@@ -2,10 +2,9 @@
 // durante las conversaciones y se detiene al entregar el equipo en las casetas.
 export const TITLE='Que no pare la feria'
 export const PRICE=10,REWARD=20,LIMIT_MS=600000
-// Tras la descarga suena la toma entera de «Ramito de violetas».
-// Redondear hacia arriba deja terminar el audio antes de cerrar el plano.
-export const PERFORMANCE_AT=7,PERFORMANCE_SECONDS=53.335
-export const OUTRO_SECONDS=Math.ceil(PERFORMANCE_AT+PERFORMANCE_SECONDS)
+// Después de la última nota, dejar que los cinco saluden al público.
+export const PERFORMANCE_AT=7,PERFORMANCE_SECONDS=49.3
+export const OUTRO_SECONDS=Math.ceil(PERFORMANCE_AT+PERFORMANCE_SECONDS+2.1)
 export const START={x:-145.8,z:-985.02,y:19.99,yaw:-.31}
 export const START_RADIUS=2.28
 export const PARK={x:-119,z:-978.6,y:20.32,yaw:1.9}
@@ -89,9 +88,14 @@ export function advanceFiesta(m,now,car,driving){
    case 'intro':change(m,'board',now);return 'spawn'
    case 'outro':change(m,'done',now);return 'complete'
    case 'stop':change(m,m.paid?'paid':'choice',now);return 'film'
-   case 'load':car.fill=1;change(m,'return',now);return 'resume'
-   case 'paid':change(m,'fair',now);return 'resume'
-   case 'refused':change(m,'detour',now);return 'resume'
+   case 'load':
+    car.fill=1
+    // El corte afecta solo a esta pickup, incluso si cambia de conductor.
+    car.stopZ=STOP.z-CLEARANCE
+    change(m,'return',now)
+    return 'resume'
+   case 'paid':delete car.stopZ;change(m,'fair',now);return 'resume'
+   case 'refused':change(m,'detour',now);return 'turn'
   }
  }
  // Solo el participante al volante de su vehículo puede avanzar.
@@ -103,7 +107,10 @@ export function advanceFiesta(m,now,car,driving){
   if(near(car,STOP,WARNING_RADIUS))m.warningAt??=now
   if(near(car,STOP,12))return stop(m,car,now,'stop')
  }
+ // Una recolocación fuera de la carretera tampoco puede saltarse el control.
+ if(m.phase==='detour'&&car.z>car.stopZ)return 'turn'
  if(m.phase==='detour'&&near(car,TURN,TURN_RADIUS)){
+  delete car.stopZ
   change(m,'fair',now)
   m.clearAt=now
  }

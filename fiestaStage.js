@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {machineParts} from './machineParts.js'
 import {eye,slab} from './shared/fair.js'
-import {OUTRO_SECONDS,PERFORMANCE_AT} from './shared/fiesta.js'
+import {OUTRO_SECONDS,PERFORMANCE_AT,PERFORMANCE_SECONDS} from './shared/fiesta.js'
 import {walkingY} from './walking.js'
 import {makePerson} from './models.js'
 import {detailed} from './quality.js'
@@ -13,9 +13,8 @@ const {sin,cos,PI}=Math
 const {lerp:mix,smoothstep:step}=T.MathUtils
 const base={x:eye[0],z:eye[1]+1.4,y:slab,yaw:PI}
 const top=.192
-// La primera palma está a 135 ms del comienzo de la toma. Tras el
-// último ataque quedan unos segundos de silencio para el saludo.
-const lastNote=PERFORMANCE_AT+50.545
+// La primera palma está a 135 ms del comienzo de la toma.
+const lastNote=PERFORMANCE_AT+PERFORMANCE_SECONDS
 const rhythm=t=>(t-PERFORMANCE_AT-.135)*PI/.3775
 const dark=0x202335,gold=0xfeb749,cherry=0xbc213e,steel=0xc6c9d2
 const bulbs=[0xffbd54,0xff658a,0x55eceb,0xfff0a3]
@@ -272,11 +271,12 @@ function shots(t,mayor){
   const k=step(t,50,53.5)
   return shot(base,.09+1.12*k,1.55+.74*k,2.47,1.4+.84*k,1.4,4.87)
  }
- if(t<56.8){
-  const k=step(t,53.5,56.8)
+ const wide=lastNote-.65
+ if(t<wide){
+  const k=step(t,53.5,wide)
   return shot(base,-1.17+1.4*k,1.15+.46*k,2.74+.72*p,-.395+.45*k,1.16+.24*k,.56)
  }
- const k=step(t,56.8,OUTRO_SECONDS)
+ const k=step(t,wide,OUTRO_SECONDS)
  return shot(base,.17-1.11*k,2.11+.77*k,3.63+3.16*k,0,1.26,.42)
 }
 

@@ -5,13 +5,13 @@ import {advanceFiesta,dialogue,OUTRO_SECONDS,PERFORMANCE_AT,PERFORMANCE_SECONDS,
 
 async function setup(t){
  const sources=[],guitar=[],requests=[]
- const track={duration:53.334785}
+ const track={duration:49.3}
  const ctx={
   currentTime:100,
   decodeAudioData:async()=>track,
   createGain:()=>({gain:{},connect(){}}),
   createBufferSource:()=>({
-   connect(target){return target},
+   connect(target){this.output=target;return target},
    start(time,offset){sources.push({node:this,time,offset})},
    stop(){this.stopped=true}
   })
@@ -46,6 +46,7 @@ test('Feria · la toma empieza desde cero al subir al escenario y acaba entera a
  assert.equal(sources.length,1)
  const [{node,time,offset}]=sources
  assert.equal(node.buffer,track)
+ assert.equal(node.output.gain.value,2)
  assert.ok(!node.loop&&!node.stopped)
  assert.equal(offset,0)
  assert.equal(time,100+PERFORMANCE_AT)

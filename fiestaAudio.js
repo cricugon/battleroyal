@@ -27,7 +27,8 @@ export function createFiestaAudio(ctx,buses,url){
   source=ctx.createBufferSource()
   source.buffer=track.buffer
   const volume=ctx.createGain()
-  volume.gain.value=.65
+  // La toma en directo está 11 dB por debajo de la emisora (ganancia 0,56).
+  volume.gain.value=2
   source.connect(volume).connect(buses.radio)
   buses.guitar.gain.setTargetAtTime(0,t,.15)
   source.start(when,offset)

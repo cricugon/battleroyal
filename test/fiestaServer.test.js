@@ -128,6 +128,66 @@ test('Feria · el ladrón no puede entregar al grupo, el dueño puede recuperar 
  assert.ok(!a.vehicle&&!b.vehicle)
 })
 
+test('Feria · la patrulla frena la pickup marcha atrás y tampoco se puede cruzar al desatascar o cambiar de conductor',()=>{
+ const {a,b,m,job,act,check,board,skip,tick,arrive}=setup()
+ check()
+ a.wallet=20
+ const {car}=job
+ car.integrity=71
+ act('fiestaReturn');skip()
+ const limit=car.stopZ
+ assert.ok(limit<STOP.z&&car.z<limit&&Math.cos(car.yaw)<-.8)
+ assert.equal(m.privateState(a).stopZ,limit)
+ assert.equal(m.privateState(b).stopZ,undefined)
+ assert.equal(a.wallet,20)
+ function drive(p,forward,n){
+  for(let i=0;i<n;i++){
+   m.input(p,{yaw:0,pitch:0,right:0,forward})
+   tick()
+   assert.ok(car.z<=limit)
+  }
+  assert.ok(car.z>limit-.3)
+  assert.equal(car.speed,0)
+  assert.equal(car.integrity,71)
+  assert.equal(car.fill,1)
+  assert.equal(job.run.phase,'detour')
+ }
+ drive(a,-1,200)
+ act('missionRecover')
+ assert.ok(car.recoveredAt&&car.z<limit)
+ act('exit')
+ board(b)
+ assert.equal(b.vehicle,car)
+ assert.equal(m.privateState(b).stopZ,limit)
+ // El dueño observa desde fuera del carril, lejos del posible atropello.
+ Object.assign(a,START)
+ // Intenta rodear al guardia por la explanada, lejos del eje de la N-322.
+ arrive({x:60,z:limit-3,yaw:0,speed:16})
+ drive(b,1,25)
+ arrive(TURN)
+ assert.equal(job.run.phase,'detour')
+ act('exit',b)
+ board(a)
+ assert.equal(job.run.phase,'fair')
+ assert.equal(m.privateState(a).stopZ,undefined)
+})
+
+test('Feria · la media vuelta evita una plaza ocupada y el corte desaparece al abandonar la pickup',()=>{
+ const {a,b,m,job,act,check,skip}=setup()
+ check()
+ const {car}=job,other=m.cars[0]
+ Object.assign(other,{x:56.3,z:-1160.1,yaw:STOP.yaw})
+ act('fiestaReturn');skip()
+ assert.ok(Math.hypot(car.x-other.x,car.z-other.z)>5)
+ assert.ok(car.z<car.stopZ&&Math.cos(car.yaw)<-.8)
+ assert.equal(a.x,car.x)
+ assert.equal(a.z,car.z)
+ assert.equal(a.yaw,car.yaw-Math.PI)
+ assert.equal(m.eliminate(a,b,'pistol'),true)
+ assert.ok(m.cars.includes(car))
+ assert.equal(car.stopZ,undefined)
+})
+
 test('Feria · rechazar sin saldo obliga a recorrer el desvío, el final no consume tiempo ni se paga dos veces',async()=>{
  const rewards=[]
  const {a,m,job,act,check,arrive,skip,tick,messages}=setup({publicRewards:{
@@ -144,6 +204,7 @@ test('Feria · rechazar sin saldo obliga a recorrer el desvío, el final no cons
  act('fiestaReturn');skip()
  arrive(PARK)
  assert.equal(job.run.phase,'detour')
+ assert.ok(job.car.z<STOP.z&&a.z===job.car.z)
  arrive(TURN)
  assert.match(passengerLine(job.run,m.now).text,/Vuelve/)
  tick(job.run.started+LIMIT_MS-50-m.now)
@@ -181,6 +242,7 @@ test('Feria · el pago solo pertenece a la decisión del conductor, sirve para c
  assert.equal(a.wallet,1)
  assert.equal(job.run.phase,'paid')
  skip()
+ assert.equal(job.car.stopZ,undefined)
  arrive(PARK)
  assert.equal(job.run.phase,'outro')
 })

@@ -1,7 +1,7 @@
 import {distance} from '../shared/catalog.js'
 import {repairCar} from '../shared/carDamage.js'
 import {carBlocks} from '../shared/driving.js'
-import {recoverVehicle} from '../shared/missionRecovery.js'
+import {recoverVehicle,turnPickup} from '../shared/missionRecovery.js'
 import {canMove,floorY} from '../shared/physics.js'
 import {blocked,ground} from '../world.js'
 import {inBounds} from '../shared/perimeter.js'
@@ -127,7 +127,10 @@ export class VehicleMission{
     this.remove(car)
    }
    else if(car){
-    if(car.pickup)car.fill=0
+    if(car.pickup){
+     car.fill=0
+     delete car.stopZ
+    }
     car.owner=null
     car.expiresAt=m.now+abandonedMs
     this.abandoned.add(car)
@@ -216,6 +219,10 @@ export class VehicleMission{
    case 'film':
     freeze(p)
     break
+   case 'turn':
+    turnPickup(car,m.cars,m.occupants())
+    m.seat(p,car)
+    // Continúa con la misma salida que al terminar cualquier otro plano.
    case 'resume':
     p.cinematic=false
     p.input=still()

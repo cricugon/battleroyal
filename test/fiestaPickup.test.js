@@ -40,7 +40,7 @@ test('Pickup · ida al hostal, media vuelta en el control y vuelta al ferial con
   while(m.fiesta.run?.phase!==phase){
    assert.ok(p.vehicle===car&&m.now-started<LIMIT_MS,'Objetivo '+phase)
    // Reducir la velocidad en el casco, al entrar en la explanada
-   // y en las dos medias vueltas. El resto de la N-322 va a 58 km/h.
+   // y al volver tras el aviso de Rafa. El resto de la N-322 va a 58 km/h.
    const fast=car.z< -1200&&car.z> -2200&&!(phase==='fair'&&car.z< -1680)&&!(phase==='outro'&&car.z< -1695)
    const ahead=fast?9:4.7
    while(k+1<samples.length&&distance(samples[k])<ahead)k++
@@ -64,7 +64,12 @@ test('Pickup · ida al hostal, media vuelta en el control y vuelta al ferial con
  watch('stop')
  act('fiestaReturn')
  watch('refused')
- driveTo('fair',[[50,-1150],[53,-1146],[58,-1147],[61,-1155],[64,-1168],...town.slice(2),[101.5,-1261],[100.8,-1302],[34.74,-1740]])
+ assert.ok(car.z<car.stopZ&&Math.cos(car.yaw)<-.8&&Math.sin(car.yaw)>.5)
+ assert.equal(car.speed,0)
+ assert.equal(car.steer,0)
+ assert.equal(p.yaw,car.yaw-Math.PI)
+ driveTo('fair',[...town.slice(2),[101.5,-1261],[100.8,-1302],[34.74,-1740]])
+ assert.equal(car.stopZ,undefined)
  driveTo('outro',[[32,-1756],[35,-1761],[40,-1760],[41,-1754],[36,-1744],[40,-1710],[100.8,-1302],[102,-1281],[101.5,-1261],...town.toReversed(),...fair.toReversed(),[PARK.x,PARK.z]])
  assert.equal(car.integrity,100)
  assert.ok(m.now-started<LIMIT_MS)

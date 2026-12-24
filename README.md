@@ -269,11 +269,11 @@ Habla con **Fabio** bajo la cúpula de las casetas del recinto ferial, junto a l
 
 1. Sube a la **pickup** junto a las casetas con **C**, **○ / B** o el botón de subir. Sigue el trazado verde del radar por la N-322 hasta el hostal Venta Bonanza. Entra en el círculo para recoger al trío y su equipo.
 2. Vuelve por la N-322 hasta el control de la Guardia Civil, a la altura de la avenida del Ayuntamiento. Elige con las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla.
-   - **Dar la vuelta** es gratis. Regresa hacia la Venta hasta que te avisen de que ya puedes volver al ferial.
+   - **Dar la vuelta** es gratis. La pickup queda orientada hacia la Venta Bonanza. El control te cierra el paso hasta que llegues al punto marcado a mitad de camino y Rafa te avise de que la patrulla se ha ido.
    - **Pagar 10 monedas** te permite seguir directamente. Requiere una cuenta con saldo suficiente. Se descuentan en el momento, también en Individual. El recibo sigue valiendo si tienes que reiniciar el recorrido dentro del mismo intento.
 3. Lleva la pickup al círculo junto a las casetas. En **Todos contra todos** recibes **20 monedas** por entrega y **80 XP** la primera vez. En Individual solo se registra el tiempo.
 
-Tras la descarga suena la grabación de **Un ramito de violetas** en el ferial. La escena completa dura **1 minuto y 1 segundo**. Puedes ajustar el volumen en **Radio** o pulsar **Saltar** en cualquier momento sin perder la recompensa ni cambiar tu tiempo.
+Tras la descarga suena la grabación de **Un ramito de violetas** en el ferial. La escena completa dura **59 segundos**. Puedes ajustar el volumen en **Radio** o pulsar **Saltar** en cualquier momento sin perder la recompensa ni cambiar tu tiempo.
 
 La pickup resiste los golpes, pero los disparos le hacen el daño habitual. En la sala pública queda reservada hasta que subas por primera vez. Si te la quitan, recupérala para poder continuar. Si explota, habrá otra en el ferial y tendrás que recoger al grupo de nuevo. El tiempo restante se mantiene.
 
