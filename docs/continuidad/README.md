@@ -1,0 +1,57 @@
+# Robledo Royale · Guía de continuidad
+
+**Contiene desenlaces.** Esta guía sirve para escribir la próxima escena y recordar qué sabe cada vecino. Habla de los personajes del juego. Para las reglas generales consulta [AGENTS.md](../../AGENTS.md), para jugar el [manual](../../README.md) y para recorrer las calles la [guía del mapa](../../MAPA.md).
+
+En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo paga. El alguacil te deja una máquina a regañadientes. El Caballista te manda a por otra y te asegura que tiene permiso. Fabio te encarga un viaje en pickup y, al llegar al control, explicar de quién fue la idea empeora las cosas. El Inversor Misterioso lo hace al revés. Subes tú la escalera y, cuando bajas, es él quien te pide dinero.
+
+## Dónde buscar
+
+| Para escribir sobre… | Abre la ficha |
+|---|---|
+| El jugador, el alguacil y la cuadrilla municipal | [Personajes del pueblo](personajes.md) y [reparto de la feria](feria.md#reparto-y-voz) |
+| El Caballista, Joaquín y Javier | [Quién dijo que había permiso](personajes.md#el-caballista) y [el viaje de la mini](misiones.md#cuatro-alpacas) |
+| El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
+| Echato y los vecinos sin nombre | [El rival de la sala pública](personajes.md#echato) y [la vida del pueblo](pueblo.md) |
+| El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
+| Fabio, el teniente de alcalde, Rafa, Santi, Curro y los dos guardias civiles | [La feria, la patrulla y las conversaciones de carretera](feria.md) |
+| Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
+
+## Encargos
+
+Se pueden descubrir en distinto orden. Ninguno exige haber completado otro. El premio de la tabla corresponde a **Todos contra todos**. La primera vez que se completa cada misión en ese modo se ganan hasta 80 XP, con el límite de nivel de la cuenta.
+
+| Misión e identificador | Dónde arranca | Modos | Plazo | Monedas y decisión |
+|---|---|---|---|---|
+| [La primera siega](misiones.md#la-primera-siega) · `mowing` | Campo de fútbol, 16 | Individual y Todos contra todos | Sin límite | +6 por siega |
+| [Cuatro alpacas](misiones.md#cuatro-alpacas) · `forage` | Cuadras, 21 | Individual y Todos contra todos | 10 min | +10 por entrega |
+| [Tu primera ¿vivienda?](misiones.md#tu-primera-vivienda) · `housing` | Patio de Mayor 31 | Solo Todos contra todos | Sin límite | Rechazar cuesta 0. Reservar cuesta 100 y cierra la misión para esa cuenta |
+| [Que no pare la feria](feria.md) · `fiesta` | Casetas del ferial, 17 | Individual y Todos contra todos | 10 min | +20 por entrega. Pagar 10 en el control es opcional |
+
+**Individual** guarda tiempos y no da premios. La multa de la feria sí se descuenta si el jugador con cuenta conectada decide pagarla. **Duelo por equipos** queda fuera de las misiones. El escenario puede seguir ahí aunque no aparezca el personaje.
+
+## Cómo usar los antecedentes
+
+- **Hecho.** Se ve en el mundo o sucede en una escena. Las calvas amarillas están ahí cuando el alguacil presenta el campo. Una frase suya puede contradecir la imagen.
+- **Versión de un personaje.** Se le puede atribuir a quien lo dijo. El Caballista asegura que Joaquín le presta la mini. Joaquín nunca da su versión.
+- **Decisión o encuentro opcional.** Consulta la rama antes de recordársela al jugador. Ir al ferial no implica haber pagado una multa. Haber terminado la visita de la obra tampoco acredita una reserva.
+- **Borrador.** Las propuestas marcadas como ideas sin estrenar no han sucedido. Incluso una frase ya incluida en una lista aleatoria puede haber pasado inadvertida a ese jugador.
+
+Un vecino que habla para cualquiera puede comentar lo que se ve desde la calle. Para una réplica personal hace falta saber qué ocurrió en esa partida o cuenta. Si falta el dato, permite que el personaje pregunte o cuente su propia versión.
+
+## Cuando cambie el juego
+
+1. **Antes de escribir**, busca el nombre del personaje, su mote, el objeto y el lugar en esta carpeta y en los diálogos. Revisa las bromas que ya tienen remate. Si vuelve alguien, recupera su voz, su aspecto y aquello que dejó pendiente.
+2. **Actualiza las fichas al cambiar el juego.** Conserva una ficha principal por personaje. Si una misión tiene mucho reparto propio, puede tener página como [la feria](feria.md). Añade aquí un enlace por el que se pueda encontrar. Corrige los datos sustituidos y conserva los antecedentes que sí ocurrieron en la ficción.
+3. **Registra los cruces.** Anota el guiño en la historia de origen y donde se oye, con el requisito para escucharlo. Si una idea se estrena, quítala de los borradores. Deja una pista para el siguiente episodio sin decidir su desenlace.
+4. **Antes de cerrar**, revisa todas las ramas de cada decisión y el caso de quien empieza de cero. Contrasta los títulos con [la ficha de misiones](../../missionHistory.js), los pagos con [el servidor](../../server/publicRewards.js) y las frases con el archivo que las muestra. Comprueba los enlaces y entrega guía y cambio juntos.
+
+### Plantilla para una ficha nueva
+
+| Personaje | Misión |
+|---|---|
+| Nombre en pantalla, apodos y primera aparición | Título, identificador, modos, inicio y plazo |
+| Aspecto, gesto característico y lugar habitual | Motivo del encargo, recorrido y momentos que hay que ver |
+| Qué quiere, qué oculta o ignora y a quién conoce | Quién participa, quién solo aparece mencionado y qué sabe cada cual |
+| Tono, muletillas y una réplica literal ya escrita | Vehículo, objetos, radio, escenas y conversaciones opcionales |
+| Qué cambia al reaparecer y qué queda pendiente | Ramas, coste, premio, estado guardado y condiciones para repetir |
+| Guiños usados, ideas sin estrenar y fuentes | Consecuencias, enlaces a personajes y fuentes del juego |

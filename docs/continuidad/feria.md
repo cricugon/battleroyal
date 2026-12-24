@@ -1,0 +1,59 @@
+# Que no pare la feria
+
+[Índice de continuidad](README.md) · [El jugador y el alguacil](personajes.md)
+
+**La urgencia de Fabio tiene dos motivos.** El pueblo espera flamenco y, como tarde mucho el grupo, le va a tocar cantar a él. El jugador usa esa posibilidad para intentar librarse del control. Al final se salvan las fiestas y quienes se apoderan de los micros son otros dos del Ayuntamiento.
+
+## Reparto y voz
+
+| Personaje | Cómo reconocerlo | Qué mueve al personaje y cómo habla |
+|---|---|---|
+| Fabio, alcalde | Mayor, calvo, con canas a los lados, gafas y chaleco oscuro con bolsillos. | Arranca con «¡Nene!» y da el encargo a toda prisa. Hasta en el apuro se acuerda de los altavoces. A la vuelta carga con uno, agradece la ayuda y lleva al jugador a ver el espectáculo de sus compañeros. |
+| Teniente de alcalde | Joven con barba oscura, jersey verde de pico sobre camisa, pantalón beige y correa de cuero. | Va arreglado y acaba desatado. En el escenario pide palmas tan fuertes que se oigan en la Venta. Su cargo es municipal. |
+| Rafa, guitarrista | Corpulento, gafas, pelo ondulado hasta la nuca, camisa roja de lunares y medallón. | Recibe al conductor con «¡Payico, mi payo!» y le dedica la primera canción. Es afectuoso y sabe reírse de sí mismo. Es él quien avisa de que ya se puede volver al pueblo en el desvío. |
+| Santi | Muy delgado, casi rapado, camisa clara. | Convierte la humareda en una «señal de socorro». Le da por contar cosas de su familia. Es el primero que pregunta dónde meterse cuando los ven los civiles. Canta y da palmas. |
+| Curro | Chándal violeta ancho, gafas de sol y barba larga de chivo. | Organiza la carga con frases cortas. Ve venir a los civiles. Tiene la réplica seca y, cuando Rafa propone repartir el gasto, él pone el «gracias». |
+| Guardia | El más bajo de los dos, fuerte, moreno de piel, pelo corto, bigote y barba recortada. Se lleva la derecha a la frente. | Da el alto y trata de usted al conductor. Al oír que puede cantar el alcalde, contesta «¿Y eso es una amenaza?». Si cobran, entrega el recibo. |
+| Guardia pelirrojo | Más alto, pelo rubio cobrizo y barba pelirroja. Se agarra la cabeza con las dos manos. | Cuenta a los pasajeros en voz alta. Pone las condiciones y, si rechazas el pago, señala por dónde volver. |
+
+En los subtítulos los agentes figuran como **Guardia** y **Guardia pelirrojo**. La misión no establece ningún parentesco ni vínculo con Javier, el de la mini. En la furgo del trío se lee **AIRE FLAMENCO**.
+
+## Recorrido y desenlaces
+
+1. **Casetas, bajo la cúpula junto a la piscina · 29 s.** Fabio sale al encuentro del jugador. Tras la charla aparece junto al ferial la pickup de caja abierta con el rótulo ROBLEDO. Suena *Como Antes* de Nani Cortés al subir por primera vez. La radio se oye al pasar y mantiene el punto de la canción si cambia el conductor.
+2. **Venta Bonanza · 31 s.** Se va por la N-322 hacia Albacete. La furgoneta echa humo. Rafa conserva la guitarra, Santi y Curro cargan dos altavoces y una maleta de mezclas. Los tres se sientan en la caja abierta. Ese detalle desencadena el control.
+3. **Regreso por la N-322.** Los chistes salen mientras conduces. A 255 m del control, Curro y Santi interrumpen la charla. En la explanada de la avenida del Ayuntamiento los espera la patrulla. Tras 32 s de escena, el jugador decide.
+   - **Pagar 10 monedas · 9 s.** Se descuentan en el momento. El guardia da el recibo y manda que Fabio no cante. Se puede ir directo a las casetas. Hace falta saldo, también en Individual con cuenta conectada.
+   - **Dar la vuelta · 10 s.** Es gratis y la única salida sin saldo. La pickup queda orientada hacia la Venta. El paso sigue cerrado hasta alcanzar el punto señalado a mitad de camino. Rafa pide volver. Al regresar se han ido los guardias. En esta rama nadie ha pagado.
+4. **De vuelta en las casetas · 59 s.** Al entregar se para el reloj y se retira la pickup jugable. Tras 7 s de descarga suena la toma de *Un ramito de violetas* durante 49,3 s. Fabio cuenta que el teniente y el alguacil ya van borrachos. El alguacil se pide el estribillo porque «el campo ya lo he regao». Rafa canta con micro de pie y guitarra. Curro, el teniente y el alguacil llevan los tres micros en la mano derecha. Santi marca el compás. Los cinco saludan. El gentío que baila, bebe y fuma solo aparece en esta escena.
+
+## Reglas que afectan a la historia
+
+- `fiesta` es repetible en Individual y Todos contra todos, con un encargo a la vez por sala. Hay 10 minutos desde el inicio, incluidas las charlas y la decisión, hasta la entrega.
+- Solo avanza el participante al volante. Si le quitan la pickup debe recuperarla. Aguanta los golpes, pero los disparos la dañan con normalidad. Si estalla, se recoge otra en el ferial y hay que ir de nuevo a la Venta.
+- Tras una baja, la pickup que siga en pie queda libre y sin músicos dos minutos en el servidor. El reintento conserva el reloj y cualquier pago confirmado.
+- En Todos contra todos se ganan 20 monedas al completar y hasta 80 XP la primera vez. En Individual no hay premio económico ni de experiencia.
+
+## Qué se cuenta por el pueblo
+
+- **Chistes ya usados en carretera.** La clase en la que Rafa aprende el fa, la niña que aplaude cuando calla Santi, la factura del convite, la tortilla en la funda, las gafas para soñar con la playa, las cuerdas de tender, el ramo y la florista, el piso del señor del sombrero, el radar confundido con la tele y el bis de arroz.
+- **Solo según la ruta.** En el desvío pueden salir el cajón para esconderse, la copia rosa del autógrafo o la boda de la hija del guardia. Tras pagar se bromea con compartir el gasto o enseñar el recibo a Fabio. Cada viaje elige unas pocas conversaciones. Que el jugador haya terminado la misión no indica cuáles oyó ni si pagó.
+- **Cruces ya escritos.** [Súper M](comercios.md) ofrece cinchas porque los altavoces no llevan cinturón y pregunta si las cuerdas son para la guitarra o para tender. El piso de cien monedas alude al [Inversor Misterioso](personajes.md#el-inversor-misterioso). Nadie confirma que Santi haya reservado una vivienda. El campo del alguacil enlaza con [La primera siega](misiones.md#la-primera-siega) sin exigir haberla jugado.
+- **Cabos sueltos.** No se ve quién arregla la furgo, dónde duerme el trío ni si Fabio llega a ver el recibo. Las historias de bodas son chascarrillos de viaje. No dan por cerrado ningún contrato para otra actuación.
+
+### Cómo escribir otra charla de carretera
+
+En [fiestaChat.js](../../fiestaChat.js), usa `tales` para cualquier vuelta con pasajeros, `detours` para el desvío y `paid` para la salida con recibo. Funcionan los diálogos de dos o tres turnos. Uno cuenta una anécdota, otro hace la pregunta que haría el jugador y el tercero le da la vuelta. A veces es el primero quien se deja en evidencia, como Rafa con la clase de guitarra.
+
+La charla empieza con la pickup en marcha si queda carretera para leer el remate. El aviso de los civiles tiene prioridad. Deja los datos necesarios para avanzar en la escena o en las instrucciones. Las expresiones «surmano», «mi payo» y «delante de Dios» ya están repartidas entre los músicos. Lo que los distingue es cómo responde cada uno al apuro.
+
+### Dos ideas sin estrenar
+
+- Una oferta del Tendero de Súper M. «¿Le llevas una fiambrera a Rafa? Que la funda de la guitarra no cierra hermética».
+- Si vuelve el trío, Fabio podría pedir una prueba de sonido y Curro contestar «Tú señala dónde va el enchufe, que la prueba ya la hago yo».
+
+## Dónde comprobar los detalles
+
+- [Diálogos, reloj y rutas](../../shared/fiesta.js) · [Charla aleatoria y ramas](../../fiestaChat.js) · [Guiños del tendero](../../storeDialogue.js)
+- [Reparto](../../fiestaActors.js) · [Vestuario](../../fiestaWardrobe.js) · [Vehículos y rótulos](../../fiestaVehicles.js) · [Planos y carga](../../fiestaScene.js) · [Gestos](../../fiestaMotion.js) · [Escenario](../../fiestaStage.js)
+- [Radio](../../sound.js) · [Actuación](../../fiestaAudio.js) · [Individual](../../solo/main.js) · [Turnos y reintentos](../../server/missions.js) · [Pagos y premios](../../server/publicRewards.js)

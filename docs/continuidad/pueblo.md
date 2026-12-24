@@ -1,0 +1,59 @@
+# El pueblo y sus chascarrillos
+
+[Índice](README.md) · [Personajes](personajes.md) · [Misiones](misiones.md) · [Comercios](comercios.md) · [Feria](feria.md)
+
+## Lo que se ve desde la calle
+
+Los números corresponden a los [destinos del mapa](../../world.js). La [guía de calles](../../MAPA.md) permite localizar los sitios antes de situar a un personaje en un plano.
+
+| Zona | Detalle que da juego | Hasta dónde llega la historia |
+|---|---|---|
+| Plaza Mayor (1) | El [reloj del Ayuntamiento](../../ayuntamiento.js) marca la hora de Madrid. Al banco se va a comer pipas y a «cascarla», según el Tendero. | El reloj sigue la hora real aunque cambie el tiempo simulado. No atribuyas un rumor a un vecino concreto solo por haber un banco. |
+| Plaza de toros (3) | Hay un ruedo en Robledo. | Los pases del Caballista son para **Albacete**. El lugar equivocado puede ser una confusión de un personaje, pero hay que saber cuál prometió. |
+| Piscina (4), campo (16), ferial (17) y charca (18) | Desde el parque se llega al campo. Las casetas están bajo la cúpula junto a la valla de la piscina. | El alguacil une la siega y el concierto. El público de fiesta aparece durante el final de la feria. Los [peatones habituales](../../shared/crowd.js) son figurantes anónimos. |
+| La Bolea y el camino alto | En una casa hay una [placa de «Nieta de Cinco Reales»](../../boleaCasas.js). El [cartel municipal](../../highway.js) prohíbe la venta ambulante «EXCEPTO VIERNES». | La placa no identifica por sí sola a una vecina del reparto. El cartel da pie a una conversación sin que exista un mercadillo jugable. |
+| Cruz del Calvario (19) y cuadras (21) | Camino de tierra entre tapias de piedra por encima de Travesía Zapateros. Comunica la Bolea con la parte alta de Mayor. Portón, nave verde y cuadras. | Aquí arriba se recoge la mini y se entrega el forraje. Los dos accesos explican por qué el encuentro con Javier cambia de sitio. |
+| Bar Nuevo y N-322 (8) | Frente al bar se carga la paja. El control de la feria se monta al volver por la carretera, a la altura de la avenida del Ayuntamiento (12). | La era de la paja, la de la mini y el control son tres paradas distintas. La patrulla pertenece al encargo de Fabio. |
+| Mayor, Correos y Cubillico | La casa del mural tiene un patio cuidado y la obra de al lado sigue abierta por dentro. Desde la azotea se ve el pueblo. | El césped artificial del patio y las calvas del campo son un contraste visible. No consta que el alguacil trabaje para el Inversor. |
+| Súper M (22) y Estanco (23) | Huertas 16 y Mayor 9. Dos mostradores, dos maneras de contar la misma noticia. | El Tendero la convierte en oferta. El Estanquero te mira por encima del cristal y te da un aviso práctico. [Sus frases se eligen por separado](comercios.md). |
+| Venta Bonanza (24), CANOIL (25) e ITV Robledo (26) | El hostal, los surtidores y las dos líneas de inspección están a algo más de un kilómetro por la N-322 hacia Albacete. | En Todos contra todos se llega por el corredor de la carretera. Queda fuera del duelo. Que la ITV esté cerca de la furgoneta averiada no significa que la hayan inspeccionado. |
+
+En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que cambia de sitio cuando la recogen o pasa una hora. Nadie se ha atribuido esconderla. El banco, una tapia o un tejado sirven para ambientar una búsqueda sin prometer que el premio esté siempre ahí.
+
+## Objetos que conectan escenas
+
+| Pista | Dónde empieza | Dónde ha vuelto a salir | Pregunta aún abierta |
+|---|---|---|---|
+| Las calvas | Barrido del campo antes de arrancar la máquina | Abono de Súper M y el alguacil presumiendo de riego en el escenario | ¿Quién se atreve a enseñarle el campo al encargado antes de la próxima siega? |
+| La mini prestada | El favor de Joaquín según el Caballista | La llamada de Javier y un candado ofrecido por el Tendero | ¿Quién preguntó por la máquina en la tienda? |
+| Los pases | La pausa en la puerta de las cuadras | El Tendero dice que el Caballista le paga la cuerda en pases | ¿Alguien ha llegado a tener uno en la mano? |
+| Las cien monedas | El piso «ideal» que ofrece el Inversor | El metro del Tendero y la conversación de Santi y Curro sobre dónde dormir | ¿Cuándo piensa llamar a quienes reservaron? |
+| Las cuerdas | Súper M pregunta si son de guitarra o de tender | Curro dice que con las seis que compró ha tendido dos lavadoras | ¿Qué lleva Rafa de repuesto en la funda, aparte de la tortilla del chiste? |
+| Los altavoces | Fabio se acuerda de ellos incluso con el pueblo esperando | Se cargan a la vista. El Tendero ofrece cinchas porque no llevan cinturón. | ¿Quién tendrá que devolver el equipo después del concierto? |
+| El recibo | El guardia lo da si el conductor paga | Rafa propone enseñárselo a Fabio. Curro se ofrece a poner el «gracias». | ¿Llegó a verlo el alcalde? Solo procede preguntárselo al conductor de esa rama. |
+
+El orden de la tabla es temático. Los chistes de [la pickup](../../fiestaChat.js) y de [las tiendas](../../storeDialogue.js) rotan. El jugador puede descubrir cualquiera de las dos mitades de una broma primero.
+
+## Qué se oye al pasar
+
+Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. La primera subida arranca la pista. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
+
+La toma de *Un ramito de violetas* pertenece al [escenario del ferial](../../fiestaAudio.js). La llamada de Javier tiene tonos de móvil y los tiros suenan. Las voces del guion se leen en pantalla.
+
+## Taller de réplicas
+
+Una manera de sacar un chascarrillo es cambiar de testigo. El alguacil ve un problema de mantenimiento, el Tendero ve algo que vender y el jugador ve otro recado. Basta una pista reconocible y una frase corta. Si la imagen ya cuenta el chiste, deja un silencio.
+
+### Ideas sin estrenar
+
+Estas líneas son borradores. No se han añadido al juego ni establecen encuentros nuevos.
+
+| Quién podría decirlo | Cuándo encajaría | Posible frase |
+|---|---|---|
+| Alguacil | Si algún día ve el patio de Mayor 31 | «Ahí también me crecía a mí el césped. Con una factura y dos tíos desenrollándolo». |
+| Caballista | Al pedir otro favor, sin suponer que el jugador ya le ayudó | «Nene, esta vez te doy el teléfono del dueño antes de que arranques». |
+| Tú | Solo si el Inversor llama a una cuenta con reserva confirmada | «¿Subo a por las llaves o me llevo otra vez las vistas?». |
+| Estanquero | Si se habla del cartel de la Bolea | «El viernes se puede vender en la calle. A ver si saco dos cajas y podemos pasar los dos». |
+| Curro | En una futura conversación junto a la ITV | «A la furgo le han mirado los humos. Ahora quieren ver de dónde salen las palmas». |
+
+Para estrenar una de estas ideas, comprueba el lugar, el interlocutor y la condición, escribe la versión definitiva en la escena y mueve su referencia a las fichas afectadas. Así se sabe dónde se usó el remate.

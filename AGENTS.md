@@ -4,6 +4,14 @@ Aplica cada cambio a Individual, Todos contra todos y Duelo por equipos siempre 
 
 Al terminar cada cambio, haz commit de los archivos correspondientes, sube el commit al repositorio Git remoto y comprueba que la rama remota se haya actualizado.
 
+# Continuidad narrativa
+
+- Antes de crear o modificar una misión, un personaje, una escena o un diálogo, lee el [índice de continuidad](docs/continuidad/README.md) y las fichas relacionadas. Comprueba quién conoce a quién, qué ha visto cada uno y qué puede haber elegido el jugador.
+- En el mismo cambio, actualiza el índice y las fichas afectadas de `docs/continuidad/`. Incluye a los personajes nuevos aunque solo aparezcan por teléfono o de oídas. Anota carácter, aspecto, forma de hablar, relaciones, lugares, historia, variantes, consecuencias y cabos sueltos. Enlaza las fuentes del juego. Si un personaje vuelve, amplía su ficha y enlaza las apariciones en ambas direcciones.
+- Distingue lo que ocurre de lo que cuenta un vecino, lo que depende de cada partida y lo que solo es una idea. Si se corrige un dato, actualiza también las referencias antiguas. Si se usa un borrador, pásalo a los guiños estrenados e indica dónde aparece. No guardes fotos, datos privados ni rutas personales en la guía.
+- Al añadir una misión o personaje, busca un guiño que encaje en las tiendas, las charlas de viaje u otra escena. Comprueba que se entiende aunque se juegue en otro orden y evita desvelar finales. Si depende de una decisión, comprueba el estado real de ese jugador antes de mostrarlo.
+- Antes del commit, contrasta los nombres, las ramas y las consecuencias con el juego, comprueba los enlaces y añade los Markdown actualizados al mismo commit que el cambio narrativo.
+
 # Misiones
 
 - Salvo indicación contraria, añade cada misión a Individual y Todos contra todos. El jugador puede repetirla tantas veces como quiera.

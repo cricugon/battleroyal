@@ -1,0 +1,77 @@
+# Personajes del pueblo
+
+[Índice](README.md) · [Misiones](misiones.md) · [Comerciantes](comercios.md) · [Reparto de la feria](feria.md#reparto-y-voz)
+
+## Tú
+
+El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. El alguacil lo presenta como el nuevo que tiene que aprender. El Inversor lo trata de chaval joven y asegura que ya lo ha visto entrar y salir de su patio. Son las impresiones de esos vecinos. Quedan libres su profesión, familia, procedencia y el motivo de sus visitas.
+
+**Voz.** Habla poco. Suele darse cuenta de la trampa un momento antes que el jugador o un momento después de que ya no tenga arreglo. En la mini piensa «No sé yo si esta mini se la prestaban...». Cuando llama Javier le basta un «¿Sí?». Después de los disparos, «Me cago en el caballista». En el control intenta defenderse con «Son órdenes del alcalde. Si no llegamos, canta él».
+
+**Un silencio que cuenta.** Cuando el Caballista da por bueno pagar con una promesa, el jugador se queda allí. La cámara espera. Es el Caballista quien acaba preguntando por el dinero. Conviene conservar ese margen para que el jugador saque sus propias conclusiones.
+
+Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadras](../../forageScene.js), [el control](../../shared/fiesta.js) y [el patio](../../shared/housing.js).
+
+## El alguacil
+
+**Aparece en [La primera siega](misiones.md#la-primera-siega) y [Que no pare la feria](feria.md).** Es el mismo encargado de mantenimiento en ambos sitios. Frente despejada, coronilla clareada, pelo corto entrecano en los lados, entrecejo marcado. Camiseta marrón con una encina y los rótulos «ROBLEDO» y «MANTENIMIENTO».
+
+Se toma el campo como algo suyo. Le importa que quede claro quién sabe hacerlo bien y quién se ha empeñado en meter allí al nuevo. Saluda con «Yee», presume del resultado, señala lo que hay que hacer y despacha al aprendiz con «Ahí tienes la cortacésped. Apáñate». Hasta su felicitación tiene segunda parte. Primero concede «No está mal», luego encuentra motivo para mandarte a otro oficio.
+
+**Por encargo de Fabio** enseña al nuevo, aunque protesta. **Con el teniente de alcalde** comparte escenario y la alegría de las fiestas. Allí presume exactamente igual que al pie de la portería. «¡Yo el estribillo, que el campo ya lo he regao!» es su forma de reclamar el micro. En [Súper M](comercios.md) el Tendero ya ofrece abono de broma para el campo.
+
+**Para que se le reconozca**, deja que presente orgulloso algo que el plano permite poner en duda. Que sea él quien se tome en serio la tarea. Las calvas visibles son del césped. El chiste funciona sin que nadie tenga que señalarle la cabeza.
+
+Fuentes en [las frases del campo](../../missionView.js), [el barrido](../../mowingScene.js), [la camiseta](../../online/avatarOutfit.js), [el pelo](../../online/avatarHair.js) y [el reencuentro en el escenario](../../fiestaStage.js).
+
+## El Caballista
+
+**Da el encargo de [Cuatro alpacas](misiones.md#cuatro-alpacas).** Joven, de cara llena, patillas oscuras y barba de tres días. Gorra de cuadros con visera, camisa clara de cuadros azules con una raya tostada, cinturón marrón y pantalón oscuro. Sale en la puerta de las cuadras del camino alto.
+
+Tiene que irse a Sevilla y los caballos están sin forraje. Dice «Nene» con tanta confianza que el favor parece apalabrado. Va señalando los sitios mientras da por hecho que hay una mini disponible, paja de sobra y un voluntario. Su don es que todo parezca facilísimo cuando le toca hacerlo a otro.
+
+**Al pagar**, primero ofrece futuros pases para el callejón de los toros de Albacete. Ya hace gesto de despedirse, ve que no te mueves, duda y se busca el bolsillo. «¿Qué quieres, dinero? Tira, anda, y toma, que no quiero jurar por cuatro alpacas». Deja abierta la promesa de los pases. El Tendero ya bromea con aceptarlos por una cuerda.
+
+**Pendiente.** Se conoce el destino que anuncia. No se cuenta para qué va a Sevilla, si llega a ir o cómo consigue los pases. La llamada de Javier la recibe el jugador. El Caballista no está presente para oírla.
+
+Fuentes en [el diálogo y la espera](../../forageScene.js), [el vestuario y la barba](../../online/avatarOutfit.js), [la gorra](../../online/avatarHair.js) y [las ofertas de la tienda](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
+
+## Joaquín
+
+Es el amigo al que invoca el Caballista. Todo lo que sabemos procede de «mi amigo Joaquín tiene una mini que me presta». En [Cuatro alpacas](misiones.md#cuatro-alpacas) se encuentra la máquina en el Calvario. Joaquín carece por ahora de aparición física, voz propia o versión del trato.
+
+**Si algún día aparece**, será la primera ocasión de que lo cuente él. Queda por saber si conocía el encargo, si dio permiso y qué relación tiene con Javier. No le atribuyas la llamada ni la emboscada.
+
+Fuente en [la introducción de las cuadras](../../forageScene.js).
+
+## Javier
+
+**Llama y sale al paso en [Cuatro alpacas](misiones.md#cuatro-alpacas).** Ronda los treinta, de estatura más bien baja, algo de barriga, piel tostada, pelo oscuro un poco de punta y barba corta. Lleva la recortada. Por el Calvario asoma de lado en la esquina. Por Bolea se agacha detrás de la piedra.
+
+Empieza como si preguntase de buena fe. «¿Va bien la mini, artista?» Aún no le has contestado y ya te ha amenazado. En la vuelta cambia el teléfono por un grito y tres tiros. En cuanto dispara busca dónde esconderse. No se queda esperando un duelo ni puede ser atropellado.
+
+**Lo que sigue sin saberse** es cómo ha conseguido el número, quién le ha contado lo de la mini, si es suya y qué le habían prometido. Su enfado es evidente. La propiedad y el permiso siguen en el aire. El guardia del control de la N-322 es otro papel y en pantalla se llama **Guardia**.
+
+Fuentes en [la llamada y la réplica](../../forageCall.js), [el personaje](../../javier.js) y [los dos escondites](../../shared/forageAmbushSites.js).
+
+## El Inversor Misterioso
+
+**Espera en el patio de [Tu primera ¿vivienda?](misiones.md#tu-primera-vivienda).** Unos ochenta años, delgado, de estatura normal. Pelo largo blanco, bigote blanco en herradura, sombrero de vaquero, gafas oscuras, chaleco ribeteado, camisa de lino, pañuelo y hebilla de latón. Resulta más fácil reconocerlo que averiguar su nombre.
+
+Abre con «Tranquilo, llevo tiempo observándote». Convierte el salto de la valla en un cumplido al jugador. Distingue al posible comprador de los «vándalos» y le hace subir las escaleras antes de mencionar el precio. Su casa siempre es la mejor. La que intenta colocar va en segundo lugar. Nunca se ofrece a subir él.
+
+**Voz.** Habla despacio y por extenso. Alterna halago, exclusividad y prisa por la supuesta demanda. El piso que le toque al jugador siempre será «el ideal para ti». Si acepta, lo llama valiente y promete avisar. Si rechaza, combina «no van a tardar en comprármelos» con «aquí sigo si te interesa».
+
+**Lo que promete y lo que cumple.** Se guarda el ático y ofrece una reserva. La obra sigue pendiente. Nadie ha enseñado llaves, fecha de entrega ni prueba de que exista esa cola de compradores. Tampoco se ha establecido que sea una estafa. En la pickup, Santi menciona a un señor con sombrero y Curro pregunta por las cien monedas. Es un guiño que no prueba que Santi haya pagado.
+
+Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje y sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js) y [la charla del trío](../../fiestaChat.js).
+
+## Echato
+
+**Rival de Todos contra todos.** Un solo Echato por sala. Hombre mayor, barrigudo y calvo, con unos mechones blancos. Camisa de cuadros rojiza, rota y abierta, pantalón de campo con remiendos y fusil de asalto. El hexágono violeta del radar lo delata.
+
+Se le conoce por lo que hace y por lo que cuentan de él. Patrulla, investiga ruidos, asoma por las esquinas, se cubre detrás de los coches y corta el fuego si cruza un peatón. Detecta a un máximo de 30 metros. Si mata al jugador le da 30 segundos de tregua desde que reaparece. Cuando cae él, da una moneda y vuelve por otro punto. Tiene sentido bromear con volver a encontrárselo.
+
+**Su leyenda.** El Tendero ofrece ajos por si te sale de noche y te avisa al despedirse de que puede estar a la vuelta de la esquina. Los ajos son una ocurrencia del Tendero. Echato no tiene aún frases propias, poderes, familia, domicilio ni oficio confirmados.
+
+Fuentes en [su conducta](../../server/echato.js), [el servidor](../../server/match.js), [la ropa](../../online/echatoOutfit.js) y [las pullas sobre él](../../storeDialogue.js).

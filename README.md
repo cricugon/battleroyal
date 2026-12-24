@@ -1,5 +1,7 @@
 # Robledo Royale
 
+Para escribir nuevas historias, consulta la [guía de continuidad de Robledo](docs/continuidad/README.md). Reúne las voces de los personajes, los encargos, las decisiones del jugador y los chascarrillos que ya circulan por el pueblo. Contiene desenlaces.
+
 ## Desplegar en Render + MongoDB Atlas
 
 El proyecto incluye `render.yaml` para ejecutar el servidor Node en Render y desplegar automáticamente los cambios de GitHub. Sigue la [guía de despliegue](DEPLOY_RENDER.md) para conectar el repositorio y configurar MongoDB Atlas.
@@ -272,6 +274,8 @@ Habla con **Fabio** bajo la cúpula de las casetas del recinto ferial, junto a l
    - **Dar la vuelta** es gratis. La pickup queda orientada hacia la Venta Bonanza. El control te cierra el paso hasta que llegues al punto marcado a mitad de camino y Rafa te avise de que la patrulla se ha ido.
    - **Pagar 10 monedas** te permite seguir directamente. Requiere una cuenta con saldo suficiente. Se descuentan en el momento, también en Individual. El recibo sigue valiendo si tienes que reiniciar el recorrido dentro del mismo intento.
 3. Lleva la pickup al círculo junto a las casetas. En **Todos contra todos** recibes **20 monedas** por entrega y **80 XP** la primera vez. En Individual solo se registra el tiempo.
+
+Al subir por primera vez a la pickup suena **Como Antes** de Nani Cortés. La canción se repite en bucle y los jugadores cercanos la oyen al pasar. Si cambia el conductor, la radio continúa por donde iba.
 
 Tras la descarga suena la grabación de **Un ramito de violetas** en el ferial. La escena completa dura **59 segundos**. Puedes ajustar el volumen en **Radio** o pulsar **Saltar** en cualquier momento sin perder la recompensa ni cambiar tu tiempo.
 
