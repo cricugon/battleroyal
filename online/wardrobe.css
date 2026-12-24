@@ -226,6 +226,7 @@
 .skinCaption strong{font:italic clamp(34px,5vw,52px)/1 Heavy;text-transform:uppercase}
 .skinState{gap:6px;color:#e3edf6;font-size:15px}
 .skinState svg{width:17px}
+.skinMods{color:#9fefc5;font:clamp(13px,1.3vw,16px)/1.1 Cond;text-align:center}
 .skinWear{
  min-height:38px;padding:4px 18px;font:17px Cond;text-transform:uppercase;
  background:var(--accent);color:#101a23;border-radius:6px;letter-spacing:.04em

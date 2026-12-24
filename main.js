@@ -37,6 +37,10 @@ import {ITEMS,REACH,distance,EYE_HEIGHT,pickupPlan,bestArmor} from './shared/cat
 import {decodeAvatar} from './shared/avatar.js'
 import {createMissionView} from './missionView.js'
 import {createHousingView} from './housingView.js'
+import {updateSuperM} from './superM.js'
+import {insideStore} from './shared/superM.js'
+import {gunSpec} from './shared/store.js'
+import {createStoreView} from './storeView.js'
 
 const touch=touchDevice(),canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
@@ -47,7 +51,7 @@ export async function game(socket,duel,accountId){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
- let vehicles,driving,audible,job
+ let vehicles,driving,audible,job,store
  const fleet=onlineCars(),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -59,7 +63,7 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active(),car=me.vehicle
+  const move=active(),car=me.vehicle,armed=move&&!insideStore(p)
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -67,7 +71,7 @@ export async function game(socket,duel,accountId){
   return {right:move?clamp(jx+x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),-1,1):0,
    forward:move?clamp(-jy+y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown'),-1,1):0,
    yaw:p.vault?.yaw??p.yaw,pitch:p.pitch,run:move&&!lowered(p)&&(pressed('ShiftLeft','ShiftRight')===1||jy<-.92||controls.down('run')),
-   aim:move&&(ads||controls.down('aim'))&&ITEMS[me.weapon]?.type==='weapon',firing:move&&(trigger||padTrigger),
+   aim:armed&&(ads||controls.down('aim'))&&ITEMS[me.weapon]?.type==='weapon',firing:armed&&(trigger||padTrigger),
    ...(car&&{brake:!move||keys.has('Space')||dash.braking||controls.down('brake')})}
  }
  function send(reliable=false){
@@ -168,7 +172,7 @@ export async function game(socket,duel,accountId){
   else if(wasPlaying)play()
   else show('initial')
  }
- const zoom=()=>1+aim*((ITEMS[me.weapon]?.zoom||1)-1)
+ const zoom=()=>1+aim*((gunSpec(me.weapon,me.storeUpgrades)?.zoom||1)-1)
  function turn(yaw,pitch){
   p.yaw=(p.yaw+yaw)%(2*Math.PI);p.pitch=clamp(p.pitch+pitch,-1.45,1.45)
  }
@@ -178,7 +182,7 @@ export async function game(socket,duel,accountId){
   turn(-dx*v,-dy*v)
  }
  function shoot(gamepad=false){
-  if(!active()||me.crossing||me.vehicle)return
+  if(!active()||me.crossing||me.vehicle||insideStore(p))return
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
   if(gamepad)padTrigger=true
@@ -252,6 +256,7 @@ export async function game(socket,duel,accountId){
  if(touch)by('call').textContent='Toca para jugar'
  document.addEventListener('contextmenu',e=>e.preventDefault())
  function leaveView(){
+  if(mode==='store'){store.finish(null,false);show('pausemenu');return}
   if(mode==='play')show('pausemenu')
   else if(mode==='initial'){
    cut.reset()
@@ -265,7 +270,7 @@ export async function game(socket,duel,accountId){
  })
  socket.on('connect',()=>{if(document.hidden)socket.emit('background',true)})
  document.addEventListener('keydown',e=>{
-  if(!connected||e.altKey||e.ctrlKey||e.metaKey)return
+  if(!connected||mode==='store'||e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
   if(mode==='scores'){
    if(k==='Tab'||k==='KeyP'){
@@ -298,7 +303,7 @@ export async function game(socket,duel,accountId){
   if(k==='KeyF'){full();return}
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
-  if(k==='KeyE'&&job?.act())return
+  if(k==='KeyE'&&(store.act()||job?.act()))return
   if(k==='KeyC')return toggleCar()
   if(k==='KeyR'&&me.vehicle)return dash.recover()
   keys.add(k)
@@ -353,7 +358,7 @@ export async function game(socket,duel,accountId){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if((action==='car'||action==='pickup')&&job?.act())return
+   if((action==='car'||action==='pickup')&&(store.act()||job?.act()))return
    if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
    if(me.vehicle||me.crossing)return send()
@@ -425,7 +430,7 @@ export async function game(socket,duel,accountId){
  by('jump').onclick=jump
  by('swap').onclick=()=>cycleWeapon(1)
  function closest(){
-  if(me.vehicle)return null
+  if(me.vehicle||insideStore(me))return null
   let best=null,score=Infinity
   for(const l of loot){
    // Coin drops are collected by walking over them. Keep E and the
@@ -483,6 +488,7 @@ export async function game(socket,duel,accountId){
  function update(data){
   const old=me
   me=data.me;support=data.support
+  p.team=me.team
   p.housingReserved=!!me.housingReserved
   p.housingBusy=!!me.housingBusy
   p.wallet=me.wallet
@@ -569,6 +575,7 @@ export async function game(socket,duel,accountId){
  }
  function lost(reason,fatal=false){
   if(leaving||finished)return
+  store?.finish(null,false)
   if(fatal)for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
   stopReplay(false)
   duel?.hide()
@@ -822,17 +829,22 @@ export async function game(socket,duel,accountId){
   return true
  }
  function render(dt,force=false){
+  const safe=store.paint(p,active()&&!me.crossing,!!me.storeBusy)
+  updateSuperM(dt,p,players,!!duel,!!me.storeBusy)
+  if(safe){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy)
   traffic?.update(dt,p);entities.update(dt,p,!!shot);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot)
   dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
-  const scoped=aim>.79&&['sniper','marksman'].includes(me.weapon)
+  const upgraded=me.storeUpgrades?.includes(me.weapon+'-scope')
+  const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
+  by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/ITEMS[p.weapon].reload):0
-  const hidden=scoped||me.dead||!!driving
+  const hidden=safe||scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
@@ -891,6 +903,12 @@ export async function game(socket,duel,accountId){
   setupSound(by('soundSettings'))
   entities=createEntities(core.scene,core.soft)
   ui=attachHUD(p,fleet.cars);status=createStatus()
+  store=createStoreView({duel:!!duel,label:controls.label,message,
+   enter:()=>show('store'),resume:dismiss,
+   exchange:order=>socket.timeout(20000).emitWithAck('store',order?'trade':'open',order??null),
+   release:()=>{if(socket.connected)socket.emit('store','close')}
+  })
+  socket.on('storeClosed',notice=>store.finish(notice))
   if(!duel)job=createMissionView(core.scene,type=>{
    dispatch({type})
    if(type==='housingPay'||type==='housingReject')pointer.start(!controls.clicking&&!touch)

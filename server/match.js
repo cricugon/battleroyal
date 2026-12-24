@@ -20,6 +20,8 @@ import {HousingMission} from './housingMission.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
+import {insideStore,storePoint} from '../shared/superM.js'
+import {gunSpec} from '../shared/store.js'
 
 const round=n=>Math.round(n*100)/100
 const abandonedCarMs=120000
@@ -218,7 +220,7 @@ export class Match{
  }
  startLife(p,start){
   resetStance(p)
-  Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,fallHit:null,shieldUntil:this.now+SHIELD,respawnAt:0,life:p.life+1,
+  Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,fallHit:null,shieldUntil:this.now+SHIELD,immunityUntil:0,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,
    bag:{},weapons:[null,null],gunSlot:0,leftPunch:false,recoil:null,reloadAt:0,nextShot:0,lastUse:0,lastInput:this.now,by:null,byTeam:null,wreck:null})
  }
@@ -237,6 +239,7 @@ export class Match{
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
    prev.level=user.level??1
+   if(!prev.trading)prev.storeUpgrades=user.storeUpgrades??[]
    if(user.housingReservation)prev.housingReserved=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
@@ -257,7 +260,7 @@ export class Match{
    return prev
   }
   const p={id:user.id,name:user.name,level:user.level??1,kills:0,deaths:0,life:0,connected:true,
-   device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
+   device,joinedAt:this.now,storeUpgrades:user.storeUpgrades??[],memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
   this.setAvatar(p,user.avatar,user.equippedSkins)
   if(!team&&user.housingReservation)p.housingReserved=true
   if(team){
@@ -269,6 +272,7 @@ export class Match{
   return p
  }
  disconnect(p){
+  this.counter?.close(p)
   if(p.connected&&this.players.has(p.id))this.rosterVersion++
   this.missionFor(p)?.release(p)
   delete p.retryMission
@@ -278,20 +282,22 @@ export class Match{
  }
  leave(p,voluntary=false){
   if(!this.players.has(p.id))return
+  this.counter?.close(p)
   this.missionFor(p)?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
   this.history?.leave(p,this.now)
   if(voluntary&&!p.team&&p.dead){p.quit=true;return}
   if(p.connected)this.rosterVersion++
-  if(!p.dead)this.spill(p)
+  if(p.trading)p.spillAfterTrade=true
+  else if(!p.dead)this.spill(p)
   if(this.coins?.drop(p,false))this.version++
   this.players.delete(p.id)
   if(p.team)this.refreshCoins()
   this.emit('feed',{text:p.name+' ha salido'})
  }
  input(p,v){
-  if(!p.connected||p.dead||p.vault||p.cinematic||p.housing?.phase==='choice'||!v||typeof v!=='object')return
+  if(!p.connected||p.dead||p.vault||p.cinematic||p.trading||p.housing?.phase==='choice'||!v||typeof v!=='object')return
   const {yaw,pitch,right,forward}=v
   if(![yaw,pitch,right,forward].every(Number.isFinite))return
   if(p.vehicle){
@@ -301,6 +307,7 @@ export class Match{
   }
   p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
   p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
+  if(insideStore(p))p.input.aim=p.input.firing=false
   p.lastInput=this.now
  }
  notice(p,text){this.tell(p.id,'notice',text)}
@@ -316,6 +323,7 @@ export class Match{
  harmCar(car,amount,attacker=null){
   if(car.destroyed)return false
   const driver=this.players.get(car.driver)
+  if(driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
   // otros jugadores. Los accidentes propios siguen siendo mortales.
   if(driver&&attacker&&(driver.team&&driver.team===attacker.team||this.now<driver.shieldUntil))return false
@@ -396,7 +404,7 @@ export class Match{
   if(gun){
    // El lugar de la recogida ya es alcanzable, incluso en puentes y tejados.
    if(replaced)this.addLoot(l,replaced.id,1,replaced.mag)
-   p.weapons[slot]={id:l.item,mag:l.mag}
+   p.weapons[slot]={id:l.item,mag:Math.min(l.mag,gunSpec(l.item,p.storeUpgrades).mag??0)}
    this.equip(p,slot)
   }else p.bag[l.item]=(p.bag[l.item]||0)+amount
   this.activity?.gear(p)
@@ -422,6 +430,7 @@ export class Match{
     if(next<0)p.holstered=false
    }
   }else if(typeof v.item==='string'&&Object.hasOwn(p.bag,v.item)){
+   if(ITEMS[v.item].type==='special')return
    const n=Math.min(ITEMS[v.item].pack||1,p.bag[v.item])
    this.addLoot(spot(p),v.item,n);this.consume(p,v.item,n)
   }
@@ -429,7 +438,13 @@ export class Match{
  use(p,id){
   if(typeof id!=='string'||!Object.hasOwn(p.bag,id)||this.now<p.lastUse+500)return
   const item=ITEMS[id]
-  if(item.type==='heal'){
+  if(id==='immunity'){
+   if(this.now<p.shieldUntil)return this.notice(p,'Ya tienes protección activa')
+   p.shieldUntil=p.immunityUntil=this.now+5000
+  }else if(id==='recovery'){
+   if(p.hp===100&&p.armor>=ITEMS.plate.value)return this.notice(p,'Salud y blindaje completos')
+   p.hp=100;p.armor=ITEMS.plate.value;p.plate=true
+  }else if(item.type==='heal'){
    if(p.hp===100)return this.notice(p,'Salud completa')
    p.hp=Math.min(100,p.hp+item.value)
   }else if(item.type==='armor'){
@@ -438,10 +453,12 @@ export class Match{
   }else return
   this.consume(p,id,1);p.lastUse=this.now
   this.activity?.engage(p)
+  if(item.type==='special')return this.notice(p,id==='immunity'?'Inmunidad · 5 s':'Salud y blindaje al máximo')
   this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
  }
  action(p,v){
-  if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault)return
+  if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
+  if(insideStore(p)&&['enter','fire','pickup','drop'].includes(v.type))return
   if(p.cinematic){
    if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
@@ -500,8 +517,8 @@ export class Match{
     break
    }
    case 'reload':{
-    const w=p.weapons[p.slot],a=ITEMS[w?.id]
-    if(!a?.ammo||p.holstered||w.mag===a.mag||p.reloadAt)return
+    const w=p.weapons[p.slot],a=gunSpec(w?.id,p.storeUpgrades)
+    if(!a?.ammo||p.holstered||w.mag>=a.mag||p.reloadAt)return
     if(p.bot)p.bag[a.ammo]=a.mag
     if(!p.bag[a.ammo])return this.notice(p,'Sin munición de reserva')
     p.reloadAt=this.now+a.reload;break
@@ -515,9 +532,12 @@ export class Match{
  }
  spill(p){
   let angle=p.yaw
-  const next=()=>p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(p,.84,angle+=2.4)
+  // En la tienda no se puede recoger. Si abandonan la partida dentro,
+  // dejar las pertenencias en la acera, a un lado de la puerta.
+  const origin=insideStore(p)?storePoint(1.45,1.8):p
+  const next=()=>p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(origin,.84,angle+=2.4)
   for(const w of p.weapons)if(w)this.addLoot(next(),w.id,1,w.mag)
-  for(const [id,n] of Object.entries(p.bag))this.addLoot(next(),id,n)
+  for(const [id,n] of Object.entries(p.bag))if(ITEMS[id].type!=='special')this.addLoot(next(),id,n)
   const protection=reinforced(p)?'plate':'vest'
   if(p.armor===ITEMS[protection].value)this.addLoot(next(),protection)
   p.armor=0;p.plate=false;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
@@ -535,7 +555,7 @@ export class Match{
  }
  damage(p,attacker,gun,life=attacker.life,impact){
   if(p.team&&(attacker.team===p.team||!p.connected))return false
-  if(p.dead||p.cinematic||this.now<p.shieldUntil)return false
+  if(p.dead||p.cinematic||this.now<p.shieldUntil||insideStore(p)||insideStore(attacker))return false
   let damage,absorbed=0
   const plate=reinforced(p)
   if(gun==='knife')damage=p.hp
@@ -558,7 +578,7 @@ export class Match{
   return this.eliminate(p,attacker,gun,life,impact?.fallHit)
  }
  eliminate(p,attacker,gun,life,fallHit){
-  if(p.dead||p.cinematic)return false
+  if(p.dead||p.cinematic||insideStore(p)||p.immunityUntil>this.now)return false
   p.hp=0
   if(p.vehicle)this.park(p,true)
   this.missionFor(p)?.release(p,true)
@@ -584,10 +604,10 @@ export class Match{
   return true
  }
  melee(p){
-  if(p.dead||p.cinematic||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now)return
+  if(p.dead||p.cinematic||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||insideStore(p))return
   const id=p.holstered||!weapon(p)?'fists':'knife'
   const spec=ITEMS[id]
-  p.shieldUntil=0
+  if(!(p.immunityUntil>this.now))p.shieldUntil=0
   p.nextShot=this.now+spec.interval
   p.recoil=null
   const left=id==='fists'&&(p.leftPunch=!p.leftPunch)
@@ -612,12 +632,13 @@ export class Match{
    ...(p.posture&&{posture:p.posture}),...(hit&&{zone:'torso'})})
  }
  fire(p,held=false){
-  if(p.cinematic)return
+  if(p.cinematic||insideStore(p))return
   const w=p.weapons[p.slot]
   if(!p.bot&&(!w||p.holstered||w.id==='knife'))return this.melee(p)
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
   const g=ITEMS[w.id]
-  p.shieldUntil=0;p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
+  if(!(p.immunityUntil>this.now))p.shieldUntil=0
+  p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
   const {yaw,pitch}=shotAim(p,w.id,this.now,p.input.aim)
   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.players.values()].filter(a=>a!==p&&!a.cinematic&&(!p.team||a.team!==p.team&&a.connected))
@@ -652,7 +673,7 @@ export class Match{
     kill||=occupied&&q.destroyed
    }else if(q===this.echato||this.players.get(q.id)===q){
     if(!this.damage(q,p,w.id,p.life,impact)){
-     if(!p.bot)this.notice(p,'Protección de reaparición')
+     if(!p.bot)this.notice(p,insideStore(q)?'Zona segura':q.immunityUntil>this.now?'Inmunidad':'Protección de reaparición')
      continue
     }
     kill||=q.dead
@@ -691,7 +712,7 @@ export class Match{
     }
     continue
    }
-   if(p.cinematic)continue
+   if(p.cinematic||p.trading)continue
    if(p.bot){
     if(!active.length)continue
     this.echatoAI.step(dt)
@@ -716,7 +737,7 @@ export class Match{
    if(p.reloadAt&&now>=p.reloadAt){
     const w=p.weapons[p.slot]
     if(w){
-     const g=ITEMS[w.id],n=Math.min(p.bag[g.ammo]||0,g.mag-w.mag)
+     const g=gunSpec(w.id,p.storeUpgrades),n=Math.max(0,Math.min(p.bag[g.ammo]||0,g.mag-w.mag))
      if(n){w.mag+=n;this.consume(p,g.ammo,n);this.activity?.gear(p)}
     }
     p.reloadAt=0
@@ -724,6 +745,7 @@ export class Match{
    if(p.input.firing&&(p.holstered||!weapon(p)||weapon(p)==='knife'||ITEMS[weapon(p)]?.auto))this.fire(p,true)
    if(p.connected&&!p.bot)active.push(p)
   }
+  this.counter?.step()
   this.mowing.step(dt)
   this.forage.step(dt)
   this.housing.step()
@@ -743,7 +765,7 @@ export class Match{
  }
  publicState(p,includeAvatar=false){
   const pose=vaultPose(p)
-  const gun=p.holstered||p.vehicle||p.cinematic?null:weapon(p),skin=gun&&p.equippedSkins[gun]
+  const gun=p.holstered||p.vehicle||p.cinematic||insideStore(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
@@ -787,6 +809,9 @@ export class Match{
   const hiddenNames=this.hiddenNames(p)
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
+   ...(p.storeUpgrades?.length&&{storeUpgrades:p.storeUpgrades}),
+   ...(p.immunityUntil>this.now&&{immunity:true}),
+   ...(this.counter?.owner&&insideStore(p)&&{storeBusy:true}),
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
    ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),

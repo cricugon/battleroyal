@@ -25,7 +25,9 @@ export const ITEMS={
  vest:{name:'Chaleco',type:'armor',weight:2.3,value:55,info:'Absorbe 55 de daño'},
  plate:{name:'Blindaje reforzado',type:'armor',weight:3.4,value:80,info:'Absorbe 80 de daño'},
  bandage:{name:'Vendaje',type:'heal',weight:.24,value:30,info:'Recupera 30 de salud'},
- medkit:{name:'Botiquín',type:'heal',weight:1.1,value:100,info:'Restaura toda la salud'}
+ medkit:{name:'Botiquín',type:'heal',weight:1.1,value:100,info:'Restaura toda la salud'},
+ recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},
+ immunity:{name:'Inmunidad',type:'special',weight:.3,info:'Evita todo el daño durante 5 segundos'}
 }
 export function load(p){
  const weapons=p.weapons.reduce((sum,w)=>sum+(w?ITEMS[w.id].weight:0),0)

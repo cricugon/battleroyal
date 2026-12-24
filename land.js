@@ -7,6 +7,7 @@ import {grassMap,gravelMap,sandMap,cracked,tarmac,cobbles,asphaltNormal} from '.
 import {contact,rolling,groundNoise,smoothSeams} from './terrain/groundDetail.js'
 import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
+import {storeCut} from './shared/superM.js'
 import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
 import {at as n322,sections as barWalk} from './shared/barWalk.js'
@@ -239,6 +240,7 @@ export function terrain(scene,detailed=false){
   `+sh.fragmentShader.replace('#include <map_fragment>',`
   vec2 p=worldXZ;
   ${sportsCut}
+  ${storeCut}
   if (p.y < -1057. && p.x>45. && p.x<109. && distance(p,cameraPosition.xz)<102.){
   ${schoolMask}
   ${libraryMask}

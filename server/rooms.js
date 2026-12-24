@@ -41,6 +41,7 @@ class Room{
   const transfer=player?.connected
   const p=transfer?player:this.match.join(user,device,team,player)
   if(transfer){
+   this.match.counter?.close(p)
    p.device=device
    p.input=still()
    this.match.rosterVersion++
@@ -281,7 +282,18 @@ export function createRooms(record,save,award,publicRewards){
   }
   socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
   socket.on('background',hidden=>{
-   if(typeof hidden==='boolean'&&allow(1))socket.data.background=hidden
+   if(typeof hidden==='boolean'&&allow(1)){
+    socket.data.background=hidden
+    if(hidden)socket.data.room?.match.counter?.close(socket.data.player,'El mostrador se ha cerrado.')
+   }
+  })
+  socket.on('store',(command,order,reply)=>{
+   const {room,player}=socket.data
+   if(room!==publicRoom||!allow(command==='close'?1:24)){
+    if(typeof reply==='function')reply({error:'No puedes comerciar ahora.',closed:true})
+    return
+   }
+   room.match.counter?.request(player,command,order,reply)
   })
   socket.on('disconnect',()=>{
    if(clients.get(id)!==socket)return

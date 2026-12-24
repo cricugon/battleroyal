@@ -15,7 +15,9 @@ import {houseShell} from './shared/houseShell.js'
 import {lorcaFront} from './lorca.js'
 import {bajadaN322} from './bajadaN322.js'
 import {huertasEntradaFront} from './huertasEntrada.js'
-import {huertasMayorFront} from './huertasMayor.js'
+import {huertasMayorFront,storeWall} from './huertasMayor.js'
+import {storePlot} from './shared/superM.js'
+import {installSuperM} from './superM.js'
 import {huertasFront} from './huertas.js'
 import {vecinosMayor} from './estancoVecinos.js'
 import {estancoFront} from './estanco.js'
@@ -327,6 +329,7 @@ const sorteosBolea={
  388:{0:[21,69],1:[18,46],2:[11,23],3:[0,6],4:[8,12],5:[0,6],6:[19,45]},
 }
 export function buildings(scene){
+ installSuperM(scene)
  specialSigns()
  const plaques=streetPlaques()
  for(let [i,h] of houses.entries()){
@@ -414,7 +417,9 @@ export function buildings(scene){
   paint=j===1?0xf9eed7:j===2?0xd4c0a3:0xfffdf6
   wall=j===2?'old':'plaster'
  }
- lod(5);wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
+ lod(5)
+ if(i===storePlot&&j===2)storeWall(f,L,H,paint,wall)
+ else wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  if(mayorFront(i,j,f,L,H,a-y,b-y,tile))continue
  if(lorcaFront(i,j,f,L,H,a-y,b-y,tile))continue

@@ -8,6 +8,8 @@ import {setupAuth} from './auth.js'
 import {setupHistory} from './history.js'
 import {setupSoloActivity} from './soloActivity.js'
 import {setupPanel} from './panel.js'
+import {setupStore} from './store.js'
+import {StoreCounter,soloStore} from './storeCounter.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
 import {setupPublicRewards} from './publicRewards.js'
@@ -51,6 +53,9 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   pending.add(task)
  },history.save,setupRewards(db),setupPublicRewards(db))
  const {clients,publicRoom,duels,queue}=rooms
+ const store=setupStore(db)
+ publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
+ soloStore(app,auth,store,clients)
  await setupSoloActivity(app,db,auth)
  await setupPanel(app,db,clients)
  const {match}=publicRoom

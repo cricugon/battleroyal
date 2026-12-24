@@ -2,6 +2,7 @@ import {addTex,blob,face,lod,tint} from './geometry.js'
 import {baseboard,reveal,skipFinish,tileLip} from './exteriors.js'
 import {ground,prng,rand} from './world.js'
 import {light} from './correos.js'
+import {doorOffset,doorHalf,storeFloor,frontPanels,windows} from './shared/superM.js'
 
 const iron=0x302d28,cream=0xe7dcd0,white=0xfaf7ed
 const floor=(f,u)=>{
@@ -186,6 +187,18 @@ function placetaOpposite(f,j,L,H,a,b){
  }
 }
 
+export function storeWall(f,L,H,paint,wall){
+ // Revoco de la vivienda y ladrillo de los bajos. Mantener el aparejo
+ // continuo a ambos lados de los huecos del escaparate y la entrada.
+ const level=storeFloor-f.pt(0,0,0)[1]
+ const rect=(a,b,c,d,color,material,t)=>face([
+  f.pt(a,c,-.004),f.pt(b,c,-.004),f.pt(b,d,-.004),f.pt(a,d,-.004)
+ ],color,material,[(L+a)/t,c/t,(L+b)/t,c/t,(L+b)/t,d/t,(L+a)/t,d/t])
+ rect(-L,L,H/2,H,paint,'plaster',3.74)
+ for(const [a,b,c,d] of frontPanels(-L-doorOffset,L-doorOffset,-1.3,H/2-level))
+  rect(a+doorOffset,b+doorOffset,c+level,d+level,wall.soc,wall.mat,1.65)
+}
+
 function store(f,H,garage){
  const {plane,box}=f
  if(garage){
@@ -201,21 +214,21 @@ function store(f,H,garage){
  const y=floor(f,-4.51)
  door(f,-4.51,1.12,2.18,0x765139)
  pot(f,-4.79,y,.255)
- // Cortina de tiras en la entrada, aviso rojo a su izquierda.
- const entrance=floor(f,-1.45)
- reveal(f,-1.45,entrance,1.68,2.236,.16,.12,0xcfac8f)
- face([f.pt(-2.25,entrance,.065),f.pt(-.65,entrance,.065),f.pt(-.65,entrance+2.22,.065),f.pt(-2.25,entrance+2.22,.065)],
-  0xb67449,'sheetMetal',[0,0,2.25,0,2.25,1,0,1])
- plane(-1.45,entrance+2.124,.075,1.6,.184,0x56352a)
- box(-1.45,entrance,.136,1.7,.06,.321,0xb8ab96)
- board(f,-1.45,entrance+2.572,.083,1.94,.527,0x967965,2,2,664,210)
- plane(-2.575,entrance+2.026,.018,.249,.341,white)
- plane(-2.575,entrance+2.066,.022,.244,.065,0xb2341a)
- plane(-2.575,entrance+1.93,.022,.244,.017,0x93321a)
- for(const x of [1.73,4.59]){
-  const base=floor(f,x)+.84
-  windowBay(f,x,base,1.97,1.45,0xc0ad91,.11)
-  for(const s of [-1,1])box(x+s*.659,base+.72,.094,.035,1.45,.052,0x9a6849)
+ // El motor y el detector van encima del carril de las dos hojas.
+ const entrance=storeFloor-f.pt(0,0,0)[1]
+ for(const s of [-1,1])box(doorOffset+s*(doorHalf+.034),entrance+1.12,-.07,.068,2.24,.19,0xa09282)
+ box(doorOffset,entrance+2.246,.027,3.54,.104,.395,0x6a655f)
+ box(doorOffset,entrance+2.238,.236,.195,.062,.053,0x252b30)
+ box(doorOffset,entrance-.037,.031,1.7,.107,.422,0xb8ab96)
+ board(f,doorOffset,entrance+2.572,.083,1.94,.527,0x967965,2,2,664,210)
+ for(const offset of windows){
+  const x=doorOffset+offset,base=entrance+.90
+  for(const s of [-1,1]){
+   box(x+s*.966,base+.725,-.018,.06,1.45,.29,0xa48460)
+   box(x+s*.34,base+.725,-.015,.035,1.45,.17,0x9a6849)
+   box(x,base+.725+s*.719,-.018,2.036,.073,.29,cream)
+  }
+  plane(x,base+1.348,.089,1.90,.151,0xc0ad91,'shutter',1.45)
   if(x>4)continue
   lod(1)
   for(const off of [-.51,-.246,.168,.446]){

@@ -1,0 +1,126 @@
+import {randomUUID} from 'node:crypto'
+import {ObjectId} from 'mongodb'
+import {load} from '../shared/catalog.js'
+import {OFFERS,stockError} from '../shared/store.js'
+
+const offers=new Map(OFFERS.map(offer=>[offer.id,offer]))
+const projection={coins:1,storeVersion:1,storeUpgrades:1}
+const receiptFields={...projection,'storeReceipts.token':1}
+const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
+
+function snapshot(account){
+ if(!account)throw new Error('Cuenta de jugador no disponible.')
+ const {coins=0,storeVersion=0,storeUpgrades=[]}=account
+ return {coins,storeVersion,storeUpgrades}
+}
+
+// Las únicas entradas del cliente son la oferta, el sentido de la operación
+// y la versión de su última consulta. Cantidad y precio vienen del catálogo.
+function valid(order){
+ return order&&Object.keys(order).length===3&&offers.has(order.id)&&typeof order.sell==='boolean'&&
+  Number.isSafeInteger(order.version)&&order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
+}
+
+export function setupStore(db){
+ const users=db.collection('users'),pending=new Set()
+ const unconfirmed=new WeakMap()
+
+ // Si se pierde el resultado de la escritura y también falla la lectura,
+ // las reservas siguen apartadas. La siguiente consulta del mismo jugador
+ // resuelve el pedido antes de aceptar otro, incluso tras una desconexión.
+ async function reconcile(p){
+  const previous=unconfirmed.get(p)
+  const {token,settle}=previous
+  const account=await users.findOne({_id:new ObjectId(p.id)},{projection:receiptFields})
+  const state=snapshot(account),committed=confirmed(account,token)
+  if(unconfirmed.get(p)===previous){
+   settle(committed)
+   p.storeUpgrades=state.storeUpgrades
+   unconfirmed.delete(p)
+  }
+  return {state,token,committed}
+ }
+ async function read(userId,p){
+  if(p?.id===userId&&unconfirmed.has(p))return (await reconcile(p)).state
+  return snapshot(await users.findOne({_id:new ObjectId(userId)},{projection}))
+ }
+
+ // Una llamada desde Individual no trae jugador de la sala. Solo puede
+ // comprar accesorios de cuenta, nunca acreditar ventas de un inventario local.
+ async function trade(userId,order,p,token=randomUUID()){
+  const reject=async error=>({...await read(userId),error})
+  if(!valid(order))return reject('Pedido no válido.')
+  const {id,sell,version}=order,offer=offers.get(id)
+  if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
+  if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
+  if(pending.has(userId))return reject('Hay una operación en curso.')
+  if(unconfirmed.has(p)){
+   const previous=await reconcile(p)
+   if(previous.token!==token)return {...previous.state,error:'Revisa el resultado del pedido anterior.'}
+   if(previous.committed)return previous.state
+  }
+  if(p&&(p.dead||p.connected===false))return reject('No puedes comerciar ahora.')
+
+  // La simulación es la única fuente de peso y unidades. El saldo y la
+  // propiedad se comprueban al escribir, no con la copia del jugador.
+  if(!offer.upgrade||sell){
+   const problem=stockError({bag:p.bag,weight:load(p)},offer,sell)
+   if(problem)return reject(problem)
+  }
+  const _id=new ObjectId(userId)
+  const filter={_id,storeVersion:version||{$in:[null,0]}}
+  if(!sell)filter.coins={$gte:offer.price}
+  if(offer.upgrade)filter.storeUpgrades={$ne:id}
+  const delta=sell?offer.sellPrice:-offer.price
+  const update={
+   $inc:{coins:delta,storeVersion:1},
+   // Conservar también el recibo de una venta si, tras salir de la sala,
+   // el jugador adquiere los doce accesorios en modo Individual.
+   $push:{storeReceipts:{$each:[{token,id,sell,delta,at:Date.now()}],$slice:-16}},
+   ...(offer.upgrade&&{$addToSet:{storeUpgrades:id}})
+  }
+
+  // Mientras MongoDB contesta, la sala mantiene inmóvil al cliente del
+  // mostrador. Apartar el lote impide usarlo o soltarlo a la vez que se vende.
+  pending.add(userId)
+  const bag=p?.bag
+  if(sell){
+   bag[offer.item]-=offer.sellCount
+   if(!bag[offer.item])delete bag[offer.item]
+  }
+  function settle(committed){
+   if(!p||offer.upgrade||p.bag!==bag)return
+   if(sell&&!committed)bag[offer.item]=(bag[offer.item]??0)+offer.sellCount
+   if(!sell&&committed)bag[offer.item]=(bag[offer.item]??0)+offer.count
+  }
+  try{
+   let account
+   try{
+    account=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
+   }catch(error){
+    // Si solo se perdió la respuesta, el recibo de esta llamada confirma
+    // el movimiento. Otra petición, aunque sea idéntica, no recibe el lote.
+    if(p){
+     unconfirmed.set(p,{token,settle})
+     const checked=await reconcile(p)
+     if(!checked.committed)throw error
+     return checked.state
+    }
+    account=await users.findOne({_id},{projection:receiptFields})
+    if(!confirmed(account,token))throw error
+   }
+   settle(!!account)
+   if(!account){
+    const state=await read(userId)
+    const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':
+     state.storeUpgrades.includes(id)?'Ya tienes esta mejora.':'No tienes suficientes monedas.'
+    return {...state,error}
+   }
+   if(p)p.storeUpgrades=account.storeUpgrades??[]
+   return snapshot(account)
+  }finally{
+   pending.delete(userId)
+  }
+ }
+ return {read,trade}
+}

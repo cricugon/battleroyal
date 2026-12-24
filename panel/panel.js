@@ -1,5 +1,6 @@
 import {ITEMS} from '../shared/catalog.js'
 import {getSkin} from '../shared/skins.js'
+import {OFFERS} from '../shared/store.js'
 import {xpForLevel,MAX_LEVEL} from '../shared/levels.js'
 import {killDeathRatio} from '../shared/duelAwards.js'
 
@@ -258,7 +259,8 @@ function missionList({player:p,missions}){
   }).join('')).join('')
  return reservation+blocks+'<p class="note">Despliega cada misión para consultar hasta 32 tiempos recientes. En Individual solo se registran las nuevas partidas con cuenta y conexión. Los tiempos proceden del dispositivo.</p>'
 }
-function achievements({player:p,medals}){
+function achievements({player:p,medals,storeUpgrades}){
+ const gear=OFFERS.filter(o=>o.upgrade&&storeUpgrades.includes(o.id))
  const d=p.modes.duel,next=p.level<MAX_LEVEL?xpForLevel(p.level+1):null
  return stats([['Nivel',p.level],['Experiencia',num(p.xp)+' XP'],['Misiones',p.missions],['Medallas',p.medals]])+
   `<article><h3>${next?'Progreso al nivel '+(p.level+1):'Nivel máximo'}</h3>
@@ -266,7 +268,9 @@ function achievements({player:p,medals}){
   ${line('Mejor racha de bajas',p.bestStreak)}${line('Máximo de bajas en una partida',p.bestKills)}${line('Victorias en duelo',d.wins)}
   ${line('Misiones públicas distintas',Object.values(report.missions.public).filter(m=>m.runs).length+' / '+Object.keys(report.missions.public).length)}</article>
   <h3>Medallas de duelo</h3><div class="medals">${Object.entries(medalNames).map(([k,v])=>`<div class="${medals[k]?'earned':''}">${icons('medal')}<span>${v}</span><b>${medals[k]}</b></div>`).join('')}</div>
-  <p class="note">Se cuentan los méritos del jugador en duelos con premios. Una misma partida puede dar varias medallas.</p>`
+  <p class="note">Se cuentan los méritos del jugador en duelos con premios. Una misma partida puede dar varias medallas.</p>
+  <h3>Mejoras de Súper M · ${gear.length}</h3>
+  ${gear.length?'<article>'+gear.map(o=>line(o.name,o.info)).join('')+'</article>':empty('Sin mejoras permanentes.')}`
 }
 function showTab(tab){
  detailTab=tab

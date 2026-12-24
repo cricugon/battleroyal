@@ -101,6 +101,8 @@
 }
 #bag .bg-icon svg{width:26px;height:26px;stroke-width:1.55}
 #bag .bg-ammo{color:#f3c881}
+#bag .bg-special{color:#c4a8ff}
+#bag .bg-extra{color:var(--bg-gold);margin-bottom:3px}
 #bag .bg-row h4{flex-wrap:wrap;row-gap:2px}
 #bag .bg-mass{font:normal 12px Barlow,sans-serif;color:var(--bg-dim);white-space:nowrap}
 #bag .bg-count{font:normal 14px Barlow,sans-serif;color:var(--bg-gold)}

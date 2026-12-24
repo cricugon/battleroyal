@@ -1,0 +1,226 @@
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {once} from 'node:events'
+import test from 'node:test'
+import express from 'express'
+import {MongoClient,ObjectId} from 'mongodb'
+import {setupAuth} from '../server/auth.js'
+import {purchaseBox} from '../server/rewards.js'
+import {setupStore} from '../server/store.js'
+import {ITEMS} from '../shared/catalog.js'
+import {OFFERS,gunSpec,tradeError} from '../shared/store.js'
+
+const uri=process.env.MONGO_TEST_URI
+const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
+const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
+const offer=id=>OFFERS.find(o=>o.id===id)
+const order=(id,version=0,sell=false)=>({id,version,sell})
+async function fixture(t){
+ const mongo=new MongoClient(uri)
+ const db=mongo.db('super_m_'+randomUUID().replaceAll('-',''))
+ t.after(async()=>{
+  try{await db.dropDatabase()}finally{await mongo.close()}
+ })
+ const users=db.collection('users'),_id=new ObjectId(),id=_id.toHexString()
+ await users.insertOne({_id,normalized:'cliente',coins:10})
+ return {db,users,_id,id,p:{id,weapons:[null,null],bag:{}},...setupStore(db)}
+}
+
+test('Súper M ofrece dos accesorios para cada arma y no modifica las armas de otros jugadores',()=>{
+ assert.equal(new Set(OFFERS.map(o=>o.id)).size,OFFERS.length)
+ const upgrades=OFFERS.filter(o=>o.upgrade)
+ assert.equal(upgrades.length,12)
+ assert.ok(upgrades.every(o=>o.price>3&&!o.sellPrice))
+ for(const [id,base] of Object.entries(ITEMS)){
+  if(base.type!=='weapon')continue
+  const [mag,scope]=upgrades.filter(o=>o.weapon===id).map(o=>o.id)
+  const improved=gunSpec(id,[mag,scope])
+  assert.ok(improved.mag>base.mag&&improved.zoom>base.zoom)
+  assert.equal(gunSpec(id,[mag]).zoom,base.zoom)
+  assert.equal(gunSpec(id,[scope]).mag,base.mag)
+  assert.equal(gunSpec(id),base)
+  assert.equal(improved.damage,base.damage)
+ }
+ assert.equal(gunSpec('knife',['rifle-mag']),ITEMS.knife)
+})
+
+test('Súper M cobra una moneda por lote normal y recompra dos por una, solo de la mochila',()=>{
+ for(const o of OFFERS.filter(o=>o.sellPrice)){
+  assert.equal(o.price,1)
+  assert.equal(o.sellPrice,1)
+  assert.equal(o.sellCount,2*o.count)
+  assert.ok(tradeError({bag:{[o.id]:o.sellCount-1}},o,true))
+  assert.equal(tradeError({bag:{[o.id]:o.sellCount}},o,true),null)
+ }
+ assert.equal(offer('light').sellCount,60)
+ assert.equal(offer('heavy').sellCount,60)
+ assert.equal(offer('shells').sellCount,20)
+ assert.equal(offer('precision').sellCount,20)
+ assert.ok(tradeError({bag:{immunity:5}},offer('immunity'),true))
+ assert.ok(tradeError({coins:20,bag:{},weight:13},offer('recovery')))
+ assert.ok(tradeError({coins:0,bag:{},weight:0},offer('medkit')))
+ assert.equal(tradeError({coins:1,bag:{},weight:14.9},offer('medkit')),null)
+})
+
+test('Las compras cargan la cuenta una sola vez y las ventas exigen reservas completas',integration,async t=>{
+ const {id,p,trade,read}=await fixture(t)
+ const orders=await Promise.all([trade(id,order('heavy'),p),trade(id,order('heavy'),p)])
+ assert.equal(orders.filter(o=>!o.error).length,1)
+ assert.deepEqual(p.bag,{heavy:30})
+ assert.ok((await trade(id,order('heavy'),p)).error)
+ p.weapons[0]={id:'rifle',mag:30}
+ assert.ok((await trade(id,order('heavy',1,true),p)).error)
+ assert.equal((await trade(id,order('heavy',1),p)).coins,8)
+ const sold=await trade(id,order('heavy',2,true),p)
+ assert.equal(sold.coins,9)
+ assert.deepEqual(p.bag,{})
+ assert.equal(p.weapons[0].mag,30)
+ p.bag.light=65
+ assert.ok((await trade(id,order('light',2,true),p)).error)
+ assert.equal(p.bag.light,65)
+ assert.equal((await trade(id,order('light',3,true),p)).coins,10)
+ assert.equal(p.bag.light,5)
+ await trade(id,order('recovery',4),p)
+ await trade(id,order('immunity',5),p)
+ assert.deepEqual(p.bag,{light:5,recovery:1,immunity:1})
+ assert.deepEqual(await read(id),{coins:5,storeVersion:6,storeUpgrades:[]})
+})
+
+test('Súper M ignora precios, versiones, cantidades, inventarios y ventas no autorizados',integration,async t=>{
+ const {id,p,trade,read}=await fixture(t)
+ p.bag={light:120}
+ const req=order('light',0,true)
+ for(const bad of [{...req,price:-2},{...req,count:1},{...req,version:-1},{...req,sell:1},
+  {...req,version:0.1},{...req,id:{$ne:''}},order('pistol'),null]){
+  assert.ok((await trade(id,bad,p)).error)
+ }
+ for(const actor of [undefined,{...p,team:'red'},{...p,id:new ObjectId().toHexString()},{...p,dead:true}]){
+  assert.ok((await trade(id,req,actor)).error)
+ }
+ assert.ok((await trade(id,order('immunity'))).error)
+ assert.ok((await trade(id,order('pistol-mag'))).error)
+ assert.deepEqual(p.bag,{light:120})
+ p.bag={plate:4}
+ p.weight=0 // La simulación calcula de nuevo la carga antes de vender al cliente.
+ assert.ok((await trade(id,order('recovery'),p)).error)
+ assert.deepEqual(p.bag,{plate:4})
+ assert.deepEqual(await read(id),{coins:10,storeVersion:0,storeUpgrades:[]})
+})
+
+test('Las mejoras compradas en Individual y Todos contra todos persisten en perfil y partida',integration,async t=>{
+ const {db,trade}=await fixture(t)
+ const app=express(),auth=await setupAuth(app,db)
+ const server=app.listen(0,'127.0.0.1')
+ t.after(()=>new Promise(resolve=>server.close(resolve)))
+ await once(server,'listening')
+ const api='http://127.0.0.1:'+server.address().port+'/api/'
+ const registration=await fetch(api+'register',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({name:'Carmen',password:randomUUID()})})
+ const cookie=registration.headers.get('set-cookie').split(';')[0]
+ const {user:{id}}=await registration.json()
+ await db.collection('users').updateOne({_id:new ObjectId(id)},{$set:{coins:100}})
+ const first=await trade(id,order('rifle-mag'))
+ assert.equal(first.coins,100-offer('rifle-mag').price)
+ assert.ok((await trade(id,order('rifle-mag',1))).error)
+ const p={id,bag:{},weapons:[]}
+ const second=await trade(id,order('rifle-scope',1),p)
+ assert.equal(second.coins,first.coins-offer('rifle-scope').price)
+ assert.deepEqual(p.storeUpgrades,['rifle-mag','rifle-scope'])
+ const {user}=await (await fetch(api+'me',{headers:{cookie}})).json()
+ const player=await auth.identify({headers:{cookie}},{forMatch:true})
+ for(const result of [user,player]){
+  assert.deepEqual(result.storeUpgrades,p.storeUpgrades)
+  assert.equal(result.storeVersion,2)
+  assert.equal(result.storeReceipts,undefined)
+ }
+ assert.equal(user.coins,second.coins)
+})
+
+test('El saldo de Súper M y las cajas no permite dos pagos simultáneos con la misma moneda',integration,async t=>{
+ const {users,_id,id,p,trade,read}=await fixture(t)
+ await users.updateOne({_id},{$set:{coins:6}})
+ const box={tier:0,version:0,orderId:randomUUID().replaceAll('-','')}
+ const [a,b]=await Promise.all([trade(id,order('medkit'),p),purchaseBox(users,_id,box,{coins:1})])
+ assert.equal([a,b].filter(r=>!!r.error).length,1)
+ assert.equal((await read(id)).coins,a.error?0:5)
+ assert.equal(p.bag.medkit,a.error?undefined:1)
+})
+
+test('Si Mongo pierde la respuesta, el recibo confirma el lote. Un fallo sin escribir lo devuelve',integration,async t=>{
+ const {users,id,p,read}=await fixture(t)
+ let write=false
+ const shaky=setupStore({collection:()=>({
+  findOne:(...args)=>users.findOne(...args),
+  async findOneAndUpdate(...args){
+   if(write)await users.findOneAndUpdate(...args)
+   throw new Error('Sin conexión')
+  }
+ })})
+ p.bag.shells=20
+ const sale=order('shells',0,true)
+ await assert.rejects(shaky.trade(id,sale,p),/Sin conexión/)
+ assert.deepEqual(p.bag,{shells:20})
+ write=true
+ assert.equal((await shaky.trade(id,sale,p)).coins,11)
+ assert.deepEqual(p.bag,{})
+ assert.equal((await shaky.trade(id,order('bandage',1),p)).coins,10)
+ assert.deepEqual(p.bag,{bandage:1})
+ assert.equal((await read(id)).storeVersion,2)
+})
+
+test('Un corte tras escribir y al comprobar el recibo conserva la venta al desconectar y reintentar',integration,async t=>{
+ const {users,_id,id,p,trade}=await fixture(t)
+ await users.updateOne({_id},{$set:{coins:50}})
+ let reading=false
+ const shaky=setupStore({collection:()=>({
+  async findOne(...args){
+   if(!reading)throw new Error('Lectura interrumpida')
+   return users.findOne(...args)
+  },
+  async findOneAndUpdate(...args){
+   await users.findOneAndUpdate(...args)
+   throw new Error('Se perdió la respuesta')
+  }
+ })})
+ p.bag.heavy=65
+ const sale=order('heavy',0,true),token=randomUUID()
+ await assert.rejects(shaky.trade(id,sale,p,token),/Lectura interrumpida/)
+ assert.equal(p.bag.heavy,5)
+ p.connected=false
+ const upgraded=await trade(id,order('pistol-mag',1))
+ assert.equal(upgraded.coins,51-offer('pistol-mag').price)
+ reading=true
+ const result=await shaky.trade(id,sale,p,token)
+ assert.deepEqual(result,upgraded)
+ assert.deepEqual(p.storeUpgrades,['pistol-mag'])
+ assert.equal(p.bag.heavy,5)
+ assert.deepEqual(await shaky.read(id,p),result)
+ assert.equal(p.bag.heavy,5)
+})
+
+test('Al reabrir, una operación pendiente se resuelve una sola vez, sin perder ni duplicar unidades',integration,async t=>{
+ const {users,id,p}=await fixture(t)
+ let offline=true,commit=false
+ const flaky=setupStore({collection:()=>({
+  async findOne(...args){
+   if(offline)throw new Error('Sin lectura')
+   return users.findOne(...args)
+  },
+  async findOneAndUpdate(...args){
+   if(commit)await users.findOneAndUpdate(...args)
+   throw new Error('Se perdió la respuesta')
+  }
+ })})
+ p.bag.light=60
+ await assert.rejects(flaky.trade(id,order('light',0,true),p),/Sin lectura/)
+ assert.deepEqual(p.bag,{})
+ offline=false
+ await Promise.all([flaky.read(id,p),flaky.read(id,p)])
+ assert.deepEqual(p.bag,{light:60})
+ offline=commit=true
+ await assert.rejects(flaky.trade(id,order('immunity',0),p),/Sin lectura/)
+ offline=false
+ assert.equal((await flaky.read(id,p)).coins,7)
+ await flaky.read(id,p)
+ assert.deepEqual(p.bag,{light:60,immunity:1})
+})

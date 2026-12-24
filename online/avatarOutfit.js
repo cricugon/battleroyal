@@ -20,8 +20,9 @@ const designs=[
 const groundskeeper=['#573a32','#38403e','#ecdab0']
 const rider=['#f1f1ec','#202945','#a56d46']
 const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
+const grocer=['#fdfaf2','#343944','#ffcb50']
 function colors(outfit){
- return outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
+ return outfit==='tendero'?grocer:outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
 }
 export function sleeveColors(outfit){
  const [shirt,,trim,sleeve=shirt]=colors(outfit)
@@ -100,6 +101,21 @@ function print(outfit,lite){
  }
  if(outfit==='echato'){
   paintEchato({rect,line,path,pocket,snap})
+ }else if(outfit==='tendero'){
+  // El mandil sigue la deformación de la camisa al atender a un cliente.
+  const bib='#293d6a'
+  rect(0,484,896,35,bib)
+  for(const s of [-1,1]){
+   path(bib,224+s*81,0,224+s*105,0,224+s*94,222,224+s*71,222)
+   rect(896,s*9+464,128,6,bib)
+  }
+  path(bib,0,620,0,497,91,380,119,189,329,189,357,380,448,497,448,620)
+  rect(123,195,202,5,accent)
+  for(const x of [141,307])snap(x,213,6)
+  label('M',224,290,145,128,accent)
+  label('SUPER M',224,377,183,36,shirt)
+  line(122,453,204,121,'#aec0d2');rect(120,450,208,6,accent)
+  rect(268,455,2,118,'#aec0d2')
  }else if(outfit==='investor'){
   // Chaleco ribeteado, camisa de lino, pañuelo de seda y hebilla de latón.
   const leather='#70402a',seam='#bd8854',scarf='#9c2621'
@@ -750,7 +766,7 @@ export function dress(person,avatar){
  const under=['#d0cfc4','#163029','#273947','#3c402e','#222734','#112746','#8e1826','#295478']
  const uniforms={
   uniformMap:{value:cloth.texture},complexion:{value:scale},roots:{value:new T.Color(hairColors[hairColor])},
-  kit:{value:echato||keeper||caballista||western?0:outfit},lining:{value:new T.Color(echato||caballista?'#c58863':keeper?groundskeeper[0]:western?'#9c2621':under[outfit]??designs[outfit][1])}
+  kit:{value:typeof outfit==='string'?0:outfit},lining:{value:new T.Color(echato||caballista?'#c58863':keeper?groundskeeper[0]:western?'#9c2621':under[outfit]??colors(outfit)[1])}
  }
  const material=base.clone()
  if(echato)material.defines={...material.defines,ECHATO:1}

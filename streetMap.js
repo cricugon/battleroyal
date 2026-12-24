@@ -34,7 +34,7 @@ export const pois=[
 const centres={
  0:[-39,-885],1:houses[12].ctr,2:grounds[15].center,3:grounds[13].center,9:[127.35,-661],
  12:[court.x,court.z],13:houses[27].ctr,14:[tennis.x,tennis.z],15:[football.x,football.z],17:[pond.x,pond.z],
- 18:[cruz.x,cruz.z],20:[65.8,-618.2]
+ 18:[cruz.x,cruz.z],20:[65.8,-618.2],21:houses[147].ctr
 }
 // Use the fairground's arrival point in the lane so its pin clears both
 // the ring and the pool even at the multiplayer map's smaller scale.
@@ -53,7 +53,7 @@ export function dot(g,x,z,r,c,border,width=2){
 }
 
 const fills={grass:'#455d52',dirt:'#5b5650',concrete:'#525b5f',gravel:'#525651'}
-const landmarks=new Set([12,13,14,15,27,77])
+const landmarks=new Set([12,13,14,15,27,77,147])
 const pitches=[[football,'#578255'],[tennis,'#808bab'],[court,'#b57762'],[workout,'#9b5654']]
 const surfaceLayers=['asphalt','dirt'].map(type=>{
  const outline=new Path2D()

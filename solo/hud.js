@@ -5,6 +5,7 @@ import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../m
 import {START} from '../shared/mowing.js'
 import {START as STABLES} from '../shared/forage.js'
 import {ITEMS,rate} from '../shared/catalog.js'
+import {gunSpec} from '../shared/store.js'
 import {itemIcon,attackControls,reachText} from '../online/bag.js'
 export const by=id=>document.getElementById(id)
 const pi=Math.PI
@@ -71,17 +72,18 @@ export function attachHUD(player,jump,cars,guns,select){
  const choices=[...guns,{id:'fists'}]
  const buttons=choices.map(({id},index)=>{
   const btn=document.createElement('button'),def=ITEMS[id]
-  const damage=def.pellets?def.pellets+'×'+def.damage:def.damage
-  const info=def.type==='melee'?def.info+'<br>Alcance '+reachText(def):
-   'Daño '+damage+' · '+def.range+' m<br>'+rate(def)+(def.zoom>=3?' · '+def.zoom+'×':def.auto?' · Auto':'')
-  btn.innerHTML='<kbd>'+(id==='fists'?'H':index+1)+'</kbd>'+itemIcon(id)+'<span></span><b>'+def.name+'</b><small>'+info+'</small>'
+  btn.innerHTML='<kbd>'+(id==='fists'?'H':index+1)+'</kbd>'+itemIcon(id)+'<span></span><b>'+def.name+'</b><small></small>'
   btn.onclick=()=>select(index)
   by('weaponList').append(btn)
   return btn
  })
  function showWeapons(){
   choices.forEach(({id,mag,skin},index)=>{
-   const def=ITEMS[id],btn=buttons[index]
+   const def=gunSpec(id,player.storeUpgrades),btn=buttons[index]
+   const damage=def.pellets?def.pellets+'×'+def.damage:def.damage
+   const scope=def.zoom>=3||def.zoom>ITEMS[id].zoom?' · '+def.zoom.toLocaleString('es-ES')+'×':''
+   btn.querySelector('small').innerHTML=def.type==='melee'?def.info+'<br>Alcance '+reachText(def):
+    'Daño '+damage+' · '+def.range+' m<br>'+rate(def)+(def.auto?' · Auto':'')+scope
    if(skin&&btn.dataset.skin!==skin){
     btn.querySelector('svg').outerHTML=itemIcon(id,skin)
     btn.dataset.skin=skin
@@ -90,18 +92,16 @@ export function attachHUD(player,jump,cars,guns,select){
    btn.querySelector('span').textContent=def.mag?mag+'/'+def.mag:''
   })
  }
- let lastYaw,ammo=-1,lastGun,lastSkin
+ let lastYaw,ammo=-1,lastSpec,lastSkin
  return {showMap,showWeapons,paint(time,n,reload,kick,aim,sprint,hit,hidden,force=false){
  miniMap(time,force)
  if(force||player.yaw!==lastYaw){compass(player);lastYaw=player.yaw}
- const def=ITEMS[player.weapon]
- if(lastGun!==player.weapon||lastSkin!==player.weaponSkin){
-  lastGun=player.weapon;lastSkin=player.weaponSkin;ammo=-1
-  by('weaponName').textContent=def.name
-  attackControls(player.weapon)
-  by('gun').setAttribute('aria-label','Elegir arma · '+def.name)
-  by('number').firstElementChild.outerHTML=itemIcon(lastGun,lastSkin)
-  by('bars').innerHTML='<i></i>'.repeat(def.mag||0)
+ const def=gunSpec(player.weapon,player.storeUpgrades)
+ if(lastSpec!==def||lastSkin!==player.weaponSkin){
+  lastSpec=def;lastSkin=player.weaponSkin;ammo=-1
+  const label=attackControls(player.weapon,def)
+  by('gun').setAttribute('aria-label','Elegir arma · '+label)
+  by('number').firstElementChild.outerHTML=itemIcon(player.weapon,lastSkin)
  }
  if(ammo!==n){
  by('ammo').textContent=def.mag?n:reachText(def);ammo=n

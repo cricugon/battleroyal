@@ -59,6 +59,7 @@
  border-radius:4px;padding:.43em .83em;font:normal .95em/1.1 Cond,sans-serif;text-transform:uppercase;letter-spacing:.075em
 }
 #protection svg{height:1.12em;width:1.12em;color:var(--st-armor)}
+#protection.st-immunity{--st-armor:#c4a8ff;background:#21113be6;color:#f1e8ff;border-color:#c4a8ff}
 #hud #location{margin-bottom:5.4em}
 #hud #street{max-width:22vw}
 #vitals{

@@ -294,6 +294,25 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Ganas **6 monedas** cada vez que completas **La primera siega** y **10 monedas** cada vez que completas **Cuatro alpacas**.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
+## Súper M
+
+Busca **Súper M en la calle Huertas, 16** (punto 22 del mapa). Al acercarte a pie, las puertas correderas se abren. Puedes recorrer los pasillos y salir sin cambiar de pantalla. Dentro se guardan las armas y nadie puede atacar ni recibir daño. En **Duelo por equipos** la persiana está bajada.
+
+Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca **Hablar con el tendero**. En **Todos contra todos** todos comparten la tienda. Si aparece **Tendero ocupado**, espera a que se libere la caja. Se libera al cerrar el menú, alejarse, desconectarse o dejar pasar 90 segundos sin operaciones. Selecciona un producto y confirma la cantidad y el precio con el botón de compra o venta. Con el mando, cambia de sección con L1 y R1.
+
+| Artículo | Compra | Venta |
+|---|---|---|
+| 9 mm o 5,56 mm | 30 balas por 1 moneda | 60 del mismo calibre por 1 moneda |
+| Cartuchos o munición de precisión | 10 por 1 moneda | 20 del mismo tipo por 1 moneda |
+| Vendaje, botiquín, chaleco o blindaje reforzado | 1 por 1 moneda | 2 iguales por 1 moneda |
+| Kit integral | 2 monedas | Sin reventa |
+| Inmunidad de 5 segundos | 3 monedas | Sin reventa |
+| Cargador ampliado o mira para un arma concreta | 12 a 32 monedas | Permanente |
+
+El servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Solo puedes vender unidades de la mochila, incluidas las recogidas por el pueblo. No se cuentan las balas del cargador ni el blindaje que llevas puesto. Activa los exclusivos desde el inventario con **Usar**. El kit deja la salud en 100 y el blindaje en 80. La inmunidad dura cinco segundos incluso si disparas. Ninguno de los dos aparece como botín. Los consumibles se pierden al morir o abandonar la partida.
+
+Cada una de las seis armas tiene su propio cargador y su propia mira. Las mejoras se equipan automáticamente en los tres modos y las puedes consultar en **Perfil de jugador → Avatar y armas**. El cargador admite más balas al recargar. No añade munición por sí solo. En **Individual** se puede entrar y consultar las mejoras y, con cuenta y conexión, comprarlas. Las reservas ilimitadas de ese modo quedan fuera de la compraventa.
+
 ## Duelo por equipos
 
 1. Pulsa **Duelo por equipos**. Si tienes una partida en curso, volverás directamente a ella con tu cuenta. En caso contrario entrarás en la cola y verás quién está listo mientras se carga el mapa. El primer jugador es el administrador. Si sale de la cola, pasa a serlo el siguiente.

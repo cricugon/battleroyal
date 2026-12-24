@@ -23,6 +23,7 @@ import {cruz,era,esquina,solarFragua} from './shared/calvario.js'
 import {LOAD as eraBar} from './shared/forage.js'
 import {naveGround} from './shared/naveCalvario.js'
 import {nearSite,siteBlocked} from './shared/obra.js'
+import {storeDestination,insideStore} from './shared/superM.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
@@ -199,9 +200,10 @@ export const places=[
  [-207.5,-1059.36,'Charca del parque',-26*Math.PI/180,'pin'],
  [125.01,-698.5,'Cruz del Calvario',-137*Math.PI/180,'pin'],
  [-78.47,-994.51,'Puente de la N-322',-137*Math.PI/180,'pin'],
- llegadaCuadras
+ llegadaCuadras,storeDestination
 ];
 export function street(x,z){
+ if(insideStore({x,z}))return 'Súper M · Huertas 16'
  if(z> -717&&z< -564&&x>17&&x<133){
   if(dist(x,z,64,-614)<15)return 'Cuadras de caballos'
   const {road,d}=closestRoad(x,z)

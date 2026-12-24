@@ -38,6 +38,7 @@ import {nearSite,sitePanels,siteFloor} from './obra.js'
 import {parapets,counterTop,counterBody,counterPoint,boxPanels} from './garage.js'
 import {onLedge,withinLedge} from './ledges.js'
 import {proneLength} from './stance.js'
+import {storePlot,storePassage,storeY} from './superM.js'
 import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balconZapateros.js'
 
 export const PLAYER_RADIUS=.328
@@ -46,7 +47,8 @@ export function canMove(p,x,z,roam=false){
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
   const bounds=roam?x>=-632&&x<=645&&z>=-1640&&z<=-288:inBounds(x,z,PLAYER_RADIUS)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
-  return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,null,feet)
+  const entrance=storePassage(p,x,z,PLAYER_RADIUS)?houses[storePlot]:null
+  return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,entrance,feet)
 }
 
 export function floorY(p){
@@ -295,7 +297,7 @@ function buried(x,y,z){
       return y<road(u,v)
     return y<meshHeight(x,z)-.022
   }
-  return y<ground(x,z)
+  return y<(storeY(x,z)??ground(x,z))
 }
 
 // The supplied direction is a unit vector. Distances use world metres.

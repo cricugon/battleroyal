@@ -40,6 +40,7 @@ function focus(el){
 }
 
 function tabContent(root){
+ if(root.id==='market')return root.querySelector('[data-offer][aria-pressed=true]')
  // Entrar directamente en el grupo activo, incluso si hay decenas de diseños.
  const field=root.querySelector('.avScroll section:not([hidden]) [data-field]')
  return field?.querySelector('[aria-pressed=true]')||field?.querySelector('button:enabled')
@@ -100,7 +101,7 @@ function adjust(el,step){
  el.dispatchEvent(new Event('change',{bubbles:true}))
 }
 
-const lists='.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,#playerProfile,#rows,#destinations,#weaponList'
+const lists='.smList,.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,#playerProfile,#rows,#destinations,#weaponList'
 const column=new WeakMap()
 
 function layout(root,items,el,horizontal){

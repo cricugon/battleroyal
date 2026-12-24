@@ -3,6 +3,7 @@ import {rayLimit,floorY} from '../shared/physics.js'
 import {traceShot,shotDirection} from '../shared/ballistics.js'
 import {eyeHeight} from '../shared/stance.js'
 import {Patrol,leg,heading} from './echatoNav.js'
+import {insideStore} from '../shared/superM.js'
 
 const {sin,cos,atan2,hypot,PI}=Math
 const aimAccuracy=.70
@@ -11,7 +12,7 @@ const angle=a=>atan2(sin(a),cos(a))
 const limit=(v,m)=>Math.max(-m,Math.min(v,m))
 const point=(p,h)=>({x:p.x,y:p.y+h,z:p.z})
 const eyes=p=>point(p,p.vehicle?1.19:eyeHeight(p))
-const alive=p=>p?.connected&&!p.dead&&!p.cinematic
+const alive=p=>p?.connected&&!p.dead&&!p.cinematic&&!insideStore(p)
 
 // El mismo trazado que usa el fusil, también para las ventanillas y la
 // separación entre la carretera y el túnel. Sin visibilidad no hay disparo.

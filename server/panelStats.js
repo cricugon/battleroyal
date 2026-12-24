@@ -13,7 +13,7 @@ const soloLiveMs=100000
 const dayMs=86400000
 const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'})
 const userFields={name:1,createdAt:1,lastSeenAt:1,kills:1,deaths:1,coins:1,xp:1}
-const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,'housingReservation.flat':1,'housingReservation.at':1}
+const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1,'housingReservation.flat':1,'housingReservation.at':1}
 for(const job of jobs){
  const path='missions.'+job+'.'
  userFields[path+'runs']=1
@@ -205,7 +205,7 @@ export function setupPanelStats(db,clients=new Map()){
    player:{...p,medals:Object.values(earned).reduce((a,b)=>a+b,0),dailyStreak:user.publicDaily?.day??0,
     skins:user.ownedSkins?.length??0,boxesBought:user.shopVersion??0,device:client?.data.device??null,
     housingReservation:reservation?{at:reservation.at,flat:reservation.flat}:null},
-   week,missions:{public:publicMissions(user),solo},medals:earned,
+   week,storeUpgrades:user.storeUpgrades??[],missions:{public:publicMissions(user),solo},medals:earned,
    weapons:stats.weapons.map(({_id,kills})=>({id:_id,kills})),
    matches:stats.recent.map(row=>match(row,now)),total:mode==='all'?p.matches:p.modes[mode].matches,page,pageSize
   }

@@ -36,6 +36,10 @@ import * as forage from '../shared/forage.js'
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
+import {updateSuperM} from '../superM.js'
+import {insideStore} from '../shared/superM.js'
+import {gunSpec} from '../shared/store.js'
+import {createStoreView} from '../storeView.js'
 import {openMissions} from '../missionHistory.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
@@ -184,12 +188,18 @@ async function game(){
    endMission();clear()
   }
  }
+ function applyUpgrades(upgrades=[]){
+  p.storeUpgrades=upgrades
+  gun=gunSpec(weapon.id,upgrades)
+  if(!didRun)for(const w of guns)w.mag=gunSpec(w.id,upgrades).mag??0
+ }
  // The standalone file has no session. On the game server, use the same
  // account as the lobby without blocking a guest or offline game.
  if(location.protocol!=='file:'){
   fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
    if(account){
+    applyUpgrades(data.user.storeUpgrades)
     activity=createSoloActivity(account)
     if(running)activity.play()
    }
@@ -211,7 +221,7 @@ async function game(){
   }
   if(respawn||driving||p.vault||!guns[index])return
   if(weapon!==guns[index]||hidden){
-   weapon=guns[index];gun=ITEMS[weapon.id];p.weapon=weapon.id;p.weaponSkin=weapon.skin
+   weapon=guns[index];gun=gunSpec(weapon.id,p.storeUpgrades);p.weapon=weapon.id;p.weaponSkin=weapon.skin
    p.melee=p.recoil=null
    reload=kick=aim=0;hidden=ads=trigger=padTrigger=false
   }
@@ -290,7 +300,7 @@ async function game(){
  running=false;mode=id;clear();quiet();tip();document.body.classList.remove('playing')
  activity?.pause()
  if(document.pointerLockElement)document.exitPointerLock();
- by('hud').hidden=true;by('modal').hidden=false;by('optic').hidden=true
+ by('hud').hidden=true;by('modal').hidden=id==='store';by('optic').hidden=true
  for(let pane of ['pausemenu','mapmenu','about','armory'])by(pane).hidden=pane!==id;
  by('pausetitle').textContent=wasPlaying?'Pausa':'Controles';by('resume').textContent=wasPlaying?'Continuar':'Jugar'
  if(id==='mapmenu')ui.showMap()
@@ -320,7 +330,7 @@ async function game(){
  respawn=0;wreck=null;by('fall').hidden=true
  speedX=speedZ=walk=aim=kick=sprint=hit=phase=reload=nextStep=nextShot=0
  p.melee=p.recoil=null
- for(const w of guns)w.mag=ITEMS[w.id].mag??0
+ for(const w of guns)w.mag=gunSpec(w.id,p.storeUpgrades).mag??0
  selectWeapon(0)
  for(let b of debris)b.visible=false;
  traffic.reset();wasPlaying=false;draw(0,true);play();message('Partida reiniciada')
@@ -362,6 +372,7 @@ async function game(){
  addEventListener('resize',()=>{if(!running)draw(0,true)})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)overlay('pausemenu')})
  document.addEventListener('keydown',e=>{
+ if(mode==='store')return
  let k=e.code;
  if(mode==='pausemenu'&&['Enter','Space'].includes(k)&&e.target.closest?.('#pausemenu button,#pausemenu a'))return
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
@@ -385,7 +396,7 @@ async function game(){
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
- if(k==='KeyE'&&job.act())return
+ if(k==='KeyE'&&(store.act()||job.act()))return
  if(k==='KeyC')return toggleCar()
  if(k==='KeyR'&&driving)return dash.recover()
  keys.add(k)
@@ -437,8 +448,8 @@ async function game(){
    if(action==='weather')return weather()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if(action==='car')return job.act()||toggleCar()
-   if(action==='pickup')return job.act()
+   if(action==='car')return store.act()||job.act()||toggleCar()
+   if(action==='pickup')return store.act()||job.act()
    if(action==='recover')return dash.recover()
    if(driving)return
    if(action==='crouch')return stance.press('gamepad')
@@ -459,7 +470,18 @@ async function game(){
    by('pausetitle').textContent='Mando desconectado'
   }
  })
- const aiming=()=>!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
+ const store=createStoreView({solo:true,label:controls.label,message,
+  enter:()=>overlay('store'),resume:dismiss,
+  async exchange(order){
+   if(!account)return {guest:true,coins:0}
+   const response=await fetch('/api/solo/store',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({userId:account,order}),signal:AbortSignal.timeout(20000)})
+   const result=await response.json()
+   if(response.ok)applyUpgrades(result.storeUpgrades)
+   return result
+  }
+ })
+ const aiming=()=>!insideStore(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -501,7 +523,7 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
-  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot)return
+  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot||insideStore(p))return
   if(hidden||gun.type==='melee')return melee()
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
@@ -647,16 +669,21 @@ async function game(){
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
+ const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission))
+ updateSuperM(dt,p,undefined,false,store.open)
+ if(safe){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  stance.show(respawn?'stand':p.stance)
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot)
  dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
- const scoped=aim>.79&&gun.zoom>=3&&!hidden&&!driving&&!p.vault
+ const upgraded=p.storeUpgrades?.includes(weapon.id+'-scope')
+ const scoped=aim>.79&&(upgraded||gun.zoom>=3)&&!hidden&&!driving&&!p.vault
+ by('optic').classList.toggle('upgraded',!!upgraded)
  p.recoilTime=time*1000
  by('optic').hidden=!scoped
  if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
  else if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt,job.focus))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,scoped||respawn>0,p,vaultPose(p))
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,safe||scoped||respawn>0,p,vaultPose(p))
  if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
  ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn,force)
  }

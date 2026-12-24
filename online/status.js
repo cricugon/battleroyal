@@ -1,4 +1,5 @@
 import {ITEMS,CAPACITY,pickupPlan} from '../shared/catalog.js'
+import {gunSpec} from '../shared/store.js'
 import {itemIcon,attackControls,reachText} from './bag.js'
 import {coinIcon} from './coinIcon.js'
 
@@ -84,7 +85,7 @@ export function createStatus(){
  const count=by('onlineCount'),kills=by('mykills'),name=by('nameTag'),hp=by('hp'),armor=by('armor')
  const coins=coinCounter(kills),wallet=publicWallet(kills)
  const hpbar=by('hpbar'),armorbar=by('armorbar'),safe=by('protection')
- const img=by('weaponImg'),weapon=by('weaponName'),rounds=by('ammo'),reserve=by('reserve')
+ const img=by('weaponImg'),rounds=by('ammo'),reserve=by('reserve')
  const bars=by('bars'),hint=by('loadingGun'),load=by('load'),bag=by('bagBtn')
  const take=by('near'),icon=by('nearIcon'),label=by('nearLabel')
  const healthIcon=hp.previousElementSibling,armorIcon=armor.previousElementSibling
@@ -97,7 +98,7 @@ export function createStatus(){
  label.innerHTML='<small>Recoger</small><span></span>'
  const large=label.lastElementChild,small=label.firstElementChild
  const ammoBox=by('number'),gun=by('gun')
- let lastGun,lastSkin,lastMag,lastItem,lastWeight
+ let lastSpec,lastSkin,lastMag,lastItem,lastWeight
  function paint(me,players,near){
   if(!me)return
   const total=players.reduce((n,p)=>n+Number(present(p)),0)
@@ -117,25 +118,26 @@ export function createStatus(){
   }
   const seconds=Math.ceil(me.shield/1000)
   hide(safe,!(seconds>0&&!me.dead))
-  if(seconds>0)text(safe.lastElementChild,'Protección · '+seconds+' s')
+  if(seconds>0){
+   safe.classList.toggle('st-immunity',!!me.immunity)
+   text(safe.lastElementChild,(me.immunity?'Inmunidad':'Protección')+' · '+seconds+' s')
+  }
   if(me.weight!==lastWeight){
    lastWeight=me.weight
    text(load,mass.format(me.weight)+' / '+CAPACITY+' kg')
    bag.classList.toggle('st-packed',me.weight>=CAPACITY)
   }
-  const slot=me.holstered?null:me.weapons[me.slot],id=slot?.id||'fists',spec=ITEMS[id]
-  if(id!==lastGun||lastSkin!==slot?.skin){
-   lastGun=id
+  const slot=me.holstered?null:me.weapons[me.slot],id=slot?.id||'fists',spec=gunSpec(id,me.storeUpgrades)
+  if(spec!==lastSpec||lastSkin!==slot?.skin){
+   lastSpec=spec
    lastSkin=slot?.skin
    lastMag=null
    img.innerHTML=itemIcon(id,lastSkin)
-   attackControls(id)
+   attackControls(id,spec)
    hide(ammoBox,false)
    hide(bars,!spec.mag)
-   bars.innerHTML='<i></i>'.repeat(spec?.mag||0)
    gun.classList.toggle('st-pistol',id==='pistol')
   }
-  text(weapon,spec.name)
   if(spec.type==='melee'){
    text(rounds,reachText(spec))
    rounds.classList.remove('st-low')

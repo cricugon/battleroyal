@@ -1,6 +1,7 @@
 import {silhouettes} from './weaponPaths.js'
 import {skinIcon} from './skinIcon.js'
 import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT} from '../shared/catalog.js'
+import {gunSpec} from '../shared/store.js'
 
 const icons={
  fists:'<path fill="currentColor" stroke="none" d="M3 9V5a1.8 1.8 0 0 1 3.6 0v3.5H7.7V3a1.8 1.8 0 0 1 3.6 0v5.5h1.1V3.8a1.8 1.8 0 0 1 3.6 0V10h1V6a1.8 1.8 0 0 1 3.6 0v6.8L17 18v4H6v-4l-3.8-5.8a1.8 1.8 0 0 1 1.6-2.7h7.6c.2 2-1.6 3.1-3.8 3.1H6.1l1 1.2h1.8c1.6 0 3 1 3.4 2.8h1.3c-.2-1.6-1-2.8-2.3-3.6 1.2-.8 1.6-1.8 1.6-3H16v1.4H3Z"/>',
@@ -15,6 +16,8 @@ const icons={
  plate:'<path d="M12 2 4 5v7c0 4 5 9 8 10 3-1 8-6 8-10V5ZM8 9l4-2 4 2m-8 4 4-2 4 2"/>',
  vest:'<path d="M8 3H5v4l-2 4 2 10h14l2-10-2-4V3h-3c0 5-8 5-8 0ZM6 13h12M6 17h12m-9-4v4m6-4v4"/>',
  medkit:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M9 6V3h6v3m-3 4v7m-3.5-3.5h7"/>',
+ recovery:'<path d="M12 2 3 5v6c0 5 5 9 9 11 4-2 9-6 9-11V5zM8 11h8m-4-4v8" stroke-width="2"/>',
+ immunity:'<path d="M12 2 3 5v6c0 5 5 9 9 11 4-2 9-6 9-11V5z"/><path d="m14 5-7 8h4l-1 5 7-9h-4z" fill="currentColor" stroke="none"/>',
  bandage:'<g transform="rotate(-45,12,12)"><rect x="1" y="8" width="22" height="8" rx="4"/><path d="M9 8v8m6-8v8m-9-5v.1M6 13v.1M18 11v.1M18 13v.1"/></g>',
  light:'<path d="M4 21V8L6 4l2 4v13Zm8 0V8l2-4 2 4v13ZM4 10h4m4 0h4M3 18h6m2 0h6"/>',
  heavy:'<path d="M4 21V11l1-2V6l2-4 2 4v3l1 2v10Zm10 0V11l1-2V6l2-4 2 4v3l1 2v10ZM4 18h6m4 0h6"/>',
@@ -29,39 +32,59 @@ function icon(id,skin){
  if(gun)return '<svg class="bg-weapon" viewBox="0 0 '+(id==='pistol'?98:144)+' 42" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="'+gun+'"/></svg>'
  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(Object.hasOwn(icons,id)?icons[id]:icons.empty)+'</svg>'
 }
-const kilos=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
-export const reachText=def=>kilos.format(def.range)+' m'
+const number=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
+export const reachText=def=>number.format(def.range)+' m'
 // Both HUDs use the same trigger for guns, bare hands and the knife.
-export function attackControls(id){
- const def=ITEMS[id],melee=def.type==='melee'
+export function attackControls(id,def=ITEMS[id]){
+ const melee=def.type==='melee'
  const trigger=document.getElementById('trigger')
  trigger.setAttribute('aria-label',melee?id==='knife'?'Atacar con cuchillo':'Dar un puñetazo':'Disparar')
  trigger.innerHTML=melee?icon(id):'◎'
  document.getElementById('gun').classList.toggle('melee',melee)
- document.getElementById('zoom').hidden=melee
+ const zoom=document.getElementById('zoom')
+ zoom.hidden=melee
+ zoom.setAttribute('aria-label',melee?'Apuntar':'Apuntar · '+number.format(def.zoom)+'×')
  document.getElementById('reload').hidden=melee
+ const bars=document.getElementById('bars')
+ bars.innerHTML='<i></i>'.repeat(def.mag||0)
+ // Hasta 45 segmentos en los cargadores ampliados, también en móvil.
+ bars.style.gap=def.mag>30?'1px':''
+ const label=def.name+(def.zoom!==ITEMS[id].zoom?' · '+number.format(def.zoom)+'×':'')
+ document.getElementById('weaponName').textContent=label
+ return label
 }
-const kg=n=>kilos.format(n)+' kg'
+const kg=n=>number.format(n)+' kg'
 const box=(n,min=0,max=100)=>Math.min(max,Math.max(min,n))
-const supplies=['medkit','bandage','plate','vest','light','heavy','shells','precision']
+const supplies=['recovery','immunity','medkit','bandage','plate','vest','light','heavy','shells','precision']
 const button=(action,label,title,primary=false)=>'<button type="button" class="bg-btn'+(primary?' bg-gold':'')+'" data-action="'+action+'" aria-label="'+title+'" title="'+title+'">'+label+'</button>'
 const drop=(name,ammo=false)=>button('drop',icon('drop')+'<span>Soltar</span>',(ammo?'Soltar una caja de ':'Soltar ')+name)
-function weaponCard(item,index){
+function weaponCard(item,index,def){
  const key=index+1
  if(!item)return '<div class="bg-slot-title"><span class="bg-index">'+key+'</span>'+(index===KNIFE_SLOT?'Funda de cuchillo':'Hueco libre')+'</div><div class="bg-slot-empty">+</div>'
- const def=ITEMS[item.id]
  const actions='<div class="bg-actions">'+button('equip','Equipar','Equipar '+def.name,true)+drop(def.name)+'</div>'
  if(item.id==='knife')return '<div class="bg-slot-title"><span class="bg-index">'+key+'</span>'+icon('knife')+'<h4>Cuchillo</h4><small>'+kg(def.weight)+'</small></div>'+
   '<div class="bg-slot-info">'+def.info+' · '+reachText(def)+'</div>'+actions
+ const base=ITEMS[item.id],extras=[]
+ if(def.mag>base.mag)extras.push('Cargador ampliado')
+ if(def.zoom>base.zoom)extras.push('Mira '+number.format(def.zoom)+'×')
+ const extra=extras.length?'<div class="bg-extra">'+extras.join(' · ')+'</div>':''
+ const info=def.zoom>base.zoom?def.info.replace(/ · Mira .+$/,''):def.info
  return '<div class="bg-slot-title"><span class="bg-index">'+key+'</span><h4>'+def.name+'</h4><small>'+kg(def.weight)+'</small></div>'+
   '<div class="bg-slot-body">'+icon(item.id,item.skin)+'<div class="bg-rounds"><span class="bg-loaded"></span><small> / '+def.mag+'</small><div class="bg-reserve"></div></div></div>'+
-  '<div class="bg-slot-info">'+def.info+' · '+rate(def)+'<br>Daño '+(def.pellets?def.pellets+' × ':'')+def.damage+' · Alcance '+def.range+' m</div>'+
+  '<div class="bg-slot-info">'+extra+info+' · '+rate(def)+'<br>Daño '+(def.pellets?def.pellets+' × ':'')+def.damage+' · Alcance '+def.range+' m</div>'+
   actions
 }
 function stockRow(id){
  const def=ITEMS[id],ammo=def.type==='ammo'
  const use=ammo?'':button('use',def.type==='armor'?'Equipar':'Usar','Usar '+def.name,true)
- return '<span class="bg-icon bg-'+def.type+'">'+icon(id)+'</span><div class="bg-description"><h4>'+def.name+'<span class="bg-count"></span><span class="bg-mass"></span></h4><small>'+def.info+'</small></div><div class="bg-actions">'+use+drop(def.name,ammo)+'</div>'
+ const discard=def.type==='special'?'':drop(def.name,ammo)
+ return '<span class="bg-icon bg-'+def.type+'">'+icon(id)+'</span><div class="bg-description"><h4>'+def.name+'<span class="bg-count"></span><span class="bg-mass"></span></h4><small>'+def.info+'</small></div><div class="bg-actions">'+use+discard+'</div>'
+}
+function unavailable(id,me){
+ if(id==='recovery')return me.hp>=100&&me.armor>=ITEMS.plate.value?'Salud y blindaje al máximo':''
+ if(id==='immunity')return me.immunity?'Inmunidad activa':me.shield>0?'Protección activa':''
+ if(ITEMS[id].type==='heal')return me.hp>=100?'Salud al máximo':''
+ return me.armor>=ITEMS[id].value?'Ya tienes esa protección o una mejor':''
 }
 function footer(near){
  if(!near)return '<span class="bg-icon">'+icon('ground')+'</span><div class="bg-description"><h4>Nada al alcance</h4><small>Acércate a un objeto para recogerlo.</small></div>'
@@ -107,7 +130,7 @@ export function createBag(root,dispatch,close){
  const hp=find('.bg-health strong'),armor=find('.bg-armor strong'),weight=find('.bg-load strong')
  const track=find('.bg-track'),slots=[...root.querySelectorAll('.bg-slot')]
  const stock=find('.bg-contents'),empty=find('.bg-empty'),foot=find('.bg-footer')
- const rows=new Map(),weaponCount=find('.bg-weapon-count'),stockCount=find('.bg-stock-count')
+ const specs=[],rows=new Map(),weaponCount=find('.bg-weapon-count'),stockCount=find('.bg-stock-count')
  for(const id of supplies){
   const row=document.createElement('div')
   row.className='bg-row'
@@ -137,7 +160,7 @@ export function createBag(root,dispatch,close){
   set(hp,me.hp)
   set(armor,me.armor)
   const load=me.weight||0
-  set(weight,kilos.format(load))
+  set(weight,number.format(load))
   if(track.getAttribute('aria-valuenow')!==String(load)){
    track.setAttribute('aria-valuenow',load)
    track.firstElementChild.style.width=box(100*load/CAPACITY)+'%'
@@ -148,10 +171,12 @@ export function createBag(root,dispatch,close){
   set(weaponCount,carried+' / 3')
   slots.forEach((card,i)=>{
    const gun=arms[i],id=gun?.id||''
-   if(card.dataset.weapon!==id||card.dataset.skin!==(gun?.skin||'')){
+   const def=gunSpec(id,me.storeUpgrades)
+   if(card.dataset.weapon!==id||card.dataset.skin!==(gun?.skin||'')||specs[i]!==def){
+    specs[i]=def
     card.dataset.weapon=id
     card.dataset.skin=gun?.skin||''
-    card.innerHTML=weaponCard(gun,i)
+    card.innerHTML=weaponCard(gun,i,def)
    }
    const active=!!gun&&me.slot===i&&me.weapon===id
    card.classList.toggle('bg-current',active)
@@ -177,11 +202,10 @@ export function createBag(root,dispatch,close){
    set(row.querySelector('.bg-mass'),kg(ITEMS[id].weight*count))
    const use=row.querySelector('[data-action="use"]')
    if(use){
-    const heal=ITEMS[id].type==='heal'
-    const full=heal?me.hp>=100:me.armor>=ITEMS[id].value
-    if(use.disabled!==full){
-     use.disabled=full
-     use.title=full?(heal?'Salud al máximo':'Ya tienes esa protección o una mejor'):'Usar '+ITEMS[id].name
+    const reason=unavailable(id,me)
+    if(use.disabled!==!!reason){
+     use.disabled=!!reason
+     use.title=reason||'Usar '+ITEMS[id].name
     }
    }
   }

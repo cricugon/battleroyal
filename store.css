@@ -1,0 +1,92 @@
+body.inStore :is(#trigger,#zoom,#reticle,#near,#tip,#reload,#gun,#bag [data-action="drop"]){display:none!important}
+#storeHint{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);display:grid;justify-items:center;gap:7px;white-space:nowrap;z-index:5}
+#storeHint span,#storeHint button{display:flex;align-items:center;gap:6px;border-radius:8px;box-shadow:0 3px 14px #0005}
+#storeHint span{padding:6px 12px;color:#a6fcdc;background:#062921ec;font-size:14px}
+#storeHint svg{width:16px;height:16px}
+#storeHint button{background:var(--accent);color:#18211e;padding:10px 20px;font:19px Cond;min-height:44px}
+#optic.upgraded>div{background:radial-gradient(circle,#64fff5 0 2px,#0b2728 2px 3px,transparent 3px 20px,#77ffe880 20px 21px,transparent 22px),linear-gradient(#121518,#121518) center/1px 100% no-repeat,linear-gradient(#121518,#121518) center/100% 1px no-repeat}
+#market{
+ --smLine:#344347;--smTint:#9fefc5;--smMuted:#becdcf;
+ width:min(940px,96vw);height:min(710px,92dvh);max-height:98dvh;max-width:98vw;margin:auto;padding:0;
+ background:#122124;color:var(--off);overflow:hidden;border:1px solid #536365;border-radius:16px;box-shadow:0 18px 90px #0009;
+ font:16px/1.26 Barlow,sans-serif;text-align:left;text-shadow:none
+}
+#market[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+#market::backdrop{background:#061218aa}
+#market :is(button,input){touch-action:manipulation}
+#market button{border-radius:8px;min-height:42px}
+#market button:disabled{opacity:.52;cursor:default}
+#market button:focus-visible{outline-offset:-3px}
+#market header,#market nav,.smPurse,.smWeight,.smList strong{display:flex;align-items:center}
+#market header{padding:17px 22px;background:linear-gradient(115deg,#14553f,#113e38 56%,#173133);gap:12px;border-bottom:1px solid #70938866}
+#market h2{font:34px/.94 Heavy,sans-serif;text-transform:uppercase;transform:skewX(-6deg)}
+#market small,.smWeight{font-size:14px;color:var(--smMuted)}
+#market .smBrand{display:grid;place-items:center;background:var(--accent);width:50px;height:50px;border-radius:9px;transform:skewX(-6deg);color:#0d4936;font:46px/.9 Heavy}
+.smPurse{margin-left:auto;gap:7px;padding:8px 14px;background:#102321ad;border-radius:22px;font:21px Cond;color:var(--accent)}
+.smPurse b,.smList b{font-weight:normal}
+.smExit{width:42px;justify-content:center;background:#fff1}
+#market nav{gap:4px;padding:8px 18px;border-bottom:1px solid var(--smLine)}
+#market nav button{padding:0 18px;color:var(--smMuted);font:20px Cond}
+#market nav [aria-pressed=true]{background:#295045;color:var(--smTint)}
+.smWeight{margin-left:auto}
+.smBody{display:grid;grid-template-columns:1.75fr 1fr;min-height:0}
+.smList,#market aside{padding:18px 20px;min-height:0;overscroll-behavior:contain;touch-action:pan-y;overflow:auto;scrollbar-color:#586c6d #152226;scrollbar-width:thin}
+.smList{background:#0e191d;display:flex;flex-direction:column;gap:7px}
+.smList>*{flex:none}
+.smList>p{font-size:15px;color:var(--smMuted)}
+.smList h3,.smCard>small{font:17px Cond;letter-spacing:1.4px;text-transform:uppercase;color:var(--smTint);margin:7px 0 2px}
+.smList button{width:100%;text-align:left;gap:12px;padding:10px 12px;background:#19262b;border:1px solid var(--smLine)}
+#market button:enabled:hover{background:#283e40}
+#market .smList [aria-pressed=true]{border-color:var(--accent);background:#33322a}
+.smList button>span,.smPreview{display:grid;place-items:center;color:#e3efed}
+.smList button>span{width:62px;flex-shrink:0}
+.smList button>span svg{width:29px;height:29px}
+.smList button .bg-weapon{width:100%;height:auto}
+.smList button b{display:block;font:20px Cond}
+.smList strong{margin-left:auto;gap:5px;color:var(--accent);font:22px Heavy;white-space:nowrap}
+.smList strong svg{width:19px;height:19px}
+#market .smOwned strong{font:15px Cond;color:var(--smTint)}
+#market aside{display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--smLine)}
+.smPreview{height:clamp(90px,18vh,164px);margin-bottom:20px;background:radial-gradient(ellipse,#315450,#172b30);border-radius:10px;border:1px solid #425856}
+.smPreview svg{width:80px;height:80px;stroke-width:1.45}
+.smPreview .bg-weapon{width:80%;height:100%}
+#market .smCard small{color:var(--smTint)}
+.smCard h3{font:28px/1.06 Cond;margin:6px 0 11px}
+.smSub{color:var(--smMuted);margin-top:12px;font-size:15px}
+.smMsg{margin-top:auto;color:var(--accent);font-size:15px}
+.smPay{flex:none;background:var(--accent);color:#18201f;justify-content:center;padding:11px 6px;font:21px Heavy}
+#market .smPay:enabled:hover{background:#ffe3a2}
+#market .smPay:focus-visible{outline-color:#152226}
+@media(max-width:740px),(max-height:560px){
+ #market{width:98vw;height:98dvh;border-radius:10px;font-size:14px}
+ #market header{padding:7px 12px;gap:8px}
+ #market h2{font-size:26px}
+ #market header small{display:none}
+ #market .smBrand{width:36px;height:36px;font-size:32px}
+ .smPurse{font-size:17px;padding:5px 10px}
+ #market nav{padding:2px 8px;gap:1px}
+ #market nav button{padding:0 10px;font-size:18px;min-height:36px}
+ .smList,#market aside{padding:10px;gap:7px}
+ .smPreview{display:none}
+ .smList button{gap:6px;padding:6px 8px}
+ .smList button>span{width:40px}
+ .smList button b,.smPay{font-size:17px}
+ .smCard h3{font-size:21px;margin:2px 0 6px}
+ .smList>p,#market small,.smWeight,.smSub,.smMsg{font-size:13px}
+ .smSub{margin-top:7px}
+ .smPay{padding:6px}
+ #storeHint{bottom:15%;gap:3px}
+ #storeHint span{font-size:12px}
+ #storeHint button{font-size:16px;padding:7px 12px}
+}
+@media(max-width:580px) and (orientation:portrait){
+ #market{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ .smBody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ #market aside{max-height:38dvh;border-top:1px solid var(--smLine);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+ .smCard h3{margin:0 0 3px}
+ .smCard small,.smMsg:empty{display:none}
+ #market nav button{padding:0 6px;font-size:16px}
+ .smWeight{font-size:12px}
+ .smList button>span{width:34px}
+}
+@media(max-height:390px){#market header{padding:2px 10px}.smCard>small{display:none}}

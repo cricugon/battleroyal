@@ -1,0 +1,100 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Match} from '../dist/match.mjs'
+import {ITEMS} from '../shared/catalog.js'
+import {storePoint,insideStore} from '../shared/superM.js'
+import {gunSpec} from '../shared/store.js'
+
+function scene(team){
+ const shots=[]
+ const match=new Match({now:100000,crowd:false,echato:!team,emit:(type,data)=>{if(type==='shot')shots.push(data)}})
+ const p=match.join({id:'1',name:'Ana',storeUpgrades:['pistol-mag','pistol-scope']},'pc',team)
+ const q=match.join({id:'2',name:'Luis'},'pc',team?'red':undefined)
+ for(const a of [p,q]){
+  Object.assign(a,{shieldUntil:0,pitch:0,weapons:[{id:'pistol',mag:12},null],bag:{light:30}})
+ }
+ return {match,p,q,shots}
+}
+
+test('Súper M impide los ataques de dentro y de fuera incluso al atravesar la puerta con el gatillo pulsado',()=>{
+ const {match:m,p,q,shots}=scene()
+ Object.assign(q,storePoint(0,.67))
+ Object.assign(p,storePoint(0,.12))
+ p.weapons[0]={id:'smg',mag:30}
+ m.input(p,{yaw:p.yaw,pitch:0,right:0,forward:1,firing:true,aim:true})
+ assert.equal(p.input.firing,true)
+ Object.assign(p,storePoint(0,-.25))
+ m.step(.02,m.now+20)
+ assert.ok(insideStore(p))
+ m.action(p,{type:'fire',yaw:p.yaw,pitch:0})
+ m.fire(p,true)
+ assert.equal(p.weapons[0].mag,30)
+ p.holstered=true
+ m.melee(p)
+ m.fire(p)
+ assert.equal(shots.filter(s=>s.id===p.id).length,0)
+ assert.equal(m.publicState(p).weapon,null)
+ assert.equal(m.echatoAI.canDetect(p),false)
+ for(const weapon of ['pistol','knife','fists','vehicle','airstrike','dogs']){
+  assert.equal(m.damage(p,q,weapon,q.life,{amount:200}),false)
+  assert.equal(m.damage(q,p,weapon,p.life,{amount:200}),false)
+ }
+ assert.equal(p.hp,100)
+ assert.equal(q.hp,100)
+ Object.assign(p,storePoint(0,1.8))
+ assert.equal(insideStore(p),false)
+ assert.ok(m.damage(p,q,'pistol'))
+ assert.equal(p.hp,100-ITEMS.pistol.damage)
+})
+
+test('Los accesorios son de la cuenta en ambos modos. No se transfieren al recoger un arma ajena',()=>{
+ for(const team of [undefined,'blue']){
+  const {match:m,p,q}=scene(team)
+  const mag=gunSpec('pistol',p.storeUpgrades).mag
+  const spec=gunSpec('pistol')
+  assert.equal(m.privateState(p).storeUpgrades.length,2)
+  assert.equal(m.publicState(p).storeUpgrades,undefined)
+  m.action(p,{type:'reload'})
+  assert.ok(p.reloadAt)
+  m.step(0,p.reloadAt)
+  assert.equal(p.weapons[0].mag,mag)
+  assert.equal(p.bag.light,30-(mag-spec.mag))
+  m.loot.clear()
+  m.addLoot(q,'pistol',1,mag)
+  m.take(q,[...m.loot.keys()][0])
+  assert.equal(q.weapons[1].mag,spec.mag)
+  m.action(q,{type:'reload'})
+  assert.equal(q.reloadAt,0)
+  m.startLife(p,m.spawns[0])
+  assert.equal(gunSpec('pistol',p.storeUpgrades).mag,mag)
+  assert.ok(gunSpec('pistol',p.storeUpgrades).zoom>spec.zoom)
+ }
+})
+
+test('Los exclusivos solo se usan desde la mochila y la inmunidad dura cinco segundos incluso al disparar',()=>{
+ const {match:m,p,q}=scene()
+ p.bag={immunity:2,recovery:2}
+ const use=item=>m.action(p,{type:'use',item})
+ Object.assign(p,storePoint(0,2),{hp:45,armor:3})
+ use('recovery')
+ assert.deepEqual([p.hp,p.armor,p.bag.recovery],[100,80,1])
+ m.now+=600
+ use('recovery')
+ assert.equal(p.bag.recovery,1)
+ use('immunity')
+ assert.equal(p.bag.immunity,1)
+ assert.equal(m.privateState(p).immunity,true)
+ m.fire(p)
+ assert.equal(p.weapons[0].mag,11)
+ m.now+=4999
+ use('immunity')
+ assert.equal(p.bag.immunity,1)
+ assert.equal(m.damage(p,q,'knife'),false)
+ assert.equal(m.eliminate(p,null,'fall'),false)
+ assert.equal(m.privateState(p).shield,1)
+ m.now++
+ assert.equal(m.privateState(p).immunity,undefined)
+ assert.equal(m.damage(p,q,'knife'),true)
+ assert.ok(p.dead)
+ assert.ok(!m.listLoot().some(l=>ITEMS[l.item].type==='special'))
+})

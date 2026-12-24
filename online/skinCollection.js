@@ -2,6 +2,7 @@ import {ITEMS} from '../shared/catalog.js'
 import {WEAPONS,TIERS,SKINS,getSkin} from '../shared/skins.js'
 import {skinLevel} from '../shared/levels.js'
 import {skinIcon} from './skinIcon.js'
+import {gunSpec} from '../shared/store.js'
 
 const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
 const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2')
@@ -11,7 +12,7 @@ const base={name:'De serie',color:'#b8c8d6'}
 const nameOf=skin=>skin?.name||'Original'
 const rarity=skin=>skin?TIERS[skin.tier]:base
 
-export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={}},equipped,skinId){
+export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={},storeUpgrades},equipped,skinId){
  const owned=new Set(ids)
  const prize=owned.has(skinId)?getSkin(skinId):null
  const copies=skin=>skin&&owned.has(skin.id)?skinCounts[skin.id]||1:0
@@ -66,10 +67,14 @@ export function skinCollection(dialog,{ownedSkins:ids=[],skinCounts={}},equipped
   const state=skin===current?check+'Equipada':count
    ?`<button type="button" class="skinWear" data-wear="${skin.id}">Equipar</button>`
    :lock+(level?'Nivel '+level+' o caja':'Solo en cajas')
+  const baseGun=ITEMS[weapon.value],gun=gunSpec(weapon.value,storeUpgrades)
+  const upgrades=[gun.mag>baseGun.mag&&'Cargador de '+gun.mag,
+   gun.zoom>baseGun.zoom&&'Mira '+String(gun.zoom).replace('.',',')+'×'].filter(Boolean)
   one('.skinCaption').innerHTML=`
    <span class="skinTier">${name}</span>
    <strong>${nameOf(skin)}</strong>
-   <span class="skinState">${state}${count>1?' · '+count+' copias':''}</span>`
+   <span class="skinState">${state}${count>1?' · '+count+' copias':''}</span>
+   ${upgrades.length?'<small class="skinMods">Súper M · '+upgrades.join(' · ')+'</small>':''}`
  }
  function list(inspect){
   const skins=SKINS.filter(s=>s.weapon===weapon.value)
