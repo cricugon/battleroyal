@@ -105,9 +105,9 @@ function bartender(b,scale,phase,t,{speaking,index,age},crate,counter){
 
 function panorama(t){
  const phase=step(t,0,duration('panorama')/1000)
- const left=step(phase,.12,.92)
- return shot(bar,.17*sin(phase*PI),1.69-.12*phase,-.8-2.67*phase,
-  1.18-3.26*left,1.29+.12*phase,-5.39+1.84*left)
+ const left=step(t,.4,3.9),back=step(t,3.9,7.7)
+ return shot(bar,.21*sin(phase*PI)+.3*back,1.69-.13*left+.08*back,-.8-2.52*left-1.91*back,
+  1.18-3.26*left+1.56*back,1.29+.12*left+.16*back,-5.39+1.84*left-2.65*back)
 }
 
 function atDoor(person,door,crate,phase,t,{index,speaking,age,turn}){

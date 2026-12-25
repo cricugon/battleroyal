@@ -43,6 +43,8 @@ import {safeZone} from './shared/shops.js'
 import {updateEstanco} from './estancoInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
+import {createBarDining} from './barDining.js'
+import {seats,standPoint} from './shared/barMenu.js'
 
 const touch=touchDevice(),canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
@@ -53,7 +55,7 @@ export async function game(socket,duel,accountId){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
- let vehicles,driving,audible,job,store
+ let vehicles,driving,audible,job,store,dining
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -65,7 +67,7 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active(),car=me.vehicle,armed=move&&!me.smoke&&!safeZone(p)
+  const move=active()&&me.barSeat==null,car=me.vehicle,armed=move&&!me.smoke&&!safeZone(p)
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -258,7 +260,7 @@ export async function game(socket,duel,accountId){
  if(touch)by('call').textContent='Toca para jugar'
  document.addEventListener('contextmenu',e=>e.preventDefault())
  function leaveView(){
-  if(mode==='store'){store.finish(null,false);show('pausemenu');return}
+  if(mode==='store'){dining?.finish(false);store.finish(null,false);show('pausemenu');return}
   if(mode==='play')show('pausemenu')
   else if(mode==='initial'){
    cut.reset()
@@ -305,7 +307,8 @@ export async function game(socket,duel,accountId){
   if(k==='KeyF'){full();return}
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
-  if(k==='KeyE'&&(job?.act()||store.act()))return
+  if(k==='KeyE'&&(job?.act()||dining?.act()||store.act()))return
+  if(me.barSeat!=null){if(k==='KeyR')dining.stand();return}
   if(k==='KeyC')return toggleCar()
   if(k==='KeyR'&&me.vehicle)return dash.recover()
   keys.add(k)
@@ -360,7 +363,8 @@ export async function game(socket,duel,accountId){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if((action==='car'||action==='pickup')&&(job?.act()||store.act()))return
+   if((action==='car'||action==='pickup')&&(job?.act()||dining?.act()||store.act()))return
+   if(me.barSeat!=null){if(action==='reload')dining.stand();return}
    if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
    if(me.vehicle||me.crossing)return send()
@@ -505,6 +509,7 @@ export async function game(socket,duel,accountId){
   // El radar tiene su propia señal de Echato incluso cuando está lejos.
   // Solo integramos su modelo en las físicas y la cámara de cerca.
   players=data.echato?[...data.players,data.echato]:data.players
+  dining?.sync(me,players)
   const newLife=!old||me.life!==old.life
   const restoring=newLife&&replay.active
   if(newLife)stopReplay()
@@ -520,16 +525,23 @@ export async function game(socket,duel,accountId){
   // Avanza con las instantáneas sin retroceder un fotograma al recibir
   // una postura intermedia después de haber alcanzado la final.
   const level=posture(me),target=stanceLevel(p.stance)
-  if(newLife||me.dead||me.crossing||old?.vehicle!==me.vehicle)p.posture=level
+  if(newLife||me.dead||me.crossing||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat)p.posture=level
   else p.posture=clamp(p.posture,Math.min(level,target),Math.max(level,target))
   stance.show(me.dead?'stand':p.stance)
   showArmor()
   if(me.crossing)stance.cancel()
-  if(newLife||old?.vehicle!==me.vehicle||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  if(newLife||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    dash.paint(driving,false)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
+   // Puede haber llegado al servidor un último giro de pie antes de
+   // confirmar la silla. Encuadrar el plato solo al cambiar de asiento.
+   if(old?.barSeat!==me.barSeat){
+    const view=seats[me.barSeat]??standPoint()
+    p.yaw=view.yaw
+    p.pitch=view.pitch
+   }
    aim=kick=walk=sprint=hit=phase=nextStep=0
    if(me.cinematic){stopCarAudio();tip()}
    clear()
@@ -584,6 +596,7 @@ export async function game(socket,duel,accountId){
  function lost(reason,fatal=false){
   if(leaving||finished)return
   store?.finish(null,false)
+  dining?.finish(false)
   if(fatal)for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
   stopReplay(false)
   duel?.hide()
@@ -722,7 +735,7 @@ export async function game(socket,duel,accountId){
   }
   const command=input(),age=Math.max(0,(performance.now()-received)*.001)
   driving=fleet.update(dt,age,me,command,players,traffic?.agents)
-  if(me.cinematic||choosing())return
+  if(me.cinematic||choosing()||me.barSeat!=null)return
   if(driving){
    const {x,y,z,yaw}=driving
    Object.assign(p,{x,y,z,yaw:yaw-Math.PI})
@@ -847,6 +860,7 @@ export async function game(socket,duel,accountId){
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy,me.fiestaBusy)
+  dining?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot)
   dash.paint(driving,active()&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
@@ -860,7 +874,7 @@ export async function game(socket,duel,accountId){
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
-  else core.render(dt,phase,walk,kick,progress,aim,sprint,eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
+  else core.render(dt,phase,walk,kick,progress,aim,sprint,p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
   if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
@@ -921,6 +935,8 @@ export async function game(socket,duel,accountId){
    release:()=>{if(socket.connected)socket.emit('store','close')}
   })
   socket.on('storeClosed',notice=>store.finish(notice))
+  if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,
+   enter:()=>show('store'),resume:dismiss})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{
    dispatch({type,...details})
    if(['housingPay','housingReject','fiestaPay','fiestaReturn','wineAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)

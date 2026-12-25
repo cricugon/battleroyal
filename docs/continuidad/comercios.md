@@ -29,6 +29,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [Antonio del Bar Nuevo](#antonio-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa Antonio el del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
+| [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | El Tendero bromea con cambiarles el papel a los del control de la N-322. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
 
@@ -52,7 +53,7 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 **N-322, frente a la era de [Cuatro alpacas](misiones.md#cuatro-alpacas).** Antonio es el tabernero. De estatura media y corpulento, tiene el pelo corto canoso, entradas, cejas oscuras y una sonrisa discreta. Lleva camisa blanca de manga corta, cuello abierto y bolsillo en el pecho. Apoya las manos en el acero de la barra y, cuando toma la palabra, levanta una sin retirar la otra.
 
-**Desde la puerta.** Bajo el rótulo cuelgan tiras claras. Detrás hay dos hojas correderas de cristal con marco y tiradores metálicos. A la izquierda, dos clientes beben de pie frente a Antonio. Detrás tiene los décimos, la figura del caballo, el botellero y la cafetera. La vitrina de tapas queda al otro extremo de la barra. A la derecha, bajo la tele del partido, están las máquinas de bolas. La primera mesa está libre y en las otras dos hay dos parejas de tertulia. Después de la nevera de cervezas viene la diana, al lado de los abrigos. La puerta de cristales del fondo da a otro salón y permanece cerrada.
+**Desde la puerta.** Bajo el rótulo cuelgan tiras claras. Detrás hay dos hojas correderas de cristal con marco y tiradores metálicos. A la izquierda, dos clientes beben de pie frente a Antonio. Detrás tiene los décimos, la figura del caballo, el botellero y la cafetera. La vitrina de tapas queda al otro extremo de la barra. A la derecha, bajo la tele del partido, están las máquinas de bolas. La primera mesa es para los jugadores y en las otras dos hay dos parejas de tertulia. Después de la nevera de cervezas viene la diana, al lado de los abrigos. La puerta de cristales del fondo da a otro salón y permanece cerrada.
 
 **Cómo habla.** «¡Hombre! Ya tenía yo ganas de verte por aquí». Lleva todas las conversaciones a lo que ha oído desde la barra. Cuando parece que te va a servir, encadena «¡Calla! ¿Y la que se lio con la mini de Joaquín?». Si te haces el despistado, se acerca un poco más. «Anda, mírame a la cara». Al enterarse de algo suele asegurar que ya lo sabía.
 
@@ -60,9 +61,19 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 En ambos modos consigue que el jugador admita que conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Oye mal la historia de [la feria](feria.md#qué-se-cuenta-por-el-pueblo) y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los seis clientes siguen sin nombre. Antonio fía la arroba a [Echato](personajes.md#echato). El jugador no adelanta dinero ni sabemos cuándo cobrará el tabernero.
 
-**Acceso.** En Individual y Todos contra todos las dos negativas permiten entrar durante ese intento. La salida se bloquea hasta que Antonio da la caja. Para conservar el acceso hay que completar la entrega en casa de Echato en ese modo. Si el intento se pierde, la puerta vuelve a quedar bloqueada y habrá que volver a los dos mostradores. En Duelo por equipos está cerrada siempre. La sala principal es zona segura. No hay menú comercial ni acceso al segundo salón.
+**Acceso.** En Individual y Todos contra todos las dos negativas permiten entrar durante ese intento. Al fondo de la barra, [los dos guardias del control](feria.md#los-guardias-en-el-bar-nuevo) reconocen al conductor de la pickup. Se suman a los seis clientes habituales mientras dura el encargo. La salida se bloquea hasta que Antonio da la caja. Para conservar el acceso hay que completar la entrega en casa de Echato en ese modo. Si el intento se pierde, la puerta vuelve a quedar bloqueada y habrá que volver a los dos mostradores. En Duelo por equipos está cerrada siempre. La sala principal es zona segura.
 
 Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine.js), [el permiso de entrada](../../shared/wineRun.js), [las tiras y las correderas](../../barEntrance.js), [la zona segura](../../shared/barNuevo.js), [el salón](../../barNuevoInterior.js), [las mesas y las paredes](../../barNuevoDecor.js), [la barra](../../barNuevoCounter.js) y [los gestos de Antonio y la clientela](../../barNuevoPeople.js).
+
+### La mesa de las tres sillas
+
+La primera mesa de la derecha tiene un servilletero del Bar Nuevo, salero y pimentero. Se puede ocupar cualquiera de los dos laterales o la cabecera junto a la entrada. En Todos contra todos se puede compartir con otros dos jugadores. Cada uno ve lo que han pedido los demás y solo puede tomar lo suyo. Si se levanta con algo servido, lo recupera al volver a sentarse durante la partida.
+
+Ya se puede pedir después del barrido de entrada, incluso antes de hablar con Antonio. La copa de vino que se sirve en la mesa la paga quien la pide. La arroba se consigue hablando en la barra y va a cuenta de Echato. Sentarse a tomar algo deja pendiente la conversación y la entrega.
+
+Las raciones salen en loza con doble hilo azul, servilleta y tenedor. La cerveza y el vino llevan posavasos de la casa. El café viene con azúcar y cucharilla. Las tapas y el café recuperan vida. La cerveza y el vino dan blindaje a costa de unos puntos de vida. Cada pedido cuesta entre una y tres monedas del saldo de la cuenta, también en Individual con conexión. El cobro se confirma al pedir y el efecto llega al comer o beber.
+
+Consulta [la carta y los controles](../../README.md#pedir-en-la-mesa), [la selección y la confirmación](../../barDining.js), [los precios y efectos](../../shared/barMenu.js), [la vajilla y las raciones](../../barServings.js), [las plazas en la sala](../../server/barTable.js), [el cobro](../../server/store.js) y [los pedidos de Individual](../../server/soloStore.js).
 
 ## Lo que se compra en Súper M y el Estanco
 

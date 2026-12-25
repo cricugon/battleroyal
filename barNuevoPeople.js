@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {makeAvatar} from './online/avatarModel.js'
 import {armIK} from './online/avatarArms.js'
-import {barDrinkers,barTables} from './shared/barNuevo.js'
+import {barDrinkers,barPatrol,barTables} from './shared/barNuevo.js'
+import {dialogue} from './shared/wine.js'
+import {makeFiestaActor} from './fiestaActors.js'
 import {stand,face,lips,pulse,setAt} from './fiestaMotion.js'
 
 const {PI,sin,cos,abs}=Math
@@ -194,10 +196,10 @@ function shadow(){
 
 export function createBarPeople(group){
  const actors=[],contact=shadow(),floor=new T.PlaneGeometry(1,1),extras=[]
- function add(name,x,z,yaw,body,skin,hair,hairColor,outfit,glasses,width,size,animate,seated=false){
-  const a=makeAvatar({body,skin,hair,hairColor,outfit,glasses})
+ function add(name,x,z,yaw,body,skin,hair,hairColor,outfit,glasses,width,size,animate,seated=false,role){
+  const a=role?makeFiestaActor(role):makeAvatar({body,skin,hair,hairColor,outfit,glasses})
   const mesh=a.children[0]
-  mesh.scale.set(width,size,width)
+  if(!role)mesh.scale.set(width,size,width)
   a.name=name
   setAt(a,x,seated?.54-.895*size:0,z,yaw)
   group.add(a)
@@ -206,7 +208,7 @@ export function createBarPeople(group){
   shade.position.set(0,.005-a.position.y,seated?.39:0)
   shade.scale.set(.84,.56,1)
   a.add(shade)
-  actors.push({a,animate})
+  actors.push({a,animate,role})
   return mesh
  }
 
@@ -230,24 +232,36 @@ export function createBarPeople(group){
  keeper.geometry=keeper.geometry.clone()
  extras.push(keeper.geometry,dressAntonio(keeper))
 
- function atBar(index,z,body,skin,hair,hairColor,outfit,width,size){
+ function atBar(index,z,{body,skin,hair,hairColor,outfit,width,size,role}){
   const side=index?1:-1
-  const mesh=add('En la barra',-.52,z,-PI/2+.24*side,body,skin,hair,hairColor,outfit,0,width,size,(b,scale,t)=>{
-   const k=pulse((t+index*5.3)%(10.7+index),.9,1.92,3.01,4.1)
+  const yaw=role?(role==='red'?-.9:-1.04):-PI/2+.24*side
+  const mesh=add(role||'En la barra',-.52,z,yaw,body,skin,hair,hairColor,outfit,0,width,size,(b,scale,t)=>{
+   let k=pulse((t+index*5.3)%(10.7+index),.9,1.92,3.01,4.1)
+   let speaking=(1-k)*pulse(t%6,1,1.5,3,3.6),turn=0
+   if(role&&panorama!=null){
+    // Mientras habla uno, el compañero da un trago sin taparse al hablar.
+    const [,short,tall]=dialogue.panorama
+    const line=role==='guard'?short:tall
+    const sip=(role==='guard'?tall:short).start
+    k=pulse(panorama,sip+1,sip+2.1,sip+3.1,sip+4.15)
+    speaking=pulse(panorama,line.start,line.start+.26,line.end-1.6,line.end-1.2)
+    turn=pulse(panorama,short.start-.3,short.start+.56,tall.end-1,tall.end)
+   }
    b.Spine.rotateX(.088*(1-k))
+   if(turn)b.Spine2.rotateY(.32*turn*(1-k))
    b.Head.rotateX(-.065*(1-k))
-   b.Head.rotateY(.29*side*(1-k))
-   face(b,t,(1-k)*pulse(t%6,1,1.5,3,3.6),.42*(1-k))
+   b.Head.rotateY((role?.58+.34*turn:.29*side)*(1-k))
+   face(b,t,speaking,.42*(1-k))
    space(b)
-   rest(b,scale,1,.232,1.07,.435+.053*side)
+   rest(b,scale,1,role?.11:.232,1.07,role?.59:.435+.053*side)
    drink(b,t,k)
-  })
+  },false,role)
   mesh.geometry=mesh.geometry.clone()
   const glass=serveBeer(mesh,mesh.parent.userData.joints.R_Hand)
   extras.push(mesh.geometry,...glass.children.flatMap(m=>[m.geometry,m.material]))
  }
- atBar(0,barDrinkers[0],0,3,2,1,8,1.04,1.014)
- atBar(1,barDrinkers[1],1,1,9,2,9,.96,.985)
+ atBar(0,barDrinkers[0],{body:0,skin:3,hair:2,hairColor:1,outfit:8,width:1.04,size:1.014})
+ atBar(1,barDrinkers[1],{body:1,skin:1,hair:9,hairColor:2,outfit:9,width:.96,size:.985})
 
  function seat(z,s,body,skin,hair,hairColor,glasses,size,phase){
   const y=.54-.895*size
@@ -298,8 +312,18 @@ export function createBarPeople(group){
  seat(barTables[2],-1,0,2,1,0,0,1.015,2.4)
  seat(barTables[2],1,1,1,10,3,0,.97,2.4)
 
- function update(t){
-  for(const {a,animate} of actors)animate(stand(a,t),a.children[0].scale,t)
+ let patrol=false,panorama
+ function update(t,guards=false,age){
+  if(guards&&!patrol){
+   atBar(2,barPatrol[0],{role:'guard'})
+   atBar(3,barPatrol[1],{role:'red'})
+   patrol=true
+  }
+  panorama=age
+  for(const {a,animate,role} of actors){
+   if(role)a.visible=guards
+   if(a.visible)animate(stand(a,t),a.children[0].scale,t)
+  }
  }
  update.dispose=()=>{
   for(const {a} of actors){a.removeFromParent();a.userData.dispose()}

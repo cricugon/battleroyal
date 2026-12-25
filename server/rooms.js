@@ -7,6 +7,7 @@ import {detectDevice} from './device.js'
 import {assignDuelAwards} from './rewards.js'
 import {FRAME_VERSION,describeRoom,encodeFrame} from '../shared/stateFrames.js'
 import {nearbyCrowd} from './nearbyCrowd.js'
+import {nearBar} from './barTable.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -82,9 +83,9 @@ class Room{
   return {blue,red,winner:blue===red?null:blue>red?'blue':'red',players,
    ...(this.match.activity?.blocked&&{rewardsBlocked:true})}
  }
- players(includeAvatar=false){
+ players(includeAvatar=false,showTable=true){
   const all=this.id?this.match.online:[...this.match.players.values()]
-  return all.map(p=>this.match.publicState(p,includeAvatar))
+  return all.map(p=>this.match.publicState(p,includeAvatar,showTable))
  }
  // Una sola instantánea por turno. Fuera del radio del modelo basta la
  // posición del radar. Durante la caída se conserva el cuerpo de cerca.
@@ -99,7 +100,7 @@ class Room{
   const serverTime=Date.now(),m=this.match
   socket.data.frames=socket.handshake.auth?.frames===FRAME_VERSION?[]:null
   const bot=this.echatoState()
-  const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true),
+  const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true,nearBar(socket.data.player)),
    ...(m.nearEchato(socket.data.player)?bot.near:bot.far),
    loot:m.listLoot(),crowd:m.traffic?.snapshot()||[],cars:m.cars.map(c=>m.carState(c))}
   if(this.id){
@@ -153,13 +154,16 @@ class Room{
    }
   }
   if(this.frame%2===0){
-   let state,bot,room
+   // Compartir una única instantánea salvo si se ve una mesa ocupada.
+   const states=[],rooms=[]
+   let bot
    for(const s of this.sockets.values()){
     if(s.data.background&&this.frame%40!==0)continue
-    state??={players:this.players(),support:m.streaks?.state(now)}
+    const {player:p,frames}=s.data
+    const table=m.barTable.taken.size&&nearBar(p)?1:0
+    const state=states[table]??={players:this.players(false,!!table),support:m.streaks?.state(now)}
     bot??=this.echatoState()
     this.syncSecret(s)
-    const {player:p,frames}=s.data
     const extra=m.nearEchato(p)?bot.near:bot.far
     if(!frames){
      s.volatile.emit('state',{me:m.privateState(p),...state,...extra})
@@ -167,7 +171,7 @@ class Room{
     }
     // Con una conexión saturada no encolar posiciones ni adelantar su caché.
     if(s.conn?.transport.writable===false)continue
-    room??=describeRoom(state)
+    const room=rooms[table]??=describeRoom(state)
     const frame=encodeFrame(frames,room,m.privateState(p),extra)
     const channel=frame.b?s:s.volatile
     channel.emit('state',frame)

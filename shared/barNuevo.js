@@ -1,6 +1,7 @@
 // Parcela 35, tramo 15 → 16. Desde la calle, X a la derecha y fondo en Z negativa.
 export const barPlot=35,barFloor=24.243
 export const barTables=[-2.03,-4.16,-6.27],barDrinkers=[-2.28,-4.85]
+export const barPatrol=[-5.73,-6.56]
 const ax=6.7,az=-1055.33,bx=13.11,bz=-1051.08
 const length=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/length,dz=(bz-az)/length
 const x0=(ax+bx)/2,z0=(az+bz)/2
@@ -37,6 +38,7 @@ const fixtures=[
  [-side,-.92,-6.8,-.9], // barra
  ...barDrinkers.map(z=>[-.84,-.32,z-.24,z+.24]),
  ...barTables.map(z=>[.8,2.9,z-.55,z+.55]), // mesas y sillas
+ [1.63,2.09,barTables[0]+.55,barTables[0]+1.07],
  [2.9,side,-1.2,front],[2.94,side,-5.46,-4.54],[3,side,back,-6.75]
 ]
 export function barPassage(p,x,z,r){
@@ -47,6 +49,7 @@ export function barPassage(p,x,z,r){
   // Durante la primera visita se puede recorrer el salón pero no salir.
   if(v>front-r||!insideBar(p))return false
  }else if(v>front-r&&Math.abs(u)>doorHalf-r)return false
+ if(p.barGuards&&barPatrol.some(z=>Math.hypot(u+.52,v-z)<r+.24))return false
  for(const [a,b,c,d] of fixtures){
   const across=Math.max(0,a-u,u-b),along=Math.max(0,c-v,v-d)
   if(across*across+along*along<r*r)return false

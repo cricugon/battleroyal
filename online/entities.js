@@ -15,6 +15,7 @@ import {ghost} from './ghost.js'
 import {boundsFor} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
+import {seats} from '../shared/barMenu.js'
 import {chestTilt} from './lowPose.js'
 import {ITEMS,reinforced} from '../shared/catalog.js'
 import {hash} from './appearance.js'
@@ -374,6 +375,39 @@ function aimWeapon(a,t,level,crawl,incline,melee){
   vaultHand(a,a.armR,a.foreR,-1,support)
  }
 }
+const onTable=new T.Quaternion(),palmAngle=new T.Euler()
+function seatedCustomer(a,time){
+ const b=a.body.userData.joints,scale=a.mesh.scale
+ const phase=time+2.17*a.target.barSeat
+ const look=sin(phase*.82),served=!!a.target.barItem
+ // Misma altura de cadera que los vecinos del fondo. La cabeza puede
+ // mirar el pedido o a los compañeros sin girar las piernas en la silla.
+ a.body.position.y=.54-.895*scale.y
+ const yaw=seats[a.target.barSeat].yaw
+ a.body.rotation.y=yaw+PI
+ b.Spine.rotateX(.10+.019*sin(2*phase))
+ b.Head.rotateX(-.38*a.pitch+(served?.1:0)+.052*sin(phase))
+ b.Head.rotateY(.83*sin(a.yaw-yaw)+.14*look)
+ for(const s of [-1,1]){
+  const key=s>0?'L_':'R_'
+  b[key+'Thigh'].rotation.set(-1.5,.1*s,0)
+  b[key+'Calf'].rotation.set(1.54+.1*s,0,0)
+  b[key+'Foot'].rotation.set(-.04-.1*s,0,0)
+  // El borde de la mesa está a 26 cm de la silla. Apoyar las dos
+  // muñecas a los lados del plato, fuera del tenedor y la servilleta.
+  reach.set(.258*s,.789-a.body.position.y,.34+.012*s).divide(scale)
+  onTable.setFromEuler(palmAngle.set(-PI/2-.085,-s*1.34,0))
+  for(const joint of [b.Pelvis,b.Spine,b.Spine1,b.Spine2]){
+   q.copy(joint.quaternion).invert()
+   reach.sub(joint.position).applyQuaternion(q)
+   onTable.premultiply(q)
+  }
+  const arm=b[key+'UpperArm'],fore=b[key+'Forearm']
+  armIK(arm,fore,reach,s,0,0)
+  b[key+'Hand'].quaternion.copy(arm.parent.quaternion).multiply(arm.quaternion)
+   .multiply(fore.quaternion).invert().multiply(onTable)
+ }
+}
 function animate(a,dt,p,time,replaying,focus,serverTime){
  const t=a.target
  if(a.strike){
@@ -403,8 +437,9 @@ function animate(a,dt,p,time,replaying,focus,serverTime){
  const distance=hypot(x-p.x,z-p.z)
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
- const melee=!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
- if(a.smoking&&(!t.smoke||t.dead))stopSmokingAvatar(a)
+ const seated=t.barSeat!=null
+ const melee=!seated&&!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
+ if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
  meleeGloves(a,distance<9&&melee)
  if(t.dead)return fallen(a,t,distance,dt)
  a.fall=0
@@ -418,7 +453,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime){
  a.speed=blend(a.speed,min(7,travel/max(.001,dt)),k*.58)
  a.kick=max(0,a.kick-6.1*dt)
  const level=a.posture
- const low=min(1,level),crawl=max(0,level-1),height=bodyHeight(a)
+ const low=min(1,level),crawl=max(0,level-1),height=seated?1.41:bodyHeight(a)
  // Al arrastrarse por una cuesta, inclinar el cuerpo alrededor de los
  // ojos y compensar el arma para conservar la dirección de disparo.
  a.slope=crawl?blend(a.slope??0,t.backSlope||0,k):0
@@ -429,9 +464,10 @@ function animate(a,dt,p,time,replaying,focus,serverTime){
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
  a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
- const smoking=t.smoke&&poseSmokingAvatar(a,serverTime,distance)
- if(!smoking)aimWeapon(a,t,level,crawl,incline,melee)
- a.carry.visible=!t.smoke&&(t.weapon!=='knife'||a.vault==null)
+ const smoking=!seated&&t.smoke&&poseSmokingAvatar(a,serverTime,distance)
+ if(seated)seatedCustomer(a,time)
+ else if(!smoking)aimWeapon(a,t,level,crawl,incline,melee)
+ a.carry.visible=!seated&&!t.smoke&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)
@@ -441,7 +477,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime){
   a.shield.rotation.y=a.yaw
   a.shield.scale.set(1,.55*height,1+.81*crawl)
  }
- a.shadow.visible=distance<42&&a.y-ground(x,z)<.36
+ a.shadow.visible=!seated&&distance<42&&a.y-ground(x,z)<.36
  if(a.shadow.visible){
   const behind=.19*low+.48*crawl
   a.shadow.scale.set(.93,1.02+.28*low+1.38*crawl,1)
@@ -592,7 +628,7 @@ export function createEntities(scene,soft=false,duel=false){
      stage.add(a.group)
     }
     // Never blend the long displacement of a respawn through buildings.
-    if(snap||a.target.vehicle!==t.vehicle||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
+    if(snap||a.target.vehicle!==t.vehicle||a.target.barSeat!==t.barSeat||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
       impact:null,rest:null,fall:t.dead?1:0,speed:0,side:0,kick:0,strike:null,lastCheck:-1,occluded:false,posture:posture(t)})
     }

@@ -10,7 +10,7 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 **Un silencio que cuenta.** Cuando el Caballista da por bueno pagar con una promesa, el jugador se queda allí. La cámara espera. Es el Caballista quien acaba preguntando por el dinero. Conviene conservar ese margen para que el jugador saque sus propias conclusiones.
 
-En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) puedes hablar en primera persona de la mini y la feria. De la obra solo hablas por experiencia en Todos contra todos. En Individual repites lo que se comenta sobre las cien monedas. Con Antonio empiezas pidiendo vino con paciencia y acabas suplicándole que te despache. Aunque hayas intentado escurrir el bulto, terminas admitiendo que conducías tú.
+En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) puedes hablar en primera persona de la mini y la feria. [Los guardias del control](feria.md#los-guardias-en-el-bar-nuevo) te reconocen desde la barra por la pickup tanto si pagaste como si diste la vuelta. De la obra solo hablas por experiencia en Todos contra todos. En Individual repites lo que se comenta sobre las cien monedas. Con Antonio empiezas pidiendo vino con paciencia y acabas suplicándole que te despache. Aunque hayas intentado escurrir el bulto, terminas admitiendo que conducías tú.
 
 Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadras](../../forageScene.js), [el control](../../shared/fiesta.js), [el patio](../../shared/housing.js) y [la barra](../../shared/wine.js).
 

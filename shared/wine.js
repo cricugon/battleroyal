@@ -48,7 +48,11 @@ export const dialogue={
   [s,'¿Y voy a darle yo una arroba pa que luego vaya por ahí pegando tiros? ¡Una mierda!'],
   [s,'Llévale una de agua. Y que se lave, ya que la tiene abierta.']
  ),
- panorama:[{speaker:'',text:'',start:0,end:5.6}],
+ panorama:scene(
+  ['',''],
+  ['Guardia civil','¡Anda, si es el de la pickup!'],
+  ['Guardia pelirrojo','¿Hoy cuántos trae en la caja?']
+ ),
  housing:scene(
   [me,'Antonio, ¿me puedes poner una arroba de vino?'],
   [a,'¡Hombre! Ya tenía yo ganas de verte por aquí. A ver si tú me sacas de dudas.'],

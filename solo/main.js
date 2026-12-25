@@ -49,6 +49,8 @@ import {safeZone} from '../shared/shops.js'
 import {updateEstanco} from '../estancoInterior.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
 import {createStoreView} from '../storeView.js'
+import {createBarDining} from '../barDining.js'
+import {seats,standPoint,canSit,consume} from '../shared/barMenu.js'
 import {openMissions} from '../missionHistory.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
@@ -115,7 +117,7 @@ async function game(){
   Object.assign(p,soloWineProgress(account))
  }
  function placeAtBar(point){
-  Object.assign(p,point,{pitch:0,jump:0,vy:0,deck:null,vault:null,tunnel:false})
+  Object.assign(p,point,{pitch:point.pitch??0,jump:0,vy:0,deck:null,vault:null,tunnel:false})
   p.y=underfoot(p,p.x,p.z)
   resetStance(p)
   speedX=speedZ=walk=aim=kick=sprint=reload=0
@@ -132,6 +134,7 @@ async function game(){
   removeJobVehicle()
   if(hauling())p.hp=undefined
   if(wine()){
+   delete p.barSeat
    const exit=leaveWine(p,(x,z)=>canMove(p,x,z,true)&&!occupied(x,z))
    if(exit)placeAtBar(exit)
   }
@@ -411,6 +414,7 @@ async function game(){
  function jumpTo(i,x,z,yaw=p.yaw){
  if(respawn||cinematic(mission))return
  if(p.barTrapped){play();return message('Habla con Antonio antes de salir.')}
+ delete p.barSeat
  park()
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
  ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056,17:pondPitch,18:calvarioPitch,19:bridgePitch})[i]??.012
@@ -419,6 +423,12 @@ async function game(){
  speedX=speedZ=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }
  function reset(){
+ if(p.barPending)return message('Espera a que termine el pedido.')
+ delete p.barSeat
+ delete p.barItem
+ delete p.hp
+ delete p.armor
+ delete p.plate
  activity?.finish()
  park()
  endMission()
@@ -486,6 +496,11 @@ async function game(){
  if(k==='KeyT'&&!e.altKey&&!e.ctrlKey&&!e.metaKey)return weather()
  if(k==='KeyV'){volume();return}
  if(k==='KeyF'){full();return}
+ if(running&&p.barSeat!=null){
+  if(k==='KeyE')return dining.act()
+  if(k==='KeyR')return dining.stand()
+  if(k!=='KeyP'&&!k.startsWith('Arrow'))return
+ }
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey){
   if(k==='KeyX')return stance.press('keyboard')
   if(k==='KeyI')return openWeapons()
@@ -495,7 +510,7 @@ async function game(){
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
- if(k==='KeyE'&&(job.act()||store.act()))return
+ if(k==='KeyE'&&(job.act()||dining.act()||store.act()))return
  if(k==='KeyC')return toggleCar()
  if(k==='KeyR'&&driving)return dash.recover()
  keys.add(k)
@@ -547,8 +562,9 @@ async function game(){
    if(action==='weather')return weather()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if(action==='car')return job.act()||store.act()||toggleCar()
-   if(action==='pickup')return job.act()||store.act()
+   if((action==='car'||action==='pickup')&&(job.act()||dining.act()||store.act()))return
+   if(p.barSeat!=null){if(action==='reload')dining.stand();return}
+   if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
    if(driving)return
    if(action==='crouch')return stance.press('gamepad')
@@ -580,6 +596,46 @@ async function game(){
    return result
   }
  })
+ const dining=createBarDining(p,{send:serveTable,account:()=>account,label:controls.label,message,
+  enter:()=>overlay('store'),resume:dismiss})
+ async function serveTable({type,seat,item,request}){
+  if(!running||p.barPending)return
+  if(type==='barSit'){
+   if(!p.barAccess||!canSit(p))return
+   clear()
+   placeAtBar(seats[seat])
+   p.barSeat=seat
+   return
+  }
+  if(p.barSeat==null)return
+  if(type==='barStand'){
+   clear()
+   delete p.barSeat
+   placeAtBar(standPoint())
+  }else if(type==='barEat'&&p.barItem){
+   consume(p,p.barItem)
+   delete p.barItem
+  }else if(type==='barOrder'&&account&&!p.barItem){
+   p.barPending=true
+   const body=JSON.stringify({userId:account,item,token:request})
+   try{
+    for(let i=0;i<2;i++){
+     try{
+      const response=await fetch('/api/solo/bar',{method:'POST',headers:{'Content-Type':'application/json'},
+       body,signal:AbortSignal.timeout(12000)})
+      const result=await response.json()
+      if(response.ok)p.wallet=result.coins
+      if(!response.ok||result.error)return message(result.error||'No se ha podido pedir.')
+      p.barItem=item
+      return
+     }catch{
+      // Si falló la respuesta, se consulta el mismo recibo sin volver a cobrarlo.
+      if(i)message('No se pudo confirmar el pedido.')
+     }
+    }
+   }finally{delete p.barPending}
+  }
+ }
  const aiming=()=>!safeZone(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
  const pad=by('joystick')
  function stick(e){
@@ -750,6 +806,7 @@ async function game(){
  p.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.93+yaw
  p.pitch=clamp(p.pitch+(key('ArrowUp')-key('ArrowDown'))*dt*1.46,-1.46,1.46)
  if(pitch)p.pitch=clamp(p.pitch+pitch,-1.45,1.45)
+ if(p.barSeat!=null)return
  let right=key('KeyD')-key('KeyA')+jx+padX,fwd=key('KeyW')-key('KeyS')-jy+padY
  let norm=Math.max(1,Math.hypot(right,fwd))
  const scoped=aiming()
@@ -771,11 +828,14 @@ async function game(){
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
+ p.barGuards=wine()
+ dining.sync(p)
  const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission),false,mission)
  updateSuperM(dt,p,undefined,false,store.speaking)
  updateEstanco(dt,p,undefined,false,store.speaking)
  if(safe){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
+ dining.paint(running&&!respawn&&!cinematic(mission)&&!job.prompted)
  stance.show(respawn?'stand':p.stance)
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot)
  dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
@@ -786,7 +846,7 @@ async function game(){
  by('optic').hidden=!scoped
  if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
  else if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt,job.focus))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,eyeHeight(p)+p.jump,safe||scoped||respawn>0,p,vaultPose(p))
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,p.barSeat!=null?1.26:eyeHeight(p)+p.jump,safe||scoped||respawn>0,p,vaultPose(p))
  if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
  ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn,force)
  }

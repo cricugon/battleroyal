@@ -12,7 +12,7 @@ export function dressBarRoom(kit,tables){
 }
 
 function dining({frame,print,rand,glass},tables){
- const {box,cyl,ball,panel,rod}=frame()
+ const {box,cyl,ball,panel}=frame()
  const top=print(512,512,(g,w,h)=>{
   g.fillStyle='#422d28';g.fillRect(0,0,w,h)
   for(let i=0;i<5800;i++){
@@ -24,35 +24,44 @@ function dining({frame,print,rand,glass},tables){
   for(const [x,a] of [[0,0],[.45,.12],[.72,0],[1,.06]])shine.addColorStop(x,'rgba(255,235,214,'+a+')')
   g.fillStyle=shine;g.fillRect(0,0,w,h)
  })
- function chair(x,z,s){
-  box(x,.425,z,.455,.049,.46,0x321f19)
+ function chair(x,z,angle){
+  const {box,rod}=frame(x,z,angle)
+  box(0,.425,0,.455,.049,.46,0x321f19)
   for(const d of [-.2,.2]){
-   for(const a of [-1,1])rod(x+a*.216,.017,z+d,x+a*.18,.414,z+d,.018,black)
-   rod(x-.18,.35,z+d,x+.18,.35,z+d,.013,black)
-   rod(x+.18*s,.38,z+d,x+.24*s,.804,z+d,.019,black)
+   for(const a of [-1,1])rod(a*.216,.017,d,a*.18,.414,d,.018,black)
+   rod(-.18,.35,d,.18,.35,d,.013,black)
+   rod(.18,.38,d,.24,.804,d,.019,black)
   }
   for(const y of [.735,.8]){
-   let last=[x+.24*s,y,z-.2]
+   let last=[.24,y,-.2]
    for(let i=1;i<=10;i++){
-    const a=PI*i/10,point=[x+s*(.24+.043*sin(a)),y+.112*sin(a),z-.2*cos(a)]
+    const a=PI*i/10,point=[.24+.043*sin(a),y+.112*sin(a),-.2*cos(a)]
     rod(...last,...point,.017,black);last=point
    }
   }
-  for(let i=-2;i<=2;i++)rod(x+.194*s,.44,z+i*.065,x+.26*s,.83,z+i*.065,.009,black)
+  for(let i=-2;i<=2;i++)rod(.194,.44,i*.065,.26,.83,i*.065,.009,black)
  }
  for(const [i,z] of tables.entries()){
   box(1.86,.725,z,1.06,.067,1.06,0x452a20)
   panel(1.86,.76,z,1.06,1.06,top,-PI/2)
   for(const s of [-1,1]){
-   chair(1.86+.79*s,z,s)
+   chair(1.86+.79*s,z,s<0?PI:0)
    for(const d of [-.43,.43])box(1.86+s*.43,.356,z+d,.068,.71,.068,wood)
-   const x=1.86+s*(i===0?.34:.21),v=z+s*(i===0?.24:i===1?.08:-.107)
+   if(i===0)continue
+   const x=1.86+s*.21,v=z+s*(i===1?.08:-.107)
    cyl(x,.818,v,.033,.116,0xd4e7e5,.041,glass)
    cyl(x,.766,v,.034,.011,steel)
    cyl(x,.8,v,.032,.064,i===2?0x681725:0xd19231,.035)
    if(i!==2)cyl(x,.836,v,.035,.01,white)
   }
-  const x=i===0?1.699:1.81,v=z+(i===2?.315:-.304)
+  if(i===0){
+   // La cabecera del fondo queda libre de sillas y reúne el servicio
+   // de mesa. Los otros tres lados reciben sus pedidos por separado.
+   chair(1.86,z+.79,-PI/2)
+   cruetSet(frame(1.86,z-.381,-.1),print,glass)
+   continue
+  }
+  const x=1.81,v=z+(i===2?.315:-.304)
   cyl(x,.846,v,.038,.17,0x375323)
   cyl(x,.953,v,.038,.044,0x375323,.016)
   cyl(x,1.01,v,.016,.075,0x375323)
@@ -63,10 +72,32 @@ function dining({frame,print,rand,glass},tables){
   cyl(x,.784,z,.096,.03,white,.113)
   for(let k=0;k<15;k++)ball(x+sin(k*2.4)*.021*Math.sqrt(k),.803+rand()*.01,z+cos(k*2.4)*.021*Math.sqrt(k),.016,.014,.019,i===1?0xc36839:k%3?0x7d7a29:0x9ea14b)
   if(i===2)continue
-  const napkins=frame(i===0?1.56:1.982,z+.37,i===0?-.3:.19)
+  const napkins=frame(1.982,z+.37,.19)
   napkins.box(0,.826,0,.158,.131,.086,steel)
   napkins.box(0,.827,0,.16,.096,.087,0x8e2015)
   for(let k=0;k<6;k++)napkins.box(0,.89+rand()*.03,k*.008-.02,.13,.053,.007,white)
+ }
+}
+
+function cruetSet({box,cyl,panel},print,glass){
+ box(0,.767,0,.334,.012,.135,wood)
+ box(0,.774,0,.327,.005,.128,0x784927)
+ box(-.045,.847,0,.167,.141,.098,steel)
+ box(-.045,.918,0,.142,.004,.046,black)
+ for(let i=0;i<6;i++)box(-.045,.93+i*.003,i*.006-.015,.13,.034,.005,white,.05*sin(i))
+ const sign=print(256,128,(g,w,h)=>{
+  g.fillStyle='#881811';g.fillRect(0,0,w,h)
+  g.strokeStyle='#e8b664';g.lineWidth=4;g.strokeRect(4,4,w-8,h-8)
+  g.textAlign='center';g.fillStyle='#fff0cc'
+  g.font='bold 42px Georgia';g.fillText('Bar Nuevo',128,62)
+  g.font='bold 21px Arial';g.fillText('R O B L E D O',128,98)
+ })
+ panel(-.045,.846,.05,.156,.078,sign)
+ for(const [x,tone] of [[.073,white],[.131,0x412923]]){
+  cyl(x,.818,0,.024,.083,0xccdeeb,.018,glass)
+  cyl(x,.811,0,.022,.063,tone,.017)
+  cyl(x,.866,0,.02,.018,steel,.016)
+  for(let i=0;i<6;i++)cyl(x+.009*sin(i*PI/3),.875,.009*cos(i*PI/3),.0014,.001,black)
  }
 }
 

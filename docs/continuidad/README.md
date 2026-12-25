@@ -13,7 +13,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
 | Echato y los vecinos sin nombre | [Echato en la calle y en casa](personajes.md#echato), [la arroba de vino en cada modo](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |
 | El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
-| Antonio y la clientela del Bar Nuevo | [La entrada, la barra, las mesas y el vino](comercios.md#antonio-del-bar-nuevo) y [la carretera](pueblo.md) |
+| Antonio y la clientela del Bar Nuevo | [El vino de Echato](comercios.md#antonio-del-bar-nuevo), [la mesa de las tres sillas](comercios.md#la-mesa-de-las-tres-sillas) y [los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) |
 | Fabio, el teniente de alcalde, Rafa, Santi, Curro y los dos guardias civiles | [La feria, la patrulla y las conversaciones de carretera](feria.md) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 
@@ -29,9 +29,9 @@ Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individ
 | [Que no pare la feria](feria.md) · `fiesta` | Casetas del ferial, 17 | Individual y Todos contra todos | 10 min | +20 por entrega. Pagar 10 en el control es opcional |
 | [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) · `wine` | Última casa a la izquierda al subir Cubillico | Individual y Todos contra todos | Sin límite | Una entrega por modo. +20 solo en la sala pública. La entrega abre el Bar Nuevo de forma permanente en ese modo |
 
-**Individual** guarda los tiempos y el acceso al bar en el navegador, por separado para cada cuenta y para el invitado. No da premios. La multa de la feria sí se descuenta si el jugador con cuenta conectada decide pagarla. En **Duelo por equipos** no hay misiones y el bar está cerrado.
+**Individual** guarda los tiempos y el acceso al bar en el navegador, por separado para cada cuenta y para el invitado. No da premios. Con una cuenta conectada, la multa de la feria y las consumiciones de la mesa se descuentan del saldo si el jugador decide pagarlas. En **Duelo por equipos** no hay misiones y el bar está cerrado.
 
-**Para recordar una visita al bar**, consulta [qué sabe Antonio](comercios.md#antonio-del-bar-nuevo). Con las dos negativas el jugador puede entrar durante ese intento. Antes de dar por hecha la entrega a Echato, comprueba que el historial de ese modo registra el final de la misión.
+**Para recordar una visita al bar**, consulta [qué sabe Antonio](comercios.md#antonio-del-bar-nuevo). Con las dos negativas el jugador puede entrar y sentarse durante ese intento. Un pedido en la mesa tampoco acredita que haya entregado la caja. Para eso hay que consultar el historial de la misión en ese modo.
 
 ## Cómo usar los antecedentes
 

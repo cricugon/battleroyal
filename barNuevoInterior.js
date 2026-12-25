@@ -7,12 +7,13 @@ import {buildBarCounter} from './barNuevoCounter.js'
 import {createBarPeople} from './barNuevoPeople.js'
 import {dressBarRoom} from './barNuevoDecor.js'
 import {barEntrance} from './barEntrance.js'
+import {createServings} from './barServings.js'
 
 const {PI,sin,cos}=Math
 
 export function barInterior(scene){
  const door=barPoint(0,0),entrance=barEntrance(scene,door,interiorKit)
- let room,tick,time=0
+ let room,tick,serve,time=0
  return function update(view,dt,p){
   const near=Math.abs(view.x-door.x)<9&&Math.abs(view.z-door.z)<9&&Math.abs(view.y-door.y)<3
   const local=near&&barLocal(view)
@@ -32,6 +33,7 @@ export function barInterior(scene){
    kit.finish()
    buildBarCounter(room)
    tick=createBarPeople(room)
+   serve=createServings(room,interiorKit)
    for(const [x,z,power,color] of [[-.94,-3.42,5.7,0xffe6c6],[1.77,-4.9,4.2,0xffe5bf],[2.98,-6.96,2.1,0xffbf7c]]){
     const bulb=new T.PointLight(color,power,5.2,2)
     bulb.position.set(x,2.68,z)
@@ -40,7 +42,8 @@ export function barInterior(scene){
    scene.add(room)
   }
   room.visible=true
-  tick(time+=dt)
+  serve(p?.barOrders)
+  tick(time+=dt,p?.barGuards,p?.barPanorama)
  }
 }
 
@@ -138,6 +141,7 @@ function shell({frame,print,rand}){
    g.save();g.filter='blur('+blur+'px)';g.fillStyle='rgba(30,12,5,'+opacity+')'
    g.fillRect(x-width/2,z-depth/2,width,depth);g.restore()
   }
+  shadow(1.86,tables[0]+.79,.49,.5,20,.38)
   for(const z of tables){
    shadow(1.86,z,2.08,1.18,49,.46)
    for(const x of [1.07,2.65])shadow(x,z,.49,.5,20,.38)

@@ -16,7 +16,7 @@
 | Guardia | El más bajo de los dos, fuerte, moreno de piel, pelo corto, bigote y barba recortada. Se lleva la derecha a la frente. | Da el alto y trata de usted al conductor. Al oír que puede cantar el alcalde, contesta «¿Y eso es una amenaza?». Si cobran, entrega el recibo. |
 | Guardia pelirrojo | Más alto, pelo rubio cobrizo y barba pelirroja. Se agarra la cabeza con las dos manos. | Cuenta a los pasajeros en voz alta. Pone las condiciones y, si rechazas el pago, señala por dónde volver. |
 
-En los subtítulos los agentes figuran como **Guardia** y **Guardia pelirrojo**. La misión no establece ningún parentesco ni vínculo con Javier, el de la mini. En la furgo del trío se lee **AIRE FLAMENCO**.
+En los subtítulos del control los agentes figuran como **Guardia** y **Guardia pelirrojo**. Cuando vuelven a aparecer [de cañas en el Bar Nuevo](#los-guardias-en-el-bar-nuevo), el primero figura como **Guardia civil**. La misión no establece ningún parentesco ni vínculo con Javier, el de la mini. En la furgo del trío se lee **AIRE FLAMENCO**.
 
 ## Recorrido y desenlaces
 
@@ -42,6 +42,18 @@ En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) el jugador ya 
 - **Solo según la ruta.** En el desvío pueden salir el cajón para esconderse, la copia rosa del autógrafo o la boda de la hija del guardia. Tras pagar se bromea con compartir el gasto o enseñar el recibo a Fabio. Cada viaje elige unas pocas conversaciones. Que el jugador haya terminado la misión no indica cuáles oyó ni si pagó.
 - **Cruces ya escritos.** [Súper M](comercios.md) ofrece cinchas porque los altavoces no llevan cinturón y pregunta si las cuerdas son para la guitarra o para tender. El piso de cien monedas alude al [Inversor Misterioso](personajes.md#el-inversor-misterioso). Nadie confirma que Santi haya reservado una vivienda. El campo del alguacil enlaza con [La primera siega](misiones.md#la-primera-siega) sin exigir haberla jugado.
 - **Cabos sueltos.** No se ve quién arregla la furgo, dónde duerme el trío ni si Fabio llega a ver el recibo. Las historias de bodas son chascarrillos de viaje. No dan por cerrado ningún contrato para otra actuación.
+
+### Los guardias en el Bar Nuevo
+
+Durante [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino), los dos guardias del control están de pie al fondo de la barra tomando unas cañas. En el barrido de entrada, el más bajo reconoce al jugador y el pelirrojo vuelve a las andadas con la cuenta de pasajeros.
+
+> **Guardia civil** — ¡Anda, si es el de la pickup!
+>
+> **Guardia pelirrojo** — ¿Hoy cuántos trae en la caja?
+
+La broma funciona tanto para quien pagó las diez monedas como para quien dio la vuelta. Los guardias vieron a los músicos antes de que el conductor eligiera. En Todos contra todos, quienes estén cerca del bar mientras dure el recado también pueden ver a la pareja. El saludo de la escena va dirigido a quien está haciendo la misión.
+
+El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) te manda decirles que aparquen bien la pickup. La pulla puede salir antes de la feria. Sigue sin saberse quién le ha contado la historia. Consulta [las dos réplicas](../../shared/wine.js), [el barrido de entrada](../../wineScene.js), [los gestos en la barra](../../barNuevoPeople.js) y [la mesa del bar](comercios.md#la-mesa-de-las-tres-sillas).
 
 ### Cómo escribir otra charla de carretera
 

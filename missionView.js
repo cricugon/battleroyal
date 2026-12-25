@@ -104,7 +104,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  let focus,seenShots=0,flashAt=-Infinity
  function ambush(p,m,car,now){
   focus=null
-  health.hidden=!(m?.phase==='return'&&p.hp!=null)
+  health.hidden=!(m?.kind==='forage'&&m.phase==='return'&&p.hp!=null)
   if(!health.hidden)write(health.lastElementChild,String(p.hp))
   const age=(now-m?.ambushAt)/1000
   if(m?.phase!=='return'||m.ambushInterrupted||!(age>=0&&age<HIDDEN)||!car||p.vehicle!==m.carId){
@@ -215,6 +215,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const music=m?.kind==='fiesta',transport=m?.kind==='forage'
   const gig=fiesta.paint(p,m,car,fiestaBusy,playing,now)
   const filmOn=fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
+  p.barPanorama=null
   exit.hidden=!m||filmOn
   skipButton.hidden=!!visit?.facing||music&&m.phase==='choice'||!!errand?.locked
   const atStables=!m&&forage.canStartForage(p)
@@ -257,6 +258,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    const age=Math.max(0,(now-m.since)/1000)
    if(fetching){
     const {view,line,where}=wine.shot(m,age)
+     if(m.phase==='panorama')p.barPanorama=age
     write(find('.jobFilm em'),where)
     write(find('.jobFilm strong'),wine.title)
     write(skipButton.firstElementChild,label('skip')||'Espacio')

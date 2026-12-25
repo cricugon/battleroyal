@@ -1,0 +1,74 @@
+#hud:has(#barTable:not([hidden])) #storeHint,
+body:has(#barTable:not([hidden]) #barStand:not([hidden])) :is(#pad,#stance,#gun){display:none!important}
+#barTable:not([hidden]){
+ position:absolute;bottom:max(4vh,12px);left:50%;transform:translateX(-50%);z-index:6;
+ display:grid;justify-items:center;gap:6px;max-width:95vw;text-align:center
+}
+#barTable span{
+ color:#fff1cd;background:#211612e8;border:1px solid #efcf8745;padding:6px 13px;
+ border-radius:8px;font-size:15px;line-height:1.15;text-wrap:balance
+}
+#barTable div{display:flex;gap:7px}
+#barTable button,#barPay{
+ font:20px Cond,sans-serif;line-height:1.12;border-radius:8px;background:var(--accent);color:#281c13;
+ min-width:106px;min-height:44px;padding:8px 18px;white-space:nowrap;box-shadow:0 3px 14px #0004
+}
+#barTable #barStand{background:#211612f0;color:#ffefce;border:1px solid #ffedc999}
+#barTable button:disabled,#barPay:disabled{background:#958771;color:#f9f2df;cursor:default}
+#barCarta{
+ width:min(745px,95vw);max-width:95vw;max-height:92dvh;background:#f8eed7;
+ color:#40261f;border:1px solid #f1c47b;border-radius:14px;box-shadow:0 18px 65px #140903a6;
+ padding:0;overflow:hidden;font-family:Barlow,sans-serif
+}
+#barCarta[open]{display:flex;flex-direction:column}
+#barCarta::backdrop{background:#140c09aa}
+#barCarta :is(header,footer){display:flex;align-items:center;gap:12px;padding:13px 20px;flex-shrink:0}
+#barCarta header{background:#712923;color:#ffefc7;border-bottom:3px double #c69857}
+#barCarta h2{flex:1;font:bold italic 33px Georgia,serif;letter-spacing:-.04em}
+#barCarta strong{font:19px Cond,sans-serif}
+#barCarta header button{
+ display:grid;place-items:center;font:28px/1 Arial;width:40px;height:40px;border-radius:50%;color:#fff3d4;background:#4f1616
+}
+#barCarta .barList{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+ padding:18px 20px 24px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain
+}
+#barCarta section{display:grid;grid-auto-rows:max-content;gap:4px;align-content:start}
+#barCarta section:first-child{grid-column:span 2;grid-template-columns:repeat(2,minmax(0,1fr))}
+#barCarta h3{
+ grid-column:1/-1;color:#762a22;font:21px Cond,sans-serif;text-transform:uppercase;
+ letter-spacing:2px;padding:0 5px 6px;border-bottom:1px solid #b6946d
+}
+#barCarta [data-dish]{
+ display:flex;align-items:center;justify-content:space-between;text-align:left;gap:3px;
+ padding:10px 7px;min-height:58px;border:1px solid transparent;border-bottom:1px dotted #bd976b;
+ font-size:16px;touch-action:pan-y;line-height:1.15
+}
+#barCarta small{display:block;color:#71604c;font-size:13px;margin-top:3px}
+#barCarta b{display:flex;align-items:center;gap:3px;font:19px Cond,sans-serif}
+#barCarta svg{width:18px;height:18px}
+#barCarta [data-dish]:disabled{opacity:.55;cursor:default}
+#barCarta [data-dish]:enabled:hover{background:#edd9b7}
+#barCarta [data-dish][aria-pressed=true]{border:1px solid #9a5d29;background:#f5d490;border-radius:7px}
+#barCarta [data-dish]:focus-visible{outline:2px solid #802b23;outline-offset:-2px;border-radius:7px}
+#barCarta footer{justify-content:space-between;background:#352019;color:#fff4d4;line-height:1.15}
+#barPay:focus-visible{outline-color:white}
+@media(max-height:520px),(max-width:740px){
+ #barTable:not([hidden]){bottom:8px;gap:4px}
+ #barTable span{font-size:13px;padding:4px 10px}
+ #barTable button,#barPay{padding:7px 12px;font-size:18px;min-width:94px}
+ #barCarta{max-height:96dvh}
+ #barCarta :is(header,footer){padding:5px 12px;font-size:14px}
+ #barCarta h2{font-size:25px}
+ #barCarta h3{font-size:17px;padding-bottom:3px}
+ #barCarta .barList{padding:7px 10px;gap:10px}
+ #barCarta [data-dish]{padding:4px;font-size:15px;min-height:44px}
+ #barCarta small{font-size:12px;margin-top:2px}
+}
+@media(max-width:640px){
+ #barCarta .barList{display:block}
+ #barCarta section+section{margin-top:14px}
+ #barCarta section{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #barCarta header{gap:6px}
+ #barTable:not([hidden]){bottom:12vh}
+}

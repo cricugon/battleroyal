@@ -18,6 +18,7 @@ import {PublicCoins} from './publicCoins.js'
 import {VehicleMission,mowing,forage,fiesta} from './missions.js'
 import {HousingMission} from './housingMission.js'
 import {WineMission} from './wineMission.js'
+import {BarTable,nearBar} from './barTable.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
@@ -80,6 +81,7 @@ export class Match{
   this.fiesta=new VehicleMission(this,fiesta)
   this.housing=new HousingMission(this)
   this.wine=new WineMission(this)
+  this.barTable=new BarTable(this)
   this.carAt=(x,z)=>carBlocks(this.cars,x,z)
   this.traffic=crowd&&!duel?createCrowd(this.cars):null
   const streetsList=streets()
@@ -304,6 +306,7 @@ export class Match{
  }
  disconnect(p){
   this.counter?.close(p)
+  this.barTable.release(p)
   if(p.connected&&this.players.has(p.id))this.rosterVersion++
   this.missionFor(p)?.release(p)
   delete p.retryMission
@@ -314,6 +317,7 @@ export class Match{
  leave(p,voluntary=false){
   if(!this.players.has(p.id))return
   this.counter?.close(p)
+  this.barTable.release(p)
   this.missionFor(p)?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
@@ -337,6 +341,7 @@ export class Match{
    return
   }
   p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
+  if(p.barSeat!=null)return
   p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
   if(safeZone(p)||p.smoke)p.input.aim=p.input.firing=false
   p.lastInput=this.now
@@ -509,6 +514,8 @@ export class Match{
    return
   }
   if(!p.team){
+   if(p.barSeat!=null)return this.barTable.action(p,v)
+   if(v.type==='barSit')return this.barTable.sit(p,v.seat)
    if(p.housing?.phase==='choice'){
     if(v.type==='housingPay'||v.type==='housingReject')this.housing.choose(p,v.type==='housingPay')
     return
@@ -633,6 +640,7 @@ export class Match{
   p.smoke=null
   p.hp=0
   if(p.vehicle)this.park(p,true)
+  this.barTable.release(p)
   this.missionFor(p)?.release(p,true)
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
@@ -756,6 +764,7 @@ export class Match{
   }
   const active=[]
   for(const p of this.combatants()){
+   p.barGuards=!!this.wine.owner&&nearBar(p)
    if(!p.connected&&now-p.leftAt>=25000){this.leave(p);continue}
    if(p.dead){
     if(p.connected&&now>=p.respawnAt){
@@ -771,7 +780,7 @@ export class Match{
     p.smoke=null
     if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
-   if(p.cinematic||p.trading)continue
+   if(p.cinematic||p.trading||p.barSeat!=null)continue
    if(p.bot){
     if(!active.length)continue
     this.echatoAI.step(dt)
@@ -824,13 +833,14 @@ export class Match{
   if(this.coins?.collect(active))this.version++
   this.publicCoins?.collect(active,now)
  }
- publicState(p,includeAvatar=false){
+ publicState(p,includeAvatar=false,showTable=true){
   const pose=vaultPose(p)
   const gun=p.holstered||p.vehicle||p.cinematic||p.smoke||safeZone(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
+   ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...((p.vehicle?.mower||p.vehicle?.mini||p.vehicle?.pickup)&&{fill:p.vehicle.fill}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
@@ -884,6 +894,8 @@ export class Match{
    ...(this.wine.owner===p?{mission:{...this.wine.run}}:this.wine.owner&&p.wineEligible&&{wineBusy:true}),
    ...(p.barAccess&&{barAccess:true}),
    ...(p.barTrapped&&{barTrapped:true}),
+   ...(p.barPending&&{barPending:true}),
+   ...(this.wine.owner&&nearBar(p)&&{barGuards:true}),
    ...(p.wreck&&{wreck:p.wreck}),
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
    ...(p.wallet!=null&&{wallet:p.wallet,dailyStreak:p.dailyStreak}),

@@ -2,6 +2,8 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
 import {OFFERS,stockError} from '../shared/store.js'
+import {barMenu} from '../shared/barMenu.js'
+import {validBarOrder} from './barRequest.js'
 
 const offers=new Map(OFFERS.map(offer=>[offer.id,offer]))
 const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1}
@@ -127,5 +129,33 @@ export function setupStore(db){
    pending.delete(userId)
   }
  }
- return {read,trade}
+ // Las consumiciones solo descuentan saldo. El precio y la identidad del
+ // artículo proceden de la carta del servidor, tanto en sala como en Individual.
+ async function barOrder(userId,item,token){
+  if(!validBarOrder(item,token))return {coins:(await read(userId)).coins,error:'Pedido no válido.'}
+  const _id=ObjectId.createFromHexString(userId)
+  token=token.replaceAll('-','').toLowerCase()
+  const price=barMenu[item].price
+  const receipt={token,item,price,at:Date.now(),operation:randomUUID()}
+  let failure
+  try{
+   const paid=await users.findOneAndUpdate({_id,coins:{$gte:price},'barReceipts.token':{$ne:token}},
+    {$inc:{coins:-price},$push:{barReceipts:{$each:[receipt],$slice:-64}}},
+    {projection:{coins:1},returnDocument:'after'})
+   if(paid)return {coins:paid.coins}
+  }catch(error){failure=error}
+
+  // Si se perdió la respuesta, distinguir la escritura de esta llamada de
+  // una repetición. En la sala solo la primera debe servir la consumición.
+  const account=await users.findOne({_id},{projection:{coins:1,barReceipts:{$elemMatch:{token}}}})
+  if(!account)throw new Error('Cuenta de jugador no disponible.')
+  const {coins=0}=account,previous=account.barReceipts?.[0]
+  if(previous){
+   if(previous.item!==item)return {coins,error:'Ese recibo pertenece a otro pedido.'}
+   return previous.operation===receipt.operation?{coins}:{coins,repeated:true}
+  }
+  if(failure)throw failure
+  return {coins,error:'No tienes suficientes monedas.'}
+ }
+ return {read,trade,barOrder}
 }

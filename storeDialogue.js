@@ -37,6 +37,7 @@ export const lines={
   '¿Te pongo una barra? La de ayer, pa las migas, te la regalo.',
   '¿Un candao para la mini? Ha venido uno preguntando por ella.',
   '¿Te echo dos cinchas pa la pickup? Que los altavoces no llevan cinturón.',
+  '¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!',
   'Tengo cuerdas de guitarra y de tender. Aclárame pa qué las quieres, artista.',
   '¿Quieres un saco de abono? A ver si tapamos las calvas del campo.',
   '¿Te echo unas tajás de tocino? Se te ve flojo de rodillas.',

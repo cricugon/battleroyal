@@ -46,7 +46,7 @@ test('Bar Nuevo · el cierre y el aviso se aplican en Individual, Todos contra t
  }
 })
 
-test('Bar Nuevo · la protección se ciñe a la sala, sin comercio, botín ni acceso al segundo salón',()=>{
+test('Bar Nuevo · la protección se ciñe a la sala, sin mostrador de armas, botín ni acceso al segundo salón',()=>{
  const p=barPoint(0,-1),end=barPoint(0,-10)
  assert.ok(insideBar(p)&&safeZone(p))
  assert.equal(shopAt(p),null)

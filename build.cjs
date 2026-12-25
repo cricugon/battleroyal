@@ -21,7 +21,7 @@ const {houses,roads}=JSON.parse(get('data.json'))
 const outlines=houses.map((h,i)=>i!==60&&(i<379||i>385)&&i!==396&&i!==397?h.pts:null)
 const review=es.buildSync({...client,entryPoints:['recorrido.js'],write:false,define:{OUTLINES:JSON.stringify(outlines),ROADS:JSON.stringify(roads.map(({name,type,pts})=>({name,type,pts})))}}).outputFiles[0].text
 fs.writeFileSync(out+'recorrido.html',get('recorrido.html').replace('MAP_SCRIPT',()=>review.replace(/<\/script/gi,'<\\/script')))
-const css=files=>[...files,'carHud.css','gamepad.css','mission.css','missionHistory.css','store.css'].map(get).join('\n').replace('FONTBARLOW',font('barlow',600)).replace('FONTCOND',font('barlow-condensed',700)).replace('FONTHEAVY',font('barlow-condensed',800))
+const css=files=>[...files,'carHud.css','gamepad.css','mission.css','missionHistory.css','store.css','barDining.css'].map(get).join('\n').replace('FONTBARLOW',font('barlow',600)).replace('FONTCOND',font('barlow-condensed',700)).replace('FONTHEAVY',font('barlow-condensed',800))
 es.buildSync({...client,entryPoints:['panel/panel.js'],outfile:'dist/panel/panel.js'})
 fs.copyFileSync('panel/index.html','dist/panel/index.html')
 fs.writeFileSync('dist/panel/panel.css',get('panel/panel.css')

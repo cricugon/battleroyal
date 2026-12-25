@@ -1,5 +1,3 @@
-import express from 'express'
-import {limiter} from './auth.js'
 import {counterAt,shopAt} from '../shared/shops.js'
 import {load} from '../shared/catalog.js'
 import {still} from '../shared/motion.js'
@@ -73,21 +71,4 @@ export class StoreCounter{
    reply({...result,shop,bag:{...p.bag},weight:load(p)})
   })
  }
-}
-
-// En Individual el mundo y la munición ilimitada residen en el dispositivo.
-// La cuenta solo puede adquirir accesorios permanentes, sin acreditar ingresos.
-export function soloStore(app,auth,store,clients){
- const rate=limiter()
- app.post('/api/solo/store',express.json({limit:'512b'}),async(req,res)=>{
-  res.set('Cache-Control','no-store')
-  const user=await auth.identify(req)
-  if(!user||user.id!==req.body?.userId)return res.status(401).json({error:'Vuelve a entrar con tu cuenta.'})
-  const wait=rate(user.id,30,60000)
-  if(wait)return res.status(429).json({error:'Espera unos segundos antes de continuar.'})
-  if(clients.has(user.id))return res.status(409).json({error:'Sal de la partida multijugador antes de comprar en Individual.'})
-  const {order,shop='super'}=req.body
-  if(shop!=='super'&&shop!=='estanco')return res.status(400).json({error:'Tienda no válida.'})
-  res.json(order==null?await store.read(user.id):await store.trade(user.id,order,null,undefined,shop))
- })
 }

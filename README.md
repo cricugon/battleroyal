@@ -321,7 +321,7 @@ Se conservan los totales y récords antiguos aunque falten fechas o tiempos indi
 
 ## Monedas en Todos contra todos
 
-El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las monedas de este modo se guardan en la cuenta y puedes gastarlas en la tienda. Las conservas aunque mueras, salgas o cambies de dispositivo. En el **Historial** puedes abrir cada visita para ver cuántas ganaste por cada motivo.
+El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las monedas de este modo se guardan en la cuenta y puedes gastarlas en las tiendas y en el [Bar Nuevo](#bar-nuevo). Las conservas aunque mueras, salgas o cambies de dispositivo. En el **Historial** puedes abrir cada visita para ver cuántas ganaste por cada motivo.
 
 - La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
@@ -354,13 +354,42 @@ Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos 
 
 Cada una de las seis armas admite cuatro accesorios que se pueden combinar. El cargador permite cargar más balas al recargar y la mira aumenta el zoom. La recarga rápida reduce el tiempo de recarga un 20 %. La empuñadura reduce el retroceso un 25 % y, en la escopeta, también la dispersión de los perdigones.
 
-Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, verás la tienda, el precio y el efecto de cada pieza. Pulsa **Equipar** o **Quitar** y luego **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis. En **Individual** puedes consultar las mejoras y, con cuenta y conexión, comprarlas. La compraventa de consumibles solo está disponible en Todos contra todos.
+Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, verás la tienda, el precio y el efecto de cada pieza. Pulsa **Equipar** o **Quitar** y luego **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis. En **Individual** puedes consultar las mejoras y, con cuenta y conexión, comprarlas. La compraventa de artículos para la mochila solo está disponible en Todos contra todos.
 
 ## Bar Nuevo
 
 Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n-322), frente a la era donde se carga la paja en **Cuatro alpacas**. En **Individual** y **Todos contra todos**, acércate a pie a la cortina después de que ambas tiendas te nieguen el vino en [No sirve cualquier vino](#no-sirve-cualquier-vino). Ese permiso dura lo que dure el intento. Solo se conserva al completar la entrega en el modo correspondiente. En **Duelo por equipos** la entrada permanece cerrada.
 
 La sala principal es zona segura. Dentro se guardan las armas y nadie puede atacar ni recibir daño de otros jugadores. La protección termina en la puerta. En la acera y la terraza se sigue jugando con normalidad.
+
+### Pedir en la mesa
+
+Al entrar, busca la **primera mesa de la derecha**, la del servilletero. En Todos contra todos podéis compartirla entre tres. Cada uno paga y consume lo suyo.
+
+1. Acércate y pulsa **E** para sentarte en la silla libre más cercana.
+2. Pulsa **E** para abrir la carta. Elige una ración o bebida, revisa el efecto y confirma con **Pedir**. **El pedido se cobra al confirmarlo** con monedas de tu cuenta. En Individual puedes sentarte como invitado y consultar la carta. Para pedir necesitas una cuenta con conexión y saldo suficiente.
+3. Cuando veas el pedido delante de ti, pulsa **E** para comer o beber. Puedes pedir otra cosa al terminar.
+4. Pulsa **R** para levantarte. Si dejas una consumición pagada, vuelve a sentarte durante esa partida para tomarla.
+
+En la carta puedes moverte con las flechas y confirmar con **Enter**. Con el mando usa **Recoger** o **Subir al coche** para sentarte, abrir la carta y consumir, la cruceta y **× / A** para elegir y confirmar, y **Recargar** para levantarte. En pantalla táctil usa **Sentarse**, **Pedir**, **Comer** o **Beber** y **Levantarse**.
+
+Si te sientas durante el encargo de Echato, recuerda que la arroba te la da Antonio en la barra. El vino que pidas en la mesa es para ti.
+
+| Carta | Monedas | Vida | Blindaje |
+|---|---:|---:|---:|
+| Ensaladilla rusa | 1 | +20 | — |
+| Tortilla de patatas | 1 | +24 | — |
+| Croquetas de jamón | 2 | +38 | — |
+| Forro a la plancha | 2 | +40 | — |
+| Patatas bravas | 2 | +35 | — |
+| Queso manchego | 2 | +36 | — |
+| Magra con tomate | 3 | +60 | — |
+| Salmón con arenques | 3 | +55 | — |
+| Cerveza | 1 | −5 | +15 |
+| Vino de la tierra | 2 | −8 | +27 |
+| Café | 1 | +15 | — |
+
+El efecto se aplica al consumir. Puedes llegar a **100 de vida** y **80 de blindaje**. La cerveza y el vino te dejan al menos un punto de vida.
 
 ## Duelo por equipos
 
