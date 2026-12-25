@@ -44,7 +44,7 @@ import {proneLength} from './stance.js'
 import {storePlot,storePassage,storeY} from './superM.js'
 import {estancoPlot,estancoPassage,estancoY} from './estanco.js'
 import {barPlot,barPassage,barY} from './barNuevo.js'
-import {nearChurch,churchY,churchPassage,churchDeck,choirY,churchInteriorPanels} from './church.js'
+import {nearChurch,churchY,churchPassage,churchDeck,churchLevel,churchInteriorPanels} from './church.js'
 import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balconZapateros.js'
 
 export const PLAYER_RADIUS=.328
@@ -94,7 +94,7 @@ function stepTo(p,x,z,occupied,roam){
   const elevated=p.deck!=null||p.jump>1.8
   if(!elevated&&occupied?.(x,z))return
   if(p.stance==='prone'&&!proneRoom(p,x,z,occupied,roam))return
-  if(nearChurch(x,z)&&(p.deck==null||p.deck===choirY)){
+  if(nearChurch(x,z)&&(p.deck==null||churchLevel(p.deck))){
     const deck=churchDeck(p,x,z)
     if(p.jump>0){
       const step=deck??churchY(x,z)

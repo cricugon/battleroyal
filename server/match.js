@@ -792,6 +792,7 @@ export class Match{
     if(!active.length)continue
     this.echatoAI.step(dt)
    }else if(now-p.lastInput>400)p.input=p.vehicle?{...still(),brake:true}:still()
+   const towerFall=p.vault?.belfry
    if(p.vehicle){
     const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount),!!p.team)
     this.seat(p,p.vehicle)
@@ -806,6 +807,7 @@ export class Match{
      this.emit('crash',{x:p.x,z:p.z})
     }
    }else if(integrate(p,p.input,dt,p.tunnel?null:this.carAt)){
+    if(towerFall)p.immunityUntil=0
     this.eliminate(p,null,'fall')
     continue
    }

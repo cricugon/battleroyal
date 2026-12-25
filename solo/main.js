@@ -787,7 +787,7 @@ async function game(){
  }
  if(p.vault){
   const climb=p.vault.climb
-  advanceVault(p,dt)
+  if(advanceVault(p,dt)){die();return}
   if(climb&&!p.vault)tip(landingHint(p.deck))
   aim=ease(aim,0,20,dt);sprint=ease(sprint,0,16,dt);walk=ease(walk,0,16,dt)
   return

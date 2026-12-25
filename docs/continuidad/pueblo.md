@@ -26,6 +26,8 @@ En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que 
 
 El [atrio de Correos](../../iglesia.js) se reconoce por los árboles grandes y la portada de piedra. Al entrar, el pasillo de alfombra granate queda a la derecha, entre dos hileras de bancos. Conduce al [altar](../../churchAltar.js). A la izquierda queda el coro elevado. Para subir hay que pasar bajo los arcos y tomar la escalera de la torre. Desde la barandilla se ve la nave hasta el altar.
 
+En el coro hay dos letreros de madera. **Nave** señala la bajada y **Campanario** da a los 35 peldaños de la [escalera de caracol](../../towerStaircase.js). Arriba, la campana cuelga ante la reja que mira al tejado. Por los otros tres arcos se ve el pueblo y pueden cruzarse disparos con la calle. [Saltar hacia fuera](../../shared/vault.js) causa una caída mortal.
+
 La [puerta lateral de la nave](../../churchInterior.js) está a la izquierda según se mira al altar. Da a un trastero con libros, cajas y arcones. Su puerta exterior sale a la calle frente al cuartel de la Guardia Civil. Ambas entradas están siempre abiertas en los tres modos. [Los jugadores pueden enfrentarse dentro](../../test/church.test.js), incluso entre el coro y la nave.
 
 ## Objetos que conectan escenas

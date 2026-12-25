@@ -7,6 +7,7 @@ import {drumX,drumZ} from './balconZapateros.js'
 import {grate,lip,point} from './rejaZapateros.js'
 import {advanceRoof,roofJump,nearCorreos} from './trepaTejados.js'
 import {correosDeck} from './tejadosCorreos.js'
+import {belfryY,churchLocal,churchPoint} from './church.js'
 
 const [grateX,,grateZ]=point(grate.u,0,grate.depth)
 const reach=1.22,facing=Math.cos(35*Math.PI/180)
@@ -26,6 +27,7 @@ export function actorBlocks(actor,x,z,elevation=0){
 // The same nearby colliders are used for solo play and by the server.
 export function planVault(p,occupied){
  if(p.vault||p.dead||p.jump||p.vy)return
+ if(p.deck===belfryY)return jumpFromTower(p)
  const onRoof=p.deck===lip.top||p.deck===correosDeck
  if(onRoof||nearCorreos(p)||Math.abs(p.x-grateX)<1.5&&Math.abs(p.z-grateZ)<1.5){
   const roof=roofJump(p,floorY(p),occupied)
@@ -77,9 +79,41 @@ export function planVault(p,occupied){
  }
 }
 
+// Solo se cruza el antepecho al saltar cerca del vano, mirando a la
+// calle. Caminar hasta el borde para apuntar no inicia una caída.
+function jumpFromTower(p){
+ const {u,v}=churchLocal(p.x,p.z)
+ for(const [a,b,du,dv] of [[-3.5005,-3.755,-1,0],[-1.928,-2.3745,0,1],[-1.928,-5.1355,0,-1]]){
+  const start=(a-u)*du+(b-v)*dv
+  if(start<0||start>1.06||Math.abs((u-a)*dv-(v-b)*du)>.41)continue
+  const {x,z}=churchPoint(a,b),end=3.04,dest=churchPoint(a+du*end,b+dv*end)
+  const nx=(dest.x-x)/end,nz=(dest.z-z)/end
+  if(-Math.sin(p.yaw)*nx-Math.cos(p.yaw)*nz<.65)continue
+  const from=belfryY,to=floorY(dest),top=from+.35
+  return {belfry:true,x,z,nx,nz,start,end,startX:p.x,startZ:p.z,endX:dest.x,endZ:dest.z,
+   from,to,top,yaw:p.yaw,elapsed:0,duration:.32+Math.sqrt((top+.18-to)/7.9)}
+ }
+}
+
+function advanceTower(p,v){
+ const t=v.elapsed,reach=clamp(t/.32),fall=Math.max(0,t-.32)
+ const d=v.end*fall/(v.duration-.32)
+ p.x=mix(v.startX,v.x,smooth(reach))+d*v.nx
+ p.z=mix(v.startZ,v.z,smooth(reach))+d*v.nz
+ p.vx=p.vz=p.vy=0
+ p.deck=t<.32?v.from:null
+ p.y=v.from+.53*(1-(1-reach)**2)-7.9*fall*fall
+ p.jump=Math.max(0,p.y-floorY(p))
+ if(t===v.duration){
+  settleVault(p,true)
+  return true
+ }
+}
+
 export function vaultPose(p){
  const v=p.vault
  if(!v)return null
+ if(v.belfry&&v.elapsed>.54)return null
  const progress=v.elapsed/v.duration,distance=(v.x-p.x)*v.nx+(v.z-p.z)*v.nz
  if(v.grille){
   const eave=progress>=.47
@@ -92,7 +126,8 @@ export function vaultPose(p){
 // Si se interrumpe el salto, conservar la altura del lado alcanzado.
 export function settleVault(p,land){
  const v=p.vault
- if(v.balcony||v.roof){
+ if(v.belfry)p.deck=land?null:v.from
+ if(v.balcony||v.roof||v.belfry){
   p.x=land?v.endX:v.startX;p.z=land?v.endZ:v.startZ
  }else{
   const d=land?v.end:-v.start
@@ -121,6 +156,7 @@ function advanceGarage(p,v,t){
 export function advanceVault(p,dt){
  const v=p.vault
  v.elapsed=Math.min(v.duration,v.elapsed+dt)
+ if(v.belfry)return advanceTower(p,v)
  const t=v.elapsed/v.duration,s=smooth(t)
  if(v.climb){
   p.vx=p.vz=p.vy=0

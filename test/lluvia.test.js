@@ -96,7 +96,7 @@ test('La cubierta de la iglesia protege nave, coro, trastero y torre y deja llov
   const {churchPoint,churchBase,insideChurch}=module.exports
   const {finish,height}=setup()
   finish(112,-1032)
-  for(const [u,v,h] of [[5.44,-.38,0],[12,-4,0],[3,-4.48,3.12],[-2,-3.06,1.56],[17,-10,0],[23.25,-9.805,0]]){
+  for(const [u,v,h] of [[5.44,-.38,0],[12,-4,0],[3,-4.48,3.12],[-2,-3.06,1.56],[-2.35,-3.75,9.1],[17,-10,0],[23.25,-9.805,0]]){
     const p=churchPoint(u,v,h)
     assert.ok(insideChurch(p))
     assert.ok(height(p.x,p.z)>p.y+2.25)

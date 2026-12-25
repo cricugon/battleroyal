@@ -14,18 +14,21 @@ const rand=prng(1177)
 const doorCenter=5.44
 // En la torre y en la nave el mismo paso se ve desde lados opuestos.
 // Cada hueco se expresa como centro, semiancho, umbral y dintel.
-const towerDoors=[[-3.06,.64,.235,2.485],[-4.48,.64,3.355,5.605]]
+const towerDoors=[[-3.06,.64,.235,2.485],[-3.06,.64,3.355,5.605],[-4.48,.64,3.355,5.605]]
+const tower={x:-1.928,v:-3.755,w:3.651,d:3.133}
 
-// Las aberturas se pasan de izquierda a derecha en el eje del paño.
-// Se corta cada capa para conservar las juntas y el paso a cualquier distancia.
-function rectangles(doors,l,r,b,t,draw){
-  for(const [x,w,low,high] of doors){
+// El acceso al caracol está justo encima del arranque del primer tramo.
+// Recortar también los huecos que quedan en el mismo paño a otra altura.
+function rectangles(doors,l,r,b,t,draw,start=0){
+  for(let i=start;i<doors.length;i++){
+    const [x,w,low,high]=doors[i]
     if(b>=high||t<=low||l>=x+w||r<=x-w)continue
     const a=Math.max(l,x-w),z=Math.min(r,x+w)
-    if(a>l)draw(l,a,b,t)
-    if(low>b)draw(a,z,b,low)
-    if(high<t)draw(a,z,high,t)
-    l=z
+    if(a>l)rectangles(doors,l,a,b,t,draw,i+1)
+    if(low>b)rectangles(doors,a,z,b,low,draw,i+1)
+    if(high<t)rectangles(doors,a,z,high,t,draw,i+1)
+    if(z<r)rectangles(doors,z,r,b,t,draw,i+1)
+    return
   }
   if(l<r)draw(l,r,b,t)
 }
@@ -84,14 +87,14 @@ function arch(f,x,base,w,spring,border,stone,opening,kind='window',d=.04){
     }
     // En el portal, mantener la cara exterior de la piedra y enrasar
     // su borde interior con la jamba para respetar los 2,10 m de paso.
-    const ledge=door?.0315:.063
-    f.box(center+(door?s*ledge/2:0),spring,front*.51,border+ledge,.067,front+.075,stone)
+    const ledge=door||bell ? .0315 : .063
+    f.box(center+(door||bell?s*ledge/2:0),spring,front*.51,border+ledge,.067,front+.075,stone)
     if(door){
       f.box(center+s*.0165,base+.14,front*.51,border+.033,.28,front+.09,0xb59c7c)
       f.box(center+s*.00825,spring-.063,front*.51,border+.0165,.058,front+.049,stone)
     }
   }
-  if(!door&&kind!=='tower')f.box(x,base-.054,front*.57,R*2+.155,.109,front+.136,stone)
+  if(!door&&kind!=='tower')f.box(x,base-.0545,front*.57,R*2+.155,.109,front+.136,stone)
   if(kind==='window'||aisle){
     // Los barrotes de la nave lateral continúan por el arco encalado.
     if(aisle){
@@ -170,7 +173,16 @@ function roof(f,x0,x1,v0,v1,eave,rise,col,hip,lean=false,attic=[]){
   }
   slope(pyramid?[a,b,r]:[a,b,r,l],0,v0)
   slope([b,c,r],1,x1)
-  slope([d,a,l],1,x0)
+  if(attic.length){
+    // El faldón oeste termina contra la torre. Recortar solo la porción
+    // que antes atravesaba su muro, conservando la pendiente y las tejas.
+    const u=tower.x+tower.w/2,q=(u-x0)/hip,h=level+q*rise
+    const lo=tower.v-tower.d/2,hi=tower.v+tower.d/2
+    const L=[u,h,v0+q*(z-v0)],R=[u,h,v1+q*(z-v1)]
+    slope([R,L,l],1,x0)
+    slope([d,p(x0,hi),[u,h,hi],R],1,x0)
+    slope([p(x0,lo),a,L,[u,h,lo]],1,x0)
+  }else slope([d,a,l],1,x0)
   if(lean){
     face([d,c,r,l].map(t=>f.pt(...t)),lime,'plaster',[0,0,6,0,5,1,1,1])
   }else slope(pyramid?[c,d,l]:[c,d,l,r],0,v1)
@@ -183,16 +195,17 @@ function roof(f,x0,x1,v0,v1,eave,rise,col,hip,lean=false,attic=[]){
   for(const [start,end] of [[a,l],[b,r],[c,r],[d,l]])f.rod(...start,...end,.102,ridge,8)
 }
 
-function cornice(f,w,y,step=true){
+function cornice(f,w,y,step=true,shaft=[]){
   lod(0)
   if(step)for(let j=0;j<3;j++)
-    f.box(0,y-.315+j*.09,.046+j*.035,w+.174+j*.135,.103,.119+j*.067,trim)
-  f.box(0,y-.112,.143,w+.53,.089,.323,0xe2d7bf)
-  f.box(0,y-.035,.167,w+.621,.052,.377,0x865441)
+    moulding(f,shaft,w+.174+j*.135,y-.315+j*.09,.046+j*.035,.103,.119+j*.067,trim)
+  moulding(f,shaft,w+.53,y-.112,.143,.089,.323,0xe2d7bf)
+  moulding(f,shaft,w+.621,y-.035,.167,.052,.377,0x865441)
   lod(1)
   const n=Math.floor((w+.662)/.208),pitch=(w+.662)/n
   for(let i=0;i<n;i++){
     const u=(i+.5-n/2)*pitch, c=tint(terra,.785+rand()*.41)
+    if(shaft.some(([x,r])=>Math.abs(u-x)<r+.081))continue
     const p=(a,h,v)=>f.pt(u+a,y+h,v)
     const a=step?.396:.349
     const lip=[[-.081,.021],[-.046,.089],[.046,.089],[.081,.021]]
@@ -216,25 +229,139 @@ function masonry(g,width,top,start=0,end=true,doors=[]){
   })
 }
 
-function steeple(f,wall){
-  const x=-1.928,v=-3.755,w=3.651,d=3.133,T=13.398
-  lod(5)
-  f.box(x,8.925,v,w+.162,.149,d+.159,0x984932)
-  f.box(x,9.061,v,w+.402,.202,d+.393,0xae5235)
-  f.box(x,9.202,v,w+.544,.117,d+.524,0x753323)
-  f.box(x,9.295,v,w+.541,.092,d+.533,0xcc7143)
-  const a=w/2-.253,b=d/2-.186
-  for(const s of [-1,1])for(const q of [-1,1]){
-    const x0=s<0?x-a:x+.514, x1=s<0?x-.514:x+a
-    const v0=q<0?v-b:v+.514, v1=q<0?v-.514:v+b
-    f.box((x1+x0)/2,11.31,v+q*(b-.108),x1-x0,4.14,.216,lime)
-    f.box(x+s*(a-.108),11.31,(v1+v0)/2,.216,4.14,v1-v0,lime)
+function bronzeBell(g){
+  const c=-.4645,brass=0xc99758,patina=0x5c6551,oak=0x764127
+  // Perfil de revolución con la boca abierta, el interior oscuro y los
+  // anillos de fundición. El borde gastado conserva el brillo del bronce.
+  const profile=[
+    [.065,10.994,0x493423],[.129,10.926,0x543a24],[.174,10.623,0x4c3924],
+    [.244,10.397,0x64482b],[.32,10.296,0x986837],[.357,10.296,brass],
+    [.355,10.32,0xc1894e],[.333,10.341,0x876236],[.303,10.393,0xae7e43],
+    [.305,10.405,brass],[.286,10.415,patina],[.277,10.447,0x936a3e],
+    [.265,10.456,brass],[.225,10.598,0xa47640],[.189,10.864,0x986736],
+    [.196,10.882,brass],[.189,10.899,patina],[.19,10.935,0xc29350],
+    [.177,10.95,brass],[.17,10.985,0x8c6637],[.121,11.033,0xb18448],
+    [.073,11.043,0x996733],[.065,10.994,0x674323]
+  ]
+  const ring=(r,y,t)=>g.pt(r*Math.cos(t),y,c+r*Math.sin(t))
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,b=(i+1)*Math.PI/12
+    const shine=t=>.78+.38*Math.cos(2*t+.45)**4+.14*Math.cos(7*t)
+    const light=[shine(a),shine(b),shine(b),shine(a)]
+    for(let j=1;j<profile.length;j++){
+      const [r,y]=profile[j-1],[R,Y,col]=profile[j]
+      face([ring(r,y,a),ring(r,y,b),ring(R,Y,b),ring(R,Y,a)],shade(col,light))
+    }
   }
-  f.box(x,9.637,v,2*a,.697,2*b,lime)
-  f.box(x,12.746,v,2*a,1.269,2*b,lime)
-  f.box(x,12.119,v,2*a-.316,.089,2*b-.316,0x584134)
-  f.box(x,11.038,v,1.361,2.127,1.216,0x332926)
+  // Badajo y asas de la corona.
+  g.rod(0,10.187,c,0,11.091,c,.022,iron,8)
+  g.rod(0,10.14,c,0,10.197,c,.024,iron,10,.057)
+  g.rod(0,10.197,c,0,10.268,c,.057,0x493223,10,.019)
+  g.rod(0,11.018,c,0,11.091,c,.079,brass,12)
+  for(const s of [-1,1]){
+    g.rod(0,11.061,c,s*.115,11.185,c,.031,0x916a3d,7)
+    g.rod(s*.115,11.185,c,s*.115,11.34,c,.031,0x926536,7)
+    // Cruz fundida sobre las dos caras de la falda.
+    g.rod(0,10.576,c+s*.232,0,10.813,c+s*.197,.011,brass,5)
+    g.rod(-.055,10.741,c+s*.204,.055,10.741,c+s*.204,.011,brass,5)
+  }
+  // Yugo castellano de madera, ceñido con herrajes y apoyado en ménsulas.
+  for(const [w,y,h,d] of [[1.14,11.396,.192,.181],[.69,11.529,.074,.168],
+    [.48,11.634,.136,.154],[.57,11.74,.08,.173],[.429,11.83,.1,.152]]){
+    g.box(0,y,c,w,h,d,darkWood)
+    for(const s of [-1,1])g.plane(0,y,c+s*(d/2+.001),w,h,oak,'wood',.84)
+  }
+  for(const s of [-1,1]){
+    for(const u of [.174,.468]){
+      const H=u<.3?.58:.194
+      g.box(s*u,11.3+H/2,c,.038,H,.193,iron)
+      g.rod(s*u,11.411,c-.108,s*u,11.411,c+.108,.014,brass,6)
+    }
+    g.rod(s*.55,11.396,c,s*.67,11.396,c,.046,iron,8)
+    g.box(s*.612,11.362,-.382,.102,.076,.386,iron)
+    g.box(s*.612,11.57,-.224,.106,.54,.04,iron)
+    g.rod(s*.612,11.73,-.235,s*.612,11.381,c,.021,iron,6)
+  }
+}
+
+function belfryOpening(g,side,width){
+  const floor=9.335,base=side===1?9.986:9.685,spring=11.596,top=12.11,r=.514
+  // El enlucido exterior absorbe los milímetros de ajuste entre el
+  // contorno antiguo y la caja de la escalera. Dentro quedan 2,72 × 2,33 m.
+  const inside=-[.2155,.2145,.2155,.2105][side],z=inside+.110
+  const flush=inside+.001,stone=0xc39c77
+  lod(5)
+  g.box(0,(floor+base-.068)/2,z,2*r,base-floor-.068,.216,lime)
+  g.box(0,base-.034,z,2*r,.068,.216,stone)
+  g.box(0,(top+13.38)/2,z,2*r,13.38-top,.216,lime)
+  for(const s of [-1,1])g.box(s*(width/2+r)/2,11.31,z,width/2-r,4.14,.216,lime)
+  // El intradós tiene fondo por los dos lados, sin un plano sobre la luz.
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/16,b=(i+1)*Math.PI/16
+    const p=(angle,radius,depth)=>g.pt(radius*Math.cos(angle),spring+radius*Math.sin(angle),depth)
+    for(const depth of [0,inside+.002])face([p(a,r,depth),p(b,r,depth),
+      g.pt(r*Math.cos(b),top,depth),g.pt(r*Math.cos(a),top,depth)],lime)
+    face([p(a,r,.022),p(b,r,.022),p(b,r,inside),p(a,r,inside)],i%2?0xa57d5c:0xae8664)
+    face([p(a+.004,r,inside),p(a+.004,r+.109,inside),p(b-.004,r+.109,inside),p(b-.004,r,inside)],
+      i%3?stone:0xcfa986)
+  }
+  lod(0)
+  for(const s of [-1,1]){
+    const center=s*(width+2*r)/4
+    g.plane(center,11.358,.009,width/2-r,4.022,lime,'plaster',2.82)
+    g.plane(center,(12.4+floor)/2,flush,width/2-r,12.4-floor,0xe5d6bb,'plaster',1.18)
+    for(let i=0;i<9;i++){
+      const pitch=(spring-base)/9,h=base+(i+.5)*pitch
+      g.plane(s*(r+.0545),h,inside,.109,pitch-.006,i%3?stone:0xcfa986,'plaster',.49)
+    }
+  }
+  g.plane(0,(base+floor)/2,.009,2*r,base-floor,lime,'plaster',2.82)
+  g.plane(0,12.745,.009,2*r,1.265,lime,'plaster',2.82)
+  g.plane(0,(base+floor-.068)/2,flush,2*r,base-floor-.068,0xe5d6bb,'plaster',1.18)
+  arch(g,0,base,2*r,spring,.149,0x914029,null,'bell')
+  lod(1)
+  // Hiladas de ladrillo y tendeles radiales de la cara de calle.
+  for(let j=0;j<=29;j++){
+    const t=j*Math.PI/29
+    const p=(a,r)=>g.pt(r*Math.cos(a),spring+r*Math.sin(a),.118)
+    face([p(t-.007,r),p(t+.007,r),p(t+.007,r+.149),p(t-.007,r+.149)],0xc78660)
+  }
+  for(const s of [-1,1])for(let y=base+.064;y<spring;y+=.064)
+    g.plane(s*(r+.0745),y,.119,.149,.008,0xc98867)
+  lod(0)
+  // Solo el arco que da al tejado conserva la reja.
+  if(side===1){
+    for(let i=-4;i<=4;i++){
+      const u=i*.111,head=spring+Math.sqrt(r*r-u*u)
+      g.box(u,(head+base)/2,-.068,.022,head-base,.024,iron)
+    }
+    for(const y of [10.31,11.489])g.box(0,y,-.069,1.045,.036,.034,iron)
+  }
+}
+
+function steeple(f,wall){
+  const {x,v,w,d}=tower,T=13.398
+  lod(5)
+  // Las cuatro cornisas rodean la escalera. El suelo y su ojo se
+  // construyen desde el interior, a la altura de la última contrahuella.
+  for(const [y,W,h,D,col] of [
+    [8.925,w+.162,.149,d+.159,0x984932],[9.061,w+.402,.202,d+.393,0xae5235],
+    [9.202,w+.544,.117,d+.524,0x753323],[9.295,w+.541,.092,d+.533,0xcc7143]
+  ])rectangles([[-1.93,1.36,-4.92,-2.59]],x-W/2,x+W/2,v-D/2,v+D/2,(l,r,B,F)=>
+    f.box((l+r)/2,y,(B+F)/2,r-l,h,F-B,col))
+  const a=w/2-.253,b=d/2-.186
   roof(f,x-a-.491,x+a+.491,v-b-.489,v+b+.489,T,.88,0xe3b48e,a+.491)
+  // Entablado de cubierta y vigas por encima de las claves de los arcos.
+  f.box(x,12.44,v,2*a,.08,2*b,0x39251a)
+  for(let j=0;j<12;j++){
+    const left=x-1.4+j*.234,right=left+.23
+    face([[left,v-b],[left,v+b],[right,v+b],[right,v-b]].map(([u,z])=>f.pt(u,12.398,z)),
+      j%3?0x996c42:0x865635,'wood',[0,0,2,0,2,.19,0,.19])
+  }
+  for(const offset of [-1.01,-.39,.39,1.01]){
+    f.box(x,12.304,v+offset,2*a,.188,.161,darkWood)
+    for(const q of [-1,1])f.plane(x,12.306,v+offset+q*.082,2*a,.179,0x754527,'wood',1.19)
+  }
   for(const side of [0,1,2,3]){
     const point=(a,b)=>[[x,v+b],[x+a,v],[x,v-b],[x-a,v]][side]
     const g=wall(...point(a,b),side),lower=wall(...point(w/2,d/2),side)
@@ -249,44 +376,9 @@ function steeple(f,wall){
     arch(lower,0,7.082,.844,8.036,.143,0xb29976,0x574b39,'tower')
     for(let i=-1;i<2;i++)lower.plane(i*.205,7.573,.054,.011,.975,0xb7996a)
     for(let i=1;i<=4;i++)lower.plane(0,7.082+i*.199,.057,.844,.011,0xb7996a)
-    for(const s of [-1,1])g.plane(s*(width+1.028)/4,11.358,.009,(width-1.028)/2,4.022,lime,'plaster',2.82)
-    g.plane(0,9.642,.007,1.028,.667,lime,'plaster',2.82)
-    g.plane(0,12.745,.007,1.028,1.265,lime,'plaster',2.82)
-    arch(g,0,9.986,1.028,11.596,.149,0x914029,null,'bell')
-    lod(1)
-    // Juntas radiales del ladrillo visto en el arco del campanario.
-    for(let j=0;j<=29;j++){
-      const t=j*Math.PI/29
-      const p=(a,r)=>g.pt(r*Math.cos(a),11.596+r*Math.sin(a),.118)
-      face([p(t-.007,.514),p(t+.007,.514),p(t+.007,.663),p(t-.007,.663)],0xc78660)
-    }
-    for(const s of [-1,1])for(let i=1;i<25;i++)
-      g.plane(s*.588,9.986+i*.064,.119,.149,.008,0xc98867)
-    lod(0)
-    if(side===0||side===2){
-      g.box(0,11.541,-.281,1.169,.169,.189,0x502e20)
-      for(const s of [-1,1]){
-        g.rod(s*.192,11.442,-.171,-s*.134,11.904,-.171,.029,0xa69783,5)
-        g.rod(s*.134,11.904,-.171,0,11.982,-.171,.032,0xad9b88,5)
-      }
-      g.rod(-.191,11.463,-.171,.191,11.463,-.171,.032,0xc2b7a3,5)
-      g.rod(0,10.469,-.287,0,10.56,-.287,.437,0x56391e,12,.426)
-      g.rod(0,10.56,-.287,0,10.69,-.287,.417,0x8e6131,12,.288)
-      g.rod(0,10.69,-.287,0,11.099,-.287,.288,0x775332,12,.206)
-      g.rod(0,11.099,-.287,0,11.257,-.287,.207,0xb18a54,12,.108)
-      g.rod(0,11.257,-.287,0,11.491,-.287,.073,iron)
-      g.rod(0,10.336,-.287,0,10.476,-.287,.069,iron)
-    }else{
-      for(let j=-4;j<=4;j++)g.box(j*.111,10.961,-.068,.022,1.931,.024,iron)
-      g.box(0,10.31,-.069,1.045,.036,.034,iron)
-      g.box(0,11.489,-.069,1.045,.036,.034,iron)
-    }
-    for(let i=0;i<12;i++){
-      const p=a=>[.514*Math.cos(a),11.596+.514*Math.sin(a)]
-      const [u,h]=p(i*Math.PI/12),[U,H]=p((i+1)*Math.PI/12)
-      face([g.pt(u,h,0),g.pt(U,H,0),g.pt(U,12.12,0),g.pt(u,12.12,0)],lime)
-      face([g.pt(u,h,0),g.pt(U,H,0),g.pt(U,H,-.262),g.pt(u,h,-.262)],0x724332)
-    }
+    belfryOpening(g,side,width)
+    // El badajo queda a 10,58 m y la cabeza del yugo encaja entre las vigas.
+    if(side===1)bronzeBell(wall(x+a,v,side,.44))
     for(let j=0;j<5;j++)g.box((j-2)*(width-.38)/4,T-.18,.189,.132,.179,.479,0x613720)
     g.box(0,T-.127,.111,width+.472,.105,.32,0xc3ac8f)
   }
@@ -306,12 +398,12 @@ function nave(f,wall){
   const W=23.578,D=8.536,B=13.266,H=6.17,A=4.023
   const front=wall(W/2,0,0),rear=wall(W/2,-D,2),left=wall(0,-D/2,3),right=wall(W,-D/2,1)
   const aisle=wall(W/2,-B,2),aisleRight=wall(W,-(B+D)/2,1),aisleLeft=wall(0,-(B+D)/2,3)
-  const tower=towerDoors.map(([v,...rest])=>[v+D/2,...rest]).reverse()
+  const stairs=towerDoors.map(([v,...rest])=>[v+D/2,...rest])
   const sideDoor=[-sacristy[1].v-(D+B)/2,.52,sacristy[1].steps[0].y,2.306]
   for(const [g,w,h,doors=[]] of [
     [front,W,H,[[doorCenter-W/2,1.05,.235,2.58]]],
     [rear,W,H,[[W/2-17.2,.7,.235,2.485]]],
-    [left,D,H,tower],[right,D,H],[aisle,W,A],
+    [left,D,H,stairs],[right,D,H],[aisle,W,A],
     [aisleRight,B-D,A,[sideDoor]],[aisleLeft,B-D,A]
   ]){
     const ais=h===A
@@ -346,10 +438,12 @@ function nave(f,wall){
     const gaps=opening===null?doors:[[opening,g===front?1.28:.65,0,h]]
     if(!ais)moulding(g,gaps,w+.124,b+.021,.041,.074,.08,0xebdccc)
     moulding(g,gaps,w+.146,b+.061,.063,.041,.092,trim)
-    cornice(g,w,h,!ais)
+    cornice(g,w,h,!ais,g===left?[[tower.v+D/2,tower.d/2,0,H]]:[])
   }
   lod(5)
-  roof(f,-.347,W+.347,-D-.346,.346,H,1.763,oldTile,4.538,false,[[W/2,W/2,-D,0]])
+  roof(f,-.347,W+.347,-D-.346,.346,H,1.763,oldTile,4.538,false,[
+    [W/2,W/2,-D,0],[tower.x,tower.w/2,tower.v-tower.d/2,tower.v+tower.d/2]
+  ])
   lod(5)
   roof(f,-.301,W+.301,-B-.311,-D+.015,A,1.313,0xb99377,2.77,true)
   // Narrow wrought iron grilles, fieldstone base and recessed sacristy door.
@@ -533,9 +627,9 @@ function parvis(scene,lamp,point,edge,footpath,datum){
 export function buildChurch(h,lamp,scene){
   const [[x,z],[a,b]]=h.pts,L=Math.hypot(a-x,b-z),dx=(a-x)/L,dz=(b-z)/L
   const y=ground(x,z),f=frame(x,y,z,dx,dz)
-  function wall(u,v,dir){
+  function wall(u,v,dir,h=0){
     const q=[[dx,dz],[dz,-dx],[-dx,-dz],[-dz,dx]][dir]
-    return frame(...f.pt(u,0,v),...q)
+    return frame(...f.pt(u,h,v),...q)
   }
   const point=(u,v,H=0)=>{
     const [x,,z]=f.pt(u,0,v)

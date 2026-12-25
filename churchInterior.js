@@ -4,6 +4,7 @@ import {churchBase,choirY,choirArches,stairDepth,stairRise,pewRows,pewSides} fro
 import {churchFinishes} from './churchFinishes.js'
 import {churchAltar,choirShrine} from './churchAltar.js'
 import {churchDecoration} from './churchDecoration.js'
+import {towerStaircase} from './towerStaircase.js'
 
 const {point,dx,dz}=churchGarden
 const axis=-4.268,loft=choirY-churchBase
@@ -20,6 +21,7 @@ export function churchInterior(){
  roof(f)
  choir(f,west)
  staircase(f,west)
+ towerStaircase(f,west)
  sacristy(f)
  lod(1)
  churchAltar(f)
@@ -125,7 +127,7 @@ function choir(f,west){
  face([pt(.09,loft+.003,-.12),pt(3.84,loft+.003,-.12),pt(3.84,loft+.003,-8.41),pt(.09,loft+.003,-8.41)],
   0xddd2bb,'churchTimber',[0,0,0,2.1,2.8,2.1,2.8,0])
  // Los huecos en el testero se abren a distinta altura y en tramos opuestos.
- for(const [v,V,b,t] of [[.16,2.42,0,5.7],[2.42,3.70,2.25,5.7],[3.70,3.84,0,5.7],
+ for(const [v,V,b,t] of [[.16,2.42,0,5.7],[2.42,3.70,2.25,loft],[2.42,3.70,5.37,5.7],[3.70,3.84,0,5.7],
   [3.84,5.12,0,3.12],[3.84,5.12,5.37,5.7],[5.12,8.38,0,5.7]]){
   west.plane((v+V)/2,(b+t)/2,.16,V-v,t-b,plaster)
   const bottom=Math.max(loft,b)
@@ -186,9 +188,8 @@ function choir(f,west){
 
 function staircase(f,w){
  const {box,rod}=f
- box(-1.78,5.788,-3.77,3.62,.08,2.85,0xbb9e77)
  box(-3.566,2.87,-3.77,.092,5.77,2.74,plaster)
- box(-1.06,2.87,-3.77,2.36,5.77,.14,0xe3ceaf)
+ box(-1.06,loft/2,-3.77,2.36,loft,.14,0xe3ceaf)
  box(-2.88,1.51,-3.77,1.28,.1,2.7,oak)
  for(const [v,V,H] of [[-2.42,-3.06,0],[-5.12,-4.48,loft]]){
   const side=Math.sign(v-V)
@@ -199,6 +200,8 @@ function staircase(f,w){
    box(u,y-.104,V,stairDepth,.2,1.28,stone)
    box(u,y-.017,V,stairDepth+.018,.034,1.277,walnut)
   }
+ }
+ for(const [V,H] of [[-3.06,0],[-4.48,loft],[-3.06,loft]]){
   for(const a of [-V-.64,-V+.64]){
    w.box(a,H+1.123,.042,.062,2.25,.285,walnut)
    w.box(a,H+1.128,.193,.112,2.26,.072,oak)
@@ -208,7 +211,8 @@ function staircase(f,w){
  }
  w.box(4.48,1.488,.018,1.28,2.967,.256,plaster)
  w.box(4.48,5.554,.018,1.28,.367,.256,stone)
- w.box(3.06,3.992,.018,1.28,3.48,.256,plaster)
+ w.box(3.06,2.685,.018,1.28,.87,.256,plaster)
+ w.box(3.06,5.554,.018,1.28,.367,.256,stone)
 }
 
 function sacristy(f){

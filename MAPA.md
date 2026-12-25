@@ -161,6 +161,7 @@ En **Individual**, **Todos contra todos** y **Duelo por equipos** se puede entra
 
 - Desde Correos, cruza el atrio de los árboles grandes y entra bajo el arco de piedra. Gira a la derecha para recorrer el pasillo entre los bancos hasta el altar.
 - A la izquierda de la entrada, pasa bajo los tres arcos del coro. La puerta de la pared del fondo da a una escalera de dos tramos. En el rellano gira media vuelta para subir a la galería.
+- Desde el coro, sigue el letrero **Campanario**. La escalera de caracol termina junto a la campana. Puedes asomarte y disparar por tres arcos. Si saltas hacia la calle, la caída es mortal. Para bajar, vuelve por la escalera y sigue el letrero **Nave**.
 - Mirando hacia el altar, la puerta de la izquierda, antes de los escalones, comunica con el trastero. La otra puerta del trastero sale frente al cuartel de la Guardia Civil.
 
 ### Jardines de la iglesia

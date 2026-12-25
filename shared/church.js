@@ -1,11 +1,15 @@
 import {churchGarden,churchLocal,nearChurch} from '../churchGround.js'
 import {ground} from '../world.js'
+import {shaft,spindle,spiralHeight,stairFaces,top} from './spiral.js'
+import {belfryPanels} from './belfryPanels.js'
 export {churchLocal,nearChurch}
 
 // U sigue la fachada hacia el altar. V es negativo dentro de la nave.
 const {point}=churchGarden
 export const churchBase=ground(...point(0,0))+.235
 export const choirY=churchBase+3.12
+export const belfryY=churchBase+top
+export const churchLevel=y=>y>=choirY&&y<=belfryY
 export function churchPoint(u,v,h=0){
  const [x,z]=point(u,v)
  return {x,y:churchBase+h,z}
@@ -15,7 +19,7 @@ export function churchCover(x,z){
  if(!nearChurch(x,z))return
  const {u,v}=churchLocal(x,z)
  if(u<0){
-  if(u>=-3.754&&v<=-2.188&&v>=-5.322)return churchBase+8.67
+  if(u>=-3.754&&v<=-2.188&&v>=-5.322)return churchBase+13.16
  }else if(u<=23.578&&v<=0&&v>=-13.266){
   return churchBase+(v>=-8.536?5.935:3.788)
  }
@@ -66,22 +70,28 @@ export function churchY(x,z){
  }
 }
 
-// Los dos tramos de la escalera no se solapan. Solo hay dos alturas
-// posibles en el coro, al que se llega por el tramo de retorno.
+// La escalera inferior llega al coro por el tramo de retorno. En esa
+// misma planta se puede volver a la torre por la puerta contigua.
 function upper(p){
- if(p.deck===choirY)return true
+ if(churchLevel(p.deck))return true
  if(!nearChurch(p.x,p.z))return false
  const {u,v}=churchLocal(p.x,p.z)
  return u<0&&u>=-2.24&&v<=-3.84&&v>=-5.12
 }
 export function churchDeck(p,x,z){
  if(!upper(p))return null
- return churchLocal(x,z).u>=0?choirY:null
+ const {u,v}=churchLocal(x,z)
+ if(u>=0)return choirY
+ if(!churchLevel(p.deck)||p.deck===choirY&&v< -3.84)return null
+ return churchBase+spiralHeight(u,v,p.deck-churchBase,0)
 }
 
 export function churchPassage(p,x,z,r){
- if(!nearChurch(x,z)||p.bot||p.car||p.vehicle||p.deck!=null&&p.deck!==choirY)return false
+ if(!nearChurch(x,z)||p.bot||p.car||p.vehicle||p.deck!=null&&!churchLevel(p.deck))return false
  const {u,v}=churchLocal(x,z)
+ if(p.deck>choirY||p.deck===choirY&&u<0&&v>=-3.84){
+  return u<0&&spiralHeight(u,v,p.deck-churchBase,r)!=null
+ }
  if(u<.16+r){
   if(u< -3.52+r||v< -5.12+r||v> -2.42-r)return false
   if(u<=-2.24-r)return true
@@ -89,7 +99,7 @@ export function churchPassage(p,x,z,r){
   // solo comunica con su piso, incluso al saltar bajo el coro.
   const high=v<=-3.84-r
   if(!high&&v< -3.70+r)return false
-  return u<0||high===upper(p)
+  return u<0||high===upper(p)||p.deck===choirY
  }
  if(upper(p))return u<=3.85-r&&v<=-.16-r&&v>=-8.376+r
  if(v>-.16-r)return v<=r&&Math.abs(u-5.44)<=1.05-r
@@ -110,11 +120,16 @@ export function churchPassage(p,x,z,r){
 export function churchCeiling(p){
  if(!nearChurch(p.x,p.z))return Infinity
  const {u,v}=churchLocal(p.x,p.z)
+ if(p.deck>choirY&&churchLevel(p.deck)){
+  const clear=p.deck===belfryY?2.73:2.22
+  if(Math.hypot(u+.82,v+3.755)<.56)return Math.min(clear,Math.max(1.829,10.345-(p.deck-churchBase)))
+  return clear
+ }
  if(Math.abs(v)<.5&&Math.abs(u-5.44)<1.05)return 2.34
  if(Math.abs(u-23.578)<.5&&Math.abs(v+9.805)<.52)return 2.07
  if(Math.abs(v+8.536)<.5&&Math.abs(u-17.2)<.70)return 2.25
  if(Math.abs(u)<.49&&v>=-5.12&&v<=-2.42){
-  if(u>=0)return 2.25
+  if(u>=0||p.deck===choirY)return 2.25
   return 2.25+(v< -3.77?3.12:0)-stair(u,v)
  }
  if(u>=0&&u<3.85&&v<0&&v>=-8.536)return p.deck===choirY?2.81:2.94
@@ -151,10 +166,14 @@ export function churchInteriorPanels(face){
  box(14.74,14.9,-13.266,-8.536,3.788,-2)
  box(0,.16,-8.536,-5.12,5.935,-2)
  box(0,.16,-2.42,0,5.935,-2)
- box(-.1,.16,-5.12,-3.84,3.12,-2)
- box(-.1,.16,-5.12,-3.84,5.935,5.37)
- box(-.1,.16,-3.70,-2.42,5.935,2.25)
- box(-2.24,.16,-3.84,-3.70,5.75,-2)
+ belfryPanels(face,pt,box)
+ box(-2.24,.16,-3.84,-3.70,3.12,-2)
+ box(spindle.u,.16,-3.84,-3.70,5.48,3.12)
+ box(shaft.right,0,-3.70,-2.42,3.12,2.975)
+ stairFaces(points=>face(points.map(q=>pt(...q))))
+ box(spindle.u-.133,spindle.u+.133,spindle.v-.133,spindle.v+.133,top+.87,3.12)
+ box(shaft.left,spindle.u,shaft.back,shaft.front,top,top-.134)
+ box(spindle.u-.036,spindle.u+.036,shaft.back,spindle.v,top+.846,top)
  box(-3.52,-2.24,-5.12,-2.42,1.56,-2)
  for(let i=0;i<9;i++){
   const u=-(i+1)*stairDepth,U=-i*stairDepth
