@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {HOTEL,STOP,TURN,PARK,advanceFiesta,beginFiesta,createPickup,decide,dialogue,isFilm,skipFiesta} from '../shared/fiesta.js'
-import {junction,roadCheck} from '../shared/cementerio.js'
+import {junction,lane,stationTurn,roadCheck} from '../shared/cementerio.js'
+import {inSightOfPatrol,onShortcut} from '../shared/fiesta.js'
+import {roadX} from '../shared/bonanza.js'
 
 // Misma conducción y colisiones que en Individual, sin iniciar una sala.
 const bundle=buildSync({
@@ -30,7 +32,7 @@ function loaded(){
  }
  function skip(){skipFiesta(m);return step()}
  function shortcut(){
-  step({x:junction[0],z:junction[1],yaw:roadCheck.yaw})
+  step({x:stationTurn[0],z:stationTurn[1],yaw:roadCheck.yaw})
   for(let i=0;i<180&&!isFilm(m.phase);i++){
    drive(car,{right:0,forward:1},.025,[car])
    step()
@@ -47,6 +49,18 @@ function loaded(){
  }
  return {m,car,step,skip,shortcut,stop}
 }
+
+test('La segunda patrulla queda oculta en toda la nacional y el alto espera a que se doble la curva de la nave',()=>{
+ for(let z=-1240;z>=-2440;z-=2)for(const d of [-10,0,10]){
+  const x=roadX(z)+d
+  assert.ok(!inSightOfPatrol({x,z})&&!onShortcut(x,z))
+ }
+ const path=lane.slice(lane.indexOf(stationTurn)).reverse()
+ for(const [x,z] of path)assert.ok(!onShortcut(x,z))
+ assert.ok(!inSightOfPatrol({x:path[1][0],z:path[1][1]}))
+ assert.ok(inSightOfPatrol({x:stationTurn[0],z:stationTurn[1]}))
+ for(const d of [-9,0,9])assert.ok(onShortcut(roadCheck.x,roadCheck.z+d))
+})
 
 test('Feria en Individual · el atajo con músicos acaba en el cuartel incluso al saltar la película',()=>{
  for(const refuse of [true,false]){

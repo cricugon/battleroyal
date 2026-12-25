@@ -29,7 +29,7 @@ El agente más bajo figura como **Guardia** en el control de carretera y como **
 
 ### El control del cementerio
 
-El [camino del cementerio](pueblo.md) baja a Huertas y Correos. Al meterse unos metros con los músicos en la caja, el conductor encuentra a la misma pareja de la avenida. Puede ocurrir si intenta evitar el primer control al venir del hostal o si toma el desvío tras rechazar el pago, antes del aviso de Rafa. Con el recibo o después del aviso, el camino queda libre. Tampoco se detiene a quien circula por la nacional, va a recoger al grupo o explora por su cuenta.
+El [camino del cementerio](pueblo.md) baja a Huertas y Correos. Desde la N-322 no se ve a la patrulla. El conductor puede entrar y volver al cruce sin que lo detengan. Si sigue, la misma pareja de la avenida le da el alto tras doblar la curva de la nave del portón rojo. Puede ocurrir si intenta evitar el primer control con los músicos al venir del hostal o si toma el desvío tras rechazar el pago, antes del aviso de Rafa. Con el recibo o después del aviso, el camino queda libre. Tampoco se detiene a quien circula por la nacional, va a recoger al grupo o explora por su cuenta.
 
 - **El alto · 23 s.** El guardia moreno corta la fiesta y manda apagar el motor. Tú intentas justificar la maniobra con «Si íbamos a dar la vuelta… por el camino largo». El pelirrojo da por acabada la excursión y anuncia que vais detenidos los cuatro.
 - **El cuartel · 18 s.** Tú, Rafa, Santi y Curro aparecéis entre rejas. Santi pregunta quién cantará en el ferial. Curro remata «Como se arranque el alcalde, pido quedarme aquí». El calabozo solo aparece en escena.

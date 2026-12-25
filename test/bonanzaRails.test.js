@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {roadX,extraShoulder} from '../shared/bonanza.js'
-import {junction,roadCheck} from '../shared/cementerio.js'
+import {junction,lane} from '../shared/cementerio.js'
 import {createPickup} from '../shared/fiesta.js'
 
 const {outputFiles}=buildSync({
@@ -45,7 +45,7 @@ test('N-322 · a 60 km/h ni un coche ni la pickup atraviesan la bionda, tampoco 
 })
 
 test('N-322 · paso en ambos sentidos por el nuevo cruce, la Venta y los accesos de la zona de servicio',()=>{
- const entries=[[junction,[roadCheck.x,roadCheck.z]]]
+ const entries=[[junction,lane.at(-2)]]
  for(const z of [-2280,-2340,-2418])entries.push([[roadX(z),z],[roadX(z)+8,z]])
  for(const [a,b] of entries)for(const [[x,z],[u,v]] of [[a,b],[b,a]]){
   const car={...createPickup('pickup'),x,y:ground(x,z),z,yaw:Math.atan2(u-x,v-z)}

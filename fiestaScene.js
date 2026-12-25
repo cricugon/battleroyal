@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {START,PARK,HOTEL,STOP,dialogue,PERFORMANCE_AT,CELL_AT,roadblockActive} from './shared/fiesta.js'
+import {START,PARK,HOTEL,STOP,dialogue,PERFORMANCE_AT,CELL_AT,roadblockActive,inSightOfPatrol} from './shared/fiesta.js'
 import {ground} from './world.js'
 import {makePerson} from './models.js'
 import {makeFiestaActor,holdGuitar,sitFiestaActor} from './fiestaActors.js'
@@ -365,7 +365,7 @@ export function createFiestaScene(scene,driverModel){
   }else if((m.phase==='return'||m.phase==='detour')&&hypot(p.x-STOP.x,p.z-STOP.z)<117){
    use('approach',STOP)
    police(cast,m.phase,age,quiet,true)
-  }else if(roadblockActive(m)&&hypot(p.x-checkpoint.x,p.z-checkpoint.z)<117){
+  }else if(roadblockActive(m)&&inSightOfPatrol(p)){
    use('roadblock',checkpoint)
    secondControl(cast,age,0,true)
   }else dispose()

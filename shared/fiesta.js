@@ -61,10 +61,15 @@ export const dialogue={
 }
 export const isFilm=phase=>phase==='choice'||Object.hasOwn(dialogue,phase)
 export const roadblockActive=m=>!!m&&!m.paid&&['return','detour','arrest'].includes(m.phase)
-// Abarcar ambos márgenes del camino. La distancia al eje de la N-322
-// evita detener a quien continúa recto, incluso al maniobrar por el arcén.
+// Los guardias aparecen al aproximarse a la curva, nunca desde la nacional.
+export const inSightOfPatrol=p=>Math.hypot(p.x-roadCheck.x,p.z-roadCheck.z)<62
+// Medir el corte en el eje del camino y cubrir ambos márgenes al salir de la curva.
 export function onShortcut(x,z,extra=0){
- return Math.abs(z-roadCheck.z)<20&&x<roadCheck.x+8-extra&&x-roadX(z)>14+extra
+ const dx=x-roadCheck.x,dz=z-roadCheck.z
+ if(Math.abs(dx)>18||Math.abs(dz)>18)return false
+ const s=Math.sin(roadCheck.yaw),c=Math.cos(roadCheck.yaw)
+ const along=s*dx+c*dz
+ return Math.abs(c*dx-s*dz)<14&&along> -6+extra&&along<8
 }
 const near=(p,q,r)=>!!p&&Math.hypot(p.x-q.x,p.z-q.z)<=r
 export const canStartFiesta=p=>!p.dead&&!p.vehicle&&!p.vault&&!p.crossing&&!p.jump&&!p.vy&&!p.tunnel&&p.deck==null&&near(p,START,START_RADIUS)

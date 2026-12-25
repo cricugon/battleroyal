@@ -4,7 +4,7 @@ import map from '../tools/mapa.cjs'
 import {Match} from '../dist/match.mjs'
 import {RESPAWN} from '../shared/catalog.js'
 import {START,PARK,HOTEL,STOP,TURN,LIMIT_MS,CELL_AT,dialogue,passengerLine,roadblockActive} from '../shared/fiesta.js'
-import {junction,roadCheck} from '../shared/cementerio.js'
+import {stationTurn,roadCheck} from '../shared/cementerio.js'
 
 function setup(options={}){
  const messages=[]
@@ -37,9 +37,8 @@ function setup(options={}){
   assert.equal(job.run.phase,'choice')
  }
  const shortcut=(p=a)=>{
-  // Desde el centro del cruce conducir hasta la segunda patrulla. No
-  // mover la pickup de golpe sobre el disparador ni simular la colisión.
-  arrive({x:junction[0],z:junction[1],yaw:roadCheck.yaw,speed:0})
+  // Salir de la curva conduciendo de verdad hasta la segunda patrulla.
+  arrive({x:stationTurn[0],z:stationTurn[1],yaw:roadCheck.yaw,speed:0})
   for(let i=0;i<180&&!a.cinematic;i++){
    m.input(p,{yaw:0,pitch:0,right:0,forward:1})
    tick()
@@ -295,7 +294,7 @@ for(const refused of [false,true]){
   assert.ok(roadblockActive(job.run))
   shortcut()
   assert.equal(job.run.phase,'arrest')
-  assert.ok(car.x<roadCheck.x&&car.x>junction[0]+10)
+  assert.ok(car.x<roadCheck.x&&car.x>stationTurn[0]+10)
   assert.equal(car.speed,0)
   assert.ok(a.cinematic&&m.publicState(a).cinematic&&m.privateState(b).fiestaBusy)
   assert.equal(m.harmCar(car,2000,b),false)

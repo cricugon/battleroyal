@@ -1,7 +1,9 @@
 // Desvío a la derecha al ir desde Robledo hacia la Venta Bonanza.
 export const junction=[17.95,-1851.25]
 export const stationTurn=[134.81,-1974.32]
-export const roadCheck={x:38.95,z:-1857.13,yaw:Math.atan2(1,-.28)}
+// Unos veinte metros después de girar junto al portón rojo. La patrulla
+// queda al otro lado de la curva, lejos de las dos cunetas de la N-322.
+export const roadCheck={x:154.85,z:-1972.83,yaw:Math.atan2(37.31,2.78)}
 
 // Desde la bifurcación de Huertas hasta la nacional, en metros. Se respeta
 // el camino 11 del levantamiento, separándolo de la esquina de la tapia.
