@@ -66,6 +66,19 @@ test('Un nuevo despliegue revalida el contenido idéntico y entrega los cambios 
  assert.equal(await (await updated('/game.js',{'If-None-Match':last})).text(),'versión nueva')
 })
 
+test('Individual web carga las pistas aparte y la descarga conserva el HTML autónomo',async t=>{
+ const root=await fixture(t)
+ await writeFile(join(root,'individual.html'),'con música integrada')
+ await writeFile(join(root,'individual-web.html'),'pistas externas')
+ const get=await serve(t,root)
+ const page=await get('/individual.html?vista=bar-nuevo')
+ assert.equal(await page.text(),'pistas externas')
+ const copy=await get('/individual.html?descargar=1')
+ assert.equal(await copy.text(),'con música integrada')
+ assert.match(copy.headers.get('content-disposition'),/attachment.*individual.html/)
+ assert.notEqual(page.headers.get('etag'),copy.headers.get('etag'))
+})
+
 test('Solo las URL con hash son inmutables y se puede reanudar el audio por rangos',async t=>{
  const root=await fixture(t)
  await mkdir(join(root,'relief'))

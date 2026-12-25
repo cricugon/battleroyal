@@ -3,6 +3,8 @@ import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
 import {createCarAudio,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
 import {createFiestaAudio} from './fiestaAudio.js'
+import {createBarAudio} from './barAudio.js'
+import {insideBar} from './shared/barNuevo.js'
 import fiestaUrl from './assets/ferial.mp3'
 import miniUrl from './assets/radio/rise-up-radio-edit.mp3'
 import mowerUrl from './assets/radio/baila-conmigo.mp3'
@@ -18,6 +20,7 @@ const stations={
 }
 let ctx,buses,tones,vehicles,nextBird=0
 let weather,wetPavement=0,birds=1
+let barAudio,inBar=false,paused=true
 const limit=v=>Math.min(1,Math.max(0,v))
 
 function treeSound(player){
@@ -34,7 +37,14 @@ function treeSound(player){
 }
 
 export function updateWeatherAudio(w,player){
- const shelter=!!player.tunnel
+ const inside=!paused&&insideBar(player)
+ if(inside&&!inBar){
+  stopCarAudio()
+  barAudio??=createBarAudio(ctx,buses,BAR_TRACKS)
+ }
+ if(inside||inBar)barAudio(inside,isMuted)
+ inBar=inside
+ const shelter=inside||!!player.tunnel
  wetPavement=shelter?0:limit(w.wet)
  birds=shelter?0:limit(1-w.rain*3.5)*limit((10-w.wind)/4)
  if(!weather||isMuted()||ctx.state!=='running')return
@@ -62,6 +72,7 @@ export function audio(){
  vehicles=createCarAudio(ctx,buses,tones.white,stations)
  weather=makeWeather(ctx,buses)
  }
+ paused=false
  ctx.resume()
 }
 export function radioMuted(){return isMuted('radio')}
@@ -70,7 +81,7 @@ export function prepareMissionRadio(vehicle){
  if(ctx&&!radioMuted())tuneRadio(ctx,stations[vehicle])
 }
 export function carAudio(cars,listener,ownId,serverTime){
- if(!vehicles)return
+ if(!vehicles||inBar)return
  if(ctx.state!=='running'||isMuted())return stopCarAudio()
  vehicles.update(cars,listener,ownId,serverTime,!isMuted('ambience'),!radioMuted())
 }
@@ -84,9 +95,16 @@ export function fiestaMusic(age,preload){
 export function mute(){
  const muted=toggleMute()
  if(muted)stopCarAudio()
+ if(inBar)barAudio(true,isMuted,true)
  return muted
 }
-export function quiet(){stopCarAudio();if(ctx)ctx.suspend()}
+export function quiet(){
+ paused=true
+ stopCarAudio()
+ barAudio?.(false,isMuted,true)
+ inBar=false
+ if(ctx)ctx.suspend()
+}
 export function bang(){tones?.bang()}
 export function phoneTone(cue){
  if(ctx?.state==='running'&&!isMuted('alerts'))tones.phoneTone(cue)

@@ -398,7 +398,8 @@ async function game(){
  function overlay(id){
  if(respawn&&id==='mapmenu')return
  if(id==='mapmenu')mapFromPause=mode==='pausemenu'
- running=false;mode=id;clear();quiet();tip();document.body.classList.remove('playing')
+ running=false;mode=id;clear();tip();document.body.classList.remove('playing')
+ if(id!=='store'||p.barSeat==null)quiet()
  activity?.pause()
  if(document.pointerLockElement)document.exitPointerLock();
  by('hud').hidden=true;by('modal').hidden=id==='store';by('optic').hidden=true

@@ -500,6 +500,8 @@ El icono de móvil incluye las tabletas. La detección depende de lo que comuniq
 
 Abre **Sonido** en la portada o **Esc → Sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia, la música y la radio. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
 
+En el **Bar Nuevo**, el control **Radio** regula la sesión de pop y **Ambiente** regula las conversaciones del salón. Suenan también al consultar la carta y jugar a las cartas o al dominó. Al salir se apagan poco a poco. Si vuelves en la misma partida, las oirás desde donde se quedaron.
+
 Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suena. **Aplicar** guarda los niveles en este navegador para el modo individual y los dos modos online. **Restablecer** recupera los valores iniciales y cerrar sin aplicar descarta los cambios. Durante la partida, **V** o el altavoz silencian y reactivan el sonido sin cambiar la mezcla.
 
 ## Gráficos y rendimiento
@@ -537,6 +539,8 @@ En la primera carga de la partida en línea, los personajes y los coches suman a
 
 El navegador puede guardar durante un año las texturas, los modelos, la música y los módulos con una huella en su nombre. Al volver a entrar, comprueba los archivos de nombre fijo, incluido `individual.html`. Si conserva la copia y el contenido sigue igual, el servidor responde con un 304 sin volver a enviar el archivo. El navegador puede liberar espacio y volver a descargarlo.
 
+En la web, el navegador pide el audio del Bar Nuevo al entrar en el salón si el canal correspondiente tiene volumen. La música se reproduce por tramos. Para jugar sin conexión, [descarga Individual con las dos pistas incluidas](/individual.html?descargar=1).
+
 Todos contra todos y Duelo por equipos conservan hasta 20 actualizaciones de jugadores por segundo. El cliente guarda en memoria los datos que se repiten durante la conexión. Los cambios de equipo, mochila o misión llegan por mensajes fiables. Las posiciones se leen sin depender del paquete de movimiento anterior. Al reconectar se reconstruye la caché. Los clientes anteriores pueden seguir jugando con el formato completo.
 
 En Todos contra todos, el servidor envía hasta 10 actualizaciones de tráfico por segundo. Selecciona los peatones y coches según la distancia, las armas que llevas y las posibles cámaras de repetición. Con un francotirador puede ser necesario incluir todo el tráfico. En segundo plano se mantiene una actualización por segundo de jugadores y tráfico.
@@ -560,7 +564,7 @@ Para desarrollar, instala también las dependencias de desarrollo con `npm ci`. 
 - `server/` contiene las cuentas, los eventos y las reglas de la sala.
 - `shared/` contiene el perímetro, el movimiento, el catálogo y la simulación del tráfico.
 - `online/`, `main.js` y `ui.html` contienen la interfaz, las entidades, las armas y la conexión.
-- `public/individual.html` es la versión individual autónoma. Se genera desde `solo/` y el motor 3D común al compilar. `public/plaza.webp` es la ilustración de portada.
+- `public/individual.html` es la versión individual autónoma. El servidor utiliza `public/individual-web.html` para jugar en el navegador. Ambas se generan desde `solo/` y el motor 3D común al compilar. `public/plaza.webp` es la ilustración de portada.
 - `npm test` comprueba las reglas y la validación. Para incluir MongoDB y dos clientes de Socket.IO, usa en una terminal compatible con POSIX `MONGO_TEST_URI=mongodb://127.0.0.1:27017/robledo_test npm test`. Estas pruebas crean y borran bases temporales con nombres únicos. Usa una instancia de pruebas con permisos adecuados.
 
 Una prueba adicional de capacidad se lanza con `node test/load.mjs` tras compilar. Usa MongoDB de pruebas local o la variable `MONGO_TEST_URI`. Registra 25 usuarios temporales y espera el límite de registro. Verifica 24 conexiones, la denegación de una plaza adicional y la reconexión de un jugador. Cuenta mensajes de red, sin simular el coste gráfico de 24 navegadores.

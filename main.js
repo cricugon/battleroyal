@@ -150,7 +150,8 @@ export async function game(socket,duel,accountId){
   for(const key of ['pausemenu','mapmenu','about'])by(key).hidden=key!==id
   if(id==='pausemenu')by('pausetitle').textContent=pauseTitle
   if(!playing){
-   clear();quiet();tip()
+   clear();tip()
+   if(id!=='boardgame'&&!(id==='store'&&me?.barSeat!=null))quiet()
    if(document.pointerLockElement)document.exitPointerLock()
   }
   if(id==='mapmenu')ui.showMap()
