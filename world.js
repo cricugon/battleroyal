@@ -25,6 +25,7 @@ import {naveGround} from './shared/naveCalvario.js'
 import {nearSite,siteBlocked} from './shared/obra.js'
 import {storeDestination,insideStore} from './shared/superM.js'
 import {estancoDestination,insideEstanco} from './shared/estanco.js'
+import {insideBar} from './shared/barNuevo.js'
 import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
@@ -222,6 +223,7 @@ export function street(x,z){
  }
  if(insideStore({x,z}))return 'Súper M · Huertas 16'
  if(insideEstanco({x,z}))return estancoDestination[2]
+ if(insideBar({x,z}))return 'Bar Nuevo'
  if(z> -717&&z< -564&&x>17&&x<133){
   if(dist(x,z,64,-614)<15)return 'Cuadras de caballos'
   const {road,d}=closestRoad(x,z)

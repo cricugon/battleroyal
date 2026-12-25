@@ -4,6 +4,7 @@ import {Match} from '../dist/match.mjs'
 import {CAPACITY,ITEMS,load} from '../shared/catalog.js'
 import {storePoint,insideStore} from '../shared/superM.js'
 import {estancoPoint,insideEstanco} from '../shared/estanco.js'
+import {barPoint,insideBar} from '../shared/barNuevo.js'
 import {SMOKE_MS} from '../shared/smoking.js'
 import {gunSpec} from '../shared/store.js'
 
@@ -18,7 +19,7 @@ function scene(team){
  return {match,p,q,shots}
 }
 
-for(const [shop,point,inside] of [['Súper M',storePoint,insideStore],['Estanco',estancoPoint,insideEstanco]]){
+for(const [shop,point,inside] of [['Súper M',storePoint,insideStore],['Estanco',estancoPoint,insideEstanco],['Bar Nuevo',barPoint,insideBar]]){
 test(shop+' impide los ataques de dentro y de fuera incluso al atravesar la puerta con el gatillo pulsado',()=>{
  const {match:m,p,q,shots}=scene()
  Object.assign(q,point(0,.67))

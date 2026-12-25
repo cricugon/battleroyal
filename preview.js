@@ -7,6 +7,7 @@ import {ground,roads,blocked} from './world.js'
 import {terrain} from './land.js'
 import {updateFlags,buildings} from './buildings.js'
 import {scenery} from './scenery.js'
+import {barInterior} from './barNuevoInterior.js'
 import {cull,meshes} from './geometry.js'
 import {createSky} from './atmosphere.js'
 import {createWeather} from './weather.js'
@@ -51,6 +52,7 @@ export function start(createTraffic,solo=false){
  scene.add(ambient,light,light.target)
  if(detailed)townFinishes()
  const floor=terrain(scene,detailed);buildings(scene);scenery(scene);
+ const updateBar=barInterior(scene)
  let spawn={x:-41.39,z:-875.52,yaw:-.056,pitch:.077}
  let player={...spawn,weapon:solo?'pistol':null}
  const traffic=createTraffic?.({scene,roads,ground,blocked,spawn})
@@ -152,6 +154,7 @@ export function start(createTraffic,solo=false){
   pitch+=offset.pitch
  }
  camera.rotation.set(pitch,yaw,roll,'YXZ');camera.position.set(x,y,z);
+ updateBar(camera.position,dt)
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
  environment?.(climate,direct)

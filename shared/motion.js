@@ -6,6 +6,7 @@ import {PLAYER_HEIGHT} from './catalog.js'
 import {advanceStance,lowered,stanceSpeed} from './stance.js'
 import {storeCeiling} from './superM.js'
 import {estancoCeiling} from './estanco.js'
+import {barCeiling} from './barNuevo.js'
 
 export function toggleStance(p,type,occupied,roam=false){
  if(p.dead||p.vehicle||p.vault||p.jump||p.vy)return
@@ -36,7 +37,7 @@ export function advanceHeight(p,dt){
   if(jump>cap){jump=cap;p.vy=0}
  }
  // Si otro jugador ocupa el balcón, el salto en el sitio tiene techo.
- const limit=p.deck===drum.top?soffit-drum.top-PLAYER_HEIGHT:p.tunnel?.39:Math.min(storeCeiling(p),estancoCeiling(p))-PLAYER_HEIGHT
+ const limit=p.deck===drum.top?soffit-drum.top-PLAYER_HEIGHT:p.tunnel?.39:Math.min(storeCeiling(p),estancoCeiling(p),barCeiling(p))-PLAYER_HEIGHT
  if(jump>limit){jump=limit;p.vy=0}
  const fatal=jump<=0&&falling&&p.vy<=-12.5
  p.jump=Math.max(0,jump)

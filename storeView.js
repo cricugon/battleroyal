@@ -4,6 +4,7 @@ import {touchDevice} from './touchDevice.js'
 import {nearStore,storeLocal} from './shared/superM.js'
 import {nearEstanco,estancoLocal} from './shared/estanco.js'
 import {shopAt,counterAt} from './shared/shops.js'
+import {barLockedNotice,insideBar} from './shared/barNuevo.js'
 import {itemIcon} from './online/bag.js'
 import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
@@ -39,7 +40,15 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  hint.id='storeHint'
  hint.hidden=true
  hint.innerHTML='<span>'+itemIcon('shield')+'<b></b></span><button></button>'
- document.getElementById('hud').append(hint,speech)
+ const locked=document.createElement('div')
+ locked.id='barClosedHint'
+ locked.hidden=true
+ locked.setAttribute('role','status')
+ locked.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+  <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v4"/>
+ </svg><div><b>Bar Nuevo · Cerrado</b><span></span></div>`
+ const requirement=locked.querySelector('span')
+ document.getElementById('hud').append(hint,speech,locked)
  const safe=hint.querySelector('b'),talk=hint.querySelector('button')
  const dialog=document.createElement('dialog')
  dialog.id='market'
@@ -206,8 +215,11 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  }
  talk.onclick=act
  function paint(p,enabled,occupied=false){
-  const location=!duel&&shopAt(p),inside=!!location
-  document.body.classList.toggle('inStore',inside)
+  const notice=enabled&&barLockedNotice(p)
+  if(locked.hidden===!!notice)locked.hidden=!notice
+  if(notice&&requirement.textContent!==notice)requirement.textContent=notice
+  const location=!duel&&shopAt(p),inside=!!location,bar=insideBar(p)
+  document.body.classList.toggle('inStore',inside||bar)
   busy=occupied
   // Saluda a cada visitante aunque haya cola. Solo ofrece productos a
   // quien obtiene turno, y no se despide dos veces al salir.
@@ -224,9 +236,9 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   }
   atTill=enabled&&inside&&counterAt(p)===shop
   const closed=duel&&door(p)
-  hint.hidden=!enabled||!inside&&!closed
-  if(hint.hidden)return inside
-  const title=closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
+  hint.hidden=!enabled||!inside&&!closed&&!bar
+  if(hint.hidden)return inside||bar
+  const title=bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
   if(safe.textContent!==title)safe.textContent=title
   talk.hidden=!atTill||busy
   if(!talk.hidden){
@@ -234,7 +246,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    const text=(key?key+' · ':'')+'Hablar con el '+stores[shop].seller.toLowerCase()
    if(talk.textContent!==text)talk.textContent=text
   }
-  return inside
+  return inside||bar
  }
  return {paint,act,finish,get speaking(){return dialog.open||!speech.hidden}}
 }

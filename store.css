@@ -4,6 +4,14 @@ body.smoking :is(#trigger,#zoom,#reticle,#near,#reload,#gun,#jump,#hud .smSpeech
 #storeHint span,#storeHint button{display:flex;align-items:center;gap:6px;border-radius:8px;box-shadow:0 3px 14px #0005}
 #storeHint span{padding:6px 12px;color:#a6fcdc;background:#062921ec;font-size:14px}
 #storeHint svg{width:16px;height:16px}
+#barClosedHint:not([hidden]){position:absolute;left:50%;bottom:23%;transform:translateX(-50%);z-index:5;pointer-events:none;
+ display:flex;align-items:center;gap:12px;padding:10px 16px;box-sizing:border-box;width:max-content;max-width:min(90vw,440px);
+ background:#101f23f2;color:#fff4db;box-shadow:0 4px 16px #0006;border:1px solid #e8ca863d;border-radius:9px;font:16px/1.26 Barlow,sans-serif}
+#barClosedHint svg{flex:none;width:24px;color:#ffce72}
+#barClosedHint b{display:block;color:#ffce72;font:16px Cond,sans-serif;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:2px}
+#barClosedHint span{text-wrap:balance}
+#hud:has(#barClosedHint:not([hidden])) #tip{display:none}
+@media(max-height:500px){#barClosedHint:not([hidden]){max-width:56vw;font-size:14px;bottom:max(23%,90px);padding:7px 12px}}
 #storeHint button{background:var(--accent);color:#18211e;padding:10px 20px;font:19px Cond;min-height:44px}
 .smSpeech{font:17px/1.26 Barlow,sans-serif;color:var(--off);text-wrap:pretty}
 .smSpeech b{font:17px Cond;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);margin-right:7px}

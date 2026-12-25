@@ -7,6 +7,7 @@ import {kerb} from './shared/mayor.js'
 import {pisoEra} from './shared/calvario.js'
 import {storeY} from './shared/superM.js'
 import {estancoY} from './shared/estanco.js'
+import {barY} from './shared/barNuevo.js'
 import {platform,slab,rampHeight,rampInner,rampOuter,rampEnd,rail} from './shared/fair.js'
 import {clamp,meshHeight,ground,mix,inside,lineDist,inChurchGarden} from './world.js'
 // Only the raised strips define a kerb, including the dropped entrances.
@@ -46,7 +47,7 @@ function fairFloor(x,z){
  return mix(slab,y,gap/.68)
 }
 export function walkingY(x,z){
- const shop=storeY(x,z)??estancoY(x,z)
+ const shop=storeY(x,z)??estancoY(x,z)??barY(x,z)
  if(shop!==undefined)return shop
  const travesia=barFloor(x,z)
  if(travesia!==undefined)return travesia

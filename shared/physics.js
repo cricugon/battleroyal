@@ -43,6 +43,7 @@ import {onLedge,withinLedge} from './ledges.js'
 import {proneLength} from './stance.js'
 import {storePlot,storePassage,storeY} from './superM.js'
 import {estancoPlot,estancoPassage,estancoY} from './estanco.js'
+import {barPlot,barPassage,barY} from './barNuevo.js'
 import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balconZapateros.js'
 
 export const PLAYER_RADIUS=.328
@@ -52,7 +53,8 @@ export function canMove(p,x,z,roam=false,duel=!!p.team){
   const bounds=roam?inSoloBounds(x,z):inBounds(x,z,PLAYER_RADIUS,duel)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
   const entrance=storePassage(p,x,z,PLAYER_RADIUS)?houses[storePlot]:
-   estancoPassage(p,x,z,PLAYER_RADIUS)?houses[estancoPlot]:null
+   estancoPassage(p,x,z,PLAYER_RADIUS)?houses[estancoPlot]:
+   barPassage(p,x,z,PLAYER_RADIUS)?houses[barPlot]:null
   return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,entrance,feet)
 }
 
@@ -240,7 +242,7 @@ export function installObstacles({movement=true}={}){
   obstaculosSilo(fair)
   obstaculosEra({...fair,meshHeight})
   libraryObstacles({barrier,meshHeight,face:fair.face},houses[27].pts)
-  const bar=barShell(houses[35].pts)
+  const bar=barShell(houses[barPlot].pts)
   for(const panel of [...bar.walls,...bar.tiles])fair.face(panel)
   // Coordinates stored in cm with three or four (x,y,z) vertices per face.
   for(const face of obstacles.mesh){
@@ -304,7 +306,7 @@ function buried(x,y,z){
       return y<road(u,v)
     return y<meshHeight(x,z)-.022
   }
-  return y<(storeY(x,z)??estancoY(x,z)??ground(x,z))
+  return y<(storeY(x,z)??estancoY(x,z)??barY(x,z)??ground(x,z))
 }
 
 // The supplied direction is a unit vector. Distances use world metres.

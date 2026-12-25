@@ -41,7 +41,7 @@ import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage,recordSoloFiesta} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
-import {shopAt} from '../shared/shops.js'
+import {safeZone} from '../shared/shops.js'
 import {updateEstanco} from '../estancoInterior.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
 import {createStoreView} from '../storeView.js'
@@ -527,7 +527,7 @@ async function game(){
    return result
   }
  })
- const aiming=()=>!shopAt(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
+ const aiming=()=>!safeZone(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -569,7 +569,7 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
-  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot||shopAt(p))return
+  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
   if(hidden||gun.type==='melee')return melee()
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)

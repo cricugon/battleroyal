@@ -27,6 +27,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
+| [Antonio del Bar Nuevo](#antonio-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa Antonio el del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
 
@@ -44,7 +45,19 @@ Aquí hay poca luz y se pasa de lado. A la izquierda caben las neveras, los come
 >
 > Hasta luego. Da recuerdos por casa.
 
-## Lo que sí se compra
+## Antonio del Bar Nuevo
+
+**N-322, frente a la era de [Cuatro alpacas](misiones.md#cuatro-alpacas).** Antonio es el tabernero. De estatura media y corpulento, tiene el pelo corto canoso, entradas, cejas oscuras y una sonrisa discreta. Lleva camisa blanca de manga corta, cuello abierto y bolsillo en el pecho. Apoya las manos en el acero de la barra y, cuando toma la palabra, levanta una sin retirar la otra. Aún no tiene frases escritas.
+
+**Desde la puerta.** A la izquierda, dos clientes beben de pie frente a Antonio. Detrás tiene los décimos, la figura del caballo, el botellero y la cafetera. La vitrina de tapas queda al otro extremo de la barra. A la derecha, bajo la tele del partido, están las máquinas de bolas. La primera mesa está libre y en las otras dos hay dos parejas de tertulia. Después de la nevera de cervezas viene la diana, al lado de los abrigos. La puerta de cristales del fondo da a otro salón y permanece cerrada.
+
+**Qué se sabe.** El [Tendero de Súper M](#qué-se-ha-contado-ya-en-la-tienda) se ofrece a elegirle el vino. Queda por saber qué le gusta a Antonio y si le haría gracia que eligiese el Tendero. Nadie ha dicho quién encarga el vino ni dónde conseguirlo. Los seis clientes carecen de nombre y de parentescos establecidos. El relato de las alpacas transcurre al otro lado de la carretera, sin intervención de Antonio.
+
+**Acceso pendiente.** El aviso de «No sirve cualquier vino» es la única aparición de ese título en el juego. La misión aún no existe. La entrada está cerrada para todos en los tres modos. Solo la sala principal es zona segura. Antonio no vende artículos ni da turno. Cuando se escriba el encargo habrá que enlazar su ficha aquí, comprobar la finalización de cada jugador y actualizar el aviso.
+
+Para preparar la escena, consulta [la entrada y la protección](../../shared/barNuevo.js), [el salón](../../barNuevoInterior.js), [las mesas y las paredes](../../barNuevoDecor.js), [la barra](../../barNuevoCounter.js) y [los gestos de Antonio y la clientela](../../barNuevoPeople.js).
+
+## Lo que se compra en Súper M y el Estanco
 
 - **En ambos** hay munición, curas, blindaje y kit integral. Pagan una moneda por dos lotes del mismo producto ordinario de la mochila. No recompran especiales ni mejoras.
 - **Súper M** vende cargadores ampliados y miras. Por tres monedas ofrece cinco segundos de inmunidad.

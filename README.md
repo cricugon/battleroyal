@@ -339,6 +339,12 @@ Cada una de las seis armas admite cuatro accesorios que se pueden combinar. El c
 
 Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, verás la tienda, el precio y el efecto de cada pieza. Pulsa **Equipar** o **Quitar** y luego **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis. En **Individual** puedes consultar las mejoras y, con cuenta y conexión, comprarlas. La compraventa de consumibles solo está disponible en Todos contra todos.
 
+## Bar Nuevo
+
+Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n-322), frente a la era donde se carga la paja en **Cuatro alpacas**. Acércate a pie a la puerta bajo el rótulo rojo. Verás el aviso **Completa antes la misión «No sirve cualquier vino»**. Esa misión aún no está disponible, así que la entrada sigue cerrada para todos en los tres modos.
+
+La sala principal es zona segura. Dentro se guardan las armas y nadie puede atacar ni recibir daño de otros jugadores. La protección termina en la puerta. En la acera y la terraza se sigue jugando con normalidad.
+
 ## Duelo por equipos
 
 1. Pulsa **Duelo por equipos**. Si tienes una partida en curso, volverás directamente a ella con tu cuenta. En caso contrario entrarás en la cola y verás quién está listo mientras se carga el mapa. El primer jugador es el administrador. Si sale de la cola, pasa a serlo el siguiente.

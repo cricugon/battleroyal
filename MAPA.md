@@ -34,6 +34,10 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 ### Bar Nuevo y bajada por la N-322
 
+La cortina de tiras bajo el rótulo rojo marca la entrada de **Bar Nuevo**. Al acercarte a pie verás el aviso **Completa antes la misión «No sirve cualquier vino»**. La misión aún no está disponible y la puerta sigue cerrada en los tres modos.
+
+La zona segura abarca solo la sala principal. A la izquierda está la barra metálica de Antonio. A la derecha, el televisor cuelga en la esquina junto a la entrada. Pasadas las mesas y la nevera de cervezas está la diana. La puerta del fondo que da al segundo salón permanece cerrada.
+
 | Vista | Qué comparar a pie de calle |
 |---|---|
 | [Explanada](/individual.html?vista=bar-explanada) | Pavimento claro junto al arcén, plazas y marquesina |

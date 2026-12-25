@@ -38,7 +38,7 @@ import {decodeAvatar} from './shared/avatar.js'
 import {createMissionView} from './missionView.js'
 import {createHousingView} from './housingView.js'
 import {updateSuperM} from './superM.js'
-import {shopAt} from './shared/shops.js'
+import {safeZone} from './shared/shops.js'
 import {updateEstanco} from './estancoInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
@@ -64,7 +64,7 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active(),car=me.vehicle,armed=move&&!me.smoke&&!shopAt(p)
+  const move=active(),car=me.vehicle,armed=move&&!me.smoke&&!safeZone(p)
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -183,7 +183,7 @@ export async function game(socket,duel,accountId){
   turn(-dx*v,-dy*v)
  }
  function shoot(gamepad=false){
-  if(!active()||me.crossing||me.vehicle||me.smoke||shopAt(p))return
+  if(!active()||me.crossing||me.vehicle||me.smoke||safeZone(p))return
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
   if(gamepad)padTrigger=true
@@ -431,7 +431,7 @@ export async function game(socket,duel,accountId){
  by('jump').onclick=jump
  by('swap').onclick=()=>cycleWeapon(1)
  function closest(){
-  if(me.vehicle||me.smoke||shopAt(me))return null
+  if(me.vehicle||me.smoke||safeZone(me))return null
   let best=null,score=Infinity
   for(const l of loot){
    // Coin drops are collected by walking over them. Keep E and the

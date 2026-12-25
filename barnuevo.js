@@ -112,6 +112,9 @@ function corner(p){
   const {walls,tiles,cornerCount}=barShell(p)
   lod(5)
   for(const [i,panel] of walls.entries()){
+    // La medianera 15 → 5 queda dentro de la planta baja. El salón ya
+    // tiene su pared de ladrillo. Conservamos la parte sobre el techo.
+    if(i===4)panel[0][1]=panel[1][1]=27.25
     const [[x,y,z],[X,,Z],end]=panel,w=Math.hypot(X-x,Z-z),h=end[1]
     // Los seis paños de la casa y el frente del bar comparten acabado.
     const caliza=i<=cornerCount,c=caliza?cream:0xfffdf7,scale=caliza?2.45:2.26

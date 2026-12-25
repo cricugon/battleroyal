@@ -1,0 +1,68 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {buildSync} from 'esbuild'
+import {fileURLToPath} from 'node:url'
+import {barPlot,barPoint,barLocal,barFloor,insideBar,barLockedNotice} from '../shared/barNuevo.js'
+import {safeZone,shopAt,counterAt} from '../shared/shops.js'
+
+const bundle=buildSync({
+ stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+  export {installObstacles,canMove,moveStep,floorY,rayLimit,PLAYER_RADIUS} from './shared/physics.js'
+  export {planVault} from './shared/vault.js'
+  export {barWalkY} from './shared/barWalk.js'
+  export {houses,blocked,street} from './world.js'
+ `},platform:'node',bundle:true,format:'cjs',write:false
+})
+const api={exports:{}}
+new Function('module',bundle.outputFiles[0].text)(api)
+const {installObstacles,canMove,moveStep,floorY,rayLimit,PLAYER_RADIUS,planVault,barWalkY,houses,blocked,street}=api.exports
+installObstacles()
+
+test('Bar Nuevo · la puerta coincide con la fachada y la cota del umbral',()=>{
+ const [[x,z],[a,b]]=houses[barPlot].pts.slice(15,17),door=barPoint(0,0),step=barPoint(0,.2)
+ assert.equal(door.x,(x+a)/2)
+ assert.equal(door.z,(z+b)/2)
+ assert.ok(Math.abs(door.y-barWalkY(step.x,step.z)-.04)<.001)
+ const from=barPoint(0,2)
+ const hit=rayLimit(from.x,from.y+1.62,from.z,-Math.sin(from.yaw),0,-Math.cos(from.yaw),8)
+ assert.ok(Math.abs(hit-2)<.01)
+})
+
+test('Bar Nuevo · el cierre y el aviso se aplican en Individual, Todos contra todos y Duelo',()=>{
+ const target=barPoint(0,-3)
+ for(const [solo,team] of [[true],[false],[false,'blue'],[false,'red']]){
+  const p={...barPoint(0,1.9),team}
+  assert.equal(barLockedNotice(p),'')
+  moveStep(p,target.x-p.x,target.z-p.z,undefined,solo)
+  assert.ok(barLocal(p).z>=PLAYER_RADIUS)
+  assert.equal(barLockedNotice(p),'Completa antes la misión «No sirve cualquier vino»')
+  assert.equal(safeZone(p),false)
+  assert.equal(canMove(p,target.x,target.z,solo),false)
+  assert.ok(!planVault(p))
+ }
+ for(const p of [barPoint(-1.6,.6),barPoint(1.6,.6),barPoint(0,-.8),
+  ...[{vehicle:'car1'},{dead:true},{bot:true},{y:barFloor+4}].map(actor=>({...barPoint(0,.45),...actor}))]){
+  assert.equal(barLockedNotice(p),'')
+ }
+})
+
+test('Bar Nuevo · la protección se ciñe a la sala, sin comercio, botín ni acceso al segundo salón',()=>{
+ const p=barPoint(0,-1),end=barPoint(0,-10)
+ assert.ok(insideBar(p)&&safeZone(p))
+ assert.equal(shopAt(p),null)
+ assert.equal(counterAt(p),null)
+ assert.ok(blocked(p.x,p.z,.6))
+ assert.equal(street(p.x,p.z),'Bar Nuevo')
+ assert.equal(floorY(p),barFloor)
+ for(const q of [barPoint(0,.1),barPoint(3.77,-3),barPoint(-3.77,-2),barPoint(0,-7.7),
+  {...p,y:barFloor+3.1},{...p,y:barFloor-1},{...p,deck:30}]){
+  assert.equal(safeZone(q),false)
+ }
+ // Simular desde el interior, sin abrir la puerta ni inventar progreso.
+ moveStep(p,end.x-p.x,end.z-p.z)
+ assert.ok(barLocal(p).z< -7&&barLocal(p).z>=-7.5+PLAYER_RADIUS)
+ for(const [x,z] of [[-1.1,-2],[-.52,-2.28],[-.52,-4.85],[1,-2.03],[1,-4.16],[1,-6.27],[3,-.75],[3.1,-5],[3.1,-6.93],[0,-.2]]){
+  const q=barPoint(x,z)
+  assert.equal(canMove(p,q.x,q.z),false)
+ }
+})

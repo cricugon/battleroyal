@@ -13,6 +13,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
 | Echato y los vecinos sin nombre | [El rival de la sala pública](personajes.md#echato) y [la vida del pueblo](pueblo.md) |
 | El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
+| Antonio y la clientela del Bar Nuevo | [La barra, las mesas y el vino](comercios.md#antonio-del-bar-nuevo) y [la carretera](pueblo.md) |
 | Fabio, el teniente de alcalde, Rafa, Santi, Curro y los dos guardias civiles | [La feria, la patrulla y las conversaciones de carretera](feria.md) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 
@@ -28,6 +29,8 @@ Se pueden descubrir en distinto orden. Ninguno exige haber completado otro. El p
 | [Que no pare la feria](feria.md) · `fiesta` | Casetas del ferial, 17 | Individual y Todos contra todos | 10 min | +20 por entrega. Pagar 10 en el control es opcional |
 
 **Individual** guarda tiempos y no da premios. La multa de la feria sí se descuenta si el jugador con cuenta conectada decide pagarla. **Duelo por equipos** queda fuera de las misiones. El escenario puede seguir ahí aunque no aparezca el personaje.
+
+**Pendiente de escribir.** «No sirve cualquier vino» figura en la puerta del [Bar Nuevo](comercios.md#antonio-del-bar-nuevo). Aún no se puede iniciar ni completar. Ningún jugador ha ganado el acceso al bar.
 
 ## Cómo usar los antecedentes
 
