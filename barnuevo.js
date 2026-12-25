@@ -5,7 +5,7 @@ import {houses,meshHeight,solid,prng} from './world.js'
 import {frame,face,chunk,lod,addTex,blob,tint,tube,materials} from './geometry.js'
 import {barShell,alero,cornisa,esquinaAnexo} from './shared/barShell.js'
 import {barWalkY} from './shared/barWalk.js'
-import {barFloor} from './shared/barNuevo.js'
+import {barFloor,barDoorOffset} from './shared/barNuevo.js'
 import {reveal} from './exteriors.js'
 import {shade} from './surfaces.js'
 import {plant} from './foliage.js'
@@ -111,7 +111,7 @@ function corner(p){
     const peto=i===walls.length-1
     if(i===cornerCount){
       // Solo se abre la portada visible. El paño de colisión sigue parando los disparos.
-      const front=segment(p[15],p[16]),a=w/2-.786,b=w/2+.786
+      const front=segment(p[15],p[16]),a=barDoorOffset-.786,b=barDoorOffset+.786
       for(const [l,r,low] of [[0,a,y],[b,w,y],[a,b,barFloor+2.344]]){
         const k=.65+.35*(low-y)/(h-y)
         face([front.pt(l,low,0),front.pt(r,low,0),front.pt(r,h,0),front.pt(l,h,0)],
@@ -244,14 +244,14 @@ function frontage(p){
     for(let i=-1;i<=1;i++)blob(...home.pt(x+i*.131,y+.497,.296),.164,.106,.204,0x64803e,1,.241,r)
   }
   home.rod(home.L-.113,street(home,home.L),.095,home.L-.113,alero-.036,.095,.049,0xb8a891)
-  const center=main.L/2
-  for(const x of [1.315,main.L-1.42]){
+  const center=barDoorOffset
+  for(const x of [1.315,center+2.42,main.L-1.42]){
     opening(main,x,25.279,1.512,1.247,'reja')
     main.box(x,24.938,.024,2.535,.058,.071,trim,true)
   }
   opening(main,center,street(main,center)+.04,1.573,2.344,'bar')
   for(const [y,h,d] of [[cornisa-.105,.121,.212],[cornisa,.104,.271]])
-    main.box(center,y,0,main.L+.104,h,d,trim)
+    main.box(main.L/2,y,0,main.L+.104,h,d,trim)
   main.rod(main.L-.1,street(main,main.L),.115,main.L-.1,cornisa,.115,.049,0xd3c09d)
   for(const [d,c] of [[.023,0x6b3229],[.051,0x8e3330],[.078,0xc53639]])
     main.plane(center,27.68,d,3.456,.864,c,'barNuevo')

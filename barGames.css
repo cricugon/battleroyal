@@ -1,0 +1,103 @@
+#boardPrompt:not([hidden]),#boardWatch:not([hidden]){
+ position:absolute;z-index:7;color:#fff4d9;font:16px Barlow,Arial,sans-serif;
+ display:flex;align-items:center;justify-content:center;gap:6px
+}
+#boardPrompt{
+ bottom:max(5vh,16px);left:50%;transform:translateX(-50%);flex-wrap:wrap;width:min(94vw,410px)
+}
+#boardPrompt span{width:100%;text-align:center;text-shadow:0 2px 3px #000;background:#102e28eb;padding:6px 12px;border-radius:8px}
+#boardWatch{right:12px;top:24%;flex-direction:column;align-items:flex-end!important}
+#boardWatch section{background:#102e28ef;border:1px solid #ffd58670;padding:8px;border-radius:10px;max-width:min(91vw,485px);font-size:14px}
+#boardWatch section div{display:flex;align-items:center;margin-top:4px;gap:2px}
+#boardWatch span{width:78px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#boardWatch img{height:clamp(28px,9vh,52px);min-width:0;border-radius:2px}
+#barGames,#boardWatch,#boardPrompt{--felt:#123b32;--ivory:#fff6e2;--brass:#ffd47c;--hair:#dccc9c59}
+#barGames{
+ position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;
+ background:none;border:0;color:var(--ivory);font:16px/1.26 Barlow,Arial,sans-serif;overflow:hidden
+}
+#barGames::backdrop{background:radial-gradient(ellipse,#061c1614,#040f0ed4)}
+#barGames.bgLive::backdrop{background:linear-gradient(#0b181982,transparent 28% 65%,#0b1819ae)}
+.bgContent{width:100%;height:100%;display:grid;place-items:center}
+.bgPanel,.bgTop,.bgBottom{
+ background:linear-gradient(150deg,#1d4d40f7,#0b2823f7);
+ border:1px solid var(--hair);box-shadow:0 8px 35px #0e09085c;
+ padding:clamp(10px,2.4vh,24px);border-radius:16px
+}
+.bgPanel{width:min(650px,95vw);max-height:94dvh;overflow-y:auto;touch-action:pan-y}
+.bgPanel p{margin:1em 0;line-height:1.35;color:#f5e7cc}
+#barGames :is(h2,h3){margin:0;font:clamp(24px,4.2vh,36px)/1.08 Cond,sans-serif;color:var(--brass)}
+#barGames h3{font-size:24px}
+#barGames small{font:17px Cond;color:#eadabe}
+#barGames output,#barGames time{position:absolute;background:#251817ee;color:#fff2cf;padding:7px 12px;border-radius:8px;pointer-events:none}
+#barGames output{top:26%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%}
+#barGames time{top:18%;right:2vw;font:18px Cond}
+#barGames :is(output,time):empty{display:none}
+:is(#barGames,#boardPrompt,#boardWatch) button{
+ font:18px/1 Cond,sans-serif;color:var(--ivory);padding:9px 13px;border-radius:9px;
+ justify-content:center;gap:6px;background:#102e28fa;min-height:42px;border:1px solid var(--hair);touch-action:manipulation
+}
+:is(#barGames,#boardPrompt,#boardWatch) button:enabled:is(:hover,:focus-visible,.padFocus){
+ border-color:#ffe4a8;box-shadow:0 0 0 2px #ffd47c7a;outline:none
+}
+:is(#barGames,#boardPrompt) button:disabled{opacity:.52;cursor:default}
+:is(#barGames,#boardPrompt) button.bgGold{background:var(--brass);color:#322106}
+#barGames button.bgChosen{background:#235f4e;border-color:var(--brass);color:var(--brass)}
+.bgCash{display:inline-flex;align-items:center;gap:4px;font:20px Cond;color:var(--brass)}
+.bgCash svg{width:1em;height:1em;flex:none}
+.bgRow,.bgBets,.bgTypes,.bgSeats,.bgHand,.bgMeta{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.bgRow,.bgBets{flex-wrap:wrap}
+.bgSeats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+.bgSeats span{border-radius:6px;background:#061b183d;padding:7px;font-size:13px;color:#c1d9ca}
+.bgSeats span b{display:block;color:var(--ivory);font-size:16px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.bgSeats .bgCurrent{color:var(--brass);box-shadow:inset 0 -3px var(--brass);background:#ffd47c20}
+.bgTypes{margin-bottom:14px}
+#barGames .bgTypes button{flex:1;font-size:24px;gap:15px}
+.bgSample{display:flex;align-items:center;justify-content:center}
+.bgSample img{height:58px;transform:rotate(-9deg);border-radius:4px;box-shadow:0 2px 6px #0005}
+.bgSample img+img{transform:rotate(11deg);margin-left:-9px}
+.bgBets b{flex:1 0 auto}
+.bgBets button{flex:1}
+.bgButtons button:last-child{margin-left:auto}
+.bgTop,.bgBottom{position:absolute;left:50%;transform:translateX(-50%);padding:8px 12px;width:min(96vw,880px)}
+.bgTop{top:max(8px,env(safe-area-inset-top))}
+.bgTop .bgRow{flex-wrap:nowrap;white-space:nowrap}
+.bgTop .bgSeats{margin:0;flex:1;min-width:0}
+.bgTop .bgSeats span{padding:5px 7px;line-height:1.15}
+#barGames .bgTop h2{font-size:23px}
+.bgBottom{bottom:max(9px,env(safe-area-inset-bottom));width:fit-content;min-width:min(435px,96vw);max-width:96vw}
+.bgTurn{justify-content:center;color:var(--brass);margin-top:4px;font-size:18px}
+.bgMeta{font-size:15px;flex-wrap:wrap;justify-content:center;column-gap:18px;row-gap:2px}
+.bgMeta span+span{color:#c1d9ca}
+.bgHand{max-width:100%;padding:6px 4px;overflow:auto;touch-action:pan-x;justify-content:safe center}
+#barGames .bgPiece{padding:0;flex:none;min-height:0;border:0;touch-action:pan-x;transition:transform .16s}
+.bgPiece img{height:clamp(62px,13.2dvh,124px);border-radius:5px;pointer-events:none}
+#barGames .bgPiece:disabled{opacity:.83}
+#barGames .bgPiece:enabled{box-shadow:0 0 0 2px var(--brass)}
+#barGames .bgPiece:enabled:is(:hover,:focus-visible,.padFocus,.bgChosen){transform:translateY(-4px);box-shadow:0 0 0 3px #ffe16b,0 6px 12px #0008}
+.bgResult{text-align:center;width:min(440px,93vw)}
+.bgResult button{margin:auto}
+@media (max-height:540px),(max-width:720px){
+ #barGames{font-size:14px}
+ #barGames button{font-size:16px;padding:6px 8px;min-height:36px}
+ .bgPanel,.bgTop,.bgBottom{padding:6px 9px;border-radius:10px}
+ .bgTypes,.bgSeats,.bgPanel p{margin:6px 0}
+ .bgSeats span,.bgTop .bgSeats span{padding:4px;font-size:11px}
+ .bgSeats span b{font-size:13px}
+ .bgSample img{height:39px}
+ .bgTop{top:3px}
+ .bgBottom{bottom:4px}
+ .bgTurn,.bgMeta{font-size:14px;margin:0}
+ .bgRow,.bgBets,.bgHand{gap:5px}
+ .bgPiece img{height:clamp(48px,14vh,78px)}
+ #barGames .bgPiece{padding:0}
+ #barGames time{font-size:15px;padding:4px 8px}
+}
+@media (max-width:590px){
+ .bgTop .bgRow{flex-wrap:wrap}
+ .bgTop .bgSeats{order:2;flex-basis:100%}
+ .bgBets b{flex-basis:100%}
+ .bgButtons button:last-child{margin:0}
+ #barGames .bgTypes button{font-size:19px}
+ #boardWatch section{font-size:12px}
+}

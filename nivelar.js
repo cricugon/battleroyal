@@ -2,6 +2,12 @@ import {fuenteGround} from './shared/fuenteCorreos.js'
 // The 5 m DEM smooths the cut into the hillside across the ring itself.
 // Preserve the street grade outside the immediate perimeter.
 export function nivelar(x,z,original){
+  // El terreno interpolado del solar asomaría por las baldosas bajo la
+  // ventana nueva del bar. Rebajar solo esa esquina de la cuadrícula.
+  if(x>12&&x<18&&z> -1053&&z< -1047){
+    const r=Math.hypot(x-15,z+1050)
+    if(r<3)return original-.13*(1-r/3)
+  }
   if(x>90&&x<99&&z> -849&&z< -837)return fuenteGround(x,z,original)
   // El MDT interpola en diagonal desde la N-322 hasta las naves. En la
   // calzada de García Lorca el desnivel es longitudinal. El huerto queda

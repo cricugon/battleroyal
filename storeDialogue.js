@@ -63,7 +63,8 @@ export const lines={
   '¿Te llevas una bombilla? A ver si se te enciende alguna vez.',
   '¿Quieres dos litros de aceite? A ese precio te los dejo hasta mañana.',
   '¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.',
-  '¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.'
+  '¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.',
+  '¿Te echo una bolsa de pipas pa la brisca? A ver si así cierras la boca cuando te entra el as.'
  ],
  bye:[
   '¡Hala, tira, que me gastas las baldosas!',

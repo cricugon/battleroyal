@@ -2,20 +2,21 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {canvas,texture} from './geometry.js'
 import {prng} from './world.js'
-import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables} from './shared/barNuevo.js'
+import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables,barRight,boardX} from './shared/barNuevo.js'
 import {buildBarCounter} from './barNuevoCounter.js'
 import {createBarPeople} from './barNuevoPeople.js'
 import {dressBarRoom} from './barNuevoDecor.js'
 import {barEntrance} from './barEntrance.js'
 import {createServings} from './barServings.js'
+import {createBarBoard} from './barBoard.js'
 
 const {PI,sin,cos}=Math
 
 export function barInterior(scene){
  const door=barPoint(0,0),entrance=barEntrance(scene,door,interiorKit)
- let room,tick,serve,time=0
+ let room,tick,serve,board,time=0
  return function update(view,dt,p){
-  const near=Math.abs(view.x-door.x)<9&&Math.abs(view.z-door.z)<9&&Math.abs(view.y-door.y)<3
+  const near=Math.abs(view.x-door.x)<10&&Math.abs(view.z-door.z)<9&&Math.abs(view.y-door.y)<3
   const local=near&&barLocal(view)
   const open=entrance(local,near&&barUnlocked(p)&&!p.vehicle,dt)
   if(!open&&!insideBar(view)){
@@ -34,7 +35,8 @@ export function barInterior(scene){
    buildBarCounter(room)
    tick=createBarPeople(room)
    serve=createServings(room,interiorKit)
-   for(const [x,z,power,color] of [[-.94,-3.42,5.7,0xffe6c6],[1.77,-4.9,4.2,0xffe5bf],[2.98,-6.96,2.1,0xffbf7c]]){
+   board=createBarBoard(room)
+   for(const [x,z,power,color] of [[-.94,-3.42,5.7,0xffe6c6],[1.77,-4.9,4.2,0xffe5bf],[5.98,-6.96,2.1,0xffbf7c],[boardX,-3.01,5.2,0xffecd4]]){
     const bulb=new T.PointLight(color,power,5.2,2)
     bulb.position.set(x,2.68,z)
     room.add(bulb)
@@ -43,6 +45,7 @@ export function barInterior(scene){
   }
   room.visible=true
   serve(p?.barOrders)
+  board.update(p?.board,dt)
   tick(time+=dt,p?.barGuards,p?.barPanorama)
  }
 }
@@ -116,10 +119,11 @@ function mottled(g,w,h,rand,amount){
 
 function shell({frame,print,rand}){
  const {panel,box,cyl}=frame()
- const tile=print(1536,1536,(g,w,h)=>{
-  const size=w/18
+ const width=barRight+3.64,middle=(barRight-3.64)*.5
+ const tile=print(2000,1440,(g,w,h)=>{
+  const size=w/25
   g.fillStyle='#594134';g.fillRect(0,0,w,h)
-  for(let i=0;i<18;i++)for(let j=0;j<18;j++){
+  for(let i=0;i<25;i++)for(let j=0;j<18;j++){
    const x=i*size,y=j*size
    g.fillStyle=(i+j)%2?'#b87e66':'#e5cdac'
    g.fillRect(x+1,y+1,size-1,size-1)
@@ -132,42 +136,46 @@ function shell({frame,print,rand}){
   }
   mottled(g,w,h,rand,38)
   g.fillStyle='#50251c34';g.fillRect(0,0,w,h)
-  for(const x of [254,1281])halo(g,x,h+22,462,'#fff7dd96')
-  const border=g.createRadialGradient(w/2,h/2,120,w/2,h/2,1030)
+  for(const x of [254,1150,1720])halo(g,x,h+22,462,'#fff7dd96')
+  const border=g.createRadialGradient(w/2,h/2,120,w/2,h/2,1190)
   border.addColorStop(0,'#290d0500');border.addColorStop(.64,'#3e201536');border.addColorStop(1,'#29140da1')
   g.fillStyle=border;g.fillRect(0,0,w,h)
-  g.scale(w/7.28,h/7.35);g.translate(3.64,7.5)
+  g.scale(w/width,h/7.35);g.translate(3.64,7.5)
   function shadow(x,z,width,depth,blur,opacity){
    g.save();g.filter='blur('+blur+'px)';g.fillStyle='rgba(30,12,5,'+opacity+')'
    g.fillRect(x-width/2,z-depth/2,width,depth);g.restore()
   }
   shadow(1.86,tables[0]+.79,.49,.5,20,.38)
-  for(const z of tables){
-   shadow(1.86,z,2.08,1.18,49,.46)
-   for(const x of [1.07,2.65])shadow(x,z,.49,.5,20,.38)
-   for(const x of [1.43,2.29])for(const d of [-.43,.43])shadow(x,z+d,.17,.17,12,.65)
+  for(const z of tables)for(const x of [1.86,boardX]){
+   shadow(x,z,2.08,1.18,49,.46)
+   for(const s of [-1,1]){
+    shadow(x+.79*s,z,.49,.5,20,.38)
+    if(x===boardX)shadow(x,z+.79*s,.49,.5,20,.38)
+    for(const d of [-.43,.43])shadow(x+.43*s,z+d,.17,.17,12,.65)
+   }
   }
-  for(const [x,z,w,d] of [[-1.29,-3.85,.78,6],[-3.34,-3.8,.74,7.4],[3.32,-5,.86,1],[3.32,-7,.83,1],[3.3,-.67,1,1]]){
+  for(const [x,z,w,d] of [[-1.29,-3.85,.78,6],[-3.34,-3.8,.74,7.4],[6.32,-5,.86,1],[6.32,-7,.83,1],[6.3,-.67,1,1]]){
    shadow(x,z,w,d,42,.53);shadow(x,z,w,d,12,.53)
   }
   g.fillStyle='#3e2921';g.fillRect(-.72,-1.03,1.44,.84)
   g.fillStyle='#8c6952';for(let i=0;i<38;i++)g.fillRect(-.676+.036*i,-.98,.024,.72)
  })
- panel(0,0,-3.825,7.30,7.37,tile,-PI/2)
+ panel(middle,0,-3.825,width+.02,7.37,tile,-PI/2)
 
- const ceiling=print(1024,1024,(g,w,h)=>{
+ const lights=[-2.32,.14,2.48,5.13]
+ const ceiling=print(1360,960,(g,w,h)=>{
   g.fillStyle='#a89d8e';g.fillRect(0,0,w,h)
-  for(let i=0;i<12;i++)for(let j=0;j<12;j++){
+  for(let i=0;i<17;i++)for(let j=0;j<12;j++){
    g.fillStyle=['#e1dbd1','#e6ded2','#e4dfd8'][Math.floor(rand()*3)]
-   g.fillRect(i*w/12,j*h/12,w/12-1.5,h/12-1.4)
+   g.fillRect(i*w/17,j*h/12,w/17-1.5,h/12-1.4)
   }
   mottled(g,w,h,rand,9)
   g.strokeStyle='#48301a30';g.lineWidth=44;g.strokeRect(0,0,w,h)
-  for(const x of [.18,.52,.84])for(const v of [.18,.49,.82])halo(g,x*w,v*h,147,'#fffce7c9')
+  for(const x of lights)for(const v of [.18,.49,.82])halo(g,(x+3.64)*w/width,v*h,147,'#fffce7c9')
  })
- panel(0,2.96,-3.825,7.30,7.37,ceiling,PI/2)
+ panel(middle,2.96,-3.825,width+.02,7.37,ceiling,PI/2)
  const lit=new T.MeshBasicMaterial({color:0xfffce5,toneMapped:false})
- for(const x of [-2.32,.14,2.48])for(const z of [-1.46,-3.93,-6.15]){
+ for(const x of lights)for(const z of [-1.46,-3.93,-6.15]){
   cyl(x,2.945,z,.141,.032,0x948677)
   cyl(x,2.925,z,.11,.015,lit)
  }
@@ -175,10 +183,10 @@ function shell({frame,print,rand}){
   box(-.48,2.949,z,.47,.03,.25,0x786f65)
   for(let i=0;i<13;i++)box(-.693+.035*i,2.927,z,.02,.025,.236,0xd3cbb9)
  }
- box(0,2.816,-3.23,7.30,.285,.23,0x543122)
- for(const dz of [-.12,.12])box(0,2.694,-3.23+dz,7.30,.035,.014,0xae9065)
+ box(middle,2.816,-3.23,width+.02,.285,.23,0x543122)
+ for(const dz of [-.12,.12])box(middle,2.694,-3.23+dz,width+.02,.035,.014,0xae9065)
 
- const left=frame(-3.64,-3.825,PI/2),right=frame(3.64,-3.825,-PI/2)
+ const left=frame(-3.64,-3.825,PI/2),right=frame(barRight,-3.825,-PI/2)
  const back=frame(0,-7.50),front=frame(0,-.15,PI)
  for(const f of [left,right,back,front]){
   const brick=f===left
@@ -227,17 +235,12 @@ function shell({frame,print,rand}){
    g.fillStyle=shade;g.fillRect(0,0,w,h)
    if(f===right||f===back)halo(g,f===right?80:w-86,74,330,'#ffb747bf')
   })
-  const entry=f===front
-  if(entry){
-   // Hueco de la calle. La pared frontal y los listones terminan en las jambas.
-   for(const s of [-1,1])f.panel(s*2.235,1.48,0,2.90,2.962,paint)
-   f.box(0,2.65,0,1.58,.62,.034,0xe0c29a)
-  }else f.panel(0,1.48,0,7.36,2.962,paint)
-  if(!brick){
-   for(const [y,h] of [[1.25,.04],[1.1,.022],[.044,.088]]){
-    if(entry)for(const s of [-1,1])f.box(s*2.235,y,.014,2.90,h,.034,0x643a28)
-    else f.box(0,y,.014,7.35,h,.034,0x643a28)
-   }
+  // El salón crece a la derecha, el vano de la calle se mantiene en x=0.
+  const spans=f===front?[[2.235,2.90],[-3.735,5.90]]:f===back?[[middle,width+.02]]:[[0,7.36]]
+  if(f===front)f.box(0,2.65,0,1.58,.62,.034,0xe0c29a)
+  for(const [x,w] of spans){
+   f.panel(x,1.48,0,w,2.962,paint)
+   if(!brick)for(const [y,h] of [[1.25,.04],[1.1,.022],[.044,.088]])f.box(x,y,.014,w,h,.034,0x643a28)
   }
  }
 }

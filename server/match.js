@@ -19,6 +19,7 @@ import {VehicleMission,mowing,forage,fiesta} from './missions.js'
 import {HousingMission} from './housingMission.js'
 import {WineMission} from './wineMission.js'
 import {BarTable,nearBar} from './barTable.js'
+import {BoardTable} from './boardTable.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
@@ -82,6 +83,7 @@ export class Match{
   this.housing=new HousingMission(this)
   this.wine=new WineMission(this)
   this.barTable=new BarTable(this)
+  this.board=new BoardTable(this)
   this.carAt=(x,z)=>carBlocks(this.cars,x,z)
   this.traffic=crowd&&!duel?createCrowd(this.cars):null
   const streetsList=streets()
@@ -307,6 +309,7 @@ export class Match{
  disconnect(p){
   this.counter?.close(p)
   this.barTable.release(p)
+  this.board.release(p)
   if(p.connected&&this.players.has(p.id))this.rosterVersion++
   this.missionFor(p)?.release(p)
   delete p.retryMission
@@ -318,6 +321,7 @@ export class Match{
   if(!this.players.has(p.id))return
   this.counter?.close(p)
   this.barTable.release(p)
+  this.board.release(p)
   this.missionFor(p)?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
@@ -341,7 +345,7 @@ export class Match{
    return
   }
   p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
-  if(p.barSeat!=null)return
+  if(p.barSeat!=null||p.boardSeat!=null)return
   p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
   if(safeZone(p)||p.smoke)p.input.aim=p.input.firing=false
   p.lastInput=this.now
@@ -515,6 +519,8 @@ export class Match{
   }
   if(!p.team){
    if(p.barSeat!=null)return this.barTable.action(p,v)
+   if(p.boardSeat!=null)return this.board.action(p,v)
+   if(v.type==='boardSit')return this.board.sit(p,v.seat)
    if(v.type==='barSit')return this.barTable.sit(p,v.seat)
    if(p.housing?.phase==='choice'){
     if(v.type==='housingPay'||v.type==='housingReject')this.housing.choose(p,v.type==='housingPay')
@@ -641,6 +647,7 @@ export class Match{
   p.hp=0
   if(p.vehicle)this.park(p,true)
   this.barTable.release(p)
+  this.board.release(p)
   this.missionFor(p)?.release(p,true)
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
@@ -780,7 +787,7 @@ export class Match{
     p.smoke=null
     if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
-   if(p.cinematic||p.trading||p.barSeat!=null)continue
+   if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
    if(p.bot){
     if(!active.length)continue
     this.echatoAI.step(dt)
@@ -819,6 +826,7 @@ export class Match{
   this.fiesta.step(dt)
   this.housing.step()
   this.wine.step()
+  this.board.step()
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
   this.streaks?.step(this,dt)
   if(this.coins){
@@ -841,6 +849,7 @@ export class Match{
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
+   ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
    ...((p.vehicle?.mower||p.vehicle?.mini||p.vehicle?.pickup)&&{fill:p.vehicle.fill}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
@@ -879,6 +888,7 @@ export class Match{
  privateState(p,includeAvatar=false){
   const weapons=p.weapons.map(w=>w&&p.equippedSkins[w.id]?{...w,skin:p.equippedSkins[w.id]}:w)
   const hiddenNames=this.hiddenNames(p)
+  const board=this.board.snapshot(p)
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),
@@ -895,6 +905,7 @@ export class Match{
    ...(p.barAccess&&{barAccess:true}),
    ...(p.barTrapped&&{barTrapped:true}),
    ...(p.barPending&&{barPending:true}),
+   ...(board&&{board}),
    ...(this.wine.owner&&nearBar(p)&&{barGuards:true}),
    ...(p.wreck&&{wreck:p.wreck}),
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),

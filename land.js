@@ -31,7 +31,7 @@ import {canvas,texture} from './geometry.js'
 const mayorCorreos=[[70.23,-858.45],[74.65,-859],[80.63,-852.65],[89.96,-843.97],[88,-838],[74.2,-854.37]]
 // La plaza de la parada está asfaltada hasta la travesía. Su límite
 // peatonal en el mapa llega al eje de la nacional, el pavimento no.
-const barNuevo=[n322(-36,4.52),n322(3.9,4.52),[-2.27,-1060.6],[13.11,-1051.08],
+const barNuevo=[n322(-36,4.52),n322(3.9,4.52),[-2.27,-1060.6],[15.606,-1049.425],
  [19.9,-1044.39],[16.2,-1040.21],[8.13,-1048.22],[-19.02,-1031.35],[-24.24,-1030.66],[-27.57,-1026.41]]
 const shoulder=[n322(2.4,4.28),...barWalk.map(pair=>pair[0]),n322(90,8.35),n322(90,4.28)]
 // El asfalto llega a la curva de la acera de Mayor junto a la placeta.

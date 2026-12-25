@@ -1,0 +1,281 @@
+import {canSitBoard,boardSeats,stakes} from './shared/boardTable.js'
+import {legalMoves,pieceName,suit,suits,rank} from './shared/boardGames.js'
+import {pieceImage} from './barPieces.js'
+import {coinIcon} from './online/coinIcon.js'
+import {navigate} from './gamepadMenu.js'
+import {touchDevice} from './touchDevice.js'
+
+const gameNames={brisca:'Brisca',domino:'Dominó'}
+const coins=n=>n+(n===1?' moneda':' monedas')
+const cash=n=>'<strong class="bgCash">'+n+coinIcon+'</strong>'
+const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const player=(b,s)=>escape(b.seats[s]?.name||b.names?.[s]||'Silla '+(s+1))
+const tile=(game,id)=>'<img draggable="false" alt="'+pieceName(game,id)+'" src="'+pieceImage(game,id)+'">'
+const button=(id,label,disabled=false,cls='')=>'<button type="button" class="'+cls+'" data-do="'+id+'"'+(disabled?' disabled':'')+'>'+label+'</button>'
+const main=(id,label,disabled)=>button(id,label,disabled,'bgGold')
+function rules(){
+ return `<section class="bgPanel bgRules">
+ <h2>Reglas del Bar Nuevo</h2>
+ <p>De dos a cuatro, todos por su cuenta. Quien se apunta primero elige juego y apuesta por persona. Las monedas se descuentan al empezar. El ganador cobra el bote completo. Si te retiras o agotas los 45 segundos del turno, pierdes tu apuesta. Desde fuera se ven todas las manos.</p>
+ <h3>Brisca</h3>
+ <p>Tres cartas por persona, con la última del mazo descubierta para marcar el triunfo. Con tres jugadores se retira el dos de bastos. Puedes echar cualquier carta. Gana la más alta de triunfo o, si no hay, la más alta del palo que abrió la baza.</p>
+ <p>De mayor a menor, as (11 puntos), tres (10), rey (4), caballo (3), sota (2), siete, seis, cinco, cuatro y dos (0). Quien gana la baza roba primero y abre la siguiente. Antes de robar puede cambiar el siete de triunfo por una carta de valor o el dos por una sin valor. El triunfo se roba al final.</p>
+ <p>Gana quien sume más puntos. En caso de empate, quien ganó la última baza entre los empatados.</p>
+ <h3>Dominó</h3>
+ <p>Siete fichas por persona. Sale el doble más alto. Si no hay dobles, la de mayor suma y luego mayor extremo. Encaja un número igual en cualquiera de las dos puntas. Si valen ambas, elige dónde colocarla.</p>
+ <p>Si no tienes jugada, roba de una en una hasta poder jugar. Con el pozo vacío, pasa. Gana quien se quede sin fichas. Si todos pasan, gana la mano con menos puntos. En empate se cuenta desde quien cerró la cadena, siguiendo el turno.</p>
+ ${main('back','Volver a la mesa')}</section>`
+}
+
+function seats(b,me){
+ const g=b.state
+ return '<div class="bgSeats">'+b.seats.map((a,i)=>{
+  const left=g?.out.includes(i),inGame=g?.order.includes(i)
+  const status=left?'Se retiró':inGame?(g.game==='domino'?g.hands[i].length+' fichas':g.scores[i]+' pts'):
+   !a?'Libre':b.admin===i?'Organiza':b.queue.includes(i)?'En cola':'En la silla'
+  return '<span class="'+(g?.turn===i||g?.winner===i?'bgCurrent':'')+'"><b>'+
+   (a||inGame?player(b,i)+(i===me?' · tú':''):'Silla '+(i+1))+'</b>'+status+'</span>'
+ }).join('')+'</div>'
+}
+
+function lobby(b,me,wallet,game,stake){
+ const ready=b.queue.includes(me),host=b.admin===me,locked=b.admin!=null
+ const games=Object.keys(gameNames).map(key=>button(key,
+  '<span class="bgSample">'+(key==='brisca'?tile(key,0)+tile(key,19):tile(key,10)+tile(key,48))+'</span>'+gameNames[key],
+  locked&&game!==key,game===key?'bgChosen':'')).join('')
+ const price=stake?coins(stake):'sin apuesta'
+ return `<section class="bgPanel">
+ <div class="bgRow"><h2>Bar Nuevo <small>Mesa de juegos</small></h2>${cash(wallet)}</div>
+ ${seats(b,me)}
+ <div class="bgTypes">${games}</div>
+ <div class="bgBets"><b>Apuesta por persona</b>${stakes.map(n=>button('bet'+n,n?cash(n):'Gratis',locked&&n!==stake||n>wallet,n===stake?'bgChosen':'')).join('')}</div>
+ <p>${b.phase==='starting'?'Preparando la partida…':ready?(host?
+  (b.queue.length<2?'Falta otra persona en la cola. Tú decides cuándo empezar.':'Puedes empezar ya o esperar hasta tener cuatro.'):
+  'Estás en cola. Empieza cuando dé la salida '+player(b,b.admin)+'.'):
+  stake>wallet?'Te faltan monedas para esta apuesta.':locked?'La mesa juega a '+gameNames[game].toLowerCase()+'. Acepta para entrar en cola.':
+  'Elige juego y apuesta. El ganador se lleva todo el bote.'}</p>
+ <div class="bgRow bgButtons">${button('rules','Reglas')}${button('look','Mirar')}${button('stand','Levantarse')}
+ ${ready?button('leave','Salir de la cola',b.phase!=='lobby')+(host?main('start','Empezar · '+b.queue.length+'/4',b.queue.length<2||b.phase!=='lobby'):''):
+  main('join',(locked?'Aceptar':'Apuntarme')+' · '+price,stake>wallet||b.phase!=='lobby')}</div>
+ </section>`
+}
+
+function lastPlay(b){
+ const {game,state:g}=b,l=g.last
+ if(!l)return 'Reparto inicial'
+ if(l.trick)return player(b,l.to)+' gana la baza · +'+l.total
+ const what=l.kind==='play'?pieceName(game,l.piece):l.kind==='pass'?'Pasa':
+  l.kind==='draw'?'Roba':l.kind==='swap'?'Cambia el triunfo':'Se retira'
+ return player(b,l.seat)+' · '+what
+}
+function tableInfo(g){
+ if(g.game==='domino')return (g.chain.length?'Puntas '+g.chain[0][0]+' y '+g.chain.at(-1)[1]:g.first==null?'Primera ficha':'Abre '+pieceName(g.game,g.first))+' · Pozo '+g.stock
+ return 'Triunfo · '+(g.stock?pieceName('brisca',g.trump):suits[suit(g.trump)])+' · Mazo '+g.stock
+}
+function table(b,me,choice,waiting){
+ const {game,state:g}=b
+ const moves=waiting?[]:legalMoves(g,me)
+ const side=moves.filter(v=>v.move==='play'&&v.piece===choice)
+ const turn=g.turn===me,hand=g.hands[me]||[]
+ const prompt=waiting?'Recogiendo la baza…':!turn?'Turno de '+player(b,g.turn):
+  side.length?'Elige la punta':moves.some(v=>v.move==='draw')?'Te toca robar':
+  moves.some(v=>v.move==='pass')?'Sin jugada':game==='domino'?'Coloca una ficha':'Echa una carta'
+ const log=g.trick?.length>1?g.trick.map(({piece})=>rank(piece)+' '+suits[suit(piece)]).join(' → '):lastPlay(b)
+ const parts=hand.map(id=>{
+  const legal=moves.some(v=>v.move==='play'&&v.piece===id)
+  return button('piece'+id,tile(game,id),!legal,'bgPiece'+(id===choice?' bgChosen':''))
+ }).join('')
+ const actions=side.length?button('back','Volver')+main('left','Izquierda · '+g.chain[0][0])+main('right','Derecha · '+g.chain.at(-1)[1]):
+  moves.filter(v=>v.move!=='play').map(v=>main(v.move,v.move==='swap'?'Cambiar por '+pieceName(game,g.trump):v.move==='draw'?'Robar':'Pasar')).join('')
+ const winner=g.winner
+ const done=winner!=null
+ const why={out:'Sin fichas',blocked:'Cierre · '+g.scores[winner]+' puntos',points:g.scores[winner]+' puntos',forfeit:'Por retirada'}
+ return `<section class="bgTop">
+  <div class="bgRow"><h2>${gameNames[game]}</h2>${b.stake?'Bote '+cash(b.pot):'Sin apuesta'}
+   ${seats(b,me)}${button('rules','Reglas')}${button('look','Mirar')}${done?'':button('stand','Salir')}</div>
+ </section>
+ ${done?`<section class="bgPanel bgResult"><small>Fin de la partida</small><h2>${me===winner?'¡Has ganado!':'Gana '+player(b,winner)}</h2>
+  <p>${why[g.reason]}${b.stake?' · Bote '+cash(b.pot):''}</p>
+  ${game==='domino'?g.order.filter(s=>!g.out.includes(s)).map(s=>player(b,s)+' · '+g.scores[s]).join(' &nbsp; '):''}
+  <p>${b.phase==='paying'?'Confirmando el saldo…':'La mesa se prepara para otra partida.'}</p>${button('stand','Levantarse')}</section>`:
+ `<section class="bgBottom">
+ <div class="bgMeta"><span>${tableInfo(g)}</span><span>${log}</span></div>
+ <div class="bgRow bgTurn"><b>${prompt}</b>${actions}</div>
+ <div class="bgHand">${parts}</div>
+ </section>`}`
+}
+
+export function createBarGames(p,{send,label,enter,resume,now,active}){
+ const touch=touchDevice()
+ const hud=document.getElementById('hud')
+ const prompt=document.createElement('div'),watch=document.createElement('div')
+ prompt.id='boardPrompt'
+ watch.id='boardWatch'
+ hud.append(prompt,watch)
+ prompt.hidden=watch.hidden=true
+ const menu=document.createElement('dialog')
+ menu.id='barGames'
+ menu.setAttribute('aria-label','Mesa de juegos del Bar Nuevo')
+ menu.innerHTML='<div class="bgContent"></div><output></output><time></time>'
+ document.body.append(menu)
+ const body=menu.firstElementChild,time=menu.querySelector('time'),notice=menu.querySelector('output')
+ let me,b,seat,nearSeat,showHands=false,lastWatch,lastPrompt,lastMenu,choice,screen='',game='brisca',stake=0,errorTimer
+ const prefix=(action,key)=>(label(action)||(touch?'':key))?((label(action)||key)+' · '):''
+ function draw(){
+  if(!menu.open||!b)return
+  const g=b.state,local=b.seats[seat]
+  const until=(b.phase==='finished'?b.until:b.phase==='lobby'?local?.due||b.due:b.due)||0
+  const wait=b.readyAt>now()
+  const seconds=Math.max(0,Math.ceil((until-now())/1000))
+  const timer=until&&!wait?seconds+' s':''
+  if(time.textContent!==timer)time.textContent=timer
+  const next=[b.phase,b.round,b.game,b.stake,b.queue.join(),b.seats.map(a=>a?.id).join(),g?.serial,wait,me.wallet,choice,screen,game,stake].join('/')
+  if(lastMenu===next)return
+  if(screen==='rules'&&body.querySelector('.bgRules'))return
+  lastMenu=next
+  const before=body.querySelector(':focus')?.dataset.do
+  const playing=g&&b.queue.includes(seat)&&g.winner==null
+  if(screen==='confirm'&&!playing)screen=''
+  if(b.admin!=null){game=b.game;stake=b.stake}
+  if(!g||g.turn!==seat)choice=undefined
+  menu.classList.toggle('bgLive',!!g&&!screen)
+  body.innerHTML=screen==='rules'?rules():screen==='confirm'?
+   '<section class="bgPanel"><h2>¿Dejar la partida?</h2><p>Si te levantas pierdes '+(b.stake?'tu apuesta de '+coins(b.stake):'la partida')+'.</p><div class="bgRow">'+main('back','Seguir jugando')+button('quit','Retirarme')+'</div></section>':
+   g?table(b,seat,choice,wait):lobby(b,seat,me.wallet??0,game,stake)
+  const find=id=>body.querySelector('[data-do="'+id+'"]:enabled')
+  const target=screen?find('back'):find('left')||find('draw')||find('pass')||
+   body.querySelector('.bgPiece:enabled')||find('start')||find(before)||find('join')||find('rules')
+  target?.focus({preventScroll:true})
+  if(target?.classList.contains('bgPiece'))target.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
+ function open(confirm=false){
+  if(seat==null||!b)return
+  if(!menu.open){
+   const view=boardSeats[seat]
+   p.yaw=view.yaw;p.pitch=view.pitch
+   enter()
+   menu.showModal()
+  }
+  screen=confirm?'confirm':''
+  choice=lastMenu=undefined
+  notice.textContent=''
+  draw()
+ }
+ function finish(play=true){
+  if(!menu.open)return
+  menu.close()
+  if(play)resume()
+ }
+ function stand(){
+  if(seat==null)return
+  if(b.phase==='playing'&&b.queue.includes(seat))open(true)
+  else send({type:'boardStand'})
+ }
+ function back(){
+  if(screen||choice!=null){screen='';choice=lastMenu=undefined;draw()}
+  else finish()
+ }
+ function move(action){
+  send({type:'boardMove',round:b.round,serial:b.state.serial,...action})
+  choice=undefined
+ }
+ menu.oncancel=e=>{e.preventDefault();back()}
+ menu.onkeydown=e=>{
+  const dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}[e.code]
+  if(dir){e.preventDefault();navigate(menu,dir)}
+  if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()
+  if(e.code==='KeyR'&&!e.repeat&&!screen)stand()
+ }
+ body.onclick=e=>{
+  const id=e.target.closest('button:enabled')?.dataset.do
+  if(!id||seat==null||!b)return
+  if(id==='back')return back()
+  if(id==='look')return finish()
+  if(id==='stand')return stand()
+  if(id==='quit')return send({type:'boardStand'})
+  if(id==='rules')screen='rules'
+  else if(id==='join')return send({type:'boardJoin',game,stake})
+  else if(id==='leave')return send({type:'boardLeave'})
+  else if(id==='start')return send({type:'boardStart'})
+  else if(id==='domino'||id==='brisca')game=id
+  else if(id.startsWith('bet'))stake=Number(id.slice(3))
+  else if(b.state&&b.readyAt<=now()){
+   const moves=legalMoves(b.state,seat)
+   if(id.startsWith('piece')){
+    const piece=Number(id.slice(5)),matches=moves.filter(v=>v.move==='play'&&v.piece===piece)
+    if(matches.length===1)return move(matches[0])
+    choice=piece
+   }else{
+    const found=moves.find(v=>v.move===id||(v.piece===choice&&v.side===id))
+    if(found)return move(found)
+   }
+  }
+  draw()
+ }
+ function sync(next){
+  const was=seat
+  if(b?.round&&!next.board?.round){screen='';stake=0;choice=undefined}
+  me=next
+  seat=p.boardSeat=next.boardSeat
+  b=p.board=next.board
+  if(!b||seat==null)finish()
+  else if(was==null&&active())open()
+  if(!b?.state||seat!=null)showHands=false
+ }
+ function act(){
+  if(prompt.hidden)return false
+  if(seat!=null)open()
+  else if(nearSeat!=null)send({type:'boardSit',seat:nearSeat})
+  return true
+ }
+ prompt.onclick=e=>{if(e.target.closest('[data-do="stand"]'))stand();else if(e.target.closest('button'))act()}
+ function toggle(){
+  if(watch.hidden)return false
+  showHands=!showHands
+  return true
+ }
+ watch.onclick=toggle
+ function spectate(enabled){
+  const g=b?.state
+  const watching=!!(enabled&&g&&seat==null)
+  if(watch.hidden===watching)watch.hidden=!watching
+  if(watch.hidden)return
+  const next=[b.round,g.serial,showHands,label('holster')].join('/')
+  if(next===lastWatch)return
+  lastWatch=next
+  watch.innerHTML=button('watch',prefix('holster','T')+(showHands?'Ocultar manos':'Ver manos'))+
+   (showHands?'<section><b>'+gameNames[g.game]+' · '+(g.winner!=null?'Gana '+player(b,g.winner):lastPlay(b))+'</b>'+
+    g.order.filter(i=>!g.out.includes(i)).map(i=>'<div><span>'+player(b,i)+'</span>'+
+     g.hands[i].map(id=>tile(g.game,id)).join('')+'</div>').join('')+'</section>':'')
+ }
+ function paint(enabled){
+  draw()
+  if(!b&&prompt.hidden&&watch.hidden)return
+  spectate(enabled)
+  const available=!!(enabled&&b&&(seat!=null||b.phase==='lobby'&&canSitBoard(p)))
+  if(prompt.hidden===available)prompt.hidden=!available
+  if(prompt.hidden)return
+  const sitting=seat!=null
+  const next=[sitting,b.phase,b.seats.map(a=>a?.id).join(),b.game,b.queue.join(),b.state?.turn,label('pickup')].join('/')
+  if(lastPrompt===next&&sitting)return
+  let best=Infinity
+  nearSeat=null
+  if(b.phase==='lobby')boardSeats.forEach((s,i)=>{
+   const d=(s.x-p.x)**2+(s.z-p.z)**2
+   if(!b.seats[i]&&d<best){nearSeat=i;best=d}
+  })
+  if(lastPrompt===next)return
+  lastPrompt=next
+  const heading=b.game?gameNames[b.game]+(b.state?' · En juego':' · '+b.queue.length+'/4 en cola'):'Brisca y dominó'
+  prompt.innerHTML='<span>'+heading+(sitting&&b.state?.turn===seat?' · Tu turno':'')+'</span>'+
+   (sitting?button('open',prefix('pickup','E')+'Ver mesa')+button('stand',prefix('reload','R')+'Levantarse'):
+    nearSeat==null?button('busy','Mesa llena',true):main('sit',prefix('pickup','E')+'Sentarse'))
+ }
+ function announce(text){
+  if(!menu.open)return
+  notice.textContent=text
+  clearTimeout(errorTimer)
+  errorTimer=setTimeout(()=>notice.textContent='',3600)
+ }
+ return {sync,paint,act,stand,finish,toggle,announce}
+}

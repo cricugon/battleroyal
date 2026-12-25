@@ -56,6 +56,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },history.save,setupRewards(db),publicRewards)
  const {clients,publicRoom,duels,queue}=rooms
  const store=setupStore(db)
+ await store.recoverBoards()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
  soloStore(app,auth,store,clients)
  await setupSoloActivity(app,db,auth,clients,publicRewards)
@@ -140,12 +141,19 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    }).catch(()=>{if(s.connected)terminate(s,'No se ha podido verificar la sesión.')})
   }
  },60000)
+ let retry
+ const payments=setInterval(()=>{
+  retry??=store.retryBoards((ids,pay)=>match.publicCoins.board(ids,pay))
+   .catch(err=>console.error('No se pudo liquidar el bote del bar',err.name)).finally(()=>{retry=null})
+ },15000)
  async function close(){
-  clearInterval(loop);clearInterval(check)
+  clearInterval(loop);clearInterval(check);clearInterval(payments)
+  if(match.board)match.board.shutdown=true
   await new Promise(resolve=>io.close(resolve))
+  await retry
   await rooms.close()
   await Promise.all([...pending,history.flush()])
-  await mongo.close()
+  try{await store.closeBoards()}finally{await mongo.close()}
  }
  return {app,server,match,duels,db,close}
 }

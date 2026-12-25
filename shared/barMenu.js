@@ -21,9 +21,9 @@ export const seats=[-1,1,0].map(side=>({
 }))
 
 export function canSit(p){
- if(!insideBar(p)||p.vault||p.jump||p.vy||p.dead||p.barSeat!=null)return false
+ if(!insideBar(p)||p.vault||p.jump||p.vy||p.dead||p.barSeat!=null||p.boardSeat!=null)return false
  const q=barLocal(p)
- return q.x>-.32&&Math.abs(q.z-z)<1.45
+ return q.x>-.32&&q.x<3.36&&Math.abs(q.z-z)<1.45
 }
 
 export function standPoint(){

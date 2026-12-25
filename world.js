@@ -25,7 +25,7 @@ import {naveGround} from './shared/naveCalvario.js'
 import {nearSite,siteBlocked} from './shared/obra.js'
 import {storeDestination,insideStore} from './shared/superM.js'
 import {estancoDestination,insideEstanco} from './shared/estanco.js'
-import {insideBar} from './shared/barNuevo.js'
+import {insideBar,barPlot,barCorner} from './shared/barNuevo.js'
 import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
@@ -37,6 +37,10 @@ export const {squares,grounds,sites,trees}=data
 export const roads=[...data.roads,{type:'trunk',name:'Carretera de Jaén',pts:continuation}]
 // Las dos últimas huellas dibujaban casas en el patio del 31 de Mayor.
 export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
+// Ensanchar el salón del Bar Nuevo sobre el solar contiguo sin mover el
+// portal ni las demás esquinas de la parcela catastral.
+const bar=houses[barPlot]
+houses[barPlot]={...bar,pts:bar.pts.map((p,i)=>i===16?barCorner:p)}
 // Mantener los índices de aleros y fachadas. El 60 es el solar vallado
 // de la subida desde el puente. Del 379 al 385 son del recinto ferial.
 export const builtPlots=Array.from(houses.entries()).filter(([i])=>i!==60&&(i<379||i>385))

@@ -1,14 +1,17 @@
+import {boardX,barRight} from './shared/barNuevo.js'
+
 const {PI,sin,cos}=Math
 const black=0x211c1d,brass=0xc79552,white=0xf5ebd6,wood=0x5c3320,steel=0xa7aeb3
 
 export function dressBarRoom(kit,tables){
  const {frame}=kit
  dining(kit,tables)
+ games(kit,tables)
  backWall(kit,frame(0,-7.5))
  entrance(kit,frame(0,-.15,PI))
- rightWall(kit,frame(3.64,-3.825,-PI/2))
- darts(kit,frame(3.155,-6.99,-PI/4))
- television(kit,frame(3.08,-.78,-PI*.73))
+ rightWall(kit,frame(barRight,-3.825,-PI/2))
+ darts(kit,frame(barRight-.485,-6.99,-PI/4))
+ television(kit,frame(barRight-.56,-.78,-PI*.73))
 }
 
 function dining({frame,print,rand,glass},tables){
@@ -35,18 +38,50 @@ function dining({frame,print,rand,glass},tables){
   for(const y of [.735,.8]){
    let last=[.24,y,-.2]
    for(let i=1;i<=10;i++){
-    const a=PI*i/10,point=[.24+.043*sin(a),y+.112*sin(a),-.2*cos(a)]
+    const a=PI*i/10,point=[.24+.014*sin(a),y+.112*sin(a),-.2*cos(a)]
     rod(...last,...point,.017,black);last=point
    }
   }
-  for(let i=-2;i<=2;i++)rod(.194,.44,i*.065,.26,.83,i*.065,.009,black)
+  for(let i=-2;i<=2;i++)rod(.194,.44,i*.065,.25,.83,i*.065,.009,black)
  }
+ const felt=print(768,768,(g,w,h)=>{
+  const fiber=g.createRadialGradient(370,320,31,384,384,540)
+  fiber.addColorStop(0,'#1b7147');fiber.addColorStop(.83,'#12623e');fiber.addColorStop(1,'#0d4c30')
+  g.fillStyle=fiber;g.fillRect(0,0,w,h)
+  const pixels=g.getImageData(0,0,w,h)
+  for(let i=0;i<pixels.data.length;i+=4){
+   const grain=19*(rand()-rand())
+   for(let c=0;c<3;c++)pixels.data[i+c]+=grain
+  }
+  g.putImageData(pixels,0,0)
+  g.lineWidth=2;g.strokeStyle='#cfc084'
+  g.strokeRect(11,11,746,746)
+  g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(6,6,756,756);g.setLineDash([])
+  g.translate(384,384)
+  for(let i=0;i<4;i++){
+   g.rotate(PI/2)
+   g.fillStyle='#ddce97';g.textAlign='center'
+   g.font='italic bold 16px Georgia';g.fillText('Bar Nuevo',0,364)
+   g.strokeStyle='#d6be76';g.lineWidth=1.5
+   g.strokeRect(-366,-366,43,43)
+   g.save();g.translate(-344,-344);g.rotate(PI/4)
+   g.strokeRect(-12,-12,24,24);g.fillRect(-6,-6,12,12);g.restore()
+  }
+ })
  for(const [i,z] of tables.entries()){
-  box(1.86,.725,z,1.06,.067,1.06,0x452a20)
-  panel(1.86,.76,z,1.06,1.06,top,-PI/2)
+  for(const x of [1.86,boardX]){
+   box(x,.725,z,1.06,.067,1.06,0x452a20)
+   panel(x,.76,z,1.06,1.06,top,-PI/2)
+   for(const s of [-1,1]){
+    chair(x+.79*s,z,s<0?PI:0)
+    for(const d of [-.43,.43])box(x+s*.43,.356,z+d,.068,.71,.068,wood)
+   }
+  }
+  box(boardX,.762,z,1.02,.004,1.02,0x143d2f)
+  panel(boardX,.765,z,1.02,1.02,felt,-PI/2)
+  chair(boardX,z+.79,-PI/2)
+  chair(boardX,z-.79,PI/2)
   for(const s of [-1,1]){
-   chair(1.86+.79*s,z,s<0?PI:0)
-   for(const d of [-.43,.43])box(1.86+s*.43,.356,z+d,.068,.71,.068,wood)
    if(i===0)continue
    const x=1.86+s*.21,v=z+s*(i===1?.08:-.107)
    cyl(x,.818,v,.033,.116,0xd4e7e5,.041,glass)
@@ -76,6 +111,43 @@ function dining({frame,print,rand,glass},tables){
   napkins.box(0,.826,0,.158,.131,.086,steel)
   napkins.box(0,.827,0,.16,.096,.087,0x8e2015)
   for(let k=0;k<6;k++)napkins.box(0,.89+rand()*.03,k*.008-.02,.13,.053,.007,white)
+ }
+}
+
+function games({frame,print,glass,rand},tables){
+ const scores=print(192,256,(g,w,h)=>{
+  g.fillStyle='#fff9dc';g.fillRect(0,0,w,h)
+  g.textAlign='center';g.fillStyle='#223957';g.font='italic bold 26px Georgia'
+  g.fillText('Nos',47,32);g.fillText('Ellos',145,32)
+  g.fillRect(94,8,2,238)
+  for(let i=0;i<7;i++)g.fillRect(7,40+32*i,178,1)
+  for(const [i,n] of [15,10,26,22,10,16,19,23,12,15].entries()){
+   g.save();g.translate(i%2?145:47,65+32*Math.floor(i/2));g.rotate(rand()*.18-.09)
+   g.fillText(n,0,0);g.restore()
+  }
+ })
+ for(const [i,z] of tables.entries()){
+  if(i===0)continue
+  const {box,cyl,ball,panel}=frame(boardX,z)
+  panel(.375,.7665,.39,.119,.157,scores,-PI/2)
+  box(.455,.771,.388,.007,.008,.147,0x283962,.06)
+  for(const s of [-1,1]){
+   const x=.38*s,d=-s*.39
+   cyl(x,.767,d,.053,.003,0xe6d6ad)
+   cyl(x,.824,d,.03,.111,0xc0e4eb,.039,glass)
+   cyl(x,.772,d,.03,.008,steel)
+   cyl(x,.798,d,.028,.05,s<0?0xaf5e20:0x651326,.033)
+   if(s<0)cyl(x,.826,d,.033,.007,white)
+  }
+  if(i===1){
+   // En el mus se apartan las piedras ganadas por cada pareja.
+   for(let j=0;j<20;j++){
+    const r=Math.sqrt(j)*.021
+    ball(.091+sin(j*2.39)*r,.773,-.015+cos(j*2.39)*r,.013,.008,.009,j%5?0xd4b384:0xac6a3b)
+   }
+   for(const s of [-1,1])for(let n=0;n<(s===1?4:7);n++)
+    ball(s*.238,.773,-.06+n*.022,.014,.008,.01,0xd4b384)
+  }
  }
 }
 
@@ -180,6 +252,32 @@ function backWall({print,rand},f){
  })
  picture(f,1.87,2.28,.44,.28,village)
  picture(f,1.87,1.746,.34,.41,poster)
+ const chalk=print(640,384,(g,w,h)=>{
+  g.fillStyle='#203533';g.fillRect(0,0,w,h)
+  for(let i=0;i<900;i++){
+   g.fillStyle=i%2?'#ffffff06':'#0000000f'
+   g.fillRect(rand()*w,rand()*h,rand()*102+8,rand()*12)
+  }
+  g.strokeStyle='#cabb8d';g.lineWidth=3;g.strokeRect(12,12,w-24,h-24)
+  g.textAlign='center';g.fillStyle='#f6d495'
+  g.font='bold 54px Georgia';g.fillText('Bar Nuevo',320,79)
+  g.font='italic 35px Georgia';g.fillStyle='#f2e7d4'
+  g.fillText('Campeonato de parejas',320,133)
+  g.fillRect(82,163,476,2)
+  g.font='bold 38px Georgia';g.fillText('MUS',192,224);g.fillText('DOMINÓ',448,224)
+  g.fillRect(319,183,2,152)
+  for(let i=0;i<3;i++){
+   g.save();g.translate(192+25*(i-1),288);g.rotate(.26*(i-1));g.fillRect(-25,-38,50,76)
+   g.strokeStyle='#376a62';g.strokeRect(-20,-33,40,66);g.restore()
+  }
+  g.translate(448,287);g.rotate(-.16);g.fillRect(-54,-27,108,54)
+  g.fillStyle='#203533';g.fillRect(-1,-23,2,46)
+  for(const i of [-1,1])for(const x of [11,43])for(const d of [-1,1]){
+   g.beginPath();g.arc(i*x,d*14,5,0,2*PI);g.fill()
+  }
+  g.beginPath();g.arc(27,0,5,0,2*PI);g.fill()
+ })
+ picture(f,boardX-.33,2.08,1.5,.9,chalk)
  // Dos chaquetas sobre los percheros, con las mangas recogidas hacia la pared.
  for(const [u,color,trim] of [[1.14,0x989d90,0xaab3a4],[2.442,0x1d2532,0x293449]]){
   rod(u,1.082,.19,u,1.694,.19,.137,color)
@@ -209,7 +307,7 @@ function entrance({print,rand},f){
   glow.addColorStop(0,'#41231687');glow.addColorStop(.52,'#fffbe966');glow.addColorStop(1,'#b8825312')
   g.fillStyle=glow;g.fillRect(0,0,w,h)
  })
- for(const x of [-2.32,2.32]){
+ for(const x of [-5.17,-2.32,2.32]){
   box(x,1.72,.05,1.932,1.74,.105,wood)
   panel(x,1.75,.152,1.84,1.64,curtains)
   rod(x-1.026,2.58,.185,x+1.026,2.58,.185,.021,brass)

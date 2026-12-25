@@ -7,7 +7,7 @@ import {validBarOrder} from './barRequest.js'
 // Tanto la mesa como la pareja de guardias quedan a la vista desde la puerta.
 export const nearBar=p=>(p.x-seats[0].x)**2+(p.z-seats[0].z)**2<24**2
 
-function place(p,point){
+export function placeAtTable(p,point){
  resetStance(p)
  Object.assign(p,point,{input:still(),vx:0,vz:0,vy:0,jump:0,reloadAt:0,recoil:null})
 }
@@ -23,14 +23,14 @@ export class BarTable{
   if(m.wine.owner===p&&m.wine.run.phase==='bar')return // Falta el barrido de entrada.
   if(this.taken.has(seat))return m.notice(p,'Esa silla ya está ocupada.')
   this.taken.add(seat)
-  place(p,seats[seat])
+  placeAtTable(p,seats[seat])
   p.barSeat=seat
  }
  release(p){
   if(p.barSeat==null)return
   this.taken.delete(p.barSeat)
   delete p.barSeat
-  if(insideBar(p))place(p,standPoint(p))
+  if(insideBar(p))placeAtTable(p,standPoint(p))
   // El pedido pertenece al jugador, no a la silla. Si se levanta o pierde
   // la conexión lo recupera al volver a sentarse durante esta partida.
  }

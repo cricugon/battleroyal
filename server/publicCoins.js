@@ -59,6 +59,32 @@ export class PublicCoins{
   this.credit(p,'mission',token=>this.store.wine(p.id,now,token,elapsed),
    reward=>confirm(reward&&{...reward,kind:'wine',wallet:p.wallet}))
  }
+ // Una apuesta ocupa el mismo turno en todas las cuentas de la mesa.
+ // Esperar los pedidos previos y dejar detrás los abonos que lleguen
+ // mientras responde MongoDB, sin contar el bote como premio de misión.
+ board(players,operation){
+  const ids=[...players]
+  const task=Promise.all(ids.map(id=>this.pending.get(id))).then(async()=>{
+   for(let attempt=0;;attempt++){
+    try{
+     const result=await operation()
+     for(const id of ids){
+      const current=this.match.players.get(id)
+      if(current&&result.coins?.[id]!=null)current.wallet=result.coins[id]
+     }
+     return result
+    }catch(error){
+     if(attempt===2)throw error
+     await wait(250*(attempt+1))
+    }
+   }
+  })
+  const done=task.catch(()=>{}).finally(()=>{
+   for(const id of ids)if(this.pending.get(id)===done)this.pending.delete(id)
+  })
+  for(const id of ids)this.pending.set(id,done)
+  return task
+ }
  // Una cola por cuenta mantiene el orden incluso al salir y volver. La
  // simulación sigue avanzando mientras MongoDB confirma cada abono.
  credit(p,kind,grant,confirm){

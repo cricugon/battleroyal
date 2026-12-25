@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildSync} from 'esbuild'
 import {fileURLToPath} from 'node:url'
-import {barPlot,barPoint,barLocal,barFloor,insideBar,barLockedNotice} from '../shared/barNuevo.js'
+import {barPlot,barPoint,barLocal,barFloor,insideBar,barLockedNotice,boardX,barTables,barRight} from '../shared/barNuevo.js'
+import {canSit} from '../shared/barMenu.js'
+import {boardSeats,boardStandPoint,canSitBoard} from '../shared/boardTable.js'
 import {safeZone,shopAt,counterAt} from '../shared/shops.js'
 
 const bundle=buildSync({
@@ -10,18 +12,20 @@ const bundle=buildSync({
   export {installObstacles,canMove,moveStep,floorY,rayLimit,PLAYER_RADIUS} from './shared/physics.js'
   export {planVault} from './shared/vault.js'
   export {barWalkY} from './shared/barWalk.js'
-  export {houses,blocked,street} from './world.js'
+  export {houses,blocked,street,meshHeight} from './world.js'
  `},platform:'node',bundle:true,format:'cjs',write:false
 })
 const api={exports:{}}
 new Function('module',bundle.outputFiles[0].text)(api)
-const {installObstacles,canMove,moveStep,floorY,rayLimit,PLAYER_RADIUS,planVault,barWalkY,houses,blocked,street}=api.exports
+const {installObstacles,canMove,moveStep,floorY,rayLimit,PLAYER_RADIUS,planVault,barWalkY,houses,blocked,street,meshHeight}=api.exports
 installObstacles()
 
 test('Bar Nuevo · la puerta coincide con la fachada y la cota del umbral',()=>{
  const [[x,z],[a,b]]=houses[barPlot].pts.slice(15,17),door=barPoint(0,0),step=barPoint(0,.2)
- assert.equal(door.x,(x+a)/2)
- assert.equal(door.z,(z+b)/2)
+ // La portada conserva su posición en el paño de piedra, ahora asimétrico.
+ assert.ok(Math.hypot(door.x-9.905,door.z+1053.205)<.001)
+ assert.ok(Math.abs((x-door.x)*(b-z)-(z-door.z)*(a-x))<.001)
+ assert.ok(Math.abs(barLocal({x:a,z:b}).x-barRight-.2)<.001)
  assert.ok(Math.abs(door.y-barWalkY(step.x,step.z)-.04)<.001)
  const from=barPoint(0,2)
  const hit=rayLimit(from.x,from.y+1.62,from.z,-Math.sin(from.yaw),0,-Math.cos(from.yaw),8)
@@ -54,15 +58,52 @@ test('Bar Nuevo · la protección se ciñe a la sala, sin mostrador de armas, bo
  assert.ok(blocked(p.x,p.z,.6))
  assert.equal(street(p.x,p.z),'Bar Nuevo')
  assert.equal(floorY(p),barFloor)
- for(const q of [barPoint(0,.1),barPoint(3.77,-3),barPoint(-3.77,-2),barPoint(0,-7.7),
+ for(const q of [barPoint(0,.1),barPoint(barRight+.1,-3),barPoint(-3.77,-2),barPoint(0,-7.7),
   {...p,y:barFloor+3.1},{...p,y:barFloor-1},{...p,deck:30}]){
   assert.equal(safeZone(q),false)
  }
  // Simular desde el interior, sin abrir la puerta ni inventar progreso.
  moveStep(p,end.x-p.x,end.z-p.z)
  assert.ok(barLocal(p).z< -7&&barLocal(p).z>=-7.5+PLAYER_RADIUS)
- for(const [x,z] of [[-1.1,-2],[-.52,-2.28],[-.52,-4.85],[1,-2.03],[1,-4.16],[1,-6.27],[3,-.75],[3.1,-5],[3.1,-6.93],[0,-.2]]){
+ for(const [x,z] of [[-1.1,-2],[-.52,-2.28],[-.52,-4.85],[1,-2.03],[1,-4.16],[1,-6.27],[6,-.75],[6.1,-5],[6.1,-6.93],[0,-.2]]){
   const q=barPoint(x,z)
   assert.equal(canMove(p,q.x,q.z),false)
  }
+})
+
+test('La fila del mus conserva el paso desde la puerta, las sillas y dos zonas de interacción distintas',()=>{
+ for(const solo of [false,true]){
+  const p={...barPoint(0,-.85),barAccess:true,barGuards:true}
+  const walk=q=>{
+   moveStep(p,q.x-p.x,q.z-p.z,undefined,solo)
+   assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.001)
+   assert.equal(floorY(p),barFloor)
+   assert.ok(safeZone(p))
+  }
+  assert.ok(canSit(p)&&!canSitBoard(p))
+  walk(barPoint(.17,-3.11))
+  walk(barPoint(3.36,-3.11))
+  walk(boardStandPoint())
+  assert.ok(!canSit(p)&&canSitBoard(p))
+  for(const seat of boardSeats){
+   assert.ok(insideBar(seat))
+   assert.ok(!canMove(p,seat.x,seat.z,solo))
+  }
+  walk(barPoint(3.36,-6.94))
+  for(const z of barTables){
+   const q=barPoint(boardX,z)
+   assert.ok(!canMove(p,q.x,q.z,solo))
+  }
+ }
+})
+
+test('La ampliación está dentro de la huella y por encima del terreno, sin entradas laterales',()=>{
+ for(let x=3.64;x<barRight;x+=.29)for(let z=-.16;z>-7.5;z-=.3){
+  const p=barPoint(x,z)
+  assert.ok(blocked(p.x,p.z,.01,true))
+  assert.ok(meshHeight(p.x,p.z)<barFloor)
+  assert.ok(insideBar(p))
+ }
+ const p={...barPoint(barRight+1,-2),barAccess:true},q=barPoint(barRight-.12,-2)
+ assert.ok(!canMove(p,q.x,q.z))
 })

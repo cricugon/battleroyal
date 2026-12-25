@@ -4,6 +4,7 @@ import {load} from '../shared/catalog.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {barMenu} from '../shared/barMenu.js'
 import {validBarOrder} from './barRequest.js'
+import {setupBoardBank} from './boardBank.js'
 
 const offers=new Map(OFFERS.map(offer=>[offer.id,offer]))
 const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1}
@@ -157,5 +158,5 @@ export function setupStore(db){
   if(failure)throw failure
   return {coins,error:'No tienes suficientes monedas.'}
  }
- return {read,trade,barOrder}
+ return {read,trade,barOrder,...setupBoardBank(db)}
 }

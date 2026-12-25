@@ -78,7 +78,7 @@ En las [dos tiendas](comercios.md) basta decir «una arroba» para que sepan a q
 
 Al entrar, un barrido presenta la sala. Después la cámara sigue por turnos a [los dos guardias de la feria](feria.md#los-guardias-en-el-bar-nuevo). El moreno te reconoce por la pickup, el pelirrojo pregunta por los pasajeros y el moreno avisa de que se vuelve andando. La broma encaja con las dos salidas del control.
 
-Al terminar la escena puedes sentarte a [pedir algo en la mesa](comercios.md#la-mesa-de-las-tres-sillas), pero solo sales cuando el [Tabernero](comercios.md#tabernero-del-bar-nuevo) acaba su interrogatorio en la barra y te da la caja. Cada evasiva le da pie a insistir. Saltar sus parlamentos deja las preguntas pendientes.
+Al terminar la escena puedes sentarte a [pedir algo en la mesa](comercios.md#la-mesa-de-las-tres-sillas). En Todos contra todos también puedes [echar una partida](comercios.md#la-mesa-de-juegos). Para salir tienes que pasar por la barra, contestar al [Tabernero](comercios.md#tabernero-del-bar-nuevo) y recoger la caja. Cada evasiva le da pie a insistir. Saltar sus parlamentos deja las preguntas pendientes.
 
 | Lo que quiere saber | Qué le cuenta el jugador | Hasta dónde llega la historia |
 |---|---|---|

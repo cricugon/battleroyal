@@ -43,6 +43,8 @@ import {safeZone} from './shared/shops.js'
 import {updateEstanco} from './estancoInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
+import {createBarGames} from './barGames.js'
+import {boardSeats,boardStandPoint} from './shared/boardTable.js'
 import {createBarDining} from './barDining.js'
 import {seats,standPoint} from './shared/barMenu.js'
 
@@ -55,7 +57,7 @@ export async function game(socket,duel,accountId){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
- let vehicles,driving,audible,job,store,dining
+ let vehicles,driving,audible,job,store,dining,games
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -67,7 +69,7 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active()&&me.barSeat==null,car=me.vehicle,armed=move&&!me.smoke&&!safeZone(p)
+  const move=active()&&me.barSeat==null&&me.boardSeat==null,car=me.vehicle,armed=move&&!me.smoke&&!safeZone(p)
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -119,6 +121,7 @@ export async function game(socket,duel,accountId){
   tipTimer=setTimeout(()=>by('tip').style.opacity=0,4100)
  }
  function message(s){
+  games?.announce(s)
   clearTimeout(messageTimer);by('status').textContent=s;by('status').style.opacity=1
   messageTimer=setTimeout(()=>by('status').style.opacity=0,1750)
  }
@@ -260,6 +263,7 @@ export async function game(socket,duel,accountId){
  if(touch)by('call').textContent='Toca para jugar'
  document.addEventListener('contextmenu',e=>e.preventDefault())
  function leaveView(){
+  if(mode==='boardgame'){games.finish(false);show('pausemenu');return}
   if(mode==='store'){dining?.finish(false);store.finish(null,false);show('pausemenu');return}
   if(mode==='play')show('pausemenu')
   else if(mode==='initial'){
@@ -274,7 +278,7 @@ export async function game(socket,duel,accountId){
  })
  socket.on('connect',()=>{if(document.hidden)socket.emit('background',true)})
  document.addEventListener('keydown',e=>{
-  if(!connected||mode==='store'||e.altKey||e.ctrlKey||e.metaKey)return
+  if(!connected||mode==='store'||mode==='boardgame'||e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
   if(mode==='scores'){
    if(k==='Tab'||k==='KeyP'){
@@ -307,7 +311,9 @@ export async function game(socket,duel,accountId){
   if(k==='KeyF'){full();return}
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
-  if(k==='KeyE'&&(job?.act()||dining?.act()||store.act()))return
+  if(k==='KeyT'&&games?.toggle())return
+  if(k==='KeyE'&&(job?.act()||games?.act()||dining?.act()||store.act()))return
+  if(me.boardSeat!=null){if(k==='KeyR')games.stand();return}
   if(me.barSeat!=null){if(k==='KeyR')dining.stand();return}
   if(k==='KeyC')return toggleCar()
   if(k==='KeyR'&&me.vehicle)return dash.recover()
@@ -363,7 +369,9 @@ export async function game(socket,duel,accountId){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if((action==='car'||action==='pickup')&&(job?.act()||dining?.act()||store.act()))return
+   if(action==='holster'&&games?.toggle())return
+   if((action==='car'||action==='pickup')&&(job?.act()||games?.act()||dining?.act()||store.act()))return
+   if(me.boardSeat!=null){if(action==='reload')games.stand();return}
    if(me.barSeat!=null){if(action==='reload')dining.stand();return}
    if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
@@ -510,6 +518,7 @@ export async function game(socket,duel,accountId){
   // Solo integramos su modelo en las físicas y la cámara de cerca.
   players=data.echato?[...data.players,data.echato]:data.players
   dining?.sync(me,players)
+  games?.sync(me)
   const newLife=!old||me.life!==old.life
   const restoring=newLife&&replay.active
   if(newLife)stopReplay()
@@ -525,20 +534,20 @@ export async function game(socket,duel,accountId){
   // Avanza con las instantáneas sin retroceder un fotograma al recibir
   // una postura intermedia después de haber alcanzado la final.
   const level=posture(me),target=stanceLevel(p.stance)
-  if(newLife||me.dead||me.crossing||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat)p.posture=level
+  if(newLife||me.dead||me.crossing||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat)p.posture=level
   else p.posture=clamp(p.posture,Math.min(level,target),Math.max(level,target))
   stance.show(me.dead?'stand':p.stance)
   showArmor()
   if(me.crossing)stance.cancel()
-  if(newLife||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  if(newLife||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    dash.paint(driving,false)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
    // Puede haber llegado al servidor un último giro de pie antes de
    // confirmar la silla. Encuadrar el plato solo al cambiar de asiento.
-   if(old?.barSeat!==me.barSeat){
-    const view=seats[me.barSeat]??standPoint()
+   if(old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat){
+    const view=boardSeats[me.boardSeat]??seats[me.barSeat]??(old?.boardSeat!=null?boardStandPoint():standPoint())
     p.yaw=view.yaw
     p.pitch=view.pitch
    }
@@ -597,6 +606,7 @@ export async function game(socket,duel,accountId){
   if(leaving||finished)return
   store?.finish(null,false)
   dining?.finish(false)
+  games?.finish(false)
   if(fatal)for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
   stopReplay(false)
   duel?.hide()
@@ -735,7 +745,7 @@ export async function game(socket,duel,accountId){
   }
   const command=input(),age=Math.max(0,(performance.now()-received)*.001)
   driving=fleet.update(dt,age,me,command,players,traffic?.agents)
-  if(me.cinematic||choosing()||me.barSeat!=null)return
+  if(me.cinematic||choosing()||me.barSeat!=null||me.boardSeat!=null)return
   if(driving){
    const {x,y,z,yaw}=driving
    Object.assign(p,{x,y,z,yaw:yaw-Math.PI})
@@ -860,6 +870,7 @@ export async function game(socket,duel,accountId){
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy,me.fiestaBusy)
+  games?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   dining?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot)
@@ -874,7 +885,7 @@ export async function game(socket,duel,accountId){
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
-  else core.render(dt,phase,walk,kick,progress,aim,sprint,p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
+  else core.render(dt,phase,walk,kick,progress,aim,sprint,p.boardSeat!=null?1.37:p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
   if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
@@ -899,7 +910,7 @@ export async function game(socket,duel,accountId){
    lastMapFrame=t
    ui.mapSignals(t)
   }
-  if(mode==='play'||replay.active){
+  if(mode==='play'||mode==='boardgame'||replay.active){
    if(!due(t))return
   }else if(t-lastTick<(mode==='initial'?(touch?100:33):(touch?1000:360)))return
   const elapsed=Math.max(.001,(t-lastTick)*.001)
@@ -935,6 +946,8 @@ export async function game(socket,duel,accountId){
    release:()=>{if(socket.connected)socket.emit('store','close')}
   })
   socket.on('storeClosed',notice=>store.finish(notice))
+  if(!duel)games=createBarGames(p,{send:dispatch,label:controls.label,now:clock.now,active,
+   enter:()=>show('boardgame'),resume:dismiss})
   if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,
    enter:()=>show('store'),resume:dismiss})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{

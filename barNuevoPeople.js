@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {makeAvatar} from './online/avatarModel.js'
 import {armIK} from './online/avatarArms.js'
-import {barDrinkers,barPatrol,barTables,bartenderName} from './shared/barNuevo.js'
+import {barDrinkers,barPatrol,barTables,bartenderName,boardX} from './shared/barNuevo.js'
+import {backgroundGames} from './barRegulars.js'
 import {makeFiestaActor} from './fiestaActors.js'
 import {stand,face,lips,pulse,setAt} from './fiestaMotion.js'
 
@@ -262,19 +263,22 @@ export function createBarPeople(group){
  atBar(0,barDrinkers[0],{body:0,skin:3,hair:2,hairColor:1,outfit:8,width:1.04,size:1.014})
  atBar(1,barDrinkers[1],{body:1,skin:1,hair:9,hairColor:2,outfit:9,width:.96,size:.985})
 
+ function sitting(b,s,body){
+  for(const side of ['L_','R_']){
+   const sign=side==='L_'?1:-1
+   const angle=.13*sign*s
+   b[side+'Thigh'].rotation.set(-1.5,sign*(body?.04:.15),0)
+   b[side+'Calf'].rotation.set(1.54+angle,0,0)
+   b[side+'Foot'].rotation.set(-.04-angle,0,0)
+  }
+ }
  function seat(z,s,body,skin,hair,hairColor,glasses,size,phase){
   const y=.54-.895*size
   const mesh=add('De tertulia',1.86+.79*s,z,-s*PI/2,body,skin,hair,hairColor,0,glasses,size,size,(b,scale,t)=>{
    t+=phase
    const talking=pulse((t+(s>0?4.8:0))%9.6,.18,.84,3.72,4.58)
    const beat=talking*(.58+.21*sin(4*t)+.16*sin(6.6*t))
-   for(const side of ['L_','R_']){
-    const sign=side==='L_'?1:-1
-    const angle=.13*sign*s
-    b[side+'Thigh'].rotation.set(-1.5,sign*(body?.04:.15),0)
-    b[side+'Calf'].rotation.set(1.54+angle,0,0)
-    b[side+'Foot'].rotation.set(-.04-angle,0,0)
-   }
+   sitting(b,s,body)
    b.Spine.rotateX(.10+.068*talking)
    b.Spine2.rotateY(.083*sin(t+phase))
    b.Head.rotateX(-.16+.05*sin(3*t))
@@ -310,6 +314,59 @@ export function createBarPeople(group){
  seat(barTables[1],1,0,1,2,5,3,1,0)
  seat(barTables[2],-1,0,2,1,0,0,1.015,2.4)
  seat(barTables[2],1,1,1,10,3,0,.97,2.4)
+
+ const {fans,tiles}=backgroundGames(group,extras)
+ function player(cards,i,body,skin,hair,hairColor,outfit,glasses,size){
+  const table=barTables[cards?1:2],yaw=i*PI/2,y=.54-.895*size
+  const side=cards?1:-1,prop=cards?fans[i]:tiles[i]
+  const rotation=new T.Quaternion(),tilt=new T.Euler()
+  const mesh=add(cards?'Al mus':'Al dominó',boardX-.79*sin(yaw),table-.79*cos(yaw),yaw,
+   body,skin,hair,hairColor,outfit,glasses,size,size,(b,scale,t)=>{
+    const time=(t+i*(cards?3.29:3.71))%(cards?13.16:14.84)
+    const bet=pulse(time,.55,1.18,2.2,2.97),reply=pulse(time,4,4.41,5.08,5.91)
+    const beat=sin(3.1*t+i),talking=cards?bet:reply
+    sitting(b,(i%2?1:-1)*.61,body)
+    b.Spine.rotateX(.148+.117*bet)
+    b.Spine2.rotateY(.071*beat+.093*reply)
+    b.Head.rotateX((cards?.21:.35)-.35*talking+.055*sin(2*t+i))
+    b.Head.rotateY(.32*reply-.14*beat)
+    face(b,t,talking,.37+.41*reply)
+    space(b)
+    // Cuatro naipes en abanico en la mano izquierda. En el dominó
+    // sacan una ficha de la fila, la miran y la vuelven a cuadrar.
+    if(cards){
+     const raise=.017*beat-.06*bet
+     target.set(.094+.031*beat,1.042+raise-y,.367+.026*beat)
+     wrist.setFromEuler(angle.set(-1.18+raise*2,-.045,-1.16+.19*beat))
+    }else{
+     target.set(-.086-.036*bet,.804+.115*bet-y,.42-.039*bet)
+     wrist.setFromEuler(angle.set(-1.58-.36*bet,1.41,.03))
+     rotation.setFromEuler(tilt.set(.59*bet,PI+.28*bet*beat,.11*bet))
+     prop.quaternion.copy(wrist).invert().multiply(rotation)
+    }
+    target.divide(scale).sub(offset.copy(prop.position).applyQuaternion(wrist)).sub(chest).applyQuaternion(inverse)
+    wrist.premultiply(inverse)
+    plant(b,side)
+    const tap=bet*(.47+.28*sin(6.6*t))
+    rest(b,scale,-side,-side*(.205-.07*tap),.766-y,.345+.17*tap,cards?tap:reply*.32)
+   },true)
+  const hand=mesh.parent.userData.joints[cards?'L_Hand':'R_Hand']
+  if(cards){
+   // El canto inferior queda entre el pulgar y los demás dedos. La
+   // baraja gira en bloque con la muñeca, sin atravesar la palma.
+   prop.position.set(body?-.022:-.025,-.091,.081)
+   prop.rotation.set(PI/2,-PI/2,0)
+  }else prop.position.set(.036,-.09,0)
+  hand.add(prop)
+ }
+ player(true,0,0,2,2,5,8,3,1)
+ player(true,1,1,1,9,2,7,0,.976)
+ player(true,2,0,3,1,0,0,4,.97)
+ player(true,3,0,2,4,1,6,0,1.015)
+ player(false,0,0,2,0,5,9,3,1.02)
+ player(false,1,0,1,3,2,0,0,1.01)
+ player(false,2,1,3,7,0,8,0,.986)
+ player(false,3,0,1,2,5,7,0,.976)
 
  let patrol=false,panorama
  function update(t,guards=false,age){

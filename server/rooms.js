@@ -124,7 +124,7 @@ class Room{
  }
  tick(now,dt){
   const m=this.match
-  if(!m.players.size&&!m.echato?.dead&&!m.wine.resumeDue(now)&&this.version===m.version&&!m.carUpdateDue(now)&&
+  if(!m.players.size&&m.board.phase==='lobby'&&!m.echato?.dead&&!m.wine.resumeDue(now)&&this.version===m.version&&!m.carUpdateDue(now)&&
    !m.publicCoins?.hidden.expired(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
   m.step(dt,now)
   if(!this.sockets.size)return
@@ -160,7 +160,7 @@ class Room{
    for(const s of this.sockets.values()){
     if(s.data.background&&this.frame%40!==0)continue
     const {player:p,frames}=s.data
-    const table=m.barTable.taken.size&&nearBar(p)?1:0
+    const table=(m.barTable.taken.size||m.board.occupied)&&nearBar(p)?1:0
     const state=states[table]??={players:this.players(false,!!table),support:m.streaks?.state(now)}
     bot??=this.echatoState()
     this.syncSecret(s)

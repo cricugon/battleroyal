@@ -3,6 +3,7 @@ export const barPlot=35,barFloor=24.243
 export const bartenderName='Tabernero'
 export const barTables=[-2.03,-4.16,-6.27],barDrinkers=[-2.28,-4.85]
 export const barPatrol=[-5.73,-6.56]
+export const boardX=4.86,barRight=6.64
 const ax=6.7,az=-1055.33,bx=13.11,bz=-1051.08
 const length=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/length,dz=(bz-az)/length
 const x0=(ax+bx)/2,z0=(az+bz)/2
@@ -14,10 +15,14 @@ export function barLocal(p){
  const x=p.x-x0,z=p.z-z0
  return {x:x*dx+z*dz,z:z*dx-x*dz}
 }
-const near=(x,z)=>Math.abs(x-x0)<9&&Math.abs(z-z0)<9
-const side=3.64,back=-7.50,front=-.15,doorHalf=.786,ceiling=2.96
+// La puerta y el cartel siguen en su sitio. La nueva esquina ocupa tres
+// metros de la antigua tapia, dejando un muro de veinte centímetros.
+const corner=barPoint(barRight+.20,0)
+export const barCorner=[corner.x,corner.z],barDoorOffset=length/2
+const near=(x,z)=>Math.abs(x-x0)<10&&Math.abs(z-z0)<9
+const left=-3.64,back=-7.50,front=-.15,doorHalf=.786,ceiling=2.96
 function within(x,z){
- return z>=back&&z<0&&Math.abs(x)<=(z>front?doorHalf:side)
+ return z>=back&&z<0&&(z>front?Math.abs(x)<=doorHalf:x>=left&&x<=barRight)
 }
 export function insideBar(p){
  if(!p||!near(p.x,p.z)||p.vehicle||p.deck!=null||p.y!=null&&(p.y<barFloor-.45||p.y>barFloor+ceiling))return false
@@ -36,16 +41,20 @@ export function barLockedNotice(p){
 
 // La puerta del segundo salón forma parte de la pared del fondo.
 const fixtures=[
- [-side,-.92,-6.8,-.9], // barra
+ [left,-.92,-6.8,-.9], // barra
  ...barDrinkers.map(z=>[-.84,-.32,z-.24,z+.24]),
  ...barTables.map(z=>[.8,2.9,z-.55,z+.55]), // mesas y sillas
  [1.63,2.09,barTables[0]+.55,barTables[0]+1.07],
- [2.9,side,-1.2,front],[2.94,side,-5.46,-4.54],[3,side,back,-6.75]
+ ...barTables.flatMap(z=>[
+  [boardX-1.07,boardX+1.07,z-.55,z+.55],
+  [boardX-.25,boardX+.25,z-1.06,z+1.06]
+ ]),
+ [5.9,barRight,-1.2,front],[5.87,barRight,-5.46,-4.54],[6,barRight,back,-6.75]
 ]
 export function barPassage(p,x,z,r){
  if(!near(x,z)||p.bot||p.vehicle||p.car||p.deck!=null)return false
  const u=(x-x0)*dx+(z-z0)*dz,v=(z-z0)*dx-(x-x0)*dz
- if(v<back+r||v>r||Math.abs(u)>side-r)return false
+ if(v<back+r||v>r||u<left+r||u>barRight-r)return false
  if(!barUnlocked(p)){
   // Durante la primera visita se puede recorrer el salón pero no salir.
   if(v>front-r||!insideBar(p))return false

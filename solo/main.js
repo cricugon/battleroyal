@@ -49,6 +49,7 @@ import {safeZone} from '../shared/shops.js'
 import {updateEstanco} from '../estancoInterior.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
 import {createStoreView} from '../storeView.js'
+import {canSitBoard} from '../shared/boardTable.js'
 import {createBarDining} from '../barDining.js'
 import {seats,standPoint,canSit,consume} from '../shared/barMenu.js'
 import {openMissions} from '../missionHistory.js'
@@ -596,6 +597,11 @@ async function game(){
    return result
   }
  })
+ const games=document.createElement('div')
+ games.id='boardPrompt'
+ games.hidden=true
+ games.innerHTML='<span>Brisca y dominó · De 2 a 4 jugadores en Todos contra todos</span>'
+ by('hud').append(games)
  const dining=createBarDining(p,{send:serveTable,account:()=>account,label:controls.label,message,
   enter:()=>overlay('store'),resume:dismiss})
  async function serveTable({type,seat,item,request}){
@@ -835,6 +841,8 @@ async function game(){
  updateEstanco(dt,p,undefined,false,store.speaking)
  if(safe){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
+ const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
+ if(games.hidden===inGames)games.hidden=!inGames
  dining.paint(running&&!respawn&&!cinematic(mission)&&!job.prompted)
  stance.show(respawn?'stand':p.stance)
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot)

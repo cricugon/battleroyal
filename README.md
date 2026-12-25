@@ -328,6 +328,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
 - Cada vez que completas una misión ganas **6 monedas** en **La primera siega**, **10** en **Cuatro alpacas** o **20** en **Que no pare la feria**.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
+- En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
 ## Súper M y estanco
@@ -390,6 +391,32 @@ Si te sientas durante el encargo de Echato, recuerda que la arroba te la da el T
 | Café | 1 | +15 | — |
 
 El efecto se aplica al consumir. Puedes llegar a **100 de vida** y **80 de blindaje**. La cerveza y el vino te dejan al menos un punto de vida.
+
+### Brisca y dominó
+
+En **Todos contra todos**, entra en el Bar Nuevo y pasa a la derecha de la mesa de las tapas. Busca el **tapete verde de cuatro sillas más próximo a la entrada**. Pueden jugar de dos a cuatro personas, cada una por su cuenta. Al fondo verás a los vecinos jugando al mus y al dominó en sus propias mesas.
+
+1. Pulsa **E** o **Sentarse**. Si eres el primero en apuntarte, elige **Brisca** o **Dominó**, marca **Gratis** o una apuesta de **1, 2, 5, 10 o 20 monedas por persona** y pulsa **Apuntarme**.
+2. Los demás revisan el juego y la cantidad y pulsan **Aceptar**. Cuando hay al menos dos en la cola, quien organiza tiene **90 segundos** para pulsar **Empezar**. Si deja pasar ese tiempo, queda libre su silla y le toca organizar al siguiente. Puedes **Salir de la cola** antes de empezar sin gastar monedas.
+3. El servidor comprueba todos los saldos antes de repartir. Si alguien no puede pagar o se marcha durante el cobro, se cancela el reparto y se devuelve lo retenido. En una partida de tres personas a 5 monedas, el ganador recibe las 15 del bote, incluidas las 5 que puso.
+4. Tienes **45 segundos por turno**. Si te retiras, te desconectas o agotas el tiempo, pierdes tu aportación y los demás siguen. Si queda un solo participante, gana. Si se interrumpe el servidor antes de registrar un ganador, al recuperar la sala se devuelven las apuestas. Si el ganador ya estaba registrado, se termina de pagar el bote.
+
+| Acción | Teclado | Mando | Pantalla táctil |
+|---|---|---|---|
+| Sentarte o volver a la partida desde la silla | **E** | Recoger o Subir al coche | **Sentarse** o **Ver mesa** |
+| Elegir jugada y confirmar | Flechas y **Enter** | Cruceta y **× / A** | Toca una carta, una ficha o la acción disponible |
+| Dejar la silla | **R** | Recargar | **Levantarse** |
+| Ver u ocultar las manos como espectador | **T** | Guardar o sacar arma | **Ver manos** u **Ocultar manos** |
+
+Puedes cerrar la vista y volver a abrirla desde tu silla. El reloj sigue corriendo. Para irte en plena partida confirma **Retirarme**. Mientras juegas solo ves tus propias cartas o fichas. Los espectadores pueden seguir todas las manos mientras caminan por el interior del bar.
+
+**Brisca.** Se reparten tres cartas por persona. Con tres jugadores se quita el dos de bastos. La última carta del mazo se deja boca arriba y marca el triunfo. Puedes jugar cualquier carta. Gana la baza el triunfo más alto o, si nadie echa triunfo, la carta más alta del palo de salida.
+
+De mayor a menor, el as vale 11 puntos, el tres 10, el rey 4, el caballo 3 y la sota 2. El siete, el seis, el cinco, el cuatro y el dos valen cero. Quien gana la baza roba primero y sale en la siguiente. Antes de robar puede cambiar el siete de triunfo por la carta descubierta si vale puntos, o el dos de triunfo si vale cero. Gana quien suma más puntos. En caso de empate, gana quien se llevó la última baza entre los empatados.
+
+**Dominó.** Se reparten siete fichas por persona. Sale el doble más alto. Si nadie tiene dobles, sale la ficha de mayor suma y, a igual suma, la que tenga el extremo más alto. Encaja tu ficha en una punta de la cadena. Si encaja en ambas, elige el lado. Cuando no tengas jugada, roba de una en una hasta poder jugar. Si el pozo está vacío, pasa.
+
+Gana quien se queda sin fichas. Si todos pasan, gana quien tenga menos puntos en la mano. En empate se recorre la mesa desde quien colocó la última ficha, siguiendo el orden de turno. Gana el primero con la puntuación mínima.
 
 ## Duelo por equipos
 

@@ -15,6 +15,7 @@ import {ghost} from './ghost.js'
 import {boundsFor} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
+import {boardSeats} from '../shared/boardTable.js'
 import {seats} from '../shared/barMenu.js'
 import {chestTilt} from './lowPose.js'
 import {ITEMS,reinforced} from '../shared/catalog.js'
@@ -376,14 +377,21 @@ function aimWeapon(a,t,level,crawl,incline,melee){
  }
 }
 const onTable=new T.Quaternion(),palmAngle=new T.Euler()
-function seatedCustomer(a,time){
+function seatedCustomer(a,time,p,dt){
  const b=a.body.userData.joints,scale=a.mesh.scale
- const phase=time+2.17*a.target.barSeat
+ const seat=a.target.boardSeat,g=p.board?.state
+ const phase=time+2.17*(seat??a.target.barSeat)
+ if(seat!=null&&g&&a.tableSerial!==g.serial){
+  a.tableSerial=g.serial
+  a.tableReach=g.last?.seat===seat&&['draw','play','swap'].includes(g.last.kind)?.58:0
+ }
+ const play=seat==null||!a.tableReach?0:sin(PI*a.tableReach/.58)
+ a.tableReach=max(0,(a.tableReach||0)-dt)
  const look=sin(phase*.82),served=!!a.target.barItem
  // Misma altura de cadera que los vecinos del fondo. La cabeza puede
  // mirar el pedido o a los compañeros sin girar las piernas en la silla.
  a.body.position.y=.54-.895*scale.y
- const yaw=seats[a.target.barSeat].yaw
+ const yaw=(boardSeats[seat]??seats[a.target.barSeat]).yaw
  a.body.rotation.y=yaw+PI
  b.Spine.rotateX(.10+.019*sin(2*phase))
  b.Head.rotateX(-.38*a.pitch+(served?.1:0)+.052*sin(phase))
@@ -395,7 +403,8 @@ function seatedCustomer(a,time){
   b[key+'Foot'].rotation.set(-.04-.1*s,0,0)
   // El borde de la mesa está a 26 cm de la silla. Apoyar las dos
   // muñecas a los lados del plato, fuera del tenedor y la servilleta.
-  reach.set(.258*s,.789-a.body.position.y,.34+.012*s).divide(scale)
+  const slide=s<0?play:0
+  reach.set((.258-.159*slide)*s,.789-a.body.position.y+.116*slide,.34+.012*s+.195*slide).divide(scale)
   onTable.setFromEuler(palmAngle.set(-PI/2-.085,-s*1.34,0))
   for(const joint of [b.Pelvis,b.Spine,b.Spine1,b.Spine2]){
    q.copy(joint.quaternion).invert()
@@ -437,7 +446,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime){
  const distance=hypot(x-p.x,z-p.z)
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
- const seated=t.barSeat!=null
+ const seated=t.barSeat!=null||t.boardSeat!=null
  const melee=!seated&&!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
  meleeGloves(a,distance<9&&melee)
@@ -465,7 +474,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime){
  a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
  const smoking=!seated&&t.smoke&&poseSmokingAvatar(a,serverTime,distance)
- if(seated)seatedCustomer(a,time)
+ if(seated)seatedCustomer(a,time,p,dt)
  else if(!smoking)aimWeapon(a,t,level,crawl,incline,melee)
  a.carry.visible=!seated&&!t.smoke&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
@@ -628,7 +637,7 @@ export function createEntities(scene,soft=false,duel=false){
      stage.add(a.group)
     }
     // Never blend the long displacement of a respawn through buildings.
-    if(snap||a.target.vehicle!==t.vehicle||a.target.barSeat!==t.barSeat||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
+    if(snap||a.target.vehicle!==t.vehicle||a.target.barSeat!==t.barSeat||a.target.boardSeat!==t.boardSeat||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
       impact:null,rest:null,fall:t.dead?1:0,speed:0,side:0,kick:0,strike:null,lastCheck:-1,occluded:false,posture:posture(t)})
     }
