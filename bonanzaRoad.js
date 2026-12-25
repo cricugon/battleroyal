@@ -1,6 +1,7 @@
 import {addTex,chunk,frame,face} from './geometry.js'
-import {meshHeight} from './world.js'
+import {meshHeight,barrier} from './world.js'
 import {approachN322,roadX,roadSigns,markerPosts} from './shared/bonanza.js'
+import {bonanzaRails,opening} from './shared/bonanzaRails.js'
 
 // Las líneas continúan la pintura de highway.js. Muestrear en cada cambio
 // de rasante para evitar que la señalización se hunda entre dos curvas.
@@ -20,8 +21,8 @@ function markings(){
     face([corner(z,d-w),corner(z,d+w),corner(Z,d+w),corner(Z,d-w)],white,'old',[0,0,.07,0,.07,.45,0,.45])
    }
    if(m%12<4||m<1302||m>2470)line(0)
-   if(m%3<1.46||!(m>2265&&m<2360||m>2406&&m<2438||Math.abs(m-1855)<7||Math.abs(m-2083)<6))line(3.63)
-   if(m%3<1.46||!(m>2394&&m<2440||Math.abs(m-2083)<7))line(-3.63)
+   if(m%3<1.46||!(m>2265&&m<2360||m>2406&&m<2438||m>opening[0]&&m<opening[1]))line(3.63)
+   if(m%3<1.46||!(m>2394&&m<2440))line(-3.63)
   }
  }
 }
@@ -87,7 +88,25 @@ function signs(){
  }
 }
 
+function railPost(x,y,z,dx,dz,reflector){
+ const {box,pt}=frame(x,y,z,dx,dz)
+ box(0,.333,0,.108,.924,.11,0x939fa4)
+ if(!reflector){
+  box(0,.63,.079,.049,.043,.045,0x788389)
+  return
+ }
+ // Catadióptrico ámbar a la derecha del conductor y blanco al volver.
+ box(0,.64,.137,.042,.136,.172,0x363a3c)
+ for(const s of [-.022,.022])
+  face([pt(s,.592,.121),pt(s,.688,.121),pt(s,.688,.21),pt(s,.592,.21)],s>0?0xffaf21:0xfff9d6)
+}
+
 export function bonanzaRoad(){
  markings()
  signs()
+ bonanzaRails({barrier,post:railPost,face(points,color){
+  const [x,,z]=points[0]
+  chunk(x,z,4)
+  face(points,color)
+ }})
 }

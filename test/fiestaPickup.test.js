@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import map from '../tools/mapa.cjs'
-import {START,PARK,LIMIT_MS,dialogue,createPickup} from '../shared/fiesta.js'
+import {START,PARK,TURN,LIMIT_MS,dialogue,createPickup} from '../shared/fiesta.js'
 import {damageCar} from '../shared/carDamage.js'
 import {traceShot} from '../shared/ballistics.js'
 import {approachN322} from '../shared/bonanza.js'
@@ -41,7 +41,7 @@ test('Pickup · ida al hostal, media vuelta en el control y vuelta al ferial con
    assert.ok(p.vehicle===car&&m.now-started<LIMIT_MS,'Objetivo '+phase)
    // Reducir la velocidad en el casco, al entrar en la explanada
    // y al volver tras el aviso de Rafa. El resto de la N-322 va a 58 km/h.
-   const fast=car.z< -1200&&car.z> -2200&&!(phase==='fair'&&car.z< -1680)&&!(phase==='outro'&&car.z< -1695)
+   const fast=car.z< -1200&&car.z> -2200&&!(phase==='fair'&&car.z<TURN.z+60)&&!(phase==='outro'&&car.z<TURN.z+45)
    const ahead=fast?9:4.7
    while(k+1<samples.length&&distance(samples[k])<ahead)k++
    const [x,z]=samples[k]
@@ -68,9 +68,11 @@ test('Pickup · ida al hostal, media vuelta en el control y vuelta al ferial con
  assert.equal(car.speed,0)
  assert.equal(car.steer,0)
  assert.equal(p.yaw,car.yaw-Math.PI)
- driveTo('fair',[...town.slice(2),[101.5,-1261],[100.8,-1302],[34.74,-1740]])
+ const detour=approachN322.slice(1).filter(([,z])=>z>TURN.z)
+ driveTo('fair',[...town.slice(2),...detour,[TURN.x,TURN.z]])
  assert.equal(car.stopZ,undefined)
- driveTo('outro',[[32,-1756],[35,-1761],[40,-1760],[41,-1754],[36,-1744],[40,-1710],[100.8,-1302],[102,-1281],[101.5,-1261],...town.toReversed(),...fair.toReversed(),[PARK.x,PARK.z]])
+ const bend=[[.75,-1944],[.65,-1948],[3.3,-1951],[7.2,-1951],[9.4,-1948],[9.6,-1942],[9,-1924]]
+ driveTo('outro',[...bend,...detour.toReversed(),...town.toReversed(),...fair.toReversed(),[PARK.x,PARK.z]])
  assert.equal(car.integrity,100)
  assert.ok(m.now-started<LIMIT_MS)
  assert.ok(!m.cars.includes(car))

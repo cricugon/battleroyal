@@ -32,6 +32,14 @@ Desde la salida norte de Robledo sigue la N-322 algo más de un kilómetro. Los 
 
 El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/395252219). Para situar los edificios y los accesos se contrastaron la ortofoto del PNOA, [Google Maps](https://www.google.com/maps/@38.77155,-2.44998,18z) y las cinco fotos facilitadas. Los surtidores y la maquinaria de la ITV son elementos del escenario.
 
+### Camino del cementerio
+
+Al salir de Robledo hacia la Venta Bonanza, los quitamiedos cierran ambos arcenes de la nacional hasta la zona de servicio. El único hueco del trayecto se abre a la derecha, en el [cruce señalizado del cementerio](/individual.html?vista=desvio-cementerio). El camino gira junto al portón rojo de la nave, pasa por las casas rurales y baja hasta la [explanada arbolada del cementerio](/individual.html?vista=cementerio). Desde allí [continúa hacia Huertas y Correos](/individual.html?vista=camino-cementerio). El recorrido y los detalles del entorno siguen el trazado marcado y las fotografías aportadas.
+
+En **Individual** se puede elegir el camino tocándolo en el recuadro de la derecha del mapa. En **Todos contra todos** el límite sigue las curvas a unos 10,5 metros del eje y se ensancha hasta la puerta del cementerio. Los bancales del centro y los caminos secundarios quedan fuera. **Duelo por equipos** conserva su perímetro anterior.
+
+Durante [Que no pare la feria](README.md#que-no-pare-la-feria) el cruce queda antes del aviso de Rafa. Hay un ensanche más adelante para dar la vuelta en la pickup.
+
 ### Bar Nuevo y bajada por la N-322
 
 Bajo el rótulo rojo del **Bar Nuevo** hay una cortina de tiras claras. Detrás se ve la puerta de cristal con perfiles y tiradores metálicos. Para abrirla, empieza [No sirve cualquier vino](README.md#no-sirve-cualquier-vino) en la última casa a la izquierda al subir Cubillico. En **Individual** la marca aparece tras completar la siega, las alpacas y la feria en ese navegador con la misma cuenta o como invitado. En **Todos contra todos** también hace falta terminar la visita al Inversor en la sala pública, con reserva o sin ella.
@@ -270,7 +278,7 @@ El anexo ocupa el hueco entre el graderío norte y el límite sur de la parcela 
 
 ## Cobertura y límites
 
-El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 132 vistas destacadas, entre ellas cuatro de la zona de Venta Bonanza. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
+El recorrido incluye 212 puntos en 66 tramos de calles, caminos, accesos y escaleras dentro del perímetro jugable, con unos 6,27 km de ejes. Una calle puede constar de varios tramos. Hay otras 135 vistas destacadas, entre ellas tres del camino del cementerio y cuatro de la zona de Venta Bonanza. Para los puntos de los tramos se revisaron dos direcciones laterales con vistas previas de Street View y encuadres adicionales en lugares con dudas. Varias consultas devuelven el mismo panorama o una vía cercana, especialmente junto a la N-322 y en los caminos.
 
 Los círculos huecos señalan los ocho puntos sin imagen útil en esta revisión. Se identifican en `geo/recorrido.json` como `19-0`, `19-1`, `19-2`, `19-3`, `30-1`, `30-2`, `33-1` y `64-0`. La ortofoto permite estimar trazas y copas, pero puede ocultar un portillo, una barandilla o el pie de un árbol.
 

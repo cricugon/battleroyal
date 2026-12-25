@@ -85,7 +85,7 @@ export function createFiestaView(scene,root,send,driverModel){
    line=m.warningAt!=null?'¡Alto! Acércate a la patrulla en la avenida del Ayuntamiento.':'Vuelve al ferial por la N-322. Entra por la avenida del Ayuntamiento.'
   }else if(m.phase==='detour'){
    point=TURN;kind='turn';label='Hacia la Venta'
-   line='Control cerrado. Sigue hacia la Venta Bonanza hasta que te avisen.'
+   line='Control cerrado. Sigue por la N-322 hacia la Venta hasta que te avise Rafa.'
   }else{
    point=PARK;kind='dump';label='Casetas';radius=5
    line=m.clearAt!=null&&now-m.clearAt<9200?'Da media vuelta por la derecha y regresa al ferial.':

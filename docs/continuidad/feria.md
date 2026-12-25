@@ -24,8 +24,18 @@ El agente más bajo figura como **Guardia** en el control de carretera y como **
 2. **Venta Bonanza · 31 s.** Se va por la N-322 hacia Albacete. La furgoneta echa humo. Rafa conserva la guitarra, Santi y Curro cargan dos altavoces y una maleta de mezclas. Los tres se sientan en la caja abierta. Ese detalle desencadena el control.
 3. **Regreso por la N-322.** Los chistes salen mientras conduces. A 255 m del control, Curro y Santi interrumpen la charla. En la explanada de la avenida del Ayuntamiento los espera la patrulla. Tras 32 s de escena, el jugador decide.
    - **Pagar 10 monedas · 9 s.** Se descuentan en el momento. El guardia da el recibo y manda que Fabio no cante. Se puede ir directo a las casetas. Hace falta saldo, también en Individual con cuenta conectada.
-   - **Dar la vuelta · 10 s.** Es gratis y la única salida sin saldo. La pickup queda orientada hacia la Venta. El paso sigue cerrado hasta alcanzar el punto señalado a mitad de camino. Rafa pide volver. Al regresar se han ido los guardias. En esta rama nadie ha pagado.
+   - **Dar la vuelta · 10 s.** Es gratis y la única salida sin saldo. La pickup queda orientada hacia la Venta. Hay que seguir por la N-322, pasar el desvío del cementerio y alcanzar el ensanche señalado unos 100 m más adelante. Rafa pide volver. Al regresar se han ido los guardias. En esta rama nadie ha pagado.
 4. **De vuelta en las casetas · 59 s.** Al entregar se para el reloj y se retira la pickup jugable. Tras 7 s de descarga suena la toma de *Un ramito de violetas* durante 49,3 s. Fabio cuenta que el teniente y el alguacil ya van borrachos. El alguacil se pide el estribillo porque «el campo ya lo he regao». Rafa canta con micro de pie y guitarra. Curro, el teniente y el alguacil llevan los tres micros en la mano derecha. Santi marca el compás. Los cinco saludan. El gentío que baila, bebe y fuma solo aparece en esta escena.
+
+### El control del cementerio
+
+El [camino del cementerio](pueblo.md) baja a Huertas y Correos. Al meterse unos metros con los músicos en la caja, el conductor encuentra a la misma pareja de la avenida. Puede ocurrir si intenta evitar el primer control al venir del hostal o si toma el desvío tras rechazar el pago, antes del aviso de Rafa. Con el recibo o después del aviso, el camino queda libre. Tampoco se detiene a quien circula por la nacional, va a recoger al grupo o explora por su cuenta.
+
+- **El alto · 23 s.** El guardia moreno corta la fiesta y manda apagar el motor. Tú intentas justificar la maniobra con «Si íbamos a dar la vuelta… por el camino largo». El pelirrojo da por acabada la excursión y anuncia que vais detenidos los cuatro.
+- **El cuartel · 18 s.** Tú, Rafa, Santi y Curro aparecéis entre rejas. Santi pregunta quién cantará en el ferial. Curro remata «Como se arranque el alcalde, pido quedarme aquí». El calabozo solo aparece en escena.
+- **Resultado.** Aunque se salte la escena, desaparece la pickup, se libera el encargo y el jugador retoma el control en la acera de Correos, delante del cuartel. Puede volver a intentarlo en las casetas. La detención no suma una entrega ni concede premio. Nunca se presupone que ocurrió en otro encargo, ni que Fabio llegó a cantar.
+
+El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) ofrece un mapa a quien se da el rodeo del cementerio. La broma se entiende sin haber hecho la misión.
 
 ## Reglas que afectan a la historia
 
@@ -73,5 +83,6 @@ La charla empieza con la pickup en marcha si queda carretera para leer el remate
 ## Dónde comprobar los detalles
 
 - [Diálogos, reloj y rutas](../../shared/fiesta.js) · [Charla aleatoria y ramas](../../fiestaChat.js) · [Guiños del tendero](../../storeDialogue.js)
+- [Cruce y trazado](../../shared/cementerio.js) · [Detención y calabozo](../../fiestaArrest.js) · [Pruebas en Individual](../../test/fiestaSolo.test.js) y [en la sala](../../test/fiestaServer.test.js)
 - [Reparto](../../fiestaActors.js) · [Vestuario](../../fiestaWardrobe.js) · [Vehículos y rótulos](../../fiestaVehicles.js) · [Planos y carga](../../fiestaScene.js) · [Gestos](../../fiestaMotion.js) · [Escenario](../../fiestaStage.js)
 - [Radio](../../sound.js) · [Actuación](../../fiestaAudio.js) · [Individual](../../solo/main.js) · [Turnos y reintentos](../../server/missions.js) · [Pagos y premios](../../server/publicRewards.js)

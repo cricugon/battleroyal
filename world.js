@@ -29,12 +29,19 @@ import {insideBar,barPlot,barCorner} from './shared/barNuevo.js'
 import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
+import {lane,laneTrees,nearestLane,roadFurniture,shedFootprints,stationTurn} from './shared/cementerio.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
 import {parkTrees} from './shared/parqueCorreos.js'
 export const {squares,grounds,sites,trees}=data
 export const roads=[...data.roads,{type:'trunk',name:'Carretera de Jaén',pts:continuation}]
+// Conservar al norte de la nave la salida a la estación. El camino
+// jugable gira allí hacia la nacional y al sur baja por el eje de Huertas.
+const bend=lane.indexOf(stationTurn)
+roads[11]={...roads[11],pts:[...lane.slice(0,bend+1),...roads[11].pts.slice(26)]}
+roads.push({type:'track',name:'',pts:lane.slice(bend)})
+export const cemeteryRoad=[...roads[0].pts.slice(-7).reverse(),...lane.slice(1)]
 // Las dos últimas huellas dibujaban casas en el patio del 31 de Mayor.
 export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
 // Ensanchar el salón del Bar Nuevo sobre el solar contiguo sin mover el
@@ -114,6 +121,8 @@ export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)
 }
 ventaObstacles({solid,solidFootprint})
+for(const p of shedFootprints)solidFootprint(p)
+for(const [x,z,r] of roadFurniture)solid(x,z,r)
 serviciosObstacles({solidFootprint})
 barrier(...buttress)
 solid(...deposito)
@@ -201,7 +210,7 @@ groveTrees.push(
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
 for(const [x,z,r] of arbolesAltos)groveTrees.push([x,z,r,true,false])
-groveTrees.push(...bonanzaTrees)
+groveTrees.push(...bonanzaTrees.filter(([x,z])=>!nearestLane(x,z,5)),...laneTrees)
 export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees,...churchTrees,[...almendro,2.1]]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
@@ -218,6 +227,7 @@ export const places=[
  llegadaCuadras,storeDestination,estancoDestination,...bonanzaPlaces
 ];
 export function street(x,z){
+ if(z< -1167&&z> -1984&&x>23&&nearestLane(x,z,9))return 'Camino del Cementerio'
  if(z< -1236){
   if(Math.abs(x-roadX(z))<6)return 'N-322 · Carretera de Jaén'
   if(z< -2270&&z>=-2486&&x>roadX(z)&&x<=95){

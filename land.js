@@ -25,7 +25,7 @@ import {explanada} from './shared/fuenteCorreos.js'
 import {stairCut} from './shared/tunnel.js'
 import {laneCut} from './shared/tunnelPlan.js'
 import {libraryMask,forecourt} from './libraryGround.js'
-import {terrainY,meshHeight,reliefCell,roads,grounds,squares,houses} from './world.js'
+import {terrainY,meshHeight,reliefCell,roads,grounds,squares,houses,cemeteryRoad} from './world.js'
 import * as T from 'three';
 import fields from './terrain/fields.jpg'
 import {canvas,texture} from './geometry.js'
@@ -108,6 +108,7 @@ function scape(g,w,h){
  path(apron,0,'#b80000')
  path(junction,0,'#b80000')
  path(poolPath,1.98,'#b80000')
+ path(cemeteryRoad,4.34,'#ab0000')
  contact(g)
 }
 function parcels(g,w,h){
@@ -220,6 +221,15 @@ function parcels(g,w,h){
  g.lineWidth=3.83;g.strokeStyle=inks.gravel;g.stroke()
  path([roads[37].pts[1],[84.3,-574.7],roads[68].pts.at(-3)])
  g.lineWidth=3.68;g.stroke()
+ path([[132,-1136],[158,-1140],[170,-1165],[176,-1210],[132,-1222]])
+ g.fillStyle=inks.grass;g.fill()
+ path([[190,-1191],[211,-1206],[255,-1233],[233,-1381],[205,-1363]])
+ g.fillStyle=inks.grass;g.fill()
+ path([[129,-1215],[176,-1210],[188,-1354],[113,-1329]])
+ g.fillStyle='#00ffff';g.fill()
+ path(cemeteryRoad);g.lineWidth=5.38;g.strokeStyle=inks.gravel;g.stroke()
+ path(cemeteryRoad.slice(0,8));g.lineWidth=4.26;g.strokeStyle='#000000';g.stroke()
+ path(cemeteryRoad.slice(7));g.lineWidth=4.24;g.strokeStyle='#009500';g.stroke()
  rolling(g)
 }
 export function terrain(scene,detailed=false){
@@ -230,7 +240,7 @@ export function terrain(scene,detailed=false){
  const mask=texture(canvas(resolution,resolution,scape),false,false)
  const lotsMap=texture(canvas(resolution,resolution,parcels),false,false)
  mask.anisotropy=lotsMap.anisotropy=2
- const northMap=texture(canvas(512,2560,northSurface),false,false)
+ const northMap=texture(canvas(1024,2560,northSurface),false,false)
  northMap.anisotropy=2
  const noise=groundNoise()
  const sat=new T.TextureLoader().load(fields);sat.colorSpace=T.SRGBColorSpace;sat.anisotropy=2;
@@ -280,12 +290,14 @@ export function terrain(scene,detailed=false){
   // Retain these material weights for the rain and puddle pass.
   vec3 roadway=surfaceMask.rgb*fade;
   vec3 lot=lotMask.rgb*fade;
-  if(p.y< -1340. && abs(p.x)<160.){
-   vec2 uvNorth=(p+vec2(160.,1264.)+irregular*1070.)/vec2(320.,-1536.);
+  if(p.y< -1340. && abs(p.x-160.)<320.){
+   vec2 uvNorth=(p+vec2(160.,1264.)+irregular*1070.)/vec2(640.,-1536.);
    vec3 north=texture2D(northMap,uvNorth).rgb;
-   float t=(1.-smoothstep(-1430.,-1340.,p.y))*(1.-smoothstep(149.,160.,abs(p.x)));
-   roadway=mix(roadway,vec3(north.r,0.,0.),t);
-   lot=mix(lot,vec3(north.b,north.b+north.g,0.),t);
+   float t=(1.-smoothstep(-1430.,-1340.,p.y))*(1.-smoothstep(309.,320.,abs(p.x-160.)));
+   float crop=smoothstep(.78,.97,north.r);
+   vec3 parc=mix(vec3(north.b,north.b+north.g,0.),north.bgg,crop);
+   roadway=mix(roadway,vec3(north.r*(1.-crop),0.,0.),t);
+   lot=mix(lot,parc,t);
   }
   // El cian del plano de parcelas distingue la tierra arada al este de Mayor.
   float tilled=max(0.,lot.g+lot.b-1.);
@@ -415,7 +427,7 @@ export function terrain(scene,detailed=false){
  const w=Math.min(n-i,25)
  for(let b=j+1;b<Math.min(n,j+25);b++)for(let a=i+1;a<Math.min(i+25,n);a++){
   const o=(b-j)*w+a-i,k=(o-w-1)*3
-  if(northCell(vs[k],vs[k+2],sequence[b]-950,id,ix))continue
+  if(northCell(vs[k],vs[k+2],sequence[b]-950,id,ix,sequence[a]-sequence[a-1]))continue
   if(!reliefCell(vs[k],vs[k+2],id,ix))ix.push(o-w-1,o-1,o,o-w-1,o,o-w)
  }
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(ix);g.computeVertexNormals()

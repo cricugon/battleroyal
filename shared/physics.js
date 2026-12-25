@@ -3,6 +3,8 @@ import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {elementosAltos} from './caminoAlto.js'
 import {ventaObstacles} from './ventaBonanza.js'
 import {northTree} from './bonanza.js'
+import {laneTrunk,roadFurniture,shedFootprints,farmSheds} from './cementerio.js'
+import {bonanzaRails} from './bonanzaRails.js'
 import {serviciosObstacles} from './bonanzaServicios.js'
 import {containerSolids} from './containers.js'
 import {alero,cocheras,terraza,faldonesGaraje,cierresBolea,deposito} from './bolea.js'
@@ -197,13 +199,22 @@ export function installObstacles({movement=true}={}){
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
   for(const [x,z,,,,trunk] of [...groveTrees,...parkTrees]){
-    if(dist(x,z,0,-936)>=380&&!northTree(x,z))continue
+    if(dist(x,z,0,-936)>=380&&!northTree(x,z)&&!laneTrunk(x,z))continue
     const r=trunk||.12
     solid(x,z,trunk||.15)
     index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
   }
+  for(const [x,z,r,h] of roadFurniture)index({stamp:0,x,z,r,top:meshHeight(x,z)+h},x-r,z-r,x+r,z+r)
+  for(const [i,pts] of shedFootprints.entries()){
+    const [x,z,,,h]=farmSheds[i],top=meshHeight(x,z)+h
+    for(let j=0;j<4;j++)panel(...pts[j],...pts[(j+1)%4],top,top)
+    quad(...pts.flatMap(([u,v])=>[u,top,v]))
+  }
   for(const [a,b] of barRails)barrier(a,b,.045)
   barPanels(points=>quad(...points.flat()))
+  bonanzaRails({barrier,face:points=>quad(...points.flat()),post(x,y,z){
+    index({stamp:0,x,z,r:.063,top:y+.795},x-.063,z-.063,x+.063,z+.063)
+  }})
   for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments(),...patioSegments,...parkSegments,...parkEdges,...workout.segments]){
     barrier([x,z],[X,Z],r,vault)
     if(h!==0)wall(x,z,X,Z,r,h,opening)

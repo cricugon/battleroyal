@@ -170,8 +170,15 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
   write(find('.jobReward small'),result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
-  banner.classList.toggle('failed',!!result.timeout)
-  write(find('.jobReward h2'),result.timeout?'Misión fallida':'Misión superada')
+  const failed=!!(result.timeout||result.arrested)
+  banner.classList.toggle('failed',failed)
+  write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.arrested){
+   write(find('.jobReward strong'),'Detenidos en el camino del cementerio')
+   write(find('.jobReward p'),'La Guardia Civil os ha llevado al cuartel. Vuelve a las casetas para intentarlo de nuevo.')
+   write(find('.jobReward span'),'')
+   return
+  }
   if(home){
    write(find('.jobReward strong'),(result.paid?'Reserva confirmada · ':'Oferta rechazada · ')+result.flat)
    const decision=result.paid?'−'+Math.abs(coins)+' monedas   ·   Saldo '+result.wallet:'Sin coste   ·   Puedes volver cuando quieras'
@@ -231,7 +238,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   }
   ambush(p,playing&&transport?m:null,car,now)
   chatter(playing&&(!music||p.vehicle===m.carId)?m:null,now,car)
-  filmTimer.hidden=!(transport||music)||m.phase==='outro'
+  filmTimer.hidden=!(transport||music)||m.phase==='outro'||m.phase==='arrest'
   if(transport||music){
    const left=Math.max(0,(music?fair.LIMIT_MS:forage.LIMIT_MS)-((m.deliveredAt??now)-m.started))
    const target=filmOn?filmTimer:timer
@@ -270,7 +277,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
     return view
    }
    if(music){
-    write(find('.jobFilm em'),fair.places[m.phase]||'Control · N-322')
+    write(find('.jobFilm em'),m.phase==='arrest'&&age>=fair.CELL_AT?'Calabozo · Cuartel de la Guardia Civil':fair.places[m.phase]||'Control · N-322')
     write(find('.jobFilm strong'),fair.TITLE)
     const row=fair.dialogue[m.phase]?.find(line=>age<line[1])
     subtitle.parentNode.hidden=!row?.[3]

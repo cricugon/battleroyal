@@ -273,9 +273,11 @@ Habla con **Fabio** bajo la cúpula de las casetas del recinto ferial, junto a l
 
 1. Sube a la **pickup** junto a las casetas con **C**, **○ / B** o el botón de subir. Sigue el trazado verde del radar por la N-322 hasta el hostal Venta Bonanza. Entra en el círculo para recoger al trío y su equipo.
 2. Vuelve por la N-322 hasta el control de la Guardia Civil, a la altura de la avenida del Ayuntamiento. Elige con las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla.
-   - **Dar la vuelta** es gratis. La pickup queda orientada hacia la Venta Bonanza. El control te cierra el paso hasta que llegues al punto marcado a mitad de camino y Rafa te avise de que la patrulla se ha ido.
+   - **Dar la vuelta** es gratis. La pickup queda orientada hacia la Venta Bonanza. Sigue por la nacional, pasa el desvío del cementerio y espera a que Rafa te avise en el ensanche para regresar.
    - **Pagar 10 monedas** te permite seguir directamente. Requiere una cuenta con saldo suficiente. Se descuentan en el momento, también en Individual. El recibo sigue valiendo si tienes que reiniciar el recorrido dentro del mismo intento.
 3. Lleva la pickup al círculo junto a las casetas. En **Todos contra todos** recibes **20 monedas** por entrega y **80 XP** la primera vez. En Individual solo se registra el tiempo.
+
+**Cuidado con el [camino del cementerio](MAPA.md#camino-del-cementerio).** Si llevas al grupo y tomas el atajo para esquivar el control o antes de que Rafa te dé el aviso de vuelta, la patrulla os detiene a los cuatro. Tras la escena del cuartel, recuperas el control en Correos y puedes empezar otro intento en las casetas. Con el recibo o después del aviso, el camino queda libre.
 
 Al subir por primera vez a la pickup suena **Como Antes** de Nani Cortés. La canción se repite en bucle y los jugadores cercanos la oyen al pasar. Si cambia el conductor, la radio continúa por donde iba.
 

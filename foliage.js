@@ -1,5 +1,6 @@
 import {dist,ground,solid,groveTrees,mapTrees,plazaTrees} from './world.js'
 import {northTree} from './shared/bonanza.js'
+import {laneTrunk} from './shared/cementerio.js'
 import {prunedTrees} from './shared/mayor.js'
 import {parkTrees} from './shared/parqueCorreos.js'
 import {detailed as highDetail} from './quality.js'
@@ -606,7 +607,7 @@ export function grove(scene){
     lesserTree(rec,x,ground(x,z),z,r,olive?3:type,street,detailed,R,pruned)
   }
   for(const [x,z,r,street,plum,pruned] of groveTrees){
-    add(x,z,r,dist(x,z,0,-936)<380||northTree(x,z),street,plum,pruned)
+    add(x,z,r,dist(x,z,0,-936)<380||northTree(x,z)||laneTrunk(x,z),street,plum,pruned)
   }
   for(const [x,z,r,trunk] of prunedTrees)add(x,z,r,true,true,false,trunk)
   for(const [x,z,r] of parkTrees)add(x,z,r,true,true,false)

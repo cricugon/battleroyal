@@ -25,7 +25,7 @@ import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
-import {recoverVehicle,turnPickup} from '../shared/missionRecovery.js'
+import {recoverVehicle,turnPickup,stationExit} from '../shared/missionRecovery.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
 import {bindLookControls} from '../lookControls.js'
@@ -264,6 +264,10 @@ async function game(){
    if(mission.phase==='choice'&&document.pointerLockElement)document.exitPointerLock()
   }else if(event==='outro'){
    removeJobVehicle();clear()
+  }else if(event==='arrested'){
+   endMission();clear()
+   Object.assign(p,stationExit(cars,traffic.agents))
+   job.finish({kind:'fiesta',arrested:true})
   }else if(event==='timeout'){
    job.finish({kind:mission.kind,timeout:true})
    endMission();clear()

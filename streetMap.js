@@ -1,6 +1,7 @@
-import {houses,builtPlots,squares,grounds,roads,places,mapTrees} from './world.js'
+import {houses,builtPlots,squares,grounds,roads,places,mapTrees,cemeteryRoad} from './world.js'
 import {footprint} from './shared/obra.js'
 import {serviceYard,inspectionYard,industrialTurn} from './shared/bonanza.js'
+import {shedFootprints} from './shared/cementerio.js'
 import {ventaOutline} from './shared/ventaBonanza.js'
 import {itv,almacen,canoil,vuelos} from './shared/bonanzaServicios.js'
 import {patioOutline,palms,fountain} from './shared/casaRoja.js'
@@ -25,6 +26,7 @@ import {football,tennis,court,workout} from './sportsGround.js'
 import {pond,meadow,walks as parkWalks,rim,rails} from './shared/charca.js'
 
 const boundaries=mapFences(roads)
+const cemeteryPlot=grounds.find(q=>q.type==='cemetery')
 
 // Símbolos de los lugares destacados del pueblo en los tres modos.
 export const pois=[
@@ -93,6 +95,9 @@ export function streetMap(g,x,z,size){
   if(!r.tunnel)path(g,r.pts,null,dirt?'#ac977d':'#ddd8ca',dirt?3.2:2.55,false)
  }
  for(const [outline,color] of surfaceLayers){g.fillStyle=color;g.fill(outline)}
+ path(g,cemeteryPlot.pts,'#4e7656','#e6e3d4',1.25)
+ for(const outline of shedFootprints)path(g,outline,'#c9beb0','#4f4745',.7)
+ path(g,cemeteryRoad,null,'#e1c390',5,false)
  if(near(...explanada[0]))path(g,explanada,'#c9bdae')
  if(near(...parkOutline[1])){
   for(const pts of [parkOutline,barracksGarden,parkMeadow])path(g,pts,'#64825c')

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import map from '../tools/mapa.cjs'
 import {Match} from '../dist/match.mjs'
 import {RESPAWN} from '../shared/catalog.js'
-import {START,PARK,HOTEL,STOP,TURN,LIMIT_MS,dialogue,passengerLine} from '../shared/fiesta.js'
+import {START,PARK,HOTEL,STOP,TURN,LIMIT_MS,CELL_AT,dialogue,passengerLine,roadblockActive} from '../shared/fiesta.js'
+import {junction,roadCheck} from '../shared/cementerio.js'
 
 function setup(options={}){
  const messages=[]
@@ -35,7 +36,16 @@ function setup(options={}){
   skip()
   assert.equal(job.run.phase,'choice')
  }
- return {m,a,b,job,messages,tick,act,start,skip,board,arrive,check}
+ const shortcut=(p=a)=>{
+  // Desde el centro del cruce conducir hasta la segunda patrulla. No
+  // mover la pickup de golpe sobre el disparador ni simular la colisión.
+  arrive({x:junction[0],z:junction[1],yaw:roadCheck.yaw,speed:0})
+  for(let i=0;i<180&&!a.cinematic;i++){
+   m.input(p,{yaw:0,pitch:0,right:0,forward:1})
+   tick()
+  }
+ }
+ return {m,a,b,job,messages,tick,act,start,skip,board,arrive,check,shortcut}
 }
 
 test('Feria · los subtítulos dan tiempo a leer cada línea antes del siguiente plano',()=>{
@@ -199,7 +209,7 @@ test('Feria · la media vuelta evita una plaza ocupada y el corte desaparece al 
 
 test('Feria · rechazar sin saldo obliga a recorrer el desvío, el final no consume tiempo ni se paga dos veces',async()=>{
  const rewards=[]
- const {a,m,job,act,check,arrive,skip,tick,messages}=setup({publicRewards:{
+ const {a,m,job,act,check,arrive,skip,tick,messages,shortcut}=setup({publicRewards:{
   fiesta:async(id,now,token,elapsed)=>{
    rewards.push({id,elapsed})
    return {coins:20,amount:20,reward:{coins:20,xp:80,level:1,elapsed}}
@@ -216,6 +226,9 @@ test('Feria · rechazar sin saldo obliga a recorrer el desvío, el final no cons
  assert.ok(job.car.z<STOP.z&&a.z===job.car.z)
  arrive(TURN)
  assert.match(passengerLine(job.run,m.now).text,/Vuelve/)
+ assert.equal(roadblockActive(job.run),false)
+ shortcut()
+ assert.ok(job.run.phase==='fair'&&job.car.x>roadCheck.x)
  tick(job.run.started+LIMIT_MS-50-m.now)
  arrive(PARK)
  assert.ok(!job.car&&!a.vehicle&&a.cinematic)
@@ -234,7 +247,7 @@ test('Feria · rechazar sin saldo obliga a recorrer el desvío, el final no cons
 
 test('Feria · el pago solo pertenece a la decisión del conductor, sirve para continuar sin desvío',async()=>{
  const fines=[]
- const {a,b,m,job,act,check,arrive,skip}=setup({publicRewards:{
+ const {a,b,m,job,act,check,arrive,skip,shortcut}=setup({publicRewards:{
   fine:async(id,now,token)=>{
    fines.push({id,token})
    return {coins:1,reward:{paid:true}}
@@ -252,8 +265,91 @@ test('Feria · el pago solo pertenece a la decisión del conductor, sirve para c
  assert.equal(job.run.phase,'paid')
  skip()
  assert.equal(job.car.stopZ,undefined)
+ assert.equal(roadblockActive(job.run),false)
+ shortcut()
+ assert.ok(job.run.phase==='fair'&&job.car.x>roadCheck.x)
  arrive(PARK)
  assert.equal(job.run.phase,'outro')
+})
+
+for(const refused of [false,true]){
+ test('Feria · detención en el camino del cementerio '+(refused?'tras rechazar el pago':'al intentar evitar el primer control'),async()=>{
+  const charges=[]
+  const {a,b,m,job,act,check,start,skip,board,arrive,tick,messages,shortcut}=setup({publicRewards:{
+   fine:async()=>charges.push('multa'),fiesta:async()=>charges.push('premio')
+  }})
+  a.wallet=25
+  if(refused){
+   check()
+   act('fiestaReturn');skip()
+   // La detención ya decide el resultado, aunque durante la película
+   // se cumplan los diez minutos del encargo.
+   tick(job.run.started+LIMIT_MS-8000-m.now)
+  }else{
+   start();skip();board(a)
+   shortcut()
+   assert.ok(job.run.phase==='outbound'&&job.car.x>roadCheck.x)
+   arrive({...HOTEL,speed:0});skip()
+  }
+  const {car}=job
+  assert.ok(roadblockActive(job.run))
+  shortcut()
+  assert.equal(job.run.phase,'arrest')
+  assert.ok(car.x<roadCheck.x&&car.x>junction[0]+10)
+  assert.equal(car.speed,0)
+  assert.ok(a.cinematic&&m.publicState(a).cinematic&&m.privateState(b).fiestaBusy)
+  assert.equal(m.harmCar(car,2000,b),false)
+  assert.equal(m.eliminate(a,b,'pistol'),false)
+  act('fiestaPay');act('missionRecover');act('missionSkip',b)
+  if(refused){
+   tick(CELL_AT*1000)
+   assert.ok(a.cinematic&&job.run.phase==='arrest')
+   tick((dialogue.arrest.at(-1)[1]-CELL_AT)*1000)
+  }else skip()
+  tick()
+  await m.publicCoins.flush()
+  assert.deepEqual(charges,[])
+  assert.equal(a.wallet,25)
+  assert.ok(!a.cinematic&&!a.dead&&!a.vehicle&&!job.owner&&!job.car&&!m.cars.includes(car))
+  assert.ok(Math.hypot(a.x-127.2,a.z+1042.55)<4)
+  assert.deepEqual(messages.filter(e=>e.type==='missionResult'),[
+   {id:a.id,type:'missionResult',value:{kind:'fiesta',arrested:true}}
+  ])
+  start(b)
+  assert.equal(job.owner,b)
+ })
+}
+
+test('Feria · un ladrón no puede cruzar la patrulla del camino ni provocar la detención a distancia',()=>{
+ const {m,a,b,act,board,check,skip,job,shortcut}=setup()
+ check()
+ act('fiestaReturn');skip()
+ act('exit');board(b)
+ Object.assign(a,START)
+ shortcut(b)
+ assert.ok(b.vehicle===job.car&&job.car.x<roadCheck.x&&job.car.speed===0)
+ assert.ok(job.run.phase==='detour'&&!a.cinematic&&!b.cinematic)
+ act('exit',b);board(a)
+ assert.equal(job.run.phase,'arrest')
+ m.disconnect(a)
+ assert.ok(!job.owner&&!a.cinematic&&!m.cars.some(c=>c.pickup))
+})
+
+test('Feria · el recibo de antes de una baja también deja libre el camino en el reintento',async()=>{
+ let charges=0
+ const {m,a,job,act,check,skip,tick,board,arrive,shortcut}=setup({publicRewards:{
+  fine:async()=>{charges++;return {coins:0,reward:{paid:true}}}
+ }})
+ a.wallet=10
+ check();act('fiestaPay')
+ await m.publicCoins.flush()
+ skip()
+ assert.ok(m.harmCar(job.car,2000)&&a.dead)
+ tick(RESPAWN);tick()
+ board(a);arrive(HOTEL);skip()
+ shortcut()
+ assert.equal(charges,1)
+ assert.ok(job.run.paid&&job.run.phase==='fair'&&job.car.x>roadCheck.x)
 })
 
 test('Feria · muerte, vehículo abandonado dos minutos, nuevo intento sin renovar el plazo y cierre a los diez minutos',()=>{

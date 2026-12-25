@@ -1,4 +1,5 @@
 import {approachN322,roadX} from './bonanza.js'
+import {offsetLane} from './cementerio.js'
 
 // El duelo conserva el polígono convexo original del pueblo.
 export const DUEL_BOUNDS = [
@@ -14,36 +15,55 @@ const planes = DUEL_BOUNDS.map(([x,z],i)=>{
   return [x,z,(v-z)/len,(x-u)/len]
 })
 
-// En la sala pública se abre solo un tramo de los dos lados de la
-// esquina norte. Dejar unos diez metros de terreno a partir de cada arcén.
+// El recorrido de la sala pública forma un anillo. Su borde interior
+// mantiene fuera de juego los bancales entre la N-322 y el cementerio.
 const bends=approachN322.filter(([,z])=>z< -1242&&z> -2250)
 const side=offset=>bends.map(([x,z])=>[x+offset,z])
+const east=side(14)
+const border=z=>[roadX(z)+14,z]
+const inner=offsetLane(-10.5)
+// Rodear la pequeña explanada arbolada hasta la tapia, sin abrir el bancal.
+inner.splice(5,2,[205,-1422],[216,-1449.6],[238.2,-1451])
+const fields=[
+ [174,-1213],[154,-1233],[112,-1241.4],...east.filter(([,z])=>z> -1844),
+ border(-1844),...inner.slice(2,-1).reverse()
+]
 export const BOUNDS=[
- [82,-1242+27*48/323],...DUEL_BOUNDS.slice(1),[112,-1241.4],
- ...side(14),[roadX(-2250)+14,-2250],[-13,-2271],[23,-2281],[48,-2306],
+ [82,-1242+27*48/323],...DUEL_BOUNDS.slice(1,-2),[191,-1213+17*411/148],
+ ...offsetLane(10.5).slice(1,-1),border(-1866),
+ ...east.filter(([,z])=>z< -1866),border(-2250),[-13,-2271],[23,-2281],[48,-2306],
  [67,-2355],[75,-2394],[95,-2435],[83,-2462],[43,-2466],[36,-2486],
  [-51,-2486],[-60,-2436],[-65,-2415],[-63,-2320],[roadX(-2250)-14,-2250],
  ...side(-14).reverse()
 ]
 export function boundsFor(duel){return duel?DUEL_BOUNDS:BOUNDS}
+export const rings=bounds=>bounds===BOUNDS?[BOUNDS,fields]:[bounds]
 
-const edges=BOUNDS.map(([x,z],i)=>{
- const [u,v]=BOUNDS[(i+1)%BOUNDS.length],dx=u-x,dz=v-z
+const edges=rings(BOUNDS).flatMap(ring=>ring.map(([x,z],i)=>{
+ const [u,v]=ring[(i+1)%ring.length],dx=u-x,dz=v-z
  return {x,z,dx,dz,low:Math.min(z,v),high:Math.max(z,v),inv:1/(dx*dx+dz*dz)}
-})
+}))
+// Cada consulta del movimiento y de los tiros suele recorrer 2-4 segmentos.
+const rows=new Map()
+for(const e of edges)for(let k=Math.floor(e.low/32);k<=Math.floor(e.high/32);k++){
+ if(!rows.has(k))rows.set(k,[])
+ rows.get(k).push(e)
+}
 export function inBounds(x,z,margin=0,duel=false){
  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(margin))return false
  // El caso más habitual no necesita comprobar la prolongación ni sus entrantes.
- if(duel||z>=-1235+margin){
+ if(duel||z>=-1165+margin){
   for(const [a,b,nx,nz] of planes)if((x-a)*nx+(z-b)*nz<margin-1e-8)return false
   return true
  }
- if(z< -2486+margin||x< -337||x>327)return false
+ if(z< -2486+margin||x< -337||x>425)return false
  // El polígono es cóncavo. Contar cruces en la horizontal y comprobar la
  // distancia real al segmento, incluidos sus extremos en curvas y accesos.
  let inside=false
  const clearance=Math.max(0,margin-1e-8)
- for(const {x:a,z:b,dx,dz,low,high,inv} of edges){
+ const candidates=Math.floor((z-margin)/32)===Math.floor((z+margin)/32)?rows.get(Math.floor(z/32)):edges
+ if(!candidates)return false
+ for(const {x:a,z:b,dx,dz,low,high,inv} of candidates){
   if(z<low-margin||z>high+margin)continue
   if(z>=low&&z<high&&x<a+(z-b)*dx/dz)inside=!inside
   const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)*inv))

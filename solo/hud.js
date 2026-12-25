@@ -1,6 +1,7 @@
 import {places,dist} from '../world.js'
 import {mapViewport} from '../mapViewport.js'
 import {roadX} from '../shared/bonanza.js'
+import {nearestLane} from '../shared/cementerio.js'
 import {inSoloBounds} from '../shared/perimeter.js'
 import {dot,pins} from '../streetMap.js'
 import {drawPlan} from '../routeMap.js'
@@ -55,7 +56,11 @@ export function attachHUD(player,jump,cars,guns,select){
   // En móvil el corredor mide apenas unos píxeles. Llevar un toque
   // impreciso a la calzada a esa altura, nunca de vuelta a la plaza.
   if(z<56||z>large.height-61)return
-  if(z>=view.split)return jump(-1,roadX(v),v)
+  if(z>=view.split){
+   const lane=nearestLane(u,v,Math.min(49,Math.abs(u-roadX(v))))
+   if(lane)return jump(-1,...lane)
+   if(v< -1236)return jump(-1,roadX(v),v)
+  }
   if(!inSoloBounds(u,v))return
  }
  jump(-1,u,v)

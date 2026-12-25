@@ -1,6 +1,6 @@
 import {roads} from '../world.js'
 import {pt} from './tunnelPlan.js'
-import {roadX,northPosts} from './bonanza.js'
+import {northPosts} from './bonanza.js'
 
 export const beamProfile=[[-.31,0],[-.26,.057],[-.17,0],[-.065,.057],[0,0]]
 
@@ -52,18 +52,6 @@ for(const p of hitosBolea)signPosts.push([...p,.069,.94])
 for(const t of [-.39,.39])signPosts.push([cartelBolea[0]+t*.37,cartelBolea[1]+t*.929,.05,1.67])
 signPosts.push(...northPosts)
 export function* guardrailSegments(){
- // Taludes junto a los sembrados. Respetar los accesos a los caminos.
- for(const [a,b,d] of [[1528,1652,5.18],[1540,1614,-5.18],[1691,1789,-5.18],[1870,1932,5.18]]){
-  const n=Math.ceil((b-a)/3.7)
-  const point=i=>{
-   const z=-a-i*(b-a)/n
-   return [roadX(z)+d,z]
-  }
-  for(let i=0;i<n;i++){
-   const h=i===0?[.06,.8]:i===n-1?[.8,.06]:.8
-   yield d<0?[...point(i),...point(i+1),.091,h]:[...point(i+1),...point(i),.091,Array.isArray(h)?[h[1],h[0]]:h]
-  }
- }
  for(const [a,b,d,bridge,endHeight] of runs){
   const count=Math.ceil((b-a)/3.8)
   let prev

@@ -26,7 +26,7 @@ test('Feria · solo se inicia la charla en marcha con el grupo y en la pickup de
  assert.equal(start.age,0)
  car.speed=0
  assert.deepEqual(read(8300),{...start,age:2300})
- for(const phase of ['intro','outbound','load','stop','choice','paid','refused','outro','done']){
+ for(const phase of ['intro','outbound','load','stop','choice','paid','refused','arrest','outro','done']){
   m.phase=phase
   assert.equal(read(8500),undefined)
  }

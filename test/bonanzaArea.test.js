@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import map from '../tools/mapa.cjs'
 import {roadX,bonanzaPlaces,BONANZA_Y} from '../shared/bonanza.js'
+import {lane} from '../shared/cementerio.js'
 import {inBounds} from '../shared/perimeter.js'
 import {itv,canoil,canales} from '../shared/bonanzaServicios.js'
 import {ventaPoint} from '../shared/ventaBonanza.js'
@@ -15,18 +16,19 @@ test('El perímetro sigue ambos arcenes de la N-322 sin abrir los campos entre l
   for(const s of [-1,1]){
    assert.ok(inBounds(x+11*s,z,2.35))
    assert.ok(inBounds(x+13*s,z,.33))
-   assert.ok(!inBounds(x+13*s,z,2.35))
-   assert.ok(!inBounds(x+15*s,z))
+   const cruce=s===1&&z<=-1846&&z>=-1866
+   if(!cruce)assert.ok(!inBounds(x+13*s,z,2.35))
+   assert.equal(inBounds(x+15*s,z),cruce,'Arcén en '+[s,z])
   }
  }
  assert.ok(!inBounds(roadX(-2487),-2487))
 })
 
-test('El recuadro de la N-322 y sus tres destinos coinciden al tocar el plano',()=>{
+test('La N-322, el camino del cementerio y los destinos de la Venta coinciden al tocar el plano',()=>{
  const rect={left:35,top:15,width:354,height:306}
  const view=mapViewport({width:1180,height:1020,getBoundingClientRect:()=>rect})
  assert.deepEqual(map.places.slice(23),bonanzaPlaces)
- for(const [x,z] of [...bonanzaPlaces, ...[-1260,-1640,-2250,-2260,-2470].map(z=>[roadX(z),z])]){
+ for(const [x,z] of [...bonanzaPlaces,...lane.slice(2),...[-1260,-1640,-2250,-2260,-2470].map(z=>[roadX(z),z])]){
   const [u,v]=view.marker([x,z])
   assert.ok(u>view.townWidth&&u<1180&&v>56&&v<959)
   const [a,b]=view.worldPoint(...view.click({clientX:rect.left+.3*u,clientY:rect.top+.3*v}))

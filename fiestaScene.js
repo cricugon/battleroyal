@@ -1,11 +1,12 @@
 import * as T from 'three'
-import {START,PARK,HOTEL,STOP,dialogue,PERFORMANCE_AT} from './shared/fiesta.js'
+import {START,PARK,HOTEL,STOP,dialogue,PERFORMANCE_AT,CELL_AT,roadblockActive} from './shared/fiesta.js'
 import {ground} from './world.js'
 import {makePerson} from './models.js'
 import {makeFiestaActor,holdGuitar,sitFiestaActor} from './fiestaActors.js'
 import {createPickup,createVan,createPatrol,createGear,rideSeats,gearSpots} from './fiestaVehicles.js'
 import {face,frame,narrow,policeReaction,pulse,reach,setAt,shot,stand,talk,turn} from './fiestaMotion.js'
 import {createParty} from './fiestaStage.js'
+import {checkpoint,secondControl,station,behindBars} from './fiestaArrest.js'
 
 const {sin,cos,hypot,PI}=Math
 const {lerp:mix,smoothstep:step}=T.MathUtils
@@ -49,7 +50,12 @@ function makeCast(scene,base,driverModel){
   return person
  }
  function actor(id){
-  return get(id,()=>shadow(makeFiestaActor(id)))
+  return get(id,()=>{
+   if(id!=='driver')return shadow(makeFiestaActor(id))
+   const player=driverModel?.()??makePerson(4)
+   player.userData.dispose??=()=>player.children[0].skeleton.dispose()
+   return shadow(player)
+  })
  }
  function pickup(t,aperture=0,fill=0,answer=0){
   const truck=get('pickup',createPickup)
@@ -359,6 +365,9 @@ export function createFiestaScene(scene,driverModel){
   }else if((m.phase==='return'||m.phase==='detour')&&hypot(p.x-STOP.x,p.z-STOP.z)<117){
    use('approach',STOP)
    police(cast,m.phase,age,quiet,true)
+  }else if(roadblockActive(m)&&hypot(p.x-checkpoint.x,p.z-checkpoint.z)<117){
+   use('roadblock',checkpoint)
+   secondControl(cast,age,0,true)
   }else dispose()
  }
  function update(m,age,car){
@@ -373,6 +382,14 @@ export function createFiestaScene(scene,driverModel){
   if(phase==='load'){
    use('hotel',HOTEL)
    return loading(cast,age,{role:[0,1,2,0][index],weight})
+  }
+  if(phase==='arrest'){
+   if(age<CELL_AT){
+    use('roadblock',checkpoint)
+    return secondControl(cast,age,weight)
+   }
+   use('cell',station)
+   return behindBars(cast,age-CELL_AT,weight)
   }
   if(phase==='outro'){
    if(age<PERFORMANCE_AT){

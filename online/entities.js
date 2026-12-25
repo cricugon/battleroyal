@@ -12,7 +12,7 @@ import {underfoot} from '../shared/tunnel.js'
 import {fallSeconds,fallDirection} from '../shared/fall.js'
 import {poseFall} from '../fallPose.js'
 import {ghost} from './ghost.js'
-import {boundsFor} from '../shared/perimeter.js'
+import {boundsFor,rings} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
 import {boardSeats} from '../shared/boardTable.js'
@@ -114,9 +114,9 @@ function plate(name,team){
 
 // Grid measured in metres. The top and base follow the same sampled
 // topography as the streets, including the cut below the sports fields.
-function perimeter(bounds){
+function perimeter(outline){
  let p=[],uv=[],idx=[],s=0
- for(let i=0;i<bounds.length;i++){
+ for(const bounds of rings(outline))for(let i=0;i<bounds.length;i++){
   const [x,z]=bounds[i],[X,Z]=bounds[(i+1)%bounds.length]
   const len=hypot(X-x,Z-z),n=Math.ceil(len/1.6)
   for(let k=0;k<=n;k++){

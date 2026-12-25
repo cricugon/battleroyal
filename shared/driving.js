@@ -3,14 +3,17 @@ import {canMove,floorY,PLAYER_RADIUS} from './physics.js'
 import {inBounds} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar} from './carDamage.js'
+import {onShortcut} from './fiesta.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
 const pickup={w:.97,l:2.27,r:2.47}
 const bounds=car=>car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
-const pastControl=(car,z)=>car.stopZ!=null&&z>car.stopZ
-export const carInBounds=(car,x,z,duel)=>!pastControl(car,z)&&inBounds(x,z,bounds(car).r,duel)
+// El segundo corte queda tres metros detrás del disparador de la escena.
+// Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
+const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
+export const carInBounds=(car,x,z,duel)=>!pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel)
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
 const townParking=[
@@ -202,7 +205,7 @@ function move(car,travel,turn,cars,actors,impact,duel){
  const pivot=car.mower||car.mini?0:axle
  const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
- if(!carInBounds(car,x,z,duel))return pastControl(car,z)?stopLine:true
+ if(!carInBounds(car,x,z,duel))return pastControl(car,x,z)?stopLine:true
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
  if(!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c,car))return true

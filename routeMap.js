@@ -1,5 +1,6 @@
 import {path,streetMap,streetLabels} from './streetMap.js'
 import {approachN322} from './shared/bonanza.js'
+import {rings} from './shared/perimeter.js'
 
 export function drawPlan(g,view,player,bounds,drops=[]){
  const {town,road,yard,split,townWidth,duel,marker,mapScale}=view
@@ -10,7 +11,7 @@ export function drawPlan(g,view,player,bounds,drops=[]){
   g.fillStyle='#334149';g.fillRect(x,y,width,height)
   g.save();g.translate(...part.marker([0,0]));g.scale(part.scale,part.scale)
   streetMap(g,part.cx,part.cz,range)
-  if(bounds)path(g,bounds,null,'#ff565b',Math.max(3,2.4/part.scale))
+  if(bounds)for(const ring of rings(bounds))path(g,ring,null,'#ff565b',Math.max(3,2.4/part.scale))
   g.restore()
   if(part===town)streetLabels(g,marker,player)
   g.restore()
@@ -28,11 +29,15 @@ export function drawPlan(g,view,player,bounds,drops=[]){
   g.textAlign='center';g.fillStyle='#ffcf5c';g.font='27px Cond'
   g.fillText('VENTA BONANZA',townWidth+width/2,36)
   g.fillText('↓  ROBLEDO',townWidth+width/2,h-23)
-  g.fillStyle='#b72931';g.fillRect(w-124,644,100,44)
-  g.fillStyle='#fff';g.fillText('N-322',w-74,675)
-  g.font='20px Cond';g.fillStyle='#fffaed';g.fillText('1 km',w-74,716)
+  g.fillStyle='#b72931';g.fillRect(townWidth+9,645,71,35)
+  g.font='22px Cond';g.fillStyle='#fff';g.fillText('N-322',townWidth+44,670)
+  g.font='20px Cond';g.fillStyle='#fffaed';g.fillText('1 km',townWidth+44,705)
+  const [cx,cz]=road.marker([214,-1496])
+  g.textAlign='left';g.fillText('Cementerio',cx+12,cz+48)
   const [x,y]=town.marker(approachN322[0])
-  g.textAlign='left';g.fillText('↑  N-322   ·   BONANZA',x+24,y-37)
+  g.textAlign='right';g.fillText('BONANZA  ↑',x-24,y-37)
+  const [u,v]=town.marker([189,-1250])
+  g.textAlign='left';g.fillText('↑  Cementerio',u+22,v-11,townWidth-u-112)
   g.restore()
  }
  for(const q of drops)if((q.x-player.x)**2+(q.z-player.z)**2<=75**2){

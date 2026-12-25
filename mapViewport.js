@@ -20,8 +20,8 @@ export function mapViewport(canvas,duel=false){
  }
  const town=section(...mapCenter,townWidth/2,h/2,mapScale)
  const split=400,mid=(w+townWidth)/2,link=-2250
- const yard=section(13,link,mid,split,1.35)
- const road=section(roadX(link),link,yard.marker([roadX(link),link])[0],split,.545)
+ const yard=section(21,link,mid,split,1.35)
+ const road=section(roadX(link),link,yard.marker([roadX(link),link])[0],split,.45)
  const marker=p=>duel||p[1]>=-1250?town.marker(p):p[1]<link?yard.marker(p):road.marker(p)
  const worldPoint=(u,v)=>duel||u<townWidth?town.worldPoint(u,v):
   v<split?yard.worldPoint(u,v):road.worldPoint(u,v)

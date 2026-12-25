@@ -5,6 +5,7 @@ import {prado,cocheras,terraza} from './shared/bolea.js'
 import {pradosAltos,corralAlto,carrilesAltos,sembrado,arbolesAltos,almendro,vistasAltas} from './shared/caminoAlto.js'
 import {mapCenter} from './mapViewport.js'
 import {bonanzaTrees,continuation,serviceYard,inspectionYard,industrialTurn} from './shared/bonanza.js'
+import {lane,laneTrees,shedFootprints} from './shared/cementerio.js'
 import {ventaOutline} from './shared/ventaBonanza.js'
 import {itv,canoil,almacen,vuelos} from './shared/bonanzaServicios.js'
 import {mallaNave} from './shared/boleaInicio.js'
@@ -64,10 +65,10 @@ let side='frente',zoom=1,current,project
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio||1,2)
  canvas.width=w*ratio;canvas.height=h*ratio
- const north=current.z< -2250,extent=north?260:760
+ const north=current.z< -2250,country=!north&&current.z< -1250,extent=north?260:country?920:760
  const s=Math.min(w,h)*zoom/extent,half=extent*.5*(1-1/zoom)
  const cap=v=>Math.max(-half,Math.min(half,v))
- const [x0,z0]=north?[12,-2378]:mapCenter
+ const [x0,z0]=north?[12,-2378]:country?[200,-1590]:mapCenter
  const cx=cap(current.x-x0)+x0,cz=cap(current.z-z0)+z0
  project=(x,z)=>[w/2+(x-cx)*s,h/2+(z-cz)*s]
  g.setTransform(ratio,0,0,ratio,0,0)
@@ -98,6 +99,11 @@ function draw(){
  for(const pts of carrilesAltos)path(pts,'#efe0c9',2.92)
  path(mallaNave,'#d7c09a')
  for(const r of roads)path(r.pts,r.type==='trunk'?'#cfa973':'#fffdf3',r.type==='trunk'?9:r.type==='track'?3:5.7)
+ if(country){
+  path(lane,'#fffdf3',5)
+  for(const pts of shedFootprints)path(pts,'#a69b90')
+  for(const [x,z,r] of laneTrees){g.fillStyle='#72906b';g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
+ }
  path(plinto,'#b86745')
  g.fillStyle='#ddc09a';g.beginPath();g.arc(-164,-965.08,14.65,0,Math.PI*2);g.fill()
  path(apron,'#fffdf3')
@@ -156,6 +162,8 @@ function update(){
  by('coord').textContent=loc.replace(',',', ')+' · '+heading+'°'
  by('note').textContent=current.z< -2250?
   'El acceso a Bonanza está a la derecha de la N-322 al salir hacia Albacete. Usa la vista aérea para comparar las explanadas y los edificios.':
+  current.z< -1250?
+  'El camino une Huertas y Correos con la N-322. Pasa por el cementerio y gira junto a la nave del portón rojo.':
   ['ferial','casetas','toros'].includes(id)?
   'Esta zona se recreó con fotos del recinto y la vista aérea. Street View puede situarte en la carretera.':
   id==='barra'?'Acércate al portón verde. Salta a la barra y vuelve a saltar para subir al tejadillo. Para bajar, salta desde la barandilla mirando a la calle.':

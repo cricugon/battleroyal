@@ -1,7 +1,7 @@
 import {distance} from '../shared/catalog.js'
 import {repairCar} from '../shared/carDamage.js'
 import {carBlocks} from '../shared/driving.js'
-import {recoverVehicle,turnPickup} from '../shared/missionRecovery.js'
+import {recoverVehicle,turnPickup,stationExit} from '../shared/missionRecovery.js'
 import {canMove,floorY} from '../shared/physics.js'
 import {blocked,ground} from '../world.js'
 import {inBounds} from '../shared/perimeter.js'
@@ -194,7 +194,7 @@ export class VehicleMission{
   }
   const {owner:p,run,car,rules}=this
   if(!p)return
-  if(car?.pickup&&m.now-run.started>=fair.LIMIT_MS)return this.timeout(p)
+  if(car?.pickup&&run.phase!=='arrest'&&m.now-run.started>=fair.LIMIT_MS)return this.timeout(p)
   if(car?.destroyed&&car.pickup){
    // La pickup vacía o robada puede explotar lejos del participante.
    // Retirar esa unidad y volver al aparcamiento con el mismo reloj.
@@ -215,6 +215,11 @@ export class VehicleMission{
   }
   switch(rules.advance(run,m.now,car,!!car&&p.vehicle===car,p)){
    case 'timeout':return this.timeout(p)
+   case 'arrested':
+    this.release(p)
+    Object.assign(p,stationExit(m.cars,m.occupants()))
+    m.tell(p.id,'missionResult',{kind:rules.kind,arrested:true})
+    break
    case 'spawn':return this.spawn()
    case 'film':
     freeze(p)

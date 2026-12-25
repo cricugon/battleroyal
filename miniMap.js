@@ -1,5 +1,6 @@
 import {street,roads} from './world.js'
 import {approachN322} from './shared/bonanza.js'
+import {rings} from './shared/perimeter.js'
 import {underfoot} from './underpass.js'
 import {dot,path,pois,pins,streetMap} from './streetMap.js'
 import {TITLE as fairTitle,PARK,HOTEL,STOP,TURN} from './shared/fiesta.js'
@@ -9,7 +10,7 @@ import {TITLE as housingTitle} from './shared/housing.js'
 const casetas=[[PARK.x,PARK.z],...roads[24].pts.slice(1),...roads[29].pts.slice(8,10).reverse()]
 const town=roads[29].pts.slice(5,8).reverse()
 const highway=[...town,...approachN322.slice(1).filter(([,z])=>z> -2280)]
-const short=[...town,...approachN322.slice(1,4),[TURN.x,TURN.z]]
+const short=[...highway.filter(([,z])=>z>TURN.z),[TURN.x,TURN.z]]
 const routes={
  load:[...casetas,...highway,[-43,-2288],[-29,-2316],[HOTEL.x,HOTEL.z]],
  checkpoint:[[STOP.x,STOP.z],...highway,[-46,-2293],[-48,-2322],[-39,-2350],[-29,-2354],[HOTEL.x,HOTEL.z]],
@@ -45,7 +46,7 @@ function backdrop(perimeter){
  g.fillStyle='#374449';g.fillRect(0,0,size,size)
  g.scale(ratio,ratio);g.translate(-x0,-z0)
  streetMap(g,x0+span/2,z0+span/2,span/2)
- if(perimeter)path(g,perimeter,null,'#ff565b',2)
+ if(perimeter)for(const ring of rings(perimeter))path(g,ring,null,'#ff565b',2)
  const side=margin*2*ratio
  return (ctx,p)=>{
   const u=(p.x-x0-margin)*ratio,v=(p.z-z0-margin)*ratio

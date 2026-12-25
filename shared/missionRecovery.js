@@ -1,10 +1,20 @@
-import {ground} from '../world.js'
-import {recoverMissionVehicle,recoverySpace} from './driving.js'
+import {freePosition,ground} from '../world.js'
+import {carBlocks,recoverMissionVehicle,recoverySpace} from './driving.js'
+import {floorY} from './physics.js'
 import {LIMIT_MS} from './forage.js'
 import {LIMIT_MS as fiestaLimit,STOP} from './fiesta.js'
 
 const delay=5000
 const retryAt=new WeakMap()
+
+// En la acera de Correos, delante de la verja. Si hay alguien esperando
+// a la salida, buscar hueco del mismo lado de la verja en ambos modos.
+export function stationExit(cars,actors){
+ const [x,z]=freePosition(127.2,-1042.55,false,(u,v)=>
+  u<128.6+.358*(v+1042.55)&&!carBlocks(cars,u,v,.8)&&
+  !actors.some(a=>!a.dead&&Math.hypot(u-a.x,v-a.z)<(a.car?3:1)))
+ return {x,z,y:floorY({x,z}),yaw:1.91,pitch:-.08}
+}
 
 // Sentido de la N-322 hacia la Venta. Probar huecos en el carril derecho
 // y conservar la misma pickup, los pasajeros, el daño y el reloj.

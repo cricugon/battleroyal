@@ -1,5 +1,8 @@
+import {roadX} from './bonanza.js'
+import {roadCheck} from './cementerio.js'
+
 // Tiempos de la simulación local o de la sala. El reloj corre también
-// durante las conversaciones y se detiene al entregar el equipo en las casetas.
+// durante las conversaciones y se detiene al entregar el equipo o ser detenido.
 export const TITLE='Que no pare la feria'
 export const PRICE=10,REWARD=20,LIMIT_MS=600000
 // Después de la última nota, dejar que los cinco saluden al público.
@@ -10,10 +13,12 @@ export const START_RADIUS=2.28
 export const PARK={x:-119,z:-978.6,y:20.32,yaw:1.9}
 export const HOTEL={x:-22,z:-2343,y:-3.2,yaw:3.05}
 export const STOP={x:45,z:-1146,y:18.948,yaw:-.59}
-export const TURN={x:34.74,z:-1740}
+// Hay que dejar atrás el cruce del cementerio antes de que avise Rafa.
+export const TURN={x:roadX(-1950),z:-1950}
+export const CELL_AT=23
 export const WARNING_RADIUS=255,TURN_RADIUS=17,DELIVERY_RADIUS=10
 export const CLEARANCE=2.5
-export const places={intro:'Recinto ferial',load:'Venta Bonanza',outro:'Casetas'}
+export const places={intro:'Recinto ferial',load:'Venta Bonanza',arrest:'Camino del cementerio',outro:'Casetas'}
 export const dialogue={
  intro:[
   [0,8,'Fabio','¡Nene! Tengo al pueblo entero\nesperando el flamenco.'],
@@ -37,6 +42,14 @@ export const dialogue={
  ],
  paid:[[0,9,'Guardia','Aquí tiene su recibo. Venga, siga.\n¡Y dígale a Fabio que no cante!']],
  refused:[[0,10,'Guardia pelirrojo','Pues media vuelta. Regresen a la Venta Bonanza\ny busquen otra manera de venir.']],
+ arrest:[
+  [0,7,'Guardia','¡Alto! ¡Ya está bien de fiesta!\nApague el motor.'],
+  [7,14,'Tú','Si íbamos a dar la vuelta…\npor el camino largo.'],
+  [14,CELL_AT,'Guardia pelirrojo','Pues se acabó la excursión.\nAl cuartel, detenidos los cuatro.'],
+  [CELL_AT,26,'',''],
+  [26,33,'Santi','¿Y ahora quién va a cantar\nen el ferial?'],
+  [33,41,'Curro','Como se arranque el alcalde,\npido quedarme aquí.']
+ ],
  outro:[
   [0,PERFORMANCE_AT,'',''],
   [PERFORMANCE_AT,16,'Fabio','¡Has salvado las fiestas! Anda, ven,\nque te voy a enseñar una cosa.'],
@@ -47,6 +60,12 @@ export const dialogue={
  ]
 }
 export const isFilm=phase=>phase==='choice'||Object.hasOwn(dialogue,phase)
+export const roadblockActive=m=>!!m&&!m.paid&&['return','detour','arrest'].includes(m.phase)
+// Abarcar ambos márgenes del camino. La distancia al eje de la N-322
+// evita detener a quien continúa recto, incluso al maniobrar por el arcén.
+export function onShortcut(x,z,extra=0){
+ return Math.abs(z-roadCheck.z)<20&&x<roadCheck.x+8-extra&&x-roadX(z)>14+extra
+}
 const near=(p,q,r)=>!!p&&Math.hypot(p.x-q.x,p.z-q.z)<=r
 export const canStartFiesta=p=>!p.dead&&!p.vehicle&&!p.vault&&!p.crossing&&!p.jump&&!p.vy&&!p.tunnel&&p.deck==null&&near(p,START,START_RADIUS)
 export function* parking(){
@@ -77,7 +96,7 @@ function stop(m,car,now,phase){
 }
 export function advanceFiesta(m,now,car,driving){
  if(m.phase==='done')return
- if(m.phase!=='outro'&&now-m.started>=LIMIT_MS){
+ if(m.phase!=='outro'&&m.phase!=='arrest'&&now-m.started>=LIMIT_MS){
   change(m,'done',now)
   return 'timeout'
  }
@@ -87,9 +106,12 @@ export function advanceFiesta(m,now,car,driving){
   switch(m.phase){
    case 'intro':change(m,'board',now);return 'spawn'
    case 'outro':change(m,'done',now);return 'complete'
+   case 'arrest':change(m,'done',now);return 'arrested'
    case 'stop':change(m,m.paid?'paid':'choice',now);return 'film'
    case 'load':
     car.fill=1
+    // Un recibo pagado antes de una baja también vale en el reintento.
+    if(m.paid){change(m,'fair',now);return 'resume'}
     // El corte afecta solo a esta pickup, incluso si cambia de conductor.
     car.stopZ=STOP.z-CLEARANCE
     change(m,'return',now)
@@ -103,6 +125,7 @@ export function advanceFiesta(m,now,car,driving){
  if(m.phase==='board')change(m,'outbound',now)
  if(m.phase==='outbound'&&near(car,HOTEL,8.5))return stop(m,car,now,'load')
  if(!car.fill)return
+ if(roadblockActive(m)&&onShortcut(car.x,car.z))return stop(m,car,now,'arrest')
  if(m.phase==='return'){
   if(near(car,STOP,WARNING_RADIUS))m.warningAt??=now
   if(near(car,STOP,12))return stop(m,car,now,'stop')

@@ -5,7 +5,11 @@ import {bonanzaPlaces} from './bonanza.js'
 // Each record gives the target, game coordinates, bearing from north, WGS84
 // coordinates and an optional label for a closer look at a landmark.
 const lastBolea=survey.findIndex(([id])=>id==='bolea-n322')+1
-const north=[['n322-bonanza',-43.9,-2305,'Entrada a Venta Bonanza',-.52],
+const north=[
+ ['camino-cementerio',217,-1407,'Camino del Cementerio',-.32],
+ ['cementerio',237,-1440,'Puerta del cementerio',.95],
+ ['desvio-cementerio',21.3,-1835,'Cruce de la N-322 con el camino del cementerio',-.44],
+ ['n322-bonanza',-43.9,-2305,'Entrada a Venta Bonanza',-.52],
  ...bonanzaPlaces.map((p,i)=>[['bonanza','canoil','itv'][i],...p])]
 const northViews=north.map(([id,x,z,title,yaw])=>[
  id,x,z,-yaw*180/Math.PI,+(38.75-z/111001).toFixed(7),+(-2.45+x/86930).toFixed(7),title

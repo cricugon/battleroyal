@@ -64,10 +64,17 @@ export const roadSigns=[
  [1276,-6.29,'town'],[1307,6.12,'exit'],[1364,6.1,'distance'],
  [2041,6.2,'service'],[2245,6.7,'turn'],[2306,-6.14,'km'],[2462,-6.4,'south']
 ]
+// La pickup puede dar la vuelta en el ensanche sin salir de la carretera.
+// Los hitos del margen derecho quedan por detrás del quitamiedos.
+export const layBy=[1905,1925,1970,1990]
+export function extraShoulder(m){
+ const [a,b,c,d]=layBy
+ return 4.6*unit(Math.min((m-a)/(b-a),(d-m)/(d-c)))
+}
 export const markerPosts=[]
 for(let m=1325;m<=2475;m+=50)for(const d of [-5.2,5.2]){
  if(m>2250&&(d>0||Math.abs(m-2420)<18))continue
- markerPosts.push([roadX(-m)+d,-m])
+ markerPosts.push([roadX(-m)+d+(d>0?extraShoulder(m):0),-m])
 }
 export const northPosts=markerPosts.map(p=>[...p,.074,.93])
 for(const [m,d,type] of roadSigns){
@@ -81,7 +88,7 @@ for(const [m,d,type] of roadSigns){
 const levels=[[1230,15.9],[1280,13.47],[1320,12.05],[1360,11.19],[1460,10.06],[1500,9.52],
  [1570,7.43],[1640,5.51],[1710,4.55],[1840,2.95],[2020,.08],[2095,-1.23],
  [2195,-2.73],[2260,BONANZA_Y],[2490,BONANZA_Y],[2620,-6.14],[2760,-7.2]]
-const unit=t=>Math.max(0,Math.min(1,t))
+function unit(t){return Math.max(0,Math.min(1,t))}
 function grade(m){
  for(let i=1;i<levels.length;i++){
   const [b,h]=levels[i]
