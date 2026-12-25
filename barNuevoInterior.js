@@ -1,48 +1,22 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {canvas,texture,materials} from './geometry.js'
+import {canvas,texture} from './geometry.js'
 import {prng} from './world.js'
 import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables} from './shared/barNuevo.js'
 import {buildBarCounter} from './barNuevoCounter.js'
 import {createBarPeople} from './barNuevoPeople.js'
 import {dressBarRoom} from './barNuevoDecor.js'
+import {barEntrance} from './barEntrance.js'
 
 const {PI,sin,cos}=Math
 
-// La cortina se recoge a los lados del hueco para la cuenta con permiso.
-// Cada cliente ve su propio cierre, aunque haya otros vecinos en la puerta.
-function curtain(scene,door){
- const strips=new T.Group()
- strips.position.set(door.x,door.y,door.z)
- strips.rotation.y=door.yaw
- const material=new T.MeshBasicMaterial({map:materials.cortinaBar.map,side:T.DoubleSide})
- for(const side of [-1,1]){
-  const geo=new T.PlaneGeometry(.79,2.344)
-  const uv=geo.attributes.uv
-  for(let i=0;i<uv.count;i++)uv.setX(i,(uv.getX(i)+(side>0?1:0))*.5)
-  const half=new T.Mesh(geo.translate(-side*.395,0,0),material)
-  half.position.set(side*.786,1.172,.057)
-  strips.add(half)
- }
- scene.add(strips)
- let fraction=0
- return (open,dt)=>{
-  const next=open?Math.min(1,fraction+dt/.29):Math.max(0,fraction-dt/.41)
-  if(next!==fraction){
-   fraction=next
-   for(const half of strips.children)half.scale.x=1-.94*next*next*(3-2*next)
-  }
-  return fraction>0
- }
-}
-
 export function barInterior(scene){
- const door=barPoint(0,0),moveCurtain=curtain(scene,door)
+ const door=barPoint(0,0),entrance=barEntrance(scene,door,interiorKit)
  let room,tick,time=0
  return function update(view,dt,p){
-  const near=barUnlocked(p)&&!p.vehicle&&Math.abs(view.x-door.x)<5&&Math.abs(view.z-door.z)<5&&Math.abs(view.y-door.y)<3
+  const near=Math.abs(view.x-door.x)<9&&Math.abs(view.z-door.z)<9&&Math.abs(view.y-door.y)<3
   const local=near&&barLocal(view)
-  const open=moveCurtain(near&&Math.abs(local.x)<1.62&&Math.abs(local.z)<2.78,dt)
+  const open=entrance(local,near&&barUnlocked(p)&&!p.vehicle,dt)
   if(!open&&!insideBar(view)){
    if(room)room.visible=false
    return

@@ -13,7 +13,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
 | Echato y los vecinos sin nombre | [Echato en la calle y en casa](personajes.md#echato), [la arroba de vino en cada modo](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |
 | El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
-| Antonio y la clientela del Bar Nuevo | [La barra, las mesas y el vino](comercios.md#antonio-del-bar-nuevo) y [la carretera](pueblo.md) |
+| Antonio y la clientela del Bar Nuevo | [La entrada, la barra, las mesas y el vino](comercios.md#antonio-del-bar-nuevo) y [la carretera](pueblo.md) |
 | Fabio, el teniente de alcalde, Rafa, Santi, Curro y los dos guardias civiles | [La feria, la patrulla y las conversaciones de carretera](feria.md) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 

@@ -38,17 +38,6 @@ function surfaces(){
     g.stroke(letras)
   })
   materials.barNuevo.alphaTest=.28
-  addTex('cortinaBar',256,384,(g,w,h)=>{
-    const hilo=g.createLinearGradient(0,0,8,0)
-    hilo.addColorStop(0,'#493a2d');hilo.addColorStop(.31,'#af9480')
-    hilo.addColorStop(.57,'#e1cfc2');hilo.addColorStop(1,'#615043')
-    g.fillStyle=hilo
-    for(let i=0;i<w;i+=8){g.fillRect(0,0,8,h);g.translate(8,0)}
-    g.setTransform(1,0,0,1,0,0)
-    const shade=g.createLinearGradient(0,0,0,h)
-    shade.addColorStop(0,'#1c0b00b0');shade.addColorStop(.3,'#20120a00');shade.addColorStop(1,'#33201c44')
-    g.fillStyle=shade;g.fillRect(0,0,w,h)
-  })
   addTex('barPanels',256,384,(g,w,h)=>{
     const color=g.createLinearGradient(0,0,w,h)
     color.addColorStop(0,'#243444');color.addColorStop(.52,'#465567');color.addColorStop(1,'#202e3a')

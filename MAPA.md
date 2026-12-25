@@ -34,7 +34,7 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 ### Bar Nuevo y bajada por la N-322
 
-La cortina de tiras bajo el rótulo rojo marca la entrada de **Bar Nuevo**. Para abrirla, empieza [No sirve cualquier vino](README.md#no-sirve-cualquier-vino) en la última casa a la izquierda al subir Cubillico. En **Individual** la marca aparece tras completar la siega, las alpacas y la feria en ese navegador con la misma cuenta o como invitado. En **Todos contra todos** también hace falta terminar la visita al Inversor en la sala pública, con reserva o sin ella.
+Bajo el rótulo rojo del **Bar Nuevo** hay una cortina de tiras claras. Detrás se ve la puerta de cristal con perfiles y tiradores metálicos. Para abrirla, empieza [No sirve cualquier vino](README.md#no-sirve-cualquier-vino) en la última casa a la izquierda al subir Cubillico. En **Individual** la marca aparece tras completar la siega, las alpacas y la feria en ese navegador con la misma cuenta o como invitado. En **Todos contra todos** también hace falta terminar la visita al Inversor en la sala pública, con reserva o sin ella.
 
 Pide el vino en el **Estanco (23)** y en **Súper M (22)**, en cualquier orden. Las dos negativas te permiten pasar durante ese intento. Si lo pierdes, vuelve a empezar en Cubillico y visita otra vez ambas tiendas. Al entregar la caja a Echato, el acceso queda abierto en ese modo. En **Duelo por equipos** el bar sigue cerrado.
 
@@ -43,7 +43,7 @@ La zona segura abarca solo la sala principal. A la izquierda está la barra met�
 | Vista | Qué comparar a pie de calle |
 |---|---|
 | [Explanada](/individual.html?vista=bar-explanada) | Pavimento claro junto al arcén, plazas y marquesina |
-| [Bar Nuevo](/individual.html?vista=bar-nuevo) | Piedra clara, rótulo rojo, cortina de tiras y rejería |
+| [Bar Nuevo](/individual.html?vista=bar-nuevo) | Piedra clara, rótulo rojo, rejas y puerta acristalada detrás de las tiras |
 | [Terraza](/individual.html?vista=bar-anexos) | Puerta azul, sillas rojas, portón, celosía y punto de recarga |
 | [Esquina](/individual.html?vista=bar-esquina) | Banco, señal de curva, barandilla y bolardos |
 | [Anexo de la carretera](/individual.html?vista=bar-anexo) | Zócalo escalonado y ventanas enrejadas |
