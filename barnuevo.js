@@ -1,11 +1,12 @@
 // Bar Nuevo, cadastral parcel 3904201WH7930S. The large single OSM outline
 // contains a two-storey corner, lower wings, and an open service courtyard.
 import earcut from 'earcut'
+import {FrontSide} from 'three'
 import {houses,meshHeight,solid,prng} from './world.js'
 import {frame,face,chunk,lod,addTex,blob,tint,tube,materials} from './geometry.js'
 import {barShell,alero,cornisa,esquinaAnexo} from './shared/barShell.js'
 import {barWalkY} from './shared/barWalk.js'
-import {barFloor,barDoorOffset} from './shared/barNuevo.js'
+import {barFloor,barDoorOffset,barWindows,sill,windowWidth,windowHeight,barFrontPanels} from './shared/barNuevo.js'
 import {reveal} from './exteriors.js'
 import {shade} from './surfaces.js'
 import {plant} from './foliage.js'
@@ -110,12 +111,12 @@ function corner(p){
     const caliza=i<=cornerCount,c=caliza?cream:0xfffdf7,scale=caliza?2.45:2.26
     const peto=i===walls.length-1
     if(i===cornerCount){
-      // Solo se abre la portada visible. El paño de colisión sigue parando los disparos.
-      const front=segment(p[15],p[16]),a=barDoorOffset-.786,b=barDoorOffset+.786
-      for(const [l,r,low] of [[0,a,y],[b,w,y],[a,b,barFloor+2.344]]){
-        const k=.65+.35*(low-y)/(h-y)
-        face([front.pt(l,low,0),front.pt(r,low,0),front.pt(r,h,0),front.pt(l,h,0)],
-          shade(c,[k,k,1,1]),'calizaN322',[l,low,r,low,r,h,l,h].map(v=>v/scale))
+      // Solo se recorta la malla visible. El paño de colisión sigue parando los disparos.
+      const front=segment(p[15],p[16]),light=v=>.65+.35*(v-y)/(h-y)
+      for(const [a,b,base,top] of barFrontPanels(-barDoorOffset,w-barDoorOffset,y-barFloor,h-barFloor)){
+        const l=a+barDoorOffset,r=b+barDoorOffset,low=base+barFloor,high=top+barFloor
+        face([front.pt(l,low,0),front.pt(r,low,0),front.pt(r,high,0),front.pt(l,high,0)],
+          shade(c,[light(low),light(low),light(high),light(high)]),'calizaN322',[l,low,r,low,r,high,l,high].map(v=>v/scale))
       }
     }else face(panel,peto?c:shade(c,caliza?[.65,.65,1,1]:[.86,.86,1,1]),caliza?'calizaN322':'plaster',
       [0,y,w,y,w,h,0,h].map(v=>v/scale))
@@ -153,7 +154,8 @@ function corner(p){
 // cortina de tiras, y la de la casa es de madera con pequeñas mirillas.
 function opening(f,u,y,w,h,type,shutter=0){
   const {plane,box,pt}=f,t=y+h,m=y+h/2,door=type==='bar'||type==='portal'
-  if(type!=='bar')reveal(f,u,y,w,h,.147,.1,trim)
+  const salon=type==='salon'
+  if(type!=='bar'&&!salon)reveal(f,u,y,w,h,.147,.1,trim)
   for(const s of [-1,1]){
     const x=u+s*(w/2+.065)
     box(x,m,.084,.132,h,.172,cream,true)
@@ -179,20 +181,26 @@ function opening(f,u,y,w,h,type,shutter=0){
     }
     return
   }
-  plane(u,m,.063,w-.04,h-.076,0xdcceba,'glass')
+  if(salon){
+    // Desde la calle se conserva el reflejo incluso sin cargar el interior.
+    // Por el reverso se ve directamente la calle del mundo 3D.
+    materials.barGlass??=Object.assign(materials.glass.clone(),{side:FrontSide})
+    plane(u,m,.063,w,h,0xdcceba,'barGlass')
+    for(const Y of [y+.021,t-.021])box(u,Y,.075,w,.042,.058,wood)
+  }else plane(u,m,.063,w-.04,h-.076,0xdcceba,'glass')
   for(const x of [u-w/2+.046,u,u+w/2-.046])box(x,m,.081,.065,h,.047,wood,true)
   if(shutter)plane(u,t-shutter/2,.112,w-.008,shutter,0x75462f,'shutter',1.64)
   box(u,y-.048,.12,w+.31,.081,.241,trim,true)
-  if(type!=='reja')return
-  const n=Math.ceil(w/.145)
+  if(type!=='reja'&&!salon)return
+  const n=salon?8:Math.ceil(w/.145)
   for(let i=0;i<=n;i++){
     const x=u+w*(i/n-.5)
-    box(x,m,.169,.022,h,.024,iron)
+    box(x,m,.169,salon?.014:.022,h,.024,iron)
     lod(1)
     for(const Y of [y+.23,t-.23])plane(x,Y,.183,.043,.071,iron)
     lod(0)
   }
-  for(const Y of [y+.23,m,t-.23])box(u,Y,.174,w+.03,.023,.03,iron)
+  for(const Y of salon?[y+.23,t-.23]:[y+.23,m,t-.23])box(u,Y,.174,w+.03,.023,.03,iron)
 }
 
 function balcony({box,plane},u,y){
@@ -245,8 +253,9 @@ function frontage(p){
   }
   home.rod(home.L-.113,street(home,home.L),.095,home.L-.113,alero-.036,.095,.049,0xb8a891)
   const center=barDoorOffset
-  for(const x of [1.315,center+2.42,main.L-1.42]){
-    opening(main,x,25.279,1.512,1.247,'reja')
+  for(const offset of barWindows){
+    const x=center+offset
+    opening(main,x,barFloor+sill,windowWidth,windowHeight,'salon')
     main.box(x,24.938,.024,2.535,.058,.071,trim,true)
   }
   opening(main,center,street(main,center)+.04,1.573,2.344,'bar')

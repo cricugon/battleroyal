@@ -19,8 +19,27 @@ export function barLocal(p){
 // metros de la antigua tapia, dejando un muro de veinte centímetros.
 const corner=barPoint(barRight+.20,0)
 export const barCorner=[corner.x,corner.z],barDoorOffset=length/2
+export const doorHalf=.786,doorHeight=2.344
+export const barWindows=[1.315-barDoorOffset,2.42,barRight+.20-1.42]
+export const sill=1.036,windowHeight=1.247,windowWidth=1.512
+
+// La caliza de la calle y el revestimiento interior tienen espesores
+// y alturas diferentes, pero comparten exactamente los cuatro huecos.
+export function* barFrontPanels(left,right,bottom,top){
+ const half=windowWidth/2
+ const panes=barWindows.map(x=>[x-half,x+half,sill,sill+windowHeight])
+ panes.splice(1,0,[-doorHalf,doorHalf,0,doorHeight])
+ for(const [a,b,base,lintel] of panes){
+  yield [left,a,bottom,top]
+  if(base>bottom)yield [a,b,bottom,base]
+  yield [a,b,lintel,top]
+  left=b
+ }
+ yield [left,right,bottom,top]
+}
+
 const near=(x,z)=>Math.abs(x-x0)<10&&Math.abs(z-z0)<9
-const left=-3.64,back=-7.50,front=-.15,doorHalf=.786,ceiling=2.96
+const left=-3.64,back=-7.50,front=-.15,ceiling=2.96
 function within(x,z){
  return z>=back&&z<0&&(z>front?Math.abs(x)<=doorHalf:x>=left&&x<=barRight)
 }
@@ -71,5 +90,5 @@ export function barY(x,z){
 }
 export function barCeiling(p){
  if(!insideBar(p))return Infinity
- return barLocal(p).z>-.48?2.344:ceiling
+ return barLocal(p).z>-.48?doorHeight:ceiling
 }

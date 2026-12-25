@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {doorHalf as half,doorHeight as height} from './shared/barNuevo.js'
 
 const {smoothstep,clamp}=T.MathUtils
-const half=.786,height=2.344
 
 // Dos hojas correderas en el hueco entre la piedra de la fachada y la
 // pared del salón. Ambos lados llevan junquillos, juntas y tiradores.

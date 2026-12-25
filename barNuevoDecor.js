@@ -1,4 +1,4 @@
-import {boardX,barRight} from './shared/barNuevo.js'
+import {boardX,barRight,barWindows,sill,windowWidth,windowHeight} from './shared/barNuevo.js'
 
 const {PI,sin,cos}=Math
 const black=0x211c1d,brass=0xc79552,white=0xf5ebd6,wood=0x5c3320,steel=0xa7aeb3
@@ -295,23 +295,40 @@ function backWall({print,rand},f){
 
 function entrance({print,rand},f){
  const {box,rod,panel,cyl}=f
- const curtains=print(512,512,(g,w,h)=>{
-  for(let i=0;i<16;i++){
-   const x=i*w/16,v=rand()*5,m=g.createLinearGradient(x,0,x+32,0)
+ const curtains=print(96,512,(g,w,h)=>{
+  for(let i=0;i<4;i++){
+   const x=i*w/4,v=rand()*5,m=g.createLinearGradient(x,0,x+24,0)
    m.addColorStop(0,'#baa684');m.addColorStop(.26,'#e1d5bc')
    m.addColorStop(.46+v*.035,'#fffcec');m.addColorStop(1,'#baa684')
-   g.fillStyle=m;g.fillRect(x,0,32,h)
+   g.fillStyle=m;g.fillRect(x,0,24,h)
   }
   g.fillStyle='#fffae475';g.fillRect(0,h-24,w,16)
   const glow=g.createLinearGradient(0,0,0,h)
   glow.addColorStop(0,'#41231687');glow.addColorStop(.52,'#fffbe966');glow.addColorStop(1,'#b8825312')
   g.fillStyle=glow;g.fillRect(0,0,w,h)
  })
- for(const x of [-5.17,-2.32,2.32]){
-  box(x,1.72,.05,1.932,1.74,.105,wood)
-  panel(x,1.75,.152,1.84,1.64,curtains)
+ const reflections=print(256,192,(g,w,h)=>{
+  const shine=g.createLinearGradient(0,0,w,h*.58)
+  for(const [t,a] of [[0,.12],[.19,.015],[.22,.1],[.32,.03],[.34,.08],[.36,0],[.85,0],[1,.09]])
+   shine.addColorStop(t,'rgba(211,235,255,'+a+')')
+  g.fillStyle=shine;g.fillRect(0,0,w,h)
+ },true)
+ const half=windowWidth/2,mid=sill+windowHeight/2
+ for(const offset of barWindows){
+  const x=-offset
+  panel(x,mid,-.194,windowWidth,windowHeight,reflections)
+  for(const y of [sill,sill+windowHeight])box(x,y,-.08,windowWidth+.12,.075,.29,wood)
+  for(const s of [-1,1]){
+   box(x+s*half,mid,-.08,.084,windowHeight,.29,wood)
+   const edge=x+s*(half+.092)
+   panel(edge,1.773,.152,.206,1.57,curtains)
+   for(const dx of [-.08,0,.08])rod(edge+dx,2.536,.151,edge+dx,2.59,.189,.009,brass)
+  }
+  box(x,mid,-.186,.054,windowHeight,.085,wood)
+  box(x,mid,-.137,.022,.118,.016,brass)
+  rod(x,mid+.028,-.122,x+.08,mid+.028,-.122,.011,brass)
   rod(x-1.026,2.58,.185,x+1.026,2.58,.185,.021,brass)
-  box(x,.88,.086,1.984,.06,.182,wood)
+  box(x,sill-.058,.075,1.984,.06,.182,wood)
   for(let i=0;i<17;i++)box(x+(i-8)*.075,.445,.113,.055,.617,.145,0xbfae8c)
   for(const h of [.194,.68])rod(x-.7,h,.12,x+.7,h,.12,.028,0xa49679)
  }

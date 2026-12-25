@@ -2,7 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {canvas,texture} from './geometry.js'
 import {prng} from './world.js'
-import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables,barRight,boardX} from './shared/barNuevo.js'
+import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables,barRight,boardX,barFrontPanels} from './shared/barNuevo.js'
 import {buildBarCounter} from './barNuevoCounter.js'
 import {createBarPeople} from './barNuevoPeople.js'
 import {dressBarRoom} from './barNuevoDecor.js'
@@ -153,7 +153,11 @@ function interiorKit(group){
    add(g.translate(u,y,v).rotateY(a).translate(x,0,z),col,mat)
   }
   const box=(u,y,v,w,h,d,col,turn=0,mat)=>put(new T.BoxGeometry(w,h,d).rotateY(turn),u,y,v,col,mat)
-  const panel=(u,y,v,w,h,m,tilt=0)=>put(new T.PlaneGeometry(w,h).rotateX(tilt),u,y,v,m)
+  function panel(u,y,v,w,h,m,tilt=0,uv){
+   const plane=new T.PlaneGeometry(w,h)
+   if(uv)plane.attributes.uv.array.set(uv)
+   put(plane.rotateX(tilt),u,y,v,m)
+  }
   const cyl=(u,y,v,r,h,col,top=r,mat,n=16)=>put(new T.CylinderGeometry(top,r,h,n),u,y,v,col,mat)
   const ball=(u,y,v,w,h,d,col,mat)=>put(new T.SphereGeometry(1,w<.05?8:14,w<.05?5:10).scale(w,h,d),u,y,v,col,mat)
   function rod(u,y,v,U,Y,V,r,col){
@@ -324,12 +328,20 @@ function* shell({frame,print,rand}){
    g.fillStyle=shade;g.fillRect(0,0,w,h)
    if(f===right||f===back)halo(g,f===right?80:w-86,74,330,'#ffb747bf')
   })
-  // El salón crece a la derecha, el vano de la calle se mantiene en x=0.
-  const spans=f===front?[[2.235,2.90],[-3.735,5.90]]:f===back?[[middle,width+.02]]:[[0,7.36]]
-  if(f===front)f.box(0,2.65,0,1.58,.62,.034,0xe0c29a)
-  for(const [x,w] of spans){
+  const trim=[[1.25,.04],[1.1,.022],[.044,.088]]
+  if(f===front){
+   // Mirando desde dentro se invierte X. Mantener el dibujo de la cenefa
+   // continuo y cortar también los listones que cruzaban los cristales.
+   for(const [a,b,low,high] of barFrontPanels(-3.65,barRight+.01,-.001,2.961)){
+    const x=-(a+b)/2,w=b-a,l=(barRight-b)/width,r=(barRight-a)/width
+    const t=high/2.96,d=low/2.96
+    f.panel(x,(low+high)/2,0,w,high-low,paint,0,[l,t,r,t,l,d,r,d])
+    for(const [y,h] of trim)if(y>low&&y<high)f.box(x,y,.014,w,h,.034,0x643a28)
+   }
+  }else{
+   const x=f===back?middle:0,w=f===back?width+.02:7.36
    f.panel(x,1.48,0,w,2.962,paint)
-   if(!brick)for(const [y,h] of [[1.25,.04],[1.1,.022],[.044,.088]])f.box(x,y,.014,w,h,.034,0x643a28)
+   if(!brick)for(const [y,h] of trim)f.box(x,y,.014,w,h,.034,0x643a28)
   }
  }
 }

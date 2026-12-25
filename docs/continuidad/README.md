@@ -13,7 +13,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
 | Echato y los vecinos sin nombre | [Echato en la calle y en casa](personajes.md#echato), [la arroba de vino en cada modo](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |
 | El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
-| El Tabernero y la clientela del Bar Nuevo | [El vino de Echato](comercios.md#tabernero-del-bar-nuevo), [la mesa de las tres sillas](comercios.md#la-mesa-de-las-tres-sillas) y [los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) |
+| Las ventanas, el Tabernero y la clientela del Bar Nuevo | [El vino de Echato](comercios.md#tabernero-del-bar-nuevo), [la mesa de las tres sillas](comercios.md#la-mesa-de-las-tres-sillas) y [los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) |
 | Las dos cuadrillas del tapete verde | [Los vecinos del mus y el dominó](comercios.md#la-mesa-de-juegos), [la pulla del Tendero sobre la brisca](comercios.md#qué-se-ha-contado-ya-en-la-tienda) y [las reglas para jugar en el bar](../../README.md#brisca-y-dominó) |
 | Fabio, el teniente de alcalde, Rafa, Santi y Curro | [La feria y las conversaciones de carretera](feria.md) |
 | Guardia moreno y Guardia pelirrojo | [El control de la N-322](feria.md#reparto-y-voz) y [la broma sobre la pickup en el Bar Nuevo](feria.md#los-guardias-en-el-bar-nuevo) |

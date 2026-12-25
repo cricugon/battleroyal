@@ -4,7 +4,8 @@ import {Group,MeshBasicMaterial} from 'three'
 import {atBarDoor,barEntrance} from '../barEntrance.js'
 import {buildSync} from 'esbuild'
 import {fileURLToPath} from 'node:url'
-import {barPlot,barPoint,barLocal,barFloor,insideBar,barLockedNotice,boardX,barTables,barRight} from '../shared/barNuevo.js'
+import {barPlot,barPoint,barLocal,barFloor,insideBar,barLockedNotice,boardX,barTables,barRight,
+ barFrontPanels,barWindows,barDoorOffset} from '../shared/barNuevo.js'
 import {canSit} from '../shared/barMenu.js'
 import {boardSeats,boardStandPoint,canSitBoard} from '../shared/boardTable.js'
 import {safeZone,shopAt,counterAt} from '../shared/shops.js'
@@ -32,6 +33,25 @@ test('Bar Nuevo · la puerta coincide con la fachada y la cota del umbral',()=>{
  const from=barPoint(0,2)
  const hit=rayLimit(from.x,from.y+1.62,from.z,-Math.sin(from.yaw),0,-Math.cos(from.yaw),8)
  assert.ok(Math.abs(hit-2)<.01)
+})
+
+test('Bar Nuevo · las tres ventanas dejan ver la calle y siguen parando jugadores y disparos',()=>{
+ assert.equal(barWindows.length,3)
+ for(const panels of [barFrontPanels(-barDoorOffset,barRight+.2,-4.243,4.327),barFrontPanels(-3.65,barRight+.01,-.001,2.961)]){
+  const walls=[...panels]
+  const covered=(x,y)=>walls.some(([a,b,c,d])=>x>a&&x<b&&y>c&&y<d)
+  assert.ok(!covered(0,1.62)&&covered(0,2.55))
+  for(const x of barWindows){
+   for(const dx of [-.65,.65])for(const y of [1.12,1.62,2.2])assert.equal(covered(x+dx,y),false)
+   assert.ok(covered(x,.9)&&covered(x,2.4)&&covered(x-.86,1.6)&&covered(x+.86,1.6))
+  }
+ }
+ for(const x of barWindows){
+  const from=barPoint(x,2),target=barPoint(x,-.25)
+  const hit=rayLimit(from.x,from.y+1.62,from.z,-Math.sin(from.yaw),0,-Math.cos(from.yaw),8)
+  assert.ok(Math.abs(hit-2)<.01)
+  for(const solo of [true,false])assert.equal(canMove({...from,barAccess:true},target.x,target.z,solo),false)
+ }
 })
 
 test('Bar Nuevo · las tiras se apartan sin pedir el interior hasta que se abre la vidriera',()=>{

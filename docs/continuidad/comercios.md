@@ -60,7 +60,7 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 **Qué sabe.** En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) pregunta cuánto pide el [Inversor](personajes.md#el-inversor-misterioso) por una reserva. En Individual contrasta un rumor. «En la plaza dicen que por cien te lo guarda. ¿Cuánto has oído tú?». En Todos contra todos sabe que el jugador estuvo en la obra y puede insistir en que le cuente la oferta. Se queda sin saber si pagó.
 
-En ambos modos consigue que el jugador admita que conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Oye mal la historia de [la feria](feria.md#qué-se-cuenta-por-el-pueblo) y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los catorce clientes habituales siguen sin nombre.
+En ambos modos consigue que el jugador admita que conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Por las [tres ventanas de la fachada](../../shared/barNuevo.js) se ve la calle entre las rejas. Los visillos quedan recogidos a los lados. Oye mal la historia de [la feria](feria.md#qué-se-cuenta-por-el-pueblo) y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los catorce clientes habituales siguen sin nombre.
 
 **La arroba.** El Tabernero se la fía a [Echato](personajes.md#echato). En [la caja](../../wineProps.js) se lee «Vino Tio Boquije» y debajo «Finca Fuente Miranda». El jugador no adelanta dinero. Sigue pendiente cuándo pagará Echato.
 
