@@ -93,6 +93,8 @@ function stripCurtain(parent,kit){
  return curtain
 }
 
+export const atBarDoor=local=>local&&Math.abs(local.x)<1.55&&Math.abs(local.z)<3.15
+
 export function barEntrance(scene,door,kit){
  const portal=new T.Group()
  portal.name='Bar Nuevo · cortina y puerta acristalada'
@@ -114,7 +116,7 @@ export function barEntrance(scene,door,kit){
  let progress=0
  return (local,allowed,dt)=>{
   if(!local&&!progress)return false
-  const front=local&&Math.abs(local.x)<1.55&&Math.abs(local.z)<3.15
+  const front=atBarDoor(local)
   const open=front&&allowed
   // Desde cerca se entreabren las tiras aunque la cerradura siga echada.
   const part=front&&Math.abs(local.x)<1.08&&Math.abs(local.z)<2.16
@@ -128,7 +130,8 @@ export function barEntrance(scene,door,kit){
   curtain.morphTargetInfluences[0]=smoothstep(progress,0,.83)
   const inside=local&&local.z<0
   curtain.renderOrder=inside?-1:3
-  glass.opacity=inside ? .46 : 1-.27*smoothstep(progress,0,.18)
-  return progress>0
+  glass.opacity=inside ? .46 : 1-.27*gap
+  // Apartar las tiras de una puerta cerrada no requiere dibujar el salón.
+  return gap>0
  }
 }

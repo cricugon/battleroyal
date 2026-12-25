@@ -194,7 +194,7 @@ function shadow(){
  return new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false})
 }
 
-export function createBarPeople(group){
+export function* createBarPeople(group){
  const actors=[],contact=shadow(),floor=new T.PlaneGeometry(1,1),extras=[]
  function add(name,x,z,yaw,body,skin,hair,hairColor,outfit,glasses,width,size,animate,seated=false,role){
   const a=role?makeFiestaActor(role):makeAvatar({body,skin,hair,hairColor,outfit,glasses})
@@ -231,6 +231,7 @@ export function createBarPeople(group){
  })
  keeper.geometry=keeper.geometry.clone()
  extras.push(keeper.geometry,dressBartender(keeper))
+ yield
 
  function atBar(index,z,{body,skin,hair,hairColor,outfit,width,size,role}){
   const side=index?1:-1
@@ -262,6 +263,7 @@ export function createBarPeople(group){
  }
  atBar(0,barDrinkers[0],{body:0,skin:3,hair:2,hairColor:1,outfit:8,width:1.04,size:1.014})
  atBar(1,barDrinkers[1],{body:1,skin:1,hair:9,hairColor:2,outfit:9,width:.96,size:.985})
+ yield
 
  function sitting(b,s,body){
   for(const side of ['L_','R_']){
@@ -312,10 +314,13 @@ export function createBarPeople(group){
  }
  seat(barTables[1],-1,1,2,7,1,0,.98,0)
  seat(barTables[1],1,0,1,2,5,3,1,0)
+ yield
  seat(barTables[2],-1,0,2,1,0,0,1.015,2.4)
  seat(barTables[2],1,1,1,10,3,0,.97,2.4)
+ yield
 
  const {fans,tiles}=backgroundGames(group,extras)
+ yield
  function player(cards,i,body,skin,hair,hairColor,outfit,glasses,size){
   const table=barTables[cards?1:2],yaw=i*PI/2,y=.54-.895*size
   const side=cards?1:-1,prop=cards?fans[i]:tiles[i]
@@ -361,12 +366,16 @@ export function createBarPeople(group){
  }
  player(true,0,0,2,2,5,8,3,1)
  player(true,1,1,1,9,2,7,0,.976)
+ yield
  player(true,2,0,3,1,0,0,4,.97)
  player(true,3,0,2,4,1,6,0,1.015)
+ yield
  player(false,0,0,2,0,5,9,3,1.02)
  player(false,1,0,1,3,2,0,0,1.01)
+ yield
  player(false,2,1,3,7,0,8,0,.986)
  player(false,3,0,1,2,5,7,0,.976)
+ yield
 
  let patrol=false,panorama
  function update(t,guards=false,age){

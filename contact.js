@@ -84,9 +84,10 @@ export function contactPass(renderer,camera,antialias){
  const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
  pass.add(quad)
  let enabled=false
- return (scene,level)=>{
+ return (scene,level,prepare)=>{
   if(!level){
    if(enabled){buffer.dispose();ao.dispose();enabled=false}
+   prepare?.()
    renderer.clear();renderer.render(scene,camera)
    return
   }
@@ -100,6 +101,7 @@ export function contactPass(renderer,camera,antialias){
   uniforms.pixel.value.set(1/ao.width,1/ao.height)
   uniforms.samplesAO.value=level===1?10:20
   renderer.setRenderTarget(buffer)
+  prepare?.()
   renderer.clear();renderer.render(scene,camera)
   renderer.setRenderTarget(ao)
   quad.material=compute;renderer.render(pass,eye)

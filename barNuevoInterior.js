@@ -6,42 +6,116 @@ import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables,barRight,boa
 import {buildBarCounter} from './barNuevoCounter.js'
 import {createBarPeople} from './barNuevoPeople.js'
 import {dressBarRoom} from './barNuevoDecor.js'
-import {barEntrance} from './barEntrance.js'
+import {barEntrance,atBarDoor} from './barEntrance.js'
 import {createServings} from './barServings.js'
 import {createBarBoard} from './barBoard.js'
 
 const {PI,sin,cos}=Math
 
-export function barInterior(scene){
+// Las cuatro luces del salón también cambian el programa de los objetos de la
+// calle. Pedir esas variantes antes de abrir, con el mismo destino de dibujo
+// (pantalla o búfer de oclusión) que usará la partida. No mover mallas de sitio.
+const batches=5
+function warmStreet(scene,room,renderer,camera,part){
+ const objects=new T.Group(),seen=new Set()
+ objects.children.push(room)
+ scene.traverseVisible(o=>{
+  if(!o.isMesh||o.material.id%batches!==part||seen.has(o.material))return
+  const m=o.material
+  if(!m.isMeshLambertMaterial&&!m.isMeshPhongMaterial&&!m.isMeshStandardMaterial&&!m.lights)return
+  seen.add(o.material)
+  objects.children.push(o)
+ })
+ renderer.compile(objects,camera,scene)
+}
+
+function loadingSign(){
+ const sign=document.createElement('div')
+ sign.id='barLoading'
+ sign.setAttribute('role','status')
+ sign.innerHTML=`<svg aria-hidden="true" viewBox="0 0 42 42">
+  <path d="M5 18h25v6a11 11 0 0 1-11 11h-3A11 11 0 0 1 5 24zM30 20h3a5 5 0 0 1 0 10h-5M3 38h32"/>
+  <path d="M11 13c4-5-4-5 0-10m7 10c4-5-4-5 0-10m7 10c4-5-4-5 0-10"/></svg>
+  <div><strong>Bar Nuevo</strong><span>Preparando el salón…</span></div>`
+ document.getElementById('hud').append(sign)
+ return sign
+}
+
+export function barInterior(scene,renderer,camera){
  const door=barPoint(0,0),entrance=barEntrance(scene,door,interiorKit)
- let room,tick,serve,board,time=0
- return function update(view,dt,p){
-  const near=Math.abs(view.x-door.x)<10&&Math.abs(view.z-door.z)<9&&Math.abs(view.y-door.y)<3
-  const local=near&&barLocal(view)
-  const open=entrance(local,near&&barUnlocked(p)&&!p.vehicle,dt)
-  if(!open&&!insideBar(view)){
-   if(room)room.visible=false
-   return
+ let room,tick,serve,board,time=0,steps,sign,seen=false,compiling=false,part=0
+ function* build(){
+  const kit=interiorKit(room)
+  yield* shell(kit)
+  yield* dressBarRoom(kit,tables)
+  kit.finish()
+  yield
+  buildBarCounter(room)
+  yield
+  tick=yield* createBarPeople(room)
+  serve=createServings(room,interiorKit)
+  board=createBarBoard(room)
+ }
+ function compileRoom(){
+  compiling=true
+  // Si el controlador no admite compilación paralela, el dibujo normal
+  // sigue funcionando y el aviso cubre la primera subida de texturas.
+  renderer.compileAsync(room,camera,scene).catch(error=>console.warn('Bar Nuevo',error)).finally(()=>{compiling=false})
+ }
+ function begin(){
+  room=new T.Group()
+  room.name='Bar Nuevo · salón principal'
+  room.position.set(door.x,door.y,door.z)
+  room.rotation.y=door.yaw
+  for(const [x,z,power,color] of [[-.94,-3.42,5.7,0xffe6c6],[1.77,-4.9,4.2,0xffe5bf],[5.98,-6.96,2.1,0xffbf7c],[boardX,-3.01,5.2,0xffecd4]]){
+   const bulb=new T.PointLight(color,power,5.2,2)
+   bulb.position.set(x,2.68,z)
+   room.add(bulb)
   }
-  if(!room){
-   room=new T.Group()
-   room.name='Bar Nuevo · salón principal'
-   room.position.set(door.x,door.y,door.z)
-   room.rotation.y=door.yaw
-   const kit=interiorKit(room)
-   shell(kit)
-   dressBarRoom(kit,tables)
-   kit.finish()
-   buildBarCounter(room)
-   tick=createBarPeople(room)
-   serve=createServings(room,interiorKit)
-   board=createBarBoard(room)
-   for(const [x,z,power,color] of [[-.94,-3.42,5.7,0xffe6c6],[1.77,-4.9,4.2,0xffe5bf],[5.98,-6.96,2.1,0xffbf7c],[boardX,-3.01,5.2,0xffecd4]]){
-    const bulb=new T.PointLight(color,power,5.2,2)
-    bulb.position.set(x,2.68,z)
-    room.add(bulb)
+  steps=build()
+ }
+ return function update(view,dt,p){
+  const near=Math.abs(view.x-door.x)<19&&Math.abs(view.z-door.z)<19&&Math.abs(view.y-door.y)<3
+  const local=near&&barLocal(view)
+  const inside=near&&insideBar(view)
+  const allowed=near&&barUnlocked(p)&&!p.vehicle&&!p.dead&&p.deck==null
+  // Evitar preparar el salón al pasar de largo por la nacional.
+  const approach=allowed&&local.z>=0&&local.z<14&&Math.abs(local.x)<7&&
+   (atBarDoor(local)||cos(p.yaw-door.yaw-Math.atan2(local.x,local.z))>.72)
+  const front=approach&&atBarDoor(local)
+  // Dejar que el navegador pinte el aviso antes de la primera carga gráfica.
+  const waiting=!seen&&front
+  const first=waiting&&(!sign||sign.hidden)
+  if(first){sign??=loadingSign();sign.hidden=false}
+  else if(!waiting&&sign&&!sign.hidden)sign.hidden=true
+  let prepare
+  if(!seen&&!first&&(inside||approach)){
+   if(!room)begin()
+   // Preparar los programas y los muebles por partes. Si el jugador llega
+   // al umbral, acabar el salón antes de apartar la puerta.
+   const urgent=inside||front&&local.z<1.1
+   if(steps&&!urgent&&part<batches)prepare=()=>warmStreet(scene,room,renderer,camera,part++)
+   else if(steps){
+    const limit=performance.now()+(front?12:4)
+    do{
+     if(steps.next().done){
+      steps=null
+      tick(time,p?.barGuards)
+      board.update(p?.board,0)
+      if(!urgent)prepare=compileRoom
+      break
+     }
+    }while(urgent||performance.now()<limit)
    }
+  }
+  const open=entrance(local,allowed&&!first&&!!room&&!steps&&!prepare&&(!compiling||local.z<1.1),dt)
+  if(!open&&!inside){
+   if(seen)room.visible=false
+   return prepare
+  }
+  if(!seen){
    scene.add(room)
+   seen=true
   }
   room.visible=true
   serve(p?.barOrders)
@@ -98,7 +172,7 @@ function interiorKit(group){
   }
   batches.clear()
  }
- return {frame,print,rand,glass,finish}
+ return {frame,print,rand,glass,finish,grain:mottled}
 }
 
 function halo(g,x,y,r,color){
@@ -107,17 +181,27 @@ function halo(g,x,y,r,color){
  g.fillStyle=grad;g.fillRect(x-r,y-r,2*r,2*r)
 }
 
-function mottled(g,w,h,rand,amount){
- const pixels=g.getImageData(0,0,w,h),data=pixels.data
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const i=(y*w+x)*4
-  const n=(rand()+rand()-1)*amount+2.6*sin(.061*x+.098*y)*cos(.023*y-.046*x)+2*sin(.19*y+.07*x)
-  for(let j=0;j<3;j++)data[i+j]+=n
- }
- g.putImageData(pixels,0,0)
+// Una muestra repetida evita leer y modificar ocho millones de píxeles
+// del lienzo de suelo, paredes, techo y tapetes al entrar por primera vez.
+let flecks
+function mottled(g,w,h,amount){
+ if(!flecks)flecks=canvas(192,192,(ctx,width,height)=>{
+  const rand=prng(3865),img=ctx.createImageData(width,height),d=img.data
+  for(let i=0;i<d.length;i+=4){
+   const t=rand()-rand()
+   d[i]=d[i+1]=d[i+2]=t>0?255:0
+   d[i+3]=Math.abs(t)*255
+  }
+  ctx.putImageData(img,0,0)
+ })
+ g.save()
+ g.fillStyle=g.createPattern(flecks,'repeat')
+ g.globalAlpha=amount/128
+ g.fillRect(0,0,w,h)
+ g.restore()
 }
 
-function shell({frame,print,rand}){
+function* shell({frame,print,rand}){
  const {panel,box,cyl}=frame()
  const width=barRight+3.64,middle=(barRight-3.64)*.5
  const tile=print(2000,1440,(g,w,h)=>{
@@ -128,13 +212,16 @@ function shell({frame,print,rand}){
    g.fillStyle=(i+j)%2?'#b87e66':'#e5cdac'
    g.fillRect(x+1,y+1,size-1,size-1)
    g.fillStyle='#fff9dc6e';g.fillRect(x+1,y+1,size-2,1.3);g.fillRect(x+1,y+1,1.1,size-2)
-   for(let k=0;k<335;k++){
-    g.fillStyle=k%2?'#ffffed41':'#6f3b2b24'
-    const a=rand()**3*3
-    g.fillRect(x+rand()*size,y+rand()*size,a,1+rand()*a)
-   }
   }
-  mottled(g,w,h,rand,38)
+  const specks=canvas(320,320,(ctx,x,y)=>{
+   for(let k=0;k<335*16;k++){
+    ctx.fillStyle=k%2?'#ffffed41':'#6f3b2b24'
+    const a=rand()**3*3
+    ctx.fillRect(rand()*x,rand()*y,a,1+rand()*a)
+   }
+  })
+  g.fillStyle=g.createPattern(specks,'repeat');g.fillRect(0,0,w,h)
+  mottled(g,w,h,38)
   g.fillStyle='#50251c34';g.fillRect(0,0,w,h)
   for(const x of [254,1150,1720])halo(g,x,h+22,462,'#fff7dd96')
   const border=g.createRadialGradient(w/2,h/2,120,w/2,h/2,1190)
@@ -162,6 +249,7 @@ function shell({frame,print,rand}){
  })
  panel(middle,0,-3.825,width+.02,7.37,tile,-PI/2)
 
+ yield
  const lights=[-2.32,.14,2.48,5.13]
  const ceiling=print(1360,960,(g,w,h)=>{
   g.fillStyle='#a89d8e';g.fillRect(0,0,w,h)
@@ -169,7 +257,7 @@ function shell({frame,print,rand}){
    g.fillStyle=['#e1dbd1','#e6ded2','#e4dfd8'][Math.floor(rand()*3)]
    g.fillRect(i*w/17,j*h/12,w/17-1.5,h/12-1.4)
   }
-  mottled(g,w,h,rand,9)
+  mottled(g,w,h,9)
   g.strokeStyle='#48301a30';g.lineWidth=44;g.strokeRect(0,0,w,h)
   for(const x of lights)for(const v of [.18,.49,.82])halo(g,(x+3.64)*w/width,v*h,147,'#fffce7c9')
  })
@@ -189,6 +277,7 @@ function shell({frame,print,rand}){
  const left=frame(-3.64,-3.825,PI/2),right=frame(barRight,-3.825,-PI/2)
  const back=frame(0,-7.50),front=frame(0,-.15,PI)
  for(const f of [left,right,back,front]){
+  yield
   const brick=f===left
   const paint=print(1536,640,(g,w,h)=>{
    g.fillStyle=brick?'#dac9ad':'#e0c29a';g.fillRect(0,0,w,h)
@@ -224,7 +313,7 @@ function shell({frame,print,rand}){
      g.restore()
     }
    }
-   mottled(g,w,h,rand,19)
+   mottled(g,w,h,19)
    for(const x of [0,w]){
     const fade=g.createLinearGradient(x,0,x===0?122:w-122,0)
     fade.addColorStop(0,'#27140b73');fade.addColorStop(1,'#44271400')

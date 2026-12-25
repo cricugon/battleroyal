@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Group,MeshBasicMaterial} from 'three'
+import {atBarDoor,barEntrance} from '../barEntrance.js'
 import {buildSync} from 'esbuild'
 import {fileURLToPath} from 'node:url'
 import {barPlot,barPoint,barLocal,barFloor,insideBar,barLockedNotice,boardX,barTables,barRight} from '../shared/barNuevo.js'
@@ -30,6 +32,22 @@ test('Bar Nuevo · la puerta coincide con la fachada y la cota del umbral',()=>{
  const from=barPoint(0,2)
  const hit=rayLimit(from.x,from.y+1.62,from.z,-Math.sin(from.yaw),0,-Math.cos(from.yaw),8)
  assert.ok(Math.abs(hit-2)<.01)
+})
+
+test('Bar Nuevo · las tiras se apartan sin pedir el interior hasta que se abre la vidriera',()=>{
+ const scene=new Group(),curtain=new MeshBasicMaterial()
+ const portal=barEntrance(scene,barPoint(0,0),()=>({
+  frame:()=>({box(){},rod(){},panel(){}}),print:()=>curtain,finish(){},rand:()=>.5
+ }))
+ const door={x:0,z:1.55}
+ assert.ok(atBarDoor(door))
+ assert.ok(!atBarDoor({x:0,z:3.2})&&!atBarDoor({x:2,z:1.55}))
+ for(let i=0;i<60;i++)assert.equal(portal(door,false,1/30),false)
+ const strips=scene.children[0].children.find(mesh=>mesh.morphTargetInfluences)
+ assert.ok(strips.morphTargetInfluences[0]>0)
+ assert.equal(portal(door,true,.1),true)
+ assert.equal(portal(null,false,1),false)
+ assert.equal(portal({x:0,z:.6},true,.01),true)
 })
 
 test('Bar Nuevo · el cierre y el aviso se aplican en Individual, Todos contra todos y Duelo',()=>{

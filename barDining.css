@@ -1,3 +1,20 @@
+#barLoading:not([hidden]){
+ position:absolute;z-index:7;top:21%;left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:12px;padding:12px 21px 14px 16px;
+ background:linear-gradient(115deg,#183e34fa,#0e2522f5);border:1px solid #e8bc725e;
+ border-radius:12px;color:#fff4db;box-shadow:0 6px 24px #0005;
+ text-shadow:none;white-space:nowrap;overflow:hidden;pointer-events:none
+}
+#barLoading svg{width:37px;height:37px;color:#ffda8c;stroke-width:2.2}
+#barLoading strong{display:block;color:#ffda8c;font:23px/1.05 Cond,sans-serif}
+#barLoading span{font:15px/1.35 Barlow,sans-serif}
+#barLoading::after{
+ content:"";position:absolute;bottom:0;left:0;width:58%;height:3px;
+ background:linear-gradient(90deg,transparent,#ffda8c,transparent);
+ animation:barSweep 1.15s linear infinite;will-change:transform
+}
+@keyframes barSweep{from{transform:translateX(-100%)}to{transform:translateX(174%)}}
+@media (prefers-reduced-motion:reduce){#barLoading::after{animation:none;left:21%}}
 #hud:has(#barTable:not([hidden])) #storeHint,
 body:has(#barTable:not([hidden]) #barStand:not([hidden])) :is(#pad,#stance,#gun){display:none!important}
 #barTable:not([hidden]){

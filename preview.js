@@ -52,7 +52,7 @@ export function start(createTraffic,solo=false){
  scene.add(ambient,light,light.target)
  if(detailed)townFinishes()
  const floor=terrain(scene,detailed);buildings(scene);scenery(scene);
- const updateBar=barInterior(scene)
+ const updateBar=barInterior(scene,renderer,camera)
  let spawn={x:-41.39,z:-875.52,yaw:-.056,pitch:.077}
  let player={...spawn,weapon:solo?'pistol':null}
  const traffic=createTraffic?.({scene,roads,ground,blocked,spawn})
@@ -154,7 +154,7 @@ export function start(createTraffic,solo=false){
   pitch+=offset.pitch
  }
  camera.rotation.set(pitch,yaw,roll,'YXZ');camera.position.set(x,y,z);
- updateBar(camera.position,dt,player)
+ const prepareBar=updateBar(camera.position,dt,player)
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
  environment?.(climate,direct)
@@ -206,10 +206,10 @@ export function start(createTraffic,solo=false){
   scene.traverseVisible(obj=>{
    if(obj.isMesh&&obj.frustumCulled){obj.frustumCulled=false;warm.push(obj)}
   })
-  try{composite(scene,graphics.contact)}
+  try{composite(scene,graphics.contact,prepareBar)}
   finally{for(const mesh of warm)mesh.frustumCulled=true}
   loading=false
- }else composite(scene,graphics.contact)
+ }else composite(scene,graphics.contact,prepareBar)
  if(!holstered||vaultPose||view.smoke){
  if(!holstered)weapon.setWeapon(view.weapon||'fists',view.weaponSkin)
  weapon.update(dt,camera.aspect,phase,walk,kick,reload,aim,sprint,vaultPose,camera,holstered,view.melee,view.smoke)

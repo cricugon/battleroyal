@@ -3,18 +3,23 @@ import {boardX,barRight} from './shared/barNuevo.js'
 const {PI,sin,cos}=Math
 const black=0x211c1d,brass=0xc79552,white=0xf5ebd6,wood=0x5c3320,steel=0xa7aeb3
 
-export function dressBarRoom(kit,tables){
+export function* dressBarRoom(kit,tables){
  const {frame}=kit
  dining(kit,tables)
+ yield
  games(kit,tables)
+ yield
  backWall(kit,frame(0,-7.5))
+ yield
  entrance(kit,frame(0,-.15,PI))
+ yield
  rightWall(kit,frame(barRight,-3.825,-PI/2))
+ yield
  darts(kit,frame(barRight-.485,-6.99,-PI/4))
  television(kit,frame(barRight-.56,-.78,-PI*.73))
 }
 
-function dining({frame,print,rand,glass},tables){
+function dining({frame,print,rand,glass,grain:kitGrain},tables){
  const {box,cyl,ball,panel}=frame()
  const top=print(512,512,(g,w,h)=>{
   g.fillStyle='#422d28';g.fillRect(0,0,w,h)
@@ -48,12 +53,7 @@ function dining({frame,print,rand,glass},tables){
   const fiber=g.createRadialGradient(370,320,31,384,384,540)
   fiber.addColorStop(0,'#1b7147');fiber.addColorStop(.83,'#12623e');fiber.addColorStop(1,'#0d4c30')
   g.fillStyle=fiber;g.fillRect(0,0,w,h)
-  const pixels=g.getImageData(0,0,w,h)
-  for(let i=0;i<pixels.data.length;i+=4){
-   const grain=19*(rand()-rand())
-   for(let c=0;c<3;c++)pixels.data[i+c]+=grain
-  }
-  g.putImageData(pixels,0,0)
+  kitGrain(g,w,h,19)
   g.lineWidth=2;g.strokeStyle='#cfc084'
   g.strokeRect(11,11,746,746)
   g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(6,6,756,756);g.setLineDash([])
