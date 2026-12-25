@@ -16,6 +16,24 @@ new Function('module','require',bundle.outputFiles[0].text)(counterModule,create
 const {StoreCounter}=counterModule.exports
 const counters={super:storePoint(0,-3),estanco:estancoPoint(0,-1.7)}
 
+test('Los dos guardias se alternan en la barra después del barrido en ambos modos',()=>{
+ for(const individual of [false,true]){
+  const m={phase:'panorama',individual}
+  const intro=lineAt(m,0)
+  assert.ok(!intro.speaker&&!intro.text&&intro.end>=3)
+  let t=intro.end
+  for(const [role,speaker] of [['guard','Guardia moreno'],['red','Guardia pelirrojo'],['guard','Guardia moreno']]){
+   const line=lineAt(m,t)
+   assert.equal(line.role,role)
+   assert.equal(line.speaker,speaker)
+   assert.ok(line.text.trim())
+   assert.equal(lineAt(m,t+line.text.length/10+1.99),line)
+   t=line.end
+  }
+  assert.equal(t*1000,duration('panorama'))
+ }
+})
+
 test('El tabernero distingue las dos evasivas del piso y deja leer todas las frases completas',()=>{
  for(const individual of [false,true]){
   for(const phase of ['housing','housingWrong','mini','miniWrong','fair','fairWrong','serve']){

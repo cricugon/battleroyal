@@ -29,7 +29,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
-| [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | El Tendero bromea con cambiarles el papel a los del control de la N-322. |
+| [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | Es una ocurrencia del Tendero. En el bar el moreno dice que se vuelve andando. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
 
@@ -71,7 +71,7 @@ Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine
 
 La primera mesa de la derecha tiene un servilletero del Bar Nuevo, salero y pimentero. Se puede ocupar cualquiera de los dos laterales o la cabecera junto a la entrada. En Todos contra todos se puede compartir con otros dos jugadores. Cada uno ve lo que han pedido los demás y solo puede tomar lo suyo. Si se levanta con algo servido, lo recupera al volver a sentarse durante la partida.
 
-Ya se puede pedir después del barrido de entrada, incluso antes de hablar con el Tabernero. La copa de la carta se llama **Vino de la tierra** y la paga quien la pide. La arroba se consigue hablando en la barra y va a cuenta de Echato. Sentarse a tomar algo deja pendiente la conversación y la entrega.
+Ya se puede pedir al terminar la escena de entrada con los guardias, incluso antes de hablar con el Tabernero. La copa de la carta se llama **Vino de la tierra** y la paga quien la pide. La arroba se consigue hablando en la barra y va a cuenta de Echato. Sentarse a tomar algo deja pendiente la conversación y la entrega.
 
 Las raciones salen en loza con doble hilo azul, servilleta y tenedor. La cerveza y el vino llevan posavasos de la casa. El café viene con azúcar y cucharilla. Las tapas y el café recuperan vida. La cerveza y el vino dan blindaje a costa de unos puntos de vida. Cada pedido cuesta entre una y tres monedas del saldo de la cuenta, también en Individual con conexión. El cobro se confirma al pedir y el efecto llega al comer o beber.
 

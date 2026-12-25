@@ -15,10 +15,10 @@ export function atBartender(p){
 const me='Tú',e='Echato',a=bartenderName,s='Tendero',t='Estanquero'
 function scene(...rows){
  let end=0
- return rows.map(([speaker,text])=>{
+ return rows.map(([speaker,text,role,pause=2.5])=>{
   const start=end
-  end+=text.length/10+2.5
-  return {speaker,text,start,end}
+  end+=text.length/10+pause
+  return {speaker,text,start,end,...(role&&{role})}
  })
 }
 export const dialogue={
@@ -49,9 +49,10 @@ export const dialogue={
   [s,'Llévale una de agua. Y que se lave, ya que la tiene abierta.']
  ),
  panorama:scene(
-  ['',''],
-  ['Guardia civil','¡Anda, si es el de la pickup!'],
-  ['Guardia pelirrojo','¿Hoy cuántos trae en la caja?']
+  ['','',null,4],
+  ['Guardia moreno','¡Anda, si es el de la pickup!','guard'],
+  ['Guardia pelirrojo','¿Hoy cuántos trae en la caja?','red'],
+  ['Guardia moreno','¡A mí no me mire, que yo me vuelvo andando!','guard']
  ),
  housing:scene(
   [me,'Buenas, ¿me puedes poner una arroba de vino?'],

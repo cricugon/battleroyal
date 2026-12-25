@@ -14,7 +14,8 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | Echato y los vecinos sin nombre | [Echato en la calle y en casa](personajes.md#echato), [la arroba de vino en cada modo](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |
 | El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
 | El Tabernero y la clientela del Bar Nuevo | [El vino de Echato](comercios.md#tabernero-del-bar-nuevo), [la mesa de las tres sillas](comercios.md#la-mesa-de-las-tres-sillas) y [los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) |
-| Fabio, el teniente de alcalde, Rafa, Santi, Curro y los dos guardias civiles | [La feria, la patrulla y las conversaciones de carretera](feria.md) |
+| Fabio, el teniente de alcalde, Rafa, Santi y Curro | [La feria y las conversaciones de carretera](feria.md) |
+| Guardia moreno y Guardia pelirrojo | [El control de la N-322](feria.md#reparto-y-voz) y [la broma sobre la pickup en el Bar Nuevo](feria.md#los-guardias-en-el-bar-nuevo) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 
 ## Encargos

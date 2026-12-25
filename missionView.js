@@ -258,7 +258,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    const age=Math.max(0,(now-m.since)/1000)
    if(fetching){
     const {view,line,where}=wine.shot(m,age)
-     if(m.phase==='panorama')p.barPanorama=age
+     if(m.phase==='panorama'&&line)p.barPanorama={age,line}
     write(find('.jobFilm em'),where)
     write(find('.jobFilm strong'),wine.title)
     write(skipButton.firstElementChild,label('skip')||'Espacio')

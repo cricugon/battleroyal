@@ -3,7 +3,7 @@ import {makeEchato} from './online/avatarModel.js'
 import {shot,narrow,stand,talk,face,pulse,reach,setAt} from './fiestaMotion.js'
 import {storePoint} from './shared/superM.js'
 import {estancoPoint} from './shared/estanco.js'
-import {barPoint,bartenderName} from './shared/barNuevo.js'
+import {barPoint,barPatrol,bartenderName} from './shared/barNuevo.js'
 import {START,dialogue,duration} from './shared/wine.js'
 import {makeWineCrate,makeWineDoor} from './wineProps.js'
 
@@ -104,11 +104,21 @@ function bartender(b,scale,phase,t,{speaking,index,age},crate,counter){
  grip(b,scale,x,y,z,pulse(serving,-1.23,.03,2.86,3.81))
 }
 
-function panorama(t){
- const phase=step(t,0,duration('panorama')/1000)
- const left=step(t,.4,3.9),back=step(t,3.9,7.7)
- return shot(bar,.21*sin(phase*PI)+.3*back,1.69-.13*left+.08*back,-.8-2.52*left-1.91*back,
-  1.18-3.26*left+1.56*back,1.29+.12*left+.16*back,-5.39+1.84*left-2.65*back)
+function panorama(t,line){
+ // El barrido termina antes del primer subtítulo. Después, cada plano
+ // sigue el turno de palabra aunque cambie la duración de las frases.
+ if(!line?.role){
+  const sweep=step(t,0,dialogue.panorama[0].end)
+  return shot(bar,.21*sin(sweep*PI),1.69-.13*sweep,-.8-2.52*sweep,
+   1.18-3.26*sweep,1.29+.12*sweep,-5.39+1.84*sweep)
+ }
+ const tall=line.role==='red',last=line===dialogue.panorama.at(-1)
+ const z=barPatrol[tall?1:0],head=tall?1.79:1.55
+ const turn=step(t,line.start,line.end),portrait=narrow()
+ const side=(tall?.58:last?.87:.51)+.09*turn
+ const distance=(last?.92:.79)-.11*turn+.21*portrait
+ return shot(bar,-.52+side,head+.03-.07*turn,z+distance,
+  -.52,head-.14,z-(last?.25:.045)*(1-portrait))
 }
 
 function atDoor(person,door,crate,phase,t,{index,speaking,age,turn}){
@@ -177,7 +187,8 @@ export function createWineScene(scene){
   const street=phase==='intro'||phase==='outro'
   const who=street||phase==='panorama'?null:sellers[phase]||sellers.bar
   hide(who===sellers.bar)
-  if(phase==='panorama')return panorama(t)
+  // Mantener el último plano si aún no llegó el cambio de fase de la sala.
+  if(phase==='panorama')return panorama(t,line??dialogue.panorama.at(-1))
   const action=beat(phase,t,line)
   if(street){
    if(!room){

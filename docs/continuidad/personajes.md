@@ -52,7 +52,7 @@ Fuentes en [la introducción de las cuadras](../../forageScene.js) y [la versió
 
 Empieza como si preguntase de buena fe. «¿Va bien la mini, artista?» Aún no le has contestado y ya te ha amenazado. En la vuelta cambia el teléfono por un grito y tres tiros. En cuanto dispara busca dónde esconderse. No se queda esperando un duelo ni puede ser atropellado.
 
-**Lo que sigue sin saberse** es cómo ha conseguido el número, quién le ha contado lo de la mini, si es suya y qué le habían prometido. Su enfado es evidente. La propiedad y el permiso siguen en el aire. El guardia del control de la N-322 es otro papel y en pantalla se llama **Guardia**.
+**Lo que sigue sin saberse** es cómo ha conseguido el número, quién le ha contado lo de la mini, si es suya y qué le habían prometido. Su enfado es evidente. La propiedad y el permiso siguen en el aire. El agente más bajo del control de la N-322 es otro personaje. Figura como **Guardia** en la carretera y como **Guardia moreno** [en el Bar Nuevo](feria.md#los-guardias-en-el-bar-nuevo).
 
 Fuentes en [la llamada y la réplica](../../forageCall.js), [el personaje](../../javier.js) y [los dos escondites](../../shared/forageAmbushSites.js).
 

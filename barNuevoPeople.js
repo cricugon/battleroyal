@@ -2,7 +2,6 @@ import * as T from 'three'
 import {makeAvatar} from './online/avatarModel.js'
 import {armIK} from './online/avatarArms.js'
 import {barDrinkers,barPatrol,barTables,bartenderName} from './shared/barNuevo.js'
-import {dialogue} from './shared/wine.js'
 import {makeFiestaActor} from './fiestaActors.js'
 import {stand,face,lips,pulse,setAt} from './fiestaMotion.js'
 
@@ -237,23 +236,23 @@ export function createBarPeople(group){
   const yaw=role?(role==='red'?-.9:-1.04):-PI/2+.24*side
   const mesh=add(role||'En la barra',-.52,z,yaw,body,skin,hair,hairColor,outfit,0,width,size,(b,scale,t)=>{
    let k=pulse((t+index*5.3)%(10.7+index),.9,1.92,3.01,4.1)
-   let speaking=(1-k)*pulse(t%6,1,1.5,3,3.6),turn=0
+   let speaking=(1-k)*pulse(t%6,1,1.5,3,3.6),turn=0,gesture=0
    if(role&&panorama!=null){
-    // Mientras habla uno, el compañero da un trago sin taparse al hablar.
-    const [,short,tall]=dialogue.panorama
-    const line=role==='guard'?short:tall
-    const sip=(role==='guard'?tall:short).start
-    k=pulse(panorama,sip+1,sip+2.1,sip+3.1,sip+4.15)
-    speaking=pulse(panorama,line.start,line.start+.26,line.end-1.6,line.end-1.2)
-    turn=pulse(panorama,short.start-.3,short.start+.56,tall.end-1,tall.end)
+    // El guardia que habla mira al jugador y gesticula con la mano libre.
+    // Solo el compañero se lleva el vaso a la boca durante ese plano.
+    const {age,line}=panorama,local=age-line.start,active=role===line.role
+    k=line.role&&!active?pulse(local,.65,1.83,2.77,3.92):0
+    speaking=active?pulse(local,0,.26,line.text.length/10,line.text.length/10+.55):0
+    turn=active?pulse(age,line.start,line.start+.55,line.end-.6,line.end):0
+    gesture=speaking*(.48+.18*sin(4*local))
    }
    b.Spine.rotateX(.088*(1-k))
-   if(turn)b.Spine2.rotateY(.32*turn*(1-k))
+   if(turn)b.Spine2.rotateY(.48*turn)
    b.Head.rotateX(-.065*(1-k))
-   b.Head.rotateY((role?.58+.34*turn:.29*side)*(1-k))
+   b.Head.rotateY((role?.58+.48*turn:.29*side)*(1-k))
    face(b,t,speaking,.42*(1-k))
    space(b)
-   rest(b,scale,1,role?.11:.232,1.07,role?.59:.435+.053*side)
+   rest(b,scale,1,role?.11+.15*gesture:.232,1.07,role?.59-.22*gesture:.435+.053*side,gesture)
    drink(b,t,k)
   },false,role)
   mesh.geometry=mesh.geometry.clone()
