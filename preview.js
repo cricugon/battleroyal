@@ -154,7 +154,7 @@ export function start(createTraffic,solo=false){
   pitch+=offset.pitch
  }
  camera.rotation.set(pitch,yaw,roll,'YXZ');camera.position.set(x,y,z);
- updateBar(camera.position,dt)
+ updateBar(camera.position,dt,player)
  const climate=weather.read()
  const direct=atmosphere(climate,camera)
  environment?.(climate,direct)

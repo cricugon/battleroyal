@@ -3,11 +3,12 @@ import {getSkin} from '../shared/skins.js'
 import {OFFERS} from '../shared/store.js'
 import {xpForLevel,MAX_LEVEL} from '../shared/levels.js'
 import {killDeathRatio} from '../shared/duelAwards.js'
+import {TITLE as wineTitle} from '../shared/wineInfo.js'
 
 const by=id=>document.getElementById(id)
 const modes={public:'Todos contra todos',duel:'Duelo por equipos',solo:'Individual'}
 const short={public:'Todos',duel:'Duelo',solo:'Indiv.',queue:'En cola'}
-const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria'}
+const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -285,7 +286,9 @@ function missionList({player:p,missions}){
     const notes=[a.flat&&(escape(a.flat)+(a.paid?' · Pagado':' · Oferta rechazada')),a.coins&&money(a.coins),a.xp&&('+'+a.xp+' XP')].filter(Boolean)
     return `<tr><td>${stamp(a.at)}</td><td>${clock(a.elapsed)}</td>${mode==='public'?'<td>'+notes.join(' · ')+'</td>':''}</tr>`
    })
-   const label=`<b>${jobs[kind]}</b><span>${r.runs?count(r.runs,'vez','veces'):'Pendiente'}</span>`
+   const bar=r.barUnlockedAt!=null?`<small>Bar Nuevo abierto · ${stamp(r.barUnlockedAt)}</small>`:''
+   const state=r.runs?count(r.runs,'vez','veces'):r.eligible===false?'Bloqueada':'Pendiente'
+   const label=`<b>${jobs[kind]}${bar}</b><span>${state}</span>`
    if(!r.runs)return `<article class="line dormant">${label}</article>`
    return `<details><summary>${label}${icons('next')}</summary>
     <div class="record">Récord <b>${clock(r.best)}</b> · ${stamp(r.bestAt)}</div>

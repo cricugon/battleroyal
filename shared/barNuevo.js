@@ -23,9 +23,8 @@ export function insideBar(p){
  return within(x,z)
 }
 
-// Hasta que exista «No sirve cualquier vino», nadie tiene acceso. En el
-// futuro se consultará aquí el progreso confirmado por el servidor.
-function barUnlocked(){return false}
+// Solo la sala pública y su réplica local reciben este permiso de la cuenta.
+export const barUnlocked=p=>p?.barAccess===true&&!p.team&&!p.barTrapped
 export function barLockedNotice(p){
  if(!p||!near(p.x,p.z)||p.dead||p.bot||p.car||p.vehicle||p.deck!=null||barUnlocked(p))return ''
  if(p.y!=null&&(p.y<barFloor-.75||p.y>barFloor+1.6))return ''
@@ -45,7 +44,7 @@ export function barPassage(p,x,z,r){
  const u=(x-x0)*dx+(z-z0)*dz,v=(z-z0)*dx-(x-x0)*dz
  if(v<back+r||v>r||Math.abs(u)>side-r)return false
  if(!barUnlocked(p)){
-  // El cierre también separa la acera de la sala al simular desde dentro.
+  // Durante la primera visita se puede recorrer el salón pero no salir.
   if(v>front-r||!insideBar(p))return false
  }else if(v>front-r&&Math.abs(u)>doorHalf-r)return false
  for(const [a,b,c,d] of fixtures){

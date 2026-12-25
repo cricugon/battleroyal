@@ -61,7 +61,8 @@ export const lines={
   '¿Te pongo cuarto y mitad de mortadela? La de las olivas, como de chico.',
   '¿Te llevas una bombilla? A ver si se te enciende alguna vez.',
   '¿Quieres dos litros de aceite? A ese precio te los dejo hasta mañana.',
-  '¿Te pongo una botella de vino? Si es pa Antonio el del Bar Nuevo, déjame que elija yo.'
+  '¿Te pongo una botella de vino? Si es pa Antonio el del Bar Nuevo, déjame que elija yo.',
+  '¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.'
  ],
  bye:[
   '¡Hala, tira, que me gastas las baldosas!',

@@ -8,6 +8,7 @@ import { avatarLevel, levelForXp, xpForLevel } from '../shared/levels.js'
 import { validLoadout } from '../shared/skins.js'
 import { OFFERS } from '../shared/store.js'
 import { purchaseBox } from './rewards.js'
+import { progressFields, wineProgress } from './wineProgress.js'
 
 const accessoryIds = new Set(OFFERS.filter(offer => offer.upgrade).map(offer => offer.id))
 const derive = promisify(scrypt)
@@ -87,13 +88,14 @@ export async function setupAuth(app, db, playingSession = () => false) {
     // Entradas al menú o a la sala. Las verificaciones periódicas de la
     // sesión y las consultas de datos no cuentan como nuevas conexiones.
     const filter = { _id: session.userId }
-    const projection = collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1 }) }
+    const projection = collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
       : await users.findOne(filter, { projection })
     const user = profile(account)
     if (user && forMatch) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
+      Object.assign(user, wineProgress(account))
     }
     return user
   }

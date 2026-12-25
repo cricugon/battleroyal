@@ -2,9 +2,9 @@ import {ObjectId} from 'mongodb'
 import {levelForXp} from '../shared/levels.js'
 import {MEDAL_LABELS} from '../shared/duelAwards.js'
 import {missionBestAt} from './publicRewards.js'
+import {publicMissions as jobs,wineProgress} from './wineProgress.js'
 
 const modes=['public','duel','solo']
-const jobs=['mowing','forage','housing','fiesta']
 const medals=Object.keys(MEDAL_LABELS)
 const orderBy=['lastSeenAt','name','durationMs','matches','kills','level','missions']
 const names=new Intl.Collator('es',{sensitivity:'base',numeric:true})
@@ -14,7 +14,7 @@ const dayMs=86400000
 const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'})
 const userFields={name:1,createdAt:1,lastSeenAt:1,kills:1,deaths:1,coins:1,xp:1,
  'housingReservation.flat':1,'housingReservation.at':1}
-const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1}
+const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1,barUnlockedAt:1}
 for(const job of jobs){
  const path='missions.'+job+'.'
  userFields[path+'runs']=1
@@ -101,7 +101,8 @@ function publicMissions(user){
   const recent=(record?.receipts??[]).slice(-32).map(({at,reward:{elapsed,coins,xp,paid,flat}})=>({
    at,elapsed,coins,xp,...(kind==='housing'&&{paid,flat})
   })).sort((a,b)=>b.at-a.at)
-  return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt:missionBestAt(record),recent}]
+  return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt:missionBestAt(record),recent,
+   ...(kind==='wine'&&{eligible:wineProgress(user).wineEligible,barUnlockedAt:user.barUnlockedAt??null})}]
  }))
 }
 

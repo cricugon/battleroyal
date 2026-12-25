@@ -3,6 +3,8 @@ import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
 import {addSkin} from './rewards.js'
 import {FLATS,PRICE} from '../shared/housing.js'
 import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
+import {REWARD as wineReward} from '../shared/wineInfo.js'
+import {progressFields,wineProgress,wineRequirements} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const MISSION_XP=80
@@ -28,6 +30,7 @@ export {missionBestAt as mowingBestAt}
 export function setupPublicRewards(db){
  const users=db.collection('users')
  const projection={coins:1,'publicDaily.day':1}
+ const missionFields={...projection,...progressFields}
 
  // The eligibility check, receipt and balance change share one atomic write
  // with the same account used for purchases and duel rewards.
@@ -76,15 +79,31 @@ export function setupPublicRewards(db){
   })
  }
 
+ // Al acabar la segunda tienda se guarda el acceso antes de entrar al bar.
+ // Mantener la primera fecha aunque se repita la petición tras un corte.
+ async function unlockBar(id,now){
+  const _id=ObjectId.createFromHexString(id)
+  const updated=await users.findOneAndUpdate({_id,...wineRequirements,barUnlockedAt:null},
+   {$set:{barUnlockedAt:now}},{projection:missionFields,returnDocument:'after'})
+  const user=updated??await users.findOne({_id},{projection:missionFields})
+  if(!user)throw new Error('Cuenta de jugador no disponible.')
+  return {coins:user.coins??0,day:user.publicDaily?.day??0,
+   reward:user.barUnlockedAt!=null?{barAccess:true}:{error:'locked'}}
+ }
+
  // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
  // se escriben juntos para que una respuesta perdida no duplique la misión.
  async function missionReward(kind,coins,id,now,token,elapsed,decision){
   if(typeof token!=='string'||!token)throw new TypeError('Recibo de misión inválido.')
   const _id=ObjectId.createFromHexString(id)
   const path='missions.'+kind
-  const fields={...projection,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1})}
-  const result=(user,reward,amount)=>decision?{...reward,wallet:user.coins??0}:
-   {coins:user.coins??0,day:user.publicDaily?.day??0,amount,reward}
+  const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1})}
+  delete fields[path+'.runs'] // Esta misión se lee entera, incluidas las repeticiones.
+  const result=(user,reward,amount)=>{
+   const eligible=wineProgress(user).wineEligible&&{wineEligible:true}
+   return decision?{...reward,wallet:user.coins??0,...eligible}:
+    {coins:user.coins??0,day:user.publicDaily?.day??0,amount,reward,...eligible}
+  }
   for(let n=0;n<5;n++){
    const current=await users.findOne({_id},{projection:fields})
    if(!current)break
@@ -92,6 +111,12 @@ export function setupPublicRewards(db){
    const saved=receipts.find(r=>r.token===token)
    if(saved)return result(current,saved.reward,0)
    const filter={_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null}
+   if(kind==='wine'){
+    const {wineDone,wineEligible,barAccess}=wineProgress(current)
+    if(wineDone)return result(current,{error:'completed'},0)
+    if(!wineEligible||!barAccess)return result(current,{error:'locked'},0)
+    Object.assign(filter,wineRequirements,{barUnlockedAt:current.barUnlockedAt})
+   }
    // Rechazar también completa la misión. Solo una reserva descuenta
    // saldo, comprobándolo de nuevo al escribir por si se usó la tienda.
    if(decision){
@@ -115,7 +140,7 @@ export function setupPublicRewards(db){
     ...(decision?.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
     [path]:{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
-   const user=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
+   const user=await users.findOneAndUpdate(filter,update,{projection:missionFields,returnDocument:'after'})
    if(user)return result(user,reward,coins)
   }
   throw new Error('No se pudo confirmar la misión')
@@ -139,7 +164,8 @@ export function setupPublicRewards(db){
   const paid=!!updated||!!user.fiestaFines?.some(r=>r.token===token)
   return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
  }
- return {daily,kill,housing,fine,
+ return {daily,kill,housing,fine,unlockBar,
+  wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
   forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),

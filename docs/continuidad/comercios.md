@@ -23,6 +23,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Hilo | Lo que ya suelta el Tendero | Hasta dónde llega la broma |
 |---|---|---|
 | Echato | Ofrece una ristra de ajos por si aparece de noche y avisa de la esquina. | Los ajos no protegen de Echato. |
+| [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) | «¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.» | Puede decirlo a cualquiera. Al pedirle una arroba se niega en redondo por los tiros y propone que le lleves agua. |
 | La primera siega | Ofrece abono para tapar las calvas del campo. | Ya se ven al llegar. Deja que el Alguacil discuta de quién es la culpa. |
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
@@ -45,15 +46,19 @@ Aquí hay poca luz y se pasa de lado. A la izquierda caben las neveras, los come
 >
 > Hasta luego. Da recuerdos por casa.
 
+En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo que apartes una caja con el pie para que quepáis. La palabra «arroba» lo deja cortado. Adivina hasta la calle del destinatario y se disculpa. Prefiere que le digan a Echato que ha salido a por cambio.
+
 ## Antonio del Bar Nuevo
 
-**N-322, frente a la era de [Cuatro alpacas](misiones.md#cuatro-alpacas).** Antonio es el tabernero. De estatura media y corpulento, tiene el pelo corto canoso, entradas, cejas oscuras y una sonrisa discreta. Lleva camisa blanca de manga corta, cuello abierto y bolsillo en el pecho. Apoya las manos en el acero de la barra y, cuando toma la palabra, levanta una sin retirar la otra. Aún no tiene frases escritas.
+**N-322, frente a la era de [Cuatro alpacas](misiones.md#cuatro-alpacas).** Antonio es el tabernero. De estatura media y corpulento, tiene el pelo corto canoso, entradas, cejas oscuras y una sonrisa discreta. Lleva camisa blanca de manga corta, cuello abierto y bolsillo en el pecho. Apoya las manos en el acero de la barra y, cuando toma la palabra, levanta una sin retirar la otra.
 
 **Desde la puerta.** A la izquierda, dos clientes beben de pie frente a Antonio. Detrás tiene los décimos, la figura del caballo, el botellero y la cafetera. La vitrina de tapas queda al otro extremo de la barra. A la derecha, bajo la tele del partido, están las máquinas de bolas. La primera mesa está libre y en las otras dos hay dos parejas de tertulia. Después de la nevera de cervezas viene la diana, al lado de los abrigos. La puerta de cristales del fondo da a otro salón y permanece cerrada.
 
-**Qué se sabe.** El [Tendero de Súper M](#qué-se-ha-contado-ya-en-la-tienda) se ofrece a elegirle el vino. Queda por saber qué le gusta a Antonio y si le haría gracia que eligiese el Tendero. Nadie ha dicho quién encarga el vino ni dónde conseguirlo. Los seis clientes carecen de nombre y de parentescos establecidos. El relato de las alpacas transcurre al otro lado de la carretera, sin intervención de Antonio.
+**Cómo habla.** «¡Hombre! Ya tenía yo ganas de verte por aquí». Lleva todas las conversaciones a lo que ha oído desde la barra. Cuando parece que te va a servir, encadena «¡Calla! ¿Y la que se lio con la mini de Joaquín?». Si te haces el despistado, se acerca un poco más. «Anda, mírame a la cara». Al enterarse de algo suele asegurar que ya lo sabía.
 
-**Acceso pendiente.** El aviso de «No sirve cualquier vino» es la única aparición de ese título en el juego. La misión aún no existe. La entrada está cerrada para todos en los tres modos. Solo la sala principal es zona segura. Antonio no vende artículos ni da turno. Cuando se escriba el encargo habrá que enlazar su ficha aquí, comprobar la finalización de cada jugador y actualizar el aviso.
+**Qué sabe.** En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) averigua cuánto cuesta reservar un piso y quién conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Oye mal la historia de la feria y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los seis clientes siguen sin nombre. Antonio fía la arroba a [Echato](personajes.md#echato). El jugador no adelanta dinero ni sabemos cuándo cobrará el tabernero.
+
+**Acceso.** Las negativas de ambas tiendas abren la cortina para esa cuenta en Todos contra todos. La salida se bloquea durante la primera visita del encargo hasta que Antonio entrega la caja. La sala principal es zona segura. No hay menú comercial ni acceso al segundo salón.
 
 Para preparar la escena, consulta [la entrada y la protección](../../shared/barNuevo.js), [el salón](../../barNuevoInterior.js), [las mesas y las paredes](../../barNuevoDecor.js), [la barra](../../barNuevoCounter.js) y [los gestos de Antonio y la clientela](../../barNuevoPeople.js).
 

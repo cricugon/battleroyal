@@ -1,0 +1,102 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {once} from 'node:events'
+import {MongoClient,ObjectId} from 'mongodb'
+import express from 'express'
+import {setupAuth} from '../server/auth.js'
+import {setupHistory} from '../server/history.js'
+import {setupPanelStats} from '../server/panelStats.js'
+import {setupPublicRewards} from '../server/publicRewards.js'
+import {wineProgress} from '../server/wineProgress.js'
+import {MAX_XP} from '../shared/levels.js'
+
+const uri=process.env.MONGO_TEST_URI
+const integration={skip:!uri&&'Requiere MongoDB de prueba.',timeout:20000}
+const now=Date.now()
+
+async function fixture(t){
+ const client=new MongoClient(uri)
+ const db=client.db('wine_'+randomUUID().replaceAll('-',''))
+ t.after(async()=>{
+  try{await db.dropDatabase()}finally{await client.close()}
+ })
+ return {db,users:db.collection('users'),...setupPublicRewards(db)}
+}
+
+test('El vino exige las cuatro misiones públicas distintas y cuenta la oferta rechazada',()=>{
+ const missions={mowing:{runs:2},housing:{runs:1},forage:{runs:3},fiesta:{runs:1}}
+ assert.deepEqual(wineProgress({missions}),{wineEligible:true,wineDone:false,barAccess:false})
+ for(const kind of Object.keys(missions)){
+  assert.equal(wineProgress({missions:{...missions,[kind]:{runs:0}},solo:{[kind]:{runs:1}}}).wineEligible,false)
+ }
+ assert.deepEqual(wineProgress({missions:{...missions,wine:{runs:1}},barUnlockedAt:now}),
+  {wineEligible:false,wineDone:true,barAccess:true})
+})
+
+test('El bar abre antes de la entrega, persiste tras volver y aparece solo en el historial público de la cuenta',integration,async t=>{
+ const {db,mowing,forage,fiesta,housing,unlockBar,wine}=await fixture(t)
+ const app=express(),auth=await setupAuth(app,db)
+ await setupHistory(app,db,auth)
+ const server=app.listen(0,'127.0.0.1')
+ t.after(()=>new Promise(resolve=>server.close(resolve)))
+ await once(server,'listening')
+ const url='http://127.0.0.1:'+server.address().port+'/api/'
+ const registration=await fetch(url+'register',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({name:'Vecino',password:randomUUID()})})
+ const {user:{id}}=await registration.json()
+ const headers={cookie:registration.headers.get('set-cookie').split(';')[0]}
+ const join=()=>auth.identify({headers},{forMatch:true})
+ const history=async()=> (await (await fetch(url+'history/missions',{headers})).json()).missions
+ await mowing(id,now,randomUUID(),55000)
+ await forage(id,now,randomUUID(),80000)
+ await fiesta(id,now,randomUUID(),280000)
+ assert.equal((await history()).wine,undefined)
+ assert.equal((await join()).wineEligible,false)
+ assert.equal((await unlockBar(id,now)).reward.error,'locked')
+ const decline=await housing(id,now,randomUUID(),24000,'bajo A',false)
+ assert.ok(decline.wineEligible)
+ assert.equal((await join()).wineEligible,true)
+ assert.equal((await history()).wine.barAccess,false)
+ assert.equal((await wine(id,now,randomUUID(),55000)).reward.error,'locked')
+ assert.equal((await unlockBar(id,now+1)).reward.barAccess,true)
+ assert.equal((await unlockBar(id,now+2)).reward.barAccess,true)
+ assert.equal((await join()).barAccess,true)
+ assert.equal((await join()).wineEligible,true)
+ assert.deepEqual((await history()).wine,{runs:0,best:null,bestAt:null,recent:[],barAccess:true})
+ const {detail}=setupPanelStats(db)
+ assert.equal((await detail(id)).missions.public.wine.barUnlockedAt,now+1)
+ const token=randomUUID(),elapsed=310000,at=now+elapsed
+ const first=await wine(id,at,token,elapsed)
+ assert.equal(first.reward.coins,20)
+ assert.equal(first.reward.xp,80)
+ assert.equal(first.coins,56)
+ const again=await wine(id,at+10,token,elapsed)
+ assert.equal(again.amount,0)
+ assert.deepEqual(again.reward,first.reward)
+ const next=await join()
+ assert.ok(next.barAccess&&next.wineDone&&!next.wineEligible)
+ const stats=await history()
+ assert.deepEqual(stats.wine,{runs:1,best:elapsed,bestAt:at,recent:[{at,elapsed,coins:20,xp:80}],barAccess:true})
+ const report=await detail(id)
+ assert.equal(report.missions.public.wine.runs,1)
+ assert.equal(report.missions.solo.wine,undefined)
+ assert.equal(report.player.missions,5)
+ assert.ok(!JSON.stringify({next,report,stats}).includes(token))
+})
+
+test('Diferentes recibos simultáneos de vino no repiten el pago ni superan el límite de XP',integration,async t=>{
+ const {users,unlockBar,wine}=await fixture(t)
+ const _id=new ObjectId(),id=_id.toHexString()
+ const missions={housing:{runs:1},mowing:{runs:1},forage:{runs:1},fiesta:{runs:1}}
+ await users.insertOne({_id,missions,xp:MAX_XP-8,coins:3})
+ await unlockBar(id,now)
+ const results=await Promise.all(Array.from({length:6},()=>wine(id,now+1,randomUUID(),90000)))
+ assert.equal(results.filter(r=>r.amount===20&&r.reward.xp===8).length,1)
+ assert.equal(results.filter(r=>r.reward.error==='completed'&&!r.amount).length,5)
+ const user=await users.findOne({_id})
+ assert.equal(user.coins,23)
+ assert.equal(user.xp,MAX_XP)
+ assert.equal(user.missions.wine.runs,1)
+ assert.equal(user.missions.wine.receipts.length,1)
+})

@@ -37,6 +37,7 @@ import {ITEMS,REACH,distance,EYE_HEIGHT,pickupPlan,bestArmor} from './shared/cat
 import {decodeAvatar} from './shared/avatar.js'
 import {createMissionView} from './missionView.js'
 import {createHousingView} from './housingView.js'
+import {createWineView} from './wineView.js'
 import {updateSuperM} from './superM.js'
 import {safeZone} from './shared/shops.js'
 import {updateEstanco} from './estancoInterior.js'
@@ -304,7 +305,7 @@ export async function game(socket,duel,accountId){
   if(k==='KeyF'){full();return}
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
-  if(k==='KeyE'&&(store.act()||job?.act()))return
+  if(k==='KeyE'&&(job?.act()||store.act()))return
   if(k==='KeyC')return toggleCar()
   if(k==='KeyR'&&me.vehicle)return dash.recover()
   keys.add(k)
@@ -359,7 +360,7 @@ export async function game(socket,duel,accountId){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if((action==='car'||action==='pickup')&&(store.act()||job?.act()))return
+   if((action==='car'||action==='pickup')&&(job?.act()||store.act()))return
    if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
    if(me.vehicle||me.crossing)return send()
@@ -492,6 +493,11 @@ export async function game(socket,duel,accountId){
   p.team=me.team
   p.housingReserved=!!me.housingReserved
   p.housingBusy=!!me.housingBusy
+  p.wineEligible=!!me.wineEligible&&!duel
+  p.wineBusy=!!me.wineBusy
+  p.barAccess=!!me.barAccess&&!duel
+  p.barTrapped=!!me.barTrapped
+  p.storeBusy=!!me.storeBusy
   p.wallet=me.wallet
   if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id
@@ -833,7 +839,7 @@ export async function game(socket,duel,accountId){
  function render(dt,force=false){
   const now=clock.now()
   p.smoke=me.smoke?{kind:me.smoke.kind,elapsed:Math.max(0,now-me.smoke.started)}:null
-  const safe=store.paint(p,active()&&!me.crossing&&!me.smoke,!!me.storeBusy)
+  const safe=store.paint(p,active()&&!me.crossing&&!me.smoke,!!me.storeBusy,me.mission)
   const talking=me.storeBusy||store.speaking
   updateSuperM(dt,p,players,!!duel,talking)
   updateEstanco(dt,p,players,!!duel,talking)
@@ -915,11 +921,11 @@ export async function game(socket,duel,accountId){
    release:()=>{if(socket.connected)socket.emit('store','close')}
   })
   socket.on('storeClosed',notice=>store.finish(notice))
-  if(!duel)job=createMissionView(core.scene,type=>{
-   dispatch({type})
-   if(['housingPay','housingReject','fiestaPay','fiestaReturn'].includes(type))pointer.start(!controls.clicking&&!touch)
+  if(!duel)job=createMissionView(core.scene,(type,details)=>{
+   dispatch({type,...details})
+   if(['housingPay','housingReject','fiestaPay','fiestaReturn','wineAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
-   ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)))
+   ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   bag=createBag(by('bag'),dispatch,dismiss)
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)

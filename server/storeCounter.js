@@ -16,7 +16,8 @@ export class StoreCounter{
   this.desks={super:{owner:null},estanco:{owner:null}}
  }
  busy(p){
-  return !!this.desks[shopAt(p)]?.owner
+  const shop=shopAt(p)
+  return !!shop&&(!!this.desks[shop].owner||this.match.wine?.run?.phase===shop)
  }
  close(p,notice){
   const desk=Object.values(this.desks).find(d=>d.owner===p)
@@ -37,7 +38,7 @@ export class StoreCounter{
   const shop=eligible(p),desk=this.desks[shop]
   const reject=error=>reply({error,closed:desk?.owner!==p})
   if(command!=='open'&&command!=='trade'||!desk)return reject(unavailable)
-  if(desk.owner&&desk.owner!==p)return reject('Tendero ocupado')
+  if(this.match.wine?.run?.phase===shop||desk.owner&&desk.owner!==p)return reject('Tendero ocupado')
   if(p.trading)return reject('Espera a que termine el pedido.')
   if(command==='trade'&&desk.owner!==p)return reject('Vuelve a hablar con el tendero.')
   if(!desk.owner)this.close(p)

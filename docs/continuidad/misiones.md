@@ -57,6 +57,26 @@ Fuentes en [los pisos y el texto](../../shared/housing.js), [la cámara](../../h
 
 [La ficha de la feria](feria.md) reúne la avería del trío, las historias de la pickup, las dos salidas del control y el concierto. Para un guiño posterior importa distinguir **el pago de la multa**, que puede producirse antes de fracasar, de **la entrega**, que se puede completar gratis. El recibo del control es independiente de la reserva de la vivienda.
 
+## No sirve cualquier vino
+
+**Cubillico · Solo Todos contra todos · Una entrega por cuenta.** La última puerta a la izquierda al subir es la de [Echato](personajes.md#echato). Su marca aparece después de completar La primera siega, Cuatro alpacas, Tu primera ¿vivienda? y Que no pare la feria en la sala pública. Rechazar la reserva también cuenta. Mientras alguien hace el recado, Echato se queda en casa y desaparece del radar.
+
+Dice que lleva tres días esperando a quien le suba una arroba. Le preguntas por qué no baja él. Se queja de que todos corren al verlo y le sugieres dejarse el fusil en casa.
+
+En las [dos tiendas](comercios.md) basta decir «una arroba» para que sepan a quién va destinada. Puedes empezar por cualquiera. El Estanquero se excusa y pide que digas que ha salido a por cambio. El Tendero de Súper M se niega a darle vino a quien anda pegando tiros y propone que le lleves agua para lavarse. Tras la segunda negativa piensas «¿Y si miro en el Bar Nuevo?» sin dejar de andar. La cuenta conserva el acceso desde entonces. Al retomar el encargo con el bar ya abierto, se va directo allí tras hablar con Echato.
+
+Al entrar, un barrido presenta la sala. Puedes moverte hasta la barra, pero solo sales cuando [Antonio](comercios.md#antonio-del-bar-nuevo) acaba su interrogatorio y te da la caja. Cada evasiva le da pie a insistir. Saltar sus parlamentos deja las preguntas pendientes.
+
+| Lo que quiere saber | Qué le cuenta el jugador | Hasta dónde llega la historia |
+|---|---|---|
+| ¿Cuánto pide el hombre de la Virgen de Cortes? | Cien monedas por la reserva. Se queda el ático. | Si dices doscientas ha oído otra cifra. Si dices que nada sabes, medio pueblo te vio en la obra. El [Inversor](personajes.md#el-inversor-misterioso) puede seguir sin cobrar. |
+| ¿Quién se llevó la mini de Joaquín? | «Fui yo». El [Caballista](personajes.md#el-caballista) dijo que se la prestaban. | Antonio apunta a un forastero si callas y luego dice que te vio cargar la paja. El supuesto robo sigue siendo un rumor. |
+| ¿Cantó el alcalde con el alguacil? | El del jersey verde era el teniente de alcalde. Fabio estaba abajo. | Si le sigues la corriente dice que le extraña porque Fabio ya no bebe. Confundió lo que le contaron desde una mesa con la tele puesta. Véase [la feria](feria.md#qué-se-cuenta-por-el-pueblo). |
+
+Al cuarto intento de pedir el vino, Antonio lo deja a cuenta de Echato. Este recoge la caja, la pasa al interior y paga **20 monedas** al recadero. La cuenta registra la entrega y cierra la misión. Echato vuelve a armarla cinco minutos después, salvo que esté atendiendo otro recado. Aún no se le ha visto saldar la cuenta del bar.
+
+Fuentes en [diálogos y respuestas](../../shared/wine.js), [cámaras](../../wineScene.js), [caja y puerta](../../wineProps.js), [acciones](../../wineView.js), [turno de Echato](../../server/wineMission.js), [requisitos](../../server/wineProgress.js) y [premios](../../server/publicRewards.js).
+
 ## Qué sobrevive a cada intento
 
 - En la sala pública cada encargo admite un participante a la vez. Al morir, queda libre. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos.

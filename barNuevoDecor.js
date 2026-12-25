@@ -186,23 +186,9 @@ function entrance({print,rand},f){
   for(let i=0;i<17;i++)box(x+(i-8)*.075,.445,.113,.055,.617,.145,0xbfae8c)
   for(const h of [.194,.68])rod(x-.7,h,.12,x+.7,h,.12,.028,0xa49679)
  }
- box(0,1.176,.047,1.72,2.35,.116,0x443028)
- const strips=print(256,512,(g,w,h)=>{
-  for(let i=0;i<32;i++){
-   g.fillStyle=['#726a58','#a49376','#837567','#b9ac92'][i%4];g.fillRect(i*8,0,8,h)
-   g.fillStyle='#e2d4b8';g.fillRect(i*8,0,2,h)
-  }
-  const shade=g.createLinearGradient(0,0,0,h)
-  shade.addColorStop(0,'#3f2a21b5');shade.addColorStop(.3,'#fffada22');shade.addColorStop(1,'#432e2175')
-  g.fillStyle=shade;g.fillRect(0,0,w,h)
- })
- for(const x of [-.39,.39]){
-  panel(x,1.144,.11,.744,2.24,strips)
-  box(x,.135,.133,.76,.21,.045,0x544e49)
-  box(x,.94,.13,.756,.06,.046,steel)
-  rod(x*.25,.92,.19,x*.25,1.28,.19,.018,steel)
-  for(const h of [.92,1.28])rod(x*.25,h,.19,x*.25,h,.102,.016,steel)
- }
+ for(const s of [-1,1])box(s*.826,1.173,-.027,.08,2.346,.365,0x443028)
+ box(0,2.386,-.027,1.735,.092,.365,0x443028)
+ box(0,-.024,-.067,1.59,.046,.273,steel)
  panel(0,2.52,.053,.5,.176,print(256,90,(g,w,h)=>{
   g.fillStyle='#0a7f51';g.fillRect(0,0,w,h)
   g.fillStyle='white';g.font='bold 54px Arial';g.textAlign='center';g.fillText('SALIDA',128,64)

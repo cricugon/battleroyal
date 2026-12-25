@@ -1,25 +1,53 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {canvas,texture} from './geometry.js'
+import {canvas,texture,materials} from './geometry.js'
 import {prng} from './world.js'
-import {barPoint,insideBar,barTables as tables} from './shared/barNuevo.js'
+import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables} from './shared/barNuevo.js'
 import {buildBarCounter} from './barNuevoCounter.js'
 import {createBarPeople} from './barNuevoPeople.js'
 import {dressBarRoom} from './barNuevoDecor.js'
 
 const {PI,sin,cos}=Math
 
-// El salón se monta una vez, solo al verlo desde dentro. Las paredes opacas y
-// la cortina exterior siguen formando parte de la fachada de la parcela 35.
+// La cortina se recoge a los lados del hueco para la cuenta con permiso.
+// Cada cliente ve su propio cierre, aunque haya otros vecinos en la puerta.
+function curtain(scene,door){
+ const strips=new T.Group()
+ strips.position.set(door.x,door.y,door.z)
+ strips.rotation.y=door.yaw
+ const material=new T.MeshBasicMaterial({map:materials.cortinaBar.map,side:T.DoubleSide})
+ for(const side of [-1,1]){
+  const geo=new T.PlaneGeometry(.79,2.344)
+  const uv=geo.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setX(i,(uv.getX(i)+(side>0?1:0))*.5)
+  const half=new T.Mesh(geo.translate(-side*.395,0,0),material)
+  half.position.set(side*.786,1.172,.057)
+  strips.add(half)
+ }
+ scene.add(strips)
+ let fraction=0
+ return (open,dt)=>{
+  const next=open?Math.min(1,fraction+dt/.29):Math.max(0,fraction-dt/.41)
+  if(next!==fraction){
+   fraction=next
+   for(const half of strips.children)half.scale.x=1-.94*next*next*(3-2*next)
+  }
+  return fraction>0
+ }
+}
+
 export function barInterior(scene){
+ const door=barPoint(0,0),moveCurtain=curtain(scene,door)
  let room,tick,time=0
- return function update(view,dt){
-  if(!insideBar(view)){
+ return function update(view,dt,p){
+  const near=barUnlocked(p)&&!p.vehicle&&Math.abs(view.x-door.x)<5&&Math.abs(view.z-door.z)<5&&Math.abs(view.y-door.y)<3
+  const local=near&&barLocal(view)
+  const open=moveCurtain(near&&Math.abs(local.x)<1.62&&Math.abs(local.z)<2.78,dt)
+  if(!open&&!insideBar(view)){
    if(room)room.visible=false
    return
   }
   if(!room){
-   const door=barPoint(0,0)
    room=new T.Group()
    room.name='Bar Nuevo · salón principal'
    room.position.set(door.x,door.y,door.z)
@@ -221,9 +249,17 @@ function shell({frame,print,rand}){
    g.fillStyle=shade;g.fillRect(0,0,w,h)
    if(f===right||f===back)halo(g,f===right?80:w-86,74,330,'#ffb747bf')
   })
-  f.panel(0,1.48,0,7.36,2.962,paint)
+  const entry=f===front
+  if(entry){
+   // Hueco de la calle. La pared frontal y los listones terminan en las jambas.
+   for(const s of [-1,1])f.panel(s*2.235,1.48,0,2.90,2.962,paint)
+   f.box(0,2.65,0,1.58,.62,.034,0xe0c29a)
+  }else f.panel(0,1.48,0,7.36,2.962,paint)
   if(!brick){
-   for(const [y,h] of [[1.25,.04],[1.1,.022],[.044,.088]])f.box(0,y,.014,7.35,h,.034,0x643a28)
+   for(const [y,h] of [[1.25,.04],[1.1,.022],[.044,.088]]){
+    if(entry)for(const s of [-1,1])f.box(s*2.235,y,.014,2.90,h,.034,0x643a28)
+    else f.box(0,y,.014,7.35,h,.034,0x643a28)
+   }
   }
  }
 }

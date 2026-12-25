@@ -5,7 +5,7 @@ export function menuPanel(mode){
  if(dialog)return document.activeElement?.closest('dialog[open]')||dialog
  if(mode==='home')return document.querySelector('#guide:not([hidden])')||document.getElementById('home')
  if(mode==='initial')return document.getElementById('hud')
- if(mode==='housing')return document.querySelector('#housingChoice:not([hidden]),#fiestaChoice:not([hidden])')
+ if(mode==='housing')return document.querySelector('#housingChoice:not([hidden]),#fiestaChoice:not([hidden]),#wineChoice:not([hidden])')
  if(mode==='blocked')return document.querySelector('#duelQueue:not([hidden]),#duelResult:not([hidden]),#lost:not([hidden])')
   ||document.querySelector('.loading #cancel')?.parentElement
  if(mode==='pause'||mode==='menu')return document.querySelector('#modal:not([hidden]) > .panel:not([hidden]),#bag:not([hidden])')

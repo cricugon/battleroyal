@@ -5,6 +5,7 @@ import {houses,meshHeight,solid,prng} from './world.js'
 import {frame,face,chunk,lod,addTex,blob,tint,tube,materials} from './geometry.js'
 import {barShell,alero,cornisa,esquinaAnexo} from './shared/barShell.js'
 import {barWalkY} from './shared/barWalk.js'
+import {barFloor} from './shared/barNuevo.js'
 import {reveal} from './exteriors.js'
 import {shade} from './surfaces.js'
 import {plant} from './foliage.js'
@@ -119,7 +120,15 @@ function corner(p){
     // Los seis paños de la casa y el frente del bar comparten acabado.
     const caliza=i<=cornerCount,c=caliza?cream:0xfffdf7,scale=caliza?2.45:2.26
     const peto=i===walls.length-1
-    face(panel,peto?c:shade(c,caliza?[.65,.65,1,1]:[.86,.86,1,1]),caliza?'calizaN322':'plaster',
+    if(i===cornerCount){
+      // Solo se abre la portada visible. El paño de colisión sigue parando los disparos.
+      const front=segment(p[15],p[16]),a=w/2-.786,b=w/2+.786
+      for(const [l,r,low] of [[0,a,y],[b,w,y],[a,b,barFloor+2.344]]){
+        const k=.65+.35*(low-y)/(h-y)
+        face([front.pt(l,low,0),front.pt(r,low,0),front.pt(r,h,0),front.pt(l,h,0)],
+          shade(c,[k,k,1,1]),'calizaN322',[l,low,r,low,r,h,l,h].map(v=>v/scale))
+      }
+    }else face(panel,peto?c:shade(c,caliza?[.65,.65,1,1]:[.86,.86,1,1]),caliza?'calizaN322':'plaster',
       [0,y,w,y,w,h,0,h].map(v=>v/scale))
     if(peto){
       const f=segment([x,z],[X,Z])
@@ -155,7 +164,7 @@ function corner(p){
 // cortina de tiras, y la de la casa es de madera con pequeñas mirillas.
 function opening(f,u,y,w,h,type,shutter=0){
   const {plane,box,pt}=f,t=y+h,m=y+h/2,door=type==='bar'||type==='portal'
-  reveal(f,u,y,w,h,.147,.1,trim)
+  if(type!=='bar')reveal(f,u,y,w,h,.147,.1,trim)
   for(const s of [-1,1]){
     const x=u+s*(w/2+.065)
     box(x,m,.084,.132,h,.172,cream,true)
@@ -174,9 +183,7 @@ function opening(f,u,y,w,h,type,shutter=0){
   for(let i=0;i<4;i++){const j=(i+1)%4;face([A[i],A[j],B[j],B[i]],0xd7bf99)}
   if(door){
     box(u,y-.054,.145,w+.19,.106,.321,0xd7c6aa)
-    if(type==='bar'){
-      plane(u,m,.062,w-.016,h-.043,0xf2e5d7,'cortinaBar')
-    }else{
+    if(type!=='bar'){
       plane(u,m,.057,w,h,0xb06936,'wood',2.45)
       for(let j=0;j<4;j++)box(u-.29,y+.72+j*.198,.066,.132,.107,.013,0x37332a,true)
       box(u+.45,y+1.06,.104,.032,.301,.087,0xc2a675)

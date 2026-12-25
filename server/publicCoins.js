@@ -50,9 +50,18 @@ export class PublicCoins{
  housing(p,elapsed,flat,pay,confirm){
   const now=this.match.now
   this.credit(p,'housing',async token=>{
-   const reward=await this.store.housing(p.id,now,token,elapsed,flat,pay)
-   return {coins:reward.wallet??p.wallet,day:p.dailyStreak,reward}
+   const {wineEligible,...reward}=await this.store.housing(p.id,now,token,elapsed,flat,pay)
+   return {coins:reward.wallet??p.wallet,day:p.dailyStreak,reward,wineEligible}
   },confirm)
+ }
+ unlockBar(p,confirm){
+  const now=this.match.now
+  this.credit(p,'bar',()=>this.store.unlockBar(p.id,now),confirm)
+ }
+ wine(p,elapsed,confirm){
+  const now=this.match.now
+  this.credit(p,'mission',token=>this.store.wine(p.id,now,token,elapsed),
+   reward=>confirm(reward&&{...reward,kind:'wine',wallet:p.wallet}))
  }
  // Una cola por cuenta mantiene el orden incluso al salir y volver. La
  // simulación sigue avanzando mientras MongoDB confirma cada abono.
@@ -70,7 +79,7 @@ export class PublicCoins{
      // Si se perdió la respuesta tras escribir, el mismo recibo confirma
      // el abono previo. No se repite el incremento en la base de datos.
      if(attempt&&kind==='echato'&&!result.amount)result={...result,amount:1}
-     if(attempt&&kind==='mission'&&!result.amount)result={...result,amount:result.reward.coins}
+     if(attempt&&kind==='mission'&&!result.amount&&!result.reward.error)result={...result,amount:result.reward.coins}
      break
     }catch(error){
      if(attempt===2){
@@ -85,6 +94,11 @@ export class PublicCoins{
    const {coins,day,amount}=result
    p.wallet=coins
    p.dailyStreak=day
+   if(result.wineEligible){
+    // Mostrar el halo al confirmar el cuarto encargo sin salir de la sala.
+    const current=this.match.players.get(p.id)
+    if(current&&!current.wineDone)current.wineEligible=true
+   }
    if(amount){
     if(!confirm){
      p.coinReward={id,kind,amount}

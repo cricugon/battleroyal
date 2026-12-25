@@ -214,11 +214,13 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()
  }
  talk.onclick=act
- function paint(p,enabled,occupied=false){
-  const notice=enabled&&barLockedNotice(p)
+ function paint(p,enabled,occupied=false,mission){
+  const lockedBar=enabled&&barLockedNotice(p)
+  const notice=lockedBar&&(solo||duel)?'Disponible solo en Todos contra todos':lockedBar
   if(locked.hidden===!!notice)locked.hidden=!notice
   if(notice&&requirement.textContent!==notice)requirement.textContent=notice
   const location=!duel&&shopAt(p),inside=!!location,bar=insideBar(p)
+  const requestWine=inside&&mission?.kind==='wine'&&mission.phase==='shops'&&!mission[location]
   document.body.classList.toggle('inStore',inside||bar)
   busy=occupied
   // Saluda a cada visitante aunque haya cola. Solo ofrece productos a
@@ -227,14 +229,14 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    shop=location
    speech.querySelector('b').textContent=stores[shop].seller
    visiting=true
-   greeting=phrase('hello')
+   greeting=requestWine?'':phrase('hello')
    say(greeting)
   }else if(!inside&&visiting){
    visiting=false
    if(greeting&&speech.hidden&&enabled&&door(p))say(phrase('bye'))
    greeting=''
   }
-  atTill=enabled&&inside&&counterAt(p)===shop
+  atTill=enabled&&inside&&!requestWine&&counterAt(p)===shop
   const closed=duel&&door(p)
   hint.hidden=!enabled||!inside&&!closed&&!bar
   if(hint.hidden)return inside||bar

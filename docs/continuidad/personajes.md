@@ -10,7 +10,9 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 **Un silencio que cuenta.** Cuando el Caballista da por bueno pagar con una promesa, el jugador se queda allí. La cámara espera. Es el Caballista quien acaba preguntando por el dinero. Conviene conservar ese margen para que el jugador saque sus propias conclusiones.
 
-Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadras](../../forageScene.js), [el control](../../shared/fiesta.js) y [el patio](../../shared/housing.js).
+En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) ya puedes hablar en primera persona de la obra, la mini y la feria. Con Antonio empiezas pidiendo vino con paciencia y acabas suplicándole que te despache. Aunque hayas intentado escurrir el bulto, terminas admitiendo que conducías tú.
+
+Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadras](../../forageScene.js), [el control](../../shared/fiesta.js), [el patio](../../shared/housing.js) y [la barra](../../shared/wine.js).
 
 ## El alguacil
 
@@ -38,7 +40,7 @@ Fuentes en [el diálogo y la espera](../../forageScene.js), [el vestuario y la b
 
 ## Joaquín
 
-Es el amigo al que invoca el Caballista. Todo lo que sabemos procede de «mi amigo Joaquín tiene una mini que me presta». En [Cuatro alpacas](misiones.md#cuatro-alpacas) se encuentra la máquina en el Calvario. Joaquín carece por ahora de aparición física, voz propia o versión del trato.
+Es el amigo al que invoca el Caballista. «Mi amigo Joaquín tiene una mini que me presta». En [Cuatro alpacas](misiones.md#cuatro-alpacas) se encuentra la máquina en el Calvario. [Antonio](comercios.md#antonio-del-bar-nuevo) ha oído que la cogieron sin permiso. Joaquín carece por ahora de aparición física, voz propia o versión del trato.
 
 **Si algún día aparece**, será la primera ocasión de que lo cuente él. Queda por saber si conocía el encargo, si dio permiso y qué relación tiene con Javier. No le atribuyas la llamada ni la emboscada.
 
@@ -72,6 +74,10 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 
 Se le conoce por lo que hace y por lo que cuentan de él. Patrulla, investiga ruidos, asoma por las esquinas, se cubre detrás de los coches y corta el fuego si cruza un peatón. Detecta a un máximo de 30 metros. Si mata al jugador le da 30 segundos de tregua desde que reaparece. Cuando cae él, da una moneda y vuelve por otro punto. Tiene sentido bromear con volver a encontrárselo.
 
-**Su leyenda.** El Tendero ofrece ajos por si te sale de noche y te avisa al despedirse de que puede estar a la vuelta de la esquina. Los ajos son una ocurrencia del Tendero. Echato no tiene aún frases propias, poderes, familia, domicilio ni oficio confirmados.
+**En casa.** Vive en la última casa a mano izquierda al subir Cubillico. En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) llama al jugador con un «¡Chss! ¡Tú! Ven p’acá». Lleva tres días buscando quien le suba una arroba. Según él la gente es muy desagradable porque echa a correr en vez de darle los buenos días. Si le sugieres que deje el fusil en casa, cambia de tema.
 
-Fuentes en [su conducta](../../server/echato.js), [el servidor](../../server/match.js), [la ropa](../../online/echatoOutfit.js) y [las pullas sobre él](../../storeDialogue.js).
+**Su voz.** Habla a gritos, exagera hasta el hambre y se ríe con un «¡Ajuajuajua!». Al recibir la caja se alegra de veras, te llama zagal y dice que se ha comido hasta el pan de mañana. Anuncia que en cinco minutos estará en la calle. Durante el encargo permanece en casa y, pasado ese descanso, recupera su rutina si está libre.
+
+**Su fama.** El Tendero ofrece ajos por si te sale de noche y regatea un sacacorchos a condición de que no sea para él. Los dos comerciantes reconocen el pedido. [Antonio](comercios.md#antonio-del-bar-nuevo) es quien le fía el vino. Falta saber si Echato vuelve para pagar. Se desconocen su familia y su oficio.
+
+Fuentes en [su conducta](../../server/echato.js), [el servidor](../../server/match.js), [la ropa](../../online/echatoOutfit.js), [las pullas sobre él](../../storeDialogue.js), [su voz](../../shared/wine.js) y [su descanso](../../server/wineMission.js).

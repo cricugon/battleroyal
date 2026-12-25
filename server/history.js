@@ -2,6 +2,7 @@ import express from 'express'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { ObjectId } from 'mongodb'
 import { missionBestAt } from './publicRewards.js'
+import { publicMissions, wineProgress } from './wineProgress.js'
 
 const pageSize = 10
 const newest = { startedAt: -1, id: -1 }
@@ -129,11 +130,10 @@ export async function setupHistory(app, db, auth) {
     const { _id, total, ...summary } = stats[0] || empty
     res.json({ matches: matches.map(currentStatus), page, pageSize, total, summary })
   })
-  const missionKinds = ['mowing', 'forage', 'housing', 'fiesta']
   const missionProjection = {
-    _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1
+    _id: 0, barUnlockedAt: 1, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1
   }
-  for (const kind of missionKinds) {
+  for (const kind of publicMissions) {
     for (const field of ['runs', 'best', 'bestAt', 'receipts.at', 'receipts.reward.elapsed', 'receipts.reward.coins', 'receipts.reward.xp']) {
       missionProjection['missions.' + kind + '.' + field] = 1
     }
@@ -142,16 +142,18 @@ export async function setupHistory(app, db, auth) {
     const _id = ObjectId.createFromHexString(res.locals.userId)
     const user = await db.collection('users').findOne({ _id }, { projection: missionProjection })
     const missions = {}
-    for (const kind of missionKinds) {
+    const { wineEligible, wineDone, barAccess } = wineProgress(user ?? {})
+    for (const kind of publicMissions) {
       const mission = user?.missions?.[kind]
-      if (!mission && kind !== 'mowing') continue
+      if (kind === 'wine' ? !wineEligible && !wineDone : !mission && kind !== 'mowing') continue
       const recent = (mission?.receipts ?? []).slice(-32)
         .map(({ at, reward: { elapsed, coins, xp, flat, paid } }) => ({
           at, elapsed, coins, xp, ...(kind === 'housing' && { flat, paid })
         }))
         .sort((a, b) => b.at - a.at)
       missions[kind] = {
-        runs: mission?.runs ?? 0, best: mission?.best ?? null, bestAt: missionBestAt(mission), recent
+        runs: mission?.runs ?? 0, best: mission?.best ?? null, bestAt: missionBestAt(mission), recent,
+        ...(kind === 'wine' && { barAccess })
       }
     }
     res.json({ missions })

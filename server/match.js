@@ -17,6 +17,7 @@ import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
 import {VehicleMission,mowing,forage,fiesta} from './missions.js'
 import {HousingMission} from './housingMission.js'
+import {WineMission} from './wineMission.js'
 import {mowingState} from '../shared/mowing.js'
 import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
@@ -78,6 +79,7 @@ export class Match{
   this.forage=new VehicleMission(this,forage)
   this.fiesta=new VehicleMission(this,fiesta)
   this.housing=new HousingMission(this)
+  this.wine=new WineMission(this)
   this.carAt=(x,z)=>carBlocks(this.cars,x,z)
   this.traffic=crowd&&!duel?createCrowd(this.cars):null
   const streetsList=streets()
@@ -199,6 +201,7 @@ export class Match{
  }
  missionFor(p){
   if(p.housing)return this.housing
+  if(this.wine.owner===p)return this.wine
   if(this.mowing.owner===p)return this.mowing
   if(this.forage.owner===p)return this.forage
   if(this.fiesta.owner===p)return this.fiesta
@@ -266,6 +269,7 @@ export class Match{
    prev.level=user.level??1
    this.setUpgrades(prev,user.storeUpgrades,user.disabledUpgrades)
    if(user.housingReservation)prev.housingReserved=true
+   this.wine.sync(prev,user)
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
@@ -289,6 +293,7 @@ export class Match{
   this.setUpgrades(p,user.storeUpgrades,user.disabledUpgrades)
   this.setAvatar(p,user.avatar,user.equippedSkins)
   if(!team&&user.housingReservation)p.housingReserved=true
+  if(!team)this.wine.sync(p,user)
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
@@ -498,6 +503,7 @@ export class Match{
   if(p.smoke&&v.type!=='missionCancel')return
   if(safeZone(p)&&['enter','fire','pickup','drop'].includes(v.type))return
   if(p.cinematic){
+   if(v.type==='wineAnswer')return this.wine.answer(p,v.quiz,v.index)
    if(v.type==='fiestaPay'||v.type==='fiestaReturn')return this.fiesta.choose(p,v.type==='fiestaPay')
    if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
@@ -508,6 +514,8 @@ export class Match{
     return
    }
    if(v.type==='housingStart')return this.housing.start(p)
+   if(v.type==='wineStart')return this.wine.start(p)
+   if(v.type==='wineTalk')return this.wine.talk(p)
    if(v.type==='missionStart')return this.mowing.start(p)
    if(v.type==='missionUnload')return this.mowing.unload(p)
    if(v.type==='fiestaStart')return this.fiesta.start(p)
@@ -801,6 +809,7 @@ export class Match{
   this.forage.step(dt)
   this.fiesta.step(dt)
   this.housing.step()
+  this.wine.step()
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
   this.streaks?.step(this,dt)
   if(this.coins){
@@ -871,6 +880,10 @@ export class Match{
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),
    ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),
    ...(p.housingReserved&&{housingReserved:true}),
+   ...(p.wineEligible&&{wineEligible:true}),
+   ...(this.wine.owner===p?{mission:{...this.wine.run}}:this.wine.owner&&p.wineEligible&&{wineBusy:true}),
+   ...(p.barAccess&&{barAccess:true}),
+   ...(p.barTrapped&&{barTrapped:true}),
    ...(p.wreck&&{wreck:p.wreck}),
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
    ...(p.wallet!=null&&{wallet:p.wallet,dailyStreak:p.dailyStreak}),

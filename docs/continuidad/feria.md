@@ -36,6 +36,8 @@ En los subtítulos los agentes figuran como **Guardia** y **Guardia pelirrojo**.
 
 ## Qué se cuenta por el pueblo
 
+En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) alguien de una mesa del Bar Nuevo ha contado el final de la feria con la tele puesta. Antonio mezcla a Fabio con el teniente y da por hecho que cantó el alcalde. El jugador corrige el nombre por el jersey verde. Que Fabio ya no beba porque está mayor es una conjetura de Antonio al insistir, no una historia confirmada por Fabio.
+
 - **Chistes ya usados en carretera.** La clase en la que Rafa aprende el fa, la niña que aplaude cuando calla Santi, la factura del convite, la tortilla en la funda, las gafas para soñar con la playa, las cuerdas de tender, el ramo y la florista, el piso del señor del sombrero, el radar confundido con la tele y el bis de arroz.
 - **Solo según la ruta.** En el desvío pueden salir el cajón para esconderse, la copia rosa del autógrafo o la boda de la hija del guardia. Tras pagar se bromea con compartir el gasto o enseñar el recibo a Fabio. Cada viaje elige unas pocas conversaciones. Que el jugador haya terminado la misión no indica cuáles oyó ni si pagó.
 - **Cruces ya escritos.** [Súper M](comercios.md) ofrece cinchas porque los altavoces no llevan cinturón y pregunta si las cuerdas son para la guitarra o para tender. El piso de cien monedas alude al [Inversor Misterioso](personajes.md#el-inversor-misterioso). Nadie confirma que Santi haya reservado una vivienda. El campo del alguacil enlaza con [La primera siega](misiones.md#la-primera-siega) sin exigir haberla jugado.

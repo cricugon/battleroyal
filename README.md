@@ -162,6 +162,8 @@ Cuando te detecta tarda alrededor de un segundo en abrir fuego. Dispara ráfagas
 
 Hay un solo Echato para toda la sala y no ocupa plaza en la lista de jugadores. Tiene 100 de salud y va sin chaleco. Cuando lo eliminas, reaparece en otro punto del pueblo al cabo de 1,5 segundos.
 
+Mientras alguien hace [No sirve cualquier vino](#no-sirve-cualquier-vino), Echato se queda en casa y desaparece del radar. Tras recibir la caja se toma cinco minutos de descanso antes de volver a patrullar.
+
 En los tres modos, la caída depende de la dirección, la fuerza y la zona del último impacto. Un tiro en la cabeza hace que los hombros se venzan primero. Con un impacto bajo cede la pierna alcanzada. El cuerpo puede girar de lado, rebotar al tocar el suelo y desviarse junto a una pared. También reaccionan los peatones y Echato en los modos donde aparecen.
 
 En ambos modos online, si otro jugador te elimina de un disparo o te atropella, puedes ver hasta los tres segundos anteriores al impacto desde su perspectiva a cámara lenta. En un atropello verás la cámara de conducción. La marca **REPETICIÓN** identifica esa cámara y la etiqueta **TÚ** señala a tu personaje cuando vas a pie. Pulsa **Espacio** o toca **Omitir** para volver a la cuenta atrás. Las transiciones respetan la opción de reducir movimiento del dispositivo y se mantienen los cinco segundos de reaparición.
@@ -292,6 +294,15 @@ El inversor se queda el ático y cada vez te ofrece al azar uno de los otros och
 
 Ambos finales cuentan para los **80 XP** de la primera vez. Puedes consultar tus ofertas y tu reserva en el historial de misiones.
 
+### No sirve cualquier vino
+
+Solo en **Todos contra todos**. Termina **La primera siega**, **Cuatro alpacas**, **Tu primera ¿vivienda?** y **Que no pare la feria** en ese modo para que aparezca la marca de Echato. Para la vivienda cuenta tanto rechazar la oferta como reservar un piso.
+
+1. Sube por **Cubillico** hasta la última casa a la izquierda. Habla con Echato en el portal.
+2. Pide una arroba de vino en los mostradores del **Estanco** y de **Súper M**, en el orden que prefieras. Cuando los dos se nieguen, tu cuenta tendrá acceso permanente al [Bar Nuevo](#bar-nuevo). Si tienes que recomenzar después, podrás ir directamente al bar tras hablar con Echato.
+3. Entra por la cortina y busca a **Antonio** en la barra de la izquierda. Para salir tienes que conseguir el vino. Responde con los números, las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla. Si te equivocas, Antonio te da una pista y vuelve a preguntar.
+4. Lleva la caja a casa de Echato y confirma la entrega en el portal. Ganarás **20 monedas** y hasta **80 XP**. Solo se puede completar una vez por cuenta.
+
 ### Historial de misiones
 
 En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
@@ -341,7 +352,7 @@ Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesori
 
 ## Bar Nuevo
 
-Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n-322), frente a la era donde se carga la paja en **Cuatro alpacas**. Acércate a pie a la puerta bajo el rótulo rojo. Verás el aviso **Completa antes la misión «No sirve cualquier vino»**. Esa misión aún no está disponible, así que la entrada sigue cerrada para todos en los tres modos.
+Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n-322), frente a la era donde se carga la paja en **Cuatro alpacas**. En **Todos contra todos** la cortina se abre al acercarte a pie una vez que has pedido el vino en ambas tiendas durante [No sirve cualquier vino](#no-sirve-cualquier-vino). La entrada sigue cerrada en Individual y Duelo por equipos.
 
 La sala principal es zona segura. Dentro se guardan las armas y nadie puede atacar ni recibir daño de otros jugadores. La protección termina en la puerta. En la acera y la terraza se sigue jugando con normalidad.
 

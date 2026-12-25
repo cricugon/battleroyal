@@ -210,7 +210,14 @@ export function createBarPeople(group){
   return mesh
  }
 
+ function counter(b,scale,gesture,point=0){
+  space(b)
+  rest(b,scale,1,.33+.15*point,1.07,.469,.91*point)
+  rest(b,scale,-1,-.28,1.07,.46,gesture)
+ }
  const keeper=add('Antonio',-2.08,-3.55,PI/2,0,2,0,5,0,0,1.09,.98,(b,scale,t)=>{
+  const {order}=keeper.parent.userData
+  if(order)return order(b,scale,counter)
   const talk=pulse(t%9,.4,1.1,4.55,5.1)
   const turn=.47*sin(.74*t)-.19
   b.Spine.rotateX(.094)
@@ -218,9 +225,7 @@ export function createBarPeople(group){
   b.Head.rotateX(-.038)
   b.Head.rotateZ(.05)
   face(b,t,talk,.8)
-  space(b)
-  rest(b,scale,1,.33,1.07,.469)
-  rest(b,scale,-1,-.28,1.07,.46,talk*(.68+.26*sin(t*4.4)))
+  counter(b,scale,talk*(.68+.26*sin(t*4.4)))
  })
  keeper.geometry=keeper.geometry.clone()
  extras.push(keeper.geometry,dressAntonio(keeper))
