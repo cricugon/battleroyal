@@ -164,7 +164,7 @@ export async function game(socket,duel,accountId){
  function play(event){
   if(!connected||mode==='play')return
   const gamepad=controls.clicking||event?.pointerType==='gamepad'
-  clear();show('play');audio()
+  clear();show('play');audio(clock.now)
   // A socket event can start the match, but only a local gesture can
   // capture the mouse. The first click must not also fire the weapon.
   const mouse=!gamepad&&(event?.pointerType?event.pointerType==='mouse':!touch)

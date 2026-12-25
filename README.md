@@ -500,7 +500,7 @@ El icono de móvil incluye las tabletas. La detección depende de lo que comuniq
 
 Abre **Sonido** en la portada o **Esc → Sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia, la música y la radio. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
 
-En el **Bar Nuevo**, el control **Radio** regula la sesión de pop y **Ambiente** regula las conversaciones del salón. Suenan también al consultar la carta y jugar a las cartas o al dominó. Al salir se apagan poco a poco. Si vuelves en la misma partida, las oirás desde donde se quedaron.
+En el **Bar Nuevo**, el control **Radio** regula la sesión de pop y **Ambiente** regula las conversaciones del salón. Suenan también al consultar la carta y jugar a las cartas o al dominó. Al salir se apagan poco a poco. La sesión de pop sigue en bucle al ritmo del reloj del servidor, como las radios de los coches. Al volver o quitar el silencio oirás el mismo tramo que los demás. En Individual sin conexión se usa el reloj del dispositivo.
 
 Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suena. **Aplicar** guarda los niveles en este navegador para el modo individual y los dos modos online. **Restablecer** recupera los valores iniciales y cerrar sin aplicar descarta los cambios. Durante la partida, **V** o el altavoz silencian y reactivan el sonido sin cambiar la mezcla.
 

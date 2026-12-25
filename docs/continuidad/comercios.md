@@ -62,6 +62,8 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 En ambos modos consigue que el jugador admita que conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Por las [tres ventanas de la fachada](../../shared/barNuevo.js) se ve la calle entre las rejas. Los visillos quedan recogidos a los lados. Oye mal la historia de [la feria](feria.md#qué-se-cuenta-por-el-pueblo) y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los catorce clientes habituales siguen sin nombre.
 
+**Lo que se oye.** La [sesión de pop](../../barAudio.js) suena en bucle y avanza incluso con el bar vacío. Todos oyen la misma parte al mismo tiempo, también desde las mesas de juego. Por debajo de la música se oye el murmullo de los clientes.
+
 **La arroba.** El Tabernero se la fía a [Echato](personajes.md#echato). En [la caja](../../wineProps.js) se lee «Vino Tio Boquije» y debajo «Finca Fuente Miranda». El jugador no adelanta dinero. Sigue pendiente cuándo pagará Echato.
 
 **Acceso.** En Individual y Todos contra todos las dos negativas permiten entrar durante ese intento. Al fondo de la barra, [los dos guardias del control](feria.md#los-guardias-en-el-bar-nuevo) reconocen al conductor de la pickup. Se suman a la clientela habitual mientras dura el encargo. La salida se bloquea hasta que el Tabernero entrega la caja. Para conservar el acceso hay que completar la entrega en casa de Echato en ese modo. Si el intento se pierde, la puerta vuelve a quedar bloqueada y habrá que volver a los dos mostradores. En Duelo por equipos está cerrada siempre. La sala principal es zona segura.

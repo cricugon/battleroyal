@@ -74,12 +74,6 @@ async function game(){
  const vehicles=createCarView(scene,ground,()=>makeAvatar(avatar)),dash=carHud(toggleCar,undefined,()=>missionAction('missionRecover'))
  const audible=cars.concat(traffic.agents.filter(a=>a.car))
  let clock=Date.now()-performance.now()
- if(location.protocol!=='file:'){
-  const start=performance.now()
-  fetch('/api/clock',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(time=>{
-   if(Number.isFinite(time))clock=time-(start+performance.now())/2
-  }).catch(()=>{}) // Downloaded games can also run on an offline static host.
- }
  let driving=null,wreck=null
  const params=new URLSearchParams(location.search)
  const vista=params.get('vista'),view=viewpoint(vista,params.get('lado'))
@@ -381,7 +375,7 @@ async function game(){
  activity?.play()
  document.body.classList.add('playing')
  by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=true
- audio()
+ audio(()=>performance.now()+clock)
  const mouse=!fromPad&&(event?.pointerType?event.pointerType==='mouse':!isTouch)
  pointer.start(mouse&&mission?.phase!=='choice')
  if(!didRun){
@@ -901,6 +895,23 @@ async function game(){
  }
  draw(0,true)
  await sleepFrame()
+ // Medir la ida y vuelta después de preparar la escena. El primer dibujo
+ // puede bloquear varios segundos la lectura de la respuesta del servidor.
+ async function syncRadioClock(){
+  let best=Infinity
+  for(let i=0;i<2&&best>300;i++){
+   const start=performance.now()
+   const response=await fetch('/api/clock',{cache:'no-store'})
+   if(!response.ok)return
+   const time=await response.json(),rtt=performance.now()-start
+   if(Number.isFinite(time)&&rtt<best){
+    best=rtt
+    clock=time-start-rtt/2
+   }
+  }
+ }
+ // Las partidas sin conexión conservan el reloj local.
+ if(location.protocol!=='file:')syncRadioClock().catch(()=>{})
  document.body.classList.remove('loading')
  // The opening view is live even before the first click.
  let idleStamp=performance.now()

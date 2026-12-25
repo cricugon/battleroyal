@@ -21,7 +21,7 @@ const stations={
 }
 let ctx,buses,tones,vehicles,nextBird=0
 let weather,wetPavement=0,birds=1
-let barAudio,inBar=false,paused=true
+let barAudio,inBar=false,paused=true,stationTime
 const limit=v=>Math.min(1,Math.max(0,v))
 
 function treeSound(player){
@@ -41,7 +41,7 @@ export function updateWeatherAudio(w,player){
  const inside=!paused&&insideBar(player)
  if(inside&&!inBar){
   stopCarAudio()
-  barAudio??=createBarAudio(ctx,buses,BAR_TRACKS)
+  barAudio??=createBarAudio(ctx,buses,BAR_TRACKS,()=>stationTime())
  }
  if(inside||inBar)barAudio(inside,isMuted)
  inBar=inside
@@ -65,8 +65,9 @@ export function updateWeatherAudio(w,player){
  weather.drops(t,(shelter?.035:1)*rain*.41,4460+rain*2390)
 }
 
-export function audio(){
+export function audio(now=Date.now){
  if(!window.AudioContext)return;
+ stationTime=now
  if(!ctx){
  ctx=new AudioContext();buses=createMix(ctx)
  tones=makeTones(ctx,buses,isMuted)
