@@ -31,6 +31,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
 | [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | Es una ocurrencia del Tendero. En el bar el moreno dice que se vuelve andando. |
 | [El rodeo del cementerio](feria.md#el-control-del-cementerio) | «¿Te echo un mapa, figura? Que tú pa ir a la Venta das la vuelta por el cementerio.» | Ofrecimiento de Súper M. Puede soltarlo antes de la feria y desconoce qué camino tomaste. |
+| [La sartén de Fabio](san-antonio.md#la-sartén-y-la-charanga) | «¿Te echo ajos pa la sartén de Fabio? Tú dime cuántos comen y yo te pongo el doble.» | Se oye en Súper M aunque todavía no hayas hablado con Fabio. Los ajos se añaden junto al fuego sin comprarlos. |
 | [La mesa de juegos](#la-mesa-de-juegos) | «¿Te echo una bolsa de pipas pa la brisca? A ver si así cierras la boca cuando te entra el as.» | Es una pulla del Tendero. No sabe si el jugador se ha sentado a jugar. Las pipas no se venden. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
@@ -64,6 +65,8 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 En ambos modos consigue que el jugador admita que conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Por las [tres ventanas de la fachada](../../shared/barNuevo.js) se ve la calle entre las rejas. Los visillos quedan recogidos a los lados. Oye mal la historia de [la feria](feria.md#qué-se-cuenta-por-el-pueblo) y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los catorce clientes habituales siguen sin nombre.
 
 **Lo que se oye.** La [sesión de pop](../../barAudio.js) suena en bucle y avanza incluso con el bar vacío. Todos oyen la misma parte al mismo tiempo, también desde las mesas de juego. Por debajo de la música se oye el murmullo de los clientes.
+
+**San Antonio.** En [el final de la comida popular](san-antonio.md#la-sartén-y-la-charanga), la charanga ocupa el salón y se oye la actuación en lugar de la sesión habitual. El teniente y el alguacil se suben a dos mesas. El plano oculta las jugadas y las consumiciones momentáneamente para ese participante.
 
 **La arroba.** El Tabernero se la fía a [Echato](personajes.md#echato). En [la caja](../../wineProps.js) se lee «Vino Tio Boquije» y debajo «Finca Fuente Miranda». El jugador no adelanta dinero. Sigue pendiente cuándo pagará Echato.
 

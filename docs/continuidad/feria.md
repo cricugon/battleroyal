@@ -69,6 +69,10 @@ El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) bromea
 
 Consulta [las tres réplicas](../../shared/wine.js), [el barrido y los cambios de plano](../../wineScene.js), [los gestos en la barra](../../barNuevoPeople.js) y [la mesa del bar](comercios.md#la-mesa-de-las-tres-sillas).
 
+### La siguiente pickup de Fabio
+
+En [San Antonio](san-antonio.md#dos-vueltas-y-una-cuenta) el alcalde recuerda la avería del grupo. La pareja de guardias puede volver a contar pasajeros y preguntar si la oveja también canta. El control queda en la bajada hacia el cuartel y se resuelve con una multa a nombre de Fabio. No presupone que el jugador pagase en la feria. El teniente y el alguacil vuelven a animar las fiestas, esta vez bailando encima de las mesas del bar mientras toca la charanga.
+
 ### Cómo escribir otra charla de carretera
 
 En [fiestaChat.js](../../fiestaChat.js), usa `tales` para cualquier vuelta con pasajeros, `detours` para el desvío y `paid` para la salida con recibo. Funcionan los diálogos de dos o tres turnos. Uno cuenta una anécdota, otro hace la pregunta que haría el jugador y el tercero le da la vuelta. A veces es el primero quien se deja en evidencia, como Rafa con la clase de guitarra.

@@ -33,14 +33,15 @@ export class PublicCoins{
   const receipt='feria-'+run.started+'-'+run.carId
   this.credit(p,'fine',()=>this.store.fine(p.id,now,receipt),confirm)
  }
- mission(p,elapsed,kind){
+ mission(p,elapsed,kind,fined=false){
   const now=this.match.now
-  this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed),reward=>{
+  this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed,fined),reward=>{
    const current=this.match.players.get(p.id)
-   if(current&&reward&&current.level!==reward.level){
+   if(current&&reward&&!reward.error&&current.level!==reward.level){
     current.level=reward.level
     this.match.rosterVersion++
    }
+   if(current&&kind==='fiesta'&&current.wineDone&&reward&&!reward.error)current.corderoEligible=true
    const result=reward??{error:true,coins:0,xp:0,elapsed}
    this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})
   })

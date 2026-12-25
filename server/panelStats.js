@@ -19,7 +19,7 @@ for(const job of jobs){
  const path='missions.'+job+'.'
  userFields[path+'runs']=1
  for(const field of ['best','bestAt','receipts.at','receipts.reward.elapsed','receipts.reward.coins',
-  'receipts.reward.xp','receipts.reward.flat','receipts.reward.paid'])detailFields[path+field]=1
+  'receipts.reward.xp','receipts.reward.flat','receipts.reward.paid','receipts.reward.fined'])detailFields[path+field]=1
 }
 
 function options(query,listing){
@@ -99,8 +99,8 @@ function publicMissions(user){
  const {wineEligible,wineDone}=wineProgress(user)
  return Object.fromEntries(jobs.map(kind=>{
   const record=user.missions?.[kind]
-  const recent=(record?.receipts??[]).slice(-32).map(({at,reward:{elapsed,coins,xp,paid,flat}})=>({
-   at,elapsed,coins,xp,...(kind==='housing'&&{paid,flat})
+  const recent=(record?.receipts??[]).slice(-32).map(({at,reward:{elapsed,coins,xp,paid,flat,fined}})=>({
+   at,elapsed,coins,xp,...(kind==='housing'&&{paid,flat}),...(kind==='cordero'&&{fined})
   })).sort((a,b)=>b.at-a.at)
   const bestAt=missionBestAt(record)
   return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt,recent,

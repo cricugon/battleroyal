@@ -4,7 +4,7 @@ import {addSkin} from './rewards.js'
 import {FLATS,PRICE} from '../shared/housing.js'
 import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
 import {REWARD as wineReward} from '../shared/wineInfo.js'
-import {progressFields,wineProgress,wineRequirements} from './wineProgress.js'
+import {progressFields,wineProgress,wineRequirements,corderoEligible} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const MISSION_XP=80
@@ -99,6 +99,11 @@ export function setupPublicRewards(db){
    const saved=receipts.find(r=>r.token===token)
    if(saved)return result(current,saved.reward,0)
    const filter={_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null}
+   if(kind==='cordero'){
+    if(!corderoEligible(current))return result(current,{error:'locked'},0)
+    filter['missions.fiesta.runs']={$gt:0}
+    filter['missions.wine.runs']={$gt:0}
+   }
    if(kind==='wine'){
     const {wineDone,wineEligible}=wineProgress(current)
     if(wineDone)return result(current,{error:'completed'},0)
@@ -119,7 +124,8 @@ export function setupPublicRewards(db){
    const total=Math.min(MAX_XP,before+(first?MISSION_XP:0))
    const level=levelForXp(total),runs=(mission?.runs??0)+1,best=Math.min(mission?.best??elapsed,elapsed)
    const bestAt=mission?.best==null||elapsed<mission.best?now:missionBestAt(mission)
-   const reward={coins,xp:total-before,first,level,runs,best,elapsed,...decision}
+   const reward={coins,xp:total-before,first,level,runs,best,elapsed,...decision,
+    ...(kind==='cordero'&&{fined:coins===10})}
    const update=unlockedRewards({from:levelForXp(before),level}).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
    // Conservar un historial acotado y repetir el cálculo si se ha abonado
    // otra misión o un duelo mientras se consultaba el nivel.
@@ -156,6 +162,7 @@ export function setupPublicRewards(db){
  return {daily,kill,housing,fine,
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
+  cordero:(id,now,token,elapsed,fined)=>missionReward('cordero',fined?10:20,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
   forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),
   secret:(id,now,token)=>singleCoin('publicSecrets',id,now,token),

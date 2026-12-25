@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,readSoloWine,soloWineProgress} from '../solo/missionStats.js'
+import {recordSoloCordero,soloCorderoEligible,readSoloCordero,recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,readSoloWine,soloWineProgress} from '../solo/missionStats.js'
 import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {dialogue,lineAt,START} from '../shared/wine.js'
 import {barPoint,barLocal,barUnlocked} from '../shared/barNuevo.js'
@@ -62,6 +62,8 @@ test('Individual · el vino requiere las tres previas locales y se entrega una s
   assert.equal(recordSoloWine(account,1000,1234),null)
   previous[i](account,1000,1234)
   assert.deepEqual(soloWineProgress(account),ready)
+  assert.equal(soloCorderoEligible(account),false)
+  assert.equal(recordSoloCordero(account,500,1234),null)
   assert.deepEqual(recordSoloWine(account,80000,100000),
    {kind:'wine',individual:true,first:true,runs:1,best:80000,elapsed:80000})
   assert.deepEqual(soloWineProgress(account),done)
@@ -71,6 +73,13 @@ test('Individual · el vino requiere las tres previas locales y se entrega una s
  }
  assert.equal(storage.size,12)
  for(const entry of storage.values())assert.deepEqual(Object.keys(JSON.parse(entry)).sort(),['best','bestAt','recent','runs'])
+ for(const account of accounts){
+  assert.ok(soloCorderoEligible(account))
+  assert.deepEqual(recordSoloCordero(account,190000,300000),
+   {kind:'cordero',individual:true,first:true,runs:1,best:190000,elapsed:190000})
+  assert.equal(recordSoloCordero(account,160000,510000).runs,2)
+  assert.equal(readSoloCordero(account).best,160000)
+ }
  assert.deepEqual(soloWineProgress(undefined),done)
  assert.deepEqual(soloWineProgress(randomUUID()),locked)
 })

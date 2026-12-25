@@ -1,5 +1,7 @@
 import {street,roads} from './world.js'
 import {approachN322} from './shared/bonanza.js'
+import {drawCorderoRoute} from './corderoRoutes.js'
+import {TITLE as feastTitle} from './shared/cordero.js'
 import {rings} from './shared/perimeter.js'
 import {underfoot} from './underpass.js'
 import {dot,path,pois,pins,streetMap} from './streetMap.js'
@@ -103,6 +105,15 @@ export function missionPinLayout(marker,point){
  })
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
  const housing=point.mission==='housing'
+ if(point.mission==='cordero'){
+  if(point.kind==='start'||point.kind==='busy'){
+   const x=u-140,y=v-110
+   return {u,v,x,y,width:292,left:14,top:y-73}
+  }
+  if(u>862)return {u,v,x:Math.min(u,1156),y:v-30,width:163,left:977,top:Math.max(458,Math.min(565,v-97))}
+  const x=u,y=v-30
+  return {u,v,x,y,width:175,left:x>265?x-208:x+30,top:y-46}
+ }
  if(point.mission==='wine'){
   // El inicio queda justo encima del rótulo de la vivienda y junto al
   // recuadro del Bonanza. Sacar el título hacia la zona libre del norte.
@@ -115,9 +126,10 @@ export function missionPinLayout(marker,point){
  }
  if(point.mission==='fiesta'){
   const start=point.kind==='start'||point.kind==='busy'
-  const x=u+(start?-49:point.kind==='load'?48:0),y=v+(start?-29:0)
-  const width=start?243:213
-  return {u,v,x,y,width,left:start?x-135:Math.min(1171-width,x+30),top:start?y-78:y+30}
+  // Debajo de las casetas para dejar libre el acceso a la pista.
+  if(start)return {u,v,x:u-106,y:v-20,width:243,left:14,top:v+28}
+  const x=u+(point.kind==='load'?48:0),y=v
+  return {u,v,x,y,width:213,left:Math.min(958,x+30),top:y+30}
  }
  const shift=stable?-47:overlap||housing?48:0
  const x=u+shift,y=v
@@ -127,10 +139,10 @@ export function missionPinLayout(marker,point){
 export function missionPin(g,marker,point){
  if(!point)return
  const {u,v,x,y,left,top,width}=missionPinLayout(marker,point)
- const title=point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
+ const title=point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='housing'||point.mission==='wine'
+ const house=point.mission==='housing'||point.mission==='wine'||point.mission==='cordero'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)
@@ -170,7 +182,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
  // Overlays need the camera of the last painted frame, even when the
  // underlying map is throttled and the player is still turning.
  const view={centre,scale}
- let last=-Infinity,tunnel,previousDrops,previousFree,previousMission,previousForage,previousHousing,previousFiesta,previousWine,previousOther
+ let last=-Infinity,tunnel,previousDrops,previousFree,previousMission,previousForage,previousHousing,previousFiesta,previousCordero,previousWine,previousOther
  return (time,force,drops)=>{
   if(!force&&time-last<=interval)return view
   last=time
@@ -182,10 +194,13 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
+   p.corderoMarker?.kind===previousCordero?.kind&&p.corderoMarker?.x===previousCordero?.x&&
+   p.corderoMarker?.z===previousCordero?.z&&p.corderoMarker?.route===previousCordero?.route&&
    p.wineMarker===previousWine&&p.wineOther===previousOther&&
    p.fiestaMarker?.kind===previousFiesta?.kind&&p.fiestaMarker?.x===previousFiesta?.x&&p.fiestaMarker?.z===previousFiesta?.z)return view
   previousMission=job
   previousFiesta=p.fiestaMarker
+  previousCordero=p.corderoMarker
   previousWine=p.wineMarker
   previousOther=p.wineOther
   previousForage=p.forageMarker?.kind
@@ -195,6 +210,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   tunnel=p.tunnel;previousDrops=drops
   g.save();g.translate(n,n);g.rotate(yaw);g.scale(scale,scale);g.translate(-x,-z)
   draw(g,p)
+  drawCorderoRoute(g,p.corderoMarker?.route,2.45)
   const route=routes[p.fiestaMarker?.kind]
   if(route)path(g,route,null,'#09c5ad',2.45,false)
   if(drops)for(const q of drops){
@@ -220,7 +236,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  for(const point of [job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.wineMarker,p.wineOther]){
+  for(const point of [job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.wineMarker,p.wineOther]){
    if(!point)continue
    const u=point.x-x,v=point.z-z,ds=Math.hypot(u,v)
    // Al bajar a la N-322 el objetivo queda casi al norte de la mini.

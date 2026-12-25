@@ -10,6 +10,7 @@ import {resetStance} from '../shared/stance.js'
 import * as field from '../shared/mowing.js'
 import * as stables from '../shared/forage.js'
 import * as fair from '../shared/fiesta.js'
+import * as lamb from '../shared/cordero.js'
 
 const abandonedMs=120000
 
@@ -34,6 +35,20 @@ export const fiesta={
  clearance:fair.CLEARANCE,pitch:-.04,
  *parking(){
   for(const {x,z} of fair.parking()){
+   if(inBounds(x,z,this.clearance)&&!blocked(x,z,this.clearance))yield {x,z,y:ground(x,z)}
+  }
+ }
+}
+
+export const cordero={
+ kind:'cordero',vehicle:'pickup',prefix:'pickup-cordero',start:lamb.START,radius:lamb.START_RADIUS,
+ canStart:p=>p.corderoEligible&&lamb.canStartCordero(p),begin:lamb.beginCordero,skip:lamb.skipCordero,
+ advance:lamb.advanceCordero,create:lamb.createPickup,
+ busy:'Fabio ya ha mandado a alguien a por el cordero',blocked:'Vuelve a la pista cuando esté libre el paseo',
+ full:'No hay sitio para la pickup. Vuelve a intentarlo.',wreck:'Pickup destruida.',
+ clearance:lamb.CLEARANCE,pitch:-.04,
+ *parking(){
+  for(const {x,z} of lamb.parking()){
    if(inBounds(x,z,this.clearance)&&!blocked(x,z,this.clearance))yield {x,z,y:ground(x,z)}
   }
  }
@@ -72,8 +87,16 @@ export class VehicleMission{
   if(m.duel||p.team||p.bot||m.missionFor(p)||!rules.canStart(p))return
   if(this.owner)return m.notice(p,rules.busy)
   this.owner=p
-  this.run=rules.begin(m.now,rules.vehicle+'-'+ ++this.serial,started)
+  this.run=rules.begin(m.now,(rules.prefix??rules.vehicle)+'-'+ ++this.serial,started)
   freeze(p)
+ }
+ act(p,phase){
+  const {match:m,run,car}=this
+  if(p!==this.owner||this.rules!==cordero||phase!==run.phase)return
+  const before=car?.fill
+  if(!lamb.act(run,m.now,p,car))return
+  if(run.actionAt!=null)freeze(p)
+  if(before!==car.fill)m.emit('parked',m.carState(car))
  }
  skip(p){
   if(p===this.owner)this.rules.skip(this.run)
@@ -194,8 +217,8 @@ export class VehicleMission{
   }
   const {owner:p,run,car,rules}=this
   if(!p)return
-  if(car?.pickup&&run.phase!=='arrest'&&m.now-run.started>=fair.LIMIT_MS)return this.timeout(p)
-  if(car?.destroyed&&car.pickup){
+  if(rules===fiesta&&car&&run.phase!=='arrest'&&m.now-run.started>=fair.LIMIT_MS)return this.timeout(p)
+  if(car?.destroyed&&rules===fiesta){
    // La pickup vacía o robada puede explotar lejos del participante.
    // Retirar esa unidad y volver al aparcamiento con el mismo reloj.
    this.remove(car)
@@ -213,7 +236,21 @@ export class VehicleMission{
    this.restart(p,run.started)
    return
   }
-  switch(rules.advance(run,m.now,car,!!car&&p.vehicle===car,p)){
+  const before=car?.fill
+  const event=rules.advance(run,m.now,car,!!car&&p.vehicle===car,p)
+  if(car?.cordero&&car.driver==null&&car.fill!==before)m.emit('parked',m.carState(car))
+  switch(event){
+   case 'bite':
+    if(!(p.shieldUntil>m.now)&&p.hp>1){
+     const damage=Math.min(p.hp-1,lamb.BITE_DAMAGE)
+     p.hp-=damage
+     m.tell(p.id,'wound',{by:'Perro pastor',damage})
+    }
+    break
+   case 'failed':
+    this.release(p)
+    m.tell(p.id,'missionResult',{kind:rules.kind,failed:true,reason:run.reason})
+    break
    case 'timeout':return this.timeout(p)
    case 'arrested':
     this.release(p)
@@ -239,7 +276,7 @@ export class VehicleMission{
     break
    case 'complete':
     this.release(p)
-    m.publicCoins?.mission(p,(run.deliveredAt??m.now)-run.started,rules.kind)
+    m.publicCoins?.mission(p,(run.deliveredAt??m.now)-run.started,rules.kind,!!run.fined)
     break
   }
  }

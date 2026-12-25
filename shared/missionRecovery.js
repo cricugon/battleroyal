@@ -44,7 +44,9 @@ export function recoverVehicle(mission,car,now,cars,actors){
  if(!car||car.id!==mission?.carId||car.destroyed||!(car.mini||car.mower||car.pickup)||
     ['intro','outro','done'].includes(mission.phase))return 'Vehículo no disponible'
  if(mission.kind==='forage'&&now-mission.started>=LIMIT_MS)return 'Tiempo agotado'
- if(car.pickup){
+ if(car.cordero){
+  if(mission.kind!=='cordero'||mission.actionAt!=null||['stop','thanks','party','carry','logs','carryPan'].includes(mission.phase))return 'Vehículo no disponible'
+ }else if(car.pickup){
   if(mission.kind!=='fiesta'||!['board','outbound','return','detour','fair'].includes(mission.phase))return 'Vehículo no disponible'
   if(now-mission.started>=fiestaLimit)return 'Tiempo agotado'
  }

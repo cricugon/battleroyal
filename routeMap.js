@@ -1,5 +1,6 @@
 import {path,streetMap,streetLabels} from './streetMap.js'
 import {approachN322} from './shared/bonanza.js'
+import {drawCorderoRoute} from './corderoRoutes.js'
 import {rings} from './shared/perimeter.js'
 
 export function drawPlan(g,view,player,bounds,drops=[]){
@@ -11,6 +12,7 @@ export function drawPlan(g,view,player,bounds,drops=[]){
   g.fillStyle='#334149';g.fillRect(x,y,width,height)
   g.save();g.translate(...part.marker([0,0]));g.scale(part.scale,part.scale)
   streetMap(g,part.cx,part.cz,range)
+  if(part!==yard)drawCorderoRoute(g,player.corderoMarker?.route,4/part.scale)
   if(bounds)for(const ring of rings(bounds))path(g,ring,null,'#ff565b',Math.max(3,2.4/part.scale))
   g.restore()
   if(part===town)streetLabels(g,marker,player)

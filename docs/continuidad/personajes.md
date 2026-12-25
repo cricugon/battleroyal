@@ -12,11 +12,13 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) puedes hablar en primera persona de la mini y la feria. [Los guardias del control](feria.md#los-guardias-en-el-bar-nuevo) te reconocen desde la barra por la pickup tanto si pagaste como si diste la vuelta. De la obra solo hablas por experiencia en Todos contra todos. En Individual repites lo que se comenta sobre las cien monedas. En la barra empiezas pidiendo vino con paciencia y acabas suplicándole al Tabernero que te despache. Aunque hayas intentado escurrir el bulto, terminas admitiendo que conducías tú.
 
+En [San Antonio](san-antonio.md) el jugador recuerda la avería en la Venta. Le extraña que se pueda pedir un cordero prestado para una comida. Si vuelven a pararlo los guardias vuelve a dar el nombre del alcalde.
+
 Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadras](../../forageScene.js), [el control](../../shared/fiesta.js), [el patio](../../shared/housing.js) y [la barra](../../shared/wine.js).
 
 ## El alguacil
 
-**Aparece en [La primera siega](misiones.md#la-primera-siega) y [Que no pare la feria](feria.md).** Es el mismo encargado de mantenimiento en ambos sitios. Frente despejada, coronilla clareada, pelo corto entrecano en los lados, entrecejo marcado. Camiseta marrón con una encina y los rótulos «ROBLEDO» y «MANTENIMIENTO».
+**Aparece en [La primera siega](misiones.md#la-primera-siega), [Que no pare la feria](feria.md) y [Un cordero para San Antonio](san-antonio.md#la-sartén-y-la-charanga).** Es el mismo encargado de mantenimiento. En el Bar Nuevo se sube a bailar a una mesa mientras el teniente hace lo mismo en otra. Frente despejada, coronilla clareada, pelo corto entrecano en los lados, entrecejo marcado. Camiseta marrón con una encina y los rótulos «ROBLEDO» y «MANTENIMIENTO».
 
 Se toma el campo como algo suyo. Le importa que quede claro quién sabe hacerlo bien y quién se ha empeñado en meter allí al nuevo. Saluda con «Yee», presume del resultado, señala lo que hay que hacer y despacha al aprendiz con «Ahí tienes la cortacésped. Apáñate». Hasta su felicitación tiene segunda parte. Primero concede «No está mal», luego encuentra motivo para mandarte a otro oficio.
 
@@ -25,6 +27,14 @@ Se toma el campo como algo suyo. Le importa que quede claro quién sabe hacerlo 
 **Para que se le reconozca**, deja que presente orgulloso algo que el plano permite poner en duda. Que sea él quien se tome en serio la tarea. Las calvas visibles son del césped. El chiste funciona sin que nadie tenga que señalarle la cabeza.
 
 Fuentes en [las frases del campo](../../missionView.js), [el barrido](../../mowingScene.js), [la camiseta](../../online/avatarOutfit.js), [el pelo](../../online/avatarHair.js) y [el reencuentro en el escenario](../../fiestaStage.js).
+
+## El pastor
+
+Cuida doce ovejas pasado el cementerio en [Un cordero para San Antonio](san-antonio.md#el-pastor-y-el-rebaño). Lleva boina oscura, patillas canas y bigote. Se apoya en un cayado de olivo. Cuando descubre al jugador levanta el palo y lo llama ladrón. Si le matan al perro, lo primero que grita es «¡Mi perro!». Habla desde el prado mientras el jugador corre. Ni él ni su perro, oscuro con marcas canela y blancas, tienen nombre establecido.
+
+Fabio habla de varios pastores, pero nadie ha visto a este aceptar el préstamo. El jugador puede llevarse una oveja sin que se entere. Cualquier encuentro posterior depende de lo que presenció en ese intento. Véanse [sus gestos](../../corderoField.js), [el perro y las ovejas](../../corderoAnimals.js) y [los gritos](../../corderoView.js).
+
+La [charanga](san-antonio.md#la-sartén-y-la-charanga) toca en el bar al final de este encargo. Los seis llevan polos azules, se entienden por gestos y no tienen líneas de diálogo. El trío de la Venta y estos músicos son dos grupos distintos.
 
 ## El Caballista
 

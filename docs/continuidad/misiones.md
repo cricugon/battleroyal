@@ -95,6 +95,12 @@ Para recuperar el desenlace en otra historia, comprueba los finales de `wine` en
 
 Fuentes en [diálogos y respuestas](../../shared/wine.js), [pasos y acceso temporal](../../shared/wineRun.js), [cámaras](../../wineScene.js), [caja y puerta](../../wineProps.js), [acciones](../../wineView.js), [Individual](../../solo/main.js), [registro local](../../solo/missionStats.js), [turno de Echato](../../server/wineMission.js), [requisitos de la sala](../../server/wineProgress.js) y [premios](../../server/publicRewards.js).
 
+## Un cordero para San Antonio
+
+Tras entregar el vino y salvar la feria en ese modo, vuelve a buscar a Fabio junto a la pista. Esta vez la pickup lleva una oveja y luego la sartén de la comida popular. El regreso por Huertas implica una multa a nombre del alcalde. Si sigues hasta la nacional, la entrega queda libre de multa. El viaje acaba con la charanga en el Bar Nuevo.
+
+Consulta [la historia del pastor, las dos vueltas y el reparto de la fiesta](san-antonio.md). El jugador puede repetir el encargo y tomar otra ruta. La multa de esta comida es independiente del pago o del rodeo de la feria.
+
 ## Qué sobrevive a cada intento
 
 - En la sala pública cada encargo admite un participante a la vez. Al morir, queda libre. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos.

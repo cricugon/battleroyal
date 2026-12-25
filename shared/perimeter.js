@@ -24,6 +24,9 @@ const border=z=>[roadX(z)+14,z]
 const inner=offsetLane(-10.5)
 // Rodear la pequeña explanada arbolada hasta la tapia, sin abrir el bancal.
 inner.splice(5,2,[205,-1422],[216,-1449.6],[238.2,-1451])
+// Ensanchar solo el prado junto al camino, al pasar la tapia del cementerio.
+// La aproximación a pie y el rebaño quedan en la misma zona en ambos modos.
+inner.splice(10,2,[279,-1541],[277,-1563],[293,-1574],[313,-1570])
 const fields=[
  [174,-1213],[154,-1233],[112,-1241.4],...east.filter(([,z])=>z> -1844),
  border(-1844),...inner.slice(2,-1).reverse()

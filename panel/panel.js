@@ -8,7 +8,8 @@ import {TITLE as wineTitle} from '../shared/wineInfo.js'
 const by=id=>document.getElementById(id)
 const modes={public:'Todos contra todos',duel:'Duelo por equipos',solo:'Individual'}
 const short={public:'Todos',duel:'Duelo',solo:'Indiv.',queue:'En cola'}
-const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle}
+import {TITLE as corderoTitle} from '../shared/corderoStory.js'
+const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -283,7 +284,7 @@ function missionList({player:p,missions}){
  const blocks=Object.entries(missions).map(([mode,group])=>`<h3>${badge(mode)}</h3>`+
   Object.entries(group).map(([kind,r])=>{
    const recent=r.recent.map(a=>{
-    const notes=[a.flat&&(escape(a.flat)+(a.paid?' · Pagado':' · Oferta rechazada')),a.coins&&money(a.coins),a.xp&&('+'+a.xp+' XP')].filter(Boolean)
+    const notes=[a.flat&&(escape(a.flat)+(a.paid?' · Pagado':' · Oferta rechazada')),a.fined&&'Multa de Fabio',a.coins&&money(a.coins),a.xp&&('+'+a.xp+' XP')].filter(Boolean)
     return `<tr><td>${stamp(a.at)}</td><td>${clock(a.elapsed)}</td>${mode==='public'?'<td>'+notes.join(' · ')+'</td>':''}</tr>`
    })
    const bar=r.barUnlockedAt!=null?`<small>Bar Nuevo abierto · ${stamp(r.barUnlockedAt)}</small>`:''

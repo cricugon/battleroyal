@@ -15,7 +15,8 @@ function barTrack(file){
  return url
 }
 fs.mkdirSync(out+'relief',{recursive:true})
-const barTracks={radio:barTrack('assets/radio/bar-pop.mp3'),ambience:barTrack('assets/bar-ambiente.mp3')}
+const barTracks={radio:barTrack('assets/radio/bar-pop.mp3'),ambience:barTrack('assets/bar-ambiente.mp3'),
+ charanga:barTrack('assets/amapola.mp3')}
 const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing),BAR_TRACKS:JSON.stringify(barTracks)}}
 // Keep optional detail maps out of the multiplayer bundle. A low-detail
 // client never requests them. The downloadable solo HTML stays self-contained.

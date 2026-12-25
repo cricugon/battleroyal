@@ -2,7 +2,7 @@ import express from 'express'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { ObjectId } from 'mongodb'
 import { missionBestAt } from './publicRewards.js'
-import { publicMissions, wineProgress } from './wineProgress.js'
+import { publicMissions, wineProgress, corderoEligible } from './wineProgress.js'
 
 const pageSize = 10
 const newest = { startedAt: -1, id: -1 }
@@ -131,7 +131,8 @@ export async function setupHistory(app, db, auth) {
     res.json({ matches: matches.map(currentStatus), page, pageSize, total, summary })
   })
   const missionProjection = {
-    _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1
+    _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1,
+    'missions.cordero.receipts.reward.fined': 1
   }
   for (const kind of publicMissions) {
     for (const field of ['runs', 'best', 'bestAt', 'receipts.at', 'receipts.reward.elapsed', 'receipts.reward.coins', 'receipts.reward.xp']) {
@@ -145,10 +146,12 @@ export async function setupHistory(app, db, auth) {
     const { wineEligible, wineDone, barAccess } = wineProgress(user ?? {})
     for (const kind of publicMissions) {
       const mission = user?.missions?.[kind]
-      if (kind === 'wine' ? !wineEligible && !wineDone : !mission && kind !== 'mowing') continue
+      if (kind === 'cordero' ? !corderoEligible(user ?? {}) :
+          kind === 'wine' ? !wineEligible && !wineDone : !mission && kind !== 'mowing') continue
       const recent = (mission?.receipts ?? []).slice(-32)
-        .map(({ at, reward: { elapsed, coins, xp, flat, paid } }) => ({
-          at, elapsed, coins, xp, ...(kind === 'housing' && { flat, paid })
+        .map(({ at, reward: { elapsed, coins, xp, flat, paid, fined } }) => ({
+          at, elapsed, coins, xp, ...(kind === 'housing' && { flat, paid }),
+          ...(kind === 'cordero' && { fined })
         }))
         .sort((a, b) => b.at - a.at)
       missions[kind] = {

@@ -5,6 +5,8 @@ import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
+import {sheep,seatSheep} from './corderoAnimals.js'
+import {skillet,seatPan} from './corderoMeal.js'
 
 const {abs,atan2,cos,exp,max,min,PI,sin}=Math
 const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
@@ -49,7 +51,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   effects.reset()
   for(const a of agents)hide(a)
  }
- function update(cars,p,dt,ownId,traffic,cinematic=false){
+ function update(cars,p,dt,ownId,traffic,cinematic=false,loadingId){
   if(cinematic||ownId!==following)following=null
   time+=dt
   frame++
@@ -92,7 +94,17 @@ export function createCarView(scene,ground,driverModel,duel=false){
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
    if(a.pickup)a.motion.cinematic=!!car.cinematic
-   if(a.mower||a.mini||a.pickup)a.motion.fill=car.destroyed?0:car.fill
+   if(a.mower||a.mini||a.pickup)a.motion.fill=car.destroyed||car.cordero?0:car.fill
+   if(car.cordero){
+    // Durante el gesto de carga el objeto aún está pasando de las manos a la caja.
+    const fill=car.destroyed||car.id===loadingId?0:car.fill
+    if(fill===1&&!a.sheep)a.group.children[0].add(a.sheep=sheep())
+    if(fill===2&&!a.pan)a.group.children[0].add(a.pan=skillet())
+    if(a.sheep)a.sheep.visible=fill===1
+    if(a.pan)a.pan.visible=fill===2
+    if(fill===1)seatSheep(a.sheep,time)
+    if(fill===2)seatPan(a.pan,time)
+   }
    pose(a,p,dt,time)
    effects.apply(a,car,dt)
   }
@@ -106,6 +118,8 @@ export function createCarView(scene,ground,driverModel,duel=false){
    // Dynamic ids are never recycled. Release the seated avatar and the
    // wreck paint reference without resetting the town's permanent cars.
    effects.apply(a,{integrity:100},0)
+   a.sheep?.userData.dispose?.()
+   a.pan?.userData.dispose()
    a.group.userData.dispose()
    scene.remove(a.group,a.shadow)
    byId.delete(a.id)

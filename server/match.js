@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto'
-import {roads,places,blocked,clamp} from '../world.js'
+import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
@@ -15,7 +15,8 @@ import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
-import {VehicleMission,mowing,forage,fiesta} from './missions.js'
+import {VehicleMission,mowing,forage,fiesta,cordero} from './missions.js'
+import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
 import {WineMission} from './wineMission.js'
 import {BarTable,nearBar} from './barTable.js'
@@ -80,6 +81,7 @@ export class Match{
   this.mowing=new VehicleMission(this,mowing)
   this.forage=new VehicleMission(this,forage)
   this.fiesta=new VehicleMission(this,fiesta)
+  this.cordero=new VehicleMission(this,cordero)
   this.housing=new HousingMission(this)
   this.wine=new WineMission(this)
   this.barTable=new BarTable(this)
@@ -209,6 +211,10 @@ export class Match{
   if(this.mowing.owner===p)return this.mowing
   if(this.forage.owner===p)return this.forage
   if(this.fiesta.owner===p)return this.fiesta
+  if(this.cordero.owner===p)return this.cordero
+ }
+ carrying(p){
+  return this.cordero.owner===p&&handsBusy(this.cordero.run)
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -274,6 +280,7 @@ export class Match{
    this.setUpgrades(prev,user.storeUpgrades,user.disabledUpgrades)
    if(user.housingReservation)prev.housingReserved=true
    this.wine.sync(prev,user)
+   if(!this.duel&&!prev.team&&user.corderoEligible)prev.corderoEligible=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
@@ -298,6 +305,7 @@ export class Match{
   this.setAvatar(p,user.avatar,user.equippedSkins)
   if(!team&&user.housingReservation)p.housingReserved=true
   if(!team)this.wine.sync(p,user)
+  if(!this.duel&&!team&&user.corderoEligible)p.corderoEligible=true
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
@@ -347,13 +355,14 @@ export class Match{
   p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
   if(p.barSeat!=null||p.boardSeat!=null)return
   p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
-  if(safeZone(p)||p.smoke)p.input.aim=p.input.firing=false
+  if(safeZone(p)||p.smoke||this.carrying(p))p.input.aim=p.input.firing=false
   p.lastInput=this.now
  }
  notice(p,text){this.tell(p.id,'notice',text)}
  carState(car){
   const {id,x,y,z,yaw}=car
   return {id,x,y,z,yaw,...carCondition(car),
+   ...(car.cordero&&{cordero:true}),
    ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
    ...((car.mower||car.mini||car.pickup)&&{[car.pickup?'pickup':car.mini?'mini':'mower']:true,owner:car.owner,fill:car.fill,seed:0})}
  }
@@ -402,8 +411,8 @@ export class Match{
   if((c.mini||c.mower||c.pickup)&&c.radioStartedAt==null){
    if(c.owner!=null&&c.owner!==p.id)return
    c.radioStartedAt=this.now
-   // El cortacésped sigue reservado hasta que termina la misión o hay una baja.
-   if(c.mini||c.pickup)c.owner=null
+   // El cortacésped y la pickup del cordero siguen reservados durante el encargo.
+   if(c.mini||c.pickup&&!c.cordero)c.owner=null
    this.emit('parked',this.carState(c))
   }
   resetStance(p)
@@ -518,6 +527,7 @@ export class Match{
    return
   }
   if(!p.team){
+   if(this.carrying(p)&&!['missionCancel','corderoAct','crouch','prone','jump'].includes(v.type))return
    if(p.barSeat!=null)return this.barTable.action(p,v)
    if(p.boardSeat!=null)return this.board.action(p,v)
    if(v.type==='boardSit')return this.board.sit(p,v.seat)
@@ -532,6 +542,8 @@ export class Match{
    if(v.type==='missionStart')return this.mowing.start(p)
    if(v.type==='missionUnload')return this.mowing.unload(p)
    if(v.type==='fiestaStart')return this.fiesta.start(p)
+   if(v.type==='corderoStart')return this.cordero.start(p)
+   if(v.type==='corderoAct')return this.cordero.act(p,v.phase)
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
    if(v.type==='forageUnload')return this.forage.unload(p)
@@ -699,7 +711,7 @@ export class Match{
    ...(p.posture&&{posture:p.posture}),...(hit&&{zone:'torso'})})
  }
  fire(p,held=false){
-  if(p.cinematic||p.smoke||safeZone(p))return
+  if(p.cinematic||p.smoke||safeZone(p)||this.carrying(p))return
   const w=p.weapons[p.slot]
   if(!p.bot&&(!w||p.holstered||w.id==='knife'))return this.melee(p)
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
@@ -715,12 +727,13 @@ export class Match{
   }
   if(this.traffic)actors.push(...this.traffic.actors)
   const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
+  const shepherdDog=this.cordero.owner===p?dogs(this.cordero.run,this.now,ground):undefined
   let hit=false,kill=false,hitZone,mainEnd
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
    const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team)
-   const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,pack?.dogs)
+   const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,shepherdDog??pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(!target)continue
    addShotHit(targets,g,o,d,target,zone,t)
@@ -734,7 +747,9 @@ export class Match{
     const human=q.car?this.players.get(q.driver):this.players.get(q.id)
     if(!this.echatoAI.canDetect(human))continue
    }
-   if(q.car){
+   if(q===shepherdDog?.[0]){
+    if(!killDog(this.cordero.run,this.now))continue
+   }else if(q.car){
     const occupied=q.driver!=null
     if(!this.harmCar(q,impact.amount,p))continue
     kill||=occupied&&q.destroyed
@@ -826,6 +841,7 @@ export class Match{
   this.mowing.step(dt)
   this.forage.step(dt)
   this.fiesta.step(dt)
+  this.cordero.step(dt)
   this.housing.step()
   this.wine.step()
   this.board.step()
@@ -845,7 +861,7 @@ export class Match{
  }
  publicState(p,includeAvatar=false,showTable=true){
   const pose=vaultPose(p)
-  const gun=p.holstered||p.vehicle||p.cinematic||p.smoke||safeZone(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
+  const gun=p.holstered||p.vehicle||p.cinematic||p.smoke||safeZone(p)||this.carrying(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
@@ -853,6 +869,7 @@ export class Match{
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
    ...((p.vehicle?.mower||p.vehicle?.mini||p.vehicle?.pickup)&&{fill:p.vehicle.fill}),
+   ...(p.vehicle?.cordero&&{cordero:true,owner:p.vehicle.owner}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
@@ -899,6 +916,8 @@ export class Match{
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
    ...(this.fiesta.owner===p?{mission:{...this.fiesta.run}}:this.fiesta.owner&&{fiestaBusy:true}),
+   ...(p.corderoEligible&&{corderoEligible:true}),
+   ...(this.cordero.owner===p?{mission:{...this.cordero.run}}:this.cordero.owner&&p.corderoEligible&&{corderoBusy:true}),
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),
    ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),
    ...(p.housingReserved&&{housingReserved:true}),

@@ -310,6 +310,18 @@ Para que aparezca la marca de Echato, termina las misiones previas en el modo en
 
 Puedes completar el encargo una vez por modo. En Individual el acceso queda guardado en este navegador para la cuenta o el invitado que hizo la entrega. En Todos contra todos queda asociado a la cuenta. Si mueres o abandonas antes de terminar, pierdes el acceso temporal. Puedes volver a intentarlo desde Cubillico y tendrás que pedir el vino otra vez en las dos tiendas.
 
+### Un cordero para San Antonio
+
+Completa [Que no pare la feria](#que-no-pare-la-feria) y [No sirve cualquier vino](#no-sirve-cualquier-vino) en el mismo modo. Busca a **Fabio** entre los árboles que separan la pista polideportiva del parque, junto a la piscina. Puedes repetir el encargo en Individual y Todos contra todos. En la sala pública solo puede hacerlo una persona a la vez.
+
+1. Sube a la pickup del Camino de Viveros. Sigue la línea turquesa del radar hacia Huertas. Pasado el [cementerio](MAPA.md#camino-del-cementerio), aparca cerca del rebaño de la izquierda.
+2. Agáchate antes de entrar al prado con **X** o el botón de postura. Con mando, asigna **Agacharse o tumbarse** en **Mando → A pie**. Acércate a una oveja, cógela y súbela por detrás a la caja. Si el perro te ataca tienes **5 segundos** para abatirlo. Si te ve el pastor o matas al perro, tienes **10 segundos** desde la primera alarma para salir del prado con la oveja.
+3. Vuelve al parque. Si bajas hacia el cuartel por Huertas, los guardias pondrán una multa a Fabio y te dejarán seguir. Puedes continuar por el camino hasta la N-322 siguiendo la línea amarilla para evitar el control.
+4. Recoge la leña y llévala a la hoguera. Enciende el fuego, añade el aceite, los ajos, la carne y la sal. Remueve dos veces. Cada gesto se confirma con **E**, **○ / B** o el botón en pantalla.
+5. Carga la sartén por detrás y sube a la explanada del Bar Nuevo. Tu tiempo se detiene al llegar. La charanga toca **La Amapola en Robledo** completa. Puedes regularla en **Radio** o pulsar **Saltar**.
+
+En **Todos contra todos** ganas 20 monedas por entrega, o 10 si hay multa, y hasta 80 XP la primera vez. En Individual se registran los tiempos y la multa corre a cargo del alcalde.
+
 ### Historial de misiones
 
 En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
@@ -329,6 +341,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
 - Cada vez que completas una misión ganas **6 monedas** en **La primera siega**, **10** en **Cuatro alpacas** o **20** en **Que no pare la feria**.
+- [Un cordero para San Antonio](#un-cordero-para-san-antonio) da **20 monedas** o **10** si los guardias multan al alcalde.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.

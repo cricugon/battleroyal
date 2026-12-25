@@ -96,12 +96,19 @@ test('Todos contra todos · los dos márgenes siguen las curvas y dejan los banc
  for(const side of [-1,1])for(const offset of [8,10,11]){
   for(const [x,z] of samples(offsetLane(side*offset).slice(2,-1))){
    if(side<0&&z< -1380&&z> -1480)continue // Explanada del cementerio.
+   if(side<0&&z< -1527&&z> -1579){
+    // El prado de San Antonio amplía el margen interior, sin estrecharlo.
+    if(offset<=10)assert.ok(inBounds(x,z,.328))
+    if(offset===8)assert.ok(inBounds(x,z,2.47))
+    assert.ok(!inBounds(x,z,0,true))
+    continue
+   }
    assert.equal(inBounds(x,z,.328),offset<=10)
    assert.equal(inBounds(x,z,2.47),offset===8)
    assert.ok(!inBounds(x,z,0,true))
   }
  }
- for(const [x,z] of [[150,-1310],[200,-1600],[225,-1780],[200,-1930]]){
+ for(const [x,z] of [[150,-1310],[200,-1600],[225,-1780],[200,-1930],[274,-1558],[296,-1577]]){
   assert.ok(!inBounds(x,z))
   assert.ok(!canMove({},x,z))
  }

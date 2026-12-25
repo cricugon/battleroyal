@@ -43,7 +43,7 @@ function loadingSign(){
 
 export function barInterior(scene,renderer,camera){
  const door=barPoint(0,0),entrance=barEntrance(scene,door,interiorKit)
- let room,tick,serve,board,time=0,steps,sign,seen=false,compiling=false,part=0
+ let room,tick,serve,board,tabletop,time=0,steps,sign,seen=false,compiling=false,part=0
  function* build(){
   const kit=interiorKit(room)
   yield* shell(kit)
@@ -53,8 +53,10 @@ export function barInterior(scene,renderer,camera){
   buildBarCounter(room)
   yield
   tick=yield* createBarPeople(room)
-  serve=createServings(room,interiorKit)
-  board=createBarBoard(room)
+  tabletop=new T.Group()
+  room.add(tabletop)
+  serve=createServings(tabletop,interiorKit)
+  board=createBarBoard(tabletop)
  }
  function compileRoom(){
   compiling=true
@@ -74,7 +76,7 @@ export function barInterior(scene,renderer,camera){
   }
   steps=build()
  }
- return function update(view,dt,p){
+ return function update(view,dt,p,corderoParty=false){
   const near=Math.abs(view.x-door.x)<19&&Math.abs(view.z-door.z)<19&&Math.abs(view.y-door.y)<3
   const local=near&&barLocal(view)
   const inside=near&&insideBar(view)
@@ -118,6 +120,8 @@ export function barInterior(scene,renderer,camera){
    seen=true
   }
   room.visible=true
+  // La charanga despeja las dos mesas para los bailarines solo en este plano.
+  tabletop.visible=!corderoParty
   serve(p?.barOrders)
   board.update(p?.board,dt)
   tick(time+=dt,p?.barGuards,p?.barPanorama)

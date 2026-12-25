@@ -18,6 +18,7 @@ Los números corresponden a los [destinos del mapa](../../world.js). La [guía d
 | Portal de [Echato](personajes.md#echato) | Última casa a mano izquierda al subir Cubillico. | Está esperando la arroba a la puerta. Al recogerla abre para pasar la caja. El jugador se queda en la calle. |
 | Mayor, Correos y Cubillico | La casa del mural tiene un patio cuidado y la obra de al lado sigue abierta por dentro. Desde la azotea se ve el pueblo. | El césped artificial del patio y las calvas del campo son un contraste visible. No consta que el alguacil trabaje para el Inversor. |
 | Súper M (22) y Estanco (23) | Huertas 16 y Mayor 9. Dos mostradores, dos maneras de contar la misma noticia. | El Tendero la convierte en oferta. El Estanquero te mira por encima del cristal y te da un aviso práctico. [Sus frases se eligen por separado](comercios.md). |
+| Prado pasado el cementerio | Doce ovejas a la izquierda saliendo de Huertas, el pastor y su perro. | En [San Antonio](san-antonio.md) la pickup sale de Viveros y regresa al parque para la hoguera. La sartén viaja al Bar Nuevo en la caja. |
 | [Camino del cementerio](../../MAPA.md#camino-del-cementerio) | Desde la N-322, el hueco del quitamiedos lleva a la nave del portón rojo, las casas rurales, la tapia blanca y la bajada a Huertas y Correos. | En [la feria](feria.md#el-control-del-cementerio) los dos guardias pueden detener a la cuadrilla aquí. Se vuelve a la calle junto al cuartel. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) bromea con el rodeo. |
 | Venta Bonanza (24), CANOIL (25) e ITV Robledo (26) | El hostal, los surtidores y las dos líneas de inspección están a algo más de un kilómetro por la N-322 hacia Albacete. | En Todos contra todos se llega por la nacional o enlazando con ella desde el cementerio. Ambos recorridos quedan fuera del duelo. Que la ITV esté cerca de la furgoneta averiada no significa que la hayan inspeccionado. |
 
@@ -43,6 +44,7 @@ La [puerta lateral de la nave](../../churchInterior.js) está a la izquierda seg
 | Las cuerdas | Súper M pregunta si son de guitarra o de tender | Curro dice que con las seis que compró ha tendido dos lavadoras | ¿Qué lleva Rafa de repuesto en la funda, aparte de la tortilla del chiste? |
 | Los altavoces | Fabio se acuerda de ellos incluso con el pueblo esperando | Se cargan a la vista. El Tendero ofrece cinchas porque no llevan cinturón. | ¿Quién tendrá que devolver el equipo después del concierto? |
 | La caja de la pickup | En el control, el pelirrojo cuenta a los tres músicos que van detrás. | [En el bar](feria.md#los-guardias-en-el-bar-nuevo) pregunta cuántos trae hoy y el moreno dice que se vuelve andando. El Tendero bromea con que al jugador le tocará llevar a los dos. | ¿Cómo llegó la historia a Súper M? |
+| La multa de San Antonio | Si se baja hacia el cuartel, el pelirrojo cuenta un pasajero de cuatro patas. | Fabio recibe la multa en la explanada y protesta. | ¿A quién mandará la próxima vez? La bajada por la N-322 queda libre. |
 | El recibo | El guardia lo da si el conductor paga | Rafa propone enseñárselo a Fabio. Curro se ofrece a poner el «gracias». | ¿Llegó a verlo el alcalde? Solo procede preguntárselo al conductor de esa rama. |
 
 El orden de la tabla es temático. Los chistes de [la pickup](../../fiestaChat.js) y de [las tiendas](../../storeDialogue.js) rotan. El jugador puede descubrir cualquiera de las dos mitades de una broma primero.
@@ -51,7 +53,7 @@ El orden de la tabla es temático. Los chistes de [la pickup](../../fiestaChat.j
 
 Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. La primera subida arranca la pista. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
 
-La toma de *Un ramito de violetas* pertenece al [escenario del ferial](../../fiestaAudio.js). La llamada de Javier tiene tonos de móvil y los tiros suenan. Las voces del guion se leen en pantalla.
+La charanga interpreta *La Amapola en Robledo* en [el Bar Nuevo por San Antonio](san-antonio.md#la-sartén-y-la-charanga). La toma de *Un ramito de violetas* pertenece al [escenario del ferial](../../fiestaAudio.js). La llamada de Javier tiene tonos de móvil y los tiros suenan. Las voces del guion se leen en pantalla.
 
 ## Taller de réplicas
 

@@ -17,7 +17,7 @@ const pickupSeat=[.44,1.52,.46]
 const groundAt=(base,x,z)=>ground(base.x+x*cos(base.yaw)+z*sin(base.yaw),
  base.z+z*cos(base.yaw)-x*sin(base.yaw))-base.y
 
-function makeCast(scene,base,driverModel){
+export function makeCast(scene,base,driverModel){
  const root=new T.Group(),items=new Map()
  let driver,lipY
  function seat(){

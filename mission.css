@@ -152,6 +152,10 @@
  #missionAction{min-height:43px;top:56%;font-size:17px}
  .driving #missionAction{left:33%;top:65%}
 }
+/* Mantener libres la mira y la acción para coger la oveja. */
+@media(orientation:landscape){
+ #mission .jobCall.shepherd{top:clamp(82px,24%,180px);bottom:auto}
+}
 #wineChoice{
  position:absolute;bottom:8%;left:50%;transform:translateX(-50%);pointer-events:auto;
  width:min(730px,89vw);padding:16px 21px 20px;z-index:7;color:white;text-align:left;

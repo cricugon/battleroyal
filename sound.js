@@ -3,6 +3,7 @@ import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
 import {createCarAudio,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
 import {createFiestaAudio} from './fiestaAudio.js'
+import {partySeconds} from './shared/corderoStory.js'
 import {createBarAudio} from './barAudio.js'
 import {insideBar} from './shared/barNuevo.js'
 import {insideChurch} from './shared/church.js'
@@ -38,7 +39,7 @@ function treeSound(player){
 }
 
 export function updateWeatherAudio(w,player){
- const inside=!paused&&insideBar(player)
+ const inside=!paused&&!charangaPlaying&&insideBar(player)
  if(inside&&!inBar){
   stopCarAudio()
   barAudio??=createBarAudio(ctx,buses,BAR_TRACKS,()=>stationTime())
@@ -83,7 +84,7 @@ export function prepareMissionRadio(vehicle){
  if(ctx&&!radioMuted())tuneRadio(ctx,stations[vehicle])
 }
 export function carAudio(cars,listener,ownId,serverTime){
- if(!vehicles||inBar)return
+ if(!vehicles||inBar||charangaPlaying)return
  if(ctx.state!=='running'||isMuted())return stopCarAudio()
  vehicles.update(cars,listener,ownId,serverTime,!isMuted('ambience'),!radioMuted())
 }
@@ -93,6 +94,18 @@ export function fiestaMusic(age,preload){
  if(!ctx||radioMuted()||age==null&&!preload)return fairAudio?.()
  fairAudio??=createFiestaAudio(ctx,buses,fiestaUrl)
  fairAudio(age,preload)
+}
+let charangaAudio,charangaPlaying=false
+export function charangaMusic(age,preload=false){
+ if(age!=null&&!charangaPlaying)stopCarAudio()
+ charangaPlaying=age!=null
+ if(!ctx||radioMuted()||age==null&&!preload)return charangaAudio?.()
+ // La grabación de la charanga mide −6,4 LUFS, unos 16 dB por encima del ferial.
+ charangaAudio??=createFiestaAudio(ctx,buses,BAR_TRACKS.charanga,{at:0,end:partySeconds,gain:.32})
+ charangaAudio(age,preload)
+}
+export function sheepdogBark(distance){
+ if(tones&&ctx?.state==='running'&&!isMuted('ambience'))bark(distance)
 }
 export function mute(){
  const muted=toggleMute()

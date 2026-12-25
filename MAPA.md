@@ -36,9 +36,11 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 Al salir de Robledo hacia la Venta Bonanza, los quitamiedos cierran ambos arcenes de la nacional hasta la zona de servicio. El único hueco del trayecto se abre a la derecha, en el [cruce señalizado del cementerio](/individual.html?vista=desvio-cementerio). El camino gira junto al portón rojo de la nave, pasa por las casas rurales y baja hasta la [explanada arbolada del cementerio](/individual.html?vista=cementerio). Desde allí [continúa hacia Huertas y Correos](/individual.html?vista=camino-cementerio). El recorrido y los detalles del entorno siguen el trazado marcado y las fotografías aportadas.
 
-En **Individual** se puede elegir el camino tocándolo en el recuadro de la derecha del mapa. En **Todos contra todos** el límite sigue las curvas a unos 10,5 metros del eje y se ensancha hasta la puerta del cementerio. Los bancales del centro y los caminos secundarios quedan fuera. **Duelo por equipos** conserva su perímetro anterior.
+En **Individual** se puede elegir el camino tocándolo en el recuadro de la derecha del mapa. En **Todos contra todos** el límite sigue las curvas a unos 10,5 metros del eje y se ensancha en la puerta del cementerio y en el prado de las ovejas. Los bancales del centro y los caminos secundarios quedan fuera. **Duelo por equipos** conserva su perímetro anterior.
 
 Durante [Que no pare la feria](README.md#que-no-pare-la-feria) el cruce queda antes del aviso de Rafa. Hay un ensanche más adelante para dar la vuelta en la pickup.
+
+En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniendo desde Huertas encontrarás el rebaño a la izquierda tras pasar el cementerio. En el viaje de vuelta puedes elegir entre bajar hacia el cuartel y rodear por la N-322.
 
 ### Bar Nuevo y bajada por la N-322
 

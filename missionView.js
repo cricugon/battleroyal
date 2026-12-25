@@ -2,6 +2,7 @@ import {football as field} from './sportsGround.js'
 import {START,MOWER,DUMP,COLS,ROWS,TOTAL,HALF,CELL,INTRO_MS,OUTRO_MS,cells,isCut,cinematic,canStartMowing,atDump} from './shared/mowing.js'
 import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
+import {createCorderoView} from './corderoView.js'
 import {createFiestaView} from './fiestaView.js'
 import {createFiestaChat} from './fiestaChat.js'
 import * as fair from './shared/fiesta.js'
@@ -100,12 +101,11 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const heading=find('.jobCard h3 span'),filmTimer=find('.jobFilm time'),speaker=find('.jobFilm b')
  const call=find('.jobCall'),voice=find('.jobCall span'),words=find('.jobCall p')
  const health=find('.jobHealth'),impact=find('.jobImpact')
+ const feast=createCorderoView(scene,driverModel,impact)
  const javier=createJavier(scene)
  let focus,seenShots=0,flashAt=-Infinity
  function ambush(p,m,car,now){
   focus=null
-  health.hidden=!(m?.kind==='forage'&&m.phase==='return'&&p.hp!=null)
-  if(!health.hidden)write(health.lastElementChild,String(p.hp))
   const age=(now-m?.ambushAt)/1000
   if(m?.phase!=='return'||m.ambushInterrupted||!(age>=0&&age<HIDDEN)||!car||p.vehicle!==m.carId){
    javier.hide()
@@ -128,7 +128,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const passengers=createFiestaChat()
  let lastTone
  function chatter(m,now,car){
-  const line=m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
+  const line=m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
   call.hidden=!line
   const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
   if(tone&&tone!==lastTone)phoneTone(line.cue)
@@ -140,6 +140,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   call.classList.toggle('passengers',m.kind==='fiesta')
   call.classList.toggle('phone',!!line.phone)
   call.classList.toggle('ambush',m.ambushAt!=null)
+  call.classList.toggle('shepherd',m.kind==='cordero')
   write(voice,line.speaker)
   reveal(words,line.text,line.age==null?line.text.length:Math.ceil(line.age/100))
  }
@@ -149,10 +150,10 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  exit.hidden=true
  document.querySelector('#pausemenu .footmenu').before(exit)
  exit.onclick=cancel
- let action,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
+ let action,actionPhase,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
  function act(){
   if(!action||root.hidden||button.hidden)return false
-  send(action)
+  send(action,action==='corderoAct'?{phase:actionPhase}:undefined)
   return true
  }
  button.onclick=act
@@ -169,10 +170,16 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const home=result.kind==='housing'
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
-  const failed=!!(result.timeout||result.arrested)
+  write(find('.jobReward small'),result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  const failed=!!(result.timeout||result.arrested||result.failed)
   banner.classList.toggle('failed',failed)
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.failed&&result.kind==='cordero'){
+   write(find('.jobReward strong'),result.reason==='dog'?'El perro ha dado la alarma':'El pastor te ha pillado')
+   write(find('.jobReward p'),'Vuelve a la pista para intentarlo de nuevo. Acércate agachado por el borde del rebaño.')
+   write(find('.jobReward span'),'')
+   return
+  }
   if(result.arrested){
    write(find('.jobReward strong'),'Detenidos en el camino del cementerio')
    write(find('.jobReward p'),'La Guardia Civil os ha llevado al cuartel. Vuelve a las casetas para intentarlo de nuevo.')
@@ -192,7 +199,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    write(find('.jobReward span'),'')
    return
   }
-  const goal=result.kind==='wine'?'Arroba entregada':music?'Fiestas salvadas':transport?'Forraje entregado':'Césped 100 %'
+  const goal=result.kind==='cordero'?(result.fined?'Comida servida · Con multa':'Comida servida'):result.kind==='wine'?'Arroba entregada':music?'Fiestas salvadas':transport?'Forraje entregado':'Césped 100 %'
   const summary=individual?'Individual   ·   '+goal:error?'No se pudo confirmar la recompensa':
    '+'+coins+' monedas'+(xp?'   +'+xp+' XP':'')+'   ·   Nivel '+level
   write(find('.jobReward strong'),summary)
@@ -210,6 +217,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   housing?.hide()
   wine?.hide()
   fiesta.hide()
+  feast.hide()
   javier.hide()
   focus=null
   chatter(null)
@@ -221,13 +229,15 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const errand=wine?.paint(p,m,playing,now),fetching=m?.kind==='wine'
   const music=m?.kind==='fiesta',transport=m?.kind==='forage'
   const gig=fiesta.paint(p,m,car,fiestaBusy,playing,now)
-  const filmOn=fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
+  const cooking=m?.kind==='cordero',meal=feast.paint(p,m,car,playing,now)
+  actionPhase=m?.phase
+  const filmOn=cooking?meal.film:fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
   p.barPanorama=null
   exit.hidden=!m||filmOn
   skipButton.hidden=!!visit?.facing||music&&m.phase==='choice'||!!errand?.locked
   const atStables=!m&&forage.canStartForage(p)
   const activeMovie=music?fiesta.movie:home?housing.movie:transport?stableMovie:movie
-  if(transport||home||music||fetching)movie.hide()
+  if(transport||home||music||fetching||cooking)movie.hide()
   if(!transport)stableMovie.hide()
   p.forageMarker=null
   const attempt=home||fetching?m.started:m?.carId
@@ -236,6 +246,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    seenShots=0
    flashAt=-Infinity
   }
+  health.hidden=p.hp==null||!(transport&&m.phase==='return'||cooking&&m.dogBiteAt!=null&&m.escapedAt==null)
+  if(!health.hidden)write(health.lastElementChild,String(p.hp))
   ambush(p,playing&&transport?m:null,car,now)
   chatter(playing&&(!music||p.vehicle===m.carId)?m:null,now,car)
   filmTimer.hidden=!(transport||music)||m.phase==='outro'||m.phase==='arrest'
@@ -254,7 +266,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!fetching)prepareMissionRadio(music?'pickup':transport?'mini':'mower')
+   if(!home&&!fetching)prepareMissionRadio(music||cooking?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until
@@ -276,10 +288,10 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
     }
     return view
    }
-   if(music){
-    write(find('.jobFilm em'),m.phase==='arrest'&&age>=fair.CELL_AT?'Calabozo · Cuartel de la Guardia Civil':fair.places[m.phase]||'Control · N-322')
-    write(find('.jobFilm strong'),fair.TITLE)
-    const row=fair.dialogue[m.phase]?.find(line=>age<line[1])
+   if(music||cooking){
+    write(find('.jobFilm em'),cooking?meal.where:m.phase==='arrest'&&age>=fair.CELL_AT?'Calabozo · Cuartel de la Guardia Civil':fair.places[m.phase]||'Control · N-322')
+    write(find('.jobFilm strong'),cooking?feast.title:fair.TITLE)
+    const row=cooking?meal.row:fair.dialogue[m.phase]?.find(line=>age<line[1])
     subtitle.parentNode.hidden=!row?.[3]
     if(row){
      const [start,,name,text]=row
@@ -287,7 +299,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
      reveal(subtitle,text,Math.ceil((age-start)*10))
     }
     write(skipButton.firstElementChild,label('skip')||'Espacio')
-    return activeMovie.update(m,age,car)
+    return cooking?meal.view:activeMovie.update(m,age,car)
    }
    write(find('.jobFilm em'),home?(m.phase==='panorama'?'Cubillico 3':'Mayor 31'):transport?'Cuadras':'Campo de fútbol')
    write(find('.jobFilm strong'),home?housing.title:title(transport))
@@ -315,7 +327,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    p.forageMarker={...forage.START,kind:state,mission:'forage'}
    const gap=distance(p,forage.START)
    stableField.paint(gap<160?forage.START:null,state,now,false,gap<3)
-   if(errand?.near){
+   if(meal?.near){
+    line=meal.line;action=meal.action;prompt=meal.prompt
+   }else if(errand?.near){
     line=errand.line;action=errand.action;prompt=errand.prompt
    }else if(gig?.near){
     line=fiestaBusy?'Fabio ya ha mandado a alguien a por el grupo.':'Fabio busca a alguien para traer al grupo de flamenco.'
@@ -330,6 +344,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
     line=busy?'Otro jugador está segando el campo.':'El alguacil necesita ayuda en el campo.'
     if(!busy){prompt='Empezar misión';action='missionStart'}
    }
+  }else if(cooking){
+   point=null
+   line=meal.line;action=meal.action;prompt=meal.prompt
   }else if(fetching){
    point=null
    line=errand.line;action=errand.action;prompt=errand.prompt
@@ -376,7 +393,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   }
   p.missionMarker=point&&!music?{x:point.x,z:point.z,kind,mission:transport?'forage':'mowing'}:null
   const near=point&&distance(point,p)<160?point:null
-  if(home||music||fetching){
+  if(home||music||fetching||cooking){
    fieldView.hide()
    stableField.hide()
   }else if(transport){
@@ -388,12 +405,15 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   }
   if(!line)return
   card.hidden=!banner.hidden&&!m
-  if(card.hidden&&action&&finishedKind===(gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
-  write(heading,fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables))
+  if(card.hidden&&action&&finishedKind===(meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
+  write(heading,cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
-  map.hidden=meter.hidden=!m||music||transport||home||fetching||!m.count&&m.phase==='board'
-  if(home||fetching)write(timer,clock(now-m.started))
+  map.hidden=meter.hidden=!m||music||cooking||transport||home||fetching||!m.count&&m.phase==='board'
+  if(cooking){
+   timer.classList.toggle('urgent',meal.remaining!=null)
+   write(timer,clock(meal.remaining==null?now-m.started:Math.ceil(meal.remaining/1000)*1000))
+  }else if(home||fetching)write(timer,clock(now-m.started))
   else if(m&&!transport&&!music){
    write(timer,clock(now-m.started))
    const percent=Math.floor(m.count*100/TOTAL)
@@ -413,5 +433,5 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   if(root.querySelector('#fiestaChoice').hidden)housing?.key(e)
   else fiesta.key(e)
  }
- return {act,skip,paint,hide,finish,choiceKey,get focus(){return focus},get prompted(){return !!action&&!root.hidden}}
+ return {act,skip,paint,hide,finish,choiceKey,get loadingId(){return feast.loadingId},get focus(){return focus},get prompted(){return !!action&&!root.hidden}}
 }

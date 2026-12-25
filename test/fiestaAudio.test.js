@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createFiestaAudio} from '../fiestaAudio.js'
+import {partySeconds} from '../shared/corderoStory.js'
 import {advanceFiesta,dialogue,OUTRO_SECONDS,PERFORMANCE_AT,PERFORMANCE_SECONDS,skipFiesta} from '../shared/fiesta.js'
 
-async function setup(t){
+async function setup(t,settings){
  const sources=[],guitar=[],requests=[]
  const track={duration:49.3}
  const ctx={
@@ -21,7 +22,7 @@ async function setup(t){
   requests.push(url)
   return {ok:true,arrayBuffer:async()=>new ArrayBuffer(0)}
  })
- const cue=createFiestaAudio(ctx,buses,'/ferial.mp3')
+ const cue=createFiestaAudio(ctx,buses,'/ferial.mp3',settings)
  cue()
  assert.equal(requests.length,0)
  cue(undefined,true)
@@ -31,6 +32,26 @@ async function setup(t){
  assert.equal(sources.length,0)
  return {ctx,sources,guitar,track,cue}
 }
+
+test('San Antonio · suena la toma entera de La Amapola y se corta al saltar',async t=>{
+ const {ctx,sources,cue,track}=await setup(t,{at:0,end:partySeconds,gain:.32})
+ track.duration=89.234
+ for(let age=.31;age<partySeconds;age+=.1){
+  ctx.currentTime=100+age
+  cue(age)
+ }
+ assert.equal(sources.length,1)
+ const [{node,time,offset}]=sources
+ assert.equal(offset,0)
+ assert.equal(node.output.gain.value,.32)
+ assert.ok(time+track.duration<=100+partySeconds)
+ cue()
+ assert.ok(node.stopped)
+ cue(16)
+ assert.equal(sources[1].offset,16)
+ cue()
+ assert.ok(sources[1].node.stopped)
+})
 
 test('Feria · la toma empieza desde cero al subir al escenario y acaba entera antes de entregar el premio',async t=>{
  const {ctx,sources,guitar,track,cue}=await setup(t)

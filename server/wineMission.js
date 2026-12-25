@@ -114,6 +114,8 @@ export class WineMission{
    if(done)this.restUntil=m.now+restMs
    if(current&&(done||result?.error==='completed')){
     this.sync(current,{wineDone:true})
+    // Esta entrega ya ha comprobado en el servidor las cuatro previas.
+    current.corderoEligible=true
     if(result.wallet!=null)current.wallet=result.wallet
     if(result.level!=null&&current.level!==result.level){
      current.level=result.level

@@ -7,6 +7,7 @@ import {dot,pins} from '../streetMap.js'
 import {drawPlan} from '../routeMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../miniMap.js'
 import {START} from '../shared/mowing.js'
+import {START as CORDERO,TITLE as CORDERO_TITLE} from '../shared/cordero.js'
 import {START as FAIR,TITLE as FAIR_TITLE} from '../shared/fiesta.js'
 import {START as STABLES} from '../shared/forage.js'
 import {START as CUBILLICO,TITLE as WINE_TITLE} from '../shared/wine.js'
@@ -36,7 +37,7 @@ export function attachHUD(player,jump,cars,guns,select){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
  const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],
-  ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO]].map(([key,title,point])=>{
+  ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO],['corderoMarker',CORDERO_TITLE,CORDERO]].map(([key,title,point])=>{
   const btn=document.createElement('button')
   btn.innerHTML='<i>M</i>'+title+'<span></span>'
   btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)

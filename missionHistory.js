@@ -1,5 +1,7 @@
 import {readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
+import {readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
+import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
 import {TITLE as housingTitle,PRICE,FLATS} from './shared/housing.js'
 import {TITLE as wineTitle,REWARD as wineReward} from './shared/wineInfo.js'
@@ -114,6 +116,23 @@ const wine=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
   </g>
  </g>
 </svg>`
+const flock=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <circle cx="186" cy="58" r="44" fill="#ffdb8d"/>
+ <path d="M0 94Q75 43 169 89T300 66V152H0Z" fill="#809655"/>
+ <path d="M0 127Q80 114 155 108T300 94V152H0Z" fill="#45623f"/>
+ <g fill="#203233"><path d="M106 58l7-48 7 48zm-19 6 6-37 7 37zM56 59h54v6H56z"/>
+  <path d="M56 66h47v20H56z" fill="#f3d9b8"/>
+  <ellipse cx="198" cy="138" rx="76" ry="7" opacity=".44"/>
+  <path d="M151 94h13v42h-10zm30 3h10v32h-10zm30-5h11v40h-10zm14-3h12l-3 50h-9z"/>
+ </g>
+ <path fill="#fff5dc" stroke="#ded3b6" stroke-width="3" d="M145 73q-7-25 16-26 9-22 33-10 21-10 32 9 22-4 23 22 17 10 3 28 0 15-24 13-7 12-24 7-20 9-32-3-19 6-25-10-25-7-2-30Z"/>
+ <g fill="#283439"><path d="M222 63q31-21 41 5l-4 22q-9 22-31 6l-9-24Z"/>
+  <path d="M231 61q-21-9-34 2 8 16 26 10zm26-1q19-16 30 1-12 11-27 9Z"/>
+ </g>
+ <path fill="#fff5dc" d="M216 64q-6-16 8-18 5-11 17-5 12-8 20 4 14 0 5 17-5 7-15 2-17 8-22 0Z"/>
+ <circle cx="232" cy="74" r="3" fill="white"/><circle cx="255" cy="73" r="3" fill="white"/>
+ <path d="M239 88q6-5 13 0l-6 4Z" fill="#dc9d94"/>
+</svg>`
 const catalog=[{
  id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
  hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
@@ -135,6 +154,10 @@ const catalog=[{
  hint:'Sube por la calle Cubillico hasta la última casa de la izquierda. Echato necesita que le traigas una arroba de vino.',
  localPrize:'Al entregar el vino, el Bar Nuevo quedará abierto en este navegador. Solo puedes completar el encargo una vez.',
  prize:`Entrega el vino para abrir el Bar Nuevo y ganar ${wineReward} monedas y hasta 80 XP. Solo puedes completar el encargo una vez.`
+},{
+ id:'cordero',name:corderoTitle,place:'Pista polideportiva',art:flock,local:readSoloCordero,
+ hint:'Busca a Fabio entre los árboles de la pista, junto a la piscina. Le falta la carne para la comida popular de San Antonio.',
+ prize:'Gana 20 monedas por entrega, o 10 si hay multa, y hasta 80 XP la primera vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
@@ -164,7 +187,7 @@ function line(result,index,best,local,housing){
   `<td class="msFlat">${flatLabel(result.flat)}<small>${result.paid?'Reservado':'Rechazado'}</small>${xp?'<small>+'+Number(xp)+' XP</small>':''}</td>`:
   `<td><span class="msPay">${coinIcon}+${Number(coins)}${xp?'<em>+'+Number(xp)+' XP</em>':''}</span></td>`
  return `<tr class="${record?'msBest':''}">
-  <td>${index}</td><td>${day.format(at)} <small>${hour.format(at)}</small></td>
+  <td>${index}</td><td>${day.format(at)} <small>${hour.format(at)}${result.fined?' · Multa de Fabio':''}</small></td>
   <td>${clock(elapsed)}</td><td><span class="msDiff">${diff}</span></td>${prize}
  </tr>`
 }
@@ -280,7 +303,8 @@ export function openMissions(user,request){
    if(controller.signal.aborted)return
    const progress=local?soloWineProgress(user.id):null
    const showWine=local?progress.wineEligible||progress.wineDone:!!missions.wine
-   const available=catalog.filter(item=>(!local||item.local)&&(item.id!=='wine'||showWine))
+   const showCordero=local?soloCorderoEligible(user.id):!!missions.cordero
+   const available=catalog.filter(item=>(!local||item.local)&&(item.id!=='wine'||showWine)&&(item.id!=='cordero'||showCordero))
    const entries=available.map(item=>[item,local?item.local(user.id):missions[item.id]||{runs:0}])
    const done=entries.filter(([,stats])=>stats.runs).length
    count.textContent='Completadas '+done+' / '+entries.length

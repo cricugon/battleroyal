@@ -35,14 +35,17 @@ import {carHud} from '../carHud.js'
 import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic as fieldFilm,unloadMowing,skipMowingScene} from '../shared/mowing.js'
 import * as forage from '../shared/forage.js'
 import * as fair from '../shared/fiesta.js'
+import * as lamb from '../shared/cordero.js'
 import {START as WINE_START,atHome} from '../shared/wine.js'
 import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {barPoint} from '../shared/barNuevo.js'
 import {createWineView} from '../wineView.js'
 import {makeAvatar} from '../online/avatarModel.js'
-const cinematic=m=>m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
+const cinematic=m=>m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
+ m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,soloWineProgress} from './missionStats.js'
+import {soloCorderoEligible,recordSoloCordero} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
 import {safeZone} from '../shared/shops.js'
@@ -104,12 +107,14 @@ async function game(){
  let mission,jobVehicle,account,avatar,activity,attempt=0,playedMs=0
  const hauling=()=>mission?.kind==='forage'
  const gig=()=>mission?.kind==='fiesta'
+ const feast=()=>mission?.kind==='cordero'
  const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
- const missionClock=()=>timed()?playedMs:time*1000
+ const missionClock=()=>timed()||feast()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
  function refreshWine(){
   Object.assign(p,soloWineProgress(account))
+  p.corderoEligible=soloCorderoEligible(account)
  }
  function placeAtBar(point){
   Object.assign(p,point,{pitch:point.pitch??0,jump:0,vy:0,deck:null,vault:null,tunnel:false})
@@ -127,7 +132,7 @@ async function game(){
  }
  function endMission(){
   removeJobVehicle()
-  if(hauling())p.hp=undefined
+  if(hauling()||feast())p.hp=undefined
   if(wine()){
    delete p.barSeat
    const exit=leaveWine(p,(x,z)=>canMove(p,x,z,true)&&!occupied(x,z))
@@ -138,14 +143,16 @@ async function game(){
  function beginMission(kind,started){
   const paid=kind==='fiesta'&&started!=null&&mission?.paid
   endMission()
-  if(kind==='forage')p.hp=100
+  if(kind==='forage'||kind==='cordero')p.hp=100
   clear();tip()
   speedX=speedZ=walk=aim=kick=sprint=reload=0
   resetStance(p)
   p.melee=p.recoil=null
   mission=kind==='wine'?new WineRun(time*1000,true):
+   kind==='cordero'?lamb.beginCordero(playedMs,'pickup-cordero-'+ ++attempt,started):
    kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
    kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
+  if(feast())mission.individual=true
   if(paid)mission.paid=true
   // Las misiones con límite conservan el reloj y el recibo al reaparecer.
   if(!timed()||started==null)activity?.begin(mission.kind||'mowing')
@@ -168,6 +175,7 @@ async function game(){
   if(!mission){
    if(type==='missionStart'&&canStartMowing(p))beginMission()
    if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
+   if(type==='corderoStart'&&lamb.canStartCordero(p)&&soloCorderoEligible(account))beginMission('cordero')
    if(type==='forageStart'&&forage.canStartForage(p))beginMission('forage')
    if(type==='wineStart'&&atHome(p)){
     refreshWine()
@@ -183,6 +191,16 @@ async function game(){
    }
    if(type==='wineAnswer'&&mission.answer(details.quiz,details.index,missionClock()))pointer.start(!controls.clicking&&!isTouch)
    return
+  }
+  if(feast()){
+   if(type==='missionSkip')return lamb.skipCordero(mission)
+   if(type==='corderoAct'&&details?.phase===mission.phase&&lamb.act(mission,playedMs,p,jobVehicle)){
+    clear();tip()
+    speedX=speedZ=walk=aim=kick=sprint=reload=0
+    p.melee=p.recoil=null
+    if(mission.actionAt!=null)resetStance(p)
+    return
+   }
   }
   if(gig()&&mission.phase==='choice'){
    if(mission.saving||!['fiestaPay','fiestaReturn'].includes(type))return
@@ -206,11 +224,12 @@ async function game(){
   }else if(type==='missionUnload'&&unloadMowing(mission,time*1000,jobVehicle))message('Cesta vacía')
  }
  function parkMissionCar(id){
-  const radius=gig()?fair.CLEARANCE:forage.MINI_CLEARANCE
-  for(const {x,z} of gig()?fair.parking():forage.miniSpots()){
+  const pickup=feast()?lamb:gig()?fair:null
+  const radius=pickup?pickup.CLEARANCE:forage.MINI_CLEARANCE
+  for(const {x,z} of pickup?pickup.parking():forage.miniSpots()){
    if(blocked(x,z,radius)||carBlocks(cars,x,z,radius))continue
    if(traffic.agents.some(a=>!a.dead&&dist(a.x,a.z,x,z)<radius+(a.car?2.45:.34)))continue
-   return {...(gig()?fair.createPickup(id):forage.createMini(id)),x,z,y:ground(x,z)}
+   return {...(pickup?pickup.createPickup(id):forage.createMini(id)),x,z,y:ground(x,z)}
   }
  }
  function stepMission(){
@@ -238,23 +257,30 @@ async function game(){
   }
   if(jobVehicle?.destroyed&&!expired){
    if(driving)park()
-   Object.assign(p,music?fair.START:transport?forage.START:START,{deck:null,tunnel:false,jump:0,vy:0,vault:null})
+   Object.assign(p,feast()?lamb.START:music?fair.START:transport?forage.START:START,{deck:null,tunnel:false,jump:0,vy:0,vault:null})
    beginMission(mission.kind,mission.started)
    if(music)fair.skipFiesta(mission)
+   if(feast())lamb.skipCordero(mission)
    return
   }
-  const advance=music?fair.advanceFiesta:transport?forage.advanceForage:advanceMowing
+  const advance=feast()?lamb.advanceCordero:music?fair.advanceFiesta:transport?forage.advanceForage:advanceMowing
   const event=advance(mission,now,jobVehicle,!!jobVehicle&&driving===jobVehicle,p)
   if(event==='spawn'){
-   jobVehicle=timed()?parkMissionCar(mission.carId):createMower(mission.carId)
+   const special=timed()||feast()
+   jobVehicle=special?parkMissionCar(mission.carId):createMower(mission.carId)
    if(!jobVehicle){
     endMission()
-    return message(music?'No hay sitio para la pickup. Vuelve a intentarlo.':'No hay sitio para la mini. Vuelve a intentarlo.')
+    return message(transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
    }
-   if(!timed()&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
+   if(!special&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
    cars.push(jobVehicle);audible.push(jobVehicle)
-   p.yaw=Math.atan2(p.x-jobVehicle.x,p.z-jobVehicle.z);p.pitch=timed()?-.04:-.18
+   p.yaw=Math.atan2(p.x-jobVehicle.x,p.z-jobVehicle.z);p.pitch=special?-.04:-.18
    clear()
+  }else if(event==='bite'){
+   p.hp=Math.max(1,p.hp-lamb.BITE_DAMAGE)
+  }else if(event==='failed'){
+   job.finish({kind:'cordero',failed:true,reason:mission.reason})
+   endMission();clear()
   }else if(event==='film'||event==='resume'||event==='turn'){
    if(event==='turn'){
     turnPickup(jobVehicle,cars,traffic.agents)
@@ -272,10 +298,14 @@ async function game(){
    job.finish({kind:mission.kind,timeout:true})
    endMission();clear()
   }else if(event==='complete'){
-   const record=music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
+   const record=feast()?recordSoloCordero:music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
    const elapsed=Math.round((mission.deliveredAt??now)-mission.started)
-   job.finish(record(account,elapsed))
-   activity?.complete(mission.kind||'mowing',elapsed)
+   const result=record(account,elapsed)
+   if(result){
+    if(feast())result.fined=!!mission.fined
+    job.finish(result)
+    activity?.complete(mission.kind||'mowing',elapsed)
+   }
    refreshWine()
    endMission();clear()
   }
@@ -353,7 +383,7 @@ async function game(){
   dash.paint(null,false)
  }
  function toggleCar(){
-  if(!running||respawn||cinematic(mission)||p.vault||p.vy||p.jump)return
+  if(!running||respawn||cinematic(mission)||lamb.handsBusy(mission)||p.vault||p.vy||p.jump)return
   if(driving){
    if(Math.abs(driving.speed)>1)return message('Frena antes de bajar')
    const to=exitPoint(driving,cars,traffic.agents)
@@ -414,11 +444,16 @@ async function game(){
  function jumpTo(i,x,z,yaw=p.yaw){
  if(respawn||cinematic(mission))return
  if(p.barTrapped){play();return message('Habla con el tabernero antes de salir.')}
+ if(feast()&&(lamb.handsBusy(mission)||mission.escapedAt==null&&(mission.alertAt!=null||mission.dogAttackAt!=null))){
+  play()
+  return message('Termina de llevar la carga o sal del prado antes de viajar.')
+ }
  delete p.barSeat
  park()
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
  ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056,17:pondPitch,18:calvarioPitch,19:bridgePitch})[i]??.012
  p.vault=null;p.deck=null;p.jump=p.vy=0
+ p.y=underfoot(p,p.x,p.z)
  resetStance(p)
  speedX=speedZ=kick=walk=aim=sprint=0;traffic.update(0,p);draw(0,true);play()
  }
@@ -641,7 +676,7 @@ async function game(){
    }finally{delete p.barPending}
   }
  }
- const aiming=()=>!safeZone(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
+ const aiming=()=>!lamb.handsBusy(mission)&&!safeZone(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -683,7 +718,7 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
-  if(!running||respawn||cinematic(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
+  if(!running||respawn||cinematic(mission)||lamb.handsBusy(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
   if(hidden||gun.type==='melee')return melee()
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
@@ -696,11 +731,16 @@ async function game(){
   // previous frame's position when an automatic weapon fires here.
   const o={x:p.x,y:underfoot(p,p.x,p.z)+p.jump+eyeHeight(p),z:p.z}
   const aimed=aiming(),{yaw,pitch}=shotAim(p,weapon.id,time*1000,aimed)
+  const dogs=lamb.dogs(mission,playedMs,ground)
   let hitZone
   for(let i=0;i<(gun.pellets||1);i++){
    forward.copy(shotDirection(yaw,pitch,i,aimed,gun.kick))
    const limit=rayLimit(o.x,o.y,o.z,forward.x,forward.y,forward.z,gun.range,false)
-   const {target,distance,zone}=traceShot(o,forward,limit,actors,cars)
+   const {target,distance,zone}=traceShot(o,forward,limit,actors,cars,dogs)
+   if(zone==='dog'){
+    if(lamb.killDog(mission,playedMs))hit=markHit(by('hit'),'body')
+    continue
+   }
    if(target){
     if(target.car&&!i)impact(probe.copy(o).addScaledVector(forward,distance),true)
     addShotHit(hits,gun,o,forward,target,zone,distance)
@@ -770,8 +810,8 @@ async function game(){
   by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
   if(!respawn){
    clear()
-   const gate=wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
-   const lostPickup=gig()&&wreck?.pickup
+   const gate=feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const lostPickup=(gig()||feast())&&wreck?.pickup
    wreck=null
    const [x,z]=freePosition(gate.x,gate.z)
    Object.assign(p,{x,z,yaw:gate.yaw,pitch:0,jump:0,vy:0,deck:null,vault:null})
@@ -779,7 +819,7 @@ async function game(){
    p.y=underfoot(p,x,z)
    by('fall').hidden=true
    if(mission)beginMission(mission.kind,mission.started)
-   if(lostPickup)fair.skipFiesta(mission)
+   if(lostPickup)(feast()?lamb.skipCordero:fair.skipFiesta)(mission)
   }
   return
  }
@@ -838,24 +878,25 @@ async function game(){
  const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission),false,mission)
  updateSuperM(dt,p,undefined,false,store.speaking)
  updateEstanco(dt,p,undefined,false,store.speaking)
- if(safe){ads=trigger=padTrigger=false;aim=0;p.melee=null}
+ if(safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
  if(games.hidden===inGames)games.hidden=!inGames
  dining.paint(running&&!respawn&&!cinematic(mission)&&!job.prompted)
  stance.show(respawn?'stand':p.stance)
- vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot)
- dash.paint(driving,running&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
+ const carrying=lamb.handsBusy(mission)||!!job.loadingId
+ vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot&&mission.phase!=='carryPan',job.loadingId)
+ dash.paint(driving,running&&!carrying&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
  const upgraded=p.storeUpgrades?.includes(weapon.id+'-scope')
- const scoped=aim>.79&&(upgraded||gun.zoom>=3)&&!hidden&&!driving&&!p.vault
+ const scoped=!carrying&&aim>.79&&(upgraded||gun.zoom>=3)&&!hidden&&!driving&&!p.vault
  by('optic').classList.toggle('upgraded',!!upgraded)
  p.recoilTime=time*1000
  by('optic').hidden=!scoped
  if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
  else if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt,job.focus))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,p.barSeat!=null?1.26:eyeHeight(p)+p.jump,safe||scoped||respawn>0,p,vaultPose(p))
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,p.barSeat!=null?1.26:eyeHeight(p)+p.jump,safe||scoped||respawn>0||carrying,p,vaultPose(p))
  if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
- ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn,force)
+ ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn||carrying,force)
  }
  setupSound(by('soundSettings'))
  setupGraphics(by('graphics'),()=>{
@@ -892,7 +933,7 @@ async function game(){
  }
  ambience()
  p.y=underfoot(p,p.x,p.z)+p.jump
- if(gig()&&cinematic(mission))stopCarAudio()
+ if((gig()||feast())&&cinematic(mission))stopCarAudio()
  else carAudio(audible,p,p.vehicle,performance.now()+clock)
  draw(dt)
  if(running)schedule()

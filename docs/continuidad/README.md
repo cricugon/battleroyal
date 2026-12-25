@@ -17,6 +17,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | Las dos cuadrillas del tapete verde | [Los vecinos del mus y el dominó](comercios.md#la-mesa-de-juegos), [la pulla del Tendero sobre la brisca](comercios.md#qué-se-ha-contado-ya-en-la-tienda) y [las reglas para jugar en el bar](../../README.md#brisca-y-dominó) |
 | Fabio, el teniente de alcalde, Rafa, Santi y Curro | [La feria y las conversaciones de carretera](feria.md) |
 | Guardia moreno y Guardia pelirrojo | [La N-322](feria.md#reparto-y-voz), [el control tras la curva del portón rojo y el calabozo](feria.md#el-control-del-cementerio) y [la broma sobre la pickup en el Bar Nuevo](feria.md#los-guardias-en-el-bar-nuevo) |
+| El pastor, el perro, la comida popular y la charanga | [Un cordero para San Antonio](san-antonio.md) y [el pastor del camino](personajes.md#el-pastor) |
 | El coro, el campanario, el altar y el paso desde Correos hasta el cuartel | [Iglesia de la Purísima](pueblo.md#iglesia-de-la-purísima) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 
@@ -31,6 +32,7 @@ Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individ
 | [Tu primera ¿vivienda?](misiones.md#tu-primera-vivienda) · `housing` | Patio de Mayor 31 | Solo Todos contra todos | Sin límite | Rechazar cuesta 0. Reservar cuesta 100 y cierra la misión para esa cuenta |
 | [Que no pare la feria](feria.md) · `fiesta` | Casetas del ferial, 17 | Individual y Todos contra todos | 10 min | +20 por entrega. Pagar 10 es opcional. Tomar el atajo con el control activo termina en el cuartel sin premio |
 | [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) · `wine` | Última casa a la izquierda al subir Cubillico | Individual y Todos contra todos | Sin límite | Una entrega por modo. +20 solo en la sala pública. La entrega abre el Bar Nuevo de forma permanente en ese modo |
+| [Un cordero para San Antonio](san-antonio.md) · `cordero` | Árboles entre la pista y el parque, después de la feria y del vino | Individual y Todos contra todos | 5 s ante el perro y 10 s de huida si hay alarma | +20 por entrega o +10 con multa a Fabio |
 
 **Individual** guarda los tiempos y el acceso al bar en el navegador, por separado para cada cuenta y para el invitado. No da premios. Con una cuenta conectada, la multa de la feria y las consumiciones de la mesa se descuentan del saldo si el jugador decide pagarlas. En **Duelo por equipos** no hay misiones y el bar está cerrado.
 

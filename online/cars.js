@@ -71,7 +71,8 @@ export function onlineCars(duel=false){
    }
    c.integrity=q.integrity??100
    if(c.mower||c.mini||c.pickup)c.fill=q.fill??0
-   if(c.mini||c.pickup)c.owner=null
+   if(c.cordero)c.owner=q.owner
+   else if(c.mini||c.pickup)c.owner=null
    c.destroyed=false
    // Una recolocación corta tampoco debe interpolarse a través de obstáculos.
    if(replay||resumed||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){
