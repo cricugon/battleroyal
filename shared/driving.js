@@ -1,6 +1,6 @@
 import {blocked,ground,clamp} from '../world.js'
 import {canMove,floorY,PLAYER_RADIUS} from './physics.js'
-import {inBounds} from './perimeter.js'
+import {inBounds,outsideTown} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
@@ -310,6 +310,17 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  }
 }
 
+const townSpeed=60/3.6,roadSpeed=100/3.6
+const approachBrake=4.5
+// A 100 km/h hacen falta unos 55 m para volver a 60 sin un salto en la
+// velocidad. Al salir, el propio motor tarda más en ganar esos 40 km/h.
+function carSpeedLimit(car,duel){
+ if(duel)return townSpeed
+ const distance=outsideTown(car.x,car.z)
+ if(!distance)return townSpeed
+ return min(roadSpeed,Math.sqrt(townSpeed**2+2*approachBrake*distance))
+}
+
 const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0
 export function drive(car,input,dt,cars,actors=[],impact,duel=false){
  if(car.destroyed||!Number.isFinite(dt)||dt<=0)return
@@ -321,14 +332,17 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
  }
  const forward=axis(input.forward),right=axis(input.right)
  const power=enginePower(car),compact=car.mower||car.mini
- const maxSpeed=car.mini?(car.fill?24:27)/3.6:car.mower?5.2:60/3.6
- // Cap elapsed time on resume and keep each sweep below 28 cm at 60 km/h.
+ const maxSpeed=car.mini?(car.fill?24:27)/3.6:car.mower?5.2:carSpeedLimit(car,duel)
+ // Mantener los barridos por debajo de 28 cm incluso a 100 km/h.
  dt=min(dt,.25)
- const n=Math.ceil(dt*60),step=dt/n
+ const n=Math.ceil(dt*(max(maxSpeed,car.speed)>townSpeed?100:60)),step=dt/n
  for(let i=0;i<n;i++){
   const v=car.speed,steer=-right*.59/(compact?1:1+(v/10)**2)
   car.steer+=(steer-car.steer)*(1-Math.exp(-10*step))
-  if(input.brake||!forward||v*forward<0){
+  if(!compact&&v>maxSpeed&&!input.brake&&forward>=0){
+   // Al volver al pueblo se puede frenar más fuerte con el freno manual.
+   car.speed=max(maxSpeed,v-(approachBrake+.5)*step)
+  }else if(input.brake||!forward||v*forward<0){
    const decel=input.brake||forward?12:compact?5:2.4
    car.speed=v<0?min(0,v+decel*step):max(0,v-decel*step)
   }else{

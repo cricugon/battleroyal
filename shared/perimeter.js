@@ -15,6 +15,14 @@ const planes = DUEL_BOUNDS.map(([x,z],i)=>{
   return [x,z,(v-z)/len,(x-u)/len]
 })
 
+// Distancia que se ha rebasado el borde del casco urbano. Es cero dentro
+// del pueblo. La misma referencia sirve en la nacional y en los caminos.
+export function outsideTown(x,z){
+ let distance=0
+ for(const [a,b,nx,nz] of planes)distance=Math.max(distance,(a-x)*nx+(b-z)*nz)
+ return distance
+}
+
 // El recorrido de la sala pública forma un anillo. Su borde interior
 // mantiene fuera de juego los bancales entre la N-322 y el cementerio.
 const bends=approachN322.filter(([,z])=>z< -1242&&z> -2250)

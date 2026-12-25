@@ -58,17 +58,21 @@ for(const duel of [false,true])test('Solo se puede conducir un coche cercano, li
  assert.deepEqual(match(!duel).c,start)
 })
 
-for(const duel of [false,true])test('Dos choques fuertes matan al conductor sin otorgarle una baja · '+(duel?'Duelo':'Todos contra todos'),()=>{
+for(const duel of [false,true])test('Seis choques fuertes matan al conductor sin otorgarle una baja · '+(duel?'Duelo':'Todos contra todos'),()=>{
  const {m,a,c,run,events}=match(duel),other=m.cars[1]
  beside(a,c);enter(m,a,c)
  Object.assign(other,{x:c.x+4.3*Math.sin(c.yaw),z:c.z+4.3*Math.cos(c.yaw),yaw:c.yaw,y:c.y})
- c.speed=14
- run(1,1)
- assert.equal(m.publicState(a).integrity,50)
- assert.equal(other.integrity,50)
- assert.equal(c.speed,0)
- run(1,30)
- assert.equal(c.integrity,50)
+ for(let i=1;i<=5;i++){
+  c.speed=14
+  run(1,1)
+  const left=100*(6-i)/6
+  assert.equal(m.publicState(a).integrity,Math.round(left))
+  assert.equal(other.integrity,left)
+  assert.equal(c.speed,0)
+  if(i===1)run(1,30) // Acelerar contra el mismo obstáculo no repite el golpe.
+  assert.equal(c.integrity,left)
+  assert.ok(!a.dead&&!c.destroyed&&!other.destroyed)
+ }
  c.speed=14
  run(1,1)
  assert.ok(a.dead&&c.destroyed&&other.destroyed)

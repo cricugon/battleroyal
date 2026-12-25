@@ -1,13 +1,13 @@
-// El fusil causa 36 puntos de cerca. Dos impactos graves contra
-// obstáculos o unos 50 disparos de fusil agotan la carrocería.
+// Un turismo aguanta seis impactos graves o 50 tiros de fusil de cerca.
 const durability=1800
 export const wreckSeconds=12
 export function crashDamage(speed,car){
  const kmh=Math.abs(speed)*3.6
  if(kmh<25)return 0
- // El refuerzo de la pickup absorbe el 98 % del golpe, también cuando
- // la embiste otro coche. Las balas siguen pasando por damageCar sin filtro.
- return Math.round(durability*.5*Math.min(1,(kmh-20)/20)*(car?.pickup ? .02 : 1))
+ // La maquinaria conserva su desgaste. La pickup absorbe además el 98 %
+ // del golpe, tanto al chocar como al recibir la embestida de otro coche.
+ const fullImpact=durability/(car?.mini||car?.mower?2:6)
+ return Math.round(fullImpact*Math.min(1,(kmh-20)/20)*(car?.pickup ? .02 : 1))
 }
 export function enginePower(car){
  return .48+.52*Math.min(1,(car.integrity??100)/80)

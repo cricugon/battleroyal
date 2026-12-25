@@ -287,7 +287,12 @@ test('La N-322 queda transitable aunque haya peatones en el paso inferior',()=>{
 test('Aparcar no desgasta el coche y una avería reduce la aceleración y la velocidad punta',()=>{
  assert.equal(crashDamage(5),0)
  assert.ok(crashDamage(9)>0&&crashDamage(9)<crashDamage(14))
- assert.equal(crashDamage(40/3.6),900)
+ assert.equal(crashDamage(25/3.6),75)
+ assert.equal(crashDamage(40/3.6),300)
+ assert.equal(crashDamage(100/3.6),300)
+ assert.equal(crashDamage(100/3.6,{pickup:true}),6)
+ assert.equal(crashDamage(27/3.6,{mini:true}),315)
+ assert.equal(crashDamage(18/3.6,{mower:true}),0)
  const car=createCars()[1],damaged={...car}
  damageCar(damaged,1350)
  for(let i=0;i<50;i++){
@@ -295,6 +300,14 @@ test('Aparcar no desgasta el coche y una avería reduce la aceleración y la vel
   if(i===3)assert.ok(damaged.speed<car.speed)
  }
  assert.ok(damaged.speed>0&&damaged.speed<car.speed*.7)
+})
+
+test('Tres choques graves dejan al turismo con 25 disparos de fusil de resistencia',()=>{
+ const car=createCars()[0]
+ for(let i=0;i<3;i++)assert.equal(damageCar(car,crashDamage(100/3.6,car)),false)
+ assert.equal(car.integrity,50)
+ for(let i=0;i<24;i++)assert.equal(damageCar(car,36),false)
+ assert.equal(damageCar(car,36),true)
 })
 
 test('Una verja delgada bloquea el paso a toda velocidad y el acceso al asiento',()=>{
@@ -307,7 +320,7 @@ test('Una verja delgada bloquea el paso a toda velocidad y el acceso al asiento'
   const hit=drive(car,{forward:1},.25,cars)
   if(hit)crashes.push(hit)
  }
- assert.deepEqual(crashes,[{damage:900,other:null}])
+ assert.deepEqual(crashes,[{damage:300,other:null}])
  assert.equal(car.speed,0)
  assert.ok(distance(start,car)>7&&distance(start,car)<8)
  const across=local(start,10.6)

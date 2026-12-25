@@ -28,11 +28,37 @@ test('N-322 · ambos márgenes quedan cerrados salvo el desvío al cementerio a 
  }
 })
 
-test('N-322 · a 60 km/h ni un coche ni la pickup atraviesan la bionda, tampoco en el apartadero',()=>{
+test('Los coches y la pickup alcanzan 100 km/h por la N-322 y por el camino del cementerio',()=>{
+ const a=[roadX(-1350),-1350],b=[roadX(-1700),-1700]
+ for(const car of [createCars()[0],createPickup('pickup')]){
+  for(const [[x,z],[u,v]] of [[a,b],[b,a],[lane[1],lane[3]]]){
+   Object.assign(car,{x,y:ground(x,z),z,yaw:Math.atan2(u-x,v-z),speed:60/3.6})
+   for(let i=0;i<120;i++){
+    assert.ok(!drive(car,{forward:1},.05,[car]))
+    assert.ok(car.speed<=100/3.6)
+   }
+   assert.equal(car.speed,100/3.6)
+  }
+ }
+})
+
+test('Al entrar en el pueblo por la N-322 se baja suavemente a 60 aunque se siga acelerando',()=>{
+ const z=-1270,x=roadX(z),yaw=Math.atan2(roadX(-1210)-x,60)
+ const car={...createCars()[0],x,y:ground(x,z),z,yaw,speed:84/3.6}
+ for(let i=0;i<50;i++){
+  const prev=car.speed
+  assert.ok(!drive(car,{forward:1},.05,[car]))
+  assert.ok(car.speed<=prev&&prev-car.speed<=.26)
+ }
+ assert.ok(car.z> -1240)
+ assert.equal(car.speed,60/3.6)
+})
+
+for(const kmh of [60,100])test('N-322 · a '+kmh+' km/h ni un coche ni la pickup atraviesan la bionda, tampoco en el apartadero',()=>{
  for(const car of [createCars()[0],createPickup('pickup')])for(const side of [-1,1]){
   for(const m of [1245,1450,1842,1864,1945,1987,2083,2257]){
    const x=roadX(-m),z=-m
-   Object.assign(car,{x,y:ground(x,z),z,yaw:side*Math.PI/2,speed:60/3.6})
+   Object.assign(car,{x,y:ground(x,z),z,yaw:side*Math.PI/2,speed:kmh/3.6})
    const step=()=>drive(car,{forward:1},.25,[car])
    const hit=step()||step()
    assert.ok(hit?.damage>0,'Sin impacto en '+[m,side,car.id])

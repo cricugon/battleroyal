@@ -22,7 +22,7 @@ const {Match,cemeteryRoad,ground,createCars,drive,installObstacles,moveStep,canM
 installObstacles()
 
 // Puntos de referencia a menos de un metro, también en las rectas largas.
-// El jugador solo recibe órdenes de avanzar y girar después de la salida.
+// El jugador solo recibe órdenes de avanzar, girar y frenar.
 function samples(path){
  const result=[path[0]]
  for(const [x,z] of path.slice(1)){
@@ -47,11 +47,19 @@ function follow(path,{walking,solo=false,duel=false}){
  }
  const actor=walking?p:car,ahead=walking?1.5:9
  const distance=([u,v])=>Math.hypot(actor.x-u,actor.z-v)
- let k=1
+ let k=1,peak=0
  for(let i=0;i<(duel?850:8000)&&distance(path.at(-1))>.5;i++){
   while(k+1<path.length&&distance(path[k])<ahead)k++
   const [u,v]=path[k],turn=Math.atan2(u-actor.x,v-actor.z)
   const input={yaw:turn-Math.PI,pitch:0,right:walking?0:-2.2*Math.sin(turn-car.yaw),forward:1}
+  // En las rectas acelerar a fondo. Antes de una curva cerrada o al
+  // acercarse al destino, frenar hasta la velocidad de la travesía.
+  if(!walking){
+   peak=Math.max(peak,car.speed)
+   const [tx,tz]=path[Math.min(k+35,path.length-1)]
+   const bend=Math.atan2(tx-actor.x,tz-actor.z)-car.yaw
+   input.brake=car.speed>60/3.6&&(Math.abs(Math.sin(bend))>.14||distance(path.at(-1))<35)
+  }
   if(m){
    m.input(p,input)
    m.step(.05,m.now+50)
@@ -71,7 +79,10 @@ function follow(path,{walking,solo=false,duel=false}){
  }else{
   assert.ok(distance(path.at(-1))<=.5&&k===path.length-1)
   if(m)assert.equal(p.hp,100)
-  if(!walking)assert.equal(car.integrity,100)
+  if(!walking){
+   assert.equal(peak,100/3.6)
+   assert.equal(car.integrity,100)
+  }
  }
 }
 

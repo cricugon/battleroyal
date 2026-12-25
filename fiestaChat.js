@@ -1,4 +1,4 @@
-import {PARK,STOP,TURN,WARNING_RADIUS,TURN_RADIUS,DELIVERY_RADIUS,passengerLine} from './shared/fiesta.js'
+import {PARK,STOP,TURN,warningRadius,TURN_RADIUS,DELIVERY_RADIUS,passengerLine} from './shared/fiesta.js'
 
 // El subtítulo revela diez letras por segundo y reserva tiempo para leer el remate.
 function story(...lines){
@@ -96,12 +96,12 @@ export function createFiestaChat(random=Math.random){
   if(!active){
    const next=special||pending[0]
    if(!(Math.abs(car.speed)>=1.5)||!next)return
-   // A 60 km/h cada metro tarda 60 ms. Reservar distancia para el
-   // remate antes del aviso de la patrulla, la media vuelta o la entrega.
+   // A mayor velocidad, reservar más carretera para leer el remate
+   // antes del aviso de la patrulla, la media vuelta o la entrega.
    const goal=returning?STOP:detour?TURN:PARK
-   const radius=returning?WARNING_RADIUS:detour?TURN_RADIUS:DELIVERY_RADIUS
+   const radius=returning?warningRadius(car):detour?TURN_RADIUS:DELIVERY_RADIUS
    const metres=Math.hypot(car.x-goal.x,car.z-goal.z)-radius
-   if(next.duration+500>metres*60)return
+   if((next.duration+500)*Math.max(60/3.6,Math.abs(car.speed))>metres*1000)return
    active=special||pending.shift()
    special=null
    nextAt=now

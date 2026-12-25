@@ -17,6 +17,8 @@ export const STOP={x:45,z:-1146,y:18.948,yaw:-.59}
 export const TURN={x:roadX(-1950),z:-1950}
 export const CELL_AT=23
 export const WARNING_RADIUS=255,TURN_RADIUS=17,DELIVERY_RADIUS=10
+// Dar tiempo a leer a Curro y Santi también al volver a 100 km/h.
+export const warningRadius=car=>WARNING_RADIUS*Math.max(1,Math.abs(car.speed??0)*3.6/60)
 export const CLEARANCE=2.5
 export const places={intro:'Recinto ferial',load:'Venta Bonanza',arrest:'Camino del cementerio',outro:'Casetas'}
 export const dialogue={
@@ -132,7 +134,7 @@ export function advanceFiesta(m,now,car,driving){
  if(!car.fill)return
  if(roadblockActive(m)&&onShortcut(car.x,car.z))return stop(m,car,now,'arrest')
  if(m.phase==='return'){
-  if(near(car,STOP,WARNING_RADIUS))m.warningAt??=now
+  if(near(car,STOP,warningRadius(car)))m.warningAt??=now
   if(near(car,STOP,12))return stop(m,car,now,'stop')
  }
  // Una recolocación fuera de la carretera tampoco puede saltarse el control.

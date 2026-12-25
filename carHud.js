@@ -1,4 +1,5 @@
 import {radioTitle,radioMuted} from './sound.js'
+import {outsideTown} from './shared/perimeter.js'
 import {recoverySeconds} from './shared/missionRecovery.js'
 
 // All game modes share one prompt and dashboard. The left stick remains
@@ -41,7 +42,7 @@ export function carHud(toggle,send=()=>{},onRecover){
   const path=el.querySelector('path')
   return {path,base:path.getAttribute('d')}
  })
- let braking=false,previous=-1,lastHealth=-1,vehicle='coche'
+ let braking=false,previous=-1,previousScale=0,lastHealth=-1,vehicle='coche'
  prompt.onclick=out.onclick=toggle
  function recover(){
   if(!cockpit.hidden&&!reset.hidden&&!reset.disabled)onRecover()
@@ -96,10 +97,12 @@ export function carHud(toggle,send=()=>{},onRecover){
    if(caption.textContent!==text)caption.textContent=text
   }
   const n=Math.round(Math.abs(car.speed)*3.6)
-  if(previous!==n){
+  const scale=car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?100:60
+  if(previous!==n||previousScale!==scale){
    speed.textContent=n
-   bar.style.transform='scaleX('+Math.min(1,n/(car.mower?19:car.mini?27:60))+')'
+   bar.style.transform='scaleX('+Math.min(1,n/scale)+')'
    previous=n
+   previousScale=scale
   }
   const direction=n?car.speed>0?'D':'R':'N'
   if(gear.textContent!==direction)gear.textContent=direction

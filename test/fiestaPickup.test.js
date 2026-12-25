@@ -96,8 +96,8 @@ test('Pickup · los refuerzos absorben los golpes propios y recibidos sin proteg
   m.input(p,{yaw:0,pitch:0,right:0,forward:1})
   m.step(.25,m.now+250)
   assert.equal(driver.speed,0)
-  assert.equal(van.integrity,99)
-  assert.equal(sedan.integrity,50)
+  assert.equal(van.integrity,100*299/300)
+  assert.equal(sedan.integrity,100*5/6)
  }
 })
 

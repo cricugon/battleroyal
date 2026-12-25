@@ -22,7 +22,7 @@ El agente más bajo figura como **Guardia** en el control de carretera y como **
 
 1. **Casetas, bajo la cúpula junto a la piscina · 29 s.** Fabio sale al encuentro del jugador. Tras la charla aparece junto al ferial la pickup de caja abierta con el rótulo ROBLEDO. Suena *Como Antes* de Nani Cortés al subir por primera vez. La radio se oye al pasar y mantiene el punto de la canción si cambia el conductor.
 2. **Venta Bonanza · 31 s.** Se va por la N-322 hacia Albacete. La furgoneta echa humo. Rafa conserva la guitarra, Santi y Curro cargan dos altavoces y una maleta de mezclas. Los tres se sientan en la caja abierta. Ese detalle desencadena el control.
-3. **Regreso por la N-322.** Los chistes salen mientras conduces. A 255 m del control, Curro y Santi interrumpen la charla. En la explanada de la avenida del Ayuntamiento los espera la patrulla. Tras 32 s de escena, el jugador decide.
+3. **Regreso por la N-322.** Los chistes salen mientras conduces. Curro y Santi interrumpen la charla a 255 m del control si vas a 60 km/h o menos. El aviso se adelanta según la velocidad y llega a 425 m si vas a 100 km/h. En la explanada de la avenida del Ayuntamiento los espera la patrulla. Tras 32 s de escena, el jugador decide.
    - **Pagar 10 monedas · 9 s.** Se descuentan en el momento. El guardia da el recibo y manda que Fabio no cante. Se puede ir directo a las casetas. Hace falta saldo, también en Individual con cuenta conectada.
    - **Dar la vuelta · 10 s.** Es gratis y la única salida sin saldo. La pickup queda orientada hacia la Venta. Hay que seguir por la N-322, pasar el desvío del cementerio y alcanzar el ensanche señalado unos 100 m más adelante. Rafa pide volver. Al regresar se han ido los guardias. En esta rama nadie ha pagado.
 4. **De vuelta en las casetas · 59 s.** Al entregar se para el reloj y se retira la pickup jugable. Tras 7 s de descarga suena la toma de *Un ramito de violetas* durante 49,3 s. Fabio cuenta que el teniente y el alguacil ya van borrachos. El alguacil se pide el estribillo porque «el campo ya lo he regao». Rafa canta con micro de pie y guitarra. Curro, el teniente y el alguacil llevan los tres micros en la mano derecha. Santi marca el compás. Los cinco saludan. El gentío que baila, bebe y fuma solo aparece en esta escena.
@@ -77,7 +77,7 @@ En [San Antonio](san-antonio.md#dos-vueltas-y-una-cuenta) el alcalde recuerda la
 
 En [fiestaChat.js](../../fiestaChat.js), usa `tales` para cualquier vuelta con pasajeros, `detours` para el desvío y `paid` para la salida con recibo. Funcionan los diálogos de dos o tres turnos. Uno cuenta una anécdota, otro hace la pregunta que haría el jugador y el tercero le da la vuelta. A veces es el primero quien se deja en evidencia, como Rafa con la clase de guitarra.
 
-La charla empieza con la pickup en marcha si queda carretera para leer el remate. El aviso de los civiles tiene prioridad. Deja los datos necesarios para avanzar en la escena o en las instrucciones. Las expresiones «surmano», «mi payo» y «delante de Dios» ya están repartidas entre los músicos. Lo que los distingue es cómo responde cada uno al apuro.
+La charla empieza con la pickup en marcha si queda carretera para leer el remate a la velocidad actual. Comprueba los tiempos tanto a 60 como a 100 km/h. El aviso de los civiles tiene prioridad. Deja los datos necesarios para avanzar en la escena o en las instrucciones. Las expresiones «surmano», «mi payo» y «delante de Dios» ya están repartidas entre los músicos. Lo que los distingue es cómo responde cada uno al apuro.
 
 ### Dos ideas sin estrenar
 

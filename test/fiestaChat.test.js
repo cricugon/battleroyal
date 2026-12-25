@@ -32,16 +32,18 @@ test('Feria · solo se inicia la charla en marcha con el grupo y en la pickup de
  }
 })
 
-test('Feria · a 60 km/h caben dos anécdotas completas antes de los civiles y se leen sin parar el coche',()=>{
+for(const [kmh,count] of [[60,2],[100,1]])test('Feria · a '+kmh+' km/h se leen las anécdotas completas y el aviso de los civiles',()=>{
  for(const seed of [0,.24,.63,.999]){
   const {m,car,read}=setup(()=>seed)
+  car.speed=kmh/3.6
   const lines=[]
   for(let t=0;t<65000;t+=100){
-   car.z=HOTEL.z+t/60
+   car.z=HOTEL.z+t*car.speed/1000
    advanceFiesta(m,t,car,true)
    const line=read(t)
    if(m.warningAt!=null){
     assert.match(line.text,/civiles/)
+    assert.ok((Math.hypot(car.x-STOP.x,car.z-STOP.z)-12)/car.speed>=14.4)
     break
    }
    if(!line)continue
@@ -50,10 +52,11 @@ test('Feria · a 60 km/h caben dos anécdotas completas antes de los civiles y s
    else lines.push({...line,begin:t,end:t})
   }
   assert.ok(m.warningAt)
-  assert.equal(lines.length,6)
-  assert.equal(new Set(lines.map(l=>l.speaker)).size,3)
+  assert.equal(lines.length,count*3)
+  const speakers=new Set(lines.map(l=>l.speaker))
+  assert.ok(speakers.size>=(count>1?3:2))
   for(const {text,begin,end} of lines)assert.ok(end-begin>=text.length*100+2000,text)
-  assert.ok(lines[3].begin-lines[2].end>=5000)
+  if(count>1)assert.ok(lines[3].begin-lines[2].end>=5000)
  }
 })
 
