@@ -10,7 +10,7 @@ import closed from './geo/closed.json'
 import {arbolesAltos,llegadaCuadras,almendro} from './shared/caminoAlto.js'
 import {nivelar} from './nivelar.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
-import {churchGround,buttress,gardenOutline,churchTrees} from './churchGround.js'
+import {churchGround,buttress,gardenOutline,churchTrees,churchOutline,nearChurch} from './churchGround.js'
 import {gardenTrees,counterOutline} from './shared/tunnelPlan.js'
 import {drum,drumX,drumZ} from './shared/balconZapateros.js'
 import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
@@ -41,6 +41,7 @@ export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
 // portal ni las demás esquinas de la parcela catastral.
 const bar=houses[barPlot]
 houses[barPlot]={...bar,pts:bar.pts.map((p,i)=>i===16?barCorner:p)}
+houses[12]={...houses[12],pts:churchOutline}
 // Mantener los índices de aleros y fachadas. El 60 es el solar vallado
 // de la subida desde el puente. Del 379 al 385 son del recinto ferial.
 export const builtPlots=Array.from(houses.entries()).filter(([i])=>i!==60&&(i<379||i>385))
@@ -228,6 +229,7 @@ export function street(x,z){
  if(insideStore({x,z}))return 'Súper M · Huertas 16'
  if(insideEstanco({x,z}))return estancoDestination[2]
  if(insideBar({x,z}))return 'Bar Nuevo'
+ if(nearChurch(x,z)&&inside(x,z,churchOutline))return 'Iglesia de la Purísima'
  if(z> -717&&z< -564&&x>17&&x<133){
   if(dist(x,z,64,-614)<15)return 'Cuadras de caballos'
   const {road,d}=closestRoad(x,z)

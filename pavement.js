@@ -4,6 +4,7 @@ import {townReflection} from './reflection.js'
 import {graphics} from './quality.js'
 import {dampMaterials} from './surfaces.js'
 import {prng,meshHeight,clamp} from './world.js'
+import {insideChurch} from './shared/church.js'
 
 // Microrelief, film distortion and drop seeds. Tileable, generated once.
 function microRelief(){
@@ -142,7 +143,7 @@ export function wetStreets(scene,renderer,floor,soft){
   }
   // Prepare the reflection shader and buffers on loading or first enabling
   // the setting, so the first shower does not incur a compilation stall.
-  if(!levelOfDetail||(wet<.04&&town)||p.tunnel||p.pitch>.59){
+  if(!levelOfDetail||(wet<.04&&town)||p.tunnel||insideChurch(p)||p.pitch>.59){
    valid=false;return
   }
   const width=levelOfDetail===2?768:soft?208:400

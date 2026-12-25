@@ -81,7 +81,7 @@ export function start(createTraffic,solo=false){
   light.castShadow=renderer.shadowMap.enabled=size>0
   // Fine trim still receives shadows. Only Ultra casts individual shadows
   // from every roof tile and narrow piece of joinery.
-  for(const mesh of meshes)mesh.castShadow=mesh.userData.detail!==1||graphics.shadows===3
+  for(const mesh of meshes)mesh.castShadow=mesh.userData.k!=='churchGlow'&&(mesh.userData.detail!==1||graphics.shadows===3)
   light.shadow.mapSize.set(size||1,size||1)
   light.shadow.normalBias=size>1024?.018:.034
   renderer.shadowMap.needsUpdate=true

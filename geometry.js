@@ -75,7 +75,7 @@ class Batch{
  g.setIndex(this.idx);g.computeVertexNormals();g.computeBoundingSphere()
  let m=new T.Mesh(g,mat)
  // La sombra opaca de la tela metálica ocultaría el suelo a través de la malla.
- m.castShadow=mat!==materials.wireMesh&&mat!==materials.siteMesh
+ m.castShadow=mat!==materials.wireMesh&&mat!==materials.siteMesh&&mat!==materials.churchGlow
  m.receiveShadow=true;return m
  }
 }

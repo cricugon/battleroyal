@@ -12,7 +12,37 @@ const lime=0xfffdf5, trim=0xf5eddc, sand=0xd4be9e, iron=0x262625
 const terra=0xb65b39, oldTile=0xce8d6a, darkWood=0x442619
 const rand=prng(1177)
 const doorCenter=5.44
+// En la torre y en la nave el mismo paso se ve desde lados opuestos.
+// Cada hueco se expresa como centro, semiancho, umbral y dintel.
+const towerDoors=[[-3.06,.64,.235,2.485],[-4.48,.64,3.355,5.605]]
 
+// Las aberturas se pasan de izquierda a derecha en el eje del paño.
+// Se corta cada capa para conservar las juntas y el paso a cualquier distancia.
+function rectangles(doors,l,r,b,t,draw){
+  for(const [x,w,low,high] of doors){
+    if(b>=high||t<=low||l>=x+w||r<=x-w)continue
+    const a=Math.max(l,x-w),z=Math.min(r,x+w)
+    if(a>l)draw(l,a,b,t)
+    if(low>b)draw(a,z,b,low)
+    if(high<t)draw(a,z,high,t)
+    l=z
+  }
+  if(l<r)draw(l,r,b,t)
+}
+
+function wallPanel(g,doors,w,b,t,d,color,scale){
+  rectangles(doors,-w/2,w/2,b,t,(l,r,y,h)=>{
+    const row=[[l,y],[r,y],[r,h],[l,h]]
+    face(row.map(([x,z])=>g.pt(x,z,d)),color,scale?'plaster':'std',
+      scale?row.flatMap(([x,z])=>[(x+w/2)/scale,(z-b)/scale]):undefined)
+  })
+}
+
+function moulding(g,doors,w,y,d,h,depth,color){
+  rectangles(doors,-w/2,w/2,y-h/2,y+h/2,(l,r,b,t)=>{
+    g.box((l+r)/2,(b+t)/2,d,r-l,t-b,depth,color)
+  })
+}
 
 // Half-round reveals. Both the wood and the moulding follow the arch.
 function arch(f,x,base,w,spring,border,stone,opening,kind='window',d=.04){
@@ -36,7 +66,7 @@ function arch(f,x,base,w,spring,border,stone,opening,kind='window',d=.04){
       face([p[2],p[3],b[3],b[2]],color)
     }
   }
-  if(!bell)panel([[-r,base],[r,base],[r,spring],[-r,spring]])
+  if(!bell&&!door)panel([[-r,base],[r,base],[r,spring],[-r,spring]])
   const front=door?.282:bell?.113:.145
   for(let i=0;i<n;i++){
     const t=i*Math.PI/n,T=(i+1)*Math.PI/n
@@ -52,10 +82,13 @@ function arch(f,x,base,w,spring,border,stone,opening,kind='window',d=.04){
       const h=H/ct-.005, y=base+(i+.5)*H/ct
       f.box(center,y,(front+d-.024)/2,border,h,front-d+.024,tint(stone,.85+rand()*.26))
     }
-    f.box(center,spring,front*.51,border+.063,.067,front+.075,stone)
+    // En el portal, mantener la cara exterior de la piedra y enrasar
+    // su borde interior con la jamba para respetar los 2,10 m de paso.
+    const ledge=door?.0315:.063
+    f.box(center+(door?s*ledge/2:0),spring,front*.51,border+ledge,.067,front+.075,stone)
     if(door){
-      f.box(center,base+.14,front*.51,border+.066,.28,front+.09,0xb59c7c)
-      f.box(center,spring-.063,front*.51,border+.033,.058,front+.049,stone)
+      f.box(center+s*.0165,base+.14,front*.51,border+.033,.28,front+.09,0xb59c7c)
+      f.box(center+s*.00825,spring-.063,front*.51,border+.0165,.058,front+.049,stone)
     }
   }
   if(!door&&kind!=='tower')f.box(x,base-.054,front*.57,R*2+.155,.109,front+.136,stone)
@@ -82,7 +115,9 @@ function entrance(f,lamp){
   arch(f,m,y,2.1,2.58,.375,0xcdb393,0x845133,'door',.061)
   f.box(m,.118,.355,3.11,.175,.734,0xb8a084)
   f.box(m,.183,.212,2.96,.104,.397,0xd4c4a9)
-  f.box(m,1.904,.084,.057,3.44,.05,darkWood)
+  // El tímpano de madera queda fijo sobre las hojas abiertas.
+  f.box(m,2.607,.084,2.1,.054,.05,darkWood)
+  f.box(m,3.102,.084,.057,1.044,.05,darkWood)
   // Above the portal is a small inset stone panel under a projecting ledge.
   f.box(m,4.406,.066,2.462,.596,.178,0xbca487)
   f.box(m,4.401,.153,2.281,.44,.03,0xddcbb0)
@@ -91,27 +126,8 @@ function entrance(f,lamp){
   f.box(m,4.132,.091,2.62,.071,.272,sand)
   lod(1)
   for(const s of [-1,1]){
-    // Recessed wicket panels, wrought-iron hinge straps and studs.
-    for(let j=0;j<3;j++){
-      const x=m+s*(.185+j*.325)
-      for(let k=0;k<4;k++){
-        const b=y+.124+k*.532
-        f.box(x,b+.228,.071,.294,.472,.027,0x542c1c)
-        f.box(x,b+.23,.088,.238,.408,.014,0x855033)
-        f.plane(x,b+.23,.099,.211,.37,0x925439,'wood')
-      }
-    }
-    for(let b of [.328,.859,1.395,1.925,2.462,2.966]){
-      const len=b>2.66?.72:.991
-      f.box(m+s*len/2,b,.098,len,.054,.024,b>2.66?darkWood:iron)
-      for(let i=.085;i<len;i+=.168)f.rod(m+s*i,b,.099,m+s*i,b,.14,.025,0x332c25,5,.008)
-    }
-    f.box(m+s*.141,1.184,.114,.122,.222,.036,iron)
-    f.rod(m+s*.142,1.193,.12,m+s*.142,1.193,.212,.048,0xa08853,7)
-    for(let k=0;k<8;k++){
-      const pos=t=>[m+s*.142+.069*Math.cos(t),1.122+.069*Math.sin(t),.204]
-      f.rod(...pos(k*Math.PI/4),...pos((k+1)*Math.PI/4),.011,0x70552e,5)
-    }
+    f.box(m+s*.36,2.966,.098,.72,.054,.024,darkWood)
+    for(let i=.085;i<.72;i+=.168)f.rod(m+s*i,2.966,.099,m+s*i,2.966,.14,.025,0x332c25,5,.008)
     f.box(m+s*1.72,3.742,.044,.177,.567,.125,iron)
     f.rod(m+s*1.72,3.8,.06,m+s*1.72,3.8,.556,.036,iron)
     f.rod(m+s*1.72,3.538,.06,m+s*1.72,3.8,.456,.023,iron)
@@ -143,7 +159,7 @@ function entrance(f,lamp){
 }
 
 
-function roof(f,x0,x1,v0,v1,eave,rise,col,hip,lean=false){
+function roof(f,x0,x1,v0,v1,eave,rise,col,hip,lean=false,attic=[]){
   const level=eave+.065,top=level+rise,z=lean?v1:(v0+v1)/2
   const p=(u,v)=>[u,level,v],a=p(x0,v0),b=p(x1,v0),c=p(x1,v1),d=p(x0,v1)
   const l=[x0+hip,top,z],r=[x1-hip,top,z]
@@ -158,7 +174,9 @@ function roof(f,x0,x1,v0,v1,eave,rise,col,hip,lean=false){
   if(lean){
     face([d,c,r,l].map(t=>f.pt(...t)),lime,'plaster',[0,0,6,0,5,1,1,1])
   }else slope(pyramid?[c,d,l]:[c,d,l,r],0,v1)
-  f.box((x0+x1)/2,eave-.004,(v0+v1)/2,x1-x0,.137,v1-v0,0x936952)
+  // El alero rodea la bóveda sin atravesarla a la altura de la cornisa.
+  rectangles(attic,x0,x1,v0,v1,(a,b,c,d)=>
+    f.box((a+b)/2,eave-.004,(c+d)/2,b-a,.137,d-c,0x936952))
   lod(0)
   const ridge=tint(col,.84)
   if(x1-x0>2*hip+.08)f.rod(...l,...r,.104,ridge,8)
@@ -188,18 +206,19 @@ function cornice(f,w,y,step=true){
 
 // Piedra de tamaños irregulares en el zócalo de la torre y la sacristía.
 // La mancha de humedad se pierde hacia la parte alta del paño.
-function masonry(g,width,top,start=0,end=true){
+function masonry(g,width,top,start=0,end=true,doors=[]){
   // La junta entre nave y sacristía comparte dibujo aunque cambie la altura.
   const a=-width/2-(start?0:.038),b=width/2+(end?.038:0)
-  const row=[[a,-1.5],[b,-1.5],[b,top],[a,top]]
-  face(row.map(([u,h])=>g.pt(u,h,.038)),shade(0xe4fce9,row.map(([,h])=>.81+.16*h)),
-    'lorcaLajas',row.flatMap(([u,h])=>[(start+width/2+u)/4.42,(h+1.5)/4.42]))
+  rectangles(doors,a,b,-1.5,top,(l,r,y,h)=>{
+    const row=[[l,y],[r,y],[r,h],[l,h]]
+    face(row.map(([u,h])=>g.pt(u,h,.038)),shade(0xe4fce9,row.map(([,h])=>.81+.16*h)),
+      'lorcaLajas',row.flatMap(([u,h])=>[(start+width/2+u)/4.42,(h+1.5)/4.42]))
+  })
 }
 
 function steeple(f,wall){
   const x=-1.928,v=-3.755,w=3.651,d=3.133,T=13.398
   lod(5)
-  f.box(x,3.8,v,w,10.21,d,lime)
   f.box(x,8.925,v,w+.162,.149,d+.159,0x984932)
   f.box(x,9.061,v,w+.402,.202,d+.393,0xae5235)
   f.box(x,9.202,v,w+.544,.117,d+.524,0x753323)
@@ -219,11 +238,14 @@ function steeple(f,wall){
   for(const side of [0,1,2,3]){
     const point=(a,b)=>[[x,v+b],[x+a,v],[x,v-b],[x-a,v]][side]
     const g=wall(...point(a,b),side),lower=wall(...point(w/2,d/2),side)
+    const width=side%2?2*b:2*a,lowerWidth=side%2?d:w
+    const doors=side===1?towerDoors.map(([z,...rest])=>[v-z,...rest]):[]
+    lod(5)
+    wallPanel(lower,doors,lowerWidth,-1.305,8.905,0,lime)
     lod(0)
-    const width=side%2?2*b:2*a
-    lower.plane(0,3.8,.009,side%2?d:w,10.178,lime,'plaster',2.52)
-    masonry(lower,side%2?d:w,1.121)
-    lower.box(0,1.135,.059,side%2?d+.13:w+.13,.088,.097,trim)
+    wallPanel(lower,doors,lowerWidth,-1.289,8.889,.009,lime,2.52)
+    masonry(lower,lowerWidth,1.121,0,true,doors)
+    moulding(lower,doors,lowerWidth+.13,1.135,.059,.088,.097,trim)
     arch(lower,0,7.082,.844,8.036,.143,0xb29976,0x574b39,'tower')
     for(let i=-1;i<2;i++)lower.plane(i*.205,7.573,.054,.011,.975,0xb7996a)
     for(let i=1;i<=4;i++)lower.plane(0,7.082+i*.199,.057,.844,.011,0xb7996a)
@@ -282,17 +304,23 @@ function steeple(f,wall){
 function nave(f,wall){
   piedra()
   const W=23.578,D=8.536,B=13.266,H=6.17,A=4.023
-  lod(5)
-  f.box(W/2,(H-1.837)/2,-D/2,W,H+1.837,D,lime)
-  f.box(W/2,(A-1.822)/2,-(D+B)/2,W,A+1.822,B-D,lime)
   const front=wall(W/2,0,0),rear=wall(W/2,-D,2),left=wall(0,-D/2,3),right=wall(W,-D/2,1)
   const aisle=wall(W/2,-B,2),aisleRight=wall(W,-(B+D)/2,1),aisleLeft=wall(0,-(B+D)/2,3)
-  for(const [g,w,h,ais] of [[front,W,H],[rear,W,H],[left,D,H],[right,D,H],[aisle,W,A,true],[aisleRight,B-D,A,true],[aisleLeft,B-D,A,true]]){
+  const tower=towerDoors.map(([v,...rest])=>[v+D/2,...rest]).reverse()
+  const sideDoor=[-sacristy[1].v-(D+B)/2,.52,sacristy[1].steps[0].y,2.306]
+  for(const [g,w,h,doors=[]] of [
+    [front,W,H,[[doorCenter-W/2,1.05,.235,2.58]]],
+    [rear,W,H,[[W/2-17.2,.7,.235,2.485]]],
+    [left,D,H,tower],[right,D,H],[aisle,W,A],
+    [aisleRight,B-D,A,[sideDoor]],[aisleLeft,B-D,A]
+  ]){
+    const ais=h===A
     lod(5)
-    g.plane(0,(h-1.66)/2,.009,w,h+1.66,lime,'plaster',2.847)
+    wallPanel(g,doors,w,ais?-1.822:-1.837,h,0,lime)
+    wallPanel(g,doors,w,-1.66,h,.009,lime,2.847)
     const b=ais?.56:1.324,stoneBase=ais||g===left||g===right
-    if(stoneBase)masonry(g,w,b,g===left?B-D:g===aisleRight?D:0,g!==aisleLeft&&g!==right)
-    else g.plane(0,(b-1.5)/2,.038,w+.044,b+1.5,0xe6d6bf,'plaster',1.935)
+    if(stoneBase)masonry(g,w,b,g===left?B-D:g===aisleRight?D:0,g!==aisleLeft&&g!==right,doors)
+    else wallPanel(g,doors,w+.044,-1.5,b,.038,0xe6d6bf,1.935)
     lod(0)
     if(!ais){
       for(const s of [-1,1]){
@@ -306,21 +334,22 @@ function nave(f,wall){
       }
       if(!stoneBase){
         lod(1)
-        for(let j=0;j<7;j++)g.plane(0,b-.172-j*.209,.045,w,.009,0xbca489)
+        for(let j=0;j<7;j++){
+          const y=b-.172-j*.209
+          wallPanel(g,doors,w,y-.0045,y+.0045,.045,0xbca489)
+        }
       }
     }
-    const opening=g===front?doorCenter:g===aisleRight?-sacristy[1].v-D:g===aisleLeft?B+sacristy[0].v:null
-    const gap=g===front?1.354:.685
-    const spans=opening===null?[[0,w]]:[[0,opening-gap],[opening+gap,w]]
-    for(let [L,R] of spans){
-      const u=(L+R-w)/2
-      if(!ais)g.box(u,b+.021,.041,R-L+.124,.074,.08,0xebdccc)
-      g.box(u,b+.061,.063,R-L+.146,.041,.092,trim)
-    }
+    // Los cercos de las puertas de calle interrumpen también las molduras.
+    const opening=g===front?doorCenter-W/2:g===aisleRight?sideDoor[0]:
+      g===aisleLeft?sacristy[0].v+(B+D)/2:null
+    const gaps=opening===null?doors:[[opening,g===front?1.28:.65,0,h]]
+    if(!ais)moulding(g,gaps,w+.124,b+.021,.041,.074,.08,0xebdccc)
+    moulding(g,gaps,w+.146,b+.061,.063,.041,.092,trim)
     cornice(g,w,h,!ais)
   }
   lod(5)
-  roof(f,-.347,W+.347,-D-.346,.346,H,1.763,oldTile,4.538)
+  roof(f,-.347,W+.347,-D-.346,.346,H,1.763,oldTile,4.538,false,[[W/2,W/2,-D,0]])
   lod(5)
   roof(f,-.301,W+.301,-B-.311,-D+.015,A,1.313,0xb99377,2.77,true)
   // Narrow wrought iron grilles, fieldstone base and recessed sacristy door.
@@ -392,14 +421,8 @@ function sideEntrance(g,{steps,sign}){
     g.rod(1.468,2.421,.032,1.468,2.421,.131,.071,0x524f4d,8)
     lod(0)
   }else{
-    g.box(0,mid,.056,w+.263,H+.204,.174,lime)
-    g.plane(0,mid,.148,w+.034,H,0x29211b)
-    g.plane(0,mid,.153,w,H-.046,0x643a2c,'wood')
-    for(const s of [-1,1])for(let i=0;i<6;i++){
-      const y=base+.223+i*.353,x=s*.252
-      g.box(x,y,.171,.437,.313,.031,darkWood)
-      g.plane(x,y,.19,.363,.262,0x784531,'wood',1.3)
-    }
+    for(const s of [-1,1])g.box(s*(w+.1315)/2,mid,.056,.1315,H,.174,lime)
+    g.box(0,base+H+.051,.056,w+.263,.102,.174,lime)
   }
 }
 
@@ -426,17 +449,22 @@ function ironwork(pt,span){
   lod(0)
 }
 
-function parvis(scene,lamp,point,edge,footpath){
+function parvis(scene,lamp,point,edge,footpath,datum){
   // The main gate opens by Zapateros. The second gap is on Calle Correos.
   const [[a,b],[c,d],[e,j]]=enclosure
   const centre=[10.81,4.76]
-  const corners=[a,[-.06,-2.14],[0,0],j,e,d,c,b]
+  // La pendiente del atrio tapaba el primer peldaño. Rodear su huella
+  // y meter unos milímetros de baldosa bajo los bordes de la piedra.
+  const l=[doorCenter-1.55,.718],r=[doorCenter+1.55,.718]
+  const corners=[a,[-.06,-2.14],[0,0],l,r,j,e,d,c,b]
   // Triangulate the apron separately beside the return of the bell tower.
   function paving(a,b,c,n=8){
     const p=(u,v)=>{
       const x=a[0]+((b[0]-a[0])*u+(c[0]-a[0])*v)/n
       const z=a[1]+((b[1]-a[1])*u+(c[1]-a[1])*v)/n
-      return [point(x,z,.053),x/2.791,z/2.791]
+      const pos=point(x,z,.053)
+      if(Math.abs(x-doorCenter)<=1.551&&z<=.72)pos[1]=Math.min(pos[1],datum+.196)
+      return [pos,x/2.791,z/2.791]
     }
     const slab=arr=>face(arr.map(t=>t[0]),0xd1c9b9,'rock',arr.flatMap(t=>t.slice(1)))
     for(let i=0;i<n;i++)for(let k=0;k<n-i;k++){
@@ -449,6 +477,8 @@ function parvis(scene,lamp,point,edge,footpath){
   paving(corners[0],corners[1],corners[2],4)
   paving(corners[0],corners[2],b,4)
   for(let i=2;i<corners.length;i++)paving(centre,corners[i],corners[i+1]||corners[2])
+  paving(corners[2],l,[l[0],0])
+  paving(j,[r[0],0],r)
   // Whitewashed parapet with coping, including both returns at the gates.
   function parapet(A,B){
     const [x,z]=A,[X,Z]=B,L=Math.hypot(X-x,Z-z),dx=(X-x)/L,dz=(Z-z)/L
@@ -530,15 +560,8 @@ export function buildChurch(h,lamp,scene){
   }
   nave(f,wall)
   entrance(f,lamp)
-  // Extend collisions along the low side aisle visible in the orthophoto.
-  edge([.199,-13.108],[14.891,-13.108],.218)
-  edge([.152,-13.116],[.152,-8.346],.218)
-  // The map also permits choosing a point inside the park for fast travel.
-  // Keep freePosition from placing the player inside the added aisle.
-  for(let j=0;j<3;j++)for(let i=0;i<8;i++)post(.809+i*1.467,-9.327-j*1.528,.833)
-  edge([23.383,-2.037],[23.383,-.157],.214)
-  edge([22.232,-.147],[23.372,-.147],.214)
-  parvis(scene,lamp,point,edge,footpath)
+  // El contorno de nave y sacristía ya está en churchOutline.
+  parvis(scene,lamp,point,edge,footpath,y)
   jardinIglesia(lamp)
   lod(0)
 }

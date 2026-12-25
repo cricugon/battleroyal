@@ -5,6 +5,7 @@ import {createCarAudio,missionStation,radioTitle as trackTitle,tuneRadio} from '
 import {createFiestaAudio} from './fiestaAudio.js'
 import {createBarAudio} from './barAudio.js'
 import {insideBar} from './shared/barNuevo.js'
+import {insideChurch} from './shared/church.js'
 import fiestaUrl from './assets/ferial.mp3'
 import miniUrl from './assets/radio/rise-up-radio-edit.mp3'
 import mowerUrl from './assets/radio/baila-conmigo.mp3'
@@ -44,7 +45,7 @@ export function updateWeatherAudio(w,player){
  }
  if(inside||inBar)barAudio(inside,isMuted)
  inBar=inside
- const shelter=inside||!!player.tunnel
+ const shelter=inside||!!player.tunnel||insideChurch(player)
  wetPavement=shelter?0:limit(w.wet)
  birds=shelter?0:limit(1-w.rain*3.5)*limit((10-w.wind)/4)
  if(!weather||isMuted()||ctx.state!=='running')return

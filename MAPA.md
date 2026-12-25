@@ -155,6 +155,14 @@ Se puede recorrer desde Huertas hasta la cancela del número 1, con el colegio y
 | [Vuelta desde el 1](/individual.html?vista=malla) | Árbol podado junto a la escalera que baja entre muretes de color salmón. |
 | [Trasera de la biblioteca](/individual.html?vista=escuela) | Aceras de cuadros, pilares con tejas, papelera azul y dos equipos de aire acondicionado sobre la tapia. |
 
+### Interior de la iglesia de la Purísima
+
+En **Individual**, **Todos contra todos** y **Duelo por equipos** se puede entrar a pie a cualquier hora por las dos puertas. El combate sigue activo dentro.
+
+- Desde Correos, cruza el atrio de los árboles grandes y entra bajo el arco de piedra. Gira a la derecha para recorrer el pasillo entre los bancos hasta el altar.
+- A la izquierda de la entrada, pasa bajo los tres arcos del coro. La puerta de la pared del fondo da a una escalera de dos tramos. En el rellano gira media vuelta para subir a la galería.
+- Mirando hacia el altar, la puerta de la izquierda, antes de los escalones, comunica con el trastero. La otra puerta del trastero sale frente al cuartel de la Guardia Civil.
+
 ### Jardines de la iglesia
 
 Desde la avenida del Ayuntamiento, gira en el poste de las siete tablillas. La acera de cuadros bordea los jardines frente al colegio. El paseo entre las dos hileras de tuyas llega a la jardinera central, desde donde puedes rodear la iglesia por la fuente de la sacristía o salir a la calle Correos.

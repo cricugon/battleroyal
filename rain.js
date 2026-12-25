@@ -5,6 +5,7 @@ import {inSports} from './sportsGround.js'
 import {libraryGround} from './libraryGround.js'
 import {schoolGround} from './schoolGround.js'
 import {underfoot} from './underpass.js'
+import {churchCover} from './shared/church.js'
 
 // A small, top-down height field, in world metres. It follows the camera in
 // eight metre steps. Static geometry is never re-rendered into a GPU target.
@@ -51,6 +52,8 @@ function makeSurface(){
     if(px< -119&&px> -260&&pz< -995&&pz> -1175&&inSports(px,pz,0))y=ground(px,pz)
     if(px>48&&px<109&&pz< -1058&&pz> -1154)y=schoolGround(px,pz,libraryGround(px,pz,y))
     if(Math.abs(px+68.59)<21&&Math.abs(pz+985.895)<21)y=underfoot(outside,px,pz)
+    const cover=churchCover(px,pz)
+    if(cover!=null)y=Math.max(y,cover)
     pixels[i+j*N]=y
    }
    yield

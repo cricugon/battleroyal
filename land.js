@@ -9,6 +9,7 @@ import {schoolMask} from './schoolGround.js'
 import {sportsCut} from './sportsGround.js'
 import {storeCut} from './shared/superM.js'
 import {estancoCut} from './shared/estanco.js'
+import {churchGarden} from './churchGround.js'
 import {northSurface,northCell} from './bonanzaTerrain.js'
 import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
@@ -247,6 +248,13 @@ export function terrain(scene,detailed=false){
   ${sportsCut}
   ${storeCut}
   ${estancoCut}
+  // El terreno sube por Correos y asomaría entre las dos hileras de bancos.
+  if(p.x>99. && p.x<126. && p.y< -1021. && p.y> -1042.){
+   vec2 local=mat2(${churchGarden.dx},${-churchGarden.dz},${churchGarden.dz},${churchGarden.dx})*(p-vec2(${houses[12].pts[0].join(',')}));
+   if(local.x>.05 && local.x<23.53 && local.y<-.05 && local.y> -8.47)discard;
+   // La baldosa del atrio baja hasta el peldaño y también cubre sus esquinas.
+   if(abs(local.x-5.44)<2.33 && local.y>-.08 && local.y<1.53)discard;
+  }
   if (p.y < -1057. && p.x>45. && p.x<109. && distance(p,cameraPosition.xz)<102.){
   ${schoolMask}
   ${libraryMask}

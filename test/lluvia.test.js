@@ -14,6 +14,7 @@ const {outputFiles}=buildSync({
     export {chunk,face,flush} from './geometry.js'
     export {tunnelGeometry,underfoot} from './underpass.js'
     export {pt} from './shared/tunnel.js'
+    export {churchPoint,insideChurch,churchBase} from './shared/church.js'
   `},loader:{'.jpg':'empty'},bundle:true,format:'cjs',platform:'node',write:false
 })
 const context=new Proxy({
@@ -89,6 +90,20 @@ test('La lluvia cambia de superficie de una vez y conserva el techo al cruzar el
   frame(8,8)
   assert.equal(map.version,version+1)
   assert.equal(near.geometry.instanceCount,7100)
+})
+
+test('La cubierta de la iglesia protege nave, coro, trastero y torre y deja llover en el atrio',()=>{
+  const {churchPoint,churchBase,insideChurch}=module.exports
+  const {finish,height}=setup()
+  finish(112,-1032)
+  for(const [u,v,h] of [[5.44,-.38,0],[12,-4,0],[3,-4.48,3.12],[-2,-3.06,1.56],[17,-10,0],[23.25,-9.805,0]]){
+    const p=churchPoint(u,v,h)
+    assert.ok(insideChurch(p))
+    assert.ok(height(p.x,p.z)>p.y+2.25)
+  }
+  const outside=churchPoint(5.44,1)
+  assert.ok(!insideChurch(outside))
+  assert.ok(height(outside.x,outside.z)<churchBase+1)
 })
 
 test('Los desplazamientos parciales coinciden con el cálculo completo en el paso de Mayor',()=>{

@@ -17,6 +17,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | Las dos cuadrillas del tapete verde | [Los vecinos del mus y el dominó](comercios.md#la-mesa-de-juegos), [la pulla del Tendero sobre la brisca](comercios.md#qué-se-ha-contado-ya-en-la-tienda) y [las reglas para jugar en el bar](../../README.md#brisca-y-dominó) |
 | Fabio, el teniente de alcalde, Rafa, Santi y Curro | [La feria y las conversaciones de carretera](feria.md) |
 | Guardia moreno y Guardia pelirrojo | [El control de la N-322](feria.md#reparto-y-voz) y [la broma sobre la pickup en el Bar Nuevo](feria.md#los-guardias-en-el-bar-nuevo) |
+| El coro, el altar y el paso desde Correos hasta el cuartel | [Iglesia de la Purísima](pueblo.md#iglesia-de-la-purísima) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 
 ## Encargos

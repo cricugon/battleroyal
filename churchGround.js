@@ -5,6 +5,14 @@ const [[x0,z0]]=data.houses[12].pts
 export const churchGarden=gardenLayout(data.houses[12].pts)
 const {dx,dz,point}=churchGarden
 export const {gardenOutline,lawns,trees:churchTrees,gardenPosts,lampPosts}=churchGarden
+// La huella catastral se mete en la nave y deja libre parte de la
+// sacristía. Tomamos el contorno construido, incluidos los pies de la torre.
+export const churchOutline=[[0,0],[23.578,0],[23.578,-13.266],[0,-13.266],
+ [0,-5.322],[-3.754,-5.322],[-3.754,-2.188],[0,-2.188]].map(p=>point(...p))
+export const nearChurch=(x,z)=>x>95&&x<126&&z> -1047&&z< -1018
+export function churchLocal(x,z){
+ return {u:(x-x0)*dx+(z-z0)*dz,v:(z-z0)*dx-(x-x0)*dz}
+}
 
 // Las dos puertas de la sacristía salvan desniveles distintos. Las huellas
 // y cotas son aproximaciones relativas a la esquina de la nave.

@@ -39,6 +39,7 @@ import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal,skipFinish} from './exteriors.js'
 import {hedge} from './foliage.js'
 import {buildChurch} from './iglesia.js'
+import {churchInterior} from './churchInterior.js'
 import {shade} from './surfaces.js'
 import {houses,ground,dist,rand,prng,pick,clamp,solid} from './world.js';
 import {streetPlaques,reserve} from './streetSigns.js'
@@ -366,7 +367,7 @@ export function buildings(scene){
   skipFinish(434)
   continue
  }
- if(i===12){buildChurch(h,lamp,scene);continue}
+ if(i===12){buildChurch(h,lamp,scene);churchInterior();continue}
  let {soc,mat,paint,wall,wood,n:levels,H:height,tile}=housing(i,h)
  let hc=i===13,ind=h.type==='industrial'
  const e=eaves[i]

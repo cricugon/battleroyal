@@ -44,6 +44,7 @@ import {proneLength} from './stance.js'
 import {storePlot,storePassage,storeY} from './superM.js'
 import {estancoPlot,estancoPassage,estancoY} from './estanco.js'
 import {barPlot,barPassage,barY} from './barNuevo.js'
+import {nearChurch,churchY,churchPassage,churchDeck,choirY,churchInteriorPanels} from './church.js'
 import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balconZapateros.js'
 
 export const PLAYER_RADIUS=.328
@@ -54,7 +55,8 @@ export function canMove(p,x,z,roam=false,duel=!!p.team){
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
   const entrance=storePassage(p,x,z,PLAYER_RADIUS)?houses[storePlot]:
    estancoPassage(p,x,z,PLAYER_RADIUS)?houses[estancoPlot]:
-   barPassage(p,x,z,PLAYER_RADIUS)?houses[barPlot]:null
+   barPassage(p,x,z,PLAYER_RADIUS)?houses[barPlot]:
+   churchPassage(p,x,z,PLAYER_RADIUS)?houses[12]:null
   return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,entrance,feet)
 }
 
@@ -92,7 +94,14 @@ function stepTo(p,x,z,occupied,roam){
   const elevated=p.deck!=null||p.jump>1.8
   if(!elevated&&occupied?.(x,z))return
   if(p.stance==='prone'&&!proneRoom(p,x,z,occupied,roam))return
-  if(!onLedge(p.deck)&&(nearSite(x,z)||p.deck!=null)){
+  if(nearChurch(x,z)&&(p.deck==null||p.deck===choirY)){
+    const deck=churchDeck(p,x,z)
+    if(p.jump>0){
+      const step=deck??churchY(x,z)
+      if(step!=null)p.jump=Math.max(0,floorY(p)+p.jump-step)
+    }
+    p.deck=deck
+  }else if(!onLedge(p.deck)&&(nearSite(x,z)||p.deck!=null)){
     const feet=floorY(p)+(p.jump||0),base=underfoot({},x,z)
     const support=siteFloor(x,z,feet,PLAYER_RADIUS)
     p.deck=support>base?support:null
@@ -227,6 +236,7 @@ export function installObstacles({movement=true}={}){
   const rim=i=>[drumX+r*Math.cos(i*Math.PI/10),top,drumZ+r*Math.sin(i*Math.PI/10)]
   for(let i=0;i<20;i++)tri(drumX,top,drumZ,...rim(i),...rim(i+1))
   churchPanels(points=>quad(...points.flat()),terrainY)
+  churchInteriorPanels(cara)
   sitePanels(quad)
   // The fairground shares its geometry with the client in world metres.
   const fair={barrier,solid,ground,face(points){
@@ -306,7 +316,7 @@ function buried(x,y,z){
       return y<road(u,v)
     return y<meshHeight(x,z)-.022
   }
-  return y<(storeY(x,z)??estancoY(x,z)??barY(x,z)??ground(x,z))
+  return y<(storeY(x,z)??estancoY(x,z)??barY(x,z)??churchY(x,z)??ground(x,z))
 }
 
 // The supplied direction is a unit vector. Distances use world metres.
