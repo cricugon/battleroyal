@@ -11,7 +11,7 @@
 3. Al cubrir 208 de las 416 zonas, se para la recogida. El jugador vacía la cesta junto a la portería suroeste, la del parque, y vuelve a segar lo que falta. Las manchas del barrido y la descarga están en extremos distintos.
 4. Al completar el campo se retira la máquina. El alguacil dedica los 14 segundos finales a encontrar calvas «que antes no estaban» y aconsejar otro oficio. El juego reconoce el trabajo y permite repetir. El tiempo de esta misión sin límite incluye la charla final.
 
-**Lo que queda.** Se ha segado el campo. La responsabilidad de las calvas sigue en disputa. En Súper M hay una oferta de abono de broma. En la feria el propio alguacil se atribuye el riego. Ninguna de las dos alusiones necesita que el jugador haya segado antes.
+**Lo que queda.** Se ha segado el campo. La responsabilidad de las calvas sigue en disputa. En Súper M hay una oferta de abono de broma. En la feria el propio alguacil se atribuye el riego. Ninguna de las dos alusiones necesita que el jugador haya segado antes. La siega sí es requisito para [el encargo de Echato](#no-sirve-cualquier-vino) en ambos modos.
 
 Fuentes en [el diálogo y el plano de trabajo](../../missionView.js), [la escena](../../mowingScene.js), [la siega](../../shared/mowing.js) y [el terreno](../../sports.js).
 
@@ -30,6 +30,8 @@ Fuentes en [el diálogo y el plano de trabajo](../../missionView.js), [la escena
 **Ritmo y riesgo.** La conversación telefónica y la emboscada transcurren mientras conduces. Una baja interrumpe los textos. La ráfaga de Javier puede quitar ocho puntos por disparo, hasta 24 en total, sin gastar chaleco ni bajar de un punto de vida. Otros peligros sí pueden matar. El encuentro no crea un rival al que haya que abatir para seguir.
 
 **Reloj.** Los diez minutos empiezan al aceptar. La primera subida libera la mini para otros conductores en la sala pública. Solo cuenta la entrega del participante con su máquina. Descargar a tiempo detiene el reloj antes de la despedida de 23 segundos. Los pases no son un objeto del inventario.
+
+**Desde el bar.** En [No sirve cualquier vino](#no-sirve-cualquier-vino), Antonio asegura que vio al jugador cargar la paja desde la ventana. El jugador admite que conducía. El permiso de Joaquín sigue sin aclararse.
 
 Fuentes en [las dos conversaciones en la puerta](../../forageScene.js), [el teléfono y la emboscada](../../forageCall.js), [la carga y el daño](../../shared/forage.js), [los caminos](../../shared/forageAmbushSites.js) y [la puesta en escena de Javier](../../javier.js).
 
@@ -51,6 +53,8 @@ La opción de pagar queda visible y bloqueada sin saldo. El cobro se confirma al
 
 **Promesa abierta.** «Vete tranquilo, que ya te llamaré cuando tu piso esté listo». No hay fecha de entrega. Una futura llamada debe distinguir al que espera noticias del que se fue sin pagar. El comentario del metro de Súper M y la historia del señor con sombrero que cuenta Santi en la pickup pueden salir antes de la visita.
 
+**En la barra.** En [No sirve cualquier vino](#no-sirve-cualquier-vino) se habla del precio de la reserva. En Todos contra todos el jugador ha oído la oferta, pero puede haberla rechazado. En Individual el precio corre de boca en boca y la visita al Inversor sigue sin estar disponible.
+
 Fuentes en [los pisos y el texto](../../shared/housing.js), [la cámara](../../housingScene.js), [la elección](../../housingView.js), [la misión en el servidor](../../server/housingMission.js), [el cobro](../../server/publicRewards.js) y [los estados del panel](../../server/panelStats.js).
 
 ## Que no pare la feria
@@ -59,23 +63,35 @@ Fuentes en [los pisos y el texto](../../shared/housing.js), [la cámara](../../h
 
 ## No sirve cualquier vino
 
-**Cubillico · Solo Todos contra todos · Una entrega por cuenta.** La última puerta a la izquierda al subir es la de [Echato](personajes.md#echato). Su marca aparece después de completar La primera siega, Cuatro alpacas, Tu primera ¿vivienda? y Que no pare la feria en la sala pública. Rechazar la reserva también cuenta. Mientras alguien hace el recado, Echato se queda en casa y desaparece del radar.
+**Cubillico · Individual y Todos contra todos · Una entrega por modo.** La última puerta a la izquierda al subir es la de [Echato](personajes.md#echato). La marca aparece al terminar los encargos previos del mismo modo, en cualquier orden.
 
-Dice que lleva tres días esperando a quien le suba una arroba. Le preguntas por qué no baja él. Se queja de que todos corren al verlo y le sugieres dejarse el fusil en casa.
+| Modo | Qué debe constar | Qué puede saber el jugador |
+|---|---|---|
+| Individual | [La primera siega](#la-primera-siega), [Cuatro alpacas](#cuatro-alpacas) y [Que no pare la feria](feria.md) en el historial local del navegador, separado por cuenta o invitado. | Conoce la mini y la feria de primera mano. El precio de la reserva es un rumor del pueblo. Echato solo aparece en las escenas del portal. |
+| Todos contra todos | Esas tres y [Tu primera ¿vivienda?](#tu-primera-vivienda) en la cuenta de la sala pública. Cuentan ambos finales del Inversor. | Ha escuchado la oferta en el patio. Para afirmar que pagó hay que comprobar la reserva. Mientras dura el recado, Echato deja de patrullar y desaparece del radar de toda la sala. |
 
-En las [dos tiendas](comercios.md) basta decir «una arroba» para que sepan a quién va destinada. Puedes empezar por cualquiera. El Estanquero se excusa y pide que digas que ha salido a por cambio. El Tendero de Súper M se niega a darle vino a quien anda pegando tiros y propone que le lleves agua para lavarse. Tras la segunda negativa piensas «¿Y si miro en el Bar Nuevo?» sin dejar de andar. La cuenta conserva el acceso desde entonces. Al retomar el encargo con el bar ya abierto, se va directo allí tras hablar con Echato.
+Echato dice que lleva tres días esperando a quien le suba una arroba. Le preguntas por qué no baja él. Se queja de que todos corren al verlo y le sugieres dejarse el fusil en casa.
+
+En las [dos tiendas](comercios.md) basta decir «una arroba» para que sepan a quién va destinada. Puedes empezar por cualquiera. El Estanquero se excusa y pide que digas que ha salido a por cambio. El Tendero de Súper M se niega a darle vino a quien anda pegando tiros y propone que le lleves agua para lavarse. Tras la segunda negativa piensas «¿Y si miro en el Bar Nuevo?» sin dejar de andar.
+
+**El paso es temporal.** Las dos negativas permiten entrar al bar durante ese intento. Si se pierde el intento antes de entregar la caja, el permiso caduca. Se puede reintentar desde la conversación en Cubillico. Hay que volver a los dos mostradores, incluso si Antonio ya había servido el vino.
 
 Al entrar, un barrido presenta la sala. Puedes moverte hasta la barra, pero solo sales cuando [Antonio](comercios.md#antonio-del-bar-nuevo) acaba su interrogatorio y te da la caja. Cada evasiva le da pie a insistir. Saltar sus parlamentos deja las preguntas pendientes.
 
 | Lo que quiere saber | Qué le cuenta el jugador | Hasta dónde llega la historia |
 |---|---|---|
-| ¿Cuánto pide el hombre de la Virgen de Cortes? | Cien monedas por la reserva. Se queda el ático. | Si dices doscientas ha oído otra cifra. Si dices que nada sabes, medio pueblo te vio en la obra. El [Inversor](personajes.md#el-inversor-misterioso) puede seguir sin cobrar. |
+| ¿Cuánto pide el hombre de la Virgen de Cortes? | Cien monedas por la reserva. El ático se lo queda él. | Si dices doscientas, Antonio ha oído otra cifra. Si dices que nada sabes, en Individual te recuerda que lo cuentan hasta en la cola del pan. En Todos contra todos insiste en que te vieron en la obra. El [Inversor](personajes.md#el-inversor-misterioso) puede seguir sin cobrar. |
 | ¿Quién se llevó la mini de Joaquín? | «Fui yo». El [Caballista](personajes.md#el-caballista) dijo que se la prestaban. | Antonio apunta a un forastero si callas y luego dice que te vio cargar la paja. El supuesto robo sigue siendo un rumor. |
 | ¿Cantó el alcalde con el alguacil? | El del jersey verde era el teniente de alcalde. Fabio estaba abajo. | Si le sigues la corriente dice que le extraña porque Fabio ya no bebe. Confundió lo que le contaron desde una mesa con la tele puesta. Véase [la feria](feria.md#qué-se-cuenta-por-el-pueblo). |
 
-Al cuarto intento de pedir el vino, Antonio lo deja a cuenta de Echato. Este recoge la caja, la pasa al interior y paga **20 monedas** al recadero. La cuenta registra la entrega y cierra la misión. Echato vuelve a armarla cinco minutos después, salvo que esté atendiendo otro recado. Aún no se le ha visto saldar la cuenta del bar.
+Al cuarto intento de pedir el vino, Antonio lo deja a cuenta de Echato. Este recoge la caja y la pasa al interior. **Al completar la entrega queda abierto el bar y se cierra la misión en ese modo.** Aún no se ha visto a Echato saldar la cuenta del bar.
 
-Fuentes en [diálogos y respuestas](../../shared/wine.js), [cámaras](../../wineScene.js), [caja y puerta](../../wineProps.js), [acciones](../../wineView.js), [turno de Echato](../../server/wineMission.js), [requisitos](../../server/wineProgress.js) y [premios](../../server/publicRewards.js).
+- En **Individual** queda registrado el tiempo local. No hay monedas, experiencia ni promesa de salir a patrullar. El jugador conserva la oportunidad de hacer el encargo en la sala pública.
+- En **Todos contra todos** Echato paga **20 monedas** y el jugador recibe hasta **80 XP**. Echato anuncia que en cinco minutos estará en la calle y vuelve a patrullar pasado ese descanso si está libre.
+
+Para recuperar el desenlace en otra historia, comprueba los finales de `wine` en ese modo. Puede haber un permiso temporal en curso o una fecha antigua en `barUnlockedAt` sin que se haya entregado la caja.
+
+Fuentes en [diálogos y respuestas](../../shared/wine.js), [pasos y acceso temporal](../../shared/wineRun.js), [cámaras](../../wineScene.js), [caja y puerta](../../wineProps.js), [acciones](../../wineView.js), [Individual](../../solo/main.js), [registro local](../../solo/missionStats.js), [turno de Echato](../../server/wineMission.js), [requisitos de la sala](../../server/wineProgress.js) y [premios](../../server/publicRewards.js).
 
 ## Qué sobrevive a cada intento
 

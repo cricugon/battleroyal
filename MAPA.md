@@ -34,7 +34,9 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 ### Bar Nuevo y bajada por la N-322
 
-La cortina de tiras bajo el rótulo rojo marca la entrada de **Bar Nuevo**. Se abre en **Todos contra todos** tras pedir una arroba en ambas tiendas durante [No sirve cualquier vino](README.md#no-sirve-cualquier-vino). El encargo empieza en la última casa a la izquierda al subir Cubillico, una vez terminadas las cuatro misiones anteriores en ese modo. El acceso es permanente para esa cuenta. En Individual y Duelo por equipos la puerta sigue cerrada.
+La cortina de tiras bajo el rótulo rojo marca la entrada de **Bar Nuevo**. Para abrirla, empieza [No sirve cualquier vino](README.md#no-sirve-cualquier-vino) en la última casa a la izquierda al subir Cubillico. En **Individual** la marca aparece tras completar la siega, las alpacas y la feria en ese navegador con la misma cuenta o como invitado. En **Todos contra todos** también hace falta terminar la visita al Inversor en la sala pública, con reserva o sin ella.
+
+Pide el vino en el **Estanco (23)** y en **Súper M (22)**, en cualquier orden. Las dos negativas te permiten pasar durante ese intento. Si lo pierdes, vuelve a empezar en Cubillico y visita otra vez ambas tiendas. Al entregar la caja a Echato, el acceso queda abierto en ese modo. En **Duelo por equipos** el bar sigue cerrado.
 
 La zona segura abarca solo la sala principal. A la izquierda está la barra metálica de Antonio. A la derecha, el televisor cuelga en la esquina junto a la entrada. Pasadas las mesas y la nevera de cervezas está la diana. La puerta del fondo que da al segundo salón permanece cerrada.
 

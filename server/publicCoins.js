@@ -54,10 +54,6 @@ export class PublicCoins{
    return {coins:reward.wallet??p.wallet,day:p.dailyStreak,reward,wineEligible}
   },confirm)
  }
- unlockBar(p,confirm){
-  const now=this.match.now
-  this.credit(p,'bar',()=>this.store.unlockBar(p.id,now),confirm)
- }
  wine(p,elapsed,confirm){
   const now=this.match.now
   this.credit(p,'mission',token=>this.store.wine(p.id,now,token,elapsed),

@@ -14,7 +14,7 @@ const delivery=pin(START,'Entregar la arroba','return')
 const supermarket=pin(storePoint(0,.35),'Súper M'),tobacco=pin(estancoPoint(0,.35),'Estanco')
 const tillM=pin(storePoint(-.33,-2.82),'Tendero'),tillE=pin(estancoPoint(-.02,-1.7),'Estanquero')
 const bar=pin(barPoint(0,.23),'Bar Nuevo'),antonio=pin(barPoint(-.17,-3.55),'Antonio')
-const places={intro:'Cubillico',outro:'Cubillico',super:'Súper M',estanco:'Estanco',saving:'Cubillico',unlocking:'El encargo'}
+const places={intro:'Cubillico',outro:'Cubillico',super:'Súper M',estanco:'Estanco',saving:'Cubillico'}
 const placard=`
  <section id="wineChoice" role="group" aria-labelledby="wineQuestion" hidden>
   <div><b>Antonio</b><span></span></div>
@@ -97,7 +97,7 @@ export function createWineView(scene,root,send){
  function paint(p,m,playing,now){
   const active=m?.kind==='wine'
   const state=active?m.phase:null
-  const waiting=state==='unlocking'||state==='saving'
+  const waiting=state==='saving'
   const film=active&&(isFilm(state)||state==='choice'||waiting)
   talk.show(m,playing)
   if(!film||waiting)movie.hide()
@@ -122,12 +122,9 @@ export function createWineView(scene,root,send){
     if(p.storeBusy)line='El tendero está ocupado. Espera tu turno.'
     else{action='wineTalk';prompt='Pedir una arroba de vino'}
    }
-  }else if(state==='unlockFailed'){
-   line='No se pudo guardar el acceso al Bar Nuevo.'
-   action='wineTalk';prompt='Volver a intentar'
   }else if(state==='bar'){
    point=bar
-   line='Bar Nuevo desbloqueado. Entra por la puerta de la N-322.'
+   line='Entra al Bar Nuevo por la N-322. Tienes un pase para este encargo.'
   }else if(state==='talk'){
    point=antonio
    line='Habla con Antonio en la barra antes de salir.'
@@ -145,8 +142,8 @@ export function createWineView(scene,root,send){
   return {near,film,locked:waiting||state==='choice',action,prompt,line}
  }
  function shot(m,age){
-  const waiting=m.phase==='unlocking'||m.phase==='saving'
-  const line=waiting?{speaker:'',text:m.phase==='saving'?'Guardando la entrega…':'Guardando el acceso al Bar Nuevo…',start:0}:lineAt(m,age)
+  const waiting=m.phase==='saving'
+  const line=waiting?{speaker:'',text:'Guardando la entrega…',start:0}:lineAt(m,age)
   return {view:waiting?null:movie.update(m,age,line),line,where:places[m.phase]||'Bar Nuevo'}
  }
  const aside=(m,now)=>m.phase==='bar'&&now-m.since<5900&&m.super&&m.estanco?

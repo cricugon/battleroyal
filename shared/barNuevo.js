@@ -23,7 +23,7 @@ export function insideBar(p){
  return within(x,z)
 }
 
-// Solo la sala pública y su réplica local reciben este permiso de la cuenta.
+// Cada modo concede un pase durante el encargo y lo conserva tras la entrega.
 export const barUnlocked=p=>p?.barAccess===true&&!p.team&&!p.barTrapped
 export function barLockedNotice(p){
  if(!p||!near(p.x,p.z)||p.dead||p.bot||p.car||p.vehicle||p.deck!=null||barUnlocked(p))return ''

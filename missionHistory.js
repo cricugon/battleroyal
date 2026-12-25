@@ -1,4 +1,4 @@
-import {readSoloMowing,readSoloForage,readSoloFiesta} from './solo/missionStats.js'
+import {readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {coinIcon} from './online/coinIcon.js'
 import {TITLE as housingTitle,PRICE,FLATS} from './shared/housing.js'
@@ -131,9 +131,10 @@ const catalog=[{
  hint:'Salta al patio de la casa con el mural de la Virgen de Cortes, en el cruce de Mayor, Correos y Cubillico. Busca el círculo de luz para hablar con el Inversor Misterioso.',
  prize:`Puedes reservar un piso por ${PRICE} monedas o rechazar la oferta y volver otro día. Ganas 80 XP la primera vez.`
 },{
- id:'wine',name:wineTitle,place:'Calle Cubillico',art:wine,
+ id:'wine',name:wineTitle,place:'Calle Cubillico',art:wine,local:readSoloWine,
  hint:'Sube por la calle Cubillico hasta la última casa de la izquierda. Echato necesita que le traigas una arroba de vino.',
- prize:`Gana ${wineReward} monedas y hasta 80 XP. Solo puedes completar este encargo una vez.`
+ localPrize:'Al entregar el vino, el Bar Nuevo quedará abierto en este navegador. Solo puedes completar el encargo una vez.',
+ prize:`Entrega el vino para abrir el Bar Nuevo y ganar ${wineReward} monedas y hasta 80 XP. Solo puedes completar el encargo una vez.`
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
@@ -171,7 +172,6 @@ function line(result,index,best,local,housing){
 function missionSheet(item,stats,local){
  const {runs,best,bestAt,recent}=stats
  const housing=item.id==='housing'
- const access=stats.barAccess?'<p class="msNote msHousing"><strong>Bar Nuevo desbloqueado</strong>Ya puedes entrar siempre en Todos contra todos.</p>':''
  const reserved=housing&&recent?.find(r=>r.paid)
  const sheet=document.createElement('section')
  sheet.className='msSheet'
@@ -187,8 +187,8 @@ function missionSheet(item,stats,local){
   sheet.insertAdjacentHTML('beforeend',`<div class="msEmpty">
    <h4>Aún no has completado esta misión</h4>
    <p>${item.hint}</p>
-   <p>${local?'En Individual puedes practicar y superar tu récord.':item.prize}</p>
-  </div>`+access)
+   <p>${local?item.localPrize||'En Individual puedes practicar y superar tu récord.':item.prize}</p>
+  </div>`)
   return sheet
  }
  const average=recent.length?Math.round(recent.reduce((sum,r)=>sum+r.elapsed,0)/recent.length):null
@@ -204,7 +204,10 @@ function missionSheet(item,stats,local){
    'Has rechazado la oferta. Vuelve al patio para ver otro piso.'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing">${detail}</p>`)
  }
- if(access)sheet.insertAdjacentHTML('beforeend',access)
+ if(item.id==='wine'){
+  const where=local?'en Individual desde este navegador':'en Todos contra todos'
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Bar Nuevo desbloqueado</strong>Ya puedes entrar siempre ${where}.</p>`)
+ }
  if(!recent.length){
   sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. Las próximas veces se guardarán también la fecha y el tiempo de cada partida.</p>')
   return sheet
@@ -275,7 +278,9 @@ export function openMissions(user,request){
   try{
    const missions=local?null:(await request('history/missions',undefined,controller.signal)).missions
    if(controller.signal.aborted)return
-   const available=catalog.filter(item=>local?item.local:item.id!=='wine'||missions.wine)
+   const progress=local?soloWineProgress(user.id):null
+   const showWine=local?progress.wineEligible||progress.wineDone:!!missions.wine
+   const available=catalog.filter(item=>(!local||item.local)&&(item.id!=='wine'||showWine))
    const entries=available.map(item=>[item,local?item.local(user.id):missions[item.id]||{runs:0}])
    const done=entries.filter(([,stats])=>stats.runs).length
    count.textContent='Completadas '+done+' / '+entries.length

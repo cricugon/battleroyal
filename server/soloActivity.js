@@ -2,6 +2,7 @@ import express from 'express'
 import {limiter} from './auth.js'
 import {LIMIT_MS} from '../shared/forage.js'
 import {LIMIT_MS as FAIR_MS} from '../shared/fiesta.js'
+import {soloMissionKinds} from './wineProgress.js'
 
 // El cliente no controla la duración de la partida. Si falta un latido,
 // no contar como juego toda una noche con la pestaña suspendida.
@@ -32,7 +33,7 @@ export async function setupSoloActivity(app,db,auth,clients,publicRewards){
   const {id,userId,seq,event,kind,elapsed}=req.body??{}
   const mission=event==='mission'||event==='complete'
   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isSafeInteger(seq)||seq<1||
-   !events.includes(event)||mission&&!['forage','mowing','fiesta'].includes(kind)||
+   !events.includes(event)||mission&&!soloMissionKinds.includes(kind)||
    event==='complete'&&(!Number.isSafeInteger(elapsed)||elapsed<1||kind==='forage'&&elapsed>LIMIT_MS||kind==='fiesta'&&elapsed>FAIR_MS)){
    return res.sendStatus(400)
   }

@@ -162,7 +162,7 @@ Cuando te detecta tarda alrededor de un segundo en abrir fuego. Dispara ráfagas
 
 Hay un solo Echato para toda la sala y no ocupa plaza en la lista de jugadores. Tiene 100 de salud y va sin chaleco. Cuando lo eliminas, reaparece en otro punto del pueblo al cabo de 1,5 segundos.
 
-Mientras alguien hace [No sirve cualquier vino](#no-sirve-cualquier-vino), Echato se queda en casa y desaparece del radar. Tras recibir la caja se toma cinco minutos de descanso antes de volver a patrullar.
+Mientras alguien hace [No sirve cualquier vino](#no-sirve-cualquier-vino) en **Todos contra todos**, Echato se queda en casa y desaparece del radar. Tras recibir la caja se toma cinco minutos de descanso antes de volver a patrullar. En **Individual** solo aparece en las escenas del encargo.
 
 En los tres modos, la caída depende de la dirección, la fuerza y la zona del último impacto. Un tiro en la cabeza hace que los hombros se venzan primero. Con un impacto bajo cede la pierna alcanzada. El cuerpo puede girar de lado, rebotar al tocar el suelo y desviarse junto a una pared. También reaccionan los peatones y Echato en los modos donde aparecen.
 
@@ -296,12 +296,17 @@ Ambos finales cuentan para los **80 XP** de la primera vez. Puedes consultar tus
 
 ### No sirve cualquier vino
 
-Solo en **Todos contra todos**. Termina **La primera siega**, **Cuatro alpacas**, **Tu primera ¿vivienda?** y **Que no pare la feria** en ese modo para que aparezca la marca de Echato. Para la vivienda cuenta tanto rechazar la oferta como reservar un piso.
+Para que aparezca la marca de Echato, termina las misiones previas en el modo en el que vas a jugar.
+
+- **Individual** requiere [La primera siega](#la-primera-siega), [Cuatro alpacas](#cuatro-alpacas) y [Que no pare la feria](#que-no-pare-la-feria). Cuentan los resultados de este navegador, por separado para cada cuenta y para el invitado.
+- **Todos contra todos** requiere esas tres y [Tu primera ¿vivienda?](#tu-primera-vivienda). Vale tanto rechazar la oferta del Inversor como reservar el piso.
 
 1. Sube por **Cubillico** hasta la última casa a la izquierda. Habla con Echato en el portal.
-2. Pide una arroba de vino en los mostradores del **Estanco** y de **Súper M**, en el orden que prefieras. Cuando los dos se nieguen, tu cuenta tendrá acceso permanente al [Bar Nuevo](#bar-nuevo). Si tienes que recomenzar después, podrás ir directamente al bar tras hablar con Echato.
+2. Pide una arroba de vino en los mostradores del **Estanco** y de **Súper M**, en el orden que prefieras. Cuando los dos se nieguen, podrás entrar en el [Bar Nuevo](#bar-nuevo) durante ese intento.
 3. Entra por la cortina y busca a **Antonio** en la barra de la izquierda. Para salir tienes que conseguir el vino. Responde con los números, las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla. Si te equivocas, Antonio te da una pista y vuelve a preguntar.
-4. Lleva la caja a casa de Echato y confirma la entrega en el portal. Ganarás **20 monedas** y hasta **80 XP**. Solo se puede completar una vez por cuenta.
+4. Lleva la caja a casa de Echato y confirma la entrega en el portal. **Al completar la misión, el bar queda abierto para siempre en ese modo.** En Todos contra todos ganas **20 monedas** y hasta **80 XP**. En Individual se guarda el tiempo sin dar monedas ni experiencia.
+
+Puedes completar el encargo una vez por modo. En Individual el acceso queda guardado en este navegador para la cuenta o el invitado que hizo la entrega. En Todos contra todos queda asociado a la cuenta. Si mueres o abandonas antes de terminar, pierdes el acceso temporal. Puedes volver a intentarlo desde Cubillico y tendrás que pedir el vino otra vez en las dos tiendas.
 
 ### Historial de misiones
 
@@ -322,6 +327,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
 - Cada vez que completas una misión ganas **6 monedas** en **La primera siega**, **10** en **Cuatro alpacas** o **20** en **Que no pare la feria**.
+- La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
 ## Súper M y estanco
@@ -352,7 +358,7 @@ Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesori
 
 ## Bar Nuevo
 
-Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n-322), frente a la era donde se carga la paja en **Cuatro alpacas**. En **Todos contra todos** la cortina se abre al acercarte a pie una vez que has pedido el vino en ambas tiendas durante [No sirve cualquier vino](#no-sirve-cualquier-vino). La entrada sigue cerrada en Individual y Duelo por equipos.
+Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n-322), frente a la era donde se carga la paja en **Cuatro alpacas**. En **Individual** y **Todos contra todos**, acércate a pie a la cortina después de que ambas tiendas te nieguen el vino en [No sirve cualquier vino](#no-sirve-cualquier-vino). Ese permiso dura lo que dure el intento. Solo se conserva al completar la entrega en el modo correspondiente. En **Duelo por equipos** la entrada permanece cerrada.
 
 La sala principal es zona segura. Dentro se guardan las armas y nadie puede atacar ni recibir daño de otros jugadores. La protección termina en la puerta. En la acera y la terraza se sigue jugando con normalidad.
 

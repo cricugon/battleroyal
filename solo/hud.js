@@ -8,6 +8,7 @@ import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../m
 import {START} from '../shared/mowing.js'
 import {START as FAIR,TITLE as FAIR_TITLE} from '../shared/fiesta.js'
 import {START as STABLES} from '../shared/forage.js'
+import {START as CUBILLICO,TITLE as WINE_TITLE} from '../shared/wine.js'
 import {ITEMS,rate} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {itemIcon,attackControls,reachText} from '../online/bag.js'
@@ -33,7 +34,8 @@ export function attachHUD(player,jump,cars,guns,select){
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
- const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],['fiestaMarker',FAIR_TITLE,FAIR]].map(([key,title,point])=>{
+ const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],
+  ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO]].map(([key,title,point])=>{
   const btn=document.createElement('button')
   btn.innerHTML='<i>M</i>'+title+'<span></span>'
   btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)
@@ -73,6 +75,7 @@ export function attachHUD(player,jump,cars,guns,select){
   btn.lastChild.textContent=Math.round(dist(point.x,point.z,player.x,player.z))+' m'
   missionPin(g,marker,player[key])
  }
+ missionPin(g,marker,player.wineOther)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  }
  const miniMap=createMiniMap(player,82,null,cars)

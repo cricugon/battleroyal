@@ -56,11 +56,13 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 **Cómo habla.** «¡Hombre! Ya tenía yo ganas de verte por aquí». Lleva todas las conversaciones a lo que ha oído desde la barra. Cuando parece que te va a servir, encadena «¡Calla! ¿Y la que se lio con la mini de Joaquín?». Si te haces el despistado, se acerca un poco más. «Anda, mírame a la cara». Al enterarse de algo suele asegurar que ya lo sabía.
 
-**Qué sabe.** En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) averigua cuánto cuesta reservar un piso y quién conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Oye mal la historia de la feria y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los seis clientes siguen sin nombre. Antonio fía la arroba a [Echato](personajes.md#echato). El jugador no adelanta dinero ni sabemos cuándo cobrará el tabernero.
+**Qué sabe.** En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) pregunta cuánto pide el [Inversor](personajes.md#el-inversor-misterioso) por una reserva. En Individual contrasta un rumor. «En la plaza dicen que por cien te lo guarda. ¿Cuánto has oído tú?». En Todos contra todos sabe que el jugador estuvo en la obra y puede insistir en que le cuente la oferta. Antonio no averigua si pagó.
 
-**Acceso.** Las negativas de ambas tiendas abren la cortina para esa cuenta en Todos contra todos. La salida se bloquea durante la primera visita del encargo hasta que Antonio entrega la caja. La sala principal es zona segura. No hay menú comercial ni acceso al segundo salón.
+En ambos modos consigue que el jugador admita que conducía la mini. Dice que vio la carga desde la ventana, pero desconoce el trato con Joaquín. Oye mal la historia de [la feria](feria.md#qué-se-cuenta-por-el-pueblo) y confunde a Fabio con el teniente. Nadie identifica a la persona que lo contó. Los seis clientes siguen sin nombre. Antonio fía la arroba a [Echato](personajes.md#echato). El jugador no adelanta dinero ni sabemos cuándo cobrará el tabernero.
 
-Para preparar la escena, consulta [la entrada y la protección](../../shared/barNuevo.js), [el salón](../../barNuevoInterior.js), [las mesas y las paredes](../../barNuevoDecor.js), [la barra](../../barNuevoCounter.js) y [los gestos de Antonio y la clientela](../../barNuevoPeople.js).
+**Acceso.** En Individual y Todos contra todos las dos negativas permiten entrar durante ese intento. La salida se bloquea hasta que Antonio da la caja. Para conservar el acceso hay que completar la entrega en casa de Echato en ese modo. Si el intento se pierde, la cortina se cierra y habrá que volver a los dos mostradores. En Duelo por equipos está cerrada siempre. La sala principal es zona segura. No hay menú comercial ni acceso al segundo salón.
+
+Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine.js), [el permiso de entrada](../../shared/wineRun.js), [la zona segura](../../shared/barNuevo.js), [el salón](../../barNuevoInterior.js), [las mesas y las paredes](../../barNuevoDecor.js), [la barra](../../barNuevoCounter.js) y [los gestos de Antonio y la clientela](../../barNuevoPeople.js).
 
 ## Lo que se compra en Súper M y el Estanco
 

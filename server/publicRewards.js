@@ -79,18 +79,6 @@ export function setupPublicRewards(db){
   })
  }
 
- // Al acabar la segunda tienda se guarda el acceso antes de entrar al bar.
- // Mantener la primera fecha aunque se repita la petición tras un corte.
- async function unlockBar(id,now){
-  const _id=ObjectId.createFromHexString(id)
-  const updated=await users.findOneAndUpdate({_id,...wineRequirements,barUnlockedAt:null},
-   {$set:{barUnlockedAt:now}},{projection:missionFields,returnDocument:'after'})
-  const user=updated??await users.findOne({_id},{projection:missionFields})
-  if(!user)throw new Error('Cuenta de jugador no disponible.')
-  return {coins:user.coins??0,day:user.publicDaily?.day??0,
-   reward:user.barUnlockedAt!=null?{barAccess:true}:{error:'locked'}}
- }
-
  // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
  // se escriben juntos para que una respuesta perdida no duplique la misión.
  async function missionReward(kind,coins,id,now,token,elapsed,decision){
@@ -112,10 +100,10 @@ export function setupPublicRewards(db){
    if(saved)return result(current,saved.reward,0)
    const filter={_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null}
    if(kind==='wine'){
-    const {wineDone,wineEligible,barAccess}=wineProgress(current)
+    const {wineDone,wineEligible}=wineProgress(current)
     if(wineDone)return result(current,{error:'completed'},0)
-    if(!wineEligible||!barAccess)return result(current,{error:'locked'},0)
-    Object.assign(filter,wineRequirements,{barUnlockedAt:current.barUnlockedAt})
+    if(!wineEligible)return result(current,{error:'locked'},0)
+    Object.assign(filter,wineRequirements)
    }
    // Rechazar también completa la misión. Solo una reserva descuenta
    // saldo, comprobándolo de nuevo al escribir por si se usó la tienda.
@@ -137,6 +125,7 @@ export function setupPublicRewards(db){
    // otra misión o un duelo mientras se consultaba el nivel.
    update.push({$set:{
     coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:total,
+    ...(kind==='wine'&&{barUnlockedAt:now}),
     ...(decision?.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
     [path]:{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
@@ -164,7 +153,7 @@ export function setupPublicRewards(db){
   const paid=!!updated||!!user.fiestaFines?.some(r=>r.token===token)
   return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
  }
- return {daily,kill,housing,fine,unlockBar,
+ return {daily,kill,housing,fine,
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),

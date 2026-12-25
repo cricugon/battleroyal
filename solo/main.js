@@ -18,7 +18,7 @@ import {landingHint} from '../shared/ledges.js'
 import {frameLimiter} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
 import {setupSound,syncSoundIcon} from '../soundSettings.js'
-import {installObstacles,moveStep,rayLimit} from '../shared/physics.js'
+import {installObstacles,canMove,moveStep,rayLimit} from '../shared/physics.js'
 import {advanceHeight,toggleStance,updateStance} from '../shared/motion.js'
 import {eyeHeight,stanceSpeed,lowered,standForJump,resetStance} from '../shared/stance.js'
 import {stanceControls} from '../stanceControls.js'
@@ -35,10 +35,14 @@ import {carHud} from '../carHud.js'
 import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic as fieldFilm,unloadMowing,skipMowingScene} from '../shared/mowing.js'
 import * as forage from '../shared/forage.js'
 import * as fair from '../shared/fiesta.js'
+import {START as WINE_START,atHome} from '../shared/wine.js'
+import {WineRun,leaveWine} from '../shared/wineRun.js'
+import {barPoint} from '../shared/barNuevo.js'
+import {createWineView} from '../wineView.js'
 import {makeAvatar} from '../online/avatarModel.js'
-const cinematic=m=>m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
+const cinematic=m=>m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import {createMissionView} from '../missionView.js'
-import {recordSoloMowing,recordSoloForage,recordSoloFiesta} from './missionStats.js'
+import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,soloWineProgress} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
 import {safeZone} from '../shared/shops.js'
@@ -103,9 +107,19 @@ async function game(){
  let mission,jobVehicle,account,avatar,activity,attempt=0,playedMs=0
  const hauling=()=>mission?.kind==='forage'
  const gig=()=>mission?.kind==='fiesta'
+ const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
  const missionClock=()=>timed()?playedMs:time*1000
- const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar))
+ const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
+ function refreshWine(){
+  Object.assign(p,soloWineProgress(account))
+ }
+ function placeAtBar(point){
+  Object.assign(p,point,{pitch:0,jump:0,vy:0,deck:null,vault:null,tunnel:false})
+  p.y=underfoot(p,p.x,p.z)
+  resetStance(p)
+  speedX=speedZ=walk=aim=kick=sprint=reload=0
+ }
  function removeJobVehicle(){
   if(jobVehicle){
    if(driving===jobVehicle)park()
@@ -117,6 +131,10 @@ async function game(){
  function endMission(){
   removeJobVehicle()
   if(hauling())p.hp=undefined
+  if(wine()){
+   const exit=leaveWine(p,(x,z)=>canMove(p,x,z,true)&&!occupied(x,z))
+   if(exit)placeAtBar(exit)
+  }
   mission=null
  }
  function beginMission(kind,started){
@@ -127,7 +145,8 @@ async function game(){
   speedX=speedZ=walk=aim=kick=sprint=reload=0
   resetStance(p)
   p.melee=p.recoil=null
-  mission=kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
+  mission=kind==='wine'?new WineRun(time*1000,true):
+   kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
    kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
   if(paid)mission.paid=true
   // Las misiones con límite conservan el reloj y el recibo al reaparecer.
@@ -146,12 +165,25 @@ async function game(){
    if(document.pointerLockElement)document.exitPointerLock()
   }
  }
- function missionAction(type){
+ function missionAction(type,details){
   if(!running||respawn)return
   if(!mission){
    if(type==='missionStart'&&canStartMowing(p))beginMission()
    if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
    if(type==='forageStart'&&forage.canStartForage(p))beginMission('forage')
+   if(type==='wineStart'&&atHome(p)){
+    refreshWine()
+    if(p.wineEligible)beginMission('wine')
+   }
+   return
+  }
+  if(wine()){
+   if(type==='missionSkip')mission.skip()
+   if(type==='wineTalk'&&mission.talk(p,missionClock())){
+    clear();tip();resetStance(p)
+    speedX=speedZ=walk=aim=kick=sprint=reload=0
+   }
+   if(type==='wineAnswer'&&mission.answer(details.quiz,details.index,missionClock()))pointer.start(!controls.clicking&&!isTouch)
    return
   }
   if(gig()&&mission.phase==='choice'){
@@ -188,6 +220,24 @@ async function game(){
   const now=missionClock(),transport=hauling(),music=gig()
   const expired=timed()&&now-mission.started>=(music?fair.LIMIT_MS:forage.LIMIT_MS)
   if(respawn&&!expired)return
+  if(wine()){
+   const phase=mission.step(p,now)
+   if(!phase)return
+   clear();tip()
+   if(phase==='panorama')placeAtBar(barPoint(0,-.8))
+   if(phase==='choice'&&document.pointerLockElement)document.exitPointerLock()
+   if(phase==='saving'){
+    const elapsed=Math.max(1,Math.round(now-mission.started))
+    const result=recordSoloWine(account,elapsed)
+    refreshWine()
+    endMission()
+    if(result){
+     activity?.complete('wine',elapsed)
+     job.finish(result)
+    }
+   }
+   return
+  }
   if(jobVehicle?.destroyed&&!expired){
    if(driving)park()
    Object.assign(p,music?fair.START:transport?forage.START:START,{deck:null,tunnel:false,jump:0,vy:0,vault:null})
@@ -224,6 +274,7 @@ async function game(){
    const elapsed=Math.round((mission.deliveredAt??now)-mission.started)
    job.finish(record(account,elapsed))
    activity?.complete(mission.kind||'mowing',elapsed)
+   refreshWine()
    endMission();clear()
   }
  }
@@ -241,6 +292,7 @@ async function game(){
  if(location.protocol!=='file:'){
   fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
+   refreshWine()
    if(account){
     avatar=data.user.avatar
     p.wallet=data.user.coins??0
@@ -254,8 +306,8 @@ async function game(){
    if(!hidden)p.weaponSkin=weapon.skin
    if(mode==='armory')ui.showWeapons()
    if(!running)draw(0,true)
-  }).catch(()=>{})
- }
+  }).catch(refreshWine)
+ }else refreshWine()
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
@@ -358,6 +410,7 @@ async function game(){
  }
  function jumpTo(i,x,z,yaw=p.yaw){
  if(respawn||cinematic(mission))return
+ if(p.barTrapped){play();return message('Habla con Antonio antes de salir.')}
  park()
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
  ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056,17:pondPitch,18:calvarioPitch,19:bridgePitch})[i]??.012
@@ -442,7 +495,7 @@ async function game(){
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
- if(k==='KeyE'&&(store.act()||job.act()))return
+ if(k==='KeyE'&&(job.act()||store.act()))return
  if(k==='KeyC')return toggleCar()
  if(k==='KeyR'&&driving)return dash.recover()
  keys.add(k)
@@ -494,8 +547,8 @@ async function game(){
    if(action==='weather')return weather()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if(action==='car')return store.act()||job.act()||toggleCar()
-   if(action==='pickup')return store.act()||job.act()
+   if(action==='car')return job.act()||store.act()||toggleCar()
+   if(action==='pickup')return job.act()||store.act()
    if(action==='recover')return dash.recover()
    if(driving)return
    if(action==='crouch')return stance.press('gamepad')
@@ -631,6 +684,7 @@ async function game(){
  function die(car=null){
   wreck=car
   if(car)park()
+  if(wine())p.barAccess=false
   clear();speedX=speedZ=walk=aim=kick=sprint=reload=0
   p.melee=p.recoil=null
   respawn=3
@@ -655,7 +709,7 @@ async function game(){
   by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
   if(!respawn){
    clear()
-   const gate=gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const gate=wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
    const lostPickup=gig()&&wreck?.pickup
    wreck=null
    const [x,z]=freePosition(gate.x,gate.z)
@@ -717,7 +771,7 @@ async function game(){
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
- const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission))
+ const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission),false,mission)
  updateSuperM(dt,p,undefined,false,store.speaking)
  updateEstanco(dt,p,undefined,false,store.speaking)
  if(safe){ads=trigger=padTrigger=false;aim=0;p.melee=null}

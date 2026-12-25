@@ -131,7 +131,7 @@ export async function setupHistory(app, db, auth) {
     res.json({ matches: matches.map(currentStatus), page, pageSize, total, summary })
   })
   const missionProjection = {
-    _id: 0, barUnlockedAt: 1, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1
+    _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1
   }
   for (const kind of publicMissions) {
     for (const field of ['runs', 'best', 'bestAt', 'receipts.at', 'receipts.reward.elapsed', 'receipts.reward.coins', 'receipts.reward.xp']) {

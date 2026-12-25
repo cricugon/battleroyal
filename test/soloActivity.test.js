@@ -7,6 +7,7 @@ import {setupPublicRewards} from '../server/publicRewards.js'
 import express from 'express'
 import {setupAuth} from '../server/auth.js'
 import {setupSoloActivity} from '../server/soloActivity.js'
+import {setupPanelStats} from '../server/panelStats.js'
 import {createSoloActivity} from '../solo/activity.js'
 
 const uri=process.env.MONGO_TEST_URI
@@ -92,6 +93,23 @@ async function setup(t){
  const pay=attempt=>post('solo/activity/fine',{id,userId:user.id,attempt},cookie)
  return {db,send,user,pay,row:()=>db.collection('soloActivity').findOne({userId:user.id})}
 }
+
+test('Individual · la entrega del vino se informa al panel sin abrir el bar ni dar premios en la cuenta pública',integration,async t=>{
+ const {db,send,user}=await setup(t)
+ const users=db.collection('users')
+ const before=await users.findOne({})
+ assert.equal(await send(1,'play'),204)
+ assert.equal(await send(2,'mission',{kind:'wine'}),204)
+ assert.equal(await send(3,'complete',{kind:'wine',elapsed:500}),204)
+ const {missions,player}=await setupPanelStats(db).detail(user.id)
+ assert.equal(missions.solo.wine.runs,1)
+ assert.equal(missions.solo.wine.best,500)
+ assert.equal(missions.public.wine.runs,0)
+ assert.equal(missions.public.wine.barUnlockedAt,null)
+ assert.equal(player.modes.solo.missions,1)
+ assert.equal(player.modes.public.missions,0)
+ assert.deepEqual(await users.findOne({}),before)
+})
 
 test('Individual · la multa exige un intento de feria activo y no duplica el cargo ni da premios',integration,async t=>{
  const {db,send,pay,user,row}=await setup(t)

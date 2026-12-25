@@ -2,7 +2,7 @@ import {ObjectId} from 'mongodb'
 import {levelForXp} from '../shared/levels.js'
 import {MEDAL_LABELS} from '../shared/duelAwards.js'
 import {missionBestAt} from './publicRewards.js'
-import {publicMissions as jobs,wineProgress} from './wineProgress.js'
+import {publicMissions as jobs,soloMissionKinds,wineProgress} from './wineProgress.js'
 
 const modes=['public','duel','solo']
 const medals=Object.keys(MEDAL_LABELS)
@@ -96,19 +96,21 @@ function player(user,rows,client,now){
 }
 
 function publicMissions(user){
+ const {wineEligible,wineDone}=wineProgress(user)
  return Object.fromEntries(jobs.map(kind=>{
   const record=user.missions?.[kind]
   const recent=(record?.receipts??[]).slice(-32).map(({at,reward:{elapsed,coins,xp,paid,flat}})=>({
    at,elapsed,coins,xp,...(kind==='housing'&&{paid,flat})
   })).sort((a,b)=>b.at-a.at)
-  return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt:missionBestAt(record),recent,
-   ...(kind==='wine'&&{eligible:wineProgress(user).wineEligible,barUnlockedAt:user.barUnlockedAt??null})}]
+  const bestAt=missionBestAt(record)
+  return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt,recent,
+   ...(kind==='wine'&&{eligible:wineEligible,barUnlockedAt:wineDone?bestAt??user.barUnlockedAt??null:null})}]
  }))
 }
 
 const soloMissions=[
  {$unwind:'$missions'},
- {$match:{'missions.kind':{$in:['forage','mowing','fiesta']}}},
+ {$match:{'missions.kind':{$in:soloMissionKinds}}},
  {$group:{
   _id:'$missions.kind',runs:{$sum:1},best:{$min:'$missions.elapsed'},
   bestAt:{$top:{sortBy:{'missions.elapsed':1,'missions.at':1},output:'$missions.at'}},
@@ -206,7 +208,7 @@ export function setupPanelStats(db,clients=new Map()){
   })
   const p=player(user,stats.byMode,client,now)
   const earned=Object.fromEntries(medals.map(key=>[key,stats.medals.find(m=>m._id===key)?.n??0]))
-  const solo=Object.fromEntries(['mowing','forage','fiesta'].map(kind=>{
+  const solo=Object.fromEntries(soloMissionKinds.map(kind=>{
    const {_id,...record}=stats.soloMissions.find(row=>row._id===kind)??{runs:0,best:null,bestAt:null,recent:[]}
    return [kind,record]
   }))

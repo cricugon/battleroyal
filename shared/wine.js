@@ -99,10 +99,25 @@ export const dialogue={
 export const isFilm=phase=>Object.hasOwn(dialogue,phase)
 export const duration=phase=>isFilm(phase)?Math.round(dialogue[phase].at(-1).end*1000):0
 
+// En Individual se conoce la oferta de oídas. El Inversor y las
+// recompensas en monedas pertenecen a la sala pública.
+const soloLines={
+ housingWrong:[null,'En la plaza dicen que por cien te lo guarda. ¿Cuánto has oído tú?'],
+ mini:['Dicen que cien monedas. Y el ático, para él.'],
+ outro:[null,null,null,
+  '¡Si me he comío hasta el pan de mañana! Anda, que te has portao.',
+  'Gracias, zagal. ¡Ajuajuajua! Hoy de aquí no me mueve ni el alcalde.']
+}
 export function lineAt(m,age){
- const line=dialogue[m.phase]?.find(row=>age<row.end)
- if(m.phase!=='housingWrong'||m.index!==2||line?.start!==0)return line
- return {...line,text:'¿Que no sabes nada? Anda, si te ha visto medio pueblo en la obra.'}
+ const lines=dialogue[m.phase]
+ const line=lines?.find(row=>age<row.end)
+ if(!line)return
+ if(m.phase==='housingWrong'&&m.index===2&&line.start===0){
+  return {...line,text:m.individual?'¿Que no sabes nada? ¡Si lo cuentan hasta en la cola del pan!':
+   '¿Que no sabes nada? Anda, si te ha visto medio pueblo en la obra.'}
+ }
+ const text=m.individual&&soloLines[m.phase]?.[lines.indexOf(line)]
+ return text?{...line,text}:line
 }
 
 export const questions=[

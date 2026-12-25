@@ -10,7 +10,7 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 **Un silencio que cuenta.** Cuando el Caballista da por bueno pagar con una promesa, el jugador se queda allí. La cámara espera. Es el Caballista quien acaba preguntando por el dinero. Conviene conservar ese margen para que el jugador saque sus propias conclusiones.
 
-En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) ya puedes hablar en primera persona de la obra, la mini y la feria. Con Antonio empiezas pidiendo vino con paciencia y acabas suplicándole que te despache. Aunque hayas intentado escurrir el bulto, terminas admitiendo que conducías tú.
+En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) puedes hablar en primera persona de la mini y la feria. De la obra solo hablas por experiencia en Todos contra todos. En Individual repites lo que se comenta sobre las cien monedas. Con Antonio empiezas pidiendo vino con paciencia y acabas suplicándole que te despache. Aunque hayas intentado escurrir el bulto, terminas admitiendo que conducías tú.
 
 Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadras](../../forageScene.js), [el control](../../shared/fiesta.js), [el patio](../../shared/housing.js) y [la barra](../../shared/wine.js).
 
@@ -20,7 +20,7 @@ Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadr
 
 Se toma el campo como algo suyo. Le importa que quede claro quién sabe hacerlo bien y quién se ha empeñado en meter allí al nuevo. Saluda con «Yee», presume del resultado, señala lo que hay que hacer y despacha al aprendiz con «Ahí tienes la cortacésped. Apáñate». Hasta su felicitación tiene segunda parte. Primero concede «No está mal», luego encuentra motivo para mandarte a otro oficio.
 
-**Por encargo de Fabio** enseña al nuevo, aunque protesta. **Con el teniente de alcalde** comparte escenario y la alegría de las fiestas. Allí presume exactamente igual que al pie de la portería. «¡Yo el estribillo, que el campo ya lo he regao!» es su forma de reclamar el micro. En [Súper M](comercios.md) el Tendero ya ofrece abono de broma para el campo.
+**Por encargo de Fabio** enseña al nuevo, aunque protesta. **Con el teniente de alcalde** comparte escenario y la alegría de las fiestas. Allí presume exactamente igual que al pie de la portería. «¡Yo el estribillo, que el campo ya lo he regao!» es su forma de reclamar el micro. En [Súper M](comercios.md) el Tendero ya ofrece abono de broma para el campo. En [el bar](misiones.md#no-sirve-cualquier-vino), Antonio acierta al reconocer al alguacil, pero se equivoca de acompañante.
 
 **Para que se le reconozca**, deja que presente orgulloso algo que el plano permite poner en duda. Que sea él quien se tome en serio la tarea. Las calvas visibles son del césped. El chiste funciona sin que nadie tenga que señalarle la cabeza.
 
@@ -34,7 +34,7 @@ Tiene que irse a Sevilla y los caballos están sin forraje. Dice «Nene» con ta
 
 **Al pagar**, primero ofrece futuros pases para el callejón de los toros de Albacete. Ya hace gesto de despedirse, ve que no te mueves, duda y se busca el bolsillo. «¿Qué quieres, dinero? Tira, anda, y toma, que no quiero jurar por cuatro alpacas». Deja abierta la promesa de los pases. El Tendero ya bromea con aceptarlos por una cuerda.
 
-**Pendiente.** Se conoce el destino que anuncia. No se cuenta para qué va a Sevilla, si llega a ir o cómo consigue los pases. La llamada de Javier la recibe el jugador. El Caballista no está presente para oírla.
+**Pendiente.** Se conoce el destino que anuncia. No se cuenta para qué va a Sevilla, si llega a ir o cómo consigue los pases. La llamada de Javier la recibe el jugador. El Caballista no está presente para oírla. En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino), Antonio repite que el Caballista mandó coger la mini sin permiso. Sigue siendo un rumor.
 
 Fuentes en [el diálogo y la espera](../../forageScene.js), [el vestuario y la barba](../../online/avatarOutfit.js), [la gorra](../../online/avatarHair.js) y [las ofertas de la tienda](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
 
@@ -44,7 +44,7 @@ Es el amigo al que invoca el Caballista. «Mi amigo Joaquín tiene una mini que 
 
 **Si algún día aparece**, será la primera ocasión de que lo cuente él. Queda por saber si conocía el encargo, si dio permiso y qué relación tiene con Javier. No le atribuyas la llamada ni la emboscada.
 
-Fuente en [la introducción de las cuadras](../../forageScene.js).
+Fuentes en [la introducción de las cuadras](../../forageScene.js) y [la versión de Antonio](../../shared/wine.js).
 
 ## Javier
 
@@ -66,6 +66,8 @@ Abre con «Tranquilo, llevo tiempo observándote». Convierte el salto de la val
 
 **Lo que promete y lo que cumple.** Se guarda el ático y ofrece una reserva. La obra sigue pendiente. Nadie ha enseñado llaves, fecha de entrega ni prueba de que exista esa cola de compradores. Tampoco se ha establecido que sea una estafa. En la pickup, Santi menciona a un señor con sombrero y Curro pregunta por las cien monedas. Es un guiño que no prueba que Santi haya pagado.
 
+En [el interrogatorio de Antonio](misiones.md#no-sirve-cualquier-vino), el jugador conoce el precio de oídas en Individual. Solo en Todos contra todos ha recibido una oferta. En ninguna de las dos versiones le cuenta a Antonio que haya reservado un piso.
+
 Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje y sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js) y [la charla del trío](../../fiestaChat.js).
 
 ## Echato
@@ -76,7 +78,9 @@ Se le conoce por lo que hace y por lo que cuentan de él. Patrulla, investiga ru
 
 **En casa.** Vive en la última casa a mano izquierda al subir Cubillico. En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) llama al jugador con un «¡Chss! ¡Tú! Ven p’acá». Lleva tres días buscando quien le suba una arroba. Según él la gente es muy desagradable porque echa a correr en vez de darle los buenos días. Si le sugieres que deje el fusil en casa, cambia de tema.
 
-**Su voz.** Habla a gritos, exagera hasta el hambre y se ríe con un «¡Ajuajuajua!». Al recibir la caja se alegra de veras, te llama zagal y dice que se ha comido hasta el pan de mañana. Anuncia que en cinco minutos estará en la calle. Durante el encargo permanece en casa y, pasado ese descanso, recupera su rutina si está libre.
+**Su voz.** Habla a gritos, exagera hasta el hambre y se ríe con un «¡Ajuajuajua!». Al recibir la caja se alegra de veras, te llama zagal y dice que se ha comido hasta el pan de mañana.
+
+**Dos despedidas.** En Individual solo se le ve en las escenas del portal. Da las gracias sin ofrecer dinero y remata con «Hoy de aquí no me mueve ni el alcalde». En Todos contra todos se queda en casa mientras dura el encargo, paga veinte monedas al recibir la caja y anuncia que en cinco minutos estará en la calle. Pasado ese descanso recupera su rutina si está libre.
 
 **Su fama.** El Tendero ofrece ajos por si te sale de noche y regatea un sacacorchos a condición de que no sea para él. Los dos comerciantes reconocen el pedido. [Antonio](comercios.md#antonio-del-bar-nuevo) es quien le fía el vino. Falta saber si Echato vuelve para pagar. Se desconocen su familia y su oficio.
 

@@ -216,7 +216,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  talk.onclick=act
  function paint(p,enabled,occupied=false,mission){
   const lockedBar=enabled&&barLockedNotice(p)
-  const notice=lockedBar&&(solo||duel)?'Disponible solo en Todos contra todos':lockedBar
+  const notice=lockedBar&&duel?'Cerrado en Duelo por equipos':lockedBar
   if(locked.hidden===!!notice)locked.hidden=!notice
   if(notice&&requirement.textContent!==notice)requirement.textContent=notice
   const location=!duel&&shopAt(p),inside=!!location,bar=insideBar(p)

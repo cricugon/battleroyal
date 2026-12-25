@@ -11,7 +11,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | El jugador, el alguacil y la cuadrilla municipal | [Personajes del pueblo](personajes.md) y [reparto de la feria](feria.md#reparto-y-voz) |
 | El Caballista, Joaquín y Javier | [Quién dijo que había permiso](personajes.md#el-caballista) y [el viaje de la mini](misiones.md#cuatro-alpacas) |
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
-| Echato y los vecinos sin nombre | [El rival de la sala pública](personajes.md#echato), [la arroba de vino](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |
+| Echato y los vecinos sin nombre | [Echato en la calle y en casa](personajes.md#echato), [la arroba de vino en cada modo](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |
 | El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
 | Antonio y la clientela del Bar Nuevo | [La barra, las mesas y el vino](comercios.md#antonio-del-bar-nuevo) y [la carretera](pueblo.md) |
 | Fabio, el teniente de alcalde, Rafa, Santi, Curro y los dos guardias civiles | [La feria, la patrulla y las conversaciones de carretera](feria.md) |
@@ -19,7 +19,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 
 ## Encargos
 
-Los cuatro primeros encargos se pueden descubrir en cualquier orden. Echato espera a que hayas terminado los cuatro en **Todos contra todos**. Los premios de la tabla corresponden a ese modo. La primera vez que se completa cada misión se ganan hasta 80 XP, con el límite de nivel de la cuenta.
+Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individual**, Echato espera a que termines la siega, las alpacas y la feria. En **Todos contra todos** se exigen esas tres y la visita al Inversor, tanto si reservas como si rechazas. Cada modo cuenta sus propios finales. Los premios de la tabla corresponden a la sala pública, donde además se ganan hasta 80 XP la primera vez que se completa cada misión, con el límite de nivel de la cuenta.
 
 | Misión e identificador | Dónde arranca | Modos | Plazo | Monedas y decisión |
 |---|---|---|---|---|
@@ -27,11 +27,11 @@ Los cuatro primeros encargos se pueden descubrir en cualquier orden. Echato espe
 | [Cuatro alpacas](misiones.md#cuatro-alpacas) · `forage` | Cuadras, 21 | Individual y Todos contra todos | 10 min | +10 por entrega |
 | [Tu primera ¿vivienda?](misiones.md#tu-primera-vivienda) · `housing` | Patio de Mayor 31 | Solo Todos contra todos | Sin límite | Rechazar cuesta 0. Reservar cuesta 100 y cierra la misión para esa cuenta |
 | [Que no pare la feria](feria.md) · `fiesta` | Casetas del ferial, 17 | Individual y Todos contra todos | 10 min | +20 por entrega. Pagar 10 en el control es opcional |
-| [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) · `wine` | Última casa a la izquierda al subir Cubillico | Solo Todos contra todos | Sin límite | +20 una sola vez. Las dos negativas de las tiendas abren el Bar Nuevo para siempre |
+| [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) · `wine` | Última casa a la izquierda al subir Cubillico | Individual y Todos contra todos | Sin límite | Una entrega por modo. +20 solo en la sala pública. La entrega abre el Bar Nuevo de forma permanente en ese modo |
 
-**Individual** guarda tiempos y no da premios. La multa de la feria sí se descuenta si el jugador con cuenta conectada decide pagarla. **Duelo por equipos** queda fuera de las misiones. El escenario puede seguir ahí aunque no aparezca el personaje.
+**Individual** guarda los tiempos y el acceso al bar en el navegador, por separado para cada cuenta y para el invitado. No da premios. La multa de la feria sí se descuenta si el jugador con cuenta conectada decide pagarla. En **Duelo por equipos** no hay misiones y el bar está cerrado.
 
-**Para recordar una visita al bar**, consulta [qué sabe Antonio](comercios.md#antonio-del-bar-nuevo). Tener acceso acredita las dos negativas de las tiendas. El jugador todavía podría tener pendiente la conversación o la entrega a Echato.
+**Para recordar una visita al bar**, consulta [qué sabe Antonio](comercios.md#antonio-del-bar-nuevo). Con las dos negativas el jugador puede entrar durante ese intento. Antes de dar por hecha la entrega a Echato, comprueba que el historial de ese modo registra el final de la misión.
 
 ## Cómo usar los antecedentes
 

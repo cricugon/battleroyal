@@ -29,10 +29,9 @@ test('Antonio distingue las dos evasivas del piso y deja leer todas las frases c
 })
 
 function room(user={},duel=false){
- const results=[],receipts=[],unlocks=[]
+ const results=[],receipts=[]
  const rewards={
   async kill(){return {coins:1,day:1,amount:1}},
-  async unlockBar(id){unlocks.push(id);return {coins:3,reward:{barAccess:true}}},
   async wine(id,now,token,elapsed){
    receipts.push({id,token,elapsed})
    return {coins:23,amount:20,day:1,reward:{coins:20,xp:80,runs:1,first:true,level:2,best:elapsed,elapsed}}
@@ -56,6 +55,15 @@ function room(user={},duel=false){
   assert.equal(state().phase,shop)
   assert.ok(p.cinematic)
   skip()
+ }
+ function askBoth(){
+  assert.equal(state().phase,'shops')
+  assert.ok(!state().super&&!state().estanco&&!p.barAccess)
+  visit('super')
+  assert.ok(!p.barAccess)
+  visit('estanco')
+  assert.equal(state().phase,'bar')
+  assert.ok(p.barAccess&&!p.wineDone)
  }
  function walk(steps,forward=1){
   for(let i=0;i<steps&&!p.cinematic;i++){
@@ -88,16 +96,16 @@ function room(user={},duel=false){
   assert.equal(state().phase,'return')
   assert.ok(!p.cinematic&&!p.barTrapped)
  }
- return {m,p,ana,rival,results,receipts,unlocks,rewards,action,state,tick,skip,start,visit,walk,chat,answer,serve}
+ return {m,p,ana,rival,results,receipts,action,state,tick,skip,start,visit,askBoth,walk,chat,answer,serve}
 }
 
 test('Cubillico · requisitos de cuenta y modo, distancia, turno y retirada de Echato sin baja',()=>{
- for(const [user,duel] of [[{wineEligible:false},false],[{wineDone:true},false],[{barAccess:true},true]]){
+ for(const [user,duel] of [[{wineEligible:false},false],[{wineDone:true,barAccess:true},false],[{wineDone:true,barAccess:true},true]]){
   const {m,p,state,action}=room(user,duel)
   action('wineStart',{wineEligible:true})
   assert.equal(state(),undefined)
   assert.equal(m.privateState(p).wineEligible,undefined)
-  if(duel)assert.equal(m.privateState(p).barAccess,undefined)
+  assert.equal(!!m.privateState(p).barAccess,!!user.wineDone&&!duel)
  }
  const {m,p,rival,state,action,tick}=room()
  const bot=m.echato
@@ -127,10 +135,17 @@ test('Cubillico · requisitos de cuenta y modo, distancia, turno y retirada de E
  assert.equal(m.privateState(rival).wineBusy,undefined)
 })
 
-test('Ambos órdenes de visita, mostrador compartido, segunda negativa y acceso permanente a la cuenta',async()=>{
+test('Ambos órdenes de visita, mostrador compartido y acceso temporal desde la segunda negativa',()=>{
  for(const first of ['super','estanco']){
   const next=first==='super'?'estanco':'super'
-  const {p,m,rival,ana,unlocks,start,action,state,skip,visit}=room()
+  const {p,m,rival,ana,receipts,start,action,state,skip,visit,askBoth,walk}=room()
+  function tryLockedDoor(){
+   Object.assign(p,barPoint(0,1.3))
+   walk(30)
+   assert.ok(!insideBar(p)&&!p.barTrapped&&!p.barAccess)
+  }
+  tryLockedDoor()
+  Object.assign(p,START)
   start()
   action('wineTalk',{shop:first})
   assert.equal(state().phase,'shops')
@@ -151,31 +166,31 @@ test('Ambos órdenes de visita, mostrador compartido, segunda negativa y acceso 
   assert.equal(state()[first],true)
   action('wineTalk')
   assert.equal(state().phase,'shops')
-  assert.ok(!p.barAccess)
+  tryLockedDoor()
   visit(next)
-  assert.equal(state().phase,'unlocking')
-  assert.ok(!p.barAccess)
-  skip()
-  await m.publicCoins.flush()
-  assert.deepEqual(unlocks,[p.id])
   assert.equal(state().phase,'bar')
+  assert.equal(m.publicCoins.pending.size,0)
+  assert.equal(receipts.length,0)
   assert.ok(state().estanco&&state().super)
   assert.equal(m.privateState(p).barAccess,true)
   assert.equal(m.privateState(rival).barAccess,undefined)
   assert.equal(m.publicState(p).barAccess,undefined)
   assert.equal(p.wallet,3)
   m.disconnect(p)
-  assert.ok(m.echato&&!m.wine.owner)
+  assert.ok(m.echato&&!m.wine.owner&&!p.barAccess)
   m.join(ana)
-  assert.ok(p.barAccess)
+  tryLockedDoor()
+  Object.assign(p,START)
+  start()
+  askBoth()
  }
 })
 
 test('Bar Nuevo · barrido, puerta retenida, tres preguntas, entrega única, vuelta de Echato a los cinco minutos',async()=>{
- const {m,p,rival,receipts,results,start,state,action,tick,skip,chat,walk,answer}=room({barAccess:true})
+ const {m,p,rival,receipts,results,start,askBoth,state,action,tick,skip,chat,walk,answer}=room()
  const bot=m.echato
  start()
- assert.equal(state().phase,'bar')
+ askBoth()
  chat()
  for(const [i,name] of ['housing','mini','fair'].entries()){
   assert.ok(p.cinematic&&p.barTrapped)
@@ -232,8 +247,8 @@ test('Bar Nuevo · barrido, puerta retenida, tres preguntas, entrega única, vue
  assert.ok(!bot.dead&&m.echatoAI)
 })
 
-test('La baja reinicia el viaje y respeta el acceso ya ganado. Cancelar dentro libera la salida y el turno',()=>{
- const {m,p,start,visit,skip,state,action,tick,serve}=room()
+test('La baja antes o después de recoger el vino cierra el bar y reinicia las dos visitas',()=>{
+ const {m,p,start,visit,askBoth,skip,state,tick,serve}=room()
  start()
  visit('estanco')
  Object.assign(p,estancoPoint(0,2))
@@ -241,32 +256,74 @@ test('La baja reinicia el viaje y respeta el acceso ya ganado. Cancelar dentro l
  tick(RESPAWN)
  assert.ok(atHome(p)&&!m.echato)
  skip()
- assert.equal(state().phase,'shops')
- assert.equal(state().estanco,false)
- action('missionCancel')
- p.barAccess=true
- start()
+ askBoth()
  serve()
  Object.assign(p,barPoint(0,2))
  assert.ok(m.eliminate(p,null,'fall'))
+ assert.ok(!p.barAccess&&!p.wineDone)
  tick(RESPAWN)
  skip()
- assert.equal(state().phase,'bar')
- assert.ok(!state().estanco&&!state().super)
- Object.assign(p,barPoint(0,-1))
- tick()
- skip()
- assert.ok(p.barTrapped)
- const carAt=m.carAt
- m.carAt=(x,z)=>barLocal({x,z}).z<2
- action('missionCancel')
- m.carAt=carAt
- assert.ok(barLocal(p).z>2)
- assert.ok(!insideBar(p)&&!p.barTrapped&&p.barAccess&&!state()&&m.echato)
+ assert.ok(atHome(p)&&!m.echato)
+ askBoth()
+})
+
+test('Cancelar dentro del bar antes o después de hablar con Antonio saca al jugador y cierra la puerta',()=>{
+ for(const served of [false,true]){
+  const {m,p,start,askBoth,serve,skip,state,action,tick,walk}=room()
+  start()
+  askBoth()
+  if(served)serve()
+  else{
+   Object.assign(p,barPoint(0,-1))
+   tick()
+   skip()
+   assert.ok(p.barTrapped)
+  }
+  assert.ok(insideBar(p)&&p.barAccess)
+  const carAt=m.carAt
+  m.carAt=(x,z)=>barLocal({x,z}).z<2
+  action('missionCancel')
+  m.carAt=carAt
+  assert.ok(barLocal(p).z>2)
+  assert.ok(!insideBar(p)&&!p.barTrapped&&!p.barAccess&&!state()&&m.echato)
+  walk(40)
+  assert.ok(!insideBar(p))
+  Object.assign(p,START)
+  start()
+  askBoth()
+ }
+})
+
+test('Cancelar, dejar la sala o perder la conexión de vuelta a Cubillico revoca el pase y libera el turno',()=>{
+ for(const exit of ['cancel','leave','disconnect']){
+  const {m,p,ana,start,askBoth,serve,state,action,receipts}=room()
+  start()
+  askBoth()
+  serve()
+  Object.assign(p,START)
+  assert.ok(!insideBar(p)&&p.barAccess)
+  if(exit==='cancel')action('missionCancel')
+  else if(exit==='leave')m.leave(p,true)
+  else m.disconnect(p)
+  assert.ok(!p.barTrapped&&!p.barAccess&&!p.wineDone&&!state()&&m.echato)
+  assert.ok(!m.wine.owner&&atHome(p))
+  assert.equal(receipts.length,0)
+  const current=exit==='cancel'?p:m.join(ana)
+  assert.ok(!m.privateState(current).barAccess&&m.privateState(current).wineEligible)
+  Object.assign(current,START)
+  m.action(current,{type:'wineTalk'})
+  assert.equal(m.privateState(current).mission,undefined)
+  m.action(current,{type:'wineStart'})
+  m.action(current,{type:'missionSkip'})
+  m.step(.025,m.now+25)
+  const run=m.privateState(current).mission
+  assert.equal(run.phase,'shops')
+  assert.ok(!run.super&&!run.estanco&&!current.barAccess)
+ }
 })
 
 test('Sin saltar ninguna escena se completa el mismo encargo y la cuenta sigue entrando al bar',async()=>{
- const {p,m,ana,rival,tick,action,answer,state,results}=room()
+ const {p,m,ana,rival,tick,action,answer,state,results,walk}=room()
  function watch(phase){
   assert.equal(state().phase,phase)
   tick(duration(phase))
@@ -278,7 +335,8 @@ test('Sin saltar ninguna escena se completa el mismo encargo y la cuenta sigue e
   action('wineTalk')
   watch(shop)
  }
- await m.publicCoins.flush()
+ assert.equal(state().phase,'bar')
+ assert.ok(p.barAccess&&!p.wineDone)
  Object.assign(p,barPoint(0,-1))
  tick()
  watch('panorama')
@@ -298,6 +356,9 @@ test('Sin saltar ninguna escena se completa el mismo encargo y la cuenta sigue e
  m.disconnect(p)
  m.join(ana)
  assert.ok(m.privateState(p).barAccess&&!m.privateState(p).wineEligible)
+ Object.assign(p,barPoint(0,1.3))
+ walk(30)
+ assert.ok(insideBar(p)&&!p.barTrapped&&!state())
  // Un nuevo encargo que dure más de cinco minutos impide la doble aparición.
  Object.assign(rival,START)
  m.action(rival,{type:'wineStart'})
@@ -307,33 +368,41 @@ test('Sin saltar ninguna escena se completa el mismo encargo y la cuenta sigue e
  assert.ok(m.echato)
 })
 
-test('El acceso y el premio esperan confirmación. Un corte al cobrar no duplica el encargo al reconectar',async()=>{
- const {m,p,ana,state,start,action,visit,serve,skip}=room()
- let confirm
- m.publicCoins.unlockBar=(_,cb)=>{confirm=cb}
- start()
- visit('super')
- visit('estanco')
- confirm()
- assert.equal(state().phase,'unlockFailed')
- assert.ok(!p.barAccess)
- action('wineTalk')
- confirm({barAccess:true})
- serve()
- m.publicCoins.wine=(_,ms,cb)=>{confirm=cb}
- Object.assign(p,START)
- action('wineTalk')
- skip()
- confirm()
- assert.equal(state().phase,'return')
- assert.ok(!p.wineDone)
- action('wineTalk')
- skip()
- m.disconnect(p)
- assert.equal(m.wine.owner,null)
- m.join(ana)
- action('wineStart')
- assert.ok(!state())
- confirm({kind:'wine',coins:20,wallet:23,level:3})
- assert.ok(p.wineDone&&!p.wineEligible&&p.barAccess&&!m.echato)
+test('Un fallo al guardar la entrega permite reintentar sin consolidar el acceso ni pagar dos veces',()=>{
+ for(const retry of [false,true]){
+  const {m,p,ana,state,start,action,askBoth,serve,skip,results}=room()
+  start()
+  askBoth()
+  serve()
+  let confirm
+  m.publicCoins.wine=(_,ms,cb)=>{confirm=cb}
+  Object.assign(p,START)
+  action('wineTalk')
+  skip()
+  assert.equal(state().phase,'saving')
+  confirm()
+  assert.equal(state().phase,'return')
+  assert.ok(p.barAccess&&!p.wineDone&&p.wineEligible)
+  assert.equal(p.wallet,3)
+  assert.equal(results.length,0)
+  if(!retry){
+   action('missionCancel')
+   assert.ok(!p.barAccess&&!p.wineDone&&!state())
+   start()
+   askBoth()
+   continue
+  }
+  action('wineTalk')
+  skip()
+  m.disconnect(p)
+  assert.ok(!m.wine.owner&&!p.barAccess)
+  m.join(ana)
+  action('wineStart')
+  assert.ok(!state()&&!p.barAccess)
+  confirm({kind:'wine',coins:20,wallet:23,level:3})
+  assert.ok(p.wineDone&&!p.wineEligible&&p.barAccess&&!m.echato)
+  assert.equal(p.wallet,23)
+  action('wineStart')
+  assert.ok(!state())
+ }
 })
