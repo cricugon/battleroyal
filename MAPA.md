@@ -38,7 +38,7 @@ Bajo el rótulo rojo del **Bar Nuevo** hay una cortina de tiras claras. Detrás 
 
 Pide el vino en el **Estanco (23)** y en **Súper M (22)**, en cualquier orden. Las dos negativas te permiten pasar durante ese intento. Si lo pierdes, vuelve a empezar en Cubillico y visita otra vez ambas tiendas. Al entregar la caja a Echato, el acceso queda abierto en ese modo. En **Duelo por equipos** el bar sigue cerrado.
 
-La zona segura abarca solo la sala principal. A la izquierda está la barra metálica de Antonio. A la derecha, el televisor cuelga en la esquina junto a la entrada. La [mesa para pedir tapas y bebidas](README.md#pedir-en-la-mesa) es la primera de ese lado. La reconocerás por el servilletero, el salero y el pimentero. Hay dos sillas a los lados y otra de espaldas a la puerta. Pasadas las mesas y la nevera de cervezas está la diana. La puerta del fondo que da al segundo salón permanece cerrada.
+La zona segura abarca solo la sala principal. A la izquierda, el Tabernero atiende detrás de la barra metálica. A la derecha, el televisor cuelga en la esquina junto a la entrada. La [mesa para pedir tapas y bebidas](README.md#pedir-en-la-mesa) es la primera de ese lado. La reconocerás por el servilletero, el salero y el pimentero. Hay dos sillas a los lados y otra de espaldas a la puerta. Pasadas las mesas y la nevera de cervezas está la diana. La puerta del fondo que da al segundo salón permanece cerrada.
 
 | Vista | Qué comparar a pie de calle |
 |---|---|

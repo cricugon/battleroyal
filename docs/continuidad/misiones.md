@@ -31,7 +31,7 @@ Fuentes en [el diálogo y el plano de trabajo](../../missionView.js), [la escena
 
 **Reloj.** Los diez minutos empiezan al aceptar. La primera subida libera la mini para otros conductores en la sala pública. Solo cuenta la entrega del participante con su máquina. Descargar a tiempo detiene el reloj antes de la despedida de 23 segundos. Los pases no son un objeto del inventario.
 
-**Desde el bar.** En [No sirve cualquier vino](#no-sirve-cualquier-vino), Antonio asegura que vio al jugador cargar la paja desde la ventana. El jugador admite que conducía. El permiso de Joaquín sigue sin aclararse.
+**Desde el bar.** En [No sirve cualquier vino](#no-sirve-cualquier-vino), el Tabernero asegura que vio al jugador cargar la paja desde la ventana. El jugador admite que conducía. El permiso de Joaquín sigue sin aclararse.
 
 Fuentes en [las dos conversaciones en la puerta](../../forageScene.js), [el teléfono y la emboscada](../../forageCall.js), [la carga y el daño](../../shared/forage.js), [los caminos](../../shared/forageAmbushSites.js) y [la puesta en escena de Javier](../../javier.js).
 
@@ -74,17 +74,17 @@ Echato dice que lleva tres días esperando a quien le suba una arroba. Le pregun
 
 En las [dos tiendas](comercios.md) basta decir «una arroba» para que sepan a quién va destinada. Puedes empezar por cualquiera. El Estanquero se excusa y pide que digas que ha salido a por cambio. El Tendero de Súper M se niega a darle vino a quien anda pegando tiros y propone que le lleves agua para lavarse. Tras la segunda negativa piensas «¿Y si miro en el Bar Nuevo?» sin dejar de andar.
 
-**El paso es temporal.** Las dos negativas permiten entrar al bar durante ese intento. Si se pierde el intento antes de entregar la caja, el permiso caduca. Se puede reintentar desde la conversación en Cubillico. Hay que volver a los dos mostradores, incluso si Antonio ya había servido el vino.
+**El paso es temporal.** Las dos negativas permiten entrar al bar durante ese intento. Si se pierde el intento antes de entregar la caja, el permiso caduca. Se puede reintentar desde la conversación en Cubillico. Hay que volver a los dos mostradores, incluso si el Tabernero ya había servido el vino.
 
-Al entrar, un barrido presenta la sala. [Los dos guardias de la feria](feria.md#los-guardias-en-el-bar-nuevo) te reconocen por la pickup desde el fondo de la barra. La broma encaja con las dos salidas del control. Tras el barrido puedes sentarte a [pedir algo en la mesa](comercios.md#la-mesa-de-las-tres-sillas), pero solo sales cuando [Antonio](comercios.md#antonio-del-bar-nuevo) acaba su interrogatorio en la barra y te da la caja. Cada evasiva le da pie a insistir. Saltar sus parlamentos deja las preguntas pendientes.
+Al entrar, un barrido presenta la sala. [Los dos guardias de la feria](feria.md#los-guardias-en-el-bar-nuevo) te reconocen por la pickup desde el fondo de la barra. La broma encaja con las dos salidas del control. Tras el barrido puedes sentarte a [pedir algo en la mesa](comercios.md#la-mesa-de-las-tres-sillas), pero solo sales cuando el [Tabernero](comercios.md#tabernero-del-bar-nuevo) acaba su interrogatorio en la barra y te da la caja. Cada evasiva le da pie a insistir. Saltar sus parlamentos deja las preguntas pendientes.
 
 | Lo que quiere saber | Qué le cuenta el jugador | Hasta dónde llega la historia |
 |---|---|---|
-| ¿Cuánto pide el hombre de la Virgen de Cortes? | Cien monedas por la reserva. El ático se lo queda él. | Si dices doscientas, Antonio ha oído otra cifra. Si dices que nada sabes, en Individual te recuerda que lo cuentan hasta en la cola del pan. En Todos contra todos insiste en que te vieron en la obra. El [Inversor](personajes.md#el-inversor-misterioso) puede seguir sin cobrar. |
-| ¿Quién se llevó la mini de Joaquín? | «Fui yo». El [Caballista](personajes.md#el-caballista) dijo que se la prestaban. | Antonio apunta a un forastero si callas y luego dice que te vio cargar la paja. El supuesto robo sigue siendo un rumor. |
+| ¿Cuánto pide el hombre de la Virgen de Cortes? | Cien monedas por la reserva. El ático se lo queda él. | Si respondes doscientas, el Tabernero insiste en que ha oído otra cifra. Si dices que no sabes nada, en Individual te recuerda que lo cuentan hasta en la cola del pan. En Todos contra todos insiste en que te vieron en la obra. El [Inversor](personajes.md#el-inversor-misterioso) puede seguir sin cobrar. |
+| ¿Quién se llevó la mini de Joaquín? | «Fui yo». El [Caballista](personajes.md#el-caballista) dijo que se la prestaban. | Si callas, el Tabernero apunta a un forastero y luego dice que te vio cargar la paja. El supuesto robo sigue siendo un rumor. |
 | ¿Cantó el alcalde con el alguacil? | El del jersey verde era el teniente de alcalde. Fabio estaba abajo. | Si le sigues la corriente dice que le extraña porque Fabio ya no bebe. Confundió lo que le contaron desde una mesa con la tele puesta. Véase [la feria](feria.md#qué-se-cuenta-por-el-pueblo). |
 
-Al cuarto intento de pedir el vino, Antonio lo deja a cuenta de Echato. Este recoge la caja y la pasa al interior. **Al completar la entrega queda abierto el bar y se cierra la misión en ese modo.** Aún no se ha visto a Echato saldar la cuenta del bar.
+A la cuarta petición, el Tabernero te da el vino y lo apunta a la cuenta de Echato. En la caja se lee «Vino Tio Boquije» y, debajo, «Finca Fuente Miranda». Echato la recoge en el portal y la pasa al interior. **Al completar la entrega queda abierto el bar y se cierra la misión en ese modo.** Aún no se ha visto a Echato saldar la cuenta del bar.
 
 - En **Individual** queda registrado el tiempo local. No hay monedas, experiencia ni promesa de salir a patrullar. El jugador conserva la oportunidad de hacer el encargo en la sala pública.
 - En **Todos contra todos** Echato paga **20 monedas** y el jugador recibe hasta **80 XP**. Echato anuncia que en cinco minutos estará en la calle y vuelve a patrullar pasado ese descanso si está libre.

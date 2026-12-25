@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {makeAvatar} from './online/avatarModel.js'
 import {armIK} from './online/avatarArms.js'
-import {barDrinkers,barPatrol,barTables} from './shared/barNuevo.js'
+import {barDrinkers,barPatrol,barTables,bartenderName} from './shared/barNuevo.js'
 import {dialogue} from './shared/wine.js'
 import {makeFiestaActor} from './fiestaActors.js'
 import {stand,face,lips,pulse,setAt} from './fiestaMotion.js'
@@ -9,7 +9,7 @@ import {stand,face,lips,pulse,setAt} from './fiestaMotion.js'
 const {PI,sin,cos,abs}=Math
 const {smoothstep:step}=T.MathUtils
 
-// Camisa de trabajo de Antonio. Se conservan el sombreado y los pliegues
+// Camisa de trabajo del tabernero. Se conservan el sombreado y los pliegues
 // del avatar, cambiando únicamente la tela de esta instancia.
 function shirt(){
  const canvas=document.createElement('canvas')
@@ -45,7 +45,7 @@ function shirt(){
  return map
 }
 
-function dressAntonio(mesh){
+function dressBartender(mesh){
  const {position,cut}=mesh.geometry.attributes
  const root=mesh.skeleton.boneInverses[0].elements
  for(let i=0;i<position.count;i++){
@@ -78,7 +78,7 @@ function dressAntonio(mesh){
   color.setXYZ(i,tone*color.getX(i),tone*color.getY(i),tone*color.getZ(i))
  }
  const map=shirt(),material=mesh.material,base=material.onBeforeCompile
- material.customProgramCacheKey=()=>'barAntonio'
+ material.customProgramCacheKey=()=>'barBartender'
  material.onBeforeCompile=(shader,renderer)=>{
   base(shader,renderer)
   shader.uniforms.uniformMap.value=map
@@ -217,7 +217,7 @@ export function createBarPeople(group){
   rest(b,scale,1,.33+.15*point,1.07,.469,.91*point)
   rest(b,scale,-1,-.28,1.07,.46,gesture)
  }
- const keeper=add('Antonio',-2.08,-3.55,PI/2,0,2,0,5,0,0,1.09,.98,(b,scale,t)=>{
+ const keeper=add(bartenderName,-2.08,-3.55,PI/2,0,2,0,5,0,0,1.09,.98,(b,scale,t)=>{
   const {order}=keeper.parent.userData
   if(order)return order(b,scale,counter)
   const talk=pulse(t%9,.4,1.1,4.55,5.1)
@@ -230,7 +230,7 @@ export function createBarPeople(group){
   counter(b,scale,talk*(.68+.26*sin(t*4.4)))
  })
  keeper.geometry=keeper.geometry.clone()
- extras.push(keeper.geometry,dressAntonio(keeper))
+ extras.push(keeper.geometry,dressBartender(keeper))
 
  function atBar(index,z,{body,skin,hair,hairColor,outfit,width,size,role}){
   const side=index?1:-1

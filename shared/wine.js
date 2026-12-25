@@ -1,4 +1,4 @@
-import {barLocal,insideBar} from './barNuevo.js'
+import {barLocal,insideBar,bartenderName} from './barNuevo.js'
 export {TITLE,REWARD} from './wineInfo.js'
 
 // Última casa a mano izquierda al subir Cubillico, frente al portal de la parcela 299.
@@ -6,13 +6,13 @@ export const START={x:234.50447,z:-820.79257,y:48.8322,yaw:-.70797317545}
 export const START_RADIUS=1.42
 const onFoot=p=>!p.dead&&!p.vehicle&&!p.vault&&!p.jump&&!p.vy&&!p.tunnel&&p.deck==null&&!p.crossing
 export const atHome=p=>onFoot(p)&&Math.hypot(p.x-START.x,p.z-START.z)<=START_RADIUS&&Math.abs(p.y-START.y)<.65
-export function atAntonio(p){
+export function atBartender(p){
  if(!onFoot(p)||!insideBar(p))return false
  const {x,z}=barLocal(p)
  return x<=.56&&x>=-.94&&Math.abs(z+3.55)<=1.06
 }
 
-const me='Tú',e='Echato',a='Antonio',s='Tendero',t='Estanquero'
+const me='Tú',e='Echato',a=bartenderName,s='Tendero',t='Estanquero'
 function scene(...rows){
  let end=0
  return rows.map(([speaker,text])=>{
@@ -54,7 +54,7 @@ export const dialogue={
   ['Guardia pelirrojo','¿Hoy cuántos trae en la caja?']
  ),
  housing:scene(
-  [me,'Antonio, ¿me puedes poner una arroba de vino?'],
+  [me,'Buenas, ¿me puedes poner una arroba de vino?'],
   [a,'¡Hombre! Ya tenía yo ganas de verte por aquí. A ver si tú me sacas de dudas.'],
   [a,'El de la casa de la Virgen de Cortes, el del sombrero… ¿Es verdad que vende pisos?'],
   [a,'¿Cuánto pide por guardarte uno?']
@@ -88,16 +88,16 @@ export const dialogue={
  serve:scene(
   [me,'El del jersey verde era el teniente de alcalde. Fabio estaba abajo.'],
   [a,'¡El teniente! Ahora sí. Si es que me lo contaron desde aquella mesa y con la tele puesta…'],
-  [me,'Antonio, por favor, dame ya el vino, que tengo prisa.'],
+  [me,'Por favor, dame ya el vino, que tengo prisa.'],
   [a,'Claro, hombre, aquí tienes la arroba. Ten cuidado con el fondo de la caja.'],
   [a,'Y tú no te preocupes, que luego me paga Echato.']
  ),
  outro:scene(
-  [me,'Aquí tienes la arroba. Dice Antonio que ya le pagarás.'],
+  [me,'Aquí tienes la arroba. Dice el tabernero que ya le pagarás.'],
   [e,'¡Ajuajuajua! ¡Este sí es buen vino! Trae p’acá la caja, que la voy a meter en casa.'],
   [me,'Pues ya puedes comer.'],
   [e,'¡Si me he comío hasta el pan de mañana! Toma, veinte monedas por el viaje.'],
-  [e,'Gracias, zagal. ¡Ajuajuajua! Y dile a Antonio que en cinco minutos estoy en la calle.']
+  [e,'Gracias, zagal. ¡Ajuajuajua! Y dile al tabernero que en cinco minutos estoy en la calle.']
  )
 }
 export const isFilm=phase=>Object.hasOwn(dialogue,phase)

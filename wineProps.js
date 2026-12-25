@@ -35,15 +35,19 @@ export function makeWineCrate(){
  const crate=new T.Mesh(mergeGeometries(parts),new T.MeshPhongMaterial({vertexColors:true,shininess:27}))
  for(const geo of parts)geo.dispose()
  crate.name='La arroba de Echato'
- const map=texture(canvas(512,166,(g,w,h)=>{
-  g.fillStyle='#efe1b5';g.fillRect(0,0,w,h)
-  g.strokeStyle='#6b1822';g.lineWidth=6;g.strokeRect(9,9,w-18,h-18)
-  g.textAlign='center';g.fillStyle='#6b1822';g.font='bold 61px Georgia'
-  g.fillText('BAR NUEVO',256,78)
-  g.font='bold 36px Georgia';g.fillText('TINTO · ROBLEDO',256,131)
+ const map=texture(canvas(640,248,(g,w,h)=>{
+  g.fillStyle='#fff0c8';g.fillRect(0,0,w,h)
+  g.strokeStyle='#701b28';g.lineWidth=7;g.strokeRect(10,10,w-20,h-20)
+  g.strokeStyle='#b78845';g.lineWidth=3;g.strokeRect(21,21,w-42,h-42)
+  g.fillStyle='#b78845';g.fillRect(90,132,w-180,3)
+  g.textAlign='center';g.fillStyle='#61111f'
+  g.font='bold 70px Georgia,serif'
+  g.fillText('Vino Tio Boquije',w/2,104,w-76)
+  g.font='bold 53px Georgia,serif'
+  g.fillText('Finca Fuente Miranda',w/2,199,w-76)
  }),false)
- const label=new T.Mesh(new T.PlaneGeometry(.293,.095),new T.MeshBasicMaterial({map,toneMapped:false}))
- label.position.set(0,.112,.171)
+ const label=new T.Mesh(new T.PlaneGeometry(.364,.141),new T.MeshBasicMaterial({map,toneMapped:false}))
+ label.position.set(0,.125,.171)
  const back=label.clone()
  back.position.z=-.171;back.rotation.y=Math.PI
  crate.add(label,back)

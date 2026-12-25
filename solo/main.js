@@ -413,7 +413,7 @@ async function game(){
  }
  function jumpTo(i,x,z,yaw=p.yaw){
  if(respawn||cinematic(mission))return
- if(p.barTrapped){play();return message('Habla con Antonio antes de salir.')}
+ if(p.barTrapped){play();return message('Habla con el tabernero antes de salir.')}
  delete p.barSeat
  park()
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}

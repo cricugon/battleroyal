@@ -1,4 +1,4 @@
-import {atHome,atAntonio,isFilm,duration,response} from './wine.js'
+import {atHome,atBartender,isFilm,duration,response} from './wine.js'
 import {barPoint,barLocal,insideBar} from './barNuevo.js'
 import {counterAt} from './shops.js'
 
@@ -31,7 +31,7 @@ export class WineRun{
    const shop=counterAt(p)
    if(shop&&!this[shop])return this.to(shop,now)
   }
-  if(this.phase==='talk'&&atAntonio(p))return this.to('housing',now)
+  if(this.phase==='talk'&&atBartender(p))return this.to('housing',now)
   if(this.phase==='return'&&atHome(p))return this.to('outro',now)
  }
  answer(quiz,index,now){
@@ -68,7 +68,7 @@ export class WineRun{
  }
 }
 
-// Al cancelar, retirar el permiso incluso si Antonio ya ha dado la caja.
+// Al cancelar, retirar el permiso incluso si el tabernero ya ha dado la caja.
 // Despejar también el umbral si el jugador está a medio cruzar la cortina.
 export function leaveWine(p,free){
  delete p.barTrapped

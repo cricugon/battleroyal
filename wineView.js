@@ -2,10 +2,10 @@ import {Vector3} from 'three'
 import {ground} from './world.js'
 import {beacon} from './mowingField.js'
 import {createWineScene} from './wineScene.js'
-import {START,START_RADIUS,TITLE,atHome,atAntonio,isFilm,questions,answers,lineAt} from './shared/wine.js'
+import {START,START_RADIUS,TITLE,atHome,atBartender,isFilm,questions,answers,lineAt} from './shared/wine.js'
 import {atCounter,insideStore,storePoint} from './shared/superM.js'
 import {insideEstanco,estancoPoint,atEstancoCounter} from './shared/estanco.js'
-import {barPoint} from './shared/barNuevo.js'
+import {barPoint,bartenderName} from './shared/barNuevo.js'
 
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const pin=(point,label,kind='load')=>({...point,label,mission:'wine',kind})
@@ -13,11 +13,11 @@ const home=pin(START,TITLE,'start'),busy=pin(START,'Echato está ocupado','busy'
 const delivery=pin(START,'Entregar la arroba','return')
 const supermarket=pin(storePoint(0,.35),'Súper M'),tobacco=pin(estancoPoint(0,.35),'Estanco')
 const tillM=pin(storePoint(-.33,-2.82),'Tendero'),tillE=pin(estancoPoint(-.02,-1.7),'Estanquero')
-const bar=pin(barPoint(0,.23),'Bar Nuevo'),antonio=pin(barPoint(-.17,-3.55),'Antonio')
+const bar=pin(barPoint(0,.23),'Bar Nuevo'),keeper=pin(barPoint(-.17,-3.55),bartenderName)
 const places={intro:'Cubillico',outro:'Cubillico',super:'Súper M',estanco:'Estanco',saving:'Cubillico'}
 const placard=`
  <section id="wineChoice" role="group" aria-labelledby="wineQuestion" hidden>
-  <div><b>Antonio</b><span></span></div>
+  <div><b>${bartenderName}</b><span></span></div>
   <h2 id="wineQuestion"></h2>
   <nav aria-label="Elige tu respuesta"></nav>
  </section>`
@@ -79,7 +79,7 @@ export function createWineView(scene,root,send){
   b.group.visible=b.diamond.visible=show
   if(!show)return
   const house=q===home||q===busy||q===delivery
-  const atDesk=q===tillM||q===tillE||q===antonio
+  const atDesk=q===tillM||q===tillE||q===keeper
   b.update(q,q.kind,now,house?START_RADIUS:atDesk?.55:.86)
   b.group.quaternion.setFromUnitVectors(up,house?slope:up)
   b.diamond.visible=distance(p,q)>(house?2.45:3.3)
@@ -126,9 +126,9 @@ export function createWineView(scene,root,send){
    point=bar
    line='Entra al Bar Nuevo por la N-322. Tienes un pase para este encargo.'
   }else if(state==='talk'){
-   point=antonio
-   line='Habla con Antonio en la barra antes de salir.'
-   if(atAntonio(p)){action='wineTalk';prompt='Hablar con Antonio'}
+   point=keeper
+   line='Habla con el tabernero en la barra antes de salir.'
+   if(atBartender(p)){action='wineTalk';prompt='Hablar con el tabernero'}
   }else if(state==='return'){
    point=delivery
    line='Sube la caja de vino a casa de Echato, en lo alto de Cubillico.'

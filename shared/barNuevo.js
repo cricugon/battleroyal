@@ -1,5 +1,6 @@
 // Parcela 35, tramo 15 → 16. Desde la calle, X a la derecha y fondo en Z negativa.
 export const barPlot=35,barFloor=24.243
+export const bartenderName='Tabernero'
 export const barTables=[-2.03,-4.16,-6.27],barDrinkers=[-2.28,-4.85]
 export const barPatrol=[-5.73,-6.56]
 const ax=6.7,az=-1055.33,bx=13.11,bz=-1051.08

@@ -303,8 +303,8 @@ Para que aparezca la marca de Echato, termina las misiones previas en el modo en
 
 1. Sube por **Cubillico** hasta la última casa a la izquierda. Habla con Echato en el portal.
 2. Pide una arroba de vino en los mostradores del **Estanco** y de **Súper M**, en el orden que prefieras. Cuando los dos se nieguen, podrás entrar en el [Bar Nuevo](#bar-nuevo) durante ese intento.
-3. Entra por la cortina y busca a **Antonio** en la barra de la izquierda. Para salir tienes que conseguir el vino. Responde con los números, las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla. Si te equivocas, Antonio te da una pista y vuelve a preguntar.
-4. Lleva la caja a casa de Echato y confirma la entrega en el portal. **Al completar la misión, el bar queda abierto para siempre en ese modo.** En Todos contra todos ganas **20 monedas** y hasta **80 XP**. En Individual se guarda el tiempo sin dar monedas ni experiencia.
+3. Entra por la cortina y busca al **Tabernero** en la barra de la izquierda. Para salir tienes que conseguir el vino. Responde con los números, las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla. Si te equivocas, te da una pista y vuelve a preguntar.
+4. Lleva la caja a casa de Echato y confirma la entrega en el portal. En la caja se lee «Vino Tio Boquije» y debajo «Finca Fuente Miranda». **Al completar la misión, el bar queda abierto para siempre en ese modo.** En Todos contra todos ganas **20 monedas** y hasta **80 XP**. En Individual se guarda el tiempo sin dar monedas ni experiencia.
 
 Puedes completar el encargo una vez por modo. En Individual el acceso queda guardado en este navegador para la cuenta o el invitado que hizo la entrega. En Todos contra todos queda asociado a la cuenta. Si mueres o abandonas antes de terminar, pierdes el acceso temporal. Puedes volver a intentarlo desde Cubillico y tendrás que pedir el vino otra vez en las dos tiendas.
 
@@ -373,7 +373,7 @@ Al entrar, busca la **primera mesa de la derecha**, la del servilletero. En Todo
 
 En la carta puedes moverte con las flechas y confirmar con **Enter**. Con el mando usa **Recoger** o **Subir al coche** para sentarte, abrir la carta y consumir, la cruceta y **× / A** para elegir y confirmar, y **Recargar** para levantarte. En pantalla táctil usa **Sentarse**, **Pedir**, **Comer** o **Beber** y **Levantarse**.
 
-Si te sientas durante el encargo de Echato, recuerda que la arroba te la da Antonio en la barra. El vino que pidas en la mesa es para ti.
+Si te sientas durante el encargo de Echato, recuerda que la arroba te la da el Tabernero en la barra. La copa de **Vino de la tierra** que pidas en la mesa es para ti.
 
 | Carta | Monedas | Vida | Blindaje |
 |---|---:|---:|---:|

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import {buildSync} from 'esbuild'
 import {createRequire} from 'node:module'
-import {START,atHome,atAntonio,duration,dialogue,lineAt} from '../shared/wine.js'
+import {START,atHome,atBartender,duration,dialogue,lineAt} from '../shared/wine.js'
 import {barLocal,barPoint,insideBar} from '../shared/barNuevo.js'
 import {storePoint} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
@@ -16,7 +16,14 @@ new Function('module','require',bundle.outputFiles[0].text)(counterModule,create
 const {StoreCounter}=counterModule.exports
 const counters={super:storePoint(0,-3),estanco:estancoPoint(0,-1.7)}
 
-test('Antonio distingue las dos evasivas del piso y deja leer todas las frases completas',()=>{
+test('El tabernero distingue las dos evasivas del piso y deja leer todas las frases completas',()=>{
+ for(const individual of [false,true]){
+  for(const phase of ['housing','housingWrong','mini','miniWrong','fair','fairWrong','serve']){
+   const speakers=dialogue[phase].map(row=>lineAt({phase,individual},row.start).speaker)
+   assert.ok(speakers.includes('Tabernero'))
+   assert.ok(speakers.every(name=>name==='Tú'||name==='Tabernero'))
+  }
+ }
  const first=index=>lineAt({phase:'housingWrong',index},0).text
  assert.match(first(1),/Doscientas/)
  assert.match(first(2),/no sabes nada/)
@@ -83,7 +90,7 @@ function room(user={},duel=false){
   walk(25,-1)
   assert.ok(insideBar(p)&&barLocal(p).z<-.4)
   walk(32)
-  assert.ok(atAntonio(p))
+  assert.ok(atBartender(p))
   action('wineTalk')
   assert.equal(state().phase,'housing')
   skip()
@@ -267,7 +274,7 @@ test('La baja antes o después de recoger el vino cierra el bar y reinicia las d
  askBoth()
 })
 
-test('Cancelar dentro del bar antes o después de hablar con Antonio saca al jugador y cierra la puerta',()=>{
+test('Cancelar dentro del bar antes o después de hablar con el tabernero saca al jugador y cierra la puerta',()=>{
  for(const served of [false,true]){
   const {m,p,start,askBoth,serve,skip,state,action,tick,walk}=room()
   start()

@@ -3,7 +3,7 @@ import {makeEchato} from './online/avatarModel.js'
 import {shot,narrow,stand,talk,face,pulse,reach,setAt} from './fiestaMotion.js'
 import {storePoint} from './shared/superM.js'
 import {estancoPoint} from './shared/estanco.js'
-import {barPoint} from './shared/barNuevo.js'
+import {barPoint,bartenderName} from './shared/barNuevo.js'
 import {START,dialogue,duration} from './shared/wine.js'
 import {makeWineCrate,makeWineDoor} from './wineProps.js'
 
@@ -14,7 +14,7 @@ const bar=barPoint(0,0)
 const sellers={
  super:{base:storePoint(0,0),name:'Tendero',x:-1.253,z:-5.145,y:1.55,yaw:0},
  estanco:{base:estancoPoint(0,0),name:'Estanquero',x:1.606,z:-1.575,y:1.697,yaw:-PI/2},
- bar:{base:bar,name:'Antonio',x:-2.08,z:-3.55,y:1.539,yaw:PI/2}
+ bar:{base:bar,name:bartenderName,x:-2.08,z:-3.55,y:1.539,yaw:PI/2}
 }
 
 function beat(phase,t,line){
@@ -27,20 +27,21 @@ function beat(phase,t,line){
   speaking:speaker==='Tú'?0:step(age,0,.24)*step(end-t,2.1,2.54)}
 }
 
-// Los ojos siguen al cliente en los contraplanos. En las respuestas de
-// Antonio el encuadre deja libre la parte inferior para elegir la réplica.
+// Los ojos siguen al cliente en los contraplanos. En las respuestas del
+// tabernero el encuadre deja libre la parte inferior para elegir la réplica.
 function counterCamera(who,phase,t,{index,turn}){
  const {x,z,y,yaw,base}=who
  const choosing=phase==='choice',shop=who!==sellers.bar
  const give=phase==='serve'&&index>=3
  const cuts=shop?[[2.15,.42],[1.44,.05],[1.17,-.35],[1.78,-.19],[1.32,.37],[1.06,-.07]]:
   [[1.87,.13],[1.49,-.29],[1.17,.23],[1.63,.24],[1.14,-.11]]
- const [range,side]=give?[1.65,-.23]:choosing?[1.47,.05]:cuts[(index+(phase.endsWith('Wrong')?2:0))%cuts.length]
+ const [range,side]=give?[1.81,-.23]:choosing?[1.47,.05]:cuts[(index+(phase.endsWith('Wrong')?2:0))%cuts.length]
  const narrowScreen=narrow()
  const distance=range+(shop?.44:.27)*narrowScreen-.16*turn
  const a=yaw+side+.06*sin(.58*t)
- const h=y+(give?.067:.034*sin(t*.4))
- const target=y-(choosing?.35:give?.24:.16)-.046*narrowScreen
+ // Al entregar el vino, dejar la etiqueta por encima de los subtítulos.
+ const h=y+(give?.024:.034*sin(t*.4))
+ const target=y-(choosing?.35:give?.59:.16)-.046*narrowScreen
  return shot(base,x+sin(a)*distance,h,z+cos(a)*distance,x,target,z)
 }
 function shops(actor,phase,t,{speaking,index,age}){
@@ -154,21 +155,21 @@ function atDoor(person,door,crate,phase,t,{index,speaking,age,turn}){
  const a=(index%2?-.31:.28)+.11*sin(t*.53)
  const center=person.position.x-portrait*(start?.23*show:.24*sin(a))
  return shot(home,person.position.x+d*sin(a),1.506+.08*sin(.9*t),person.position.z+d*cos(a),
-  center,start?1.438-.064*d:1.303,person.position.z)
+  center,start?1.438-.064*d:1.303-.27*grasp,person.position.z)
 }
 
 export function createWineScene(scene){
  const cast={}
- let room,person,door,crate,antonio,order
+ let room,person,door,crate,keeper,order
  function serve(b,scale,counter){
   bartender(b,scale,order.phase,order.t,order.action,crate,counter)
  }
  function hide(keepOrder=false){
   if(room)room.visible=false
   if(crate)crate.visible=false
-  if(antonio&&!keepOrder){
-   delete antonio.userData.order
-   antonio=order=null
+  if(keeper&&!keepOrder){
+   delete keeper.userData.order
+   keeper=order=null
   }
  }
  function update(m,t,line){
@@ -196,13 +197,13 @@ export function createWineScene(scene){
   const actor=cast[who.name]??=scene.getObjectByName(who.name)
   if(actor){
    if(who===sellers.bar){
-    antonio=actor
+    keeper=actor
     if(phase==='serve'){
      crate??=makeWineCrate()
      if(crate.parent!==actor.parent)actor.parent.add(crate)
     }
     // Al renderizar el bar, el reloj del salón actualiza a los clientes.
-    // Solo Antonio adopta entonces la pose de la conversación local.
+    // Solo el tabernero adopta entonces la pose de la conversación local.
     order={phase,t,action}
     actor.userData.order=serve
    }else shops(actor,phase,t,action)
@@ -215,7 +216,7 @@ export function createWineScene(scene){
    node?.removeFromParent()
    node?.userData.dispose?.()
   }
-  room=person=door=crate=antonio=null
+  room=person=door=crate=keeper=null
  }
  return {update,hide,dispose}
 }
