@@ -9,7 +9,7 @@ import {sceneLines} from './shared/corderoStory.js'
 
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const layby={x:304,z:-1541}
-const where={intro:'Pista polideportiva',stop:'Camino del cementerio',thanks:'Explanada del Bar Nuevo',party:'Bar Nuevo · La Amapola'}
+const where={intro:'Pista polideportiva',stop:'Camino del cementerio',handoff:'Parque · Pista polideportiva',thanks:'Explanada del Bar Nuevo',party:'Bar Nuevo · La Amapola'}
 const steps={
  wood:['Recoge la leña junto a los árboles.','Coger leña'],
  logs:['Lleva los palos hasta la hoguera.','Colocar la leña'],
@@ -19,7 +19,10 @@ const steps={
  meat:['Echa la carne en la sartén.','Añadir la carne'],
  salt:['Dale su punto de sal.','Echar sal'],
  stir1:['Remueve la carne para que se dore.','Dar una vuelta'],
- stir2:['Dale otra vuelta antes de retirarla.','Remover otra vez'],
+ stir2:['Dale una segunda vuelta a la carne.','Remover otra vez'],
+ wine:['Echa un chorro de vino Tío Boquije a la carne.','Echar vino Tío Boquije'],
+ stir3:['Remueve la carne para repartir el vino.','Dar otra vuelta'],
+ stir4:['Dale una última vuelta antes de retirar la sartén.','Dar la última vuelta'],
  pan:['Retira la sartén del fuego.','Coger la sartén'],
  carryPan:['Lleva la sartén a la parte trasera de la pickup.','Cargar sartén'],
  carry:['Lleva la oveja a la parte trasera de la pickup.','Subir la oveja'],
@@ -92,7 +95,7 @@ export function createCorderoView(scene,driverModel,impact){
   }
   const {phase}=m,t=Math.max(0,(now-m.since)/1000)
   active=true
-  charangaMusic(playing&&phase==='party'?t:undefined,playing&&(phase in lamb.DURATIONS||phase==='deliver'||phase==='thanks'))
+  charangaMusic(playing&&phase==='party'?t:undefined,playing&&(phase==='handoff'||phase in lamb.DURATIONS||phase==='deliver'||phase==='thanks'))
   if(lamb.isFilm(phase)){
    field?.hide()
    cook?.hide()
@@ -101,7 +104,7 @@ export function createCorderoView(scene,driverModel,impact){
   }
   movie.paint(m,p,car,now)
   const frame={mission:m,player:p,car,now}
-  if(phase==='outbound'&&distance(p,lamb.FIELD)<130||['carry','return','wood'].includes(phase))field??=createCorderoField(scene)
+  if(phase==='outbound'&&distance(p,lamb.FIELD)<130||['carry','return'].includes(phase))field??=createCorderoField(scene)
   field?.update(frame)
   if(phase in lamb.DURATIONS||phase==='deliver')cook??=createCorderoCook(scene,driverModel)
   const view=cook?.update(frame)

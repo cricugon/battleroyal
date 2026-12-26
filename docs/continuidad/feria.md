@@ -71,7 +71,7 @@ Consulta [las tres réplicas](../../shared/wine.js), [el barrido y los cambios d
 
 ### La siguiente pickup de Fabio
 
-En [San Antonio](san-antonio.md#dos-vueltas-y-una-cuenta) el alcalde recuerda la avería del grupo. La pareja de guardias puede volver a contar pasajeros y preguntar si la oveja también canta. El control queda en la bajada hacia el cuartel y se resuelve con una multa a nombre de Fabio. No presupone que el jugador pagase en la feria. El teniente y el alguacil vuelven a animar las fiestas, esta vez bailando encima de las mesas del bar mientras toca la charanga.
+En [San Antonio](san-antonio.md#dos-vueltas-y-una-cuenta) el alcalde recuerda la avería del grupo. La pareja de guardias puede volver a contar pasajeros y preguntar si la oveja también canta. El control queda en la bajada hacia el cuartel y se resuelve con una multa a nombre de Fabio. No presupone que el jugador pagase en la feria. En el parque [Fabio baja la oveja de la pickup](san-antonio.md#fabio-recoge-la-oveja) y se la lleva con el cuchillo en la otra mano. El teniente y el alguacil vuelven a animar las fiestas, esta vez bailando encima de las mesas del bar mientras toca la charanga.
 
 ### Cómo escribir otra charla de carretera
 

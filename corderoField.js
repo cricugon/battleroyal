@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {blocked,ground} from './world.js'
+import {ground} from './world.js'
 import {makeAvatar} from './online/avatarModel.js'
 import {FIELD,FLOCK,dogAt,shepherdAt} from './shared/cordero.js'
 import {sheep,sheepdog,SHEEP_SEAT} from './corderoAnimals.js'
@@ -7,7 +7,7 @@ import {attach,baseGroup,carrier,carry,hold,piece,shadow,pickupDeck} from './cor
 import {face,reach,setAt,stand,turn} from './fiestaMotion.js'
 
 const {sin,cos,hypot,PI}=Math
-const {smoothstep:step,lerp:mix}=T.MathUtils
+const {smoothstep:step}=T.MathUtils
 const place=(model,{x,z,yaw})=>setAt(model,x,ground(x,z),z,yaw)
 function shepherd(){
  const man=makeAvatar({body:0,skin:3,hair:1,hairColor:5,outfit:8})
@@ -83,44 +83,14 @@ function pasture(root){
  }
  return {field,paint,dispose:()=>man.userData.dispose()}
 }
-// Al parar en la pista se recuerda el punto de entrega, aunque el conductor
-// mueva la pickup durante el salto. Buscar suelo libre detrás del portón.
-function dropOff(car,stamp){
- const {x,y,z,yaw}=car
- for(const side of [.32,-.32,0,.89,-.89]){
-  const u=x-3.68*sin(yaw+side),v=z-3.68*cos(yaw+side)
-  if(!blocked(u,v,.44))return {stamp,x,y,z,yaw,u,v,side}
- }
- return null
-}
-function jumpDown(animal,landing,now){
- const {x,y,z,yaw,u,v,stamp,side}=landing
- const t=(now-stamp)/1000,k=step(t,.29,1.29),fold=1-step(t,0,.28)
- const h=ground(u,v)
- const base=mix(y+.912,h,k)+1.08*4*k*(1-k)
- animal.position.set(mix(x-1.05*sin(yaw),u,k),base,mix(z-1.05*cos(yaw),v,k))
- animal.rotation.set(-.19*sin(2*PI*k),yaw+PI+side*step(t,.26,1.42),0)
- animal.scale.setScalar(1)
- animal.userData.pose(t,t<.27?'rest':t<1.29?'walk':'alert',fold)
-}
-
 export function createCorderoField(scene){
  const root=attach(scene,baseGroup('El pastor y su rebaño'))
  const hands=carrier(root),animal=attach(root,sheep())
  const local=baseGroup('Caja de la pickup'),at=new T.Vector3(),target=new T.Vector3()
- let herd,landing
+ let herd
  function hide(){root.visible=false}
  function update({mission:m,player:p,car,now}){
   hide()
-  if(m?.phase==='wood'&&car){
-   if(landing?.stamp!==m.since)landing=dropOff(car,m.since)
-   if(!landing)return
-   root.visible=animal.visible=true
-   hands.visible=false
-   if(herd)herd.field.visible=false
-   jumpDown(animal,landing,now)
-   return
-  }
   if(!m||!['board','outbound','carry','return'].includes(m.phase))return
   const near=hypot(p.x-FIELD.x,p.z-FIELD.z)<115
   const loading=m.phase==='return'&&m.loadedAt!=null&&now-m.loadedAt<850&&car

@@ -1,5 +1,5 @@
 import {posture} from './stance.js'
-import {sceneLines,partySeconds} from './corderoStory.js'
+import {sceneSeconds} from './corderoStory.js'
 export {TITLE} from './corderoStory.js'
 
 // El jugador mira hacia −Z. Los vehículos y los animales, hacia +Z.
@@ -22,13 +22,14 @@ export const FLOCK=[
 export const ESCAPE_RADIUS=13,ESCAPE_MS=10000,DOG_MS=5000,BITE_DAMAGE=15
 export const DURATIONS={
  wood:2000,logs:2200,fire:3700,oil:3300,garlic:3100,meat:3700,
- salt:3000,stir1:3300,stir2:3500,pan:2400,carryPan:2400
+ salt:3000,stir1:3300,stir2:3500,wine:4200,stir3:3300,stir4:3500,
+ pan:2400,carryPan:2400
 }
 const cooking=[...Object.keys(DURATIONS),'deliver']
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const onFoot=p=>!p.dead&&!p.vehicle&&!p.vault&&!p.crossing&&!p.jump&&!p.vy&&!p.tunnel&&p.deck==null
 export const canStartCordero=p=>onFoot(p)&&distance(p,START)<=START_RADIUS&&Math.abs(p.y-START.y)<1
-export const isFilm=phase=>['intro','stop','thanks','party'].includes(phase)
+export const isFilm=phase=>['intro','stop','handoff','thanks','party'].includes(phase)
 export const handsBusy=m=>m?.kind==='cordero'&&(m.actionAt!=null||['carry','logs','carryPan'].includes(m.phase))
 export function* parking(){
  for(const [x,z] of [[PARK.x,PARK.z],[-159,-1076],[-157,-1079],[-163,-1069],[-160,-1065]])yield {x,z}
@@ -126,11 +127,11 @@ export function act(m,now,p,car){
 export function advanceCordero(m,now,car,driving,p){
  if(m.phase==='done')return
  if(isFilm(m.phase)){
-  const duration=m.phase==='party'?partySeconds:sceneLines(m).at(-1)[1]
-  if(!m.skip&&now-m.since<duration*1000)return
+  if(!m.skip&&now-m.since<sceneSeconds(m)*1000)return
   switch(m.phase){
    case 'intro':change(m,'board',now);return 'spawn'
    case 'stop':change(m,'return',now);return 'resume'
+   case 'handoff':change(m,'wood',now);return 'resume'
    case 'thanks':change(m,'party',now);return 'film'
    case 'party':change(m,'done',now);return 'complete'
   }
@@ -165,7 +166,8 @@ export function advanceCordero(m,now,car,driving,p){
   if(distance(car,PARK)<=PARK_RADIUS){
    car.fill=0
    car.speed=car.steer=0
-   change(m,'wood',now)
+   change(m,'handoff',now)
+   return 'film'
   }
  }
  if(m.phase==='deliver'&&car.fill===2&&distance(car,BAR)<=BAR_RADIUS){

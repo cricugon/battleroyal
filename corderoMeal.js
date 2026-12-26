@@ -53,23 +53,34 @@ export function skillet(){
    oval(0xf6cb67,r*cos(a),.024,r*sin(a),.007,.003,.008,0,0,0)
   }
  },oilSurface))
+ const sauce=attach(g,piece('Salsa al vino tinto',({rod,oval})=>{
+  rod(0x971c26,0,.03,0,0,.038,0,.346,48)
+  for(let i=0;i<42;i++){
+   const a=i*2.39,r=.287+.046*sin(i*7)
+   oval(0xce6842,r*cos(a),.038,r*sin(a),.011,.005,.01,0,0,0)
+  }
+ },oilSurface))
  const garlic=attach(g,piece('Dientes de ajo',k=>cloves(k,false)))
  const food=attach(g,piece('Tacos de cordero',k=>meat(k,false)))
  const salt=attach(food,piece('Sal gruesa',k=>meat(k,true)))
  const garnish=attach(food,piece('Ajos dorados',k=>cloves(k,true)))
  food.material=food.material.clone()
  food.geometry=food.geometry.clone()
- const raw=new T.Color(0xea7770),cooked=new T.Color(browned)
- g.userData.pose=(t,{oilLevel=1,cloves=1,chunks=1,season=1,roast=1,spin=0}={})=>{
+ const raw=new T.Color(0xea7770),cooked=new T.Color(browned),braised=new T.Color(0x952936)
+ g.userData.pose=(t,{oilLevel=1,cloves=1,chunks=1,season=1,roast=1,spin=0,wine=0}={})=>{
   if(g.userData.board)g.userData.board.visible=false
   oil.visible=oilLevel>0
   oil.scale.set(Math.sqrt(oilLevel),1,Math.sqrt(oilLevel))
   oil.position.x=-.13*(1-oilLevel)
+  sauce.visible=wine>0
+  sauce.scale.setScalar(Math.sqrt(wine))
+  sauce.position.y=.027+.018*wine+.002*sin(17*t)
+  sauce.rotation.y=1.6*spin
   garlic.visible=cloves>0
   garlic.scale.setScalar(Math.sqrt(cloves))
   garlic.rotation.y=1.6*spin
   food.visible=chunks>0
-  food.material.color.copy(raw).lerp(cooked,roast)
+  food.material.color.copy(raw).lerp(cooked,roast).lerp(braised,.62*wine)
   food.geometry.setDrawRange(0,3*Math.floor(food.geometry.attributes.position.count*chunks/3))
   food.rotation.y=spin
   garnish.visible=roast>.33

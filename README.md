@@ -316,8 +316,8 @@ Completa [Que no pare la feria](#que-no-pare-la-feria) y [No sirve cualquier vin
 
 1. Sube a la pickup del Camino de Viveros. Sigue la línea turquesa del radar hacia Huertas. Pasado el [cementerio](MAPA.md#camino-del-cementerio), aparca cerca del rebaño de la izquierda.
 2. Agáchate antes de entrar al prado con **X** o el botón de postura. Con mando, asigna **Agacharse o tumbarse** en **Mando → A pie**. Acércate a una oveja, cógela y súbela por detrás a la caja. Si el perro te ataca tienes **5 segundos** para abatirlo. Si te ve el pastor o matas al perro, tienes **10 segundos** desde la primera alarma para salir del prado con la oveja.
-3. Vuelve al parque. Si bajas hacia el cuartel por Huertas, los guardias pondrán una multa a Fabio y te dejarán seguir. Puedes continuar por el camino hasta la N-322 siguiendo la línea amarilla para evitar el control.
-4. Recoge la leña y llévala a la hoguera. Enciende el fuego, añade el aceite, los ajos, la carne y la sal. Remueve dos veces. Cada gesto se confirma con **E**, **○ / B** o el botón en pantalla.
+3. Vuelve al parque. Si bajas hacia el cuartel por Huertas, los guardias pondrán una multa a Fabio y te dejarán seguir. Puedes continuar por el camino hasta la N-322 siguiendo la línea amarilla para evitar el control. Al llegar, Fabio recoge la oveja de la caja de la pickup.
+4. Recoge la leña y llévala a la hoguera. Enciende el fuego, añade el aceite, los ajos, la carne y la sal. Remueve dos veces, echa un chorro de **vino Tío Boquije** y dale otras dos vueltas antes de retirar la sartén. Cada gesto se confirma con **E**, **○ / B** o el botón en pantalla.
 5. Carga la sartén por detrás y sube a la explanada del Bar Nuevo. Tu tiempo se detiene al llegar. La charanga toca **La Amapola en Robledo** completa. Puedes regularla en **Radio** o pulsar **Saltar**.
 
 En **Todos contra todos** ganas 20 monedas por entrega, o 10 si hay multa, y hasta 80 XP la primera vez. En Individual se registran los tiempos y la multa corre a cargo del alcalde.

@@ -97,9 +97,9 @@ Fuentes en [diálogos y respuestas](../../shared/wine.js), [pasos y acceso tempo
 
 ## Un cordero para San Antonio
 
-Tras entregar el vino y salvar la feria en ese modo, vuelve a buscar a Fabio junto a la pista. Esta vez la pickup lleva una oveja y luego la sartén de la comida popular. El regreso por Huertas implica una multa a nombre del alcalde. Si sigues hasta la nacional, la entrega queda libre de multa. El viaje acaba con la charanga en el Bar Nuevo.
+Tras entregar el vino y salvar la feria en ese modo, vuelve a buscar a Fabio junto a la pista. La pickup lleva una oveja al parque. Allí [Fabio se lleva la oveja](san-antonio.md#fabio-recoge-la-oveja) y el jugador prepara la sartén con vino Tío Boquije. El regreso por Huertas implica una multa a nombre del alcalde. Si sigues hasta la nacional, la entrega queda libre de multa. El viaje acaba con la charanga en el Bar Nuevo.
 
-Consulta [la historia del pastor, las dos vueltas y el reparto de la fiesta](san-antonio.md). El jugador puede repetir el encargo y tomar otra ruta. La multa de esta comida es independiente del pago o del rodeo de la feria.
+Consulta [la historia del pastor, las rutas de vuelta y el reparto de la fiesta](san-antonio.md). El jugador puede repetir el encargo y tomar otra ruta. La multa de esta comida es independiente del pago o del rodeo de la feria.
 
 ## Qué sobrevive a cada intento
 

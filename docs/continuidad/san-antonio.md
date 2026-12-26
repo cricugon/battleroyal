@@ -14,7 +14,7 @@ La pickup espera en el Camino de Viveros. El radar guía por Correos y Huertas h
 - Si el perro ataca, hay 5 s para abatirlo. Muerde una vez y puede quitar hasta 15 puntos de vida. Si sigue vivo al agotarse el plazo, el intento acaba sin premio.
 - Si el pastor ve al jugador o este mata al perro, hay 10 s desde la primera alarma para coger una oveja y salir del radio de 13 m con ella. Se puede escapar a pie o en la pickup. Matar al perro después de que te vea el pastor no reinicia ese reloj. Al pastor se le lee mientras sigues jugando. Levanta el cayado y amenaza con partirte el palo en las costillas.
 
-El jugador lleva la oveja en brazos y la sube por detrás a la caja. Viaja a la vista y baja de un salto en el parque. La carne entra en escena ya troceada. Queda sin aclarar de dónde sale ni qué fue de la oveja. Tampoco se sabe si ese pastor conoce personalmente a Fabio.
+El jugador lleva la oveja en brazos y la sube por detrás a la caja. Viaja a la vista hasta el parque. Queda sin aclarar si el pastor conoce personalmente a Fabio.
 
 ## Dos vueltas y una cuenta
 
@@ -25,9 +25,17 @@ El jugador lleva la oveja en brazos y la sube por detrás a la caja. Viaja a la 
 
 El control está entre el cementerio y el pueblo. En [la feria](feria.md#el-control-del-cementerio) la emboscada del desvío queda en el otro extremo, tras la curva del portón rojo. Son dos encuentros distintos. Los guardias de San Antonio nunca exigen dinero en carretera ni llevan al conductor al calabozo.
 
+## Fabio recoge la oveja
+
+En las dos rutas, [Fabio](feria.md#reparto-y-voz) espera al regreso junto a la pista. Baja el portón, recoge la oveja viva con el brazo izquierdo y se la lleva con un cuchillo en la mano derecha. La escena dura ocho segundos y se puede saltar. El conductor sigue en la pickup y la caja queda vacía. Cuando se le devuelve el control, debe bajar a buscar la leña.
+
+La escena transcurre sin diálogo. El cuchillo deja en el aire la pregunta del jugador sobre qué le devolverán al pastor. Más tarde la carne aparece ya troceada.
+
 ## La sartén y la charanga
 
-En la pista se recoge la leña y se lleva a la hoguera. Cada gesto tiene una acción y un plano. Prender el fuego, echar aceite, dorar ajos, añadir carne, salar, remover dos veces y recoger la sartén. La pickup vuelve a llevar carga, esta vez sobre una tabla. La entrega se hace **en la explanada del Bar Nuevo**. El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) ofrece ajos para la sartén de Fabio. Es un chiste que se entiende antes de conocer al alcalde.
+En la pista se recoge la leña y se lleva a la hoguera. Se prende el fuego, se echa aceite, se doran los ajos, se añade la carne y se sala. Tras **dos vueltas**, el jugador echa un chorro de **vino Tío Boquije**. La salsa se reduce con **otras dos vueltas** y entonces se puede retirar la sartén. Cada gesto tiene su propia acción y su plano. La pickup vuelve a llevar carga, esta vez sobre una tabla.
+
+La botella lleva la misma marca y finca que [la caja de Echato](misiones.md#no-sirve-cualquier-vino). El vino está junto a la hoguera. Nadie dice que haya salido de aquella caja. La entrega se hace **en la explanada del Bar Nuevo**. El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) ofrece ajos para la sartén de Fabio. Es un chiste que se entiende antes de conocer al alcalde.
 
 Fabio felicita al jugador. Sin multa ofrece la primera tapa. Con multa protesta porque ni ha salido de la pista. En Todos contra todos avisa de que descuenta diez del premio. En Individual le toca pagarla a él. El alcalde aparece entre el público con el jugador. El **teniente de alcalde**, con jersey verde, y el **alguacil**, de marrón, se suben a bailar cada uno a una mesa. En el ferial cantaban a los micros. Aquí manda la charanga.
 
@@ -42,6 +50,6 @@ En **Todos contra todos** se suman 20 monedas, o 10 con multa, y hasta 80 XP la 
 ## Fuentes
 
 - [Diálogos](../../shared/corderoStory.js), [reglas y puntos del mapa](../../shared/cordero.js), [instrucciones y gritos](../../corderoView.js) y [rutas del radar y del mapa](../../corderoRoutes.js).
-- [Pastor](../../corderoField.js), [animales](../../corderoAnimals.js), [gestos de cocina](../../corderoCook.js), [fuego](../../corderoStove.js), [sartén](../../corderoMeal.js) y [cargas](../../carView.js).
+- [Pastor](../../corderoField.js), [animales](../../corderoAnimals.js), [gestos de cocina](../../corderoCook.js), [fuego, botella y chorro de vino](../../corderoStove.js), [sartén](../../corderoMeal.js) y [cargas](../../carView.js).
 - [Planos y control](../../corderoScene.js), [salón](../../corderoParty.js), [músicos](../../corderoBand.js) y [audio](../../sound.js).
 - [Individual](../../solo/main.js), [servidor](../../server/missions.js), [premios](../../server/publicRewards.js), [historial](../../missionHistory.js) y [pruebas de ambas rutas](../../test/corderoServer.test.js).

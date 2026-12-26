@@ -3,9 +3,11 @@ import {makeCast} from './fiestaScene.js'
 import {createPatrol,createPickup} from './fiestaVehicles.js'
 import {frame,narrow,policeReaction,pulse,reach,setAt,shot,stand,talk} from './fiestaMotion.js'
 import {START,PARK,BAR,STOP} from './shared/cordero.js'
-import {sceneLines} from './shared/corderoStory.js'
+import {sceneLines,handoffSeconds} from './shared/corderoStory.js'
 import {ground} from './world.js'
 import {seatSheep,sheep} from './corderoAnimals.js'
+import {knifeModel} from './firstPersonMelee.js'
+import {armIK} from './online/avatarArms.js'
 import {hold,piece} from './corderoModel.js'
 import {panBoard,skillet} from './corderoMeal.js'
 import {barParty,salon} from './corderoParty.js'
@@ -152,6 +154,77 @@ function control(cast,t,say,waiting=false){
  return shot(STOP,1.07,1.65,-.26-.29*step(t,35,40)-.196*p,u,1.616,v)
 }
 
+const tucked=new T.Vector3(),elbowOut=new T.Vector3()
+const upperRest=new T.Quaternion(),lowerRest=new T.Quaternion()
+// El portón baja hacia atrás. La oveja se acerca por la caja hasta que
+// Fabio puede pasarle el brazo izquierdo por debajo y levantarla.
+function handoff(cast,t){
+ const arrive=step(t,0,1.58),open=step(t,1.69,2.52)
+ const standUp=step(t,1.9,2.72),walk=step(t,2.52,3.98)
+ const grasp=step(t,3.46,4.13),lift=step(t,4.07,5.1)
+ const back=step(t,4.34,5.48),turn=step(t,5.04,6.27)
+ const leave=step(t,5.76,8.46)
+ const truck=cast.pickup(t,open)
+ park(PARK,truck)
+ const x=-1.52+1.31*arrive-.14*back-.52*leave
+ const z=-3.94+1.26*arrive-.28*open-.87*back-3.54*leave
+ const yaw=.86*(1-arrive)+(PI+.16)*turn
+ const fabio=place(PARK,cast.actor('fabio'),x,z,yaw)
+ const bend=pulse(t,1.72,2.49,2.79,3.41)*.38+pulse(t,3.26,4.04,4.3,4.94)*.31
+ const gait=sin(PI*arrive)+.47*sin(PI*open)+sin(PI*back)+.52*sin(PI*turn)+step(t,5.83,6.34)
+ const b=stand(fabio,t,gait,bend*.58)
+ b.Spine.rotateX(bend)
+ b.Head.rotateX(.21+.21*open-.21*lift+.04*sin(t*4))
+ b.Head.rotateY(.39*pulse(t,4.89,5.71,6.44,7.23))
+ b.Spine.rotateZ(.078*lift)
+ hold(b,1,truck.userData.tailgate,0,.32,-.037,pulse(t,1.17,1.67,2.52,2.96))
+
+ // El filo apunta al suelo por el lado libre y sigue la palma al girar.
+ const knife=cast.get('knife',knifeModel)
+ reach(b,-1,-.38,-.39+.05*sin(6*t),.25+.12*gait*sin(5*t))
+ knife.position.copy(b.R_Hand.position).setLength(b.R_Hand.position.length()+.064)
+ b.R_Forearm.localToWorld(knife.position)
+ cast.root.worldToLocal(knife.position)
+ knife.scale.set(.0013,.0014,.0018)
+ knife.rotation.set(2.44+.12*gait*sin(5*t),yaw-1.11,.12,'YXZ')
+
+ const ewe=cast.get('sheep',sheep)
+ const bed=ewe.position.set(0,.912,-1.05-1.11*walk)
+ truck.localToWorld(bed)
+ cast.root.worldToLocal(bed)
+ const sway=.018*gait*sin(10*t)
+ const cradle=step(t,5.57,6.34)
+ tucked.set(.354+.09*sin(PI*turn)-.223*cradle,.465+sway-.084*cradle,.303+.039*cradle)
+  .applyQuaternion(fabio.quaternion).add(fabio.position)
+ bed.lerp(tucked,lift)
+ bed.y+=.226*sin(PI*lift)
+ // Al recogerla la cabeza sigue hacia el parque, sin girar hacia el portón.
+ ewe.rotation.set(-.06*lift,PI-.33*lift+1.69*turn,.035*lift*sin(6*t),'YXZ')
+ ewe.userData.pose(t,t<1.9?'rest':t<2.52?'alert':t<4.07?'walk':'carry',1-standUp)
+ if(grasp){
+  // El codo rodea el vellón por fuera al acomodarla bajo el brazo.
+  const curl=step(t,4.4,5.74)
+  ewe.localToWorld(tucked.set(-.24*curl,.436+.345*curl,.147-.094*curl))
+  elbowOut.set(1-.51*curl,.04+.96*curl,-.2+.4*curl)
+  b.Spine2.worldToLocal(tucked)
+  const arm=b.L_UpperArm,fore=b.L_Forearm
+  upperRest.copy(arm.quaternion)
+  lowerRest.copy(fore.quaternion)
+  armIK(arm,fore,tucked,1,0,.064,elbowOut)
+  arm.quaternion.slerp(upperRest,1-grasp)
+  fore.quaternion.slerp(lowerRest,1-grasp)
+ }
+
+ const phone=narrow()
+ if(t<2.56)return shot(PARK,-2.62-.65*phone+.51*arrive,1.93,-4.76-.9*phone,
+  -.51+.34*arrive,1.13,-2.26)
+ if(t<5.12)return shot(PARK,1.77+1.04*phone+.38*lift,1.67-.28*lift,-2.88-.56*lift,
+  .03,1.23,-2.14-.35*walk-.65*lift-.15*phone)
+ const follow=step(t,5.12,handoffSeconds),floor=fabio.position.y
+ return shot(PARK,x+.12-.43*follow,floor+1.29-.19*follow,z-2.72-1.76*phone+.73*follow,
+  x-.21+.38*phone*(1-turn),floor+1.03+.16*follow,z-.21)
+}
+
 function buffet(){
  return piece('Mesa de San Antonio',({box,rod})=>{
   box(0xece7cf,0,.812,0,1.297,.041,.978,.015)
@@ -263,6 +336,10 @@ export function createCorderoScene(scene,driverModel){
   if(m.phase==='stop'){
    use('stop',STOP)
    return control(cast,t,say)
+  }
+  if(m.phase==='handoff'){
+   use('handoff',PARK)
+   return handoff(cast,t)
   }
   if(m.phase==='thanks'){
    use('thanks',BAR)

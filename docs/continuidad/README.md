@@ -17,7 +17,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | Las dos cuadrillas del tapete verde | [Los vecinos del mus y el dominó](comercios.md#la-mesa-de-juegos), [la pulla del Tendero sobre la brisca](comercios.md#qué-se-ha-contado-ya-en-la-tienda) y [las reglas para jugar en el bar](../../README.md#brisca-y-dominó) |
 | Fabio, el teniente de alcalde, Rafa, Santi y Curro | [La feria y las conversaciones de carretera](feria.md) y [el aviso de la patrulla según la velocidad](feria.md#recorrido-y-desenlaces) |
 | Guardia moreno y Guardia pelirrojo | [La N-322](feria.md#reparto-y-voz), [el control tras la curva del portón rojo y el calabozo](feria.md#el-control-del-cementerio) y [la broma sobre la pickup en el Bar Nuevo](feria.md#los-guardias-en-el-bar-nuevo) |
-| El pastor, el perro, la comida popular y la charanga | [Un cordero para San Antonio](san-antonio.md) y [el pastor del camino](personajes.md#el-pastor) |
+| Fabio, el rebaño, la comida popular y la charanga | [El pastor del camino](personajes.md#el-pastor), [la entrega de la oveja](san-antonio.md#fabio-recoge-la-oveja) y [el vino Tío Boquije en la sartén](san-antonio.md#la-sartén-y-la-charanga) |
 | El coro, el campanario, el altar y el paso desde Correos hasta el cuartel | [Iglesia de la Purísima](pueblo.md#iglesia-de-la-purísima) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 

@@ -68,7 +68,7 @@ En ambos modos consigue que el jugador admita que conducía la mini. Dice que vi
 
 **San Antonio.** En [el final de la comida popular](san-antonio.md#la-sartén-y-la-charanga), la charanga ocupa el salón y se oye la actuación en lugar de la sesión habitual. El teniente y el alguacil se suben a dos mesas. El plano oculta las jugadas y las consumiciones momentáneamente para ese participante.
 
-**La arroba.** El Tabernero se la fía a [Echato](personajes.md#echato). En [la caja](../../wineProps.js) se lee «Vino Tio Boquije» y debajo «Finca Fuente Miranda». El jugador no adelanta dinero. Sigue pendiente cuándo pagará Echato.
+**La arroba.** El Tabernero se la fía a [Echato](personajes.md#echato). En [la caja](../../wineProps.js) se lee «Vino Tio Boquije» y debajo «Finca Fuente Miranda». El jugador no adelanta dinero. Sigue pendiente cuándo pagará Echato. La etiqueta vuelve a verse [al cocinar para San Antonio](san-antonio.md#la-sartén-y-la-charanga), sin que se sepa de dónde ha salido esa botella.
 
 **Acceso.** En Individual y Todos contra todos las dos negativas permiten entrar durante ese intento. Al fondo de la barra, [los dos guardias del control](feria.md#los-guardias-en-el-bar-nuevo) reconocen al conductor de la pickup. Se suman a la clientela habitual mientras dura el encargo. La salida se bloquea hasta que el Tabernero entrega la caja. Para conservar el acceso hay que completar la entrega en casa de Echato en ese modo. Si el intento se pierde, la puerta vuelve a quedar bloqueada y habrá que volver a los dos mostradores. En Duelo por equipos está cerrada siempre. La sala principal es zona segura.
 

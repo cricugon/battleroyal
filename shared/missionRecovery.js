@@ -3,6 +3,7 @@ import {carBlocks,recoverMissionVehicle,recoverySpace} from './driving.js'
 import {floorY} from './physics.js'
 import {LIMIT_MS} from './forage.js'
 import {LIMIT_MS as fiestaLimit,STOP} from './fiesta.js'
+import {handsBusy,isFilm as corderoFilm} from './cordero.js'
 
 const delay=5000
 const retryAt=new WeakMap()
@@ -45,7 +46,7 @@ export function recoverVehicle(mission,car,now,cars,actors){
     ['intro','outro','done'].includes(mission.phase))return 'Vehículo no disponible'
  if(mission.kind==='forage'&&now-mission.started>=LIMIT_MS)return 'Tiempo agotado'
  if(car.cordero){
-  if(mission.kind!=='cordero'||mission.actionAt!=null||['stop','thanks','party','carry','logs','carryPan'].includes(mission.phase))return 'Vehículo no disponible'
+  if(mission.kind!=='cordero'||handsBusy(mission)||corderoFilm(mission.phase))return 'Vehículo no disponible'
  }else if(car.pickup){
   if(mission.kind!=='fiesta'||!['board','outbound','return','detour','fair'].includes(mission.phase))return 'Vehículo no disponible'
   if(now-mission.started>=fiestaLimit)return 'Tiempo agotado'

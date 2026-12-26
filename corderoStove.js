@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {canvas,texture} from './geometry.js'
 import {billboards,plumeMaterial} from './plumes.js'
 import {piece,attach,baseGroup} from './corderoModel.js'
 
@@ -96,6 +97,34 @@ function bottle({rod,oval,box}){
   box(0xa36718,0,.068,s*.062,.048,.009,.004)
  }
 }
+// Mismo vidrio, cápsula y papel que las botellas de la arroba de Echato.
+function redWine(){
+ const flask=piece('Vino Tio Boquije',({rod,part})=>{
+  const profile=[[0,0],[.039,0],[.043,.005],[.043,.214],[.041,.225],[.023,.246],[.017,.257],[.016,.356],[.012,.356],[.012,.33],[0,.33]]
+  part(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24),0x193523,0,0,0)
+  rod(0x7d1928,0,.28,0,0,.35,0,.017,16)
+  rod(0x7d1928,0,.338,0,0,.35,0,.019,16)
+  for(const y of [.286,.34])rod(0xcf9348,0,y,0,0,y+.004,0,.0195,16)
+ })
+ const map=texture(canvas(384,480,(g,w,h)=>{
+  g.fillStyle='#ffefc6';g.fillRect(0,0,w,h)
+  g.strokeStyle='#701b28';g.lineWidth=7;g.strokeRect(9,9,w-18,h-18)
+  g.strokeStyle='#b78845';g.lineWidth=3;g.strokeRect(20,20,w-40,h-40)
+  g.textAlign='center'
+  g.fillStyle='#61111f'
+  g.font='italic bold 60px Georgia,serif';g.fillText('Vino',w/2,93)
+  g.font='bold 76px Georgia,serif';g.fillText('Tio Boquije',w/2,178,w-66)
+  g.fillStyle='#b78845';g.fillRect(67,212,w-134,5)
+  g.fillStyle='#61111f';g.font='bold 56px Georgia,serif'
+  g.fillText('Finca',w/2,286)
+  g.fillText('Fuente',w/2,351)
+  g.fillText('Miranda',w/2,415)
+ }),false)
+ const paper=new T.CylinderGeometry(.0435,.0435,.126,20,1,true,-1.23,2.46)
+ const label=attach(flask,new T.Mesh(paper,new T.MeshBasicMaterial({map,toneMapped:false})),0,.133)
+ flask.userData.dispose=()=>{paper.dispose();label.material.dispose();map.dispose()}
+ return flask
+}
 function salt({rod,oval}){
  rod(0xe9ebea,0,0,0,0,.132,0,.042,12)
  rod(blue,0,.027,0,0,.081,0,.043,12)
@@ -124,7 +153,7 @@ export const tools={
  meat:()=>piece('Cuenco de cerámica',bowl),
  stir1:()=>piece('Paleta de madera',spoon)
 }
-tools.stir2=tools.stir1
+tools.stir2=tools.stir3=tools.stir4=tools.stir1
 export function ingredient(phase){
  const meat=phase==='meat'
  if(phase==='salt')return piece('Pizca de sal',({oval})=>{
@@ -150,13 +179,21 @@ export function cookingTools(root){
  const kit=attach(root,baseGroup('Utensilios'))
  const props={},pieces={}
  for(const phase of Object.keys(tools)){
-  if(phase==='stir2')continue
-  props[phase]=attach(kit,tools[phase]())
+  // Las cuatro vueltas comparten la misma paleta.
+  props[phase]=phase.startsWith('stir')&&props.stir1?props.stir1:attach(kit,tools[phase]())
  }
- props.stir2=props.stir1
  for(const key of ['meat','garlic','salt'])pieces[key]=Array.from({length:13},()=>attach(kit,ingredient(key)))
  const match=attach(kit,kindling())
  const oil=attach(kit,piece('Hilo de aceite',({rod})=>rod(0xe7be38,0,0,0,0,1,0,.008)))
+ // El chorro sale hacia delante y se curva bajo su propio peso.
+ const stream=attach(kit,piece('Chorro de tinto',({part})=>{
+  const path=new T.QuadraticBezierCurve3(new T.Vector3(),new T.Vector3(.05,-.036,0),new T.Vector3(.095,-.3,0))
+  part(new T.TubeGeometry(path,12,.008,8,false),0xb3183b,0,0,0)
+ }))
+ function wine(){return props.wine??=attach(kit,redWine())}
  function reset(){for(const child of kit.children)child.visible=false}
- return {props,pieces,match,oil,reset,dispose(){match.material.dispose()}}
+ return {props,pieces,match,oil,stream,wine,reset,dispose(){
+  match.material.dispose()
+  props.wine?.userData.dispose()
+ }}
 }

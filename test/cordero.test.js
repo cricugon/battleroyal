@@ -50,6 +50,7 @@ test('San Antonio · subtítulos legibles y canción completa',()=>{
 function run(){
  let now=50100
  const m=lamb.beginCordero(now,'pickup-cordero-1'),car=lamb.createPickup(m.carId)
+ m.individual=true
  const p={...at(START)}
  const tick=(ms=25)=>lamb.advanceCordero(m,now+=ms,car,p.vehicle===car,p)
  const skip=()=>{lamb.skipCordero(m);return tick()}
@@ -137,14 +138,37 @@ for(const fined of [false,true])test('Individual · '+(fined?'Correos con multa'
  }else tick()
  assert.equal(m.phase,'return')
  assert.equal(!!m.fined,fined)
- Object.assign(car,PARK)
- tick()
- assert.equal(m.phase,'wood')
+ Object.assign(car,PARK,{speed:6,steer:.1})
+ assert.equal(tick(),'film')
+ assert.equal(m.phase,'handoff')
+ assert.ok(lamb.isFilm(m.phase))
+ assert.equal(car.speed,0)
+ assert.equal(car.steer,0)
  assert.equal(car.fill,0)
  assert.ok(!act())
+ if(fined)assert.equal(skip(),'resume')
+ else{
+  tick(7999)
+  assert.equal(m.phase,'handoff')
+  assert.equal(tick(1),'resume')
+ }
+ assert.equal(m.phase,'wood')
+ assert.equal(p.vehicle,car)
+ assert.equal(!!m.fined,fined)
+ assert.ok(!act())
  p.vehicle=null
+ assert.deepEqual(Object.keys(DURATIONS),['wood','logs','fire','oil','garlic','meat','salt',
+  'stir1','stir2','wine','stir3','stir4','pan','carryPan'])
+ assert.deepEqual([DURATIONS.wine,DURATIONS.stir3,DURATIONS.stir4],[4200,3300,3500])
  for(const [phase,duration] of Object.entries(DURATIONS)){
   assert.equal(m.phase,phase)
+  assert.equal(car.fill,0)
+  if(phase==='wine'||phase==='stir3'||phase==='stir4'){
+   Object.assign(p,at(lamb.tailgate(car)))
+   assert.ok(!act())
+   skip()
+   assert.equal(m.phase,phase)
+  }
   Object.assign(p,at(phase==='wood'?WOOD:phase==='carryPan'?lamb.tailgate(car):FIRE))
   assert.ok(act())
   assert.equal(m.actionAt,now())

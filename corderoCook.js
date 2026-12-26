@@ -109,6 +109,35 @@ function pour(kit,prop,b,phase,t,u){
  if(salt||strike)reach(b,1,.27,-.32,.26)
  else hold(b,1,prop,oil?0:.073,oil?.213:.048,oil?.015:.07,.94)
 }
+function pourWine(root,actor,kit,t,u){
+ const bottle=kit.wine(),stream=kit.stream
+ bottle.visible=true
+ const tip=pulse(u,.25,.46,.74,.96),pour=pulse(u,.396,.46,.74,.805)
+ const x=-.081-.195*tip+.054*pour*sin(17*u)
+ bottle.position.set(x,.865+.124*tip+.028*sin(PI*u),-.301+.137*tip)
+ bottle.rotation.set(.16*tip,0,-.045-2.116*tip,'ZXY')
+ const b=pose(root,FIRE,actor,t,-.718,.36,.19+.084*tip)
+ hold(b,-1,bottle,-.022,.033,-.033)
+ hold(b,1,bottle,.014,.261,.019-.026*tip)
+ b.L_Hand.rotateX(.28*(1-tip))
+ b.L_Hand.rotateZ(.42*(1-tip))
+ stream.visible=pour>0
+ if(stream.visible){
+  stream.position.set(0,.356,0).applyQuaternion(bottle.quaternion).add(bottle.position)
+  stream.scale.set(.47+.53*pour,(stream.position.y-.512)/.3,.28+.72*pour)
+ }
+ // Mostrar la etiqueta de frente antes de seguir la caída del vino.
+ const portrait=narrow()
+ if(u<.258){
+  const d=.342+.055*portrait-.028*step(u,0,.258),y=bottle.position.y+.171
+  return shot(FIRE,x-.012+.024*step(u,0,.258),y+.009,bottle.position.z+d,x,y,bottle.position.z)
+ }
+ const wide=1-pulse(u,.26,.43,.77,1)
+ const d=.833+.421*portrait+.422*wide
+ const a=.31+.55*u
+ return shot(FIRE,sin(a)*d,1.176+.279*wide,cos(a)*d,
+  -.053,.723+.08*wide,-.145)
+}
 function lightFire(root,actor,kit,pan,t,u){
  const grasp=step(u,.53,.683),place=step(u,.681,.955)
  const turn=grasp-place
@@ -129,15 +158,21 @@ function lightFire(root,actor,kit,pan,t,u){
 }
 function cookingAction(root,actor,kit,pan,phase,t,u){
  if(phase==='fire')return lightFire(root,actor,kit,pan,t,u)
- const stirrer=phase==='stir1'||phase==='stir2'
+ const stirrer=phase.startsWith('stir')
+ const reverse=phase==='stir2'||phase==='stir4'
  const prop=kit.props[phase]
  const b=pose(root,FIRE,actor,t,-.718,stirrer?.24:.61,
   .213+(stirrer?.061*cos(6.28*u):.07*sin(PI*u)))
  prop.visible=true
- if(stirrer)stir(prop,b,u,phase==='stir2')
+ if(stirrer)stir(prop,b,u,reverse)
  else pour(kit,prop,b,phase,t,u)
  const portrait=narrow(),wide=stirrer?1-step(u,.08,.54):1-pulse(u,.03,.32,.72,.99)
- const side=phase==='meat'||phase==='stir2'||phase==='salt'?1:-1
+ const side=phase==='meat'||reverse||phase==='salt'?1:-1
+ if(phase==='stir3'||phase==='stir4'){
+  const d=.719+.51*wide+.55*portrait
+  return shot(FIRE,side*d*sin(1.31-.74*u),1.576+.26*wide,d*cos(1.31-.74*u),
+   0,.569+.26*wide,-.069-.16*wide)
+ }
  const a=side*(.56+.51*u)
  const d=(stirrer?1.27:.924)+.67*wide+portrait*.41
  return shot(FIRE,sin(a)*d,1.389+.396*wide+.11*sin(PI*u),cos(a)*d,
@@ -176,16 +211,19 @@ export function createCorderoCook(scene,driverModel){
   hearth.visible=stack.visible=near||action
   kit.reset()
   const at=(key,start=.27,end=.86)=>phases.indexOf(phase)>phases.indexOf(key)?1:phase===key?step(u,start,end):0
-  const roast=.17*at('meat')+.15*at('salt')+.34*at('stir1')+.34*at('stir2')
+  const first=at('stir1'),second=at('stir2'),third=at('stir3'),fourth=at('stir4')
+  const roast=.17*at('meat')+.15*at('salt')+.17*(first+second+third+fourth)
+  const wine=at('wine',.405,.78)*(1-.42*third)*(1-fourth)
   stove.animate(t,at('logs',.44,.78),at('fire',.26,.495),at('garlic')>0&&phase!=='carryPan'&&phase!=='deliver')
   if(phase==='wood'&&!action)anchor(stack,logs,0,.231,0)
   pan.userData.pose(t,{oilLevel:at('oil',.203,.737),cloves:at('garlic',.424,.858),
-   chunks:at('meat',.435,.86),season:at('salt',.43,.88),roast,spin:1.55*(at('stir2')-at('stir1'))})
+   chunks:at('meat',.435,.86),season:at('salt',.43,.88),roast,wine,spin:1.55*(second-first+fourth-third)})
   if(phase==='wood'||phase==='logs'||phase==='fire')anchor(hearth,pan,.783,.047,-.661,PI/2)
   else if(phase!=='carryPan'&&phase!=='deliver')anchor(hearth,pan,0,.412,0)
   if(action){
    if(phase==='wood')return logsAction(stack,WOOD,actor,logs,t,u,true)
    if(phase==='logs')return logsAction(hearth,FIRE,actor,logs,t,u,false)
+   if(phase==='wine')return pourWine(hearth,actor,kit,t,u)
    if(phase==='pan')return collectPan(hearth,FIRE,actor,pan,t,u,false)
    if(phase==='carryPan'&&car){
     pickupDeck(truck,car,ground)

@@ -1,5 +1,6 @@
 // Tiempos en segundos. Dejar margen al último fotograma tras los 89,234 s de música.
 export const partySeconds=90
+export const handoffSeconds=8
 export const TITLE='Un cordero para San Antonio'
 const delivery=[0,9,'Fabio','¡Nene, qué pinta tiene esa sartén!\nYa tenemos comida para San Antonio.']
 export const dialogue={
@@ -37,4 +38,9 @@ soloFine[3]=[23,32,'Fabio','Ya me toca pagarla a mí.\n¡Vaya forma de estrenar 
 export function sceneLines(m){
  if(m.phase==='thanks'&&m.fined)return m.individual?soloFine:dialogue.fined
  return dialogue[m.phase]
+}
+export function sceneSeconds(m){
+ if(m.phase==='party')return partySeconds
+ if(m.phase==='handoff')return handoffSeconds
+ return sceneLines(m).at(-1)[1]
 }
