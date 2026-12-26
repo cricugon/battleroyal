@@ -181,6 +181,108 @@ test('El pedido de la partida respeta la apuesta pendiente y el vaso acompaña a
  assert.equal(p.wallet,4)
 })
 
+test('La ronda renueva hasta cuatro vasos y solo paga quien invita, sin tocar el turno ni el bote',async()=>{
+ for(const [game,count,item] of [['brisca',2,'whisky'],['domino',4,'cubata']]){
+  const {m,players,act,start,view,store,notices}=setup()
+  start(game,count,5)
+  await m.publicCoins.flush()
+  const host=players[1],guests=players.slice(0,count)
+  host.boardDrink={item:'whisky',sips:1}
+  const {state,due,pot,round,drinkVersion}=view()
+  const request=randomUUID(),orders=[]
+  store.barOrder=async(id,key,token,board,n)=>{
+   orders.push([id,key,token,board,n])
+   return {coins:host.wallet-n*boardDrinks[key].price}
+  }
+  const invite=version=>act(1,'boardRound',{item,version,request,quantity:1,price:0})
+  invite(drinkVersion)
+  invite(drinkVersion)
+  act(0,'boardRound',{item,version:drinkVersion,request:randomUUID()})
+  act(0,'boardOrder',{item,request:randomUUID()})
+  act(1,'boardSip',{sips:1})
+  assert.equal(host.boardDrink.sips,1)
+  await m.publicCoins.flush()
+  invite(view().drinkVersion)
+  await m.publicCoins.flush()
+  assert.deepEqual(orders,[[host.id,item,request.replaceAll('-',''),true,count]])
+  for(const q of guests){
+   assert.equal(q.wallet,q===host?45-2*count:45)
+   assert.equal(q.barPending,undefined)
+   assert.deepEqual(view().seats[q.boardSeat].drink,{item,sips:4})
+   assert.ok(notices.some(n=>n.id===q.id&&n.text.includes(q===host?'Has invitado':host.name)))
+  }
+  act(0,'boardSip',{sips:4})
+  assert.equal(host.boardDrink.sips,4)
+  assert.equal(players[4].boardDrink,undefined)
+  assert.equal(players[4].wallet,50)
+  assert.deepEqual([view().state,view().due,view().pot,view().round],[state,due,pot,round])
+ }
+})
+
+test('Una ronda respeta el saldo reservado y exige la misma mesa hasta iniciar el cobro',async()=>{
+ const {m,players,act,sit,join,view,store}=setup()
+ const [p,q,r]=players
+ let charges=0
+ store.barOrder=async()=>{charges++;return {coins:5}}
+ const invite=(version=view().drinkVersion)=>act(0,'boardRound',{item:'cubata',version,request:randomUUID()})
+ sit(0)
+ invite()
+ sit(1)
+ const stale=view().drinkVersion
+ act(1,'boardStand')
+ sit(2,1)
+ invite(stale)
+ invite(null)
+ p.wallet=8
+ join(0,'domino',5)
+ invite()
+ assert.equal(charges,0)
+ p.wallet=9
+ r.boardDrink={item:'whisky',sips:2}
+ let finish
+ m.publicCoins.credit(p,'daily',()=>new Promise(resolve=>{finish=resolve}))
+ invite()
+ assert.ok(p.barPending&&r.barPending)
+ act(2,'boardStand')
+ sit(1)
+ finish({coins:9})
+ await m.publicCoins.flush()
+ assert.equal(charges,0)
+ assert.equal(r.boardDrink.sips,2)
+ assert.ok(!r.barPending&&!p.barPending)
+ invite()
+ await m.publicCoins.flush()
+ assert.equal(charges,1)
+ assert.equal(p.wallet,5)
+ assert.equal(q.boardDrink.sips,4)
+ assert.deepEqual(view().queue,[0])
+})
+
+test('Al fallar el pago se conservan los vasos y una sustitución durante el cobro no se lleva la copa',async()=>{
+ const {m,players,act,sit,view,store}=setup()
+ const [p,q,r]=players
+ sit(0);sit(1)
+ q.boardDrink={item:'cubata',sips:2}
+ const invite=()=>act(0,'boardRound',{item:'whisky',version:view().drinkVersion,request:randomUUID()})
+ store.barOrder=async()=>({coins:50,error:'Pago rechazado'})
+ invite()
+ await m.publicCoins.flush()
+ assert.deepEqual(q.boardDrink,{item:'cubata',sips:2})
+ assert.equal(p.boardDrink,undefined)
+ assert.ok(!q.barPending&&!p.barPending)
+ let pay
+ store.barOrder=()=>new Promise(resolve=>{pay=resolve})
+ invite()
+ m.disconnect(q)
+ sit(2,1)
+ pay({coins:46})
+ await m.publicCoins.flush()
+ assert.equal(p.wallet,46)
+ assert.deepEqual(q.boardDrink,{item:'whisky',sips:4})
+ assert.equal(r.boardDrink,undefined)
+ assert.equal(view().seats[1].drink,undefined)
+})
+
 test('Desde la puerta se puede caminar entre la pared y las sillas hasta la mesa de juegos',()=>{
  const {m,players,tick,sit,act}=setup()
  const [p]=players

@@ -66,11 +66,13 @@ test('Bar Nuevo · Individual rechaza cambios de precio, pedidos inválidos y ex
 
 test('Bar Nuevo · la carta del tapete es independiente y el servidor fija precio y recibo',async()=>{
  const id=new ObjectId().toHexString(),token=randomUUID(),writes=[]
+ let coins=10
  const store=setupStore({collection:()=>({
-  findOne:async()=>({coins:6}),
+  findOne:async()=>({coins}),
   async findOneAndUpdate(filter,update){
    writes.push({filter,update})
-   return {coins:6-2*writes.length}
+   coins+=update.$inc.coins
+   return {coins}
   }
  })})
  for(const item of ['cubata','whisky']){
@@ -78,7 +80,7 @@ test('Bar Nuevo · la carta del tapete es independiente y el servidor fija preci
   const request=randomUUID()
   const result=await store.barOrder(id,item,request,true)
   const {filter,update}=writes.at(-1),receipt=update.$push.barReceipts.$each[0]
-  assert.equal(result.coins,6-2*writes.length)
+  assert.equal(result.coins,10-2*writes.length)
   assert.equal(filter.coins.$gte,2)
   assert.equal(filter['barReceipts.token'].$ne,request.replaceAll('-',''))
   assert.equal(update.$inc.coins,-2)
@@ -88,7 +90,42 @@ test('Bar Nuevo · la carta del tapete es independiente y el servidor fija preci
  for(const item of ['wine','coffee','__proto__',null,['whisky']]){
   assert.ok((await store.barOrder(id,item,token,true)).error)
  }
+ for(const quantity of [0,-1,2.5,5,'2',null,true,NaN,Infinity]){
+  assert.ok((await store.barOrder(id,'cubata',token,true,quantity)).error)
+ }
+ assert.ok((await store.barOrder(id,'wine',token,false,2)).error)
  assert.equal(writes.length,2)
+ assert.deepEqual(await store.barOrder(id,'whisky',token,true,3),{coins:0})
+ assert.equal(writes.length,3)
+ const {filter,update}=writes.at(-1),receipt=update.$push.barReceipts.$each[0]
+ assert.equal(filter.coins.$gte,6)
+ assert.equal(update.$inc.coins,-6)
+ assert.equal(receipt.quantity,3)
+ assert.equal(receipt.price,6)
+})
+
+test('Bar Nuevo · una ronda se cobra entera una sola vez y cada recibo identifica la cantidad',integration,async t=>{
+ const db=await database(t),users=db.collection('users'),_id=new ObjectId(),id=_id.toHexString()
+ const old=randomUUID(),token=randomUUID(),{barOrder}=setupStore(db)
+ await users.insertOne({_id,coins:12,barReceipts:[{token:old.replaceAll('-',''),item:'whisky',price:2}]})
+ assert.deepEqual(await barOrder(id,'whisky',old,true),{coins:12,repeated:true})
+ assert.ok((await barOrder(id,'whisky',old,true,2)).error)
+ const attempts=await Promise.all(Array.from({length:4},()=>barOrder(id,'cubata',token,true,4)))
+ assert.equal(attempts.filter(r=>!r.repeated&&!r.error).length,1)
+ assert.equal(attempts.filter(r=>r.repeated).length,3)
+ assert.deepEqual(await setupStore(db).barOrder(id,'cubata',token,true,4),{coins:4,repeated:true})
+ assert.ok((await barOrder(id,'cubata',token,true,2)).error)
+ assert.ok((await barOrder(id,'cubata',randomUUID(),true,3)).error)
+ const account=await users.findOne({_id})
+ assert.equal(account.coins,4)
+ assert.equal(account.barReceipts.length,2)
+ assert.equal(account.barReceipts[1].quantity,4)
+ assert.equal(account.barReceipts[1].price,8)
+ const last=await Promise.all(['whisky','cubata'].map(item=>barOrder(id,item,randomUUID(),true,2)))
+ assert.equal(last.filter(r=>!r.error).length,1)
+ const final=await users.findOne({_id})
+ assert.equal(final.coins,0)
+ assert.equal(final.barReceipts.length,3)
 })
 
 test('Bar Nuevo · reintentar un pedido en paralelo o tras reiniciar no cobra ni sirve otra vez',integration,async t=>{

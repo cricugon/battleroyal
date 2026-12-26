@@ -53,17 +53,24 @@ export class BarTable{
    delete p.barItem
   }
  }
- order(p,item,request){
+ order(p,item,request,round=false){
   const m=this.match,store=m.counter?.store,board=p.boardSeat!=null
-  if(p.barPending||(board?p.boardDrink:p.barItem))return
+  if(p.barPending||round&&!board)return
+  if(!round&&(board?p.boardDrink:p.barItem))return
   if(!validBarOrder(item,request,board))return m.notice(p,'Pedido no válido.')
-  if(board&&drinkBalance(m.board,p.boardSeat,p.wallet)<boardDrinks[item].price){
+  // Guardar las personas, no los números de silla. Si alguien sale durante
+  // el cobro, su vaso le seguirá perteneciendo aunque otro ocupe su sitio.
+  const guests=round?m.board.seats.filter(Boolean):[p]
+  const version=round&&m.board.drinkVersion
+  if(round&&guests.some(q=>q.barPending))return m.notice(p,'Espera a que se sirva el pedido pendiente de la mesa.')
+  const total=board?boardDrinks[item].price*guests.length:0
+  if(board&&drinkBalance(m.board,p.boardSeat,p.wallet)<total){
    return m.notice(p,'No tienes suficientes monedas disponibles.')
   }
   if(!store?.barOrder||!m.publicCoins)return m.notice(p,'No se puede pedir en este momento.')
   const token=request.replaceAll('-','').toLowerCase()
   if(p.barReceipts?.has(token))return
-  p.barPending=true
+  for(const q of guests)q.barPending=true
   let started=false
   m.publicCoins.credit(p,'bar',async()=>{
    // Puede haber otro abono en cola. Solo empezar el cobro si sigue aquí.
@@ -71,13 +78,16 @@ export class BarTable{
    if(!started&&(!p.connected||(board?p.boardSeat:p.barSeat)==null||!insideBar(p)||!p.barAccess)){
     return {coins:p.wallet,day:p.dailyStreak,reward:{error:'Pedido cancelado.'}}
    }
+   if(!started&&round&&m.board.drinkVersion!==version){
+    return {coins:p.wallet,day:p.dailyStreak,reward:{error:'Ha cambiado la mesa. Ronda cancelada sin cobro.'}}
+   }
    const retry=started
    started=true
-   const result=await store.barOrder(p.id,item,token,board)
+   const result=await store.barOrder(p.id,item,token,board,guests.length)
    const error=result.error||result.repeated&&!retry&&'Ese pedido ya está servido.'
    return {coins:result.coins,day:p.dailyStreak,reward:{error}}
   },result=>{
-   delete p.barPending
+   for(const q of guests)delete q.barPending
    if(!result||result.error){
     if(p.connected&&m.players.get(p.id)===p)m.notice(p,result?.error||'No se pudo confirmar el pedido.')
     return
@@ -86,8 +96,14 @@ export class BarTable{
    const receipts=p.barReceipts??=new Set()
    receipts.add(token)
    if(receipts.size>64)receipts.delete(receipts.values().next().value)
-   if(board)p.boardDrink={item,sips:boardSips}
-   else p.barItem=item
+   if(!board){p.barItem=item;return}
+   m.board.drinkVersion++
+   for(const q of guests){
+    q.boardDrink={item,sips:boardSips}
+    if(round&&q.connected&&m.players.get(q.id)===q){
+     m.notice(q,q===p?'Has invitado a la mesa · '+total+' monedas':'¡'+p.name+' invita a una ronda! · '+boardDrinks[item].name)
+    }
+   }
   })
  }
 }

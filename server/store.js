@@ -3,7 +3,7 @@ import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {barMenu} from '../shared/barMenu.js'
-import {boardDrinks} from '../shared/boardTable.js'
+import {boardDrinks,boardSeats} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
 
@@ -133,12 +133,15 @@ export function setupStore(db){
  }
  // Las consumiciones solo descuentan saldo. El precio y la identidad del
  // artículo proceden de la carta del servidor, tanto en sala como en Individual.
- async function barOrder(userId,item,token,board=false){
-  if(!validBarOrder(item,token,board))return {coins:(await read(userId)).coins,error:'Pedido no válido.'}
+ async function barOrder(userId,item,token,board=false,quantity=1){
+  if(!validBarOrder(item,token,board)||!Number.isInteger(quantity)||quantity<1||quantity>(board?boardSeats.length:1)){
+   return {coins:(await read(userId)).coins,error:'Pedido no válido.'}
+  }
   const _id=ObjectId.createFromHexString(userId)
   token=token.replaceAll('-','').toLowerCase()
-  const price=(board?boardDrinks:barMenu)[item].price
-  const receipt={token,item,price,at:Date.now(),operation:randomUUID()}
+  // La ronda se cobra entera al jugador que invita en una sola escritura.
+  const price=(board?boardDrinks:barMenu)[item].price*quantity
+  const receipt={token,item,quantity,price,at:Date.now(),operation:randomUUID()}
   let failure
   try{
    const paid=await users.findOneAndUpdate({_id,coins:{$gte:price},'barReceipts.token':{$ne:token}},
@@ -153,7 +156,8 @@ export function setupStore(db){
   if(!account)throw new Error('Cuenta de jugador no disponible.')
   const {coins=0}=account,previous=account.barReceipts?.[0]
   if(previous){
-   if(previous.item!==item)return {coins,error:'Ese recibo pertenece a otro pedido.'}
+   // Antes de las rondas, cada recibo correspondía a una sola consumición.
+   if(previous.item!==item||(previous.quantity??1)!==quantity)return {coins,error:'Ese recibo pertenece a otro pedido.'}
    return previous.operation===receipt.operation?{coins}:{coins,repeated:true}
   }
   if(failure)throw failure

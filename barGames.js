@@ -64,19 +64,25 @@ function lobby(b,me,wallet,game,stake){
  </section>`
 }
 
-function drinks(b,seat,wallet,selected){
+function drinks(b,seat,wallet,selected,round){
  const available=drinkBalance(b,seat,wallet),item=boardDrinks[selected]
- const options=Object.entries(boardDrinks).map(([id,d])=>button(id,d.name+cash(d.price),
-  d.price>available,id===selected?'bgChosen':'')).join('')
+ const count=b.seats.filter(Boolean).length,quantity=round?count:1
+ const options=Object.entries(boardDrinks).map(([id,d])=>button(id,d.name+cash(d.price*quantity),
+  d.price*quantity>available,id===selected?'bgChosen':'')).join('')
+ const total=item?.price*quantity,action=round?'Invitar':'Pedir'
+ const modes=count<2?'':`<div class="bgRow bgDrinkMode">
+  ${button('single','Para mí',!!b.seats[seat]?.drink,round?'':'bgChosen')}
+  ${button('round','Pedir ronda · '+count,false,round?'bgChosen':'')}</div>`
  const playing=b.phase==='playing'&&b.queue.includes(seat)
  const turn=playing?(b.state.turn===seat?'Te toca jugar. ':'Turno de '+player(b,b.state.turn)+'. ')+'El tiempo sigue corriendo.':''
  return `<section class="bgPanel bgDrinks">
   <div class="bgRow"><h2>Bebidas</h2>${cash(wallet)}</div>
-  <p>${boardSips} tragos por vaso. Sin efectos en la partida.</p>
+  ${modes}
+  <p>${round?'Pagas tú las '+count+' copas, incluida la tuya. Se sustituyen todas las bebidas. ':''}${boardSips} tragos por vaso, sin efectos.</p>
   <div class="bgRow">${options}</div>
   <p>${available<wallet?'Tras reservar tu apuesta te quedan '+coins(available)+'. ':''}
-  ${Object.values(boardDrinks).every(d=>d.price>available)?'Saldo insuficiente. ':''}${turn}</p>
-  <div class="bgRow">${button('back','Volver')}${main('order',item?'Pedir por '+coins(item.price):'Pedir',!item||available<item.price)}</div>
+  ${Object.values(boardDrinks).every(d=>d.price*quantity>available)?'Saldo insuficiente. ':''}${turn}</p>
+  <div class="bgRow">${button('back','Volver')}${main('order',item?action+' por '+coins(total):action,!item||available<total)}</div>
  </section>`
 }
 
@@ -142,6 +148,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  const reaction=createBoardReaction(p,hud,menu,scene,knockSound)
  const body=menu.firstElementChild,time=menu.querySelector('time'),notice=menu.querySelector('output')
  let me,b,seat,nearSeat,showHands=false,lastWatch,lastPrompt,lastMenu,choice,selected,screen='',game='brisca',stake=0,errorTimer
+ let round=false
  const prefix=(action,key)=>(label(action)||(touch?'':key))?((label(action)||key)+' · '):''
  function draw(){
   if(!menu.open||!b)return
@@ -151,7 +158,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   const seconds=Math.max(0,Math.ceil((until-now())/1000))
   const timer=until&&!wait?seconds+' s':''
   if(time.textContent!==timer)time.textContent=timer
-  const next=[b.phase,b.round,b.game,b.stake,b.queue.join(),b.seats.map(a=>a?.id).join(),g?.serial,wait,me.wallet,choice,selected,screen,game,stake].join('/')
+  const next=[b.phase,b.round,b.game,b.stake,b.queue.join(),b.seats.map(a=>a?.id).join(),g?.serial,wait,me.wallet,choice,selected,screen,round,game,stake].join('/')
   if(lastMenu===next)return
   if(screen==='rules'&&body.querySelector('.bgRules'))return
   lastMenu=next
@@ -161,7 +168,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   if(b.admin!=null){game=b.game;stake=b.stake}
   if(!g||g.turn!==seat)choice=undefined
   menu.classList.toggle('bgLive',!!g&&!screen)
-  body.innerHTML=screen==='rules'?rules():screen==='drinks'?drinks(b,seat,me.wallet??0,selected):screen==='confirm'?
+  body.innerHTML=screen==='rules'?rules():screen==='drinks'?drinks(b,seat,me.wallet??0,selected,round):screen==='confirm'?
    '<section class="bgPanel"><h2>¿Dejar la partida?</h2><p>Si te levantas pierdes '+(b.stake?'tu apuesta de '+coins(b.stake):'la partida')+'.</p><div class="bgRow">'+main('back','Seguir jugando')+button('quit','Retirarme')+'</div></section>':
    g?table(b,seat,choice,wait):lobby(b,seat,me.wallet??0,game,stake)
   const find=id=>body.querySelector('[data-do="'+id+'"]:enabled')
@@ -171,7 +178,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   target?.focus({preventScroll:true})
   if(target?.classList.contains('bgPiece'))target.scrollIntoView({block:'nearest',inline:'nearest'})
  }
- function open(page=''){
+ function open(page='',invite=false){
   if(seat==null||!b)return
   if(!menu.open){
    const view=boardSeats[seat]
@@ -180,6 +187,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
    menu.showModal()
   }
   screen=page
+  round=invite
   selected=choice=lastMenu=undefined
   notice.textContent=''
   draw()
@@ -220,14 +228,19 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   if(!id||seat==null||!b)return
   if(id==='back')return back()
   if(screen==='drinks'){
-   if(Object.hasOwn(boardDrinks,id)){
+   if(id==='round'||id==='single'){
+    round=id==='round'
+    selected=undefined
+    draw()
+   }else if(Object.hasOwn(boardDrinks,id)){
     selected=id
     draw()
     body.querySelector('[data-do="order"]:enabled')?.focus({preventScroll:true})
    }
-   else if(id==='order'&&selected&&!me.barPending&&!b.seats[seat]?.drink){
+   else if(id==='order'&&selected&&!me.barPending&&(round||!b.seats[seat]?.drink)){
+    const order=round?{type:'boardRound',version:b.drinkVersion}:{type:'boardOrder'}
     finish()
-    send({type:'boardOrder',item:selected,request:barOrderToken()})
+    send({...order,item:selected,request:barOrderToken()})
    }
    return
   }
@@ -256,6 +269,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  }
  function sync(next){
   const was=seat
+  const changed=screen==='drinks'&&round&&b?.drinkVersion!==next.board?.drinkVersion
   if(b?.round&&!next.board?.round){
    if(screen!=='drinks')screen=''
    stake=0
@@ -264,7 +278,12 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   me=next
   seat=p.boardSeat=next.boardSeat
   b=p.board=next.board
-  if(!b||seat==null||screen==='drinks'&&(me.barPending||b.seats[seat]?.drink))finish()
+  if(!b||seat==null||screen==='drinks'&&(me.barPending||(round?b.seats.filter(Boolean).length<2:b.seats[seat]?.drink)))finish()
+  else if(changed){
+   selected=undefined
+   announce('Ha cambiado la mesa. Vuelve a elegir la bebida.')
+   draw()
+  }
   else if(was==null&&active())open()
   if(!b?.state||seat!=null)showHands=false
  }
@@ -280,13 +299,18 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   if(!glass)open('drinks')
   else if(glass.sips&&!sipping(glass,now()))send({type:'boardSip',sips:glass.sips})
  }
+ function invite(){
+  if(!prompt.hidden&&seat!=null&&!me.barPending&&!menu.open&&b.seats.filter(Boolean).length>=2)open('drinks',true)
+ }
  prompt.onclick=e=>{
   const id=e.target.closest('button:enabled')?.dataset.do
   if(id==='stand')stand()
   else if(id==='drink')drink()
+  else if(id==='invite')invite()
   else if(id)act()
  }
  function toggle(){
+  if(seat!=null){invite();return true}
   if(watch.hidden)return false
   showHands=!showHands
   return true
@@ -316,7 +340,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   if(prompt.hidden)return
   const sitting=seat!=null
   const glass=b.seats[seat]?.drink,busy=sipping(glass,p.boardNow)||glass?.sips===0
-  const next=[sitting,b.phase,b.seats.map(a=>a?.id).join(),b.game,b.queue.join(),b.state?.turn,label('pickup'),label('heal'),me.barPending,glass?.item,glass?.sips,busy].join('/')
+  const next=[sitting,b.phase,b.seats.map(a=>a?.id).join(),b.game,b.queue.join(),b.state?.turn,label('pickup'),label('heal'),label('holster'),me.barPending,glass?.item,glass?.sips,busy].join('/')
   if(lastPrompt===next&&sitting)return
   let best=Infinity
   nearSeat=null
@@ -329,8 +353,9 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   const heading=b.game?gameNames[b.game]+(b.state?' · En juego':' · '+b.queue.length+'/4 en cola'):'Brisca y dominó'
   const amount=glass?' · '+boardDrinks[glass.item].name+' · '+glass.sips+'/'+boardSips+' tragos':''
   const serve=me.barPending?'Sirviendo…':busy?'Bebiendo…':prefix('heal','Q')+(glass?'Beber':'Pedir')
+  const treat=sitting&&b.seats.filter(Boolean).length>1?button('invite',prefix('holster','T')+'Pedir ronda',me.barPending):''
   prompt.innerHTML='<span>'+heading+(sitting&&b.state?.turn===seat?' · Tu turno':'')+amount+'</span>'+
-   (sitting?button('open',prefix('pickup','E')+'Ver mesa')+button('drink',serve,me.barPending||busy)+button('stand',prefix('reload','R')+'Levantarse'):
+   (sitting?button('open',prefix('pickup','E')+'Ver mesa')+button('drink',serve,me.barPending||busy)+treat+button('stand',prefix('reload','R')+'Levantarse'):
     nearSeat==null?button('busy','Mesa llena',true):main('sit',prefix('pickup','E')+'Sentarse'))
  }
  function announce(text){

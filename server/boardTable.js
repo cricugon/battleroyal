@@ -14,6 +14,8 @@ export class BoardTable{
  constructor(match){
   this.match=match
   this.seats=boardSeats.map(()=>null)
+  // Una invitación solo vale para la mesa y las copas que se confirmaron.
+  this.drinkVersion=0
   this.idle=[]
   this.reset()
  }
@@ -37,6 +39,7 @@ export class BoardTable{
   if(this.phase!=='lobby')return m.notice(p,'Espera a que termine la partida.')
   if(this.seats[seat])return m.notice(p,'Esa silla ya está ocupada.')
   this.seats[seat]=p
+  this.drinkVersion++
   this.idle[seat]=m.now+idleMs
   p.boardSeat=seat
   placeAtTable(p,boardSeats[seat])
@@ -46,6 +49,7 @@ export class BoardTable{
   if(seat==null||this.seats[seat]!==p)return
   this.leave(seat)
   this.seats[seat]=null
+  this.drinkVersion++
   delete p.boardSeat
   if(p.boardDrink?.sips===0)delete p.boardDrink
   if(insideBar(p))placeAtTable(p,boardStandPoint(p))
@@ -62,9 +66,15 @@ export class BoardTable{
   if(v.type==='boardLeave')return this.leave(seat)
   if(!p.barAccess||!insideBar(p))return
   if(v.type==='boardOrder')return this.match.barTable.order(p,v.item,v.request)
+  if(v.type==='boardRound'){
+   if(v.version!==this.drinkVersion||this.seats.filter(Boolean).length<2){
+    return this.match.notice(p,'Ha cambiado la mesa. Revisa la ronda antes de invitar.')
+   }
+   return this.match.barTable.order(p,v.item,v.request,true)
+  }
   if(v.type==='boardSip'){
    const drink=p.boardDrink,now=this.match.now
-   if(!drink?.sips||drink.sips!==v.sips||sipping(drink,now))return
+   if(p.barPending||!drink?.sips||drink.sips!==v.sips||sipping(drink,now))return
    p.boardDrink={item:drink.item,sips:drink.sips-1,sipAt:now}
    return
   }
@@ -226,7 +236,7 @@ export class BoardTable{
    }
   }
   const knocks=this.knocks.snapshot(this.match.now)
-  return {phase,round,game,stake,due,readyAt,until,admin,seats,queue:[...this.queue],pot,state,
+  return {phase,round,game,stake,due,readyAt,until,admin,seats,drinkVersion:this.drinkVersion,queue:[...this.queue],pot,state,
    ...(knocks&&{knocks}),...(state&&this.seats.some((s,i)=>!s&&this.names[i])&&{names:this.names})}
  }
 }

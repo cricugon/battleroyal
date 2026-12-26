@@ -445,11 +445,14 @@ En **Todos contra todos**, entra en el Bar Nuevo y pasa a la derecha de la mesa 
 | Sentarte o volver a la partida desde la silla | **E** | Recoger o Subir al coche | **Sentarse** o **Ver mesa** |
 | Elegir jugada y confirmar | Flechas y **Enter** | Cruceta y **× / A** | Toca una carta, una ficha o la acción disponible |
 | Pedir una copa o dar un trago desde la silla | **Q** | Curarse | **Pedir** o **Beber** |
+| Invitar a todos los que estén sentados | **T** | Guardar o sacar arma | **Pedir ronda** |
 | Dar un golpe durante la partida | **G** | Cruceta y **× / A** sobre Golpe | **Golpe** |
 | Dejar la silla | **R** | Recargar | **Levantarse** |
 | Ver u ocultar las manos como espectador | **T** | Guardar o sacar arma | **Ver manos** u **Ocultar manos** |
 
 Pulsa **Mirar** o vuelve atrás. Junto a **Ver mesa** encontrarás **Pedir**. El **cubata** y el **whisky con hielo** cuestan **2 monedas** cada uno. Confirma la compra y pulsa **Beber** para dar uno de los **cuatro tragos**. Se ve el vaso de cada jugador y cuánto le queda. Las copas no cambian la vida ni el blindaje. El dinero que ya has comprometido en una apuesta queda reservado.
+
+Si hay al menos dos personas sentadas, puedes elegir **Pedir ronda** desde la silla o en la carta de bebidas. Elige cubata o whisky con hielo y revisa el total antes de pulsar **Invitar**. Pagas tú dos monedas por persona, incluida tu copa. Con cuatro personas son ocho monedas. Todos recibís la bebida elegida con cuatro tragos, aunque os quedara algo de la anterior. Si cambia la mesa antes del cobro, revisa la ronda de nuevo.
 
 Durante la partida puedes dar un **Golpe** en el tapete, incluso mientras juega otra persona. Se oye el puñetazo y el Tabernero os llama la atención desde la barra. Si insistís, se enfada más. Si paráis un rato, se calma. El golpe no gasta el turno.
 

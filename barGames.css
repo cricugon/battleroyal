@@ -5,6 +5,7 @@
 #boardPrompt{
  bottom:max(5vh,16px);left:50%;transform:translateX(-50%);flex-wrap:wrap;width:min(94vw,475px)
 }
+body:has(#boardPrompt:not([hidden]) [data-do=stand]) :is(#pad,#stance,#gun){display:none!important}
 #boardPrompt span{width:100%;text-align:center;text-shadow:0 2px 3px #000;background:#102e28eb;padding:6px 12px;border-radius:8px}
 #boardWatch{right:12px;top:24%;flex-direction:column;align-items:flex-end!important}
 #boardWatch section{background:#102e28ef;border:1px solid #ffd58670;padding:8px;border-radius:10px;max-width:min(91vw,485px);font-size:14px}
@@ -27,7 +28,10 @@
 .bgPanel{width:min(650px,95vw);max-height:94dvh;overflow-y:auto;touch-action:pan-y}
 .bgPanel p{margin:1em 0;line-height:1.35;color:#f5e7cc}
 .bgDrinks{width:min(440px,94vw)}
-.bgDrinks .bgRow:has(.bgCash) button{flex:auto}
+.bgDrinks .bgRow:has(.bgCash) button,.bgDrinkMode button{flex:auto}
+.bgDrinkMode{margin-top:12px}
+#boardPrompt:has([data-do=invite]) button{padding-inline:9px}
+#boardPrompt [data-do=invite]{color:var(--brass)}
 #barGames :is(h2,h3){margin:0;font:clamp(24px,4.2vh,36px)/1.08 Cond,sans-serif;color:var(--brass)}
 #barGames h3{font-size:24px}
 #barGames small{font:17px Cond;color:#eadabe}
@@ -98,6 +102,10 @@
 .bgResult{text-align:center;width:min(440px,93vw)}
 .bgResult button{margin:auto}
 @media (max-height:540px),(max-width:720px){
+ #boardPrompt:has([data-do=stand]){bottom:48px;gap:4px}
+ #hud:has(#boardPrompt:not([hidden]) [data-do=stand]) #storeHint{display:none}
+ .bgDrinkMode{margin-top:6px}
+ #boardPrompt:has([data-do=invite]) button{padding-inline:6px;font-size:16px}
  .bgScold:not([hidden]){--frame:54px;top:65px;width:min(78vw,248px);font-size:14px}
  .bgScold div{padding:4px 7px}
  .bgScold b{font-size:16px;margin-bottom:1px}
@@ -117,6 +125,8 @@
  #barGames time{font-size:15px;padding:4px 8px}
 }
 @media (max-width:590px){
+ #boardPrompt:has([data-do=stand]){bottom:74px}
+ #hud:has(#boardPrompt:not([hidden]) [data-do=stand]) #barVoiceDock{top:105px}
  .bgScold:not([hidden]){top:104px}
  #hud .bgScold{top:auto;bottom:26%}
  .bgTop .bgRow{flex-wrap:wrap}
