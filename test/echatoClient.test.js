@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
+import {barPoint} from '../shared/barNuevo.js'
+import {seats} from '../shared/barMenu.js'
+import {boardSeats} from '../shared/boardTable.js'
 
 // Modelos, arma y animaciones reales. Simulamos los lienzos de Three.js.
 const {outputFiles}=buildSync({
@@ -18,7 +21,7 @@ const bundle={exports:{}}
 const labels=[]
 const context={
  createRadialGradient:()=>({addColorStop(){}}),fillRect(){},scale(){},strokeRect(){},beginPath(){},
- moveTo(){},lineTo(){},closePath(){},fill(){},arc(){},roundRect(){},
+ moveTo(){},lineTo(){},closePath(){},fill(){},arc(){},roundRect(){},stroke(){},
  measureText:name=>({width:name.length*20}),fillText:name=>labels.push(name)
 }
 init(bundle,globalThis,{location:{search:'?graficos=alta'}},async()=>({width:1,height:1}),class {},{createElement:()=>({getContext:()=>context})})
@@ -104,4 +107,39 @@ test('El avatar empuña el cuchillo y alterna puñetazos sin generar trazadoras'
   assert.equal(active.scale.x,1)
  }
  actors.clear()
+})
+
+test('Bar Nuevo muestra nombres y micrófonos de pie o en ambas mesas solo entre clientes de la sala',async()=>{
+ await actorsReady()
+ const scene=new Scene(),actors=createEntities(scene),stage=scene.children[0]
+ const me={id:'me',...barPoint(.12,-6.8),barSpeakers:new Set()}
+ const guest={id:'guest',name:'Ana',pitch:0,jump:0,shield:0,armor:0,weapon:null}
+ const draw=(point,extra={})=>{
+  actors.sync([me,{...guest,...point,...extra}],[],me.id)
+  actors.update(.2,me)
+  return stage.children.find(c=>c.isGroup).children.find(c=>c.isSprite)
+ }
+ const standing=barPoint(.12,-1),outside=barPoint(0,.35)
+ const tag=draw(standing),base=tag.material.map,height=tag.position.y
+ assert.ok(tag.visible&&tag.material.depthTest&&height>1.8)
+ me.barSpeakers.add(guest.id)
+ draw(seats[0],{barSeat:0})
+ const speaking=tag.material.map
+ assert.ok(tag.visible&&tag.position.y<height)
+ assert.notEqual(speaking,base)
+ draw(boardSeats[1],{boardSeat:1})
+ assert.ok(tag.visible&&tag.position.y<height)
+ assert.equal(tag.material.map,speaking)
+ me.barSpeakers.clear()
+ assert.equal(draw(standing).material.map,base)
+ me.hiddenNames=[guest.id]
+ assert.equal(draw(standing).visible,false)
+ me.hiddenNames=[]
+ assert.equal(draw(outside).visible,false)
+ Object.assign(me,outside)
+ assert.equal(draw(standing).visible,false)
+ let disposed=0
+ for(const map of [base,speaking])map.addEventListener('dispose',()=>disposed++)
+ actors.clear()
+ assert.equal(disposed,2)
 })

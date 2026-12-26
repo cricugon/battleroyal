@@ -1,0 +1,72 @@
+#barVoiceDock:not([hidden]){
+ display:flex;align-items:center;padding:3px;gap:3px;border-radius:12px;
+ background:#101e29ec;border:1px solid #ffffff36;box-shadow:0 3px 12px #080f1854;
+ color:#fffdf6;text-shadow:none;pointer-events:auto
+}
+#hud #barVoiceDock{position:absolute;z-index:6;left:50%;top:clamp(62px,10vh,96px);transform:translateX(-50%)}
+#barVoiceDock button{
+ display:flex;align-items:center;justify-content:center;gap:7px;min-width:40px;width:auto;height:37px;
+ padding:0 10px;background:transparent;color:inherit;font:17px/1 Cond,sans-serif;
+ border:0;border-radius:8px;white-space:nowrap;box-shadow:none
+}
+#barVoiceDock kbd{font:14px Cond,sans-serif;color:var(--accent);border:1px solid #ffcb4977;padding:0 5px;border-radius:4px}
+#barVoiceDock .speaking kbd{color:#14382b;border-color:#14382b88}
+#barVoiceDock.finger kbd,#barVoiceDock.padVoice #voiceToggle kbd{display:none}
+#barVoiceDock svg,#voicePanel svg{flex-shrink:0;width:20px;height:20px}
+.voiceSlash{stroke:#ff977e;stroke-width:2.5}
+#voiceSelf[aria-pressed=true] .voiceSlash,#voiceToggle[aria-pressed=true] .voiceSlash,.listening .voiceSlash{display:none}
+#barVoiceDock #voiceToggle[aria-pressed=true],#voicePanel #voiceSelf[aria-pressed=true]{
+ color:#89f4bd;background:#134439
+}
+#barVoiceDock #voiceToggle.speaking,#voicePanel #voiceSelf.speaking{color:#102f28;background:#73efae}
+#barVoiceDock button:is(:hover,:focus-visible),#voicePanel button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--accent)}
+#barCarta #barVoiceDock button,#barGames.bgLive #barVoiceDock button{height:36px;padding:0 6px}
+#barCarta #barVoiceDock #voiceList{background:transparent}
+#barCarta #barVoiceDock :is(span,kbd),#barGames.bgLive #barVoiceDock :is(span,kbd){display:none}
+#barGames #barVoiceDock{position:absolute;top:4px;left:50%;transform:translateX(-50%)}
+#barGames.bgLive #barVoiceDock{left:max(8px,env(safe-area-inset-left));top:38%;transform:none}
+#barGames:has(#barVoiceDock):not(.bgLive) .bgContent{padding-top:50px}
+#barGames:has(#barVoiceDock) .bgPanel{max-height:calc(94dvh - 50px)}
+#voicePanel{
+ width:min(440px,94vw);max-height:92dvh;background:linear-gradient(145deg,#243944,#0f1b24);
+ color:var(--off);padding:22px;border:1px solid #dfeffd4a;border-radius:18px;
+ box-shadow:0 12px 56px #0008;font:16px/1.3 Barlow,sans-serif;
+ touch-action:pan-y;overscroll-behavior:contain
+}
+#voicePanel::backdrop{background:#030e177a}
+#voicePanel header,#voiceGuests>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#voicePanel header small,#voicePanel h3{font:16px Cond,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+#voicePanel h2{font:32px/1.15 Cond,sans-serif}
+#voicePanel .close{font:26px/1 Barlow,sans-serif;width:40px;height:40px}
+#voicePanel #voiceSelf{
+ width:100%;margin-top:16px;justify-content:center;gap:9px;font:20px Cond,sans-serif;
+ background:#ffffff16;border:1px solid #ffffff30;border-radius:9px;padding:11px 6px
+}
+#voicePanel label{gap:9px;font:17px Cond,sans-serif;margin:16px 0;white-space:nowrap}
+#voicePanel input{min-width:48px;flex:1;accent-color:var(--accent);height:30px;touch-action:none}
+#voicePanel output{text-align:right;min-width:45px}
+#voicePanel p,#voiceGuests:empty::after{display:block;color:#bbcbd4;font-size:14px;margin-top:12px}
+#voicePanel #voiceNotice{color:#ffcb84}
+#voicePanel #voiceNotice:empty{display:none}
+#voiceGuests:empty::after{content:"De momento estás a solas en el bar."}
+#voiceGuests>div{border-bottom:1px solid #fff2;padding:10px 0}
+#voiceGuests>div>div{flex:1;min-width:0}
+#voiceGuests b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:normal}
+#voiceGuests small{display:block;color:#bbcbd4}
+#voiceGuests .speaking :is(small,svg){color:#73efae}
+#voiceGuests button{padding:10px 14px;border:1px solid #ffffff3d;border-radius:8px;font:17px Cond,sans-serif}
+@media(max-height:520px),(max-width:640px){
+ #hud #barVoiceDock{top:clamp(36px,10vh,54px)}
+ #barVoiceDock button{height:35px;padding:0 7px;gap:4px;font-size:15px}
+ #barVoiceDock.finger button{height:38px}
+ #voicePanel{padding:12px 16px}
+ #voicePanel h2{font-size:25px}
+ #voicePanel label,#voicePanel #voiceSelf,#voicePanel p{margin:8px 0 0}
+ #voicePanel label{margin-bottom:8px}
+ #voicePanel p{font-size:13px}
+}
+@media(max-width:540px){
+ #barVoiceDock.finger span{display:none}
+ #barCarta #barVoiceDock button{min-width:32px}
+ #barCarta:has(#barVoiceDock) h2{font-size:20px}
+}

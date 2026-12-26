@@ -17,6 +17,7 @@ import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
 import {boardSeats} from '../shared/boardTable.js'
 import {seats} from '../shared/barMenu.js'
+import {insideBar,barCeiling,barFloor} from '../shared/barNuevo.js'
 import {chestTilt} from './lowPose.js'
 import {ITEMS,reinforced} from '../shared/catalog.js'
 import {hash} from './appearance.js'
@@ -90,14 +91,22 @@ function pickup(item){
   b(0,.22,0,.152,.025,.034,ash)
  })
 }
-function plate(name,team){
+function plateTexture(name,team,speaking=false){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  const font='bold 34px Barlow, Arial, sans-serif'
  g.font=font
  const w=canvas.width=min(396,Math.ceil(g.measureText(name).width)+84)
  canvas.height=64
  g.fillStyle='#101920e8';g.beginPath();g.roundRect(2,2,w-4,60,13);g.fill()
- if(team){
+ if(speaking){
+  // El micro sustituye a la flecha sin cambiar el tamaño del rótulo.
+  g.strokeStyle=g.fillStyle='#71f4bd'
+  g.lineWidth=3;g.stroke()
+  g.beginPath();g.roundRect(24,12,14,24,7);g.fill()
+  g.lineWidth=4;g.lineCap='round'
+  g.beginPath();g.moveTo(17,29);g.arc(31,29,14,PI,0,true);g.lineTo(45,29)
+  g.moveTo(31,43);g.lineTo(31,51);g.moveTo(24,51);g.lineTo(38,51);g.stroke()
+ }else if(team){
   // The initial remains legible even when the colour is hard to distinguish.
   g.fillStyle=teamColors[team];g.beginPath();g.roundRect(8,10,40,44,8);g.fill()
   g.fillStyle='#0b1722';g.font='34px Cond, sans-serif';g.textAlign='center'
@@ -107,8 +116,13 @@ function plate(name,team){
  }
  g.fillStyle='white';g.font=font;g.textBaseline='middle';g.fillText(name,56,33,w-76)
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ return map
+}
+function plate(name,team){
+ const map=plateTexture(name,team)
  const label=new T.Sprite(new T.SpriteMaterial({map,depthTest:true,depthWrite:false,toneMapped:false,transparent:true}))
- label.userData.ratio=w/64
+ label.userData.ratio=map.image.width/64
+ label.userData.normal=map
  return label
 }
 
@@ -424,7 +438,7 @@ function seatedCustomer(a,time,p,dt){
    .multiply(fore.quaternion).invert().multiply(onTable)
  }
 }
-function animate(a,dt,p,time,replaying,focus,serverTime){
+function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  const t=a.target
  if(a.strike){
   const strike=a.strike
@@ -503,17 +517,26 @@ function animate(a,dt,p,time,replaying,focus,serverTime){
   a.shadow.position.z=behind*cos(a.yaw)
  }
  if(replaying&&!focus){a.tag.visible=false;return}
- if(time-a.lastCheck>.136&&(focus||distance<39)){
+ // El mapa de obstáculos considera maciza toda la parcela del Bar Nuevo.
+ // Entre dos clientes del mismo salón basta la profundidad real del modelo.
+ const guest=!replaying&&!t.team&&!t.bot&&insideBar(t)
+ if(inBar!==guest){a.tag.visible=false;return}
+ if(!guest&&time-a.lastCheck>.136&&(focus||distance<39)){
   a.lastCheck=time;a.occluded=false
   for(let i=.55;i<distance-.28;i+=.57){
    if(blocked(blend(p.x,x,i/distance),blend(p.z,z,i/distance),.008,true)){a.occluded=true;break}
   }
  }
- a.tag.visible=(focus||distance<38)&&!a.occluded&&!p.hiddenNames?.includes(t.id)
+ a.tag.visible=(focus||distance<38)&&(guest||!a.occluded)&&!p.hiddenNames?.includes(t.id)
  if(a.tag.visible){
-  const size=(focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
+  const data=a.tag.userData
+  const speaking=guest&&p.barSpeakers?.has(t.id)
+  // Solo generar la segunda textura la primera vez que hable este jugador.
+  a.tag.material.map=speaking?(data.speaking??=plateTexture(t.name,null,true)):data.normal
+  const size=(guest ? min(.64,.035+distance*.064) : focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
   a.tag.scale.set(size*a.tag.userData.ratio,size,1)
   a.tag.position.y=height+.07+size*.58
+  if(guest)a.tag.position.y=min(a.tag.position.y,barFloor+barCeiling(t)-a.y-size*.5-.02)
   a.tag.material.opacity=focus?1:min(1,(38-distance)*.125)
  }
 }
@@ -618,7 +641,8 @@ export function createEntities(scene,soft=false,duel=false){
   // The mesh shares its geometry and atlas with other residents.
   a.body.userData.dispose()
   a.smoking?.dispose()
-  a.tag.material.map.dispose()
+  a.tag.userData.normal.dispose()
+  a.tag.userData.speaking?.dispose()
   a.tag.material.dispose()
   actors.delete(id)
  }
@@ -761,7 +785,8 @@ export function createEntities(scene,soft=false,duel=false){
   const border=extended?south:zone
   border.material.uniforms.time.value=time
   const replaying=replayVictim!==null
-  for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim,serverTime)
+  const inBar=!replaying&&!duel&&insideBar(p)
+  for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim,serverTime,inBar)
   const far=soft?42:66
   if(!replaying)coins?.update(time,p,far)
   if(!replaying)for(const d of drops.values()){

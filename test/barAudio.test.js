@@ -31,7 +31,7 @@ function setup(t,radio='pop.mp3',delay=false){
   createGain:()=>({gain:{setTargetAtTime(v){this.value=v}},connect(bus){this.bus=bus}}),
   createMediaElementSource:el=>({connect(out){el.output=out}})
  }
- const buses={radio:{},ambience:{},guitar:{gain:{setTargetAtTime:v=>fades.push(v)}}}
+ const buses={barMusic:{},ambience:{},guitar:{gain:{setTargetAtTime:v=>fades.push(v)}}}
  const create=()=>createBarAudio(ctx,buses,{radio,ambience:'bar.mp3'},()=>serverTime)
  const mix=create()
  return {players,fades,buses,muted,create,update:(inside,immediate)=>mix(inside,c=>muted.has(c),immediate),
@@ -51,7 +51,7 @@ test('El bar solo carga los canales audibles al entrar, con voz de fondo y sin g
  muted.clear()
  for(let i=0;i<60;i++)update(true)
  const pop=players[1]
- assert.equal(pop.output.bus,buses.radio)
+ assert.equal(pop.output.bus,buses.barMusic)
  assert.equal(pop.src,'pop.mp3')
  assert.ok(room.output.gain.value<pop.output.gain.value)
  assert.ok(players.every(el=>el.loop&&el.starts===1&&el.preload==='none'))

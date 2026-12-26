@@ -8,6 +8,7 @@ import {assignDuelAwards} from './rewards.js'
 import {FRAME_VERSION,describeRoom,encodeFrame} from '../shared/stateFrames.js'
 import {nearbyCrowd} from './nearbyCrowd.js'
 import {nearBar} from './barTable.js'
+import {BarVoice} from './barVoice.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -26,6 +27,7 @@ class Room{
    tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
   })
   if(duel)this.id=randomUUID()
+  else this.voice=new BarVoice(this.sockets)
  }
  emit(event,value){
   for(const s of this.sockets.values()){
@@ -127,6 +129,7 @@ class Room{
   if(!m.players.size&&m.board.phase==='lobby'&&!m.echato?.dead&&!m.wine.resumeDue(now)&&this.version===m.version&&!m.carUpdateDue(now)&&
    !m.publicCoins?.hidden.expired(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
   m.step(dt,now)
+  this.voice?.sync(now)
   if(!this.sockets.size)return
   m.history.checkpoint(now)
   const changed=m.rosterVersion!==this.rosterVersion
@@ -266,6 +269,7 @@ export function createRooms(record,save,award,publicRewards){
   clients.set(id,socket)
   if(!duel)seats.delete(id)
   if(previous){
+   oldRoom?.voice?.leave(previous)
    if(oldRoom!==target){
     if(oldRoom){
      oldRoom.sockets.delete(id)
@@ -288,9 +292,13 @@ export function createRooms(record,save,award,publicRewards){
    return quota>=0&&socket.connected&&clients.get(id)===socket
   }
   socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
+  if(target===publicRoom)socket.on('barSignal',payload=>{
+   if(allow(.125))publicRoom.voice.relay(socket,payload,Date.now())
+  })
   socket.on('background',hidden=>{
    if(typeof hidden==='boolean'&&allow(1)){
     socket.data.background=hidden
+    if(hidden)socket.data.room?.voice?.leave(socket)
     if(hidden)socket.data.room?.match.counter?.close(socket.data.player,'El mostrador se ha cerrado.')
    }
   })
@@ -308,6 +316,7 @@ export function createRooms(record,save,award,publicRewards){
    if(queue.delete(id)){updateQueue();return}
    const {room,player}=socket.data
    if(!room)return
+   room.voice?.leave(socket)
    room.sockets.delete(id)
    room.match.disconnect(player)
   })

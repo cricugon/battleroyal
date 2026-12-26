@@ -75,6 +75,12 @@ En ambos modos consigue que el jugador admita que conducía la mini. Dice que vi
 
 Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine.js), [el permiso de entrada](../../shared/wineRun.js), [las tiras y las correderas](../../barEntrance.js), [la zona segura](../../shared/barNuevo.js), [el salón](../../barNuevoInterior.js), [las mesas y las paredes](../../barNuevoDecor.js), [la barra](../../barNuevoCounter.js) y [los gestos del Tabernero y la clientela](../../barNuevoPeople.js).
 
+### Conversaciones entre jugadores
+
+En Todos contra todos, quienes comparten la sala ven sus nombres encima de la cabeza, también en las sillas. El micrófono verde identifica a quien habla. La voz se atenúa con la distancia y baja la música de fondo al oír a otra persona. El murmullo de la clientela sigue en Ambiente. En las cinemáticas se corta el chat y al terminar hay que volver a encender el micrófono. Mantener los [controles de voz](../../README.md#hablar-en-el-bar) accesibles tanto en la carta como en la mesa de juegos.
+
+El [servidor](../../server/barVoice.js) decide quién comparte el canal dentro del bar. Los [controles](../../online/barVoice.js), la [conexión de voz](../../online/barPeers.js) y la [mezcla](../../online/barVoiceMix.js) funcionan en el dispositivo del jugador.
+
 ### La mesa de las tres sillas
 
 La primera mesa de la derecha tiene un servilletero del Bar Nuevo, salero y pimentero. Se puede ocupar cualquiera de los dos laterales o la cabecera junto a la entrada. En Todos contra todos se puede compartir con otros dos jugadores. Cada uno ve lo que han pedido los demás y solo puede tomar lo suyo. Si se levanta con algo servido, lo recupera al volver a sentarse durante la partida.

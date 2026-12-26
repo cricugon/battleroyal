@@ -47,6 +47,19 @@ Cada push a `main` inicia un despliegue automático en Render. Antes de subir ca
 
 Si configuras el servicio manualmente, elige **Web Service**, lenguaje **Node**, rama `main`, compilación `npm ci --include=dev && npm run build`, inicio `npm start` y health check `/health`. Copia las variables de `render.yaml` a **Environment** y activa los despliegues automáticos al hacer commit.
 
+## Voz en el Bar Nuevo
+
+Abre el juego por HTTPS para que el navegador pueda [pedir permiso para usar el micrófono](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). En Todos contra todos, Render valida quién está dentro e intercambia los mensajes de conexión. El audio viaja por WebRTC entre dispositivos. Cada interlocutor adicional consume tráfico en el dispositivo que habla. Si la red impide la conexión directa, un [servidor TURN](https://webrtc.org/getting-started/turn-server) puede retransmitir el audio y consumir ancho de banda de ese proveedor.
+
+Por defecto se usa `stun:stun.l.google.com:19302` para descubrir las direcciones de conexión. TURN está desactivado. En **Environment** puedes definir estas variables y volver a desplegar.
+
+- `BAR_STUN_URLS` admite direcciones STUN separadas por comas. Un valor vacío desactiva STUN.
+- `BAR_TURN_URLS` admite varias direcciones separadas por comas, por ejemplo `turn:relay.example.org:3478,turns:relay.example.org:443?transport=tcp`. Sustituye el dominio y los puertos por los de tu proveedor.
+- Con coturn, guarda el secreto compartido de TURN REST en `BAR_TURN_SECRET`. El juego entrega a cada participante credenciales de una hora y las renueva a los 55 minutos. El secreto permanece en el servidor.
+- Si el proveedor solo ofrece credenciales fijas, usa `BAR_TURN_USERNAME` y `BAR_TURN_CREDENTIAL` en lugar del secreto. Los navegadores de los participantes recibirán ambos valores. Usa una cuenta dedicada con cuotas y guarda las claves fuera del repositorio.
+
+Para probarlo, entra al bar con dos cuentas que lo tengan desbloqueado, una por wifi y la otra por datos móviles. Mantén ambas partidas en primer plano, activa el micrófono en una y acepta el permiso. Comprueba con auriculares que se oye en la otra, intercambia los papeles y sal a la calle para confirmar que se corta la voz.
+
 ## Diagnóstico
 
 - **Comprueba MongoDB y MONGODB_URI**: revisa la URI, el usuario de base de datos, la contraseña y los rangos IP autorizados en Atlas.

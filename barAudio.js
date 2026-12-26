@@ -97,7 +97,8 @@ export function createBarAudio(ctx,buses,tracks,now=Date.now){
   }
   for(const key of ['radio','ambience']){
    const on=inside&&!muted(key)
-   if(on)playing[key]??=loop(ctx,buses[key],tracks[key],levels[key],key==='radio'?now:null)
+   const output=key==='radio'?buses.barMusic:buses.ambience
+   if(on)playing[key]??=loop(ctx,output,tracks[key],levels[key],key==='radio'?now:null)
    playing[key]?.(on,immediate)
   }
  }

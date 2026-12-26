@@ -11,6 +11,7 @@ import {touchDevice} from './touchDevice.js'
 import {carHud} from './carHud.js'
 import {handsBusy} from './shared/cordero.js'
 import {nearCar} from './shared/driving.js'
+import {createBarVoice} from './online/barVoice.js'
 import {onlineCars,stationClock} from './online/cars.js'
 import {hash} from './online/appearance.js'
 import {makeAvatar} from './online/avatarModel.js'
@@ -62,7 +63,7 @@ export async function game(socket,duel,accountId){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
- let vehicles,driving,audible,job,store,dining,games
+ let vehicles,driving,audible,job,store,dining,games,voice
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -142,6 +143,7 @@ export async function game(socket,duel,accountId){
   if(scores){scores.close();scores=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
+  voice?.setMode(id)
   const playing=id==='play'
   clearInterval(inputTimer)
   if(playing)inputTimer=setInterval(()=>{
@@ -157,7 +159,7 @@ export async function game(socket,duel,accountId){
   if(id==='pausemenu')by('pausetitle').textContent=pauseTitle
   if(!playing){
    clear();tip()
-   if(id!=='boardgame'&&!(id==='store'&&me?.barSeat!=null))quiet()
+   if(id!=='boardgame'&&id!=='voice'&&!(id==='store'&&me?.barSeat!=null))quiet()
    if(document.pointerLockElement)document.exitPointerLock()
   }
   if(id==='mapmenu')ui.showMap()
@@ -251,6 +253,7 @@ export async function game(socket,duel,accountId){
  function back(){
   if(leaving)return
   leaving=true
+  voice?.leave(false)
   if(!socket.connected)return location.reload()
   socket.once('disconnect',()=>location.reload())
   socket.emit('leave')
@@ -271,6 +274,9 @@ export async function game(socket,duel,accountId){
  if(touch)by('call').textContent='Toca para jugar'
  document.addEventListener('contextmenu',e=>e.preventDefault())
  function leaveView(){
+  if(voice?.pending&&!document.hidden)return
+  if(document.hidden)voice?.leave(false)
+  if(mode==='voice')return show('pausemenu')
   if(mode==='boardgame'){games.finish(false);show('pausemenu');return}
   if(mode==='store'){dining?.finish(false);store.finish(null,false);show('pausemenu');return}
   if(mode==='play')show('pausemenu')
@@ -286,6 +292,7 @@ export async function game(socket,duel,accountId){
  })
  socket.on('connect',()=>{if(document.hidden)socket.emit('background',true)})
  document.addEventListener('keydown',e=>{
+  if(connected&&voice?.key(e))return
   if(!connected||mode==='store'||mode==='boardgame'||e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
   if(mode==='scores'){
@@ -377,6 +384,7 @@ export async function game(socket,duel,accountId){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
+   if(action==='prev'&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
    if((action==='car'||action==='pickup')&&(job?.act()||games?.act()||dining?.act()||store.act()))return
    if(me.boardSeat!=null){if(action==='reload')games.stand();return}
@@ -413,7 +421,10 @@ export async function game(socket,duel,accountId){
  })
  const pointer=bindLookControls(canvas,{
   touch,playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
-  look,message,resume:play,pause:()=>{if(!choosing())show('pausemenu')},
+  look,message,resume:play,pause:()=>{
+   if(voice?.pending){awaitingClick=true;return}
+   if(!choosing())show('pausemenu')
+  },
   enter(e){
    if(replay.active){
     if(pointer.locked&&e.button===0)stopReplay()
@@ -617,6 +628,7 @@ export async function game(socket,duel,accountId){
  }
  function lost(reason,fatal=false){
   if(leaving||finished)return
+  voice?.leave(false)
   store?.finish(null,false)
   dining?.finish(false)
   games?.finish(false)
@@ -966,6 +978,7 @@ export async function game(socket,duel,accountId){
    enter:()=>show('boardgame'),resume:dismiss})
   if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,
    enter:()=>show('store'),resume:dismiss})
+  if(!duel)voice=createBarVoice(socket,p,{players:()=>players,enter:()=>show('voice'),resume:dismiss,label:controls.label,touch})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{
    dispatch({type,...details})
    if(['housingPay','housingReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)

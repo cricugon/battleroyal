@@ -22,9 +22,10 @@ function initial(){
  // selection for this page even when persistent storage is blocked.
  return normalizeSound(globalThis.robledoSound??saved)
 }
-let settings=initial(),applyMix
+let settings=initial(),applyMix,voiceOutput
 export const soundSettings=()=>({...settings})
 export const isMuted=channel=>settings.muted||!settings.master||settings[channel]===0
+export const barVoiceOutput=()=>voiceOutput
 
 export function saveSound(value){
  settings=normalizeSound(value)
@@ -61,6 +62,12 @@ export function createMix(ctx){
  }
  const master=bus('master',ctx.destination)
  const buses=Object.fromEntries(channels.map(key=>[key,bus(key,master)]))
+ // La voz de otros jugadores depende del volumen general. Su conversación
+ // solo atenúa la sesión del bar, sin tocar las radios de los vehículos.
+ buses.master=master
+ buses.barMusic=ctx.createGain()
+ buses.barMusic.connect(buses.radio)
+ voiceOutput={ctx,master:buses.master,music:buses.barMusic}
  // Duck only the backing guitar when a passing car's radio takes over.
  buses.guitar=ctx.createGain()
  buses.guitar.connect(buses.music)
