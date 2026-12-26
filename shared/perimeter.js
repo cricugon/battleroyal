@@ -1,5 +1,6 @@
 import {approachN322,roadX} from './bonanza.js'
 import {offsetLane} from './cementerio.js'
+import {southBounds} from './povedilla.js'
 
 // El duelo conserva el polígono convexo original del pueblo.
 export const DUEL_BOUNDS = [
@@ -47,10 +48,13 @@ export const BOUNDS=[
  [-51,-2486],[-60,-2436],[-65,-2415],[-63,-2320],[roadX(-2250)-14,-2250],
  ...side(-14).reverse()
 ]
-export function boundsFor(duel){return duel?DUEL_BOUNDS:BOUNDS}
-export const rings=bounds=>bounds===BOUNDS?[BOUNDS,fields]:[bounds]
+// No modificar BOUNDS al iniciar el encargo. Todos los jugadores de la
+// sala comparten esta geometría, pero solo el participante cruza la salida.
+export const HARINA_BOUNDS=[...BOUNDS.slice(0,6),...southBounds,...BOUNDS.slice(7)]
+export function boundsFor(duel,harinaRoute=false){return duel?DUEL_BOUNDS:harinaRoute?HARINA_BOUNDS:BOUNDS}
+export const rings=bounds=>bounds===BOUNDS||bounds===HARINA_BOUNDS?[bounds,fields]:[bounds]
 
-const edges=rings(BOUNDS).flatMap(ring=>ring.map(([x,z],i)=>{
+const edges=rings(HARINA_BOUNDS).flatMap(ring=>ring.map(([x,z],i)=>{
  const [u,v]=ring[(i+1)%ring.length],dx=u-x,dz=v-z
  return {x,z,dx,dz,low:Math.min(z,v),high:Math.max(z,v),inv:1/(dx*dx+dz*dz)}
 }))
@@ -60,14 +64,14 @@ for(const e of edges)for(let k=Math.floor(e.low/32);k<=Math.floor(e.high/32);k++
  if(!rows.has(k))rows.set(k,[])
  rows.get(k).push(e)
 }
-export function inBounds(x,z,margin=0,duel=false){
+export function inBounds(x,z,margin=0,duel=false,harinaRoute=false){
  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(margin))return false
  // El caso más habitual no necesita comprobar la prolongación ni sus entrantes.
- if(duel||z>=-1165+margin){
+ if(duel||z>=-1165+margin&&(!harinaRoute||x> -302+margin&&z< -550-margin)){
   for(const [a,b,nx,nz] of planes)if((x-a)*nx+(z-b)*nz<margin-1e-8)return false
   return true
  }
- if(z< -2486+margin||x< -337||x>425)return false
+ if(z< -2486+margin||z>2013-margin||x< -1592||x>425)return false
  // El polígono es cóncavo. Contar cruces en la horizontal y comprobar la
  // distancia real al segmento, incluidos sus extremos en curvas y accesos.
  let inside=false
@@ -85,7 +89,7 @@ export function inBounds(x,z,margin=0,duel=false){
  return inside
 }
 
-export function inSoloBounds(x,z,margin=0){
+export function inSoloBounds(x,z,margin=0,harinaRoute=false){
  return x>=-632+margin&&x<=645-margin&&z>=-1640+margin&&z<=-288-margin||
-  z< -1600&&inBounds(x,z,margin)
+  (z< -1600||harinaRoute&&z>=-310)&&inBounds(x,z,margin,false,harinaRoute)
 }

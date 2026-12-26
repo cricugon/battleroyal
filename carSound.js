@@ -124,7 +124,9 @@ function engine(ctx,bus,sample,noise,speed,distance,mini){
   const doppler=1+Math.min(.075,Math.max(-.075,(range-d)/(dt*343)))
   // El diésel gira más despacio y sin cambios de marcha. Las orugas
   // resuenan a frecuencias más bajas que el roce de los neumáticos.
-  const rev=mini?745+v*173+360*load:830+v*(v<7.6?356:v<12.5?208:150)+480*load
+  // Marchas largas por encima de 100 km/h para no llevar el motor a 9.000 rpm.
+  const gear=v<7.6?356:v<12.5?208:v<28?150:v<40?122:97
+  const rev=mini?745+v*173+360*load:830+v*gear+480*load
   const ignition=d<5&&v<1?800*Math.max(0,1-(t-start)*1.7):0
   // An uneven idle and brief misfires on a failing motor. Reuse its
   // existing voice so damage never needs another continuous audio loop.

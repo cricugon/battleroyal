@@ -1,6 +1,8 @@
 import {houses,builtPlots,squares,grounds,roads,places,mapTrees,cemeteryRoad} from './world.js'
 import {footprint} from './shared/obra.js'
 import {serviceYard,inspectionYard,industrialTurn} from './shared/bonanza.js'
+import {national,spur} from './shared/povedilla.js'
+import {buildings as southBuildings} from './shared/povedillaScenery.js'
 import {shedFootprints} from './shared/cementerio.js'
 import {ventaOutline} from './shared/ventaBonanza.js'
 import {itv,almacen,canoil,vuelos} from './shared/bonanzaServicios.js'
@@ -71,7 +73,7 @@ const surfaceLayers=['asphalt','dirt'].map(type=>{
  return [outline,type==='asphalt'?'#dcd7c6':'#b29a7d']
 })
 
-export function streetMap(g,x,z,size){
+export function streetMap(g,x,z,size,harinaRoute=false){
  g.lineJoin=g.lineCap='round'
  const near=(a,b)=>Math.abs(a-x)<size+42&&Math.abs(b-z)<size+42
  for(const k of grounds){
@@ -130,6 +132,11 @@ export function streetMap(g,x,z,size){
   path(g,[[-11.1,16.2],[11.1,16.2],[11.1,-16.2],[-11.1,-16.2]].map(a=>itv.point(...a)),'#3879ab','#244960',1)
  }
  for(const r of roads)if(r.type==='trunk')path(g,r.pts,null,'#edaf54',9.5,false)
+ if(harinaRoute){
+  path(g,national,null,'#edaf54',9.5,false)
+  path(g,spur,null,'#e1c390',8.4,false)
+  for(const {pts} of southBuildings)path(g,pts,'#c9beb0','#4f4745',.7)
+ }
  for(const r of roads)if(r.tunnel){
   g.setLineDash([2,1.4]);path(g,r.pts,null,'#514c46',2.45,false);g.setLineDash([])
  }

@@ -16,6 +16,8 @@ En [San Antonio](san-antonio.md) el jugador recuerda la avería en la Venta. Le 
 
 Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadras](../../forageScene.js), [el control](../../shared/fiesta.js), [el patio](../../shared/housing.js) y [la barra](../../shared/wine.js).
 
+En [el Cupra del cura](harina.md), Tú sospechas de las bolsas de deporte. Puedes alegar que eres sobrino de Antoñito cuando te paran. El guardia no se lo cree y el juego deja sin confirmar ese parentesco.
+
 ## El alguacil
 
 **Aparece en [La primera siega](misiones.md#la-primera-siega), [Que no pare la feria](feria.md) y [Un cordero para San Antonio](san-antonio.md#la-sartén-y-la-charanga).** Es el mismo encargado de mantenimiento. En el Bar Nuevo se sube a bailar a una mesa mientras el teniente hace lo mismo en otra. Frente despejada, coronilla clareada, pelo corto entrecano en los lados, entrecejo marcado. Camiseta marrón con una encina y los rótulos «ROBLEDO» y «MANTENIMIENTO».
@@ -27,6 +29,18 @@ Se toma el campo como algo suyo. Le importa que quede claro quién sabe hacerlo 
 **Para que se le reconozca**, deja que presente orgulloso algo que el plano permite poner en duda. Que sea él quien se tome en serio la tarea. Las calvas visibles son del césped. El chiste funciona sin que nadie tenga que señalarle la cabeza.
 
 Fuentes en [las frases del campo](../../missionView.js), [el barrido](../../mowingScene.js), [la camiseta](../../online/avatarOutfit.js), [el pelo](../../online/avatarHair.js) y [el reencuentro en el escenario](../../fiestaStage.js).
+
+## El cura
+
+Muy alto, corpulento y relativamente joven. Pelo corto y oscuro, con una pequeña calva en la coronilla, camisa negra y alzacuellos. En [Harina de otro costal](harina.md) llama «hijo» al jugador y le deja un Cupra negro capaz de alcanzar los 200 km/h. Le preocupa mucho más la procedencia de la harina que prestar el coche. Habla con familiaridad y enseña cómo hace las obleas, paso a paso. La gracia está en contrastar su tranquilidad con las dudas de quien conduce.
+
+## Pilar y Rosario
+
+Las dos mujeres mayores de [la parroquia de Povedilla](harina.md#un-favor-en-el-altar) se reparten las bolsas. Pilar, con moño canoso, gafas y rebeca burdeos, reconoce el encargo de Robledo y manda recuerdos. Rosario, de pelo blanco rizado y rebeca azul, se queja del peso con orgullo por la cantidad que se llevan. Ninguna insinúa que las bolsas escondan un secreto.
+
+## Antoñito
+
+Solo se menciona durante [el control de Alcaraz](harina.md#la-patrulla-de-alcaraz). Según el guardia moreno, veinte conductores ya se han presentado como sobrinos suyos. Nadie confirma que Tú lo seas.
 
 ## El pastor
 

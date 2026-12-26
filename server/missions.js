@@ -1,7 +1,7 @@
 import {distance} from '../shared/catalog.js'
 import {repairCar} from '../shared/carDamage.js'
 import {carBlocks} from '../shared/driving.js'
-import {recoverVehicle,turnPickup,stationExit} from '../shared/missionRecovery.js'
+import {recoverVehicle,turnPickup,turnCupra,stationExit} from '../shared/missionRecovery.js'
 import {canMove,floorY} from '../shared/physics.js'
 import {blocked,ground} from '../world.js'
 import {inBounds} from '../shared/perimeter.js'
@@ -11,6 +11,7 @@ import * as field from '../shared/mowing.js'
 import * as stables from '../shared/forage.js'
 import * as fair from '../shared/fiesta.js'
 import * as lamb from '../shared/cordero.js'
+import * as flour from '../shared/harina.js'
 
 const abandonedMs=120000
 
@@ -29,7 +30,7 @@ export const mowing={
 export const fiesta={
  kind:'fiesta',vehicle:'pickup',start:fair.START,radius:fair.START_RADIUS,limit:fair.LIMIT_MS,
  canStart:fair.canStartFiesta,begin:fair.beginFiesta,skip:fair.skipFiesta,
- advance:fair.advanceFiesta,create:fair.createPickup,
+ advance:fair.advanceFiesta,create:fair.createPickup,turn:turnPickup,
  busy:'Fabio ya ha mandado a alguien a la Venta',blocked:'Vuelve a las casetas cuando esté libre la zona de inicio',
  full:'No hay sitio para la pickup. Vuelve a intentarlo.',wreck:'Pickup destruida.',
  clearance:fair.CLEARANCE,pitch:-.04,
@@ -50,6 +51,20 @@ export const cordero={
  *parking(){
   for(const {x,z} of lamb.parking()){
    if(inBounds(x,z,this.clearance)&&!blocked(x,z,this.clearance))yield {x,z,y:ground(x,z)}
+  }
+ }
+}
+
+export const harina={
+ kind:'harina',vehicle:'cupra',start:flour.START,radius:flour.START_RADIUS,checkpoint:flour.CHECKPOINT,
+ canStart:flour.canStartHarina,begin:flour.beginHarina,skip:flour.skipHarina,
+ advance:flour.advanceHarina,create:flour.createCupra,turn:turnCupra,
+ busy:'El cura ya ha prestado el Cupra',blocked:'Vuelve al altar cuando haya sitio',
+ full:'No hay sitio para el Cupra. Vuelve a intentarlo.',clearance:flour.CLEARANCE,pitch:-.04,
+ *parking(checkpoint){
+  for(const spot of flour.parking(checkpoint)){
+   const {x,z}=spot
+   if(inBounds(x,z,this.clearance,false,checkpoint)&&!blocked(x,z,this.clearance))yield {...spot,y:ground(x,z)}
   }
  }
 }
@@ -88,6 +103,7 @@ export class VehicleMission{
   if(this.owner)return m.notice(p,rules.busy)
   this.owner=p
   this.run=rules.begin(m.now,(rules.prefix??rules.vehicle)+'-'+ ++this.serial,started)
+  if(rules===harina)p.harinaRoute=true
   freeze(p)
  }
  act(p,phase){
@@ -100,6 +116,10 @@ export class VehicleMission{
  }
  skip(p){
   if(p===this.owner)this.rules.skip(this.run)
+ }
+ answer(p,index){
+  if(this.rules===harina&&p===this.owner&&this.car&&p.vehicle===this.car&&this.car.driver===p.id)
+   flour.answer(this.run,index,this.match.now)
  }
  choose(p,pay){
   const {match:m,run,car}=this
@@ -140,26 +160,44 @@ export class VehicleMission{
   m.cars.splice(m.cars.indexOf(car),1)
   m.emit('parked',{id:car.id,[this.rules.vehicle]:true,removed:true})
  }
+ abandon(car){
+  const m=this.match
+  if(car.cupra){
+   // El siguiente conductor puede usar el coche pero no salir al sur.
+   delete car.harinaRoute
+   if(!inBounds(car.x,car.z,this.rules.clearance)){
+    const spot=this.freeSpot(false)
+    if(!spot)return this.remove(car)
+    Object.assign(car,spot)
+   }
+  }
+  if(car.pickup||car.cupra){
+   car.fill=0
+   delete car.stopZ
+  }
+  car.owner=null
+  car.expiresAt=m.now+abandonedMs
+  this.abandoned.add(car)
+  m.emit('parked',m.carState(car))
+ }
  release(p,killed=false){
   if(this.owner!==p)return
   const car=this.car,m=this.match
   if(killed){
    p.retryMission={kind:this.rules.kind,started:this.run.started,...(this.run.paid&&{paid:true})}
+   if(this.rules.checkpoint&&this.run.checkpoint)p.retryMission.checkpoint=true
    if(car?.pickup&&car.destroyed){
     p.retryMission.wreck=true
     this.remove(car)
-   }
-   else if(car){
-    if(car.pickup){
-     car.fill=0
-     delete car.stopZ
-    }
-    car.owner=null
-    car.expiresAt=m.now+abandonedMs
-    this.abandoned.add(car)
-    m.emit('parked',m.carState(car))
-   }
+   }else if(car)this.abandon(car)
   }else if(car)this.remove(car)
+  if(this.rules===harina){
+   delete p.harinaRoute
+   if(!killed&&!inBounds(p.x,p.z,.35)){
+    if(p.vehicle)m.park(p,true)
+    Object.assign(p,stationExit(m.cars,m.occupants()),{jump:0,vy:0,vx:0,vz:0,vault:null,deck:null,tunnel:false,input:still()})
+   }
+  }
   this.owner=this.car=this.run=null
   p.cinematic=false
  }
@@ -169,18 +207,25 @@ export class VehicleMission{
  }
  restart(p,started){
   const {match:m,rules}=this
-  const {paid,wreck}=p.retryMission??{}
+  const {paid,wreck,checkpoint}=p.retryMission??{}
   delete p.retryMission
   if(rules.limit&&m.now-started>=rules.limit)return this.timeout(p)
   if(this.owner)return m.notice(p,rules.busy)
   // El punto de inicio puede estar ocupado por una máquina abandonada.
   const actors=m.occupants()
+  const start=checkpoint?rules.checkpoint:rules.start
   for(let i=0;i<=8;i++){
    const offset=i?rules.radius-.1:0
-   const point={x:rules.start.x+offset*Math.cos(i*Math.PI/4),z:rules.start.z+offset*Math.sin(i*Math.PI/4)}
-   if(!canMove({},point.x,point.z)||m.carAt(point.x,point.z)||actors.some(a=>a!==p&&distance(a,point)<(a.car?3:1)))continue
+   const point={x:start.x+offset*Math.cos(i*Math.PI/4),z:start.z+offset*Math.sin(i*Math.PI/4)}
+   if(!canMove({harinaRoute:checkpoint},point.x,point.z)||m.carAt(point.x,point.z)||actors.some(a=>a!==p&&distance(a,point)<(a.car?3:1)))continue
    if(p.vehicle)m.park(p,true)
-   Object.assign(p,rules.start,point,{y:floorY(point),jump:0,vy:0,vault:null,deck:null,tunnel:false})
+   Object.assign(p,start,point,{y:floorY(point),jump:0,vy:0,vault:null,deck:null,tunnel:false})
+   if(checkpoint){
+    p.harinaRoute=true
+    this.owner=p
+    this.run=rules.begin(m.now,rules.vehicle+'-'+ ++this.serial,started,true)
+    return this.spawn()
+   }
    this.start(p,started)
    if(this.owner===p&&paid)this.run.paid=true
    if(wreck)this.skip(p)
@@ -188,12 +233,19 @@ export class VehicleMission{
   }
   m.notice(p,rules.blocked)
  }
- spawn(){
-  const {match:m,owner:p,rules}=this,actors=m.occupants()
-  // Varias bajas seguidas pueden dejar máquinas en la zona de entrega.
-  for(const point of rules.parking()){
+ freeSpot(checkpoint){
+  const {match:m,rules}=this,actors=m.occupants()
+  for(const point of rules.parking(checkpoint)){
    if(carBlocks(m.cars,point.x,point.z,rules.clearance)||actors.some(a=>distance(a,point)<rules.clearance+(a.car?2.45:.34)))continue
-   this.car={...rules.create(this.run.carId),...point,owner:p.id}
+   return point
+  }
+ }
+ spawn(){
+  const {match:m,owner:p,rules}=this
+  // Varias bajas seguidas pueden dejar máquinas en la zona de entrega.
+  const point=this.freeSpot(this.run.checkpoint)
+  if(point){
+   this.car={...rules.create(this.run.carId,this.run.checkpoint),...point,owner:p.id}
    m.cars.push(this.car)
    m.emit('parked',m.carState(this.car))
    p.yaw=Math.atan2(p.x-point.x,p.z-point.z)
@@ -262,7 +314,7 @@ export class VehicleMission{
     freeze(p)
     break
    case 'turn':
-    turnPickup(car,m.cars,m.occupants())
+    rules.turn(car,m.cars,m.occupants())
     m.seat(p,car)
     // Continúa con la misma salida que al terminar cualquier otro plano.
    case 'resume':

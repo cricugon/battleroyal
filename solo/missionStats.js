@@ -18,6 +18,8 @@ function read(key){
 }
 
 export const readSoloFiesta=account=>read(keyFor('fiesta',account))
+export const readSoloHarina=account=>read(keyFor('harina',account))
+export const recordSoloHarina=(account,elapsed,at)=>({kind:'harina',...record(keyFor('harina',account),elapsed,at)})
 export const recordSoloFiesta=(account,elapsed,at)=>({kind:'fiesta',...record(keyFor('fiesta',account),elapsed,at)})
 function record(key,elapsed,at=Date.now()){
  const previous=read(key)

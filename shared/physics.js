@@ -5,6 +5,7 @@ import {ventaObstacles} from './ventaBonanza.js'
 import {northTree} from './bonanza.js'
 import {laneTrunk,roadFurniture,shedFootprints,farmSheds} from './cementerio.js'
 import {bonanzaRails} from './bonanzaRails.js'
+import {buildings as southBuildings,posts as southPosts,railSegments,enclosures} from './povedillaScenery.js'
 import {serviciosObstacles} from './bonanzaServicios.js'
 import {containerSolids} from './containers.js'
 import {alero,cocheras,terraza,faldonesGaraje,cierresBolea,deposito} from './bolea.js'
@@ -53,7 +54,7 @@ export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
-  const bounds=roam?inSoloBounds(x,z):inBounds(x,z,PLAYER_RADIUS,duel)
+  const bounds=roam?inSoloBounds(x,z,0,p.harinaRoute):inBounds(x,z,PLAYER_RADIUS,duel,p.harinaRoute)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
   const entrance=storePassage(p,x,z,PLAYER_RADIUS)?houses[storePlot]:
    estancoPassage(p,x,z,PLAYER_RADIUS)?houses[estancoPlot]:
@@ -194,7 +195,7 @@ export function installObstacles({movement=true}={}){
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292]).concat(bancosFragua)
-  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
+  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...southPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -205,6 +206,11 @@ export function installObstacles({movement=true}={}){
     index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
   }
   for(const [x,z,r,h] of roadFurniture)index({stamp:0,x,z,r,top:meshHeight(x,z)+h},x-r,z-r,x+r,z+r)
+  for(const {x,z,h,pts} of southBuildings){
+    const top=meshHeight(x,z)+h
+    for(let j=0;j<4;j++)panel(...pts[j],...pts[(j+1)%4],top,top)
+    quad(...pts.flatMap(([u,v])=>[u,top,v]))
+  }
   for(const [i,pts] of shedFootprints.entries()){
     const [x,z,,,h]=farmSheds[i],top=meshHeight(x,z)+h
     for(let j=0;j<4;j++)panel(...pts[j],...pts[(j+1)%4],top,top)
@@ -215,7 +221,7 @@ export function installObstacles({movement=true}={}){
   bonanzaRails({barrier,face:points=>quad(...points.flat()),post(x,y,z){
     index({stamp:0,x,z,r:.063,top:y+.795},x-.063,z-.063,x+.063,z+.063)
   }})
-  for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments(),...patioSegments,...parkSegments,...parkEdges,...workout.segments]){
+  for(const [x,z,X,Z,r,h,vault,opening] of [...obstacles.segments,...cubillicoSegments(cubillico.walls),...stopWalls,...fenceSegments(),...guardrailSegments(),...railSegments,...enclosures,...patioSegments,...parkSegments,...parkEdges,...workout.segments]){
     barrier([x,z],[X,Z],r,vault)
     if(h!==0)wall(x,z,X,Z,r,h,opening)
   }
@@ -332,7 +338,7 @@ function buried(x,y,z){
 
 // The supplied direction is a unit vector. Distances use world metres.
 // The barrier around the playable area exists only in online matches.
-export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false){
+export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
   let last=Infinity
   const stamp=++serial
@@ -349,11 +355,11 @@ export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false){
         if(hit<max)max=hit
       }
     }
-    if((bounded&&!inBounds(a,b,0,duel))||buried(a,y+s*dy,b)){
+    if((bounded&&!inBounds(a,b,0,duel,harinaRoute))||buried(a,y+s*dy,b)){
       let lo=Math.max(0,s-.48),hi=s
       for(let j=0;j<6;j++){
         const d=(lo+hi)*.5,A=x+dx*d,B=z+dz*d
-        if((bounded&&!inBounds(A,B,0,duel))||buried(A,y+d*dy,B))hi=d
+        if((bounded&&!inBounds(A,B,0,duel,harinaRoute))||buried(A,y+d*dy,B))hi=d
         else lo=d
       }
       return Math.min(max,hi)

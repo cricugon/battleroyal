@@ -101,6 +101,10 @@ Tras entregar el vino y salvar la feria en ese modo, vuelve a buscar a Fabio jun
 
 Consulta [la historia del pastor, las rutas de vuelta y el reparto de la fiesta](san-antonio.md). El jugador puede repetir el encargo y tomar otra ruta. La multa de esta comida es independiente del pago o del rodeo de la feria.
 
+## Harina de otro costal
+
+El cura de la Purísima presta su Cupra para recoger dos bolsas de harina. Al cargarlas en Povedilla se guarda el punto de control. [Las tres respuestas a la patrulla de Alcaraz](harina.md#la-patrulla-de-alcaraz) cambian el registro. Las tres permiten entregar el encargo en Correos, sin multa. Esta misión se puede repetir desde el principio del juego.
+
 ## Qué sobrevive a cada intento
 
 - En la sala pública cada encargo admite un participante a la vez. Al morir, queda libre. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos.

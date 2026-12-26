@@ -38,6 +38,23 @@ async function setup(t) {
   return { register, history, users: svc.db.collection('users'), ...setupPublicRewards(svc.db) }
 }
 
+test('Povedilla · 20 monedas por entrega, XP inicial y récord sin duplicar recibos', options, async t => {
+  const { register, history, harina } = await setup(t)
+  const p = await register('Povedilla')
+  const token = randomUUID()
+  const first = await harina(p.id, date, token, 340000)
+  await harina(p.id, date, token, 340000)
+  const repeat = await harina(p.id, date + 600000, randomUUID(), 300000)
+  assert.equal(first.reward.xp, 80)
+  assert.equal(first.coins, 20)
+  assert.equal(repeat.reward.xp, 0)
+  assert.equal(repeat.coins, 40)
+  const { missions } = await history(p)
+  assert.equal(missions.harina.runs, 2)
+  assert.equal(missions.harina.best, 300000)
+  assert.equal(missions.harina.recent.length, 2)
+})
+
 test('Feria · un cobro por recibo, saldo suficiente y premio de experiencia solo en la primera vuelta', options, async t => {
   const { register, history, users, fiesta, fine } = await setup(t)
   const p = await register('Feria')

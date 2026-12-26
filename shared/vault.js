@@ -66,7 +66,7 @@ export function planVault(p,occupied){
   let end=0,to=0
   for(let i=-Math.ceil(back/sampleStep);i<=Math.round(maxLanding/sampleStep);i++){
    const d=Math.max(-back,i*sampleStep),X=x+nx*d,Z=z+nz*d
-   if(!inBounds(X,Z,PLAYER_RADIUS,!!p.team)||approach(X,Z)||!passable(p,X,Z)||
+   if(!inBounds(X,Z,PLAYER_RADIUS,!!p.team,p.harinaRoute)||approach(X,Z)||!passable(p,X,Z)||
       blocked(X,Z,PLAYER_RADIUS,false,wall)||(d>=-start&&occupied?.(X,Z)))break
    const floor=floorY({x:X,z:Z})
    if(Math.abs(floor-from)>.7||top-floor>PLAYER_HEIGHT||top<=floor)break

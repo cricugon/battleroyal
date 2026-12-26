@@ -25,8 +25,9 @@ function compass(p){
 }
 export function attachHUD(player,cars=[],duel=false){
  const large=by('large'),mctx=large.getContext('2d')
- const view=mapViewport(large,duel),bounds=boundsFor(duel)
- const {mapScale,marker,worldPoint,click}=view
+ const standard=mapViewport(large,duel),extension=mapViewport(large,duel,true)
+ const layout=()=>player.harinaRoute?extension:standard
+ const {mapScale,click}=standard,marker=point=>layout().marker(point)
  const destinations=duel?pins.slice(0,-bonanzaPlaces.length):pins
  const radar=createRadar()
  const miniSignals=createSignals(by('miniSignals'),radar)
@@ -40,7 +41,7 @@ export function attachHUD(player,cars=[],duel=false){
  large.addEventListener('click',e=>{
  const [x,z]=click(e)
  if(pick){
-  const [u,v]=worldPoint(x,z)
+  const [u,v]=layout().worldPoint(x,z)
   return pick({x:u,z:v})
  }
  let n=-1,near=31;destinations.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
@@ -48,7 +49,7 @@ export function attachHUD(player,cars=[],duel=false){
  })
  function showMap(){
  const g=mctx
- drawPlan(g,view,player,bounds,drops)
+ drawPlan(g,layout(),player,boundsFor(duel,player.harinaRoute),drops)
  for(let [i,p] of destinations.entries()){
  let [x,z]=marker(p)
  d.children[i].classList.toggle('active',active===i)
@@ -67,12 +68,13 @@ export function attachHUD(player,cars=[],duel=false){
  missionPin(g,marker,player.housingMarker)
  missionPin(g,marker,player.fiestaMarker)
  missionPin(g,marker,player.corderoMarker)
+ missionPin(g,marker,player.harinaMarker)
  missionPin(g,marker,player.wineMarker)
  missionPin(g,marker,player.wineOther)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }
- const miniMap=createMiniMap(player,102,bounds,cars)
+ const miniMap=createMiniMap(player,102,boundsFor(duel),cars)
  let lastYaw
  return {showMap,radar,mapSignals,selectTarget(fn){pick=fn},setLoot(loot){drops=loot.filter(q=>ITEMS[q.item].type==='weapon'||q.item==='knife')},
  paint(time,reload,kick,aim,sprint,hit,hidden,force=false){

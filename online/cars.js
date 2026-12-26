@@ -1,4 +1,4 @@
-import {createCars,drive,carBlocks,carInBounds} from '../shared/driving.js'
+import {createCars,drive,carBlocks,carInBounds,missionVehicle} from '../shared/driving.js'
 
 // Keep the clock running on the monotonic timer even if the device's
 // wall clock changes. The shortest reply is least affected by queuing.
@@ -46,7 +46,7 @@ export function onlineCars(duel=false){
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
-  else if((data.mower||data.mini||data.pickup)&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
+  else if(missionVehicle(data)&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
   else parked=parked.map(c=>c.id===data.id?data:c)
  }
  function sync(players,me,stops=parked,replay=false){
@@ -56,7 +56,7 @@ export function onlineCars(duel=false){
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
    const resumed=c.cinematic&&!q?.cinematic
-   if(c.pickup){
+   if(c.pickup||c.cupra){
     c.cinematic=!!q?.cinematic
     c.stopZ=q?.stopZ
    }
@@ -65,14 +65,15 @@ export function onlineCars(duel=false){
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]
-    if(c.driver||c.mower||c.mini||c.pickup||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
+    if(c.driver||missionVehicle(c)||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
      Object.assign(c,stop,{driver:null,speed:0,steer:0})
     continue
    }
    c.integrity=q.integrity??100
-   if(c.mower||c.mini||c.pickup)c.fill=q.fill??0
-   if(c.cordero)c.owner=q.owner
+   if(missionVehicle(c))c.fill=q.fill??0
+   if(c.cordero||c.cupra)c.owner=q.owner
    else if(c.mini||c.pickup)c.owner=null
+   if(c.cupra)c.harinaRoute=!!q.harinaRoute
    c.destroyed=false
    // Una recolocación corta tampoco debe interpolarse a través de obstáculos.
    if(replay||resumed||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){

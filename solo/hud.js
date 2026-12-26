@@ -1,6 +1,7 @@
 import {places,dist} from '../world.js'
 import {mapViewport} from '../mapViewport.js'
 import {roadX} from '../shared/bonanza.js'
+import {JUNCTION,POVEDILLA,southX,spurZ} from '../shared/povedilla.js'
 import {nearestLane} from '../shared/cementerio.js'
 import {inSoloBounds} from '../shared/perimeter.js'
 import {dot,pins} from '../streetMap.js'
@@ -8,6 +9,7 @@ import {drawPlan} from '../routeMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../miniMap.js'
 import {START} from '../shared/mowing.js'
 import {START as CORDERO,TITLE as CORDERO_TITLE} from '../shared/cordero.js'
+import {START as ALTAR,TITLE as FLOUR_TITLE} from '../shared/harina.js'
 import {START as FAIR,TITLE as FAIR_TITLE} from '../shared/fiesta.js'
 import {START as STABLES} from '../shared/forage.js'
 import {START as CUBILLICO,TITLE as WINE_TITLE} from '../shared/wine.js'
@@ -31,13 +33,14 @@ function compass(p){
 }
 export function attachHUD(player,jump,cars,guns,select){
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
- const view=mapViewport(large)
- const {marker,worldPoint,click}=view
+ const standard=mapViewport(large),extension=mapViewport(large,false,true)
+ const layout=()=>player.harinaRoute?extension:standard
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
  const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],
-  ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO],['corderoMarker',CORDERO_TITLE,CORDERO]].map(([key,title,point])=>{
+  ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO],['corderoMarker',CORDERO_TITLE,CORDERO],
+  ['harinaMarker',FLOUR_TITLE,ALTAR]].map(([key,title,point])=>{
   const btn=document.createElement('button')
   btn.innerHTML='<i>M</i>'+title+'<span></span>'
   btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)
@@ -45,6 +48,7 @@ export function attachHUD(player,jump,cars,guns,select){
   return {key,btn,point}
  })
  large.addEventListener('click',e=>{
+ const view=layout(),{marker,worldPoint,click}=view
  const [x,z]=click(e)
  for(const {key,btn} of jobs)if(player[key]?.kind==='start'){
   const {x:a,y:b,left,top,width}=missionPinLayout(marker,player[key])
@@ -56,7 +60,12 @@ export function attachHUD(player,jump,cars,guns,select){
  if(x>=view.townWidth){
   // En móvil el corredor mide apenas unos píxeles. Llevar un toque
   // impreciso a la calzada a esa altura, nunca de vuelta a la plaza.
-  if(z<56||z>large.height-61)return
+  if(view.south&&z>=view.exit){
+   if(v>JUNCTION.z-140&&u<JUNCTION.x-80)return jump(-1,Math.max(POVEDILLA.x,u),spurZ(u))
+   const south=Math.max(-795,Math.min(JUNCTION.z,v))
+   return jump(-1,southX(south),south)
+  }
+  if(z<56||z>view.exit-(view.south?39:61))return
   if(z>=view.split){
    const lane=nearestLane(u,v,Math.min(49,Math.abs(u-roadX(v))))
    if(lane)return jump(-1,...lane)
@@ -67,6 +76,7 @@ export function attachHUD(player,jump,cars,guns,select){
  jump(-1,u,v)
  })
  function showMap(){
+ const view=layout(),{marker}=view
  const g=mctx
  drawPlan(g,view,player)
  for(let [i,p] of pins.entries()){

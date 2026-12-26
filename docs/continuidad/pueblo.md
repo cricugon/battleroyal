@@ -32,6 +32,12 @@ En el coro hay dos letreros de madera. **Nave** señala la bajada y **Campanario
 
 La [puerta lateral de la nave](../../churchInterior.js) está a la izquierda según se mira al altar. Da a un trastero con libros, cajas y arcones. Su puerta exterior sale a la calle frente al cuartel de la Guardia Civil. Ambas entradas están siempre abiertas en los tres modos. [Los jugadores pueden enfrentarse dentro](../../test/church.test.js), incluso entre el coro y la nave.
 
+En [Harina de otro costal](harina.md) el cura recibe al jugador al pie del altar y le deja el Cupra junto al atrio de Correos. Al regreso lo ayuda a descargar allí mismo. La iglesia sigue abierta a los demás jugadores mientras dura el encargo.
+
+### Rumbo a Povedilla
+
+Al sur, la N-322 atraviesa la ribera verde de El Horcajo. En la travesía de Alcaraz se ven los talleres, la gasolinera y las ruinas de la ladera antes del giro a la derecha hacia Povedilla. Este viaje es una versión abreviada. Solo se abre para el participante. La [patrulla](harina.md#la-patrulla-de-alcaraz) espera a la vuelta, en el lado opuesto de Robledo al de la Venta Bonanza.
+
 ## Objetos que conectan escenas
 
 | Pista | Dónde empieza | Dónde ha vuelto a salir | Pregunta aún abierta |

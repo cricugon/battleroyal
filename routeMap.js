@@ -1,19 +1,23 @@
 import {path,streetMap,streetLabels} from './streetMap.js'
 import {approachN322} from './shared/bonanza.js'
+import {HORCAJO,ALCARAZ,POVEDILLA,JUNCTION,ROUTE} from './shared/povedilla.js'
 import {drawCorderoRoute} from './corderoRoutes.js'
+import {drawHarinaRoute} from './harinaRoute.js'
 import {rings} from './shared/perimeter.js'
 
 export function drawPlan(g,view,player,bounds,drops=[]){
- const {town,road,yard,split,townWidth,duel,marker,mapScale}=view
+ const {town,road,yard,split,townWidth,duel,marker,mapScale,south,exit}=view
  const {width:w,height:h}=g.canvas
  function draw(part,x,y,width,height,range){
   g.save()
   g.beginPath();g.rect(x,y,width,height);g.clip()
   g.fillStyle='#334149';g.fillRect(x,y,width,height)
   g.save();g.translate(...part.marker([0,0]));g.scale(part.scale,part.scale)
-  streetMap(g,part.cx,part.cz,range)
+  if(part===south)path(g,ROUTE,null,'#edaf54',5/part.scale,false)
+  else streetMap(g,part.cx,part.cz,range)
   if(part!==yard)drawCorderoRoute(g,player.corderoMarker?.route,4/part.scale)
-  if(bounds)for(const ring of rings(bounds))path(g,ring,null,'#ff565b',Math.max(3,2.4/part.scale))
+  if(part===town||part===south)drawHarinaRoute(g,player.harinaMarker,4/part.scale)
+  if(bounds&&part!==south)for(const ring of rings(bounds))path(g,ring,null,'#ff565b',Math.max(3,2.4/part.scale))
   g.restore()
   if(part===town)streetLabels(g,marker,player)
   g.restore()
@@ -22,24 +26,36 @@ export function drawPlan(g,view,player,bounds,drops=[]){
  if(!duel){
   const width=w-townWidth
   draw(yard,townWidth,0,width,split,270)
-  draw(road,townWidth,split,width,h-split,1100)
+  draw(road,townWidth,split,width,exit-split,1100)
+  if(south)draw(south,townWidth,exit,width,h-exit,3200)
   g.save()
-  g.fillStyle='#182a32';g.fillRect(townWidth,0,width,56);g.fillRect(townWidth,h-61,width,61)
+  const ribbon=south?39:61
+  g.fillStyle='#182a32';g.fillRect(townWidth,0,width,56);g.fillRect(townWidth,exit-ribbon,width,ribbon)
   g.strokeStyle='#9cb6bc';g.lineWidth=2
   path(g,[[townWidth,0],[townWidth,h]],null,'#9cb6bc',2,false)
   path(g,[[townWidth,split],[w,split]],null,'#9cb6bc',1,false)
   g.textAlign='center';g.fillStyle='#ffcf5c';g.font='27px Cond'
   g.fillText('VENTA BONANZA',townWidth+width/2,36)
-  g.fillText('↓  ROBLEDO',townWidth+width/2,h-23)
-  g.fillStyle='#b72931';g.fillRect(townWidth+9,645,71,35)
-  g.font='22px Cond';g.fillStyle='#fff';g.fillText('N-322',townWidth+44,670)
-  g.font='20px Cond';g.fillStyle='#fffaed';g.fillText('1 km',townWidth+44,705)
+  g.fillText(south?'ROBLEDO':'↓  ROBLEDO',townWidth+width/2,exit-ribbon/2+8)
+  for(const [top,dist] of south?[[406,'1 km'],[724,'4 km']]:[[645,'1 km']]){
+   g.fillStyle='#b72931';g.fillRect(townWidth+9,top,71,35)
+   g.font='22px Cond';g.fillStyle='#fff';g.fillText('N-322',townWidth+44,top+25)
+   g.font='20px Cond';g.fillStyle='#fffaed';g.fillText(dist,townWidth+44,top+60)
+  }
+  if(south)for(const [point,label] of [[HORCAJO,'El Horcajo'],[ALCARAZ,'Alcaraz'],[JUNCTION,'←  CM-3208'],[POVEDILLA,'Povedilla']]){
+   const [a,b]=south.marker([point.x,point.z])
+   g.fillStyle='#fff3c9';g.beginPath();g.arc(a,b,5,0,Math.PI*2);g.fill()
+   g.font='23px Cond';g.textAlign='left'
+   if(point===POVEDILLA)g.fillText(label,a-23,b-31)
+   else g.fillText(label,a+13,b+7)
+  }
   const [cx,cz]=road.marker([214,-1496])
   g.textAlign='left';g.fillText('Cementerio',cx+12,cz+48)
   const [x,y]=town.marker(approachN322[0])
   g.textAlign='right';g.fillText('BONANZA  ↑',x-24,y-37)
   const [u,v]=town.marker([189,-1250])
   g.textAlign='left';g.fillText('↑  Cementerio',u+22,v-11,townWidth-u-112)
+  if(south)g.fillText('↙  Povedilla',20,h-105)
   g.restore()
  }
  for(const q of drops)if((q.x-player.x)**2+(q.z-player.z)**2<=75**2){

@@ -10,10 +10,16 @@ const axle=1.218
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
 const pickup={w:.97,l:2.27,r:2.47}
 const bounds=car=>car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
+export function missionVehicle(car){
+ if(car?.mower)return 'mower'
+ if(car?.mini)return 'mini'
+ if(car?.pickup)return 'pickup'
+ if(car?.cupra)return 'cupra'
+}
 // El segundo corte queda tres metros detrás del disparador de la escena.
 // Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
-export const carInBounds=(car,x,z,duel)=>!pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel)
+export const carInBounds=(car,x,z,duel)=>!pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,car.cupra&&car.harinaRoute)
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
 const townParking=[
@@ -74,7 +80,7 @@ export function nearCar(cars,p){
  let best=null,limit=Infinity
  for(const car of cars){
   if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
-  const reserved=(car.mower||car.mini||car.pickup)&&car.owner!=null
+  const reserved=missionVehicle(car)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
   if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team))continue
@@ -229,7 +235,7 @@ export function recoverySpace(car,cars,actors){
 }
 
 export function recoverMissionVehicle(car,cars,actors=[]){
- if(!(car?.mini||car?.mower||car?.pickup)||car.destroyed||!inBounds(car.x,car.z)||
+ if(!missionVehicle(car)||car.destroyed||!inBounds(car.x,car.z,0,false,car.cupra&&car.harinaRoute)||
     !Number.isFinite(car.yaw)||!Number.isFinite(car.y))return false
  const {w}=bounds(car)
  const nearby=cars.concat(actors).filter(a=>!ignore(car,a)&&abs(a.x-car.x)<14&&abs(a.z-car.z)<14)
@@ -245,7 +251,7 @@ export function recoverMissionVehicle(car,cars,actors=[]){
   for(const ray of rays){
    if(ray.closed)continue
    const x=car.x+d*ray.s,z=car.z+d*ray.c,y=ground(x,z)
-   if(!inBounds(x,z,w)||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
+   if(!inBounds(x,z,w,false,car.cupra&&car.harinaRoute)||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
       nearby.some(a=>{
        const dx=a.x-x,dz=a.z-z
        return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw),a)<w*w:dx*dx+dz*dz<(w+PLAYER_RADIUS)**2
@@ -274,7 +280,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  const ready=new Map()
  let index=0
  for(const car of cars){
-  if(car.mower||car.mini||car.pickup)continue // La misión gestiona su propia vida útil.
+  if(missionVehicle(car))continue // La misión gestiona su propia vida útil.
   const i=index++
   if(car.driver!=null)continue
   if(car.returnAt!=null){
@@ -310,7 +316,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  }
 }
 
-const townSpeed=60/3.6,roadSpeed=100/3.6
+const townSpeed=60/3.6,roadSpeed=100/3.6,cupraSpeed=200/3.6
 const approachBrake=4.5
 // A 100 km/h hacen falta unos 55 m para volver a 60 sin un salto en la
 // velocidad. Al salir, el propio motor tarda más en ganar esos 40 km/h.
@@ -318,7 +324,7 @@ function carSpeedLimit(car,duel){
  if(duel)return townSpeed
  const distance=outsideTown(car.x,car.z)
  if(!distance)return townSpeed
- return min(roadSpeed,Math.sqrt(townSpeed**2+2*approachBrake*distance))
+ return min(car.cupra?cupraSpeed:roadSpeed,Math.sqrt(townSpeed**2+2*approachBrake*distance))
 }
 
 const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0
@@ -333,9 +339,10 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
  const forward=axis(input.forward),right=axis(input.right)
  const power=enginePower(car),compact=car.mower||car.mini
  const maxSpeed=car.mini?(car.fill?24:27)/3.6:car.mower?5.2:carSpeedLimit(car,duel)
- // Mantener los barridos por debajo de 28 cm incluso a 100 km/h.
+ // Mantener los barridos por debajo de 28 cm incluso a 200 km/h.
  dt=min(dt,.25)
- const n=Math.ceil(dt*(max(maxSpeed,car.speed)>townSpeed?100:60)),step=dt/n
+ const speed=max(maxSpeed,car.speed)
+ const n=Math.ceil(dt*(speed>roadSpeed?200:speed>townSpeed?100:60)),step=dt/n
  for(let i=0;i<n;i++){
   const v=car.speed,steer=-right*.59/(compact?1:1+(v/10)**2)
   car.steer+=(steer-car.steer)*(1-Math.exp(-10*step))
@@ -346,7 +353,7 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
    const decel=input.brake||forward?12:compact?5:2.4
    car.speed=v<0?min(0,v+decel*step):max(0,v-decel*step)
   }else{
-   const accel=car.mini?3.6:forward>0?5.2-.12*v:3.5
+   const accel=car.mini?3.6:forward<=0?3.5:car.cupra?7.8-.102*v:5.2-.12*v
    const limit=(maxSpeed-(compact?2.7*abs(car.steer):0))*power
    car.speed=v>limit?max(limit,v-(compact?6:3)*step):clamp(v+accel*forward*step*power,compact?-2.8:-5,limit)
   }
@@ -365,7 +372,8 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
   const damage=obstacle===true||obstacle.car?crashDamage(car.speed,car):0
   const otherDamage=obstacle.car?crashDamage(car.speed,obstacle):0
   car.speed=0
-  if(damage)return obstacle.car?{damage,other:obstacle,otherDamage}:{damage,other:null}
+  // El Cupra conserva la carrocería, pero el vehículo al que embiste sí puede romperse.
+  if(damage||otherDamage)return obstacle.car?{damage,other:obstacle,otherDamage}:{damage,other:null}
   break
  }
 }

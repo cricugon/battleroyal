@@ -509,6 +509,8 @@ export async function game(socket,duel,accountId){
   p.housingBusy=!!me.housingBusy
   p.corderoEligible=!!me.corderoEligible&&!duel
   p.corderoBusy=!!me.corderoBusy
+  p.harinaBusy=!!me.harinaBusy
+  p.harinaRoute=!duel&&me.mission?.kind==='harina'
   p.wineEligible=!!me.wineEligible&&!duel
   p.wineBusy=!!me.wineBusy
   p.barAccess=!!me.barAccess&&!duel
@@ -884,7 +886,7 @@ export async function game(socket,duel,accountId){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=inBounds(p.x,p.z,5,!!duel)
+  by('warn').hidden=inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
@@ -957,7 +959,7 @@ export async function game(socket,duel,accountId){
    enter:()=>show('store'),resume:dismiss})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{
    dispatch({type,...details})
-   if(['housingPay','housingReject','fiestaPay','fiestaReturn','wineAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
+   if(['housingPay','housingReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
    ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})

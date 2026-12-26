@@ -66,6 +66,7 @@ export const lines={
   '¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.',
   '¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.',
   '¿Te echo ajos pa la sartén de Fabio? Tú dime cuántos comen y yo te pongo el doble.',
+  '¿Quieres harina? La mía no será de Povedilla, pero te ahorras el viaje, so gandul.',
   '¿Te echo una bolsa de pipas pa la brisca? A ver si así cierras la boca cuando te entra el as.'
  ],
  bye:[

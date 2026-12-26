@@ -1,6 +1,7 @@
 import {readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
-import {readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
+import {TITLE as flourTitle} from './shared/harinaStory.js'
+import {readSoloHarina,readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
 import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
 import {TITLE as housingTitle,PRICE,FLATS} from './shared/housing.js'
@@ -133,6 +134,29 @@ const flock=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <circle cx="232" cy="74" r="3" fill="white"/><circle cx="255" cy="73" r="3" fill="white"/>
  <path d="M239 88q6-5 13 0l-6 4Z" fill="#dc9d94"/>
 </svg>`
+const parish=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <circle cx="181" cy="52" r="44" fill="#ffdc8c"/>
+ <path d="M0 81L74 43l60 36 96-20 70-26v119H0Z" fill="#9d745e"/>
+ <path d="M0 73l109 7 47-11 60 14 84-26v95H0Z" fill="#757954"/>
+ <path d="M109 82h31L86 152H0Z" fill="#4a4650"/>
+ <path d="M124 84l-4 5h-3l6-5zm-14 12-17 16h-5l19-16Zm-36 29-28 27H30l36-27Z" fill="#ffe8be"/>
+ <g fill="#273737"><path d="M194 83q-2-29 6-45 8 15 6 45zm77-10q-2-27 7-46 6 21 5 46Z"/>
+  <path d="M207 86V43l20-15 19 15v43Z" fill="#fff1cd"/>
+  <path d="M246 86V43l23 3v40Z" fill="#cfa87f"/>
+  <path d="M201 45l26-20 16 4 30 18-27-1-19-14-19 14Z" fill="#a9442d"/>
+  <path d="M225 28V12h4v16zm-5-12h14v4h-14zm2 39v-7a5 5 0 0 1 10 0v7zm-3 31V70a8 8 0 0 1 16 0v16Z"/>
+ </g>
+ <ellipse cx="187" cy="136" rx="93" ry="8" fill="#172333" opacity=".58"/>
+ <path d="M105 124l5-25 34-10 34-24h57l19 28 9 10-1 23-25 4-122-1Z" fill="#121720"/>
+ <path d="M115 100l62-10 65 4-18 7-51-4Z" fill="#3c4656"/>
+ <path d="M153 89l28-20h35l-21 20zm50 1 18-20 10 1 11 19Z" fill="#87a9b5"/>
+ <path d="M110 105l27 4 3 6-29-4zm45 4 30-7-10 10-22 3Z" fill="#fff4d8"/>
+ <path d="M105 123l71 3m40-4 17-2m-100-12 9 10 12-10" stroke="#dc8555" stroke-width="3" fill="none"/>
+ <g fill="#374153" stroke="#0a0c12" stroke-width="6">
+  <circle cx="124" cy="128" r="9"/><circle cx="198" cy="126" r="12"/><circle cx="248" cy="121" r="10"/>
+ </g>
+ <circle cx="198" cy="126" r="4" fill="#df965b"/><circle cx="248" cy="121" r="3" fill="#df965b"/>
+</svg>`
 const catalog=[{
  id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
  hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
@@ -158,6 +182,10 @@ const catalog=[{
  id:'cordero',name:corderoTitle,place:'Pista polideportiva',art:flock,local:readSoloCordero,
  hint:'Busca a Fabio entre los árboles de la pista, junto a la piscina. Le falta la carne para la comida popular de San Antonio.',
  prize:'Gana 20 monedas por entrega, o 10 si hay multa, y hasta 80 XP la primera vez.'
+},{
+ id:'harina',name:flourTitle,place:'Altar de la iglesia',art:parish,local:readSoloHarina,
+ hint:'Habla con el cura en el altar. Te prestará su Cupra negro para ir a la parroquia de Povedilla a por harina.',
+ prize:'Gana 20 monedas por entrega y hasta 80 XP la primera vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})

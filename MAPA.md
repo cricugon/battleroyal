@@ -42,6 +42,12 @@ Durante [Que no pare la feria](README.md#que-no-pare-la-feria) el cruce queda an
 
 En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniendo desde Huertas encontrarás el rebaño a la izquierda tras pasar el cementerio. En el viaje de vuelta puedes elegir entre bajar hacia el cuartel y rodear por la N-322.
 
+### N-322 hacia Alcaraz y Povedilla
+
+Durante [Harina de otro costal](README.md#harina-de-otro-costal) aparece un recuadro bajo el plano de la Venta Bonanza. Desde Huertas, toma la N-322 en dirección a Alcaraz. Al pasar la curva de los chopos encontrarás el taller y las casas de **El Horcajo**. Más adelante verás **Alcaraz** en la ladera izquierda y las ruinas de su castillo en lo alto del cerro. Gira a la derecha en el cruce señalizado de la **CM-3208** y sigue hasta la parroquia de **Povedilla**. El recorrido abrevia las distancias y termina en el atrio.
+
+En **Individual** y **Todos contra todos** solo se abre la salida hacia Alcaraz para quien está haciendo el encargo del cura. Al terminar el encargo vuelve a cerrarse. Los demás jugadores y **Duelo por equipos** conservan sus límites habituales.
+
 ### Bar Nuevo y bajada por la N-322
 
 Bajo el rótulo rojo del **Bar Nuevo** hay una cortina de tiras claras. Detrás se ve la puerta de cristal con perfiles y tiradores metálicos. Para abrirla, empieza [No sirve cualquier vino](README.md#no-sirve-cualquier-vino) en la última casa a la izquierda al subir Cubillico. En **Individual** la marca aparece tras completar la siega, las alpacas y la feria en ese navegador con la misma cuenta o como invitado. En **Todos contra todos** también hace falta terminar la visita al Inversor en la sala pública, con reserva o sin ella.

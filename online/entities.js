@@ -114,7 +114,7 @@ function plate(name,team){
 
 // Grid measured in metres. The top and base follow the same sampled
 // topography as the streets, including the cut below the sports fields.
-function perimeter(outline){
+function perimeter(outline,south=false){
  let p=[],uv=[],idx=[],s=0
  for(const bounds of rings(outline))for(let i=0;i<bounds.length;i++){
   const [x,z]=bounds[i],[X,Z]=bounds[(i+1)%bounds.length]
@@ -133,6 +133,7 @@ function perimeter(outline){
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  geo.setIndex(idx)
  const mat=new T.ShaderMaterial({
+  defines:south?{SUR:1}:{},
   uniforms:{time:{value:0}},transparent:true,side:T.DoubleSide,depthTest:true,depthWrite:false,
   vertexShader:`
     varying vec2 coord;
@@ -168,6 +169,12 @@ function perimeter(outline){
       float rural=1.-smoothstep(-1280.,-1242.,point.z);
       float side=smoothstep(4.,12.,d)*smoothstep(.2,1.3,h);
       alpha*=1.-rural*(.88*side+.10*smoothstep(8.,35.,d));
+      #ifdef SUR
+        // Dejar ver los pueblos desde la calzada. Al acercarse al límite
+        // vuelve a aparecer el aviso, igual que en la salida de la Venta.
+        float route=smoothstep(-803.,-729.,point.z)*(1.-smoothstep(-358.,-319.,point.x));
+        alpha*=1.-route*smoothstep(4.,12.,d)*(.8+.2*smoothstep(.15,.83,h));
+      #endif
       gl_FragColor=vec4(1.,.017+.1*intensity,.027+.07*intensity,alpha);
       #include <colorspace_fragment>
     }`
@@ -595,6 +602,7 @@ function supplies(soft){
 export function createEntities(scene,soft=false,duel=false){
  const {template,create}=supplies(soft)
  const zone=perimeter(boundsFor(duel)),stage=new T.Group()
+ let south
  stage.name='Arena de Robledo'
  stage.add(zone)
  scene.add(stage)
@@ -743,7 +751,15 @@ export function createEntities(scene,soft=false,duel=false){
   stage.visible=!cinematic
   dt=min(.32,max(0,dt))
   time+=dt
-  zone.material.uniforms.time.value=time
+  const extended=!duel&&p.harinaRoute
+  if(extended&&!south){
+   south=perimeter(boundsFor(false,true),true)
+   stage.add(south)
+  }
+  zone.visible=!extended
+  if(south)south.visible=!!extended
+  const border=extended?south:zone
+  border.material.uniforms.time.value=time
   const replaying=replayVictim!==null
   for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim,serverTime)
   const far=soft?42:66

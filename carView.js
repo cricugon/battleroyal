@@ -5,6 +5,8 @@ import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
+import {createCupra} from './cupraModel.js'
+import {missionVehicle} from './shared/driving.js'
 import {sheep,seatSheep} from './corderoAnimals.js'
 import {skillet,seatPan} from './corderoMeal.js'
 
@@ -14,8 +16,8 @@ const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 // Sweep a small disc from the vehicle to the desired camera position. Its
 // diameter exceeds the sampling interval, even at a thin fence. Refine the
 // first contact so the view doesn't advance in steps when backing up.
-function clearance(x,z,u,v,length,duel){
- const clear=d=>inBounds(x-u*d,z-v*d,.24,duel)&&!blocked(x-u*d,z-v*d,.24)
+function clearance(x,z,u,v,length,duel,harinaRoute){
+ const clear=d=>inBounds(x-u*d,z-v*d,.24,duel,harinaRoute)&&!blocked(x-u*d,z-v*d,.24)
  let safe=0
  while(safe<length){
   let end=min(safe+.3,length)
@@ -58,10 +60,11 @@ export function createCarView(scene,ground,driverModel,duel=false){
   for(const car of cars){
    let a=byId.get(car.id)
    if(!a){
-    a=create(true,car.seed,car.id,car.mower?makeMower():car.mini?makeMini():car.pickup?createPickup():undefined)
+    a=create(true,car.seed,car.id,car.mower?makeMower():car.mini?makeMini():car.pickup?createPickup():car.cupra?createCupra():undefined)
     a.mower=!!car.mower
     a.mini=!!car.mini
     a.pickup=!!car.pickup
+    a.cupra=!!car.cupra
     a.fall=a.run=0
     a.motion.driverModel=driverModel
     byId.set(car.id,a)
@@ -93,8 +96,8 @@ export function createCarView(scene,ground,driverModel,duel=false){
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
-   if(a.pickup)a.motion.cinematic=!!car.cinematic
-   if(a.mower||a.mini||a.pickup)a.motion.fill=car.destroyed||car.cordero?0:car.fill
+   if(a.pickup||a.cupra)a.motion.cinematic=!!car.cinematic
+   if(missionVehicle(a))a.motion.fill=car.destroyed||car.cordero?0:car.fill
    if(car.cordero){
     // Durante el gesto de carga el objeto aún está pasando de las manos a la caja.
     const fill=car.destroyed||car.id===loadingId?0:car.fill
@@ -114,7 +117,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    const a=agents[i]
    if(a.frame===frame)continue
    hide(a)
-   if(!a.mower&&!a.mini&&!a.pickup)continue
+   if(!missionVehicle(a))continue
    // Dynamic ids are never recycled. Release the seated avatar and the
    // wreck paint reference without resetting the town's permanent cars.
    effects.apply(a,{integrity:100},0)
@@ -150,7 +153,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    6.1+min(.9,abs(speed)*.05)+1.45*reverse+1.3*portrait
   // Test the actual (smoothed) endpoint, including when a corner grazes
   // the camera while the boom is extending away from the car.
-  reach=clearance(x,z,u,v,snap?distance:damp(reach,distance,5,dt),duel)
+  reach=clearance(x,z,u,v,snap?distance:damp(reach,distance,5,dt),duel,car.harinaRoute)
   view.x=x-u*reach
   view.z=z-v*reach
   const y=body?.visible?body.position.y:ground(x,z)

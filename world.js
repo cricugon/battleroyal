@@ -27,6 +27,8 @@ import {storeDestination,insideStore} from './shared/superM.js'
 import {estancoDestination,insideEstanco} from './shared/estanco.js'
 import {insideBar,barPlot,barCorner} from './shared/barNuevo.js'
 import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
+import {southGround,alongPovedilla} from './shared/povedilla.js'
+import {buildings as southBuildings,countryside} from './shared/povedillaScenery.js'
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
 import {lane,laneTrees,nearestLane,roadFurniture,shedFootprints,stationTurn} from './shared/cementerio.js'
@@ -76,6 +78,7 @@ export function terrainY(x,z){
  const t=clamp((Math.max(Math.abs(x-50),Math.abs(z+950))-540)/55);
  const base=nivelar(x,z,t===0?near(x,z):t===1?far(x,z):mix(near(x,z),far(x,z),t))
  if(z< -1230)return bonanzaGround(x,z,base)
+ if(z> -795&&(x< -320||z> -525))return southGround(x,z,base)
  return sportsGround(x,z,poolLaneY(x,z,fairTerrain(x,z,base)))
 }
 const churchDatum=terrainY(...houses[12].pts[0])
@@ -122,6 +125,7 @@ export function barrier(a,b,r=.106,vault){
 }
 ventaObstacles({solid,solidFootprint})
 for(const p of shedFootprints)solidFootprint(p)
+for(const {pts} of southBuildings)solidFootprint(pts)
 for(const [x,z,r] of roadFurniture)solid(x,z,r)
 serviciosObstacles({solidFootprint})
 barrier(...buttress)
@@ -211,6 +215,7 @@ export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
  i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
 for(const [x,z,r] of arbolesAltos)groveTrees.push([x,z,r,true,false])
 groveTrees.push(...bonanzaTrees.filter(([x,z])=>!nearestLane(x,z,5)),...laneTrees)
+groveTrees.push(...countryside)
 export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees,...churchTrees,[...almendro,2.1]]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
@@ -227,6 +232,12 @@ export const places=[
  llegadaCuadras,storeDestination,estancoDestination,...bonanzaPlaces
 ];
 export function street(x,z){
+ if(alongPovedilla(x,z)){
+  if(z>1965&&x< -500)return x< -1540?'Povedilla · Iglesia':'Carretera de Povedilla'
+  if(z>385&&z<602)return 'N-322 · El Horcajo'
+  if(z>1380&&z<1680)return 'N-322 · Alcaraz'
+  return 'N-322 · Carretera de Jaén'
+ }
  if(z< -1167&&z> -1984&&x>23&&nearestLane(x,z,9))return 'Camino del Cementerio'
  if(z< -1236){
   if(Math.abs(x-roadX(z))<6)return 'N-322 · Carretera de Jaén'

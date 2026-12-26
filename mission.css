@@ -176,33 +176,33 @@
 @media(orientation:landscape){
  #mission .jobCall.shepherd{top:clamp(82px,24%,180px);bottom:auto}
 }
-#wineChoice{
+#mission .jobAnswers{
  position:absolute;bottom:8%;left:50%;transform:translateX(-50%);pointer-events:auto;
  width:min(730px,89vw);padding:16px 21px 20px;z-index:7;color:white;text-align:left;
  background:linear-gradient(115deg,#182731f7,#0d181ff5);border-top:3px solid var(--accent);
  border-radius:6px;box-shadow:0 10px 38px #0007
 }
-#wineChoice div{display:flex;align-items:center;justify-content:space-between}
-#wineChoice span{font:15px Cond;letter-spacing:.04em;color:#bed1da}
-#wineChoice h2{margin:5px 0 14px;font:26px/1.1 Cond;text-wrap:pretty}
-#wineChoice nav{display:flex;gap:12px}
-#wineChoice button{
+#mission .jobAnswers div{display:flex;align-items:center;justify-content:space-between}
+#mission .jobAnswers span{font:15px Cond;letter-spacing:.04em;color:#bed1da}
+#mission .jobAnswers h2{margin:5px 0 14px;font:26px/1.1 Cond;text-wrap:pretty}
+#mission .jobAnswers nav{display:flex;gap:12px}
+#mission .jobAnswers button{
  flex:1;min-height:50px;padding:8px 12px;gap:8px;align-items:center;
  font:19px/1.08 Cond;color:white;background:#2c414e;cursor:pointer;text-align:left;
  border:1px solid #67808d;border-radius:5px
 }
-#wineChoice kbd{padding:4px 7px;border-radius:4px;background:#14212a;color:#fff4d4;font:15px Cond}
-#wineChoice button:is(:hover,:focus-visible,.padFocus){outline:2px solid var(--accent);outline-offset:2px;background:#334f5c}
-@media(pointer:coarse){#wineChoice kbd{display:none}}
+#mission .jobAnswers kbd{padding:4px 7px;border-radius:4px;background:#14212a;color:#fff4d4;font:15px Cond}
+#mission .jobAnswers button:is(:hover,:focus-visible,.padFocus){outline:2px solid var(--accent);outline-offset:2px;background:#334f5c}
+@media(pointer:coarse){#mission .jobAnswers kbd{display:none}}
 @media(max-height:500px){
- #wineChoice{bottom:6%;padding:8px 13px 10px}
- #wineChoice h2{font-size:20px;margin:3px 0 9px}
- #wineChoice nav{gap:9px}
- #wineChoice button{min-height:42px;font-size:17px;padding:5px 8px}
+ #mission .jobAnswers{bottom:6%;padding:8px 13px 10px}
+ #mission .jobAnswers h2{font-size:20px;margin:3px 0 9px}
+ #mission .jobAnswers nav{gap:9px}
+ #mission .jobAnswers button{min-height:42px;font-size:17px;padding:5px 8px}
 }
 @media(max-width:580px) and (min-height:501px){
- #wineChoice nav{flex-direction:column;gap:9px}
- #wineChoice h2{font-size:22px}
- #wineChoice button{min-height:43px}
+ #mission .jobAnswers nav{flex-direction:column;gap:9px}
+ #mission .jobAnswers h2{font-size:22px}
+ #mission .jobAnswers button{min-height:43px}
 }
 body:has(#mission .jobCall:not([hidden])) #storeHint{display:none}

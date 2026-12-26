@@ -1,5 +1,6 @@
 import {dist,ground,solid,groveTrees,mapTrees,plazaTrees} from './world.js'
 import {northTree} from './shared/bonanza.js'
+import {poplars} from './shared/povedillaScenery.js'
 import {laneTrunk} from './shared/cementerio.js'
 import {prunedTrees} from './shared/mayor.js'
 import {parkTrees} from './shared/parqueCorreos.js'
@@ -499,10 +500,10 @@ function pollard(start,join,span,radius,branch,R){
 }
 function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
   const {wood,leaf}=group,spin=R()*TAU
-  const pine=type===2,plum=type===1,olive=type===3
-  const height=(olive?.81:street?1.98:pine?2.36:1.55)+R()*(pine?1.42:.38)
+  const pine=type===2,plum=type===1,olive=type===3,poplar=type===4
+  const height=(poplar?3.74:olive?.81:street?1.98:pine?2.36:1.55)+R()*(pine?1.42:.38)
   const spread=r*(olive?1.11:pine?1.04:.97)
-  const half=Math.max(1.13,spread*(olive?.59:pine?.64:.84))
+  const half=Math.max(1.13,spread*(poplar?2.36:olive?.59:pine?.64:.84))
   const center=V(x,y+height+half,z)
   const seed=Math.floor(R()*100)
   const flex=rootFlex(x,y,z,height*.84,height+2*half,pine?.66:plum?1.09:.87)
@@ -543,7 +544,7 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
   }
   const start=V(x,y-.22,z),join=V(x+R()*.22-.105,y+height*.84,z+R()*.22-.105)
   if(pruned)return pollard(start,join,r,pruned,branch,R)
-  const radius=olive?.163:street?.105:.117+r*.024
+  const radius=poplar?.126+r*.024:olive?.163:street?.105:.117+r*.024
   branch(start,detailed?join:center,radius*1.12,detailed?radius*.85:.052,detailed?(street&&highDetail?9:6):4,true)
   if(detailed){
     for(let k=0;k<4;k++){
@@ -554,6 +555,7 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
     }
   }
   const tint=plum?[.89,.81,.76]:pine?[.43,.57,.99]:[.79+R()*.34,.77+R()*.19,.82+R()*.37]
+  if(poplar){tint[0]*=.92;tint[1]*=1.19;tint[2]*=.82}
   if(olive){tint[0]*=.82;tint[1]*=.93;tint[2]*=1.65}
   let q=.68+R()*.29
   function crown(origin,a,lean,w,h,core=false){
@@ -571,6 +573,16 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
     }
     const j=first
     leaf.idx.push(j,j+1,j+2,j,j+2,j+3)
+  }
+  if(poplar){
+    // Grupos de hojas superpuestos en torno al tronco vertical. Las
+    // ramas altas son más cortas y cierran la copa por arriba.
+    for(let i=0;i<5;i++){
+      const ctr=V(center.x,center.y+half*(i-2)*.34,center.z)
+      const w=spread*[1.46,2.1,2.33,1.93,1.21][i]
+      for(let j=0;j<3;j++)crown(ctr,spin+i*.63+j*1.047,(R()-.5)*.33,w,half*.92,i<2)
+    }
+    return
   }
   for(let k=0;k<3;k++)crown(center,spin+k*1.047,(R()-.5)*.5,spread*2.16,half*2.08,true)
   if(!detailed)return
@@ -595,14 +607,14 @@ export function grove(scene){
   }
   evergreens.clear()
   const R=rng(834),byCell=new Map()
-  function add(x,z,r,detailed,street,plum,pruned){
+  function add(x,z,r,detailed,street,plum,pruned,poplar=false){
     const cell=detailed?88:199,k=(detailed?'u':'r')+Math.floor(x/cell)+':'+Math.floor(z/cell)
     let rec=byCell.get(k)
     if(!rec){rec={wood:batch(),leaf:batch(),detailed};byCell.set(k,rec)}
-    if(detailed)solid(x,z,pruned||.15)
+    if(detailed&&!poplar)solid(x,z,pruned||.15)
     const nearPool=dist(x,z,-133,-1031)<76
     const pinarBolea=x< -220&&x> -280&&z< -790&&z> -818
-    const type=plum?1:!street&&(nearPool||pinarBolea||R()<.33)?2:0
+    const type=poplar?4:plum?1:!street&&(nearPool||pinarBolea||R()<.33)?2:0
     const olive=x> -23&&x<106&&z> -644&&z< -550
     lesserTree(rec,x,ground(x,z),z,r,olive?3:type,street,detailed,R,pruned)
   }
@@ -611,6 +623,7 @@ export function grove(scene){
   }
   for(const [x,z,r,trunk] of prunedTrees)add(x,z,r,true,true,false,trunk)
   for(const [x,z,r] of parkTrees)add(x,z,r,true,true,false)
+  for(const [x,z,r] of poplars)add(x,z,r,true,true,false,false,true)
   for(let {wood,leaf,detailed} of byCell.values()){
     const group=new THREE.Group()
     wood.finish(group,bark);leaf.finish(group,sprayMaterial)

@@ -7,7 +7,7 @@ import {nextShotAt,shotAim,shotDirection,addShotHit,traceShot,vehicleFallHit} fr
 import {planVault,vaultPose,actorBlocks,settleVault} from '../shared/vault.js'
 import {still,integrate,toggleStance} from '../shared/motion.js'
 import {eyeHeight,resetStance,standForJump,lowered} from '../shared/stance.js'
-import {createCars,nearCar,exitPoint,drive,carBlocks,restoreCars} from '../shared/driving.js'
+import {createCars,nearCar,exitPoint,drive,carBlocks,restoreCars,missionVehicle} from '../shared/driving.js'
 import {damageCar,carCondition} from '../shared/carDamage.js'
 import {createCrowd} from '../shared/crowd.js'
 import {inBounds} from '../shared/perimeter.js'
@@ -15,7 +15,7 @@ import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
-import {VehicleMission,mowing,forage,fiesta,cordero} from './missions.js'
+import {VehicleMission,mowing,forage,fiesta,cordero,harina} from './missions.js'
 import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
 import {WineMission} from './wineMission.js'
@@ -82,6 +82,7 @@ export class Match{
   this.forage=new VehicleMission(this,forage)
   this.fiesta=new VehicleMission(this,fiesta)
   this.cordero=new VehicleMission(this,cordero)
+  this.harina=new VehicleMission(this,harina)
   this.housing=new HousingMission(this)
   this.wine=new WineMission(this)
   this.barTable=new BarTable(this)
@@ -212,6 +213,7 @@ export class Match{
   if(this.forage.owner===p)return this.forage
   if(this.fiesta.owner===p)return this.fiesta
   if(this.cordero.owner===p)return this.cordero
+  if(this.harina.owner===p)return this.harina
  }
  carrying(p){
   return this.cordero.owner===p&&handsBusy(this.cordero.run)
@@ -360,17 +362,18 @@ export class Match{
  }
  notice(p,text){this.tell(p.id,'notice',text)}
  carState(car){
-  const {id,x,y,z,yaw}=car
+  const {id,x,y,z,yaw}=car,model=missionVehicle(car)
   return {id,x,y,z,yaw,...carCondition(car),
+   ...(car.cupra&&{harinaRoute:!!car.harinaRoute}),
    ...(car.cordero&&{cordero:true}),
    ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
-   ...((car.mower||car.mini||car.pickup)&&{[car.pickup?'pickup':car.mini?'mini':'mower']:true,owner:car.owner,fill:car.fill,seed:0})}
+   ...(model&&{[model]:true,owner:car.owner,fill:car.fill,seed:0})}
  }
  occupants(){
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.destroyed)return false
+  if(car.cupra||car.destroyed)return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -428,7 +431,7 @@ export class Match{
   if(!to)return this.notice(p,c.mini?'No hay sitio para bajar · Mueve la mini':'No hay sitio para bajar · Mueve el coche')
   c.speed=c.steer=0;c.driver=null
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(!p.team&&!c.destroyed&&!c.mower&&!c.mini&&!c.pickup)c.returnAt=this.now+abandonedCarMs
+  if(!p.team&&!c.destroyed&&!missionVehicle(c))c.returnAt=this.now+abandonedCarMs
   Object.assign(p,{...to,vehicle:null,pitch:-.08,input:still()})
   // Idle cars cost no bandwidth between parking events. A reconnect
   // always gets the complete set from the room's welcome packet.
@@ -439,7 +442,7 @@ export class Match{
   if(!l||l.respawn||distance(l,p)>REACH||Math.abs(l.y-floorY(p))>1.3)return this.notice(p,'Objeto fuera de alcance')
   const y=p.y+Math.min(1.11,eyeHeight(p))
   const dx=l.x-p.x,dy=l.y+.34-y,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
-  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team)<len-.14)return this.notice(p,'Hay un obstáculo')
+  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned}=pickupPlan(p,l)
   if(owned)return this.notice(p,'Ya llevas un cuchillo')
@@ -522,6 +525,7 @@ export class Match{
   if(safeZone(p)&&['enter','fire','pickup','drop'].includes(v.type))return
   if(p.cinematic){
    if(v.type==='wineAnswer')return this.wine.answer(p,v.quiz,v.index)
+   if(v.type==='harinaAnswer')return this.harina.answer(p,v.index)
    if(v.type==='fiestaPay'||v.type==='fiestaReturn')return this.fiesta.choose(p,v.type==='fiestaPay')
    if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
@@ -543,6 +547,7 @@ export class Match{
    if(v.type==='missionUnload')return this.mowing.unload(p)
    if(v.type==='fiestaStart')return this.fiesta.start(p)
    if(v.type==='corderoStart')return this.cordero.start(p)
+   if(v.type==='harinaStart')return this.harina.start(p)
    if(v.type==='corderoAct')return this.cordero.act(p,v.phase)
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
@@ -732,7 +737,7 @@ export class Match{
   const targets=new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
-   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team)
+   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team,p.harinaRoute)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,shepherdDog??pack?.dogs)
    if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
    if(!target)continue
@@ -773,7 +778,7 @@ export class Match{
   this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),weapon:w.id,...(recoil&&{recoil}),...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  carUpdateDue(now){
-  return this.cars.some(c=>c.mower||c.mini||c.pickup?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.returnAt<=now)
+  return this.cars.some(c=>missionVehicle(c)?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.returnAt<=now)
  }
  step(dt,now){
   this.now=now
@@ -842,6 +847,7 @@ export class Match{
   this.forage.step(dt)
   this.fiesta.step(dt)
   this.cordero.step(dt)
+  this.harina.step(dt)
   this.housing.step()
   this.wine.step()
   this.board.step()
@@ -868,7 +874,8 @@ export class Match{
    ...(p.smoke&&{smoke:p.smoke}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
-   ...((p.vehicle?.mower||p.vehicle?.mini||p.vehicle?.pickup)&&{fill:p.vehicle.fill}),
+   ...(missionVehicle(p.vehicle)&&{fill:p.vehicle.fill}),
+   ...(p.vehicle?.cupra&&{owner:p.vehicle.owner,harinaRoute:!!p.vehicle.harinaRoute}),
    ...(p.vehicle?.cordero&&{cordero:true,owner:p.vehicle.owner}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
@@ -897,7 +904,7 @@ export class Match{
    const dx=a.x-p.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-p.z,len=Math.hypot(dx,dy,dz)
    if(len<.5)continue
    const d={x:dx/len,y:dy/len,z:dz/len}
-   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
+   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team,p.harinaRoute)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
     hidden??=[]
     hidden.push(a.id)
    }
@@ -918,6 +925,7 @@ export class Match{
    ...(this.fiesta.owner===p?{mission:{...this.fiesta.run}}:this.fiesta.owner&&{fiestaBusy:true}),
    ...(p.corderoEligible&&{corderoEligible:true}),
    ...(this.cordero.owner===p?{mission:{...this.cordero.run}}:this.cordero.owner&&p.corderoEligible&&{corderoBusy:true}),
+   ...(this.harina.owner===p?{mission:{...this.harina.run}}:this.harina.owner&&{harinaBusy:true}),
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),
    ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),
    ...(p.housingReserved&&{housingReserved:true}),

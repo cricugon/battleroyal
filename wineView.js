@@ -2,7 +2,7 @@ import {Vector3} from 'three'
 import {ground} from './world.js'
 import {beacon} from './mowingField.js'
 import {createWineScene} from './wineScene.js'
-import {START,START_RADIUS,TITLE,atHome,atBartender,isFilm,questions,answers,lineAt} from './shared/wine.js'
+import {START,START_RADIUS,TITLE,atHome,atBartender,isFilm,lineAt} from './shared/wine.js'
 import {atCounter,insideStore,storePoint} from './shared/superM.js'
 import {insideEstanco,estancoPoint,atEstancoCounter} from './shared/estanco.js'
 import {barPoint,bartenderName} from './shared/barNuevo.js'
@@ -15,61 +15,9 @@ const supermarket=pin(storePoint(0,.35),'Súper M'),tobacco=pin(estancoPoint(0,.
 const tillM=pin(storePoint(-.33,-2.82),'Tendero'),tillE=pin(estancoPoint(-.02,-1.7),'Estanquero')
 const bar=pin(barPoint(0,.23),'Bar Nuevo'),keeper=pin(barPoint(-.17,-3.55),bartenderName)
 const places={intro:'Cubillico',outro:'Cubillico',super:'Súper M',estanco:'Estanco',saving:'Cubillico'}
-const placard=`
- <section id="wineChoice" role="group" aria-labelledby="wineQuestion" hidden>
-  <div><b>${bartenderName}</b><span></span></div>
-  <h2 id="wineQuestion"></h2>
-  <nav aria-label="Elige tu respuesta"></nav>
- </section>`
 
-function conversation(root,send){
- root.insertAdjacentHTML('beforeend',placard)
- const panel=root.querySelector('#wineChoice'),list=panel.querySelector('nav')
- let quiz,buttons=[]
- function answer(index){
-  if(panel.hidden)return
-  send('wineAnswer',{quiz,index})
- }
- function show(m,playing){
-  if(!playing||m?.kind!=='wine'||m.phase!=='choice'){
-   if(!panel.hidden)panel.hidden=true
-   return
-  }
-  if(!panel.hidden&&m.quiz===quiz)return
-  quiz=m.quiz
-  panel.hidden=false
-  panel.querySelector('span').textContent='Pregunta '+(quiz+1)+' de '+questions.length
-  panel.querySelector('h2').textContent=questions[quiz]
-  const order=quiz===0?[1,0,2]:quiz===1?[0,1]:[1,0]
-  buttons=order.map((index,j)=>{
-   const b=document.createElement('button'),n=document.createElement('kbd')
-   b.type='button'
-   n.textContent=String(j+1)
-   b.append(n,answers[quiz][index])
-   b.onclick=()=>answer(index)
-   return b
-  })
-  list.replaceChildren(...buttons)
-  buttons[0].focus({preventScroll:true})
- }
- function key(e){
-  if(panel.hidden)return false
-  e.preventDefault()
-  if(e.repeat)return true
-  const i=Math.max(0,buttons.indexOf(document.activeElement)),code=e.code
-  if(/^Digit[123]$/.test(code))buttons[Number(code.at(-1))-1]?.click()
-  else if(code==='Enter'||code==='NumpadEnter')buttons[i].click()
-  else if(code.startsWith('Arrow')||code==='Tab'){
-   const prev=code==='ArrowUp'||code==='ArrowLeft'||code==='Tab'&&e.shiftKey
-   buttons[(i+(prev?-1:1)+buttons.length)%buttons.length].focus({preventScroll:true})
-  }
-  return true
- }
- return {show,key}
-}
-
-export function createWineView(scene,root,send){
- const talk=conversation(root,send),movie=createWineScene(scene)
+export function createWineView(scene){
+ const movie=createWineScene(scene)
  const lights=[beacon(),beacon()]
  const up=new Vector3(0,1,0),{x,z}=START
  const slope=new Vector3(ground(x-1,z)-ground(x+1,z),2,ground(x,z-1)-ground(x,z+1)).normalize()
@@ -89,7 +37,6 @@ export function createWineView(scene,root,send){
   }
  }
  function hide(){
-  talk.show(null,false)
   movie.hide()
   for(const b of lights)b.group.visible=b.diamond.visible=false
  }
@@ -99,7 +46,6 @@ export function createWineView(scene,root,send){
   const state=active?m.phase:null
   const waiting=state==='saving'
   const film=active&&(isFilm(state)||state==='choice'||waiting)
-  talk.show(m,playing)
   if(!film||waiting)movie.hide()
   const near=!m&&p.wineEligible&&atHome(p)
   let point,other,line='',prompt='',action
@@ -148,5 +94,5 @@ export function createWineView(scene,root,send){
  }
  const aside=(m,now)=>m.phase==='bar'&&now-m.since<5900&&m.super&&m.estanco?
   {speaker:'Tú',text:'¿Y si miro en el Bar Nuevo?',age:Math.max(0,now-m.since)}:null
- return {paint,shot,key:talk.key,hide,aside,title:TITLE}
+ return {paint,shot,hide,aside,title:TITLE}
 }

@@ -4,6 +4,7 @@ import {addSkin} from './rewards.js'
 import {FLATS,PRICE} from '../shared/housing.js'
 import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
 import {REWARD as wineReward} from '../shared/wineInfo.js'
+import {REWARD as flourReward} from '../shared/harinaStory.js'
 import {progressFields,wineProgress,wineRequirements,corderoEligible} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
@@ -162,6 +163,7 @@ export function setupPublicRewards(db){
  return {daily,kill,housing,fine,
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
+  harina:(id,now,token,elapsed)=>missionReward('harina',flourReward,id,now,token,elapsed),
   cordero:(id,now,token,elapsed,fined)=>missionReward('cordero',fined?10:20,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
   forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),

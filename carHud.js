@@ -1,5 +1,6 @@
 import {radioTitle,radioMuted} from './sound.js'
 import {outsideTown} from './shared/perimeter.js'
+import {missionVehicle} from './shared/driving.js'
 import {recoverySeconds} from './shared/missionRecovery.js'
 
 // All game modes share one prompt and dashboard. The left stick remains
@@ -69,13 +70,13 @@ export function carHud(toggle,send=()=>{},onRecover){
    key(brake,label?.('brake')||'Espacio')
   }
   const choice=car||available
-  const kind=choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':'coche'
+  const kind=choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':'coche'
   if(vehicle!==kind){
    vehicle=kind
    const feminine=kind==='mini'||kind==='pickup'
    const from=(feminine?'de la ':'del ')+kind
    for(const {path,base} of icons)path.setAttribute('d',kind==='mini'?miniIcon:kind==='pickup'?pickupIcon:base)
-   prompt.lastChild.textContent=kind==='coche'?'Conducir':feminine?'Subir a la '+kind:'Subir al cortacésped'
+   prompt.lastChild.textContent=kind==='coche'?'Conducir':(feminine?'Subir a la ':'Subir al ')+kind
    warning.textContent='Frena y baja '+from
    condition.setAttribute('aria-label','Estado '+from)
    previous=-1
@@ -86,7 +87,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    document.body.classList.toggle('driving',!!car)
    if(!car)release()
   }
-  const canRecover=!!(car&&(car.mini||car.mower||car.pickup)&&car.id===mission?.carId)
+  const canRecover=!!(missionVehicle(car)&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
   if(canRecover){
@@ -97,7 +98,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    if(caption.textContent!==text)caption.textContent=text
   }
   const n=Math.round(Math.abs(car.speed)*3.6)
-  const scale=car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?100:60
+  const scale=car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?(car.cupra?200:100):60
   if(previous!==n||previousScale!==scale){
    speed.textContent=n
    bar.style.transform='scaleX('+Math.min(1,n/scale)+')'

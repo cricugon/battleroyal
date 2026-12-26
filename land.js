@@ -11,6 +11,7 @@ import {storeCut} from './shared/superM.js'
 import {estancoCut} from './shared/estanco.js'
 import {churchGarden} from './churchGround.js'
 import {northSurface,northCell} from './bonanzaTerrain.js'
+import {southSurface,southShader,southMesh,countrysideShader} from './povedillaTerrain.js'
 import {meadow as poolPark,walks as parkWalks} from './shared/charca.js'
 import {apron} from './shared/fair.js'
 import {at as n322,sections as barWalk} from './shared/barWalk.js'
@@ -241,17 +242,19 @@ export function terrain(scene,detailed=false){
  const lotsMap=texture(canvas(resolution,resolution,parcels),false,false)
  mask.anisotropy=lotsMap.anisotropy=2
  const northMap=texture(canvas(1024,2560,northSurface),false,false)
- northMap.anisotropy=2
+ const southMap=texture(canvas(1024,3072,southSurface),false,false)
+ northMap.anisotropy=southMap.anisotropy=2
  const noise=groundNoise()
  const sat=new T.TextureLoader().load(fields);sat.colorSpace=T.SRGBColorSpace;sat.anisotropy=2;
  mat.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{mask:{value:mask},sat:{value:sat},noiseTex:{value:noise},tarmac:{value:tarmac},cobbles:{value:cobbles},parcels:{value:lotsMap},dryMap:{value:cracked},sandMap:{value:sandMap},grassMap:{value:grassMap},gravelMap:{value:gravelMap}})
   sh.uniforms.northMap={value:northMap}
+  sh.uniforms.southMap={value:southMap}
   if(relief)sh.uniforms.asphaltNormal={value:asphaltNormal}
   sh.vertexShader='varying vec2 worldXZ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldXZ=position.xz;')
   sh.fragmentShader=`
   varying vec2 worldXZ;
-  uniform sampler2D mask, noiseTex, tarmac, cobbles, sat, parcels, dryMap, sandMap, gravelMap, grassMap, northMap;
+  uniform sampler2D mask, noiseTex, tarmac, cobbles, sat, parcels, dryMap, sandMap, gravelMap, grassMap, northMap, southMap;
   ${relief?'#define ASPHALT_RELIEF\nuniform sampler2D asphaltNormal;':''}
   `+sh.fragmentShader.replace('#include <map_fragment>',`
   vec2 p=worldXZ;
@@ -299,6 +302,7 @@ export function terrain(scene,detailed=false){
    roadway=mix(roadway,vec3(north.r*(1.-crop),0.,0.),t);
    lot=mix(lot,parc,t);
   }
+  ${southShader}
   // El cian del plano de parcelas distingue la tierra arada al este de Mayor.
   float tilled=max(0.,lot.g+lot.b-1.);
   lot.gb-=vec2(tilled);
@@ -311,7 +315,7 @@ export function terrain(scene,detailed=false){
 
   // Keep the aerial photograph's field colours at distance. Near the player
   // its low frequency tint carries over into the mineral and straw layers.
-  vec3 field=texture2D(sat,(p-vec2(-2100.,1180.))*vec2(1.,-1.)/4400.).rgb;
+  vec3 field=texture2D(sat,abs(p-vec2(-2100.,1180.))/4400.).rgb;
   vec3 sand=texture2D(sandMap,turn*p*.294).rgb*vec3(.66,.62,.56);
   vec3 barren=texture2D(dryMap,p*.213).rgb*vec3(.69,.58,.47);
   vec3 growth=texture2D(grassMap,(p*turn)*.314).rgb*vec3(.716,.917,.97);
@@ -360,6 +364,7 @@ export function terrain(scene,detailed=false){
   asp*=1.+.44*(patchiness-.5)-.235*wheels;
   asp=mix(asp,dry,.31*ao*wear.r);
   asp*=1.-.64*cracks;
+  ${countrysideShader}
   base=mix(base,asp,paved);
   base=mix(base,pave,crossing);
   base=mix(base,mix(growth*vec3(.75,1.28,.88),vec3(.045,.5,.61),roadway.b),roadway.g);
@@ -404,12 +409,14 @@ export function terrain(scene,detailed=false){
  let sequence=[];
  for(let d=-2200;d<=2200;){sequence.push(d);d+=d < -600||d>=600?80:d < -360||d>=360?15:5}
  const n=sequence.length;
+ for(let d=sequence[n-1]+80;d<=3960;d+=80)sequence.push(d)
+ const rows=sequence.length,southCell=southMesh(sequence,n)
  let pos=[]
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
  let x=sequence[i]+50,z=sequence[j]-950;pos.push(x,terrainY(x,z)-.022,z)
  }
  let terrain=new T.Group();
- for(let j=0;j<n-1;j+=24)for(let i=0;i<n-1;i+=24){
+ for(let j=0;j<rows-1;j+=24)for(let i=0;i<n-1;i+=24){
  let ix=[],vs=[],ids=new Map()
  const id=(x,z)=>{
   const key=x*10000+z
@@ -419,15 +426,16 @@ export function terrain(scene,detailed=false){
   }
   return ids.get(key)
  }
- for(let b=j;b<Math.min(n,j+25);b++)for(let a=i;a<Math.min(i+25,n);a++){
+ for(let b=j;b<Math.min(rows,j+25);b++)for(let a=i;a<Math.min(i+25,n);a++){
  const k=(b*n+a)*3
  ids.set(pos[k]*10000+pos[k+2],vs.length/3)
  vs.push(pos[k],pos[k+1],pos[k+2])
  }
  const w=Math.min(n-i,25)
- for(let b=j+1;b<Math.min(n,j+25);b++)for(let a=i+1;a<Math.min(i+25,n);a++){
+ for(let b=j+1;b<Math.min(rows,j+25);b++)for(let a=i+1;a<Math.min(i+25,n);a++){
   const o=(b-j)*w+a-i,k=(o-w-1)*3
   if(northCell(vs[k],vs[k+2],sequence[b]-950,id,ix,sequence[a]-sequence[a-1]))continue
+  if(southCell(a,b,id,ix))continue
   if(!reliefCell(vs[k],vs[k+2],id,ix))ix.push(o-w-1,o-1,o,o-w-1,o,o-w)
  }
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setIndex(ix);g.computeVertexNormals()

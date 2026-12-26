@@ -25,7 +25,7 @@ import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
 import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
-import {recoverVehicle,turnPickup,stationExit} from '../shared/missionRecovery.js'
+import {recoverVehicle,turnPickup,turnCupra,stationExit} from '../shared/missionRecovery.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
 import {bindLookControls} from '../lookControls.js'
@@ -36,16 +36,17 @@ import {START,canStartMowing,beginMowing,advanceMowing,createMower,cinematic as 
 import * as forage from '../shared/forage.js'
 import * as fair from '../shared/fiesta.js'
 import * as lamb from '../shared/cordero.js'
+import * as flour from '../shared/harina.js'
 import {START as WINE_START,atHome} from '../shared/wine.js'
 import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {barPoint} from '../shared/barNuevo.js'
 import {createWineView} from '../wineView.js'
 import {makeAvatar} from '../online/avatarModel.js'
-const cinematic=m=>m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
+const cinematic=m=>m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,soloWineProgress} from './missionStats.js'
-import {soloCorderoEligible,recordSoloCordero} from './missionStats.js'
+import {soloCorderoEligible,recordSoloCordero,recordSoloHarina} from './missionStats.js'
 import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
 import {safeZone} from '../shared/shops.js'
@@ -66,14 +67,14 @@ const speedScale=()=>Number(by('sens').value)*.000205
 const sleepFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 // Check the destination on its own level, even when jumping from below
 // the bridge to the road above it. The map grid cannot resolve the rails.
-const allowed=(x,z)=>inSoloBounds(x,z)&&passable({tunnel:approach(x,z)},x,z)
 const cars=createCars()
-const freePosition=(x,z,map)=>findPosition(x,z,map,(a,b)=>allowed(a,b)&&!carBlocks(cars,a,b))
 async function game(){
  await document.fonts.ready
  await sleepFrame();await sleepFrame();
  await Promise.all([texturesReady(),actorsReady()])
  const core=start(options=>createTraffic({...options,cars}),true),{camera,renderer,player:p,traffic,spawn,scene}=core;
+ const allowed=(x,z)=>inSoloBounds(x,z,0,p.harinaRoute)&&passable({tunnel:approach(x,z)},x,z)
+ const freePosition=(x,z,map)=>findPosition(x,z,map,(a,b)=>allowed(a,b)&&!carBlocks(cars,a,b))
  installObstacles({movement:false})
  const vehicles=createCarView(scene,ground,()=>makeAvatar(avatar)),dash=carHud(toggleCar,undefined,()=>missionAction('missionRecover'))
  const audible=cars.concat(traffic.agents.filter(a=>a.car))
@@ -109,15 +110,16 @@ async function game(){
  const hauling=()=>mission?.kind==='forage'
  const gig=()=>mission?.kind==='fiesta'
  const feast=()=>mission?.kind==='cordero'
+ const parish=()=>mission?.kind==='harina'
  const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
- const missionClock=()=>timed()||feast()?playedMs:time*1000
+ const missionClock=()=>timed()||feast()||parish()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
  function refreshWine(){
   Object.assign(p,soloWineProgress(account))
   p.corderoEligible=soloCorderoEligible(account)
  }
- function placeAtBar(point){
+ function placeOnFoot(point){
   Object.assign(p,point,{pitch:point.pitch??0,jump:0,vy:0,deck:null,vault:null,tunnel:false})
   p.y=underfoot(p,p.x,p.z)
   resetStance(p)
@@ -131,32 +133,42 @@ async function game(){
    jobVehicle=null
   }
  }
- function endMission(){
+ function endMission(restarting=false){
   removeJobVehicle()
+  if(parish()){
+   delete p.harinaRoute
+   if(!restarting&&!inSoloBounds(p.x,p.z,.35)){
+    park()
+    placeOnFoot(stationExit(cars,traffic.agents))
+   }
+  }
   if(hauling()||feast())p.hp=undefined
   if(wine()){
    delete p.barSeat
    const exit=leaveWine(p,(x,z)=>canMove(p,x,z,true)&&!occupied(x,z))
-   if(exit)placeAtBar(exit)
+   if(exit)placeOnFoot(exit)
   }
   mission=null
  }
  function beginMission(kind,started){
   const paid=kind==='fiesta'&&started!=null&&mission?.paid
-  endMission()
+  const checkpoint=kind==='harina'&&started!=null&&mission?.checkpoint
+  endMission(!!checkpoint)
+  if(kind==='harina')p.harinaRoute=true
   if(kind==='forage'||kind==='cordero')p.hp=100
   clear();tip()
   speedX=speedZ=walk=aim=kick=sprint=reload=0
   resetStance(p)
   p.melee=p.recoil=null
   mission=kind==='wine'?new WineRun(time*1000,true):
+   kind==='harina'?flour.beginHarina(playedMs,'cupra-'+ ++attempt,started,checkpoint):
    kind==='cordero'?lamb.beginCordero(playedMs,'pickup-cordero-'+ ++attempt,started):
    kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
    kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
   if(feast())mission.individual=true
   if(paid)mission.paid=true
-  // Las misiones con límite conservan el reloj y el recibo al reaparecer.
-  if(!timed()||started==null)activity?.begin(mission.kind||'mowing')
+  // Al reanudar con el reloj original, conserva el inicio del intento en el servidor.
+  if(started==null||(!timed()&&!parish()))activity?.begin(mission.kind||'mowing')
  }
  async function fine(m){
   if(!account||!activity||!(p.wallet>=fair.PRICE))return
@@ -176,6 +188,7 @@ async function game(){
   if(!mission){
    if(type==='missionStart'&&canStartMowing(p))beginMission()
    if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
+   if(type==='harinaStart'&&flour.canStartHarina(p))beginMission('harina')
    if(type==='corderoStart'&&lamb.canStartCordero(p)&&soloCorderoEligible(account))beginMission('cordero')
    if(type==='forageStart'&&forage.canStartForage(p))beginMission('forage')
    if(type==='wineStart'&&atHome(p)){
@@ -192,6 +205,13 @@ async function game(){
    }
    if(type==='wineAnswer'&&mission.answer(details.quiz,details.index,missionClock()))pointer.start(!controls.clicking&&!isTouch)
    return
+  }
+  if(parish()){
+   if(type==='missionSkip')return flour.skipHarina(mission)
+   if(type==='harinaAnswer'&&driving===jobVehicle&&flour.answer(mission,details?.index,playedMs)){
+    pointer.start(!controls.clicking&&!isTouch)
+    return
+   }
   }
   if(feast()){
    if(type==='missionSkip')return lamb.skipCordero(mission)
@@ -225,12 +245,14 @@ async function game(){
   }else if(type==='missionUnload'&&unloadMowing(mission,time*1000,jobVehicle))message('Cesta vacía')
  }
  function parkMissionCar(id){
-  const pickup=feast()?lamb:gig()?fair:null
-  const radius=pickup?pickup.CLEARANCE:forage.MINI_CLEARANCE
-  for(const {x,z} of pickup?pickup.parking():forage.miniSpots()){
+  const job=parish()?flour:feast()?lamb:gig()?fair:null
+  const radius=job?job.CLEARANCE:forage.MINI_CLEARANCE
+  for(const point of job?job.parking(mission.checkpoint):forage.miniSpots()){
+   const {x,z}=point
    if(blocked(x,z,radius)||carBlocks(cars,x,z,radius))continue
    if(traffic.agents.some(a=>!a.dead&&dist(a.x,a.z,x,z)<radius+(a.car?2.45:.34)))continue
-   return {...(pickup?pickup.createPickup(id):forage.createMini(id)),x,z,y:ground(x,z)}
+   const car=parish()?flour.createCupra(id,mission.checkpoint):job?job.createPickup(id):forage.createMini(id)
+   return {...car,...point,y:ground(x,z)}
   }
  }
  function stepMission(){
@@ -242,7 +264,7 @@ async function game(){
    const phase=mission.step(p,now)
    if(!phase)return
    clear();tip()
-   if(phase==='panorama')placeAtBar(barPoint(0,-.8))
+   if(phase==='panorama')placeOnFoot(barPoint(0,-.8))
    if(phase==='choice'&&document.pointerLockElement)document.exitPointerLock()
    if(phase==='saving'){
     const elapsed=Math.max(1,Math.round(now-mission.started))
@@ -264,14 +286,15 @@ async function game(){
    if(feast())lamb.skipCordero(mission)
    return
   }
-  const advance=feast()?lamb.advanceCordero:music?fair.advanceFiesta:transport?forage.advanceForage:advanceMowing
+  const advance=parish()?flour.advanceHarina:feast()?lamb.advanceCordero:music?fair.advanceFiesta:transport?forage.advanceForage:advanceMowing
   const event=advance(mission,now,jobVehicle,!!jobVehicle&&driving===jobVehicle,p)
   if(event==='spawn'){
-   const special=timed()||feast()
+   const special=timed()||feast()||parish()
+   const missionKind=mission.kind
    jobVehicle=special?parkMissionCar(mission.carId):createMower(mission.carId)
    if(!jobVehicle){
     endMission()
-    return message(transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
+    return message(missionKind==='harina'?'No hay sitio para el Cupra. Vuelve a intentarlo.':transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
    }
    if(!special&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
    cars.push(jobVehicle);audible.push(jobVehicle)
@@ -284,7 +307,8 @@ async function game(){
    endMission();clear()
   }else if(event==='film'||event==='resume'||event==='turn'){
    if(event==='turn'){
-    turnPickup(jobVehicle,cars,traffic.agents)
+    const turn=parish()?turnCupra:turnPickup
+    turn(jobVehicle,cars,traffic.agents)
     Object.assign(p,{x:jobVehicle.x,y:jobVehicle.y,z:jobVehicle.z,yaw:jobVehicle.yaw-PI,pitch:0})
    }
    clear();tip()
@@ -299,7 +323,7 @@ async function game(){
    job.finish({kind:mission.kind,timeout:true})
    endMission();clear()
   }else if(event==='complete'){
-   const record=feast()?recordSoloCordero:music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
+   const record=parish()?recordSoloHarina:feast()?recordSoloCordero:music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
    const elapsed=Math.round((mission.deliveredAt??now)-mission.started)
    const result=record(account,elapsed)
    if(result){
@@ -454,7 +478,8 @@ async function game(){
  delete p.barSeat
  park()
  if(i>=0){[x,z,,yaw]=places[i];message(places[i][2])}
- ;[p.x,p.z]=freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056,17:pondPitch,18:calvarioPitch,19:bridgePitch})[i]??.012
+ const altar=x===flour.START.x&&z===flour.START.z
+ ;[p.x,p.z]=altar?[x,z]:freePosition(x,z,i<0);p.tunnel=approach(p.x,p.z);p.yaw=yaw;p.pitch=({0:.077,1:.295,3:-.11,5:-.076,11:.023,12:-.085,13:-.03,14:-.1,15:-.056,17:pondPitch,18:calvarioPitch,19:bridgePitch})[i]??.012
  p.vault=null;p.deck=null;p.jump=p.vy=0
  p.y=underfoot(p,p.x,p.z)
  resetStance(p)
@@ -646,7 +671,7 @@ async function game(){
   if(type==='barSit'){
    if(!p.barAccess||!canSit(p))return
    clear()
-   placeAtBar(seats[seat])
+   placeOnFoot(seats[seat])
    p.barSeat=seat
    return
   }
@@ -654,7 +679,7 @@ async function game(){
   if(type==='barStand'){
    clear()
    delete p.barSeat
-   placeAtBar(standPoint())
+   placeOnFoot(standPoint())
   }else if(type==='barEat'&&p.barItem){
    consume(p,p.barItem)
    delete p.barItem
@@ -813,10 +838,10 @@ async function game(){
   by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
   if(!respawn){
    clear()
-   const gate=feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const gate=parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
    const lostPickup=(gig()||feast())&&wreck?.pickup
    wreck=null
-   const [x,z]=freePosition(gate.x,gate.z)
+   const [x,z]=gate===flour.START?[gate.x,gate.z]:freePosition(gate.x,gate.z)
    Object.assign(p,{x,z,yaw:gate.yaw,pitch:0,jump:0,vy:0,deck:null,vault:null})
    resetStance(p)
    p.y=underfoot(p,x,z)

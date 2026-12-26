@@ -73,6 +73,10 @@ Consulta [las tres réplicas](../../shared/wine.js), [el barrido y los cambios d
 
 En [San Antonio](san-antonio.md#dos-vueltas-y-una-cuenta) el alcalde recuerda la avería del grupo. La pareja de guardias puede volver a contar pasajeros y preguntar si la oveja también canta. El control queda en la bajada hacia el cuartel y se resuelve con una multa a nombre de Fabio. No presupone que el jugador pagase en la feria. En el parque [Fabio baja la oveja de la pickup](san-antonio.md#fabio-recoge-la-oveja) y se la lleva con el cuchillo en la otra mano. El teniente y el alguacil vuelven a animar las fiestas, esta vez bailando encima de las mesas del bar mientras toca la charanga.
 
+### Con el Cupra en Alcaraz
+
+En [Harina de otro costal](harina.md#la-patrulla-de-alcaraz) la misma pareja reconoce al jugador, esta vez por la N-322 al sur de Robledo. Al moreno ya le han salido veinte supuestos sobrinos de Antoñito. Al pelirrojo le toca comprobar la harina si llegan a abrir las bolsas. Mencionar el cortijo de Fabio evita el registro. El alcalde ni aparece ni paga nada.
+
 ### Cómo escribir otra charla de carretera
 
 En [fiestaChat.js](../../fiestaChat.js), usa `tales` para cualquier vuelta con pasajeros, `detours` para el desvío y `paid` para la salida con recibo. Funcionan los diálogos de dos o tres turnos. Uno cuenta una anécdota, otro hace la pregunta que haría el jugador y el tercero le da la vuelta. A veces es el primero quien se deja en evidencia, como Rafa con la clase de guitarra.

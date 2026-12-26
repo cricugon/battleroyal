@@ -322,6 +322,14 @@ Completa [Que no pare la feria](#que-no-pare-la-feria) y [No sirve cualquier vin
 
 En **Todos contra todos** ganas 20 monedas por entrega, o 10 si hay multa, y hasta 80 XP la primera vez. En Individual se registran los tiempos y la multa corre a cargo del alcalde.
 
+### Harina de otro costal
+
+Entra en la **iglesia de la Purísima** desde Correos y acércate al altar. El cura te presta su Cupra FR negro. Te espera fuera, junto al atrio. En carretera alcanza **200 km/h** y resiste golpes y disparos.
+
+Sigue el recorrido del radar por la **N-322**. Pasarás por El Horcajo y verás el castillo de Alcaraz en la ladera. Deja el pueblo a tu izquierda, reduce la velocidad y gira a la derecha hacia **Povedilla**. Al recoger la harina se guarda un punto de control. En el viaje de vuelta tendrás que dar explicaciones a la Guardia Civil. Elige una de las tres respuestas y lleva el coche al atrio de Robledo.
+
+La carretera hacia Alcaraz se abre únicamente para quien está haciendo este encargo. Puedes repetirlo en Individual y Todos contra todos. En la sala pública solo se presta un Cupra a la vez.
+
 ### Historial de misiones
 
 En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
@@ -342,6 +350,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.
 - Cada vez que completas una misión ganas **6 monedas** en **La primera siega**, **10** en **Cuatro alpacas** o **20** en **Que no pare la feria**.
 - [Un cordero para San Antonio](#un-cordero-para-san-antonio) da **20 monedas** o **10** si los guardias multan al alcalde.
+- [Harina de otro costal](#harina-de-otro-costal) da **20 monedas** cada vez que vuelves con la harina.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
