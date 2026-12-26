@@ -60,7 +60,8 @@
 #home #solo{background:#0b141f80;border:1px solid #ffffff50;font-size:16px;height:clamp(40px,5.7vh,54px);margin-top:12px;gap:10px}
 #home #solo svg{width:17px}
 #loginError{color:#ffb5a7;font-size:14px;line-height:1.32;margin-top:13px}
-.h-foot{gap:12px 26px;flex-wrap:wrap;min-height:clamp(55px,7vh,125px);color:#e5e9e9}
+.h-foot{gap:4px 26px;flex-wrap:wrap;flex-shrink:0;min-height:clamp(55px,7vh,125px);color:#e5e9e9}
+.h-disclaimer{flex-basis:100%;text-align:center;text-wrap:balance;font-size:clamp(11px,.9vw,13px);line-height:1.3;color:#c1cbd4;text-shadow:0 1px 3px #000;margin-bottom:max(7px,env(safe-area-inset-bottom))}
 .h-foot button,.h-foot a,.h-pin{display:flex;align-items:center;gap:9px;font-size:14px}
 .h-foot svg{width:19px}.h-foot button:hover,.h-foot a:hover,.h-player button:hover{color:var(--gold)}
 .h-pin{margin-left:auto;text-shadow:0 2px 4px #000a}.h-pin em{font-style:normal;color:var(--gold);margin:0 3px}.h-pin svg{color:var(--gold);width:16px}
@@ -101,7 +102,7 @@
  .h-top{min-height:72px}.h-net{gap:7px}.h-signal{font-size:12px;padding:0 10px;height:35px;gap:7px}
  #homefull{width:35px;height:35px}.seal{gap:8px}.seal .wordmark{font-size:20px}.seal img{width:35px;height:35px}
  .h-main{width:min(87vw,380px);margin:10px auto 8px}
- .h-pin{display:none}.h-foot{justify-content:space-between;gap:0 12px;min-height:60px;flex-shrink:0;padding-block:8px}.h-foot a,.h-foot button{font-size:13px;min-height:44px}
+ .h-pin{display:none}.h-foot{justify-content:space-between;gap:0 12px;min-height:60px;padding-block:8px}.h-foot a,.h-foot button{font-size:13px;min-height:44px}
  #authnav{margin:26px 0 17px}
 }
 @media(max-height:790px){
@@ -151,6 +152,17 @@
  #home .h-main:has(#identity:not([hidden])) h1{font-size:min(19.5vw,clamp(43px,100vh - 596px,80px))}
  .h-main:has(#identity:not([hidden])) .eyebrow{display:none}
  #identity{margin-top:12px}
+}
+/* Dejar sitio para el aviso sin reducir las zonas táctiles. */
+@media(max-width:680px) and (max-height:810px){
+ .h-foot{padding-block:0}
+ #home .h-main{margin-block:2px}
+ .h-player{margin:2px 0 6px}
+}
+@media(max-width:680px) and (min-height:521px) and (max-height:710px){
+ #authnav{margin:8px 0}
+ #home .join{margin-top:10px}
+ #home .h-main:has(#identity:not([hidden])) h1{font-size:min(19.5vw,clamp(43px,100vh - 615px,80px))}
 }
 @media(max-height:641px) and (min-height:521px) and (orientation:landscape){
  .h-main:has(#identity:not([hidden])) .h-intro{display:none}
