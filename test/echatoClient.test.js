@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {barPoint} from '../shared/barNuevo.js'
 import {seats} from '../shared/barMenu.js'
-import {boardSeats} from '../shared/boardTable.js'
+import {boardSeats,sipMs} from '../shared/boardTable.js'
 
 // Modelos, arma y animaciones reales. Simulamos los lienzos de Three.js.
 const {outputFiles}=buildSync({
@@ -20,6 +20,7 @@ const init=new Function('module','self','globalThis','createImageBitmap','Progre
 const bundle={exports:{}}
 const labels=[]
 const context={
+ save(){},translate(){},restore(){},
  createRadialGradient:()=>({addColorStop(){}}),fillRect(){},scale(){},strokeRect(){},beginPath(){},
  moveTo(){},lineTo(){},closePath(){},fill(){},arc(){},roundRect(){},stroke(){},
  measureText:name=>({width:name.length*20}),fillText:name=>labels.push(name)
@@ -109,7 +110,27 @@ test('El avatar empuña el cuchillo y alterna puñetazos sin generar trazadoras'
  actors.clear()
 })
 
-test('Bar Nuevo muestra nombres y micrófonos de pie o en ambas mesas solo entre clientes de la sala',async()=>{
+test('El vecino levanta el vaso con la izquierda y deja libre la derecha para jugar',async()=>{
+ await actorsReady()
+ const scene=new Scene(),actors=createEntities(scene),stage=scene.children[0]
+ const me={id:'me',...barPoint(.12,-6.8),board:{seats:[{drink:{item:'whisky',sips:3,sipAt:1000}}]}}
+ const guest={id:'guest',name:'Ana',...boardSeats[0],boardSeat:0,jump:0,shield:0,armor:0,weapon:null}
+ actors.sync([me,guest],[],me.id)
+ const body=stage.children.find(c=>c.isGroup).children[0]
+ function draw(t){
+  me.boardNow=1000+t*sipMs
+  actors.update(.02,me)
+  scene.updateMatrixWorld(true)
+  const {L_Hand,R_Hand}=body.userData.joints
+  return [L_Hand,R_Hand].map(hand=>hand.matrixWorld.elements[13]-guest.y)
+ }
+ const [rest]=draw(0),[high,right]=draw(.5),[back]=draw(1)
+ assert.ok(high-rest>.3&&right<.9)
+ assert.ok(Math.abs(rest-back)<.01)
+ actors.clear()
+})
+
+test('Los rótulos del bar se ven en ambas mesas y no atraviesan la fachada',async()=>{
  await actorsReady()
  const scene=new Scene(),actors=createEntities(scene),stage=scene.children[0]
  const me={id:'me',...barPoint(.12,-6.8),barSpeakers:new Set()}
@@ -142,4 +163,56 @@ test('Bar Nuevo muestra nombres y micrófonos de pie o en ambas mesas solo entre
  for(const map of [base,speaking])map.addEventListener('dispose',()=>disposed++)
  actors.clear()
  assert.equal(disposed,2)
+})
+
+test('En la calle el micrófono mantiene la inicial del equipo y respeta los nombres ocultos',async()=>{
+ await actorsReady()
+ const scene=new Scene(),actors=createEntities(scene),stage=scene.children[0]
+ const me={id:'me',...barPoint(0,3),team:'red',barSpeakers:new Set()}
+ const rival={id:'rival',name:'Ana',team:'blue',...barPoint(0,3.4),pitch:0,jump:0,shield:0,armor:0,weapon:null}
+ actors.sync([me,rival],[],me.id)
+ actors.update(.2,me)
+ const tag=stage.children.find(c=>c.isGroup).children.find(c=>c.isSprite)
+ const base=tag.material.map,start=labels.length
+ me.barSpeakers.add(rival.id)
+ actors.update(.2,me)
+ assert.ok(tag.visible)
+ assert.notEqual(tag.material.map,base)
+ assert.ok(tag.material.map.image.width>base.image.width)
+ assert.deepEqual(labels.slice(start),['A','Ana'])
+ me.hiddenNames=[rival.id]
+ actors.update(.2,me)
+ assert.equal(tag.visible,false)
+ actors.clear()
+})
+
+test('Al golpear, el rival levanta el puño derecho, toca el tapete y vuelve a abrir la mano',async()=>{
+ await actorsReady()
+ const scene=new Scene(),actors=createEntities(scene),stage=scene.children[0]
+ const me={id:'me',...boardSeats[2],board:{knocks:{hands:[null,null,null,1000]}}}
+ const guest={id:'a',name:'Ana',...boardSeats[3],boardSeat:3,jump:0,shield:0,armor:0,weapon:null}
+ actors.sync([me,guest],[],me.id)
+ const body=stage.children.find(c=>c.isGroup).children[0]
+ const {L_Hand,R_Hand}=body.userData.joints
+ function draw(t){
+  me.boardNow=1000+t
+  actors.update(.02,me)
+  scene.updateMatrixWorld(true)
+  assert.equal(L_Hand.scale.x,1)
+  return R_Hand.matrixWorld.elements[13]-guest.y
+ }
+ const rest=draw(-1),raised=draw(180),contact=draw(300)
+ assert.ok(raised>contact+.28)
+ const glove=R_Hand.parent.children.find(c=>c.name==='closed-hand')
+ assert.ok(glove.visible&&R_Hand.scale.x<.3)
+ const vertices=glove.geometry.attributes.position,point=glove.position.clone()
+ let lowest=Infinity
+ for(let i=0;i<vertices.count;i++){
+  point.fromBufferAttribute(vertices,i).applyMatrix4(glove.matrixWorld)
+  lowest=Math.min(lowest,point.y-guest.y)
+ }
+ assert.ok(Math.abs(lowest-.767)<.008)
+ assert.ok(Math.abs(draw(780)-rest)<.01)
+ assert.ok(!glove.visible&&R_Hand.scale.x===1)
+ actors.clear()
 })

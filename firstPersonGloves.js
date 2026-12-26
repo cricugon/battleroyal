@@ -169,6 +169,29 @@ export function guardSleeve(bindSleeve){
   return g.mesh('guard-sleeve')
 }
 
+// Mano izquierda alrededor de un vaso. El pulgar queda del lado de la
+// cámara, frente a los otros cuatro dedos que rodean el cristal.
+export function glassGlove(){
+  const g=glove()
+  const back=g.loft(weave,[
+    [-48,1,-17,32,8],[-51,1,-10,41,12],[-53,1,1,44,14],[-53,1,13,44,16],
+    [-53,0,26,41,19],[-51,0,38,39,23],[-48,0,48,36,26],[-44,0,59,32,29],[-42,0,71,29,25]
+  ])
+  back(hide,.7,6.6,1.56,2.38,1.5,true)
+  back(grip,1,4.9,1.53,1.92,2.3)
+  for(let i=0;i<4;i++){
+    const r=10.4-.39*i
+    const finger=g.finger(Array.from({length:10},(_,k)=>{
+      const a=.1+k*(.25-i*.009)
+      return [-48*Math.cos(a),30-i*19.7,-48*Math.sin(a),r*(k===9?.48:k===8?.91:1)]
+    }))
+    finger(hide,.8,4.6,1.58,2.31,1.4,i===0)
+  }
+  g.finger([[-40,0,46,16],[-26,8,47,15],[-13,17,48,14],
+    [0,23,49,13],[15,26,45,12],[26,27,40,11],[32,26,35,6]])
+  return g.mesh('glass-glove')
+}
+
 // Índice y corazón pinzan el cigarrillo. El eje de la boquilla es -Z,
 // así que el mismo agarre sirve en la cámara y en el esqueleto remoto.
 export function smokingGlove(cigar){

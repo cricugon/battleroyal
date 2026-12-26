@@ -47,9 +47,11 @@ Cada push a `main` inicia un despliegue automático en Render. Antes de subir ca
 
 Si configuras el servicio manualmente, elige **Web Service**, lenguaje **Node**, rama `main`, compilación `npm ci --include=dev && npm run build`, inicio `npm start` y health check `/health`. Copia las variables de `render.yaml` a **Environment** y activa los despliegues automáticos al hacer commit.
 
-## Voz en el Bar Nuevo
+## Voz de proximidad
 
-Abre el juego por HTTPS para que el navegador pueda [pedir permiso para usar el micrófono](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). En Todos contra todos, Render valida quién está dentro e intercambia los mensajes de conexión. El audio viaja por WebRTC entre dispositivos. Cada interlocutor adicional consume tráfico en el dispositivo que habla. Si la red impide la conexión directa, un [servidor TURN](https://webrtc.org/getting-started/turn-server) puede retransmitir el audio y consumir ancho de banda de ese proveedor.
+Abre el juego por HTTPS para que el navegador pueda [pedir permiso para usar el micrófono](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). En Todos contra todos y en cada Duelo por equipos el servidor valida por separado quién está a menos de 16 metros. La conexión preferente es WebRTC. Cada interlocutor adicional consume tráfico en el dispositivo que habla. Si configuras un [servidor TURN](https://webrtc.org/getting-started/turn-server), puede retransmitir el audio y consumir ancho de banda de ese proveedor.
+
+Si no se establece la conexión o el oyente detecta silencio pese a los avisos de actividad, el juego pide respaldo por el mismo Socket.IO de la partida. Funciona sin configurar TURN. Mientras hay voz, el emisor envía una copia de 364 bytes cada 60 ms y el servidor reenvía una por oyente de respaldo, unos 6 kB/s por oyente más el transporte. No se guarda ni se decodifica audio en el servidor. El respaldo se corta al recuperar la conexión directa, silenciar, apagar el micro o salir del radio.
 
 Por defecto se usa `stun:stun.l.google.com:19302` para descubrir las direcciones de conexión. TURN está desactivado. En **Environment** puedes definir estas variables y volver a desplegar.
 
@@ -58,7 +60,7 @@ Por defecto se usa `stun:stun.l.google.com:19302` para descubrir las direcciones
 - Con coturn, guarda el secreto compartido de TURN REST en `BAR_TURN_SECRET`. El juego entrega a cada participante credenciales de una hora y las renueva a los 55 minutos. El secreto permanece en el servidor.
 - Si el proveedor solo ofrece credenciales fijas, usa `BAR_TURN_USERNAME` y `BAR_TURN_CREDENTIAL` en lugar del secreto. Los navegadores de los participantes recibirán ambos valores. Usa una cuenta dedicada con cuotas y guarda las claves fuera del repositorio.
 
-Para probarlo, entra al bar con dos cuentas que lo tengan desbloqueado, una por wifi y la otra por datos móviles. Mantén ambas partidas en primer plano, activa el micrófono en una y acepta el permiso. Comprueba con auriculares que se oye en la otra, intercambia los papeles y sal a la calle para confirmar que se corta la voz.
+Para probarlo, acerca dos jugadores de la misma partida, uno por wifi y el otro por datos móviles. Mantén ambas partidas en primer plano, activa el micrófono de uno y acepta el permiso. Al hablar, busca la confirmación de recepción en **Voces** y comprueba con auriculares que se oye en el otro. Intercambia los papeles. Comprueba que se corta la voz al separarse 16 metros y que se recupera al volver a acercarse.
 
 ## Diagnóstico
 

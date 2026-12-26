@@ -10,7 +10,7 @@
  border:0;border-radius:8px;white-space:nowrap;box-shadow:none
 }
 #barVoiceDock kbd{font:14px Cond,sans-serif;color:var(--accent);border:1px solid #ffcb4977;padding:0 5px;border-radius:4px}
-#barVoiceDock .speaking kbd{color:#14382b;border-color:#14382b88}
+#barVoiceDock .received kbd{color:#14382b;border-color:#14382b88}
 #barVoiceDock.finger kbd,#barVoiceDock.padVoice #voiceToggle kbd{display:none}
 #barVoiceDock svg,#voicePanel svg{flex-shrink:0;width:20px;height:20px}
 .voiceSlash{stroke:#ff977e;stroke-width:2.5}
@@ -18,7 +18,7 @@
 #barVoiceDock #voiceToggle[aria-pressed=true],#voicePanel #voiceSelf[aria-pressed=true]{
  color:#89f4bd;background:#134439
 }
-#barVoiceDock #voiceToggle.speaking,#voicePanel #voiceSelf.speaking{color:#102f28;background:#73efae}
+#barVoiceDock #voiceToggle.received,#voicePanel #voiceSelf.speaking{color:#102f28;background:#73efae}
 #barVoiceDock button:is(:hover,:focus-visible),#voicePanel button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--accent)}
 #barCarta #barVoiceDock button,#barGames.bgLive #barVoiceDock button{height:36px;padding:0 6px}
 #barCarta #barVoiceDock #voiceList{background:transparent}
@@ -34,6 +34,28 @@
  touch-action:pan-y;overscroll-behavior:contain
 }
 #voicePanel::backdrop{background:#030e177a}
+#voiceEnable:not([hidden]){padding:7px 12px;border-radius:6px;color:#202837;background:var(--accent);margin-bottom:10px}
+#voiceSettings:disabled{opacity:.5}
+#pausemenu .gameSettings{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:10px}
+#barVoiceDock.outside button{padding:0 6px;gap:4px;height:31px}
+#barVoiceDock.outside #voiceList span,#barVoiceDock.outside #voiceToggle[aria-pressed=false] span{display:none}
+#barVoiceDock.outside.finger button{height:36px}
+#barVoiceDock button.speaking svg{filter:drop-shadow(0 0 2px #87efb5)}
+/* A la izquierda de sonido, pantalla completa y pausa. Dejar libre
+   el centro para la brújula, la protección y los objetivos de misión. */
+#hud #barVoiceDock.outside{
+ left:auto;right:calc(var(--gap) + 10.65em);top:var(--gap);transform:none
+}
+@media(max-width:1140px){
+ #hud #barVoiceDock.outside :is(span,kbd){display:none}
+}
+@media(max-width:740px){
+ #hud #barVoiceDock.outside{right:var(--gap);top:calc(var(--gap) + 80px)}
+ #hud:has(#barVoiceDock.outside:not([hidden])) #feed{margin-top:48px}
+}
+@media(max-width:540px){
+ #hud #barVoiceDock.outside{top:calc(var(--gap) + 108px)}
+}
 #voicePanel header,#voiceGuests>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #voicePanel header small,#voicePanel h3{font:16px Cond,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
 #voicePanel h2{font:32px/1.15 Cond,sans-serif}
@@ -48,7 +70,7 @@
 #voicePanel p,#voiceGuests:empty::after{display:block;color:#bbcbd4;font-size:14px;margin-top:12px}
 #voicePanel #voiceNotice{color:#ffcb84}
 #voicePanel #voiceNotice:empty{display:none}
-#voiceGuests:empty::after{content:"De momento estás a solas en el bar."}
+#voiceGuests:empty::after{content:"Ahora no hay nadie cerca."}
 #voiceGuests>div{border-bottom:1px solid #fff2;padding:10px 0}
 #voiceGuests>div>div{flex:1;min-width:0}
 #voiceGuests b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:normal}

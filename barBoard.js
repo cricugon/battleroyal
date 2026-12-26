@@ -2,6 +2,8 @@ import * as T from 'three'
 import {boardX,barTables} from './shared/barNuevo.js'
 import {tileId} from './shared/boardGames.js'
 import {pieceTexture} from './barPieces.js'
+import {impactMs} from './shared/boardKnocks.js'
+import {createBoardGlasses} from './barGlasses.js'
 
 const {PI,sin,cos,min}=Math
 const center=.767,yaws=[-PI/2,PI/2,0,PI]
@@ -29,6 +31,7 @@ function chainPose(i,count,a,b){
  return {x,z,y:0,yaw:(col===5?0:dir*PI/2)+(a>b?PI:0),tilt:0}
 }
 const deck={x:-.241,z:-.186,yaw:.15,y:0,tilt:0}
+const pile={...deck,x:-.405,z:-.455}
 function mix(a,b,k){
  return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,y:a.y+(b.y-a.y)*k,
   tilt:a.tilt+(b.tilt-a.tilt)*k,yaw:a.yaw+Math.atan2(sin(b.yaw-a.yaw),cos(b.yaw-a.yaw))*k}
@@ -40,6 +43,7 @@ export function createBarBoard(room){
  table.position.set(boardX,center,barTables[0])
  room.add(table)
  const pieces=[],moving=[]
+ const glasses=createBoardGlasses(table,at)
  let count=0,stamp='',round
  const mark=new T.Mesh(flat,stripe)
  mark.rotation.x=-PI/2
@@ -98,7 +102,7 @@ export function createBarBoard(room){
     put(game,g.trump,shown,last?.kind==='swap'?at(last.seat,0,.4,.06):shown)
    }
    if(domino||g.stock>1){
-    const stack=domino?{...deck,x:-.405,z:-.41}:{...deck,y:.003}
+    const stack=domino?pile:{...deck,y:.003}
     put(game,-1,stack,stack,0,null,domino?.035:.002+.001*g.stock)
    }
   }
@@ -111,7 +115,7 @@ export function createBarBoard(room){
     const pos=at(s,ix*(domino?.051:.094),.414+(i>=10?.079:0),.002+sin(tilt)*(domino?.05:.065)+(i>=10?.04:0),tilt,-ix*(domino?0:.1))
     const draw=last?.kind==='draw'&&last.seat===s&&i===hand.length-1
     const swap=last?.kind==='swap'&&last.seat===s&&last.taken===hand[i]
-    const from=draw||deal||swap?domino?{...deck,x:-.405,z:-.41}:deck:pos
+    const from=draw||deal||swap?domino?pile:deck:pos
     put(game,hand[i],pos,from,deal?.034*(i*g.order.length+j):0)
    }
   }
@@ -129,7 +133,15 @@ export function createBarBoard(room){
    }
   }
  }
- return {update(b,dt){
+ return {update(b,dt,now,local){
+  glasses(b?.seats,now,local)
+  // El impacto hace saltar unos milímetros las fichas y los vasos.
+  let hop=0
+  if(b?.knocks)for(const at of b.knocks.hands){
+   const age=now-at-impactMs
+   if(at!=null&&age>0&&age<155)hop=Math.max(hop,.006*sin(PI*age/155))
+  }
+  table.position.y=center+hop
   const g=b?.state
   const next=g?b.round+'-'+g.serial+'-'+b.phase:'empty'
   if(next!==stamp){

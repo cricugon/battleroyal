@@ -1,6 +1,8 @@
 import {barLocal,barPoint,barYaw,barTables,insideBar} from './barNuevo.js'
 import {ITEMS} from './catalog.js'
 
+export const barOrderToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+
 export const barMenu={
  ensaladilla:{name:'Ensaladilla rusa',price:1,hp:20,armor:0},
  tortilla:{name:'Tortilla de patatas',price:1,hp:24,armor:0},

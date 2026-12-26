@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
 import test from 'node:test'
 import {Match} from '../dist/match.mjs'
-import {boardSeats,boardStandPoint,canSitBoard} from '../shared/boardTable.js'
+import {boardSeats,boardStandPoint,canSitBoard,boardDrinks,sipMs} from '../shared/boardTable.js'
 import {barPoint,barYaw,insideBar} from '../shared/barNuevo.js'
 import {standPoint} from '../shared/barMenu.js'
 import {legalMoves} from '../shared/boardGames.js'
+import {impactMs,knockMs,scoldMs} from '../shared/boardKnocks.js'
+import {decodeFrame,describeRoom,encodeFrame} from '../shared/stateFrames.js'
 
 function setup(duel=false){
  const calls=[],notices=[]
@@ -87,6 +90,95 @@ test('Cuatro asientos en otra mesa, solo dentro, con acceso y sin mezclarse con 
  duel.players[0].barAccess=true
  duel.sit(0)
  assert.equal(duel.players[0].boardSeat,undefined)
+})
+
+test('Cubata y whisky se cobran una vez y dan cuatro tragos sin alterar el turno, la vida ni el blindaje',async()=>{
+ for(const [game,item] of [['brisca','cubata'],['domino','whisky']]){
+  const {m,players,act,start,tick,view,store,move}=setup()
+  start(game,2,5)
+  await m.publicCoins.flush()
+  const {state,due,pot,round}=view(),i=state.turn,p=players[i]
+  Object.assign(p,{hp:42,armor:31,barItem:'coffee'})
+  let charges=0
+  const request=randomUUID()
+  store.barOrder=async(id,key,token,board)=>{
+   charges++
+   assert.equal(id,p.id)
+   assert.equal(key,item)
+   assert.equal(token,request.replaceAll('-',''))
+   assert.equal(board,true)
+   return {coins:p.wallet-boardDrinks[key].price}
+  }
+  const order=()=>act(i,'boardOrder',{item,request,price:0})
+  const signatures=[],bases=[]
+  function spectator(){
+   const room=describeRoom({players:players.map(q=>m.publicState(q))})
+   return decodeFrame(bases,encodeFrame(signatures,room,m.privateState(players[4]))).me.board.seats[i].drink
+  }
+  order();order()
+  assert.ok(m.privateState(p).barPending)
+  assert.equal(spectator(),undefined)
+  await m.publicCoins.flush()
+  assert.equal(p.wallet,43)
+  assert.deepEqual(spectator(),{item,sips:4})
+  assert.ok(view(1-i).state.hands[i].every(id=>id===-1))
+  act(1-i,'boardSip',{seat:i,sips:4})
+  act(i,'boardOrder',{item,request:randomUUID()})
+  for(let n=4;n>0;n--){
+   assert.equal(spectator().sips,n)
+   act(i,'boardSip',{sips:n})
+   act(i,'boardSip',{sips:n-1})
+   assert.deepEqual(spectator(),{item,sips:n-1,sipAt:m.now})
+   tick(sipMs)
+   act(i,'boardSip',{sips:n})
+  }
+  assert.equal(spectator(),undefined)
+  order()
+  await m.publicCoins.flush()
+  assert.equal(charges,1)
+  assert.equal(p.barItem,'coffee')
+  assert.deepEqual([p.wallet,p.hp,p.armor],[43,42,31])
+  assert.deepEqual([view().state,view().due,view().pot,view().round],[state,due,pot,round])
+  move(i,legalMoves(m.board.state,i)[0])
+  assert.ok(view().state.serial>state.serial)
+ }
+})
+
+test('El pedido de la partida respeta la apuesta pendiente y el vaso acompaña al dueño al cambiar de silla',async()=>{
+ const {m,players,act,sit,join,view,store}=setup()
+ const [p,q]=players
+ let pay
+ store.barOrder=()=>new Promise(resolve=>{pay=resolve})
+ const order=(item='whisky',request=randomUUID())=>act(0,'boardOrder',{item,request})
+ order()
+ sit(0)
+ order('beer')
+ order('constructor')
+ order('whisky','')
+ act(0,'barOrder',{item:'cubata',request:randomUUID()})
+ assert.equal(pay,undefined)
+ p.wallet=6
+ join(0,'domino',5)
+ order()
+ assert.equal(pay,undefined)
+ act(0,'boardLeave')
+ order()
+ join(0,'domino',5)
+ assert.deepEqual(view().queue,[])
+ m.disconnect(p)
+ sit(1,0)
+ pay({coins:4})
+ await m.publicCoins.flush()
+ assert.equal(q.boardDrink,undefined)
+ assert.equal(view().seats[0].drink,undefined)
+ m.join({id:p.id,name:p.name,wineDone:true})
+ sit(0,2)
+ assert.deepEqual(view().seats[2].drink,{item:'whisky',sips:4})
+ act(0,'boardSip',{sips:4})
+ act(0,'boardStand')
+ sit(0,3)
+ assert.equal(view().seats[3].drink.sips,3)
+ assert.equal(p.wallet,4)
 })
 
 test('Desde la puerta se puede caminar entre la pared y las sillas hasta la mesa de juegos',()=>{
@@ -251,6 +343,55 @@ test('El reloj de 45 s retira al jugador y no deja dos partidas simultáneas',()
  assert.equal(players[turn].boardSeat,undefined)
  assert.equal(view().state.winner,1-turn)
  assert.equal(view().phase,'finished')
+})
+
+test('Golpes en brisca y dominó solo de participantes de esa ronda, sin mover ficha ni parar el reloj',()=>{
+ for(const game of ['brisca','domino']){
+  const {m,players,act,sit,start,tick,view,move}=setup()
+  const knock=(seat,round=m.board.round)=>act(seat,'boardKnock',{round,seat:2,anger:9,at:0})
+  sit(3)
+  knock(3)
+  start(game,2)
+  const {round,due,state}=view(),turn=state.turn,other=1-turn
+  const before=structuredClone(view(turn).state)
+  knock(turn,'ronda caducada')
+  knock(3) // Se sentó, pero no se apuntó.
+  knock(4)
+  assert.equal(view().knocks,undefined)
+  knock(other)
+  const first=view().knocks
+  assert.equal(first.hands[other],m.now)
+  assert.equal(first.hands[2],null)
+  assert.equal(first.at,m.now+impactMs)
+  assert.ok(first.anger>0&&first.anger<.5)
+  tick(knockMs-1)
+  knock(other)
+  assert.deepEqual(view(turn).knocks,first)
+  tick(1)
+  knock(other)
+  knock(turn)
+  const both=view().knocks
+  assert.equal(both.hands[turn],m.now)
+  assert.equal(both.hands[other],m.now)
+  assert.ok(both.anger>first.anger)
+  assert.equal(view().due,due)
+  assert.deepEqual(view(turn).state,before)
+  for(const seat of [turn,other,3,4])assert.deepEqual(view(seat).knocks,both)
+  assert.equal(m.publicState(players[turn]).knocks,undefined)
+  Object.assign(players[4],barPoint(0,20))
+  assert.equal(view(4),undefined)
+  move(turn,legalMoves(before)[0])
+  assert.equal(view(turn).state.serial,before.serial+1)
+  act(other,'boardStand')
+  tick(knockMs)
+  knock(turn,round)
+  assert.deepEqual(view(turn).knocks.hands,both.hands)
+  tick(impactMs+scoldMs)
+  assert.equal(view(turn).knocks,undefined)
+  tick(10000)
+  assert.equal(view(turn).phase,'lobby')
+  assert.equal(m.board.knocks.heat,0)
+ }
 })
 
 test('Si cambia el grupo durante el cargo se devuelve a todos. Sin saldo no hay reparto',async()=>{

@@ -51,17 +51,44 @@ test('Bar Nuevo · Individual rechaza cambios de precio, pedidos inválidos y ex
  const store={barOrder(...args){calls.push(args);return {coins:6}},read:id=>({id})}
  soloStore(app,{identify:()=>({id:userId})},store,new Map())
  const post=await endpoint(t,app),path='solo/bar',order={userId,item:'wine',token:randomUUID()}
- for(const extra of [{price:0},{hp:100},{item:'__proto__'},{item:{id:'beer'}},{token:['a']}])
+ for(const extra of [{price:0},{hp:100},{item:'__proto__'},{item:'cubata'},{item:{id:'beer'}},{token:['a']}])
   assert.equal((await post(path,{...order,...extra})).status,400)
  assert.equal((await post(path,{...order,extra:'a'.repeat(600)})).status,413)
  assert.equal(calls.length,0)
  assert.deepEqual(await (await post(path,order)).json(),{coins:6})
  assert.deepEqual(calls,[[userId,order.item,order.token]])
  assert.deepEqual(await (await post('solo/store',{userId})).json(),{id:userId})
- for(let i=7;i<30;i++)assert.equal((await post(path,order)).status,200)
+ for(let i=8;i<30;i++)assert.equal((await post(path,order)).status,200)
  const blocked=await post(path,order)
  assert.equal(blocked.status,429)
  assert.ok(Number(blocked.headers.get('retry-after'))>0)
+})
+
+test('Bar Nuevo · la carta del tapete es independiente y el servidor fija precio y recibo',async()=>{
+ const id=new ObjectId().toHexString(),token=randomUUID(),writes=[]
+ const store=setupStore({collection:()=>({
+  findOne:async()=>({coins:6}),
+  async findOneAndUpdate(filter,update){
+   writes.push({filter,update})
+   return {coins:6-2*writes.length}
+  }
+ })})
+ for(const item of ['cubata','whisky']){
+  assert.ok((await store.barOrder(id,item,token)).error)
+  const request=randomUUID()
+  const result=await store.barOrder(id,item,request,true)
+  const {filter,update}=writes.at(-1),receipt=update.$push.barReceipts.$each[0]
+  assert.equal(result.coins,6-2*writes.length)
+  assert.equal(filter.coins.$gte,2)
+  assert.equal(filter['barReceipts.token'].$ne,request.replaceAll('-',''))
+  assert.equal(update.$inc.coins,-2)
+  assert.equal(receipt.item,item)
+  assert.equal(receipt.price,2)
+ }
+ for(const item of ['wine','coffee','__proto__',null,['whisky']]){
+  assert.ok((await store.barOrder(id,item,token,true)).error)
+ }
+ assert.equal(writes.length,2)
 })
 
 test('Bar Nuevo · reintentar un pedido en paralelo o tras reiniciar no cobra ni sirve otra vez',integration,async t=>{

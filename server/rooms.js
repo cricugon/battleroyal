@@ -27,7 +27,7 @@ class Room{
    tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
   })
   if(duel)this.id=randomUUID()
-  else this.voice=new BarVoice(this.sockets)
+  this.voice=new BarVoice(this.sockets)
  }
  emit(event,value){
   for(const s of this.sockets.values()){
@@ -292,8 +292,11 @@ export function createRooms(record,save,award,publicRewards){
    return quota>=0&&socket.connected&&clients.get(id)===socket
   }
   socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
-  if(target===publicRoom)socket.on('barSignal',payload=>{
-   if(allow(.125))publicRoom.voice.relay(socket,payload,Date.now())
+  socket.on('barSignal',payload=>{
+   if(allow(.125))socket.data.room?.voice.relay(socket,payload,Date.now())
+  })
+  socket.on('voiceFrame',bytes=>{
+   if(allow(.25))socket.data.room?.voice.frame(socket,bytes,Date.now())
   })
   socket.on('background',hidden=>{
    if(typeof hidden==='boolean'&&allow(1)){
@@ -377,7 +380,10 @@ export function createRooms(record,save,award,publicRewards){
     finished.set(id,final)
     duels.delete(id)
     for(const p of room.members)if(seats.get(p.id)?.room===room)seats.delete(p.id)
-    for(const s of room.sockets.values())sendResult(s,final)
+    for(const s of room.sockets.values()){
+     room.voice.leave(s)
+     sendResult(s,final)
+    }
    }else{
     room.tick(now,dt)
     if(!room.match.players.size&&!room.members.some(p=>seats.get(p.id)?.room===room))duels.delete(id)

@@ -123,6 +123,16 @@ export function quiet(){
  if(ctx)ctx.suspend()
 }
 export function bang(){tones?.bang()}
+export function knockSound(distance,together=1){
+ if(ctx?.state!=='running'||paused||isMuted('effects'))return
+ // Ataque seco de los nudillos, cuerpo grave y dos resonancias de la
+ // madera. El tapete apaga pronto los agudos y deja vibrar el tablero.
+ const level=.68/((1+.24*distance)*together**.8)
+ tones.tone(3360,470,level,.095,0,true)
+ tones.tone(174,73,level,.21)
+ tones.tone(241,209,level*.37,.26,.003)
+ tones.tone(465,410,level*.16,.16,.008)
+}
 export function phoneTone(cue){
  if(ctx?.state==='running'&&!isMuted('alerts'))tones.phoneTone(cue)
 }

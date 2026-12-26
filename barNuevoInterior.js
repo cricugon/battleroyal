@@ -103,7 +103,7 @@ export function barInterior(scene,renderer,camera){
      if(steps.next().done){
       steps=null
       tick(time,p?.barGuards)
-      board.update(p?.board,0)
+      board.update(p?.board,0,p?.boardNow,p?.boardSeat)
       if(!urgent)prepare=compileRoom
       break
      }
@@ -123,7 +123,7 @@ export function barInterior(scene,renderer,camera){
   // La charanga despeja las dos mesas para los bailarines solo en este plano.
   tabletop.visible=!corderoParty
   serve(p?.barOrders)
-  board.update(p?.board,dt)
+  board.update(p?.board,dt,p?.boardNow,p?.boardSeat)
   tick(time+=dt,p?.barGuards,p?.barPanorama)
  }
 }

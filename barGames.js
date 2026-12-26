@@ -1,9 +1,12 @@
-import {canSitBoard,boardSeats,stakes} from './shared/boardTable.js'
+import {canSitBoard,boardSeats,stakes,boardDrinks,boardSips,drinkBalance,sipping} from './shared/boardTable.js'
+import {barOrderToken} from './shared/barMenu.js'
 import {legalMoves,pieceName,suit,suits,rank} from './shared/boardGames.js'
 import {pieceImage} from './barPieces.js'
 import {coinIcon} from './online/coinIcon.js'
 import {navigate} from './gamepadMenu.js'
 import {touchDevice} from './touchDevice.js'
+import {canKnock} from './shared/boardKnocks.js'
+import {createBoardReaction} from './barKnockView.js'
 
 const gameNames={brisca:'Brisca',domino:'Dominó'}
 const coins=n=>n+(n===1?' moneda':' monedas')
@@ -17,6 +20,7 @@ function rules(){
  return `<section class="bgPanel bgRules">
  <h2>Reglas del Bar Nuevo</h2>
  <p>De dos a cuatro, todos por su cuenta. Quien se apunta primero elige juego y apuesta por persona. Las monedas se descuentan al empezar. El ganador cobra el bote completo. Si te retiras o agotas los 45 segundos del turno, pierdes tu apuesta. Desde fuera se ven todas las manos.</p>
+ <p>En los dos juegos puedes dar un golpe en la mesa, incluso si le toca a otro. El reloj sigue corriendo. Si insistís, enfadaréis al Tabernero.</p>
  <h3>Brisca</h3>
  <p>Tres cartas por persona, con la última del mazo descubierta para marcar el triunfo. Con tres jugadores se retira el dos de bastos. Puedes echar cualquier carta. Gana la más alta de triunfo o, si no hay, la más alta del palo que abrió la baza.</p>
  <p>De mayor a menor, as (11 puntos), tres (10), rey (4), caballo (3), sota (2), siete, seis, cinco, cuatro y dos (0). Quien gana la baza roba primero y abre la siguiente. Antes de robar puede cambiar el siete de triunfo por una carta de valor o el dos por una sin valor. El triunfo se roba al final.</p>
@@ -60,6 +64,22 @@ function lobby(b,me,wallet,game,stake){
  </section>`
 }
 
+function drinks(b,seat,wallet,selected){
+ const available=drinkBalance(b,seat,wallet),item=boardDrinks[selected]
+ const options=Object.entries(boardDrinks).map(([id,d])=>button(id,d.name+cash(d.price),
+  d.price>available,id===selected?'bgChosen':'')).join('')
+ const playing=b.phase==='playing'&&b.queue.includes(seat)
+ const turn=playing?(b.state.turn===seat?'Te toca jugar. ':'Turno de '+player(b,b.state.turn)+'. ')+'El tiempo sigue corriendo.':''
+ return `<section class="bgPanel bgDrinks">
+  <div class="bgRow"><h2>Bebidas</h2>${cash(wallet)}</div>
+  <p>${boardSips} tragos por vaso. Sin efectos en la partida.</p>
+  <div class="bgRow">${options}</div>
+  <p>${available<wallet?'Tras reservar tu apuesta te quedan '+coins(available)+'. ':''}
+  ${Object.values(boardDrinks).every(d=>d.price>available)?'Saldo insuficiente. ':''}${turn}</p>
+  <div class="bgRow">${button('back','Volver')}${main('order',item?'Pedir por '+coins(item.price):'Pedir',!item||available<item.price)}</div>
+ </section>`
+}
+
 function lastPlay(b){
  const {game,state:g}=b,l=g.last
  if(!l)return 'Reparto inicial'
@@ -100,12 +120,13 @@ function table(b,me,choice,waiting){
   <p>${b.phase==='paying'?'Confirmando el saldo…':'La mesa se prepara para otra partida.'}</p>${button('stand','Levantarse')}</section>`:
  `<section class="bgBottom">
  <div class="bgMeta"><span>${tableInfo(g)}</span><span>${log}</span></div>
- <div class="bgRow bgTurn"><b>${prompt}</b>${actions}</div>
+ <div class="bgRow bgTurn"><b>${prompt}</b>${actions}
+ ${b.queue.includes(me)?'<button type="button" class="bgKnock" data-do="knock" aria-label="Dar un golpe en la mesa" aria-keyshortcuts="G"><kbd>G</kbd>Golpe</button>':''}</div>
  <div class="bgHand">${parts}</div>
  </section>`}`
 }
 
-export function createBarGames(p,{send,label,enter,resume,now,active}){
+export function createBarGames(p,{send,label,enter,resume,now,active,scene,knockSound}){
  const touch=touchDevice()
  const hud=document.getElementById('hud')
  const prompt=document.createElement('div'),watch=document.createElement('div')
@@ -118,8 +139,9 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
  menu.setAttribute('aria-label','Mesa de juegos del Bar Nuevo')
  menu.innerHTML='<div class="bgContent"></div><output></output><time></time>'
  document.body.append(menu)
+ const reaction=createBoardReaction(p,hud,menu,scene,knockSound)
  const body=menu.firstElementChild,time=menu.querySelector('time'),notice=menu.querySelector('output')
- let me,b,seat,nearSeat,showHands=false,lastWatch,lastPrompt,lastMenu,choice,screen='',game='brisca',stake=0,errorTimer
+ let me,b,seat,nearSeat,showHands=false,lastWatch,lastPrompt,lastMenu,choice,selected,screen='',game='brisca',stake=0,errorTimer
  const prefix=(action,key)=>(label(action)||(touch?'':key))?((label(action)||key)+' · '):''
  function draw(){
   if(!menu.open||!b)return
@@ -129,7 +151,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
   const seconds=Math.max(0,Math.ceil((until-now())/1000))
   const timer=until&&!wait?seconds+' s':''
   if(time.textContent!==timer)time.textContent=timer
-  const next=[b.phase,b.round,b.game,b.stake,b.queue.join(),b.seats.map(a=>a?.id).join(),g?.serial,wait,me.wallet,choice,screen,game,stake].join('/')
+  const next=[b.phase,b.round,b.game,b.stake,b.queue.join(),b.seats.map(a=>a?.id).join(),g?.serial,wait,me.wallet,choice,selected,screen,game,stake].join('/')
   if(lastMenu===next)return
   if(screen==='rules'&&body.querySelector('.bgRules'))return
   lastMenu=next
@@ -139,16 +161,17 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
   if(b.admin!=null){game=b.game;stake=b.stake}
   if(!g||g.turn!==seat)choice=undefined
   menu.classList.toggle('bgLive',!!g&&!screen)
-  body.innerHTML=screen==='rules'?rules():screen==='confirm'?
+  body.innerHTML=screen==='rules'?rules():screen==='drinks'?drinks(b,seat,me.wallet??0,selected):screen==='confirm'?
    '<section class="bgPanel"><h2>¿Dejar la partida?</h2><p>Si te levantas pierdes '+(b.stake?'tu apuesta de '+coins(b.stake):'la partida')+'.</p><div class="bgRow">'+main('back','Seguir jugando')+button('quit','Retirarme')+'</div></section>':
    g?table(b,seat,choice,wait):lobby(b,seat,me.wallet??0,game,stake)
   const find=id=>body.querySelector('[data-do="'+id+'"]:enabled')
-  const target=screen?find('back'):find('left')||find('draw')||find('pass')||
+  const target=screen==='drinks'?find(before)||find('cubata')||find('back'):
+   screen?find('back'):find('left')||find('draw')||find('pass')||
    body.querySelector('.bgPiece:enabled')||find('start')||find(before)||find('join')||find('rules')
   target?.focus({preventScroll:true})
   if(target?.classList.contains('bgPiece'))target.scrollIntoView({block:'nearest',inline:'nearest'})
  }
- function open(confirm=false){
+ function open(page=''){
   if(seat==null||!b)return
   if(!menu.open){
    const view=boardSeats[seat]
@@ -156,22 +179,24 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
    enter()
    menu.showModal()
   }
-  screen=confirm?'confirm':''
-  choice=lastMenu=undefined
+  screen=page
+  selected=choice=lastMenu=undefined
   notice.textContent=''
   draw()
  }
  function finish(play=true){
   if(!menu.open)return
   menu.close()
+  screen=''
   if(play)resume()
  }
  function stand(){
   if(seat==null)return
-  if(b.phase==='playing'&&b.queue.includes(seat))open(true)
+  if(b.phase==='playing'&&b.queue.includes(seat))open('confirm')
   else send({type:'boardStand'})
  }
  function back(){
+  if(screen==='drinks')return finish()
   if(screen||choice!=null){screen='';choice=lastMenu=undefined;draw()}
   else finish()
  }
@@ -179,18 +204,35 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
   send({type:'boardMove',round:b.round,serial:b.state.serial,...action})
   choice=undefined
  }
+ function knock(){
+  if(!screen&&canKnock(b,seat,now()))send({type:'boardKnock',round:b.round})
+ }
  menu.oncancel=e=>{e.preventDefault();back()}
  menu.onkeydown=e=>{
   const dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}[e.code]
   if(dir){e.preventDefault();navigate(menu,dir)}
   if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()
   if(e.code==='KeyR'&&!e.repeat&&!screen)stand()
+  if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)knock()
  }
  body.onclick=e=>{
   const id=e.target.closest('button:enabled')?.dataset.do
   if(!id||seat==null||!b)return
   if(id==='back')return back()
+  if(screen==='drinks'){
+   if(Object.hasOwn(boardDrinks,id)){
+    selected=id
+    draw()
+    body.querySelector('[data-do="order"]:enabled')?.focus({preventScroll:true})
+   }
+   else if(id==='order'&&selected&&!me.barPending&&!b.seats[seat]?.drink){
+    finish()
+    send({type:'boardOrder',item:selected,request:barOrderToken()})
+   }
+   return
+  }
   if(id==='look')return finish()
+  if(id==='knock')return knock()
   if(id==='stand')return stand()
   if(id==='quit')return send({type:'boardStand'})
   if(id==='rules')screen='rules'
@@ -214,11 +256,15 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
  }
  function sync(next){
   const was=seat
-  if(b?.round&&!next.board?.round){screen='';stake=0;choice=undefined}
+  if(b?.round&&!next.board?.round){
+   if(screen!=='drinks')screen=''
+   stake=0
+   choice=undefined
+  }
   me=next
   seat=p.boardSeat=next.boardSeat
   b=p.board=next.board
-  if(!b||seat==null)finish()
+  if(!b||seat==null||screen==='drinks'&&(me.barPending||b.seats[seat]?.drink))finish()
   else if(was==null&&active())open()
   if(!b?.state||seat!=null)showHands=false
  }
@@ -228,7 +274,18 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
   else if(nearSeat!=null)send({type:'boardSit',seat:nearSeat})
   return true
  }
- prompt.onclick=e=>{if(e.target.closest('[data-do="stand"]'))stand();else if(e.target.closest('button'))act()}
+ function drink(){
+  if(prompt.hidden||seat==null||!b||me.barPending||menu.open)return
+  const glass=b.seats[seat]?.drink
+  if(!glass)open('drinks')
+  else if(glass.sips&&!sipping(glass,now()))send({type:'boardSip',sips:glass.sips})
+ }
+ prompt.onclick=e=>{
+  const id=e.target.closest('button:enabled')?.dataset.do
+  if(id==='stand')stand()
+  else if(id==='drink')drink()
+  else if(id)act()
+ }
  function toggle(){
   if(watch.hidden)return false
   showHands=!showHands
@@ -249,14 +306,17 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
      g.hands[i].map(id=>tile(g.game,id)).join('')+'</div>').join('')+'</section>':'')
  }
  function paint(enabled){
+  if(b)p.boardNow=now()
   draw()
+  reaction.paint(enabled||menu.open)
   if(!b&&prompt.hidden&&watch.hidden)return
   spectate(enabled)
   const available=!!(enabled&&b&&(seat!=null||b.phase==='lobby'&&canSitBoard(p)))
   if(prompt.hidden===available)prompt.hidden=!available
   if(prompt.hidden)return
   const sitting=seat!=null
-  const next=[sitting,b.phase,b.seats.map(a=>a?.id).join(),b.game,b.queue.join(),b.state?.turn,label('pickup')].join('/')
+  const glass=b.seats[seat]?.drink,busy=sipping(glass,p.boardNow)||glass?.sips===0
+  const next=[sitting,b.phase,b.seats.map(a=>a?.id).join(),b.game,b.queue.join(),b.state?.turn,label('pickup'),label('heal'),me.barPending,glass?.item,glass?.sips,busy].join('/')
   if(lastPrompt===next&&sitting)return
   let best=Infinity
   nearSeat=null
@@ -267,8 +327,10 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
   if(lastPrompt===next)return
   lastPrompt=next
   const heading=b.game?gameNames[b.game]+(b.state?' · En juego':' · '+b.queue.length+'/4 en cola'):'Brisca y dominó'
-  prompt.innerHTML='<span>'+heading+(sitting&&b.state?.turn===seat?' · Tu turno':'')+'</span>'+
-   (sitting?button('open',prefix('pickup','E')+'Ver mesa')+button('stand',prefix('reload','R')+'Levantarse'):
+  const amount=glass?' · '+boardDrinks[glass.item].name+' · '+glass.sips+'/'+boardSips+' tragos':''
+  const serve=me.barPending?'Sirviendo…':busy?'Bebiendo…':prefix('heal','Q')+(glass?'Beber':'Pedir')
+  prompt.innerHTML='<span>'+heading+(sitting&&b.state?.turn===seat?' · Tu turno':'')+amount+'</span>'+
+   (sitting?button('open',prefix('pickup','E')+'Ver mesa')+button('drink',serve,me.barPending||busy)+button('stand',prefix('reload','R')+'Levantarse'):
     nearSeat==null?button('busy','Mesa llena',true):main('sit',prefix('pickup','E')+'Sentarse'))
  }
  function announce(text){
@@ -277,5 +339,5 @@ export function createBarGames(p,{send,label,enter,resume,now,active}){
   clearTimeout(errorTimer)
   errorTimer=setTimeout(()=>notice.textContent='',3600)
  }
- return {sync,paint,act,stand,finish,toggle,announce}
+ return {sync,paint,act,stand,drink,finish,toggle,announce,portrait:reaction.portrait}
 }

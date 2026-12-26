@@ -1,4 +1,5 @@
 import {canSit,consume,seats,standPoint} from '../shared/barMenu.js'
+import {boardDrinks,boardSips,drinkBalance} from '../shared/boardTable.js'
 import {insideBar} from '../shared/barNuevo.js'
 import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
@@ -53,9 +54,12 @@ export class BarTable{
   }
  }
  order(p,item,request){
-  const m=this.match,store=m.counter?.store
-  if(p.barPending||p.barItem)return
-  if(!validBarOrder(item,request))return m.notice(p,'Pedido no válido.')
+  const m=this.match,store=m.counter?.store,board=p.boardSeat!=null
+  if(p.barPending||(board?p.boardDrink:p.barItem))return
+  if(!validBarOrder(item,request,board))return m.notice(p,'Pedido no válido.')
+  if(board&&drinkBalance(m.board,p.boardSeat,p.wallet)<boardDrinks[item].price){
+   return m.notice(p,'No tienes suficientes monedas disponibles.')
+  }
   if(!store?.barOrder||!m.publicCoins)return m.notice(p,'No se puede pedir en este momento.')
   const token=request.replaceAll('-','').toLowerCase()
   if(p.barReceipts?.has(token))return
@@ -64,12 +68,12 @@ export class BarTable{
   m.publicCoins.credit(p,'bar',async()=>{
    // Puede haber otro abono en cola. Solo empezar el cobro si sigue aquí.
    // Un reintento de la misma escritura debe utilizar el mismo recibo.
-   if(!started&&(!p.connected||p.barSeat==null||!insideBar(p)||!p.barAccess)){
+   if(!started&&(!p.connected||(board?p.boardSeat:p.barSeat)==null||!insideBar(p)||!p.barAccess)){
     return {coins:p.wallet,day:p.dailyStreak,reward:{error:'Pedido cancelado.'}}
    }
    const retry=started
    started=true
-   const result=await store.barOrder(p.id,item,token)
+   const result=await store.barOrder(p.id,item,token,board)
    const error=result.error||result.repeated&&!retry&&'Ese pedido ya está servido.'
    return {coins:result.coins,day:p.dailyStreak,reward:{error}}
   },result=>{
@@ -82,7 +86,8 @@ export class BarTable{
    const receipts=p.barReceipts??=new Set()
    receipts.add(token)
    if(receipts.size>64)receipts.delete(receipts.values().next().value)
-   p.barItem=item
+   if(board)p.boardDrink={item,sips:boardSips}
+   else p.barItem=item
   })
  }
 }

@@ -53,7 +53,7 @@ export function createBarPeers({send,stream,remoteMic,disconnected}){
  // Un extremo inicia siempre. El otro espera la oferta aunque los dos
  // enciendan el micrófono en el mismo instante, evitando ofertas cruzadas.
  function start(p){
-  if(!active(p)||p.pc||p.timer||p.failed||(!local&&!p.mic))return
+  if(typeof RTCPeerConnection!=='function'||!active(p)||p.pc||p.timer||p.failed||(!local&&!p.mic))return
   if(p.caller)negotiate(p)
   else p.timer=setTimeout(()=>retry(p),20000)
  }
@@ -166,7 +166,7 @@ export function createBarPeers({send,stream,remoteMic,disconnected}){
   }else if(candidate){
    if(p.pc?.remoteDescription)add(p.pc,candidate)
    else if(p.queue.length<32)p.queue.push(candidate)
-  }else if(description&&!p.failed&&!p.receiving&&(local||p.mic)){
+  }else if(description&&typeof RTCPeerConnection==='function'&&!p.failed&&!p.receiving&&(local||p.mic)){
    const expected=p.caller?'answer':'offer'
    if(description.type!==expected||!!p.pc!==p.caller)return
    negotiate(p,description)

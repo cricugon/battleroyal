@@ -6,6 +6,7 @@ import {decodeAvatar} from '../shared/avatar.js'
 import {miniWeapon} from '../sidearm.js'
 import {knifeModel,meleePhase} from '../firstPersonMelee.js'
 import {closedHand} from '../firstPersonGloves.js'
+import {boardPunch} from '../barPunch.js'
 import {poseSmokingAvatar,stopSmokingAvatar} from '../smokingView.js'
 import {ground,blocked} from '../world.js'
 import {underfoot} from '../shared/tunnel.js'
@@ -16,6 +17,7 @@ import {boundsFor,rings} from '../shared/perimeter.js'
 import {grate,lip,local as grilleLocal} from '../shared/rejaZapateros.js'
 import {posture,eyeHeight,bodyHeight} from '../shared/stance.js'
 import {boardSeats} from '../shared/boardTable.js'
+import {sipPose} from '../barGlasses.js'
 import {seats} from '../shared/barMenu.js'
 import {insideBar,barCeiling,barFloor} from '../shared/barNuevo.js'
 import {chestTilt} from './lowPose.js'
@@ -95,33 +97,37 @@ function plateTexture(name,team,speaking=false){
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
  const font='bold 34px Barlow, Arial, sans-serif'
  g.font=font
- const w=canvas.width=min(396,Math.ceil(g.measureText(name).width)+84)
+ const extra=team&&speaking?42:0
+ const w=canvas.width=min(396,Math.ceil(g.measureText(name).width)+84)+extra
  canvas.height=64
  g.fillStyle='#101920e8';g.beginPath();g.roundRect(2,2,w-4,60,13);g.fill()
  if(speaking){
-  // El micro sustituye a la flecha sin cambiar el tamaño del rótulo.
+  // Durante un duelo se mantiene visible también la inicial del equipo.
   g.strokeStyle=g.fillStyle='#71f4bd'
   g.lineWidth=3;g.stroke()
+  g.save()
+  g.translate(extra,0)
   g.beginPath();g.roundRect(24,12,14,24,7);g.fill()
   g.lineWidth=4;g.lineCap='round'
   g.beginPath();g.moveTo(17,29);g.arc(31,29,14,PI,0,true);g.lineTo(45,29)
   g.moveTo(31,43);g.lineTo(31,51);g.moveTo(24,51);g.lineTo(38,51);g.stroke()
- }else if(team){
+  g.restore()
+ }
+ if(team){
   // The initial remains legible even when the colour is hard to distinguish.
   g.fillStyle=teamColors[team];g.beginPath();g.roundRect(8,10,40,44,8);g.fill()
   g.fillStyle='#0b1722';g.font='34px Cond, sans-serif';g.textAlign='center'
   g.fillText(team==='blue'?'A':'R',28,44);g.textAlign='start'
- }else{
+ }else if(!speaking){
   g.beginPath();g.moveTo(20,21);g.lineTo(31,32);g.lineTo(20,43);g.lineTo(32,43);g.lineTo(43,32);g.lineTo(32,21);g.closePath();g.fillStyle='#ffcb4e';g.fill()
  }
- g.fillStyle='white';g.font=font;g.textBaseline='middle';g.fillText(name,56,33,w-76)
+ g.fillStyle='white';g.font=font;g.textBaseline='middle';g.fillText(name,56+extra,33,w-76-extra)
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
  return map
 }
 function plate(name,team){
  const map=plateTexture(name,team)
  const label=new T.Sprite(new T.SpriteMaterial({map,depthTest:true,depthWrite:false,toneMapped:false,transparent:true}))
- label.userData.ratio=map.image.width/64
  label.userData.normal=map
  return label
 }
@@ -299,8 +305,9 @@ function fallen(a,t,distance,dt){
 // The crowd skeleton has a single bone per hand. At close range, tuck
 // the open palms inside a shared pair of gloves attached at the wrists.
 let glove
-function meleeGloves(a,show){
- if(!!a.gloves?.visible===show)return
+function meleeGloves(a,show,punch){
+ const right=show||punch?.show>.54
+ if(!!a.gloves?.right.visible===right&&!!a.gloves?.left.visible===show)return
  if(!a.gloves){
   glove??=closedHand(true)
   const attach=(fore,left)=>{
@@ -312,10 +319,14 @@ function meleeGloves(a,show){
    fore.add(mesh)
    return mesh
   }
-  a.gloves={right:attach(a.foreR,false),left:attach(a.foreL,true)}
+  const fist=attach(a.foreR,false)
+  a.gloves={right:fist,left:attach(a.foreL,true),grip:fist.quaternion.clone()}
  }
- a.gloves.visible=a.gloves.right.visible=a.gloves.left.visible=show
- for(const fore of [a.foreR,a.foreL])fore.children[0].scale.setScalar(show?.26:1)
+ if(show)a.gloves.right.quaternion.copy(a.gloves.grip)
+ a.gloves.right.visible=right
+ a.gloves.left.visible=show
+ a.foreR.children[0].scale.setScalar(right?.26:1)
+ a.foreL.children[0].scale.setScalar(show?.26:1)
 }
 
 // Work in the chest's coordinate system, just like aimWeapon. Move the
@@ -398,7 +409,7 @@ function aimWeapon(a,t,level,crawl,incline,melee){
  }
 }
 const onTable=new T.Quaternion(),palmAngle=new T.Euler()
-function seatedCustomer(a,time,p,dt){
+function seatedCustomer(a,time,p,dt,punch){
  const b=a.body.userData.joints,scale=a.mesh.scale
  const seat=a.target.boardSeat,g=p.board?.state
  const phase=time+2.17*(seat??a.target.barSeat)
@@ -409,14 +420,17 @@ function seatedCustomer(a,time,p,dt){
  const play=seat==null||!a.tableReach?0:sin(PI*a.tableReach/.58)
  a.tableReach=max(0,(a.tableReach||0)-dt)
  const look=sin(phase*.82),served=!!a.target.barItem
+ const drink=p.board?.seats?.[seat]?.drink
+ const sip=drink&&sipPose(drink,p.boardNow)
  // Misma altura de cadera que los vecinos del fondo. La cabeza puede
  // mirar el pedido o a los compañeros sin girar las piernas en la silla.
  a.body.position.y=.54-.895*scale.y
  const yaw=(boardSeats[seat]??seats[a.target.barSeat]).yaw
  a.body.rotation.y=yaw+PI
- b.Spine.rotateX(.10+.019*sin(2*phase))
- b.Head.rotateX(-.38*a.pitch+(served?.1:0)+.052*sin(phase))
- b.Head.rotateY(.83*sin(a.yaw-yaw)+.14*look)
+ b.Spine.rotateX(.10+.019*sin(2*phase)+(punch?.reach??0)*.15)
+ const lift=sip?.lift??0
+ b.Head.rotateX(blend(-.38*a.pitch+(served?.1:0)+.052*sin(phase),-.08,lift))
+ b.Head.rotateY((.83*sin(a.yaw-yaw)+.14*look)*(1-lift))
  for(const s of [-1,1]){
   const key=s>0?'L_':'R_'
   b[key+'Thigh'].rotation.set(-1.5,.1*s,0)
@@ -426,7 +440,19 @@ function seatedCustomer(a,time,p,dt){
   // muñecas a los lados del plato, fuera del tenedor y la servilleta.
   const slide=s<0?play:0
   reach.set((.258-.159*slide)*s,.789-a.body.position.y+.116*slide,.34+.012*s+.195*slide).divide(scale)
-  onTable.setFromEuler(palmAngle.set(-PI/2-.085,-s*1.34,0))
+  if(s<0&&punch)reach.set(-punch.x,punch.y-a.body.position.y,punch.z).divide(scale)
+  const fist=s<0&&punch&&a.gloves?.right.visible
+  if(fist)onTable.setFromEuler(palmAngle.set(.48*punch.pull,PI+.16+.15*punch.pull,.045,'YXZ'))
+  else onTable.setFromEuler(palmAngle.set(-PI/2-.085,-s*1.34,0,'XYZ'))
+  if(s>0&&sip?.grip){
+   const {grip,across,depth,h,tilt,y}=sip
+   reach.set(
+    blend(.258,.062-across,grip),
+    blend(.789,.767+y+.44*h*cos(tilt)-.015,grip)-a.body.position.y,
+    blend(.352,.79-depth-.44*h*sin(tilt),grip)
+   ).divide(scale)
+   onTable.setFromEuler(palmAngle.set(-PI/2-.085-tilt,-1.34,1.32*grip))
+  }
   for(const joint of [b.Pelvis,b.Spine,b.Spine1,b.Spine2]){
    q.copy(joint.quaternion).invert()
    reach.sub(joint.position).applyQuaternion(q)
@@ -436,6 +462,7 @@ function seatedCustomer(a,time,p,dt){
   armIK(arm,fore,reach,s,0,0)
   b[key+'Hand'].quaternion.copy(arm.parent.quaternion).multiply(arm.quaternion)
    .multiply(fore.quaternion).invert().multiply(onTable)
+  if(fist)a.gloves.right.quaternion.copy(b.R_Hand.quaternion)
  }
 }
 function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
@@ -470,7 +497,8 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  const seated=t.barSeat!=null||t.boardSeat!=null
  const melee=!seated&&!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
- meleeGloves(a,distance<9&&melee)
+ const punch=t.boardSeat!=null&&boardPunch(p,t.boardSeat)
+ meleeGloves(a,distance<9&&melee,punch)
  if(t.dead)return fallen(a,t,distance,dt)
  a.fall=0
  a.posture=a.vault!=null?0:blend(a.posture,posture(t),k)
@@ -495,7 +523,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
  const smoking=!seated&&t.smoke&&poseSmokingAvatar(a,serverTime,distance)
- if(seated)seatedCustomer(a,time,p,dt)
+ if(seated)seatedCustomer(a,time,p,dt,punch)
  else if(!smoking)aimWeapon(a,t,level,crawl,incline,melee)
  a.carry.visible=!seated&&!t.smoke&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
@@ -530,11 +558,11 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.tag.visible=(focus||distance<38)&&(guest||!a.occluded)&&!p.hiddenNames?.includes(t.id)
  if(a.tag.visible){
   const data=a.tag.userData
-  const speaking=guest&&p.barSpeakers?.has(t.id)
+  const speaking=!replaying&&p.barSpeakers?.has(t.id)
   // Solo generar la segunda textura la primera vez que hable este jugador.
-  a.tag.material.map=speaking?(data.speaking??=plateTexture(t.name,null,true)):data.normal
+  a.tag.material.map=speaking?(data.speaking??=plateTexture(t.name,t.team,true)):data.normal
   const size=(guest ? min(.64,.035+distance*.064) : focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
-  a.tag.scale.set(size*a.tag.userData.ratio,size,1)
+  a.tag.scale.set(size*a.tag.material.map.image.width/64,size,1)
   a.tag.position.y=height+.07+size*.58
   if(guest)a.tag.position.y=min(a.tag.position.y,barFloor+barCeiling(t)-a.y-size*.5-.02)
   a.tag.material.opacity=focus?1:min(1,(38-distance)*.125)

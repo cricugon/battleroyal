@@ -391,15 +391,16 @@ Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n
 
 La sala principal es zona segura. Dentro se guardan las armas y nadie puede atacar ni recibir daño de otros jugadores. La protección termina en la puerta. En la acera y la terraza se sigue jugando con normalidad.
 
-### Hablar en el bar
+### Voz de proximidad
 
-En **Todos contra todos** verás el nombre sobre la cabeza de cada jugador del salón, también si se sienta. Un micrófono verde junto al nombre señala quién está hablando. Al alejarte de alguien, su voz se oye más baja. La música baja mientras oyes a otra persona y después recupera el volumen.
+En **Todos contra todos** y **Duelo por equipos** puedes hablar en cualquier punto del mapa, también en coche. Te oyen los jugadores de tu partida a **menos de 16 metros**, incluidos los rivales. La voz se atenúa con la distancia y se corta al salir del radio. Si dejas el micro encendido, volverás a hablar con quien se acerque.
 
-- **J** o **Micro** activa y apaga tu micrófono. Entras con él apagado y solo necesitas dar permiso si quieres hablar.
-- **B** o **Voces** abre la lista de jugadores. Puedes silenciar a alguien, volver a escucharlo o regular el volumen de todas las voces. Con mando, abre el panel con **R1 / RB** de pie o sentado, según la asignación de **Arma anterior**.
-- Puedes seguir hablando al pedir tapas o al jugar a la brisca o al dominó. Al pausar se apaga el micrófono. Al salir del bar, cambiar de pestaña o empezar una cinemática se corta la conexión de voz.
+- **J** o el botón del micrófono activa o apaga tu voz. Empieza apagado. Solo hace falta dar permiso para hablar. Puedes escuchar sin abrir tu micro.
+- Abre **Voces** con **B** en Todos contra todos o **K** en Duelo. En el móvil toca los auriculares. También está en la pausa. En el bar puedes usar la acción **Arma anterior** del mando, normalmente **R1 / RB**.
+- **Recibido** indica cuántos dispositivos han detectado tu voz recientemente. En **Voces** verás quién la recibió. Si pone **Sin confirmar**, comprobad el sonido del juego, el volumen de voces y si alguno ha silenciado al otro. Desde ahí puedes activar el sonido, ajustar el volumen y silenciar a alguien.
+- Un micro verde junto al nombre señala quién habla. En el bar la música baja mientras oyes a otra persona. Puedes conversar al pedir, al comer y al jugar a la brisca o al dominó. Al pausar, cambiar de pestaña, morir o empezar una cinemática se apaga el micro.
 
-La voz utiliza [WebRTC y la configuración de red del bar](DEPLOY_RENDER.md#voz-en-el-bar-nuevo). Para hablar, abre el juego por HTTPS o en localhost.
+Usa HTTPS o localhost para hablar. Si falla la comunicación directa, el [servidor reenvía la voz a los oyentes que lo necesiten](DEPLOY_RENDER.md#voz-de-proximidad).
 
 ### Pedir en la mesa
 
@@ -443,8 +444,14 @@ En **Todos contra todos**, entra en el Bar Nuevo y pasa a la derecha de la mesa 
 |---|---|---|---|
 | Sentarte o volver a la partida desde la silla | **E** | Recoger o Subir al coche | **Sentarse** o **Ver mesa** |
 | Elegir jugada y confirmar | Flechas y **Enter** | Cruceta y **× / A** | Toca una carta, una ficha o la acción disponible |
+| Pedir una copa o dar un trago desde la silla | **Q** | Curarse | **Pedir** o **Beber** |
+| Dar un golpe durante la partida | **G** | Cruceta y **× / A** sobre Golpe | **Golpe** |
 | Dejar la silla | **R** | Recargar | **Levantarse** |
 | Ver u ocultar las manos como espectador | **T** | Guardar o sacar arma | **Ver manos** u **Ocultar manos** |
+
+Pulsa **Mirar** o vuelve atrás. Junto a **Ver mesa** encontrarás **Pedir**. El **cubata** y el **whisky con hielo** cuestan **2 monedas** cada uno. Confirma la compra y pulsa **Beber** para dar uno de los **cuatro tragos**. Se ve el vaso de cada jugador y cuánto le queda. Las copas no cambian la vida ni el blindaje. El dinero que ya has comprometido en una apuesta queda reservado.
+
+Durante la partida puedes dar un **Golpe** en el tapete, incluso mientras juega otra persona. Se oye el puñetazo y el Tabernero os llama la atención desde la barra. Si insistís, se enfada más. Si paráis un rato, se calma. El golpe no gasta el turno.
 
 Puedes cerrar la vista y volver a abrirla desde tu silla. El reloj sigue corriendo. Para irte en plena partida confirma **Retirarme**. Mientras juegas solo ves tus propias cartas o fichas. Los espectadores pueden seguir todas las manos mientras caminan por el interior del bar.
 
@@ -538,7 +545,7 @@ El icono de móvil incluye las tabletas. La detección depende de lo que comuniq
 
 Abre **Sonido** en la portada o **Esc → Sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia, la música y la radio. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
 
-En el **Bar Nuevo**, el control **Radio** regula la sesión de pop y **Ambiente** regula el murmullo grabado del salón. Ajusta a los jugadores por separado en [Voces](#hablar-en-el-bar). Suenan también al consultar la carta y jugar a las cartas o al dominó. Al salir se apagan poco a poco. La sesión de pop sigue en bucle al ritmo del reloj del servidor, como las radios de los coches. Al volver o quitar el silencio oirás el mismo tramo que los demás. En Individual sin conexión se usa el reloj del dispositivo.
+En el **Bar Nuevo**, el control **Radio** regula la sesión de pop y **Ambiente** regula el murmullo grabado del salón. Ajusta a los jugadores por separado en [Voces](#voz-de-proximidad). La sesión y el murmullo suenan también al consultar la carta y jugar a las cartas o al dominó. Al salir se apagan poco a poco. La sesión de pop sigue en bucle al ritmo del reloj del servidor, como las radios de los coches. Al volver o quitar el silencio oirás el mismo tramo que los demás. En Individual sin conexión se usa el reloj del dispositivo.
 
 Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suena. **Aplicar** guarda los niveles en este navegador para el modo individual y los dos modos online. **Restablecer** recupera los valores iniciales y cerrar sin aplicar descarta los cambios. Durante la partida, **V** o el altavoz silencian y reactivan el sonido sin cambiar la mezcla.
 

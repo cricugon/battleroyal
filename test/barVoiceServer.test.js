@@ -8,7 +8,7 @@ function setup(env={}){
  function add(id,extra={}){
   const player={id,connected:true,barAccess:true,...barPoint(0,-2),...extra}
   const events=[]
-  const socket={data:{player},connected:true,events,emit:(type,data)=>events.push([type,data])}
+  const socket={data:{player},connected:true,events,emit:(...args)=>events.push(args)}
   sockets.set(id,socket)
   return socket
  }
@@ -18,17 +18,16 @@ const now=1234000
 const iceServers=[{urls:['stun:stun.l.google.com:19302']}]
 const offer={type:'offer',sdp:'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'}
 
-test('La sala incluye las mesas y excluye la calle, el tejado, los duelos y las cinemáticas',()=>{
+test('Las mesas comparten la voz y se excluyen ausentes, muertos, bots y cinemáticas',()=>{
  const {bar,add}=setup()
  const a=add('a',{boardSeat:0}),b=add('b',{barSeat:2,barTrapped:true})
- const excluded=[barPoint(0,.1),{deck:0},{y:28},{vehicle:true},{barAccess:false},
-  {team:'red'},{bot:true},{dead:true},{cinematic:true},{connected:false},{},{}].map((p,i)=>add('x'+i,p))
+ const excluded=[{bot:true},{dead:true},{cinematic:true},{connected:false},{},{}].map((p,i)=>add('x'+i,p))
  excluded.at(-1).data.background=true
  excluded.at(-2).connected=false
  bar.sync(now)
  bar.sync(now+3600000)
- assert.deepEqual(a.events,[['barVoice',{inside:true,peers:['b'],iceServers}]])
- assert.deepEqual(b.events,[['barVoice',{inside:true,peers:['a'],iceServers}]])
+ assert.deepEqual(a.events,[['voiceRange',{inside:true,peers:['b'],iceServers}]])
+ assert.deepEqual(b.events,[['voiceRange',{inside:true,peers:['a'],iceServers}]])
  for(const s of excluded){
   bar.relay(a,{to:s.data.player.id,mic:true},now)
   bar.relay(s,{to:'b',mic:true},now)
@@ -38,7 +37,7 @@ test('La sala incluye las mesas y excluye la calle, el tejado, los duelos y las 
 })
 
 test('Salir, morir o dejar la pestaña corta las señales en ambos sentidos antes del siguiente tick',()=>{
- for(const change of [s=>Object.assign(s.data.player,barPoint(0,.2)),s=>s.data.player.dead=true,
+ for(const change of [s=>s.data.player.dead=true,
   s=>s.data.player.cinematic=true,s=>s.data.background=true,s=>s.connected=false]){
   const {bar,add}=setup()
   const a=add('a'),b=add('b')
@@ -48,8 +47,8 @@ test('Salir, morir o dejar la pestaña corta las señales en ambos sentidos ante
   bar.relay(a,{to:'b',mic:true},now)
   bar.sync(now+1)
   bar.sync(now+2)
-  assert.deepEqual(a.events.slice(1),a.connected?[['barVoice',{inside:false}]]:[])
-  assert.deepEqual(b.events.slice(1),[['barVoice',{inside:true,peers:[]}]])
+  assert.deepEqual(a.events.slice(1),a.connected?[['voiceRange',{inside:false}]]:[])
+  assert.deepEqual(b.events.slice(1),[['voiceRange',{inside:true,peers:[]}]])
  }
 })
 
@@ -65,10 +64,10 @@ test('Al cambiar de dispositivo el mismo id genera una baja y un alta, y el anti
  bar.leave(old)
  bar.relay(old,{to:'b',reset:true},now+2)
  bar.relay(replacement,{to:'b',mic:true},now+2)
- assert.deepEqual(old.events.slice(1),[['barVoice',{inside:false}]])
- assert.deepEqual(replacement.events,[['barVoice',{inside:true,peers:['b'],iceServers}]])
+ assert.deepEqual(old.events.slice(1),[['voiceRange',{inside:false}]])
+ assert.deepEqual(replacement.events,[['voiceRange',{inside:true,peers:['b'],iceServers}]])
  assert.deepEqual(b.events.slice(1),[
-  ['barVoice',{inside:true,peers:[]}],['barVoice',{inside:true,peers:['a']}],['barSignal',{from:'a',mic:true}]
+  ['voiceRange',{inside:true,peers:[]}],['voiceRange',{inside:true,peers:['a']}],['barSignal',{from:'a',mic:true}]
  ])
 })
 
@@ -125,4 +124,87 @@ test('TURN opcional con credenciales personales y renovación sin enviar el secr
  assert.ok(!JSON.stringify(a.events).includes('clave-solo-para-prueba'))
  bar.sync(now+55*60000)
  assert.notEqual(turn.credential,a.events[1][1].iceServers[0].credential)
+})
+
+
+test('En la calle y en coche se oye a ambos equipos a menos de 16 metros en tres dimensiones',()=>{
+ const {bar,add}=setup()
+ const a=add('a',{x:0,y:0,z:100,barAccess:false,team:'red'})
+ const b=add('b',{x:15,y:0,z:100,team:'blue',vehicle:true})
+ const c=add('c',{x:16,y:0,z:100,team:'red'})
+ const d=add('d',{x:0,y:16,z:100})
+ bar.sync(now)
+ const peers=s=>s.events.at(-1)[1].peers
+ assert.deepEqual(peers(a),['b'])
+ assert.deepEqual(peers(b),['a','c'])
+ assert.deepEqual(peers(c),['b'])
+ assert.deepEqual(peers(d),[])
+ b.data.player.y=8
+ bar.sync(now+1)
+ assert.deepEqual(peers(a),[])
+ assert.deepEqual(peers(b),['c'])
+ b.data.player.x=2
+ bar.sync(now+2)
+ assert.deepEqual(peers(a),['b'])
+ assert.deepEqual(peers(b),['a','d'])
+ bar.relay(a,{to:'c',mic:true},now)
+ assert.equal(c.events.at(-1)[0],'voiceRange')
+})
+
+test('El respaldo exige micro y petición del receptor y se corta al alejarse incluso entre ticks',()=>{
+ const {bar,add}=setup()
+ const a=add('a'),b=add('b'),c=add('c')
+ const chunk=Buffer.alloc(364)
+ const frames=s=>s.events.filter(e=>e[0]==='voiceFrame')
+ const request=()=>bar.relay(b,{to:'a',backup:true},now)
+ const talk=()=>bar.frame(a,chunk,now)
+ bar.sync(now)
+ request()
+ bar.relay(a,{to:'b',mic:true},now)
+ bar.relay(a,{to:'c',mic:true},now)
+ talk()
+ assert.deepEqual(frames(b),[])
+ request()
+ talk()
+ assert.deepEqual(frames(b),[['voiceFrame','a',chunk]])
+ assert.deepEqual(frames(c),[])
+ bar.relay(b,{to:'a',backup:false},now)
+ talk()
+ request()
+ Object.assign(b.data.player,barPoint(0,20))
+ talk()
+ bar.sync(now+1)
+ Object.assign(b.data.player,barPoint(0,-2))
+ bar.sync(now+2)
+ talk()
+ assert.equal(frames(b).length,1)
+ bar.relay(a,{to:'b',mic:true},now+3)
+ request()
+ talk()
+ bar.relay(a,{to:'b',mic:false},now+4)
+ talk()
+ assert.equal(frames(b).length,2)
+})
+
+test('Se descartan tramas inválidas, altas cadencias y envíos a otro dispositivo',()=>{
+ const {bar,add}=setup()
+ const a=add('a'),b=add('b')
+ bar.sync(now)
+ bar.relay(a,{to:'b',mic:true},now)
+ bar.relay(b,{to:'a',backup:true},now)
+ const chunk=Buffer.alloc(364)
+ const count=()=>b.events.filter(e=>e[0]==='voiceFrame').length
+ for(const bytes of [null,{},'voz',Buffer.alloc(365),Buffer.alloc(364,90),Buffer.alloc(364,1)])
+  bar.frame(a,bytes,now)
+ assert.equal(count(),0)
+ for(let i=0;i<80;i++)bar.frame(a,chunk,now)
+ assert.equal(count(),4)
+ bar.frame(a,chunk,now+60)
+ assert.equal(count(),5)
+ const replacement=add('b')
+ bar.frame(a,chunk,now+120)
+ bar.sync(now+130)
+ bar.frame(a,chunk,now+180)
+ assert.equal(count(),5)
+ assert.equal(replacement.events.length,1)
 })

@@ -1,11 +1,10 @@
-import {barMenu,canSit,seats} from './shared/barMenu.js'
+import {barMenu,barOrderToken,canSit,seats} from './shared/barMenu.js'
 import {coinIcon} from './online/coinIcon.js'
 import {navigate} from './gamepadMenu.js'
 import {touchDevice} from './touchDevice.js'
 
 const coins=n=>n+(n===1?' moneda':' monedas')
 const effect=({hp,armor})=>(hp>0?'+':'')+hp+' vida'+(armor?' · +'+armor+' blindaje':'')
-const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 
 function options(drink){
  return Object.entries(barMenu).filter(([,item])=>!!item.drink===drink).map(([id,item])=>
@@ -87,7 +86,7 @@ export function createBarDining(p,{send,account,enter,resume,label,message}){
   if(pay.disabled||customer.barSeat==null||customer.barPending||customer.barItem)return
   const item=selected.dataset.dish
   finish()
-  send({type:'barOrder',item,request:token()})
+  send({type:'barOrder',item,request:barOrderToken()})
  }
  menu.querySelector('header button').onclick=()=>finish()
  menu.oncancel=e=>{e.preventDefault();finish()}

@@ -3,6 +3,7 @@ import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {barMenu} from '../shared/barMenu.js'
+import {boardDrinks} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
 
@@ -132,11 +133,11 @@ export function setupStore(db){
  }
  // Las consumiciones solo descuentan saldo. El precio y la identidad del
  // artículo proceden de la carta del servidor, tanto en sala como en Individual.
- async function barOrder(userId,item,token){
-  if(!validBarOrder(item,token))return {coins:(await read(userId)).coins,error:'Pedido no válido.'}
+ async function barOrder(userId,item,token,board=false){
+  if(!validBarOrder(item,token,board))return {coins:(await read(userId)).coins,error:'Pedido no válido.'}
   const _id=ObjectId.createFromHexString(userId)
   token=token.replaceAll('-','').toLowerCase()
-  const price=barMenu[item].price
+  const price=(board?boardDrinks:barMenu)[item].price
   const receipt={token,item,price,at:Date.now(),operation:randomUUID()}
   let failure
   try{

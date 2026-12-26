@@ -1,8 +1,10 @@
 import {randomUUID} from 'node:crypto'
-import {boardSeats,boardStandPoint,canSitBoard,stakes} from '../shared/boardTable.js'
+import {boardSeats,boardStandPoint,canSitBoard,stakes,sipping} from '../shared/boardTable.js'
 import {insideBar} from '../shared/barNuevo.js'
 import {createGame,play,forfeit} from '../shared/boardGames.js'
 import {placeAtTable} from './barTable.js'
+import {canKnock} from '../shared/boardKnocks.js'
+import {BoardKnocks} from './boardKnocks.js'
 
 const idleMs=90000,turnMs=45000,resultMs=10000
 
@@ -17,6 +19,7 @@ export class BoardTable{
  }
  reset(){
   this.phase='lobby'
+  this.knocks=new BoardKnocks()
   this.queue=[]
   this.game=this.state=this.round=this.players=this.names=null
   this.stake=this.due=this.readyAt=this.until=0
@@ -44,6 +47,7 @@ export class BoardTable{
   this.leave(seat)
   this.seats[seat]=null
   delete p.boardSeat
+  if(p.boardDrink?.sips===0)delete p.boardDrink
   if(insideBar(p))placeAtTable(p,boardStandPoint(p))
  }
  action(p,v){
@@ -57,7 +61,17 @@ export class BoardTable{
   }
   if(v.type==='boardLeave')return this.leave(seat)
   if(!p.barAccess||!insideBar(p))return
+  if(v.type==='boardOrder')return this.match.barTable.order(p,v.item,v.request)
+  if(v.type==='boardSip'){
+   const drink=p.boardDrink,now=this.match.now
+   if(!drink?.sips||drink.sips!==v.sips||sipping(drink,now))return
+   p.boardDrink={item:drink.item,sips:drink.sips-1,sipAt:now}
+   return
+  }
   if(v.type==='boardMove')return this.move(seat,v)
+  if(v.type==='boardKnock'&&v.round===this.round&&canKnock(this,seat,this.match.now)){
+   return this.knocks.add(seat,this.match.now)
+  }
   if(this.phase!=='lobby')return
   if(v.type==='boardJoin')return this.join(p,v)
   if(v.type==='boardStart'&&seat===this.admin&&this.queue.length>=2)this.start()
@@ -69,6 +83,7 @@ export class BoardTable{
   if(this.queue.length&&(this.game!==game||this.stake!==stake)){
    return m.notice(p,'Revisa el juego y las monedas que propone la mesa.')
   }
+  if(stake&&p.barPending)return m.notice(p,'Espera a que se confirme el pedido para apostar.')
   if(stake>0&&!(p.wallet>=stake))return m.notice(p,'No tienes suficientes monedas para esta partida.')
   this.game=game
   this.stake=stake
@@ -161,6 +176,10 @@ export class BoardTable{
  step(){
   if(this.shutdown)return
   const now=this.match.now
+  // El último trago también se ve antes de retirar el vaso.
+  for(const p of this.seats){
+   if(p?.boardDrink?.sips===0&&!sipping(p.boardDrink,now))delete p.boardDrink
+  }
   if(this.phase==='finished'&&now>=this.until)return this.reset()
   if(this.phase==='playing'&&now>=this.due){
    const p=this.seats[this.state.turn]
@@ -180,7 +199,7 @@ export class BoardTable{
  snapshot(p){
   if(!p.barAccess||!insideBar(p))return
   const {phase,round,game,stake,due,readyAt,until,admin}=this
-  const seats=this.seats.map((q,i)=>q&&{id:q.id,name:q.name,due:this.idle[i]})
+  const seats=this.seats.map((q,i)=>q&&{id:q.id,name:q.name,due:this.idle[i],...(q.boardDrink&&{drink:q.boardDrink})})
   const pot=stake*(this.players?.length??this.queue.length)
   let state=null
   if(this.state){
@@ -206,6 +225,8 @@ export class BoardTable{
     }
    }
   }
-  return {phase,round,game,stake,due,readyAt,until,admin,seats,queue:[...this.queue],pot,state,...(state&&this.seats.some((s,i)=>!s&&this.names[i])&&{names:this.names})}
+  const knocks=this.knocks.snapshot(this.match.now)
+  return {phase,round,game,stake,due,readyAt,until,admin,seats,queue:[...this.queue],pot,state,
+   ...(knocks&&{knocks}),...(state&&this.seats.some((s,i)=>!s&&this.names[i])&&{names:this.names})}
  }
 }

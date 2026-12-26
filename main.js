@@ -20,7 +20,7 @@ import {frameLimiter} from './quality.js'
 import {setupGraphics} from './graphics.js'
 import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
-import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from './sound.js'
+import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound,knockSound} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
 import {createStreaks} from './online/streaks.js'
@@ -48,6 +48,7 @@ import {updateEstanco} from './estancoInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
 import {createBarGames} from './barGames.js'
+import {insideBar} from './shared/barNuevo.js'
 import {boardSeats,boardStandPoint} from './shared/boardTable.js'
 import {createBarDining} from './barDining.js'
 import {seats,standPoint} from './shared/barMenu.js'
@@ -328,7 +329,11 @@ export async function game(socket,duel,accountId){
   if(!active())return
   if(k==='KeyT'&&games?.toggle())return
   if(k==='KeyE'&&(job?.act()||games?.act()||dining?.act()||store.act()))return
-  if(me.boardSeat!=null){if(k==='KeyR')games.stand();return}
+  if(me.boardSeat!=null){
+   if(k==='KeyR')games.stand()
+   if(k==='KeyQ')games.drink()
+   return
+  }
   if(me.barSeat!=null){if(k==='KeyR')dining.stand();return}
   if(k==='KeyC')return toggleCar()
   if(k==='KeyR'&&me.vehicle)return dash.recover()
@@ -384,10 +389,14 @@ export async function game(socket,duel,accountId){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if(action==='prev'&&voice?.open())return
+   if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
    if((action==='car'||action==='pickup')&&(job?.act()||games?.act()||dining?.act()||store.act()))return
-   if(me.boardSeat!=null){if(action==='reload')games.stand();return}
+   if(me.boardSeat!=null){
+    if(action==='reload')games.stand()
+    if(action==='heal')games.drink()
+    return
+   }
    if(me.barSeat!=null){if(action==='reload')dining.stand();return}
    if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
@@ -661,6 +670,7 @@ export async function game(socket,duel,accountId){
   socket.on('duel:result',data=>{
    if(leaving||finished)return
    finished=true;connected=false
+   voice?.leave(false)
    stopReplay(false)
    streaks?.reset()
    show('results')
@@ -914,6 +924,7 @@ export async function game(socket,duel,accountId){
   if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
   else core.render(dt,phase,walk,kick,progress,aim,sprint,p.boardSeat!=null?1.37:p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
+  games?.portrait(core.renderer)
   if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
@@ -974,11 +985,12 @@ export async function game(socket,duel,accountId){
    release:()=>{if(socket.connected)socket.emit('store','close')}
   })
   socket.on('storeClosed',notice=>store.finish(notice))
-  if(!duel)games=createBarGames(p,{send:dispatch,label:controls.label,now:clock.now,active,
+  if(!duel)games=createBarGames(p,{send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,
    enter:()=>show('boardgame'),resume:dismiss})
   if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,
    enter:()=>show('store'),resume:dismiss})
-  if(!duel)voice=createBarVoice(socket,p,{players:()=>players,enter:()=>show('voice'),resume:dismiss,label:controls.label,touch})
+  voice=createBarVoice(socket,p,{players:()=>players,enter:()=>{show('voice');audio(clock.now)},
+   resume:dismiss,label:controls.label,touch,duel:!!duel,unmute:volume})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{
    dispatch({type,...details})
    if(['housingPay','housingReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)

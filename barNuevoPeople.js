@@ -218,8 +218,27 @@ export function* createBarPeople(group){
   rest(b,scale,-1,-.28,1.07,.46,gesture)
  }
  const keeper=add(bartenderName,-2.08,-3.55,PI/2,0,2,0,5,0,0,1.09,.98,(b,scale,t)=>{
-  const {order}=keeper.parent.userData
+  const {order,scold}=keeper.parent.userData
   if(order)return order(b,scale,counter)
+  if(scold){
+   // Mira hacia el tapete junto a la entrada. Mantiene una mano en el
+   // acero y alza la otra al compás de la riña, más si siguen golpeando.
+   const {age,anger,beat,left}=scold
+   const k=step(left,0,.54),speak=pulse(age,.02,.22,1.77,2.24)
+   const stress=pulse(beat,0,.17,.22,.59)
+   const wave=k*(.36+.40*anger+.21*stress+.10*speak*sin(9*age))
+   b.Spine.rotateX(.094+k*(.045+.109*anger+.055*stress))
+   b.Spine2.rotateY(-.105*k)
+   b.Head.rotateY(k*(-.13+.14*sin(8*age)*speak))
+   b.Head.rotateX(-.04-.128*wave)
+   face(b,age,speak,-1.25*anger*k)
+   for(const side of ['L','R'])b[side+'InnerEyebrow'].position.y-=.008*wave
+   space(b)
+   rest(b,scale,1,.33,1.07,.469)
+   target.set(-.28+.125*wave,1.099+.365*wave,.46-.096*wave).divide(scale).sub(chest).applyQuaternion(inverse)
+   wrist.setFromEuler(angle.set(-1.656-1.42*wave,1.34+.42*wave,.24*wave)).premultiply(inverse)
+   return plant(b,-1)
+  }
   const talk=pulse(t%9,.4,1.1,4.55,5.1)
   const turn=.47*sin(.74*t)-.19
   b.Spine.rotateX(.094)

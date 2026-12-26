@@ -77,9 +77,11 @@ Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine
 
 ### Conversaciones entre jugadores
 
-En Todos contra todos, quienes comparten la sala ven sus nombres encima de la cabeza, también en las sillas. El micrófono verde identifica a quien habla. La voz se atenúa con la distancia y baja la música de fondo al oír a otra persona. El murmullo de la clientela sigue en Ambiente. En las cinemáticas se corta el chat y al terminar hay que volver a encender el micrófono. Mantener los [controles de voz](../../README.md#hablar-en-el-bar) accesibles tanto en la carta como en la mesa de juegos.
+En Todos contra todos y Duelo por equipos la voz sigue a los jugadores por el mapa. Se oye a quien está a menos de 16 metros en la misma partida, incluso desde la calle, en coche o en el equipo rival. La distancia incluye la altura. La puerta del bar mantiene la protección y separa los rótulos del salón y la calle. El micro verde identifica a quien habla sin tapar la inicial del equipo.
 
-El [servidor](../../server/barVoice.js) decide quién comparte el canal dentro del bar. Los [controles](../../online/barVoice.js), la [conexión de voz](../../online/barPeers.js) y la [mezcla](../../online/barVoiceMix.js) funcionan en el dispositivo del jugador.
+En el bar se atenúa la sesión de música al oír a otra persona. El murmullo de la clientela sigue en Ambiente. En las cinemáticas se corta el chat y al terminar hay que volver a encender el micrófono. Mantener los [controles de voz](../../README.md#voz-de-proximidad) accesibles tanto en la carta como en la mesa de juegos.
+
+El [servidor](../../server/barVoice.js) determina con quién se puede hablar en cada partida. Los [controles](../../online/barVoice.js) solo marcan la recepción cuando el otro dispositivo detecta señal en la [mezcla](../../online/barVoiceMix.js). La [conexión de voz](../../online/proximityVoice.js) da prioridad a WebRTC y pide al servidor que reenvíe audio si falla la conexión o llega silencio.
 
 ### La mesa de las tres sillas
 
@@ -98,6 +100,10 @@ El tapete de cuatro sillas más próximo a la entrada, a la derecha de la mesa d
 En la mesa central hay cuatro vecinos al mus. Llevan cuatro cartas en abanico en la mano izquierda y golpean el tapete con la otra. Se ven la baraja, los descartes y las piedras de cada pareja. Al fondo, junto a la nevera y la diana, otros cuatro juegan al dominó. Cogen una ficha de la fila con la derecha, la miran y la vuelven a colocar. El tanteo va en papel. Algunos llevan gafas. Se hacen gestos y se contestan por turnos, sin diálogo escrito. Estas dos cuadrillas están en el bar con independencia de la misión. No se conoce su relación con los guardias ni quién gana sus partidas.
 
 El primero que se apunta propone juego y apuesta por persona. Los demás tienen que aceptar. Se puede jugar gratis o poner 1, 2, 5, 10 o 20 monedas. Solo se cobra al empezar. Quien se retira, pierde la conexión o agota el turno pierde su parte. El ganador se lleva todo el bote. Los espectadores pueden mirar las manos desde el salón. El [Tendero de Súper M](#qué-se-ha-contado-ya-en-la-tienda) bromea con lo poco que disimula uno cuando le entra el as. No le atribuyas a nadie una deuda, una victoria o una derrota concreta.
+
+Desde **Mirar**, junto a **Ver mesa**, el jugador puede pedir un cubata con limón o un whisky con hielo. Cada uno cuesta dos monedas, se toma en cuatro tragos y no cambia la vida, el blindaje ni la partida. Se reserva antes el dinero de la apuesta aceptada. El [vaso](../../barGlasses.js) se levanta con la izquierda. La derecha queda libre para echar cartas o fichas y dar golpes.
+
+El Tabernero oye los golpes de todos los que juegan. Primero pide tiento con el tapete, luego se queja de que le bailan los vasos y al final amenaza con hacerles jugar en el suelo. Cada cuatro segundos se reduce a la mitad el efecto de los golpes anteriores. La riña se ve desde la barra y en un [primer plano](../../barKnockView.js) que no interrumpe los turnos. Las [doce frases y sus tres niveles](../../server/boardKnocks.js) se eligen en el servidor para que toda la mesa vea la misma reacción. No hay multa ni expulsión.
 
 Consulta [la partida de los vecinos](../../barRegulars.js), [sus gestos](../../barNuevoPeople.js), [la fachada](../../barnuevo.js), [la mesa](../../barBoard.js), [los controles](../../README.md#brisca-y-dominó), [el menú](../../barGames.js), [las reglas](../../shared/boardGames.js), [los turnos](../../server/boardTable.js) y [el reparto del bote](../../server/boardBank.js).
 

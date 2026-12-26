@@ -3,7 +3,7 @@
  display:flex;align-items:center;justify-content:center;gap:6px
 }
 #boardPrompt{
- bottom:max(5vh,16px);left:50%;transform:translateX(-50%);flex-wrap:wrap;width:min(94vw,410px)
+ bottom:max(5vh,16px);left:50%;transform:translateX(-50%);flex-wrap:wrap;width:min(94vw,475px)
 }
 #boardPrompt span{width:100%;text-align:center;text-shadow:0 2px 3px #000;background:#102e28eb;padding:6px 12px;border-radius:8px}
 #boardWatch{right:12px;top:24%;flex-direction:column;align-items:flex-end!important}
@@ -26,6 +26,8 @@
 }
 .bgPanel{width:min(650px,95vw);max-height:94dvh;overflow-y:auto;touch-action:pan-y}
 .bgPanel p{margin:1em 0;line-height:1.35;color:#f5e7cc}
+.bgDrinks{width:min(440px,94vw)}
+.bgDrinks .bgRow:has(.bgCash) button{flex:auto}
 #barGames :is(h2,h3){margin:0;font:clamp(24px,4.2vh,36px)/1.08 Cond,sans-serif;color:var(--brass)}
 #barGames h3{font-size:24px}
 #barGames small{font:17px Cond;color:#eadabe}
@@ -67,6 +69,24 @@
 #barGames .bgTop h2{font-size:23px}
 .bgBottom{bottom:max(9px,env(safe-area-inset-bottom));width:fit-content;min-width:min(435px,96vw);max-width:96vw}
 .bgTurn{justify-content:center;color:var(--brass);margin-top:4px;font-size:18px}
+#barGames .bgKnock{background:#713520;border-color:#efb67b;color:#fff4db}
+#barGames .bgKnock.bgCooling{opacity:.55}
+.bgKnock kbd{font-size:.77em}
+@media(pointer:coarse){.bgKnock kbd{display:none}}
+.bgScold:not([hidden]){
+ --tone:#ffce7e;--frame:clamp(62px,10.6dvh,100px);
+ position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));top:94px;
+ display:flex;align-items:stretch;width:min(78vw,320px);pointer-events:none;
+ color:#fffaef;font:17px/1.14 Barlow,Arial,sans-serif;
+ border:2px solid var(--tone);border-radius:4px 12px 12px 4px;box-shadow:0 4px 15px #17080461
+}
+.bgScold[data-tier="1"]{--tone:#ffa059}
+.bgScold[data-tier="2"]{--tone:#ff806d}
+.bgScold i{flex:none;width:var(--frame);min-height:var(--frame)}
+#barGames:not(.bgLive) .bgScold{display:none}
+.bgScold div{padding:6px 10px;background:#311d17f7;border-radius:0 10px 10px 0;align-content:center;flex:1}
+.bgScold b{display:block;color:var(--tone);font:18px/1.08 Cond,sans-serif;margin-bottom:3px}
+#hud .bgScold{top:26%}
 .bgMeta{font-size:15px;flex-wrap:wrap;justify-content:center;column-gap:18px;row-gap:2px}
 .bgMeta span+span{color:#c1d9ca}
 .bgHand{max-width:100%;padding:6px 4px;overflow:auto;touch-action:pan-x;justify-content:safe center}
@@ -78,6 +98,9 @@
 .bgResult{text-align:center;width:min(440px,93vw)}
 .bgResult button{margin:auto}
 @media (max-height:540px),(max-width:720px){
+ .bgScold:not([hidden]){--frame:54px;top:65px;width:min(78vw,248px);font-size:14px}
+ .bgScold div{padding:4px 7px}
+ .bgScold b{font-size:16px;margin-bottom:1px}
  #barGames{font-size:14px}
  #barGames button{font-size:16px;padding:6px 8px;min-height:36px}
  .bgPanel,.bgTop,.bgBottom{padding:6px 9px;border-radius:10px}
@@ -94,6 +117,8 @@
  #barGames time{font-size:15px;padding:4px 8px}
 }
 @media (max-width:590px){
+ .bgScold:not([hidden]){top:104px}
+ #hud .bgScold{top:auto;bottom:26%}
  .bgTop .bgRow{flex-wrap:wrap}
  .bgTop .bgSeats{order:2;flex-basis:100%}
  .bgBets b{flex-basis:100%}

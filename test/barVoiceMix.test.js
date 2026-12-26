@@ -82,6 +82,10 @@ test('En el bar se oye al vecino por el volumen general, según distancia y orie
  tick(.45)
  assert.ok(pan.pan.value<0)
  assert.equal(gain.gain.value,.45)
+ q.y=16
+ tick()
+ assert.equal(gain.gain.value,0)
+ assert.equal(p.barSpeakers.size,0)
  mix.stream('b',null)
  assert.equal(buses.barMusic.gain.value,1)
  assert.equal(p.barSpeakers.size,0)

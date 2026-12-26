@@ -1,4 +1,5 @@
 import {barVoiceOutput,isMuted} from '../audioMix.js'
+import {voiceDistanceSq,voiceRadius} from '../shared/voiceRange.js'
 
 // Medir antes de aplicar la distancia para que el indicador también funcione
 // al fondo del salón. Una breve reserva evita parpadeos entre sílabas.
@@ -12,7 +13,7 @@ function speaking(voice,now){
 }
 
 function connect(voice,{ctx,master}){
- const source=ctx.createMediaStreamSource(voice.media)
+ const source=voice.media?ctx.createMediaStreamSource(voice.media):ctx.createGain()
  const meter=ctx.createAnalyser()
  meter.fftSize=2048
  source.connect(meter)
@@ -21,10 +22,14 @@ function connect(voice,{ctx,master}){
 
  // Chromium necesita que un elemento reproduzca la pista WebRTC para
  // entregar muestras al grafo. Solo debe oírse la salida de Web Audio.
- const audio=new Audio()
- audio.muted=true
- audio.srcObject=voice.media
- audio.play().catch(()=>{})
+ let audio
+ if(voice.media){
+  audio=new Audio()
+  audio.muted=true
+  audio.playsInline=true
+  audio.srcObject=voice.media
+  audio.play().catch(()=>{voice.blocked=true})
+ }
  const gain=ctx.createGain(),pan=ctx.createStereoPanner?.()
  gain.gain.value=0
  source.connect(gain)
@@ -34,9 +39,9 @@ function connect(voice,{ctx,master}){
 }
 
 function position(voice,listener,player,level,now){
- const dx=player.x-listener.x,dz=player.z-listener.z,d=Math.hypot(dx,dz)
+ const dx=player.x-listener.x,dz=player.z-listener.z,d=Math.sqrt(voiceDistanceSq(listener,player))
  // Pleno volumen hasta 2 m y un 18 % a 10 m.
- const volume=level/(1+.07*Math.max(0,d-2)**2)
+ const volume=level*Math.min(1,(voiceRadius-d)/4)/(1+.07*Math.max(0,d-2)**2)
  if(Math.abs(volume-voice.level)>.002||!voice.level){
   voice.gain.gain.setTargetAtTime(volume,now,.04)
   voice.level=volume
@@ -63,7 +68,7 @@ export function createBarVoiceMix(p){
  function stream(id,media,local=false){
   const old=voices.get(id)
   if(old){
-   if(old.media===media&&old.local===local)return
+   if(media&&old.media===media&&old.local===local)return
    old.source?.disconnect()
    old.meter?.disconnect()
    old.gain?.disconnect()
@@ -78,6 +83,36 @@ export function createBarVoiceMix(p){
   }
   if(media)voices.set(id,{media,local,until:0})
  }
+ // Una cola corta absorbe la variación del transporte de respaldo. Se
+ // desconecta la entrada al cambiar de vía para no duplicar la misma voz.
+ function frame(id,samples){
+  const output=barVoiceOutput()
+  if(!output||output.ctx.state!=='running')return
+  const {ctx}=output
+  let voice=voices.get(id)
+  if(!voice){
+   voice={until:0,next:0}
+   voices.set(id,voice)
+   connect(voice,output)
+  }
+  if(voice.media||voice.next-ctx.currentTime>.3)return
+  const buffer=ctx.createBuffer(1,samples.length,12000)
+  buffer.copyToChannel(samples,0)
+  const node=ctx.createBufferSource()
+  node.buffer=buffer
+  node.connect(voice.source)
+  if(voice.next<ctx.currentTime+.005)voice.next=ctx.currentTime+.09
+  node.start(voice.next)
+  voice.next+=buffer.duration
+ }
+ function resume(){
+  const ctx=barVoiceOutput()?.ctx
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})
+  for(const v of voices.values())if(v.audio?.paused||v.blocked){
+   v.blocked=false
+   v.audio.play().catch(()=>{v.blocked=true})
+  }
+ }
  function tick(players,muted,level){
   const output=barVoiceOutput()
   if(!output)return
@@ -85,7 +120,7 @@ export function createBarVoiceMix(p){
   let talking=false
   speakers.clear()
   for(const [id,voice] of voices){
-   const player=!voice.local&&level&&!isMuted()&&!muted.has(id)&&players.find(other=>other.id===id)
+   const player=!voice.local&&level&&!isMuted()&&!muted.has(id)&&players.find(other=>other.id===id&&voiceDistanceSq(p,other)<voiceRadius**2)
    if(!voice.local&&!player){
     if(voice.level){
      voice.gain.gain.setValueAtTime(0,now)
@@ -95,7 +130,7 @@ export function createBarVoiceMix(p){
    }
    if(!voice.source)connect(voice,output)
    if(player)position(voice,p,player,level,now)
-   if(speaking(voice,now)){
+   if(output.ctx.state==='running'&&speaking(voice,now)){
     speakers.add(id)
     if(!voice.local)talking=true
    }
@@ -106,5 +141,5 @@ export function createBarVoiceMix(p){
   for(const id of voices.keys())stream(id,null)
   duck(false)
  }
- return {stream,tick,clear}
+ return {stream,tick,frame,resume,clear}
 }

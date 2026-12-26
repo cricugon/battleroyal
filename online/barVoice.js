@@ -1,4 +1,7 @@
-import {createBarPeers} from './barPeers.js'
+import {createProximityVoice} from './proximityVoice.js'
+import {barVoiceOutput,isMuted} from '../audioMix.js'
+import {insideBar} from '../shared/barNuevo.js'
+import {voiceRadius} from '../shared/voiceRange.js'
 import {createBarMicrophone} from './barMicrophone.js'
 import {createBarVoiceMix} from './barVoiceMix.js'
 import {navigate} from '../gamepadMenu.js'
@@ -6,7 +9,7 @@ import {navigate} from '../gamepadMenu.js'
 const micIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/><path class="voiceSlash" d="M2 2l20 20"/></svg>'
 const phones='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>'
 
-export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
+export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,unmute}){
  const hud=document.getElementById('hud')
  const dock=document.createElement('div')
  dock.id='barVoiceDock'
@@ -18,37 +21,29 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
  panel.id='voicePanel'
  panel.setAttribute('aria-labelledby','voiceTitle')
  panel.innerHTML=`
-  <header><div><small>Bar Nuevo</small><h2 id="voiceTitle">Voz de proximidad</h2></div>
+  <header><div><small>Robledo Royale · ${voiceRadius} m</small><h2 id="voiceTitle">Voz de proximidad</h2></div>
    <button class="close" aria-label="Cerrar voces">×</button></header>
   <button id="voiceSelf" autofocus>${micIcon}<span></span></button>
   <p id="voiceNotice" role="status"></p>
   <label>${phones} Volumen de voces <input type="range" min="0" max="100" step="5" value="100"><output>100 %</output></label>
-  <h3>En el bar contigo</h3>
+  <button id="voiceEnable" hidden>Activar sonido</button>
+  <h3>Jugadores cercanos</h3>
   <div id="voiceGuests"></div>
-  <p>Cuanto más cerca estés, mejor os oiréis. La voz se comparte por conexión directa entre jugadores. El micro se apaga al salir del bar.</p>`
+  <p>Te pueden oír todos los jugadores cercanos, incluso los rivales. Si falla la conexión directa, el servidor reenvía la voz sin guardarla. Al pausar se apaga el micro.</p>`
  document.body.append(panel)
  const [toggle,list]=dock.querySelectorAll('button')
+ const state=toggle.querySelector('span'),hint=list.querySelector('kbd')
  const self=panel.querySelector('#voiceSelf'),notice=panel.querySelector('#voiceNotice')
  const slider=panel.querySelector('input'),guests=panel.querySelector('#voiceGuests')
- const muted=new Set(),rows=new Map(),live=new Set(),failed=new Set()
- const supported=typeof RTCPeerConnection==='function'
+ const muted=new Set(),rows=new Map()
+ const pauseButton=document.getElementById('voiceSettings'),enable=panel.querySelector('#voiceEnable')
+ const supported=!!window.AudioContext
  const mix=createBarVoiceMix(p)
+ const keyPanel=duel?'K':'B'
  let mode,inside=false,timer,level=1
- const peers=createBarPeers({
-  send(packet){if(inside&&socket.connected)socket.emit('barSignal',packet)},
-  stream(id,media){
-   if(media)failed.delete(id)
-   mix.stream(id,media)
-  },
-  remoteMic(id,on){
-   if(on){live.add(id);failed.delete(id)}
-   else live.delete(id)
-  },
-  disconnected:id=>failed.add(id)
- })
+ const voice=createProximityVoice(socket,p,mix,error=>notice.textContent=error)
  const mic=createBarMicrophone((media,pending,error)=>{
-  peers.mic(media)
-  mix.stream(p.id,media,true)
+  voice.mic(media)
   micStatus(error)
   if(error&&!panel.open)open()
  })
@@ -60,7 +55,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
    button.disabled=!supported
   }
   toggle.setAttribute('aria-label',action)
-  toggle.querySelector('span').textContent=mic.pending?'Permiso…':mic.on?'En directo':'Micro'
+  state.textContent=mic.pending?'Permiso…':mic.on?'Micro activo':'Micro'
   self.querySelector('span').textContent=action
   notice.textContent=!supported?'Este navegador no admite el chat de voz.':mic.pending?
    'Acepta el permiso de micrófono en tu navegador.':error
@@ -77,38 +72,58 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
   return {item,button,name:item.querySelector('b'),state:item.querySelector('small')}
  }
  function updateGuests(){
-  const others=players()
+  const others=players(),now=performance.now()
+  enable.hidden=!isMuted()&&barVoiceOutput()?.ctx.state==='running'
   for(const [id,r] of rows){
-   const name=others.find(t=>t.id===id)?.name||'Jugador'
+   const n=voice.nearby.get(id)
+   if(!n)continue
+   const player=others.find(t=>t.id===id)
+   const name=p.hiddenNames?.includes(id)?'Jugador':player?.name||'Jugador'
    const silent=muted.has(id),talking=p.barSpeakers.has(id)
-   const status=silent?'Silenciado':failed.has(id)?'Sin conexión':talking?'Hablando':live.has(id)?'Micro abierto':'Micro apagado'
+   let status=silent?'Silenciado':talking?'Hablando':!n.mic?'Micro apagado':
+    n.backup?'Voz de respaldo':n.media?'Micro abierto':'Conectando…'
+   if(n.heard&&now-n.heard<4500)status+=' · Recibió tu voz'
+   else if(n.listener)status+=' · Envío de respaldo'
+   else if(n.lastSpoke&&now-n.lastSpoke<4500)status+=' · Sin confirmar'
    if(r.name.textContent===name&&r.state.textContent===status)continue
    r.name.textContent=name
    r.state.textContent=status
    r.item.classList.toggle('speaking',talking)
-   r.item.classList.toggle('listening',!silent&&live.has(id))
+   r.item.classList.toggle('listening',!silent&&!!n.mic)
    r.button.textContent=silent?'Escuchar':'Silenciar'
    r.button.setAttribute('aria-label',r.button.textContent+' a '+name)
   }
  }
  function tick(){
   if(!inside)return
-  mix.tick(players(),muted,dock.hidden?0:level)
+  voice.tick(players(),muted,dock.hidden?0:level)
   const speaking=p.barSpeakers.has(p.id)
   toggle.classList.toggle('speaking',speaking)
+  if(mic.on){
+   const now=performance.now()
+   let count=0,pending=false
+   for(const n of voice.nearby.values()){
+    if(n.heard&&now-n.heard<4500)count++
+    else if(n.lastSpoke&&now-n.lastSpoke<4500)pending=true
+   }
+   const text=!rows.size?'Sin nadie cerca':count?'Recibido · '+count:pending?'Sin confirmar':'Micro activo'
+   if(state.textContent!==text)state.textContent=text
+   toggle.classList.toggle('received',!!count)
+  }else toggle.classList.remove('received')
   if(panel.open){
    self.classList.toggle('speaking',speaking)
    updateGuests()
   }
-  const pad=label('prev')
-  const hint=list.querySelector('kbd')
+  const inBar=insideBar(p),pad=inBar?label('prev'):''
+  dock.classList.toggle('outside',!inBar)
   dock.classList.toggle('finger',touch&&!pad)
   dock.classList.toggle('padVoice',!!pad)
-  if(hint.textContent!==(pad||'B'))hint.textContent=pad||'B'
+  if(hint.textContent!==(pad||keyPanel))hint.textContent=pad||keyPanel
  }
  function open(){
-  if(!inside||dock.hidden||panel.open)return false
-  if(mode==='play')enter()
+  if(!inside||panel.open||dock.hidden&&mode!=='pausemenu')return false
+  if(mode==='play'||mode==='pausemenu')enter()
+  mix.resume()
   updateGuests()
   panel.showModal()
   return true
@@ -133,14 +148,23 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
   panel.querySelector('output').textContent=slider.value+' %'
   tick()
  }
- list.onclick=open
- toggle.onclick=self.onclick=mic.toggle
+ pauseButton.onclick=list.onclick=open
+ enable.onclick=()=>{
+  if(isMuted())unmute()
+  mix.resume()
+ }
+ function toggleMic(){
+  mix.resume()
+  mic.toggle()
+  tick()
+ }
+ toggle.onclick=self.onclick=toggleMic
  function key(e){
-  if(!inside||dock.hidden||e.altKey||e.ctrlKey||e.metaKey||!['KeyJ','KeyB'].includes(e.code))return false
+  if(!inside||dock.hidden||e.altKey||e.ctrlKey||e.metaKey||!['KeyJ','Key'+keyPanel].includes(e.code))return false
   e.preventDefault()
   if(!e.repeat){
-   if(e.code==='KeyB')panel.open?close():open()
-   else if(supported)mic.toggle()
+   if(e.code==='Key'+keyPanel)panel.open?close():open()
+   else if(supported)toggleMic()
   }
   return true
  }
@@ -148,6 +172,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
  // controles viajan con el jugador a la carta y al tapete.
  function setMode(next){
   mode=next
+  pauseButton.disabled=!inside
   if(!inside)return
   const dining=mode==='store'&&p.barSeat!=null
   const host=dining?document.querySelector('#barCarta header'):mode==='boardgame'?document.getElementById('barGames'):hud
@@ -163,18 +188,16 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
   if(!inside)return
   inside=false
   clearInterval(timer)
+  pauseButton.disabled=true
   dock.hidden=true
   if(returnToGame)close()
   else panel.close()
-  peers.clear()
+  voice.clear()
   mic.stop()
-  mix.clear()
   rows.clear()
-  live.clear()
-  failed.clear()
   guests.replaceChildren()
  }
- socket.on('barVoice',data=>{
+ socket.on('voiceRange',data=>{
   if(!data.inside||document.hidden)return leave()
   if(!inside){
    inside=true
@@ -184,17 +207,15 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch}){
   for(const [id,r] of rows)if(!data.peers.includes(id)){
    r.item.remove()
    rows.delete(id)
-   failed.delete(id)
   }
   for(const id of data.peers)if(!rows.has(id)){
    const r=row(id)
    rows.set(id,r)
    guests.append(r.item)
   }
-  if(supported)peers.sync(p.id,data.peers,data.iceServers)
+  voice.sync(data)
   setMode(mode)
  })
- socket.on('barSignal',packet=>{if(inside&&supported)peers.receive(packet)})
  socket.on('disconnect',()=>leave(false))
  addEventListener('pagehide',()=>leave(false))
  return {open,key,setMode,leave,get pending(){return mic.pending}}
