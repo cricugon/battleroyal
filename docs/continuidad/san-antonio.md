@@ -39,7 +39,7 @@ La botella lleva la misma marca y finca que [la caja de Echato](misiones.md#no-s
 
 Fabio felicita al jugador. Sin multa ofrece la primera tapa. Con multa protesta porque ni ha salido de la pista. En Todos contra todos avisa de que descuenta diez del premio. En Individual le toca pagarla a él. El alcalde aparece entre el público con el jugador. El **teniente de alcalde**, con jersey verde, y el **alguacil**, de marrón, se suben a bailar cada uno a una mesa. En el ferial cantaban a los micros. Aquí manda la charanga.
 
-La **charanga de San Antonio** son seis músicos sin nombre con polos azules. Dos trombones de varas, dos trompetas, caja y bombo. Tocan *La Amapola en Robledo*. Los vecinos brindan, dan palmas y bailan. El salón, los músicos y las mesas de esa fiesta se ven durante el desenlace del participante. Las partidas y los pedidos de los demás siguen su curso. La grabación dura 89,234 s. El plano final aguanta hasta los 90 s o hasta pulsar Saltar.
+La **charanga de San Antonio** son seis músicos sin nombre con polos azules. Dos trombones de varas, dos trompetas, caja y bombo. Tocan *La Amapola en Robledo*. Los vecinos brindan, dan palmas y bailan. El salón, los músicos y las mesas de esa fiesta se ven durante el desenlace del participante. Las partidas y los pedidos de los demás siguen su curso. Cuando calla la charanga, los vecinos siguen cantando a capela. La [mezcla de la actuación](../../fiestaAudio.js) realza al público entre los segundos 31,45 y 72,91, con menos refuerzo en las frases que ya se oyen fuertes. La grabación dura 89,234 s. El plano final aguanta hasta los 90 s o hasta pulsar Saltar.
 
 ## Qué se guarda
 

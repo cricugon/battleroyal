@@ -2,8 +2,7 @@ import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
 import {createCarAudio,cupraPlaylist,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
-import {createFiestaAudio} from './fiestaAudio.js'
-import {partySeconds} from './shared/corderoStory.js'
+import {charangaMix,createFiestaAudio} from './fiestaAudio.js'
 import {createBarAudio} from './barAudio.js'
 import {insideBar} from './shared/barNuevo.js'
 import {insideChurch} from './shared/church.js'
@@ -104,8 +103,7 @@ export function charangaMusic(age,preload=false){
  if(age!=null&&!charangaPlaying)stopCarAudio()
  charangaPlaying=age!=null
  if(!ctx||radioMuted()||age==null&&!preload)return charangaAudio?.()
- // La grabación de la charanga mide −6,4 LUFS, unos 16 dB por encima del ferial.
- charangaAudio??=createFiestaAudio(ctx,buses,SOUND_TRACKS.charanga,{at:0,end:partySeconds,gain:.32})
+ charangaAudio??=createFiestaAudio(ctx,buses,SOUND_TRACKS.charanga,charangaMix)
  charangaAudio(age,preload)
 }
 export function sheepdogBark(distance){

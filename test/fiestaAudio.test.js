@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createFiestaAudio} from '../fiestaAudio.js'
+import {charangaMix,createFiestaAudio} from '../fiestaAudio.js'
 import {partySeconds} from '../shared/corderoStory.js'
 import {advanceFiesta,dialogue,OUTRO_SECONDS,PERFORMANCE_AT,PERFORMANCE_SECONDS,skipFiesta} from '../shared/fiesta.js'
 
@@ -10,7 +10,11 @@ async function setup(t,settings){
  const ctx={
   currentTime:100,
   decodeAudioData:async()=>track,
-  createGain:()=>({gain:{},connect(){}}),
+  createGain:()=>({gain:{
+   points:[],
+   setValueAtTime(value,time){this.points.push([time,value])},
+   exponentialRampToValueAtTime(value,time){this.points.push([time,value])}
+  },connect(){}}),
   createBufferSource:()=>({
    connect(target){this.output=target;return target},
    start(time,offset){sources.push({node:this,time,offset})},
@@ -34,7 +38,7 @@ async function setup(t,settings){
 }
 
 test('San Antonio · suena la toma entera de La Amapola y se corta al saltar',async t=>{
- const {ctx,sources,cue,track}=await setup(t,{at:0,end:partySeconds,gain:.32})
+ const {ctx,sources,cue,track}=await setup(t,charangaMix)
  track.duration=89.234
  for(let age=.31;age<partySeconds;age+=.1){
   ctx.currentTime=100+age
@@ -44,6 +48,12 @@ test('San Antonio · suena la toma entera de La Amapola y se corta al saltar',as
  const [{node,time,offset}]=sources
  assert.equal(offset,0)
  assert.equal(node.output.gain.value,.32)
+ const points=node.output.gain.points
+ assert.deepEqual(points[0],[time,.32])
+ assert.deepEqual(points[1],[time+31.45,.32])
+ assert.deepEqual(points.at(-1),[time+72.91,.32])
+ assert.ok(points.slice(2,-1).every(([,gain])=>gain>.32&&gain<1))
+ assert.ok(points.find(([t])=>t===time+49.72)[1]<points.find(([t])=>t===time+49.1)[1])
  assert.ok(time+track.duration<=100+partySeconds)
  cue()
  assert.ok(node.stopped)
@@ -51,6 +61,27 @@ test('San Antonio · suena la toma entera de La Amapola y se corta al saltar',as
  assert.equal(sources[1].offset,16)
  cue()
  assert.ok(sources[1].node.stopped)
+})
+
+test('San Antonio · al reanudar, el refuerzo sigue el segundo exacto de la toma',async t=>{
+ const {ctx,sources,cue,track}=await setup(t,charangaMix)
+ track.duration=89.234
+ for(const [age,boost] of [[31.65,4.75],[38,9.5],[50,3.5],[65,8],[80,0]]){
+  cue(age)
+  const {node,offset}=sources.at(-1)
+  assert.equal(offset,age)
+  const {points,value}=node.output.gain
+  if(boost){
+   assert.equal(points[0][0],ctx.currentTime)
+   assert.ok(Math.abs(points[0][1]-.32*10**(boost/20))<1e-8)
+   assert.ok(Math.abs(points.at(-1)[0]-ctx.currentTime-(72.91-age))<1e-8)
+  }else{
+   assert.deepEqual(points,[])
+   assert.equal(value,.32)
+  }
+  cue()
+  assert.ok(node.stopped)
+ }
 })
 
 test('Feria · la toma empieza desde cero al subir al escenario y acaba entera antes de entregar el premio',async t=>{
@@ -68,6 +99,7 @@ test('Feria · la toma empieza desde cero al subir al escenario y acaba entera a
  const [{node,time,offset}]=sources
  assert.equal(node.buffer,track)
  assert.equal(node.output.gain.value,2)
+ assert.deepEqual(node.output.gain.points,[])
  assert.ok(!node.loop&&!node.stopped)
  assert.equal(offset,0)
  assert.equal(time,100+PERFORMANCE_AT)
