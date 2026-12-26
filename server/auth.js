@@ -34,7 +34,7 @@ function cookieOptions(req) {
 const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1, xp: 1,
   storeUpgrades: 1, disabledUpgrades: 1, storeVersion: 1,
   'housingReservation.at': 1, 'housingReservation.flat': 1, 'housingReservation.mode': 1 }
-const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1 }
+const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1, missionNoticeSeen: 1 }
 function profile(account) {
   if (!account) return null
   const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins, skinCounts, coins, shopVersion } = account
@@ -42,6 +42,7 @@ function profile(account) {
   const xp = account.xp ?? 0
   const { flat, at, mode } = account.housingReservation ?? {}
   return { id: _id.toHexString(), name, kills, deaths, xp, level: levelForXp(xp), ...(isAvatar(avatar) && { avatar }),
+    ...(account.missionNoticeSeen && { missionNoticeSeen: true }),
     ...(flat && { housingReservation: { flat, at, mode } }),
     ...(storeUpgrades?.length && { storeUpgrades }), ...(disabledUpgrades?.length && { disabledUpgrades }),
     ...(storeVersion != null && { storeVersion }),
@@ -198,6 +199,15 @@ export async function setupAuth(app, db, playingSession = () => false) {
   router.post('/register', json, (req, res) => signIn(req, res, true))
   router.post('/login', json, (req, res) => signIn(req, res, false))
   router.get('/me', async (req, res) => res.json({ user: await identify(req, { collection: true }) }))
+  router.post('/mission-notice', json, async (req, res) => {
+    const session = await activeSession(req)
+    if (!session) return res.status(401).json({ error: 'Vuelve a iniciar sesión.' })
+    // Otra pestaña puede haber cambiado la cuenta mientras se leía el aviso.
+    if (req.body?.userId !== session.userId.toHexString()) return res.status(409).json({ error: 'La cuenta ha cambiado.' })
+    const result = await users.updateOne({ _id: session.userId }, { $set: { missionNoticeSeen: true } })
+    if (!result.matchedCount) return res.status(401).json({ error: 'Vuelve a iniciar sesión.' })
+    res.json({ ok: true })
+  })
   router.post('/shop', json, async (req, res) => {
     const session = await activeSession(req)
     if (!session) return res.status(401).json({ error: 'Inicia sesión para comprar cajas.' })

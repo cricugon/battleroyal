@@ -17,6 +17,7 @@ test('La API rechaza peticiones no válidas antes de consultar usuarios', async 
   const api = 'http://127.0.0.1:' + server.address().port + '/api/'
   const guest = await fetch(api + 'me', { headers: { cookie: 'robledo_sid=falso' } })
   assert.deepEqual(await guest.json(), { user: null })
+  assert.equal((await fetch(api + 'mission-notice', { method: 'POST' })).status, 401)
   for (const [body, status] of [
     ['{"name":', 400],
     [JSON.stringify({ name: 'a'.repeat(5000) }), 413],
@@ -117,15 +118,30 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
   assert.deepEqual((await request('me', undefined, first.cookie)).json.user, updated)
   assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
 
+  // El aviso es privado, persiste entre sesiones y dos pestañas pueden cerrarlo a la vez.
+  const seen = { ...updated, missionNoticeSeen: true }
+  assert.equal((await request('mission-notice', { userId: peer.json.user.id }, first.cookie)).status, 409)
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, updated)
+  const notices = await Promise.all([request('mission-notice', { userId: updated.id }, first.cookie),
+    request('mission-notice', { userId: updated.id, coins: 100 }, first.cookie)])
+  for (const notice of notices) {
+    assert.equal(notice.status, 200)
+    assert.deepEqual(notice.json, { ok: true })
+  }
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
+  assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
+  assert.equal((await auth.identify(req(first.cookie), { forMatch: true })).missionNoticeSeen, undefined)
+
   const revoked = []
   auth.events.on('revoke', id => revoked.push(id))
   const second = await request('login', lower, first.cookie)
   assert.equal(second.status, 200)
-  assert.deepEqual(second.json.user, updated)
+  assert.deepEqual(second.json.user, seen)
   assert.notEqual(first.cookie, second.cookie)
   assert.deepEqual(revoked, [session._id])
   assert.equal(await auth.identify(req(first.cookie)), null)
   assert.equal((await request('avatar', avatar, first.cookie)).status, 401)
+  assert.equal((await request('mission-notice', {}, first.cookie)).status, 401)
 
   const other = await request('login', credentials)
   const logout = await request('logout', {}, second.cookie)

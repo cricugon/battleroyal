@@ -56,6 +56,7 @@ import {canSitBoard} from '../shared/boardTable.js'
 import {createBarDining} from '../barDining.js'
 import {seats,standPoint,canSit,consume} from '../shared/barMenu.js'
 import {openMissions} from '../missionHistory.js'
+import {missionNotice} from '../missionNotice.js'
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
 const PI=Math.PI
@@ -321,8 +322,9 @@ async function game(){
  }
  // The standalone file has no session. On the game server, use the same
  // account as the lobby without blocking a guest or offline game.
+ let session
  if(location.protocol!=='file:'){
-  fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+  session=fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
    refreshWine()
    if(account){
@@ -338,6 +340,7 @@ async function game(){
    if(!hidden)p.weaponSkin=weapon.skin
    if(mode==='armory')ui.showWeapons()
    if(!running)draw(0,true)
+   return data?.user
   }).catch(refreshWine)
  }else refreshWine()
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
@@ -970,6 +973,10 @@ async function game(){
  }
  requestAnimationFrame(idle)
  window.ready=true
+ // Al abrir Individual directamente, nunca interrumpir una partida en marcha.
+ Promise.resolve(session).then(user=>{
+  if(!didRun&&mode==='initial')return missionNotice(user)
+ })
  if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked:pointer.locked,steps,hit,reload,hidden,kick,avg,mission})}
 }
 game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})

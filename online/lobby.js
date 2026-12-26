@@ -11,6 +11,7 @@ import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
 import {openHistory} from './history.js'
 import {openMissions} from '../missionHistory.js'
+import {missionNotice} from '../missionNotice.js'
 import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
@@ -93,13 +94,14 @@ async function status(){
 async function refresh(){
  const {user}=await request('me')
  profile(user)
- if(!user)return
+ if(!user)return missionNotice(null)
  // Es solo el aviso de portada. La reserva se consulta de nuevo al pulsar.
  request('playing').then(({remaining})=>{
   if(current?.id!==user.id||!remaining)return
   duelUntil=performance.now()+remaining
   showDuelEntry()
  }).catch(()=>{})
+ await missionNotice(user)
 }
 el('homePlayers').onclick=()=>{
  if(!current)return
@@ -241,6 +243,7 @@ el('authform').onsubmit=async e=>{
   if(!current){
    const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
    profile(data.user)
+   await missionNotice(data.user)
   }
   if(e.submitter===el('setupAvatar')||e.submitter===el('loginHistory')){
    busy(false)
@@ -271,4 +274,7 @@ sessionStorage.removeItem('robledo-message')
 if(!document.fullscreenEnabled)el('homefull').hidden=true
 status();setInterval(()=>{if(!el('home').hidden)status()},6000)
 busy(true)
-refresh().catch(()=>displayError('No se pudo consultar la sesión.')).finally(()=>{busy(false);if(reason)displayError(reason)})
+refresh().catch(()=>{
+ displayError('No se pudo consultar la sesión.')
+ return missionNotice(null)
+}).finally(()=>{busy(false);if(reason)displayError(reason)})

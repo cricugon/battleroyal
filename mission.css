@@ -1,3 +1,23 @@
+#missionNotice{
+ width:min(464px,92vw);max-width:92vw;max-height:92dvh;overflow:auto;touch-action:pan-y;
+ padding:clamp(20px,4vw,30px);color:var(--off);background:#101d27;
+ border:1px solid #ffffff38;border-radius:14px;box-shadow:0 24px 80px #0009
+}
+#missionNotice::backdrop{background:#030b13b8;backdrop-filter:blur(5px)}
+#noticeMode{display:flex;align-items:center;gap:9px;color:var(--accent);font:16px Cond;letter-spacing:.13em;text-transform:uppercase}
+#noticeMode svg{width:24px}
+#noticeTitle{font:clamp(27px,6.6vw,34px)/1.07 Heavy;text-wrap:balance;margin:11px 0 15px}
+#missionNotice p{font:16px/1.45 Barlow;color:#d8e2eb}
+#missionNotice strong{color:var(--off)}
+#noticeRisk{display:flex;gap:11px;align-items:flex-start;margin:18px 0 22px;padding-top:16px;border-top:1px solid #ffffff24}
+#noticeRisk svg{color:var(--accent);flex:none;margin-top:1px}
+#missionNotice button{width:100%;min-height:46px;padding:8px;font-size:18px;touch-action:manipulation}
+@media(max-height:450px){
+ #missionNotice{padding:14px 20px;width:min(600px,94vw)}
+ #noticeTitle{font-size:26px;margin:6px 0 9px}
+ #missionNotice p{font-size:15px;line-height:1.32}
+ #noticeRisk{margin:10px 0 14px;padding-top:10px}
+}
 #mission{position:absolute;inset:0;pointer-events:none;z-index:4;font:16px Barlow}
 #mission :is(h3,small,b){font:16px/1 Cond;text-transform:uppercase;letter-spacing:.085em;color:var(--accent)}
 .jobCard,#missionAction,.jobReward{position:absolute;left:50%;transform:translateX(-50%)}
