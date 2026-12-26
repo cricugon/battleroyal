@@ -21,7 +21,8 @@ function rules(){
  return `<section class="bgPanel bgRules">
  <h2>Reglas del Bar Nuevo</h2>
  <p>De dos a cuatro, todos por su cuenta. Quien se apunta primero elige juego y apuesta por persona. Las monedas se descuentan al empezar. El ganador cobra el bote completo. Si te retiras o agotas los 45 segundos del turno, pierdes tu apuesta. Desde fuera se ven todas las manos.</p>
- <p>Puedes dar un golpe aunque le toque a otro. Si el Tabernero viene a avisaros, el turno se pausa. Si vuelve, os echa y se acaba la partida. Quien dio el último golpe se queda sin cobrar y los demás que sigan jugando se reparten el bote.</p>
+ <p>Puedes dar un golpe aunque le toque a otro. Si el Tabernero viene a avisaros, el turno se pausa. Si vuelve, os echa y el bote es para quien iba ganando en ese momento. Si el líder dio el último golpe, se lo reparten los demás que seguían jugando.</p>
+ <p>En brisca cuentan los puntos de las bazas ganadas. En dominó va delante quien tiene menos puntos en la mano. Si aún no se puede desempatar, se reparten el bote los empatados salvo quien dio el golpe.</p>
  <h3>Brisca</h3>
  <p>Tres cartas por persona, con la última del mazo descubierta para marcar el triunfo. Con tres jugadores se retira el dos de bastos. Puedes echar cualquier carta. Gana la más alta de triunfo o, si no hay, la más alta del palo que abrió la baza.</p>
  <p>De mayor a menor, as (11 puntos), tres (10), rey (4), caballo (3), sota (2), siete, seis, cinco, cuatro y dos (0). Quien gana la baza roba primero y abre la siguiente. Antes de robar puede cambiar el siete de triunfo por una carta de valor o el dos por una sin valor. El triunfo se roba al final.</p>
@@ -157,7 +158,15 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   let title='Tabernero',visible=visit.text.slice(0,Math.max(0,Math.floor((age-2600)/100)))
   if(outcome&&visit.expel){
    title='Fuera del bar'
-   visible='Último golpe de '+visit.by+'. '+(b.pot?'Los demás se reparten '+coins(b.pot)+'.':'Se acabó la partida.')
+   visible='Último golpe de '+visit.by+'. Se acabó la partida.'
+   if(visit.paid){
+    const name=s=>b.seats[s]?.name??b.names[s]
+    const [first]=visit.paid
+    title='Último golpe de '+visit.by
+    if(visit.leader===first)visible=name(first)+' iba ganando y se lleva '+coins(b.pot)+'.'
+    else if(visit.leader!=null)visible='El líder dio el golpe. '+(visit.paid.length===1?name(first)+' cobra ':'Los demás se reparten ')+coins(b.pot)+'.'
+    else visible='Empate. '+(visit.paid.length===1?name(first)+' cobra ':visit.paid.map(name).join(', ')+' se reparten ')+coins(b.pot)+'.'
+   }
   }else if(outcome&&b.state.winner==null){
    title='Se reanuda la partida'
    visible=b.state.turn===seat?'Te toca jugar.':'Turno de '+b.seats[b.state.turn].name+'.'

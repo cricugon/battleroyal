@@ -100,6 +100,21 @@ function win(g,seat,reason){
  g.phase='done'
 }
 
+// La expulsión usa el mismo tanteo y desempate que el final de la
+// partida. Antes de la primera baza o ficha puede no haber desempate.
+export function leadingSeats(g){
+ const cards=g.game==='brisca'
+ const start=cards?g.won.at(-1):g.closer
+ const active=around(g,start??g.order[0])
+ const best=(cards?Math.max:Math.min)(...active.map(s=>g.scores[s]))
+ const tied=active.filter(s=>g.scores[s]===best)
+ if(tied.length===1||start==null)return tied
+ if(!cards)return [tied[0]]
+ // También cuenta una baza ganada sin tantos.
+ const last=g.won.findLast(s=>tied.includes(s))
+ return last==null?tied:[last]
+}
+
 function playDomino(g,s,{move,piece,side}){
  if(move==='draw'){
   const id=g.stock.pop()
@@ -125,8 +140,7 @@ function playDomino(g,s,{move,piece,side}){
 function nextDomino(g,s){
  const players=around(g,g.closer??s)
  if(players.every(i=>g.passed.includes(i))){
-  const low=players.reduce((a,b)=>g.scores[b]<g.scores[a]?b:a)
-  return win(g,low,'blocked')
+  return win(g,leadingSeats(g)[0],'blocked')
  }
  g.turn=remaining(g,s)[0]
 }
@@ -137,11 +151,7 @@ function nextTrick(g){
  const players=around(g,g.won.at(-1)??g.order[0])
  const lead=players.find(s=>g.hands[s].length)
  if(lead!=null){g.turn=lead;return}
- // Una única persona cobra el bote. El empate favorece a la última
- // que ganó una baza de entre las empatadas, incluso si sumaba cero.
- const high=Math.max(...players.map(s=>g.scores[s]))
- const winner=g.won.findLast(s=>players.includes(s)&&g.scores[s]===high)
- win(g,winner??players[0],'points')
+ win(g,leadingSeats(g)[0],'points')
 }
 
 function nextDraw(g){

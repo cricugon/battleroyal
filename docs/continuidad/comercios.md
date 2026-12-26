@@ -111,7 +111,7 @@ El [Tabernero](#tabernero-del-bar-nuevo) oye los golpes de todos los que juegan.
 
 La primera vez [rodea el mostrador y va por las ventanas hasta el tapete](../../barKeeperVisit.js). Les planta cara y avisa, por ejemplo, «¡Que me partís la mesa! A la próxima, fuera». Los jugadores ven la misma escena. El reloj se para hasta que vuelve a la barra y luego sigue el mismo turno.
 
-Si tiene que volver, señala la puerta y los echa. «¡Hala, coged los abrigos! ¡Fuera de mi bar!». La partida se deshace y quienes seguían jugando aparecen en la acera. Los espectadores se quedan. Si había bote, el último en golpear se queda sin cobrar y los demás participantes en juego se reparten incluso las aportaciones de quienes se habían retirado. El reparto queda decidido al dar el golpe. La siguiente partida empieza de cero. No des por hecho quién fue el culpable ni que llegaran a echarlos.
+Si tiene que volver, señala la puerta y los echa. «¡Hala, coged los abrigos! ¡Fuera de mi bar!». La partida se deshace y quienes seguían jugando aparecen en la acera. Los espectadores se quedan. Quien iba ganando en el momento del último golpe se lleva todo el bote, incluidas las apuestas de quienes se retiraron. Si el propio líder dio el golpe, se lo reparten los demás que seguían jugando. Si las [reglas de la mesa](../../README.md#brisca-y-dominó) aún no permiten desempatar, cobran los empatados en cabeza salvo el culpable. La siguiente partida empieza de cero. No des por hecho quién fue el culpable ni que llegaran a echarlos.
 
 Si uno de los expulsados todavía tenía que pedir [la arroba de Echato](misiones.md#no-sirve-cualquier-vino), puede volver a entrar para hablar con el Tabernero. Conserva el pase de ese intento. La expulsión no resuelve el encargo.
 

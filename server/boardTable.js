@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {boardSeats,boardStandPoint,canSitBoard,stakes,sipping} from '../shared/boardTable.js'
 import {barPoint,insideBar} from '../shared/barNuevo.js'
 import {canMove,floorY} from '../shared/physics.js'
-import {createGame,play,forfeit} from '../shared/boardGames.js'
+import {createGame,play,forfeit,leadingSeats} from '../shared/boardGames.js'
 import {placeAtTable} from './barTable.js'
 import {canKnock} from '../shared/boardKnocks.js'
 import {BoardKnocks} from './boardKnocks.js'
@@ -197,8 +197,14 @@ export class BoardTable{
   const i=this.queue.indexOf(seat),offender=this.seats[seat]
   visit.by=offender.name
   if(this.stake){
+   const leaders=leadingSeats(this.state)
    const others=this.queue.slice(i+1).concat(this.queue.slice(0,i))
-   this.pay({offender:offender.id,recipients:others.map(s=>this.seats[s].id)})
+   const eligible=others.filter(s=>leaders.includes(s))
+   // Solo se reparte entre todos los demás si el líder causó la expulsión.
+   // El orden desde la silla siguiente decide las monedas indivisibles.
+   visit.leader=leaders.length===1?leaders[0]:null
+   visit.paid=eligible.length?eligible:others
+   this.pay({offender:offender.id,recipients:visit.paid.map(s=>this.seats[s].id)})
   }
  }
  move(seat,v){

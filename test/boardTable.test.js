@@ -570,6 +570,58 @@ test('La segunda visita expulsa a la cuadrilla, deja al público dentro y olvida
  }
 })
 
+test('Al echarlos cobra el líder del último instante, salvo si fue quien dio el golpe',async()=>{
+ for(const game of ['brisca','domino'])for(const offender of [0,2]){
+  const room=setup(),{m,players,act,start,view,tick,calls}=room
+  start(game,4,5)
+  await m.publicCoins.flush()
+  const {round}=view()
+  knockSeries(room,[0,1],10)
+  tick(view().visit.until-m.now)
+  knockSeries(room,[1,3],19)
+  // Solo cuenta el marcador del servidor al recibir el golpe.
+  const g=m.board.state
+  Object.assign(g.scores,game==='brisca'?[11,7,23,3]:[13,21,5,8])
+  act(offender,'boardKnock',{round,leader:1,recipients:[players[1].id]})
+  assert.ok(view().visit.expel)
+  const recipients=offender===2?[3,0,1]:[2]
+  for(const seat of g.order){
+   const {state,visit}=view(seat)
+   assert.equal(visit.leader,2)
+   assert.deepEqual(visit.paid,recipients)
+   for(const other of g.order)if(other!==seat){
+    assert.ok(state.hands[other].every(id=>id===-1))
+    if(game==='domino')assert.equal(state.scores[other],undefined)
+   }
+  }
+  m.disconnect(players[2])
+  await m.publicCoins.flush()
+  assert.deepEqual(calls[1],{round,winner:{offender:players[offender].id,recipients:recipients.map(i=>players[i].id)}})
+ }
+})
+
+test('Expulsión con empate por la cabeza en brisca y dominó, con y sin jugada que desempate',async()=>{
+ for(const game of ['brisca','domino'])for(const tiebreak of [true,false]){
+  const room=setup(),{m,players,start,view,tick,calls}=room
+  start(game,4,5)
+  await m.publicCoins.flush()
+  knockSeries(room,[1,3],10)
+  tick(view().visit.until-m.now)
+  const g=m.board.state
+  if(game==='domino'){
+   Object.assign(g.scores,[8,19,8,17])
+   if(tiebreak)g.closer=1 // Desde la última ficha se llega a la 2 antes que a la 0.
+  }else if(tiebreak){
+   Object.assign(g.scores,[12,5,12,4])
+   g.won=[0,3,2,1] // La última de las dos sillas empatadas fue la 2.
+  }
+  knockSeries(room,[1,3],20)
+  await m.publicCoins.flush()
+  const recipients=tiebreak?[2]:game==='brisca'?[0,1,2]:[0,2]
+  assert.deepEqual(calls[1].winner,{offender:players[3].id,recipients:recipients.map(i=>players[i].id)})
+ }
+})
+
 test('La expulsión se decide al golpe. Un abandono previo, un golpe simultáneo y una desconexión posterior no alteran el reparto',async()=>{
  const room=setup(),{m,players,sit,join,act,view,tick,calls}=room
  for(const i of [3,0,2,1]){sit(i);join(i,'domino',5)}
@@ -579,6 +631,8 @@ test('La expulsión se decide al golpe. Un abandono previo, un golpe simultáneo
  knockSeries(room,[1,2],10)
  tick(view().visit.until-m.now)
  act(2,'boardStand')
+ // La silla 2 ya se retiró. De los que siguen, la 0 tiene menos puntos.
+ Object.assign(m.board.state.scores,[6,13,2,21])
  knockSeries(room,[3,1],19)
  act(0,'boardKnock',{round,seat:3})
  act(1,'boardKnock',{round})

@@ -456,7 +456,9 @@ Si hay al menos dos personas sentadas, puedes elegir **Pedir ronda** desde la si
 
 Durante la partida puedes dar un **Golpe** en el tapete, incluso mientras juega otra persona. El Tabernero protesta desde la barra. Cuanto más seguidos sean los golpes, más se enfada. Aunque se calme, recuerda los de toda la mesa hasta que termine la partida.
 
-Si el **Tabernero se acerca a la mesa**, el reloj se para. La primera vez os avisa y después retomáis el mismo turno con el tiempo que quedaba. Si vuelve, os echa del bar y se acaba la partida. **Quien dio el último golpe se queda sin cobrar**. Los demás que seguían jugando se reparten el bote a partes iguales. Si sobran monedas, se asignan de una en una por orden de turno, empezando por quien va después del que dio el golpe.
+Si el **Tabernero se acerca a la mesa**, el reloj se para. La primera vez os avisa y después retomáis el mismo turno con el tiempo que quedaba. Si vuelve, os echa del bar y se acaba la partida. **Quien iba ganando en el momento del último golpe cobra todo el bote**. Si el líder dio ese golpe, los demás que seguían jugando se reparten el bote a partes iguales.
+
+En brisca gana quien suma más puntos en las bazas terminadas. En dominó gana quien tiene menos puntos en la mano. Se aplican los desempates habituales de cada juego. Si todavía no hay una jugada que deshaga el empate, se reparten el bote los empatados en cabeza salvo quien dio el golpe. Las monedas sobrantes se asignan de una en una entre quienes cobran, por orden de turno a partir del que golpeó.
 
 Puedes cerrar la vista y volver a abrirla desde tu silla. El reloj sigue corriendo. Para irte en plena partida confirma **Retirarme**. Mientras juegas solo ves tus propias cartas o fichas. Los espectadores pueden seguir todas las manos mientras caminan por el interior del bar.
 

@@ -13,8 +13,8 @@ const statusError=error=>({coins:{},error})
 const participants=round=>({_id:{$in:round.players.map(objectId)}})
 const recorded=round=>round.expulsion??round.winner
 
-// null devuelve las apuestas. Para una expulsión la mesa fija los jugadores
-// aún en juego y su orden en el instante del último golpe.
+// null devuelve las apuestas. En una expulsión la mesa decide quién cobra
+// y en qué orden se reparten las monedas sobrantes al recibir el último golpe.
 function validResult(round,result){
  if(result===null)return true
  if(round.state==='reserving')return false
