@@ -438,7 +438,7 @@ En **Todos contra todos**, entra en el Bar Nuevo y pasa a la derecha de la mesa 
 1. Pulsa **E** o **Sentarse**. Si eres el primero en apuntarte, elige **Brisca** o **Dominó**, marca **Gratis** o una apuesta de **1, 2, 5, 10 o 20 monedas por persona** y pulsa **Apuntarme**.
 2. Los demás revisan el juego y la cantidad y pulsan **Aceptar**. Cuando hay al menos dos en la cola, quien organiza tiene **90 segundos** para pulsar **Empezar**. Si deja pasar ese tiempo, queda libre su silla y le toca organizar al siguiente. Puedes **Salir de la cola** antes de empezar sin gastar monedas.
 3. El servidor comprueba todos los saldos antes de repartir. Si alguien no puede pagar o se marcha durante el cobro, se cancela el reparto y se devuelve lo retenido. En una partida de tres personas a 5 monedas, el ganador recibe las 15 del bote, incluidas las 5 que puso.
-4. Tienes **45 segundos por turno**. Si te retiras, te desconectas o agotas el tiempo, pierdes tu aportación y los demás siguen. Si queda un solo participante, gana. Si se interrumpe el servidor antes de registrar un ganador, al recuperar la sala se devuelven las apuestas. Si el ganador ya estaba registrado, se termina de pagar el bote.
+4. Tienes **45 segundos por turno**. Si te retiras, te desconectas o agotas el tiempo, pierdes tu aportación y los demás siguen. Si queda un solo participante, gana. Si el servidor se interrumpe antes de decidir el reparto, al recuperar la sala se devuelven las apuestas. Si el reparto ya estaba registrado, se termina de pagar el bote.
 
 | Acción | Teclado | Mando | Pantalla táctil |
 |---|---|---|---|
@@ -454,7 +454,9 @@ Pulsa **Mirar** o vuelve atrás. Junto a **Ver mesa** encontrarás **Pedir**. El
 
 Si hay al menos dos personas sentadas, puedes elegir **Pedir ronda** desde la silla o en la carta de bebidas. Elige cubata o whisky con hielo y revisa el total antes de pulsar **Invitar**. Pagas tú dos monedas por persona, incluida tu copa. Con cuatro personas son ocho monedas. Todos recibís la bebida elegida con cuatro tragos, aunque os quedara algo de la anterior. Si cambia la mesa antes del cobro, revisa la ronda de nuevo.
 
-Durante la partida puedes dar un **Golpe** en el tapete, incluso mientras juega otra persona. Se oye el puñetazo y el Tabernero os llama la atención desde la barra. Si insistís, se enfada más. Si paráis un rato, se calma. El golpe no gasta el turno.
+Durante la partida puedes dar un **Golpe** en el tapete, incluso mientras juega otra persona. El Tabernero protesta desde la barra. Cuanto más seguidos sean los golpes, más se enfada. Aunque se calme, recuerda los de toda la mesa hasta que termine la partida.
+
+Si el **Tabernero se acerca a la mesa**, el reloj se para. La primera vez os avisa y después retomáis el mismo turno con el tiempo que quedaba. Si vuelve, os echa del bar y se acaba la partida. **Quien dio el último golpe se queda sin cobrar**. Los demás que seguían jugando se reparten el bote a partes iguales. Si sobran monedas, se asignan de una en una por orden de turno, empezando por quien va después del que dio el golpe.
 
 Puedes cerrar la vista y volver a abrirla desde tu silla. El reloj sigue corriendo. Para irte en plena partida confirma **Retirarme**. Mientras juegas solo ves tus propias cartas o fichas. Los espectadores pueden seguir todas las manos mientras caminan por el interior del bar.
 

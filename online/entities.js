@@ -548,7 +548,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  // El mapa de obstáculos considera maciza toda la parcela del Bar Nuevo.
  // Entre dos clientes del mismo salón basta la profundidad real del modelo.
  const guest=!replaying&&!t.team&&!t.bot&&insideBar(t)
- if(inBar!==guest){a.tag.visible=false;return}
+ if(inBar!==guest||p.board?.visit&&p.board.queue.includes(p.boardSeat)){a.tag.visible=false;return}
  if(!guest&&time-a.lastCheck>.136&&(focus||distance<39)){
   a.lastCheck=time;a.occluded=false
   for(let i=.55;i<distance-.28;i+=.57){
@@ -674,14 +674,14 @@ export function createEntities(scene,soft=false,duel=false){
   a.tag.material.dispose()
   actors.delete(id)
  }
- function sync(players,loot,id){
+ function sync(players,loot,id,showSelf=false){
   myId=id
   stage.visible=true
   if(players){
    const replaying=replayVictim!==null
    active.clear()
    for(const t of players){
-    if(t.id===myId||!Number.isFinite(t.x+t.z+t.y))continue
+    if(t.id===myId&&!showSelf||!Number.isFinite(t.x+t.z+t.y))continue
     let a=actors.get(t.id)
     const focus=t.id===replayVictim
     // Reuse live rigs. A departed bystander needs no new avatar for a replay.
@@ -814,7 +814,16 @@ export function createEntities(scene,soft=false,duel=false){
   border.material.uniforms.time.value=time
   const replaying=replayVictim!==null
   const inBar=!replaying&&!duel&&insideBar(p)
-  for(const id of active)animate(actors.get(id),dt,p,time,replaying,id===replayVictim,serverTime,inBar)
+  for(const id of active){
+   const a=actors.get(id)
+   // En los planos de la mesa también se ocupa la silla del jugador local.
+   // El último puñetazo todavía se ve en primera persona.
+   if(id===myId&&!replaying&&!(p.boardNow>=p.board?.visit?.at&&p.boardNow<p.board.visit.until)){
+    a.group.visible=false
+    continue
+   }
+   animate(a,dt,p,time,replaying,id===replayVictim,serverTime,inBar)
+  }
   const far=soft?42:66
   if(!replaying)coins?.update(time,p,far)
   if(!replaying)for(const d of drops.values()){

@@ -3,6 +3,7 @@ import {makeAvatar} from './online/avatarModel.js'
 import {armIK} from './online/avatarArms.js'
 import {barDrinkers,barPatrol,barTables,bartenderName,boardX} from './shared/barNuevo.js'
 import {backgroundGames} from './barRegulars.js'
+import {visitKeeper} from './barKeeperVisit.js'
 import {makeFiestaActor} from './fiestaActors.js'
 import {stand,face,lips,pulse,setAt} from './fiestaMotion.js'
 
@@ -397,7 +398,7 @@ export function* createBarPeople(group){
  yield
 
  let patrol=false,panorama
- function update(t,guards=false,age){
+ function update(t,guards=false,age,p){
   if(guards&&!patrol){
    atBar(2,barPatrol[0],{role:'guard'})
    atBar(3,barPatrol[1],{role:'red'})
@@ -406,6 +407,7 @@ export function* createBarPeople(group){
   panorama=age
   for(const {a,animate,role} of actors){
    if(role)a.visible=guards
+   if(a===keeper.parent&&visitKeeper(a,p,t))continue
    if(a.visible)animate(stand(a,t),a.children[0].scale,t)
   }
  }

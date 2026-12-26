@@ -579,7 +579,7 @@ export async function game(socket,duel,accountId){
    // Puede haber llegado al servidor un último giro de pie antes de
    // confirmar la silla. Encuadrar el plato solo al cambiar de asiento.
    if(old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat){
-    const view=boardSeats[me.boardSeat]??seats[me.barSeat]??(old?.boardSeat!=null?boardStandPoint():standPoint())
+    const view=boardSeats[me.boardSeat]??seats[me.barSeat]??(old?.boardSeat!=null?(me.board?boardStandPoint():me):standPoint())
     p.yaw=view.yaw
     p.pitch=view.pitch
    }
@@ -623,7 +623,7 @@ export async function game(socket,duel,accountId){
   if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
   if(!replay.active&&!restoring){
    streaks?.sync(data)
-   entities.sync(players,null,me.id)
+   entities.sync(players,null,me.id,me.board?.visit&&me.board.queue.includes(me.boardSeat))
   }
   near=closest();status.paint(me,players,near)
   if(mode==='bag')bag.paint(me,near)
@@ -908,7 +908,7 @@ export async function game(socket,duel,accountId){
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy,me.fiestaBusy)
-  games?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
+  const keeperShot=games?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   dining?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot&&me.mission.phase!=='carryPan',job?.loadingId)
@@ -921,7 +921,7 @@ export async function game(socket,duel,accountId){
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
-  if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
+  if(shot||keeperShot)core.render(dt,0,0,0,0,0,0,0,true,shot||keeperShot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
   else core.render(dt,phase,walk,kick,progress,aim,sprint,p.boardSeat!=null?1.37:p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
   games?.portrait(core.renderer)

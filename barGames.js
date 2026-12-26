@@ -7,6 +7,7 @@ import {navigate} from './gamepadMenu.js'
 import {touchDevice} from './touchDevice.js'
 import {canKnock} from './shared/boardKnocks.js'
 import {createBoardReaction} from './barKnockView.js'
+import {visitCamera} from './barKeeperVisit.js'
 
 const gameNames={brisca:'Brisca',domino:'Dominó'}
 const coins=n=>n+(n===1?' moneda':' monedas')
@@ -20,7 +21,7 @@ function rules(){
  return `<section class="bgPanel bgRules">
  <h2>Reglas del Bar Nuevo</h2>
  <p>De dos a cuatro, todos por su cuenta. Quien se apunta primero elige juego y apuesta por persona. Las monedas se descuentan al empezar. El ganador cobra el bote completo. Si te retiras o agotas los 45 segundos del turno, pierdes tu apuesta. Desde fuera se ven todas las manos.</p>
- <p>En los dos juegos puedes dar un golpe en la mesa, incluso si le toca a otro. El reloj sigue corriendo. Si insistís, enfadaréis al Tabernero.</p>
+ <p>Puedes dar un golpe aunque le toque a otro. Si el Tabernero viene a avisaros, el turno se pausa. Si vuelve, os echa y se acaba la partida. Quien dio el último golpe se queda sin cobrar y los demás que sigan jugando se reparten el bote.</p>
  <h3>Brisca</h3>
  <p>Tres cartas por persona, con la última del mazo descubierta para marcar el triunfo. Con tres jugadores se retira el dos de bastos. Puedes echar cualquier carta. Gana la más alta de triunfo o, si no hay, la más alta del palo que abrió la baza.</p>
  <p>De mayor a menor, as (11 puntos), tres (10), rey (4), caballo (3), sota (2), siete, seis, cinco, cuatro y dos (0). Quien gana la baza roba primero y abre la siguiente. Antes de robar puede cambiar el siete de triunfo por una carta de valor o el dos por una sin valor. El triunfo se roba al final.</p>
@@ -143,15 +144,34 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  const menu=document.createElement('dialog')
  menu.id='barGames'
  menu.setAttribute('aria-label','Mesa de juegos del Bar Nuevo')
- menu.innerHTML='<div class="bgContent"></div><output></output><time></time>'
+ menu.innerHTML=`<div class="bgContent"></div><output></output><time></time>
+  <section class="bgVisitCaption" hidden><b></b><span></span></section>`
  document.body.append(menu)
  const reaction=createBoardReaction(p,hud,menu,scene,knockSound)
  const body=menu.firstElementChild,time=menu.querySelector('time'),notice=menu.querySelector('output')
+ const caption=menu.querySelector('.bgVisitCaption')
+ const visiting=()=>b?.visit&&b.queue.includes(seat)
+ function film(){
+  const visit=b.visit,age=p.boardNow-visit.at
+  const outcome=age>=9000
+  let title='Tabernero',visible=visit.text.slice(0,Math.max(0,Math.floor((age-2600)/100)))
+  if(outcome&&visit.expel){
+   title='Fuera del bar'
+   visible='Último golpe de '+visit.by+'. '+(b.pot?'Los demás se reparten '+coins(b.pot)+'.':'Se acabó la partida.')
+  }else if(outcome&&b.state.winner==null){
+   title='Se reanuda la partida'
+   visible=b.state.turn===seat?'Te toca jugar.':'Turno de '+b.seats[b.state.turn].name+'.'
+  }
+  caption.hidden=!visible
+  if(caption.firstElementChild.textContent!==title)caption.firstElementChild.textContent=title
+  if(caption.lastElementChild.textContent!==visible)caption.lastElementChild.textContent=visible
+  return visitCamera(p)
+ }
  let me,b,seat,nearSeat,showHands=false,lastWatch,lastPrompt,lastMenu,choice,selected,screen='',game='brisca',stake=0,errorTimer
  let round=false
  const prefix=(action,key)=>(label(action)||(touch?'':key))?((label(action)||key)+' · '):''
  function draw(){
-  if(!menu.open||!b)return
+  if(!menu.open||!b||visiting())return
   const g=b.state,local=b.seats[seat]
   const until=(b.phase==='finished'?b.until:b.phase==='lobby'?local?.due||b.due:b.due)||0
   const wait=b.readyAt>now()
@@ -199,11 +219,12 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   if(play)resume()
  }
  function stand(){
-  if(seat==null)return
+  if(seat==null||visiting())return
   if(b.phase==='playing'&&b.queue.includes(seat))open('confirm')
   else send({type:'boardStand'})
  }
  function back(){
+  if(visiting())return
   if(screen==='drinks')return finish()
   if(screen||choice!=null){screen='';choice=lastMenu=undefined;draw()}
   else finish()
@@ -217,6 +238,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  }
  menu.oncancel=e=>{e.preventDefault();back()}
  menu.onkeydown=e=>{
+  if(visiting()){e.preventDefault();return}
   const dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}[e.code]
   if(dir){e.preventDefault();navigate(menu,dir)}
   if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()
@@ -225,7 +247,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  }
  body.onclick=e=>{
   const id=e.target.closest('button:enabled')?.dataset.do
-  if(!id||seat==null||!b)return
+  if(!id||seat==null||!b||visiting())return
   if(id==='back')return back()
   if(screen==='drinks'){
    if(id==='round'||id==='single'){
@@ -278,6 +300,17 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   me=next
   seat=p.boardSeat=next.boardSeat
   b=p.board=next.board
+  // La escena es compartida, incluso desde Mirar o con la carta abierta.
+  if(visiting()){
+   if(!menu.open&&active())open()
+   menu.classList.add('bgVisit')
+   return
+  }
+  if(menu.classList.contains('bgVisit')){
+   menu.classList.remove('bgVisit')
+   caption.hidden=true
+   lastMenu=undefined
+  }
   if(!b||seat==null||screen==='drinks'&&(me.barPending||(round?b.seats.filter(Boolean).length<2:b.seats[seat]?.drink)))finish()
   else if(changed){
    selected=undefined
@@ -331,8 +364,13 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  }
  function paint(enabled){
   if(b)p.boardNow=now()
+  if(visiting()&&!menu.open&&active())open()
   draw()
   reaction.paint(enabled||menu.open)
+  if(menu.open&&visiting()){
+   prompt.hidden=watch.hidden=true
+   return film()
+  }
   if(!b&&prompt.hidden&&watch.hidden)return
   spectate(enabled)
   const available=!!(enabled&&b&&(seat!=null||b.phase==='lobby'&&canSitBoard(p)))

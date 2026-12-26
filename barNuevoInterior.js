@@ -124,7 +124,7 @@ export function barInterior(scene,renderer,camera){
   tabletop.visible=!corderoParty
   serve(p?.barOrders)
   board.update(p?.board,dt,p?.boardNow,p?.boardSeat)
-  tick(time+=dt,p?.barGuards,p?.barPanorama)
+  tick(time+=dt,p?.barGuards,p?.barPanorama,corderoParty?null:p)
  }
 }
 

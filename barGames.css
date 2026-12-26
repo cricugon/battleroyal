@@ -19,6 +19,18 @@ body:has(#boardPrompt:not([hidden]) [data-do=stand]) :is(#pad,#stance,#gun){disp
 }
 #barGames::backdrop{background:radial-gradient(ellipse,#061c1614,#040f0ed4)}
 #barGames.bgLive::backdrop{background:linear-gradient(#0b181982,transparent 28% 65%,#0b1819ae)}
+#barGames.bgVisit::backdrop{background:linear-gradient(#0b060d55,transparent 18% 63%,#110905e0)}
+#barGames.bgVisit>:not(.bgVisitCaption){display:none!important}
+.bgVisitCaption{
+ position:absolute;bottom:max(7dvh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ width:min(94vw,800px);text-align:center;pointer-events:none;color:#fff9ed;
+ text-shadow:0 2px 3px #100700,1px 0 3px #100700,-1px -1px 3px #100700;
+ font:600 clamp(18px,3.55dvh,30px)/1.16 Barlow,Arial,sans-serif
+}
+.bgVisitCaption b{
+ display:block;margin-bottom:.3em;color:var(--brass);font:clamp(17px,3.1dvh,24px)/1 Cond,Arial,sans-serif;
+ text-transform:uppercase;letter-spacing:.065em
+}
 .bgContent{width:100%;height:100%;display:grid;place-items:center}
 .bgPanel,.bgTop,.bgBottom{
  background:linear-gradient(150deg,#1d4d40f7,#0b2823f7);

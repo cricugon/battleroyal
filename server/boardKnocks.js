@@ -21,9 +21,21 @@ const lines=[
  ]
 ]
 
+const warnings=[
+ '¡Ya está bien! A la próxima os echo a todos.',
+ '¡Eh, artistas! Otra así y os vais a la calle.',
+ '¡Que me partís la mesa! A la próxima, fuera.'
+]
+const expulsions=[
+ '¡Os lo dije! Dejad eso ahí. ¡Todos fuera!',
+ '¡A dar golpes a vuestra casa! ¡A la calle!',
+ '¡Hala, coged los abrigos! ¡Fuera de mi bar!'
+]
+
 // El enfado es de toda la mesa. Cada golpe deja la mitad de su efecto
 // a los cuatro segundos. Basta conservar la suma y una fecha por silla.
 export class BoardKnocks{
+ #total=0
  hands=[null,null,null,null]
  heat=0
  add(seat,now){
@@ -33,6 +45,15 @@ export class BoardKnocks{
   this.last=now
   this.hands[seat]=now
   const at=now+impactMs
+  // El tono se enfría, pero el Tabernero recuerda toda la partida.
+  // Ni la cuenta ni los umbrales salen de la sala.
+  this.#total++
+  if(this.#total===10||this.#total===30){
+   this.next=this.reply=null
+   const expel=this.#total===30,options=expel?expulsions:warnings
+   const start=at+200
+   return {at:start,until:start+12000,expel,text:options[Math.floor(Math.random()*options.length)]}
+  }
   const tier=this.heat<1.6?0:this.heat<2.8?1:2
   // Si varios golpean juntos se ve cada brazo. El Tabernero termina
   // la frase antes de pasar a la riña más fuerte, sin acumular una cola.

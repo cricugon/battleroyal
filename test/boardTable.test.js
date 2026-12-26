@@ -3,7 +3,8 @@ import {randomUUID} from 'node:crypto'
 import test from 'node:test'
 import {Match} from '../dist/match.mjs'
 import {boardSeats,boardStandPoint,canSitBoard,boardDrinks,sipMs} from '../shared/boardTable.js'
-import {barPoint,barYaw,insideBar} from '../shared/barNuevo.js'
+import {barPoint,barYaw,barLocal,barUnlocked,insideBar} from '../shared/barNuevo.js'
+import {WineRun} from '../shared/wineRun.js'
 import {standPoint} from '../shared/barMenu.js'
 import {legalMoves} from '../shared/boardGames.js'
 import {impactMs,knockMs,scoldMs} from '../shared/boardKnocks.js'
@@ -494,6 +495,124 @@ test('Golpes en brisca y dominó solo de participantes de esa ronda, sin mover f
   assert.equal(view(turn).phase,'lobby')
   assert.equal(m.board.knocks.heat,0)
  }
+})
+
+function knockSeries({act,m,tick},seats,count){
+ for(let i=0;i<count;i++){
+  tick(knockMs)
+  act(seats[i%seats.length],'boardKnock',{round:m.board.round})
+ }
+}
+
+test('Un solo aviso por partida, compartido y sin contador. Pausa el turno y devuelve las mismas manos',()=>{
+ for(const game of ['brisca','domino']){
+  const room=setup(),{start,m,view,act,tick,move}=room
+  start(game,3)
+  const {round,due,state}=view(),turn=state.turn
+  knockSeries(room,[0,1,2],9)
+  tick(due-m.now-320)
+  assert.equal(view().knocks,undefined) // El enfado de la barra ya se ha enfriado.
+  assert.equal(view().visit,undefined)
+  act(2,'boardKnock',{round})
+  const {visit,knocks}=view()
+  assert.equal(visit.expel,false)
+  assert.deepEqual(Object.keys(visit).sort(),['at','expel','text','until'])
+  assert.deepEqual(Object.keys(knocks).sort(),['anger','at','hands','reply'])
+  for(let i=0;i<3;i++){
+   assert.deepEqual(view(i).visit,visit)
+   assert.ok(view(i).state.hands[(i+1)%3].every(id=>id===-1))
+  }
+  tick(visit.until-m.now-1)
+  for(const type of ['boardKnock','boardStand','boardLeave','boardSip'])act(turn,type,{round})
+  move(turn,legalMoves(m.board.state)[0])
+  assert.deepEqual(view().state,state)
+  assert.deepEqual(view().queue,[0,1,2])
+  tick(1)
+  assert.equal(view().visit,undefined)
+  assert.equal(view().due-m.now,320)
+  move(turn,legalMoves(m.board.state)[0])
+  assert.equal(view().state.serial,1)
+ }
+})
+
+test('La segunda visita expulsa a la cuadrilla, deja al público dentro y olvida los golpes de la ronda anterior',()=>{
+ for(const game of ['domino','brisca']){
+  const room=setup(),{m,players,act,start,tick,view,calls}=room
+  start(game,4)
+  const knock=i=>act(i,'boardKnock',{round:m.board.round})
+  knockSeries(room,[1,3],10)
+  tick(view().visit.until-m.now)
+  knockSeries(room,[0,1,2],19)
+  assert.equal(view().visit,undefined)
+  knock(0) // La misma mano aún está sobre la mesa.
+  assert.equal(view().visit,undefined)
+  knock(3)
+  knock(1)
+  const {visit}=view()
+  assert.ok(visit.expel)
+  assert.equal(visit.by,players[3].name)
+  tick(visit.until-m.now-1)
+  assert.ok(players.every(insideBar))
+  tick(1)
+  assert.equal(view().phase,'lobby')
+  assert.ok(!view().state&&!view().visit&&!view().knocks)
+  assert.equal(calls.length,0)
+  assert.ok(insideBar(players[4]))
+  const spots=players.slice(0,4)
+  for(const p of spots){
+   assert.ok(!insideBar(p)&&barLocal(p).z>0&&p.boardSeat==null&&!m.carAt(p.x,p.z))
+   assert.ok(spots.every(other=>p===other||Math.hypot(p.x-other.x,p.z-other.z)>.8))
+   Object.assign(p,boardStandPoint())
+  }
+  start(game,2)
+  knockSeries(room,[1,0],10)
+  assert.equal(view().visit.expel,false)
+ }
+})
+
+test('La expulsión se decide al golpe. Un abandono previo, un golpe simultáneo y una desconexión posterior no alteran el reparto',async()=>{
+ const room=setup(),{m,players,sit,join,act,view,tick,calls}=room
+ for(const i of [3,0,2,1]){sit(i);join(i,'domino',5)}
+ act(3,'boardStart')
+ await m.publicCoins.flush()
+ const {round}=view()
+ knockSeries(room,[1,2],10)
+ tick(view().visit.until-m.now)
+ act(2,'boardStand')
+ knockSeries(room,[3,1],19)
+ act(0,'boardKnock',{round,seat:3})
+ act(1,'boardKnock',{round})
+ act(0,'boardStand')
+ assert.equal(players[0].boardSeat,0)
+ assert.equal(view().visit.by,players[0].name)
+ m.disconnect(players[0])
+ assert.ok(!insideBar(players[0]))
+ tick(view().visit.until-m.now)
+ await m.publicCoins.flush()
+ assert.equal(calls.length,2)
+ assert.deepEqual(calls[1],{round,winner:{offender:players[0].id,recipients:[players[1].id,players[3].id]}})
+ assert.deepEqual(players.map(insideBar),[false,false,true,false,true])
+ assert.equal(view().phase,'lobby')
+})
+
+test('Si aún falta pedir el vino, la expulsión permite volver a entrar sin completar ni cancelar el encargo',()=>{
+ const room=setup(),{players,m,start,view,tick}=room
+ const p=players[0]
+ p.wineDone=false
+ p.barTrapped=true
+ m.wine.owner=p
+ m.wine.run=new WineRun(m.now)
+ m.wine.run.to('talk',m.now)
+ start('brisca',2)
+ knockSeries(room,[0,1],10)
+ tick(view().visit.until-m.now)
+ knockSeries(room,[1,0],20)
+ tick(view().visit.until-m.now)
+ assert.ok(!insideBar(p)&&barUnlocked(p)&&!p.wineDone)
+ assert.equal(m.wine.run.phase,'bar')
+ Object.assign(p,barPoint(0,-.7))
+ tick()
+ assert.equal(m.wine.run.phase,'panorama')
 })
 
 test('Si cambia el grupo durante el cargo se devuelve a todos. Sin saldo no hay reparto',async()=>{

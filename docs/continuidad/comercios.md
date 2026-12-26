@@ -105,7 +105,15 @@ Desde **Mirar**, junto a **Ver mesa**, el jugador puede pedir un cubata con lim�
 
 Con dos o más personas sentadas, cualquiera puede **pedir ronda** en el [menú de bebidas](../../barGames.js). Quien invita paga dos monedas por cada silla ocupada, incluida la suya. Todos reciben la misma bebida y vuelven a tener cuatro tragos aunque sus vasos estuvieran empezados. Los demás ven quién ha invitado. El [servicio de la mesa](../../server/barTable.js) utiliza [un solo recibo](../../server/store.js) para la ronda. Las invitaciones dependen de cada partida. No presupongas que un vecino concreto ha pagado una ronda o que le deben otra.
 
-El Tabernero oye los golpes de todos los que juegan. Primero pide tiento con el tapete, luego se queja de que le bailan los vasos y al final amenaza con hacerles jugar en el suelo. Cada cuatro segundos se reduce a la mitad el efecto de los golpes anteriores. La riña se ve desde la barra y en un [primer plano](../../barKnockView.js) que no interrumpe los turnos. Las [doce frases y sus tres niveles](../../server/boardKnocks.js) se eligen en el servidor para que toda la mesa vea la misma reacción. No hay multa ni expulsión.
+### Cuando el Tabernero deja la barra
+
+El [Tabernero](#tabernero-del-bar-nuevo) oye los golpes de todos los que juegan. Primero pide tiento con el tapete, luego se queja de que le bailan los vasos y al final amenaza con hacerles jugar en el suelo. Se ve en un [primer plano desde la barra](../../barKnockView.js) que deja correr el turno. El enfado se enfría si dejan de aporrear la mesa, pero se acuerda de los golpes de toda la partida. El servidor elige [las frases de la barra y de las visitas](../../server/boardKnocks.js). Nadie ve cuánto falta para que se acerque.
+
+La primera vez [rodea el mostrador y va por las ventanas hasta el tapete](../../barKeeperVisit.js). Les planta cara y avisa, por ejemplo, «¡Que me partís la mesa! A la próxima, fuera». Los jugadores ven la misma escena. El reloj se para hasta que vuelve a la barra y luego sigue el mismo turno.
+
+Si tiene que volver, señala la puerta y los echa. «¡Hala, coged los abrigos! ¡Fuera de mi bar!». La partida se deshace y quienes seguían jugando aparecen en la acera. Los espectadores se quedan. Si había bote, el último en golpear se queda sin cobrar y los demás participantes en juego se reparten incluso las aportaciones de quienes se habían retirado. El reparto queda decidido al dar el golpe. La siguiente partida empieza de cero. No des por hecho quién fue el culpable ni que llegaran a echarlos.
+
+Si uno de los expulsados todavía tenía que pedir [la arroba de Echato](misiones.md#no-sirve-cualquier-vino), puede volver a entrar para hablar con el Tabernero. Conserva el pase de ese intento. La expulsión no resuelve el encargo.
 
 Consulta [la partida de los vecinos](../../barRegulars.js), [sus gestos](../../barNuevoPeople.js), [la fachada](../../barnuevo.js), [la mesa](../../barBoard.js), [los controles](../../README.md#brisca-y-dominó), [el menú](../../barGames.js), [las reglas](../../shared/boardGames.js), [los turnos](../../server/boardTable.js) y [el reparto del bote](../../server/boardBank.js).
 

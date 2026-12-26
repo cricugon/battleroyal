@@ -3,6 +3,6 @@
 export const impactMs=300,knockMs=740,scoldMs=4500
 
 export function canKnock(board,seat,now){
- return board?.phase==='playing'&&board.queue.includes(seat)&&now<board.due&&
+ return board?.phase==='playing'&&!board.visit&&board.queue.includes(seat)&&now<board.due&&
   now>=(board.knocks?.hands[seat]??-Infinity)+knockMs
 }

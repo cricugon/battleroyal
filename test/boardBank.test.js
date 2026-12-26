@@ -33,6 +33,89 @@ test('Mesa · las apuestas exigen un grupo de cuentas distintas y un importe de 
  assert.ok((await store.boardStart({},[a,b],5)).error)
 })
 
+test('Mesa · una expulsión solo admite participantes distintos y excluye al infractor',async()=>{
+ const round=randomUUID(),[a,b,c,other]=Array.from({length:4},()=>new ObjectId().toHexString())
+ const bank=setupBoardBank({collection:()=>({findOne:async()=>({players:[a,b,c],state:'playing'})})})
+ for(const result of [undefined,{},[a,b],{offender:other,recipients:[b,c]},
+  {offender:a,recipients:[]},{offender:a,recipients:[a,b]},{offender:a,recipients:[b,b]},
+  {offender:a,recipients:[b,other]},{offender:a,recipients:b},{offender:a,recipients:Array(2)}]){
+  assert.ok((await bank.boardFinish(round,result)).error)
+ }
+})
+
+test('Mesa · al expulsar se reparte el bote entero, una sola vez y sin pagar a quien dio el golpe',integration,async t=>{
+ const {ids,store,users,balances,pots}=await setup(t,[20,20,20,20])
+ const [a,b,c,d]=ids,round=randomUUID()
+ await store.boardStart(round,ids,5)
+ const expulsion={offender:b,recipients:[c,d,a]}
+ const [first,retry,refund,winner,change]=await Promise.all([
+  store.boardFinish(round,expulsion),store.boardFinish(round,expulsion),
+  store.boardFinish(round,null),store.boardFinish(round,b),
+  store.boardFinish(round,{offender:b,recipients:[a,c,d]})
+ ])
+ assert.deepEqual(first,{coins:{[a]:21,[b]:15,[c]:22,[d]:22}})
+ assert.deepEqual(retry,first)
+ for(const result of [refund,winner,change])assert.ok(result.error)
+ assert.deepEqual(await balances(),[21,15,22,22])
+ assert.deepEqual((await pots.findOne({_id:round})).expulsion,expulsion)
+ assert.equal(await users.countDocuments({boardHold:{$exists:true}}),0)
+})
+
+test('Mesa · quien ya abandonó aporta al bote pero no participa del reparto por expulsión',integration,async t=>{
+ const {ids,store,balances}=await setup(t,[10,10,10,10])
+ const [a,b,c]=ids,round=randomUUID()
+ await store.boardStart(round,ids,10)
+ await store.boardFinish(round,{offender:b,recipients:[c,a]})
+ assert.deepEqual(await balances(),[20,0,20,0])
+ const next=randomUUID()
+ await store.boardStart(next,[a,c],5)
+ await store.boardFinish(next,{offender:a,recipients:[c]})
+ assert.deepEqual(await balances(),[15,0,25,0])
+})
+
+test('Mesa · el reparto de una expulsión sobrevive a un corte tras el primer abono',integration,async t=>{
+ const {db,ids,users,accounts,store,balances}=await setup(t,[5,5,5])
+ const round=randomUUID(),[a,b,c]=ids,expulsion={offender:c,recipients:[a,b]}
+ await store.boardStart(round,ids,5)
+ const broken=setupBoardBank({collection:name=>name==='users'?{
+  async updateMany(filter,update){
+   await users.updateOne({...filter,_id:accounts[0]._id},update)
+   throw new Error('Interrupción del reparto')
+  }
+ }:db.collection(name)})
+ await assert.rejects(broken.boardFinish(round,expulsion),/Interrupción/)
+ assert.deepEqual(await balances(),[8,0,0])
+ await setupStore(db).recoverBoards()
+ assert.ok(!(await store.boardFinish(round,expulsion)).error)
+ assert.deepEqual(await balances(),[8,7,0])
+ assert.equal(await users.countDocuments({boardHold:{$exists:true}}),0)
+})
+
+test('Mesa · al reintentar o cerrar con una expulsión pendiente se respeta el grupo del último golpe',integration,async t=>{
+ const {db,ids,pots,balances}=await setup(t,[5,5,5])
+ const [a,b,c]=ids,recipients=[c,a]
+ let offline=true
+ const bank=setupBoardBank({collection:name=>name==='boardPots'?{
+  findOne(...args){if(offline)throw new Error('Corte de red');return pots.findOne(...args)},
+  findOneAndUpdate:(...args)=>pots.findOneAndUpdate(...args),find:(...args)=>pots.find(...args),
+  updateOne:(...args)=>pots.updateOne(...args)
+ }:db.collection(name)})
+ const first=randomUUID()
+ await bank.boardStart(first,ids,2)
+ await assert.rejects(bank.boardFinish(first,{offender:b,recipients}),/Corte/)
+ offline=false
+ assert.ok((await bank.boardFinish(first,b)).error)
+ assert.deepEqual(await balances(),[6,3,6])
+ const round=randomUUID()
+ offline=true
+ await bank.boardStart(round,ids,2)
+ const request=bank.boardFinish(round,{offender:b,recipients})
+ recipients.pop()
+ await assert.rejects(request,/Corte/)
+ await bank.closeBoards()
+ assert.deepEqual(await balances(),[7,1,7])
+})
+
 test('Mesa · la apuesta bloquea solo su importe, se cobra una vez y el bote íntegro va al ganador',integration,async t=>{
  const {db,users,ids,store,balances}=await setup(t,[21,20,20,20])
  const round=randomUUID()
