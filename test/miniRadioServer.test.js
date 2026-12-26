@@ -4,6 +4,34 @@ import {Match} from '../dist/match.mjs'
 import {RESPAWN} from '../shared/catalog.js'
 import {START,LOAD} from '../shared/forage.js'
 import {START as FIELD} from '../shared/mowing.js'
+import {START as ALTAR} from '../shared/harina.js'
+
+test('El Cupra sigue reservado y conserva la hora de la primera subida al aparcar y volver a entrar',()=>{
+ const m=new Match({now:100000,crowd:false})
+ const a=m.join({id:'a',name:'Ana'},'pc')
+ Object.assign(a,ALTAR)
+ m.action(a,{type:'harinaStart'})
+ m.action(a,{type:'missionSkip'})
+ m.step(.025,100025)
+ const car=m.harina.car
+ assert.equal(m.carState(car).radioStartedAt,undefined)
+ const board=()=>{
+  Object.assign(a,{x:car.x+1.4*Math.cos(car.yaw),z:car.z-1.4*Math.sin(car.yaw),y:car.y})
+  m.action(a,{type:'enter',id:car.id,radioStartedAt:4})
+ }
+ board()
+ const start=m.now
+ assert.equal(m.publicState(a).radioStartedAt,start)
+ assert.equal(m.privateState(a).radioStartedAt,start)
+ assert.equal(car.owner,a.id)
+ m.step(.025,start+1500)
+ m.action(a,{type:'exit'})
+ assert.ok(!a.vehicle)
+ assert.equal(m.carState(car).radioStartedAt,start)
+ m.step(.025,start+160000)
+ board()
+ assert.equal(m.publicState(a).radioStartedAt,start)
+})
 
 function room(){
  const parked=[]

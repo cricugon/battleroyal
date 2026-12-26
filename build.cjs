@@ -6,18 +6,19 @@ fs.mkdirSync(out,{recursive:true})
 const opts={bundle:true,loader:{'.jpg':'dataurl','.glb':'dataurl','.mp3':'dataurl'},logLevel:'info'}
 es.buildSync({...opts,entryPoints:{server:'server/index.js',match:'server/match.js',service:'server/service.js'},platform:'node',external:['mongodb','socket.io','express'],target:'node22',format:'esm',outdir:'dist',outExtension:{'.js':'.mjs'}})
 if(process.argv.includes('server'))process.exit(0)
-// Las dos versiones web comparten la misma URL por pista. No incluir la
-// sesión de 45 minutos en ningún módulo ni en la descarga inicial.
-function barTrack(file){
+// Las dos versiones web descargan cada pista solo al necesitarla y
+// comparten la misma URL en caché al cambiar de modo.
+function audioTrack(file){
  const tag=require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,8).toUpperCase()
  const url='relief/'+require('node:path').basename(file,'.mp3')+'-'+tag+'.mp3'
  fs.copyFileSync(file,out+url)
  return url
 }
 fs.mkdirSync(out+'relief',{recursive:true})
-const barTracks={radio:barTrack('assets/radio/bar-pop.mp3'),ambience:barTrack('assets/bar-ambiente.mp3'),
- charanga:barTrack('assets/amapola.mp3')}
-const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing),BAR_TRACKS:JSON.stringify(barTracks)}}
+const tracks={radio:audioTrack('assets/radio/bar-pop.mp3'),ambience:audioTrack('assets/bar-ambiente.mp3'),
+ charanga:audioTrack('assets/amapola.mp3'),tangana:audioTrack('assets/radio/demasiadas-mujeres.mp3'),
+ bisbal:audioTrack('assets/radio/ave-maria.mp3')}
+const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing),SOUND_TRACKS:JSON.stringify(tracks)}}
 // Keep optional detail maps out of the multiplayer bundle. A low-detail
 // client never requests them. The downloadable solo HTML stays self-contained.
 // The wardrobe and the match share Three.js, the character models and animation
@@ -53,5 +54,5 @@ const page=standalone+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->'
 fs.writeFileSync(out+'individual-web.html',page)
 // Conservar el HTML autónomo para jugar desde el disco sin servidor.
 let offline=page
-for(const url of Object.values(barTracks))offline=offline.replace(url,()=>'data:audio/mpeg;base64,'+fs.readFileSync(out+url,'base64'))
+for(const url of Object.values(tracks))offline=offline.replace(url,()=>'data:audio/mpeg;base64,'+fs.readFileSync(out+url,'base64'))
 fs.writeFileSync(out+'individual.html',offline)

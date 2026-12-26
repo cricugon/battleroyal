@@ -72,7 +72,8 @@ test('Cupra · los metros del radar siguen la carretera y cambian de destino en 
 test('Cupra · de la iglesia a Povedilla y vuelta en menos de tres minutos por tramo, hasta 200 km/h',()=>{
  const car=createCupra('cupra-1')
  const path=way.slice()
- assert.equal(missionStation(car,{pickup:{}}),undefined)
+ const cupra={tracks:[]}
+ assert.equal(missionStation(car,{pickup:{},cupra}),cupra)
  follow(car,path,1/60)
  car.fill=1
  car.speed=car.steer=0
@@ -137,9 +138,11 @@ test('Cupra · reserva, portón, equipaje, cámara y permiso compartidos sin dej
  const body=view.agents[0].group,{bags,open}=body.userData
  assert.equal(bags.length,2)
  assert.ok(bags.every(b=>!b.visible))
- const passenger={...car,...POVEDILLA,id:'Alba',owner:'Alba',vehicle:car.id,fill:1,cinematic:true}
+ assert.equal(live.radioStartedAt,undefined)
+ const passenger={...car,...POVEDILLA,id:'Alba',owner:'Alba',vehicle:car.id,fill:1,cinematic:true,radioStartedAt:37000}
  fleet.sync([passenger])
  draw()
+ assert.equal(live.radioStartedAt,37000)
  assert.ok(bags.every(b=>b.visible))
  assert.equal(live.owner,'Alba')
  assert.ok(live.cinematic&&live.harinaRoute)
@@ -150,10 +153,16 @@ test('Cupra · reserva, portón, equipaje, cámara y permiso compartidos sin dej
  assert.equal(bags[1].children[0].rotation.x,0)
  view.camera(cam,live,.05)
  assert.ok(hypot(cam.position.x-live.x,cam.position.z-live.z)>4)
- fleet.park({...car,owner:null,harinaRoute:false})
+ const before=fleet.parked
+ fleet.park({...car,owner:null,harinaRoute:false,radioStartedAt:37000})
  fleet.sync([])
  draw()
  assert.ok(!live.harinaRoute&&!live.cinematic)
+ assert.equal(live.radioStartedAt,37000)
+ fleet.sync([],null,before,true)
+ assert.equal(live.radioStartedAt,undefined)
+ fleet.sync([])
+ assert.equal(live.radioStartedAt,37000)
  assert.equal(live.owner,null)
  assert.ok(bags.every(b=>!b.visible))
  fleet.park({id:car.id,removed:true})

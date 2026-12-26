@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import map from '../tools/mapa.cjs'
 import {RESPAWN} from '../shared/catalog.js'
+import {BLESSING_MS,blessingMessage} from '../shared/blessing.js'
 import {START,PARK,CHECKPOINT,aside} from '../shared/harina.js'
 import {sceneLines,answers} from '../shared/harinaStory.js'
 import {POVEDILLA,ALCARAZ,HORCAJO} from '../shared/povedilla.js'
@@ -151,11 +152,70 @@ for(const [index,branch] of ['cortijo','inspect','inspect'].entries()){
   assert.equal(results.length,1)
   assert.equal(results[0].kind,'harina')
   assert.equal(results[0].coins,20)
+  const end=m.privateState(a).blessedUntil
+  assert.equal(end,run.since+600000)
+  assert.equal(m.privateState(b).blessedUntil,undefined)
+  assert.equal(m.publicState(a).blessedUntil,undefined)
+  start()
+  assert.ok(!job.owner&&!a.harinaRoute)
+  tick(end-m.now-1)
+  start()
+  assert.ok(!job.owner)
+  tick(1)
+  assert.equal(m.privateState(a).blessedUntil,undefined)
   start()
   assert.equal(job.run.phase,'intro')
   assert.notEqual(job.run.carId,car.id)
  })
 }
+
+test('Bendición · impide atacar y conducir, incluso con pulsación mantenida. Se conserva al volver a la sala',()=>{
+ const {m,a,b,action,tick,board}=setup()
+ const car=m.cars[0]
+ a.weapons[0]={id:'pistol',mag:8}
+ a.input.firing=true
+ m.bless(a)
+ assert.equal(blessingMessage(BLESSING_MS),'Estás bendecido. No puedes delinquir. Quedan 10:00')
+ assert.equal(a.input.firing,false)
+ assert.equal(m.publicState(a).weapon,null)
+ assert.equal(m.blessed(b),false)
+ const input={yaw:0,pitch:0,right:0,forward:1,aim:true,firing:true}
+ m.input(a,input)
+ assert.ok(!a.input.aim&&!a.input.firing&&a.input.forward)
+ action('fire',a,input)
+ m.fire(a,true)
+ assert.equal(a.weapons[0].mag,8)
+ a.holstered=true
+ m.melee(a)
+ assert.equal(a.nextShot,0)
+ board(a,car)
+ assert.ok(!a.vehicle&&!car.driver)
+ const end=m.privateState(a).blessedUntil
+ m.disconnect(a)
+ m.leave(a,true)
+ tick(4000)
+ const again=m.join({id:a.id,name:a.name})
+ assert.equal(m.privateState(again).blessedUntil,end)
+ board(again,car)
+ assert.ok(!again.vehicle)
+ tick(end-m.now)
+ board(again,car)
+ assert.equal(again.vehicle,car)
+})
+
+test('Bendición · recibir un disparo no la anula, morir por otro jugador sí',()=>{
+ const {m,a,b,start,tick,job}=setup()
+ a.shieldUntil=0
+ m.bless(a)
+ m.damage(a,b,'pistol',b.life,{amount:5})
+ assert.equal(a.hp,95)
+ assert.ok(m.blessed(a))
+ m.damage(a,b,'knife')
+ assert.ok(a.dead&&!m.blessed(a))
+ tick(RESPAWN)
+ start()
+ assert.equal(job.run.phase,'intro')
+})
 
 test('Harina · una baja antes de cargar reinicia en el altar y deja el Cupra libre dos minutos',()=>{
  const {m,a,b,job,tick,start,skip,board,driveTo}=setup()

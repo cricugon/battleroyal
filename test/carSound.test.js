@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createCarAudio,playRadio,radioTitle,tuneRadio} from '../carSound.js'
+import {createCarAudio,cupraPlaylist,playRadio,radioTitle,tuneRadio} from '../carSound.js'
 
 function setup(t){
  const station={url:'/radio.mp3',title:'Emisora de prueba'}
@@ -28,6 +28,58 @@ function setup(t){
  const listener={x:0,z:0,yaw:0}
  return {station,miniStation,mowerStation,pickupStation,track,ctx,buses,sound,playing,radio,car,listener}
 }
+
+test('Cupra · las canciones y sus títulos se alternan con el reloj de la primera subida y se oyen al pasar',async t=>{
+ const {ctx,buses,playing,car,listener}=setup(t)
+ const cupra=cupraPlaylist({tangana:'/demasiadas-mujeres.mp3',bisbal:'/ave-maria.mp3'})
+ const [first,second]=cupra.tracks
+ const sound=createCarAudio(ctx,buses,null,{cupra})
+ const c={...car,cupra:true,driver:null}
+ const update=(ms,own=null,on=true)=>{
+  ctx.currentTime=ms/1000
+  sound.update([c],listener,own,60000+ms,false,on)
+ }
+ const fetch=t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}))
+ const requests=()=>fetch.mock.calls.map(x=>x.arguments[0])
+ update(0)
+ assert.deepEqual(requests(),[])
+ await tuneRadio(ctx,cupra)
+ assert.deepEqual(requests(),[first.url])
+ Object.assign(c,{driver:'Ana',radioStartedAt:60000})
+ update(100,c.id)
+ assert.equal(radioTitle(cupra,100),'Demasiadas Mujeres · C. Tangana')
+ const [song]=playing
+ assert.equal(song.offset,0)
+ assert.equal(song.buffer,first.buffer)
+ const gain=song.output.output.gain,inside=gain.value
+ c.driver=null
+ update(120000)
+ assert.ok(gain.value>0&&gain.value<inside&&!song.stopped)
+ assert.deepEqual(requests(),[first.url])
+ update(142000)
+ assert.deepEqual(requests(),[first.url,second.url])
+ await second.loading
+ update(152500)
+ assert.equal(radioTitle(cupra,152500),'Ave María · David Bisbal')
+ assert.ok(song.stopped)
+ assert.equal(playing[1].offset,.25)
+ assert.equal(playing[1].buffer,second.buffer)
+ c.x=58
+ update(155000)
+ assert.ok(playing[1].stopped)
+ c.x=5
+ update(172500)
+ assert.equal(playing[2].offset,20.25)
+ update(175000,null,false)
+ assert.ok(playing[2].stopped)
+ update(365300)
+ assert.equal(playing[3].offset,4)
+ assert.equal(radioTitle(cupra,365300),first.title)
+ assert.deepEqual(requests(),[first.url,second.url])
+ ctx.currentTime++
+ sound.update([],listener,null,426300,false)
+ assert.ok(playing.every(n=>n.stopped))
+})
 
 test('La pickup lleva Como Antes desde la primera subida y retoma el bucle tras el control',t=>{
  const {station,pickupStation,track,ctx,sound,playing,car,listener}=setup(t)

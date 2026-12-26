@@ -113,6 +113,28 @@
 .jobReward strong{color:#8bf5bd;font:22px Cond;white-space:pre-wrap}
 .jobReward p{margin:8px 0 5px;font:17px Cond}
 .jobReward span{color:#bacdd7;font-size:14px}
+.jobBlessing{border-top:1px solid #ffd77754;margin-top:12px;padding-top:10px;font:20px/1.1 Cond;color:#ffdc7f}
+.jobBlessing div{font:15px/1.25 Barlow;color:#fff;margin-top:4px}
+#blessing{
+ position:absolute;right:var(--gap);bottom:var(--gap);display:flex;align-items:center;gap:.6em;
+ padding:.6em .8em;border-radius:6px;border:1px solid #ffe49685;background:linear-gradient(115deg,#182731f5,#0d1822ed);
+ font:18px/1.1 Cond;color:#ffda75;letter-spacing:.04em;text-transform:uppercase;pointer-events:none
+}
+#blessing small{display:block;color:white;text-transform:none;font:14px/1.2 Barlow;letter-spacing:normal}
+#blessing svg{width:1.55em;height:1.8em;fill:none;stroke:currentColor;stroke-width:2}
+#blessing time{font:1.45em/1 Cond;color:white;border-left:1px solid #ffffff47;padding-left:.5em;min-width:2.35em;text-align:right}
+.blessed #pad :is(#trigger,#zoom,#reload,#swap),.blessed #hud #gun{display:none!important}
+@media(max-height:550px),(max-width:740px){
+ #blessing{font-size:14px;padding:.5em .65em;gap:.4em}
+ #blessing small{font-size:11px}
+ .jobBlessing{font-size:17px;margin-top:7px;padding-top:6px}
+ .jobBlessing div{font-size:13px;margin-top:2px}
+}
+@media(max-width:440px){
+ #blessing{font-size:13px}
+ #blessing svg{display:none}
+ .jobBlessing div{max-width:240px;margin:4px auto 0}
+}
 @media(pointer:coarse){
  #missionAction{padding-inline:18px}
  #missionAction kbd,#missionSkip kbd{display:none}

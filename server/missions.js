@@ -100,6 +100,7 @@ export class VehicleMission{
  start(p,started){
   const {match:m,rules}=this
   if(m.duel||p.team||p.bot||m.missionFor(p)||!rules.canStart(p))return
+  if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,rules.busy)
   this.owner=p
   this.run=rules.begin(m.now,(rules.prefix??rules.vehicle)+'-'+ ++this.serial,started)
@@ -328,6 +329,7 @@ export class VehicleMission{
     break
    case 'complete':
     this.release(p)
+    if(rules===harina)m.bless(p)
     m.publicCoins?.mission(p,(run.deliveredAt??m.now)-run.started,rules.kind,!!run.fined)
     break
   }

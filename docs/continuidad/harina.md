@@ -8,6 +8,8 @@ Al cura de Robledo le falta harina para hacer las hostias. El jugador se ofrece 
 
 La nacional pasa por El Horcajo y bordea Alcaraz. El desvío de Povedilla queda a mano derecha. A la puerta de la parroquia, Pilar llama a Rosario para cargar la segunda bolsa. Son dos bolsas negras de deporte y pesan lo suyo. Pilar manda recuerdos y despide al jugador con un «¡Hala, ve con Dios!». Ya en marcha, él se pregunta por qué habrán elegido esas bolsas.
 
+En cuanto el jugador estrena el Cupra suena *Demasiadas Mujeres* de C. Tangana. La siguiente es *Ave María* de David Bisbal. La [radio del coche](../../carSound.js) repite las dos en bucle y se oye desde la calle mientras el coche siga allí. El viaje puede acabar antes de que suene la segunda.
+
 ## La patrulla de Alcaraz
 
 Los [dos guardias de la feria](feria.md#reparto-y-voz) reconocen al conductor a la vuelta. Le han visto correr y le piden que abra el maletero. Antes de tocar el portón le preguntan adónde va.
@@ -25,6 +27,14 @@ En otro encuentro, los guardias pueden reconocer el coche. Solo si se ha visto e
 ## La entrega
 
 En Correos el cura ayuda a bajar las bolsas. En la sacristía mezcla harina de trigo y agua en la olla y hace las obleas finas en la plancha. En el altar le da al jugador una hostia que ya está consagrada y lo bendice. El encargo era exactamente lo que había dicho el cura. El equívoco nace del equipaje.
+
+## La bendición
+
+Tras la entrega, también si se salta la escena, aparece «Estás bendecido. No puedes delinquir». Durante diez minutos el jugador no puede disparar, pelear con los puños o el cuchillo ni conducir. Puede ir de compras y hacer encargos a pie. Los encargos que requieren vehículo esperan hasta que pueda conducir de nuevo, sin que se reserve el turno.
+
+El plazo sigue corriendo al salir. En Individual lo guarda el navegador para la cuenta o el invitado. En Todos contra todos lo lleva [el servidor de la sala](../../server/match.js). El jugador sigue siendo vulnerable. Si otro jugador o Echato lo mata, la bendición acaba en ese instante. Un disparo que solo lo hiere o una caída no la quitan. Puede repetir el viaje en cuanto quede libre y pueda volver a conducir.
+
+El [contador](../../blessingHud.js) sustituye al arma. La [duración y los avisos](../../shared/blessing.js) son comunes a los dos modos.
 
 ## Reglas del viaje
 

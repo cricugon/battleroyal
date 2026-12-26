@@ -103,7 +103,7 @@ Consulta [la historia del pastor, las rutas de vuelta y el reparto de la fiesta]
 
 ## Harina de otro costal
 
-El cura de la Purísima presta su Cupra para recoger dos bolsas de harina. Al cargarlas en Povedilla se guarda el punto de control. [Las tres respuestas a la patrulla de Alcaraz](harina.md#la-patrulla-de-alcaraz) cambian el registro. Las tres permiten entregar el encargo en Correos, sin multa. Esta misión se puede repetir desde el principio del juego.
+El cura de la Purísima presta su Cupra para recoger dos bolsas de harina. Al cargarlas en Povedilla se guarda el punto de control. [Las tres respuestas a la patrulla de Alcaraz](harina.md#la-patrulla-de-alcaraz) cambian el registro. Las tres permiten entregar el encargo en Correos, sin multa. La misión está disponible desde el principio del juego. Se puede repetir cuando termine [la bendición del cura](harina.md#la-bendición).
 
 ## Qué sobrevive a cada intento
 

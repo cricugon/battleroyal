@@ -4,9 +4,33 @@ export function missionStation(car,stations){
  if(car?.mini)return stations.mini
  if(car?.mower)return stations.mower
  if(car?.pickup)return stations.pickup
+ if(car?.cupra)return stations.cupra
 }
 
-export function radioTitle(radio=globalThis.robledoRadio){
+// Las dos pistas miden −9,9 y −17,4 LUFS. Igualar la sonoridad a la
+// emisora general sin volver a comprimir los MP3 ni mezclar las pistas.
+export function cupraPlaylist({tangana,bisbal}){
+ const tracks=[
+  {url:tangana,title:'Demasiadas Mujeres · C. Tangana',duration:152.25,gain:.85},
+  {url:bisbal,title:'Ave María · David Bisbal',duration:209.05,gain:2.02}
+ ]
+ return {tracks,period:tracks.reduce((ms,s)=>ms+s.duration*1000,0)}
+}
+
+// Mismo reloj para el salpicadero, el conductor y cualquiera que se
+// acerque al coche en mitad de una canción, incluso estando aparcado.
+function currentTrack(list,elapsed){
+ if(!list?.tracks)return {station:list,position:elapsed}
+ let position=elapsed%list.period
+ for(const [i,station] of list.tracks.entries()){
+  const left=station.duration*1000-position
+  if(left>0)return {station,position,next:left<15000&&list.tracks[(i+1)%list.tracks.length]}
+  position=-left
+ }
+}
+
+export function radioTitle(list=globalThis.robledoRadio,elapsed=0){
+ const {station:radio}=currentTrack(list,elapsed)
  if(!radio?.url||radio.retryAt)return 'Sin señal'
  return radio.buffer?radio.title:'Sintonizando…'
 }
@@ -34,6 +58,7 @@ async function loadRadio(ctx,radio){
 }
 
 export function tuneRadio(ctx,radio=globalThis.robledoRadio){
+ if(radio?.tracks)radio=radio.tracks[0]
  if(!radio?.url||Date.now()<radio.retryAt)return
  if(radio.buffer)return radio.buffer
  return radio.loading??=loadRadio(ctx,radio)
@@ -145,7 +170,7 @@ const fade=(distance,reach)=>Math.max(0,1-distance/reach)**2/(1+(distance/14)**2
 
 export function createCarAudio(ctx,buses,white,stations={}){
  const engines=new Map()
- let sample,radio,radioId,fromStart=false,next=0
+ let sample,radio,radioId,selected,fromStart=false,next=0
  function stopRadio(immediate){
   if(!radio)return
   radio.stop(immediate);radio=null
@@ -200,16 +225,18 @@ export function createCarAudio(ctx,buses,white,stations={}){
    power+=weight;moment+=weight*pan
   }
   const id=machine?.car.id
-  const position=machine?Math.max(0,time-machine.car.radioStartedAt):time
-  if(id!==radioId){
+  const elapsed=machine?Math.max(0,time-machine.car.radioStartedAt):time
+  const {station,position,next:upcoming}=currentTrack(machine?.station??globalThis.robledoRadio,elapsed)
+  if(id!==radioId||selected!==station){
    stopRadio()
    radioId=id
+   selected=station
    // Compensar el primer fotograma y la latencia de carga del conductor.
-   fromStart=hearRadio&&machine?.own&&position<1000
+   fromStart=hearRadio&&machine?.own&&elapsed<1000
   }
   if(!hearRadio||(!machine&&!power)){stopRadio();fromStart=false;return}
-  const station=machine?.station??globalThis.robledoRadio
   if(!station?.buffer){tuneRadio(ctx,station);return}
+  if(upcoming&&!upcoming.buffer)tuneRadio(ctx,upcoming)
   if(radio&&radio.drift(position)>.25)stopRadio()
   if(!radio){
    radio=playRadio(ctx,buses.radio,station.buffer,position,station,fromStart)

@@ -24,7 +24,7 @@ import {eyeHeight,stanceSpeed,lowered,standForJump,resetStance} from '../shared/
 import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
-import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars} from '../shared/driving.js'
+import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars,missionVehicle} from '../shared/driving.js'
 import {recoverVehicle,turnPickup,turnCupra,stationExit} from '../shared/missionRecovery.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
@@ -37,6 +37,8 @@ import * as forage from '../shared/forage.js'
 import * as fair from '../shared/fiesta.js'
 import * as lamb from '../shared/cordero.js'
 import * as flour from '../shared/harina.js'
+import {BLESSING_MS,blessingMessage,needsVehicle} from '../shared/blessing.js'
+import {createBlessingHud} from '../blessingHud.js'
 import {START as WINE_START,atHome} from '../shared/wine.js'
 import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {barPoint} from '../shared/barNuevo.js'
@@ -115,6 +117,32 @@ async function game(){
  const timed=()=>hauling()||gig()
  const missionClock=()=>timed()||feast()||parish()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
+ const blessing=createBlessingHud()
+ // El plazo de Individual sigue corriendo en pausa y al cerrar la partida.
+ const blessingKey=()=>'robledo-royale-solo-blessing-'+(account||'guest')
+ p.blessedUntil=0
+ function restoreBlessing(){
+  let until
+  try{until=Number(localStorage.getItem(blessingKey()))}catch{return}
+  const now=Date.now()
+  if(!(until>now&&until<=now+BLESSING_MS))return
+  p.blessedUntil=until
+  // La consulta de la cuenta puede resolverse después de empezar a jugar.
+  if(mission&&!wine())endMission()
+  if(driving)park()
+  reload=kick=aim=0
+  p.melee=p.recoil=null
+ }
+ function bless(){
+  p.blessedUntil=Date.now()+BLESSING_MS
+  try{localStorage.setItem(blessingKey(),String(p.blessedUntil))}catch{}
+ }
+ function blessed(){
+  return p.blessedUntil&&p.blessedUntil>Date.now()
+ }
+ function warnBlessed(){
+  message(blessingMessage(p.blessedUntil-Date.now()))
+ }
  function refreshWine(){
   Object.assign(p,soloWineProgress(account))
   p.corderoEligible=soloCorderoEligible(account)
@@ -186,6 +214,7 @@ async function game(){
  function missionAction(type,details){
   if(!running||respawn)return
   if(!mission){
+   if(blessed()&&needsVehicle(type))return warnBlessed()
    if(type==='missionStart'&&canStartMowing(p))beginMission()
    if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
    if(type==='harinaStart'&&flour.canStartHarina(p))beginMission('harina')
@@ -323,6 +352,7 @@ async function game(){
    job.finish({kind:mission.kind,timeout:true})
    endMission();clear()
   }else if(event==='complete'){
+   if(parish())bless()
    const record=parish()?recordSoloHarina:feast()?recordSoloCordero:music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
    const elapsed=Math.round((mission.deliveredAt??now)-mission.started)
    const result=record(account,elapsed)
@@ -350,6 +380,7 @@ async function game(){
  if(location.protocol!=='file:'){
   session=fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
+   restoreBlessing()
    refreshWine()
    if(account){
     avatar=data.user.avatar
@@ -365,12 +396,13 @@ async function game(){
    if(mode==='armory')ui.showWeapons()
    if(!running)draw(0,true)
    return data?.user
-  }).catch(refreshWine)
- }else refreshWine()
+  }).catch(()=>{restoreBlessing();refreshWine()})
+ }else{restoreBlessing();refreshWine()}
  let prev=performance.now(),tipTimer,statusTimer,drawn=false,steps=0,avg=.017
  function tip(s=''){clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0;tipTimer=setTimeout(()=>by('tip').style.opacity=0,4300)}
  function message(s){clearTimeout(statusTimer);by('status').textContent=s;by('status').style.opacity=1;statusTimer=setTimeout(()=>by('status').style.opacity=0,1850)}
  function selectWeapon(index){
+  if(blessed())return warnBlessed()
   if(index===guns.length&&mode==='armory'){
    if(!hidden)holster()
    return play()
@@ -385,12 +417,14 @@ async function game(){
  }
  function openWeapons(){
   if(mode==='armory')dismiss()
+  else if(blessed())warnBlessed()
   else if(running&&!respawn&&!driving&&!p.vault)overlay('armory')
  }
  function cycleWeapon(step){
   selectWeapon((guns.indexOf(weapon)+step+guns.length)%guns.length)
  }
  function holster(){
+  if(blessed())return warnBlessed()
   hidden=!hidden;reload=kick=aim=0;trigger=padTrigger=ads=false
   p.weapon=hidden?'fists':weapon.id
   p.weaponSkin=hidden?undefined:weapon.skin
@@ -418,11 +452,12 @@ async function game(){
    Object.assign(p,to,{pitch:-.08})
    park()
   }else{
+   if(blessed())return warnBlessed()
    const c=nearCar(cars,p)
    if(!c)return message('Acércate a un coche aparcado')
    driving=c;p.vehicle=c.id;c.driver='solo'
    if(c.mini)c.owner=null
-   if(c.mini||c.mower||c.pickup)c.radioStartedAt??=performance.now()+clock
+   if(missionVehicle(c))c.radioStartedAt??=performance.now()+clock
    resetStance(p)
    p.x=c.x;p.z=c.z;p.yaw=c.yaw-PI;p.pitch=0
   }
@@ -441,7 +476,8 @@ async function game(){
  pointer.start(mouse&&mission?.phase!=='choice')
  if(!didRun){
   didRun=true
-  if(fromPad)tip('Mando activo · Configura los botones en el menú de pausa')
+  if(blessed())tip()
+  else if(fromPad)tip('Mando activo · Configura los botones en el menú de pausa')
   else tip(mouse?'WASD  Moverse    ·    Clic  Disparar    ·    I  Armas    ·    Esc  Pausa':'Desliza para mirar · Pulsa ◎ para disparar · Toca el arma para cambiar')
  }
  schedule()
@@ -704,7 +740,7 @@ async function game(){
    }finally{delete p.barPending}
   }
  }
- const aiming=()=>!lamb.handsBusy(mission)&&!safeZone(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))
+ const aiming=()=>!lamb.handsBusy(mission)&&!safeZone(p)&&!hidden&&gun.type==='weapon'&&(ads||controls.down('aim'))&&!blessed()
  const pad=by('joystick')
  function stick(e){
  if(!pad.hasPointerCapture(e.pointerId))return
@@ -747,6 +783,10 @@ async function game(){
  }
  function shoot(held=false){
   if(!running||respawn||cinematic(mission)||lamb.handsBusy(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
+  if(blessed()){
+   trigger=padTrigger=false
+   return warnBlessed()
+  }
   if(hidden||gun.type==='melee')return melee()
   if(!weapon.mag){refill();return}
   nextShot=nextShotAt(time*1000,nextShot,gun.interval,held)
@@ -782,7 +822,7 @@ async function game(){
   }
   if(hits.size)hit=markHit(by('hit'),hitZone)
  }
- function refill(){if(gun.ammo&&!respawn&&!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag){reload=.001;mag()}}
+ function refill(){if(gun.ammo&&!respawn&&!driving&&!p.vault&&!hidden&&!reload&&weapon.mag<gun.mag&&!blessed()){reload=.001;mag()}}
  function occupied(x,z,landingY){
  if(p.tunnel||landingY!=null)return false
  if(carBlocks(cars,x,z))return true
@@ -906,25 +946,28 @@ async function game(){
  const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission),false,mission)
  updateSuperM(dt,p,undefined,false,store.speaking)
  updateEstanco(dt,p,undefined,false,store.speaking)
- if(safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
+ const remaining=p.blessedUntil&&Math.max(0,p.blessedUntil-Date.now())
+ if(p.blessedUntil&&!remaining)p.blessedUntil=0
+ blessing.paint(remaining,running&&!respawn&&!cinematic(mission))
+ if(remaining||safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
  if(games.hidden===inGames)games.hidden=!inGames
  dining.paint(running&&!respawn&&!cinematic(mission)&&!job.prompted)
  stance.show(respawn?'stand':p.stance)
- const carrying=lamb.handsBusy(mission)||!!job.loadingId
+ const handsBusy=!!remaining||lamb.handsBusy(mission)||!!job.loadingId
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot&&mission.phase!=='carryPan',job.loadingId)
- dash.paint(driving,running&&!carrying&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
+ dash.paint(driving,running&&!handsBusy&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
  const upgraded=p.storeUpgrades?.includes(weapon.id+'-scope')
- const scoped=!carrying&&aim>.79&&(upgraded||gun.zoom>=3)&&!hidden&&!driving&&!p.vault
+ const scoped=!handsBusy&&aim>.79&&(upgraded||gun.zoom>=3)&&!hidden&&!driving&&!p.vault
  by('optic').classList.toggle('upgraded',!!upgraded)
  p.recoilTime=time*1000
  by('optic').hidden=!scoped
  if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
  else if(driving||wreck)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(camera,driving||wreck,dt,job.focus))
- else core.render(dt,phase,walk,kick,reload,aim,sprint,p.barSeat!=null?1.26:eyeHeight(p)+p.jump,safe||scoped||respawn>0||carrying,p,vaultPose(p))
+ else core.render(dt,phase,walk,kick,reload,aim,sprint,p.barSeat!=null?1.26:eyeHeight(p)+p.jump,safe||scoped||respawn>0||handsBusy,p,vaultPose(p))
  if(p.melee&&(p.melee.age+=dt)>1)p.melee=null
- ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn||carrying,force)
+ ui.paint(performance.now(),weapon.mag,reload,kick,aim,sprint,hit,!!driving||!!respawn||handsBusy,force)
  }
  setupSound(by('soundSettings'))
  setupGraphics(by('graphics'),()=>{
@@ -961,7 +1004,7 @@ async function game(){
  }
  ambience()
  p.y=underfoot(p,p.x,p.z)+p.jump
- if((gig()||feast())&&cinematic(mission))stopCarAudio()
+ if((gig()||feast()||parish())&&cinematic(mission))stopCarAudio()
  else carAudio(audible,p,p.vehicle,performance.now()+clock)
  draw(dt)
  if(running)schedule()

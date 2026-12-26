@@ -41,6 +41,8 @@ import {createHousingView} from './housingView.js'
 import {createWineView} from './wineView.js'
 import {updateSuperM} from './superM.js'
 import {safeZone} from './shared/shops.js'
+import {blessingMessage} from './shared/blessing.js'
+import {createBlessingHud} from './blessingHud.js'
 import {updateEstanco} from './estancoInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
@@ -55,6 +57,8 @@ const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requ
 export async function game(socket,duel,accountId){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set(),pauseTitle=by('pausetitle').textContent
+ const blessing=createBlessingHud()
+ const remaining=()=>me?.blessedUntil?Math.max(0,me.blessedUntil-clock.now()):0
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
@@ -70,7 +74,7 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active()&&me.barSeat==null&&me.boardSeat==null,car=me.vehicle,armed=move&&!handsBusy(me.mission)&&!me.smoke&&!safeZone(p)
+  const move=active()&&me.barSeat==null&&me.boardSeat==null,car=me.vehicle,armed=move&&!handsBusy(me.mission)&&!me.smoke&&!safeZone(p)&&!remaining()
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -92,6 +96,7 @@ export async function game(socket,duel,accountId){
  function toggleCar(){
   if(!active()||me.crossing||handsBusy(me.mission))return
   if(me.vehicle)return dispatch({type:'exit'})
+  if(remaining())return message(blessingMessage(remaining()))
   const c=nearCar(fleet.cars,p)
   if(c)dispatch({type:'enter',id:c.id})
   else if(fleet.cars.some(q=>q.mini&&q.owner!=null&&q.owner!==p.id&&!q.destroyed&&distance(p,q)<3.7))
@@ -192,6 +197,7 @@ export async function game(socket,duel,accountId){
  }
  function shoot(gamepad=false){
   if(!active()||me.crossing||me.vehicle||me.smoke||handsBusy(me.mission)||safeZone(p))return
+  if(remaining())return message(blessingMessage(remaining()))
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
   if(gamepad)padTrigger=true
@@ -586,6 +592,7 @@ export async function game(socket,duel,accountId){
   p.weaponSkin=me.weaponSkin
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
+   blessing.paint(0,false)
    stopCarAudio()
    clear();showKiller(by('who'),me)
    by('fallen').classList.toggle('wreck',!!me.wreck)
@@ -872,8 +879,10 @@ export async function game(socket,duel,accountId){
   const talking=me.storeBusy||store.speaking
   updateSuperM(dt,p,players,!!duel,talking)
   updateEstanco(dt,p,players,!!duel,talking)
-  const carrying=handsBusy(me.mission)
-  if(safe||p.smoke||carrying){trigger=padTrigger=ads=false;aim=0;p.melee=null}
+  const carrying=handsBusy(me.mission),left=remaining()
+  p.blessedUntil=left?me.blessedUntil:0
+  blessing.paint(left,active())
+  if(safe||p.smoke||carrying||left){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy,me.fiestaBusy)
@@ -881,14 +890,14 @@ export async function game(socket,duel,accountId){
   dining?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot&&me.mission.phase!=='carryPan',job?.loadingId)
-  dash.paint(driving,active()&&!carrying&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
+  dash.paint(driving,active()&&!left&&!carrying&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
   const upgraded=me.storeUpgrades?.includes(me.weapon+'-scope')
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
   by('warn').hidden=inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
-  const hidden=carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving
+  const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(shot)core.render(dt,0,0,0,0,0,0,0,true,shot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))

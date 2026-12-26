@@ -61,7 +61,7 @@ export function onlineCars(duel=false){
     c.stopZ=q?.stopZ
    }
    // Las repeticiones pueden volver a antes de la primera subida.
-   if(c.mini||c.mower||c.pickup)c.radioStartedAt=(q||stops[i]).radioStartedAt
+   if(missionVehicle(c))c.radioStartedAt=(q||stops[i]).radioStartedAt
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]

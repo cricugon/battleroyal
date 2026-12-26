@@ -32,7 +32,7 @@ Fuentes en [las frases del campo](../../missionView.js), [el barrido](../../mowi
 
 ## El cura
 
-Muy alto, corpulento y relativamente joven. Pelo corto y oscuro, con una pequeña calva en la coronilla, camisa negra y alzacuellos. En [Harina de otro costal](harina.md) llama «hijo» al jugador y le deja un Cupra negro capaz de alcanzar los 200 km/h. Le preocupa mucho más la procedencia de la harina que prestar el coche. Habla con familiaridad y enseña cómo hace las obleas, paso a paso. La gracia está en contrastar su tranquilidad con las dudas de quien conduce.
+Muy alto, corpulento y relativamente joven. Pelo corto y oscuro, con una pequeña calva en la coronilla, camisa negra y alzacuellos. En [Harina de otro costal](harina.md) llama «hijo» al jugador y le deja un Cupra negro capaz de alcanzar los 200 km/h. Le preocupa mucho más la procedencia de la harina que prestar el coche. Habla con familiaridad y enseña cómo hace las obleas, paso a paso. La gracia está en contrastar su tranquilidad con las dudas de quien conduce. Su [bendición](harina.md#la-bendición) deja al jugador diez minutos sin atacar ni conducir, justo después de haberle prestado el coche más rápido del pueblo.
 
 ## Pilar y Rosario
 

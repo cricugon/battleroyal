@@ -4,6 +4,7 @@ import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
 import {createCorderoView} from './corderoView.js'
 import {createHarinaView} from './harinaView.js'
+import {blessingTitle,needsVehicle} from './shared/blessing.js'
 import {aside as flourAside,TITLE as flourTitle} from './shared/harina.js'
 import {missionAnswers} from './missionAnswers.js'
 import {createFiestaView} from './fiestaView.js'
@@ -62,6 +63,7 @@ const layout=`
   <div class="jobReward" role="status" hidden>
    <small>La primera siega</small>
    <h2>Misión superada</h2><strong></strong><p></p><span></span>
+   <div class="jobBlessing" hidden>${blessingTitle}<div></div></div>
   </div>
  </section>`
 
@@ -177,6 +179,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   finishedKind=result.kind||'mowing'
   write(find('.jobReward small'),result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
+  const warning=find('.jobBlessing')
+  warning.hidden=result.kind!=='harina'||failed
+  if(!warning.hidden)write(warning.lastElementChild,'10 minutos sin atacar ni conducir.'+(individual?'':' Si te matan, se te pasa.'))
   banner.classList.toggle('failed',failed)
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
   if(result.failed&&result.kind==='cordero'){
@@ -276,7 +281,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!fetching&&!flour)prepareMissionRadio(music||cooking?'pickup':transport?'mini':'mower')
+   if(!home&&!fetching)prepareMissionRadio(flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until
@@ -416,6 +421,10 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    fieldView.paint(m?.cut,near,kind,now)
   }
   if(!line)return
+  if(!m&&p.blessedUntil&&needsVehicle(action)){
+   action=null
+   line=blessingTitle+' Vuelve cuando puedas conducir.'
+  }
   card.hidden=!banner.hidden&&!m
   if(card.hidden&&action&&finishedKind===(trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
   write(heading,flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables))

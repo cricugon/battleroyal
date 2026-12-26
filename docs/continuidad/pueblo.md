@@ -57,7 +57,7 @@ El orden de la tabla es temático. Los chistes de [la pickup](../../fiestaChat.j
 
 ## Qué se oye al pasar
 
-Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. La primera subida arranca la pista. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
+Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. El [Cupra del cura](harina.md) alterna *Demasiadas Mujeres* de C. Tangana y *Ave María* de David Bisbal. La primera subida arranca la música. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
 
 La charanga interpreta *La Amapola en Robledo* en [el Bar Nuevo por San Antonio](san-antonio.md#la-sartén-y-la-charanga). La toma de *Un ramito de violetas* pertenece al [escenario del ferial](../../fiestaAudio.js). La llamada de Javier tiene tonos de móvil y los tiros suenan. Las voces del guion se leen en pantalla.
 

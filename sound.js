@@ -1,7 +1,7 @@
 import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
-import {createCarAudio,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
+import {createCarAudio,cupraPlaylist,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
 import {createFiestaAudio} from './fiestaAudio.js'
 import {partySeconds} from './shared/corderoStory.js'
 import {createBarAudio} from './barAudio.js'
@@ -18,7 +18,8 @@ const stations={
  // La grabación de Baila Conmigo suena 2,4 LU más alta que Rise Up.
  mower:{url:mowerUrl,title:'Baila Conmigo · Dayvi, Víctor Cárdenas y Kelly Ruiz',loopStart:.1,duration:189.65,gain:.76},
  // Como Antes está 8 LU por debajo de la emisora de los turismos.
- pickup:{url:pickupUrl,title:'Como Antes · Nani Cortés',loopStart:.3,duration:245.6,gain:2.5}
+ pickup:{url:pickupUrl,title:'Como Antes · Nani Cortés',loopStart:.3,duration:245.6,gain:2.5},
+ cupra:cupraPlaylist(SOUND_TRACKS)
 }
 let ctx,buses,tones,vehicles,nextBird=0
 let weather,wetPavement=0,birds=1
@@ -42,7 +43,7 @@ export function updateWeatherAudio(w,player){
  const inside=!paused&&!charangaPlaying&&insideBar(player)
  if(inside&&!inBar){
   stopCarAudio()
-  barAudio??=createBarAudio(ctx,buses,BAR_TRACKS,()=>stationTime())
+  barAudio??=createBarAudio(ctx,buses,SOUND_TRACKS,()=>stationTime())
  }
  if(inside||inBar)barAudio(inside,isMuted)
  inBar=inside
@@ -79,7 +80,10 @@ export function audio(now=Date.now){
  ctx.resume()
 }
 export function radioMuted(){return isMuted('radio')}
-export function radioTitle(car){return trackTitle(missionStation(car,stations))}
+export function radioTitle(car){
+ const age=car?.radioStartedAt==null||!stationTime?0:Math.max(0,stationTime()-car.radioStartedAt)
+ return trackTitle(missionStation(car,stations),age)
+}
 export function prepareMissionRadio(vehicle){
  if(ctx&&!radioMuted())tuneRadio(ctx,stations[vehicle])
 }
@@ -101,7 +105,7 @@ export function charangaMusic(age,preload=false){
  charangaPlaying=age!=null
  if(!ctx||radioMuted()||age==null&&!preload)return charangaAudio?.()
  // La grabación de la charanga mide −6,4 LUFS, unos 16 dB por encima del ferial.
- charangaAudio??=createFiestaAudio(ctx,buses,BAR_TRACKS.charanga,{at:0,end:partySeconds,gain:.32})
+ charangaAudio??=createFiestaAudio(ctx,buses,SOUND_TRACKS.charanga,{at:0,end:partySeconds,gain:.32})
  charangaAudio(age,preload)
 }
 export function sheepdogBark(distance){

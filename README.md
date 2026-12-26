@@ -328,7 +328,11 @@ Entra en la **iglesia de la Purísima** desde Correos y acércate al altar. El c
 
 Sigue el recorrido del radar por la **N-322**. Pasarás por El Horcajo y verás el castillo de Alcaraz en la ladera. Deja el pueblo a tu izquierda, reduce la velocidad y gira a la derecha hacia **Povedilla**. Al recoger la harina se guarda un punto de control. En el viaje de vuelta tendrás que dar explicaciones a la Guardia Civil. Elige una de las tres respuestas y lleva el coche al atrio de Robledo.
 
+Al subir al Cupra por primera vez suena **Demasiadas Mujeres** de C. Tangana y después **Ave María** de David Bisbal. Las dos se repiten en ese orden. Si te bajas, la música sigue sonando en el coche y los jugadores que pasen cerca pueden oírla.
+
 La carretera hacia Alcaraz se abre únicamente para quien está haciendo este encargo. Puedes repetirlo en Individual y Todos contra todos. En la sala pública solo se presta un Cupra a la vez.
+
+Al terminar quedas **bendecido durante 10 minutos**. El contador aparece en el lugar del arma. Puedes moverte, comprar y hacer encargos a pie. Para atacar, conducir o empezar otra misión con vehículo tienes que esperar a que acabe la bendición. En Todos contra todos, si alguien te mata, la pierdes y puedes volver a conducir al reaparecer.
 
 ### Historial de misiones
 

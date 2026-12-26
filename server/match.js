@@ -27,6 +27,7 @@ import {Echato,echatoRange,visible} from './echato.js'
 import {storePoint} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
 import {safeZone,shopAt} from '../shared/shops.js'
+import {BLESSING_MS,blessingMessage} from '../shared/blessing.js'
 import {insideBar,barPoint} from '../shared/barNuevo.js'
 import {SMOKE_MS} from '../shared/smoking.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
@@ -83,6 +84,9 @@ export class Match{
   this.fiesta=new VehicleMission(this,fiesta)
   this.cordero=new VehicleMission(this,cordero)
   this.harina=new VehicleMission(this,harina)
+  // La fecha pertenece a la cuenta en esta sala. Salir y volver a entrar
+  // no reinicia ni cancela el plazo, aunque se cree un avatar nuevo.
+  this.blessings=new Map()
   this.housing=new HousingMission(this)
   this.wine=new WineMission(this)
   this.barTable=new BarTable(this)
@@ -357,8 +361,20 @@ export class Match{
   p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
   if(p.barSeat!=null||p.boardSeat!=null)return
   p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
-  if(safeZone(p)||p.smoke||this.carrying(p))p.input.aim=p.input.firing=false
+  if(safeZone(p)||p.smoke||this.carrying(p)||this.blessed(p))p.input.aim=p.input.firing=false
   p.lastInput=this.now
+ }
+ bless(p){
+  this.blessings.set(p.id,this.now+BLESSING_MS)
+  p.input.aim=p.input.firing=false
+  p.reloadAt=0
+  p.recoil=null
+ }
+ blessed(p){
+  return this.blessings.get(p.id)>this.now
+ }
+ warnBlessed(p){
+  this.notice(p,blessingMessage(this.blessings.get(p.id)-this.now))
  }
  notice(p,text){this.tell(p.id,'notice',text)}
  carState(car){
@@ -404,6 +420,7 @@ export class Match{
   Object.assign(p,{x:c.x,y:c.y,z:c.z,yaw:c.yaw-Math.PI,pitch:0,vx:0,vz:0,vy:0,jump:0,tunnel:false})
  }
  enter(p,id){
+  if(this.blessed(p))return this.warnBlessed(p)
   const c=nearCar(this.cars,p)
   if(!c||c.id!==id){
    const mini=this.cars.find(car=>car.mini&&car.id===id)
@@ -411,10 +428,10 @@ export class Match{
     return this.notice(p,'Mini reservada hasta que suba el participante')
    return this.notice(p,mini?'Acércate a la mini cuando esté libre':'Acércate a un coche libre')
   }
-  if((c.mini||c.mower||c.pickup)&&c.radioStartedAt==null){
+  if(missionVehicle(c)&&c.radioStartedAt==null){
    if(c.owner!=null&&c.owner!==p.id)return
    c.radioStartedAt=this.now
-   // El cortacésped y la pickup del cordero siguen reservados durante el encargo.
+   // El Cupra, el cortacésped y la pickup del cordero siguen reservados.
    if(c.mini||c.pickup&&!c.cordero)c.owner=null
    this.emit('parked',this.carState(c))
   }
@@ -522,6 +539,7 @@ export class Match{
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
   if(p.smoke&&v.type!=='missionCancel')return
+  if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
   if(safeZone(p)&&['enter','fire','pickup','drop'].includes(v.type))return
   if(p.cinematic){
    if(v.type==='wineAnswer')return this.wine.answer(p,v.quiz,v.index)
@@ -660,6 +678,7 @@ export class Match{
  }
  eliminate(p,attacker,gun,life,fallHit){
   if(p.dead||p.cinematic||safeZone(p)||p.immunityUntil>this.now)return false
+  if(attacker&&attacker!==p)this.blessings.delete(p.id)
   p.smoke=null
   p.hp=0
   if(p.vehicle)this.park(p,true)
@@ -688,7 +707,7 @@ export class Match{
   return true
  }
  melee(p){
-  if(p.dead||p.cinematic||p.smoke||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||safeZone(p))return
+  if(p.dead||p.cinematic||p.smoke||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||safeZone(p)||this.blessed(p))return
   const id=p.holstered||!weapon(p)?'fists':'knife'
   const spec=ITEMS[id]
   if(!(p.immunityUntil>this.now))p.shieldUntil=0
@@ -716,7 +735,7 @@ export class Match{
    ...(p.posture&&{posture:p.posture}),...(hit&&{zone:'torso'})})
  }
  fire(p,held=false){
-  if(p.cinematic||p.smoke||safeZone(p)||this.carrying(p))return
+  if(p.cinematic||p.smoke||safeZone(p)||this.carrying(p)||this.blessed(p))return
   const w=p.weapons[p.slot]
   if(!p.bot&&(!w||p.holstered||w.id==='knife'))return this.melee(p)
   if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
@@ -782,6 +801,7 @@ export class Match{
  }
  step(dt,now){
   this.now=now
+  if(this.blessings.size)for(const [id,end] of this.blessings)if(end<=now)this.blessings.delete(id)
   if(this.carUpdateDue(now)){
    restoreCars(this.cars,this.occupants(),dt,c=>this.emit('parked',this.carState(c)),now)
   }
@@ -867,7 +887,7 @@ export class Match{
  }
  publicState(p,includeAvatar=false,showTable=true){
   const pose=vaultPose(p)
-  const gun=p.holstered||p.vehicle||p.cinematic||p.smoke||safeZone(p)||this.carrying(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
+  const gun=p.holstered||p.vehicle||p.cinematic||p.smoke||safeZone(p)||this.carrying(p)||this.blessed(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
@@ -919,6 +939,7 @@ export class Match{
    ...(hiddenNames&&{hiddenNames}),
    ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),
    ...(p.immunityUntil>this.now&&{immunity:true}),
+   ...(this.blessed(p)&&{blessedUntil:this.blessings.get(p.id)}),
    ...(this.counter?.busy(p)&&{storeBusy:true}),
    ...(this.mowing.owner===p?{mission:mowingState(this.mowing.run)}:this.mowing.owner&&{missionBusy:true}),
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
