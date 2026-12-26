@@ -1,0 +1,182 @@
+import {tools,crops,ready,needed,dayAt,waterUntil,advanceFarm} from './shared/farming.js'
+import {aimedCell,gestureMs} from './shared/vegaAim.js'
+
+const icons={hoe:'⛏️',shovel:'🪏',sickle:'🌾',can:'💧',beans:'🫘',lettuce:'🥬',cucumber:'🥒',potato:'🥔',zucchini:'🌿',tomato:'🍅',melon:'🍈',watermelon:'🍉'}
+
+const pad=n=>String(n).padStart(2,'0')
+const time=ms=>{
+ const seconds=Math.ceil(ms/1000)
+ return pad(Math.floor(seconds/60))+':'+pad(seconds%60)
+}
+export function manual(){
+ return `<article class="vgManual" tabindex="0">
+ <h3>De la plaza al río</h3>
+ <p>En el Ayuntamiento entra al despacho de la derecha y usa el tablón del fondo. Elige una parcela libre en el plano y confirma el precio. Solo tú podrás cruzar su puerta. La compra es permanente y las choperas quedan fuera de la venta.</p>
+ <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas. Baja del coche y pulsa <b>Ir a la Vega</b>. Desde la entrada puedes ir a tu puerta o seguir el camino a pie. El cartel de Robledo permite regresar.</p>
+ <h3>Una casilla cada vez</h3>
+ <p>Al cruzar tu cancela, mira al suelo. El contorno marca la casilla que vas a trabajar. Acércate a cada mata a pie. Elige un útil con <b>1 a 7</b>, la rueda o los botones de pantalla. Usa <b>E</b>, clic o el botón de acción. Cambia de semilla con <b>R</b> o pulsando su nombre. Con mando usa los botones de cambio de arma, recarga para las semillas y el gatillo para trabajar.</p>
+ <p>Pulsa <b>H</b>, el control de guardar el arma o la cruz para guardar los aperos. Para volver a sacarlos usa la interacción dentro de tu huerta. Desde la pausa puedes consultar este manual en <b>Huertas</b>.</p>
+ <div class="vgTools">${Object.entries(tools).map(([id,t])=>`<div><b>${icons[id]} ${t.name} · ${t.price}</b><br>${t.info}</div>`).join('')}</div>
+ <p>Labra, elige una semilla y siembra. Riega ese mismo día. Cada medianoche en la España peninsular las matas regadas avanzan un día. Sin agua no avanzan y tras tres días completos seguidos sin riego se pierden. La lluvia del juego no sustituye al riego. Usa la azada para limpiar una mata seca.</p>
+ <p>Apunta a una mata para ver su progreso y si está lista para cosechar. Sigue regándolas si vas a tardar en recogerlas. Usa la hoz casilla a casilla y vende los frutos en cualquiera de las dos tiendas. Conservas tus aperos, semillas y cosechas al morir o desconectarte.</p>
+ <h3>Calendario y precios en monedas</h3>
+ <div class="vgTable"><table><thead><tr><th>Cultivo</th><th>Semilla</th><th>Días</th><th>Cortes</th><th>Rebrote</th><th>Frutos / corte</th><th>Venta / ud.</th><th>Total</th></tr></thead><tbody>
+ ${Object.entries(crops).map(([id,t])=>`<tr><td>${icons[id]} ${t.name}</td><td>${t.price}</td><td>${t.days}</td><td>${t.harvests}</td><td>${t.regrow?t.regrow+' días':'—'}</td><td>${t.yield}</td><td>${t.sell}</td><td>${t.sell*t.yield*t.harvests}</td></tr>`).join('')}</tbody></table></div>
+ <p>El total es la venta de todas las cosechas de una semilla. Cada rebrote necesita los días de riego indicados.</p>
+ <h3>Cómo hacer una reguera</h3>
+ <p>Con la pala cava una línea desde la primera columna junto al río. Puede doblar en ángulo recto. Deja espacio entre canales, sin bifurcaciones ni circuitos cerrados. No puedes plantar en el cauce. Con <b>Tapar</b> recuperas cada casilla.</p>
+ <p>Selecciona la <b>compuerta</b> y usa la boca que toca el río para abrirla o cerrarla. Cada 30 segundos avanza una casilla y riega las matas pegadas a sus lados, sin diagonales. Una reguera de 30 casillas tarda 15 minutos. El agua avanza aunque te vayas y se cierra al final. Puedes cerrarla antes a mano, se conserva lo ya regado.</p>
+ <p>Solo puedes abrir una reguera a la vez entre todas tus huertas. Hay tres turnos compartidos. Si están ocupados puedes regar a mano. Individual y Todos contra todos comparten tus tierras, saldo e inventario con tu cuenta conectada.</p>
+ </article>`
+}
+
+function describe(cell,today){
+ if(!cell)return 'Tierra sin labrar'
+ if(cell.type==='soil')return 'Lista para sembrar'
+ if(cell.type==='ditch')return 'Reguera'
+ if(cell.type==='dry')return 'Mata seca · Usa la azada'
+ const spec=crops[cell.crop]
+ return spec.name+' · '+(ready(cell)?'Lista para cosechar':cell.growth+'/'+needed(cell)+' días')+
+  (spec.harvests>1?' · Corte '+(cell.harvests+1)+'/'+spec.harvests:'')+
+  (cell.watered===today?' · Regada hoy':' · Necesita agua')
+}
+
+// El jugador sigue en movimiento. Solo los útiles y la lectura de la
+// casilla ocupan el HUD. La malla, los cultivos y las manos están en la escena.
+const actions={
+ till:['Labrar','M4 20 17 4M11 4Q17 5 21 10L18 14 12 9','hoe'],
+ sow:['Sembrar','M12 21V10C12 6 8 4 3 4Q3 12 12 12M12 15Q12 7 21 7 21 15 12 15M5 21H19'],
+ water:['Regar','M7 10H19V20H7ZM7 13 2 7 3 6 7 9M9 10V7a4 4 0 0 1 8 0v3M19 11q6 3 0 6','can'],
+ harvest:['Cosechar','M4 21 12 13M10 15C21 19 25 4 13 2Q20 9 10 12ZM9 13 12 16','sickle'],
+ dig:['Cavar','M18 7 21 4 18 1 15 4 16 6ZM17 6 9 14M3 16 8 11 13 16 8 21 3 21Z','shovel'],
+ fill:['Tapar','M2 19H22L15 12 11 14 8 11ZM12 3V10M9 7 12 10 15 7','shovel'],
+ open:['Compuerta','M4 2V13M20 2V13M4 5H20V11H4ZM2 17Q5 14 9 17T16 17T22 17M2 21Q5 18 9 21T16 21T22 21']
+}
+const tasks=Object.keys(actions),seeds=Object.keys(crops)
+const setText=(el,str)=>{if(el.textContent!==str)el.textContent=str}
+export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop,label}){
+ let {farm,inventory,active}=data
+ let action='till',crop=seeds.find(key=>inventory.seeds[key])||seeds[0]
+ let index=null,busy=false,gesture,noticeUntil=0,nextTick=0
+ const root=document.createElement('div')
+ root.id='vgWork'
+ root.innerHTML=`<div class="vgSpot"><div></div><small></small></div>
+ <div class="vgBelt">
+ <div class="vgSeed"><button data-seed>Semillas</button><span></span></div>
+ <div class="vgSlots">${tasks.map((key,i)=>`<button data-task="${key}" aria-label="${actions[key][0]}" title="${actions[key][0]}">
+ <svg viewBox="0 0 24 24"><path d="${actions[key][1]}"/></svg><i>${i+1}</i></button>`).join('')}
+ <button data-stow aria-label="Guardar aperos" title="Guardar aperos">✕<i>H</i></button></div>
+ <button data-use></button></div><div class="vgDot"></div>`
+ document.getElementById('hud').append(root)
+ document.body.classList.add('vgWorking')
+ const el=s=>root.querySelector(s),info=el('.vgSpot div'),hint=el('.vgSpot small')
+ const use=el('[data-use]'),seed=el('[data-seed]'),flow=el('.vgSeed span')
+ const buttons=Array.from(root.querySelectorAll('[data-task]'))
+ function notice(text,err=false){
+  noticeUntil=performance.now()+(err?3000:1450)
+  hint.classList.toggle('vgProblem',err)
+  setText(hint,text)
+ }
+ function pick(key){
+  action=key
+  for(const b of buttons){
+   const task=b.dataset.task,tool=actions[task][2]
+   b.setAttribute('aria-pressed',String(task===key))
+   b.classList.toggle('vgMissing',!!tool&&!inventory.tools[tool])
+  }
+  seed.hidden=action!=='sow'
+  noticeUntil=0
+ }
+ const next=(items,key,step)=>items[(items.indexOf(key)+items.length+step)%items.length]
+ function changeSeed(){
+  if(action==='sow')crop=next(seeds,crop,1)
+  pick('sow')
+ }
+ function cycle(step){pick(next(tasks,action,step))}
+ for(const b of buttons)b.onclick=()=>pick(b.dataset.task)
+ seed.onclick=changeSeed
+ el('[data-stow]').onclick=stop
+ const jobAt=i=>action==='open'&&farm.water?.path[0]===i?'close':action
+ async function work(){
+  if(busy||gesture)return
+  const i=aimedCell(p,plot)
+  if(i==null)return notice('Acércate y mira hacia el suelo.',true)
+  const job=jobAt(i),tool=actions[action][2],before=farm.cells[i]
+  if(tool&&!inventory.tools[tool])return notice('Compra '+tools[tool].name.toLowerCase()+' en las tiendas por '+tools[tool].price+' monedas.',true)
+  if(job==='sow'&&!inventory.seeds[crop])return notice('Sin semillas de '+crops[crop].name.toLowerCase()+'. Elige otra o compra en el pueblo.',true)
+  const move={job,i,start:performance.now(),duration:gestureMs(job)}
+  busy=true
+  gesture=move
+  try{
+   const r=await request({type:'field',plot:plot.id,action:job,index:i,crop,rev:farm.rev})
+   if(!root.isConnected)return
+   if(!r.error){
+    const delay=move.start+move.duration*.55-performance.now()
+    if(delay>0)await new Promise(resolve=>setTimeout(resolve,delay))
+    if(!root.isConnected)return
+    zone.impact(plot,i,job)
+   }else gesture=null
+   if(r.farm)farm=r.farm
+   else if(r.rev!=null){
+    if(r.cell)farm.cells[i]=r.cell
+    else delete farm.cells[i]
+    farm.rev=r.rev
+   }
+   if(r.inventory){
+    inventory=r.inventory;active=r.active
+    changed(farm);nextTick=0
+   }
+   if(r.error)return notice(r.error,true)
+   notice(job==='harvest'?'Has recogido '+crops[before.crop].name.toLowerCase()+' × '+crops[before.crop].yield:
+    ({open:'Agua en marcha · 30 s por casilla',close:'Reguera cerrada',till:'Tierra labrada',sow:'Semilla plantada · Riega hoy',water:'Regada por hoy',dig:'Reguera excavada',fill:'Cauce tapado'})[job])
+  }catch{notice('No se pudo confirmar. Guarda los aperos y revisa la huerta.',true)}
+  finally{busy=false}
+ }
+ use.onclick=work
+ pick(action)
+ function update(enabled){
+  const t=now(),frame=performance.now()
+  if(t>=nextTick){
+   nextTick=t+1000
+   if((farm.water||dayAt(t)!==farm.day)&&advanceFarm(plot,farm,t))changed(farm)
+   setText(flow,farm.water?'Riego '+farm.water.cursor+'/'+farm.water.path.length+' · '+time(Math.max(0,waterUntil(farm)-t)):
+    active?.until>t?'Riego en '+active.plot+' · '+time(active.until-t):'')
+  }
+  let phase=gesture?(frame-gesture.start)/gesture.duration:0
+  if(phase>=1){gesture=null;phase=0}
+  root.hidden=!enabled
+  index=enabled?(gesture?.i??aimedCell(p,plot)):null
+  if(index==null)zone.aim(null)
+  else zone.aim(plot,index)
+  const job=jobAt(index),tool=actions[action][2]
+  hands(enabled?(gesture?.job??(tool&&!inventory.tools[tool]?'inspect':job)):null,phase,frame/1000,plot,index)
+  if(!enabled)return
+  const key=label('pickup')||(touch?'':'E'),reload=label('reload')||(touch?'':'R')
+  setText(seed,(reload?reload+' · ':'')+crops[crop].name+' × '+(inventory.seeds[crop]||0)+'  ›')
+  setText(info,plot.id+'  ·  '+(index==null?'Mira el suelo de cerca':describe(farm.cells[index],farm.day)))
+  if(frame>=noticeUntil){
+   hint.classList.remove('vgProblem')
+   setText(hint,tool&&!inventory.tools[tool]?'Falta '+tools[tool].name.toLowerCase()+' · '+tools[tool].price+' monedas':
+    action==='open'?'Usa la boca de la reguera junto al río':index==null?'Apunta a una casilla de tu huerta':
+    'Fila '+(1+Math.floor(index/plot.cols))+' · Columna '+(1+index%plot.cols)+(index%plot.cols===0?' · Río':''))
+  }
+  setText(use,(key?key+' · ':'')+(job==='open'?'Abrir reguera':job==='close'?'Cerrar reguera':actions[job][0]))
+  use.disabled=index==null||busy||!!gesture
+  root.classList.toggle('vgTarget',index!=null)
+ }
+ function control(k){
+  if(/^Digit[1-7]$/.test(k))pick(tasks[Number(k.at(-1))-1])
+  else if(k==='KeyR'||k==='reload')changeSeed()
+  else if(k==='KeyH'||k==='holster')stop()
+  else if(k==='prev'||k==='next')cycle(k==='next'?1:-1)
+  else if(k==='fire'||k==='KeyE'||k==='pickup'||k==='car')work()
+  else return false
+  return true
+ }
+ return {update,control,dispose(){
+  root.remove()
+  document.body.classList.remove('vgWorking')
+  zone.aim(null)
+  hands(null,0,0)
+ }}
+}

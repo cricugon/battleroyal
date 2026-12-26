@@ -1,4 +1,5 @@
 import {randomInt} from 'node:crypto'
+import {gestureMs} from '../shared/vegaAim.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
@@ -892,6 +893,7 @@ export class Match{
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
+   ...(p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
    ...(missionVehicle(p.vehicle)&&{fill:p.vehicle.fill}),
@@ -937,6 +939,7 @@ export class Match{
   const board=this.board.snapshot(p)
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
+   ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
    ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),
    ...(p.immunityUntil>this.now&&{immunity:true}),
    ...(this.blessed(p)&&{blessedUntil:this.blessings.get(p.id)}),

@@ -1,0 +1,104 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {MongoClient,ObjectId} from 'mongodb'
+import {setupStore} from '../server/store.js'
+import {setupFarms} from '../server/farms.js'
+import {plots} from '../shared/vega.js'
+import {crops,tools} from '../shared/farming.js'
+import {farmOffers,farmStock,farmTradeError} from '../shared/farmStock.js'
+
+const uri=process.env.MONGO_TEST_URI
+const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
+const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
+const order=(id,version,count=1,sell=false)=>({id,version,count,sell})
+async function fixture(t){
+ const client=new MongoClient(uri)
+ const db=client.db('vega_store_'+randomUUID().replaceAll('-',''))
+ t.after(async()=>{
+  try{await db.dropDatabase()}finally{await client.close()}
+ })
+ const users=db.collection('users'),_id=new ObjectId(),id=_id.toHexString()
+ await users.insertOne({_id,coins:500,name:'Vega'})
+ return {db,users,_id,id,p:{id,bag:{light:65}},...setupStore(db)}
+}
+
+test('Huerta · las dos tiendas venden los mismos aperos y semillas, y solo compran frutos',()=>{
+ assert.equal(new Set(farmOffers.map(o=>o.id)).size,Object.keys(tools).length+2*Object.keys(crops).length)
+ for(const o of farmOffers){
+  if(o.group==='tools'){
+   assert.equal(o.price,tools[o.item].price)
+   assert.ok(farmTradeError({tools:{[o.item]:true}},500,o,1))
+  }else if(o.sell){
+   assert.equal(o.price,crops[o.item].sell)
+   assert.ok(farmTradeError(null,500,o,1))
+   assert.equal(farmTradeError({produce:{[o.item]:5}},0,o,5),null)
+  }else{
+   assert.equal(o.price,crops[o.item].price)
+   assert.ok(farmTradeError({},o.price*5-1,o,5))
+  }
+ }
+ assert.deepEqual(farmStock(),{tools:{},seeds:{},produce:{}})
+ const original={seeds:{beans:6}},copy=farmStock(original)
+ copy.seeds.beans--
+ assert.equal(original.seeds.beans,6)
+})
+
+test('Huerta · de comprar en Individual a vender la cosecha en Todos contra todos, sin tocar la mochila',integration,async t=>{
+ const {db,id,p,trade,read,users,_id}=await fixture(t)
+ let now=Date.UTC(2026,6,9,13)
+ const farms=await setupFarms(db,()=>now),plot=plots[0].id
+ const bought=await farms.buy(id,{plot,price:plots[0].price})
+ assert.deepEqual(bought.owned,[plot])
+ let version=0
+ for(const item of ['tool-hoe','tool-can','tool-sickle','seed-beans']){
+  const result=await trade(id,order(item,version++),null,randomUUID(),'estanco')
+  assert.ok(!result.error,result.error)
+  assert.equal(result.farmVersion,version+1)
+ }
+ const start=await read(id)
+ assert.equal(start.farmStock.seeds.beans,1)
+ assert.ok((await trade(id,order('tool-hoe',version),p)).error)
+ let rev=0
+ for(const action of ['till','sow','water','water','water','harvest']){
+  const result=await farms.field(id,{plot,index:12,action,crop:'beans',rev:rev++})
+  assert.ok(!result.error,result.error)
+  if(action==='water')now+=86400000
+ }
+ const ready=await read(id)
+ assert.equal(ready.farmStock.seeds.beans,0)
+ assert.equal(ready.farmStock.produce.beans,5)
+ const sale=await trade(id,order('produce-beans',version,5,true),p)
+ assert.equal(sale.coins,start.coins+crops.beans.sell*5)
+ assert.equal(sale.farmStock.produce.beans,0)
+ assert.equal(sale.farmVersion,ready.farmVersion+1)
+ assert.ok((await trade(id,order('produce-beans',sale.storeVersion,1,true),null)).error)
+ assert.equal((await users.findOne({_id})).coins,sale.coins)
+ assert.deepEqual(p.bag,{light:65})
+})
+
+test('Huerta · versiones, cantidades, permisos y recibos excluyen pedidos manipulados y dobles pagos',integration,async t=>{
+ const {db,id,p,_id,users,trade,read}=await fixture(t)
+ const seed=order('seed-melon',0,10),token=randomUUID(),other=setupStore(db)
+ for(const invalid of [{...seed,quote:1},{...seed,count:12},{...seed,count:0},{...seed,count:-1},
+  {...seed,count:'5'},{...seed,sell:true},order('tool-hoe',0,5),order('tool-hoe',0,1,true),
+  order('produce-melon',0),order('seed-constructor',0),order('seed-melon',1)]){
+  assert.ok((await trade(id,invalid,p)).error)
+ }
+ assert.ok((await trade(id,seed,{...p,team:'red'})).error)
+ assert.ok((await trade(id,seed,p,randomUUID(),'bar')).error)
+ const first=await trade(id,seed,p,token)
+ assert.equal(first.coins,500-crops.melon.price*10)
+ assert.equal(first.farmStock.seeds.melon,10)
+ assert.ok((await trade(id,{...seed,version:1},p,token)).error)
+ await users.updateOne({_id},{$set:{coins:0,'farmStock.produce.melon':10},$inc:{farmVersion:1}})
+ assert.ok((await trade(id,{...seed,version:1},p)).error)
+ const sale=order('produce-melon',1,5,true)
+ const both=await Promise.all([trade(id,sale,p),other.trade(id,sale,null)])
+ assert.equal(both.filter(o=>!o.error).length,1)
+ const saved=await read(id)
+ assert.equal(saved.coins,5*crops.melon.sell)
+ assert.equal(saved.farmStock.produce.melon,5)
+ assert.equal(saved.storeVersion,2)
+ assert.equal(saved.farmVersion,3)
+})

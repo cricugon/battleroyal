@@ -1,4 +1,5 @@
 import {AIR_RADIUS} from '../shared/streaks.js'
+import {inVega} from '../shared/vega.js'
 const red='#ff304e',orange='#ff892b',cyan='#45ecff',ink='#301723',navy='#052535'
 const violet='#c881ff',plum='#271038'
 
@@ -106,6 +107,7 @@ export function createSignals(canvas,radar,marker,mapScale){
    g.restore()
   })
   radar.each(now,(mark,alpha)=>{
+   if(inVega(mark.x,mark.z)!==!!(view&&inVega(view.x,view.z)))return
    if(!mark.ally&&!mark.echato)staticRevision=-1
    painted=true
    if(!view){

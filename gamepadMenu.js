@@ -103,7 +103,7 @@ function adjust(el,step){
  el.dispatchEvent(new Event('change',{bubbles:true}))
 }
 
-const lists='.smList,.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,#playerProfile,#rows,#destinations,#weaponList'
+const lists='.vgManual,.smList,.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,#playerProfile,#rows,#destinations,#weaponList'
 const column=new WeakMap()
 
 function layout(root,items,el,horizontal){

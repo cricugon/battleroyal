@@ -2,6 +2,7 @@ import {boundsFor} from './shared/perimeter.js'
 import {bonanzaPlaces} from './shared/bonanza.js'
 import {mapViewport} from './mapViewport.js'
 import {drawPlan} from './routeMap.js'
+import {markVega} from './vegaMap.js'
 import {ITEMS} from './shared/catalog.js'
 import {places,dist} from './world.js'
 import {path,dot,pins} from './streetMap.js'
@@ -63,6 +64,7 @@ export function attachHUD(player,cars=[],duel=false){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  parkingIcons(g,cars,marker)
+ if(!duel)markVega(g,marker)
  missionPin(g,marker,player.missionMarker)
  missionPin(g,marker,player.forageMarker)
  missionPin(g,marker,player.housingMarker)

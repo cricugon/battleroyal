@@ -7,6 +7,7 @@ import {kerb} from './shared/mayor.js'
 import {pisoEra} from './shared/calvario.js'
 import {storeY} from './shared/superM.js'
 import {estancoY} from './shared/estanco.js'
+import {hallY} from './shared/townHall.js'
 import {barY} from './shared/barNuevo.js'
 import {churchY} from './shared/church.js'
 import {platform,slab,rampHeight,rampInner,rampOuter,rampEnd,rail} from './shared/fair.js'
@@ -48,7 +49,7 @@ function fairFloor(x,z){
  return mix(slab,y,gap/.68)
 }
 export function walkingY(x,z){
- const shop=storeY(x,z)??estancoY(x,z)??barY(x,z)??churchY(x,z)
+ const shop=storeY(x,z)??estancoY(x,z)??hallY(x,z)??barY(x,z)??churchY(x,z)
  if(shop!==undefined)return shop
  const travesia=barFloor(x,z)
  if(travesia!==undefined)return travesia

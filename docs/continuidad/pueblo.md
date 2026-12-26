@@ -24,6 +24,14 @@ Los números corresponden a los [destinos del mapa](../../world.js). La [guía d
 
 En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que cambia de sitio cuando la recogen o pasa una hora. Nadie se ha atribuido esconderla. El banco, una tapia o un tejado sirven para ambientar una búsqueda sin prometer que el premio esté siempre ahí.
 
+### El Ayuntamiento y la Vega
+
+En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a pie](../../shared/townHall.js) en Individual y Todos contra todos. El interior es zona segura. De frente hay una escalera cortada por un cordón y a la izquierda está cerrada la puerta de Alcaldía. A la derecha, en Secretaría, el mostrador de madera queda a mano izquierda y enfrente se consulta el tablón de las huertas.
+
+**La administrativa municipal** ronda los sesenta, es bajita, rubia, de media melena y lleva gafas y chaqueta granate. Trabaja en el puesto izquierdo mirando desde delante de la barra. Alterna la mirada entre los papeles y las visitas. **El administrativo municipal**, de unos cincuenta, está en el puesto derecho. Más alto y corpulento, de pelo canoso y nariz grande, lleva gafas, va afeitado y viste camisa azul con el nombre de Robledo. Revisa los impresos con calma. [Ambos comparten el despacho](../../townHallInterior.js) y trabajan detrás de la barra. Todavía no tienen nombres propios ni diálogo. Que la puerta de Alcaldía esté cerrada no dice dónde anda Fabio.
+
+**El plano** representa las [parcelas del río El Cubillo](../../shared/vega.js). Se llega por el desvío a la derecha al bajar desde Robledo hacia el cementerio. Se puede mirar el plano y marcharse sin comprar. La propiedad da paso a la huerta, pero no garantiza una cosecha. El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) bromea con las habas al ofrecer género. [Las dos tiendas](comercios.md#el-trato-con-los-hortelanos) venden aperos y semillas y compran los frutos. Sigue abierta la pregunta de quién presume de haber sacado la primera sandía del año.
+
 ### Iglesia de la Purísima
 
 El [atrio de Correos](../../iglesia.js) se reconoce por los árboles grandes y la portada de piedra. Al entrar, el pasillo de alfombra granate queda a la derecha, entre dos hileras de bancos. Conduce al [altar](../../churchAltar.js). A la izquierda queda el coro elevado. Para subir hay que pasar bajo los arcos y tomar la escalera de la torre. Desde la barandilla se ve la nave hasta el altar.

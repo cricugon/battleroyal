@@ -25,6 +25,7 @@ import {naveGround} from './shared/naveCalvario.js'
 import {nearSite,siteBlocked} from './shared/obra.js'
 import {storeDestination,insideStore} from './shared/superM.js'
 import {estancoDestination,insideEstanco} from './shared/estanco.js'
+import {insideHall} from './shared/townHall.js'
 import {insideBar,barPlot,barCorner} from './shared/barNuevo.js'
 import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
 import {southGround,alongPovedilla} from './shared/povedilla.js'
@@ -32,6 +33,7 @@ import {buildings as southBuildings,countryside} from './shared/povedillaScenery
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
 import {lane,laneTrees,nearestLane,roadFurniture,shedFootprints,stationTurn} from './shared/cementerio.js'
+import {inVega} from './shared/vega.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
@@ -71,6 +73,7 @@ function heightmap({x0,z0,n,step,h}){
 }
 const near=heightmap(data.near),far=heightmap(data.far);
 export function terrainY(x,z){
+ if(inVega(x,z))return 0
  if(Math.abs(x+124.885)<29&&Math.abs(z+1031.29)<29){
   const a=x+124.885,b=z+1031.29,edge=Math.max(Math.abs(.847*a+.531*b)-17,Math.abs(.847*b-.531*a)-11)
   return sportsGround(x,z,mix(18.41,near(x,z),clamp(edge/7)))
@@ -232,6 +235,7 @@ export const places=[
  llegadaCuadras,storeDestination,estancoDestination,...bonanzaPlaces
 ];
 export function street(x,z){
+ if(inVega(x,z))return 'La Vega · Río El Cubillo'
  if(alongPovedilla(x,z)){
   if(z>1965&&x< -500)return x< -1540?'Povedilla · Iglesia':'Carretera de Povedilla'
   if(z>385&&z<602)return 'N-322 · El Horcajo'
@@ -249,6 +253,7 @@ export function street(x,z){
  }
  if(insideStore({x,z}))return 'Súper M · Huertas 16'
  if(insideEstanco({x,z}))return estancoDestination[2]
+ if(insideHall({x,z}))return 'Ayuntamiento de Robledo'
  if(insideBar({x,z}))return 'Bar Nuevo'
  if(nearChurch(x,z)&&inside(x,z,churchOutline))return 'Iglesia de la Purísima'
  if(z> -717&&z< -564&&x>17&&x<133){

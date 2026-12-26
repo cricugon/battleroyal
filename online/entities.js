@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {armIK} from './avatarArms.js'
+import {gestureMs} from '../shared/vegaAim.js'
+import {createVegaTool} from '../vegaHands.js'
 import {equipmentVest} from './gear.js'
 import {makeAvatar,makeEchato} from './avatarModel.js'
 import {decodeAvatar} from '../shared/avatar.js'
@@ -372,6 +374,43 @@ function meleePose(a,blade,crawl,tilt,pitch){
   }
  }
 }
+// Un gesto confirmado por el servidor, sin retransmitir la pose de
+// los brazos ni la animación del apero en cada foto de la partida.
+const implementsByTask=new Map()
+function tendField(a,gesture,now){
+ const {action,started}=gesture
+ const phase=Math.max(0,(now-started)/gestureMs(action))
+ if(phase>=1)return false
+ if(!a.tools)a.tools=new Map()
+ if(!a.tools.has(action)){
+  if(!implementsByTask.has(action))implementsByTask.set(action,createVegaTool(action))
+  const tool=implementsByTask.get(action).clone()
+  a.chest.add(tool)
+  a.tools.set(action,tool)
+ }
+ const tool=a.gardenTool=a.tools.get(action)
+ tool.visible=true
+ const down=T.MathUtils.smoothstep(phase,.23,.55)*(1-T.MathUtils.smoothstep(phase,.62,1))
+ const lift=sin(PI*Math.min(1,phase/.51)),cut=action==='harvest'
+ const pour=action==='water',sow=action==='sow',dig=action==='till'||action==='dig'||action==='fill'
+ a.chest.rotateX(.14+.35*down)
+ a.head.rotateX(.29-.16*down)
+ const x=cut?-.31+.46*down:-.19+.055*down
+ if(sow){
+  tool.position.set(.16,-.1,.29)
+  tool.rotation.set(-.24*down,0,0)
+  armIK(a.armL,a.foreL,tool.position,1)
+  armIK(a.armR,a.foreR,reach.set(-.16+.26*lift,-.04-.18*down,.29+.23*down),-1)
+  return true
+ }
+ tool.position.set(x,-.14+.27*lift-.11*down,.31+.11*down)
+ tool.rotation.set(pour?-.62*down:dig?1.52+.58*down-.69*lift:cut?1.38:.44*down,cut?.72-1.42*down:0,0,'YXZ')
+ // El modelo en primera persona mira a -Z y el avatar mira a +Z.
+ if(pour||dig)tool.rotateY(PI)
+ armIK(a.armR,a.foreR,tool.position,-1)
+ if(dig)armIK(a.armL,a.foreL,reach.set(.04,.18,0).applyQuaternion(tool.quaternion).add(tool.position),1)
+ return true
+}
 function aimWeapon(a,t,level,crawl,incline,melee){
  const release=(a.grille||a.correos) ? .78 : .67
  const support=a.vault==null?0:T.MathUtils.smoothstep(a.vault,0,.15)*(1-T.MathUtils.smoothstep(a.vault,release,.95))
@@ -495,6 +534,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
  const seated=t.barSeat!=null||t.boardSeat!=null
+ if(a.gardenTool)a.gardenTool.visible=false
  const melee=!seated&&!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
  const punch=t.boardSeat!=null&&boardPunch(p,t.boardSeat)
@@ -523,9 +563,10 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
  const smoking=!seated&&t.smoke&&poseSmokingAvatar(a,serverTime,distance)
+ const farming=!seated&&!smoking&&a.vault==null&&t.farmGesture&&tendField(a,t.farmGesture,serverTime)
  if(seated)seatedCustomer(a,time,p,dt,punch)
- else if(!smoking)aimWeapon(a,t,level,crawl,incline,melee)
- a.carry.visible=!seated&&!t.smoke&&(t.weapon!=='knife'||a.vault==null)
+ else if(!smoking&&!farming)aimWeapon(a,t,level,crawl,incline,melee)
+ a.carry.visible=!seated&&!t.smoke&&!farming&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)

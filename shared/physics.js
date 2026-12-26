@@ -25,6 +25,7 @@ import {barRails,barPanels,barPosts} from './barWalk.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
 import {inBounds,inSoloBounds} from './perimeter.js'
+import {inVega,canMoveVega} from './vega.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
@@ -45,6 +46,7 @@ import {parapets,counterTop,counterBody,counterPoint,boxPanels} from './garage.j
 import {onLedge,withinLedge} from './ledges.js'
 import {proneLength} from './stance.js'
 import {storePlot,storePassage,storeY} from './superM.js'
+import {hallPlot,hallPassage,hallY} from './townHall.js'
 import {estancoPlot,estancoPassage,estancoY} from './estanco.js'
 import {barPlot,barPassage,barY} from './barNuevo.js'
 import {nearChurch,churchY,churchPassage,churchDeck,churchLevel,churchInteriorPanels} from './church.js'
@@ -53,12 +55,14 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
+  if(inVega(p.x,p.z)||inVega(x,z))return !duel&&canMoveVega(p,x,z,p.vegaOwned)
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
   const bounds=roam?inSoloBounds(x,z,0,p.harinaRoute):inBounds(x,z,PLAYER_RADIUS,duel,p.harinaRoute)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
   const entrance=storePassage(p,x,z,PLAYER_RADIUS)?houses[storePlot]:
    estancoPassage(p,x,z,PLAYER_RADIUS)?houses[estancoPlot]:
    barPassage(p,x,z,PLAYER_RADIUS)?houses[barPlot]:
+   !duel&&hallPassage(p,x,z,PLAYER_RADIUS)?houses[hallPlot]:
    churchPassage(p,x,z,PLAYER_RADIUS)?houses[12]:null
   return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,entrance,feet)
 }
@@ -333,13 +337,14 @@ function buried(x,y,z){
       return y<road(u,v)
     return y<meshHeight(x,z)-.022
   }
-  return y<(storeY(x,z)??estancoY(x,z)??barY(x,z)??churchY(x,z)??ground(x,z))
+  return y<(storeY(x,z)??estancoY(x,z)??hallY(x,z)??barY(x,z)??churchY(x,z)??ground(x,z))
 }
 
 // The supplied direction is a unit vector. Distances use world metres.
 // The barrier around the playable area exists only in online matches.
 export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
+  if(!duel&&inVega(x,z))return dy<0?Math.min(max,Math.max(0,-y/dy)):max
   let last=Infinity
   const stamp=++serial
   for(let t=0;;t+=.48){

@@ -1,5 +1,7 @@
 import {hallFlags} from './flags.js'
 import {hallTextures,tower,frieze} from './ayuntamiento.js'
+import {installTownHall} from './townHallInterior.js'
+import {hallDoorHalf,hallDoorHeight,hallFloor} from './shared/townHall.js'
 export {updateFlags} from './flags.js'
 import {fragua} from './fragua.js'
 import {fraguaAlta} from './fraguaAlta.js'
@@ -61,20 +63,17 @@ function doorway(f,u,y,w,h,wood,trim,grand=false,garage=false,town=false){
  reserve(f,u,w+.46,y,y+h+.27)
  const {box:b,plane:p}=f;
  let stone=town||grand||rand()<.37,sw=town?.119:stone?.139:.038,z=.135
- p(u,y+h/2,.029,w+.076,h+.069,0x231e1a)
+ if(!town)p(u,y+h/2,.029,w+.076,h+.069,0x231e1a)
  for(let sign of [-1,1])b(u+sign*(w/2+sw/2),y+h/2,.068,sw,h,.139,trim,true)
  b(u,y+h+sw/2,.064,w+sw*2,sw,.145,trim,true)
  if(stone)b(u,y+h+sw+.048,.083,w+sw*2.23,.093,.194,trim,true)
- reveal(f,u,y,w,h,z,.09,trim)
+ if(!town)reveal(f,u,y,w,h,z,.09,trim)
  if(town){
- p(u,y+h*.5,.048,w-.08,h-.085,oak)
+ const sill=hallFloor-f.pt(0,0,0)[1]
+ const lintel=hallDoorHeight+sill
+ for(const sign of [-1,1])b(u+sign*(hallDoorHalf+.021),y+h/2,.015,.045,h,.22,oak)
+ b(u,lintel+(y+h-lintel)/2,.016,w,y+h-lintel,.084,oak)
  p(u,y+h-.23,.06,w-.17,.276,0xaab5b9)
- p(u+.22,y+1.123,.059,1.02,2.218,0xb67139)
- p(u+.22,y+1.123,.068,.917,2.057,0x83482b)
- p(u+.22,y+1.123,.071,.887,2.021,0xb66e3c,'wood',2.94)
- for(let j=0;j<4;j++)p(u-.55,y+.295+j*.556,.062,.357,.487,0xa3b4ba)
- b(u-.187,y+1.147,.127,.032,1.973,.049,0x574332)
- for(let side of [-1,1])b(u-.187,y+1.147+side*.946,.092,.032,.03,.069,iron)
  for(let j=0;j<3;j++)b(u,y+h+.035+j*.069,.191,w-.043,.014,.026,tint(trim,.681))
  f.rod(u+.914,y+1.476,.13,u+.914,y+1.476,.165,.035,iron,8)
  }else if(garage){
@@ -334,6 +333,7 @@ const sorteosBolea={
 export function buildings(scene){
  installSuperM(scene)
  installEstanco(scene)
+ installTownHall(scene)
  specialSigns()
  const plaques=streetPlaques()
  for(let [i,h] of houses.entries()){
@@ -424,6 +424,17 @@ export function buildings(scene){
  lod(5)
  if(i===storePlot&&j===2)storeWall(f,L,H,paint,wall)
  else if(i===estancoPlot&&j===0)estancoWall(f,L,H,a-y,b-y,paint,wall)
+ else if(hc&&j===0){
+  // Dejar el hueco de la puerta sin mover los dos ventanales de la plaza.
+  for(const s of [-1,1]){
+   const side=frame(...f.pt(s*(L+hallDoorHalf)*.5,0,0),dx,dz)
+   wallSkin(side,a-y,b-y,H,(L-hallDoorHalf)*.5,paint,wall,true)
+  }
+  const top=hallFloor-y+hallDoorHeight
+  for(const [low,high] of [[-1.2,hallFloor-y],[top,H+.001]])
+   face([f.pt(-hallDoorHalf,low,-.004),f.pt(hallDoorHalf,low,-.004),f.pt(hallDoorHalf,high,-.004),f.pt(-hallDoorHalf,high,-.004)],
+    paint,'plaster',[0,0,.42,0,.42,(high-low)/3.74,0,(high-low)/3.74])
+ }
  else wallSkin(f,a-y,b-y,H,L,paint,wall,part||edges[j]>=0)
  lod(0);if(edges[j]<0)continue;
  if(mayorFront(i,j,f,L,H,a-y,b-y,tile))continue

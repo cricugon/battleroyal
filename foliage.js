@@ -592,12 +592,27 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
     crown(ctr,a+(R()-.5)*.84,top?-.893+(R()-.5)*.43:(R()-.5)*1.39,spread*((top?.96:1.04)+R()*.32),half*(1.16+R()*.19))
   }
 }
-export function grove(scene){
+function groveMaterials(){
   if(!bark)setup()
   if(!sprayMaterial){
     const w=highDetail?2048:1024
     sprayMaterial=new THREE.MeshLambertMaterial({name:'Copas',vertexColors:true,map:mapTexture(w,w/2,crownAtlas),alphaTest:.395})
   }
+}
+// Grupo independiente para parajes cargados al viajar. Comparte las
+// texturas y el viento del pueblo, sin registrar colisiones allí.
+export function ruralGrove(parent,trees,seed){
+  if(!trees.length)return
+  groveMaterials()
+  const wood=batch(),leaf=batch(),R=rng(seed)
+  for(const [x,y,z,r,type,detail] of trees){
+    lesserTree({wood,leaf},x,y,z,r,type,false,detail,R)
+  }
+  wood.finish(parent,bark)
+  leaf.finish(parent,sprayMaterial)
+}
+export function grove(scene){
+  groveMaterials()
   for(const {core,tips,coreMaterial,tipMaterial} of evergreens.values()){
     const group=new THREE.Group()
     core.finish(group,coreMaterial);tips.finish(group,tipMaterial)

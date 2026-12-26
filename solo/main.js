@@ -53,8 +53,11 @@ import {createSoloActivity} from './activity.js'
 import {updateSuperM} from '../superM.js'
 import {safeZone} from '../shared/shops.js'
 import {updateEstanco} from '../estancoInterior.js'
+import {updateTownHall} from '../townHallInterior.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
 import {createStoreView} from '../storeView.js'
+import {createVegaView} from '../vegaView.js'
+import {inVega} from '../shared/vega.js'
 import {canSitBoard} from '../shared/boardTable.js'
 import {createBarDining} from '../barDining.js'
 import {seats,standPoint,canSit,consume} from '../shared/barMenu.js'
@@ -488,6 +491,7 @@ async function game(){
  }
  function overlay(id){
  if(respawn&&id==='mapmenu')return
+ if(id==='mapmenu'&&inVega(p.x,p.z))return vega.showMap()
  if(id==='mapmenu')mapFromPause=mode==='pausemenu'
  running=false;mode=id;clear();tip();document.body.classList.remove('playing')
  if(id!=='store'||p.barSeat==null)quiet()
@@ -579,7 +583,7 @@ async function game(){
  addEventListener('resize',()=>{if(!running)draw(0,true)})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)overlay('pausemenu')})
  document.addEventListener('keydown',e=>{
- if(mode==='store')return
+ if(mode==='store'||by('vegaBook')?.open)return
  let k=e.code;
  if(mode==='pausemenu'&&['Enter','Space'].includes(k)&&e.target.closest?.('#pausemenu button,#pausemenu a'))return
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
@@ -601,6 +605,7 @@ async function game(){
   if(k!=='KeyP'&&!k.startsWith('Arrow'))return
  }
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey){
+  if(running&&vega.control(k))return
   if(k==='KeyX')return stance.press('keyboard')
   if(k==='KeyI')return openWeapons()
   if(mode==='armory'&&k==='KeyH')return selectWeapon(guns.length)
@@ -609,7 +614,7 @@ async function game(){
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
- if(k==='KeyE'&&(job.act()||dining.act()||store.act()))return
+ if(k==='KeyE'&&(vega.act()||job.act()||dining.act()||store.act()))return
  if(k==='KeyC')return toggleCar()
  if(k==='KeyR'&&driving)return dash.recover()
  keys.add(k)
@@ -620,6 +625,7 @@ async function game(){
  })
  document.addEventListener('wheel',e=>{
   if(!running||cinematic(mission)||e.ctrlKey||!e.deltaY)return
+  if(vega.control(e.deltaY>0?'next':'prev'))return
   cycleWeapon(Math.sign(e.deltaY))
  })
  document.addEventListener('keyup',e=>{
@@ -658,10 +664,11 @@ async function game(){
    if(action==='map'&&!respawn)return mode==='mapmenu'?dismiss():overlay('mapmenu')
    if(action==='inventory')return openWeapons()
    if(!running||respawn)return
+   if(vega.control(action))return
    if(action==='weather')return weather()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if((action==='car'||action==='pickup')&&(job.act()||dining.act()||store.act()))return
+   if((action==='car'||action==='pickup')&&(vega.act()||job.act()||dining.act()||store.act()))return
    if(p.barSeat!=null){if(action==='reload')dining.stand();return}
    if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
@@ -693,6 +700,14 @@ async function game(){
    const result=await response.json()
    if(response.ok){p.wallet=result.coins;applyUpgrades(result)}
    return result
+  }
+ })
+ const vega=createVegaView(p,{scene,camera,account:()=>account,label:controls.label,message,place:placeOnFoot,
+  enter:()=>overlay('store'),resume:dismiss,
+  async send(q){
+   const response=await fetch('/api/solo/vega',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...q,userId:account}),signal:AbortSignal.timeout(15000)})
+   return response.json()
   }
  })
  const games=document.createElement('div')
@@ -782,6 +797,11 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
+  if(vega.working){
+   trigger=padTrigger=false
+   if(running&&!held)vega.control('fire')
+   return
+  }
   if(!running||respawn||cinematic(mission)||lamb.handsBusy(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
   if(blessed()){
    trigger=padTrigger=false
@@ -946,16 +966,18 @@ async function game(){
  const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission),false,mission)
  updateSuperM(dt,p,undefined,false,store.speaking)
  updateEstanco(dt,p,undefined,false,store.speaking)
+ updateTownHall(dt,p)
+ vega.paint(running&&!respawn&&!p.vault&&!cinematic(mission),mission)
  const remaining=p.blessedUntil&&Math.max(0,p.blessedUntil-Date.now())
  if(p.blessedUntil&&!remaining)p.blessedUntil=0
  blessing.paint(remaining,running&&!respawn&&!cinematic(mission))
- if(remaining||safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
+ if(remaining||safe||lamb.handsBusy(mission)||vega.working){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
  if(games.hidden===inGames)games.hidden=!inGames
  dining.paint(running&&!respawn&&!cinematic(mission)&&!job.prompted)
  stance.show(respawn?'stand':p.stance)
- const handsBusy=!!remaining||lamb.handsBusy(mission)||!!job.loadingId
+ const handsBusy=!!remaining||lamb.handsBusy(mission)||!!job.loadingId||vega.working
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot&&mission.phase!=='carryPan',job.loadingId)
  dash.paint(driving,running&&!handsBusy&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
  const upgraded=p.storeUpgrades?.includes(weapon.id+'-scope')

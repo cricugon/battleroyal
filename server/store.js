@@ -2,20 +2,22 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
 import {OFFERS,stockError} from '../shared/store.js'
+import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
 import {barMenu} from '../shared/barMenu.js'
 import {boardDrinks,boardSeats} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
 
-const offers=new Map(OFFERS.map(offer=>[offer.id,offer]))
-const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1}
+const offers=new Map([...OFFERS,...farmOffers].map(offer=>[offer.id,offer]))
+const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
 function snapshot(account){
  if(!account)throw new Error('Cuenta de jugador no disponible.')
- const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades}=account
- return {coins,storeVersion,storeUpgrades,...(disabledUpgrades?.length&&{disabledUpgrades})}
+ const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades,farmStock,farmVersion}=account
+ return {coins,storeVersion,storeUpgrades,...(disabledUpgrades?.length&&{disabledUpgrades}),
+  ...(farmStock&&{farmStock,farmVersion})}
 }
 
 // El importe se calcula siempre con el catálogo del servidor. En las
@@ -23,7 +25,9 @@ function snapshot(account){
 function valid(order){
  const offer=offers.get(order?.id)
  if(!offer||typeof order.sell!=='boolean')return false
- const fields=offer.upgrade&&Object.hasOwn(order,'quote')?4:3
+ if(offer.farm&&(offer.sell!==order.sell||!farmSizes.includes(order.count)||
+  offer.group==='tools'&&order.count!==1))return false
+ const fields=offer.farm||offer.upgrade&&Object.hasOwn(order,'quote')?4:3
  return Object.keys(order).length===fields&&Number.isSafeInteger(order.version)&&
   order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
 }
@@ -52,15 +56,15 @@ export function setupStore(db){
   return snapshot(await users.findOne({_id:new ObjectId(userId)},{projection}))
  }
 
- // Una llamada desde Individual no trae jugador de la sala. Solo puede
- // comprar accesorios de cuenta, nunca acreditar ventas de un inventario local.
+ // En Individual solo se comercia con artículos de cuenta. El servidor
+ // conoce las existencias de la huerta, pero no la mochila del navegador.
  async function trade(userId,order,p,token=randomUUID(),shop='super'){
   const reject=async error=>({...await read(userId),error})
   if(!valid(order))return reject('Pedido no válido.')
   const {id,sell,version}=order,offer=offers.get(id)
-  if(offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
+  if((shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
   if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
-  if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
+  if(!p&&!offer.farm&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
   if(pending.has(userId))return reject('Hay una operación en curso.')
   if(unconfirmed.has(p)){
@@ -72,33 +76,49 @@ export function setupStore(db){
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
   // propiedad se comprueban al escribir, no con la copia del jugador.
-  if(!offer.upgrade||sell){
+  if(!offer.farm&&(!offer.upgrade||sell)){
    const problem=stockError({bag:p.bag,weight:load(p)},offer,sell)
    if(problem)return reject(problem)
   }
   const _id=new ObjectId(userId)
   const filter={_id,storeVersion:version||{$in:[null,0]}}
-  if(!sell)filter.coins={$gte:offer.price}
+  const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
+  if(!sell)filter.coins={$gte:-delta}
   if(offer.upgrade)filter.storeUpgrades={$ne:id}
-  const delta=sell?offer.sellPrice:-offer.price
+  const receipt={token,id,shop,sell,delta,at:Date.now()}
   const update={
    $inc:{coins:delta,storeVersion:1},
    // Conservar también el recibo de una venta si, tras salir de la sala,
    // el jugador adquiere los 24 accesorios en modo Individual.
-   $push:{storeReceipts:{$each:[{token,id,shop,sell,delta,at:Date.now()}],$slice:-32}},
+   $push:{storeReceipts:{$each:[receipt],$slice:-32}},
    ...(offer.upgrade&&{$addToSet:{storeUpgrades:id}})
+  }
+  if(offer.farm){
+   // Solo se toca el producto elegido. El trabajo en la parcela usa
+   // farmVersion para detectar una compra o venta en paralelo.
+   const key='farmStock.'+offer.group+'.'+offer.item
+   receipt.count=order.count
+   filter['storeReceipts.token']={$ne:token}
+   update.$inc.farmVersion=1
+   if(offer.group==='tools'){
+    filter[key]={$ne:true}
+    update.$set={[key]:true}
+   }else{
+    if(sell)filter[key]={$gte:order.count}
+    update.$inc[key]=sell?-order.count:order.count
+   }
   }
 
   // Mientras MongoDB contesta, la sala mantiene inmóvil al cliente del
   // mostrador. Apartar el lote impide usarlo o soltarlo a la vez que se vende.
   pending.add(userId)
   const bag=p?.bag
-  if(sell){
+  if(sell&&!offer.farm){
    bag[offer.item]-=offer.sellCount
    if(!bag[offer.item])delete bag[offer.item]
   }
   function settle(committed){
-   if(!p||offer.upgrade||p.bag!==bag)return
+   if(!p||offer.upgrade||offer.farm||p.bag!==bag)return
    if(sell&&!committed)bag[offer.item]=(bag[offer.item]??0)+offer.sellCount
    if(!sell&&committed)bag[offer.item]=(bag[offer.item]??0)+offer.count
   }
@@ -121,6 +141,8 @@ export function setupStore(db){
    settle(!!account)
    if(!account){
     const state=await read(userId)
+    if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
+     'El pedido ha cambiado. Revisa el saldo y el almacén.'}
     const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':
      state.storeUpgrades.includes(id)?'Ya tienes esta mejora.':'No tienes suficientes monedas.'
     return {...state,error}

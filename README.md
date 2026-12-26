@@ -359,6 +359,17 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
 
+## La Vega del Cubillo
+
+En **Individual** y **Todos contra todos** las huertas, el almacén y los turnos de riego son comunes a tu cuenta y requieren conexión. En Duelo por equipos la zona queda cerrada.
+
+1. Entra por la puerta principal del **Ayuntamiento**. El tablón del despacho de la derecha muestra las 20 huertas, sus dueños y los precios de 250 a 750 monedas. La compra es permanente y cada huerta tiene un solo propietario. Las cuatro choperas quedan fuera de la venta.
+2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
+3. Al bajar hacia el cementerio toma el primer ramal a la derecha y sigue hasta el cartel. Viaja a pie, sin una misión en curso. En la Vega puedes pasear por el camino o ir directamente a tu cancela. Para volver usa el cartel de la entrada o el plano en tu puerta.
+4. Entra y mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
+5. Labra, siembra, riega y recoge con la hoz. Cada medianoche peninsular cuenta un día de crecimiento si hubo riego. Tras tres días completos seguidos sin agua, la planta se seca. Limpia esa casilla con la azada.
+6. Para regar en bloque, cava una reguera desde el río y abre la compuerta en la boca. Puede girar sin bifurcarse. Cada 30 segundos el agua recorre una casilla y riega las matas contiguas. Vuelve a la boca para cerrar antes del final o espera al cierre automático, incluso sin conexión. Se permite una reguera por cuenta y tres simultáneas en total.
+
 ## Súper M y estanco
 
 Busca **Súper M en la calle Huertas, 16** (punto 22 del mapa) o el **estanco de la calle Mayor, 9** (punto 23). Las puertas se abren al acercarte a pie y puedes entrar y salir sin cambiar de pantalla. Dentro se guardan las armas y nadie puede atacar a los clientes. En **Duelo por equipos** las dos tiendas están cerradas.

@@ -8,6 +8,9 @@ import {createService} from '../dist/service.mjs'
 import {OFFERS} from '../shared/store.js'
 import {storePoint,storeLocal,atCounter} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
+import {plots,inVega,cellSize} from '../shared/vega.js'
+import {vegaTurn} from '../shared/vegaTravel.js'
+import {hallNotice} from '../shared/townHall.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
@@ -34,14 +37,15 @@ async function setup(t){
  const post=(path,body,cookie='')=>fetch(url+'/api/'+path,{
   method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
  })
- async function account(name,ownedSkins=[]){
+ async function account(name,ownedSkins=[],coins=100){
   const registration=await post('register',{name,password:randomUUID()})
   assert.equal(registration.status,201)
   const cookie=registration.headers.get('set-cookie').split(';')[0]
   const {user:{id}}=await registration.json()
-  await users.updateOne({_id:new ObjectId(id)},{$set:{coins:100,ownedSkins}})
+  await users.updateOne({_id:new ObjectId(id)},{$set:{coins,ownedSkins}})
   return {
    id,solo:(order,shop)=>post('solo/store',{userId:id,order,shop},cookie),
+   vega:body=>post('solo/vega',{userId:id,...body},cookie),
    save:body=>post('avatar',body,cookie),
    profile:async()=>(await (await fetch(url+'/api/me',{headers:{cookie}})).json()).user,
    async join(mode='public'){
@@ -53,7 +57,8 @@ async function setup(t){
     const [welcome]=await event
     const player=service.match.players.get(id)
     const request=(command,payload=null)=>socket.timeout(4000).emitWithAck('store',command,payload)
-    return {player,welcome,socket,open:()=>request('open'),trade:payload=>request('trade',payload)}
+    return {player,welcome,socket,open:()=>request('open'),trade:payload=>request('trade',payload),
+     vega:body=>socket.timeout(4000).emitWithAck('vega',body)}
    }
   }
  }
@@ -68,7 +73,7 @@ async function nextState(socket,condition){
  }
 }
 
-test('Súper M en Individual solo vende mejoras a la cuenta conectada y las conserva al cambiar de modo',integration,async t=>{
+test('Súper M en Individual vende mejoras de cuenta, pero no artículos para la mochila',integration,async t=>{
  const {post,account}=await setup(t)
  const {id,solo,join,profile}=await account('Carmen')
  assert.equal((await post('solo/store',{userId:id})).status,401)
@@ -88,6 +93,98 @@ test('Súper M en Individual solo vende mejoras a la cuenta conectada y las cons
  const {welcome}=await join()
  assert.deepEqual(welcome.me.storeUpgrades,expected.storeUpgrades)
  assert.equal((await solo(order('pistol-mag',1))).status,409)
+})
+
+test('Huerta · las compras en el Estanco de Individual siguen en el almacén de Súper M en la sala',integration,async t=>{
+ const {account}=await setup(t)
+ const {solo,join}=await account('Vicenta')
+ const hoe={id:'tool-hoe',count:1,sell:false,version:0}
+ const result=await (await solo(hoe,'estanco')).json()
+ assert.equal(result.coins,80)
+ assert.equal(result.farmStock.tools.hoe,true)
+ const {player,open,trade}=await join()
+ Object.assign(player,storePoint(0,-3))
+ const opened=await open()
+ assert.deepEqual(opened.farmStock,result.farmStock)
+ assert.ok((await trade({...hoe,version:opened.storeVersion})).error)
+ const seed={id:'seed-beans',count:5,sell:false,version:opened.storeVersion}
+ const bought=await trade(seed)
+ assert.equal(bought.coins,opened.coins-25)
+ assert.deepEqual(bought.farmStock,{tools:{hoe:true},seeds:{beans:5}})
+ assert.deepEqual(bought.bag,opened.bag)
+ assert.ok((await trade(seed)).error)
+})
+
+test('Vega · titularidad, compra en el tablón, ramal y alcance de la herramienta en la sala',integration,async t=>{
+ const {account,post}=await setup(t)
+ const ana=await account('Ana',[],1000),bea=await account('Bea',[],1000)
+ const [first,second]=plots,plot=first.id
+ const order={type:'buy',plot,price:first.price}
+ const travel={type:'travel',to:'vega'}
+ assert.equal((await post('solo/vega',{...order,userId:ana.id})).status,401)
+ assert.equal((await bea.vega({...order,userId:ana.id})).status,401)
+ assert.equal((await ana.vega({type:'travel',to:plot})).status,403)
+ const title=await (await ana.vega(order)).json()
+ assert.deepEqual(title.owned,[plot])
+ assert.equal(title.coins,1000-first.price)
+ assert.ok((await (await bea.vega(order)).json()).error)
+ assert.ok((await (await bea.vega({type:'field',plot})).json()).error)
+ const hoe=await (await ana.solo({id:'tool-hoe',count:1,sell:false,version:0})).json()
+ assert.ok(hoe.farmStock.tools.hoe)
+ const {player,vega}=await ana.join()
+ assert.equal((await ana.vega(order)).status,409)
+ const purchase={type:'buy',plot:second.id,price:second.price}
+ Object.assign(player,storePoint(0,-3))
+ assert.ok((await vega(purchase)).error)
+ Object.assign(player,hallNotice)
+ assert.ok((await vega(travel)).error)
+ const deed=await vega(purchase)
+ assert.deepEqual(deed.owned,[plot,second.id])
+ assert.equal(deed.coins,hoe.coins+1-second.price) // Bono diario al entrar.
+ Object.assign(player,vegaTurn)
+ const arrival=await vega(travel)
+ assert.ok(inVega(arrival.point.x,arrival.point.z))
+ assert.ok((await vega({type:'travel',to:plots[2].id})).error)
+ const atGate=await vega({type:'travel',to:plot})
+ assert.equal(atGate.point.x,first.gate.x)
+ const work={type:'field',plot,action:'till',rev:0,index:0}
+ assert.ok((await vega(work)).error) // Desde el camino.
+ Object.assign(player,first.inside)
+ assert.match((await vega({...work,x:first.x,z:first.z})).error,/Acércate/)
+ assert.equal(player.farmGesture,undefined)
+ Object.assign(player,{x:first.x+cellSize/2,z:first.z+cellSize/2})
+ assert.equal((await vega(work)).farm.cells[0].type,'soil')
+ assert.equal(player.farmGesture.action,'till')
+})
+
+test('Vega · ni la cola ni el Duelo por equipos dan acceso por socket o por Individual',integration,async t=>{
+ const {account}=await setup(t)
+ const owner=await account('Violeta',[],1000)
+ const buy={type:'buy',plot:plots[0].id,price:plots[0].price}
+ const a=await owner.join('duel')
+ assert.ok((await a.vega(buy)).error)
+ assert.equal((await owner.vega(buy)).status,409)
+ const b=await (await account('Marta')).join('duel')
+ const signal=AbortSignal.timeout(6000)
+ const ready=new Promise((resolve,reject)=>{
+  const check=queue=>{
+   if(!queue.players.every(p=>p.ready))return
+   a.socket.off('duel:queue',check)
+   resolve()
+  }
+  a.socket.on('duel:queue',check)
+  signal.addEventListener('abort',()=>reject(signal.reason),{once:true})
+ })
+ a.socket.emit('duel:ready')
+ b.socket.emit('duel:ready')
+ await ready
+ const welcome=once(a.socket,'welcome',{signal})
+ a.socket.emit('duel:start')
+ await welcome
+ assert.ok((await a.vega({type:'travel',to:'vega'})).error)
+ assert.ok((await a.vega(buy)).error)
+ assert.equal((await owner.vega(buy)).status,409)
+ assert.equal((await owner.profile()).coins,1000)
 })
 
 test('El vestuario comprueba las compras y guarda accesorios, avatar y skins sin cobrar de nuevo',integration,async t=>{

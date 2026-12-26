@@ -1,0 +1,74 @@
+import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega} from './shared/vega.js'
+import {vegaTurn} from './shared/vegaTravel.js'
+import {hallNotice} from './shared/townHall.js'
+
+// El plano de compraventa gira el catastro para seguir el camino de
+// izquierda a derecha. Las lindes son las de la colisión, a escala.
+export const hectares=plot=>(plot.area/10000).toFixed(3).replace('.',',')+' ha'
+const dist=z=>vegaEntry.z-z+19
+const scale=1.84
+const px=v=>Math.round(v*scale)+'px'
+export function atlas(p,owners,owned){
+ const width=dist(vegaEnd)+18
+ let ground=`<rect width="100%" height="148" fill="#809150"/>
+ <path d="M0 25 ${plots.map(t=>'L'+dist(t.z+t.rows*cellSize)+' '+(110+t.x-frontage)+' H'+dist(t.z)).join(' ')} H${width} V0 H0Z" fill="#37979f" stroke="#90d5c6" stroke-width="3"/>
+ <path d="M0 119 H${width}" stroke="#d8bb82" stroke-width="15"/>
+ <path d="M0 116 H${width} M0 122 H${width}" stroke="#e8cd96" stroke-width="2"/>`
+ for(const t of groves)for(let y=45;y<109;y+=10)for(let x=0;x<30;x+=10){
+  ground+=`<circle cx="${dist(t.z)-x-5}" cy="${y}" r="5" fill="#225c43" stroke="#438453" stroke-width="2"/>`
+ }
+ if(inVega(p.x,p.z)){
+  ground+=`<circle cx="${dist(p.z)}" cy="${110+p.x-frontage}" r="5" fill="#182939" stroke="#fff" stroke-width="2"/>`
+ }
+ const parcels=plots.map(t=>{
+  const d=dist(t.z),w=t.rows*cellSize,h=t.cols*cellSize
+  const points=t.outline.map(([x,y])=>[w-y*cellSize,x*cellSize].join(',')).join(' ')
+  const state=owned.includes(t.id)?'own':owners[t.id]?'sold':'free'
+  return `<button type="button" class="vgLot ${state}" data-lot="${t.id}" aria-label="Parcela ${t.id}, ${hectares(t)}" style="left:${px(d-w)};top:${px(110-h)};width:${px(w)};height:${px(h)}">
+   <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="${points}"/></svg><strong>${t.id}</strong></button>`
+ }).join('')
+ return `<div class="vgScroll"><div class="vgAtlas" style="width:${px(width)};height:${px(148)}">
+ <svg viewBox="0 0 ${width} 148">${ground}</svg>${parcels}
+ <span>RÍO EL CUBILLO</span><span>← ROBLEDO　 ·　 CAMINO DE LA VEGA</span></div></div>`
+}
+
+export function localMap(g,p){
+ const {x,z}=p
+ g.fillStyle='#505f3f'
+ g.fillRect(x-150,z-150,300,300)
+ g.fillStyle='#418a9a'
+ g.fillRect(x-165,z-150,frontage-x+165,300)
+ g.fillStyle='#debc87'
+ g.fillRect(frontage,vegaEnd,10,vegaEntry.z+5-vegaEnd)
+ g.fillStyle='#31603d'
+ for(const t of groves)g.fillRect(t.x,t.z,t.width,t.depth)
+ for(const t of plots){
+  if(Math.abs(t.gate.z-z)>150)continue
+  g.fillStyle='#74904c'
+  g.fillRect(t.x,t.z,cellSize*t.cols,cellSize*t.rows)
+  g.fillStyle=p.vegaOwned?.includes(t.id)?'#e5b443':'#ab835a'
+  g.beginPath()
+  for(const [a,b] of t.outline)g.lineTo(t.x+a*cellSize,t.z+b*cellSize)
+  g.closePath()
+  g.strokeStyle='#49372b'
+  g.lineWidth=1.2
+  g.fill();g.stroke()
+  g.fillStyle='#fff5ca'
+  g.fillRect(frontage-1,t.gate.z-2,2,4)
+  g.font='6px Cond';g.textAlign='center'
+  g.fillText(t.id,frontage-13,t.gate.z+2)
+ }
+}
+export function markVega(g,marker){
+ g.save()
+ g.font='bold 22px Cond';g.textAlign='center'
+ for(const [q,txt,dy] of [[vegaTurn,'La Vega',-13],[hallNotice,'Ayuntamiento',33]]){
+  const [x,y]=marker([q.x,q.z])
+  g.fillStyle='#122e29';g.strokeStyle='#99e7ad';g.lineWidth=2
+  g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();g.stroke()
+  const w=g.measureText(txt).width+14
+  g.fillRect(x-w/2,y+dy-21,w,27)
+  g.fillStyle='#bcffcb';g.fillText(txt,x,y+dy)
+ }
+ g.restore()
+}

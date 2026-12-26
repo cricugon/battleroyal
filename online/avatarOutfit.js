@@ -28,6 +28,7 @@ const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
 const grocer=['#202941','#343944','#ffcb50']
 const tobacconist=['#37534f','#3b3634','#bda371']
 function colors(outfit){
+ if(outfit==='municipal')return ['#a8c9de','#303d52','#1a5066']
  if(outfit==='estanquero')return tobacconist
  return outfit==='tendero'?grocer:outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
 }
@@ -106,7 +107,16 @@ function print(outfit,lite){
    path(['#434b30','#978554','#353327','#5b6741','#a49a71'][i%5],...shape)
   }
  }
- if(outfit==='echato'){
+ if(outfit==='municipal'){
+  for(let i=0;i<1024;i+=10)rect(i,0,1.8,i<896?620:1024,'#224e7924')
+  rect(212,0,23,620,'#82a2bd')
+  path('#d7e4f0',109,0,152,112,224,45,296,112,339,0)
+  for(let y=76;y<590;y+=83)snap(224,y,5)
+  pocket(285,194,88,84)
+  rect(284,162,94,29,accent)
+  label('ROBLEDO',331,177,76,15,'#fff')
+  rect(0,595,896,26,'#492d1d')
+ }else if(outfit==='echato'){
   paintEchato({rect,line,path,pocket,snap})
  }else if(outfit==='estanquero'){
   // Chaqueta de punto con dos bolsillos, camisa cruda y bolígrafo en el pecho.

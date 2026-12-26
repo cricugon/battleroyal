@@ -305,6 +305,12 @@ export function createRooms(record,save,award,publicRewards){
     if(hidden)socket.data.room?.match.counter?.close(socket.data.player,'El mostrador se ha cerrado.')
    }
   })
+  socket.on('vega',(q,reply)=>{
+   if(typeof reply!=='function')return
+   const {room,player}=socket.data
+   if(room!==publicRoom||!allow(q?.type==='field'?7:14)||!room.match.vega)return reply({error:'Espera un momento antes de continuar.'})
+   room.match.vega(player,q,reply)
+  })
   socket.on('store',(command,order,reply)=>{
    const {room,player}=socket.data
    if(room!==publicRoom||!allow(command==='close'?1:24)){

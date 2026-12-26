@@ -1,0 +1,168 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {MongoClient,ObjectId} from 'mongodb'
+import {setupStore} from '../server/store.js'
+import {setupFarms} from '../server/farms.js'
+import {plots,cellSize} from '../shared/vega.js'
+import {dayAt,ready} from '../shared/farming.js'
+
+const uri=process.env.MONGO_TEST_URI
+const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
+const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
+const request=plot=>({plot:plot.id,price:plot.price})
+async function fixture(t){
+ const client=new MongoClient(uri)
+ const db=client.db('vega_'+randomUUID().replaceAll('-',''))
+ t.after(async()=>{
+  try{await db.dropDatabase()}finally{await client.close()}
+ })
+ let now=Date.UTC(2026,1,7,10)
+ const clock=()=>now,advance=ms=>now+=ms,restart=()=>setupFarms(db,clock)
+ const users=db.collection('users'),people=['Rosa','Juan','Alba','Mario'].map(name=>({_id:new ObjectId(),name,coins:2500}))
+ await users.insertMany(people)
+ const ids=people.map(p=>p._id.toHexString())
+ return {users,ids,clock,advance,restart,gardens:await restart(),store:setupStore(db)}
+}
+
+test('Vega · una carrera por la misma escritura solo cobra al único propietario',integration,async t=>{
+ const {users,ids,gardens,restart}=await fixture(t)
+ const first=plots[0],order=request(first),other=await restart()
+ assert.deepEqual((await gardens.catalogue(ids[0])).owners,{})
+ for(const bad of [{...order,price:1},{...order,plot:'V00'},{...order,plot:{$ne:''}}]){
+  assert.ok((await gardens.buy(ids[0],bad)).error)
+ }
+ const attempts=await Promise.all(ids.map((id,i)=>(i%2?gardens:other).buy(id,order)))
+ assert.equal(attempts.filter(r=>!r.error).length,1)
+ const winner=ids[attempts.findIndex(r=>!r.error)],neighbor=ids.find(id=>id!==winner)
+ assert.ok((await gardens.buy(winner,order)).error)
+ assert.ok((await other.buy(neighbor,order)).error)
+ const owner=await users.findOne({_id:new ObjectId(winner)})
+ assert.equal(owner.coins,2500-first.price)
+ assert.equal(await users.countDocuments({coins:2500}),3)
+ const catalogue=await other.catalogue(neighbor)
+ assert.deepEqual(catalogue.owners,{[first.id]:owner.name})
+ assert.deepEqual(catalogue.owned,[])
+ for(const action of [undefined,'dig','sow','harvest','open']){
+  const result=await gardens.field(neighbor,{plot:first.id,index:0,rev:0,action})
+  assert.ok(result.error)
+  assert.ok(!result.farm&&!result.inventory)
+ }
+ await users.updateOne({_id:new ObjectId(neighbor)},{$set:{coins:plots[1].price-1}})
+ assert.ok((await gardens.buy(neighbor,request(plots[1]))).error)
+ assert.deepEqual((await gardens.catalogue(neighbor)).owned,[])
+})
+
+test('Vega · tres turnos compartidos entre servidores, uno por cuenta, con cierre manual y automático',integration,async t=>{
+ const {users,ids,gardens,clock,advance,restart}=await fixture(t)
+ await users.updateMany({},{$set:{'farmStock.tools.shovel':true}})
+ const spare=plots[4].id
+ const other=await restart()
+ for(let i=0;i<5;i++){
+  const id=ids[i%4]
+  assert.ok(!(await gardens.buy(id,request(plots[i]))).error)
+  const dig=await gardens.field(id,{plot:plots[i].id,action:'dig',index:0,rev:0})
+  assert.ok(!dig.error,dig.error)
+ }
+ const open=(i,plot=plots[i].id)=>({plot,action:'open',index:0,rev:1})
+ const first=await gardens.field(ids[0],open(0))
+ assert.equal(first.active.until,clock()+30000)
+ assert.ok((await other.field(ids[0],open(0,spare))).error)
+ const more=await Promise.all([1,2,3].map(i=>(i%2?other:gardens).field(ids[i],open(i))))
+ assert.equal(more.filter(r=>!r.error).length,2)
+ const waiting=1+more.findIndex(r=>r.error)
+ assert.match(more[waiting-1].error,/tres/)
+ const running=()=>users.countDocuments({'irrigation.until':{$gt:clock()}})
+ assert.equal(await running(),3)
+ const refreshed=await restart()
+ const closed=await refreshed.field(ids[0],{plot:plots[0].id,index:0,action:'close',rev:2})
+ assert.equal(closed.active,null)
+ assert.equal(closed.farm.water,null)
+ assert.ok(!(await refreshed.field(ids[waiting],open(waiting))).error)
+ advance(29999)
+ assert.ok((await refreshed.field(ids[0],open(0,spare))).error)
+ assert.equal(await running(),3)
+ advance(1)
+ assert.ok(!(await refreshed.field(ids[0],open(0,spare))).error)
+ assert.equal(await running(),1)
+ const done=await gardens.field(ids[waiting],{plot:plots[waiting].id})
+ assert.equal(done.active,null)
+ assert.equal(done.farm.water,null)
+})
+
+test('Vega · el alcance se mide al centro de la casilla y el agua solo se controla en su propia boca',integration,async t=>{
+ const {users,ids,gardens}=await fixture(t)
+ const [id]=ids,[parcel]=plots,{id:plot,x,z,cols}=parcel
+ await gardens.buy(id,request(parcel))
+ await users.updateOne({_id:new ObjectId(id)},{$set:{'farmStock.tools.shovel':true}})
+ const player={x:x+cellSize/2,z:z+cellSize/2}
+ const act=(action,index,rev)=>gardens.field(id,{plot,action,index,rev},player)
+ assert.ok((await act('dig','0',0)).error)
+ assert.ok((await act('dig',cols*2+1,0)).error) // Diagonal de más de cinco metros.
+ assert.ok(!(await act('dig',0,0)).error)
+ assert.ok(!(await act('dig',1,1)).error)
+ assert.ok(!(await act('dig',2,2)).error) // Exactamente cinco metros.
+ assert.ok((await act('open',1,3)).error)
+ assert.ok(!(await act('open',0,3)).error)
+ assert.ok((await act('close',undefined,4)).error)
+ assert.ok((await act('close',1,4)).error)
+ player.x+=5.01
+ assert.ok((await act('close',0,4)).error)
+ assert.ok((await gardens.field(id,{plot})).active)
+ player.x-=.02
+ assert.equal((await act('close',0,4)).active,null)
+})
+
+test('Vega · la huerta se ve desde el camino y conserva cosecha, regueras y almacén tras reiniciar',integration,async t=>{
+ const {ids,gardens,clock,advance,restart,store}=await fixture(t)
+ const [id]=ids,[parcel]=plots,{id:plot,cols:index,gate}=parcel
+ await gardens.buy(id,request(parcel))
+ let version=0,rev=0
+ for(const item of ['tool-hoe','tool-shovel','tool-sickle','seed-beans']){
+  const buy=await store.trade(id,{id:item,count:1,version:version++,sell:false})
+  assert.ok(!buy.error,buy.error)
+ }
+ const field=(action,i=index)=>gardens.field(id,{plot,action,index:i,rev,crop:'beans'})
+ const till=await field('till')
+ assert.ok(!till.error)
+ assert.ok((await field('sow')).error) // Vista anterior a la azada.
+ assert.equal((await store.read(id)).farmStock.seeds.beans,1)
+ rev++
+ const sow=await Promise.all([field('sow'),field('sow')])
+ assert.equal(sow.filter(r=>!r.error).length,1)
+ rev++
+ assert.ok(!(await field('dig',0)).error)
+ rev++
+ const water=await field('open',0)
+ assert.ok(!water.error)
+ rev++
+ const view=await gardens.nearby(gate.z)
+ assert.equal(view.farms[plot].owner,'Rosa')
+ assert.equal(view.farms[plot].cells[index].crop,'beans')
+ assert.equal(view.farms[plot].cells[index].watered,null)
+ assert.ok(!view.farms[plot].inventory&&!view.farms[plot].coins)
+ assert.deepEqual((await gardens.nearby(gate.z,view.stamps)).farms,{})
+ assert.deepEqual((await gardens.nearby(plots.at(-1).gate.z)).farms,{})
+ advance(30000)
+ const restored=await restart()
+ const wet=await restored.nearby(gate.z,view.stamps)
+ assert.equal(wet.farms[plot].cells[index].watered,dayAt(clock()))
+ for(let day=1;day<=2;day++){
+  advance(86400000)
+  const next=await restored.field(id,{plot,action:'open',index:0,rev:rev++})
+  assert.equal(next.farm.cells[index].growth,day)
+ }
+ advance(86400000)
+ const before=await field()
+ assert.ok(ready(before.farm.cells[index]))
+ assert.equal(before.inventory.seeds.beans,0)
+ const harvest=await Promise.all([field('harvest'),restored.field(id,{plot,index,action:'harvest',rev})])
+ assert.equal(harvest.filter(r=>!r.error).length,1)
+ const picked=await (await restart()).field(id,{plot})
+ assert.equal(picked.inventory.produce.beans,5)
+ assert.ok(!picked.farm.cells[index])
+ const balance=await store.read(id)
+ const sale=await store.trade(id,{id:'produce-beans',sell:true,version,count:5},null,randomUUID(),'estanco')
+ assert.equal(sale.coins,balance.coins+25)
+ assert.equal((await field()).inventory.produce.beans,0)
+})
