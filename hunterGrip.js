@@ -1,0 +1,47 @@
+import {Euler,MathUtils,Quaternion,Vector3} from 'three'
+import {armIK} from './online/avatarArms.js'
+
+const {smoothstep:step}=MathUtils
+const target=new Vector3(),pole=new Vector3()
+const restUpper=new Quaternion(),restFore=new Quaternion(),wrist=new Quaternion()
+const palm=new Quaternion(),bend=new Euler()
+
+// Cada brazo entra por debajo de la pieza. El objetivo es la muñeca, de
+// modo que la palma pueda rodear el vientre sin subir el codo al hombro.
+function cradle(b,side,piece,x,y,z,k){
+ if(k<=0)return
+ const key=side>0?'L_':'R_'
+ const upper=b[key+'UpperArm'],fore=b[key+'Forearm'],hand=b[key+'Hand']
+ piece.localToWorld(target.set(x,y,z))
+ b.Spine2.worldToLocal(target)
+ restUpper.copy(upper.quaternion)
+ restFore.copy(fore.quaternion)
+ pole.set(side*.38,-1,-.38)
+ armIK(upper,fore,target,side,0,0,pole)
+ // La orientación de la mano se define respecto al pecho. Al girar el
+ // cuerpo, el antebrazo compensa el giro y los dedos siguen hacia arriba.
+ wrist.copy(upper.parent.quaternion).multiply(upper.quaternion).multiply(fore.quaternion).invert()
+ palm.setFromEuler(bend.set(-1.96,side*1.35,0,'XYZ'))
+ hand.quaternion.slerp(wrist.multiply(palm),k)
+ upper.quaternion.slerp(restUpper,1-k)
+ fore.quaternion.slerp(restFore,1-k)
+}
+
+// El centro de la carga sigue la respiración, los pasos y la altura de
+// cada actor. Durante el intercambio los dos la sostienen por sitios distintos.
+const handover=new Vector3(),centre=new Vector3()
+export function transfer({cast,piece,size,boar},seller,buyer,yaw,t,inspect,pride){
+ const take=step(t,1.05,1.86),lift=Math.sin(Math.PI*take)
+ seller.Spine2.localToWorld(piece.position.set(0,-.126,.31+.045*lift))
+ buyer.Spine2.localToWorld(handover.set(0,-.121+.032*inspect+.026*pride,.307+.04*lift))
+ cast.root.worldToLocal(piece.position.lerp(handover,take))
+ piece.position.y+=.038*lift
+ piece.rotation.set(.014+.07*take-.08*inspect,yaw-Math.PI/2,-1.69+.126*inspect,'YXZ')
+ const axisY=boar?.269:.236
+ piece.position.sub(centre.set(0,axisY*size*piece.scale.y,0).applyQuaternion(piece.quaternion))
+ for(const side of [-1,1]){
+  const lower=side>0?.256:boar?.286:.339
+  cradle(seller,side,piece,.278*size,(axisY-.038)*size,side*.14*size,1-step(t,1.42,1.97))
+  cradle(buyer,side,piece,lower*size,(axisY+.115)*size,-side*.221*size,step(t,.34,1.14))
+ }
+}

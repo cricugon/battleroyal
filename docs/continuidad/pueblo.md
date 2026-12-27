@@ -40,7 +40,7 @@ En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a 
 
 Frente al cuartel, [la casa del mirador](../../hunterHouse.js) hace esquina entre Federico García Lorca, Correos y Huertas. Sobre el bajo de piedra se curva la planta de ladrillo, con dos ventanas bajo el alero. La cochera da a Federico García Lorca. Al doblar la esquina se ven el buzón y la [escalera exterior tras la cancela](../../shared/hunterHouse.js).
 
-En Todos contra todos, [el Cazador](personajes.md#el-cazador) atiende en la puerta de madera de Huertas, a pie de calle y a la derecha de la escalera. Allí empieza [Doce puntas](misiones.md#doce-puntas) y allí [compra la caza entera](comercios.md#la-compra-de-caza). En [la escena de venta](../../hunterSaleScene.js) se acerca al vendedor y se vuelve hacia esa misma puerta con la pieza en brazos. El [Montero](../../shared/montero.js) aparca unos metros más allá.
+En Todos contra todos, [el Cazador](personajes.md#el-cazador) atiende en la puerta de madera de Huertas, a pie de calle y a la derecha de la escalera. Allí empieza [Doce puntas](misiones.md#doce-puntas) y allí [compra la caza entera](comercios.md#la-compra-de-caza). En [la escena de venta](../../hunterSaleScene.js) se acerca al vendedor y se vuelve hacia esa misma puerta con la pieza en brazos. Al despedirse, el plano se abre desde Huertas y deja ver el mirador curvo de ladrillo, la planta baja de piedra y la escalera exterior con la cancela de hierro. El [Montero](../../shared/montero.js) aparca unos metros más allá.
 
 ### La caza en la Vega
 

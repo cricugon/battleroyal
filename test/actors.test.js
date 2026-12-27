@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildSync} from 'esbuild'
+import {Group,Vector3} from 'three'
 import {fileURLToPath} from 'node:url'
 
 // Exercise the real GLBs without a DOM. Three.js decodes the geometry,
@@ -11,7 +12,8 @@ const {outputFiles}=buildSync({
     export {createMonteroModel} from './monteroModel.js'
     export {poseFall} from './fallPose.js'
     export {poseSmokingAvatar} from './smokingView.js'
-    export {policeReaction,stand,talk} from './fiestaMotion.js'
+    export {policeReaction,pulse,stand,talk} from './fiestaMotion.js'
+    export {transfer} from './hunterGrip.js'
     export {fallDirection} from './shared/fall.js'
   `},
   bundle:true,platform:'node',format:'cjs',loader:{'.glb':'dataurl'},write:false
@@ -124,6 +126,34 @@ test('El observador ve la calada en la boca de ambos avatares al caminar o agach
    assert.equal(foreR.children[0].scale.x,1)
   }
   a.smoking.dispose()
+ }
+})
+
+test('Venta de caza · el Cazador recibe ciervo y jabalí con ambas manos por debajo y sin saltos de muñeca',async()=>{
+ const {makePerson,stand,transfer,pulse}=await load('alta')
+ for(const boar of [false,true])for(const size of [.82,1.24]){
+  const root=new Group(),piece=new Group(),hunter=makePerson(4),player=makePerson(4)
+  hunter.children[0].scale.multiply(new Vector3(.822,1.02,.867))
+  player.rotation.y=Math.PI
+  player.position.z=.68
+  piece.scale.setScalar(.621/size**.46)
+  root.add(hunter,player,piece)
+  const actors={cast:{root},piece,size,boar},previous={}
+  for(let i=0;i<330;i++){
+   const t=i/60,b=stand(hunter,t),seller=stand(player,t+.4)
+   transfer(actors,seller,b,0,t,pulse(t,1.51,2.37,2.97,3.83),pulse(t,3.66,4.19,4.72,5.37))
+   for(const side of ['L_','R_']){
+    const hand=b[side+'Hand'].getWorldPosition(new Vector3())
+    if(previous[side])assert.ok(previous[side].distanceTo(hand)<.06,'Salto de muñeca en '+t)
+    previous[side]=hand
+    if(t<1.14)continue
+    const point=name=>b.Spine2.worldToLocal(b[side+name].getWorldPosition(new Vector3()))
+    assert.ok(point('Forearm').y<point('UpperArm').y-.1,'Codo elevado en '+t)
+    const wrist=point('Hand')
+    assert.ok(wrist.z>.2&&wrist.x*(side==='L_'?1:-1)>.05,'Mano cruzada en '+t)
+    if(t>=1.86)assert.ok(piece.worldToLocal(hand.clone()).x>.2*size,'Muñeca dentro de la pieza en '+t)
+   }
+  }
  }
 })
 
