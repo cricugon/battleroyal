@@ -204,7 +204,7 @@ const catalog=[{
  prize:'Gana 20 monedas por entrega y hasta 80 XP la primera vez.'
 },{
  id:'hunt',name:huntTitle,place:'Frente al cuartel',art:stag,
- hint:'Busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca. Te enseñará a seguir el rastro de un gran ciervo en la Vega.',
+ hint:'Completa las otras siete misiones en Todos contra todos. Con el Inversor vale cualquier respuesta. Después busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca.',
  prize:'Desbloquea el Montero y la recogida, el despiece y la venta de caza. Hasta 80 XP la primera vez.'
 }]
 const pageSize=5

@@ -35,12 +35,47 @@ async function setup(t) {
     assert.equal(response.headers.get('cache-control'), 'no-store')
     return response.json()
   }
-  return { register, history, users: svc.db.collection('users'), ...setupPublicRewards(svc.db) }
+  return { register, history, users: svc.db.collection('users'), match: svc.match, ...setupPublicRewards(svc.db) }
 }
 
+const beforeHunt = ['mowing', 'forage', 'housing', 'fiesta', 'wine', 'cordero', 'harina']
+const completed = Object.fromEntries(beforeHunt.map(kind => ['missions.' + kind + '.runs', 1]))
+
+test('Doce puntas · cada una de las siete entregas es necesaria para registrar el tutorial', options, async t => {
+  const { register, users, hunt } = await setup(t)
+  const p = await register('Sinlicencia')
+  const query = { _id: new ObjectId(p.id) }
+  for (const kind of beforeHunt) {
+    await users.updateOne(query, { $set: { ...completed, ['missions.' + kind + '.runs']: 0 } })
+    const result = await hunt(p.id, date, randomUUID(), 120000)
+    assert.equal(result.reward.error, 'locked', kind)
+    assert.ok(!result.huntEligible)
+  }
+  const saved = await users.findOne(query)
+  assert.ok(!saved.missions.hunt && !saved.xp)
+})
+
+test('Doce puntas · rechazar el piso cuenta y la séptima misión abre el encargo en la misma sala', options, async t => {
+  const { register, match, mowing, forage, housing, fiesta, wine, harina } = await setup(t)
+  const user = await register('Siete')
+  const run = mission => mission(user.id, date, randomUUID(), 150000)
+  await run(mowing)
+  await run(forage)
+  await housing(user.id, date, randomUUID(), 93000, 'bajo A', false)
+  await run(fiesta)
+  await run(wine)
+  assert.ok(!(await run(harina)).huntEligible)
+  const p = match.join({ id: user.id, name: 'Siete' })
+  assert.ok(!match.privateState(p).huntEligible)
+  match.publicCoins.mission(p, 120000, 'cordero')
+  await match.publicCoins.flush()
+  assert.ok(match.privateState(p).huntEligible && !p.huntUnlocked)
+})
+
 test('Doce puntas · una única licencia, récord, XP inicial y sin monedas por el ciervo del tutorial', options, async t => {
-  const { register, history, hunt } = await setup(t)
+  const { register, history, hunt, users } = await setup(t)
   const p = await register('Cazador')
+  await users.updateOne({ _id: new ObjectId(p.id) }, { $set: completed })
   const token = randomUUID()
   const first = await hunt(p.id, date, token, 340000)
   await hunt(p.id, date, token, 340000)

@@ -9,7 +9,7 @@ import {vegaTurn,townReturn,atEntry} from '../shared/vegaTravel.js'
 
 function scene(){
  const m=new Match({now:100000,crowd:false}),car=m.montero
- const join=(id,device='pc')=>m.join({id:id.repeat(24),name:id,huntUnlocked:true},device)
+ const join=(id,device='pc')=>m.join({id:id.repeat(24),name:id,huntEligible:true,huntUnlocked:true},device)
  const b=join('b','mobile'),a=join('a'),c=join('c')
  function enter(p){
   Object.assign(p,m.safeDoor(car,false))

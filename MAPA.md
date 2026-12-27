@@ -44,7 +44,7 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
-**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende a pie de calle en la puerta de madera a la derecha de la escalera. Allí empieza [Doce puntas](README.md#doce-puntas) y puedes venderle piezas enteras después de la misión. El Montero plateado se aparca junto a la fachada cuando está libre.
+**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende a pie de calle en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) cuando completas las otras siete misiones en ese modo. Tras entregar el ciervo puedes venderle piezas enteras en esa misma puerta. El Montero plateado se aparca junto a la fachada cuando está libre.
 
 Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 

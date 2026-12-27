@@ -13,8 +13,8 @@ import {liftMs,huntOffers} from '../shared/hunting.js'
 
 function scene(){
  const m=new Match({now:100000,crowd:false})
- const p=m.join({id:'a'.repeat(24),name:'Ana'})
- const q=m.join({id:'b',name:'Bea',huntUnlocked:true},'mobile')
+ const p=m.join({id:'a'.repeat(24),name:'Ana',huntEligible:true})
+ const q=m.join({id:'b',name:'Bea',huntEligible:true,huntUnlocked:true},'mobile')
  const mission=m.huntMission,car=m.montero,wild=m.hunting.wild
  Object.assign(p,huntHouse,{weapons:[null,null],shieldUntil:0})
  Object.assign(q,vegaEntry,{shieldUntil:0,z:-4080})
@@ -75,6 +75,29 @@ function scene(){
  }
  return {m,p,q,mission,wild,car,wait,act,move,skip,arrive,shoot,approach}
 }
+
+test('Doce puntas · solo el servidor abre el encargo y conserva la licencia anterior',()=>{
+ const m=new Match({now:100000,crowd:false})
+ const user={id:'a'.repeat(24),name:'Ana'}
+ const p=m.join(user)
+ Object.assign(p,huntHouse)
+ const start=()=>m.action(p,{type:'huntStart',huntEligible:true})
+ start()
+ assert.ok(!m.huntMission.owner&&!p.huntPermit&&!m.privateState(p).huntEligible)
+ p.huntUnlocked=true
+ start()
+ assert.ok(m.privateState(p).huntUnlocked&&!m.huntMission.owner&&!m.montero.huntOwner)
+ m.disconnect(p)
+ assert.equal(m.join({...user,huntEligible:true,huntUnlocked:true}),p)
+ assert.ok(m.privateState(p).huntEligible&&!m.publicState(p).huntEligible)
+ start()
+ assert.equal(m.huntMission.owner,p)
+ const duel=new Match({now:100000,crowd:false,duel:true})
+ const q=duel.join({...user,huntEligible:true},'mobile','red')
+ Object.assign(q,huntHouse)
+ duel.action(q,{type:'huntStart'})
+ assert.ok(!duel.privateState(q).huntEligible&&!q.huntPermit)
+})
 
 test('Doce puntas · reserva compartida, límite de dos vivos y retorno de la fauna al cancelar',()=>{
  const {m,p,q,mission,arrive,wild,car,wait}=scene()

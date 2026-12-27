@@ -5,7 +5,7 @@ import {FLATS,PRICE} from '../shared/housing.js'
 import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
 import {REWARD as wineReward} from '../shared/wineInfo.js'
 import {REWARD as flourReward} from '../shared/harinaStory.js'
-import {progressFields,wineProgress,wineRequirements,corderoEligible} from './wineProgress.js'
+import {progressFields,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const MISSION_XP=80
@@ -89,7 +89,10 @@ export function setupPublicRewards(db){
   const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1})}
   delete fields[path+'.runs'] // Esta misión se lee entera, incluidas las repeticiones.
   const result=(user,reward,amount)=>{
-   const eligible=wineProgress(user).wineEligible&&{wineEligible:true}
+   const eligible={
+    ...(wineProgress(user).wineEligible&&{wineEligible:true}),
+    ...(huntEligible(user)&&{huntEligible:true})
+   }
    return decision?{...reward,wallet:user.coins??0,...eligible}:
     {coins:user.coins??0,day:user.publicDaily?.day??0,amount,reward,...eligible}
   }
@@ -100,6 +103,10 @@ export function setupPublicRewards(db){
    const saved=receipts.find(r=>r.token===token)
    if(saved)return result(current,saved.reward,0)
    const filter={_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null}
+   if(kind==='hunt'){
+    if(!huntEligible(current))return result(current,{error:'locked'},0)
+    Object.assign(filter,huntRequirements)
+   }
    if(kind==='cordero'){
     if(!corderoEligible(current))return result(current,{error:'locked'},0)
     filter['missions.fiesta.runs']={$gt:0}

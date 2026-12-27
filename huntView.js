@@ -100,7 +100,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   const locked=!lesson&&(!me.huntUnlocked||a?.value.reserved)
   p.huntFocus=!locked&&!!(near||car||skin||buyer)
   if(skin)progress.value=done
-  const key=[a?.id,h?.mode,car?.id,car&&gameCount(car),buyer,locked,lesson?.phase,label('pickup'),label('reload'),label('holster')].join('|')
+  const key=[a?.id,h?.mode,car?.id,car&&gameCount(car),buyer,locked,me.huntEligible,lesson?.phase,label('pickup'),label('reload'),label('holster')].join('|')
   if(last===key)return
   last=key
   panel.hidden=false
@@ -111,7 +111,8 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   bindings={}
   progress.hidden=!skin
   if(locked){
-   prices.textContent=a?.value.reserved?'Ciervo reservado para el Cazador':'Completa «Doce puntas» frente al cuartel'
+   prices.textContent=a?.value.reserved?'Ciervo reservado para el Cazador':
+    me.huntEligible?'Completa «Doce puntas» frente al cuartel':'Completa las otras siete misiones para desbloquear «Doce puntas»'
    return
   }
   if(skin){

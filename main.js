@@ -570,6 +570,7 @@ export async function game(socket,duel,accountId){
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
   p.hunt=me.hunt
+  p.huntEligible=!!me.huntEligible&&!duel
   p.huntUnlocked=me.huntUnlocked
   p.huntPermit=me.huntPermit
   p.huntBusy=me.huntBusy

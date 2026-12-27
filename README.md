@@ -338,11 +338,15 @@ Al terminar quedas **bendecido durante 10 minutos**. El contador aparece en el l
 
 ### Doce puntas
 
-Solo en **Todos contra todos**. Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Huertas y Federico García Lorca. El Cazador lleva tres madrugadas contando las puntas de un ciervo. Acepta el encargo cuando el Montero esté libre. Puedes hacerlo sin tener parcela.
+Para que aparezca la **M** del Cazador, completa **las otras siete misiones en Todos contra todos** al menos una vez cada una. En [Tu primera ¿vivienda?](#tu-primera-vivienda) vale tanto reservar el piso como rechazar la oferta. Consulta qué te falta en [Perfil de jugador → Misiones → Todos contra todos](#historial-de-misiones). Los resultados de Individual se guardan aparte.
+
+Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Huertas y Federico García Lorca. El Cazador lleva tres madrugadas contando las puntas de un ciervo. Acepta el encargo cuando el Montero esté libre. Puedes hacerlo sin tener parcela. Si acabas de entregar la harina al cura, espera a que pase la bendición para poder conducir.
 
 1. Sube al Montero con el Cazador de copiloto. En la bajada al cementerio toma el ramal derecho y confirma el viaje a la Vega.
 2. Avanza hasta la primera senda, frena y baja. Llega al puesto, agáchate y apunta a la cabeza. El Cazador te presta su escopeta con cartuchos para este tiro, aunque lleves un arma cargada. Al dejar el puesto recuperas tu equipo. Si se escapa, repites desde el puesto.
-3. Recoge el ciervo entero, cárgalo en el Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta. Puedes repetir el tutorial.
+3. Recoge el ciervo entero, cárgalo en el Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta.
+
+Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el tutorial también necesitas haber terminado las otras siete misiones.
 
 ### Historial de misiones
 

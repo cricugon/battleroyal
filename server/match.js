@@ -307,6 +307,7 @@ export class Match{
    if(user.housingReservation)prev.housingReserved=true
    this.wine.sync(prev,user)
    if(!this.duel&&!prev.team&&user.corderoEligible)prev.corderoEligible=true
+   if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
@@ -333,6 +334,7 @@ export class Match{
   if(!team&&user.housingReservation)p.housingReserved=true
   if(!team)this.wine.sync(p,user)
   if(!this.duel&&!team&&user.corderoEligible)p.corderoEligible=true
+  if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
   if(team){
    this.streaks??=new Streaks()
@@ -1084,11 +1086,12 @@ export class Match{
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
    ...(this.fiesta.owner===p?{mission:{...this.fiesta.run}}:this.fiesta.owner&&{fiestaBusy:true}),
    ...(p.corderoEligible&&{corderoEligible:true}),
+   ...(p.huntEligible&&{huntEligible:true}),
    ...(p.huntUnlocked&&{huntUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),
    ...(p.hunterSale&&{mission:p.hunterSale}),
    ...(this.huntMission?.owner===p?{mission:{...this.huntMission.run}}:
-    this.montero&&(this.huntMission.owner||this.montero.driver!=null||this.montero.copilot!=null||distance(this.montero,monteroPark)>5)&&{huntBusy:true}),
+    p.huntEligible&&this.montero&&(this.huntMission.owner||this.montero.driver!=null||this.montero.copilot!=null||distance(this.montero,monteroPark)>5)&&{huntBusy:true}),
    ...(this.cordero.owner===p?{mission:{...this.cordero.run}}:this.cordero.owner&&p.corderoEligible&&{corderoBusy:true}),
    ...(this.harina.owner===p?{mission:{...this.harina.run}}:this.harina.owner&&{harinaBusy:true}),
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),

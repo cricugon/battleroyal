@@ -89,7 +89,7 @@ export function createHuntMissionView(scene,driverModel,label){
     title:speciesName(m.animal)+' · +'+m.price+' monedas',view:sale.update(m,t,row)}
   }
   sale?.hide()
-  if(m&&m.kind!=='hunt'){movie.hide();return}
+  if(m?m.kind!=='hunt':!p.huntEligible){movie.hide();return}
   const lines=m&&huntLines[m.phase]
   if(lines){
    const t=Math.max(0,(now-m.since)/1000)

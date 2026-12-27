@@ -4,7 +4,7 @@ import {huntHouse} from './montero.js'
 export const TITLE='Doce puntas'
 export const START_RADIUS=1.6
 export function canStartHunt(p){
- return !p.team&&!p.hunt&&!p.dead&&!p.vehicle&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&
+ return !!p.huntEligible&&!p.team&&!p.hunt&&!p.dead&&!p.vehicle&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&
   Math.hypot(p.x-huntHouse.x,p.z-huntHouse.z)<=START_RADIUS&&Math.abs(p.y-huntHouse.y)<1.2
 }
 

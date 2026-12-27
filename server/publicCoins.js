@@ -52,8 +52,8 @@ export class PublicCoins{
  housing(p,elapsed,flat,pay,confirm){
   const now=this.match.now
   this.credit(p,'housing',async token=>{
-   const {wineEligible,...reward}=await this.store.housing(p.id,now,token,elapsed,flat,pay)
-   return {coins:reward.wallet??p.wallet,day:p.dailyStreak,reward,wineEligible}
+   const {wineEligible,huntEligible,...reward}=await this.store.housing(p.id,now,token,elapsed,flat,pay)
+   return {coins:reward.wallet??p.wallet,day:p.dailyStreak,reward,wineEligible,huntEligible}
   },confirm)
  }
  wine(p,elapsed,confirm){
@@ -118,10 +118,11 @@ export class PublicCoins{
    const {coins,day,amount}=result
    p.wallet=coins
    p.dailyStreak=day
-   if(result.wineEligible){
-    // Mostrar el halo al confirmar el cuarto encargo sin salir de la sala.
+   if(result.wineEligible||result.huntEligible){
+    // Mostrar los halos al confirmar el último requisito sin salir de la sala.
     const current=this.match.players.get(p.id)
-    if(current&&!current.wineDone)current.wineEligible=true
+    if(current&&result.wineEligible&&!current.wineDone)current.wineEligible=true
+    if(current&&result.huntEligible)current.huntEligible=true
    }
    if(amount){
     if(!confirm){
