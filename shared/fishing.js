@@ -11,6 +11,8 @@ export const START={x,y:pond.y,z,yaw:Math.atan2(x-pond.x,z-pond.z)}
 export const TITLE='El negocio del sedal'
 export const GATE={x:roadX(-2479),z:-2479,y:BONANZA_Y,yaw:Math.PI}
 export const isFishing=m=>m?.kind==='fishing'||m?.kind==='angling'
+export const drivingLesson=m=>m?.kind==='fishing'&&m.phase==='drive'
+export const fishingPose=m=>isFishing(m)&&!drivingLesson(m)
 const investor='Inversor Misterioso'
 function scene(...lines){
  let end=0
@@ -30,8 +32,33 @@ const intro=scene(
 const invite=scene(
  '¡Mira qué carpa! En esta charca las conocemos a todas. Devuélvela, que esta mañana ya la he pescado yo.',
  ['Tú','¿Y dónde se saca uno de los grandes?'],
- 'En el Arquillo. Allí tengo un barco. Tú, la caña. Del motor me encargo yo.'
+ 'En el Arquillo. Allí tengo un barco. Del motor me encargo yo.',
+ '¿Ves el Ribera granate? Conduce tú. Tira por la nacional, pasa el Bonanza y sigue hasta el desvío de la laguna.'
 )
+// El reloj de la charla solo corre con el alumno al volante. La radio
+// sigue en el coche incluso si se apea a mitad de una anécdota.
+const road=scene(
+ 'Despacio con los baches, que en la guantera llevo medio Egipto.',
+ ['Tú','¿En billetes?'],
+ 'En planos. Mira, ese doblez de ahí es el Nilo.',
+ 'Una vez vendí en El Cairo seis pisos con vistas al río.',
+ ['Tú','¿Los seis daban al Nilo?'],
+ 'Solo el primero. Pero le puse un espejo al balcón de enfrente.',
+ ['Tú','¿Y los otros cinco?'],
+ 'Se asomaban por turnos. Una comunidad estupenda.',
+ 'Aquí quise hacer lo mismo con vistas a la charca de Angelón.',
+ ['Tú','¿Y qué pasó?'],
+ 'Que el único que se interesó fue un crío pelirrojo.',
+ 'Me preguntó si con el bajo entraba el derecho a poner cangrejeras.',
+ ['Tú','Ese sí que sabe negociar.'],
+ 'Me ofreció dos kilos de cangrejos de entrada. Aún me lo estoy pensando.'
+)
+export function roadAside(m,now){
+ if(!drivingLesson(m)||m.drivingAt==null)return
+ const elapsed=(now-m.drivingAt+(m.drivenMs??0))/1000-1.5
+ const row=road.find(([a,b])=>elapsed>=a&&elapsed<b)
+ if(row)return {speaker:row[2],text:row[3],age:(elapsed-row[0])*1000}
+}
 const ride=scene(
  ['Tú','¿No decía que esto tenía motor?'],
  'Dos cilindros. Uno en cada pernera. Con estos gemelos recorrí yo el Nilo buscando terrenos.',
@@ -94,6 +121,27 @@ function passage(m,now){
  const dx=b.x-a.x,dz=b.z-a.z
  Object.assign(m,{x:a.x+dx*u,z:a.z+dz*u,y:0,yaw:Math.atan2(-dx,-dz),speed:Math.hypot(dx,dz)*1000/m.duration})
 }
+export function driveLesson(m,now,car,driving){
+ if(!drivingLesson(m))return false
+ if(!driving||!car?.investor||car.id!==m.carId||car.destroyed){
+  if(m.drivingAt!=null){
+   m.drivenMs=(m.drivenMs??0)+now-m.drivingAt
+   delete m.drivingAt
+  }
+  return false
+ }
+ m.drivingAt??=now
+ if(!atGate(car))return false
+ m.radioStartedAt=car.radioStartedAt??m.drivingAt
+ delete m.drivingAt
+ delete m.drivenMs
+ delete m.carId
+ m.lake=true
+ m.boardedAt=now
+ phase(m,'ride',now)
+ passage(m,now)
+ return true
+}
 function missed(m,now){
  m.missed=true
  phase(m,m.kind==='angling'?'boat':'bait',now)
@@ -115,10 +163,8 @@ export function stepFishing(m,now,p,dt=0,input={},skip=false,rng=Math.random){
    delete m.fish;delete m.released
    return phase(m,m.lake?'boat':'invite',now)
   case 'invite':
-   m.lake=true
-   m.boardedAt=now
-   phase(m,'ride',now)
-   return passage(m,now)
+   phase(m,'drive',now)
+   return 'spawn'
   case 'ride':
    Object.assign(m,deep,{speed:0})
    return phase(m,'bait',now)
@@ -128,6 +174,7 @@ export function stepFishing(m,now,p,dt=0,input={},skip=false,rng=Math.random){
    return passage(m,now)
   case 'return':
    delete m.boardedAt
+   delete m.radioStartedAt
    Object.assign(m,HOME,{lake:false,speed:0})
    return phase(m,'outro',now)
   case 'outro':return 'done'

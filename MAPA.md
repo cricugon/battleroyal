@@ -21,7 +21,7 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 
 ### N-322 hacia Albacete y Venta Bonanza
 
-Desde la salida norte de Robledo sigue la N-322 algo más de un kilómetro. Los tres destinos quedan a la derecha. En Individual puedes viajar hasta ellos desde el mapa. En Todos contra todos el plano muestra el camino en el recuadro de la derecha y el límite sigue las curvas a unos 14 metros del eje por cada lado. Se ensancha en los accesos para poder girar y rodear los edificios. Duelo por equipos conserva el límite del pueblo.
+Desde la salida norte de Robledo sigue la N-322 algo más de un kilómetro. Los tres destinos quedan a la derecha. En Individual puedes viajar hasta ellos desde el mapa cuando vas por libre. En Todos contra todos el plano muestra el camino en el recuadro de la derecha y el límite sigue las curvas a unos 14 metros del eje por cada lado. Se ensancha en los accesos para poder girar y rodear los edificios. Duelo por equipos conserva el límite del pueblo.
 
 | Vista en Individual | Qué puedes recorrer |
 |---|---|
@@ -34,7 +34,9 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 ### Laguna del Arquillo
 
-Después de [El negocio del sedal](README.md#el-negocio-del-sedal), pasa por Súper M (22) o el estanco (23) para conseguir [caña y cebos](README.md#pescar-en-la-laguna-del-arquillo). Sigue por la N-322 en dirección a Albacete. Pasa de largo el acceso a la Venta Bonanza. Al final del tramo puedes confirmar el viaje al Arquillo a pie, en un coche normal o en Vespino. La laguna está disponible en Individual y Todos contra todos, con un desbloqueo por modo. Queda fuera del duelo.
+**Con el Inversor.** En [El negocio del sedal](README.md#el-negocio-del-sedal), sal de la [charca de Angelón](#de-la-n-322-al-parque-de-la-piscina) y sube al **Ribera granate** junto al parque. Toma la **N-322 hacia Albacete**. Pasa de largo la Venta Bonanza (24) y la ITV (26). Sigue por la nacional hasta la marca **Acceso al Arquillo**. Al llegar al volante de ese coche, pasáis directamente al hidropedal.
+
+**Por libre.** La lección desbloquea la laguna por separado en Individual y Todos contra todos. Queda fuera del duelo. Pasa por Súper M (22) o el estanco (23) para conseguir [caña y cebos](README.md#pescar-en-la-laguna-del-arquillo). Vuelve al mismo desvío pasado el Bonanza y confirma el viaje al Arquillo. Puedes ir a pie, en un coche normal o en Vespino.
 
 El aparcamiento y la playeta están juntos en el extremo norte. Desde los cuatro amarres, el agua se estrecha y gira antes de ensancharse al sur. Al oeste queda una poza rodeada de vegetación junto a la pista. Los afloramientos calizos, el matorral de las laderas y las manchas de carrizo ayudan a orientarte de vuelta. El hidropedal se queda en el agua. [Solo puedes bajarte en la playeta](README.md#pescar-en-la-laguna-del-arquillo).
 

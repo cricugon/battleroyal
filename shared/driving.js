@@ -6,6 +6,7 @@ import {crashDamage,enginePower,repairCar,missionVehicle} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
 import {inVega,frontage,roadEdge,onVegaTrack,vegaEntry,vegaEnd} from './vega.js'
 import {canDriveMontero,monteroPark} from './montero.js'
+import {fishingParking} from './charca.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218,bikeAxle=.55
@@ -102,6 +103,7 @@ export function nearCar(cars,p){
  if(p.dead||p.vehicle||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null)return null
  let best=null,limit=Infinity
  for(const car of cars){
+  if(p.investorCarId&&car.id!==p.investorCarId)continue
   if(car.destroyed||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
   if(car.riverOwner!=null&&car.riverOwner!==p.id)continue
   if(car.driver!=null&&!canBoardCopilot(car,p))continue
@@ -262,6 +264,14 @@ export function recoverySpace(car,cars,actors){
  Object.assign(probe,car)
  for(let i=0;i<10;i++)if(move(probe,.25,0,cars,actors))return false
  return true
+}
+
+export function spawnInvestorCar(id,cars,actors=[]){
+ for(const spot of fishingParking()){
+  const car={id,...spot,y:ground(spot.x,spot.z),car:true,investor:true,seed:1,
+   speed:0,steer:0,driver:null,integrity:100,destroyed:false}
+  if(recoverySpace(car,cars,actors))return car
+ }
 }
 
 export function recoverMissionVehicle(car,cars,actors=[]){

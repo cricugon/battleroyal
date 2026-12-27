@@ -6,7 +6,7 @@ import {inLake,docks,parking,beach} from './shared/arquillo.js'
 import {CAPACITY} from './shared/catalog.js'
 import {monteroFishingNotice} from './shared/montero.js'
 import {missingTackle,practiceWeight} from './shared/tackle.js'
-import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing} from './shared/fishing.js'
+import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing,drivingLesson} from './shared/fishing.js'
 
 const lakeName='Laguna del Arquillo'
 const boats=docks.map((d,dock)=>({...d,dock}))
@@ -47,7 +47,7 @@ export function createFishingView(scene,driverModel){
   lake?.dispose()
   lake=null
  }
- function paint(p,m,playing,now){
+ function paint(p,m,playing,now,car){
   pedaloMusic(m,now,playing)
   light.group.visible=light.diamond.visible=false
   p.fishingMarker=null
@@ -60,6 +60,22 @@ export function createFishingView(scene,driverModel){
    lake.dispose()
    lake=null
    movie.paint(p,now,[])
+  }
+  if(drivingLesson(m)){
+   movie.hide()
+   const driving=p.vehicle===m.carId
+   const destination=driving?GATE:car
+   const line=driving?'Sigue la N-322 hasta el Arquillo, tras el Bonanza y la ITV':'Sube al Ribera granate con el Inversor'
+   if(!destination)return {title:TITLE,line}
+   const distance=gap(p,destination),radius=driving?5:1.75
+   const label=driving?'Acceso al Arquillo':'Ribera del Inversor'
+   p.fishingMarker={x:destination.x,z:destination.z,kind:'dump',mission:'fishing',label,trip:true}
+   if(playing&&distance<220){
+    light.group.visible=true
+    light.diamond.visible=distance>radius
+    light.update(destination,'dump',now,radius)
+   }
+   return {title:TITLE,line:line+' · '+Math.round(distance)+' m'}
   }
   if(active){
    const t=Math.max(0,(now-m.since)/1000),lines=dialogue(m)

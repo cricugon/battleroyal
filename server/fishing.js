@@ -3,7 +3,7 @@ import {fishRecord} from '../shared/captures.js'
 import {docks,beach} from '../shared/arquillo.js'
 import {resetStance} from '../shared/stance.js'
 import {still} from '../shared/motion.js'
-import {carBlocks,missionVehicle,recoverySpace} from '../shared/driving.js'
+import {carBlocks,missionVehicle,recoverySpace,spawnInvestorCar} from '../shared/driving.js'
 import {roadX} from '../shared/bonanza.js'
 import {monteroFishingNotice} from '../shared/montero.js'
 import {ground} from '../world.js'
@@ -32,7 +32,10 @@ function roadReturn(m,trip){
 }
 
 export class Fishing{
- constructor(match){this.match=match}
+ constructor(match){
+  this.match=match
+  this.serial=0
+ }
  act(p,v){
   const m=this.match
   if(p.team||p.bot||p.vegaBusy||p.hunt||p.savingFish||p.cinematic||p.jump||p.barSeat!=null||p.boardSeat!=null)return
@@ -63,7 +66,10 @@ export class Fishing{
    return
   }
   if(m.missionFor(p))return
-  if(v.type==='fishingStart'&&rod.canLearn(p))return this.restart(p)
+  if(v.type==='fishingStart'&&rod.canLearn(p)){
+   if(m.blessed(p))return m.warnBlessed(p)
+   return this.restart(p)
+  }
   if(v.type!=='lakeTravel'||!p.fishingDone||!rod.atGate(p))return
   const car=p.vehicle
   const warning=monteroFishingNotice(car,'lake')
@@ -100,13 +106,46 @@ export class Fishing{
   p.cinematic=true
   rod.place(p,p.fishing)
  }
+ spawn(p){
+  const m=this.match
+  const car=spawnInvestorCar('investor-'+ ++this.serial,m.cars,m.occupants())
+  if(!car){
+   this.release(p)
+   return m.notice(p,'No hay sitio para aparcar junto al parque. Vuelve a intentarlo.')
+  }
+  car.owner=p.id
+  p.fishing.carId=p.investorCarId=car.id
+  m.cars.push(car)
+  m.emit('parked',m.carState(car))
+  settle(p)
+  p.cinematic=false
+  p.yaw=Math.atan2(p.x-car.x,p.z-car.z)
+  p.pitch=-.04
+ }
+ car(p){
+  return this.match.cars.find(c=>c.id===p.fishing.carId&&c.investor&&c.owner===p.id)
+ }
+ recover(p){
+  if(rod.drivingLesson(p.fishing))this.match.missionCars.recover(p,p.fishing,this.car(p))
+ }
  skip(p){this.step(p,0,true)}
  step(p,dt,skip=false){
   const m=this.match,run=p.fishing
-  const done=rod.stepFishing(run,m.now,p,dt,m.now-p.lastInput>400?{}:p.input,skip)==='done'
+  let event
+  if(rod.drivingLesson(run)){
+   const car=this.car(p)
+   if(!car)return this.release(p)
+   if(!rod.driveLesson(run,m.now,car,p.vehicle===car&&car.driver===p.id))return
+   delete p.investorCarId
+   m.missionCars.remove(car)
+   settle(p)
+  }else{
+   event=rod.stepFishing(run,m.now,p,dt,m.now-p.lastInput>400?{}:p.input,skip)
+   if(event==='spawn')return this.spawn(p)
+  }
   rod.place(p,run)
   p.cinematic=rod.fishingFilm(run)
-  if(!done)return
+  if(event!=='done')return
   delete p.fishing
   p.cinematic=false
   settle(p)
@@ -119,10 +158,18 @@ export class Fishing{
   if(p.lakeTrip)return this.depart(p,true)
   const run=p.fishing
   if(!run)return
+  if(rod.drivingLesson(run)){
+   delete p.investorCarId
+   const car=this.car(p)
+   if(car){
+    if(death)this.match.missionCars.abandon(car)
+    else this.match.missionCars.remove(car)
+   }
+  }
   if(death)p.retryMission={kind:'fishing'}
   else if(run.lake)rod.place(p,rod.START)
   delete p.fishing
   p.cinematic=false
-  settle(p)
+  if(!rod.drivingLesson(run))settle(p)
  }
 }

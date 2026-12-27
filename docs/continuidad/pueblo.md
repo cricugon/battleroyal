@@ -28,7 +28,9 @@ En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que 
 
 En el parque de Angelón (18) hay una charca con pretil de piedra. En el paseo, del lado que da al bancal, se encuentra al [Inversor Misterioso](personajes.md#el-inversor-misterioso) durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). La carpa de la lección se devuelve al agua. En el mostrador, el [Tendero bromea con lo que pica allí](comercios.md#qué-se-ha-contado-ya-en-la-tienda). El jugador aprende a poner la miga sin comprarle pan. Tras esa lección, en el mismo sitio lo llama [Axel](personajes.md#axel) desde detrás de un árbol. Los cangrejos están en [otro río](#el-río-de-las-cangrejeras).
 
-El primer viaje a [la laguna del Arquillo](../../MAPA.md#laguna-del-arquillo) se hace en escena. La playeta de los hidropedales, la curva, las rocas y la poza entre la vegetación distinguen el lugar de la charca. El Inversor pedalea hacia el interior mientras presume de sus negocios. Después, se vuelve por cuenta propia desde el límite de la N-322 pasada la Venta Bonanza. Hay cuatro amarres. El coche normal o el Vespino espera en el aparcamiento. El [Montero del Cazador](#la-casa-del-cazador) queda fuera de las dos rutas de pesca. Quien quiera bajar a tierra tiene que atracar en la playeta.
+La primera vez que se va a [la laguna del Arquillo](../../MAPA.md#laguna-del-arquillo), el jugador conduce el Ribera granate con el Inversor de copiloto. Los dos [familiares de pesca](../../riberaModel.js) salen de las [mismas plazas junto al parque](../../shared/charca.js). Con el Inversor se toma la N-322 hacia Albacete. Al pasar la Venta Bonanza y la ITV, el acceso a la laguna marca el cambio del coche al hidropedal. Con [Axel](#el-río-de-las-cangrejeras) se va en el verde hacia Alcaraz.
+
+La playeta de los hidropedales, la curva, las rocas y la poza entre la vegetación distinguen la laguna de la charca. El Inversor pedalea hacia el interior mientras presume de sus negocios. Tras la lección se puede volver al mismo desvío a pie, en un coche normal o en Vespino. En estos viajes el vehículo espera en el aparcamiento. El [Montero del Cazador](#la-casa-del-cazador) queda fuera de las dos rutas de pesca. Hay cuatro amarres y para bajar a tierra hay que atracar en la playeta.
 
 La [orilla y los atraques](../../shared/arquillo.js), el [paisaje](../../arquillo.js), el [agua](../../arquilloWater.js) y la [ruta de ida y vuelta](../../shared/fishing.js) son referencias para futuras escenas. Alguien con pescado en la mochila puede haberlo recogido del suelo.
 
@@ -98,7 +100,8 @@ Fuentes en [el cauce y los puestos](../../shared/river.js), [el trazado desde la
 
 | Pista | Dónde empieza | Dónde ha vuelto a salir | Pregunta aún abierta |
 |---|---|---|---|
-| El sombrero y El Cairo | El Inversor presume en el hidropedal | Axel pregunta cuántos cangrejos se ha traído de Egipto | ¿Se habrá enterado el del sombrero de lo que dice el crío? |
+| El sombrero y El Cairo | El Inversor presume de las vistas al Nilo en el Ribera y del solar de las pirámides en el hidropedal | Axel pregunta cuántos cangrejos se ha traído de Egipto y dice que el Nilo no se vende | ¿Se habrá enterado el del sombrero de lo que dice el crío? |
+| Un bajo con vistas | En [Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) las carpas pican con la oferta | En el [Ribera granate](misiones.md#el-negocio-del-sedal) el Inversor cuenta que un pelirrojo quiso pagar con cangrejos | ¿Era [Axel](personajes.md#axel)? |
 | Las calvas | Barrido del campo antes de arrancar la máquina | Abono de Súper M y el alguacil presumiendo de riego en el escenario | ¿Quién se atreve a enseñarle el campo al encargado antes de la próxima siega? |
 | La mini prestada | El favor de Joaquín según el Caballista | La llamada de Javier y un candado ofrecido por el Tendero | ¿Quién preguntó por la máquina en la tienda? |
 | Los pases | La pausa en la puerta de las cuadras | El Tendero dice que el Caballista le paga la cuerda en pases | ¿Alguien ha llegado a tener uno en la mano? |
@@ -115,6 +118,8 @@ El orden de la tabla es temático. Los chistes de [la pickup](../../fiestaChat.j
 ## Qué se oye al pasar
 
 Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. El [Cupra del cura](harina.md) alterna *Demasiadas Mujeres* de C. Tangana y *Ave María* de David Bisbal. En el Montero suena *Una Paloma Blanca* de Los Calis x Chocano, tanto con el Cazador como con otro vecino de copiloto. La primera subida arranca la música. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
+
+El Ribera granate lleva *Ella y Yo*, de Aventura y Don Omar. [La misma canción sigue en el hidropedal](../../carSound.js) desde el punto en que se dejó en carretera, durante los tres lances y hasta volver a la playeta. En el Ribera verde de Axel suena *El Hombre y la Tierra*.
 
 La charanga interpreta *La Amapola en Robledo* en [el Bar Nuevo por San Antonio](san-antonio.md#la-sartén-y-la-charanga). La toma de *Un ramito de violetas* pertenece al [escenario del ferial](../../fiestaAudio.js). La llamada de Javier tiene tonos de móvil y los tiros suenan. Las voces del guion se leen en pantalla.
 

@@ -3,6 +3,7 @@ import {gestureMs} from '../shared/vegaAim.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {RiverTrip} from './riverTrip.js'
 import {Fishing} from './fishing.js'
+import {drivingLesson,fishingPose} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,monteroPark,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
@@ -22,7 +23,7 @@ import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
-import {VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish} from './missions.js'
+import {MissionCars,VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish} from './missions.js'
 import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
 import {WineMission} from './wineMission.js'
@@ -101,6 +102,7 @@ export class Match{
    this.fishing=new Fishing(this)
    this.huntMission=new HuntMission(this)
   }
+  this.missionCars=new MissionCars(this)
   this.mowing=new VehicleMission(this,mowing)
   this.forage=new VehicleMission(this,forage)
   this.fiesta=new VehicleMission(this,fiesta)
@@ -248,7 +250,7 @@ export class Match{
   if(this.huntMission?.owner===p)return this.huntMission
  }
  carrying(p){
-  return !!p.lakeTrip||!!p.fishing||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
+  return !!p.lakeTrip||fishingPose(p.fishing)||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -447,7 +449,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.lakeOwner||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
+  if(car.lakeOwner||car.investor||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -498,18 +500,13 @@ export class Match{
     return this.notice(p,'Mini reservada hasta que suba el participante')
    return this.notice(p,mini?'Acércate a la mini cuando esté libre':'Acércate a un coche libre')
   }
-  if(missionVehicle(c)&&c.radioStartedAt==null){
-   if(c.owner!=null&&c.owner!==p.id)return
-   c.radioStartedAt=this.now
-   // El Cupra, el cortacésped y la pickup del cordero siguen reservados.
-   if(c.mini||c.pickup&&!c.cordero)c.owner=null
-   this.emit('parked',this.carState(c))
-  }
   this.mount(p,c)
  }
  mount(p,c){
   if(c.riverOwner!=null&&c.riverOwner!==p.id||p.riverTrip&&p.riverTrip.carId!==c.id)return
   if(p.lakeTrip||c.lakeOwner||p.vehicle||c.vespino&&c.owner!==p.id)return
+  if(p.fishing&&(!drivingLesson(p.fishing)||!c.investor||c.id!==p.fishing.carId||c.owner!==p.id))return
+  if(missionVehicle(c)&&c.owner!=null&&c.owner!==p.id)return
   if(c.montero&&!canDriveMontero(c,p))return
   if(c.driver!=null){
    const driver=this.players.get(c.driver)
@@ -522,8 +519,10 @@ export class Match{
    this.emit('parked',this.carState(c))
   }else{
    c.driver=p.id
-   if(c.montero&&c.radioStartedAt==null){
+   if((c.montero||missionVehicle(c))&&c.radioStartedAt==null){
     c.radioStartedAt=this.now
+    // Solo la mini y la pickup de la feria quedan libres al estrenarlas.
+    if(c.mini||c.pickup&&!c.cordero)c.owner=null
     this.emit('parked',this.carState(c))
    }
   }
@@ -672,7 +671,7 @@ export class Match{
    return
   }
   if(!p.team){
-   if(p.lakeTrip||p.fishing||v.type==='fishingStart'||v.type==='lakeTravel')return this.fishing?.act(p,v)
+   if(p.lakeTrip||fishingPose(p.fishing)||v.type==='fishingStart'||v.type==='lakeTravel')return this.fishing?.act(p,v)
    if(v.type==='hunt')return this.hunting?.action(p,v)
    if(this.huntMission?.owner===p&&this.huntMission.loaned&&['drop','pickup','reload','equip','holster'].includes(v.type))return
    if(this.carrying(p)&&!['missionCancel','corderoAct','crouch','prone','jump'].includes(v.type))return
@@ -996,7 +995,7 @@ export class Match{
     if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
    if(p.riverTrip)this.river.step(p)
-   if(p.fishing){this.fishing.step(p,dt);continue}
+   if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
    if(p.bot){
@@ -1022,6 +1021,10 @@ export class Match{
     this.eliminate(p,null,'fall')
     continue
    }
+   if(p.fishing){
+    this.fishing.step(p,dt)
+    if(p.cinematic)continue
+   }
    if(p.reloadAt&&now>=p.reloadAt){
     const w=p.weapons[p.slot]
     if(w){
@@ -1036,12 +1039,13 @@ export class Match{
   this.hunting?.tick(now,dt,active)
   this.huntMission?.step(now,dt)
   this.counter?.step()
-  this.mowing.step(dt)
-  this.forage.step(dt)
-  this.fiesta.step(dt)
-  this.cordero.step(dt)
-  this.harina.step(dt)
-  this.crayfish.step(dt)
+  this.missionCars.step(dt)
+  this.mowing.step()
+  this.forage.step()
+  this.fiesta.step()
+  this.cordero.step()
+  this.harina.step()
+  this.crayfish.step()
   this.housing.step()
   this.wine.step()
   this.board.step()
@@ -1076,6 +1080,7 @@ export class Match{
    ...((p.vehicle?.cupra||p.vehicle?.crayfish)&&{owner:p.vehicle.owner,...(p.vehicle.crayfish&&{nico:!!p.vehicle.nico})}),
    ...((p.vehicle?.cupra||p.vehicle?.harinaRoute)&&{harinaRoute:p.vehicle.harinaRoute||false}),
    ...(p.vehicle?.cordero&&{cordero:true,owner:p.vehicle.owner}),
+   ...(p.vehicle?.investor&&{investor:true,owner:p.vehicle.owner}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),

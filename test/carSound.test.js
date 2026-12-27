@@ -84,7 +84,7 @@ test('Cupra · las canciones y sus títulos se alternan con el reloj de la prime
 
 test('El hidropedal del Inversor mantiene la canción entre escenas y la apaga en tierra',async t=>{
  const {ctx,buses,radio}=setup(t)
- const cue=createPedaloRadio(ctx,buses,'/ella-y-yo.mp3')
+ const cue=createPedaloRadio(ctx,buses,{url:'/ella-y-yo.mp3',loopStart:.35})
  const fetch=t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}))
  const trip={kind:'fishing',phase:'cast',started:1}
  cue(trip,2000,true)
@@ -112,6 +112,24 @@ test('El hidropedal del Inversor mantiene la canción entre escenas y la apaga e
  cue({kind:'angling',lake:true},14000,true)
  assert.equal(radio().length,2)
  assert.equal(fetch.mock.callCount(),1)
+})
+
+test('El Ribera y el hidropedal comparten Ella y Yo desde que subes al coche',t=>{
+ const {ctx,buses,listener,radio,track,car}=setup(t)
+ const investor={title:'Ella y Yo',buffer:track,loopStart:.35}
+ const sound=createCarAudio(ctx,buses,null,{investor})
+ const cue=createPedaloRadio(ctx,buses,investor)
+ const trip={kind:'fishing',phase:'drive',started:1}
+ const ribera={...car,investor:true,radioStartedAt:5000}
+ assert.equal(missionStation(ribera,{investor}),investor)
+ sound.update([ribera],listener,ribera.id,5100,false)
+ cue(trip,5100,true)
+ assert.deepEqual(radio().map(song=>song.offset),[0])
+ ctx.currentTime=63
+ sound.update([],listener,null,68000,false)
+ cue({...trip,lake:true,phase:'ride',radioStartedAt:5000,boardedAt:68000},68100,true)
+ assert.ok(radio()[0].stopped)
+ assert.deepEqual(radio().map(song=>song.offset),[0,63.1])
 })
 
 test('Ribera · El hombre y la Tierra arranca al subir y al volver se oye el mismo punto del bucle',t=>{

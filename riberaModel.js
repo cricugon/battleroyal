@@ -1,13 +1,16 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {machineParts} from './machineParts.js'
+import {makeInvestor} from './online/avatarModel.js'
+import {sitFiestaActor} from './fiestaActors.js'
 
 // Sobre la carrocería familiar. +Z hacia el capó, +X hacia el conductor.
 // La baca y su carga siguen la suspensión incluso con el modelo lejano.
-const cream=0xffedc2,ink=0x172b32,chrome=0xc6ceca,amber=0xf5a234,red=0xc33823
+const cream=0xffedc2,ink=0x172b32
 const {PI}=Math
-function rack(){
+function rack(granate){
  const {part,rod,box,join}=machineParts()
+ const chrome=granate?0xe2bb7b:0xc6ceca,amber=granate?0xd4a451:0xf5a234
  box(cream,0,1.36,-.964,1.29,.146,1.96,.07)
  for(const s of [-1,1]){
   // Vierteaguas y molduras laterales.
@@ -21,13 +24,13 @@ function rack(){
   rod(chrome,.59*s,1.594,-1.57,.59*s,1.594,-.345,.016)
  }
  for(const z of [-1.57,-.345])box(ink,0,1.494,z,1.245,.04,.06,.015)
- for(let i=-3;i<=3;i++)box(0xa06136,i*.157,1.526,-.96,.136,.026,1.51)
+ for(let i=-3;i<=3;i++)box(granate?0x74422d:0xa06136,i*.157,1.526,-.96,.136,.026,1.51)
 
  box(ink,0,.699,-2.066,.524,.116,.026,.009)
  box(ink,0,.493,2.035,.52,.112,.021,.008)
 
- // Nevera de hielo con tapa, cierres y cincha. Al lado, la bolsa de las redes.
- box(red,.234,1.666,-1.292,.476,.26,.59,.041)
+ // Nevera de hielo con tapa, cierres y cincha. Al lado, la bolsa de pesca.
+ box(granate?0x243849:0xc33823,.234,1.666,-1.292,.476,.26,.59,.041)
  box(cream,.234,1.807,-1.292,.497,.069,.616,.026)
  for(const s of [-1,1]){
   box(chrome,.234+s*.133,1.761,-1.593,.055,.086,.016,.005)
@@ -36,10 +39,14 @@ function rack(){
  }
  box(ink,.234,1.847,-1.292,.051,.016,.634)
  for(const z of [-1.604,-.98])box(ink,.234,1.673,z,.051,.35,.017)
- box(0x687343,.239,1.66,-.631,.472,.258,.64,.113)
+ box(granate?0xab6033:0x687343,.239,1.66,-.631,.472,.258,.64,.113)
  for(const z of [-.815,-.453]){
-  box(0x393e2a,.239,1.664,z,.48,.266,.054,.024)
+  box(granate?0x4c291e:0x393e2a,.239,1.664,z,.48,.266,.054,.024)
   box(amber,.478,1.657,z,.017,.068,.071)
+ }
+ if(granate){
+  for(const z of [-.747,-.521])box(chrome,.239,1.801,z,.035,.057,.032,.009)
+  box(0x4c291e,.239,1.832,-.634,.045,.042,.267,.015)
  }
 
  // Dos cañas, con el corcho y los carretes hacia el portón.
@@ -62,7 +69,7 @@ function rack(){
  return new T.Mesh(join(),new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.48}))
 }
 
-function badges(){
+function badges(granate){
  const canvas=document.createElement('canvas')
  canvas.width=512
  canvas.height=256
@@ -71,20 +78,25 @@ function badges(){
  ctx.beginPath()
  ctx.ellipse(256,94,248,87,0,0,PI*2)
  ctx.fill()
- ctx.strokeStyle='#123c3c'
+ ctx.strokeStyle=granate?'#721b32':'#123c3c'
  ctx.lineWidth=7
  ctx.stroke()
- ctx.fillStyle='#123c3c'
+ ctx.fillStyle=ctx.strokeStyle
  ctx.textAlign='center'
  ctx.font='italic 900 91px Arial'
- ctx.fillText('Ribera',249,114)
- ctx.fillStyle='#ec8027'
- ctx.fillRect(141,130,220,8)
+ ctx.fillText('Ribera',249,granate?101:114)
+ if(granate){
+  ctx.font='bold 39px Arial'
+  ctx.fillText('GRANATE',256,148)
+ }else{
+  ctx.fillStyle='#ec8027'
+  ctx.fillRect(141,130,220,8)
+ }
  ctx.fillStyle='#fff9eb'
  ctx.fillRect(0,188,512,68)
  ctx.fillStyle='#163343'
  ctx.font='bold 66px monospace'
- ctx.fillText('RR · RIBERA',256,245)
+ ctx.fillText(granate?'RR · IM 31':'RR · RIBERA',256,245)
  const map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace
  const pieces=[]
@@ -101,18 +113,40 @@ function badges(){
  return new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({map,alphaTest:.5}))
 }
 
-// Solo se crean al aparecer el primer Ribera. Las repeticiones comparten
-// las dos geometrías y el atlas, sin tocar las del tráfico del pueblo.
-let gear,labels
-export const ribera={
- paint:0x107868,
- equip(shell){
-  shell.name='Ribera'
-  gear??=rack()
-  labels??=badges()
-  const kit=gear.clone(),trim=labels.clone()
-  kit.castShadow=kit.receiveShadow=true
-  kit.position.y=trim.position.y=-shell.position.y
-  shell.add(kit,trim)
+// Cada versión comparte sus dos geometrías y su atlas desde el primer viaje.
+function edition(granate){
+ let gear,labels
+ return {
+  paint:granate?0x801c3a:0x107868,
+  equip(shell){
+   shell.name=granate?'Ribera Granate':'Ribera'
+   gear??=rack(granate)
+   labels??=badges(granate)
+   const kit=gear.clone(),trim=labels.clone()
+   kit.castShadow=kit.receiveShadow=true
+   kit.position.y=trim.position.y=-shell.position.y
+   shell.add(kit,trim)
+  }
+ }
+}
+export const ribera=edition(false),riberaGranate=edition(true)
+
+export const investorPassenger={
+ create(){
+  const man=makeInvestor()
+  man.scale.multiplyScalar(.8)
+  return man
+ },
+ pose(man,t){
+  sitFiestaActor(man,t)
+  const b=man.userData.joints
+  b.Spine.rotateX(-.14)
+  b.Head.rotateY(.22+.24*Math.sin(.82*t))
+  // Apoyar los pies por delante del asiento, bajo la guantera.
+  for(const side of ['L_','R_']){
+   b[side+'Thigh'].rotateX(-.23)
+   b[side+'Calf'].rotation.x=.9
+   b[side+'Foot'].rotation.x=.56
+  }
  }
 }

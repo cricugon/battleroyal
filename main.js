@@ -54,7 +54,7 @@ import {HUNT_DEER} from './shared/huntTutorial.js'
 import {createVegaView} from './vegaView.js'
 import {beach} from './shared/arquillo.js'
 import {atGate as atRiver} from './shared/crayfish.js'
-import {isFishing,atGate} from './shared/fishing.js'
+import {fishingPose,drivingLesson,atGate} from './shared/fishing.js'
 import {inVega} from './shared/vega.js'
 import {atTurn} from './shared/vegaTravel.js'
 import {createBarGames} from './barGames.js'
@@ -601,7 +601,8 @@ export async function game(socket,duel,accountId){
   p.bag=me.bag
   p.weight=me.weight
   p.lakeTrip=!!me.lakeTrip
-  p.fishing=isFishing(me.mission)?me.mission:null
+  p.fishing=fishingPose(me.mission)?me.mission:null
+  p.investorCarId=drivingLesson(me.mission)?me.mission.carId:null
   p.hunt=me.hunt
   p.huntEligible=!!me.huntEligible&&!duel
   p.huntUnlocked=me.huntUnlocked
@@ -638,7 +639,7 @@ export async function game(socket,duel,accountId){
   showArmor()
   if(me.crossing)stance.cancel()
   const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
-  if(newLife||!!p.fishing!==isFishing(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  if(newLife||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    const seat=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    driving=me.copilot?null:seat
    windowCar=me.copilot?seat:null

@@ -16,9 +16,7 @@ export function onRoad(vehicle,entering,spot=entering?RIVER_ENTRY:RIVER_RETURN){
  if(entering)vehicle.harinaRoute='river'
  else delete vehicle.harinaRoute
 }
-export function* parking(){
- for(const [x,z] of [[-159,-1076],[-157,-1079],[-163,-1069],[-160,-1065],[-162,-1072]])yield {x,z,yaw:2.449}
-}
+export {fishingParking as parking} from './charca.js'
 export const createCar=id=>({id,car:true,crayfish:true,harinaRoute:'river',seed:1,speed:0,steer:0,driver:null,integrity:100,destroyed:false})
 const scenes={
  intro:[

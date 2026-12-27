@@ -18,7 +18,7 @@ Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadr
 
 En [el Cupra del cura](harina.md), Tú sospechas de las bolsas de deporte. Puedes alegar que eres sobrino de Antoñito cuando te paran. El guardia no se lo cree y el juego deja sin confirmar ese parentesco.
 
-En [el hidropedal](misiones.md#el-negocio-del-sedal), Tú preguntas por el motor y luego por la piscina de la azotea. Al despedirte, la broma sobre la sombrilla solo encaja si el Inversor ha confirmado que recuerda tu reserva.
+Mientras conduces el [Ribera granate](misiones.md#el-negocio-del-sedal), el Inversor te dice que lleva medio Egipto en la guantera. Tú preguntas «¿En billetes?». Si os da tiempo a hablar del crío de las cangrejeras, admiras su manera de negociar. En el hidropedal preguntas por el motor y luego por la piscina de la azotea. Al despedirte, la broma sobre la sombrilla solo encaja si el Inversor ha confirmado que recuerda tu reserva.
 
 Al conocer a [Axel](#axel), Tú intentas defender al Inversor con un «Pues dice que tiene negocios hasta en El Cairo». El niño quiere contar cangrejos. Cuando levantas tu propia red, ya eres tú quien le pregunta si va a enseñarle la captura al del sombrero.
 
@@ -98,11 +98,15 @@ En [el interrogatorio del Tabernero](misiones.md#no-sirve-cualquier-vino), el ju
 
 **Afición.** En [El negocio del sedal](misiones.md#el-negocio-del-sedal) se sienta junto a la charca para olvidarse del teléfono. Tiene paciencia para enseñar y enseguida presume de barco. «Dos cilindros. Uno en cada pernera.» Pedalea él mismo hasta el puesto del Arquillo. Recupera su caña al despedirse y recomienda [los dos comercios del pueblo](comercios.md#el-equipo-de-pesca) para equiparse. Si el alumno aún no ha reservado piso, aprovecha para insistir en la oferta.
 
-**Los negocios de Egipto.** [Según cuenta desde el hidropedal](../../shared/fishing.js), recorrió el Nilo buscando terrenos y compró un solar con vistas a las pirámides en El Cairo. Pensaba levantar tres áticos y una piscina. Al cavar apareció una vasija y ahora dice que alquila sombrillas a los arqueólogos. También menciona al vendedor de un segundo solar. Nadie más ha corroborado esas historias. Los arqueólogos y el vendedor solo aparecen en su relato, sin nombres ni aspecto establecidos. Queda por saber qué ocurrió con el segundo solar.
+**De copiloto.** En el [Ribera granate](../../riberaModel.js) pide cuidado con los baches por los planos de la guantera. Dice que un doblez es el Nilo y que en El Cairo vendió seis pisos con vistas al río. Solo el primero daba al agua, así que puso un espejo en el balcón de enfrente. «Se asomaban por turnos. Una comunidad estupenda.» De esos vecinos solo tenemos su versión. No conocemos sus nombres ni su aspecto.
+
+**El bajo de Angelón.** Si la [charla en carretera](../../shared/fishing.js) llega hasta aquí, asegura que quiso repetir la jugada con vistas a la charca. Su único interesado fue, según él, un crío pelirrojo. Quería saber si el bajo daba derecho a poner cangrejeras y le ofreció dos kilos de cangrejos de entrada. «Aún me lo estoy pensando.» El guiño apunta a [Axel](#axel). El Inversor no lo nombra y el jugador aún no lo ha conocido. Queda en el aire si llegaron a hablar de verdad. La oferta tampoco acredita una venta ni una reserva en [la obra de Cubillico](misiones.md#tu-primera-vivienda).
+
+**El solar de las pirámides.** [Según cuenta desde el hidropedal](../../shared/fishing.js), recorrió el Nilo buscando terrenos y compró un solar con vistas a las pirámides en El Cairo. Pensaba levantar tres áticos y una piscina. Al cavar apareció una vasija y ahora dice que alquila sombrillas a los arqueólogos. También menciona al vendedor de un segundo solar. Nadie más ha corroborado esas historias. Los arqueólogos y el vendedor solo aparecen en su relato, sin nombres ni aspecto establecidos. Queda por saber qué ocurrió con el segundo solar.
 
 En [El rey del río](misiones.md#el-rey-del-río) lo llama «el del sombrero» un niño que le discute el mérito de sacar carpas. El Inversor no está presente. El jugador le cuenta a [Axel](#axel) lo de El Cairo.
 
-Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje y sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js) y [la charla del trío](../../fiestaChat.js).
+Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje](../../online/avatarModel.js), [sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js), [la charla del trío](../../fiestaChat.js) y [las escenas de pesca](../../fishingScene.js).
 
 ## Axel
 
@@ -112,7 +116,9 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 
 **Carácter y voz.** Habla con la seguridad de quien lleva muchas tardes mirando el agua. Te riñe si impacientas a los cangrejos y te deja su otra red para que pruebes. Usa diminutivos como «despacico» y «pequeñicas». Ante las historias del [Inversor](#el-inversor-misterioso), pregunta «¿Y cuántos cangrejos se ha traído de Egipto?». Su vara de medir son las capturas.
 
-**De copiloto.** Para reconocer el [Ribera](../../riberaModel.js), Axel te dice que busques las cañas en la baca. «Tú al volante, que yo llevo las redes.» El coche es prestado. No se ha dicho de quién es.
+**El posible comprador.** El [Inversor](#el-inversor-misterioso) puede haber contado lo del crío pelirrojo y los dos kilos de cangrejos camino del [Arquillo](misiones.md#el-negocio-del-sedal). Axel nunca confirma esa oferta. En su propia salida dice que el del sombrero quería comprar el Nilo. «¡Si no lo venden, que le pregunté a la maestra!» La maestra solo aparece en el relato de Axel, sin nombre ni aspecto establecidos.
+
+**De copiloto.** Para reconocer el [Ribera verde](../../riberaModel.js), Axel te dice que busques las cañas en la baca. «Tú al volante, que yo llevo las redes.» El coche es prestado. No se ha dicho de quién es.
 
 **De oídas.** Dice que ayer vio a un zorro en el ribazo. Atribuye unas huellas a un jabalí y sus crías. El comentario sobre los mirlos explica por qué las moras nunca pueden esperar a mañana. Estos animales forman parte de [su conversación en la orilla](../../shared/crayfish.js). La charla que llegue a leer cada jugador depende de cuánto tarde en recoger.
 

@@ -24,7 +24,7 @@ import {eyeHeight,stanceSpeed,lowered,standForJump,resetStance} from '../shared/
 import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
-import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars,missionVehicle} from '../shared/driving.js'
+import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars,missionVehicle,spawnInvestorCar} from '../shared/driving.js'
 import {recoverVehicle,turnPickup,turnCupra,stationExit} from '../shared/missionRecovery.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
@@ -117,6 +117,7 @@ async function game(){
  let weapon=guns[0],gun=ITEMS[weapon.id],reload=0,aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,speedX=0,speedZ=0,nextShot=0,trigger=false,ads=false,hidden=false,time=0,nextStep=0
  let padTrigger=false
  const zoom=()=>1+aim*((gun.zoom??1)-1)
+ p.id='solo'
  p.jump=p.vy=0
  resetStance(p)
  let jx=0,jy=0,respawn=0
@@ -127,6 +128,7 @@ async function game(){
  const feast=()=>mission?.kind==='cordero'
  const cray=()=>mission?.kind==='crayfish'
  const river=()=>mission?.kind==='river'
+ const fishing=()=>rod.fishingPose(mission)
  const parish=()=>mission?.kind==='harina'
  const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
@@ -175,9 +177,15 @@ async function game(){
   resetStance(p)
   speedX=speedZ=walk=aim=kick=sprint=reload=0
  }
+ function showJobVehicle(pitch=-.04){
+  cars.push(jobVehicle);audible.push(jobVehicle)
+  p.yaw=Math.atan2(p.x-jobVehicle.x,p.z-jobVehicle.z);p.pitch=pitch
+  clear()
+ }
  function removeJobVehicle(){
   if(jobVehicle){
    if(driving===jobVehicle)park()
+   if(jobVehicle.investor)delete p.investorCarId
    cars.splice(cars.indexOf(jobVehicle),1)
    audible.splice(audible.indexOf(jobVehicle),1)
    jobVehicle=null
@@ -224,11 +232,13 @@ async function game(){
   resetStance(p)
   p.melee=p.recoil=null
   mission=kind==='wine'?new WineRun(time*1000,true):
+   kind==='fishing'?rod.learn(time*1000,p.housingReserved):
    kind==='crayfish'?net.begin(playedMs,'crayfish-'+ ++attempt,started):
    kind==='harina'?flour.beginHarina(playedMs,'cupra-'+ ++attempt,started,checkpoint):
    kind==='cordero'?lamb.beginCordero(playedMs,'pickup-cordero-'+ ++attempt,started):
    kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
    kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
+  if(kind==='fishing')placeOnFoot(rod.START)
   if(feast())mission.individual=true
   if(paid)mission.paid=true
   // Al reanudar con el reloj original, conserva el inicio del intento en el servidor.
@@ -255,9 +265,29 @@ async function game(){
   if(result){activity?.complete('fishing',elapsed);job.finish(result)}
  }
  function fishingStep(skip=false){
-  const done=rod.stepFishing(mission,missionClock(),p,0,{},skip)==='done'
+  const now=missionClock()
+  if(rod.drivingLesson(mission)){
+   if(!rod.driveLesson(mission,now,jobVehicle,driving===jobVehicle))return
+   // La radio del coche usa la hora del servidor y el hidropedal, el reloj de juego.
+   if(jobVehicle.radioStartedAt!=null)mission.radioStartedAt=now-Math.max(0,performance.now()+clock-jobVehicle.radioStartedAt)
+   removeJobVehicle()
+   stopCarAudio()
+   clear()
+   return rod.place(p,mission)
+  }
+  const event=rod.stepFishing(mission,now,p,0,{},skip)
+  if(event==='spawn'){
+   jobVehicle=spawnInvestorCar('investor-'+ ++attempt,cars,[p,...traffic.agents])
+   if(!jobVehicle){
+    endMission()
+    return message('No hay sitio para el coche del Inversor. Vuelve a intentarlo.')
+   }
+   jobVehicle.owner=p.id
+   mission.carId=p.investorCarId=jobVehicle.id
+   return showJobVehicle()
+  }
   rod.place(p,mission)
-  if(done)finishFishing()
+  if(event==='done')finishFishing()
  }
  function fishingAction(type,details){
   if(rod.isFishing(mission)){
@@ -275,11 +305,7 @@ async function game(){
    return
   }
   if(mission||p.vault||p.jump)return
-  if(type==='fishingStart'&&rod.canLearn(p)){
-   mission=rod.learn(missionClock(),p.housingReserved)
-   activity?.begin('fishing')
-   placeOnFoot(rod.START)
-  }else if(type==='lakeTravel'&&p.fishingDone&&rod.atGate(p)&&!p.lakeTrip){
+  if(type==='lakeTravel'&&p.fishingDone&&rod.atGate(p)&&!p.lakeTrip){
    const car=driving
    park()
    p.lakeTrip=rod.arrive(p,car,3)
@@ -294,7 +320,7 @@ async function game(){
    driving=p.lakeTrip.car
    rod.depart(p,p.lakeTrip)
    delete p.lakeTrip
-   if(driving){driving.driver='solo';p.vehicle=driving.id;p.yaw=driving.yaw-PI}
+   if(driving){driving.driver=p.id;p.vehicle=driving.id;p.yaw=driving.yaw-PI}
    resetStance(p)
    speedX=speedZ=0
   }
@@ -302,7 +328,8 @@ async function game(){
  }
  function missionAction(type,details){
   if(!running||respawn)return
-  if(rod.isFishing(mission)||p.lakeTrip||type==='fishingStart'||type==='lakeTravel')return fishingAction(type,details)
+  if(rod.drivingLesson(mission)&&type!=='missionRecover')return
+  if(fishing()||p.lakeTrip||type==='lakeTravel')return fishingAction(type,details)
   if(!mission){
    if(blessed()&&needsVehicle(type))return warnBlessed()
    if(type==='riverTravel'&&net.atGate(p)&&driving&&!missionVehicle(driving)){
@@ -311,6 +338,7 @@ async function game(){
     roadTrip(driving,true)
     return
    }
+   if(type==='fishingStart'&&rod.canLearn(p))beginMission('fishing')
    if(type==='crayfishStart'&&net.canStart(p))beginMission('crayfish')
    if(type==='missionStart'&&canStartMowing(p))beginMission()
    if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
@@ -448,9 +476,7 @@ async function game(){
     return message(missionKind==='crayfish'?'No hay sitio para el Ribera.':missionKind==='harina'?'No hay sitio para el Cupra. Vuelve a intentarlo.':transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
    }
    if(!special&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
-   cars.push(jobVehicle);audible.push(jobVehicle)
-   p.yaw=Math.atan2(p.x-jobVehicle.x,p.z-jobVehicle.z);p.pitch=special?-.04:-.18
-   clear()
+   showJobVehicle(special?-.04:-.18)
   }else if(event==='bite'){
    p.hp=Math.max(1,p.hp-lamb.BITE_DAMAGE)
   }else if(event==='failed'){
@@ -572,7 +598,7 @@ async function game(){
   dash.paint(null,false)
  }
  function toggleCar(){
-  if(rod.isFishing(mission)||p.lakeTrip)return
+  if(fishing()||p.lakeTrip)return
   if(!running||respawn||cinematic(mission)||lamb.handsBusy(mission)||p.vault||p.vy||p.jump)return
   if(driving){
    if(Math.abs(driving.speed)>1)return message('Frena antes de bajar')
@@ -584,8 +610,8 @@ async function game(){
    if(blessed())return warnBlessed()
    const c=nearCar(cars,p)
    if(river()&&c?.id!==mission.carId)return message('Vuelve a tu vehículo para regresar a Robledo')
-   if(!c)return message('Acércate a un coche aparcado')
-   driving=c;p.vehicle=c.id;c.driver='solo'
+   if(!c)return message(rod.drivingLesson(mission)?'Acércate al coche del Inversor':'Acércate a un coche aparcado')
+   driving=c;p.vehicle=c.id;c.driver=p.id
    if(c.mini)c.owner=null
    if(missionVehicle(c))c.radioStartedAt??=performance.now()+clock
    resetStance(p)
@@ -929,7 +955,7 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
-  if(!running||respawn||cinematic(mission)||rod.isFishing(mission)||p.lakeTrip||lamb.handsBusy(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
+  if(!running||respawn||cinematic(mission)||fishing()||p.lakeTrip||lamb.handsBusy(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
   if(blessed()){
    trigger=padTrigger=false
    return warnBlessed()
@@ -980,13 +1006,13 @@ async function game(){
  }
  const carAt=(x,z)=>carBlocks(cars,x,z)
  function changeStance(type){
-  if(rod.isFishing(mission)||p.lakeTrip)return
+  if(fishing()||p.lakeTrip)return
   if(!running||respawn||driving)return
   const reason=toggleStance(p,type,carAt,true)
   if(reason)message(reason)
  }
  function jump(){
- if(rod.isFishing(mission)||p.lakeTrip)return
+ if(fishing()||p.lakeTrip)return
  if(!running||respawn||driving||p.vault||p.jump||p.vy||standForJump(p))return
  const vault=planVault(p,occupied)
  if(!vault){p.vy=4.62;return}
@@ -1028,7 +1054,7 @@ async function game(){
   if(!respawn){
    clear()
    if(river())endMission()
-   const gate=cray()?net.START:parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const gate=rod.isFishing(mission)?rod.START:cray()?net.START:parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
    const lostPickup=(gig()||feast())&&wreck?.pickup
    wreck=null
    const [x,z]=gate===flour.START?[gate.x,gate.z]:freePosition(gate.x,gate.z)
@@ -1051,7 +1077,7 @@ async function game(){
  const key=k=>keys.has(k)?1:0
  const padX=controls.value(driving?'steerRight':'right')-controls.value(driving?'steerLeft':'left')
  const padY=controls.value(driving?'accelerate':'forward')-controls.value(driving?'reverse':'back')
- if(rod.isFishing(mission)){
+ if(fishing()){
   if(mission.phase==='boat'){
    const forward=clamp(key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown')-jy+padY,-1,1)
    const right=clamp(key('KeyD')+key('ArrowRight')-key('KeyA')-key('ArrowLeft')+jx+padX,-1,1)
@@ -1109,7 +1135,7 @@ async function game(){
  if(p.blessedUntil&&!remaining)p.blessedUntil=0
  blessing.paint(remaining,running&&!respawn&&!cinematic(mission))
  if(remaining||safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
- p.fishing=rod.isFishing(mission)?mission:null
+ p.fishing=fishing()?mission:null
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
  if(games.hidden===inGames)games.hidden=!inGames

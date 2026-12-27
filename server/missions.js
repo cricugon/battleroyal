@@ -2,7 +2,7 @@ import * as river from '../shared/crayfish.js'
 import {crayfishRecord} from '../shared/captures.js'
 import {distance,load} from '../shared/catalog.js'
 import {repairCar} from '../shared/carDamage.js'
-import {carBlocks} from '../shared/driving.js'
+import {carBlocks,missionVehicle} from '../shared/driving.js'
 import {recoverVehicle,turnPickup,turnCupra,stationExit} from '../shared/missionRecovery.js'
 import {canMove,floorY} from '../shared/physics.js'
 import {blocked,ground} from '../world.js'
@@ -112,6 +112,52 @@ export function freeze(p){
  Object.assign(p,{cinematic:true,input:still(),vx:0,vz:0,reloadAt:0})
 }
 
+// Tanto los encargos por turnos como las lecciones individuales dejan
+// el vehículo en la sala dos minutos tras una baja, aunque el dueño se vaya.
+export class MissionCars{
+ constructor(match){
+  this.match=match
+  this.abandoned=new Set()
+ }
+ recover(p,run,car){
+  const m=this.match
+  if(!car||p.vehicle!==car||car.driver!==p.id)return
+  const error=recoverVehicle(run,car,m.now,m.cars,m.occupants())
+  if(error)return m.notice(p,error)
+  p.input=still()
+  m.seat(p,car)
+  m.notice(p,'Vehículo recolocado')
+ }
+ remove(car){
+  const m=this.match,driver=m.players.get(car.driver)
+  this.abandoned.delete(car)
+  const index=m.cars.indexOf(car)
+  if(index<0)return
+  if(driver?.vehicle===car)m.park(driver,true)
+  m.cars.splice(index,1)
+  m.emit('parked',{id:car.id,[missionVehicle(car)]:true,removed:true})
+ }
+ abandon(car){
+  const m=this.match
+  car.owner=null
+  car.expiresAt=m.now+abandonedMs
+  this.abandoned.add(car)
+  m.emit('parked',m.carState(car))
+ }
+ step(dt){
+  const m=this.match
+  for(const car of this.abandoned){
+   // El plazo no se renueva al subir o bajar. Si estalló en la baja,
+   // respeta primero el tiempo habitual de los restos del vehículo.
+   if(m.now>=car.expiresAt)this.remove(car)
+   else if(car.destroyed&&(car.revive-=dt)<=0){
+    repairCar(car)
+    m.emit('parked',m.carState(car))
+   }
+  }
+ }
+}
+
 // Una sola reserva por misión y sala. El dueño y el vehículo son referencias
 // del servidor, nunca identificadores o posiciones enviados por el cliente.
 export class VehicleMission{
@@ -119,7 +165,6 @@ export class VehicleMission{
   this.match=match
   this.rules=rules
   this.serial=0
-  this.abandoned=new Set()
  }
  start(p,started){
   const {match:m,rules}=this
@@ -165,13 +210,7 @@ export class VehicleMission{
   })
  }
  recover(p){
-  const {match:m,car}=this
-  if(p!==this.owner||!car||p.vehicle!==car||car.driver!==p.id)return
-  const error=recoverVehicle(this.run,car,m.now,m.cars,m.occupants())
-  if(error)return m.notice(p,error)
-  p.input=still()
-  m.seat(p,car)
-  m.notice(p,'Vehículo recolocado')
+  if(p===this.owner)this.match.missionCars.recover(p,this.run,this.car)
  }
  load(p){
   if(p===this.owner&&this.car&&p.vehicle===this.car)this.rules.load(this.run,this.match.now,this.car)
@@ -179,14 +218,7 @@ export class VehicleMission{
  unload(p){
   if(p!==this.owner||!this.car||p.vehicle!==this.car)return
   // Retirar la mini y proteger al jugador en la misma acción de entrega.
-  if(this.rules.unload(this.run,this.match.now,this.car)&&this.run.phase==='outro')this.step(0)
- }
- remove(car){
-  const m=this.match,driver=m.players.get(car.driver)
-  if(driver?.vehicle===car)m.park(driver,true)
-  this.abandoned.delete(car)
-  m.cars.splice(m.cars.indexOf(car),1)
-  m.emit('parked',{id:car.id,[this.rules.vehicle]:true,removed:true})
+  if(this.rules.unload(this.run,this.match.now,this.car)&&this.run.phase==='outro')this.step()
  }
  abandon(car){
   const m=this.match
@@ -196,7 +228,7 @@ export class VehicleMission{
    delete car.harinaRoute
    if(!inBounds(car.x,car.z,this.rules.clearance)){
     const spot=this.freeSpot(false)
-    if(!spot)return this.remove(car)
+    if(!spot)return m.missionCars.remove(car)
     Object.assign(car,spot)
    }
   }
@@ -204,10 +236,7 @@ export class VehicleMission{
    car.fill=0
    delete car.stopZ
   }
-  car.owner=null
-  car.expiresAt=m.now+abandonedMs
-  this.abandoned.add(car)
-  m.emit('parked',m.carState(car))
+  m.missionCars.abandon(car)
  }
  release(p,killed=false){
   if(this.owner!==p)return
@@ -217,9 +246,9 @@ export class VehicleMission{
    if(this.rules.checkpoint&&this.run.checkpoint)p.retryMission.checkpoint=true
    if(car?.pickup&&car.destroyed){
     p.retryMission.wreck=true
-    this.remove(car)
+    m.missionCars.remove(car)
    }else if(car)this.abandon(car)
-  }else if(car)this.remove(car)
+  }else if(car)m.missionCars.remove(car)
   if(this.rules===harina||this.rules===crayfish){
    delete p.harinaRoute
    if(!killed&&!inBounds(p.x,p.z,.35)){
@@ -285,24 +314,14 @@ export class VehicleMission{
   this.release(p)
   m.notice(p,rules.full)
  }
- step(dt){
-  const m=this.match
-  for(const car of this.abandoned){
-   // El plazo no se renueva al subir o bajar. Si estalló en la baja,
-   // respeta primero el tiempo habitual de los restos del vehículo.
-   if(m.now>=car.expiresAt)this.remove(car)
-   else if(car.destroyed&&(car.revive-=dt)<=0){
-    repairCar(car)
-    m.emit('parked',m.carState(car))
-   }
-  }
-  const {owner:p,run,car,rules}=this
+ step(){
+  const {match:m,owner:p,run,car,rules}=this
   if(!p)return
   if(rules===fiesta&&car&&run.phase!=='arrest'&&m.now-run.started>=fair.LIMIT_MS)return this.timeout(p)
   if(car?.destroyed&&rules===fiesta){
    // La pickup vacía o robada puede explotar lejos del participante.
    // Retirar esa unidad y volver al aparcamiento con el mismo reloj.
-   this.remove(car)
+   m.missionCars.remove(car)
    this.car=null
    this.run=fair.beginFiesta(m.now,'pickup-'+ ++this.serial,run.started)
    if(run.paid)this.run.paid=true
@@ -353,7 +372,7 @@ export class VehicleMission{
     p.input=still()
     break
    case 'outro':
-    this.remove(car)
+    m.missionCars.remove(car)
     this.car=null
     freeze(p)
     break

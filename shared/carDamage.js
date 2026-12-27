@@ -3,7 +3,7 @@ const durability=1800
 export const wreckSeconds=12
 export function crashDamage(speed,car){
  const kmh=Math.abs(speed)*3.6
- if(car?.crayfish||car?.cupra||car?.vespino||car?.montero||kmh<25)return 0
+ if(car?.investor||car?.crayfish||car?.cupra||car?.vespino||car?.montero||kmh<25)return 0
  // La maquinaria conserva su desgaste. La pickup absorbe además el 98 %
  // del golpe, tanto al chocar como al recibir la embestida de otro coche.
  const fullImpact=durability/(car?.mini||car?.mower?2:6)
@@ -20,7 +20,7 @@ export function repairCar(car){
 
 // Devuelve true solo en el impacto que provoca la explosión.
 export function damageCar(car,amount){
- if(car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||!(amount>0))return false
+ if(car.investor||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||!(amount>0))return false
  const remaining=Math.max(0,Math.round((car.integrity??100)*durability/100)-amount)
  car.integrity=100*remaining/durability
  if(remaining)return false
@@ -39,5 +39,6 @@ export function missionVehicle(car){
  if(car?.mini)return 'mini'
  if(car?.pickup)return 'pickup'
  if(car?.crayfish)return 'crayfish'
+ if(car?.investor)return 'investor'
  if(car?.cupra)return 'cupra'
 }

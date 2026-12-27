@@ -79,7 +79,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    key(brake,label?.('brake')||'Espacio')
   }
   const choice=car||available
-  const kind=choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':choice?.crayfish?'Ribera':'coche'
+  const kind=choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':choice?.investor?'Ribera granate':choice?.crayfish?'Ribera':'coche'
   const second=available?.montero&&available.driver!=null
   const action=second?'copiloto':kind
   if(vehicle!==action){
@@ -101,7 +101,7 @@ export function carHud(toggle,send=()=>{},onRecover){
   const canRecover=!!((missionVehicle(car)||car?.montero&&mission?.kind==='hunt')&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
-  const passenger=car.nico?'Axel':car.rider?.name
+  const passenger=car.investor&&car.owner!==null?'Inversor Misterioso':car.nico?'Axel':car.rider?.name
   if(rider.hidden===!!passenger)rider.hidden=!passenger
   if(passenger&&rider.textContent!=='Copiloto · '+passenger)rider.textContent='Copiloto · '+passenger
   if(canRecover){

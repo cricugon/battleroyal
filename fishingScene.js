@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {makeAvatar} from './online/avatarModel.js'
+import {makeInvestor} from './online/avatarModel.js'
 import {makeCast} from './fiestaScene.js'
 import {face,frame,narrow,pulse,reach,setAt,shot,stand,talk} from './fiestaMotion.js'
 import {hold} from './corderoModel.js'
@@ -17,13 +17,7 @@ const {lerp:mix,smoothstep:step,clamp}=T.MathUtils
 const house={...door,x:door.x+1,z:door.z+1.85}
 
 function investor(cast){
- return cast.get('investor',()=>{
-  const man=makeAvatar({body:0,skin:2,hair:8,hairColor:5,hat:'investor',glasses:2,outfit:'investor'})
-  man.name='Inversor Misterioso'
-  man.scale.set(.9,1,.93)
-  man.userData.joints.Head.scale.set(1.1,1,1.06)
-  return cast.shade(man)
- })
+ return cast.get('investor',()=>cast.shade(makeInvestor()))
 }
 
 // Anillos de espuma que se expanden con la caída del aparejo o la picada.

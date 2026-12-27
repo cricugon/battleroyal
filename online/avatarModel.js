@@ -9,6 +9,14 @@ export function makeEchato(){
  return person
 }
 
+export function makeInvestor(){
+ const man=makeAvatar({body:0,skin:2,hair:8,hairColor:5,hat:'investor',glasses:2,outfit:'investor'})
+ man.name='Inversor Misterioso'
+ man.scale.set(.9,1,.93)
+ man.userData.joints.Head.scale.set(1.1,1,1.06)
+ return man
+}
+
 // Keep the preview, portraits and remote players on the same animated rig.
 export function makeAvatar(avatar,seed=0){
  const model=makePerson(avatar?(avatar.body===0?4:3):seed)

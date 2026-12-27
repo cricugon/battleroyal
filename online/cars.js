@@ -91,7 +91,7 @@ export function onlineCars(duel=false){
    }
    c.integrity=q.integrity??100
    if(missionVehicle(c))c.fill=q.fill??0
-   if(c.cordero||c.cupra||c.crayfish)c.owner=q.owner
+   if(c.cordero||c.cupra||c.crayfish||c.investor)c.owner=q.owner
    else if(c.mini||c.pickup)c.owner=null
    c.destroyed=false
    // Una recolocación corta tampoco debe interpolarse a través de obstáculos.

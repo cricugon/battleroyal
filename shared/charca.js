@@ -4,6 +4,15 @@ export const pond={x:-202.4,z:-1064.1,dx:.82,dz:Math.sqrt(1-.82**2),L:8,W:5,y:15
 const {x,z,dx,dz,L,W,y}=pond
 export const point=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
 export const rim=[point(-L,-W),point(L,-W),point(L,W),point(-L,W)]
+// Los dos familiares de pesca comparten la salida del parque hacia la nacional.
+export function* fishingParking(){
+ // Si coinciden varios alumnos, repartir los coches entre los dos accesos.
+ for(const [x,z,yaw=2.449] of [
+  [-159,-1076],[-157,-1079],[-163,-1069],[-160,-1065],[-162,-1072],
+  [-177,-1059,2.13],[-149,-1088],[-190,-1051,2.13],[-135,-1091,1.57],
+  [-204,-1045,1.94],[-154,-1082],[-183,-1055,2.13],[-142,-1091,1.66]
+ ])yield {x,z,yaw}
+}
 export const westStep=-12.55,stepWidth=.46,rise=.172,steps=7
 export const patio=y-steps*rise
 const ramp=t=>Math.max(0,Math.min(1,t))

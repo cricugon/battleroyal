@@ -6,5 +6,5 @@ export function blessingTime(ms){
  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 }
 export const blessingMessage=ms=>blessingTitle+' Quedan '+blessingTime(ms)
-const vehicleJobs=new Set(['missionStart','forageStart','fiestaStart','corderoStart','harinaStart','huntStart','crayfishStart','riverTravel'])
+const vehicleJobs=new Set(['missionStart','forageStart','fiestaStart','corderoStart','harinaStart','huntStart','fishingStart','crayfishStart','riverTravel'])
 export const needsVehicle=type=>vehicleJobs.has(type)

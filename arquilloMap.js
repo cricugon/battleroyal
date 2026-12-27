@@ -4,7 +4,7 @@ import {dot,path} from './streetMap.js'
 
 const lesson={...START,mission:'fishing',kind:'start',label:TITLE}
 const gate={...GATE,mission:'fishing',kind:'lake',label:'Laguna del Arquillo'}
-export const fishingPoint=p=>p.fishingDone?gate:lesson
+export const fishingPoint=p=>p.fishingMarker?.trip?p.fishingMarker:p.fishingDone?gate:lesson
 
 const bank=Array.from({length:28},(_,i)=>{
  const t=i*Math.PI/14,z=51+16*Math.sin(t)

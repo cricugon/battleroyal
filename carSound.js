@@ -6,6 +6,7 @@ export function missionStation(car,stations){
  if(car?.pickup)return stations.pickup
  if(car?.cupra)return stations.cupra
  if(car?.montero)return stations.montero
+ if(car?.investor)return stations.investor
  if(car?.crayfish)return stations.crayfish
 }
 
@@ -106,10 +107,9 @@ export function playRadio(ctx,bus,buffer,serverTime,station=globalThis.robledoRa
  }
 }
 
-// En el Arquillo la radio sigue encendida entre planos y lances. No hay
-// motor ni vehículo de carretera. Al desembarcar se libera la pista.
-export function createPedaloRadio(ctx,buses,url){
- let track,radio,attempt,first
+// El hidropedal retoma el reloj y la pista del Ribera entre planos y lances.
+export function createPedaloRadio(ctx,buses,track){
+ let radio,attempt,first
  function stop(){
   if(!radio)return
   radio.stop()
@@ -120,15 +120,13 @@ export function createPedaloRadio(ctx,buses,url){
   const lesson=m?.kind==='fishing'&&(m.lake||m.phase==='invite')
   if(!lesson||attempt!==m.started){
    stop()
-   track=null
    attempt=lesson?m.started:null
    first=true
   }
   if(!lesson||!enabled)return stop()
-  track??={url,loopStart:.35}
   if(!track.buffer)tuneRadio(ctx,track)
   if(!m.lake||radio||!track.buffer)return
-  const age=Math.max(0,now-m.boardedAt)
+  const age=Math.max(0,now-(m.radioStartedAt??m.boardedAt))
   radio=playRadio(ctx,buses.radio,track.buffer,age,track,first&&age<1000)
   first=false
   radio.move(.95)

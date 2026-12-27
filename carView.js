@@ -9,7 +9,7 @@ import {createPickup} from './fiestaVehicles.js'
 import {createAxel,seatAxel} from './crayfishModels.js'
 import {createCupra} from './cupraModel.js'
 import {makeCar} from './vehicles.js'
-import {ribera} from './riberaModel.js'
+import {ribera,riberaGranate,investorPassenger} from './riberaModel.js'
 import {createMonteroModel,monteroWheelRadius} from './monteroModel.js'
 import {monteroId} from './shared/montero.js'
 import {createHunter,seatHunter} from './hunter.js'
@@ -30,6 +30,7 @@ function specialModel(car){
  if(car.mini)return makeMini()
  if(car.pickup)return createPickup()
  if(car.cupra)return createCupra()
+ if(car.investor)return makeCar(car.seed,riberaGranate)
  if(car.crayfish)return makeCar(car.seed,ribera)
 }
 
@@ -92,6 +93,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
     a.pickup=!!car.pickup
     a.cupra=!!car.cupra
     a.crayfish=!!car.crayfish
+    a.investor=!!car.investor
     a.fall=a.run=0
     a.motion.driverModel=driverModel
     byId.set(car.id,a)
@@ -137,6 +139,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
    if(car.crayfish)a.motion.passenger=car.nico?axel:null
+   if(car.investor)a.motion.passenger=car.owner===null?null:investorPassenger
    if(car.montero){
     // Durante el tutorial el Cazador ocupa el asiento. En primera persona
     // solo se ve el arma propia, sin una segunda cabeza delante de la cámara.

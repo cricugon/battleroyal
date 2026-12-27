@@ -7,7 +7,7 @@ import {createHarinaView} from './harinaView.js'
 import {createCrayfishView} from './crayfishView.js'
 import {aside as netAside,TITLE as netTitle} from './shared/crayfish.js'
 import {createFishingView} from './fishingView.js'
-import {TITLE as fishingTitle,isFishing} from './shared/fishing.js'
+import {TITLE as fishingTitle,isFishing,drivingLesson,roadAside} from './shared/fishing.js'
 import {createHuntMissionView,huntAside} from './huntMissionView.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {blessingTitle,needsVehicle} from './shared/blessing.js'
@@ -144,7 +144,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const passengers=createFiestaChat()
  let lastTone
  function chatter(m,now,car){
-  const line=m?.kind==='crayfish'?netAside(m,now,car):m?.kind==='hunt'?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
+  const line=m?.kind==='fishing'?roadAside(m,now):m?.kind==='crayfish'?netAside(m,now,car):m?.kind==='hunt'?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
   call.hidden=!line
   const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
   if(tone&&tone!==lastTone)phoneTone(line.cue)
@@ -153,7 +153,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    if(voice.textContent){write(voice,'');reveal(words,'',0)}
    return
   }
-  call.classList.toggle('passengers',m.kind==='fiesta')
+  call.classList.toggle('passengers',m.kind==='fiesta'||drivingLesson(m))
   call.classList.toggle('phone',!!line.phone)
   call.classList.toggle('ambush',m.ambushAt!=null)
   call.classList.toggle('shepherd',m.kind==='cordero')
@@ -276,8 +276,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const flour=m?.kind==='harina',trip=parish.paint(p,m,car,playing,now)
   const hunt=m?.kind==='hunt',lesson=hunting?.paint(p,m,car,playing,now)
   const sale=m?.kind==='hunterSale'
-  const angling=isFishing(m),rod=fishing.paint(p,m,playing,now)
-  document.body.classList.toggle('fishing',angling&&playing)
+  const angling=isFishing(m),rod=fishing.paint(p,m,playing,now,car)
+  document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&playing)
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
   const sceneInfo=cray?net:angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null

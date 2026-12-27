@@ -13,6 +13,7 @@ import pickupUrl from './assets/radio/como-antes.mp3'
 // La primera escucha parte de cero. Las vueltas siguientes omiten el
 // silencio de los extremos del MP3 sin modificar el archivo original.
 const stations={
+ investor:{url:SOUND_TRACKS.pedalo,title:'Ella y Yo · Aventura y Don Omar',loopStart:.35},
  mini:{url:miniUrl,title:'Rise Up · Radio Edit',loopStart:1.05,duration:169.3},
  // La grabación de Baila Conmigo suena 2,4 LU más alta que Rise Up.
  mower:{url:mowerUrl,title:'Baila Conmigo · Dayvi, Víctor Cárdenas y Kelly Ruiz',loopStart:.1,duration:189.65,gain:.76},
@@ -101,7 +102,7 @@ let pedalo
 export function pedaloMusic(m,now,playing){
  if(!ctx)return
  if(!pedalo&&m?.kind!=='fishing')return
- pedalo??=createPedaloRadio(ctx,buses,SOUND_TRACKS.pedalo)
+ pedalo??=createPedaloRadio(ctx,buses,stations.investor)
  pedalo(m,now,playing&&!paused&&!radioMuted()&&ctx.state==='running')
 }
 let fairAudio

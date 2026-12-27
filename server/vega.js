@@ -34,7 +34,7 @@ function* roadSpaces(point){
 function collect(match,p,data){
  if(!data.vespino)return {error:'El Ayuntamiento regala un Vespino al comprar tu primera huerta.'}
  if(match.blessed(p))return {error:blessingMessage(match.blessings.get(p.id)-match.now)}
- if(!atBikePark(p)||p.vehicle||p.jump||p.vault||p.smoke||p.deck!=null||match.carrying(p))return invalid
+ if(!atBikePark(p)||p.vehicle||p.jump||p.vault||p.smoke||p.deck!=null||p.fishing||match.carrying(p))return invalid
  const bike=match.cars.find(c=>c.vespino&&c.owner===p.id)
  if(bike?.driver!=null)return invalid
  const car=bike??{id:'vespino-'+p.id,car:true,seed:0,vespino:data.vespino,owner:p.id,

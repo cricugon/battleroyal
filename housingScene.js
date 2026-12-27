@@ -1,5 +1,5 @@
 import {CircleGeometry,Float32BufferAttribute,MathUtils,Mesh,MeshBasicMaterial} from 'three'
-import {makeAvatar} from './online/avatarModel.js'
+import {makeInvestor} from './online/avatarModel.js'
 import {START,ROOF,duration,inConversation} from './shared/housing.js'
 import {point} from './shared/obra.js'
 import {ground} from './world.js'
@@ -132,10 +132,7 @@ export function createHousingScene(scene){
   if(phase==='panorama')hide()
   else{
    if(!actor){
-    actor=makeAvatar({body:0,skin:2,hair:8,hairColor:5,hat:'investor',glasses:2,outfit:'investor'})
-    actor.name='Inversor Misterioso'
-    actor.scale.set(.9,1,.93)
-    actor.userData.joints.Head.scale.set(1.1,1,1.06)
+    actor=makeInvestor()
     const base=new CircleGeometry(.46,24).rotateX(-Math.PI/2)
     const colors=new Float32Array(base.attributes.position.count*4)
     colors[3]=.55
