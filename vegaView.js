@@ -29,7 +29,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  addVegaSign(scene)
  const touch=touchDevice(),farms={},stamps={}
  let zone,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
- let context,working,field,hands,serial=0,arrived,pending=false
+ let context,working,field,hands,serial=0,pending=false
  const now=()=>Date.now()+offset
  async function request(q){
   const r=await send(q)
@@ -129,7 +129,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    status(!account()?'Inicia sesión para comprar y cultivar.':!town?'Las huertas se compran en el despacho de la derecha del Ayuntamiento.':
     confirm?'La compra es permanente. Te quedarán '+(data.coins-t.price)+' monedas.':
     owned&&data.vespino?giftInfo(data.vespino):owner?'Elige otra parcela en el plano.':
-    canBuy?data.owned.length?'Solo tú podrás entrar y cultivar esta huerta.':'Con tu primera huerta te regalamos un Vespino clásico.':'Te faltan '+(t.price-data.coins)+' monedas.',confirm)
+    canBuy?data.owned.length?'Todos podrán visitarla. Solo tú podrás cultivarla.':'Con tu primera huerta te regalamos un Vespino clásico.':'Te faltan '+(t.price-data.coins)+' monedas.',confirm)
   }
   function paint(){
    body.innerHTML=`<div class="vgBoard">
@@ -153,7 +153,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   field=null
  }
  async function work(t){
-  if(working)return
+  if(working||!t||!p.vegaOwned?.includes(t.id)||p.hunt||p.huntFocus)return
   const token=working={id:t.id}
   const failed=msg=>{
    if(working!==token)return
@@ -168,7 +168,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    const changed=f=>{farms[t.id]={...f,owner:data.owner};delete stamps[t.id]}
    changed(data.farm)
    field=fieldView(p,t,data,{request,now,changed,zone,hands,touch,stop:stow,label})
-  }catch{failed('No se pudo leer tu huerta. Vuelve a entrar.')}
+  }catch{failed('No se pudo leer tu huerta. Vuelve a intentarlo.')}
  }
  function control(k){
   if(!working||dialog.open)return false
@@ -197,17 +197,16 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }catch{next=now()+3500}
   finally{loading=false}
  }
- function paint(enabled,mission,position=p){
+ function paint(enabled,mission,position=p,visitors=[]){
   const here=inVega(p.x,p.z),t=here&&plotAt(p.x,p.z),owned=p.vegaOwned??[]
-  if(working&&(working.id!==t?.id||!owned.includes(t.id)))stow()
+  if(working&&(working.id!==t?.id||!owned.includes(t.id)||p.hunt))stow()
   field?.update(enabled&&!dialog.open)
   if(here){
    zone??=createVega(scene)
-   zone.update(p,owned,farms,now(),owners)
+   zone.update(p,visitors,farms,now(),owners)
    if(!working&&!loading&&(now()>=next||Math.abs(lastZ-p.z)>76))refresh()
   }else if(local)zone.hide()
   local=here
-  if(!t)arrived=null
   let text=''
   context=null
   if(enabled&&!dialog.open){
@@ -216,11 +215,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    else if(atTurn(p)&&!mission){
     context='vega'
     text=p.vehicle?'¿Ir a la Vega con tu vehículo?':'¿Ir a la Vega?'
-   }else if(here){
+   }else if(here&&!p.huntFocus){
     if(t&&owned.includes(t.id)){
-     if(!working&&position.x<frontage-.4&&plotAt(position.x,position.z)===t){
-      if(arrived!==t&&!loading){arrived=t;work(t)}
-      else if(arrived===t){context='field';text='Sacar aperos · Huerta '+t.id}
+     if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t){
+      context='field';text='Sacar aperos · Huerta '+t.id
      }
     }else if(atEntry(p)){context='entry';text='Mis huertas · Volver a Robledo'}
     else{

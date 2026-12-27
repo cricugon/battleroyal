@@ -35,7 +35,8 @@ export function load(p){
  const weapons=p.weapons.reduce((sum,w)=>sum+(w?ITEMS[w.id].weight:0),0)
  const goods=Object.entries(p.bag).reduce((sum,[item,n])=>sum+ITEMS[item].weight*n,0)
  const protection=p.armor?ITEMS[reinforced(p)?'plate':'vest'].weight:0
- return Math.round((weapons+goods+protection)*1000)/1000
+ const game=p.gameBag?.reduce((sum,lot)=>sum+lot.weight,0)??0
+ return Math.round((weapons+goods+protection+game)*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
 export const KNIFE_SLOT=2

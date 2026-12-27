@@ -2,6 +2,8 @@ import * as T from 'three'
 import {armIK} from './avatarArms.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {createVegaTool} from '../vegaHands.js'
+import {poseHuntAvatar} from '../vegaWildlife.js'
+import {huntProgress} from '../shared/hunting.js'
 import {equipmentVest} from './gear.js'
 import {makeAvatar,makeEchato} from './avatarModel.js'
 import {decodeAvatar} from '../shared/avatar.js'
@@ -539,7 +541,10 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
  const punch=t.boardSeat!=null&&boardPunch(p,t.boardSeat)
  meleeGloves(a,distance<9&&melee,punch)
- if(t.dead)return fallen(a,t,distance,dt)
+ if(t.dead){
+  poseHuntAvatar(a,time,null)
+  return fallen(a,t,distance,dt)
+ }
  a.fall=0
  a.posture=a.vault!=null?0:blend(a.posture,posture(t),k)
  if(a.posture<.001)a.posture=0
@@ -563,10 +568,12 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
  const smoking=!seated&&t.smoke&&poseSmokingAvatar(a,serverTime,distance)
- const farming=!seated&&!smoking&&a.vault==null&&t.farmGesture&&tendField(a,t.farmGesture,serverTime)
+ const h=!t.dead&&!t.vehicle&&t.hunt
+ const hunting=poseHuntAvatar(a,time,h?.animal,h?.mode,h?huntProgress(h,serverTime):0)
+ const farming=!hunting&&!seated&&!smoking&&a.vault==null&&t.farmGesture&&tendField(a,t.farmGesture,serverTime)
  if(seated)seatedCustomer(a,time,p,dt,punch)
- else if(!smoking&&!farming)aimWeapon(a,t,level,crawl,incline,melee)
- a.carry.visible=!seated&&!t.smoke&&!farming&&(t.weapon!=='knife'||a.vault==null)
+ else if(!smoking&&!farming&&!hunting)aimWeapon(a,t,level,crawl,incline,melee)
+ a.carry.visible=!seated&&!t.smoke&&!farming&&!hunting&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
  a.heavy.visible=reinforced(t)

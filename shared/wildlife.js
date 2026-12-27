@@ -1,0 +1,271 @@
+import {plots,cellSize,frontage,inVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ} from './vega.js'
+
+const {sin,cos,hypot,atan2,PI,min,max,round}=Math
+const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+const bearing=(a,b)=>atan2(b.x-a.x,b.z-a.z)
+export const carcassMs=300000
+
+// Importes por pieza entera o por lote tras el despiece. La piel recibe
+// casi todo el castigo. El asta o colmillo y la carne apenas se deprecian.
+export function huntValue({species,size,points,damage=0}){
+ const loss=damage/100,boar=species==='boar'
+ const hide=max(1,round(4*size*(1-.96*loss)))
+ const trophy=round(points*.84*(1-.12*loss))
+ const meat=round((boar?6:5)*size*(1-.14*loss))
+ const whole=round((12*size+1+points)*(.17+.83*(1-loss)**3))
+ return {whole,hide,trophy,meat}
+}
+
+// Intersección con el modelo en su eje local (+Z hacia el hocico). Se
+// conserva la distancia en metros para comparar con muros, coches y personas.
+function traceAnimal(a,o,d,limit){
+ const c=cos(a.yaw),s=sin(a.yaw),k=1/a.size
+ const n=vegaNormal(a.x,a.z)
+ function local(u,h,v){
+  // Inversa de la inclinación del terreno seguida de la del rumbo.
+  const normal=u*n.x+h*n.y+v*n.z
+  const tilt=(h+normal)/(1+n.y)
+  u-=tilt*n.x
+  v-=tilt*n.z
+  return [(u*c-v*s)*k,normal*k,(u*s+v*c)*k]
+ }
+ const [x,y,z]=local(o.x-a.x,o.y-a.y,o.z-a.z)
+ const [dx,dy,dz]=local(d.x,d.y,d.z)
+ let zone,distance=limit
+ function ellipsoid(part,X,Y,Z,w,h,l){
+  const px=(x-X)/w,py=(y-Y)/h,pz=(z-Z)/l
+  const vx=dx/w,vy=dy/h,vz=dz/l
+  const A=vx*vx+vy*vy+vz*vz,B=px*vx+py*vy+pz*vz,C=px*px+py*py+pz*pz-1
+  const disc=B*B-A*C
+  if(disc<0||B>0&&C>0)return
+  const t=max(0,(-B-Math.sqrt(disc))/A)
+  if(t<distance){
+   distance=t
+   zone=part
+  }
+ }
+ const deer=a.species==='deer',lower=a.head??0
+ const top=deer?.92-.076*lower:.56-.029*lower,leg=(deer?.409:.37)+.04*lower
+ const hy=deer?1.47-1.27*lower:.47-.26*lower,hz=deer?.84+.135*lower:.77-.065*lower
+ ellipsoid('torso',0,top,0,deer?.26:.29,deer?.33:.35,deer?.655:.64)
+ if(zone&&y+distance*dy<top-.05&&Math.abs(z+distance*dz)<.42)zone='belly'
+ for(const side of [-.15,.15])for(const offset of [-leg,leg]){
+  const h=deer?.394:.217
+  ellipsoid('legs',side,h,offset+side*.11,deer?.065:.075,h,.10+.01*min(8,a.speed||0))
+ }
+ // El cuello del ciervo acompaña el gesto de bajar la cabeza al pastar.
+ if(deer)for(const f of [.2,.45,.7]){
+  ellipsoid('torso',0,top+(hy-top)*f,.408+(hz-.408)*f,.13,.19,.16)
+ }
+ ellipsoid('head',0,hy,hz,deer?.146:.18,deer?.17:.18,deer?.22:.27)
+ return zone?{animal:a,zone,distance}:null
+}
+
+// Rutas de la ribera, las cancelas y la vereda alta. Los enlaces se
+// recorren en ambos sentidos, también durante una huida o un cambio de rumbo.
+function routes(rng){
+ const spawns=[],road=[],ridge=[]
+ const node=(x,z,activity)=>({x,z,activity,links:[]})
+ function link(a,b){
+  a.links.push(b)
+  b.links.push(a)
+  return b
+ }
+ for(const plot of plots){
+  const z=plot.gate.z
+  const crossing=node(vegaEntry.x,z)
+  road.push(crossing)
+  // Los chaflanes irregulares quedan fuera de la zona de pasto. El único
+  // paso al camino avanza en línea recta por el centro de la cancela.
+  const inside=link(crossing,node(frontage-23,z,'graze'))
+  const meadow=link(inside,node(plot.x+9+rng()*8,z,'graze'))
+  link(meadow,node(plot.x+.45,z,'drink'))
+  const rest=node(plot.x+18+rng()*9,plot.z+3+rng()*(plot.rows*cellSize-6),'graze')
+  link(inside,rest)
+  link(meadow,rest)
+  spawns.push(inside,meadow,rest)
+  if(!trailHeads.includes(z))continue
+  let step=crossing
+  for(let x=vegaEntry.x+3;x<=vegaEntry.x+24;x+=3)step=link(step,node(x,trailZ(z,x)))
+  ridge.push(link(step,node(ridgeX(step.z),step.z)))
+ }
+ for(let z=vegaEntry.z-13;z>=vegaEnd+14;z-=14){
+  if(ridge.some(n=>Math.abs(n.z-z)<5))continue
+  const n=node(ridgeX(z),z,'graze')
+  ridge.push(n)
+  if(rng()<.45)spawns.push(n)
+ }
+ for(const line of [road,ridge]){
+  line.sort((a,b)=>a.z-b.z)
+  for(let i=1;i<line.length;i++)link(line[i-1],line[i])
+ }
+ return spawns
+}
+
+// Una línea de huida se decide por el ruido, sin seguir la posición
+// del tirador una vez que ya no se le oye.
+function startled(a,route,x,z,until){
+ if(route.until<=until-2000){
+  route.noise={x,z}
+  const {from,to}=route
+  if(to&&(to.x-from.x)*(x-a.x)+(to.z-from.z)*(z-a.z)>0){
+   route.from=to
+   route.to=from
+  }
+ }
+ route.until=max(until,route.until)
+ route.pause=0
+ a.state='run'
+}
+
+function listen(a,r,players,cars,now){
+ if(now<r.nextListen)return
+ r.nextListen=now+180
+ let source,nearest=Infinity
+ function hear(p,radius){
+  const d=dist(a,p)
+  if(d<radius&&d<nearest){
+   nearest=d
+   source=p
+  }
+ }
+ for(const p of players){
+  if(p.vehicle)continue
+  const speed=hypot(p.vx||0,p.vz||0)
+  hear(p,speed>5?26:speed>2.3?15:speed>.4?7:4)
+ }
+ for(const car of cars)if(Math.abs(car.speed)>.5)hear(car,min(65,25+2*Math.abs(car.speed)))
+ if(source)startled(a,r,source.x,source.z,now+4600)
+}
+
+function nextStep(a,r,panic,rng){
+ const choices=r.from.links
+ if(choices.length===1)return choices[0]
+ if(!panic){
+  const forward=choices.filter(n=>n!==r.prev)
+  return forward[Math.floor(rng()*forward.length)]
+ }
+ let best,score=-Infinity
+ const away=r.noise?bearing(r.noise,a):a.yaw
+ for(const n of choices){
+  const yaw=bearing(a,n)
+  const value=cos(yaw-away)+.32*cos(yaw-a.yaw)+rng()*.12
+  if(value>score){best=n;score=value}
+ }
+ return best
+}
+
+function walk(a,r,now,dt,rng){
+ const panic=now<r.until
+ if(!r.to&&r.pause<=now)r.to=nextStep(a,r,panic,rng)
+ const eating=!r.to&&(a.state==='graze'||a.state==='drink')
+ a.head=eating?min(1,a.head+dt*1.65):max(0,a.head-dt*3)
+ if(!r.to)return
+ a.state=panic?'run':'walk'
+ const turn=bearing(a,r.to)-a.yaw,angle=atan2(sin(turn),cos(turn))
+ const maxTurn=dt*(panic?9:3)
+ a.yaw+=max(-maxTurn,min(maxTurn,angle))
+ const deer=a.species==='deer',pace=panic?(deer?10.6:8.7):(deer?1.42:1.13)
+ const speed=pace*(.4+.006*a.hp)*(r.limp?.8:1)
+ a.speed=min(speed,a.speed+dt*(panic?18:3))*max(0,cos(angle))
+ const length=dist(a,r.to),step=min(length,a.speed*dt)
+ if(length>0){
+  a.x+=(r.to.x-a.x)*step/length
+  a.z+=(r.to.z-a.z)*step/length
+  a.y=vegaHeight(a.x,a.z)
+ }
+ if(step<length)return
+ r.prev=r.from
+ r.from=r.to
+ r.to=null
+ if(!panic&&r.from.activity){
+  a.state=r.from.activity==='drink'||rng()<.64?r.from.activity:'idle'
+  r.pause=now+1800+rng()*5300
+  a.speed=0
+ }
+}
+
+export function createWildlife(rng=Math.random){
+ const animals=new Map(),behavior=new WeakMap()
+ // Dos turnos independientes de aparición. Llevarse el cuerpo nunca
+ // adelanta la siguiente pieza y un cadáver no ocupa un turno vivo.
+ const births=[0,null],delay=()=>45000+rng()*55000
+ let sites,serial=0
+ function spawn(slot,players,now){
+  sites??=routes(rng)
+  const viewer=players[Math.floor(rng()*players.length)]
+  const range=45+rng()*95
+  let site,best=Infinity
+  for(const n of sites){
+   if(players.some(p=>dist(p,n)<34))continue
+   let near=false
+   for(const a of animals.values())if(dist(a,n)<72){near=true;break}
+   if(near)continue
+   const score=Math.abs(dist(n,viewer)-range)+rng()*28
+   if(score<best){site=n;best=score}
+  }
+  if(!site)return
+  const species=rng()<.5?'deer':'boar'
+  const points=species==='deer'?Math.floor(7*rng()):1+Math.floor(4*rng())
+  const {x,z}=site,size=(82+Math.floor(43*rng()))/100
+  const a={id:++serial,species,size,points,x,y:vegaHeight(x,z),z,yaw:rng()*2*PI,
+   state:'graze',speed:0,head:0,hp:100,damage:0,dead:false}
+  animals.set(a.id,a)
+  behavior.set(a,{slot,from:site,until:0,nextListen:0,pause:now+2000+rng()*3800})
+  births[slot]=Infinity
+ }
+ function tick(now,dt,players,cars=[]){
+  const local=players.filter(p=>p.connected!==false&&!p.bot&&!p.team&&!p.dead&&inVega(p.x,p.z))
+  for(const a of animals.values()){
+   if(a.dead){
+    if(!a.locked&&now-a.deadAt>=carcassMs)animals.delete(a.id)
+    continue
+   }
+   if(!local.length)continue
+   const r=behavior.get(a)
+   listen(a,r,local,cars,now)
+   walk(a,r,now,dt,rng)
+  }
+  if(!local.length)return
+  births[1]??=now+delay()
+  for(let i=0;i<births.length;i++)if(now>=births[i])spawn(i,local,now)
+ }
+ function noise(x,z,now){
+  for(const a of animals.values()){
+   if(!a.dead&&hypot(a.x-x,a.z-z)<140)startled(a,behavior.get(a),x,z,now+7500)
+  }
+ }
+ function trace(origin,dir,limit){
+  let nearest=null
+  for(const a of animals.values()){
+   if(a.dead||dist(origin,a)>limit+2)continue
+   const contact=traceAnimal(a,origin,dir,limit)
+   if(contact){
+    nearest=contact
+    limit=contact.distance
+   }
+  }
+  return nearest
+ }
+ function hit(a,zone,power,now){
+  if(a.dead||!behavior.has(a)||!(power>0))return false
+  const r=behavior.get(a),legs=zone==='legs',belly=zone==='belly',head=zone==='head'
+  const wound=round((41+power*.78)*(legs?.64:belly?.79:1))
+  a.damage=min(100,a.damage+(head?0:legs?42:belly?45:28))
+  a.hp=head?0:max(0,a.hp-max(34,wound))
+  if(a.hp){
+   if(legs)r.limp=true
+   r.until=max(r.until,now+7500)
+   r.pause=0
+   a.state='run'
+  }else{
+   a.state='dead'
+   a.speed=0
+   a.dead=true
+   a.deadAt=now
+   births[r.slot]=now+delay()
+  }
+  return true
+ }
+ return {animals,tick,noise,trace,hit}
+}

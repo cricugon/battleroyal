@@ -1,9 +1,10 @@
 import {counterAt,shopAt} from '../shared/shops.js'
 import {load} from '../shared/catalog.js'
 import {still} from '../shared/motion.js'
+import {huntOffers} from '../shared/hunting.js'
 
 const unavailable='Acércate al mostrador de la tienda.'
-const eligible=p=>p?.connected&&!p.dead&&!p.team&&!p.bot&&!p.vehicle&&!p.cinematic&&!p.smoke&&!p.vault&&!p.jump&&counterAt(p)
+const eligible=p=>p?.connected&&!p.dead&&!p.team&&!p.bot&&!p.vehicle&&!p.cinematic&&!p.smoke&&!p.vault&&!p.jump&&p.hunt?.mode!=='skin'&&counterAt(p)
 
 // Un turno independiente por tienda. La reserva se adquiere antes de la primera
 // espera de Mongo. Una operación ya aceptada termina aunque se cierre el menú.
@@ -68,7 +69,8 @@ export class StoreCounter{
    }
    if(desk.owner!==p)return reject('El mostrador se ha cerrado.')
    desk.until=this.match.now+90000
-   reply({...result,shop,bag:{...p.bag},weight:load(p)})
+   const game=huntOffers(p)
+   reply({...result,shop,bag:{...p.bag},weight:load(p),...(game.length&&{game})})
   })
  }
 }

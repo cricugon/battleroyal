@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupStore} from '../server/store.js'
 import {setupFarms} from '../server/farms.js'
+import {gameParts,huntOffers} from '../shared/hunting.js'
 import {plots} from '../shared/vega.js'
 import {crops,tools} from '../shared/farming.js'
 import {farmOffers,farmStock,farmTradeError} from '../shared/farmStock.js'
@@ -104,4 +105,30 @@ test('Huerta · versiones, cantidades, permisos y recibos excluyen pedidos manip
  assert.equal(saved.farmStock.produce.melon,5)
  assert.equal(saved.storeVersion,2)
  assert.equal(saved.farmVersion,3)
+})
+
+test('Vega · el comercio tasa la pieza, revierte ventas fallidas y nunca paga dos veces',integration,async t=>{
+ const {id,p,trade,read}=await fixture(t)
+ const a={id:81,species:'deer',points:4,damage:0,size:1,value:{whole:31,hide:8,trophy:9,meat:7}}
+ p.hunt={mode:'carry',animal:a}
+ const sell={id:huntOffers(p)[0].id,sell:true,version:0}
+ for(const invalid of [{sell:false},{price:500},{version:1}]){
+  assert.ok((await trade(id,{...sell,...invalid},p)).error)
+  assert.equal(p.hunt?.animal,a)
+ }
+ const token=randomUUID()
+ assert.equal((await trade(id,sell,p,token,'super')).coins,531)
+ assert.equal(p.hunt,undefined)
+ assert.ok((await trade(id,sell,p,token,'super')).error)
+ p.gameBag=gameParts({...a,id:82})
+ let coins=531,version=1
+ for(const lot of huntOffers(p)){
+  const request={id:lot.id,sell:true,version:version++}
+  coins+=lot.sellPrice
+  const sale=await trade(id,request,p,randomUUID(),'estanco')
+  assert.equal(sale.coins,coins,sale.error)
+  assert.ok((await trade(id,{...request,version},p)).error)
+ }
+ assert.deepEqual(p.gameBag,[])
+ assert.equal((await read(id)).coins,555)
 })

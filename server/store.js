@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
+import {huntOffers} from '../shared/hunting.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
 import {barMenu} from '../shared/barMenu.js'
@@ -22,9 +23,9 @@ function snapshot(account){
 
 // El importe se calcula siempre con el catálogo del servidor. En las
 // mejoras comprobamos también el precio que vio el jugador al confirmar.
-function valid(order){
- const offer=offers.get(order?.id)
+function valid(order,offer){
  if(!offer||typeof order.sell!=='boolean')return false
+ if(offer.hunt&&!order.sell)return false
  if(offer.farm&&(offer.sell!==order.sell||!farmSizes.includes(order.count)||
   offer.group==='tools'&&order.count!==1))return false
  const fields=offer.farm||offer.upgrade&&Object.hasOwn(order,'quote')?4:3
@@ -60,8 +61,9 @@ export function setupStore(db){
  // como el almacén de la Vega requieren un jugador en la sala pública.
  async function trade(userId,order,p,token=randomUUID(),shop='super'){
   const reject=async error=>({...await read(userId),error})
-  if(!valid(order))return reject('Pedido no válido.')
-  const {id,sell,version}=order,offer=offers.get(id)
+  const offer=offers.get(order?.id)??huntOffers(p).find(o=>o.id===order?.id)
+  if(!valid(order,offer))return reject('Pedido no válido.')
+  const {id,sell,version}=order
   if((shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
   if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
   if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
@@ -76,12 +78,13 @@ export function setupStore(db){
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
   // propiedad se comprueban al escribir, no con la copia del jugador.
-  if(!offer.farm&&(!offer.upgrade||sell)){
+  if(!offer.farm&&!offer.hunt&&(!offer.upgrade||sell)){
    const problem=stockError({bag:p.bag,weight:load(p)},offer,sell)
    if(problem)return reject(problem)
   }
   const _id=new ObjectId(userId)
   const filter={_id,storeVersion:version||{$in:[null,0]}}
+  if(offer.hunt)filter['storeReceipts.token']={$ne:token}
   const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
   if(!sell)filter.coins={$gte:-delta}
   if(offer.upgrade)filter.storeUpgrades={$ne:id}
@@ -113,12 +116,28 @@ export function setupStore(db){
   // mostrador. Apartar el lote impide usarlo o soltarlo a la vez que se vende.
   pending.add(userId)
   const bag=p?.bag
-  if(sell&&!offer.farm){
+  let reservation
+  if(offer.hunt){
+   if(offer.part==='whole'){
+    reservation=p.hunt
+    delete p.hunt
+   }else{
+    const index=p.gameBag.findIndex(lot=>lot.id===id)
+    reservation=p.gameBag.splice(index,1)[0]
+   }
+  }else if(sell&&!offer.farm){
    bag[offer.item]-=offer.sellCount
    if(!bag[offer.item])delete bag[offer.item]
   }
   function settle(committed){
    if(!p||offer.upgrade||offer.farm||p.bag!==bag)return
+   if(offer.hunt){
+    if(!committed){
+     if(offer.part==='whole')p.hunt=reservation
+     else p.gameBag.push(reservation)
+    }
+    return
+   }
    if(sell&&!committed)bag[offer.item]=(bag[offer.item]??0)+offer.sellCount
    if(!sell&&committed)bag[offer.item]=(bag[offer.item]??0)+offer.count
   }

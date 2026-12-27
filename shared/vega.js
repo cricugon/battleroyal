@@ -5,7 +5,8 @@ export const vegaEntry={x:4000,y:0,z:-4000,yaw:0}
 export const cellSize=2.5
 export const frontage=vegaEntry.x-5
 export const plots=[],groves=[]
-export const mountainEdge=z=>vegaEntry.x+4.4+1.12*Math.sin(z*.067)+.45*Math.sin(z*.12)
+export const roadEdge=z=>vegaEntry.x+4.4+1.12*Math.sin(z*.067)+.45*Math.sin(z*.12)
+export const hillStart=vegaEntry.x+4.4-1.12-.45
 
 // Ancho, fondo y dos recortes opcionales al lado del camino. Las
 // choperas separan los pagos sin consumir números de parcela.
@@ -38,6 +39,45 @@ for(const strip of strips){
 }
 export const vegaEnd=end
 
+// Nueve portillos en el desmonte, unidos por una vereda alta. Sus ejes
+// sirven también al mapa, las huellas en la tierra y las rutas de la fauna.
+export const trailHeads=plots.filter((_,i)=>[0,3,5,7,9,12,14,17,19].includes(i)).map(p=>p.gate.z)
+export function trailZ(head,x){
+ const t=x-vegaEntry.x
+ return head+(Math.sin(head)<0?-1:1)*(.36*t+2.7*Math.sin(t*.185))
+}
+export const ridgeX=z=>vegaEntry.x+28.5+2.2*Math.sin(z*.072)+.63*Math.sin(z*.157)
+export function trailGap(x,z){
+ let gap=Infinity
+ for(const head of trailHeads)if(Math.abs(z-head)<32)gap=Math.abs(z-trailZ(head,x))
+ return gap
+}
+export const mountainEdge=z=>vegaEntry.x+44+3.1*Math.sin(z*.068)+1.4*Math.cos(z*.135)
+const ends=z=>Math.max(0,z-vegaEntry.z+8,vegaEnd+12-z)
+function smooth(a,b,n){
+ const t=Math.max(0,Math.min(1,(n-a)/(b-a)))
+ return t*t*(3-2*t)
+}
+export function vegaHeight(x,z){
+ if(x<=hillStart)return 0
+ const d=x-roadEdge(z)
+ if(d<=0)return 0
+ const pass=1-smooth(3,13,trailGap(x,z))
+ // En los portillos el desnivel del talud se distribuye hasta la vereda.
+ const rise=4.2*((1-pass)*smooth(0,6,d)+pass*smooth(0,23,d))
+ const folds=.19+.042*Math.sin(z*.044)+.018*Math.cos(z*.13+d*.13)
+ const rim=Math.max(0,x-mountainEdge(z),ends(z)*smooth(0,8,d))
+ return rise+Math.min(d,180)*folds+Math.min(9,rim)*1.21+Math.max(0,rim-9)*.13
+}
+
+// Misma normal para el modelo y para transformar los rayos a sus ejes.
+export function vegaNormal(x,z){
+ const dx=vegaHeight(x-.4,z)-vegaHeight(x+.4,z)
+ const dz=vegaHeight(x,z-.4)-vegaHeight(x,z+.4)
+ const len=Math.hypot(dx,.8,dz)
+ return {x:dx/len,y:.8/len,z:dz/len}
+}
+
 export function validCell(plot,i){
  if(!Number.isInteger(i)||i<0||i>=plot.rows*plot.cols)return false
  return i%plot.cols<(plot.widths?.[Math.floor(i/plot.cols)]??plot.cols)
@@ -63,12 +103,14 @@ export function plotAt(x,z){
 
 export const gateWidth=3
 const margin=.36
-export function canMoveVega(p,x,z,owned=[]){
+export function canMoveVega(p,x,z){
  if(!inVega(p.x,p.z)||p.team||p.vehicle||z<vegaEnd||z>vegaEntry.z+5||x>mountainEdge(z))return false
+ const rise=x-roadEdge(z)
+ if(rise>0&&(ends(z)>0||rise<6&&trailGap(x,z)>4))return false
  const alongRoad=x>=frontage+margin
  if(alongRoad&&p.x>=frontage-margin)return true
  const plot=stripAt(z)
- if(!plot||!(owned instanceof Set?owned.has(plot.id):owned.includes(plot.id)))return false
+ if(!plot)return false
  const gate=Math.abs(z-plot.gate.z)<gateWidth/2-margin
  // Solo la puerta interrumpe la valla. Incluye saltos y las pruebas
  // de apoyo de los pies al tumbarse junto a una esquina.

@@ -26,7 +26,7 @@ En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que 
 
 ### El Ayuntamiento y la Vega
 
-La Vega es zona segura desde que terminas el viaje hasta que vuelves a Robledo. En el camino, las cancelas y las huertas se puede conducir o usar aperos donde corresponda. Las armas quedan guardadas y nadie puede hacer daño a otro jugador, ni siquiera con el coche. Desde cualquier huerta se oye [la conversación de toda la Vega](comercios.md#conversaciones-entre-jugadores).
+Solo se viaja a la Vega en **Todos contra todos**. Se puede disparar tanto en el camino y el monte como en las huertas. [El servidor protege de los ataques al dueño que está dentro de su propia parcela](../../server/match.js). Quien lo visita sigue expuesto. Los disparos no dañan la cosecha y los vehículos no hacen daño por atropello en la Vega. Desde la última huerta y desde la senda alta se oye [la conversación de toda la Vega](comercios.md#conversaciones-entre-jugadores).
 
 En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a pie](../../shared/townHall.js) en Individual y Todos contra todos. El interior es zona segura. De frente hay una escalera cortada por un cordón y a la izquierda está cerrada la puerta de Alcaldía. A la derecha, en Secretaría, el mostrador de madera queda a mano izquierda. Enfrente está el tablón. En Individual hay anuncios municipales. Solo en Todos contra todos se consulta el plano de las huertas.
 
@@ -34,13 +34,21 @@ En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a 
 
 **La administrativa municipal** ronda los sesenta, es bajita, rubia, de media melena y lleva gafas y chaqueta granate. Tiene su propia mesa con ordenador y expedientes al fondo a la izquierda. Alterna la mirada entre los papeles y las visitas. [Ambos comparten el despacho de Secretaría](../../townHallInterior.js) y todavía no tienen diálogo. Que la puerta de Alcaldía esté cerrada no dice dónde anda Fabio.
 
-**El plano** representa las [parcelas del río El Cubillo](../../shared/vega.js). En Todos contra todos, cualquiera puede mirar el plano y recorrer [el camino de la Vega](../../MAPA.md#la-vega-del-cubillo). Desde el camino se ven los cultivos y los nombres de los dueños. Solo el propietario entra a pie en su huerta. El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) bromea con las habas al ofrecer género. [Las dos tiendas](comercios.md#el-trato-con-los-hortelanos) venden aperos y semillas y compran los frutos. Sigue abierta la pregunta de quién presume de haber sacado la primera sandía del año.
+**El plano** representa las [parcelas del río El Cubillo](../../shared/vega.js). En Todos contra todos, cualquiera puede mirar el plano y recorrer [el camino de la Vega](../../MAPA.md#la-vega-del-cubillo). Desde el camino se ven los cultivos y los nombres de los dueños. Las cancelas admiten visitas a pie. Solo el propietario puede [cultivar, regar y recoger](../../server/farms.js). El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) bromea con las habas al ofrecer género. [Las dos tiendas](comercios.md#el-trato-con-los-hortelanos) venden aperos y semillas y compran los frutos. Sigue abierta la pregunta de quién presume de haber sacado la primera sandía del año.
+
+### La caza en la Vega
+
+A la derecha del camino, [nueve sendas a pie](../../MAPA.md#la-vega-del-cubillo) suben por el talud y se unen en la vereda alta. Al otro lado están las huertas y el río. Los [ciervos y jabalíes](../../shared/wildlife.js) cruzan por las cancelas, comen en los claros y bajan a beber. Los espantan las carreras, los motores y los disparos. Solo aparecen en la Vega y puede haber hasta dos vivos a la vez. El tamaño, las puntas de las cuernas y los colmillos varían. También hay ciervos sin cuernas.
+
+**Lo que depende de cada partida.** Una pieza abatida de un solo disparo en la cabeza llega intacta. Las heridas anteriores dejan huella aunque el último tiro sea limpio. [La pieza en el suelo](../../server/hunting.js) queda al alcance de quien se acerque y desaparece a los cinco minutos si nadie la recoge. Quien la carga puede volver andando, meterla en el maletero de un coche del pueblo o atarla detrás de [su Vespino](#el-vespino-de-las-huertas). También puede despiezarla y llevar los lotes en la mochila.
+
+El [Tendero y el Estanquero](comercios.md#la-compra-de-caza) conocen el género que les llevan al mostrador. Para saber de quién es la huerta donde cayó una pieza, hay que mirar el rótulo de la cancela. El cazador puede estar de visita.
 
 ### El Vespino de las huertas
 
 En **Todos contra todos**, con la primera parcela, el Ayuntamiento regala un [Vespino de los años setenta](../../vespinoModel.js). También lo reciben quienes ya tenían tierra. [La cuenta conserva un solo ciclomotor](../../server/farms.js), rojo, azul o negro. [Se recoge y recupera](../../server/vega.js) en el aparcamiento de la salida de Huertas, frente al cuartel. Al desconectarse el dueño, la moto desaparece de la sala. Solo él puede conducirla y debe esperar si sigue [bendecido](harina.md#la-bendición). [Alcanza 50 km/h](../../shared/driving.js) y [resiste golpes y disparos](../../shared/carDamage.js). El conductor sigue expuesto.
 
-El [ramal de la derecha](../../shared/vegaTravel.js), al bajar hacia el cementerio, permite ir a pie, en turismo o en Vespino. Los vehículos de misión quedan fuera. Se vuelve por la entrada de la Vega o desde la cancela propia. Aparcar la moto junto al cuartel no implica que la patrulla haya participado en la entrega. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) se imagina una sandía que llega hecha gazpacho. La broma no da por hecho que el jugador tenga huerta, moto ni cosecha.
+El [ramal de la derecha](../../shared/vegaTravel.js), al bajar hacia el cementerio, permite ir a pie, en turismo o en Vespino. Los vehículos de misión quedan fuera. Se vuelve por la entrada de la Vega o desde la cancela propia. Los demás jugadores pueden ver si la moto lleva detrás una [pieza de caza](#la-caza-en-la-vega). Aparcar la moto junto al cuartel no implica que la patrulla haya participado en la entrega. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) se imagina una sandía que llega hecha gazpacho. La broma no da por hecho que el jugador tenga huerta, moto ni cosecha.
 
 ### Iglesia de la Purísima
 

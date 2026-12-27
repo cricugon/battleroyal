@@ -2,6 +2,7 @@ import {silhouettes} from './weaponPaths.js'
 import {skinIcon} from './skinIcon.js'
 import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
+import {huntOffers} from '../shared/hunting.js'
 
 const icons={
  fists:'<path fill="currentColor" stroke="none" d="M3 9V5a1.8 1.8 0 0 1 3.6 0v3.5H7.7V3a1.8 1.8 0 0 1 3.6 0v5.5h1.1V3.8a1.8 1.8 0 0 1 3.6 0V10h1V6a1.8 1.8 0 0 1 3.6 0v6.8L17 18v4H6v-4l-3.8-5.8a1.8 1.8 0 0 1 1.6-2.7h7.6c.2 2-1.6 3.1-3.8 3.1H6.1l1 1.2h1.8c1.6 0 3 1 3.4 2.8h1.3c-.2-1.6-1-2.8-2.3-3.6 1.2-.8 1.6-1.8 1.6-3H16v1.4H3Z"/>',
@@ -149,7 +150,8 @@ export function createBag(root,dispatch,close){
   stock.appendChild(row)
   rows.set(id,row)
  }
- let pickup=null,nearKey
+ let pickup=null,nearKey,huntKey=''
+ const lots=[]
  root.onclick=e=>{
   const btn=e.target.closest('button[data-action]')
   if(!btn||btn.disabled||!root.contains(btn))return
@@ -222,6 +224,22 @@ export function createBag(root,dispatch,close){
     if(ITEMS[id].protectionMs)set(row.querySelector('small'),reason||ITEMS[id].info)
    }
   }
+  const gameKey=(me.hunt?.mode==='carry'?me.hunt.animal.id:'')+(me.gameBag??[]).map(t=>t.id).join(',')
+  if(huntKey!==gameKey){
+   huntKey=gameKey
+   for(const node of lots)node.remove()
+   lots.length=0
+   for(const lot of huntOffers(me)){
+    const node=document.createElement('div')
+    node.className='bg-row'
+    node.innerHTML='<span class="bg-icon">'+icon('knife')+'</span><div class="bg-description"><h4></h4><small></small></div>'
+    node.querySelector('h4').textContent=lot.name+' · '+lot.sellPrice+' monedas'
+    node.querySelector('small').textContent=lot.info+' · Venta en Súper M y estanco'
+    stock.append(node)
+    lots.push(node)
+   }
+  }
+  types+=lots.length
   if(empty.hidden!==!!types)empty.hidden=!!types
   set(stockCount,types?String(types).padStart(2,'0'):'')
   pickup=near&&Object.hasOwn(ITEMS,near.item)?near:null

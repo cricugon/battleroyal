@@ -363,14 +363,16 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 ## La Vega del Cubillo
 
-**Solo en Todos contra todos.** Puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo) y ver las huertas desde fuera antes de comprar. Solo el dueño de cada parcela puede cruzar su cancela.
+**Solo en Todos contra todos.** Puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo), subir al monte y [cazar](#caza-en-la-vega) sin tener tierras. Las cancelas se abren a cualquier peatón. Solo el dueño de cada huerta puede usar allí los aperos, cambiar los riegos o recoger la cosecha.
 
-**Toda la Vega es zona segura.** Guardas las armas al llegar y recuperas el equipo al volver a Robledo. Puedes conducir y trabajar la tierra sin recibir ataques ni sufrir daños por choques o atropellos.
+**En tu propia parcela estás protegido de los ataques de otros jugadores.** Los visitantes siguen expuestos. En la Vega se puede disparar y los tiros no dañan los cultivos. Los vehículos no causan daño por atropello en la zona.
+
+### Cómo trabajar tu huerta
 
 1. Entra por la puerta principal del **Ayuntamiento**. El tablón del despacho de la derecha muestra las 20 huertas, sus dueños y los precios de 250 a 750 monedas. La compra es permanente y cada huerta tiene un solo propietario. Las cuatro choperas quedan fuera de la venta.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
 3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Termina o cancela antes cualquier misión. Los vehículos de misión se quedan en Robledo. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
-4. Entra y mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
+4. Entra en tu parcela y elige **Sacar aperos** con **E**, el botón de interacción del mando o un toque en pantalla. Mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
 5. Labra, siembra, riega y recoge con la hoz. Cada medianoche peninsular cuenta un día de crecimiento si hubo riego. Tras tres días completos seguidos sin agua, la planta se seca. Limpia esa casilla con la azada.
 6. Para regar en bloque, cava una reguera desde el río y abre la compuerta en la boca. Puede girar sin bifurcarse. Cada 30 segundos el agua recorre una casilla y riega las matas contiguas. Vuelve a la boca para cerrar antes del final o espera al cierre automático, incluso sin conexión. Se permite una reguera por cuenta y tres simultáneas en total.
 
@@ -379,6 +381,25 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 Con la primera parcela recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas ese color aunque compres más tierras.
 
 Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guardia Civil**. Pulsa **E**, usa el botón de interacción del mando o toca la opción en pantalla. Si hay una plaza libre, aparecerás ya montado. Si dejas la moto lejos, vuelve al mismo punto para recuperarla. Al desconectarte se retira de la partida. En la siguiente sesión puedes recogerla de nuevo ahí. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
+
+### Caza en la Vega
+
+Busca **ciervos y jabalíes** en la senda alta, en los claros donde comen y junto al río, donde bajan a beber. Hay como máximo dos animales vivos a la vez en toda la sala. Varían de tamaño, de cornamenta o de colmillos. Si corres, pasa un vehículo o se oye un disparo, pueden salir huyendo. Cuando cae uno, al cabo de un rato aparece otro en un lugar aleatorio.
+
+Un primer disparo en la cabeza deja la pieza intacta. Las heridas en las patas o el vientre frenan al animal, pueden exigir más disparos y reducen el precio de la pieza. Tienes **cinco minutos** para recogerla del suelo o despiezarla. Al acercarte verás cuánto te ofrecen por la pieza entera y cuánto suman sus partes.
+
+| Acción | Teclado |
+|---|---|
+| Recoger una pieza cercana en brazos | **E** |
+| Cargarla o sacarla junto a un vehículo libre y aparcado | **E** |
+| Dejarla en el suelo | **H** |
+| Despiezarla en el suelo o en brazos | **R** |
+
+En pantalla táctil, pulsa el botón de la acción correspondiente. Guarda antes los aperos si estabas cultivando. Con una pieza en brazos puedes volver andando a Robledo, pero tienes las manos ocupadas. También puedes meterla en el maletero de un coche del pueblo o llevarla atada detrás de tu Vespino. Los coches son de uso público. Descarga la pieza antes de entrar a venderla.
+
+En [Súper M y el estanco](#súper-m-y-estanco), abre **Vender → Caza de la Vega**. Una pieza intacta vale más entera, así que llévala en brazos al mostrador. Si está dañada, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
+
+Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes cuentan para el límite de **16 kg** y se pierden al morir. Puedes venderlos por separado.
 
 ## Súper M y estanco
 
@@ -400,7 +421,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 
 En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
 
-La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#la-vega-del-cubillo).
+La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [piezas de caza y lotes de despiece](#caza-en-la-vega) en la pestaña **Vender**.
 
 Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 

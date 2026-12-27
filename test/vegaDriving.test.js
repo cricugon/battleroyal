@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {crashDamage,damageCar} from '../shared/carDamage.js'
-import {vegaEntry,vegaEnd,frontage,mountainEdge,plots} from '../shared/vega.js'
+import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,vegaHeight} from '../shared/vega.js'
 import {vegaTurn,townReturn,atTurn,atEntry,bikeSpaces} from '../shared/vegaTravel.js'
 
 const bundle={exports:{}}
@@ -11,13 +11,13 @@ const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export * from './shared/driving.js'
   export {traceShot} from './shared/ballistics.js'
-  export {installObstacles,canMove} from './shared/physics.js'
+  export {installObstacles,canMove,floorY,rayLimit} from './shared/physics.js'
   export {ground} from './world.js'
  `},platform:'node',bundle:true,format:'cjs',write:false
 })
 new Function('module',outputFiles[0].text)(bundle)
 const {createCars,drive,carBlocks,carInBounds,exitPoint,nearCar,missionVehicle,restoreCars,
- recoverySpace,traceShot,installObstacles,canMove,ground}=bundle.exports
+ recoverySpace,traceShot,installObstacles,canMove,ground,floorY,rayLimit}=bundle.exports
 installObstacles()
 
 const owner='Ana'
@@ -82,10 +82,21 @@ test('Vega · solo sala pública y vehículos ordinarios, sin atravesar la cance
    for(let i=0;i<3&&car.speed;i++)drive(car,{forward:1},.25,[car])
    assert.equal(car.speed,0)
    const half=model.vespino?.85:2.12
-   assert.ok(car.x-half>=frontage&&car.x+half<=mountainEdge(car.z))
+   assert.ok(car.x-half>=frontage&&car.x+half<=roadEdge(car.z))
    assert.ok(dismount(car).x>frontage)
   }
  }
+})
+
+test('Vega · la ladera detiene los disparos a ras del camino y sostiene a los peatones',()=>{
+ const z=trailHeads[0]-43,x=ridgeX(z),y=vegaHeight(x,z)
+ assert.ok(y>6)
+ assert.equal(ground(x,z),y)
+ assert.equal(floorY({x,z}),y)
+ const distance=rayLimit(vegaEntry.x,1.6,z,1,0,0,70)
+ assert.ok(distance>2&&distance<10)
+ assert.ok(Math.abs(vegaHeight(vegaEntry.x+distance,z)-1.6)<.02)
+ assert.equal(rayLimit(x,y+1.6,z,-1,0,0,50),50)
 })
 
 test('Vega · el coche y el Vespino pueden dar media vuelta a baja velocidad',()=>{

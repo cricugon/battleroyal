@@ -17,46 +17,44 @@ function scene(){
  return {m,a,b,events}
 }
 
-test('Vega · en el camino y las huertas no se puede apuntar, disparar, golpear ni cambiar armas',()=>{
- const {m,a,b,events}=scene()
+test('Vega · se puede cazar en el camino y en una huerta propia o ajena',()=>{
  const plot=plots.at(-1)
- a.vegaOwned=[plot.id]
  for(const point of [vegaEntry,plot.gate,plot.inside]){
+  const {m,a,events}=scene()
   Object.assign(a,point)
-  assert.ok(safeZone(a))
+  a.vegaOwned=[plot.id]
+  assert.ok(!safeZone(a))
   m.input(a,{yaw:0,pitch:0,right:0,forward:0,firing:true,aim:true})
-  assert.equal(a.input.firing,false)
-  assert.equal(a.input.aim,false)
-  m.step(.025,m.now+25)
+  assert.equal(a.input.firing,true)
+  assert.equal(a.input.aim,true)
   m.action(a,{type:'fire',yaw:0,pitch:0})
-  m.fire(a,true)
-  assert.equal(a.weapons[0].mag,10)
-  assert.equal(m.publicState(a).weapon,null)
-  assert.equal(m.privateState(a).weapon,null)
+  assert.equal(a.weapons[0].mag,9)
+  assert.ok(events.includes('shot'))
+  assert.equal(m.publicState(a).weapon,'smg')
   m.action(a,{type:'equip',slot:1})
-  assert.equal(a.slot,0)
-  m.action(a,{type:'holster'})
-  assert.ok(!a.holstered)
-  m.action(a,{type:'reload'})
-  assert.equal(a.reloadAt,0)
-  // También si se llegó con el cuchillo o con el arma ya guardada.
-  a.slot=2
-  m.melee(a)
-  a.holstered=true
-  m.melee(a)
-  assert.equal(m.publicState(a).weapon,null)
-  a.slot=0
-  a.holstered=false
+  assert.equal(m.privateState(a).weapon,'pistol')
  }
- assert.equal(b.hp,100)
- assert.ok(!events.includes('shot'))
- m.loot.clear()
- m.addLoot(a,'light',10)
- m.action(a,{type:'pickup',id:[...m.loot.keys()][0]})
- m.action(a,{type:'drop',slot:0})
- assert.deepEqual(a.bag,{light:30})
- assert.equal(a.weapons[0].mag,10)
- assert.equal(m.loot.size,1)
+})
+
+test('Vega · solo el dueño dentro de su finca está a salvo, incluso frente a disparos desde fuera',()=>{
+ const {m,a,b}=scene()
+ const plot=plots[2]
+ a.vegaOwned=[plot.id]
+ Object.assign(a,plot.inside,{armor:45})
+ for(const from of [plot.gate,plot.inside,vegaEntry]){
+  Object.assign(b,from)
+  for(const gun of ['smg','fists','knife','vehicle','airstrike','dogs']){
+   assert.equal(m.damage(a,b,gun,b.life,{amount:200}),false)
+  }
+  assert.equal(m.eliminate(a,b,'explosion'),false)
+  assert.deepEqual([a.hp,a.armor],[100,45])
+ }
+ Object.assign(b,plot.inside)
+ assert.ok(m.damage(b,a,'smg'))
+ assert.ok(b.hp<100)
+ Object.assign(a,plots[3].inside)
+ assert.ok(m.damage(a,b,'smg'))
+ assert.ok(a.armor<45)
 })
 
 test('Vega · los ataques tardíos no cruzan el viaje y al volver a Robledo se recupera el combate',()=>{
@@ -104,8 +102,8 @@ for(const bike of [false,true])test('Vega · se puede subir, frenar y bajar sin 
  assert.ok(!events.includes('impact'))
  m.action(a,{type:'exit'})
  assert.equal(a.vehicle,null)
- assert.ok(safeZone(a))
- assert.equal(m.publicState(a).weapon,null)
+ assert.ok(!safeZone(a))
+ assert.equal(m.publicState(a).weapon,'smg')
  m.action(a,{type:'enter',id:c.id})
  assert.equal(c.driver,a.id)
 })

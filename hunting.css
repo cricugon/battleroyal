@@ -1,0 +1,19 @@
+#huntPanel{position:absolute;z-index:7;left:50%;bottom:8%;transform:translateX(-50%);width:max-content;max-width:56vw;padding:10px 15px 12px;color:#fffcf1;background:linear-gradient(125deg,#0e2429f7,#182f31f2);border:1px solid #688482;border-top:3px solid #ebc364;border-radius:12px;box-shadow:0 6px 20px #0005;text-align:center;font:17px/1.1 Barlow,sans-serif;pointer-events:none}
+#huntPanel header,#huntPanel footer{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#huntPanel b{color:#ffdc84;font:700 22px/1.1 Cond,sans-serif}
+#huntPanel small{color:#c3d6ce;font-size:15px}
+#huntPanel div{margin:5px 0 9px}
+#huntPanel button{pointer-events:auto;font:19px/1 Cond,sans-serif;color:white;background:#345457;border:1px solid #749691;border-radius:8px;padding:10px 13px;touch-action:manipulation}
+#huntPanel button:first-child{background:#ffcf64;color:#152630;border-color:#ffe6a9}
+#huntPanel progress{width:100%;height:9px;accent-color:#eac062}
+#huntPanel.inHands{top:18%;bottom:auto}
+body.inVega #hud:has(#huntPanel:not([hidden]):not(.inHands)) #storeHint{bottom:34%}
+#huntPanel:not([hidden]):not(.inHands)~#vegaPrompt{bottom:32%}
+@media (max-height:550px),(max-width:850px){
+ #huntPanel{bottom:4%;padding:5px 8px 7px;font:15px/1 Cond,sans-serif;max-width:52vw}
+ #huntPanel b{font-size:17px}
+ #huntPanel small{font-size:14px}
+ #huntPanel div{margin:3px 0 5px}
+ #huntPanel footer{gap:4px}
+ #huntPanel button{font-size:16px;padding:9px 8px}
+}

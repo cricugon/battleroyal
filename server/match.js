@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto'
 import {gestureMs} from '../shared/vegaAim.js'
-import {inVega} from '../shared/vega.js'
+import {inVega,plotAt} from '../shared/vega.js'
+import {Hunting} from './hunting.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
@@ -41,6 +42,9 @@ const botRespawn=1500
 const botTruce=30000
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
 const pick=arr=>arr[randomInt(arr.length)]
+// La protección es del propietario como objetivo. No impide cazar en la finca.
+const protectedPlot=p=>!!p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)
+const separateAreas=(a,b)=>inVega(a.x,a.z)!==inVega(b.x,b.z)
 const free=(x,z,duel)=>inBounds(x,z,2,duel)&&!blocked(x,z,.6)&&canMove({},x,z)
 const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
 const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
@@ -80,6 +84,7 @@ export class Match{
   this.players=new Map();this.loot=new Map();this.serial=0;this.version=0;this.spawns=[]
   this.rosterVersion=0
   this.duel=duel
+  if(!duel)this.hunting=new Hunting(this)
   this.cars=createCars(duel)
   this.mowing=new VehicleMission(this,mowing)
   this.forage=new VehicleMission(this,forage)
@@ -222,7 +227,7 @@ export class Match{
   if(this.harina.owner===p)return this.harina
  }
  carrying(p){
-  return this.cordero.owner===p&&handsBusy(this.cordero.run)
+  return !!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -323,6 +328,7 @@ export class Match{
   return p
  }
  disconnect(p){
+  this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
   this.board.release(p)
@@ -336,6 +342,7 @@ export class Match{
  }
  leave(p,voluntary=false){
   if(!this.players.has(p.id))return
+  this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
   this.board.release(p)
@@ -384,6 +391,7 @@ export class Match{
  carState(car){
   const {id,x,y,z,yaw}=car,model=missionVehicle(car)
   return {id,x,y,z,yaw,...carCondition(car),
+   ...(car.cargo&&{cargo:car.cargo}),
    ...(car.vespino&&{vespino:car.vespino,owner:car.owner,seed:0}),
    ...(car.cupra&&{harinaRoute:!!car.harinaRoute}),
    ...(car.cordero&&{cordero:true}),
@@ -394,7 +402,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.cupra||car.vespino||car.destroyed||inVega(car.x,car.z)||attacker&&inVega(attacker.x,attacker.z))return false
+  if(car.cupra||car.vespino||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -402,6 +410,7 @@ export class Match{
   if(driver&&attacker&&(driver.team&&driver.team===attacker.team||this.now<driver.shieldUntil))return false
   const exploded=damageCar(car,amount)
   if(exploded){
+   this.hunting?.eject(car)
    delete car.returnAt
    this.emit('carExplosion',{...this.carState(car),seed:car.seed})
    this.traffic?.panic(car.x,car.z)
@@ -454,6 +463,7 @@ export class Match{
   const i=this.cars.findIndex(c=>c.vespino&&c.owner===p.id)
   if(i<0)return
   const [bike]=this.cars.splice(i,1)
+  this.hunting?.eject(bike)
   this.emit('parked',{id:bike.id,removed:true})
  }
  park(p,force=false){
@@ -568,6 +578,7 @@ export class Match{
    return
   }
   if(!p.team){
+   if(v.type==='hunt')return this.hunting?.action(p,v)
    if(this.carrying(p)&&!['missionCancel','corderoAct','crouch','prone','jump'].includes(v.type))return
    if(p.barSeat!=null)return this.barTable.action(p,v)
    if(p.boardSeat!=null)return this.board.action(p,v)
@@ -652,6 +663,8 @@ export class Match{
   return p.tunnel?{x:p.x,y:floorY(p),z:p.z}:spot(origin,.84,angle)
  }
  spill(p){
+  this.hunting?.drop(p)
+  delete p.gameBag
   let angle=p.yaw
   const next=()=>this.dropPoint(p,angle+=2.4)
   for(const w of p.weapons)if(w)this.addLoot(next(),w.id,1,w.mag)
@@ -673,6 +686,7 @@ export class Match{
   this.emit('impact',{id:driver.id,...(target.bot&&{bot:true}),x:target.x,z:target.z,damage:amount,dead:target.dead})
  }
  damage(p,attacker,gun,life=attacker.life,impact){
+  if(protectedPlot(p)||separateAreas(p,attacker))return false
   if(p.team&&(attacker.team===p.team||!p.connected))return false
   if(p.dead||p.cinematic||this.now<p.shieldUntil||safeZone(p)||safeZone(attacker))return false
   let damage,absorbed=0
@@ -697,6 +711,7 @@ export class Match{
   return this.eliminate(p,attacker,gun,life,impact?.fallHit)
  }
  eliminate(p,attacker,gun,life,fallHit){
+  if(attacker&&(protectedPlot(p)||separateAreas(p,attacker)))return false
   if(p.dead||p.cinematic||safeZone(p)||p.immunityUntil>this.now)return false
   if(attacker&&attacker!==p)this.blessings.delete(p.id)
   p.smoke=null
@@ -727,6 +742,7 @@ export class Match{
   return true
  }
  melee(p){
+  if(this.carrying(p))return
   if(p.dead||p.cinematic||p.smoke||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||safeZone(p)||this.blessed(p))return
   const id=p.holstered||!weapon(p)?'fists':'knife'
   const spec=ITEMS[id]
@@ -773,14 +789,24 @@ export class Match{
   const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
   const shepherdDog=this.cordero.owner===p?dogs(this.cordero.run,this.now,ground):undefined
   let hit=false,kill=false,hitZone,mainEnd
-  const targets=new Map()
+  const targets=new Map(),hunting=inVega(p.x,p.z)&&this.hunting
+  const animals=hunting&&new Map()
+  if(hunting)hunting.wild.noise(p.x,p.z,this.now)
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
    const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team,p.harinaRoute)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,shepherdDog??pack?.dogs)
-   if(i===0)mainEnd={endX:o.x+t*d.x,endY:o.y+t*d.y,endZ:o.z+t*d.z}
+   const end=hunting?hunting.trace(animals,o,d,t,g):t
+   if(i===0)mainEnd={endX:o.x+end*d.x,endY:o.y+end*d.y,endZ:o.z+end*d.z}
+   if(end<t)continue
    if(!target)continue
    addShotHit(targets,g,o,d,target,zone,t)
+  }
+  if(animals)for(const [a,impact] of animals){
+   hunting.hit(p,a,impact)
+   hit=true
+   kill||=a.dead
+   hitZone=impact.zone
   }
   // Deal a whole cartridge at once so only one wound, death and score
   // can be awarded per target, even on mixed armoured and exposed hits.
@@ -799,7 +825,7 @@ export class Match{
     kill||=occupied&&q.destroyed
    }else if(q===this.echato||this.players.get(q.id)===q){
     if(!this.damage(q,p,w.id,p.life,impact)){
-     if(!p.bot)this.notice(p,safeZone(q)?'Zona segura':q.immunityUntil>this.now?'Inmunidad':'Protección de reaparición')
+     if(!p.bot)this.notice(p,protectedPlot(q)?'Propietario protegido en su huerta':safeZone(q)?'Zona segura':q.immunityUntil>this.now?'Inmunidad':'Protección de reaparición')
      continue
     }
     kill||=q.dead
@@ -866,7 +892,7 @@ export class Match{
      const {damage,other}=crash
      if(other){
       other.speed=0
-      this.harmCar(other,crash.otherDamage,p)
+      if(!inVega(other.x,other.z))this.harmCar(other,crash.otherDamage,p)
      }
      this.harmCar(p.vehicle,damage)
      if(p.dead)continue
@@ -888,6 +914,7 @@ export class Match{
    if(p.input.firing&&(p.holstered||!weapon(p)||weapon(p)==='knife'||ITEMS[weapon(p)]?.auto))this.fire(p,true)
    if(p.connected&&!p.bot)active.push(p)
   }
+  this.hunting?.tick(now,dt,active)
   this.counter?.step()
   this.mowing.step(dt)
   this.forage.step(dt)
@@ -918,6 +945,7 @@ export class Match{
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
+   ...(p.hunt&&{hunt:p.hunt}),
    ...(p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
@@ -965,6 +993,7 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
+   ...(p.gameBag?.length&&{gameBag:p.gameBag}),
    ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),
    ...(p.immunityUntil>this.now&&{immunity:true}),
    ...(this.blessed(p)&&{blessedUntil:this.blessings.get(p.id)}),

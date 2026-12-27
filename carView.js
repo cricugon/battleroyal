@@ -1,13 +1,14 @@
 import {trafficView} from './traffic.js'
 import {blocked} from './world.js'
 import {inBounds} from './shared/perimeter.js'
-import {inVega,mountainEdge} from './shared/vega.js'
+import {inVega,roadEdge} from './shared/vega.js'
 import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
 import {createCupra} from './cupraModel.js'
 import {makeVespino,wheelRadius} from './vespinoModel.js'
+import {makeWildlife} from './vegaWildlife.js'
 import {missionVehicle} from './shared/driving.js'
 import {sheep,seatSheep} from './corderoAnimals.js'
 import {skillet,seatPan} from './corderoMeal.js'
@@ -21,7 +22,7 @@ const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 function clearance(x,z,u,v,length,duel,harinaRoute){
  // El camino de la Vega queda fuera del perímetro de Robledo. Podemos
  // mirar por encima de las cancelas, pero sin entrar en la ladera.
- const clear=inVega(x,z)?d=>x-u*d<mountainEdge(z-v*d)-.18:
+ const clear=inVega(x,z)?d=>x-u*d<roadEdge(z-v*d)-.18:
   d=>inBounds(x-u*d,z-v*d,.24,duel,harinaRoute)&&!blocked(x-u*d,z-v*d,.24)
  let safe=0
  while(safe<length){
@@ -80,6 +81,15 @@ export function createCarView(scene,ground,driverModel,duel=false){
    if(a.vespino&&car.vespino&&a.vespino!==car.vespino){
     a.vespino=car.vespino
     a.group.userData.paint(car.vespino)
+   }
+   if(a.vespino&&a.cargoId!==car.cargo?.id){
+    a.cargo?.removeFromParent()
+    a.cargoId=car.cargo?.id
+    a.cargo=car.cargo&&makeWildlife(car.cargo)
+    if(a.cargo){
+     a.group.children[0].add(a.cargo)
+     a.cargo.userData.pose(time,car.cargo,'bike')
+    }
    }
    a.frame=frame
    // Una máquina abandonada puede quedar justo entre la cámara y el

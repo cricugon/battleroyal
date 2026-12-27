@@ -6,7 +6,7 @@ import {touchDevice} from './touchDevice.js'
 import {nearStore,storeLocal} from './shared/superM.js'
 import {nearEstanco,estancoLocal} from './shared/estanco.js'
 import {shopAt,counterAt} from './shared/shops.js'
-import {inVega} from './shared/vega.js'
+import {inVega,plotAt} from './shared/vega.js'
 import {insideHall} from './shared/townHall.js'
 import {barLockedNotice,insideBar} from './shared/barNuevo.js'
 import {itemIcon} from './online/bag.js'
@@ -14,7 +14,7 @@ import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
 
 const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha'}
-const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes'}
+const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes',hunt:'Caza de la Vega'}
 const money=n=>n+(n===1?' moneda':' monedas')
 const quantity=(o,sell)=>o.farm?1:sell?o.sellCount:o.count
 const cost=(o,sell)=>o.farm?o.price:sell?o.sellPrice:o.price
@@ -34,7 +34,7 @@ const farmIcons={
  melon:'M3 16C-1 7 15-2 21 8s-13 18-18 8ZM4 18C7 8 15 5 19 6M5 19q13-2 15-12M3 16l-1-3',
  watermelon:'M2 9h20C21 24 3 24 2 9ZM3 11c3 8 15 8 18 0M8 12v.1m4 1v.1m4-1v.1'
 }
-const glyph=o=>o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
+const glyph=o=>o.hunt?itemIcon('knife'):o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
  farmIcons[o.item]+'"/></svg>':itemIcon(o.weapon||o.item)
 function stockNote(data,o){
  if(o.group==='tools')return 'Se conserva en tu cuenta y puedes usarla en todas tus parcelas.'
@@ -109,6 +109,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  const has=o=>o.group==='tools'?data.farmStock?.tools?.[o.item]:o.upgrade&&data.storeUpgrades?.includes(o.id)
  function reason(o){
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
+  if(o.hunt)return null
   if(o.farm)return farmTradeError(data.farmStock,data.coins,o,batch)
   return tradeError(data,o,selling())
  }
@@ -116,7 +117,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(!data||!selected)return
   const o=selected,sell=selling(),price=cost(o,sell)*batch,owned=has(o)
   const issue=reason(o)
-  const sub=o.farm?stockNote(data,o):owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
+  const sub=o.hunt?(o.part==='whole'?'En brazos · Venta de la pieza completa':'Lote de caza · Venta por separado'):
+   o.farm?stockNote(data,o):owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
    o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
    'En la mochila · '+(data.bag?.[o.item]||0)+' uds. · '+kilos.format(ITEMS[o.item].weight*quantity(o,sell))+' kg por lote'
   const note=o.farm?farmGroups[o.group]:o.upgrade?'Permanente':sell?'Venta por lote':o.shop==='estanco'?'Solo en el estanco':o.shop?'Solo en '+stores[o.shop].name:'Consumible'
@@ -134,7 +136,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    row.classList.toggle('smOwned',!!has(item))
    row.querySelector('strong').innerHTML=has(item)?'En propiedad':cost(item,sell)+coinIcon
    if(item.farm&&item.group!=='tools')row.querySelector('small').textContent=stockNote(data,item)
-   else if(sell)row.querySelector('small').textContent='Disponibles · '+(data.bag?.[item.item]||0)
+   else if(sell&&!item.hunt)row.querySelector('small').textContent='Disponibles · '+(data.bag?.[item.item]||0)
   }
   el('.smPurse b').textContent=data.guest?'Invitado':money(data.coins)
   el('.smWeight').textContent=o.farm?'Almacén':solo?'Individual':kilos.format(data.weight)+' / '+CAPACITY+' kg'
@@ -156,6 +158,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const sell=selling()
   const items=farm?farmOffers.filter(o=>o.group===farmGroup):
    offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?o.upgrade:!o.upgrade)
+  if(tab==='sell'&&data.game)items.unshift(...data.game)
   list.replaceChildren()
   rows.clear()
   const info=document.createElement('p')
@@ -163,7 +166,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
    solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
-   sell?'El tendero paga una moneda por dos lotes. Solo cuenta la reserva de la mochila.':
+   sell?'Trae la caza en brazos o despiezada en la mochila. La munición se vende por lotes de reserva.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':
    'Pagas una vez por arma. Elige qué llevar en Avatar y armas → Armas → Accesorios.'
   list.append(info)
@@ -216,8 +219,10 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
     if(!touch||label('pickup'))rows.get(selected)?.focus()
    }
    else{
-    describe()
-    msg.textContent=result.error||(order.sell?'Vendido · +':'Comprado · −')+money(cost(selected,order.sell)*batch)
+    const price=cost(selected,order.sell)*batch
+    if(selected.hunt)category('sell')
+    else describe()
+    msg.textContent=result.error||(order.sell?'Vendido · +':'Comprado · −')+money(price)
     if(pay.disabled)rows.get(selected)?.focus({preventScroll:true})
    }
   }catch{
@@ -275,7 +280,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(notice&&requirement.textContent!==notice)requirement.textContent=notice
   const location=!duel&&shopAt(p),inside=!!location,bar=insideBar(p),hall=!duel&&insideHall(p)
   const vega=canFarm&&inVega(p.x,p.z)
-  const protectedArea=inside||bar||hall||vega
+  const protectedArea=inside||bar||hall
+  const owner=vega&&p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)
   const requestWine=inside&&mission?.kind==='wine'&&mission.phase==='shops'&&!mission[location]
   document.body.classList.toggle('inStore',protectedArea)
   document.body.classList.toggle('inVega',vega)
@@ -295,9 +301,9 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   }
   atTill=enabled&&inside&&!requestWine&&counterAt(p)===shop
   const closed=duel&&door(p)
-  hint.hidden=!enabled||!protectedArea&&!closed
+  hint.hidden=!enabled||!protectedArea&&!closed&&!owner
   if(hint.hidden)return protectedArea
-  const title=vega?'La Vega · Zona segura':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
+  const title=owner?'Tu huerta · Estás protegido':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
   if(safe.textContent!==title)safe.textContent=title
   talk.hidden=!atTill||busy
   if(!talk.hidden){

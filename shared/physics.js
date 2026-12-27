@@ -25,7 +25,7 @@ import {barRails,barPanels,barPosts} from './barWalk.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
 import {inBounds,inSoloBounds} from './perimeter.js'
-import {inVega,canMoveVega} from './vega.js'
+import {inVega,canMoveVega,vegaHeight,hillStart} from './vega.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
@@ -55,7 +55,7 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
-  if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z,p.vegaOwned)
+  if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z)
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
   const bounds=roam?inSoloBounds(x,z,0,p.harinaRoute):inBounds(x,z,PLAYER_RADIUS,duel,p.harinaRoute)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
@@ -344,7 +344,25 @@ function buried(x,y,z){
 // The barrier around the playable area exists only in online matches.
 export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
-  if(!duel&&inVega(x,z))return dy<0?Math.min(max,Math.max(0,-y/dy)):max
+  if(!duel&&inVega(x,z)){
+    // El llano sigue a cota cero. En los disparos que llegan al monte,
+    // la misma superficie del apoyo de los pies detiene los proyectiles.
+    const limit=dy<0?Math.min(max,Math.max(0,-y/dy)):max
+    if(Math.max(x,x+dx*limit)<hillStart)return limit
+    const below=d=>y+d*dy<vegaHeight(x+dx*d,z+dz*d)
+    for(let t=dx>0?Math.max(0,(hillStart-x)/dx):0;t<limit;t+=.48){
+      if(x+t*dx<hillStart&&dx<0)break
+      let a=t,b=Math.min(limit,t+.48)
+      if(!below(b))continue
+      for(let j=0;j<6;j++){
+        const mid=(a+b)*.5
+        if(below(mid))b=mid
+        else a=mid
+      }
+      return b
+    }
+    return limit
+  }
   let last=Infinity
   const stamp=++serial
   for(let t=0;;t+=.48){

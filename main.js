@@ -48,6 +48,7 @@ import {updateEstanco} from './estancoInterior.js'
 import {updateTownHall} from './townHallInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
+import {createHuntView} from './huntView.js'
 import {createVegaView} from './vegaView.js'
 import {inVega} from './shared/vega.js'
 import {atTurn} from './shared/vegaTravel.js'
@@ -68,7 +69,7 @@ export async function game(socket,duel,accountId){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
- let vehicles,driving,audible,job,store,dining,games,voice,vega
+ let vehicles,driving,audible,job,store,dining,games,voice,vega,hunt
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -80,7 +81,7 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active()&&me.barSeat==null&&me.boardSeat==null,car=me.vehicle,armed=move&&!vega?.working&&!handsBusy(me.mission)&&!me.smoke&&!safeZone(p)&&!remaining()
+  const move=active()&&me.barSeat==null&&me.boardSeat==null,car=me.vehicle,armed=move&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -101,7 +102,7 @@ export async function game(socket,duel,accountId){
   if(connected&&socket.connected&&!me.dead&&!me.crossing)socket.emit('action',action)
  }
  function toggleCar(){
-  if(!active()||me.crossing||handsBusy(me.mission))return
+  if(!active()||me.crossing||(!!me.hunt||handsBusy(me.mission)))return
   if(me.vehicle)return dispatch({type:'exit'})
   if(remaining())return message(blessingMessage(remaining()))
   const c=nearCar(fleet.cars,p)
@@ -206,7 +207,7 @@ export async function game(socket,duel,accountId){
  }
  function shoot(gamepad=false){
   if(active()&&vega?.control('fire'))return
-  if(!active()||me.crossing||me.vehicle||me.smoke||handsBusy(me.mission)||safeZone(p))return
+  if(!active()||me.crossing||me.vehicle||me.smoke||(!!me.hunt||handsBusy(me.mission))||safeZone(p))return
   if(remaining())return message(blessingMessage(remaining()))
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
@@ -334,7 +335,7 @@ export async function game(socket,duel,accountId){
   if(k==='KeyF'){full();return}
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
-  if(vega?.control(k))return
+  if(hunt?.control(k)||vega?.control(k))return
   if(k==='KeyT'&&games?.toggle())return
   if(k==='KeyE'&&(vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
   if(me.boardSeat!=null){
@@ -400,7 +401,7 @@ export async function game(socket,duel,accountId){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
-   if(vega?.control(action))return
+   if(hunt?.control(action)||vega?.control(action))return
    if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
    if((me.vehicle?action==='recover':action==='pickup')&&vega?.act())return
@@ -557,6 +558,7 @@ export async function game(socket,duel,accountId){
   p.storeBusy=!!me.storeBusy
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
+  p.hunt=me.hunt
   if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id
   p.vehicle=me.vehicle
@@ -705,6 +707,7 @@ export async function game(socket,duel,accountId){
   core.weather.sync(data.serverTime)
   clock.sync(data.serverTime)
   vehicles.reset()
+  hunt?.sync([])
   fleet.reset(data.cars)
   by('feed').replaceChildren()
   me=null;roster=null;secretCoin=null;connected=true
@@ -729,6 +732,7 @@ export async function game(socket,duel,accountId){
  })
  socket.on('state',data=>{if(connected)update(decodeFrame(frameBases,data))})
  socket.on('parked',fleet.park)
+ socket.on('wildlife',(rows,now,moving)=>hunt?.sync(rows,now,moving))
  socket.on('missionResult',result=>job?.finish(result))
  socket.on('crash',v=>{
   if(active()&&!replay.active)bump(distance(v,p),75)
@@ -918,8 +922,10 @@ export async function game(socket,duel,accountId){
   updateSuperM(dt,p,players,!!duel,talking)
   updateEstanco(dt,p,players,!!duel,talking)
   updateTownHall(dt,p,players,!!duel)
-  vega?.paint(active()&&!me.crossing&&!me.smoke,me.mission,me)
-  const carrying=handsBusy(me.mission),left=remaining()
+  const outdoors=active()&&!me.crossing&&!me.smoke
+  hunt?.paint(dt,now,me,outdoors&&!vega?.working&&!safe)
+  vega?.paint(outdoors,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
+  const carrying=(!!me.hunt||handsBusy(me.mission)),left=remaining()
   p.blessedUntil=left?me.blessedUntil:0
   blessing.paint(left,active())
   if(safe||p.smoke||carrying||left||vega?.working){trigger=padTrigger=ads=false;aim=0;p.melee=null}
@@ -974,7 +980,7 @@ export async function game(socket,duel,accountId){
   lastTick=t
   const dt=Math.min(.145,elapsed)
   pointer.flush()
-  if(replay.active&&renderReplay(t))return
+  if(replay.active&&renderReplay(t)){hunt?.hide();return}
   if(active()){
    if(++steps>3)core.adapt(elapsed)
   }
@@ -1003,6 +1009,7 @@ export async function game(socket,duel,accountId){
    release:()=>{if(socket.connected)socket.emit('store','close')}
   })
   socket.on('storeClosed',notice=>store.finish(notice))
+  if(!duel)hunt=createHuntView(p,{scene:core.scene,camera:core.camera,cars:fleet.cars,label:controls.label,dispatch,touch})
   if(!duel)vega=createVegaView(p,{scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,
    enter:()=>show('store'),resume:dismiss,send:q=>socket.timeout(15000).emitWithAck('vega',q)})
   if(!duel)games=createBarGames(p,{send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,

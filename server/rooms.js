@@ -109,6 +109,7 @@ class Room{
    data.duel={id:this.id,...this.score(serverTime)}
    data.support=m.streaks.state(serverTime)
   }
+  delete socket.data.wildlifeKey
   socket.emit('welcome',data)
   this.syncSecret(socket)
  }
@@ -126,6 +127,7 @@ class Room{
  }
  tick(now,dt){
   const m=this.match
+  if(!m.players.size)m.hunting?.tick(now,dt,[])
   if(!m.players.size&&m.board.phase==='lobby'&&!m.echato?.dead&&!m.wine.resumeDue(now)&&this.version===m.version&&!m.carUpdateDue(now)&&
    !m.publicCoins?.hidden.expired(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
   m.step(dt,now)
@@ -163,6 +165,7 @@ class Room{
    for(const s of this.sockets.values()){
     if(s.data.background&&this.frame%40!==0)continue
     const {player:p,frames}=s.data
+    if(m.hunting&&(this.frame%6===0||s.data.background))m.hunting.publish(s,p,now)
     const table=(m.barTable.taken.size||m.board.occupied)&&nearBar(p)?1:0
     const state=states[table]??={players:this.players(false,!!table),support:m.streaks?.state(now)}
     bot??=this.echatoState()

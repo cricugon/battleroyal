@@ -44,11 +44,13 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
-Desde la entrada del camino hasta el río, toda la Vega es zona segura. Las armas se guardan automáticamente y los vehículos pueden circular sin causar daño. La protección termina al volver a Robledo.
-
 Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 
-Al llegar, el monte de carrascas queda a la derecha. A la izquierda verás las huertas entre choperas y, al fondo de cada parcela, el río El Cubillo. Los rótulos de las cancelas indican el dueño o el precio. Deja el vehículo en el camino y entra a pie en tus parcelas.
+**A la derecha, el monte.** Deja el vehículo en el camino. Los carteles de **Senda alta** y los postes blancos y amarillos marcan nueve subidas a pie frente a las parcelas V01, V04, V06, V08, V10, V13, V15, V18 y V20. Arriba, una vereda entre carrascas une todas las subidas. Puedes volver por otra bajada. El escarpe del fondo marca el límite del monte. El plano y el minimapa muestran las sendas.
+
+**A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo, donde beben los [ciervos y jabalíes](README.md#caza-en-la-vega). Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
+
+En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está protegido de los ataques de otros jugadores. Los disparos no dañan los cultivos y los vehículos no causan daño por atropello en la zona.
 
 En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. El plano de venta está en el tablón de Secretaría. Si ya tienes tierra, en el **aparcamiento de la salida de Huertas**, frente al cuartel de la Guardia Civil, puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino).
 

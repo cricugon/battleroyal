@@ -76,6 +76,7 @@ export async function setupVega(db,match){
    try{return reply(await gardens.nearby(p.z,q.known))}
    catch{return reply(failure)}
   }
+  if(p.hunt?.mode==='skin'||p.hunt&&q.type==='field')return reply(invalid)
   if(p.vegaBusy)return reply({error:'Espera a que termine tu solicitud.'})
   p.vegaBusy=true
   try{

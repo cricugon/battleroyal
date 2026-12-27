@@ -42,7 +42,7 @@ export function onlineCars(duel=false){
   parked=list
   reconcile(list)
   targets.clear()
-  for(const car of cars)Object.assign(car,{radioStartedAt:undefined},list.find(c=>c.id===car.id),{driver:null,speed:0,steer:0})
+  for(const car of cars)Object.assign(car,{radioStartedAt:undefined,cargo:undefined},list.find(c=>c.id===car.id),{driver:null,speed:0,steer:0})
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
@@ -55,6 +55,7 @@ export function onlineCars(duel=false){
   for(const p of players)if(p.vehicle)targets.set(p.vehicle,p.id===me?.id?me:p)
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
+   c.cargo=stops[i].cargo
    const resumed=c.cinematic&&!q?.cinematic
    if(c.pickup||c.cupra){
     c.cinematic=!!q?.cinematic

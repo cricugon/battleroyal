@@ -33,3 +33,10 @@ export function damageCar(car,amount){
 export function carCondition(car){
  return {integrity:car.destroyed?0:Math.max(1,Math.round(car.integrity??100)),destroyed:!!car.destroyed}
 }
+
+export function missionVehicle(car){
+ if(car?.mower)return 'mower'
+ if(car?.mini)return 'mini'
+ if(car?.pickup)return 'pickup'
+ if(car?.cupra)return 'cupra'
+}

@@ -1,4 +1,4 @@
-import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega} from './shared/vega.js'
+import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega,trailHeads,trailZ,ridgeX,mountainEdge} from './shared/vega.js'
 import {vegaTurn,bikePark} from './shared/vegaTravel.js'
 import {hallNotice} from './shared/townHall.js'
 
@@ -8,12 +8,33 @@ export const hectares=plot=>(plot.area/10000).toFixed(3).replace('.',',')+' ha'
 const dist=z=>vegaEntry.z-z+19
 const scale=1.84
 const px=v=>Math.round(v*scale)+'px'
+const ridgeStart=vegaEntry.z-9,ridgeEnd=vegaEnd+13
+function paths(from,to,draw){
+ let line=[]
+ for(let z=Math.min(ridgeStart,from);z>=Math.max(ridgeEnd,to);z-=2)line.push([ridgeX(z),z])
+ if(line.length)draw(line)
+ for(const head of trailHeads){
+  if(head>from+14||head<to-14)continue
+  const ramp=[]
+  for(let x=vegaEntry.x;x<=vegaEntry.x+31;x++){
+   const z=trailZ(head,x)
+   ramp.push([x,z])
+   if(x>=ridgeX(z))break
+  }
+  draw(ramp)
+ }
+}
 export function atlas(p,owners,owned){
  const width=dist(vegaEnd)+18
- let ground=`<rect width="100%" height="148" fill="#809150"/>
+ let ground=`<rect width="100%" height="170" fill="#809150"/>
  <path d="M0 25 ${plots.map(t=>'L'+dist(t.z+t.rows*cellSize)+' '+(110+t.x-frontage)+' H'+dist(t.z)).join(' ')} H${width} V0 H0Z" fill="#37979f" stroke="#90d5c6" stroke-width="3"/>
+ <rect width="100%" y="120" height="50" fill="#415737"/>
  <path d="M0 119 H${width}" stroke="#d8bb82" stroke-width="15"/>
  <path d="M0 116 H${width} M0 122 H${width}" stroke="#e8cd96" stroke-width="2"/>`
+ paths(ridgeStart,ridgeEnd,line=>{
+  ground+='<polyline fill="none" stroke="#eac281" stroke-width="2" points="'+
+   line.map(([x,z])=>dist(z)+','+Math.round(110+x-frontage)).join(' ')+'"/>'
+ })
  for(const t of groves)for(let y=45;y<109;y+=10)for(let x=0;x<30;x+=10){
   ground+=`<circle cx="${dist(t.z)-x-5}" cy="${y}" r="5" fill="#225c43" stroke="#438453" stroke-width="2"/>`
  }
@@ -27,8 +48,8 @@ export function atlas(p,owners,owned){
   return `<button type="button" class="vgLot ${state}" data-lot="${t.id}" aria-label="Parcela ${t.id}, ${hectares(t)}" style="left:${px(d-w)};top:${px(110-h)};width:${px(w)};height:${px(h)}">
    <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="${points}"/></svg><strong>${t.id}</strong></button>`
  }).join('')
- return `<div class="vgScroll"><div class="vgAtlas" style="width:${px(width)};height:${px(148)}">
- <svg viewBox="0 0 ${width} 148">${ground}</svg>${parcels}
+ return `<div class="vgScroll"><div class="vgAtlas" style="width:${px(width)};height:${px(170)}">
+ <svg viewBox="0 0 ${width} 170">${ground}</svg>${parcels}
  <span>RÍO EL CUBILLO</span><span>← ROBLEDO　 ·　 CAMINO DE LA VEGA</span></div></div>`
 }
 
@@ -40,6 +61,19 @@ export function localMap(g,p){
  g.fillRect(x-165,z-150,frontage-x+165,300)
  g.fillStyle='#debc87'
  g.fillRect(frontage,vegaEnd,10,vegaEntry.z+5-vegaEnd)
+ g.fillStyle='#67793c'
+ g.beginPath()
+ const top=Math.min(ridgeStart,z+150),bottom=Math.max(ridgeEnd,z-150)
+ g.moveTo(frontage+10,top)
+ for(let v=top;v>=bottom;v-=2)g.lineTo(mountainEdge(v),v)
+ g.lineTo(frontage+10,bottom)
+ g.fill()
+ g.strokeStyle='#e7c186';g.lineWidth=2.2
+ paths(top,bottom,line=>{
+  g.beginPath()
+  for(const [u,v] of line)g.lineTo(u,v)
+  g.stroke()
+ })
  g.fillStyle='#31603d'
  for(const t of groves)g.fillRect(t.x,t.z,t.width,t.depth)
  for(const t of plots){

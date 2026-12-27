@@ -5,7 +5,8 @@ import {ground,prng} from './world.js'
 import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
 import {vegaTurn,bikePark,bikeSpaces} from './shared/vegaTravel.js'
-import {plots,groves,cellSize,frontage,gateWidth,mountainEdge,vegaEntry,vegaEnd} from './shared/vega.js'
+import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeight,
+ trailHeads,trailGap,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
 
@@ -172,15 +173,15 @@ function slope(d,z){
  return Math.min(lift,10)*.84+Math.min(lift,120)*(.24+.09*Math.sin(z*.054)+.07*Math.sin(z*.12+d*.14))+
   Math.min(lift,240)*.17*(1+.6*Math.sin(z*.022-d*.05))
 }
-const east=[0,1.4,3.8,7.4,12,17,25,36,49,65,90,128,171,210,270,440]
 const west=[0,2,8,18,30,54,90,150,260,390,640]
 const farSlope=(d,z)=>d<18?d*.026:slope(d*.62,-z)*.8
 // Colocar raíces en la misma interpolación que la falda de la sierra.
-function rootHeight(d,z,left=false){
- const knots=left?west:east,fn=left?farSlope:slope
- const i=knots.findIndex(n=>n>d),lo=knots[i-1],hi=knots[i]
- return fn(lo,z)+(fn(hi,z)-fn(lo,z))*(d-lo)/(hi-lo)-.24
+function farRoot(d,z){
+ const i=west.findIndex(n=>n>d),lo=west[i-1],hi=west[i]
+ return farSlope(lo,z)+(farSlope(hi,z)-farSlope(lo,z))*(d-lo)/(hi-lo)-.24
 }
+const trailDistance=(x,z)=>Math.min(Math.abs(x-ridgeX(z)),x<ridgeX(z)+1?trailGap(x,z):Infinity)
+const onTrail=(x,z,r)=>trailDistance(x,z)<r&&z<start-8&&z>vegaEnd+12
 // Tras cada cancela el sendero dobla entre las encinas, mientras el
 // cauce del Cubillo se mantiene a nivel y se pierde bajo los chopos.
 const beyond=z=>Math.max(0,z-start-7,vegaEnd-z-5)
@@ -206,12 +207,13 @@ function valley(parent,river){
  const gravel=new T.MeshLambertMaterial({map:gravelMap,vertexColors:true})
  const batches=new Map(),cuts=new Set()
  for(let z=vegaEnd-320;z<=start+320;z+=z<vegaEnd-15||z>start+15?8:2)cuts.add(z)
+ for(const head of trailHeads)for(let i=-21;i<=21;i++)cuts.add(head+i)
  for(const p of estates){cuts.add(p.z);cuts.add(p.z+(p.depth??p.rows*cellSize))}
  // Perfiles compartidos. Ninguna cara horizontal se superpone a otra.
- const colors=new T.Color(),R=prng(561)
+ const colors=new T.Color(),pathColor=new T.Color(0xe4c18a),R=prng(561)
  let last
  for(const z of [...cuts].sort((a,b)=>a-b)){
-  const x=bank(z),edge=mountainEdge(z)-bend(z),far=x-8-1.6*Math.sin(z*.16)
+  const x=bank(z),edge=roadEdge(z)-bend(z),far=x-8-1.6*Math.sin(z*.16)
   const road=mid+.65*Math.sin(z*.065)+.18*Math.sin(z*.53)-bend(z)
   const row=[]
   function point(u,h,c,mat=grass){
@@ -237,11 +239,22 @@ function valley(parent,river){
   point(road-2.12-.2*R(),0,0xc1b07c,gravel)
   for(const [d,c] of [[-1.46,0xe5ca9e],[-1.16,0xcfac80],[-.65,0xe1bb90],[0,0xd1b47e],[.65,0xe0bd92],[1.16,0xd2ab81],[1.5,0xe4c89e]])point(road+d,0,c,gravel)
   point(road+1.98+.33*R(),0,0xdabe8a)
-  point(edge,0,0xa5b468)
-  for(let i=1;i<east.length;i++){
-   const d=east[i]
-   point(edge+d,slope(d,z),d<8?0xb7a078:0xa4a05e)
+  // La vereda serpentea entre los taludes y el escarpe. El color de tierra
+  // se mezcla sobre la propia ladera, sin planos que floten en las curvas.
+  const ridge=ridgeX(z),rim=mountainEdge(z)
+  function hill(u,mat=grass){
+   const gap=trailDistance(u,z)
+   const color=u>rim?(Math.sin(z*.18+u*.44)>.08?0x9b9b61:0xb39c77):u<edge+6?0xb3a074:0x9aaa5c
+   const path=gap<2.4&&z<start-8&&z>vegaEnd+12
+   const tint=path?colors.set(color).lerp(pathColor,Math.min(1,(2.4-gap)*.73)):color
+   point(u,vegaHeight(u,z),tint,path?mat:grass)
   }
+  for(const d of [0,1.5,3,4.5,6,8,10,12,14,16,18])hill(edge+d)
+  hill((edge+18+ridge-2.2)*.5)
+  const width=1.08+.12*Math.sin(z*.62)+.08*Math.sin(z*.3)
+  hill(ridge-2.2);hill(ridge-width,gravel);hill(ridge,gravel);hill(ridge+width);hill(ridge+2.2)
+  for(let i=1;i<5;i++)hill(ridge+2.2+(rim-ridge-2.2)*i/5)
+  for(const d of [0,2,5,9,15,28,51,88,135,205,340])hill(rim+d)
   if(last)for(let i=0;i<row.length-1;i++){
    const mat=row[i].mat
    if(!batches.has(mat))batches.set(mat,{pos:[],uv:[],col:[],tri:[]})
@@ -344,7 +357,7 @@ function countryside(root,kit,z0,z1){
   for(let i=0;i<2;i++)put('grass',x,y+h*.45,z,h*1.95,h,1,c,a+i*1.57)
  }
  for(let z=z0;z<z1;z+=.75){
-  const edge=mountainEdge(z)-bend(z),far=bank(z)-8-1.6*Math.sin(z*.16)
+  const edge=roadEdge(z)-bend(z),far=bank(z)-8-1.6*Math.sin(z*.16)
   if(z>start+5||z<vegaEnd){
    for(let i=0;i<4;i++){
     const x=far+2+R()*(edge-far-2)
@@ -354,21 +367,27 @@ function countryside(root,kit,z0,z1){
     tuft(x,y,z,1.56,0x8b9b41)
    }
    const d=R()*13
-   trees.push([edge+d,rootHeight(d,z)+shoulder(edge+d,z,bank(z)),z,3.8,0,false])
+   trees.push([edge+d,vegaHeight(edge+d,z)-.24+shoulder(edge+d,z,bank(z)),z,3.8,0,false])
    continue
   }
   // Carrascas en la umbría y roquedos en los desmontes.
   if(R()<.66){
    const d=1.6+R()**2*64
-   trees.push([edge+d,rootHeight(d,z),z,1.3+R()*2.9,R()<.75?0:3,d<10])
+   const u=edge+d
+   if(!onTrail(u,z,3.8))trees.push([u,vegaHeight(u,z)-.24,z,1.3+R()*2.9,R()<.75?0:3,d<40])
+  }
+  if(R()<.45){
+   const u=mountainEdge(z)+R()*14
+   trees.push([u,vegaHeight(u,z)-.35,z,1.3+R()*2.9,R()<.8?0:3,false])
   }
   if(R()<.65){
-   const d=R()**2*11,r=.72+R()*2.05
-   put('rock',edge+d+.55,slope(d,z)-.3,z,r*.82,r*1.47,r*1.45,R()<.55?0x978275:0xad9580,R()*3,.2,-.34)
+   const u=R()<.52?edge+.6+R()*4.6:mountainEdge(z)+R()*4,r=.72+R()*2.05
+   if(!onTrail(u,z,5))put('rock',u,vegaHeight(u,z)-.3,z,r*.82,r*1.47,r*1.45,R()<.55?0x978275:0xad9580,R()*3,.2,-.34)
   }
   for(let j=0;j<4;j++){
-   const d=-R()*1.1+R()*4
-   tuft(edge+d,slope(d,z)-.06,z+R(),.3+R()*.71,R()<.5?0x768132:0xb1b265)
+   const u=edge-1+R()*(j<2?5:40),v=z+R()
+   if(!onTrail(u,v,1.35))tuft(u,vegaHeight(u,v)-.06,v,.3+R()*.71,R()<.5?0x768132:0xb1b265)
+   else put('rock',u,vegaHeight(u,v)+.01,v,.17,.08,.105,0xc0ad96,R()*3)
   }
   const x=frontage+.22+R()*.93
   if(!plots.some(p=>Math.abs(p.gate.z-z)<2.1)){
@@ -383,11 +402,11 @@ function countryside(root,kit,z0,z1){
   // En la otra orilla, grupos espontáneos y juncos junto al agua.
   if(R()<.34){
    const d=2+R()**2*35
-   trees.push([far-d,rootHeight(d,z,true),z,1.64+R()*2.15,R()<.38?4:0,false])
+   trees.push([far-d,farRoot(d,z),z,1.64+R()*2.15,R()<.38?4:0,false])
   }
   if(R()<.47){
    const d=32+R()*89
-   trees.push([far-d,rootHeight(d,z,true),z,3.8+R()*3.05,0,false])
+   trees.push([far-d,farRoot(d,z),z,3.8+R()*3.05,0,false])
   }
   tuft(far-.1,-.38,z,1.3+R(),0x83a03b)
   if(R()<.64)tuft(bank(z)-.26,-.22,z,.79+R()*.6,0x93aa4f)
@@ -534,7 +553,7 @@ function clearCrops(yard){
  yard.crops.removeFromParent()
  yard.crops=yard.farm=null
 }
-function animate(record,p,kit,owned,farm,owner,now,dt){
+function animate(record,p,kit,visitors,farm,owner,now,dt){
  const {plot,hinge,plate,yard}=record
  const d=Math.hypot(p.x-plot.gate.x,p.z-plot.gate.z)
  if(record.owner!==owner||!record.labelled){
@@ -543,7 +562,7 @@ function animate(record,p,kit,owned,farm,owner,now,dt){
   record.labelled=true
  }
  plate.panel.visible=d<72
- const open=d<5&&(owned instanceof Set?owned.has(plot.id):owned.includes(plot.id))
+ const open=d<5||visitors.some(v=>Math.abs(v.z-plot.gate.z)<4&&Math.abs(v.x-frontage)<4)
  hinge.rotation.y+=((open?-1.56:0)-hinge.rotation.y)*(1-Math.exp(-11*dt))
  if(!farm?.cells||d>126)return clearCrops(record)
  const step=farm.water?Math.floor((now-farm.water.start)/flowMs):-1
@@ -562,6 +581,16 @@ export function createVega(scene){
  const yards=plots.map(p=>holding(root,kit,p))
  for(let z=vegaEnd-78;z<start+83;z+=78)parts.push({z0:z,z1:Math.min(start+83,z+78)})
  const ends=batch(root,kit)
+ for(const head of trailHeads){
+  const x=roadEdge(head)-.19,z=trailZ(head,x)+3.6
+  sign(root,x,1.25,z,-1.1,1.6,'Senda alta','A pie  ·  ↑',true)
+  for(let d=5;d<=23;d+=9){
+   const u=mid+d,v=trailZ(head,u)-2.4,y=vegaHeight(u,v)
+   ends.put('box',u,y+.39,v,.135,.94,.13,wood)
+   ends.put('box',u,y+.76,v,.145,.09,.14,0xfffaeb)
+   ends.put('box',u,y+.64,v,.145,.09,.14,0xffbf21)
+  }
+ }
  for(const {z,depth} of groves){
   for(let i=0;i<=10;i++)ends.put('box',frontage,.5,z+depth*i/10,.13,1,.13,wood)
   for(const y of [.35,.74])ends.put('box',frontage,y,z+depth/2,.069,.102,depth,wood)
@@ -575,7 +604,7 @@ export function createVega(scene){
  sign(root,frontage+.29,1.62,start-7.5,.87,2.66,'Vega del Cubillo','Huertas  V01 – V20')
  sign(root,mid,1.42,vegaEnd-.46,0,2.52,'Fin del camino','Vega del Cubillo')
  let previous=0
- function update(p,owned=[],farms={},now=Date.now(),owners={}){
+ function update(p,visitors=[],farms={},now=Date.now(),owners={}){
   root.visible=true
   const dt=Math.max(.001,Math.min(.33,(now-previous)/1000))
   previous=now
@@ -585,7 +614,7 @@ export function createVega(scene){
   for(const record of yards){
    const {plot,yard}=record
    yard.visible=Math.abs(plot.gate.z-p.z)<(detailed?320:230)
-   if(yard.visible)animate(record,p,kit,owned,farms[plot.id],farms[plot.id]?.owner??owners[plot.id],now,dt)
+   if(yard.visible)animate(record,p,kit,visitors,farms[plot.id],farms[plot.id]?.owner??owners[plot.id],now,dt)
    else clearCrops(record)
   }
   // Cargar el arbolado por tramos. No pagar su coste en Robledo ni

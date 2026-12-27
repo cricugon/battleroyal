@@ -2,21 +2,16 @@ import {blocked,ground,clamp} from '../world.js'
 import {canMove,floorY,PLAYER_RADIUS} from './physics.js'
 import {inBounds,outsideTown} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
-import {crashDamage,enginePower,repairCar} from './carDamage.js'
+import {crashDamage,enginePower,repairCar,missionVehicle} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
-import {inVega,frontage,mountainEdge,vegaEntry,vegaEnd} from './vega.js'
+import {inVega,frontage,roadEdge,vegaEntry,vegaEnd} from './vega.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218,bikeAxle=.55
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
 const pickup={w:.97,l:2.27,r:2.47},vespino={w:.33,l:.85,r:.92}
 const bounds=car=>car.vespino?vespino:car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
-export function missionVehicle(car){
- if(car?.mower)return 'mower'
- if(car?.mini)return 'mini'
- if(car?.pickup)return 'pickup'
- if(car?.cupra)return 'cupra'
-}
+export {missionVehicle}
 // El segundo corte queda tres metros detrás del disparador de la escena.
 // Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
@@ -30,7 +25,7 @@ export function carInBounds(car,x,z,duel,yaw=car.yaw){
  if(z-dz<vegaEnd||z+dz>vegaEntry.z+5)return false
  const sign=abs(z-vegaEntry.z+7.5)<dz+1.15
  // La ladera se acerca como máximo 13 cm por metro longitudinal.
- return x-dx>=frontage+(sign?1.34:.4)&&x+dx<=mountainEdge(z)-.13*dz
+ return x-dx>=frontage+(sign?1.34:.4)&&x+dx<=roadEdge(z)-.13*dz
 }
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.

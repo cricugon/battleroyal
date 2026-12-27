@@ -59,6 +59,14 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semillas](../../shared/farmStock.js) para las [huertas de la Vega](pueblo.md#el-ayuntamiento-y-la-vega). También pagan por los frutos recogidos. Haber comprado una azada no demuestra que tengas tierra ni que hayas sembrado. Las pullas sobre las habas y la sandía pueden aparecer en ambos modos.
 
+### La compra de caza
+
+En sus [ofertas](../../storeDialogue.js), el Tendero cuenta que una vez le llegó un jabalí sin el dueño del Vespino. El Estanquero busca unas cuernas nuevas donde colgar los abrigos.
+
+En **Todos contra todos**, tanto el Tendero como el Estanquero compran [ciervos y jabalíes de la Vega](pueblo.md#la-caza-en-la-vega). El cliente lleva la pieza entera en brazos o [los lotes de despiece](../../shared/hunting.js) en la mochila. Ambos pagan la misma [tasación](../../shared/wildlife.js). Una pieza intacta vale más entera. Si está muy dañada, compensa separar la piel de la carne y de las cuernas o los colmillos. La piel es lo que más se devalúa.
+
+**Qué pueden saber.** [Al comprar](../../server/store.js), ven el género que ofrece el cliente. Pueden comentar el tamaño de unas cuernas o el estado de una piel si se la llevan. El que vende puede haber recogido la pieza de otro o haberla sacado de un coche público. Queda por saber quién disparó, en qué huerta cayó el animal o si llegó en [Vespino](pueblo.md#el-vespino-de-las-huertas).
+
 ## Tabernero del Bar Nuevo
 
 **N-322, frente a la era de [Cuatro alpacas](misiones.md#cuatro-alpacas).** En pantalla figura como **Tabernero**. Es corpulento, de estatura media, con el pelo corto canoso, entradas, cejas oscuras y una sonrisa discreta. Lleva camisa blanca de manga corta, cuello abierto y bolsillo en el pecho. Apoya las manos en el acero de la barra y, cuando toma la palabra, levanta una sin retirar la otra.

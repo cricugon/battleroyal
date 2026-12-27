@@ -30,6 +30,7 @@ export const lines={
   '¿Te llevas una botella de whisky o sigues bebiéndote el de tu cuñao?',
   '¿Te pongo un par de ensaimadas para tu abuela? Dile que he echao de más.',
   '¿Te corto unas lonchas de jamón o vas a seguir mirando al cerdo?',
+  'Si traes un jabalí en el Vespino, átalo bien. ¡Que el otro día me llegó uno sin el dueño!',
   '¿Te llevas una ristra de ajos? Por si te sale Echato de noche.',
   '¿Una docena de huevos? Que de ésos andas tú escaso.',
   '¿Te echo medio queso? El otro medio se lo ha llevao tu madre.',
@@ -112,6 +113,7 @@ const estanquero={
   'Si buscas la empuñadura, la tengo aquí debajo del cristal.',
   'Me han traído los mecanismos de recarga que me pedisteis.',
   'También compro munición. Júntame dos cajas y hacemos trato.',
+  'Si bajas a la Vega, tráeme unas cuernas de ciervo. Las de la entrada ya no aguantan más abrigos.',
   'Tengo de todo. Lo difícil es acordarme de en qué cajón.',
   'La puerta del fondo es de casa. Tú pídeme lo que necesites.',
   'Los precios están a lápiz. Si no entiendes mi letra, pregunta.'

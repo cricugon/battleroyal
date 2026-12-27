@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {plots,groves,plotAt,canMoveVega,validCell,mountainEdge,frontage,cellSize,vegaEnd,vegaEntry} from '../shared/vega.js'
+import {plots,groves,plotAt,canMoveVega,validCell,mountainEdge,frontage,cellSize,vegaEnd,vegaEntry,
+ roadEdge,trailHeads,trailZ,ridgeX,vegaHeight} from '../shared/vega.js'
 import {aimedCell} from '../shared/vegaAim.js'
 import {eyeHeight} from '../shared/stance.js'
 import {travelPoint,vegaTurn,townReturn} from '../shared/vegaTravel.js'
@@ -64,7 +65,7 @@ test('El plano de la Vega, las casillas y las superficies registradas coinciden 
  }
 })
 
-test('Camino transitable de extremo a extremo, sin acceso al monte, las choperas ni al otro lado del río',()=>{
+test('Camino transitable de extremo a extremo sin atravesar la cumbre, las choperas ni la orilla',()=>{
  const all=plots.map(p=>p.id),p={...vegaEntry}
  for(;p.z>vegaEnd;p.z-=.125){
   assert.equal(canMoveVega(p,p.x,p.z-.125),true)
@@ -78,21 +79,47 @@ test('Camino transitable de extremo a extremo, sin acceso al monte, las choperas
  }
 })
 
-test('Solo el propietario cruza la puerta y nadie atraviesa las vallas ni saltando',()=>{
+test('Toda cancela admite visitas a pie, con o sin dueño. Las vallas no se atraviesan ni saltando',()=>{
  for(const q of plots){
   const {gate,inside,id}=q,own=[id]
   assert.equal(plotAt(gate.x,gate.z),undefined)
   assert.equal(plotAt(inside.x,inside.z),q)
   for(let x=gate.x;x>inside.x;x-=.1){
-   assert.ok(canMoveVega({x,z:gate.z},x-.1,gate.z,own))
-   assert.ok(canMoveVega({x:x-.1,z:gate.z},x,gate.z,new Set(own)))
+   assert.ok(canMoveVega({x,z:gate.z},x-.1,gate.z))
+   assert.ok(canMoveVega({x:x-.1,z:gate.z},x,gate.z))
   }
   for(const z of [gate.z,gate.z+3]){
    const p={x:frontage+.39,z,jump:1.55}
-   assert.equal(canMoveVega(p,frontage+.27,z,['otra']),false)
+   assert.equal(canMoveVega(p,frontage+.27,z,['otra']),z===gate.z)
    assert.equal(canMoveVega(p,frontage+.27,z,own),z===gate.z)
    assert.equal(canMoveVega({...p,team:1},frontage+.27,z,own),false)
    assert.equal(canMoveVega({...p,vehicle:'car'},frontage+.27,z,own),false)
   }
  }
+})
+
+test('Cada acceso señalizado enlaza la pista de las huertas con la vereda alta del monte',()=>{
+ assert.ok(trailHeads.length>=3)
+ function walk(p,x,z){
+  assert.ok(canMoveVega(p,x,p.z)&&canMoveVega({...p,x},x,z))
+  const y=vegaHeight(x,z)
+  assert.ok(Math.abs(y-p.y)<.13)
+  Object.assign(p,{x,y,z})
+ }
+ for(const head of trailHeads){
+  const p={...vegaEntry,z:head}
+  while(p.x<ridgeX(p.z)){
+   const x=p.x+.125
+   walk(p,x,trailZ(head,x))
+  }
+  assert.ok(p.y>6)
+  for(let x=p.x;x>=vegaEntry.x;x-=.125)walk(p,x,trailZ(head,x))
+  assert.equal(p.y,0)
+ }
+ const start=vegaEntry.z-10
+ const p={x:ridgeX(start),z:start,y:vegaHeight(ridgeX(start),start)}
+ for(let z=start;z>vegaEnd+13;z-=.125)walk(p,ridgeX(z),z)
+ const z=trailHeads[0]-42,x=roadEdge(z)
+ assert.equal(canMoveVega({x,z},x+.125,z),false)
+ assert.equal(canMoveVega({x:ridgeX(z),z},mountainEdge(z)+.1,z),false)
 })
