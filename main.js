@@ -757,6 +757,9 @@ export async function game(socket,duel,accountId){
  }
  const frameBases=[]
  socket.on('welcome',data=>{
+  // La conexión anterior puede seguir figurando en la sala cuando el
+  // navegador recupera la red. Solo sustituir esa misma plaza.
+  socket.auth.replace=data.ticket
   frameBases.length=0
   stopReplay(false)
   core.weather.sync(data.serverTime)
@@ -778,7 +781,7 @@ export async function game(socket,duel,accountId){
   update(data);groundLoot(data.loot)
   render(0,true)
   document.body.classList.remove('loading','login')
-  if(data.duel){
+  if(data.duel||wasPlaying&&data.me.mission?.kind==='wine'){
    if(document.hidden)show('pausemenu')
    else play(true)
   }

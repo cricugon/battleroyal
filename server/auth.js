@@ -89,7 +89,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     // Entradas al menú o a la sala. Las verificaciones periódicas de la
     // sesión y las consultas de datos no cuentan como nuevas conexiones.
     const filter = { _id: session.userId }
-    const projection = collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1, ...progressFields }) }
+    const projection = collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1, wineResume: 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
       : await users.findOne(filter, { projection })
@@ -97,6 +97,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     if (user && forMatch) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
       Object.assign(user, wineProgress(account))
+      if (user.wineEligible && account.wineResume) user.wineResume = account.wineResume
       user.corderoEligible = corderoEligible(account)
       user.huntEligible = huntEligible(account)
       user.huntUnlocked = account.missions?.hunt?.runs > 0

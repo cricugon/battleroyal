@@ -102,7 +102,7 @@ class Room{
   const serverTime=Date.now(),m=this.match
   socket.data.frames=socket.handshake.auth?.frames===FRAME_VERSION?[]:null
   const bot=this.echatoState()
-  const data={serverTime,me:m.privateState(socket.data.player,true),players:this.players(true,nearBar(socket.data.player)),
+  const data={serverTime,ticket:socket.data.ticket,me:m.privateState(socket.data.player,true),players:this.players(true,nearBar(socket.data.player)),
    ...(m.nearEchato(socket.data.player)?bot.near:bot.far),
    loot:m.listLoot(),crowd:m.traffic?.snapshot()||[],cars:m.cars.map(c=>m.carState(c))}
   if(this.id){
@@ -327,7 +327,7 @@ export function createRooms(record,save,award,publicRewards){
    }
    room.match.counter?.request(player,command,order,reply)
   })
-  socket.on('disconnect',()=>{
+  socket.on('disconnect',reason=>{
    if(clients.get(id)!==socket)return
    clients.delete(id)
    if(queue.delete(id)){updateQueue();return}
@@ -335,7 +335,10 @@ export function createRooms(record,save,award,publicRewards){
    if(!room)return
    room.voice?.leave(socket)
    room.sockets.delete(id)
-   room.match.disconnect(player)
+   if(room.match.wine.owner===player){
+    console.info('Corte durante el encargo de Echato',room.match.wine.run.phase,player.device,reason)
+   }
+   room.match.disconnect(player,reason)
   })
   socket.on('leave',()=>{
    if(clients.get(id)!==socket)return

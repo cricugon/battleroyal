@@ -5,7 +5,7 @@ import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,monteroPark,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
-import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
+import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RECONNECT_MS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {nextShotAt,shotAim,shotDirection,addShotHit,traceShot,vehicleFallHit} from '../shared/ballistics.js'
@@ -318,6 +318,7 @@ export class Match{
     Object.assign(prev,to,{jump:0,vy:0,vx:0,vz:0,vault:null})
     resetStance(prev)
    }
+   this.wine.reconnect(prev)
    prev.connected=true;prev.leftAt=0;prev.input=still()
    if(prev.team){
     // Tras una salida larga se reutiliza el participante original. El
@@ -341,16 +342,20 @@ export class Match{
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
   }
   this.spawn(p,true);this.players.set(p.id,p);this.emit('feed',{text:p.name+' ha entrado'})
+  if(p.wineEligible&&user.wineResume)this.wine.restore(p,user.wineResume)
   if(team)this.refreshCoins()
   return p
  }
- disconnect(p){
+ disconnect(p,reason){
   this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
   this.board.release(p)
   if(p.connected&&this.players.has(p.id))this.rosterVersion++
-  this.missionFor(p)?.release(p)
+  const mission=this.missionFor(p)
+  if(mission===this.wine&&['ping timeout','transport close','transport error','server shutting down'].includes(reason)){
+   this.wine.checkpoint()
+  }else mission?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
   this.storeBike(p)
@@ -945,7 +950,7 @@ export class Match{
   const active=[]
   for(const p of this.combatants()){
    p.barGuards=!!this.wine.owner&&nearBar(p)
-   if(!p.connected&&now-p.leftAt>=25000){this.leave(p);continue}
+   if(!p.connected&&now-p.leftAt>=RECONNECT_MS){this.leave(p);continue}
    if(p.dead){
     if(p.connected&&now>=p.respawnAt){
      if(p.bot)this.spawnEchato()

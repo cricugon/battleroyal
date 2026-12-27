@@ -76,6 +76,8 @@ En las [dos tiendas](comercios.md) basta decir «una arroba» para que sepan a q
 
 **El paso es temporal.** Las dos negativas permiten entrar al bar durante ese intento. Si se pierde el intento antes de entregar la caja, el permiso caduca. Se puede reintentar desde la conversación en Cubillico. Hay que volver a los dos mostradores, incluso si el Tabernero ya había servido el vino.
 
+**Si se corta la conexión en Todos contra todos**, la sala mantiene el turno hasta 25 segundos. Se conservan las negativas recibidas, el pase si ya se concedió y el punto de la conversación. La escena espera al jugador y el tiempo del encargo sigue corriendo. Si se reinicia el servidor, se puede recuperar el último avance reciente mientras el turno siga libre. Morir, abandonar o agotar la reserva invalida el intento. Solo cuenta la entrega confirmada.
+
 Al entrar, un barrido presenta la sala. Después la cámara sigue por turnos a [los dos guardias de la feria](feria.md#los-guardias-en-el-bar-nuevo). El moreno te reconoce por la pickup, el pelirrojo pregunta por los pasajeros y el moreno avisa de que se vuelve andando. La broma encaja con las dos salidas del control.
 
 Al terminar la escena puedes sentarte a [pedir algo en la mesa](comercios.md#la-mesa-de-las-tres-sillas). En Todos contra todos también puedes [echar una partida](comercios.md#la-mesa-de-juegos). Para salir tienes que pasar por la barra, contestar al [Tabernero](comercios.md#tabernero-del-bar-nuevo) y recoger la caja. Cada evasiva le da pie a insistir. Saltar sus parlamentos deja las preguntas pendientes.
@@ -93,7 +95,7 @@ A la cuarta petición, el Tabernero te da el vino y lo apunta a la cuenta de Ech
 
 Para recuperar el desenlace en otra historia, comprueba los finales de `wine` en ese modo. Puede haber un permiso temporal en curso o una fecha antigua en `barUnlockedAt` sin que se haya entregado la caja.
 
-Fuentes en [diálogos y respuestas](../../shared/wine.js), [pasos y acceso temporal](../../shared/wineRun.js), [cámaras](../../wineScene.js), [caja y puerta](../../wineProps.js), [acciones](../../wineView.js), [Individual](../../solo/main.js), [registro local](../../solo/missionStats.js), [turno de Echato](../../server/wineMission.js), [requisitos de la sala](../../server/wineProgress.js) y [premios](../../server/publicRewards.js).
+Fuentes en [diálogos y respuestas](../../shared/wine.js), [pasos y acceso temporal](../../shared/wineRun.js), [cámaras](../../wineScene.js), [caja y puerta](../../wineProps.js), [acciones](../../wineView.js), [Individual](../../solo/main.js), [registro local](../../solo/missionStats.js), [turno de Echato](../../server/wineMission.js), [recuperación del encargo](../../server/wineRecovery.js), [requisitos de la sala](../../server/wineProgress.js) y [premios](../../server/publicRewards.js).
 
 ## Un cordero para San Antonio
 

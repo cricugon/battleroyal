@@ -12,6 +12,7 @@ import {setupStore} from './store.js'
 import {StoreCounter} from './storeCounter.js'
 import {soloStore} from './soloStore.js'
 import {setupVega} from './vega.js'
+import {setupWineRecovery} from './wineRecovery.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
 import {setupPublicRewards} from './publicRewards.js'
@@ -57,6 +58,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },history.save,setupRewards(db),publicRewards)
  const {clients,publicRoom,duels,queue}=rooms
  const {match}=publicRoom
+ match.wine.recovery=setupWineRecovery(db)
  function refreshWallet(id){
   if(!match.players.has(id))return
   // Refrescar el saldo en su propia cola sin bloquear la del vendedor.
@@ -165,7 +167,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await new Promise(resolve=>io.close(resolve))
   await retry
   await rooms.close()
-  await Promise.all([...pending,history.flush()])
+  await Promise.all([...pending,history.flush(),match.wine.recovery.flush()])
   try{await store.closeBoards()}finally{await mongo.close()}
  }
  return {app,server,match,duels,db,close}

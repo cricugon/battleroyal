@@ -319,7 +319,7 @@ test('Cancelar dentro del bar antes o después de hablar con el tabernero saca a
  }
 })
 
-test('Cancelar, dejar la sala o perder la conexión de vuelta a Cubillico revoca el pase y libera el turno',()=>{
+test('Cancelar, dejar la sala o cerrar la sesión de vuelta a Cubillico revoca el pase y libera el turno',()=>{
  for(const exit of ['cancel','leave','disconnect']){
   const {m,p,ana,start,askBoth,serve,state,action,receipts}=room()
   start()
@@ -345,6 +345,93 @@ test('Cancelar, dejar la sala o perder la conexión de vuelta a Cubillico revoca
   assert.equal(run.phase,'shops')
   assert.ok(!run.super&&!run.estanco&&!current.barAccess)
  }
+})
+
+test('Un corte breve conserva cada visita y el pase solo se obtiene con las dos negativas',()=>{
+ const {m,p,ana,rival,start,visit,state,tick,walk}=room()
+ start()
+ visit('super')
+ m.disconnect(p,'transport close')
+ tick(50)
+ assert.equal(m.join(ana),p)
+ assert.ok(state().super&&!state().estanco&&!p.barAccess)
+ visit('estanco')
+ assert.equal(state().phase,'bar')
+ Object.assign(p,barPoint(0,1.3))
+ walk(30)
+ assert.equal(state().phase,'panorama')
+ tick(duration('panorama')-1000)
+ m.disconnect(p,'ping timeout')
+ tick(24000)
+ Object.assign(rival,START)
+ m.action(rival,{type:'wineStart'})
+ assert.ok(m.privateState(rival).wineBusy&&!m.privateState(rival).barAccess&&!m.echato)
+ assert.equal(m.join(ana,'mobile'),p)
+ assert.ok(insideBar(p)&&p.barAccess&&p.barTrapped&&p.cinematic)
+ tick(999)
+ assert.equal(state().phase,'panorama')
+ tick(1)
+ assert.equal(state().phase,'talk')
+})
+
+test('Reconectar en la segunda pregunta conserva la conversación y solo se cobra una entrega',async()=>{
+ const {m,p,ana,start,askBoth,chat,answer,skip,action,state,tick,receipts}=room()
+ start()
+ askBoth()
+ chat()
+ answer(0,0)
+ skip()
+ m.disconnect(p,'transport error')
+ tick(5000)
+ assert.equal(m.join(ana),p)
+ assert.ok(p.barAccess&&p.barTrapped&&!p.wineDone&&insideBar(p))
+ assert.equal(state().phase,'choice')
+ assert.equal(state().quiz,1)
+ for(const i of [1,2]){answer(i,0);skip()}
+ assert.ok(!p.barTrapped&&state().phase==='return')
+ Object.assign(p,START)
+ action('wineTalk')
+ skip()
+ await m.publicCoins.flush()
+ assert.ok(p.wineDone&&p.barAccess&&!state())
+ assert.equal(receipts.length,1)
+})
+
+test('La reserva de Echato caduca a los 25 segundos y no sobrevive a una salida voluntaria',()=>{
+ for(const reason of ['ping timeout','client namespace disconnect','server namespace disconnect']){
+  const {m,p,ana,rival,start,askBoth,chat,tick,receipts}=room()
+  start()
+  askBoth()
+  chat()
+  m.disconnect(p,reason)
+  if(reason==='ping timeout'){
+   tick(24999)
+   assert.equal(m.wine.owner,p)
+   tick(1)
+  }
+  assert.ok(!m.wine.owner&&m.echato&&!p.barAccess&&!p.barTrapped)
+  const current=m.join(ana)
+  assert.ok(!current.barAccess&&!m.privateState(current).mission)
+  Object.assign(rival,START)
+  m.action(rival,{type:'wineStart'})
+  assert.equal(m.wine.owner,rival)
+  assert.equal(receipts.length,0)
+ }
+})
+
+test('Una baja durante el corte en la calle invalida el pase de ese intento',()=>{
+ const {m,p,ana,start,askBoth,tick,state,skip}=room()
+ start()
+ askBoth()
+ Object.assign(p,barPoint(0,2))
+ m.disconnect(p,'transport close')
+ assert.equal(m.wine.owner,p)
+ assert.ok(m.eliminate(p,null,'fall'))
+ assert.equal(m.join(ana),p)
+ assert.ok(!p.barAccess&&!p.wineDone&&!state())
+ tick(RESPAWN)
+ skip()
+ assert.ok(atHome(p)&&state().phase==='shops'&&!state().super&&!state().estanco)
 })
 
 test('Sin saltar ninguna escena se completa el mismo encargo y la cuenta sigue entrando al bar',async()=>{

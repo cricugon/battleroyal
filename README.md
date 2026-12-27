@@ -310,6 +310,8 @@ Para que aparezca la marca de Echato, termina las misiones previas en el modo en
 3. Entra por la cortina y busca al **Tabernero** en la barra de la izquierda. Para salir tienes que conseguir el vino. Responde con los números, las flechas y **Enter**, la cruceta y **× / A** o los botones de pantalla. Si te equivocas, te da una pista y vuelve a preguntar.
 4. Lleva la caja a casa de Echato y confirma la entrega en el portal. En la caja se lee «Vino Tio Boquije» y debajo «Finca Fuente Miranda». **Al completar la misión, el bar queda abierto para siempre en ese modo.** En Todos contra todos ganas **20 monedas** y hasta **80 XP**. En Individual se guarda el tiempo sin dar monedas ni experiencia.
 
+En **Todos contra todos**, si se corta la conexión, tienes **25 segundos** para volver al encargo. Se guardan las visitas a las tiendas, el pase que ya hayas conseguido y la pregunta del Tabernero. Mientras tanto, en la calle aún pueden abatirte. Si se reinicia el servidor, se intenta recuperar el último avance guardado al volver a la sala.
+
 Puedes completar el encargo una vez por modo. En Individual el acceso queda guardado en este navegador para la cuenta o el invitado que hizo la entrega. En Todos contra todos queda asociado a la cuenta. Si mueres o abandonas antes de terminar, pierdes el acceso temporal. Puedes volver a intentarlo desde Cubillico y tendrás que pedir el vino otra vez en las dos tiendas.
 
 ### Un cordero para San Antonio

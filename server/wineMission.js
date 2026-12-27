@@ -1,10 +1,10 @@
-import {START,START_RADIUS,atHome} from '../shared/wine.js'
+import {START,START_RADIUS,atHome,isFilm} from '../shared/wine.js'
 import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {barPoint} from '../shared/barNuevo.js'
 import {canMove,floorY} from '../shared/physics.js'
 import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
-import {RESPAWN} from '../shared/catalog.js'
+import {RECONNECT_MS,RESPAWN} from '../shared/catalog.js'
 
 const restMs=5*60*1000
 const busy='Echato ya ha mandado a alguien a por vino.'
@@ -32,8 +32,12 @@ export class WineMission{
   const m=this.match
   if(m.duel||p.team||p.bot||!p.wineEligible||p.wineDone||this.saving.has(p.id)||m.missionFor(p)||!atHome(p))return
   if(this.owner)return m.notice(p,busy)
+  this.begin(p,new WineRun(m.now))
+ }
+ begin(p,run){
+  const m=this.match
   this.owner=p
-  this.run=new WineRun(m.now)
+  this.run=run
   // El Echato de la escena no es un combatiente. Retiramos el único bot
   // de la sala, incluido su radar, sin generar una baja ni soltar botín.
   if(m.echato){
@@ -41,6 +45,39 @@ export class WineMission{
    m.echato=m.echatoAI=null
   }
   this.syncPhase()
+ }
+ reconnect(p){
+  if(p!==this.owner)return
+  const gap=this.match.now-p.leftAt
+  if(gap>=RECONNECT_MS||p.wineDone)return this.release(p)
+  // El reloj del encargo sigue corriendo, pero el diálogo espera al jugador.
+  this.run.since+=gap
+  this.checkpoint()
+ }
+ checkpoint(){
+  const {owner:p,match:m,run}=this
+  if(!this.recovery||!run||run.phase==='saving')return
+  const {x,z,yaw}=p
+  const spot=p.deck==null&&!p.tunnel&&!p.vehicle&&!p.vault?{x,z,yaw}:null
+  this.recovery.save(p.id,{run:{...run},spot,at:m.now})
+  this.nextSave=m.now+10000
+ }
+ restore(p,data){
+  const {match:m}=this
+  if(!this.recovery?.valid(data,m.now)||this.owner||!p.wineEligible||m.duel||p.team)return
+  const {run:saved,spot,at}=data
+  if(!isFilm(saved.phase)&&!['shops','bar','talk','choice','return'].includes(saved.phase))return
+  const run=Object.assign(new WineRun(saved.started),saved)
+  run.since+=m.now-at
+  // Solo el estado guardado por el servidor acredita las dos negativas.
+  p.barAccess=run.super&&run.estanco
+  if(p.barAccess&&!['bar','return','outro'].includes(run.phase)){
+   p.barTrapped=true
+   place(p,barPoint(0,run.phase==='panorama'||run.phase==='talk'?-.8:-3.55))
+  }else if(spot&&canMove({...p,...spot},spot.x,spot.z)&&!m.carAt(spot.x,spot.z)){
+   place(p,spot)
+  }else if(run.phase==='intro'||run.phase==='outro')place(p,START)
+  this.begin(p,run)
  }
  resumeDue(now){
   return !!this.bot&&!this.owner&&!this.saving.size&&now>=this.restUntil
@@ -60,6 +97,7 @@ export class WineMission{
   const exit=leaveWine(p,(x,z)=>canMove(p,x,z)&&!this.match.carAt(x,z))
   if(exit)place(p,exit)
   p.cinematic=false
+  this.recovery?.clear(p.id)
   this.owner=this.run=null
   this.resume()
  }
@@ -78,6 +116,7 @@ export class WineMission{
  }
  syncPhase(){
   const p=this.owner
+  this.checkpoint()
   p.cinematic=this.run.cinematic
   if(p.cinematic){
    resetStance(p)
@@ -98,6 +137,8 @@ export class WineMission{
  step(){
   const p=this.owner
   if(!p)return this.resume()
+  if(!p.connected)return
+  if(this.match.now>=this.nextSave)this.checkpoint()
   const phase=this.run.step(p,this.match.now)
   if(!phase)return
   if(phase==='panorama')place(p,barPoint(0,-.8))

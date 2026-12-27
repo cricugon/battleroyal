@@ -1,4 +1,5 @@
 export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
+export const RECONNECT_MS=25000
 export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
 export const ITEMS={
  coin:{name:'Moneda',type:'coin',weight:0},

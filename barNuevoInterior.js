@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {canvas,texture} from './geometry.js'
+import {detailed} from './quality.js'
 import {prng} from './world.js'
 import {barPoint,barLocal,barUnlocked,insideBar,barTables as tables,barRight,boardX,barFrontPanels} from './shared/barNuevo.js'
 import {buildBarCounter} from './barNuevoCounter.js'
@@ -57,6 +58,16 @@ export function barInterior(scene,renderer,camera){
   room.add(tabletop)
   serve=createServings(tabletop,interiorKit)
   board=createBarBoard(tabletop)
+  // Subir los lienzos por tandas antes de dibujar el primer plano.
+  const maps=new Set()
+  room.traverse(o=>{
+   const map=o.material?.map
+   if(map?.isCanvasTexture)maps.add(map)
+  })
+  for(const map of maps){
+   renderer.initTexture(map)
+   yield
+  }
  }
  function compileRoom(){
   compiling=true
@@ -86,31 +97,38 @@ export function barInterior(scene,renderer,camera){
    (atBarDoor(local)||cos(p.yaw-door.yaw-Math.atan2(local.x,local.z))>.72)
   const front=approach&&atBarDoor(local)
   // Dejar que el navegador pinte el aviso antes de la primera carga gráfica.
-  const waiting=!seen&&front
+  const waiting=!seen&&(front||inside)&&(!room||!!steps||compiling)
   const first=waiting&&(!sign||sign.hidden)
   if(first){sign??=loadingSign();sign.hidden=false}
   else if(!waiting&&sign&&!sign.hidden)sign.hidden=true
+  // La cámara puede entrar directamente por un barrido o una reconexión.
+  // Tapar el hueco solo si el salón aún se está preparando desde dentro.
+  if(waiting)sign.style.boxShadow=inside?'0 0 0 200vmax #112c28':''
   let prepare
-  if(!seen&&!first&&(inside||approach)){
+  // Empezar mientras se llega con el encargo de Echato o con la sartén.
+  // Este adelanto no abre la puerta ni cambia los permisos del jugador.
+  const coming=!seen&&(room||p?.corderoMarker?.route==='bar'||p?.barAccess&&p.wineMarker?.kind==='load')&&
+   Math.hypot(view.x-door.x,view.z-door.z)<65
+  if(!seen&&!first&&(inside||approach||coming)){
    if(!room)begin()
-   // Preparar los programas y los muebles por partes. Si el jugador llega
-   // al umbral, acabar el salón antes de apartar la puerta.
-   const urgent=inside||front&&local.z<1.1
-   if(steps&&!urgent&&part<batches)prepare=()=>warmStreet(scene,room,renderer,camera,part++)
+   // Incluso en el umbral, devolver el control al navegador entre tandas.
+   if(steps&&part<batches)prepare=()=>warmStreet(scene,room,renderer,camera,part++)
    else if(steps){
-    const limit=performance.now()+(front?12:4)
+    const limit=performance.now()+(front||inside?12:4)
     do{
      if(steps.next().done){
       steps=null
       tick(time,p?.barGuards)
       board.update(p?.board,0,p?.boardNow,p?.boardSeat)
-      if(!urgent)prepare=compileRoom
+      prepare=compileRoom
       break
      }
-    }while(urgent||performance.now()<limit)
+    }while(performance.now()<limit)
    }
   }
-  const open=entrance(local,allowed&&!first&&!!room&&!steps&&!prepare&&(!compiling||local.z<1.1),dt)
+  const ready=!!room&&!steps&&!prepare&&!compiling
+  const open=entrance(local,allowed&&ready,dt)
+  if(!ready)return prepare
   if(!open&&!inside){
    if(seen)room.visible=false
    return prepare
@@ -136,7 +154,14 @@ function interiorKit(group){
  const glass=new T.MeshPhongMaterial({vertexColors:true,shininess:82,specular:0xffffff,
   transparent:true,opacity:.27,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
  function print(w,h,paint,translucent=false){
-  return new T.MeshBasicMaterial({map:texture(canvas(w,h,paint),false),toneMapped:false,
+  // Con materiales ligeros, conservar el dibujo a media resolución en
+  // los paños grandes. Los precios, los naipes y los detalles siguen igual.
+  const scale=!detailed&&Math.max(w,h)>=768?.5:1
+  const image=canvas(w*scale,h*scale,g=>{
+   g.scale(scale,scale)
+   paint(g,w,h)
+  })
+  return new T.MeshBasicMaterial({map:texture(image,false),toneMapped:false,
    transparent:translucent,depthWrite:!translucent,side:T.DoubleSide,forceSinglePass:true})
  }
  function add(geo,paint,mat){
@@ -237,8 +262,13 @@ function* shell({frame,print,rand}){
   g.fillStyle=border;g.fillRect(0,0,w,h)
   g.scale(w/width,h/7.35);g.translate(3.64,7.5)
   function shadow(x,z,width,depth,blur,opacity){
-   g.save();g.filter='blur('+blur+'px)';g.fillStyle='rgba(30,12,5,'+opacity+')'
-   g.fillRect(x-width/2,z-depth/2,width,depth);g.restore()
+   // Suavizar con capas concéntricas evita decenas de filtros de desenfoque
+   // sobre el lienzo completo cuando se sube el suelo a la tarjeta gráfica.
+   g.fillStyle='rgba(30,12,5,'+(1-(1-opacity)**.1)+')'
+   for(let i=0;i<10;i++){
+    const d=(i-4.5)*.4*blur*7.35/h
+    if(width+2*d>0&&depth+2*d>0)g.fillRect(x-width/2-d,z-depth/2-d,width+2*d,depth+2*d)
+   }
   }
   shadow(1.86,tables[0]+.79,.49,.5,20,.38)
   for(const z of tables)for(const x of [1.86,boardX]){
