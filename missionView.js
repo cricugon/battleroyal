@@ -254,7 +254,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const cooking=m?.kind==='cordero',meal=feast.paint(p,m,car,playing,now)
   const flour=m?.kind==='harina',trip=parish.paint(p,m,car,playing,now)
   const hunt=m?.kind==='hunt',lesson=hunting?.paint(p,m,car,playing,now)
-  const sceneInfo=hunt?lesson:flour?trip:cooking?meal:null
+  const sale=m?.kind==='hunterSale'
+  const sceneInfo=hunt||sale?lesson:flour?trip:cooking?meal:null
   answers.show(m,playing)
   actionPhase=m?.phase
   const filmOn=sceneInfo?!!sceneInfo.film:fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
@@ -266,7 +267,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   if(transport||home||music||fetching||sceneInfo)movie.hide()
   if(!transport)stableMovie.hide()
   p.forageMarker=null
-  const attempt=home||fetching||hunt?m.started:m?.carId
+  const attempt=sale?m.since:home||fetching||hunt?m.started:m?.carId
   if(lastAttempt!==attempt){
    javier.dispose()
    seenShots=0
@@ -292,7 +293,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!fetching)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
+   if(!home&&!fetching&&!sale)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until
@@ -316,7 +317,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    }
    if(music||sceneInfo){
     write(find('.jobFilm em'),sceneInfo?sceneInfo.where:m.phase==='arrest'&&age>=fair.CELL_AT?'Calabozo · Cuartel de la Guardia Civil':fair.places[m.phase]||'Control · N-322')
-    write(find('.jobFilm strong'),hunt?huntTitle:flour?flourTitle:cooking?feast.title:fair.TITLE)
+    write(find('.jobFilm strong'),sceneInfo?.title??(hunt?huntTitle:flour?flourTitle:cooking?feast.title:fair.TITLE))
     const row=sceneInfo?sceneInfo.row:fair.dialogue[m.phase]?.find(line=>age<line[1])
     subtitle.parentNode.hidden=!row?.[3]
     if(row){

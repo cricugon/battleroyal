@@ -67,6 +67,8 @@ En sus [ofertas](../../storeDialogue.js), el Tendero cuenta que una vez le lleg�
 
 En **Todos contra todos**, tras la primera entrega al Cazador, el Tendero y el Estanquero solo compran [lotes de despiece](../../shared/hunting.js) de los [ciervos y jabalíes de la Vega](pueblo.md#la-caza-en-la-vega). El cliente lleva la piel, la carne y las cuernas o los colmillos en la mochila. Las piezas enteras se llevan en brazos al portal de Huertas. Solo las compra el Cazador, que paga de 20 a 200 monedas según la [tasación](../../shared/wildlife.js). Una pieza intacta vale más entera. Si está muy dañada, compensa separar la piel de la carne y de las cuernas o los colmillos. La piel es lo que más se devalúa.
 
+En cada venta, cuando [se confirma el pago](../../server/storeCounter.js), el vendedor ve al Cazador coger la pieza, examinarla y comentar cómo llega. Puede saltar la escena y conserva el importe que aparece junto al nombre de la especie. Dos vecinos pueden vender a la vez. Cada uno ve su propia entrega. La escena deja libre el Montero y no cuenta como otra partida de «Doce puntas».
+
 **Qué pueden saber.** [Al comprar](../../server/store.js), ven el género que ofrece el cliente. Pueden comentar el tamaño de unas cuernas o el estado de una piel si se la llevan. El que vende puede haber recogido la pieza de otro o haberla sacado de un coche público. Queda por saber quién disparó, en qué huerta cayó el animal o si llegó en [Vespino](pueblo.md#el-vespino-de-las-huertas).
 
 ## Tabernero del Bar Nuevo

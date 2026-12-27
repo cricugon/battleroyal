@@ -460,11 +460,90 @@ test('El Cazador solo compra en su puerta y reserva la pieza hasta que se confir
  act(p,'sell')
  act(p,'sell')
  assert.ok(!p.hunt&&pay)
+ assert.ok(!p.cinematic&&!p.hunterSale)
  m.spill(p)
  assert.equal(drops.size,0)
  await pay()
+ assert.ok(!p.cinematic&&!p.hunterSale&&!p.trading)
  assert.equal(drops.size,1)
  Object.assign(q,huntHouse)
  act(q,'take')
  assert.equal(q.hunt.animal.id,a.id)
+})
+
+function sales(){
+ const game=hunt(),{m,act}=game
+ const pending=[]
+ m.publicCoins={collect(){},credit(player,kind,grant,confirm){
+  assert.equal(kind,'store')
+  pending.push(async()=>confirm((await grant('recibo')).reward))
+ }}
+ m.counter=new StoreCounter(m,{
+  read:async()=>({storeVersion:1}),
+  trade:async(id,order,stock)=>{
+   const coins=stock.hunt.animal.value.whole
+   delete stock.hunt
+   return {coins}
+  }
+ })
+ function sell(p,animal){
+  Object.assign(p,huntHouse)
+  p.hunt={mode:'carry',started:m.now-liftMs,animal:{...animal,value:huntValue(animal)}}
+  act(p,'sell',animal.id)
+ }
+ return {...game,sell,pending}
+}
+
+test('La entrega enseña solo al vendedor la pieza cobrada y se puede saltar sin volver a pagar',async()=>{
+ const {m,p,q,sell,pending,act}=sales()
+ const animal={id:501,species:'boar',points:4,damage:0,size:1.24}
+ sell(p,animal)
+ assert.ok(p.trading&&!p.cinematic)
+ act(p,'sell',animal.id)
+ assert.equal(pending.length,1)
+ await pending.shift()()
+ const sale=m.privateState(p).mission
+ assert.equal(sale.kind,'hunterSale')
+ assert.deepEqual(sale.animal,animal)
+ assert.equal(sale.price,200)
+ assert.ok(sale.remark&&sale.duration>=8000&&sale.duration>=3800+sale.remark.length*100)
+ assert.ok(!p.trading&&!p.hunt&&p.cinematic)
+ assert.ok(!m.privateState(q).mission&&!m.publicState(p).mission&&!m.huntMission.owner)
+ assert.equal(m.eliminate(p,q,'smg'),false)
+ m.action(p,{type:'missionSkip'})
+ assert.ok(!p.cinematic&&!m.privateState(p).mission)
+ m.action(p,{type:'missionSkip'})
+ act(p,'sell',animal.id)
+ assert.equal(pending.length,0)
+ sell(p,{...animal,id:502})
+ await pending.shift()()
+ assert.notEqual(p.hunterSale.remark,sale.remark)
+ m.disconnect(p)
+ assert.ok(!p.cinematic&&!p.hunterSale)
+})
+
+test('Dos entregas simultáneas son independientes y la escena termina sola',async()=>{
+ const {m,p,q,sell,pending,wait}=sales()
+ sell(p,{id:503,species:'deer',points:6,size:1.2,damage:100})
+ sell(q,{id:504,species:'boar',points:2,size:1,damage:28})
+ await Promise.all(pending.map(confirm=>confirm()))
+ assert.equal(p.hunterSale.price,20)
+ assert.equal(q.hunterSale.animal.id,504)
+ m.action(q,{type:'missionSkip'})
+ assert.ok(!q.cinematic&&p.cinematic)
+ wait(p.hunterSale.duration-1)
+ assert.ok(p.cinematic)
+ wait(1)
+ assert.ok(!p.cinematic&&!m.privateState(p).mission&&!p.hunt)
+})
+
+test('La confirmación tardía de la compra no congela al vendedor muerto o desconectado',async()=>{
+ const {m,p,q,sell,pending}=sales()
+ const animal={id:505,species:'deer',points:3,size:.91,damage:28}
+ sell(p,animal)
+ sell(q,{...animal,id:506})
+ m.disconnect(p)
+ assert.ok(m.eliminate(q,null,'fall'))
+ await Promise.all(pending.map(confirm=>confirm()))
+ for(const seller of [p,q])assert.ok(!seller.trading&&!seller.cinematic&&!seller.hunterSale&&!seller.hunt)
 })

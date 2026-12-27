@@ -395,6 +395,8 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Solo el Cazador compra piezas enteras. Paga entre **20 y 200 monedas** según la talla, el trofeo y los daños. Lleva la pieza en brazos a su puerta, frente al cuartel, y elige **Vender al Cazador**.
 
+Cuando cobres, verás al Cazador recoger la pieza y comentar cómo ha llegado. Arriba aparece lo que te ha pagado. Puedes pulsar **Saltar** o la barra espaciadora sin perder las monedas.
+
 Busca **ciervos y jabalíes** en la senda alta, en los claros donde comen y junto al río, donde bajan a beber. Hay como máximo dos animales vivos a la vez en toda la sala. Varían de tamaño, de cornamenta o de colmillos. Si corres, pasa un vehículo o se oye un disparo, pueden salir huyendo. Cuando cae uno, al cabo de un rato aparece otro en un lugar aleatorio.
 
 Un primer disparo en la cabeza deja la pieza intacta. Las heridas en las patas o el vientre frenan al animal, pueden exigir más disparos y reducen el precio de la pieza. Tienes **cinco minutos** para recogerla del suelo o despiezarla. Al acercarte verás cuánto te ofrecen por la pieza entera y cuánto suman sus partes.

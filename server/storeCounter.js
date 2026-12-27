@@ -1,7 +1,10 @@
 import {counterAt,shopAt} from '../shared/shops.js'
 import {load} from '../shared/catalog.js'
 import {still} from '../shared/motion.js'
+import {resetStance} from '../shared/stance.js'
 import {huntOffers} from '../shared/hunting.js'
+import {hunterRemark} from '../shared/hunterRemarks.js'
+import {atHunter} from '../shared/montero.js'
 
 const unavailable='Acércate al mostrador de la tienda.'
 const eligible=p=>p?.connected&&!p.dead&&!p.team&&!p.bot&&!p.vehicle&&!p.cinematic&&!p.smoke&&!p.vault&&!p.jump&&p.hunt?.mode!=='skin'&&counterAt(p)
@@ -18,14 +21,35 @@ export class StoreCounter{
   const shop=shopAt(p)
   return !!shop&&(!!this.desks[shop].owner||this.match.wine?.run?.phase===shop)
  }
+ beginTrade(p){
+  p.trading=true
+  p.input=still()
+  p.vx=p.vz=p.reloadAt=0
+ }
+ endTrade(p,result){
+  p.trading=false
+  // Un guardado desde otra pestaña pudo llegar mientras se procesaba el pedido.
+  if(p.pendingDisabled){
+   if(result)result.disabledUpgrades=p.pendingDisabled
+   else this.match.setUpgrades(p,p.storeUpgrades,p.pendingDisabled)
+   delete p.pendingDisabled
+  }
+  if(result)this.match.setUpgrades(p,result.storeUpgrades,result.disabledUpgrades)
+  if(p.spillAfterTrade){
+   delete p.spillAfterTrade
+   this.match.spill(p)
+  }
+ }
  sellToHunter(p){
   const m=this.match
   const [whole]=huntOffers(p,'hunter')
-  if(!whole||!m.publicCoins)return
+  if(!whole||!m.publicCoins||p.trading)return
   // Reservar solo la pieza ofrecida. Si el vendedor muere mientras se
   // confirma el abono, no debe caer una segunda copia con la mochila.
   const stock={id:p.id,huntUnlocked:p.huntUnlocked,hunt:p.hunt,bag:{}}
   const origin={x:p.x,y:p.y,z:p.z,yaw:p.yaw}
+  const {animal}=p.hunt,life=p.life
+  this.beginTrade(p)
   delete p.hunt
   m.publicCoins.credit(p,'store',async token=>{
    const state=await this.store.read(p.id)
@@ -33,15 +57,36 @@ export class StoreCounter{
    const reward=await this.store.trade(p.id,order,stock,token,'hunter')
    return {coins:reward.coins,day:p.dailyStreak,reward}
   },result=>{
+   this.endTrade(p)
    if(result&&!result.error){
-    m.notice(p,'El Cazador · ¡Esta me la quedo! +'+whole.sellPrice+' monedas')
+    if(!p.connected||m.players.get(p.id)!==p)return
+    const price=whole.sellPrice
+    if(p.dead||p.life!==life||!atHunter(p)||p.cinematic||m.missionFor(p)){
+     m.notice(p,'El Cazador · +'+price+' monedas')
+     return
+    }
+    // Entrega privada, independiente del dueño y del progreso de «Doce puntas».
+    const {id,species,size,points,damage}=animal
+    const remark=hunterRemark(animal,p.lastHunterRemark)
+    const duration=Math.max(8000,4100+remark.length*100)
+    p.lastHunterRemark=remark
+    resetStance(p)
+    p.cinematic=true
+    p.hunterSale={kind:'hunterSale',phase:'sale',since:m.now,duration,price,remark,
+     animal:{id,species,size,points,damage}}
     return
    }
    if(stock.hunt)m.hunting.release(stock.hunt.animal,origin)
    m.notice(p,stock.hunt?'Venta cancelada. La pieza queda en la puerta.':'Comprueba el saldo de la venta.')
   })
  }
+ finishSale(p){
+  if(!p.hunterSale)return
+  p.cinematic=false
+  delete p.hunterSale
+ }
  close(p,notice){
+  if(p?.hunterSale)this.finishSale(p)
   const desk=Object.values(this.desks).find(d=>d.owner===p)
   if(!p||!desk)return
   desk.owner=null
@@ -65,27 +110,14 @@ export class StoreCounter{
   if(command==='trade'&&desk.owner!==p)return reject('Vuelve a hablar con el tendero.')
   if(!desk.owner)this.close(p)
   desk.owner=p
-  p.trading=true
-  p.input=still()
-  p.vx=p.vz=p.reloadAt=0
+  this.beginTrade(p)
   // Serializar respecto al bono diario y a los abonos pendientes de misiones.
   // El comercio no se cuenta como premio de la partida.
   this.match.publicCoins.credit(p,'store',async token=>{
    const reward=command==='open'?await this.store.read(p.id,p):await this.store.trade(p.id,order,p,token,shop)
    return {coins:reward.coins,day:p.dailyStreak,reward}
   },result=>{
-   p.trading=false
-   // Un guardado desde otra pestaña pudo llegar mientras se procesaba el pedido.
-   if(p.pendingDisabled){
-    if(result)result.disabledUpgrades=p.pendingDisabled
-    else this.match.setUpgrades(p,p.storeUpgrades,p.pendingDisabled)
-    delete p.pendingDisabled
-   }
-   if(result)this.match.setUpgrades(p,result.storeUpgrades,result.disabledUpgrades)
-   if(p.spillAfterTrade){
-    delete p.spillAfterTrade
-    this.match.spill(p)
-   }
+   this.endTrade(p,result)
    if(!result){
     this.close(p)
     return reject('No se pudo confirmar la operación. Revisa tu saldo.')

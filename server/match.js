@@ -630,6 +630,10 @@ export class Match{
   if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
   if(blockedInSafeZone(p,v.type))return
   if(p.cinematic){
+   if(p.hunterSale){
+    if(v.type==='missionSkip')this.counter.finishSale(p)
+    return
+   }
    if(v.type==='wineAnswer')return this.wine.answer(p,v.quiz,v.index)
    if(v.type==='harinaAnswer')return this.harina.answer(p,v.index)
    if(v.type==='fiestaPay'||v.type==='fiestaReturn')return this.fiesta.choose(p,v.type==='fiestaPay')
@@ -954,6 +958,7 @@ export class Match{
     p.smoke=null
     if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
+   if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
    if(p.bot){
     if(!active.length)continue
@@ -1081,6 +1086,7 @@ export class Match{
    ...(p.corderoEligible&&{corderoEligible:true}),
    ...(p.huntUnlocked&&{huntUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),
+   ...(p.hunterSale&&{mission:p.hunterSale}),
    ...(this.huntMission?.owner===p?{mission:{...this.huntMission.run}}:
     this.montero&&(this.huntMission.owner||this.montero.driver!=null||this.montero.copilot!=null||distance(this.montero,monteroPark)>5)&&{huntBusy:true}),
    ...(this.cordero.owner===p?{mission:{...this.cordero.run}}:this.cordero.owner&&p.corderoEligible&&{corderoBusy:true}),

@@ -1,5 +1,7 @@
 import {beacon} from './mowingField.js'
 import {createHuntScene} from './huntScene.js'
+import {createHunterSaleScene} from './hunterSaleScene.js'
+import {speciesName} from './shared/hunting.js'
 import {ground} from './world.js'
 import {HUNTER,HUNT_DEER,HUNT_STOP,TITLE,canStartHunt,huntLines,START_RADIUS} from './shared/huntTutorial.js'
 import {huntHouse,monteroPark} from './shared/montero.js'
@@ -68,14 +70,25 @@ function guide(p,m,car,label){
 
 export function createHuntMissionView(scene,driverModel,label){
  const movie=createHuntScene(scene,driverModel),light=beacon()
+ let sale
  scene.add(light.group,light.diamond)
  function hide(){
   light.group.visible=light.diamond.visible=false
   movie.hide()
+  sale?.hide()
  }
  function paint(p,m,car,playing,now){
   light.group.visible=light.diamond.visible=false
   p.huntMarker=null
+  if(m?.kind==='hunterSale'){
+   movie.hide()
+   sale??=createHunterSaleScene(scene,driverModel)
+   const t=Math.max(0,(now-m.since)/1000)
+   const row=[1.8,m.duration/1000,'El Cazador',m.remark]
+   return {film:true,row:t>=row[0]?row:null,where:'Casa del Cazador · Huertas',
+    title:speciesName(m.animal)+' · +'+m.price+' monedas',view:sale.update(m,t,row)}
+  }
+  sale?.hide()
   if(m&&m.kind!=='hunt'){movie.hide();return}
   const lines=m&&huntLines[m.phase]
   if(lines){
