@@ -27,6 +27,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | La primera siega | Ofrece abono para tapar las calvas del campo. | Ya se ven al llegar. Deja que el Alguacil discuta de quién es la culpa. |
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
+| [El negocio del sedal](misiones.md#el-negocio-del-sedal) | «¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.» | Se refiere al Inversor. Puede decirlo antes de cualquiera de sus dos misiones, sin saber si el cliente ha pagado. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
 | [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | Es una ocurrencia del Tendero. En el bar el moreno dice que se vuelve andando. |
@@ -74,6 +75,12 @@ El [servidor](../../server/store.js) limita las ventas de cada jugador a tres an
 En cada venta, cuando [se confirma el pago](../../server/storeCounter.js), el vendedor ve al Cazador coger la pieza, examinarla y comentar cómo llega. Puede saltar la escena y conserva el importe que aparece junto al nombre de la especie. Dos vecinos pueden vender a la vez. Cada uno ve su propia entrega. La escena deja libre el Montero y no cuenta como otra partida de «Doce puntas».
 
 **Qué pueden saber.** [Al comprar](../../server/store.js), ven el género que ofrece el cliente. Pueden comentar el tamaño de unas cuernas o el estado de una piel si se la llevan. El que vende puede haber recogido la pieza de otro o haberla sacado de un coche público. La venta identifica la parcela cuando hay descuento. Queda por saber quién disparó o si llegó en [Vespino](pueblo.md#el-vespino-de-las-huertas).
+
+### La compra de pescado
+
+Después de [El negocio del sedal](misiones.md#el-negocio-del-sedal), los dos mostradores pagan [de 20 a 500 monedas](../../README.md#pescar-en-la-laguna-del-arquillo) por cada pez entero en Todos contra todos. El 86 % de las capturas son pequeñas. El barbo mediterráneo es el más escaso. La carpa de la lección vuelve a [la charca](pueblo.md#la-charca-y-el-arquillo), así que nunca se ofrece al Tendero. El coto y las tres ventas por hora afectan solo a la caza.
+
+El [precio y el peso](../../shared/fish.js) acompañan a la captura en [la mochila](../../online/bag.js). El [servidor](../../server/store.js) comprueba que se haya terminado la lección y retira cada pez al pagar. Vender una trucha acredita que se llevaba en la mochila. Pudo caerle a otro jugador al morir.
 
 ## Tabernero del Bar Nuevo
 

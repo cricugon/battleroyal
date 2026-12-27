@@ -4,6 +4,8 @@ import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
 import {createCorderoView} from './corderoView.js'
 import {createHarinaView} from './harinaView.js'
+import {createFishingView} from './fishingView.js'
+import {TITLE as fishingTitle,isFishing} from './shared/fishing.js'
 import {createHuntMissionView,huntAside} from './huntMissionView.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {blessingTitle,needsVehicle} from './shared/blessing.js'
@@ -99,6 +101,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
  const root=document.getElementById('mission'),find=s=>root.querySelector(s)
  const housing=createHousing?.(scene,root,send)
+ const fishing=createFishingView(scene,driverModel)
  const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
  const wine=createWine?.(scene)
  const answers=missionAnswers(root,send)
@@ -163,7 +166,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  let action,actionPhase,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
  function act(){
   if(!action||root.hidden||button.hidden)return false
-  send(action,action==='corderoAct'?{phase:actionPhase}:undefined)
+  send(action,action==='corderoAct'||action==='fishingAct'?{phase:actionPhase}:undefined)
   return true
  }
  button.onclick=act
@@ -180,13 +183,19 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const home=result.kind==='housing'
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='hunt'?huntTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
   if(!warning.hidden)write(warning.lastElementChild,'10 minutos sin atacar ni conducir.'+(individual?'':' Si te matan, se te pasa.'))
   banner.classList.toggle('failed',failed)
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='fishing'){
+   write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':'Pesca y laguna del Arquillo desbloqueadas')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Sigue por la N-322 más allá de Venta Bonanza.'+(xp?'   ·   +'+xp+' XP':''))
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
+   return
+  }
   if(result.kind==='hunt'){
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':first?'Caza y Montero desbloqueados':'Ciervo entregado')
    write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Piezas enteras al Cazador · Despiece en tiendas'+(xp?'   ·   +'+xp+' XP':''))
@@ -239,6 +248,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   feast.hide()
   parish.hide()
   hunting?.hide()
+  fishing.hide()
+  document.body.classList.remove('fishing','pedalling')
   answers.show(null,false)
   javier.hide()
   focus=null
@@ -255,19 +266,22 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const flour=m?.kind==='harina',trip=parish.paint(p,m,car,playing,now)
   const hunt=m?.kind==='hunt',lesson=hunting?.paint(p,m,car,playing,now)
   const sale=m?.kind==='hunterSale'
-  const sceneInfo=hunt||sale?lesson:flour?trip:cooking?meal:null
+  const angling=isFishing(m),rod=fishing.paint(p,m,playing,now)
+  document.body.classList.toggle('fishing',angling&&playing)
+  document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&playing)
+  const sceneInfo=angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null
   answers.show(m,playing)
   actionPhase=m?.phase
   const filmOn=sceneInfo?!!sceneInfo.film:fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
   p.barPanorama=null
-  exit.hidden=!m||filmOn
+  exit.hidden=!m||filmOn||m.kind==='angling'
   skipButton.hidden=!!visit?.facing||m?.phase==='choice'||!!errand?.locked
   const atStables=!m&&forage.canStartForage(p)
   const activeMovie=music?fiesta.movie:home?housing.movie:transport?stableMovie:movie
   if(transport||home||music||fetching||sceneInfo)movie.hide()
   if(!transport)stableMovie.hide()
   p.forageMarker=null
-  const attempt=sale?m.since:home||fetching||hunt?m.started:m?.carId
+  const attempt=sale?m.since:home||fetching||hunt||angling?m.started:m?.carId
   if(lastAttempt!==attempt){
    javier.dispose()
    seenShots=0
@@ -293,7 +307,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!fetching&&!sale)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
+   if(!home&&!fetching&&!sale&&!angling)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until
@@ -354,7 +368,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    p.forageMarker={...forage.START,kind:state,mission:'forage'}
    const gap=distance(p,forage.START)
    stableField.paint(gap<160?forage.START:null,state,now,false,gap<3)
-   if(lesson?.near){
+   if(rod?.near){
+    line=rod.line;action=rod.action;prompt=rod.prompt
+   }else if(lesson?.near){
     line=lesson.line;action=lesson.action;prompt=lesson.prompt
    }else if(trip?.near){
     line=trip.line;action=trip.action;prompt=trip.prompt
@@ -441,11 +457,14 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   }
   card.hidden=!banner.hidden&&!m
   if(card.hidden&&action&&finishedKind===(lesson?.near?'hunt':trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
-  write(heading,hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables))
+  write(heading,rod?.title??(hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables)))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
   map.hidden=meter.hidden=!m||music||!!sceneInfo||transport||home||fetching||!m.count&&m.phase==='board'
-  if(cooking){
+  if(angling){
+   timer.hidden=m.kind==='angling'
+   if(!timer.hidden)write(timer,clock(now-m.started))
+  }else if(cooking){
    timer.classList.toggle('urgent',meal.remaining!=null)
    write(timer,clock(meal.remaining==null?now-m.started:Math.ceil(meal.remaining/1000)*1000))
   }else if(home||fetching||flour||hunt)write(timer,clock(now-m.started))
@@ -462,6 +481,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    write(button.lastElementChild,prompt)
    write(button.firstElementChild,label('car')||'E')
   }
+  if(angling)return rod.view
  }
  function choiceKey(e){
   if(answers.key(e))return

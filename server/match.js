@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto'
 import {gestureMs} from '../shared/vegaAim.js'
 import {inVega,plotAt} from '../shared/vega.js'
+import {Fishing} from './fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,monteroPark,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
@@ -96,6 +97,7 @@ export class Match{
   if(!duel){
    this.montero=createMontero()
    this.cars.push(this.montero)
+   this.fishing=new Fishing(this)
    this.huntMission=new HuntMission(this)
   }
   this.mowing=new VehicleMission(this,mowing)
@@ -230,6 +232,7 @@ export class Match{
   }
  }
  missionFor(p){
+  if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
   if(this.wine.owner===p)return this.wine
   if(this.mowing.owner===p)return this.mowing
@@ -240,7 +243,7 @@ export class Match{
   if(this.huntMission?.owner===p)return this.huntMission
  }
  carrying(p){
-  return !!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
+  return !!p.lakeTrip||!!p.fishing||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -307,6 +310,7 @@ export class Match{
    if(user.housingReservation)prev.housingReserved=true
    this.wine.sync(prev,user)
    if(!this.duel&&!prev.team&&user.corderoEligible)prev.corderoEligible=true
+   if(!this.duel&&!prev.team&&user.fishingDone)prev.fishingDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
@@ -335,6 +339,7 @@ export class Match{
   if(!team&&user.housingReservation)p.housingReserved=true
   if(!team)this.wine.sync(p,user)
   if(!this.duel&&!team&&user.corderoEligible)p.corderoEligible=true
+  if(!this.duel&&!team&&user.fishingDone)p.fishingDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
   if(team){
@@ -427,7 +432,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
+  if(car.lakeOwner||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -488,7 +493,7 @@ export class Match{
   this.mount(p,c)
  }
  mount(p,c){
-  if(p.vehicle||c.vespino&&c.owner!==p.id)return
+  if(p.lakeTrip||c.lakeOwner||p.vehicle||c.vespino&&c.owner!==p.id)return
   if(c.montero&&!canDriveMontero(c,p))return
   if(c.driver!=null){
    const driver=this.players.get(c.driver)
@@ -554,6 +559,7 @@ export class Match{
   if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned,locked}=pickupPlan(p,l)
+  if(locked&&l.item==='fish')return this.notice(p,'Aprende a pescar en la charca de Angelón')
   if(locked)return this.notice(p,'Completa «Doce puntas» para recoger lotes de caza')
   if(owned)return this.notice(p,'Ya llevas un cuchillo')
   if(amount<1)return this.notice(p,'Mochila llena · Abre el inventario')
@@ -568,7 +574,8 @@ export class Match{
    if(replaced)this.addLoot(l,replaced.id,1,replaced.mag)
    p.weapons[slot]={id:l.item,mag:Math.min(l.mag,gunSpec(l.item,p.activeUpgrades).mag??0)}
    this.equip(p,slot)
-  }else if(l.lot)(p.gameBag??=[]).push(l.lot)
+  }else if(l.item==='fish'&&l.lot)(p.fishBag??=[]).push(l.lot)
+  else if(l.lot)(p.gameBag??=[]).push(l.lot)
   else p.bag[l.item]=(p.bag[l.item]||0)+amount
   this.activity?.gear(p)
   this.version++;this.notice(p,l.lot?.name??item.name+(amount>1?' × '+amount:''))
@@ -648,6 +655,7 @@ export class Match{
    return
   }
   if(!p.team){
+   if(p.lakeTrip||p.fishing||v.type==='fishingStart'||v.type==='lakeTravel')return this.fishing?.act(p,v)
    if(v.type==='hunt')return this.hunting?.action(p,v)
    if(this.huntMission?.owner===p&&this.huntMission.loaned&&['drop','pickup','reload','equip','holster'].includes(v.type))return
    if(this.carrying(p)&&!['missionCancel','corderoAct','crouch','prone','jump'].includes(v.type))return
@@ -740,6 +748,8 @@ export class Match{
   const next=()=>this.dropPoint(p,angle+=2.4)
   for(const lot of p.gameBag??[])this.addLoot(next(),'game',1,0,false,lot)
   delete p.gameBag
+  for(const lot of p.fishBag??[])this.addLoot(next(),'fish',1,0,false,lot)
+  delete p.fishBag
   for(const w of p.weapons)if(w)this.addLoot(next(),w.id,1,w.mag)
   for(const [id,n] of Object.entries(p.bag))if(ITEMS[id].type!=='special'||p.dead&&!p.team)this.addLoot(next(),id,n)
   const protection=reinforced(p)?'plate':'vest'
@@ -965,6 +975,7 @@ export class Match{
     p.smoke=null
     if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
+   if(p.fishing){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
    if(p.bot){
@@ -1033,6 +1044,8 @@ export class Match{
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
+   ...(p.fishing?.lake&&{pedal:{dock:p.fishing.dock,moving:Math.abs(p.fishing.speed)>.05,
+    casting:!['boat','ride','return'].includes(p.fishing.phase)}}),
    ...(p.hunt&&{hunt:p.hunt}),
    ...(p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
@@ -1082,6 +1095,10 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
+   ...(p.fishBag?.length&&{fishBag:p.fishBag}),
+   ...(p.fishingDone&&{fishingDone:true}),
+   ...(p.lakeTrip&&{lakeTrip:true}),
+   ...(p.fishing&&{mission:{...p.fishing}}),
    ...(p.gameBag?.length&&{gameBag:p.gameBag}),
    ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),
    ...(p.immunityUntil>this.now&&{immunity:true}),

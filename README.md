@@ -244,7 +244,7 @@ Si se atasca la pickup, la mini o el cortacésped de tu misión, frena y pulsa *
 
 Solo ganas monedas y experiencia en **Todos contra todos**. Recibes **80 XP** la primera vez que completas cada misión en ese modo. Practicar en **Individual** conserva el premio de la primera victoria en la sala pública.
 
-En Todos contra todos solo puede haber una persona a la vez en cada misión. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos.
+En Todos contra todos, los encargos con turno admiten una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos. La lección de pesca es personal.
 
 ### La primera siega
 
@@ -340,7 +340,7 @@ Al terminar quedas **bendecido durante 10 minutos**. El contador aparece en el l
 
 ### Doce puntas
 
-Para que aparezca la **M** del Cazador, completa **las otras siete misiones en Todos contra todos** al menos una vez cada una. En [Tu primera ¿vivienda?](#tu-primera-vivienda) vale tanto reservar el piso como rechazar la oferta. Consulta qué te falta en [Perfil de jugador → Misiones → Todos contra todos](#historial-de-misiones). Los resultados de Individual se guardan aparte.
+Para que aparezca la **M** del Cazador, completa en **Todos contra todos** la siega, las alpacas, la feria, la vivienda, el vino, el cordero y la harina. En [Tu primera ¿vivienda?](#tu-primera-vivienda) vale tanto reservar el piso como rechazar la oferta. La pesca es independiente. Consulta qué te falta en [Perfil de jugador → Misiones → Todos contra todos](#historial-de-misiones). Los resultados de Individual se guardan aparte.
 
 Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Huertas y Federico García Lorca. El Cazador lleva tres madrugadas contando las puntas de un ciervo. Acepta el encargo cuando el Montero esté libre. Puedes hacerlo sin tener parcela. Si acabas de entregar la harina al cura, espera a que pase la bendición para poder conducir.
 
@@ -348,7 +348,15 @@ Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Hu
 2. Avanza hasta la primera senda, frena y baja. Llega al puesto, agáchate y apunta a la cabeza. El Cazador te presta su escopeta con cartuchos para este tiro, aunque lleves un arma cargada. Al dejar el puesto recuperas tu equipo. Si se escapa, repites desde el puesto.
 3. Recoge el ciervo entero, cárgalo en el Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta.
 
-Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el tutorial también necesitas haber terminado las otras siete misiones.
+Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el tutorial también necesitas haber terminado esos siete encargos.
+
+### El negocio del sedal
+
+Busca al **Inversor Misterioso** a pie junto a la charca del parque de Angelón, frente a la piscina (punto 18). Puedes aprender aunque nunca hayas hablado con él de pisos. La lección se completa **una vez por modo** en Individual y Todos contra todos.
+
+1. Pon miga de pan en el anzuelo y lanza. Cuando se hunda el corcho, da un tirón y recoge sedal en cinco pulsaciones seguidas. Si se escapa, vuelve a poner cebo.
+2. Devuelve la carpa a la charca. En el Arquillo, deja que el Inversor pedalee hasta el interior de la laguna y prueba tres veces en el puesto que te señala.
+3. Al volver a su casa te quedas la caña y desbloqueas [la pesca libre en el Arquillo](#pescar-en-la-laguna-del-arquillo). La charca queda solo para la lección. El encargo da experiencia en Todos contra todos y la pesca se cobra al vender las capturas.
 
 ### Historial de misiones
 
@@ -372,6 +380,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - [Un cordero para San Antonio](#un-cordero-para-san-antonio) da **20 monedas** o **10** si los guardias multan al alcalde.
 - [Harina de otro costal](#harina-de-otro-costal) da **20 monedas** cada vez que vuelves con la harina.
 - [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza. El Cazador se queda el ciervo del encargo, sin pago en monedas.
+- [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
@@ -447,6 +456,23 @@ En [Súper M y el estanco](#súper-m-y-estanco) solo compran el despiece. Lleva 
 
 Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes cuentan para el límite de **16 kg** y puedes venderlos por separado. Al morir caen al suelo con el resto de la mochila, incluidos los consumibles de tienda. Los lotes duran dos minutos y solo los pueden recoger los cazadores.
 
+## Pescar en la laguna del Arquillo
+
+Tras [la lección del Inversor](#el-negocio-del-sedal), sigue la N-322 hacia Albacete, pasa la Venta Bonanza y confirma el viaje a la [laguna](MAPA.md#laguna-del-arquillo) al llegar al límite. Puedes ir a pie o con vehículo. Si viajas en coche, ve sin copiloto y deja los vehículos de misión en el pueblo. El tuyo queda aparcado junto a la playeta.
+
+Sube a un hidropedal en uno de los cuatro amarres. Aléjate del embarcadero, pulsa la acción de pesca y sigue los avisos. De media, 23 de cada 100 lances se quedan sin picada. Cuando pique, tienes 2,7 segundos para dar el tirón. Recoge sin dejar pasar más de 3,2 segundos entre pulsaciones. Para bajar, **atraca en la playeta**. Vuelve al aparcamiento para regresar por la nacional.
+
+La especie y la talla se sortean por separado. De cada 100 capturas, en promedio 48 son percas americanas, 26 truchas arcoíris, 22 truchas comunes y 4 barbos mediterráneos. A igualdad de peso, el barbo se paga mejor.
+
+| Talla | Probabilidad por captura | Peso | Monedas según especie y peso |
+|---|---:|---:|---:|
+| Pequeña | 86 % | 0,25–0,65 kg | 20–40 |
+| Mediana | 11,5 % | 0,66–1,60 kg | 33–100 |
+| Grande | 2,3 % | 1,61–3,50 kg | 81–213 |
+| Excepcional | 0,2 % | 3,51–6,20 kg | 171–500 |
+
+Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Capturas** para consultar los 16 kg disponibles y soltar peces. No se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo y caen al suelo al morir. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
+
 ## Súper M y estanco
 
 Busca **Súper M en la calle Huertas, 16** (punto 22 del mapa) o el **estanco de la calle Mayor, 9** (punto 23). Las puertas se abren al acercarte a pie y puedes entrar y salir sin cambiar de pantalla. Dentro se guardan las armas y nadie puede atacar a los clientes. En **Duelo por equipos** las dos tiendas están cerradas.
@@ -462,6 +488,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | Inmunidad inmediata de 5 segundos en Súper M | 3 monedas | Sin reventa |
 | Cigarrillo del estanco · 5 segundos de inmunidad | 1 moneda | Sin reventa |
 | Puro del estanco · 10 segundos de inmunidad | 2 monedas | Sin reventa |
+| [Pez entero del Arquillo](#pescar-en-la-laguna-del-arquillo) | Solo pescando | De 20 a 500 monedas por pez |
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |
 | Recarga rápida o empuñadura estable en el estanco | 36 a 96 monedas | Permanente por arma |
 

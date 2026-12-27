@@ -24,6 +24,14 @@ Los números corresponden a los [destinos del mapa](../../world.js). La [guía d
 
 En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que cambia de sitio cuando la recogen o pasa una hora. Nadie se ha atribuido esconderla. El banco, una tapia o un tejado sirven para ambientar una búsqueda sin prometer que el premio esté siempre ahí.
 
+### La charca y el Arquillo
+
+En el parque de Angelón (18) hay una charca con pretil de piedra. En el paseo, del lado que da al bancal, se encuentra al [Inversor Misterioso](personajes.md#el-inversor-misterioso) durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). La carpa de la lección se devuelve al agua. En el mostrador, el [Tendero bromea con lo que pica allí](comercios.md#qué-se-ha-contado-ya-en-la-tienda). El jugador aprende a poner la miga sin comprarle pan.
+
+El primer viaje a [la laguna del Arquillo](../../MAPA.md#laguna-del-arquillo) se hace en escena. La playeta de los hidropedales, la curva, las rocas y la poza entre la vegetación distinguen el lugar de la charca. El Inversor pedalea hacia el interior mientras presume de sus negocios. Después, se vuelve por cuenta propia desde el límite de la N-322 pasada la Venta Bonanza. Hay cuatro amarres. El vehículo de carretera espera en el aparcamiento. Quien quiera bajar a tierra tiene que atracar en la playeta.
+
+La [orilla y los atraques](../../shared/arquillo.js), el [paisaje](../../arquillo.js), el [agua](../../arquilloWater.js) y la [ruta de ida y vuelta](../../shared/fishing.js) son referencias para futuras escenas. Alguien con pescado en la mochila puede haberlo recogido del suelo.
+
 ### El Ayuntamiento y la Vega
 
 Solo se viaja a la Vega en **Todos contra todos**. Se puede disparar tanto en el camino y el monte como en las huertas. [El servidor protege de los ataques al dueño que está dentro de su propia parcela](../../server/match.js). Quien lo visita sigue expuesto. Los disparos no dañan la cosecha y los vehículos no hacen daño por atropello en la Vega. Desde la última huerta y desde la senda alta se oye [la conversación de toda la Vega](comercios.md#conversaciones-entre-jugadores).

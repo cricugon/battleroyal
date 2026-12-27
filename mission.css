@@ -24,6 +24,10 @@
 .jobCard{display:flex;align-items:center;gap:14px;top:calc(var(--gap) + 52px);padding:11px 16px;
  background:linear-gradient(112deg,#0b171fee,#162833de);border-left:4px solid var(--accent);
  border-radius:4px;box-shadow:0 6px 21px #0003;width:max-content;max-width:min(500px,54vw)}
+.fishing #hud :is(#gun,#near,#reticle,#stance,#tip),.fishing #pad>:not(#joystick),.fishing:not(.pedalling) #pad{display:none!important}
+.fishing #missionAction{top:auto;bottom:calc(10% + var(--gap));min-width:170px}
+.fishing #mission .jobCard{border-color:#69e0d2}
+.fishing #mission .jobCard h3{color:#92f2e7}
 .missionTask #north,.missionTask #tip,#hud:has(#missionAction:not([hidden])) :is(#tip,#near){display:none}
 .missionTask .jobCard{top:var(--gap);max-width:min(490px,46vw)}
 #hud:has(#mission:not([hidden]) :is(.jobCard,.jobReward):not([hidden])) :is(#north,.boardLabel,.st-cycle){display:none}

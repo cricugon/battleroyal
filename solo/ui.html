@@ -5,6 +5,18 @@
 <link rel="icon" type="image/svg+xml" href="robledo-royale.svg">
 <link rel="apple-touch-icon" href="robledo-royale-180.png">
 <style>STYLES
+#pausemenu #fishBagBtn{color:var(--accent);border-right:1px solid #ffffff47;padding-right:12px}
+#fishBag{width:min(440px,94vw);max-height:92dvh;background:#101d27;color:var(--off);border:1px solid #fff4;border-radius:14px;padding:20px;touch-action:pan-y}
+#fishBag::backdrop{background:#020a11c9;backdrop-filter:blur(4px)}
+#fishBag h2{font:32px/1 Heavy;text-transform:uppercase;margin-top:3px}
+#fishBag header,#fishBag li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#fishBag small,#fishBag output{color:var(--accent);font:17px Cond}
+#fishBag output{display:block;margin:14px 0 6px}
+#fishBag p{color:#c1d1dc;font-size:15px;line-height:1.35}
+#fishBag ul{padding:0;margin:12px 0 0}
+#fishBag li{padding:8px 0;border-top:1px solid #ffffff26}
+#fishBag button{border:1px solid #fff4;background:#203340;min-height:42px;padding:0 12px;border-radius:7px}
+#fishBag button:hover{color:var(--accent)}
 #gun{display:block;min-width:12em;padding:.5em .9em .72em;background:#0d1822ae;border:1px solid #fff4;border-radius:8px}
 body:not(.playing) #gun{pointer-events:none}
 #gun:is(:hover,:active){border-color:var(--accent)}
@@ -145,7 +157,7 @@ body:not(.playing) #gun{pointer-events:none}
  </div>
  <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
  <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="reset">Reiniciar</button></div>
- <div class="footmenu"><button id="missionsBtn" type="button" aria-haspopup="dialog">Misiones</button><button id="info">Fuentes y créditos</button><a id="download" href="./individual.html" download="Robledo-Royale.html">Descargar juego</a></div>
+ <div class="footmenu"><button id="missionsBtn" type="button" aria-haspopup="dialog">Misiones</button><button id="fishBagBtn" type="button" aria-haspopup="dialog">Capturas</button><button id="info">Fuentes y créditos</button><a id="download" href="./individual.html" download="Robledo-Royale.html">Descargar juego</a></div>
 </section>
 <section class="panel" id="armory" hidden>
  <div class="tag">INDIVIDUAL</div><h2>Elegir arma</h2>
@@ -171,5 +183,11 @@ body:not(.playing) #gun{pointer-events:none}
 </section>
 </div>
 <div id="loader"><img src="robledo-royale.svg" alt=""><h2>Robledo <span>Royale</span></h2><p id="message">Cargando el pueblo…</p><div></div></div>
+<dialog id="fishBag" aria-labelledby="fishBagTitle">
+ <header><div><small>INDIVIDUAL</small><h2 id="fishBagTitle">Capturas</h2></div><button type="button" aria-label="Cerrar capturas"><svg><use href="#closeicon"/></svg></button></header>
+ <output></output>
+ <p></p>
+ <ul></ul>
+</dialog>
 <script>BUNDLE</script>
 </body></html>

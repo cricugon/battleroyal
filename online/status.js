@@ -1,6 +1,6 @@
 import {ITEMS,CAPACITY,pickupPlan} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
-import {itemIcon,attackControls,reachText} from './bag.js'
+import {itemIcon,attackControls,pickupRequirement,reachText} from './bag.js'
 import {coinIcon} from './coinIcon.js'
 
 const by=id=>document.getElementById(id)
@@ -160,12 +160,12 @@ export function createStatus(){
    const item=ITEMS[near.item]
    if(near.item!==lastItem){
     lastItem=near.item
-    icon.innerHTML=itemIcon(near.lot?'knife':lastItem)
+    icon.innerHTML=itemIcon(lastItem==='game'?'knife':lastItem)
     icon.className='st-'+item.type
    }
    text(large,near.lot?.name??item.name+(near.count>1?' ×'+near.count:''))
    const plan=pickupPlan(me,near,me.weight)
-   text(small,plan.locked?'Completa «Doce puntas»':plan.owned?'Ya equipado':!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
+   text(small,plan.locked?pickupRequirement(near.item):plan.owned?'Ya equipado':!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
    take.classList.toggle('st-full',!plan.amount)
   }
  }

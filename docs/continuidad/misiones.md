@@ -53,7 +53,7 @@ La opción de pagar queda visible y bloqueada sin saldo. El cobro se confirma al
 
 **Promesa abierta.** «Vete tranquilo, que ya te llamaré cuando tu piso esté listo». No hay fecha de entrega. Una futura llamada debe distinguir al que espera noticias del que se fue sin pagar. El comentario del metro de Súper M y la historia del señor con sombrero que cuenta Santi en la pickup pueden salir antes de la visita.
 
-**En la barra.** En [No sirve cualquier vino](#no-sirve-cualquier-vino) se habla del precio de la reserva. En Todos contra todos el jugador ha oído la oferta, pero puede haberla rechazado. En Individual el precio corre de boca en boca y la visita al Inversor sigue sin estar disponible.
+**En la barra.** En [No sirve cualquier vino](#no-sirve-cualquier-vino) se habla del precio de la reserva. En Todos contra todos el jugador ha oído la oferta, pero puede haberla rechazado. En Individual el precio corre de boca en boca. Se puede conocer al Inversor [pescando](#el-negocio-del-sedal) aunque en ese modo no se ofrezca la visita a la obra.
 
 Fuentes en [los pisos y el texto](../../shared/housing.js), [la cámara](../../housingScene.js), [la elección](../../housingView.js), [la misión en el servidor](../../server/housingMission.js), [el cobro](../../server/publicRewards.js) y [los estados del panel](../../server/panelStats.js).
 
@@ -109,7 +109,7 @@ El cura de la Purísima presta su Cupra para recoger dos bolsas de harina. Al ca
 
 ## Doce puntas
 
-**Requisitos.** Solo en Todos contra todos. Para iniciar o repetir el tutorial, [el historial de la sala pública](../../server/wineProgress.js) debe acreditar al menos un final de cada una de las otras siete misiones. Cuentan [La primera siega](#la-primera-siega), [Cuatro alpacas](#cuatro-alpacas), [Tu primera ¿vivienda?](#tu-primera-vivienda), [Que no pare la feria](feria.md), [No sirve cualquier vino](#no-sirve-cualquier-vino), [Un cordero para San Antonio](san-antonio.md) y [Harina de otro costal](harina.md). Valen ambas respuestas al Inversor. La marca aparece al completar la última que falte. Si fue la de la harina, la [bendición](harina.md#la-bendición) aún impide salir en el Montero.
+**Requisitos.** Solo en Todos contra todos. Para iniciar o repetir el tutorial, [el historial de la sala pública](../../server/wineProgress.js) debe acreditar al menos un final de cada uno de los siete encargos previos. Cuentan [La primera siega](#la-primera-siega), [Cuatro alpacas](#cuatro-alpacas), [Tu primera ¿vivienda?](#tu-primera-vivienda), [Que no pare la feria](feria.md), [No sirve cualquier vino](#no-sirve-cualquier-vino), [Un cordero para San Antonio](san-antonio.md) y [Harina de otro costal](harina.md). Valen ambas respuestas al Inversor. La pesca es independiente. La marca aparece al completar la última que falte. Si fue la de la harina, la [bendición](harina.md#la-bendición) aún impide salir en el Montero.
 
 **Inicio.** Se puede ir sin tener parcela. En el [portal de Huertas](pueblo.md#la-casa-del-cazador), a pie de calle junto a la escalera exterior, [el Cazador](personajes.md#el-cazador) propone abatir el ciervo al que lleva tres madrugadas siguiendo. Él se queda la pieza. En la escena le da las llaves al jugador, abre la puerta del copiloto y entra. Solo puede salir una pareja a la vez. Durante este trayecto el Cazador ocupa la plaza de la derecha. Si queda alguien en cualquiera de las dos plazas del [Montero](pueblo.md#la-caza-en-la-vega), el vecino tendrá que esperar para iniciar el tutorial.
 
@@ -121,9 +121,21 @@ El cura de la Purísima presta su Cupra para recoger dos bolsas de harina. Al ca
 
 Fuentes en el [guion](../../shared/huntTutorial.js), los [planos](../../huntScene.js), las [indicaciones](../../huntMissionView.js) y la [reserva y reintentos del servidor](../../server/huntMission.js).
 
+## El negocio del sedal
+
+**La charca.** El [Inversor Misterioso](personajes.md#el-inversor-misterioso) puede ser el primer vecino que conozca el jugador. En [el parque de Angelón](pueblo.md#la-charca-y-el-arquillo), frente a la piscina, le presta la caña. Con miga de pan, un tirón al hundirse el corcho y cinco vueltas de carrete sale una carpa. Si se suelta hay que volver a cebar. El pez vuelve al agua. El Inversor asegura haber pescado esa misma carpa por la mañana.
+
+**El barco con motor.** En el Arquillo, «dos cilindros» son las piernas del Inversor. Él pedalea y Tú preguntas por sus negocios en Egipto. [Su versión de lo que pasó en El Cairo](personajes.md#el-inversor-misterioso) se oye en el viaje de ida. En el puesto del interior, tres lances sin picada agotan la paciencia del vecino. «Nada. Hoy no firman ni los peces.» De vuelta explica el acceso por la nacional.
+
+**Junto a Mayor 31.** Le regala la caña al jugador y menciona [la venta de pescado](comercios.md#la-compra-de-pescado). La despedida consulta la [reserva del piso](#tu-primera-vivienda) al empezar. Si consta el pago, promete que las obras avanzarán pronto y Tú pides que te guarde una sombrilla. Sin reserva, insiste en que se acaban los pisos y Tú te preguntas si vas a ser el que pique. Esta réplica sirve para quien rechazó la oferta y para quien nunca estuvo en la obra. La pesca no compra ni reserva nada.
+
+**Después de la lección.** Una vez por modo, sin plazo. Se desbloquean la laguna y la pesca libre. Individual guarda el resultado local y permite soltar capturas. En Todos contra todos, el primer final da hasta 80 XP. El dinero viene de los peces que el jugador venda después. El [Tendero ofrece pan para las carpas](comercios.md#qué-se-ha-contado-ya-en-la-tienda) incluso si todavía no has ido al parque.
+
+Fuentes en [el diálogo y la pesca](../../shared/fishing.js), [las cámaras](../../fishingScene.js), [la caña y los hidropedales](../../fishingModels.js), [los avisos](../../fishingView.js), [el servidor](../../server/fishing.js) y [la mochila de Individual](../../solo/fishBag.js).
+
 ## Qué sobrevive a cada intento
 
-- En la sala pública cada encargo admite un participante a la vez. Al morir, queda libre. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos.
+- En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. La lección de pesca lleva el progreso de cada alumno por separado.
 - La máquina abandonada tras una baja queda a disposición de cualquiera durante dos minutos en el servidor. La pickup destruida tiene su propia reposición. Al entregar se retira el vehículo del encargo salvo el Montero del Cazador. Desatascarlo conserva carga, desgaste y reloj.
 - La ficha de jugador separa los modos y conserva totales y récords aunque falten entradas antiguas. Los últimos tiempos cubren hasta 32 resultados. Un récord no acredita qué escena se vio, qué chiste salió o por dónde se condujo.
 - Se puede saltar una escena. Las instrucciones posteriores deben bastar por sí solas. Si el remate de un diálogo es imprescindible para jugar, convierte la parte necesaria en objetivo visible.

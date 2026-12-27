@@ -32,6 +32,14 @@ Desde la salida norte de Robledo sigue la N-322 algo más de un kilómetro. Los 
 
 El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/395252219). Para situar los edificios y los accesos se contrastaron la ortofoto del PNOA, [Google Maps](https://www.google.com/maps/@38.77155,-2.44998,18z) y las cinco fotos facilitadas. Los surtidores y la maquinaria de la ITV son elementos del escenario.
 
+### Laguna del Arquillo
+
+Después de [El negocio del sedal](README.md#el-negocio-del-sedal), sigue por la N-322 en dirección a Albacete. Pasa de largo el acceso a la Venta Bonanza. Al final del tramo puedes confirmar el viaje al Arquillo a pie o en vehículo. La laguna está disponible en Individual y Todos contra todos, con un desbloqueo por modo. Queda fuera del duelo.
+
+El aparcamiento y la playeta están juntos en el extremo norte. Desde los cuatro amarres, el agua se estrecha y gira antes de ensancharse al sur. Al oeste queda una poza rodeada de vegetación junto a la pista. Los afloramientos calizos, el matorral de las laderas y las manchas de carrizo ayudan a orientarte de vuelta. El hidropedal se queda en el agua. [Solo puedes bajarte en la playeta](README.md#pescar-en-la-laguna-del-arquillo).
+
+La silueta y los colores se inspiran en las vistas aéreas y las fotos de las orillas facilitadas para el juego. La escala, los amarres, la pesca y los viajes son recreaciones jugables. El plan de gestión de Castilla-La Mancha recoge la [trucha común y el barbo mediterráneo](https://medionatural.castillalamancha.es/sites/default/files/2026-05/Plan%20de%20Gesti%C3%B3n%20Laguna%20del%20Arquillo.%20Doc%201%20Descripci%C3%B3n%20del%20espacio.pdf#page=20), y menciona la [perca americana y las repoblaciones de trucha arcoíris](https://medionatural.castillalamancha.es/sites/default/files/2026-05/Plan%20de%20Gesti%C3%B3n%20Laguna%20del%20Arquillo.%20Doc%201%20Descripci%C3%B3n%20del%20espacio.pdf#page=24). Las probabilidades y los pesos se han elegido para el juego.
+
 ### Camino del cementerio
 
 Al salir de Robledo hacia la Venta Bonanza, los quitamiedos cierran ambos arcenes de la nacional hasta la zona de servicio. El único hueco del trayecto se abre a la derecha, en el [cruce señalizado del cementerio](/individual.html?vista=desvio-cementerio). El camino gira junto al portón rojo de la nave, pasa por las casas rurales y baja hasta la [explanada arbolada del cementerio](/individual.html?vista=cementerio). Desde allí [continúa hacia Huertas y Correos](/individual.html?vista=camino-cementerio). El recorrido y los detalles del entorno siguen el trazado marcado y las fotografías aportadas.
@@ -44,7 +52,7 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
-**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende a pie de calle en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) cuando completas las otras siete misiones en ese modo. Tras entregar el ciervo puedes venderle piezas enteras en esa misma puerta. El Montero plateado se aparca junto a la fachada cuando está libre.
+**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende a pie de calle en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) cuando completas los siete encargos previos a la caza en ese modo. Tras entregar el ciervo puedes venderle piezas enteras en esa misma puerta. El Montero plateado se aparca junto a la fachada cuando está libre.
 
 Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 
@@ -64,7 +72,7 @@ En **Individual** y **Todos contra todos** solo se abre la salida hacia Alcaraz 
 
 ### Bar Nuevo y bajada por la N-322
 
-Bajo el rótulo rojo del **Bar Nuevo** hay una cortina de tiras claras. Detrás se ve la puerta de cristal con perfiles y tiradores metálicos. Para abrirla, empieza [No sirve cualquier vino](README.md#no-sirve-cualquier-vino) en la última casa a la izquierda al subir Cubillico. En **Individual** la marca aparece tras completar la siega, las alpacas y la feria en ese navegador con la misma cuenta o como invitado. En **Todos contra todos** también hace falta terminar la visita al Inversor en la sala pública, con reserva o sin ella.
+Bajo el rótulo rojo del **Bar Nuevo** hay una cortina de tiras claras. Detrás se ve la puerta de cristal con perfiles y tiradores metálicos. Para abrirla, empieza [No sirve cualquier vino](README.md#no-sirve-cualquier-vino) en la última casa a la izquierda al subir Cubillico. En **Individual** la marca aparece tras completar la siega, las alpacas y la feria en ese navegador con la misma cuenta o como invitado. En **Todos contra todos** también hace falta terminar [Tu primera ¿vivienda?](README.md#tu-primera-vivienda) en la sala pública, con reserva o sin ella.
 
 Pide el vino en el **Estanco (23)** y en **Súper M (22)**, en cualquier orden. Las dos negativas te permiten pasar durante ese intento. Si lo pierdes, vuelve a empezar en Cubillico y visita otra vez ambas tiendas. Al entregar la caja a Echato, el acceso queda abierto en ese modo. En **Duelo por equipos** el bar sigue cerrado.
 
@@ -271,6 +279,8 @@ Para seguir la subida, abre [Recorrer Robledo](/recorrido.html#puente/frente) y 
 ### De la N-322 al parque de la piscina
 
 En Individual, abre **M → 18 · Charca del parque** para aparecer en el paseo frente al agua. La escalera del extremo oeste baja a la pérgola. Desde allí, el camino con bordes de ladrillo da la vuelta al parque, pasa junto al campo de fútbol y regresa por la caseta de piedra. Las barras de calistenia están entre la charca y la pista de tenis, sobre una superficie roja. En Todos contra todos y Duelo por equipos puedes orientarte por la misma charca en el mapa.
+
+En el lado de la charca que da a la cerca del bancal empieza [El negocio del sedal](README.md#el-negocio-del-sedal). Aquí solo se enseña a pescar carpas. Para volver a pescar hay que ir a la [laguna del Arquillo](#laguna-del-arquillo).
 
 Las nueve vistas están en **Recorrer Robledo → Lugares destacados**.
 

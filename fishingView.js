@@ -1,0 +1,88 @@
+import {beacon} from './mowingField.js'
+import {createFishingScene} from './fishingScene.js'
+import {createArquillo} from './arquillo.js'
+import {inLake,docks,parking,beach} from './shared/arquillo.js'
+import {CAPACITY} from './shared/catalog.js'
+import {fishWeight} from './shared/fish.js'
+import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing} from './shared/fishing.js'
+
+const lakeName='Laguna del Arquillo'
+const boats=docks.map((d,dock)=>({...d,dock}))
+const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+const kg=n=>Number(n.toFixed(2)).toLocaleString('es-ES')+' kg'
+function hint(m,t,p){
+ const free=m.kind==='angling'
+ switch(m.phase){
+  case 'boat':{
+   if(dockAt(m)>=0)return ['Avanza y gira con los controles de movimiento. Solo puedes bajar en la playeta.','Atracar y bajar']
+   const range=Math.round(gap(m,beach))
+   return [(m.missed&&t<4?'Se ha escapado. ':'')+'Playeta a '+range+' m · Vuelve a los hidropedales para bajar.','Pescar']
+  }
+  case 'bait':return [m.missed?'Se soltó. Ceba otra vez y tira al hundirse el corcho.':
+   !m.lake?'Aprieta una miga de pan alrededor del anzuelo.':
+   free?'Coloca el cebo. Te quedan '+kg(Math.max(0,CAPACITY-(p.weight??fishWeight(p))))+' de espacio.':
+   'Lance '+(m.tries+1)+' de 3 · Prueba suerte en aguas profundas.','Poner cebo']
+  case 'cast':return [t<.8?'Preparando el anzuelo…':'Lleva la caña hacia atrás y lanza el sedal.',t>=.8?'Lanzar':null]
+  case 'wait':return ['Vigila el corcho. Espera a que se hunda.']
+  case 'bite':return ['¡Pica! Da un tirón antes de que suelte el cebo.','Clavar el anzuelo']
+  case 'reel':return ['Pulsa varias veces para recoger sedal. Mantén la tensión.','Recoger · '+Math.round(m.progress*5)+'/5']
+  case 'catch':return [m.fish.name+' · '+kg(m.fish.weight)+' · '+(!free?'Devuélvela a la charca.':m.released?
+    'Sin espacio. Vuelve al agua.':(p.lakeTrip===true?m.fish.price+' monedas · ':'')+'En la mochila.')]
+ }
+}
+export function createFishingView(scene,driverModel){
+ const light=beacon(),movie=createFishingScene(scene,driverModel)
+ scene.add(light.group,light.diamond)
+ let lake
+ function hide(){
+  light.group.visible=light.diamond.visible=false
+  movie.dispose()
+  lake?.dispose()
+  lake=null
+ }
+ function paint(p,m,playing,now){
+  light.group.visible=light.diamond.visible=false
+  p.fishingMarker=null
+  const active=isFishing(m),water=active?m.lake:inLake(p.x,p.z)
+  if(water){
+   lake??=createArquillo(scene)
+   lake.update(now/1000)
+   movie.paint(p,now,boats.filter(b=>!active||gap(m,b)>2.8))
+  }else if(lake){
+   lake.dispose()
+   lake=null
+   movie.paint(p,now,[])
+  }
+  if(active){
+   const t=Math.max(0,(now-m.since)/1000),lines=dialogue(m)
+   const row=lines?.find(([a,b])=>t>=a&&t<b)??lines?.at(-1)
+   const pose=m.phase==='boat'?{...m,x:p.x,z:p.z,yaw:p.yaw}:m
+   const view=movie.update(pose,t,row)
+   const where=water?lakeName:m.phase==='outro'?'Casa del Inversor · Calle Mayor':'Parque de Angelón'
+   if(lines)return {film:true,title:TITLE,row,where,view}
+   const [line,prompt]=hint(m,t,p)
+   return {title:m.kind==='angling'?lakeName:TITLE,view,line,prompt,action:prompt?'fishingAct':null}
+  }
+  movie.hide()
+  if(m)return
+  const destination=water?parking:p.fishingDone?GATE:START
+  const distance=gap(p,destination)
+  const title=water||p.fishingDone?lakeName:TITLE
+  p.fishingMarker={...destination,kind:water?'dump':'start',mission:'fishing',label:title}
+  if(playing&&distance<155){
+   const radius=water?1.6:p.fishingDone?3.3:2.1
+   light.group.visible=true
+   light.diamond.visible=distance>radius
+   light.update(destination,p.fishingMarker.kind,now,radius)
+  }
+  if(water){
+   if(canLeave(p))return {near:true,title,line:'Regresa por la N-322 a Venta Bonanza.',action:'lakeExit',prompt:'Volver a Robledo'}
+   if(nearestDock(p)>=0)return {near:true,title,line:'Elige un hidropedal en la playeta. Vuelve al aparcamiento para salir.',action:'lakeBoard',prompt:'Subir al hidropedal'}
+   return {near:true,title,line:'Acércate a los hidropedales o vuelve al aparcamiento.'}
+  }
+  if(canLearn(p))return {near:true,title,line:'El Inversor Misterioso quiere enseñarte a pescar.',action:'fishingStart',prompt:'Empezar misión'}
+  if(atGate(p))return p.fishingDone?{near:true,title,line:'Tu vehículo te esperará en la playeta.',action:'lakeTravel',prompt:'Ir a la laguna del Arquillo'}:
+   {near:true,title:lakeName,line:'Completa «'+TITLE+'» en la charca de Angelón para viajar.'}
+ }
+ return {paint,hide}
+}

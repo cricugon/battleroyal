@@ -52,6 +52,8 @@ import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {createVegaView} from './vegaView.js'
+import {beach} from './shared/arquillo.js'
+import {isFishing,atGate} from './shared/fishing.js'
 import {inVega} from './shared/vega.js'
 import {atTurn} from './shared/vegaTravel.js'
 import {createBarGames} from './barGames.js'
@@ -102,7 +104,7 @@ export async function game(socket,duel,accountId){
  function input(){
   const ready=active()&&me.barSeat==null&&me.boardSeat==null
   const move=ready&&!me.copilot,car=me.vehicle&&!me.copilot
-  const armed=ready&&!car&&(!me.copilot||!!ITEMS[me.weapon]?.ammo)&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
+  const armed=ready&&!p.fishing&&!p.lakeTrip&&!car&&(!me.copilot||!!ITEMS[me.weapon]?.ammo)&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -123,7 +125,7 @@ export async function game(socket,duel,accountId){
   if(connected&&socket.connected&&!me.dead&&!me.crossing)socket.emit('action',action)
  }
  function toggleCar(){
-  if(!active()||me.crossing||(!!me.hunt||handsBusy(me.mission)))return
+  if(!active()||me.crossing||p.lakeTrip||p.fishing||(!!me.hunt||handsBusy(me.mission)))return
   if(me.vehicle)return dispatch({type:'exit'})
   if(remaining())return message(blessingMessage(remaining()))
   const c=nearCar(fleet.cars,p)
@@ -233,7 +235,7 @@ export async function game(socket,duel,accountId){
  }
  function shoot(gamepad=false){
   if(active()&&vega?.control('fire'))return
-  if(!active()||me.crossing||me.vehicle&&(!me.copilot||!ITEMS[me.weapon]?.ammo)||me.smoke||(!!me.hunt||handsBusy(me.mission))||safeZone(p))return
+  if(!active()||me.crossing||p.lakeTrip||p.fishing||me.vehicle&&(!me.copilot||!ITEMS[me.weapon]?.ammo)||me.smoke||(!!me.hunt||handsBusy(me.mission))||safeZone(p))return
   if(remaining())return message(blessingMessage(remaining()))
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
@@ -589,6 +591,10 @@ export async function game(socket,duel,accountId){
   p.storeBusy=!!me.storeBusy
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
+  p.fishingDone=!!me.fishingDone
+  p.weight=me.weight
+  p.lakeTrip=!!me.lakeTrip
+  p.fishing=isFishing(me.mission)?me.mission:null
   p.hunt=me.hunt
   p.huntEligible=!!me.huntEligible&&!duel
   p.huntUnlocked=me.huntUnlocked
@@ -625,7 +631,7 @@ export async function game(socket,duel,accountId){
   showArmor()
   if(me.crossing)stance.cancel()
   const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
-  if(newLife||!!old?.copilot!==p.copilot||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  if(newLife||!!p.fishing!==isFishing(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    const seat=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    driving=me.copilot?null:seat
    windowCar=me.copilot?seat:null
@@ -633,6 +639,10 @@ export async function game(socket,duel,accountId){
    dash.paint(driving,false,controls.label,false,me.mission,clock.now(),!!windowCar)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
+   // Las últimas muestras del timón todavía pueden llegar al servidor
+   // después de atracar. Enfocar la salida al recuperar el control a pie.
+   if(me.lakeTrip&&!p.fishing&&old?.mission?.kind==='angling')p.yaw=0
+   if(me.lakeTrip&&!old?.lakeTrip)p.yaw=beach.yaw
    // Evitar que el último movimiento a pie deje la cámara mirando atrás.
    if(windowCar&&!old?.copilot){
     p.yaw=copilotYaw(windowCar)+Math.PI/3
@@ -853,12 +863,22 @@ export async function game(socket,duel,accountId){
   }
  })
  function predict(dt){
-  if(active()&&(!me.vehicle||me.copilot)&&!me.crossing){
+  if(active()&&!p.fishing&&(!me.vehicle||me.copilot)&&!me.crossing){
    const [yaw,pitch]=controls.look(dt,zoom())
    if(yaw||pitch)turn(yaw,pitch)
   }
   const command=input(),age=Math.max(0,(performance.now()-received)*.001)
   driving=fleet.update(dt,age,me,command,players,traffic?.agents)
+  if(p.fishing){
+   const f=p.fishing
+   const smooth=f.phase==='boat'&&Math.hypot(p.x-f.x,p.z-f.z)<3
+   const u=smooth?1-Math.exp(-22*dt):1
+   p.x+=(f.x-p.x)*u
+   p.z+=(f.z-p.z)*u
+   p.y=f.y
+   p.yaw+=(f.yaw-p.yaw)*u
+   return
+  }
   if(me.cinematic||choosing()||me.barSeat!=null||me.boardSeat!=null)return
   if(windowCar){
    // Mantener la puntería relativa a la ventanilla al tomar una curva.
@@ -996,7 +1016,7 @@ export async function game(socket,duel,accountId){
   const outdoors=active()&&!me.crossing&&!me.smoke
   hunt?.paint(dt,now,me,outdoors&&!vega?.working&&!safe)
   vega?.paint(outdoors&&!me.copilot,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
-  const carrying=(!!me.hunt||handsBusy(me.mission)),left=remaining()
+  const carrying=!!p.lakeTrip||!!p.fishing||(!!me.hunt||handsBusy(me.mission)),left=remaining()
   p.blessedUntil=left?me.blessedUntil:0
   blessing.paint(left,active())
   if(safe||p.smoke||carrying||left||vega?.working){trigger=padTrigger=ads=false;aim=0;p.melee=null}
@@ -1012,7 +1032,7 @@ export async function game(socket,duel,accountId){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=inVega(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
+  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&atGate(p)||inVega(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))

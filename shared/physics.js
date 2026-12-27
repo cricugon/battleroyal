@@ -25,6 +25,7 @@ import {barRails,barPanels,barPosts} from './barWalk.js'
 import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
 import {inBounds,inSoloBounds} from './perimeter.js'
+import {inLake,onBeach} from './arquillo.js'
 import {inVega,canMoveVega,vegaHeight,hillStart} from './vega.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
@@ -55,6 +56,7 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
+  if(inLake(p.x,p.z)||inLake(x,z))return !duel&&inLake(p.x,p.z)&&onBeach(x,z)
   if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z)
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
   const bounds=roam?inSoloBounds(x,z,0,p.harinaRoute):inBounds(x,z,PLAYER_RADIUS,duel,p.harinaRoute)

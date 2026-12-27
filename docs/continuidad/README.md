@@ -12,6 +12,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | El Cazador, el Montero y don Eustaquio | [La casa del mirador](pueblo.md#la-casa-del-cazador), [el vecino que cuenta las puntas](personajes.md#el-cazador), [Doce puntas](misiones.md#doce-puntas), [la entrega en el portal](../../hunterSaleScene.js) y [la tasación de cada pieza](comercios.md#la-compra-de-caza) |
 | El Caballista, Joaquín y Javier | [Quién dijo que había permiso](personajes.md#el-caballista) y [el viaje de la mini](misiones.md#cuatro-alpacas) |
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
+| La carpa, el hidropedal y los negocios del Inversor en Egipto | [El negocio del sedal](misiones.md#el-negocio-del-sedal), [la playeta del Arquillo](pueblo.md#la-charca-y-el-arquillo) y [los compradores de pescado](comercios.md#la-compra-de-pescado) |
 | Echato y los vecinos sin nombre | [Echato en la calle y en casa](personajes.md#echato), [la arroba de vino en cada modo](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |
 | El Tendero de Súper M y el Estanquero | [Voces, ofertas, pullas y mercancía](comercios.md) |
 | Antonio, la administrativa y las huertas del río El Cubillo | [El personal de Secretaría y la compraventa de huertas en el tablón](pueblo.md#el-ayuntamiento-y-la-vega), [el trato con los hortelanos](comercios.md#el-trato-con-los-hortelanos) y [las voces de la Vega](comercios.md#conversaciones-entre-jugadores) |
@@ -28,7 +29,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 
 ## Encargos
 
-Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individual**, Echato espera a que termines la siega, las alpacas y la feria. En **Todos contra todos** se exigen esas tres y la visita al Inversor, tanto si reservas como si rechazas. Cada modo cuenta sus propios finales. Los premios de la tabla corresponden a la sala pública, donde además se ganan hasta 80 XP la primera vez que se completa cada misión, con el límite de nivel de la cuenta.
+Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individual**, Echato espera a que termines la siega, las alpacas y la feria. En **Todos contra todos** se exigen esas tres y la visita a la obra del Inversor, tanto si reservas como si rechazas. Cada modo cuenta sus propios finales. Los premios de la tabla corresponden a la sala pública, donde además se ganan hasta 80 XP la primera vez que se completa cada misión, con el límite de nivel de la cuenta.
 
 | Misión e identificador | Dónde arranca | Modos | Plazo | Monedas y decisión |
 |---|---|---|---|---|
@@ -39,9 +40,10 @@ Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individ
 | [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) · `wine` | Última casa a la izquierda al subir Cubillico | Individual y Todos contra todos | Sin límite | Una entrega por modo. La sala pública reserva el encargo 25 segundos ante un corte de red. +20 solo en esa sala. La entrega abre el Bar Nuevo de forma permanente en ese modo |
 | [Un cordero para San Antonio](san-antonio.md) · `cordero` | Árboles entre la pista y el parque, después de la feria y del vino | Individual y Todos contra todos | 5 s ante el perro y 10 s de huida si hay alarma | +20 por entrega o +10 con multa a Fabio |
 | [Harina de otro costal](harina.md) · `harina` | Altar de la Purísima, sin requisitos | Individual y Todos contra todos | Sin límite | +20 por entrega con cualquiera de las tres respuestas. Repetible al perder la bendición |
-| [Doce puntas](misiones.md#doce-puntas) · `hunt` | Portal de Huertas frente al cuartel, tras completar las otras siete misiones en la sala pública | Solo Todos contra todos | Sin límite | El Cazador presta su escopeta. Se desbloquean el Montero y la caza. Piezas enteras al Cazador y despiece a las tiendas. Sin monedas por la entrega |
+| [Doce puntas](misiones.md#doce-puntas) · `hunt` | Portal de Huertas frente al cuartel, tras los siete encargos anteriores en la sala pública | Solo Todos contra todos | Sin límite | El Cazador presta su escopeta. Se desbloquean el Montero y la caza. Piezas enteras al Cazador y despiece a las tiendas. Sin monedas por la entrega |
+| [El negocio del sedal](misiones.md#el-negocio-del-sedal) · `fishing` | Charca del parque de Angelón, 18, sin requisitos | Individual y Todos contra todos | Sin límite | Una vez por modo. Abre el Arquillo y da la caña. Sin monedas por la lección. La despedida cambia si consta la reserva del piso |
 
-**Individual** guarda los tiempos y el acceso al bar en el navegador, por separado para cada cuenta y para el invitado. No da premios. Con una cuenta conectada, la multa de la feria y las consumiciones de la mesa se descuentan del saldo si el jugador decide pagarlas. En **Duelo por equipos** no hay misiones y el bar está cerrado.
+**Individual** guarda los tiempos y el acceso al bar y al Arquillo en el navegador, por separado para cada cuenta y para el invitado. No da premios. Con una cuenta conectada, la multa de la feria y las consumiciones de la mesa se descuentan del saldo si el jugador decide pagarlas. En **Duelo por equipos** no hay misiones y el bar está cerrado.
 
 **Para recordar una visita al bar**, consulta [qué sabe el Tabernero](comercios.md#tabernero-del-bar-nuevo). Con las dos negativas el jugador puede entrar y sentarse durante ese intento. Un pedido en la mesa tampoco acredita que haya entregado la caja. Para eso hay que consultar el historial de la misión en ese modo.
 

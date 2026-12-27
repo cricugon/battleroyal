@@ -18,6 +18,8 @@ Fuentes en [el trayecto de la mini](../../forageCall.js), [el final en las cuadr
 
 En [el Cupra del cura](harina.md), Tú sospechas de las bolsas de deporte. Puedes alegar que eres sobrino de Antoñito cuando te paran. El guardia no se lo cree y el juego deja sin confirmar ese parentesco.
 
+En [el hidropedal](misiones.md#el-negocio-del-sedal), Tú preguntas por el motor y luego por la piscina de la azotea. Al despedirte, la broma sobre la sombrilla solo encaja si el Inversor ha confirmado que recuerda tu reserva.
+
 ## El alguacil
 
 **Aparece en [La primera siega](misiones.md#la-primera-siega), [Que no pare la feria](feria.md) y [Un cordero para San Antonio](san-antonio.md#la-sartén-y-la-charanga).** Es el mismo encargado de mantenimiento. En el Bar Nuevo se sube a bailar a una mesa mientras el teniente hace lo mismo en otra. Frente despejada, coronilla clareada, pelo corto entrecano en los lados, entrecejo marcado. Camiseta marrón con una encina y los rótulos «ROBLEDO» y «MANTENIMIENTO».
@@ -92,6 +94,10 @@ Abre con «Tranquilo, llevo tiempo observándote». Convierte el salto de la val
 
 En [el interrogatorio del Tabernero](misiones.md#no-sirve-cualquier-vino), el jugador conoce el precio de oídas en Individual. Solo en Todos contra todos ha recibido una oferta. El Tabernero se queda con la duda de si el jugador llegó a reservar.
 
+**Afición.** En [El negocio del sedal](misiones.md#el-negocio-del-sedal) se sienta junto a la charca para olvidarse del teléfono. Tiene paciencia para enseñar y enseguida presume de barco. «Dos cilindros. Uno en cada pernera.» Pedalea él mismo hasta el puesto del Arquillo. Deja la caña en manos del alumno y sigue intentando colocar los pisos al despedirse.
+
+**Los negocios de Egipto.** [Según cuenta desde el hidropedal](../../shared/fishing.js), recorrió el Nilo buscando terrenos y compró un solar con vistas a las pirámides en El Cairo. Pensaba levantar tres áticos y una piscina. Al cavar apareció una vasija y ahora dice que alquila sombrillas a los arqueólogos. También menciona al vendedor de un segundo solar. Nadie más ha corroborado esas historias. Los arqueólogos y el vendedor solo aparecen en su relato, sin nombres ni aspecto establecidos. Queda por saber qué ocurrió con el segundo solar.
+
 Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje y sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js) y [la charla del trío](../../fiestaChat.js).
 
 ## Echato
@@ -120,4 +126,4 @@ En [Doce puntas](misiones.md#doce-puntas) sale por la puerta de abajo de [la cas
 
 **Qué sabe.** El Cazador vio la pieza del tutorial desde el camino, acompañó al jugador y le prestó su escopeta para el tiro. Es el único que compra piezas enteras. Desconoce quién abatió las que más tarde le venden en la puerta. Las bromas de [Súper M](comercios.md#la-compra-de-caza) sobre poner nombres pueden oírse antes de la misión. Para otro día queda saber dónde guarda tantas cuernas.
 
-**Para futuros guiños.** Al salir juntos, el jugador ya ha terminado los otros siete encargos. Si el Cazador saca el tema de los pisos o el control de la feria, deja que pregunte. El jugador pudo rechazar la oferta del [Inversor](#el-inversor-misterioso) y librarse de pagar a [la patrulla](feria.md#recorrido-y-desenlaces).
+**Para futuros guiños.** Al salir juntos, el jugador ya ha terminado los siete encargos previos a la caza. Puede que aún no sepa pescar. Si el Cazador saca el tema de los pisos o el control de la feria, deja que pregunte. El jugador pudo rechazar la oferta del [Inversor](#el-inversor-misterioso) y librarse de pagar a [la patrulla](feria.md#recorrido-y-desenlaces).

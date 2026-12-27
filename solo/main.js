@@ -44,8 +44,12 @@ import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {barPoint} from '../shared/barNuevo.js'
 import {createWineView} from '../wineView.js'
 import {makeAvatar} from '../online/avatarModel.js'
-const cinematic=m=>m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
+const cinematic=m=>rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
+import * as rod from '../shared/fishing.js'
+import {beach,docks} from '../shared/arquillo.js'
+import {setupFishBag} from './fishBag.js'
+import {readSoloFishing,recordSoloFishing} from './missionStats.js'
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,soloWineProgress} from './missionStats.js'
 import {soloCorderoEligible,recordSoloCordero,recordSoloHarina} from './missionStats.js'
@@ -146,6 +150,7 @@ async function game(){
   message(blessingMessage(p.blessedUntil-Date.now()))
  }
  function refreshWine(){
+  p.fishingDone=readSoloFishing(account).runs>0
   Object.assign(p,soloWineProgress(account))
   p.corderoEligible=soloCorderoEligible(account)
  }
@@ -164,6 +169,7 @@ async function game(){
   }
  }
  function endMission(restarting=false){
+  if(rod.isFishing(mission)&&mission.lake&&!p.lakeTrip)placeOnFoot(rod.START)
   removeJobVehicle()
   if(parish()){
    delete p.harinaRoute
@@ -213,8 +219,57 @@ async function game(){
    if(document.pointerLockElement)document.exitPointerLock()
   }
  }
+ function finishFishing(){
+  const elapsed=Math.max(1,Math.round(missionClock()-mission.started))
+  const result=recordSoloFishing(account,elapsed)
+  mission=null
+  refreshWine()
+  if(result){activity?.complete('fishing',elapsed);job.finish(result)}
+ }
+ function fishingStep(skip=false){
+  const done=rod.stepFishing(mission,missionClock(),p,0,{},skip)==='done'
+  rod.place(p,mission)
+  if(done)finishFishing()
+ }
+ function fishingAction(type,details){
+  if(rod.isFishing(mission)){
+   if(type==='missionSkip')return fishingStep(true)
+   if(type==='fishingAct'&&rod.fishAction(mission,missionClock(),p,details?.phase)==='dock'){
+    const d=docks[rod.dockAt(mission)]
+    mission=null
+    placeOnFoot({...beach,x:d.x,yaw:0})
+   }
+   return
+  }
+  if(mission||p.vault||p.jump)return
+  if(type==='fishingStart'&&rod.canLearn(p)){
+   mission=rod.learn(missionClock(),p.housingReserved)
+   activity?.begin('fishing')
+   placeOnFoot(rod.START)
+  }else if(type==='lakeTravel'&&p.fishingDone&&rod.atGate(p)&&!p.lakeTrip){
+   const car=driving
+   park()
+   p.lakeTrip=rod.arrive(p,car,3)
+   placeOnFoot(beach)
+  }else if(p.lakeTrip&&type==='lakeBoard'){
+   const dock=rod.nearestDock(p)
+   if(dock<0)return
+   mission=rod.board(missionClock(),dock)
+   resetStance(p)
+   rod.place(p,mission)
+  }else if(p.lakeTrip&&type==='lakeExit'&&rod.canLeave(p)){
+   driving=p.lakeTrip.car
+   rod.depart(p,p.lakeTrip)
+   delete p.lakeTrip
+   if(driving){driving.driver='solo';p.vehicle=driving.id;p.yaw=driving.yaw-PI}
+   resetStance(p)
+   speedX=speedZ=0
+  }
+  clear()
+ }
  function missionAction(type,details){
   if(!running||respawn)return
+  if(rod.isFishing(mission)||p.lakeTrip||type==='fishingStart'||type==='lakeTravel')return fishingAction(type,details)
   if(!mission){
    if(blessed()&&needsVehicle(type))return warnBlessed()
    if(type==='missionStart'&&canStartMowing(p))beginMission()
@@ -291,6 +346,7 @@ async function game(){
   const now=missionClock(),transport=hauling(),music=gig()
   const expired=timed()&&now-mission.started>=(music?fair.LIMIT_MS:forage.LIMIT_MS)
   if(respawn&&!expired)return
+  if(rod.isFishing(mission))return fishingStep()
   if(wine()){
    const phase=mission.step(p,now)
    if(!phase)return
@@ -382,6 +438,7 @@ async function game(){
  if(location.protocol!=='file:'){
   session=fetch('/api/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
    account=data?.user?.id
+   p.housingReserved=!!data?.user?.housingReservation
    restoreBlessing()
    refreshWine()
    if(account){
@@ -446,6 +503,7 @@ async function game(){
   dash.paint(null,false)
  }
  function toggleCar(){
+  if(rod.isFishing(mission)||p.lakeTrip)return
   if(!running||respawn||cinematic(mission)||lamb.handsBusy(mission)||p.vault||p.vy||p.jump)return
   if(driving){
    if(Math.abs(driving.speed)>1)return message('Frena antes de bajar')
@@ -507,6 +565,7 @@ async function game(){
  else initial()
  }
  function jumpTo(i,x,z,yaw=p.yaw){
+ if(p.lakeTrip||rod.isFishing(mission)){play();return message(p.lakeTrip?'Vuelve por el aparcamiento de la playeta.':'Termina la lección de pesca antes de viajar.')}
  if(respawn||cinematic(mission))return
  if(p.barTrapped){play();return message('Habla con el tabernero antes de salir.')}
  if(feast()&&(lamb.handsBusy(mission)||mission.escapedAt==null&&(mission.alertAt!=null||mission.dogAttackAt!=null))){
@@ -533,6 +592,8 @@ async function game(){
  activity?.finish()
  park()
  endMission()
+ if(p.lakeTrip){rod.depart(p,p.lakeTrip);delete p.lakeTrip}
+ delete p.fishBag
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
  resetStance(p)
@@ -569,6 +630,7 @@ async function game(){
  by('gun').onclick=openWeapons
  by('mapbtn').onclick=by('atlas').onclick=()=>overlay('mapmenu')
  by('info').onclick=()=>overlay('about')
+ setupFishBag(()=>p)
  by('missionsBtn').onclick=()=>openMissions({id:account})
  by('pause').onclick=()=>overlay('pausemenu')
  by('reset').onclick=reset
@@ -784,7 +846,7 @@ async function game(){
   swingSound(id,!!target)
  }
  function shoot(held=false){
-  if(!running||respawn||cinematic(mission)||lamb.handsBusy(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
+  if(!running||respawn||cinematic(mission)||rod.isFishing(mission)||p.lakeTrip||lamb.handsBusy(mission)||driving||p.vault||reload||time*1000<nextShot||safeZone(p))return
   if(blessed()){
    trigger=padTrigger=false
    return warnBlessed()
@@ -835,11 +897,13 @@ async function game(){
  }
  const carAt=(x,z)=>carBlocks(cars,x,z)
  function changeStance(type){
+  if(rod.isFishing(mission)||p.lakeTrip)return
   if(!running||respawn||driving)return
   const reason=toggleStance(p,type,carAt,true)
   if(reason)message(reason)
  }
  function jump(){
+ if(rod.isFishing(mission)||p.lakeTrip)return
  if(!running||respawn||driving||p.vault||p.jump||p.vy||standForJump(p))return
  const vault=planVault(p,occupied)
  if(!vault){p.vy=4.62;return}
@@ -903,6 +967,14 @@ async function game(){
  const key=k=>keys.has(k)?1:0
  const padX=controls.value(driving?'steerRight':'right')-controls.value(driving?'steerLeft':'left')
  const padY=controls.value(driving?'accelerate':'forward')-controls.value(driving?'reverse':'back')
+ if(rod.isFishing(mission)){
+  if(mission.phase==='boat'){
+   const forward=clamp(key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown')-jy+padY,-1,1)
+   const right=clamp(key('KeyD')+key('ArrowRight')-key('KeyA')-key('ArrowLeft')+jx+padX,-1,1)
+   rod.moveBoat(mission,dt,{right,forward})
+  }
+  return
+ }
  if(driving){
   const forward=(key('KeyW')||key('ArrowUp'))-(key('KeyS')||key('ArrowDown'))-jy+padY
   const right=(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft'))+jx+padX
@@ -953,12 +1025,13 @@ async function game(){
  if(p.blessedUntil&&!remaining)p.blessedUntil=0
  blessing.paint(remaining,running&&!respawn&&!cinematic(mission))
  if(remaining||safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
+ p.fishing=rod.isFishing(mission)?mission:null
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
  if(games.hidden===inGames)games.hidden=!inGames
  dining.paint(running&&!respawn&&!cinematic(mission)&&!job.prompted)
  stance.show(respawn?'stand':p.stance)
- const handsBusy=!!remaining||lamb.handsBusy(mission)||!!job.loadingId
+ const handsBusy=!!p.fishing||!!p.lakeTrip||!!remaining||lamb.handsBusy(mission)||!!job.loadingId
  vehicles.update(cars,p,dt,p.vehicle,traffic.agents,!!shot&&mission.phase!=='carryPan',job.loadingId)
  dash.paint(driving,running&&!handsBusy&&!respawn&&!driving&&!p.jump&&!p.vy&&nearCar(cars,p),controls.label,job.prompted,mission,missionClock())
  const upgraded=p.storeUpgrades?.includes(weapon.id+'-scope')

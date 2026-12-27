@@ -38,6 +38,20 @@ async function setup(t) {
   return { register, history, users: svc.db.collection('users'), match: svc.match, ...setupPublicRewards(svc.db) }
 }
 
+test('El negocio del sedal · una sola lección aunque lleguen dos cierres a la vez', options, async t => {
+  const { register, history, fishing, users } = await setup(t)
+  const p = await register('Pescadora')
+  const runs = await Promise.all([0, 1].map(() => fishing(p.id, date, randomUUID(), 175000)))
+  assert.equal(runs.filter(r => r.reward.error === 'completed').length, 1)
+  const { missions } = await history(p)
+  assert.equal(missions.fishing.runs, 1)
+  assert.equal(missions.fishing.recent.length, 1)
+  const saved = await users.findOne({ _id: new ObjectId(p.id) })
+  assert.equal(saved.xp, 80)
+  assert.equal(saved.coins, 0)
+  assert.ok(!saved.housingReservation)
+})
+
 const beforeHunt = ['mowing', 'forage', 'housing', 'fiesta', 'wine', 'cordero', 'harina']
 const completed = Object.fromEntries(beforeHunt.map(kind => ['missions.' + kind + '.runs', 1]))
 

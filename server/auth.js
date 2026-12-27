@@ -105,6 +105,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
       user.corderoEligible = corderoEligible(account)
       user.huntEligible = huntEligible(account)
       user.huntUnlocked = account.missions?.hunt?.runs > 0
+      user.fishingDone = account.missions?.fishing?.runs > 0
     }
     return user
   }

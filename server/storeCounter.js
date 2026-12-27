@@ -3,6 +3,7 @@ import {load} from '../shared/catalog.js'
 import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
 import {huntOffers} from '../shared/hunting.js'
+import {fishOffers} from '../shared/fish.js'
 import {hunterRemark} from '../shared/hunterRemarks.js'
 import {atHunter} from '../shared/montero.js'
 
@@ -130,8 +131,8 @@ export class StoreCounter{
    }
    if(desk.owner!==p)return reject('El mostrador se ha cerrado.')
    desk.until=this.match.now+90000
-   const game=huntOffers(p,shop)
-   reply({...result,shop,bag:{...p.bag},weight:load(p),...(game.length&&{game})})
+   const game=huntOffers(p,shop),fish=fishOffers(p)
+   reply({...result,shop,bag:{...p.bag},weight:load(p),...(game.length&&{game}),...(fish.length&&{fish})})
   })
  }
 }

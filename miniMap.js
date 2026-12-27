@@ -1,6 +1,8 @@
 import {street,roads} from './world.js'
 import {inVega} from './shared/vega.js'
 import {localMap} from './vegaMap.js'
+import {inLake,onBeach,beach} from './shared/arquillo.js'
+import {lakeMap,fishingPoint} from './arquilloMap.js'
 import {approachN322} from './shared/bonanza.js'
 import {drawCorderoRoute} from './corderoRoutes.js'
 import {drawHarinaRoute} from './harinaRoute.js'
@@ -101,14 +103,18 @@ function vehicleIcon(g,x,y,r){
 }
 
 function missionIcon(g,x,y,kind,r){
- const color=['dump','load','return','roof'].includes(kind)?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
+ const color=['dump','load','return','roof','lake'].includes(kind)?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
  g.save()
  g.translate(x,y)
  g.shadowBlur=10;g.shadowColor='#17232e'
  dot(g,0,0,r,'#15222d',color,3)
  g.shadowBlur=0
  g.textAlign='center';g.fillStyle=color;g.font='bold '+r*1.52+'px Cond'
- g.fillText(kind==='dump'||kind==='return'?'↓':kind==='load'||kind==='roof'?'↑':kind==='grass'?'!':'M',0,r*.5)
+ if(kind==='lake'){
+  path(g,[[-.67*r,-.08*r],[.67*r,-.08*r],[.41*r,.28*r],[-.41*r,.28*r]],color)
+  path(g,[[-.45*r,-.22*r],[.06*r,-.68*r],[.06*r,-.22*r]],color)
+  path(g,[[-.55*r,.46*r],[.55*r,.46*r]],null,color,2,false)
+ }else g.fillText(kind==='dump'||kind==='return'?'↓':kind==='load'||kind==='roof'?'↑':kind==='grass'?'!':'M',0,r*.5)
  g.restore()
 }
 
@@ -122,6 +128,10 @@ export function missionPinLayout(marker,point){
  })
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
  const housing=point.mission==='housing'
+ if(point.mission==='fishing'){
+  if(point.kind==='lake')return {u,v,x:u+44,y:v,left:1006,top:v-23,width:169}
+  return {u,v,x:u-103,y:v-24,left:10,top:v+5,width:197}
+ }
  if(point.mission==='hunt'){
   const x=u+32,y=v+51
   return {u,v,x,y,width:192,left:x-60,top:y+28}
@@ -168,7 +178,7 @@ export function missionPin(g,marker,point){
  const title=point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='hunt'||point.mission==='housing'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
+ const house=point.mission==='fishing'||point.mission==='hunt'||point.mission==='housing'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)
@@ -208,7 +218,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
  // Overlays need the camera of the last painted frame, even when the
  // underlying map is throttled and the player is still turning.
  const view={centre,scale}
- let previousFlour,previousHunt
+ let previousFlour,previousHunt,previousFishing
  let last=-Infinity,tunnel,previousDrops,previousFree,previousMission,previousForage,previousHousing,previousFiesta,previousCordero,previousWine,previousOther
  return (time,force,drops)=>{
   if(!force&&time-last<=interval)return view
@@ -218,6 +228,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   // Only free, driveable cars get a marker.
   const free=cars.reduce((mask,c,i)=>c.driver||c.destroyed?mask:mask|(1<<i),0)
   const job=p.missionMarker
+  const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
@@ -225,13 +236,14 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    p.corderoMarker?.z===previousCordero?.z&&p.corderoMarker?.route===previousCordero?.route&&
    p.harinaMarker?.x===previousFlour?.x&&p.harinaMarker?.z===previousFlour?.z&&p.harinaMarker?.kind===previousFlour?.kind&&
    p.huntMarker?.x===previousHunt?.x&&p.huntMarker?.z===previousHunt?.z&&p.huntMarker?.kind===previousHunt?.kind&&
-   p.wineMarker===previousWine&&p.wineOther===previousOther&&
+   p.wineMarker===previousWine&&p.wineOther===previousOther&&previousFishing===fishing&&
    p.fiestaMarker?.kind===previousFiesta?.kind&&p.fiestaMarker?.x===previousFiesta?.x&&p.fiestaMarker?.z===previousFiesta?.z)return view
   previousMission=job
   previousFiesta=p.fiestaMarker
   previousCordero=p.corderoMarker
   previousFlour=p.harinaMarker
   previousHunt=p.huntMarker
+  previousFishing=fishing
   view.harinaRoute=p.harinaRoute
   previousWine=p.wineMarker
   previousOther=p.wineOther
@@ -242,7 +254,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   tunnel=p.tunnel;previousDrops=drops
   g.save();g.translate(n,n);g.rotate(yaw);g.scale(scale,scale);g.translate(-x,-z)
   const vega=perimeter&&perimeter!==DUEL_BOUNDS&&inVega(x,z)
-  if(vega)localMap(g,p)
+  if(lake)lakeMap(g)
+  else if(vega)localMap(g,p)
   else draw(g,p)
   drawCorderoRoute(g,p.corderoMarker?.route,2.45)
   drawHarinaRoute(g,p.harinaMarker,2.45)
@@ -271,9 +284,12 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  for(const point of vega?[p.huntMission&&p.huntMarker]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker]){
+  const points=lake?[]:vega?[p.huntMission&&p.huntMarker]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing]
+  if(lake&&p.lakeTrip)points.push({...beach,kind:'lake'})
+  for(const point of points){
    if(!point)continue
    const u=point.x-x,v=point.z-z,ds=Math.hypot(u,v)
+   if(point.kind==='lake'&&(ds>280||ds<6))continue
    // Al bajar a la N-322 el objetivo queda casi al norte de la mini.
    const r=Math.min(v<0&&Math.abs(u)<ds*.27?126:179,Math.max(46,ds*scale)),angle=Math.atan2(v,u)+yaw
    if(ds>2)missionIcon(g,n+Math.cos(angle)*r,n+Math.sin(angle)*r,point.kind,22)
@@ -281,7 +297,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    else if(point.kind==='roof')missionIcon(g,n,n-60,point.kind,22)
   }
   if(moved||force){
-   const label=tunnel?'Calle Mayor':street(x,z),height=Math.round(1000+underfoot(p,x,z))+' m'
+   const label=lake?'Laguna del Arquillo':tunnel?'Calle Mayor':street(x,z)
+   const height=lake?(onBeach(x,z)?'Playeta':'Hidropedal'):Math.round(1000+underfoot(p,x,z))+' m'
    if(name.textContent!==label)name.textContent=label
    if(alt.textContent!==height)alt.textContent=height
   }

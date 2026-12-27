@@ -49,6 +49,10 @@ export class PublicCoins{
     this.match.rosterVersion++
    }
    if(current&&kind==='fiesta'&&current.wineDone&&reward&&!reward.error)current.corderoEligible=true
+   if(current&&kind==='fishing'){
+    delete current.savingFish
+    if(reward&&(!reward.error||reward.error==='completed'))current.fishingDone=true
+   }
    if(current&&kind==='hunt'&&reward&&!reward.error)current.huntUnlocked=true
    const result=reward??{error:true,coins:0,xp:0,elapsed}
    this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})

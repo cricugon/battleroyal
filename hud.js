@@ -3,6 +3,8 @@ import {bonanzaPlaces} from './shared/bonanza.js'
 import {mapViewport} from './mapViewport.js'
 import {drawPlan} from './routeMap.js'
 import {markVega} from './vegaMap.js'
+import {inLake} from './shared/arquillo.js'
+import {drawLakePlan,fishingPoint,lakePanel} from './arquilloMap.js'
 import {ITEMS} from './shared/catalog.js'
 import {places,dist} from './world.js'
 import {path,dot,pins} from './streetMap.js'
@@ -32,14 +34,19 @@ export function attachHUD(player,cars=[],duel=false){
  const destinations=duel?pins.slice(0,-bonanzaPlaces.length):pins
  const radar=createRadar()
  const miniSignals=createSignals(by('miniSignals'),radar)
- const mapSignals=createSignals(by('mapSignals'),radar,marker,mapScale)
+ const drawSignals=createSignals(by('mapSignals'),radar,marker,mapScale)
+ function mapSignals(time,view,force){
+  if(!inLake(player.x,player.z))drawSignals(time,view,force)
+ }
  let active=-1,drops=[],pick=null
  function highlight(i){active=i;showMap()}
  let d=by('destinations')
+ const showLake=!duel&&lakePanel(d)
  for(let i=0;i<destinations.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>highlight(i);d.append(btn)
  }
  large.addEventListener('click',e=>{
+ if(inLake(player.x,player.z))return
  const [x,z]=click(e)
  if(pick){
   const [u,v]=layout().worldPoint(x,z)
@@ -50,6 +57,10 @@ export function attachHUD(player,cars=[],duel=false){
  })
  function showMap(){
  const g=mctx
+ if(showLake&&showLake(player)){
+  by('mapSignals').getContext('2d').clearRect(0,0,large.width,large.height)
+  return drawLakePlan(g,player,arrow)
+ }
  drawPlan(g,layout(),player,boundsFor(duel,player.harinaRoute),drops)
  for(let [i,p] of destinations.entries()){
  let [x,z]=marker(p)
@@ -74,6 +85,7 @@ export function attachHUD(player,cars=[],duel=false){
  missionPin(g,marker,player.huntMarker)
  missionPin(g,marker,player.wineMarker)
  missionPin(g,marker,player.wineOther)
+ if(!duel)missionPin(g,marker,fishingPoint(player))
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }

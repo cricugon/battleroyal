@@ -1,0 +1,186 @@
+import {point,pond} from './charca.js'
+import {START as HOME} from './housing.js'
+import {BONANZA_Y,roadX} from './bonanza.js'
+import {docks,deep,inWater,parking,beach} from './arquillo.js'
+import {fishWeight,rollFish} from './fish.js'
+import {CAPACITY,load} from './catalog.js'
+
+const [x,z]=point(0,6.65)
+export const START={x,y:pond.y,z,yaw:Math.atan2(x-pond.x,z-pond.z)}
+export const TITLE='El negocio del sedal'
+export const GATE={x:roadX(-2479),z:-2479,y:BONANZA_Y,yaw:Math.PI}
+export const isFishing=m=>m?.kind==='fishing'||m?.kind==='angling'
+const investor='Inversor Misterioso'
+function scene(...lines){
+ let end=0
+ return lines.map(line=>{
+  const [actor,text]=Array.isArray(line)?line:[investor,line]
+  const start=end
+  end+=Math.ceil(text.length/10)+2.4
+  return [start,end,actor,text]
+ })
+}
+const intro=scene(
+ 'Anda, ven. Aquí es donde se me ocurren los negocios. Me siento a pescar y se me olvida el teléfono.',
+ ['Tú','¿Y no le da miedo que se le escape alguna oportunidad?'],
+ 'Lo que me da miedo es que me espantes las carpas. Toma mi caña. Tapa el anzuelo con miga de pan.',
+ 'Lanza al centro. Cuando se hunda el corcho, da un tirón corto y recoge a vueltas. Sin dejar flojo el sedal.'
+)
+const invite=scene(
+ '¡Mira qué carpa! En esta charca las conocemos a todas. Devuélvela, que esta mañana ya la he pescado yo.',
+ ['Tú','¿Y dónde se saca uno de los grandes?'],
+ 'En el Arquillo. Allí tengo un barco. Tú, la caña. Del motor me encargo yo.'
+)
+const ride=scene(
+ ['Tú','¿No decía que esto tenía motor?'],
+ 'Dos cilindros. Uno en cada pernera. Con estos gemelos recorrí yo el Nilo buscando terrenos.',
+ 'En El Cairo compré un solar con vistas a las pirámides. Iba a hacer tres áticos y una piscina en la azotea.',
+ ['Tú','¿Y llegó a hacer la piscina?'],
+ 'Hombre, hice el agujero. Salió una vasija y me llenaron aquello de arqueólogos.',
+ 'Ahora les alquilo las sombrillas. Hay que saber diversificar. Anda, prueba ahí, junto al cambio de color.'
+)
+const dry=[
+ scene('Ni tocarlo. Cambia la miga y vuelve a lanzar, que ahí abajo hay una perca como mi maletín.'),
+ scene(['Tú','Llevamos dos y el corcho no se ha movido.'], 'La tercera es la buena. Eso me dijo a mí el del segundo solar.'),
+ scene('Nada. Hoy no firman ni los peces. Recoge, que te llevo a Robledo.')
+]
+const back=scene(['Tú','¿Y si vuelvo otro día?'],
+ 'Pasa el Bonanza por la nacional. En la playeta coges un hidropedal y lo devuelves donde lo encontraste.')
+const goodbye=reserved=>scene(
+ 'Quédate la caña. En Todos contra todos, vende los peces enteros en Súper M o en el estanco. Pagan por especie y peso.',
+ reserved?'Por cierto, lo de tu piso sigue según lo previsto. Pronto avanzarán las obras. Esta vez no hay vasijas.':
+ 'Y piénsatelo, que las viviendas se acaban. A este paso, en cuanto vuelvas de pescar no me queda ni una.',
+ ['Tú',reserved?'Guárdeme una sombrilla por si acaso.':'A ver si voy a ser yo el que pique.']
+)
+const films={intro,invite,ride,return:back,outro:goodbye(false),paid:goodbye(true)}
+export function dialogue(m){
+ return m.phase==='dry'?dry[m.tries-1]:films[m.phase==='outro'&&m.reserved?'paid':m.phase]
+}
+export const fishingFilm=m=>isFishing(m)&&!!dialogue(m)
+const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+export const canLearn=p=>!p.fishingDone&&!p.vehicle&&!p.jump&&!p.vault&&!p.team&&!p.hunt&&gap(p,START)<2.4&&Math.abs(p.y-START.y)<1.9
+export const atGate=p=>gap(p,GATE)<12&&!p.team&&!p.copilot
+export const canLeave=p=>Math.abs(p.x-parking.x)<=15&&Math.abs(p.z-parking.z)<5.5
+export const dockAt=p=>nearestDock(p,4.8)
+export function nearestDock(p,radius=7.5){
+ const i=docks.reduce((best,d,i)=>gap(p,d)<gap(p,docks[best])?i:best,0)
+ return gap(p,docks[i])<=radius?i:-1
+}
+function phase(m,name,now,ms=0){
+ m.phase=name;m.since=now
+ m.duration=dialogue(m)?.at(-1)[1]*1000||ms
+}
+export function learn(now,reserved=false){
+ const m={kind:'fishing',...START,started:now,reserved,tries:0,dock:0}
+ phase(m,'intro',now)
+ return m
+}
+export function board(now,dock){
+ return {kind:'angling',started:now,phase:'boat',since:now,dock,...docks[dock],lake:true,speed:0}
+}
+export function moveBoat(m,dt,input){
+ const forward=input.forward||0,right=input.right||0
+ m.yaw-=right*dt*1.72
+ m.speed+=((forward>0?6.5:3.6)*forward-m.speed)*Math.min(1,dt*4)
+ const x=m.x-Math.sin(m.yaw)*m.speed*dt,z=m.z-Math.cos(m.yaw)*m.speed*dt
+ if(inWater(x,z,1.8)){m.x=x;m.z=z}
+ else m.speed=0
+}
+function passage(m,now){
+ const returning=m.phase==='return',a=returning?deep:docks[m.dock],b=returning?docks[m.dock]:deep
+ const u=Math.min(1,(now-m.since)/m.duration)
+ const dx=b.x-a.x,dz=b.z-a.z
+ Object.assign(m,{x:a.x+dx*u,z:a.z+dz*u,y:0,yaw:Math.atan2(-dx,-dz),speed:Math.hypot(dx,dz)*1000/m.duration})
+}
+function missed(m,now){
+ m.missed=true
+ phase(m,m.kind==='angling'?'boat':'bait',now)
+}
+// Tanto la picada como la captura se resuelven aquí, nunca con datos del cliente.
+export function stepFishing(m,now,p,dt=0,input={},skip=false,rng=Math.random){
+ if(m.phase==='boat'){moveBoat(m,dt,input);return}
+ if(m.phase==='ride'||m.phase==='return')passage(m,now)
+ if(m.phase==='reel'&&now-m.lastPull>3200)return missed(m,now)
+ if(!m.duration||now-m.since<m.duration&&!(skip&&fishingFilm(m)))return
+ switch(m.phase){
+  case 'intro':return phase(m,'bait',now)
+  case 'wait':
+   if(m.lake&&m.kind==='fishing'){m.tries++;return phase(m,'dry',now)}
+   if(m.lake&&rng()<.23)return missed(m,now)
+   return phase(m,'bite',now,m.lake?2700:4900)
+  case 'bite':return missed(m,now)
+  case 'catch':
+   delete m.fish;delete m.released
+   return phase(m,m.lake?'boat':'invite',now)
+  case 'invite':
+   m.lake=true
+   phase(m,'ride',now)
+   return passage(m,now)
+  case 'ride':
+   Object.assign(m,deep,{speed:0})
+   return phase(m,'bait',now)
+  case 'dry':
+   if(m.tries<3)return phase(m,'bait',now)
+   phase(m,'return',now)
+   return passage(m,now)
+  case 'return':
+   Object.assign(m,HOME,{lake:false,speed:0})
+   return phase(m,'outro',now)
+  case 'outro':return 'done'
+ }
+}
+export function fishAction(m,now,p,expected,rng=Math.random){
+ if(m.phase!==expected||m.duration&&now-m.since>=m.duration)return
+ const free=m.kind==='angling'
+ switch(m.phase){
+  case 'boat':
+   if(dockAt(m)>=0)return 'dock'
+   m.missed=false;m.speed=0
+   return phase(m,'bait',now)
+  case 'bait':
+   m.missed=false
+   return phase(m,'cast',now)
+  case 'cast':
+   if(now-m.since<800)return
+   return phase(m,'wait',now,free?4000+Math.floor(rng()*8500):m.lake?5400:3600)
+  case 'bite':
+   m.progress=0;m.lastPull=now
+   return phase(m,'reel',now)
+  case 'reel':{
+   if(now-m.lastPull<260||now-m.lastPull>3200)return
+   m.lastPull=now
+   m.progress=Math.min(1,m.progress+.2)
+   if(m.progress<1)return
+   const fish=rollFish(now+'-'+(p.id??'solo'),rng,!free)
+   m.released=!free||(p.weapons&&p.bag?load(p):fishWeight(p))+fish.weight>CAPACITY+.0001
+   if(!m.released)(p.fishBag??=[]).push(fish)
+   m.fish=fish
+   return phase(m,'catch',now,4300)
+  }
+ }
+}
+export function place(p,at){
+ Object.assign(p,{x:at.x,y:at.y,z:at.z,yaw:at.yaw,pitch:0,jump:0,vx:0,vz:0,vy:0,deck:null,vault:null})
+}
+export function arrive(p,car,slot=0){
+ const point=car||p
+ const saved={x:point.x,y:point.y,z:point.z,yaw:point.yaw,car,slot}
+ if(car){
+  // Dos hileras en los laterales y un paso despejado en el centro.
+  const side=slot%2?1:-1
+  Object.assign(car,{x:parking.x+side*(4+Math.floor(slot/2)%4*3),y:0,z:-4110+Math.floor(slot/8)*4.6,
+   yaw:Math.PI,driver:null,speed:0,steer:0,lakeOwner:p.id??'solo'})
+  delete car.returnAt
+  p.vehicle=null
+ }
+ place(p,beach)
+ return saved
+}
+export function depart(p,saved){
+ const {x,y,z,car}=saved,yaw=saved.yaw+Math.PI
+ if(car){
+  delete car.lakeOwner
+  Object.assign(car,{x,y,z,yaw,speed:0,steer:0})
+ }
+ place(p,{x,y,z,yaw})
+}

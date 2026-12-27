@@ -3,6 +3,7 @@ import {armIK} from './avatarArms.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {createVegaTool} from '../vegaHands.js'
 import {poseHuntAvatar} from '../vegaWildlife.js'
+import {makePedalo,seatPedaller,remoteRod,removePedalo} from '../fishingModels.js'
 import {huntProgress} from '../shared/hunting.js'
 import {equipmentVest} from './gear.js'
 import {makeAvatar,makeEchato} from './avatarModel.js'
@@ -61,6 +62,19 @@ function kit(draw){
 }
 
 function pickup(item){
+ if(item==='fish')return kit(b=>{
+  // Nevera de pesca con tapa, asa y un pez en cada costado.
+  b(0,0,0,.4,.226,.255,0x157c99)
+  b(0,.122,0,.416,.053,.27,0xd4e8e8)
+  b(0,.182,0,.423,.026,.034,0x285374)
+  for(const s of [-1,1]){
+   b(.207*s,.096,0,.022,.184,.034,0x285374)
+   b(.024,0,.13*s,.163,.067,.012,0xf5ebc7)
+   b(-.078,0,.13*s,.05,.034,.012,0xf5ebc7)
+   b(-.12,0,.13*s,.044,.085,.012,0xf5ebc7)
+   b(.074,.006,.138*s,.016,.016,.01,0x163f54)
+  }
+ })
  if(item==='game')return kit(b=>{
   b(0,0,0,.395,.246,.253,0x96663f)
   b(0,.098,0,.41,.075,.26,0xbd8b52)
@@ -542,7 +556,12 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  const distance=hypot(x-p.x,z-p.z)
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
- const seated=t.barSeat!=null||t.boardSeat!=null
+ const sailing=t.pedal&&!t.dead
+ const seated=sailing||t.barSeat!=null||t.boardSeat!=null
+ if(a.pedalo&&(!sailing||a.pedalo.userData.dock!==t.pedal.dock)){
+  removePedalo(a.pedalo)
+  a.pedalo=null
+ }
  if(a.gardenTool)a.gardenTool.visible=false
  const melee=!seated&&!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
@@ -563,7 +582,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.speed=blend(a.speed,min(7,travel/max(.001,dt)),k*.58)
  a.kick=max(0,a.kick-6.1*dt)
  const level=a.posture
- const low=min(1,level),crawl=max(0,level-1),height=seated?1.41:bodyHeight(a)
+ const low=min(1,level),crawl=max(0,level-1),height=sailing?1.64:seated?1.41:bodyHeight(a)
  // Al arrastrarse por una cuesta, inclinar el cuerpo alrededor de los
  // ojos y compensar el arma para conservar la dirección de disparo.
  a.slope=crawl?blend(a.slope??0,t.backSlope||0,k):0
@@ -572,14 +591,25 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.body.position.set(offset*sin(a.yaw),eyeHeight(a)*(1-cos(incline)),offset*cos(a.yaw))
  const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
- a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
+ if(sailing){
+  // El servidor comparte el centro del hidropedal. Interpolar una sola vez
+  // para que el piloto no se deslice al virar o al cambiar de velocidad.
+  if(!a.pedalo){
+   a.pedalo=makePedalo(t.pedal.dock)
+   a.group.add(a.pedalo)
+  }
+  a.pedalo.rotation.y=a.yaw+PI
+  a.pedalo.userData.pedal(time,t.pedal.moving)
+  seatPedaller(a.pedalo,a.body,time,t.pedal.moving)
+  remoteRod(a.pedalo,a.body,time,t.pedal.casting&&distance<38)
+ }else a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
  const smoking=!seated&&t.smoke&&poseSmokingAvatar(a,serverTime,distance)
  const h=!t.dead&&!t.vehicle&&t.hunt
  const hunting=poseHuntAvatar(a,time,h?.animal,h?.mode,h?huntProgress(h,serverTime):0)
  const farming=!hunting&&!seated&&!smoking&&a.vault==null&&t.farmGesture&&tendField(a,t.farmGesture,serverTime)
- if(seated)seatedCustomer(a,time,p,dt,punch)
- else if(!smoking&&!farming&&!hunting)aimWeapon(a,t,level,crawl,incline,melee)
+ if(seated&&!sailing)seatedCustomer(a,time,p,dt,punch)
+ else if(!sailing&&!smoking&&!farming&&!hunting)aimWeapon(a,t,level,crawl,incline,melee)
  a.carry.visible=!seated&&!t.smoke&&!farming&&!hunting&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
@@ -618,7 +648,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
   a.tag.material.map=speaking?(data.speaking??=plateTexture(t.name,t.team,true)):data.normal
   const size=(guest ? min(.64,.035+distance*.064) : focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
   a.tag.scale.set(size*a.tag.material.map.image.width/64,size,1)
-  a.tag.position.y=height+.07+size*.58
+  a.tag.position.set(sailing?a.body.position.x:0,height+.07+size*.58,sailing?a.body.position.z:0)
   if(guest)a.tag.position.y=min(a.tag.position.y,barFloor+barCeiling(t)-a.y-size*.5-.02)
   a.tag.material.opacity=focus?1:min(1,(38-distance)*.125)
  }
@@ -720,6 +750,7 @@ export function createEntities(scene,soft=false,duel=false){
 
  function leave(id,a){
   stage.remove(a.group)
+  removePedalo(a.pedalo)
   ghost(a,false)
   // The mesh shares its geometry and atlas with other residents.
   a.body.userData.dispose()
@@ -752,7 +783,7 @@ export function createEntities(scene,soft=false,duel=false){
      stage.add(a.group)
     }
     // Never blend the long displacement of a respawn through buildings.
-    if(snap||a.target.vehicle!==t.vehicle||a.target.barSeat!==t.barSeat||a.target.boardSeat!==t.boardSeat||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
+    if(snap||a.target.vehicle!==t.vehicle||a.target.pedal?.dock!==t.pedal?.dock||a.target.barSeat!==t.barSeat||a.target.boardSeat!==t.boardSeat||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
       impact:null,rest:null,fall:t.dead?1:0,speed:0,side:0,kick:0,strike:null,lastCheck:-1,occluded:false,posture:posture(t)})
     }

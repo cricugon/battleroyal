@@ -6,6 +6,9 @@ import {nearestLane} from '../shared/cementerio.js'
 import {inSoloBounds} from '../shared/perimeter.js'
 import {dot,pins} from '../streetMap.js'
 import {drawPlan} from '../routeMap.js'
+import {inLake} from '../shared/arquillo.js'
+import {START as ANGLING,TITLE as FISHING_TITLE} from '../shared/fishing.js'
+import {drawLakePlan,fishingPoint,lakePanel} from '../arquilloMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../miniMap.js'
 import {START} from '../shared/mowing.js'
 import {START as CORDERO,TITLE as CORDERO_TITLE} from '../shared/cordero.js'
@@ -35,23 +38,26 @@ export function attachHUD(player,jump,cars,guns,select){
  let d=by('destinations'),large=by('large'),mctx=large.getContext('2d')
  const standard=mapViewport(large),extension=mapViewport(large,false,true)
  const layout=()=>player.harinaRoute?extension:standard
+ const showLake=lakePanel(d)
  for(let i=0;i<places.length;i++){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>jump(i);d.append(btn)
  }
  const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],
   ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO],['corderoMarker',CORDERO_TITLE,CORDERO],
-  ['harinaMarker',FLOUR_TITLE,ALTAR]].map(([key,title,point])=>{
+  ['harinaMarker',FLOUR_TITLE,ALTAR],['fishingMarker',FISHING_TITLE,ANGLING]].map(([key,title,point])=>{
   const btn=document.createElement('button')
   btn.innerHTML='<i>M</i>'+title+'<span></span>'
   btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)
   d.append(btn)
-  return {key,btn,point}
+  const pin=()=>key==='fishingMarker'?fishingPoint(player):player[key]
+  return {pin,btn,point}
  })
  large.addEventListener('click',e=>{
+ if(inLake(player.x,player.z))return
  const view=layout(),{marker,worldPoint,click}=view
  const [x,z]=click(e)
- for(const {key,btn} of jobs)if(player[key]?.kind==='start'){
-  const {x:a,y:b,left,top,width}=missionPinLayout(marker,player[key])
+ for(const {pin,btn} of jobs)if(pin()?.kind==='start'){
+  const {x:a,y:b,left,top,width}=missionPinLayout(marker,pin())
   if(dist(x,z,a,b)<22||x>=left&&x<=left+width&&z>=top&&z<=top+46)return btn.click()
  }
  let n=-1,near=31;pins.forEach((q,i)=>{let r=dist(x,z,...marker(q));if(r<near){n=i;near=r}})
@@ -78,6 +84,7 @@ export function attachHUD(player,jump,cars,guns,select){
  function showMap(){
  const view=layout(),{marker}=view
  const g=mctx
+ if(showLake(player))return drawLakePlan(g,player,arrow)
  drawPlan(g,view,player)
  for(let [i,p] of pins.entries()){
  let [x,z]=marker(p)
@@ -86,10 +93,10 @@ export function attachHUD(player,jump,cars,guns,select){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  parkingIcons(g,cars,marker)
- for(const {key,btn,point} of jobs){
-  btn.hidden=player[key]?.kind!=='start'
+ for(const {pin,btn,point} of jobs){
+  btn.hidden=pin()?.kind!=='start'
   btn.lastChild.textContent=Math.round(dist(point.x,point.z,player.x,player.z))+' m'
-  missionPin(g,marker,player[key])
+  missionPin(g,marker,pin())
  }
  missionPin(g,marker,player.wineOther)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)

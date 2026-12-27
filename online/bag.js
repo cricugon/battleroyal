@@ -3,8 +3,10 @@ import {skinIcon} from './skinIcon.js'
 import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {huntOffers} from '../shared/hunting.js'
+import {fishOffers} from '../shared/fish.js'
 
 const icons={
+ fish:'<path d="M7 12Q14 2 22 12Q14 22 7 12L2 16V8Z M16 8Q13 12 16 16M11 8l2-3 3 2"/><circle fill="currentColor" stroke="none" cx="18" cy="11.5" r="1"/>',
  fists:'<path fill="currentColor" stroke="none" d="M3 9V5a1.8 1.8 0 0 1 3.6 0v3.5H7.7V3a1.8 1.8 0 0 1 3.6 0v5.5h1.1V3.8a1.8 1.8 0 0 1 3.6 0V10h1V6a1.8 1.8 0 0 1 3.6 0v6.8L17 18v4H6v-4l-3.8-5.8a1.8 1.8 0 0 1 1.6-2.7h7.6c.2 2-1.6 3.1-3.8 3.1H6.1l1 1.2h1.8c1.6 0 3 1 3.4 2.8h1.3c-.2-1.6-1-2.8-2.3-3.6 1.2-.8 1.6-1.8 1.6-3H16v1.4H3Z"/>',
  knife:'<path fill="currentColor" stroke="none" d="m1 20 7-7-1.7-1.7 1.5-1.6 1.7 1.6L22.8 1c-.6 5-3 9-6.2 11.6l-3.5 2.8 1.5 1.6-1.6 1.5-2.7-2.7-7 7Z"/>',
  pack:'<path d="M9 5V3h6v2M5 10c0-7 14-7 14 0v11H5zM8 21v-7h8v7M8 10h8M3 13v6m18-6v6"/>',
@@ -31,6 +33,7 @@ const icons={
 export {icon as itemIcon}
 
 export const cotoNote=lot=>lot.fee?'Coto '+lot.coto.plot+' · 30 % descontado (−'+lot.fee+')':''
+export const pickupRequirement=item=>item==='fish'?'Completa «El negocio del sedal»':'Completa «Doce puntas»'
 function icon(id,skin){
  if(skin)return skinIcon(id,skin)
  const gun=Object.hasOwn(silhouettes,id)&&silhouettes[id]
@@ -101,7 +104,7 @@ function unavailable(id,me){
 function footer(near){
  if(!near)return '<span class="bg-icon">'+icon('ground')+'</span><div class="bg-description"><h4>Nada al alcance</h4><small>Acércate a un objeto para recogerlo.</small></div>'
  const def=ITEMS[near.item],name=near.lot?.name??def.name
- return '<span class="bg-icon bg-'+def.type+'">'+icon(near.lot?'knife':near.item)+'</span><div class="bg-description"><h4>'+name+'<span class="bg-count"></span></h4><small></small></div>'+button('pickup','Recoger','Recoger '+name,true)
+ return '<span class="bg-icon bg-'+def.type+'">'+icon(near.item==='game'?'knife':near.item)+'</span><div class="bg-description"><h4>'+name+'<span class="bg-count"></span></h4><small></small></div>'+button('pickup','Recoger','Recoger '+name,true)
 }
 
 // Build the panel once and retain each control while its action is valid.
@@ -152,7 +155,7 @@ export function createBag(root,dispatch,close){
   stock.appendChild(row)
   rows.set(id,row)
  }
- let pickup=null,nearKey,huntKey=''
+ let pickup=null,nearKey,lotsKey=''
  const lots=[]
  root.onclick=e=>{
   const btn=e.target.closest('button[data-action]')
@@ -226,15 +229,16 @@ export function createBag(root,dispatch,close){
     if(ITEMS[id].protectionMs)set(row.querySelector('small'),reason||ITEMS[id].info)
    }
   }
-  const gameKey=[!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',...(me.gameBag??[]).map(t=>t.id)].join(',')
-  if(huntKey!==gameKey){
-   huntKey=gameKey
+  const nextKey=[!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+   ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,...(me.fishBag??[]).map(t=>t.id)].join(',')
+  if(lotsKey!==nextKey){
+   lotsKey=nextKey
    for(const node of lots)node.remove()
    lots.length=0
-   for(const lot of huntOffers(me)){
+   for(const lot of [...fishOffers(me),...huntOffers(me)]){
     const node=document.createElement('div')
     node.className='bg-row'
-    node.innerHTML='<span class="bg-icon">'+icon('knife')+'</span><div class="bg-description"><h4></h4><small></small></div>'
+    node.innerHTML='<span class="bg-icon">'+icon(lot.fish?'fish':'knife')+'</span><div class="bg-description"><h4></h4><small></small></div>'
     node.querySelector('h4').textContent=lot.name+' · '+lot.sellPrice+(lot.sellPrice===1?' moneda':' monedas')
     const buyer=lot.part==='whole'?'Venta al Cazador frente al cuartel':'Venta en Súper M y estanco'
     node.querySelector('small').textContent=[lot.info,cotoNote(lot),buyer].filter(Boolean).join(' · ')
@@ -268,7 +272,7 @@ export function createBag(root,dispatch,close){
    set(pick,old?'Cambiar':partial?'Recoger '+amount:'Recoger')
    set(foot.querySelector('.bg-count'),count>1?'×'+count:'')
    const info=old?'Dejas «'+old+'»':'En el suelo'
-   set(foot.querySelector('small'),locked?'Completa «Doce puntas»':owned?'Ya llevas un cuchillo':amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
+   set(foot.querySelector('small'),locked?pickupRequirement(pickup.item):owned?'Ya llevas un cuchillo':amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
   }
  }
  return {paint}

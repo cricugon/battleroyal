@@ -1,3 +1,5 @@
+import {fishWeight} from './fish.js'
+
 export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
 export const RECONNECT_MS=25000
 export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
@@ -28,6 +30,7 @@ export const ITEMS={
  bandage:{name:'Vendaje',type:'heal',weight:.24,value:30,info:'Recupera 30 de salud'},
  medkit:{name:'Botiquín',type:'heal',weight:1.1,value:100,info:'Restaura toda la salud'},
  game:{name:'Lote de caza',type:'game',info:'Despiece de la Vega'},
+ fish:{name:'Pez',type:'fish',info:'Pez entero'},
  recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},
  immunity:{name:'Inmunidad',type:'special',weight:.3,info:'Evita todo el daño durante 5 segundos'},
  cigarette:{name:'Cigarrillo',type:'special',weight:.01,healthCost:10,protectionMs:5000,info:'−10 de vida · 5 s de inmunidad al terminar de fumar'},
@@ -38,7 +41,7 @@ export function load(p){
  const goods=Object.entries(p.bag).reduce((sum,[item,n])=>sum+ITEMS[item].weight*n,0)
  const protection=p.armor?ITEMS[reinforced(p)?'plate':'vest'].weight:0
  const game=p.gameBag?.reduce((sum,lot)=>sum+lot.weight,0)??0
- return Math.round((weapons+goods+protection+game)*1000)/1000
+ return Math.round((weapons+goods+protection+game+fishWeight(p))*1000)/1000
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
 export const KNIFE_SLOT=2
@@ -48,8 +51,8 @@ export function bestArmor(bag){
 // El HUD y el servidor calculan el peso tras liberar la ranura seleccionada.
 export function pickupPlan(p,loot,weight=load(p)){
  const item=ITEMS[loot.item]
- if(loot.item==='game'){
-  const locked=!p.huntUnlocked||p.huntPermit
+ if(loot.item==='game'||loot.item==='fish'){
+  const locked=loot.item==='fish'?!p.fishingDone||!!p.team:!p.huntUnlocked||p.huntPermit
   return {locked,amount:!locked&&weight+loot.lot?.weight<=CAPACITY+.0001?1:0}
  }
  if(loot.item==='knife'){

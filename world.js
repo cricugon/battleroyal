@@ -34,6 +34,7 @@ import {buildings as southBuildings,countryside} from './shared/povedillaScenery
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
 import {lane,laneTrees,nearestLane,roadFurniture,shedFootprints,stationTurn} from './shared/cementerio.js'
+import {inLake} from './shared/arquillo.js'
 import {inVega,vegaHeight,roadEdge} from './shared/vega.js'
 import * as T from 'three';
 import data from './data.json';
@@ -75,6 +76,7 @@ function heightmap({x0,z0,n,step,h}){
 }
 const near=heightmap(data.near),far=heightmap(data.far);
 export function terrainY(x,z){
+ if(inLake(x,z))return 0
  if(inVega(x,z))return vegaHeight(x,z)
  if(Math.abs(x+124.885)<29&&Math.abs(z+1031.29)<29){
   const a=x+124.885,b=z+1031.29,edge=Math.max(Math.abs(.847*a+.531*b)-17,Math.abs(.847*b-.531*a)-11)
@@ -239,6 +241,7 @@ export const places=[
  llegadaCuadras,storeDestination,estancoDestination,...bonanzaPlaces
 ];
 export function street(x,z){
+ if(inLake(x,z))return 'Laguna del Arquillo'
  if(inVega(x,z))return x>roadEdge(z)?'La Vega · Monte de carrascas':'La Vega · Río El Cubillo'
  if(alongPovedilla(x,z)){
   if(z>1965&&x< -500)return x< -1540?'Povedilla · Iglesia':'Carretera de Povedilla'

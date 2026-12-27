@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
 import {huntOffers} from '../shared/hunting.js'
+import {fishOffers} from '../shared/fish.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
 import {barMenu} from '../shared/barMenu.js'
@@ -27,7 +28,7 @@ function snapshot(account){
 // mejoras comprobamos también el precio que vio el jugador al confirmar.
 function valid(order,offer){
  if(!offer||typeof order.sell!=='boolean')return false
- if(offer.hunt&&!order.sell)return false
+ if((offer.hunt||offer.fish)&&!order.sell)return false
  if(offer.farm&&(offer.sell!==order.sell||!farmSizes.includes(order.count)||
   offer.group==='tools'&&order.count!==1))return false
  const fields=offer.farm||offer.upgrade&&Object.hasOwn(order,'quote')?4:3
@@ -66,14 +67,15 @@ export function setupStore(db,onCredit,clock=Date.now){
   const reject=async error=>({...await read(userId),error})
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
   if(pending.has(userId))return reject('Hay una operación en curso.')
-  // El lote reservado ya no aparece en huntOffers durante un reintento.
+  // El lote reservado ya no está en la mochila durante un reintento.
   if(unconfirmed.has(p)){
    const previous=await reconcile(p)
    if(previous.token!==token)return {...previous.state,error:'Revisa el resultado del pedido anterior.'}
    if(previous.committed)return previous.state
   }
-  const offer=offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)
+  const offer=offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)??fishOffers(p).find(o=>o.id===order?.id)
   if(!valid(order,offer))return reject('Pedido no válido.')
+  const lot=offer.hunt||offer.fish
   const {id,sell,version}=order
   const hunter=shop==='hunter'&&offer.hunt&&offer.part==='whole'
   if((!hunter&&shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
@@ -83,15 +85,15 @@ export function setupStore(db,onCredit,clock=Date.now){
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
   // propiedad se comprueban al escribir, no con la copia del jugador.
-  if(!offer.farm&&!offer.hunt&&(!offer.upgrade||sell)){
+  if(!offer.farm&&!lot&&(!offer.upgrade||sell)){
    const problem=stockError({bag:p.bag,weight:load(p)},offer,sell)
    if(problem)return reject(problem)
   }
   const _id=new ObjectId(userId)
   const filter={_id,storeVersion:version||{$in:[null,0]}}
-  if(offer.hunt){
+  if(lot){
    filter['storeReceipts.token']={$ne:token}
-   filter['missions.hunt.runs']={$gt:0}
+   filter[offer.fish?'missions.fishing.runs':'missions.hunt.runs']={$gt:0}
   }
   const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
   if(!sell)filter.coins={$gte:-delta}
@@ -124,15 +126,15 @@ export function setupStore(db,onCredit,clock=Date.now){
   // Mientras MongoDB contesta, la sala mantiene inmóvil al cliente del
   // mostrador. Apartar el lote impide usarlo o soltarlo a la vez que se vende.
   pending.add(userId)
-  const bag=p?.bag
+  const bag=p?.bag,lots=offer.fish?p?.fishBag:p?.gameBag
   let reservation,lotIndex
-  if(offer.hunt){
+  if(lot){
    if(offer.part==='whole'){
     reservation=p.hunt
     delete p.hunt
    }else{
-    lotIndex=p.gameBag.findIndex(lot=>lot.id===id)
-    reservation=p.gameBag.splice(lotIndex,1)[0]
+    lotIndex=lots.findIndex(entry=>entry.id===id)
+    reservation=lots.splice(lotIndex,1)[0]
    }
   }else if(sell&&!offer.farm){
    bag[offer.item]-=offer.sellCount
@@ -141,10 +143,10 @@ export function setupStore(db,onCredit,clock=Date.now){
   function settle(committed){
    if(committed&&offer.fee)return coto.settle(userId,offer.coto.owner)
    if(!p||offer.upgrade||offer.farm||p.bag!==bag)return
-   if(offer.hunt){
+   if(lot){
     if(!committed){
      if(offer.part==='whole')p.hunt=reservation
-     else p.gameBag.splice(lotIndex,0,reservation)
+     else lots.splice(lotIndex,0,reservation)
     }
     return
    }
@@ -178,6 +180,7 @@ export function setupStore(db,onCredit,clock=Date.now){
      return {...snapshot(current),...problem}
     }
     const state=await read(userId)
+    if(offer.fish)return {...state,error:'No se pudo vender el pez. Revisa el saldo y la mochila.'}
     if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
      'El pedido ha cambiado. Revisa el saldo y el almacén.'}
     const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':

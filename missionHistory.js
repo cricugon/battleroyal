@@ -1,4 +1,5 @@
-import {readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
+import {TITLE as fishingTitle} from './shared/fishing.js'
+import {readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
@@ -204,8 +205,22 @@ const catalog=[{
  prize:'Gana 20 monedas por entrega y hasta 80 XP la primera vez.'
 },{
  id:'hunt',name:huntTitle,place:'Frente al cuartel',art:stag,
- hint:'Completa las otras siete misiones en Todos contra todos. Con el Inversor vale cualquier respuesta. Después busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca.',
+ hint:'Completa las siete misiones anteriores a la de caza en Todos contra todos. Con el Inversor vale cualquier respuesta. Después busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca.',
  prize:'Desbloquea el Montero y la recogida, el despiece y la venta de caza. Hasta 80 XP la primera vez.'
+},{
+ id:'fishing',name:fishingTitle,place:'Charca de Angelón',local:readSoloFishing,
+ art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <rect width="300" height="152" fill="#115967"/>
+ <path fill="#278c91" d="M0 25Q50 56 105 27T220 27T330 27V92H0"/>
+ <path d="M201 0v46q0 27-16 20t-3-18" fill="none" stroke="#fff9cd" stroke-width="2.6"/>
+ <path fill="#f3a342" stroke="#102e40" stroke-width="4" d="M81 91Q130 35 204 81Q168 127 85 105L49 126L54 93L48 67ZM110 65L144 40L171 65M114 112l28 22 17-21"/>
+ <path d="M169 69q-19 18-3 36M80 89l-16 5 15 5" fill="none" stroke="#98512d" stroke-width="4"/>
+ <circle cx="181" cy="82" r="6" fill="#102e40"/>
+ <g fill="none" stroke="#99dfdb" stroke-width="2"><circle cx="217" cy="73" r="5"/><circle cx="228" cy="54" r="9"/><path d="M0 138h51m130-13h94M12 42h75"/></g>
+ </svg>`,
+ hint:'El Inversor Misterioso te espera junto al agua en el parque de Angelón. No hace falta haber reservado un piso.',
+ localPrize:'Aprende a pescar y desbloquea el Arquillo en este navegador. Solo una vez.',
+ prize:'Desbloquea la laguna, los hidropedales y la venta de pescado entero. Hasta 80 XP. Solo una vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})

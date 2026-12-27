@@ -36,6 +36,12 @@ export const readSoloForage=account=>read(keyFor('forage',account))
 export const recordSoloMowing=(account,elapsed,at)=>record(keyFor('mowing',account),elapsed,at)
 export const recordSoloForage=(account,elapsed,at)=>({kind:'forage',...record(keyFor('forage',account),elapsed,at)})
 
+export const readSoloFishing=account=>read(keyFor('fishing',account))
+export function recordSoloFishing(account,elapsed,at){
+ if(readSoloFishing(account).runs)return null
+ return {kind:'fishing',...record(keyFor('fishing',account),elapsed,at)}
+}
+
 export const readSoloWine=account=>read(keyFor('wine',account))
 export const readSoloCordero=account=>read(keyFor('cordero',account))
 export const soloCorderoEligible=account=>readSoloWine(account).runs>0&&readSoloFiesta(account).runs>0
