@@ -8,11 +8,8 @@ const time=ms=>{
  const seconds=Math.ceil(ms/1000)
  return pad(Math.floor(seconds/60))+':'+pad(seconds%60)
 }
-export function manual(trial=false,touch=false){
+export function manual(){
  return `<article class="vgManual" tabindex="0">
- ${trial?`<h3>Tu parcela de prueba</h3>
- <p>En el tablón puedes elegir una sola huerta gratis. Pide aperos y semillas gratis en <b>Huerta</b> en cualquiera de las dos tiendas. El almacén de pruebas está separado. Al simular una venta verás el valor del lote y se retirarán los frutos sin sumar monedas.</p>
- <p>Dentro de la parcela, riega y pulsa <b>Avanzar un día</b>${touch?'':' o la tecla <b>N</b>'}. La reguera de esta huerta terminará su recorrido. El calendario avanza aunque no riegues, así que las matas también pueden secarse. El adelanto se guarda al salir y los días reales siguen contando.</p>`:''}
  <h3>De la plaza al río</h3>
  <p>La Vega entera es <b>zona segura</b>. Al llegar guardas las armas y puedes seguir conduciendo. Los choques y los atropellos no causan daño. Al volver a Robledo recuperas el equipo tal como lo llevabas.</p>
  <p>En el Ayuntamiento entra al despacho de la derecha y usa el tablón del fondo. Elige una parcela libre en el plano y confirma el precio. Solo tú podrás cruzar su puerta. La compra es permanente y las choperas quedan fuera de la venta.</p>
@@ -68,7 +65,6 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
  const root=document.createElement('div')
  root.id='vgWork'
  root.innerHTML=`<div class="vgSpot"><div></div><small></small></div>
- ${farm.testDays!=null?`<button data-advance><small></small><b>${touch?'':'N · '}Avanzar un día</b></button>`:''}
  <div class="vgBelt">
  <div class="vgSeed"><button data-seed>Semillas</button><span></span></div>
  <div class="vgSlots">${tasks.map((key,i)=>`<button data-task="${key}" aria-label="${actions[key][0]}" title="${actions[key][0]}">
@@ -79,7 +75,6 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
  document.body.classList.add('vgWorking')
  const el=s=>root.querySelector(s),info=el('.vgSpot div'),hint=el('.vgSpot small')
  const use=el('[data-use]'),seed=el('[data-seed]'),flow=el('.vgSeed span')
- const advance=el('[data-advance]'),counter=advance?.querySelector('small')
  const buttons=Array.from(root.querySelectorAll('[data-task]'))
  function notice(text,err=false){
   noticeUntil=performance.now()+(err?3000:1450)
@@ -106,28 +101,12 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
  seed.onclick=changeSeed
  el('[data-stow]').onclick=stop
  const jobAt=i=>action==='open'&&farm.water?.path[0]===i?'close':action
- async function nextDay(){
-  if(!advance||busy||gesture)return
-  busy=advance.disabled=true
-  try{
-   const r=await request({type:'field',plot:plot.id,action:'advanceDay',rev:farm.rev})
-   if(!root.isConnected)return
-   if(r.farm){
-    farm=r.farm;inventory=r.inventory;active=r.active
-    changed(farm);nextTick=0
-   }
-   if(r.error)return notice(r.error,true)
-   notice('Nuevo día de prueba · Revisa el riego')
-  }catch{notice('No se pudo confirmar el día. Vuelve a sacar los aperos.',true)}
-  finally{busy=false}
- }
- if(advance)advance.onclick=nextDay
  async function work(){
   if(busy||gesture)return
   const i=aimedCell(p,plot)
   if(i==null)return notice('Acércate y mira hacia el suelo.',true)
   const job=jobAt(i),tool=actions[action][2],before=farm.cells[i]
-  if(tool&&!inventory.tools[tool])return notice('Pide '+tools[tool].name.toLowerCase()+' en las tiendas '+(advance?'gratis.':'por '+tools[tool].price+' monedas.'),true)
+  if(tool&&!inventory.tools[tool])return notice('Compra '+tools[tool].name.toLowerCase()+' en las tiendas por '+tools[tool].price+' monedas.',true)
   if(job==='sow'&&!inventory.seeds[crop])return notice('Sin semillas de '+crops[crop].name.toLowerCase()+'. Elige otra o compra en el pueblo.',true)
   const move={job,i,start:performance.now(),duration:gestureMs(job)}
   busy=true
@@ -163,8 +142,7 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   const t=now(),frame=performance.now()
   if(t>=nextTick){
    nextTick=t+1000
-   if((farm.water||dayAt(t)+(farm.testDays??0)!==farm.day)&&advanceFarm(plot,farm,t))changed(farm)
-   if(advance)setText(counter,'Pruebas · +'+farm.testDays+(farm.testDays===1?' día':' días'))
+   if((farm.water||dayAt(t)!==farm.day)&&advanceFarm(plot,farm,t))changed(farm)
    setText(flow,farm.water?'Riego '+farm.water.cursor+'/'+farm.water.path.length+' · '+time(Math.max(0,waterUntil(farm)-t)):
     active?.until>t?'Riego en '+active.plot+' · '+time(active.until-t):'')
   }
@@ -182,18 +160,16 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   setText(info,plot.id+'  ·  '+(index==null?'Mira el suelo de cerca':describe(farm.cells[index],farm.day)))
   if(frame>=noticeUntil){
    hint.classList.remove('vgProblem')
-   setText(hint,tool&&!inventory.tools[tool]?'Falta '+tools[tool].name.toLowerCase()+' · '+(advance?'Gratis en tiendas':tools[tool].price+' monedas'):
+   setText(hint,tool&&!inventory.tools[tool]?'Falta '+tools[tool].name.toLowerCase()+' · '+tools[tool].price+' monedas':
     action==='open'?'Usa la boca de la reguera junto al río':index==null?'Apunta a una casilla de tu huerta':
     'Fila '+(1+Math.floor(index/plot.cols))+' · Columna '+(1+index%plot.cols)+(index%plot.cols===0?' · Río':''))
   }
   setText(use,(key?key+' · ':'')+(job==='open'?'Abrir reguera':job==='close'?'Cerrar reguera':actions[job][0]))
   use.disabled=index==null||busy||!!gesture
-  if(advance)advance.disabled=busy||!!gesture
   root.classList.toggle('vgTarget',index!=null)
  }
  function control(k){
   if(/^Digit[1-7]$/.test(k))pick(tasks[Number(k.at(-1))-1])
-  else if(advance&&k==='KeyN')nextDay()
   else if(k==='KeyR'||k==='reload')changeSeed()
   else if(k==='KeyH'||k==='holster')stop()
   else if(k==='prev'||k==='next')cycle(k==='next'?1:-1)

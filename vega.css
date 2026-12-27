@@ -97,10 +97,6 @@ body.inVega #storeHint{bottom:calc(23% - 38px)}
 .vgSlots svg{width:55%;height:55%}
 .vgSlots i{position:absolute;bottom:2px;right:4px;font:14px/1 Cond,sans-serif}
 #vgWork [data-use]{min-width:160px;padding:8px 16px}
-#vgWork [data-advance]{position:absolute;top:calc(120px + var(--gap));right:var(--gap);display:grid;gap:3px;padding:8px 14px;border-color:#85d2a6;pointer-events:auto}
-#vgWork [data-advance] small{font-size:.8em;color:#a6e6c0}
-#vgWork [data-advance] b{font-weight:normal}
-#vgWork [data-advance]:disabled{opacity:.65}
 .vgDot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;background:white;box-shadow:0 0 0 1px #0009;border-radius:100%}
 .vgTarget .vgDot{background:#ffdc81}
 @media (max-width:980px),(max-height:540px){
@@ -110,7 +106,6 @@ body.inVega #storeHint{bottom:calc(23% - 38px)}
  .vgSlots i{display:none}
 }
 @media (max-height:540px){
- #vgWork [data-advance]{top:98px;padding:6px 10px}
  .vgBelt{display:flex;align-items:center}
  .vgWorking #hud #vitals{bottom:8px;left:calc(6% + 118px);width:min(17vw,144px);font-size:10px}
  .vgWorking #nameTag{display:none}
@@ -126,7 +121,6 @@ body.inVega #storeHint{bottom:calc(23% - 38px)}
  .vgSpot{top:48px;width:max-content;max-width:70vw}
 }
 @media (max-width:760px) and (min-height:541px){
- #vgWork [data-advance]{top:211px}
  .vgWorking #hud #vitals{bottom:auto;left:var(--gap);top:156px;width:min(36vw,162px);font-size:10px}
  .vgWorking #hud #barVoiceDock.outside{top:155px}
  .vgWorking #nameTag{display:none}

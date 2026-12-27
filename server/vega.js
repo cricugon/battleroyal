@@ -82,7 +82,7 @@ export async function setupVega(db,match){
    if(q.type==='field'&&local&&plotAt(p.x,p.z)?.id===q.plot){
     if(q.action&&(p.jump||p.vault||p.smoke||p.deck!=null))return reply(invalid)
     const result=await gardens.field(id,q,p)
-    if(q.action&&q.action!=='advanceDay'&&!result.error)p.farmGesture={action:q.action,started:match.now}
+    if(q.action&&!result.error)p.farmGesture={action:q.action,started:match.now}
     return reply(result)
    }
    if(q.type==='bike'||q.type==='travel'){

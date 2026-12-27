@@ -25,6 +25,79 @@ async function fixture(t){
  return {users,ids,clock,advance,restart,gardens:await restart(),store:setupStore(db)}
 }
 
+test('Vega · el fin de las pruebas conserva propiedad, aperos y regueras sin convertir frutos en saldo',integration,async t=>{
+ const {users,ids,restart,clock,store}=await fixture(t)
+ const [id,other]=ids,_id=new ObjectId(id),plot=plots[4].id,second=plots[2].id
+ const day=dayAt(clock()),water={start:clock(),path:[0,1,2],cursor:0}
+ const irrigation={slot:1,plot,until:clock()+90000}
+ const cells={0:{type:'ditch'},1:{type:'ditch'},2:{type:'ditch'},8:{type:'soil'},9:{type:'dry'},
+  10:{type:'crop',crop:'melon',day:day+9,growth:7,harvests:0,watered:day+9}}
+ const real={rev:4,cells:{5:{type:'crop',crop:'tomato',day,watered:day,growth:2,harvests:0}},day,water:null}
+ await users.updateOne({_id},{$set:{normalized:'cugon',farmVersion:15,storeVersion:7,
+  vegaPlots:[plot,second],vespino:'black',farmTestPlot:plot,irrigation,
+  farms:{[plot]:{rev:8,cells,water,day:day+9,testDays:9},[second]:real},
+  farmTestStock:{tools:{hoe:true,can:true,sickle:true},seeds:{melon:88},produce:{melon:25}},
+  farmStock:{tools:{shovel:true},seeds:{beans:3},produce:{tomato:2}}}})
+ const neighbor={_id:new ObjectId(other)}
+ await users.updateOne(neighbor,{$set:{name:'cugon',normalized:'vecino',farmTestStock:{tools:{hoe:true}}}})
+ const before=await users.findOne(neighbor)
+ const [gardens]=await Promise.all([restart(),restart()])
+ const saved=await users.findOne({_id})
+ assert.deepEqual(await users.findOne(neighbor),before)
+ assert.deepEqual(saved.vegaPlots,[plot,second])
+ assert.equal(saved.vespino,'black')
+ assert.equal(saved.coins,2500)
+ assert.equal(saved.farmVersion,16)
+ assert.equal(saved.storeVersion,8)
+ assert.ok(!('farmTestStock' in saved)&&!('farmTestPlot' in saved))
+ assert.deepEqual(saved.farms[second],real)
+ assert.deepEqual(saved.irrigation,irrigation)
+ assert.deepEqual(saved.farms[plot],{rev:9,day,water,cells:{...cells,9:{type:'soil'},10:{type:'soil'}}})
+ assert.deepEqual(saved.farmStock,{tools:{hoe:true,can:true,shovel:true,sickle:true},seeds:{beans:3},produce:{tomato:2}})
+ const list=await gardens.catalogue(id)
+ assert.equal(list.farmTest,undefined)
+ assert.ok((await gardens.buy(id,{plot:plots[0].id,price:0})).error)
+ for(const index of [undefined,8]){
+  assert.ok((await gardens.field(id,{plot,index,action:'advanceDay',rev:9})).error)
+ }
+ const player={id,bag:{}}
+ for(const order of [
+  {id:'seed-beans',sell:false,version:7,count:1},
+  {id:'produce-melon',sell:true,version:8,count:1}
+ ])assert.ok((await store.trade(id,order,player)).error)
+ assert.deepEqual(await users.findOne({_id}),saved)
+})
+
+test('Vega · la antigua cuenta de pruebas compra, espera días reales y cobra como cualquier hortelano',integration,async t=>{
+ const {users,ids,restart,advance,store}=await fixture(t)
+ const id=ids[0],_id=new ObjectId(id),plot=plots[0].id,player={id,bag:{}}
+ await users.updateOne({_id},{$set:{normalized:'cugon',coins:5,vegaPlots:[plot],vespino:'blue',
+  farmTestPlot:plot,farms:{[plot]:{cells:{},rev:0,water:null,testDays:23}},
+  farmTestStock:{tools:{hoe:true,can:true,sickle:true}}}})
+ const gardens=await restart()
+ const trade=(version,sell,shop)=>store.trade(id,{id:sell?'produce-beans':'seed-beans',version,
+  count:sell?5:1,sell},player,randomUUID(),shop)
+ const bought=await trade(1,false,'estanco')
+ assert.equal(bought.coins,0)
+ assert.equal(bought.farmStock.seeds.beans,1)
+ assert.ok((await trade(2,false,'super')).error)
+ const work=(action,rev)=>gardens.field(id,{plot,index:10,action,rev,crop:'beans'})
+ for(const [rev,action] of ['till','sow','water'].entries())assert.ok(!(await work(action,rev+1)).error)
+ assert.ok((await work('harvest',4)).error)
+ await restart()
+ assert.equal((await gardens.field(id,{plot})).farm.cells[10].growth,0)
+ for(let day=1;day<=3;day++){
+  advance(86400000)
+  assert.ok(!(await work(day===3?'harvest':'water',day+3)).error)
+ }
+ const sold=await trade(2,true,'super')
+ assert.equal(sold.coins,25)
+ assert.equal(sold.farmStock.produce.beans,0)
+ assert.equal((await store.read(id)).farmTest,undefined)
+ assert.ok((await trade(3,true,'estanco')).error)
+ assert.equal((await users.findOne({_id})).coins,25)
+})
+
 test('Vega · una carrera por la misma escritura solo cobra al único propietario',integration,async t=>{
  const {users,ids,gardens,restart}=await fixture(t)
  const first=plots[0],order=request(first),other=await restart()

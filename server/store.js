@@ -7,20 +7,17 @@ import {barMenu} from '../shared/barMenu.js'
 import {boardDrinks,boardSeats} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
-import {farmTester} from './farmTest.js'
 
 const offers=new Map([...OFFERS,...farmOffers].map(offer=>[offer.id,offer]))
-const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,normalized:1,farmStock:1,farmTestStock:1,farmVersion:1}
+const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
 function snapshot(account){
  if(!account)throw new Error('Cuenta de jugador no disponible.')
- const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades,farmVersion}=account
- const farmTest=account.normalized===farmTester
- const farmStock=farmTest?account.farmTestStock??{}:account.farmStock
+ const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades,farmStock,farmVersion}=account
  return {coins,storeVersion,storeUpgrades,...(disabledUpgrades?.length&&{disabledUpgrades}),
-  ...(farmTest&&{farmTest}),...(farmStock&&{farmStock,farmVersion})}
+  ...(farmStock&&{farmStock,farmVersion})}
 }
 
 // El importe se calcula siempre con el catálogo del servidor. En las
@@ -84,37 +81,32 @@ export function setupStore(db){
    if(problem)return reject(problem)
   }
   const _id=new ObjectId(userId)
-  function write(trial=false){
-   const filter={_id,storeVersion:version||{$in:[null,0]}}
-   const delta=trial?0:offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
-   if(!sell&&!trial)filter.coins={$gte:-delta}
-   if(offer.upgrade)filter.storeUpgrades={$ne:id}
-   const receipt={token,id,shop,sell,delta,at:Date.now()}
-   const update={
-    $inc:{storeVersion:1,...(!trial&&{coins:delta})},
-    // Conservar también el recibo de una venta si, tras salir de la sala,
-    // el jugador adquiere los 24 accesorios en modo Individual.
-    $push:{storeReceipts:{$each:[receipt],$slice:-32}},
-    ...(offer.upgrade&&{$addToSet:{storeUpgrades:id}})
+  const filter={_id,storeVersion:version||{$in:[null,0]}}
+  const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
+  if(!sell)filter.coins={$gte:-delta}
+  if(offer.upgrade)filter.storeUpgrades={$ne:id}
+  const receipt={token,id,shop,sell,delta,at:Date.now()}
+  const update={
+   $inc:{coins:delta,storeVersion:1},
+   // Conservar también el recibo de una venta si, tras salir de la sala,
+   // el jugador adquiere los 24 accesorios en modo Individual.
+   $push:{storeReceipts:{$each:[receipt],$slice:-32}},
+   ...(offer.upgrade&&{$addToSet:{storeUpgrades:id}})
+  }
+  if(offer.farm){
+   // Solo se toca el producto elegido. El trabajo en la parcela usa
+   // farmVersion para detectar una compra o venta en paralelo.
+   const key='farmStock.'+offer.group+'.'+offer.item
+   receipt.count=order.count
+   filter['storeReceipts.token']={$ne:token}
+   update.$inc.farmVersion=1
+   if(offer.group==='tools'){
+    filter[key]={$ne:true}
+    update.$set={[key]:true}
+   }else{
+    if(sell)filter[key]={$gte:order.count}
+    update.$inc[key]=sell?-order.count:order.count
    }
-   if(offer.farm){
-    // El filtro de la propia escritura decide el almacén, sin confiar en
-    // el nombre del personaje ni en distintivos enviados por el cliente.
-    filter.$expr={[trial?'$eq':'$ne']:['$normalized',farmTester]}
-    const key=(trial?'farmTestStock.':'farmStock.')+offer.group+'.'+offer.item
-    receipt.count=order.count
-    if(trial)Object.assign(receipt,{farmTest:true,unitPrice:offer.price})
-    filter['storeReceipts.token']={$ne:token}
-    update.$inc.farmVersion=1
-    if(offer.group==='tools'){
-     filter[key]={$ne:true}
-     update.$set={[key]:true}
-    }else{
-     if(sell)filter[key]={$gte:order.count}
-     update.$inc[key]=sell?-order.count:order.count
-    }
-   }
-   return users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
   }
 
   // Mientras MongoDB contesta, la sala mantiene inmóvil al cliente del
@@ -133,8 +125,7 @@ export function setupStore(db){
   try{
    let account
    try{
-    account=await write()
-    if(!account&&offer.farm)account=await write(true)
+    account=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
    }catch(error){
     // Si solo se perdió la respuesta, el recibo de esta llamada confirma
     // el movimiento. Otra petición, aunque sea idéntica, no recibe el lote.
@@ -150,7 +141,7 @@ export function setupStore(db){
    settle(!!account)
    if(!account){
     const state=await read(userId)
-    if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.farmTest?Infinity:state.coins,offer,order.count)||
+    if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
      'El pedido ha cambiado. Revisa el saldo y el almacén.'}
     const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':
      state.storeUpgrades.includes(id)?'Ya tienes esta mejora.':'No tienes suficientes monedas.'
