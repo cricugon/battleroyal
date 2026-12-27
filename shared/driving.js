@@ -16,8 +16,9 @@ export {missionVehicle}
 // El segundo corte queda tres metros detrás del disparador de la escena.
 // Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
+const southRoute=car=>car.harinaRoute==='river'?'river':car.cupra&&car.harinaRoute
 export function carInBounds(car,x,z,duel,yaw=car.yaw){
- if(!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,car.cupra&&car.harinaRoute)
+ if(!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
  if(duel||missionVehicle(car))return false
  // En el camino estrecho importa la huella al girar, no el radio de
  // una circunferencia. Una cancela abierta solo permite entrar a pie.
@@ -93,7 +94,7 @@ function clearPath(car,cars,x,z,duel){
 // El acompañante del tutorial ocupa la misma plaza que el segundo jugador.
 export function canBoardCopilot(car,p){
  return car.montero&&car.driver!=null&&car.driver!==p.id&&car.copilot==null&&
-  car.huntOwner==null&&!car.passenger&&!car.destroyed&&abs(car.speed)<=1&&
+  car.huntOwner==null&&car.riverOwner==null&&!car.passenger&&!car.destroyed&&abs(car.speed)<=1&&
   p.huntUnlocked&&!p.huntPermit&&!p.team
 }
 
@@ -102,6 +103,7 @@ export function nearCar(cars,p){
  let best=null,limit=Infinity
  for(const car of cars){
   if(car.destroyed||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
+  if(car.riverOwner!=null&&car.riverOwner!==p.id)continue
   if(car.driver!=null&&!canBoardCopilot(car,p))continue
   if(car.vespino&&car.owner==null||car.montero&&!canDriveMontero(car,p))continue
   const reserved=car.vespino||missionVehicle(car)&&car.owner!=null
@@ -263,7 +265,7 @@ export function recoverySpace(car,cars,actors){
 }
 
 export function recoverMissionVehicle(car,cars,actors=[]){
- if(!(missionVehicle(car)||car?.montero&&car.huntOwner!=null)||car.destroyed||!inBounds(car.x,car.z,0,false,car.cupra&&car.harinaRoute)||
+ if(!(missionVehicle(car)||car?.montero&&car.huntOwner!=null)||car.destroyed||!inBounds(car.x,car.z,0,false,southRoute(car))||
     !Number.isFinite(car.yaw)||!Number.isFinite(car.y))return false
  const {w}=bounds(car)
  const nearby=cars.concat(actors).filter(a=>!ignore(car,a)&&abs(a.x-car.x)<14&&abs(a.z-car.z)<14)
@@ -279,7 +281,7 @@ export function recoverMissionVehicle(car,cars,actors=[]){
   for(const ray of rays){
    if(ray.closed)continue
    const x=car.x+d*ray.s,z=car.z+d*ray.c,y=ground(x,z)
-   if(!inBounds(x,z,w,false,car.cupra&&car.harinaRoute)||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
+   if(!inBounds(x,z,w,false,southRoute(car))||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
       nearby.some(a=>{
        const dx=a.x-x,dz=a.z-z
        return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw),a)<w*w:dx*dx+dz*dz<(w+PLAYER_RADIUS)**2

@@ -3,20 +3,24 @@ import {approachN322} from './shared/bonanza.js'
 import {HORCAJO,ALCARAZ,POVEDILLA,JUNCTION,ROUTE} from './shared/povedilla.js'
 import {drawCorderoRoute} from './corderoRoutes.js'
 import {drawHarinaRoute} from './harinaRoute.js'
+import {riverHighway,drawRiverRoute} from './riverRoute.js'
+import {RIVER_TURN} from './shared/river.js'
 import {rings} from './shared/perimeter.js'
 
 export function drawPlan(g,view,player,bounds,drops=[]){
  const {town,road,yard,split,townWidth,duel,marker,mapScale,south,exit}=view
  const {width:w,height:h}=g.canvas
+ const river=player.harinaRoute==='river'&&!duel
  function draw(part,x,y,width,height,range){
   g.save()
   g.beginPath();g.rect(x,y,width,height);g.clip()
   g.fillStyle='#334149';g.fillRect(x,y,width,height)
   g.save();g.translate(...part.marker([0,0]));g.scale(part.scale,part.scale)
-  if(part===south)path(g,ROUTE,null,'#edaf54',5/part.scale,false)
+  if(part===south)path(g,river?riverHighway:ROUTE,null,'#edaf54',5/part.scale,false)
   else streetMap(g,part.cx,part.cz,range)
   if(part!==yard)drawCorderoRoute(g,player.corderoMarker?.route,4/part.scale)
   if(part===town||part===south)drawHarinaRoute(g,player.harinaMarker,4/part.scale)
+  if(river&&(part===town||part===south))drawRiverRoute(g,player.crayfishMarker,4/part.scale)
   if(bounds&&part!==south)for(const ring of rings(bounds))path(g,ring,null,'#ff565b',Math.max(3,2.4/part.scale))
   g.restore()
   if(part===town)streetLabels(g,marker,player)
@@ -42,7 +46,8 @@ export function drawPlan(g,view,player,bounds,drops=[]){
    g.font='22px Cond';g.fillStyle='#fff';g.fillText('N-322',townWidth+44,top+25)
    g.font='20px Cond';g.fillStyle='#fffaed';g.fillText(dist,townWidth+44,top+60)
   }
-  if(south)for(const [point,label] of [[HORCAJO,'El Horcajo'],[ALCARAZ,'Alcaraz'],[JUNCTION,'←  CM-3208'],[POVEDILLA,'Povedilla']]){
+  const branch=river?[[RIVER_TURN,'← Villanueva']]:[[JUNCTION,'←  CM-3208'],[POVEDILLA,'Povedilla']]
+  if(south)for(const [point,label] of [[HORCAJO,'El Horcajo'],[ALCARAZ,'Alcaraz'],...branch]){
    const [a,b]=south.marker([point.x,point.z])
    g.fillStyle='#fff3c9';g.beginPath();g.arc(a,b,5,0,Math.PI*2);g.fill()
    g.font='23px Cond';g.textAlign='left'
@@ -55,7 +60,7 @@ export function drawPlan(g,view,player,bounds,drops=[]){
   g.textAlign='right';g.fillText('BONANZA  ↑',x-24,y-37)
   const [u,v]=town.marker([189,-1250])
   g.textAlign='left';g.fillText('↑  Cementerio',u+22,v-11,townWidth-u-112)
-  if(south)g.fillText('↙  Povedilla',20,h-105)
+  if(south)g.fillText(river?'↙  Villanueva de la Fuente':'↙  Povedilla',20,h-105)
   g.restore()
  }
  for(const q of drops)if((q.x-player.x)**2+(q.z-player.z)**2<=75**2){

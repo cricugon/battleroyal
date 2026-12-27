@@ -2,6 +2,7 @@ import {houses,builtPlots,squares,grounds,roads,places,mapTrees,cemeteryRoad} fr
 import {footprint} from './shared/obra.js'
 import {serviceYard,inspectionYard,industrialTurn} from './shared/bonanza.js'
 import {national,spur} from './shared/povedilla.js'
+import {RIVER_ROAD,streamX} from './shared/river.js'
 import {buildings as southBuildings} from './shared/povedillaScenery.js'
 import {shedFootprints} from './shared/cementerio.js'
 import {ventaOutline} from './shared/ventaBonanza.js'
@@ -134,7 +135,12 @@ export function streetMap(g,x,z,size,harinaRoute=false){
  for(const r of roads)if(r.type==='trunk')path(g,r.pts,null,'#edaf54',9.5,false)
  if(harinaRoute){
   path(g,national,null,'#edaf54',9.5,false)
-  path(g,spur,null,'#e1c390',8.4,false)
+  if(harinaRoute==='river'){
+   path(g,RIVER_ROAD,null,'#e1c390',7.4,false)
+   path(g,[[-677,1778],[-704,1778],[-704,1802],[-677,1802]],'#b39e80')
+   const water=Array.from({length:34},(_,i)=>[streamX(1716+i*4),1716+i*4])
+   path(g,water,null,'#58b1c6',8.5,false)
+  }else path(g,spur,null,'#e1c390',8.4,false)
   for(const {pts} of southBuildings)path(g,pts,'#c9beb0','#4f4745',.7)
  }
  for(const r of roads)if(r.tunnel){

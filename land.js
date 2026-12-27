@@ -410,7 +410,7 @@ export function terrain(scene,detailed=false){
  for(let d=-2200;d<=2200;){sequence.push(d);d+=d < -600||d>=600?80:d < -360||d>=360?15:5}
  const n=sequence.length;
  for(let d=sequence[n-1]+80;d<=3960;d+=80)sequence.push(d)
- const rows=sequence.length,southCell=southMesh(sequence,n)
+ const rows=sequence.length,southCell=southMesh(sequence,n,reliefCell)
  let pos=[]
  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
  let x=sequence[i]+50,z=sequence[j]-950;pos.push(x,terrainY(x,z)-.022,z)

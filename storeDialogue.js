@@ -72,7 +72,8 @@ export const lines={
   '¿Te echo una bolsa de pipas pa la brisca? A ver si así cierras la boca cuando te entra el as.',
   '¿Te echo unas habas, figura? Que por mucho que mires el plano del Ayuntamiento, ahí no brota na.',
   '¿Te echo un pulpo pal Vespino? Siete días pa criar una sandía y en la primera curva, gazpacho.',
-  '¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.'
+  '¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.',
+  '¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.'
  ],
  bye:[
   '¡Hala, tira, que me gastas las baldosas!',

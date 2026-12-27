@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto'
 import {gestureMs} from '../shared/vegaAim.js'
 import {inVega,plotAt} from '../shared/vega.js'
+import {RiverTrip} from './riverTrip.js'
 import {Fishing} from './fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
@@ -21,7 +22,7 @@ import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
-import {VehicleMission,mowing,forage,fiesta,cordero,harina} from './missions.js'
+import {VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish} from './missions.js'
 import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
 import {WineMission} from './wineMission.js'
@@ -105,6 +106,8 @@ export class Match{
   this.fiesta=new VehicleMission(this,fiesta)
   this.cordero=new VehicleMission(this,cordero)
   this.harina=new VehicleMission(this,harina)
+  this.crayfish=new VehicleMission(this,crayfish)
+  this.river=new RiverTrip(this)
   // La fecha pertenece a la cuenta en esta sala. Salir y volver a entrar
   // no reinicia ni cancela el plazo, aunque se cree un avatar nuevo.
   this.blessings=new Map()
@@ -232,6 +235,8 @@ export class Match{
   }
  }
  missionFor(p){
+  if(p.riverTrip)return this.river
+  if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
   if(this.wine.owner===p)return this.wine
@@ -313,6 +318,7 @@ export class Match{
    if(!this.duel&&!prev.team&&user.fishingDone){
     prev.fishingDone=true
     if(user.fishingRod)prev.fishingRod=true
+    if(user.crayfishDone)Object.assign(prev,{crayfishDone:true,traps:user.traps??0})
    }
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
@@ -345,6 +351,7 @@ export class Match{
   if(!this.duel&&!team&&user.fishingDone){
    p.fishingDone=true
    if(user.fishingRod)p.fishingRod=true
+   if(user.crayfishDone)Object.assign(p,{crayfishDone:true,traps:user.traps??0})
   }
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
@@ -429,16 +436,18 @@ export class Match{
    ...(car.cargoClaim&&{cargoClaim:car.cargoClaim}),
    ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,extraCargo:car.extraCargo}),
    ...(car.vespino&&{vespino:car.vespino,owner:car.owner,seed:0}),
-   ...(car.cupra&&{harinaRoute:!!car.harinaRoute}),
+   ...((car.cupra||car.crayfish||car.harinaRoute)&&{harinaRoute:car.harinaRoute||false}),
+   ...(car.riverOwner!=null&&{riverOwner:car.riverOwner}),
+   ...(car.crayfish&&{nico:!!car.nico}),
    ...(car.cordero&&{cordero:true}),
    ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
-   ...(model&&{[model]:true,owner:car.owner,fill:car.fill,seed:0})}
+   ...(model&&{[model]:true,owner:car.owner,fill:car.fill,seed:car.seed??0})}
  }
  occupants(){
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.lakeOwner||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
+  if(car.lakeOwner||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -499,6 +508,7 @@ export class Match{
   this.mount(p,c)
  }
  mount(p,c){
+  if(c.riverOwner!=null&&c.riverOwner!==p.id||p.riverTrip&&p.riverTrip.carId!==c.id)return
   if(p.lakeTrip||c.lakeOwner||p.vehicle||c.vespino&&c.owner!==p.id)return
   if(c.montero&&!canDriveMontero(c,p))return
   if(c.driver!=null){
@@ -548,7 +558,7 @@ export class Match{
    c.speed=c.steer=0;c.driver=null
   }
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)){
+  if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)&&c.riverOwner==null){
    c.returnAt=this.now+(c.montero?monteroReturnMs:abandonedCarMs)
    if(!force&&!c.montero&&inVega(c.x,c.z))c.farmer=p.id
   }
@@ -565,6 +575,7 @@ export class Match{
   if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned,locked}=pickupPlan(p,l)
+  if(locked&&(l.item==='liver'||l.item==='crayfish'))return this.notice(p,'Completa «El rey del río» para recogerlo')
   if(locked&&(l.item==='fish'||l.item==='bait'))return this.notice(p,'Aprende a pescar en la charca de Angelón')
   if(locked)return this.notice(p,'Completa «Doce puntas» para recoger lotes de caza')
   if(owned)return this.notice(p,'Ya llevas un cuchillo')
@@ -680,6 +691,9 @@ export class Match{
    if(v.type==='missionUnload')return this.mowing.unload(p)
    if(v.type==='fiestaStart')return this.fiesta.start(p)
    if(v.type==='corderoStart')return this.cordero.start(p)
+   if(v.type==='crayfishStart')return this.crayfish.start(p)
+   if(v.type==='riverTravel')return this.river.start(p)
+   if(v.type==='crayfishAct')return (p.riverTrip?this.river:this.crayfish).act(p,v)
    if(v.type==='harinaStart')return this.harina.start(p)
    if(v.type==='huntStart')return this.huntMission?.start(p)
    if(v.type==='corderoAct')return this.cordero.act(p,v.phase)
@@ -981,6 +995,7 @@ export class Match{
     p.smoke=null
     if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
+   if(p.riverTrip)this.river.step(p)
    if(p.fishing){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
@@ -1026,6 +1041,7 @@ export class Match{
   this.fiesta.step(dt)
   this.cordero.step(dt)
   this.harina.step(dt)
+  this.crayfish.step(dt)
   this.housing.step()
   this.wine.step()
   this.board.step()
@@ -1057,7 +1073,8 @@ export class Match{
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
    ...(missionVehicle(p.vehicle)&&{fill:p.vehicle.fill}),
-   ...(p.vehicle?.cupra&&{owner:p.vehicle.owner,harinaRoute:!!p.vehicle.harinaRoute}),
+   ...((p.vehicle?.cupra||p.vehicle?.crayfish)&&{owner:p.vehicle.owner,...(p.vehicle.crayfish&&{nico:!!p.vehicle.nico})}),
+   ...((p.vehicle?.cupra||p.vehicle?.harinaRoute)&&{harinaRoute:p.vehicle.harinaRoute||false}),
    ...(p.vehicle?.cordero&&{cordero:true,owner:p.vehicle.owner}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
@@ -1102,6 +1119,9 @@ export class Match{
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
    ...(p.fishBag?.length&&{fishBag:p.fishBag}),
+   ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0}),
+   ...(p.riverTrip&&{mission:{...p.riverTrip}}),
+   ...(this.crayfish.owner===p?{mission:{...this.crayfish.run}}:this.crayfish.owner&&{crayfishBusy:true}),
    ...(p.fishingDone&&{fishingDone:true}),
    ...(p.fishingRod&&{fishingRod:true}),
    ...(p.lakeTrip&&{lakeTrip:true}),

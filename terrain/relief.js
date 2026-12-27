@@ -9,6 +9,7 @@ export function makeRelief(sample){
   return a<b?lo*(1-b)+value(u,v+size)*(b-a)+hi*a:lo*(1-a)+value(u+size,v)*(a-b)+hi*b
  }
  function fine(u,v){
+  if(u>=-740&&u< -695&&v>=1720&&v<1860)return true
   const lorca=u>=80&&u<115&&v>=-1195&&v< -1115
   // El desnivel de la fuente se pierde al interpolar sobre la calle.
   if(fuente(u,v))return true
@@ -45,7 +46,8 @@ export function makeRelief(sample){
   const lorca=x>=75&&x<=115&&z>=-1200&&z<=-1115
   const cruce=x>=85&&x<=100&&z>=-855&&z<=-835
   const piscina=x>=-130&&x<=-20&&z>=-1100&&z<=-965
-  if(!lorca&&!cruce&&!piscina&&(x< -265||x> -95||z< -1185||z> -920))return false
+  const river=x>=-745&&x<=-695&&z>=1715&&z<=1860
+  if(!river&&!lorca&&!cruce&&!piscina&&(x< -265||x> -95||z< -1185||z> -920))return false
   if(fine(x,z)){
    const step=spacing(x,z)
    for(let i=x;i<x+5;i+=step)for(let j=z;j<z+5;j+=step){

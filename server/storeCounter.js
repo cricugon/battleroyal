@@ -36,6 +36,7 @@ export class StoreCounter{
    delete p.pendingDisabled
   }
   if(result?.fishingRod)p.fishingRod=true
+  if(result?.traps)p.traps=result.traps
   if(result)this.match.setUpgrades(p,result.storeUpgrades,result.disabledUpgrades)
   if(p.spillAfterTrade){
    delete p.spillAfterTrade
@@ -135,6 +136,7 @@ export class StoreCounter{
    const game=huntOffers(p,shop),fish=fishOffers(p)
    reply({...result,shop,bag:{...p.bag},weight:load(p),
     ...(p.fishingDone&&{fishingDone:true,fishingRod:!!p.fishingRod,bait:p.bag.bait??0}),
+    ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0,liver:p.bag.liver??0}),
     ...(game.length&&{game}),...(fish.length&&{fish})})
   })
  }

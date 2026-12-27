@@ -40,7 +40,7 @@ export class HuntMission{
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,busy)
   const car=m.cars.find(c=>c.montero)
-  if(!car||car.lakeOwner||car.driver!=null||car.copilot!=null)return m.notice(p,'El Montero está en uso. Vuelve cuando esté libre.')
+  if(!car||car.riverOwner!=null||car.lakeOwner||car.driver!=null||car.copilot!=null)return m.notice(p,'El Montero está en uso. Vuelve cuando esté libre.')
   if(distance(car,monteroPark)>5){
    if(car.returnAt>m.now)return m.notice(p,'El Montero aún no ha vuelto a casa.')
    const at=createMontero()

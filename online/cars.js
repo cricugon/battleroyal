@@ -62,6 +62,9 @@ export function onlineCars(duel=false){
   }
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
+   c.riverOwner=stops[i].riverOwner
+   c.harinaRoute=q?q.harinaRoute:stops[i].harinaRoute
+   if(c.crayfish)c.nico=(q||stops[i]).nico
    c.cargo=stops[i].cargo
    c.cargoClaim=stops[i].cargoClaim
    if(c.montero){
@@ -88,9 +91,8 @@ export function onlineCars(duel=false){
    }
    c.integrity=q.integrity??100
    if(missionVehicle(c))c.fill=q.fill??0
-   if(c.cordero||c.cupra)c.owner=q.owner
+   if(c.cordero||c.cupra||c.crayfish)c.owner=q.owner
    else if(c.mini||c.pickup)c.owner=null
-   if(c.cupra)c.harinaRoute=!!q.harinaRoute
    c.destroyed=false
    // Una recolocación corta tampoco debe interpolarse a través de obstáculos.
    if(replay||resumed||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){

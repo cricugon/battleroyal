@@ -1,0 +1,72 @@
+import * as river from '../shared/crayfish.js'
+import {missionVehicle,recoverySpace} from '../shared/driving.js'
+import {monteroReturnMs} from '../shared/montero.js'
+import {ground} from '../world.js'
+import {still} from '../shared/motion.js'
+import {handleNet} from './missions.js'
+import {RIVER_RETURN,RIVER_ENTRY} from '../shared/river.js'
+
+// Dos vecinos pueden salir a pescar simultáneamente. Dejar hueco también
+// para arrancar y para bajar del coche si ya hay alguien en la curva.
+function roadSpace(m,c,entering){
+ const start=entering?RIVER_ENTRY:RIVER_RETURN
+ const actors=m.occupants()
+ for(const d of [0,7,14,21,28,35]){
+  const x=start.x-d*Math.sin(start.yaw),z=start.z-d*Math.cos(start.yaw)
+  const at=d?{x,z,y:ground(x,z),yaw:start.yaw}:start
+  const probe={...c}
+  river.onRoad(probe,entering,at)
+  if(recoverySpace(probe,m.cars,actors))return at
+ }
+}
+
+// El tutorial tiene un único Nico. Las salidas posteriores son independientes
+// y cada visitante conserva su vehículo y sus tres puestos de pesca.
+export class RiverTrip{
+ constructor(match){this.match=match}
+ start(p){
+  const m=this.match,c=p.vehicle
+  if(m.duel||p.bot||m.missionFor(p)||!river.atGate(p))return
+  if(!c||missionVehicle(c)||c.driver!==p.id||c.copilot!=null||c.huntOwner!=null)
+   return m.notice(p,'Ven conduciendo un vehículo libre y sin copiloto.')
+  const at=roadSpace(m,c,true)
+  if(!at)return m.notice(p,'Hay atasco en la nacional. Inténtalo en un momento.')
+  p.riverTrip=river.free(m.now,c.id)
+  c.riverOwner=p.id
+  p.harinaRoute='river'
+  river.onRoad(c,true,at)
+  this.sync(p,c)
+ }
+ sync(p,c){
+  p.input=still()
+  if(p.vehicle===c)this.match.seat(p,c)
+  this.match.emit('parked',this.match.carState(c))
+ }
+ act(p,v){handleNet(this.match,p,p.riverTrip,v)}
+ skip(p){river.skip(p.riverTrip)}
+ step(p){
+  const run=p.riverTrip
+  if(river.backInTown(p))return this.release(p,false,true)
+  if(river.advance(run,this.match.now)==='resume'){
+   p.cinematic=false
+   p.input=still()
+  }
+ }
+ release(p,killed=false,returned=false){
+  const m=this.match,c=m.cars.find(c=>c.id===p.riverTrip.carId)
+  delete p.riverTrip
+  delete p.harinaRoute
+  p.cinematic=false
+  if(c){
+   delete c.riverOwner
+   delete c.harinaRoute
+   if(!returned||p.vehicle!==c)river.onRoad(c,false,roadSpace(m,c,false))
+   if(!p.vehicle&&!c.vespino&&!c.destroyed)c.returnAt=m.now+(c.montero?monteroReturnMs:120000)
+   this.sync(p,c)
+  }
+  if(!p.vehicle&&!returned&&!killed){
+   const to=c?m.safeDoor(c):RIVER_RETURN
+   Object.assign(p,to,{yaw:RIVER_RETURN.yaw,jump:0,vy:0,vx:0,vz:0,vault:null,deck:null,tunnel:false,input:still()})
+  }
+ }
+}

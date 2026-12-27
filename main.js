@@ -53,6 +53,7 @@ import {createHuntView} from './huntView.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {createVegaView} from './vegaView.js'
 import {beach} from './shared/arquillo.js'
+import {atGate as atRiver} from './shared/crayfish.js'
 import {isFishing,atGate} from './shared/fishing.js'
 import {inVega} from './shared/vega.js'
 import {atTurn} from './shared/vegaTravel.js'
@@ -583,7 +584,10 @@ export async function game(socket,duel,accountId){
   p.corderoEligible=!!me.corderoEligible&&!duel
   p.corderoBusy=!!me.corderoBusy
   p.harinaBusy=!!me.harinaBusy
-  p.harinaRoute=!duel&&me.mission?.kind==='harina'
+  p.harinaRoute=!duel&&(['crayfish','river'].includes(me.mission?.kind)?'river':me.mission?.kind==='harina')
+  p.crayfishDone=!!me.crayfishDone
+  p.crayfishBusy=!!me.crayfishBusy
+  p.traps=me.traps
   p.wineEligible=!!me.wineEligible&&!duel
   p.wineBusy=!!me.wineBusy
   p.barAccess=!!me.barAccess&&!duel
@@ -1034,7 +1038,7 @@ export async function game(socket,duel,accountId){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&atGate(p)||inVega(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
+  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p))||inVega(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))

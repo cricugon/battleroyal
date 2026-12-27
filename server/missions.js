@@ -1,4 +1,5 @@
-import {distance} from '../shared/catalog.js'
+import * as river from '../shared/crayfish.js'
+import {distance,load} from '../shared/catalog.js'
 import {repairCar} from '../shared/carDamage.js'
 import {carBlocks} from '../shared/driving.js'
 import {recoverVehicle,turnPickup,turnCupra,stationExit} from '../shared/missionRecovery.js'
@@ -55,6 +56,19 @@ export const cordero={
  }
 }
 
+export const crayfish={
+ kind:'crayfish',vehicle:'crayfish',start:river.START,radius:2.4,
+ canStart:river.canStart,begin:river.begin,skip:river.skip,advance:river.advance,create:river.createCar,
+ busy:'Nico está enseñando a otro pescador',blocked:'Vuelve a la charca de Angelón',
+ full:'No hay sitio para aparcar junto al parque. Vuelve a intentarlo.',clearance:river.CLEARANCE,pitch:-.04,
+ *parking(){
+  for(const spot of river.parking()){
+   const {x,z}=spot
+   if(inBounds(x,z,this.clearance)&&!blocked(x,z,this.clearance))yield {...spot,y:ground(x,z)}
+  }
+ }
+}
+
 export const harina={
  kind:'harina',vehicle:'cupra',start:flour.START,radius:flour.START_RADIUS,checkpoint:flour.CHECKPOINT,
  canStart:flour.canStartHarina,begin:flour.beginHarina,skip:flour.skipHarina,
@@ -83,7 +97,13 @@ export const forage={
  }
 }
 
-function freeze(p){
+export function handleNet(match,p,run,request){
+ const event=river.act(run,p,match.now,request,load(p))
+ if(event==='full')match.notice(p,'Mochila llena · Haz sitio y recoge de nuevo')
+ if(event==='film')freeze(p)
+}
+
+export function freeze(p){
  resetStance(p)
  Object.assign(p,{cinematic:true,input:still(),vx:0,vz:0,reloadAt:0})
 }
@@ -105,11 +125,14 @@ export class VehicleMission{
   this.owner=p
   this.run=rules.begin(m.now,(rules.prefix??rules.vehicle)+'-'+ ++this.serial,started)
   if(rules===harina)p.harinaRoute=true
+  if(rules===crayfish)p.harinaRoute='river'
   freeze(p)
  }
  act(p,phase){
   const {match:m,run,car}=this
-  if(p!==this.owner||this.rules!==cordero||phase!==run.phase)return
+  if(p!==this.owner)return
+  if(this.rules===crayfish)return handleNet(m,p,run,phase)
+  if(this.rules!==cordero||phase!==run.phase)return
   const before=car?.fill
   if(!lamb.act(run,m.now,p,car))return
   if(run.actionAt!=null)freeze(p)
@@ -163,7 +186,8 @@ export class VehicleMission{
  }
  abandon(car){
   const m=this.match
-  if(car.cupra){
+  if(car.cupra||car.crayfish){
+   delete car.nico
    // El siguiente conductor puede usar el coche pero no salir al sur.
    delete car.harinaRoute
    if(!inBounds(car.x,car.z,this.rules.clearance)){
@@ -192,11 +216,11 @@ export class VehicleMission{
     this.remove(car)
    }else if(car)this.abandon(car)
   }else if(car)this.remove(car)
-  if(this.rules===harina){
+  if(this.rules===harina||this.rules===crayfish){
    delete p.harinaRoute
    if(!killed&&!inBounds(p.x,p.z,.35)){
     if(p.vehicle)m.park(p,true)
-    Object.assign(p,stationExit(m.cars,m.occupants()),{jump:0,vy:0,vx:0,vz:0,vault:null,deck:null,tunnel:false,input:still()})
+    Object.assign(p,this.rules===crayfish?river.START:stationExit(m.cars,m.occupants()),{jump:0,vy:0,vx:0,vz:0,vault:null,deck:null,tunnel:false,input:still()})
    }
   }
   this.owner=this.car=this.run=null
@@ -290,7 +314,9 @@ export class VehicleMission{
    return
   }
   const before=car?.fill
+  const passenger=car?.nico
   const event=rules.advance(run,m.now,car,!!car&&p.vehicle===car,p)
+  if(car?.crayfish&&passenger!==car.nico)m.emit('parked',m.carState(car))
   if(car?.cordero&&car.driver==null&&car.fill!==before)m.emit('parked',m.carState(car))
   switch(event){
    case 'bite':
@@ -330,7 +356,13 @@ export class VehicleMission{
    case 'complete':
     this.release(p)
     if(rules===harina)m.bless(p)
-    m.publicCoins?.mission(p,(run.deliveredAt??m.now)-run.started,rules.kind,!!run.fined)
+    if(rules===crayfish){
+     river.collect(p,run.catchCount)
+     if(!m.publicCoins)p.crayfishDone=true
+    }
+    const elapsed=(run.deliveredAt??m.now)-run.started
+    if(rules===crayfish)m.publicCoins?.mission(p,elapsed,rules.kind,false,run.catchCount)
+    else m.publicCoins?.mission(p,elapsed,rules.kind,!!run.fined)
     break
   }
  }

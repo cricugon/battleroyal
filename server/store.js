@@ -3,7 +3,7 @@ import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
 import {huntOffers} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
-import {tackleOffers} from '../shared/tackle.js'
+import {MAX_TRAPS,crayfishOffer,tackleOffers} from '../shared/tackle.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
 import {barMenu} from '../shared/barMenu.js'
@@ -14,14 +14,15 @@ import {setupCoto} from './coto.js'
 import {sellHunt,huntLimitError} from './huntSales.js'
 
 const offers=new Map([...OFFERS,...farmOffers,...tackleOffers].map(offer=>[offer.id,offer]))
-const projection={coins:1,fishingRod:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
+const projection={coins:1,fishingRod:1,traps:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
 function snapshot(account){
  if(!account)throw new Error('Cuenta de jugador no disponible.')
  const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades,farmStock,farmVersion}=account
- return {coins,storeVersion,storeUpgrades,...(account.fishingRod&&{fishingRod:true}),...(disabledUpgrades?.length&&{disabledUpgrades}),
+ return {coins,storeVersion,storeUpgrades,...(account.fishingRod&&{fishingRod:true}),...(account.traps&&{traps:account.traps}),
+  ...(disabledUpgrades?.length&&{disabledUpgrades}),
   ...(farmStock&&{farmStock,farmVersion})}
 }
 
@@ -29,7 +30,7 @@ function snapshot(account){
 // mejoras comprobamos también el precio que vio el jugador al confirmar.
 function valid(order,offer){
  if(!offer||typeof order.sell!=='boolean')return false
- if((offer.hunt||offer.fish)&&!order.sell||offer.tackle&&order.sell)return false
+ if((offer.hunt||offer.fish||offer.id==='crayfish')&&!order.sell||offer.tackle&&order.sell)return false
  if(offer.farm&&(offer.sell!==order.sell||!farmSizes.includes(order.count)||
   offer.group==='tools'&&order.count!==1))return false
  const fields=offer.farm||offer.upgrade&&Object.hasOwn(order,'quote')?4:3
@@ -54,6 +55,7 @@ export function setupStore(db,onCredit,clock=Date.now){
    unconfirmed.delete(p)
    p.storeUpgrades=state.storeUpgrades
    if(state.fishingRod)p.fishingRod=true
+   if(state.traps)p.traps=state.traps
    await settle(committed)
   }
   return {state,token,committed}
@@ -75,7 +77,8 @@ export function setupStore(db,onCredit,clock=Date.now){
    if(previous.token!==token)return {...previous.state,error:'Revisa el resultado del pedido anterior.'}
    if(previous.committed)return previous.state
   }
-  const offer=offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)??fishOffers(p).find(o=>o.id===order?.id)
+  const offer=order?.id==='crayfish'?crayfishOffer(p):
+   offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)??fishOffers(p).find(o=>o.id===order?.id)
   if(!valid(order,offer))return reject('Pedido no válido.')
   const lot=offer.hunt||offer.fish
   const {id,sell,version}=order
@@ -87,17 +90,19 @@ export function setupStore(db,onCredit,clock=Date.now){
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
   // propiedad se comprueban al escribir, no con la copia del jugador.
-  const rod=id==='fishingRod'
-  if(offer.tackle&&!p.fishingDone)return reject('Completa «El negocio del sedal» en el parque de Angelón.')
-  if(!offer.farm&&!lot&&!rod&&(!offer.upgrade||sell)){
+  const rod=id==='fishingRod',trap=id==='trap'
+  if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Nico.')
+  if(offer.tackle&&!offer.river&&!p.fishingDone)return reject('Completa «El negocio del sedal» en el parque de Angelón.')
+  if(!offer.farm&&!lot&&!rod&&!trap&&(!offer.upgrade||sell)){
    const problem=stockError({bag:p.bag,weight:load(p)},offer,sell)
    if(problem)return reject(problem)
   }
   const _id=new ObjectId(userId)
   const filter={_id,storeVersion:version||{$in:[null,0]}}
-  if(lot||offer.tackle){
+  if(lot||offer.tackle||offer.river){
    filter['storeReceipts.token']={$ne:token}
-   filter[offer.hunt?'missions.hunt.runs':'missions.fishing.runs']={$gt:0}
+   const mission=offer.river?'crayfish':offer.hunt?'hunt':'fishing'
+   filter['missions.'+mission+'.runs']={$gt:0}
   }
   const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
   if(!sell)filter.coins={$gte:-delta}
@@ -114,6 +119,11 @@ export function setupStore(db,onCredit,clock=Date.now){
    filter.fishingRod={$ne:true}
    update.$set={fishingRod:true}
   }
+  if(trap){
+   filter.$or=[{traps:{$exists:false}},{traps:{$gte:0,$lt:MAX_TRAPS}}]
+   update.$inc.traps=1
+  }
+  if(offer.river)receipt.count=sell?offer.sellCount:offer.count
   if(offer.fee)coto.reserve(update,receipt,offer)
   if(offer.farm){
    // Solo se toca el producto elegido. El trabajo en la parcela usa
@@ -149,6 +159,7 @@ export function setupStore(db,onCredit,clock=Date.now){
    if(!bag[offer.item])delete bag[offer.item]
   }
   function settle(committed){
+   if(trap)return
    if(committed&&offer.fee)return coto.settle(userId,offer.coto.owner)
    if(rod){
     if(committed)p.fishingRod=true
@@ -192,6 +203,8 @@ export function setupStore(db,onCredit,clock=Date.now){
      return {...snapshot(current),...problem}
     }
     const state=await read(userId)
+    if(trap&&state.traps>=MAX_TRAPS)return {...state,error:'Ya tienes las tres cangrejeras.'}
+    if(id==='crayfish')return {...state,error:'No se pudo vender el lote de cangrejos. Revisa el saldo y la mochila.'}
     if(rod&&state.fishingRod)return {...state,error:'Ya tienes la caña de pescar.'}
     if(offer.tackle&&state.coins>=offer.price&&state.storeVersion===version)return {...state,error:'No se pudo confirmar la compra de pesca. Vuelve a abrir la tienda.'}
     if(offer.fish)return {...state,error:'No se pudo vender el pez. Revisa el saldo y la mochila.'}
@@ -201,6 +214,7 @@ export function setupStore(db,onCredit,clock=Date.now){
      state.storeUpgrades.includes(id)?'Ya tienes esta mejora.':'No tienes suficientes monedas.'
     return {...state,error}
    }
+   if(trap)p.traps=account.traps
    if(p)p.storeUpgrades=account.storeUpgrades??[]
    return snapshot(account)
   }finally{

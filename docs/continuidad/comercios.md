@@ -28,6 +28,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
 | [El negocio del sedal](misiones.md#el-negocio-del-sedal) | «¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.» | Se refiere al Inversor. Puede decirlo antes de cualquiera de sus dos misiones, sin saber si el cliente ha pagado. |
+| [El rey del río](misiones.md#el-rey-del-río) | «¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.» | El [Tendero](../../storeDialogue.js) puede soltarlo antes de conocer a Nico. Vende hígado tras la lección. La cebolla es una broma. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
 | [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | Es una ocurrencia del Tendero. En el bar el moreno dice que se vuelve andando. |
@@ -80,13 +81,21 @@ En cada venta, cuando [se confirma el pago](../../server/storeCounter.js), el ve
 
 El [Inversor Misterioso](personajes.md#el-inversor-misterioso) presta su caña y pone la miga de pan durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). Al despedirse recupera la caña. Desde ese momento, **Comprar → Pesca** aparece en Súper M y en el estanco. El Tendero puede haber ofrecido pan de broma mucho antes.
 
-En **Todos contra todos**, la [caña](../../shared/fish.js) cuesta 25 monedas y se conserva en la cuenta sin desgaste. Por una moneda se compran cinco cebos que se llevan en la mochila. En **Individual** ambos comercios entregan gratis el material de práctica, que se guarda en el navegador. En los dos modos, cada [lance libre](../../shared/fishing.js) gasta un cebo al lanzar, incluso sin picada.
+En **Todos contra todos**, la [caña](../../shared/tackle.js) cuesta 25 monedas y se conserva en la cuenta sin desgaste. Por una moneda se compran cinco cebos que se llevan en la mochila. En **Individual** ambos comercios entregan gratis el material de práctica, que se guarda en el navegador. En los dos modos, cada [lance libre](../../shared/fishing.js) gasta un cebo al lanzar, incluso sin picada.
 
 ### La compra de pescado
 
 Después de [El negocio del sedal](misiones.md#el-negocio-del-sedal), los dos mostradores pagan [de 20 a 500 monedas](../../README.md#pescar-en-la-laguna-del-arquillo) por cada pez entero en Todos contra todos. El 86 % de las capturas son pequeñas. El barbo mediterráneo es el más escaso. La carpa de la lección vuelve a [la charca](pueblo.md#la-charca-y-el-arquillo), así que nunca se ofrece al Tendero. El coto y las tres ventas por hora afectan solo a la caza.
 
 El [precio y el peso](../../shared/fish.js) acompañan a la captura en [la mochila](../../online/bag.js). El [servidor](../../server/store.js) comprueba que se haya terminado la lección y retira cada pez al pagar. Vender una trucha acredita que se llevaba en la mochila. Pudo caerle a otro jugador al morir.
+
+### Las cangrejeras y el hígado
+
+[Nico](personajes.md#nico) presta el material de [El rey del río](misiones.md#el-rey-del-río). Durante la despedida recomienda ambos comercios y pide discreción sobre su pesquero. El Tendero [bromea con la cebolla](#qué-se-ha-contado-ya-en-la-tienda) sin revelar el lugar.
+
+Al terminar se amplía **Comprar → Pesca**. En Todos contra todos, cada [red](../../shared/tackle.js) vale 25 monedas y se conserva en la cuenta. Tres redes permiten ocupar los tres puestos a la vez. Cada moneda compra cinco porciones de hígado de cerdo. La porción se gasta al dejar la trampa en el agua. En Individual el equipo de [práctica](../../solo/tackle.js) es gratuito y queda en ese perfil local.
+
+En Todos contra todos, Súper M y el estanco compran **todo el lote** de cangrejos por una moneda cada uno. El [servidor](../../server/store.js) calcula el precio con las existencias de la mochila y comprueba la misión completada. No hay cupo horario. Puede que alguien haya recogido la captura de otro jugador al morir. Solo quien ha superado la lección puede [recoger del suelo](../../shared/catalog.js) el hígado o los cangrejos.
 
 ## Tabernero del Bar Nuevo
 

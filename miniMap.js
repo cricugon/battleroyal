@@ -6,9 +6,10 @@ import {lakeMap,fishingPoint} from './arquilloMap.js'
 import {approachN322} from './shared/bonanza.js'
 import {drawCorderoRoute} from './corderoRoutes.js'
 import {drawHarinaRoute} from './harinaRoute.js'
+import {drawRiverRoute} from './riverRoute.js'
 import {TITLE as feastTitle} from './shared/cordero.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
-import {rings,DUEL_BOUNDS,HARINA_BOUNDS} from './shared/perimeter.js'
+import {rings,DUEL_BOUNDS,boundsFor} from './shared/perimeter.js'
 import {underfoot} from './underpass.js'
 import {dot,path,pois,pins,streetMap} from './streetMap.js'
 import {TITLE as fairTitle,PARK,HOTEL,STOP,TURN} from './shared/fiesta.js'
@@ -56,7 +57,7 @@ function backdrop(perimeter){
   g.fillStyle='#374449';g.fillRect(0,0,size,size)
   g.scale(ratio,ratio);g.translate(-x0,-z0)
   streetMap(g,x0+span/2,z0+span/2,span/2,active)
-  if(perimeter)for(const ring of rings(active?HARINA_BOUNDS:perimeter))path(g,ring,null,'#ff565b',2)
+  if(perimeter)for(const ring of rings(active?boundsFor(false,active):perimeter))path(g,ring,null,'#ff565b',2)
   const side=margin*2*ratio
   return (ctx,p)=>{
    const u=(p.x-x0-margin)*ratio,v=(p.z-z0-margin)*ratio
@@ -64,7 +65,7 @@ function backdrop(perimeter){
   }
  }
  return (ctx,p)=>{
-  const open=!duel&&!!p.harinaRoute
+  const open=!duel&&p.harinaRoute||false
   const sector=open&&p.z>(south?-312:-186)
   if(open!==active||sector!==south){
    active=open
@@ -128,6 +129,11 @@ export function missionPinLayout(marker,point){
  })
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
  const housing=point.mission==='housing'
+ if(point.mission==='crayfish'){
+  if(u>862)return {u,v,x:u-28,y:v-17,left:869,top:v-91,width:149}
+  if(point.x< -290)return {u,v,x:u+14,y:v+43,left:12,top:v+70,width:179}
+  return {u,v,x:u-103,y:v-24,left:10,top:v+5,width:197}
+ }
  if(point.mission==='fishing'){
   if(point.kind==='lake')return {u,v,x:u+44,y:v,left:1006,top:v-23,width:169}
   return {u,v,x:u-103,y:v-24,left:10,top:v+5,width:197}
@@ -178,7 +184,7 @@ export function missionPin(g,marker,point){
  const title=point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='fishing'||point.mission==='hunt'||point.mission==='housing'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
+ const house=point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='housing'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)
@@ -218,7 +224,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
  // Overlays need the camera of the last painted frame, even when the
  // underlying map is throttled and the player is still turning.
  const view={centre,scale}
- let previousFlour,previousHunt,previousFishing
+ let previousFlour,previousHunt,previousFishing,previousRiver
  let last=-Infinity,tunnel,previousDrops,previousFree,previousMission,previousForage,previousHousing,previousFiesta,previousCordero,previousWine,previousOther
  return (time,force,drops)=>{
   if(!force&&time-last<=interval)return view
@@ -229,6 +235,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const free=cars.reduce((mask,c,i)=>c.driver||c.destroyed?mask:mask|(1<<i),0)
   const job=p.missionMarker
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
+  const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
   if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
@@ -237,6 +244,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    p.harinaMarker?.x===previousFlour?.x&&p.harinaMarker?.z===previousFlour?.z&&p.harinaMarker?.kind===previousFlour?.kind&&
    p.huntMarker?.x===previousHunt?.x&&p.huntMarker?.z===previousHunt?.z&&p.huntMarker?.kind===previousHunt?.kind&&
    p.wineMarker===previousWine&&p.wineOther===previousOther&&previousFishing===fishing&&
+   view.riverGate===!!p.riverMarker&&river?.kind===previousRiver?.kind&&river?.x===previousRiver?.x&&river?.z===previousRiver?.z&&river?.route===previousRiver?.route&&
    p.fiestaMarker?.kind===previousFiesta?.kind&&p.fiestaMarker?.x===previousFiesta?.x&&p.fiestaMarker?.z===previousFiesta?.z)return view
   previousMission=job
   previousFiesta=p.fiestaMarker
@@ -244,6 +252,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   previousFlour=p.harinaMarker
   previousHunt=p.huntMarker
   previousFishing=fishing
+  previousRiver=river
+  view.riverGate=!!p.riverMarker
   view.harinaRoute=p.harinaRoute
   previousWine=p.wineMarker
   previousOther=p.wineOther
@@ -259,6 +269,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   else draw(g,p)
   drawCorderoRoute(g,p.corderoMarker?.route,2.45)
   drawHarinaRoute(g,p.harinaMarker,2.45)
+  drawRiverRoute(g,river,2.45)
   const route=routes[p.fiestaMarker?.kind]
   if(route)path(g,route,null,'#09c5ad',2.45,false)
   if(drops)for(const q of drops){
@@ -284,7 +295,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  const points=lake?[]:vega?[p.huntMission&&p.huntMarker]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing]
+  const points=lake?[]:vega?[p.huntMission&&p.huntMarker]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
   if(lake&&p.lakeTrip)points.push({...beach,kind:'lake'})
   for(const point of points){
    if(!point)continue

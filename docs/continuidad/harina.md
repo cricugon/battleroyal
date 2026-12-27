@@ -6,7 +6,7 @@
 
 Al cura de Robledo le falta harina para hacer las hostias. El jugador se ofrece a bajarle un paquete del Súper M. El cura quiere precisamente la que preparan en la parroquia de Povedilla. Le deja su Cupra FR negro y se despide con un «¡Y con juicio!». Al poco de salir a carretera se entiende la advertencia.
 
-La nacional pasa por El Horcajo y bordea Alcaraz. El desvío de Povedilla queda a mano derecha. A la puerta de la parroquia, Pilar llama a Rosario para cargar la segunda bolsa. Son dos bolsas negras de deporte y pesan lo suyo. Pilar manda recuerdos y despide al jugador con un «¡Hala, ve con Dios!». Ya en marcha, él se pregunta por qué habrán elegido esas bolsas.
+La nacional pasa por El Horcajo y bordea Alcaraz. El desvío de Povedilla queda a mano derecha, después de la salida hacia [el río de las cangrejeras](pueblo.md#el-río-de-las-cangrejeras). A la puerta de la parroquia, Pilar llama a Rosario para cargar la segunda bolsa. Son dos bolsas negras de deporte y pesan lo suyo. Pilar manda recuerdos y despide al jugador con un «¡Hala, ve con Dios!». Ya en marcha, él se pregunta por qué habrán elegido esas bolsas.
 
 En cuanto el jugador estrena el Cupra suena *Demasiadas Mujeres* de C. Tangana. La siguiente es *Ave María* de David Bisbal. La [radio del coche](../../carSound.js) repite las dos en bucle y se oye desde la calle mientras el coche siga allí. El viaje puede acabar antes de que suene la segunda.
 
@@ -41,7 +41,7 @@ El [contador](../../blessingHud.js) sustituye al arma. La [duración y los aviso
 ## Reglas del viaje
 
 - Se puede empezar sin requisitos y repetir en Individual y Todos contra todos. El vino de Echato mantiene sus requisitos anteriores. En Duelo por equipos la carretera sigue cerrada.
-- La salida hacia Alcaraz se habilita solo para el participante y su Cupra. El coche es indestructible y alcanza 200 km/h en carretera. La carga en Povedilla marca el punto de control.
+- El ramal de Povedilla se habilita solo para el participante y su Cupra. El tramo por El Horcajo y Alcaraz también se recorre en [El rey del río](misiones.md#el-rey-del-río). El coche es indestructible y alcanza 200 km/h en carretera. La carga en Povedilla marca el punto de control.
 - Al morir, el encargo queda libre. Si puede reanudarse, se vuelve al altar o a Povedilla con la carga. El coche que queda abandonado pierde el permiso de salida y la carga. Si se quedó fuera del perímetro habitual, vuelve al pueblo siempre que haya sitio.
 - La entrega retira el vehículo. En la sala pública da 20 monedas cada vez y hasta 80 XP la primera. En Individual solo se guarda el resultado.
 

@@ -4,7 +4,7 @@ import {prng} from './world.js'
 
 // Dos canales de ruido periódico suavizado, en coordenadas del mundo. Las
 // ondulaciones pequeñas se filtran con los mipmaps al mirar hacia el fondo.
-function ripples(){
+export function ripples(){
  const n=128,r=prng(2031)
  const raw=Float32Array.from({length:n*n},r)
  const at=(x,z)=>raw[(x&127)+n*(z&127)]

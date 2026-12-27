@@ -7,6 +7,8 @@ import {inSoloBounds} from '../shared/perimeter.js'
 import {dot,pins} from '../streetMap.js'
 import {drawPlan} from '../routeMap.js'
 import {inLake} from '../shared/arquillo.js'
+import {RIVER_GATE} from '../shared/river.js'
+import {START as CRAYFISH_START,TITLE as CRAYFISH_TITLE} from '../shared/crayfish.js'
 import {START as ANGLING,TITLE as FISHING_TITLE} from '../shared/fishing.js'
 import {drawLakePlan,fishingPoint,lakePanel} from '../arquilloMap.js'
 import {arrow,createMiniMap,parkingIcons,missionPin,missionPinLayout} from '../miniMap.js'
@@ -44,7 +46,8 @@ export function attachHUD(player,jump,cars,guns,select){
  }
  const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],
   ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO],['corderoMarker',CORDERO_TITLE,CORDERO],
-  ['harinaMarker',FLOUR_TITLE,ALTAR],['fishingMarker',FISHING_TITLE,ANGLING]].map(([key,title,point])=>{
+  ['harinaMarker',FLOUR_TITLE,ALTAR],['fishingMarker',FISHING_TITLE,ANGLING],['crayfishMarker',CRAYFISH_TITLE,CRAYFISH_START],
+  ['riverMarker','Ir al río',RIVER_GATE]].map(([key,title,point])=>{
   const btn=document.createElement('button')
   btn.innerHTML='<i>M</i>'+title+'<span></span>'
   btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)

@@ -89,6 +89,7 @@ async function load(url,near){
  return models.map((name,i)=>geometry(scene.getObjectByName(name),near,i))
 }
 let loading,close,traffic
+let cabinRequest,passengerCabins
 export function vehiclesReady(){
  if(!loading)loading=Promise.all([
    load(trafficUrl,false),
@@ -211,15 +212,28 @@ function install(group,n){
  shell.add(wheel)
  mesh.bind(new THREE.Skeleton([shell,...wheels,...hubs,wheel]))
  group.add(mesh)
- let near=false,previousTime,previousPhase,driver,seated
+ let near=false,previousTime,previousPhase,driver,seated,passenger
  let pitch=0,roll=0,heave=0,vPitch=0,vRoll=0,vHeave=0
+ group.userData.dispose=()=>{
+   driver?.dispose()
+   passenger?.userData.dispose()
+   mesh.skeleton.dispose()
+   body.emissiveMap.dispose()
+   body.dispose()
+ }
  group.userData.pose=(phase,run=0,fall=0,motion={})=>{
    const {distance=0,steer=0,accel=0,brake=0,speed=run*6,time}=motion
    const threshold=detailed?26:14
-   const useClose=!!close&&distance<threshold+(near?3:0)
+   // En calidad económica el tráfico usa cristales opacos. Pedir el
+   // interior solo al ver de cerca el turismo que lleva al acompañante.
+   if(!close&&motion.passenger&&distance<threshold&&!cabinRequest){
+     cabinRequest=load(closeUrl,true).then(cabins=>{passengerCabins=cabins}).catch(()=>{})
+   }
+   const cabin=close||(motion.passenger&&passengerCabins)
+   const useClose=!!cabin&&distance<threshold+(near?3:0)
    if(useClose!==near){
      near=useClose
-     mesh.geometry=near?close[type]:traffic[type]
+     mesh.geometry=near?cabin[type]:traffic[type]
      mesh.material=near?materials:body
    }
    // Ambient traffic has a permanent driver. The other cars can change
@@ -233,6 +247,18 @@ function install(group,n){
    const turn=clamp(steer*1.8,.56)
    if(near)wheel.quaternion.setFromAxisAngle(column,-turn)
    driver?.pose(near,steer,turn,time)
+   if(near&&motion.passenger){
+     if(!passenger){
+       const [side,,,,hipY,hipZ]=cabins[type]
+       passenger=motion.passenger.create()
+       // El asiento de la derecha comparte la suspensión de la cabina.
+       // El origen del actor sentado está 7 cm bajo el centro de la pelvis.
+       passenger.position.set(-side,hipY-.54-.07,hipZ)
+       shell.add(passenger)
+     }
+     passenger.visible=true
+     motion.passenger.pose(passenger,time)
+   }else if(passenger)passenger.visible=false
    // The daylight running lights and brake lights use separate swatches.
    const intensity=occupied?9+Math.round(246*max(0,min(1,brake))):0
    const lights=body.emissiveMap.image.data

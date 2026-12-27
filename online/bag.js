@@ -8,6 +8,9 @@ import {fishOffers} from '../shared/fish.js'
 const icons={
  fishingRod:'<path d="M2 22l6-8 1.8 1.4-6 7Zm7-7.5Q15 3 21 3v10m-9-3-1.6-1m5.4-2.6-1.2-1.5M13 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm8-5v4a2 2 0 0 1-4 0v-2l1.5 1"/>',
  bait:'<path d="M14 4a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0ZM12.3 6v3m0 5v3a4.5 4.5 0 0 0 9 0v-4l-3 3M5 19c-6-4 0-11 5-7 5 4 11-2 7-5-3-2-4 4-1 3M3.3 15l1 0m3-4-.4 1.1"/>',
+ trap:'<path d="M5 8 12 2l7 6M4 8v11m16 0V8M4 13q8 4 16 0M4 19q8 4 16 0M9 10v10m6-10v10"/><ellipse cx="12" cy="8" rx="8" ry="2"/>',
+ liver:'<path d="M11 6C7 6 3 8 2 15q0 7 6 4l5-4q9-2 9-6 0-3-7-3ZM12 6q-2 4 1 9M6 13l1-2"/>',
+ crayfish:'<path d="M9 10q3-5 6 0l-1 8 2 3H8l2-3Zm1 4h4m-4 3h4M9 12 5 8C1 8 1 4 4 2l1 3 2-2q2 3-2 5m10 4 4-4c4 0 4-4 1-6l-1 3-2-2q-2 3 2 5M9 14l-4-1-2 2m12-1 4-1 2 2M9 16l-4 2m10-2 4 2M11 7l-1-4m3 4 1-4"/>',
  fish:'<path d="M7 12Q14 2 22 12Q14 22 7 12L2 16V8Z M16 8Q13 12 16 16M11 8l2-3 3 2"/><circle fill="currentColor" stroke="none" cx="18" cy="11.5" r="1"/>',
  fists:'<path fill="currentColor" stroke="none" d="M3 9V5a1.8 1.8 0 0 1 3.6 0v3.5H7.7V3a1.8 1.8 0 0 1 3.6 0v5.5h1.1V3.8a1.8 1.8 0 0 1 3.6 0V10h1V6a1.8 1.8 0 0 1 3.6 0v6.8L17 18v4H6v-4l-3.8-5.8a1.8 1.8 0 0 1 1.6-2.7h7.6c.2 2-1.6 3.1-3.8 3.1H6.1l1 1.2h1.8c1.6 0 3 1 3.4 2.8h1.3c-.2-1.6-1-2.8-2.3-3.6 1.2-.8 1.6-1.8 1.6-3H16v1.4H3Z"/>',
  knife:'<path fill="currentColor" stroke="none" d="m1 20 7-7-1.7-1.7 1.5-1.6 1.7 1.6L22.8 1c-.6 5-3 9-6.2 11.6l-3.5 2.8 1.5 1.6-1.6 1.5-2.7-2.7-7 7Z"/>',
@@ -35,7 +38,8 @@ const icons={
 export {icon as itemIcon}
 
 export const cotoNote=lot=>lot.fee?'Coto '+lot.coto.plot+' · 30 % descontado (−'+lot.fee+')':''
-export const pickupRequirement=item=>item==='fish'||item==='bait'?'Completa «El negocio del sedal»':'Completa «Doce puntas»'
+export const pickupRequirement=item=>item==='crayfish'||item==='liver'?'Completa «El rey del río»':
+ item==='fish'||item==='bait'?'Completa «El negocio del sedal»':'Completa «Doce puntas»'
 function icon(id,skin){
  if(skin)return skinIcon(id,skin)
  const gun=Object.hasOwn(silhouettes,id)&&silhouettes[id]
@@ -65,7 +69,7 @@ export function attackControls(id,def=ITEMS[id]){
 }
 const kg=n=>number.format(n)+' kg'
 const box=(n,min=0,max=100)=>Math.min(max,Math.max(min,n))
-const supplies=['recovery','immunity','cigarette','cigar','medkit','bandage','plate','vest','light','heavy','shells','precision','bait']
+const supplies=['recovery','immunity','cigarette','cigar','medkit','bandage','plate','vest','light','heavy','shells','precision','bait','liver','crayfish']
 const button=(action,label,title,primary=false)=>'<button type="button" class="bg-btn'+(primary?' bg-gold':'')+'" data-action="'+action+'" aria-label="'+title+'" title="'+title+'">'+label+'</button>'
 const drop=(name,ammo=false)=>button('drop',icon('drop')+'<span>Soltar</span>',(ammo?'Soltar una caja de ':'Soltar ')+name)
 function weaponCard(item,index,def){
@@ -89,7 +93,7 @@ function weaponCard(item,index,def){
 function stockRow(id){
  const def=ITEMS[id],ammo=def.type==='ammo'
  const action=def.type==='armor'?'Equipar':def.protectionMs?'Fumar':'Usar'
- const use=ammo||id==='bait'?'':button('use',action,action+' '+def.name,true)
+ const use=ammo||def.type==='bait'||id==='crayfish'?'':button('use',action,action+' '+def.name,true)
  const discard=def.type==='special'?'':drop(def.name,ammo)
  return '<span class="bg-icon bg-'+def.type+'">'+icon(id)+'</span><div class="bg-description"><h4>'+def.name+'<span class="bg-count"></span><span class="bg-mass"></span></h4><small>'+def.info+'</small></div><div class="bg-actions">'+use+discard+'</div>'
 }
@@ -232,18 +236,22 @@ export function createBag(root,dispatch,close){
    }
   }
   const nextKey=[!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
-   ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,...(me.fishBag??[]).map(t=>t.id)].join(',')
+   ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
    lotsKey=nextKey
    for(const node of lots)node.remove()
    lots.length=0
-   if(me.fishingRod){
-    const rod=document.createElement('div')
-    rod.className='bg-row'
-    rod.innerHTML='<span class="bg-icon">'+icon('fishingRod')+'</span><div class="bg-description"><h4>Caña de pescar</h4><small>Permanente · Se equipa en el hidropedal.</small></div>'
-    stock.append(rod)
-    lots.push(rod)
+   function gear(id,name,info){
+    const node=document.createElement('div')
+    node.className='bg-row'
+    node.innerHTML='<span class="bg-icon">'+icon(id)+'</span><div class="bg-description"><h4></h4><small></small></div>'
+    node.querySelector('h4').textContent=name
+    node.querySelector('small').textContent='Permanente · '+info
+    stock.append(node)
+    lots.push(node)
    }
+   if(me.fishingRod)gear('fishingRod','Caña de pescar','Se equipa en el hidropedal.')
+   if(me.traps)gear('trap','Cangrejera × '+me.traps,'Gasta una porción de hígado por lance.')
    for(const lot of [...fishOffers(me),...huntOffers(me)]){
     const node=document.createElement('div')
     node.className='bg-row'

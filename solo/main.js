@@ -44,14 +44,16 @@ import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {barPoint} from '../shared/barNuevo.js'
 import {createWineView} from '../wineView.js'
 import {makeAvatar} from '../online/avatarModel.js'
-const cinematic=m=>rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
+const cinematic=m=>m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import * as rod from '../shared/fishing.js'
 import {beach,docks} from '../shared/arquillo.js'
 import {setupFishBag} from './fishBag.js'
-import {tackleOffers} from '../shared/tackle.js'
+import * as net from '../shared/crayfish.js'
+import {RIVER_RETURN} from '../shared/river.js'
+import {tackleOffers,practiceWeight} from '../shared/tackle.js'
 import {practiceStock,restorePractice,savePractice,takePractice} from './tackle.js'
-import {readSoloFishing,recordSoloFishing} from './missionStats.js'
+import {readSoloFishing,recordSoloFishing,readSoloCrayfish,recordSoloCrayfish} from './missionStats.js'
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,soloWineProgress} from './missionStats.js'
 import {soloCorderoEligible,recordSoloCordero,recordSoloHarina} from './missionStats.js'
@@ -120,10 +122,12 @@ async function game(){
  const hauling=()=>mission?.kind==='forage'
  const gig=()=>mission?.kind==='fiesta'
  const feast=()=>mission?.kind==='cordero'
+ const cray=()=>mission?.kind==='crayfish'
+ const river=()=>mission?.kind==='river'
  const parish=()=>mission?.kind==='harina'
  const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
- const missionClock=()=>timed()||feast()||parish()?playedMs:time*1000
+ const missionClock=()=>cray()||river()||timed()||feast()||parish()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
  const blessing=createBlessingHud()
  // El plazo de Individual sigue corriendo en pausa y al cerrar la partida.
@@ -154,6 +158,7 @@ async function game(){
  let practiceLoaded=false
  function refreshWine(){
   p.fishingDone=readSoloFishing(account).runs>0
+  p.crayfishDone=readSoloCrayfish(account).runs>0
   if(!practiceLoaded){
    restorePractice(p,account)
    practiceLoaded=true
@@ -175,14 +180,25 @@ async function game(){
    jobVehicle=null
   }
  }
+ function roadTrip(car,entering){
+  net.onRoad(car,entering)
+  if(driving===car)Object.assign(p,{x:car.x,y:car.y,z:car.z,yaw:car.yaw-PI,pitch:0})
+  clear()
+ }
  function endMission(restarting=false){
+  if(river()){
+   const c=cars.find(c=>c.id===mission.carId)
+   if(c)roadTrip(c,false)
+   if(!driving)placeOnFoot({...RIVER_RETURN,x:RIVER_RETURN.x+2.6})
+   delete p.harinaRoute
+  }
   if(rod.isFishing(mission)&&mission.lake&&!p.lakeTrip)placeOnFoot(rod.START)
   removeJobVehicle()
-  if(parish()){
+  if(cray()||parish()){
    delete p.harinaRoute
    if(!restarting&&!inSoloBounds(p.x,p.z,.35)){
     park()
-    placeOnFoot(stationExit(cars,traffic.agents))
+    placeOnFoot(cray()?net.START:stationExit(cars,traffic.agents))
    }
   }
   if(hauling()||feast())p.hp=undefined
@@ -198,12 +214,14 @@ async function game(){
   const checkpoint=kind==='harina'&&started!=null&&mission?.checkpoint
   endMission(!!checkpoint)
   if(kind==='harina')p.harinaRoute=true
+  if(kind==='crayfish')p.harinaRoute='river'
   if(kind==='forage'||kind==='cordero')p.hp=100
   clear();tip()
   speedX=speedZ=walk=aim=kick=sprint=reload=0
   resetStance(p)
   p.melee=p.recoil=null
   mission=kind==='wine'?new WineRun(time*1000,true):
+   kind==='crayfish'?net.begin(playedMs,'crayfish-'+ ++attempt,started):
    kind==='harina'?flour.beginHarina(playedMs,'cupra-'+ ++attempt,started,checkpoint):
    kind==='cordero'?lamb.beginCordero(playedMs,'pickup-cordero-'+ ++attempt,started):
    kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
@@ -211,7 +229,7 @@ async function game(){
   if(feast())mission.individual=true
   if(paid)mission.paid=true
   // Al reanudar con el reloj original, conserva el inicio del intento en el servidor.
-  if(started==null||(!timed()&&!parish()))activity?.begin(mission.kind||'mowing')
+  if(started==null||(!timed()&&!parish()&&!cray()))activity?.begin(mission.kind||'mowing')
  }
  async function fine(m){
   if(!account||!activity||!(p.wallet>=fair.PRICE))return
@@ -282,6 +300,13 @@ async function game(){
   if(rod.isFishing(mission)||p.lakeTrip||type==='fishingStart'||type==='lakeTravel')return fishingAction(type,details)
   if(!mission){
    if(blessed()&&needsVehicle(type))return warnBlessed()
+   if(type==='riverTravel'&&net.atGate(p)&&driving&&!missionVehicle(driving)){
+    mission=net.free(playedMs,driving.id)
+    p.harinaRoute='river'
+    roadTrip(driving,true)
+    return
+   }
+   if(type==='crayfishStart'&&net.canStart(p))beginMission('crayfish')
    if(type==='missionStart'&&canStartMowing(p))beginMission()
    if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
    if(type==='harinaStart'&&flour.canStartHarina(p))beginMission('harina')
@@ -301,6 +326,20 @@ async function game(){
    }
    if(type==='wineAnswer'&&mission.answer(details.quiz,details.index,missionClock()))pointer.start(!controls.clicking&&!isTouch)
    return
+  }
+  if(cray()||river()){
+   if(type==='missionSkip')return net.skip(mission)
+   if(type==='crayfishAct'){
+    const event=net.act(mission,p,playedMs,details,practiceWeight(p))
+    if(event==='full')return message('Mochila llena · Haz sitio y recoge de nuevo')
+    if(event==='film'){
+     if(river()&&details.op==='set')savePractice(p,account)
+     clear();tip();resetStance(p)
+     speedX=speedZ=walk=aim=kick=sprint=reload=0
+     p.melee=p.recoil=null
+    }
+    return
+   }
   }
   if(parish()){
    if(type==='missionSkip')return flour.skipHarina(mission)
@@ -341,13 +380,13 @@ async function game(){
   }else if(type==='missionUnload'&&unloadMowing(mission,time*1000,jobVehicle))message('Cesta vacía')
  }
  function parkMissionCar(id){
-  const job=parish()?flour:feast()?lamb:gig()?fair:null
+  const job=cray()?net:parish()?flour:feast()?lamb:gig()?fair:null
   const radius=job?job.CLEARANCE:forage.MINI_CLEARANCE
   for(const point of job?job.parking(mission.checkpoint):forage.miniSpots()){
    const {x,z}=point
    if(blocked(x,z,radius)||carBlocks(cars,x,z,radius))continue
    if(traffic.agents.some(a=>!a.dead&&dist(a.x,a.z,x,z)<radius+(a.car?2.45:.34)))continue
-   const car=parish()?flour.createCupra(id,mission.checkpoint):job?job.createPickup(id):forage.createMini(id)
+   const car=cray()?net.createCar(id):parish()?flour.createCupra(id,mission.checkpoint):job?job.createPickup(id):forage.createMini(id)
    return {...car,...point,y:ground(x,z)}
   }
  }
@@ -357,6 +396,15 @@ async function game(){
   const expired=timed()&&now-mission.started>=(music?fair.LIMIT_MS:forage.LIMIT_MS)
   if(respawn&&!expired)return
   if(rod.isFishing(mission))return fishingStep()
+  if(river()){
+   if(net.backInTown(p)){
+    if(!driving)return endMission()
+    delete driving.harinaRoute
+    delete p.harinaRoute
+    mission=null
+   }else if(net.advance(mission,now)==='resume')clear()
+   return
+  }
   if(wine()){
    const phase=mission.step(p,now)
    if(!phase)return
@@ -383,15 +431,15 @@ async function game(){
    if(feast())lamb.skipCordero(mission)
    return
   }
-  const advance=parish()?flour.advanceHarina:feast()?lamb.advanceCordero:music?fair.advanceFiesta:transport?forage.advanceForage:advanceMowing
+  const advance=cray()?net.advance:parish()?flour.advanceHarina:feast()?lamb.advanceCordero:music?fair.advanceFiesta:transport?forage.advanceForage:advanceMowing
   const event=advance(mission,now,jobVehicle,!!jobVehicle&&driving===jobVehicle,p)
   if(event==='spawn'){
-   const special=timed()||feast()||parish()
+   const special=timed()||feast()||parish()||cray()
    const missionKind=mission.kind
    jobVehicle=special?parkMissionCar(mission.carId):createMower(mission.carId)
    if(!jobVehicle){
     endMission()
-    return message(missionKind==='harina'?'No hay sitio para el Cupra. Vuelve a intentarlo.':transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
+    return message(missionKind==='crayfish'?'No hay sitio para el coche de Nico.':missionKind==='harina'?'No hay sitio para el Cupra. Vuelve a intentarlo.':transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
    }
    if(!special&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
    cars.push(jobVehicle);audible.push(jobVehicle)
@@ -421,10 +469,14 @@ async function game(){
    endMission();clear()
   }else if(event==='complete'){
    if(parish())bless()
-   const record=parish()?recordSoloHarina:feast()?recordSoloCordero:music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
+   const record=cray()?recordSoloCrayfish:parish()?recordSoloHarina:feast()?recordSoloCordero:music?recordSoloFiesta:transport?recordSoloForage:recordSoloMowing
    const elapsed=Math.round((mission.deliveredAt??now)-mission.started)
    const result=record(account,elapsed)
    if(result){
+    if(cray()){
+     result.catchCount=mission.catchCount
+     net.collect(p,mission.catchCount)
+    }
     if(feast())result.fined=!!mission.fined
     job.finish(result)
     activity?.complete(mission.kind||'mowing',elapsed)
@@ -524,6 +576,7 @@ async function game(){
   }else{
    if(blessed())return warnBlessed()
    const c=nearCar(cars,p)
+   if(river()&&c?.id!==mission.carId)return message('Vuelve a tu vehículo para regresar a Robledo')
    if(!c)return message('Acércate a un coche aparcado')
    driving=c;p.vehicle=c.id;c.driver='solo'
    if(c.mini)c.owner=null
@@ -575,6 +628,7 @@ async function game(){
  else initial()
  }
  function jumpTo(i,x,z,yaw=p.yaw){
+ if(cray()||river()){play();return message('Conduce por la N-322 o vuelve desde el menú de pausa.')}
  if(p.lakeTrip||rod.isFishing(mission)){play();return message(p.lakeTrip?'Vuelve por el aparcamiento de la playeta.':'Termina la lección de pesca antes de viajar.')}
  if(respawn||cinematic(mission))return
  if(p.barTrapped){play();return message('Habla con el tabernero antes de salir.')}
@@ -604,6 +658,7 @@ async function game(){
  endMission()
  if(p.lakeTrip){rod.depart(p,p.lakeTrip);delete p.lakeTrip}
  delete p.fishBag
+ if(p.bag)delete p.bag.crayfish
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
  resetStance(p)
@@ -640,7 +695,7 @@ async function game(){
  by('gun').onclick=openWeapons
  by('mapbtn').onclick=by('atlas').onclick=()=>overlay('mapmenu')
  by('info').onclick=()=>overlay('about')
- setupFishBag(()=>p)
+ setupFishBag(()=>p,()=>account)
  by('missionsBtn').onclick=()=>openMissions({id:account})
  by('pause').onclick=()=>overlay('pausemenu')
  by('reset').onclick=reset
@@ -964,7 +1019,8 @@ async function game(){
   by('fallDelay').textContent='Reapareces en '+Math.ceil(respawn)+' s'
   if(!respawn){
    clear()
-   const gate=parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   if(river())endMission()
+   const gate=cray()?net.START:parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
    const lostPickup=(gig()||feast())&&wreck?.pickup
    wreck=null
    const [x,z]=gate===flour.START?[gate.x,gate.z]:freePosition(gate.x,gate.z)

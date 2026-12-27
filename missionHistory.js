@@ -1,5 +1,6 @@
 import {TITLE as fishingTitle} from './shared/fishing.js'
-import {readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
+import {TITLE as netTitle} from './shared/crayfish.js'
+import {readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
@@ -221,6 +222,21 @@ const catalog=[{
  hint:'El Inversor Misterioso te espera junto al agua en el parque de Angelón. No hace falta haber reservado un piso.',
  localPrize:'Aprende a pescar y desbloquea el Arquillo en este navegador. Solo una vez.',
  prize:'Desbloquea la laguna, los hidropedales y la venta de pescado entero. Hasta 80 XP. Solo una vez.'
+},{
+ id:'crayfish',name:netTitle,place:'Charca de Angelón',local:readSoloCrayfish,
+ art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <rect width="300" height="152" fill="#133d4b"/>
+ <path fill="#20646d" d="M0 39Q80 82 150 45T300 36V152H0"/>
+ <path d="M0 109q51 16 103 1t99 2t98-8" fill="none" stroke="#439399" stroke-width="4"/>
+ <g stroke="#a9dbc0" stroke-width="3" fill="none" transform="rotate(-16 150 72)">
+ <path d="M95 41L140 -12L203 41M95 41l12 74M203 41l-12 74M106 47l70 76m-42-68 56 60m-80 2 70-68m-42 73 60-68"/>
+ <ellipse cx="149" cy="41" rx="54" ry="12"/><ellipse cx="149" cy="77" rx="48" ry="12"/><ellipse cx="149" cy="115" rx="42" ry="10"/></g>
+ <g fill="#f46235" stroke="#6b2823" stroke-width="3" stroke-linejoin="round"><path d="M97 97l-29-8q-28-30 6-37l-4 16 16-9q10 9-5 24l23 6M118 86l14-20q-16-26 7-33l3 15 15-10q10 20-15 33l-16 23"/>
+ <path d="M84 115l-22 8 18 2-10 14 26-11 20-24-14-1Z"/><ellipse cx="111" cy="97" rx="23" ry="17"/></g>
+ <circle cx="105" cy="85" r="4"/><circle cx="120" cy="86" r="4"/></svg>`,
+ hint:'Termina «El negocio del sedal» y vuelve a la charca. Lleva a Nico al río por el desvío de Villanueva de la Fuente.',
+ localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador.',
+ prize:'Desbloquea el río, las redes y la venta de cangrejos a 1 moneda por unidad. Hasta 80 XP la primera vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})

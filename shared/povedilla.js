@@ -1,3 +1,5 @@
+import {RIVER_ROAD,riverGround} from './river.js'
+
 // Continuación abreviada desde la curva de la Bolea hacia Jaén.
 // Los dos sitios de rodaje miran en el sentido de vuelta a Robledo.
 export const POVEDILLA={x:-1580,z:1990,y:14,yaw:Math.PI/2}
@@ -48,6 +50,16 @@ export const southBounds=[
  ...approach.map(([x,z])=>[x,z-14]),[-1541,1976],[-1557,1970],[-1592,1970],[-1592,2010],[-1557,2010],
  [-1541,2004],...approach.map(([x,z])=>[x,z+14]).reverse(),[-503,2004],[-495,2013],[-476,2013],...shoulder(14).reverse(),
  [-307,-784.69]
+]
+// La excursión termina en la explanada del arroyo. La CM-3208 y el
+// siguiente cruce siguen siendo exclusivos del viaje a Povedilla.
+const roadside=RIVER_ROAD.slice(1,-1)
+export const riverBounds=[
+ [-323.7,-816.55],...shoulder(-14),[-504,1812],[-513,1819],
+ ...roadside.map(([x,z])=>[x,z-10]),[-680,1774],[-704,1774],
+ [-713.65,1779],[-713.65,1801],[-704,1806],[-680,1806],
+ ...roadside.map(([x,z])=>[x,z+10]).reverse(),[-514,1840],[-504,1851],
+ [-476,1851],...shoulder(14).reverse(),[-307,-784.69]
 ]
 
 // Interpolación de ejes monótonos y de la rasante longitudinal.
@@ -108,7 +120,6 @@ export function southGround(x,z,base){
  const north=Math.max(Math.abs(x-southX(z))-shoulder,z-2140)
  const west=Math.max(Math.abs(z-1990)-32,-x-1600,x+482)
  const t=smooth((z+795)/75)*smooth(1-Math.min(north,west)/(95+72*valley))
- if(!t)return base
  const grade=west<north?sample(westLevels,-x):sample(levels,z)
- return base+(grade-base)*t
+ return riverGround(x,z,base+(grade-base)*t)
 }

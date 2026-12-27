@@ -6,6 +6,7 @@ import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
+import {createNico,seatNico} from './crayfishModels.js'
 import {createCupra} from './cupraModel.js'
 import {createMonteroModel,monteroWheelRadius} from './monteroModel.js'
 import {monteroId} from './shared/montero.js'
@@ -18,6 +19,7 @@ import {skillet,seatPan} from './corderoMeal.js'
 
 const {abs,atan2,cos,exp,max,min,PI,sin}=Math
 const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
+const nico={create:createNico,pose:seatNico}
 
 // Sweep a small disc from the vehicle to the desired camera position. Its
 // diameter exceeds the sampling interval, even at a thin fence. Refine the
@@ -77,6 +79,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
     a.mini=!!car.mini
     a.pickup=!!car.pickup
     a.cupra=!!car.cupra
+    a.crayfish=!!car.crayfish
     a.fall=a.run=0
     a.motion.driverModel=driverModel
     byId.set(car.id,a)
@@ -121,6 +124,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
+   if(car.crayfish)a.motion.passenger=car.nico?nico:null
    if(car.montero){
     // Durante el tutorial el Cazador ocupa el asiento. En primera persona
     // solo se ve el arma propia, sin una segunda cabeza delante de la cámara.
@@ -165,7 +169,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    effects.apply(a,{integrity:100},0)
    a.sheep?.userData.dispose?.()
    a.pan?.userData.dispose()
-   a.group.userData.dispose()
+   a.group.userData.dispose?.()
    scene.remove(a.group,a.shadow)
    byId.delete(a.id)
    agents.splice(i,1)

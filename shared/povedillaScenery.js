@@ -1,4 +1,5 @@
 import {southX,spurZ} from './povedilla.js'
+import {RIVER_ROAD,streamX} from './river.js'
 
 // Centros, frente, altura al alero y volumen. Solo se puede llegar a
 // las primeras casas de cada margen y al atrio del fondo del ramal.
@@ -31,7 +32,7 @@ export const buildings=[
 // fuera de los carriles y del radio de giro en el cruce de Povedilla.
 export const signs=[]
 function placard(x,z,dx,dz,text,info){
- const w=info?3.96:3.34,h=info?1.67:.96
+ const w=text.startsWith('VILLANUEVA')?5.4:info?3.96:3.34,h=info?1.67:.96
  signs.push({x,z,dx,dz,text,info,w,h})
 }
 function highway(z,side,text,info){
@@ -49,6 +50,9 @@ highway(1370,1,'←  ALCARAZ','180 m')
 placard(-480.18,1547,-1,0,'←  ALCARAZ','0,4 km')
 highway(1514,-1,'ROBLEDO','N-322')
 highway(1690,1,'POVEDILLA  →','CM-3208 · 300 m')
+highway(1730,1,'VILLANUEVA','DE LA FUENTE  →   100 m')
+placard(-503.5,1840,-1,0,'VILLANUEVA','DE LA FUENTE  →')
+placard(-525,1836,0,1,'←  ROBLEDO','N-322')
 highway(1890,1,'POVEDILLA  →','CM-3208 · 100 m')
 placard(-504,2003,-1,0,'POVEDILLA  →','CM-3208')
 placard(-479,1990,0,1,'←  ROBLEDO','N-322')
@@ -56,6 +60,8 @@ placard(-614,1998,0,1,'←  ROBLEDO','100 m')
 placard(-1465,spurZ(-1465)-7,0,-1,'POVEDILLA')
 
 export const posts=[]
+export const riverParking=[-678,1784]
+posts.push([...riverParking,.084,2.7])
 export const speedSigns=[[1168,1],[1662,0]]
 for(const [z] of speedSigns)posts.push([southX(z)-7.53,z,.067,3.14])
 export const poplars=[]
@@ -68,6 +74,11 @@ for(const s of [-1,1])for(let i=0;i<14;i++){
  if(s>0||x>-1481)poplars.push([x,z,2.11+.53*Math.cos(i*7.41+s)])
 }
 for(const z of [475,483,491,525,534,541])poplars.push([-438.32,z,2.47])
+for(let i=0;i<32;i++){
+ const z=1727+i*4.08,side=i%3===0?1:-1
+ if(side>0&&Math.abs(z-1790)<18)continue
+ poplars.push([streamX(z)+side*(7.75+2.86*Math.cos(i*.83)**2),z,2.35+.59*Math.sin(5.2*i)])
+}
 for(const [x,z,r] of poplars)posts.push([x,z,.126+r*.024,5])
 for(let i=0;i<5;i++)posts.push([-457.2-i*.57,504+i*1.41,.111,.89])
 posts.push([-538,1983.5,.077,2.67],[-509,1997.5,.077,2.65],[-1508,2001,.104,7.46],[-1496,1973,.104,7.46])
@@ -84,9 +95,9 @@ for(const [x,z] of reflectors)posts.push([x,z,.069,.94])
 // Barandillas de la vaguada. Las marcas en el centro y el arcén
 // describen un arco continuo entre el cruce y la vista de Alcaraz.
 export const railRuns=[]
-for(const [a,b,side] of [[10,242,-1],[245,391,-1],[249,411,1],[647,875,1],[856,997,-1],[1043,1175,-1],[1043,1175,1],[1751,1801,-1],[1806,1961,-1]]){
+for(const [a,b,side] of [[10,242,-1],[245,391,-1],[249,411,1],[647,875,1],[856,997,-1],[1043,1175,-1],[1043,1175,1],[1751,1801,-1],[1806,1816,-1],[1846,1961,-1]]){
  const pts=[]
- for(let z=a;z<=b;z+=5)pts.push([southX(z)+side*(a===1806?9.8:5.32),z])
+ for(let z=a;z<=b;z+=5)pts.push([southX(z)+side*(a>=1806?9.8:5.32),z])
  railRuns.push(pts)
 }
 for(const s of [-1,1]){
@@ -114,6 +125,15 @@ for(let i=1;i<=12;i++){
  outer.push([-515-5*i,1995.5])
 }
 railRuns.push(railEast,inner,outer)
+// Quitamiedos en la bajada, liberando la entrada y el apartadero.
+for(const side of [-1,1]){
+ const run=[]
+ for(let i=2;i<7;i++){
+  const [x,z]=RIVER_ROAD[i],[u,v]=RIVER_ROAD[i+1],n=Math.ceil((x-u)/4)
+  for(let j=0;j<n;j++)run.push([x+(u-x)*j/n,z+(v-z)*j/n+side*5.2])
+ }
+ railRuns.push(run)
+}
 export const railSegments=[]
 for(const run of railRuns)for(let i=1;i<run.length;i++)
  railSegments.push([...run[i-1],...run[i],.091,.794])
@@ -150,7 +170,7 @@ for(const z of [1576,1584,1617,1621,1628,1635,1648,1654,1678,1684,1695,1700,1706
 for(let i=0;i<32;i++)countryside.push([-411+14*Math.sin(i),1651+43*Math.sin(2.51*i)**2,4.23+1.2*Math.cos(i)])
 for(let i=0;i<221;i++){
  const z=-425+10.7*i,s=i%3===0?1:-1
- if(z>380&&z<610||z>1040&&z<1460||s>0&&z>1460&&z<1680)continue
+ if(z>380&&z<610||z>1040&&z<1460||s>0&&z>1460&&z<1680||s<0&&z>1813&&z<1847)continue
  const x=southX(z)+s*(17+30*Math.sin(i*1.3)**2)
  const r=2.57+1.55*Math.cos(i*.76)
  countryside.push([x,z,r],[x+s*8.46,z+4.83,1.56+r*.43])
@@ -170,3 +190,11 @@ for(const s of [-1,1])for(let i=0;i<86;i++){
  }else if(i%3!==0)countryside.push([x,spurZ(x)+s*(17+32*Math.sin(i*1.52)**2),2.7+Math.sin(i*4.85)])
 }
 for(let i=0;i<13;i++)countryside.push([-1603-8*Math.sin(i*7),1955+5.9*i,4.2+1.63*Math.cos(i)])
+for(let i=0;i<48;i++){
+ const z=1729+2.58*i
+ countryside.push([streamX(z)-12-17*Math.sin(i*.47)**2,z,3.8+1.1*Math.cos(i*1.3),true])
+}
+for(const [x,z] of RIVER_ROAD.slice(2,-1))for(let i=0;i<9;i++){
+ const side=i%2?1:-1
+ countryside.push([x+9*Math.sin(i+x),z+side*(21+17*Math.cos(x*z+i)**2),3.1+.68*Math.sin(i)])
+}

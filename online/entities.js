@@ -62,8 +62,8 @@ function kit(draw){
 }
 
 function pickup(item){
- if(item==='bait')return kit(b=>{
-  b(0,0,0,.24,.135,.18,0x12675f)
+ if(item==='bait'||item==='liver')return kit(b=>{
+  b(0,0,0,.24,.135,.18,item==='liver'?0x9a3130:0x12675f)
   b(0,.073,0,.25,.034,.195,0xe9a33e)
   for(const s of [-1,1]){
    b(0,0,.092*s,.146,.075,.009,0xffefd7)
@@ -71,13 +71,19 @@ function pickup(item){
    b(-.043,0,.099*s,.014,.056,.007,0x117f84)
   }
  })
- if(item==='fish')return kit(b=>{
-  // Nevera de pesca con tapa, asa y un pez en cada costado.
-  b(0,0,0,.4,.226,.255,0x157c99)
+ if(item==='fish'||item==='crayfish')return kit(b=>{
+  // Nevera de pesca con tapa, asa y el tipo de captura en los costados.
+  b(0,0,0,.4,.226,.255,item==='crayfish'?0x7d2829:0x157c99)
   b(0,.122,0,.416,.053,.27,0xd4e8e8)
   b(0,.182,0,.423,.026,.034,0x285374)
   for(const s of [-1,1]){
    b(.207*s,.096,0,.022,.184,.034,0x285374)
+   if(item==='crayfish'){
+    b(0,0,.13*s,.06,.122,.012,0xffd5a5)
+    b(0,-.056,.13*s,.094,.035,.012,0xffd5a5)
+    for(const side of [-1,1])b(.066*side,.034,.13*s,.046,.069,.012,0xffd5a5)
+    continue
+   }
    b(.024,0,.13*s,.163,.067,.012,0xf5ebc7)
    b(-.078,0,.13*s,.05,.034,.012,0xf5ebc7)
    b(-.12,0,.13*s,.044,.085,.012,0xf5ebc7)
@@ -747,7 +753,7 @@ function supplies(soft){
 export function createEntities(scene,soft=false,duel=false){
  const {template,create}=supplies(soft)
  const zone=perimeter(boundsFor(duel)),stage=new T.Group()
- let south
+ let south,river
  stage.name='Arena de Robledo'
  stage.add(zone)
  scene.add(stage)
@@ -899,13 +905,18 @@ export function createEntities(scene,soft=false,duel=false){
   dt=min(.32,max(0,dt))
   time+=dt
   const extended=!duel&&p.harinaRoute
-  if(extended&&!south){
-   south=perimeter(boundsFor(false,true),true)
+  if(extended==='river'&&!river){
+   river=perimeter(boundsFor(false,'river'),true)
+   stage.add(river)
+  }else if(extended&&extended!=='river'&&!south){
+   south=perimeter(boundsFor(false,extended),true)
    stage.add(south)
   }
-  zone.visible=!extended
-  if(south)south.visible=!!extended
-  const border=extended?south:zone
+  const border=extended==='river'?river:extended?south:zone
+  zone.visible=border===zone
+  if(south)south.visible=border===south
+  // El agua delimita los puestos. Que la cuadrícula no tape el aparejo.
+  if(river)river.visible=border===river&&(p.x> -666||p.z<1730)
   border.material.uniforms.time.value=time
   const replaying=replayVictim!==null
   const inBar=!replaying&&!duel&&insideBar(p)

@@ -86,6 +86,8 @@ export function attachHUD(player,cars=[],duel=false){
  missionPin(g,marker,player.wineMarker)
  missionPin(g,marker,player.wineOther)
  if(!duel)missionPin(g,marker,fishingPoint(player))
+ if(!duel)missionPin(g,marker,player.crayfishMarker)
+ if(!duel)missionPin(g,marker,player.riverMarker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)
  }

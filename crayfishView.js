@@ -1,0 +1,99 @@
+import {beacon} from './mowingField.js'
+import {createCrayfishScene} from './crayfishScene.js'
+import * as net from './shared/crayfish.js'
+import {RIVER_SPOTS,RIVER_PARK,RIVER_TURN,RIVER_GATE} from './shared/river.js'
+
+const riverName='Río · Villanueva de la Fuente'
+const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+const distance=(p,q)=>Math.round(gap(p,q))+' m'
+const time=(m,i,now)=>Math.max(0,Math.floor((now-m.nets[i].since)/1000))
+function stock(p){
+ const n=p.bag?.liver??0
+ return !p.traps||!n?'Compra '+(!p.traps?'cangrejeras':'hígado')+' en Súper M o el estanco.':
+  p.traps+(p.traps===1?' red':' redes')+' · '+n+(n===1?' cebo':' cebos')
+}
+function drive(p,car,free){
+ if(!free&&(!car?.nico||!p.vehicle))return [car,'Ve al coche de Nico y sube al volante.']
+ if(free&&p.vehicle&&(p.x< -525&&p.z>1700?Math.sin(p.yaw)<-.4:Math.cos(p.yaw)>.5)){
+  return [RIVER_GATE,'Regreso a Robledo por la N-322. También puedes volver desde Pausa.']
+ }
+ if(gap(p,RIVER_PARK)<11)return [RIVER_PARK,'Frena, baja del vehículo y acércate a la orilla.']
+ if(p.z<RIVER_TURN.z-42)return [RIVER_TURN,p.z<1530?
+  'Sigue la N-322 por El Horcajo y Alcaraz hasta el desvío de Villanueva de la Fuente.':
+  'Gira a la derecha hacia Villanueva de la Fuente, antes de Povedilla.']
+ return [RIVER_PARK,p.x>-520&&p.z>RIVER_TURN.z+13?'Te has pasado. Vuelve al desvío de Villanueva.':'Baja por el ramal y aparca junto al río.']
+}
+function lesson(p,m,now){
+ switch(m.phase){
+  case 'meet':return 'Acércate a Nico para ver cómo se prepara la cangrejera.'
+  case 'watch':{
+   const left=net.readyIn(m,0,now)
+   return left?'Espera con Nico · '+left+' s':'¡Han picado! Revisa la cangrejera con Nico.'
+  }
+  case 'bait':return 'Acércate al segundo puesto y ceba la red prestada con hígado de cerdo.'
+  case 'set':return 'Deja la cangrejera en el agua junto a la orilla.'
+  case 'wait':return time(m,1,now)<20?'Espera a que piquen · '+net.readyIn(m,1,now)+' s':
+   time(m,1,now)<60?'¡Han picado! Recoge o espera hasta el minuto · '+time(m,1,now)+' s':'Saca la red. Ya no entran más cangrejos.'
+ }
+}
+function freeHint(p,m,now,action){
+ const timers=m.nets.map((n,i)=>n?'Red '+(i+1)+' · '+(time(m,i,now)<60?time(m,i,now)+' s':'lista'):'').filter(Boolean)
+ const detail=action?.note??(action?.type==='lift'?'Puedes recoger desde los 20 s. Máximo a los 60 s.':
+  action?.type==='set'?'Gastas un hígado al dejar la red.':stock(p))
+ return (timers.length?timers.join(' / ')+' · ':action?'':'Acércate a un puesto de la orilla. ')+detail
+}
+export function createCrayfishView(scene,driverModel){
+ const film=createCrayfishScene(scene,driverModel),lights=RIVER_SPOTS.map(()=>beacon())
+ for(const l of lights)scene.add(l.group,l.diamond)
+ function reset(){for(const l of lights)l.group.visible=l.diamond.visible=false}
+ function hide(){reset();film.hide()}
+ function paint(p,m,car,playing,now){
+  reset()
+  p.crayfishMarker=p.riverMarker=null
+  function mark(point,kind='dump',route=false,i=0){
+   if(!point)return
+   const d=gap(p,point)
+   const {x,y,z}=point
+   if(!i)p.crayfishMarker={x,y,z,yaw:point.yaw,kind,mission:'crayfish',label:m?.kind==='river'||point===RIVER_GATE?riverName:net.TITLE,route}
+   if(!playing||d>155)return
+   const light=lights[i],radius=point===RIVER_PARK?6:point===RIVER_GATE?3:kind==='start'?2:1.2
+   light.group.visible=d>1.5||!m
+   light.diamond.visible=d>radius+1
+   light.update(point,kind,now,radius)
+  }
+  const free=m?.kind==='river'
+  if(!free&&m?.kind!=='crayfish'){
+   film.hide()
+   if(m||!p.fishingDone||p.lakeTrip)return
+   if(p.crayfishDone){
+    p.riverMarker={...RIVER_GATE,kind:'start',mission:'crayfish',label:'Ir al río'}
+    mark(RIVER_GATE,'start',false,1)
+   }
+   mark(net.START,p.crayfishBusy?'busy':'start')
+   if(net.canStart(p))return p.crayfishBusy?{near:true,title:net.TITLE,line:'Nico está enseñando a otro pescador.'}:
+    {near:true,title:net.TITLE,line:'Alguien te llama desde detrás del árbol.',action:'crayfishStart',prompt:p.crayfishDone?'Repetir misión':'Empezar misión'}
+   if(net.atGate(p))return {near:true,title:riverName,line:p.vehicle?stock(p):'Acércate al límite conduciendo un vehículo.',
+    action:p.vehicle?'riverTravel':null,prompt:'Ir al río a pescar'}
+   return
+  }
+  const t=Math.max(0,(now-m.since)/1000),row=net.line(m,t),title=free?riverName:net.TITLE
+  const view=film.update(m,t,row,p,car,now)
+  if(net.isFilm(m))return {film:true,view,title,row,where:m.phase==='intro'?'Charca · Parque de Angelón':riverName}
+  if(m.phase==='drive'||free&&(p.vehicle||gap(p,RIVER_PARK)>36)){
+   const [target,text]=drive(p,car,free)
+   mark(target,'dump',target!==car)
+   return {title,line:text+(target&&gap(p,target)>12?' · '+distance(p,target):'')}
+  }
+  const a=net.interaction(m,p,now)
+  let line
+  if(free){
+   RIVER_SPOTS.forEach((point,i)=>mark(point,m.nets[i]?'busy':'dump',false,i))
+   line=freeHint(p,m,now,a)
+  }else{
+   mark(RIVER_SPOTS[m.phase==='meet'||m.phase==='watch'?0:1])
+   line=lesson(p,m,now)
+  }
+  return {title,line,action:a?.type?'crayfishAct':null,details:a?.type?{op:a.type,spot:a.spot}:null,prompt:a?.prompt}
+ }
+ return {paint,hide}
+}

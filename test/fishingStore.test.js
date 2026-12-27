@@ -9,7 +9,8 @@ import {Match} from '../dist/match.mjs'
 import {setupAuth} from '../server/auth.js'
 import {setupStore} from '../server/store.js'
 import {CAPACITY,load,pickupPlan} from '../shared/catalog.js'
-import {tackleError,tackleOffers} from '../shared/tackle.js'
+import {crayfishOffer,practiceWeight,tackleError,tackleOffers} from '../shared/tackle.js'
+import {restorePractice,savePractice,takePractice} from '../solo/tackle.js'
 import {storePoint} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
 
@@ -121,12 +122,13 @@ test('Pesca · un recibo recuperado entrega la caña y el cebo exactamente una v
  assert.equal(saved.storeReceipts.length,2)
 })
 
-test('Pesca · ambos mostradores reflejan el material y al volver a entrar se conserva la caña',integration,async t=>{
+test('Pesca · ambos mostradores reflejan el material y al volver a entrar se conservan la caña y las redes',integration,async t=>{
  // El mostrador carga la geometría del mundo desde data.json igual que Match.
  const entry=fileURLToPath(new URL('../server/storeCounter.js',import.meta.url))
  const {outputFiles}=await build({entryPoints:[entry],platform:'node',bundle:true,format:'esm',write:false})
  const {StoreCounter}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
- const {db,_id,store}=await fixture(t)
+ const {db,users,_id,store}=await fixture(t)
+ await users.updateOne({_id},{$set:{'missions.crayfish.runs':1}})
  const auth=await setupAuth(express(),db)
  const req={headers:{cookie:'robledo_sid='+'a'.repeat(43)}}
  await db.collection('sessions').insertOne({_id:auth.sessionKey(req),userId:_id,expiresAt:new Date(Date.now()+60000)})
@@ -142,6 +144,8 @@ test('Pesca · ambos mostradores reflejan el material y al volver a entrar se co
  const initial=await request()
  assert.equal(initial.shop,'super',initial.error)
  assert.equal(initial.fishingDone,true)
+ assert.equal(initial.crayfishDone,true)
+ assert.equal(initial.traps,0)
  assert.ok(!initial.fishingRod)
  const rod=await request(buy('fishingRod'))
  assert.equal(rod.fishingRod,true)
@@ -156,13 +160,139 @@ test('Pesca · ambos mostradores reflejan el material y al volver a entrar se co
  assert.equal(refill.bait,5)
  assert.equal(refill.fishingRod,true)
  assert.equal(refill.coins,24)
+ p.bag.crayfish=7
+ const sale=await request(sellCrayfish(2))
+ assert.equal(sale.coins,31)
+ assert.ok(!sale.bag.crayfish)
+ assert.equal((await request(buy('trap',3))).traps,1)
+ const supplies=await request(buy('liver',4))
+ assert.equal(supplies.liver,5)
+ assert.equal(supplies.coins,5)
  counter.close(p)
  m.spill(p)
- assert.ok(!p.bag.bait)
+ assert.ok(!p.bag.bait&&!p.bag.liver)
+ assert.equal(p.traps,1)
  assert.equal(p.fishingRod,true)
  const other=new Match({now:200000,crowd:false})
  const q=other.join(await login())
  assert.equal(q.fishingDone,true)
  assert.equal(q.fishingRod,true)
  assert.equal(other.privateState(q).fishingRod,true)
+ assert.equal(other.privateState(q).crayfishDone,true)
+ assert.equal(other.privateState(q).traps,1)
+})
+
+const trap=tackleOffers.find(o=>o.id==='trap')
+const liver=tackleOffers.find(o=>o.id==='liver')
+const sellCrayfish=version=>({id:'crayfish',sell:true,version})
+
+test('Río · el Arquillo no habilita las redes, el hígado ni la recogida de capturas ajenas',()=>{
+ const p={weapons:[],fishingDone:true,bag:{crayfish:50},coins:25,weight:2.5}
+ assert.deepEqual([trap.price,liver.price,liver.count],[25,1,5])
+ assert.ok(!crayfishOffer(p))
+ assert.ok(tackleError(p,trap))
+ assert.ok(tackleError(p,liver))
+ for(const item of ['liver','crayfish']){
+  const loot={item,count:5}
+  assert.equal(pickupPlan(p,loot).locked,true)
+  assert.equal(pickupPlan({...p,crayfishDone:true,team:'red'},loot).locked,true)
+  assert.equal(pickupPlan({...p,crayfishDone:true},loot).amount,5)
+ }
+ p.crayfishDone=true
+ assert.equal(crayfishOffer(p).sellPrice,50)
+ assert.ok(tackleError({...p,traps:3},trap))
+ assert.ok(tackleError({...p,weight:CAPACITY-.09},liver))
+ assert.equal(tackleError({...p,weight:CAPACITY-.1},liver),null)
+})
+
+test('Río · ambas tiendas requieren que Nico haya enseñado al jugador en la sala y en su cuenta',integration,async t=>{
+ const {users,_id,id,p,store}=await fixture(t)
+ p.bag.crayfish=5
+ for(const [done,runs] of [[false,0],[true,0],[false,1],[true,1]]){
+  p.crayfishDone=done
+  await users.updateOne({_id},{$set:{'missions.crayfish.runs':runs}})
+  for(const order of [buy('trap'),buy('liver'),sellCrayfish(0)]){
+   if(!done||!runs){
+    for(const shop of ['super','estanco'])assert.ok((await store.trade(id,order,p,randomUUID(),shop)).error)
+   }else{
+    for(const actor of [null,{...p,team:'red'},{...p,dead:true}])assert.ok((await store.trade(id,order,actor)).error)
+    for(const change of [{sell:!order.sell},{price:500},{count:50},{version:1}]){
+     assert.ok((await store.trade(id,{...order,...change},p)).error)
+    }
+    assert.ok((await store.trade(id,order,p,randomUUID(),'hunter')).error)
+   }
+  }
+ }
+ assert.equal((await store.read(id)).coins,50)
+ assert.ok(!p.traps)
+ assert.deepEqual(p.bag,{crayfish:5})
+})
+
+test('Río · se pagan como máximo tres redes, los lotes de hígado respetan el peso y las ventas no tienen cupo',integration,async t=>{
+ const {users,_id,id,p,store}=await fixture(t,101)
+ p.crayfishDone=true
+ await users.updateOne({_id},{$set:{'missions.crayfish.runs':1}})
+ const order=(o,shop,token=randomUUID())=>store.trade(id,o,p,token,shop)
+ const token=randomUUID()
+ assert.equal((await order(buy('trap'),'super',token)).traps,1)
+ assert.ok((await order(buy('trap',1),'estanco',token)).error)
+ assert.equal((await order(buy('trap',1),'estanco')).traps,2)
+ const simultaneous=await Promise.all(['super','estanco'].map(shop=>order(buy('trap',2),shop)))
+ assert.equal(simultaneous.filter(res=>!res.error).length,1)
+ assert.equal(p.traps,3)
+ assert.ok((await order(buy('trap',3),'super')).error)
+ assert.equal((await store.read(id)).traps,3)
+ assert.deepEqual(p.bag,{})
+ p.fishBag=[{weight:CAPACITY-.09}]
+ assert.ok((await order(buy('liver',3),'estanco')).error)
+ p.fishBag[0].weight=CAPACITY-.1
+ assert.equal((await order(buy('liver',3),'estanco')).coins,25)
+ assert.equal(load(p),CAPACITY)
+ assert.equal(p.bag.liver,5)
+ p.fishBag=[]
+ let version=4,coins=25
+ for(const n of [50,7,5,20,1]){
+  p.bag.crayfish=n
+  const sale=sellCrayfish(version++)
+  const result=await order(sale,version%2?'super':'estanco')
+  assert.equal(result.coins,coins+=n)
+  assert.deepEqual(p.bag,{liver:5})
+  assert.ok((await order(sale,'super')).error)
+ }
+ const saved=await users.findOne({_id})
+ assert.equal(saved.coins,108)
+ assert.equal(saved.traps,3)
+ assert.deepEqual(saved.storeReceipts.map(r=>r.delta),[-25,-25,-25,-1,50,7,5,20,1])
+})
+
+test('Río · práctica por perfil, sin pagar ni compartir inventario con la sala',t=>{
+ const saved=new Map(),descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)
+ }})
+ t.after(()=>{
+  if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor)
+  else delete globalThis.localStorage
+ })
+ const p={wallet:55,fishingDone:true}
+ restorePractice(p,'a')
+ assert.ok(takePractice(p,'a',trap))
+ assert.ok(takePractice(p,'a',liver))
+ p.crayfishDone=true
+ for(let i=0;i<3;i++)assert.ok(!takePractice(p,'a',trap))
+ assert.ok(takePractice(p,'a',trap))
+ assert.ok(!takePractice(p,'a',liver))
+ p.bag.liver--
+ p.bag.crayfish=20
+ p.fishBag=[{weight:2}]
+ assert.equal(practiceWeight(p),3.08)
+ savePractice(p,'a')
+ assert.equal(p.wallet,55)
+ const other={fishingDone:true,crayfishDone:true}
+ restorePractice(other,'b')
+ assert.deepEqual(other.bag,{})
+ assert.equal(other.traps,0)
+ restorePractice(other,'a')
+ assert.deepEqual(other.bag,{liver:4})
+ assert.equal(other.traps,3)
 })

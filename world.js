@@ -30,6 +30,7 @@ import {insideHall} from './shared/townHall.js'
 import {insideBar,barPlot,barCorner} from './shared/barNuevo.js'
 import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
 import {southGround,alongPovedilla} from './shared/povedilla.js'
+import {onRiverRoad} from './shared/river.js'
 import {buildings as southBuildings,countryside} from './shared/povedillaScenery.js'
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
@@ -241,6 +242,7 @@ export const places=[
  llegadaCuadras,storeDestination,estancoDestination,...bonanzaPlaces
 ];
 export function street(x,z){
+ if(onRiverRoad(x,z))return x< -675?'Río · Pesca de cangrejos':'Carretera de Villanueva de la Fuente'
  if(inLake(x,z))return 'Laguna del Arquillo'
  if(inVega(x,z))return x>roadEdge(z)?'La Vega · Monte de carrascas':'La Vega · Río El Cubillo'
  if(alongPovedilla(x,z)){

@@ -4,6 +4,8 @@ import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
 import {createCorderoView} from './corderoView.js'
 import {createHarinaView} from './harinaView.js'
+import {createCrayfishView} from './crayfishView.js'
+import {aside as netAside,TITLE as netTitle} from './shared/crayfish.js'
 import {createFishingView} from './fishingView.js'
 import {TITLE as fishingTitle,isFishing} from './shared/fishing.js'
 import {createHuntMissionView,huntAside} from './huntMissionView.js'
@@ -102,6 +104,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const root=document.getElementById('mission'),find=s=>root.querySelector(s)
  const housing=createHousing?.(scene,root,send)
  const fishing=createFishingView(scene,driverModel)
+ const nets=createCrayfishView(scene,driverModel)
  const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
  const wine=createWine?.(scene)
  const answers=missionAnswers(root,send)
@@ -141,7 +144,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const passengers=createFiestaChat()
  let lastTone
  function chatter(m,now,car){
-  const line=m?.kind==='hunt'?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
+  const line=m?.kind==='crayfish'?netAside(m,now,car):m?.kind==='hunt'?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
   call.hidden=!line
   const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
   if(tone&&tone!==lastTone)phoneTone(line.cue)
@@ -166,7 +169,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  let action,actionPhase,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
  function act(){
   if(!action||root.hidden||button.hidden)return false
-  send(action,action==='corderoAct'||action==='fishingAct'?{phase:actionPhase}:undefined)
+  send(action,action==='crayfishAct'?actionPhase:action==='corderoAct'||action==='fishingAct'?{phase:actionPhase}:undefined)
   return true
  }
  button.onclick=act
@@ -183,13 +186,19 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const home=result.kind==='housing'
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
   if(!warning.hidden)write(warning.lastElementChild,'10 minutos sin atacar ni conducir.'+(individual?'':' Si te matan, se te pasa.'))
   banner.classList.toggle('failed',failed)
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='crayfish'){
+   write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':'Río desbloqueado · '+result.catchCount+' cangrejos')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Redes e hígado en Súper M y el estanco.'+(xp?'   ·   +'+xp+' XP':''))
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
+   return
+  }
   if(result.kind==='fishing'){
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':'Pesca y laguna del Arquillo desbloqueadas')
    write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Caña y cebos en Súper M y el estanco.'+(xp?'   ·   +'+xp+' XP':''))
@@ -248,6 +257,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   feast.hide()
   parish.hide()
   hunting?.hide()
+  nets.hide()
   fishing.hide()
   document.body.classList.remove('fishing','pedalling')
   answers.show(null,false)
@@ -269,9 +279,11 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const angling=isFishing(m),rod=fishing.paint(p,m,playing,now)
   document.body.classList.toggle('fishing',angling&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&playing)
-  const sceneInfo=angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null
+  const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
+  const sceneInfo=cray?net:angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null
   answers.show(m,playing)
-  actionPhase=m?.phase
+  actionPhase=cray?net.details:m?.phase
+  write(exit,m?.kind==='river'?'Volver a Robledo':'Abandonar misión')
   const filmOn=sceneInfo?!!sceneInfo.film:fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
   p.barPanorama=null
   exit.hidden=!m||filmOn||m.kind==='angling'
@@ -307,7 +319,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!fetching&&!sale&&!angling)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
+   if(!home&&!fetching&&!sale&&!cray&&!angling)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until
@@ -368,7 +380,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    p.forageMarker={...forage.START,kind:state,mission:'forage'}
    const gap=distance(p,forage.START)
    stableField.paint(gap<160?forage.START:null,state,now,false,gap<3)
-   if(rod?.near){
+   if(net?.near){
+    line=net.line;action=net.action;prompt=net.prompt
+   }else if(rod?.near){
     line=rod.line;action=rod.action;prompt=rod.prompt
    }else if(lesson?.near){
     line=lesson.line;action=lesson.action;prompt=lesson.prompt
@@ -457,12 +471,12 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   }
   card.hidden=!banner.hidden&&!m
   if(card.hidden&&action&&finishedKind===(lesson?.near?'hunt':trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
-  write(heading,rod?.title??(hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables)))
+  write(heading,net?.title??rod?.title??(hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables)))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
   map.hidden=meter.hidden=!m||music||!!sceneInfo||transport||home||fetching||!m.count&&m.phase==='board'
-  if(angling){
-   timer.hidden=m.kind==='angling'
+  if(angling||cray){
+   timer.hidden=m.kind==='angling'||m.kind==='river'
    if(!timer.hidden)write(timer,clock(now-m.started))
   }else if(cooking){
    timer.classList.toggle('urgent',meal.remaining!=null)

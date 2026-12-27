@@ -106,6 +106,10 @@ export function setupPublicRewards(db){
    const saved=receipts.find(r=>r.token===token)
    if(saved)return result(current,saved.reward,0)
    const filter={_id,xp:current.xp??null,[path+'.runs']:mission?.runs??null}
+   if(kind==='crayfish'){
+    if(!current.missions?.fishing?.runs)return result(current,{error:'locked'},0)
+    filter['missions.fishing.runs']={$gt:0}
+   }
    if(kind==='fishing'&&mission?.runs)return result(current,{error:'completed'},0)
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
@@ -176,6 +180,7 @@ export function setupPublicRewards(db){
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   harina:(id,now,token,elapsed)=>missionReward('harina',flourReward,id,now,token,elapsed),
+  crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),
   cordero:(id,now,token,elapsed,fined)=>missionReward('cordero',fined?10:20,id,now,token,elapsed),

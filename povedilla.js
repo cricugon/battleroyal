@@ -2,6 +2,8 @@ import {alcaraz} from './alcaraz.js'
 import {addTex,chunk,frame,face,tint,lod,blob} from './geometry.js'
 import {meshHeight,prng,solid,barrier} from './world.js'
 import {POVEDILLA,national,spur,southX} from './shared/povedilla.js'
+import {RIVER_ROAD} from './shared/river.js'
+import {riverbank} from './riverbank.js'
 import {frontages,signs,posts,reflectors,railSegments,stoneWall,enclosures,returnTurn,rightTurn,laneWidth} from './shared/povedillaScenery.js'
 
 const {sin,cos,PI}=Math
@@ -360,6 +362,7 @@ function arrows(){
  }
  chunk(-494,1880,5)
  for(let z=1805;z<1966;z+=2.5){
+  if(z>=1820&&z<1840)continue
   const end=Math.min(1966,z+2.5)
   line(southX(z)-laneWidth(z),z,southX(end)-laneWidth(end),end,.156)
  }
@@ -483,9 +486,11 @@ export function povedilla(){
  })
  roadLines([[-315.84,-804.26],...national.slice(5),[-490,2115]],3.63,true)
  roadLines(spur,3.22,false)
+ roadLines(RIVER_ROAD.slice(0,-1),3,false)
  billboards()
  arrows()
  riverside()
+ riverbank()
  garden()
  frontages.forEach(home)
  alcaraz(cross,facades)

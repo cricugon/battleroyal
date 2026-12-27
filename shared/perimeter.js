@@ -1,6 +1,6 @@
 import {approachN322,roadX} from './bonanza.js'
 import {offsetLane} from './cementerio.js'
-import {southBounds} from './povedilla.js'
+import {southBounds,riverBounds} from './povedilla.js'
 
 // El duelo conserva el polígono convexo original del pueblo.
 export const DUEL_BOUNDS = [
@@ -51,19 +51,24 @@ export const BOUNDS=[
 // No modificar BOUNDS al iniciar el encargo. Todos los jugadores de la
 // sala comparten esta geometría, pero solo el participante cruza la salida.
 export const HARINA_BOUNDS=[...BOUNDS.slice(0,6),...southBounds,...BOUNDS.slice(7)]
-export function boundsFor(duel,harinaRoute=false){return duel?DUEL_BOUNDS:harinaRoute?HARINA_BOUNDS:BOUNDS}
-export const rings=bounds=>bounds===BOUNDS||bounds===HARINA_BOUNDS?[bounds,fields]:[bounds]
+export const RIVER_BOUNDS=[...BOUNDS.slice(0,6),...riverBounds,...BOUNDS.slice(7)]
+export function boundsFor(duel,harinaRoute=false){return duel?DUEL_BOUNDS:harinaRoute==='river'?RIVER_BOUNDS:harinaRoute?HARINA_BOUNDS:BOUNDS}
+export const rings=bounds=>bounds===BOUNDS||bounds===HARINA_BOUNDS||bounds===RIVER_BOUNDS?[bounds,fields]:[bounds]
 
-const edges=rings(HARINA_BOUNDS).flatMap(ring=>ring.map(([x,z],i)=>{
- const [u,v]=ring[(i+1)%ring.length],dx=u-x,dz=v-z
- return {x,z,dx,dz,low:Math.min(z,v),high:Math.max(z,v),inv:1/(dx*dx+dz*dz)}
-}))
-// Cada consulta del movimiento y de los tiros suele recorrer 2-4 segmentos.
-const rows=new Map()
-for(const e of edges)for(let k=Math.floor(e.low/32);k<=Math.floor(e.high/32);k++){
- if(!rows.has(k))rows.set(k,[])
- rows.get(k).push(e)
+function indexBounds(bounds){
+ const edges=rings(bounds).flatMap(ring=>ring.map(([x,z],i)=>{
+  const [u,v]=ring[(i+1)%ring.length],dx=u-x,dz=v-z
+  return {x,z,dx,dz,low:Math.min(z,v),high:Math.max(z,v),inv:1/(dx*dx+dz*dz)}
+ }))
+ // Cada consulta del movimiento y de los tiros suele recorrer 2-4 segmentos.
+ const rows=new Map()
+ for(const e of edges)for(let k=Math.floor(e.low/32);k<=Math.floor(e.high/32);k++){
+  if(!rows.has(k))rows.set(k,[])
+  rows.get(k).push(e)
+ }
+ return {rows,edges}
 }
+const flourIndex=indexBounds(HARINA_BOUNDS),riverIndex=indexBounds(RIVER_BOUNDS)
 export function inBounds(x,z,margin=0,duel=false,harinaRoute=false){
  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(margin))return false
  // El caso más habitual no necesita comprobar la prolongación ni sus entrantes.
@@ -76,6 +81,7 @@ export function inBounds(x,z,margin=0,duel=false,harinaRoute=false){
  // distancia real al segmento, incluidos sus extremos en curvas y accesos.
  let inside=false
  const clearance=Math.max(0,margin-1e-8)
+ const {rows,edges}=harinaRoute==='river'?riverIndex:flourIndex
  const candidates=Math.floor((z-margin)/32)===Math.floor((z+margin)/32)?rows.get(Math.floor(z/32)):edges
  if(!candidates)return false
  for(const {x:a,z:b,dx,dz,low,high,inv} of candidates){

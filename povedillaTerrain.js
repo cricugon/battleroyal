@@ -1,4 +1,5 @@
 import {national,spur,southX} from './shared/povedilla.js'
+import {RIVER_ROAD} from './shared/river.js'
 import {rightTurn,returnTurn} from './shared/povedillaScenery.js'
 
 // Dos franjas en una misma textura. A la izquierda va la nacional de
@@ -14,6 +15,8 @@ export function southSurface(g){
   path(national,'#00bc00',11.61)
   path([[-490,1990],[-490,2170]],'#00bc00',11.61)
   path(spur,'#00bc00',10.7)
+  path(RIVER_ROAD,'#00bc00',9.38)
+  path([[-670,1785],[-681,1778],[-700,1778],[-704,1782],[-704,1799],[-699,1802],[-680,1802],[-670,1795]],'#ab0000')
   path([[-475,1458],[-476,1596],[-494,1598],[-498,1458]],'#009900')
   path([[-495,1974],[-495,1943],[-506,1975],[-526,1987]],'#00bf00')
   path([[-454,407],[-465,407],[-465,586],[-454,593]],'#009900')
@@ -22,6 +25,8 @@ export function southSurface(g){
   path([[-490,1985],[-490,2170]],'#8f0000',9.36)
   path([[-493,1805],[-498.45,1854],[-498.45,1967],[-493,1967]],'#8f0000')
   path(spur,'#940000',8.35)
+  path(RIVER_ROAD,'#940000',7.46)
+  path([[-494,1815],[-500,1823],[-506,1826],[-506,1834],[-500,1838],[-495,1846]],'#8f0000')
   path([...rightTurn(19.24),[-490,1990],[-490,1966]],'#8f0000')
   path([...returnTurn(20.3),[-490,1990],[-490,2015]],'#8f0000')
   // Entrada y salida de la travesía de El Horcajo.
@@ -73,13 +78,20 @@ export const countrysideShader=`
  if(p.y > 120.) {
   float stream=smoothstep(120.,293.,p.y)*(1.-smoothstep(545.,784.,p.y));
   float farmyard=smoothstep(1340.,1470.,-p.x)*smoothstep(1710.,1880.,p.y);
-  float orchard=max(stream,farmyard);
+  float creek=(1.-smoothstep(20.,75.,abs(718.+p.x)+cloud.r*6.))*(1.-smoothstep(57.,126.,abs(p.y-1790.)));
+  float orchard=max(max(stream,farmyard),creek);
   float plateau=smoothstep(1570.,1840.,p.y)*(1.-orchard);
   float fields=smoothstep(.21,.72,cloud.r+.08*patchiness);
   vec3 clay=mix(vec3(.246,.102,.056),vec3(.426,.226,.103),fields);
   float rows=sin(dot(p,vec2(4.09,2.13))+2.*cloud.r);
   base=mix(base,clay*(.75+.56*wear.g+.12*rows*closeUp),plateau*.86);
   base=mix(base,mix(vec3(.134,.216,.041),growth*vec3(.61,1.34,.57),variation),orchard*.91);
+  if(creek>0.){
+   float wrack=abs(718.+p.x)-4.+(wear.r-.5)*.8+(cloud.g-.5)*1.9;
+   float shore=(1.-smoothstep(.2,2.1,abs(wrack)))*(1.-smoothstep(8.,16.,abs(p.y-1790.)));
+   base=mix(base,mix(dry*.81,gravel*.74,wear.g),shore*.86);
+   base*=1.-creek*.27*(1.-smoothstep(.22,.65,cloud.g+.24*grit.r));
+  }
   asp*=1.+.45*farmyard-.46*stream;
   asp=mix(asp,vec3(.114,.101,.082),cracks*farmyard);
  }
@@ -88,7 +100,7 @@ export const countrysideShader=`
 // Las celdas del paisaje distante miden hasta 80 m. Acercar a 5 m solo
 // la banda transitable. Las celdas vecinas cosen cada borde subdividido
 // a su centro, preservando los mismos vértices también entre sectores.
-export function southMesh(axis,n){
+export function southMesh(axis,n,reliefCell){
  const near=new Set(),offset=[-n,1,n,-1]
  for(let j=1;j<axis.length;j++){
   const z=axis[j-1]-950,v=axis[j]-950
@@ -97,7 +109,7 @@ export function southMesh(axis,n){
    const x=axis[i-1]+50,u=axis[i]+50
    const middle=(v+z)/2,dx=southX(middle)
    if(x<dx+68&&u>dx-68||v>1930&&z<2050&&x< -470&&u> -1650||
-    v>1740&&z<2380&&x< -140&&u> -850||
+    v>1700&&z<2380&&x< -140&&u> -850||
     v>1380&&z<1680&&x< -250&&u> -475)near.add(j*n+i)
   }
  }
@@ -106,6 +118,7 @@ export function southMesh(axis,n){
   if(v< -880||x> -140||u-x===5&&v-z===5)return false
   if(near.has(k)){
    for(let a=x;a<u;a+=5)for(let b=z;b<v;b+=5){
+    if(a>=-745&&a<=-695&&b>=1715&&b<=1860&&reliefCell(a,b,id,ix))continue
     const p=id(a,b),q=id(a,b+5),r=id(a+5,b+5),s=id(a+5,b)
     ix.push(p,q,r,p,r,s)
    }
