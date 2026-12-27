@@ -374,6 +374,12 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 5. Labra, siembra, riega y recoge con la hoz. Cada medianoche peninsular cuenta un día de crecimiento si hubo riego. Tras tres días completos seguidos sin agua, la planta se seca. Limpia esa casilla con la azada.
 6. Para regar en bloque, cava una reguera desde el río y abre la compuerta en la boca. Puede girar sin bifurcarse. Cada 30 segundos el agua recorre una casilla y riega las matas contiguas. Vuelve a la boca para cerrar antes del final o espera al cierre automático, incluso sin conexión. Se permite una reguera por cuenta y tres simultáneas en total.
 
+### Pruebas de cultivo
+
+Solo la cuenta de pruebas ve **Comprar gratis** en el tablón. Puede elegir una parcela libre una sola vez. La parcela queda a su nombre en el mapa compartido. En las dos tiendas, la sección **Huerta** de esa cuenta usa un almacén independiente. Los aperos y las semillas son gratuitos. **Simular venta** muestra el valor real del lote y retira los frutos sin abonar monedas.
+
+Dentro de la parcela de prueba, pulsa **N** o toca **Avanzar un día**. El salto termina el recorrido de la reguera abierta en esa huerta. Las matas necesitan riego igual que en una partida normal. Por ejemplo, siembra habas, riega y avanza un día. Repite el riego y el avance dos veces más y recoge las habas con la hoz. Los días adelantados se guardan y las medianoches reales siguen contando. Las otras huertas mantienen su calendario.
+
 ### Cómo recoger tu Vespino
 
 Con la primera parcela recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas ese color aunque compres más tierras.

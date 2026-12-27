@@ -61,13 +61,15 @@ function adjacent(plot,i){
 // Reproduce los pasos pendientes según su hora real, aunque la reguera
 // cruzara la medianoche con su dueño desconectado. No necesita temporizador.
 export function advanceFarm(plot,farm,now){
- const {cells,water}=farm,day=dayAt(now)
+ // El adelanto de una parcela de prueba se mide en días del calendario
+ // local. El flujo de agua y las demás parcelas conservan el reloj real.
+ const {cells,water,testDays=0}=farm,day=dayAt(now)+testDays
  let changed=false
  if(water){
   const end=Math.min(water.path.length,Math.floor((now-water.start)/flowMs))
   while(water.cursor<end){
    const i=water.path[water.cursor++]
-   const wetDay=dayAt(water.start+water.cursor*flowMs)
+   const wetDay=dayAt(water.start+water.cursor*flowMs)+testDays
    for(const n of adjacent(plot,i)){
     grow(cells,n,wetDay)
     if(cells[n]?.type==='crop')cells[n].watered=wetDay

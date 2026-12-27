@@ -76,6 +76,10 @@ body.smoking :is(#trigger,#zoom,#reticle,#near,#reload,#gun,#jump,#hud .smSpeech
 .smPreview .bg-weapon{width:80%;height:100%}
 #market .smCard small{color:var(--smTint)}
 .smCard h3{font:28px/1.06 Cond;margin:6px 0 11px}
+.smTrial{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 7px;border-radius:4px;
+ color:var(--smTint);background:#ffffff12;font:14px/1 Cond,sans-serif;letter-spacing:1px;text-transform:uppercase}
+#market aside:has(.smTrial) .smPay{font-size:clamp(16px,2.4vw,19px)}
+#market aside:has(.smTrial) .smPreview{height:clamp(90px,13vh,124px);margin-bottom:14px}
 .smSub{color:var(--smMuted);margin-top:12px;font-size:15px}
 .smMsg{margin-top:auto;color:var(--accent);font-size:15px}
 .smPay{flex:none;background:var(--accent);color:#18201f;justify-content:center;padding:11px 6px;font:21px Heavy}

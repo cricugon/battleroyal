@@ -37,8 +37,9 @@ const farmIcons={
 const glyph=o=>o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
  farmIcons[o.item]+'"/></svg>':itemIcon(o.weapon||o.item)
 function stockNote(data,o){
- if(o.group==='tools')return 'Se conserva en tu cuenta y puedes usarla en todas tus parcelas.'
+ if(o.group==='tools')return data.farmTest?'Se guarda en tu almacén de pruebas.':'Se conserva en tu cuenta y puedes usarla en todas tus parcelas.'
  const n=data.farmStock?.[o.group]?.[o.item]??0
+ if(data.farmTest)return n===1?'1 unidad disponible':n+' unidades disponibles'
  return (o.sell?'Para vender':'Para sembrar')+' · '+n+' uds. en el almacén'
 }
 function door(p){
@@ -109,12 +110,13 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  const has=o=>o.group==='tools'?data.farmStock?.tools?.[o.item]:o.upgrade&&data.storeUpgrades?.includes(o.id)
  function reason(o){
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
-  if(o.farm)return farmTradeError(data.farmStock,data.coins,o,batch)
+  if(o.farm)return farmTradeError(data.farmStock,data.farmTest?Infinity:data.coins,o,batch)
   return tradeError(data,o,selling())
  }
  function describe(){
   if(!data||!selected)return
   const o=selected,sell=selling(),price=cost(o,sell)*batch,owned=has(o)
+  const trial=o.farm&&data.farmTest
   const issue=reason(o)
   const sub=o.farm?stockNote(data,o):owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
    o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
@@ -122,22 +124,25 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const note=o.farm?farmGroups[o.group]:o.upgrade?'Permanente':sell?'Venta por lote':o.shop==='estanco'?'Solo en el estanco':o.shop?'Solo en '+stores[o.shop].name:'Consumible'
   const cut=o.group==='seeds'?crops[o.item]:null
   const yieldInfo=cut?' · '+cut.yield+' uds. por cosecha a '+money(cut.sell)+' cada una.':''
+  const info=trial&&sell?'Valor real · '+batch+' × '+o.price+' = '+money(price):o.info+yieldInfo
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
-   <h3>${name(o,sell)}</h3><p>${o.info}${yieldInfo}</p><p class="smSub">${sub}</p>`
+   <h3>${name(o,sell)}${trial?'<span class="smTrial">Pruebas</span>':''}</h3><p>${info}</p><p class="smSub">${sub}</p>`
   if(canFarm)el('.smBatch').hidden=!o.farm||o.group==='tools'
   for(const b of dialog.querySelectorAll('[data-batch]'))b.setAttribute('aria-pressed',String(+b.dataset.batch===batch))
   msg.textContent=issue||''
   pay.disabled=pending||!!issue
-  pay.textContent=owned?'En propiedad':(sell?'Vender':'Comprar')+(batch>1?' '+batch:'')+' por '+money(price)
+  pay.textContent=owned?'En propiedad':trial?
+   (sell?'Simular venta × '+batch+' · 0 monedas':'Obtener × '+batch+' gratis'):
+   (sell?'Vender':'Comprar')+(batch>1?' '+batch:'')+' por '+money(price)
   for(const [item,row] of rows){
    row.setAttribute('aria-pressed',String(item===o))
    row.classList.toggle('smOwned',!!has(item))
-   row.querySelector('strong').innerHTML=has(item)?'En propiedad':cost(item,sell)+coinIcon
+   row.querySelector('strong').innerHTML=has(item)?'En propiedad':trial&&!sell?'Gratis':cost(item,sell)+coinIcon
    if(item.farm&&item.group!=='tools')row.querySelector('small').textContent=stockNote(data,item)
    else if(sell)row.querySelector('small').textContent='Disponibles · '+(data.bag?.[item.item]||0)
   }
   el('.smPurse b').textContent=data.guest?'Invitado':money(data.coins)
-  el('.smWeight').textContent=o.farm?'Almacén':solo?'Individual':kilos.format(data.weight)+' / '+CAPACITY+' kg'
+  el('.smWeight').textContent=trial?'Almacén de pruebas':o.farm?'Almacén':solo?'Individual':kilos.format(data.weight)+' / '+CAPACITY+' kg'
  }
  function choose(o){
   if(pending)return
@@ -159,7 +164,9 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   list.replaceChildren()
   rows.clear()
   const info=document.createElement('p')
-  info.textContent=farm?(sell?'Precio por unidad. Solo puedes vender lo que hayas recogido en la Vega.':
+  info.textContent=farm&&data.farmTest?(sell?'Precios reales por unidad. La venta retira los frutos de prueba sin abonar monedas.':
+   'Herramientas y semillas gratis en el almacén de pruebas. Tu almacén habitual se conserva.'):
+   farm?(sell?'Precio por unidad. Solo puedes vender lo que hayas recogido en la Vega.':
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
    solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
@@ -217,7 +224,9 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    }
    else{
     describe()
-    msg.textContent=result.error||(order.sell?'Vendido · +':'Comprado · −')+money(cost(selected,order.sell)*batch)
+    if(selected.farm&&result.farmTest){
+     msg.textContent=result.error||(order.sell?'Venta simulada × '+batch+' · Sin abono':'Añadido × '+batch+' · Gratis')
+    }else msg.textContent=result.error||(order.sell?'Vendido · +':'Comprado · −')+money(cost(selected,order.sell)*batch)
     if(pay.disabled)rows.get(selected)?.focus({preventScroll:true})
    }
   }catch{

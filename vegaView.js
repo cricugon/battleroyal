@@ -17,7 +17,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  dialog.className=book.className='vgWindow'
  document.body.append(dialog,book)
  const read=()=>{
-  book.innerHTML='<header><h2>Manual de la huerta</h2><button aria-label="Cerrar manual">✕</button></header>'+manual()
+  book.innerHTML='<header><h2>Manual de la huerta</h2><button aria-label="Cerrar manual">✕</button></header>'+manual(trial,touch)
   book.querySelector('button').onclick=()=>book.close()
   book.showModal()
   book.querySelector('article').focus()
@@ -28,12 +28,13 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  document.querySelector('#pausemenu .footmenu')?.prepend(help)
  addVegaSign(scene)
  const touch=touchDevice(),farms={},stamps={}
- let zone,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
+ let zone,owners={},offset=0,local=false,next=0,lastZ=0,loading=false,trial=false
  let context,working,field,hands,serial=0,arrived,pending=false
  const now=()=>Date.now()+offset
  async function request(q){
   const r=await send(q)
   if(r.now)offset=r.now-Date.now()
+  if(r.farmTest)trial=true
   if(r.owners)owners=r.owners
   if(r.owned)p.vegaOwned=r.owned
   return r
@@ -98,15 +99,17 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    for(const b of body.querySelectorAll('[data-lot]'))b.setAttribute('aria-pressed',String(b.dataset.lot===t.id))
    const lot=body.querySelector('[data-lot="'+t.id+'"]')
    lot.scrollIntoView({block:'nearest',inline:'center'})
-   const canBuy=town&&account()&&!owner&&data.coins>=t.price
+   const free=town&&data.farmTest&&!data.testPlot&&!owner
+   const price=free?0:t.price,canBuy=town&&account()&&!owner&&data.coins>=price
+   const testPlot=data.testPlot===t.id
    detail.innerHTML=`<div><small>Parcela ${t.id}</small><h3>${hectares(t)}</h3>
    <span>${t.area.toLocaleString('es-ES')} m² · ${t.area/6.25} casillas</span><p></p></div>
-   <div><b>${t.price} monedas</b>
-   ${town?`<button class="vgPrimary" data-buy ${canBuy?'':'disabled'}>${owned?'Tuya':owner?'Vendida':confirm?'Confirmar compra':'Comprar'}</button>`:
+   <div><b>${free||testPlot?'Gratis · Pruebas':price+' monedas'}</b>
+   ${town?`<button class="vgPrimary" data-buy ${canBuy?'':'disabled'}>${owned?'Tuya':owner?'Vendida':confirm?'Confirmar compra':free?'Comprar gratis':'Comprar'}</button>`:
     owned&&atEntry(p)?'<button class="vgPrimary" data-go>Ir a mi puerta</button>':''}
    ${confirm?'<button data-cancel>Cancelar</button>':''}
    ${!town&&(atEntry(p)||data.owned.includes(atGate?.id))?'<button data-return>Volver a Robledo</button>':''}</div>`
-   detail.querySelector('p').textContent=owned?'En propiedad':owner?'De '+owner:'Libre'
+   detail.querySelector('p').textContent=testPlot?'Tu huerta de prueba':owned?'En propiedad':owner?'De '+owner:'Libre'
    const buy=detail.querySelector('[data-buy]')
    if(buy)buy.onclick=async()=>{
     if(!canBuy||pending)return
@@ -114,11 +117,12 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
     pending=true;buy.disabled=true
     status('Registrando la compra…')
     try{
-     const r=await request({type:'buy',plot:t.id,price:t.price})
+     const r=await request({type:'buy',plot:t.id,price})
      if(id!==serial)return
      if(r.owners){data=r;paint()}
      if(r.error)return status(r.error,true)
-     status(r.gift?'¡Tu primera huerta! '+giftInfo(r.vespino):'Ya es tuya. Sigue el ramal derecho de la bajada al cementerio hasta la Vega.')
+     status(free?'Huerta de prueba registrada. '+(r.gift?giftInfo(r.vespino):'Recoge los aperos y semillas gratis en las tiendas.'):
+      r.gift?'¡Tu primera huerta! '+giftInfo(r.vespino):'Ya es tuya. Sigue el ramal derecho de la bajada al cementerio hasta la Vega.')
     }catch{status('Cierra y vuelve a consultar el tablón para comprobar la compra.',true)}
     finally{pending=false}
    }
@@ -126,7 +130,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    const go=detail.querySelector('[data-go]'),back=detail.querySelector('[data-return]')
    if(go)go.onclick=()=>travel(t.id)
    if(back)back.onclick=()=>travel('town')
-   status(!account()?'Inicia sesión para comprar y cultivar.':!town?'Las huertas se compran en el despacho de la derecha del Ayuntamiento.':
+   status(!account()?'Inicia sesión para comprar y cultivar.':
+    free?(confirm?'Será tu única parcela de prueba. La elección es permanente y no gastarás monedas.':'Elige una parcela gratis para probar cultivos. En las tiendas, busca la sección Huerta.'):
+    testPlot?'Aperos y semillas gratis en las tiendas. Dentro puedes avanzar un día cada vez. Las ventas se simulan.':
+    !town?'Las huertas se compran en el despacho de la derecha del Ayuntamiento.':
     confirm?'La compra es permanente. Te quedarán '+(data.coins-t.price)+' monedas.':
     owned&&data.vespino?giftInfo(data.vespino):owner?'Elige otra parcela en el plano.':
     canBuy?data.owned.length?'Solo tú podrás entrar y cultivar esta huerta.':'Con tu primera huerta te regalamos un Vespino clásico.':'Te faltan '+(t.price-data.coins)+' monedas.',confirm)
@@ -144,6 +151,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    data=await request({type:'list'})
    if(id!==serial)return
    if(data.error)return status(data.error,true)
+   if(data.farmTest&&!atGate)plot=plots.find(t=>data.testPlot?t.id===data.testPlot:!owners[t.id])||plot
    paint()
   }catch{if(id===serial)status('No se ha podido consultar el registro.',true)}
  }
