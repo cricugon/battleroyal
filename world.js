@@ -1,4 +1,5 @@
 import {schoolGround,schoolParcel} from './schoolGround.js'
+import {hunterFence,hunterFootprint,hunterPlot} from './shared/hunterHouse.js'
 import {sportsGround,inSports,inWorkout,workout} from './sportsGround.js'
 import {poolLaneY,poolTrees} from './shared/poolLane.js'
 import {viverosTrees} from './shared/viveros.js'
@@ -53,6 +54,7 @@ export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
 const bar=houses[barPlot]
 houses[barPlot]={...bar,pts:bar.pts.map((p,i)=>i===16?barCorner:p)}
 houses[12]={...houses[12],pts:churchOutline}
+houses[hunterPlot]={...houses[hunterPlot],pts:hunterFootprint}
 // Mantener los índices de aleros y fachadas. El 60 es el solar vallado
 // de la subida desde el puente. Del 379 al 385 son del recinto ferial.
 export const builtPlots=Array.from(houses.entries()).filter(([i])=>i!==60&&(i<379||i>385))
@@ -122,6 +124,8 @@ export function solidFootprint(pts){
  const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
+// No generar botín, vehículos ni reapariciones detrás de la cancela cerrada.
+solidFootprint(hunterFence.pts)
 for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutline,cocheras,terraza,chaletBolea.pts])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)

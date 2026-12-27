@@ -219,8 +219,7 @@ const custom={
  21:{0:[127,237],1:[0,0],2:[0,0],3:[0,0],5:[0,0],6:[0,0]},
  22:{0:[49,67],1:[28,38],2:[50,68]},
  23:{0:[22,52],5:[58,117]},
- 26:{0:[23,48],7:[14,55]},
- 29:{0:[38,49],7:[32,56]}
+ 26:{0:[23,48],7:[14,55]}
 }
 export function lorcaFront(i,j,f,L,H,a,b,tile){
  const draws=custom[i]?.[j]
@@ -275,12 +274,7 @@ export function lorcaFront(i,j,f,L,H,a,b,tile){
   for(const x of [-2.27,1.9])bars(f,x,1.16,1.39,1.22)
   box(0,H+1.28,-2.16,.41,2.67,.43,white)
   box(0,H+2.58,-2.16,.52,.153,.54,0xc96a41)
- }else if(i===29&&j===0){
-  plane(0,H*.74,.007,L*2,H*.48,0xcb805b,'lightBrick',1.63)
-  plane(-1.37,.99,.036,4.18,2.86,0xd8d1c5,'sheetMetal',1.76)
-  bars(f,2.84,1.16,1.22,1.36)
-  for(const x of [-3.36,.01,3.38])plane(x,H-1.62,.035,1.22,1.47,0x734637,'shutter')
- }else if(i===29)plane(0,H*.5,.009,L*2,H+.86,0xcfc2ad,'plaster',4.3)
+ }
  return true
 }
 

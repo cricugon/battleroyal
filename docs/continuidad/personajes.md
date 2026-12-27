@@ -112,7 +112,7 @@ Fuentes en [su conducta](../../server/echato.js), [el servidor](../../server/mat
 
 ## El Cazador
 
-En [Doce puntas](misiones.md#doce-puntas) sale de la casa frente al cuartel. Es muy delgado, de piel clara tostada, pelo corto con el flequillo levantado y perilla triangular. Lleva camisa de cuadros claros y prismáticos al cuello. Levanta el pulgar al darle las llaves al jugador. [Su modelo y sus gestos](../../hunter.js) sirven también para el copiloto del Montero plateado.
+En [Doce puntas](misiones.md#doce-puntas) sale por la puerta de abajo de [la casa del mirador](pueblo.md#la-casa-del-cazador), frente al cuartel. Es muy delgado, de piel clara tostada, pelo corto con el flequillo levantado y perilla triangular. Lleva camisa de cuadros claros y prismáticos al cuello. Levanta el pulgar al darle las llaves al jugador. [Su modelo y sus gestos](../../hunter.js) sirven también para el copiloto del Montero plateado.
 
 **Cómo habla.** Empieza pidiendo silencio. En cuanto alguien pregunta por la cornamenta, se le olvida que había que callarse. Dice «venao», distingue los claros de las lindes y lleva tres madrugadas observando al mismo animal. Le obsesiona contar las puntas de cada asta por separado. Su chiste es una promesa que acaba cumpliendo. «¡Llevo tres madrugadas contándoselas! Una más y le pongo nombre.» Al llegar a casa abre para que entre **don Eustaquio**.
 

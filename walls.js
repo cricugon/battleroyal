@@ -138,7 +138,7 @@ function fence(a,b,q,seed){
  const thick=halfWidth(q)
  chunk((X+x)/2,(Z+z)/2,4)
  barrier(a,b,thick,vaultProfile(q))
- if(q.camino)return // Acabados propios de la finca y de las paredes de piedra seca.
+ if(q.camino||q.hunter)return // El acabado se dibuja junto a la finca o a la vivienda.
  if(q.fragua)tapiaFragua(f,len,base)
  if(q.portonMayor)return portonMayor(f,len,base(0),h)
  if(q.porche)return // La reja y las pilastras se dibujan junto al porche del 19.

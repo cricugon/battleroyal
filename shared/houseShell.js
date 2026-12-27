@@ -1,4 +1,5 @@
 import {bajos} from './zapaterosBajos.js'
+import {hunterPlot,hunterShell} from './hunterHouse.js'
 import {anexoZapateros} from './anexosZapateros.js'
 import {tejadoFragua} from './fraguaAlta.js'
 import {esquina} from './calvario.js'
@@ -42,6 +43,7 @@ function partyWalls(i,walls,top){
 
 // Wall heights and tiled surfaces are shared by the renderer and rayLimit.
 export function houseShell(i,{pts,roof},top,peak){
+ if(i===hunterPlot)return hunterShell(top,peak)
  if(i>=355&&i<=357)return cubiertaCuadras(i,pts)
  if(i===389)return naveBolea(pts)
  if(i===85)return adosadosBolea(pts)

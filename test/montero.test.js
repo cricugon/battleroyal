@@ -5,6 +5,7 @@ import {buildSync} from 'esbuild'
 import {createMontero,huntHouse,monteroId,monteroPark,monteroReturnMs} from '../shared/montero.js'
 import {crashDamage,damageCar} from '../shared/carDamage.js'
 import {bikeSpaces} from '../shared/vegaTravel.js'
+import {sitePoint,streetPoint,ux,uz} from '../shared/hunterHouse.js'
 
 const bundle={exports:{}}
 const {outputFiles}=buildSync({
@@ -18,6 +19,23 @@ new Function('module',outputFiles[0].text)(bundle)
 const {createCars,drive,carBlocks,exitPoint,nearCar,missionVehicle,restoreCars,recoverySpace,
  recoverMissionVehicle,installObstacles,canMove,ground,rayLimit}=bundle.exports
 installObstacles()
+
+test('La escalera del Cazador queda tras la cancela y el portal sigue a pie de calle',()=>{
+ for(const [solo,team] of [[true,null],[false,null],[false,'red']]){
+  const walk=(u,v)=>{
+   const [x,z]=streetPoint(u,v)
+   return canMove({x,z,team},x,z,solo)
+  }
+  assert.ok(walk(-.13,2.9))
+  assert.ok(!walk(-.13,2.4)&&!walk(-.13,1.7))
+  for(let v=.55;v<=4;v+=.1)assert.ok(walk(4.49,v))
+ }
+ const [x,z]=streetPoint(4.49,1.81)
+ assert.ok(Math.hypot(x-huntHouse.x,z-huntHouse.z)<.03)
+ // Las balas encuentran el mirador curvo, sin cruzar la planta alta.
+ const hit=rayLimit(...sitePoint(-1.54,4.3,4),uz,0,-ux,6)
+ assert.ok(Math.abs(hit-2.46)<.01)
+})
 
 test('La puerta de Huertas queda libre y el Montero sale en dirección al cementerio',()=>{
  const c=createMontero(),{x,y,z,yaw}=huntHouse

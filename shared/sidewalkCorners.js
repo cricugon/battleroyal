@@ -4,6 +4,7 @@ import walks from '../geo/sidewalks.json'
 // arco con las normales de las dos aceras, respetando ambos anchos.
 export const sidewalkCorners=new Map()
 for(const [x,z] of [
+ [112.835,-1080.848],[113.568,-1080.152],[115.315,-1080.492],[116.748,-1080.997], // Cancela del Cazador
  [8.13,-1048.22], // Esquina del anexo de piedra frente a Bar Nuevo
  [66.961,-1091.939], // Avenida del Ayuntamiento, junto a la mesa de ping-pong
  [70.73,-863.98],[74.65,-859], // Mayor, acceso a Correos

@@ -36,6 +36,12 @@ En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a 
 
 **El plano** representa las [parcelas del río El Cubillo](../../shared/vega.js). En Todos contra todos, cualquiera puede mirar el plano y recorrer [el camino de la Vega](../../MAPA.md#la-vega-del-cubillo). Desde el camino se ven los cultivos y los nombres de los dueños. Las cancelas admiten visitas a pie. Solo el propietario puede [cultivar, regar y recoger](../../server/farms.js). El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) bromea con las habas al ofrecer género. [Las dos tiendas](comercios.md#el-trato-con-los-hortelanos) venden aperos y semillas y compran los frutos. Sigue abierta la pregunta de quién presume de haber sacado la primera sandía del año.
 
+### La casa del Cazador
+
+Frente al cuartel, [la casa del mirador](../../hunterHouse.js) hace esquina entre Federico García Lorca, Correos y Huertas. Sobre el bajo de piedra se curva la planta de ladrillo, con dos ventanas bajo el alero. La cochera da a Federico García Lorca. Al doblar la esquina se ven el buzón y la [escalera exterior tras la cancela](../../shared/hunterHouse.js).
+
+En Todos contra todos, [el Cazador](personajes.md#el-cazador) atiende en la puerta de madera de Huertas, a pie de calle y a la derecha de la escalera. Allí empieza [Doce puntas](misiones.md#doce-puntas) y allí [compra la caza entera](comercios.md#la-compra-de-caza). El [Montero](../../shared/montero.js) aparca unos metros más allá.
+
 ### La caza en la Vega
 
 A la derecha del camino, [nueve sendas a pie](../../MAPA.md#la-vega-del-cubillo) suben por el talud y se unen en la vereda alta. Al otro lado están las huertas y el río. Los [ciervos y jabalíes](../../shared/wildlife.js) cruzan por las cancelas, comen en los claros y bajan a beber. Los espantan las carreras, los motores y los disparos. Solo aparecen en la Vega y puede haber hasta dos vivos a la vez. El tamaño, las puntas de las cuernas y los colmillos varían. También hay ciervos sin cuernas.

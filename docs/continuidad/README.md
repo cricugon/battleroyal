@@ -9,7 +9,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | Para escribir sobre… | Abre la ficha |
 |---|---|
 | El jugador, el alguacil y la cuadrilla municipal | [Personajes del pueblo](personajes.md) y [reparto de la feria](feria.md#reparto-y-voz) |
-| El Cazador, el Montero y don Eustaquio | [El vecino que cuenta las puntas](personajes.md#el-cazador), [Doce puntas](misiones.md#doce-puntas) y [quién puede vender una pieza](comercios.md#la-compra-de-caza) |
+| El Cazador, el Montero y don Eustaquio | [La casa del mirador](pueblo.md#la-casa-del-cazador), [el vecino que cuenta las puntas](personajes.md#el-cazador), [Doce puntas](misiones.md#doce-puntas) y [quién puede vender una pieza](comercios.md#la-compra-de-caza) |
 | El Caballista, Joaquín y Javier | [Quién dijo que había permiso](personajes.md#el-caballista) y [el viaje de la mini](misiones.md#cuatro-alpacas) |
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso) y [qué consta en la cuenta](misiones.md#tu-primera-vivienda) |
 | Echato y los vecinos sin nombre | [Echato en la calle y en casa](personajes.md#echato), [la arroba de vino en cada modo](misiones.md#no-sirve-cualquier-vino) y [la vida del pueblo](pueblo.md) |

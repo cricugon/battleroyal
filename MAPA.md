@@ -44,7 +44,7 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
-**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. En el portal empieza [Doce puntas](README.md#doce-puntas). El Montero plateado se aparca junto a la fachada cuando está libre.
+**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende a pie de calle en la puerta de madera a la derecha de la escalera. Allí empieza [Doce puntas](README.md#doce-puntas) y puedes venderle piezas enteras después de la misión. El Montero plateado se aparca junto a la fachada cuando está libre.
 
 Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 
@@ -178,6 +178,8 @@ Se puede recorrer desde Huertas hasta la cancela del número 1, con el colegio y
 | Vista directa en individual | Qué comprobar |
 |---|---|
 | [Curva del número 5](/individual.html?vista=lorca) | Poste de hormigón y brezo sobre la piedra, frente a la tapia blanca. |
+| [Casa del Cazador](/individual.html?vista=casa-cazador) | La cochera, el mirador de ladrillo y la cancela junto al buzón. |
+| [Portal desde Huertas](/individual.html?vista=portal-cazador) | La puerta de la planta baja queda a la derecha de la escalera exterior. |
 | [Portón rojo](/individual.html?vista=corral) | Vado del corral, murete, puerta tapiada del hastial de piedra y bajante. |
 | [Casa de la celosía](/individual.html?vista=verja) | Puerta marrón entre los pilares del buzón y el portero. Se ve la escalera exterior detrás de la verja. |
 | [Fondo del número 1](/individual.html?vista=cancela) | Rejilla transversal y entrada de hormigón hasta la cancela negra. |

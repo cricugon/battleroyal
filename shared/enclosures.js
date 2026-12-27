@@ -1,4 +1,5 @@
 import fences from '../geo/fences.json'
+import {hunterFence} from './hunterHouse.js'
 import {laneFences} from './cementerio.js'
 import {cierresAltos} from './caminoAlto.js'
 import {fairBoundary} from './fairWall.js'
@@ -52,6 +53,8 @@ const corrales=[
  {pts:[[186.29,-816.08],[184.3,-813.56],[182.96,-811.82],[180.88,-813.6]],type:'wall',height:2.36,color:0xe4ddcf,coping:true,curve:true}
 ]
 export const allFences=[...cierresAltos([...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences,...corrales]),...laneFences]
+// Reemplazar la tapia, conservando el índice de los cierres de las otras calles.
+allFences[233]=hunterFence
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront
@@ -68,7 +71,7 @@ export function halfWidth(q){
 // Include the coping and rail tips, not just the height of the plinth.
 // Only surveyed walls and fences participate. Other barriers stay solid.
 export function vaultProfile(q){
- if(q.hedge||q.welded||q.porche)return
+ if(q.hedge||q.welded||q.porche||q.hunter)return
  const k=q.type
  if(k==='gate'&&!q.grille&&!q.wire)return
  if(!['stone','low','wall','rail','mesh','gate'].includes(k))return

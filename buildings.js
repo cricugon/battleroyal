@@ -15,6 +15,8 @@ import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
 import {houseShell} from './shared/houseShell.js'
 import {lorcaFront} from './lorca.js'
+import {hunterPlot} from './shared/hunterHouse.js'
+import {hunterHouse} from './hunterHouse.js'
 import {bajadaN322} from './bajadaN322.js'
 import {huertasEntradaFront} from './huertasEntrada.js'
 import {huertasMayorFront,storeWall} from './huertasMayor.js'
@@ -357,6 +359,13 @@ export function buildings(scene){
  }
  // La caseta se dibuja con el parque. Conservar los sorteos de las calles siguientes.
  if(i===28){for(let j=0;j<34;j++)rand();skipFinish(74);continue}
+ if(i===hunterPlot){
+  hunterHouse(eaves[i])
+  // Mantener la secuencia de fachadas de Huertas y del resto del pueblo.
+  for(let n=0;n<156;n++)rand()
+  skipFinish(220)
+  continue
+ }
  // Solar entre la chapa y los corrales de Mayor, sin cambiar las casas siguientes.
  if(i===60){for(let j=0;j<162;j++)rand();skipFinish(187);continue}
  if(i===389){for(let j=0;j<13;j++)rand();skipFinish(5);continue} // Nave de la Bolea.
@@ -499,12 +508,7 @@ export function buildings(scene){
  }}
  else if(!ind&&clearance>1.036){
  let sill=Math.max(v+.187,groundCeil-2.145),wh=Math.min(1.307,groundCeil-.52-sill)
- if(i===29&&j===5&&k===1){
-  // La entrada del Cazador da a Huertas. Conservar los seis sorteos
-  // de la ventana con persiana para no alterar las fachadas siguientes.
-  for(let m=0;m<6;m++)rand()
-  doorway(f,u,v,1.24,2.25,0x56372b,0xead8bb,true)
- }else if(wh>.26)windowBay(f,u,sill,Math.min(len/n-.525,1.03+rand()*.334),wh,wood,tr,false,rand()<.81,rand()<.64)
+ if(wh>.26)windowBay(f,u,sill,Math.min(len/n-.525,1.03+rand()*.334),wh,wood,tr,false,rand()<.81,rand()<.64)
  if(sill-v>2.47&&rand()<.81)windowBay(f,u,v+.282,Math.min(1.68,len/n-.559),.687,wood,tr,false,true,.2)
  }
  for(let q=1;q<levels;q++){

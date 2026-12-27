@@ -6,6 +6,8 @@ import {bonanzaPlaces} from './bonanza.js'
 // coordinates and an optional label for a closer look at a landmark.
 const lastBolea=survey.findIndex(([id])=>id==='bolea-n322')+1
 const north=[
+ ['casa-cazador',110.66,-1075.61,'Casa del Cazador desde Federico García Lorca',-.367],
+ ['portal-cazador',123.75,-1079.14,'Portal del Cazador en Huertas',1.024],
  ['camino-cementerio',217,-1407,'Camino del Cementerio',-.32],
  ['cementerio',237,-1440,'Puerta del cementerio',.95],
  ['desvio-cementerio',21.3,-1835,'Cruce de la N-322 con el camino del cementerio',-.44],
