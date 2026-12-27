@@ -1,6 +1,7 @@
 import {STORES as stores,offersFor,tradeError} from './shared/store.js'
 import {farmOffers,farmSizes,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
+import {huntSaleNote} from './shared/hunting.js'
 import {ITEMS,CAPACITY} from './shared/catalog.js'
 import {touchDevice} from './touchDevice.js'
 import {nearStore,storeLocal} from './shared/superM.js'
@@ -167,6 +168,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
    solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
+   sell&&data.game?.length?'Vende aquí el despiece y al Cazador las piezas enteras. '+huntSaleNote+'. Los lotes de un animal cuentan juntos.':
    sell?'Tras «Doce puntas», vende aquí el despiece y al Cazador las piezas enteras. La munición se vende por lotes de reserva.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':
    'Pagas una vez por arma. Elige qué llevar en Avatar y armas → Armas → Accesorios.'
@@ -222,7 +224,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    }
    else{
     const price=cost(selected,order.sell)*batch,fee=selected.hunt&&selected.fee
-    if(selected.hunt)category('sell')
+    if(selected.hunt&&!result.huntWaitMs)category('sell')
     else describe()
     msg.textContent=result.error||(order.sell?'Vendido · +':'Comprado · −')+money(price)+(fee?' · Coto −'+fee:'')
     if(pay.disabled)rows.get(selected)?.focus({preventScroll:true})

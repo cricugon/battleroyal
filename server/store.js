@@ -9,6 +9,7 @@ import {boardDrinks,boardSeats} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
 import {setupCoto} from './coto.js'
+import {sellHunt,huntLimitError} from './huntSales.js'
 
 const offers=new Map([...OFFERS,...farmOffers].map(offer=>[offer.id,offer]))
 const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
@@ -34,7 +35,7 @@ function valid(order,offer){
   order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
 }
 
-export function setupStore(db,onCredit){
+export function setupStore(db,onCredit,clock=Date.now){
  const users=db.collection('users'),pending=new Set()
  const coto=setupCoto(users,onCredit)
  const unconfirmed=new WeakMap()
@@ -95,7 +96,7 @@ export function setupStore(db,onCredit){
   const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
   if(!sell)filter.coins={$gte:-delta}
   if(offer.upgrade)filter.storeUpgrades={$ne:id}
-  const receipt={token,id,shop,sell,delta,at:Date.now()}
+  const receipt={token,id,shop,sell,delta,at:clock()}
   const update={
    $inc:{coins:delta,storeVersion:1},
    // Conservar también el recibo de una venta si, tras salir de la sala,
@@ -124,14 +125,14 @@ export function setupStore(db,onCredit){
   // mostrador. Apartar el lote impide usarlo o soltarlo a la vez que se vende.
   pending.add(userId)
   const bag=p?.bag
-  let reservation
+  let reservation,lotIndex
   if(offer.hunt){
    if(offer.part==='whole'){
     reservation=p.hunt
     delete p.hunt
    }else{
-    const index=p.gameBag.findIndex(lot=>lot.id===id)
-    reservation=p.gameBag.splice(index,1)[0]
+    lotIndex=p.gameBag.findIndex(lot=>lot.id===id)
+    reservation=p.gameBag.splice(lotIndex,1)[0]
    }
   }else if(sell&&!offer.farm){
    bag[offer.item]-=offer.sellCount
@@ -143,7 +144,7 @@ export function setupStore(db,onCredit){
    if(offer.hunt){
     if(!committed){
      if(offer.part==='whole')p.hunt=reservation
-     else p.gameBag.push(reservation)
+     else p.gameBag.splice(lotIndex,0,reservation)
     }
     return
    }
@@ -153,7 +154,9 @@ export function setupStore(db,onCredit){
   try{
    let account
    try{
-    account=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
+    const options={projection,returnDocument:'after'}
+    account=offer.hunt?await sellHunt(users,offer,receipt.at,filter,update,options):
+     await users.findOneAndUpdate(filter,update,options)
    }catch(error){
     // Si solo se perdió la respuesta, el recibo de esta llamada confirma
     // el movimiento. Otra petición, aunque sea idéntica, no recibe el lote.
@@ -169,6 +172,11 @@ export function setupStore(db,onCredit){
    }
    await settle(!!account)
    if(!account){
+    if(offer.hunt){
+     const current=await users.findOne({_id},{projection:{...projection,huntSales:1}})
+     const problem=huntLimitError(current?.huntSales,offer,clock())??{error:'No se pudo vender la pieza. Vuelve a intentarlo.'}
+     return {...snapshot(current),...problem}
+    }
     const state=await read(userId)
     if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
      'El pedido ha cambiado. Revisa el saldo y el almacén.'}

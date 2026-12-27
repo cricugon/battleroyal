@@ -2,6 +2,8 @@ import {missionVehicle} from './carDamage.js'
 import {canDriveMontero} from './montero.js'
 
 export const skinMs=4400,liftMs=680
+export const huntSaleLimit=3
+export const huntSaleNote='Máximo '+huntSaleLimit+' animales por hora entre todos los compradores'
 export const huntProgress=(h,now)=>Math.min(1,Math.max(0,(now-h.started)/(h.mode==='skin'?skinMs:liftMs)))
 export const speciesName=a=>a.species==='deer'?'Ciervo':'Jabalí'
 export const condition=a=>a.damage===0?'Intacto':a.damage<45?'Herido':'Muy dañado'

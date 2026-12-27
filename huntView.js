@@ -1,7 +1,7 @@
 import {Vector3,Quaternion} from 'three'
 import {inVega,vegaNormal} from './shared/vega.js'
 import {wildlifePose,pickupRange} from './shared/wildlife.js'
-import {cargoVehicle,condition,gameCount,gameParts,huntProgress,huntShare,speciesName,trophyName} from './shared/hunting.js'
+import {cargoVehicle,condition,gameCount,gameParts,huntProgress,huntSaleNote,huntShare,speciesName,trophyName} from './shared/hunting.js'
 import {makeWildlife,createHuntHands} from './vegaWildlife.js'
 import {atHunter} from './shared/montero.js'
 
@@ -131,6 +131,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   const total=gameParts(a).reduce((sum,t)=>sum+t.price-huntShare(t.price,a.coto,me.id),0)
   prices.textContent=lesson?'Pieza del Cazador · Entrega entera':'Entera al Cazador '+whole+' monedas · Despiece en tiendas '+total+' monedas'
   if(fee&&!lesson)prices.append(document.createElement('br'),'Coto '+a.coto.plot+' · Ya se ha descontado el 30 % para el dueño')
+  if(buyer)prices.append(document.createElement('br'),huntSaleNote)
   function add(input,action,caption,id=a.id){
    const key=commands[input],shortcut=label(input)||(touch?'':key)
    bindings[input]=bindings['Key'+key]={type:'hunt',action,id}

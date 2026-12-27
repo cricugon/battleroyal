@@ -523,6 +523,38 @@ test('El Cazador solo compra en su puerta y reserva la pieza hasta que se confir
  assert.equal(q.hunt.animal.id,a.id)
 })
 
+test('El Cazador avisa del tiempo de espera y devuelve la cuarta pieza a los brazos del vendedor',async()=>{
+ const {m,p,act,shoot,a,drops}=hunt()
+ shoot()
+ act(p,'take')
+ m.now+=liftMs
+ Object.assign(p,huntHouse)
+ const original=p.hunt,notices=[]
+ const error='Ya has vendido 3 piezas en una hora. Podrás vender otra en 6 min.'
+ let pay
+ m.tell=(id,event,text)=>{if(event==='notice')notices.push([id,text])}
+ m.publicCoins={credit(player,kind,grant,confirm){
+  pay=async()=>confirm((await grant('recibo')).reward)
+ }}
+ m.counter=new StoreCounter(m,{
+  read:async()=>({storeVersion:3}),
+  trade:async()=>({coins:100,error,huntWaitMs:360000})
+ })
+ act(p,'sell')
+ await pay()
+ assert.equal(p.hunt,original)
+ assert.deepEqual(notices,[[p.id,error]])
+ assert.ok(!p.cinematic&&!p.hunterSale&&!p.trading)
+ assert.equal(drops.size,0)
+ // Si muere durante la consulta, la pieza debe caer una sola vez.
+ act(p,'sell')
+ assert.ok(m.eliminate(p,null,'fall'))
+ await pay()
+ assert.ok(!p.hunt)
+ assert.equal(drops.size,1)
+ assert.ok(drops.has(a.id))
+})
+
 function sales(){
  const game=hunt(),{m,act}=game
  const pending=[]

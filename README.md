@@ -412,6 +412,8 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Solo el Cazador compra piezas enteras. Las tasa entre **20 y 200 monedas** según la talla, el trofeo y los daños. Lleva la pieza en brazos a su puerta, frente al cuartel, y elige **Vender al Cazador**.
 
+Puedes vender **hasta tres animales distintos en 60 minutos** entre el Cazador, Súper M y el estanco. Cada animal deja de contar una hora después de su primera venta. Si vendes la piel a las 17:20 y la carne del mismo ciervo a las 17:45, solo cuenta una pieza y a las 18:20 vuelves a tener hueco. Si llegas al límite, puedes seguir cazando y conservas la pieza o el lote que no hayas podido vender.
+
 **Coto de caza.** Si el animal cae en una parcela ajena, quien era dueño en ese momento recibe el **30 % de cada venta**, redondeado a la moneda más cercana. Verás cuánto te queda antes de vender. Por ejemplo, de una pieza de 200 monedas te quedas 140 y el dueño recibe 60. El reparto se mantiene aunque la huerta cambie de manos u otra persona recoja la pieza, la transporte o la venda por lotes. Si la parcela era tuya o estaba sin dueño cuando cayó el animal, cobras el precio completo.
 
 Los ciervos saltan las cercas y los jabalíes pasan por debajo. Puedes espantarlos hacia el camino antes de rematar la pieza. Cuenta el sitio donde cae, aunque el primer disparo lo recibiera dentro de otra parcela. Si la huerta era tuya cuando cayó el animal, cobras tu parte al venderse la caza incluso cuando estás desconectado. Al entrar en Todos contra todos verás el total cobrado desde el último aviso.

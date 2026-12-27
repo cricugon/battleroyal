@@ -77,6 +77,11 @@ export class StoreCounter{
      animal:{id,species,size,points,damage}}
     return
    }
+   if(stock.hunt&&result?.huntWaitMs&&p.connected&&!p.dead&&p.life===life&&m.players.get(p.id)===p&&!p.hunt){
+    p.hunt=stock.hunt
+    m.notice(p,result.error)
+    return
+   }
    if(stock.hunt)m.hunting.release(stock.hunt.animal,origin)
    m.notice(p,stock.hunt?'Venta cancelada. La pieza queda en la puerta.':'Comprueba el saldo de la venta.')
   })
