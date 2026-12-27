@@ -189,7 +189,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
   if(result.kind==='hunt'){
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':first?'Caza y Montero desbloqueados':'Ciervo entregado')
-   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Vende al Cazador, en Súper M o en el estanco'+(xp?'   ·   +'+xp+' XP':''))
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Piezas enteras al Cazador · Despiece en tiendas'+(xp?'   ·   +'+xp+' XP':''))
    write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):'')+(first?'   ·   Primera vez':''))
    return
   }

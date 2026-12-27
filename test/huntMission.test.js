@@ -98,18 +98,41 @@ test('Doce puntas · reserva compartida, límite de dos vivos y retorno de la fa
  assert.deepEqual(p.weapons,[null,null])
 })
 
+test('Doce puntas · presta su escopeta aunque haya armas cargadas y devuelve el equipo al acertar o cancelar',()=>{
+ for(const holstered of [false,true]){
+  const {m,p,mission,arrive,shoot}=scene()
+  const own=[{id:'pistol',mag:4},{id:'rifle',mag:19}]
+  Object.assign(p,{weapons:own.map(w=>({...w})),slot:1,gunSlot:1,holstered,bag:{shells:9}})
+  arrive()
+  assert.equal(m.privateState(p).weapon,'shotgun')
+  m.action(p,{type:'equip',slot:1})
+  m.action(p,{type:'holster'})
+  assert.equal(m.privateState(p).weapon,'shotgun')
+  if(holstered)m.action(p,{type:'missionCancel'})
+  else{
+   shoot()
+   assert.equal(mission.run.phase,'take')
+  }
+  assert.deepEqual(p.weapons,own)
+  assert.equal(p.slot,1)
+  assert.equal(p.holstered,holstered)
+  assert.equal(p.bag.shells,9)
+ }
+})
+
 test('Doce puntas · tiro en sigilo, reintento, recogida, viaje y entrega sin armas ni botín regalados',()=>{
  const {m,p,q,mission,arrive,car,wait,shoot,approach,move,act}=scene()
  arrive()
- assert.equal(p.weapons[0].id,'pistol')
+ assert.equal(p.weapons[0].id,'shotgun')
  m.action(p,{type:'drop',slot:0})
- assert.equal(p.weapons[0].id,'pistol')
+ assert.equal(p.weapons[0].id,'shotgun')
  p.pitch=.7
  m.fire(p)
  assert.ok(mission.run.retryAt)
  wait(2500)
  assert.equal(mission.run.phase,'shoot')
  assert.ok(!mission.run.retryAt)
+ assert.deepEqual(p.weapons[0],{id:'shotgun',mag:3})
  assert.ok(!mission.deer.dead)
  assert.equal(p.stance,'crouch')
  Object.assign(q,{x:p.x,z:p.z-1,y:p.y,slot:0,weapons:[{id:'pistol',mag:10},null]})

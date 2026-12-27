@@ -19,11 +19,11 @@ export function gameParts(a){
  }))
 }
 
-// Un lote por pieza. El servidor genera los identificadores y la tasación.
-export function huntOffers(p){
+// La mochila muestra todo. El catálogo y el cobro se limitan al comprador.
+export function huntOffers(p,shop){
  if(!p?.huntUnlocked||p.huntPermit)return []
- const lots=p.gameBag?.slice()??[]
- if(p.hunt?.mode==='carry'){
+ const lots=shop==='hunter'?[]:p.gameBag?.slice()??[]
+ if((!shop||shop==='hunter')&&p.hunt?.mode==='carry'){
   const a=p.hunt.animal
   lots.unshift({id:'hunt-'+a.id+'-whole',part:'whole',name:speciesName(a)+' entero',
    price:a.value.whole,detail:condition(a)+' · '+trophyName(a)})

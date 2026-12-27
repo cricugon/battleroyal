@@ -119,7 +119,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
    return
   }
   const total=gameParts(a).reduce((sum,t)=>sum+t.price,0)
-  prices.textContent=lesson?'Pieza del Cazador · Entrega entera':'Entero '+a.value.whole+' monedas  ·  Despiece '+total+' monedas'
+  prices.textContent=lesson?'Pieza del Cazador · Entrega entera':'Entera al Cazador '+a.value.whole+' monedas · Despiece en tiendas '+total+' monedas'
   function add(input,action,caption,id=a.id){
    const key=commands[input],shortcut=label(input)||(touch?'':key)
    bindings[input]=bindings['Key'+key]={type:'hunt',action,id}

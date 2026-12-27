@@ -117,7 +117,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(!data||!selected)return
   const o=selected,sell=selling(),price=cost(o,sell)*batch,owned=has(o)
   const issue=reason(o)
-  const sub=o.hunt?(o.part==='whole'?'En brazos · Venta de la pieza completa':'Lote de caza · Venta por separado'):
+  const sub=o.hunt?'Lote de caza · Venta por separado':
    o.farm?stockNote(data,o):owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
    o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
    'En la mochila · '+(data.bag?.[o.item]||0)+' uds. · '+kilos.format(ITEMS[o.item].weight*quantity(o,sell))+' kg por lote'
@@ -166,7 +166,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
    solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
-   sell?'Tras «Doce puntas», trae la caza en brazos o por lotes en la mochila. La munición se vende por lotes de reserva.':
+   sell?'Tras «Doce puntas», vende aquí el despiece y al Cazador las piezas enteras. La munición se vende por lotes de reserva.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':
    'Pagas una vez por arma. Elige qué llevar en Avatar y armas → Armas → Accesorios.'
   list.append(info)

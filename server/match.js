@@ -638,7 +638,7 @@ export class Match{
   }
   if(!p.team){
    if(v.type==='hunt')return this.hunting?.action(p,v)
-   if(this.huntMission?.owner===p&&this.huntMission.loaned&&['drop','pickup','reload'].includes(v.type))return
+   if(this.huntMission?.owner===p&&this.huntMission.loaned&&['drop','pickup','reload','equip','holster'].includes(v.type))return
    if(this.carrying(p)&&!['missionCancel','corderoAct','crouch','prone','jump'].includes(v.type))return
    if(p.barSeat!=null)return this.barTable.action(p,v)
    if(p.boardSeat!=null)return this.board.action(p,v)

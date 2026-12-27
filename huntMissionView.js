@@ -12,7 +12,7 @@ const route={
  drive:'Avanza despacio. Para antes de la primera senda de la derecha.',
  leave:'Frena y baja del Montero.',
  crouch:'Ve al puesto de tiro y agáchate. No te acerques más al ciervo.',
- shoot:'Sin levantarte, apunta a la cabeza del ciervo y dispara.',
+ shoot:'Sin levantarte, apunta a la cabeza del ciervo y dispara con la escopeta.',
  take:'Sube por la senda y recoge el ciervo entero antes de cinco minutos.',
  load:'Lleva el ciervo en brazos al Montero y mételo en el maletero.',
  return:'Vuelve a la entrada de la Vega para viajar a Robledo.',
@@ -25,7 +25,7 @@ const chat={
  ],
  shoot:['Si se te escapa, volvemos a este puesto. Respira.'],
  take:['Déjalo entero, que en casa quiero enseñar las doce puntas.'],
- return:['El de Súper M y el del estanco te van a pagar lo mismo.'],
+ return:['El de Súper M y el del estanco solo compran el despiece. Las piezas enteras, a mi casa.'],
  home:['Si me ves otra vez con los prismáticos, no me toques el claxon.']
 }
 export function huntAside(m,now){

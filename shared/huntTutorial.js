@@ -36,14 +36,14 @@ export const huntLines={
  arrival:scene(
   [HUNTER,'Mira las huertas. Bajan al río a beber.\nA ver si sigue el mío en la cuesta…'],
   [HUNTER,'¡Ahí! A la derecha, en la senda.\nSeis y seis. ¿Qué te decía yo?'],
-  [HUNTER,'Deja el coche antes de la senda y agáchate.\nEl motor, las carreras y los tiros los espantan.'],
+  [HUNTER,'Deja el Montero y agáchate. Te presto mi escopeta.\nSi te oyen correr o tirar, salen pitando.'],
   [HUNTER,'A la cabeza cae de un tiro. En la tripa o las patas\nhuye herido y te pagan menos por la pieza.']
  ),
  outro:scene(
   [HUNTER,'¡Mira qué porte! Échame una mano con el portón,\nque a este lo meto yo en casa.'],
   [HUNTER,'Aquí te compro las piezas enteras. De 20 a 200\nmonedas, según el tamaño y el estado.'],
   ['Tú','¿Y se la planto al tendero en el mostrador, así, entera?'],
-  [HUNTER,'Sí, en Súper M y el estanco también te la compran.\nSi está tocada, llévales las partes.'],
+  [HUNTER,'¡Quita, que te echa! En Súper M y en el estanco\nsolo te la compran despellejada y troceada.'],
   [HUNTER,'La piel pierde mucho. La carne y las cuernas\no colmillos, poco. Guarda los lotes en la mochila.'],
   [HUNTER,'En un coche o en el Vespino llevas una pieza.\nEn mi Montero caben tres. Te lo dejo aquí.'],
   [HUNTER,'¡Anda, si le he puesto nombre!\nAbre, que entra don Eustaquio.']

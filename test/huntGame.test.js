@@ -10,6 +10,8 @@ import {load} from '../shared/catalog.js'
 import {liftMs,skinMs,gameParts,huntOffers} from '../shared/hunting.js'
 import {carcassMs,huntValue} from '../shared/wildlife.js'
 import {huntHouse} from '../shared/montero.js'
+import {storePoint} from '../shared/superM.js'
+import {estancoPoint} from '../shared/estanco.js'
 
 // El mostrador y el viaje usan la misma geometría del mundo que Match.
 const {outputFiles}=buildSync({
@@ -217,6 +219,30 @@ for(const bike of [false,true])test('Carga y recuperación de la pieza en '+(bik
  act(p,'take')
  assert.equal(p.hunt?.animal.id,a.id)
 })
+
+for(const [shop,point] of [['super',storePoint(0,-2.5)],['estanco',estancoPoint(0,-1.7)]]){
+ test(shop+' · el mostrador ofrece solo despiece aunque lleves una pieza entera en brazos',async()=>{
+  const {m,p,a,shoot,act}=hunt()
+  shoot()
+  act(p,'take')
+  m.now+=liftMs
+  Object.assign(p,point)
+  const counter=new StoreCounter(m,{read:async()=>({coins:500,storeVersion:0,storeUpgrades:[]})})
+  const open=()=>new Promise((resolve,reject)=>{
+   m.publicCoins={credit(player,kind,grant,confirm){grant().then(({reward})=>confirm(reward)).catch(reject)}}
+   counter.request(p,'open',null,resolve)
+  })
+  const initial=await open()
+  assert.equal(initial.shop,shop,initial.error)
+  assert.equal(initial.game,undefined)
+  p.gameBag=gameParts({...p.hunt.animal,id:82})
+  const view=await open()
+  assert.deepEqual(view.game.map(o=>o.id),p.gameBag.map(l=>l.id))
+  assert.deepEqual(huntOffers(p,'hunter').map(o=>o.part),['whole'])
+  assert.equal(huntOffers(p).length,p.gameBag.length+1)
+  assert.equal(p.hunt.animal.id,a.id)
+ })
+}
 
 test('El servidor no permite vender piezas desde la Vega sin llegar al mostrador',()=>{
  const {m,p,shoot,act}=hunt()

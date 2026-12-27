@@ -341,7 +341,7 @@ Al terminar quedas **bendecido durante 10 minutos**. El contador aparece en el l
 Solo en **Todos contra todos**. Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Huertas y Federico García Lorca. El Cazador lleva tres madrugadas contando las puntas de un ciervo. Acepta el encargo cuando el Montero esté libre. Puedes hacerlo sin tener parcela.
 
 1. Sube al Montero con el Cazador de copiloto. En la bajada al cementerio toma el ramal derecho y confirma el viaje a la Vega.
-2. Avanza hasta la primera senda, frena y baja. Llega al puesto, agáchate y apunta a la cabeza. Si te falta un arma cargada, el Cazador te prestará una pistola para este tiro. Si se escapa, repites desde el puesto.
+2. Avanza hasta la primera senda, frena y baja. Llega al puesto, agáchate y apunta a la cabeza. El Cazador te presta su escopeta con cartuchos para este tiro, aunque lleves un arma cargada. Al dejar el puesto recuperas tu equipo. Si se escapa, repites desde el puesto.
 3. Recoge el ciervo entero, cárgalo en el Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta. Puedes repetir el tutorial.
 
 ### Historial de misiones
@@ -393,7 +393,7 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 ### Caza en la Vega
 
-Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Por una pieza entera te pagan entre **20 y 200 monedas** según la talla, el trofeo y los daños. Puedes llevársela en brazos al propio Cazador y elegir **Vender al Cazador** ante su puerta. Para vender el despiece, ve a una de las tiendas.
+Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Solo el Cazador compra piezas enteras. Paga entre **20 y 200 monedas** según la talla, el trofeo y los daños. Lleva la pieza en brazos a su puerta, frente al cuartel, y elige **Vender al Cazador**.
 
 Busca **ciervos y jabalíes** en la senda alta, en los claros donde comen y junto al río, donde bajan a beber. Hay como máximo dos animales vivos a la vez en toda la sala. Varían de tamaño, de cornamenta o de colmillos. Si corres, pasa un vehículo o se oye un disparo, pueden salir huyendo. Cuando cae uno, al cabo de un rato aparece otro en un lugar aleatorio.
 
@@ -416,7 +416,7 @@ La primera subida pone *Una Paloma Blanca* de Los Calis x Chocano en bucle. Las 
 
 Cualquiera puede llevarse un turismo aparcado con su carga. Si ya completó el tutorial, también puede abrir el maletero y llevarse una pieza. Tu Vespino siempre es tuyo. Solo el jugador que te mató puede quitarte la carga si ya completó el tutorial y la moto está parada. Al volver a montarte, la carga queda protegida otra vez.
 
-En [Súper M y el estanco](#súper-m-y-estanco), abre **Vender → Caza de la Vega**. Una pieza intacta vale más entera, así que llévala en brazos al mostrador. Si está dañada, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
+En [Súper M y el estanco](#súper-m-y-estanco) solo compran el despiece. Lleva la carne, la piel y las cuernas o los colmillos en la mochila y abre **Vender → Caza de la Vega**. Una pieza intacta vale más entera en casa del Cazador. Si está dañada, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
 
 Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes cuentan para el límite de **16 kg** y puedes venderlos por separado. Al morir caen al suelo con el resto de la mochila, incluidos los consumibles de tienda. Los lotes duran dos minutos y solo los pueden recoger los cazadores.
 
@@ -440,7 +440,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 
 En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
 
-La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [piezas de caza y lotes de despiece](#caza-en-la-vega) en la pestaña **Vender**.
+La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [lotes de despiece de caza](#caza-en-la-vega) en la pestaña **Vender**.
 
 Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 

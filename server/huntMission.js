@@ -117,14 +117,13 @@ export class HuntMission{
   return crouched(p)&&distance(p,this.run.shot)<=5
  }
  arm(p){
-  if(!this.loaned&&p.weapons[p.slot]?.mag>0&&!p.holstered)return
-  const loaded=this.loaned?0:p.weapons.findIndex(w=>w?.mag>0)
-  if(loaded<0){
+  // El préstamo incluye los cartuchos, aunque se llegue con armas propias.
+  if(!this.loaned){
    this.loaned={original:p.weapons[0],slot:p.slot,holstered:p.holstered}
-   p.weapons[0]={id:'pistol',mag:3}
-   this.match.notice(p,'El Cazador te presta su pistola para este tiro.')
+   p.weapons[0]={id:'shotgun',mag:3}
+   this.match.notice(p,'El Cazador te presta su escopeta para este tiro.')
   }
-  p.slot=loaded<0?0:loaded
+  p.slot=0
   p.holstered=false
   p.reloadAt=0
  }

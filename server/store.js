@@ -61,7 +61,7 @@ export function setupStore(db){
  // como el almacén de la Vega requieren un jugador en la sala pública.
  async function trade(userId,order,p,token=randomUUID(),shop='super'){
   const reject=async error=>({...await read(userId),error})
-  const offer=offers.get(order?.id)??huntOffers(p).find(o=>o.id===order?.id)
+  const offer=offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)
   if(!valid(order,offer))return reject('Pedido no válido.')
   const {id,sell,version}=order
   const hunter=shop==='hunter'&&offer.hunt&&offer.part==='whole'
