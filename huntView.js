@@ -1,7 +1,8 @@
 import {Vector3,Quaternion} from 'three'
 import {inVega,vegaHeight,vegaNormal} from './shared/vega.js'
-import {cargoVehicle,condition,gameParts,huntProgress,speciesName,trophyName} from './shared/hunting.js'
+import {cargoVehicle,condition,gameCount,gameParts,huntProgress,speciesName,trophyName} from './shared/hunting.js'
 import {makeWildlife,createHuntHands} from './vegaWildlife.js'
+import {atHunter} from './shared/montero.js'
 
 const commands={pickup:'E',reload:'R',holster:'H'}
 const up=new Vector3(0,1,0),normal=new Vector3(),slope=new Quaternion()
@@ -73,41 +74,52 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
  }
  function paint(dt,now,me,enabled){
   const h=me.hunt,alpha=1-Math.exp(-dt*17)
+  const lesson=me.mission?.kind==='hunt'?me.mission:null
+  p.huntTarget=lesson?animals.get(lesson.deerId):null
   let near,range=3
   for(const a of animals.values()){
    a.model.visible=h?.animal.id!==a.id&&inVega(p.x,p.z)===inVega(a.x,a.z)
    if(!a.model.visible)continue
    pose(a,now,alpha)
    if(!a.dead||h)continue
+   if(lesson&&a.id!==lesson.deerId)continue
    const d=Math.hypot(p.x-a.x,p.z-a.z,p.y-a.y)
    if(d<range){near=a;range=d}
   }
   const done=h?huntProgress(h,now):1
   if(h&&!camera.parent)scene.add(camera)
   hands(now/1000,h?.animal,h?.mode,done,Math.hypot(p.vx||0,p.vz||0))
-  if(!enabled||me.dead||me.vehicle||me.mission||me.jump||me.vault)return clear()
+  if(!enabled||me.dead||me.vehicle||me.jump||me.vault||
+     me.mission&&!(lesson&&['take','load'].includes(lesson.phase)))return clear()
   const skin=h?.mode==='skin'
-  const car=skin||near?null:cargoVehicle(cars,p,!h)
+  const buyer=!lesson&&h?.mode==='carry'&&atHunter(p)
+  const car=buyer||skin||near||lesson&&!h?null:cargoVehicle(cars,p,!h)
   const a=h?.animal??near??car?.cargo
-  if(!a)return clear()
-  p.huntFocus=!!(near||car||skin)
+  const truck=!a&&!me.huntUnlocked&&!me.huntPermit&&cars.find(c=>c.montero&&Math.hypot(c.x-p.x,c.z-p.z)<3.5)
+  if(!a&&!truck)return clear()
+  const locked=!lesson&&(!me.huntUnlocked||a?.value.reserved)
+  p.huntFocus=!locked&&!!(near||car||skin||buyer)
   if(skin)progress.value=done
-  const key=[a.id,h?.mode,car?.id,label('pickup'),label('reload'),label('holster')].join('|')
+  const key=[a?.id,h?.mode,car?.id,car&&gameCount(car),buyer,locked,lesson?.phase,label('pickup'),label('reload'),label('holster')].join('|')
   if(last===key)return
   last=key
   panel.hidden=false
-  panel.classList.toggle('inHands',!!h)
-  title.textContent=speciesName(a)+' · '+condition(a)
-  detail.textContent=trophyName(a)
+  panel.classList.toggle('inHands',!!h&&!lesson)
+  title.textContent=truck?'Montero del Cazador':speciesName(a)+' · '+condition(a)
+  detail.textContent=truck?'':car?.montero?'Montero · '+gameCount(car)+'/3':trophyName(a)
   actions.replaceChildren()
   bindings={}
   progress.hidden=!skin
+  if(locked){
+   prices.textContent=a?.value.reserved?'Ciervo reservado para el Cazador':'Completa «Doce puntas» frente al cuartel'
+   return
+  }
   if(skin){
    prices.textContent='Despellejando y troceando… Quédate quieto'
    return
   }
   const total=gameParts(a).reduce((sum,t)=>sum+t.price,0)
-  prices.textContent='Entero '+a.value.whole+' monedas  ·  Despiece '+total+' monedas'
+  prices.textContent=lesson?'Pieza del Cazador · Entrega entera':'Entero '+a.value.whole+' monedas  ·  Despiece '+total+' monedas'
   function add(input,action,caption,id=a.id){
    const key=commands[input],shortcut=label(input)||(touch?'':key)
    bindings[input]=bindings['Key'+key]={type:'hunt',action,id}
@@ -118,8 +130,10 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
    el.onclick=e=>{e.stopPropagation();control(input)}
    actions.append(el)
   }
+  if(buyer)add('pickup','sell','Vender al Cazador · '+a.value.whole+' monedas')
   if(near)add('pickup','take','Recoger')
-  if(car)add('pickup',h?'load':'unload',h?(car.vespino?'Atar al Vespino':'Al maletero'):'Descargar',car.id)
+  if(car)add('pickup',h?'load':'unload',h?(car.vespino?'Atar al Vespino':'Al maletero'):car.vespino&&car.owner!==p.id?'Robar pieza':'Descargar',car.id)
+  if(lesson)return
   if(near||h)add('reload','skin','Despiece')
   if(h)add('holster','drop','Soltar')
  }

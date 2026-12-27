@@ -49,6 +49,7 @@ import {updateTownHall} from './townHallInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
+import {HUNT_DEER} from './shared/huntTutorial.js'
 import {createVegaView} from './vegaView.js'
 import {inVega} from './shared/vega.js'
 import {atTurn} from './shared/vegaTravel.js'
@@ -559,6 +560,10 @@ export async function game(socket,duel,accountId){
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
   p.hunt=me.hunt
+  p.huntUnlocked=me.huntUnlocked
+  p.huntPermit=me.huntPermit
+  p.huntBusy=me.huntBusy
+  p.huntMission=me.mission?.kind==='hunt'?me.mission:null
   if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id
   p.vehicle=me.vehicle
@@ -587,11 +592,19 @@ export async function game(socket,duel,accountId){
   stance.show(me.dead?'stand':p.stance)
   showArmor()
   if(me.crossing)stance.cancel()
-  if(newLife||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
+  if(newLife||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    dash.paint(driving,false)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
+   // En móvil puede entrar un último giro antes de recibir el nuevo intento.
+   // Encuadrar el claro una vez. El jugador elige dónde apuntar.
+   if(retryShot&&p.huntMission.phase==='shoot'){
+    const dx=x-HUNT_DEER.x,dz=z-HUNT_DEER.z
+    p.yaw=Math.atan2(dx,dz)
+    p.pitch=Math.atan2(HUNT_DEER.y+1.12-y-eyeHeight(p),Math.hypot(dx,dz))
+   }
    // Puede haber llegado al servidor un último giro de pie antes de
    // confirmar la silla. Encuadrar el plato solo al cambiar de asiento.
    if(old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat){
@@ -941,7 +954,7 @@ export async function game(socket,duel,accountId){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=inVega(p.x,p.z)||(!duel&&!me.mission&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
+  by('warn').hidden=inVega(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))

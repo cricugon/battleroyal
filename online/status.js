@@ -160,12 +160,12 @@ export function createStatus(){
    const item=ITEMS[near.item]
    if(near.item!==lastItem){
     lastItem=near.item
-    icon.innerHTML=itemIcon(lastItem)
+    icon.innerHTML=itemIcon(near.lot?'knife':lastItem)
     icon.className='st-'+item.type
    }
-   text(large,item.name+(near.count>1?' ×'+near.count:''))
+   text(large,near.lot?.name??item.name+(near.count>1?' ×'+near.count:''))
    const plan=pickupPlan(me,near,me.weight)
-   text(small,plan.owned?'Ya equipado':!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
+   text(small,plan.locked?'Completa «Doce puntas»':plan.owned?'Ya equipado':!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
    take.classList.toggle('st-full',!plan.amount)
   }
  }

@@ -14,9 +14,12 @@ export function manual(){
  <p>En la Vega se puede disparar. <b>Solo estás a salvo de otros jugadores dentro de tu propia parcela.</b> Cualquiera puede cruzar la cancela a pie y visitar los cultivos. Solo el dueño puede trabajar las casillas y abrir o cerrar regueras. Los disparos no dañan la cosecha.</p>
  <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Las marcas blancas y amarillas señalan las subidas a pie al monte de carrascas. Deja el vehículo abajo.</p>
  <h3>Caza en la Vega</h3>
+ <p>Puedes disparar desde el principio. Para recoger, despiezar, cargar y vender, completa <b>Doce puntas</b> en la casa frente al cuartel, en la esquina de Huertas con Correos y Federico García Lorca.</p>
  <p>Acércate despacio. Los ciervos y jabalíes huyen del ruido. Un tiro en la cabeza conserva el valor de la pieza. Antes de que pasen <b>cinco minutos</b>, acércate y compara el precio entero con el del despiece.</p>
  <p>Usa <b>Recoger</b> para llevar la pieza en brazos. Junto a un turismo vacío o a tu Vespino, podrás cargarla o descargarla (E). Para soltarla pulsa H. Con <b>Despiece</b> (R) quédate quieto hasta guardar la carne, la piel y los colmillos o cuernas que tenga. En móvil usa los botones en pantalla.</p>
- <p>En Súper M y el estanco elige <b>Vender</b>. Lleva la pieza entera en brazos o los lotes en la mochila. Véndelos antes de morir o salir de la partida.</p>
+ <p>El Cazador compra las piezas enteras en su puerta. En Súper M y el estanco elige <b>Vender</b>. Lleva la pieza entera en brazos o los lotes en la mochila. Por la pieza entera te pagarán entre <b>20 y 200 monedas</b>. Si mueres, los lotes caen al suelo con los demás objetos de la mochila.</p>
+ <p>En el <b>Montero</b> caben tres piezas. Es irrompible y vuelve a casa del Cazador tras media hora sin uso. En los demás vehículos cabe una. Otros jugadores pueden llevarse tu coche y los cazadores pueden descargarlo. Del Vespino solo puede quitarte la pieza el cazador que te mató, con la moto parada. Al volver a subirte queda protegida.</p>
+ <h3>Tu primera parcela</h3>
  <p>En el Ayuntamiento entra al despacho de la derecha y usa el tablón del fondo. Elige una parcela libre en el plano y confirma el precio. La compra es permanente y las choperas quedan fuera de la venta.</p>
  <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas y pulsa <b>Ir a la Vega</b>.</p>
  <h3>Tu Vespino de los años 70</h3>

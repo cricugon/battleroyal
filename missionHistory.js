@@ -1,6 +1,7 @@
 import {readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
+import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {readSoloHarina,readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
 import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
@@ -157,6 +158,21 @@ const parish=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  </g>
  <circle cx="198" cy="126" r="4" fill="#df965b"/><circle cx="248" cy="121" r="3" fill="#df965b"/>
 </svg>`
+const stag=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <path fill="#d29052" d="M0 0H300V152H0z"/>
+ <circle cx="159" cy="72" r="65" fill="#ffdb88"/>
+ <path fill="#616744" d="M0 49L45 62 77 94 119 83 178 98 264 51 300 57V152H0z"/>
+ <path fill="#243c36" d="M0 97Q110 122 149 107T300 82V152H0z"/>
+ <g transform="translate(151 101)" fill="#472d24">
+  <path d="M-21 7L-29-28 -18-34 0-30 18-34 29-28 21 7 11 35 0 40 -11 35z"/>
+  <path fill="#cb8144" d="M-21-26L-4-21 0-6 4-21 21-26 13 3 6 25 -6 25 -13 3z"/>
+  <path fill="#181d18" d="M-8 23H8L4 30H-4z"/>
+  ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
+   <path d="M19-21Q30-44 61-39Q49-13 19-16"/>
+   <path d="M16-29Q60-56 53-92M40-50L38-78M26-37L22-63M52-70Q67-74 76-89M50-58Q72-58 85-73M44-49L71-48" fill="none" stroke="#432e22" stroke-width="5" stroke-linecap="round"/>
+   <ellipse cx="14" cy="-4" rx="3.5" ry="3" fill="#151a16"/>
+  </g>`).join('')}
+ </g></svg>`
 const catalog=[{
  id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
  hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
@@ -186,6 +202,10 @@ const catalog=[{
  id:'harina',name:flourTitle,place:'Altar de la iglesia',art:parish,local:readSoloHarina,
  hint:'Habla con el cura en el altar. Te prestará su Cupra negro para ir a la parroquia de Povedilla a por harina.',
  prize:'Gana 20 monedas por entrega y hasta 80 XP la primera vez.'
+},{
+ id:'hunt',name:huntTitle,place:'Frente al cuartel',art:stag,
+ hint:'Busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca. Te enseñará a seguir el rastro de un gran ciervo en la Vega.',
+ prize:'Desbloquea el Montero y la recogida, el despiece y la venta de caza. Hasta 80 XP la primera vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})

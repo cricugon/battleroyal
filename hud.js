@@ -71,6 +71,7 @@ export function attachHUD(player,cars=[],duel=false){
  missionPin(g,marker,player.fiestaMarker)
  missionPin(g,marker,player.corderoMarker)
  missionPin(g,marker,player.harinaMarker)
+ missionPin(g,marker,player.huntMarker)
  missionPin(g,marker,player.wineMarker)
  missionPin(g,marker,player.wineOther)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)

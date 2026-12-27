@@ -1,0 +1,282 @@
+import {canStartHunt,HUNT_STOP,HUNT_DEER,huntFilms} from '../shared/huntTutorial.js'
+import {huntHouse,monteroPark,monteroId,createMontero} from '../shared/montero.js'
+import {distance} from '../shared/catalog.js'
+import {recoverySpace,recoverMissionVehicle} from '../shared/driving.js'
+import {recoverySeconds} from '../shared/missionRecovery.js'
+import {carcassMs} from '../shared/wildlife.js'
+import {inVega,vegaHeight,trailHeads,trailZ} from '../shared/vega.js'
+import {canMove} from '../shared/physics.js'
+import {still} from '../shared/motion.js'
+import {resetStance} from '../shared/stance.js'
+
+const busy='El Cazador ya está enseñando a otro vecino.'
+const shotSpot={x:HUNT_STOP.x+3,y:0,z:trailZ(trailHeads[0],HUNT_STOP.x+3)}
+const film=phase=>huntFilms[phase]!=null
+const crouched=p=>p.stance==='crouch'&&!p.jump&&!p.vault&&!p.vehicle
+
+// La Vega no pertenece al polígono del casco. Probar allí la huella real
+// del coche en ambos márgenes sin atravesar la valla ni saltar de tramo.
+function recoverOnTrack(car,phase,cars,actors){
+ const yaw=phase==='return'?0:Math.PI
+ for(const dz of [0,-2,2,-4,4,-6,6])for(const side of [0,-1.7,1.7]){
+  const at={x:HUNT_STOP.x+side,y:0,z:car.z+dz,yaw,speed:0,steer:0}
+  const d=distance(car,at)
+  if(d<1||d>7||phase==='leave'&&distance(at,HUNT_STOP)>7)continue
+  if(!recoverySpace({...car,...at},cars,actors))continue
+  Object.assign(car,at)
+  return true
+ }
+ return false
+}
+
+export class HuntMission{
+ constructor(match){
+  this.match=match
+  this.owner=this.run=this.car=this.deer=this.loaned=null
+ }
+ start(p,started){
+  const m=this.match
+  if(m.duel||p.bot||!p.connected||p.trading||p.smoke||p.cinematic||p.vegaBusy||m.missionFor(p)||!canStartHunt(p))return
+  if(m.blessed(p))return m.warnBlessed(p)
+  if(this.owner)return m.notice(p,busy)
+  const car=m.cars.find(c=>c.montero)
+  if(!car||car.driver!=null)return m.notice(p,'El Montero está en uso. Vuelve cuando esté libre.')
+  if(distance(car,monteroPark)>5){
+   if(car.returnAt>m.now)return m.notice(p,'El Montero aún no ha vuelto a casa.')
+   const at=createMontero()
+   if(!recoverySpace(at,m.cars,m.occupants()))return m.notice(p,'Hay que despejar el aparcamiento del Montero.')
+   Object.assign(car,at)
+  }
+  if(car.cargo)m.hunting.eject(car)
+  delete car.returnAt
+  delete car.farmer
+  car.huntOwner=p.id
+  car.passenger=false
+  this.owner=p
+  this.car=car
+  this.run={kind:'hunt',carId:monteroId,started:started??m.now}
+  p.huntPermit=true
+  this.phase('intro')
+  this.publish()
+ }
+ publish(){
+  this.match.emit('parked',this.match.carState(this.car))
+ }
+ phase(phase){
+  const {run,owner:p,match:m}=this
+  if(phase!=='shoot')this.restoreWeapon()
+  run.phase=phase
+  run.since=m.now
+  p.cinematic=film(phase)
+  if(p.cinematic){
+   resetStance(p)
+   Object.assign(p,{input:still(),vx:0,vz:0,reloadAt:0})
+   this.car.speed=this.car.steer=0
+  }
+ }
+ skip(p){
+  if(this.owner===p&&film(this.run.phase))this.run.since=this.match.now-huntFilms[this.run.phase]
+ }
+ driving(p){
+  return this.owner===p&&p.vehicle===this.car&&this.car.driver===p.id
+ }
+ canTravel(p,to){
+  if(!this.driving(p))return false
+  if(to==='vega')return this.run.phase==='travel'
+  return to==='town'&&this.run.phase==='return'&&this.car.cargo?.id===this.run.deerId
+ }
+ recover(p){
+  if(!this.driving(p)||p.cinematic)return
+  const {match:m,car,run}=this
+  if(Math.abs(car.speed)>1)return m.notice(p,'Frena para desatascar')
+  if(recoverySeconds(car,m.now))return m.notice(p,'Espera para volver a desatascar')
+  if(m.now<this.tryAgain)return
+  this.tryAgain=m.now+750
+  const actors=m.occupants()
+  const moved=inVega(car.x,car.z)?recoverOnTrack(car,run.phase,m.cars,actors):recoverMissionVehicle(car,m.cars,actors)
+  if(!moved)return m.notice(p,'No hay espacio libre cerca')
+  car.recoveredAt=m.now
+  p.input=still()
+  m.seat(p,car)
+  m.notice(p,'Montero recolocado')
+ }
+ canHandle(p,action,id){
+  const {run,car}=this
+  if(!run)return true
+  if(p!==this.owner)return id!==monteroId&&id!==run.deerId
+  if(action==='take')return run.phase==='take'&&id===run.deerId&&this.deer?.dead
+  return action==='load'&&run.phase==='load'&&id===car.id&&p.hunt?.animal.id===run.deerId&&!car.cargo
+ }
+ canHit(p,a){
+  if(this.owner===p&&this.loaned&&a!==this.deer)return false
+  if(!a.locked)return true
+  return p===this.owner&&a===this.deer&&this.run.phase==='shoot'&&this.inPosition(p)
+ }
+ inPosition(p){
+  return crouched(p)&&distance(p,this.run.shot)<=5
+ }
+ arm(p){
+  if(!this.loaned&&p.weapons[p.slot]?.mag>0&&!p.holstered)return
+  const loaded=this.loaned?0:p.weapons.findIndex(w=>w?.mag>0)
+  if(loaded<0){
+   this.loaned={original:p.weapons[0],slot:p.slot,holstered:p.holstered}
+   p.weapons[0]={id:'pistol',mag:3}
+   this.match.notice(p,'El Cazador te presta su pistola para este tiro.')
+  }
+  p.slot=loaded<0?0:loaded
+  p.holstered=false
+  p.reloadAt=0
+ }
+ restoreWeapon(){
+  if(!this.loaned)return
+  const {owner:p,loaned}=this
+  p.weapons[0]=loaned.original
+  p.slot=loaned.slot
+  p.holstered=loaned.holstered
+  p.reloadAt=0
+  this.loaned=null
+ }
+ // No se repite el viaje ni la presentación del cazador si se escapa.
+ // Con una herida leve aún queda tiempo de rematar antes de repetir.
+ fired(p,hits){
+  if(this.owner!==p)return
+  if(this.run.phase==='crouch'&&distance(p,this.deer)<24)return this.flee()
+  if(this.run.phase!=='shoot'||!this.inPosition(p))return
+  if(hits.has(this.deer)&&this.deer.dead){
+   delete this.run.retryAt
+   this.phase('take')
+   return
+  }
+  this.flee()
+ }
+ flee(){
+  if(this.run.retryAt)return
+  this.deer.state='run'
+  this.run.retryAt=this.match.now+2200
+  this.match.notice(this.owner,'¡Se escapa! Si se pierde, repetirás desde el puesto de tiro.')
+ }
+ shootingPoint(){
+  const {carAt}=this.match
+  for(const dz of [0,-1,-2,1,-3,2,3]){
+   const at={...shotSpot,z:shotSpot.z+dz}
+   if(!carAt(at.x,at.z)&&canMove(at,at.x,at.z))return at
+  }
+  return {...shotSpot}
+ }
+ retry(){
+  const {run,owner:p,deer}=this
+  run.retries=(run.retries??0)+1
+  delete run.retryAt
+  delete deer.deadAt
+  Object.assign(deer,HUNT_DEER,{dead:false,damage:0,hp:100,state:'idle',speed:0,head:0})
+  if(p.vehicle||p.vault)return this.phase('crouch')
+  run.shot=this.shootingPoint()
+  const yaw=Math.atan2(run.shot.x-deer.x,run.shot.z-deer.z)
+  const pitch=Math.atan2(deer.y+.92*deer.size-.96,distance(run.shot,deer))
+  Object.assign(p,run.shot,{yaw,pitch,stance:'crouch',posture:1,vx:0,vy:0,vz:0,jump:0,input:still(),reloadAt:0})
+  if(this.loaned)p.weapons[0].mag=3
+  this.arm(p)
+  this.phase('shoot')
+ }
+ chase(now,dt){
+  const {deer,run}=this
+  if(now>=run.retryAt)return this.retry()
+  const speed=deer.hp<100?3:5
+  const x=deer.x+speed*dt,z=trailZ(trailHeads[0],x)
+  Object.assign(deer,{x,z,y:vegaHeight(x,z),speed,yaw:Math.atan2(x-deer.x,z-deer.z)})
+ }
+ step(now,dt){
+  const {owner:p,run,match:m,car}=this
+  if(!p)return
+  const driving=this.driving(p)
+  if(film(run.phase)&&now-run.since<huntFilms[run.phase])return
+  switch(run.phase){
+   case 'intro':
+    car.passenger=true
+    this.publish()
+    p.yaw=Math.atan2(p.x-car.x,p.z-car.z)
+    p.pitch=-.05
+    return this.phase('mount')
+   case 'mount':
+    if(driving)this.phase('travel')
+    return
+   case 'travel':
+    if(!inVega(car.x,car.z)||!inVega(p.x,p.z))return
+    this.deer=m.hunting.wild.reserveDeer(HUNT_DEER,[...m.players.values()])
+    if(!this.deer)return
+    run.deerId=this.deer.id
+    return this.phase('arrival')
+   case 'arrival':return this.phase('drive')
+   case 'drive':
+    if(driving&&distance(car,HUNT_STOP)<5)this.phase('leave')
+    return
+   case 'leave':
+    if(distance(car,HUNT_STOP)>7)return this.phase('drive')
+    if(!p.vehicle){
+     run.shot=this.shootingPoint()
+     this.phase('crouch')
+    }
+    return
+   case 'crouch':
+   case 'shoot':
+    if(run.retryAt)return this.chase(now,dt)
+    if(distance(car,HUNT_STOP)>7)return this.phase('drive')
+    if(distance(p,this.deer)<9)return this.flee()
+    if(this.inPosition(p)){
+     if(run.phase!=='shoot')this.phase('shoot')
+     this.arm(p)
+    }else if(run.phase==='shoot')this.phase('crouch')
+    return
+   case 'take':
+    if(p.hunt?.animal.id===run.deerId){
+     m.hunting.wild.releaseDeer(this.deer)
+     return this.phase('load')
+    }
+    if(now-this.deer.deadAt>=carcassMs)this.retry()
+    return
+   case 'load':
+    if(car.cargo?.id===run.deerId)this.phase('return')
+    return
+   case 'return':
+    if(driving&&!inVega(car.x,car.z))this.phase('home')
+    return
+   case 'home':
+    if(driving&&car.cargo?.id===run.deerId&&distance(car,monteroPark)<6){
+     run.deliveredAt=now
+     this.phase('outro')
+    }
+    return
+   case 'outro':
+    this.release(p)
+    if(m.publicCoins)m.publicCoins.mission(p,run.deliveredAt-run.started,'hunt')
+    else p.huntUnlocked=true
+  }
+ }
+ release(p,death=false){
+  if(this.owner!==p)return
+  const {match:m,car,run}=this
+  this.restoreWeapon()
+  if(run.deerId!=null){
+   m.hunting.wild.releaseDeer(this.deer)
+   m.hunting.drops.delete(run.deerId)
+   if(p.hunt?.animal.id===run.deerId)delete p.hunt
+   if(car.cargo?.id===run.deerId)delete car.cargo
+  }
+  if(p.vehicle===car)m.park(p,true)
+  delete p.huntPermit
+  delete car.huntOwner
+  delete car.passenger
+  p.cinematic=false
+  if(death)p.retryMission={kind:'huntMission',started:run.started}
+  car.returnAt=m.now
+  this.publish()
+  this.owner=this.run=this.deer=this.car=null
+ }
+ restart(p,started){
+  delete p.retryMission
+  if(this.owner)return this.match.notice(p,busy)
+  if(this.match.carAt(huntHouse.x,huntHouse.z))return this.match.notice(p,'La puerta está ocupada. Vuelve cuando esté libre.')
+  Object.assign(p,huntHouse,{jump:0,vy:0,vault:null,deck:null,tunnel:false})
+  this.start(p,started)
+ }
+}

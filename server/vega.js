@@ -89,12 +89,13 @@ export async function setupVega(db,match){
    if(q.type==='bike'||q.type==='travel'){
     const bike=q.type==='bike',car=p.vehicle
     if(bike?!atBikePark(p):!local&&!atTurn(p))return reply(invalid)
-    if(!bike&&match.missionFor(p))return reply({error:'Termina o cancela el encargo antes de viajar.'})
+    const canTravel=()=>!match.missionFor(p)||match.huntMission?.canTravel(p,q.to)
+    if(!bike&&!canTravel())return reply({error:'Sigue las indicaciones del encargo antes de viajar.'})
     const result=await gardens.catalogue(id)
     if(match.players.get(id)!==p||!p.connected||p.dead||p.trading||p.cinematic||p.vehicle!==car)return reply(invalid)
     if(bike)return reply(collect(match,p,result))
     const dest=travelPoint(p,q.to,result.owned)
-    if(!dest||match.missionFor(p))return reply(invalid)
+    if(!dest||!canTravel())return reply(invalid)
     const moved=moveTraveller(match,p,dest)
     if(moved.error)return reply(moved)
     p.vegaOwned=result.owned

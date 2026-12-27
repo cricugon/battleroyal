@@ -26,6 +26,7 @@ export const ITEMS={
  plate:{name:'Blindaje reforzado',type:'armor',weight:3.4,value:80,info:'Absorbe 80 de daño'},
  bandage:{name:'Vendaje',type:'heal',weight:.24,value:30,info:'Recupera 30 de salud'},
  medkit:{name:'Botiquín',type:'heal',weight:1.1,value:100,info:'Restaura toda la salud'},
+ game:{name:'Lote de caza',type:'game',info:'Despiece de la Vega'},
  recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},
  immunity:{name:'Inmunidad',type:'special',weight:.3,info:'Evita todo el daño durante 5 segundos'},
  cigarette:{name:'Cigarrillo',type:'special',weight:.01,healthCost:10,protectionMs:5000,info:'−10 de vida · 5 s de inmunidad al terminar de fumar'},
@@ -46,6 +47,10 @@ export function bestArmor(bag){
 // El HUD y el servidor calculan el peso tras liberar la ranura seleccionada.
 export function pickupPlan(p,loot,weight=load(p)){
  const item=ITEMS[loot.item]
+ if(loot.item==='game'){
+  const locked=!p.huntUnlocked||p.huntPermit
+  return {locked,amount:!locked&&weight+loot.lot?.weight<=CAPACITY+.0001?1:0}
+ }
  if(loot.item==='knife'){
   const owned=!!p.weapons[KNIFE_SLOT]
   return {slot:KNIFE_SLOT,replaced:null,owned,amount:!owned&&weight+item.weight<=CAPACITY+.0001?1:0}

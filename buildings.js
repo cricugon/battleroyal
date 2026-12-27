@@ -499,7 +499,12 @@ export function buildings(scene){
  }}
  else if(!ind&&clearance>1.036){
  let sill=Math.max(v+.187,groundCeil-2.145),wh=Math.min(1.307,groundCeil-.52-sill)
- if(wh>.26)windowBay(f,u,sill,Math.min(len/n-.525,1.03+rand()*.334),wh,wood,tr,false,rand()<.81,rand()<.64)
+ if(i===29&&j===5&&k===1){
+  // La entrada del Cazador da a Huertas. Conservar los seis sorteos
+  // de la ventana con persiana para no alterar las fachadas siguientes.
+  for(let m=0;m<6;m++)rand()
+  doorway(f,u,v,1.24,2.25,0x56372b,0xead8bb,true)
+ }else if(wh>.26)windowBay(f,u,sill,Math.min(len/n-.525,1.03+rand()*.334),wh,wood,tr,false,rand()<.81,rand()<.64)
  if(sill-v>2.47&&rand()<.81)windowBay(f,u,v+.282,Math.min(1.68,len/n-.559),.687,wood,tr,false,true,.2)
  }
  for(let q=1;q<levels;q++){

@@ -108,10 +108,16 @@ test('Huerta · versiones, cantidades, permisos y recibos excluyen pedidos manip
 })
 
 test('Vega · el comercio tasa la pieza, revierte ventas fallidas y nunca paga dos veces',integration,async t=>{
- const {id,p,trade,read}=await fixture(t)
+ const {id,p,trade,read,users,_id}=await fixture(t)
  const a={id:81,species:'deer',points:4,damage:0,size:1,value:{whole:31,hide:8,trophy:9,meat:7}}
  p.hunt={mode:'carry',animal:a}
+ assert.deepEqual(huntOffers(p),[])
+ p.huntUnlocked=true
  const sell={id:huntOffers(p)[0].id,sell:true,version:0}
+ assert.ok((await trade(id,sell,p,randomUUID(),'super')).error)
+ assert.equal(p.hunt?.animal,a)
+ assert.equal((await read(id)).coins,500)
+ await users.updateOne({_id},{$set:{'missions.hunt.runs':1}})
  for(const invalid of [{sell:false},{price:500},{version:1}]){
   assert.ok((await trade(id,{...sell,...invalid},p)).error)
   assert.equal(p.hunt?.animal,a)

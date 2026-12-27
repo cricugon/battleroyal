@@ -71,7 +71,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    key(brake,label?.('brake')||'Espacio')
   }
   const choice=car||available
-  const kind=choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':'coche'
+  const kind=choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':'coche'
   if(vehicle!==kind){
    vehicle=kind
    const feminine=kind==='mini'||kind==='pickup'
@@ -88,7 +88,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    document.body.classList.toggle('driving',!!car)
    if(!car)release()
   }
-  const canRecover=!!(missionVehicle(car)&&car.id===mission?.carId)
+  const canRecover=!!((missionVehicle(car)||car?.montero)&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
   if(canRecover){

@@ -1,0 +1,109 @@
+import {beacon} from './mowingField.js'
+import {createHuntScene} from './huntScene.js'
+import {ground} from './world.js'
+import {HUNTER,HUNT_DEER,HUNT_STOP,TITLE,canStartHunt,huntLines,START_RADIUS} from './shared/huntTutorial.js'
+import {huntHouse,monteroPark} from './shared/montero.js'
+import {vegaTurn} from './shared/vegaTravel.js'
+import {vegaEntry} from './shared/vega.js'
+
+const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+const route={
+ travel:'En la bajada al cementerio, toma el camino de la derecha.',
+ drive:'Avanza despacio. Para antes de la primera senda de la derecha.',
+ leave:'Frena y baja del Montero.',
+ crouch:'Ve al puesto de tiro y agáchate. No te acerques más al ciervo.',
+ shoot:'Sin levantarte, apunta a la cabeza del ciervo y dispara.',
+ take:'Sube por la senda y recoge el ciervo entero antes de cinco minutos.',
+ load:'Lleva el ciervo en brazos al Montero y mételo en el maletero.',
+ return:'Vuelve a la entrada de la Vega para viajar a Robledo.',
+ home:'Aparca junto a la casa del Cazador, frente al cuartel.'
+}
+const chat={
+ travel:[
+  'Lo mismo te sale un jabalí en las huertas que un ciervo en el monte.',
+  'El Montero aguanta lo que le eches. Tú y yo, bastante menos.'
+ ],
+ shoot:['Si se te escapa, volvemos a este puesto. Respira.'],
+ take:['Déjalo entero, que en casa quiero enseñar las doce puntas.'],
+ return:['El de Súper M y el del estanco te van a pagar lo mismo.'],
+ home:['Si me ves otra vez con los prismáticos, no me toques el claxon.']
+}
+export function huntAside(m,now){
+ const lines=chat[m.phase]
+ if(!lines||m.retryAt)return
+ let age=now-m.since-(['shoot','take'].includes(m.phase)?3400:780)
+ for(const text of lines){
+  const duration=text.length*100+2200
+  if(age<0)return
+  if(age<duration)return {speaker:HUNTER,text,age}
+  age-=duration+700
+ }
+}
+
+function guide(p,m,car,label){
+ const phase=m.phase,driving=p.vehicle===m.carId
+ const target=p.huntTarget||HUNT_DEER
+ const truck=car||monteroPark
+ if(!driving&&['mount','travel','drive','return','home'].includes(phase)){
+  return [truck,'car','Montero',phase==='mount'?'Sube al Montero. El Cazador te espera de copiloto.':'Vuelve a subir al Montero.',1.8]
+ }
+ const line=route[phase]
+ switch(phase){
+  case 'travel':return [vegaTurn,'load','Desvío a la Vega',line,5.6]
+  case 'drive':return [HUNT_STOP,'dump','Aparcar',line,4.7]
+  case 'leave':return [truck,'car','Montero',line,0]
+  case 'crouch':{
+   const key=label('crouch')
+   return [m.shot||HUNT_STOP,'load','Puesto de tiro',driving?route.leave:
+    m.retryAt?'Se ha asustado. Volvemos al puesto.':line+(key?' · '+key:''),1.25]
+  }
+  case 'shoot':return [target,'deer','Ciervo',m.retryAt?'¡Se escapa! Si lo pierdes, repites el tiro.':line,0]
+  case 'take':return [target,'load','Recoger ciervo',driving?route.leave:line,1.22]
+  case 'load':return [truck,'load','Maletero',line,2.1]
+  case 'return':return [vegaEntry,'dump','Volver a Robledo',line,5.9]
+  case 'home':return [monteroPark,'dump','Casa del Cazador',line,4.8]
+  default:return [truck,'car','Montero','El Cazador te espera.',1.8]
+ }
+}
+
+export function createHuntMissionView(scene,driverModel,label){
+ const movie=createHuntScene(scene,driverModel),light=beacon()
+ scene.add(light.group,light.diamond)
+ function hide(){
+  light.group.visible=light.diamond.visible=false
+  movie.hide()
+ }
+ function paint(p,m,car,playing,now){
+  light.group.visible=light.diamond.visible=false
+  p.huntMarker=null
+  if(m&&m.kind!=='hunt'){movie.hide();return}
+  const lines=m&&huntLines[m.phase]
+  if(lines){
+   const t=Math.max(0,(now-m.since)/1000)
+   const row=lines.find(([a,b])=>a<=t&&t<b)||lines.at(-1)
+   const where=m.phase==='arrival'?'La Vega del Cubillo':'Casa del Cazador · Huertas'
+   return {film:true,row,where,view:movie.update(m,t,row)}
+  }
+  movie.hide()
+  const [point,kind,name,line,radius]=m?guide(p,m,car,label):
+   [huntHouse,p.huntBusy?'busy':'start',TITLE,null,START_RADIUS]
+  const {x,z}=point,gap=distance(p,point)
+  p.huntMarker={x,z,kind,mission:'hunt',label:name}
+  if(playing&&gap<164){
+   // Al disparar, dejar el animal libre de halos. El rombo queda por
+   // encima de las cuernas y el radar sigue señalando el blanco.
+   const aim=kind==='deer'
+   light.group.visible=radius>0
+   light.diamond.visible=aim||radius>0&&gap>radius
+   light.update({x,z,y:(point.y??ground(x,z))+(aim?.94:0)},kind,now,radius)
+  }
+  if(!m){
+   if(canStartHunt(p))return {near:true,prompt:'Empezar misión',action:p.huntBusy?null:'huntStart',
+    line:p.huntBusy?'El Montero está ocupado. Vuelve cuando esté libre.':
+     p.huntUnlocked?'El Cazador quiere volver a la Vega.':'Aprende a cazar en la Vega y desbloquea el Montero.'}
+   return
+  }
+  return {line:line+(gap>3?'  '+Math.round(gap)+' m':'')}
+ }
+ return {paint,hide}
+}

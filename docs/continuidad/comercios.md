@@ -61,9 +61,11 @@ Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semi
 
 ### La compra de caza
 
+El Tendero ofrece pan con este guiño. «¿Te pongo pan pa ti o pa los dos? El Cazador le pone nombre a todo lo que ve con cuernos.» Es una oferta aleatoria. No revela el nombre del ciervo ni implica que el cliente haya hecho [Doce puntas](misiones.md#doce-puntas).
+
 En sus [ofertas](../../storeDialogue.js), el Tendero cuenta que una vez le llegó un jabalí sin el dueño del Vespino. El Estanquero busca unas cuernas nuevas donde colgar los abrigos.
 
-En **Todos contra todos**, tanto el Tendero como el Estanquero compran [ciervos y jabalíes de la Vega](pueblo.md#la-caza-en-la-vega). El cliente lleva la pieza entera en brazos o [los lotes de despiece](../../shared/hunting.js) en la mochila. Ambos pagan la misma [tasación](../../shared/wildlife.js). Una pieza intacta vale más entera. Si está muy dañada, compensa separar la piel de la carne y de las cuernas o los colmillos. La piel es lo que más se devalúa.
+En **Todos contra todos**, tras la primera entrega al Cazador, tanto el Tendero como el Estanquero compran [ciervos y jabalíes de la Vega](pueblo.md#la-caza-en-la-vega). El cliente lleva la pieza entera en brazos o [los lotes de despiece](../../shared/hunting.js) en la mochila. En el portal de Huertas, el Cazador solo compra animales enteros. Una pieza entera vale de 20 a 200 monedas. Los tres pagan la misma [tasación](../../shared/wildlife.js). Una pieza intacta vale más entera. Si está muy dañada, compensa separar la piel de la carne y de las cuernas o los colmillos. La piel es lo que más se devalúa.
 
 **Qué pueden saber.** [Al comprar](../../server/store.js), ven el género que ofrece el cliente. Pueden comentar el tamaño de unas cuernas o el estado de una piel si se la llevan. El que vende puede haber recogido la pieza de otro o haberla sacado de un coche público. Queda por saber quién disparó, en qué huerta cayó el animal o si llegó en [Vespino](pueblo.md#el-vespino-de-las-huertas).
 

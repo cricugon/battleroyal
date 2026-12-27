@@ -56,6 +56,12 @@ export function onlineCars(duel=false){
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
    c.cargo=stops[i].cargo
+   c.cargoClaim=stops[i].cargoClaim
+   if(c.montero){
+    c.extraCargo=stops[i].extraCargo
+    c.huntOwner=stops[i].huntOwner
+    c.passenger=stops[i].passenger
+   }
    const resumed=c.cinematic&&!q?.cinematic
    if(c.pickup||c.cupra){
     c.cinematic=!!q?.cinematic

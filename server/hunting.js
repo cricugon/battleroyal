@@ -1,6 +1,7 @@
 import {createWildlife,huntValue,carcassMs} from '../shared/wildlife.js'
 import {CAPACITY,load} from '../shared/catalog.js'
-import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition} from '../shared/hunting.js'
+import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition,gameCount} from '../shared/hunting.js'
+import {atHunter,monteroReturnMs} from '../shared/montero.js'
 import {inVega} from '../shared/vega.js'
 import {shotDamage} from '../shared/ballistics.js'
 import {floorY,rayLimit} from '../shared/physics.js'
@@ -38,10 +39,11 @@ export class Hunting{
  }
  // Un cartucho causa una sola herida por animal. El primer obstáculo
  // (incluido un coche o un jugador) limita también el rayo de caza.
- trace(hits,o,d,limit,gun){
+ trace(hits,o,d,limit,gun,p){
   const found=this.wild.trace(o,d,limit)
   if(!found||found.distance>=limit)return limit
   const {animal,zone,distance}=found
+  if(!this.match.huntMission.canHit(p,animal))return distance
   const impact=hits.get(animal)??{zone,amount:0}
   if(zone==='head')impact.zone=zone
   impact.amount+=shotDamage(gun,'torso',distance)
@@ -50,7 +52,8 @@ export class Hunting{
  }
  hit(p,a,{zone,amount}){
   this.wild.hit(a,zone,amount,this.match.now)
-  const status=a.dead?condition(a)+' · '+huntValue(a).whole+' monedas':'Herido'
+  const status=!a.dead?'Herido':a.locked?condition(a)+' · Para el Cazador':
+   !p.huntUnlocked?'Completa «Doce puntas»':condition(a)+' · '+huntValue(a).whole+' monedas'
   this.match.notice(p,speciesName(a)+' · '+labels[zone]+' · '+status)
  }
  // El movimiento solo se publica a observadores cercanos, fuera de las
@@ -61,7 +64,7 @@ export class Hunting{
    if(!near(p,a,245))return
    list.push([a.id,a.species==='deer'?1:0,a.size,a.points,round(a.x),round(a.y),round(a.z),
     round(a.yaw),a.state,round(a.speed||0),round(a.head||0),a.damage||0,a.dead?a.deadAt:0,
-    ...(a.dead?[a.value??huntValue(a)]:[])])
+    ...(a.dead?[{...(a.value??huntValue(a)),...(a.locked&&{reserved:true})}]:[])])
   }
   if(inVega(p.x,p.z))for(const a of this.wild.animals.values())add(a)
   for(const a of this.drops.values())add(a)
@@ -92,29 +95,43 @@ export class Hunting{
  eject(c){
   if(!c.cargo)return
   this.release(c.cargo,c)
+  for(const a of c.extraCargo??[])this.release(a,c)
   delete c.cargo
+  delete c.extraCargo
+  delete c.cargoClaim
  }
  action(p,{action,id}){
   const m=this.match,now=m.now,h=p.hunt
   if(p.team||p.bot||p.jump||p.vehicle||p.barSeat!=null||p.boardSeat!=null||p.vegaBusy||
-   m.missionFor(p)||p.trading||p.vault||p.dead||p.smoke||p.cinematic||!p.connected)return
+   p.trading||p.vault||p.dead||p.smoke||p.cinematic||!p.connected)return
   if(h&&(h.mode==='skin'||now-h.started<liftMs))return
   const notice=text=>m.notice(p,text)
+  const mission=m.missionFor(p)
+  if(mission){
+   if(mission!==m.huntMission||!mission.canHandle(p,action,id))return
+  }else if(!p.huntUnlocked)return notice('Completa «Doce puntas» frente al cuartel para recoger caza')
+  if(action==='sell'&&h?.mode==='carry'&&h.animal.id===id&&atHunter(p)){
+   return m.counter?.sellToHunter(p)
+  }
   if(action==='drop'&&h)return this.drop(p)
   if(action==='load'||action==='unload'){
    if(!!h!==(action==='load'))return
    const c=cargoVehicle(m.cars,p,!h)
    if(!c||c.id!==id)return notice('Acércate a un vehículo libre')
    if(h){
-    c.cargo=h.animal
+    if(c.cargo)(c.extraCargo??=[]).push(h.animal)
+    else c.cargo=h.animal
     delete p.hunt
-    notice(c.vespino?'Pieza atada al Vespino':'Pieza en el maletero')
+    notice(c.vespino?'Pieza atada al Vespino':c.montero?'Montero · '+gameCount(c)+'/3 piezas':'Pieza en el maletero')
    }else{
     p.hunt={mode:'carry',animal:c.cargo,started:now}
     p.input.firing=p.input.aim=false
     p.reloadAt=0
-    delete c.cargo
+    if(c.extraCargo?.length)c.cargo=c.extraCargo.shift()
+    else delete c.cargo
+    delete c.cargoClaim
    }
+   if(c.montero&&!mission)c.returnAt=now+monteroReturnMs
    m.emit('parked',m.carState(c))
    return
   }
@@ -123,6 +140,7 @@ export class Hunting{
   let animal=h?.animal
   if(!h){
    const body=source.get(id)
+   if(body?.locked&&mission!==m.huntMission)return notice('Ciervo reservado para el Cazador')
    if(!body?.dead||!near(p,body,3)||now-body.deadAt>=carcassMs)return notice('La pieza ya no está a tu alcance')
    const dx=body.x-p.x,dy=body.y+.4-p.y-1.25,dz=body.z-p.z,r=Math.hypot(dx,dy,dz)
    if(r>.1&&rayLimit(p.x,p.y+1.25,p.z,dx/r,dy/r,dz/r,r,true,false)<r-.15)return notice('Hay un obstáculo')

@@ -8,11 +8,13 @@ export const carcassMs=300000
 // Importes por pieza entera o por lote tras el despiece. La piel recibe
 // casi todo el castigo. El asta o colmillo y la carne apenas se deprecian.
 export function huntValue({species,size,points,damage=0}){
- const loss=damage/100,boar=species==='boar'
- const hide=max(1,round(4*size*(1-.96*loss)))
- const trophy=round(points*.84*(1-.12*loss))
- const meat=round((boar?6:5)*size*(1-.14*loss))
- const whole=round((12*size+1+points)*(.17+.83*(1-loss)**3))
+ const loss=min(1,max(0,damage/100)),boar=species==='boar'
+ const scale=min(1,max(0,(size-.82)/.42)),rack=min(1,points/(boar?4:6))
+ const perfect=round(80+75*scale+45*rack)
+ const hide=max(1,round((22+14*scale)*(1-loss)**2))
+ const trophy=round(40*rack)-(points?round(loss):0)
+ const meat=round((boar?36:32)+30*scale)-round(loss)
+ const whole=round(20+(perfect-20)*(1-loss)**4)
  return {whole,hide,trophy,meat}
 }
 
@@ -190,7 +192,36 @@ export function createWildlife(rng=Math.random){
  // Dos turnos independientes de aparición. Llevarse el cuerpo nunca
  // adelanta la siguiente pieza y un cadáver no ocupa un turno vivo.
  const births=[0,null],delay=()=>45000+rng()*55000
- let sites,serial=0
+ let sites,serial=0,reserved
+ // El venado del tutorial ocupa un turno real. Si ya hay dos animales,
+ // se pausa el más alejado de los jugadores, dando prioridad a conservar
+ // a los heridos. Al liberar la reserva recupera su estado y su ruta.
+ function reserveDeer(point,players){
+  if(reserved)return
+  let slot=births.findIndex(time=>time!==Infinity),paused
+  if(slot===-1){
+   const watchers=players.filter(p=>inVega(p.x,p.z)&&p.connected&&!p.dead)
+   const score=a=>min(1000,...watchers.map(p=>dist(a,p)))-(a.hp<100?1100:0)
+   for(const a of animals.values())if(!a.dead&&(!paused||score(a)>score(paused)))paused=a
+   if(!paused)return
+   slot=behavior.get(paused).slot
+   animals.delete(paused.id)
+  }
+  const deer={...point,id:++serial,state:'idle',speed:0,head:0,hp:100,damage:0,dead:false,locked:true}
+  reserved={deer,paused,slot,due:births[slot]}
+  births[slot]=Infinity
+  behavior.set(deer,{slot,until:0})
+  animals.set(deer.id,deer)
+  return deer
+ }
+ function releaseDeer(deer){
+  if(!reserved||reserved.deer!==deer)return
+  const {slot,paused,due}=reserved
+  animals.delete(deer.id)
+  if(paused)animals.set(paused.id,paused)
+  births[slot]=due
+  reserved=null
+ }
  function spawn(slot,players,now){
   sites??=routes(rng)
   const viewer=players[Math.floor(rng()*players.length)]
@@ -221,7 +252,7 @@ export function createWildlife(rng=Math.random){
     if(!a.locked&&now-a.deadAt>=carcassMs)animals.delete(a.id)
     continue
    }
-   if(!local.length)continue
+   if(!local.length||a.locked)continue
    const r=behavior.get(a)
    listen(a,r,local,cars,now)
    walk(a,r,now,dt,rng)
@@ -232,7 +263,7 @@ export function createWildlife(rng=Math.random){
  }
  function noise(x,z,now){
   for(const a of animals.values()){
-   if(!a.dead&&hypot(a.x-x,a.z-z)<140)startled(a,behavior.get(a),x,z,now+7500)
+   if(!a.dead&&!a.locked&&hypot(a.x-x,a.z-z)<140)startled(a,behavior.get(a),x,z,now+7500)
   }
  }
  function trace(origin,dir,limit){
@@ -263,9 +294,9 @@ export function createWildlife(rng=Math.random){
    a.speed=0
    a.dead=true
    a.deadAt=now
-   births[r.slot]=now+delay()
+   if(!a.locked)births[r.slot]=now+delay()
   }
   return true
  }
- return {animals,tick,noise,trace,hit}
+ return {animals,tick,noise,trace,hit,reserveDeer,releaseDeer}
 }

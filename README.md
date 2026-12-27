@@ -336,6 +336,14 @@ La carretera hacia Alcaraz se abre únicamente para quien está haciendo este en
 
 Al terminar quedas **bendecido durante 10 minutos**. El contador aparece en el lugar del arma. Puedes moverte, comprar y hacer encargos a pie. Para atacar, conducir o empezar otra misión con vehículo tienes que esperar a que acabe la bendición. En Todos contra todos, si alguien te mata, la pierdes y puedes volver a conducir al reaparecer.
 
+### Doce puntas
+
+Solo en **Todos contra todos**. Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Huertas y Federico García Lorca. El Cazador lleva tres madrugadas contando las puntas de un ciervo. Acepta el encargo cuando el Montero esté libre. Puedes hacerlo sin tener parcela.
+
+1. Sube al Montero con el Cazador de copiloto. En la bajada al cementerio toma el ramal derecho y confirma el viaje a la Vega.
+2. Avanza hasta la primera senda, frena y baja. Llega al puesto, agáchate y apunta a la cabeza. Si te falta un arma cargada, el Cazador te prestará una pistola para este tiro. Si se escapa, repites desde el puesto.
+3. Recoge el ciervo entero, cárgalo en el Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta. Puedes repetir el tutorial.
+
 ### Historial de misiones
 
 En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
@@ -357,6 +365,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Cada vez que completas una misión ganas **6 monedas** en **La primera siega**, **10** en **Cuatro alpacas** o **20** en **Que no pare la feria**.
 - [Un cordero para San Antonio](#un-cordero-para-san-antonio) da **20 monedas** o **10** si los guardias multan al alcalde.
 - [Harina de otro costal](#harina-de-otro-costal) da **20 monedas** cada vez que vuelves con la harina.
+- [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza. El Cazador se queda el ciervo del encargo, sin pago en monedas.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
@@ -371,7 +380,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 1. Entra por la puerta principal del **Ayuntamiento**. El tablón del despacho de la derecha muestra las 20 huertas, sus dueños y los precios de 250 a 750 monedas. La compra es permanente y cada huerta tiene un solo propietario. Las cuatro choperas quedan fuera de la venta.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
-3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Termina o cancela antes cualquier misión. Los vehículos de misión se quedan en Robledo. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
+3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Si haces [Doce puntas](#doce-puntas), viaja en el Montero del Cazador. Para los demás encargos, termina o cancela antes de viajar. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
 4. Entra en tu parcela y elige **Sacar aperos** con **E**, el botón de interacción del mando o un toque en pantalla. Mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
 5. Labra, siembra, riega y recoge con la hoz. Cada medianoche peninsular cuenta un día de crecimiento si hubo riego. Tras tres días completos seguidos sin agua, la planta se seca. Limpia esa casilla con la azada.
 6. Para regar en bloque, cava una reguera desde el río y abre la compuerta en la boca. Puede girar sin bifurcarse. Cada 30 segundos el agua recorre una casilla y riega las matas contiguas. Vuelve a la boca para cerrar antes del final o espera al cierre automático, incluso sin conexión. Se permite una reguera por cuenta y tres simultáneas en total.
@@ -384,6 +393,8 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 ### Caza en la Vega
 
+Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Por una pieza entera te pagan entre **20 y 200 monedas** según la talla, el trofeo y los daños. Puedes llevársela en brazos al propio Cazador y elegir **Vender al Cazador** ante su puerta. Para vender el despiece, ve a una de las tiendas.
+
 Busca **ciervos y jabalíes** en la senda alta, en los claros donde comen y junto al río, donde bajan a beber. Hay como máximo dos animales vivos a la vez en toda la sala. Varían de tamaño, de cornamenta o de colmillos. Si corres, pasa un vehículo o se oye un disparo, pueden salir huyendo. Cuando cae uno, al cabo de un rato aparece otro en un lugar aleatorio.
 
 Un primer disparo en la cabeza deja la pieza intacta. Las heridas en las patas o el vientre frenan al animal, pueden exigir más disparos y reducen el precio de la pieza. Tienes **cinco minutos** para recogerla del suelo o despiezarla. Al acercarte verás cuánto te ofrecen por la pieza entera y cuánto suman sus partes.
@@ -395,11 +406,15 @@ Un primer disparo en la cabeza deja la pieza intacta. Las heridas en las patas o
 | Dejarla en el suelo | **H** |
 | Despiezarla en el suelo o en brazos | **R** |
 
-En pantalla táctil, pulsa el botón de la acción correspondiente. Guarda antes los aperos si estabas cultivando. Con una pieza en brazos puedes volver andando a Robledo, pero tienes las manos ocupadas. También puedes meterla en el maletero de un coche del pueblo o llevarla atada detrás de tu Vespino. Los coches son de uso público. Descarga la pieza antes de entrar a venderla.
+En pantalla táctil, pulsa el botón de la acción correspondiente. Guarda antes los aperos si estabas cultivando. Con una pieza en brazos puedes volver andando a Robledo, pero tienes las manos ocupadas. También puedes meterla en el maletero de un coche del pueblo o llevarla atada detrás de tu Vespino. Descarga la pieza antes de entrar a venderla.
+
+El **Montero** es único en el servidor, irrompible y tiene sitio para tres piezas. Lo comparten quienes han terminado el tutorial. Mientras dure el encargo queda reservado para su participante. Si pasa 30 minutos sin uso vuelve con la carga a su plaza cuando esté libre. Los demás vehículos admiten una pieza cada uno.
+
+Cualquiera puede llevarse un turismo aparcado con su carga. Si ya completó el tutorial, también puede abrir el maletero y llevarse una pieza. Tu Vespino siempre es tuyo. Solo el jugador que te mató puede quitarte la carga si ya completó el tutorial y la moto está parada. Al volver a montarte, la carga queda protegida otra vez.
 
 En [Súper M y el estanco](#súper-m-y-estanco), abre **Vender → Caza de la Vega**. Una pieza intacta vale más entera, así que llévala en brazos al mostrador. Si está dañada, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
 
-Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes cuentan para el límite de **16 kg** y se pierden al morir. Puedes venderlos por separado.
+Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes cuentan para el límite de **16 kg** y puedes venderlos por separado. Al morir caen al suelo con el resto de la mochila, incluidos los consumibles de tienda. Los lotes duran dos minutos y solo los pueden recoger los cazadores.
 
 ## Súper M y estanco
 

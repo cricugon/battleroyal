@@ -64,7 +64,8 @@ export function setupStore(db){
   const offer=offers.get(order?.id)??huntOffers(p).find(o=>o.id===order?.id)
   if(!valid(order,offer))return reject('Pedido no válido.')
   const {id,sell,version}=order
-  if((shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
+  const hunter=shop==='hunter'&&offer.hunt&&offer.part==='whole'
+  if((!hunter&&shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
   if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
   if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
@@ -84,7 +85,10 @@ export function setupStore(db){
   }
   const _id=new ObjectId(userId)
   const filter={_id,storeVersion:version||{$in:[null,0]}}
-  if(offer.hunt)filter['storeReceipts.token']={$ne:token}
+  if(offer.hunt){
+   filter['storeReceipts.token']={$ne:token}
+   filter['missions.hunt.runs']={$gt:0}
+  }
   const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
   if(!sell)filter.coins={$gte:-delta}
   if(offer.upgrade)filter.storeUpgrades={$ne:id}

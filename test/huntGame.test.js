@@ -9,6 +9,7 @@ import {eyeHeight} from '../shared/stance.js'
 import {load} from '../shared/catalog.js'
 import {liftMs,skinMs,gameParts,huntOffers} from '../shared/hunting.js'
 import {carcassMs,huntValue} from '../shared/wildlife.js'
+import {huntHouse} from '../shared/montero.js'
 
 // El mostrador y el viaje usan la misma geometría del mundo que Match.
 const {outputFiles}=buildSync({
@@ -25,7 +26,7 @@ function hunt(){
  const m=new Match({now:100000,crowd:false,emit:(type,data)=>events.push({type,data})})
  const p=m.join({id:'a'.repeat(24),name:'Ana'}),q=m.join({id:'b',name:'Bea'},'mobile')
  const z=plots[0].gate.z
- for(const player of [p,q])Object.assign(player,{
+ for(const player of [p,q])Object.assign(player,{huntUnlocked:true,
   x:4000,y:0,z,yaw:Math.PI/2,pitch:0,shieldUntil:0,slot:0,armor:0,hp:100,deck:null,bag:{},
   weapons:[{id:'pistol',mag:12},null,{id:'knife'}]
  })
@@ -261,4 +262,183 @@ for(const mode of ['a pie','coche','Vespino'])test('La pieza viaja una sola vez 
  assert.equal(p.hunt?.animal.id,a.id)
  assert.equal(drops.size,0)
  assert.equal(huntOffers(p).length,1)
+})
+
+test('Sin Doce puntas se puede disparar, pero no recoger ni despiezar',()=>{
+ const {p,shoot,act,wild,a}=hunt()
+ delete p.huntUnlocked
+ assert.equal(shoot().kill,true)
+ act(p,'take')
+ act(p,'skin')
+ assert.ok(!p.hunt&&wild.animals.has(a.id))
+})
+
+test('Un turismo puede cambiar de conductor con la pieza dentro. Solo un cazador puede sacarla',()=>{
+ const {p,q,m,act,shoot,a}=hunt()
+ const c=m.cars[0]
+ shoot()
+ act(p,'take')
+ Object.assign(c,{x:p.x+1.6,y:0,z:p.z,yaw:0})
+ m.now+=liftMs
+ act(p,'load',c.id)
+ q.z=p.z
+ q.huntUnlocked=false
+ m.action(q,{type:'enter',id:c.id})
+ assert.equal(q.vehicle,c)
+ assert.equal(c.cargo.id,a.id)
+ m.action(q,{type:'exit'})
+ Object.assign(q,{x:c.x-1.6,z:c.z})
+ act(q,'unload',c.id)
+ assert.ok(!q.hunt&&c.cargo)
+ q.huntUnlocked=true
+ act(q,'unload',c.id)
+ assert.ok(!c.cargo)
+ assert.equal(q.hunt.animal.id,a.id)
+})
+
+test('La baja del dueño abre la carga del Vespino parado, nunca su conducción',()=>{
+ const {p,q,m,act,shoot,a}=hunt()
+ const c=m.cars[0]
+ shoot()
+ act(p,'take')
+ Object.assign(c,{x:p.x+1.6,y:0,z:p.z,yaw:0,vespino:'red',owner:p.id})
+ m.now+=liftMs
+ act(p,'load',c.id)
+ q.z=p.z
+ act(q,'unload',c.id)
+ assert.ok(!q.hunt&&c.cargo)
+ assert.ok(m.eliminate(p,q,'smg'))
+ assert.equal(m.carState(c).cargoClaim,q.id)
+ const other=m.join({id:'c',name:'Carlos'})
+ Object.assign(other,{x:q.x,y:q.y,z:q.z,huntUnlocked:true})
+ act(other,'unload',c.id)
+ assert.ok(!other.hunt&&c.cargo)
+ m.action(q,{type:'enter',id:c.id})
+ assert.ok(!q.vehicle)
+ c.speed=3
+ act(q,'unload',c.id)
+ assert.ok(!q.hunt)
+ c.speed=0
+ q.huntUnlocked=false
+ act(q,'unload',c.id)
+ assert.ok(!q.hunt)
+ q.huntUnlocked=true
+ act(q,'unload',c.id)
+ assert.equal(q.hunt.animal.id,a.id)
+ assert.ok(!c.cargo&&!c.cargoClaim)
+})
+
+test('Si el dueño recupera el Vespino, la baja anterior ya no permite desatar la pieza',()=>{
+ const {p,q,m,act,shoot,a}=hunt()
+ const c=m.cars[0]
+ shoot()
+ act(p,'take')
+ Object.assign(c,{x:p.x+1.6,y:0,z:p.z,yaw:0,vespino:'red',owner:p.id})
+ m.now+=liftMs
+ act(p,'load',c.id)
+ m.mount(p,c)
+ assert.ok(m.eliminate(p,q,'smg'))
+ assert.equal(c.cargoClaim,q.id)
+ m.spawn(p)
+ Object.assign(p,{x:c.x-1.6,y:0,z:c.z})
+ m.mount(p,c)
+ assert.equal(c.cargoClaim,undefined)
+ m.park(p)
+ Object.assign(q,{x:c.x-1.6,y:0,z:c.z})
+ act(q,'unload',c.id)
+ assert.ok(!q.hunt&&c.cargo.id===a.id)
+})
+
+for(const limit of [1,3])test('Maletero compartido, capacidad '+limit+' y descarga sin duplicar animales',()=>{
+ const {p,q,m,act,a}=hunt()
+ const c=limit===3?m.montero:m.cars[0]
+ Object.assign(c,{x:p.x+1.6,y:0,z:p.z,yaw:0})
+ for(let i=1;i<=limit+1;i++){
+  p.hunt={mode:'carry',animal:{...a,id:i,value:huntValue(a)},started:m.now-liftMs}
+  act(p,'load',c.id)
+  assert.equal(!!p.hunt,i>limit)
+ }
+ q.z=p.z
+ for(let i=1;i<=limit;i++){
+  act(q,'unload',c.id)
+  assert.equal(q.hunt.animal.id,i)
+  m.now+=liftMs
+  act(q,'drop')
+ }
+ assert.ok(!c.cargo&&!c.extraCargo?.length)
+ assert.equal(m.hunting.drops.size,limit)
+})
+
+test('Al morir caen las existencias y los lotes de caza, con precio y peso originales',()=>{
+ const {p,q,m,a}=hunt()
+ const parts=gameParts({...a,value:huntValue(a)})
+ p.gameBag=parts
+ p.bag={light:46,immunity:2}
+ const old=new Set(m.listLoot().map(l=>l.id))
+ assert.ok(m.eliminate(p,q,'smg'))
+ const drops=m.listLoot().filter(l=>!old.has(l.id))
+ assert.ok(!p.gameBag)
+ assert.equal(drops.find(l=>l.item==='immunity').count,2)
+ assert.equal(drops.find(l=>l.item==='light').count,46)
+ const lots=drops.filter(l=>l.lot)
+ assert.deepEqual(lots.map(l=>l.lot),parts)
+ for(const l of lots){
+  Object.assign(q,{x:l.x,y:l.y,z:l.z,huntUnlocked:false})
+  const take=()=>m.action(q,{type:'pickup',id:l.id})
+  take()
+  assert.ok(m.loot.has(l.id))
+  q.huntUnlocked=true
+  take();take()
+  assert.ok(!m.loot.has(l.id))
+ }
+ assert.deepEqual(q.gameBag,parts)
+ assert.deepEqual(huntOffers(q).map(l=>l.sellPrice),parts.map(l=>l.price))
+})
+
+test('La cotización de la pieza entera va de 20 a 200 monedas',()=>{
+ for(const species of ['deer','boar']){
+  const a={species,points:species==='deer'?6:4,size:1.24}
+  assert.equal(huntValue(a).whole,200)
+  assert.equal(huntValue({...a,damage:100}).whole,20)
+ }
+})
+
+test('El Cazador solo compra en su puerta y reserva la pieza hasta que se confirme el pago',async()=>{
+ const {p,q,m,act,shoot,a,drops}=hunt()
+ shoot()
+ act(p,'take')
+ m.now+=liftMs
+ const h=p.hunt
+ let pay
+ m.publicCoins={credit(player,kind,grant,confirm){
+  assert.equal(player,p)
+  assert.equal(kind,'store')
+  assert.ok(!pay)
+  pay=async()=>confirm((await grant('recibo')).reward)
+ }}
+ m.counter=new StoreCounter(m,{
+  read:async()=>({storeVersion:4}),
+  trade:async(id,order,stock,token,shop)=>{
+   assert.equal(shop,'hunter')
+   assert.equal(id,p.id)
+   assert.equal(stock.hunt,h)
+   assert.deepEqual(order,{id:'hunt-'+a.id+'-whole',sell:true,version:4})
+   return {coins:0,error:'Cancelada'}
+  }
+ })
+ act(p,'sell')
+ assert.ok(!pay)
+ Object.assign(p,huntHouse)
+ act(p,'sell','otra')
+ assert.ok(!pay)
+ act(p,'sell')
+ act(p,'sell')
+ assert.ok(!p.hunt&&pay)
+ m.spill(p)
+ assert.equal(drops.size,0)
+ await pay()
+ assert.equal(drops.size,1)
+ Object.assign(q,huntHouse)
+ act(q,'take')
+ assert.equal(q.hunt.animal.id,a.id)
 })

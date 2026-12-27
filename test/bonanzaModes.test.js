@@ -62,7 +62,9 @@ test('La venta tiene coches y botín solo en la sala pública y las reaparicione
  assert.ok(duelo.listLoot().every(urbano)&&duelo.cars.every(urbano))
  assert.ok(publica.listLoot().some(p=>p.z< -2250))
  assert.equal(publica.cars.filter(c=>c.z< -2250).length,2)
- assert.deepEqual(publica.cars.filter(urbano),duelo.cars)
+ assert.deepEqual(publica.cars.filter(c=>urbano(c)&&!c.montero),duelo.cars)
+ assert.equal(publica.cars.filter(c=>c.montero).length,1)
+ assert.ok(!duelo.cars.some(c=>c.montero))
 })
 
 test('Todos contra todos · ida y vuelta por ambos carriles hasta el final de la ITV sin cortes ni daños',()=>{

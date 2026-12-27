@@ -164,6 +164,7 @@ export function setupPublicRewards(db){
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   harina:(id,now,token,elapsed)=>missionReward('harina',flourReward,id,now,token,elapsed),
+  hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),
   cordero:(id,now,token,elapsed,fined)=>missionReward('cordero',fined?10:20,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
   forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),

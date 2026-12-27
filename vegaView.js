@@ -181,6 +181,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   if(context==='bike'){collect();return true}
   if(context==='town')board(true)
   else if(context==='vega')travel('vega')
+  else if(context==='return')travel('town')
   else if(context==='field')work(plotAt(p.x,p.z))
   else board(false,gateHere(p))
   return true
@@ -210,7 +211,13 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   let text=''
   context=null
   if(enabled&&!dialog.open){
-   if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
+   if(mission?.kind==='hunt'){
+    if(p.vehicle===mission.carId&&mission.phase==='travel'&&atTurn(p)){
+     context='vega';text='Ir a la Vega con el Cazador'
+    }else if(p.vehicle===mission.carId&&mission.phase==='return'&&atEntry(p)){
+     context='return';text='Volver a Robledo con el Cazador'
+    }
+   }else if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
    else if(isAtNotice(p)){context='town';text='Tablón · Comprar huertas'}
    else if(atTurn(p)&&!mission){
     context='vega'

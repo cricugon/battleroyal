@@ -18,6 +18,29 @@ export class StoreCounter{
   const shop=shopAt(p)
   return !!shop&&(!!this.desks[shop].owner||this.match.wine?.run?.phase===shop)
  }
+ sellToHunter(p){
+  const m=this.match
+  const whole=huntOffers(p).find(o=>o.part==='whole')
+  if(!whole||!m.publicCoins)return
+  // Reservar solo la pieza ofrecida. Si el vendedor muere mientras se
+  // confirma el abono, no debe caer una segunda copia con la mochila.
+  const stock={id:p.id,huntUnlocked:p.huntUnlocked,hunt:p.hunt,bag:{}}
+  const origin={x:p.x,y:p.y,z:p.z,yaw:p.yaw}
+  delete p.hunt
+  m.publicCoins.credit(p,'store',async token=>{
+   const state=await this.store.read(p.id)
+   const order={id:whole.id,sell:true,version:state.storeVersion}
+   const reward=await this.store.trade(p.id,order,stock,token,'hunter')
+   return {coins:reward.coins,day:p.dailyStreak,reward}
+  },result=>{
+   if(result&&!result.error){
+    m.notice(p,'El Cazador · ¡Esta me la quedo! +'+whole.sellPrice+' monedas')
+    return
+   }
+   if(stock.hunt)m.hunting.release(stock.hunt.animal,origin)
+   m.notice(p,stock.hunt?'Venta cancelada. La pieza queda en la puerta.':'Comprueba el saldo de la venta.')
+  })
+ }
  close(p,notice){
   const desk=Object.values(this.desks).find(d=>d.owner===p)
   if(!p||!desk)return

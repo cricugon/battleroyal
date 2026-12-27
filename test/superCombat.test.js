@@ -91,7 +91,8 @@ for(const [kind,duration] of [['cigarette',5000],['cigar',10000]]){
   m.now++
   assert.ok(m.damage(p,q,'knife'))
   assert.ok(p.dead)
-  assert.ok(!m.listLoot().some(l=>ITEMS[l.item].type==='special'))
+  assert.ok(m.listLoot().some(l=>l.item===kind&&l.count===1))
+  assert.ok(m.listLoot().some(l=>l.item==='immunity'&&l.count===1))
  })
 }
 
@@ -206,5 +207,5 @@ test('Los exclusivos solo se usan desde la mochila y la inmunidad dura cinco seg
  assert.equal(m.privateState(p).immunity,undefined)
  assert.equal(m.damage(p,q,'knife'),true)
  assert.ok(p.dead)
- assert.ok(!m.listLoot().some(l=>ITEMS[l.item].type==='special'))
+ for(const item of ['immunity','recovery'])assert.ok(m.listLoot().some(l=>l.item===item&&l.count===1))
 })

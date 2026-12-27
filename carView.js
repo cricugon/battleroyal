@@ -7,6 +7,8 @@ import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
 import {createCupra} from './cupraModel.js'
+import {createMonteroModel,monteroWheelRadius} from './monteroModel.js'
+import {createHunter,seatHunter} from './hunter.js'
 import {makeVespino,wheelRadius} from './vespinoModel.js'
 import {makeWildlife} from './vegaWildlife.js'
 import {missionVehicle} from './shared/driving.js'
@@ -66,7 +68,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   for(const car of cars){
    let a=byId.get(car.id)
    if(!a){
-    a=create(true,car.seed,car.id,car.vespino?makeVespino(car.vespino):car.mower?makeMower():car.mini?makeMini():car.pickup?createPickup():car.cupra?createCupra():undefined)
+    a=create(true,car.seed,car.id,car.montero?createMonteroModel():car.vespino?makeVespino(car.vespino):car.mower?makeMower():car.mini?makeMini():car.pickup?createPickup():car.cupra?createCupra():undefined)
     a.vespino=car.vespino
     a.mower=!!car.mower
     a.mini=!!car.mini
@@ -111,7 +113,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
      a.phase+=travel
      const angle=car.yaw-a.yaw
      a.motion.trackTurn+=atan2(sin(angle),cos(angle))
-    }else a.phase=a.mower?a.phase+travel/.275:(a.phase+travel/(a.vespino?wheelRadius:a.pickup?.354:.31))%(2*PI)
+    }else a.phase=a.mower?a.phase+travel/.275:(a.phase+travel/(a.vespino?wheelRadius:car.montero?monteroWheelRadius:a.pickup?.354:.31))%(2*PI)
    }
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
@@ -129,6 +131,16 @@ export function createCarView(scene,ground,driverModel,duel=false){
     if(fill===2)seatPan(a.pan,time)
    }
    pose(a,p,dt,time)
+   if(car.montero){
+    const riding=car.huntOwner!=null&&car.passenger!==false&&a.group.visible&&a.motion.distance<68
+    if(riding&&!a.hunter){
+     a.hunter=createHunter()
+     a.hunter.position.set(-.405,.652,.15)
+     a.group.children[0].add(a.hunter)
+    }
+    if(a.hunter)a.hunter.visible=riding
+    if(riding)seatHunter(a.hunter,time)
+   }
    effects.apply(a,car,dt)
   }
   if(traffic)for(const a of traffic)if(a.car)effects.apply(a,a,dt)
@@ -170,7 +182,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   // gradualmente para mantener las cuatro alpacas por encima del techo.
   const distance=car.vespino?3.9+min(.58,abs(speed)*.043)+reverse+portrait:
    car.mower?4.7+reverse+portrait:car.mini?(car.fill?4.6+1.5*sight:6.1)+reverse+portrait:
-   car.pickup?6.65+min(.77,abs(speed)*.05)+1.4*reverse+1.4*portrait:
+   car.pickup||car.montero?6.65+min(.77,abs(speed)*.05)+1.4*reverse+1.4*portrait:
    6.1+min(.9,abs(speed)*.05)+1.45*reverse+1.3*portrait
   // Test the actual (smoothed) endpoint, including when a corner grazes
   // the camera while the boom is extending away from the car.
@@ -181,7 +193,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   const slope=body?.visible?sin(body.rotation.x):0
   const height=car.vespino?2.36+1.18*reverse+max(-.45,min(.65,slope*reach*.7)):
    car.mower?5.4+reverse+.8*portrait:car.mini?(car.fill?7.3-2.7*sight:5.2)+reverse+portrait:
-   car.pickup?3.44+(car.fill?.66:0)+1.28*reverse+max(-.65,min(.86,slope*reach*.7)):
+   car.pickup||car.montero?3.44+(car.fill?.66:0)+1.28*reverse+max(-.65,min(.86,slope*reach*.7)):
    2.98+1.64*reverse+max(-.65,min(.86,slope*reach*.7))
   lift=snap?height:damp(lift,height,7,dt)
   view.y=max(y+lift,ground(view.x,view.z)+1.7)

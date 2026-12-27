@@ -166,7 +166,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
    solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
-   sell?'Trae la caza en brazos o despiezada en la mochila. La munición se vende por lotes de reserva.':
+   sell?'Tras «Doce puntas», trae la caza en brazos o por lotes en la mochila. La munición se vende por lotes de reserva.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':
    'Pagas una vez por arma. Elige qué llevar en Avatar y armas → Armas → Accesorios.'
   list.append(info)

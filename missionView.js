@@ -4,6 +4,8 @@ import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
 import {createCorderoView} from './corderoView.js'
 import {createHarinaView} from './harinaView.js'
+import {createHuntMissionView,huntAside} from './huntMissionView.js'
+import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {blessingTitle,needsVehicle} from './shared/blessing.js'
 import {aside as flourAside,TITLE as flourTitle} from './shared/harina.js'
 import {missionAnswers} from './missionAnswers.js'
@@ -97,6 +99,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
  const root=document.getElementById('mission'),find=s=>root.querySelector(s)
  const housing=createHousing?.(scene,root,send)
+ const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
  const wine=createWine?.(scene)
  const answers=missionAnswers(root,send)
  const parish=createHarinaView(scene,driverModel)
@@ -135,7 +138,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const passengers=createFiestaChat()
  let lastTone
  function chatter(m,now,car){
-  const line=m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
+  const line=m?.kind==='hunt'?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
   call.hidden=!line
   const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
   if(tone&&tone!==lastTone)phoneTone(line.cue)
@@ -177,13 +180,19 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const home=result.kind==='housing'
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='hunt'?huntTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
   if(!warning.hidden)write(warning.lastElementChild,'10 minutos sin atacar ni conducir.'+(individual?'':' Si te matan, se te pasa.'))
   banner.classList.toggle('failed',failed)
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='hunt'){
+   write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':first?'Caza y Montero desbloqueados':'Ciervo entregado')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Vende al Cazador, en Súper M o en el estanco'+(xp?'   ·   +'+xp+' XP':''))
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):'')+(first?'   ·   Primera vez':''))
+   return
+  }
   if(result.failed&&result.kind==='cordero'){
    write(find('.jobReward strong'),result.reason==='dog'?'El perro ha dado la alarma':'El pastor te ha pillado')
    write(find('.jobReward p'),'Vuelve a la pista para intentarlo de nuevo. Acércate agachado por el borde del rebaño.')
@@ -229,6 +238,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   fiesta.hide()
   feast.hide()
   parish.hide()
+  hunting?.hide()
   answers.show(null,false)
   javier.hide()
   focus=null
@@ -243,7 +253,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const gig=fiesta.paint(p,m,car,fiestaBusy,playing,now)
   const cooking=m?.kind==='cordero',meal=feast.paint(p,m,car,playing,now)
   const flour=m?.kind==='harina',trip=parish.paint(p,m,car,playing,now)
-  const sceneInfo=flour?trip:cooking?meal:null
+  const hunt=m?.kind==='hunt',lesson=hunting?.paint(p,m,car,playing,now)
+  const sceneInfo=hunt?lesson:flour?trip:cooking?meal:null
   answers.show(m,playing)
   actionPhase=m?.phase
   const filmOn=sceneInfo?!!sceneInfo.film:fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
@@ -255,7 +266,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   if(transport||home||music||fetching||sceneInfo)movie.hide()
   if(!transport)stableMovie.hide()
   p.forageMarker=null
-  const attempt=home||fetching?m.started:m?.carId
+  const attempt=home||fetching||hunt?m.started:m?.carId
   if(lastAttempt!==attempt){
    javier.dispose()
    seenShots=0
@@ -281,7 +292,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!fetching)prepareMissionRadio(flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
+   if(!home&&!fetching&&!hunt)prepareMissionRadio(flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until
@@ -305,7 +316,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    }
    if(music||sceneInfo){
     write(find('.jobFilm em'),sceneInfo?sceneInfo.where:m.phase==='arrest'&&age>=fair.CELL_AT?'Calabozo · Cuartel de la Guardia Civil':fair.places[m.phase]||'Control · N-322')
-    write(find('.jobFilm strong'),flour?flourTitle:cooking?feast.title:fair.TITLE)
+    write(find('.jobFilm strong'),hunt?huntTitle:flour?flourTitle:cooking?feast.title:fair.TITLE)
     const row=sceneInfo?sceneInfo.row:fair.dialogue[m.phase]?.find(line=>age<line[1])
     subtitle.parentNode.hidden=!row?.[3]
     if(row){
@@ -342,7 +353,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    p.forageMarker={...forage.START,kind:state,mission:'forage'}
    const gap=distance(p,forage.START)
    stableField.paint(gap<160?forage.START:null,state,now,false,gap<3)
-   if(trip?.near){
+   if(lesson?.near){
+    line=lesson.line;action=lesson.action;prompt=lesson.prompt
+   }else if(trip?.near){
     line=trip.line;action=trip.action;prompt=trip.prompt
    }else if(meal?.near){
     line=meal.line;action=meal.action;prompt=meal.prompt
@@ -426,15 +439,15 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    line=blessingTitle+' Vuelve cuando puedas conducir.'
   }
   card.hidden=!banner.hidden&&!m
-  if(card.hidden&&action&&finishedKind===(trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
-  write(heading,flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables))
+  if(card.hidden&&action&&finishedKind===(lesson?.near?'hunt':trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
+  write(heading,hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
   map.hidden=meter.hidden=!m||music||!!sceneInfo||transport||home||fetching||!m.count&&m.phase==='board'
   if(cooking){
    timer.classList.toggle('urgent',meal.remaining!=null)
    write(timer,clock(meal.remaining==null?now-m.started:Math.ceil(meal.remaining/1000)*1000))
-  }else if(home||fetching||flour)write(timer,clock(now-m.started))
+  }else if(home||fetching||flour||hunt)write(timer,clock(now-m.started))
   else if(m&&!transport&&!music){
    write(timer,clock(now-m.started))
    const percent=Math.floor(m.count*100/TOTAL)

@@ -98,6 +98,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
       Object.assign(user, wineProgress(account))
       user.corderoEligible = corderoEligible(account)
+      user.huntUnlocked = account.missions?.hunt?.runs > 0
     }
     return user
   }

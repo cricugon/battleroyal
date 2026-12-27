@@ -1,7 +1,7 @@
 // Solo cuentan los finales confirmados en Todos contra todos. La visita
 // al Inversor cuenta tanto si se reserva el piso como si se rechaza.
 const required=['mowing','forage','housing','fiesta']
-export const publicMissions=[...required,'wine','cordero','harina']
+export const publicMissions=[...required,'wine','cordero','harina','hunt']
 export const soloMissionKinds=['mowing','forage','fiesta','wine','cordero','harina']
 // Entrar al bar durante el encargo de Echato no equivale a completarlo.
 export const corderoEligible=account=>account.missions?.fiesta?.runs>0&&account.missions?.wine?.runs>0

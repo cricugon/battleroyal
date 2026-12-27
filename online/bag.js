@@ -98,8 +98,8 @@ function unavailable(id,me){
 }
 function footer(near){
  if(!near)return '<span class="bg-icon">'+icon('ground')+'</span><div class="bg-description"><h4>Nada al alcance</h4><small>Acércate a un objeto para recogerlo.</small></div>'
- const def=ITEMS[near.item]
- return '<span class="bg-icon bg-'+def.type+'">'+icon(near.item)+'</span><div class="bg-description"><h4>'+def.name+'<span class="bg-count"></span></h4><small></small></div>'+button('pickup','Recoger','Recoger '+def.name,true)
+ const def=ITEMS[near.item],name=near.lot?.name??def.name
+ return '<span class="bg-icon bg-'+def.type+'">'+icon(near.lot?'knife':near.item)+'</span><div class="bg-description"><h4>'+name+'<span class="bg-count"></span></h4><small></small></div>'+button('pickup','Recoger','Recoger '+name,true)
 }
 
 // Build the panel once and retain each control while its action is valid.
@@ -224,7 +224,7 @@ export function createBag(root,dispatch,close){
     if(ITEMS[id].protectionMs)set(row.querySelector('small'),reason||ITEMS[id].info)
    }
   }
-  const gameKey=(me.hunt?.mode==='carry'?me.hunt.animal.id:'')+(me.gameBag??[]).map(t=>t.id).join(',')
+  const gameKey=[!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',...(me.gameBag??[]).map(t=>t.id)].join(',')
   if(huntKey!==gameKey){
    huntKey=gameKey
    for(const node of lots)node.remove()
@@ -249,9 +249,9 @@ export function createBag(root,dispatch,close){
    foot.innerHTML=footer(pickup)
   }
   if(pickup){
-   const def=ITEMS[pickup.item]
+   const def=pickup.lot??ITEMS[pickup.item]
    const count=pickup.count||1
-   const {amount,replaced,owned}=pickupPlan(me,pickup,load)
+   const {amount,replaced,owned,locked}=pickupPlan(me,pickup,load)
    const old=replaced&&ITEMS[replaced.id].name
    const pick=foot.querySelector('[data-action="pickup"]')
    const partial=amount>0&&amount<count
@@ -265,7 +265,7 @@ export function createBag(root,dispatch,close){
    set(pick,old?'Cambiar':partial?'Recoger '+amount:'Recoger')
    set(foot.querySelector('.bg-count'),count>1?'×'+count:'')
    const info=old?'Dejas «'+old+'»':'En el suelo'
-   set(foot.querySelector('small'),owned?'Ya llevas un cuchillo':amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
+   set(foot.querySelector('small'),locked?'Completa «Doce puntas»':owned?'Ya llevas un cuchillo':amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
   }
  }
  return {paint}

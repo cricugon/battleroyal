@@ -5,6 +5,7 @@ import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar,missionVehicle} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
 import {inVega,frontage,roadEdge,vegaEntry,vegaEnd} from './vega.js'
+import {canDriveMontero,monteroPark} from './montero.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218,bikeAxle=.55
@@ -87,13 +88,13 @@ export function nearCar(cars,p){
  let best=null,limit=Infinity
  for(const car of cars){
   if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
-  if(car.vespino&&car.owner==null)continue
+  if(car.vespino&&car.owner==null||car.montero&&!canDriveMontero(car,p))continue
   const reserved=car.vespino||missionVehicle(car)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
   if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team))continue
   // Prefer a reserved vehicle over a nearby, abandoned one.
-  if(reserved)return car
+  if(reserved||car.montero&&car.huntOwner!=null)return car
   if(d<limit){best=car;limit=d}
  }
  return best
@@ -246,7 +247,7 @@ export function recoverySpace(car,cars,actors){
 }
 
 export function recoverMissionVehicle(car,cars,actors=[]){
- if(!missionVehicle(car)||car.destroyed||!inBounds(car.x,car.z,0,false,car.cupra&&car.harinaRoute)||
+ if(!(missionVehicle(car)||car?.montero&&car.huntOwner!=null)||car.destroyed||!inBounds(car.x,car.z,0,false,car.cupra&&car.harinaRoute)||
     !Number.isFinite(car.yaw)||!Number.isFinite(car.y))return false
  const {w}=bounds(car)
  const nearby=cars.concat(actors).filter(a=>!ignore(car,a)&&abs(a.x-car.x)<14&&abs(a.z-car.z)<14)
@@ -292,11 +293,15 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  let index=0
  for(const car of cars){
   if(car.vespino||missionVehicle(car))continue // Solo los coches públicos tienen plaza fija.
-  const i=index++
-  if(car.driver!=null)continue
+  const i=car.montero?-1:index++
+  if(car.driver!=null||car.montero&&car.huntOwner!=null)continue
   if(car.returnAt!=null){
    if(now==null||now<car.returnAt)continue
   }else if(!car.destroyed||(car.revive-=dt)>0)continue
+  if(car.montero){
+   ready.set(car,{id:car.id,...monteroPark})
+   continue
+  }
   const [x,z,yaw]=parking[i]
   ready.set(car,{id:car.id,x,z,yaw})
  }

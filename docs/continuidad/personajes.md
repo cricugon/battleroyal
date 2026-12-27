@@ -109,3 +109,11 @@ Se le conoce por lo que hace y por lo que cuentan de él. Patrulla, investiga ru
 **Su fama.** El Tendero ofrece ajos por si te sale de noche y regatea un sacacorchos a condición de que no sea para él. Los dos comerciantes reconocen el pedido. El [Tabernero](comercios.md#tabernero-del-bar-nuevo) es quien le fía el vino. Falta saber si Echato vuelve para pagar. Se desconocen su familia y su oficio.
 
 Fuentes en [su conducta](../../server/echato.js), [el servidor](../../server/match.js), [la ropa](../../online/echatoOutfit.js), [las pullas sobre él](../../storeDialogue.js), [su voz](../../shared/wine.js) y [su descanso](../../server/wineMission.js).
+
+## El Cazador
+
+En [Doce puntas](misiones.md#doce-puntas) sale de la casa frente al cuartel. Es muy delgado, de piel clara tostada, pelo corto con el flequillo levantado y perilla triangular. Lleva camisa de cuadros claros y prismáticos al cuello. Levanta el pulgar al darle las llaves al jugador. [Su modelo y sus gestos](../../hunter.js) sirven también para el copiloto del Montero plateado.
+
+**Cómo habla.** Empieza pidiendo silencio. En cuanto alguien pregunta por la cornamenta, se le olvida que había que callarse. Dice «venao», distingue los claros de las lindes y lleva tres madrugadas observando al mismo animal. Le obsesiona contar las puntas de cada asta por separado. Su chiste es una promesa que acaba cumpliendo. «¡Llevo tres madrugadas contándoselas! Una más y le pongo nombre.» Al llegar a casa abre para que entre **don Eustaquio**.
+
+**Qué sabe.** Vio la pieza del tutorial desde el camino y acompañó al jugador. Desconoce quién abatió las que más tarde le venden en la puerta. Las bromas de [Súper M](comercios.md#la-compra-de-caza) sobre poner nombres pueden oírse antes de la misión. Para otro día queda saber dónde guarda tantas cuernas.

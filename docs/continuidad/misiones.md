@@ -105,10 +105,22 @@ Consulta [la historia del pastor, las rutas de vuelta y el reparto de la fiesta]
 
 El cura de la Purísima presta su Cupra para recoger dos bolsas de harina. Al cargarlas en Povedilla se guarda el punto de control. [Las tres respuestas a la patrulla de Alcaraz](harina.md#la-patrulla-de-alcaraz) cambian el registro. Las tres permiten entregar el encargo en Correos, sin multa. La misión está disponible desde el principio del juego. Se puede repetir cuando termine [la bendición del cura](harina.md#la-bendición).
 
+## Doce puntas
+
+**Inicio.** Solo en Todos contra todos, sin parcela ni encargos previos. En el portal de Huertas, frente al cuartel, [el Cazador](personajes.md#el-cazador) propone abatir el ciervo al que lleva tres madrugadas siguiendo. Él se queda la pieza. En la escena le da las llaves al jugador, abre la puerta del copiloto y entra. Solo puede salir una pareja a la vez. Si alguien usa el Montero fuera de la misión, el vecino tendrá que esperar.
+
+**En la Vega.** Por el ramal del cementerio, un barrido de las huertas descubre el claro de la primera senda. Hay seis puntas por asta. La reserva cuenta para el máximo de dos animales vivos. El jugador conduce un poco más, frena, baja y se agacha en el puesto. Si le hace falta, el Cazador le presta una pistola para el ciervo. Un fallo o un susto hacen que huya. Si escapa, se repite desde el puesto, igual que si se deja el cuerpo cinco minutos. Morir libera el turno y se intenta volver al portal al reaparecer.
+
+**Regreso.** El jugador recoge el ciervo entero y lo mete en el maletero. Vuelve por la entrada de la Vega y aparca junto a la casa. El Cazador baja, saca la pieza y se la lleva dentro. Acaba de bautizarla don Eustaquio. Explica qué parte pierde más valor y qué [compran las tiendas](comercios.md#la-compra-de-caza). El jugador puede saltar las tres escenas. El resto de los comentarios se oye en forma de texto mientras conduce o se acerca al animal.
+
+**Cuenta.** La primera entrega da hasta 80 XP y habilita el Montero y la caza comercial. El ciervo del encargo nunca se vende. El historial de la sala guarda los intentos completados y los tiempos. Se puede repetir sin monedas ni experiencia adicionales. El Montero permanece en el mundo después de entregar. La misión no forma parte de los requisitos de Echato.
+
+Fuentes en el [guion](../../shared/huntTutorial.js), los [planos](../../huntScene.js), las [indicaciones](../../huntMissionView.js) y la [reserva y reintentos del servidor](../../server/huntMission.js).
+
 ## Qué sobrevive a cada intento
 
 - En la sala pública cada encargo admite un participante a la vez. Al morir, queda libre. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos.
-- La máquina abandonada tras una baja queda a disposición de cualquiera durante dos minutos en el servidor. La pickup destruida tiene su propia reposición. Al entregar se retira el vehículo del encargo. Desatascarlo conserva carga, desgaste y reloj.
+- La máquina abandonada tras una baja queda a disposición de cualquiera durante dos minutos en el servidor. La pickup destruida tiene su propia reposición. Al entregar se retira el vehículo del encargo salvo el Montero del Cazador. Desatascarlo conserva carga, desgaste y reloj.
 - La ficha de jugador separa los modos y conserva totales y récords aunque falten entradas antiguas. Los últimos tiempos cubren hasta 32 resultados. Un récord no acredita qué escena se vio, qué chiste salió o por dónde se condujo.
 - Se puede saltar una escena. Las instrucciones posteriores deben bastar por sí solas. Si el remate de un diálogo es imprescindible para jugar, convierte la parte necesaria en objetivo visible.
 

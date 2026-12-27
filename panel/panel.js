@@ -10,7 +10,8 @@ const modes={public:'Todos contra todos',duel:'Duelo por equipos',solo:'Individu
 const short={public:'Todos',duel:'Duelo',solo:'Indiv.',queue:'En cola'}
 import {TITLE as corderoTitle} from '../shared/corderoStory.js'
 import {TITLE as flourTitle} from '../shared/harinaStory.js'
-const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle}
+import {TITLE as huntTitle} from '../shared/huntTutorial.js'
+const jobs={mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

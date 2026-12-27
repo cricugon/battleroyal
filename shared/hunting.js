@@ -1,4 +1,5 @@
 import {missionVehicle} from './carDamage.js'
+import {canDriveMontero} from './montero.js'
 
 export const skinMs=4400,liftMs=680
 export const huntProgress=(h,now)=>Math.min(1,Math.max(0,(now-h.started)/(h.mode==='skin'?skinMs:liftMs)))
@@ -20,7 +21,7 @@ export function gameParts(a){
 
 // Un lote por pieza. El servidor genera los identificadores y la tasación.
 export function huntOffers(p){
- if(!p)return []
+ if(!p?.huntUnlocked||p.huntPermit)return []
  const lots=p.gameBag?.slice()??[]
  if(p.hunt?.mode==='carry'){
   const a=p.hunt.animal
@@ -31,10 +32,15 @@ export function huntOffers(p){
   sellPrice:lot.price,sellCount:1,info:lot.detail??('Mochila · '+lot.weight.toLocaleString('es-ES')+' kg')}))
 }
 
+export const gameCount=c=>(c.cargo?1:0)+(c.extraCargo?.length||0)
+export const cargoLimit=c=>c.montero?3:1
 export function cargoVehicle(cars,p,loaded){
  let best,range=3.9
  for(const c of cars){
-  if(c.destroyed||c.driver!=null||!!c.cargo!==loaded||missionVehicle(c)||c.vespino&&c.owner!==p.id)continue
+  if(c.destroyed||c.driver!=null||Math.abs(c.speed??0)>.05||missionVehicle(c))continue
+  if(loaded?!c.cargo:gameCount(c)>=cargoLimit(c))continue
+  if(c.vespino&&c.owner!==p.id&&!(loaded&&c.cargoClaim===p.id))continue
+  if(c.montero&&!canDriveMontero(c,p)||p.huntPermit&&!c.montero)continue
   const d=Math.hypot(c.x-p.x,c.y-p.y,c.z-p.z)
   if(d<range){best=c;range=d}
  }

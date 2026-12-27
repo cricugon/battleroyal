@@ -61,6 +61,13 @@ function kit(draw){
 }
 
 function pickup(item){
+ if(item==='game')return kit(b=>{
+  b(0,0,0,.395,.246,.253,0x96663f)
+  b(0,.098,0,.41,.075,.26,0xbd8b52)
+  b(0,.005,0,.039,.266,.27,0xe9d09e)
+  b(0,.005,0,.422,.268,.03,0xe9d09e)
+  b(.091,.027,.131,.1,.071,.008,0xffe6bd)
+ })
  if(item==='knife'){
   const blade=knifeModel()
   blade.scale.setScalar(.001)

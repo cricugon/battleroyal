@@ -38,6 +38,23 @@ async function setup(t) {
   return { register, history, users: svc.db.collection('users'), ...setupPublicRewards(svc.db) }
 }
 
+test('Doce puntas · una única licencia, récord, XP inicial y sin monedas por el ciervo del tutorial', options, async t => {
+  const { register, history, hunt } = await setup(t)
+  const p = await register('Cazador')
+  const token = randomUUID()
+  const first = await hunt(p.id, date, token, 340000)
+  await hunt(p.id, date, token, 340000)
+  const repeat = await hunt(p.id, date + 600000, randomUUID(), 300000)
+  assert.equal(first.reward.xp, 80)
+  assert.equal(first.coins, 0)
+  assert.equal(repeat.reward.xp, 0)
+  assert.equal(repeat.coins, 0)
+  const { missions } = await history(p)
+  assert.equal(missions.hunt.runs, 2)
+  assert.equal(missions.hunt.best, 300000)
+  assert.equal(missions.hunt.recent.length, 2)
+})
+
 test('Povedilla · 20 monedas por entrega, XP inicial y récord sin duplicar recibos', options, async t => {
   const { register, history, harina } = await setup(t)
   const p = await register('Povedilla')
