@@ -8,6 +8,8 @@ import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
 import {createNico,seatNico} from './crayfishModels.js'
 import {createCupra} from './cupraModel.js'
+import {makeCar} from './vehicles.js'
+import {ribera} from './riberaModel.js'
 import {createMonteroModel,monteroWheelRadius} from './monteroModel.js'
 import {monteroId} from './shared/montero.js'
 import {createHunter,seatHunter} from './hunter.js'
@@ -20,6 +22,16 @@ import {skillet,seatPan} from './corderoMeal.js'
 const {abs,atan2,cos,exp,max,min,PI,sin}=Math
 const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 const nico={create:createNico,pose:seatNico}
+
+function specialModel(car){
+ if(car.montero)return createMonteroModel()
+ if(car.vespino)return makeVespino(car.vespino)
+ if(car.mower)return makeMower()
+ if(car.mini)return makeMini()
+ if(car.pickup)return createPickup()
+ if(car.cupra)return createCupra()
+ if(car.crayfish)return makeCar(car.seed,ribera)
+}
 
 // Sweep a small disc from the vehicle to the desired camera position. Its
 // diameter exceeds the sampling interval, even at a thin fence. Refine the
@@ -73,7 +85,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   for(const car of cars){
    let a=byId.get(car.id)
    if(!a){
-    a=create(true,car.seed,car.id,car.montero?createMonteroModel():car.vespino?makeVespino(car.vespino):car.mower?makeMower():car.mini?makeMini():car.pickup?createPickup():car.cupra?createCupra():undefined)
+    a=create(true,car.seed,car.id,specialModel(car))
     a.vespino=car.vespino
     a.mower=!!car.mower
     a.mini=!!car.mini

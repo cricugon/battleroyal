@@ -34,7 +34,7 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 ### Laguna del Arquillo
 
-Después de [El negocio del sedal](README.md#el-negocio-del-sedal), pasa por Súper M (22) o el estanco (23) para conseguir [caña y cebos](README.md#pescar-en-la-laguna-del-arquillo). Sigue por la N-322 en dirección a Albacete. Pasa de largo el acceso a la Venta Bonanza. Al final del tramo puedes confirmar el viaje al Arquillo a pie o en vehículo. La laguna está disponible en Individual y Todos contra todos, con un desbloqueo por modo. Queda fuera del duelo.
+Después de [El negocio del sedal](README.md#el-negocio-del-sedal), pasa por Súper M (22) o el estanco (23) para conseguir [caña y cebos](README.md#pescar-en-la-laguna-del-arquillo). Sigue por la N-322 en dirección a Albacete. Pasa de largo el acceso a la Venta Bonanza. Al final del tramo puedes confirmar el viaje al Arquillo a pie, en un coche normal o en Vespino. La laguna está disponible en Individual y Todos contra todos, con un desbloqueo por modo. Queda fuera del duelo.
 
 El aparcamiento y la playeta están juntos en el extremo norte. Desde los cuatro amarres, el agua se estrecha y gira antes de ensancharse al sur. Al oeste queda una poza rodeada de vegetación junto a la pista. Los afloramientos calizos, el matorral de las laderas y las manchas de carrizo ayudan a orientarte de vuelta. El hidropedal se queda en el agua. [Solo puedes bajarte en la playeta](README.md#pescar-en-la-laguna-del-arquillo).
 
@@ -72,7 +72,7 @@ En **Individual** y **Todos contra todos** la salida hacia Alcaraz se abre para 
 
 ### El río de las cangrejeras
 
-En [El rey del río](README.md#el-rey-del-río), Nico te espera en la charca de Angelón (18) y viaja contigo. Tras completar la lección, vuelve con tu propio vehículo por la **N-322 hacia Alcaraz**. En el límite de Robledo, elige **Ir al río a pescar**. Esta salida está en el extremo opuesto al viaje al Arquillo por la Venta Bonanza.
+En [El rey del río](README.md#el-rey-del-río), Nico te espera en la charca de Angelón (18) y viaja de copiloto en el **Ribera** verde. Tras completar la lección, vuelve en un coche normal o en Vespino por la **N-322 hacia Alcaraz**. En el límite de Robledo, elige **Ir al río a pescar**. Esta salida está en el extremo opuesto al viaje al Arquillo por la Venta Bonanza.
 
 Pasa **El Horcajo** y **Alcaraz**. Gira a la **derecha hacia Villanueva de la Fuente** antes del cruce de Povedilla. Baja hasta el aparcamiento. Los [tres puestos de cangrejeras](README.md#pescar-cangrejos-en-el-río) están junto al agua, a pocos pasos del coche. Para regresar por carretera, deshaz el recorrido hacia la nacional y gira a la izquierda hacia Alcaraz y Robledo.
 

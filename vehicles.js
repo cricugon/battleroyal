@@ -40,13 +40,13 @@ const glass=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,o
  map:tint,metalness:.24,roughness:.095,envMapIntensity:1.55,
  depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true})
 const colours=new Map()
-function bodyMaterial(n){
- if(!colours.has(n))colours.set(n,lookup(([c],i)=>{
-   const rgb=i===0?paint[n]:c
+function bodyMaterial(colour){
+ if(!colours.has(colour))colours.set(colour,lookup(([c],i)=>{
+   const rgb=i===0?colour:c
    return [rgb>>16,(rgb>>8)&255,rgb&255]
  },true))
  const lamps=lookup(()=>[0,0,0])
- const options={map:colours.get(n),vertexColors:true,roughnessMap:finish,metalnessMap:finish,
+ const options={map:colours.get(colour),vertexColors:true,roughnessMap:finish,metalnessMap:finish,
    metalness:detailed?1:.42,roughness:1,emissive:0xffffff,emissiveMap:lamps,
    emissiveIntensity:1.8,side:THREE.DoubleSide,envMapIntensity:1.29}
  return detailed?new THREE.MeshPhysicalMaterial({...options,clearcoat:.83,clearcoatMap:finish,
@@ -191,13 +191,14 @@ export function seatDriver(shell,n,cabin,person,joysticks=false){
  return {pose,dispose}
 }
 
-function install(group,n){
- const type=n%4,body=bodyMaterial(n),materials=[body,glass]
+function install(group,n,edition){
+ const type=n%4,body=bodyMaterial(edition?.paint??paint[n]),materials=[body,glass]
  const mesh=new THREE.SkinnedMesh(traffic[type],body)
  mesh.castShadow=mesh.receiveShadow=true
  mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.76,0),2.65)
  const shell=new THREE.Bone(),hubs=[],wheels=[]
  shell.position.y=.54
+ edition?.equip(shell)
  mesh.add(shell)
  for(let i=0;i<4;i++){
    const hub=new THREE.Bone(),wheel=new THREE.Bone()
@@ -309,15 +310,15 @@ function install(group,n){
  }
 }
 
-export function makeCar(seed=0){
+export function makeCar(seed=0,edition){
  const group=new THREE.Group(),n=Math.abs(seed|0)%paint.length
- if(traffic)install(group,n)
+ if(traffic)install(group,n,edition)
  else{
    // Also support creating the traffic group before world loading finishes.
    let lastPose
    group.userData.pose=(...args)=>{lastPose=args}
    vehiclesReady().then(()=>{
-     install(group,n)
+     install(group,n,edition)
      if(lastPose)group.userData.pose(...lastPose)
    })
  }

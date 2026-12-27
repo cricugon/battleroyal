@@ -3,6 +3,7 @@ import {createFishingScene} from './fishingScene.js'
 import {createArquillo} from './arquillo.js'
 import {inLake,docks,parking,beach} from './shared/arquillo.js'
 import {CAPACITY} from './shared/catalog.js'
+import {monteroFishingNotice} from './shared/montero.js'
 import {missingTackle,practiceWeight} from './shared/tackle.js'
 import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing} from './shared/fishing.js'
 
@@ -85,10 +86,14 @@ export function createFishingView(scene,driverModel){
    return {near:true,title,line:'Acércate a los hidropedales o vuelve al aparcamiento.'}
   }
   if(canLearn(p))return {near:true,title,line:'El Inversor Misterioso quiere enseñarte a pescar.',action:'fishingStart',prompt:'Empezar misión'}
-  if(atGate(p))return p.fishingDone?{near:true,title,
-   line:missingTackle(p)?missingTackle(p)+' Equípate en Súper M o el estanco.':baitCount(p)+' · Tu vehículo te esperará en la playeta.',
-   action:'lakeTravel',prompt:'Ir a la laguna del Arquillo'}:
-   {near:true,title:lakeName,line:'Completa «'+TITLE+'» en la charca de Angelón para viajar.'}
+  if(atGate(p)){
+   if(!p.fishingDone)return {near:true,title:lakeName,line:'Completa «'+TITLE+'» en la charca de Angelón para viajar.'}
+   const warning=monteroFishingNotice(p.vehicle,'lake')
+   if(warning)return {near:true,title,line:warning}
+   return {near:true,title,
+    line:missingTackle(p)?missingTackle(p)+' Equípate en Súper M o el estanco.':baitCount(p)+' · Tu vehículo te esperará en la playeta.',
+    action:'lakeTravel',prompt:'Ir a la laguna del Arquillo'}
+  }
  }
  return {paint,hide}
 }

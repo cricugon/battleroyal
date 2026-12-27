@@ -5,6 +5,7 @@ import {resetStance} from '../shared/stance.js'
 import {still} from '../shared/motion.js'
 import {carBlocks,missionVehicle,recoverySpace} from '../shared/driving.js'
 import {roadX} from '../shared/bonanza.js'
+import {monteroFishingNotice} from '../shared/montero.js'
 import {ground} from '../world.js'
 
 function settle(p){
@@ -65,6 +66,8 @@ export class Fishing{
   if(v.type==='fishingStart'&&rod.canLearn(p))return this.restart(p)
   if(v.type!=='lakeTravel'||!p.fishingDone||!rod.atGate(p))return
   const car=p.vehicle
+  const warning=monteroFishingNotice(car,'lake')
+  if(warning)return m.notice(p,warning)
   if(car&&(car.copilot!=null||missionVehicle(car)))return m.notice(p,'Aparca primero y viaja a pie.')
   const used=new Set([...m.players.values()].filter(q=>q.lakeTrip?.car).map(q=>q.lakeTrip.slot))
   let slot=0

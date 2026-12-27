@@ -95,7 +95,7 @@ function clearPath(car,cars,x,z,duel){
 export function canBoardCopilot(car,p){
  return car.montero&&car.driver!=null&&car.driver!==p.id&&car.copilot==null&&
   car.huntOwner==null&&car.riverOwner==null&&!car.passenger&&!car.destroyed&&abs(car.speed)<=1&&
-  p.huntUnlocked&&!p.huntPermit&&!p.team
+  p.huntUnlocked&&!p.huntPermit&&canDriveMontero(car,p)
 }
 
 export function nearCar(cars,p){

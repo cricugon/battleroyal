@@ -19,14 +19,15 @@ export function onRoad(vehicle,entering,spot=entering?RIVER_ENTRY:RIVER_RETURN){
 export function* parking(){
  for(const [x,z] of [[-159,-1076],[-157,-1079],[-163,-1069],[-160,-1065],[-162,-1072]])yield {x,z,yaw:2.449}
 }
-export const createCar=id=>({id,car:true,crayfish:true,harinaRoute:'river',seed:2,speed:0,steer:0,driver:null,integrity:100,destroyed:false})
+export const createCar=id=>({id,car:true,crayfish:true,harinaRoute:'river',seed:1,speed:0,steer:0,driver:null,integrity:100,destroyed:false})
 const scenes={
  intro:[
   ['¿?','¡Chis, chis! ¡Por aquí, detrás del árbol! Que se va a enterar el del sombrero.'],
   ['Nico','¿Ese te ha enseñado a pescar? Si las carpas de la charca no valen ni el pan que les echas.'],
   ['Tú','Pues dice que tiene negocios hasta en El Cairo.'],
   ['Nico','¿Y cuántos cangrejos se ha traído de Egipto? Anda, que te voy a enseñar yo a pescar de verdad.'],
-  ['Nico','Conduce tú. Pasamos El Horcajo y Alcaraz y giramos a la derecha hacia Villanueva de la Fuente. Yo llevo las redes.']
+  ['Nico','¿Ves el Ribera verde con las cañas en la baca? Tú al volante, que yo llevo las redes.'],
+  ['Nico','Pasamos El Horcajo y Alcaraz y giramos a la derecha hacia Villanueva de la Fuente.']
  ],
  demo:[
   ['Nico','Mira bien. Esto es una cangrejera. Por el embudo entran de maravilla, pero luego no dan con la salida.'],

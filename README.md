@@ -374,7 +374,7 @@ Busca al **Inversor Misterioso** a pie junto a la charca del parque de Angelón,
 
 Cuando completes [El negocio del sedal](#el-negocio-del-sedal), vuelve a pie al mismo halo de la charca de Angelón. El requisito se comprueba por separado en Individual y Todos contra todos. Puedes repetir esta misión sin límite de tiempo. Nico trae las redes y el hígado. Deja libre al menos **1 kg** en la mochila para la pesca.
 
-1. Sube al coche prestado junto al parque. Es indestructible y Nico va de copiloto. Sigue la N-322 por El Horcajo y Alcaraz. Toma la salida a la **derecha hacia Villanueva de la Fuente**, antes del cruce de Povedilla.
+1. Sube al **Ribera** junto al parque. Es el familiar verde con el techo crema y dos cañas en la baca. Es indestructible y Nico va de copiloto. Sigue la N-322 por El Horcajo y Alcaraz. Toma la salida a la **derecha hacia Villanueva de la Fuente**, antes del cruce de Povedilla.
 2. Aparca al final de la bajada, sal del coche y acércate a Nico en la orilla. Fíjate en cómo coloca la cangrejera. Al cabo de 25 segundos te avisa para **Revisar con Nico**.
 3. En el puesto de al lado elige **Poner hígado** y después **Dejar en la orilla**. Espera al menos 20 segundos y pulsa **Sacar cangrejera**. Si quieres apurar la captura, espera un minuto.
 
@@ -488,7 +488,7 @@ Tras [la lección del Inversor](#el-negocio-del-sedal), pasa por [Súper M o el 
 
 **Gastas un cebo al lanzar**, aunque no pique nada o se escape el pez. Si te quedas sin cebo, puedes reponerlo en cualquiera de las dos tiendas.
 
-Sigue la N-322 hacia Albacete, pasa la Venta Bonanza y confirma el viaje a la [laguna](MAPA.md#laguna-del-arquillo) al llegar al límite. Puedes ir a pie o con vehículo. Si viajas en coche, ve sin copiloto y deja los vehículos de misión en el pueblo. El tuyo queda aparcado junto a la playeta.
+Sigue la N-322 hacia Albacete, pasa la Venta Bonanza y confirma el viaje a la [laguna](MAPA.md#laguna-del-arquillo) al llegar al límite. Puedes ir a pie, en un coche normal o en Vespino. Deja en el pueblo el Montero de caza y los vehículos de misión. Si llevas vehículo, te espera junto a la playeta.
 
 Sube a un hidropedal en uno de los cuatro amarres. Aléjate del embarcadero, pulsa la acción de pesca y sigue los avisos. De media, 23 de cada 100 lances se quedan sin picada. Cuando pique, tienes 2,7 segundos para dar el tirón. Recoge sin dejar pasar más de 3,2 segundos entre pulsaciones. Para bajar, **atraca en la playeta**. Vuelve al aparcamiento para regresar por la nacional.
 
@@ -507,7 +507,7 @@ Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa
 
 Después de [aprender con Nico](#el-rey-del-río), elige **Comprar → Pesca** en [Súper M o el estanco](#súper-m-y-estanco). Cada cangrejera cuesta **25 monedas** y dura para siempre. Una moneda compra **cinco porciones de hígado de cerdo**. En Individual, recoge gratis el material de práctica en esos mismos mostradores.
 
-Conduce por la **N-322 hacia Alcaraz**. En el límite de Robledo elige **Ir al río a pescar** con un coche libre, el Vespino o el Montero sin copiloto. Sigue la [ruta hacia Villanueva de la Fuente](MAPA.md#el-río-de-las-cangrejeras). Para volver, conduce hacia Robledo o elige el regreso en el menú de pausa.
+Conduce por la **N-322 hacia Alcaraz**. En el límite de Robledo elige **Ir al río a pescar** con un coche normal o el Vespino. El Ribera se devuelve al terminar la lección y el Montero se reserva para la caza. Sigue la [ruta hacia Villanueva de la Fuente](MAPA.md#el-río-de-las-cangrejeras). Para volver, conduce hacia Robledo o elige el regreso en el menú de pausa.
 
 - Hay **tres puestos** en la orilla. Puedes dejar una red en cada uno si tienes tres. Con una sola red tienes que recogerla antes de cambiar de puesto.
 - Cada red gasta una porción de hígado al dejarla en el agua. Acércate a ese puesto para consultar la espera o recogerla. Cada una tiene su propio reloj.

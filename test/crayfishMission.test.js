@@ -36,6 +36,28 @@ test('Nico · exige completar El negocio del sedal y excluye el duelo',()=>{
  assert.equal(readSoloCrayfish(id).best,39000)
 })
 
+test('El Montero no sustituye al coche de Nico en ninguna de sus dos plazas',()=>{
+ const {m,p,act,skip}=game()
+ p.huntUnlocked=true
+ Object.assign(p,net.START)
+ act('crayfishStart')
+ skip()
+ const car=m.crayfish.car
+ assert.ok(car.crayfish&&!car.montero&&car!==m.montero)
+ const snapshot=m.carState(car)
+ assert.ok(snapshot.crayfish&&!snapshot.montero)
+ assert.equal(snapshot.seed,1,'El Ribera usa el chasis familiar también en el cliente remoto')
+ m.mount(p,m.montero)
+ assert.ok(!p.vehicle&&!m.montero.driver)
+ const q=m.join({id:'o',name:'Otro',huntUnlocked:true})
+ m.mount(q,m.montero)
+ assert.equal(q.vehicle,m.montero)
+ m.mount(p,m.montero)
+ assert.ok(!p.vehicle&&!m.montero.copilot)
+ m.mount(p,car)
+ assert.equal(p.vehicle,car)
+})
+
 test('Nico · viaje, clase, dos esperas, captura prestada y nueva convocatoria',()=>{
  const {m,p,act,tick,skip,use}=game()
  const log=[]

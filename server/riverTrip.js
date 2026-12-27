@@ -1,6 +1,6 @@
 import * as river from '../shared/crayfish.js'
 import {missionVehicle,recoverySpace} from '../shared/driving.js'
-import {monteroReturnMs} from '../shared/montero.js'
+import {monteroFishingNotice} from '../shared/montero.js'
 import {ground} from '../world.js'
 import {still} from '../shared/motion.js'
 import {handleNet} from './missions.js'
@@ -27,6 +27,8 @@ export class RiverTrip{
  start(p){
   const m=this.match,c=p.vehicle
   if(m.duel||p.bot||m.missionFor(p)||!river.atGate(p))return
+  const warning=monteroFishingNotice(c,'river')
+  if(warning)return m.notice(p,warning)
   if(!c||missionVehicle(c)||c.driver!==p.id||c.copilot!=null||c.huntOwner!=null)
    return m.notice(p,'Ven conduciendo un vehículo libre y sin copiloto.')
   const at=roadSpace(m,c,true)
@@ -61,7 +63,7 @@ export class RiverTrip{
    delete c.riverOwner
    delete c.harinaRoute
    if(!returned||p.vehicle!==c)river.onRoad(c,false,roadSpace(m,c,false))
-   if(!p.vehicle&&!c.vespino&&!c.destroyed)c.returnAt=m.now+(c.montero?monteroReturnMs:120000)
+   if(!p.vehicle&&!c.vespino&&!c.destroyed)c.returnAt=m.now+120000
    this.sync(p,c)
   }
   if(!p.vehicle&&!returned&&!killed){

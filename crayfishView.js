@@ -1,6 +1,7 @@
 import {beacon} from './mowingField.js'
 import {createCrayfishScene} from './crayfishScene.js'
 import * as net from './shared/crayfish.js'
+import {monteroFishingNotice} from './shared/montero.js'
 import {RIVER_SPOTS,RIVER_PARK,RIVER_TURN,RIVER_GATE} from './shared/river.js'
 
 const riverName='Río · Villanueva de la Fuente'
@@ -13,7 +14,7 @@ function stock(p){
   p.traps+(p.traps===1?' red':' redes')+' · '+n+(n===1?' cebo':' cebos')
 }
 function drive(p,car,free){
- if(!free&&(!car?.nico||!p.vehicle))return [car,'Ve al coche de Nico y sube al volante.']
+ if(!free&&(!car?.nico||!p.vehicle))return [car,'Sube al Ribera verde con las cañas en la baca.']
  if(free&&p.vehicle&&(p.x< -525&&p.z>1700?Math.sin(p.yaw)<-.4:Math.cos(p.yaw)>.5)){
   return [RIVER_GATE,'Regreso a Robledo por la N-322. También puedes volver desde Pausa.']
  }
@@ -72,8 +73,12 @@ export function createCrayfishView(scene,driverModel){
    mark(net.START,p.crayfishBusy?'busy':'start')
    if(net.canStart(p))return p.crayfishBusy?{near:true,title:net.TITLE,line:'Nico está enseñando a otro pescador.'}:
     {near:true,title:net.TITLE,line:'Alguien te llama desde detrás del árbol.',action:'crayfishStart',prompt:p.crayfishDone?'Repetir misión':'Empezar misión'}
-   if(net.atGate(p))return {near:true,title:riverName,line:p.vehicle?stock(p):'Acércate al límite conduciendo un vehículo.',
-    action:p.vehicle?'riverTravel':null,prompt:'Ir al río a pescar'}
+   if(net.atGate(p)){
+    const warning=monteroFishingNotice(p.vehicle,'river')
+    if(warning)return {near:true,title:riverName,line:warning}
+    return {near:true,title:riverName,line:p.vehicle?stock(p):'Acércate al límite conduciendo un vehículo.',
+     action:p.vehicle?'riverTravel':null,prompt:'Ir al río a pescar'}
+   }
    return
   }
   const t=Math.max(0,(now-m.since)/1000),row=net.line(m,t),title=free?riverName:net.TITLE

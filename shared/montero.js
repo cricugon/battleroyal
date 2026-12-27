@@ -14,7 +14,15 @@ export function createMontero(){
 }
 
 export function canDriveMontero(car,p){
- return !p.team&&!!(p.huntUnlocked||p.huntPermit)&&(car.huntOwner==null||car.huntOwner===p.id)
+ return !p.team&&!p.fishing&&p.harinaRoute!=='river'&&!!(p.huntUnlocked||p.huntPermit)&&
+  (car.huntOwner==null||car.huntOwner===p.id)
+}
+
+// El cliente conoce el identificador del vehículo y el servidor, el coche.
+export function monteroFishingNotice(vehicle,destination){
+ if(vehicle!==monteroId&&!vehicle?.montero)return
+ return destination==='river'?'El Montero es para la caza. Ven al río en otro coche o en Vespino.':
+  'El Montero es para la caza. Ve al Arquillo a pie, en otro coche o en Vespino.'
 }
 
 // El Montero avanza hacia +Z y la cámara FPS mira hacia -Z. La ventanilla

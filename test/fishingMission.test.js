@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import * as rod from '../shared/fishing.js'
-import {huntHouse} from '../shared/montero.js'
+import {RIVER_GATE} from '../shared/river.js'
+import {monteroFishingNotice} from '../shared/montero.js'
 import {START as home} from '../shared/housing.js'
 import {beach,docks,deep,inWater,onBeach} from '../shared/arquillo.js'
 import {recordSoloFishing,readSoloFishing} from '../solo/missionStats.js'
@@ -130,16 +131,50 @@ test('Hidropedales · vuelta por el embarcadero y recogida del mismo coche',()=>
  assert.equal(car.z,rod.GATE.z)
 })
 
-test('El Montero de un pescador sigue en la playeta aunque otro vecino quiera empezar la caza',()=>{
- const {m,p,act}=game({fishingDone:true,huntUnlocked:true})
- const car=m.montero
+test('El Montero queda fuera de la clase del Inversor hasta que se abandona',()=>{
+ const {m,p,act,skip}=game({huntUnlocked:true})
+ Object.assign(p,rod.START)
+ act('fishingStart')
+ skip()
+ m.mount(p,m.montero)
+ assert.ok(p.fishing&&!p.vehicle)
+ act('missionCancel')
+ m.mount(p,m.montero)
+ assert.equal(p.vehicle,m.montero)
+})
+
+test('El Montero se queda en la nacional al intentar viajar al Arquillo o al río',()=>{
+ for(const [gate,action,destination] of [[rod.GATE,'lakeTravel','lake'],[RIVER_GATE,'riverTravel','river']]){
+  const {m,p,act}=game({fishingDone:true,crayfishDone:true,huntUnlocked:true})
+  const car=m.montero
+  let notice
+  m.notice=(player,text)=>{if(player===p)notice=text}
+  Object.assign(car,gate)
+  m.mount(p,car)
+  assert.equal(p.vehicle,car)
+  act(action)
+  assert.match(notice,/Montero/)
+  assert.equal(notice,monteroFishingNotice(car.id,destination))
+  assert.ok(!p.lakeTrip&&!p.riverTrip&&!p.harinaRoute&&!car.lakeOwner&&!car.riverOwner&&!car.harinaRoute)
+  assert.equal(car.x,gate.x)
+  assert.equal(car.z,gate.z)
+  assert.equal(p.vehicle,car)
+  m.park(p,true)
+  const bike=Object.assign(m.cars[0],gate,{z:gate.z+5,vespino:'red',owner:p.id})
+  m.mount(p,bike)
+  act(action)
+  if(destination==='lake')assert.equal(p.lakeTrip?.car,bike)
+  else assert.equal(p.riverTrip?.carId,bike.id)
+ }
+})
+
+test('Si la plaza original está ocupada se busca otra al regresar del Arquillo',()=>{
+ const {m,p,act}=game({fishingDone:true})
+ const car=m.cars[1]
  Object.assign(car,rod.GATE)
  m.mount(p,car)
  act('lakeTravel')
- const q=m.join({id:'vecino',name:'Luis',huntEligible:true})
- Object.assign(q,huntHouse)
- m.action(q,{type:'huntStart'})
- assert.ok(!m.huntMission.owner&&onBeach(car.x,car.z))
+ assert.ok(onBeach(car.x,car.z))
  Object.assign(m.cars[0],rod.GATE)
  p.z=beach.z-7
  act('lakeExit')

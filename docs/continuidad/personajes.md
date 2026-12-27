@@ -110,6 +110,8 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 
 **Carácter y voz.** Habla con la seguridad de quien lleva muchas tardes mirando el agua. Te riñe si impacientas a los cangrejos y te deja su otra red para que pruebes. Usa diminutivos como «despacico» y «pequeñicas». Ante las historias del [Inversor](#el-inversor-misterioso), pregunta «¿Y cuántos cangrejos se ha traído de Egipto?». Su vara de medir son las capturas.
 
+**De copiloto.** Para reconocer el [Ribera](../../riberaModel.js), Nico te dice que busques las cañas en la baca. «Tú al volante, que yo llevo las redes.» El coche es prestado. No se ha dicho de quién es.
+
 **De oídas.** Dice que ayer vio a un zorro en el ribazo. Atribuye unas huellas a un jabalí y sus crías. El comentario sobre los mirlos explica por qué las moras nunca pueden esperar a mañana. Estos animales forman parte de [su conversación en la orilla](../../shared/crayfish.js). La charla que llegue a leer cada jugador depende de cuánto tarde en recoger.
 
 **Su abuelo.** Aparece solo en el recuerdo de Nico. Decía que una piedra que anda río arriba es un cangrejo con la casa a cuestas. Sin nombre ni aspecto establecidos. Queda por saber quién le enseñó al niño el sitio exacto.
