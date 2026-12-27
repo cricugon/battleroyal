@@ -9,7 +9,7 @@ import {shopAt,counterAt} from './shared/shops.js'
 import {inVega,plotAt} from './shared/vega.js'
 import {insideHall} from './shared/townHall.js'
 import {barLockedNotice,insideBar} from './shared/barNuevo.js'
-import {itemIcon} from './online/bag.js'
+import {cotoNote,itemIcon} from './online/bag.js'
 import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
 
@@ -126,6 +126,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const yieldInfo=cut?' · '+cut.yield+' uds. por cosecha a '+money(cut.sell)+' cada una.':''
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
    <h3>${name(o,sell)}</h3><p>${o.info}${yieldInfo}</p><p class="smSub">${sub}</p>`
+  if(o.hunt&&o.fee)el('.smSub').textContent=cotoNote(o)
   if(canFarm)el('.smBatch').hidden=!o.farm||o.group==='tools'
   for(const b of dialog.querySelectorAll('[data-batch]'))b.setAttribute('aria-pressed',String(+b.dataset.batch===batch))
   msg.textContent=issue||''
@@ -181,6 +182,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    const b=document.createElement('button')
    b.dataset.offer=o.id
    b.innerHTML=`<span>${glyph(o)}</span><div><b>${name(o,sell)}</b><small>${o.info}</small></div><strong></strong>`
+   if(o.hunt&&o.fee)b.querySelector('small').textContent=cotoNote(o)
    b.onclick=e=>{
     choose(o)
     if(!e.detail&&!pay.disabled)pay.focus()
@@ -219,10 +221,10 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
     if(!touch||label('pickup'))rows.get(selected)?.focus()
    }
    else{
-    const price=cost(selected,order.sell)*batch
+    const price=cost(selected,order.sell)*batch,fee=selected.hunt&&selected.fee
     if(selected.hunt)category('sell')
     else describe()
-    msg.textContent=result.error||(order.sell?'Vendido · +':'Comprado · −')+money(price)
+    msg.textContent=result.error||(order.sell?'Vendido · +':'Comprado · −')+money(price)+(fee?' · Coto −'+fee:'')
     if(pay.disabled)rows.get(selected)?.focus({preventScroll:true})
    }
   }catch{

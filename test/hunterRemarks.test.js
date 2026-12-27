@@ -27,6 +27,14 @@ test('El Cazador distingue el estado y cita el precio real de la pieza entera',(
  }
 })
 
+test('El Cazador menciona el importe que se lleva el vendedor tras descontar el coto',()=>{
+ const a={...piece('deer',6,0,1.24),coto:{plot:'V01',owner:'vecino'}}
+ const heard=id=>Array.from({length:32},(_,i)=>hunterRemark(a,null,()=>i/32,id)).join(' ')
+ assert.match(heard('otro'),/140 monedas/)
+ assert.doesNotMatch(heard('otro'),/Doscientas|200 monedas/)
+ assert.match(heard('vecino'),/200 monedas/)
+})
+
 test('Reconoce las puntas por asta, el tamaño del animal y los colmillos del jabalí',()=>{
  const heard=(...args)=>remarks(piece(...args)).join(' ')
  assert.match(heard('deer',0),/Sin cuernas/)

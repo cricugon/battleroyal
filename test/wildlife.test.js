@@ -2,8 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
-import {createWildlife,huntValue,carcassMs} from '../shared/wildlife.js'
-import {inVega,canMoveVega,vegaHeight,vegaNormal,plots,plotAt,vegaEntry} from '../shared/vega.js'
+import {Box3} from 'three'
+import {makeWildlife} from '../vegaWildlife.js'
+import {createWildlife,huntValue,carcassMs,pickupRange,wildlifePose} from '../shared/wildlife.js'
+import {inVega,canMoveVega,vegaHeight,vegaNormal,plots,plotAt,vegaEntry,frontage,wildlifePassages} from '../shared/vega.js'
 import {shotDirection,shotDamage} from '../shared/ballistics.js'
 import {eyeHeight} from '../shared/stance.js'
 import {ITEMS} from '../shared/catalog.js'
@@ -55,7 +57,7 @@ test('La fauna necesita visitantes de la Vega y no supera dos vivos aun con cuer
  assert.equal(living(w).length,2)
 })
 
-test('Un paseo de fauna por el monte y la ribera pasa por las cancelas y nunca cruza una valla',()=>{
+test('La fauna respeta los límites del monte y del río y solo cruza por cancelas y pasos de fauna',()=>{
  const states=new Set(),places=new Set(),species=new Set(),sizes=new Set(),points=new Set()
  for(let n=0;n<6;n++){
   const {world}=sample(n),people=[plots[0].gate]
@@ -65,9 +67,13 @@ test('Un paseo de fauna por el monte y la ribera pasa por las cancelas y nunca c
    world.tick(t,.10,people)
    for(const [i,a] of living(world).entries()){
     assert.ok(inVega(a.x,a.z))
-    assert.ok(canMoveVega(a,a.x,a.z))
-    if(from[i])assert.ok(canMove(from[i],a.x,a.z))
-    assert.equal(a.y,vegaHeight(a.x,a.z))
+    if(!canMoveVega(a,a.x,a.z)||from[i]&&!canMove(from[i],a.x,a.z)){
+     assert.ok(wildlifePassages.some(p=>p.road?
+      a.z===p.z&&Math.abs(a.x-p.x)<2:p.x===a.x&&Math.abs(a.z-p.z)<=3))
+    }
+    if(a.leap)assert.equal(a.species,'deer')
+    else assert.equal(a.y,vegaHeight(a.x,a.z))
+    if(a.crouch)assert.equal(a.species,'boar')
     if(a.state==='drink'){
      const plot=plotAt(a.x,a.z)
      assert.ok(a.x-plot.x<.6)
@@ -85,6 +91,60 @@ test('Un paseo de fauna por el monte y la ribera pasa por las cancelas y nunca c
  assert.deepEqual(places,new Set(['huerta','camino','monte']))
  assert.deepEqual(species,new Set(['deer','boar']))
  assert.ok(sizes.size>3&&points.size>2)
+})
+
+test('Al espantarlos pasan a la siguiente huerta o salen al camino, sin abrir la valla al jugador',()=>{
+ for(const species of ['deer','boar'])for(const road of [false,true]){
+  const {world,animal:a}=sample(road?7:4)
+  a.species=species
+  const origin=plotAt(a.x,a.z)
+  world.noise(a.x-(road?5:0),a.z+(road?0:5),0)
+  let crossings=0,under=false,arrived=false
+  for(let t=0;t<12000;t+=50){
+   world.tick(t,.05,[vegaEntry])
+   const crossing=(species==='deer'?a.leap:a.crouch)>.9
+   if(crossing&&!under)crossings++
+   under=crossing
+   if(road?a.x>frontage:plotAt(a.x,a.z)===plots[1]){
+    arrived=true
+    break
+   }
+  }
+  assert.ok(arrived)
+  assert.equal(crossings,road?1:2)
+  assert.equal(origin,plots[road?1:0])
+  assert.equal(canMoveVega(a,a.x,a.z),false)
+ }
+ const gap=wildlifePassages.find(p=>p.opposite)
+ const body={x:gap.x,z:gap.z-3}
+ assert.equal(canMoveVega(body,body.x,body.z),false)
+ assert.ok(pickupRange(body)>=3.36)
+ assert.equal(pickupRange(vegaEntry),3)
+})
+
+test('Las patas del ciervo salvan la tabla y el lomo del jabalí pasa por debajo. El impacto sigue a la cabeza',()=>{
+ const pass=wildlifePassages.find(p=>p.opposite)
+ for(const species of ['deer','boar']){
+  const {world,animal:a}=sample()
+  const deer=species==='deer'
+  Object.assign(a,{species,x:pass.x,z:pass.z,yaw:0,size:1.24,head:0,speed:deer?9:3.6})
+  wildlifePose(a)
+  const model=makeWildlife(a)
+  model.position.y=a.y
+  model.userData.pose(1,a)
+  model.updateMatrixWorld(true)
+  const bounds=new Box3().setFromObject(model.children[0],true)
+  if(deer)assert.ok(bounds.min.y>1.18)
+  else assert.ok(bounds.max.y<1.079)
+  const hit=shoot(world,a,deer?1.47:.30,deer?.84:.77,'stand')
+  assert.equal(hit?.zone,'head')
+  if(deer)assert.equal(shoot(world,a,.10,.41,'stand'),null)
+  world.hit(a,hit.zone,42,1000)
+  assert.equal(a.y,0)
+  assert.equal(a.x,pass.x)
+  assert.equal(a.z,pass.z)
+  assert.equal(a.leap+a.crouch,0)
+ }
 })
 
 test('Reducir el paso permite acercarse, el motor, la carrera y los disparos espantan la caza',()=>{

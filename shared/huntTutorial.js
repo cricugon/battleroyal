@@ -41,7 +41,7 @@ export const huntLines={
  ),
  outro:scene(
   [HUNTER,'¡Mira qué porte! Échame una mano con el portón,\nque a este lo meto yo en casa.'],
-  [HUNTER,'Aquí te compro las piezas enteras. De 20 a 200\nmonedas, según el tamaño y el estado.'],
+  [HUNTER,'Aquí, entera, de 20 a 200 monedas. Si cae\nen huerta ajena, el dueño se lleva el 30 %.'],
   ['Tú','¿Y se la planto al tendero en el mostrador, así, entera?'],
   [HUNTER,'¡Quita, que te echa! En Súper M y en el estanco\nsolo te la compran despellejada y troceada.'],
   [HUNTER,'La piel pierde mucho. La carne y las cuernas\no colmillos, poco. Guarda los lotes en la mochila.'],

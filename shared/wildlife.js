@@ -1,9 +1,37 @@
-import {plots,cellSize,frontage,inVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ} from './vega.js'
+import {plots,cellSize,frontage,inVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ,wildlifePassages} from './vega.js'
 
 const {sin,cos,hypot,atan2,PI,min,max,round}=Math
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const bearing=(a,b)=>atan2(b.x-a.x,b.z-a.z)
 export const carcassMs=300000
+
+// Las dos cercas dejan una franja de seis metros entre ellas. Desde la
+// linde (con el margen de los pies) se alcanza incluso una pieza en medio.
+export function pickupRange(a){
+ return wildlifePassages.some(p=>p.opposite&&Math.abs(a.x-p.x)<.1&&a.z<=p.z&&a.z>=p.opposite.z)?3.6:3
+}
+
+// El cliente interpola x/z. Calculamos con esa misma trayectoria tanto la
+// postura dibujada como la altura real de los impactos del servidor.
+export function wildlifePose(a){
+ a.y=vegaHeight(a.x,a.z)
+ a.leap=a.crouch=0
+ if(a.dead||a.x>frontage+3)return
+ for(const p of wildlifePassages){
+  const dx=Math.abs(a.x-p.x),dz=Math.abs(a.z-p.z)
+  if((p.road?dz:dx)>.25)continue
+  const d=p.road?dx:dz
+  if(d>=2.9)continue
+  if(a.species==='deer'){
+   a.leap=1-(d/2.9)**2
+   a.y+=1.17*a.leap
+  }else{
+   const t=min(1,(2.9-d)/1.65)
+   a.crouch=t*t*(3-2*t)
+  }
+  break
+ }
+}
 
 // Importes por pieza entera o por lote tras el despiece. La piel recibe
 // casi todo el castigo. El asta o colmillo y la carne apenas se deprecian.
@@ -46,14 +74,14 @@ function traceAnimal(a,o,d,limit){
    zone=part
   }
  }
- const deer=a.species==='deer',lower=a.head??0
- const top=deer?.92-.076*lower:.56-.029*lower,leg=(deer?.409:.37)+.04*lower
- const hy=deer?1.47-1.27*lower:.47-.26*lower,hz=deer?.84+.135*lower:.77-.065*lower
+ const deer=a.species==='deer',lower=a.head??0,leap=a.leap||0,crouch=a.crouch||0
+ const top=deer?.92-.076*lower:.56-.029*lower-.18*crouch,leg=(deer?.409-.13*leap:.37)+.04*lower
+ const hy=deer?1.47-1.27*lower:.47-.26*lower-.17*crouch,hz=deer?.84+.135*lower:.77-.065*lower
  ellipsoid('torso',0,top,0,deer?.26:.29,deer?.33:.35,deer?.655:.64)
  if(zone&&y+distance*dy<top-.05&&Math.abs(z+distance*dz)<.42)zone='belly'
  for(const side of [-.15,.15])for(const offset of [-leg,leg]){
-  const h=deer?.394:.217
-  ellipsoid('legs',side,h,offset+side*.11,deer?.065:.075,h,.10+.01*min(8,a.speed||0))
+  const h=deer?.394-.19*leap:.217-.09*crouch
+  ellipsoid('legs',side,h+.38*leap,offset+side*.11,deer?.065:.075,h,.10+.01*min(8,a.speed||0))
  }
  // El cuello del ciervo acompaña el gesto de bajar la cabeza al pastar.
  if(deer)for(const f of [.2,.45,.7]){
@@ -66,7 +94,7 @@ function traceAnimal(a,o,d,limit){
 // Rutas de la ribera, las cancelas y la vereda alta. Los enlaces se
 // recorren en ambos sentidos, también durante una huida o un cambio de rumbo.
 function routes(rng){
- const spawns=[],road=[],ridge=[]
+ const spawns=[],road=[],ridge=[],pastures=new Map()
  const node=(x,z,activity)=>({x,z,activity,links:[]})
  function link(a,b){
   a.links.push(b)
@@ -77,19 +105,36 @@ function routes(rng){
   const z=plot.gate.z
   const crossing=node(vegaEntry.x,z)
   road.push(crossing)
-  // Los chaflanes irregulares quedan fuera de la zona de pasto. El único
-  // paso al camino avanza en línea recta por el centro de la cancela.
+  // El paso de la cancela permanece abierto además de las gateras.
   const inside=link(crossing,node(frontage-23,z,'graze'))
   const meadow=link(inside,node(plot.x+9+rng()*8,z,'graze'))
   link(meadow,node(plot.x+.45,z,'drink'))
   const rest=node(plot.x+18+rng()*9,plot.z+3+rng()*(plot.rows*cellSize-6),'graze')
   link(inside,rest)
   link(meadow,rest)
+  pastures.set(plot,{inside,meadow})
   spawns.push(inside,meadow,rest)
   if(!trailHeads.includes(z))continue
   let step=crossing
   for(let x=vegaEntry.x+3;x<=vegaEntry.x+24;x+=3)step=link(step,node(x,trailZ(z,x)))
   ridge.push(link(step,node(ridgeX(step.z),step.z)))
+ }
+ // Tomar carrerilla perpendicularmente a cada cerca, lejos de los
+ // chaflanes. En el paso doble encadenan dos saltos a seis metros.
+ for(const p of wildlifePassages){
+  const {x,z,plot,opposite}=p
+  if(!p.road&&!opposite)continue
+  const a=node(p.road?x-5:x,p.road?z:z+5)
+  const b=p.road?node(vegaEntry.x,z):node(x,opposite.z-5)
+  a.passage=b.passage=p
+  link(a,b)
+  link(pastures.get(plot).inside,a)
+  if(p.road)road.push(b)
+  else{
+   link(pastures.get(plot).meadow,a)
+   link(pastures.get(opposite.plot).inside,b)
+   link(pastures.get(opposite.plot).meadow,b)
+  }
  }
  for(let z=vegaEntry.z-13;z>=vegaEnd+14;z-=14){
   if(ridge.some(n=>Math.abs(n.z-z)<5))continue
@@ -110,7 +155,7 @@ function startled(a,route,x,z,until){
  if(route.until<=until-2000){
   route.noise={x,z}
   const {from,to}=route
-  if(to&&(to.x-from.x)*(x-a.x)+(to.z-from.z)*(z-a.z)>0){
+  if(to&&!a.leap&&!a.crouch&&(to.x-from.x)*(x-a.x)+(to.z-from.z)*(z-a.z)>0){
    route.from=to
    route.to=from
   }
@@ -167,14 +212,16 @@ function walk(a,r,now,dt,rng){
  const turn=bearing(a,r.to)-a.yaw,angle=atan2(sin(turn),cos(turn))
  const maxTurn=dt*(panic?9:3)
  a.yaw+=max(-maxTurn,min(maxTurn,angle))
+ const passage=r.from.passage&&r.from.passage===r.to.passage
  const deer=a.species==='deer',pace=panic?(deer?10.6:8.7):(deer?1.42:1.13)
- const speed=pace*(.4+.006*a.hp)*(r.limp?.8:1)
- a.speed=min(speed,a.speed+dt*(panic?18:3))*max(0,cos(angle))
+ let speed=pace*(.4+.006*a.hp)*(r.limp?.8:1)
+ if(passage)speed=deer?max(7.5,speed):min(3.6,speed)
+ a.speed=min(speed,a.speed+dt*(panic||passage?18:3))*max(0,cos(angle))
  const length=dist(a,r.to),step=min(length,a.speed*dt)
  if(length>0){
   a.x+=(r.to.x-a.x)*step/length
   a.z+=(r.to.z-a.z)*step/length
-  a.y=vegaHeight(a.x,a.z)
+  wildlifePose(a)
  }
  if(step<length)return
  r.prev=r.from
@@ -294,6 +341,7 @@ export function createWildlife(rng=Math.random){
    a.speed=0
    a.dead=true
    a.deadAt=now
+   if(a.leap||a.crouch)wildlifePose(a)
    if(!a.locked)births[r.slot]=now+delay()
   }
   return true

@@ -29,6 +29,8 @@ const icons={
  check:'<path d="m4 12 5 5L20 6"/>'
 }
 export {icon as itemIcon}
+
+export const cotoNote=lot=>lot.fee?'Coto '+lot.coto.plot+' · 30 % descontado (−'+lot.fee+')':''
 function icon(id,skin){
  if(skin)return skinIcon(id,skin)
  const gun=Object.hasOwn(silhouettes,id)&&silhouettes[id]
@@ -233,8 +235,9 @@ export function createBag(root,dispatch,close){
     const node=document.createElement('div')
     node.className='bg-row'
     node.innerHTML='<span class="bg-icon">'+icon('knife')+'</span><div class="bg-description"><h4></h4><small></small></div>'
-    node.querySelector('h4').textContent=lot.name+' · '+lot.sellPrice+' monedas'
-    node.querySelector('small').textContent=lot.info+(lot.part==='whole'?' · Venta al Cazador frente al cuartel':' · Venta en Súper M y estanco')
+    node.querySelector('h4').textContent=lot.name+' · '+lot.sellPrice+(lot.sellPrice===1?' moneda':' monedas')
+    const buyer=lot.part==='whole'?'Venta al Cazador frente al cuartel':'Venta en Súper M y estanco'
+    node.querySelector('small').textContent=[lot.info,cotoNote(lot),buyer].filter(Boolean).join(' · ')
     stock.append(node)
     lots.push(node)
    }

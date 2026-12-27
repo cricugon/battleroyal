@@ -421,6 +421,58 @@ test('Al morir caen las existencias y los lotes de caza, con precio y peso origi
  assert.deepEqual(huntOffers(q).map(l=>l.sellPrice),parts.map(l=>l.price))
 })
 
+test('El coto se fija al morir, aunque la primera herida sea en otra parcela y después se mueva la pieza',()=>{
+ const {p,q,m,a,act,wait}=hunt(),{hunting}=m
+ const [one,two]=plots,owner='c'.repeat(24)
+ hunting.plotOwners.set(one.id,p.id)
+ hunting.plotOwners.set(two.id,owner)
+ Object.assign(a,one.inside)
+ hunting.hit(p,a,{zone:'legs',amount:8})
+ assert.ok(!a.dead&&!a.coto)
+ Object.assign(a,two.inside)
+ Object.assign(p,two.inside)
+ hunting.hit(p,a,{zone:'head',amount:8})
+ const coto={plot:two.id,owner}
+ assert.deepEqual(a.coto,coto)
+ assert.deepEqual(hunting.visible(p).find(r=>r[0]===a.id)[13].coto,coto)
+ act(p,'take')
+ const gross=huntValue(a).whole
+ assert.equal(huntOffers(p,'hunter')[0].sellPrice,gross-Math.round(gross*.3))
+ assert.equal(huntOffers({...p,id:owner},'hunter')[0].sellPrice,gross)
+ m.now+=liftMs
+ Object.assign(p,one.inside)
+ act(p,'drop')
+ Object.assign(q,one.inside)
+ act(q,'take')
+ assert.deepEqual(q.hunt.animal.coto,coto)
+ const car=m.cars[0]
+ Object.assign(car,{x:p.x+1.6,y:0,z:p.z})
+ m.now+=liftMs
+ act(q,'load',car.id)
+ assert.deepEqual(car.cargo.coto,coto)
+ act(p,'unload',car.id)
+ m.now+=liftMs
+ act(p,'skin')
+ wait(skinMs+1)
+ assert.equal(p.gameBag.length,3)
+ for(const lot of p.gameBag)assert.deepEqual(lot.coto,coto)
+ for(const shop of ['super','estanco']){
+  assert.deepEqual(huntOffers(p,shop).map(o=>o.sellPrice),p.gameBag.map(l=>l.price-Math.round(l.price*.3)))
+ }
+})
+
+test('Si el animal sale del coto antes de caer, o cae en tierra libre, nadie cobra comisión',()=>{
+ for(const where of [vegaEntry,plots[1].inside]){
+  const {p,m,a}=hunt()
+  m.hunting.plotOwners.set(plots[0].id,'otro')
+  Object.assign(a,plots[0].inside)
+  m.hunting.hit(p,a,{zone:'belly',amount:6})
+  Object.assign(a,{x:where.x,z:where.z})
+  m.hunting.hit(p,a,{zone:'head',amount:6})
+  assert.ok(a.dead&&!a.coto)
+ }
+})
+
 test('La cotización de la pieza entera va de 20 a 200 monedas',()=>{
  for(const species of ['deer','boar']){
   const a={species,points:species==='deer'?6:4,size:1.24}

@@ -85,7 +85,8 @@ export function makeWildlife(animal){
  root.userData.pose=(t,a,mode='field',progress=1)=>{
   const bike=mode==='bike',held=mode==='carry',loaded=held||bike
   const fall=loaded?1:a.dead||a.state==='dead'?step(progress,0,.94):0
-  const fold=loaded?1:.48*fall
+  const leap=loaded?0:a.leap||0,crouch=loaded?0:a.crouch||0
+  const fold=loaded?1:lerp(.48*fall,.97,leap)
   if(bike&&!rope){
    rope=straps()
    if(deer)rope.scale.set(.98,.909,1)
@@ -101,24 +102,25 @@ export function makeWildlife(animal){
   }
   if(shadow){
    shadow.visible=!loaded
+   shadow.position.y=.018-1.17*leap
    shadow.scale.set(size*(.59+.24*fall),size*1.24,1)
   }
   pivot.rotation.y=bike?PI/2:0
   pivot.position.set(0,bike?.81:0,bike?-.77:0)
   pivot.scale.setScalar(size*(bike?.77:1))
   const speed=a.speed||0,run=step(speed,1.8,5.4)
-  const gait=step(speed,.03,.69)*(1-fall)
+  const gait=step(speed,.03,.69)*(1-fall)*(1-leap)*(1-.63*crouch)
   const rest=1-fall,graze=(a.head??(a.state==='graze'||a.state==='drink'?1:0))*rest
   const dt=last==null?0:min(.12,max(0,t-last))
   last=t
   phase+=dt*(2.15+min(speed,7)*2.59)/size
   const clock=t+seed
   const bounce=.006*sin(3*clock)+gait*(.023+.042*run)*sin(phase)**2
-  const height=lerp(baseY+bounce-(deer?.076:.029)*graze,deer?.236:.269,fall)
+  const height=lerp(baseY+bounce-(deer?.076:.029)*graze-.18*crouch,deer?.236:.269,fall)
   body.position.set(0,height,0)
   body.rotation.z=PI*.5*fall+.022*sin(phase)*gait
   const tilt=sin(clock*1.7)
-  const y=lerp(deer?1.47:.47,deer?.20:.21,graze)
+  const y=lerp(deer?1.47:.47,deer?.20:.21,graze)-.17*crouch
   const z=lerp(deer?.84:.77,deer?.975:.705,graze)
   head.position.set(.047*tilt*rest,
    lerp(y-height+.017*sin(clock*4.4)+gait*.03*cos(phase),.01,fall),
@@ -132,7 +134,7 @@ export function makeWildlife(animal){
   tail.rotation.set(.18+run*.85+fall*.52,.14*sin(clock*3.6)*rest,.17*sin(clock*4.5)*rest)
   for(const [i,e] of ears.entries()){
    const flick=max(0,cos(clock*1.59+i*2.7))**18
-   e.rotation.set(-.3*run-.079-.19*flick*rest,(i?1:-1)*(.13+.29*flick)*rest,
+   e.rotation.set(-.3*run-.079-.19*flick*rest-.51*crouch,(i?1:-1)*(.13+.29*flick)*rest,
     (i?1:-1)*(-.71-.24*graze+.19*run))
   }
   legsPose(legs,deer,height,phase,gait,run,fall,fold,graze)

@@ -43,19 +43,27 @@ export async function retireFarmTrial(users,clock=Date.now){
 // Propiedad, saldo, cosecha, inventario y reserva de agua viven en el
 // documento de la cuenta. Las dos restricciones globales se arbitran con
 // índices únicos, también si se conectan dos procesos al mismo MongoDB.
-export async function setupFarms(db,clock=Date.now){
+export async function setupFarms(db,clock=Date.now,plotOwners){
  const users=db.collection('users')
  await users.createIndex({vegaPlots:1},{unique:true,sparse:true})
  await users.createIndex({'irrigation.slot':1},{unique:true,sparse:true})
  await retireFarmTrial(users,clock)
  // También reciben su moto las cuentas con escrituras anteriores al regalo.
  await users.updateMany({'vegaPlots.0':{$exists:true},vespino:null},[{$set:{vespino:bikeColor}}])
- async function catalogue(id){
-  const me=await users.findOne({_id:new ObjectId(id)},{projection:{coins:1,vegaPlots:1,vespino:1}})
+ async function ownership(){
   const owners={}
   for await(const row of users.find({vegaPlots:{$exists:true}},{projection:{name:1,vegaPlots:1}})){
-   for(const key of row.vegaPlots)owners[key]=row.name
+   for(const key of row.vegaPlots){
+    owners[key]=row.name
+    plotOwners?.set(key,String(row._id))
+   }
   }
+  return owners
+ }
+ if(plotOwners)await ownership()
+ async function catalogue(id){
+  const me=await users.findOne({_id:new ObjectId(id)},{projection:{coins:1,vegaPlots:1,vespino:1}})
+  const owners=await ownership()
   return {owners,owned:me.vegaPlots??[],coins:me.coins??0,now:clock(),vespino:me.vespino}
  }
  async function buy(id,{plot:key,price}){
@@ -70,6 +78,7 @@ export async function setupFarms(db,clock=Date.now){
      vegaPlots:{$concatArrays:[{$ifNull:['$vegaPlots',[]]},[key]]},['farms.'+key]:empty(),
      vespino:{$ifNull:['$vespino',bikeColor]}}}],{projection:{vespino:1},returnDocument:'before'})
   }catch(e){if(e.code!==11000)throw e}
+  if(before)plotOwners?.set(key,id)
   const result=await catalogue(id)
   if(!before)result.error=result.owners[key]?'Esta huerta ya tiene dueño.':'Te faltan monedas para comprar esta huerta.'
   else if(!before.vespino)result.gift=true

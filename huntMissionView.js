@@ -86,7 +86,7 @@ export function createHuntMissionView(scene,driverModel,label){
    const t=Math.max(0,(now-m.since)/1000)
    const row=[1.8,m.duration/1000,'El Cazador',m.remark]
    return {film:true,row:t>=row[0]?row:null,where:'Casa del Cazador · Huertas',
-    title:speciesName(m.animal)+' · +'+m.price+' monedas',view:sale.update(m,t,row)}
+    title:speciesName(m.animal)+' · +'+m.price+' monedas'+(m.fee?' · Coto −'+m.fee:''),view:sale.update(m,t,row)}
   }
   sale?.hide()
   if(m?m.kind!=='hunt':!p.huntEligible){movie.hide();return}

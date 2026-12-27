@@ -67,12 +67,13 @@ export class StoreCounter{
     }
     // Entrega privada, independiente del dueño y del progreso de «Doce puntas».
     const {id,species,size,points,damage}=animal
-    const remark=hunterRemark(animal,p.lastHunterRemark)
+    const remark=hunterRemark(animal,p.lastHunterRemark,Math.random,p.id)
     const duration=Math.max(8000,4100+remark.length*100)
     p.lastHunterRemark=remark
     resetStance(p)
     p.cinematic=true
     p.hunterSale={kind:'hunterSale',phase:'sale',since:m.now,duration,price,remark,
+     ...(whole.fee&&{fee:whole.fee,coto:whole.coto}),
      animal:{id,species,size,points,damage}}
     return
    }

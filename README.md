@@ -397,7 +397,11 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 ### Caza en la Vega
 
-Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Solo el Cazador compra piezas enteras. Paga entre **20 y 200 monedas** según la talla, el trofeo y los daños. Lleva la pieza en brazos a su puerta, frente al cuartel, y elige **Vender al Cazador**.
+Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Solo el Cazador compra piezas enteras. Las tasa entre **20 y 200 monedas** según la talla, el trofeo y los daños. Lleva la pieza en brazos a su puerta, frente al cuartel, y elige **Vender al Cazador**.
+
+**Coto de caza.** Si el animal cae en una parcela ajena con dueño, este recibe el **30 % de cada venta**, redondeado a la moneda más cercana. Verás cuánto te queda antes de vender. Por ejemplo, de una pieza de 200 monedas te quedas 140 y el dueño recibe 60. El reparto se mantiene si otra persona recoge la pieza, la transporta o la vende por lotes. Si la parcela es tuya o el animal muere en terreno sin dueño, cobras el precio completo.
+
+Los ciervos saltan las cercas y los jabalíes pasan por debajo. Puedes espantarlos hacia el camino antes de rematar la pieza. Cuenta el sitio donde cae, aunque el primer disparo lo recibiera dentro de otra parcela. Si eres el dueño, el saldo se actualiza al venderse la caza incluso cuando estás desconectado. Al entrar en Todos contra todos verás el total cobrado desde el último aviso.
 
 Cuando cobres, verás al Cazador recoger la pieza y comentar cómo ha llegado. Arriba aparece lo que te ha pagado. Puedes pulsar **Saltar** o la barra espaciadora sin perder las monedas.
 

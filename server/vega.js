@@ -67,7 +67,7 @@ function moveTraveller(match,p,dest){
 }
 
 export async function setupVega(db,match){
- const gardens=await setupFarms(db)
+ const gardens=await setupFarms(db,Date.now,match.hunting?.plotOwners)
  match.vega=async(p,q,reply)=>{
   if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
   if(p.copilot&&q.type==='travel')return reply({error:'Solo puede viajar quien conduce el Montero.'})

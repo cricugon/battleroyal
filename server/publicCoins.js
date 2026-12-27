@@ -13,7 +13,14 @@ export class PublicCoins{
  }
  connect(p,now){
   delete p.coinReward
+  delete p.cotoNotice
   this.credit(p,'daily',()=>this.store.daily(p.id,now))
+ }
+ async seenCoto(p,total){
+  const notice=p?.cotoNotice
+  if(!notice||notice.total!==total)return
+  await this.store.seenCoto(p.id,total)
+  if(p.cotoNotice===notice)delete p.cotoNotice
  }
  kill(p,victim,now){
   if(p.id===victim.id||p.team||!p.connected)return
@@ -118,6 +125,7 @@ export class PublicCoins{
    const {coins,day,amount}=result
    p.wallet=coins
    p.dailyStreak=day
+   if(kind==='daily'&&result.coto)p.cotoNotice=result.coto
    if(result.wineEligible||result.huntEligible){
     // Mostrar los halos al confirmar el último requisito sin salir de la sala.
     const current=this.match.players.get(p.id)
@@ -138,5 +146,5 @@ export class PublicCoins{
   })
   this.pending.set(p.id,task)
  }
- flush(){return Promise.all(this.pending.values())}
+ async flush(){while(this.pending.size)await Promise.all(this.pending.values())}
 }

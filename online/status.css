@@ -11,6 +11,11 @@
  border-radius:5px;border:1px solid #ffffff36;font-variant-numeric:tabular-nums
 }
 #board{gap:.46em;padding:.35em .72em;color:var(--accent)}
+.cotoNotice{
+ position:absolute;right:0;top:calc(100% + .55em);width:max-content;max-width:65vw;
+ padding:.55em .85em;background:var(--st-bg);color:#ffdc79;border-left:3px solid var(--accent);
+ border-radius:4px;font:1.13em/1.2 Cond,sans-serif;pointer-events:none
+}
 #board svg{width:1.24em;height:1.24em}
 #onlineCount{font:normal 1.28em/1.05 Cond,sans-serif}
 #mykills{padding:0 .87em;border-left:1px solid #ffffff50;font:normal 1.04em/1 Cond,sans-serif;letter-spacing:.055em;text-transform:uppercase}

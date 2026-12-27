@@ -1,15 +1,15 @@
-import {createWildlife,huntValue,carcassMs} from '../shared/wildlife.js'
+import {createWildlife,huntValue,carcassMs,pickupRange} from '../shared/wildlife.js'
 import {CAPACITY,load} from '../shared/catalog.js'
-import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition,gameCount} from '../shared/hunting.js'
+import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition,gameCount,huntShare} from '../shared/hunting.js'
 import {atHunter,monteroReturnMs} from '../shared/montero.js'
-import {inVega} from '../shared/vega.js'
+import {inVega,plotAt} from '../shared/vega.js'
 import {shotDamage} from '../shared/ballistics.js'
 import {floorY,rayLimit} from '../shared/physics.js'
 
 const labels={head:'Cabeza',legs:'Patas',belly:'Vientre',torso:'Pecho'}
 const round=x=>Math.round(x*100)/100
 const near=(p,a,r)=>Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z)<=r
-const item=({id,species,size,points,damage})=>({id,species,size,points,damage,dead:true,
+const item=({id,species,size,points,damage,coto})=>({id,species,size,points,damage,dead:true,...(coto&&{coto}),
  value:huntValue({species,size,points,damage})})
 
 // Solo la sala pública tiene fauna. Una pieza está en el suelo, en manos de
@@ -18,6 +18,7 @@ export class Hunting{
  constructor(match){
   this.match=match
   this.wild=createWildlife()
+  this.plotOwners=new Map()
   this.drops=new Map()
  }
  tick(now,dt,players){
@@ -33,7 +34,8 @@ export class Hunting{
     const parts=gameParts(h.animal)
     ;(p.gameBag??=[]).push(...parts)
     delete p.hunt
-    this.match.notice(p,'Despiece guardado · '+parts.reduce((sum,t)=>sum+t.price,0)+' monedas en tienda')
+    const net=parts.reduce((sum,t)=>sum+t.price-huntShare(t.price,t.coto,p.id),0)
+    this.match.notice(p,'Despiece guardado · '+net+' monedas en tienda')
    }
   }
  }
@@ -51,9 +53,16 @@ export class Hunting{
   return distance
  }
  hit(p,a,{zone,amount}){
+  if(a.dead)return
   this.wild.hit(a,zone,amount,this.match.now)
+  // El coto se fija al caer, antes de que alguien recoja o mueva la pieza.
+  if(a.dead&&!a.locked){
+   const plot=plotAt(a.x,a.z)?.id,owner=this.plotOwners.get(plot)
+   if(owner)a.coto={plot,owner}
+  }
+  const price=a.dead?huntValue(a).whole:0
   const status=!a.dead?'Herido':a.locked?condition(a)+' · Para el Cazador':
-   !p.huntUnlocked?'Completa «Doce puntas»':condition(a)+' · '+huntValue(a).whole+' monedas'
+   !p.huntUnlocked?'Completa «Doce puntas»':condition(a)+' · '+(price-huntShare(price,a.coto,p.id))+' monedas'
   this.match.notice(p,speciesName(a)+' · '+labels[zone]+' · '+status)
  }
  // El movimiento solo se publica a observadores cercanos, fuera de las
@@ -64,7 +73,7 @@ export class Hunting{
    if(!near(p,a,245))return
    list.push([a.id,a.species==='deer'?1:0,a.size,a.points,round(a.x),round(a.y),round(a.z),
     round(a.yaw),a.state,round(a.speed||0),round(a.head||0),a.damage||0,a.dead?a.deadAt:0,
-    ...(a.dead?[{...(a.value??huntValue(a)),...(a.locked&&{reserved:true})}]:[])])
+    ...(a.dead?[{...(a.value??huntValue(a)),...(a.locked&&{reserved:true}),...(a.coto&&{coto:a.coto})}]:[])])
   }
   if(inVega(p.x,p.z))for(const a of this.wild.animals.values())add(a)
   for(const a of this.drops.values())add(a)
@@ -141,7 +150,7 @@ export class Hunting{
   if(!h){
    const body=source.get(id)
    if(body?.locked&&mission!==m.huntMission)return notice('Ciervo reservado para el Cazador')
-   if(!body?.dead||!near(p,body,3)||now-body.deadAt>=carcassMs)return notice('La pieza ya no está a tu alcance')
+   if(!body?.dead||!near(p,body,pickupRange(body))||now-body.deadAt>=carcassMs)return notice('La pieza ya no está a tu alcance')
    const dx=body.x-p.x,dy=body.y+.4-p.y-1.25,dz=body.z-p.z,r=Math.hypot(dx,dy,dz)
    if(r>.1&&rayLimit(p.x,p.y+1.25,p.z,dx/r,dy/r,dz/r,r,true,false)<r-.15)return notice('Hay un obstáculo')
    animal=body.value?body:item(body)

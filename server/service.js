@@ -56,14 +56,20 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   pending.add(task)
  },history.save,setupRewards(db),publicRewards)
  const {clients,publicRoom,duels,queue}=rooms
- const store=setupStore(db)
+ const {match}=publicRoom
+ const store=setupStore(db,id=>{
+  if(!match.players.has(id))return
+  // Refrescar el saldo en su propia cola sin bloquear la del vendedor.
+  match.publicCoins.board([id],async()=>({coins:{[id]:(await store.read(id)).coins}}))
+   .catch(err=>console.error('No se pudo actualizar el saldo del coto',err.name))
+ })
  await store.recoverBoards()
+ await store.recoverCotos()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
  soloStore(app,auth,store,clients)
  await setupVega(db,publicRoom.match)
  await setupSoloActivity(app,db,auth,clients,publicRewards)
  await setupPanel(app,db,clients)
- const {match}=publicRoom
  const archiveName='Robledo-Royale.zip'
  const archives=[archiveName,'Robledo-Online.zip'].map(name=>fileURLToPath(new URL('../../../output/'+name,import.meta.url)))
  const findArchive=()=>previewHost&&archives.find(existsSync)
@@ -145,8 +151,11 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },60000)
  let retry
  const payments=setInterval(()=>{
-  retry??=store.retryBoards((ids,pay)=>match.publicCoins.board(ids,pay))
-   .catch(err=>console.error('No se pudo liquidar el bote del bar',err.name)).finally(()=>{retry=null})
+  retry??=Promise.all([
+   store.retryBoards((ids,pay)=>match.publicCoins.board(ids,pay))
+    .catch(err=>console.error('No se pudo liquidar el bote del bar',err.name)),
+   store.retryCotos().catch(err=>console.error('No se pudieron liquidar los cotos',err.name))
+  ]).finally(()=>{retry=null})
  },15000)
  async function close(){
   clearInterval(loop);clearInterval(check);clearInterval(payments)

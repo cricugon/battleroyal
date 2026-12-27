@@ -1108,6 +1108,7 @@ export class Match{
    ...(this.coins&&{coins:p.coins,coinsActive:this.coins.active}),
    ...(p.wallet!=null&&{wallet:p.wallet,dailyStreak:p.dailyStreak}),
    ...(this.now<p.rewardUntil&&p.coinReward&&{coinReward:p.coinReward}),
+   ...(p.cotoNotice&&{cotoNotice:p.cotoNotice}),
    ...(p.team&&{streak:p.streak,uavs:p.uavs,airstrikes:p.airstrikes,uav:Math.max(0,this.streaks.uavUntil[p.team]-this.now)}),
    ...(p.slot===KNIFE_SLOT&&{gunSlot:p.gunSlot}),
    weight:load(p),reload:Math.max(0,p.reloadAt-this.now),respawn:Math.max(0,p.respawnAt-this.now),

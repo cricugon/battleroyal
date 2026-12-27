@@ -5,7 +5,7 @@ import {ground,prng} from './world.js'
 import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
 import {vegaTurn,bikePark,bikeSpaces} from './shared/vegaTravel.js'
-import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeight,
+import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeight,wildlifePassages,
  trailHeads,trailDistance,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
@@ -437,9 +437,24 @@ function holding(root,kit,plot){
    }
   }
  }
- function rail(u,v,U,V){
+ const passages=wildlifePassages.filter(p=>p.plot===plot)
+ function rail(u,v,U,V,first=0,last=0){
   const d=Math.hypot(U-u,V-v),steps=Math.ceil(d/3.5),angle=Math.atan2(v-V,U-u)
-  for(let i=0;i<=steps;i++){
+  // El travesaño se eleva entre dos postes. El jabalí agacha el lomo
+  // para colarse por debajo. La cancela sigue siendo el paso a pie.
+  const gap=passages.find(p=>u===U?p.x===u&&(v-p.z)*(V-p.z)<0:p.z===v&&(u-p.x)*(U-p.x)<0)
+  if(gap){
+   const dx=(U-u)/d*.59,dz=(V-v)/d*.59
+   for(const side of [-1,1]){
+    const X=gap.x+side*dx,Z=gap.z+side*dz
+    put('box',X,.59,Z,.14,1.18,.14,dark,angle)
+   }
+   put('box',gap.x,1.13,gap.z,1.29,.102,.069,wood,angle)
+   rail(u,v,gap.x-dx,gap.z-dz,0,1)
+   rail(gap.x+dx,gap.z+dz,U,V,1)
+   return
+  }
+  for(let i=first;i<=steps-last;i++){
    const h=.95+R()*.11
    put('box',u+(U-u)*i/steps,h/2,v+(V-v)*i/steps,.12,h,.12,R()<.25?dark:wood,angle,.035*R())
   }

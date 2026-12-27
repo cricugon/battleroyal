@@ -5,6 +5,8 @@ export const skinMs=4400,liftMs=680
 export const huntProgress=(h,now)=>Math.min(1,Math.max(0,(now-h.started)/(h.mode==='skin'?skinMs:liftMs)))
 export const speciesName=a=>a.species==='deer'?'Ciervo':'Jabalí'
 export const condition=a=>a.damage===0?'Intacto':a.damage<45?'Herido':'Muy dañado'
+// El derecho sigue a la pieza. Cada venta se liquida en monedas enteras.
+export const huntShare=(price,coto,userId)=>coto&&coto.owner!==userId?Math.round(price*.30):0
 export function trophyName(a){
  return a.species==='deer'?(a.points?'Cuernas · '+a.points+' puntas por asta':'Sin cuernas'):'Colmillos · talla '+a.points
 }
@@ -15,7 +17,8 @@ export function gameParts(a){
   ['trophy',trophyName(a)+' de '+kind,a.species==='deer'?.75:.18],
   ['meat','Carne de '+kind,2.4*a.size]
  ].filter(([key])=>value[key]>0).map(([key,name,kg])=>({
-  id:'hunt-'+id+'-'+key,part:key,name,price:value[key],weight:Math.round(kg*100)/100
+  id:'hunt-'+id+'-'+key,part:key,name,price:value[key],weight:Math.round(kg*100)/100,
+  ...(a.coto&&{coto:a.coto})
  }))
 }
 
@@ -26,10 +29,14 @@ export function huntOffers(p,shop){
  if((!shop||shop==='hunter')&&p.hunt?.mode==='carry'){
   const a=p.hunt.animal
   lots.unshift({id:'hunt-'+a.id+'-whole',part:'whole',name:speciesName(a)+' entero',
-   price:a.value.whole,detail:condition(a)+' · '+trophyName(a)})
+   price:a.value.whole,coto:a.coto,detail:condition(a)+' · '+trophyName(a)})
  }
- return lots.map(lot=>({id:lot.id,name:lot.name,group:'hunt',hunt:true,part:lot.part,
-  sellPrice:lot.price,sellCount:1,info:lot.detail??('Mochila · '+lot.weight.toLocaleString('es-ES')+' kg')}))
+ return lots.map(lot=>{
+  const fee=huntShare(lot.price,lot.coto,p.id)
+  return {id:lot.id,name:lot.name,group:'hunt',hunt:true,part:lot.part,
+   sellPrice:lot.price-fee,...(fee&&{fee,coto:lot.coto}),sellCount:1,
+   info:lot.detail??('Mochila · '+lot.weight.toLocaleString('es-ES')+' kg')}
+ })
 }
 
 export const gameCount=c=>(c.cargo?1:0)+(c.extraCargo?.length||0)

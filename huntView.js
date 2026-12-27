@@ -1,6 +1,7 @@
 import {Vector3,Quaternion} from 'three'
-import {inVega,vegaHeight,vegaNormal} from './shared/vega.js'
-import {cargoVehicle,condition,gameCount,gameParts,huntProgress,speciesName,trophyName} from './shared/hunting.js'
+import {inVega,vegaNormal} from './shared/vega.js'
+import {wildlifePose,pickupRange} from './shared/wildlife.js'
+import {cargoVehicle,condition,gameCount,gameParts,huntProgress,huntShare,speciesName,trophyName} from './shared/hunting.js'
 import {makeWildlife,createHuntHands} from './vegaWildlife.js'
 import {atHunter} from './shared/montero.js'
 
@@ -18,7 +19,12 @@ function pose(a,time,alpha){
  const {x,z,yaw}=a
  model.quaternion.setFromAxisAngle(up,yaw)
  if(inVega(x,z)){
-  a.y=vegaHeight(x,z)
+  wildlifePose(a)
+  if(a.dead&&a.lastLeap){
+   const fall=Math.min(1,Math.max(0,(time-a.deadAt)/430))
+   a.leap=a.lastLeap*(1-fall*fall)
+   a.y+=1.17*a.leap
+  }
   normal.copy(vegaNormal(x,z))
   model.quaternion.premultiply(slope.setFromUnitVectors(up,normal))
  }
@@ -47,7 +53,8 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
     scene.add(a.model)
     animals.set(id,a)
    }
-   Object.assign(a,{target:{x,z,yaw,head,time},y,state,speed,damage,deadAt,value,dead:state==='dead'})
+   if(!a.dead&&state==='dead')a.lastLeap=a.leap
+   Object.assign(a,{target:{x,z,yaw,head,time},y,state,speed,damage,deadAt,value,coto:value?.coto,dead:state==='dead'})
   }
   if(moving)return
   for(const [id,a] of animals)if(!present.has(id)){
@@ -76,7 +83,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   const h=me.hunt,alpha=1-Math.exp(-dt*17)
   const lesson=me.mission?.kind==='hunt'?me.mission:null
   p.huntTarget=lesson?animals.get(lesson.deerId):null
-  let near,range=3
+  let near,range=Infinity
   for(const a of animals.values()){
    a.model.visible=h?.animal.id!==a.id&&inVega(p.x,p.z)===inVega(a.x,a.z)
    if(!a.model.visible)continue
@@ -84,7 +91,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
    if(!a.dead||h)continue
    if(lesson&&a.id!==lesson.deerId)continue
    const d=Math.hypot(p.x-a.x,p.z-a.z,p.y-a.y)
-   if(d<range){near=a;range=d}
+   if(d<range&&d<=pickupRange(a)){near=a;range=d}
   }
   const done=h?huntProgress(h,now):1
   if(h&&!camera.parent)scene.add(camera)
@@ -119,8 +126,11 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
    prices.textContent='Despellejando y troceando… Quédate quieto'
    return
   }
-  const total=gameParts(a).reduce((sum,t)=>sum+t.price,0)
-  prices.textContent=lesson?'Pieza del Cazador · Entrega entera':'Entera al Cazador '+a.value.whole+' monedas · Despiece en tiendas '+total+' monedas'
+  const fee=huntShare(a.value.whole,a.coto,me.id),whole=a.value.whole-fee
+  // En las tiendas cada lote se vende y se redondea por separado.
+  const total=gameParts(a).reduce((sum,t)=>sum+t.price-huntShare(t.price,a.coto,me.id),0)
+  prices.textContent=lesson?'Pieza del Cazador · Entrega entera':'Entera al Cazador '+whole+' monedas · Despiece en tiendas '+total+' monedas'
+  if(fee&&!lesson)prices.append(document.createElement('br'),'Coto '+a.coto.plot+' · Ya se ha descontado el 30 % para el dueño')
   function add(input,action,caption,id=a.id){
    const key=commands[input],shortcut=label(input)||(touch?'':key)
    bindings[input]=bindings['Key'+key]={type:'hunt',action,id}
@@ -131,7 +141,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
    el.onclick=e=>{e.stopPropagation();control(input)}
    actions.append(el)
   }
-  if(buyer)add('pickup','sell','Vender al Cazador · '+a.value.whole+' monedas')
+  if(buyer)add('pickup','sell','Vender al Cazador · '+whole+' monedas')
   if(near)add('pickup','take','Recoger')
   if(car)add('pickup',h?'load':'unload',h?(car.vespino?'Atar al Vespino':'Al maletero'):car.vespino&&car.owner!==p.id?'Robar pieza':'Descargar',car.id)
   if(lesson)return

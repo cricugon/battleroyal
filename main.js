@@ -67,6 +67,23 @@ export async function game(socket,duel,accountId){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set(),pauseTitle=by('pausetitle').textContent
  const blessing=createBlessingHud()
+ let cotoShown=0,cotoAckAt=0
+ function showCoto({amount,total}){
+  if(cotoShown!==total){
+   cotoShown=total
+   const notice=document.createElement('span')
+   notice.className='cotoNotice'
+   notice.setAttribute('role','status')
+   notice.textContent='Coto de caza · Has cobrado '+amount+(amount===1?' moneda':' monedas')
+   by('netstats').append(notice)
+   setTimeout(()=>notice.remove(),8000)
+   cotoAckAt=0
+  }
+  if(Date.now()>=cotoAckAt){
+   socket.emit('seenCoto',total)
+   cotoAckAt=Date.now()+3000
+  }
+ }
  const remaining=()=>me?.blessedUntil?Math.max(0,me.blessedUntil-clock.now()):0
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
@@ -679,6 +696,7 @@ export async function game(socket,duel,accountId){
    entities.sync(players,null,me.id,me.board?.visit&&me.board.queue.includes(me.boardSeat))
   }
   near=closest();status.paint(me,players,near)
+  if(me.cotoNotice&&active()&&!document.hidden)showCoto(me.cotoNotice)
   if(mode==='bag')bag.paint(me,near)
   if(mode==='mapmenu'&&received-lastPanel>550){ui.showMap();lastPanel=received}
  }

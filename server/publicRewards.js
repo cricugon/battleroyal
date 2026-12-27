@@ -37,13 +37,16 @@ export function setupPublicRewards(db){
  // with the same account used for purchases and duel rewards.
  async function grant(id,filter,update,isDaily=false){
   const _id=ObjectId.createFromHexString(id)
+  const fields=isDaily?{...projection,cotoIncome:1,cotoSeen:1}:projection
   const updated=filter&&await users.findOneAndUpdate({_id,...filter},update,
-   {projection,returnDocument:'after'})
-  const user=updated??await users.findOne({_id},{projection})
+   {projection:fields,returnDocument:'after'})
+  const user=updated??await users.findOne({_id},{projection:fields})
   if(!user)throw new Error('Cuenta de jugador no disponible.')
   const day=user.publicDaily?.day??0
   const amount=isDaily?dailyCoins[day-1]:1
-  return {coins:user.coins??0,day,amount:updated?amount:0}
+  const income=isDaily?(user.cotoIncome??0)-(user.cotoSeen??0):0
+  return {coins:user.coins??0,day,amount:updated?amount:0,
+   ...(income>0&&{coto:{total:user.cotoIncome,amount:income}})}
  }
 
  async function daily(id,now){
@@ -168,6 +171,7 @@ export function setupPublicRewards(db){
   return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
  }
  return {daily,kill,housing,fine,
+  seenCoto:(id,total)=>users.updateOne({_id:new ObjectId(id),cotoIncome:{$gte:total}},{$max:{cotoSeen:total}}),
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   harina:(id,now,token,elapsed)=>missionReward('harina',flourReward,id,now,token,elapsed),

@@ -295,6 +295,11 @@ export function createRooms(record,save,award,publicRewards){
    return quota>=0&&socket.connected&&clients.get(id)===socket
   }
   socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
+  socket.on('seenCoto',total=>{
+   if(allow(2)&&socket.data.room===publicRoom)
+    publicRoom.match.publicCoins.seenCoto(socket.data.player,total)
+     .catch(e=>console.error('No se pudo confirmar el aviso del coto',e.name))
+  })
   socket.on('barSignal',payload=>{
    if(allow(.125))socket.data.room?.voice.relay(socket,payload,Date.now())
   })

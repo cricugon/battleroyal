@@ -39,6 +39,20 @@ for(const strip of strips){
 }
 export const vegaEnd=end
 
+// Gateras de la cerca. Una da al camino en cada huerta. Entre huertas
+// contiguas hay dos enfrentadas, sin atravesar las choperas ni el río.
+export const wildlifePassages=[]
+for(const [i,plot] of plots.entries()){
+ wildlifePassages.push({plot,x:frontage,z:plot.gate.z+5,road:true})
+ const next=plots[i+1]
+ if(!next)continue
+ const z=next.z+next.rows*cellSize
+ if(plot.z-z>6)continue
+ const x=frontage-32-(i%3)*4
+ const opposite={plot:next,x,z}
+ wildlifePassages.push({plot,x,z:plot.z,opposite},opposite)
+}
+
 // Nueve portillos en el desmonte, unidos por una vereda alta. Sus ejes
 // sirven también al mapa, las huellas en la tierra y las rutas de la fauna.
 export const trailHeads=plots.filter((_,i)=>[0,3,5,7,9,12,14,17,19].includes(i)).map(p=>p.gate.z)

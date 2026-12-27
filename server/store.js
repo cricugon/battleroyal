@@ -8,6 +8,7 @@ import {barMenu} from '../shared/barMenu.js'
 import {boardDrinks,boardSeats} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
+import {setupCoto} from './coto.js'
 
 const offers=new Map([...OFFERS,...farmOffers].map(offer=>[offer.id,offer]))
 const projection={coins:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
@@ -33,8 +34,9 @@ function valid(order,offer){
   order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
 }
 
-export function setupStore(db){
+export function setupStore(db,onCredit){
  const users=db.collection('users'),pending=new Set()
+ const coto=setupCoto(users,onCredit)
  const unconfirmed=new WeakMap()
 
  // Si se pierde el resultado de la escritura y también falla la lectura,
@@ -46,9 +48,9 @@ export function setupStore(db){
   const account=await users.findOne({_id:new ObjectId(p.id)},{projection:receiptFields})
   const state=snapshot(account),committed=confirmed(account,token)
   if(unconfirmed.get(p)===previous){
-   settle(committed)
-   p.storeUpgrades=state.storeUpgrades
    unconfirmed.delete(p)
+   p.storeUpgrades=state.storeUpgrades
+   await settle(committed)
   }
   return {state,token,committed}
  }
@@ -61,6 +63,14 @@ export function setupStore(db){
  // como el almacén de la Vega requieren un jugador en la sala pública.
  async function trade(userId,order,p,token=randomUUID(),shop='super'){
   const reject=async error=>({...await read(userId),error})
+  if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
+  if(pending.has(userId))return reject('Hay una operación en curso.')
+  // El lote reservado ya no aparece en huntOffers durante un reintento.
+  if(unconfirmed.has(p)){
+   const previous=await reconcile(p)
+   if(previous.token!==token)return {...previous.state,error:'Revisa el resultado del pedido anterior.'}
+   if(previous.committed)return previous.state
+  }
   const offer=offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)
   if(!valid(order,offer))return reject('Pedido no válido.')
   const {id,sell,version}=order
@@ -68,13 +78,6 @@ export function setupStore(db){
   if((!hunter&&shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
   if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
   if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
-  if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
-  if(pending.has(userId))return reject('Hay una operación en curso.')
-  if(unconfirmed.has(p)){
-   const previous=await reconcile(p)
-   if(previous.token!==token)return {...previous.state,error:'Revisa el resultado del pedido anterior.'}
-   if(previous.committed)return previous.state
-  }
   if(p&&(p.dead||p.connected===false))return reject('No puedes comerciar ahora.')
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
@@ -100,6 +103,7 @@ export function setupStore(db){
    $push:{storeReceipts:{$each:[receipt],$slice:-32}},
    ...(offer.upgrade&&{$addToSet:{storeUpgrades:id}})
   }
+  if(offer.fee)coto.reserve(update,receipt,offer)
   if(offer.farm){
    // Solo se toca el producto elegido. El trabajo en la parcela usa
    // farmVersion para detectar una compra o venta en paralelo.
@@ -134,6 +138,7 @@ export function setupStore(db){
    if(!bag[offer.item])delete bag[offer.item]
   }
   function settle(committed){
+   if(committed&&offer.fee)return coto.settle(userId,offer.coto.owner)
    if(!p||offer.upgrade||offer.farm||p.bag!==bag)return
    if(offer.hunt){
     if(!committed){
@@ -153,6 +158,7 @@ export function setupStore(db){
     // Si solo se perdió la respuesta, el recibo de esta llamada confirma
     // el movimiento. Otra petición, aunque sea idéntica, no recibe el lote.
     if(p){
+     if(offer.fee)coto.schedule()
      unconfirmed.set(p,{token,settle})
      const checked=await reconcile(p)
      if(!checked.committed)throw error
@@ -161,7 +167,7 @@ export function setupStore(db){
     account=await users.findOne({_id},{projection:receiptFields})
     if(!confirmed(account,token))throw error
    }
-   settle(!!account)
+   await settle(!!account)
    if(!account){
     const state=await read(userId)
     if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
@@ -208,5 +214,5 @@ export function setupStore(db){
   if(failure)throw failure
   return {coins,error:'No tienes suficientes monedas.'}
  }
- return {read,trade,barOrder,...setupBoardBank(db)}
+ return {read,trade,barOrder,recoverCotos:coto.recoverCotos,retryCotos:coto.retryCotos,...setupBoardBank(db)}
 }
