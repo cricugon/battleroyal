@@ -44,7 +44,7 @@ A la derecha del camino, [nueve sendas a pie](../../MAPA.md#la-vega-del-cubillo)
 
 El [Tendero y el Estanquero](comercios.md#la-compra-de-caza) conocen el género que les llevan al mostrador. Para saber de quién es la huerta donde cayó una pieza, hay que mirar el rótulo de la cancela. El cazador puede estar de visita.
 
-**El Montero.** El [todoterreno plateado de tres puertas](../../monteroModel.js) tiene su plaza frente al cuartel. Resiste choques y disparos. Se reserva durante el tutorial. Fuera de él cualquier vecino con la misión hecha puede conducirlo y cargar hasta tres piezas. Si queda abandonado media hora, vuelve con la carga cuando haya sitio. Los turismos y el Vespino admiten una pieza cada uno.
+**El Montero.** El [todoterreno plateado de tres puertas](../../monteroModel.js) tiene su plaza frente al cuartel. Resiste choques y disparos. Se reserva durante el tutorial. Fuera de él cualquier vecino con la misión hecha puede conducirlo y cargar hasta tres piezas. Pueden ir dos jugadores con el encargo terminado. El primero conduce y decide cuándo viajar. El [copiloto](../../monteroCopilot.js) se asoma por la ventanilla derecha y puede disparar o recibir un tiro. Si baja el conductor, el acompañante conserva su sitio. Tras media hora sin ocupantes, el coche vuelve con la carga cuando haya sitio. Los turismos y el Vespino admiten una pieza cada uno.
 
 **El botín.** Cualquiera puede robar un turismo aparcado. Para abrir el maletero y llevarse la caza hace falta haber terminado el tutorial. En el Vespino solo puede robar la pieza quien mató al dueño, con la moto parada y el tutorial hecho. La carga queda protegida cuando el dueño vuelve a subir. El resto de la mochila, incluidos los lotes de caza y los consumibles especiales, cae al morir. Los lotes duran dos minutos en el suelo. Solo otro cazador o el propio cazador al volver puede recogerlos.
 
@@ -87,7 +87,7 @@ El orden de la tabla es temático. Los chistes de [la pickup](../../fiestaChat.j
 
 ## Qué se oye al pasar
 
-Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. El [Cupra del cura](harina.md) alterna *Demasiadas Mujeres* de C. Tangana y *Ave María* de David Bisbal. La primera subida arranca la música. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
+Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. El [Cupra del cura](harina.md) alterna *Demasiadas Mujeres* de C. Tangana y *Ave María* de David Bisbal. En el Montero suena *Una Paloma Blanca* de Los Calis x Chocano, tanto con el Cazador como con otro vecino de copiloto. La primera subida arranca la música. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
 
 La charanga interpreta *La Amapola en Robledo* en [el Bar Nuevo por San Antonio](san-antonio.md#la-sartén-y-la-charanga). La toma de *Un ramito de violetas* pertenece al [escenario del ferial](../../fiestaAudio.js). La llamada de Javier tiene tonos de móvil y los tiros suenan. Las voces del guion se leen en pantalla.
 

@@ -11,6 +11,7 @@ import {touchDevice} from './touchDevice.js'
 import {carHud} from './carHud.js'
 import {handsBusy} from './shared/cordero.js'
 import {nearCar} from './shared/driving.js'
+import {copilotEye,copilotYaw,copilotPitch} from './shared/montero.js'
 import {createBarVoice} from './online/barVoice.js'
 import {onlineCars,stationClock} from './online/cars.js'
 import {hash} from './online/appearance.js'
@@ -70,7 +71,7 @@ export async function game(socket,duel,accountId){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
- let vehicles,driving,audible,job,store,dining,games,voice,vega,hunt
+ let vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -82,7 +83,9 @@ export async function game(socket,duel,accountId){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
-  const move=active()&&me.barSeat==null&&me.boardSeat==null,car=me.vehicle,armed=move&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
+  const ready=active()&&me.barSeat==null&&me.boardSeat==null
+  const move=ready&&!me.copilot,car=me.vehicle&&!me.copilot
+  const armed=ready&&!car&&(!me.copilot||!!ITEMS[me.weapon]?.ammo)&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -199,6 +202,11 @@ export async function game(socket,duel,accountId){
  }
  const zoom=()=>1+aim*((gunSpec(me.weapon,me.storeUpgrades)?.zoom||1)-1)
  function turn(yaw,pitch){
+  if(windowCar){
+   p.yaw=copilotYaw(windowCar,p.yaw+yaw)
+   p.pitch=copilotPitch(p.pitch+pitch)
+   return
+  }
   p.yaw=(p.yaw+yaw)%(2*Math.PI);p.pitch=clamp(p.pitch+pitch,-1.45,1.45)
  }
  function look(dx,dy,finger){
@@ -208,7 +216,7 @@ export async function game(socket,duel,accountId){
  }
  function shoot(gamepad=false){
   if(active()&&vega?.control('fire'))return
-  if(!active()||me.crossing||me.vehicle||me.smoke||(!!me.hunt||handsBusy(me.mission))||safeZone(p))return
+  if(!active()||me.crossing||me.vehicle&&(!me.copilot||!ITEMS[me.weapon]?.ammo)||me.smoke||(!!me.hunt||handsBusy(me.mission))||safeZone(p))return
   if(remaining())return message(blessingMessage(remaining()))
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
@@ -222,7 +230,7 @@ export async function game(socket,duel,accountId){
   send(true)
  }
  function cycleWeapon(step){
-  const slots=me.weapons.flatMap((w,i)=>w?[i]:[])
+  const slots=me.weapons.flatMap((w,i)=>w&&(!me.copilot||ITEMS[w.id]?.ammo)?[i]:[])
   if(!slots.length)return
   slots.push(-1)
   const current=slots.indexOf(me.holstered?-1:me.slot)
@@ -346,9 +354,10 @@ export async function game(socket,duel,accountId){
   }
   if(me.barSeat!=null){if(k==='KeyR')dining.stand();return}
   if(k==='KeyC')return toggleCar()
-  if(k==='KeyR'&&me.vehicle)return dash.recover()
+  if(me.copilot&&!/^(Key[RH]|Digit[1-3])$/.test(k))return
+  if(k==='KeyR'&&me.vehicle&&!me.copilot)return dash.recover()
   keys.add(k)
-  if(me.vehicle)return send()
+  if(me.vehicle&&!me.copilot)return send()
   if(k==='KeyX')return stance.press('keyboard')
   if(k==='KeyG')return equipArmor()
   if(k==='KeyE')pickup()
@@ -371,7 +380,7 @@ export async function game(socket,duel,accountId){
    if(!loaded||!connected||!me||leaving||finished)return 'blocked'
    if(replay.active)return 'replay'
    if(me.dead)return 'blocked'
-   if(mode==='play')return choosing()?'housing':me.cinematic?'cinematic':me.vehicle?'car':'foot'
+   if(mode==='play')return choosing()?'housing':me.cinematic?'cinematic':me.vehicle&&!me.copilot?'car':'foot'
    if(mode==='initial')return 'initial'
    return mode==='pausemenu'?'pause':'menu'
   },
@@ -415,7 +424,8 @@ export async function game(socket,duel,accountId){
    if(me.barSeat!=null){if(action==='reload')dining.stand();return}
    if(action==='car')return toggleCar()
    if(action==='recover')return dash.recover()
-   if(me.vehicle||me.crossing)return send()
+   if(me.copilot&&!['fire','aim','holster','reload','next','prev','slot1','slot2','slot3'].includes(action))return
+   if(me.vehicle&&!me.copilot||me.crossing)return send()
    switch(action){
     case 'crouch':return stance.press('gamepad')
     case 'armor':return equipArmor()
@@ -444,7 +454,7 @@ export async function game(socket,duel,accountId){
   }
  })
  const pointer=bindLookControls(canvas,{
-  touch,playing:()=>mode==='play',enabled:()=>active()&&!me.vehicle&&!me.crossing,
+  touch,playing:()=>mode==='play',enabled:()=>active()&&(!me.vehicle||me.copilot)&&!me.crossing,
   look,message,resume:play,pause:()=>{
    if(voice?.pending){awaitingClick=true;return}
    if(!choosing())show('pausemenu')
@@ -567,6 +577,7 @@ export async function game(socket,duel,accountId){
   if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id
   p.vehicle=me.vehicle
+  p.copilot=!!me.copilot
   // El radar tiene su propia señal de Echato incluso cuando está lejos.
   // Solo integramos su modelo en las físicas y la cámara de cerca.
   players=data.echato?[...data.players,data.echato]:data.players
@@ -593,11 +604,19 @@ export async function game(socket,duel,accountId){
   showArmor()
   if(me.crossing)stance.cancel()
   const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
-  if(newLife||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
-   driving=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
-   dash.paint(driving,false)
+  if(newLife||!!old?.copilot!==p.copilot||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+   const seat=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
+   driving=me.copilot?null:seat
+   windowCar=me.copilot?seat:null
+   rideYaw=windowCar?.yaw
+   dash.paint(driving,false,controls.label,false,me.mission,clock.now(),!!windowCar)
    const {x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel}=me
    Object.assign(p,{x,y,z,yaw,pitch,vx,vz,vy,jump,tunnel,deck:me.deck??null,vault:null})
+   // Evitar que el último movimiento a pie deje la cámara mirando atrás.
+   if(windowCar&&!old?.copilot){
+    p.yaw=copilotYaw(windowCar)+Math.PI/3
+    p.pitch=-.055
+   }
    // En móvil puede entrar un último giro antes de recibir el nuevo intento.
    // Encuadrar el claro una vez. El jugador elige dónde apuntar.
    if(retryShot&&p.huntMission.phase==='shoot'){
@@ -788,6 +807,7 @@ export async function game(socket,duel,accountId){
   if(!me.dead)replay.shot(v,performance.now())
   if(replay.active)return
   entities.shot(v)
+  if(v.vehicle)vehicles.shot(v)
   if(ITEMS[v.weapon]?.type==='melee'){
    if(active())swingSound(v.weapon,v.hit,v.id===me.id?0:distance(v,p))
    if(v.id===me.id){
@@ -807,13 +827,21 @@ export async function game(socket,duel,accountId){
   }
  })
  function predict(dt){
-  if(active()&&!me.vehicle&&!me.crossing){
+  if(active()&&(!me.vehicle||me.copilot)&&!me.crossing){
    const [yaw,pitch]=controls.look(dt,zoom())
    if(yaw||pitch)turn(yaw,pitch)
   }
   const command=input(),age=Math.max(0,(performance.now()-received)*.001)
   driving=fleet.update(dt,age,me,command,players,traffic?.agents)
   if(me.cinematic||choosing()||me.barSeat!=null||me.boardSeat!=null)return
+  if(windowCar){
+   // Mantener la puntería relativa a la ventanilla al tomar una curva.
+   const {x,y,z,yaw}=windowCar
+   Object.assign(p,{x,y,z,yaw:copilotYaw(windowCar,p.yaw+yaw-rideYaw)})
+   rideYaw=yaw
+   aim=ease(aim,command.aim&&!me.reload?1:0,17,dt)
+   return
+  }
   if(driving){
    const {x,y,z,yaw}=driving
    Object.assign(p,{x,y,z,yaw:yaw-Math.PI})
@@ -902,6 +930,7 @@ export async function game(socket,duel,accountId){
   r.kick=Math.max(0,r.kick-dt*4.86)
   for(const shot of shots){
    entities.shot(shot)
+   if(shot.vehicle)vehicles.shot(shot)
    if(ITEMS[shot.weapon]?.type==='melee'){
     if(mode==='play')swingSound(shot.weapon,shot.hit,distance(shot,view))
    }else if(shot.id===view.id){
@@ -911,7 +940,7 @@ export async function game(socket,duel,accountId){
   }
   if(progress===1&&!r.impact){
    r.impact=true
-   if(view.vehicle&&mode==='play')bump(0,100)
+   if(view.vehicle&&!view.copilot&&mode==='play')bump(0,100)
   }
   traffic?.update(dt,view);entities.update(dt,view);streaks?.update(dt,view)
   const scoped=r.aim>.79&&['sniper','marksman'].includes(view.weapon)
@@ -921,7 +950,10 @@ export async function game(socket,duel,accountId){
    nx:-Math.sin(view.yaw),nz:-Math.cos(view.yaw)}
   if(view.vehicle){
    const car=fleet.cars.find(c=>c.id===view.vehicle)
-   core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,car,dt))
+   if(view.copilot){
+    const eye=progress===1||!car?{...view,y:view.y+eyeHeight(view)}:{...view,...copilotEye(car)}
+    core.render(dt,0,0,r.kick,0,r.aim,0,0,scoped,eye)
+   }else core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,car,dt))
    if(mode==='play')carAudio(fleet.cars,view,view.vehicle,clock.now())
   }else core.render(dt,r.phase,r.walk,r.kick,0,r.aim,0,eyeHeight(view),scoped,view,pose)
   cut.drawn(true)
@@ -937,7 +969,7 @@ export async function game(socket,duel,accountId){
   updateTownHall(dt,p,players,!!duel)
   const outdoors=active()&&!me.crossing&&!me.smoke
   hunt?.paint(dt,now,me,outdoors&&!vega?.working&&!safe)
-  vega?.paint(outdoors,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
+  vega?.paint(outdoors&&!me.copilot,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
   const carrying=(!!me.hunt||handsBusy(me.mission)),left=remaining()
   p.blessedUntil=left?me.blessedUntil:0
   blessing.paint(left,active())
@@ -949,7 +981,7 @@ export async function game(socket,duel,accountId){
   dining?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot&&me.mission.phase!=='carryPan',job?.loadingId)
-  dash.paint(driving,active()&&!left&&!carrying&&!driving&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now())
+  dash.paint(driving,active()&&!left&&!carrying&&!me.vehicle&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now(),!!windowCar&&!me.dead)
   const upgraded=me.storeUpgrades?.includes(me.weapon+'-scope')
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
@@ -960,6 +992,7 @@ export async function game(socket,duel,accountId){
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(shot||keeperShot)core.render(dt,0,0,0,0,0,0,0,true,shot||keeperShot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
+  else if(windowCar)core.render(dt,0,0,kick,progress,aim,0,0,hidden||!ITEMS[me.weapon]?.ammo,{...p,...copilotEye(windowCar)})
   else core.render(dt,phase,walk,kick,progress,aim,sprint,p.boardSeat!=null?1.37:p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
   games?.portrait(core.renderer)
   if(p.melee&&(p.melee.age+=dt)>1)p.melee=null

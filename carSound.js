@@ -5,6 +5,7 @@ export function missionStation(car,stations){
  if(car?.mower)return stations.mower
  if(car?.pickup)return stations.pickup
  if(car?.cupra)return stations.cupra
+ if(car?.montero)return stations.montero
 }
 
 // Las dos pistas miden −9,9 y −17,4 LUFS. Igualar la sonoridad a la
@@ -189,7 +190,7 @@ export function createCarAudio(ctx,buses,white,stations={}){
   for(const car of cars){
    if(car.destroyed)continue
    const own=ownId===car.id
-   const parked=!own&&car.driver===null
+   const parked=car.driver===null&&(!own||car.montero)
    const station=missionStation(car,stations)
    const playing=station&&car.radioStartedAt!=null
    if(parked&&!playing)continue
@@ -232,7 +233,9 @@ export function createCarAudio(ctx,buses,white,stations={}){
    radioId=id
    selected=station
    // Compensar el primer fotograma y la latencia de carga del conductor.
-   fromStart=hearRadio&&machine?.own&&elapsed<1000
+   // En el Montero las dos plazas deben oír el mismo instante, aunque
+   // sus móviles terminen de descargar la pista en momentos distintos.
+   fromStart=hearRadio&&machine?.own&&!machine.car.montero&&elapsed<1000
   }
   if(!hearRadio||(!machine&&!power)){stopRadio();fromStart=false;return}
   if(!station?.buffer){tuneRadio(ctx,station);return}

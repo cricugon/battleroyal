@@ -138,6 +138,8 @@ export class KillReplay{
    // Match the exact aim and eye height even after a last-moment turn.
    finalPose={x:shot.x,y:shot.y-eyeHeight(shot),z:shot.z,posture:posture(shot),weapon,weaponSkin:shot.weaponSkin,vault:null,gap:null,ledge:null,
     yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}
+   // Las coordenadas del último disparo ya son las de la ventanilla.
+   if(shot.vehicle)Object.assign(finalPose,{vehicle:shot.vehicle,copilot:true})
    if(melee(weapon)){
     // The impact can be right under the lens. Aim at the torso instead
     // of extending a point-blank line past the victim into the ground.
@@ -157,7 +159,7 @@ export class KillReplay{
    if(frame.at>=time)continue
    const shooter=frame.players.find(p=>p.id===killer)
    const victim=frame.players.find(p=>p.id===me.id)
-   if(!shooter||shooter.dead||shooter.vehicle!==finalPose.vehicle||!victim||victim.dead||time-frame.at>400||distance(shooter,next)>4)break
+   if(!shooter||shooter.dead||shooter.vehicle!==finalPose.vehicle||!!shooter.copilot!==!!finalPose.copilot||!victim||victim.dead||time-frame.at>400||distance(shooter,next)>4)break
    frames.push(frame)
    next=shooter;time=frame.at
    if(time<=end-windowMs)break

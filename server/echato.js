@@ -2,6 +2,7 @@ import {distance} from '../shared/catalog.js'
 import {rayLimit,floorY} from '../shared/physics.js'
 import {traceShot,shotDirection} from '../shared/ballistics.js'
 import {eyeHeight} from '../shared/stance.js'
+import {monteroSeat} from '../shared/montero.js'
 import {Patrol,leg,heading} from './echatoNav.js'
 import {safeZone} from '../shared/shops.js'
 
@@ -11,21 +12,25 @@ export const echatoRange=30
 const angle=a=>atan2(sin(a),cos(a))
 const limit=(v,m)=>Math.max(-m,Math.min(v,m))
 const point=(p,h)=>({x:p.x,y:p.y+h,z:p.z})
-const eyes=p=>point(p,p.vehicle?1.19:eyeHeight(p))
+const eyes=p=>p.vehicle?.montero?monteroSeat(p.vehicle,p.copilot):point(p,p.vehicle?1.19:eyeHeight(p))
 const alive=p=>p?.connected&&!p.dead&&!p.cinematic&&!safeZone(p)
 
 // El mismo trazado que usa el fusil, también para las ventanillas y la
 // separación entre la carretera y el túnel. Sin visibilidad no hay disparo.
-function clear(match,a,b){
+function clear(match,a,b,blocker){
  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d=hypot(x,y,z)
  if(d<.1)return true
  const dir={x:x/d,y:y/d,z:z/d}
  return rayLimit(a.x,a.y,a.z,dir.x,dir.y,dir.z,d)>=d-.04&&
-  traceShot(a,dir,d,[],match.cars).distance>=d-.04
+  traceShot(a,dir,d,blocker?[blocker]:[],match.cars).distance>=d-.04
 }
 
 export function visible(match,a,b){
- return clear(match,eyes(a),eyes(b))
+ // El ocupante más cercano puede tapar al del otro lado, incluso si
+ // sigue bajo la tregua y Echato no puede elegirlo como objetivo.
+ const car=b.vehicle
+ const other=car?.montero&&match.players.get(b.copilot?car.driver:car.copilot)
+ return clear(match,eyes(a),eyes(b),other)
 }
 
 export class Echato{
@@ -69,8 +74,8 @@ export class Echato{
   let best,score=Infinity
   for(const a of match.players.values()){
    if(!this.canDetect(a,now))continue
-   const d=distance(p,a)
-   if(d>6&&now>=this.hurtUntil&&Math.abs(angle(heading(p,a)-p.yaw))>1.31)continue
+   const target=eyes(a),d=distance(p,target)
+   if(d>6&&now>=this.hurtUntil&&Math.abs(angle(heading(p,target)-p.yaw))>1.31)continue
    const rank=d-(a===this.target?7:0)
    if(rank>=score||!visible(match,p,a))continue
    best=a;score=rank
@@ -140,23 +145,24 @@ export class Echato{
  }
  engage(a,now,dt){
   if(!this.canDetect(a,now))return
-  const {p,match}=this,d=distance(p,a),from=eyes(p)
+  const {p,match}=this,from=eyes(p)
+  const target=a.vehicle?.montero?monteroSeat(a.vehicle,a.copilot,true):a,d=distance(p,target)
   // La mira sigue muestras espaciadas, con error lateral en metros. Las
   // ráfagas cortas y la corrección entre ellas dan tiempo para reaccionar.
   if(now>=this.aimAt){
    // Con desvío uniforme, la probabilidad de acertar a un blanco
    // centrado es inversamente proporcional al ancho de la dispersión.
    const error=(.4+d*.016)/aimAccuracy
-   const height=a.vehicle?1.13:eyeHeight(a)*.72
-   this.yaw=heading(p,a)+atan2((this.random()*2-1)*error,Math.max(d,1))
-   this.pitch=limit(atan2(a.y+height+(this.random()-.5)*.27-from.y,d),1.38)
+   const height=a.vehicle?.montero?-.17:a.vehicle?1.13:eyeHeight(a)*.72
+   this.yaw=heading(p,target)+atan2((this.random()*2-1)*error,Math.max(d,1))
+   this.pitch=limit(atan2(target.y+height+(this.random()-.5)*.27-from.y,d),1.38)
    this.aimAt=now+105+this.random()*50
   }
   this.turn(this.yaw,this.pitch,dt)
   this.walk(this.strafe,false,!p.reloadAt)
   if(now<this.reactAt||now<this.burstAt||p.reloadAt||p.nextShot>now||
    Math.abs(angle(this.yaw-p.yaw))>.055||Math.abs(this.pitch-p.pitch)>.05)return
-  if(!clear(match,from,eyes(a)))return
+  if(!visible(match,p,a))return
   // El peatón que se cruza tapa el tiro. Esperar, sin disparar a la multitud.
   const actors=match.traffic?.actors
   if(actors&&traceShot(from,shotDirection(p.yaw,p.pitch),d+1,actors,[]).distance<d+1)return

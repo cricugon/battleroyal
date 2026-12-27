@@ -18,6 +18,8 @@ const stations={
  mower:{url:mowerUrl,title:'Baila Conmigo · Dayvi, Víctor Cárdenas y Kelly Ruiz',loopStart:.1,duration:189.65,gain:.76},
  // Como Antes está 8 LU por debajo de la emisora de los turismos.
  pickup:{url:pickupUrl,title:'Como Antes · Nani Cortés',loopStart:.3,duration:245.6,gain:2.5},
+ // El tema termina a los 173 s. Evitar la cola del videoclip al repetir.
+ montero:{url:SOUND_TRACKS.montero,title:'Una Paloma Blanca · Los Calis x Chocano',loopStart:.23,duration:173.05,gain:.78},
  cupra:cupraPlaylist(SOUND_TRACKS)
 }
 let ctx,buses,tones,vehicles,nextBird=0

@@ -1,6 +1,7 @@
 import {ITEMS,PLAYER_HEIGHT} from './catalog.js'
 import {gunSpec} from './store.js'
 import {posture,eyeHeight,bodyHeight,proneLength} from './stance.js'
+import {monteroSeat} from './montero.js'
 export {EYE_HEIGHT} from './catalog.js'
 
 // Keep the clock of the burst across uneven frames. Never accumulate
@@ -80,7 +81,7 @@ function sideOfHit(o,a,angle,radius,back=0){
 
 function shotSide(o,a,angle,zone){
  const t=posture(a),low=Math.min(1,t),flat=t-low
- if(a.vehicle)return sideOfHit(o,driverSeat(a.vehicle),angle,zone==='head'?.18:.28)
+ if(a.vehicle)return sideOfHit(o,vehicleSeat(a,zone==='torso'),angle,zone==='head'?.18:.28)
  const radius=zone==='head'?.19:zone==='torso'?.316:.235
  // Al tumbarse, el origen sigue bajo la cabeza y los pies se alejan.
  const back=zone==='head'?0:zone==='torso'?.195*low+.275*flat:
@@ -180,10 +181,10 @@ function lowPlayer(o,d,a,t,limit){
 function hitCar(o,d,c,limit){
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),x=o.x-c.x,z=o.z-c.z
  const origins=[x*v-z*s,o.y-c.y,x*s+z*v],dir=[d.x*v-d.z*s,d.y,d.x*s+d.z*v]
- function box(w,h,l,y,z=0){
+ function box(w,h,l,y,z=0,x=0){
   let a=.01,b=limit
   for(let i=0;i<3;i++){
-   const r=i===0?w:i===1?h:l,q=origins[i]-(i===1?y:i===2?z:0)
+   const r=i===0?w:i===1?h:l,q=origins[i]-(i===0?x:i===1?y:z)
    if(Math.abs(dir[i])<1e-8){if(Math.abs(q)>r)return;continue}
    const lo=(-r-q)/dir[i],hi=(r-q)/dir[i]
    a=Math.max(a,Math.min(lo,hi));b=Math.min(b,Math.max(lo,hi))
@@ -191,7 +192,22 @@ function hitCar(o,d,c,limit){
   }
   limit=a
  }
- if(c.vespino){
+ if(c.montero){
+  // El techo del turismo normal cortaría los tiros a la altura de los ojos
+  // del Montero. Aquí solo la chapa, el techo y los pilares dan cobertura.
+  box(.86,.43,1.98,.72,.07)
+  box(.84,.055,1.12,1.78,-.71)
+  box(.36,.36,.15,1.03,-1.99,.15)
+  for(const sign of [-1,1]){
+   for(const z of [-1.218,1.218])box(.155,.385,.38,.388,z,.777*sign)
+   box(.055,.31,.095,1.44,-.47,.794*sign)
+   box(.09,.31,.11,1.44,-1.76,.75*sign)
+  }
+  // Los montantes delanteros siguen la inclinación del parabrisas.
+  origins[2]+=.68*(origins[1]-1.44)
+  dir[2]+=.68*dir[1]
+  for(const sign of [-1,1])box(.054,.31,.064,1.44,.565,.81*sign)
+ }else if(c.vespino){
   // Ruedas, bastidor, sillín y manillar. La moto no sirve de techo
   // ni protege al conductor a la altura de las ventanillas de un coche.
   box(.065,.275,.27,.294,-.55)
@@ -230,7 +246,9 @@ function hitCar(o,d,c,limit){
 
 // Offsets from the seated heads in the four vehicle models, in local +Z.
 const cabinZ=[-.26,-.33,-.49,-.29],cabinY=[1.18,1.17,1.08,1.23]
-function driverSeat(c){
+function vehicleSeat(a,torso=false){
+ const c=a.vehicle
+ if(c.montero)return monteroSeat(c,a.copilot,torso)
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),type=c.seed%4,z=cabinZ[type]
  if(c.vespino){
   // En las curvas la cabeza puede desplazarse 34 cm. Estimar la
@@ -267,9 +285,10 @@ export function traceShot(o,d,limit,actors,cars,dogs=[]){
    continue
   }
   if(a.vehicle){
-   const seat=driverSeat(a.vehicle)
+   const seat=vehicleSeat(a)
    const head=hitDistance(o,d,seat,.18,.16,-.13)
-   const torso=hitDistance(o,d,seat,.28,-.13,-.65)
+   // El copiloto solo sobresale por encima del borde de la puerta.
+   const torso=a.copilot?hitDistance(o,d,vehicleSeat(a,true),.28,-.13,-.31):hitDistance(o,d,seat,.28,-.13,-.65)
    const legs=a.vehicle.vespino?hitDistance(o,d,a.vehicle,.28,.96,.35):Infinity
    const t=Math.min(head,torso,legs)
    if(t<distance){distance=t;target=a;zone=t===head?'head':t===legs?'legs':'torso'}

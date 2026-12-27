@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 const {outputFiles}=buildSync({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {actorsReady,makePerson,makeCar} from './models.js'
+    export {createMonteroModel} from './monteroModel.js'
     export {poseFall} from './fallPose.js'
     export {poseSmokingAvatar} from './smokingView.js'
     export {policeReaction,stand,talk} from './fiestaMotion.js'
@@ -67,6 +68,42 @@ for(const profile of ['economico','alta']){
   }
  })
 }
+
+test('Montero · el copiloto conserva asiento, puntería y retroceso al cambiar de conductor',async()=>{
+ const {makePerson,createMonteroModel}=await load('economico')
+ const car=createMonteroModel(),glass=car.userData.passengerDoor.getObjectByName('Luna')
+ car.rotation.set(.16,2.4,-.08,'YXZ')
+ const rider={id:3},state={driver:1,copilot:rider.id,rider,driverModel:id=>makePerson(id),dt:.016}
+ const pose=()=>{
+  car.userData.pose(0,0,0,state)
+  return car.getObjectByName('Copiloto')
+ }
+ const actor=pose()
+ assert.equal(glass.visible,false)
+ const head=actor.userData.joints.Head
+ const local=car.worldToLocal(head.getWorldPosition(car.position.clone()))
+ assert.ok(local.x<-.75&&local.y>1.3&&local.y<1.6&&Math.abs(local.z)<.25)
+ for(const [driver,weapon,turn,pitch] of [[1,'rifle',0,0],[null,'pistol',1.33,.65],[4,'sniper',-1.33,-.65]]){
+  state.driver=driver
+  const yaw=car.rotation.y+Math.PI/2+turn
+  Object.assign(rider,{weapon,yaw,pitch})
+  assert.equal(pose(),actor)
+  const gun=actor.getObjectByName('Equipo '+weapon)
+  const expected=car.position.clone().set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
+  assert.ok(gun.getWorldDirection(car.position.clone()).negate().angleTo(expected)<.001)
+ }
+ const grip=actor.getObjectByName('Equipo sniper').parent,rest=grip.quaternion.clone()
+ car.userData.shot(rider.id)
+ pose()
+ assert.ok(grip.quaternion.angleTo(rest)>.05)
+ state.rider=null // En primera persona la ventanilla sigue bajada.
+ assert.equal(pose(),undefined)
+ assert.equal(glass.visible,false)
+ state.copilot=null
+ pose()
+ assert.equal(glass.visible,true)
+ car.userData.dispose()
+})
 
 test('El observador ve la calada en la boca de ambos avatares al caminar o agacharse',async()=>{
  const {makePerson,poseSmokingAvatar}=await load('economico')

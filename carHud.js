@@ -11,6 +11,7 @@ export function carHud(toggle,send=()=>{},onRecover){
   <button id="getIn" hidden aria-keyshortcuts="C">
    <kbd>C</kbd><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M4 10 7 4h14l3 6M2 9l2 1h20l2-1M4 10l-1 3v6h22v-6l-1-3M5 19v2m18-2v2M6 14h3m10 0h3m-10 2h4"/></svg>Conducir
   </button>
+  <button id="copilotExit" aria-keyshortcuts="C" hidden><kbd>C</kbd> Bajar <span>Copiloto</span></button>
   <div id="cockpit" hidden>
    <div class="instruments">
     <div class="velocity"><strong id="speed">0</strong><span>KM/H</span><b id="gear">N</b></div>
@@ -21,6 +22,7 @@ export function carHud(toggle,send=()=>{},onRecover){
      <span id="conditionPct"></span>
     </div>
     <div id="carWarning" role="alert" hidden>Frena y baja del coche</div>
+    <div id="copilotName" hidden></div>
     <div class="station"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 7v4m4-8v12m5-14v16m5-12v8m4-6v4"/></svg>Radio Robledo</div>
     <div id="track"></div>
    </div>
@@ -34,8 +36,9 @@ export function carHud(toggle,send=()=>{},onRecover){
    </div>
   </div>`)
  const cockpit=get('cockpit'),prompt=get('getIn'),brake=get('brake'),out=get('getOut')
- const reset=get('recoverVehicle'),caption=reset.querySelector('span')
+ const reset=get('recoverVehicle'),caption=reset.querySelector('span'),exit=get('copilotExit')
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
+ const rider=get('copilotName')
  const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
  const miniIcon='M5 13h9a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6ZM3 12V8h4V2h7l2 7H7V8M5 16h1m4 0h1m3 0h1m1-7 4 6m0-4v7h5z'
  const pickupIcon='M5 17H2v-7h10V4h6l3 6 4 1v6h-3M9 17h9M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0m13 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0M12 10h9'
@@ -45,7 +48,7 @@ export function carHud(toggle,send=()=>{},onRecover){
   return {path,base:path.getAttribute('d')}
  })
  let braking=false,previous=-1,previousScale=0,lastHealth=-1,vehicle='coche'
- prompt.onclick=out.onclick=toggle
+ prompt.onclick=out.onclick=exit.onclick=toggle
  function recover(){
   if(!cockpit.hidden&&!reset.hidden&&!reset.disabled)onRecover()
  }
@@ -61,10 +64,15 @@ export function carHud(toggle,send=()=>{},onRecover){
  function key(button,name){
   if(button.firstElementChild.textContent!==name)button.firstElementChild.textContent=name
  }
- function paint(car,available,label,missionPrompt=false,mission,now){
+ function paint(car,available,label,missionPrompt=false,mission,now,copilot=false){
   if(car?.destroyed)car=null
   // En la zona de descarga el mismo botón del mando confirma la acción.
-  const shortcut=(!missionPrompt&&(available||car)&&label?.('car'))||'C'
+  const shortcut=(!missionPrompt&&(available||car||copilot)&&label?.('car'))||'C'
+  if(copilot)key(exit,shortcut)
+  if(exit.hidden===copilot){
+   exit.hidden=!copilot
+   document.body.classList.toggle('copilot',copilot)
+  }
   if(available)key(prompt,shortcut)
   if(car){
    key(out,/ [×○□△]$/.test(shortcut)?shortcut.at(-1):shortcut)
@@ -72,12 +80,14 @@ export function carHud(toggle,send=()=>{},onRecover){
   }
   const choice=car||available
   const kind=choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':'coche'
-  if(vehicle!==kind){
-   vehicle=kind
+  const second=available?.montero&&available.driver!=null
+  const action=second?'copiloto':kind
+  if(vehicle!==action){
+   vehicle=action
    const feminine=kind==='mini'||kind==='pickup'
    const from=(feminine?'de la ':'del ')+kind
    for(const {path,base} of icons)path.setAttribute('d',kind==='Vespino'?bikeIcon:kind==='mini'?miniIcon:kind==='pickup'?pickupIcon:base)
-   prompt.lastChild.textContent=kind==='coche'?'Conducir':(feminine?'Subir a la ':'Subir al ')+kind
+   prompt.lastChild.textContent=second?'Subir de copiloto':kind==='coche'?'Conducir':(feminine?'Subir a la ':'Subir al ')+kind
    warning.textContent='Frena y baja '+from
    condition.setAttribute('aria-label','Estado '+from)
    previous=-1
@@ -91,6 +101,9 @@ export function carHud(toggle,send=()=>{},onRecover){
   const canRecover=!!((missionVehicle(car)||car?.montero)&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
+  const passenger=car.rider?.name
+  if(rider.hidden===!!passenger)rider.hidden=!passenger
+  if(passenger&&rider.textContent!=='Copiloto · '+passenger)rider.textContent='Copiloto · '+passenger
   if(canRecover){
    key(reset,label?.('recover')||'R')
    const wait=recoverySeconds(car,now)

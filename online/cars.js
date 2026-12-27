@@ -52,7 +52,14 @@ export function onlineCars(duel=false){
  function sync(players,me,stops=parked,replay=false){
   reconcile(stops)
   targets.clear()
-  for(const p of players)if(p.vehicle)targets.set(p.vehicle,p.id===me?.id?me:p)
+  // Solo el conductor dicta el rumbo. La mirada del copiloto pertenece
+  // a su avatar, incluso cuando se queda solo en el Montero aparcado.
+  let rider
+  for(const p of players)if(p.vehicle){
+   const state=p.id===me?.id?me:p
+   if(state.copilot)rider=state
+   else targets.set(p.vehicle,state)
+  }
   for(const [i,c] of cars.entries()){
    const q=targets.get(c.id)
    c.cargo=stops[i].cargo
@@ -61,6 +68,8 @@ export function onlineCars(duel=false){
     c.extraCargo=stops[i].extraCargo
     c.huntOwner=stops[i].huntOwner
     c.passenger=stops[i].passenger
+    c.rider=rider?.vehicle===c.id?rider:null
+    c.copilot=c.rider?.id??null
    }
    const resumed=c.cinematic&&!q?.cinematic
    if(c.pickup||c.cupra){
@@ -68,12 +77,13 @@ export function onlineCars(duel=false){
     c.stopZ=q?.stopZ
    }
    // Las repeticiones pueden volver a antes de la primera subida.
-   if(missionVehicle(c))c.radioStartedAt=(q||stops[i]).radioStartedAt
+   if(missionVehicle(c)||c.montero)c.radioStartedAt=(q||stops[i]).radioStartedAt
    if(!q){
     // The parking event may be the only update delivered on a slow link.
     const stop=stops[i]
     if(c.driver||missionVehicle(c)||c.x!==stop.x||c.z!==stop.z||c.yaw!==stop.yaw||c.integrity!==stop.integrity||c.destroyed!==stop.destroyed)
      Object.assign(c,stop,{driver:null,speed:0,steer:0})
+    if(c.montero)c.copilot=c.rider?.id??null
     continue
    }
    c.integrity=q.integrity??100
@@ -94,7 +104,7 @@ export function onlineCars(duel=false){
   for(const c of cars){
    const q=targets.get(c.id)
    if(!q)continue
-   const local=c.id===me.vehicle
+   const local=q.id===me.id&&c.id===me.vehicle&&!me.copilot
    if(local){
     own=c
     if(age<.32){

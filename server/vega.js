@@ -70,6 +70,7 @@ export async function setupVega(db,match){
  const gardens=await setupFarms(db)
  match.vega=async(p,q,reply)=>{
   if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
+  if(p.copilot&&q.type==='travel')return reply({error:'Solo puede viajar quien conduce el Montero.'})
   if(p.vehicle&&!['travel','near','list'].includes(q.type))return reply(invalid)
   const id=p.id,local=inVega(p.x,p.z)
   if(q.type==='near'&&local){
@@ -89,16 +90,21 @@ export async function setupVega(db,match){
    if(q.type==='bike'||q.type==='travel'){
     const bike=q.type==='bike',car=p.vehicle
     if(bike?!atBikePark(p):!local&&!atTurn(p))return reply(invalid)
-    const canTravel=()=>!match.missionFor(p)||match.huntMission?.canTravel(p,q.to)
+    const rider=car?.copilot!=null?match.players.get(car.copilot):null
+    const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
     if(!bike&&!canTravel())return reply({error:'Sigue las indicaciones del encargo antes de viajar.'})
-    const result=await gardens.catalogue(id)
+    // Al llegar, cada ocupante conserva sus propias huertas y su protección.
+    // El copiloto recibe sus datos por el estado privado, no por el GPS del conductor.
+    const [result,guest]=await Promise.all([gardens.catalogue(id),rider&&q.to==='vega'?gardens.catalogue(rider.id):null])
     if(match.players.get(id)!==p||!p.connected||p.dead||p.trading||p.cinematic||p.vehicle!==car)return reply(invalid)
     if(bike)return reply(collect(match,p,result))
+    if((car?.copilot??null)!==(rider?.id??null)||rider&&rider.vehicle!==car)return reply(invalid)
     const dest=travelPoint(p,q.to,result.owned)
     if(!dest||!canTravel())return reply(invalid)
     const moved=moveTraveller(match,p,dest)
     if(moved.error)return reply(moved)
     p.vegaOwned=result.owned
+    if(guest)rider.vegaOwned=guest.owned
     return reply({...result,...moved})
    }
    if(q.type==='list'&&(local||isAtNotice(p)))return reply(await gardens.catalogue(id))

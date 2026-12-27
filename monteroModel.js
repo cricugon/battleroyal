@@ -2,6 +2,7 @@ import * as T from 'three'
 import {machineParts} from './machineParts.js'
 import {seatDriver} from './vehicles.js'
 import {makePerson} from './models.js'
+import {seatCopilot} from './monteroCopilot.js'
 
 // Montero de tres puertas. En el coche +Z apunta al morro y +X al conductor.
 const {PI,sin,cos}=Math
@@ -239,6 +240,7 @@ export function createMonteroModel(){
   return group
  }
  const passengerDoor=hinged('Puerta copiloto',hinge,shape.passenger.opaque,shape.passenger.window)
+ const passengerGlass=passengerDoor.getObjectByName('Luna')
  const trunkDoor=hinged('Portón trasero',rear,shape.gate,shape.lunette)
  const spare=mesh(trunkDoor,shape.tyre,'Rueda de repuesto',trim)
  spare.position.set(.15,1.03,-1.99).sub(trunkDoor.position)
@@ -246,11 +248,16 @@ export function createMonteroModel(){
  const seat=new T.Group()
  seat.position.y=.54
  body.add(seat)
- let driver,seated
- function dispose(){driver?.dispose();driver=null}
+ let driver,seated,copilot
+ function dispose(){
+  driver?.dispose()
+  copilot?.dispose()
+  driver=copilot=null
+ }
+ function shot(id){if(copilot&&id===copilot.id)copilot.shot()}
  function pose(phase=0,run,fall,motion={}){
-  const {driver:id,time=0,steer=0,accel=0,roll=0,distance=0}=motion
-  if(driver&&id!==seated)dispose()
+  const {driver:id,time=0,steer=0,accel=0,roll=0,distance=0,rider}=motion
+  if(driver&&id!==seated){driver.dispose();driver=null}
   if(!driver&&id!=null&&distance<65){
    seated=id
    driver=seatDriver(seat,0,cabin,motion.driverModel?.(id,0)??makePerson(4))
@@ -259,11 +266,20 @@ export function createMonteroModel(){
   wheel.rotation.set(-.34,0,1.8*angle)
   driver?.pose(distance<72,steer,1.8*angle,time)
   body.rotation.set(-accel*.0028,0,roll*1.12)
+  passengerGlass.visible=motion.copilot==null
+  if(copilot&&(!rider||copilot.id!==rider.id||copilot.avatarCode!==rider.avatarCode)){
+   copilot.dispose()
+   copilot=null
+  }
+  if(rider){
+   if(!copilot)copilot=seatCopilot(body,motion.driverModel?.(rider.id,0)??makePerson(4),rider)
+   copilot.pose(rider,car,motion.dt??0)
+  }
   for(let i=0;i<4;i++)tyres[i].rotation.set(phase,i<2?angle:0,0,'YXZ')
   front.visible=id!=null
   brake.visible=id!=null&&motion.brake>.28
  }
- Object.assign(car.userData,{pose,dispose,passengerDoor,trunkDoor})
+ Object.assign(car.userData,{pose,dispose,shot,passengerDoor,trunkDoor})
  pose()
  return car
 }

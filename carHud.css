@@ -1,9 +1,13 @@
 .driving #hud :is(#gun,#near,#reticle,#hit,#tip),.driving #pad>button,
-body:not(.playing) #getIn,body:not(.playing) #cockpit{display:none!important}
-#getIn,#cockpit{position:absolute;color:var(--off);font:1.26em Cond;text-transform:uppercase;letter-spacing:.045em}
-#getIn{top:43%;left:50%;transform:translate(-50%,-50%);padding:.56em .9em .56em .65em;gap:.55em;
+.copilot #pad>:not(#trigger,#zoom,#reload,#swap),body:not(.playing) :is(#getIn,#cockpit,#copilotExit){display:none!important}
+#getIn,#cockpit,#copilotExit{position:absolute;color:var(--off);font:1.26em Cond;text-transform:uppercase;letter-spacing:.045em}
+#getIn{top:43%;left:50%;transform:translate(-50%,-50%)}
+#copilotExit{bottom:var(--gap);left:50%;transform:translateX(-50%)}
+#copilotExit span{font:0.82em Cond;color:var(--accent);border-left:1px solid #fff4;padding-left:.65em}
+#copilotName{font:1em/1.3 Cond;text-transform:none;color:#fcf8ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:.3em}
+#getIn,#copilotExit{padding:.56em .9em .56em .65em;gap:.55em;
  background:#101a23f2;border:1px solid #ffcb4980;border-left:3px solid var(--accent);border-radius:6px;box-shadow:0 4px 14px #0005}
-#getIn kbd,.carButtons kbd{background:var(--accent);color:var(--dark);border-color:#e2af3f;font:1em Cond;min-width:1.6em}
+#getIn kbd,#copilotExit kbd,.carButtons kbd{background:var(--accent);color:var(--dark);border-color:#e2af3f;font:1em Cond;min-width:1.6em}
 #getIn svg{width:1.46em;height:1.46em}
 #getIn:hover{border-color:var(--accent)}
 #cockpit{right:var(--gap);bottom:var(--gap);width:15.5em;font-size:clamp(14px,1.22vw,20px)}
@@ -39,8 +43,9 @@ body:not(.playing) #getIn,body:not(.playing) #cockpit{display:none!important}
 #recoverVehicle:active svg{color:inherit}
 #recoverVehicle:disabled{cursor:default;filter:grayscale(1)}
 @media(pointer:coarse){
- #getIn kbd,.carButtons kbd{display:none}
- #getIn{min-height:48px;font-size:17px}
+ #getIn kbd,#copilotExit kbd,.carButtons kbd{display:none}
+ #getIn,#copilotExit{min-height:48px;font-size:17px}
+ #copilotExit{left:var(--gap);bottom:105px;transform:none}
  #cockpit{font-size:12px;width:min(45vw,18em)}
  .carButtons{position:fixed;right:var(--gap);bottom:152px;flex-direction:column-reverse;gap:12px}
  .carButtons button{width:88px;min-height:48px;font-size:16px;background:#0e1922ce;border-color:#fff8}

@@ -57,6 +57,32 @@ test('Un solo Echato, abatible con armas o coche, cambia de calle y no ocupa pla
   assert.deepEqual(records, [[p.id, 1, 0], [p.id, 1, 0]])
 })
 
+test('Echato ve por cada ventanilla del Montero a quien está delante y respeta su tregua', () => {
+  for (const sign of [-1, 1]) {
+    const { m, p, bot, events } = plaza()
+    const q = m.join({ id: 'otro', name: 'Laura', huntUnlocked: true })
+    p.huntUnlocked = true
+    q.shieldUntil = 0
+    Object.assign(m.montero, m.spawns[0], { yaw: sign * Math.PI / 2 })
+    m.mount(p, m.montero)
+    m.mount(q, m.montero)
+    const [near, far] = sign < 0 ? [q, p] : [p, q]
+    const ai = m.echatoAI
+    ai.random = () => .5
+    near.echatoIgnoreUntil = m.now + 100
+    ai.scan(m.now)
+    assert.ok(!ai.target)
+    m.now += 100
+    ai.scan(m.now)
+    assert.equal(ai.target, near)
+    m.now = ai.reactAt
+    ai.engage(near, m.now, .05)
+    assert.ok(events.some(e => e.type === 'shot' && e.id === bot.id && e.hit))
+    assert.ok(near.hp < 100)
+    assert.equal(far.hp, 100)
+  }
+})
+
 test('Un peatón puede tapar el disparo de Echato sin recibir daño', () => {
   const { m, p, bot, events } = plaza()
   const pedestrian = { id: 0, x: bot.x, y: bot.y, z: -880, hp: 100 }

@@ -3,7 +3,7 @@ import {gestureMs} from '../shared/vegaAim.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
-import {createMontero,monteroReturnMs,monteroPark,canDriveMontero} from '../shared/montero.js'
+import {createMontero,monteroReturnMs,monteroPark,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
@@ -12,7 +12,7 @@ import {nextShotAt,shotAim,shotDirection,addShotHit,traceShot,vehicleFallHit} fr
 import {planVault,vaultPose,actorBlocks,settleVault} from '../shared/vault.js'
 import {still,integrate,toggleStance} from '../shared/motion.js'
 import {eyeHeight,resetStance,standForJump,lowered} from '../shared/stance.js'
-import {createCars,nearCar,exitPoint,drive,carBlocks,restoreCars,missionVehicle} from '../shared/driving.js'
+import {createCars,nearCar,canBoardCopilot,exitPoint,drive,carBlocks,restoreCars,missionVehicle} from '../shared/driving.js'
 import {damageCar,carCondition} from '../shared/carDamage.js'
 import {createCrowd} from '../shared/crowd.js'
 import {inBounds} from '../shared/perimeter.js'
@@ -50,6 +50,11 @@ const separateAreas=(a,b)=>inVega(a.x,a.z)!==inVega(b.x,b.z)
 const free=(x,z,duel)=>inBounds(x,z,2,duel)&&!blocked(x,z,.6)&&canMove({},x,z)
 const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
 const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
+function look(p,yaw,pitch){
+ yaw%=2*Math.PI
+ p.yaw=p.copilot?copilotYaw(p.vehicle,yaw):yaw
+ p.pitch=p.copilot?copilotPitch(pitch):clamp(pitch,-1.45,1.45)
+}
 function spot(p,d=1.36,a=p.yaw||0,duel=!!p.team){
  if(p.deck!=null)return {x:p.x,y:floorY(p),z:p.z}
  for(let k=0;k<16;k++){
@@ -374,14 +379,15 @@ export class Match{
   if(!p.connected||p.dead||p.vault||p.cinematic||p.trading||p.housing?.phase==='choice'||!v||typeof v!=='object')return
   const {yaw,pitch,right,forward}=v
   if(![yaw,pitch,right,forward].every(Number.isFinite))return
-  if(p.vehicle){
+  if(p.vehicle&&!p.copilot){
    p.input={right:clamp(right,-1,1),forward:clamp(forward,-1,1),brake:v.brake===true}
    p.lastInput=this.now
    return
   }
-  p.yaw=yaw%(2*Math.PI);p.pitch=clamp(pitch,-1.45,1.45)
+  look(p,yaw,pitch)
   if(p.barSeat!=null||p.boardSeat!=null)return
-  p.input={yaw:p.yaw,pitch:p.pitch,right:clamp(right,-1,1),forward:clamp(forward,-1,1),aim:v.aim===true,run:v.run===true,firing:v.firing===true}
+  p.input={yaw:p.yaw,pitch:p.pitch,aim:v.aim===true,firing:v.firing===true,
+   right:p.copilot?0:clamp(right,-1,1),forward:p.copilot?0:clamp(forward,-1,1),run:!p.copilot&&v.run===true}
   if(safeZone(p)||p.smoke||this.carrying(p)||this.blessed(p))p.input.aim=p.input.firing=false
   p.lastInput=this.now
  }
@@ -403,7 +409,7 @@ export class Match{
   return {id,x,y,z,yaw,...carCondition(car),
    ...(car.cargo&&{cargo:car.cargo}),
    ...(car.cargoClaim&&{cargoClaim:car.cargoClaim}),
-   ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,extraCargo:car.extraCargo}),
+   ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,extraCargo:car.extraCargo}),
    ...(car.vespino&&{vespino:car.vespino,owner:car.owner,seed:0}),
    ...(car.cupra&&{harinaRoute:!!car.harinaRoute}),
    ...(car.cordero&&{cordero:true}),
@@ -437,13 +443,24 @@ export class Match{
   if(!driver&&this.cars.includes(car))this.emit('parked',this.carState(car))
   return true
  }
- safeDoor(c,force=true){
-  const to=exitPoint(c,this.cars,this.occupants(),this.duel)
+ safeDoor(c,force=true,copilot=false){
+  const to=exitPoint(c,this.cars,this.occupants(),this.duel,copilot)
   if(to||!force)return to
-  return exitPoint(c,this.cars,[],this.duel)||this.spawns.find(q=>!this.carAt(q.x,q.z))||this.spawns[0]
+  return exitPoint(c,this.cars,[],this.duel,copilot)||this.spawns.find(q=>!this.carAt(q.x,q.z))||this.spawns[0]
  }
  seat(p,c){
-  Object.assign(p,{x:c.x,y:c.y,z:c.z,yaw:c.yaw-Math.PI,pitch:0,vx:0,vz:0,vy:0,jump:0,tunnel:false})
+  Object.assign(p,{x:c.x,y:c.y,z:c.z,vx:0,vz:0,vy:0,jump:0,tunnel:false})
+  if(p.copilot){
+   // Conservar la dirección relativa al cristal también al girar o viajar a La Vega.
+   p.yaw=copilotYaw(c,p.seatedYaw==null?undefined:p.yaw+c.yaw-p.seatedYaw)
+   p.seatedYaw=c.yaw
+   return
+  }
+  p.yaw=c.yaw-Math.PI;p.pitch=0
+  if(c.copilot!=null){
+   const rider=this.players.get(c.copilot)
+   if(rider?.copilot&&rider.vehicle===c)this.seat(rider,c)
+  }
  }
  enter(p,id){
   if(this.blessed(p))return this.warnBlessed(p)
@@ -464,8 +481,24 @@ export class Match{
   this.mount(p,c)
  }
  mount(p,c){
-  if(p.vehicle||c.driver!=null||c.vespino&&c.owner!==p.id)return
+  if(p.vehicle||c.vespino&&c.owner!==p.id)return
   if(c.montero&&!canDriveMontero(c,p))return
+  if(c.driver!=null){
+   const driver=this.players.get(c.driver)
+   if(!canBoardCopilot(c,p)||!driver?.huntUnlocked||driver.vehicle!==c)return
+   c.copilot=p.id;p.copilot=true;p.pitch=0
+   if(p.holstered||!weapon(p)||p.slot===KNIFE_SLOT){
+    const slot=p.weapons[p.gunSlot]?p.gunSlot:p.weapons.findIndex(w=>w&&w.id!=='knife')
+    if(slot>=0)this.equip(p,slot)
+   }
+   this.emit('parked',this.carState(c))
+  }else{
+   c.driver=p.id
+   if(c.montero&&c.radioStartedAt==null){
+    c.radioStartedAt=this.now
+    this.emit('parked',this.carState(c))
+   }
+  }
   if(c.vespino&&c.cargoClaim){
    delete c.cargoClaim
    this.emit('parked',this.carState(c))
@@ -473,7 +506,7 @@ export class Match{
   resetStance(p)
   delete c.returnAt
   delete c.farmer
-  c.driver=p.id;p.vehicle=c;p.reloadAt=0;p.input=still()
+  p.vehicle=c;p.reloadAt=0;p.input=still()
   this.seat(p,c)
  }
  storeBike(p){
@@ -487,11 +520,17 @@ export class Match{
   const c=p.vehicle
   if(!c)return
   if(!force&&Math.abs(c.speed)>1)return this.notice(p,c.vespino?'Frena para bajar del Vespino':c.mini?'Frena para bajar de la mini':'Frena para bajar del coche')
-  const to=this.safeDoor(c,force)
+  const to=this.safeDoor(c,force,p.copilot)
   if(!to)return this.notice(p,c.mini?'No hay sitio para bajar · Mueve la mini':'No hay sitio para bajar · Mueve el coche')
-  c.speed=c.steer=0;c.driver=null
+  if(p.copilot){
+   delete c.copilot
+   delete p.copilot
+   delete p.seatedYaw
+  }else{
+   c.speed=c.steer=0;c.driver=null
+  }
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)){
+  if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)){
    c.returnAt=this.now+(c.montero?monteroReturnMs:abandonedCarMs)
    if(!force&&!c.montero&&inVega(c.x,c.z))c.farmer=p.id
   }
@@ -586,6 +625,7 @@ export class Match{
  }
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
+  if(p.copilot&&!['exit','fire','equip','holster','reload','missionCancel'].includes(v.type))return
   if(p.smoke&&v.type!=='missionCancel')return
   if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
   if(blockedInSafeZone(p,v.type))return
@@ -625,8 +665,8 @@ export class Match{
    if(v.type==='missionCancel')return this.missionFor(p)?.release(p)
   }
   if(p.vehicle){
-   if(v.type==='exit')this.park(p)
-   return
+   if(v.type==='exit')return this.park(p)
+   if(!p.copilot)return
   }
   switch(v.type){
    case 'enter':return this.enter(p,v.id)
@@ -672,7 +712,7 @@ export class Match{
    }
    case 'fire':
     if(Number.isFinite(v.yaw)&&Number.isFinite(v.pitch)){
-     p.yaw=v.yaw%(2*Math.PI);p.pitch=clamp(v.pitch,-1.45,1.45)
+     look(p,v.yaw,v.pitch)
      this.fire(p)
     }
   }
@@ -804,12 +844,16 @@ export class Match{
   if(p.cinematic||p.smoke||safeZone(p)||this.carrying(p)||this.blessed(p))return
   const w=p.weapons[p.slot]
   if(!p.bot&&(!w||p.holstered||w.id==='knife'))return this.melee(p)
-  if(!w||p.dead||p.vault||p.vehicle||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
+  if(!w||p.dead||p.vault||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
+  if(p.vehicle||p.copilot){
+   if(!p.copilot||!p.vehicle?.montero||p.vehicle.copilot!==p.id)return
+   if(!copilotWindowClear(p.vehicle,rayLimit))return
+  }
   const g=gunSpec(w.id,p.activeUpgrades)
   if(!(p.immunityUntil>this.now))p.shieldUntil=0
   p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
   const {yaw,pitch}=shotAim(p,w.id,this.now,p.input.aim)
-  const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
+  const o=p.copilot?copilotEye(p.vehicle):{x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.players.values()].filter(a=>a!==p&&!a.cinematic&&(!p.team||a.team!==p.team&&a.connected))
   if(!p.bot&&this.echato&&!this.echato.dead){
    this.echatoAI.heard(p)
@@ -871,10 +915,10 @@ export class Match{
   this.traffic?.panic(p.x,p.z)
   const skin=p.equippedSkins[w.id]
   const recoil=p.recoil&&{weapon:w.id,yaw:p.recoil.yaw,pitch:p.recoil.pitch}
-  this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),weapon:w.id,...(recoil&&{recoil}),...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
+  this.emit('shot',{id:p.id,...(p.bot&&{bot:true}),...(p.copilot&&{vehicle:p.vehicle.id}),weapon:w.id,...(recoil&&{recoil}),...(skin&&{weaponSkin:skin}),...(p.posture&&{posture:p.posture}),...o,...mainEnd,hit,kill,...(hit&&{zone:hitZone}),...(hitZone==='head'&&{headshot:true})})
  }
  carUpdateDue(now){
-  return this.cars.some(c=>missionVehicle(c)?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.returnAt<=now)
+  return this.cars.some(c=>missionVehicle(c)?c.destroyed||c.expiresAt<=now:c.returnAt==null?c.destroyed:c.copilot==null&&c.returnAt<=now)
  }
  step(dt,now){
   this.now=now
@@ -914,9 +958,9 @@ export class Match{
    if(p.bot){
     if(!active.length)continue
     this.echatoAI.step(dt)
-   }else if(now-p.lastInput>400)p.input=p.vehicle?{...still(),brake:true}:still()
+   }else if(now-p.lastInput>400)p.input=p.vehicle&&!p.copilot?{...still(),brake:true}:still()
    const towerFall=p.vault?.belfry
-   if(p.vehicle){
+   if(p.vehicle&&!p.copilot){
     const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount),!!p.team)
     this.seat(p,p.vehicle)
     if(crash){
@@ -929,7 +973,7 @@ export class Match{
      if(p.dead)continue
      this.emit('crash',{x:p.x,z:p.z})
     }
-   }else if(integrate(p,p.input,dt,p.tunnel?null:this.carAt)){
+   }else if(!p.vehicle&&integrate(p,p.input,dt,p.tunnel?null:this.carAt)){
     if(towerFall)p.immunityUntil=0
     this.eliminate(p,null,'fall')
     continue
@@ -972,7 +1016,7 @@ export class Match{
  }
  publicState(p,includeAvatar=false,showTable=true){
   const pose=vaultPose(p)
-  const gun=p.holstered||p.vehicle||p.cinematic||p.smoke||safeZone(p)||this.carrying(p)||this.blessed(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
+  const gun=p.holstered||p.vehicle&&!p.copilot||p.cinematic||p.smoke||safeZone(p)||this.carrying(p)||this.blessed(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
@@ -988,6 +1032,7 @@ export class Match{
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
     integrity:carCondition(p.vehicle).integrity}),
+   ...(p.copilot&&{copilot:true}),
    ...(p.deck!=null&&{deck:p.deck}),
    ...(lowered(p)&&{stance:p.stance,posture:round(p.posture)}),
    ...(p.backSlope&&{backSlope:round(p.backSlope)}),
@@ -1007,8 +1052,8 @@ export class Match{
   let hidden
   for(const a of this.combatants()){
    if(a===p||!a.posture||a.dead||p.team&&p.team===a.team||distance(p,a)>39)continue
-   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
-   const dx=a.x-p.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-p.z,len=Math.hypot(dx,dy,dz)
+   const o=p.copilot?copilotEye(p.vehicle):{x:p.x,y:p.y+eyeHeight(p),z:p.z}
+   const dx=a.x-o.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-o.z,len=Math.hypot(dx,dy,dz)
    if(len<.5)continue
    const d={x:dx/len,y:dy/len,z:dz/len}
    if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team,p.harinaRoute)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
@@ -1037,7 +1082,7 @@ export class Match{
    ...(p.huntUnlocked&&{huntUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),
    ...(this.huntMission?.owner===p?{mission:{...this.huntMission.run}}:
-    this.montero&&(this.huntMission.owner||this.montero.driver!=null||distance(this.montero,monteroPark)>5)&&{huntBusy:true}),
+    this.montero&&(this.huntMission.owner||this.montero.driver!=null||this.montero.copilot!=null||distance(this.montero,monteroPark)>5)&&{huntBusy:true}),
    ...(this.cordero.owner===p?{mission:{...this.cordero.run}}:this.cordero.owner&&p.corderoEligible&&{corderoBusy:true}),
    ...(this.harina.owner===p?{mission:{...this.harina.run}}:this.harina.owner&&{harinaBusy:true}),
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),

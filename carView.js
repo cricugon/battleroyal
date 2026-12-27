@@ -8,6 +8,7 @@ import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
 import {createCupra} from './cupraModel.js'
 import {createMonteroModel,monteroWheelRadius} from './monteroModel.js'
+import {monteroId} from './shared/montero.js'
 import {createHunter,seatHunter} from './hunter.js'
 import {makeVespino,wheelRadius} from './vespinoModel.js'
 import {makeWildlife} from './vegaWildlife.js'
@@ -59,8 +60,10 @@ export function createCarView(scene,ground,driverModel,duel=false){
   following=null
   time=0
   effects.reset()
+  byId.get(monteroId)?.group.userData.dispose()
   for(const a of agents)hide(a)
  }
+ function shot(event){byId.get(event.vehicle)?.group.userData.shot?.(event.id)}
  function update(cars,p,dt,ownId,traffic,cinematic=false,loadingId){
   if(cinematic||ownId!==following)following=null
   time+=dt
@@ -118,6 +121,13 @@ export function createCarView(scene,ground,driverModel,duel=false){
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
+   if(car.montero){
+    // Durante el tutorial el Cazador ocupa el asiento. En primera persona
+    // solo se ve el arma propia, sin una segunda cabeza delante de la cámara.
+    const local=p.copilot&&p.vehicle===car.id
+    a.motion.copilot=car.huntOwner==null?car.copilot:null
+    a.motion.rider=!local&&a.motion.copilot!=null&&car.rider?.id===car.copilot?car.rider:null
+   }
    if(a.pickup||a.cupra)a.motion.cinematic=!!car.cinematic
    if(missionVehicle(a))a.motion.fill=car.destroyed||car.cordero?0:car.fill
    if(car.cordero){
@@ -213,5 +223,5 @@ export function createCarView(scene,ground,driverModel,duel=false){
   cam.rotation.set(view.pitch,view.yaw,0,'YXZ')
   return view
  }
- return {update,camera,reset,agents,explode:effects.explode}
+ return {update,camera,reset,shot,agents,explode:effects.explode}
 }

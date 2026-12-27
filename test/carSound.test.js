@@ -380,3 +380,36 @@ test('Un fallo del MP3 no interrumpe el motor ni repite la petición en cada fot
  assert.equal(radio().length,0)
  assert.ok(playing.length>0)
 })
+
+test('Montero · ambos ocupantes y un peatón comparten la pista incluso al cambiar de conductor',t=>{
+ const {ctx,buses,listener,playing}=setup(t)
+ const montero={url:'/paloma.mp3',title:'Una Paloma Blanca',buffer:{duration:173.15},loopStart:.23,duration:173.05}
+ const car={id:'montero',montero:true,driver:null,x:4,z:0,speed:0}
+ const audio=()=>createCarAudio(ctx,buses,null,{montero})
+ const driver=audio(),copilot=audio(),street=audio()
+ driver.update([car],listener,null,10000,false,true)
+ assert.equal(playing.length,0)
+ Object.assign(car,{driver:'a',radioStartedAt:10000})
+ ctx.currentTime=.5
+ driver.update([car],listener,car.id,10500,false,true)
+ ctx.currentTime=5
+ copilot.update([car],listener,car.id,15000,false,true)
+ street.update([car],listener,null,15000,false,true)
+ const [first,second,third]=playing
+ assert.equal(first.offset,.5)
+ assert.equal(second.offset,5)
+ assert.equal(third.offset,5)
+ assert.equal(second.output.output.gain.value,first.output.output.gain.value)
+ assert.ok(third.output.output.gain.value<first.output.output.gain.value)
+ ctx.currentTime=6
+ car.driver=null
+ copilot.update([car],listener,car.id,16000,true,true)
+ assert.equal(playing.length,3)
+ assert.ok(!second.stopped)
+ car.driver='b'
+ ctx.currentTime=7
+ copilot.update([car],listener,car.id,17000,false,true)
+ assert.equal(playing.length,3)
+ assert.equal(second.loopEnd,173.05)
+ assert.equal(second.loop,true)
+})

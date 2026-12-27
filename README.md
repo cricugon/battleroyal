@@ -408,7 +408,11 @@ Un primer disparo en la cabeza deja la pieza intacta. Las heridas en las patas o
 
 En pantalla táctil, pulsa el botón de la acción correspondiente. Guarda antes los aperos si estabas cultivando. Con una pieza en brazos puedes volver andando a Robledo, pero tienes las manos ocupadas. También puedes meterla en el maletero de un coche del pueblo o llevarla atada detrás de tu Vespino. Descarga la pieza antes de entrar a venderla.
 
-El **Montero** es único en el servidor, irrompible y tiene sitio para tres piezas. Lo comparten quienes han terminado el tutorial. Mientras dure el encargo queda reservado para su participante. Si pasa 30 minutos sin uso vuelve con la carga a su plaza cuando esté libre. Los demás vehículos admiten una pieza cada uno.
+El **Montero** es único en el servidor, irrompible y tiene sitio para tres piezas. Si pasa 30 minutos sin uso vuelve con la carga a su plaza cuando esté libre. Los demás vehículos admiten una pieza cada uno.
+
+**Viajar en pareja.** Los dos jugadores deben haber completado [Doce puntas](#doce-puntas). El primero conduce. Con el coche parado, el segundo se acerca y pulsa **C** o toca **Subir de copiloto**. El conductor confirma el viaje a la Vega para ambos. El acompañante puede apuntar por la ventanilla derecha, disparar, cambiar de arma y recargar con los controles habituales. También puede recibir disparos. Para bajarte, espera a que el coche se detenga y pulsa **C** o **Bajar**. Durante el tutorial el Cazador ocupa la segunda plaza.
+
+La primera subida pone *Una Paloma Blanca* de Los Calis x Chocano en bucle. Las dos plazas y quienes lo ven pasar a pie oyen el mismo tramo. Cambiar de conductor mantiene la canción. Al volver el Montero a su plaza por inactividad, la radio se apaga.
 
 Cualquiera puede llevarse un turismo aparcado con su carga. Si ya completó el tutorial, también puede abrir el maletero y llevarse una pieza. Tu Vespino siempre es tuyo. Solo el jugador que te mató puede quitarte la carga si ya completó el tutorial y la moto está parada. Al volver a montarte, la carga queda protegida otra vez.
 

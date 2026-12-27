@@ -17,7 +17,7 @@ function audioTrack(file){
 fs.mkdirSync(out+'relief',{recursive:true})
 const tracks={radio:audioTrack('assets/radio/bar-pop.mp3'),ambience:audioTrack('assets/bar-ambiente.mp3'),
  charanga:audioTrack('assets/amapola.mp3'),tangana:audioTrack('assets/radio/demasiadas-mujeres.mp3'),
- bisbal:audioTrack('assets/radio/ave-maria.mp3')}
+ bisbal:audioTrack('assets/radio/ave-maria.mp3'),montero:audioTrack('assets/radio/una-paloma-blanca.mp3')}
 const client={...opts,minify:true,target:'es2020',define:{TESTMODE:String(testing),SOUND_TRACKS:JSON.stringify(tracks)}}
 // Keep optional detail maps out of the multiplayer bundle. A low-detail
 // client never requests them. The downloadable solo HTML stays self-contained.

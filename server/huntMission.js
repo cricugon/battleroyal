@@ -40,7 +40,7 @@ export class HuntMission{
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,busy)
   const car=m.cars.find(c=>c.montero)
-  if(!car||car.driver!=null)return m.notice(p,'El Montero está en uso. Vuelve cuando esté libre.')
+  if(!car||car.driver!=null||car.copilot!=null)return m.notice(p,'El Montero está en uso. Vuelve cuando esté libre.')
   if(distance(car,monteroPark)>5){
    if(car.returnAt>m.now)return m.notice(p,'El Montero aún no ha vuelto a casa.')
    const at=createMontero()
@@ -48,6 +48,7 @@ export class HuntMission{
    Object.assign(car,at)
   }
   if(car.cargo)m.hunting.eject(car)
+  delete car.radioStartedAt
   delete car.returnAt
   delete car.farmer
   car.huntOwner=p.id
@@ -266,6 +267,7 @@ export class HuntMission{
   delete p.huntPermit
   delete car.huntOwner
   delete car.passenger
+  delete car.radioStartedAt
   p.cinematic=false
   if(death)p.retryMission={kind:'huntMission',started:run.started}
   car.returnAt=m.now

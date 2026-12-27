@@ -98,7 +98,7 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 
 **Rival de Todos contra todos.** Un solo Echato por sala. Hombre mayor, barrigudo y calvo, con unos mechones blancos. Camisa de cuadros rojiza, rota y abierta, pantalón de campo con remiendos y fusil de asalto. El hexágono violeta del radar lo delata.
 
-Se le conoce por lo que hace y por lo que cuentan de él. Patrulla, investiga ruidos, asoma por las esquinas, se cubre detrás de los coches y corta el fuego si cruza un peatón. Detecta a un máximo de 30 metros. Si mata al jugador le da 30 segundos de tregua desde que reaparece. Cuando cae él, da una moneda y vuelve por otro punto. Tiene sentido bromear con volver a encontrárselo.
+Se le conoce por lo que hace y por lo que cuentan de él. Patrulla, investiga ruidos, asoma por las esquinas, se cubre detrás de los coches y corta el fuego si cruza un peatón. Cuando se cruza con el Montero, distingue al conductor del copiloto asomado y apunta al ocupante que tiene a la vista. Detecta a un máximo de 30 metros. Si mata al jugador le da 30 segundos de tregua desde que reaparece. Cuando cae él, da una moneda y vuelve por otro punto. Tiene sentido bromear con volver a encontrárselo.
 
 **En casa.** Vive en la última casa a mano izquierda al subir Cubillico. En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) llama al jugador con un «¡Chss! ¡Tú! Ven p’acá». Lleva tres días buscando quien le suba una arroba. Según él la gente es muy desagradable porque echa a correr en vez de darle los buenos días. Si le sugieres que deje el fusil en casa, cambia de tema.
 

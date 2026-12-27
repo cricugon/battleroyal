@@ -16,3 +16,42 @@ export function createMontero(){
 export function canDriveMontero(car,p){
  return !p.team&&!!(p.huntUnlocked||p.huntPermit)&&(car.huntOwner==null||car.huntOwner===p.id)
 }
+
+// El Montero avanza hacia +Z y la cámara FPS mira hacia -Z. La ventanilla
+// derecha queda en -X local. Conserva la vuelta del jugador al cruzar ±π.
+const halfWindow=80*Math.PI/180
+export function copilotYaw(car,yaw){
+ const center=car.yaw+Math.PI/2
+ if(!Number.isFinite(yaw))return center
+ const delta=Math.atan2(Math.sin(yaw-center),Math.cos(yaw-center))
+ return yaw+(Math.max(-halfWindow,Math.min(halfWindow,delta))-delta)
+}
+
+export function copilotPitch(pitch){
+ return Number.isFinite(pitch)?Math.max(-Math.PI/4,Math.min(Math.PI/4,pitch)):0
+}
+
+function localPoint(car,x,y,z){
+ const s=Math.sin(car.yaw),c=Math.cos(car.yaw)
+ return {x:car.x+x*c+z*s,y:car.y+y,z:car.z+z*c-x*s}
+}
+
+// El copiloto asoma la cabeza y sigue apoyado en la puerta. Las balas
+// salen de la misma posición que la cámara, ya fuera de la chapa.
+export function monteroSeat(car,copilot,torso=false){
+ // La altura de referencia de cada plaza es la de la cabeza. Solo el
+ // copiloto separa el torso del eje de la cabeza al inclinarse.
+ if(copilot)return localPoint(car,torso?-.67:-.88,1.46,.11)
+ return localPoint(car,.405,1.37,.07)
+}
+
+export function copilotEye(car){
+ return localPoint(car,-.97,1.48,.11)
+}
+
+// Al arrimar la puerta a un muro, la ventana puede quedar tapada aunque
+// la punta del arma esté ya al otro lado. Comprobar antes de gastar munición.
+export function copilotWindowClear(car,rayLimit){
+ const eye=copilotEye(car),dx=eye.x-car.x,dz=eye.z-car.z,len=Math.hypot(dx,dz)
+ return rayLimit(car.x,eye.y,car.z,dx/len,0,dz/len,len)>=len
+}

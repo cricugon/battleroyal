@@ -83,11 +83,19 @@ function clearPath(car,cars,x,z,duel){
  return abs(floorY({x,z})-car.y)<.9
 }
 
+// El acompañante del tutorial ocupa la misma plaza que el segundo jugador.
+export function canBoardCopilot(car,p){
+ return car.montero&&car.driver!=null&&car.driver!==p.id&&car.copilot==null&&
+  car.huntOwner==null&&!car.passenger&&!car.destroyed&&abs(car.speed)<=1&&
+  p.huntUnlocked&&!p.huntPermit&&!p.team
+}
+
 export function nearCar(cars,p){
- if(p.dead||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null)return null
+ if(p.dead||p.vehicle||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null)return null
  let best=null,limit=Infinity
  for(const car of cars){
-  if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
+  if(car.destroyed||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
+  if(car.driver!=null&&!canBoardCopilot(car,p))continue
   if(car.vespino&&car.owner==null||car.montero&&!canDriveMontero(car,p))continue
   const reserved=car.vespino||missionVehicle(car)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
@@ -103,7 +111,7 @@ export function nearCar(cars,p){
 // The driver's predicted car and the last network snapshot can be two
 // different objects. A pedestrian in the underpass is below the road deck.
 function ignore(car,a){
- return a.dead||a.tunnel||a.deck!=null||a.jump>1.8||(a.car?a.id===car.id:car.driver!=null&&a.id===car.driver)
+ return a.dead||a.tunnel||a.deck!=null||a.jump>1.8||(a.car?a.id===car.id:a.id!=null&&(a.id===car.driver||a.id===car.copilot))
 }
 
 // Driver's side first. If parked tight against a wall use the other door,
@@ -112,9 +120,10 @@ const exits=[[1.58,.22],[-1.58,.22],[1.5,-.87],[-1.5,-.87],[0,-2.79],[0,2.79]]
 const mowerExits=[[1.26,0],[-1.26,0],[1.26,-.77],[-1.26,-.77],[0,-1.7],[0,1.7]]
 const miniExits=[[1.29,-.25],[-1.29,-.25],[1.29,.79],[-1.29,.79],[0,-2.23],[0,2.23]]
 const vespinoExits=[[.93,-.2],[-.93,-.2],[.86,.57],[-.86,.57],[0,-1.36],[0,1.36]]
-export function exitPoint(car,cars,actors=[],duel=false){
+export function exitPoint(car,cars,actors=[],duel=false,copilot=false){
  const s=sin(car.yaw),c=cos(car.yaw)
- for(const [side,ahead] of car.vespino?vespinoExits:car.mower?mowerExits:car.mini?miniExits:exits){
+ for(const [offset,ahead] of car.vespino?vespinoExits:car.mower?mowerExits:car.mini?miniExits:exits){
+  const side=copilot?-offset:offset
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
   if(!clearPath(car,cars,x,z,duel))continue
   const y=floorY({x,z})
@@ -294,7 +303,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  for(const car of cars){
   if(car.vespino||missionVehicle(car))continue // Solo los coches públicos tienen plaza fija.
   const i=car.montero?-1:index++
-  if(car.driver!=null||car.montero&&car.huntOwner!=null)continue
+  if(car.driver!=null||car.copilot!=null||car.montero&&car.huntOwner!=null)continue
   if(car.returnAt!=null){
    if(now==null||now<car.returnAt)continue
   }else if(!car.destroyed||(car.revive-=dt)>0)continue
@@ -326,6 +335,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  for(const [car,space] of ready){
   Object.assign(car,space,{y:ground(space.x,space.z),speed:0,steer:0})
   delete car.returnAt
+  if(car.montero)delete car.radioStartedAt
   repairCar(car)
   contacts.delete(car)
   onRestore?.(car)

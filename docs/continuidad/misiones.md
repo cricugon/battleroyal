@@ -107,7 +107,7 @@ El cura de la Purísima presta su Cupra para recoger dos bolsas de harina. Al ca
 
 ## Doce puntas
 
-**Inicio.** Solo en Todos contra todos, sin parcela ni encargos previos. En el portal de Huertas, frente al cuartel, [el Cazador](personajes.md#el-cazador) propone abatir el ciervo al que lleva tres madrugadas siguiendo. Él se queda la pieza. En la escena le da las llaves al jugador, abre la puerta del copiloto y entra. Solo puede salir una pareja a la vez. Si alguien usa el Montero fuera de la misión, el vecino tendrá que esperar.
+**Inicio.** Solo en Todos contra todos, sin parcela ni encargos previos. En el portal de Huertas, frente al cuartel, [el Cazador](personajes.md#el-cazador) propone abatir el ciervo al que lleva tres madrugadas siguiendo. Él se queda la pieza. En la escena le da las llaves al jugador, abre la puerta del copiloto y entra. Solo puede salir una pareja a la vez. Durante este trayecto el Cazador ocupa la plaza de la derecha. Si queda alguien en cualquiera de las dos plazas del [Montero](pueblo.md#la-caza-en-la-vega), el vecino tendrá que esperar para iniciar el tutorial.
 
 **En la Vega.** Por el ramal del cementerio, un barrido de las huertas descubre el claro de la primera senda. Hay seis puntas por asta. La reserva cuenta para el máximo de dos animales vivos. El jugador conduce un poco más, frena, baja y se agacha en el puesto. Si le hace falta, el Cazador le presta una pistola para el ciervo. Un fallo o un susto hacen que huya. Si escapa, se repite desde el puesto, igual que si se deja el cuerpo cinco minutos. Morir libera el turno y se intenta volver al portal al reaparecer.
 
