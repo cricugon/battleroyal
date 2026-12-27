@@ -28,6 +28,7 @@ const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
 const grocer=['#202941','#343944','#ffcb50']
 const tobacconist=['#37534f','#3b3634','#bda371']
 function colors(outfit){
+ if(outfit==='axel')return ['#727f40','#394733','#daad60','#497259']
  if(outfit==='municipal')return ['#a8c9de','#303d52','#1a5066']
  if(outfit==='estanquero')return tobacconist
  return outfit==='tendero'?grocer:outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
@@ -116,6 +117,59 @@ function print(outfit,lite){
   rect(284,162,94,29,accent)
   label('ROBLEDO',331,177,76,15,'#fff')
   rect(0,595,896,26,'#492d1d')
+ }else if(outfit==='axel'){
+  // Franela de cuadros bajo el chaleco. Las mangas tienen su propia escala UV.
+  const leather='#70482c',edge='#364327'
+  rect(0,0,448,620,sleeve)
+  for(const [x,w,dx,dy] of [[0,448,52,54],[896,128,19,40]]){
+   for(let i=0;i<w;i+=dx){
+    rect(x+i,0,dx*.32,620,'#152c2688')
+    rect(x+i+dx*.6,0,dx*.07,620,'#dfdfa78c')
+   }
+   for(let j=0;j<620;j+=dy){
+    rect(x,j,w,dy*.32,'#11281c77')
+    rect(x,j+dy*.6,w,dy*.07,'#e1ddac80')
+   }
+  }
+  rect(896,515,128,74,'#294939')
+  rect(896,520,128,3,'#b3b58a')
+  snap(956,553,7)
+  rect(214,0,20,190,'#234533')
+  snap(224,124,6)
+  // Canesú de ante, ribetes y cuatro bolsillos de fuelle con corchetes.
+  rect(448,0,448,108,edge)
+  rect(448,100,448,3,'#b0a374')
+  line(527,274,290,245,edge,4)
+  rect(518,265,308,46,edge)
+  for(const s of [-1,1]){
+   c.save();c.translate(224,0);c.scale(s,1)
+   path(shirt,82,0,224,0,224,620,0,620,0,182)
+   path(edge,82,0,95,0,11,190,11,620,0,620,0,180)
+   path(leather,94,0,224,0,224,170,51,117)
+   path('#bd985d',55,108,224,160,224,164,54,112)
+   path('#84976a',0,53,60,7,82,45,56,111)
+   pocket(36,196,108,110)
+   pocket(27,401,133,156)
+   rect(27,391,133,13,edge)
+   rect(36,186,108,13,edge)
+   c.restore()
+  }
+  rect(221,182,6,424,'#b89c63')
+  rect(217,180,14,30,accent);rect(221,189,6,15,leather)
+  // Trucha bordada sobre el bolsillo izquierdo.
+  path(edge,282,260,340,260,337,283,311,297,285,283)
+  path(accent,289,275,302,266,319,273,331,267,329,283,319,277,302,283)
+  rect(298,272,4,4,edge)
+  rect(0,586,896,31,edge)
+  rect(0,612,896,19,leather)
+  line(202,609,44,24,accent,4)
+  for(const x of [68,255]){
+   rect(x,789,125,70,'#293828')
+   line(x+5,793,115,62,'#899467')
+  }
+  rect(0,885,896,139,'#5e422e')
+  rect(0,885,896,12,'#33261d')
+  rect(0,899,896,2,'#b99b6d')
  }else if(outfit==='echato'){
   paintEchato({rect,line,path,pocket,snap})
  }else if(outfit==='estanquero'){

@@ -8,7 +8,7 @@ const {cos,sin,PI}=Math
 // La cabeza conserva una proporción mayor que en los adultos. Las pecas
 // siguen las mejillas al hablar, incluso durante los primeros planos.
 export function createAxel(){
- const actor=makeAvatar({body:0,skin:0,hair:4,hairColor:3,outfit:7})
+ const actor=makeAvatar({body:0,skin:0,hair:4,hairColor:3,outfit:'axel'})
  actor.name='Axel'
  const mesh=actor.children[0],mat=mesh.material,initial=mat.onBeforeCompile
  mesh.scale.multiply(new T.Vector3(.65,.72,.69))
@@ -31,6 +31,12 @@ export function createAxel(){
    }`)
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
+   if(vCut.w < -1.5){
+    // Botas de campo, con suela de goma y puntera reforzada.
+    vec3 leather=mix(vec3(.12,.066,.032),vec3(.039,.032,.022),smoothstep(102.,122.,vCut.z));
+    diffuseColor.rgb=mix(vec3(.014,.013,.01),leather,smoothstep(20.,23.,vCut.y))
+      *clamp(.65+diffuseColor.g*7.,.65,1.35);
+   }
    if(vCut.w < -.5 && vMapUv.x > .66667 && vMapUv.y < .28){
     float x=abs(vCut.x),y=vCut.y,z=vCut.z;
     float front=smoothstep(64.,95.,z);

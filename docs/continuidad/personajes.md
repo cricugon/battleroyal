@@ -106,7 +106,9 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 
 ## Axel
 
-**Primera aparición en [El rey del río](misiones.md#el-rey-del-río).** Niño bajito, pelirrojo, de piel clara, ojos azules y pecas en las mejillas. «¡Chis, chis! ¡Por aquí, detrás del árbol!» La primera réplica lleva **¿?** en los subtítulos. Sale del escondite en la [charca de Angelón](pueblo.md#la-charca-y-el-arquillo) y baja la voz por si se entera «el del sombrero».
+**Primera aparición en [El rey del río](misiones.md#el-rey-del-río).** Niño bajito, pelirrojo, de piel clara, ojos azules y pecas en las mejillas. Sobre la camisa de cuadros verdes lleva un [chaleco de cazador verde oliva](../../online/avatarOutfit.js) con cuatro bolsillos y un pez bordado en el pecho. Viste pantalones oscuros y calza botas de campo.
+
+«¡Chis, chis! ¡Por aquí, detrás del árbol!» La primera réplica lleva **¿?** en los subtítulos. Sale del escondite en la [charca de Angelón](pueblo.md#la-charca-y-el-arquillo) y baja la voz por si se entera «el del sombrero».
 
 **Carácter y voz.** Habla con la seguridad de quien lleva muchas tardes mirando el agua. Te riñe si impacientas a los cangrejos y te deja su otra red para que pruebes. Usa diminutivos como «despacico» y «pequeñicas». Ante las historias del [Inversor](#el-inversor-misterioso), pregunta «¿Y cuántos cangrejos se ha traído de Egipto?». Su vara de medir son las capturas.
 
