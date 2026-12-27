@@ -234,7 +234,7 @@ const catalog=[{
  <g fill="#f46235" stroke="#6b2823" stroke-width="3" stroke-linejoin="round"><path d="M97 97l-29-8q-28-30 6-37l-4 16 16-9q10 9-5 24l23 6M118 86l14-20q-16-26 7-33l3 15 15-10q10 20-15 33l-16 23"/>
  <path d="M84 115l-22 8 18 2-10 14 26-11 20-24-14-1Z"/><ellipse cx="111" cy="97" rx="23" ry="17"/></g>
  <circle cx="105" cy="85" r="4"/><circle cx="120" cy="86" r="4"/></svg>`,
- hint:'Termina «El negocio del sedal» y vuelve a la charca. Lleva a Nico en el Ribera por el desvío de Villanueva de la Fuente.',
+ hint:'Termina «El negocio del sedal» y vuelve a la charca. Lleva a Axel en el Ribera por el desvío de Villanueva de la Fuente.',
  localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador.',
  prize:'Desbloquea el río, las redes y la venta de cangrejos a 1 moneda por unidad. Hasta 80 XP la primera vez.'
 }]

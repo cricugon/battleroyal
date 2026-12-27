@@ -6,7 +6,7 @@ import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
 import {createPickup} from './fiestaVehicles.js'
-import {createNico,seatNico} from './crayfishModels.js'
+import {createAxel,seatAxel} from './crayfishModels.js'
 import {createCupra} from './cupraModel.js'
 import {makeCar} from './vehicles.js'
 import {ribera} from './riberaModel.js'
@@ -21,7 +21,7 @@ import {skillet,seatPan} from './corderoMeal.js'
 
 const {abs,atan2,cos,exp,max,min,PI,sin}=Math
 const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
-const nico={create:createNico,pose:seatNico}
+const axel={create:createAxel,pose:seatAxel}
 
 function specialModel(car){
  if(car.montero)return createMonteroModel()
@@ -136,7 +136,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
-   if(car.crayfish)a.motion.passenger=car.nico?nico:null
+   if(car.crayfish)a.motion.passenger=car.nico?axel:null
    if(car.montero){
     // Durante el tutorial el Cazador ocupa el asiento. En primera persona
     // solo se ve el arma propia, sin una segunda cabeza delante de la cámara.

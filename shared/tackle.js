@@ -29,7 +29,7 @@ export function crayfishOffer(p){
 }
 
 export function tackleError(data,offer){
- if(offer.river&&!data.crayfishDone)return 'Completa «El rey del río» con Nico.'
+ if(offer.river&&!data.crayfishDone)return 'Completa «El rey del río» con Axel.'
  if(!offer.river&&!data.fishingDone)return 'Completa «El negocio del sedal» en el parque de Angelón.'
  if(offer.id==='trap'&&data.traps>=MAX_TRAPS)return 'Ya tienes las tres cangrejeras.'
  if(offer.id==='fishingRod'&&data.fishingRod)return 'Ya tienes la caña de pescar.'

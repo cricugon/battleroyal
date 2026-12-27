@@ -72,7 +72,7 @@ En **Individual** y **Todos contra todos** la salida hacia Alcaraz se abre para 
 
 ### El río de las cangrejeras
 
-En [El rey del río](README.md#el-rey-del-río), Nico te espera en la charca de Angelón (18) y viaja de copiloto en el **Ribera** verde. Tras completar la lección, vuelve en un coche normal o en Vespino por la **N-322 hacia Alcaraz**. En el límite de Robledo, elige **Ir al río a pescar**. Esta salida está en el extremo opuesto al viaje al Arquillo por la Venta Bonanza.
+En [El rey del río](README.md#el-rey-del-río), Axel te espera en la charca de Angelón (18) y viaja de copiloto en el **Ribera** verde. Tras completar la lección, vuelve en un coche normal o en Vespino por la **N-322 hacia Alcaraz**. En el límite de Robledo, elige **Ir al río a pescar**. Esta salida está en el extremo opuesto al viaje al Arquillo por la Venta Bonanza.
 
 Pasa **El Horcajo** y **Alcaraz**. Gira a la **derecha hacia Villanueva de la Fuente** antes del cruce de Povedilla. Baja hasta el aparcamiento. Los [tres puestos de cangrejeras](README.md#pescar-cangrejos-en-el-río) están junto al agua, a pocos pasos del coche. Para regresar por carretera, deshaz el recorrido hacia la nacional y gira a la izquierda hacia Alcaraz y Robledo.
 
@@ -286,7 +286,7 @@ Para seguir la subida, abre [Recorrer Robledo](/recorrido.html#puente/frente) y 
 
 En Individual, abre **M → 18 · Charca del parque** para aparecer en el paseo frente al agua. La escalera del extremo oeste baja a la pérgola. Desde allí, el camino con bordes de ladrillo da la vuelta al parque, pasa junto al campo de fútbol y regresa por la caseta de piedra. Las barras de calistenia están entre la charca y la pista de tenis, sobre una superficie roja. En Todos contra todos y Duelo por equipos puedes orientarte por la misma charca en el mapa.
 
-En el lado de la charca que da a la cerca del bancal empieza [El negocio del sedal](README.md#el-negocio-del-sedal). Aquí solo se enseña a pescar carpas. Luego puedes volver al mismo punto para conocer a [Nico](README.md#el-rey-del-río). Los peces se pescan en la [laguna del Arquillo](#laguna-del-arquillo) y los cangrejos en el [río](#el-río-de-las-cangrejeras).
+En el lado de la charca que da a la cerca del bancal empieza [El negocio del sedal](README.md#el-negocio-del-sedal). Aquí solo se enseña a pescar carpas. Luego puedes volver al mismo punto para conocer a [Axel](README.md#el-rey-del-río). Los peces se pescan en la [laguna del Arquillo](#laguna-del-arquillo) y los cangrejos en el [río](#el-río-de-las-cangrejeras).
 
 Las nueve vistas están en **Recorrer Robledo → Lugares destacados**.
 

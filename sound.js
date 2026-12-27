@@ -1,7 +1,7 @@
 import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
-import {createCarAudio,cupraPlaylist,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
+import {createCarAudio,createPedaloRadio,cupraPlaylist,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
 import {charangaMix,createFiestaAudio} from './fiestaAudio.js'
 import {createBarAudio} from './barAudio.js'
 import {insideBar} from './shared/barNuevo.js'
@@ -20,6 +20,8 @@ const stations={
  pickup:{url:pickupUrl,title:'Como Antes · Nani Cortés',loopStart:.3,duration:245.6,gain:2.5},
  // El tema termina a los 173 s. Evitar la cola del videoclip al repetir.
  montero:{url:SOUND_TRACKS.montero,title:'Una Paloma Blanca · Los Calis x Chocano',loopStart:.23,duration:173.05,gain:.78},
+ // La banda sonora de Axel está unos 4 LU por debajo de Radio Robledo.
+ crayfish:{url:SOUND_TRACKS.crayfish,title:'El Hombre y la Tierra · Banda sonora original',duration:188.7,gain:1.55},
  cupra:cupraPlaylist(SOUND_TRACKS)
 }
 let ctx,buses,tones,vehicles,nextBird=0
@@ -95,6 +97,13 @@ export function carAudio(cars,listener,ownId,serverTime){
  vehicles.update(cars,listener,ownId,serverTime,!isMuted('ambience'),!radioMuted())
 }
 export function stopCarAudio(){vehicles?.stop()}
+let pedalo
+export function pedaloMusic(m,now,playing){
+ if(!ctx)return
+ if(!pedalo&&m?.kind!=='fishing')return
+ pedalo??=createPedaloRadio(ctx,buses,SOUND_TRACKS.pedalo)
+ pedalo(m,now,playing&&!paused&&!radioMuted()&&ctx.state==='running')
+}
 let fairAudio
 export function fiestaMusic(age,preload){
  if(!ctx||radioMuted()||age==null&&!preload)return fairAudio?.()

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createCarAudio,cupraPlaylist,playRadio,radioTitle,tuneRadio} from '../carSound.js'
+import {createCarAudio,createPedaloRadio,cupraPlaylist,missionStation,playRadio,radioTitle,tuneRadio} from '../carSound.js'
+import {createCar as riverCar} from '../shared/crayfish.js'
 
 function setup(t){
  const station={url:'/radio.mp3',title:'Emisora de prueba'}
@@ -79,6 +80,77 @@ test('Cupra · las canciones y sus títulos se alternan con el reloj de la prime
  ctx.currentTime++
  sound.update([],listener,null,426300,false)
  assert.ok(playing.every(n=>n.stopped))
+})
+
+test('El hidropedal del Inversor mantiene la canción entre escenas y la apaga en tierra',async t=>{
+ const {ctx,buses,radio}=setup(t)
+ const cue=createPedaloRadio(ctx,buses,'/ella-y-yo.mp3')
+ const fetch=t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}))
+ const trip={kind:'fishing',phase:'cast',started:1}
+ cue(trip,2000,true)
+ cue({kind:'angling',lake:true},2100,true)
+ assert.equal(fetch.mock.callCount(),0)
+ cue({...trip,phase:'invite'},2500,true)
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(fetch.mock.calls[0].arguments[0],'/ella-y-yo.mp3')
+ assert.deepEqual(radio(),[])
+ const boat={...trip,lake:true,phase:'ride',boardedAt:3000}
+ cue(boat,3100,true)
+ const [song]=radio()
+ assert.ok(song.loop)
+ assert.equal(song.offset,0)
+ for(const phase of ['bait','cast','wait','dry','return'])cue({...boat,phase},9000,true)
+ assert.equal(radio().length,1)
+ assert.ok(!song.stopped)
+ cue(boat,10000,false)
+ assert.ok(song.stopped)
+ cue(boat,11500,true)
+ assert.equal(radio()[1].offset,8.5)
+ cue({...trip,phase:'outro'},13000,true)
+ assert.ok(radio()[1].stopped)
+ assert.equal(buses.guitar.gain.value,1)
+ cue({kind:'angling',lake:true},14000,true)
+ assert.equal(radio().length,2)
+ assert.equal(fetch.mock.callCount(),1)
+})
+
+test('Ribera · El hombre y la Tierra arranca al subir y al volver se oye el mismo punto del bucle',t=>{
+ const {station,track,ctx,buses,listener,playing,car}=setup(t)
+ station.buffer=track
+ const crayfish={url:'/rio.mp3',title:'El hombre y la Tierra',buffer:{duration:180.05},duration:180}
+ const stations={crayfish,montero:{buffer:{duration:173}}}
+ const ribera={...riverCar('crayfish-1'),x:3,z:0}
+ assert.equal(radioTitle(missionStation(ribera,stations)),crayfish.title)
+ assert.equal(missionStation({montero:true},stations),stations.montero)
+ assert.equal(missionStation({...car,harinaRoute:'river'},stations),undefined)
+ const sound=createCarAudio(ctx,buses,null,stations)
+ const update=(ms,own=null,cars=[ribera])=>{
+  ctx.currentTime=ms/1000
+  sound.update(cars,listener,own,60000+ms,false)
+ }
+ update(0)
+ assert.equal(playing.length,0)
+ Object.assign(ribera,{driver:'Ana',radioStartedAt:61000})
+ update(1050,ribera.id)
+ const [song]=playing
+ assert.equal(song.buffer,crayfish.buffer)
+ assert.equal(song.offset,0)
+ assert.ok(song.loop)
+ assert.equal(song.loopEnd,crayfish.duration)
+ const gain=song.output.output.gain,inside=gain.value
+ ribera.driver=null
+ update(5000)
+ assert.ok(!song.stopped&&gain.value>0&&gain.value<inside)
+ ribera.x=60
+ update(9000)
+ assert.ok(song.stopped)
+ ribera.x=4
+ update(184500)
+ assert.equal(playing[1].buffer,crayfish.buffer)
+ assert.equal(playing[1].offset,3.5)
+ update(185000,car.id,[ribera,car])
+ assert.ok(playing[1].stopped)
+ assert.equal(playing[2].buffer,track)
 })
 
 test('La pickup lleva Como Antes desde la primera subida y retoma el bucle tras el control',t=>{

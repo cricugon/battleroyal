@@ -20,7 +20,7 @@ En [el Cupra del cura](harina.md), Tú sospechas de las bolsas de deporte. Puede
 
 En [el hidropedal](misiones.md#el-negocio-del-sedal), Tú preguntas por el motor y luego por la piscina de la azotea. Al despedirte, la broma sobre la sombrilla solo encaja si el Inversor ha confirmado que recuerda tu reserva.
 
-Al conocer a [Nico](#nico), Tú intentas defender al Inversor con un «Pues dice que tiene negocios hasta en El Cairo». El niño quiere contar cangrejos. Cuando levantas tu propia red, ya eres tú quien le pregunta si va a enseñarle la captura al del sombrero.
+Al conocer a [Axel](#axel), Tú intentas defender al Inversor con un «Pues dice que tiene negocios hasta en El Cairo». El niño quiere contar cangrejos. Cuando levantas tu propia red, ya eres tú quien le pregunta si va a enseñarle la captura al del sombrero.
 
 ## El alguacil
 
@@ -100,23 +100,23 @@ En [el interrogatorio del Tabernero](misiones.md#no-sirve-cualquier-vino), el ju
 
 **Los negocios de Egipto.** [Según cuenta desde el hidropedal](../../shared/fishing.js), recorrió el Nilo buscando terrenos y compró un solar con vistas a las pirámides en El Cairo. Pensaba levantar tres áticos y una piscina. Al cavar apareció una vasija y ahora dice que alquila sombrillas a los arqueólogos. También menciona al vendedor de un segundo solar. Nadie más ha corroborado esas historias. Los arqueólogos y el vendedor solo aparecen en su relato, sin nombres ni aspecto establecidos. Queda por saber qué ocurrió con el segundo solar.
 
-En [El rey del río](misiones.md#el-rey-del-río) lo llama «el del sombrero» un niño que le discute el mérito de sacar carpas. El Inversor no está presente. El jugador le cuenta a Nico lo de El Cairo.
+En [El rey del río](misiones.md#el-rey-del-río) lo llama «el del sombrero» un niño que le discute el mérito de sacar carpas. El Inversor no está presente. El jugador le cuenta a [Axel](#axel) lo de El Cairo.
 
 Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje y sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js) y [la charla del trío](../../fiestaChat.js).
 
-## Nico
+## Axel
 
 **Primera aparición en [El rey del río](misiones.md#el-rey-del-río).** Niño bajito, pelirrojo, de piel clara, ojos azules y pecas en las mejillas. «¡Chis, chis! ¡Por aquí, detrás del árbol!» La primera réplica lleva **¿?** en los subtítulos. Sale del escondite en la [charca de Angelón](pueblo.md#la-charca-y-el-arquillo) y baja la voz por si se entera «el del sombrero».
 
 **Carácter y voz.** Habla con la seguridad de quien lleva muchas tardes mirando el agua. Te riñe si impacientas a los cangrejos y te deja su otra red para que pruebes. Usa diminutivos como «despacico» y «pequeñicas». Ante las historias del [Inversor](#el-inversor-misterioso), pregunta «¿Y cuántos cangrejos se ha traído de Egipto?». Su vara de medir son las capturas.
 
-**De copiloto.** Para reconocer el [Ribera](../../riberaModel.js), Nico te dice que busques las cañas en la baca. «Tú al volante, que yo llevo las redes.» El coche es prestado. No se ha dicho de quién es.
+**De copiloto.** Para reconocer el [Ribera](../../riberaModel.js), Axel te dice que busques las cañas en la baca. «Tú al volante, que yo llevo las redes.» El coche es prestado. No se ha dicho de quién es.
 
 **De oídas.** Dice que ayer vio a un zorro en el ribazo. Atribuye unas huellas a un jabalí y sus crías. El comentario sobre los mirlos explica por qué las moras nunca pueden esperar a mañana. Estos animales forman parte de [su conversación en la orilla](../../shared/crayfish.js). La charla que llegue a leer cada jugador depende de cuánto tarde en recoger.
 
-**Su abuelo.** Aparece solo en el recuerdo de Nico. Decía que una piedra que anda río arriba es un cangrejo con la casa a cuestas. Sin nombre ni aspecto establecidos. Queda por saber quién le enseñó al niño el sitio exacto.
+**Su abuelo.** Aparece solo en el recuerdo de Axel. Decía que una piedra que anda río arriba es un cangrejo con la casa a cuestas. Sin nombre ni aspecto establecidos. Queda por saber quién le enseñó al niño el sitio exacto.
 
-**Al volver.** Pide guardar el secreto del [río](pueblo.md#el-río-de-las-cangrejeras), pero te manda a por más material a las tiendas. El [Tendero habla de hígado](comercios.md#qué-se-ha-contado-ya-en-la-tienda) por su cuenta. Nadie confirma que haya estado allí. Nico puede volver a dar la lección. Se desconoce si el Inversor ha oído su desafío o sabe adónde vais.
+**Al volver.** Pide guardar el secreto del [río](pueblo.md#el-río-de-las-cangrejeras), pero te manda a por más material a las tiendas. El [Tendero habla de hígado](comercios.md#qué-se-ha-contado-ya-en-la-tienda) por su cuenta. Nadie confirma que haya estado allí. Axel puede volver a dar la lección. Se desconoce si el Inversor ha oído su desafío o sabe adónde vais.
 
 Fuentes en [el personaje, las redes y las capturas](../../crayfishModels.js), [las escenas](../../crayfishScene.js) y [los diálogos](../../shared/crayfish.js).
 

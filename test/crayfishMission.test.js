@@ -15,7 +15,7 @@ function game(done=false,duel=false){
  return {m,p,act,tick,skip,use}
 }
 
-test('Nico · exige completar El negocio del sedal y excluye el duelo',()=>{
+test('Axel · exige completar El negocio del sedal y excluye el duelo',()=>{
  for(const duel of [true,false]){
   const {m,p,act}=game(duel,duel)
   if(!duel)delete p.fishingDone
@@ -36,7 +36,7 @@ test('Nico · exige completar El negocio del sedal y excluye el duelo',()=>{
  assert.equal(readSoloCrayfish(id).best,39000)
 })
 
-test('El Montero no sustituye al coche de Nico en ninguna de sus dos plazas',()=>{
+test('El Montero no sustituye al coche de Axel en ninguna de sus dos plazas',()=>{
  const {m,p,act,skip}=game()
  p.huntUnlocked=true
  Object.assign(p,net.START)
@@ -58,7 +58,7 @@ test('El Montero no sustituye al coche de Nico en ninguna de sus dos plazas',()=
  assert.equal(p.vehicle,car)
 })
 
-test('Nico · viaje, clase, dos esperas, captura prestada y nueva convocatoria',()=>{
+test('Axel · viaje, clase, dos esperas, captura prestada y nueva convocatoria',()=>{
  const {m,p,act,tick,skip,use}=game()
  const log=[]
  m.capture=(player,row)=>log.push([player.id,row])
@@ -72,28 +72,39 @@ test('Nico · viaje, clase, dos esperas, captura prestada y nueva convocatoria',
  assert.equal(p.harinaRoute,'river')
  assert.ok(!other.harinaRoute&&m.privateState(other).crayfishBusy)
  assert.ok(p.cinematic&&!m.eliminate(p))
+ assert.equal(net.line(run,0)[2],'¿?')
  skip()
  const car=m.crayfish.car
  assert.equal(run.phase,'drive')
  assert.equal(car.harinaRoute,'river')
  assert.equal(m.harmCar(car,999999),false)
- m.mount(p,car)
+ assert.equal(m.carState(car).radioStartedAt,undefined)
+ Object.assign(p,{x:car.x+1.5,z:car.z+1.1,y:car.y})
+ m.action(p,{type:'enter',id:car.id})
+ assert.equal(p.vehicle,car)
+ const firstRide=m.now
  tick()
+ assert.equal(m.publicState(p).radioStartedAt,firstRide)
+ assert.equal(m.privateState(p).radioStartedAt,firstRide)
  assert.equal(m.publicState(p).nico,true)
  Object.assign(car,RIVER_PARK,{yaw:-Math.PI/2})
  m.seat(p,car)
  act('exit');tick()
  assert.ok(!p.vehicle&&!car.nico)
+ assert.equal(m.carState(car).radioStartedAt,firstRide)
  assert.equal(run.phase,'meet')
  Object.assign(p,RIVER_SPOTS[0])
  tick()
  assert.equal(run.phase,'demo')
+ assert.equal(net.line(run,0)[2],'Axel')
  skip()
  assert.ok(!p.cinematic)
  assert.equal(run.phase,'watch')
+ assert.equal(net.aside(run,m.now).speaker,'Axel')
  use('show',0)
  assert.equal(run.phase,'watch')
  tick(net.DEMO_WAIT)
+ assert.equal(net.interaction(run,p,m.now).prompt,'Revisar con Axel')
  use('show',0)
  assert.equal(run.phase,'show')
  skip()
@@ -192,7 +203,7 @@ test('Río libre · redes y cebos propios, sin duplicados al recoger o reenviar'
  assert.equal(car.z,RIVER_GATE.z)
 })
 
-test('Nico · morir libera la reserva y no abre el ramal a terceros',()=>{
+test('Axel · morir libera la reserva y no abre el ramal a terceros',()=>{
  const {m,p,act,tick,skip}=game()
  Object.assign(p,net.START)
  act('crayfishStart')

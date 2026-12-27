@@ -319,7 +319,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
-   if(!home&&!fetching&&!sale&&!cray&&!angling)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
+   if(m.kind==='crayfish')prepareMissionRadio('crayfish')
+   else if(!home&&!fetching&&!sale&&!cray&&!angling)prepareMissionRadio(hunt?'montero':flour?'cupra':music||cooking?'pickup':transport?'mini':'mower')
   }
   lastAttempt=attempt
   banner.hidden=filmOn||performance.now()>=until

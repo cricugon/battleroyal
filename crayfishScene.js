@@ -6,7 +6,7 @@ import {START} from './shared/fishing.js'
 import {aside,MOTION} from './shared/crayfish.js'
 import {RIVER_SPOTS,RIVER_WATER} from './shared/river.js'
 import {ground} from './world.js'
-import {createNico,makeTrap,makeLiver} from './crayfishModels.js'
+import {createAxel,makeTrap,makeLiver} from './crayfishModels.js'
 
 const {sin,cos,PI,atan2,hypot}=Math
 const {smoothstep:step,lerp:mix,clamp}=T.MathUtils
@@ -16,11 +16,11 @@ const water=RIVER_WATER-bank.y
 const places=RIVER_SPOTS.map(p=>p.z-bank.z)
 const width=()=>1+.64*narrow()
 function visible(node){node.visible=true;return node}
-function nico(cast){return visible(cast.get('nico',()=>cast.shade(createNico())))}
+function axel(cast){return visible(cast.get('axel',()=>cast.shade(createAxel())))}
 function driver(cast){return visible(cast.actor('driver'))}
 
 function introduction(cast,t,k,him,me){
- const kid=nico(cast),player=driver(cast),w=width()
+ const kid=axel(cast),player=driver(cast),w=width()
  // Árbol del paseo junto al pretil de la charca, en U=3.43, V=8.48.
  const peek=step(t,.65,1.66),walk=step(t,2.56,5.69)
  const x=3.84-.18*peek-2.27*walk,z=2.04-.67*peek-1.11*walk-.27*sin(PI*walk)
@@ -166,7 +166,7 @@ function rig(cast,i,person,t,{down=0,stow=0,bait=1,count=0,grab=1}){
 }
 
 function demonstrate(cast,t,k,him,me,show){
- const kid=nico(cast),player=driver(cast),w=width()
+ const kid=axel(cast),player=driver(cast),w=width()
  const down=show?1-step(t,1.25,4.54):step(k,.526,.624)
  const stow=show?1-step(t,.02,1.27):step(k,.636,.677)
  const bait=show?1:step(k,.34,.411)
@@ -205,7 +205,7 @@ function demonstrate(cast,t,k,him,me,show){
 }
 function lift(cast,t,k,him,me,count){
  const x=places[1],w=width()
- const player=driver(cast),kid=nico(cast)
+ const player=driver(cast),kid=axel(cast)
  const down=1-step(t,.72,4.12),walk=step(t,.02,3.97)
  setAt(player,x,.01,.14,-.12)
  setAt(kid,(x-1.04)*walk,.01,-.26,1.18)
@@ -250,7 +250,7 @@ export function createCrayfishScene(scene,driverModel){
   const base=visit?START:drive?car:bank
   if(!cast){
    cast=makeCast(scene,base,driverModel)
-   cast.root.name='Nico y las cangrejeras'
+   cast.root.name='Axel y las cangrejeras'
   }
   setAt(cast.root,base.x,base.y,base.z,base.yaw)
   for(const node of cast.root.children)node.visible=false
@@ -259,7 +259,7 @@ export function createCrayfishScene(scene,driverModel){
   const me=row?.[2]==='Tú'?speech:0,him=me?0:speech
   if(visit)return introduction(cast,t,k,him,me)
   if(drive){
-   const kid=nico(cast),at=shot(base,-1.43,0,.2,0,0,0)
+   const kid=axel(cast),at=shot(base,-1.43,0,.2,0,0,0)
    setAt(kid,-1.43,ground(at.x,at.z)-base.y+.013,.2,atan2(p.x-at.x,p.z-at.z)-base.yaw)
    talk(stand(kid,t),t,him,{wave:.34+.29*sin(t*2)})
    return
@@ -267,7 +267,7 @@ export function createCrayfishScene(scene,driverModel){
   if(phase==='show'||phase==='demo')return demonstrate(cast,t,k,him,me,phase==='show')
   if(phase==='finish')return lift(cast,t,k,him,me,m.catchCount)
   if(!free){
-   const kid=nico(cast)
+   const kid=axel(cast)
    const angle=atan2(p.z-bank.z,bank.x-p.x)
    setAt(kid,0,.01,.12,angle)
    const a=stand(kid,t)

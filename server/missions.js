@@ -60,7 +60,7 @@ export const cordero={
 export const crayfish={
  kind:'crayfish',vehicle:'crayfish',start:river.START,radius:2.4,
  canStart:river.canStart,begin:river.begin,skip:river.skip,advance:river.advance,create:river.createCar,
- busy:'Nico está enseñando a otro pescador',blocked:'Vuelve a la charca de Angelón',
+ busy:'Axel está enseñando a otro pescador',blocked:'Vuelve a la charca de Angelón',
  full:'No hay sitio para aparcar junto al parque. Vuelve a intentarlo.',clearance:river.CLEARANCE,pitch:-.04,
  *parking(){
   for(const spot of river.parking()){

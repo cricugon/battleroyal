@@ -91,7 +91,7 @@ export function setupStore(db,onCredit,clock=Date.now){
   // La simulación es la única fuente de peso y unidades. El saldo y la
   // propiedad se comprueban al escribir, no con la copia del jugador.
   const rod=id==='fishingRod',trap=id==='trap'
-  if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Nico.')
+  if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Axel.')
   if(offer.tackle&&!offer.river&&!p.fishingDone)return reject('Completa «El negocio del sedal» en el parque de Angelón.')
   if(!offer.farm&&!lot&&!rod&&!trap&&(!offer.upgrade||sell)){
    const problem=stockError({bag:p.bag,weight:load(p)},offer,sell)

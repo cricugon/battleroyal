@@ -205,7 +205,7 @@ test('Río · el Arquillo no habilita las redes, el hígado ni la recogida de ca
  assert.equal(tackleError({...p,weight:CAPACITY-.1},liver),null)
 })
 
-test('Río · ambas tiendas requieren que Nico haya enseñado al jugador en la sala y en su cuenta',integration,async t=>{
+test('Río · ambas tiendas requieren que Axel haya enseñado al jugador en la sala y en su cuenta',integration,async t=>{
  const {users,_id,id,p,store}=await fixture(t)
  p.bag.crayfish=5
  for(const [done,runs] of [[false,0],[true,0],[false,1],[true,1]]){

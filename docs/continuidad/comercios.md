@@ -28,7 +28,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
 | [El negocio del sedal](misiones.md#el-negocio-del-sedal) | «¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.» | Se refiere al Inversor. Puede decirlo antes de cualquiera de sus dos misiones, sin saber si el cliente ha pagado. |
-| [El rey del río](misiones.md#el-rey-del-río) | «¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.» | El [Tendero](../../storeDialogue.js) puede soltarlo antes de conocer a Nico. Vende hígado tras la lección. La cebolla es una broma. |
+| [El rey del río](misiones.md#el-rey-del-río) | «¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.» | El [Tendero](../../storeDialogue.js) puede soltarlo antes de conocer a Axel. Vende hígado tras la lección. La cebolla es una broma. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
 | [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | Es una ocurrencia del Tendero. En el bar el moreno dice que se vuelve andando. |
@@ -91,7 +91,7 @@ El [precio y el peso](../../shared/fish.js) acompañan a la captura en [la mochi
 
 ### Las cangrejeras y el hígado
 
-[Nico](personajes.md#nico) presta el material de [El rey del río](misiones.md#el-rey-del-río). Durante la despedida recomienda ambos comercios y pide discreción sobre su pesquero. El Tendero [bromea con la cebolla](#qué-se-ha-contado-ya-en-la-tienda) sin revelar el lugar.
+[Axel](personajes.md#axel) presta el material de [El rey del río](misiones.md#el-rey-del-río). Durante la despedida recomienda ambos comercios y pide discreción sobre su pesquero. El Tendero [bromea con la cebolla](#qué-se-ha-contado-ya-en-la-tienda) sin revelar el lugar.
 
 Al terminar se amplía **Comprar → Pesca**. En Todos contra todos, cada [red](../../shared/tackle.js) vale 25 monedas y se conserva en la cuenta. Tres redes permiten ocupar los tres puestos a la vez. Cada moneda compra cinco porciones de hígado de cerdo. La porción se gasta al dejar la trampa en el agua. En Individual el equipo de [práctica](../../solo/tackle.js) es gratuito y queda en ese perfil local.
 

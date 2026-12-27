@@ -445,7 +445,7 @@ async function game(){
    jobVehicle=special?parkMissionCar(mission.carId):createMower(mission.carId)
    if(!jobVehicle){
     endMission()
-    return message(missionKind==='crayfish'?'No hay sitio para el coche de Nico.':missionKind==='harina'?'No hay sitio para el Cupra. Vuelve a intentarlo.':transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
+    return message(missionKind==='crayfish'?'No hay sitio para el Ribera.':missionKind==='harina'?'No hay sitio para el Cupra. Vuelve a intentarlo.':transport?'No hay sitio para la mini. Vuelve a intentarlo.':'No hay sitio para la pickup. Vuelve a intentarlo.')
    }
    if(!special&&carBlocks([jobVehicle],p.x,p.z))Object.assign(p,START)
    cars.push(jobVehicle);audible.push(jobVehicle)

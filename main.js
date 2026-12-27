@@ -670,7 +670,10 @@ export async function game(socket,duel,accountId){
     p.pitch=view.pitch
    }
    aim=kick=walk=sprint=hit=phase=nextStep=0
-   if(me.cinematic){stopCarAudio();tip()}
+   if(me.cinematic){
+    if(me.mission?.kind!=='crayfish'||me.mission.phase==='intro')stopCarAudio()
+    tip()
+   }
    clear()
   }
   // Follow the accepted trajectory between snapshots. Walking corrections
@@ -1054,6 +1057,9 @@ export async function game(socket,duel,accountId){
   if(active()){
    ambience()
    carAudio(fleet.cars.concat(audible),p,me.vehicle,clock.now())
+  }else if(mode==='play'&&connected&&!me.dead&&me.cinematic&&me.mission?.kind==='crayfish'){
+   // Junto a la orilla seguimos oyendo el Ribera entre planos de la cangrejera.
+   carAudio(jobVehicle?[jobVehicle]:[],p,me.vehicle,now)
   }
   hit-=dt;kick=Math.max(0,kick-dt*4.86)
  }

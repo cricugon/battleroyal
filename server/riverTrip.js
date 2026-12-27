@@ -20,7 +20,7 @@ function roadSpace(m,c,entering){
  }
 }
 
-// El tutorial tiene un único Nico. Las salidas posteriores son independientes
+// Axel enseña por turnos. Las salidas posteriores son independientes
 // y cada visitante conserva su vehículo y sus tres puestos de pesca.
 export class RiverTrip{
  constructor(match){this.match=match}

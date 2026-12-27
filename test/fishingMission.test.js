@@ -53,6 +53,8 @@ for(const paid of [false,true])test('Angelón y Arquillo · tutorial irrepetible
  assert.ok(!p.fishBag)
  tick(4500);skip()
  assert.equal(run.phase,'ride')
+ const boarded=m.now
+ assert.equal(m.privateState(p).mission.boardedAt,boarded)
  tick(run.duration/2)
  assert.ok(inWater(p.x,p.z,1.8))
  assert.match(rod.dialogue(run).flat().join(' '),/El Cairo/)
@@ -66,8 +68,10 @@ for(const paid of [false,true])test('Angelón y Arquillo · tutorial irrepetible
   skip()
  }
  assert.equal(run.phase,'return')
+ assert.equal(run.boardedAt,boarded)
  skip()
  assert.equal(run.phase,'outro')
+ assert.equal(run.boardedAt,undefined)
  assert.equal(p.x,home.x)
  assert.equal(rod.dialogue(run).flat().join(' ').includes('tu piso sigue'),paid)
  assert.ok(!p.fishingDone)

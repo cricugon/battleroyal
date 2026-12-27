@@ -7,14 +7,14 @@ const {cos,sin,PI}=Math
 
 // La cabeza conserva una proporción mayor que en los adultos. Las pecas
 // siguen las mejillas al hablar, incluso durante los primeros planos.
-export function createNico(){
+export function createAxel(){
  const actor=makeAvatar({body:0,skin:0,hair:4,hairColor:3,outfit:7})
- actor.name='Nico'
+ actor.name='Axel'
  const mesh=actor.children[0],mat=mesh.material,initial=mat.onBeforeCompile
  mesh.scale.multiply(new T.Vector3(.65,.72,.69))
  actor.userData.joints.Head.scale.set(1.37,1.13,1.24)
  const base=mesh.skeleton.boneInverses[0].elements
- mat.customProgramCacheKey=()=>'nico'
+ mat.customProgramCacheKey=()=>'axel'
  mat.onBeforeCompile=(shader,renderer)=>{
   initial(shader,renderer)
   // Acortar la barbilla y la nariz y redondear las mejillas sin modificar
@@ -60,7 +60,7 @@ export function createNico(){
  return actor
 }
 
-export function seatNico(actor,t,weight=1){
+export function seatAxel(actor,t,weight=1){
  sitFiestaActor(actor,t,0,weight)
  const b=actor.userData.joints
  b.Head.rotateY(weight*(.29*sin(1.18*t)+.18))

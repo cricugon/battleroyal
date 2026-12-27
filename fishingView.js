@@ -1,4 +1,5 @@
 import {beacon} from './mowingField.js'
+import {pedaloMusic} from './sound.js'
 import {createFishingScene} from './fishingScene.js'
 import {createArquillo} from './arquillo.js'
 import {inLake,docks,parking,beach} from './shared/arquillo.js'
@@ -40,12 +41,14 @@ export function createFishingView(scene,driverModel){
  scene.add(light.group,light.diamond)
  let lake
  function hide(){
+  pedaloMusic()
   light.group.visible=light.diamond.visible=false
   movie.dispose()
   lake?.dispose()
   lake=null
  }
  function paint(p,m,playing,now){
+  pedaloMusic(m,now,playing)
   light.group.visible=light.diamond.visible=false
   p.fishingMarker=null
   const active=isFishing(m),water=active?m.lake:inLake(p.x,p.z)

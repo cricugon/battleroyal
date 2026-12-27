@@ -256,7 +256,7 @@ Si se atasca la pickup, la mini o el cortacésped de tu misión, frena y pulsa *
 
 Solo ganas monedas y experiencia en **Todos contra todos**. Recibes **80 XP** la primera vez que completas cada misión en ese modo. Practicar en **Individual** conserva el premio de la primera victoria en la sala pública.
 
-En Todos contra todos, los encargos con turno admiten una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos. El Inversor enseña a pescar a cada jugador por separado. Nico atiende por turnos.
+En Todos contra todos, los encargos con turno admiten una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos. El Inversor enseña a pescar a cada jugador por separado. Axel atiende por turnos.
 
 ### La primera siega
 
@@ -367,15 +367,15 @@ Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el
 Busca al **Inversor Misterioso** a pie junto a la charca del parque de Angelón, frente a la piscina (punto 18). Puedes aprender aunque nunca hayas hablado con él de pisos. La lección se completa **una vez por modo** en Individual y Todos contra todos.
 
 1. El Inversor te presta la caña y te da cebo para toda la lección. Pon miga de pan en el anzuelo y lanza. Cuando se hunda el corcho, da un tirón y recoge sedal en cinco pulsaciones seguidas. Si se escapa, vuelve a poner cebo.
-2. Devuelve la carpa a la charca. En el Arquillo, deja que el Inversor pedalee hasta el interior de la laguna y prueba tres veces en el puesto que te señala.
-3. Al volver a su casa le devuelves la caña. Se desbloquean [la pesca libre en el Arquillo](#pescar-en-la-laguna-del-arquillo) y el equipo de pesca en las dos tiendas. En la charca te espera ahora [Nico](#el-rey-del-río). El encargo da experiencia en Todos contra todos y la pesca se cobra al vender las capturas.
+2. Devuelve la carpa a la charca. Pasas directamente al hidropedal del Arquillo. El Inversor pedalea al son de «Ella y Yo», de Aventura y Don Omar. Prueba tres veces en el puesto que te señala.
+3. Al volver a su casa le devuelves la caña. Se desbloquean [la pesca libre en el Arquillo](#pescar-en-la-laguna-del-arquillo) y el equipo de pesca en las dos tiendas. En la charca te espera ahora [Axel](#el-rey-del-río). El encargo da experiencia en Todos contra todos y la pesca se cobra al vender las capturas.
 
 ### El rey del río
 
-Cuando completes [El negocio del sedal](#el-negocio-del-sedal), vuelve a pie al mismo halo de la charca de Angelón. El requisito se comprueba por separado en Individual y Todos contra todos. Puedes repetir esta misión sin límite de tiempo. Nico trae las redes y el hígado. Deja libre al menos **1 kg** en la mochila para la pesca.
+Cuando completes [El negocio del sedal](#el-negocio-del-sedal), vuelve a pie al mismo halo de la charca de Angelón. El requisito se comprueba por separado en Individual y Todos contra todos. Puedes repetir esta misión sin límite de tiempo. Axel trae las redes y el hígado. Deja libre al menos **1 kg** en la mochila para la pesca.
 
-1. Sube al **Ribera** junto al parque. Es el familiar verde con el techo crema y dos cañas en la baca. Es indestructible y Nico va de copiloto. Sigue la N-322 por El Horcajo y Alcaraz. Toma la salida a la **derecha hacia Villanueva de la Fuente**, antes del cruce de Povedilla.
-2. Aparca al final de la bajada, sal del coche y acércate a Nico en la orilla. Fíjate en cómo coloca la cangrejera. Al cabo de 25 segundos te avisa para **Revisar con Nico**.
+1. Sube al **Ribera** junto al parque. Es el familiar verde con el techo crema y dos cañas en la baca. Es indestructible y Axel va de copiloto. Al subir por primera vez empieza a sonar «El Hombre y la Tierra». Sigue la N-322 por El Horcajo y Alcaraz. Toma la salida a la **derecha hacia Villanueva de la Fuente**, antes del cruce de Povedilla.
+2. Aparca al final de la bajada, sal del coche y acércate a Axel en la orilla. Fíjate en cómo coloca la cangrejera. Al cabo de 25 segundos te avisa para **Revisar con Axel**.
 3. En el puesto de al lado elige **Poner hígado** y después **Dejar en la orilla**. Espera al menos 20 segundos y pulsa **Sacar cangrejera**. Si quieres apurar la captura, espera un minuto.
 
 Te quedas los cangrejos de tu red y desbloqueas [las salidas al río](#pescar-cangrejos-en-el-río) y el material en ambas tiendas. En **Todos contra todos** ganas hasta **80 XP** la primera vez. Para cobrar las monedas, vende los cangrejos.
@@ -505,7 +505,7 @@ Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa
 
 ## Pescar cangrejos en el río
 
-Después de [aprender con Nico](#el-rey-del-río), elige **Comprar → Pesca** en [Súper M o el estanco](#súper-m-y-estanco). Cada cangrejera cuesta **25 monedas** y dura para siempre. Una moneda compra **cinco porciones de hígado de cerdo**. En Individual, recoge gratis el material de práctica en esos mismos mostradores.
+Después de [aprender con Axel](#el-rey-del-río), elige **Comprar → Pesca** en [Súper M o el estanco](#súper-m-y-estanco). Cada cangrejera cuesta **25 monedas** y dura para siempre. Una moneda compra **cinco porciones de hígado de cerdo**. En Individual, recoge gratis el material de práctica en esos mismos mostradores.
 
 Conduce por la **N-322 hacia Alcaraz**. En el límite de Robledo elige **Ir al río a pescar** con un coche normal o el Vespino. El Ribera se devuelve al terminar la lección y el Montero se reserva para la caza. Sigue la [ruta hacia Villanueva de la Fuente](MAPA.md#el-río-de-las-cangrejeras). Para volver, conduce hacia Robledo o elige el regreso en el menú de pausa.
 
@@ -514,7 +514,7 @@ Conduce por la **N-322 hacia Alcaraz**. En el límite de Robledo elige **Ir al r
 - La captura depende de la suerte y del tiempo. A los **20 segundos** salen de 5 a 10 cangrejos. A los **40 segundos**, de 10 a 15. Desde el **minuto** salen de 15 a 20, aunque esperes más.
 - Cada cangrejo pesa 50 g. Deja **1 kg por red** para que incluso una captura de 20 quepa entera. Si no cabe, haz sitio antes de volver a tirar de la cuerda.
 
-En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a una moneda por cangrejo. **50 cangrejos valen 50 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Nico. En **Individual** puedes consultar el peso y soltar capturas en **Pausa → Bolsa de pesca**.
+En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a una moneda por cangrejo. **50 cangrejos valen 50 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Axel. En **Individual** puedes consultar el peso y soltar capturas en **Pausa → Bolsa de pesca**.
 
 ## Súper M y estanco
 
@@ -534,7 +534,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | [Caña de pescar](#pescar-en-la-laguna-del-arquillo) | 25 monedas tras la lección | Permanente |
 | Cebos de pesca | 5 por 1 moneda tras la lección | Sin reventa |
 | [Pez entero del Arquillo](#pescar-en-la-laguna-del-arquillo) | Solo pescando | De 20 a 500 monedas por pez |
-| [Cangrejera](#pescar-cangrejos-en-el-río) | 25 monedas cada una tras aprender con Nico | Permanente, hasta tres |
+| [Cangrejera](#pescar-cangrejos-en-el-río) | 25 monedas cada una tras aprender con Axel | Permanente, hasta tres |
 | Hígado de cerdo | 5 porciones por 1 moneda | Sin reventa |
 | Cangrejo de río | Solo pescando | 1 moneda por unidad, en un solo lote |
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |

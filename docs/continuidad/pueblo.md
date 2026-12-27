@@ -26,7 +26,7 @@ En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que 
 
 ### La charca y el Arquillo
 
-En el parque de Angelón (18) hay una charca con pretil de piedra. En el paseo, del lado que da al bancal, se encuentra al [Inversor Misterioso](personajes.md#el-inversor-misterioso) durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). La carpa de la lección se devuelve al agua. En el mostrador, el [Tendero bromea con lo que pica allí](comercios.md#qué-se-ha-contado-ya-en-la-tienda). El jugador aprende a poner la miga sin comprarle pan. Tras esa lección, en el mismo sitio lo llama [Nico](personajes.md#nico) desde detrás de un árbol. Los cangrejos están en [otro río](#el-río-de-las-cangrejeras).
+En el parque de Angelón (18) hay una charca con pretil de piedra. En el paseo, del lado que da al bancal, se encuentra al [Inversor Misterioso](personajes.md#el-inversor-misterioso) durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). La carpa de la lección se devuelve al agua. En el mostrador, el [Tendero bromea con lo que pica allí](comercios.md#qué-se-ha-contado-ya-en-la-tienda). El jugador aprende a poner la miga sin comprarle pan. Tras esa lección, en el mismo sitio lo llama [Axel](personajes.md#axel) desde detrás de un árbol. Los cangrejos están en [otro río](#el-río-de-las-cangrejeras).
 
 El primer viaje a [la laguna del Arquillo](../../MAPA.md#laguna-del-arquillo) se hace en escena. La playeta de los hidropedales, la curva, las rocas y la poza entre la vegetación distinguen el lugar de la charca. El Inversor pedalea hacia el interior mientras presume de sus negocios. Después, se vuelve por cuenta propia desde el límite de la N-322 pasada la Venta Bonanza. Hay cuatro amarres. El coche normal o el Vespino espera en el aparcamiento. El [Montero del Cazador](#la-casa-del-cazador) queda fuera de las dos rutas de pesca. Quien quiera bajar a tierra tiene que atracar en la playeta.
 
@@ -88,7 +88,7 @@ Al sur, la N-322 atraviesa la ribera verde de El Horcajo. En la travesía de Alc
 
 ### El río de las cangrejeras
 
-En [El rey del río](misiones.md#el-rey-del-río), [Nico](personajes.md#nico) guía al jugador desde el asiento de copiloto del Ribera por la N-322 hacia Alcaraz. El ramal de **Villanueva de la Fuente** queda a la derecha después de Alcaraz y antes de Povedilla. Por la bajada se llega a una explanada junto al riachuelo. Hay tres puestos a cinco metros entre sí. Nico usa el primero y deja a su alumno el siguiente. El niño señala el ribazo y cuenta lo que vio allí.
+En [El rey del río](misiones.md#el-rey-del-río), [Axel](personajes.md#axel) guía al jugador desde el asiento de copiloto del Ribera por la N-322 hacia Alcaraz. El ramal de **Villanueva de la Fuente** queda a la derecha después de Alcaraz y antes de Povedilla. Por la bajada se llega a una explanada junto al riachuelo. Hay tres puestos a cinco metros entre sí. Axel usa el primero y deja a su alumno el siguiente. El niño señala el ribazo y cuenta lo que vio allí.
 
 En el juego, este tramo de agua se distingue de la laguna del Arquillo, al otro lado de Robledo, y del [río El Cubillo](#el-ayuntamiento-y-la-vega), que riega las huertas de la Vega. El jugador puede volver solo a pescar desde el límite de la nacional cuando complete la lección en su modo. El permiso de viaje al río se aplica a su vehículo durante esa salida. El control de la harina pertenece al viaje del cura.
 
@@ -98,7 +98,7 @@ Fuentes en [el cauce y los puestos](../../shared/river.js), [el trazado desde la
 
 | Pista | Dónde empieza | Dónde ha vuelto a salir | Pregunta aún abierta |
 |---|---|---|---|
-| El sombrero y El Cairo | El Inversor presume en el hidropedal | Nico pregunta cuántos cangrejos se ha traído de Egipto | ¿Se habrá enterado el del sombrero de lo que dice el crío? |
+| El sombrero y El Cairo | El Inversor presume en el hidropedal | Axel pregunta cuántos cangrejos se ha traído de Egipto | ¿Se habrá enterado el del sombrero de lo que dice el crío? |
 | Las calvas | Barrido del campo antes de arrancar la máquina | Abono de Súper M y el alguacil presumiendo de riego en el escenario | ¿Quién se atreve a enseñarle el campo al encargado antes de la próxima siega? |
 | La mini prestada | El favor de Joaquín según el Caballista | La llamada de Javier y un candado ofrecido por el Tendero | ¿Quién preguntó por la máquina en la tienda? |
 | Los pases | La pausa en la puerta de las cuadras | El Tendero dice que el Caballista le paga la cuerda en pases | ¿Alguien ha llegado a tener uno en la mano? |

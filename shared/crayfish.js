@@ -23,28 +23,28 @@ export const createCar=id=>({id,car:true,crayfish:true,harinaRoute:'river',seed:
 const scenes={
  intro:[
   ['¿?','¡Chis, chis! ¡Por aquí, detrás del árbol! Que se va a enterar el del sombrero.'],
-  ['Nico','¿Ese te ha enseñado a pescar? Si las carpas de la charca no valen ni el pan que les echas.'],
+  ['Axel','¿Ese te ha enseñado a pescar? Si las carpas de la charca no valen ni el pan que les echas.'],
   ['Tú','Pues dice que tiene negocios hasta en El Cairo.'],
-  ['Nico','¿Y cuántos cangrejos se ha traído de Egipto? Anda, que te voy a enseñar yo a pescar de verdad.'],
-  ['Nico','¿Ves el Ribera verde con las cañas en la baca? Tú al volante, que yo llevo las redes.'],
-  ['Nico','Pasamos El Horcajo y Alcaraz y giramos a la derecha hacia Villanueva de la Fuente.']
+  ['Axel','¿Y cuántos cangrejos se ha traído de Egipto? Anda, que te voy a enseñar yo a pescar de verdad.'],
+  ['Axel','¿Ves el Ribera verde con las cañas en la baca? Tú al volante, que yo llevo las redes.'],
+  ['Axel','Pasamos El Horcajo y Alcaraz y giramos a la derecha hacia Villanueva de la Fuente.']
  ],
  demo:[
-  ['Nico','Mira bien. Esto es una cangrejera. Por el embudo entran de maravilla, pero luego no dan con la salida.'],
-  ['Nico','Un trozo de hígado de cerdo bien sujeto en el centro. Si lo dejas junto a la malla, se lo comen desde fuera.'],
-  ['Nico','La bajamos despacico junto a la orilla, con la boca dentro del agua. Y la cuerda se queda aquí, a mano.'],
-  ['Nico','Ahora, quietos. Si la levantas cada dos segundos, lo único que pescas es un dolor de espalda.']
+  ['Axel','Mira bien. Esto es una cangrejera. Por el embudo entran de maravilla, pero luego no dan con la salida.'],
+  ['Axel','Un trozo de hígado de cerdo bien sujeto en el centro. Si lo dejas junto a la malla, se lo comen desde fuera.'],
+  ['Axel','La bajamos despacico junto a la orilla, con la boca dentro del agua. Y la cuerda se queda aquí, a mano.'],
+  ['Axel','Ahora, quietos. Si la levantas cada dos segundos, lo único que pescas es un dolor de espalda.']
  ],
  show:[
-  ['Nico','¡Tira de la cuerda recta, sin volcarla! ¿Ves cómo se mueven por el fondo?'],
+  ['Axel','¡Tira de la cuerda recta, sin volcarla! ¿Ves cómo se mueven por el fondo?'],
   ['Tú','¡Si no cabe ni uno más! ¿Y esos de las pinzas colorás?'],
-  ['Nico','A esos no les des la mano. Ahora prueba tú en el puesto de al lado. Te dejo mi otra red y un poco de hígado.']
+  ['Axel','A esos no les des la mano. Ahora prueba tú en el puesto de al lado. Te dejo mi otra red y un poco de hígado.']
  ],
  finish:[
   ['Tú','¡Anda la que he sacado! ¿Estos también se los vas a enseñar al del sombrero?'],
-  ['Nico','Estos son tuyos. En Súper M y en el estanco te pagan a moneda por cangrejo. Allí venden redes e hígado.'],
-  ['Nico','La red te dura siempre. Hasta tres a la vez, si tienes tres. Y al minuto ya la puedes sacar, que no entran más.'],
-  ['Nico','Otra vez que vengas, coge la nacional de Alcaraz y elige ir al río. ¡Y del sitio, ni una palabra!']
+  ['Axel','Estos son tuyos. En Súper M y en el estanco te pagan a moneda por cangrejo. Allí venden redes e hígado.'],
+  ['Axel','La red te dura siempre. Hasta tres a la vez, si tienes tres. Y al minuto ya la puedes sacar, que no entran más.'],
+  ['Axel','Otra vez que vengas, coge la nacional de Alcaraz y elige ir al río. ¡Y del sitio, ni una palabra!']
  ]
 }
 const lines={}
@@ -129,7 +129,7 @@ export function aside(m,now,car){
  const elapsed=now-(riding?m.boardedAt:m.since)
  for(const [at,text] of chatter){
   const age=elapsed-at
-  if(age>=0&&age<text.length*100+2200)return {speaker:'Nico',text,age}
+  if(age>=0&&age<text.length*100+2200)return {speaker:'Axel',text,age}
  }
 }
 export function catchCount(elapsed,luck=Math.random()){
@@ -145,7 +145,7 @@ export function interaction(m,p,now){
  const spot=closestSpot(p),free=m.kind==='river'
  if(spot<0)return
  if(m.phase==='watch'){
-  if(spot===0&&!readyIn(m,0,now))return {spot,type:'show',prompt:'Revisar con Nico'}
+  if(spot===0&&!readyIn(m,0,now))return {spot,type:'show',prompt:'Revisar con Axel'}
   return
  }
  if(!free&&(spot!==1||!['bait','set','wait'].includes(m.phase)))return

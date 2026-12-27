@@ -26,10 +26,10 @@ function drive(p,car,free){
 }
 function lesson(p,m,now){
  switch(m.phase){
-  case 'meet':return 'Acércate a Nico para ver cómo se prepara la cangrejera.'
+  case 'meet':return 'Acércate a Axel para ver cómo se prepara la cangrejera.'
   case 'watch':{
    const left=net.readyIn(m,0,now)
-   return left?'Espera con Nico · '+left+' s':'¡Han picado! Revisa la cangrejera con Nico.'
+   return left?'Espera con Axel · '+left+' s':'¡Han picado! Revisa la cangrejera con Axel.'
   }
   case 'bait':return 'Acércate al segundo puesto y ceba la red prestada con hígado de cerdo.'
   case 'set':return 'Deja la cangrejera en el agua junto a la orilla.'
@@ -71,7 +71,7 @@ export function createCrayfishView(scene,driverModel){
     mark(RIVER_GATE,'start',false,1)
    }
    mark(net.START,p.crayfishBusy?'busy':'start')
-   if(net.canStart(p))return p.crayfishBusy?{near:true,title:net.TITLE,line:'Nico está enseñando a otro pescador.'}:
+   if(net.canStart(p))return p.crayfishBusy?{near:true,title:net.TITLE,line:'Axel está enseñando a otro pescador.'}:
     {near:true,title:net.TITLE,line:'Alguien te llama desde detrás del árbol.',action:'crayfishStart',prompt:p.crayfishDone?'Repetir misión':'Empezar misión'}
    if(net.atGate(p)){
     const warning=monteroFishingNotice(p.vehicle,'river')

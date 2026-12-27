@@ -116,6 +116,7 @@ export function stepFishing(m,now,p,dt=0,input={},skip=false,rng=Math.random){
    return phase(m,m.lake?'boat':'invite',now)
   case 'invite':
    m.lake=true
+   m.boardedAt=now
    phase(m,'ride',now)
    return passage(m,now)
   case 'ride':
@@ -126,6 +127,7 @@ export function stepFishing(m,now,p,dt=0,input={},skip=false,rng=Math.random){
    phase(m,'return',now)
    return passage(m,now)
   case 'return':
+   delete m.boardedAt
    Object.assign(m,HOME,{lake:false,speed:0})
    return phase(m,'outro',now)
   case 'outro':return 'done'

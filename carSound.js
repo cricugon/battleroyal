@@ -6,6 +6,7 @@ export function missionStation(car,stations){
  if(car?.pickup)return stations.pickup
  if(car?.cupra)return stations.cupra
  if(car?.montero)return stations.montero
+ if(car?.crayfish)return stations.crayfish
 }
 
 // Las dos pistas miden −9,9 y −17,4 LUFS. Igualar la sonoridad a la
@@ -102,6 +103,36 @@ export function playRadio(ctx,bus,buffer,serverTime,station=globalThis.robledoRa
    audio.move(.56*level*(station?.gain??1),pan)
   },
   stop:immediate=>audio.stop([source],immediate)
+ }
+}
+
+// En el Arquillo la radio sigue encendida entre planos y lances. No hay
+// motor ni vehículo de carretera. Al desembarcar se libera la pista.
+export function createPedaloRadio(ctx,buses,url){
+ let track,radio,attempt,first
+ function stop(){
+  if(!radio)return
+  radio.stop()
+  radio=null
+  buses.guitar.gain.setTargetAtTime(1,ctx.currentTime,.25)
+ }
+ return function update(m,now,enabled){
+  const lesson=m?.kind==='fishing'&&(m.lake||m.phase==='invite')
+  if(!lesson||attempt!==m.started){
+   stop()
+   track=null
+   attempt=lesson?m.started:null
+   first=true
+  }
+  if(!lesson||!enabled)return stop()
+  track??={url,loopStart:.35}
+  if(!track.buffer)tuneRadio(ctx,track)
+  if(!m.lake||radio||!track.buffer)return
+  const age=Math.max(0,now-m.boardedAt)
+  radio=playRadio(ctx,buses.radio,track.buffer,age,track,first&&age<1000)
+  first=false
+  radio.move(.95)
+  buses.guitar.gain.setTargetAtTime(.03,ctx.currentTime,.13)
  }
 }
 
