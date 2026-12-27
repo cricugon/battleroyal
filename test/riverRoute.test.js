@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {RIVER_SPOTS,RIVER_PARK,RIVER_WATER,RIVER_GATE,RIVER_TURN,RIVER_ENTRY} from '../shared/river.js'
+import {START} from '../shared/crayfish.js'
 import {inBounds,inSoloBounds,boundsFor,RIVER_BOUNDS,DUEL_BOUNDS} from '../shared/perimeter.js'
 import {ALCARAZ,JUNCTION,POVEDILLA} from '../shared/povedilla.js'
 import {mapViewport} from '../mapViewport.js'
@@ -14,13 +15,36 @@ const {outputFiles}=buildSync({
   export {installObstacles,canMove} from './shared/physics.js'
   export {ground,blocked,meshHeight} from './world.js'
   export {riverHighway,riverWay} from './riverRoute.js'
- `},bundle:true,format:'cjs',write:false
+  export {createCrayfishView} from './crayfishView.js'
+  export {Scene} from 'three'
+ `},bundle:true,format:'cjs',loader:{'.glb':'empty'},write:false
 })
 new Function('module','Path2D',outputFiles[0].text)(bundle,class {moveTo(){} lineTo(){} closePath(){}})
 const {carInBounds,exitPoint,nearCar,canBoardCopilot,installObstacles,canMove,ground,blocked,meshHeight,riverHighway}=bundle.exports
 const {drive,createCars,riverWay}=bundle.exports
 installObstacles()
 const car={id:'a',car:true,...RIVER_PARK,yaw:RIVER_PARK.yaw+Math.PI,harinaRoute:'river'}
+
+test('Axel · tras la lección desaparecen el halo y la acción de la charca, queda el viaje al río',()=>{
+ const {Scene,createCrayfishView}=bundle.exports
+ const scene=new Scene(),view=createCrayfishView(scene)
+ const p={...START,fishingDone:true}
+ const paint=()=>view.paint(p,null,null,true,1000)
+ assert.equal(paint().action,'crayfishStart')
+ assert.equal(p.crayfishMarker.kind,'start')
+ assert.ok(scene.children.some(c=>c.visible))
+ p.savingCrayfish=true
+ assert.ok(!paint()&&!p.crayfishMarker&&!p.riverMarker)
+ Object.assign(p,{savingCrayfish:false,crayfishBusy:true,crayfishDone:true})
+ assert.ok(!paint()&&!p.crayfishMarker)
+ assert.ok(!scene.children.some(c=>c.visible))
+ assert.equal(p.riverMarker.label,'Ir al río')
+ Object.assign(p,RIVER_GATE,{vehicle:'car1'})
+ assert.equal(paint().action,'riverTravel')
+ assert.ok(scene.children.some(c=>c.visible))
+ p.team='red'
+ assert.ok(!paint()&&!p.riverMarker&&!p.crayfishMarker)
+})
 
 test('Villanueva · un permiso para cada desvío tras Alcaraz, nunca en Duelo',()=>{
  assert.ok(ALCARAZ.z<RIVER_TURN.z&&RIVER_TURN.z<JUNCTION.z)

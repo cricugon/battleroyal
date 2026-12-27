@@ -339,7 +339,10 @@ async function game(){
     return
    }
    if(type==='fishingStart'&&rod.canLearn(p))beginMission('fishing')
-   if(type==='crayfishStart'&&net.canStart(p))beginMission('crayfish')
+   if(type==='crayfishStart'){
+    refreshWine()
+    if(net.canStart(p))beginMission('crayfish')
+   }
    if(type==='missionStart'&&canStartMowing(p))beginMission()
    if(type==='fiestaStart'&&fair.canStartFiesta(p))beginMission('fiesta')
    if(type==='harinaStart'&&flour.canStartHarina(p))beginMission('harina')

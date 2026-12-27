@@ -60,6 +60,22 @@ function enter(m,p,car){
  m.action(p,{type:'enter',id:car.id,radioStartedAt:1})
 }
 
+test('Saltar el barrido del Arquillo deja a los dos listos para pescar en aguas profundas',()=>{
+ const {m,p,tick,skip}=game()
+ const car=lessonCar(m,p)
+ enter(m,p,car)
+ Object.assign(car,rod.GATE)
+ tick()
+ assert.ok(rod.onShore(p.fishing))
+ const radio=p.fishing.radioStartedAt
+ skip()
+ assert.equal(p.fishing.phase,'bait')
+ assert.ok(!p.cinematic&&m.publicState(p).pedal)
+ assert.equal(p.x,deep.x)
+ assert.equal(p.z,deep.z)
+ assert.equal(p.fishing.radioStartedAt,radio)
+})
+
 for(const paid of [false,true])test('Angelón y Arquillo · tutorial irrepetible '+(paid?'con':'sin')+' reserva',()=>{
  const {p,m,act,tick,skip}=game(paid?{housingReservation:{flat:'primero A'}}:{})
  const parked=[]
@@ -136,13 +152,22 @@ for(const paid of [false,true])test('Angelón y Arquillo · tutorial irrepetible
   tick()
  }
  assert.equal(run.phase,'ride')
+ const startPan=m.now
+ assert.ok(p.cinematic&&!m.eliminate(p)&&!m.publicState(p).pedal)
+ assert.ok(onBeach(p.x,p.z)&&rod.onShore(run))
+ assert.equal(rod.dialogue(run)[0][3],'')
+ tick(rod.PAN_SECONDS*1000-1)
+ assert.ok(!m.publicState(p).pedal&&onBeach(p.x,p.z))
+ tick(1)
  const boarded=m.now
- assert.ok(p.cinematic&&!m.eliminate(p)&&m.publicState(p).pedal)
+ assert.ok(m.publicState(p).pedal.moving&&!rod.onShore(run))
+ assert.equal(p.x,docks[0].x)
+ assert.equal(p.z,docks[0].z)
  assert.ok(!p.vehicle&&!run.carId&&!p.investorCarId&&!m.cars.includes(car))
  assert.deepEqual(parked.at(-1),{id:car.id,investor:true,removed:true})
  assert.equal(m.privateState(p).mission.boardedAt,boarded)
  assert.equal(m.privateState(p).mission.radioStartedAt,radio)
- tick(run.duration/2)
+ tick(startPan+run.duration/2-m.now)
  assert.ok(inWater(p.x,p.z,1.8))
  assert.match(rod.dialogue(run).flat().join(' '),/Amazonas.*Brasil/)
  skip()

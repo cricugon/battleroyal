@@ -110,7 +110,7 @@ export function setupPublicRewards(db){
     if(!current.missions?.fishing?.runs)return result(current,{error:'locked'},0)
     filter['missions.fishing.runs']={$gt:0}
    }
-   if(kind==='fishing'&&mission?.runs)return result(current,{error:'completed'},0)
+   if((kind==='fishing'||kind==='crayfish')&&mission?.runs)return result(current,{error:'completed'},0)
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
     Object.assign(filter,huntRequirements)

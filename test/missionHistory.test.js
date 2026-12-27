@@ -52,23 +52,29 @@ test('El negocio del sedal · una sola lección aunque lleguen dos cierres a la 
   assert.ok(!saved.housingReservation)
 })
 
-test('El rey del río · requiere la carpa, admite repeticiones y solo concede experiencia una vez', options, async t => {
+test('El rey del río · requiere la carpa y registra un solo final aunque lleguen dos a la vez', options, async t => {
   const { register, history, fishing, crayfish, users } = await setup(t)
   const p = await register('Cangrejero')
   assert.equal((await crayfish(p.id, date, randomUUID(), 110000)).reward.error, 'locked')
   await fishing(p.id, date, randomUUID(), 175000)
-  const token = randomUUID()
-  const first = await crayfish(p.id, date + 110000, token, 110000)
-  assert.equal(first.reward.xp, 80)
-  await crayfish(p.id, date + 110001, token, 110000)
-  const second = await crayfish(p.id, date + 210000, randomUUID(), 100000)
-  assert.equal(second.reward.xp, 0)
+  const tokens = [randomUUID(), randomUUID()]
+  const results = await Promise.all(tokens.map(token => crayfish(p.id, date + 110000, token, 110000)))
+  const first = results.findIndex(r => r.reward.xp === 80)
+  assert.notEqual(first, -1)
+  assert.equal(results[1 - first].reward.error, 'completed')
+  const retried = await crayfish(p.id, date + 110001, tokens[first], 110000)
+  assert.deepEqual(retried.reward, results[first].reward)
+  assert.equal((await crayfish(p.id, date + 210000, randomUUID(), 100000)).reward.error, 'completed')
   const { missions } = await history(p)
-  assert.equal(missions.crayfish.runs, 2)
-  assert.equal(missions.crayfish.best, 100000)
+  assert.equal(missions.crayfish.runs, 1)
+  assert.equal(missions.crayfish.best, 110000)
+  assert.equal(missions.crayfish.recent.length, 1)
   const saved = await users.findOne({ _id: new ObjectId(p.id) })
   assert.equal(saved.xp, 160)
   assert.equal(saved.coins, 0)
+  await users.updateOne({ _id: saved._id }, { $set: { 'missions.crayfish.runs': 3 } })
+  assert.equal((await crayfish(p.id, date + 310000, randomUUID(), 90000)).reward.error, 'completed')
+  assert.equal((await history(p)).missions.crayfish.runs, 3)
 })
 
 const beforeHunt = ['mowing', 'forage', 'housing', 'fiesta', 'wine', 'cordero', 'harina']

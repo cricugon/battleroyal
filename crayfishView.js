@@ -65,14 +65,15 @@ export function createCrayfishView(scene,driverModel){
   const free=m?.kind==='river'
   if(!free&&m?.kind!=='crayfish'){
    film.hide()
-   if(m||!p.fishingDone||p.lakeTrip)return
-   if(p.crayfishDone){
-    p.riverMarker={...RIVER_GATE,kind:'start',mission:'crayfish',label:'Ir al río'}
-    mark(RIVER_GATE,'start',false,1)
+   if(m||p.team||!p.fishingDone||p.lakeTrip||p.savingCrayfish)return
+   if(!p.crayfishDone){
+    mark(net.START,p.crayfishBusy?'busy':'start')
+    if(net.canStart(p))return p.crayfishBusy?{near:true,title:net.TITLE,line:'Axel está enseñando a otro pescador.'}:
+     {near:true,title:net.TITLE,line:'Alguien te llama desde detrás del árbol.',action:'crayfishStart',prompt:'Empezar misión'}
+    return
    }
-   mark(net.START,p.crayfishBusy?'busy':'start')
-   if(net.canStart(p))return p.crayfishBusy?{near:true,title:net.TITLE,line:'Axel está enseñando a otro pescador.'}:
-    {near:true,title:net.TITLE,line:'Alguien te llama desde detrás del árbol.',action:'crayfishStart',prompt:p.crayfishDone?'Repetir misión':'Empezar misión'}
+   p.riverMarker={...RIVER_GATE,kind:'start',mission:'crayfish',label:'Ir al río'}
+   mark(RIVER_GATE,'start',false,1)
    if(net.atGate(p)){
     const warning=monteroFishingNotice(p.vehicle,'river')
     if(warning)return {near:true,title:riverName,line:warning}

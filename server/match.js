@@ -3,7 +3,7 @@ import {gestureMs} from '../shared/vegaAim.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {RiverTrip} from './riverTrip.js'
 import {Fishing} from './fishing.js'
-import {drivingLesson,fishingPose} from '../shared/fishing.js'
+import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,monteroPark,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
@@ -1070,7 +1070,7 @@ export class Match{
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
-   ...(p.fishing?.lake&&{pedal:{dock:p.fishing.dock,moving:Math.abs(p.fishing.speed)>.05,
+   ...(p.fishing?.lake&&!onShore(p.fishing)&&{pedal:{dock:p.fishing.dock,moving:p.fishing.speed<-.09?-1:p.fishing.speed>.09,
     casting:!['boat','ride','return'].includes(p.fishing.phase)}}),
    ...(p.hunt&&{hunt:p.hunt}),
    ...(p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
@@ -1125,8 +1125,9 @@ export class Match{
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
    ...(p.fishBag?.length&&{fishBag:p.fishBag}),
    ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0}),
+   ...(this.crayfish.saving.has(p.id)&&{savingCrayfish:true}),
    ...(p.riverTrip&&{mission:{...p.riverTrip}}),
-   ...(this.crayfish.owner===p?{mission:{...this.crayfish.run}}:this.crayfish.owner&&{crayfishBusy:true}),
+   ...(this.crayfish.owner===p?{mission:{...this.crayfish.run}}:this.crayfish.owner&&!p.crayfishDone&&{crayfishBusy:true}),
    ...(p.fishingDone&&{fishingDone:true}),
    ...(p.fishingRod&&{fishingRod:true}),
    ...(p.lakeTrip&&{lakeTrip:true}),

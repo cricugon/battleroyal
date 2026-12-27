@@ -587,6 +587,7 @@ export async function game(socket,duel,accountId){
   p.harinaBusy=!!me.harinaBusy
   p.harinaRoute=!duel&&(['crayfish','river'].includes(me.mission?.kind)?'river':me.mission?.kind==='harina')
   p.crayfishDone=!!me.crayfishDone
+  p.savingCrayfish=!!me.savingCrayfish
   p.crayfishBusy=!!me.crayfishBusy
   p.traps=me.traps
   p.wineEligible=!!me.wineEligible&&!duel

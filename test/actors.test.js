@@ -10,6 +10,7 @@ const {outputFiles}=buildSync({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {actorsReady,makePerson,makeCar} from './models.js'
     export {createMonteroModel} from './monteroModel.js'
+    export {makePedalo,seatPedaller,pilot} from './fishingModels.js'
     export {poseFall} from './fallPose.js'
     export {poseSmokingAvatar} from './smokingView.js'
     export {policeReaction,pulse,stand,talk} from './fiestaMotion.js'
@@ -70,6 +71,39 @@ for(const profile of ['economico','alta']){
   }
  })
 }
+
+test('Arquillo · ambos tripulantes mantienen los pies en los pedales al avanzar, parar y retroceder',async()=>{
+ const {makePerson,makePedalo,seatPedaller,pilot}=await load('alta')
+ const boat=makePedalo(1),axle=boat.getObjectByName('Arquillo · bielas')
+ const left=boat.getObjectByName('Arquillo · pedales 1')
+ const investor=makePerson(4)
+ investor.scale.set(.9,1,.93)
+ const riders=[[makePerson(3),pilot.x],[investor,-pilot.x]]
+ let t=0
+ for(const moving of [true,false,-1]){
+  for(let i=0;i<96;i++){
+   const before=left.position.clone().sub(axle.position)
+   t+=1/60
+   boat.rotation.y=.72*t
+   boat.userData.pedal(t,moving)
+   const after=left.position.clone().sub(axle.position)
+   // +X lleva el punto más alto hacia la proa (+Z).
+   if(moving)assert.ok(before.cross(after).x*moving>0)
+   else assert.deepEqual(after,before)
+   const pin=new Vector3(0,0,.106).applyQuaternion(axle.quaternion).add(axle.position)
+   assert.ok(left.position.distanceTo(pin)<1e-6)
+   for(const [actor,x] of riders){
+    const b=seatPedaller(boat,actor,t,moving,x)
+    for(const side of [-1,1]){
+     const pedal=boat.getObjectByName('Arquillo · pedales '+side)
+     const toe=pedal.worldToLocal(b[side>0?'L_Toe0':'R_Toe0'].getWorldPosition(new Vector3()))
+     assert.ok(Math.abs(toe.x-x-side*.12)<.02&&Math.abs(toe.z)<.05)
+     assert.ok(Math.abs(toe.y-.0145)<.006)
+    }
+   }
+  }
+ }
+})
 
 test('Montero · el copiloto conserva asiento, puntería y retroceso al cambiar de conductor',async()=>{
  const {makePerson,createMonteroModel}=await load('economico')

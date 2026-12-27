@@ -6,7 +6,7 @@ import {inLake,docks,parking,beach} from './shared/arquillo.js'
 import {CAPACITY} from './shared/catalog.js'
 import {monteroFishingNotice} from './shared/montero.js'
 import {missingTackle,practiceWeight} from './shared/tackle.js'
-import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing,drivingLesson} from './shared/fishing.js'
+import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing,drivingLesson,onShore} from './shared/fishing.js'
 
 const lakeName='Laguna del Arquillo'
 const boats=docks.map((d,dock)=>({...d,dock}))
@@ -55,7 +55,11 @@ export function createFishingView(scene,driverModel){
   if(water){
    lake??=createArquillo(scene)
    lake.update(now/1000)
-   movie.paint(p,now,boats.filter(b=>!active||gap(m,b)>2.8))
+   // En el barrido aún se ven todos amarrados. Al zarpar, el primero
+   // acompaña al Inversor hasta la vuelta y deja su amarre vacío.
+   const sailing=m?.kind==='fishing'&&!onShore(m)
+   const moored=active?boats.filter(b=>gap(m,b)>2.8&&(!sailing||b.dock!==m.dock)):boats
+   movie.paint(p,now,moored)
   }else if(lake){
    lake.dispose()
    lake=null

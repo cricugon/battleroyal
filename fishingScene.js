@@ -4,8 +4,8 @@ import {makeCast} from './fiestaScene.js'
 import {face,frame,narrow,pulse,reach,setAt,shot,stand,talk} from './fiestaMotion.js'
 import {hold} from './corderoModel.js'
 import {START as door} from './shared/housing.js'
-import {START as pond} from './shared/fishing.js'
-import {inWater} from './shared/arquillo.js'
+import {START as pond,PAN_SECONDS,onShore} from './shared/fishing.js'
+import {inWater,lakeCenter} from './shared/arquillo.js'
 import {ground} from './world.js'
 import {makePedalo,makeBait,makeRod,makeFloat,makeFish,makeString,rodTip,pilot,posePedaller,seatPedaller} from './fishingModels.js'
 
@@ -62,6 +62,13 @@ function setupBoat(cast,player,friend,m,t,moving){
  return {a,b}
 }
 
+// Sobrevolamos el agua hacia la playeta. Las barcas siguen amarradas
+// hasta el corte al primer plano de los dos pescadores.
+function panorama(t){
+ const u=step(t,0,PAN_SECONDS)
+ return shot({...lakeCenter,y:0},-119+70*u,88-66*u,21-81*u,-32*u,.4,6-100*u)
+}
+
 // Cámara a bordo. Las tomas largas alternan vista del paisaje, pedales y
 // conversación, con la misma orientación de la barca al saltarse una toma.
 function tour(base,a,b,t,k,him,me,back){
@@ -86,8 +93,14 @@ function tour(base,a,b,t,k,him,me,back){
   const u=step(k,0,.135)
   return shot(base,(-3.2+4*u)*w,4.7-3*u,(6.8-3.63*u)*w,0,.74,-.08)
  }
- if(k<.25)return shot(base,(-.37+.1*sin(t*.71))*w,1.44,.94*w,.29,1.24,-.24)
- if(k<.312)return shot(base,1.01*w,.45+.86*step(k,.25,.312),.98*w,.34,.38+.77*step(k,.25,.312),.08)
+ if(k<.25){
+  const u=step(k,.135,.25)
+  return shot(base,(2.26-.26*u)*w,1.52-.12*u,(1.55-.86*u)*w,.25,.7,.03)
+ }
+ if(k<.312){
+  const u=step(k,.25,.312)
+  return shot(base,1.24*w,.99+.51*u,1.15*w,.34,.38+.8*u,.08-.3*u)
+ }
  if(k<.438)return shot(base,.25,1.93,-1.8*w,1,1.06,5+1.6*pan)
  if(k<.58)return shot(base,(2.3+2.6*pan)*w,1.3,2.4-3*step(k,.438,.58),0,.86,.44)
  if(k<.695)return shot(base,.27*w,1.51,1.17*w,-.19,1.19,-.25)
@@ -294,12 +307,17 @@ export function createFishingScene(scene,driverModel){
  const fleet=new Map()
  function update(m,t,row){
   const {phase,lake}=m
+  if(onShore(m)){
+   if(cast)cast.root.visible=false
+   return panorama(t)
+  }
   const home=phase==='outro'
   const base=home?house:{x:m.x??pond.x,y:m.y??(lake?0:pond.y),z:m.z??pond.z,yaw:(m.yaw??pond.yaw)+PI}
   if(!cast){
    cast=makeCast(scene,base,driverModel)
    cast.root.name='El negocio del sedal'
   }
+  cast.root.visible=true
   setAt(cast.root,base.x,base.y,base.z,base.yaw)
   for(const node of cast.root.children)node.visible=false
   const k=clamp(t*1000/(m.duration||4200),0,1)
@@ -317,9 +335,11 @@ export function createFishingScene(scene,driverModel){
   let a,b
   if(lake){
    const travel=phase==='ride'||phase==='return'
-   const moving=travel||Math.abs(m.speed||0)>.09
-   ;({a,b}=setupBoat(cast,player,man,m,t,moving))
-   if(travel)return tour(base,a,b,t,k,him,me,phase==='return')
+   const moving=travel||(m.speed<-.09?-1:m.speed>.09)
+   const lead=phase==='ride'?PAN_SECONDS:0
+   const age=max(0,t-lead)
+   ;({a,b}=setupBoat(cast,player,man,m,age,moving))
+   if(travel)return tour(base,a,b,age,clamp(age/(m.duration*.001-lead),0,1),him,me,phase==='return')
    if(phase==='boat'){
     const w=1+.56*narrow()
     return shot(base,0,2.38*w,-4.58*w,0,.82,1.34)

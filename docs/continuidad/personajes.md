@@ -124,7 +124,7 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 
 **Su padre.** En el [viaje al río](misiones.md#el-rey-del-río), Axel cuenta que le dijo a su padre que iba a dar una vuelta al parque. «No le dije a qué parque.» Luego, mientras espera junto a la red, lo cita. «Dice mi padre que una piedra que sube el río es un cangrejo con su casa.» Solo lo conocemos por lo que cuenta Axel. No sabemos cómo se llama, qué aspecto tiene ni si fue él quien le enseñó al niño el sitio exacto.
 
-**Al volver.** Pide guardar el secreto del [río](pueblo.md#el-río-de-las-cangrejeras), pero te manda a por más material a las tiendas. El [Tendero habla de hígado](comercios.md#qué-se-ha-contado-ya-en-la-tienda) por su cuenta. Nadie confirma que haya estado allí. Axel puede volver a dar la lección. Se desconoce si el Inversor ha oído su desafío o sabe adónde vais.
+**Al volver.** Pide guardar el secreto del [río](pueblo.md#el-río-de-las-cangrejeras), pero te manda a por más material a las tiendas. El [Tendero habla de hígado](comercios.md#qué-se-ha-contado-ya-en-la-tienda) por su cuenta. Nadie confirma que haya estado allí. Si el jugador deja la lección a medias, puede volver a la charca para intentarlo de nuevo. Una vez que la termina, Axel se despide y el jugador [vuelve al río por su cuenta](../../README.md#pescar-cangrejos-en-el-río). Se desconoce si el Inversor ha oído su desafío o sabe adónde vais.
 
 Fuentes en [el personaje, las redes y las capturas](../../crayfishModels.js), [las escenas](../../crayfishScene.js) y [los diálogos](../../shared/crayfish.js).
 

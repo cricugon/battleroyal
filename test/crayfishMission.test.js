@@ -5,8 +5,8 @@ import * as net from '../shared/crayfish.js'
 import {RIVER_GATE,RIVER_PARK,RIVER_SPOTS,RIVER_ENTRY} from '../shared/river.js'
 import {recordSoloFishing,recordSoloCrayfish,readSoloCrayfish} from '../solo/missionStats.js'
 
-function game(done=false,duel=false){
- const m=new Match({now:100000,crowd:false,duel})
+function game(done=false,duel=false,publicRewards){
+ const m=new Match({now:100000,crowd:false,duel,publicRewards})
  const p=m.join({id:'c'.repeat(24),name:'Carmen',fishingDone:true,crayfishDone:done,traps:3},'desktop',duel?'red':undefined)
  const act=(type,op,spot)=>m.action(p,{type,op,spot})
  const tick=(ms=25)=>m.step(.025,m.now+ms)
@@ -28,12 +28,21 @@ test('Axel · exige completar El negocio del sedal y excluye el duelo',()=>{
   act('riverTravel')
   assert.ok(!p.riverTrip&&!c.harinaRoute&&!p.harinaRoute)
  }
- const id='independiente'
- assert.equal(recordSoloCrayfish(id,45000),null)
- recordSoloFishing(id,60000)
- assert.equal(recordSoloCrayfish(id,45000).runs,1)
- recordSoloCrayfish(id,39000)
- assert.equal(readSoloCrayfish(id).best,39000)
+})
+
+test('Axel · una lección por perfil de Individual, independiente de la sala y sin premios',()=>{
+ const {m,p,act}=game()
+ for(const id of [p.id,'otra-cuenta',undefined]){
+  assert.equal(recordSoloCrayfish(id,45000),null)
+  recordSoloFishing(id,60000)
+  const first=recordSoloCrayfish(id,45000,100000)
+  assert.ok(first.individual&&!first.coins&&!first.xp)
+  assert.equal(recordSoloCrayfish(id,39000,200000),null)
+  assert.deepEqual(readSoloCrayfish(id),{runs:1,best:45000,bestAt:100000,recent:[{at:100000,elapsed:45000}]})
+ }
+ Object.assign(p,net.START)
+ act('crayfishStart')
+ assert.equal(m.crayfish.owner,p)
 })
 
 test('El Montero no sustituye al coche de Axel en ninguna de sus dos plazas',()=>{
@@ -58,7 +67,7 @@ test('El Montero no sustituye al coche de Axel en ninguna de sus dos plazas',()=
  assert.equal(p.vehicle,car)
 })
 
-test('Axel · viaje, clase, dos esperas, captura prestada y nueva convocatoria',()=>{
+test('Axel · viaje, clase, dos esperas y una sola captura de aprendizaje por jugador',()=>{
  const {m,p,act,tick,skip,use}=game()
  const log=[]
  m.capture=(player,row)=>log.push([player.id,row])
@@ -134,7 +143,60 @@ test('Axel · viaje, clase, dos esperas, captura prestada y nueva convocatoria',
   count:run.catchCount,weight:run.catchCount/20}]])
  assert.equal(p.x,net.START.x)
  act('crayfishStart')
- assert.equal(m.crayfish.run.phase,'intro')
+ assert.ok(!m.crayfish.owner&&!p.cinematic&&!net.canStart(p))
+ m.action(other,{type:'crayfishStart'})
+ assert.equal(m.crayfish.owner,other)
+ assert.ok(!m.privateState(p).crayfishBusy)
+})
+
+test('Axel · cancelar permite reintentar, una victoria anterior solo deja la salida por libre',()=>{
+ const {m,p,act,skip}=game()
+ Object.assign(p,net.START)
+ act('crayfishStart');skip()
+ act('missionCancel')
+ assert.ok(!p.crayfishDone&&net.canStart(p))
+ act('crayfishStart')
+ assert.equal(m.crayfish.owner,p)
+ m.disconnect(p)
+ m.join({id:p.id,name:p.name,fishingDone:true,crayfishDone:true,traps:2})
+ act('crayfishStart')
+ assert.ok(!m.crayfish.owner&&!p.cinematic)
+ assert.equal(m.privateState(p).traps,2)
+ const car=Object.assign(m.cars[0],RIVER_GATE)
+ m.mount(p,car)
+ act('riverTravel')
+ assert.equal(p.riverTrip.phase,'free')
+})
+
+test('Axel · la confirmación pendiente bloquea el reenvío del final y no duplica capturas',async()=>{
+ for(const error of [null,'locked','completed']){
+  let confirm,requests=0
+  const captures=[]
+  const {m,p,act,skip}=game(false,false,{crayfish:()=>new Promise(resolve=>{requests++;confirm=resolve})})
+  m.capture=(player,row)=>captures.push(row)
+  Object.assign(p,net.START)
+  act('crayfishStart')
+  Object.assign(m.crayfish.run,{phase:'finish',catchCount:7})
+  skip();skip();act('crayfishStart')
+  assert.equal(requests,1)
+  assert.ok(m.privateState(p).savingCrayfish&&!p.bag.crayfish&&!captures.length)
+  let current=p
+  if(error==='completed'){
+   m.leave(p)
+   current=m.join({id:p.id,name:p.name,fishingDone:true})
+   Object.assign(current,net.START)
+   m.action(current,{type:'crayfishStart'})
+   assert.ok(!m.crayfish.owner&&m.privateState(current).savingCrayfish)
+  }
+  confirm({coins:0,day:1,amount:0,reward:error?{error}:{level:1,elapsed:60000,xp:80}})
+  await m.publicCoins.flush()
+  assert.ok(!m.crayfish.owner&&!m.privateState(current).savingCrayfish)
+  assert.equal(!!current.crayfishDone,error!=='locked')
+  assert.equal(current.bag.crayfish??0,error?0:7)
+  assert.equal(captures.length,error?0:1)
+  m.action(current,{type:'crayfishStart'})
+  assert.equal(!!m.crayfish.owner,error==='locked')
+ }
 })
 
 test('Río · el mínimo es 20 s y esperar más de un minuto no modifica la tirada',()=>{

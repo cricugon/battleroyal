@@ -369,18 +369,18 @@ Busca al **Inversor Misterioso** a pie junto a la charca del parque de Angelón,
 1. El Inversor te presta la caña y te da cebo para toda la lección. Pon miga de pan en el anzuelo y lanza. Cuando se hunda el corcho, da un tirón y recoge sedal en cinco pulsaciones seguidas. Si se escapa, vuelve a poner cebo.
 2. Devuelve la carpa y busca el **Ribera granate** a la salida del parque. Lleva dos cañas y una nevera azul en la baca. Pulsa **C**, usa **○ / B** o toca **Subir al Ribera granate**. El coche es indestructible y queda reservado para ti. El Inversor va de copiloto.
 3. Toma la **N-322 hacia Albacete**, pasa la Venta Bonanza y la ITV y sigue hasta el [acceso al Arquillo](MAPA.md#laguna-del-arquillo). Si bajas, la charla se pausa hasta que vuelvas al volante. La radio sigue sonando desde la primera vez que subes.
-4. Al llegar con el Ribera pasáis automáticamente al hidropedal. «Ella y Yo», de Aventura y Don Omar, sigue por donde iba en el coche. El Inversor pedalea. Haz tres lances en el puesto que te señala.
+4. Al llegar verás una panorámica de la laguna y después a los dos en el hidropedal. «Ella y Yo», de Aventura y Don Omar, sigue por donde iba en el coche. El Inversor pedalea hasta el puesto de pesca. Haz tres lances donde te indique.
 5. Al volver a su casa le devuelves la caña. Se desbloquean [la pesca libre en el Arquillo](#pescar-en-la-laguna-del-arquillo) y el equipo de pesca en las dos tiendas. En la charca te espera ahora [Axel](#el-rey-del-río). El encargo da experiencia en Todos contra todos y la pesca se cobra al vender las capturas.
 
 ### El rey del río
 
-Cuando completes [El negocio del sedal](#el-negocio-del-sedal), vuelve a pie al mismo halo de la charca de Angelón. El requisito se comprueba por separado en Individual y Todos contra todos. Puedes repetir esta misión sin límite de tiempo. Axel trae las redes y el hígado. Deja libre al menos **1 kg** en la mochila para la pesca.
+Cuando completes [El negocio del sedal](#el-negocio-del-sedal), vuelve a pie al mismo halo de la charca de Angelón. Puedes completar la lección de Axel **una vez por modo** en Individual y Todos contra todos. No hay límite de tiempo y puedes volver a intentarlo si no la terminas. Axel trae las redes y el hígado. Deja libre al menos **1 kg** en la mochila para la pesca.
 
 1. Sube al **Ribera verde** junto al parque. Lleva el techo crema, dos cañas y una nevera roja en la baca. Es indestructible y Axel va de copiloto. Al subir por primera vez empieza a sonar «El Hombre y la Tierra». Sigue la N-322 por El Horcajo y Alcaraz. Toma la salida a la **derecha hacia Villanueva de la Fuente**, antes del cruce de Povedilla.
 2. Aparca al final de la bajada, sal del coche y acércate a Axel en la orilla. Fíjate en cómo coloca la cangrejera. Al cabo de 25 segundos te avisa para **Revisar con Axel**.
 3. En el puesto de al lado elige **Poner hígado** y después **Dejar en la orilla**. Espera al menos 20 segundos y pulsa **Sacar cangrejera**. Si quieres apurar la captura, espera un minuto.
 
-Te quedas los cangrejos de tu red y desbloqueas [las salidas al río](#pescar-cangrejos-en-el-río) y el material en ambas tiendas. En **Todos contra todos** ganas hasta **80 XP** la primera vez. Para cobrar las monedas, vende los cangrejos.
+Te quedas los cangrejos de tu red y desbloqueas el material en ambas tiendas. Tras completar la lección desaparece el halo de la charca en ese modo. Puedes [volver al río por tu cuenta](#pescar-cangrejos-en-el-río) cuantas veces quieras. Conservas tu equipo y tu [historial](#historial-de-misiones). En **Todos contra todos** ganas hasta **80 XP** por la lección. Para cobrar las monedas, vende los cangrejos.
 
 ### Historial de misiones
 

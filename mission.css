@@ -73,7 +73,7 @@
  #fiestaChoice p{font-size:14px;margin-bottom:10px}
  #fiestaChoice button{font-size:17px;min-height:42px}
 }
-.jobFilm{position:absolute;inset:0;border-block:5vh solid #060d12;background:linear-gradient(#0005,transparent 25%,transparent 60%,#030607c7)}
+.jobFilm{position:absolute;inset:0;border-block:5vh solid #060d12;background:linear-gradient(#0005,#0000 25%,#03060700 60%,#030607c7)}
 .jobFilm header{position:absolute;top:4%;left:4%;text-transform:uppercase;font:clamp(14px,1.35vw,22px) Cond;letter-spacing:.08em;text-shadow:0 2px 3px #000}
 .jobFilm header i{display:inline-block;background:var(--accent);margin-inline:8px;width:4px;height:.8em;transform:skewX(-12deg)}
 #missionSkip{position:absolute;top:calc(var(--gap) - 5vh);right:calc(var(--gap) + 52px);min-height:42px;padding:0 12px;gap:8px;

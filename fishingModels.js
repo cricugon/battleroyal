@@ -2,7 +2,7 @@ import * as T from 'three'
 import {piece,attach,hold} from './corderoModel.js'
 import {sitFiestaActor} from './fiestaActors.js'
 
-const {PI,sin,cos,hypot,atan2,acos}=Math
+const {PI,sin,cos,hypot,atan2,acos,asin}=Math
 const {clamp}=T.MathUtils
 const ivory=0xf7f1dc,ink=0x14303b,chrome=0xcad3cf,wood=0xb97844
 const paints=[0x17a39e,0xe9542c,0x297ccc,0xf1ad24]
@@ -35,12 +35,12 @@ function boatShadow(){
 
 // Cuadernas en el sentido de la marcha. Las puntas redondeadas de cada patín
 // nacen de estrechar y levantar las últimas secciones.
-function hull(ribs){
+function hull(ribs,side){
  const section=[[1,0],[.95,.67],[.82,1],[-.82,1],[-.95,.67],[-1,0],[-.81,-.68],[-.52,-1],[.52,-1],[.81,-.68]]
  const pts=[],idx=[],n=section.length
- for(const [z,y,w,h] of ribs){
+ for(const [z,y,w,h,inside=w] of ribs){
   const i=pts.length/3
-  for(const [x,v] of section)pts.push(w*x,y+h*v,z)
+  for(const [x,v] of section)pts.push((x*side<0?inside:w)*x,y+h*v,z)
   for(let j=0;j<n;j++){
    const a=i+j,b=i+(j+1)%n
    if(i)idx.push(a-n,b-n,b,a-n,b,a)
@@ -63,36 +63,43 @@ export const pilot={x:-.39,y:.55,z:-.34}
 export function seatPedaller(boat,actor,t,moving,x=pilot.x){
  actor.position.set(x,pilot.y,pilot.z).applyQuaternion(boat.quaternion)
  actor.quaternion.copy(boat.quaternion)
- return posePedaller(actor,t,moving)
+ return posePedaller(actor,t,moving,boat.userData.crankAngle)
 }
 
-const hubY=.241,hubZ=.21,crank=.106
-const phase=(t,moving)=>moving?t*4.2:.68
+const hubY=.296,hubZ=.21,crank=.106,pedalX=.12,pedalTop=.0145,startAngle=.68
+// En la parte alta del giro los pies avanzan hacia la proa (+Z).
+const rotation=(dt,moving)=>moving?dt*(moving<0?4.2:-4.2):0
 function stepPedal(side,a){
  return [hubY+crank*side*sin(a),hubZ+crank*side*cos(a)]
 }
 
 // El pie sigue el pedal horizontal. Resolver las dos piernas por separado
 // según el largo de muslo y pantorrilla de cada uno de los avatares.
-export function posePedaller(actor,t,moving=true){
+export function posePedaller(actor,t,moving=true,a=startAngle+rotation(t,moving)){
  sitFiestaActor(actor,t)
  const b=actor.userData.joints,size=actor.children[0].scale.y
- const a=phase(t,moving)
  b.Spine.rotateX(.075+.036*cos(a))
  for(const side of [-1,1]){
   const k=side>0?'L_':'R_',hip=b[k+'Thigh'],knee=b[k+'Calf'],ankle=b[k+'Foot']
   const [y,z]=stepPedal(side,a)
-  const pitch=.115+.14*side*sin(a+.43)
-  const dy=(y+.115+.12*pitch-pilot.y)/size-b.Pelvis.position.y-hip.position.y
-  const dz=(z-.09-pilot.z)/(size*actor.scale.z)-hip.position.z
-  const u=knee.position,v=ankle.position,A=hypot(u.y,u.z),B=hypot(v.y,v.z)
+  const pitch=.055+.073*side*sin(a+.43)
+  // Apoyar la almohadilla del pie en el centro del pedal. El Inversor
+  // tiene otra escala y las dos anatomías no abren igual las piernas.
+  const u=knee.position,v=ankle.position,toe=b[k+'Toe0'].position,p=b.Pelvis.position
+  const dx=side*pedalX/(size*actor.scale.x)-p.x-hip.position.x
+  const reach=(z-pilot.z)/(size*actor.scale.z)-p.z-hip.position.z
+  const yaw=atan2(dx,reach)-asin((u.x+v.x+toe.x*.8)/hypot(dx,reach))
+  const sole=toe.y-.003,ball=toe.z*.74
+  const dy=(y+pedalTop-pilot.y)/(size*actor.scale.y)-p.y-hip.position.y-sole*cos(pitch)+ball*sin(pitch)
+  const dz=reach*cos(yaw)+dx*sin(yaw)-sole*sin(pitch)-ball*cos(pitch)
+  const A=hypot(u.y,u.z),B=hypot(v.y,v.z)
   const d=clamp(hypot(dy,dz),.1,A+B-.001)
   const theta=atan2(dz,-dy)
   const upper=atan2(u.z,-u.y)-theta-acos(clamp((d*d+A*A-B*B)/(2*d*A),-1,1))
   const lower=atan2(v.z,-v.y)-theta+acos(clamp((d*d+B*B-A*A)/(2*d*B),-1,1))
-  hip.rotation.set(upper,side*.039,0,'YXZ')
+  hip.rotation.set(upper,yaw,0,'YXZ')
   knee.rotation.set(lower-upper,0,0)
-  ankle.rotation.set(pitch-lower,side*.04,0)
+  ankle.rotation.set(pitch-lower,0,0)
  }
  return b
 }
@@ -104,8 +111,10 @@ export function makePedalo(index){
  root.name='Hidropedal del Arquillo'
  const shadow=attach(root,boatShadow(),0,.012,0)
  attach(root,piece('Arquillo · casco '+color,({box,rod,part,oval,ring})=>{
+  // Rebaje interior de ambos patines para que pasen las bielas exteriores.
   const ribs=[[-1.53,.168,.123,.142],[-1.47,.128,.213,.212],[-1.23,.1,.25,.275],
-   [.48,.094,.25,.271],[1.13,.14,.236,.253],[1.39,.24,.191,.19],[1.53,.313,.094,.104],[1.565,.345,.033,.055]]
+   [-.42,.097,.25,.273],[-.19,.096,.25,.273,.05],[.48,.094,.25,.271,.05],
+   [.71,.11,.245,.265],[1.13,.14,.236,.253],[1.39,.24,.191,.19],[1.53,.313,.094,.104],[1.565,.345,.033,.055]]
   box(ivory,0,.074,0,1.52,.111,2.77,.048)
   box(color,0,.226,-.937,1.64,.286,.87,.084)
   box(ink,0,.139,.135,1.33,.034,1.22,.012)
@@ -116,14 +125,14 @@ export function makePedalo(index){
   for(let j=-3;j<=3;j++)box(ink,j*.087,.403,-1.15,.032,.009,.222)
   for(const s of [-1,1]){
    const x=.68*s
-   part(hull(ribs),color,x,0,0)
+   part(hull(ribs,s),color,x,0,0)
    for(let j=0;j<ribs.length-1;j++){
     const [z,y,w,h]=ribs[j],[Z,Y,W,H]=ribs[j+1]
     rod(ink,x+s*w,y+.032,z,x+s*W,Y+.032,Z,.022)
     rod(ivory,x+s*w*.97,y+.085,z,x+s*W*.97,Y+.085,Z,.023)
    }
-   box(ivory,x,.36,-.072,.41,.068,2.32,.034)
-   box(color,x,.392,-.248,.347,.042,1.46,.021)
+   box(ivory,.76*s,.36,-.072,.26,.068,2.32,.034)
+   box(color,.76*s,.392,-.248,.224,.042,1.46,.021)
    const rail=.803*s
    rod(chrome,rail,.383,-.701,rail,.587,-.526,.018)
    rod(chrome,rail,.587,-.526,rail,.587,.315,.018)
@@ -139,17 +148,13 @@ export function makePedalo(index){
    box(ivory,seat,.705,-.56,.575,.579,.11,.053,-.13)
    box(ink,seat,.731,-.508,.526,.445,.087,.038,-.13)
    for(let i=-1;i<=1;i++)box(0x355663,seat+.112*i,.755,-.462,.061,.302,.017,.007,-.13)
-   for(const k of [-1,1]){
-    const xx=seat+k*.12
-    rod(chrome,xx,hubY,hubZ,xx,hubY,hubZ+.41,.015)
-    box(0x66757c,xx,hubY-.037,hubZ+.335,.044,.099,.6,.019)
-   }
+   rod(chrome,s*.6,hubY,hubZ,s*.67,hubY,hubZ,.022)
    // Aletas de flotación y ojos de amarre.
    oval(ivory,seat,.381,1.183,.154,.033,.123)
    ring(ink,seat,.417,1.19,.049,.008,PI/2)
   }
   box(color,0,.237,.097,.154,.217,1.14,.043)
-  rod(chrome,-.52,hubY,hubZ,.52,hubY,hubZ,.024)
+  rod(chrome,-.18,hubY,hubZ,.18,hubY,hubZ,.024)
   rod(ink,0,.307,-.16,0,.684,-.032,.021)
   rod(wood,0,.684,-.032,0,.714,.088,.035)
   box(ink,0,.209,-1.432,.091,.338,.153,.023)
@@ -164,13 +169,19 @@ export function makePedalo(index){
  }),0,hubY,hubZ)
  const pedals=[-1,1].map(side=>attach(root,piece('Arquillo · pedales '+side,({box})=>{
   for(const s of [-1,1]){
-   const x=s*.39+side*.12
-   box(ink,x,0,0,.143,.029,.128,.013)
+   const x=s*.39+side*pedalX
+   box(ink,x,0,0,.143,2*pedalTop,.128,.013)
    box(0xf6a027,x,0,.064,.091,.014,.005)
   }
  })))
+ let lastTime=0
+ root.userData.crankAngle=startAngle
  root.userData.pedal=(t,moving)=>{
-  const a=phase(t,moving)
+  // Conservar el ángulo al parar, invertir el giro o reiniciar el reloj
+  // entre dos planos. Ambos asientos leen la misma posición del eje.
+  const a=root.userData.crankAngle+rotation(t<lastTime?t:t-lastTime,moving)
+  lastTime=t
+  root.userData.crankAngle=a
   axle.rotation.x=-a
   for(const [i,pedal] of pedals.entries()){
    const [y,z]=stepPedal(i*2-1,a)

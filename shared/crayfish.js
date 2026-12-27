@@ -8,7 +8,7 @@ export const TITLE='El rey del río',CLEARANCE=2.55
 export const MIN_WAIT=20000,MAX_WAIT=60000,DEMO_WAIT=25000,MOTION=1800
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const near=(p,q,r)=>gap(p,q)<=r&&Math.abs(p.y-q.y)<2.2
-export const canStart=p=>p.fishingDone&&!p.vehicle&&!p.jump&&!p.team&&!p.hunt&&!p.vault&&near(p,START,2.4)
+export const canStart=p=>p.fishingDone&&!p.crayfishDone&&!p.savingCrayfish&&!p.vehicle&&!p.jump&&!p.team&&!p.hunt&&!p.vault&&near(p,START,2.4)
 export const atGate=p=>!p.team&&p.crayfishDone&&near(p,RIVER_GATE,15)
 export const backInTown=p=>p.x>RIVER_GATE.x
 export function onRoad(vehicle,entering,spot=entering?RIVER_ENTRY:RIVER_RETURN){

@@ -165,10 +165,11 @@ export class VehicleMission{
   this.match=match
   this.rules=rules
   this.serial=0
+  if(rules===crayfish)this.saving=new Set()
  }
  start(p,started){
   const {match:m,rules}=this
-  if(m.duel||p.team||p.bot||m.missionFor(p)||!rules.canStart(p))return
+  if(m.duel||p.team||p.bot||m.missionFor(p)||this.saving?.has(p.id)||!rules.canStart(p))return
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,rules.busy)
   this.owner=p
@@ -314,9 +315,29 @@ export class VehicleMission{
   this.release(p)
   m.notice(p,rules.full)
  }
+ finishCrayfish(p,run,elapsed){
+  const m=this.match,at=m.now,life=p.life
+  // Mantener la escena hasta confirmar la cuenta. Un reenvío del final
+  // o una reconexión no deben entregar dos veces la red de la lección.
+  this.saving.add(p.id)
+  const finish=reward=>{
+   this.saving.delete(p.id)
+   if(reward&&!reward.error){
+    if(m.players.get(p.id)===p&&!p.dead&&p.life===life)river.collect(p,run.catchCount)
+    m.capture?.(p,crayfishRecord(run.catchCount,true,at))
+   }
+   if(this.run!==run)return
+   this.release(p)
+   if(!reward||reward.error)return m.notice(p,reward?.error==='completed'?
+    'Ya completaste la lección de Axel. Puedes ir al río por libre.':'No se pudo guardar la lección. Vuelve a intentarlo en la charca.')
+   if(m.publicCoins)m.tell(p.id,'missionResult',{...reward,kind:'crayfish',catchCount:run.catchCount})
+  }
+  if(m.publicCoins)m.publicCoins.mission(p,elapsed,'crayfish',false,finish)
+  else{p.crayfishDone=true;finish({})}
+ }
  step(){
   const {match:m,owner:p,run,car,rules}=this
-  if(!p)return
+  if(!p||this.saving?.has(p.id))return
   if(rules===fiesta&&car&&run.phase!=='arrest'&&m.now-run.started>=fair.LIMIT_MS)return this.timeout(p)
   if(car?.destroyed&&rules===fiesta){
    // La pickup vacía o robada puede explotar lejos del participante.
@@ -377,16 +398,11 @@ export class VehicleMission{
     freeze(p)
     break
    case 'complete':
+    const elapsed=(run.deliveredAt??m.now)-run.started
+    if(rules===crayfish)return this.finishCrayfish(p,run,elapsed)
     this.release(p)
     if(rules===harina)m.bless(p)
-    if(rules===crayfish){
-     river.collect(p,run.catchCount)
-     m.capture?.(p,crayfishRecord(run.catchCount,true,m.now))
-     if(!m.publicCoins)p.crayfishDone=true
-    }
-    const elapsed=(run.deliveredAt??m.now)-run.started
-    if(rules===crayfish)m.publicCoins?.mission(p,elapsed,rules.kind,false,run.catchCount)
-    else m.publicCoins?.mission(p,elapsed,rules.kind,!!run.fined)
+    m.publicCoins?.mission(p,elapsed,rules.kind,!!run.fined)
     break
   }
  }

@@ -40,7 +40,7 @@ export class PublicCoins{
   const receipt='feria-'+run.started+'-'+run.carId
   this.credit(p,'fine',()=>this.store.fine(p.id,now,receipt),confirm)
  }
- mission(p,elapsed,kind,fined=false,catchCount){
+ mission(p,elapsed,kind,fined=false,confirm){
   const now=this.match.now
   this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed,fined),reward=>{
    const current=this.match.players.get(p.id)
@@ -49,14 +49,15 @@ export class PublicCoins{
     this.match.rosterVersion++
    }
    if(current&&kind==='fiesta'&&current.wineDone&&reward&&!reward.error)current.corderoEligible=true
-   if(current&&kind==='crayfish'&&reward&&!reward.error)current.crayfishDone=true
+   if(current&&kind==='crayfish'&&reward&&(!reward.error||reward.error==='completed'))current.crayfishDone=true
    if(current&&kind==='fishing'){
     delete current.savingFish
     if(reward&&(!reward.error||reward.error==='completed'))current.fishingDone=true
    }
    if(current&&kind==='hunt'&&reward&&!reward.error)current.huntUnlocked=true
+   if(confirm)return confirm(reward)
    const result=reward??{error:true,coins:0,xp:0,elapsed}
-   this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind,...(catchCount&&{catchCount})})
+   this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})
   })
  }
  // Una reserva gasta saldo. Va en la cola de la cuenta para respetar los

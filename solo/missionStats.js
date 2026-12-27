@@ -38,7 +38,7 @@ export const recordSoloForage=(account,elapsed,at)=>({kind:'forage',...record(ke
 
 export const readSoloCrayfish=account=>read(keyFor('crayfish',account))
 export function recordSoloCrayfish(account,elapsed,at){
- if(!readSoloFishing(account).runs)return null
+ if(!readSoloFishing(account).runs||readSoloCrayfish(account).runs)return null
  return {kind:'crayfish',...record(keyFor('crayfish',account),elapsed,at)}
 }
 

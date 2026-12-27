@@ -235,8 +235,8 @@ const catalog=[{
  <path d="M84 115l-22 8 18 2-10 14 26-11 20-24-14-1Z"/><ellipse cx="111" cy="97" rx="23" ry="17"/></g>
  <circle cx="105" cy="85" r="4"/><circle cx="120" cy="86" r="4"/></svg>`,
  hint:'Termina «El negocio del sedal» y vuelve a la charca. Lleva a Axel en el Ribera por el desvío de Villanueva de la Fuente.',
- localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador.',
- prize:'Desbloquea el río, las redes y la venta de cangrejos a 1 moneda por unidad. Hasta 80 XP la primera vez.'
+ localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador. Solo una vez.',
+ prize:'Desbloquea el río, las redes y la venta de cangrejos a 1 moneda por unidad. Hasta 80 XP. Solo una vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
@@ -310,8 +310,11 @@ function missionSheet(item,stats,local){
   const where=local?'en Individual desde este navegador':'en Todos contra todos'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Bar Nuevo desbloqueado</strong>Ya puedes entrar siempre ${where}.</p>`)
  }
+ if(item.id==='crayfish'){
+  sheet.insertAdjacentHTML('beforeend','<p class="msNote msHousing"><strong>Río desbloqueado</strong>La lección de Axel solo se completa una vez. Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz.</p>')
+ }
  if(!recent.length){
-  sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. Las próximas veces se guardarán también la fecha y el tiempo de cada partida.</p>')
+  sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. No hay fechas ni tiempos individuales de esas partidas.</p>')
   return sheet
  }
  const pages=Math.ceil(recent.length/pageSize)

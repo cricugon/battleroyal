@@ -17,9 +17,9 @@ const investor='Inversor Misterioso'
 function scene(...lines){
  let end=0
  return lines.map(line=>{
-  const [actor,text]=Array.isArray(line)?line:[investor,line]
+  const [actor,text,duration]=Array.isArray(line)?line:[investor,line]
   const start=end
-  end+=Math.ceil(text.length/10)+2.4
+  end+=duration??Math.ceil(text.length/10)+2.4
   return [start,end,actor,text]
  })
 }
@@ -59,7 +59,11 @@ export function roadAside(m,now){
  const row=road.find(([a,b])=>elapsed>=a&&elapsed<b)
  if(row)return {speaker:row[2],text:row[3],age:(elapsed-row[0])*1000}
 }
+// El barrido y la travesía forman una sola cinemática que se puede saltar.
+export const PAN_SECONDS=6
+export const onShore=m=>m?.phase==='ride'&&m.boardedAt==null
 const ride=scene(
+ [null,'',PAN_SECONDS],
  ['Tú','¿No decía que esto tenía motor?'],
  'Dos cilindros. Uno en cada pernera. Con estos gemelos remonté yo el Amazonas buscando terrenos.',
  'En Brasil compré un solar en la mismísima orilla. Iba a hacer tres áticos y una piscina en la azotea.',
@@ -115,11 +119,18 @@ export function moveBoat(m,dt,input){
  if(inWater(x,z,1.8)){m.x=x;m.z=z}
  else m.speed=0
 }
-function passage(m,now){
+function passage(m,now,skip=false){
  const returning=m.phase==='return',a=returning?deep:docks[m.dock],b=returning?docks[m.dock]:deep
- const u=Math.min(1,(now-m.since)/m.duration)
+ const lead=returning?0:PAN_SECONDS*1000
+ if(!skip&&now-m.since<lead){
+  Object.assign(m,beach,{speed:0})
+  return
+ }
+ m.boardedAt??=Math.min(m.since+lead,now)
+ const duration=m.duration-lead
+ const u=skip?1:Math.min(1,(now-m.since-lead)/duration)
  const dx=b.x-a.x,dz=b.z-a.z
- Object.assign(m,{x:a.x+dx*u,z:a.z+dz*u,y:0,yaw:Math.atan2(-dx,-dz),speed:Math.hypot(dx,dz)*1000/m.duration})
+ Object.assign(m,{x:a.x+dx*u,z:a.z+dz*u,y:0,yaw:Math.atan2(-dx,-dz),speed:Math.hypot(dx,dz)*1000/duration})
 }
 export function driveLesson(m,now,car,driving){
  if(!drivingLesson(m))return false
@@ -137,7 +148,6 @@ export function driveLesson(m,now,car,driving){
  delete m.drivenMs
  delete m.carId
  m.lake=true
- m.boardedAt=now
  phase(m,'ride',now)
  passage(m,now)
  return true
@@ -149,7 +159,7 @@ function missed(m,now){
 // Tanto la picada como la captura se resuelven aquí, nunca con datos del cliente.
 export function stepFishing(m,now,p,dt=0,input={},skip=false,rng=Math.random){
  if(m.phase==='boat'){moveBoat(m,dt,input);return}
- if(m.phase==='ride'||m.phase==='return')passage(m,now)
+ if(m.phase==='ride'||m.phase==='return')passage(m,now,skip)
  if(m.phase==='reel'&&now-m.lastPull>3200)return missed(m,now)
  if(!m.duration||now-m.since<m.duration&&!(skip&&fishingFilm(m)))return
  switch(m.phase){
