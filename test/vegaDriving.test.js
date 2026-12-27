@@ -1,0 +1,161 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+import {buildSync} from 'esbuild'
+import {crashDamage,damageCar} from '../shared/carDamage.js'
+import {vegaEntry,vegaEnd,frontage,mountainEdge,plots} from '../shared/vega.js'
+import {vegaTurn,townReturn,atTurn,atEntry,bikeSpaces} from '../shared/vegaTravel.js'
+
+const bundle={exports:{}}
+const {outputFiles}=buildSync({
+ stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+  export * from './shared/driving.js'
+  export {traceShot} from './shared/ballistics.js'
+  export {installObstacles,canMove} from './shared/physics.js'
+  export {ground} from './world.js'
+ `},platform:'node',bundle:true,format:'cjs',write:false
+})
+new Function('module',outputFiles[0].text)(bundle)
+const {createCars,drive,carBlocks,carInBounds,exitPoint,nearCar,missionVehicle,restoreCars,
+ recoverySpace,traceShot,installObstacles,canMove,ground}=bundle.exports
+installObstacles()
+
+const owner='Ana'
+const bike={id:'vespino-'+owner,vespino:'red',owner}
+function vehicle(model={},x=vegaEntry.x,z=vegaEntry.z,yaw=Math.PI){
+ return {...createCars()[0],...model,x,y:ground(x,z),z,yaw}
+}
+function dismount(car){
+ const door=exitPoint(car,[car])
+ assert.ok(door&&canMove(car,door.x,door.z))
+ assert.equal(carBlocks([car],door.x,door.z),false)
+ assert.equal(nearCar([car],{...door,id:owner}),car)
+ return door
+}
+
+test('Viaje · el ramal de Huertas se alcanza conduciendo y la vuelta mira al pueblo',()=>{
+ for(const model of [{},bike]){
+  const x=163.26,z=-1139.3
+  const car=vehicle(model,x,z,Math.atan2(vegaTurn.x-x,vegaTurn.z-z))
+  for(let i=0;i<200&&!atTurn(car);i++)drive(car,{forward:1},.05,[car])
+  assert.ok(atTurn(car))
+  dismount(car)
+  const back=vehicle(model,townReturn.x,townReturn.z,townReturn.yaw+Math.PI)
+  assert.ok(recoverySpace(back,[back],[]))
+  for(let i=0;i<80;i++)drive(back,{forward:1},.05,[back])
+  assert.ok(back.x<townReturn.x-10&&back.z>townReturn.z+10)
+ }
+})
+
+test('Vega · todo el camino en ambos sentidos, con salida a pie y marcha atrás en los extremos',()=>{
+ for(const model of [{},bike])for(const out of [true,false]){
+  const car=out?vehicle(model):vehicle(model,vegaEntry.x,vegaEnd+4,0)
+  assert.ok(recoverySpace(car,[car],[]))
+  let peak=0
+  for(let i=0;i<1500;i++){
+   drive(car,{forward:1},.1,[car])
+   peak=Math.max(peak,car.speed)
+   if(!car.speed)break
+  }
+  assert.equal(peak,(model.vespino?50:100)/3.6)
+  assert.equal(car.speed,0)
+  assert.ok(out?car.z-vegaEnd<3:atEntry(car))
+  assert.ok(carInBounds(car,car.x,car.z,false))
+  dismount(car)
+  drive(car,{forward:-1},.2,[car])
+  assert.ok(car.speed<0)
+ }
+})
+
+test('Vega · solo sala pública y vehículos ordinarios, sin atravesar la cancela ni el monte',()=>{
+ const {x,z}=vegaEntry
+ assert.equal(canMove(vegaEntry,x,z,true),false)
+ for(const model of [{mower:true},{cupra:true,harinaRoute:true},{mini:true},{pickup:true}]){
+  assert.equal(carInBounds(vehicle(model),x,z,false),false)
+ }
+ for(const model of [{},bike]){
+  assert.equal(carInBounds(vehicle(model),x,z,true),false)
+  for(const sign of [-1,1]){
+   const car=vehicle(model,x,plots[0].gate.z,sign*Math.PI/2)
+   car.vegaOwned=[plots[0].id]
+   car.speed=model.vespino?50/3.6:100/3.6
+   for(let i=0;i<3&&car.speed;i++)drive(car,{forward:1},.25,[car])
+   assert.equal(car.speed,0)
+   const half=model.vespino?.85:2.12
+   assert.ok(car.x-half>=frontage&&car.x+half<=mountainEdge(car.z))
+   assert.ok(dismount(car).x>frontage)
+  }
+ }
+})
+
+test('Vega · el coche y el Vespino pueden dar media vuelta a baja velocidad',()=>{
+ for(const model of [{},bike]){
+  const car=vehicle(model,frontage+1.6,-4100)
+  for(let i=0;i<200&&Math.abs(car.yaw)>.04;i++){
+   drive(car,{forward:car.speed<2.5?1:0,right:1},.025,[car])
+   assert.ok(car.speed>0&&carInBounds(car,car.x,car.z,false))
+  }
+  assert.ok(Math.abs(car.yaw)<=.04)
+  dismount(car)
+ }
+})
+
+test('Vespino · solo monta el propietario y no se ocupa una plaza pública al restaurar la flota',()=>{
+ const cars=createCars(),first={...cars[0]}
+ const m=vehicle({...bike,returnAt:1})
+ const door=dismount(m)
+ assert.equal(missionVehicle(m),undefined)
+ assert.equal(nearCar([m],{...door,id:'Luis'}),null)
+ assert.equal(nearCar([{...m,owner:null}],door),null)
+ assert.equal(carBlocks([m],m.x+.75,m.z),false)
+ assert.equal(carBlocks([m],m.x,m.z+.7),true)
+ Object.assign(cars[0],{x:4000,z:-4150,returnAt:1})
+ const returned=[]
+ restoreCars([m,...cars],[],.05,c=>returned.push(c),100)
+ assert.deepEqual(returned,[first])
+ assert.equal(m.x,vegaEntry.x)
+})
+
+test('Vespino · se puede salir de cada plaza junto al cuartel aun con las contiguas ocupadas',()=>{
+ const group=bikeSpaces.map(({x,z,yaw},owner)=>vehicle({...bike,owner,id:'vespino-'+owner},x,z,yaw))
+ const fleet=[...group,...createCars()]
+ for(const m of group){
+  assert.ok(recoverySpace(m,fleet,[]))
+  const door=exitPoint(m,fleet)
+  assert.equal(nearCar(fleet,{...door,id:m.owner}),m)
+  const moving={...m}
+  for(let i=0;i<45;i++)drive(moving,{forward:1},.05,fleet)
+  // El aparcamiento queda en diagonal respecto al camino de Huertas.
+  assert.ok((moving.x-m.x)*Math.sin(m.yaw)+(moving.z-m.z)*Math.cos(m.yaw)>8)
+ }
+})
+
+test('Vespino · el bastidor resiste impactos y balas pero el piloto queda expuesto',()=>{
+ const m=vehicle(bike,4000,-4100,0)
+ assert.equal(crashDamage(30,m),0)
+ assert.equal(damageCar(m,100000),false)
+ assert.equal(m.integrity,100)
+ const pilot={id:owner,x:m.x,y:m.y,z:m.z,vehicle:m}
+ const shoot=(y,z)=>traceShot({x:m.x-7,y,z:m.z+z},{x:1,y:0,z:0},20,[pilot],[m])
+ const frame=shoot(.45,-.5)
+ assert.equal(frame.target,m)
+ assert.equal(frame.zone,'car')
+ assert.equal(shoot(1.61,-.13).zone,'head')
+ assert.equal(shoot(1.19,-.13).zone,'torso')
+ assert.equal(shoot(.62,0).zone,'legs')
+ assert.equal(shoot(1.48,.78).target,null)
+ const behind=dx=>traceShot({x:m.x+dx,y:1.6,z:m.z-6},{x:0,y:0,z:1},15,[pilot],[m])
+ assert.equal(behind(0).zone,'head')
+ for(const sign of [-1,1]){
+  m.speed=11;m.steer=.15*sign
+  assert.equal(behind(0).target,null)
+  assert.equal(behind(.34*sign).zone,'head')
+ }
+ m.speed=m.steer=0
+ const car=vehicle({},4000,-4105,0)
+ car.speed=100/3.6
+ const crash=drive(car,{forward:1},.2,[m,car])
+ assert.equal(crash.other,m)
+ assert.equal(crash.otherDamage,0)
+ assert.equal(crash.damage,300)
+})

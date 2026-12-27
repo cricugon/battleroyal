@@ -12,7 +12,6 @@ import {itemIcon} from './online/bag.js'
 import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
 
-const tabs={buy:'Comprar',upgrade:'Mejoras',sell:'Vender',farm:'Huerta'}
 const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha'}
 const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes'}
 const money=n=>n+(n===1?' moneda':' monedas')
@@ -50,6 +49,8 @@ function door(p){
 }
 
 export function createStoreView({solo=false,duel=false,account,enter,resume,message,exchange,release,label}){
+ const canFarm=!solo&&!duel
+ const tabs={buy:'Comprar',upgrade:'Mejoras',sell:'Vender',...(canFarm&&{farm:'Huerta'})}
  const touch=touchDevice()
  const greetings={super:storeDialogue(account),estanco:storeDialogue(account,Math.random,'estanco')}
  let shop='super'
@@ -84,10 +85,10 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  <nav aria-label="Mostrador">${Object.entries(tabs).map(([k,t])=>'<button data-tab="'+k+'">'+t+'</button>').join('')}
  <span class="smWeight"></span></nav>
  <div class="smBody"><div class="smCatalog">
-  <div class="smFarmTabs" hidden>${Object.entries(farmGroups).map(([k,t])=>'<button data-farm="'+k+'">'+t+'</button>').join('')}</div>
+  ${canFarm?`<div class="smFarmTabs" hidden>${Object.entries(farmGroups).map(([k,t])=>'<button data-farm="'+k+'">'+t+'</button>').join('')}</div>`:''}
   <div class="smList"></div></div><aside>
   <div class="smCard"></div>
-  <div class="smBatch" hidden aria-label="Cantidad">${farmSizes.map(n=>'<button data-batch="'+n+'">× '+n+'</button>').join('')}</div>
+  ${canFarm?`<div class="smBatch" hidden aria-label="Cantidad">${farmSizes.map(n=>'<button data-batch="'+n+'">× '+n+'</button>').join('')}</div>`:''}
   <p class="smMsg" role="status"></p><button class="smPay"></button>
  </aside></div>`
  document.body.append(dialog)
@@ -122,7 +123,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const yieldInfo=cut?' · '+cut.yield+' uds. por cosecha a '+money(cut.sell)+' cada una.':''
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
    <h3>${name(o,sell)}</h3><p>${o.info}${yieldInfo}</p><p class="smSub">${sub}</p>`
-  el('.smBatch').hidden=!o.farm||o.group==='tools'
+  if(canFarm)el('.smBatch').hidden=!o.farm||o.group==='tools'
   for(const b of dialog.querySelectorAll('[data-batch]'))b.setAttribute('aria-pressed',String(+b.dataset.batch===batch))
   msg.textContent=issue||''
   pay.disabled=pending||!!issue
@@ -143,12 +144,12 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   describe()
  }
  function category(next,groupName='tools'){
-  if(pending||!data)return
+  if(pending||!data||!Object.hasOwn(tabs,next))return
   tab=next
   batch=1
   farmGroup=groupName
   const farm=tab==='farm'
-  el('.smFarmTabs').hidden=!farm
+  if(canFarm)el('.smFarmTabs').hidden=!farm
   for(const b of dialog.querySelectorAll('[data-farm]'))b.setAttribute('aria-pressed',String(b.dataset.farm===farmGroup))
   for(const b of dialog.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
   const sell=selling()
@@ -160,7 +161,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   info.textContent=farm?(sell?'Precio por unidad. Solo puedes vender lo que hayas recogido en la Vega.':
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
-   solo?'En Individual puedes comprar mejoras permanentes y comerciar en Huerta.':
+   solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
    sell?'El tendero paga una moneda por dos lotes. Solo cuenta la reserva de la mochila.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':
    'Pagas una vez por arma. Elige qué llevar en Avatar y armas → Armas → Accesorios.'
@@ -235,7 +236,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   el('.smSpeech b').textContent=seller
   el('.smSpeech span').textContent=''
   list.replaceChildren()
-  el('.smFarmTabs').hidden=el('.smBatch').hidden=true
+  if(canFarm)el('.smFarmTabs').hidden=el('.smBatch').hidden=true
   el('.smCard').replaceChildren()
   el('.smPurse b').textContent='…'
   el('.smWeight').textContent=''
@@ -246,7 +247,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   return true
  }
  for(const b of dialog.querySelectorAll('[data-tab]')){
-  b.disabled=solo&&!['upgrade','farm'].includes(b.dataset.tab)
+  b.disabled=solo&&b.dataset.tab!=='upgrade'
   b.onclick=()=>category(b.dataset.tab)
  }
  for(const b of dialog.querySelectorAll('[data-farm]'))b.onclick=()=>category('farm',b.dataset.farm)

@@ -112,7 +112,7 @@ export function setDriverFactory(factory){driverFactory=factory}
 
 // Two-link IK in the unscaled seat frame. Cache the bind offsets and the
 // parent's orientation while the driver is still independent of the car.
-function limb(base,joint,end,pole,tip){
+export function limb(base,joint,end,pole,tip){
  const origin=base.getWorldPosition(new THREE.Vector3())
  const parent=base.parent.getWorldQuaternion(new THREE.Quaternion()).invert()
  const a=joint.position.length(),b=end.position.length()

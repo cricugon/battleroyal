@@ -20,6 +20,16 @@ const {Scene,PerspectiveCamera,Vector3,createCarView,actorsReady,makePerson,barr
 await actorsReady()
 const vehicle=()=>({id:'c',seed:0,x:-41.39,z:-875.52,yaw:0,speed:0,steer:0,driver:null})
 
+test('En la Vega la cámara sigue detrás del vehículo aunque salga del perímetro del pueblo',()=>{
+ const view=createCarView(new Scene(),ground),cam=new PerspectiveCamera(64,16/9,.065,2500)
+ for(const vespino of ['red',undefined]){
+  const car={...vehicle(),vespino,x:4000,z:-4000,yaw:Math.PI}
+  const pose=view.camera(cam,car,.4)
+  assert.ok(pose.z>car.z+3)
+  assert.ok(pose.pitch>-.5&&pose.pitch<0)
+ }
+})
+
 test('Aparcado sin luces ni conductor. Al entrar se ve el ocupante y las ruedas giran en ambos sentidos',()=>{
  const created=[],removed=[]
  const cars=createCarView(new Scene(),ground,id=>{
@@ -55,6 +65,44 @@ test('Aparcado sin luces ni conductor. Al entrar se ve el ocupante y las ruedas 
  assert.ok(a.group.visible&&!a.shadow.visible&&!Array.isArray(mesh.material))
  cars.reset()
  assert.ok(!a.group.visible&&!a.shadow.visible)
+})
+
+test('El Vespino conserva su color y lleva al avatar con los pies en los pedales y las manos en el manillar',()=>{
+ const scene=new Scene(),cam=new PerspectiveCamera(64,16/9,.065,2500)
+ const bike={...vehicle(),id:'vespino-A',vespino:'red'}
+ let actor
+ const view=createCarView(scene,ground,()=>actor=makePerson(4))
+ const draw=()=>view.update([bike],bike,1/60,bike.driver?bike.id:null)
+ draw()
+ const a=view.agents[0],get=name=>a.group.getObjectByName(name)
+ const frame=get('Chasis y guardabarros'),front=get('Rueda delantera'),rear=get('Rueda trasera')
+ assert.ok(!actor&&!get('Faro').visible&&a.shadow.scale.x<1)
+ const paint=frame.material
+ bike.driver='Conductor'
+ draw()
+ assert.ok(actor.visible&&get('Faro').visible)
+ assert.equal(frame.material,paint)
+ const at=bone=>frame.worldToLocal(actor.userData.joints[bone].getWorldPosition(new Vector3()))
+ assert.ok(at('L_Foot').y<.18)
+ bike.speed=6
+ for(let i=0;i<30;i++){bike.z+=.1;draw()}
+ assert.ok(at('L_Foot').y>.45)
+ assert.ok(at('L_Hand').distanceTo(new Vector3(.265,1.061,.218))<.1)
+ assert.equal(front.rotation.x,rear.rotation.x)
+ assert.ok(front.rotation.x>0)
+ const z=at('L_Hand').z
+ bike.steer=.34
+ for(let i=0;i<20;i++)draw()
+ assert.ok(at('L_Hand').z<z-.04)
+ assert.ok(view.camera(cam,bike,1/60).z>bike.z-5)
+ bike.driver=null
+ bike.vespino='blue'
+ draw()
+ assert.ok(!actor.parent&&!get('Faro').visible)
+ assert.notEqual(frame.material,paint)
+ assert.equal(frame.material,get('Horquilla').material)
+ view.update([],bike,1/60,null)
+ assert.ok(!a.group.parent&&!a.shadow.parent)
 })
 
 test('El humo aumenta al arder el coche y al reponerlo vuelve la pintura original',()=>{

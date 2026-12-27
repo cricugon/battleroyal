@@ -1,5 +1,5 @@
 import {plots,inVega,plotAt,frontage} from './shared/vega.js'
-import {travelPoint,atEntry,atTurn,gateHere} from './shared/vegaTravel.js'
+import {atBikePark,atEntry,atTurn,gateHere} from './shared/vegaTravel.js'
 import {isAtNotice} from './shared/townHall.js'
 import {createVega,addVegaSign} from './vega.js'
 import {atlas,hectares} from './vegaMap.js'
@@ -7,7 +7,9 @@ import {fieldView,manual} from './vegaField.js'
 import {createVegaHands} from './vegaHands.js'
 import {touchDevice} from './touchDevice.js'
 
-export function createVegaView(p,{scene,camera,send,account,enter,resume,message,label,place}){
+const paintName={red:'rojo',blue:'azul',black:'negro'}
+const giftInfo=color=>'Tu Vespino '+paintName[color]+' te espera frente al cuartel, en la salida de Huertas.'
+export function createVegaView(p,{scene,camera,send,account,enter,resume,message,label}){
  const prompt=document.createElement('button'),dialog=document.createElement('dialog'),book=document.createElement('dialog')
  prompt.id='vegaPrompt';prompt.hidden=true
  document.getElementById('hud').append(prompt)
@@ -30,17 +32,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  let context,working,field,hands,serial=0,arrived,pending=false
  const now=()=>Date.now()+offset
  async function request(q){
-  const id=account()
-  if(!id&&place){
-   if(q.type==='travel'||q.type==='list')return {owners:{},owned:[],coins:0}
-   if(q.type==='near')return {}
-   return {error:'Inicia sesión con tu cuenta.'}
-  }
   const r=await send(q)
   if(r.now)offset=r.now-Date.now()
   if(r.owners)owners=r.owners
   if(r.owned)p.vegaOwned=r.owned
-  if(r.coins!=null&&place&&id)p.wallet=r.coins
   return r
  }
  function finish(restore=true){
@@ -72,11 +67,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   try{
    const r=await request({type:'travel',to})
    if(r.error)return dialog.open?status(r.error,true):message(r.error)
-   if(place){
-    const dest=travelPoint(p,to,r.owned)
-    if(!dest)return message('Ponte de pie junto al camino para viajar.')
-    place(dest)
-   }else if(r.point){
+   if(r.point){
     // Al cerrar el diálogo se manda la orientación al servidor antes
     // de que llegue la siguiente instantánea de movimiento.
     p.yaw=r.point.yaw;p.pitch=0
@@ -85,6 +76,15 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    next=0
    message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'La Vega del Cubillo · Huertas a la izquierda':'Huerta '+to)
   }catch{message('No se pudo confirmar el viaje. Vuelve a intentarlo.')}
+  finally{pending=false}
+ }
+ async function collect(){
+  if(pending)return
+  pending=true
+  try{
+   const r=await request({type:'bike'})
+   message(r.error||'Vespino '+paintName[r.vespino]+' · Solo tú puedes conducirlo')
+  }catch{message('No se pudo confirmar la recogida.')}
   finally{pending=false}
  }
  async function board(town,atGate){
@@ -118,7 +118,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
      if(id!==serial)return
      if(r.owners){data=r;paint()}
      if(r.error)return status(r.error,true)
-     status('Ya es tuya. Sigue el ramal derecho de la bajada al cementerio hasta La Vega.')
+     status(r.gift?'¡Tu primera huerta! '+giftInfo(r.vespino):'Ya es tuya. Sigue el ramal derecho de la bajada al cementerio hasta la Vega.')
     }catch{status('Cierra y vuelve a consultar el tablón para comprobar la compra.',true)}
     finally{pending=false}
    }
@@ -128,7 +128,8 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    if(back)back.onclick=()=>travel('town')
    status(!account()?'Inicia sesión para comprar y cultivar.':!town?'Las huertas se compran en el despacho de la derecha del Ayuntamiento.':
     confirm?'La compra es permanente. Te quedarán '+(data.coins-t.price)+' monedas.':
-    owner?'Elige otra parcela en el plano.':canBuy?'Solo tú podrás entrar y cultivar esta huerta.':'Te faltan '+(t.price-data.coins)+' monedas.',confirm)
+    owned&&data.vespino?giftInfo(data.vespino):owner?'Elige otra parcela en el plano.':
+    canBuy?data.owned.length?'Solo tú podrás entrar y cultivar esta huerta.':'Con tu primera huerta te regalamos un Vespino clásico.':'Te faltan '+(t.price-data.coins)+' monedas.',confirm)
   }
   function paint(){
    body.innerHTML=`<div class="vgBoard">
@@ -177,7 +178,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  function act(){
   if(control("KeyE"))return true
   if(!context||dialog.open)return false
-  if(context==='vehicle')return false
+  if(context==='bike'){collect();return true}
   if(context==='town')board(true)
   else if(context==='vega')travel('vega')
   else if(context==='field')work(plotAt(p.x,p.z))
@@ -210,10 +211,11 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   let text=''
   context=null
   if(enabled&&!dialog.open){
-   if(isAtNotice(p)){context='town';text='Tablón · Comprar huertas'}
+   if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
+   else if(isAtNotice(p)){context='town';text='Tablón · Comprar huertas'}
    else if(atTurn(p)&&!mission){
-    context=p.vehicle?'vehicle':'vega'
-    text=p.vehicle?'Baja del coche para ir a la Vega':'¿Ir a la Vega?'
+    context='vega'
+    text=p.vehicle?'¿Ir a la Vega con tu vehículo?':'¿Ir a la Vega?'
    }else if(here){
     if(t&&owned.includes(t.id)){
      if(!working&&position.x<frontage-.4&&plotAt(position.x,position.z)===t){
@@ -232,7 +234,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }
   prompt.hidden=!text||dialog.open
   if(text){
-   const key=context==='vehicle'?'':label('pickup')||(touch?'':'E')
+   const key=label(p.vehicle?'recover':'pickup')||(touch?'':'E')
    const caption=(key?key+' · ':'')+text
    if(prompt.textContent!==caption)prompt.textContent=caption
   }

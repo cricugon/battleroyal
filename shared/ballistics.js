@@ -191,7 +191,16 @@ function hitCar(o,d,c,limit){
   }
   limit=a
  }
- if(c.mower){
+ if(c.vespino){
+  // Ruedas, bastidor, sillín y manillar. La moto no sirve de techo
+  // ni protege al conductor a la altura de las ventanillas de un coche.
+  box(.065,.275,.27,.294,-.55)
+  box(.065,.275,.27,.294,.55)
+  box(.14,.155,.39,.39,-.06)
+  box(.137,.14,.215,.655,-.25)
+  box(.07,.28,.065,.715,.435)
+  box(.33,.045,.052,1.005,.435)
+ }else if(c.mower){
   // Open seat. The deck, engine and rear basket stop shots independently.
   box(.81,.125,.36,.19)
   box(.55,.28,.8,.39)
@@ -223,6 +232,14 @@ function hitCar(o,d,c,limit){
 const cabinZ=[-.26,-.33,-.49,-.29],cabinY=[1.18,1.17,1.08,1.23]
 function driverSeat(c){
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),type=c.seed%4,z=cabinZ[type]
+ if(c.vespino){
+  // En las curvas la cabeza puede desplazarse 34 cm. Estimar la
+  // inclinación del modelo a partir del giro de la horquilla y la marcha.
+  const lateral=(c.speed||0)**2*Math.tan(c.steer||0)/1.1
+  const lean=4.7*Math.max(-.046,Math.min(.046,lateral*.008))
+  const dx=1.61*Math.sin(lean)
+  return {x:c.x-.13*s+dx*v,y:c.y+1.61*Math.cos(lean),z:c.z-.13*v-dx*s}
+ }
  if(c.mower)return {x:c.x-.34*s,y:c.y+1.57,z:c.z-.34*v}
  if(c.mini)return {x:c.x-.44*s,y:c.y+1.84,z:c.z-.44*v}
  if(c.pickup)return {x:c.x+.375*v+.16*s,y:c.y+1.48,z:c.z+.16*v-.375*s}
@@ -253,8 +270,9 @@ export function traceShot(o,d,limit,actors,cars,dogs=[]){
    const seat=driverSeat(a.vehicle)
    const head=hitDistance(o,d,seat,.18,.16,-.13)
    const torso=hitDistance(o,d,seat,.28,-.13,-.65)
-   const t=Math.min(head,torso)
-   if(t<distance){distance=t;target=a;zone=t===head?'head':'torso'}
+   const legs=a.vehicle.vespino?hitDistance(o,d,a.vehicle,.28,.96,.35):Infinity
+   const t=Math.min(head,torso,legs)
+   if(t<distance){distance=t;target=a;zone=t===head?'head':t===legs?'legs':'torso'}
    continue
   }
   const pose=posture(a)

@@ -13,7 +13,7 @@ const entrance=hallPoint(0,0),wood=69
 
 // Láminas de corcho, impresos, rótulos de las puertas y vetas para los muebles.
 // La lámina central se dibuja a partir del mismo plano que usa la compraventa.
-function finishes(){
+function finishes(showPlots){
  const rng=prng(1387),uv=[]
  const map=texture(canvas(1024,1024,g=>{
   function tile(id,x,y,w,h,paint,draw){
@@ -50,9 +50,16 @@ function finishes(){
    }
    sheet(27,23,970,92,0,'#1d4d47',()=>{
     text('AYUNTAMIENTO DE ROBLEDO',485,27,19,'#ecce8e')
-    text('Huertas de la Vega',485,62,47,'#ffffed','Georgia')
+    text(showPlots?'Huertas de la Vega':'Tablón municipal',485,62,47,'#ffffed','Georgia')
    })
    sheet(195,142,636,293,-.014,'#fffae5',()=>{
+    if(!showPlots){
+     text('ATENCIÓN AL PÚBLICO',318,68,34)
+     g.fillStyle='#b69262';g.fillRect(85,106,466,3)
+     text('Registro de documentos',318,158,29,'#87512b','Georgia')
+     text('Solicitudes y certificados',318,213,29,'#87512b','Georgia')
+     return
+    }
     text('CAMINO DE LA VEGA',316,36,19)
     g.fillStyle='#b69262';g.fillRect(20,54,596,10)
     const scale=592/(vegaEntry.z-vegaEnd)
@@ -68,11 +75,11 @@ function finishes(){
     g.stroke();text('Río El Cubillo',316,258,23)
    })
    sheet(218,468,594,138,.016,'#fef9dd',()=>{
-    text('PARCELAS EN VENTA',297,54,39)
-    text('Consulta aquí el plano y los precios',297,99,26,'#87512b')
+    text(showPlots?'PARCELAS EN VENTA':'SECRETARÍA',297,54,39)
+    text(showPlots?'Consulta aquí el plano y los precios':'Información municipal',297,99,26,'#87512b')
    })
    for(let i=0;i<4;i++)sheet(i<2?32:856,i%2?389:150,138,206,rng()*.08-.04,i===2?'#f7dca8':'#fffbea',()=>{
-    text(['BANDO','REGISTRO','RIEGOS','EDICTO'][i],69,34,19)
+    text(['BANDO','REGISTRO',showPlots?'RIEGOS':'ACTAS','EDICTO'][i],69,34,19)
     for(let j=0;j<14;j++){
      g.fillStyle='#66513c84'
      g.fillRect(16,54+j*8,105-rng()*26,3)
@@ -80,7 +87,7 @@ function finishes(){
     g.lineWidth=2;g.strokeStyle='#425184ae';g.beginPath();g.arc(92,161,22,0,2*PI);g.stroke()
    })
   })
-  for(const [i,title] of ['SECRETARÍA','HUERTAS  →','SOLO PERSONAL','ADMINISTRACIÓN','SALIDA','ALCALDÍA'].entries()){
+  for(const [i,title] of ['SECRETARÍA',showPlots?'HUERTAS  →':'REGISTRO  →','SOLO PERSONAL','ADMINISTRACIÓN','SALIDA','ALCALDÍA'].entries()){
    tile(i+2,384,640+i*64,352,64,i===4?'#238361':'#215551',(w,h)=>{
     g.strokeStyle='#e2c481';g.lineWidth=2;g.strokeRect(7,7,w-14,h-14)
     text(title,w/2,h/2+2,30,'#fff6dd')
@@ -318,7 +325,7 @@ export function installTownHall(scene){
  hall={group,leaves,open:0,wait:0,clock:0}
 }
 
-export function updateTownHall(dt,player,others,duel=false){
+export function updateTownHall(dt,player,others,duel=false,showPlots=true){
  const s=hall
  if(!s||!player)return
  const near=!duel&&(player.x-entrance.x)**2+(player.z-entrance.z)**2<18*18
@@ -327,7 +334,7 @@ export function updateTownHall(dt,player,others,duel=false){
  if(near&&!s.room){
   s.room=new T.Group()
   s.group.add(s.room)
-  const {frame,finish}=shopFixtures(s.room,finishes(),'Ayuntamiento',(_,y,z)=>.99-.047*(y-1.56)**2-.009*z*z)
+  const {frame,finish}=shopFixtures(s.room,finishes(showPlots),'Ayuntamiento',(_,y,z)=>.99-.047*(y-1.56)**2-.009*z*z)
   rooms(frame)
   office(frame,s.room)
   finish()

@@ -402,7 +402,8 @@ export async function game(socket,duel,accountId){
    if(vega?.control(action))return
    if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
-   if((action==='car'||action==='pickup')&&(vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
+   if((me.vehicle?action==='recover':action==='pickup')&&vega?.act())return
+   if((action==='car'||action==='pickup')&&(job?.act()||games?.act()||dining?.act()||store.act()))return
    if(me.boardSeat!=null){
     if(action==='reload')games.stand()
     if(action==='heal')games.drink()

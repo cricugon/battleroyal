@@ -144,6 +144,8 @@ En **Automático**, si necesitas seguir girando al llegar al borde de la pantall
 
 Solo en **Todos contra todos**, tras **2 minutos sin conductor** el coche vuelve reparado a su plaza original. Si la plaza está ocupada, espera a que se despeje. Si alguien vuelve a subir, el plazo empieza de nuevo cuando se baja.
 
+**Vespino.** Si tienes una [huerta en la Vega](#la-vega-del-cubillo), recoge tu ciclomotor en el aparcamiento de la salida de Huertas, frente al cuartel. Solo tú puedes conducirlo. Alcanza **50 km/h** y aguanta choques y disparos, aunque el piloto sigue expuesto.
+
 **Averías.** Seis choques a **40 km/h o más** destruyen un coche nuevo. Las pickups de misión llevan un refuerzo adicional para los golpes. A partir de 25 km/h ya acumula daños. También puede explotar tras unos 50 impactos de fusil de asalto a corta distancia en la carrocería. El indicador del salpicadero muestra la resistencia restante. Por debajo del 80 % sale humo y el motor pierde potencia. Al 25 % aparece un aviso para frenar y bajar. La explosión mata al conductor. Si la provoca un rival, suma una baja. El coche vuelve a su aparcamiento tras 12 segundos si la plaza está libre.
 
 Los atropellos a **25 km/h o más** son mortales para peatones y rivales, incluso con chaleco. Entre 1 y 25 km/h restan salud en función de la velocidad, también marcha atrás. Se mantiene la protección al reaparecer y los compañeros de equipo están protegidos. Las bajas de jugadores y de Echato cuentan para el marcador y las rachas. El aviso y el historial identifican la causa como **Atropello**.
@@ -361,14 +363,20 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 ## La Vega del Cubillo
 
-En **Individual** y **Todos contra todos** las huertas, el almacén y los turnos de riego son comunes a tu cuenta y requieren conexión. En Duelo por equipos la zona queda cerrada.
+**Solo en Todos contra todos.** Puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo) y ver las huertas desde fuera antes de comprar. Solo el dueño de cada parcela puede cruzar su cancela.
 
 1. Entra por la puerta principal del **Ayuntamiento**. El tablón del despacho de la derecha muestra las 20 huertas, sus dueños y los precios de 250 a 750 monedas. La compra es permanente y cada huerta tiene un solo propietario. Las cuatro choperas quedan fuera de la venta.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
-3. Al bajar hacia el cementerio toma el primer ramal a la derecha y sigue hasta el cartel. Viaja a pie, sin una misión en curso. En la Vega puedes pasear por el camino o ir directamente a tu cancela. Para volver usa el cartel de la entrada o el plano en tu puerta.
+3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Termina o cancela antes cualquier misión. Los vehículos de misión se quedan en Robledo. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
 4. Entra y mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
 5. Labra, siembra, riega y recoge con la hoz. Cada medianoche peninsular cuenta un día de crecimiento si hubo riego. Tras tres días completos seguidos sin agua, la planta se seca. Limpia esa casilla con la azada.
 6. Para regar en bloque, cava una reguera desde el río y abre la compuerta en la boca. Puede girar sin bifurcarse. Cada 30 segundos el agua recorre una casilla y riega las matas contiguas. Vuelve a la boca para cerrar antes del final o espera al cierre automático, incluso sin conexión. Se permite una reguera por cuenta y tres simultáneas en total.
+
+### Cómo recoger tu Vespino
+
+Con la primera parcela recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas ese color aunque compres más tierras.
+
+Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guardia Civil**. Pulsa **E**, usa el botón de interacción del mando o toca la opción en pantalla. Si hay una plaza libre, aparecerás ya montado. Si dejas la moto lejos, vuelve al mismo punto para recuperarla. Al desconectarte se retira de la partida. En la siguiente sesión puedes recogerla de nuevo ahí. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
 
 ## Súper M y estanco
 
@@ -388,7 +396,9 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |
 | Recarga rápida o empuñadura estable en el estanco | 36 a 96 monedas | Permanente por arma |
 
-En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Solo puedes vender unidades de la mochila, incluidas las recogidas por el pueblo. No se cuentan las balas del cargador ni el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
+En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
+
+La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#la-vega-del-cubillo).
 
 Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 

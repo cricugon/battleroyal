@@ -22,10 +22,11 @@ test('La mira en primera persona corta el bancal sin saltar de fila ni alcanzar 
  assert.equal(aimedCell(p,notch),null)
 })
 
-test('El viaje se inicia en el ramal, a pie y sin equipo, y solo lleva a cancelas propias',()=>{
+test('El viaje en vehículo o a pie se inicia en el ramal, sin equipo, y solo lleva a cancelas propias',()=>{
  const owned=[plots[0].id]
  assert.equal(travelPoint(vegaTurn,'vega',owned),vegaEntry)
- for(const extra of [{team:1},{vehicle:'car'},{x:0},{jump:1},{dead:true}]){
+ assert.equal(travelPoint({...vegaTurn,vehicle:'car'},'vega',owned),vegaEntry)
+ for(const extra of [{team:1},{x:0},{jump:1},{dead:true}]){
   assert.equal(travelPoint({...vegaTurn,...extra},'vega',owned),undefined)
  }
  assert.equal(travelPoint(vegaEntry,plots[1].id,owned),undefined)

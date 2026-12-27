@@ -46,7 +46,7 @@ export function onlineCars(duel=false){
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
-  else if(missionVehicle(data)&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
+  else if((data.vespino||missionVehicle(data))&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
   else parked=parked.map(c=>c.id===data.id?data:c)
  }
  function sync(players,me,stops=parked,replay=false){

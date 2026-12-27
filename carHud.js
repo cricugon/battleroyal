@@ -39,6 +39,7 @@ export function carHud(toggle,send=()=>{},onRecover){
  const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
  const miniIcon='M5 13h9a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6ZM3 12V8h4V2h7l2 7H7V8M5 16h1m4 0h1m3 0h1m1-7 4 6m0-4v7h5z'
  const pickupIcon='M5 17H2v-7h10V4h6l3 6 4 1v6h-3M9 17h9M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0m13 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0M12 10h9'
+ const bikeIcon='M2 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M18 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M6 16l4-8h-4m4 0 3 8h-7m7 0 6-9m3 9-4-12h-3'
  const icons=[prompt,condition].map(el=>{
   const path=el.querySelector('path')
   return {path,base:path.getAttribute('d')}
@@ -70,12 +71,12 @@ export function carHud(toggle,send=()=>{},onRecover){
    key(brake,label?.('brake')||'Espacio')
   }
   const choice=car||available
-  const kind=choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':'coche'
+  const kind=choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':'coche'
   if(vehicle!==kind){
    vehicle=kind
    const feminine=kind==='mini'||kind==='pickup'
    const from=(feminine?'de la ':'del ')+kind
-   for(const {path,base} of icons)path.setAttribute('d',kind==='mini'?miniIcon:kind==='pickup'?pickupIcon:base)
+   for(const {path,base} of icons)path.setAttribute('d',kind==='Vespino'?bikeIcon:kind==='mini'?miniIcon:kind==='pickup'?pickupIcon:base)
    prompt.lastChild.textContent=kind==='coche'?'Conducir':(feminine?'Subir a la ':'Subir al ')+kind
    warning.textContent='Frena y baja '+from
    condition.setAttribute('aria-label','Estado '+from)
@@ -98,7 +99,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    if(caption.textContent!==text)caption.textContent=text
   }
   const n=Math.round(Math.abs(car.speed)*3.6)
-  const scale=car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?(car.cupra?200:100):60
+  const scale=car.vespino?50:car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?(car.cupra?200:100):60
   if(previous!==n||previousScale!==scale){
    speed.textContent=n
    bar.style.transform='scaleX('+Math.min(1,n/scale)+')'

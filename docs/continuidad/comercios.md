@@ -34,7 +34,8 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [La sartén de Fabio](san-antonio.md#la-sartén-y-la-charanga) | «¿Te echo ajos pa la sartén de Fabio? Tú dime cuántos comen y yo te pongo el doble.» | Se oye en Súper M aunque todavía no hayas hablado con Fabio. Los ajos se añaden junto al fuego sin comprarlos. |
 | [El viaje de la harina](harina.md) | «¿Quieres harina? La mía no será de Povedilla, pero te ahorras el viaje, so gandul.» | La pulla puede oírse antes de conocer al cura. Para el encargo hay que ir a la parroquia de Povedilla. |
 | [La mesa de juegos](#la-mesa-de-juegos) | «¿Te echo una bolsa de pipas pa la brisca? A ver si así cierras la boca cuando te entra el as.» | Es una pulla del Tendero. No sabe si el jugador se ha sentado a jugar. Las pipas no se venden. |
-| [El tablón del Ayuntamiento](pueblo.md#el-ayuntamiento-y-la-vega) | «¿Te echo unas habas, figura? Que por mucho que mires el plano del Ayuntamiento, ahí no brota na.» | El Tendero sí vende semillas. Puede decirlo a cualquiera, incluso si aún no conoce la Vega. |
+| [El tablón del Ayuntamiento](pueblo.md#el-ayuntamiento-y-la-vega) | «¿Te echo unas habas, figura? Que por mucho que mires el plano del Ayuntamiento, ahí no brota na.» | Puede decirlo a cualquiera. Las semillas solo se venden en Todos contra todos. |
+| [El Vespino de las huertas](pueblo.md#el-vespino-de-las-huertas) | «¿Te echo un pulpo pal Vespino? Siete días pa criar una sandía y en la primera curva, gazpacho.» | Se refiere al pulpo elástico para atar la carga. Los siete días de riego son reales. El pulpo y el gazpacho son ocurrencias, y la cosecha se conserva al viajar. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
 
@@ -56,7 +57,7 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 ### El trato con los hortelanos
 
-Tanto el Estanquero como el Tendero venden [aperos y semillas](../../shared/farmStock.js) para las [huertas de la Vega](pueblo.md#el-ayuntamiento-y-la-vega). También pagan por los frutos recogidos. Cada cual mantiene su tono de siempre. Haber comprado una azada no demuestra que tengas tierra ni que hayas sembrado.
+Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semillas](../../shared/farmStock.js) para las [huertas de la Vega](pueblo.md#el-ayuntamiento-y-la-vega). También pagan por los frutos recogidos. Haber comprado una azada no demuestra que tengas tierra ni que hayas sembrado. Las pullas sobre las habas y la sandía pueden aparecer en ambos modos.
 
 ## Tabernero del Bar Nuevo
 
@@ -128,7 +129,7 @@ Consulta [la partida de los vecinos](../../barRegulars.js), [sus gestos](../../b
 - **Súper M** vende cargadores ampliados y miras. Por tres monedas ofrece cinco segundos de inmunidad.
 - **El Estanco** vende recarga rápida y empuñadura estable. El cigarrillo cuesta una moneda y el puro dos. Ambos quitan diez de vida y conceden cinco o diez segundos de inmunidad, respectivamente, al acabar de fumar.
 
-En Todos contra todos son zonas seguras compartidas, con un turno por mostrador. En Individual con cuenta y conexión se compran mejoras permanentes, herramientas y semillas, y se venden las cosechas. En Duelo por equipos ambos locales están cerrados. Los productos que aparecen en una ocurrencia o en una balda no se añaden al catálogo por eso.
+En Todos contra todos son zonas seguras compartidas, con un turno por mostrador. En Individual con cuenta y conexión se compran mejoras permanentes. En Duelo por equipos ambos locales están cerrados. Los productos que aparecen en una ocurrencia o en una balda no se añaden al catálogo por eso.
 
 ## Cómo añadir una frase
 

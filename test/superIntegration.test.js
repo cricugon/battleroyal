@@ -9,7 +9,7 @@ import {OFFERS} from '../shared/store.js'
 import {storePoint,storeLocal,atCounter} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
 import {plots,inVega,cellSize} from '../shared/vega.js'
-import {vegaTurn} from '../shared/vegaTravel.js'
+import {vegaTurn,bikePark,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
 import {hallNotice} from '../shared/townHall.js'
 
 const uri=process.env.MONGO_TEST_URI
@@ -62,7 +62,7 @@ async function setup(t){
    }
   }
  }
- return {post,account,counter:service.match.counter,match:service.match}
+ return {post,account,users,counter:service.match.counter,match:service.match}
 }
 
 async function nextState(socket,condition){
@@ -95,56 +95,86 @@ test('Súper M en Individual vende mejoras de cuenta, pero no artículos para la
  assert.equal((await solo(order('pistol-mag',1))).status,409)
 })
 
-test('Huerta · las compras en el Estanco de Individual siguen en el almacén de Súper M en la sala',integration,async t=>{
+test('Vega · Individual no permite viajar, consultar, comprar, cultivar ni comerciar con el almacén',integration,async t=>{
+ const {account,users}=await setup(t)
+ const {id,vega,solo}=await account('Vicenta',[],1000)
+ const _id=new ObjectId(id),[first,second]=plots,plot=first.id
+ const saved={vegaPlots:[plot],vespino:'red',farms:{[plot]:{cells:{},rev:0,water:null}},
+  farmVersion:9,farmStock:{tools:{hoe:true},seeds:{beans:6},produce:{beans:5}}}
+ await users.updateOne({_id},{$set:saved})
+ for(const request of [{type:'list'},{type:'bike'},{type:'travel',to:'vega'},{type:'travel',to:plot},
+  {type:'buy',plot:second.id,price:second.price},{type:'field',plot},{type:'field',plot,action:'till',rev:0,index:0},
+  {type:'near',z:first.gate.z}]){
+  assert.equal((await vega(request)).status,404)
+ }
+ for(const shop of ['super','estanco']){
+  for(const item of ['tool-sickle','seed-beans','produce-beans']){
+   const request={id:item,count:1,sell:item==='produce-beans',version:0}
+   const result=await (await solo(request,shop)).json()
+   assert.match(result.error,/Todos contra todos/)
+   assert.equal(result.farmStock,undefined)
+   assert.equal(result.farmVersion,undefined)
+  }
+ }
+ assert.deepEqual(await (await solo()).json(),{coins:1000,storeVersion:0,storeUpgrades:[]})
+ const projection={_id:0,coins:1,vegaPlots:1,vespino:1,farms:1,farmVersion:1,farmStock:1}
+ assert.deepEqual(await users.findOne({_id},{projection}),{coins:1000,...saved})
+})
+
+test('Huerta · en Todos contra todos el Estanco y Súper M comparten el almacén de la cuenta',integration,async t=>{
  const {account}=await setup(t)
- const {solo,join}=await account('Vicenta')
+ const {player,open,trade,socket}=await (await account('Vicenta')).join()
+ Object.assign(player,estancoPoint(0,-1.62))
+ const start=await open()
+ assert.equal(start.shop,'estanco')
  const hoe={id:'tool-hoe',count:1,sell:false,version:0}
- const result=await (await solo(hoe,'estanco')).json()
- assert.equal(result.coins,80)
+ const result=await trade(hoe)
+ assert.equal(result.coins,start.coins-20)
  assert.equal(result.farmStock.tools.hoe,true)
- const {player,open,trade}=await join()
+ socket.emit('store','close')
+ await nextState(socket,me=>!me.storeBusy)
  Object.assign(player,storePoint(0,-3))
  const opened=await open()
+ assert.equal(opened.shop,'super')
  assert.deepEqual(opened.farmStock,result.farmStock)
- assert.ok((await trade({...hoe,version:opened.storeVersion})).error)
  const seed={id:'seed-beans',count:5,sell:false,version:opened.storeVersion}
  const bought=await trade(seed)
  assert.equal(bought.coins,opened.coins-25)
  assert.deepEqual(bought.farmStock,{tools:{hoe:true},seeds:{beans:5}})
  assert.deepEqual(bought.bag,opened.bag)
- assert.ok((await trade(seed)).error)
 })
 
 test('Vega · titularidad, compra en el tablón, ramal y alcance de la herramienta en la sala',integration,async t=>{
- const {account,post}=await setup(t)
+ const {account,users}=await setup(t)
  const ana=await account('Ana',[],1000),bea=await account('Bea',[],1000)
  const [first,second]=plots,plot=first.id
  const order={type:'buy',plot,price:first.price}
  const travel={type:'travel',to:'vega'}
- assert.equal((await post('solo/vega',{...order,userId:ana.id})).status,401)
- assert.equal((await bea.vega({...order,userId:ana.id})).status,401)
- assert.equal((await ana.vega({type:'travel',to:plot})).status,403)
- const title=await (await ana.vega(order)).json()
- assert.deepEqual(title.owned,[plot])
- assert.equal(title.coins,1000-first.price)
- assert.ok((await (await bea.vega(order)).json()).error)
- assert.ok((await (await bea.vega({type:'field',plot})).json()).error)
- const hoe=await (await ana.solo({id:'tool-hoe',count:1,sell:false,version:0})).json()
- assert.ok(hoe.farmStock.tools.hoe)
+ await users.updateOne({_id:new ObjectId(ana.id)},{$set:{'farmStock.tools.hoe':true}})
  const {player,vega}=await ana.join()
- assert.equal((await ana.vega(order)).status,409)
- const purchase={type:'buy',plot:second.id,price:second.price}
+ assert.equal((await ana.vega(order)).status,404)
  Object.assign(player,storePoint(0,-3))
- assert.ok((await vega(purchase)).error)
+ assert.ok((await vega(order)).error)
  Object.assign(player,hallNotice)
  assert.ok((await vega(travel)).error)
- const deed=await vega(purchase)
- assert.deepEqual(deed.owned,[plot,second.id])
- assert.equal(deed.coins,hoe.coins+1-second.price) // Bono diario al entrar.
+ const deed=await vega(order)
+ assert.deepEqual(deed.owned,[plot])
+ assert.equal(deed.gift,true)
+ assert.ok(['red','blue','black'].includes(deed.vespino))
+ assert.equal(deed.coins,1001-first.price) // Bono diario al entrar.
+ const other=await bea.join()
+ Object.assign(other.player,hallNotice)
+ assert.ok((await other.vega(order)).error)
+ Object.assign(other.player,vegaTurn)
+ assert.ok((await other.vega(travel)).point)
+ assert.ok((await other.vega({type:'travel',to:plot})).error)
+ Object.assign(other.player,first.inside)
+ assert.ok((await other.vega({type:'field',plot})).error)
  Object.assign(player,vegaTurn)
  const arrival=await vega(travel)
  assert.ok(inVega(arrival.point.x,arrival.point.z))
- assert.ok((await vega({type:'travel',to:plots[2].id})).error)
+ assert.equal(arrival.vespino,deed.vespino)
+ assert.ok((await vega({type:'travel',to:second.id})).error)
  const atGate=await vega({type:'travel',to:plot})
  assert.equal(atGate.point.x,first.gate.x)
  const work={type:'field',plot,action:'till',rev:0,index:0}
@@ -157,13 +187,95 @@ test('Vega · titularidad, compra en el tablón, ramal y alcance de la herramien
  assert.equal(player.farmGesture.action,'till')
 })
 
+test('Vespino personal · autorización, daños, recuperación, viaje y desconexión',integration,async t=>{
+ const {account,match}=await setup(t)
+ const owner=await account('Olga',[],500),visitor=await account('Lucas')
+ const {player:p,vega,socket}=await owner.join()
+ const [plot]=plots
+ Object.assign(p,hallNotice)
+ const deed=await vega({type:'buy',plot:plot.id,price:plot.price})
+ const collect={type:'bike',owner:visitor.id,vespino:'pink'}
+ assert.ok((await vega(collect)).error)
+ Object.assign(p,bikePark)
+ match.bless(p)
+ assert.match((await vega(collect)).error,/bendecido/)
+ match.blessings.delete(p.id)
+ assert.equal((await vega(collect)).vespino,deed.vespino)
+ const bike=p.vehicle
+ assert.equal(bike.owner,p.id)
+ assert.equal(bike.driver,p.id)
+ assert.ok((await vega(collect)).error)
+ match.park(p)
+ assert.equal(bike.returnAt,undefined)
+ const other=await visitor.join()
+ assert.equal(other.welcome.cars.find(c=>c.id===bike.id).vespino,deed.vespino)
+ Object.assign(other.player,{x:p.x,z:p.z,y:p.y})
+ assert.ok((await other.vega(collect)).error)
+ match.action(other.player,{type:'enter',id:bike.id})
+ assert.ok(!other.player.vehicle)
+ match.harmCar(bike,500,other.player)
+ assert.equal(bike.destroyed,false)
+ assert.equal(bike.integrity,100)
+ match.action(p,{type:'enter',id:bike.id})
+ assert.equal(p.vehicle,bike)
+ Object.assign(bike,vegaTurn)
+ match.seat(p,bike)
+ assert.ok(atEntry((await vega({type:'travel',to:'vega'})).point))
+ assert.equal(p.vehicle,bike)
+ assert.equal(bike.x,p.x)
+ const gate=await vega({type:'travel',to:plot.id})
+ assert.equal(gate.point.z,plot.gate.z)
+ assert.equal(bike.z,p.z)
+ match.park(p)
+ Object.assign(p,bikePark)
+ assert.equal((await vega(collect)).vespino,deed.vespino)
+ assert.equal(p.vehicle,bike)
+ assert.equal(match.cars.filter(c=>c.owner===p.id&&c.vespino).length,1)
+ const removed=new Promise(resolve=>other.socket.on('parked',c=>{if(c.id===bike.id&&c.removed)resolve()}))
+ socket.disconnect()
+ await removed
+ assert.ok(!match.cars.includes(bike))
+ const again=await owner.join()
+ Object.assign(again.player,bikePark)
+ assert.equal((await again.vega(collect)).vespino,deed.vespino)
+})
+
+test('Vega · viaja el mismo turismo, conserva los daños y puede volver si hay otro en la salida',integration,async t=>{
+ const {account,match}=await setup(t)
+ const {player:p,vega}=await (await account('Pedro')).join()
+ const [car,other]=match.cars
+ Object.assign(car,vegaTurn,{integrity:63,speed:5})
+ match.mount(p,car)
+ assert.ok(atTurn(p))
+ assert.ok(atEntry((await vega({type:'travel',to:'vega'})).point))
+ assert.equal(p.vehicle,car)
+ assert.equal(car.speed,0)
+ assert.equal(car.integrity,63)
+ assert.equal(car.driver,p.id)
+ assert.equal(car.z,p.z)
+ match.park(p)
+ car.returnAt=match.now
+ match.step(.02,match.now+20)
+ assert.ok(atEntry(car))
+ match.enter(p,car.id)
+ assert.equal(p.vehicle,car)
+ Object.assign(other,townReturn,{yaw:townReturn.yaw+Math.PI})
+ const arrival=await vega({type:'travel',to:'town'})
+ assert.ok(arrival.point&&!inVega(p.x,p.z))
+ assert.ok(Math.hypot(car.x-other.x,car.z-other.z)>1.9)
+ assert.equal(car.driver,p.id)
+ assert.equal(car.integrity,63)
+ assert.equal(car.z,p.z)
+ assert.equal(car.x,p.x)
+})
+
 test('Vega · ni la cola ni el Duelo por equipos dan acceso por socket o por Individual',integration,async t=>{
  const {account}=await setup(t)
  const owner=await account('Violeta',[],1000)
  const buy={type:'buy',plot:plots[0].id,price:plots[0].price}
  const a=await owner.join('duel')
  assert.ok((await a.vega(buy)).error)
- assert.equal((await owner.vega(buy)).status,409)
+ assert.equal((await owner.vega(buy)).status,404)
  const b=await (await account('Marta')).join('duel')
  const signal=AbortSignal.timeout(6000)
  const ready=new Promise((resolve,reject)=>{
@@ -183,7 +295,7 @@ test('Vega · ni la cola ni el Duelo por equipos dan acceso por socket o por Ind
  await welcome
  assert.ok((await a.vega({type:'travel',to:'vega'})).error)
  assert.ok((await a.vega(buy)).error)
- assert.equal((await owner.vega(buy)).status,409)
+ assert.equal((await owner.vega(buy)).status,404)
  assert.equal((await owner.profile()).coins,1000)
 })
 

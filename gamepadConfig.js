@@ -11,7 +11,7 @@ export const groups={
   aim:'Apuntar',fire:'Disparar o golpear',reload:'Recargar',next:'Arma siguiente',prev:'Arma anterior',holster:'Guardar o sacar arma',
   uav:'Usar UAV',airstrike:'Bombardeo',slot1:'Arma 1',slot2:'Arma 2',slot3:'Arma 3',slot4:'Arma 4',slot5:'Arma 5',slot6:'Arma 6',slot7:'Cuchillo'
  },
- 'Coche':{car:'Subir o bajar',accelerate:'Acelerar',reverse:'Frenar o retroceder',steerLeft:'Girar a la izquierda',steerRight:'Girar a la derecha',brake:'Freno de mano',recover:'Restablecer vehículo de misión'},
+ 'Coche':{car:'Subir o bajar',accelerate:'Acelerar',reverse:'Frenar o retroceder',steerLeft:'Girar a la izquierda',steerRight:'Girar a la derecha',brake:'Freno de mano',recover:'Viajar o restablecer vehículo de misión'},
  'Menús':{
   pause:'Pausa o continuar',map:'Mapa',scores:'Jugadores',sound:'Silenciar o activar sonido',fullscreen:'Pantalla completa',
   accept:'Iniciar o aceptar',cancel:'Volver',skip:'Saltar escena o repetición',

@@ -62,6 +62,9 @@
  .vgIds{grid-template-columns:repeat(5,1fr)}
  #vegaPrompt{font-size:17px;padding:10px 12px;bottom:26%;max-width:58vw}
 }
+@media(min-height:600px) and (min-width:1000px){
+ .driving #vegaPrompt{bottom:7%}
+}
 @media(max-height:535px){
  .vgIds{grid-template-columns:repeat(10,1fr)}
  .vgScroll{max-height:168px}

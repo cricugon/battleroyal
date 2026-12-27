@@ -1,5 +1,5 @@
 import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega} from './shared/vega.js'
-import {vegaTurn} from './shared/vegaTravel.js'
+import {vegaTurn,bikePark} from './shared/vegaTravel.js'
 import {hallNotice} from './shared/townHall.js'
 
 // El plano de compraventa gira el catastro para seguir el camino de
@@ -62,7 +62,7 @@ export function localMap(g,p){
 export function markVega(g,marker){
  g.save()
  g.font='bold 22px Cond';g.textAlign='center'
- for(const [q,txt,dy] of [[vegaTurn,'La Vega',-13],[hallNotice,'Ayuntamiento',33]]){
+ for(const [q,txt,dy] of [[vegaTurn,'La Vega',-13],[bikePark,'P · Vespino',-13],[hallNotice,'Ayuntamiento',33]]){
   const [x,y]=marker([q.x,q.z])
   g.fillStyle='#122e29';g.strokeStyle='#99e7ad';g.lineWidth=2
   g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();g.stroke()

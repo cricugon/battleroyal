@@ -68,7 +68,8 @@ export const lines={
   '¿Te echo ajos pa la sartén de Fabio? Tú dime cuántos comen y yo te pongo el doble.',
   '¿Quieres harina? La mía no será de Povedilla, pero te ahorras el viaje, so gandul.',
   '¿Te echo una bolsa de pipas pa la brisca? A ver si así cierras la boca cuando te entra el as.',
-  '¿Te echo unas habas, figura? Que por mucho que mires el plano del Ayuntamiento, ahí no brota na.'
+  '¿Te echo unas habas, figura? Que por mucho que mires el plano del Ayuntamiento, ahí no brota na.',
+  '¿Te echo un pulpo pal Vespino? Siete días pa criar una sandía y en la primera curva, gazpacho.'
  ],
  bye:[
   '¡Hala, tira, que me gastas las baldosas!',

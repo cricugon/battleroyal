@@ -4,7 +4,7 @@ import {grassMap,gravelMap,cracked} from './surfaces.js'
 import {ground,prng} from './world.js'
 import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
-import {vegaTurn} from './shared/vegaTravel.js'
+import {vegaTurn,bikePark,bikeSpaces} from './shared/vegaTravel.js'
 import {plots,groves,cellSize,frontage,gateWidth,mountainEdge,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
@@ -89,7 +89,63 @@ function sign(parent,x,y,z,angle,w,title,caption,small=false){
  paint(title,caption)
  return {panel,paint}
 }
+// Cinco huecos de ciclomotor sobre la pendiente de la explanada.
+function addBikePark(scene){
+ const {x,z,yaw}=bikePark
+ const n=bikeSpaces.length
+ const asphalt=texture(canvas(n*160+24,352,(g,w,h)=>{
+  const random=prng(1973)
+  g.fillStyle='#696965'
+  g.fillRect(0,0,w,h)
+  g.fillStyle='#25557a'
+  g.fillRect(4,4,w-8,43)
+  g.fillStyle='#fff5d5'
+  g.font='bold 30px sans-serif';g.textAlign='center'
+  g.fillText('C I C L O M O T O R E S',w/2,36)
+  for(let i=0;i<=n;i++){
+   g.fillRect(i*160+8,50,8,h-58)
+   if(i<n){
+    g.fillRect(i*160+12,50,160,8)
+    g.font='bold 42px sans-serif'
+    g.fillText('0'+(i+1),i*160+92,h-25)
+   }
+  }
+  for(let i=0;i<47000;i++){
+   g.fillStyle=i%2?'#15181430':'#eeeeed24'
+   g.fillRect(w*random(),h*random(),1+random()*3,1+random()*2)
+  }
+ }),false)
+ const plane=new T.PlaneGeometry(1.35*n+.2,2.95,14,6).rotateX(-Math.PI/2).rotateY(yaw)
+ const v=plane.attributes.position
+ for(let i=0;i<v.count;i++)v.setY(i,ground(x+v.getX(i),z+v.getZ(i))+.02)
+ plane.computeVertexNormals()
+ const pavement=mesh(scene,plane,new T.MeshLambertMaterial({map:asphalt}))
+ pavement.position.set(x,0,z)
+ pavement.castShadow=false
+ const sx=x+3.99*Math.cos(yaw),sz=z-3.99*Math.sin(yaw)
+ const pole=group(scene)
+ pole.position.set(sx,ground(sx,sz),sz)
+ pole.rotation.y=-1.87
+ const metal=new T.MeshStandardMaterial({color:0x94999f,metalness:.35})
+ mesh(pole,new T.CylinderGeometry(.047,.06,1.66,8),metal).position.y=.83
+ const plate=texture(canvas(384,448,(g,w,h)=>{
+  g.fillStyle='#f9f7e9';g.fillRect(0,0,w,h)
+  g.fillStyle='#104993';g.beginPath();g.roundRect(10,10,w-20,312,17);g.fill()
+  g.textAlign='center';g.fillStyle='white';g.font='bold 326px Arial'
+  g.fillText('P',192,278)
+  g.fillStyle='#13243b';g.font='bold 66px Arial';g.fillText('VESPINO',192,399)
+ }),false)
+ mesh(pole,new T.BoxGeometry(1.04,1.22,.052),metal).position.set(0,2.16,0)
+ const face=new T.PlaneGeometry(1.02,1.2),mat=new T.MeshBasicMaterial({map:plate})
+ for(const d of [1,-1]){
+  const panel=mesh(pole,face,mat)
+  panel.position.set(0,2.16,d*.028)
+  panel.rotation.y=d===1?0:Math.PI
+  panel.castShadow=false
+ }
+}
 export function addVegaSign(scene){
+ addBikePark(scene)
  const {x,z,yaw}=vegaTurn
  const u=x+2.6*Math.cos(yaw),v=z-2.6*Math.sin(yaw)
  return sign(scene,u,ground(u,v)+1.15,v,yaw-.4,2.25,'Vega del Cubillo','2 km   ↑').panel

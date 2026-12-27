@@ -53,6 +53,32 @@ test('Vega · una carrera por la misma escritura solo cobra al único propietari
  assert.deepEqual((await gardens.catalogue(neighbor)).owned,[])
 })
 
+test('Vega · el primer Vespino es único incluso con dos escrituras simultáneas y se conserva al reiniciar',integration,async t=>{
+ const {users,ids,gardens,restart}=await fixture(t)
+ const [buyer,legacy,visitor]=ids,other=await restart()
+ const [first,second,old]=plots
+ const receipts=await Promise.all([gardens.buy(buyer,request(first)),other.buy(buyer,request(second))])
+ assert.ok(receipts.every(r=>!r.error))
+ assert.equal(receipts.filter(r=>r.gift).length,1)
+ const color=receipts[0].vespino
+ assert.ok(['red','blue','black'].includes(color))
+ assert.equal(receipts[1].vespino,color)
+ const owner=await gardens.catalogue(buyer)
+ assert.deepEqual(owner.owned.sort(),[first.id,second.id])
+ assert.equal(owner.coins,2500-first.price-second.price)
+ const oldAccount={vegaPlots:[old.id],farmVersion:7,farmStock:{seeds:{melon:9}},coins:320}
+ const _id=new ObjectId(legacy)
+ await users.updateOne({_id},{$set:oldAccount})
+ const restored=await restart()
+ assert.equal((await restored.catalogue(buyer)).vespino,color)
+ assert.equal((await restored.catalogue(visitor)).vespino,undefined)
+ const given=(await restored.catalogue(legacy)).vespino
+ assert.ok(['red','blue','black'].includes(given))
+ const projection={_id:0,coins:1,vegaPlots:1,farmVersion:1,farmStock:1,vespino:1}
+ assert.deepEqual(await users.findOne({_id},{projection}),{...oldAccount,vespino:given})
+ assert.equal((await (await restart()).catalogue(legacy)).vespino,given)
+})
+
 test('Vega · tres turnos compartidos entre servidores, uno por cuenta, con cierre manual y automático',integration,async t=>{
  const {users,ids,gardens,clock,advance,restart}=await fixture(t)
  await users.updateMany({},{$set:{'farmStock.tools.shovel':true}})
@@ -116,10 +142,11 @@ test('Vega · el alcance se mide al centro de la casilla y el agua solo se contr
 test('Vega · la huerta se ve desde el camino y conserva cosecha, regueras y almacén tras reiniciar',integration,async t=>{
  const {ids,gardens,clock,advance,restart,store}=await fixture(t)
  const [id]=ids,[parcel]=plots,{id:plot,cols:index,gate}=parcel
+ const player={id}
  await gardens.buy(id,request(parcel))
  let version=0,rev=0
  for(const item of ['tool-hoe','tool-shovel','tool-sickle','seed-beans']){
-  const buy=await store.trade(id,{id:item,count:1,version:version++,sell:false})
+  const buy=await store.trade(id,{id:item,count:1,version:version++,sell:false},player)
   assert.ok(!buy.error,buy.error)
  }
  const field=(action,i=index)=>gardens.field(id,{plot,action,index:i,rev,crop:'beans'})
@@ -162,7 +189,7 @@ test('Vega · la huerta se ve desde el camino y conserva cosecha, regueras y alm
  assert.equal(picked.inventory.produce.beans,5)
  assert.ok(!picked.farm.cells[index])
  const balance=await store.read(id)
- const sale=await store.trade(id,{id:'produce-beans',sell:true,version,count:5},null,randomUUID(),'estanco')
+ const sale=await store.trade(id,{id:'produce-beans',sell:true,version,count:5},player,randomUUID(),'estanco')
  assert.equal(sale.coins,balance.coins+25)
  assert.equal((await field()).inventory.produce.beans,0)
 })

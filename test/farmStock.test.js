@@ -44,7 +44,7 @@ test('Huerta · las dos tiendas venden los mismos aperos y semillas, y solo comp
  assert.equal(original.seeds.beans,6)
 })
 
-test('Huerta · de comprar en Individual a vender la cosecha en Todos contra todos, sin tocar la mochila',integration,async t=>{
+test('Huerta · del Estanco a Súper M en Todos contra todos, sin tocar la mochila ni comerciar en Individual',integration,async t=>{
  const {db,id,p,trade,read,users,_id}=await fixture(t)
  let now=Date.UTC(2026,6,9,13)
  const farms=await setupFarms(db,()=>now),plot=plots[0].id
@@ -52,7 +52,8 @@ test('Huerta · de comprar en Individual a vender la cosecha en Todos contra tod
  assert.deepEqual(bought.owned,[plot])
  let version=0
  for(const item of ['tool-hoe','tool-can','tool-sickle','seed-beans']){
-  const result=await trade(id,order(item,version++),null,randomUUID(),'estanco')
+  assert.ok((await trade(id,order(item,version),null,randomUUID(),'estanco')).error)
+  const result=await trade(id,order(item,version++),p,randomUUID(),'estanco')
   assert.ok(!result.error,result.error)
   assert.equal(result.farmVersion,version+1)
  }
@@ -68,11 +69,13 @@ test('Huerta · de comprar en Individual a vender la cosecha en Todos contra tod
  const ready=await read(id)
  assert.equal(ready.farmStock.seeds.beans,0)
  assert.equal(ready.farmStock.produce.beans,5)
+ assert.ok((await trade(id,order('produce-beans',version,5,true),null)).error)
+ assert.deepEqual(await read(id),ready)
  const sale=await trade(id,order('produce-beans',version,5,true),p)
  assert.equal(sale.coins,start.coins+crops.beans.sell*5)
  assert.equal(sale.farmStock.produce.beans,0)
  assert.equal(sale.farmVersion,ready.farmVersion+1)
- assert.ok((await trade(id,order('produce-beans',sale.storeVersion,1,true),null)).error)
+ assert.ok((await trade(id,order('produce-beans',sale.storeVersion,1,true),p)).error)
  assert.equal((await users.findOne({_id})).coins,sale.coins)
  assert.deepEqual(p.bag,{light:65})
 })
@@ -94,7 +97,7 @@ test('Huerta · versiones, cantidades, permisos y recibos excluyen pedidos manip
  await users.updateOne({_id},{$set:{coins:0,'farmStock.produce.melon':10},$inc:{farmVersion:1}})
  assert.ok((await trade(id,{...seed,version:1},p)).error)
  const sale=order('produce-melon',1,5,true)
- const both=await Promise.all([trade(id,sale,p),other.trade(id,sale,null)])
+ const both=await Promise.all([trade(id,sale,p),other.trade(id,sale,p)])
  assert.equal(both.filter(o=>!o.error).length,1)
  const saved=await read(id)
  assert.equal(saved.coins,5*crops.melon.sell)

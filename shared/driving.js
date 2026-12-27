@@ -4,12 +4,13 @@ import {inBounds,outsideTown} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
+import {inVega,frontage,mountainEdge,vegaEntry,vegaEnd} from './vega.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
-const axle=1.218
+const axle=1.218,bikeAxle=.55
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
-const pickup={w:.97,l:2.27,r:2.47}
-const bounds=car=>car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
+const pickup={w:.97,l:2.27,r:2.47},vespino={w:.33,l:.85,r:.92}
+const bounds=car=>car.vespino?vespino:car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
 export function missionVehicle(car){
  if(car?.mower)return 'mower'
  if(car?.mini)return 'mini'
@@ -19,7 +20,18 @@ export function missionVehicle(car){
 // El segundo corte queda tres metros detrás del disparador de la escena.
 // Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
-export const carInBounds=(car,x,z,duel)=>!pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,car.cupra&&car.harinaRoute)
+export function carInBounds(car,x,z,duel,yaw=car.yaw){
+ if(!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,car.cupra&&car.harinaRoute)
+ if(duel||missionVehicle(car))return false
+ // En el camino estrecho importa la huella al girar, no el radio de
+ // una circunferencia. Una cancela abierta solo permite entrar a pie.
+ const {w,l}=bounds(car),s=abs(sin(yaw)),c=abs(cos(yaw))
+ const dx=w*c+l*s,dz=w*s+l*c
+ if(z-dz<vegaEnd||z+dz>vegaEntry.z+5)return false
+ const sign=abs(z-vegaEntry.z+7.5)<dz+1.15
+ // La ladera se acerca como máximo 13 cm por metro longitudinal.
+ return x-dx>=frontage+(sign?1.34:.4)&&x+dx<=mountainEdge(z)-.13*dz
+}
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
 const townParking=[
@@ -80,7 +92,8 @@ export function nearCar(cars,p){
  let best=null,limit=Infinity
  for(const car of cars){
   if(car.destroyed||car.driver!=null||abs(car.x-p.x)>4||abs(car.z-p.z)>4)continue
-  const reserved=missionVehicle(car)&&car.owner!=null
+  if(car.vespino&&car.owner==null)continue
+  const reserved=car.vespino||missionVehicle(car)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
   if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team))continue
@@ -102,9 +115,10 @@ function ignore(car,a){
 const exits=[[1.58,.22],[-1.58,.22],[1.5,-.87],[-1.5,-.87],[0,-2.79],[0,2.79]]
 const mowerExits=[[1.26,0],[-1.26,0],[1.26,-.77],[-1.26,-.77],[0,-1.7],[0,1.7]]
 const miniExits=[[1.29,-.25],[-1.29,-.25],[1.29,.79],[-1.29,.79],[0,-2.23],[0,2.23]]
+const vespinoExits=[[.93,-.2],[-.93,-.2],[.86,.57],[-.86,.57],[0,-1.36],[0,1.36]]
 export function exitPoint(car,cars,actors=[],duel=false){
  const s=sin(car.yaw),c=cos(car.yaw)
- for(const [side,ahead] of car.mower?mowerExits:car.mini?miniExits:exits){
+ for(const [side,ahead] of car.vespino?vespinoExits:car.mower?mowerExits:car.mini?miniExits:exits){
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
   if(!clearPath(car,cars,x,z,duel))continue
   const y=floorY({x,z})
@@ -180,12 +194,14 @@ function clear(x,z,s,c,car){
  return true
 }
 
-// Compact cutting deck in the middle, narrower bonnet and collector at the ends.
-function clearMower(x,z,s,c){
- if(blocked(x,z,mower.w))return false
+// El ciclomotor y el cortacésped tienen tres apoyos de colisión, con
+// el mayor ancho en el centro y un apoyo en cada extremo.
+function clearNarrow(x,z,s,c,car){
+ const distance=car.vespino?.52:.65,radius=car.vespino?vespino.w:.56
+ if(blocked(x,z,bounds(car).w))return false
  for(const sign of [-1,1]){
-  const u=x+sign*s*.65,v=z+sign*c*.65
-  if(blocked(u,v,.56)||!passable({},u,v)||approach(u,v))return false
+  const u=x+sign*s*distance,v=z+sign*c*distance
+  if(blocked(u,v,radius)||!passable({},u,v)||approach(u,v))return false
  }
  return true
 }
@@ -208,13 +224,13 @@ const stopLine={car:false}
 function move(car,travel,turn,cars,actors,impact,duel){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
  // El cortacésped y la mini de orugas pueden girar sobre su eje.
- const pivot=car.mower||car.mini?0:axle
+ const pivot=car.mower||car.mini?0:car.vespino?bikeAxle:axle
  const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
- if(!carInBounds(car,x,z,duel))return pastControl(car,x,z)?stopLine:true
+ if(!carInBounds(car,x,z,duel,yaw))return pastControl(car,x,z)?stopLine:true
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
- if(!(car.mower?clearMower:car.mini?clearMini:clear)(x,z,s,c,car))return true
+ if(!(car.mower||car.vespino?clearNarrow:car.mini?clearMini:clear)(x,z,s,c,car))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
@@ -280,7 +296,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  const ready=new Map()
  let index=0
  for(const car of cars){
-  if(missionVehicle(car))continue // La misión gestiona su propia vida útil.
+  if(car.vespino||missionVehicle(car))continue // Solo los coches públicos tienen plaza fija.
   const i=index++
   if(car.driver!=null)continue
   if(car.returnAt!=null){
@@ -321,6 +337,7 @@ const approachBrake=4.5
 // A 100 km/h hacen falta unos 55 m para volver a 60 sin un salto en la
 // velocidad. Al salir, el propio motor tarda más en ganar esos 40 km/h.
 function carSpeedLimit(car,duel){
+ if(car.vespino)return 50/3.6
  if(duel)return townSpeed
  const distance=outsideTown(car.x,car.z)
  if(!distance)return townSpeed
@@ -338,13 +355,17 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
  }
  const forward=axis(input.forward),right=axis(input.right)
  const power=enginePower(car),compact=car.mower||car.mini
+ const narrow=inVega(car.x,car.z)&&!car.vespino
  const maxSpeed=car.mini?(car.fill?24:27)/3.6:car.mower?5.2:carSpeedLimit(car,duel)
  // Mantener los barridos por debajo de 28 cm incluso a 200 km/h.
  dt=min(dt,.25)
  const speed=max(maxSpeed,car.speed)
  const n=Math.ceil(dt*(speed>roadSpeed?200:speed>townSpeed?100:60)),step=dt/n
  for(let i=0;i<n;i++){
-  const v=car.speed,steer=-right*.59/(compact?1:1+(v/10)**2)
+  // Más recorrido de volante al maniobrar entre las vallas y el monte.
+  // En marcha rápida se recupera progresivamente el giro habitual.
+  const v=car.speed,angle=narrow?.59+.33*max(0,1-(v/8)**2):.59
+  const steer=-right*angle/(compact?1:1+(v/(car.vespino?7:10))**2)
   car.steer+=(steer-car.steer)*(1-Math.exp(-10*step))
   if(!compact&&v>maxSpeed&&!input.brake&&forward>=0){
    // Al volver al pueblo se puede frenar más fuerte con el freno manual.
@@ -353,13 +374,13 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
    const decel=input.brake||forward?12:compact?5:2.4
    car.speed=v<0?min(0,v+decel*step):max(0,v-decel*step)
   }else{
-   const accel=car.mini?3.6:forward<=0?3.5:car.cupra?7.8-.102*v:5.2-.12*v
+   const accel=car.mini?3.6:forward<=0?3.5:car.vespino?3.8-.13*v:car.cupra?7.8-.102*v:5.2-.12*v
    const limit=(maxSpeed-(compact?2.7*abs(car.steer):0))*power
-   car.speed=v>limit?max(limit,v-(compact?6:3)*step):clamp(v+accel*forward*step*power,compact?-2.8:-5,limit)
+   car.speed=v>limit?max(limit,v-(compact?6:3)*step):clamp(v+accel*forward*step*power,car.vespino?-1.7:compact?-2.8:-5,limit)
   }
   const travel=(v+car.speed)*.5*step
   const turn=compact?(input.brake||!right?0:step*car.steer*(car.mini?2.7:3.4)*Math.sign(forward||v||1))
-   :travel*Math.tan(car.steer)/(2*axle)
+   :travel*Math.tan(car.steer)/(2*(car.vespino?bikeAxle:axle))
   if(!travel&&!turn)continue
   // Only a failed sweep counts. An unsuccessful steering attempt followed
   // by a valid straight movement is not a second collision.

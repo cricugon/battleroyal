@@ -42,6 +42,14 @@ Durante [Que no pare la feria](README.md#que-no-pare-la-feria) el cruce queda an
 
 En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniendo desde Huertas encontrarás el rebaño a la izquierda tras pasar el cementerio. En el viaje de vuelta puedes elegir entre bajar hacia el cuartel y rodear por la N-322.
 
+### La Vega del Cubillo
+
+Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
+
+Al llegar, el monte de carrascas queda a la derecha. A la izquierda verás las huertas entre choperas y, al fondo de cada parcela, el río El Cubillo. Los rótulos de las cancelas indican el dueño o el precio. Deja el vehículo en el camino y entra a pie en tus parcelas.
+
+En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. El plano de venta está en el tablón de Secretaría. Si ya tienes tierra, en el **aparcamiento de la salida de Huertas**, frente al cuartel de la Guardia Civil, puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino).
+
 ### N-322 hacia Alcaraz y Povedilla
 
 Durante [Harina de otro costal](README.md#harina-de-otro-costal) aparece un recuadro bajo el plano de la Venta Bonanza. Desde Huertas, toma la N-322 en dirección a Alcaraz. Al pasar la curva de los chopos encontrarás el taller y las casas de **El Horcajo**. Más adelante verás **Alcaraz** en la ladera izquierda y las ruinas de su castillo en lo alto del cerro. Gira a la derecha en el cruce señalizado de la **CM-3208** y sigue hasta la parroquia de **Povedilla**. El recorrido abrevia las distancias y termina en el atrio.

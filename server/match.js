@@ -1,5 +1,6 @@
 import {randomInt} from 'node:crypto'
 import {gestureMs} from '../shared/vegaAim.js'
+import {inVega} from '../shared/vega.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
@@ -329,6 +330,7 @@ export class Match{
   this.missionFor(p)?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
+  this.storeBike(p)
   p.connected=false;p.leftAt=this.now;p.input=still()
   if(p.team)this.refreshCoins()
  }
@@ -340,6 +342,7 @@ export class Match{
   this.missionFor(p)?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
+  this.storeBike(p)
   this.history?.leave(p,this.now)
   if(voluntary&&!p.team&&p.dead){p.quit=true;return}
   if(p.connected)this.rosterVersion++
@@ -381,6 +384,7 @@ export class Match{
  carState(car){
   const {id,x,y,z,yaw}=car,model=missionVehicle(car)
   return {id,x,y,z,yaw,...carCondition(car),
+   ...(car.vespino&&{vespino:car.vespino,owner:car.owner,seed:0}),
    ...(car.cupra&&{harinaRoute:!!car.harinaRoute}),
    ...(car.cordero&&{cordero:true}),
    ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
@@ -390,7 +394,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.cupra||car.destroyed)return false
+  if(car.cupra||car.vespino||car.destroyed)return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -436,20 +440,34 @@ export class Match{
    if(c.mini||c.pickup&&!c.cordero)c.owner=null
    this.emit('parked',this.carState(c))
   }
+  this.mount(p,c)
+ }
+ mount(p,c){
+  if(p.vehicle||c.driver!=null||c.vespino&&c.owner!==p.id)return
   resetStance(p)
   delete c.returnAt
+  delete c.farmer
   c.driver=p.id;p.vehicle=c;p.reloadAt=0;p.input=still()
   this.seat(p,c)
+ }
+ storeBike(p){
+  const i=this.cars.findIndex(c=>c.vespino&&c.owner===p.id)
+  if(i<0)return
+  const [bike]=this.cars.splice(i,1)
+  this.emit('parked',{id:bike.id,removed:true})
  }
  park(p,force=false){
   const c=p.vehicle
   if(!c)return
-  if(!force&&Math.abs(c.speed)>1)return this.notice(p,c.mini?'Frena para bajar de la mini':'Frena para bajar del coche')
+  if(!force&&Math.abs(c.speed)>1)return this.notice(p,c.vespino?'Frena para bajar del Vespino':c.mini?'Frena para bajar de la mini':'Frena para bajar del coche')
   const to=this.safeDoor(c,force)
   if(!to)return this.notice(p,c.mini?'No hay sitio para bajar · Mueve la mini':'No hay sitio para bajar · Mueve el coche')
   c.speed=c.steer=0;c.driver=null
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(!p.team&&!c.destroyed&&!missionVehicle(c))c.returnAt=this.now+abandonedCarMs
+  if(!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)){
+   c.returnAt=this.now+abandonedCarMs
+   if(!force&&inVega(c.x,c.z))c.farmer=p.id
+  }
   Object.assign(p,{...to,vehicle:null,pitch:-.08,input:still()})
   // Idle cars cost no bandwidth between parking events. A reconnect
   // always gets the complete set from the room's welcome packet.
@@ -804,6 +822,12 @@ export class Match{
   this.now=now
   if(this.blessings.size)for(const [id,end] of this.blessings)if(end<=now)this.blessings.delete(id)
   if(this.carUpdateDue(now)){
+   // Trabajar la huerta lleva más de dos minutos. El coche sigue siendo
+   // público, pero no vuelve solo al pueblo mientras su conductor esté aquí.
+   for(const c of this.cars)if(c.farmer&&c.returnAt<=now){
+    const p=this.players.get(c.farmer)
+    if(p?.connected&&!p.dead&&!p.vehicle&&inVega(p.x,p.z))c.returnAt=now+abandonedCarMs
+   }
    restoreCars(this.cars,this.occupants(),dt,c=>this.emit('parked',this.carState(c)),now)
   }
   for(const l of this.loot.values()){

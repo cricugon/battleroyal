@@ -1,8 +1,10 @@
-import express from 'express'
-import {limiter} from './auth.js'
 import {setupFarms} from './farms.js'
 import {inVega,plotAt} from '../shared/vega.js'
-import {travelPoint,atTurn} from '../shared/vegaTravel.js'
+import {ground} from '../world.js'
+import {recoverySpace,missionVehicle} from '../shared/driving.js'
+import {still} from '../shared/motion.js'
+import {blessingMessage} from '../shared/blessing.js'
+import {travelPoint,atTurn,atBikePark,bikeSpaces} from '../shared/vegaTravel.js'
 import {isAtNotice} from '../shared/townHall.js'
 import {placeAtTable} from './barTable.js'
 import {canMove,floorY} from '../shared/physics.js'
@@ -10,32 +12,65 @@ import {canMove,floorY} from '../shared/physics.js'
 const invalid={error:'No puedes hacer eso aquí.'}
 const failure={error:'No se pudo confirmar. Vuelve a consultar la huerta.'}
 
-export async function setupVega(app,db,auth,clients,match){
- const gardens=await setupFarms(db),rate=limiter()
- // Individual usa la misma cuenta. Nunca se acepta saldo, inventario,
- // tiempo de crecimiento ni una lista de parcelas enviada por el navegador.
- app.post('/api/solo/vega',express.json({limit:'2kb'}),async(req,res)=>{
-  res.set('Cache-Control','no-store')
-  const user=await auth.identify(req)
-  const q=req.body
-  if(!user||user.id!==q?.userId)return res.status(401).json({error:'Inicia sesión para cuidar tus huertas.'})
-  if(clients.has(user.id))return res.status(409).json({error:'Cierra primero la partida multijugador.'})
-  if(rate(user.id,360,60000))return res.status(429).json({error:'Espera unos segundos antes de continuar.'})
-  const id=user.id
-  if(q.type==='near'&&Number.isFinite(q.z))return res.json(await gardens.nearby(q.z,q.known))
-  if(q.type==='list'||q.type==='travel'){
-   const state=await gardens.catalogue(id)
-   if(q.type==='travel'&&q.to!=='vega'&&q.to!=='town'&&!state.owned.includes(q.to)){
-    return res.status(403).json(invalid)
-   }
-   return res.json(state)
-  }
-  if(q.type==='buy')return res.json(await gardens.buy(id,q))
-  if(q.type==='field')return res.json(await gardens.field(id,q))
-  res.status(400).json(invalid)
- })
+const full={error:'No hay una salida libre. Inténtalo en un momento.'}
+function placeVehicle(match,p,car,spaces){
+ const actors=match.occupants().filter(a=>a!==p)
+ for(const {x,z,yaw} of spaces){
+  const at={x,y:ground(x,z),z,yaw,speed:0,steer:0}
+  if(!recoverySpace({...car,...at},match.cars,actors))continue
+  Object.assign(car,at)
+  return true
+ }
+ return false
+}
+function* roadSpaces(point){
+ const yaw=point.yaw+Math.PI,s=Math.sin(yaw),c=Math.cos(yaw)
+ // Deja el centro como primera opción y prueba ambos arcenes antes de
+ // avanzar. Cada posición necesita espacio para bajar y para arrancar.
+ for(const d of [0,2.4,5,8,11])for(const w of [0,2.2,-2.2]){
+  yield {x:point.x+d*s+w*c,z:point.z+d*c-w*s,yaw}
+ }
+}
+function collect(match,p,data){
+ if(!data.vespino||!data.owned.length)return {error:'El Ayuntamiento regala un Vespino al comprar tu primera huerta.'}
+ if(match.blessed(p))return {error:blessingMessage(match.blessings.get(p.id)-match.now)}
+ if(!atBikePark(p)||p.vehicle||p.jump||p.vault||p.smoke||p.deck!=null||match.carrying(p))return invalid
+ const bike=match.cars.find(c=>c.vespino&&c.owner===p.id)
+ if(bike?.driver!=null)return invalid
+ const car=bike??{id:'vespino-'+p.id,car:true,seed:0,vespino:data.vespino,owner:p.id,
+  driver:null,integrity:100,destroyed:false,revive:0}
+ if(!placeVehicle(match,p,car,bikeSpaces))return full
+ if(!bike)match.cars.push(car)
+ match.mount(p,car)
+ match.emit('parked',match.carState(car))
+ return {vespino:car.vespino}
+}
+function moveTraveller(match,p,dest){
+ if(p.vehicle){
+  const car=p.vehicle
+  if(car.driver!==p.id||car.destroyed||missionVehicle(car)||car.vespino&&car.owner!==p.id)return invalid
+  if(!placeVehicle(match,p,car,roadSpaces(dest)))return full
+  match.seat(p,car)
+  p.input=still()
+  match.emit('parked',match.carState(car))
+  return {point:{x:p.x,y:p.y,z:p.z,yaw:p.yaw}}
+ }
+ for(let r=0;r<=5;r++)for(let a=0;a<8;a++){
+  const x=dest.x+r*Math.sin(a*Math.PI/4),z=dest.z+r*Math.cos(a*Math.PI/4)
+  const point={x,z,yaw:dest.yaw,deck:null,vault:null,tunnel:false,pitch:0}
+  if(!canMove(point,x,z)||match.carAt(x,z))continue
+  point.y=floorY(point)
+  placeAtTable(p,point)
+  return {point}
+ }
+ return full
+}
+
+export async function setupVega(db,match){
+ const gardens=await setupFarms(db)
  match.vega=async(p,q,reply)=>{
-  if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.vehicle||p.cinematic)return reply(invalid)
+  if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
+  if(p.vehicle&&!['travel','near','list'].includes(q.type))return reply(invalid)
   const id=p.id,local=inVega(p.x,p.z)
   if(q.type==='near'&&local){
    try{return reply(await gardens.nearby(p.z,q.known))}
@@ -50,28 +85,19 @@ export async function setupVega(app,db,auth,clients,match){
     if(q.action&&!result.error)p.farmGesture={action:q.action,started:match.now}
     return reply(result)
    }
-   if(q.type==='travel'){
-    if(match.missionFor(p))return reply({error:'Termina o cancela el encargo antes de viajar.'})
-    if(!local&&!atTurn(p))return reply(invalid)
+   if(q.type==='bike'||q.type==='travel'){
+    const bike=q.type==='bike',car=p.vehicle
+    if(bike?!atBikePark(p):!local&&!atTurn(p))return reply(invalid)
+    if(!bike&&match.missionFor(p))return reply({error:'Termina o cancela el encargo antes de viajar.'})
     const result=await gardens.catalogue(id)
+    if(match.players.get(id)!==p||!p.connected||p.dead||p.trading||p.cinematic||p.vehicle!==car)return reply(invalid)
+    if(bike)return reply(collect(match,p,result))
     const dest=travelPoint(p,q.to,result.owned)
-    if(!dest||!p.connected||p.trading||match.missionFor(p))return reply(invalid)
-    const point={...dest,deck:null,vault:null,tunnel:false,pitch:0}
-    // Deja el vehículo en Robledo y evita reaparecer dentro de él.
-    if(q.to==='town'){
-     const x=point.x,z=point.z
-     let found=false
-     for(let r=0;r<=5&&!found;r++)for(let a=0;a<8;a++){
-      point.x=x+r*Math.sin(a*Math.PI/4)
-      point.z=z+r*Math.cos(a*Math.PI/4)
-      if(canMove(point,point.x,point.z)&&!match.carAt(point.x,point.z)){found=true;break}
-     }
-     if(!found)return reply({error:'La salida está ocupada. Inténtalo en un momento.'})
-    }
-    point.y=floorY(point)
-    placeAtTable(p,point)
+    if(!dest||match.missionFor(p))return reply(invalid)
+    const moved=moveTraveller(match,p,dest)
+    if(moved.error)return reply(moved)
     p.vegaOwned=result.owned
-    return reply({...result,point})
+    return reply({...result,...moved})
    }
    if(q.type==='list'&&(local||isAtNotice(p)))return reply(await gardens.catalogue(id))
    if(q.type==='buy'&&isAtNotice(p)){

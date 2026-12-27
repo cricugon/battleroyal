@@ -12,7 +12,10 @@ export function manual(){
  return `<article class="vgManual" tabindex="0">
  <h3>De la plaza al río</h3>
  <p>En el Ayuntamiento entra al despacho de la derecha y usa el tablón del fondo. Elige una parcela libre en el plano y confirma el precio. Solo tú podrás cruzar su puerta. La compra es permanente y las choperas quedan fuera de la venta.</p>
- <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas. Baja del coche y pulsa <b>Ir a la Vega</b>. Desde la entrada puedes ir a tu puerta o seguir el camino a pie. El cartel de Robledo permite regresar.</p>
+ <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas y pulsa <b>Ir a la Vega</b>.</p>
+ <h3>Tu Vespino de los años 70</h3>
+ <p>La primera parcela incluye un Vespino rojo, azul o negro. Busca la P frente al cuartel y pulsa <b>Recoger mi Vespino</b>. Solo tú puedes conducirlo y no se rompe. Si lo dejas lejos o te desconectas, puedes recuperarlo en el mismo aparcamiento.</p>
+ <p>En el desvío puedes viajar a pie, en moto o con un coche del pueblo. Desde la entrada puedes ir a tu cancela. Para volver con el vehículo, conduce hasta el cartel de Robledo o tu puerta y elige <b>Volver a Robledo</b>. Dentro de la huerta se trabaja a pie.</p>
  <h3>Una casilla cada vez</h3>
  <p>Al cruzar tu cancela, mira al suelo. El contorno marca la casilla que vas a trabajar. Acércate a cada mata a pie. Elige un útil con <b>1 a 7</b>, la rueda o los botones de pantalla. Usa <b>E</b>, clic o el botón de acción. Cambia de semilla con <b>R</b> o pulsando su nombre. Con mando usa los botones de cambio de arma, recarga para las semillas y el gatillo para trabajar.</p>
  <p>Pulsa <b>H</b>, el control de guardar el arma o la cruz para guardar los aperos. Para volver a sacarlos usa la interacción dentro de tu huerta. Desde la pausa puedes consultar este manual en <b>Huertas</b>.</p>
@@ -26,7 +29,7 @@ export function manual(){
  <h3>Cómo hacer una reguera</h3>
  <p>Con la pala cava una línea desde la primera columna junto al río. Puede doblar en ángulo recto. Deja espacio entre canales, sin bifurcaciones ni circuitos cerrados. No puedes plantar en el cauce. Con <b>Tapar</b> recuperas cada casilla.</p>
  <p>Selecciona la <b>compuerta</b> y usa la boca que toca el río para abrirla o cerrarla. Cada 30 segundos avanza una casilla y riega las matas pegadas a sus lados, sin diagonales. Una reguera de 30 casillas tarda 15 minutos. El agua avanza aunque te vayas y se cierra al final. Puedes cerrarla antes a mano, se conserva lo ya regado.</p>
- <p>Solo puedes abrir una reguera a la vez entre todas tus huertas. Hay tres turnos compartidos. Si están ocupados puedes regar a mano. Individual y Todos contra todos comparten tus tierras, saldo e inventario con tu cuenta conectada.</p>
+ <p>Solo puedes abrir una reguera a la vez entre todas tus huertas. Hay tres turnos compartidos. Si están ocupados puedes regar a mano. La Vega solo está disponible en Todos contra todos.</p>
  </article>`
 }
 

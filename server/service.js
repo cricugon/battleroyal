@@ -60,7 +60,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  await store.recoverBoards()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
  soloStore(app,auth,store,clients)
- await setupVega(app,db,auth,clients,publicRoom.match)
+ await setupVega(db,publicRoom.match)
  await setupSoloActivity(app,db,auth,clients,publicRewards)
  await setupPanel(app,db,clients)
  const {match}=publicRoom

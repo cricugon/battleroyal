@@ -4,6 +4,7 @@ import {poseFall} from './fallPose.js'
 import {ITEMS} from './shared/catalog.js'
 import {roster,readMotion,pavementHeight} from './shared/crowd.js'
 import {football} from './sportsGround.js'
+import {bikePark} from './shared/vegaTravel.js'
 export {plazaCast} from './shared/crowd.js'
 
 const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
@@ -50,7 +51,7 @@ export function trafficView(scene,ground){
     return {group,shadow,id,car,motion:{},contacts}
   }
   function pose(a,p,dt,time){
-    const {group:g,shadow:s,x,z,yaw,car,motion,mower,mini}=a
+    const {group:g,shadow:s,x,z,yaw,car,motion,mower,mini,vespino}=a
     const d2=dist2(a,p),fresh=!g.visible||a.placed
     g.visible=d2<(car?143:103)**2
     // Keep distant traffic in the sight picture without animating the
@@ -74,11 +75,11 @@ export function trafficView(scene,ground){
     let h,pitch,roll,sx=x,sz=z,sy,heading=yaw
     if(car){
       const u=sin(yaw),v=cos(yaw)
-      if(typeof a.id==='number')motion.driver=a.destroyed?null:a.id
+      if(!vespino&&typeof a.id==='number')motion.driver=a.destroyed?null:a.id
       // Four tyre contact patches. Fit the chassis to both axles and
       // damp the transition over a crest without delaying its position.
       const tyre=(side,axle)=>ground(x+v*side+u*axle,z-u*side+v*axle)
-      const side=mower?.445:mini?.577:.756,axle=mower?.575:mini?.79:1.218
+      const side=vespino?.04:mower?.445:mini?.577:.756,axle=vespino?.55:mower?.575:mini?.79:1.218
       const fl=tyre(-side,axle),fr=tyre(side,axle)
       const bl=tyre(-side,-axle),br=tyre(side,-axle)
       const t=fresh?1:1-exp(-22*dt)
@@ -109,6 +110,8 @@ export function trafficView(scene,ground){
     }
     // The pitch surface sits above the terrain; the road sits slightly below it.
     const turf=mower&&h===football.y?.046:0
+    // Ajusta la altura de las ruedas al asfalto de las plazas.
+    if(vespino)h+=.043*min(1,max(0,4-hypot(x-bikePark.x,z-bikePark.z)))
     if(!f){
       g.position.set(x,turf?h+turf:h-(car?.023:.017),z)
       g.rotation.set(car?pitch:0,yaw,car?roll:0,'YXZ')
@@ -119,7 +122,7 @@ export function trafficView(scene,ground){
     if(s.visible||a.resting){
       s.position.set(sx,(sy??h)+.028+turf,sz)
       s.rotation.set(pitch,heading,roll,'YXZ')
-      s.scale.set(mower?2.16:mini?2.72:car?3.4:1.43,1,mower?3.2:mini?4.24:car?6.14:1.85+f*1.36)
+      s.scale.set(vespino?.78:mower?2.16:mini?2.72:car?3.4:1.43,1,vespino?2.46:mower?3.2:mini?4.24:car?6.14:1.85+f*1.36)
     }
     for(const {foot,patch} of a.contacts){
       patch.visible=d2<18**2&&!f

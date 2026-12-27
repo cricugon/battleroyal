@@ -32,6 +32,8 @@ En Correos el cura ayuda a bajar las bolsas. En la sacristía mezcla harina de t
 
 Tras la entrega, también si se salta la escena, aparece «Estás bendecido. No puedes delinquir». Durante diez minutos el jugador no puede disparar, pelear con los puños o el cuchillo ni conducir. Puede ir de compras y hacer encargos a pie. Los encargos que requieren vehículo esperan hasta que pueda conducir de nuevo, sin que se reserve el turno.
 
+En Todos contra todos, mientras siga bendecido tampoco puede recoger ni conducir [el Vespino de las huertas](pueblo.md#el-vespino-de-las-huertas). Puede ir a la Vega andando.
+
 El plazo sigue corriendo al salir. En Individual lo guarda el navegador para la cuenta o el invitado. En Todos contra todos lo lleva [el servidor de la sala](../../server/match.js). El jugador sigue siendo vulnerable. Si otro jugador o Echato lo mata, la bendición acaba en ese instante. Un disparo que solo lo hiere o una caída no la quitan. Puede repetir el viaje en cuanto quede libre y pueda volver a conducir.
 
 El [contador](../../blessingHud.js) sustituye al arma. La [duración y los avisos](../../shared/blessing.js) son comunes a los dos modos.

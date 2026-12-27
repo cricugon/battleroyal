@@ -21,7 +21,9 @@ export function soloStore(app,auth,store,clients){
   const {order,shop='super'}=req.body
   if(shop!=='super'&&shop!=='estanco')return res.status(400).json({error:'Tienda no válida.'})
   const id=res.locals.userId
-  res.json(order==null?await store.read(id):await store.trade(id,order,null,undefined,shop))
+  const {farmStock,farmVersion,...receipt}=
+   order==null?await store.read(id):await store.trade(id,order,null,undefined,shop)
+  res.json(receipt)
  })
  app.post('/api/solo/bar',parse,authorize,async(req,res)=>{
   const {item,token}=req.body

@@ -56,15 +56,15 @@ export function setupStore(db){
   return snapshot(await users.findOne({_id:new ObjectId(userId)},{projection}))
  }
 
- // En Individual solo se comercia con artículos de cuenta. El servidor
- // conoce las existencias de la huerta, pero no la mochila del navegador.
+ // En Individual solo se compran mejoras permanentes. Tanto la mochila
+ // como el almacén de la Vega requieren un jugador en la sala pública.
  async function trade(userId,order,p,token=randomUUID(),shop='super'){
   const reject=async error=>({...await read(userId),error})
   if(!valid(order))return reject('Pedido no válido.')
   const {id,sell,version}=order,offer=offers.get(id)
   if((shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
   if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
-  if(!p&&!offer.farm&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
+  if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
   if(pending.has(userId))return reject('Hay una operación en curso.')
   if(unconfirmed.has(p)){

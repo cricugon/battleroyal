@@ -234,7 +234,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   view.x=x;view.z=z;view.yaw=yaw;view.time=time
   tunnel=p.tunnel;previousDrops=drops
   g.save();g.translate(n,n);g.rotate(yaw);g.scale(scale,scale);g.translate(-x,-z)
-  if(inVega(x,z))localMap(g,p)
+  const vega=perimeter&&perimeter!==DUEL_BOUNDS&&inVega(x,z)
+  if(vega)localMap(g,p)
   else draw(g,p)
   drawCorderoRoute(g,p.corderoMarker?.route,2.45)
   drawHarinaRoute(g,p.harinaMarker,2.45)
@@ -263,7 +264,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  if(!inVega(x,z))for(const point of [job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther]){
+  if(!vega)for(const point of [job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther]){
    if(!point)continue
    const u=point.x-x,v=point.z-z,ds=Math.hypot(u,v)
    // Al bajar a la N-322 el objetivo queda casi al norte de la mini.

@@ -1,5 +1,4 @@
 import {places,dist} from '../world.js'
-import {markVega} from '../vegaMap.js'
 import {mapViewport} from '../mapViewport.js'
 import {roadX} from '../shared/bonanza.js'
 import {JUNCTION,POVEDILLA,southX,spurZ} from '../shared/povedilla.js'
@@ -87,7 +86,6 @@ export function attachHUD(player,jump,cars,guns,select){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  parkingIcons(g,cars,marker)
- markVega(g,marker)
  for(const {key,btn,point} of jobs){
   btn.hidden=player[key]?.kind!=='start'
   btn.lastChild.textContent=Math.round(dist(point.x,point.z,player.x,player.z))+' m'
