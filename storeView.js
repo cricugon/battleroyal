@@ -6,6 +6,7 @@ import {touchDevice} from './touchDevice.js'
 import {nearStore,storeLocal} from './shared/superM.js'
 import {nearEstanco,estancoLocal} from './shared/estanco.js'
 import {shopAt,counterAt} from './shared/shops.js'
+import {inVega} from './shared/vega.js'
 import {insideHall} from './shared/townHall.js'
 import {barLockedNotice,insideBar} from './shared/barNuevo.js'
 import {itemIcon} from './online/bag.js'
@@ -273,9 +274,11 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(locked.hidden===!!notice)locked.hidden=!notice
   if(notice&&requirement.textContent!==notice)requirement.textContent=notice
   const location=!duel&&shopAt(p),inside=!!location,bar=insideBar(p),hall=!duel&&insideHall(p)
-  const protectedArea=inside||bar||hall
+  const vega=canFarm&&inVega(p.x,p.z)
+  const protectedArea=inside||bar||hall||vega
   const requestWine=inside&&mission?.kind==='wine'&&mission.phase==='shops'&&!mission[location]
   document.body.classList.toggle('inStore',protectedArea)
+  document.body.classList.toggle('inVega',vega)
   busy=occupied
   // Saluda a cada visitante aunque haya cola. Solo ofrece productos a
   // quien obtiene turno, y no se despide dos veces al salir.
@@ -294,7 +297,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const closed=duel&&door(p)
   hint.hidden=!enabled||!protectedArea&&!closed
   if(hint.hidden)return protectedArea
-  const title=hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
+  const title=vega?'La Vega · Zona segura':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
   if(safe.textContent!==title)safe.textContent=title
   talk.hidden=!atTill||busy
   if(!talk.hidden){

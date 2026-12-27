@@ -44,6 +44,8 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
+Desde la entrada del camino hasta el río, toda la Vega es zona segura. Las armas se guardan automáticamente y los vehículos pueden circular sin causar daño. La protección termina al volver a Robledo.
+
 Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 
 Al llegar, el monte de carrascas queda a la derecha. A la izquierda verás las huertas entre choperas y, al fondo de cada parcela, el río El Cubillo. Los rótulos de las cancelas indican el dueño o el precio. Deja el vehículo en el camino y entra a pie en tus parcelas.

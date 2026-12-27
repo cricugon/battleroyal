@@ -26,6 +26,8 @@ En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que 
 
 ### El Ayuntamiento y la Vega
 
+La Vega es zona segura desde que terminas el viaje hasta que vuelves a Robledo. En el camino, las cancelas y las huertas se puede conducir o usar aperos donde corresponda. Las armas quedan guardadas y nadie puede hacer daño a otro jugador, ni siquiera con el coche.
+
 En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a pie](../../shared/townHall.js) en Individual y Todos contra todos. El interior es zona segura. De frente hay una escalera cortada por un cordón y a la izquierda está cerrada la puerta de Alcaldía. A la derecha, en Secretaría, el mostrador de madera queda a mano izquierda. Enfrente está el tablón. En Individual hay anuncios municipales. Solo en Todos contra todos se consulta el plano de las huertas.
 
 **La administrativa municipal** ronda los sesenta, es bajita, rubia, de media melena y lleva gafas y chaqueta granate. Trabaja en el puesto izquierdo mirando desde delante de la barra. Alterna la mirada entre los papeles y las visitas. **El administrativo municipal**, de unos cincuenta, está en el puesto derecho. Más alto y corpulento, de pelo canoso y nariz grande, lleva gafas, va afeitado y viste camisa azul con el nombre de Robledo. Revisa los impresos con calma. [Ambos comparten el despacho](../../townHallInterior.js) y trabajan detrás de la barra. Todavía no tienen nombres propios ni diálogo. Que la puerta de Alcaldía esté cerrada no dice dónde anda Fabio.

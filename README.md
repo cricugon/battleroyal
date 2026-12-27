@@ -144,7 +144,7 @@ En **Automático**, si necesitas seguir girando al llegar al borde de la pantall
 
 Solo en **Todos contra todos**, tras **2 minutos sin conductor** el coche vuelve reparado a su plaza original. Si la plaza está ocupada, espera a que se despeje. Si alguien vuelve a subir, el plazo empieza de nuevo cuando se baja.
 
-**Vespino.** Si tienes una [huerta en la Vega](#la-vega-del-cubillo), recoge tu ciclomotor en el aparcamiento de la salida de Huertas, frente al cuartel. Solo tú puedes conducirlo. Alcanza **50 km/h** y aguanta choques y disparos, aunque el piloto sigue expuesto.
+**Vespino.** Si tienes una [huerta en la Vega](#la-vega-del-cubillo), recoge tu ciclomotor en el aparcamiento de la salida de Huertas, frente al cuartel. Solo tú puedes conducirlo. Alcanza **50 km/h** y aguanta choques y disparos, aunque el piloto sigue expuesto fuera de las zonas seguras.
 
 **Averías.** Seis choques a **40 km/h o más** destruyen un coche nuevo. Las pickups de misión llevan un refuerzo adicional para los golpes. A partir de 25 km/h ya acumula daños. También puede explotar tras unos 50 impactos de fusil de asalto a corta distancia en la carrocería. El indicador del salpicadero muestra la resistencia restante. Por debajo del 80 % sale humo y el motor pierde potencia. Al 25 % aparece un aviso para frenar y bajar. La explosión mata al conductor. Si la provoca un rival, suma una baja. El coche vuelve a su aparcamiento tras 12 segundos si la plaza está libre.
 
@@ -364,6 +364,8 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 ## La Vega del Cubillo
 
 **Solo en Todos contra todos.** Puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo) y ver las huertas desde fuera antes de comprar. Solo el dueño de cada parcela puede cruzar su cancela.
+
+**Toda la Vega es zona segura.** Guardas las armas al llegar y recuperas el equipo al volver a Robledo. Puedes conducir y trabajar la tierra sin recibir ataques ni sufrir daños por choques o atropellos.
 
 1. Entra por la puerta principal del **Ayuntamiento**. El tablón del despacho de la derecha muestra las 20 huertas, sus dueños y los precios de 250 a 750 monedas. La compra es permanente y cada huerta tiene un solo propietario. Las cuatro choperas quedan fuera de la venta.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.

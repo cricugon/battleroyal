@@ -64,6 +64,10 @@
 }
 @media(min-height:600px) and (min-width:1000px){
  .driving #vegaPrompt{bottom:7%}
+ body.inVega.driving #storeHint{bottom:calc(7% - 36px)}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:550px){
+ body.inVega.driving #storeHint{left:auto;right:var(--gap);top:100px;bottom:auto;transform:none}
 }
 @media(max-height:535px){
  .vgIds{grid-template-columns:repeat(10,1fr)}
@@ -73,6 +77,8 @@
  .vgBoard aside h3{display:inline;font-size:18px;margin:0 10px}
  .vgWindow header{padding-block:3px}
 }
+body.inVega :is(#swap,#bag [data-action="equip"]),body.vgWorking #storeHint{display:none!important}
+body.inVega #storeHint{bottom:calc(23% - 38px)}
 .vgWorking #hud :is(#gun,#near,#tip,#reticle,#north,#location),.vgWorking #pad :is(#zoom,#reload,#swap,#trigger){display:none!important}
 #vgWork{position:absolute;inset:0;pointer-events:none;z-index:5;--vgSize:clamp(43px,min(5vw,7.8vh),61px);font:20px/1.1 Cond,sans-serif}
 #vgWork button{justify-content:center;touch-action:manipulation;border:1px solid #d6ffe646;border-radius:8px;box-shadow:0 2px 6px #0002;background:#102d2eea;color:#fff9e6}

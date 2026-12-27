@@ -11,6 +11,7 @@ const time=ms=>{
 export function manual(){
  return `<article class="vgManual" tabindex="0">
  <h3>De la plaza al río</h3>
+ <p>La Vega entera es <b>zona segura</b>. Al llegar guardas las armas y puedes seguir conduciendo. Los choques y los atropellos no causan daño. Al volver a Robledo recuperas el equipo tal como lo llevabas.</p>
  <p>En el Ayuntamiento entra al despacho de la derecha y usa el tablón del fondo. Elige una parcela libre en el plano y confirma el precio. Solo tú podrás cruzar su puerta. La compra es permanente y las choperas quedan fuera de la venta.</p>
  <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas y pulsa <b>Ir a la Vega</b>.</p>
  <h3>Tu Vespino de los años 70</h3>

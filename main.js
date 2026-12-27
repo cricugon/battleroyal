@@ -41,7 +41,7 @@ import {createMissionView} from './missionView.js'
 import {createHousingView} from './housingView.js'
 import {createWineView} from './wineView.js'
 import {updateSuperM} from './superM.js'
-import {safeZone} from './shared/shops.js'
+import {safeZone,blockedInSafeZone} from './shared/shops.js'
 import {blessingMessage} from './shared/blessing.js'
 import {createBlessingHud} from './blessingHud.js'
 import {updateEstanco} from './estancoInterior.js'
@@ -97,6 +97,7 @@ export async function game(socket,duel,accountId){
   channel.emit('input',input());lastSent=performance.now()
  }
  function dispatch(action){
+  if(blockedInSafeZone(p,action.type))return
   if(connected&&socket.connected&&!me.dead&&!me.crossing)socket.emit('action',action)
  }
  function toggleCar(){

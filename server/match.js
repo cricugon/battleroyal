@@ -28,7 +28,7 @@ import {DuelActivity} from './duelActivity.js'
 import {Echato,echatoRange,visible} from './echato.js'
 import {storePoint} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
-import {safeZone,shopAt} from '../shared/shops.js'
+import {safeZone,blockedInSafeZone,shopAt} from '../shared/shops.js'
 import {BLESSING_MS,blessingMessage} from '../shared/blessing.js'
 import {insideBar,barPoint} from '../shared/barNuevo.js'
 import {SMOKE_MS} from '../shared/smoking.js'
@@ -394,7 +394,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.cupra||car.vespino||car.destroyed)return false
+  if(car.cupra||car.vespino||car.destroyed||inVega(car.x,car.z)||attacker&&inVega(attacker.x,attacker.z))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -559,7 +559,7 @@ export class Match{
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
   if(p.smoke&&v.type!=='missionCancel')return
   if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
-  if(safeZone(p)&&['enter','fire','pickup','drop'].includes(v.type))return
+  if(blockedInSafeZone(p,v.type))return
   if(p.cinematic){
    if(v.type==='wineAnswer')return this.wine.answer(p,v.quiz,v.index)
    if(v.type==='harinaAnswer')return this.harina.answer(p,v.index)
@@ -661,6 +661,7 @@ export class Match{
   p.armor=0;p.plate=false;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
  }
  runOver(driver,target,amount){
+  if(inVega(driver.x,driver.z)||inVega(target.x,target.z))return
   const fallHit=vehicleFallHit(driver.vehicle,target)
   if(target===this.echato||this.players.get(target.id)===target){
    if(!this.damage(target,driver,'vehicle',driver.life,{amount,fallHit}))return
