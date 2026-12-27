@@ -1,5 +1,6 @@
 import {tools,crops,ready,needed,dayAt,waterUntil,advanceFarm} from './shared/farming.js'
 import {aimedCell,gestureMs} from './shared/vegaAim.js'
+import {plotLimit} from './shared/vega.js'
 
 const icons={hoe:'⛏️',shovel:'🪏',sickle:'🌾',can:'💧',beans:'🫘',lettuce:'🥬',cucumber:'🥒',potato:'🥔',zucchini:'🌿',tomato:'🍅',melon:'🍈',watermelon:'🍉'}
 
@@ -22,8 +23,8 @@ export function manual(){
  <p>Solo el <b>Cazador</b> compra piezas enteras. Llévaselas en brazos a su puerta para que la tase entre <b>20 y 200 monedas</b>. En <b>Súper M y el estanco</b> solo compran el despiece. Lleva los lotes en la mochila y elige <b>Vender</b>. Si mueres, los lotes caen al suelo con los demás objetos de la mochila.</p>
  <p>En el <b>Montero</b> caben tres piezas. Es irrompible y vuelve a casa del Cazador tras media hora sin uso. En los demás vehículos cabe una. Otros jugadores pueden llevarse tu coche y los cazadores pueden descargarlo. Del Vespino solo puede quitarte la pieza el cazador que te mató, con la moto parada. Al volver a subirte queda protegida.</p>
  <h3>Comprar y vender huertas</h3>
- <p>En <b>Todos contra todos</b> puedes tener hasta <b>tres parcelas</b>. Entra en el despacho de la derecha del Ayuntamiento y abre el tablón del fondo. Elige en el plano una huerta libre o en venta y confirma el precio. Las choperas quedan fuera de la venta.</p>
- <p>Elige una huerta tuya y pulsa <b>Poner en venta</b>. Escribe el precio en monedas enteras, desde <b>1 moneda</b>, y pulsa <b>Publicar anuncio</b>. Puedes cambiar el precio o retirar el anuncio en el mismo tablón. Hasta que alguien la compre, sigue siendo tuya y cuenta para el límite de tres.</p>
+ <p>En <b>Todos contra todos</b> puedes tener hasta <b>${plotLimit} parcelas</b>. Entra en el despacho de la derecha del Ayuntamiento y abre el tablón del fondo. Elige en el plano una huerta libre o en venta y confirma el precio. Las choperas quedan fuera de la venta.</p>
+ <p>Elige una huerta tuya y pulsa <b>Poner en venta</b>. Escribe el precio en monedas enteras, desde <b>1 moneda</b>, y pulsa <b>Publicar anuncio</b>. Puedes cambiar el precio o retirar el anuncio en el mismo tablón. Hasta que alguien la compre, sigue siendo tuya y cuenta para el límite.</p>
  <p>Al venderla, cobras automáticamente aunque estés desconectado. El comprador recibe la tierra labrada, los cultivos y las regueras. Si hay una compuerta abierta, se cierra. Cada uno conserva sus aperos, semillas y frutos recogidos.</p>
  <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas y pulsa <b>Ir a la Vega</b>.</p>
  <h3>Tu Vespino de los años 70</h3>

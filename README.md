@@ -384,12 +384,14 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 ### Cómo comprar y vender huertas
 
-Puedes tener **hasta tres parcelas**. Entra por la puerta principal del **Ayuntamiento** y ve al despacho de la derecha. Abre el tablón con **E**, el botón de interacción del mando o un toque en pantalla. El plano muestra las 20 huertas. Las cuatro choperas quedan fuera de la venta.
+Puedes tener **hasta dos parcelas**. Entra por la puerta principal del **Ayuntamiento** y ve al despacho de la derecha. Abre el tablón con **E**, el botón de interacción del mando o un toque en pantalla. El plano muestra las 20 huertas. Las cuatro choperas quedan fuera de la venta.
 
 - **Para comprar**, elige una huerta libre o en venta, pulsa **Comprar** y revisa el precio antes de confirmar. Las libres cuestan de 250 a 750 monedas. Si la vende otro jugador, él pone el precio.
-- **Para vender**, elige una de tus huertas y pulsa **Poner en venta**. Escribe el precio en monedas enteras, desde **1 moneda**, y pulsa **Publicar anuncio**. En el mismo tablón puedes elegir **Cambiar precio** o **Retirar anuncio**. Hasta que alguien la compre, la huerta sigue siendo tuya y cuenta para el límite de tres.
+- **Para vender**, elige una de tus huertas y pulsa **Poner en venta**. Escribe el precio en monedas enteras, desde **1 moneda**, y pulsa **Publicar anuncio**. En el mismo tablón puedes elegir **Cambiar precio** o **Retirar anuncio**. Hasta que alguien la compre, la huerta sigue siendo tuya y cuenta para el límite de dos.
 
 Al cerrar la venta, el vendedor cobra automáticamente aunque esté desconectado. El comprador recibe la tierra labrada, los cultivos y las regueras. Si hay una compuerta abierta en esa huerta, se cierra. Cada jugador conserva sus aperos, semillas, frutos recogidos y [Vespino](#cómo-recoger-tu-vespino).
+
+Si ya tenías tres huertas al cambiar el límite, al entrar en **Todos contra todos** podrás elegir cuál devolver al Ayuntamiento. Verás el precio de coste y las semillas que recuperarás por cada opción. Al confirmar, recibes las monedas y una semilla por cada mata viva de esa parcela. Si vuelves al menú sin confirmar, el aviso seguirá pendiente.
 
 ### Cómo trabajar tu huerta
 

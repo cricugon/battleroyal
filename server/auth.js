@@ -9,6 +9,7 @@ import { validLoadout } from '../shared/skins.js'
 import { OFFERS } from '../shared/store.js'
 import { purchaseBox } from './rewards.js'
 import { progressFields, wineProgress, corderoEligible, huntEligible } from './wineProgress.js'
+import { pendingPlots } from './plotReturn.js'
 
 const accessoryIds = new Set(OFFERS.filter(offer => offer.upgrade).map(offer => offer.id))
 const derive = promisify(scrypt)
@@ -83,17 +84,20 @@ export async function setupAuth(app, db, playingSession = () => false) {
     return sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
   }
 
-  async function identify(req, { forMatch = false, collection = false } = {}) {
+  async function identify(req, { forMatch = false, collection = false, forEntry = false } = {}) {
     const session = await activeSession(req)
     if (!session) return null
     // Entradas al menú o a la sala. Las verificaciones periódicas de la
     // sesión y las consultas de datos no cuentan como nuevas conexiones.
     const filter = { _id: session.userId }
-    const projection = collection ? profileFields : { ...playerFields, ...(forMatch && { createdAt: 1, wineResume: 1, ...progressFields }) }
+    const projection = collection ? profileFields : { ...playerFields,
+      ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
+      ...(forMatch && { createdAt: 1, wineResume: 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
       : await users.findOne(filter, { projection })
     const user = profile(account)
+    if (user && (forEntry || forMatch) && pendingPlots(account)) user.plotReturnPending = true
     if (user && forMatch) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
       Object.assign(user, wineProgress(account))

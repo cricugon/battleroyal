@@ -5,7 +5,7 @@ export const vegaEntry={x:4000,y:0,z:-4000,yaw:0}
 export const cellSize=2.5
 export const frontage=vegaEntry.x-5
 export const plots=[],groves=[]
-export const plotLimit=3
+export const plotLimit=2
 export const roadEdge=z=>vegaEntry.x+4.4+1.12*Math.sin(z*.067)+.45*Math.sin(z*.12)
 export const hillStart=vegaEntry.x+4.4-1.12-.45
 

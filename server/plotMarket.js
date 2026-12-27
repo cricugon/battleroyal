@@ -4,7 +4,7 @@ import {plots,plotLimit} from '../shared/vega.js'
 import {advanceFarm} from '../shared/farming.js'
 
 const changed='La oferta ha cambiado. Revisa el tablón antes de comprar.'
-const full='Ya tienes tres huertas. Para comprar otra, alguien tiene que comprarte una.'
+const full='Ya tienes el máximo de '+plotLimit+' huertas. Para comprar otra, primero tienes que vender una.'
 const validPrice=n=>Number.isSafeInteger(n)&&n>0
 const validListing=id=>typeof id==='string'&&id.length===36
 const count=key=>({$size:{$ifNull:['$'+key,[]]}})
@@ -13,7 +13,7 @@ const increment=key=>({$add:[{$ifNull:['$'+key,0]},1]})
 const remaining=(key,condition)=>({$cond:[{$gt:[count(key),1]},
  {$filter:{input:'$'+key,cond:condition}},'$$REMOVE']})
 
-// Una reserva pertenece al comprador y ocupa una de sus tres plazas.
+// Una reserva pertenece al comprador y cuenta para el límite de huertas.
 // El índice de reservas protege también el instante entre la entrega
 // del vendedor y la escritura del nuevo titular en MongoDB sin réplica.
 export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){

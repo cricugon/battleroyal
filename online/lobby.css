@@ -182,11 +182,49 @@
  #identity .profileLinks{margin-top:6px;gap:6px}
  #identity .profileLinks button{min-height:40px;padding-inline:3px}
 }
-#switchGame{--gold:var(--accent);width:min(420px,92vw);max-width:92vw;max-height:92dvh;overflow:auto;touch-action:pan-y;color:var(--off);background:#101d27;border:1px solid #ffffff38;border-radius:14px;padding:clamp(20px,4vw,30px);box-shadow:0 24px 80px #0009}
-#switchGame::backdrop{background:#030b13b8;backdrop-filter:blur(5px)}
-#switchGame h2{font:normal clamp(27px,7vw,35px)/1.07 Heavy;margin:11px 0 16px}
-#switchGame p{font:16px/1.45 Barlow;color:#d8e2eb}
+#switchGame,#plotReturn{--gold:var(--accent);width:min(420px,92vw);max-width:92vw;max-height:92dvh;overflow:auto;touch-action:pan-y;color:var(--off);background:#101d27;border:1px solid #ffffff38;border-radius:14px;padding:clamp(20px,4vw,30px);box-shadow:0 24px 80px #0009}
+#switchGame::backdrop,#plotReturn::backdrop{background:#030b13b8;backdrop-filter:blur(5px)}
+#switchGame h2,#plotReturn h2{font:normal clamp(27px,7vw,35px)/1.07 Heavy;margin:11px 0 16px}
+#switchGame p,#plotReturn p{font:16px/1.45 Barlow;color:#d8e2eb}
 #switchGame #switchEffect{margin-top:8px;color:#fff}
 #switchGame .actions{margin-top:23px}
 #switchGame button{padding:0 8px;touch-action:manipulation}
 @media(max-height:360px){#switchGame{padding:16px 21px}#switchGame h2{margin:6px 0 10px;font-size:26px}#switchGame p{font-size:14px}#switchGame .actions{margin-top:14px}}
+#plotReturn{width:min(770px,96vw);max-width:96vw;max-height:96dvh;overscroll-behavior:contain}
+#plotReturn button{touch-action:manipulation}
+#plotReturn .actions{gap:8px}
+#plotReturn .actions button{height:auto;min-height:44px;padding:6px 8px;line-height:1.05}
+#plotReturn [data-menu]{max-width:210px}
+#plotReturn .primary{flex-grow:1.4}
+#plotReturn button:disabled{opacity:.7;cursor:progress}
+.returnPlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.returnSummary,.returnPlots{margin-block:20px}
+.returnPlots button,.returnSummary{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:15px;text-align:left;background:#182e38;border:1px solid #52717b;border-radius:10px;font-size:15px;line-height:1.25}
+.returnPlots button:is(:hover,:focus-visible){background:#21453f;border-color:var(--accent)}
+#plotReturn :is([data-plot],.returnSummary)>span:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#plotReturn strong{font:29px/1 Heavy}
+#plotReturn small{color:#bbd2d7;font:14px Barlow}
+#plotReturn b{display:flex;gap:6px;align-items:center;margin:5px 0 9px;color:var(--accent);font:21px/1 Cond}
+#plotReturn b svg{width:20px;height:20px}
+#plotReturn .returnSummary{background:#183832;border-color:#629a82}
+@media(max-width:559px){
+ #plotReturn{padding:16px}
+ #plotReturn .eyebrow{letter-spacing:.1em}
+ .returnPlots{grid-template-columns:1fr}
+ .returnPlots button{display:grid;grid-template-columns:1fr auto;align-items:center}
+ .returnPlots button>:is(small,span:last-child){grid-column:1/-1}
+ #plotReturn .returnPlots b{margin:0}
+ #plotReturn .actions{flex-wrap:wrap}
+ #plotReturn .primary{flex-basis:100%}
+}
+@media(max-height:500px),(max-width:559px){
+ #plotReturn{padding:12px 16px}
+ #plotReturn h2{font-size:26px;margin:6px 0}
+ #plotReturn p{font-size:14px;line-height:1.25}
+ .returnSummary,.returnPlots{margin-block:10px;gap:6px}
+ .returnPlots button,.returnSummary{padding:9px;gap:3px;font-size:14px}
+ #plotReturn strong{font-size:22px}
+ #plotReturn small{font-size:13px}
+ #plotReturn b{font-size:18px;margin:1px 0 4px}
+ #plotReturn .actions button{min-height:38px;font-size:16px}
+}

@@ -262,7 +262,13 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   field=null
  }
  function marketChanged({plot,owner}={}){
-  if(owner){
+  if(owner===null){
+   if(working?.id===plot)stow()
+   delete farms[plot]
+   delete owners[plot]
+   delete stamps[plot]
+   next=0
+  }else if(owner){
    if(working?.id===plot)stow()
    owners[plot]=owner
    if(farms[plot])farms[plot]={...farms[plot],owner,water:null}

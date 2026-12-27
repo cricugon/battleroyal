@@ -15,6 +15,7 @@ import {missionNotice} from '../missionNotice.js'
 import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
+import {choosePlotReturn} from './plotReturn.js'
 const el=id=>document.getElementById(id)
 let current=null,register=false,pending=false,savedTimer
 setupGraphics(el('homeGraphics'))
@@ -252,11 +253,21 @@ el('authform').onsubmit=async e=>{
    button.click()
    return
   }
-  const {active,duelId}=await request('playing')
+  const {active,duelId,plotReturn}=await request('playing')
   if(active&&!await confirmSwitch(active,duel)){
    busy(false)
    el(duel?'joinDuel':'connect').focus()
    return
+  }
+  if(!duel&&plotReturn){
+   // El mando navega el diálogo modal mientras la portada sigue bloqueada.
+   const receipt=await choosePlotReturn(plotReturn,request)
+   if(!receipt){
+    busy(false)
+    el('connect').focus()
+    return
+   }
+   profile({...current,coins:receipt.coins})
   }
   const resume=duel&&(duelId||active?.duelId)
   el('message').textContent=resume?'Volviendo a tu duelo…':duel&&!active?'Entrando en la cola…':'Cargando el pueblo…'

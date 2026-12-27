@@ -12,6 +12,7 @@ import {setupStore} from './store.js'
 import {StoreCounter} from './storeCounter.js'
 import {soloStore} from './soloStore.js'
 import {setupVega} from './vega.js'
+import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
@@ -82,16 +83,30 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  }))
  app.get('/api/playing',async(req,res)=>{
   res.set('Cache-Control','no-store')
-  const user=await auth.identify(req)
+  const user=await auth.identify(req,{forEntry:true})
   if(!user)return res.status(401).json({error:'Vuelve a iniciar sesión.'})
+  const plotReturn=user.plotReturnPending?await returnOffer(db.collection('users'),user.id):undefined
   const current=clients.get(user.id)
   if(!current){
    const room=rooms.duelSeat(user.id)?.room
-   return res.json({active:null,...(room&&{duelId:room.id,remaining:room.endsAt-Date.now()})})
+   return res.json({active:null,plotReturn,...(room&&{duelId:room.id,remaining:room.endsAt-Date.now()})})
   }
   const {room,ticket}=current.data
-  res.json({active:{mode:room?.id?'duel':room?'public':'queue',duelId:room?.id,ticket,
+  res.json({plotReturn,active:{mode:room?.id?'duel':room?'public':'queue',duelId:room?.id,ticket,
    sameSession:auth.sessionKey(req)===auth.sessionKey(current.request)}})
+ })
+ app.post('/api/plot-return',express.json({limit:'512b'}),async(req,res)=>{
+  res.set('Cache-Control','no-store')
+  const user=await auth.identify(req,{forEntry:true})
+  if(!user)return res.status(401).json({error:'Vuelve a iniciar sesión.'})
+  if(!user.plotReturnPending)return res.status(409).json({error:'No tienes ninguna devolución pendiente.'})
+  const {id}=user
+  const result=await match.publicCoins.board([id],async()=>{
+   const receipt=await returnPlot(db.collection('users'),match,id,req.body)
+   return {coins:{[id]:receipt?.coins},receipt}
+  })
+  if(!result.receipt)return res.status(409).json({error:'Revisa las huertas y vuelve a elegir antes de entrar.'})
+  res.json(result.receipt)
  })
  app.get('/api/players',async(req,res)=>{
   res.set('Cache-Control','no-store')
@@ -116,6 +131,9 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   try{
    const user=await auth.identify(socket.request,{forMatch:true})
    if(!user)return next(new Error('Vuelve a iniciar sesión.'))
+   if(user.plotReturnPending&&socket.handshake.auth?.mode!=='duel'){
+    return next(new Error('Vuelve a la portada y elige qué huerta devolver al Ayuntamiento.'))
+   }
    const reason=rooms.admission(user.id,socket.handshake.auth)
    if(reason)return next(new Error(reason))
    socket.data.user=user

@@ -1,5 +1,6 @@
 import {ObjectId} from 'mongodb'
 import {setupPlotMarket} from './plotMarket.js'
+import {preparePlotReturns} from './plotReturn.js'
 import {plots,validCell,cellSize} from '../shared/vega.js'
 import {farmStock} from '../shared/farmStock.js'
 import {workFarm,waterUntil,advanceFarm,dayAt,flowMs,tools} from '../shared/farming.js'
@@ -51,6 +52,7 @@ export async function setupFarms(db,clock=Date.now,plotOwners,onSale){
  // También reciben su moto las cuentas con escrituras anteriores al regalo.
  await users.updateMany({'vegaPlots.0':{$exists:true},vespino:null},[{$set:{vespino:bikeColor}}])
  const market=await setupPlotMarket(users,clock,bikeColor,plotOwners,onSale)
+ await preparePlotReturns(users,clock)
 
  // En camino, solo envía los sembrados cercanos que han cambiado desde
  // la última visita. No forma parte de los fotogramas de movimiento.
