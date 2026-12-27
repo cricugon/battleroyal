@@ -1,4 +1,5 @@
 import {createWildlife,huntValue,carcassMs,pickupRange} from '../shared/wildlife.js'
+import {huntRecord} from '../shared/captures.js'
 import {CAPACITY,load} from '../shared/catalog.js'
 import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition,gameCount,huntShare} from '../shared/hunting.js'
 import {atHunter,monteroReturnMs} from '../shared/montero.js'
@@ -60,6 +61,7 @@ export class Hunting{
    const plot=plotAt(a.x,a.z)?.id,owner=this.plotOwners.get(plot)
    if(owner)a.coto={plot,owner}
   }
+  if(a.dead)this.match.capture?.(p,huntRecord(a,zone,this.match.now))
   const price=a.dead?huntValue(a).whole:0
   const status=!a.dead?'Herido':a.locked?condition(a)+' · Para el Cazador':
    !p.huntUnlocked?'Completa «Doce puntas»':condition(a)+' · '+(price-huntShare(price,a.coto,p.id))+' monedas'

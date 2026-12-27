@@ -49,6 +49,8 @@ const cinematic=m=>m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isF
 import * as rod from '../shared/fishing.js'
 import {beach,docks} from '../shared/arquillo.js'
 import {setupFishBag} from './fishBag.js'
+import {fishRecord,crayfishRecord} from '../shared/captures.js'
+import {recordSoloCapture} from './captures.js'
 import * as net from '../shared/crayfish.js'
 import {RIVER_RETURN} from '../shared/river.js'
 import {tackleOffers,practiceWeight} from '../shared/tackle.js'
@@ -67,6 +69,7 @@ import {createStoreView} from '../storeView.js'
 import {canSitBoard} from '../shared/boardTable.js'
 import {createBarDining} from '../barDining.js'
 import {seats,standPoint,canSit,consume} from '../shared/barMenu.js'
+import {openCaptures} from '../captureHistory.js'
 import {openMissions} from '../missionHistory.js'
 import {missionNotice} from '../missionNotice.js'
 if(location.protocol==='file:')by('download').href=location.href
@@ -260,7 +263,9 @@ async function game(){
   if(rod.isFishing(mission)){
    if(type==='missionSkip')return fishingStep(true)
    if(type!=='fishingAct')return
+   const reeling=mission.phase==='reel'
    const result=rod.fishAction(mission,missionClock(),p,details?.phase)
+   if(reeling&&mission.phase==='catch')recordSoloCapture(account,fishRecord(mission,Date.now()))
    if(result==='launched')savePractice(p,account)
    if(result==='dock'){
     const d=docks[rod.dockAt(mission)]
@@ -334,6 +339,7 @@ async function game(){
     if(event==='full')return message('Mochila llena · Haz sitio y recoge de nuevo')
     if(event==='film'){
      if(river()&&details.op==='set')savePractice(p,account)
+     if(river()&&details.op==='lift')recordSoloCapture(account,crayfishRecord(mission.motion.count,false,Date.now()))
      clear();tip();resetStance(p)
      speedX=speedZ=walk=aim=kick=sprint=reload=0
      p.melee=p.recoil=null
@@ -476,6 +482,7 @@ async function game(){
     if(cray()){
      result.catchCount=mission.catchCount
      net.collect(p,mission.catchCount)
+     recordSoloCapture(account,crayfishRecord(mission.catchCount,true,Date.now()))
     }
     if(feast())result.fined=!!mission.fined
     job.finish(result)
@@ -697,6 +704,7 @@ async function game(){
  by('info').onclick=()=>overlay('about')
  setupFishBag(()=>p,()=>account)
  by('missionsBtn').onclick=()=>openMissions({id:account})
+ by('pauseCaptures').onclick=()=>openCaptures({id:account})
  by('pause').onclick=()=>overlay('pausemenu')
  by('reset').onclick=reset
  by('audio').onclick=volume;by('fullscreen').onclick=full

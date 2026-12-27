@@ -187,6 +187,29 @@ test('En las filas del historial los botones de página no cambian de modo ni de
  assert.equal(item.clicks,0)
 })
 
+test('Capturas · L1 y R1 cambian de modo en la cabecera y de página junto a los filtros',t=>{
+ const {root,add,press,active}=panel(t,'captureHistory')
+ const tabs=[add('button','public'),add('button','solo')]
+ let selected=tabs[0]
+ for(const tab of tabs){
+  tab.tab=true
+  tab.closest=q=>q==='nav'?tabs:null
+  tab.getAttribute=()=>String(tab===selected)
+  tab.click=()=>{selected=tab}
+ }
+ const filter=add('button','fish'),prev=add('button','prev'),next=add('button','next')
+ root.querySelector=q=>q.includes('footer')?q.includes('first-child')?prev:next:null
+ selected.focus()
+ press('pageNext')
+ assert.equal(active(),tabs[1])
+ filter.focus()
+ press('pageNext')
+ press('pagePrev')
+ assert.equal(prev.clicks,1)
+ assert.equal(next.clicks,1)
+ assert.equal(selected,tabs[1])
+})
+
 test('En Misiones L1 y R1 cambian de modo en la cabecera y de página en la tabla o desde la pausa',t=>{
  const {root,add,press,active}=panel(t,'missionHistory')
  const tabs=[add('button','public'),add('button','solo')]

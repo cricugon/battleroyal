@@ -1,4 +1,5 @@
 import * as rod from '../shared/fishing.js'
+import {fishRecord} from '../shared/captures.js'
 import {docks,beach} from '../shared/arquillo.js'
 import {resetStance} from '../shared/stance.js'
 import {still} from '../shared/motion.js'
@@ -37,12 +38,16 @@ export class Fishing{
   if(p.fishing){
    if(v.type==='missionCancel'&&p.fishing.kind==='fishing')return this.release(p)
    if(v.type!=='fishingAct')return
+   const before=p.fishing.phase
    if(rod.fishAction(p.fishing,m.now,p,v.phase)==='dock'){
     const d=docks[rod.dockAt(p.fishing)]
     delete p.fishing
     rod.place(p,{...beach,x:d.x,yaw:0})
     settle(p)
-   }else p.cinematic=rod.fishingFilm(p.fishing)
+   }else{
+    if(before==='reel'&&p.fishing.phase==='catch')m.capture?.(p,fishRecord(p.fishing,m.now))
+    p.cinematic=rod.fishingFilm(p.fishing)
+   }
    return
   }
   if(p.lakeTrip){

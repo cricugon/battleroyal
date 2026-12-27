@@ -5,6 +5,7 @@ const species=[
  [.96,'trout','Trucha común',1.15],
  [1,'barbel','Barbo mediterráneo',1.25]
 ]
+export const fishNames=Object.fromEntries([['carp','Carpa'],...species.map(([,id,name])=>[id,name])])
 // Los pesos se generan en decenas de gramos. La recompensa varía dentro
 // de la banda según el peso exacto y el precio relativo de cada especie.
 const sizes=[

@@ -1,4 +1,5 @@
 import * as river from '../shared/crayfish.js'
+import {crayfishRecord} from '../shared/captures.js'
 import {distance,load} from '../shared/catalog.js'
 import {repairCar} from '../shared/carDamage.js'
 import {carBlocks} from '../shared/driving.js'
@@ -100,7 +101,10 @@ export const forage={
 export function handleNet(match,p,run,request){
  const event=river.act(run,p,match.now,request,load(p))
  if(event==='full')match.notice(p,'Mochila llena · Haz sitio y recoge de nuevo')
- if(event==='film')freeze(p)
+ if(event==='film'){
+  if(run.kind==='river'&&run.motion?.type==='lift')match.capture?.(p,crayfishRecord(run.motion.count,false,match.now))
+  freeze(p)
+ }
 }
 
 export function freeze(p){
@@ -358,6 +362,7 @@ export class VehicleMission{
     if(rules===harina)m.bless(p)
     if(rules===crayfish){
      river.collect(p,run.catchCount)
+     m.capture?.(p,crayfishRecord(run.catchCount,true,m.now))
      if(!m.publicCoins)p.crayfishDone=true
     }
     const elapsed=(run.deliveredAt??m.now)-run.started

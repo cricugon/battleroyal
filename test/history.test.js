@@ -6,6 +6,9 @@ import { MongoClient } from 'mongodb'
 import { io } from 'socket.io-client'
 import { createService } from '../dist/service.mjs'
 import { MatchLog } from '../server/matchLog.js'
+import { HUNT_DEER } from '../shared/huntTutorial.js'
+import { RIVER_SPOTS } from '../shared/river.js'
+import { free } from '../shared/crayfish.js'
 
 const uri = process.env.MONGO_TEST_URI
 const options = { skip: !uri && 'Define MONGO_TEST_URI para probar con una base temporal.', timeout: 45000 }
@@ -117,6 +120,72 @@ function leave({ socket }) {
   socket.emit('leave')
   return disconnected
 }
+
+test('Capturas · solo se anota al pescar o abatir, con páginas y récords privados que sobreviven al reinicio', options, async t => {
+  const { svc, register, history, join, restart } = await setup(t)
+  const [a, b] = await Promise.all(['Cauce', 'Ribera'].map(register))
+  await history(null, '/captures', 401)
+  for (const query of ['kind=other', 'page=0', 'page=1.5', 'kind=hunt&kind=fish']) {
+    await history(a, '/captures?' + query, 400)
+  }
+  await join(a)
+  const m = svc.match, p = m.players.get(a.id)
+  const fish = []
+  for (let i = 0; i < 10; i++) {
+    p.fishing = { kind: i ? 'angling' : 'fishing', lake: !!i, phase: 'reel', progress: .8, lastPull: m.now - 300 }
+    const reel = { type: 'fishingAct', phase: 'reel', weight: 500, species: 'inventada' }
+    m.action(p, reel)
+    m.action(p, reel)
+    fish.push(p.fishing.fish.weight)
+    delete p.fishing
+    delete p.fishBag
+    p.cinematic = false
+  }
+  const deer = m.hunting.wild.reserveDeer(HUNT_DEER, [p])
+  m.hunting.hit(p, deer, { zone: 'belly', amount: 6 })
+  m.hunting.hit(p, deer, { zone: 'head', amount: 6 })
+  m.hunting.hit(p, deer, { zone: 'head', amount: 6 })
+  m.hunting.wild.releaseDeer(deer)
+  Object.assign(p, RIVER_SPOTS[0], { riverTrip: free(m.now, 'car') })
+  const lift = { type: 'crayfishAct', op: 'lift', spot: 0, count: 500 }
+  p.riverTrip.nets[0] = { since: m.now, luck: 0 }
+  m.action(p, lift)
+  assert.equal(p.bag.crayfish, undefined)
+  p.riverTrip.nets[0].since -= 60000
+  m.action(p, lift)
+  m.action(p, lift)
+  assert.equal(p.bag.crayfish, 15)
+  delete p.riverTrip
+  p.cinematic = false
+  await leave(a)
+
+  const first = await history(a, '/captures')
+  assert.equal(first.total, 12)
+  assert.equal(first.pageSize, 8)
+  assert.equal(first.captures.length, 8)
+  assert.deepEqual(first.summary, {
+    fish: 10, hunt: 1, crayfish: 15, bestFish: Math.max(...fish), bestHunt: deer.size, bestCrayfish: 15
+  })
+  const [net, animal] = first.captures
+  assert.equal(net.kind, 'crayfish')
+  assert.equal(net.count, 15)
+  assert.equal(animal.kind, 'hunt')
+  assert.equal(animal.zone, 'head')
+  assert.equal(animal.points, 6)
+  assert.ok(animal.tutorial && animal.damage > 0)
+  assert.ok(first.captures.every(r => r.at > 0 && !('userId' in r || '_id' in r || 'id' in r)))
+  const other = await history(b, '/captures?userId=' + a.id)
+  assert.equal(other.total, 0)
+  assert.ok(Object.values(other.summary).every(n => n === 0))
+  await restart()
+  const last = await history(a, '/captures?kind=fish&page=2')
+  assert.equal(last.total, 10)
+  assert.equal(last.page, 2)
+  assert.deepEqual(last.captures.map(r => r.weight), [fish[1], fish[0]])
+  assert.equal(last.captures[1].species, 'carp')
+  assert.ok(last.captures[1].tutorial && last.captures[1].released)
+  assert.deepEqual(last.summary, first.summary)
+})
 
 // El servidor decide si la acción es letal y actualiza sus contadores reales.
 function eliminate(match, killer, victim, weapon) {

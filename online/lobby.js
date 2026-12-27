@@ -10,6 +10,7 @@ import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
 import {openHistory} from './history.js'
+import {openCaptures} from '../captureHistory.js'
 import {openMissions} from '../missionHistory.js'
 import {missionNotice} from '../missionNotice.js'
 import {openProgress,showLevel} from './progress.js'
@@ -122,7 +123,7 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','shopBtn','progressBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','progressBtn'])el(id).disabled=value
 }
 el('progressBtn').onclick=()=>{
  if(current&&!pending)openProgress(current)
@@ -130,6 +131,10 @@ el('progressBtn').onclick=()=>{
 el('historyBtn').onclick=()=>{
  if(current&&!pending)openHistory(current.name,request)
 }
+el('capturesBtn').onclick=()=>{
+ if(current&&!pending)openCaptures(current,request)
+}
+el('pauseCaptures').onclick=()=>openCaptures(current,request)
 el('missionsBtn').onclick=()=>{
  if(current&&!pending)openMissions(current,request)
 }

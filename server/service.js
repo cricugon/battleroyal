@@ -59,6 +59,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },history.save,setupRewards(db),publicRewards)
  const {clients,publicRoom,duels,queue}=rooms
  const {match}=publicRoom
+ match.capture=history.capture
  match.wine.recovery=setupWineRecovery(db)
  function refreshWallet(id){
   if(!match.players.has(id))return

@@ -38,6 +38,8 @@ test('Nico · exige completar El negocio del sedal y excluye el duelo',()=>{
 
 test('Nico · viaje, clase, dos esperas, captura prestada y nueva convocatoria',()=>{
  const {m,p,act,tick,skip,use}=game()
+ const log=[]
+ m.capture=(player,row)=>log.push([player.id,row])
  const other=m.join({id:'o',name:'Otro',fishingDone:true})
  Object.assign(p,net.START)
  Object.assign(other,net.START)
@@ -92,6 +94,8 @@ test('Nico · viaje, clase, dos esperas, captura prestada y nueva convocatoria',
  assert.ok(!m.cars.includes(car)&&!p.traps&&!p.bag.liver)
  assert.ok(p.bag.crayfish>=5&&p.bag.crayfish<=10)
  assert.equal(p.bag.crayfish,run.catchCount)
+ assert.deepEqual(log,[[p.id,{at:m.now,kind:'crayfish',species:'crayfish',tutorial:true,
+  count:run.catchCount,weight:run.catchCount/20}]])
  assert.equal(p.x,net.START.x)
  act('crayfishStart')
  assert.equal(m.crayfish.run.phase,'intro')

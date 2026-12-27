@@ -333,6 +333,7 @@ export async function game(socket,duel,accountId){
  })
  socket.on('connect',()=>{if(document.hidden)socket.emit('background',true)})
  document.addEventListener('keydown',e=>{
+  if(mode==='pausemenu'&&['Enter','Space'].includes(e.code)&&e.target.closest?.('#pausemenu button,#pausemenu a'))return
   if(connected&&voice?.key(e))return
   if(!connected||mode==='store'||mode==='boardgame'||e.altKey||e.ctrlKey||e.metaKey||by('vegaBook')?.open)return
   const k=e.code

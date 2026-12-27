@@ -1,6 +1,7 @@
 import express from 'express'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { ObjectId } from 'mongodb'
+import { PAGE_SIZE as capturePageSize, emptySummary } from '../shared/captures.js'
 import { missionBestAt } from './publicRewards.js'
 import { publicMissions, wineProgress, corderoEligible } from './wineProgress.js'
 
@@ -31,7 +32,10 @@ function currentStatus(row) {
 
 export async function setupHistory(app, db, auth) {
   const history = db.collection('matchHistory')
+  const captures = db.collection('captures')
+  const latest = { at: -1, _id: -1 }
   await Promise.all([
+    captures.createIndex({ userId: 1, ...latest }),
     history.createIndex({ id: 1 }, { unique: true }),
     history.createIndex({ userId: 1, ...newest }),
     history.createIndex({ userId: 1, mode: 1, ...newest })
@@ -49,7 +53,7 @@ export async function setupHistory(app, db, auth) {
         job.next = null
         for (let attempt = 0; ; attempt++) {
           try {
-            await history.replaceOne({ id, userId: row.userId }, row, { upsert: true })
+            await job.collection.replaceOne(job.filter, row, { upsert: true })
             break
           } catch (error) {
             if (job.next) break
@@ -57,11 +61,11 @@ export async function setupHistory(app, db, auth) {
               // An active player gets a new checkpoint. A final result has
               // no later write, so give it one more chance after an outage.
               if (!closing && job.canDefer && row.status !== 'active') {
-                const timer = setTimeout(() => save(row, false), 15000)
-                deferred.set(id, { row, timer: timer.unref() })
+                const timer = setTimeout(() => save(row, false, job.collection), 15000)
+                deferred.set(id, { row, collection: job.collection, timer: timer.unref() })
                 break
               }
-              console.error('No se pudo guardar la partida', id, error.name)
+              console.error('No se pudo guardar el historial', id, error.name)
               break
             }
             await sleep(100 * (attempt + 1))
@@ -72,26 +76,34 @@ export async function setupHistory(app, db, auth) {
       pending.delete(id)
     }
   }
-  function save(row, canDefer = true) {
-    const retry = deferred.get(row.id)
+  function save(row, canDefer = true, collection = history) {
+    // Los puntos de control comparten id. Cada captura conserva su propio
+    // ObjectId incluso si se pierde la respuesta de Mongo y hay que repetir.
+    const id = collection === captures ? row._id : row.id
+    const retry = deferred.get(id)
     if (retry) {
       clearTimeout(retry.timer)
-      deferred.delete(row.id)
+      deferred.delete(id)
     }
-    const queued = pending.get(row.id)
+    const queued = pending.get(id)
     if (queued) {
       queued.next = row
       queued.canDefer = canDefer
       return
     }
-    const job = { userId: row.userId, next: row, canDefer }
-    pending.set(row.id, job)
-    job.done = write(row.id, job)
+    const filter = collection === captures ? { _id: id } : { id, userId: row.userId }
+    const job = { userId: row.userId, next: row, canDefer, collection, filter }
+    pending.set(id, job)
+    job.done = write(id, job)
+  }
+  function capture(player, row) {
+    if (player.bot || player.team) return
+    save({ ...row, _id: new ObjectId(), userId: player.id }, true, captures)
   }
   function flush(userId) {
     if (userId === undefined) closing = true
-    for (const { row } of deferred.values()) {
-      if (closing || row.userId === userId) save(row, false)
+    for (const { row, collection } of deferred.values()) {
+      if (closing || row.userId === userId) save(row, false, collection)
     }
     const tasks = []
     for (const job of pending.values()) {
@@ -161,6 +173,38 @@ export async function setupHistory(app, db, auth) {
     }
     res.json({ missions })
   })
+  router.get('/captures', async (req, res) => {
+    const { kind = 'all', page: raw = '1' } = req.query
+    if (!['all', 'fish', 'hunt', 'crayfish'].includes(kind) || typeof raw !== 'string' || !/^[1-9]\d{0,14}$/.test(raw)) {
+      return res.status(400).json({ error: 'Tipo o página de capturas no válidos.' })
+    }
+    const page = Number(raw)
+    // Los récords abarcan toda la cuenta aunque se filtre la lista.
+    const result = await captures.aggregate([
+      { $match: { userId: res.locals.userId } },
+      { $sort: latest },
+      { $facet: {
+        rows: [
+          ...(kind === 'all' ? [] : [{ $match: { kind } }]),
+          { $skip: (page - 1) * capturePageSize }, { $limit: capturePageSize },
+          { $project: { _id: 0, userId: 0 } }
+        ],
+        stats: [{ $group: {
+          _id: '$kind', rows: { $sum: 1 }, quantity: { $sum: '$count' },
+          weight: { $max: '$weight' }, size: { $max: '$size' }, batch: { $max: '$count' }
+        } }]
+      } }
+    ]).next()
+    const summary = emptySummary()
+    let total = 0
+    for (const stat of result.stats) {
+      if (kind === 'all' || stat._id === kind) total += stat.rows
+      if (stat._id === 'fish') Object.assign(summary, { fish: stat.rows, bestFish: stat.weight })
+      if (stat._id === 'hunt') Object.assign(summary, { hunt: stat.rows, bestHunt: stat.size })
+      if (stat._id === 'crayfish') Object.assign(summary, { crayfish: stat.quantity, bestCrayfish: stat.batch })
+    }
+    res.json({ captures: result.rows, page, pageSize: capturePageSize, total, summary })
+  })
   router.get('/:id', async (req, res) => {
     const row = await history.findOne({ id: req.params.id, userId: res.locals.userId }, {
       projection: { _id: 0, userId: 0 }
@@ -169,5 +213,5 @@ export async function setupHistory(app, db, auth) {
     res.json({ match: currentStatus(row) })
   })
   app.use('/api/history', router)
-  return { save, flush }
+  return { save, capture, flush }
 }

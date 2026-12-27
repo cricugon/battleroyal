@@ -72,7 +72,7 @@
 .h-player button{font:14px Barlow;flex:none;color:#cad3dd;text-decoration:underline;text-underline-offset:4px}
 .h-record{justify-content:space-between;border-block:1px solid #fff3;padding:16px 0}
 .h-record span{color:#b6bcc1;gap:6px;font-size:14px}.h-record strong{font:25px Cond;color:#fff}
-.profileLinks{display:grid;grid-template-columns:1fr 1fr minmax(0,1.26fr);gap:7px;margin-top:10px;container-type:inline-size}
+.profileLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.14fr);gap:5px;margin-top:10px;container-type:inline-size}
 #identity .profileLinks button{margin:0;justify-content:center;min-height:44px;padding:0 7px;gap:5px}
 #identity .profileLinks button>svg{flex:none}
 #identity #shopBtn{flex-wrap:wrap;row-gap:0;align-content:center;border-radius:7px;border:1px solid #ffcc4966;background:#302c22e6;font-size:15px}
@@ -80,10 +80,12 @@
 #shopBalance{display:flex;align-items:center;gap:3px;color:var(--gold);font:18px/1 Cond}
 #shopBalance svg{width:20px;height:20px}
 #identity #shopBtn:hover{background:#493f27;border-color:var(--gold)}
-@container(min-width:390px){#shopBtn>svg{display:block}}
-@container(max-width:346px){#identity .profileLinks button{padding-inline:3px;font:16px Cond}}
-@container(max-width:310px){
+@container(min-width:524px){#shopBtn>svg{display:block}}
+@container(max-width:510px){#identity .profileLinks button{padding-inline:2px;font:16px Cond}}
+@container(max-width:416px){
  #identity .profileLinks button>svg{display:none}
+}
+@container(max-width:366px){
  #identity #shopBtn{flex-direction:column;flex-wrap:nowrap;line-height:1}
  #shopBalance{font-size:16px}
  #shopBalance svg{width:16px;height:16px}

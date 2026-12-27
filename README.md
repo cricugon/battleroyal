@@ -88,6 +88,18 @@ En **Avatar y armas → Armas**, elige el tipo de arma, selecciona una skin desb
 
 La selección se guarda en tu cuenta y se aplica al recoger cualquier arma de ese tipo, aunque la haya soltado otro jugador. Los demás ven tu acabado. Es un cambio visual que conserva el daño, el alcance y la cadencia. **Individual** también usa tus skins si tienes una sesión abierta en el servidor. El archivo descargado sin conexión usa las armas originales.
 
+## Historial de capturas
+
+En el perfil, junto a **Misiones**, pulsa **Capturas**. Durante la partida abre **Pausa → Mis capturas**. Elige el modo y pulsa **Peces**, **Cangrejos** o **Caza** para filtrar. Pulsa de nuevo el mismo filtro o **Ver todas** para quitarlo. Con mando, L1 y R1 cambian de modo en la cabecera y de página en la lista.
+
+Cada registro muestra la fecha, la hora local y el lugar de captura. Las capturas de los tutoriales se identifican en la lista.
+
+- **Peces** muestra la especie, el peso y el récord de peso. Si el pez volvió al agua al pescarlo, queda anotado.
+- **Cangrejos** suma los ejemplares y guarda un registro por red recogida, con la cantidad y el peso del lote. El récord es el número máximo en una sola red.
+- **Caza** registra los ciervos y jabalíes que abates en La Vega. Puedes ver la talla relativa a su especie, las puntas por asta o la talla de los colmillos, el estado, el último impacto y el coto cuando corresponda.
+
+El historial empieza con las nuevas capturas y se conserva al venderlas o perderlas. En **Todos contra todos** es privado y se guarda en tu cuenta. En **Individual** se guardan las últimas 500 fichas en el dispositivo y se conservan los totales y récords de pesca, separados por cuenta o invitado. Para gestionar las piezas que aún llevas encima, usa el inventario o, en Individual, **Pausa → Bolsa de pesca**.
+
 ## Historial de partidas
 
 En la portada, abre **Historial** bajo tus estadísticas. Si todavía tienes que iniciar sesión, escribe tu nombre y contraseña y pulsa **Mi historial**. Cada jugador puede consultar sus propias fichas. Se guardan en la colección `matchHistory` de MongoDB y puedes verlas desde cualquier dispositivo.
@@ -489,7 +501,7 @@ La especie y la talla se sortean por separado. De cada 100 capturas, en promedio
 | Grande | 2,3 % | 1,61–3,50 kg | 81–213 |
 | Excepcional | 0,2 % | 3,51–6,20 kg | 171–500 |
 
-Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Capturas** para consultar los 16 kg disponibles y soltar peces. No se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo y caen al suelo al morir. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
+Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Bolsa de pesca** para consultar los 16 kg disponibles y soltar peces. No se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo y caen al suelo al morir. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
 
 ## Pescar cangrejos en el río
 
@@ -502,7 +514,7 @@ Conduce por la **N-322 hacia Alcaraz**. En el límite de Robledo elige **Ir al r
 - La captura depende de la suerte y del tiempo. A los **20 segundos** salen de 5 a 10 cangrejos. A los **40 segundos**, de 10 a 15. Desde el **minuto** salen de 15 a 20, aunque esperes más.
 - Cada cangrejo pesa 50 g. Deja **1 kg por red** para que incluso una captura de 20 quepa entera. Si no cabe, haz sitio antes de volver a tirar de la cuerda.
 
-En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a una moneda por cangrejo. **50 cangrejos valen 50 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Nico. En **Individual** puedes consultar el peso y soltar capturas en **Pausa → Capturas**.
+En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a una moneda por cangrejo. **50 cangrejos valen 50 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Nico. En **Individual** puedes consultar el peso y soltar capturas en **Pausa → Bolsa de pesca**.
 
 ## Súper M y estanco
 
