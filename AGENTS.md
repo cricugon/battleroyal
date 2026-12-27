@@ -2,7 +2,7 @@
 
 Aplica cada cambio a Individual, Todos contra todos y Duelo por equipos siempre que sea compatible, salvo que el usuario indique lo contrario. Comprueba los controles de teclado y los táctiles cuando corresponda.
 
-Al terminar cada cambio, haz commit de los archivos correspondientes, súbelo a `origin/main` y comprueba que la rama remota coincide con el commit local. Ese envío inicia el despliegue automático en Render. En el mismo turno, sigue el [despliegue](DEPLOY_RENDER.md) hasta comprobar que la nueva versión está publicada y que `/health` responde correctamente. Si el usuario pide trabajar solo en local, espera su aviso para publicar.
+Al terminar cada cambio, haz commit de los archivos correspondientes, súbelo a `origin/main` en ese mismo turno y comprueba que la rama remota coincide con el commit local. Con eso basta. Render tiene configurado el [despliegue automático](DEPLOY_RENDER.md) desde esa rama. Si el usuario pide trabajar solo en local, espera su aviso para publicar.
 
 # Continuidad narrativa
 
