@@ -32,7 +32,7 @@ La primera vez que se va a [la laguna del Arquillo](../../MAPA.md#laguna-del-arq
 
 La playeta de los hidropedales, la curva, las rocas y la poza entre la vegetación distinguen la laguna de la charca. El Inversor pedalea hacia el interior mientras presume de sus negocios. Tras la lección se puede volver al mismo desvío a pie, en un coche normal o en Vespino. En estos viajes el vehículo espera en el aparcamiento. El [Montero del Cazador](#la-casa-del-cazador) queda fuera de las dos rutas de pesca. Hay cuatro amarres y para bajar a tierra hay que atracar en la playeta.
 
-La [orilla y los atraques](../../shared/arquillo.js), el [paisaje](../../arquillo.js), el [agua](../../arquilloWater.js) y la [ruta de ida y vuelta](../../shared/fishing.js) son referencias para futuras escenas. Alguien con pescado en la mochila puede haberlo recogido del suelo.
+La [orilla y los atraques](../../shared/arquillo.js), el [paisaje](../../arquillo.js), el [agua](../../arquilloWater.js) y la [ruta de ida y vuelta](../../shared/fishing.js) son referencias para futuras escenas. En Todos contra todos se puede disparar desde la playeta. Alguien con pescado en la mochila puede haberlo [recogido como botín](../../test/lakeLoot.test.js) en la arena o desde un hidropedal entre lances. Cada pez conserva su talla y su precio. La caña no cambia de dueño.
 
 ### El Ayuntamiento y la Vega
 
@@ -93,6 +93,8 @@ Al sur, la N-322 atraviesa la ribera verde de El Horcajo. En la travesía de Alc
 En [El rey del río](misiones.md#el-rey-del-río), [Axel](personajes.md#axel) guía al jugador desde el asiento de copiloto del Ribera por la N-322 hacia Alcaraz. El ramal de **Villanueva de la Fuente** queda a la derecha después de Alcaraz y antes de Povedilla. Por la bajada se llega a una explanada junto al riachuelo. Hay tres puestos a cinco metros entre sí. Axel usa el primero y deja a su alumno el siguiente. El niño señala el ribazo y cuenta lo que vio allí.
 
 En el juego, este tramo de agua se distingue de la laguna del Arquillo, al otro lado de Robledo, y del [río El Cubillo](#el-ayuntamiento-y-la-vega), que riega las huertas de la Vega. El jugador puede volver solo a pescar desde el límite de la nacional cuando complete la lección en su modo. El permiso de viaje al río se aplica a su vehículo durante esa salida. El control de la harina pertenece al viaje del cura.
+
+En una salida libre de Todos contra todos, si un pescador muere, cada red que lleva al menos 20 segundos en el agua deja [su captura en el puesto](../../test/riverLoot.test.js). Durante dos minutos puede recogerla otro pescador. Los cangrejos ya levantados caen con la mochila. Las cangrejeras siguen siendo de quien las compró.
 
 Fuentes en [el cauce y los puestos](../../shared/river.js), [el trazado desde la nacional](../../riverRoute.js), [el permiso para volver por libre](../../server/riverTrip.js) y [el mapa del jugador](../../MAPA.md#el-río-de-las-cangrejeras).
 

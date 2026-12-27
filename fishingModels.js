@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {piece,attach,hold} from './corderoModel.js'
 import {sitFiestaActor} from './fiestaActors.js'
+import {pilot} from './shared/arquillo.js'
 
 const {PI,sin,cos,hypot,atan2,acos,asin}=Math
 const {clamp}=T.MathUtils
@@ -58,7 +59,7 @@ function hull(ribs,side){
  return g
 }
 
-export const pilot={x:-.39,y:.55,z:-.34}
+export {pilot}
 // Asiento y piloto comparten también el balanceo al mirar desde otra barca.
 export function seatPedaller(boat,actor,t,moving,x=pilot.x){
  actor.position.set(x,pilot.y,pilot.z).applyQuaternion(boat.quaternion)

@@ -3,6 +3,7 @@ import {gestureMs} from '../shared/vegaAim.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {RiverTrip} from './riverTrip.js'
 import {Fishing} from './fishing.js'
+import {inLake,inWater,onBeach} from '../shared/arquillo.js'
 import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
@@ -49,7 +50,7 @@ const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','p
 const pick=arr=>arr[randomInt(arr.length)]
 // La protección es del propietario como objetivo. No impide cazar en la finca.
 const protectedPlot=p=>!!p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)
-const separateAreas=(a,b)=>inVega(a.x,a.z)!==inVega(b.x,b.z)
+const separateAreas=(a,b)=>inVega(a.x,a.z)!==inVega(b.x,b.z)||inLake(a.x,a.z)!==inLake(b.x,b.z)
 const free=(x,z,duel)=>inBounds(x,z,2,duel)&&!blocked(x,z,.6)&&canMove({},x,z)
 const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
 const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
@@ -60,6 +61,12 @@ function look(p,yaw,pitch){
 }
 function spot(p,d=1.36,a=p.yaw||0,duel=!!p.team){
  if(p.deck!=null)return {x:p.x,y:floorY(p),z:p.z}
+ if(!duel&&inLake(p.x,p.z)){
+  // El agua y la playeta están a cota cero, fuera del perímetro del pueblo.
+  const allowed=onBeach(p.x,p.z)?onBeach:inWater
+  const x=round(p.x-d*Math.sin(a)),z=round(p.z-d*Math.cos(a))
+  return allowed(x,z)?{x,y:0,z}:{x:p.x,y:0,z:p.z}
+ }
  for(let k=0;k<16;k++){
   const q=point(p,d,k*.79+a)
   if(free(q.x,q.z,duel)&&Math.abs(q.y-floorY(p))<.8)return q
@@ -250,7 +257,7 @@ export class Match{
   if(this.huntMission?.owner===p)return this.huntMission
  }
  carrying(p){
-  return !!p.lakeTrip||fishingPose(p.fishing)||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
+  return fishingPose(p.fishing)||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -670,8 +677,13 @@ export class Match{
    if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
   }
-  if(!p.team){
-   if(p.lakeTrip||fishingPose(p.fishing)||v.type==='fishingStart'||v.type==='lakeTravel')return this.fishing?.act(p,v)
+  if(p.lakeTrip){
+   // A pie rigen los controles normales. A bordo, solo se puede recoger
+   // botín entre lances, sin simultanear la pesca y el combate.
+   if(p.fishing?.phase==='boat'&&v.type==='pickup')return this.take(p,v.id)
+   if(p.fishing||v.type==='lakeBoard'||v.type==='lakeExit'||v.type==='missionCancel')return this.fishing.act(p,v)
+  }else if(!p.team){
+   if(fishingPose(p.fishing)||v.type==='fishingStart'||v.type==='lakeTravel')return this.fishing?.act(p,v)
    if(v.type==='hunt')return this.hunting?.action(p,v)
    if(this.huntMission?.owner===p&&this.huntMission.loaned&&['drop','pickup','reload','equip','holster'].includes(v.type))return
    if(this.carrying(p)&&!['missionCancel','corderoAct','crouch','prone','jump'].includes(v.type))return
@@ -863,7 +875,7 @@ export class Match{
   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.combatants()].filter(a=>a!==p&&a.connected&&!a.cinematic)
   if(this.traffic)actors.push(...this.traffic.actors)
-  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars,true,!!p.team)
+  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars,true,!!p.team,p.harinaRoute)
   let hit=false
   if(target){
    if(target===this.echato||this.players.get(target.id)===target){

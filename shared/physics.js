@@ -346,6 +346,9 @@ function buried(x,y,z){
 // The barrier around the playable area exists only in online matches.
 export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
+  // El Arquillo tiene su propio espacio fuera del mapa urbano. Un rayo
+  // desde la playa o el hidropedal termina en la superficie del agua.
+  if(!duel&&inLake(x,z))return dy<0?Math.min(max,Math.max(0,-y/dy)):max
   if(!duel&&inVega(x,z)){
     // El llano sigue a cota cero. En los disparos que llegan al monte,
     // la misma superficie del apoyo de los pies detiene los proyectiles.

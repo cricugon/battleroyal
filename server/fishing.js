@@ -155,7 +155,15 @@ export class Fishing{
   }else p.fishingDone=true
  }
  release(p,death=false){
-  if(p.lakeTrip)return this.depart(p,true)
+  if(p.lakeTrip){
+   if(!death)return this.depart(p,true)
+   // El vehículo se devuelve a la N-322, pero el cuerpo y el botín se
+   // quedan donde cayó el jugador, también en mitad de la laguna.
+   const {x,z,yaw}=p
+   this.depart(p,true)
+   rod.place(p,{x,z,y:0,yaw})
+   return
+  }
   const run=p.fishing
   if(!run)return
   if(rod.drivingLesson(run)){

@@ -503,7 +503,11 @@ La especie y la talla se sortean por separado. De cada 100 capturas, en promedio
 | Grande | 2,3 % | 1,61–3,50 kg | 81–213 |
 | Excepcional | 0,2 % | 3,51–6,20 kg | 171–500 |
 
-Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Bolsa de pesca** para consultar los 16 kg disponibles y soltar peces. No se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo y caen al suelo al morir. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
+Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Bolsa de pesca** para consultar los 16 kg disponibles y soltar peces. No se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
+
+**Botín en el Arquillo.** En Todos contra todos se puede disparar desde la playa. Si mueres, los peces y el resto de la mochila quedan donde caíste durante dos minutos. Si ibas en hidropedal, el botín flota. Acerca tu barca y recógelo entre lances. En el agua tienes las manos ocupadas y no puedes disparar. Conservas la caña y las redes.
+
+Si coinciden dos acciones, pulsa **Z** para recoger y **E** para pescar, atracar o revisar tu red. En pantalla táctil toca el botón del botín y en mando usa **Recoger**.
 
 ## Pescar cangrejos en el río
 
@@ -516,7 +520,11 @@ Conduce por la **N-322 hacia Alcaraz**. En el límite de Robledo elige **Ir al r
 - La captura depende de la suerte y del tiempo. A los **20 segundos** salen de 5 a 10 cangrejos. A los **40 segundos**, de 10 a 15. Desde el **minuto** salen de 15 a 20, aunque esperes más.
 - Cada cangrejo pesa 50 g. Deja **1 kg por red** para que incluso una captura de 20 quepa entera. Si no cabe, haz sitio antes de volver a tirar de la cuerda.
 
-En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a una moneda por cangrejo. **50 cangrejos valen 50 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Axel. En **Individual** puedes consultar el peso y soltar capturas en **Pausa → Bolsa de pesca**.
+En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a una moneda por cangrejo. **50 cangrejos valen 50 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Axel.
+
+**Botín en el río.** Si mueres en una salida libre, otro jugador puede llevarse lo que había en tu mochila y acercarse a cada puesto para recoger los cangrejos de las redes que llevaban al menos 20 segundos en el agua. La cantidad se fija al morir y el botín dura dos minutos. Conservas todas tus cangrejeras, incluso las que habías dejado puestas.
+
+En **Individual** puedes consultar el peso y soltar capturas en **Pausa → Bolsa de pesca**.
 
 ## Súper M y estanco
 

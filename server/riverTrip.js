@@ -4,7 +4,7 @@ import {monteroFishingNotice} from '../shared/montero.js'
 import {ground} from '../world.js'
 import {still} from '../shared/motion.js'
 import {handleNet} from './missions.js'
-import {RIVER_RETURN,RIVER_ENTRY} from '../shared/river.js'
+import {RIVER_RETURN,RIVER_ENTRY,RIVER_SPOTS} from '../shared/river.js'
 
 // Dos vecinos pueden salir a pescar simultáneamente. Dejar hueco también
 // para arrancar y para bajar del coche si ya hay alguien en la curva.
@@ -55,7 +55,13 @@ export class RiverTrip{
   }
  }
  release(p,killed=false,returned=false){
-  const m=this.match,c=m.cars.find(c=>c.id===p.riverTrip.carId)
+  const m=this.match,run=p.riverTrip,c=m.cars.find(c=>c.id===run.carId)
+  // Solo las capturas que ya tenía cada red al morir. Al levantar una
+  // red se vacía su puesto y los cangrejos pasan al botín de la mochila.
+  if(killed)for(const [i,net] of run.nets.entries()){
+   if(!net||river.readyIn(run,i,m.now))continue
+   m.addLoot(RIVER_SPOTS[i],'crayfish',river.catchCount(m.now-net.since,net.luck))
+  }
   delete p.riverTrip
   delete p.harinaRoute
   p.cinematic=false

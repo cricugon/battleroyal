@@ -242,3 +242,11 @@
  #hud:has(#publicWallet:not([hidden])) #north{top:59px}
  #hud:has(#publicWallet:not([hidden])){--radar-top:91px}
 }
+/* Con una segunda acción, mantener ambos botones táctiles separados. */
+#hud #near.waterLoot:not([hidden]){
+ display:flex!important;left:50%;top:calc(62% + 58px);transform:translateX(-50%);min-height:42px
+}
+@media(max-height:540px) and (orientation:landscape){
+ #hud #near.waterLoot:not([hidden]){top:calc(56% + 50px)}
+}
+.pedalling #hud #near.waterLoot:not([hidden]){top:auto;bottom:calc(10% + var(--gap) + 60px)}

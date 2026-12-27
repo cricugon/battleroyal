@@ -16,6 +16,8 @@ export const beach={x:-4032,z:-4098,y:0,yaw:-2.8}
 export const parking={x:-4032,z:-4106,y:0,yaw:-2.8}
 export const docks=[-4038,-4034,-4030,-4026].map(x=>({x,y:0,z:-4092,yaw:-2.8}))
 export const jetties=[-36,-32,-28]
+// Centro del asiento del piloto en el modelo, con la proa en +Z.
+export const pilot={x:-.39,y:.55,z:-.34}
 export const deep={x:-3971,z:-3938,y:0}
 export const inLake=(x,z)=>Math.abs(x-lakeCenter.x)<220&&Math.abs(z-lakeCenter.z)<260
 export function onBeach(x,z){

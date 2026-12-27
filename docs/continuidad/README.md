@@ -45,6 +45,8 @@ Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individ
 | [El negocio del sedal](misiones.md#el-negocio-del-sedal) · `fishing` | Charca del parque de Angelón, 18, sin misión previa. Hay que poder conducir | Individual y Todos contra todos | Sin límite | Una vez por modo. Abre el Arquillo y desbloquea el equipo de pesca en ambas tiendas. Sin monedas por la lección. La despedida cambia si consta la reserva del piso |
 | [El rey del río](misiones.md#el-rey-del-río) · `crayfish` | Charca de Angelón, 18, tras El negocio del sedal en ese modo | Individual y Todos contra todos | Sin límite | Una vez por modo. Se puede reintentar hasta completarla. Desbloquea la pesca libre en el río, las redes y el hígado. Se conserva la captura propia y se cobra al venderla |
 
+**Pesca en Todos contra todos.** Quien lleva una captura puede haberla recogido como botín en [el Arquillo](pueblo.md#la-charca-y-el-arquillo) o en [el río](pueblo.md#el-río-de-las-cangrejeras). La caña y las cangrejeras siguen siendo del propietario.
+
 **Individual** guarda los tiempos y el acceso al bar, al Arquillo y al río en el navegador, por separado para cada cuenta y para el invitado. No da premios. Con una cuenta conectada, la multa de la feria y las consumiciones de la mesa se descuentan del saldo si el jugador decide pagarlas. En **Duelo por equipos** no hay misiones y el bar está cerrado.
 
 **Para recordar una visita al bar**, consulta [qué sabe el Tabernero](comercios.md#tabernero-del-bar-nuevo). Con las dos negativas el jugador puede entrar y sentarse durante ese intento. Un pedido en la mesa tampoco acredita que haya entregado la caja. Para eso hay que consultar el historial de la misión en ese modo.

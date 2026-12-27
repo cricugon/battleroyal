@@ -105,7 +105,7 @@ export async function game(socket,duel,accountId){
  function input(){
   const ready=active()&&me.barSeat==null&&me.boardSeat==null
   const move=ready&&!me.copilot,car=me.vehicle&&!me.copilot
-  const armed=ready&&!p.fishing&&!p.lakeTrip&&!car&&(!me.copilot||!!ITEMS[me.weapon]?.ammo)&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
+  const armed=ready&&!p.fishing&&!car&&(!me.copilot||!!ITEMS[me.weapon]?.ammo)&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
   const x=controls.value(car?'steerRight':'right')-controls.value(car?'steerLeft':'left')
@@ -236,7 +236,7 @@ export async function game(socket,duel,accountId){
  }
  function shoot(gamepad=false){
   if(active()&&vega?.control('fire'))return
-  if(!active()||me.crossing||p.lakeTrip||p.fishing||me.vehicle&&(!me.copilot||!ITEMS[me.weapon]?.ammo)||me.smoke||(!!me.hunt||handsBusy(me.mission))||safeZone(p))return
+  if(!active()||me.crossing||p.fishing||me.vehicle&&(!me.copilot||!ITEMS[me.weapon]?.ammo)||me.smoke||(!!me.hunt||handsBusy(me.mission))||safeZone(p))return
   if(remaining())return message(blessingMessage(remaining()))
   if(ITEMS[me.weapon]?.ammo&&!me.weapons[me.slot].mag){dispatch({type:'reload'});return}
   dispatch({type:'fire',yaw:p.yaw,pitch:p.pitch})
@@ -258,6 +258,8 @@ export async function game(socket,duel,accountId){
   if(slot===-1)holster()
   else dispatch({type:'equip',slot})
  }
+ const nearButton=by('near')
+ const fishingTrip=()=>me.lakeTrip||me.mission?.kind==='river'
  function pickup(){if(near)dispatch({type:'pickup',id:near.id});else message('Acércate a un objeto')}
  const armorButton=by('equipArmor')
  function equipArmor(){
@@ -305,7 +307,7 @@ export async function game(socket,duel,accountId){
  by('leave').onclick=by('return').onclick=back
  by('replaySkip').onclick=()=>stopReplay()
  by('audio').onclick=volume;by('fullscreen').onclick=full
- by('bagBtn').onclick=()=>show('bag');by('near').onclick=pickup
+ by('bagBtn').onclick=()=>show('bag');nearButton.onclick=pickup
  armorButton.onclick=equipArmor
  for(const e of document.querySelectorAll('#modal .close'))e.onclick=dismiss
  by('modal').onclick=e=>{if(e.target===by('modal'))dismiss()}
@@ -370,6 +372,7 @@ export async function game(socket,duel,accountId){
   if(!active())return
   if(hunt?.control(k)||vega?.control(k))return
   if(k==='KeyT'&&games?.toggle())return
+  if(k==='KeyZ'&&near&&fishingTrip())return pickup()
   if(k==='KeyE'&&(vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
   if(me.boardSeat!=null){
    if(k==='KeyR')games.stand()
@@ -439,6 +442,7 @@ export async function game(socket,duel,accountId){
    if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
    if((me.vehicle?action==='recover':action==='pickup')&&vega?.act())return
+   if(action==='pickup'&&near&&fishingTrip())return pickup()
    if((action==='car'||action==='pickup')&&(job?.act()||games?.act()||dining?.act()||store.act()))return
    if(me.boardSeat!=null){
     if(action==='reload')games.stand()
@@ -521,7 +525,8 @@ export async function game(socket,duel,accountId){
  by('jump').onclick=jump
  by('swap').onclick=()=>cycleWeapon(1)
  function closest(){
-  if(me.vehicle||me.smoke||safeZone(me))return null
+  if(me.vehicle||me.smoke||me.cinematic||safeZone(me)||p.fishing&&p.fishing.phase!=='boat')return null
+  const fishing=fishingTrip()
   let best=null,score=Infinity
   for(const l of loot){
    // Coin drops are collected by walking over them. Keep E and the
@@ -530,7 +535,9 @@ export async function game(socket,duel,accountId){
    const d=distance(l,me)
    if(d>REACH||Math.abs(l.y-me.y+me.jump)>1.3)continue
    const blocked=!pickupPlan(me,l,me.weight).amount
-   const priority=d+(blocked?4:0)
+   // Evitar que una pareja de armas intercambiables oculte las capturas.
+   const catchFirst=fishing&&(l.item==='fish'||l.item==='crayfish')
+   const priority=d+(blocked?8:0)-(catchFirst?4:0)
    if(priority<score){score=priority;best=l}
   }
   return best
@@ -1028,18 +1035,28 @@ export async function game(socket,duel,accountId){
   const outdoors=active()&&!me.crossing&&!me.smoke
   hunt?.paint(dt,now,me,outdoors&&!vega?.working&&!safe)
   vega?.paint(outdoors&&!me.copilot,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
-  const carrying=!!p.lakeTrip||!!p.fishing||(!!me.hunt||handsBusy(me.mission)),left=remaining()
+  const carrying=!!p.fishing||(!!me.hunt||handsBusy(me.mission)),left=remaining()
   p.blessedUntil=left?me.blessedUntil:0
   blessing.paint(left,active())
   if(safe||p.smoke||carrying||left||vega?.working){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy,me.fiestaBusy)
+  // Pescar, atracar y revisar una red conservan E. El botín tiene su
+  // propio botón cuando ambas acciones coinciden en la orilla o el agua.
+  if(near){
+   const both=fishingTrip()&&job?.prompted
+   const key=controls.label('pickup')||(both?'Z':'E')
+   nearButton.classList.toggle('waterLoot',!!both||!!p.fishing)
+   if(nearButton.firstElementChild.textContent!==key)nearButton.firstElementChild.textContent=key
+  }
   const keeperShot=games?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   dining?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
-  traffic?.update(dt,p);entities.update(dt,p,!!shot,now);streaks?.update(dt,p)
+  // El seguimiento del hidropedal también usa una cámara de escena.
+  // Mientras pescas por libre deben seguir visibles los demás y el botín.
+  traffic?.update(dt,p);entities.update(dt,p,!!shot&&p.fishing?.kind!=='angling',now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot&&me.mission.phase!=='carryPan',job?.loadingId)
-  dash.paint(driving,active()&&!left&&!carrying&&!me.vehicle&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now(),!!windowCar&&!me.dead)
+  dash.paint(driving,active()&&!left&&!carrying&&!p.lakeTrip&&!me.vehicle&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now(),!!windowCar&&!me.dead)
   const upgraded=me.storeUpgrades?.includes(me.weapon+'-scope')
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)

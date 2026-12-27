@@ -63,6 +63,27 @@ test('La zona de cabeza es más estrecha que los hombros y respeta la altura del
  assert.equal(traceShot(origin,d,6,[victim],[]).target,null)
 })
 
+test('Arquillo · se apunta al pescador sentado y no al centro del hidropedal',()=>{
+ const origin={x:-4000,y:0,z:-4000}
+ for(const state of [{fishing:{kind:'angling'}},{fishing:{kind:'fishing',boardedAt:100}},{pedal:{dock:0}}]){
+  for(const yaw of [0,Math.PI/2,Math.PI,-.72]){
+   const rider={...origin,...state,yaw}
+   const c=Math.cos(yaw),s=Math.sin(yaw)
+   const aim=(side,y,limit=20)=>traceShot({x:origin.x+side*c+8*s,y,z:origin.z-side*s+8*c},
+    {x:-s,y:0,z:-c},limit,[rider],[])
+   assert.equal(aim(.39,1.43).zone,'head')
+   assert.equal(aim(.39,.96).zone,'torso')
+   assert.equal(aim(.39,.47).zone,'legs')
+   assert.equal(aim(.39,1.68).target,null)
+   assert.equal(aim(0,.96).target,null)
+   assert.equal(aim(-.39,.96).target,null)
+   assert.equal(aim(.39,.96,6).target,null)
+  }
+ }
+ const standing={...origin,yaw:0,fishing:{kind:'fishing',phase:'ride'}}
+ assert.equal(traceShot({...origin,y:1.65,z:origin.z+8},shotDirection(0,0),20,[standing],[]).zone,'head')
+})
+
 test('Las seis armas pierden potencia con la distancia y dejan de impactar fuera de alcance',()=>{
  for(const [id,g] of Object.entries(ITEMS)){
   if(g.type!=='weapon'||!g.mag)continue
