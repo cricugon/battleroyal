@@ -17,6 +17,7 @@ test('Las historias de carretera solo avanzan con el alumno al volante',()=>{
  rod.driveLesson(m,5000,car,true)
  const line=rod.roadAside(m,8500)
  assert.equal(line.speaker,'Inversor Misterioso')
+ assert.match(line.text,/Brasil/)
  assert.equal(line.age,2000)
  rod.driveLesson(m,8500,car,false)
  assert.equal(rod.roadAside(m,99000),undefined)
@@ -143,7 +144,7 @@ for(const paid of [false,true])test('Angelón y Arquillo · tutorial irrepetible
  assert.equal(m.privateState(p).mission.radioStartedAt,radio)
  tick(run.duration/2)
  assert.ok(inWater(p.x,p.z,1.8))
- assert.match(rod.dialogue(run).flat().join(' '),/El Cairo/)
+ assert.match(rod.dialogue(run).flat().join(' '),/Amazonas.*Brasil/)
  skip()
  assert.equal(p.x,deep.x)
  for(let i=1;i<=3;i++){

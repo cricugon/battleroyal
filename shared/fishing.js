@@ -38,11 +38,11 @@ const invite=scene(
 // El reloj de la charla solo corre con el alumno al volante. La radio
 // sigue en el coche incluso si se apea a mitad de una anécdota.
 const road=scene(
- 'Despacio con los baches, que en la guantera llevo medio Egipto.',
+ 'Despacio con los baches, que en la guantera llevo medio Brasil.',
  ['Tú','¿En billetes?'],
- 'En planos. Mira, ese doblez de ahí es el Nilo.',
- 'Una vez vendí en El Cairo seis pisos con vistas al río.',
- ['Tú','¿Los seis daban al Nilo?'],
+ 'En planos. Mira, ese doblez de ahí es el Amazonas.',
+ 'Una vez vendí en Manaos seis pisos con vistas al río.',
+ ['Tú','¿Los seis daban al Amazonas?'],
  'Solo el primero. Pero le puse un espejo al balcón de enfrente.',
  ['Tú','¿Y los otros cinco?'],
  'Se asomaban por turnos. Una comunidad estupenda.',
@@ -61,11 +61,11 @@ export function roadAside(m,now){
 }
 const ride=scene(
  ['Tú','¿No decía que esto tenía motor?'],
- 'Dos cilindros. Uno en cada pernera. Con estos gemelos recorrí yo el Nilo buscando terrenos.',
- 'En El Cairo compré un solar con vistas a las pirámides. Iba a hacer tres áticos y una piscina en la azotea.',
+ 'Dos cilindros. Uno en cada pernera. Con estos gemelos remonté yo el Amazonas buscando terrenos.',
+ 'En Brasil compré un solar en la mismísima orilla. Iba a hacer tres áticos y una piscina en la azotea.',
  ['Tú','¿Y llegó a hacer la piscina?'],
- 'Hombre, hice el agujero. Salió una vasija y me llenaron aquello de arqueólogos.',
- 'Ahora les alquilo las sombrillas. Hay que saber diversificar. Anda, prueba ahí, junto al cambio de color.'
+ 'Se me adelantó el río. Cuando volví con el albañil, al solar ya se llegaba en barca.',
+ 'Ahora alquilo las barcas. Hay que saber diversificar. Anda, prueba ahí, junto al cambio de color.'
 )
 const dry=[
  scene('Ni tocarlo. Cambia la miga y vuelve a lanzar, que ahí abajo hay una perca como mi maletín.'),
@@ -75,11 +75,11 @@ const dry=[
 const back=scene(['Tú','¿Y si vuelvo otro día?'],
  'Pasa el Bonanza por la nacional. En la playeta coges un hidropedal y lo devuelves donde lo encontraste.')
 const goodbye=reserved=>scene(
- 'Trae mi caña, que la tengo desde lo del Nilo. En Súper M y en el estanco tienes cañas y cebos. Uno por lance, pique o no.',
+ 'Trae mi caña, que la tengo desde lo del Amazonas. En Súper M y en el estanco tienes cañas y cebos. Uno por lance, pique o no.',
  'En Todos contra todos te compran allí los peces enteros. Pagan por especie y peso.',
- reserved?'Por cierto, lo de tu piso sigue según lo previsto. Pronto avanzarán las obras. Esta vez no hay vasijas.':
+ reserved?'Por cierto, lo de tu piso sigue según lo previsto. Pronto avanzarán las obras. Aquí no sube el río.':
  'Y piénsatelo, que las viviendas se acaban. A este paso, en cuanto vuelvas de pescar no me queda ni una.',
- ['Tú',reserved?'Guárdeme una sombrilla por si acaso.':'A ver si voy a ser yo el que pique.']
+ ['Tú',reserved?'Guárdeme una barca por si acaso.':'A ver si voy a ser yo el que pique.']
 )
 const films={intro,invite,ride,return:back,outro:goodbye(false),paid:goodbye(true)}
 export function dialogue(m){

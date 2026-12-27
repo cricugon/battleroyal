@@ -22,8 +22,8 @@ const scenes={
  intro:[
   ['¿?','¡Chis, chis! ¡Por aquí, detrás del árbol! Que se va a enterar el del sombrero.'],
   ['Axel','¿Ese te ha enseñado a pescar? Si las carpas de la charca no valen ni el pan que les echas.'],
-  ['Tú','Pues dice que tiene negocios hasta en El Cairo.'],
-  ['Axel','¿Y cuántos cangrejos se ha traído de Egipto? Anda, que te voy a enseñar yo a pescar de verdad.'],
+  ['Tú','Pues dice que tiene negocios hasta en Brasil.'],
+  ['Axel','¿Y cuántos cangrejos se ha traído de Brasil? Anda, que te voy a enseñar yo a pescar de verdad.'],
   ['Axel','¿Ves el Ribera verde con las cañas en la baca? Tú al volante, que yo llevo las redes.'],
   ['Axel','Pasamos El Horcajo y Alcaraz y giramos a la derecha hacia Villanueva de la Fuente.']
  ],
@@ -102,13 +102,13 @@ export function advance(m,now,car,driving,p){
  }
 }
 const road=[
- [3200,'A mi abuelo le dije que iba a dar una vuelta al parque. No le dije a qué parque.'],
+ [3200,'A mi padre le dije que iba a dar una vuelta al parque. No le dije a qué parque.'],
  [27000,'¿Ves los chopos de abajo? Si te pierdes, búscalos. Siempre te chivan por dónde va el agua.'],
- [56000,'El del sombrero decía que iba a comprar el Nilo. ¡Si no lo venden, que le pregunté a la maestra!'],
+ [56000,'El del sombrero decía que iba a comprar el Amazonas. ¡Si no lo venden, que le pregunté a la maestra!'],
  [86000,'Ojo en Alcaraz. Pasa el pueblo y mira a la derecha, que el cruce bueno viene antes del de Povedilla.']
 ]
 const watch=[
- [0,'Decía mi abuelo que una piedra que anda río arriba es un cangrejo con su casa.'],
+ [0,'Dice mi padre que una piedra que sube el río es un cangrejo con su casa.'],
  [9500,'Ayer un zorro se quedó mirándome en el ribazo. ¡Quería que le diera el hígado!'],
  [18800,'¿Ves cómo tiembla la cuerda? Eso no es la corriente…'],
  [DEMO_WAIT,'¡Ya han picado! Ven, que vamos a mirar la red.']

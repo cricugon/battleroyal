@@ -100,7 +100,7 @@ Fuentes en [el cauce y los puestos](../../shared/river.js), [el trazado desde la
 
 | Pista | Dónde empieza | Dónde ha vuelto a salir | Pregunta aún abierta |
 |---|---|---|---|
-| El sombrero y El Cairo | El Inversor presume de las vistas al Nilo en el Ribera y del solar de las pirámides en el hidropedal | Axel pregunta cuántos cangrejos se ha traído de Egipto y dice que el Nilo no se vende | ¿Se habrá enterado el del sombrero de lo que dice el crío? |
+| El sombrero y el Amazonas | El [Inversor](personajes.md#el-inversor-misterioso) presume de los pisos de Manaos en el Ribera y del solar inundado en el hidropedal | [Axel](personajes.md#axel) pregunta cuántos cangrejos se ha traído de Brasil y dice que el Amazonas no se vende | ¿Se habrá enterado el del sombrero de lo que dice el crío? |
 | Un bajo con vistas | En [Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) las carpas pican con la oferta | En el [Ribera granate](misiones.md#el-negocio-del-sedal) el Inversor cuenta que un pelirrojo quiso pagar con cangrejos | ¿Era [Axel](personajes.md#axel)? |
 | Las calvas | Barrido del campo antes de arrancar la máquina | Abono de Súper M y el alguacil presumiendo de riego en el escenario | ¿Quién se atreve a enseñarle el campo al encargado antes de la próxima siega? |
 | La mini prestada | El favor de Joaquín según el Caballista | La llamada de Javier y un candado ofrecido por el Tendero | ¿Quién preguntó por la máquina en la tienda? |
