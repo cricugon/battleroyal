@@ -24,7 +24,7 @@ function paths(from,to,draw){
   draw(ramp)
  }
 }
-export function atlas(p,owners,owned){
+export function atlas(p){
  const width=dist(vegaEnd)+18
  let ground=`<rect width="100%" height="170" fill="#809150"/>
  <path d="M0 25 ${plots.map(t=>'L'+dist(t.z+t.rows*cellSize)+' '+(110+t.x-frontage)+' H'+dist(t.z)).join(' ')} H${width} V0 H0Z" fill="#37979f" stroke="#90d5c6" stroke-width="3"/>
@@ -44,8 +44,7 @@ export function atlas(p,owners,owned){
  const parcels=plots.map(t=>{
   const d=dist(t.z),w=t.rows*cellSize,h=t.cols*cellSize
   const points=t.outline.map(([x,y])=>[w-y*cellSize,x*cellSize].join(',')).join(' ')
-  const state=owned.includes(t.id)?'own':owners[t.id]?'sold':'free'
-  return `<button type="button" class="vgLot ${state}" data-lot="${t.id}" aria-label="Parcela ${t.id}, ${hectares(t)}" style="left:${px(d-w)};top:${px(110-h)};width:${px(w)};height:${px(h)}">
+  return `<button type="button" class="vgLot" data-lot="${t.id}" tabindex="-1" style="left:${px(d-w)};top:${px(110-h)};width:${px(w)};height:${px(h)}">
    <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="${points}"/></svg><strong>${t.id}</strong></button>`
  }).join('')
  return `<div class="vgScroll"><div class="vgAtlas" style="width:${px(width)};height:${px(170)}">

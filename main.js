@@ -1081,6 +1081,7 @@ export async function game(socket,duel,accountId){
   if(!duel)hunt=createHuntView(p,{scene:core.scene,camera:core.camera,cars:fleet.cars,label:controls.label,dispatch,touch})
   if(!duel)vega=createVegaView(p,{scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,
    enter:()=>show('store'),resume:dismiss,send:q=>socket.timeout(15000).emitWithAck('vega',q)})
+  if(!duel)socket.on('plotMarket',change=>vega.marketChanged(change))
   if(!duel)games=createBarGames(p,{send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,
    enter:()=>show('boardgame'),resume:dismiss})
   if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,

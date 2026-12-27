@@ -1,10 +1,10 @@
 import {ObjectId} from 'mongodb'
+import {setupPlotMarket} from './plotMarket.js'
 import {plots,validCell,cellSize} from '../shared/vega.js'
 import {farmStock} from '../shared/farmStock.js'
 import {workFarm,waterUntil,advanceFarm,dayAt,flowMs,tools} from '../shared/farming.js'
 
 const find=id=>plots.find(plot=>plot.id===id)
-const empty=()=>({cells:{},water:null,rev:0})
 const stale='La huerta ha cambiado. Revisa las casillas antes de continuar.'
 const maxFlows=3
 const bikeColor={$arrayElemAt:[['red','blue','black'],{$floor:{$multiply:[{$rand:{}},3]}}]}
@@ -41,49 +41,16 @@ export async function retireFarmTrial(users,clock=Date.now){
 }
 
 // Propiedad, saldo, cosecha, inventario y reserva de agua viven en el
-// documento de la cuenta. Las dos restricciones globales se arbitran con
+// documento de la cuenta. Las restricciones globales se arbitran con
 // índices únicos, también si se conectan dos procesos al mismo MongoDB.
-export async function setupFarms(db,clock=Date.now,plotOwners){
+export async function setupFarms(db,clock=Date.now,plotOwners,onSale){
  const users=db.collection('users')
  await users.createIndex({vegaPlots:1},{unique:true,sparse:true})
  await users.createIndex({'irrigation.slot':1},{unique:true,sparse:true})
  await retireFarmTrial(users,clock)
  // También reciben su moto las cuentas con escrituras anteriores al regalo.
  await users.updateMany({'vegaPlots.0':{$exists:true},vespino:null},[{$set:{vespino:bikeColor}}])
- async function ownership(){
-  const owners={}
-  for await(const row of users.find({vegaPlots:{$exists:true}},{projection:{name:1,vegaPlots:1}})){
-   for(const key of row.vegaPlots){
-    owners[key]=row.name
-    plotOwners?.set(key,String(row._id))
-   }
-  }
-  return owners
- }
- if(plotOwners)await ownership()
- async function catalogue(id){
-  const me=await users.findOne({_id:new ObjectId(id)},{projection:{coins:1,vegaPlots:1,vespino:1}})
-  const owners=await ownership()
-  return {owners,owned:me.vegaPlots??[],coins:me.coins??0,now:clock(),vespino:me.vespino}
- }
- async function buy(id,{plot:key,price}){
-  const plot=find(key)
-  if(!plot||price!==plot.price)return {error:'Revisa la parcela y su precio.'}
-  let before
-  try{
-   // La escritura, el cobro y el primer color se confirman juntos, incluso
-   // si la cuenta intenta comprar dos parcelas distintas a la vez.
-   before=await users.findOneAndUpdate({_id:new ObjectId(id),coins:{$gte:price},vegaPlots:{$ne:key}},
-    [{$set:{coins:{$subtract:['$coins',price]},farmVersion:{$add:[{$ifNull:['$farmVersion',0]},1]},
-     vegaPlots:{$concatArrays:[{$ifNull:['$vegaPlots',[]]},[key]]},['farms.'+key]:empty(),
-     vespino:{$ifNull:['$vespino',bikeColor]}}}],{projection:{vespino:1},returnDocument:'before'})
-  }catch(e){if(e.code!==11000)throw e}
-  if(before)plotOwners?.set(key,id)
-  const result=await catalogue(id)
-  if(!before)result.error=result.owners[key]?'Esta huerta ya tiene dueño.':'Te faltan monedas para comprar esta huerta.'
-  else if(!before.vespino)result.gift=true
-  return result
- }
+ const market=await setupPlotMarket(users,clock,bikeColor,plotOwners,onSale)
 
  // En camino, solo envía los sembrados cercanos que han cambiado desde
  // la última visita. No forma parte de los fotogramas de movimiento.
@@ -168,5 +135,5 @@ export async function setupFarms(db,clock=Date.now,plotOwners){
   }
   return {error:'Ya hay tres vecinos regando. Espera a que se libere un turno.',now}
  }
- return {catalogue,buy,nearby,field}
+ return {...market,nearby,field}
 }

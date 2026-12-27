@@ -1,4 +1,4 @@
-import {plots,inVega,plotAt,frontage} from './shared/vega.js'
+import {plots,inVega,plotAt,frontage,plotLimit} from './shared/vega.js'
 import {atBikePark,atEntry,atTurn,gateHere} from './shared/vegaTravel.js'
 import {isAtNotice} from './shared/townHall.js'
 import {createVega,addVegaSign} from './vega.js'
@@ -9,6 +9,7 @@ import {touchDevice} from './touchDevice.js'
 
 const paintName={red:'rojo',blue:'azul',black:'negro'}
 const giftInfo=color=>'Tu Vespino '+paintName[color]+' te espera frente al cuartel, en la salida de Huertas.'
+const money=n=>n.toLocaleString('es-ES')+(n===1?' moneda':' monedas')
 export function createVegaView(p,{scene,camera,send,account,enter,resume,message,label}){
  const prompt=document.createElement('button'),dialog=document.createElement('dialog'),book=document.createElement('dialog')
  prompt.id='vegaPrompt';prompt.hidden=true
@@ -29,12 +30,12 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  addVegaSign(scene)
  const touch=touchDevice(),farms={},stamps={}
  let zone,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
- let context,working,field,hands,serial=0,pending=false
+ let context,working,field,hands,serial=0,pending=false,reloadBoard,market=Promise.resolve()
  const now=()=>Date.now()+offset
  async function request(q){
   const r=await send(q)
   if(r.now)offset=r.now-Date.now()
-  if(r.owners)owners=r.owners
+  if(r.owners)owners={...r.owners}
   if(r.owned)p.vegaOwned=r.owned
   return r
  }
@@ -42,6 +43,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   if(!restore)stow()
   if(!dialog.open)return
   serial++
+  reloadBoard=null
   if(book.open)book.close()
   dialog.close()
   if(restore)resume()
@@ -87,70 +89,187 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }catch{message('No se pudo confirmar la recogida.')}
   finally{pending=false}
  }
- async function board(town,atGate){
-  const body=panel(town?'Huertas en venta':'Vega del Cubillo',town?'Ayuntamiento de Robledo':'Camino de las huertas')
+ function board(town,atGate){
+  const body=panel(town?'Tablón de huertas':'Vega del Cubillo',town?'Ayuntamiento de Robledo':'Camino de las huertas')
   const id=++serial
-  let data,plot=atGate||plots.find(t=>p.vegaOwned?.includes(t.id))||plots[0]
-  function select(t,confirm=false){
-   plot=t
-   const owned=data.owned.includes(t.id),owner=owners[t.id]
-   const detail=body.querySelector('aside')
-   for(const b of body.querySelectorAll('[data-lot]'))b.setAttribute('aria-pressed',String(b.dataset.lot===t.id))
-   const lot=body.querySelector('[data-lot="'+t.id+'"]')
-   lot.scrollIntoView({block:'nearest',inline:'center'})
-   const canBuy=town&&account()&&!owner&&data.coins>=t.price
-   detail.innerHTML=`<div><small>Parcela ${t.id}</small><h3>${hectares(t)}</h3>
-   <span>${t.area.toLocaleString('es-ES')} m² · ${t.area/6.25} casillas</span><p></p></div>
-   <div><b>${t.price} monedas</b>
-   ${town?`<button class="vgPrimary" data-buy ${canBuy?'':'disabled'}>${owned?'Tuya':owner?'Vendida':confirm?'Confirmar compra':'Comprar'}</button>`:
-    owned&&atEntry(p)?'<button class="vgPrimary" data-go>Ir a mi puerta</button>':''}
-   ${confirm?'<button data-cancel>Cancelar</button>':''}
-   ${!town&&(atEntry(p)||data.owned.includes(atGate?.id))?'<button data-return>Volver a Robledo</button>':''}</div>`
-   detail.querySelector('p').textContent=owned?'En propiedad':owner?'De '+owner:'Libre'
-   const buy=detail.querySelector('[data-buy]')
-   if(buy)buy.onclick=async()=>{
-    if(!canBuy||pending)return
-    if(!confirm)return select(t,true)
-    pending=true;buy.disabled=true
-    status('Registrando la compra…')
-    try{
-     const r=await request({type:'buy',plot:t.id,price:t.price})
-     if(id!==serial)return
-     if(r.owners){data=r;paint()}
-     if(r.error)return status(r.error,true)
-     status(r.gift?'¡Tu primera huerta! '+giftInfo(r.vespino):'Ya es tuya. Sigue el ramal derecho de la bajada al cementerio hasta la Vega.')
-    }catch{status('Cierra y vuelve a consultar el tablón para comprobar la compra.',true)}
-    finally{pending=false}
-   }
-   if(confirm)detail.querySelector('[data-cancel]').onclick=()=>select(t)
-   const go=detail.querySelector('[data-go]'),back=detail.querySelector('[data-return]')
-   if(go)go.onclick=()=>travel(t.id)
-   if(back)back.onclick=()=>travel('town')
-   status(!account()?'Inicia sesión para comprar y cultivar.':!town?'Las huertas se compran en el despacho de la derecha del Ayuntamiento.':
-    confirm?'La compra es permanente. Te quedarán '+(data.coins-t.price)+' monedas.':
-    owned&&data.vespino?giftInfo(data.vespino):owner?'Elige otra parcela en el plano.':
-    canBuy?data.owned.length?'Todos podrán visitarla. Solo tú podrás cultivarla.':'Con tu primera huerta te regalamos un Vespino clásico.':'Te faltan '+(t.price-data.coins)+' monedas.',confirm)
-  }
-  function paint(){
+  let data,plot,detail,queued=false
+  const get=s=>body.querySelector(s)
+  function draw(){
+   plot=atGate||plots.find(t=>data.owned.includes(t.id))||plots[0]
    body.innerHTML=`<div class="vgBoard">
-    <div class="vgLegend"><span>Libre</span><span>Vendida</span><span>Tuya</span><b>${data.coins} monedas</b></div>
-    ${atlas(p,owners,data.owned)}
-    <div class="vgIds">${plots.map(t=>`<button data-lot="${t.id}" class="${data.owned.includes(t.id)?'own':owners[t.id]?'sold':'free'}">${t.id}</button>`).join('')}</div>
+    <div class="vgLegend"><span>Libre</span><span>Con dueño</span><span>En venta</span><span></span><b></b></div>
+    ${atlas(p)}
+    <div class="vgIds">${plots.map(t=>`<button data-lot="${t.id}">${t.id}</button>`).join('')}</div>
     <aside></aside></div>`
-   for(const b of body.querySelectorAll('[data-lot]'))b.onclick=()=>{if(!pending)select(plots.find(t=>t.id===b.dataset.lot))}
-   select(plot)
+   detail=get('aside')
+   for(const b of body.querySelectorAll('[data-lot]')){
+    const i=plots.findIndex(t=>t.id===b.dataset.lot)
+    b.onclick=()=>select(plots[i])
+    b.onkeydown=e=>{
+     const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key]
+     if(!step)return
+     e.preventDefault()
+     const t=plots[(i+step+plots.length)%plots.length]
+     select(t)
+     get('.vgIds [aria-pressed=true]').focus()
+    }
+   }
   }
-  try{
-   data=await request({type:'list'})
-   if(id!==serial)return
-   if(data.error)return status(data.error,true)
-   paint()
-  }catch{if(id===serial)status('No se ha podido consultar el registro.',true)}
+  function update(r,reset=false){
+   const old=data
+   data=r
+   if(!old)draw()
+   get('.vgLegend span:last-of-type').textContent='Tuyas '+data.owned.length+'/'+plotLimit
+   get('.vgLegend b').textContent=money(data.coins)
+   for(const b of body.querySelectorAll('[data-lot]')){
+    const key=b.dataset.lot,own=data.owned.includes(key),owner=data.owners[key],ad=data.listings[key]
+    b.classList.toggle('own',own)
+    b.classList.toggle('sold',!!owner&&!own&&!ad)
+    b.classList.toggle('sale',!!ad)
+    const who=own?'tuya':owner?'de '+owner:'libre'
+    b.setAttribute('aria-label','Parcela '+key+', '+who+(ad?', en venta por '+money(ad.price):''))
+   }
+   // Una actualización de otra parcela no debe borrar el precio que se está
+   // escribiendo ni sustituir el anuncio que el comprador está confirmando.
+   const k=plot.id,ad=data.listings[k],before=old?.listings[k]
+   const changed=old&&(old.owners[k]!==data.owners[k]||before?.id!==ad?.id||before?.price!==ad?.price)
+   if(!old||reset||changed||!data.owned.includes(k)&&(old.coins!==data.coins||old.owned.length!==data.owned.length)){
+    select(plot)
+    if(changed&&!reset)status('La parcela '+k+' ha cambiado. Revisa los nuevos datos.',true)
+   }
+  }
+  function center(){
+   const map=get('.vgScroll'),box=get('.vgLot[aria-pressed=true]').getBoundingClientRect()
+   map.scrollLeft+=box.left+box.width/2-map.getBoundingClientRect().left-map.clientWidth/2
+  }
+  function select(t,mode=''){
+   plot=t
+   const owned=data.owned.includes(t.id),owner=data.owners[t.id],ad=data.listings[t.id]
+   const price=ad?.price??t.price,full=data.owned.length>=plotLimit
+   const canBuy=account()&&!full&&data.coins>=price
+   const active=detail.contains(document.activeElement)
+   for(const b of body.querySelectorAll('[data-lot]')){
+    const selected=b.dataset.lot===t.id
+    b.setAttribute('aria-pressed',String(selected))
+    if(!b.classList.contains('vgLot'))b.tabIndex=selected?0:-1
+   }
+   detail.innerHTML=`<div><small>Parcela ${t.id}</small><h3>${hectares(t)}</h3>
+    <span>${t.area.toLocaleString('es-ES')} m² · ${t.area/6.25} casillas</span><p></p></div>
+    <div>${!owner||ad?`<b>${money(price)}</b>`:''}</div>`
+   detail.querySelector('p').textContent=(owned?'Tuya':owner?'De '+owner:'Libre')+(ad?' · En venta':'')
+   const actions=detail.lastElementChild
+   function button(key,title,click,primary=false){
+    const b=document.createElement('button')
+    b.dataset[key]='';b.textContent=title;b.onclick=click
+    if(primary)b.className='vgPrimary'
+    actions.append(b)
+    return b
+   }
+   let hint
+   if(!town){
+    if(owned&&atEntry(p))button('go','Ir a mi puerta',()=>travel(t.id),true)
+    if(atEntry(p)||data.owned.includes(atGate?.id))button('return','Volver a Robledo',()=>travel('town'))
+    hint='Para comprar o vender, ve al despacho de la derecha del Ayuntamiento.'
+   }else if(!account())hint='Inicia sesión para comprar, vender y cultivar.'
+   else if(owned){
+    const list=price=>save({type:'listSale',plot:t.id,price,listing:ad?.id})
+    if(mode==='edit'){
+     actions.innerHTML=`<label>Precio en monedas<input inputmode="numeric" autocomplete="off" data-price value="${ad?.price??''}"></label>
+      <button data-keys aria-expanded="false">Teclado</button>
+      <div class="vgKeys" hidden>${[1,2,3,4,5,6,7,8,9,0,'⌫','Borrar'].map(key=>`<button>${key}</button>`).join('')}</div>`
+     const input=get('[data-price]'),toggle=get('[data-keys]'),keys=get('.vgKeys')
+     for(const b of keys.children)b.onclick=()=>{
+      const key=b.textContent
+      input.value=key==='Borrar'?'':key==='⌫'?input.value.slice(0,-1):input.value+key
+     }
+     toggle.onclick=()=>{
+      keys.hidden=!keys.hidden
+      toggle.setAttribute('aria-expanded',String(!keys.hidden))
+      if(!keys.hidden)keys.firstElementChild.focus()
+      center()
+      detail.scrollIntoView({block:'nearest'})
+     }
+     const publish=button('publish',ad?'Guardar precio':'Publicar anuncio',()=>{
+      const n=Number(input.value)
+      if(!/^\d+$/.test(input.value)||!Number.isSafeInteger(n)||n<1)return status('Escribe un precio entero desde 1 moneda hasta '+money(Number.MAX_SAFE_INTEGER)+'.',true)
+      if(n===ad?.price)return status('La huerta ya está en venta a ese precio.',true)
+      list(n)
+     },true)
+     input.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)publish.click()}
+     if(label('accept'))toggle.click()
+     else input.select()
+     hint='La venta incluye cultivos y regueras. Se cierra el riego y conservas tu Vespino.'
+    }else if(mode==='withdraw'){
+     button('withdraw','Confirmar retirada',()=>list(null),true)
+     hint='¿Retirar el anuncio de '+t.id+'? La huerta seguirá siendo tuya.'
+    }else{
+     button('sell',ad?'Cambiar precio':'Poner en venta',()=>select(t,'edit'),true)
+     if(ad)button('remove','Retirar anuncio',()=>select(t,'withdraw'))
+     hint=ad?'Hasta que alguien la compre, puedes seguir cultivándola y cuenta para el límite de '+plotLimit+' huertas.':data.vespino?giftInfo(data.vespino):'Tú eliges a qué precio ponerla en venta.'
+    }
+   }else if(owner&&!ad)hint='Esta huerta no está en venta. Elige otra en el plano.'
+   else if(mode==='buy'){
+    button('buy','Confirmar compra',()=>save({type:'buy',plot:t.id,price,...(ad&&{listing:ad.id})}),true)
+    hint='¿Comprar '+t.id+' por '+money(price)+'? Te quedarán '+money(data.coins-price)+'.'+(ad?' Incluye los cultivos y las regueras. Se cierra el riego.':'')
+   }else{
+    button('buy','Comprar',()=>select(t,'buy'),true).disabled=!canBuy
+    hint=full?'Ya tienes el máximo de '+plotLimit+' huertas. Las anunciadas cuentan hasta que se vendan.':
+     !canBuy?'Te falta'+(price-data.coins===1?'':'n')+' '+money(price-data.coins)+'.':
+     !data.vespino?'Con tu primera huerta te regalamos un Vespino clásico.':'Todos podrán visitarla. Solo tú podrás cultivarla.'
+   }
+   if(mode)button('cancel','Cancelar',()=>select(t))
+   if(mode!=='edit'&&(mode||active))(actions.querySelector('button:enabled')||get('.vgIds [aria-pressed=true]')).focus()
+   status(hint)
+   center()
+   if(mode)detail.scrollIntoView({block:'nearest'})
+  }
+  // El servidor admite una solicitud por jugador. Agrupar avisos y
+  // descartar una confirmación si se renovó su ficha mientras esperaba.
+  function save(q){
+   const read=q.type==='list',controls=detail?.lastElementChild
+   if(read?queued:body.inert)return
+   if(read)queued=true
+   else body.inert=true
+   market=market.then(async()=>{
+    if(id!==serial)return
+    try{
+     if(read)queued=false
+     else{
+      if(!controls.isConnected)return
+      status(q.type==='buy'?'Registrando la compra…':'Actualizando el tablón…')
+     }
+     const r=await request(q)
+     if(id!==serial)return
+     if(r.owners)update(r,!read&&!r.error)
+     if(r.error)return status(r.error,true)
+     if(q.type==='buy')status(r.gift?'¡Tu primera huerta! '+giftInfo(r.vespino):'Ya es tuya. Sigue el ramal derecho de la bajada al cementerio hasta la Vega.')
+     if(q.type==='listSale')status(q.price===null?'Anuncio retirado. La huerta sigue siendo tuya.':q.plot+' en venta por '+money(q.price)+'. Sigue siendo tuya hasta que alguien la compre.')
+    }catch{if(id===serial)status(read?'No se ha podido consultar el registro.':'No se pudo confirmar. Vuelve a consultar el tablón.',true)}
+    finally{
+     if(!read&&id===serial){
+      body.inert=false
+      get('.vgIds [aria-pressed=true]')?.focus()
+     }
+    }
+   })
+  }
+  reloadBoard=()=>save({type:'list'})
+  reloadBoard()
  }
  function stow(){
   working=null
   field?.dispose()
   field=null
+ }
+ function marketChanged({plot,owner}={}){
+  if(owner){
+   if(working?.id===plot)stow()
+   owners[plot]=owner
+   if(farms[plot])farms[plot]={...farms[plot],owner,water:null}
+   delete stamps[plot]
+   next=0
+  }
+  reloadBoard?.()
  }
  async function work(t){
   if(working||!t||!p.vegaOwned?.includes(t.id)||p.hunt||p.huntFocus)return
@@ -191,6 +310,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   loading=true;lastZ=p.z;next=now()+9500
   try{
    const r=await request({type:'near',z:p.z,known:stamps})
+   if(!next)return // Se ha vendido una parcela mientras llegaba la respuesta.
    for(const [id,farm] of Object.entries(r.farms??{})){
     if(id===working?.id)continue
     farms[id]=farm;owners[id]=farm.owner;stamps[id]=r.stamps[id]
@@ -218,7 +338,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
      context='return';text='Volver a Robledo con el Cazador'
     }
    }else if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
-   else if(isAtNotice(p)){context='town';text='Tablón · Comprar huertas'}
+   else if(isAtNotice(p)){context='town';text='Tablón · Comprar o vender huertas'}
    else if(atTurn(p)&&!mission){
     context='vega'
     text=p.vehicle?'¿Ir a la Vega con tu vehículo?':'¿Ir a la Vega?'
@@ -244,5 +364,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    if(prompt.textContent!==caption)prompt.textContent=caption
   }
  }
- return {act,paint,finish,control,get working(){return !!working},showMap(){board(false,gateHere(p))},get open(){return dialog.open}}
+ return {act,paint,finish,control,marketChanged,get working(){return !!working},showMap(){board(false,gateHere(p))},get open(){return dialog.open}}
 }

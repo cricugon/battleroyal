@@ -144,7 +144,7 @@ En **Automático**, si necesitas seguir girando al llegar al borde de la pantall
 
 Solo en **Todos contra todos**, tras **2 minutos sin conductor** el coche vuelve reparado a su plaza original. Si la plaza está ocupada, espera a que se despeje. Si alguien vuelve a subir, el plazo empieza de nuevo cuando se baja.
 
-**Vespino.** Si tienes una [huerta en la Vega](#la-vega-del-cubillo), recoge tu ciclomotor en el aparcamiento de la salida de Huertas, frente al cuartel. Solo tú puedes conducirlo. Alcanza **50 km/h** y aguanta choques y disparos, aunque el piloto sigue expuesto fuera de las zonas seguras.
+**Vespino.** Desde que compras tu primera [huerta en la Vega](#la-vega-del-cubillo), puedes recoger tu ciclomotor en el aparcamiento de la salida de Huertas, frente al cuartel. Solo tú puedes conducirlo. Alcanza **50 km/h** y aguanta choques y disparos, aunque el piloto sigue expuesto fuera de las zonas seguras.
 
 **Averías.** Seis choques a **40 km/h o más** destruyen un coche nuevo. Las pickups de misión llevan un refuerzo adicional para los golpes. A partir de 25 km/h ya acumula daños. También puede explotar tras unos 50 impactos de fusil de asalto a corta distancia en la carrocería. El indicador del salpicadero muestra la resistencia restante. Por debajo del 80 % sale humo y el motor pierde potencia. Al 25 % aparece un aviso para frenar y bajar. La explosión mata al conductor. Si la provoca un rival, suma una baja. El coche vuelve a su aparcamiento tras 12 segundos si la plaza está libre.
 
@@ -380,9 +380,18 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 **En tu propia parcela estás protegido de los ataques de otros jugadores.** Los visitantes siguen expuestos. En la Vega se puede disparar y los tiros no dañan los cultivos. Los vehículos no causan daño por atropello en la zona.
 
+### Cómo comprar y vender huertas
+
+Puedes tener **hasta tres parcelas**. Entra por la puerta principal del **Ayuntamiento** y ve al despacho de la derecha. Abre el tablón con **E**, el botón de interacción del mando o un toque en pantalla. El plano muestra las 20 huertas. Las cuatro choperas quedan fuera de la venta.
+
+- **Para comprar**, elige una huerta libre o en venta, pulsa **Comprar** y revisa el precio antes de confirmar. Las libres cuestan de 250 a 750 monedas. Si la vende otro jugador, él pone el precio.
+- **Para vender**, elige una de tus huertas y pulsa **Poner en venta**. Escribe el precio en monedas enteras, desde **1 moneda**, y pulsa **Publicar anuncio**. En el mismo tablón puedes elegir **Cambiar precio** o **Retirar anuncio**. Hasta que alguien la compre, la huerta sigue siendo tuya y cuenta para el límite de tres.
+
+Al cerrar la venta, el vendedor cobra automáticamente aunque esté desconectado. El comprador recibe la tierra labrada, los cultivos y las regueras. Si hay una compuerta abierta en esa huerta, se cierra. Cada jugador conserva sus aperos, semillas, frutos recogidos y [Vespino](#cómo-recoger-tu-vespino).
+
 ### Cómo trabajar tu huerta
 
-1. Entra por la puerta principal del **Ayuntamiento**. El tablón del despacho de la derecha muestra las 20 huertas, sus dueños y los precios de 250 a 750 monedas. La compra es permanente y cada huerta tiene un solo propietario. Las cuatro choperas quedan fuera de la venta.
+1. [Compra una huerta](#cómo-comprar-y-vender-huertas) en el tablón del Ayuntamiento.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
 3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Si haces [Doce puntas](#doce-puntas), viaja en el Montero del Cazador. Para los demás encargos, termina o cancela antes de viajar. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
 4. Entra en tu parcela y elige **Sacar aperos** con **E**, el botón de interacción del mando o un toque en pantalla. Mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
@@ -391,7 +400,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 ### Cómo recoger tu Vespino
 
-Con la primera parcela recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas ese color aunque compres más tierras.
+Con la primera parcela recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas la misma moto aunque vendas todas tus huertas y vuelvas a comprar.
 
 Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guardia Civil**. Pulsa **E**, usa el botón de interacción del mando o toca la opción en pantalla. Si hay una plaza libre, aparecerás ya montado. Si dejas la moto lejos, vuelve al mismo punto para recuperarla. Al desconectarte se retira de la partida. En la siguiente sesión puedes recogerla de nuevo ahí. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
 
@@ -399,9 +408,9 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Solo el Cazador compra piezas enteras. Las tasa entre **20 y 200 monedas** según la talla, el trofeo y los daños. Lleva la pieza en brazos a su puerta, frente al cuartel, y elige **Vender al Cazador**.
 
-**Coto de caza.** Si el animal cae en una parcela ajena con dueño, este recibe el **30 % de cada venta**, redondeado a la moneda más cercana. Verás cuánto te queda antes de vender. Por ejemplo, de una pieza de 200 monedas te quedas 140 y el dueño recibe 60. El reparto se mantiene si otra persona recoge la pieza, la transporta o la vende por lotes. Si la parcela es tuya o el animal muere en terreno sin dueño, cobras el precio completo.
+**Coto de caza.** Si el animal cae en una parcela ajena, quien era dueño en ese momento recibe el **30 % de cada venta**, redondeado a la moneda más cercana. Verás cuánto te queda antes de vender. Por ejemplo, de una pieza de 200 monedas te quedas 140 y el dueño recibe 60. El reparto se mantiene aunque la huerta cambie de manos u otra persona recoja la pieza, la transporte o la venda por lotes. Si la parcela era tuya o estaba sin dueño cuando cayó el animal, cobras el precio completo.
 
-Los ciervos saltan las cercas y los jabalíes pasan por debajo. Puedes espantarlos hacia el camino antes de rematar la pieza. Cuenta el sitio donde cae, aunque el primer disparo lo recibiera dentro de otra parcela. Si eres el dueño, el saldo se actualiza al venderse la caza incluso cuando estás desconectado. Al entrar en Todos contra todos verás el total cobrado desde el último aviso.
+Los ciervos saltan las cercas y los jabalíes pasan por debajo. Puedes espantarlos hacia el camino antes de rematar la pieza. Cuenta el sitio donde cae, aunque el primer disparo lo recibiera dentro de otra parcela. Si la huerta era tuya cuando cayó el animal, cobras tu parte al venderse la caza incluso cuando estás desconectado. Al entrar en Todos contra todos verás el total cobrado desde el último aviso.
 
 Cuando cobres, verás al Cazador recoger la pieza y comentar cómo ha llegado. Arriba aparece lo que te ha pagado. Puedes pulsar **Saltar** o la barra espaciadora sin perder las monedas.
 

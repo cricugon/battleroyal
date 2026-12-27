@@ -32,7 +32,7 @@ function* roadSpaces(point){
  }
 }
 function collect(match,p,data){
- if(!data.vespino||!data.owned.length)return {error:'El Ayuntamiento regala un Vespino al comprar tu primera huerta.'}
+ if(!data.vespino)return {error:'El Ayuntamiento regala un Vespino al comprar tu primera huerta.'}
  if(match.blessed(p))return {error:blessingMessage(match.blessings.get(p.id)-match.now)}
  if(!atBikePark(p)||p.vehicle||p.jump||p.vault||p.smoke||p.deck!=null||match.carrying(p))return invalid
  const bike=match.cars.find(c=>c.vespino&&c.owner===p.id)
@@ -66,8 +66,23 @@ function moveTraveller(match,p,dest){
  return full
 }
 
-export async function setupVega(db,match){
- const gardens=await setupFarms(db,Date.now,match.hunting?.plotOwners)
+export async function setupVega(db,match,refreshWallet){
+ const owners=match.hunting?.plotOwners
+ const gardens=await setupFarms(db,Date.now,owners,({buyer,seller,plot,price,owner})=>{
+  // La protección de la parcela cambia incluso si quien la vende sigue
+  // dentro de la huerta, con las herramientas en la mano.
+  const previous=match.players.get(seller),current=match.players.get(buyer)
+  if(previous){
+   previous.vegaOwned=previous.vegaOwned?.filter(key=>key!==plot)
+   refreshWallet?.(seller)
+   match.notice(previous,'Has vendido '+plot+' por '+price+(price===1?' moneda':' monedas'))
+  }
+  if(current){
+   current.vegaOwned=[...new Set([...(current.vegaOwned??[]),plot])]
+   refreshWallet?.(buyer)
+  }
+  match.emit('plotMarket',{plot,owner})
+ })
  match.vega=async(p,q,reply)=>{
   if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
   if(p.copilot&&q.type==='travel')return reply({error:'Solo puede viajar quien conduce el Montero.'})
@@ -103,11 +118,17 @@ export async function setupVega(db,match){
     if(!dest||!canTravel())return reply(invalid)
     const moved=moveTraveller(match,p,dest)
     if(moved.error)return reply(moved)
-    p.vegaOwned=result.owned
-    if(guest)rider.vegaOwned=guest.owned
+    // Durante la consulta del viaje se pudo vender otra huerta.
+    p.vegaOwned=result.owned.filter(key=>!owners?.has(key)||owners.get(key)===p.id)
+    if(guest)rider.vegaOwned=guest.owned.filter(key=>!owners?.has(key)||owners.get(key)===rider.id)
     return reply({...result,...moved})
    }
    if(q.type==='list'&&(local||isAtNotice(p)))return reply(await gardens.catalogue(id))
+   if(q.type==='listSale'&&isAtNotice(p)){
+    const result=await gardens.listSale(id,q)
+    if(!result.error)match.emit('plotMarket',{plot:q.plot})
+    return reply(result)
+   }
    if(q.type==='buy'&&isAtNotice(p)){
     // Compartir cola con los pagos de misiones y los comercios.
     const result=await match.publicCoins.board([id],async()=>{
@@ -120,4 +141,5 @@ export async function setupVega(db,match){
   }catch{reply(failure)}
   finally{delete p.vegaBusy}
  }
+ return gardens.retrySales
 }
