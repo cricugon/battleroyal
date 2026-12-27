@@ -106,11 +106,12 @@ function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
  const {grid,geometry}=surface()
  const grocer=outfit==='tendero',tobacconist=outfit==='estanquero',id=grocer?outfit:cut
  const keeper=id==='alguacil',javier=id==='javier'
+ const shortCurls=outfit==='municipal'&&id===4
  const hair=new T.Color(keeper?'#524942':grocer?'#3f302c':tobacconist?'#fffef9':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),grocer?.17:.39)
  const grey=keeper&&new T.Color('#928b85')
  const h=body?-9:0
  const crop=id===0||id===1||id===5||javier||grocer
- const volume=keeper||grocer?2:javier?5:[1,2,6,6,23,2,9,9,7,7,7,7][id]
+ const volume=keeper||grocer?2:javier?5:shortCurls?6:[1,2,6,6,23,2,9,9,7,7,7,7][id]
  const layers=lite?9:12
  if(id!=='echato')grid(lite?36:48,layers,(u,v,i,j)=>{
   const t=(u-.5)*TAU
@@ -128,7 +129,7 @@ function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
   if(id===1)r+=9*clamp((front-.56)*2)
   if(id===3)r+=8*front
   if(tobacconist)r=3
-  else if(id===2||id===4)r+=6*front
+  else if(id===2||id===4)r+=(shortCurls?2:6)*front
   const k=clamp((1-depth)*6)
   const thickness=(grocer?.7:3.3)+k+r*(.08+.92*k)+(crop?.17:1.35)*tuft
   p.addScaledVector(n,j===layers?-13:keeper?mix(-3,thickness,clamp((a-crown)*4.5)):thickness)
@@ -262,18 +263,19 @@ function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
  }
  if(id===4){
   // Vary curl size, direction and elevation across the crown.
-  for(let i=0;i<65;i++){
-   const t=i*2.39996%TAU-PI,a=Math.sqrt(i/64)*min(edge(t)*.98,1.38)
+  const count=shortCurls?85:65,height=shortCurls?.49:1,width=shortCurls?.76:1
+  for(let i=0;i<count;i++){
+   const t=i*2.39996%TAU-PI,a=Math.sqrt(i/(count-1))*min(edge(t)*.98,1.38)
    const c=scalp(body,t,a),n=vec(sin(a)*sin(t),cos(a),sin(a)*cos(t))
-   c.addScaledVector(n,17+5*sin(9*i))
+   c.addScaledVector(n,height*(17+5*sin(9*i)))
    const u=vec(cos(t),0,-sin(t)),v=vec().crossVectors(n,u)
    const path=[]
    for(let j=0;j<=5;j++){
     const f=j/5,b=f*5.7+i*2.5
-    const p=c.clone().addScaledVector(n,19*sin(PI*f)-6).addScaledVector(u,11*cos(b)).addScaledVector(v,15*sin(b))
+    const p=c.clone().addScaledVector(n,height*(19*sin(PI*f)-6)).addScaledVector(u,width*11*cos(b)).addScaledVector(v,width*15*sin(b))
     path.push([p.x,p.y-h,p.z])
    }
-   lock(path,13,15,n.toArray(),.28,8,6,.86)
+   lock(path,13*width,15*height,n.toArray(),.28,8,6,.86)
   }
  }
  if(id===5){

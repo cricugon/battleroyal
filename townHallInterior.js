@@ -10,6 +10,9 @@ const {PI,sin,cos,abs}=Math
 const oak=0xb97742,walnut=0x774229,ink=0x25383c,brass=0xc5934b,paper=0xfffaeb
 const plaster=0xfff8ea,stone=0xc8beae,teal=0x467671,white=0xffffff
 const entrance=hallPoint(0,0),wood=69
+// El ala de Secretaría continúa detrás de la caja de la escalera.
+const lobbyBack=-4.95,officeBack=-9.15,officeCenter=4.02
+const rearDesk={x:3.18,z:-6.48}
 
 // Láminas de corcho, impresos, rótulos de las puertas y vetas para los muebles.
 // La lámina central se dibuja a partir del mismo plano que usa la compraventa.
@@ -106,6 +109,21 @@ function finishes(showPlots){
    shadow.addColorStop(0,'#30160bc3');shadow.addColorStop(1,'#30160b00')
    g.fillStyle=shadow;g.fillRect(0,0,128,128)
   })
+  // Lámina del pueblo en la pared lateral del despacho.
+  tile(9,864,896,160,64,'#b3d2d3',()=>{
+   g.fillStyle='#ffedb9';g.beginPath();g.arc(120,18,10,0,2*PI);g.fill()
+   for(const [i,tone] of ['#789791','#476957','#bc9a52'].entries()){
+    g.fillStyle=tone
+    for(let x=0;x<160;x++)g.fillRect(x,25+i*9+6*cos(x*.065+i*3),1,50)
+   }
+   for(let i=0;i<20;i++){
+    const x=17+rng()*112,y=30+rng()*11,h=i===19?23:7
+    g.fillStyle='#fff1cc';g.fillRect(x,y+7-h,9,h)
+    g.fillStyle='#a04b32';g.fillRect(x-1,y+5-h,11,3)
+    g.fillStyle='#533932';g.fillRect(x+3,y+10-h,2,3)
+   }
+   text('R O B L E D O',80,55,8,'#fff8df','Georgia')
+  })
  }),false)
  map.flipY=false
  return {map,uv}
@@ -114,14 +132,18 @@ function finishes(showPlots){
 function rooms(frame){
  const {box,shadow}=frame(0,0)
  // Pavimento de terrazo con cenefa verde, zócalos de madera y luz cálida.
- box(2.35,-.054,-2.58,7.78,.10,4.92,0x948778)
- for(let row=0;row<8;row++)for(let col=0;col<13;col++){
-  const border=row===6||col===0||col===12
+ box(2.35,-.054,-2.535,7.78,.10,4.83,0x948778)
+ const depth=lobbyBack-officeBack,mid=(lobbyBack+officeBack)/2
+ box(officeCenter,-.054,mid,4.40,.10,depth,0x948778)
+ for(let row=0;row<15;row++)for(let col=row<8?0:5;col<13;col++){
+  const border=row===6||col===0||col===12||row===13
   box(-1.20+col*.6,-.012,-.48-row*.6,.595,.024,.595,border?0x90a7a1:(row+col)%2?0xeee3d2:0xf9eedf)
  }
  box(0,-.013,-.092,1.56,.026,.23,stone)
- box(2.35,hallHeight+.05,-2.6,7.9,.1,5.24,white)
- for(const x of [0,2.95,5.37])for(const z of [-1.60,-3.94]){
+ box(2.35,hallHeight+.05,-2.465,7.9,.1,4.97,white)
+ box(officeCenter,hallHeight+.05,mid,4.46,.1,depth,white)
+ for(const x of [0,2.95,5.37])for(const z of [-1.60,-3.94,-6.27,-8.22]){
+  if(x===0&&z<lobbyBack)continue
   box(x,2.925,z,.98,.066,.36,0xb7af9f)
   box(x,2.89,z,.92,.035,.311,white)
  }
@@ -134,13 +156,21 @@ function rooms(frame){
   return w
  }
  const left=wall(-1.50,-2.56,PI/2,4.8)
- const right=wall(6.20,-2.56,-PI/2,4.8)
- wall(2.34,-4.95,0,7.77)
+ wall(6.20,(officeBack-.16)/2,-PI/2,-officeBack-.16)
+ const right=frame(6.20,-2.56,-PI/2)
+ wall(.15,lobbyBack,0,3.4)
+ wall(1.84,mid,PI/2,depth)
+ wall(officeCenter,officeBack,0,4.40)
+ const print=frame(6.20,-6.29,-PI/2)
+ print.box(0,1.78,.036,1.78,.87,.07,walnut,wood)
+ print.box(0,1.78,.073,1.71,.80,.012,paper)
+ print.card(0,1.78,.081,1.56,.60,white,9)
  wall(-1.145,-.18,PI,.74)
  wall(3.50,-.18,PI,5.45)
  box(0,2.62,-.13,1.59,.70,.1,plaster)
  frame(0,-.20,PI).card(0,2.59,.025,.78,.157,white,6)
  for(const [z,len] of [[-.485,.61],[-3.785,2.33]])wall(1.48,z,-PI/2,len)
+ wall(1.67,-3.785,PI/2,2.33)
  box(1.57,2.62,-1.7,.18,.7,1.86,plaster)
  const door=frame(1.48,-1.705,-PI/2)
  for(const s of [-1,1])door.box(.915*s,1.145,-.08,.085,2.29,.24,walnut,wood)
@@ -179,14 +209,14 @@ function rooms(frame){
  const rail=frame(0,-3.11)
  for(const s of [-1,1])rail.bar(s*1.11,.95,0,.77,.007,.055,0xa22c32)
  rail.card(0,.77,.018,.80,.15,white,4)
- const end=frame(0,-4.95)
+ const end=frame(0,lobbyBack)
  end.card(0,2.26,.012,1.67,.32,white,3)
 }
 
 function office(frame,group){
- const {box,card,shadow}=frame(0,0)
- const shelf=frame(3.93,-4.94)
- for(const x of [-1.87,1.87]){
+ const {box,shadow}=frame(0,0)
+ const shelf=frame(officeCenter,officeBack+.01)
+ for(const x of [-1.72,1.72]){
   shelf.box(x,1.1,.18,.73,2.20,.36,walnut,wood)
   for(let i=0;i<5;i++){
    const y=.32+.38*i
@@ -200,7 +230,7 @@ function office(frame,group){
  }
  shelf.card(0,2.28,.018,1.33,.24,white,2)
  const crest=new T.Mesh(new T.PlaneGeometry(.384,.51),new T.MeshBasicMaterial({map:materials.shield.map,alphaTest:.5,toneMapped:false}))
- crest.position.set(3.93,1.78,-4.91)
+ crest.position.set(officeCenter,1.78,officeBack+.04)
  group.add(crest)
  // Ficheros de cajonera bajo el escudo, impresos y sello en la barra.
  shelf.box(0,.61,.20,1.62,1.22,.39,0x446063)
@@ -217,19 +247,38 @@ function office(frame,group){
  box(3.885,1.075,-3.35,.126,.025,.089,walnut)
  box(3.885,1.117,-3.35,.042,.08,.043,walnut)
  box(3.885,1.161,-3.35,.087,.024,.079,walnut)
- for(const x of [2.83,4.96]){
-  shadow(x,-3.02,2.4,.48)
-  const pc=frame(x-.554,-3.43,PI)
+ shadow(3.93,-3.02,4.65,.48)
+ // Impresos para los vecinos en el extremo libre del mostrador.
+ box(2.74,1.028,-3.38,.35,.018,.29,teal)
+ box(2.74,1.047,-3.38,.32,.022,.26,paper)
+ box(2.74,1.059,-3.45,.24,.003,.022,teal)
+ box(2.96,1.028,-3.38,.014,.014,.16,ink)
+ // Mesa de trabajo de la administrativa, con dos cajoneras y faldón.
+ const desk=frame(rearDesk.x,rearDesk.z)
+ desk.shadow(0,0,2.46,1.31)
+ desk.box(0,.98,0,2.12,.077,.79,oak,wood)
+ desk.box(0,.66,.274,1.32,.56,.061,walnut,wood)
+ for(const x of [-.79,.79]){
+  desk.box(x,.48,0,.43,.93,.69,walnut,wood)
+  for(let i=0;i<3;i++){
+   desk.box(x,.205+i*.28,.35,.40,.26,.02,oak,wood)
+   desk.box(x,.255+i*.28,.37,.12,.021,.027,brass)
+  }
+ }
+ function workstation(x,z){
+  const pc=frame(x-.554,z,PI)
   pc.box(0,1.047,0,.27,.046,.2,ink)
   pc.box(0,1.154,0,.052,.23,.053,ink)
   pc.box(0,1.389,0,.52,.33,.06,0x303036)
   pc.card(0,1.389,.031,.48,.29,white,8)
-  box(x-.554,1.395,-3.397,.062,.032,.006,0x9ca7a9)
-  box(x,1.028,-3.489,.254,.014,.249,paper)
-  for(let n=0;n<6;n++)box(x+.01,1.036,-3.55+n*.022,n===0?.104:.181,.002,.006,n===0?teal:0xcacbc8)
-  box(x+.16,1.028,-3.45,.013,.012,.156,ink)
-  for(let j=0;j<3;j++)box(x+.45,1.044+.051*j,-3.39,.29,.047,.36,[teal,paper,0xcf9456][j])
+  pc.box(0,1.395,-.033,.062,.032,.006,0x9ca7a9)
+  box(x,1.028,z-.059,.254,.014,.249,paper)
+  for(let n=0;n<6;n++)box(x+.01,1.036,z-.12+n*.022,n===0?.104:.181,.002,.006,n===0?teal:0xcacbc8)
+  box(x+.16,1.028,z-.02,.013,.012,.156,ink)
+  for(let j=0;j<3;j++)box(x+.45,1.044+.051*j,z+.04,.29,.047,.36,[teal,paper,0xcf9456][j])
  }
+ workstation(4.96,-3.43)
+ workstation(rearDesk.x,rearDesk.z)
 }
 
 // Ajustes sólo en la copia del empleado. La geometría del jugador es compartida.
@@ -237,8 +286,9 @@ function staff(group,woman){
  const actor=makeAvatar({body:woman?1:0,skin:woman?0:1,hair:woman?7:4,hairColor:woman?4:0,outfit:woman?0:'municipal',glasses:3})
  const mesh=actor.children[0]
  mesh.castShadow=false
- actor.name=woman?'Administrativa municipal':'Administrativo municipal'
- actor.position.set(woman?2.89:4.97,0,-3.979)
+ actor.name=woman?'Administrativa municipal':'Antonio · Administrativo municipal'
+ if(woman)actor.position.set(rearDesk.x,0,rearDesk.z-.61)
+ else actor.position.set(4.97,0,-3.979)
  actor.scale.set(woman?.99:1.13,woman?.975:1.057,woman?.99:1.12)
  group.add(actor)
  if(woman){
@@ -334,7 +384,7 @@ export function updateTownHall(dt,player,others,duel=false,showPlots=true){
  if(near&&!s.room){
   s.room=new T.Group()
   s.group.add(s.room)
-  const {frame,finish}=shopFixtures(s.room,finishes(showPlots),'Ayuntamiento',(_,y,z)=>.99-.047*(y-1.56)**2-.009*z*z)
+  const {frame,finish}=shopFixtures(s.room,finishes(showPlots),'Ayuntamiento',(_,y,z)=>.99-.047*(y-1.56)**2-.009*Math.min(z*z,16))
   rooms(frame)
   office(frame,s.room)
   finish()
