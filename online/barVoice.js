@@ -2,6 +2,7 @@ import {createProximityVoice} from './proximityVoice.js'
 import {barVoiceOutput,isMuted} from '../audioMix.js'
 import {insideBar} from '../shared/barNuevo.js'
 import {voiceRadius} from '../shared/voiceRange.js'
+import {inVega} from '../shared/vega.js'
 import {createBarMicrophone} from './barMicrophone.js'
 import {createBarVoiceMix} from './barVoiceMix.js'
 import {navigate} from '../gamepadMenu.js'
@@ -21,15 +22,15 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  panel.id='voicePanel'
  panel.setAttribute('aria-labelledby','voiceTitle')
  panel.innerHTML=`
-  <header><div><small>Robledo Royale · ${voiceRadius} m</small><h2 id="voiceTitle">Voz de proximidad</h2></div>
+  <header><div><small></small><h2 id="voiceTitle"></h2></div>
    <button class="close" aria-label="Cerrar voces">×</button></header>
   <button id="voiceSelf" autofocus>${micIcon}<span></span></button>
   <p id="voiceNotice" role="status"></p>
   <label>${phones} Volumen de voces <input type="range" min="0" max="100" step="5" value="100"><output>100 %</output></label>
   <button id="voiceEnable" hidden>Activar sonido</button>
-  <h3>Jugadores cercanos</h3>
+  <h3></h3>
   <div id="voiceGuests"></div>
-  <p>Te pueden oír todos los jugadores cercanos, incluso los rivales. Si falla la conexión directa, el servidor reenvía la voz sin guardarla. Al pausar se apaga el micro.</p>`
+  <p><span id="voiceScope"></span> Si falla la conexión directa, el servidor reenvía la voz sin guardarla. Al pausar se apaga el micro.</p>`
  document.body.append(panel)
  const [toggle,list]=dock.querySelectorAll('button')
  const state=toggle.querySelector('span'),hint=list.querySelector('kbd')
@@ -40,7 +41,16 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  const supported=!!window.AudioContext
  const mix=createBarVoiceMix(p)
  const keyPanel=duel?'K':'B'
- let mode,inside=false,timer,level=1
+ let mode,inside=false,timer,level=1,vega
+ function setRange(here){
+  if(vega===here)return
+  vega=here
+  panel.querySelector('header small').textContent=vega?'Robledo Royale · Toda la Vega':'Robledo Royale · '+voiceRadius+' m'
+  panel.querySelector('h2').textContent=vega?'Voces de la Vega':'Voz de proximidad'
+  panel.querySelector('h3').textContent=vega?'Jugadores en la Vega':'Jugadores cercanos'
+  panel.querySelector('#voiceScope').textContent=vega?'Todos los que estén en la Vega pueden oírte, incluso desde la última huerta.':'Te pueden oír todos los jugadores cercanos, incluso los rivales.'
+  list.title=vega?'Voces de toda la Vega':'Voces cercanas'
+ }
  const voice=createProximityVoice(socket,p,mix,error=>notice.textContent=error)
  const mic=createBarMicrophone((media,pending,error)=>{
   voice.mic(media)
@@ -96,6 +106,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  }
  function tick(){
   if(!inside)return
+  setRange(inVega(p.x,p.z))
   voice.tick(players(),muted,dock.hidden?0:level)
   const speaking=p.barSpeakers.has(p.id)
   toggle.classList.toggle('speaking',speaking)
@@ -106,7 +117,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
     if(n.heard&&now-n.heard<4500)count++
     else if(n.lastSpoke&&now-n.lastSpoke<4500)pending=true
    }
-   const text=!rows.size?'Sin nadie cerca':count?'Recibido · '+count:pending?'Sin confirmar':'Micro activo'
+   const text=!rows.size?(vega?'Vega sin oyentes':'Sin nadie cerca'):count?'Recibido · '+count:pending?'Sin confirmar':'Micro activo'
    if(state.textContent!==text)state.textContent=text
    toggle.classList.toggle('received',!!count)
   }else toggle.classList.remove('received')

@@ -49,7 +49,7 @@ Si configuras el servicio manualmente, elige **Web Service**, lenguaje **Node**,
 
 ## Voz de proximidad
 
-Abre el juego por HTTPS para que el navegador pueda [pedir permiso para usar el micrófono](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). En Todos contra todos y en cada Duelo por equipos el servidor valida por separado quién está a menos de 16 metros. La conexión preferente es WebRTC. Cada interlocutor adicional consume tráfico en el dispositivo que habla. Si configuras un [servidor TURN](https://webrtc.org/getting-started/turn-server), puede retransmitir el audio y consumir ancho de banda de ese proveedor.
+Abre el juego por HTTPS para que el navegador pueda [pedir permiso para usar el micrófono](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). En Todos contra todos y en cada Duelo por equipos el servidor valida por separado quién está a menos de 16 metros. En la Vega conecta a todos los presentes entre sí y deja fuera a quienes estén en el pueblo. La conexión preferente es WebRTC. Cada interlocutor adicional consume tráfico en el dispositivo que habla. Si configuras un [servidor TURN](https://webrtc.org/getting-started/turn-server), puede retransmitir el audio y consumir ancho de banda de ese proveedor.
 
 Si no se establece la conexión o el oyente detecta silencio pese a los avisos de actividad, el juego pide respaldo por el mismo Socket.IO de la partida. Funciona sin configurar TURN. Mientras hay voz, el emisor envía una copia de 364 bytes cada 60 ms y el servidor reenvía una por oyente de respaldo, unos 6 kB/s por oyente más el transporte. No se guarda ni se decodifica audio en el servidor. El respaldo se corta al recuperar la conexión directa, silenciar, apagar el micro o salir del radio.
 
@@ -60,7 +60,7 @@ Por defecto se usa `stun:stun.l.google.com:19302` para descubrir las direcciones
 - Con coturn, guarda el secreto compartido de TURN REST en `BAR_TURN_SECRET`. El juego entrega a cada participante credenciales de una hora y las renueva a los 55 minutos. El secreto permanece en el servidor.
 - Si el proveedor solo ofrece credenciales fijas, usa `BAR_TURN_USERNAME` y `BAR_TURN_CREDENTIAL` en lugar del secreto. Los navegadores de los participantes recibirán ambos valores. Usa una cuenta dedicada con cuotas y guarda las claves fuera del repositorio.
 
-Para probarlo, acerca dos jugadores de la misma partida, uno por wifi y el otro por datos móviles. Mantén ambas partidas en primer plano, activa el micrófono de uno y acepta el permiso. Al hablar, busca la confirmación de recepción en **Voces** y comprueba con auriculares que se oye en el otro. Intercambia los papeles. Comprueba que se corta la voz al separarse 16 metros y que se recupera al volver a acercarse.
+Para probarlo, acerca dos jugadores de la misma partida, uno por wifi y el otro por datos móviles. Mantén ambas partidas en primer plano, activa el micrófono de uno y acepta el permiso. Al hablar, busca la confirmación de recepción en **Voces** y comprueba con auriculares que se oye en el otro. Intercambia los papeles. En el pueblo, comprueba que se corta la voz al separarse 16 metros y se recupera al volver a acercarse. En la Vega, prueba desde la entrada y la última huerta. La voz debe oírse a pleno volumen y cortarse cuando uno regrese a Robledo.
 
 ## Diagnóstico
 

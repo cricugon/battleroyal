@@ -75,7 +75,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    }
    finish()
    next=0
-   message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'La Vega del Cubillo · Huertas a la izquierda':'Huerta '+to)
+   message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
   }catch{message('No se pudo confirmar el viaje. Vuelve a intentarlo.')}
   finally{pending=false}
  }

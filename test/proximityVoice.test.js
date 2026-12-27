@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createMix} from '../audioMix.js'
 import {createProximityVoice} from '../online/proximityVoice.js'
+import {vegaEntry,vegaEnd} from '../shared/vega.js'
 
 function setup(t){
  let time=1000
@@ -101,4 +102,42 @@ test('Un jugador que habla solo anuncia actividad cerca y olvida las confirmacio
  sync([])
  tick(3000)
  assert.equal(sent.length,3)
+})
+
+test('La Vega · el respaldo entre extremos respeta el silencio y se renegocia después del viaje',t=>{
+ const {p,other,frames,signal,heard,muted,sync,tick,sent}=setup(t)
+ Object.assign(p,vegaEntry)
+ Object.assign(other,{x:vegaEntry.x,z:vegaEnd+1})
+ const request=on=>assert.deepEqual(sent.at(-1),['barSignal',{to:'b',backup:on}])
+ signal({mic:true})
+ tick(2800)
+ request(true)
+ frames()
+ assert.equal(heard.length,1)
+ muted.add('b')
+ tick()
+ request(false)
+ frames()
+ assert.equal(heard.length,1)
+ muted.clear()
+ tick()
+ request(true)
+ frames()
+ assert.equal(heard.length,2)
+ Object.assign(p,{x:0,z:100})
+ tick()
+ request(false)
+ frames()
+ assert.equal(heard.length,2)
+ sync([])
+ Object.assign(p,vegaEntry)
+ sync()
+ tick(3000)
+ frames()
+ assert.equal(heard.length,2)
+ signal({mic:true})
+ tick(2800)
+ request(true)
+ frames()
+ assert.equal(heard.length,3)
 })

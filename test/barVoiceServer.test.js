@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {BarVoice} from '../server/barVoice.js'
 import {barPoint} from '../shared/barNuevo.js'
+import {vegaEntry,vegaEnd,plots} from '../shared/vega.js'
 
 function setup(env={}){
  const sockets=new Map(),bar=new BarVoice(sockets,env)
@@ -149,6 +150,56 @@ test('En la calle y en coche se oye a ambos equipos a menos de 16 metros en tres
  assert.deepEqual(peers(b),['a','d'])
  bar.relay(a,{to:'c',mic:true},now)
  assert.equal(c.events.at(-1)[0],'voiceRange')
+})
+
+test('La Vega · conversación entre la entrada, una huerta y el final del camino, aislada del pueblo',()=>{
+ const {bar,add}=setup()
+ const a=add('a',vegaEntry),b=add('b',plots[9].inside)
+ const end={x:vegaEntry.x,z:vegaEnd+3,vehicle:true}
+ const c=add('c',end),d=add('d',{x:0,z:100})
+ const peers=s=>s.events.filter(e=>e[0]==='voiceRange').at(-1)[1].peers.toSorted()
+ const chunk=Buffer.alloc(364)
+ const frames=s=>s.events.filter(e=>e[0]==='voiceFrame').length
+ bar.sync(now)
+ assert.deepEqual(peers(a),['b','c'])
+ assert.deepEqual(peers(b),['a','c'])
+ assert.deepEqual(peers(c),['a','b'])
+ assert.deepEqual(peers(d),[])
+
+ // Negociación directa entre los extremos y respaldo solo para quien lo pidió.
+ bar.relay(a,{to:'c',description:offer},now)
+ assert.deepEqual(c.events.at(-1),['barSignal',{from:'a',description:offer}])
+ const answer={...offer,type:'answer'}
+ bar.relay(c,{to:'a',description:answer},now)
+ assert.deepEqual(a.events.at(-1),['barSignal',{from:'c',description:answer}])
+ for(const to of ['b','c','d'])bar.relay(a,{to,mic:true},now)
+ bar.relay(c,{to:'a',backup:true},now)
+ bar.frame(a,chunk,now)
+ assert.deepEqual([frames(b),frames(c),frames(d)],[0,1,0])
+ assert.equal(d.events.length,1)
+
+ // El viaje corta los dos canales antes de la siguiente actualización.
+ Object.assign(c.data.player,{x:15.99,z:100})
+ const before=c.events.length
+ bar.relay(a,{to:'c',description:offer},now+60)
+ bar.frame(a,chunk,now+60)
+ assert.equal(c.events.length,before)
+ bar.sync(now+60)
+ assert.deepEqual(peers(c),['d'])
+ assert.deepEqual(peers(a),['b'])
+ c.data.player.x=16
+ bar.sync(now+120)
+ assert.deepEqual(peers(c),[])
+ assert.deepEqual(peers(d),[])
+ Object.assign(c.data.player,end)
+ bar.sync(now+180)
+ assert.deepEqual(peers(c),['a','b'])
+ bar.frame(a,chunk,now+180)
+ assert.equal(frames(c),1)
+ bar.relay(a,{to:'c',mic:true},now+240)
+ bar.relay(c,{to:'a',backup:true},now+240)
+ bar.frame(a,chunk,now+240)
+ assert.equal(frames(c),2)
 })
 
 test('El respaldo exige micro y petición del receptor y se corta al alejarse incluso entre ticks',()=>{

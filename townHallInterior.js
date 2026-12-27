@@ -234,7 +234,7 @@ function office(frame,group){
 
 // Ajustes sólo en la copia del empleado. La geometría del jugador es compartida.
 function staff(group,woman){
- const actor=makeAvatar({body:woman?1:0,skin:woman?0:1,hair:woman?7:2,hairColor:woman?4:5,outfit:woman?0:'municipal',glasses:3})
+ const actor=makeAvatar({body:woman?1:0,skin:woman?0:1,hair:woman?7:4,hairColor:woman?4:0,outfit:woman?0:'municipal',glasses:3})
  const mesh=actor.children[0]
  mesh.castShadow=false
  actor.name=woman?'Administrativa municipal':'Administrativo municipal'

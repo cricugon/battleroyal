@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createMix,toggleMute} from '../audioMix.js'
 import {createBarVoiceMix} from '../online/barVoiceMix.js'
+import {vegaEntry,vegaEnd,plots} from '../shared/vega.js'
 
 function setup(t){
  const audio=[],old=globalThis.Audio
@@ -129,4 +130,79 @@ test('Silenciar o perder al interlocutor quita el indicador y restituye la músi
  assert.equal(p.barSpeakers.size,0)
  assert.equal(buses.barMusic.gain.value,1)
  assert.equal(audio[0].srcObject,null)
+})
+
+test('La Vega · WebRTC se oye al volumen elegido en todo el camino y recupera la atenuación al volver',t=>{
+ const {ctx,p,q,mix,tick,muted}=setup(t)
+ createMix(ctx)
+ Object.assign(p,vegaEntry)
+ Object.assign(q,{x:vegaEntry.x,z:vegaEnd+1})
+ const r={id:'c',...plots[7].inside}
+ const far={rms:.04},field={rms:.04}
+ mix.stream('b',far)
+ mix.stream('c',field)
+ const level=()=>tick(.65,[p,q,r])
+ level()
+ const gain=media=>media.source?.outputs[1].gain.value
+ assert.equal(gain(far),.65)
+ assert.equal(gain(field),.65)
+ assert.deepEqual([...p.barSpeakers],['b','c'])
+ muted.add('b')
+ level()
+ assert.equal(gain(far),0)
+ assert.equal(gain(field),.65)
+ assert.deepEqual([...p.barSpeakers],['c'])
+ muted.clear()
+ level()
+ assert.equal(gain(far),.65)
+ tick(0,[p,q,r])
+ assert.equal(gain(far),0)
+ assert.equal(gain(field),0)
+ Object.assign(p,{x:0,z:100})
+ level()
+ assert.equal(gain(far),0)
+ assert.equal(gain(field),0)
+ Object.assign(q,{x:10,z:100})
+ level()
+ assert.ok(gain(far)>0&&gain(far)<.2)
+ const pan=far.source.outputs[1].outputs[0].pan
+ assert.ok(pan.value>0)
+ q.x=16
+ level()
+ assert.equal(gain(far),0)
+ assert.equal(p.barSpeakers.size,0)
+ Object.assign(p,vegaEntry)
+ Object.assign(q,plots.at(-1).inside)
+ level()
+ assert.equal(pan.value,0)
+ assert.equal(gain(far),.65)
+ mix.clear()
+})
+
+test('La Vega · el audio de respaldo conserva el volumen y cede la salida al volver WebRTC',t=>{
+ const {ctx,p,q,mix,tick,muted}=setup(t)
+ createMix(ctx)
+ Object.assign(p,vegaEntry)
+ Object.assign(q,{x:vegaEntry.x,z:vegaEnd+1})
+ const makeGain=ctx.createGain
+ ctx.createGain=()=>({...makeGain(),media:{rms:.04}})
+ ctx.createBuffer=(_,size,rate)=>({duration:size/rate,copyToChannel(){}})
+ let source
+ ctx.createBufferSource=()=>({connect(to){source=to},start(){}})
+ mix.frame('b',new Float32Array(720).fill(.04))
+ tick(.45)
+ const gain=source.outputs[1].gain
+ assert.equal(gain.value,.45)
+ assert.ok(p.barSpeakers.has('b'))
+ muted.add('b')
+ tick(.45)
+ assert.equal(gain.value,0)
+ assert.equal(p.barSpeakers.size,0)
+ muted.clear()
+ const direct={rms:.04}
+ mix.stream('b',direct)
+ tick(.45)
+ assert.equal(source.outputs.length,0)
+ assert.equal(direct.source.outputs[1].gain.value,.45)
+ mix.clear()
 })

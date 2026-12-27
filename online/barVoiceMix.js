@@ -1,5 +1,5 @@
 import {barVoiceOutput,isMuted} from '../audioMix.js'
-import {voiceDistanceSq,voiceRadius} from '../shared/voiceRange.js'
+import {inVoiceRange,voiceDistanceSq,voiceRadius} from '../shared/voiceRange.js'
 
 // Medir antes de aplicar la distancia para que el indicador también funcione
 // al fondo del salón. Una breve reserva evita parpadeos entre sílabas.
@@ -48,7 +48,8 @@ function position(voice,listener,player,level,now){
  }
  if(voice.pan){
   const side=dx*Math.cos(listener.yaw)-dz*Math.sin(listener.yaw)
-  const pan=.65*side/Math.max(1,d)
+  // En la conversación común de la Vega las voces quedan centradas.
+  const pan=d===0?0:.65*side/Math.max(1,d)
   if(Math.abs(pan-(voice.side??0))>.01){
    voice.pan.pan.setTargetAtTime(pan,now,.04)
    voice.side=pan
@@ -120,7 +121,7 @@ export function createBarVoiceMix(p){
   let talking=false
   speakers.clear()
   for(const [id,voice] of voices){
-   const player=!voice.local&&level&&!isMuted()&&!muted.has(id)&&players.find(other=>other.id===id&&voiceDistanceSq(p,other)<voiceRadius**2)
+   const player=!voice.local&&level&&!isMuted()&&!muted.has(id)&&players.find(other=>other.id===id&&inVoiceRange(p,other))
    if(!voice.local&&!player){
     if(voice.level){
      voice.gain.gain.setValueAtTime(0,now)

@@ -424,6 +424,8 @@ La sala principal es zona segura. Dentro se guardan las armas y nadie puede atac
 
 En **Todos contra todos** y **Duelo por equipos** puedes hablar en cualquier punto del mapa, también en coche. Te oyen los jugadores de tu partida a **menos de 16 metros**, incluidos los rivales. La voz se atenúa con la distancia y se corta al salir del radio. Si dejas el micro encendido, volverás a hablar con quien se acerque.
 
+En **la Vega** todos los presentes se oyen como si estuvieran juntos, desde la entrada hasta la última huerta. Solo te escuchan quienes están en la Vega. En **Voces** puedes bajar el volumen o silenciar a alguien. Al volver a Robledo se recupera el alcance de 16 metros.
+
 - **J** o el botón del micrófono activa o apaga tu voz. Empieza apagado. Solo hace falta dar permiso para hablar. Puedes escuchar sin abrir tu micro.
 - Abre **Voces** con **B** en Todos contra todos o **K** en Duelo. En el móvil toca los auriculares. También está en la pausa. En el bar puedes usar la acción **Arma anterior** del mando, normalmente **R1 / RB**.
 - **Recibido** indica cuántos dispositivos han detectado tu voz recientemente. En **Voces** verás quién la recibió. Si pone **Sin confirmar**, comprobad el sonido del juego, el volumen de voces y si alguno ha silenciado al otro. Desde ahí puedes activar el sonido, ajustar el volumen y silenciar a alguien.
