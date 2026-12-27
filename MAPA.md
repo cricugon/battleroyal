@@ -48,7 +48,7 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 
-**A la derecha, el monte.** Deja el vehículo en el camino. Los carteles de **Senda alta** y los postes blancos y amarillos marcan nueve subidas a pie frente a las parcelas V01, V04, V06, V08, V10, V13, V15, V18 y V20. Arriba, una vereda entre carrascas une todas las subidas. Puedes volver por otra bajada. El escarpe del fondo marca el límite del monte. El plano y el minimapa muestran las sendas.
+**A la derecha, el monte.** Puedes subir a pie, en turismo, en el Montero o en Vespino. Los carteles de **Senda alta** y los postes blancos y amarillos marcan nueve accesos frente a las parcelas V01, V04, V06, V08, V10, V13, V15, V18 y V20. Arriba, una vereda entre carrascas une todas las subidas. Puedes volver por otra bajada. El escarpe del fondo marca el límite del monte. El plano y el minimapa muestran las sendas.
 
 **A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo, donde beben los [ciervos y jabalíes](README.md#caza-en-la-vega). Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
 

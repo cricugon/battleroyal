@@ -24,7 +24,7 @@ function iceConfig(env){
 
 function eligible(socket){
  const {player:p,background}=socket.data
- return socket.connected&&!background&&p?.connected&&!p.bot&&!p.dead&&!p.cinematic
+ return socket.connected&&!background&&p?.connected&&!p.bot&&!p.dead
 }
 
 // Construir un mensaje nuevo sin aceptar un remitente, pistas de vídeo,

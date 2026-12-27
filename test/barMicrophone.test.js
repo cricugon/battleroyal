@@ -49,6 +49,51 @@ test('Micro del bar · solo pide audio al pulsar y libera la captura al apagarlo
  assert.deepEqual(events.at(-1),[null,false,''])
 })
 
+test('El micro conserva la elección al reaparecer sin pedir otra pista ni transmitir en segundo plano',async t=>{
+ const {mic,permissions,events,grant}=setup(t)
+ mic.resume()
+ assert.equal(permissions.length,0)
+ const request=mic.toggle()
+ const {stream,track}=grant()
+ await request
+ for(let i=0;i<3;i++){
+  mic.suspend()
+  assert.equal(track.enabled,false)
+  document.hidden=true
+  mic.resume()
+  assert.equal(track.enabled,false)
+  document.hidden=false
+  mic.resume()
+  assert.equal(track.enabled,true)
+  assert.equal(events.at(-1)[0],stream)
+ }
+ await mic.toggle()
+ mic.suspend()
+ mic.resume()
+ assert.equal(permissions.length,1)
+ assert.equal(track.readyState,'ended')
+ assert.equal(mic.on,false)
+})
+
+test('Suspender la partida no conserva permisos pendientes y salir libera también una pista suspendida',async t=>{
+ const {mic,grant}=setup(t)
+ const pending=mic.toggle()
+ mic.suspend()
+ const old=grant()
+ await pending
+ mic.resume()
+ assert.equal(old.track.readyState,'ended')
+ assert.equal(mic.on,false)
+ const request=mic.toggle()
+ const {track}=grant(1)
+ await request
+ mic.suspend()
+ mic.stop()
+ mic.resume()
+ assert.equal(track.readyState,'ended')
+ assert.equal(mic.on,false)
+})
+
 test('Micro del bar · salir, volver y aceptar el permiso anterior no abre otra pista',async t=>{
  const {mic,events,grant}=setup(t)
  const old=mic.toggle()

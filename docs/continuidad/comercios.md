@@ -99,7 +99,7 @@ En Todos contra todos y Duelo por equipos la voz sigue a los jugadores por el ma
 
 En [la Vega del Cubillo](pueblo.md#el-ayuntamiento-y-la-vega) se oye por igual a todos los jugadores de la zona, desde la entrada hasta la última huerta. La conversación se queda allí. Al volver al pueblo se recupera el [alcance habitual de la voz](../../shared/voiceRange.js).
 
-En el bar se atenúa la sesión de música al oír a otra persona. El murmullo de la clientela sigue en Ambiente. En las cinemáticas se corta el chat y al terminar hay que volver a encender el micrófono. Mantener los [controles de voz](../../README.md#voz-de-proximidad) accesibles tanto en la carta como en la mesa de juegos.
+En el bar se atenúa la sesión de música al oír a otra persona. El murmullo de la clientela sigue en Ambiente. Los [controles de voz](../../README.md#voz-de-proximidad) siguen en la carta y en la mesa de juegos. Durante las escenas el jugador puede hablar y usar el botón de micro bajo la pausa. La voz depende de [dónde está el jugador](../../shared/voiceRange.js), aunque la cámara cambie de sitio. La elección de micro se mantiene en los menús y en los viajes de ida y vuelta a la Vega.
 
 El [servidor](../../server/barVoice.js) determina con quién se puede hablar en cada partida. Los [controles](../../online/barVoice.js) solo marcan la recepción cuando el otro dispositivo detecta señal en la [mezcla](../../online/barVoiceMix.js). La [conexión de voz](../../online/proximityVoice.js) da prioridad a WebRTC y pide al servidor que reenvíe audio si falla la conexión o llega silencio.
 

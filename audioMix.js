@@ -61,7 +61,12 @@ export function createMix(ctx){
   return node
  }
  const master=bus('master',ctx.destination)
- const buses=Object.fromEntries(channels.map(key=>[key,bus(key,master)]))
+ // Al abrir un menú se calla el mundo sin suspender el contexto que
+ // comparten las voces recibidas, el medidor y el envío de respaldo.
+ const world=ctx.createGain()
+ world.connect(master)
+ const buses=Object.fromEntries(channels.map(key=>[key,bus(key,world)]))
+ buses.world=world
  // La voz de otros jugadores depende del volumen general. Su conversación
  // solo atenúa la sesión del bar, sin tocar las radios de los vehículos.
  buses.master=master

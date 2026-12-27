@@ -38,5 +38,18 @@ export function createBarMicrophone(change){
     error.name==='NotFoundError'?'No hay ningún micrófono conectado.':'No se puede usar el micrófono. Comprueba si está ocupado.')
   }
  }
- return {toggle,stop,get pending(){return !!pending},get on(){return !!local}}
+ // Una baja o un cambio de pestaña interrumpen la transmisión, pero no
+ // cambian la elección del jugador ni piden otro permiso al volver.
+ function suspend(){
+  if(pending)stop()
+  if(local)local.getAudioTracks()[0].enabled=false
+ }
+ function resume(){
+  if(!local||document.hidden)return
+  const track=local.getAudioTracks()[0]
+  if(track.readyState==='ended')return stop('El micrófono se ha desconectado.')
+  track.enabled=true
+  change(local,false,'')
+ }
+ return {toggle,stop,suspend,resume,get pending(){return !!pending},get on(){return !!local}}
 }

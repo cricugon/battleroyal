@@ -45,7 +45,7 @@
 .driving #missionAction{top:76%}
 #missionAction kbd{font:17px Cond;color:#fff;background:#1c2a34;padding:5px 9px;border:none}
 #missionCancel{margin:18px auto 0;color:#ffdf8a;font:17px Cond;border:1px solid #ffffff42;justify-content:center;min-height:40px;padding:4px 14px;border-radius:6px}
-.missionMovie #hud>:not(#mission,.tools),.missionMovie #hud .tools>:not(#pause),.missionMovie #pad,.missionMovie #optic{display:none!important}
+.missionMovie #hud>:not(#mission,.tools,#barVoiceDock),.missionMovie #hud .tools>:not(#pause),.missionMovie #pad,.missionMovie #optic{display:none!important}
 .missionMovie #hud .tools{z-index:5}
 #fiestaChoice{
  position:absolute;z-index:7;left:6%;top:51%;transform:translateY(-50%);pointer-events:auto;

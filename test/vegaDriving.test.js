@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {crashDamage,damageCar} from '../shared/carDamage.js'
-import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,vegaHeight} from '../shared/vega.js'
+import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,trailZ,mountainEdge,vegaHeight} from '../shared/vega.js'
 import {vegaTurn,townReturn,atTurn,atEntry,bikeSpaces} from '../shared/vegaTravel.js'
 
 const bundle={exports:{}}
@@ -29,7 +29,7 @@ function dismount(car){
  const door=exitPoint(car,[car])
  assert.ok(door&&canMove(car,door.x,door.z))
  assert.equal(carBlocks([car],door.x,door.z),false)
- assert.equal(nearCar([car],{...door,id:owner}),car)
+ assert.equal(nearCar([car],{...door,id:owner,huntUnlocked:true}),car)
  return door
 }
 
@@ -67,7 +67,7 @@ test('Vega · todo el camino en ambos sentidos, con salida a pie y marcha atrás
  }
 })
 
-test('Vega · solo sala pública y vehículos ordinarios, sin atravesar la cancela ni el monte',()=>{
+test('Vega · solo sala pública y vehículos ordinarios, sin atravesar cancelas ni taludes entre sendas',()=>{
  const {x,z}=vegaEntry
  assert.equal(canMove(vegaEntry,x,z,true),false)
  for(const model of [{mower:true},{cupra:true,harinaRoute:true},{mini:true},{pickup:true}]){
@@ -76,8 +76,8 @@ test('Vega · solo sala pública y vehículos ordinarios, sin atravesar la cance
  for(const model of [{},bike]){
   assert.equal(carInBounds(vehicle(model),x,z,true),false)
   for(const sign of [-1,1]){
-   const car=vehicle(model,x,plots[0].gate.z,sign*Math.PI/2)
-   car.vegaOwned=[plots[0].id]
+   const car=vehicle(model,x,plots[1].gate.z,sign*Math.PI/2)
+   car.vegaOwned=[plots[1].id]
    car.speed=model.vespino?50/3.6:100/3.6
    for(let i=0;i<3&&car.speed;i++)drive(car,{forward:1},.25,[car])
    assert.equal(car.speed,0)
@@ -85,6 +85,55 @@ test('Vega · solo sala pública y vehículos ordinarios, sin atravesar la cance
    assert.ok(car.x-half>=frontage&&car.x+half<=roadEdge(car.z))
    assert.ok(dismount(car).x>frontage)
   }
+ }
+})
+
+// Sigue un punto del trazado unos metros por delante con el mismo volante
+// y acelerador que recibe el servidor. No se corrige la posición a mano.
+function follow(car,x,z){
+ const angle=Math.atan2(x-car.x,z-car.z)-car.yaw
+ const right=-2*Math.atan2(Math.sin(angle),Math.cos(angle))
+ drive(car,{forward:car.speed<4?1:0,right},.05,[car])
+ assert.ok(car.speed>0,'Obstáculo en '+[car.x,car.z,car.yaw])
+}
+
+test('Vega · las nueve sendas permiten subir, aparcar y bajar en turismo, Montero y Vespino',()=>{
+ for(const model of [{},{montero:true},bike])for(const head of trailHeads){
+  for(const direction of [1,-1]){
+   const x=direction>0?vegaEntry.x:ridgeX(trailZ(head,vegaEntry.x+28))
+   const z=trailZ(head,x),aim=x+direction*3
+   const car=vehicle(model,x,z,Math.atan2(aim-x,trailZ(head,aim)-z))
+   for(let i=0;i<200&&(direction>0?car.x<ridgeX(car.z)-.4:car.x>vegaEntry.x);i++){
+    const ahead=car.x+direction*3
+    follow(car,ahead,trailZ(head,ahead))
+   }
+   assert.ok(direction>0?car.y>6:car.y===0)
+   dismount(car)
+  }
+ }
+})
+
+test('Vega · desde el camino se sube por V01, se recorre la vereda y se baja por V20 sin salir al escarpe',()=>{
+ for(const model of [{},{montero:true},bike]){
+  const first=trailHeads[0],last=trailHeads.at(-1),start=vegaEntry.x
+  const car=vehicle(model,start,first+10,Math.PI)
+  function to(x,z){
+   for(let i=0;i<80;i++){
+    if(Math.hypot(car.x-x,car.z-z)<4)return
+    follow(car,x,z)
+   }
+   assert.fail('No se alcanza '+[x,z])
+  }
+  for(let z=first+10;z>first;z--)to(start,z)
+  for(let x=start;x<ridgeX(trailZ(first,x));x++)to(x,trailZ(first,x))
+  for(let z=trailZ(first,car.x);z>trailZ(last,car.x);z--)to(ridgeX(z),z)
+  assert.ok(car.y>6)
+  assert.ok(!carInBounds(car,mountainEdge(car.z),car.z,false))
+  assert.ok(!carInBounds(car,ridgeX(vegaEnd+4),vegaEnd+4,false))
+  assert.ok(!carInBounds(car,car.x,car.z,true))
+  for(let x=car.x;x>=start-3;x--)to(x,trailZ(last,x))
+  assert.equal(car.y,0)
+  dismount(car)
  }
 })
 

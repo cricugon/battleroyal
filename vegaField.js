@@ -12,7 +12,7 @@ export function manual(){
  return `<article class="vgManual" tabindex="0">
  <h3>De la plaza al río</h3>
  <p>En la Vega se puede disparar. <b>Solo estás a salvo de otros jugadores dentro de tu propia parcela.</b> Cualquiera puede cruzar la cancela a pie y visitar los cultivos. Solo el dueño puede trabajar las casillas y abrir o cerrar regueras. Los disparos no dañan la cosecha.</p>
- <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Las marcas blancas y amarillas señalan las subidas a pie al monte de carrascas. Deja el vehículo abajo.</p>
+ <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Sigue las marcas blancas y amarillas a pie, en coche o en Vespino. Arriba puedes recorrer la vereda entre carrascas y bajar por otra senda.</p>
  <h3>Caza en la Vega</h3>
  <p>Puedes disparar desde el principio. Para recoger, despiezar, cargar y vender, completa <b>Doce puntas</b> en la casa frente al cuartel, en la esquina de Huertas con Correos y Federico García Lorca. El encargo aparece al completar las otras siete misiones en Todos contra todos. Con el Inversor cuenta cualquier respuesta.</p>
  <p>Acércate despacio. Los ciervos y jabalíes huyen del ruido. Un tiro en la cabeza conserva el valor de la pieza. Antes de que pasen <b>cinco minutos</b>, acércate y compara el precio entero con el del despiece.</p>

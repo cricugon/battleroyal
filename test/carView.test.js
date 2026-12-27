@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
+import {trailHeads,trailZ,vegaHeight} from '../shared/vega.js'
 
 // Exercise the real two vehicle LODs, driver rig and camera without WebGL.
 const {outputFiles}=buildSync({
@@ -27,6 +28,19 @@ test('En la Vega la cámara sigue detrás del vehículo aunque salga del períme
   const pose=view.camera(cam,car,.4)
   assert.ok(pose.z>car.z+3)
   assert.ok(pose.pitch>-.5&&pose.pitch<0)
+ }
+})
+
+test('La cámara de la senda permanece detrás del vehículo y sobre la ladera al subir y bajar',()=>{
+ const view=createCarView(new Scene(),ground),cam=new PerspectiveCamera(64,16/9,.065,2500)
+ for(const vespino of ['red',undefined])for(const head of trailHeads)for(const dir of [-1,1]){
+  for(let d=5;d<=27;d+=2){
+   const x=4000+d,z=trailZ(head,x),yaw=Math.atan2(dir,trailZ(head,x+dir)-z)
+   const car={...vehicle(),vespino,x,z,yaw}
+   const pose=view.camera(cam,car,.4)
+   assert.ok((x-pose.x)*Math.sin(yaw)+(z-pose.z)*Math.cos(yaw)>3.8)
+   assert.ok(pose.y>=vegaHeight(pose.x,pose.z)+1.7)
+  }
  }
 })
 

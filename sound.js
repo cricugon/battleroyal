@@ -78,6 +78,7 @@ export function audio(now=Date.now){
  weather=makeWeather(ctx,buses)
  }
  paused=false
+ buses.world.gain.value=1
  ctx.resume()
 }
 export function radioMuted(){return isMuted('radio')}
@@ -117,12 +118,13 @@ export function mute(){
  if(inBar)barAudio(true,isMuted,true)
  return muted
 }
-export function quiet(){
+export function quiet(keepVoice=false){
  paused=true
  stopCarAudio()
  barAudio?.(false,isMuted,true)
  inBar=false
- if(ctx)ctx.suspend()
+ if(buses)buses.world.gain.value=0
+ if(ctx&&!keepVoice)ctx.suspend()
 }
 export function bang(){tones?.bang()}
 export function knockSound(distance,together=1){

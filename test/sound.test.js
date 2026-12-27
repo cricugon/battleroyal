@@ -65,7 +65,10 @@ test('El menú y la partida comparten niveles, el silencio los respeta y la mús
  delete globalThis.robledoSound
  const game=await import('../audioMix.js?game')
  assert.deepEqual(game.soundSettings(),selection)
- const ctx=context(),buses=game.createMix(ctx),master=buses.rain.output
+ const ctx=context(),buses=game.createMix(ctx),master=buses.master
+ assert.equal(buses.rain.output,buses.world)
+ assert.equal(buses.world.output,master)
+ assert.equal(game.barVoiceOutput().master,master)
  assert.equal(ctx.sources.length,0)
  assert.equal(buses.rain.gain.value,0)
  assert.equal(buses.radio.gain.value,48/80)

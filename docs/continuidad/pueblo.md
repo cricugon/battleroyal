@@ -44,7 +44,7 @@ En Todos contra todos, [el Cazador](personajes.md#el-cazador) atiende en la puer
 
 ### La caza en la Vega
 
-A la derecha del camino, [nueve sendas a pie](../../MAPA.md#la-vega-del-cubillo) suben por el talud y se unen en la vereda alta. Al otro lado están las huertas y el río. Los [ciervos y jabalíes](../../shared/wildlife.js) cruzan por las cancelas, comen en los claros y bajan a beber. Los espantan las carreras, los motores y los disparos. Solo aparecen en la Vega y puede haber hasta dos vivos a la vez. El tamaño, las puntas de las cuernas y los colmillos varían. También hay ciervos sin cuernas.
+A la derecha del camino, [nueve sendas](../../MAPA.md#la-vega-del-cubillo) suben por el talud y se unen en la vereda alta. [Se pueden recorrer a pie, en coche o en Vespino](../../shared/vega.js). Al otro lado están las huertas y el río. Los [ciervos y jabalíes](../../shared/wildlife.js) cruzan por las cancelas, comen en los claros y bajan a beber. Los espantan las carreras, los motores y los disparos. Solo aparecen en la Vega y puede haber hasta dos vivos a la vez. El tamaño, las puntas de las cuernas y los colmillos varían. También hay ciervos sin cuernas.
 
 **Lo que depende de cada partida.** Una pieza abatida de un solo disparo en la cabeza llega intacta. Las heridas anteriores dejan huella aunque el último tiro sea limpio. [La pieza en el suelo](../../server/hunting.js) queda al alcance de quien haya terminado [Doce puntas](misiones.md#doce-puntas) y se acerque y desaparece a los cinco minutos si nadie la recoge. Quien la carga puede volver andando, meterla en el maletero de un coche del pueblo o atarla detrás de [su Vespino](#el-vespino-de-las-huertas). También puede despiezarla y llevar los lotes en la mochila.
 

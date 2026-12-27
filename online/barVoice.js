@@ -30,7 +30,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
   <button id="voiceEnable" hidden>Activar sonido</button>
   <h3></h3>
   <div id="voiceGuests"></div>
-  <p><span id="voiceScope"></span> Si falla la conexión directa, el servidor reenvía la voz sin guardarla. Al pausar se apaga el micro.</p>`
+  <p><span id="voiceScope"></span> El micro sigue activo en los menús y las animaciones hasta que lo apagues o salgas de la partida. Si falla la conexión directa, el servidor reenvía la voz sin guardarla.</p>`
  document.body.append(panel)
  const [toggle,list]=dock.querySelectorAll('button')
  const state=toggle.querySelector('span'),hint=list.querySelector('kbd')
@@ -65,6 +65,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
    button.disabled=!supported
   }
   toggle.setAttribute('aria-label',action)
+  pauseButton.firstChild.textContent=mic.on?'Voces · Micro activo ':'Voces '
   state.textContent=mic.pending?'Permiso…':mic.on?'Micro activo':'Micro'
   self.querySelector('span').textContent=action
   notice.textContent=!supported?'Este navegador no admite el chat de voz.':mic.pending?
@@ -107,7 +108,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  function tick(){
   if(!inside)return
   setRange(inVega(p.x,p.z))
-  voice.tick(players(),muted,dock.hidden?0:level)
+  voice.tick(players(),muted,level)
   const speaking=p.barSpeakers.has(p.id)
   toggle.classList.toggle('speaking',speaking)
   if(mic.on){
@@ -171,7 +172,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  }
  toggle.onclick=self.onclick=toggleMic
  function key(e){
-  if(!inside||dock.hidden||e.altKey||e.ctrlKey||e.metaKey||!['KeyJ','Key'+keyPanel].includes(e.code))return false
+  if(!inside||(dock.hidden&&mode!=='pausemenu')||e.altKey||e.ctrlKey||e.metaKey||!['KeyJ','Key'+keyPanel].includes(e.code))return false
   e.preventDefault()
   if(!e.repeat){
    if(e.code==='Key'+keyPanel)panel.open?close():open()
@@ -189,29 +190,32 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
   const host=dining?document.querySelector('#barCarta header'):mode==='boardgame'?document.getElementById('barGames'):hud
   if(dock.parentElement!==host)host.insertBefore(dock,dining?host.lastElementChild:null)
   dock.hidden=host===hud&&mode!=='play'&&mode!=='voice'
-  if(dock.hidden){
-   close()
-   if(mic.on||mic.pending)mic.stop()
-  }
+  if(dock.hidden)close()
   tick()
  }
- function leave(returnToGame=true){
+ function suspend(returnToGame=true){
   if(!inside)return
   inside=false
+  mic.suspend()
   clearInterval(timer)
   pauseButton.disabled=true
   dock.hidden=true
   if(returnToGame)close()
   else panel.close()
   voice.clear()
-  mic.stop()
   rows.clear()
   guests.replaceChildren()
  }
+ function leave(){
+  suspend(false)
+  mic.stop()
+ }
  socket.on('voiceRange',data=>{
-  if(!data.inside||document.hidden)return leave()
+  if(!data.inside||document.hidden)return suspend()
   if(!inside){
    inside=true
+   mic.resume()
+   mix.resume()
    micStatus()
    timer=setInterval(tick,85)
   }
@@ -227,7 +231,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
   voice.sync(data)
   setMode(mode)
  })
- socket.on('disconnect',()=>leave(false))
- addEventListener('pagehide',()=>leave(false))
- return {open,key,setMode,leave,get pending(){return mic.pending}}
+ socket.on('disconnect',()=>suspend(false))
+ addEventListener('pagehide',leave)
+ return {open,key,setMode,leave,suspend,get pending(){return mic.pending}}
 }

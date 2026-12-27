@@ -171,7 +171,7 @@ export async function game(socket,duel,accountId){
   if(id==='pausemenu')by('pausetitle').textContent=pauseTitle
   if(!playing){
    clear();tip()
-   if(id!=='boardgame'&&id!=='voice'&&!(id==='store'&&me?.barSeat!=null))quiet()
+   if(id!=='boardgame'&&id!=='voice'&&!(id==='store'&&me?.barSeat!=null))quiet(connected&&!document.hidden)
    if(document.pointerLockElement)document.exitPointerLock()
   }
   if(id==='mapmenu')ui.showMap()
@@ -271,7 +271,7 @@ export async function game(socket,duel,accountId){
  function back(){
   if(leaving)return
   leaving=true
-  voice?.leave(false)
+  voice?.leave()
   if(!socket.connected)return location.reload()
   socket.once('disconnect',()=>location.reload())
   socket.emit('leave')
@@ -293,7 +293,10 @@ export async function game(socket,duel,accountId){
  document.addEventListener('contextmenu',e=>e.preventDefault())
  function leaveView(){
   if(voice?.pending&&!document.hidden)return
-  if(document.hidden)voice?.leave(false)
+  if(document.hidden){
+   voice?.suspend(false)
+   quiet()
+  }
   if(mode==='voice')return show('pausemenu')
   if(mode==='boardgame'){games.finish(false);show('pausemenu');return}
   if(mode==='store'){vega?.finish(false);dining?.finish(false);store.finish(null,false);show('pausemenu');return}
@@ -687,7 +690,8 @@ export async function game(socket,duel,accountId){
  }
  function lost(reason,fatal=false){
   if(leaving||finished)return
-  voice?.leave(false)
+  if(fatal)voice?.leave()
+  else voice?.suspend(false)
   store?.finish(null,false)
   vega?.finish(false)
   dining?.finish(false)
@@ -721,7 +725,7 @@ export async function game(socket,duel,accountId){
   socket.on('duel:result',data=>{
    if(leaving||finished)return
    finished=true;connected=false
-   voice?.leave(false)
+   voice?.leave()
    stopReplay(false)
    streaks?.reset()
    show('results')

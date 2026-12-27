@@ -6,7 +6,7 @@ import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
 import {vegaTurn,bikePark,bikeSpaces} from './shared/vegaTravel.js'
 import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeight,
- trailHeads,trailGap,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
+ trailHeads,trailDistance,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
 
@@ -180,7 +180,6 @@ function farRoot(d,z){
  const i=west.findIndex(n=>n>d),lo=west[i-1],hi=west[i]
  return farSlope(lo,z)+(farSlope(hi,z)-farSlope(lo,z))*(d-lo)/(hi-lo)-.24
 }
-const trailDistance=(x,z)=>Math.min(Math.abs(x-ridgeX(z)),x<ridgeX(z)+1?trailGap(x,z):Infinity)
 const onTrail=(x,z,r)=>trailDistance(x,z)<r&&z<start-8&&z>vegaEnd+12
 // Tras cada cancela el sendero dobla entre las encinas, mientras el
 // cauce del Cubillo se mantiene a nivel y se pierde bajo los chopos.
@@ -583,7 +582,7 @@ export function createVega(scene){
  const ends=batch(root,kit)
  for(const head of trailHeads){
   const x=roadEdge(head)-.19,z=trailZ(head,x)+3.6
-  sign(root,x,1.25,z,-1.1,1.6,'Senda alta','A pie  ·  ↑',true)
+  sign(root,x,1.25,z,-1.1,1.6,'Senda alta','Subida  ↑',true)
   for(let d=5;d<=23;d+=9){
    const u=mid+d,v=trailZ(head,u)-2.4,y=vegaHeight(u,v)
    ends.put('box',u,y+.39,v,.135,.94,.13,wood)

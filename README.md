@@ -401,6 +401,8 @@ Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-
 
 Cuando cobres, verás al Cazador recoger la pieza y comentar cómo ha llegado. Arriba aparece lo que te ha pagado. Puedes pulsar **Saltar** o la barra espaciadora sin perder las monedas.
 
+Las nueve subidas a la **Senda alta** admiten coches, el Montero y el Vespino. Sigue los postes blancos y amarillos para alcanzar la vereda y vuelve por la misma senda o por otra.
+
 Busca **ciervos y jabalíes** en la senda alta, en los claros donde comen y junto al río, donde bajan a beber. Hay como máximo dos animales vivos a la vez en toda la sala. Varían de tamaño, de cornamenta o de colmillos. Si corres, pasa un vehículo o se oye un disparo, pueden salir huyendo. Cuando cae uno, al cabo de un rato aparece otro en un lugar aleatorio.
 
 Un primer disparo en la cabeza deja la pieza intacta. Las heridas en las patas o el vientre frenan al animal, pueden exigir más disparos y reducen el precio de la pieza. Tienes **cinco minutos** para recogerla del suelo o despiezarla. Al acercarte verás cuánto te ofrecen por la pieza entera y cuánto suman sus partes.
@@ -466,10 +468,10 @@ En **Todos contra todos** y **Duelo por equipos** puedes hablar en cualquier pun
 
 En **la Vega** todos los presentes se oyen como si estuvieran juntos, desde la entrada hasta la última huerta. Solo te escuchan quienes están en la Vega. En **Voces** puedes bajar el volumen o silenciar a alguien. Al volver a Robledo se recupera el alcance de 16 metros.
 
-- **J** o el botón del micrófono activa o apaga tu voz. Empieza apagado. Solo hace falta dar permiso para hablar. Puedes escuchar sin abrir tu micro.
+- **J** o el botón del micrófono activa o apaga tu voz. Cada partida empieza con el micro apagado. Si lo activas, sigue abierto al cambiar de zona, pausar, consultar el mapa, abrir menús o ver una animación. Puedes apagarlo durante la escena con **J** o con el botón bajo la pausa. Puedes escuchar sin abrir tu micro.
 - Abre **Voces** con **B** en Todos contra todos o **K** en Duelo. En el móvil toca los auriculares. También está en la pausa. En el bar puedes usar la acción **Arma anterior** del mando, normalmente **R1 / RB**.
 - **Recibido** indica cuántos dispositivos han detectado tu voz recientemente. En **Voces** verás quién la recibió. Si pone **Sin confirmar**, comprobad el sonido del juego, el volumen de voces y si alguno ha silenciado al otro. Desde ahí puedes activar el sonido, ajustar el volumen y silenciar a alguien.
-- Un micro verde junto al nombre señala quién habla. En el bar la música baja mientras oyes a otra persona. Puedes conversar al pedir, al comer y al jugar a la brisca o al dominó. Al pausar, cambiar de pestaña, morir o empezar una cinemática se apaga el micro.
+- Un micro verde junto al nombre señala quién habla. En el bar la música baja mientras oyes a otra persona. Puedes conversar al pedir, al comer y al jugar a la brisca o al dominó. Mientras estás muerto, con la pestaña oculta o sin conexión, la transmisión se interrumpe. Al volver a la misma partida recuperas el estado que elegiste. Salir de la partida libera el micrófono.
 
 Usa HTTPS o localhost para hablar. Si falla la comunicación directa, el [servidor reenvía la voz a los oyentes que lo necesiten](DEPLOY_RENDER.md#voz-de-proximidad).
 

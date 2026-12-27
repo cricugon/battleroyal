@@ -1,7 +1,7 @@
 import {trafficView} from './traffic.js'
 import {blocked} from './world.js'
 import {inBounds} from './shared/perimeter.js'
-import {inVega,roadEdge} from './shared/vega.js'
+import {inVega} from './shared/vega.js'
 import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
@@ -23,10 +23,10 @@ const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 // diameter exceeds the sampling interval, even at a thin fence. Refine the
 // first contact so the view doesn't advance in steps when backing up.
 function clearance(x,z,u,v,length,duel,harinaRoute){
- // El camino de la Vega queda fuera del perímetro de Robledo. Podemos
- // mirar por encima de las cancelas, pero sin entrar en la ladera.
- const clear=inVega(x,z)?d=>x-u*d<roadEdge(z-v*d)-.18:
-  d=>inBounds(x-u*d,z-v*d,.24,duel,harinaRoute)&&!blocked(x-u*d,z-v*d,.24)
+ // En la Vega el terreno bajo la cámara determina su altura. Acortar
+ // el brazo en el borde del camino la metería en el coche al subir.
+ if(inVega(x,z))return length
+ const clear=d=>inBounds(x-u*d,z-v*d,.24,duel,harinaRoute)&&!blocked(x-u*d,z-v*d,.24)
  let safe=0
  while(safe<length){
   let end=min(safe+.3,length)

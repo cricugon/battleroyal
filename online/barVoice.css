@@ -56,6 +56,11 @@
 @media(max-width:540px){
  #hud #barVoiceDock.outside{top:calc(var(--gap) + 108px)}
 }
+/* En cinemáticas basta el interruptor, bajo Pausa y sin tapar Saltar. */
+.missionMovie #hud #barVoiceDock:not([hidden]){
+ top:calc(var(--gap) + 52px);right:var(--gap);left:auto;transform:none;padding:1px
+}
+.missionMovie #hud #barVoiceDock :is(#voiceList,span,kbd){display:none}
 #voicePanel header,#voiceGuests>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #voicePanel header small,#voicePanel h3{font:16px Cond,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
 #voicePanel h2{font:32px/1.15 Cond,sans-serif}

@@ -52,8 +52,17 @@ export function trailGap(x,z){
  for(const head of trailHeads)if(Math.abs(z-head)<32)gap=Math.abs(z-trailZ(head,x))
  return gap
 }
+export function trailDistance(x,z){
+ const ridge=ridgeX(z)
+ return Math.min(Math.abs(x-ridge),x<ridge+1?trailGap(x,z):Infinity)
+}
 export const mountainEdge=z=>vegaEntry.x+44+3.1*Math.sin(z*.068)+1.4*Math.cos(z*.135)
 const ends=z=>Math.max(0,z-vegaEntry.z+8,vegaEnd+12-z)
+// Incluye el margen para maniobrar entre los postes y las carrascas.
+// Las dos cabeceras y los taludes entre sendas siguen cerrados al tráfico.
+export function onVegaTrack(x,z){
+ return x<=roadEdge(z)||(!ends(z)&&x<=mountainEdge(z)&&trailDistance(x,z)<=3.6)
+}
 function smooth(a,b,n){
  const t=Math.max(0,Math.min(1,(n-a)/(b-a)))
  return t*t*(3-2*t)

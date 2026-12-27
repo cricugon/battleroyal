@@ -19,10 +19,10 @@ const now=1234000
 const iceServers=[{urls:['stun:stun.l.google.com:19302']}]
 const offer={type:'offer',sdp:'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'}
 
-test('Las mesas comparten la voz y se excluyen ausentes, muertos, bots y cinemáticas',()=>{
+test('Las mesas comparten la voz y se excluyen ausentes, muertos y bots',()=>{
  const {bar,add}=setup()
  const a=add('a',{boardSeat:0}),b=add('b',{barSeat:2,barTrapped:true})
- const excluded=[{bot:true},{dead:true},{cinematic:true},{connected:false},{},{}].map((p,i)=>add('x'+i,p))
+ const excluded=[{bot:true},{dead:true},{connected:false},{},{}].map((p,i)=>add('x'+i,p))
  excluded.at(-1).data.background=true
  excluded.at(-2).connected=false
  bar.sync(now)
@@ -37,9 +37,33 @@ test('Las mesas comparten la voz y se excluyen ausentes, muertos, bots y cinemá
  assert.equal(b.events.length,1)
 })
 
+test('Una cinemática mantiene la conversación y el respaldo de voz según la posición de cada jugador',()=>{
+ const {bar,add}=setup()
+ const a=add('a'),b=add('b')
+ bar.sync(now)
+ bar.relay(a,{to:'b',mic:true},now)
+ bar.relay(b,{to:'a',backup:true},now)
+ const frame=Buffer.alloc(364)
+ for(const [i,cinematic] of [true,false].entries()){
+  a.data.player.cinematic=cinematic
+  const t=now+60*(i+1)
+  bar.sync(t)
+  bar.frame(a,frame,t)
+  assert.deepEqual(b.events.at(-1),['voiceFrame','a',frame])
+  bar.relay(b,{to:'a',heard:true},t)
+  assert.deepEqual(a.events.at(-1),['barSignal',{from:'b',heard:true}])
+ }
+ for(const s of [a,b])assert.equal(s.events.filter(e=>e[0]==='voiceRange').length,1)
+ a.data.player.cinematic=true
+ Object.assign(a.data.player,vegaEntry)
+ bar.sync(now+180)
+ assert.deepEqual(a.events.at(-1),['voiceRange',{inside:true,peers:[]}])
+ assert.deepEqual(b.events.at(-1),['voiceRange',{inside:true,peers:[]}])
+})
+
 test('Salir, morir o dejar la pestaña corta las señales en ambos sentidos antes del siguiente tick',()=>{
  for(const change of [s=>s.data.player.dead=true,
-  s=>s.data.player.cinematic=true,s=>s.data.background=true,s=>s.connected=false]){
+  s=>s.data.background=true,s=>s.connected=false]){
   const {bar,add}=setup()
   const a=add('a'),b=add('b')
   bar.sync(now)
