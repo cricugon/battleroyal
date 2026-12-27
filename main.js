@@ -592,6 +592,8 @@ export async function game(socket,duel,accountId){
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
   p.fishingDone=!!me.fishingDone
+  p.fishingRod=!!me.fishingRod
+  p.bag=me.bag
   p.weight=me.weight
   p.lakeTrip=!!me.lakeTrip
   p.fishing=isFishing(me.mission)?me.mission:null

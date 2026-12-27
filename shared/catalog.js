@@ -31,6 +31,7 @@ export const ITEMS={
  medkit:{name:'Botiquín',type:'heal',weight:1.1,value:100,info:'Restaura toda la salud'},
  game:{name:'Lote de caza',type:'game',info:'Despiece de la Vega'},
  fish:{name:'Pez',type:'fish',info:'Pez entero'},
+ bait:{name:'Cebo de pesca',type:'bait',weight:.01,pack:5,info:'Se gasta uno al lanzar la caña en el Arquillo.'},
  recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},
  immunity:{name:'Inmunidad',type:'special',weight:.3,info:'Evita todo el daño durante 5 segundos'},
  cigarette:{name:'Cigarrillo',type:'special',weight:.01,healthCost:10,protectionMs:5000,info:'−10 de vida · 5 s de inmunidad al terminar de fumar'},
@@ -55,6 +56,7 @@ export function pickupPlan(p,loot,weight=load(p)){
   const locked=loot.item==='fish'?!p.fishingDone||!!p.team:!p.huntUnlocked||p.huntPermit
   return {locked,amount:!locked&&weight+loot.lot?.weight<=CAPACITY+.0001?1:0}
  }
+ if(loot.item==='bait'&&(!p.fishingDone||p.team))return {locked:true,amount:0}
  if(loot.item==='knife'){
   const owned=!!p.weapons[KNIFE_SLOT]
   return {slot:KNIFE_SLOT,replaced:null,owned,amount:!owned&&weight+item.weight<=CAPACITY+.0001?1:0}

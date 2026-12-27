@@ -1,5 +1,6 @@
 import {CAPACITY} from '../shared/catalog.js'
-import {fishWeight,releaseFish} from '../shared/fish.js'
+import {releaseFish} from '../shared/fish.js'
+import {missingTackle,practiceWeight} from '../shared/tackle.js'
 
 export function setupFishBag(player){
  const panel=document.getElementById('fishBag')
@@ -7,8 +8,10 @@ export function setupFishBag(player){
  function paint(){
   const p=player(),bag=p.fishBag??[]
   const count=bag.length===1?'1 pez':bag.length+' peces'
-  panel.querySelector('output').textContent=count+' · '+fishWeight(p).toLocaleString('es-ES')+' / '+CAPACITY+' kg'
-  panel.querySelector('p').textContent=bag.length?'Suelta peces para hacer sitio. Solo se puede vender pescado en Todos contra todos.':
+  const gear=p.fishingDone?(p.fishingRod?'Con caña':'Sin caña')+' · '+(p.bag?.bait===1?'1 cebo':(p.bag?.bait??0)+' cebos')+' · ':''
+  panel.querySelector('output').textContent=gear+count+' · '+practiceWeight(p).toLocaleString('es-ES')+' / '+CAPACITY+' kg'
+  panel.querySelector('p').textContent=p.fishingDone&&missingTackle(p)?'Recoge la caña y los cebos de práctica gratis en Súper M o el estanco.':
+   bag.length?'Suelta peces para hacer sitio. Solo se puede vender pescado en Todos contra todos.':
    p.fishingDone?'Para ir al Arquillo, sigue por la N-322 después de la Venta Bonanza.':
    'Aprende a pescar con el Inversor Misterioso en la charca del parque de Angelón.'
   list.replaceChildren()

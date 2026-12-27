@@ -94,7 +94,7 @@ Abre con «Tranquilo, llevo tiempo observándote». Convierte el salto de la val
 
 En [el interrogatorio del Tabernero](misiones.md#no-sirve-cualquier-vino), el jugador conoce el precio de oídas en Individual. Solo en Todos contra todos ha recibido una oferta. El Tabernero se queda con la duda de si el jugador llegó a reservar.
 
-**Afición.** En [El negocio del sedal](misiones.md#el-negocio-del-sedal) se sienta junto a la charca para olvidarse del teléfono. Tiene paciencia para enseñar y enseguida presume de barco. «Dos cilindros. Uno en cada pernera.» Pedalea él mismo hasta el puesto del Arquillo. Deja la caña en manos del alumno y sigue intentando colocar los pisos al despedirse.
+**Afición.** En [El negocio del sedal](misiones.md#el-negocio-del-sedal) se sienta junto a la charca para olvidarse del teléfono. Tiene paciencia para enseñar y enseguida presume de barco. «Dos cilindros. Uno en cada pernera.» Pedalea él mismo hasta el puesto del Arquillo. Recupera su caña al despedirse y recomienda [los dos comercios del pueblo](comercios.md#el-equipo-de-pesca) para equiparse. Si el alumno aún no ha reservado piso, aprovecha para insistir en la oferta.
 
 **Los negocios de Egipto.** [Según cuenta desde el hidropedal](../../shared/fishing.js), recorrió el Nilo buscando terrenos y compró un solar con vistas a las pirámides en El Cairo. Pensaba levantar tres áticos y una piscina. Al cavar apareció una vasija y ahora dice que alquila sombrillas a los arqueólogos. También menciona al vendedor de un segundo solar. Nadie más ha corroborado esas historias. Los arqueólogos y el vendedor solo aparecen en su relato, sin nombres ni aspecto establecidos. Queda por saber qué ocurrió con el segundo solar.
 

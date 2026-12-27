@@ -3,12 +3,13 @@ import {createFishingScene} from './fishingScene.js'
 import {createArquillo} from './arquillo.js'
 import {inLake,docks,parking,beach} from './shared/arquillo.js'
 import {CAPACITY} from './shared/catalog.js'
-import {fishWeight} from './shared/fish.js'
+import {missingTackle,practiceWeight} from './shared/tackle.js'
 import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing} from './shared/fishing.js'
 
 const lakeName='Laguna del Arquillo'
 const boats=docks.map((d,dock)=>({...d,dock}))
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+const baitCount=p=>p.bag?.bait===1?'1 cebo':(p.bag?.bait??0)+' cebos'
 const kg=n=>Number(n.toFixed(2)).toLocaleString('es-ES')+' kg'
 function hint(m,t,p){
  const free=m.kind==='angling'
@@ -16,11 +17,14 @@ function hint(m,t,p){
   case 'boat':{
    if(dockAt(m)>=0)return ['Avanza y gira con los controles de movimiento. Solo puedes bajar en la playeta.','Atracar y bajar']
    const range=Math.round(gap(m,beach))
-   return [(m.missed&&t<4?'Se ha escapado. ':'')+'Playeta a '+range+' m · Vuelve a los hidropedales para bajar.','Pescar']
+   const need=missingTackle(p)
+   const result=m.missed&&t<4?'Se ha escapado. ':''
+   if(need)return [result+need+' Vuelve a la playeta ('+range+' m) y pasa por Súper M o el estanco.']
+   return [result+baitCount(p)+' · Playeta a '+range+' m · Atraca allí para bajar.','Pescar']
   }
   case 'bait':return [m.missed?'Se soltó. Ceba otra vez y tira al hundirse el corcho.':
    !m.lake?'Aprieta una miga de pan alrededor del anzuelo.':
-   free?'Coloca el cebo. Te quedan '+kg(Math.max(0,CAPACITY-(p.weight??fishWeight(p))))+' de espacio.':
+   free?baitCount(p)+' · Gastas uno al lanzar. Espacio libre · '+kg(Math.max(0,CAPACITY-(p.weight??practiceWeight(p)))):
    'Lance '+(m.tries+1)+' de 3 · Prueba suerte en aguas profundas.','Poner cebo']
   case 'cast':return [t<.8?'Preparando el anzuelo…':'Lleva la caña hacia atrás y lanza el sedal.',t>=.8?'Lanzar':null]
   case 'wait':return ['Vigila el corcho. Espera a que se hunda.']
@@ -81,7 +85,9 @@ export function createFishingView(scene,driverModel){
    return {near:true,title,line:'Acércate a los hidropedales o vuelve al aparcamiento.'}
   }
   if(canLearn(p))return {near:true,title,line:'El Inversor Misterioso quiere enseñarte a pescar.',action:'fishingStart',prompt:'Empezar misión'}
-  if(atGate(p))return p.fishingDone?{near:true,title,line:'Tu vehículo te esperará en la playeta.',action:'lakeTravel',prompt:'Ir a la laguna del Arquillo'}:
+  if(atGate(p))return p.fishingDone?{near:true,title,
+   line:missingTackle(p)?missingTackle(p)+' Equípate en Súper M o el estanco.':baitCount(p)+' · Tu vehículo te esperará en la playeta.',
+   action:'lakeTravel',prompt:'Ir a la laguna del Arquillo'}:
    {near:true,title:lakeName,line:'Completa «'+TITLE+'» en la charca de Angelón para viajar.'}
  }
  return {paint,hide}

@@ -6,6 +6,8 @@ import {huntHouse} from '../shared/montero.js'
 import {START as home} from '../shared/housing.js'
 import {beach,docks,deep,inWater,onBeach} from '../shared/arquillo.js'
 import {recordSoloFishing,readSoloFishing} from '../solo/missionStats.js'
+import {tackleOffers,practiceWeight} from '../shared/tackle.js'
+import {restorePractice,savePractice,takePractice} from '../solo/tackle.js'
 
 function game(user={},duel=false){
  const m=new Match({now:100000,crowd:false,duel})
@@ -156,9 +158,71 @@ test('Un coche aparcado en la salida no bloquea la vuelta a pie',()=>{
  assert.ok(rod.atGate(p))
 })
 
+test('Arquillo · el servidor descuenta un cebo por lance y deja volver sin material',()=>{
+ const {p,act,tick,m}=game({fishingDone:true})
+ Object.assign(p,rod.GATE)
+ act('lakeTravel')
+ act('lakeBoard')
+ Object.assign(p.fishing,deep)
+ tick()
+ act()
+ assert.equal(p.fishing.phase,'boat')
+ p.bag.bait=1
+ act()
+ assert.equal(p.fishing.phase,'boat')
+ p.fishingRod=true
+ act();act();act()
+ assert.equal(p.fishing.phase,'cast')
+ assert.equal(p.bag.bait,1)
+ tick(850)
+ act();act('fishingAct','cast')
+ assert.equal(p.fishing.phase,'wait')
+ assert.equal(p.bag.bait,undefined)
+ assert.equal(m.privateState(p).fishingRod,true)
+ tick(15000);tick(3500)
+ act()
+ assert.equal(p.fishing.phase,'boat')
+ Object.assign(p.fishing,docks[0])
+ act()
+ assert.ok(!p.fishing&&onBeach(p.x,p.z))
+})
+
+test('Individual · material de práctica local por perfil y consumo al lanzar',t=>{
+ const saved=new Map()
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)
+ }})
+ t.after(()=>{
+  if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor)
+  else delete globalThis.localStorage
+ })
+ const p={wallet:55},next={fishingDone:true}
+ restorePractice(p)
+ const [pole,bait]=tackleOffers
+ assert.ok(takePractice(p,null,pole))
+ p.fishingDone=true
+ assert.ok(!takePractice(p,null,pole))
+ assert.ok(takePractice(p,null,pole))
+ assert.ok(!takePractice(p,null,bait))
+ const run=Object.assign(rod.board(0,0),deep)
+ for(const phase of ['boat','bait'])rod.fishAction(run,100,p,phase)
+ assert.equal(practiceWeight(p),.05)
+ assert.equal(rod.fishAction(run,1000,p,'cast'),'launched')
+ rod.fishAction(run,1001,p,'cast')
+ savePractice(p)
+ assert.equal(p.wallet,55)
+ restorePractice(next,'otra-cuenta')
+ assert.ok(!next.fishingRod&&!next.bag.bait)
+ restorePractice(next)
+ assert.equal(next.fishingRod,true)
+ assert.equal(next.bag.bait,4)
+ assert.equal(practiceWeight(next),.04)
+})
+
 test('Pesca libre · no hay captura sin picada, a destiempo o sin espacio',()=>{
  let now=1000
- const p={weapons:[],bag:{}},run=rod.board(now,1)
+ const p={fishingDone:true,fishingRod:true,weapons:[],bag:{bait:4}},run=rod.board(now,1)
  Object.assign(run,deep)
  const act=()=>rod.fishAction(run,now,p,run.phase,()=>.5)
  const advance=(ms,r=.5)=>rod.stepFishing(run,now+=ms,p,0,{},false,()=>r)
@@ -166,6 +230,7 @@ test('Pesca libre · no hay captura sin picada, a destiempo o sin espacio',()=>{
   act();act();advance(950);act();advance(13000,r)
  }
  cast(0)
+ assert.equal(p.bag.bait,3)
  assert.equal(run.phase,'boat')
  cast(.8)
  assert.equal(run.phase,'bite')
@@ -180,6 +245,10 @@ test('Pesca libre · no hay captura sin picada, a destiempo o sin espacio',()=>{
   advance(5000)
   p.fishBag[0].weight=16
  }
+ assert.equal(p.bag.bait,undefined)
+ assert.equal(p.fishingRod,true)
+ act()
+ assert.equal(run.phase,'boat')
 })
 
 test('El registro de Individual es único y no otorga premios',()=>{

@@ -62,6 +62,15 @@ function kit(draw){
 }
 
 function pickup(item){
+ if(item==='bait')return kit(b=>{
+  b(0,0,0,.24,.135,.18,0x12675f)
+  b(0,.073,0,.25,.034,.195,0xe9a33e)
+  for(const s of [-1,1]){
+   b(0,0,.092*s,.146,.075,.009,0xffefd7)
+   b(0,0,.099*s,.073,.04,.007,0x117f84)
+   b(-.043,0,.099*s,.014,.056,.007,0x117f84)
+  }
+ })
  if(item==='fish')return kit(b=>{
   // Nevera de pesca con tapa, asa y un pez en cada costado.
   b(0,0,0,.4,.226,.255,0x157c99)

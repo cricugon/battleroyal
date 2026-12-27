@@ -192,7 +192,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
   if(result.kind==='fishing'){
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':'Pesca y laguna del Arquillo desbloqueadas')
-   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Sigue por la N-322 más allá de Venta Bonanza.'+(xp?'   ·   +'+xp+' XP':''))
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Caña y cebos en Súper M y el estanco.'+(xp?'   ·   +'+xp+' XP':''))
    write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
    return
   }

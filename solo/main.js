@@ -49,6 +49,8 @@ const cinematic=m=>rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.
 import * as rod from '../shared/fishing.js'
 import {beach,docks} from '../shared/arquillo.js'
 import {setupFishBag} from './fishBag.js'
+import {tackleOffers} from '../shared/tackle.js'
+import {practiceStock,restorePractice,savePractice,takePractice} from './tackle.js'
 import {readSoloFishing,recordSoloFishing} from './missionStats.js'
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,soloWineProgress} from './missionStats.js'
@@ -149,8 +151,13 @@ async function game(){
  function warnBlessed(){
   message(blessingMessage(p.blessedUntil-Date.now()))
  }
+ let practiceLoaded=false
  function refreshWine(){
   p.fishingDone=readSoloFishing(account).runs>0
+  if(!practiceLoaded){
+   restorePractice(p,account)
+   practiceLoaded=true
+  }
   Object.assign(p,soloWineProgress(account))
   p.corderoEligible=soloCorderoEligible(account)
  }
@@ -234,7 +241,10 @@ async function game(){
  function fishingAction(type,details){
   if(rod.isFishing(mission)){
    if(type==='missionSkip')return fishingStep(true)
-   if(type==='fishingAct'&&rod.fishAction(mission,missionClock(),p,details?.phase)==='dock'){
+   if(type!=='fishingAct')return
+   const result=rod.fishAction(mission,missionClock(),p,details?.phase)
+   if(result==='launched')savePractice(p,account)
+   if(result==='dock'){
     const d=docks[rod.dockAt(mission)]
     mission=null
     placeOnFoot({...beach,x:d.x,yaw:0})
@@ -748,15 +758,25 @@ async function game(){
    by('pausetitle').textContent='Mando desconectado'
   }
  })
+ let lastStore
  const store=createStoreView({solo:true,account:()=>account,label:controls.label,message,
   enter:()=>overlay('store'),resume:dismiss,
   async exchange(order,shop){
-   if(!account)return {guest:true,coins:0}
+   const gear=order&&tackleOffers.find(o=>o.id===order.id)
+   if(gear){
+    const error=takePractice(p,account,gear)
+    return {...lastStore,...practiceStock(p),error}
+   }
+   if(!account){
+    lastStore={guest:true,coins:0}
+    return {...lastStore,...practiceStock(p)}
+   }
    const response=await fetch('/api/solo/store',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({userId:account,order,shop}),signal:AbortSignal.timeout(20000)})
    const result=await response.json()
    if(response.ok){p.wallet=result.coins;applyUpgrades(result)}
-   return result
+   lastStore=result
+   return {...result,...practiceStock(p)}
   }
  })
  const games=document.createElement('div')

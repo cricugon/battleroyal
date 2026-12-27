@@ -310,7 +310,10 @@ export class Match{
    if(user.housingReservation)prev.housingReserved=true
    this.wine.sync(prev,user)
    if(!this.duel&&!prev.team&&user.corderoEligible)prev.corderoEligible=true
-   if(!this.duel&&!prev.team&&user.fishingDone)prev.fishingDone=true
+   if(!this.duel&&!prev.team&&user.fishingDone){
+    prev.fishingDone=true
+    if(user.fishingRod)prev.fishingRod=true
+   }
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
@@ -339,7 +342,10 @@ export class Match{
   if(!team&&user.housingReservation)p.housingReserved=true
   if(!team)this.wine.sync(p,user)
   if(!this.duel&&!team&&user.corderoEligible)p.corderoEligible=true
-  if(!this.duel&&!team&&user.fishingDone)p.fishingDone=true
+  if(!this.duel&&!team&&user.fishingDone){
+   p.fishingDone=true
+   if(user.fishingRod)p.fishingRod=true
+  }
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
   if(team){
@@ -559,7 +565,7 @@ export class Match{
   if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned,locked}=pickupPlan(p,l)
-  if(locked&&l.item==='fish')return this.notice(p,'Aprende a pescar en la charca de Angelón')
+  if(locked&&(l.item==='fish'||l.item==='bait'))return this.notice(p,'Aprende a pescar en la charca de Angelón')
   if(locked)return this.notice(p,'Completa «Doce puntas» para recoger lotes de caza')
   if(owned)return this.notice(p,'Ya llevas un cuchillo')
   if(amount<1)return this.notice(p,'Mochila llena · Abre el inventario')
@@ -1097,6 +1103,7 @@ export class Match{
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
    ...(p.fishBag?.length&&{fishBag:p.fishBag}),
    ...(p.fishingDone&&{fishingDone:true}),
+   ...(p.fishingRod&&{fishingRod:true}),
    ...(p.lakeTrip&&{lakeTrip:true}),
    ...(p.fishing&&{mission:{...p.fishing}}),
    ...(p.gameBag?.length&&{gameBag:p.gameBag}),

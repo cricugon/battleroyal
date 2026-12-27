@@ -354,9 +354,9 @@ Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el
 
 Busca al **Inversor Misterioso** a pie junto a la charca del parque de Angelón, frente a la piscina (punto 18). Puedes aprender aunque nunca hayas hablado con él de pisos. La lección se completa **una vez por modo** en Individual y Todos contra todos.
 
-1. Pon miga de pan en el anzuelo y lanza. Cuando se hunda el corcho, da un tirón y recoge sedal en cinco pulsaciones seguidas. Si se escapa, vuelve a poner cebo.
+1. El Inversor te presta la caña y te da cebo para toda la lección. Pon miga de pan en el anzuelo y lanza. Cuando se hunda el corcho, da un tirón y recoge sedal en cinco pulsaciones seguidas. Si se escapa, vuelve a poner cebo.
 2. Devuelve la carpa a la charca. En el Arquillo, deja que el Inversor pedalee hasta el interior de la laguna y prueba tres veces en el puesto que te señala.
-3. Al volver a su casa te quedas la caña y desbloqueas [la pesca libre en el Arquillo](#pescar-en-la-laguna-del-arquillo). La charca queda solo para la lección. El encargo da experiencia en Todos contra todos y la pesca se cobra al vender las capturas.
+3. Al volver a su casa le devuelves la caña. Se desbloquean [la pesca libre en el Arquillo](#pescar-en-la-laguna-del-arquillo) y el equipo de pesca en las dos tiendas. La charca queda solo para la lección. El encargo da experiencia en Todos contra todos y la pesca se cobra al vender las capturas.
 
 ### Historial de misiones
 
@@ -458,7 +458,14 @@ Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si sal
 
 ## Pescar en la laguna del Arquillo
 
-Tras [la lección del Inversor](#el-negocio-del-sedal), sigue la N-322 hacia Albacete, pasa la Venta Bonanza y confirma el viaje a la [laguna](MAPA.md#laguna-del-arquillo) al llegar al límite. Puedes ir a pie o con vehículo. Si viajas en coche, ve sin copiloto y deja los vehículos de misión en el pueblo. El tuyo queda aparcado junto a la playeta.
+Tras [la lección del Inversor](#el-negocio-del-sedal), pasa por [Súper M o el estanco](#súper-m-y-estanco) y elige **Comprar → Pesca**. Para pescar necesitas caña y cebo.
+
+- En **Todos contra todos**, la caña cuesta **25 monedas**. Se guarda en tu cuenta y nunca se estropea. Cada paquete de **5 cebos cuesta 1 moneda** y ocupa 0,05 kg en la mochila.
+- En **Individual**, recoge gratis el equipo de práctica en ese mismo apartado. La caña y los cebos se guardan en este navegador, separados del equipo de la sala pública.
+
+**Gastas un cebo al lanzar**, aunque no pique nada o se escape el pez. Si te quedas sin cebo, puedes reponerlo en cualquiera de las dos tiendas.
+
+Sigue la N-322 hacia Albacete, pasa la Venta Bonanza y confirma el viaje a la [laguna](MAPA.md#laguna-del-arquillo) al llegar al límite. Puedes ir a pie o con vehículo. Si viajas en coche, ve sin copiloto y deja los vehículos de misión en el pueblo. El tuyo queda aparcado junto a la playeta.
 
 Sube a un hidropedal en uno de los cuatro amarres. Aléjate del embarcadero, pulsa la acción de pesca y sigue los avisos. De media, 23 de cada 100 lances se quedan sin picada. Cuando pique, tienes 2,7 segundos para dar el tirón. Recoge sin dejar pasar más de 3,2 segundos entre pulsaciones. Para bajar, **atraca en la playeta**. Vuelve al aparcamiento para regresar por la nacional.
 
@@ -488,6 +495,8 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | Inmunidad inmediata de 5 segundos en Súper M | 3 monedas | Sin reventa |
 | Cigarrillo del estanco · 5 segundos de inmunidad | 1 moneda | Sin reventa |
 | Puro del estanco · 10 segundos de inmunidad | 2 monedas | Sin reventa |
+| [Caña de pescar](#pescar-en-la-laguna-del-arquillo) | 25 monedas tras la lección | Permanente |
+| Cebos de pesca | 5 por 1 moneda tras la lección | Sin reventa |
 | [Pez entero del Arquillo](#pescar-en-la-laguna-del-arquillo) | Solo pescando | De 20 a 500 monedas por pez |
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |
 | Recarga rápida o empuñadura estable en el estanco | 36 a 96 monedas | Permanente por arma |

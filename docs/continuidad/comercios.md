@@ -76,6 +76,12 @@ En cada venta, cuando [se confirma el pago](../../server/storeCounter.js), el ve
 
 **Qué pueden saber.** [Al comprar](../../server/store.js), ven el género que ofrece el cliente. Pueden comentar el tamaño de unas cuernas o el estado de una piel si se la llevan. El que vende puede haber recogido la pieza de otro o haberla sacado de un coche público. La venta identifica la parcela cuando hay descuento. Queda por saber quién disparó o si llegó en [Vespino](pueblo.md#el-vespino-de-las-huertas).
 
+### El equipo de pesca
+
+El [Inversor Misterioso](personajes.md#el-inversor-misterioso) presta su caña y pone la miga de pan durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). Al despedirse recupera la caña. Desde ese momento, **Comprar → Pesca** aparece en Súper M y en el estanco. El Tendero puede haber ofrecido pan de broma mucho antes.
+
+En **Todos contra todos**, la [caña](../../shared/fish.js) cuesta 25 monedas y se conserva en la cuenta sin desgaste. Por una moneda se compran cinco cebos que se llevan en la mochila. En **Individual** ambos comercios entregan gratis el material de práctica, que se guarda en el navegador. En los dos modos, cada [lance libre](../../shared/fishing.js) gasta un cebo al lanzar, incluso sin picada.
+
 ### La compra de pescado
 
 Después de [El negocio del sedal](misiones.md#el-negocio-del-sedal), los dos mostradores pagan [de 20 a 500 monedas](../../README.md#pescar-en-la-laguna-del-arquillo) por cada pez entero en Todos contra todos. El 86 % de las capturas son pequeñas. El barbo mediterráneo es el más escaso. La carpa de la lección vuelve a [la charca](pueblo.md#la-charca-y-el-arquillo), así que nunca se ofrece al Tendero. El coto y las tres ventas por hora afectan solo a la caza.

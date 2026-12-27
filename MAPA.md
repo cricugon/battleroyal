@@ -34,7 +34,7 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 ### Laguna del Arquillo
 
-Después de [El negocio del sedal](README.md#el-negocio-del-sedal), sigue por la N-322 en dirección a Albacete. Pasa de largo el acceso a la Venta Bonanza. Al final del tramo puedes confirmar el viaje al Arquillo a pie o en vehículo. La laguna está disponible en Individual y Todos contra todos, con un desbloqueo por modo. Queda fuera del duelo.
+Después de [El negocio del sedal](README.md#el-negocio-del-sedal), pasa por Súper M (22) o el estanco (23) para conseguir [caña y cebos](README.md#pescar-en-la-laguna-del-arquillo). Sigue por la N-322 en dirección a Albacete. Pasa de largo el acceso a la Venta Bonanza. Al final del tramo puedes confirmar el viaje al Arquillo a pie o en vehículo. La laguna está disponible en Individual y Todos contra todos, con un desbloqueo por modo. Queda fuera del duelo.
 
 El aparcamiento y la playeta están juntos en el extremo norte. Desde los cuatro amarres, el agua se estrecha y gira antes de ensancharse al sur. Al oeste queda una poza rodeada de vegetación junto a la pista. Los afloramientos calizos, el matorral de las laderas y las manchas de carrizo ayudan a orientarte de vuelta. El hidropedal se queda en el agua. [Solo puedes bajarte en la playeta](README.md#pescar-en-la-laguna-del-arquillo).
 

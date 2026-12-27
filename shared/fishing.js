@@ -2,7 +2,8 @@ import {point,pond} from './charca.js'
 import {START as HOME} from './housing.js'
 import {BONANZA_Y,roadX} from './bonanza.js'
 import {docks,deep,inWater,parking,beach} from './arquillo.js'
-import {fishWeight,rollFish} from './fish.js'
+import {rollFish} from './fish.js'
+import {missingTackle,practiceWeight} from './tackle.js'
 import {CAPACITY,load} from './catalog.js'
 
 const [x,z]=point(0,6.65)
@@ -47,7 +48,8 @@ const dry=[
 const back=scene(['Tú','¿Y si vuelvo otro día?'],
  'Pasa el Bonanza por la nacional. En la playeta coges un hidropedal y lo devuelves donde lo encontraste.')
 const goodbye=reserved=>scene(
- 'Quédate la caña. En Todos contra todos, vende los peces enteros en Súper M o en el estanco. Pagan por especie y peso.',
+ 'Trae mi caña, que la tengo desde lo del Nilo. En Súper M y en el estanco tienes cañas y cebos. Uno por lance, pique o no.',
+ 'En Todos contra todos te compran allí los peces enteros. Pagan por especie y peso.',
  reserved?'Por cierto, lo de tu piso sigue según lo previsto. Pronto avanzarán las obras. Esta vez no hay vasijas.':
  'Y piénsatelo, que las viviendas se acaban. A este paso, en cuanto vuelvas de pescar no me queda ni una.',
  ['Tú',reserved?'Guárdeme una sombrilla por si acaso.':'A ver si voy a ser yo el que pique.']
@@ -135,6 +137,7 @@ export function fishAction(m,now,p,expected,rng=Math.random){
  switch(m.phase){
   case 'boat':
    if(dockAt(m)>=0)return 'dock'
+   if(!p.fishingDone||missingTackle(p))return
    m.missed=false;m.speed=0
    return phase(m,'bait',now)
   case 'bait':
@@ -142,7 +145,14 @@ export function fishAction(m,now,p,expected,rng=Math.random){
    return phase(m,'cast',now)
   case 'cast':
    if(now-m.since<800)return
-   return phase(m,'wait',now,free?4000+Math.floor(rng()*8500):m.lake?5400:3600)
+   if(free){
+    if(!p.fishingDone||missingTackle(p))return phase(m,'boat',now)
+    // El cebo se pierde cuando el anzuelo entra en el agua, incluso sin picada.
+    if(--p.bag.bait===0)delete p.bag.bait
+    phase(m,'wait',now,4000+Math.floor(rng()*8500))
+    return 'launched'
+   }
+   return phase(m,'wait',now,m.lake?5400:3600)
   case 'bite':
    m.progress=0;m.lastPull=now
    return phase(m,'reel',now)
@@ -152,7 +162,7 @@ export function fishAction(m,now,p,expected,rng=Math.random){
    m.progress=Math.min(1,m.progress+.2)
    if(m.progress<1)return
    const fish=rollFish(now+'-'+(p.id??'solo'),rng,!free)
-   m.released=!free||(p.weapons&&p.bag?load(p):fishWeight(p))+fish.weight>CAPACITY+.0001
+   m.released=!free||(p.weapons&&p.bag?load(p):practiceWeight(p))+fish.weight>CAPACITY+.0001
    if(!m.released)(p.fishBag??=[]).push(fish)
    m.fish=fish
    return phase(m,'catch',now,4300)

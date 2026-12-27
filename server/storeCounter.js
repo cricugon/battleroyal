@@ -35,6 +35,7 @@ export class StoreCounter{
    else this.match.setUpgrades(p,p.storeUpgrades,p.pendingDisabled)
    delete p.pendingDisabled
   }
+  if(result?.fishingRod)p.fishingRod=true
   if(result)this.match.setUpgrades(p,result.storeUpgrades,result.disabledUpgrades)
   if(p.spillAfterTrade){
    delete p.spillAfterTrade
@@ -132,7 +133,9 @@ export class StoreCounter{
    if(desk.owner!==p)return reject('El mostrador se ha cerrado.')
    desk.until=this.match.now+90000
    const game=huntOffers(p,shop),fish=fishOffers(p)
-   reply({...result,shop,bag:{...p.bag},weight:load(p),...(game.length&&{game}),...(fish.length&&{fish})})
+   reply({...result,shop,bag:{...p.bag},weight:load(p),
+    ...(p.fishingDone&&{fishingDone:true,fishingRod:!!p.fishingRod,bait:p.bag.bait??0}),
+    ...(game.length&&{game}),...(fish.length&&{fish})})
   })
  }
 }
