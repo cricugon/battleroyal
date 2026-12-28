@@ -235,7 +235,7 @@ const catalog=[{
 },{
  id:'hunt',name:huntTitle,place:'Frente al cuartel',art:stag,
  hint:'Completa las siete misiones anteriores a la de caza en Todos contra todos. Con el Inversor vale cualquier respuesta. Después busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca.',
- prize:'Podrás usar el Montero y recoger y vender caza mayor y menor. Los ciervos y jabalíes también se pueden despiezar. Hasta 80 XP la primera vez.'
+ prize:'Una sola vez por cuenta. Ganas hasta 80 XP y podrás usar el Montero y recoger y vender caza mayor y menor. Los ciervos y jabalíes también se pueden despiezar.'
 },{
  id:'poaching',name:poachingTitle,place:'Casa del Cazador',art:lynx,
  hint:`Termina «${huntTitle}» en Todos contra todos y vuelve al portal de Huertas, frente al cuartel. El Cazador quiere enseñarte qué pasa después de abatir un jabalí.`,
@@ -352,6 +352,9 @@ function missionSheet(item,stats,local){
  if(item.id==='wine'){
   const where=local?'en Individual desde este navegador':'en Todos contra todos'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Bar Nuevo desbloqueado</strong>Ya puedes entrar siempre ${where}.</p>`)
+ }
+ if(item.id==='hunt'){
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza y Montero desbloqueados</strong>Este encargo ya está cerrado. En casa del Cazador puedes jugar a «${poachingTitle}» tantas veces como quieras.</p>`)
  }
  if(item.id==='crayfish'){
   sheet.insertAdjacentHTML('beforeend','<p class="msNote msHousing"><strong>Río desbloqueado</strong>La lección de Axel solo se completa una vez. Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz.</p>')

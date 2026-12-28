@@ -63,14 +63,13 @@ export function huntAside(m,now){
  }
 }
 
-// La plaza está unos metros fuera del halo. También puede ir a buscar
-// el coche un vecino con licencia que aún no pueda repetir la lección.
+// La plaza del Montero queda unos metros fuera del halo del encargo.
 function invitation(p){
  const where=p.monteroNotice
  const next=!!p.huntUnlocked
  if(!canStartHunt(p,next?'poaching':'hunt'))return where?{near:true,line:where}:undefined
  if(p.huntBusy)return {near:true,line:(where?where+'. ':'')+'El Cazador está con otro vecino.'}
- if(next)return {near:true,title:followup,action:'poachingStart',repeatHunt:!!p.huntEligible,
+ if(next)return {near:true,title:followup,action:'poachingStart',
   prompt:(p.poachingUnlocked?'Repetir · ':'Empezar · ')+followup,
   line:where?where+'. Para la misión hay otro Montero.':'Vuelve a la Vega con el Cazador para observar buitres y linces.'}
  return {near:true,prompt:'Empezar misión',action:'huntStart',

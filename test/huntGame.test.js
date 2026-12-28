@@ -781,8 +781,8 @@ test('El Cazador compra una vez la pieza desatada del Vespino aunque coincidan l
  assert.equal(p.vehicle,bike)
  const original={...bike.cargo,id:500}
  m.montero.cargo=original
- Object.assign(q,huntHouse,{huntEligible:true})
- m.action(q,{type:'huntStart'})
+ Object.assign(q,huntHouse)
+ m.action(q,{type:'poachingStart'})
  assert.ok(m.huntMission.car&&m.huntMission.car!==m.montero)
  Object.assign(bike,{x:121.6,y:26.1,z:-1080.4})
  m.seat(p,bike)

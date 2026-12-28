@@ -424,7 +424,6 @@ export async function game(socket,duel,accountId){
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
   if(hunt?.control(k)||vega?.control(k))return
-  if(k==='KeyH'&&job?.repeatHunt())return
   if(k==='KeyT'&&games?.toggle())return
   if(k==='KeyZ'&&near&&fishingTrip())return pickup()
   if(k==='KeyE'&&(workshop?.act()||vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
@@ -500,7 +499,6 @@ export async function game(socket,duel,accountId){
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
    if(hunt?.control(action)||vega?.control(action))return
-  if(action==='holster'&&job?.repeatHunt())return
    if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
    if(action==='pickup'&&workshop?.act())return

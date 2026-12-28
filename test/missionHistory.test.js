@@ -113,22 +113,37 @@ test('Doce puntas · rechazar el piso cuenta y la séptima misión abre el encar
   assert.ok(match.privateState(p).huntEligible && !p.huntUnlocked)
 })
 
-test('Doce puntas · una única licencia, récord, XP inicial y sin monedas por el ciervo del tutorial', options, async t => {
+test('Doce puntas · solo se registra una entrega aunque lleguen dos cierres y se reenvíe el recibo', options, async t => {
   const { register, history, hunt, users } = await setup(t)
   const p = await register('Cazador')
   await users.updateOne({ _id: new ObjectId(p.id) }, { $set: completed })
-  const token = randomUUID()
-  const first = await hunt(p.id, date, token, 340000)
-  await hunt(p.id, date, token, 340000)
-  const repeat = await hunt(p.id, date + 600000, randomUUID(), 300000)
+  const tokens = [randomUUID(), randomUUID()]
+  const results = await Promise.all(tokens.map(token => hunt(p.id, date, token, 340000)))
+  assert.equal(results.filter(r => r.reward.error === 'completed').length, 1)
+  const index = results.findIndex(r => r.reward.first)
+  const first = results[index]
   assert.equal(first.reward.xp, 80)
   assert.equal(first.coins, 0)
-  assert.equal(repeat.reward.xp, 0)
+  assert.deepEqual((await hunt(p.id, date, tokens[index], 340000)).reward, first.reward)
+  const repeat = await hunt(p.id, date + 600000, randomUUID(), 300000)
+  assert.equal(repeat.reward.error, 'completed')
   assert.equal(repeat.coins, 0)
   const { missions } = await history(p)
-  assert.equal(missions.hunt.runs, 2)
-  assert.equal(missions.hunt.best, 300000)
-  assert.equal(missions.hunt.recent.length, 2)
+  assert.equal(missions.hunt.runs, 1)
+  assert.equal(missions.hunt.best, 340000)
+  assert.deepEqual(missions.hunt.recent, [{ at: date, elapsed: 340000, coins: 0, xp: 80 }])
+  assert.equal((await users.findOne({ _id: new ObjectId(p.id) })).xp, 80)
+})
+
+test('Doce puntas · se mantienen las partidas antiguas sin admitir otra entrega', options, async t => {
+  const { register, history, hunt, users } = await setup(t)
+  const p = await register('Veterana')
+  const recent = [{ at: date + 600000, elapsed: 300000, coins: 0, xp: 0 }, { at: date, elapsed: 340000, coins: 0, xp: 80 }]
+  const previous = { runs: 2, best: 300000, bestAt: date + 600000 }
+  const receipts = recent.map(({ at, ...reward }) => ({ token: randomUUID(), at, reward })).reverse()
+  await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { 'missions.hunt': { ...previous, receipts } } })
+  assert.equal((await hunt(p.id, date + 1200000, randomUUID(), 290000)).reward.error, 'completed')
+  assert.deepEqual((await history(p)).missions.hunt, { ...previous, recent })
 })
 
 test('Ni un tiro más · exige Doce puntas, conserva el permiso y registra las repeticiones sin volver a dar XP', options, async t => {

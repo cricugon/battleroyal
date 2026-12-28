@@ -80,6 +80,20 @@ function scene(kind='hunt'){
  return {m,p,q,mission,wild,car,wait,act,move,skip,arrive,shoot,approach}
 }
 
+function onlySecondTrip(m,p){
+ Object.assign(p,huntHouse)
+ // Ni el antiguo botón de repetición ni un permiso enviado por el cliente
+ // pueden reabrir el encargo del ciervo.
+ for(const flags of [{},{huntEligible:true,huntUnlocked:false}]){
+  m.action(p,{type:'huntStart',...flags})
+  assert.ok(!m.huntMission.owner&&!p.huntPermit&&!m.montero.huntOwner)
+ }
+ m.action(p,{type:'poachingStart'})
+ assert.equal(m.huntMission.owner,p)
+ assert.equal(m.huntMission.run.kind,'poaching')
+ assert.equal(m.huntMission.run.phase,'intro')
+}
+
 test('Ni un tiro más · exige Doce puntas incluso si el cliente afirma haberlo terminado',()=>{
  const {m,p,mission}=scene()
  m.action(p,{type:'poachingStart',huntUnlocked:true})
@@ -142,6 +156,8 @@ test('Ni un tiro más · el único blanco es el jabalí y la espera protegida de
  assert.ok(p.poachingUnlocked&&!p.cinematic&&!mission.owner&&!m.cars.includes(car))
  assert.equal(m.montero.cargo.id,75)
  assert.ok(!p.hunt&&!p.gameBag)
+ onlySecondTrip(m,p)
+ assert.ok(p.poachingUnlocked&&mission.car!==m.montero)
 })
 
 test('Ni un tiro más · al morir en la espera se retira la pieza, se conserva la misión y se presta el coche',()=>{
@@ -193,7 +209,7 @@ test('Ni un tiro más · sin saltar, el observador vuelve al puesto y se acredit
  assert.ok(!p.poachingUnlocked)
 })
 
-test('Doce puntas · solo el servidor abre el encargo y conserva la licencia anterior',()=>{
+test('Doce puntas · el servidor conserva la licencia anterior y rechaza repetir el ciervo tras reconectar',()=>{
  const m=new Match({now:100000,crowd:false})
  const user={id:'a'.repeat(24),name:'Ana'}
  const p=m.join(user)
@@ -206,9 +222,8 @@ test('Doce puntas · solo el servidor abre el encargo y conserva la licencia ant
  assert.ok(m.privateState(p).huntUnlocked&&!m.huntMission.owner&&!m.montero.huntOwner)
  m.disconnect(p)
  assert.equal(m.join({...user,huntEligible:true,huntUnlocked:true}),p)
- assert.ok(m.privateState(p).huntEligible&&!m.publicState(p).huntEligible)
- start()
- assert.equal(m.huntMission.owner,p)
+ assert.ok(m.privateState(p).huntUnlocked&&!m.publicState(p).huntUnlocked)
+ onlySecondTrip(m,p)
  const duel=new Match({now:100000,crowd:false,duel:true})
  const q=duel.join({...user,huntEligible:true},'mobile','red')
  Object.assign(q,huntHouse)
@@ -218,6 +233,7 @@ test('Doce puntas · solo el servidor abre el encargo y conserva la licencia ant
 
 test('Doce puntas · reserva compartida, límite de dos piezas mayores y retorno de la fauna al cancelar',()=>{
  const {m,p,q,mission,arrive,wild,car,wait}=scene()
+ assert.ok(m.privateState(p).huntEligible&&!m.publicState(p).huntEligible)
  wild.tick(m.now,.025,[q])
  wait(100001)
  const major=()=>[...wild.animals.values()].filter(a=>a.species==='deer'||a.species==='boar')
@@ -233,7 +249,7 @@ test('Doce puntas · reserva compartida, límite de dos piezas mayores y retorno
  m.action(q,{type:'enter',id:car.id})
  assert.ok(!q.vehicle)
  Object.assign(q,huntHouse)
- m.action(q,{type:'huntStart'})
+ m.action(q,{type:'poachingStart'})
  assert.equal(mission.owner,p)
  m.action(p,{type:'missionCancel'})
  assert.ok(!mission.owner&&!car.huntOwner&&!p.huntPermit&&!p.huntUnlocked)
@@ -313,6 +329,7 @@ test('Doce puntas · tiro en sigilo, reintento, recogida, viaje y entrega sin ar
  wait(huntFilms.outro)
  assert.ok(p.huntUnlocked)
  assert.ok(!p.cinematic&&!p.vehicle&&!car.cargo&&!car.huntOwner&&!p.huntPermit&&!mission.owner)
+ onlySecondTrip(m,p)
 })
 
 test('Doce puntas · muerte y desconexión liberan el ciervo, el Montero y la reserva de recogida',()=>{
@@ -370,14 +387,15 @@ test('Doce puntas · se entrega el ciervo con otro Montero sin mover el público
  assert.deepEqual(car,original)
 })
 
-test('Doce puntas · repetir junto al maletero lleno o con el coche ausente conserva el préstamo público',()=>{
+test('Ni un tiro más · repetir junto al maletero lleno o con el coche ausente conserva el préstamo público',()=>{
  for(const away of [false,true]){
-  const {m,p,q,car,mission,skip}=scene()
-  p.huntUnlocked=true
+  const {m,p,q,car,mission,skip}=scene('poaching')
+  p.poachingUnlocked=true
   if(away)Object.assign(car,vegaEntry,{returnAt:m.now+monteroReturnMs})
   else Object.assign(car,{cargo:{id:99},extraCargo:[{id:100},{id:101}]})
   const original={...car}
-  m.action(p,{type:'huntStart'})
+  m.action(p,{type:'poachingStart'})
+  assert.equal(mission.run.kind,'poaching')
   skip()
   const loan=mission.car
   assert.notEqual(loan,car)
@@ -391,7 +409,7 @@ test('Doce puntas · repetir junto al maletero lleno o con el coche ausente cons
   assert.equal(p.vehicle,loan)
   if(away)m.disconnect(p)
   else m.action(p,{type:'missionCancel'})
-  assert.ok(!m.cars.includes(loan)&&!m.hunting.drops.size&&!p.vehicle&&!p.huntPermit&&p.huntUnlocked)
+  assert.ok(!m.cars.includes(loan)&&!m.hunting.drops.size&&!p.vehicle&&!p.huntPermit&&p.huntUnlocked&&p.poachingUnlocked)
   assert.deepEqual(car,original)
  }
 })

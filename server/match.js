@@ -1172,7 +1172,7 @@ export class Match{
    ...(this.forage.owner===p?{mission:{...this.forage.run}}:this.forage.owner&&{forageBusy:true}),
    ...(this.fiesta.owner===p?{mission:{...this.fiesta.run}}:this.fiesta.owner&&{fiestaBusy:true}),
    ...(p.corderoEligible&&{corderoEligible:true}),
-   ...(p.huntEligible&&{huntEligible:true}),
+   ...(p.huntEligible&&!p.huntUnlocked&&!this.publicCoins?.savingHunts?.has(p.id)&&{huntEligible:true}),
    ...(p.huntUnlocked&&{huntUnlocked:true}),
    ...(p.poachingUnlocked&&{poachingUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),

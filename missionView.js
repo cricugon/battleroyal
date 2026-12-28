@@ -57,7 +57,6 @@ const layout=`
    <strong></strong><div class="jobMeter" hidden><span></span><i></i></div></div>
   </div>
   <button id="missionAction" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd><span></span></button>
-  <button id="repeatHunt" type="button" aria-keyshortcuts="H" hidden><kbd>H</kbd><span>Repetir · Doce puntas</span></button>
   <div class="jobCall" hidden>
    <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2q2 4 6 6l2-2 5 2v4q0 2-3 1A20 20 0 0 1 3 6q0-3 1-3Z"/></svg><span></span></b>
    <p></p>
@@ -114,7 +113,6 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const parish=createHarinaView(scene,driverModel)
  const fiesta=createFiestaView(scene,root,send,driverModel)
  const card=find('.jobCard'),film=find('.jobFilm'),button=find('#missionAction'),banner=find('.jobReward')
- const repeat=find('#repeatHunt')
  const skipButton=find('#missionSkip'),subtitle=find('.jobFilm p')
  const instruction=find('.jobCard strong'),timer=find('time'),meter=find('.jobMeter'),bar=find('.jobMeter i')
  const stats=find('.jobMeter span'),map=find('canvas'),g=map.getContext('2d')
@@ -177,12 +175,6 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   return true
  }
  button.onclick=act
- function repeatHunt(){
-  if(root.hidden||repeat.hidden||action!=='poachingStart')return false
-  send('huntStart')
-  return true
- }
- repeat.onclick=repeatHunt
  function skip(){
   // El estado de la misión decide si la escena se puede saltar, incluso
   // en el primer fotograma al volver del menú de la patrulla.
@@ -222,9 +214,11 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    return
   }
   if(result.kind==='hunt'){
-   write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':first?'Caza y Montero desbloqueados':'Ciervo entregado')
-   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':(first?'Nuevo encargo · «'+poachingTitle+'»':'Piezas enteras al Cazador · Despiece en tiendas')+(xp?'   ·   +'+xp+' XP':''))
-   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):'')+(first?'   ·   Primera vez':''))
+   const pending=error&&error!=='completed'
+   if(error)write(find('.jobReward h2'),pending?'Sin confirmar':'Misión ya completada')
+   write(find('.jobReward strong'),pending?'No se pudo confirmar el desbloqueo':'Caza y Montero desbloqueados')
+   write(find('.jobReward p'),pending?'Comprueba tu ficha de misiones.':'Nuevo encargo · «'+poachingTitle+'»'+(xp?'   ·   +'+xp+' XP':''))
+   write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed):'')
    return
   }
   if(result.kind==='poaching'){
@@ -339,7 +333,6 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   film.hidden=!filmOn
   action=null
   button.hidden=true
-  repeat.hidden=true
   card.hidden=true
   if(m&&attempt!==lastAttempt){
    until=0
@@ -495,7 +488,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    line=blessingTitle+' Vuelve cuando puedas conducir.'
   }
   card.hidden=!banner.hidden&&!m
-  if(card.hidden&&action&&action!=='poachingStart'&&finishedKind===(lesson?.near?'hunt':trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
+  if(card.hidden&&action&&!lesson?.near&&finishedKind===(trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
   write(heading,net?.title??rod?.title??lesson?.title??(hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables)))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
@@ -517,10 +510,6 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   }
   if(action){
    button.hidden=false
-   if(action==='poachingStart'&&lesson.repeatHunt){
-    repeat.hidden=false
-    write(repeat.firstElementChild,label('holster')||'H')
-   }
    write(button.lastElementChild,prompt)
    write(button.firstElementChild,label('car')||'E')
   }
@@ -531,5 +520,5 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   if(root.querySelector('#fiestaChoice').hidden)housing?.key(e)
   else fiesta.key(e)
  }
- return {act,repeatHunt,skip,paint,hide,finish,choiceKey,get loadingId(){return feast.loadingId},get focus(){return focus},get prompted(){return !!action&&!root.hidden}}
+ return {act,skip,paint,hide,finish,choiceKey,get loadingId(){return feast.loadingId},get focus(){return focus},get prompted(){return !!action&&!root.hidden}}
 }

@@ -374,11 +374,11 @@ El Cazador enseña a **un vecino cada vez**. Si el Montero de uso público está
 
 Al terminar o cancelar se retira el coche de sustitución. Si mueres, cualquiera puede conducir el Montero del encargo durante **dos minutos**, sin copiloto ni carga. El reintento empieza en casa del Cazador.
 
-Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el tutorial también necesitas haber terminado esos siete encargos.
+**Solo puedes completar Doce puntas una vez por cuenta.** Si abandonas antes de terminar, puedes volver a intentarlo. Si ya la completaste, conservas tu historial, la caza y el Montero.
 
 ### Ni un tiro más
 
-Después de [Doce puntas](#doce-puntas), vuelve a casa del Cazador en **Todos contra todos**. En el mismo halo, pulsa **E** para empezar este encargo o **H** para repetir la salida del ciervo si cumples los requisitos. En móvil tienes los dos botones en pantalla.
+Después de [Doce puntas](#doce-puntas), vuelve a casa del Cazador en **Todos contra todos**. En el mismo halo, pulsa **E**, usa **○ / B** en el mando o toca **Empezar · Ni un tiro más**.
 
 1. Conduce el Montero a la Vega y ve al puesto de la primera senda. Agáchate, abate el jabalí con la escopeta prestada y déjalo allí.
 2. Espera **90 segundos** desde que caiga. Puedes moverte. Al terminar la cuenta atrás, vuelve a agacharte en el puesto si te has apartado. Verás llegar a los buitres y aparecer un lince. El Cazador te explicará el riesgo de vender esas piezas.

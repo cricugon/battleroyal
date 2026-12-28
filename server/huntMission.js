@@ -83,6 +83,7 @@ export class HuntMission{
  }
  start(p,started,kind='hunt'){
   const m=this.match
+  if(m.publicCoins?.savingHunts?.has(p.id))return
   if(m.duel||p.bot||!p.connected||p.trading||p.smoke||p.cinematic||p.vegaBusy||m.missionFor(p)||!canStartHunt(p,kind))return
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,busy)

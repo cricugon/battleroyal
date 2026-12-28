@@ -10,6 +10,7 @@ export class PublicCoins{
   this.match=match
   this.hidden=new HiddenCoins(match.now)
   this.pending=new Map()
+  this.savingHunts=new Set()
  }
  connect(p,now){
   delete p.coinReward
@@ -42,6 +43,8 @@ export class PublicCoins{
  }
  mission(p,elapsed,kind,fined=false,confirm){
   const now=this.match.now
+  // El jugador puede volver a entrar con otro objeto antes de confirmar la entrega.
+  if(kind==='hunt')this.savingHunts.add(p.id)
   this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed,fined),reward=>{
    const current=this.match.players.get(p.id)
    if(current&&reward&&!reward.error&&current.level!==reward.level){
@@ -58,7 +61,10 @@ export class PublicCoins{
     delete current.savingFish
     if(reward&&(!reward.error||reward.error==='completed'))current.fishingDone=true
    }
-   if(current&&kind==='hunt'&&reward&&!reward.error)current.huntUnlocked=true
+   if(kind==='hunt'){
+    this.savingHunts.delete(p.id)
+    if(current&&reward&&(!reward.error||reward.error==='completed'))current.huntUnlocked=true
+   }
    if(current&&kind==='poaching'&&reward&&!reward.error)current.poachingUnlocked=true
    if(confirm)return confirm(reward)
    const result=reward??{error:true,coins:0,xp:0,elapsed}

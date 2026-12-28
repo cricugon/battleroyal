@@ -63,7 +63,7 @@ test('Montero · la plaza ocupada por un copiloto se respeta sin bloquear Doce p
  enter(a)
  enter(b)
  exit(a)
- Object.assign(c,huntHouse)
+ Object.assign(c,huntHouse,{huntEligible:true,huntUnlocked:false})
  assert.ok(!m.privateState(c).huntBusy)
  assert.match(m.privateState(c).monteroNotice,/en uso · Robledo/)
  m.action(c,{type:'huntStart'})
@@ -118,7 +118,7 @@ test('Montero · caben dos junto a Huertas y conservan la salida aunque esté oc
   enter(a)
   Object.assign(c,huntHouse)
   if(blocked)Object.assign(m.cars[0],{x:126.1,y:26.2,z:-1081.27,yaw:monteroPark.yaw})
-  m.action(c,{type:'huntStart'})
+  m.action(c,{type:'poachingStart'})
   const loan=m.huntMission.car
   assert.ok(loan&&loan.id!==car.id&&!m.carAt(huntHouse.x,huntHouse.z))
   assert.ok(Math.hypot(car.x-loan.x,car.z-loan.z)>3)
