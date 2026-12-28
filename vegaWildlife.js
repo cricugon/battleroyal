@@ -12,6 +12,7 @@ import {lowPose} from './online/lowPose.js'
 const {PI,sin,cos,min,max,hypot}=Math
 const {lerp,smoothstep:step}=T.MathUtils
 const forward=new T.Vector3(0,0,1),v=new T.Vector3()
+const up=new T.Vector3(0,1,0),inverse=new T.Quaternion()
 const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.56})
 let lashings,rack,blade,hand,sleeve
 const circle=new T.CircleGeometry(1,18).rotateX(-PI/2)
@@ -146,6 +147,12 @@ export function makeWildlife(animal){
    shadow.visible=!loaded&&altitude<2
    shadow.position.y=.018-1.17*(a.leap||0)-altitude
    shadow.scale.set(radius*(.59+.24*fall+min(1,altitude)),radius*1.24,1)
+   // En vuelo el ave está nivelada. Solo la sombra sigue la pendiente
+   // del talud. Al posarse, la raíz del modelo ya incorpora esa pendiente.
+   if(shadow.visible&&a.groundNormal){
+    v.copy(a.groundNormal).applyQuaternion(inverse.copy(root.quaternion).invert())
+    shadow.quaternion.setFromUnitVectors(up,v)
+   }else shadow.quaternion.identity()
   }
   // Una vez consumida la pieza queda aplastada y descolorida. Los
   // materiales de las demás instancias de la especie se mantienen intactos.

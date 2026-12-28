@@ -11,10 +11,11 @@ const short={public:'Todos',duel:'Duelo',solo:'Indiv.',queue:'En cola'}
 import {TITLE as corderoTitle} from '../shared/corderoStory.js'
 import {TITLE as flourTitle} from '../shared/harinaStory.js'
 import {TITLE as huntTitle} from '../shared/huntTutorial.js'
+import {TITLE as poachingTitle} from '../shared/poaching.js'
 import {TITLE as fishingTitle} from '../shared/fishing.js'
 import {TITLE as netTitle} from '../shared/crayfish.js'
 import {kartTitle} from '../shared/kartLesson.js'
-const jobs={kart:kartTitle,crayfish:netTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle}
+const jobs={kart:kartTitle,crayfish:netTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle,poaching:poachingTitle}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

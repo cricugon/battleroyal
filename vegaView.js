@@ -1,4 +1,5 @@
 import {plots,inVega,plotAt,frontage,plotLimit} from './shared/vega.js'
+import {huntingTrip} from './shared/poaching.js'
 import {atBikePark,atEntry,atTurn,atFarEnd,gateHere} from './shared/vegaTravel.js'
 import {isAtNotice} from './shared/townHall.js'
 import {createVega,addVegaSign} from './vega.js'
@@ -344,7 +345,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   let text=''
   context=null
   if(enabled&&!dialog.open){
-   if(mission?.kind==='hunt'){
+   if(huntingTrip(mission)){
     if(p.vehicle===mission.carId&&mission.phase==='travel'&&atTurn(p)){
      context='vega';text='Ir a la Vega con el Cazador'
     }else if(p.vehicle===mission.carId&&mission.phase==='return'&&atEntry(p)){

@@ -115,6 +115,11 @@ export function setupPublicRewards(db){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
     Object.assign(filter,huntRequirements)
    }
+   if(kind==='poaching'){
+    // Las cuentas con «Doce puntas» ya registrado conservan el acceso.
+    if(!(current.missions?.hunt?.runs>0))return result(current,{error:'locked'},0)
+    filter['missions.hunt.runs']={$gt:0}
+   }
    if(kind==='cordero'){
     if(!corderoEligible(current))return result(current,{error:'locked'},0)
     filter['missions.fiesta.runs']={$gt:0}
@@ -184,6 +189,7 @@ export function setupPublicRewards(db){
   crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),
+  poaching:(id,now,token,elapsed)=>missionReward('poaching',0,id,now,token,elapsed),
   cordero:(id,now,token,elapsed,fined)=>missionReward('cordero',fined?10:20,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
   forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),

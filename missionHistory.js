@@ -5,6 +5,7 @@ import {readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloF
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
+import {TITLE as poachingTitle} from './shared/poaching.js'
 import {readSoloHarina,readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
 import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
@@ -176,6 +177,32 @@ const stag=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
    <ellipse cx="14" cy="-4" rx="3.5" ry="3" fill="#151a16"/>
   </g>`).join('')}
  </g></svg>`
+const lynx=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <path fill="#43888c" d="M0 0H300V152H0z"/>
+ <circle fill="#ffda91" cx="187" cy="86" r="61"/>
+ <path fill="#356065" d="M0 68L64 42 129 87 172 64 222 80 268 53 300 67V152H0z"/>
+ <path fill="#16353b" d="M0 101Q58 67 135 104T300 87V152H0z"/>
+ <g fill="#14292e">
+  <path d="M47 25Q68 19 84 34Q98 18 123 22L113 29Q96 29 85 43Q71 31 56 33Z"/>
+  <path d="M68 55Q79 47 93 53Q100 43 114 42L110 48Q103 48 94 59Q82 53 75 58Z"/>
+ </g>
+ <g transform="translate(192 91)">
+  <path fill="#d18440" d="M-42-10Q-39-45 0-48Q39-45 42-10L35 24 11 43H-11L-35 24Z"/>
+  ${[-1,1].map(side=>`<g transform="scale(${side} 1)" fill="#281f20">
+   <path d="M18-39L46-62 51-83 53-62 49-42 38-21Z"/>
+   <path fill="#edb475" d="M24-38L44-53 36-25Z"/>
+   <path d="M37-17L60 3 49 1 61 19 49 15 48 32 41 23 37 41 15 32Z"/>
+   <path fill="#ffe1ad" d="M27-11L44 8 36 7 41 20 26 15 24 32 8 40H0V12L10 6Z"/>
+   <path d="M9-9Q19-19 33-15Q26-2 14-4L7 9Z"/>
+   <circle cx="19" cy="-10" r="5" fill="#ffce54"/>
+   <ellipse cx="19" cy="-10" rx="1.75" ry="3.8"/>
+   <path d="M6-38L12-32 10-21 6-29ZM18-31L24-28 19-23Z"/>
+   <circle cx="20" cy="16" r="1.6"/><circle cx="13" cy="20" r="1.4"/>
+   <path fill="none" stroke="#382829" stroke-width="2" d="M0 16V23Q7 30 12 26"/>
+  </g>`).join('')}
+  <path d="M-10 10Q0 6 10 10L0 19Z" fill="#281f20"/>
+ </g>
+</svg>`
 const catalog=[{
  id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
  hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
@@ -208,7 +235,11 @@ const catalog=[{
 },{
  id:'hunt',name:huntTitle,place:'Frente al cuartel',art:stag,
  hint:'Completa las siete misiones anteriores a la de caza en Todos contra todos. Con el Inversor vale cualquier respuesta. Después busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca.',
- prize:'Desbloquea el Montero y la recogida, el despiece y la venta de caza. Hasta 80 XP la primera vez.'
+ prize:'Podrás usar el Montero y recoger y vender caza mayor y menor. Los ciervos y jabalíes también se pueden despiezar. Hasta 80 XP la primera vez.'
+},{
+ id:'poaching',name:poachingTitle,place:'Casa del Cazador',art:lynx,
+ hint:`Termina «${huntTitle}» en Todos contra todos y vuelve al portal de Huertas, frente al cuartel. El Cazador quiere enseñarte qué pasa después de abatir un jabalí.`,
+ prize:'Desbloquea la recogida y venta de buitres y linces. La primera vez ganas hasta 80 XP. Puedes repetir la misión.'
 },{
  id:'fishing',name:fishingTitle,place:'Charca de Angelón',local:readSoloFishing,
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">

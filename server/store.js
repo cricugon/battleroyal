@@ -105,6 +105,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    filter['storeReceipts.token']={$ne:token}
    const mission=offer.river?'crayfish':offer.hunt?'hunt':'fishing'
    filter['missions.'+mission+'.runs']={$gt:0}
+   if(offer.illegal)filter['missions.poaching.runs']={$gt:0}
   }
   // El servidor decide una vez por intento. Un reintento de la misma
   // escritura conserva tanto el sorteo como el identificador de recibo.

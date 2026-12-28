@@ -69,7 +69,7 @@ export class StoreCounter{
   if(whole?.part!=='whole'||!m.publicCoins||p.trading)return
   // Reservar solo la pieza ofrecida. Si el vendedor muere mientras se
   // confirma el abono, no debe caer una segunda copia con la mochila.
-  const stock={id:p.id,huntUnlocked:p.huntUnlocked,hunt:p.hunt,bag:{}}
+  const stock={id:p.id,huntUnlocked:p.huntUnlocked,poachingUnlocked:p.poachingUnlocked,hunt:p.hunt,bag:{}}
   const origin={x:p.x,y:p.y,z:p.z,yaw:p.yaw}
   const {animal}=p.hunt,life=p.life
   this.beginTrade(p)

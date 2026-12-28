@@ -59,6 +59,7 @@ export class PublicCoins{
     if(reward&&(!reward.error||reward.error==='completed'))current.fishingDone=true
    }
    if(current&&kind==='hunt'&&reward&&!reward.error)current.huntUnlocked=true
+   if(current&&kind==='poaching'&&reward&&!reward.error)current.poachingUnlocked=true
    if(confirm)return confirm(reward)
    const result=reward??{error:true,coins:0,xp:0,elapsed}
    this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})

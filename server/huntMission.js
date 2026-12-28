@@ -1,9 +1,10 @@
 import {canStartHunt,HUNT_STOP,HUNT_DEER,huntFilms} from '../shared/huntTutorial.js'
+import {HUNT_BOAR,poachingFilms} from '../shared/poaching.js'
 import {huntHouse,monteroPark,monteroId,createMontero} from '../shared/montero.js'
 import {distance} from '../shared/catalog.js'
 import {recoverySpace,recoverMissionVehicle} from '../shared/driving.js'
 import {recoverySeconds} from '../shared/missionRecovery.js'
-import {carcassMs} from '../shared/wildlife.js'
+import {carcassMs,carrionMs} from '../shared/wildlife.js'
 import {inVega,vegaHeight,trailHeads,trailZ} from '../shared/vega.js'
 import {inCubillo} from '../shared/cubillo.js'
 import {outsideTown} from '../shared/perimeter.js'
@@ -15,7 +16,8 @@ import {resetStance} from '../shared/stance.js'
 
 const busy='El Cazador ya está enseñando a otro vecino.'
 const shotSpot={x:HUNT_STOP.x+3,y:0,z:trailZ(trailHeads[0],HUNT_STOP.x+3)}
-const film=phase=>huntFilms[phase]!=null
+const duration=run=>(run.kind==='poaching'?poachingFilms:huntFilms)[run.phase]
+const quarry=run=>run.kind==='poaching'?HUNT_BOAR:HUNT_DEER
 const crouched=p=>p.stance==='crouch'&&!p.jump&&!p.vault&&!p.vehicle
 
 function location({x,z}){
@@ -73,15 +75,15 @@ export class HuntMission{
  snapshot(p){
   if(p===this.owner)return {mission:{...this.run}}
   if(!p.huntEligible&&!p.huntUnlocked)return
-  const state=p.huntEligible&&this.owner?{huntBusy:true}:null
+  const state=this.owner?{huntBusy:true}:null
   if(p.dead||p.vehicle||p.hunt||distance(p,monteroPark)>6)return state
   const car=this.match.montero,status=monteroStatus(car)
   if(!status)return state
   return {...state,monteroNotice:'Montero '+status+' · '+location(car)}
  }
- start(p,started){
+ start(p,started,kind='hunt'){
   const m=this.match
-  if(m.duel||p.bot||!p.connected||p.trading||p.smoke||p.cinematic||p.vegaBusy||m.missionFor(p)||!canStartHunt(p))return
+  if(m.duel||p.bot||!p.connected||p.trading||p.smoke||p.cinematic||p.vegaBusy||m.missionFor(p)||!canStartHunt(p,kind))return
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,busy)
   const car=monteroStatus(m.montero)?loanMontero(m,monteroId+'-'+ ++this.serial):m.montero
@@ -93,7 +95,7 @@ export class HuntMission{
   car.passenger=false
   this.owner=p
   this.car=car
-  this.run={kind:'hunt',carId:car.id,started:started??m.now}
+  this.run={kind,carId:car.id,started:started??m.now}
   p.huntPermit=true
   this.phase('intro')
   this.publish()
@@ -106,7 +108,7 @@ export class HuntMission{
   if(phase!=='shoot')this.restoreWeapon()
   run.phase=phase
   run.since=m.now
-  p.cinematic=film(phase)
+  p.cinematic=duration(run)!=null
   if(p.cinematic){
    resetStance(p)
    Object.assign(p,{input:still(),vx:0,vz:0,reloadAt:0})
@@ -114,7 +116,7 @@ export class HuntMission{
   }
  }
  skip(p){
-  if(this.owner===p&&film(this.run.phase))this.run.since=this.match.now-huntFilms[this.run.phase]
+  if(this.owner===p&&duration(this.run))this.run.since=this.match.now-duration(this.run)
  }
  driving(p){
   return this.owner===p&&p.vehicle===this.car&&this.car.driver===p.id
@@ -122,7 +124,10 @@ export class HuntMission{
  canTravel(p,to){
   if(!this.driving(p))return false
   if(to==='vega')return this.run.phase==='travel'
-  return to==='town'&&this.run.phase==='return'&&this.car.cargo?.id===this.run.deerId
+  return to==='town'&&this.run.phase==='return'&&this.readyToReturn()
+ }
+ readyToReturn(){
+  return this.run.kind==='poaching'?!!this.run.observed:this.car.cargo?.id===this.run.deerId
  }
  recover(p){
   if(!this.driving(p)||p.cinematic)return
@@ -143,10 +148,12 @@ export class HuntMission{
   const {run,car}=this
   if(!run)return true
   if(p!==this.owner)return id!==car.id&&id!==run.deerId
+  if(run.kind==='poaching')return false
   if(action==='take')return run.phase==='take'&&id===run.deerId&&this.deer?.dead
   return action==='load'&&run.phase==='load'&&id===car.id&&p.hunt?.animal.id===run.deerId&&!car.cargo
  }
  canHit(p,a){
+  if(this.owner===p&&this.run.kind==='poaching'&&a!==this.deer)return false
   if(this.owner===p&&this.loaned&&a!==this.deer)return false
   if(!a.locked)return true
   return p===this.owner&&a===this.deer&&this.run.phase==='shoot'&&this.inPosition(p)
@@ -182,6 +189,14 @@ export class HuntMission{
   if(this.run.phase!=='shoot'||!this.inPosition(p))return
   if(hits.has(this.deer)&&this.deer.dead){
    delete this.run.retryAt
+   if(this.run.kind==='poaching'){
+    const {x,y,z,yaw,deadAt}=this.deer
+    this.run.bait={x,y,z,yaw}
+    this.run.watchAt=deadAt+carrionMs
+    p.input.aim=p.input.firing=false
+    this.phase('wait')
+    return
+   }
    this.phase('take')
    return
   }
@@ -206,11 +221,11 @@ export class HuntMission{
   run.retries=(run.retries??0)+1
   delete run.retryAt
   delete deer.deadAt
-  Object.assign(deer,HUNT_DEER,{dead:false,damage:0,hp:100,state:'idle',speed:0,head:0})
+  Object.assign(deer,quarry(run),{dead:false,damage:0,hp:100,state:'idle',speed:0,head:0})
   if(p.vehicle||p.vault)return this.phase('crouch')
   run.shot=this.shootingPoint()
   const yaw=Math.atan2(run.shot.x-deer.x,run.shot.z-deer.z)
-  const pitch=Math.atan2(deer.y+.92*deer.size-.96,distance(run.shot,deer))
+  const pitch=Math.atan2(deer.y+(deer.species==='boar'?.56:.92)*deer.size-.96,distance(run.shot,deer))
   Object.assign(p,run.shot,{yaw,pitch,stance:'crouch',posture:1,vx:0,vy:0,vz:0,jump:0,input:still(),reloadAt:0})
   if(this.loaned)p.weapons[0].mag=3
   this.arm(p)
@@ -227,7 +242,7 @@ export class HuntMission{
   const {owner:p,run,match:m,car}=this
   if(!p)return
   const driving=this.driving(p)
-  if(film(run.phase)&&now-run.since<huntFilms[run.phase])return
+  if(duration(run)&&now-run.since<duration(run))return
   switch(run.phase){
    case 'intro':
     car.passenger=true
@@ -240,7 +255,7 @@ export class HuntMission{
     return
    case 'travel':
     if(!inVega(car.x,car.z)||!inVega(p.x,p.z))return
-    this.deer=m.hunting.wild.reserveDeer(HUNT_DEER,[...m.players.values()])
+    this.deer=m.hunting.wild.reserveDeer(quarry(run),[...m.players.values()])
     if(!this.deer)return
     run.deerId=this.deer.id
     return this.phase('arrival')
@@ -265,6 +280,15 @@ export class HuntMission{
      this.arm(p)
     }else if(run.phase==='shoot')this.phase('crouch')
     return
+   case 'wait':
+    // Tiempo real desde la baja. El escondite sigue siendo jugable y
+    // el grupo de observación no se puede espantar desde otra partida.
+    if(now<run.watchAt||!this.inPosition(p)||p.vault)return
+    m.hunting.wild.releaseDeer(this.deer)
+    return this.phase('watch')
+   case 'watch':
+    run.observed=true
+    return this.phase('return')
    case 'take':
     if(p.hunt?.animal.id===run.deerId){
      m.hunting.wild.releaseDeer(this.deer)
@@ -279,14 +303,15 @@ export class HuntMission{
     if(driving&&!inVega(car.x,car.z))this.phase('home')
     return
    case 'home':
-    if(driving&&car.cargo?.id===run.deerId&&distance(car,monteroPark)<6){
+    if(driving&&this.readyToReturn()&&distance(car,monteroPark)<6){
      run.deliveredAt=now
      this.phase('outro')
     }
     return
    case 'outro':
     this.release(p)
-    if(m.publicCoins)m.publicCoins.mission(p,run.deliveredAt-run.started,'hunt')
+    if(m.publicCoins)m.publicCoins.mission(p,run.deliveredAt-run.started,run.kind)
+    else if(run.kind==='poaching')p.poachingUnlocked=true
     else p.huntUnlocked=true
   }
  }
@@ -307,7 +332,7 @@ export class HuntMission{
   delete car.radioStartedAt
   p.cinematic=false
   if(death){
-   p.retryMission={kind:'huntMission',started:run.started}
+   p.retryMission={kind:'huntMission',started:run.started,lesson:run.kind}
    m.missionCars.abandon(car)
   }else if(car!==m.montero)m.missionCars.remove(car)
   else{
@@ -317,10 +342,11 @@ export class HuntMission{
   this.owner=this.run=this.deer=this.car=null
  }
  restart(p,started){
+  const lesson=p.retryMission?.lesson
   delete p.retryMission
   if(this.owner)return this.match.notice(p,busy)
   if(this.match.carAt(huntHouse.x,huntHouse.z))return this.match.notice(p,'La puerta está ocupada. Vuelve cuando esté libre.')
   Object.assign(p,huntHouse,{jump:0,vy:0,vault:null,deck:null,tunnel:false})
-  this.start(p,started)
+  this.start(p,started,lesson)
  }
 }

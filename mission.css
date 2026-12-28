@@ -46,6 +46,14 @@
  background:var(--accent);padding:8px 18px 8px 10px;color:#142129;border-radius:6px;box-shadow:0 4px #976b17,0 6px 16px #0006;
  font:20px/1 Cond;text-transform:uppercase;letter-spacing:.04em;touch-action:manipulation}
 #missionAction:hover{background:#ffdf86}
+#mission:has(#repeatHunt:not([hidden])) #missionAction{top:55%}
+#repeatHunt{position:absolute;left:50%;transform:translateX(-50%);top:calc(55% + 59px);min-height:42px;padding:7px 15px;
+ pointer-events:auto;touch-action:manipulation;white-space:nowrap;gap:8px;justify-content:center;
+ font:17px/1 Cond;text-transform:uppercase;letter-spacing:.04em;border:1px solid #ffffff73;
+ border-radius:6px;color:#fff4d9;background:#122231f5;box-shadow:0 3px 12px #0005}
+#repeatHunt:hover{background:#294159}
+#repeatHunt kbd{font:16px Cond;color:#152430;background:#fff2ce;padding:4px 8px;border-radius:4px}
+@media(pointer:coarse){#repeatHunt kbd{display:none}}
 .driving #missionAction{top:76%}
 #missionAction kbd{font:17px Cond;color:#fff;background:#1c2a34;padding:5px 9px;border:none}
 #missionCancel{margin:18px auto 0;color:#ffdf8a;font:17px Cond;border:1px solid #ffffff42;justify-content:center;min-height:40px;padding:4px 14px;border-radius:6px}

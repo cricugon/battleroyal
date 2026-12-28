@@ -370,11 +370,21 @@ El Cazador enseña a **un vecino cada vez**. Si el Montero de uso público está
 
 1. Sube al Montero con el Cazador de copiloto. En la bajada al cementerio toma el ramal derecho y confirma el viaje a la Vega.
 2. Avanza hasta la primera senda, frena y baja. Llega al puesto, agáchate y apunta a la cabeza. El Cazador te presta su escopeta con cartuchos para este tiro, aunque lleves un arma cargada. Al dejar el puesto recuperas tu equipo. Si se escapa, repites desde el puesto.
-3. Recoge el ciervo entero antes de cinco minutos. Está reservado para ti y no atrae a los buitres. Si se agota el tiempo, repites el tiro. Cárgalo en tu Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta.
+3. Recoge el ciervo entero antes de cinco minutos. Está reservado para ti y no atrae a los buitres. Si se agota el tiempo, repites el tiro. Cárgalo en tu Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza legal](#caza-en-la-vega) y el Montero para tu cuenta.
 
 Al terminar o cancelar se retira el coche de sustitución. Si mueres, cualquiera puede conducir el Montero del encargo durante **dos minutos**, sin copiloto ni carga. El reintento empieza en casa del Cazador.
 
 Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el tutorial también necesitas haber terminado esos siete encargos.
+
+### Ni un tiro más
+
+Después de [Doce puntas](#doce-puntas), vuelve a casa del Cazador en **Todos contra todos**. En el mismo halo, pulsa **E** para empezar este encargo o **H** para repetir la salida del ciervo si cumples los requisitos. En móvil tienes los dos botones en pantalla.
+
+1. Conduce el Montero a la Vega y ve al puesto de la primera senda. Agáchate, abate el jabalí con la escopeta prestada y déjalo allí.
+2. Espera **90 segundos** desde que caiga. Puedes moverte. Al terminar la cuenta atrás, vuelve a agacharte en el puesto si te has apartado. Verás llegar a los buitres y aparecer un lince. El Cazador te explicará el riesgo de vender esas piezas.
+3. Vuelve en el Montero sin carga y aparca junto a la casa. Al terminar se desbloquean la recogida y la venta de [buitres y linces](#caza-en-la-vega). Puedes repetir el encargo.
+
+Puedes saltar cualquiera de las cuatro escenas con la barra espaciadora, el mando o el botón **Saltar**. La espera en la senda forma parte del juego.
 
 ### El negocio del sedal
 
@@ -425,7 +435,8 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - Cada vez que completas una misión ganas **6 monedas** en **La primera siega**, **10** en **Cuatro alpacas** o **20** en **Que no pare la feria**.
 - [Un cordero para San Antonio](#un-cordero-para-san-antonio) da **20 monedas** o **10** si los guardias multan al alcalde.
 - [Harina de otro costal](#harina-de-otro-costal) da **20 monedas** cada vez que vuelves con la harina.
-- [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza. El Cazador se queda el ciervo del encargo, sin pago en monedas.
+- [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza legal. El Cazador se queda el ciervo del encargo, sin pago en monedas.
+- [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Otorga hasta 80 XP la primera vez y no paga monedas.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **1 moneda por unidad**.
 - Tras [A ras de suelo](#a-ras-de-suelo), en el [taller](#preparar-tu-kart) puedes comprar piezas permanentes de **100 a 1.000 monedas**.
@@ -491,7 +502,7 @@ Si ya tenías tres huertas al cambiar el límite, al entrar en **Todos contra to
 
 1. [Compra una huerta](#cómo-comprar-y-vender-huertas) en el tablón del Ayuntamiento.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
-3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Si haces [Doce puntas](#doce-puntas), viaja en el Montero del Cazador. Para los demás encargos, termina o cancela antes de viajar. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
+3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Si haces [Doce puntas](#doce-puntas) o [Ni un tiro más](#ni-un-tiro-más), viaja en el Montero del Cazador. Para los demás encargos, termina o cancela antes de viajar. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
 4. Entra en tu parcela y elige **Sacar aperos** con **E**, el botón de interacción del mando o un toque en pantalla. Mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
 5. Labra, siembra, riega y recoge con la hoz. Cada medianoche peninsular cuenta un día de crecimiento si hubo riego. Tras tres días completos seguidos sin agua, la planta se seca. Limpia esa casilla con la azada.
 6. Para regar en bloque, cava una reguera desde el río y abre la compuerta en la boca. Puede girar sin bifurcarse. Cada 30 segundos el agua recorre una casilla y riega las matas contiguas. Vuelve a la boca para cerrar antes del final o espera al cierre automático, incluso sin conexión. Se permite una reguera por cuenta y tres simultáneas en total.
@@ -504,7 +515,7 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 ### Caza en la Vega
 
-En **Todos contra todos** puedes disparar desde el principio. Completa [Doce puntas](#doce-puntas) para recoger y vender piezas, incluso si las abatió otra persona. Busca animales en los claros, a orillas del río y en la [Senda alta](MAPA.md#la-vega-del-cubillo). Acércate despacio, porque las carreras, los motores y los disparos pueden espantarlos. Un primer tiro a la cabeza deja la pieza intacta.
+En **Todos contra todos** puedes disparar desde el principio. Completa [Doce puntas](#doce-puntas) para recoger y vender piezas de caza legal, incluso si las abatió otra persona. Busca animales en los claros, a orillas del río y en la [Senda alta](MAPA.md#la-vega-del-cubillo). Acércate despacio, porque las carreras, los motores y los disparos pueden espantarlos. Un primer tiro a la cabeza deja la pieza intacta.
 
 | Especies | Cuántos puedes encontrar | Precio por pieza entera |
 |---|---|---|
@@ -517,7 +528,7 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 
 **Caza menor.** Guarda las perdices, las palomas torcaces y los conejos enteros en la mochila. Puedes llevar cuantos quepan en los **16 kg** que compartes con el resto del equipo. Véndelos en Súper M, en el estanco o de uno en uno en la puerta del Cazador, con las manos libres. La caza menor se vende **sin límite por hora**.
 
-**Caza ilegal.** Los linces y buitres solo se venden enteros al Cazador. Al intentar vender uno hay un **30 % de riesgo** de que intervenga la Guardia Civil. Si te sorprende, pierdes la pieza, te quedas sin cobrar y pagas **200 monedas de multa**, aunque el saldo quede en negativo.
+**Caza ilegal.** Puedes abatir buitres y linces antes de completar [Ni un tiro más](#ni-un-tiro-más), pero hace falta terminar esa misión para recogerlos, descargarlos de vehículos o venderlos. Los linces y buitres solo se venden enteros al Cazador. Al intentar vender uno hay un **30 % de riesgo** de que intervenga la Guardia Civil. Si te sorprende, pierdes la pieza, te quedas sin cobrar y pagas **200 monedas de multa**, aunque el saldo quede en negativo.
 
 **Límite de ventas.** Ciervos, jabalíes, linces y buitres comparten un máximo de **tres animales distintos en 60 minutos** entre el Cazador y las dos tiendas. Un decomiso no cuenta. Si vendes la piel a las 17:20 y la carne del mismo ciervo a las 17:45, solo cuenta una pieza y a las 18:20 vuelves a tener hueco. Si llegas al límite, puedes seguir cazando y conservas la pieza o el lote que no hayas podido vender.
 
@@ -536,7 +547,7 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 
 En pantalla táctil, pulsa el botón de la acción correspondiente. Guarda antes los aperos si estabas cultivando. Con una pieza en brazos puedes volver andando a Robledo, meterla en el maletero de un coche o atarla detrás de tu Vespino. Para venderla, descárgala y llévala en brazos a la puerta del Cazador, frente al cuartel. Puedes pulsar **Saltar** o la barra espaciadora durante la entrega. Se mantiene el cobro o la multa.
 
-El **Montero de uso público** resiste choques y disparos y admite tres piezas. Si está fuera, acércate a pie a su plaza frente al cuartel para consultar dónde está. Tras 30 minutos sin uso vuelve con la carga cuando la plaza queda libre. El coche de sustitución de [Doce puntas](#doce-puntas) se reserva para el encargo. Los turismos y el Vespino admiten una pieza cada uno.
+El **Montero de uso público** resiste choques y disparos y admite tres piezas. Si está fuera, acércate a pie a su plaza frente al cuartel para consultar dónde está. Tras 30 minutos sin uso vuelve con la carga cuando la plaza queda libre. En los dos viajes con el Cazador, el coche de sustitución se reserva para el encargo. Los turismos y el Vespino admiten una pieza cada uno.
 
 **Viajar en pareja.** Los dos jugadores deben haber completado [Doce puntas](#doce-puntas). El primero conduce. Con el coche parado, el segundo se acerca y pulsa **C** o toca **Subir de copiloto**. El conductor confirma el viaje a la Vega para ambos. El acompañante puede apuntar por la ventanilla derecha, disparar, cambiar de arma y recargar con los controles habituales. También puede recibir disparos. Para bajarte, espera a que el coche se detenga y pulsa **C** o **Bajar**. Durante el tutorial el Cazador ocupa la segunda plaza.
 

@@ -1,7 +1,8 @@
 import {createWildlife,huntValue,carcassMs,pickupRange,speciesCodes,fallMs,wildlifeRange} from '../shared/wildlife.js'
 import {huntRecord} from '../shared/captures.js'
 import {CAPACITY,load} from '../shared/catalog.js'
-import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition,gameCount,huntShare,illegalGame,smallGame,smallGameLot} from '../shared/hunting.js'
+import {skinMs,liftMs,gameParts,cargoVehicle,cargoPiece,speciesName,condition,gameCount,huntShare,
+ illegalGame,poachingLocked,poachingNotice,smallGame,smallGameLot} from '../shared/hunting.js'
 import {atHunter,monteroReturnMs} from '../shared/montero.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {shotDamage} from '../shared/ballistics.js'
@@ -66,8 +67,10 @@ export class Hunting{
   }
   if(a.dead)this.match.capture?.(p,huntRecord(a,zone,this.match.now))
   const price=a.dead?huntValue(a).whole:0
-  const status=!a.dead?'Herido':a.locked?condition(a)+' · Para el Cazador':
-   !p.huntUnlocked?'Completa «Doce puntas»':condition(a)+' · '+(price-huntShare(price,a.coto,p.id))+' monedas'
+  const status=!a.dead?'Herido':a.locked&&a.species==='boar'?'Déjalo en la senda':
+   a.locked?condition(a)+' · Para el Cazador':
+   !p.huntUnlocked?'Completa «Doce puntas»':poachingLocked(p,a)?poachingNotice:
+   condition(a)+' · '+(price-huntShare(price,a.coto,p.id))+' monedas'
   this.match.notice(p,speciesName(a)+' · '+labels[zone]+' · '+status)
   return true
  }
@@ -126,11 +129,12 @@ export class Hunting{
   if(mission){
    if(mission!==m.huntMission||!mission.canHandle(p,action,id))return
   }else if(!p.huntUnlocked)return notice('Completa «Doce puntas» frente al cuartel para recoger caza')
+  if(action==='drop'&&h)return this.drop(p)
+  if(poachingLocked(p,h?.animal))return notice(poachingNotice)
   if(action==='sellSmall'&&!mission&&!h&&atHunter(p))return m.counter?.sellSmall(p,id)
   if(action==='sell'&&h?.mode==='carry'&&h.animal.id===id&&atHunter(p)){
    return m.counter?.sellToHunter(p)
   }
-  if(action==='drop'&&h)return this.drop(p)
   if(action==='load'||action==='unload'){
    if(!!h!==(action==='load'))return
    const c=cargoVehicle(m.cars,p,!h)
@@ -141,10 +145,13 @@ export class Hunting{
     delete p.hunt
     notice(c.vespino?'Pieza atada al Vespino':c.montero?'Montero · '+gameCount(c)+'/3 piezas':'Pieza en el maletero')
    }else{
-    p.hunt={mode:'carry',animal:c.cargo,started:now}
+    const animal=cargoPiece(c,p)
+    if(poachingLocked(p,animal))return notice(poachingNotice)
+    p.hunt={mode:'carry',animal,started:now}
     p.input.firing=p.input.aim=false
     p.reloadAt=0
-    if(c.extraCargo?.length)c.cargo=c.extraCargo.shift()
+    if(animal!==c.cargo)c.extraCargo.splice(c.extraCargo.indexOf(animal),1)
+    else if(c.extraCargo?.length)c.cargo=c.extraCargo.shift()
     else delete c.cargo
     delete c.cargoClaim
    }
@@ -157,9 +164,10 @@ export class Hunting{
   let animal=h?.animal
   if(!h){
    const body=source.get(id)
-   if(body?.locked&&mission!==m.huntMission)return notice('Ciervo reservado para el Cazador')
+   if(body?.locked&&mission!==m.huntMission)return notice('Pieza reservada para el Cazador')
    if(!body?.dead||!near(p,body,pickupRange(body))||now-body.deadAt>=carcassMs)return notice('La pieza ya no está a tu alcance')
    if(body.eaten)return notice('Los buitres han estropeado la pieza')
+   if(poachingLocked(p,body))return notice(poachingNotice)
    if(body.fallHeight&&now-body.deadAt<fallMs(body.fallHeight))return
    const dx=body.x-p.x,dy=body.y+.4-p.y-1.25,dz=body.z-p.z,r=Math.hypot(dx,dy,dz)
    if(r>.1&&rayLimit(p.x,p.y+1.25,p.z,dx/r,dy/r,dz/r,r,true,false)<r-.15)return notice('Hay un obstáculo')

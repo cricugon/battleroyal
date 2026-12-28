@@ -7,7 +7,8 @@ const bearing=(a,b)=>atan2(b.x-a.x,b.z-a.z)
 export const carcassMs=300000,wildlifeRange=245
 export const speciesCodes=['boar','deer','lynx','vulture','partridge','pigeon','rabbit']
 export const fallMs=height=>1000*Math.sqrt(2*height/9.81)
-const carrionMs=90000,remainsMs=30000
+export const carrionMs=90000
+const remainsMs=30000
 const bigGame=a=>a.species==='deer'||a.species==='boar'
 const smallBird=a=>a.species==='partridge'||a.species==='pigeon'
 const smallSpecies=['partridge','pigeon','rabbit']

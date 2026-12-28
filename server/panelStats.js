@@ -104,6 +104,7 @@ function publicMissions(user){
   })).sort((a,b)=>b.at-a.at)
   const bestAt=missionBestAt(record)
   return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt,recent,
+   ...(kind==='poaching'&&{eligible:user.missions?.hunt?.runs>0}),
    ...(kind==='wine'&&{eligible:wineEligible,barUnlockedAt:wineDone?bestAt??user.barUnlockedAt??null:null})}]
  }))
 }

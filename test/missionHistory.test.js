@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import test from 'node:test'
+import express from 'express'
 import { ObjectId } from 'mongodb'
 import { createService } from '../dist/service.mjs'
+import { setupAuth } from '../server/auth.js'
 import { mowingBestAt, setupPublicRewards } from '../server/publicRewards.js'
 
 const uri = process.env.MONGO_TEST_URI
@@ -35,7 +37,7 @@ async function setup(t) {
     assert.equal(response.headers.get('cache-control'), 'no-store')
     return response.json()
   }
-  return { register, history, users: svc.db.collection('users'), match: svc.match, ...setupPublicRewards(svc.db) }
+  return { register, history, db: svc.db, users: svc.db.collection('users'), match: svc.match, ...setupPublicRewards(svc.db) }
 }
 
 test('El negocio del sedal · una sola lección aunque lleguen dos cierres a la vez', options, async t => {
@@ -127,6 +129,37 @@ test('Doce puntas · una única licencia, récord, XP inicial y sin monedas por 
   assert.equal(missions.hunt.runs, 2)
   assert.equal(missions.hunt.best, 300000)
   assert.equal(missions.hunt.recent.length, 2)
+})
+
+test('Ni un tiro más · exige Doce puntas, conserva el permiso y registra las repeticiones sin volver a dar XP', options, async t => {
+  const { register, history, db, users, match, poaching } = await setup(t)
+  const p = await register('Mirador')
+  const query = { _id: new ObjectId(p.id) }
+  const auth = await setupAuth(express(), db)
+  const login = () => auth.identify({ headers: { cookie: p.cookie } }, { forMatch: true })
+  await users.updateOne(query, { $set: { ...completed, coins: 25 } })
+  assert.equal((await poaching(p.id, date, randomUUID(), 120000)).reward.error, 'locked')
+  assert.ok(!(await history(p)).missions.poaching)
+  // Las licencias antiguas también sirven aunque quede otro encargo pendiente.
+  await users.updateOne(query, { $set: { 'missions.hunt.runs': 1, 'missions.harina.runs': 0 } })
+  const player = match.join(await login())
+  assert.ok(player.huntUnlocked && !player.huntEligible && !match.privateState(player).poachingUnlocked)
+  const token = randomUUID()
+  const first = await poaching(p.id, date, token, 260000)
+  assert.equal(first.reward.xp, 80)
+  assert.equal(first.coins, 25)
+  assert.deepEqual((await poaching(p.id, date + 1, token, 260000)).reward, first.reward)
+  const repeat = await poaching(p.id, date + 600000, randomUUID(), 245000)
+  assert.equal(repeat.reward.xp, 0)
+  assert.equal(repeat.coins, 25)
+  match.disconnect(player)
+  assert.ok(match.privateState(match.join(await login())).poachingUnlocked)
+  assert.deepEqual((await history(p)).missions.poaching, {
+    runs: 2, best: 245000, bestAt: date + 600000, recent: [
+      { at: date + 600000, elapsed: 245000, coins: 0, xp: 0 },
+      { at: date, elapsed: 260000, coins: 0, xp: 80 }
+    ]
+  })
 })
 
 test('Povedilla · 20 monedas por entrega, XP inicial y récord sin duplicar recibos', options, async t => {

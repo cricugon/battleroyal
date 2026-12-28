@@ -1,10 +1,12 @@
 import {Vector3,Quaternion} from 'three'
 import {inVega,vegaHeight,vegaNormal} from './shared/vega.js'
 import {wildlifePose,pickupRange,speciesCodes,fallMs} from './shared/wildlife.js'
-import {cargoVehicle,condition,gameCount,gameParts,huntProgress,huntSaleNote,huntShare,huntWarning,illegalGame,smallGame,speciesName,trophyName} from './shared/hunting.js'
+import {cargoVehicle,cargoPiece,condition,gameCount,gameParts,huntProgress,huntSaleNote,huntShare,huntWarning,
+ illegalGame,poachingLocked,poachingNotice,smallGame,speciesName,trophyName} from './shared/hunting.js'
 import {makeWildlife,createHuntHands} from './vegaWildlife.js'
 import {atHunter} from './shared/montero.js'
 import {canStartHunt} from './shared/huntTutorial.js'
+import {huntingTrip} from './shared/poaching.js'
 
 const commands={pickup:'E',reload:'R',holster:'H'}
 const up=new Vector3(0,1,0),normal=new Vector3(),slope=new Quaternion()
@@ -27,6 +29,7 @@ function pose(a,time,alpha){
    a.y=floor+Math.max(0,(a.value.fallHeight||0)-4.905*seconds*seconds)
   }else a.y=Math.max(floor,a.y+(target.y-a.y)*alpha)
   a.altitude=a.y-floor
+  a.groundNormal=a.altitude>=.06&&a.altitude<2?vegaNormal(x,z):null
  }
  if(inVega(x,z)&&(!bird||a.altitude<.06)){
   wildlifePose(a)
@@ -92,9 +95,10 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
  }
  function paint(dt,now,me,enabled){
   const h=me.hunt,alpha=1-Math.exp(-dt*17)
-  const lesson=me.mission?.kind==='hunt'?me.mission:null
+  const lesson=huntingTrip(me.mission)?me.mission:null
   p.huntTarget=lesson?animals.get(lesson.deerId):null
-  let near,remains,range=Infinity
+  if(lesson?.phase==='watch')return hide()
+  let near,remains,restricted,range=Infinity,restrictedRange=Infinity
   for(const a of animals.values()){
    a.model.visible=h?.animal.id!==a.id&&inVega(p.x,p.z)===inVega(a.x,a.z)
    if(!a.model.visible)continue
@@ -104,6 +108,9 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
    const d=Math.hypot(p.x-a.x,p.z-a.z,p.y-a.y)
    if(d<range&&d<=pickupRange(a)){
     if(a.value.eaten)remains=a
+    else if(poachingLocked(me,a)){
+     if(d<restrictedRange){restricted=a;restrictedRange=d}
+    }
     else{near=a;range=d}
    }
   }
@@ -117,15 +124,15 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   const lot=!lesson&&!h&&!near&&me.huntUnlocked&&atHunter(p)&&me.gameBag?.find(l=>l.part==='small')
   // El maletero del Montero aparcado alcanza el halo. Allí E confirma
   // la misión y R sigue disponible para vender los lotes de caza menor.
-  if(!lesson&&!lot&&!near&&!h&&!p.huntBusy&&!p.blessedUntil&&canStartHunt(p))return clear()
-  const car=buyer||lot||skin||near||lesson&&!h?null:cargoVehicle(cars,p,!h)
-  const a=h?.animal??near??car?.cargo??remains
+  if(!lesson&&!lot&&!near&&!h&&!p.huntBusy&&!p.blessedUntil&&canStartHunt(p,p.huntUnlocked?'poaching':'hunt'))return clear()
+  const car=buyer||lot||skin||near||lesson&&!h?null:cargoVehicle(cars,p,!h,me)
+  const a=h?.animal??near??(car&&cargoPiece(car,me))??restricted??remains
   const truck=!a&&!me.huntUnlocked&&!me.huntPermit&&cars.find(c=>c.montero&&c.expiresAt==null&&Math.hypot(c.x-p.x,c.z-p.z)<3.5)
   if(!a&&!truck&&!lot)return clear()
-  const locked=!lesson&&(!me.huntUnlocked||a?.value.reserved)
+  const locked=!lesson&&(!me.huntUnlocked||a?.value.reserved||poachingLocked(me,a))
   p.huntFocus=!locked&&!!(near||car||skin||buyer)
   if(skin)progress.value=done
-  const key=[a?.id,a?.value.eaten,lot?.id,h?.mode,car?.id,car&&gameCount(car),buyer,locked,me.huntEligible,lesson?.phase,label('pickup'),label('reload'),label('holster')].join('|')
+  const key=[a?.id,a?.value.eaten,lot?.id,h?.mode,car?.id,car&&gameCount(car),buyer,locked,me.huntUnlocked,me.huntEligible,lesson?.phase,label('pickup'),label('reload'),label('holster')].join('|')
   if(last===key)return
   last=key
   panel.hidden=false
@@ -150,8 +157,10 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   title.textContent=truck?'Montero del Cazador':speciesName(a)+' · '+condition(a)
   detail.textContent=truck?'':car?.montero?'Montero · '+gameCount(car)+'/3':trophyName(a)
   if(locked){
-   prices.textContent=a?.value.reserved?'Ciervo reservado para el Cazador':
+   prices.textContent=a?.value.reserved?'Pieza reservada para el Cazador':
+    me.huntUnlocked&&poachingLocked(me,a)?poachingNotice:
     me.huntEligible?'Completa «Doce puntas» frente al cuartel':'Completa las otras siete misiones para desbloquear «Doce puntas»'
+   if(h)add('holster','drop','Soltar')
    return
   }
   if(skin){

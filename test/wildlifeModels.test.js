@@ -30,6 +30,20 @@ test('La cabeza sigue el gesto de comer y las patas apoyan en el suelo de la Veg
  }
 })
 
+test('La sombra del buitre sigue la ladera sin inclinar el vuelo ni duplicar el giro al posarse',()=>{
+ const a=animal('vulture'),bird=makeWildlife(a)
+ const up=new Vector3(0,1,0),normal=new Vector3(.28,1,.22).normalize()
+ const shadow=bird.children.find(obj=>obj.geometry?.type==='CircleGeometry')
+ bird.rotation.y=1.93
+ bird.userData.pose(1,{...a,state:'fly',altitude:.9,groundNormal:normal})
+ const direction=()=>up.clone().applyQuaternion(shadow.quaternion).applyQuaternion(bird.quaternion)
+ assert.ok(direction().distanceTo(normal)<1e-6)
+ assert.ok(up.clone().applyQuaternion(bird.quaternion).equals(up))
+ bird.quaternion.setFromUnitVectors(up,normal)
+ bird.userData.pose(2,{...a,state:'feed',altitude:0})
+ assert.ok(direction().distanceTo(normal)<1e-6)
+})
+
 test('Despliegue de las alas, planeo, picoteo y nuevo batido al huir',()=>{
  for(const species of birds){
   const a=animal(species),model=makeWildlife(a),pose=model.userData.pose

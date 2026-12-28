@@ -4,8 +4,9 @@ import {huntFine} from './hunting.js'
 
 export const TITLE='Doce puntas'
 export const START_RADIUS=1.6
-export function canStartHunt(p){
- return !!p.huntEligible&&!p.team&&!p.hunt&&!p.dead&&!p.vehicle&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&
+export function canStartHunt(p,kind='hunt'){
+ const allowed=kind==='poaching'?p.huntUnlocked:p.huntEligible
+ return !!allowed&&!p.team&&!p.hunt&&!p.dead&&!p.vehicle&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&
   Math.hypot(p.x-huntHouse.x,p.z-huntHouse.z)<=START_RADIUS&&Math.abs(p.y-huntHouse.y)<1.2
 }
 
@@ -18,7 +19,7 @@ export const HUNT_DEER={x,z,y:vegaHeight(x,z),yaw:-.19,species:'deer',points:6,s
 export const HUNTER='El Cazador'
 // El reloj del servidor y los planos usan el mismo guion. Cada fila
 // incluye el tiempo de escritura y algo más de dos segundos de lectura.
-function scene(...beats){
+export function scene(...beats){
  let cursor=0
  return beats.map(([speaker,text])=>{
   const start=cursor

@@ -259,7 +259,8 @@ export class Match{
   if(this.huntMission?.owner===p)return this.huntMission
  }
  carrying(p){
-  return !!p.kartTrial||fishingPose(p.fishing)||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
+  return !!p.kartTrial||fishingPose(p.fishing)||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)||
+   this.huntMission?.owner===p&&this.huntMission.run.phase==='wait'
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -334,6 +335,7 @@ export class Match{
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
+   if(prev.huntUnlocked&&user.poachingUnlocked)prev.poachingUnlocked=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
@@ -368,6 +370,7 @@ export class Match{
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
+  if(p.huntUnlocked&&user.poachingUnlocked)p.poachingUnlocked=true
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
@@ -716,6 +719,7 @@ export class Match{
    if(v.type==='crayfishAct')return (p.riverTrip?this.river:this.crayfish).act(p,v)
    if(v.type==='harinaStart')return this.harina.start(p)
    if(v.type==='huntStart')return this.huntMission?.start(p)
+   if(v.type==='poachingStart')return this.huntMission?.start(p,undefined,'poaching')
    if(v.type==='corderoAct')return this.cordero.act(p,v.phase)
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
@@ -1170,6 +1174,7 @@ export class Match{
    ...(p.corderoEligible&&{corderoEligible:true}),
    ...(p.huntEligible&&{huntEligible:true}),
    ...(p.huntUnlocked&&{huntUnlocked:true}),
+   ...(p.poachingUnlocked&&{poachingUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),
    ...(p.hunterSale&&{mission:p.hunterSale}),
    ...this.huntMission?.snapshot(p),

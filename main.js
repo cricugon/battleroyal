@@ -11,7 +11,7 @@ import {bindLookControls} from './lookControls.js'
 import {bindGamepad} from './gamepad.js'
 import {touchDevice} from './touchDevice.js'
 import {carHud} from './carHud.js'
-import {handsBusy} from './shared/cordero.js'
+import {handsBusy as carryingLamb} from './shared/cordero.js'
 import {nearCar} from './shared/driving.js'
 import {copilotEye,copilotYaw,copilotPitch} from './shared/montero.js'
 import {createBarVoice} from './online/barVoice.js'
@@ -54,6 +54,7 @@ import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
+import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
 import {createVegaView} from './vegaView.js'
 import {roadChoice} from './roadChoice.js'
 import {beach} from './shared/arquillo.js'
@@ -71,6 +72,8 @@ import {seats,standPoint} from './shared/barMenu.js'
 const touch=touchDevice(),canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
 const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requestAnimationFrame(resolve))
+const handsBusy=m=>carryingLamb(m)||m?.kind==='poaching'&&m.phase==='wait'
+
 export async function game(socket,duel,accountId){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set(),pauseTitle=by('pausetitle').textContent
@@ -421,6 +424,7 @@ export async function game(socket,duel,accountId){
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
   if(hunt?.control(k)||vega?.control(k))return
+  if(k==='KeyH'&&job?.repeatHunt())return
   if(k==='KeyT'&&games?.toggle())return
   if(k==='KeyZ'&&near&&fishingTrip())return pickup()
   if(k==='KeyE'&&(workshop?.act()||vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
@@ -496,6 +500,7 @@ export async function game(socket,duel,accountId){
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
    if(hunt?.control(action)||vega?.control(action))return
+  if(action==='holster'&&job?.repeatHunt())return
    if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
    if(action==='pickup'&&workshop?.act())return
@@ -674,10 +679,11 @@ export async function game(socket,duel,accountId){
   p.hunt=me.hunt
   p.huntEligible=!!me.huntEligible&&!duel
   p.huntUnlocked=me.huntUnlocked
+  p.poachingUnlocked=me.poachingUnlocked
   p.huntPermit=me.huntPermit
   p.huntBusy=me.huntBusy
   p.monteroNotice=me.monteroNotice
-  p.huntMission=me.mission?.kind==='hunt'?me.mission:null
+  p.huntMission=huntingTrip(me.mission)?me.mission:null
   if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id
   p.vehicle=me.vehicle
@@ -728,9 +734,10 @@ export async function game(socket,duel,accountId){
    // En móvil puede entrar un último giro antes de recibir el nuevo intento.
    // Encuadrar el claro una vez. El jugador elige dónde apuntar.
    if(retryShot&&p.huntMission.phase==='shoot'){
-    const dx=x-HUNT_DEER.x,dz=z-HUNT_DEER.z
+    const boar=p.huntMission.kind==='poaching',a=boar?HUNT_BOAR:HUNT_DEER
+    const dx=x-a.x,dz=z-a.z
     p.yaw=Math.atan2(dx,dz)
-    p.pitch=Math.atan2(HUNT_DEER.y+1.12-y-eyeHeight(p),Math.hypot(dx,dz))
+    p.pitch=Math.atan2(a.y+(boar?.6:1.12)-y-eyeHeight(p),Math.hypot(dx,dz))
    }
    // Puede haber llegado al servidor un último giro de pie antes de
    // confirmar la silla. Encuadrar el plato solo al cambiar de asiento.

@@ -1,4 +1,5 @@
 import {radioTitle,radioMuted} from './sound.js'
+import {huntingTrip} from './shared/poaching.js'
 import {outsideTown} from './shared/perimeter.js'
 import {missionVehicle} from './shared/driving.js'
 import {recoverySeconds} from './shared/missionRecovery.js'
@@ -98,7 +99,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    document.body.classList.toggle('driving',!!car)
    if(!car)release()
   }
-  const canRecover=!!((missionVehicle(car)||car?.montero&&mission?.kind==='hunt')&&car.id===mission?.carId)
+  const canRecover=!!((missionVehicle(car)||car?.montero&&huntingTrip(mission))&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
   const passenger=car.investor&&car.owner!==null?'Inversor Misterioso':car.nico?'Axel':car.rider?.name

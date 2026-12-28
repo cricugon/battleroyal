@@ -5,6 +5,7 @@ import {patrolLines} from './shared/huntTutorial.js'
 import {speciesName} from './shared/hunting.js'
 import {ground} from './world.js'
 import {HUNTER,HUNT_DEER,HUNT_STOP,TITLE,canStartHunt,huntLines,START_RADIUS} from './shared/huntTutorial.js'
+import {HUNT_BOAR,huntingTrip,TITLE as followup,poachingLines} from './shared/poaching.js'
 import {huntHouse,monteroPark} from './shared/montero.js'
 import {vegaTurn} from './shared/vegaTravel.js'
 import {vegaEntry} from './shared/vega.js'
@@ -31,8 +32,27 @@ const chat={
  return:['El venao entero, a mi casa. Los conejos, las perdices y las torcaces también te los compran en las tiendas.'],
  home:['Si me ves otra vez con los prismáticos, no me toques el claxon.']
 }
+const secondTrip={
+ travel:['No te me vayas a olvidar de la senda. El que va mirando por la ventanilla soy yo.'],
+ return:['¿Has visto cómo ha desaparecido el lince? Y yo que me creía bueno escondiéndome.'],
+ home:['Aparca al lado de casa. Que te quiero enseñar una ventana.']
+}
+const lookout=[
+ [1,'Déjalo ahí. En cuanto pase un minuto y medio,\nmira al cielo por encima de la senda.'],
+ [18,'Los buitres suelen venir de dos en dos.\nA veces se les junta un tercero.'],
+ [37,'En cuanto metan el pico, se acabó.\nEsa pieza ya no la aprovechas.'],
+ [58,'¿Sabes qué es lo malo de los prismáticos?\nQue como te pique la nariz…'],
+ [77,'Ahora, despacito…\nMira por encima de las carrascas.']
+]
 export function huntAside(m,now){
- const lines=chat[m.phase]
+ if(m.kind==='poaching'&&m.phase==='wait'){
+  for(const [second,text] of lookout){
+   const age=now-m.since-second*1000
+   if(age>=0&&age<text.length*100+2250)return {speaker:HUNTER,text,age}
+  }
+  return
+ }
+ const lines=(m.kind==='poaching'?secondTrip:chat)[m.phase]
  if(!lines||m.retryAt)return
  let age=now-m.since-(['shoot','take'].includes(m.phase)?3400:780)
  for(const text of lines){
@@ -47,21 +67,27 @@ export function huntAside(m,now){
 // el coche un vecino con licencia que aún no pueda repetir la lección.
 function invitation(p){
  const where=p.monteroNotice
- if(!canStartHunt(p))return where?{near:true,line:where}:undefined
+ const next=!!p.huntUnlocked
+ if(!canStartHunt(p,next?'poaching':'hunt'))return where?{near:true,line:where}:undefined
  if(p.huntBusy)return {near:true,line:(where?where+'. ':'')+'El Cazador está con otro vecino.'}
- return {near:true,prompt:p.huntUnlocked?'Repetir misión':'Empezar misión',action:'huntStart',
+ if(next)return {near:true,title:followup,action:'poachingStart',repeatHunt:!!p.huntEligible,
+  prompt:(p.poachingUnlocked?'Repetir · ':'Empezar · ')+followup,
+  line:where?where+'. Para la misión hay otro Montero.':'Vuelve a la Vega con el Cazador para observar buitres y linces.'}
+ return {near:true,prompt:'Empezar misión',action:'huntStart',
   line:where?where+'. Para la misión hay otro Montero.':
-   p.huntUnlocked?'El Cazador quiere volver a la Vega.':'Aprende a cazar en la Vega y desbloquea el Montero.'}
+   'Aprende a cazar en la Vega y desbloquea el Montero.'}
 }
 
 function guide(p,m,car,label){
  const phase=m.phase,driving=p.vehicle===m.carId
- const target=p.huntTarget||HUNT_DEER
+ const next=m.kind==='poaching'
+ const target=p.huntTarget||(next?HUNT_BOAR:HUNT_DEER)
  const truck=car||monteroPark
  if(!driving&&['mount','travel','drive','return','home'].includes(phase)){
   return [truck,'car','Montero',phase==='mount'?'Sube al Montero. El Cazador te espera de copiloto.':'Vuelve a subir al Montero.',1.8]
  }
- const line=route[phase]
+ const line=next&&phase==='crouch'?'Agáchate en el puesto, sin acercarte al jabalí.':
+  next&&phase==='shoot'?'Abate solo al jabalí con la escopeta prestada. Deja la pieza en la senda.':route[phase]
  switch(phase){
   case 'travel':return [vegaTurn,'load','Desvío a la Vega',line,5.6]
   case 'drive':return [HUNT_STOP,'dump','Aparcar',line,4.7]
@@ -71,7 +97,12 @@ function guide(p,m,car,label){
    return [m.shot||HUNT_STOP,'load','Puesto de tiro',driving?route.leave:
     m.retryAt?'Se ha asustado. Volvemos al puesto.':line+(key?' · '+key:''),1.25]
   }
-  case 'shoot':return [target,'deer','Ciervo',m.retryAt?'¡Se escapa! Si lo pierdes, repites el tiro.':line,0]
+  case 'shoot':return [target,'deer',next?'Jabalí':'Ciervo',m.retryAt?'¡Se escapa! Si lo pierdes, repites el tiro.':line,0]
+  case 'wait':{
+   const ready=distance(p,m.shot)<=5&&p.stance==='crouch'
+   return [m.shot,'load','Escondite',ready?'Espera en silencio. Deja el jabalí donde ha caído.':
+    'Vuelve al puesto y agáchate para observar la senda.',ready?0:1.25]
+  }
   case 'take':return [target,'load','Recoger ciervo',driving?route.leave:line,1.22]
   case 'load':return [truck,'load','Maletero',line,2.1]
   case 'return':return [vegaEntry,'dump','Volver a Robledo',line,5.9]
@@ -106,19 +137,21 @@ export function createHuntMissionView(scene,driverModel,label){
     title:speciesName(m.animal)+' · +'+m.price+' monedas'+(m.fee?' · Coto −'+m.fee:''),view:sale.update(m,t,row)}
   }
   sale?.hide()
-  if(m?m.kind!=='hunt':!p.huntEligible){movie.hide();return !m?invitation(p):undefined}
-  const lines=m&&huntLines[m.phase]
+  if(m?!huntingTrip(m):!p.huntEligible&&!p.huntUnlocked){movie.hide();return}
+  const next=m?m.kind==='poaching':!!p.huntUnlocked
+  const title=next?followup:TITLE
+  const lines=m&&(next?poachingLines:huntLines)[m.phase]
   if(lines){
    const t=Math.max(0,(now-m.since)/1000)
    const row=lines.find(([a,b])=>a<=t&&t<b)||lines.at(-1)
-   const where=m.phase==='arrival'?'La Vega del Cubillo':'Casa del Cazador · Huertas'
-   return {film:true,row,where,view:movie.update(m,t,row)}
+   const where=m.phase==='arrival'||m.phase==='watch'?'La Vega del Cubillo':'Casa del Cazador · Huertas'
+   return {film:true,title,row,where,view:movie.update(m,t,row)}
   }
   movie.hide()
   const [point,kind,name,line,radius]=m?guide(p,m,car,label):
-   [huntHouse,p.huntBusy?'busy':'start',TITLE,null,START_RADIUS]
+   [huntHouse,p.huntBusy?'busy':'start',title,null,START_RADIUS]
   const {x,z}=point,gap=distance(p,point)
-  p.huntMarker={x,z,kind,mission:'hunt',label:name}
+  p.huntMarker={x,z,kind,mission:next?'poaching':'hunt',label:name}
   if(playing&&gap<164){
    // Al disparar, dejar el animal libre de halos. El rombo queda por
    // encima de las cuernas y el radar sigue señalando el blanco.
@@ -128,7 +161,8 @@ export function createHuntMissionView(scene,driverModel,label){
    light.update({x,z,y:(point.y??ground(x,z))+(aim?.94:0)},kind,now,radius)
   }
   if(!m)return invitation(p)
-  return {line:line+(gap>3?'  '+Math.round(gap)+' m':'')}
+  const timer=m.phase==='wait'?Math.max(0,Math.ceil((m.watchAt-now)/1000))*1000:null
+  return {title,timer,line:line+(gap>3?'  '+Math.round(gap)+' m':'')}
  }
  return {paint,hide}
 }

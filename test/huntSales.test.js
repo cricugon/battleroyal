@@ -16,7 +16,7 @@ const animal=(id,coto)=>({
  id,species:id%2?'deer':'boar',points:4,size:1,damage:0,coto,
  value:{whole:100,meat:30,hide:10,trophy:20}
 })
-const player=id=>({id:String(id),bag:{},gameBag:[],huntUnlocked:true})
+const player=(id,poachingUnlocked=false)=>({id:String(id),bag:{},gameBag:[],huntUnlocked:true,poachingUnlocked})
 const carry=(p,id,coto)=>{p.hunt={mode:'carry',animal:animal(id,coto)}}
 const sell=(store,p,version,shop='hunter',index=0)=>{
  const {id}=huntOffers(p,shop)[index]
@@ -28,12 +28,12 @@ function limited(result,waitMs){
  assert.equal(result.huntWaitMs,waitMs)
 }
 
-async function fixture(t){
+async function fixture(t,poaching=false){
  const client=new MongoClient(uri)
  const db=client.db('hunt_sales_'+randomUUID().replaceAll('-',''))
  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}})
  const users=db.collection('users'),owner=new ObjectId(),seller=new ObjectId()
- await users.insertMany([owner,seller].map(_id=>({_id,coins:0,missions:{hunt:{runs:1}}})))
+ await users.insertMany([owner,seller].map(_id=>({_id,coins:0,missions:{hunt:{runs:1},...(poaching&&{poaching:{runs:1}})}})))
  // Empezar junto al cambio de hora para detectar un reinicio a la hora en punto.
  const start=Date.UTC(2026,11,27,15,59)
  let now=start
@@ -89,6 +89,9 @@ test('Un buitre o un lince solo se entrega entero al Cazador y tiene diálogo pr
  for(const [species,price] of [['vulture',400],['lynx',600]]){
   const a=prey(species,7)
   p.hunt={mode:'carry',animal:a}
+  p.poachingUnlocked=false
+  assert.deepEqual(huntOffers(p,'hunter'),[])
+  p.poachingUnlocked=true
   assert.deepEqual(gameParts(a),[])
   assert.deepEqual(huntOffers(p,'super'),[])
   assert.deepEqual(huntOffers(p,'estanco'),[])
@@ -107,9 +110,25 @@ test('Un buitre o un lince solo se entrega entero al Cazador y tiene diálogo pr
  }
 })
 
+test('La venta y la multa requieren que consten Doce puntas y Ni un tiro más en la cuenta',integration,async t=>{
+ const {users,restart,seller,account}=await fixture(t)
+ const p=player(seller,true)
+ for(const done of ['hunt','poaching']){
+  await users.updateOne({_id:seller},{$set:{missions:{[done]:{runs:1}}}})
+  const before=await account(seller)
+  for(const roll of [0,.5]){
+   p.hunt={mode:'carry',animal:prey('lynx',58)}
+   const result=await sell(restart(()=>roll),p,0)
+   assert.ok(result.error&&!result.fine)
+   assert.equal(p.hunt.animal.id,58)
+   assert.deepEqual(await account(seller),before)
+  }
+ }
+})
+
 test('El control solo sortea ventas válidas en Huertas y una multa de 200 admite saldo negativo',integration,async t=>{
- const {restart,account,seller}=await fixture(t)
- const p=player(seller),rolls=[.29999,.3,.81,.02]
+ const {restart,account,seller}=await fixture(t,true)
+ const p=player(seller,true),rolls=[.29999,.3,.81,.02]
  const store=restart(()=>rolls.shift())
  p.hunt={mode:'carry',animal:prey('lynx',10)}
  const order={id:'hunt-10-whole',version:0,sell:true}
@@ -139,8 +158,8 @@ test('El control solo sortea ventas válidas en Huertas y una multa de 200 admit
 })
 
 test('Un corte tras el decomiso conserva el resultado del control y no cobra dos multas',integration,async t=>{
- const {users,account,seller}=await fixture(t)
- const p=player(seller),token=randomUUID()
+ const {users,account,seller}=await fixture(t,true)
+ const p=player(seller,true),token=randomUUID()
  p.hunt={mode:'carry',animal:prey('lynx',41)}
  const order={id:huntOffers(p,'hunter')[0].id,sell:true,version:0}
  let rolls=0,offline=true

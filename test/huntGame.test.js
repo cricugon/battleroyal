@@ -140,6 +140,7 @@ test('La caza menor entera va a la mochila si cabe, sin ocupar brazos, coto ni d
 test('La caída de un ave se comunica con la muerte y bloquea la recogida hasta tocar suelo',()=>{
  for(const species of ['vulture','partridge','pigeon']){
   const {m,a,p,q,act}=hunt()
+  p.poachingUnlocked=true
   Object.assign(a,{species,state:'fly',points:0,y:5})
   m.hunting.hit(p,a,{zone:'torso',amount:12})
   const [row]=m.hunting.visible(q)
@@ -159,6 +160,7 @@ test('La caída de un ave se comunica con la muerte y bloquea la recogida hasta 
 test('Las piezas ilegales no generan coto y no se despiezan ni en el suelo ni en brazos',()=>{
  for(const [species,price] of [['vulture',400],['lynx',600]]){
   const {m,a,p,q,act,wild}=hunt()
+  p.poachingUnlocked=true
   Object.assign(a,{...plots[0].inside,species,points:0})
   Object.assign(p,plots[0].inside)
   m.hunting.plotOwners.set(plots[0].id,q.id)
@@ -173,6 +175,55 @@ test('Las piezas ilegales no generan coto y no se despiezan ni en el suelo ni en
   assert.equal(p.hunt.animal.value.whole,price)
   assert.deepEqual(gameParts(p.hunt.animal),[])
   assert.equal(huntOffers(p,'hunter')[0].sellPrice,price)
+ }
+})
+
+test('Antes de Ni un tiro más se puede abatir un lince o buitre, pero solo lo recoge quien completó la misión',()=>{
+ for(const species of ['lynx','vulture']){
+  const {p,q,m,a,shoot,act,wild,drops}=hunt()
+  Object.assign(a,{species,points:0})
+  const shot=species==='lynx'?shoot(.588,.455):shoot(.672,.313)
+  assert.ok(shot.kill&&a.dead)
+  m.action(p,{type:'hunt',action:'take',id:a.id,poachingUnlocked:true})
+  act(p,'skin')
+  assert.ok(!p.hunt&&wild.animals.has(a.id))
+  Object.assign(q,{z:p.z,poachingUnlocked:true})
+  act(q,'take')
+  assert.equal(q.hunt.animal.id,a.id)
+  m.now+=liftMs
+  act(q,'drop')
+  act(p,'take')
+  assert.ok(!p.hunt&&drops.has(a.id))
+  p.poachingUnlocked=true
+  act(p,'take')
+  assert.equal(p.hunt.animal.id,a.id)
+  assert.ok(!drops.has(a.id))
+ }
+})
+
+test('Ni un tiro más se comprueba al descargar turismos, Monteros y botín del Vespino',()=>{
+ for(const vehicle of ['car','montero','vespino']){
+  const {m,p,q,a,act}=hunt()
+  const car=vehicle==='montero'?m.montero:m.cars[0]
+  const lynx={...a,species:'lynx',points:0}
+  const cargo={...lynx,value:huntValue(lynx)}
+  Object.assign(car,{x:p.x+1.6,y:0,z:p.z,yaw:0,cargo})
+  if(vehicle==='vespino')Object.assign(car,{vespino:'red',owner:q.id,cargoClaim:p.id})
+  if(vehicle==='montero'){
+   car.extraCargo=[{...a,id:81,value:huntValue(a)}]
+   act(p,'unload',car.id)
+   assert.equal(p.hunt.animal.id,81)
+   assert.deepEqual(car.extraCargo,[])
+   m.now+=liftMs
+   act(p,'drop',81)
+  }
+  act(p,'unload',car.id)
+  assert.ok(!p.hunt&&car.cargo===cargo)
+  if(vehicle==='vespino')assert.equal(car.cargoClaim,p.id)
+  p.poachingUnlocked=true
+  act(p,'unload',car.id)
+  assert.equal(p.hunt.animal,cargo)
+  assert.ok(!car.cargo&&!car.cargoClaim)
  }
 })
 
@@ -782,9 +833,22 @@ test('La entrega enseña solo al vendedor la pieza cobrada y se puede saltar sin
  assert.ok(!p.cinematic&&!p.hunterSale)
 })
 
+test('Sin Ni un tiro más no hay oferta, reserva ni multa aunque la pieza ya esté en brazos',()=>{
+ const {m,p,sell,pending,act}=sales()
+ sell(p,{id:519,species:'lynx',points:0,damage:0,size:1})
+ m.counter.sellToHunter(p)
+ assert.deepEqual(huntOffers(p),[])
+ assert.ok(!p.trading&&p.hunt&&pending.length===0)
+ act(p,'drop',519)
+ assert.ok(!p.hunt&&m.hunting.drops.has(519))
+})
+
 test('La patrulla interviene en privado y saltar el decomiso no permite otra venta',async()=>{
  const {m,p,q,sell,pending,act,wait}=sales()
+ p.poachingUnlocked=true
  m.counter.store.trade=async(id,order,stock)=>{
+  assert.equal(stock.poachingUnlocked,true)
+  assert.equal(huntOffers(stock,'hunter')[0].id,order.id)
   delete stock.hunt
   return {coins:-200,fine:200}
  }

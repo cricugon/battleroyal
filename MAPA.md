@@ -54,7 +54,7 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
-**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) al completar los siete encargos previos en ese modo. Tras entregar el ciervo puedes venderle en esa puerta la pieza que llevas en brazos (**E**) o caza menor de la mochila con las manos libres (**R**).
+**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) al completar los siete encargos previos en ese modo. Tras entregar el ciervo aparece [Ni un tiro más](README.md#ni-un-tiro-más) en el mismo halo. Puedes venderle en esa puerta la pieza que llevas en brazos (**E**) o caza menor de la mochila con las manos libres (**R**).
 
 **La plaza del Montero** queda junto a la fachada. Acércate a pie para consultar en qué zona está el coche si falta. Si lo están usando, lleva carga o está aparcado lejos, el Cazador te presta otro para la misión. Sigue la marca de tu vehículo.
 
@@ -64,7 +64,7 @@ Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cement
 
 **A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo. Por las lindes hay pasos de fauna hacia la huerta vecina y el camino. Los ciervos saltan la cerca y los jabalíes se cuelan bajo el travesaño. Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
 
-**[Caza en la Vega](README.md#caza-en-la-vega).** Busca ciervos y jabalíes junto al agua y en los claros. Solo estas dos especies generan ingresos para el dueño de la huerta donde caen. Por las sendas y las huertas también verás conejos, perdices y palomas torcaces. De vez en cuando aparece un lince. Si dejas una pieza en el suelo más de 90 segundos, pueden bajar buitres a comerla. Tanto el lince como el buitre son caza ilegal.
+**[Caza en la Vega](README.md#caza-en-la-vega).** Busca ciervos y jabalíes junto al agua y en los claros. Solo estas dos especies generan ingresos para el dueño de la huerta donde caen. Por las sendas y las huertas también verás conejos, perdices y palomas torcaces. De vez en cuando aparece un lince. Si dejas una pieza en el suelo más de 90 segundos, pueden bajar buitres a comerla. Tanto el lince como el buitre son caza ilegal. Para recogerlos y venderlos, completa [Ni un tiro más](README.md#ni-un-tiro-más).
 
 En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está protegido de los ataques de otros jugadores. Los disparos no dañan los cultivos y los vehículos no causan daño por atropello en la zona.
 

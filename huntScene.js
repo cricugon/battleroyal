@@ -7,7 +7,9 @@ import {createMonteroModel} from './monteroModel.js'
 import {makeWildlife} from './vegaWildlife.js'
 import {ground} from './world.js'
 import {vegaEntry} from './shared/vega.js'
-import {HUNT_DEER,HUNTER} from './shared/huntTutorial.js'
+import {HUNT_DEER,HUNTER,huntFilms} from './shared/huntTutorial.js'
+import {poachingFilms,poachingLines,TITLE as poachingTitle} from './shared/poaching.js'
+import {boarArrival,hush,observe} from './poachingScene.js'
 
 const {lerp:mix,smoothstep:step}=T.MathUtils
 const {sin,cos,PI}=Math
@@ -23,7 +25,7 @@ function floor(x,z){
 }
 function place(who,x,z,yaw){return setAt(who,x,floor(x,z),z,yaw)}
 
-function introduction({hunter,car,cast},t,speech){
+function introduction({hunter,car,cast,poaching},t,speech){
  const player=cast.actor('driver')
  const approach=step(t,.2,2.1),follow=step(t,29.3,33.6)
  const door=car.userData.passengerDoor
@@ -63,7 +65,8 @@ function introduction({hunter,car,cast},t,speech){
   b.Head.rotateZ(.19*move(enter))
   face(b,t,speech(HUNTER),.78)
  }
- thumbsUp(hunter,pulse(t,21.21,21.96,23.64,24.3))
+ thumbsUp(hunter,poaching?pulse(t,32.22,32.99,34.06,34.79):pulse(t,21.21,21.96,23.64,24.3))
+ if(poaching)hush(hunter,pulse(t,2.1,2.79,4.61,5.27))
  hunter.userData.groundShadow.visible=enter<.25
  hold(b,-1,door,-.03,.15,-.68,pulse(t,38.98,39.41,40.06,40.81))
  hold(b,-1,door,.056,.06,-.53,pulse(t,41.36,41.76,42.71,43.24))
@@ -82,13 +85,14 @@ function introduction({hunter,car,cast},t,speech){
  return shot(park,-2.58-.52*portrait,1.46,1.23-.43*step(t,41.84,43.25),-.47,1.4,.136)
 }
 
-function arrival({hunter,car},t,speech,driverModel){
- // El ciervo es la pieza reservada por el servidor, la misma a la que
+function arrival({hunter,car,poaching},t,speech,driverModel){
+ // Es la pieza reservada por el servidor, la misma a la que
  // se apunta al salir del plano. No crear un segundo animal de decorado.
  car.userData.pose(0,0,0,{time:t,driver:'cine',driverModel})
  setAt(hunter,...seat,0)
  hunter.userData.groundShadow.visible=false
  seatHunter(hunter,t)
+ if(poaching)return boarArrival(valley,hunter,t,speech)
  const b=hunter.userData.joints
  const point=pulse(t,8.06,9.13,11.6,12.28)+pulse(t,19.7,20.4,22.07,22.83)
  face(b,t,speech(HUNTER),.78)
@@ -170,6 +174,54 @@ function delivery({hunter,car,cast},t,speech,id){
  return shot(park,3.52-1.11*p,1.72,-5.35-.58*p+1.12*home,x,1.04,z)
 }
 
+// Primer piso del cuartel, primera ventana de la fachada de Correos.
+const barracks={x:137.24,y:33.12,z:-1052.1,yaw:0}
+// Esta vez vuelven con el maletero vacío.
+function goodbye({cast,hunter},t,speech){
+ const player=cast.actor('driver')
+ const [,risk,ask,prices,offer,bye]=poachingLines.outro
+ const walk=step(t,3.11,5.63),cross=step(t,5.41,9.21),stepBack=step(t,8.48,10.05)
+ const glance=pulse(t,4.8,5.71,7.77,9.01)+pulse(t,13.86,14.61,15.92,16.75)
+ const lean=pulse(t,35.18,36.46,38.67,39.83)
+ const silence=pulse(t,47.26,48.36,49.12,49.86)
+ const leave=step(t,49.06,50.07),home=step(t,49.56,54.46)
+ const x=-1.49+2.69*cross+.15*lean+3.45*home
+ const z=-.19-2.67*walk-.27*move(cross)+1.85*home
+ const yaw=turn(-PI,1.18,step(t,5.11,6.43))-.41*stepBack+.36*leave
+ place(hunter,x,z,yaw)
+ const b=stand(hunter,t,Math.min(1,1.24*(move(walk)+move(cross)+move(home))))
+ talk(b,t,speech(HUNTER),{smile:.36,open:pulse(t,24.87,25.61,26.83,27.69),
+  show:pulse(t,39.37,40.35,42.22,42.88)})
+ b.Spine.rotateX(.21*lean)
+ b.Head.rotateX(-.2*glance+.13*lean+.09*silence)
+ b.Head.rotateY(-.75*glance+.08*sin(t*1.72))
+ reach(b,-1,-.43,.2,.29,pulse(t,4.77,5.44,6.24,6.92))
+ hush(hunter,silence)
+ const follow=step(t,3.13,5.72),back=step(t,49.72,51.57)
+ place(player,1.55+.47*follow-.34*back,-.1-1.91*follow+.85*back,
+  turn(-.38,-2.36,follow)+.48*glance+1.23*back)
+ const you=stand(player,t+.4,move(follow)+move(back))
+ talk(you,t,speech('Tú'),{smile:.13,open:pulse(t,19.1,19.97,22.11,23.33),
+  wave:pulse(t,50.6,51.25,52.46,53.35)})
+ you.Head.rotateY(.31*glance)
+ you.Head.rotateX(-.21*glance)
+ const p=narrow()
+ if(t<5.68)return shot(park,-3.15-p,1.64,-3.76-.62*p,x,1.09,z)
+ if(t<risk[0]){
+  const pan=step(t,5.68,risk[0])
+  return {...shot(barracks,-5+1.42*pan,-.49+.26*pan,-1.62+1.4*pan,.27-.27*pan,-.31,.77-.77*pan),fov:43+8*p}
+ }
+ if(t<13.51)return shot(park,3.16+.41*p,1.72,-4.53-.82*p,1.54,1.19,-2.48)
+ if(t<ask[0])return frame(park,hunter,1.71-.57*step(t,13.51,ask[0]),.41,-.09)
+ if(t<prices[0])return frame(park,player,1.45-.34*step(t,ask[0],prices[0]),.42,.04)
+ if(t<29.45)return shot(park,2.87+.51*p,1.53,-3.13-.32*p,1.18,1.32,-2.76)
+ if(t<offer[0])return frame(park,hunter,1.83-.56*step(t,29.45,offer[0]),-.36,.09)
+ if(t<39.47)return frame(park,hunter,1.09-.13*lean,.38,-.049)
+ if(t<bye[0])return shot(park,-.36-.87*p,2.55,-6.84-p,2.66,1.45,-1.92)
+ if(t<49.51)return frame(park,hunter,1.34-.28*silence,-.41,.016)
+ return shot(park,3.71-2*p,2.11,-6.28-1.21*p+1.01*home,x,1.22,z)
+}
+
 export function createHuntScene(scene,driverModel){
  let actors
  function hide(){
@@ -177,17 +229,20 @@ export function createHuntScene(scene,driverModel){
   actors=null
  }
  function update(m,t,row){
-  if(actors?.phase!==m.phase){
+  const poaching=m.kind==='poaching'
+  if(!actors||actors.phase!==m.phase||actors.poaching!==poaching){
    hide()
-   const cast=makeCast(scene,m.phase==='arrival'?valley:park,driverModel)
-   cast.root.name='Doce puntas'
+   const base=m.phase==='watch'?vegaEntry:m.phase==='arrival'?valley:park
+   const cast=makeCast(scene,base,driverModel)
+   cast.root.name=poaching?poachingTitle:'Doce puntas'
    const hunter=cast.get(HUNTER,()=>cast.shade(createHunter()))
    const car=cast.get('montero',createMonteroModel)
-   if(m.phase!=='arrival')car.rotation.z=-.047
-   actors={cast,hunter,car,phase:m.phase}
+   if(base===park)car.rotation.z=-.047
+   actors={cast,hunter,car,phase:m.phase,poaching}
   }
   const speech=name=>row?.[2]===name?pulse(t-row[0],0,.18,row[3].length/10,row[3].length/10+.28):0
   if(m.phase==='arrival')return arrival(actors,t,speech,driverModel)
+  if(m.phase==='watch')return observe(actors,m,t,speech)
   if(m.phase==='outro'){
    // Baja por el mismo estribo y cierra la puerta antes del corte al
    // portón. Recuperamos esos segundos durante la descarga del ciervo.
@@ -195,9 +250,10 @@ export function createHuntScene(scene,driverModel){
    if(t<exitTime)return introduction(actors,mix(43.25,39.32,t/exitTime),speech)
    actors.car.userData.passengerDoor.rotation.y=0
    actors.hunter.userData.groundShadow.visible=true
+   if(poaching)return goodbye(actors,t,speech)
    return delivery(actors,t-exitTime*(1-step(t,exitTime,19)),speech,m.deerId)
   }
-  return introduction(actors,t,speech)
+  return introduction(actors,poaching?t*huntFilms.intro/poachingFilms.intro:t,speech)
  }
  return {update,hide}
 }

@@ -6,14 +6,15 @@ import {buildSync} from 'esbuild'
 import {Match} from '../dist/match.mjs'
 import {huntHouse,monteroPark,monteroId,monteroReturnMs,monteroFishingNotice} from '../shared/montero.js'
 import {HUNT_STOP,HUNT_DEER,huntFilms} from '../shared/huntTutorial.js'
+import {poachingFilms,poachingLines,HUNT_BOAR} from '../shared/poaching.js'
 import {vegaEntry,vegaNormal,vegaHeight} from '../shared/vega.js'
 import {townReturn,vegaTurn} from '../shared/vegaTravel.js'
 import {eyeHeight} from '../shared/stance.js'
 import {liftMs,huntOffers,cargoVehicle} from '../shared/hunting.js'
 
-function scene(){
+function scene(kind='hunt'){
  const m=new Match({now:100000,crowd:false})
- const p=m.join({id:'a'.repeat(24),name:'Ana',huntEligible:true})
+ const p=m.join({id:'a'.repeat(24),name:'Ana',huntEligible:true,huntUnlocked:kind==='poaching'})
  const q=m.join({id:'b',name:'Bea',huntEligible:true,huntUnlocked:true},'mobile')
  const mission=m.huntMission,car=m.montero,wild=m.hunting.wild
  Object.assign(p,huntHouse,{weapons:[null,null],shieldUntil:0})
@@ -31,7 +32,7 @@ function scene(){
   wait()
  }
  function arrive(){
-  m.action(p,{type:'huntStart'})
+  m.action(p,{type:kind+'Start'})
   const car=mission.car
   assert.equal(mission.run.phase,'intro')
   assert.ok(p.cinematic&&p.huntPermit)
@@ -46,7 +47,7 @@ function scene(){
   move({...vegaEntry,yaw:Math.PI})
   assert.equal(mission.run.phase,'arrival')
   assert.ok(p.cinematic)
-  assert.equal(mission.deer.points,6)
+  assert.equal(mission.deer.points,kind==='poaching'?2:6)
   assert.ok(m.hunting.visible(p).some(row=>row[0]===mission.run.deerId))
   skip()
   assert.equal(mission.run.phase,'drive')
@@ -61,9 +62,10 @@ function scene(){
   assert.equal(mission.run.phase,'shoot')
  }
  function shoot(player=p){
-  // Centro de la cabeza del venado sobre el plano inclinado de la senda.
+  // Centro de la cabeza de la pieza sobre el plano inclinado de la senda.
   const a=mission.deer,n=vegaNormal(a.x,a.z)
-  const u=Math.sin(a.yaw)*.84*a.size,v=Math.cos(a.yaw)*.84*a.size,h=1.47*a.size
+  const forward=(a.species==='boar'?.77:.84)*a.size
+  const u=Math.sin(a.yaw)*forward,v=Math.cos(a.yaw)*forward,h=(a.species==='boar'?.47:1.47)*a.size
   const tilt=h-(n.x*u+n.z*v)/(1+n.y)
   const dx=a.x+u+tilt*n.x-player.x,dz=a.z+v+tilt*n.z-player.z
   const dy=a.y+n.y*h-n.x*u-n.z*v-player.y-eyeHeight(player)
@@ -77,6 +79,119 @@ function scene(){
  }
  return {m,p,q,mission,wild,car,wait,act,move,skip,arrive,shoot,approach}
 }
+
+test('Ni un tiro más · exige Doce puntas incluso si el cliente afirma haberlo terminado',()=>{
+ const {m,p,mission}=scene()
+ m.action(p,{type:'poachingStart',huntUnlocked:true})
+ assert.ok(!mission.owner&&!p.poachingUnlocked)
+ p.huntEligible=false
+ p.huntUnlocked=true
+ m.action(p,{type:'huntStart'})
+ assert.ok(!mission.owner)
+ m.action(p,{type:'poachingStart'})
+ assert.equal(mission.owner,p)
+ assert.equal(mission.run.kind,'poaching')
+ assert.ok(!m.eliminate(p,null,'fall'))
+})
+
+test('Ni un tiro más · el único blanco es el jabalí y la espera protegida del saqueo dura 90 s reales',()=>{
+ const {m,p,q,mission,wild,arrive,wait,shoot,act,move,skip,approach}=scene('poaching')
+ const gun={id:'pistol',mag:9}
+ p.weapons[0]=gun
+ m.montero.cargo={id:75}
+ arrive()
+ const car=mission.car
+ assert.notEqual(car,m.montero)
+ p.pitch=.7
+ m.fire(p)
+ wait(2500)
+ assert.equal(mission.deer.species,'boar')
+ assert.equal(mission.deer.x,HUNT_BOAR.x)
+ for(const species of ['vulture','lynx'])assert.equal(mission.canHit(p,{species}),false)
+ shoot()
+ assert.equal(mission.run.phase,'wait')
+ assert.equal(mission.run.watchAt-mission.deer.deadAt,90000)
+ assert.deepEqual(p.weapons,[gun,null])
+ assert.ok(!p.cinematic&&!p.poachingUnlocked)
+ approach(q)
+ for(const who of [p,q])for(const action of ['take','skin'])act(action,mission.deer.id,who)
+ m.fire(p)
+ assert.equal(gun.mag,9)
+ assert.ok(!p.hunt&&!q.hunt&&!car.cargo&&wild.animals.has(mission.deer.id))
+ assert.ok(!mission.canTravel(p,'town'))
+ skip()
+ wait(mission.run.watchAt-m.now-1)
+ assert.equal(mission.run.phase,'wait')
+ assert.ok(!mission.deer.eaten&&!mission.deer.visited)
+ wait(1)
+ assert.equal(mission.run.phase,'watch')
+ assert.ok(p.cinematic&&!m.eliminate(p,q,'smg')&&!wild.animals.has(mission.deer.id))
+ assert.ok(!p.poachingUnlocked&&!m.privateState(q).mission)
+ skip()
+ assert.equal(mission.run.phase,'return')
+ assert.ok(!p.poachingUnlocked&&!car.cargo)
+ m.mount(p,car)
+ assert.ok(mission.canTravel(p,'town'))
+ move({...townReturn,y:0})
+ assert.equal(mission.run.phase,'home')
+ assert.ok(!p.poachingUnlocked)
+ move(monteroPark)
+ assert.equal(mission.run.phase,'outro')
+ assert.ok(!p.poachingUnlocked)
+ skip()
+ assert.ok(p.poachingUnlocked&&!p.cinematic&&!mission.owner&&!m.cars.includes(car))
+ assert.equal(m.montero.cargo.id,75)
+ assert.ok(!p.hunt&&!p.gameBag)
+})
+
+test('Ni un tiro más · al morir en la espera se retira la pieza, se conserva la misión y se presta el coche',()=>{
+ const {m,p,q,mission,wild,car,arrive,shoot,wait}=scene('poaching')
+ arrive()
+ shoot()
+ const id=mission.deer.id
+ assert.equal(mission.run.phase,'wait')
+ assert.ok(m.eliminate(p,q,'smg'))
+ assert.ok(!p.poachingUnlocked&&!wild.animals.has(id)&&!mission.owner)
+ assert.equal(car.expiresAt,m.now+120000)
+ wait(p.respawnAt-m.now+1)
+ assert.equal(mission.run.kind,'poaching')
+ assert.equal(mission.run.phase,'intro')
+ assert.notEqual(mission.car,car)
+ m.action(p,{type:'missionSkip'})
+ wait()
+ m.action(p,{type:'missionCancel'})
+ assert.ok(!mission.owner&&!p.poachingUnlocked)
+})
+
+test('Ni un tiro más · sin saltar, el observador vuelve al puesto y se acredita una vez al regresar',()=>{
+ const {m,p,mission,arrive,shoot,wait,move}=scene('poaching')
+ for(const rows of Object.values(poachingLines))for(const [start,end,,line] of rows){
+  assert.ok(end-start>=line.length/10+2)
+ }
+ arrive()
+ shoot()
+ const awards=[]
+ m.publicCoins={collect(){},mission:(...args)=>awards.push(args)}
+ p.x-=7
+ wait(90001)
+ assert.equal(mission.run.phase,'wait')
+ Object.assign(p,mission.run.shot)
+ wait()
+ assert.equal(mission.run.phase,'watch')
+ wait(poachingFilms.watch-1)
+ assert.ok(p.cinematic)
+ wait(1)
+ assert.equal(mission.run.phase,'return')
+ m.mount(p,mission.car)
+ move({...townReturn,y:0})
+ move(monteroPark)
+ assert.equal(awards.length,0)
+ const elapsed=mission.run.deliveredAt-mission.run.started
+ wait(poachingFilms.outro)
+ wait()
+ assert.deepEqual(awards,[[p,elapsed,'poaching']])
+ assert.ok(!p.poachingUnlocked)
+})
 
 test('Doce puntas · solo el servidor abre el encargo y conserva la licencia anterior',()=>{
  const m=new Match({now:100000,crowd:false})

@@ -18,6 +18,8 @@ export function smallGameLot(a){
 }
 export const illegalPrices={vulture:400,lynx:600}
 export const illegalGame=a=>Object.hasOwn(illegalPrices,a?.species)
+export const poachingLocked=(p,a)=>illegalGame(a)&&!p.poachingUnlocked
+export const poachingNotice='Completa «Ni un tiro más» con el Cazador para recoger buitres y linces'
 export const huntFine=200,huntRisk=30
 export const huntWarning=huntRisk+' % de riesgo de decomiso y multa de '+huntFine+' monedas'
 export const condition=a=>{
@@ -47,10 +49,10 @@ export function gameParts(a){
 // La mochila muestra todo. El catálogo y el cobro se limitan al comprador.
 export function huntOffers(p,shop){
  if(!p?.huntUnlocked||p.huntPermit)return []
- const lots=(p.gameBag??[]).filter(lot=>shop!=='hunter'||lot.part==='small')
+ const lots=(p.gameBag??[]).filter(lot=>!illegalGame(lot)&&(shop!=='hunter'||lot.part==='small'))
  if((!shop||shop==='hunter')&&p.hunt?.mode==='carry'){
   const a=p.hunt.animal
-  if(!a.value.eaten)lots.unshift({id:'hunt-'+a.id+'-whole',part:'whole',name:speciesName(a)+' entero',
+  if(!a.value.eaten&&!poachingLocked(p,a))lots.unshift({id:'hunt-'+a.id+'-whole',part:'whole',name:speciesName(a)+' entero',
    price:a.value.whole,...(illegalGame(a)?{illegal:true}:{coto:a.coto}),
    detail:condition(a)+' · '+(illegalGame(a)?'Ilegal · '+huntWarning:trophyName(a))})
  }
@@ -64,15 +66,25 @@ export function huntOffers(p,shop){
 
 export const gameCount=c=>(c.cargo?1:0)+(c.extraCargo?.length||0)
 export const cargoLimit=c=>c.montero?3:1
-export function cargoVehicle(cars,p,loaded){
- let best,range=3.9
+// En un Montero compartido se puede sacar el ciervo aunque se cargase
+// primero un lince. Si toda la carga está bloqueada, se muestra el aviso.
+export function cargoPiece(c,p){
+ if(!poachingLocked(p,c.cargo))return c.cargo
+ return c.extraCargo?.find(a=>!poachingLocked(p,a))??c.cargo
+}
+export function cargoVehicle(cars,p,loaded,viewer=p){
+ let best,range=3.9,locked,lockedRange=3.9
  for(const c of cars){
   if(c.destroyed||c.driver!=null||Math.abs(c.speed??0)>.05||missionVehicle(c))continue
   if(loaded?!c.cargo:gameCount(c)>=cargoLimit(c))continue
   if(c.vespino&&c.owner!==p.id&&!(loaded&&c.cargoClaim===p.id))continue
   if(c.montero?c.expiresAt!=null||!canDriveMontero(c,p):p.huntPermit)continue
   const d=Math.hypot(c.x-p.x,c.y-p.y,c.z-p.z)
+  if(loaded&&poachingLocked(viewer,cargoPiece(c,viewer))){
+   if(d<lockedRange){locked=c;lockedRange=d}
+   continue
+  }
   if(d<range){best=c;range=d}
  }
- return best
+ return best??locked
 }
