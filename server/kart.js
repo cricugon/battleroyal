@@ -76,7 +76,15 @@ export function kartSessions(laps,clock=Date.now){
    return run.last={seq,ms,best:best.ms,record:best._id===doc._id}
   }finally{run.pending=false}
  }
- return {start,lap}
+ // Un latido no prolonga la validez de la tanda ni altera su cronómetro.
+ function presence(id,{session,seq,active}){
+  const run=running.get(id)
+  if(!run||session!==run.session||clock()-run.seen>1800000||typeof active!=='boolean'||
+   !Number.isSafeInteger(seq)||seq<=(run.presenceSeq??0))return false
+  run.presenceSeq=seq
+  return true
+ }
+ return {start,lap,presence}
 }
 export async function kartTimes(laps,id,view,page){
  const player=new ObjectId(id),skip=page*10
@@ -90,7 +98,7 @@ export async function kartTimes(laps,id,view,page){
  return {best:personal?.ms,more:rows.length>10,rows:rows.slice(0,10).map(({player,...row})=>({...row,me:player.equals(id)}))}
 }
 
-export async function setupKart(app,db,auth,match,clients){
+export async function setupKart(app,db,auth,match,clients,online){
  const account=kartAccount(db.collection('users')),laps=db.collection('kartLaps')
  await laps.createIndex({ms:1,at:1})
  await laps.createIndex({player:1,ms:1,at:1})
@@ -102,18 +110,27 @@ export async function setupKart(app,db,auth,match,clients){
  const racing=kartSessions(laps)
  app.post('/api/kart',express.json({limit:'100kb'}),async(req,res)=>{
   res.set('Cache-Control','no-store')
-  const user=await auth.identify(req)
+  const q=req.body??{}
+  const user=await auth.identify(req,{forRoster:q.op==='start'||q.op==='presence'})
   if(!user)return res.status(401).json({error:'Vuelve a iniciar sesión.'})
-  const {id}=user,q=req.body??{}
+  const {id}=user
+  const report=(session,active)=>online?.heartbeat({user,headers:req.headers,key:auth.sessionKey(req),
+   mode:'Contrarreloj',session,now:Date.now(),ttl:active?35000:0})
   switch(q.op){
    case 'profile':return res.json(profile(await account.read(id)))
    case 'times':{
     const page=Number.isSafeInteger(q.page)&&q.page>=0&&q.page<=100000?q.page:0
     return res.json(await kartTimes(laps,id,q.view,page))
    }
-   case 'start':
+   case 'start':{
     if(clients.has(id))return res.json({error:'Sal de tu partida antes de empezar la tanda.'})
-    return res.json(racing.start(await account.read(id)))
+    const trial=racing.start(await account.read(id))
+    if(trial.session)report(trial.session,true)
+    return res.json(trial)
+   }
+   case 'presence':
+    if(racing.presence(id,q))report(q.session,q.active)
+    return res.json({})
    case 'lap':
     if(clients.has(id))return res.json({error:noRun})
     return res.json(await racing.lap(id,q))

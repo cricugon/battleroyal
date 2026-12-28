@@ -11,6 +11,7 @@ import {nearBar} from './barTable.js'
 import {BarVoice} from './barVoice.js'
 import {KartGrid} from './kartGrid.js'
 import {ActivityNotices} from './activityNotices.js'
+import {OnlineRoster} from './onlineRoster.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -136,10 +137,10 @@ class Room{
   this.voice?.sync(now)
   if(!this.sockets.size)return
   m.history.checkpoint(now)
-  const changed=m.rosterVersion!==this.rosterVersion
-  if(changed){this.rosterVersion=m.rosterVersion;this.emit('roster',m.roster())}
   if(m.version!==this.version){this.version=m.version;this.emit('loot',m.listLoot())}
   if(this.id){
+   const changed=m.rosterVersion!==this.rosterVersion
+   if(changed){this.rosterVersion=m.rosterVersion;this.emit('roster',m.roster())}
    const seconds=Math.ceil((this.endsAt-now)/1000)
    const stage=m.activity?.notice?.stage
    if(changed||this.seconds!==seconds||stage!==this.activityStage){
@@ -190,6 +191,7 @@ class Room{
 
 export function createRooms(record,save,award,publicRewards,raceAward){
  const publicRoom=new Room(record,save,false,publicRewards),duels=new Map(),queue=new Map(),clients=new Map()
+ const online=new OnlineRoster(clients)
  const notices=new ActivityNotices(publicRoom)
  const grid=new KartGrid(raceAward,q=>notices.queueChanged('race',q))
  const transfers=new Map()
@@ -264,7 +266,8 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   delete socket.data.room
   delete socket.data.player
   const ticket=randomUUID()
-  Object.assign(socket.data,{ticket,ready:false,activityUntil:Date.now()+RECONNECT_MS})
+  const joinedAt=Date.now()
+  Object.assign(socket.data,{ticket,ready:false,joinedAt,activityUntil:joinedAt+RECONNECT_MS})
   transfers.set(id,socket)
   if(kind==='race'){
    socket.data.racing=true
@@ -318,6 +321,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   }else{
    socket.data.ticket=randomUUID()
    socket.data.ready=false
+   socket.data.joinedAt=Date.now()
    if(racing)socket.data.racing=true
    else queue.set(id,socket) // Mantiene la posición y el administrador al sustituir.
   }
@@ -476,6 +480,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
     if(!room.match.players.size&&!room.members.some(p=>seats.get(p.id)?.room===room))duels.delete(id)
    }
   }
+  online.sync(publicRoom,now)
   for(const [id,item] of finished)if(item.until<=now)finished.delete(id)
  }
  async function close(){
@@ -484,5 +489,5 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   const pending=[...finished.values()].map(item=>item.prizes)
   await Promise.all([publicRoom.match.publicCoins?.flush(),grid.close(),...pending])
  }
- return {clients,publicRoom,duels,queue,grid,duelSeat,admission,enter,tick,updateAvatar,close}
+ return {clients,online,publicRoom,duels,queue,grid,duelSeat,admission,enter,tick,updateAvatar,close}
 }

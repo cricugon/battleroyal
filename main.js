@@ -786,7 +786,7 @@ export async function game(socket,duel,accountId){
    streaks?.sync(data)
    entities.sync(players,null,me.id,me.board?.visit&&me.board.queue.includes(me.boardSeat))
   }
-  near=closest();status.paint(me,players,near)
+  near=closest();status.paint(me,near)
   if(me.cotoNotice&&active()&&!document.hidden)showCoto(me.cotoNotice)
   if(mode==='bag')bag.paint(me,near)
   if(mode==='mapmenu'&&received-lastPanel>550){ui.showMap();lastPanel=received}
@@ -794,7 +794,7 @@ export async function game(socket,duel,accountId){
  function groundLoot(list){
   loot=list;ui.setLoot(list)
   if(!replay.active)entities.sync(null,visibleLoot(),me.id)
-  near=closest();status.paint(me,players,near)
+  near=closest();status.paint(me,near)
   if(mode==='bag')bag.paint(me,near)
  }
  function lost(reason,fatal=false){
@@ -897,6 +897,7 @@ export async function game(socket,duel,accountId){
  socket.on('roster',data=>{
   if(!connected)return
   roster=data
+  by('onlineCount').textContent=data.players.length
   scores?.update(data)
  })
  socket.on('loot',list=>{if(connected)groundLoot(list)})

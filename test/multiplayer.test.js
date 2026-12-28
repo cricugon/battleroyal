@@ -127,11 +127,12 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(desktop.avatar, avatar)
   assert.deepEqual(peer(bWelcome, one.user.id).avatar, avatar)
   assert.equal(desktop.device, 'pc')
+  assert.equal(desktop.mode, 'Todos contra todos')
   assert.ok(Number.isFinite(rosterA.serverTime))
   assert.ok(mobile.joinedAt >= welcome.serverTime && mobile.joinedAt <= rosterA.serverTime)
   // Esta lista explícita también excluye cabeceras, credenciales, posición y mochila.
   assert.deepEqual(mobile, {
-    id: two.user.id, name: two.user.name, device: 'mobile', joinedAt: mobile.joinedAt,
+    id: two.user.id, name: two.user.name, mode: 'Todos contra todos', device: 'mobile', joinedAt: mobile.joinedAt,
     memberSince: '2024-07', level: 1, kills: 0, deaths: 0, totalKills: 6, totalDeaths: 3
   })
   assert.equal(bWelcome.me.id, two.user.id)
@@ -184,7 +185,14 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   queued.auth = { mode: 'duel' }
   const leaks = []
   queued.on('feed', event => leaks.push(event))
-  await enter(queued, 'duel:queue')
+  const [withQueue] = await Promise.all([
+    next(a, 'roster', s => s.players.length === 3), enter(queued, 'duel:queue')
+  ])
+  const waitingProfile = peer(withQueue, waiting.user.id)
+  assert.equal(waitingProfile.mode, 'Cola de duelo')
+  assert.ok(Number.isFinite(waitingProfile.joinedAt))
+  assert.deepEqual(Object.keys(waitingProfile).sort(), Object.keys(mobile).sort())
+  assert.deepEqual(await roster(waiting.cookie), withQueue.players)
 
   const movement = next(b, 'state', s => peer(s, one.user.id).z < beforeA.me.z - .05)
   a.emit('input', { right: 0, forward: 1, yaw: 0, pitch: 0 })
@@ -270,6 +278,7 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   const secondProfile = { ...mobile, deaths: 1, totalDeaths: 4 }
   assert.deepEqual(peer(scoresA, p.id), firstProfile)
   assert.deepEqual(peer(scoresA, q.id), secondProfile)
+  assert.deepEqual(peer(scoresA, waiting.user.id), waitingProfile)
   assert.deepEqual(shotA, shotB)
   assert.ok(shotA.hit && shotA.kill)
   assert.ok(shotA.headshot)
@@ -312,13 +321,16 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.equal((await api('me', undefined, two.cookie)).user.deaths, 4)
 
   // Durante la reserva por reconexión, el jugador ya no figura como conectado.
-  const alone = next(a, 'roster', s => s.players.length === 1)
+  const left = next(a, 'roster', s => !peer(s, q.id))
   b.disconnect()
-  assert.deepEqual((await alone).players, [firstProfile])
-  assert.deepEqual(await roster(two.cookie), [firstProfile])
+  const remaining = await left
+  assert.equal(remaining.players.length, 2)
+  assert.deepEqual(peer(remaining, p.id), firstProfile)
+  assert.deepEqual(peer(remaining, waiting.user.id), waitingProfile)
+  assert.deepEqual(await roster(two.cookie), remaining.players)
   await api('avatar', avatar, two.cookie)
   const c = client(two.cookie, 'websocket')
-  const [returned, resumed] = await Promise.all([next(a, 'roster', both), enter(c)])
+  const [returned, resumed] = await Promise.all([next(a, 'roster', s => s.players.length === 3), enter(c)])
   assert.equal(resumed.me.deaths, 1)
   assert.deepEqual(resumed.me.avatar, avatar)
   assert.deepEqual(peer(returned, q.id), { ...secondProfile, device: 'pc', avatar })
@@ -359,11 +371,14 @@ test('Dos usuarios reales comparten partida por WebSocket y sondeo HTTP', {
   assert.deepEqual(remoteShots, [])
   assert.deepEqual(leaks, [])
 
+  const backToTwo = next(a, 'roster', both)
+  queued.disconnect()
+  assert.ok(!peer(await backToTwo, waiting.user.id))
   const closed = next(c, 'disconnect')
-  const remaining = next(a, 'roster', s => s.players.length === 1)
+  const alone = next(a, 'roster', s => s.players.length === 1)
   await api('logout', {}, two.cookie)
   await closed
-  assert.deepEqual((await remaining).players, [{ ...firstProfile, kills: 2, totalKills: 2 }])
+  assert.deepEqual((await alone).players, [{ ...firstProfile, kills: 2, totalKills: 2 }])
   assert.equal((await fetch(url + '/api/players', { headers: { cookie: two.cookie } })).status, 401)
   assert.equal(svc.match.online.length, 1)
   assert.equal(a.connected, true)

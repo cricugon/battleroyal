@@ -59,7 +59,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   const task=auth.record(...args).catch(e=>console.error('No se pudieron guardar estadísticas',e.name)).finally(()=>pending.delete(task))
   pending.add(task)
  },history.save,setupRewards(db),publicRewards,raceRewards(db.collection('users')))
- const {clients,publicRoom,duels,queue}=rooms
+ const {clients,online,publicRoom,duels,queue}=rooms
  const {match}=publicRoom
  match.capture=history.capture
  match.wine.recovery=setupWineRecovery(db)
@@ -74,16 +74,17 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  await store.recoverCotos()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
  soloStore(app,auth,store,clients)
- await setupKart(app,db,auth,match,clients)
+ await setupKart(app,db,auth,match,clients,online)
  const retrySales=await setupVega(db,publicRoom.match,refreshWallet)
- await setupSoloActivity(app,db,auth,clients,publicRewards)
+ await setupSoloActivity(app,db,auth,clients,publicRewards,online)
  await setupPanel(app,db,clients)
  const archiveName='Robledo-Royale.zip'
  const archives=[archiveName,'Robledo-Online.zip'].map(name=>fileURLToPath(new URL('../../../output/'+name,import.meta.url)))
  const findArchive=()=>previewHost&&archives.find(existsSync)
  app.get('/api/clock',(req,res)=>res.set('Cache-Control','no-store').json(Date.now()))
  app.get('/api/status',(req,res)=>res.set('Cache-Control','no-store').json({
-  players:publicRoom.sockets.size,waiting:queue.size,raceWaiting:rooms.grid.queue.size,max:MAX_PLAYERS,archive:Boolean(findArchive())
+  players:online.members().size,publicPlayers:publicRoom.sockets.size,
+  waiting:queue.size,raceWaiting:rooms.grid.queue.size,max:MAX_PLAYERS,archive:Boolean(findArchive())
  }))
  app.get('/api/playing',async(req,res)=>{
   res.set('Cache-Control','no-store')
@@ -115,7 +116,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  app.get('/api/players',async(req,res)=>{
   res.set('Cache-Control','no-store')
   if(!await auth.identify(req))return res.status(401).json({error:'Inicia sesión para ver los jugadores.'})
-  res.json(match.roster())
+  res.json(online.snapshot())
  })
  app.get('/api/download',(req,res)=>{
   const archive=findArchive()
@@ -150,6 +151,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   s.disconnect(true)
  }
  auth.events.on('revoke',key=>{
+  online.revoke(key)
   for(const s of clients.values())if(auth.sessionKey(s.request)===key)terminate(s,'Sesión cerrada.')
  })
  auth.events.on('avatar',rooms.updateAvatar)

@@ -170,7 +170,14 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   assert.deepEqual(teams(live.players), teams(players))
   assert.deepEqual((await next(outside, 'state')).players.map(p => p.id), [outside.id])
   const response = await fetch(url + '/api/players', { headers: { Cookie: outside.cookie } })
-  assert.deepEqual((await response.json()).players.map(p => p.id), [outside.id])
+  assert.equal(response.status, 200)
+  const online = (await response.json()).players
+  const duelists = [...group, first, late]
+  assert.deepEqual(online.map(p => [p.id, p.mode]).sort(), [
+    [outside.id, 'Todos contra todos'], ...duelists.map(p => [p.id, 'Duelo por equipos'])
+  ].sort())
+  assert.ok(online.every(p => !('team' in p)))
+  assert.deepEqual(online.find(p => p.id === admin.id).avatar, avatar)
 
   const { match } = room
   const attacker = match.players.get(killer.id)
@@ -191,10 +198,16 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
     next(observer, 'duel:score', s => s[killer.team] === 1),
     next(observer, 'shot'),
     next(enemy, 'state', s => s.me.dead),
+    next(observer, 'roster', s => s.players.some(p => p.id === killer.id && p.kills === 1)),
+    next(outside, 'roster', s => s.players.some(p => p.id === killer.id && p.kills === 1)),
     ...group.map(player => next(player, 'feed', e => e.killer === killer.name))
   ])
   shooter.socket.emit('action', { type: 'fire', yaw: 0, pitch: Math.atan2(target.y-attacker.y,3.5) })
-  const [score, shot, fallen, ...feeds] = await point
+  const [score, shot, fallen, localScores, allScores, ...feeds] = await point
+  assert.deepEqual(teams(localScores.players), teams(players))
+  assert.equal(allScores.players.length, online.length)
+  assert.ok(allScores.players.every(p => !('team' in p)))
+  assert.equal(allScores.players.find(p => p.id === victim.id).deaths, 1)
   assert.equal(shot.id, killer.id)
   assert.equal(shot.kill, true)
   assert.equal(shot.headshot, true)
@@ -240,8 +253,10 @@ test('La cola elige administrador y cada duelo conserva sus equipos, sus bajas y
   assert.deepEqual((await next(first, 'state')).support.dogs, [])
 
   const left = next(observer, 'roster', s => !s.players.some(p => p.id === killer.id))
+  const offline = next(outside, 'roster', s => !s.players.some(p => p.id === killer.id))
   shooter.socket.disconnect()
-  await left
+  const [, disconnected] = await Promise.all([left, offline])
+  assert.equal(disconnected.players.length, online.length - 1)
   const resumed = await join(shooter, { mode: 'duel', duelId: duel.id }, 'welcome')
   assert.equal(resumed.me.team, killer.team)
   assert.equal(resumed.me.kills, 1)

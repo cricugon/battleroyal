@@ -1,4 +1,5 @@
 import {randomInt} from 'node:crypto'
+import {rosterPlayer} from './onlineRoster.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {inCubillo} from '../shared/cubillo.js'
 import {inVega,plotAt} from '../shared/vega.js'
@@ -174,11 +175,7 @@ export class Match{
  // Only expose the fields used by the scoreboard. Movement snapshots and
  // private inventory keep their own, independent wire formats.
  roster(){
-  return {serverTime:this.now,players:this.online.map(p=>({
-   id:p.id,name:p.name,level:p.level,device:p.device,joinedAt:p.joinedAt,memberSince:p.memberSince,...(p.team&&{team:p.team}),
-   ...(p.avatar&&{avatar:p.avatar}),
-   kills:p.kills,deaths:p.deaths,totalKills:p.priorKills+p.kills,totalDeaths:p.priorDeaths+p.deaths
-  }))}
+  return {serverTime:this.now,players:this.online.map(p=>rosterPlayer(p))}
  }
  setAvatar(p,avatar,equippedSkins){
   p.equippedSkins=equippedSkins||{}

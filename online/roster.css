@@ -39,7 +39,7 @@
 .place{color:var(--muted);font-size:16px}
 .rosterRow[aria-pressed=true] :is(.place,svg:last-child),.rosterKills{color:var(--gold)}
 .rosterRow>svg{width:16px;height:16px;color:#a6bbc6}
-.playerCell{gap:11px;text-align:left;min-width:0}
+.playerCell{gap:11px;text-align:left;min-width:0;container-type:inline-size}
 .portrait{display:block;flex:none;width:40px;aspect-ratio:1;border-radius:7px;background:#415461 url(players.webp) no-repeat;background-size:400% 300%}
 .playerText{display:grid;min-width:0;gap:4px}
 .playerLine{gap:7px;min-width:0}
@@ -52,6 +52,19 @@
 .playerMeta{display:flex;align-items:center;gap:6px}
 .playerMeta [data-team]{font:12px/1 Cond;text-transform:uppercase;letter-spacing:.04em;
  padding-left:6px;border-left:1px solid #ffffff47}
+.modeHeading{display:none}
+.playerMode{color:#93e5cc;font:14px/1.1 Cond;overflow-wrap:anywhere;padding-left:6px;border-left:1px solid #ffffff47}
+@container(max-width:220px){
+ #scores:not(.duelRoster) .device{font-size:0;gap:0}
+ .playerMode{font-size:13px;padding:0;border:0}
+}
+@media(min-width:930px){
+ #scores:not(.duelRoster){width:min(1060px,94vw);--columns:7% minmax(0,1fr) 11% 14% 5%;--mode-width:120px}
+ #scores:not(.duelRoster) .modeHeading{display:block;float:right;width:var(--mode-width);text-align:center}
+ #scores:not(.duelRoster) .playerText{flex:1;grid-template-columns:minmax(0,1fr) var(--mode-width)}
+ #scores:not(.duelRoster) .playerMeta{display:contents}
+ .playerMode{grid-area:1/2/3/3;place-self:center;text-align:center;padding:4px 8px;border:0;border-radius:5px;background:#67e7bb12}
+}
 #scores.duelRoster .rosterTop .rosterTag{display:block;font-size:12px;letter-spacing:.12em}
 #playerProfile{border-radius:10px;background:#0e1b24;border:1px solid #ffffff26;min-width:0;align-self:start;max-height:100%}
 #profileBack{display:none}
@@ -129,6 +142,7 @@
  #scores{padding:11px}
  #rosterCount{font-size:11px}
  .rosterTop{gap:6px}
+ .playerMode{font-size:12px}
  .profileFacts>span{font-size:12px}
 }
 @media(pointer:coarse){

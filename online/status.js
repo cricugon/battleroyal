@@ -7,7 +7,6 @@ const by=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==String(v))el.textContent=v}
 const hide=(el,v)=>{if(el.hidden!==v)el.hidden=v}
 const mass=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
-const present=p=>!p.bot&&p.connected!==false
 const percent=n=>Math.min(100,Math.max(0,n))+'%'
 
 function publicWallet(kills){
@@ -82,7 +81,7 @@ function coinCounter(kills){
 }
 
 export function createStatus(){
- const count=by('onlineCount'),kills=by('mykills'),name=by('nameTag'),hp=by('hp'),armor=by('armor')
+ const kills=by('mykills'),name=by('nameTag'),hp=by('hp'),armor=by('armor')
  const coins=coinCounter(kills),wallet=publicWallet(kills)
  const hpbar=by('hpbar'),armorbar=by('armorbar'),safe=by('protection')
  const img=by('weaponImg'),rounds=by('ammo'),reserve=by('reserve')
@@ -99,10 +98,8 @@ export function createStatus(){
  const large=label.lastElementChild,small=label.firstElementChild
  const ammoBox=by('number'),gun=by('gun')
  let lastSpec,lastSkin,lastMag,lastItem,lastWeight
- function paint(me,players,near){
+ function paint(me,near){
   if(!me)return
-  const total=players.reduce((n,p)=>n+Number(present(p)),0)
-  text(count,total)
   text(kills,me.kills+(me.kills===1?' baja':' bajas'))
   coins(me)
   wallet(me)

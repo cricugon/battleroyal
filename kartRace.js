@@ -79,6 +79,18 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  const el=s=>panel.querySelector(s),map=route(track,el('canvas'))
  const lap=el('b'),speed=el('em'),timer=el('strong'),partial=el('span'),tip=el('.krMsg')
  const listen=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,signal:events.signal})
+ if(!trial&&!multi){
+  // La contrarreloj no usa el socket de carrera y una vuelta puede durar
+  // varios minutos. Avisar también al cerrar o restaurar la pestaña.
+  let seq=0
+  const presence=active=>fetch('/api/kart',{method:'POST',keepalive:!active,
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'presence',session,seq:++seq,active})
+  }).catch(()=>{})
+  const timer=setInterval(()=>presence(true),15000)
+  listen(window,'pagehide',()=>presence(false))
+  listen(window,'pageshow',e=>{if(e.persisted)presence(true)})
+  events.signal.addEventListener('abort',()=>{clearInterval(timer);presence(false)})
+ }
  const full=el('[data-act=fullscreen]')
  const reflect=()=>{
   full.setAttribute('aria-pressed',String(!!document.fullscreenElement))

@@ -84,7 +84,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     return sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
   }
 
-  async function identify(req, { forMatch = false, collection = false, forEntry = false } = {}) {
+  async function identify(req, { forMatch = false, collection = false, forEntry = false, forRoster = false } = {}) {
     const session = await activeSession(req)
     if (!session) return null
     // Entradas al menú o a la sala. Las verificaciones periódicas de la
@@ -92,14 +92,17 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const filter = { _id: session.userId }
     const projection = collection ? profileFields : { ...playerFields,
       ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
-      ...(forMatch && { createdAt: 1, wineResume: 1, fishingRod: 1, traps: 1, 'kart.equipped': 1, ...progressFields }) }
+      ...((forMatch || forRoster) && { createdAt: 1 }),
+      ...(forMatch && { wineResume: 1, fishingRod: 1, traps: 1, 'kart.equipped': 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
       : await users.findOne(filter, { projection })
     const user = profile(account)
     if (user && (forEntry || forMatch) && pendingPlots(account)) user.plotReturnPending = true
-    if (user && forMatch) {
+    if (user && (forMatch || forRoster)) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
+    }
+    if (user && forMatch) {
       Object.assign(user, wineProgress(account))
       if (user.wineEligible && account.wineResume) user.wineResume = account.wineResume
       user.corderoEligible = corderoEligible(account)

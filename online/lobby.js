@@ -55,7 +55,7 @@ function profile(data){
  }
  current=data
  el('homePlayers').disabled=!data
- el('homePlayers').title=data?'Ver jugadores de Todos contra todos':'Inicia sesión para ver los jugadores'
+ el('homePlayers').title=data?'Ver jugadores en línea y sus modos de juego':'Inicia sesión para ver los jugadores'
  el('authwrap').hidden=!!data
  el('identity').hidden=!data
  el('accountTools').hidden=!!data
@@ -84,8 +84,8 @@ async function request(path,data,signal){
 }
 async function status(){
  try{
-  const {players,max,archive,waiting,raceWaiting}=await request('status')
-  el('presence').textContent=players+' / '+max+' en línea'
+  const {players,archive,waiting,raceWaiting}=await request('status')
+  el('presence').textContent=players+' en línea'
   waitingCount=waiting
   showDuelEntry()
   el('raceWaiting').textContent=raceWaiting?raceLaps+' v. · '+raceWaiting+' en cola':raceLaps+' vueltas · Unirse'
@@ -117,6 +117,7 @@ el('homePlayers').onclick=()=>{
   loading=true
   try{
    const data=await request('players')
+   el('presence').textContent=data.players.length+' en línea'
    view.update(data)
   }catch(e){view.error(e.message)}
   finally{loading=false}

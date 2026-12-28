@@ -1,10 +1,10 @@
-import {MAX_PLAYERS} from '../shared/catalog.js'
 import {portrait} from './portrait.js'
 
 const by=id=>document.getElementById(id)
 const month=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric',timeZone:'UTC'})
 const ratio=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2})
 const teamNames={blue:'Azul',red:'Rojo'}
+const activity=p=>p.team?'Equipo '+teamNames[p.team]:p.mode
 const devices={
  mobile:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
  pc:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>'
@@ -29,13 +29,14 @@ function row(p,rank,self){
  portrait(button.querySelector('.portrait'),p)
  const line=button.querySelector('.device')
  device(line,p.device)
- if(p.team){
+ if(p.team||p.mode){
   const badge=document.createElement('span')
-  badge.dataset.team=p.team
-  badge.textContent=teamNames[p.team]
+  if(p.team)badge.dataset.team=p.team
+  else badge.className='playerMode'
+  badge.textContent=p.team?teamNames[p.team]:p.mode
   line.after(badge)
  }
- button.title='Ver perfil de '+p.name+' · Nivel '+(p.level??1)+(p.team?' · Equipo '+teamNames[p.team]:'')
+ button.title='Ver perfil de '+p.name+' · Nivel '+(p.level??1)+(p.team||p.mode?' · '+activity(p):'')
  button.setAttribute('aria-label',button.title+(self?' (tú)':'')+', '+(p.device==='mobile'?'móvil':'PC')+', '+p.kills+' bajas, '+p.deaths+' muertes')
  button.setAttribute('aria-controls','playerProfile')
  return button
@@ -67,7 +68,7 @@ export function openRoster(myId,dismiss){
   const sec=Math.max(0,Math.floor((performance.now()+clockOffset-selected.joinedAt)/1000))
   const h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60
   const elapsed=h?h+' h '+m+' min':m?m+' min '+s+' s':s+' s'
-  by('profileTime').textContent=elapsed+' en sala'
+  by('profileTime').textContent=elapsed+(selected.team?' en sala':' en línea')
  }
  function select(id,expand){
   selected=players.find(p=>p.id===id)
@@ -75,7 +76,7 @@ export function openRoster(myId,dismiss){
   for(const button of rows.children)button.setAttribute('aria-pressed',String(button.dataset.id===id))
   const {name,device:type,kills,deaths,totalKills,totalDeaths,memberSince,team}=selected
   profile.dataset.team=team||''
-  profile.textContent=(team?'Equipo '+teamNames[team]:'Perfil de jugador')+' · Nivel '+(selected.level??1)
+  profile.textContent=(activity(selected)||'Perfil de jugador')+' · Nivel '+(selected.level??1)
   by('profileName').textContent=name
   device(by('profileDevice'),type)
   portrait(dialog.querySelector('.profileCover .portrait'),selected)
@@ -96,7 +97,7 @@ export function openRoster(myId,dismiss){
   const next=JSON.stringify(data.players)
   if(next===key)return
   if(!data.players.length){
-   empty('No hay jugadores en la sala.');count.textContent='0 / '+MAX_PLAYERS+' en línea';count.hidden=false
+   empty('No hay jugadores en línea.');count.textContent='0 en línea';count.hidden=false
    return
   }
   key=next
@@ -108,9 +109,9 @@ export function openRoster(myId,dismiss){
   const duel=!!players[0].team
   dialog.classList.toggle('duelRoster',duel)
   title.textContent=duel?'Duelo por equipos':publicTitle
-  count.textContent=players.length+(duel?'':' / '+MAX_PLAYERS)+' en línea'
+  count.textContent=players.length+' en línea'
   count.hidden=false;hint.hidden=false;body.hidden=false;message.hidden=true
-  hint.textContent=left?selected.name+' ha salido de la sala.':help
+  hint.textContent=left?selected.name+(duel?' ha salido de la sala.':' se ha desconectado.'):help
   rows.replaceChildren(...players.map((p,i)=>row(p,i+1,p.id===myId)))
   select((current||players.find(p=>p.id===myId)||players[0]).id,false)
   rows.scrollTop=scroll

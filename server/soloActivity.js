@@ -9,7 +9,7 @@ import {soloMissionKinds} from './wineProgress.js'
 const maxGap=100000
 const events=['play','tick','pause','finish','mission','complete']
 
-export async function setupSoloActivity(app,db,auth,clients,publicRewards){
+export async function setupSoloActivity(app,db,auth,clients,publicRewards,online){
  const sessions=db.collection('soloActivity')
  await sessions.createIndex({userId:1,startedAt:-1,_id:-1})
  const limit=limiter()
@@ -37,7 +37,7 @@ export async function setupSoloActivity(app,db,auth,clients,publicRewards){
    event==='complete'&&(!Number.isSafeInteger(elapsed)||elapsed<1||kind==='forage'&&elapsed>LIMIT_MS||kind==='fiesta'&&elapsed>FAIR_MS)){
    return res.sendStatus(400)
   }
-  const user=await auth.identify(req)
+  const user=await auth.identify(req,{forRoster:true})
   if(!user)return res.sendStatus(401)
   if(user.id!==userId)return res.sendStatus(403)
   const retry=limit(user.id,60,60000)
@@ -66,7 +66,11 @@ export async function setupSoloActivity(app,db,auth,clients,publicRewards){
    fields.attempt='$$REMOVE'
   }
   try{
-   await sessions.updateOne(filter,[{$set:fields}],{upsert:canStart})
+   const result=await sessions.updateOne(filter,[{$set:fields}],{upsert:canStart})
+   if(result.matchedCount||result.upsertedCount){
+    online?.heartbeat({user,headers:req.headers,key:auth.sessionKey(req),
+     mode:'Individual',session:id,now,ttl:status==='active'?maxGap:0})
+   }
   }catch(error){
    // Un inicio repetido no pasa el filtro de secuencia ni puede insertar
    // otra fila con el mismo identificador.
