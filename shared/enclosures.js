@@ -1,4 +1,5 @@
 import fences from '../geo/fences.json'
+import {partyLine,fenceCorner} from './barcelona.js'
 import {hunterFence} from './hunterHouse.js'
 import {laneFences} from './cementerio.js'
 import {cierresAltos} from './caminoAlto.js'
@@ -54,7 +55,7 @@ const corrales=[
 ]
 export const allFences=[...cierresAltos([...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences,...corrales]),...laneFences]
 // Desaparece la tapia de Barcelona. El cierre de Huertas rodea el solar vecino.
-allFences[105]={pts:[[-57.2,-926.31],[-55.63,-923.69],[-58.49,-921.84]],type:'stone',color:0xbcae94,height:2.1,coping:true}
+allFences[105]={pts:[[-57.2,-926.31],fenceCorner,partyLine[3]],type:'stone',color:0xbcae94,height:2.1,coping:true}
 allFences[233]=hunterFence
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){

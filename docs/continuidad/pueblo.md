@@ -36,7 +36,9 @@ La [orilla y los atraques](../../shared/arquillo.js), el [paisaje](../../arquill
 
 ### El Ayuntamiento y la Vega
 
-**El paso de la plaza.** Junto al portón negro de la [ampliación del Ayuntamiento](../../anexoMunicipal.js) hay un paso adoquinado al [solar de tierra](../../shared/barcelona.js). Se derribaron las dos partes de tejado claro de la casa, desde la cochera que daba a la plaza hasta la esquina de Barcelona con Huertas. Las dos viviendas de teja marrón oscura siguen en pie. Desde el solar se ve la terraza retranqueada. La entrada a Secretaría sigue en la fachada de la plaza, con sus molduras rojas.
+**El paso de la plaza.** La [ampliación del Ayuntamiento](../../anexoMunicipal.js) ocupa la azotea blanca y el ala baja de tejadillo y ventanas enrejadas que da a la calle Barcelona. Junto al portón negro queda un [paso peatonal estrecho](../../shared/barcelona.js) que dobla entre la ampliación y las dos casas de teja oscura. El tramo de muro que cerraba el paso se hundió. Las dos casas siguen en pie.
+
+Desde el [solar de tierra](../../solarMunicipal.js) se ve la terraza retranqueada. La tierra termina en la acera de la curva ensanchada de Barcelona con Huertas. Para ir a Secretaría se entra desde la plaza, por la fachada con molduras rojas.
 
 Solo se viaja a la Vega en **Todos contra todos**. Se puede disparar tanto en el camino y el monte como en las huertas. [El servidor protege de los ataques al dueño que está dentro de su propia parcela](../../server/match.js). Quien lo visita sigue expuesto. Los disparos no dañan la cosecha y los vehículos no hacen daño por atropello en la Vega. Desde la última huerta y desde la senda alta se oye [la conversación de toda la Vega](comercios.md#conversaciones-entre-jugadores).
 

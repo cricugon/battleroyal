@@ -4,19 +4,21 @@ import {buildSync} from 'esbuild'
 import {fileURLToPath} from 'node:url'
 import {hallPoint,hallLocal,hallNotice,hallFloor,hallDoor,hallDoorHeight,hallHeight,insideHall,isAtNotice} from '../shared/townHall.js'
 import {safeZone,counterAt} from '../shared/shops.js'
+import {anexoTop,alturaTejado} from '../shared/anexoMunicipal.js'
+import {solarBarcelona,plazaPass,bendAsphalt} from '../shared/barcelona.js'
 
 const api={exports:{}}
 const bundle=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export {installObstacles,canMove,moveStep,floorY,rayLimit} from './shared/physics.js'
   export {advanceHeight} from './shared/motion.js'
-  export {street,blocked,ground,freePosition,houses,builtPlots} from './world.js'
+  export {street,blocked,ground,freePosition,houses,builtPlots,inside} from './world.js'
   export {drive} from './shared/driving.js'
  `},platform:'node',bundle:true,format:'cjs',write:false
 })
 new Function('module',bundle.outputFiles[0].text)(api)
 const {installObstacles,canMove,moveStep,floorY,rayLimit,advanceHeight,street}=api.exports
-const {blocked,ground,freePosition,houses,builtPlots,drive}=api.exports
+const {blocked,ground,freePosition,houses,builtPlots,drive,inside}=api.exports
 installObstacles()
 
 test('Ayuntamiento · de la plaza por la puerta derecha al tablón y vuelta, también en Individual',()=>{
@@ -71,7 +73,8 @@ test('Ayuntamiento · la puerta responde a ambos lados y se cierra en duelo',()=
 })
 
 test('Barcelona · de la plaza a Huertas por el paso del Ayuntamiento y el solar, ida y vuelta',()=>{
- const trail=[[-52.3,-901],[-51.76,-902.97],[-49.8,-904.35],[-47.7,-906],[-46,-910],[-50,-918],[-49,-925]]
+ const trail=[[-55.5,-906.1],[-54.8,-908.18],[-52.56,-909.58],[-53.25,-910.61],
+  [-54.3,-912.3],[-52,-915],[-49,-918],[-49,-925]]
  for(const [roam,team] of [[true,null],[false,null],[false,'red'],[false,'blue']]){
   const p={x:trail[0][0],z:trail[0][1],team}
   for(const [x,z] of [...trail.slice(1),...trail.slice(0,-1).reverse()]){
@@ -80,34 +83,51 @@ test('Barcelona · de la plaza a Huertas por el paso del Ayuntamiento y el solar
    if(roam)assert.deepEqual(freePosition(x,z,true),[x,z])
   }
  }
+ for(const [x,z] of trail.slice(2,4)){
+  assert.ok(inside(x,z,plazaPass))
+  assert.equal(street(x,z),'Plaza Mayor')
+  assert.equal(rayLimit(x,43,z,0,-1,0,12),12,'Queda tejado encima del paso')
+  assert.ok(blocked(x,z,.93),'El paso no tiene ancho para un coche')
+ }
 })
 
-test('Barcelona · el solar abarca las dos cubiertas claras, incluida la cochera de la plaza',()=>{
- assert.deepEqual(builtPlots.filter(([i])=>i>=109&&i<=111).map(([i])=>i),[109,111])
- for(const [x,z] of [[-52.045,-907.62],[-47,-919]]){
+test('Barcelona · la curva ensanchada y la tierra del solar no se solapan',()=>{
+ for(const [x,z] of [[-54.3,-912.3],[-58,-920],[-49,-916],[-47,-919]]){
+  assert.ok(inside(x,z,solarBarcelona)&&!inside(x,z,bendAsphalt))
   assert.equal(street(x,z),'Solar del Ayuntamiento')
   assert.deepEqual(freePosition(x,z,true),[x,z])
-  assert.equal(rayLimit(x,43,z,0,-1,0,10),10)
+  assert.equal(rayLimit(x,43,z,0,-1,0,12),12)
  }
- const p={x:-53,z:-904}
- for(const [x,z] of [[-52.045,-907.62],[-50,-913],[-49,-920],[-49,-926]]){
-  moveStep(p,x-p.x,z-p.z)
-  assert.ok(Math.hypot(p.x-x,p.z-z)<.001,'Queda un muro en '+[x,z])
+ for(const [x,z] of [[-50,-922],[-47,-921],[-43,-917]]){
+  assert.ok(inside(x,z,bendAsphalt)&&!inside(x,z,solarBarcelona))
+  assert.match(street(x,z),/^Calle (Barcelona|Huertas)$/)
+  assert.deepEqual(freePosition(x,z,true),[x,z])
  }
- assert.equal(rayLimit(-51,32,-903,0,0,-1,12),12)
 })
 
-test('Barcelona · el anexo y las dos viviendas de teja oscura siguen cerrados',()=>{
+test('Barcelona · la azotea llega al paso y el tejadillo desciende hacia la calle',()=>{
+ const roof=(x,z)=>43-rayLimit(x,43,z,0,-1,0,12)
+ for(const [x,z] of [[-47,-902],[-52.045,-907.62],[-50,-910],[-46,-910]]){
+  assert.ok(blocked(x,z,.25,true))
+  assert.ok(!inside(x,z,solarBarcelona))
+  assert.ok(Math.abs(roof(x,z)-anexoTop)<.001)
+ }
+ for(const x of [-44.4,-43,-42]){
+  assert.ok(blocked(x,-910,.25,true))
+  assert.ok(Math.abs(roof(x,-910)-alturaTejado(x,-910))<.001)
+ }
+ assert.ok(roof(-42,-910)<roof(-44.4,-910)&&roof(-44.4,-910)<anexoTop)
+ assert.ok(Math.abs(rayLimit(-49,31.9,-916,0,0,1,13)-2.61)<.02)
+ assert.ok(Math.abs(rayLimit(-43,31.9,-917,0,0,1,13)-3.83)<.02)
+})
+
+test('Barcelona · se mantienen las dos viviendas de teja oscura junto al derribo',()=>{
+ assert.deepEqual(builtPlots.filter(([i])=>i>=109&&i<=111).map(([i])=>i),[109,111])
  for(const i of [109,111]){
-  assert.ok(blocked(...houses[i].ctr,.25,true))
   const [x,z]=houses[i].ctr
+  assert.ok(blocked(x,z,.25,true))
   assert.ok(rayLimit(x,43,z,0,-1,0,10)<10)
  }
- assert.ok(blocked(-47,-902,.25,true))
- assert.ok(!blocked(-47,-919,.25))
- assert.equal(rayLimit(-46,31.9,-921,0,0,1,13),13)
- const hit=rayLimit(-47,31.9,-910,0,0,1,16)
- assert.ok(hit>5.9&&hit<6,'La fachada trasera debe detener el disparo')
 })
 
 test('Barcelona · el turismo baja de la plaza, gira a la izquierda y cruza el ensanche de Huertas',()=>{

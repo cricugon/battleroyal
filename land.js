@@ -388,7 +388,9 @@ export function terrain(scene,detailed=false){
   base=mix(base,meadowMix,lot.r-concrete);
   base=mix(base,pathMix,track);
   base=mix(base,dry,lot.b);
-  base=mix(base,mix(dry,gravel,.38)*vec3(.87,.41,.26)*(.63+.64*wear.r+.14*grit.g),redEarth);
+  // La tierra suelta se ve más clara y polvorienta desde los tejados.
+  vec3 clay=mix(vec3(.99,.74,.53),vec3(.81,.46,.32),closeUp);
+  base=mix(base,mix(dry,gravel,.38)*clay*(.63+.64*wear.r+.14*grit.g),redEarth);
   base=mix(base,vec3(.393,.365,.327)*clamp(1.+(grain.r-.52)*1.66,.47,1.42),concrete);
   if(tilled>0.){
    float furrow=sin(dot(p,vec2(9.25,4.14))+3.4*cloud.r+.54*wear.r);

@@ -49,7 +49,7 @@ import {onLedge,withinLedge} from './ledges.js'
 import {proneLength} from './stance.js'
 import {storePlot,storePassage,storeY} from './superM.js'
 import {passageTree} from './barcelona.js'
-import {anexoPts,anexoTop} from './anexoMunicipal.js'
+import {anexoPts,anexoTop,azotea,tejadillo} from './anexoMunicipal.js'
 import {hallPlot,hallPassage,hallY} from './townHall.js'
 import {estancoPlot,estancoPassage,estancoY} from './estanco.js'
 import {barPlot,barPassage,barY} from './barNuevo.js'
@@ -291,7 +291,12 @@ export function installObstacles({movement=true}={}){
   // The other houses use the same roof triangles and survey heights as
   // buildings.js. Walls extend below grade on the uphill side.
   anexoPts.forEach((p,i)=>panel(...p,...anexoPts[(i+1)%anexoPts.length],anexoTop,anexoTop))
-  quad(...anexoPts.flatMap(([x,z])=>[x,anexoTop,z]))
+  for(const roof of azotea)tri(...roof.flat())
+  tejadillo.forEach(([x,y,z],i)=>{
+    const [X,Y,Z]=tejadillo[(i+1)%tejadillo.length]
+    panel(x,z,X,Z,y,Y)
+  })
+  quad(...tejadillo.flat())
   const bespoke=new Set([12,14,16,27,35,183,280,364,376,378])
   for(const [i,house] of builtPlots){
     if(bespoke.has(i))continue

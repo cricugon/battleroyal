@@ -392,6 +392,7 @@ export function buildings(scene){
  const fl=clamp((top-base)/levels,2.585,3.523)
  const {walls,tiles,gables}=houseShell(i,h,top,e.peak)
  if(hc||[82,83,85,92,264,265,267].includes(i))tile=0xbb704c
+ if(i===109||i===111)tile=i===109?0x80614e:0x735543
  if(i===388)tile=0xd9cbb0
  if(i===34){tile=0xceaf8f;paint=0xfffdf7;wall='plaster'}
  if(i===157)tile=0xbc7652

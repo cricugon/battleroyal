@@ -13,7 +13,7 @@ import {mapFences} from './shared/enclosures.js'
 import {prado,cocheras,terraza} from './shared/bolea.js'
 import {pradosAltos,corralAlto,carrilesAltos,sembrado} from './shared/caminoAlto.js'
 import {mallaNave} from './shared/boleaInicio.js'
-import {anexoPts} from './shared/anexoMunicipal.js'
+import {anexoPts,alaBarcelona} from './shared/anexoMunicipal.js'
 import {solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
 import {chaletBolea} from './shared/boleaSalida.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
@@ -102,7 +102,7 @@ export function streetMap(g,x,z,size,harinaRoute=false){
  for(const [outline,color] of surfaceLayers){g.fillStyle=color;g.fill(outline)}
  path(g,solarBarcelona,'#ae815f')
  path(g,plazaPass,'#ddd8ca')
- path(g,bendAsphalt,'#ddd8ca')
+ path(g,bendAsphalt,'#c7c8c6')
  path(g,cemeteryPlot.pts,'#4e7656','#e6e3d4',1.25)
  for(const outline of shedFootprints)path(g,outline,'#c9beb0','#4f4745',.7)
  path(g,cemeteryRoad,null,'#e1c390',5,false)
@@ -188,7 +188,8 @@ export function streetMap(g,x,z,size,harinaRoute=false){
  }
  for(const [a,b,r] of mapTrees)if(near(a,b))dot(g,a,b,r*1.12,'#517461')
  if(near(...footprint[0]))path(g,footprint,'#958577','#343d43',.92)
- for(const pts of [anexoPts,esquina,cocheras,terraza,chaletBolea.pts])if(near(...pts[0]))path(g,pts,'#676e70','#343d43',.92)
+ for(const pts of [anexoPts,alaBarcelona])if(near(...pts[0]))path(g,pts,'#839899','#343d43',.45)
+ for(const pts of [esquina,cocheras,terraza,chaletBolea.pts])if(near(...pts[0]))path(g,pts,'#676e70','#343d43',.92)
  if(near(cruz.x,cruz.z))path(g,plinto,'#f5e4ce','#6e4533',.57)
  for(const [i,h] of builtPlots){
   if(!near(...h.ctr))continue

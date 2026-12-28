@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {AIR_RADIUS} from '../shared/streaks.js'
 import {solarPlaceta} from '../shared/mayor.js'
-import {anexoPts,anexoTop} from '../shared/anexoMunicipal.js'
+import {anexoPts,anexoTop,alaBarcelona,alturaTejado} from '../shared/anexoMunicipal.js'
 import {blocked,builtPlots,clamp,ground,inside,mix,prng} from '../world.js'
 import eaves from '../terrain/eaves.json'
 import {billboards,plumeMaterial} from '../plumes.js'
@@ -76,6 +76,7 @@ function impacts(strike){
   let surface=ground(X,Z)
   // A column rising from a roof should not be hidden inside the building.
   if(inside(X,Z,anexoPts))surface=anexoTop
+  else if(inside(X,Z,alaBarcelona))surface=alturaTejado(X,Z)
   else if(blocked(X,Z,0,true)){
    const plot=builtPlots.find(([i,h])=>i!==solarPlaceta&&inside(X,Z,h.pts))
    const roof=plot&&eaves[plot[0]]

@@ -1,6 +1,6 @@
 import {schoolGround,schoolParcel} from './schoolGround.js'
-import {anexoPts} from './shared/anexoMunicipal.js'
-import {passageTree,solarPlot,curveBarcelona,bendAsphalt,solarBarcelona,plazaPass} from './shared/barcelona.js'
+import {anexoPts,alaBarcelona} from './shared/anexoMunicipal.js'
+import {passageTree,solarPlot,medianera,curveBarcelona,bendAsphalt,solarBarcelona,plazaPass} from './shared/barcelona.js'
 import {hunterFence,hunterFootprint,hunterPlot} from './shared/hunterHouse.js'
 import {sportsGround,inSports,inWorkout,workout} from './sportsGround.js'
 import {poolLaneY,poolTrees} from './shared/poolLane.js'
@@ -61,6 +61,10 @@ const bar=houses[barPlot]
 houses[barPlot]={...bar,pts:bar.pts.map((p,i)=>i===16?barCorner:p)}
 houses[12]={...houses[12],pts:churchOutline}
 houses[hunterPlot]={...houses[hunterPlot],pts:hunterFootprint}
+for(const i of [109,111]){
+ const h=houses[i]
+ houses[i]={...h,pts:h.pts.map(medianera),roof:h.roof.map(t=>t.map(medianera))}
+}
 // Mantener los índices de aleros y fachadas. El 60 es el solar vallado
 // de la subida desde el puente. Del 379 al 385 son del recinto ferial.
 export const builtPlots=Array.from(houses.entries()).filter(([i])=>i!==60&&i!==solarPlot&&(i<379||i>385))
@@ -133,6 +137,7 @@ export function solidFootprint(pts){
 }
 // No generar botín, vehículos ni reapariciones detrás de la cancela cerrada.
 solidFootprint(anexoPts)
+solidFootprint(alaBarcelona)
 solidFootprint(hunterFence.pts)
 for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutline,cocheras,terraza,chaletBolea.pts])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
@@ -271,7 +276,10 @@ export function street(x,z){
  if(insideEstanco({x,z}))return estancoDestination[2]
  if(insideHall({x,z}))return 'Ayuntamiento de Robledo'
  if(insideBar({x,z}))return 'Bar Nuevo'
- if(x>=-59&&x<=-39&&z>=-924&&z<=-902&&inside(x,z,solarBarcelona))return 'Solar del Ayuntamiento'
+ if(x>=-61&&x<=-39&&z>=-924&&z<=-898){
+  if(inside(x,z,solarBarcelona))return 'Solar del Ayuntamiento'
+  if(inside(x,z,plazaPass))return 'Plaza Mayor'
+ }
  if(nearChurch(x,z)&&inside(x,z,churchOutline))return 'Iglesia de la Purísima'
  if(z> -717&&z< -564&&x>17&&x<133){
   if(dist(x,z,64,-614)<15)return 'Cuadras de caballos'
@@ -299,7 +307,7 @@ export function street(x,z){
 }
 // El plano de zonas cerradas todavía contiene el antiguo patio de Barcelona.
 function behindTownHall(x,z){
- return x>=-59&&x<=-36&&z>=-928&&z<=-898&&(inside(x,z,solarBarcelona)||pip(x,z,.65,plazaPass)||inside(x,z,bendAsphalt))
+ return x>=-61&&x<=-34&&z>=-930&&z<=-898&&(inside(x,z,solarBarcelona)||pip(x,z,.65,plazaPass)||inside(x,z,bendAsphalt))
 }
 // Scanlines of the component connected to Plaza Mayor. Generated at
 // half-metre spacing with the full collision model, sampled at 1 m.

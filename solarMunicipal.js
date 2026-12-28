@@ -28,7 +28,7 @@ export function solarMunicipal(){
  const random=prng(1101)
  for(let i=1;i<partyLine.length;i++)partyWall(partyLine[i-1],partyLine[i],i===1,random)
  const stones=[0xc4ad91,0x984f35,0xc17a53,0xe0cdb0,0x9d8b7b]
- for(const [a,b,r,n] of [[-53.17,-909.49,.95,30],[-50.94,-911.68,1.33,46],[-54,-915.8,1.2,38],[-56.55,-920.85,1.38,46],[-52.9,-914.15,.85,19],[-49,-915,8.5,210]]){
+ for(const [a,b,r,n] of [[-54.9,-912.85,.79,24],[-56.57,-915.72,1.06,39],[-58.46,-919.28,1.12,35],[-59.08,-920.66,.94,34],[-50,-916,9.5,252]]){
   for(let i=0;i<n;i++){
    const angle=random()*Math.PI*2,t=Math.sqrt(random()),u=a+t*r*Math.cos(angle),v=b+t*r*Math.sin(angle)
    if(!inside(u,v,solarBarcelona))continue

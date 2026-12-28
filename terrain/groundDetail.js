@@ -1,4 +1,5 @@
 import {builtPlots,mapTrees,roads,prng} from '../world.js'
+import {anexoPts,alaBarcelona} from '../shared/anexoMunicipal.js'
 import {allFences} from '../shared/enclosures.js'
 import {fairBoundary} from '../shared/fairWall.js'
 import {kerb} from '../shared/mayor.js'
@@ -22,12 +23,15 @@ export function contact(g){
  g.save()
  g.globalCompositeOperation='destination-out'
  g.lineJoin=g.lineCap='round'
- for(const [,{pts}] of builtPlots){
+ const building=pts=>{
   const loop=[...pts,pts[0]]
   stroke(g,loop,2.38,.13)
   stroke(g,loop,1.12,.22)
   stroke(g,loop,.44,.47)
  }
+ for(const [,{pts}] of builtPlots)building(pts)
+ building(anexoPts)
+ building(alaBarcelona)
  for(const {pts} of allFences)stroke(g,pts,.85,.39)
  stroke(g,kerb,.63,.36)
  for(const line of [fairBoundary,laneWall,rail,platform,[...room,room[0]]]){

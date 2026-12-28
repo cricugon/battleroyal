@@ -5,7 +5,9 @@ import {bonanzaPlaces} from './bonanza.js'
 // Each record gives the target, game coordinates, bearing from north, WGS84
 // coordinates and an optional label for a closer look at a landmark.
 const lastBolea=survey.findIndex(([id])=>id==='bolea-n322')+1
-const north=[
+const extra=[
+ ['solar-ayuntamiento',-44.6,-923.1,'Solar y paso a la Plaza Mayor',-3.42],
+ ['bajada-barcelona',-34,-900.23,'Ayuntamiento desde la calle Barcelona',.762],
  ['casa-cazador',110.66,-1075.61,'Casa del Cazador desde Federico García Lorca',-.367],
  ['portal-cazador',123.75,-1079.14,'Portal del Cazador en Huertas',1.024],
  ['camino-cementerio',217,-1407,'Camino del Cementerio',-.32],
@@ -13,10 +15,10 @@ const north=[
  ['desvio-cementerio',21.3,-1835,'Cruce de la N-322 con el camino del cementerio',-.44],
  ['n322-bonanza',-43.9,-2305,'Entrada a Venta Bonanza',-.52],
  ...bonanzaPlaces.map((p,i)=>[['bonanza','canoil','itv'][i],...p])]
-const northViews=north.map(([id,x,z,title,yaw])=>[
+const extraViews=extra.map(([id,x,z,title,yaw])=>[
  id,x,z,-yaw*180/Math.PI,+(38.75-z/111001).toFixed(7),+(-2.45+x/86930).toFixed(7),title
 ])
-export const locations=[...survey.slice(0,lastBolea),...vistasAltas,...survey.slice(lastBolea),...northViews]
+export const locations=[...survey.slice(0,lastBolea),...vistasAltas,...survey.slice(lastBolea),...extraViews]
 export function viewpoint(id,side){
  const row=locations.find(q=>q[0]===id)
  if(!row)return null

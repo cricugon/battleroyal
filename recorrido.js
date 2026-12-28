@@ -27,14 +27,15 @@ import {viverosTrees} from './shared/viveros.js'
 import {tennis,football,court,workout} from './sportsGround.js'
 import {gardenLayout} from './shared/jardinIglesia.js'
 import {walks} from './shared/sidewalkCorners.js'
-import {anexoPts} from './shared/anexoMunicipal.js'
-import {solarPlot,curveBarcelona,solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
+import {anexoPts,alaBarcelona} from './shared/anexoMunicipal.js'
+import {solarPlot,medianera,curveBarcelona,solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,outlines=OUTLINES,solar=outlines[solarPlaceta]
 curveBarcelona(roads)
-const houses=[...outlines.filter((p,i)=>p&&p!==solar&&i!==solarPlot),anexoPts,footprint,esquina,cocheras,terraza,chaletBolea.pts]
+for(const i of [109,111])outlines[i]=outlines[i].map(medianera)
+const houses=[...outlines.filter((p,i)=>p&&p!==solar&&i!==solarPlot),anexoPts,alaBarcelona,footprint,esquina,cocheras,terraza,chaletBolea.pts]
 const {gardenOutline,lawns,trees:churchTrees}=gardenLayout(houses[12])
 const boundaries=mapFences(roads)
 const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees,...arbolesSalida,...arbolesAltos,[...almendro,2.1]]
@@ -112,7 +113,7 @@ function draw(){
  path(apron,'#fffdf3')
  path(solarBarcelona,'#ae815f')
  path(plazaPass,'#ddd8ca')
- path(bendAsphalt,'#ddd8ca')
+ path(bendAsphalt,'#c7c8c6')
  path(concrete,'#ede2d1')
  path(explanada,'#ede2d1')
  path(patioOutline,'#93b576')
