@@ -39,10 +39,12 @@ export function mechanicGesture(b,phase,index,beat,t){
    smile+=.49*pride
   }
  }else if(intro&&index===1){
-  // Dibuja en el aire el descenso por Correos, el giro y la subida de Mayor.
-  const route=pulse(t,3.55,4.34,9.34,10.22)
-  const down=step(t,4.45,5.84),bend=step(t,5.84,7.36),up=step(t,7.64,9.29)
-  gesture(b,1,route,.34-.36*bend+.17*up,.06-.19*down+.22*up,.36+.17*down-.15*up,-.5)
+  // Baja por Correos, traza la rotonda y levanta la mano al decir «Mayor».
+  const route=pulse(t,1.64,2.38,voiceEnd,voiceEnd+.88)
+  const down=step(t,2.38,4.23),bend=step(t,4.23,6.58),up=step(t,9.49,voiceEnd)
+  const arc=Math.PI*step(t,6.86,9.02)
+  gesture(b,1,route,.34-.30*bend-.08*Math.sin(arc)+.11*up,
+   .06-.19*down+.055*(1-Math.cos(arc))+.11*up,.36+.14*down-.12*up,-.5)
   b.Spine2.rotateY((.13-.28*bend)*route)
   b.Head.rotateX((.12+.17*down-.3*up)*route)
   nod=pulse(t,.59,.9,1,1.36)

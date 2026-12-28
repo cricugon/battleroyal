@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
-import {kartAccount,kartSessions,kartTimes} from '../server/kart.js'
+import {kartAccount,kartSessions,kartTimes,setupKart} from '../server/kart.js'
 import {driveHz,driveKart,resetKart,tracks} from '../shared/kartDrive.js'
 import {defaults,kartStats,parts} from '../shared/kartParts.js'
 import {kartPilot} from './helpers/kartPilot.js'
@@ -85,8 +85,39 @@ function fixture(t){
  const client=new MongoClient(uri)
  const db=client.db('kart_'+randomUUID().replaceAll('-',''))
  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}})
- return {users:db.collection('users'),laps:db.collection('kartLaps')}
+ return {db,users:db.collection('users'),laps:db.collection('kartLaps')}
 }
+
+test('El cambio de trazado retira las contrarrelojes antiguas y protege las nuevas al reiniciar',integration,async t=>{
+ const {db,users,laps}=fixture(t),u=driver(),id=String(u._id)
+ u.kart={results:[{race:randomUUID(),coins:20}],owned:['engine-2']}
+ await users.insertOne(u)
+ const old={player:u._id,name:u.name,ms:1000,at:1,equipped:defaults}
+ await laps.insertMany([{...old,_id:'anterior'},{...old,_id:'otro',player:new ObjectId()},
+  {...old,_id:'bot',bot:true},{...old,_id:'prueba',circuit:'pruebas'}])
+ const restart=()=>setupKart({post(){}},db)
+ await restart()
+ assert.deepEqual((await laps.distinct('_id')).sort(),['bot','prueba'])
+ assert.deepEqual((await kartTimes(laps,id,'best',0)).rows,[])
+ // Una instancia del despliegue anterior todavía ha podido cerrar una tanda.
+ await laps.insertOne({...old,_id:'tardia'})
+ let now=0
+ const sessions=kartSessions(laps,()=>now),lap=recorder(sessions.start(u))()
+ now=lap.now
+ const receipt=await sessions.lap(id,lap.q)
+ assert.ok(receipt.record)
+ assert.equal(receipt.best,lap.ms)
+ for(const view of ['mine','all','best']){
+  const result=await kartTimes(laps,id,view,0)
+  assert.equal(result.best,lap.ms)
+  assert.deepEqual(result.rows.map(r=>r.ms),[lap.ms])
+ }
+ await restart()
+ assert.equal(await laps.countDocuments(),3)
+ assert.equal(await laps.findOne({_id:'tardia'}),null)
+ assert.equal((await kartTimes(laps,id,'mine',0)).best,lap.ms)
+ assert.deepEqual(await users.findOne({_id:u._id}),u)
+})
 
 test('Taller desbloqueado, compra atómica y montaje gratuito de piezas ya adquiridas',integration,async t=>{
  const {users}=fixture(t),account=kartAccount(users),u=driver(),id=String(u._id)

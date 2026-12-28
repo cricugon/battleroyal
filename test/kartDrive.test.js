@@ -9,20 +9,35 @@ import {kartPilot} from './helpers/kartPilot.js'
 const bundle=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export {installObstacles} from './shared/physics.js'
-  export {ground,street,blocked} from './world.js'
+  export {ground,street,blocked,plazaTrees} from './world.js'
  `},platform:'node',bundle:true,format:'cjs',write:false
 })
 const api={exports:{}}
 new Function('module',bundle.outputFiles[0].text)(api)
-const {installObstacles,blocked,ground,street}=api.exports
+const {installObstacles,blocked,ground,street,plazaTrees}=api.exports
 installObstacles()
 
-test('De la fuente por Correos, Avenida, Huertas y Mayor sin tocar fachadas ni salir de la rasante',()=>{
+test('Por Huertas hasta Barcelona, rotonda por la derecha y subida a la fuente desde Zapateros por Mayor',()=>{
+ const {points}=tracks.town
+ const [x,z]=plazaTrees[0]
+ // Puntos de paso en orden de marcha. El primer cruce con Mayor queda atrás.
+ const route=[[98,-839],[96,-1023],[50,-1017],[-22,-934],[-37,-910],
+  [x-6,z],[x,z+6],[-8,-886],[21,-902],[40,-890],[88,-839]]
+ let from=0
+ const streets=route.map(([u,v])=>{
+  const i=points.findIndex((p,i)=>i>=from&&Math.hypot(p.x-u,p.z-v)<1.5)
+  assert.ok(i>=0,`Falta el paso por ${u},${v}`)
+  from=i+1
+  return street(points[i].x,points[i].z)
+ })
+ assert.deepEqual(streets,['Calle Correos','Avenida del Ayuntamiento','Calle Huertas','Calle Huertas',
+  'Calle Barcelona','Plaza Mayor','Plaza Mayor','Calle Zapateros','Calle Zapateros','Calle Mayor','Calle Mayor'])
+ // El alcorque circular es más ancho que el tronco. Incluir el pie de la valla.
+ for(const p of points)assert.ok(Math.hypot(p.x-x,p.z-z)>2.42+p.half+.32)
+})
+
+test('El circuito urbano no toca fachadas ni sale de la rasante',()=>{
  const t=tracks.town
- assert.deepEqual([0,202,285,422].map(s=>{
-  const p=t.points.find(p=>p.s>=s)
-  return street(p.x,p.z)
- }),['Calle Correos','Avenida del Ayuntamiento','Calle Huertas','Calle Mayor'])
  // Centro y dos extremos transitables con radio de 75 cm cada 17 cm.
  for(const p of t.points)for(let j=0;j<5;j++)for(const side of [-1,0,1]){
   const d=p.len*j/5,u=side*(p.half-.76)

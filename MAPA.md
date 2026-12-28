@@ -78,7 +78,11 @@ Al cruzar la nacional verás el **Hostal Restaurante La Vega** con su terraza cu
 
 ### Circuito urbano
 
-En [Circuito](README.md#circuito) la salida y la meta están junto a la fuente de **Mayor con Correos**. Baja por [Correos](#calle-correos), pasa la iglesia y continúa por **Avenida del Ayuntamiento**. Las barreras cierran el desvío al cuartel. Gira a la izquierda hacia [Huertas](#calle-huertas-y-travesía-huertas) y de nuevo a la izquierda para subir por **Mayor** hasta la curva de la fuente. Son unos **517 metros** por vuelta, con casi 13 metros de desnivel entre el punto más bajo y la meta. Las calles del mundo abierto conservan sus accesos habituales.
+La salida y la meta de [Circuito](README.md#circuito) y [Carrera](README.md#carrera-de-karts) están junto a la fuente de **Mayor con Correos**. Baja por [Correos](#calle-correos), pasa la iglesia y continúa por **Avenida del Ayuntamiento**. Las barreras cierran el desvío al cuartel. Gira a la izquierda hacia [Huertas](#calle-huertas-y-travesía-huertas).
+
+En el primer cruce con Mayor, sigue por **Huertas**. Gira a la izquierda en **Barcelona** y sube a la **Plaza Mayor**. Toma la rotonda por el lado derecho, dejando el árbol central a tu izquierda. Gira a la izquierda hacia **Zapateros** y sigue hasta **Mayor**. Allí gira a la derecha y sube la cuesta hasta la fuente.
+
+Cada vuelta mide unos **641 metros**, con casi 13 metros de desnivel entre el punto más bajo y la meta. Las calles del mundo abierto conservan sus accesos habituales.
 
 ### N-322 hacia Alcaraz y Povedilla
 

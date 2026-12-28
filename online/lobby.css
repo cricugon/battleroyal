@@ -269,10 +269,10 @@
 #raceQueue header p span{color:var(--accent);margin-inline:6px}
 .rqMap{width:100%;height:220px;flex:auto;margin:15px 0;stroke:#e4f6ff;stroke-width:6;stroke-linejoin:round;
  background-image:linear-gradient(90deg,#ffffff0a 1px,transparent 1px),linear-gradient(#ffffff0a 1px,transparent 1px);
- background-size:20px 20px;mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)}
-.rqMap path+path{stroke:var(--accent);stroke-width:4}
+ background-size:20px 20px;mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent)}
+.rqMap path+path{stroke:var(--accent);stroke-width:4;filter:drop-shadow(0 1px 1px #071421)}
 .rqMap circle{fill:var(--accent);stroke:#071421;stroke-width:2}
-.rqMap text{font:15px Cond;stroke:none;fill:#c0d5ed}
+.rqMap text{font:18px Cond;stroke:none;fill:#c0d5ed}
 .rqMap text:first-of-type{fill:var(--accent)}
 #raceQueue h3,#raceQueue footer,.rqPodium div,.rqPodium span,#raceList li{display:flex;align-items:center}
 #raceQueue h3{justify-content:space-between;font:18px/1 Cond;text-transform:uppercase;letter-spacing:.065em}
@@ -315,12 +315,14 @@
  #raceQueue{--rqGap:14px;max-height:97dvh}
  #raceQueue h2{margin:6px 0}
  #raceQueue h3,#raceQueue header p{font-size:16px}
+ #raceQueue h3{margin:0}
  #raceList{gap:3px;margin-top:6px}
  #raceList li{padding:3px 8px;gap:7px}
  #raceList em{font-size:17px}
  #raceList small,#raceList strong,.rqPodium span{font-size:14px}
  #raceList strong{padding:2px 6px}
- .rqMap{height:90px}
+ .rqMap{height:clamp(110px,97dvh - 238px,160px)}
+ .rqMap text{font-size:20px}
  .rqPodium div{margin-top:6px}
  .rqPodium span{padding-block:6px}
  .rqPodium b{font-size:19px}
@@ -329,11 +331,12 @@
  #raceQueue footer button{min-height:40px;padding-inline:9px}
 }
 @media(max-width:640px) and (orientation:portrait),(max-width:550px){
- #raceQueue[open]{display:block}
+ #raceQueue[open]{display:flex;flex-direction:column}
  #raceQueue header{border-right:none;border-bottom:1px solid var(--rqLine)}
  #raceQueue h2{font-size:34px}
- .rqMap{display:none}
- .rqPodium{margin-top:16px}
+ .rqMap{height:clamp(156px,97dvh - 620px,220px)}
+ #raceQueue section{min-height:114px}
+ #raceList{overflow-y:auto}
  #raceList li{min-height:34px}
  #raceQueue footer{flex-wrap:wrap;text-align:center;padding-bottom:14px}
  #raceQueue footer p{width:100%}

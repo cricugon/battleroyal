@@ -8,7 +8,7 @@ export const atMechanic=p=>!p.vehicle&&!p.dead&&Math.hypot(p.x-counter.x,p.z-cou
 const script={
  intro:[
   '¿Has visto lo que tengo aquí al lado? Llevo tres noches montando karts.',
-  'Quiero montar un circuito en Robledo. De la fuente por Correos, vuelta por Huertas y otra vez Mayor arriba.',
+  'Mira qué circuito. De la fuente por Correos, Huertas hasta Barcelona, la rotonda por la derecha y de Zapateros a Mayor.',
   'Como pille un bache en Correos, ¿quién me saca de la fuente?',
   'Tú prueba este primero. Dale dos vueltas a la explanada siguiendo las flechas.',
   'Acelera con tacto al salir de la curva. Como le metas el pie de golpe, te va a adelantar el culo.'

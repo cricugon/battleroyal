@@ -423,6 +423,8 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 Completa [A ras de suelo](#a-ras-de-suelo) y elige **Circuito** en el menú principal o desde el taller. Si estás en Todos contra todos, abre **Pausa → Salir e ir a Circuito** para dejar la partida y pasar a la contrarreloj. Conduces a solas por [el circuito urbano de Robledo](MAPA.md#circuito-urbano), sin tráfico. Las vueltas consecutivas se cronometran de forma independiente.
 
+La vuelta de **641 metros** sigue por Huertas hasta Barcelona. Sube a la plaza, toma la rotonda por la derecha y sal hacia Zapateros. Al llegar a Mayor, gira a la derecha para subir a la fuente. La clasificación de contrarreloj empieza de cero con este recorrido. Conservas el kart, sus piezas y tus resultados de carrera.
+
 | Acción | Teclado y ratón | Pantalla táctil |
 |---|---|---|
 | Acelerar | W o ↑ | Gas |

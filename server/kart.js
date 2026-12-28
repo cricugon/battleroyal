@@ -9,6 +9,7 @@ const fields={name:1,kart:1,coins:1,'missions.kart.runs':1}
 const locked='Completa «A ras de suelo» en el taller de El Cubillo.'
 const changed='Vuelve a elegir la pieza. El saldo o el montaje han cambiado.'
 const noRun='Vuelve a la meta para iniciar otra tanda.'
+const circuit='plaza-zapateros-v1'
 function profile(u){
  return {unlocked:!!u.missions?.kart?.runs,coins:u.coins??0,version:u.kart?.version??0,
   equipped:{...defaults,...u.kart?.equipped},owned:u.kart?.owned??[]}
@@ -67,9 +68,9 @@ export function kartSessions(laps,clock=Date.now){
   run.pending=true
   try{
    const player=new ObjectId(id)
-   const doc={_id:session+'-'+seq,player,name:run.name,ms,at:now,equipped:run.equipped}
+   const doc={_id:session+'-'+seq,circuit,player,name:run.name,ms,at:now,equipped:run.equipped}
    await laps.updateOne({_id:doc._id},{$setOnInsert:doc},{upsert:true})
-   const best=await laps.findOne({player},{sort:{ms:1,at:1}})
+   const best=await laps.findOne({circuit,player},{sort:{ms:1,at:1}})
    run.k=k
    run.seen=now
    return run.last={seq,ms,best:best.ms,record:best._id===doc._id}
@@ -80,12 +81,12 @@ export function kartSessions(laps,clock=Date.now){
 export async function kartTimes(laps,id,view,page){
  const player=new ObjectId(id),skip=page*10
  const projection={_id:0,name:1,ms:1,at:1,equipped:1,player:1}
- const query=view==='mine'?{player}:{}
+ const query=view==='mine'?{circuit,player}:{circuit}
  const rows=await (view==='best'
-  ?laps.aggregate([{$sort:{ms:1,at:1}},{$group:{_id:'$player',best:{$first:'$$ROOT'}}},
+  ?laps.aggregate([{$match:query},{$sort:{ms:1,at:1}},{$group:{_id:'$player',best:{$first:'$$ROOT'}}},
    {$replaceRoot:{newRoot:'$best'}},{$sort:{ms:1,at:1}},{$skip:skip},{$limit:11},{$project:projection}])
   :laps.find(query,{projection}).sort(view==='mine'?{at:-1}:{ms:1,at:1}).skip(skip).limit(11)).toArray()
- const personal=await laps.findOne({player},{sort:{ms:1,at:1},projection:{ms:1}})
+ const personal=await laps.findOne({circuit,player},{sort:{ms:1,at:1},projection:{ms:1}})
  return {best:personal?.ms,more:rows.length>10,rows:rows.slice(0,10).map(({player,...row})=>({...row,me:player.equals(id)}))}
 }
 
@@ -94,6 +95,10 @@ export async function setupKart(app,db,auth,match,clients){
  await laps.createIndex({ms:1,at:1})
  await laps.createIndex({player:1,ms:1,at:1})
  await laps.createIndex({player:1,at:-1})
+ // El trazado anterior guardaba las vueltas sin identificar el circuito.
+ // Si otro servidor antiguo aún escribe, sus marcas quedan fuera de las
+ // tablas nuevas y el próximo arranque las retira sin tocar las actuales.
+ await laps.deleteMany({circuit:{$exists:false},player:{$type:'objectId'},ms:{$gt:0},bot:{$ne:true}})
  const racing=kartSessions(laps)
  app.post('/api/kart',express.json({limit:'100kb'}),async(req,res)=>{
   res.set('Cache-Control','no-store')

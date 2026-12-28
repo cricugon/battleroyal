@@ -157,7 +157,7 @@ Fuentes en [la lección, las charlas y la pesca](../../shared/crayfish.js), [las
 
 **`kart` · Solo Todos contra todos · 10 minutos.** Entra a pie en el [taller García González](pueblo.md#el-cubillo-y-el-circuito) de El Cubillo. Se puede empezar sin huerta ni misión previa. El [Mecánico](personajes.md#el-mecánico) atiende a un piloto por turno. La bendición del cura impide conducir y empezar la prueba mientras dure.
 
-1. El Mecánico señala el kart, cuenta sus tres noches de trabajo y dibuja en el aire el recorrido por el pueblo. Tú te imaginas dentro de la fuente. Él escucha y sonríe. El Tendero ya tiene [una toalla a mano](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
+1. El Mecánico señala el kart, cuenta sus tres noches de trabajo y dibuja en el aire [la vuelta por el pueblo](../../MAPA.md#circuito-urbano). Te explica que se sigue por Huertas hasta Barcelona y se pasa por la derecha de la rotonda de la plaza antes de salir por Zapateros. Tú te imaginas dentro de la fuente. Él escucha y sonríe. El Tendero ya tiene [una toalla a mano](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
 2. Pruebas el kart de serie entre conos, en la explanada. Son dos vueltas seguidas. Restablecer te lleva a la salida de la prueba con las dos vueltas por hacer. Si abandonas, mueres o agotas el tiempo, se libera el turno y puedes volver a intentarlo en el taller.
 3. Al volver al taller el Mecánico te regala el kart. Advierte que se queda para el circuito y ofrece alargar el desarrollo a costa de la subida de Mayor. No se elige pieza ni se paga en esta escena.
 

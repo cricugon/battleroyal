@@ -59,8 +59,11 @@ export function createKartTrack(track){
   const sections=points.map(p=>{
    const [x,z]=on(p,side*p.half)
    const h=level(x,z)
+   // En los pasos estrechos, reducir el grosor junto a las rejas sin
+   // mover la cara interior que delimita el carril.
+   const thickness=Math.min(1,Math.max(.4,p.half-1))
    const pt=(u,y)=>{
-    const [X,Z]=on(p,side*(p.half+u))
+    const [X,Z]=on(p,side*(p.half+u*thickness))
     return [X,h+y,Z]
    }
    return trial?[pt(0,-.055),pt(0,.026),pt(.22,.047),pt(.22,-.055)]:
@@ -89,11 +92,13 @@ export function createKartTrack(track){
    add(paint(p,0,v),paint(p,side*.56,v-.48),paint(p,side*.56,v-.25),paint(p,0,v+.23),yellow)
   }
  }
- for(let s=5;s<length-4;s+=trial?12:19)arrow(points.find(p=>p.s>=s))
+ // Acercar las flechas entre el cruce de Huertas y la salida de Zapateros.
+ for(let s=5;s<length-4;s+=trial?12:s>=347&&s<537?9.5:19)arrow(points.find(p=>p.s>=s))
  // Paneles de dirección en el exterior de las curvas. La cara se gira
  // hacia el kart que llega, antes del vértice.
  const turns=trial?[[31,-1],[54,-1],[71,-1],[89,1],[109,-1],[120,-1],[145,-1]]:
-  [[49,1],[69,-1],[172,-1],[198,1],[229,-1],[276,-1],[309,-1],[364,-1],[470,1],[510,-1]]
+  [[49,1],[69,-1],[172,-1],[198,1],[229,-1],[276,-1],[309,-1],
+   [364,1],[412,-1],[441,1],[454,-1],[463,-1],[533,1],[length-47.5,1],[length-7.5,-1]]
  for(const [s,side] of turns){
   const p=points.find(p=>p.s>=s)
   const [x,z]=on(p,-side*(p.half+.14))

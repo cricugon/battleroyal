@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {KartGrid,raceRewards} from '../server/kartGrid.js'
 import {racePrizes,raceLaps} from '../shared/kartGrid.js'
-import {gridKart,raceStep,realign} from '../shared/kartStart.js'
+import {gridKart,raceStep,raceTick,realign} from '../shared/kartStart.js'
 import {tracks} from '../shared/kartDrive.js'
 import {kartStats} from '../shared/kartParts.js'
 import {kartPilot} from './helpers/kartPilot.js'
@@ -74,7 +74,7 @@ test('El premio se fija al tomar la salida y el abandono no da puntos ni reduce 
  assert.deepEqual(race.prizes,[20,10])
  assert.equal(race.participants,2)
  const d=a.data.driver,k=gridKart(d.slot)
- for(let i=0;i<42000&&race.finished===0;i+=12){
+ for(let i=0;i<raceTick(race.ends,race.start)&&race.finished===0;i+=12){
   const now=race.start+(i+12)*1000/60,packet=[i]
   for(let n=0;n<12;n++){
    const input=kartPilot(k,tracks.town,d.stats)
@@ -124,7 +124,7 @@ test('Ocho pilotos recorren doce vueltas. Solo el podio recibe monedas, una vez 
   assert.equal(d.inputs.size,0)
   return {d,k,stats,wait:i*120}
  })
- for(let t=0;t<45000&&race.finished<8;t+=6){
+ for(let t=0;t<raceTick(race.ends,race.start)&&race.finished<8;t+=6){
   const now=race.start+Math.round((t+6)*1000/60)
   for(const {d,k,stats,wait} of runners){
    if(k.lap>=12)continue
@@ -140,7 +140,7 @@ test('Ocho pilotos recorren doce vueltas. Solo el podio recibe monedas, una vez 
   grid.tick(now)
  }
  assert.equal(race.finished,8)
- grid.tick(race.start+800000)
+ grid.tick(race.ends+350)
  await grid.close()
  assert.equal(grid.races.size,0)
  assert.deepEqual(receipts.map(r=>r.coins),[80,70,60,0,0,0,0,0])

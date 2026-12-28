@@ -56,11 +56,13 @@ En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a 
 
 Pasada la última huerta, el camino de [la Vega](#el-ayuntamiento-y-la-vega) permite viajar a pie o en vehículo a la N-322, al km 292. Al otro lado de la nacional están el Hostal Restaurante La Vega, con el menú amarillo y la terraza bajo los paneles solares, y la nave blanca con zócalo azul y rótulo GG del taller García González. La parada y los chopos sitúan la explanada. Este restaurante y el Bar Nuevo de Robledo son lugares distintos.
 
-En la nave, entre el tractor, el camión, los coches y las motos, el [Mecánico](personajes.md#el-mecánico) prepara [A ras de suelo](misiones.md#a-ras-de-suelo). Los conos de la prueba se quedan en la explanada. La meta que él imagina está junto a la fuente de Mayor con Correos, motivo de la [pulla del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda). Las protecciones que cierran las calles aparecen solo en Circuito. No hay un corte de tráfico en la sala pública.
+En la nave, entre el tractor, el camión, los coches y las motos, el [Mecánico](personajes.md#el-mecánico) prepara [A ras de suelo](misiones.md#a-ras-de-suelo). Los conos de la prueba se quedan en la explanada. La meta que él imagina está junto a la fuente de Mayor con Correos, motivo de la [pulla del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
+
+El [circuito urbano](../../MAPA.md#circuito-urbano) sigue por Huertas al cruzarse con Mayor. Gira a la izquierda por Barcelona, sube a la plaza, rodea el árbol de la rotonda por la derecha y sale a la izquierda por Zapateros. Al llegar a Mayor gira a la derecha y sube hasta la fuente. Las barreras solo se montan para la contrarreloj y la carrera. Las [marcas de contrarreloj](../../server/kart.js) empiezan de cero con este trazado. Los resultados de carrera y el historial de la misión se conservan.
 
 En Individual y Todos contra todos se puede llegar también por la N-322 tras la Venta Bonanza. Desde El Cubillo, hacia Robledo se vuelve al Bonanza y hacia Albacete se va [al Arquillo](#la-charca-y-el-arquillo) si ya se sabe pescar. En la primera visita con el Inversor, el Ribera granate sigue directo a la laguna. El desvío al taller no forma parte de su historia.
 
-Las calles se cierran también para [Carrera](../../README.md#carrera-de-karts). Dos a ocho jugadores compiten durante doce vueltas con el kart que les regaló el Mecánico. El podio se decide por orden de llegada. No se puede dar por hecho que un piloto haya ganado ni que haya participado.
+En [Carrera](../../README.md#carrera-de-karts), de dos a ocho jugadores compiten durante doce vueltas con el kart que les regaló el Mecánico. El podio se decide por orden de llegada. No se puede dar por hecho que un piloto haya ganado ni que haya participado.
 
 Fuentes en [el viaje por la Vega](../../shared/vegaTravel.js), [los enlaces de la N-322](../../shared/n322.js), [la explanada y la nave](../../cubillo.js), [los trazados](../../shared/kartDrive.js), [las protecciones](../../kartTrack.js), [la contrarreloj](../../kartRace.js), [las clasificaciones](../../kartTimes.js) y [la carrera y sus premios](../../server/kartGrid.js).
 

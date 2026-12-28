@@ -1,13 +1,17 @@
 import {maxRacers,raceLaps,racePrizes} from '../shared/kartGrid.js'
 import {coinIcon} from './coinIcon.js'
 
-// Croquis de Correos, Huertas y Mayor. La portada no necesita cargar la física ni el mapa 3D.
-const town=`<svg class="rqMap" viewBox="-58 -14 250 235" aria-label="Circuito urbano de Robledo, con salida en la fuente" role="img">
- <path d="M98 206L103 169Q103 162 106 154L110 140L115 98L123 44Q125 36 118 34L106 30Q100 27 96 21L85 3Q82 -2 78 1L70 10L45 31L28 52Q24 58 22 64L1 98Q-3 105 3 114L27 140L64 181L90 207Q97 215 98 206Z"/>
- <path d="m108 115 7-7 6 9M12 61l2 11 11-2m24 98 11 1-1-11"/>
+// Croquis a escala de tracks.town (x, z + 1045) sin cargar la física ni el mapa 3D en la portada.
+const town=`<svg class="rqMap" viewBox="-134 -10 328 232" role="img"
+ aria-label="Salida en la fuente. Correos, avenida del Ayuntamiento, Huertas, Barcelona, rotonda de la plaza por la derecha, Zapateros y subida por Mayor hasta la fuente.">
+ <path d="M98 206L103 169Q103 162 106 154L110 140L115 98L123 44Q125 36 118 34L106 30Q100 27 96 21L85 3Q82 -2 78 1L70 10L45 31L28 52Q24 58 22 64L1 98Q-1 104 -6 106L-41 117Q-48 119 -43 125L-41 127L-34 144Q-33 148 -40 155A6.5 6.5 0 0 0 -35 165.5Q-28 165 -21 164L-8 160L10 148L22 142Q26 139 30 144L60 177L67 181L90 207Q97 215 98 206Z"/>
+ <path d="M105 114L113 107L119 116M17 59L20 69L30 66M-19 103L-24 112L-15 117M-47 132L-37 137L-33 127M-1 146L9 149L6 159M52 178L63 179L64 168"/>
  <circle cx="98" cy="206" r="6"/>
- <text x="114" y="211">META</text><text x="126" y="96">Correos</text>
- <text x="-28" y="35">Huertas</text><text x="-14" y="159">Mayor</text>
+ <circle cx="-35.2" cy="159.2" r="2.5"/>
+ <text x="112" y="211">META</text><text x="126" y="96">Correos</text>
+ <text x="17" y="49" text-anchor="end">Huertas</text><text x="-54" y="135" text-anchor="end">Barcelona</text>
+ <text x="-59" y="189">Plaza</text><text x="-4" y="128">Zapateros</text>
+ <text x="3" y="195">Mayor</text>
 </svg>`
 
 function createQueue(leave,start){
