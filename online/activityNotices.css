@@ -1,0 +1,67 @@
+#activityNotices{
+ position:absolute;left:var(--gap);top:calc(var(--gap) + 7.3em);z-index:2;
+ display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:min(330px,34vw);text-shadow:none
+}
+#activityNotices article,.anNext{
+ color:var(--off);background:linear-gradient(112deg,#112636f7,#0a1823ec);
+ border:1px solid #bddcff42;border-radius:7px;box-shadow:0 3px 14px #0003
+}
+#activityNotices article{
+ display:flex;align-items:center;padding:5px 3px 5px 11px;gap:6px;pointer-events:auto;
+ border-left:3px solid #88a6bf;font:15px/1.1 Cond,sans-serif
+}
+#activityNotices article.anPicked{border-left-color:var(--accent)}
+.anCopy{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.anTitle,.anSeats{display:flex;align-items:center;gap:7px}
+.anTitle strong,.anTitle span{font:18px/1 Cond,sans-serif}
+.anTitle span,.anReason:empty,.anMore,.anJoin kbd{display:none}
+.anTitle small,.anSeats,.anNext{color:#c3d6e7}
+.anTitle small{font-size:14px}
+.anTitle time,.anSeats span{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.anTitle time,.anCost.anPaid{color:var(--accent)}
+.anSeats bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anCost{color:#9aefca}
+.anReason{color:#ffb49a}
+#activityNotices button{justify-content:center;gap:5px;touch-action:manipulation}
+.anJoin{background:var(--accent);border-radius:5px;color:#0b1b29;min-height:37px;padding:0 9px;font:16px/1 Cond}
+.anPicked .anJoin kbd{display:inline-flex;font:14px/1 Cond;border-color:#26333e80}
+.anJoin:hover{background:#ffdf89}
+.anTools button{width:33px;min-height:32px}
+.anClose{font:22px/1 Barlow}
+.anNext{justify-self:start;padding:4px 8px;font:14px/1 Cond}
+.anNext kbd{color:var(--accent);border-color:#ffcb4966}
+.anTools button:hover,.anNext:hover{color:var(--accent)}
+#activityNotices button:disabled{opacity:.65;cursor:default}
+
+/* En táctil el radar está arriba. Reservar la zona del escudo para un solo
+   aviso y mantener accesibles los otros sin invadir la mira ni los mandos. */
+@media(pointer:coarse),(max-width:1000px),(max-height:700px){
+ #activityNotices{top:6px;left:max(8px,env(safe-area-inset-left));width:clamp(219px,32vw,310px);gap:2px}
+ #hud:has(#activityNotices:not([hidden])) :is(.brand,#conditions),
+ #activityNotices article:not(.anPicked){display:none}
+ #activityNotices article{padding:1px 2px 1px 6px;gap:4px;font-size:13px;min-height:60px}
+ .anCopy{gap:2px}
+ .anTitle,.anSeats{gap:4px}
+ .anTitle strong{display:none}
+ .anTitle span{display:inline;font-size:15px}
+ .anTitle small{font-size:12px}
+ .anJoin{padding:0 5px;font-size:15px;min-height:39px}
+ .anMore{display:flex;font:13px/1 Cond;color:var(--accent)}
+ .anNext{font-size:12px;padding:3px 5px}
+}
+@media(max-width:670px) and (max-height:550px),(min-width:601px) and (max-width:670px){
+ #hud:has(#activityNotices:not([hidden])) #north{top:12px;left:calc(50% + 45px);width:min(27vw,100vw - 392px)}
+}
+@media(pointer:coarse){
+ .anNext,.anPicked .anJoin kbd{display:none}
+}
+@media(max-width:600px) and (min-height:551px){
+ #hud:has(#activityNotices:not([hidden])){--radar-limit:min(34vw,100vw - 238px)}
+ #activityNotices{left:auto;right:6px;top:172px;width:min(310px,100vw - var(--radar-size) - 31px)}
+ #hud:has(#activityNotices:not([hidden])) :is(.brand,#conditions){display:flex}
+ #hud:has(#activityNotices:not([hidden])) #street{max-width:calc(var(--radar-size) - 14px)}
+}
+@media(max-width:600px) and (min-height:551px) and (max-height:654px){
+ #hud:has(#activityNotices:not([hidden])) #barVoiceDock.outside{top:98px}
+ #activityNotices{top:148px}
+}

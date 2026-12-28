@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {boardSeats,boardStandPoint,canSitBoard,stakes,sipping} from '../shared/boardTable.js'
-import {barPoint,insideBar} from '../shared/barNuevo.js'
+import {barPoint,barUnlocked,insideBar} from '../shared/barNuevo.js'
+import {shopAt} from '../shared/shops.js'
 import {canMove,floorY} from '../shared/physics.js'
 import {createGame,play,forfeit,leadingSeats} from '../shared/boardGames.js'
 import {placeAtTable} from './barTable.js'
@@ -39,6 +40,7 @@ export class BoardTable{
  }
  reset(){
   this.phase='lobby'
+  this.inviteId=null
   this.visit=null
   this.knocks=new BoardKnocks()
   this.queue=[]
@@ -57,11 +59,42 @@ export class BoardTable{
   if(m.wine.owner===p&&m.wine.run.phase==='bar')return
   if(this.phase!=='lobby')return m.notice(p,'Espera a que termine la partida.')
   if(this.seats[seat])return m.notice(p,'Esa silla ya está ocupada.')
+  this.takeSeat(p,seat)
+ }
+ takeSeat(p,seat){
   this.seats[seat]=p
   this.drinkVersion++
-  this.idle[seat]=m.now+idleMs
+  this.idle[seat]=this.match.now+idleMs
   p.boardSeat=seat
   placeAtTable(p,boardSeats[seat])
+ }
+ inviteReason(p){
+  const m=this.match
+  if(this.shutdown||this.phase!=='lobby'||!this.inviteId)return 'Mesa no disponible'
+  if(m.duel||!p?.connected||p.bot||p.team||m.players.get(p.id)!==p)return 'Solo en Todos contra todos'
+  if(p.boardSeat!=null)return 'Ya estás en la mesa'
+  if(!this.seats.includes(null))return 'Mesa llena'
+  if(p.dead)return 'Espera a reaparecer'
+  // Las dos negativas de las tiendas solo abren el bar para el encargo de Echato.
+  if(!p.wineDone||!barUnlocked(p))return 'Desbloquea el bar'
+  if(p.vehicle||p.copilot)return 'Baja del vehículo'
+  if(p.vegaBusy||p.lakeTrip||p.riverTrip)return 'Termina tu viaje'
+  if(p.trading||shopAt(p))return 'Sal de la tienda'
+  if(p.barPending||m.publicCoins?.pending.has(p.id))return 'Saldo pendiente'
+  if(p.barSeat!=null)return 'Levántate de la mesa de tapas'
+  if(m.missionFor(p)||p.retryMission)return 'Termina tu misión'
+  if(p.cinematic||p.smoke||p.hunt||p.jump||p.vy||p.vault)return 'Termina la acción actual'
+  if(this.stake&&!(p.wallet>=this.stake))return 'Faltan monedas'
+  return ''
+ }
+ acceptInvite(p){
+  if(this.inviteReason(p))return false
+  // El origen puede ser una cornisa o el túnel. La silla ya fija la cota del bar.
+  p.deck=null
+  p.tunnel=false
+  this.takeSeat(p,this.seats.indexOf(null))
+  this.join(p,this)
+  return true
  }
  release(p){
   const seat=p.boardSeat
@@ -127,6 +160,7 @@ export class BoardTable{
   }
   if(stake&&p.barPending)return m.notice(p,'Espera a que se confirme el pedido para apostar.')
   if(stake>0&&!(p.wallet>=stake))return m.notice(p,'No tienes suficientes monedas para esta partida.')
+  if(!this.queue.length)this.inviteId=randomUUID()
   this.game=game
   this.stake=stake
   this.queue.push(seat)

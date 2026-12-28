@@ -1,7 +1,7 @@
 import {randomInt,randomUUID} from 'node:crypto'
 import {Match} from './match.js'
 import {MatchLog} from './matchLog.js'
-import {MAX_PLAYERS} from '../shared/catalog.js'
+import {MAX_PLAYERS,RECONNECT_MS} from '../shared/catalog.js'
 import {still} from '../shared/motion.js'
 import {detectDevice} from './device.js'
 import {assignDuelAwards} from './rewards.js'
@@ -10,6 +10,7 @@ import {nearbyCrowd} from './nearbyCrowd.js'
 import {nearBar} from './barTable.js'
 import {BarVoice} from './barVoice.js'
 import {KartGrid} from './kartGrid.js'
+import {ActivityNotices} from './activityNotices.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -188,8 +189,10 @@ class Room{
 }
 
 export function createRooms(record,save,award,publicRewards,raceAward){
- const grid=new KartGrid(raceAward)
  const publicRoom=new Room(record,save,false,publicRewards),duels=new Map(),queue=new Map(),clients=new Map()
+ const notices=new ActivityNotices(publicRoom)
+ const grid=new KartGrid(raceAward,q=>notices.queueChanged('race',q))
+ const transfers=new Map()
  // La plaza dura todo el duelo, aunque el personaje y su equipo ya
  // hayan salido de la simulación. La cuenta autenticada es la única llave.
  const seats=new Map(),finished=new Map()
@@ -197,8 +200,12 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   const seat=seats.get(id)
   if(seat&&Date.now()<seat.room.endsAt)return seat
  }
- function admission(id,{mode,duelId,replace,queueOnly}={},seat=duelSeat(id)){
+ function admission(id,{mode,duelId,replace,queueOnly,activity}={},seat=duelSeat(id)){
   const current=clients.get(id)
+  if(activity&&(!current||transfers.get(id)!==current||Date.now()>=current.data.activityUntil||
+   mode!==(current.data.racing?'race':'duel')||duelId)){
+   return 'La reserva de la actividad ya no está disponible.'
+  }
   // La confirmación vale solo para la conexión que se mostró en el aviso.
   // Al pasar de la cola al duelo también cambia el identificador.
   if(current&&(!replace||replace!==current.data.ticket))return replace?
@@ -219,6 +226,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   }else if(!publicRoom.sockets.has(id)&&publicRoom.sockets.size>=MAX_PLAYERS)return 'Sala completa. Vuelve en unos instantes.'
  }
  function updateQueue(){
+  notices.queueChanged('duel',queue)
   const players=[...queue.values()].map(({data:{user,ready,device}})=>({
    id:user.id,name:user.name,level:user.level,ready,device,...(user.avatar&&{avatar:user.avatar})
   }))
@@ -241,9 +249,44 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   if(!group.every(s=>s.data.ready&&s.connected))return
   const room=new Room(record,save,true)
   queue.clear()
+  updateQueue()
   room.start(group)
   duels.set(room.id,room)
   for(const player of room.members)seats.set(player.id,{room,player})
+ }
+ // Reservar el puesto de forma síncrona. La misma cuenta lo recupera con
+ // su ticket al recargar la interfaz del modo, sin perder el turno.
+ function transfer(socket,kind){
+  const {player,user:{id}}=socket.data
+  publicRoom.voice.leave(socket)
+  publicRoom.sockets.delete(id)
+  publicRoom.match.leave(player,true)
+  delete socket.data.room
+  delete socket.data.player
+  const ticket=randomUUID()
+  Object.assign(socket.data,{ticket,ready:false,activityUntil:Date.now()+RECONNECT_MS})
+  transfers.set(id,socket)
+  if(kind==='race'){
+   socket.data.racing=true
+   grid.reserve(socket)
+  }else{
+   queue.set(id,socket)
+   updateQueue()
+  }
+  return {kind,ticket}
+ }
+ function expireTransfers(now){
+  for(const [id,s] of transfers){
+   if(now<s.data.activityUntil)continue
+   transfers.delete(id)
+   clients.delete(id)
+   if(s.data.racing)grid.leave(s)
+   else if(queue.delete(id))updateQueue()
+   if(s.connected){
+    s.emit('end','Ha caducado la reserva de la actividad.')
+    s.disconnect(true)
+   }
+  }
  }
  function enter(socket){
   const {user}=socket.data,{id}=user
@@ -278,6 +321,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    if(racing)socket.data.racing=true
    else queue.set(id,socket) // Mantiene la posición y el administrador al sustituir.
   }
+  transfers.delete(id)
   clients.set(id,socket)
   if(!duel)seats.delete(id)
   if(previous){
@@ -303,8 +347,17 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    const t=Date.now()
    quota=Math.min(110,quota+Math.max(0,t-stamp)*.082)-cost;stamp=t
    if(quota< -100){socket.emit('end','Demasiados mensajes.');socket.disconnect(true)}
-   return quota>=0&&socket.connected&&clients.get(id)===socket
+   return quota>=0&&socket.connected&&clients.get(id)===socket&&!socket.data.activityUntil
   }
+  socket.on('activity:join',(inviteId,reply)=>{
+   if(typeof reply!=='function')return
+   if(!allow(8)||socket.data.room!==publicRoom||typeof inviteId!=='string'){
+    return reply({error:'No puedes unirte ahora.'})
+   }
+   const result=notices.accept(socket,inviteId)
+   if(result.kind==='duel'||result.kind==='race')return reply(transfer(socket,result.kind))
+   reply(result)
+  })
   socket.on('clock',reply=>{if(typeof reply==='function'&&allow(2))reply(Date.now())})
   socket.on('seenCoto',total=>{
    if(allow(2)&&socket.data.room===publicRoom)
@@ -339,7 +392,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    room.match.counter?.request(player,command,order,reply)
   })
   socket.on('disconnect',reason=>{
-   if(clients.get(id)!==socket)return
+   if(clients.get(id)!==socket||transfers.get(id)===socket)return
    clients.delete(id)
    if(racing){grid.leave(socket);return}
    if(queue.delete(id)){updateQueue();return}
@@ -402,8 +455,10 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   socket.disconnect(true)
  }
  function tick(now,dt){
+  expireTransfers(now)
   grid.tick(now)
   publicRoom.tick(now,dt)
+  notices.sync(now)
   for(const [id,room] of duels){
    if(now>=room.endsAt){
     const result=room.result()

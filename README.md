@@ -56,6 +56,15 @@ Si tu cuenta ya está jugando o en la cola de un duelo, al entrar en multijugado
 
 Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu puesto en la cola. Si eliges otro modo, sales del anterior. El aviso indica cuándo el cambio implica abandonar un duelo en curso. El modo Individual funciona de forma independiente.
 
+## Avisos de actividades
+
+En **Todos contra todos**, cuando alguien abre una cola de **Duelo por equipos**, **Carrera de karts**, **Brisca** o **Dominó**, aparece un aviso durante **18 segundos**. Muestra quién organiza la partida, cuántos se han apuntado y, en el bar, la apuesta por persona. Si te falta algún requisito, el aviso indica el motivo en lugar de ofrecerte entrar.
+
+Pulsa **Unirme** o **Y** para aceptar el aviso seleccionado. Si hay varios, usa **Mayús + Y** o la flecha del aviso en el móvil para cambiar de actividad. Puedes cerrar un aviso con **×** o seguir jugando. Desaparece al caducar, al empezar la partida o al quedarse sin plazas.
+
+- En [Duelo](#duelo-por-equipos) y [Carrera](#carrera-de-karts) sales de Todos contra todos y conservas tu puesto mientras carga la cola. Para correr necesitas haber conseguido el kart.
+- En [Brisca y Dominó](#brisca-y-dominó) vas directamente a una silla libre del Bar Nuevo. Al unirte aceptas la apuesta indicada. Las monedas se descuentan al empezar. Debes haber desbloqueado el bar y tener saldo suficiente.
+
 ## Niveles y experiencia
 
 Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
@@ -140,6 +149,7 @@ Para configurar una instalación nueva o cambiar la clave, establece `PANEL_PASS
 | Usar una cura | Q |
 | Cambiar arma, recargar y guardar o sacar el arma | 1 o 2 en línea, 1–6 en individual, R y H |
 | Mapa | M |
+| Unirte a una actividad en Todos contra todos | Y o botón Unirme. Mayús + Y para cambiar de aviso |
 | Jugadores, perfiles y clasificación | Tab o contador de jugadores |
 | Omitir la repetición al morir | Espacio o botón Omitir |
 | Menú, sonido y pantalla completa | Esc, V y F |

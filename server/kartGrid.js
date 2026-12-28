@@ -194,8 +194,9 @@ class Race{
 }
 
 export class KartGrid{
- constructor(award){
+ constructor(award,onQueue=()=>{}){
   this.award=award
+  this.onQueue=onQueue
   this.queue=new Map()
   this.races=new Set()
   this.pending=new Set()
@@ -208,18 +209,24 @@ export class KartGrid{
   if(!this.queue.has(id)&&this.queue.size>=maxRacers)return 'La parrilla está completa. Espera a la siguiente carrera.'
  }
  publish(){
+  this.onQueue(this.queue)
   const players=[...this.queue.values()].map(pilot)
   for(const [myId,s] of this.queue)s.emit('race:queue',{players,myId,admin:players[0].id})
  }
- enter(s,allow){
+ reserve(s){
   const {id}=pilot(s)
   this.queue.set(id,s)
   this.publish()
+ }
+ enter(s,allow){
+  this.reserve(s)
   s.on('race:start',()=>{
    if(!allow(4)||this.queue.values().next().value!==s)return
    if(this.queue.size<2){s.emit('race:notice','Hace falta otro piloto.');return}
    const group=[...this.queue.values()]
+   if(group.some(p=>p.data.activityUntil)){s.emit('race:notice','Espera a que entren los pilotos que se han unido.');return}
    this.queue.clear()
+   this.publish()
    this.races.add(new Race(this,group,Date.now()))
   })
   s.on('race:ready',()=>{

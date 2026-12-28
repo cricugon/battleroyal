@@ -200,6 +200,7 @@ function confirmSwitch(active,teams,race){
 async function enterRace(active){
  const auth={mode:'race',touchDevice:touchDevice(),frames:FRAME_VERSION}
  if(active)auth.replace=active.ticket
+ if(active?.activity)auth.activity=true
  const socket=io({autoConnect:false,reconnection:false,auth})
  let circuit
  try{
@@ -227,9 +228,10 @@ async function enterRace(active){
 async function enterGame(teams,active,duelId){
  const auth={mode:teams?'duel':'public',touchDevice:touchDevice(),frames:FRAME_VERSION}
  if(active)auth.replace=active.ticket
+ if(active?.activity)auth.activity=true
  if(teams&&duelId)auth.duelId=duelId
  const socket=io({autoConnect:false,auth})
- socket.once('connect',()=>{delete auth.replace})
+ socket.once('connect',()=>{delete auth.replace;delete auth.activity})
  const home=()=>location.reload()
  const duel=teams?createDuelUI({
   start:()=>{if(socket.connected)socket.emit('duel:start')},
@@ -249,7 +251,7 @@ async function enterGame(teams,active,duelId){
  // remains authenticated through loading, the match and the final board.
  // En un traslado, dejar la otra partida activa hasta que este dispositivo
  // pueda recibir el estado del juego, incluso si el duelo ya ha empezado.
- if(duel&&!active&&!duelId){
+ if(duel&&(!active||active.activity)&&!duelId){
   auth.queueOnly=true
   socket.on('duel:queue',waiting)
   socket.once('connect_error',failed)
@@ -338,6 +340,28 @@ el('authform').onsubmit=async e=>{
   busy(false)
  }
 }
+// Unirse en Todos contra todos ya confirmó el cambio de modo. Recuperar
+// únicamente ese puesto una vez, sin iniciar otra cola si ha caducado.
+async function resumeActivity(value){
+ try{
+  const {kind,ticket,accountId}=JSON.parse(value)
+  if(current.id!==accountId||!ticket||!['duel','race'].includes(kind))return
+  busy(true)
+  el('message').textContent='Entrando en la cola…'
+  el('home').hidden=true
+  document.body.classList.add('loading')
+  const active={ticket,activity:true}
+  if(kind==='duel')await enterGame(true,active)
+  else await enterRace(active)
+ }catch(e){
+  document.body.classList.remove('loading')
+  el('home').hidden=false
+  busy(false)
+  displayError(e.message||'La reserva ya no está disponible.')
+ }
+}
+const activity=sessionStorage.getItem('rr-activity')
+sessionStorage.removeItem('rr-activity')
 const reason=sessionStorage.getItem('robledo-message')
 sessionStorage.removeItem('robledo-message')
 if(!document.fullscreenEnabled)el('homefull').hidden=true
@@ -351,5 +375,6 @@ refresh().catch(()=>{
  const race=sessionStorage.getItem('rr-circuit')
  sessionStorage.removeItem('rr-circuit')
  if(reason)displayError(reason)
+ else if(current&&activity)resumeActivity(activity)
  else if(current&&race)el('authform').requestSubmit(el('joinCircuit'))
 })

@@ -4,6 +4,7 @@ import test from 'node:test'
 import {Match} from '../dist/match.mjs'
 import {boardSeats,boardStandPoint,canSitBoard,boardDrinks,sipMs} from '../shared/boardTable.js'
 import {barPoint,barYaw,barLocal,barUnlocked,insideBar} from '../shared/barNuevo.js'
+import {storePoint} from '../shared/superM.js'
 import {WineRun} from '../shared/wineRun.js'
 import {standPoint} from '../shared/barMenu.js'
 import {legalMoves} from '../shared/boardGames.js'
@@ -341,6 +342,102 @@ test('El primero en apuntarse organiza. La oferta se acepta expresamente y la su
  assert.equal(view().game,null)
  join(0,'brisca')
  assert.equal(view().game,'brisca')
+})
+
+test('El aviso corresponde a una cola, incluso si cambia quien organiza la partida',()=>{
+ const {m,players,act,sit,join}=setup(),b=m.board
+ sit(0)
+ join(0,'brisca',9)
+ assert.equal(b.inviteId,null)
+ assert.equal(b.acceptInvite(players[2]),false)
+ join(0,'brisca',0)
+ const id=b.inviteId
+ assert.match(id,/^[a-f0-9-]{36}$/)
+ sit(1)
+ join(1)
+ act(0,'boardLeave')
+ assert.equal(b.admin,1)
+ assert.equal(b.inviteId,id)
+ act(1,'boardLeave')
+ assert.equal(b.inviteId,null)
+ join(0)
+ const next=b.inviteId
+ assert.notEqual(next,id)
+ assert.ok(b.acceptInvite(players[2]))
+ assert.equal(players[2].boardSeat,2)
+ assert.deepEqual(b.queue,[0,2])
+ assert.equal(b.inviteId,next)
+})
+
+test('Aceptar desde fuera coloca al jugador en la silla libre y solo se cobra al empezar',async()=>{
+ const {m,players,act,sit,join,view,calls}=setup(),b=m.board,p=players[1]
+ sit(0,2)
+ join(0,'domino',10)
+ const id=b.inviteId
+ Object.assign(p,barPoint(0,75),{tunnel:true,stance:'prone',posture:2,vx:3,vz:4,reloadAt:m.now+500})
+ p.input.firing=true
+ const before=structuredClone(p)
+ assert.equal(b.inviteReason(p),'')
+ assert.deepEqual(p,before)
+ assert.equal(b.acceptInvite(p),true)
+ assert.equal(b.acceptInvite(p),false)
+ assert.equal(b.inviteId,id)
+ assert.equal(p.boardSeat,0)
+ for(const [key,value] of Object.entries(boardSeats[0]))assert.equal(p[key],value)
+ assert.ok(insideBar(p)&&!p.tunnel&&!p.input.firing&&!p.vx&&!p.vz&&!p.reloadAt&&!p.posture)
+ assert.deepEqual(view(1).queue,[2,0])
+ assert.equal(view(1).game,'domino')
+ assert.equal(view(1).pot,20)
+ assert.equal(p.wallet,50)
+ assert.deepEqual(calls,[])
+ act(0,'boardStart')
+ assert.equal(b.acceptInvite(players[3]),false)
+ await m.publicCoins.flush()
+ assert.equal(b.acceptInvite(players[3]),false)
+ assert.equal(calls.length,1)
+ assert.deepEqual(calls[0].ids,[players[0].id,p.id])
+ assert.equal(p.wallet,40)
+})
+
+test('Al aceptar se vuelven a comprobar la misión, el saldo, la actividad y las sillas',async()=>{
+ const {m,players,sit,join}=setup(),b=m.board,p=players[1]
+ sit(0)
+ join(0,'brisca',5)
+ Object.assign(p,barPoint(0,20))
+ assert.equal(b.acceptInvite({...p}),false)
+ const blocked=()=>{
+  const before=structuredClone(p)
+  assert.ok(b.inviteReason(p))
+  assert.equal(b.acceptInvite(p),false)
+  assert.deepEqual(p,before)
+  assert.deepEqual(b.queue,[0])
+ }
+ for(const state of [{barAccess:false},{wineDone:false},{barTrapped:true},{connected:false},{dead:true},{bot:true},
+  {team:'red'},{vehicle:m.cars[0]},{copilot:true},{cinematic:true},{housing:{}},{kartTrial:{}},{lakeTrip:{}},
+  {riverTrip:{}},{vegaBusy:true},{trading:true},storePoint(0,-2),{barSeat:0},{barPending:true},{wallet:4},
+  {hunt:{}},{smoke:{}},{jump:1},{vy:1},{vault:{}}]){
+  assert.equal(b.inviteReason(p),'')
+  const before={...p}
+  Object.assign(p,state)
+  blocked()
+  for(const key of Object.keys(state))delete p[key]
+  Object.assign(p,before)
+ }
+ m.mowing.owner=p
+ blocked()
+ m.mowing.owner=null
+ m.publicCoins.board([p.id],()=>({coins:{[p.id]:5}}))
+ blocked()
+ await m.publicCoins.flush()
+ assert.equal(b.inviteReason(p),'')
+ for(let i=2;i<=4;i++)sit(i,i-1)
+ assert.equal(b.inviteReason(p),'Mesa llena')
+ blocked()
+ m.disconnect(players[2])
+ p.deck=p.y
+ assert.equal(b.acceptInvite(p),true)
+ assert.equal(p.boardSeat,1)
+ assert.ok(insideBar(p))
 })
 
 test('Inactividad de 90 s en silla y administración. No se expulsa al único inscrito',()=>{

@@ -15,6 +15,7 @@ import {handsBusy} from './shared/cordero.js'
 import {nearCar} from './shared/driving.js'
 import {copilotEye,copilotYaw,copilotPitch} from './shared/montero.js'
 import {createBarVoice} from './online/barVoice.js'
+import {createActivityNotices} from './online/activityNotices.js'
 import {onlineCars,stationClock} from './online/cars.js'
 import {hash} from './online/appearance.js'
 import {makeAvatar} from './online/avatarModel.js'
@@ -105,6 +106,32 @@ export async function game(socket,duel,accountId){
  let tipTimer,messageTimer,inputTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const choosing=()=>me?.mission?.phase==='choice'
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!me?.kartTrial&&!choosing()
+ const invitations=duel?null:createActivityNotices(joinActivity)
+ const showInvitations=()=>invitations?.setVisible(active()&&!leaving&&me.boardSeat==null)
+ if(invitations)socket.on('activity:notices',offers=>{
+  if(!connected||leaving)return
+  showInvitations()
+  invitations.sync(offers)
+ })
+ async function joinActivity({id}){
+  if(!active()||leaving||!socket.connected)return false
+  try{
+   const result=await socket.timeout(6000).emitWithAck('activity:join',id)
+   if(result.error){message(result.error);return false}
+   // En el bar, el siguiente estado confirma la silla y abre el tapete.
+   // Duelo y Carrera ya tienen un puesto reservado en su propia cola.
+   if(result.ticket){
+    sessionStorage.setItem('rr-activity',JSON.stringify({...result,accountId}))
+    leaving=true
+    voice?.leave()
+    location.reload()
+   }
+   return true
+  }catch{
+   message('No se pudo confirmar la entrada en la actividad.')
+   return false
+  }
+ }
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
   const ready=active()&&me.barSeat==null&&me.boardSeat==null
@@ -179,6 +206,7 @@ export async function game(socket,duel,accountId){
   if(scores){scores.close();scores=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
+  showInvitations()
   voice?.setMode(id)
   const playing=id==='play'
   clearInterval(inputTimer)
@@ -365,6 +393,11 @@ export async function game(socket,duel,accountId){
   }
   if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault()
   if(e.repeat)return
+  if(k==='KeyY'&&invitations&&active()){
+   if(e.shiftKey)invitations.next()
+   else invitations.press()
+   return
+  }
   if(k==='Space'&&replay.active){stopReplay();return}
   if(k==='Escape'||k==='KeyP'){
    if(mode==='play'||mode==='initial')show('pausemenu')
@@ -611,6 +644,7 @@ export async function game(socket,duel,accountId){
  function update(data){
   const old=me
   me=data.me;support=data.support
+  showInvitations()
   p.team=me.team
   p.housingReserved=!!me.housingReserved
   p.housingBusy=!!me.housingBusy
@@ -765,6 +799,7 @@ export async function game(socket,duel,accountId){
  }
  function lost(reason,fatal=false){
   if(leaving||finished)return
+  invitations?.clear()
   road?.close(false)
   workshop?.end()
   if(fatal)voice?.leave()
