@@ -59,3 +59,25 @@ test('La repetición de una baja desde la ventanilla conserva el asiento y la tr
  assert.equal(final.x,3999.03)
  assert.equal(final.yaw,Math.PI/2)
 })
+
+test('El Montero de misión aparece y se retira sin llevarse el copiloto del público ni alterar la repetición',()=>{
+ const fleet=bundle.exports.onlineCars()
+ fleet.reset([createMontero()])
+ const loan={...createMontero('montero-1'),huntOwner:'d',passenger:true}
+ const owner={...driver,id:'d',vehicle:loan.id,x:4010}
+ fleet.park(loan)
+ fleet.sync([owner,driver,passenger],owner)
+ const [normal,temp]=fleet.cars
+ assert.equal(temp.driver,owner.id)
+ assert.equal(temp.rider,null)
+ assert.equal(temp.passenger,true)
+ assert.equal(normal.rider,passenger)
+ const replay=fleet.parked
+ fleet.park({id:loan.id,removed:true,montero:true})
+ fleet.sync([driver,passenger],passenger)
+ assert.deepEqual(fleet.cars,[normal])
+ fleet.sync([owner,driver,passenger],owner,replay,true)
+ assert.equal(fleet.cars[1].huntOwner,owner.id)
+ fleet.sync([driver,passenger],passenger)
+ assert.deepEqual(fleet.cars,[normal])
+})

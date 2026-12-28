@@ -676,6 +676,7 @@ export async function game(socket,duel,accountId){
   p.huntUnlocked=me.huntUnlocked
   p.huntPermit=me.huntPermit
   p.huntBusy=me.huntBusy
+  p.monteroNotice=me.monteroNotice
   p.huntMission=me.mission?.kind==='hunt'?me.mission:null
   if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
   p.id=me.id

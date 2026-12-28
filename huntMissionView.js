@@ -1,6 +1,7 @@
 import {beacon} from './mowingField.js'
 import {createHuntScene} from './huntScene.js'
 import {createHunterSaleScene} from './hunterSaleScene.js'
+import {patrolLines} from './shared/huntTutorial.js'
 import {speciesName} from './shared/hunting.js'
 import {ground} from './world.js'
 import {HUNTER,HUNT_DEER,HUNT_STOP,TITLE,canStartHunt,huntLines,START_RADIUS} from './shared/huntTutorial.js'
@@ -27,7 +28,7 @@ const chat={
  ],
  shoot:['Si se te escapa, volvemos a este puesto. Respira.'],
  take:['Déjalo entero, que en casa quiero enseñar las doce puntas.'],
- return:['El de Súper M y el del estanco solo compran el despiece. Las piezas enteras, a mi casa.'],
+ return:['El venao entero, a mi casa. Los conejos, las perdices y las torcaces también te los compran en las tiendas.'],
  home:['Si me ves otra vez con los prismáticos, no me toques el claxon.']
 }
 export function huntAside(m,now){
@@ -40,6 +41,17 @@ export function huntAside(m,now){
   if(age<duration)return {speaker:HUNTER,text,age}
   age-=duration+700
  }
+}
+
+// La plaza está unos metros fuera del halo. También puede ir a buscar
+// el coche un vecino con licencia que aún no pueda repetir la lección.
+function invitation(p){
+ const where=p.monteroNotice
+ if(!canStartHunt(p))return where?{near:true,line:where}:undefined
+ if(p.huntBusy)return {near:true,line:(where?where+'. ':'')+'El Cazador está con otro vecino.'}
+ return {near:true,prompt:p.huntUnlocked?'Repetir misión':'Empezar misión',action:'huntStart',
+  line:where?where+'. Para la misión hay otro Montero.':
+   p.huntUnlocked?'El Cazador quiere volver a la Vega.':'Aprende a cazar en la Vega y desbloquea el Montero.'}
 }
 
 function guide(p,m,car,label){
@@ -84,12 +96,17 @@ export function createHuntMissionView(scene,driverModel,label){
    movie.hide()
    sale??=createHunterSaleScene(scene,driverModel)
    const t=Math.max(0,(now-m.since)/1000)
+   if(m.fine){
+    const row=patrolLines[m.animal.species].find(([a,b])=>a<=t&&t<b)
+    return {film:true,row,where:'Guardia Civil · Calle Huertas',
+     title:speciesName(m.animal)+' decomisado · −'+m.fine+' monedas',view:sale.update(m,t,row)}
+   }
    const row=[1.8,m.duration/1000,'El Cazador',m.remark]
    return {film:true,row:t>=row[0]?row:null,where:'Casa del Cazador · Huertas',
     title:speciesName(m.animal)+' · +'+m.price+' monedas'+(m.fee?' · Coto −'+m.fee:''),view:sale.update(m,t,row)}
   }
   sale?.hide()
-  if(m?m.kind!=='hunt':!p.huntEligible){movie.hide();return}
+  if(m?m.kind!=='hunt':!p.huntEligible){movie.hide();return !m?invitation(p):undefined}
   const lines=m&&huntLines[m.phase]
   if(lines){
    const t=Math.max(0,(now-m.since)/1000)
@@ -110,12 +127,7 @@ export function createHuntMissionView(scene,driverModel,label){
    light.diamond.visible=aim||radius>0&&gap>radius
    light.update({x,z,y:(point.y??ground(x,z))+(aim?.94:0)},kind,now,radius)
   }
-  if(!m){
-   if(canStartHunt(p))return {near:true,prompt:'Empezar misión',action:p.huntBusy?null:'huntStart',
-    line:p.huntBusy?'El Montero está ocupado. Vuelve cuando esté libre.':
-     p.huntUnlocked?'El Cazador quiere volver a la Vega.':'Aprende a cazar en la Vega y desbloquea el Montero.'}
-   return
-  }
+  if(!m)return invitation(p)
   return {line:line+(gap>3?'  '+Math.round(gap)+' m':'')}
  }
  return {paint,hide}

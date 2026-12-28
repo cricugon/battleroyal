@@ -5,6 +5,7 @@ import {resetStance} from '../shared/stance.js'
 import {huntOffers} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
 import {hunterRemark} from '../shared/hunterRemarks.js'
+import {patrolLines} from '../shared/huntTutorial.js'
 import {atHunter} from '../shared/montero.js'
 
 const unavailable='Acércate al mostrador de la tienda.'
@@ -43,10 +44,29 @@ export class StoreCounter{
    this.match.spill(p)
   }
  }
+ trade(p,order,token,shop){
+  const origin={x:p.x,y:p.y,z:p.z}
+  return this.store.trade(p.id,order,p,token,shop,lot=>this.match.addLoot(origin,'game',1,0,false,lot))
+ }
+ sellSmall(p,id){
+  const m=this.match
+  const lot=huntOffers(p,'hunter').find(o=>o.id===id&&o.part==='small')
+  if(!lot||p.trading||!m.publicCoins||!atHunter(p))return
+  this.beginTrade(p)
+  m.publicCoins.credit(p,'store',async token=>{
+   const state=await this.store.read(p.id)
+   const order={id,sell:true,version:state.storeVersion}
+   const reward=await this.trade(p,order,token,'hunter')
+   return {coins:reward.coins,day:p.dailyStreak,reward}
+  },result=>{
+   this.endTrade(p,result)
+   m.notice(p,!result?'Revisa el saldo y la mochila.':result.error||lot.name+' · +'+lot.sellPrice+' monedas')
+  })
+ }
  sellToHunter(p){
   const m=this.match
   const [whole]=huntOffers(p,'hunter')
-  if(!whole||!m.publicCoins||p.trading)return
+  if(whole?.part!=='whole'||!m.publicCoins||p.trading)return
   // Reservar solo la pieza ofrecida. Si el vendedor muere mientras se
   // confirma el abono, no debe caer una segunda copia con la mochila.
   const stock={id:p.id,huntUnlocked:p.huntUnlocked,hunt:p.hunt,bag:{}}
@@ -63,19 +83,20 @@ export class StoreCounter{
    this.endTrade(p)
    if(result&&!result.error){
     if(!p.connected||m.players.get(p.id)!==p)return
-    const price=whole.sellPrice
+    const price=result.fine?0:whole.sellPrice
     if(p.dead||p.life!==life||!atHunter(p)||p.cinematic||m.missionFor(p)){
-     m.notice(p,'El Cazador · +'+price+' monedas')
+     m.notice(p,result.fine?'Pieza decomisada · −'+result.fine+' monedas':'El Cazador · +'+price+' monedas')
      return
     }
     // Entrega privada, independiente del dueño y del progreso de «Doce puntas».
     const {id,species,size,points,damage}=animal
-    const remark=hunterRemark(animal,p.lastHunterRemark,Math.random,p.id)
-    const duration=Math.max(8000,4100+remark.length*100)
-    p.lastHunterRemark=remark
+    const remark=result.fine?null:hunterRemark(animal,p.lastHunterRemark,Math.random,p.id)
+    const duration=result.fine?patrolLines[species].at(-1)[1]*1000+1800:Math.max(8000,4100+remark.length*100)
+    if(remark)p.lastHunterRemark=remark
     resetStance(p)
     p.cinematic=true
-    p.hunterSale={kind:'hunterSale',phase:'sale',since:m.now,duration,price,remark,
+    p.hunterSale={kind:'hunterSale',phase:result.fine?'patrol':'sale',since:m.now,duration,price,remark,
+     ...(result.fine&&{fine:result.fine}),
      ...(whole.fee&&{fee:whole.fee,coto:whole.coto}),
      animal:{id,species,size,points,damage}}
     return
@@ -123,7 +144,7 @@ export class StoreCounter{
   // Serializar respecto al bono diario y a los abonos pendientes de misiones.
   // El comercio no se cuenta como premio de la partida.
   this.match.publicCoins.credit(p,'store',async token=>{
-   const reward=command==='open'?await this.store.read(p.id,p):await this.store.trade(p.id,order,p,token,shop)
+   const reward=command==='open'?await this.store.read(p.id,p):await this.trade(p,order,token,shop)
    return {coins:reward.coins,day:p.dailyStreak,reward}
   },result=>{
    this.endTrade(p,result)

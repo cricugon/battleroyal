@@ -46,7 +46,7 @@ export function onlineCars(duel=false){
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
-  else if((data.vespino||missionVehicle(data))&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
+  else if((data.vespino||data.montero||missionVehicle(data))&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
   else parked=parked.map(c=>c.id===data.id?data:c)
  }
  function sync(players,me,stops=parked,replay=false){
@@ -68,6 +68,7 @@ export function onlineCars(duel=false){
    c.cargo=stops[i].cargo
    c.cargoClaim=stops[i].cargoClaim
    if(c.montero){
+    c.expiresAt=stops[i].expiresAt
     c.extraCargo=stops[i].extraCargo
     c.huntOwner=stops[i].huntOwner
     c.passenger=stops[i].passenger

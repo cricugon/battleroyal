@@ -6,7 +6,7 @@ import {buildSync} from 'esbuild'
 import {Match} from '../dist/match.mjs'
 import {copilotYaw,huntHouse,monteroPark,monteroReturnMs} from '../shared/montero.js'
 import {vegaEntry} from '../shared/vega.js'
-import {atCubilloExit} from '../shared/cubillo.js'
+import {atCubilloExit,cubilloEntry} from '../shared/cubillo.js'
 import {bonanzaGate,west,highwayPoint} from '../shared/n322.js'
 import {vegaTurn,townReturn,atEntry,atFarEnd,farEnd} from '../shared/vegaTravel.js'
 
@@ -58,15 +58,25 @@ test('Montero · segundo asiento libre solo con licencia y a coche parado, tambi
  assert.equal(c.vehicle,null)
 })
 
-test('Montero · el Cazador conserva el asiento en Doce puntas y espera si hay copiloto sin conductor',()=>{
+test('Montero · la plaza ocupada por un copiloto se respeta sin bloquear Doce puntas',()=>{
  const {m,car,a,b,c,enter,exit,tick}=scene()
  enter(a)
  enter(b)
  exit(a)
  Object.assign(c,huntHouse)
- assert.ok(m.privateState(c).huntBusy)
+ assert.ok(!m.privateState(c).huntBusy)
+ assert.match(m.privateState(c).monteroNotice,/en uso · Robledo/)
  m.action(c,{type:'huntStart'})
- assert.equal(m.huntMission.owner,null)
+ const loan=m.huntMission.car
+ assert.equal(m.huntMission.owner,c)
+ assert.ok(loan!==car&&loan.huntOwner===c.id)
+ assert.equal(car.copilot,b.id)
+ assert.equal(b.vehicle,car)
+ m.action(c,{type:'missionSkip'})
+ tick()
+ assert.equal(loan.passenger,true)
+ m.action(c,{type:'missionCancel'})
+ assert.ok(!m.cars.includes(loan))
  exit(b)
  m.action(c,{type:'huntStart'})
  m.action(c,{type:'missionSkip'})
@@ -77,6 +87,53 @@ test('Montero · el Cazador conserva el asiento en Doce puntas y espera si hay c
  assert.equal(car.driver,c.id)
  assert.equal(car.copilot,undefined)
  assert.equal(b.vehicle,null)
+})
+
+test('Montero · el portal y la plaza informan de la zona actual al ir a buscarlo a pie',()=>{
+ const {m,car,a,b,c,enter,exit}=scene()
+ enter(a)
+ Object.assign(b,monteroPark,{huntEligible:false})
+ Object.assign(c,huntHouse)
+ for(const [place,name] of [[monteroPark,'Robledo'],[vegaTurn,'Camino del cementerio'],[vegaEntry,'La Vega'],
+  [cubilloEntry,'El Cubillo'],[bonanzaGate,'Venta Bonanza'],[{x:101,z:-1300},'N-322']]){
+  Object.assign(car,place)
+  m.seat(a,car)
+  assert.equal(m.privateState(c).monteroNotice,'Montero en uso · '+name)
+  assert.equal(m.privateState(b).monteroNotice,m.privateState(c).monteroNotice)
+  assert.equal(m.publicState(c).monteroNotice,undefined)
+ }
+ Object.assign(car,vegaEntry)
+ m.seat(a,car)
+ exit(a)
+ assert.equal(m.privateState(c).monteroNotice,'Montero aparcado · La Vega')
+ Object.assign(c,vegaTurn)
+ assert.equal(m.privateState(c).monteroNotice,undefined)
+ Object.assign(car,monteroPark)
+ assert.equal(m.privateState(b).monteroNotice,undefined)
+})
+
+test('Montero · caben dos junto a Huertas y conservan la salida aunque esté ocupada la plaza contigua',()=>{
+ for(const blocked of [false,true]){
+  const {m,car,a,c,enter,tick}=scene()
+  enter(a)
+  Object.assign(c,huntHouse)
+  if(blocked)Object.assign(m.cars[0],{x:126.1,y:26.2,z:-1081.27,yaw:monteroPark.yaw})
+  m.action(c,{type:'huntStart'})
+  const loan=m.huntMission.car
+  assert.ok(loan&&loan.id!==car.id&&!m.carAt(huntHouse.x,huntHouse.z))
+  assert.ok(Math.hypot(car.x-loan.x,car.z-loan.z)>3)
+  m.action(c,{type:'missionSkip'})
+  tick()
+  Object.assign(c,m.safeDoor(loan,false))
+  m.action(c,{type:'enter',id:loan.id})
+  assert.equal(c.vehicle,loan)
+  const starts=[car.z,loan.z]
+  for(let i=0;i<80;i++){
+   for(const p of [a,c])m.input(p,{yaw:0,pitch:0,right:0,forward:1})
+   tick()
+  }
+  for(const [i,v] of [car,loan].entries())assert.ok(v.speed>8&&v.z<starts[i]-7)
+ }
 })
 
 test('Montero · el copiloto puede apuntar, equipar y recargar sin alterar la conducción',()=>{

@@ -1,9 +1,10 @@
 import {fishNames} from './shared/fish.js'
+import {speciesName,illegalGame,smallGame,condition} from './shared/hunting.js'
 import {readSoloCaptures,SOLO_CAPTURE_LIMIT} from './solo/captures.js'
 
 const labels={all:'Todas',fish:'Peces',crayfish:'Cangrejos',hunt:'Caza'}
-const locations={carp:'Charca de Angelón',crayfish:'Río de Villanueva',deer:'La Vega',boar:'La Vega'}
-const zones={head:'Cabeza',torso:'Pecho',belly:'Vientre',legs:'Patas'}
+const locations={carp:'Charca de Angelón',crayfish:'Río de Villanueva'}
+const zones={head:'Cabeza',torso:'Pecho',belly:'Vientre',legs:'Patas',wings:'Ala'}
 const date=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
 const hour=new Intl.DateTimeFormat('es-ES',{hour:'2-digit',minute:'2-digit'})
 const number=n=>n.toLocaleString('es-ES')
@@ -12,6 +13,11 @@ const scale=n=>number(Math.round(n*100))+' %'
 
 // Pictogramas de las fichas y los filtros. Los textos variables se escriben siempre como texto.
 const paths={
+ rabbit:'M12 17Q4-1 11 2q4 1 6 12h4Q24 1 28 2t-2 15q8 11-7 13-15-2-7-13zm3 3h.1m8 0h.1M17 25h4l-2 2zM12 25 6 24m20 1 6-1',
+ pigeon:'M3 19l8-1 9-7 3-5q4-5 8 1l4 2-4 1q-2 3-1 7-1 10-17 7l-9-1zM8 21l10-6 7 1-7 5zm20-13h.1m-9 17-2 4m6-4-1 4',
+ partridge:'M4 13l6 2 10-4q3-10 10-6l4 4-4 1q5 14-8 15H12L5 20zM10 18l10-5q8 4 2 7l-9 1zm18-11h.1M15 25l-1 4m7-4v4',
+ lynx:'M9 10 7 3l8 5a14 14 0 0 1 8 0l8-5-2 7 3 6-4 1 3 4-8 6-4 1-4-1-8-6 3-4-4-1zM7 3 6 1M31 3l1-2M12 14l4 2m10-2-4 2m-5 4h4l-2 2zM19 22v2m-4 0q4 2 8 0',
+ vulture:'M6 26q6-5 6-14t9-9q8 0 8 7l5 4q2 3-2 6l-1-3-7-2q-4 1-2 8l5 3-5 3-4-2-5 3zM23 9h1m-13 9q4 5 10 2m7-9-3 4',
  fish:'M3 16Q14 2 28 16Q14 30 3 16ZM28 16l8-6v12zM12 10q5 6 0 12M9 15h.5M14 9l7-5 2 7M15 23l4 4 2-5',
  crayfish:'M15 14q4-5 8 0l-1 10-3 3-3-3zM16 19h6m-6 4h6M19 27l-5 3h10zM15 15 9 10Q2 8 6 2l3 5 3-3q3 6-3 6M23 15l6-5q7-2 3-8l-3 5-3-3q-3 6 3 6M15 17l-5-2-3 3m9 3-5-1-2 4m14-7 5-2 3 3m-9 3 5-1 2 4M18 11l-2-8m4 8 2-8',
  deer:'M14 14q5-4 10 0l-1 9-4 6-4-6zM14 16q-3-6-10-4 3 6 10 6M24 16q3-6 10-4-3 6-10 6M16 12 9 6V2M24 10l5-4V2M10 7 4 5 3 2M28 7l6-2 1-3M16 12l-1-8m7 8 1-8M17 19h.1m3.8 0h.1M18 25h2',
@@ -29,22 +35,22 @@ function el(tag,cls='',text){
 
 function entry(row,local){
  const {kind,species,tutorial}=row
- const name=kind==='fish'?fishNames[species]||'Pez':kind==='hunt'?(species==='deer'?'Ciervo':'Jabalí'):'Cangrejo de río'
+ const name=kind==='fish'?fishNames[species]||'Pez':kind==='hunt'?speciesName(row):'Cangrejo de río'
  const li=el('li','capItem')
  li.dataset.kind=kind
  const image=el('span','capIcon')
  image.innerHTML=icon(kind==='hunt'?species:kind)
  const details=el('div','capDetails'),title=el('h3','',name)
  if(tutorial)title.append(el('small','','Tutorial'))
- const place=locations[species]||'Laguna del Arquillo'
+ const place=kind==='hunt'?'La Vega':locations[species]||'Laguna del Arquillo'
  const tags=[place]
  let measure,extra
  if(kind==='hunt'){
   const antlers=row.points?row.points+(row.points===1?' punta por asta':' puntas por asta'):'Sin cuernas'
   if(row.plot)tags[0]+=' · '+row.plot
-  tags.push(species==='deer'?antlers:'Colmillos de talla '+row.points,zones[row.zone])
+  tags.push(smallGame(row)?'Caza menor':illegalGame(row)?'Caza ilegal':species==='deer'?antlers:'Colmillos de talla '+row.points,zones[row.zone])
   measure='Talla '+scale(row.size)
-  extra=row.damage===0?'Intacto':row.damage<45?'Herido':'Muy dañado'
+  extra=condition(row)
  }else if(kind==='fish'){
   measure=mass(row.weight)
   if(row.released)extra='Devuelto al agua'
@@ -67,7 +73,7 @@ const noRows={
  all:'Aquí aparecerán tus próximas capturas. Se guardan aunque luego las vendas o las sueltes.',
  fish:'Aprende a pescar en la charca de Angelón y prueba suerte en el Arquillo.',
  crayfish:'Cada vez que saques una cangrejera, verás aquí el lote completo.',
- hunt:'Aquí aparecerán los ciervos y jabalíes que abatas en La Vega.'
+ hunt:'Aquí aparecerán los animales que abatas en la Vega.'
 }
 export function openCaptures(user,request){
  const dialog=el('dialog')

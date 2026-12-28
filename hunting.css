@@ -7,6 +7,8 @@
 #huntPanel button:first-child{background:#ffcf64;color:#152630;border-color:#ffe6a9}
 #huntPanel progress{width:100%;height:9px;accent-color:#eac062}
 #huntPanel.inHands{top:18%;bottom:auto}
+#huntPanel.illegal{border-top-color:#ff925b}
+#huntPanel.illegal small{color:#ffb48c}
 #hud:has(#huntPanel.inHands:not([hidden])) #status{top:auto;bottom:22%;width:max-content;max-width:52vw;line-height:1.35;pointer-events:none;background:#101d29f5;z-index:8}
 body.inVega #hud:has(#huntPanel:not([hidden]):not(.inHands)) #storeHint{bottom:34%}
 #huntPanel:not([hidden]):not(.inHands)~#vegaPrompt{bottom:32%}

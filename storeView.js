@@ -127,7 +127,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const o=selected,sell=selling(),price=cost(o,sell)*batch,owned=has(o)
   const issue=reason(o)
   const sub=o.tackle?tackleNote(data,o)+(ITEMS[o.id]?.type==='bait'?' · '+kilos.format(ITEMS[o.id].weight*o.count)+' kg por lote':''):
-   o.fish?'Venta por pieza, sin límite por hora.':o.hunt?'Lote de caza · Venta por separado':
+   o.fish||o.part==='small'?'Venta por pieza, sin límite por hora.':o.hunt?'Lote de caza · Venta por separado':
    o.farm?stockNote(data,o):owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
    o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
    'En la mochila · '+(data.bag?.[o.item]||0)+' uds. · '+kilos.format(ITEMS[o.item].weight*quantity(o,sell))+' kg por lote'
@@ -185,10 +185,10 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
    solo&&tab==='buy'?'Material de pesca para practicar gratis en Individual.':
    solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
-   sell&&data.game?.length?'Caza · Vende aquí el despiece y al Cazador las piezas enteras. '+huntSaleNote+'. Los lotes de un animal cuentan juntos.':
+   sell&&data.game?.length?'Caza menor entera sin límite. Para el despiece, '+huntSaleNote.toLowerCase()+'. Los lotes de un animal cuentan juntos.':
    riverLot?'Compramos peces por pieza y cangrejos en un solo lote, sin límite por hora.':
    sell&&data.fish?.length?'Elige un pez para venderlo entero. Su precio depende de la especie y el peso.':
-   sell?'Compramos peces enteros, despiece de caza y lotes de munición. Las piezas de caza enteras se venden al Cazador.':
+   sell?'Compramos peces, caza menor entera, despiece de caza mayor y lotes de munición.':
    tab==='buy'&&data.crayfishDone?'Conservas la caña y las cangrejeras. Si mueres o sales, pierdes los consumibles.':
    tab==='buy'&&data.fishingDone?'Conservas la caña. Si mueres o sales, pierdes los consumibles de la mochila.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':

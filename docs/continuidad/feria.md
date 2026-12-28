@@ -16,7 +16,7 @@
 | Guardia | El más bajo de los dos, fuerte, moreno de piel, pelo corto, bigote y barba recortada. Se lleva la derecha a la frente. | Da el alto y trata de usted al conductor. Al oír que puede cantar el alcalde, contesta «¿Y eso es una amenaza?». Si cobran, entrega el recibo. |
 | Guardia pelirrojo | Más alto, pelo rubio cobrizo y barba pelirroja. Se agarra la cabeza con las dos manos. | Cuenta a los pasajeros en voz alta. Pone las condiciones y, si rechazas el pago, señala por dónde volver. |
 
-El agente más bajo figura como **Guardia** en el control de carretera y como **Guardia moreno** cuando vuelven a aparecer [de cañas en el Bar Nuevo](#los-guardias-en-el-bar-nuevo). Su compañero figura como **Guardia pelirrojo** en ambas escenas. La misión no establece ningún parentesco ni vínculo con Javier, el de la mini. En la furgo del trío se lee **AIRE FLAMENCO**.
+El agente más bajo figura como **Guardia** en el control de carretera y como **Guardia moreno** en [la intervención de Huertas](#la-patrulla-en-huertas) y [de cañas en el Bar Nuevo](#los-guardias-en-el-bar-nuevo). Su compañero figura como **Guardia pelirrojo** en las tres escenas. La misión no establece ningún parentesco ni vínculo con Javier, el de la mini. En la furgo del trío se lee **AIRE FLAMENCO**.
 
 ## Recorrido y desenlaces
 
@@ -52,6 +52,14 @@ En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) el jugador ya 
 - **Solo según la ruta.** En el desvío pueden salir el cajón para esconderse, la copia rosa del autógrafo o la boda de la hija del guardia. Tras pagar se bromea con compartir el gasto o enseñar el recibo a Fabio. Cada viaje elige unas pocas conversaciones. Que el jugador haya terminado la misión no indica cuáles oyó ni si pagó.
 - **Cruces ya escritos.** [Súper M](comercios.md) ofrece cinchas porque los altavoces no llevan cinturón y pregunta si las cuerdas son para la guitarra o para tender. El piso de cien monedas alude al [Inversor Misterioso](personajes.md#el-inversor-misterioso). Nadie confirma que Santi haya reservado una vivienda. El campo del alguacil enlaza con [La primera siega](misiones.md#la-primera-siega) sin exigir haberla jugado.
 - **Cabos sueltos.** No se ve quién arregla la furgo, dónde duerme el trío ni si Fabio llega a ver el recibo. Las historias de bodas son chascarrillos de viaje. No dan por cerrado ningún contrato para otra actuación.
+
+### La patrulla en Huertas
+
+Los [dos guardias del control](#el-control-del-cementerio) vuelven a pie desde el cuartel cuando sorprenden a un vecino intentando vender un buitre o un lince frente a [la casa del Cazador](pueblo.md#la-casa-del-cazador). En [la escena](../../hunterSaleScene.js), [el Cazador](personajes.md#el-cazador) corre a refugiarse en casa y deja al vendedor con la pieza en brazos. El moreno, más bajo, de bigote y barba recortada, le pregunta de usted si pensaba venderla bajo la ventana del cuartel. El pelirrojo se lleva las manos a la cabeza.
+
+**Dos réplicas.** Con el buitre, al pelirrojo le hace gracia que quien salga volando sea el de la casa. Con el felino le suelta al vendedor «¡Menudo lince está usted hecho!» y alude al cerrojo del vecino de los prismáticos. El moreno [pide la pieza y anuncia la multa](../../shared/huntTutorial.js). Se la lleva y los dos se marchan. Vieron el intento de venta. Quién disparó y qué pasó en la feria quedan fuera de la conversación.
+
+**Consecuencia.** Si [intervienen](../../server/storeCounter.js), la pieza se pierde, el vendedor se queda sin cobrar y paga 200 monedas aunque se quede en números rojos. Saltar la escena conserva el resultado. Si [la venta sale adelante](comercios.md#la-compra-de-caza), ninguno de los dos aparece. La intervención no condiciona lo que cuentan en [el Bar Nuevo](#los-guardias-en-el-bar-nuevo).
 
 ### Los guardias en el Bar Nuevo
 

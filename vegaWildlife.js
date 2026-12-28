@@ -1,5 +1,9 @@
 import * as T from 'three'
-import {wildlifeParts} from './vegaAnimalModel.js'
+import {wildlifeParts,legBone,neckBone} from './vegaAnimalModel.js'
+import {createBird} from './vegaBirds.js'
+import {createLynx} from './vegaLynx.js'
+import {createRabbit} from './vegaRabbit.js'
+import {smallGame,speciesName} from './shared/hunting.js'
 import {machineParts} from './machineParts.js'
 import {closedHand,guardSleeve} from './firstPersonGloves.js'
 import {armIK} from './online/avatarArms.js'
@@ -42,13 +46,6 @@ function straps(){
  return new T.Mesh(lashings,metal)
 }
 
-const down=new T.Vector3(0,-1,0)
-function bone(node,x,y,z,X,Y,Z,length){
- node.position.set(x,y,z)
- v.set(X-x,Y-y,Z-z)
- node.scale.y=v.length()/length
- node.quaternion.setFromUnitVectors(down,v.normalize())
-}
 function legsPose(legs,deer,height,phase,gait,run,fall,fold,graze){
  for(const {upper,lower,hoof,s,end} of legs){
   // Pasos en diagonal al trote y apoyos de cada par casi simultáneos al galope.
@@ -65,54 +62,26 @@ function legsPose(legs,deer,height,phase,gait,run,fall,fold,graze){
   const kneeZ=z+dz*.5+bend*dy/span
   const kneeY=Y-dy*.5-bend*dz/span
   const toeX=x*(1+.07*graze)+fall*.039
-  bone(upper,x,Y,z,x,kneeY,kneeZ,.38)
-  bone(lower,x,kneeY,kneeZ,toeX,targetY,targetZ,.384)
+  legBone(upper,x,Y,z,x,kneeY,kneeZ,.38)
+  legBone(lower,x,kneeY,kneeZ,toeX,targetY,targetZ,.384)
   hoof.position.set(toeX,targetY,targetZ)
   hoof.rotation.set(lift*.66+fold*end*.88,0,fall*.43)
  }
 }
 
-export function makeWildlife(animal){
- const root=new T.Group(),pivot=new T.Group()
+function createUngulate(animal){
  const {body,head,tail,ears,legs,neck,deer}=wildlifeParts(animal)
- root.name=deer?'Ciervo de la Vega':'Jabalí de la Vega'
- root.add(pivot)
- pivot.add(body)
  const size=animal.size||1
  const seed=(animal.id||1)*1.17
  const baseY=deer?.92:.56
- let rope,support,shadow,last,phase=seed
- root.userData.pose=(t,a,mode='field',progress=1)=>{
-  const bike=mode==='bike',held=mode==='carry',loaded=held||bike
-  const fall=loaded?1:a.dead||a.state==='dead'?step(progress,0,.94):0
+ const base=new T.Vector3(0,deer?.08:.027,.397)
+ let phase=seed
+ function pose(t,a,fall,loaded,dt,held){
   const leap=loaded?0:a.leap||0,crouch=loaded?0:a.crouch||0
   const fold=loaded?1:lerp(.48*fall,.97,leap)
-  if(bike&&!rope){
-   rope=straps()
-   if(deer)rope.scale.set(.98,.909,1)
-   support=new T.Mesh(rack,metal)
-   root.add(support)
-   pivot.add(rope)
-  }
-  if(rope)rope.visible=support.visible=bike
-  if(!loaded&&!shadow){
-   shadow=new T.Mesh(circle,shade)
-   shadow.position.y=.018
-   root.add(shadow)
-  }
-  if(shadow){
-   shadow.visible=!loaded
-   shadow.position.y=.018-1.17*leap
-   shadow.scale.set(size*(.59+.24*fall),size*1.24,1)
-  }
-  pivot.rotation.y=bike?PI/2:0
-  pivot.position.set(0,bike?.81:0,bike?-.77:0)
-  pivot.scale.setScalar(size*(bike?.77:1))
   const speed=a.speed||0,run=step(speed,1.8,5.4)
   const gait=step(speed,.03,.69)*(1-fall)*(1-leap)*(1-.63*crouch)
   const rest=1-fall,graze=(a.head??(a.state==='graze'||a.state==='drink'?1:0))*rest
-  const dt=last==null?0:min(.12,max(0,t-last))
-  last=t
   phase+=dt*(2.15+min(speed,7)*2.59)/size
   const clock=t+seed
   const bounce=.006*sin(3*clock)+gait*(.023+.042*run)*sin(phase)**2
@@ -127,10 +96,8 @@ export function makeWildlife(animal){
    lerp(z,loaded?.745:deer?.98:.78,fall))
   head.rotation.set(lerp((deer?.34:.27)*graze+.046*sin(clock*3.1)+.07*gait*sin(phase),.41,fall),
    lerp(.22*tilt,.074,fall),-(held?.69:.32)*fall+.031*tilt*rest)
-  neck.position.set(0,deer?.08:.027,.397)
-  v.set(0,0,-.06).applyQuaternion(head.quaternion).add(head.position).sub(neck.position)
-  neck.scale.z=v.length()/.60
-  neck.quaternion.setFromUnitVectors(forward,v.normalize())
+  v.set(0,0,-.06).applyQuaternion(head.quaternion).add(head.position)
+  neckBone(neck,.60,base,v)
   tail.rotation.set(.18+run*.85+fall*.52,.14*sin(clock*3.6)*rest,.17*sin(clock*4.5)*rest)
   for(const [i,e] of ears.entries()){
    const flick=max(0,cos(clock*1.59+i*2.7))**18
@@ -138,6 +105,59 @@ export function makeWildlife(animal){
     (i?1:-1)*(-.71-.24*graze+.19*run))
   }
   legsPose(legs,deer,height,phase,gait,run,fall,fold,graze)
+ }
+ return {body,pose,axisY:deer?.236:.269}
+}
+
+const models={rabbit:createRabbit,lynx:createLynx,vulture:createBird,pigeon:createBird,
+ partridge:createBird,deer:createUngulate,boar:createUngulate}
+const worn=new T.MeshStandardMaterial({vertexColors:true,color:0x958d81,roughness:1})
+export function makeWildlife(animal){
+ const root=new T.Group(),pivot=new T.Group()
+ const {body,pose,axisY}=models[animal.species](animal)
+ const size=animal.size||1,compact=animal.species==='lynx'||animal.species==='vulture'
+ const radius=size*(smallGame(animal)?.28:compact?.53:1)
+ root.name=speciesName(animal)+' de la Vega'
+ root.userData.axisY=axisY
+ root.userData.compact=compact
+ root.add(pivot)
+ pivot.add(body)
+ let rope,support,shadow,last,eaten=false
+ root.userData.pose=(t,a,mode='field',progress=1)=>{
+  const bike=mode==='bike',held=mode==='carry',loaded=held||bike
+  const fall=loaded?1:a.dead||a.state==='dead'?step(progress,0,.94):0
+  const dt=last==null?0:min(.12,max(0,t-last))
+  last=t
+  if(bike&&!rope){
+   rope=straps()
+   if(compact)rope.scale.set(.63,axisY/.269,.56)
+   else if(animal.species==='deer')rope.scale.set(.98,.909,1)
+   support=new T.Mesh(rack,metal)
+   root.add(support)
+   pivot.add(rope)
+  }
+  if(rope)rope.visible=support.visible=bike
+  if(!loaded&&!shadow){
+   shadow=new T.Mesh(circle,shade)
+   root.add(shadow)
+  }
+  if(shadow){
+   const altitude=a.altitude||0
+   shadow.visible=!loaded&&altitude<2
+   shadow.position.y=.018-1.17*(a.leap||0)-altitude
+   shadow.scale.set(radius*(.59+.24*fall+min(1,altitude)),radius*1.24,1)
+  }
+  // Una vez consumida la pieza queda aplastada y descolorida. Los
+  // materiales de las demás instancias de la especie se mantienen intactos.
+  if(!eaten&&a.value?.eaten){
+   eaten=true
+   body.traverse(node=>{if(node.isMesh)node.material=worn})
+  }
+  pivot.rotation.y=bike?PI/2:0
+  pivot.position.set(0,bike?.81:0,bike?-.77:0)
+  pivot.scale.setScalar(size*(bike?(compact?.94:.77):1))
+  if(eaten)pivot.scale.y*=.44
+  pose(t,a,fall,loaded,dt,held)
  }
  root.userData.pose(0,animal)
  return root
@@ -179,7 +199,7 @@ function rig(parent,firstPerson){
    hands.push({s,fist,arm})
   }
  }
- let catchModel,id
+ let catchModel,id,species
  function update(t,animal,mode,progress,speed){
   root.visible=!!animal
   if(!animal){
@@ -188,10 +208,11 @@ function rig(parent,firstPerson){
   }
   const cut=mode==='skin'
   tool.visible=cut
-  if(!catchModel||id!==animal.id){
+  if(!catchModel||id!==animal.id||species!==animal.species){
    catchModel?.removeFromParent()
    catchModel=makeWildlife(animal)
    id=animal.id
+   species=animal.species
    root.add(catchModel)
   }
   catchModel.visible=true
@@ -208,8 +229,10 @@ function rig(parent,firstPerson){
   }
   if(!firstPerson)return
   // Mantener libre el centro de la mira incluso con los ejemplares grandes.
-  const scale=.77/(animal.size||1)**.69
-  catchModel.position.set(.023*sin(t*7)*walk,-.636+bob-.44*(1-(cut?reach:lift)),-.84-.066*(1-lift))
+  const compact=catchModel.userData.compact
+  const scale=(compact?.98:.77)/(animal.size||1)**.69
+  catchModel.position.set(.023*sin(t*7)*walk,(compact?-.526:-.636)+bob-.44*(1-(cut?reach:lift)),
+   (compact?-.774:-.84)-.066*(1-lift))
   catchModel.rotation.set(.05,PI/2,-.026+.023*walk*sin(t*7),'YXZ')
   catchModel.scale.setScalar(scale)
   const span=min(1,parent.aspect)
@@ -220,7 +243,7 @@ function rig(parent,firstPerson){
     fist.quaternion.copy(tool.quaternion)
     fist.translateZ(.058)
    }else{
-    fist.position.set(s*.208*span,cut?-.257+.046*reach:-.324+bob-.47*(1-lift),cut?-.438-.148*reach:-.587)
+    fist.position.set(s*(compact?.165:.208)*span,cut?-.257+.046*reach:-.324+bob-.47*(1-lift),cut?-.438-.148*reach:-.587)
     fist.rotation.set(cut?-.14-.2*swing:.41,s*.06,-s*.85)
    }
    arm.position.copy(fist.position)
@@ -259,6 +282,7 @@ export function poseHuntAvatar(a,t,animal,mode='carry',progress=1){
  chest.rotateX(.22*down)
  b.Head.rotateX(cut?.38*work:.12)
  const {tool,model}=rig3
+ const compact=model.userData.compact
  if(cut){
   if(model.parent!==a.body)a.body.add(model)
   model.position.set(.03,0,.586)
@@ -270,14 +294,14 @@ export function poseHuntAvatar(a,t,animal,mode='carry',progress=1){
   tool.rotation.set(1.09+.35*work,0,-.29,'YXZ')
  }else{
   if(model.parent!==rig3.root)rig3.root.add(model)
-  model.position.set(0,-.253+.147*(1-lift),.347+.089*(1-lift))
+  model.position.set(0,(compact?-.229:-.253)+.147*(1-lift),.347+.089*(1-lift))
   model.rotation.set(.49,-PI/2,.016*sin(t*4.85),'XYZ')
-  model.scale.setScalar(.73/(animal.size||1)**.46)
+  model.scale.setScalar((compact?.93:.73)/(animal.size||1)**.46)
  }
  for(const s of [-1,1]){
   const key=s>0?'L_':'R_'
   if(cut&&s<0)v.copy(rig3.tool.position)
-  else v.set(s*.217,cut?-.21:-.223+.12*(1-lift),cut?.506:.364)
+  else v.set(s*(compact?.165:.217),cut?-.21:-.223+.12*(1-lift),cut?.506:.364)
   armIK(b[key+'UpperArm'],b[key+'Forearm'],v,s)
  }
  return true

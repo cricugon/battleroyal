@@ -3,6 +3,21 @@ import * as T from 'three'
 const {sin,cos,PI}=Math
 const TAU=2*PI
 const shapes=new Map(),finishes=new Map()
+const down=new T.Vector3(0,-1,0),forward=new T.Vector3(0,0,1),delta=new T.Vector3()
+
+export function legBone(node,x,y,z,X,Y,Z,length){
+ node.position.set(x,y,z)
+ delta.set(X-x,Y-y,Z-z)
+ node.scale.y=delta.length()/length
+ node.quaternion.setFromUnitVectors(down,delta.normalize())
+}
+
+export function neckBone(node,length,base,tip){
+ node.position.copy(base)
+ delta.subVectors(tip,base)
+ node.scale.z=delta.length()/length
+ node.quaternion.setFromUnitVectors(forward,delta.normalize())
+}
 
 // Secciones elípticas encadenadas sobre un eje curvo. Una geometría
 // indexada por articulación, compartida entre vivos, capturas y carga.
@@ -10,7 +25,7 @@ function sculpture(){
  const positions=[],indices=[],colors=[],uv=[]
  const color=new T.Color(),ref=new T.Vector3(),v=new T.Vector3(),w=new T.Vector3()
  const p=new T.Vector3(),axis=new T.Vector3()
- function loft(rows,paint,n=10){
+ function loft(rows,paint,n=10,pelt=0){
   const first=positions.length/3,centers=rows.map(r=>new T.Vector3(...r.slice(0,3)))
   const last=rows.length-1
   axis.subVectors(centers[last],centers[0]).normalize()
@@ -27,7 +42,10 @@ function sculpture(){
     const t=j*TAU/n,u=cos(t),s=sin(t)
     p.copy(centers[i]).addScaledVector(v,a*u).addScaledVector(w,b*s)
     positions.push(p.x,p.y,p.z)
-    uv.push(a*u*5,length*3.1)
+    // Para el moteado del lince se despliega medio perímetro por costado.
+    // Así la piel no tiene una costura visible en el lomo ni en el vientre.
+    if(pelt)uv.push(pelt*(.5+Math.asin(s)/PI),length*2.4)
+    else uv.push(a*u*5,length*3.1)
     color.setHex(typeof tint==='function'?tint(s,i,u):tint)
     colors.push(color.r,color.g,color.b)
     if(i){
@@ -202,21 +220,31 @@ function foot({oval,loft},c){
  }
 }
 
-export function wildlifeParts(animal){
- const deer=animal.species==='deer',c=deer?stag:boar
+export function animalSculptor(animal,label){
  const tint=material([0xffffff,0xe8c5a2,0xfcebdc,0xd8d2cf][animal.id%4]??0xffffff)
- function piece(name,make){
-  const key=(deer?'Ciervo · ':'Jabalí · ')+name
+ return function piece(name,make,map){
+  const key=label+' · '+name
   if(!shapes.has(key)){
    const kit=sculpture()
    make(kit)
    shapes.set(key,kit.join())
   }
-  const node=new T.Mesh(shapes.get(key),tint)
+  let finish=tint
+  if(map){
+   const skin=tint.uuid+map.uuid
+   if(!finishes.has(skin))finishes.set(skin,Object.assign(tint.clone(),{map}))
+   finish=finishes.get(skin)
+  }
+  const node=new T.Mesh(shapes.get(key),finish)
   node.castShadow=node.receiveShadow=true
   node.name=key
   return node
  }
+}
+
+export function wildlifeParts(animal){
+ const deer=animal.species==='deer',c=deer?stag:boar
+ const piece=animalSculptor(animal,deer?'Ciervo':'Jabalí')
  const body=piece('Tronco',kit=>trunk(kit,deer,c))
  const head=piece('Cabeza '+animal.points,kit=>(deer?deerHead:boarHead)(kit,animal.points,c))
  const neck=piece('Cuello',({loft})=>{

@@ -257,7 +257,8 @@ export function createBag(root,dispatch,close){
     node.className='bg-row'
     node.innerHTML='<span class="bg-icon">'+icon(lot.fish?'fish':'knife')+'</span><div class="bg-description"><h4></h4><small></small></div>'
     node.querySelector('h4').textContent=lot.name+' · '+lot.sellPrice+(lot.sellPrice===1?' moneda':' monedas')
-    const buyer=lot.part==='whole'?'Venta al Cazador frente al cuartel':'Venta en Súper M y estanco'
+    const buyer=lot.part==='whole'?'Venta al Cazador frente al cuartel':
+     lot.part==='small'?'Sin cupo · Cazador, Súper M o estanco':'Venta en Súper M y estanco'
     node.querySelector('small').textContent=[lot.info,cotoNote(lot),buyer].filter(Boolean).join(' · ')
     stock.append(node)
     lots.push(node)

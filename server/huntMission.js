@@ -5,6 +5,10 @@ import {recoverySpace,recoverMissionVehicle} from '../shared/driving.js'
 import {recoverySeconds} from '../shared/missionRecovery.js'
 import {carcassMs} from '../shared/wildlife.js'
 import {inVega,vegaHeight,trailHeads,trailZ} from '../shared/vega.js'
+import {inCubillo} from '../shared/cubillo.js'
+import {outsideTown} from '../shared/perimeter.js'
+import {roadX} from '../shared/bonanza.js'
+import {ground} from '../world.js'
 import {canMove} from '../shared/physics.js'
 import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
@@ -13,6 +17,37 @@ const busy='El Cazador ya está enseñando a otro vecino.'
 const shotSpot={x:HUNT_STOP.x+3,y:0,z:trailZ(trailHeads[0],HUNT_STOP.x+3)}
 const film=phase=>huntFilms[phase]!=null
 const crouched=p=>p.stance==='crouch'&&!p.jump&&!p.vault&&!p.vehicle
+
+function location({x,z}){
+ if(inVega(x,z))return 'La Vega'
+ if(inCubillo(x,z))return 'El Cubillo'
+ if(z< -2250)return 'Venta Bonanza'
+ if(!outsideTown(x,z))return 'Robledo'
+ return Math.abs(x-roadX(z))<15?'N-322':'Camino del cementerio'
+}
+
+function monteroStatus(car){
+ if(car.huntOwner!=null)return 'reservado'
+ if(car.driver!=null||car.copilot!=null||car.lakeOwner||car.riverOwner!=null)return 'en uso'
+ if(car.expiresAt!=null)return 'prestado'
+ if(car.cargo)return 'con carga'
+ if(distance(car,monteroPark)>5)return 'aparcado'
+}
+
+// Dos coches pueden coincidir frente al cuartel. Dejar libre la plaza
+// habitual para la vuelta del primero y comprobar también la salida.
+function loanMontero(m,id){
+ const car=createMontero(id),actors=m.occupants()
+ const {x,z,yaw}=monteroPark,c=Math.cos(yaw),s=Math.sin(yaw)
+ for(const [ahead,side] of [[0,-3.3],[0,-7.2],[0,0],[8,0],[8,-3.3],[8,-7.2],[15,0],[15,-7.2]]){
+  car.x=x+ahead*s+side*c
+  car.z=z+ahead*c-side*s
+  car.y=ground(car.x,car.z)
+  if(!recoverySpace(car,m.cars,actors))continue
+  m.cars.push(car)
+  return car
+ }
+}
 
 // La Vega no pertenece al polígono del casco. Probar allí la huella real
 // del coche en ambos márgenes sin atravesar la valla ni saltar de tramo.
@@ -32,22 +67,25 @@ function recoverOnTrack(car,phase,cars,actors){
 export class HuntMission{
  constructor(match){
   this.match=match
+  this.serial=0
   this.owner=this.run=this.car=this.deer=this.loaned=null
+ }
+ snapshot(p){
+  if(p===this.owner)return {mission:{...this.run}}
+  if(!p.huntEligible&&!p.huntUnlocked)return
+  const state=p.huntEligible&&this.owner?{huntBusy:true}:null
+  if(p.dead||p.vehicle||p.hunt||distance(p,monteroPark)>6)return state
+  const car=this.match.montero,status=monteroStatus(car)
+  if(!status)return state
+  return {...state,monteroNotice:'Montero '+status+' · '+location(car)}
  }
  start(p,started){
   const m=this.match
   if(m.duel||p.bot||!p.connected||p.trading||p.smoke||p.cinematic||p.vegaBusy||m.missionFor(p)||!canStartHunt(p))return
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,busy)
-  const car=m.cars.find(c=>c.montero)
-  if(!car||car.riverOwner!=null||car.lakeOwner||car.driver!=null||car.copilot!=null)return m.notice(p,'El Montero está en uso. Vuelve cuando esté libre.')
-  if(distance(car,monteroPark)>5){
-   if(car.returnAt>m.now)return m.notice(p,'El Montero aún no ha vuelto a casa.')
-   const at=createMontero()
-   if(!recoverySpace(at,m.cars,m.occupants()))return m.notice(p,'Hay que despejar el aparcamiento del Montero.')
-   Object.assign(car,at)
-  }
-  if(car.cargo)m.hunting.eject(car)
+  const car=monteroStatus(m.montero)?loanMontero(m,monteroId+'-'+ ++this.serial):m.montero
+  if(!car)return m.notice(p,'Hay que despejar el aparcamiento del Montero.')
   delete car.radioStartedAt
   delete car.returnAt
   delete car.farmer
@@ -55,7 +93,7 @@ export class HuntMission{
   car.passenger=false
   this.owner=p
   this.car=car
-  this.run={kind:'hunt',carId:monteroId,started:started??m.now}
+  this.run={kind:'hunt',carId:car.id,started:started??m.now}
   p.huntPermit=true
   this.phase('intro')
   this.publish()
@@ -104,7 +142,7 @@ export class HuntMission{
  canHandle(p,action,id){
   const {run,car}=this
   if(!run)return true
-  if(p!==this.owner)return id!==monteroId&&id!==run.deerId
+  if(p!==this.owner)return id!==car.id&&id!==run.deerId
   if(action==='take')return run.phase==='take'&&id===run.deerId&&this.deer?.dead
   return action==='load'&&run.phase==='load'&&id===car.id&&p.hunt?.animal.id===run.deerId&&!car.cargo
  }
@@ -268,9 +306,14 @@ export class HuntMission{
   delete car.passenger
   delete car.radioStartedAt
   p.cinematic=false
-  if(death)p.retryMission={kind:'huntMission',started:run.started}
-  car.returnAt=m.now
-  this.publish()
+  if(death){
+   p.retryMission={kind:'huntMission',started:run.started}
+   m.missionCars.abandon(car)
+  }else if(car!==m.montero)m.missionCars.remove(car)
+  else{
+   car.returnAt=m.now
+   this.publish()
+  }
   this.owner=this.run=this.deer=this.car=null
  }
  restart(p,started){

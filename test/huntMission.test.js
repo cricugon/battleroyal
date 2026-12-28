@@ -4,12 +4,12 @@ import {fileURLToPath} from 'node:url'
 import {createRequire} from 'node:module'
 import {buildSync} from 'esbuild'
 import {Match} from '../dist/match.mjs'
-import {huntHouse,monteroPark,monteroId,monteroReturnMs} from '../shared/montero.js'
+import {huntHouse,monteroPark,monteroId,monteroReturnMs,monteroFishingNotice} from '../shared/montero.js'
 import {HUNT_STOP,HUNT_DEER,huntFilms} from '../shared/huntTutorial.js'
 import {vegaEntry,vegaNormal,vegaHeight} from '../shared/vega.js'
 import {townReturn,vegaTurn} from '../shared/vegaTravel.js'
 import {eyeHeight} from '../shared/stance.js'
-import {liftMs,huntOffers} from '../shared/hunting.js'
+import {liftMs,huntOffers,cargoVehicle} from '../shared/hunting.js'
 
 function scene(){
  const m=new Match({now:100000,crowd:false})
@@ -21,6 +21,7 @@ function scene(){
  const wait=(ms=25)=>m.step(.025,m.now+ms)
  const act=(action,id=mission.run.deerId,player=p)=>m.action(player,{type:'hunt',action,id})
  function move(point){
+  const car=mission.car
   Object.assign(car,point,{speed:0,steer:0})
   m.seat(p,car)
   wait()
@@ -31,6 +32,7 @@ function scene(){
  }
  function arrive(){
   m.action(p,{type:'huntStart'})
+  const car=mission.car
   assert.equal(mission.run.phase,'intro')
   assert.ok(p.cinematic&&p.huntPermit)
   skip()
@@ -99,14 +101,17 @@ test('Doce puntas · solo el servidor abre el encargo y conserva la licencia ant
  assert.ok(!duel.privateState(q).huntEligible&&!q.huntPermit)
 })
 
-test('Doce puntas · reserva compartida, límite de dos vivos y retorno de la fauna al cancelar',()=>{
+test('Doce puntas · reserva compartida, límite de dos piezas mayores y retorno de la fauna al cancelar',()=>{
  const {m,p,q,mission,arrive,wild,car,wait}=scene()
  wild.tick(m.now,.025,[q])
  wait(100001)
+ const major=()=>[...wild.animals.values()].filter(a=>a.species==='deer'||a.species==='boar')
  const previous=[...wild.animals.keys()].sort()
- assert.equal(previous.length,2)
+ assert.equal(major().length,2)
+ assert.equal(previous.length,14)
  arrive()
- assert.equal(wild.animals.size,2)
+ assert.equal(major().length,2)
+ assert.equal(wild.animals.size,previous.length)
  assert.equal(mission.deer.locked,true)
  assert.equal(car.driver,null)
  Object.assign(q,{x:car.x+1.6,z:car.z})
@@ -215,22 +220,100 @@ test('Doce puntas · muerte y desconexión liberan el ciervo, el Montero y la re
  assert.ok([...wild.animals.values()].every(a=>!a.locked))
 })
 
-test('Doce puntas · el Montero sigue prestado hasta su devolución y no se pierde la carga al reiniciar',()=>{
- const {p,q,car,m,mission}=scene()
- Object.assign(car,vegaEntry,{returnAt:m.now+monteroReturnMs})
- m.action(p,{type:'huntStart'})
- assert.ok(!mission.owner)
- assert.equal(car.x,vegaEntry.x)
- Object.assign(car,monteroPark,{driver:q.id})
- m.action(p,{type:'huntStart'})
- assert.ok(!mission.owner)
- Object.assign(car,{driver:null,cargo:{id:99},extraCargo:[{id:100},{id:101}]})
- p.huntUnlocked=true
- m.action(p,{type:'huntStart'})
- assert.ok(mission.owner===p&&!car.cargo&&!car.extraCargo)
- assert.deepEqual([...m.hunting.drops.keys()],[99,100,101])
- mission.release(p)
- assert.equal(p.huntUnlocked,true)
+test('Doce puntas · se entrega el ciervo con otro Montero sin mover el público ni tocar su carga',()=>{
+ const {p,q,car,m,mission,arrive,shoot,approach,move,wait,act,skip}=scene()
+ Object.assign(car,vegaEntry,{z:q.z,cargo:{id:99},extraCargo:[{id:100},{id:101}]})
+ m.mount(q,car)
+ const original={...car}
+ assert.match(m.privateState(p).monteroNotice,/en uso · La Vega/)
+ assert.ok(!m.privateState(p).huntBusy)
+ arrive()
+ const loan=mission.car
+ assert.ok(m.cars.includes(loan)&&loan!==car&&loan.id!==monteroId)
+ assert.equal(m.privateState(p).mission.carId,loan.id)
+ assert.equal(monteroFishingNotice(loan.id,'lake'),monteroFishingNotice(car.id,'lake'))
+ assert.equal(monteroFishingNotice(loan.id,'river'),monteroFishingNotice(car.id,'river'))
+ shoot()
+ approach()
+ act('take')
+ wait(liftMs)
+ Object.assign(p,{x:loan.x+1.6,y:0,z:loan.z})
+ act('load',monteroId)
+ assert.ok(p.hunt)
+ act('load',loan.id)
+ wait()
+ assert.equal(loan.cargo.id,mission.run.deerId)
+ m.action(p,{type:'enter',id:loan.id})
+ assert.ok(mission.canTravel(p,'town'))
+ move({...townReturn,y:0})
+ move(monteroPark)
+ assert.equal(mission.run.phase,'outro')
+ skip()
+ assert.ok(p.huntUnlocked&&!p.vehicle&&!p.huntPermit&&!mission.owner)
+ assert.ok(!m.cars.includes(loan)&&!loan.cargo&&!m.hunting.drops.size)
+ assert.equal(q.vehicle,car)
+ assert.deepEqual(car,original)
+})
+
+test('Doce puntas · repetir junto al maletero lleno o con el coche ausente conserva el préstamo público',()=>{
+ for(const away of [false,true]){
+  const {m,p,q,car,mission,skip}=scene()
+  p.huntUnlocked=true
+  if(away)Object.assign(car,vegaEntry,{returnAt:m.now+monteroReturnMs})
+  else Object.assign(car,{cargo:{id:99},extraCargo:[{id:100},{id:101}]})
+  const original={...car}
+  m.action(p,{type:'huntStart'})
+  skip()
+  const loan=mission.car
+  assert.notEqual(loan,car)
+  assert.ok(m.privateState(q).huntBusy)
+  assert.ok(!cargoVehicle([car],{...p,x:car.x,y:car.y,z:car.z},!away))
+  m.mount(p,car)
+  m.mount(q,loan)
+  assert.ok(!p.vehicle&&!q.vehicle)
+  Object.assign(p,m.safeDoor(loan,false))
+  m.action(p,{type:'enter',id:loan.id})
+  assert.equal(p.vehicle,loan)
+  if(away)m.disconnect(p)
+  else m.action(p,{type:'missionCancel'})
+  assert.ok(!m.cars.includes(loan)&&!m.hunting.drops.size&&!p.vehicle&&!p.huntPermit&&p.huntUnlocked)
+  assert.deepEqual(car,original)
+ }
+})
+
+test('Doce puntas · la baja deja el coche dos minutos sin maletero ni copiloto y el reintento recibe otro',()=>{
+ for(const away of [false,true]){
+  const {m,p,q,car,mission,skip,wait}=scene()
+  if(away)Object.assign(car,vegaEntry,{returnAt:m.now+monteroReturnMs})
+  m.action(p,{type:'huntStart'})
+  skip()
+  const used=mission.car
+  m.mount(p,used)
+  assert.ok(m.eliminate(p,null,'fall'))
+  const expiry=m.now+120000
+  assert.equal(used.expiresAt,expiry)
+  const r=m.join({id:'c',name:'Cris'})
+  Object.assign(r,m.safeDoor(used,false))
+  m.action(r,{type:'enter',id:used.id})
+  assert.equal(r.vehicle,used)
+  wait(5100)
+  const retry=mission.car
+  assert.ok(retry&&retry!==used&&retry.id!==used.id&&retry.huntOwner===p.id)
+  m.action(r,{type:'exit'})
+  assert.ok(!cargoVehicle([used],r,false))
+  m.mount(q,used)
+  r.huntUnlocked=true
+  m.mount(r,used)
+  assert.ok(q.vehicle===used&&!r.vehicle)
+  wait(expiry-m.now-1)
+  assert.ok(m.cars.includes(used)&&q.vehicle===used)
+  wait(1)
+  assert.ok(!q.vehicle&&m.cars.includes(retry)&&m.cars.includes(car))
+  assert.equal(m.cars.includes(used),!away)
+  assert.ok(!m.missionCars.abandoned.size)
+  m.disconnect(p)
+  assert.deepEqual(m.cars.filter(c=>c.montero),[car])
+ }
 })
 
 test('Doce puntas · el Montero se puede desatascar en las dos zonas sin adelantar el encargo',()=>{
@@ -262,7 +345,7 @@ test('Doce puntas · el desvío solo admite el Montero, y la vuelta a Robledo ex
  })
  const glue={exports:{}}
  new Function('module','require',outputFiles[0].text)(glue,createRequire(import.meta.url))
- const {m,p,car,mission,skip,wait,move,shoot,approach,act}=scene()
+ const {m,p,mission,skip,wait,move,shoot,approach,act}=scene()
  const users={createIndex(){},updateMany(){},findOne:query=>query._id?{vegaPlots:[]}:null,find:()=>[]}
  await glue.exports.setupVega({collection:()=>users},m)
  async function travel(to){
@@ -270,8 +353,12 @@ test('Doce puntas · el desvío solo admite el Montero, y la vuelta a Robledo ex
   await m.vega(p,{type:'travel',to},res=>{reply=res})
   return reply
  }
+ m.montero.cargo={id:99}
  m.action(p,{type:'huntStart'})
  skip()
+ const car=mission.car
+ assert.notEqual(car,m.montero)
+ const parking={x:car.x,y:car.y,z:car.z,yaw:car.yaw}
  Object.assign(p,vegaTurn)
  assert.ok((await travel('vega')).error)
  m.mount(p,car)
@@ -299,4 +386,9 @@ test('Doce puntas · el desvío solo admite el Montero, y la vuelta a Robledo ex
  wait()
  assert.equal(mission.run.phase,'home')
  assert.equal(car.cargo.id,mission.run.deerId)
+ move(parking)
+ assert.equal(mission.run.phase,'outro')
+ skip()
+ assert.ok(!m.cars.includes(car)&&p.huntUnlocked)
+ assert.equal(m.montero.cargo.id,99)
 })

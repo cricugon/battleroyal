@@ -76,8 +76,10 @@ export function createCarView(scene,ground,driverModel,duel=false){
   following=null
   time=0
   effects.reset()
-  byId.get(monteroId)?.group.userData.dispose()
-  for(const a of agents)hide(a)
+  for(const a of agents){
+   if(a.montero)a.group.userData.dispose()
+   hide(a)
+  }
  }
  function shot(event){byId.get(event.vehicle)?.group.userData.shot?.(event.id)}
  function update(cars,p,dt,ownId,traffic,cinematic=false,loadingId){
@@ -89,6 +91,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    if(!a){
     a=create(true,car.seed,car.id,specialModel(car))
     a.vespino=car.vespino
+    a.montero=!!car.montero
     a.mower=!!car.mower
     a.mini=!!car.mini
     a.pickup=!!car.pickup
@@ -179,12 +182,13 @@ export function createCarView(scene,ground,driverModel,duel=false){
    const a=agents[i]
    if(a.frame===frame)continue
    hide(a)
-   if(!a.vespino&&!missionVehicle(a))continue
+   if(!a.vespino&&!missionVehicle(a)&&!(a.montero&&a.id!==monteroId))continue
    // Dynamic ids are never recycled. Release the seated avatar and the
    // wreck paint reference without resetting the town's permanent cars.
    effects.apply(a,{integrity:100},0)
    a.sheep?.userData.dispose?.()
    a.pan?.userData.dispose()
+   a.hunter?.userData.dispose()
    a.group.userData.dispose?.()
    scene.remove(a.group,a.shadow)
    byId.delete(a.id)

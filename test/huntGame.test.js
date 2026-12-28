@@ -8,7 +8,7 @@ import {inVega,plots,vegaEntry} from '../shared/vega.js'
 import {eyeHeight} from '../shared/stance.js'
 import {load} from '../shared/catalog.js'
 import {liftMs,skinMs,gameParts,huntOffers} from '../shared/hunting.js'
-import {carcassMs,huntValue} from '../shared/wildlife.js'
+import {carcassMs,huntValue,fallMs,speciesCodes} from '../shared/wildlife.js'
 import {huntHouse} from '../shared/montero.js'
 import {storePoint} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
@@ -98,6 +98,146 @@ test('Herir las patas antes del remate devalúa la pieza, sin sumar bajas de jug
  assert.ok(shot.kill&&shot.headshot)
  assert.ok(huntValue(a).whole<value.whole)
  assert.equal(p.kills,kills)
+})
+
+test('La caza menor entera va a la mochila si cabe, sin ocupar brazos, coto ni despiece',()=>{
+ for(const [species,kg] of [['partridge',.45],['pigeon',.50],['rabbit',1.35]]){
+  const {p,q,m,a,wild,act}=hunt()
+  Object.assign(a,{...plots[0].inside,species,points:0})
+  Object.assign(p,plots[0].inside)
+  Object.assign(q,plots[0].inside)
+  m.hunting.plotOwners.set(plots[0].id,q.id)
+  m.hunting.hit(p,a,{zone:'head',amount:3})
+  assert.ok(a.dead&&!a.coto)
+  assert.equal(speciesCodes[m.hunting.visible(q)[0][1]],species)
+  act(p,'skin')
+  assert.ok(!p.hunt&&!p.gameBag&&wild.animals.has(a.id))
+  p.bag={light:1200}
+  act(p,'take')
+  assert.ok(!p.hunt&&!p.gameBag&&wild.animals.has(a.id))
+  p.bag={}
+  const before=load(p)
+  act(p,'take')
+  act(q,'take')
+  assert.ok(!p.hunt&&!q.hunt&&!q.gameBag&&!wild.animals.has(a.id))
+  assert.equal(p.gameBag.length,1)
+  const [lot]=p.gameBag
+  assert.equal(lot.part,'small')
+  assert.equal(lot.species,species)
+  assert.equal(lot.price,huntValue(a).whole)
+  assert.equal(lot.weight,kg)
+  assert.ok(Math.abs(load(p)-before-kg)<.0001)
+  const sells=[]
+  m.counter={sellSmall:(seller,id)=>sells.push([seller.id,id])}
+  act(p,'sellSmall',lot.id)
+  assert.equal(sells.length,0)
+  Object.assign(p,huntHouse)
+  act(p,'sellSmall',lot.id)
+  assert.deepEqual(sells,[[p.id,lot.id]])
+ }
+})
+
+test('La caída de un ave se comunica con la muerte y bloquea la recogida hasta tocar suelo',()=>{
+ for(const species of ['vulture','partridge','pigeon']){
+  const {m,a,p,q,act}=hunt()
+  Object.assign(a,{species,state:'fly',points:0,y:5})
+  m.hunting.hit(p,a,{zone:'torso',amount:12})
+  const [row]=m.hunting.visible(q)
+  assert.equal(row[5],0)
+  assert.equal(row[8],'dead')
+  assert.equal(row[13].fallHeight,5)
+  m.now+=Math.ceil(fallMs(5))-1
+  act(p,'take')
+  assert.ok(!p.hunt&&!p.gameBag)
+  m.now++
+  act(p,'take')
+  if(species==='vulture')assert.equal(p.hunt.animal.id,a.id)
+  else assert.equal(p.gameBag[0].species,species)
+ }
+})
+
+test('Las piezas ilegales no generan coto y no se despiezan ni en el suelo ni en brazos',()=>{
+ for(const [species,price] of [['vulture',400],['lynx',600]]){
+  const {m,a,p,q,act,wild}=hunt()
+  Object.assign(a,{...plots[0].inside,species,points:0})
+  Object.assign(p,plots[0].inside)
+  m.hunting.plotOwners.set(plots[0].id,q.id)
+  m.hunting.hit(p,a,{zone:'head',amount:1})
+  assert.ok(!a.coto)
+  act(p,'skin')
+  assert.ok(!p.hunt&&wild.animals.has(a.id))
+  act(p,'take')
+  m.now+=liftMs
+  act(p,'skin')
+  assert.equal(p.hunt.mode,'carry')
+  assert.equal(p.hunt.animal.value.whole,price)
+  assert.deepEqual(gameParts(p.hunt.animal),[])
+  assert.equal(huntOffers(p,'hunter')[0].sellPrice,price)
+ }
+})
+
+test('Se retiran la venta y la recogida al primer picotazo, también si la pieza se había soltado',()=>{
+ for(const drop of [false,true]){
+  const {m,p,q,a,shoot,act,drops,wild,wait}=hunt()
+  const snapshots=[]
+  const socket={data:{},emit:(event,rows)=>snapshots.push(rows),volatile:{emit(){}}}
+  shoot()
+  if(drop){
+   act(p,'take')
+   m.now+=liftMs
+   act(p,'drop')
+  }
+  const source=drop?drops:wild.animals
+  wait(90001)
+  m.hunting.publish(socket,q,m.now)
+  const body=()=>snapshots.at(-1).find(r=>r[0]===a.id)[13]
+  assert.ok(body().whole>0)
+  wait(9000)
+  m.hunting.publish(socket,q,m.now)
+  assert.equal(snapshots.length,2)
+  assert.ok(body().eaten&&body().whole===0)
+  act(p,'take')
+  act(p,'skin')
+  assert.ok(!p.hunt&&!p.gameBag&&source.has(a.id))
+  wait(30000)
+  assert.ok(!source.has(a.id))
+ }
+})
+
+test('Recoger el reclamo antes de que coman ahuyenta a la bandada y no permite reutilizarlo',()=>{
+ const {m,p,a,shoot,act,wild,wait}=hunt()
+ const vultures=()=>[...wild.animals.values()].filter(b=>b.species==='vulture')
+ shoot()
+ wait(90001)
+ assert.ok(vultures().length>=2)
+ act(p,'take')
+ assert.equal(p.hunt.animal.id,a.id)
+ wait(liftMs)
+ assert.ok(vultures().every(b=>b.state==='flee'))
+ act(p,'drop')
+ wait(90001)
+ assert.equal(vultures().length,0)
+ assert.ok(m.hunting.drops.has(a.id))
+})
+
+test('Match.fire espanta a la bandada al fallar o acertar y solo abate un buitre con la escopeta',()=>{
+ for(const miss of [false,true]){
+  const {m,p,a,shoot,wild,wait}=hunt()
+  shoot()
+  wait(90001)
+  wait(9000)
+  const flock=[...wild.animals.values()].filter(b=>b.species==='vulture')
+  assert.ok(flock.length>=2)
+  for(const [i,b] of flock.entries())Object.assign(b,{x:a.x,y:0,z:a.z+i*.16,yaw:0,size:1,head:0})
+  p.weapons[0]={id:'shotgun',mag:5}
+  shoot(miss?3:.35,0)
+  assert.equal(flock.filter(b=>b.dead).length,miss?0:1)
+  const other=flock.find(b=>!b.dead)
+  assert.equal(other.state,'flee')
+  m.now+=1000
+  shoot(.35,other.z-a.z)
+  assert.ok(!other.dead)
+ }
 })
 
 test('Recogida exclusiva, alcance, manos ocupadas, tiempo de levantamiento y caducidad',()=>{
@@ -578,6 +718,42 @@ function sales(){
  return {...game,sell,pending}
 }
 
+test('El Cazador compra una vez la pieza desatada del Vespino aunque coincidan los dos Monteros',async()=>{
+ const {m,p,q,a,shoot,act,pending}=sales()
+ shoot()
+ act(p,'take')
+ const bike={...m.cars[0],x:p.x+1.6,y:0,z:p.z,yaw:0,id:'vespino-a',vespino:'red',owner:p.id}
+ m.cars.push(bike)
+ m.now+=liftMs
+ act(p,'load',bike.id)
+ m.action(p,{type:'enter',id:bike.id})
+ assert.equal(p.vehicle,bike)
+ const original={...bike.cargo,id:500}
+ m.montero.cargo=original
+ Object.assign(q,huntHouse,{huntEligible:true})
+ m.action(q,{type:'huntStart'})
+ assert.ok(m.huntMission.car&&m.huntMission.car!==m.montero)
+ Object.assign(bike,{x:121.6,y:26.1,z:-1080.4})
+ m.seat(p,bike)
+ act(p,'sell')
+ m.action(p,{type:'exit'})
+ assert.ok(!p.vehicle)
+ act(p,'sell')
+ assert.equal(pending.length,0)
+ act(p,'unload',bike.id)
+ assert.equal(p.hunt?.animal.id,a.id)
+ assert.ok(!bike.cargo)
+ m.now+=liftMs
+ Object.assign(p,huntHouse)
+ act(p,'sell')
+ act(p,'sell')
+ assert.equal(pending.length,1)
+ await pending.shift()()
+ assert.equal(p.hunterSale.animal.id,a.id)
+ assert.equal(m.montero.cargo,original)
+ assert.ok(!m.huntMission.car.cargo&&!p.hunt&&!m.hunting.drops.size)
+})
+
 test('La entrega enseña solo al vendedor la pieza cobrada y se puede saltar sin volver a pagar',async()=>{
  const {m,p,q,sell,pending,act}=sales()
  const animal={id:501,species:'boar',points:4,damage:0,size:1.24}
@@ -604,6 +780,31 @@ test('La entrega enseña solo al vendedor la pieza cobrada y se puede saltar sin
  assert.notEqual(p.hunterSale.remark,sale.remark)
  m.disconnect(p)
  assert.ok(!p.cinematic&&!p.hunterSale)
+})
+
+test('La patrulla interviene en privado y saltar el decomiso no permite otra venta',async()=>{
+ const {m,p,q,sell,pending,act,wait}=sales()
+ m.counter.store.trade=async(id,order,stock)=>{
+  delete stock.hunt
+  return {coins:-200,fine:200}
+ }
+ for(const species of ['vulture','lynx']){
+  const animal={id:species==='lynx'?520:521,species,points:0,damage:0,size:1}
+  sell(p,animal)
+  await pending.shift()()
+  const sale=m.privateState(p).mission
+  assert.equal(sale.phase,'patrol')
+  assert.equal(sale.price,0)
+  assert.equal(sale.fine,200)
+  assert.deepEqual(sale.animal,animal)
+  assert.ok(p.cinematic&&!p.hunt&&!m.privateState(q).mission&&!m.publicState(p).mission)
+  assert.equal(m.eliminate(p,q,'smg'),false)
+  if(species==='lynx')wait(sale.duration)
+  else m.action(p,{type:'missionSkip'})
+  assert.ok(!p.cinematic&&!p.hunterSale&&!p.hunt)
+  act(p,'sell',animal.id)
+  assert.equal(pending.length,0)
+ }
 })
 
 test('Dos entregas simultáneas son independientes y la escena termina sola',async()=>{

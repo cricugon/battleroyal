@@ -134,8 +134,16 @@ export class MissionCars{
   const index=m.cars.indexOf(car)
   if(index<0)return
   if(driver?.vehicle===car)m.park(driver,true)
+  // El Montero público recupera su plaza cuando se despeje. Los que
+  // se prestaron solo para el encargo sí se retiran de la sala.
+  if(car===m.montero){
+   delete car.expiresAt
+   car.returnAt=m.now
+   m.emit('parked',m.carState(car))
+   return
+  }
   m.cars.splice(index,1)
-  m.emit('parked',{id:car.id,[missionVehicle(car)]:true,removed:true})
+  m.emit('parked',{id:car.id,[car.montero?'montero':missionVehicle(car)]:true,removed:true})
  }
  abandon(car){
   const m=this.match

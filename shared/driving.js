@@ -98,7 +98,7 @@ function clearPath(car,cars,x,z,duel){
 // El acompañante del tutorial ocupa la misma plaza que el segundo jugador.
 export function canBoardCopilot(car,p){
  return car.montero&&car.driver!=null&&car.driver!==p.id&&car.copilot==null&&
-  car.huntOwner==null&&car.riverOwner==null&&!car.passenger&&!car.destroyed&&abs(car.speed)<=1&&
+  car.huntOwner==null&&car.expiresAt==null&&car.riverOwner==null&&!car.passenger&&!car.destroyed&&abs(car.speed)<=1&&
   p.huntUnlocked&&!p.huntPermit&&canDriveMontero(car,p)
 }
 
@@ -325,7 +325,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  for(const car of cars){
   if(car.vespino||missionVehicle(car))continue // Solo los coches públicos tienen plaza fija.
   const i=car.montero?-1:index++
-  if(car.driver!=null||car.copilot!=null||car.montero&&car.huntOwner!=null)continue
+  if(car.driver!=null||car.copilot!=null||car.montero&&(car.huntOwner!=null||car.expiresAt!=null))continue
   if(car.returnAt!=null){
    if(now==null||now<car.returnAt)continue
   }else if(!car.destroyed||(car.revive-=dt)>0)continue

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupStore} from '../server/store.js'
-import {gameParts,huntOffers} from '../shared/hunting.js'
+import {gameParts,huntOffers,smallGameLot} from '../shared/hunting.js'
+import {huntValue} from '../shared/wildlife.js'
+import {patrolLines} from '../shared/huntTutorial.js'
+import {hunterRemark} from '../shared/hunterRemarks.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
@@ -34,8 +37,8 @@ async function fixture(t){
  // Empezar junto al cambio de hora para detectar un reinicio a la hora en punto.
  const start=Date.UTC(2026,11,27,15,59)
  let now=start
- const restart=()=>setupStore(db,undefined,()=>now)
- return {restart,store:restart(),at:elapsed=>{now=start+elapsed},seller,owner,
+ const restart=random=>setupStore(db,undefined,()=>now,random)
+ return {users,restart,store:restart(),at:elapsed=>{now=start+elapsed},seller,owner,
   account:_id=>users.findOne({_id}),coto:{plot:'V01',owner:String(owner)}}
 }
 
@@ -74,6 +77,137 @@ test('Caza · la primera venta de cada animal abre su propia hora en los tres mo
  limited(await sell(next,q,6),2*minute)
  at(62*minute)
  assert.equal((await sell(next,q,6)).coins,430)
+})
+
+function prey(species,id,damage=0){
+ const a={species,id,damage,points:0,size:1.24}
+ return {...a,value:huntValue(a)}
+}
+
+test('Un buitre o un lince solo se entrega entero al Cazador y tiene diálogo propio en ambas ramas',()=>{
+ const p=player('vecino')
+ for(const [species,price] of [['vulture',400],['lynx',600]]){
+  const a=prey(species,7)
+  p.hunt={mode:'carry',animal:a}
+  assert.deepEqual(gameParts(a),[])
+  assert.deepEqual(huntOffers(p,'super'),[])
+  assert.deepEqual(huntOffers(p,'estanco'),[])
+  const [whole]=huntOffers(p,'hunter')
+  assert.equal(whole.sellPrice,price)
+  assert.equal(whole.illegal,true)
+  assert.match(whole.info,/30 %.*200/)
+  assert.ok(prey(species,8,42).value.whole<price)
+  const first=hunterRemark(a,null,()=>0)
+  assert.match(first,species==='lynx'?/lince/:/buitre/)
+  assert.ok(hunterRemark(a,first,()=>0).includes(price+' monedas'))
+  const rows=patrolLines[species]
+  assert.deepEqual(rows.map(row=>row[2]),['El Cazador','Guardia moreno','Guardia pelirrojo','Guardia moreno'])
+  for(const [start,end,,line] of rows)assert.ok(end-start>=line.length/10+2)
+  assert.match(rows.at(-1)[3],/200 de multa/)
+ }
+})
+
+test('El control solo sortea ventas válidas en Huertas y una multa de 200 admite saldo negativo',integration,async t=>{
+ const {restart,account,seller}=await fixture(t)
+ const p=player(seller),rolls=[.29999,.3,.81,.02]
+ const store=restart(()=>rolls.shift())
+ p.hunt={mode:'carry',animal:prey('lynx',10)}
+ const order={id:'hunt-10-whole',version:0,sell:true}
+ for(const shop of ['super','estanco']){
+  assert.ok((await store.trade(p.id,order,p,randomUUID(),shop)).error)
+ }
+ assert.equal(rolls.length,4)
+ const token=randomUUID()
+ const seized=await store.trade(p.id,order,p,token,'hunter')
+ assert.equal(seized.fine,200)
+ assert.equal(seized.coins,-200)
+ assert.equal(p.hunt,undefined)
+ assert.ok((await store.trade(p.id,order,p,token,'hunter')).error)
+ assert.equal((await account(seller)).coins,-200)
+ p.hunt={mode:'carry',animal:prey('vulture',11)}
+ const paid=await sell(store,p,1)
+ assert.ok(!paid.fine)
+ assert.equal(paid.coins,200)
+ p.hunt={mode:'carry',animal:prey('lynx',12)}
+ assert.equal((await sell(store,p,2)).coins,800)
+ p.hunt={mode:'carry',animal:prey('vulture',13,45)}
+ assert.equal((await sell(store,p,3)).coins,600)
+ const saved=await account(seller)
+ assert.deepEqual(saved.storeReceipts.map(r=>r.delta),[-200,400,600,-200])
+ assert.equal(saved.huntSales.length,2)
+ assert.equal(rolls.length,0)
+})
+
+test('Un corte tras el decomiso conserva el resultado del control y no cobra dos multas',integration,async t=>{
+ const {users,account,seller}=await fixture(t)
+ const p=player(seller),token=randomUUID()
+ p.hunt={mode:'carry',animal:prey('lynx',41)}
+ const order={id:huntOffers(p,'hunter')[0].id,sell:true,version:0}
+ let rolls=0,offline=true
+ const interrupted={
+  async findOneAndUpdate(...args){
+   await users.findOneAndUpdate(...args)
+   throw Error('Se perdió la respuesta')
+  },
+  async findOne(...args){
+   if(offline)throw Error('Sin conexión')
+   return users.findOne(...args)
+  }
+ }
+ const store=setupStore({collection:()=>interrupted},undefined,Date.now,()=>rolls++?1:0)
+ const retry=()=>store.trade(p.id,order,p,token,'hunter')
+ await assert.rejects(retry,/Sin conexión/)
+ offline=false
+ const result=await retry()
+ assert.equal(result.fine,200)
+ assert.equal(result.coins,-200)
+ assert.equal(rolls,1)
+ assert.equal((await account(seller)).storeReceipts.length,1)
+ assert.ok(!p.hunt)
+})
+
+test('Si el vendedor muere mientras se confirma el pago, solo la pieza rechazada cae con el botín',integration,async t=>{
+ const {store,seller,account}=await fixture(t)
+ const loot=[]
+ for(const version of [1,0]){
+  const p=player(seller),lot=smallGameLot(prey('rabbit',50+version))
+  p.gameBag.push(lot)
+  const sale=store.trade(p.id,{id:lot.id,sell:true,version},p,randomUUID(),'hunter',item=>loot.push(item))
+  assert.equal(p.gameBag.length,0)
+  p.bag={}
+  delete p.gameBag
+  const reward=await sale
+  assert.equal(!!reward.error,version===1)
+  assert.equal(loot.length,1)
+  assert.equal(loot[0].id,'hunt-51-small')
+ }
+ assert.equal((await account(seller)).coins,30)
+})
+
+test('La caza menor entera se vende en los tres mostradores con el cupo de caza mayor lleno',integration,async t=>{
+ const {store,seller,account}=await fixture(t)
+ const p=player(seller)
+ for(let v=0;v<3;v++){
+  carry(p,v+1)
+  assert.ok(!(await sell(store,p,v)).error)
+ }
+ const sales=(await account(seller)).huntSales
+ let coins=300
+ for(let i=0;i<9;i++){
+  const a=prey(['pigeon','partridge','rabbit'][i%3],10+i,i%2?42:0)
+  const lot=smallGameLot(a)
+  assert.ok(lot.weight>0)
+  assert.equal(lot.price,i%2?15:30)
+  assert.deepEqual(gameParts(a),[])
+  p.gameBag.push(lot)
+  const shop=['hunter','super','estanco'][Math.floor(i/3)]
+  const result=await sell(store,p,i+3,shop)
+  assert.equal(result.coins,coins+=lot.price)
+  assert.equal(p.gameBag.length,0)
+ }
+ const saved=await account(seller)
+ assert.deepEqual(saved.huntSales,sales)
+ assert.equal(saved.coins,coins)
 })
 
 test('Caza · el cuarto animal despiezado se conserva y otras compras no borran el límite',integration,async t=>{

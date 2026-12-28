@@ -13,12 +13,16 @@ function animalKey(offer){
 }
 
 export async function sellHunt(users,offer,now,filter,update,options){
+ if(offer.part==='small')return users.findOneAndUpdate(filter,update,options)
  const animal=animalKey(offer)
  const recent={$elemMatch:{animal,at:{$gt:now-hour}}}
  // Solo una escritura puede cobrar y ocupar la plaza. Guardamos las
  // últimas tres altas aparte de los recibos de compras corrientes.
  const room=[{['huntSales.'+(limit-1)]:{$exists:false}},{'huntSales.0.at':{$lte:now-hour}}]
- const sale=await users.findOneAndUpdate({...filter,$or:room,huntSales:{$not:recent}},
+ const eligible={...filter,$or:room,huntSales:{$not:recent}}
+ // Una intervención exige una oferta válida, pero el decomiso no es una venta.
+ if(update.$inc.coins<0)return users.findOneAndUpdate(eligible,update,options)
+ const sale=await users.findOneAndUpdate(eligible,
   {...update,$push:{...update.$push,huntSales:{$each:[{animal,at:now}],$slice:-limit}}},options)
  if(sale||offer.part==='whole')return sale
  // Otra parte del mismo animal solo cobra su importe. No renueva la hora.

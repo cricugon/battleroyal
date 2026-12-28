@@ -36,12 +36,17 @@ export function transfer({cast,piece,size,boar},seller,buyer,yaw,t,inspect,pride
  buyer.Spine2.localToWorld(handover.set(0,-.121+.032*inspect+.026*pride,.307+.04*lift))
  cast.root.worldToLocal(piece.position.lerp(handover,take))
  piece.position.y+=.038*lift
- piece.rotation.set(.014+.07*take-.08*inspect,yaw-Math.PI/2,-1.69+.126*inspect,'YXZ')
- const axisY=boar?.269:.236
+ const {axisY=boar?.269:.236,compact}=piece.userData
+ // En las piezas más cortas queda el hocico hacia la cámara, sin que
+ // la grupa o las plumas de la cola oculten la cara al pasar de mano.
+ const dir=compact?-1:1
+ piece.rotation.set(.014+.07*take-.08*inspect,yaw-dir*Math.PI/2,-1.69+.126*inspect,'YXZ')
  piece.position.sub(centre.set(0,axisY*size*piece.scale.y,0).applyQuaternion(piece.quaternion))
  for(const side of [-1,1]){
-  const lower=side>0?.256:boar?.286:.339
-  cradle(seller,side,piece,.278*size,(axisY-.038)*size,side*.14*size,1-step(t,1.42,1.97))
-  cradle(buyer,side,piece,lower*size,(axisY+.115)*size,-side*.221*size,step(t,.34,1.14))
+  const lower=compact?axisY-.003:side>0?.256:boar?.286:.339
+  cradle(seller,side,piece,(compact?axisY+.013:.278)*size,(axisY-dir*.038)*size,
+   side*dir*(compact?.094:.14)*size,1-step(t,1.42,1.97))
+  cradle(buyer,side,piece,lower*size,(axisY+(compact?-.056:.115))*size,
+   -side*dir*(compact?.131:.221)*size,step(t,.34,1.14))
  }
 }

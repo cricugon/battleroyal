@@ -54,13 +54,17 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
-**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende a pie de calle en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) cuando completas los siete encargos previos a la caza en ese modo. Tras entregar el ciervo puedes venderle piezas enteras en esa misma puerta. El Montero plateado se aparca junto a la fachada cuando está libre.
+**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) al completar los siete encargos previos en ese modo. Tras entregar el ciervo puedes venderle en esa puerta la pieza que llevas en brazos (**E**) o caza menor de la mochila con las manos libres (**R**).
+
+**La plaza del Montero** queda junto a la fachada. Acércate a pie para consultar en qué zona está el coche si falta. Si lo están usando, lleva carga o está aparcado lejos, el Cazador te presta otro para la misión. Sigue la marca de tu vehículo.
 
 Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 
 **A la derecha, el monte.** Puedes subir a pie, en turismo, en el Montero o en Vespino. Los carteles de **Senda alta** y los postes blancos y amarillos marcan nueve accesos frente a las parcelas V01, V04, V06, V08, V10, V13, V15, V18 y V20. Arriba, una vereda entre carrascas une todas las subidas. Puedes volver por otra bajada. El escarpe del fondo marca el límite del monte. El plano y el minimapa muestran las sendas.
 
-**A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo, donde beben los [ciervos y jabalíes](README.md#caza-en-la-vega). Por las lindes hay pasos de fauna hacia la huerta vecina y el camino. Los ciervos saltan la cerca y los jabalíes se cuelan bajo el travesaño. Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
+**A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo. Por las lindes hay pasos de fauna hacia la huerta vecina y el camino. Los ciervos saltan la cerca y los jabalíes se cuelan bajo el travesaño. Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
+
+**[Caza en la Vega](README.md#caza-en-la-vega).** Busca ciervos y jabalíes junto al agua y en los claros. Solo estas dos especies generan ingresos para el dueño de la huerta donde caen. Por las sendas y las huertas también verás conejos, perdices y palomas torcaces. De vez en cuando aparece un lince. Si dejas una pieza en el suelo más de 90 segundos, pueden bajar buitres a comerla. Tanto el lince como el buitre son caza ilegal.
 
 En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está protegido de los ataques de otros jugadores. Los disparos no dañan los cultivos y los vehículos no causan daño por atropello en la zona.
 

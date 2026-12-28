@@ -10,7 +10,7 @@ import {inLake,inWater,onBeach} from '../shared/arquillo.js'
 import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
-import {createMontero,monteroReturnMs,monteroPark,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
+import {createMontero,monteroReturnMs,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RECONNECT_MS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
@@ -448,7 +448,8 @@ export class Match{
   return {id,x,y,z,yaw,...carCondition(car),
    ...(car.cargo&&{cargo:car.cargo}),
    ...(car.cargoClaim&&{cargoClaim:car.cargoClaim}),
-   ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,extraCargo:car.extraCargo}),
+   ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,
+    extraCargo:car.extraCargo,expiresAt:car.expiresAt}),
    ...(car.vespino&&{vespino:car.vespino,owner:car.owner,seed:0}),
    ...((car.cupra||car.crayfish||car.harinaRoute)&&{harinaRoute:car.harinaRoute||false}),
    ...(car.riverOwner!=null&&{riverOwner:car.riverOwner}),
@@ -569,7 +570,8 @@ export class Match{
    c.speed=c.steer=0;c.driver=null
   }
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)&&c.riverOwner==null){
+  if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)&&
+    c.riverOwner==null&&c.huntOwner==null&&c.expiresAt==null){
    c.returnAt=this.now+(c.montero?monteroReturnMs:abandonedCarMs)
    if(!force&&!c.montero&&atGardens(c))c.farmer=p.id
   }
@@ -924,7 +926,6 @@ export class Match{
   let hit=false,kill=false,hitZone,mainEnd
   const targets=new Map(),hunting=inVega(p.x,p.z)&&this.hunting
   const animals=hunting&&new Map()
-  if(hunting)hunting.wild.noise(p.x,p.z,this.now)
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
    const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team,p.harinaRoute)
@@ -936,11 +937,13 @@ export class Match{
    addShotHit(targets,g,o,d,target,zone,t)
   }
   if(animals)for(const [a,impact] of animals){
-   hunting.hit(p,a,impact)
+   if(!hunting.hit(p,a,impact))continue
    hit=true
    kill||=a.dead
    hitZone=impact.zone
   }
+  // Resolver el primer impacto antes de que el estampido espante a la bandada.
+  if(hunting)hunting.wild.noise(p.x,p.z,this.now)
   if(this.huntMission?.owner===p)this.huntMission.fired(p,animals??new Map())
   // Deal a whole cartridge at once so only one wound, death and score
   // can be awarded per target, even on mixed armoured and exposed hits.
@@ -1169,8 +1172,7 @@ export class Match{
    ...(p.huntUnlocked&&{huntUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),
    ...(p.hunterSale&&{mission:p.hunterSale}),
-   ...(this.huntMission?.owner===p?{mission:{...this.huntMission.run}}:
-    p.huntEligible&&this.montero&&(this.huntMission.owner||this.montero.driver!=null||this.montero.copilot!=null||distance(this.montero,monteroPark)>5)&&{huntBusy:true}),
+   ...this.huntMission?.snapshot(p),
    ...(this.cordero.owner===p?{mission:{...this.cordero.run}}:this.cordero.owner&&p.corderoEligible&&{corderoBusy:true}),
    ...(this.harina.owner===p?{mission:{...this.harina.run}}:this.harina.owner&&{harinaBusy:true}),
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),

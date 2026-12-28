@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {load} from '../shared/catalog.js'
-import {huntOffers} from '../shared/hunting.js'
+import {huntOffers,huntRisk,huntFine} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
 import {MAX_TRAPS,crayfishOffer,tackleOffers} from '../shared/tackle.js'
 import {OFFERS,stockError} from '../shared/store.js'
@@ -38,10 +38,11 @@ function valid(order,offer){
   order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
 }
 
-export function setupStore(db,onCredit,clock=Date.now){
+export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
  const users=db.collection('users'),pending=new Set()
  const coto=setupCoto(users,onCredit)
  const unconfirmed=new WeakMap()
+ const inspections=new WeakMap()
 
  // Si se pierde el resultado de la escritura y también falla la lectura,
  // las reservas siguen apartadas. La siguiente consulta del mismo jugador
@@ -51,6 +52,7 @@ export function setupStore(db,onCredit,clock=Date.now){
   const {token,settle}=previous
   const account=await users.findOne({_id:new ObjectId(p.id)},{projection:receiptFields})
   const state=snapshot(account),committed=confirmed(account,token)
+  if(committed&&previous.fine)state.fine=previous.fine
   if(unconfirmed.get(p)===previous){
    unconfirmed.delete(p)
    p.storeUpgrades=state.storeUpgrades
@@ -67,7 +69,7 @@ export function setupStore(db,onCredit,clock=Date.now){
 
  // En Individual solo se compran mejoras permanentes. Tanto la mochila
  // como el almacén de la Vega requieren un jugador en la sala pública.
- async function trade(userId,order,p,token=randomUUID(),shop='super'){
+ async function trade(userId,order,p,token=randomUUID(),shop='super',dropGame){
   const reject=async error=>({...await read(userId),error})
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
   if(pending.has(userId))return reject('Hay una operación en curso.')
@@ -82,7 +84,7 @@ export function setupStore(db,onCredit,clock=Date.now){
   if(!valid(order,offer))return reject('Pedido no válido.')
   const lot=offer.hunt||offer.fish
   const {id,sell,version}=order
-  const hunter=shop==='hunter'&&offer.hunt&&offer.part==='whole'
+  const hunter=shop==='hunter'&&offer.hunt&&(offer.part==='whole'||offer.part==='small')
   if((!hunter&&shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
   if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
   if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
@@ -104,10 +106,17 @@ export function setupStore(db,onCredit,clock=Date.now){
    const mission=offer.river?'crayfish':offer.hunt?'hunt':'fishing'
    filter['missions.'+mission+'.runs']={$gt:0}
   }
-  const delta=offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
+  // El servidor decide una vez por intento. Un reintento de la misma
+  // escritura conserva tanto el sorteo como el identificador de recibo.
+  let fine=0
+  if(hunter&&offer.illegal){
+   if(inspections.get(p)?.token!==token)inspections.set(p,{token,caught:random()<huntRisk/100})
+   if(inspections.get(p).caught)fine=huntFine
+  }
+  const delta=fine?-fine:offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
   if(!sell)filter.coins={$gte:-delta}
   if(offer.upgrade)filter.storeUpgrades={$ne:id}
-  const receipt={token,id,shop,sell,delta,at:clock()}
+  const receipt={token,id,shop,sell,delta,at:clock(),...(fine&&{fine,species:p.hunt.animal.species})}
   const update={
    $inc:{coins:delta,storeVersion:1},
    // Conservar también el recibo de una venta si, tras salir de la sala,
@@ -165,7 +174,12 @@ export function setupStore(db,onCredit,clock=Date.now){
     if(committed)p.fishingRod=true
     return
    }
-   if(!p||offer.upgrade||offer.farm||p.bag!==bag)return
+   if(!p||offer.upgrade||offer.farm)return
+   if(p.bag!==bag){
+    // Murió con la pieza apartada. Solo pasa al botín si el cobro falló.
+    if(!committed&&offer.hunt&&offer.part!=='whole')dropGame?.(reservation)
+    return
+   }
    if(lot){
     if(!committed){
      if(offer.part==='whole')p.hunt=reservation
@@ -187,7 +201,7 @@ export function setupStore(db,onCredit,clock=Date.now){
     // el movimiento. Otra petición, aunque sea idéntica, no recibe el lote.
     if(p){
      if(offer.fee)coto.schedule()
-     unconfirmed.set(p,{token,settle})
+     unconfirmed.set(p,{token,settle,fine})
      const checked=await reconcile(p)
      if(!checked.committed)throw error
      return checked.state
@@ -197,12 +211,13 @@ export function setupStore(db,onCredit,clock=Date.now){
    }
    await settle(!!account)
    if(!account){
-    if(offer.hunt){
+    if(offer.hunt&&offer.part!=='small'){
      const current=await users.findOne({_id},{projection:{...projection,huntSales:1}})
      const problem=huntLimitError(current?.huntSales,offer,clock())??{error:'No se pudo vender la pieza. Vuelve a intentarlo.'}
      return {...snapshot(current),...problem}
     }
     const state=await read(userId)
+    if(offer.part==='small')return {...state,error:'No se pudo vender la pieza. Revisa la mochila.'}
     if(trap&&state.traps>=MAX_TRAPS)return {...state,error:'Ya tienes las tres cangrejeras.'}
     if(id==='crayfish')return {...state,error:'No se pudo vender el lote de cangrejos. Revisa el saldo y la mochila.'}
     if(rod&&state.fishingRod)return {...state,error:'Ya tienes la caña de pescar.'}
@@ -216,7 +231,7 @@ export function setupStore(db,onCredit,clock=Date.now){
    }
    if(trap)p.traps=account.traps
    if(p)p.storeUpgrades=account.storeUpgrades??[]
-   return snapshot(account)
+   return fine?{...snapshot(account),fine}:snapshot(account)
   }finally{
    pending.delete(userId)
   }

@@ -105,7 +105,7 @@ Cada registro muestra la fecha, la hora local y el lugar de captura. Las captura
 
 - **Peces** muestra la especie, el peso y el récord de peso. Si el pez volvió al agua al pescarlo, queda anotado.
 - **Cangrejos** suma los ejemplares y guarda un registro por red recogida, con la cantidad y el peso del lote. El récord es el número máximo en una sola red.
-- **Caza** registra los ciervos y jabalíes que abates en La Vega. Puedes ver la talla relativa a su especie, las puntas por asta o la talla de los colmillos, el estado, el último impacto y el coto cuando corresponda.
+- **Caza** registra las siete especies de [la Vega](#caza-en-la-vega). Cada ficha muestra la talla relativa a su especie, el estado y el último impacto. Identifica la caza menor y la ilegal. En ciervos y jabalíes también indica las puntas por asta o la talla de los colmillos y el coto cuando corresponda.
 
 El historial empieza con las nuevas capturas y se conserva al venderlas o perderlas. En **Todos contra todos** es privado y se guarda en tu cuenta. En **Individual** se guardan las últimas 500 fichas en el dispositivo y se conservan los totales y récords de pesca, separados por cuenta o invitado. Para gestionar las piezas que aún llevas encima, usa el inventario o, en Individual, **Pausa → Bolsa de pesca**.
 
@@ -364,11 +364,15 @@ Al terminar quedas **bendecido durante 10 minutos**. El contador aparece en el l
 
 Para que aparezca la **M** del Cazador, completa en **Todos contra todos** la siega, las alpacas, la feria, la vivienda, el vino, el cordero y la harina. En [Tu primera ¿vivienda?](#tu-primera-vivienda) vale tanto reservar el piso como rechazar la oferta. La pesca es independiente. Consulta qué te falta en [Perfil de jugador → Misiones → Todos contra todos](#historial-de-misiones). Los resultados de Individual se guardan aparte.
 
-Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Huertas y Federico García Lorca. El Cazador lleva tres madrugadas contando las puntas de un ciervo. Acepta el encargo cuando el Montero esté libre. Puedes hacerlo sin tener parcela. Si acabas de entregar la harina al cura, espera a que pase la bendición para poder conducir.
+Frente al cuartel, busca la puerta de la casa que hace esquina entre Correos, Huertas y Federico García Lorca. El Cazador lleva tres madrugadas contando las puntas de un ciervo. Puedes ir sin tener parcela. Si acabas de entregar la harina al cura, espera a que pase la bendición para poder conducir.
+
+El Cazador enseña a **un vecino cada vez**. Si el Montero de uso público está ocupado, lleva carga o está aparcado en otro sitio, te presta otro para la misión. Deja espacio junto a la casa y sigue la marca del coche que te ha tocado. El Montero público y su carga se quedan donde estaban.
 
 1. Sube al Montero con el Cazador de copiloto. En la bajada al cementerio toma el ramal derecho y confirma el viaje a la Vega.
 2. Avanza hasta la primera senda, frena y baja. Llega al puesto, agáchate y apunta a la cabeza. El Cazador te presta su escopeta con cartuchos para este tiro, aunque lleves un arma cargada. Al dejar el puesto recuperas tu equipo. Si se escapa, repites desde el puesto.
-3. Recoge el ciervo entero, cárgalo en el Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta.
+3. Recoge el ciervo entero antes de cinco minutos. Está reservado para ti y no atrae a los buitres. Si se agota el tiempo, repites el tiro. Cárgalo en tu Montero y vuelve por la entrada de la Vega. Aparca en casa del Cazador. Él se lleva el ciervo y tú desbloqueas el [manejo y venta de caza](#caza-en-la-vega) y el Montero para tu cuenta.
+
+Al terminar o cancelar se retira el coche de sustitución. Si mueres, cualquiera puede conducir el Montero del encargo durante **dos minutos**, sin copiloto ni carga. El reintento empieza en casa del Cazador.
 
 Si ya tenías la caza y el Montero desbloqueados, los conservas. Para repetir el tutorial también necesitas haber terminado esos siete encargos.
 
@@ -500,32 +504,39 @@ Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guar
 
 ### Caza en la Vega
 
-Desde el principio puedes disparar a los animales. Completa [Doce puntas](#doce-puntas) para recogerlos, despiezarlos, transportarlos y venderlos, incluso si los abatió otra persona. Solo el Cazador compra piezas enteras. Las tasa entre **20 y 200 monedas** según la talla, el trofeo y los daños. Lleva la pieza en brazos a su puerta, frente al cuartel, y elige **Vender al Cazador**.
+En **Todos contra todos** puedes disparar desde el principio. Completa [Doce puntas](#doce-puntas) para recoger y vender piezas, incluso si las abatió otra persona. Busca animales en los claros, a orillas del río y en la [Senda alta](MAPA.md#la-vega-del-cubillo). Acércate despacio, porque las carreras, los motores y los disparos pueden espantarlos. Un primer tiro a la cabeza deja la pieza intacta.
 
-Puedes vender **hasta tres animales distintos en 60 minutos** entre el Cazador, Súper M y el estanco. Cada animal deja de contar una hora después de su primera venta. Si vendes la piel a las 17:20 y la carne del mismo ciervo a las 17:45, solo cuenta una pieza y a las 18:20 vuelves a tener hueco. Si llegas al límite, puedes seguir cazando y conservas la pieza o el lote que no hayas podido vender.
+| Especies | Cuántos puedes encontrar | Precio por pieza entera |
+|---|---|---|
+| Ciervo y jabalí | Hasta dos vivos entre ambos, incluido el ciervo del tutorial | De **20 a 200 monedas** según la talla, el trofeo y los daños |
+| Perdiz, paloma torcaz y conejo | Hasta cuatro de cada especie, además de la caza mayor | **20–30 monedas** por un tiro a la cabeza y **10–15** por cualquier otro impacto, según la talla |
+| Lince | Uno como máximo. Tras su marcha o su muerte, el siguiente puede salir al cabo de dos a cuatro minutos | Hasta **600 monedas** según los daños |
+| Buitre | Dos o tres por pieza abandonada | Hasta **400 monedas** según el impacto |
 
-**Coto de caza.** Si el animal cae en una parcela ajena, quien era dueño en ese momento recibe el **30 % de cada venta**, redondeado a la moneda más cercana. Verás cuánto te queda antes de vender. Por ejemplo, de una pieza de 200 monedas te quedas 140 y el dueño recibe 60. El reparto se mantiene aunque la huerta cambie de manos u otra persona recoja la pieza, la transporte o la venda por lotes. Si la parcela era tuya o estaba sin dueño cuando cayó el animal, cobras el precio completo.
+**Buitres.** Una pieza en el suelo dura como máximo cinco minutos. Si la dejas en la Vega más de **90 segundos**, llega volando una bandada. Puedes recoger la pieza antes del primer picotazo. Después queda inservible y los restos desaparecen a los 30 segundos. Un disparo cercano espanta a toda la bandada, aunque falles. Solo puedes abatir un buitre por bandada, durante el vuelo de llegada o mientras come. Cada pieza atrae a una sola bandada, salvo los buitres muertos y el ciervo del tutorial, que no atraen ninguna.
 
-Los ciervos saltan las cercas y los jabalíes pasan por debajo. Puedes espantarlos hacia el camino antes de rematar la pieza. Cuenta el sitio donde cae, aunque el primer disparo lo recibiera dentro de otra parcela. Si la huerta era tuya cuando cayó el animal, cobras tu parte al venderse la caza incluso cuando estás desconectado. Al entrar en Todos contra todos verás el total cobrado desde el último aviso.
+**Caza menor.** Guarda las perdices, las palomas torcaces y los conejos enteros en la mochila. Puedes llevar cuantos quepan en los **16 kg** que compartes con el resto del equipo. Véndelos en Súper M, en el estanco o de uno en uno en la puerta del Cazador, con las manos libres. La caza menor se vende **sin límite por hora**.
 
-Cuando cobres, verás al Cazador recoger la pieza y comentar cómo ha llegado. Arriba aparece lo que te ha pagado. Puedes pulsar **Saltar** o la barra espaciadora sin perder las monedas.
+**Caza ilegal.** Los linces y buitres solo se venden enteros al Cazador. Al intentar vender uno hay un **30 % de riesgo** de que intervenga la Guardia Civil. Si te sorprende, pierdes la pieza, te quedas sin cobrar y pagas **200 monedas de multa**, aunque el saldo quede en negativo.
 
-Las nueve subidas a la **Senda alta** admiten coches, el Montero y el Vespino. Sigue los postes blancos y amarillos para alcanzar la vereda y vuelve por la misma senda o por otra.
+**Límite de ventas.** Ciervos, jabalíes, linces y buitres comparten un máximo de **tres animales distintos en 60 minutos** entre el Cazador y las dos tiendas. Un decomiso no cuenta. Si vendes la piel a las 17:20 y la carne del mismo ciervo a las 17:45, solo cuenta una pieza y a las 18:20 vuelves a tener hueco. Si llegas al límite, puedes seguir cazando y conservas la pieza o el lote que no hayas podido vender.
 
-Busca **ciervos y jabalíes** en la senda alta, en los claros donde comen y junto al río, donde bajan a beber. Hay como máximo dos animales vivos a la vez en toda la sala. Varían de tamaño, de cornamenta o de colmillos. Si corres, pasa un vehículo o se oye un disparo, pueden salir huyendo. Cuando cae uno, al cabo de un rato aparece otro en un lugar aleatorio.
+**Coto de caza.** Solo se aplica a ciervos y jabalíes. Cuenta dónde cae el animal, aunque lo hirieras en otra parcela. Si cae en una huerta ajena, su dueño en ese momento recibe el **30 % de cada venta**, redondeado a la moneda más cercana. De una pieza de 200 monedas te quedas 140 y el dueño recibe 60. El reparto se mantiene aunque la huerta cambie de manos u otra persona recoja la pieza. Si la parcela era tuya o estaba sin dueño, cobras el precio completo. Como propietario también cobras estando desconectado. Al volver a la sala verás el total cobrado desde el último aviso.
 
-Un primer disparo en la cabeza deja la pieza intacta. Las heridas en las patas o el vientre frenan al animal, pueden exigir más disparos y reducen el precio de la pieza. Tienes **cinco minutos** para recogerla del suelo o despiezarla. Al acercarte verás cuánto te ofrecen por la pieza entera y cuánto suman sus partes.
+**Recogida y transporte.** Espera a que las aves abatidas en vuelo toquen el suelo. Al acercarte verás el precio de la pieza y, si admite despiece, cuánto suman sus partes. Las heridas previas reducen el precio aunque remates al animal de un tiro en la cabeza.
 
 | Acción | Teclado |
 |---|---|
-| Recoger una pieza cercana en brazos | **E** |
+| Recoger una pieza cercana o guardar la caza menor en la mochila | **E** |
 | Cargarla o sacarla junto a un vehículo libre y aparcado | **E** |
-| Dejarla en el suelo | **H** |
-| Despiezarla en el suelo o en brazos | **R** |
+| Dejar en el suelo la pieza que llevas en brazos | **H** |
+| Despiezar un ciervo o jabalí en el suelo o en brazos | **R** |
+| Vender al Cazador la pieza que llevas en brazos | **E** |
+| Vender al Cazador una pieza de caza menor de la mochila | **R** |
 
-En pantalla táctil, pulsa el botón de la acción correspondiente. Guarda antes los aperos si estabas cultivando. Con una pieza en brazos puedes volver andando a Robledo, pero tienes las manos ocupadas. También puedes meterla en el maletero de un coche del pueblo o llevarla atada detrás de tu Vespino. Descarga la pieza antes de entrar a venderla.
+En pantalla táctil, pulsa el botón de la acción correspondiente. Guarda antes los aperos si estabas cultivando. Con una pieza en brazos puedes volver andando a Robledo, meterla en el maletero de un coche o atarla detrás de tu Vespino. Para venderla, descárgala y llévala en brazos a la puerta del Cazador, frente al cuartel. Puedes pulsar **Saltar** o la barra espaciadora durante la entrega. Se mantiene el cobro o la multa.
 
-El **Montero** es único en el servidor, irrompible y tiene sitio para tres piezas. Si pasa 30 minutos sin uso vuelve con la carga a su plaza cuando esté libre. Los demás vehículos admiten una pieza cada uno.
+El **Montero de uso público** resiste choques y disparos y admite tres piezas. Si está fuera, acércate a pie a su plaza frente al cuartel para consultar dónde está. Tras 30 minutos sin uso vuelve con la carga cuando la plaza queda libre. El coche de sustitución de [Doce puntas](#doce-puntas) se reserva para el encargo. Los turismos y el Vespino admiten una pieza cada uno.
 
 **Viajar en pareja.** Los dos jugadores deben haber completado [Doce puntas](#doce-puntas). El primero conduce. Con el coche parado, el segundo se acerca y pulsa **C** o toca **Subir de copiloto**. El conductor confirma el viaje a la Vega para ambos. El acompañante puede apuntar por la ventanilla derecha, disparar, cambiar de arma y recargar con los controles habituales. También puede recibir disparos. Para bajarte, espera a que el coche se detenga y pulsa **C** o **Bajar**. Durante el tutorial el Cazador ocupa la segunda plaza.
 
@@ -533,7 +544,7 @@ La primera subida pone *Una Paloma Blanca* de Los Calis x Chocano en bucle. Las 
 
 Cualquiera puede llevarse un turismo aparcado con su carga. Si ya completó el tutorial, también puede abrir el maletero y llevarse una pieza. Tu Vespino siempre es tuyo. Solo el jugador que te mató puede quitarte la carga si ya completó el tutorial y la moto está parada. Al volver a montarte, la carga queda protegida otra vez.
 
-En [Súper M y el estanco](#súper-m-y-estanco) solo compran el despiece. Lleva la carne, la piel y las cuernas o los colmillos en la mochila y abre **Vender → Caza de la Vega**. Una pieza intacta vale más entera en casa del Cazador. Si está dañada, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
+En [Súper M y el estanco](#súper-m-y-estanco), abre **Vender → Caza de la Vega** para vender caza menor entera o lotes de ciervo y jabalí. Un ciervo o jabalí intacto vale más entero en casa del Cazador. Si está dañado, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
 
 Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes cuentan para el límite de **16 kg** y puedes venderlos por separado. Al morir caen al suelo con el resto de la mochila, incluidos los consumibles de tienda. Los lotes duran dos minutos y solo los pueden recoger los cazadores.
 
@@ -608,7 +619,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 
 En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
 
-La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [lotes de despiece de caza](#caza-en-la-vega) en la pestaña **Vender**.
+La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
 
 Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 

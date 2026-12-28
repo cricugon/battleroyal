@@ -9,6 +9,7 @@ import {inVega,canMoveVega,vegaHeight,vegaNormal,plots,plotAt,vegaEntry,frontage
 import {shotDirection,shotDamage} from '../shared/ballistics.js'
 import {eyeHeight} from '../shared/stance.js'
 import {ITEMS} from '../shared/catalog.js'
+import {HUNT_DEER} from '../shared/huntTutorial.js'
 
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:
@@ -25,27 +26,29 @@ function sample(seed=1){
  return {world,animal:world.animals.values().next().value}
 }
 const living=w=>Array.from(w.animals.values()).filter(a=>!a.dead)
+const major=w=>living(w).filter(a=>a.species==='deer'||a.species==='boar')
+const birds=w=>living(w).filter(a=>a.species==='vulture')
 
-test('La fauna necesita visitantes de la Vega y no supera dos vivos aun con cuerpos sin recoger',()=>{
+test('La caza mayor necesita visitantes de la Vega y no supera dos vivos aun con cuerpos sin recoger',()=>{
  const w=createWildlife()
  w.tick(0,.025,[{x:0,z:-1000},{...vegaEntry,team:'red'},{...vegaEntry,dead:true}])
  assert.equal(w.animals.size,0)
  w.tick(0,.025,[vegaEntry])
- assert.equal(living(w).length,1)
+ assert.equal(major(w).length,1)
  w.tick(44000,.025,[vegaEntry])
- assert.equal(living(w).length,1)
+ assert.equal(major(w).length,1)
  w.tick(100000,.025,[vegaEntry])
- const [a,b]=living(w)
+ const [a,b]=major(w)
  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>70)
  w.hit(a,'head',4,101000)
  assert.ok(a.dead)
  assert.equal(a.damage,0)
  assert.equal(w.hit(a,'belly',34,102000),false)
  w.tick(145000,.025,[vegaEntry])
- assert.equal(living(w).length,1)
+ assert.equal(major(w).length,1)
  w.tick(202000,.025,[vegaEntry])
- assert.equal(living(w).length,2)
- assert.equal(w.animals.size,3)
+ assert.equal(major(w).length,2)
+ assert.equal(w.animals.get(a.id),a)
  w.tick(a.deadAt+carcassMs-1,.025,[])
  assert.equal(w.animals.has(a.id),true)
  w.tick(a.deadAt+300000,.025,[])
@@ -54,7 +57,7 @@ test('La fauna necesita visitantes de la Vega y no supera dos vivos aun con cuer
  b.locked=true
  w.tick(710000,.025,[vegaEntry])
  assert.equal(w.animals.has(b.id),true)
- assert.equal(living(w).length,2)
+ assert.equal(major(w).length,2)
 })
 
 test('La fauna respeta los límites del monte y del río y solo cruza por cancelas y pasos de fauna',()=>{
@@ -62,18 +65,22 @@ test('La fauna respeta los límites del monte y del río y solo cruza por cancel
  for(let n=0;n<6;n++){
   const {world}=sample(n),people=[plots[0].gate]
   for(let t=0;t<240000;t+=100){
-   const from=living(world).map(a=>({x:a.x,z:a.z}))
-   if(n>2&&t%30000===0)for(const p of from)world.noise(p.x-5,p.z,t)
+   const from=new Map(living(world).map(a=>[a.id,{x:a.x,z:a.z}]))
+   if(n>2&&t%30000===0)for(const p of from.values())world.noise(p.x-5,p.z,t)
    world.tick(t,.10,people)
-   for(const [i,a] of living(world).entries()){
+   for(const a of living(world)){
     assert.ok(inVega(a.x,a.z))
-    if(!canMoveVega(a,a.x,a.z)||from[i]&&!canMove(from[i],a.x,a.z)){
+    const previous=from.get(a.id)
+    if(!canMoveVega(a,a.x,a.z)||previous&&!canMove(previous,a.x,a.z)){
      assert.ok(wildlifePassages.some(p=>p.road?
       a.z===p.z&&Math.abs(a.x-p.x)<2:p.x===a.x&&Math.abs(a.z-p.z)<=3))
     }
     if(a.leap)assert.equal(a.species,'deer')
-    else assert.equal(a.y,vegaHeight(a.x,a.z))
-    if(a.crouch)assert.equal(a.species,'boar')
+    else if(a.state==='fly'){
+     assert.ok(['pigeon','partridge'].includes(a.species))
+     assert.ok(a.y>vegaHeight(a.x,a.z))
+    }else assert.equal(a.y,vegaHeight(a.x,a.z))
+    if(a.crouch)assert.ok(['boar','lynx'].includes(a.species))
     if(a.state==='drink'){
      const plot=plotAt(a.x,a.z)
      assert.ok(a.x-plot.x<.6)
@@ -87,15 +94,15 @@ test('La fauna respeta los límites del monte y del río y solo cruza por cancel
    }
   }
  }
- assert.deepEqual(states,new Set(['graze','idle','drink','walk','run']))
+ assert.deepEqual(states,new Set(['graze','idle','drink','walk','run','fly']))
  assert.deepEqual(places,new Set(['huerta','camino','monte']))
- assert.deepEqual(species,new Set(['deer','boar']))
+ assert.deepEqual(species,new Set(['deer','boar','lynx','partridge','pigeon','rabbit']))
  assert.ok(sizes.size>3&&points.size>2)
 })
 
 test('Al espantarlos pasan a la siguiente huerta o salen al camino, sin abrir la valla al jugador',()=>{
  for(const species of ['deer','boar'])for(const road of [false,true]){
-  const {world,animal:a}=sample(road?7:4)
+  const {world,animal:a}=sample(road?2:4)
   a.species=species
   const origin=plotAt(a.x,a.z)
   world.noise(a.x-(road?5:0),a.z+(road?0:5),0)
@@ -251,5 +258,155 @@ test('La pieza intacta vale más entera y la dañada por lotes en todas las tall
     if(damage===100)assert.equal(bad.hide,1)
    }
   }
+ }
+})
+
+test('Doce piezas menores tienen sus propios turnos y el lince es ocasional y único',()=>{
+ const {world:w}=sample()
+ const tick=now=>w.tick(now,.025,[vegaEntry])
+ const of=species=>living(w).filter(a=>a.species===species)
+ tick(18000)
+ for(const species of ['rabbit','partridge','pigeon'])assert.equal(of(species).length,4)
+ w.hit(of('rabbit')[0],'torso',1,18000)
+ tick(37999)
+ assert.equal(of('rabbit').length,3)
+ tick(63000)
+ assert.equal(of('rabbit').length,4)
+ tick(119999)
+ assert.equal(of('lynx').length,0)
+ tick(240000)
+ assert.equal(of('lynx').length,1)
+ const [lynx]=of('lynx')
+ assert.equal(major(w).length,2)
+ const lesson=w.reserveDeer(HUNT_DEER,[vegaEntry])
+ assert.equal(major(w).length,2)
+ assert.equal(of('lynx')[0],lynx)
+ w.hit(lesson,'head',5,240000)
+ w.hit(lynx,'legs',25,240000)
+ assert.ok(lynx.hp>0&&lynx.state==='run')
+ w.hit(lynx,'head',25,240001)
+ assert.ok(lynx.dead&&huntValue(lynx).whole<600)
+ tick(360000)
+ assert.equal(of('lynx').length,0)
+ tick(480001)
+ assert.equal(of('lynx').length,1)
+ assert.ok(!lesson.visited&&!lesson.eaten&&w.animals.has(lesson.id))
+ w.releaseDeer(lesson)
+ assert.equal(major(w).length,2)
+ const later=of('lynx')[0]
+ w.tick(640001,.025,[plots.at(-1).gate])
+ assert.ok(!w.animals.has(later.id))
+})
+
+test('Perdices, torcaces y conejos caen de un impacto y solo un tiro a la cabeza conserva todo el valor',()=>{
+ for(const species of ['rabbit','partridge','pigeon'])for(const size of [.82,1,1.24]){
+  for(const zone of ['head','torso']){
+   const {world:w,animal:a}=sample()
+   Object.assign(a,{species,size,points:0,x:3980,y:0,z:plots[2].gate.z,yaw:0})
+   const rabbit=species==='rabbit'
+   const front=zone==='head'
+   const hit=shoot(w,a,front?(rabbit?.238:.232):rabbit?.155:.138,front?(rabbit?.175:.116):0,'stand')
+   assert.equal(hit?.zone,zone)
+   w.hit(a,zone,1,10)
+   assert.ok(a.dead)
+   assert.equal(a.damage,front?0:100)
+   const {whole,hide,meat,trophy}=huntValue(a)
+   assert.equal(hide+meat+trophy,0)
+   assert.ok(front?whole>=20&&whole<=30:whole>=10&&whole<=15)
+  }
+ }
+})
+
+test('Al recorrer la Vega solo se recoloca la caza menor fuera de la vista, nunca los cuerpos',()=>{
+ const {world:w}=sample()
+ const small=()=>living(w).filter(a=>['rabbit','pigeon','partridge'].includes(a.species))
+ w.tick(18000,.025,[vegaEntry])
+ const [body]=small(),end=plots.at(-1).gate
+ w.hit(body,'head',4,18000)
+ w.tick(19000,.025,[end,vegaEntry])
+ const first=small()
+ w.tick(30000,.025,[end])
+ assert.deepEqual(small(),first)
+ w.tick(40000,.025,[end])
+ assert.ok(small().length>=11)
+ for(const a of small())assert.ok(!first.includes(a)&&Math.hypot(a.x-end.x,a.z-end.z)<245)
+ assert.equal(w.animals.get(body.id),body)
+})
+
+test('Los rayos contra las aves en vuelo siguen la altura real de la cabeza y las alas',()=>{
+ for(const species of ['vulture','partridge','pigeon']){
+  const {world:w,animal:a}=sample()
+  Object.assign(a,{species,size:1,x:3980,y:5,z:plots[2].gate.z,yaw:0,state:'fly'})
+  const small=species!=='vulture'
+  assert.equal(shoot(w,a,small?.168:.45,small?.174:.455,'stand')?.zone,'head')
+  const origin={x:a.x+(small?.209:.74),z:a.z-.05,y:a.y+2}
+  assert.equal(w.trace(origin,{x:0,y:-1,z:0},4)?.zone,'wings')
+  assert.equal(shoot(w,a,-4.75,0,'stand'),null)
+ }
+})
+
+test('Buitre y lince se tasan enteros según el impacto y la mira sigue sus cabezas',()=>{
+ for(const [species,price,hy,hz] of [['vulture',400,.672,.313],['lynx',600,.588,.455]]){
+  const {world:w,animal:a}=sample()
+  Object.assign(a,{species,size:1,points:0,x:3980,y:0,z:plots[2].gate.z,yaw:0})
+  assert.equal(shoot(w,a,hy,hz,'stand')?.zone,'head')
+  assert.equal(shoot(w,a,species==='lynx'?.45:.35,0,'stand')?.zone,'torso')
+  a.head=1
+  assert.equal(shoot(w,a,species==='lynx'?.146:.212,species==='lynx'?.535:.523,'crouch')?.zone,'head')
+  assert.deepEqual(huntValue(a),{whole:price,hide:0,meat:0,trophy:0})
+  assert.ok(huntValue({...a,damage:28}).whole<price)
+  assert.ok(huntValue({...a,damage:45}).whole<huntValue({...a,damage:28}).whole)
+ }
+})
+
+test('A los 90 s aún se puede salvar la pieza. Después llegan dos o tres buitres y los restos caducan',()=>{
+ const counts=new Set()
+ for(let seed=1;seed<=8;seed++){
+  const {world:w,animal:a}=sample(seed)
+  const tick=now=>w.tick(now,.025,[vegaEntry])
+  w.hit(a,'head',1,1000)
+  tick(91000)
+  assert.equal(birds(w).length,0)
+  tick(91001)
+  counts.add(birds(w).length)
+  const [b]=birds(w),distance=()=>Math.hypot(a.x-b.x,a.z-b.z),start=distance()
+  assert.ok(birds(w).every(v=>v.state==='fly'&&v.y>vegaHeight(v.x,v.z)+10))
+  tick(94001)
+  assert.ok(distance()<start&&!a.eaten)
+  tick(100001)
+  assert.ok(birds(w).every(v=>v.state==='feed'&&v.head>0))
+  assert.ok(distance()<1.1&&a.eaten)
+  assert.deepEqual(huntValue(a),{whole:0,hide:0,meat:0,trophy:0,eaten:true})
+  tick(116001)
+  assert.ok(birds(w).every(v=>v.state==='flee'))
+  tick(122001)
+  assert.equal(birds(w).length,0)
+  assert.ok(w.animals.has(a.id))
+  tick(130001)
+  assert.ok(!w.animals.has(a.id))
+ }
+ assert.deepEqual(counts,new Set([2,3]))
+})
+
+test('Un disparo espanta a toda la bandada, incluso sin acertar. Ni la presa ni el buitre atraen otra',()=>{
+ for(const hit of [false,true]){
+  const {world:w,animal:a}=sample()
+  w.hit(a,'head',1,0)
+  w.tick(90001,.025,[vegaEntry])
+  const [first,second]=birds(w)
+  if(hit){
+   assert.equal(w.hit(first,'wings',1,90500),true)
+   assert.ok(first.dead&&first.fallHeight>0&&first.y===vegaHeight(first.x,first.z))
+   assert.equal(huntValue(first).whole,232)
+  }else w.noise(a.x,a.z,90500)
+  assert.equal(second.state,'flee')
+  assert.equal(w.hit(second,'head',50,90500),false)
+  const y=second.y
+  w.tick(91500,.025,[vegaEntry])
+  assert.ok(second.y>y)
+  w.tick(96500,.025,[vegaEntry])
+  w.tick(182000,.025,[vegaEntry])
+  assert.equal(birds(w).length,0)
+  assert.ok(!a.eaten)
  }
 })

@@ -1,5 +1,6 @@
 import {trailHeads,trailZ,vegaEntry,vegaHeight} from './vega.js'
 import {huntHouse} from './montero.js'
+import {huntFine} from './hunting.js'
 
 export const TITLE='Doce puntas'
 export const START_RADIUS=1.6
@@ -25,6 +26,20 @@ function scene(...beats){
   return [start,cursor,speaker,text]
  })
 }
+// Solo se reproduce al intervenir una venta en Huertas. Nadie en esta
+// escena sabe quién disparó ni si el vendedor estuvo en otros controles.
+function patrol(animal,reply){
+ return scene(
+  [HUNTER,'¡Chss! ¡Los civiles!\n¡Aquí no vive nadie!'],
+  ['Guardia moreno','¿Iba usted a vender ese '+animal+'\ndebajo de la ventana del cuartel?'],
+  ['Guardia pelirrojo',reply],
+  ['Guardia moreno','Haga el favor de darme la pieza.\nQueda decomisada. Y '+huntFine+' de multa.']
+ )
+}
+export const patrolLines={
+ vulture:patrol('buitre','¡Con las alas que gasta el bicho!\n¿Y el que sale volando es el de la casa?'),
+ lynx:patrol('lince','¡Menudo lince está usted hecho!\nEl de los prismáticos ya ha echado el cerrojo.')
+}
 export const huntLines={
  intro:scene(
   [HUNTER,'¡Chss! Esta mañana he visto un venao\nde doce puntas en la Vega.'],
@@ -43,9 +58,9 @@ export const huntLines={
   [HUNTER,'¡Mira qué porte! Échame una mano con el portón,\nque a este lo meto yo en casa.'],
   [HUNTER,'Aquí, entera, de 20 a 200 monedas. Si cae\nen huerta ajena, el dueño se lleva el 30 %.'],
   ['Tú','¿Y se la planto al tendero en el mostrador, así, entera?'],
-  [HUNTER,'¡Quita, que te echa! En Súper M y en el estanco\nsolo te la compran despellejada y troceada.'],
+  [HUNTER,'¡Quita, que te echa! En Súper M y en el estanco\nel venao y el jabalí, despellejados y troceados.'],
   [HUNTER,'La piel pierde mucho. La carne y las cuernas\no colmillos, poco. Guarda los lotes en la mochila.'],
-  [HUNTER,'En un coche o en el Vespino llevas una pieza.\nEn mi Montero caben tres. Te lo dejo aquí.'],
+  [HUNTER,'En coche o en Vespino llevas una pieza.\nEn mi Montero caben tres. Úsalo si está libre.'],
   [HUNTER,'¡Anda, si le he puesto nombre!\nAbre, que entra don Eustaquio.']
  )
 }

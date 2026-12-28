@@ -1,22 +1,33 @@
-import {plots,cellSize,frontage,inVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ,wildlifePassages} from './vega.js'
+import {plots,cellSize,frontage,inVega,canMoveVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ,wildlifePassages} from './vega.js'
+import {illegalGame,illegalPrices,smallGame} from './hunting.js'
 
 const {sin,cos,hypot,atan2,PI,min,max,round}=Math
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const bearing=(a,b)=>atan2(b.x-a.x,b.z-a.z)
-export const carcassMs=300000
+export const carcassMs=300000,wildlifeRange=245
+export const speciesCodes=['boar','deer','lynx','vulture','partridge','pigeon','rabbit']
+export const fallMs=height=>1000*Math.sqrt(2*height/9.81)
+const carrionMs=90000,remainsMs=30000
+const bigGame=a=>a.species==='deer'||a.species==='boar'
+const smallBird=a=>a.species==='partridge'||a.species==='pigeon'
+const smallSpecies=['partridge','pigeon','rabbit']
+const walking={deer:1.42,boar:1.13,lynx:1.66,partridge:.85,pigeon:.85,rabbit:.85}
+const fleeing={deer:10.6,boar:8.7,lynx:12,partridge:11,pigeon:11,rabbit:7}
 
 // Las dos cercas dejan una franja de seis metros entre ellas. Desde la
 // linde (con el margen de los pies) se alcanza incluso una pieza en medio.
 export function pickupRange(a){
- return wildlifePassages.some(p=>p.opposite&&Math.abs(a.x-p.x)<.1&&a.z<=p.z&&a.z>=p.opposite.z)?3.6:3
+ const margin=a.species==='vulture'?3.6:.1
+ return wildlifePassages.some(p=>p.opposite&&Math.abs(a.x-p.x)<margin&&a.z<=p.z&&a.z>=p.opposite.z)?3.6:3
 }
 
 // El cliente interpola x/z. Calculamos con esa misma trayectoria tanto la
 // postura dibujada como la altura real de los impactos del servidor.
 export function wildlifePose(a){
+ if(a.state==='fly'||a.state==='flee')return
  a.y=vegaHeight(a.x,a.z)
  a.leap=a.crouch=0
- if(a.dead||a.x>frontage+3)return
+ if(a.dead||smallGame(a)||a.species==='vulture'||a.x>frontage+3)return
  for(const p of wildlifePassages){
   const dx=Math.abs(a.x-p.x),dz=Math.abs(a.z-p.z)
   if((p.road?dz:dx)>.25)continue
@@ -35,9 +46,14 @@ export function wildlifePose(a){
 
 // Importes por pieza entera o por lote tras el despiece. La piel recibe
 // casi todo el castigo. El asta o colmillo y la carne apenas se deprecian.
-export function huntValue({species,size,points,damage=0}){
+export function huntValue(a){
+ const {species,size=1,points=0,damage=0}=a
+ if(a.eaten)return {whole:0,hide:0,trophy:0,meat:0,eaten:true}
  const loss=min(1,max(0,damage/100)),boar=species==='boar'
- const scale=min(1,max(0,(size-.82)/.42)),rack=min(1,points/(boar?4:6))
+ if(illegalGame(a))return {whole:round(illegalPrices[species]*max(.2,1-loss)),hide:0,trophy:0,meat:0}
+ const scale=min(1,max(0,(size-.82)/.42))
+ if(smallGame(a))return {whole:round((20+10*scale)*(damage?.5:1)),hide:0,trophy:0,meat:0}
+ const rack=min(1,points/(boar?4:6))
  const perfect=round(80+75*scale+45*rack)
  const hide=max(1,round((22+14*scale)*(1-loss)**2))
  const trophy=round(40*rack)-(points?round(loss):0)
@@ -50,7 +66,10 @@ export function huntValue({species,size,points,damage=0}){
 // conserva la distancia en metros para comparar con muros, coches y personas.
 function traceAnimal(a,o,d,limit){
  const c=cos(a.yaw),s=sin(a.yaw),k=1/a.size
- const n=vegaNormal(a.x,a.z)
+ const flying=a.state==='fly',height=flying?max(0,a.y-vegaHeight(a.x,a.z)):0
+ // Mismo repliegue de la cabeza al aterrizar que en vegaBirds.js.
+ const rise=min(1,height/(smallBird(a)?.2:.81)),air=rise*rise*(3-2*rise)
+ const n=flying?{x:0,y:1,z:0}:vegaNormal(a.x,a.z)
  function local(u,h,v){
   // Inversa de la inclinación del terreno seguida de la del rumbo.
   const normal=u*n.x+h*n.y+v*n.z
@@ -75,6 +94,37 @@ function traceAnimal(a,o,d,limit){
   }
  }
  const deer=a.species==='deer',lower=a.head??0,leap=a.leap||0,crouch=a.crouch||0
+ if(smallGame(a)){
+  const bird=smallBird(a)
+  const hy=bird?.232-.16*lower-.064*air:.238-.145*lower
+  const hz=bird?.116+.069*lower+.058*air:.175+.053*lower
+  if(bird)ellipsoid('torso',0,.138,0,.073,.087,.142)
+  else ellipsoid('torso',0,.155,0,.09,.109,.18)
+  for(const s of [-1,1]){
+   if(flying)ellipsoid('wings',s*.209,.163,-.04,.145,.065,.1)
+   else if(bird)ellipsoid('legs',s*.028,.045,0,.02,.045,.028)
+   else for(const z of [-.11,.11])ellipsoid('legs',s*.056,.056,z,.027,.056,.05)
+  }
+  const radius=bird?.052:.075
+  ellipsoid('head',0,hy,hz,radius,radius,radius)
+  return zone?{animal:a,zone,distance}:null
+ }
+ if(illegalGame(a)){
+  const bird=a.species==='vulture',top=bird?.35:.45-.14*crouch
+  const hy=bird?.672-.46*lower-.222*air:.588-.442*lower-.14*crouch
+  const hz=bird?.313+.21*lower+.142*air:.455+.08*lower
+  ellipsoid('torso',0,top,0,bird?.16:.13,bird?.18:.16,bird?.35:.395)
+  if(zone&&y+distance*dy<top-.04)zone='belly'
+  for(const s of [-1,1]){
+   if(flying)ellipsoid('wings',s*.74,.42,-.05,.60,.1,.22)
+   else if(bird)ellipsoid('legs',s*.066,.1,0,.033,.1,.065)
+   else for(const z of [-.23,.23])ellipsoid('legs',s*.08,top*.4,z,.045,top*.4,.074)
+  }
+  ellipsoid('torso',0,(top+hy)*.5,(hz+(bird?.19:.27))*.5,.087,.11,.123)
+  const radius=bird?.096:.136
+  ellipsoid('head',0,hy,hz,radius,radius,radius)
+  return zone?{animal:a,zone,distance}:null
+ }
  const top=deer?.92-.076*lower:.56-.029*lower-.18*crouch,leg=(deer?.409-.13*leap:.37)+.04*lower
  const hy=deer?1.47-1.27*lower:.47-.26*lower-.17*crouch,hz=deer?.84+.135*lower:.77-.065*lower
  ellipsoid('torso',0,top,0,deer?.26:.29,deer?.33:.35,deer?.655:.64)
@@ -146,13 +196,13 @@ function routes(rng){
   line.sort((a,b)=>a.z-b.z)
   for(let i=1;i<line.length;i++)link(line[i-1],line[i])
  }
- return spawns
+ return {big:spawns,small:spawns.concat(road,ridge)}
 }
 
 // Una línea de huida se decide por el ruido, sin seguir la posición
 // del tirador una vez que ya no se le oye.
 function startled(a,route,x,z,until){
- if(route.until<=until-2000){
+ if(!route.noise||route.until<=until-2000){
   route.noise={x,z}
   const {from,to}=route
   if(to&&!a.leap&&!a.crouch&&(to.x-from.x)*(x-a.x)+(to.z-from.z)*(z-a.z)>0){
@@ -162,7 +212,7 @@ function startled(a,route,x,z,until){
  }
  route.until=max(until,route.until)
  route.pause=0
- a.state='run'
+ if(a.state!=='fly')a.state='run'
 }
 
 function listen(a,r,players,cars,now){
@@ -213,9 +263,10 @@ function walk(a,r,now,dt,rng){
  const maxTurn=dt*(panic?9:3)
  a.yaw+=max(-maxTurn,min(maxTurn,angle))
  const passage=r.from.passage&&r.from.passage===r.to.passage
- const deer=a.species==='deer',pace=panic?(deer?10.6:8.7):(deer?1.42:1.13)
+ const deer=a.species==='deer',lynx=a.species==='lynx',bird=smallBird(a)
+ const pace=(panic?fleeing:walking)[a.species]
  let speed=pace*(.4+.006*a.hp)*(r.limp?.8:1)
- if(passage)speed=deer?max(7.5,speed):min(3.6,speed)
+ if(passage&&!smallGame(a))speed=deer?max(7.5,speed):min(3.6,speed)
  a.speed=min(speed,a.speed+dt*(panic||passage?18:3))*max(0,cos(angle))
  const length=dist(a,r.to),step=min(length,a.speed*dt)
  if(length>0){
@@ -223,33 +274,59 @@ function walk(a,r,now,dt,rng){
   a.z+=(r.to.z-a.z)*step/length
   wildlifePose(a)
  }
+ if(bird&&(panic||r.height>0)){
+  const top=a.species==='pigeon'?5.4:2.6
+  r.height=min(top,max(0,(r.height||0)+dt*(panic?4:-3)))
+  a.y=vegaHeight(a.x,a.z)+r.height
+  if(r.height){
+   a.state='fly'
+   a.head=0
+  }
+ }
  if(step<length)return
  r.prev=r.from
  r.from=r.to
  r.to=null
- if(!panic&&r.from.activity){
-  a.state=r.from.activity==='drink'||rng()<.64?r.from.activity:'idle'
+ if(!panic&&!r.height&&r.from.activity){
+  a.state=r.from.activity==='drink'||!lynx&&rng()<.64?r.from.activity:'idle'
   r.pause=now+1800+rng()*5300
   a.speed=0
  }
 }
 
+// Un buitre abatido en vuelo debe caer cerca de terreno accesible. Se
+// busca una entrada de unos 35 m que no sobrevuele el río ni el barranco.
+function approach(body,angle){
+ let best=0,yaw=angle
+ for(let i=0;i<16;i++){
+  const turn=angle+(i%2?i+1:-i)*PI/16
+  for(let d=3;d<=35;d+=2){
+   const p={x:body.x+sin(turn)*d,z:body.z+cos(turn)*d}
+   if(!canMoveVega(p,p.x,p.z))break
+   if(d>best){best=d;yaw=turn}
+  }
+  if(best===35)break
+ }
+ return {yaw,range:max(3,best)}
+}
+
 export function createWildlife(rng=Math.random){
  const animals=new Map(),behavior=new WeakMap()
- // Dos turnos independientes de aparición. Llevarse el cuerpo nunca
- // adelanta la siguiente pieza y un cadáver no ocupa un turno vivo.
+ // Dos turnos de caza mayor, doce de menor y un lince independiente.
+ // Cada baja pone en marcha solo el reloj de su propio turno.
  const births=[0,null],delay=()=>45000+rng()*55000
- let sites,serial=0,reserved
+ const lynxDelay=()=>120000+rng()*120000
+ let sites,serial=0,reserved,lynxAt
  // El venado del tutorial ocupa un turno real. Si ya hay dos animales,
  // se pausa el más alejado de los jugadores, dando prioridad a conservar
  // a los heridos. Al liberar la reserva recupera su estado y su ruta.
  function reserveDeer(point,players){
   if(reserved)return
-  let slot=births.findIndex(time=>time!==Infinity),paused
+  let slot=births.findIndex((time,i)=>i<2&&time!==Infinity),paused
   if(slot===-1){
    const watchers=players.filter(p=>inVega(p.x,p.z)&&p.connected&&!p.dead)
    const score=a=>min(1000,...watchers.map(p=>dist(a,p)))-(a.hp<100?1100:0)
-   for(const a of animals.values())if(!a.dead&&(!paused||score(a)>score(paused)))paused=a
+   for(const a of animals.values())if(!a.dead&&bigGame(a)&&(!paused||score(a)>score(paused)))paused=a
    if(!paused)return
    slot=behavior.get(paused).slot
    animals.delete(paused.id)
@@ -271,52 +348,155 @@ export function createWildlife(rng=Math.random){
  }
  function spawn(slot,players,now){
   sites??=routes(rng)
+  const small=slot>=2,lynx=slot===null
   const viewer=players[Math.floor(rng()*players.length)]
-  const range=45+rng()*95
+  const range=small?20+rng()*115:45+rng()*95
   let site,best=Infinity
-  for(const n of sites){
-   if(players.some(p=>dist(p,n)<34))continue
+  for(const n of small?sites.small:sites.big){
+   if(players.some(p=>dist(p,n)<(small?14:34)))continue
    let near=false
-   for(const a of animals.values())if(dist(a,n)<72){near=true;break}
+   for(const a of animals.values()){
+    const spacing=small?10:lynx?22:bigGame(a)?72:2
+    if(dist(a,n)<spacing){near=true;break}
+   }
    if(near)continue
    const score=Math.abs(dist(n,viewer)-range)+rng()*28
    if(score<best){site=n;best=score}
   }
   if(!site)return
-  const species=rng()<.5?'deer':'boar'
-  const points=species==='deer'?Math.floor(7*rng()):1+Math.floor(4*rng())
+  const species=small?smallSpecies[(slot-2)%3]:lynx?'lynx':rng()<.5?'deer':'boar'
+  const points=species==='deer'?Math.floor(7*rng()):species==='boar'?1+Math.floor(4*rng()):0
   const {x,z}=site,size=(82+Math.floor(43*rng()))/100
   const a={id:++serial,species,size,points,x,y:vegaHeight(x,z),z,yaw:rng()*2*PI,
-   state:'graze',speed:0,head:0,hp:100,damage:0,dead:false}
+   state:lynx?'idle':'graze',speed:0,head:0,hp:100,damage:0,dead:false}
   animals.set(a.id,a)
-  behavior.set(a,{slot,from:site,until:0,nextListen:0,pause:now+2000+rng()*3800})
-  births[slot]=Infinity
+  const r={slot,from:site,until:0,nextListen:0,pause:now+2000+rng()*3800,check:now}
+  behavior.set(a,r)
+  if(lynx){
+   lynxAt=Infinity
+   r.leave=now+90000+rng()*60000
+  }else births[slot]=Infinity
  }
- function tick(now,dt,players,cars=[]){
+ // El turno de los buitres pertenece a la pieza, incluso si se recoge
+ // antes de que aterricen y vuelve a dejarse en otro sitio.
+ function carcass(a,source,now){
+  if(a.locked)return
+  const age=now-a.deadAt
+  if(age>=carcassMs||now-a.eatenAt>=remainsMs)return source.delete(a.id)
+  if(age<=carrionMs||a.visited||a.species==='vulture'||!inVega(a.x,a.z))return
+  a.visited=true
+  const flock={body:a,source,birds:[]},count=rng()<.5?2:3,angle=rng()*2*PI
+  for(let i=0;i<count;i++){
+   const side=angle+2*PI*i/count,size=(92+Math.floor(17*rng()))/100
+   const {yaw,range}=approach(a,side)
+   const reach=.64*size+(bigGame(a)?.21:a.species==='lynx'?.10:.04)*a.size
+   const land={x:a.x+sin(side)*reach,z:a.z+cos(side)*reach}
+   const b={id:++serial,species:'vulture',points:0,size,x:a.x+sin(yaw)*range,z:a.z+cos(yaw)*range,
+    state:'fly',speed:0,head:0,hp:100,damage:0,dead:false}
+   b.yaw=bearing(b,land)
+   const r={flock,land,x:b.x,z:b.z,yaw:b.yaw,height:12+4*rng(),start:now,duration:6000+2000*rng()}
+   behavior.set(b,r)
+   animals.set(b.id,b)
+   flock.birds.push(b)
+  }
+ }
+ function scatter(flock,now){
+  for(const a of flock.birds){
+   if(a.dead||a.state==='flee')continue
+   const r=behavior.get(a)
+   r.takeoff={x:a.x,y:a.y,z:a.z,now}
+   a.state='flee'
+   a.head=0
+  }
+ }
+ function fly(a,r,now){
+  const {flock,land}=r,{body,source}=flock
+  if(a.state!=='flee'&&(source.get(body.id)!==body||now-body.eatenAt>=16000))scatter(flock,now)
+  if(a.state==='flee'){
+   const from=r.takeoff,t=(now-from.now)/1000
+   if(t>=6)return animals.delete(a.id)
+   a.speed=2+2*t
+   a.x=from.x+sin(a.yaw)*t*(2+t)
+   a.z=from.z+cos(a.yaw)*t*(2+t)
+   a.y=max(vegaHeight(a.x,a.z)+3*t,from.y+5*t)
+   return
+  }
+  const t=min(1,(now-r.start)/r.duration)
+  if(t<1){
+   const u=(1-t)**1.5
+   a.x=land.x+(r.x-land.x)*u
+   a.z=land.z+(r.z-land.z)*u
+   a.y=vegaHeight(a.x,a.z)+r.height*u
+   a.speed=1500*dist(r,land)*Math.sqrt(1-t)/r.duration
+   const turn=bearing(land,body)-r.yaw
+   a.yaw=r.yaw+atan2(sin(turn),cos(turn))*t**6
+   return
+  }
+  if(a.state==='fly'){
+   Object.assign(a,land,{y:vegaHeight(land.x,land.z),yaw:bearing(land,body),speed:0,state:'feed'})
+  }
+  const feeding=now-r.start-r.duration
+  a.head=min(1,feeding/600)*(.85+.15*cos(feeding*.008+a.id))
+  if(feeding>=600&&!body.eaten){
+   body.eaten=true
+   body.eatenAt=now
+   body.value=huntValue(body)
+  }
+ }
+ function tick(now,dt,players,cars=[],drops){
   const local=players.filter(p=>p.connected!==false&&!p.bot&&!p.team&&!p.dead&&inVega(p.x,p.z))
+  if(drops)for(const a of drops.values())carcass(a,drops,now)
   for(const a of animals.values()){
    if(a.dead){
-    if(!a.locked&&now-a.deadAt>=carcassMs)animals.delete(a.id)
+    carcass(a,animals,now)
+    continue
+   }
+   const r=behavior.get(a)
+   if(a.species==='vulture'){
+    fly(a,r,now)
     continue
    }
    if(!local.length||a.locked)continue
-   const r=behavior.get(a)
+   // Al recorrer la Vega de punta a punta, no dejar toda la
+   // caza menor en la primera huerta. Solo se recoloca fuera de la vista.
+   if(r.slot>=2&&now>=r.check){
+    r.check=now+1000
+    if(local.some(p=>dist(a,p)<=wildlifeRange))r.unseen=null
+    else if(now-(r.unseen??=now)>=10000){
+     animals.delete(a.id)
+     births[r.slot]=now
+     continue
+    }
+   }
+   if(now>=r.leave&&local.every(p=>dist(a,p)>80)){
+    animals.delete(a.id)
+    lynxAt=now+lynxDelay()
+    continue
+   }
    listen(a,r,local,cars,now)
    walk(a,r,now,dt,rng)
   }
   if(!local.length)return
   births[1]??=now+delay()
   for(let i=0;i<births.length;i++)if(now>=births[i])spawn(i,local,now)
+  if(lynxAt==null){
+   lynxAt=now+lynxDelay()
+   for(let i=0;i<12;i++)births.push(now+1500*(i+1))
+  }
+  if(now>=lynxAt)spawn(null,local,now)
  }
  function noise(x,z,now){
   for(const a of animals.values()){
-   if(!a.dead&&!a.locked&&hypot(a.x-x,a.z-z)<140)startled(a,behavior.get(a),x,z,now+7500)
+   if(a.dead||a.locked||a.state==='flee')continue
+   if(a.species==='vulture'){
+    if(hypot(a.x-x,a.z-z)<wildlifeRange)scatter(behavior.get(a).flock,now)
+   }else if(hypot(a.x-x,a.z-z)<140)startled(a,behavior.get(a),x,z,now+7500)
   }
  }
- function trace(origin,dir,limit){
+ function trace(origin,dir,limit,lesson=false){
   let nearest=null
   for(const a of animals.values()){
-   if(a.dead||dist(origin,a)>limit+2)continue
+   if(a.dead||a.state==='flee'||lesson&&!a.locked||dist(origin,a)>limit+2)continue
    const contact=traceAnimal(a,origin,dir,limit)
    if(contact){
     nearest=contact
@@ -326,23 +506,26 @@ export function createWildlife(rng=Math.random){
   return nearest
  }
  function hit(a,zone,power,now){
-  if(a.dead||!behavior.has(a)||!(power>0))return false
-  const r=behavior.get(a),legs=zone==='legs',belly=zone==='belly',head=zone==='head'
+  if(a.dead||a.state==='flee'||!behavior.has(a)||!(power>0))return false
+  const r=behavior.get(a),legs=zone==='legs'||zone==='wings',belly=zone==='belly',head=zone==='head'
   const wound=round((41+power*.78)*(legs?.64:belly?.79:1))
-  a.damage=min(100,a.damage+(head?0:legs?42:belly?45:28))
-  a.hp=head?0:max(0,a.hp-max(34,wound))
+  a.damage=min(100,a.damage+(head?0:smallGame(a)?100:legs?42:belly?45:28))
+  a.hp=head||smallGame(a)||a.species==='vulture'?0:max(0,a.hp-max(34,wound))
   if(a.hp){
    if(legs)r.limp=true
    r.until=max(r.until,now+7500)
    r.pause=0
    a.state='run'
   }else{
+   if(a.state==='fly')a.fallHeight=max(0,a.y-vegaHeight(a.x,a.z))
    a.state='dead'
    a.speed=0
    a.dead=true
    a.deadAt=now
-   if(a.leap||a.crouch)wildlifePose(a)
-   if(!a.locked)births[r.slot]=now+delay()
+   if(a.leap||a.crouch||a.fallHeight)wildlifePose(a)
+   if(r.flock)scatter(r.flock,now)
+   else if(r.slot===null)lynxAt=now+lynxDelay()
+   else if(!a.locked)births[r.slot]=now+(r.slot>=2?20000+rng()*25000:delay())
   }
   return true
  }

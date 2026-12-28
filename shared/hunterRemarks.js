@@ -1,4 +1,4 @@
-import {condition,huntShare} from './hunting.js'
+import {condition,huntShare,illegalGame} from './hunting.js'
 
 // El que trae la pieza a Huertas no tiene por qué ser quien disparó.
 export function hunterRemark(animal,previous,random=Math.random,seller){
@@ -6,6 +6,11 @@ export function hunterRemark(animal,previous,random=Math.random,seller){
  const net=value=>value-huntShare(value,animal.coto,seller)
  const price=net(whole)
  const deer=species==='deer',state=condition(animal),lines=[]
+ if(illegalGame(animal)){
+  const speciesLine=species==='lynx'?'¡Un lince! Y yo con los prismáticos\nsin ver más que conejos.':'¡Un buitre! Recógele las alas,\nque se me ve desde el cuartel.'
+  const money=(animal.damage?'Así de tocao, ':'Toma, ')+price+' monedas.\nY por lo que más quieras, ¡chsss!'
+  return previous===speciesLine?money:previous===money||random()<.5?speciesLine:money
+ }
  if(state==='Intacto'){
   lines.push(
    deer?'¡Qué limpio viene el venao!\nDa gloria pasarle la mano por el lomo.'

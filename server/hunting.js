@@ -1,20 +1,20 @@
-import {createWildlife,huntValue,carcassMs,pickupRange} from '../shared/wildlife.js'
+import {createWildlife,huntValue,carcassMs,pickupRange,speciesCodes,fallMs,wildlifeRange} from '../shared/wildlife.js'
 import {huntRecord} from '../shared/captures.js'
 import {CAPACITY,load} from '../shared/catalog.js'
-import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition,gameCount,huntShare} from '../shared/hunting.js'
+import {skinMs,liftMs,gameParts,cargoVehicle,speciesName,condition,gameCount,huntShare,illegalGame,smallGame,smallGameLot} from '../shared/hunting.js'
 import {atHunter,monteroReturnMs} from '../shared/montero.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {shotDamage} from '../shared/ballistics.js'
 import {floorY,rayLimit} from '../shared/physics.js'
 
-const labels={head:'Cabeza',legs:'Patas',belly:'Vientre',torso:'Pecho'}
+const labels={head:'Cabeza',legs:'Patas',belly:'Vientre',torso:'Pecho',wings:'Ala'}
 const round=x=>Math.round(x*100)/100
 const near=(p,a,r)=>Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z)<=r
-const item=({id,species,size,points,damage,coto})=>({id,species,size,points,damage,dead:true,...(coto&&{coto}),
+const item=({id,species,size,points,damage,coto,visited})=>({id,species,size,points,damage,dead:true,...(coto&&{coto}),...(visited&&{visited}),
  value:huntValue({species,size,points,damage})})
 
-// Solo la sala pública tiene fauna. Una pieza está en el suelo, en manos de
-// alguien o en un vehículo. La recogida retira el original en el mismo turno.
+// Solo la sala pública tiene fauna. La recogida retira el original en el
+// mismo turno en que la pieza va a la mochila o a los brazos del cazador.
 export class Hunting{
  constructor(match){
   this.match=match
@@ -23,8 +23,7 @@ export class Hunting{
   this.drops=new Map()
  }
  tick(now,dt,players){
-  this.wild.tick(now,dt,players,this.match.cars)
-  for(const [id,a] of this.drops)if(now-a.deadAt>=carcassMs)this.drops.delete(id)
+  this.wild.tick(now,dt,players,this.match.cars,this.drops)
   for(const p of players){
    const h=p.hunt
    if(h?.mode!=='skin')continue
@@ -43,10 +42,15 @@ export class Hunting{
  // Un cartucho causa una sola herida por animal. El primer obstáculo
  // (incluido un coche o un jugador) limita también el rayo de caza.
  trace(hits,o,d,limit,gun,p){
-  const found=this.wild.trace(o,d,limit)
+  const lesson=this.match.huntMission
+  const found=this.wild.trace(o,d,limit,lesson.owner===p&&lesson.loaned)
   if(!found||found.distance>=limit)return limit
   const {animal,zone,distance}=found
-  if(!this.match.huntMission.canHit(p,animal))return distance
+  if(!lesson.canHit(p,animal))return distance
+  // Incluso si la dispersión alcanza dos bandadas, solo se cobra un buitre.
+  if(animal.species==='vulture'&&!hits.has(animal)){
+   for(const a of hits.keys())if(a.species==='vulture')return distance
+  }
   const impact=hits.get(animal)??{zone,amount:0}
   if(zone==='head')impact.zone=zone
   impact.amount+=shotDamage(gun,'torso',distance)
@@ -54,10 +58,9 @@ export class Hunting{
   return distance
  }
  hit(p,a,{zone,amount}){
-  if(a.dead)return
-  this.wild.hit(a,zone,amount,this.match.now)
+  if(!this.wild.hit(a,zone,amount,this.match.now))return false
   // El coto se fija al caer, antes de que alguien recoja o mueva la pieza.
-  if(a.dead&&!a.locked){
+  if(a.dead&&!a.locked&&!illegalGame(a)&&!smallGame(a)){
    const plot=plotAt(a.x,a.z)?.id,owner=this.plotOwners.get(plot)
    if(owner)a.coto={plot,owner}
   }
@@ -66,16 +69,18 @@ export class Hunting{
   const status=!a.dead?'Herido':a.locked?condition(a)+' · Para el Cazador':
    !p.huntUnlocked?'Completa «Doce puntas»':condition(a)+' · '+(price-huntShare(price,a.coto,p.id))+' monedas'
   this.match.notice(p,speciesName(a)+' · '+labels[zone]+' · '+status)
+  return true
  }
  // El movimiento solo se publica a observadores cercanos, fuera de las
  // bases fiables de jugadores, a menos frecuencia que una partida normal.
  visible(p){
   const list=[]
   const add=a=>{
-   if(!near(p,a,245))return
-   list.push([a.id,a.species==='deer'?1:0,a.size,a.points,round(a.x),round(a.y),round(a.z),
+   if(!near(p,a,wildlifeRange))return
+   list.push([a.id,speciesCodes.indexOf(a.species),a.size,a.points,round(a.x),round(a.y),round(a.z),
     round(a.yaw),a.state,round(a.speed||0),round(a.head||0),a.damage||0,a.dead?a.deadAt:0,
-    ...(a.dead?[{...(a.value??huntValue(a)),...(a.locked&&{reserved:true}),...(a.coto&&{coto:a.coto})}]:[])])
+    ...(a.dead?[{...(a.value??huntValue(a)),...(a.locked&&{reserved:true}),...(a.coto&&{coto:a.coto}),
+     ...(a.fallHeight&&{fallHeight:a.fallHeight})}]:[])])
   }
   if(inVega(p.x,p.z))for(const a of this.wild.animals.values())add(a)
   for(const a of this.drops.values())add(a)
@@ -86,7 +91,7 @@ export class Hunting{
  publish(socket,p,now){
   if(!socket.data.wildlifeKey&&!this.drops.size&&!inVega(p.x,p.z))return
   const rows=this.visible(p)
-  const key=rows.map(a=>a[0]+'@'+a[12]).join(',')
+  const key=rows.map(a=>a[0]+'@'+a[12]+(a[13]?.eaten?'!':'')).join(',')
   if(key!==(socket.data.wildlifeKey??'')){
    socket.data.wildlifeKey=key
    socket.emit('wildlife',rows,now)
@@ -121,6 +126,7 @@ export class Hunting{
   if(mission){
    if(mission!==m.huntMission||!mission.canHandle(p,action,id))return
   }else if(!p.huntUnlocked)return notice('Completa «Doce puntas» frente al cuartel para recoger caza')
+  if(action==='sellSmall'&&!mission&&!h&&atHunter(p))return m.counter?.sellSmall(p,id)
   if(action==='sell'&&h?.mode==='carry'&&h.animal.id===id&&atHunter(p)){
    return m.counter?.sellToHunter(p)
   }
@@ -153,12 +159,22 @@ export class Hunting{
    const body=source.get(id)
    if(body?.locked&&mission!==m.huntMission)return notice('Ciervo reservado para el Cazador')
    if(!body?.dead||!near(p,body,pickupRange(body))||now-body.deadAt>=carcassMs)return notice('La pieza ya no está a tu alcance')
+   if(body.eaten)return notice('Los buitres han estropeado la pieza')
+   if(body.fallHeight&&now-body.deadAt<fallMs(body.fallHeight))return
    const dx=body.x-p.x,dy=body.y+.4-p.y-1.25,dz=body.z-p.z,r=Math.hypot(dx,dy,dz)
    if(r>.1&&rayLimit(p.x,p.y+1.25,p.z,dx/r,dy/r,dz/r,r,true,false)<r-.15)return notice('Hay un obstáculo')
    animal=body.value?body:item(body)
   }
   if(animal.id!==id)return
   const skin=action==='skin'
+  if(skin&&(illegalGame(animal)||smallGame(animal)))return notice('Esta pieza no se puede despiezar')
+  if(smallGame(animal)){
+   const lot=smallGameLot(animal)
+   if(load(p)+lot.weight>CAPACITY+.0001)return notice('Necesitas '+lot.weight.toFixed(2)+' kg libres en la mochila')
+   source.delete(id)
+   ;(p.gameBag??=[]).push(lot)
+   return notice(lot.name+' en la mochila · '+lot.price+' monedas')
+  }
   if(skin){
    const kg=gameParts(animal).reduce((sum,t)=>sum+t.weight,0)
    if(load(p)+kg>CAPACITY+.0001)return notice('Necesitas '+kg.toFixed(2)+' kg libres en la mochila')
