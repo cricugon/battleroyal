@@ -3,16 +3,10 @@ import {anexoPts} from './anexoMunicipal.js'
 // Desplazar el alcorque hacia la plaza para despejar el paso peatonal.
 export const passageTree=[-52.86,-901.99]
 
-// La huella 110 reunía la cochera de la plaza y la casa de Barcelona.
-// Conservar la primera con tejado propio y dejar libre el paso al otro lado.
-export const garagePlot=110
-const garage=[[-55.30,-909.03],[-52.15,-904.04],[-48.79,-906.21],[-51.94,-911.2]]
-const [a,b,c,d]=garage.map(p=>[...p,0])
-const r=[-53.08,-909.27,1],s=[-51.03,-905.97,1]
-export const plazaGarage={
- pts:garage,ctr:[-52.045,-907.62],area:23.6,edges:[0,0,0,-1],
- roof:[[a,b,s],[a,s,r],[b,c,s],[c,d,r],[c,r,s],[d,a,r]]
-}
+// El mismo solar abarca las dos cubiertas claras. La línea quebrada
+// sigue las medianeras de las dos casas vecinas de teja oscura.
+export const solarPlot=110
+export const partyLine=[[-55.30,-909.03],[-51.94,-911.2],[-55.34,-916.54],[-58.49,-921.84]]
 
 // Lado interior de la curva. Los extremos enlazan con las fachadas existentes.
 export const barcelonaCurb=[[-39.2,-907.6]]
@@ -23,8 +17,10 @@ for(let n=0;n<=10;n++){
 barcelonaCurb.push([-55.63,-923.69])
 export const bendAsphalt=[...barcelonaCurb,[-56.79,-926.24],[-55.43,-929.14],[-47.72,-928.38],[-47.39,-927.77],[-43.89,-928.54],
  [-40.63,-926.39],[-37.04,-915.08],[-34.81,-909.48]]
-export const solarBarcelona=[...barcelonaCurb,[-58.49,-921.84],[-55.34,-916.54],garage[3],garage[2],anexoPts[3],anexoPts[2],[-42.78,-905.93]]
-export const plazaPass=[garage[1],garage[2],anexoPts[3],anexoPts[0]]
+// Reservar dos metros de adoquín junto al portón al abrir el solar a la plaza.
+const plazaEdge=[-52.15,-904.04],corner=[-50.30,-905.23],terrace=[-49.20,-903.09]
+export const plazaPass=[plazaEdge,corner,terrace,anexoPts[3],anexoPts[0]]
+export const solarBarcelona=[...barcelonaCurb,...partyLine.slice().reverse(),plazaEdge,corner,terrace,anexoPts[2],[-42.78,-905.93]]
 
 export function curveBarcelona(roads){
  const join=[-47.73,-925.8],huertas=roads[22],barcelona=roads[23]

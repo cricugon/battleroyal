@@ -13,7 +13,7 @@ import {cruceFragua} from './cruceFragua.js'
 import eaves from './terrain/eaves.json'
 import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
-import {garagePlot} from './shared/barcelona.js'
+import {solarPlot} from './shared/barcelona.js'
 import {anexoMunicipal} from './anexoMunicipal.js'
 import {solarMunicipal} from './solarMunicipal.js'
 import {houseShell} from './shared/houseShell.js'
@@ -341,8 +341,8 @@ export function buildings(scene){
  if(i>=379&&i<=385||[7,14,16,27,35,353,364,376,378].includes(i))continue
  let {pts,ctr,edges,area}=h;chunk(...ctr)
  if(i===13)anexoMunicipal()
- if(i===garagePlot){
-  solarMunicipal(h,eaves[i])
+ if(i===solarPlot){
+  solarMunicipal()
   // Conservar los acabados de todas las viviendas posteriores al derribo.
   for(let n=0;n<198;n++)rand()
   skipFinish(253)

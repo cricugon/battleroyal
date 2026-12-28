@@ -28,14 +28,13 @@ import {tennis,football,court,workout} from './sportsGround.js'
 import {gardenLayout} from './shared/jardinIglesia.js'
 import {walks} from './shared/sidewalkCorners.js'
 import {anexoPts} from './shared/anexoMunicipal.js'
-import {garagePlot,plazaGarage,curveBarcelona,solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
+import {solarPlot,curveBarcelona,solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,outlines=OUTLINES,solar=outlines[solarPlaceta]
 curveBarcelona(roads)
-outlines[garagePlot]=plazaGarage.pts
-const houses=[...outlines.filter(p=>p&&p!==solar),anexoPts,footprint,esquina,cocheras,terraza,chaletBolea.pts]
+const houses=[...outlines.filter((p,i)=>p&&p!==solar&&i!==solarPlot),anexoPts,footprint,esquina,cocheras,terraza,chaletBolea.pts]
 const {gardenOutline,lawns,trees:churchTrees}=gardenLayout(houses[12])
 const boundaries=mapFences(roads)
 const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees,...arbolesSalida,...arbolesAltos,[...almendro,2.1]]

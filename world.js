@@ -1,6 +1,6 @@
 import {schoolGround,schoolParcel} from './schoolGround.js'
 import {anexoPts} from './shared/anexoMunicipal.js'
-import {passageTree,garagePlot,plazaGarage,curveBarcelona,bendAsphalt,solarBarcelona,plazaPass} from './shared/barcelona.js'
+import {passageTree,solarPlot,curveBarcelona,bendAsphalt,solarBarcelona,plazaPass} from './shared/barcelona.js'
 import {hunterFence,hunterFootprint,hunterPlot} from './shared/hunterHouse.js'
 import {sportsGround,inSports,inWorkout,workout} from './sportsGround.js'
 import {poolLaneY,poolTrees} from './shared/poolLane.js'
@@ -59,12 +59,11 @@ export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
 // portal ni las demás esquinas de la parcela catastral.
 const bar=houses[barPlot]
 houses[barPlot]={...bar,pts:bar.pts.map((p,i)=>i===16?barCorner:p)}
-houses[garagePlot]={...houses[garagePlot],...plazaGarage}
 houses[12]={...houses[12],pts:churchOutline}
 houses[hunterPlot]={...houses[hunterPlot],pts:hunterFootprint}
 // Mantener los índices de aleros y fachadas. El 60 es el solar vallado
 // de la subida desde el puente. Del 379 al 385 son del recinto ferial.
-export const builtPlots=Array.from(houses.entries()).filter(([i])=>i!==60&&(i<379||i>385))
+export const builtPlots=Array.from(houses.entries()).filter(([i])=>i!==60&&i!==solarPlot&&(i<379||i>385))
 // This narrow entrance opens into a yard behind the avenue.
 roads[47].type='pedestrian'
 export const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)), mix=(a,b,t)=>a+t*(b-a);

@@ -10,13 +10,13 @@ const bundle=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export {installObstacles,canMove,moveStep,floorY,rayLimit} from './shared/physics.js'
   export {advanceHeight} from './shared/motion.js'
-  export {street,blocked,ground,freePosition,houses} from './world.js'
+  export {street,blocked,ground,freePosition,houses,builtPlots} from './world.js'
   export {drive} from './shared/driving.js'
  `},platform:'node',bundle:true,format:'cjs',write:false
 })
 new Function('module',bundle.outputFiles[0].text)(api)
 const {installObstacles,canMove,moveStep,floorY,rayLimit,advanceHeight,street}=api.exports
-const {blocked,ground,freePosition,houses,drive}=api.exports
+const {blocked,ground,freePosition,houses,builtPlots,drive}=api.exports
 installObstacles()
 
 test('Ayuntamiento · de la plaza por la puerta derecha al tablón y vuelta, también en Individual',()=>{
@@ -82,11 +82,29 @@ test('Barcelona · de la plaza a Huertas por el paso del Ayuntamiento y el solar
  }
 })
 
-test('Barcelona · solo se retira la casa vieja, el anexo y las medianeras siguen cerrados',()=>{
- for(const i of [109,110,111])assert.ok(blocked(...houses[i].ctr,.25,true))
+test('Barcelona · el solar abarca las dos cubiertas claras, incluida la cochera de la plaza',()=>{
+ assert.deepEqual(builtPlots.filter(([i])=>i>=109&&i<=111).map(([i])=>i),[109,111])
+ for(const [x,z] of [[-52.045,-907.62],[-47,-919]]){
+  assert.equal(street(x,z),'Solar del Ayuntamiento')
+  assert.deepEqual(freePosition(x,z,true),[x,z])
+  assert.equal(rayLimit(x,43,z,0,-1,0,10),10)
+ }
+ const p={x:-53,z:-904}
+ for(const [x,z] of [[-52.045,-907.62],[-50,-913],[-49,-920],[-49,-926]]){
+  moveStep(p,x-p.x,z-p.z)
+  assert.ok(Math.hypot(p.x-x,p.z-z)<.001,'Queda un muro en '+[x,z])
+ }
+ assert.equal(rayLimit(-51,32,-903,0,0,-1,12),12)
+})
+
+test('Barcelona · el anexo y las dos viviendas de teja oscura siguen cerrados',()=>{
+ for(const i of [109,111]){
+  assert.ok(blocked(...houses[i].ctr,.25,true))
+  const [x,z]=houses[i].ctr
+  assert.ok(rayLimit(x,43,z,0,-1,0,10)<10)
+ }
  assert.ok(blocked(-47,-902,.25,true))
  assert.ok(!blocked(-47,-919,.25))
- assert.equal(street(-47,-919),'Solar del Ayuntamiento')
  assert.equal(rayLimit(-46,31.9,-921,0,0,1,13),13)
  const hit=rayLimit(-47,31.9,-910,0,0,1,16)
  assert.ok(hit>5.9&&hit<6,'La fachada trasera debe detener el disparo')
