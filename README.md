@@ -382,6 +382,14 @@ Cuando completes [El negocio del sedal](#el-negocio-del-sedal), vuelve a pie al 
 
 Te quedas los cangrejos de tu red y desbloqueas el material en ambas tiendas. Tras completar la lección desaparece el halo de la charca en ese modo. Puedes [volver al río por tu cuenta](#pescar-cangrejos-en-el-río) cuantas veces quieras. Conservas tu equipo y tu [historial](#historial-de-misiones). En **Todos contra todos** ganas hasta **80 XP** por la lección. Para cobrar las monedas, vende los cangrejos.
 
+### A ras de suelo
+
+**Solo en Todos contra todos.** No necesitas tener una huerta. Recorre [la Vega](#la-vega-del-cubillo) hasta el final y confirma el viaje a [El Cubillo](MAPA.md#el-cubillo). Si vas en vehículo, te lo llevas. Cruza la N-322 y entra a pie en la nave blanca y azul del **Taller García González**.
+
+Habla con el Mecánico y completa **dos vueltas seguidas** entre los conos de la explanada. Tienes diez minutos desde que aceptas. Sigue las flechas y el punto amarillo del plano. **Meta** devuelve el kart a la salida y borra las vueltas de ese intento. Si cancelas, mueres o se agota el tiempo, puedes volver a pedir turno.
+
+Al completarla recibes tu kart, acceso a las mejoras y a [Circuito](#circuito) y hasta **80 XP**. Se completa una vez por cuenta y no paga monedas. El kart queda reservado para las contrarrelojes.
+
 ### Historial de misiones
 
 En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
@@ -406,9 +414,35 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza. El Cazador se queda el ciervo del encargo, sin pago en monedas.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **1 moneda por unidad**.
+- Tras [A ras de suelo](#a-ras-de-suelo), en el [taller](#preparar-tu-kart) puedes comprar piezas permanentes de **100 a 1.000 monedas**.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
 - Siempre hay **una moneda secreta** en el pueblo, incluso si estás solo en la sala. Busca en tejados accesibles, rincones y lugares emblemáticos. Se recoge automáticamente al acercarte a pie y aparece otra al instante en otro lugar. Si nadie la recoge en una hora, cambia de escondite.
+
+## Circuito
+
+Completa [A ras de suelo](#a-ras-de-suelo) y elige **Circuito** en el menú principal o desde el taller. Si estás en Todos contra todos, abre **Pausa → Salir e ir a Circuito** para dejar la partida y pasar a la contrarreloj. Conduces a solas por [el circuito urbano de Robledo](MAPA.md#circuito-urbano), sin tráfico. Las vueltas consecutivas se cronometran de forma independiente.
+
+| Acción | Teclado y ratón | Pantalla táctil |
+|---|---|---|
+| Acelerar | W o ↑ | Gas |
+| Girar | A y D o ← y → | Flechas |
+| Frenar y, si mantienes, retroceder | S, ↓ o Espacio | Freno |
+| Mirar alrededor | Ratón. C centra la vista | Desliza por la escena |
+| Reiniciar en la salida | R | Meta |
+| Consultar las marcas | T | Tiempos |
+
+Con mando, usa la configuración de conducción y la palanca derecha para mirar. Para salir de una curva, endereza el volante antes de acelerar a fondo. Si pisas de golpe, puedes perder agarre atrás.
+
+El punto amarillo marca el siguiente control. El servidor comprueba el recorrido antes de guardar cada vuelta. **Meta** descarta la vuelta en curso y conserva las registradas. En **Tiempos**, tanto en el circuito como en el taller, consulta **Por piloto** para comparar récords, **Mis vueltas** para ver tu historial o **Todas** para comparar vueltas de cualquier jugador. Abre una fila para consultar las piezas que llevaba ese kart.
+
+### Preparar tu kart
+
+Vuelve a hablar con el Mecánico. Arrastra la vista en 3D para girar el kart. Selecciona una pieza para probarla en pantalla y comprobar cómo afecta a la punta, la aceleración, la frenada, el agarre, el giro y la estabilidad. **Comprar y montar** descuenta el precio de tu saldo. Puedes volver a **Montar** piezas de serie y las que ya tengas sin pagar otra vez.
+
+- **Mecánica** permite cambiar motor, desarrollo, frenos, neumáticos y dirección. La corona corta de 88 dientes mejora la aceleración un 11 % a cambio de un 8 % de punta.
+- **Chasis** reúne alerones, protecciones, morros, llantas y volantes. El alerón biplano añade estabilidad y agarre, pero reduce punta y giro.
+- **Diseño** cambia la pintura, los detalles, los gráficos y el dorsal sin modificar la conducción.
 
 ## La Vega del Cubillo
 

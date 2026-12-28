@@ -4,7 +4,8 @@ import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {crashDamage,damageCar} from '../shared/carDamage.js'
 import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,trailZ,mountainEdge,vegaHeight} from '../shared/vega.js'
-import {vegaTurn,townReturn,atTurn,atEntry,bikeSpaces} from '../shared/vegaTravel.js'
+import {cubillo,cubilloEntry,atCubilloExit,mechanic,insideWorkshop,practice} from '../shared/cubillo.js'
+import {vegaTurn,townReturn,atTurn,atEntry,bikeSpaces,travelPoint,farEnd} from '../shared/vegaTravel.js'
 
 const bundle={exports:{}}
 const {outputFiles}=buildSync({
@@ -90,6 +91,40 @@ test('Vega · solo sala pública y vehículos ordinarios, sin atravesar cancelas
 
 // Sigue un punto del trazado unos metros por delante con el mismo volante
 // y acelerador que recibe el servidor. No se corrige la posición a mano.
+test('El Cubillo · al final del camino se viaja a la N-322 y de vuelta, solo en Todos contra todos',()=>{
+ assert.equal(travelPoint(vegaEntry,'cubillo',[]),undefined)
+ assert.equal(travelPoint({...farEnd,team:'rojo'},'cubillo',[]),undefined)
+ assert.equal(travelPoint(farEnd,'cubillo',[]),cubilloEntry)
+ assert.equal(travelPoint(cubilloEntry,'vegaEnd',[]),farEnd)
+ assert.equal(travelPoint(mechanic,'vegaEnd',[]),undefined)
+ for(const model of [{},bike]){
+  const car=vehicle(model,cubilloEntry.x,cubilloEntry.z,Math.PI)
+  assert.ok(recoverySpace(car,[car],[]))
+  assert.ok(atCubilloExit(dismount(car)))
+  assert.equal(carInBounds(car,car.x,car.z,true),false)
+  for(let i=0;i<240&&car.z>cubillo.z-15;i++)drive(car,{forward:1},.05,[car])
+  assert.ok(car.z<cubillo.z-14)
+  assert.ok(!carInBounds(car,mechanic.x,mechanic.z,false))
+  assert.ok(!atCubilloExit(dismount(car)))
+ }
+})
+test('El Cubillo · explanada despejada, límites, puertas a pie y obstáculos de la nave',()=>{
+ const {x,z,width,depth}=practice
+ const p={...cubillo}
+ for(let i=-width/2;i<=width/2;i++)for(let j=-depth/2;j<=depth/2;j++){
+  assert.ok(canMove(p,x+i,z+j))
+  assert.equal(floorY({x:x+i,z:z+j}),0)
+ }
+ assert.ok(!canMove(p,x,z,true)&&!canMove(p,x,z,false,true))
+ assert.ok(!canMove(p,x+99,z)&&!canMove(p,x,z+57))
+ for(let i=cubilloEntry.z;i>mechanic.z+1;i-=.25)assert.ok(canMove(p,mechanic.x,i))
+ assert.ok(insideWorkshop(mechanic.x,mechanic.z))
+ assert.ok(!canMove(p,mechanic.x,mechanic.z))
+ assert.ok(!canMove(p,x-10,z-24))
+ assert.ok(rayLimit(x-10,1.35,z,0,0,-1,50)<24)
+ assert.ok(rayLimit(x,1.35,z,0,0,-1,50)>30)
+})
+
 function follow(car,x,z){
  const angle=Math.atan2(x-car.x,z-car.z)-car.yaw
  const right=-2*Math.atan2(Math.sin(angle),Math.cos(angle))

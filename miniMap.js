@@ -1,6 +1,8 @@
 import {street,roads} from './world.js'
+import {inCubillo,mechanic,cubilloEntry} from './shared/cubillo.js'
+import {atFarEnd,farEnd} from './shared/vegaTravel.js'
 import {inVega} from './shared/vega.js'
-import {localMap} from './vegaMap.js'
+import {localMap,cubilloMap} from './vegaMap.js'
 import {inLake,onBeach,beach} from './shared/arquillo.js'
 import {lakeMap,fishingPoint} from './arquilloMap.js'
 import {approachN322} from './shared/bonanza.js'
@@ -264,7 +266,9 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   tunnel=p.tunnel;previousDrops=drops
   g.save();g.translate(n,n);g.rotate(yaw);g.scale(scale,scale);g.translate(-x,-z)
   const vega=perimeter&&perimeter!==DUEL_BOUNDS&&inVega(x,z)
-  if(lake)lakeMap(g)
+  const cubillo=inCubillo(x,z)
+  if(cubillo)cubilloMap(g)
+  else if(lake)lakeMap(g)
   else if(vega)localMap(g,p)
   else draw(g,p)
   drawCorderoRoute(g,p.corderoMarker?.route,2.45)
@@ -295,7 +299,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  const points=lake?[]:vega?[p.huntMission&&p.huntMarker]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
+  const points=lake?[]:cubillo?[{...mechanic,kind:'start'},{...cubilloEntry,kind:'return'}]:
+   vega?[p.huntMission&&p.huntMarker,!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
   if(lake&&p.lakeTrip)points.push({...beach,kind:'lake'})
   for(const point of points){
    if(!point)continue

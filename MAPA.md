@@ -66,6 +66,16 @@ En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está proteg
 
 En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. En el tablón de Secretaría puedes [comprar huertas y anunciar las tuyas](README.md#cómo-comprar-y-vender-huertas). Puedes tener hasta dos. Desde tu primera compra, en el **aparcamiento de la salida de Huertas**, frente al cuartel de la Guardia Civil, puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino).
 
+### El Cubillo
+
+En **Todos contra todos**, sigue el camino de [la Vega](#la-vega-del-cubillo) hasta después de la última huerta. Confirma el desplazamiento a pie o con tu vehículo. Llegas a una explanada junto a los chopos de la **N-322, km 292**. Para volver, acércate al mismo punto junto a la carretera.
+
+Al cruzar la nacional verás el **Hostal Restaurante La Vega** con su terraza cubierta y su cartel amarillo del menú. Busca la nave blanca y azul con el rótulo **GG**. Entra por el portón del **Taller García González** y acércate al Mecánico junto al kart para empezar [A ras de suelo](README.md#a-ras-de-suelo). El trazado de conos de la explanada mide unos 178 metros por vuelta.
+
+### Circuito urbano
+
+En [Circuito](README.md#circuito) la salida y la meta están junto a la fuente de **Mayor con Correos**. Baja por [Correos](#calle-correos), pasa la iglesia y continúa por **Avenida del Ayuntamiento**. Las barreras cierran el desvío al cuartel. Gira a la izquierda hacia [Huertas](#calle-huertas-y-travesía-huertas) y de nuevo a la izquierda para subir por **Mayor** hasta la curva de la fuente. Son unos **517 metros** por vuelta, con casi 13 metros de desnivel entre el punto más bajo y la meta. Las calles del mundo abierto conservan sus accesos habituales.
+
 ### N-322 hacia Alcaraz y Povedilla
 
 Durante [Harina de otro costal](README.md#harina-de-otro-costal) aparece un recuadro bajo el plano de la Venta Bonanza. Desde Huertas, toma la N-322 en dirección a Alcaraz. Al pasar la curva de los chopos encontrarás el taller y las casas de **El Horcajo**. Más adelante verás **Alcaraz** en la ladera izquierda y las ruinas de su castillo en lo alto del cerro. Gira a la derecha en el cruce señalizado de la **CM-3208** y sigue hasta la parroquia de **Povedilla**. El recorrido abrevia las distancias y termina en el atrio.

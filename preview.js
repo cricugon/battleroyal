@@ -95,7 +95,7 @@ export function start(createTraffic,solo=false){
  }
  function render(dt=0,phase=0,walk=0,kick=0,reload=0,aim=0,sprint=0,eye=EYE_HEIGHT,holstered=false,view=player,vaultPose=null){
  let {x,z,yaw,pitch}=view;
- let roll=0,plant=0,lean=0,focusEave=0
+ let roll=view.roll||0,plant=0,lean=0,focusEave=0
  if(vaultPose){
   const t=vaultPose.progress,step=T.MathUtils.smoothstep
   if(vaultPose.correos){
@@ -163,7 +163,7 @@ export function start(createTraffic,solo=false){
  updateFlags(climate,dt,view)
  updateWeatherAudio(climate,view)
  let zoom=1+aim*((ITEMS[view.weapon]?.zoom||1)-1)
- let f=360/Math.PI*Math.atan(Math.tan((64+3*sprint)*Math.PI/360)/zoom);if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix()}
+ let f=view.fov??360/Math.PI*Math.atan(Math.tan((64+3*sprint)*Math.PI/360)/zoom);if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix()}
  const now=performance.now()
  const u=Math.round(x),v=Math.round(z),w=Math.round(y)
  // Keep static shadows fixed in world space while walking. Refresh moving

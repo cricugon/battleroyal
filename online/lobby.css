@@ -48,15 +48,15 @@
 #home .join{color:#0a131a;background:var(--gold);margin-top:clamp(20px,3vh,32px);box-shadow:0 5px 25px #cf842112}
 #home .join:hover{background:#ffdb6a;transform:translateY(-1px)}
 #home .join:disabled{opacity:.65;cursor:progress}#home .join svg{stroke-width:2.6;width:21px}
-#joinDuel{width:100%;margin-top:11px;padding:9px 16px;gap:15px;justify-content:space-between;
+:is(#joinDuel,#joinCircuit){width:100%;margin-top:11px;padding:9px 16px;gap:15px;justify-content:space-between;
  background:linear-gradient(110deg,#133856eb,#14202efa 60%,#392330ec);border:1px solid #accde772;
  border-radius:6px;transition:background .18s,transform .18s;text-align:left}
-#joinDuel>span{flex:1;font:19px/1.1 Cond;letter-spacing:.045em;text-transform:uppercase}
-#joinDuel small{display:block;color:#cad9e8;font:13px/1.16 Barlow;letter-spacing:0;text-transform:none;margin-top:3px}
-#joinDuel svg:first-child{width:35px;height:28px}
-#joinDuel svg:last-child{width:19px;height:19px}
-#joinDuel:hover{background:#1d354a;border-color:#94d4fa;transform:translateY(-1px)}
-#joinDuel:disabled{opacity:.65;cursor:progress}
+:is(#joinDuel,#joinCircuit)>span{flex:1;font:19px/1.1 Cond;letter-spacing:.045em;text-transform:uppercase}
+:is(#joinDuel,#joinCircuit) small{display:block;color:#cad9e8;font:13px/1.16 Barlow;letter-spacing:0;text-transform:none;margin-top:3px}
+:is(#joinDuel,#joinCircuit) svg:first-child{width:35px;height:28px}
+:is(#joinDuel,#joinCircuit) svg:last-child{width:19px;height:19px}
+:is(#joinDuel,#joinCircuit):hover{background:#1d354a;border-color:#94d4fa;transform:translateY(-1px)}
+:is(#joinDuel,#joinCircuit):disabled{opacity:.65;cursor:progress}
 #home #solo{background:#0b141f80;border:1px solid #ffffff50;font-size:16px;height:clamp(40px,5.7vh,54px);margin-top:12px;gap:10px}
 #home #solo svg{width:17px}
 #loginError{color:#ffb5a7;font-size:14px;line-height:1.32;margin-top:13px}
@@ -141,7 +141,7 @@
  #authwrap,#identity{grid-column:1;grid-row:1/4;align-self:center;margin:0}
  #authnav{margin-top:0}
  #loginError{grid-column:1/-1;grid-row:4;text-align:center}
- #home .join,#home #solo,#joinDuel{margin-top:8px;grid-column:2}
+ #home .join,#home #solo,:is(#joinDuel,#joinCircuit){margin-top:8px;grid-column:2}
 }
 /* Keep the account shortcuts beside the play buttons in compact landscape. */
 @media(max-height:876px) and (min-height:711px){
@@ -154,6 +154,19 @@
  #home .h-main:has(#identity:not([hidden])) h1{font-size:min(19.5vw,clamp(43px,100vh - 596px,80px))}
  .h-main:has(#identity:not([hidden])) .eyebrow{display:none}
  #identity{margin-top:12px}
+}
+@media(min-height:521px) and (max-height:820px){
+ #home #joinCircuit,#home #joinDuel{margin-top:7px;padding-block:6px}
+ #home .join,#home #solo{margin-top:9px}
+ #home #identity{margin-top:9px}
+ #home:has(#identity:not([hidden])) .h-intro .eyebrow{display:none}
+}
+@media(min-width:681px) and (min-height:521px) and (max-height:750px){
+ #home .h-main:has(#identity:not([hidden])) .h-intro{display:none}
+}
+@media(max-height:520px) and (min-width:560px){
+ #home #identity:not([hidden]){grid-row:1/5}
+ #home #loginError{grid-row:5}
 }
 /* Dejar sitio para el aviso sin reducir las zonas táctiles. */
 @media(max-width:680px) and (max-height:810px){
@@ -177,7 +190,7 @@
  #home:has(#identity:not([hidden])) .h-foot{min-height:44px;padding-block:0}
  #home .h-main:has(#identity:not([hidden])) .h-intro{display:none}
  #home #identity{grid-column:1;grid-row:1/4;align-self:center;margin:0}
- #home #identity:not([hidden])~:is(#connect,#solo,#joinDuel){margin-top:6px}
+ #home #identity:not([hidden])~:is(#connect,#solo,#joinDuel,#joinCircuit){margin-top:6px}
  #identity .h-player{font-size:26px;margin:2px 0 8px}
  #identity #editAvatar{padding:5px 9px;margin-bottom:6px}
  #identity .h-record{padding:4px 0}

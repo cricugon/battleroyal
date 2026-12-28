@@ -1,4 +1,5 @@
 import {TITLE as fishingTitle} from './shared/fishing.js'
+import {kartTitle} from './shared/kartLesson.js'
 import {TITLE as netTitle} from './shared/crayfish.js'
 import {readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
@@ -237,6 +238,17 @@ const catalog=[{
  hint:'Termina «El negocio del sedal» y vuelve a la charca. Lleva a Axel en el Ribera por el desvío de Villanueva de la Fuente.',
  localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador. Solo una vez.',
  prize:'Desbloquea el río, las redes y la venta de cangrejos a 1 moneda por unidad. Hasta 80 XP. Solo una vez.'
+},{
+ id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
+ art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <rect width="300" height="152" fill="#122945"/>
+ <path d="M0 125 300 20v132H0" fill="#15487e"/>
+ <g transform="rotate(-7 150 85)"><path fill="#0c121c" d="M46 74h50v48H46zm162 0h50v48h-50Z"/>
+ <path fill="#218af0" stroke="#92dcff" stroke-width="3" d="m85 85 43-16 7-25h30l7 25 43 16 15 29H71z"/>
+ <path fill="#ffca37" d="M140 47h20l8 40h-36z"/><path stroke="#fff" stroke-width="5" d="M66 103h166m-124-39h84"/>
+ <path stroke="#101c29" stroke-width="7" d="M112 64l-12-27h100l-12 27"/></g></svg>`,
+ hint:'Recorre la Vega hasta el final y viaja a El Cubillo. Entra en la nave blanca y azul y habla con el mecánico.',
+ prize:'Completa dos vueltas de prueba. Recibirás tu kart y acceso a Circuito y al taller. Hasta 80 XP. Solo una vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})

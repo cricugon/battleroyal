@@ -29,6 +29,7 @@ const grocer=['#202941','#343944','#ffcb50']
 const tobacconist=['#37534f','#3b3634','#bda371']
 function colors(outfit){
  if(outfit==='axel')return ['#727f40','#394733','#daad60','#497259']
+ if(outfit==='mechanic')return ['#23579f','#184586','#8acbff']
  if(outfit==='municipal')return ['#a8c9de','#303d52','#1a5066']
  if(outfit==='estanquero')return tobacconist
  return outfit==='tendero'?grocer:outfit==='echato'?fieldColors:outfit==='alguacil'?groundskeeper:outfit==='caballista'?rider:outfit==='investor'?investor:designs[outfit]
@@ -108,7 +109,22 @@ function print(outfit,lite){
    path(['#434b30','#978554','#353327','#5b6741','#a49a71'][i%5],...shape)
   }
  }
- if(outfit==='municipal'){
+ if(outfit==='mechanic'){
+  rect(0,0,896,126,'#16365d')
+  rect(0,119,896,10,accent)
+  rect(895,140,130,38,'#103565')
+  rect(895,149,130,15,accent)
+  rect(215,0,18,626,'#112944')
+  rect(222,0,4,595,'#b1b8c2')
+  path('#152a42',124,0,163,109,224,45,287,109,324,0)
+  for(const x of [68,278])pocket(x,193,101,96)
+  label('GG',331,163,84,48,'#ecf5ff')
+  label('TALLER',672,205,296,49,'#97c3ed')
+  label('GARCÍA',672,275,296,68,'#fff')
+  label('GONZÁLEZ',672,337,296,52,'#fff')
+  rect(0,589,895,31,'#16365d')
+  rect(0,932,895,13,'#85abd2')
+ }else if(outfit==='municipal'){
   for(let i=0;i<1024;i+=10)rect(i,0,1.8,i<896?620:1024,'#224e7924')
   rect(212,0,23,620,'#82a2bd')
   path('#d7e4f0',109,0,152,112,224,45,296,112,339,0)

@@ -123,7 +123,7 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','progressBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','joinCircuit','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','progressBtn'])el(id).disabled=value
 }
 el('progressBtn').onclick=()=>{
  if(current&&!pending)openProgress(current)
@@ -258,6 +258,23 @@ el('authform').onsubmit=async e=>{
    button.click()
    return
   }
+  if(e.submitter===el('joinCircuit')){
+   const kart=await request('kart',{op:'profile'})
+   if(!kart.unlocked)throw Error('Consigue tu kart en «A ras de suelo». Viaja a El Cubillo desde el final de la Vega en Todos contra todos.')
+   el('message').textContent='Cerrando las calles para la contrarreloj…'
+   el('home').hidden=true
+   document.body.classList.add('loading')
+   try{
+    const {circuit}=await import('./game.js')
+    await circuit()
+    homePad.dispose()
+   }catch(error){
+    document.body.classList.remove('loading')
+    el('home').hidden=false
+    throw error
+   }
+   return
+  }
   const {active,duelId,plotReturn}=await request('playing')
   if(active&&!await confirmSwitch(active,duel)){
    busy(false)
@@ -293,4 +310,10 @@ busy(true)
 refresh().catch(()=>{
  displayError('No se pudo consultar la sesión.')
  return missionNotice(null)
-}).finally(()=>{busy(false);if(reason)displayError(reason)})
+}).finally(()=>{
+ busy(false)
+ const race=sessionStorage.getItem('rr-circuit')
+ sessionStorage.removeItem('rr-circuit')
+ if(reason)displayError(reason)
+ else if(current&&race)el('authform').requestSubmit(el('joinCircuit'))
+})

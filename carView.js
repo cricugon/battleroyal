@@ -1,6 +1,7 @@
 import {trafficView} from './traffic.js'
 import {blocked} from './world.js'
 import {inBounds} from './shared/perimeter.js'
+import {inCubillo} from './shared/cubillo.js'
 import {inVega} from './shared/vega.js'
 import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
@@ -41,7 +42,7 @@ function clearance(x,z,u,v,length,duel,harinaRoute){
  // En la Vega el terreno bajo la cámara determina su altura. Acortar
  // el brazo en el borde del camino la metería en el coche al subir.
  if(inVega(x,z))return length
- const clear=d=>inBounds(x-u*d,z-v*d,.24,duel,harinaRoute)&&!blocked(x-u*d,z-v*d,.24)
+ const clear=d=>(inCubillo(x,z)||inBounds(x-u*d,z-v*d,.24,duel,harinaRoute))&&!blocked(x-u*d,z-v*d,.24)
  let safe=0
  while(safe<length){
   let end=min(safe+.3,length)

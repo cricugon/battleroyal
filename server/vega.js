@@ -1,4 +1,5 @@
 import {setupFarms} from './farms.js'
+import {atCubilloExit} from '../shared/cubillo.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
@@ -104,13 +105,13 @@ export async function setupVega(db,match,refreshWallet){
    }
    if(q.type==='bike'||q.type==='travel'){
     const bike=q.type==='bike',car=p.vehicle
-    if(bike?!atBikePark(p):!local&&!atTurn(p))return reply(invalid)
+    if(bike?!atBikePark(p):!local&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
     const rider=car?.copilot!=null?match.players.get(car.copilot):null
     const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
     if(!bike&&!canTravel())return reply({error:'Sigue las indicaciones del encargo antes de viajar.'})
     // Al llegar, cada ocupante conserva sus propias huertas y su protección.
     // El copiloto recibe sus datos por el estado privado, no por el GPS del conductor.
-    const [result,guest]=await Promise.all([gardens.catalogue(id),rider&&q.to==='vega'?gardens.catalogue(rider.id):null])
+    const [result,guest]=await Promise.all([gardens.catalogue(id),rider&&(q.to==='vega'||q.to==='vegaEnd')?gardens.catalogue(rider.id):null])
     if(match.players.get(id)!==p||!p.connected||p.dead||p.trading||p.cinematic||p.vehicle!==car)return reply(invalid)
     if(bike)return reply(collect(match,p,result))
     if((car?.copilot??null)!==(rider?.id??null)||rider&&rider.vehicle!==car)return reply(invalid)

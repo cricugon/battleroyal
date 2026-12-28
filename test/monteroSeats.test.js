@@ -5,7 +5,9 @@ import {createRequire} from 'node:module'
 import {buildSync} from 'esbuild'
 import {Match} from '../dist/match.mjs'
 import {copilotYaw,huntHouse,monteroPark,monteroReturnMs} from '../shared/montero.js'
-import {vegaTurn,townReturn,atEntry} from '../shared/vegaTravel.js'
+import {vegaEntry} from '../shared/vega.js'
+import {atCubilloExit} from '../shared/cubillo.js'
+import {vegaTurn,townReturn,atEntry,atFarEnd,farEnd} from '../shared/vegaTravel.js'
 
 function scene(){
  const m=new Match({now:100000,crowd:false}),car=m.montero
@@ -155,7 +157,7 @@ test('La radio del Montero conserva su reloj al cambiar de plaza y se apaga al v
  assert.equal(m.carState(car).radioStartedAt,undefined)
 })
 
-test('Montero · el conductor lleva al copiloto y la carga en ambos sentidos entre Robledo y la Vega',async()=>{
+test('Montero · el conductor lleva al copiloto y la carga entre Robledo, la Vega y El Cubillo',async()=>{
  const {m,car,a,b,enter,exit}=scene()
  const {outputFiles}=buildSync({
   entryPoints:[fileURLToPath(new URL('../server/vega.js',import.meta.url))],
@@ -181,10 +183,17 @@ test('Montero · el conductor lleva al copiloto y la carga en ambos sentidos ent
  a.housing={phase:'climb'}
  assert.ok((await travel(a,'vega')).error)
  delete a.housing
- for(const to of ['vega','town']){
+ for(const to of ['vega','cubillo','vegaEnd','town']){
+  if(to==='cubillo'||to==='town'){
+   assert.ok((await travel(a,to)).error)
+   const end=to==='cubillo'?farEnd:vegaEntry
+   Object.assign(car,end)
+   m.seat(a,car)
+  }
   assert.ok((await travel(b,to)).error)
   assert.ok((await travel(a,to)).point)
-  assert.ok(to==='vega'?atEntry(car):Math.hypot(car.x-townReturn.x,car.z-townReturn.z)<6)
+  const reached={vega:atEntry,cubillo:atCubilloExit,vegaEnd:atFarEnd,town:p=>Math.hypot(p.x-townReturn.x,p.z-townReturn.z)<6}
+  assert.ok(reached[to](car))
   for(const axis of ['x','y','z'])assert.equal(b[axis],car[axis])
   assert.equal(car.driver,a.id)
   assert.equal(car.copilot,b.id)

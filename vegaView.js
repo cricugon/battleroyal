@@ -1,8 +1,10 @@
 import {plots,inVega,plotAt,frontage,plotLimit} from './shared/vega.js'
-import {atBikePark,atEntry,atTurn,gateHere} from './shared/vegaTravel.js'
+import {atBikePark,atEntry,atTurn,atFarEnd,gateHere} from './shared/vegaTravel.js'
 import {isAtNotice} from './shared/townHall.js'
 import {createVega,addVegaSign} from './vega.js'
-import {atlas,hectares} from './vegaMap.js'
+import {inCubillo,atCubilloExit} from './shared/cubillo.js'
+import {addCubillo} from './cubillo.js'
+import {atlas,hectares,cubilloMap} from './vegaMap.js'
 import {fieldView,manual} from './vegaField.js'
 import {createVegaHands} from './vegaHands.js'
 import {touchDevice} from './touchDevice.js'
@@ -29,7 +31,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  document.querySelector('#pausemenu .footmenu')?.prepend(help)
  addVegaSign(scene)
  const touch=touchDevice(),farms={},stamps={}
- let zone,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
+ let zone,garage,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
  let context,working,field,hands,serial=0,pending=false,reloadBoard,market=Promise.resolve()
  const now=()=>Date.now()+offset
  async function request(q){
@@ -76,7 +78,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    }
    finish()
    next=0
-   message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
+   message(to==='cubillo'?'El Cubillo · Cruza la N-322 hacia el taller azul':to==='vegaEnd'?'Vega del Cubillo · Camino a Robledo':to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
   }catch{message('No se pudo confirmar el viaje. Vuelve a intentarlo.')}
   finally{pending=false}
  }
@@ -307,6 +309,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   if(context==='town')board(true)
   else if(context==='vega')travel('vega')
   else if(context==='return')travel('town')
+  else if(context==='cubillo'||context==='vegaEnd')travel(context)
   else if(context==='field')work(plotAt(p.x,p.z))
   else board(false,gateHere(p))
   return true
@@ -334,6 +337,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    if(!working&&!loading&&(now()>=next||Math.abs(lastZ-p.z)>76))refresh()
   }else if(local)zone.hide()
   local=here
+  if(inCubillo(p.x,p.z)){
+   garage??=addCubillo(scene)
+   garage.update(p,now())
+  }else if(garage)garage.hide()
   let text=''
   context=null
   if(enabled&&!dialog.open){
@@ -348,6 +355,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    else if(atTurn(p)&&!mission){
     context='vega'
     text=p.vehicle?'¿Ir a la Vega con tu vehículo?':'¿Ir a la Vega?'
+   }else if(!mission&&atFarEnd(p)){
+    context='cubillo';text=p.vehicle?'¿Ir a El Cubillo con tu vehículo?':'¿Ir a El Cubillo?'
+   }else if(!mission&&atCubilloExit(p)){
+    context='vegaEnd';text=p.vehicle?'¿Volver a la Vega con tu vehículo?':'¿Volver a la Vega?'
    }else if(here&&!p.huntFocus){
     if(t&&owned.includes(t.id)){
      if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t){
@@ -370,5 +381,16 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    if(prompt.textContent!==caption)prompt.textContent=caption
   }
  }
- return {act,paint,finish,control,marketChanged,get working(){return !!working},showMap(){board(false,gateHere(p))},get open(){return dialog.open}}
+ function showMap(){
+  if(!inCubillo(p.x,p.z))return board(false,gateHere(p))
+  const body=panel('El Cubillo','N-322 · km 292')
+  const map=document.createElement('canvas')
+  map.width=1260;map.height=744;map.style.cssText='width:100%;height:100%;object-fit:contain'
+  body.append(map)
+  const g=map.getContext('2d')
+  g.scale(6,6);g.translate(105,59)
+  cubilloMap(g,p)
+  status('Entra en la nave blanca y azul para hablar con el mecánico. Al otro lado de la nacional se vuelve a la Vega.')
+ }
+ return {act,paint,finish,control,marketChanged,showMap,get working(){return !!working},get open(){return dialog.open}}
 }

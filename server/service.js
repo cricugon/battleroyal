@@ -11,6 +11,7 @@ import {setupPanel} from './panel.js'
 import {setupStore} from './store.js'
 import {StoreCounter} from './storeCounter.js'
 import {soloStore} from './soloStore.js'
+import {setupKart} from './kart.js'
 import {setupVega} from './vega.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
@@ -72,6 +73,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  await store.recoverCotos()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
  soloStore(app,auth,store,clients)
+ await setupKart(app,db,auth,match,clients)
  const retrySales=await setupVega(db,publicRoom.match,refreshWallet)
  await setupSoloActivity(app,db,auth,clients,publicRewards)
  await setupPanel(app,db,clients)

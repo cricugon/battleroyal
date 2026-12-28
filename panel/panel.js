@@ -13,7 +13,8 @@ import {TITLE as flourTitle} from '../shared/harinaStory.js'
 import {TITLE as huntTitle} from '../shared/huntTutorial.js'
 import {TITLE as fishingTitle} from '../shared/fishing.js'
 import {TITLE as netTitle} from '../shared/crayfish.js'
-const jobs={crayfish:netTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle}
+import {kartTitle} from '../shared/kartLesson.js'
+const jobs={kart:kartTitle,crayfish:netTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

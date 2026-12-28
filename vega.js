@@ -616,7 +616,7 @@ export function createVega(scene){
  ends.finish()
  sign(root,mid,1.42,start+5.44,Math.PI,2.7,'Robledo','2 km  ·  Regreso')
  sign(root,frontage+.29,1.62,start-7.5,.87,2.66,'Vega del Cubillo','Huertas  V01 – V20')
- sign(root,mid,1.42,vegaEnd-.46,0,2.52,'Fin del camino','Vega del Cubillo')
+ sign(root,mid,1.42,vegaEnd-.46,0,2.8,'El Cubillo','N-322  ·  Taller GG')
  let previous=0
  function update(p,visitors=[],farms={},now=Date.now(),owners={}){
   root.visible=true

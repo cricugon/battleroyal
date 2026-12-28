@@ -4,6 +4,7 @@ import {inBounds,outsideTown} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar,missionVehicle} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
+import {inCubillo,cubilloParking} from './cubillo.js'
 import {inVega,frontage,roadEdge,onVegaTrack,vegaEntry,vegaEnd} from './vega.js'
 import {canDriveMontero,monteroPark} from './montero.js'
 import {fishingParking} from './charca.js'
@@ -19,12 +20,14 @@ export {missionVehicle}
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
 const southRoute=car=>car.harinaRoute==='river'?'river':car.cupra&&car.harinaRoute
 export function carInBounds(car,x,z,duel,yaw=car.yaw){
- if(!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
+ const cubillo=inCubillo(x,z)
+ if(!cubillo&&!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
  if(duel||missionVehicle(car))return false
  // En el camino estrecho importa la huella al girar, no el radio de
  // una circunferencia. Una cancela abierta solo permite entrar a pie.
  const {w,l}=bounds(car),s=sin(yaw),c=cos(yaw)
  const dx=w*abs(c)+l*abs(s),dz=w*abs(s)+l*abs(c)
+ if(cubillo)return cubilloParking(x,z,dx,dz)
  if(z-dz<vegaEnd||z+dz>vegaEntry.z+5)return false
  const sign=abs(z-vegaEntry.z+7.5)<dz+1.15
  if(x-dx<frontage+(sign?1.34:.4))return false

@@ -106,7 +106,7 @@ function style({body,hair:cut,hairColor,skin,hat,outfit},lite){
  const {grid,geometry}=surface()
  const grocer=outfit==='tendero',tobacconist=outfit==='estanquero',id=grocer?outfit:cut
  const keeper=id==='alguacil',javier=id==='javier'
- const shortCurls=outfit==='municipal'&&id===4
+ const shortCurls=(outfit==='municipal'||outfit==='mechanic')&&id===4
  const hair=new T.Color(keeper?'#524942':grocer?'#3f302c':tobacconist?'#fffef9':hairColors[hairColor]),shaved=hair.clone().lerp(new T.Color(skinColors[skin]),grocer?.17:.39)
  const grey=keeper&&new T.Color('#928b85')
  const h=body?-9:0

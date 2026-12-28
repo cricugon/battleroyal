@@ -25,6 +25,7 @@ const pages=['pagePrev','pageNext']
 const menus=['pause','accept','cancel',...pages,'up','down','west','east']
 export const contexts={
  foot:[...common,...Object.keys(groups['A pie']),...Object.keys(groups.Combate)],
+ kart:[...common,...Object.keys(groups.Coche).slice(1),'lookLeft','lookRight','lookUp','lookDown'],
  car:[...common,...Object.keys(groups.Coche).slice(1)],
  replay:['skip','pause'],cinematic:['skip','pause'],initial:['accept','pause'],menu:menus,pause:menus
 }

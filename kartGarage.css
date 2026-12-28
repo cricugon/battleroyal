@@ -1,0 +1,245 @@
+#kartGarage {
+ --kg-navy:#091524;--kg-line:#2b3c50;--kg-muted:#9cacc1;--kg-ice:#69bcff;
+ color:#f4f8ff;background:var(--kg-navy);font:16px/1.18 Barlow,Arial,sans-serif;
+ height:min(94dvh,780px);width:min(96vw,1210px);max-width:100vw;max-height:100dvh;
+ margin:auto;padding:0;overflow:hidden;border:1px solid #53677d;border-radius:16px;
+ box-shadow:0 12px 64px #010811a1;cursor:auto;color-scheme:dark
+}
+#kartGarage[open]{display:flex;flex-direction:column}
+#kartGarage::backdrop{background:#010810bb;backdrop-filter:blur(6px)}
+#kartGarage :is(header,button,.kgBrand,.kgCash,.kgCaption,.kgSlots,.kgHeading,.kgTagPrice,.kgTag,.kgImpact){display:flex;align-items:center}
+#kartGarage button{justify-content:center;gap:8px;cursor:pointer;line-height:1;border-radius:7px;transition:background .12s,border-color .12s}
+#kartGarage :is(button:focus-visible,button.padFocus){outline:2px solid #fff;outline-offset:-3px}
+#kartGarage button:disabled{cursor:default}
+#kartGarage[aria-busy] button{cursor:progress;pointer-events:none}
+#kartGarage :is(header,nav,.kgRace,.kgTag,.kgBuy,.kgHeading){text-transform:uppercase;font:19px/1 Cond,Arial,sans-serif;letter-spacing:.6px}
+#kartGarage header{gap:12px;padding:14px 21px;border-bottom:1px solid var(--kg-line);background:#101f31}
+#kartGarage .kgBrand{gap:17px;font:25px/.98 Heavy,sans-serif}
+#kartGarage .kgBrand strong{letter-spacing:-5px;color:#eef6ff;font:56px/.88 Heavy,sans-serif;transform:skewX(-19deg)}
+#kartGarage .kgBrand strong i{font-style:normal;color:#409dff}
+#kartGarage .kgBrand span{display:block;color:var(--kg-ice);font:13px/1.25 Cond,sans-serif;letter-spacing:2.2px}
+#kartGarage .kgBalance{margin-left:auto;margin-right:8px;font:22px Heavy,sans-serif}
+#kartGarage .kgCash{gap:6px;color:var(--accent);white-space:nowrap;letter-spacing:.2px}
+#kartGarage .kgCash i{display:grid;place-items:center;flex:none;width:1em;height:1em;border-radius:50%;font:italic 1em/1 Heavy,sans-serif;background:var(--accent);color:#32220c;border:1px solid #ffe6aa;box-shadow:0 2px #c88d31}
+#kartGarage header button{height:42px;padding:0 14px;background:#1f344b;text-transform:uppercase}
+#kartGarage header button:last-child{padding:0 10px}
+#kartGarage .kgRace{background:#1867c6}
+#kartGarage main{min-height:0;flex:1;display:grid;grid-template-columns:55% 45%}
+#kartGarage :is(.kgShowcase,.kgOptions){display:flex;flex-direction:column;min-width:0;min-height:0}
+#kartGarage .kgStage{
+ isolation:isolate;position:relative;flex:1;overflow:hidden;
+ background:radial-gradient(ellipse at 45% 88%,#41739b 0,transparent 58%),linear-gradient(145deg,#172e4b,#28486c 47%,#12243d 70%)
+}
+#kartGarage .kgStage:before,#kartGarage .kgStage:after{content:'';position:absolute;pointer-events:none;z-index:-1}
+#kartGarage .kgStage:after{
+ inset:30% -55% -50%;transform:perspective(300px) rotateX(60deg);background-size:50px 50px;
+ background-image:linear-gradient(to right,#afdeff22 1px,transparent 1px),linear-gradient(to bottom,#afdeff22 1px,transparent 1px);
+ mask-image:linear-gradient(transparent 8%,black 45%,transparent 72%)
+}
+#kartGarage .kgStage:before{width:80%;height:34%;top:45%;left:10%;border-radius:50%;border:1px solid #acceee63;background:radial-gradient(#5f85ac54 59%,#6493be55 60%,#91c7fa42 61%,#92bde72c 61%)}
+#kartGarage .kgStage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#kartGarage .kgStage canvas:active{cursor:grabbing}
+#kartGarage .kgTag{position:absolute;top:15px;left:19px;align-items:flex-start;flex-direction:column;pointer-events:none;gap:3px;text-shadow:0 2px 6px #091524da}
+#kartGarage .kgTag span{font-size:13px;letter-spacing:2px;color:#bad7f7}
+#kartGarage .kgTag strong{font:italic clamp(24px,3vw,39px)/1 Heavy,sans-serif}
+#kartGarage .kgCaption{position:absolute;bottom:15px;right:17px;gap:10px;font-size:13px;color:#d4e5f7;pointer-events:none}
+#kartGarage .kgSpin{width:39px;height:39px;background:#0b1528b8;border:1px solid #a6c4df57;pointer-events:auto}
+#kartGarage .kgSheet{padding:19px 25px 26px;background:#0f2034;border-top:1px solid var(--kg-line)}
+#kartGarage .kgHeading{gap:12px;justify-content:space-between;margin-bottom:16px}
+#kartGarage .kgHeading span{font:13px Barlow,sans-serif;text-transform:none;color:#b4c3d6;letter-spacing:0}
+#kartGarage .kgMeasures{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+#kartGarage .kgGauge{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;font-size:15px}
+#kartGarage .kgGauge strong{font:16px Cond,sans-serif;color:#c7daf2}
+#kartGarage .kgGauge i{grid-column:span 2;display:block;position:relative;height:6px;background:#2c4056;border-radius:2px;overflow:hidden}
+#kartGarage .kgGauge i:after{position:absolute;left:50%;height:100%;border-left:1px solid #0f2034;top:0;content:''}
+#kartGarage .kgGauge :is(b,em){position:absolute;height:100%;background:#61adff}
+#kartGarage .kgGauge em{background:currentColor}
+#kartGarage .kgOptions{border-left:1px solid var(--kg-line)}
+#kartGarage nav{display:flex;background:#0d1a2a;border-bottom:1px solid var(--kg-line)}
+#kartGarage nav button{flex:1;border-radius:0;height:56px;color:var(--kg-muted);text-transform:uppercase}
+#kartGarage nav [aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -3px;background:#1d2b37}
+#kartGarage .kgSlots{padding:14px 17px;gap:6px;flex-wrap:wrap}
+#kartGarage .kgSlots button{padding:0 11px;background:#16263b;color:#bdcce1;height:35px;font:16px Cond,sans-serif;border:1px solid var(--kg-line)}
+#kartGarage .kgSlots [aria-pressed=true]{color:#fff;background:#1d5792;border-color:#509ce0}
+#kartGarage .kgChoices{background:none;display:flex;gap:8px;flex:1;padding:3px 17px 14px;touch-action:pan-y;scroll-padding:6px}
+#kartGarage .kgChoices button{position:relative;justify-content:space-between;min-height:64px;padding:9px 16px;gap:9px;background:#152337;border:1px solid #243952;font:20px/1.08 Cond,sans-serif;overflow:hidden;touch-action:pan-y}
+#kartGarage .kgChoices [aria-pressed=true]{background:#2b3030;border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+#kartGarage .kgChoices small,#kartGarage .kgImpact{display:flex;gap:3px 11px;flex-wrap:wrap;margin-top:5px;font:14px/1.15 Barlow,Arial,sans-serif;color:#b6c8df}
+#kartGarage .kgTagPrice{width:auto;font:18px Cond,sans-serif;color:var(--kg-muted);flex-shrink:0}
+#kartGarage .kgTagPrice svg{color:#7ee9bc;width:20px;height:20px}
+#kartGarage .kgNeg{color:#ff988b}
+#kartGarage .kgPos{color:#7decc2}
+#kartGarage .kgSwatches{display:grid;grid-template-columns:repeat(4,1fr);align-content:start}
+#kartGarage .kgSwatches button{flex-direction:column;gap:5px;padding:5px 7px;min-height:65px;text-align:center}
+#kartGarage .kgSwatches button>i{width:100%;height:31px;border-radius:4px;box-shadow:inset 0 1px 5px #fff3;background-image:linear-gradient(165deg,#fff3 43%,transparent 44%)!important}
+#kartGarage .kgSwatches b{font:italic 26px/1 Heavy,sans-serif}
+#kartGarage .kgSwatches .kgTagPrice{font-size:15px}
+#kartGarage .kgCheckout{padding:15px 20px 20px;border-top:1px solid var(--kg-line);background:#101f31}
+#kartGarage .kgCheckout strong{font:23px/1.04 Heavy,sans-serif}
+#kartGarage .kgFeedback:not(:empty){font-size:14px;color:#ffbc83;margin-top:6px}
+#kartGarage .kgBuy{background:var(--accent);width:100%;height:48px;color:#171c24;margin-top:12px;gap:12px}
+#kartGarage .kgBuy:enabled .kgCash{color:#171c24}
+#kartGarage .kgBuy:enabled .kgCash i{background:#171c24;color:var(--accent);border:0;box-shadow:none}
+#kartGarage .kgBuy:disabled{color:#bdcada;background:#22344b}
+@media (hover:hover){
+ #kartGarage button:enabled:hover{filter:brightness(1.2)}
+ #kartGarage :is(nav,.kgChoices) button:enabled:hover{background:#233852}
+}
+@media(max-width:1020px),(max-height:680px){
+ #kartGarage{width:100vw;height:100dvh;border-radius:0;border:0}
+ #kartGarage main{grid-template-columns:50% 50%}
+ #kartGarage header{padding:8px 14px;gap:8px;font-size:16px}
+ #kartGarage .kgBrand{font-size:20px}
+ #kartGarage .kgBrand strong{font-size:44px}
+ #kartGarage .kgBrand span{font-size:11px}
+ #kartGarage header button{height:36px;font-size:17px;padding:0 12px}
+ #kartGarage nav button{font-size:16px;height:43px;gap:6px}
+ #kartGarage .kgSlots{gap:5px;padding:8px 11px}
+ #kartGarage .kgSlots button{font-size:14px;height:31px;padding:0 8px}
+ #kartGarage .kgChoices{padding:2px 11px 9px;gap:6px}
+ #kartGarage .kgChoices button{font-size:17px;padding:8px 11px;min-height:56px}
+ #kartGarage .kgChoices small,#kartGarage .kgImpact{font-size:12px;gap:3px 8px}
+ #kartGarage .kgSwatches button{padding:5px}
+ #kartGarage .kgSwatches button>i{height:25px}
+ #kartGarage .kgCheckout{padding:11px 14px}
+ #kartGarage .kgCheckout strong{font-size:19px}
+ #kartGarage .kgBuy{height:40px;margin-top:9px;font-size:17px}
+ #kartGarage .kgSheet{padding:12px 17px 17px}
+ #kartGarage .kgHeading{font-size:16px;margin-bottom:11px}
+ #kartGarage .kgMeasures{gap:8px 16px}
+ #kartGarage .kgGauge{font-size:14px;gap:4px}
+ #kartGarage .kgTag{left:15px;top:13px}
+}
+@media(max-height:500px){
+ #kartGarage header{padding:5px 10px}
+ #kartGarage .kgBrand{font-size:17px}
+ #kartGarage .kgBrand strong{font-size:34px}
+ #kartGarage header button{height:33px;font-size:15px}
+ #kartGarage nav button{height:35px;font-size:15px}
+ #kartGarage .kgSlots{padding:6px 9px;gap:4px}
+ #kartGarage .kgSlots button{height:29px;font-size:14px;padding:0 6px}
+ #kartGarage .kgChoices button{font-size:16px;padding:6px 10px;min-height:46px}
+ #kartGarage .kgSwatches button{min-height:55px;padding:3px}
+ #kartGarage .kgCheckout{padding:7px 11px;display:grid;grid-template-columns:1fr auto;gap:3px 9px}
+ #kartGarage .kgCheckout strong{font-size:16px}
+ #kartGarage .kgFeedback{grid-column:span 2;font-size:12px}
+ #kartGarage .kgBuy{grid-row:1/3;grid-column:2;padding:0 10px;margin:0;height:100%;min-height:39px;max-width:158px;font-size:15px;text-align:left}
+ #kartGarage .kgSheet{padding:9px 13px 10px}
+ #kartGarage .kgHeading{display:none}
+ #kartGarage .kgMeasures{gap:6px 15px}
+ #kartGarage .kgGauge{font-size:12px;gap:2px}
+ #kartGarage .kgGauge strong{font-size:13px}
+ #kartGarage .kgGauge i{height:4px}
+ #kartGarage .kgCaption{bottom:8px;right:9px}
+ #kartGarage .kgCaption span{display:none}
+ #kartGarage .kgTag{top:9px;left:10px}
+ #kartGarage .kgTag strong{font-size:19px}
+ #kartGarage nav svg{display:none}
+ #kartGarage .kgImpact{margin-top:0}
+}
+@media(max-width:690px){
+ #kartGarage .kgBrand>div,#kartGarage header button span,#kartGarage nav button svg{display:none}
+ #kartGarage .kgBalance{font-size:17px;margin-right:0}
+ #kartGarage header button{font-size:15px;padding:0 9px;gap:5px}
+ #kartGarage header{gap:6px}
+ #kartGarage .kgBrand strong{font-size:34px}
+ #kartGarage .kgSlots button{font-size:13px}
+}
+@media(max-width:690px) and (min-height:501px){
+ #kartGarage main{grid-template-columns:1fr;grid-template-rows:43% 57%}
+ #kartGarage .kgStage{min-height:0}
+ #kartGarage .kgSheet{padding:9px 15px 12px}
+ #kartGarage .kgHeading{display:none}
+ #kartGarage .kgMeasures{gap:6px 16px}
+ #kartGarage .kgGauge{font-size:12px;gap:2px}
+ #kartGarage .kgGauge strong{font-size:13px}
+ #kartGarage .kgGauge i{height:4px}
+ #kartGarage .kgCaption span{display:none}
+ #kartGarage .kgOptions{border:0}
+ #kartGarage nav button{height:37px}
+ #kartGarage .kgSlots{padding:6px 9px;gap:4px}
+ #kartGarage .kgSlots button{height:30px}
+ #kartGarage .kgCheckout{padding:8px 12px}
+ #kartGarage .kgBuy{height:37px;margin-top:6px}
+}
+
+#kartTimes{
+ --kt-cols:42px minmax(0,1fr) 56px 118px 120px 24px;
+ width:min(94vw,870px);height:min(93dvh,810px);max-width:100vw;max-height:100dvh;
+ color:#f4f8ff;background:#091524;margin:auto;padding:0;cursor:auto;color-scheme:dark;
+ border:1px solid #53677d;border-radius:16px;box-shadow:0 12px 64px #010811a1;
+ overflow:hidden;font:16px/1.18 Barlow,Arial,sans-serif
+}
+#kartTimes[open]{display:flex;flex-direction:column}
+#kartTimes::backdrop{background:#010810bb;backdrop-filter:blur(6px)}
+#kartTimes :is(header,nav,footer){display:flex;align-items:center}
+#kartTimes header{gap:20px;padding:17px 23px;background:#101f31}
+#kartTimes h2{font:italic 35px/1 Heavy,sans-serif;text-transform:uppercase}
+#kartTimes header small{display:block;color:#9aceff;letter-spacing:1.55px;text-transform:uppercase;font:14px/1.5 Cond,sans-serif}
+#kartTimes header div{margin-left:auto;text-align:right}
+#kartTimes header strong{font:24px/1.2 Heavy,sans-serif;color:var(--accent)}
+#kartTimes :is(header,footer,p) button{padding:10px 15px;border-radius:6px;border:1px solid #30445e;background:#1f344b;font:17px Cond,sans-serif}
+#kartTimes header button{padding:8px}
+#kartTimes button{touch-action:pan-y}
+#kartTimes button:disabled{opacity:.5;cursor:default}
+#kartTimes :is(button:focus-visible,button.padFocus){outline:2px solid #fff;outline-offset:-3px}
+#kartTimes nav{background:#0d1a2a;border-block:1px solid #2b3c50}
+#kartTimes nav button{flex:1;height:48px;color:#afbdd1;letter-spacing:.5px;text-transform:uppercase;font:18px Cond,sans-serif;text-align:center;justify-content:center}
+#kartTimes nav [aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -3px;background:#1d2b37}
+#kartTimes :is(.ktHead,.ktLap){display:grid;grid-template-columns:var(--kt-cols);align-items:center;text-align:center;padding:0 20px;gap:12px}
+#kartTimes .ktHead{color:#9cacc1;line-height:36px;font-size:14px}
+#kartTimes .ktHead :nth-child(2){text-align:left}
+#kartTimes .ktBody{min-height:0;flex:1;padding:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#586c82 transparent;scrollbar-width:thin}
+#kartTimes ol{list-style:none;padding:0;margin:0}
+#kartTimes .ktLap{width:100%;min-height:57px;background:#121f32;border-top:1px solid #243952}
+#kartTimes li:nth-child(even) button{background:#0f1b2b}
+#kartTimes li button:is(.ktMe,[aria-expanded=true]){background:#163859;box-shadow:inset 3px 0 #69bcff}
+#kartTimes .ktRank{font:italic 19px Heavy,sans-serif;color:#bbd7f0}
+#kartTimes .ktPilot{text-align:left}
+#kartTimes .ktPilot b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:19px Cond,sans-serif}
+#kartTimes .ktPilot small{color:#aabed2;font-size:13px}
+#kartTimes .ktNumber{border-left:6px solid;transform:skewX(-11deg);border-radius:4px;padding-block:2px;text-shadow:0 0 3px #000,1px 1px 2px #000;font:19px Heavy,sans-serif}
+#kartTimes time{font:22px Cond,sans-serif;letter-spacing:.5px}
+#kartTimes .ktLap svg{color:#8aaaca}
+#kartTimes [aria-expanded=true] svg{transform:rotate(180deg)}
+#kartTimes .ktFaster{color:#7decc2}
+#kartTimes .ktSlower{color:#ff988b}
+#kartTimes .ktParts{background:#0d1928;padding:18px 28px}
+#kartTimes h3{color:#9aceff;font:16px Cond,sans-serif;letter-spacing:1.4px;text-transform:uppercase}
+#kartTimes dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px 15px;margin-block:13px;font-size:14px}
+#kartTimes dt{font-size:13px;color:#9cacc1}
+#kartTimes dd{margin:2px 0}
+#kartTimes dd i{display:inline-block;width:11px;height:11px;vertical-align:baseline;margin-right:6px;border-radius:3px}
+#kartTimes .ktParts>div{display:flex;gap:6px 15px;flex-wrap:wrap;font-size:14px;color:#b9c9de;padding-top:12px;border-top:1px solid #2b3c50}
+#kartTimes p:not(:empty){display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;height:100%;gap:16px;color:#bdcce1}
+#kartTimes footer{justify-content:space-between;margin:0;padding:12px 20px;font-size:15px;border-top:1px solid #2b3c50;background:#101f31}
+@media (hover:hover){#kartTimes button:enabled:hover{filter:brightness(1.3)}}
+@media(max-height:650px),(max-width:650px){
+ #kartTimes{width:100vw;height:100dvh;border-radius:0;border:0}
+ #kartTimes header{gap:14px;padding:8px 14px}
+ #kartTimes h2{font-size:26px}
+ #kartTimes header small{font-size:11px}
+ #kartTimes header strong{font-size:20px}
+ #kartTimes nav button{height:36px;font-size:16px}
+ #kartTimes .ktHead{font-size:12px;line-height:28px}
+ #kartTimes .ktLap{min-height:47px}
+ #kartTimes .ktPilot b{font-size:16px}
+ #kartTimes .ktPilot small{font-size:11px}
+ #kartTimes .ktParts{padding:12px 16px}
+ #kartTimes footer{padding:6px 12px}
+ #kartTimes footer button{font-size:15px;min-height:34px;padding:5px 12px}
+}
+@media(max-width:650px){
+ #kartTimes{--kt-cols:23px minmax(0,1fr) 33px 72px 67px 15px}
+ #kartTimes :is(.ktHead,.ktLap){gap:5px;padding:0 6px}
+ #kartTimes .ktDelta{font-size:12px}
+ #kartTimes .ktNumber{font-size:15px;border-width:4px}
+ #kartTimes time{font-size:16px}
+ #kartTimes .ktRank{font-size:14px}
+ #kartTimes .ktLap svg{width:16px}
+ #kartTimes dl{grid-template-columns:1fr 1fr;gap:6px 12px}
+}
+@media(max-width:380px){
+ #kartTimes{--kt-cols:23px minmax(0,1fr) 70px 67px 15px}
+ #kartTimes :is(.ktNumber,.ktHead :nth-child(3)){display:none}
+}

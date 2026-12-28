@@ -84,6 +84,23 @@ export function audio(now=Date.now){
  buses.world.gain.value=1
  ctx.resume()
 }
+// Motor de dos tiempos. No se crean nodos de audio hasta que hay piloto.
+export function kartMotor(){
+ if(!ctx)return
+ const wave=ctx.createOscillator(),exhaust=ctx.createBiquadFilter(),level=ctx.createGain()
+ wave.type='sawtooth'
+ level.gain.value=0
+ wave.connect(exhaust).connect(level).connect(buses.ambience)
+ wave.start()
+ return k=>{
+  const t=ctx.currentTime
+  if(!k){level.gain.setTargetAtTime(0,t,.018);wave.stop(t+.12);wave.onended=()=>level.disconnect();return}
+  const rpm=Math.min(1,Math.abs(k.speed)/28+k.gas*.09+k.wheelspin*.16)
+  wave.frequency.setTargetAtTime(44+rpm*140+Math.sin(t*35)*1.5,t,.058)
+  exhaust.frequency.setTargetAtTime(200+rpm*470+k.gas*270,t,.045)
+  level.gain.setTargetAtTime(.052+.052*k.gas,t,.045)
+ }
+}
 export function radioMuted(){return isMuted('radio')}
 export function radioTitle(car){
  const age=car?.radioStartedAt==null||!stationTime?0:Math.max(0,stationTime()-car.radioStartedAt)

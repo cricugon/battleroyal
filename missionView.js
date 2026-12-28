@@ -4,6 +4,7 @@ import {createMowingScene} from './mowingScene.js'
 import {createMowingField} from './mowingField.js'
 import {createCorderoView} from './corderoView.js'
 import {createHarinaView} from './harinaView.js'
+import {kartTitle} from './shared/kartLesson.js'
 import {createCrayfishView} from './crayfishView.js'
 import {aside as netAside,TITLE as netTitle} from './shared/crayfish.js'
 import {createFishingView} from './fishingView.js'
@@ -186,13 +187,19 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const home=result.kind==='housing'
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
   if(!warning.hidden)write(warning.lastElementChild,'10 minutos sin atacar ni conducir.'+(individual?'':' Si te matan, se te pasa.'))
   banner.classList.toggle('failed',failed)
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='kart'){
+   write(find('.jobReward strong'),error?'No se pudo confirmar el regalo':'Kart personal · Circuito desbloqueado')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Habla con el mecánico para personalizarlo.'+(xp?'   ·   +'+xp+' XP':''))
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed))
+   return
+  }
   if(result.kind==='crayfish'){
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':'Río desbloqueado · '+result.catchCount+' cangrejos')
    write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Redes e hígado en Súper M y el estanco.'+(xp?'   ·   +'+xp+' XP':''))

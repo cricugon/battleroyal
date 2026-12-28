@@ -1,4 +1,5 @@
 import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega,trailHeads,trailZ,ridgeX,mountainEdge} from './shared/vega.js'
+import {cubillo,forecourtCars,exhibits,workshopWalls} from './shared/cubillo.js'
 import {vegaTurn,bikePark} from './shared/vegaTravel.js'
 import {hallNotice} from './shared/townHall.js'
 
@@ -49,7 +50,43 @@ export function atlas(p){
  }).join('')
  return `<div class="vgScroll"><div class="vgAtlas" style="width:${px(width)};height:${px(170)}">
  <svg viewBox="0 0 ${width} 170">${ground}</svg>${parcels}
- <span>RÍO EL CUBILLO</span><span>← ROBLEDO　 ·　 CAMINO DE LA VEGA</span></div></div>`
+ <span>RÍO EL CUBILLO</span><span>← ROBLEDO　 ·　 CAMINO DE LA VEGA　 ·　 TALLER DE EL CUBILLO →</span></div></div>`
+}
+
+// El minimapa ya está centrado y girado. La consulta en pausa añade
+// la leyenda y el triángulo de orientación en el mismo plano.
+export function cubilloMap(g,p){
+ g.save()
+ if(!p)g.translate(cubillo.x,cubillo.z)
+ function box(x,z,w,d,c){g.fillStyle=c;g.fillRect(x-w/2,z-d/2,w,d)}
+ box(0,0,520,520,'#476540')
+ box(0,3,196,106,'#8e925d')
+ box(0,31,500,12.5,'#283945')
+ for(const z of [25.8,36.2])box(0,z,500,.45,'#f1e7cd')
+ for(let x=-144;x<=144;x+=10)box(x,31,5,.36,'#f1e7cd')
+ box(0,1,190,43,'#c7af86')
+ box(-57.4,-20,34.8,19,'#9b6447')
+ box(-63,-21,23,14,'#de8854')
+ box(0,-24,76,13,'#b4a893')
+ box(0,-34,44,20,'#88bdcf')
+ box(30,-33,16,17,'#5b7682')
+ box(-27,-33,10,17,'#5b7682')
+ for(const [x,z,w,d] of workshopWalls)box(x,z,Math.max(w,1.1),Math.max(d,1.1),'#1a506c')
+ for(const [,x,z,w,d] of exhibits)box(x,z,w,d,'#405465')
+ for(const [x,z] of forecourtCars)box(x,z,2,4.4,'#405465')
+ box(4,51,13,35,'#dabb8b')
+ if(p){
+  g.textAlign='center';g.font='bold 4px Arial'
+  for(const [x,z,str] of [[-65,-20,'Hostal La Vega'],[0,-35,'Taller García González'],[0,-2,'Explanada'],[-61,32,'N-322'],[4,48,'↓ Volver a la Vega']]){
+   const w=g.measureText(str).width
+   box(x,z-1.42,w+6,7.5,'#102325')
+   g.fillStyle='#f8f6e8';g.fillText(str,x,z)
+  }
+  g.translate(p.x-cubillo.x,p.z-cubillo.z);g.rotate(-p.yaw)
+  g.fillStyle='#ffce46';g.strokeStyle='#142631';g.lineWidth=.6
+  g.beginPath();g.moveTo(0,-4);g.lineTo(3,3);g.lineTo(0,2);g.lineTo(-3,3);g.closePath();g.fill();g.stroke()
+ }
+ g.restore()
 }
 
 export function localMap(g,p){

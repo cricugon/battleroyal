@@ -26,6 +26,7 @@ import {columnasPorche,cubiertaPorche} from './porcheZapateros.js'
 import {panelesTerraza} from './terrazaZapateros.js'
 import {inBounds,inSoloBounds} from './perimeter.js'
 import {inLake,onBeach} from './arquillo.js'
+import {inCubillo,cubilloClear,cubilloRay} from './cubillo.js'
 import {inVega,canMoveVega,vegaHeight,hillStart} from './vega.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
@@ -56,6 +57,7 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
+  if(inCubillo(p.x,p.z)||inCubillo(x,z))return !roam&&!duel&&inCubillo(p.x,p.z)&&cubilloClear(x,z,PLAYER_RADIUS)
   if(inLake(p.x,p.z)||inLake(x,z))return !duel&&inLake(p.x,p.z)&&onBeach(x,z)
   if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z)
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
@@ -348,6 +350,7 @@ export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
   // El Arquillo tiene su propio espacio fuera del mapa urbano. Un rayo
   // desde la playa o el hidropedal termina en la superficie del agua.
+  if(!duel&&inCubillo(x,z))return cubilloRay(x,y,z,dx,dy,dz,max)
   if(!duel&&inLake(x,z))return dy<0?Math.min(max,Math.max(0,-y/dy)):max
   if(!duel&&inVega(x,z)){
     // El llano sigue a cota cero. En los disparos que llegan al monte,

@@ -22,6 +22,18 @@ Mientras conduces el [Ribera granate](misiones.md#el-negocio-del-sedal), el Inve
 
 Al conocer a [Axel](#axel), Tú intentas defender al Inversor con un «Pues dice que tiene negocios hasta en Brasil». El niño quiere contar cangrejos. Cuando levantas tu propia red, ya eres tú quien le pregunta si va a enseñarle la captura al del sombrero.
 
+En [A ras de suelo](misiones.md#a-ras-de-suelo), al oír dónde irá la meta, imagina el primer percance. «Como pille un bache en Correos, ¿quién me saca de la fuente?». [El Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) también ve venir el chapuzón.
+
+## El Mecánico
+
+Dueño joven del [taller García González](pueblo.md#el-cubillo-y-el-circuito). Delgado, de estatura media, piel morena, pelo negro corto algo rizado y mono azul. No lleva gafas. Se gira a mirar al que se acerca y marca las explicaciones con las manos. En pantalla se llama **Mecánico**. El rótulo de la nave no permite deducir su nombre de pila.
+
+Lleva tres noches montando karts y quiere cerrar unas calles de Robledo para correr. Le puede el orgullo de enseñar lo que ha hecho. Habla de cómo sale el kart de una curva y de lo que tirará cuesta arriba. «Como le metas el pie de golpe, te va a adelantar el culo.» En [la prueba](misiones.md#a-ras-de-suelo) pasa de prevenir al novato a felicitarlo por arrimar el kart al cono. Es una forma de animarlo, aunque haya rozado la defensa.
+
+Después lo espera para cambiar el desarrollo y comparar tiempos. Aún queda por ver cómo se le daría al propio Mecánico correr contra alguien. No hay un duelo pactado ni una clasificación suya. La [toalla de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) no demuestra que conozca al Tendero.
+
+Fuentes en [el personaje del taller](../../cubillo.js), [el mono](../../online/avatarOutfit.js) y [los diálogos](../../shared/kartLesson.js).
+
 ## El alguacil
 
 **Aparece en [La primera siega](misiones.md#la-primera-siega), [Que no pare la feria](feria.md) y [Un cordero para San Antonio](san-antonio.md#la-sartén-y-la-charanga).** Es el mismo encargado de mantenimiento. En el Bar Nuevo se sube a bailar a una mesa mientras el teniente hace lo mismo en otra. Frente despejada, coronilla clareada, pelo corto entrecano en los lados, entrecejo marcado. Camiseta marrón con una encina y los rótulos «ROBLEDO» y «MANTENIMIENTO».

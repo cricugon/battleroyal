@@ -1,0 +1,127 @@
+import express from 'express'
+import {randomUUID} from 'node:crypto'
+import {ObjectId} from 'mongodb'
+import {atMechanic} from '../shared/kartLesson.js'
+import {defaults,kartPart,kartStats} from '../shared/kartParts.js'
+import {tracks,driveHz,resetKart,driveKart} from '../shared/kartDrive.js'
+
+const fields={name:1,kart:1,coins:1,'missions.kart.runs':1}
+const locked='Completa «A ras de suelo» en el taller de El Cubillo.'
+const changed='Vuelve a elegir la pieza. El saldo o el montaje han cambiado.'
+const noRun='Vuelve a la meta para iniciar otra tanda.'
+function profile(u){
+ return {unlocked:!!u.missions?.kart?.runs,coins:u.coins??0,version:u.kart?.version??0,
+  equipped:{...defaults,...u.kart?.equipped},owned:u.kart?.owned??[]}
+}
+export function kartAccount(users){
+ const read=id=>users.findOne({_id:new ObjectId(id)},{projection:fields})
+ async function trade(userId,order){
+  const piece=kartPart(order?.id),u=await read(userId),state=profile(u)
+  if(!state.unlocked)return {...state,error:locked}
+  if(!piece||order.version!==state.version)return {...state,error:changed}
+  const cost=state.owned.includes(piece.id)?0:piece.price
+  if(state.coins<cost)return {...state,error:'No tienes suficientes monedas.'}
+  if(state.equipped[piece.slot]===piece.id)return state
+  const filter={_id:u._id,'missions.kart.runs':{$gt:0},'kart.version':u.kart?.version??null}
+  const update={$set:{['kart.equipped.'+piece.slot]:piece.id},$inc:{'kart.version':1}}
+  if(cost){
+   filter.coins={$gte:cost}
+   filter['kart.owned']={$ne:piece.id}
+   update.$inc.coins=-cost
+   update.$addToSet={'kart.owned':piece.id}
+  }
+  const saved=await users.findOneAndUpdate(filter,update,{returnDocument:'after',projection:fields})
+  return saved?profile(saved):{...profile(await read(userId)),error:changed}
+ }
+ return {read,trade}
+}
+
+// Se guarda cada paso de meta, no solo el récord. El servidor reconstruye
+// la vuelta a 60 Hz a partir de los mandos. Nunca acepta un tiempo del cliente.
+export function kartSessions(laps,clock=Date.now){
+ const running=new Map()
+ function start(u){
+  const state=profile(u)
+  if(!state.unlocked)return {error:locked}
+  const now=clock()
+  for(const [id,race] of running)if(now-race.seen>1800000)running.delete(id)
+  const session=randomUUID()
+  running.set(String(u._id),{session,seen:now,start:now,k:resetKart(),stats:kartStats(state.equipped),
+   equipped:state.equipped,name:u.name})
+  return {session,equipped:state.equipped}
+ }
+ async function lap(id,{session,seq,inputs}){
+  const run=running.get(id),now=clock()
+  if(!run||session!==run.session||now-run.seen>1800000)return {error:noRun}
+  if(seq===run.k.lap&&run.last)return run.last
+  if(run.pending||seq!==run.k.lap+1||typeof inputs!=='string'||inputs.length>96000)return {error:noRun}
+  const bytes=Buffer.from(inputs,'base64')
+  if(bytes.length%2||!bytes.length||run.k.ticks+bytes.length/2>(now-run.start+600)*driveHz/1000)return {error:noRun}
+  const k={...run.k}
+  let ms
+  for(let i=0;i<bytes.length;i+=2){
+   ms=driveKart(k,tracks.town,run.stats,bytes.readUInt16LE(i))
+   if(ms&&i!==bytes.length-2)return {error:noRun}
+  }
+  if(!ms||k.lap!==seq)return {error:noRun}
+  run.pending=true
+  try{
+   const player=new ObjectId(id)
+   const doc={_id:session+'-'+seq,player,name:run.name,ms,at:now,equipped:run.equipped}
+   await laps.updateOne({_id:doc._id},{$setOnInsert:doc},{upsert:true})
+   const best=await laps.findOne({player},{sort:{ms:1,at:1}})
+   run.k=k
+   run.seen=now
+   return run.last={seq,ms,best:best.ms,record:best._id===doc._id}
+  }finally{run.pending=false}
+ }
+ return {start,lap}
+}
+export async function kartTimes(laps,id,view,page){
+ const player=new ObjectId(id),skip=page*10
+ const projection={_id:0,name:1,ms:1,at:1,equipped:1,player:1}
+ const query=view==='mine'?{player}:{}
+ const rows=await (view==='best'
+  ?laps.aggregate([{$sort:{ms:1,at:1}},{$group:{_id:'$player',best:{$first:'$$ROOT'}}},
+   {$replaceRoot:{newRoot:'$best'}},{$sort:{ms:1,at:1}},{$skip:skip},{$limit:11},{$project:projection}])
+  :laps.find(query,{projection}).sort(view==='mine'?{at:-1}:{ms:1,at:1}).skip(skip).limit(11)).toArray()
+ const personal=await laps.findOne({player},{sort:{ms:1,at:1},projection:{ms:1}})
+ return {best:personal?.ms,more:rows.length>10,rows:rows.slice(0,10).map(({player,...row})=>({...row,me:player.equals(id)}))}
+}
+
+export async function setupKart(app,db,auth,match,clients){
+ const account=kartAccount(db.collection('users')),laps=db.collection('kartLaps')
+ await laps.createIndex({ms:1,at:1})
+ await laps.createIndex({player:1,ms:1,at:1})
+ await laps.createIndex({player:1,at:-1})
+ const racing=kartSessions(laps)
+ app.post('/api/kart',express.json({limit:'100kb'}),async(req,res)=>{
+  res.set('Cache-Control','no-store')
+  const user=await auth.identify(req)
+  if(!user)return res.status(401).json({error:'Vuelve a iniciar sesión.'})
+  const {id}=user,q=req.body??{}
+  switch(q.op){
+   case 'profile':return res.json(profile(await account.read(id)))
+   case 'times':{
+    const page=Number.isSafeInteger(q.page)&&q.page>=0&&q.page<=100000?q.page:0
+    return res.json(await kartTimes(laps,id,q.view,page))
+   }
+   case 'start':
+    if(clients.has(id))return res.json({error:'Sal de tu partida antes de empezar la tanda.'})
+    return res.json(racing.start(await account.read(id)))
+   case 'lap':
+    if(clients.has(id))return res.json({error:noRun})
+    return res.json(await racing.lap(id,q))
+   case 'part':{
+    const result=await match.publicCoins.board([id],async()=>{
+     const p=match.players.get(id)
+     if(!p?.connected||!atMechanic(p)||p.kartTrial||p.cinematic||p.team)return {receipt:{error:'Acércate al mecánico en El Cubillo.'}}
+     const receipt=await account.trade(id,q)
+     return {receipt,coins:{[id]:receipt.coins}}
+    })
+    return res.json(result.receipt)
+   }
+   default:return res.status(400).json({error:'Acción desconocida.'})
+  }
+ })
+}

@@ -1,4 +1,5 @@
-import {inVega,vegaEntry,plots} from './vega.js'
+import {cubilloEntry,atCubilloExit} from './cubillo.js'
+import {inVega,vegaEntry,vegaEnd,plots} from './vega.js'
 
 // El camino 0 sigue por la derecha en la primera bifurcación de Huertas.
 // El aviso se alcanza antes de la barrera de Todos contra todos.
@@ -12,11 +13,15 @@ export const bikeSpaces=[0,1.35,-1.35,2.7,-2.7].map(side=>({
 const near=(p,q,r)=>Math.hypot(p.x-q.x,p.z-q.z)<=r
 export const atBikePark=p=>near(p,bikePark,4.6)
 export const atTurn=p=>near(p,vegaTurn,5.6)
+export const farEnd={x:vegaEntry.x,z:vegaEnd+4,yaw:Math.PI}
+export const atFarEnd=p=>near(p,farEnd,6)
 export const atEntry=p=>near(p,vegaEntry,6)
 export const gateHere=p=>inVega(p.x,p.z)&&plots.find(plot=>near(p,plot.gate,4.2))
 export function travelPoint(p,to,owned){
  if(p.team||p.dead||p.jump||p.vault||p.smoke||p.cinematic||p.deck!=null)return
  if(to==='vega'&&atTurn(p))return vegaEntry
+ if(to==='cubillo'&&atFarEnd(p))return cubilloEntry
+ if(to==='vegaEnd'&&atCubilloExit(p))return farEnd
  const entrance=atEntry(p)
  if(to==='town'&&(entrance||owned.includes(gateHere(p)?.id)))return townReturn
  if(!entrance||!owned.includes(to))return

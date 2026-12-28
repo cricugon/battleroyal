@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {remoteKart} from './kartPilot.js'
 import {armIK} from './avatarArms.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {createVegaTool} from '../vegaHands.js'
@@ -572,7 +573,12 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.group.visible=!t.vehicle&&distance<drawDistance
  if(!a.group.visible)return
  const sailing=t.pedal&&!t.dead
- const seated=sailing||t.barSeat!=null||t.boardSeat!=null
+ const karting=t.karting&&!t.dead
+ const seated=sailing||karting||t.barSeat!=null||t.boardSeat!=null
+ if(a.kart&&!karting){
+  a.kart.userData.dispose()
+  a.kart=null
+ }
  if(a.pedalo&&(!sailing||a.pedalo.userData.dock!==t.pedal.dock)){
   removePedalo(a.pedalo)
   a.pedalo=null
@@ -597,7 +603,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.speed=blend(a.speed,min(7,travel/max(.001,dt)),k*.58)
  a.kick=max(0,a.kick-6.1*dt)
  const level=a.posture
- const low=min(1,level),crawl=max(0,level-1),height=sailing?1.64:seated?1.41:bodyHeight(a)
+ const low=min(1,level),crawl=max(0,level-1),height=karting?1.19:sailing?1.64:seated?1.41:bodyHeight(a)
  // Al arrastrarse por una cuesta, inclinar el cuerpo alrededor de los
  // ojos y compensar el arma para conservar la dirección de disparo.
  a.slope=crawl?blend(a.slope??0,t.backSlope||0,k):0
@@ -606,7 +612,8 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.body.position.set(offset*sin(a.yaw),eyeHeight(a)*(1-cos(incline)),offset*cos(a.yaw))
  const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
- if(sailing){
+ if(karting)remoteKart(a,time,dt)
+ else if(sailing){
   // El servidor comparte el centro del hidropedal. Interpolar una sola vez
   // para que el piloto no se deslice al virar o al cambiar de velocidad.
   if(!a.pedalo){
@@ -623,8 +630,8 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  const h=!t.dead&&!t.vehicle&&t.hunt
  const hunting=poseHuntAvatar(a,time,h?.animal,h?.mode,h?huntProgress(h,serverTime):0)
  const farming=!hunting&&!seated&&!smoking&&a.vault==null&&t.farmGesture&&tendField(a,t.farmGesture,serverTime)
- if(seated&&!sailing)seatedCustomer(a,time,p,dt,punch)
- else if(!sailing&&!smoking&&!farming&&!hunting)aimWeapon(a,t,level,crawl,incline,melee)
+ if(seated&&!sailing&&!karting)seatedCustomer(a,time,p,dt,punch)
+ else if(!seated&&!smoking&&!farming&&!hunting)aimWeapon(a,t,level,crawl,incline,melee)
  a.carry.visible=!seated&&!t.smoke&&!farming&&!hunting&&(t.weapon!=='knife'||a.vault==null)
  a.uniform.visible=!t.bot&&!t.armor&&!t.avatarCode
  a.light.visible=t.armor>0&&!reinforced(t)
@@ -765,6 +772,7 @@ export function createEntities(scene,soft=false,duel=false){
 
  function leave(id,a){
   stage.remove(a.group)
+  a.kart?.userData.dispose()
   removePedalo(a.pedalo)
   ghost(a,false)
   // The mesh shares its geometry and atlas with other residents.
@@ -798,7 +806,7 @@ export function createEntities(scene,soft=false,duel=false){
      stage.add(a.group)
     }
     // Never blend the long displacement of a respawn through buildings.
-    if(snap||a.target.vehicle!==t.vehicle||a.target.pedal?.dock!==t.pedal?.dock||a.target.barSeat!==t.barSeat||a.target.boardSeat!==t.boardSeat||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
+    if(snap||a.target.vehicle!==t.vehicle||a.target.karting!==t.karting||a.target.pedal?.dock!==t.pedal?.dock||a.target.barSeat!==t.barSeat||a.target.boardSeat!==t.boardSeat||a.target.dead&&!t.dead||hypot(a.x-t.x,a.z-t.z)>7){
      Object.assign(a,{x:t.x,y:t.y,z:t.z,yaw:t.yaw,pitch:t.pitch,vault:t.vault,ledge:t.ledge,gap:t.gap,
       impact:null,rest:null,fall:t.dead?1:0,speed:0,side:0,kick:0,strike:null,lastCheck:-1,occluded:false,posture:posture(t)})
     }

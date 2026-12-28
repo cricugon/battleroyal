@@ -1,7 +1,9 @@
 import {randomInt} from 'node:crypto'
 import {gestureMs} from '../shared/vegaAim.js'
+import {inCubillo} from '../shared/cubillo.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {RiverTrip} from './riverTrip.js'
+import {KartLesson} from './kartLesson.js'
 import {Fishing} from './fishing.js'
 import {inLake,inWater,onBeach} from '../shared/arquillo.js'
 import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
@@ -50,7 +52,8 @@ const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','p
 const pick=arr=>arr[randomInt(arr.length)]
 // La protección es del propietario como objetivo. No impide cazar en la finca.
 const protectedPlot=p=>!!p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)
-const separateAreas=(a,b)=>inVega(a.x,a.z)!==inVega(b.x,b.z)||inLake(a.x,a.z)!==inLake(b.x,b.z)
+const atGardens=p=>inVega(p.x,p.z)||inCubillo(p.x,p.z)
+const separateAreas=(a,b)=>inCubillo(a.x,a.z)!==inCubillo(b.x,b.z)||inVega(a.x,a.z)!==inVega(b.x,b.z)||inLake(a.x,a.z)!==inLake(b.x,b.z)
 const free=(x,z,duel)=>inBounds(x,z,2,duel)&&!blocked(x,z,.6)&&canMove({},x,z)
 const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
 const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
@@ -107,6 +110,7 @@ export class Match{
    this.montero=createMontero()
    this.cars.push(this.montero)
    this.fishing=new Fishing(this)
+   this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
   }
   this.missionCars=new MissionCars(this)
@@ -244,6 +248,7 @@ export class Match{
   }
  }
  missionFor(p){
+  if(p.kartTrial)return this.karts
   if(p.riverTrip)return this.river
   if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
@@ -257,7 +262,7 @@ export class Match{
   if(this.huntMission?.owner===p)return this.huntMission
  }
  carrying(p){
-  return fishingPose(p.fishing)||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
+  return !!p.kartTrial||fishingPose(p.fishing)||!!p.hunt||this.cordero.owner===p&&handsBusy(this.cordero.run)
  }
  spawn(p,first=false){
   const rivals=[...this.players.values()].filter(a=>!a.dead&&a.id!==p.id)
@@ -329,6 +334,7 @@ export class Match{
     if(user.fishingRod)prev.fishingRod=true
     if(user.crayfishDone)Object.assign(prev,{crayfishDone:true,traps:user.traps??0})
    }
+   if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
@@ -362,6 +368,7 @@ export class Match{
    if(user.fishingRod)p.fishingRod=true
    if(user.crayfishDone)Object.assign(p,{crayfishDone:true,traps:user.traps??0})
   }
+  if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
   if(team){
@@ -410,6 +417,7 @@ export class Match{
   this.emit('feed',{text:p.name+' ha salido'})
  }
  input(p,v){
+  if(p.kartTrial)return
   if(!p.connected||p.dead||p.vault||p.cinematic||p.trading||p.housing?.phase==='choice'||!v||typeof v!=='object')return
   const {yaw,pitch,right,forward}=v
   if(![yaw,pitch,right,forward].every(Number.isFinite))return
@@ -456,7 +464,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.lakeOwner||car.investor||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&inVega(car.x,car.z))||attacker&&separateAreas(car,attacker))return false
+  if(car.lakeOwner||car.investor||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&atGardens(car))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -566,7 +574,7 @@ export class Match{
   // También pasan por aquí las bajas, las desconexiones y las salidas.
   if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)&&c.riverOwner==null){
    c.returnAt=this.now+(c.montero?monteroReturnMs:abandonedCarMs)
-   if(!force&&!c.montero&&inVega(c.x,c.z))c.farmer=p.id
+   if(!force&&!c.montero&&atGardens(c))c.farmer=p.id
   }
   Object.assign(p,{...to,vehicle:null,pitch:-.08,input:still()})
   // Idle cars cost no bandwidth between parking events. A reconnect
@@ -666,6 +674,8 @@ export class Match{
   if(p.smoke&&v.type!=='missionCancel')return
   if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
   if(blockedInSafeZone(p,v.type))return
+  if(p.kartTrial)return this.karts.act(p,v)
+  if(v.type==='kartStart')return this.karts?.start(p)
   if(p.cinematic){
    if(p.hunterSale){
     if(v.type==='missionSkip')this.counter.finishSale(p)
@@ -788,7 +798,7 @@ export class Match{
   p.armor=0;p.plate=false;p.bag={};p.weapons=[null,null];p.reloadAt=0;p.input=still()
  }
  runOver(driver,target,amount){
-  if(inVega(driver.x,driver.z)||inVega(target.x,target.z))return
+  if(atGardens(driver)||atGardens(target))return
   const fallHit=vehicleFallHit(driver.vehicle,target)
   if(target===this.echato||this.players.get(target.id)===target){
    if(!this.damage(target,driver,'vehicle',driver.life,{amount,fallHit}))return
@@ -980,7 +990,7 @@ export class Match{
    // público, pero no vuelve solo al pueblo mientras su conductor esté aquí.
    for(const c of this.cars)if(c.farmer&&c.returnAt<=now){
     const p=this.players.get(c.farmer)
-    if(p?.connected&&!p.dead&&!p.vehicle&&inVega(p.x,p.z))c.returnAt=now+abandonedCarMs
+    if(p?.connected&&!p.dead&&!p.vehicle&&atGardens(p))c.returnAt=now+abandonedCarMs
    }
    restoreCars(this.cars,this.occupants(),dt,c=>this.emit('parked',this.carState(c)),now)
   }
@@ -1006,6 +1016,7 @@ export class Match{
     p.smoke=null
     if(p.shieldUntil>now)this.notice(p,'Inmunidad · '+duration/1000+' s')
    }
+   if(p.kartTrial){this.karts.step(p);continue}
    if(p.riverTrip)this.river.step(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
@@ -1022,7 +1033,7 @@ export class Match{
      const {damage,other}=crash
      if(other){
       other.speed=0
-      if(!inVega(other.x,other.z))this.harmCar(other,crash.otherDamage,p)
+      if(!atGardens(other))this.harmCar(other,crash.otherDamage,p)
      }
      this.harmCar(p.vehicle,damage)
      if(p.dead)continue
@@ -1084,6 +1095,7 @@ export class Match{
    ...(p.smoke&&{smoke:p.smoke}),
    ...(p.fishing?.lake&&!onShore(p.fishing)&&{pedal:{dock:p.fishing.dock,moving:p.fishing.speed<-.09?-1:p.fishing.speed>.09,
     casting:!['boat','ride','return'].includes(p.fishing.phase)}}),
+   ...(p.kartTrial?.phase==='drive'&&{karting:true,speed:round(this.karts.kart.speed),steer:round(this.karts.kart.steer)}),
    ...(p.hunt&&{hunt:p.hunt}),
    ...(p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
@@ -1135,6 +1147,8 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
+   ...(p.kartDone&&{kartDone:true}),
+   ...(p.kartTrial&&{kartTrial:{...p.kartTrial}}),
    ...(p.fishBag?.length&&{fishBag:p.fishBag}),
    ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0}),
    ...(this.crayfish.saving.has(p.id)&&{savingCrayfish:true}),

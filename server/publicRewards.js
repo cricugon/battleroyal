@@ -110,7 +110,7 @@ export function setupPublicRewards(db){
     if(!current.missions?.fishing?.runs)return result(current,{error:'locked'},0)
     filter['missions.fishing.runs']={$gt:0}
    }
-   if((kind==='fishing'||kind==='crayfish')&&mission?.runs)return result(current,{error:'completed'},0)
+   if((kind==='fishing'||kind==='crayfish'||kind==='kart')&&mission?.runs)return result(current,{error:'completed'},0)
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
     Object.assign(filter,huntRequirements)
@@ -180,6 +180,7 @@ export function setupPublicRewards(db){
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   harina:(id,now,token,elapsed)=>missionReward('harina',flourReward,id,now,token,elapsed),
+  kart:(id,now,token,elapsed)=>missionReward('kart',0,id,now,token,elapsed),
   crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),

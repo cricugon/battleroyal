@@ -1,3 +1,5 @@
+export {circuit} from './kartRace.js'
+import {kartQuest} from './kartQuest.js'
 import {createTraffic} from './traffic.js'
 import {decodeFrame} from './shared/stateFrames.js'
 import {markHit} from './hitMarker.js'
@@ -55,6 +57,7 @@ import {createVegaView} from './vegaView.js'
 import {beach} from './shared/arquillo.js'
 import {atGate as atRiver} from './shared/crayfish.js'
 import {fishingPose,drivingLesson,atGate} from './shared/fishing.js'
+import {inCubillo} from './shared/cubillo.js'
 import {inVega} from './shared/vega.js'
 import {atTurn} from './shared/vegaTravel.js'
 import {createBarGames} from './barGames.js'
@@ -91,7 +94,7 @@ export async function game(socket,duel,accountId){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,streaks,crowd,support,playback
- let vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt
+ let vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt,workshop
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -100,7 +103,7 @@ export async function game(socket,duel,accountId){
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,inputTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const choosing=()=>me?.mission?.phase==='choice'
- const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!choosing()
+ const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!me?.kartTrial&&!choosing()
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
   const ready=active()&&me.barSeat==null&&me.boardSeat==null
@@ -164,7 +167,7 @@ export async function game(socket,duel,accountId){
   messageTimer=setTimeout(()=>by('status').style.opacity=0,1750)
  }
  function show(id){
-  if(id==='mapmenu'&&vega&&inVega(p.x,p.z)&&!me?.dead)return vega.showMap()
+  if(id==='mapmenu'&&vega&&(inVega(p.x,p.z)||inCubillo(p.x,p.z))&&!me?.dead)return vega.showMap()
   const previous=mode
   if(id==='mapmenu')mapFromPause=previous==='pausemenu'
   if(id!=='play'&&id!=='initial'){
@@ -188,7 +191,10 @@ export async function game(socket,duel,accountId){
   by('lost').hidden=id!=='lost'
   by('modal').hidden=!['pausemenu','mapmenu','about'].includes(id)
   for(const key of ['pausemenu','mapmenu','about'])by(key).hidden=key!==id
-  if(id==='pausemenu')by('pausetitle').textContent=pauseTitle
+  if(id==='pausemenu'){
+   by('pausetitle').textContent=pauseTitle
+   by('quickCircuit').textContent=me?.kartDone?'Salir e ir a Circuito':'Circuito · Cómo conseguir el kart'
+  }
   if(!playing){
    clear();tip()
    if(id!=='boardgame'&&id!=='voice'&&!(id==='store'&&me?.barSeat!=null))quiet(connected&&!document.hidden)
@@ -299,6 +305,16 @@ export async function game(socket,duel,accountId){
   socket.emit('leave')
   setTimeout(()=>location.reload(),600)
  }
+ function toCircuit(){
+  if(!me?.kartDone){
+   by('quickCircuit').textContent='Viaja desde el final de la Vega al taller de El Cubillo'
+   return
+  }
+  sessionStorage.setItem('rr-circuit','1')
+  back()
+ }
+ by('quickCircuit').hidden=!!duel
+ by('quickCircuit').onclick=toCircuit
  by('begin').onclick=by('resume').onclick=play
  by('mapbtn').onclick=by('atlas').onclick=()=>show('mapmenu')
  by('board').onclick=by('rank').onclick=()=>show('scores')
@@ -357,7 +373,7 @@ export async function game(socket,duel,accountId){
   if(me.dead)return
   if(mode==='play'&&choosing())return job.choiceKey(e)
   if(mode==='play'&&me.cinematic){
-   if(k==='Space')job.skip()
+   if(k==='Space'&&!workshop?.skip())job.skip()
    return
   }
   if(!me.vehicle&&streaks&&(mode==='play'||mode==='mapmenu')){
@@ -373,7 +389,7 @@ export async function game(socket,duel,accountId){
   if(hunt?.control(k)||vega?.control(k))return
   if(k==='KeyT'&&games?.toggle())return
   if(k==='KeyZ'&&near&&fishingTrip())return pickup()
-  if(k==='KeyE'&&(vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
+  if(k==='KeyE'&&(workshop?.act()||vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
   if(me.boardSeat!=null){
    if(k==='KeyR')games.stand()
    if(k==='KeyQ')games.drink()
@@ -407,11 +423,18 @@ export async function game(socket,duel,accountId){
    if(!loaded||!connected||!me||leaving||finished)return 'blocked'
    if(replay.active)return 'replay'
    if(me.dead)return 'blocked'
+   if(mode==='play'&&me.karting)return 'kart'
    if(mode==='play')return choosing()?'housing':me.cinematic?'cinematic':me.vehicle&&!me.copilot?'car':'foot'
    if(mode==='initial')return 'initial'
    return mode==='pausemenu'?'pause':'menu'
   },
   press(action){
+   if(mode==='play'&&me?.karting){
+    if(action==='recover')workshop.action('reset')
+    if(action==='car')workshop.action('center')
+    if(action==='pause')show('pausemenu')
+    return
+   }
    if(action==='skip'&&replay.active)return stopReplay()
    if(action==='accept'&&mode==='initial')return play({pointerType:'gamepad'})
    if(action==='pause'||action==='cancel'){
@@ -425,7 +448,7 @@ export async function game(socket,duel,accountId){
     return dismiss()
    }
    if(mode==='play'&&me.cinematic){
-    if(action==='skip')job.skip()
+    if(action==='skip'&&!workshop?.skip())job.skip()
     return
    }
    const panel={map:'mapmenu',inventory:me.vehicle?null:'bag',scores:'scores'}[action]
@@ -441,6 +464,7 @@ export async function game(socket,duel,accountId){
    if(hunt?.control(action)||vega?.control(action))return
    if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
+   if(action==='pickup'&&workshop?.act())return
    if((me.vehicle?action==='recover':action==='pickup')&&vega?.act())return
    if(action==='pickup'&&near&&fishingTrip())return pickup()
    if((action==='car'||action==='pickup')&&(job?.act()||games?.act()||dining?.act()||store.act()))return
@@ -494,7 +518,7 @@ export async function game(socket,duel,accountId){
    }
    if(mode==='initial'){play(e);return true}
    if(mode==='play'&&me?.cinematic){
-    if(pointer.locked&&e.button===0)job.skip()
+    if(pointer.locked&&e.button===0&&!workshop?.skip())job.skip()
     return true
    }
    if(awaitingClick&&active()&&e.pointerType==='mouse'){
@@ -647,7 +671,7 @@ export async function game(socket,duel,accountId){
   showArmor()
   if(me.crossing)stance.cancel()
   const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
-  if(newLife||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  if(newLife||old?.kartTrial?.since!==me.kartTrial?.since||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    const seat=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    driving=me.copilot?null:seat
    windowCar=me.copilot?seat:null
@@ -710,6 +734,7 @@ export async function game(socket,duel,accountId){
   p.weaponSkin=me.weaponSkin
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
+   workshop?.end()
    vega?.finish(false)
    blessing.paint(0,false)
    stopCarAudio()
@@ -737,6 +762,7 @@ export async function game(socket,duel,accountId){
  }
  function lost(reason,fatal=false){
   if(leaving||finished)return
+  workshop?.end()
   if(fatal)voice?.leave()
   else voice?.suspend(false)
   store?.finish(null,false)
@@ -882,6 +908,10 @@ export async function game(socket,duel,accountId){
   }
  })
  function predict(dt){
+  if(me.kartTrial){
+   Object.assign(p,{x:me.x,y:me.y,z:me.z,yaw:me.yaw,pitch:me.pitch})
+   return
+  }
   if(active()&&!p.fishing&&(!me.vehicle||me.copilot)&&!me.crossing){
    const [yaw,pitch]=controls.look(dt,zoom())
    if(yaw||pitch)turn(yaw,pitch)
@@ -1035,6 +1065,7 @@ export async function game(socket,duel,accountId){
   const outdoors=active()&&!me.crossing&&!me.smoke
   hunt?.paint(dt,now,me,outdoors&&!vega?.working&&!safe)
   vega?.paint(outdoors&&!me.copilot,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
+  const kartShot=workshop?.paint(dt,me,mode==='play'&&!me.dead,now,outdoors,players)
   const carrying=!!p.fishing||(!!me.hunt||handsBusy(me.mission)),left=remaining()
   p.blessedUntil=left?me.blessedUntil:0
   blessing.paint(left,active())
@@ -1061,11 +1092,11 @@ export async function game(socket,duel,accountId){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p))||inVega(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
+  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p))||inVega(p.x,p.z)||inCubillo(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
-  if(shot||keeperShot)core.render(dt,0,0,0,0,0,0,0,true,shot||keeperShot)
+  if(kartShot||shot||keeperShot)core.render(dt,0,0,0,0,0,0,0,true,kartShot||shot||keeperShot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
   else if(windowCar)core.render(dt,0,0,kick,progress,aim,0,0,hidden||!ITEMS[me.weapon]?.ammo,{...p,...copilotEye(windowCar)})
   else core.render(dt,phase,walk,kick,progress,aim,sprint,p.boardSeat!=null?1.37:p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
@@ -1105,7 +1136,7 @@ export async function game(socket,duel,accountId){
   const dt=Math.min(.145,elapsed)
   pointer.flush()
   if(replay.active&&renderReplay(t)){hunt?.hide();return}
-  if(active()){
+  if(active()||me.karting){
    if(++steps>3)core.adapt(elapsed)
   }
   predict(dt);render(dt)
@@ -1136,6 +1167,10 @@ export async function game(socket,duel,accountId){
   if(!duel)hunt=createHuntView(p,{scene:core.scene,camera:core.camera,cars:fleet.cars,label:controls.label,dispatch,touch})
   if(!duel)vega=createVegaView(p,{scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,
    enter:()=>show('store'),resume:dismiss,send:q=>socket.timeout(15000).emitWithAck('vega',q)})
+  if(!duel){
+   workshop=kartQuest(core,{controls,dispatch,enter:()=>show('store'),resume:dismiss,onDrive:toCircuit,message})
+   socket.on('kartSync',workshop.sync)
+  }
   if(!duel)socket.on('plotMarket',change=>vega.marketChanged(change))
   if(!duel)games=createBarGames(p,{send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,
    enter:()=>show('boardgame'),resume:dismiss})

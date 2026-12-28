@@ -48,6 +48,14 @@ En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a 
 
 **La compraventa.** Cada jugador puede tener hasta dos parcelas. Quien tenía tres al cambiar el límite elige al entrar cuál devuelve al Ayuntamiento. Solo en esa devolución recupera el precio de coste y una semilla por mata viva. En el [tablón de Secretaría](../../vegaView.js) puede anunciar una suya desde 1 moneda, cambiar el precio en monedas enteras o retirar la oferta. La huerta sigue siendo suya y cuenta para el límite hasta que otro la compra. El [servidor](../../server/plotMarket.js) paga al vendedor aunque esté desconectado. La tierra labrada, los cultivos y las regueras pasan al nuevo dueño con las compuertas cerradas. Cada jugador conserva su inventario y [su Vespino](#el-vespino-de-las-huertas). El dueño actual puede haber comprado la huerta con las matas ya crecidas.
 
+### El Cubillo y el circuito
+
+Pasada la última huerta, el camino de [la Vega](#el-ayuntamiento-y-la-vega) permite viajar a pie o en vehículo a la N-322, al km 292. Al otro lado de la nacional están el Hostal Restaurante La Vega, con el menú amarillo y la terraza bajo los paneles solares, y la nave blanca con zócalo azul y rótulo GG del taller García González. La parada y los chopos sitúan la explanada. Este restaurante y el Bar Nuevo de Robledo son lugares distintos.
+
+En la nave, entre el tractor, el camión, los coches y las motos, el [Mecánico](personajes.md#el-mecánico) prepara [A ras de suelo](misiones.md#a-ras-de-suelo). Los conos de la prueba se quedan en la explanada. La meta que él imagina está junto a la fuente de Mayor con Correos, motivo de la [pulla del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda). Las protecciones que cierran las calles aparecen solo en Circuito. No hay un corte de tráfico en la sala pública.
+
+Fuentes en [el viaje](../../shared/vegaTravel.js), [la explanada y la nave](../../cubillo.js), [los trazados](../../shared/kartDrive.js), [las protecciones](../../kartTrack.js), [la contrarreloj](../../kartRace.js) y [las clasificaciones](../../kartTimes.js).
+
 ### La casa del Cazador
 
 Frente al cuartel, [la casa del mirador](../../hunterHouse.js) hace esquina entre Federico García Lorca, Correos y Huertas. Sobre el bajo de piedra se curva la planta de ladrillo, con dos ventanas bajo el alero. La cochera da a Federico García Lorca. Al doblar la esquina se ven el buzón y la [escalera exterior tras la cancela](../../shared/hunterHouse.js).
