@@ -39,7 +39,10 @@ export function drawPlan(g,view,player,bounds,drops=[]){
   path(g,[[townWidth,0],[townWidth,h]],null,'#9cb6bc',2,false)
   path(g,[[townWidth,split],[w,split]],null,'#9cb6bc',1,false)
   g.textAlign='center';g.fillStyle='#ffcf5c';g.font='27px Cond'
-  g.fillText('VENTA BONANZA',townWidth+width/2,36)
+  g.fillText('VENTA BONANZA',townWidth+width/2,25,width-18)
+  g.font='20px Cond'
+  g.fillText('↑  EL CUBILLO  ·  ARQUILLO',townWidth+width/2,48,width-18)
+  g.font='27px Cond'
   g.fillText(south?'ROBLEDO':'↓  ROBLEDO',townWidth+width/2,exit-ribbon/2+8)
   for(const [top,dist] of south?[[406,'1 km'],[724,'4 km']]:[[645,'1 km']]){
    g.fillStyle='#b72931';g.fillRect(townWidth+9,top,71,35)

@@ -1,5 +1,6 @@
 import {inLake,lakeCenter,shore,track,beach,docks,jetties,parking} from './shared/arquillo.js'
 import {START,TITLE,GATE} from './shared/fishing.js'
+import {inCubillo} from './shared/cubillo.js'
 import {dot,path} from './streetMap.js'
 
 const lesson={...START,mission:'fishing',kind:'start',label:TITLE}
@@ -56,13 +57,14 @@ export function lakePanel(destinations){
  let mode=''
  return p=>{
   const here=inLake(p.x,p.z)
-  const next=here?(p.lakeTrip?'visit':'lesson'):''
+  const next=here?(p.lakeTrip?'visit':'lesson'):inCubillo(p.x,p.z)?'cubillo':''
   if(mode===next)return here
   mode=next
-  parent.hidden=here
-  note.hidden=!here
+  parent.hidden=!!next
+  note.hidden=!next
+  if(next==='cubillo')note.innerHTML='<h3>El Cubillo</h3><p>Al oeste vuelves a la Venta Bonanza. Al este, sigue hacia Albacete para ir al Arquillo.</p><p>La Vega y la prueba del Mecánico están disponibles en Todos contra todos.</p>'
   if(here)note.innerHTML=next==='visit'?
-   '<h3>De vuelta al pueblo</h3><p>Atraca el hidropedal en la playeta del norte. Solo puedes bajar junto a los pantalanes.</p><p>Acércate al aparcamiento para volver por la N-322.</p>':
+   '<h3>De vuelta a la N-322</h3><p>Atraca el hidropedal en la playeta del norte. Solo puedes bajar junto a los pantalanes.</p><p>Acércate al aparcamiento para volver a '+(p.lakeFromCubillo?'El Cubillo':'la Venta Bonanza')+'.</p>':
    '<h3>'+TITLE+'</h3><p>El inversor lleva el timón. Sigue sus indicaciones para pescar y volver a Robledo.</p>'
   return here
  }

@@ -1,5 +1,6 @@
 import {street,roads} from './world.js'
 import {inCubillo,mechanic,cubilloEntry} from './shared/cubillo.js'
+import {west,east} from './shared/n322.js'
 import {atFarEnd,farEnd} from './shared/vegaTravel.js'
 import {inVega} from './shared/vega.js'
 import {localMap,cubilloMap} from './vegaMap.js'
@@ -299,7 +300,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  const points=lake?[]:cubillo?[{...mechanic,kind:'start'},{...cubilloEntry,kind:'return'}]:
+  const points=lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:
    vega?[p.huntMission&&p.huntMarker,!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
   if(lake&&p.lakeTrip)points.push({...beach,kind:'lake'})
   for(const point of points){

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import * as rod from '../shared/fishing.js'
 import {RIVER_GATE} from '../shared/river.js'
+import {west,east} from '../shared/n322.js'
+import {inCubillo} from '../shared/cubillo.js'
 import {monteroFishingNotice} from '../shared/montero.js'
 import {START as home} from '../shared/housing.js'
 import {beach,docks,deep,inWater,onBeach} from '../shared/arquillo.js'
@@ -391,6 +393,42 @@ test('Un coche aparcado en la salida no bloquea la vuelta a pie',()=>{
  act('lakeExit')
  assert.ok(!p.lakeTrip&&!m.carAt(p.x,p.z))
  assert.ok(rod.atGate(p))
+})
+
+test('N-322 · El Cubillo solo ofrece el Arquillo hacia Albacete y tras aprender con el Inversor',()=>{
+ const {m,p,act}=game()
+ Object.assign(p,east)
+ act('lakeTravel')
+ assert.ok(!p.lakeTrip)
+ p.fishingDone=true
+ Object.assign(p,west)
+ act('lakeTravel')
+ assert.ok(!p.lakeTrip)
+ Object.assign(p,east)
+ act('lakeTravel')
+ assert.ok(p.lakeTrip&&m.privateState(p).lakeFromCubillo)
+ p.z=beach.z-7
+ act('lakeExit')
+ assert.ok(!p.lakeTrip&&p.x===east.x&&p.z===east.z)
+ assert.equal(m.privateState(p).lakeFromCubillo,undefined)
+ const lesson={...rod.learn(0),phase:'drive',carId:'ribera'}
+ assert.equal(rod.driveLesson(lesson,100,{...east,id:'ribera',investor:true},true),false)
+ assert.equal(lesson.phase,'drive')
+ assert.ok(rod.driveLesson(lesson,200,{...rod.GATE,id:'ribera',investor:true},true))
+})
+
+test('La vuelta del Arquillo con tráfico conserva el coche y el origen de El Cubillo',()=>{
+ const {m,p,act}=game({fishingDone:true})
+ const car=Object.assign(m.cars[0],east,{yaw:Math.PI/2})
+ m.mount(p,car)
+ act('lakeTravel')
+ assert.ok(onBeach(car.x,car.z))
+ Object.assign(m.cars[1],east,{yaw:Math.PI/2})
+ p.z=beach.z-7
+ act('lakeExit')
+ assert.equal(p.vehicle,car)
+ assert.ok(inCubillo(p.x,p.z)&&Math.hypot(car.x-east.x,car.z-east.z)>2)
+ assert.ok(Math.sin(car.yaw)<-.9)
 })
 
 test('Arquillo · el servidor descuenta un cebo por lance y deja volver sin material',()=>{

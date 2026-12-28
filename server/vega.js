@@ -1,5 +1,6 @@
 import {setupFarms} from './farms.js'
 import {atCubilloExit} from '../shared/cubillo.js'
+import {highwayPoint,roadSpaces} from '../shared/n322.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
@@ -23,14 +24,6 @@ function placeVehicle(match,p,car,spaces){
   return true
  }
  return false
-}
-function* roadSpaces(point){
- const yaw=point.yaw+Math.PI,s=Math.sin(yaw),c=Math.cos(yaw)
- // Deja el centro como primera opción y prueba ambos arcenes antes de
- // avanzar. Cada posición necesita espacio para bajar y para arrancar.
- for(const d of [0,2.4,5,8,11])for(const w of [0,2.2,-2.2]){
-  yield {x:point.x+d*s+w*c,z:point.z+d*c-w*s,yaw}
- }
 }
 function collect(match,p,data){
  if(!data.vespino)return {error:'El Ayuntamiento regala un Vespino al comprar tu primera huerta.'}
@@ -105,10 +98,13 @@ export async function setupVega(db,match,refreshWallet){
    }
    if(q.type==='bike'||q.type==='travel'){
     const bike=q.type==='bike',car=p.vehicle
-    if(bike?!atBikePark(p):!local&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
+    const highway=!bike&&highwayPoint(p,q.to)
+    if(bike?!atBikePark(p):!highway&&!local&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
     const rider=car?.copilot!=null?match.players.get(car.copilot):null
     const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
     if(!bike&&!canTravel())return reply({error:'Sigue las indicaciones del encargo antes de viajar.'})
+    // Los dos extremos de la nacional no requieren consultar las huertas.
+    if(highway)return reply(moveTraveller(match,p,highway))
     // Al llegar, cada ocupante conserva sus propias huertas y su protección.
     // El copiloto recibe sus datos por el estado privado, no por el GPS del conductor.
     const [result,guest]=await Promise.all([gardens.catalogue(id),rider&&(q.to==='vega'||q.to==='vegaEnd')?gardens.catalogue(rider.id):null])

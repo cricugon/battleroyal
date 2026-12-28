@@ -12,6 +12,7 @@ import {setupStore} from './store.js'
 import {StoreCounter} from './storeCounter.js'
 import {soloStore} from './soloStore.js'
 import {setupKart} from './kart.js'
+import {raceRewards} from './kartGrid.js'
 import {setupVega} from './vega.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
@@ -57,7 +58,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const rooms=createRooms((...args)=>{
   const task=auth.record(...args).catch(e=>console.error('No se pudieron guardar estadísticas',e.name)).finally(()=>pending.delete(task))
   pending.add(task)
- },history.save,setupRewards(db),publicRewards)
+ },history.save,setupRewards(db),publicRewards,raceRewards(db.collection('users')))
  const {clients,publicRoom,duels,queue}=rooms
  const {match}=publicRoom
  match.capture=history.capture
@@ -82,7 +83,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const findArchive=()=>previewHost&&archives.find(existsSync)
  app.get('/api/clock',(req,res)=>res.set('Cache-Control','no-store').json(Date.now()))
  app.get('/api/status',(req,res)=>res.set('Cache-Control','no-store').json({
-  players:publicRoom.sockets.size,waiting:queue.size,max:MAX_PLAYERS,archive:Boolean(findArchive())
+  players:publicRoom.sockets.size,waiting:queue.size,raceWaiting:rooms.grid.queue.size,max:MAX_PLAYERS,archive:Boolean(findArchive())
  }))
  app.get('/api/playing',async(req,res)=>{
   res.set('Cache-Control','no-store')
@@ -95,7 +96,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    return res.json({active:null,plotReturn,...(room&&{duelId:room.id,remaining:room.endsAt-Date.now()})})
   }
   const {room,ticket}=current.data
-  res.json({plotReturn,active:{mode:room?.id?'duel':room?'public':'queue',duelId:room?.id,ticket,
+  res.json({plotReturn,active:{mode:current.data.racing?'race':room?.id?'duel':room?'public':'queue',duelId:room?.id,ticket,
    sameSession:auth.sessionKey(req)===auth.sessionKey(current.request)}})
  })
  app.post('/api/plot-return',express.json({limit:'512b'}),async(req,res)=>{
@@ -134,9 +135,10 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   try{
    const user=await auth.identify(socket.request,{forMatch:true})
    if(!user)return next(new Error('Vuelve a iniciar sesión.'))
-   if(user.plotReturnPending&&socket.handshake.auth?.mode!=='duel'){
+   if(user.plotReturnPending&&!['duel','race'].includes(socket.handshake.auth?.mode)){
     return next(new Error('Vuelve a la portada y elige qué huerta devolver al Ayuntamiento.'))
    }
+   if(socket.handshake.auth?.mode==='race'&&!user.kartDone)return next(new Error('Consigue tu kart en «A ras de suelo» en El Cubillo.'))
    const reason=rooms.admission(user.id,socket.handshake.auth)
    if(reason)return next(new Error(reason))
    socket.data.user=user

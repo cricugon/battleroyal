@@ -6,6 +6,7 @@ import {crashDamage,damageCar} from '../shared/carDamage.js'
 import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,trailZ,mountainEdge,vegaHeight} from '../shared/vega.js'
 import {cubillo,cubilloEntry,atCubilloExit,mechanic,insideWorkshop,practice} from '../shared/cubillo.js'
 import {vegaTurn,townReturn,atTurn,atEntry,bikeSpaces,travelPoint,farEnd} from '../shared/vegaTravel.js'
+import {bonanzaGate,west,east,atBonanza,atRobledoExit,atArquilloExit,highwayPoint,roadSpaces} from '../shared/n322.js'
 
 const bundle={exports:{}}
 const {outputFiles}=buildSync({
@@ -115,7 +116,7 @@ test('El Cubillo · explanada despejada, límites, puertas a pie y obstáculos d
   assert.ok(canMove(p,x+i,z+j))
   assert.equal(floorY({x:x+i,z:z+j}),0)
  }
- assert.ok(!canMove(p,x,z,true)&&!canMove(p,x,z,false,true))
+ assert.ok(canMove(p,x,z,true)&&!canMove(p,x,z,false,true))
  assert.ok(!canMove(p,x+99,z)&&!canMove(p,x,z+57))
  for(let i=cubilloEntry.z;i>mechanic.z+1;i-=.25)assert.ok(canMove(p,mechanic.x,i))
  assert.ok(insideWorkshop(mechanic.x,mechanic.z))
@@ -123,6 +124,31 @@ test('El Cubillo · explanada despejada, límites, puertas a pie y obstáculos d
  assert.ok(!canMove(p,x-10,z-24))
  assert.ok(rayLimit(x-10,1.35,z,0,0,-1,50)<24)
  assert.ok(rayLimit(x,1.35,z,0,0,-1,50)>30)
+})
+
+test('N-322 · entradas separadas del aviso, con coche, Vespino, Montero y a pie',()=>{
+ for(const [gate,to] of [[bonanzaGate,'cubillo'],[west,'bonanza']]){
+  assert.ok(!highwayPoint({...gate,team:'rojo'},to))
+  assert.ok(!highwayPoint({...gate,copilot:true},to))
+  assert.ok(!highwayPoint({...gate,dead:true},to))
+  const dest=highwayPoint(gate,to)
+  assert.ok(dest&&!atBonanza(dest)&&!atRobledoExit(dest)&&!atArquilloExit(dest))
+  assert.ok(canMove(dest,dest.x,dest.z,true)&&canMove(dest,dest.x,dest.z))
+  const {x,z,yaw}=roadSpaces(dest).next().value
+  for(const model of [{},bike,{montero:true}]){
+   const car=vehicle(model,x,z,yaw)
+   assert.ok(recoverySpace(car,[car],[]))
+   dismount(car)
+   for(let i=0;i<(to==='cubillo'?420:110);i++)drive(car,{forward:1},.05,[car])
+   if(to==='cubillo')assert.ok(atArquilloExit(car),JSON.stringify(car))
+   else assert.ok(car.z>z+15)
+  }
+ }
+ assert.ok(!highwayPoint(bonanzaGate,'bonanza')&&!highwayPoint(west,'cubillo'))
+ assert.ok(!highwayPoint(east,'bonanza')&&!atArquilloExit(west))
+ const car=vehicle({},cubillo.x,cubillo.z+28,-Math.PI/2)
+ for(let i=0;i<180;i++)drive(car,{forward:1},.05,[car])
+ assert.ok(atRobledoExit(car))
 })
 
 function follow(car,x,z){

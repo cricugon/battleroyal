@@ -1157,6 +1157,7 @@ export class Match{
    ...(p.fishingDone&&{fishingDone:true}),
    ...(p.fishingRod&&{fishingRod:true}),
    ...(p.lakeTrip&&{lakeTrip:true}),
+   ...(p.lakeTrip&&inCubillo(p.lakeTrip.x,p.lakeTrip.z)&&{lakeFromCubillo:true}),
    ...(p.fishing&&{mission:{...p.fishing}}),
    ...(p.gameBag?.length&&{gameBag:p.gameBag}),
    ...(p.activeUpgrades?.length&&{storeUpgrades:p.activeUpgrades}),

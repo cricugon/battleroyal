@@ -32,7 +32,9 @@ Lleva tres noches montando karts y quiere cerrar unas calles de Robledo para cor
 
 Después lo espera para cambiar el desarrollo y comparar tiempos. Aún queda por ver cómo se le daría al propio Mecánico correr contra alguien. No hay un duelo pactado ni una clasificación suya. La [toalla de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) no demuestra que conozca al Tendero.
 
-Fuentes en [el personaje del taller](../../cubillo.js), [el mono](../../online/avatarOutfit.js) y [los diálogos](../../shared/kartLesson.js).
+Al señalar el kart usa la derecha. Con la izquierda traza la curva en el aire. Mientras el jugador bromea sobre la fuente, se queda escuchando y sonríe. Para explicar el derrape imita un acelerón. El circuito que propone ya admite [carreras entre pilotos](../../README.md#carrera-de-karts).
+
+Fuentes en [el personaje del taller](../../cubillo.js), [el mono](../../online/avatarOutfit.js), [los gestos](../../kartGesture.js) y [los diálogos](../../shared/kartLesson.js).
 
 ## El alguacil
 

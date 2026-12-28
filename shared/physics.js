@@ -57,7 +57,7 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
-  if(inCubillo(p.x,p.z)||inCubillo(x,z))return !roam&&!duel&&inCubillo(p.x,p.z)&&cubilloClear(x,z,PLAYER_RADIUS)
+  if(inCubillo(p.x,p.z)||inCubillo(x,z))return !duel&&inCubillo(p.x,p.z)&&cubilloClear(x,z,PLAYER_RADIUS)
   if(inLake(p.x,p.z)||inLake(x,z))return !duel&&inLake(p.x,p.z)&&onBeach(x,z)
   if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z)
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)

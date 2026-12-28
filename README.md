@@ -384,11 +384,11 @@ Te quedas los cangrejos de tu red y desbloqueas el material en ambas tiendas. Tr
 
 ### A ras de suelo
 
-**Solo en Todos contra todos.** No necesitas tener una huerta. Recorre [la Vega](#la-vega-del-cubillo) hasta el final y confirma el viaje a [El Cubillo](MAPA.md#el-cubillo). Si vas en vehículo, te lo llevas. Cruza la N-322 y entra a pie en la nave blanca y azul del **Taller García González**.
+**Solo en Todos contra todos.** No necesitas tener una huerta. Llega a [El Cubillo](MAPA.md#el-cubillo) por la N-322 pasada la Venta Bonanza o desde el final de [la Vega](#la-vega-del-cubillo). Si vas en vehículo, te lo llevas. Entra a pie en la nave blanca y azul del **Taller García González**.
 
 Habla con el Mecánico y completa **dos vueltas seguidas** entre los conos de la explanada. Tienes diez minutos desde que aceptas. Sigue las flechas y el punto amarillo del plano. **Meta** devuelve el kart a la salida y borra las vueltas de ese intento. Si cancelas, mueres o se agota el tiempo, puedes volver a pedir turno.
 
-Al completarla recibes tu kart, acceso a las mejoras y a [Circuito](#circuito) y hasta **80 XP**. Se completa una vez por cuenta y no paga monedas. El kart queda reservado para las contrarrelojes.
+Al completarla recibes tu kart, acceso a las mejoras y a [Circuito](#circuito) y hasta **80 XP**. Se completa una vez por cuenta y no paga monedas. El kart queda reservado para la contrarreloj y las [carreras](#carrera-de-karts).
 
 ### Historial de misiones
 
@@ -429,12 +429,22 @@ Completa [A ras de suelo](#a-ras-de-suelo) y elige **Circuito** en el menú prin
 | Girar | A y D o ← y → | Flechas |
 | Frenar y, si mantienes, retroceder | S, ↓ o Espacio | Freno |
 | Mirar alrededor | Ratón. C centra la vista | Desliza por la escena |
-| Reiniciar en la salida | R | Meta |
-| Consultar las marcas | T | Tiempos |
+| Reiniciar en la salida en contrarreloj | R | Meta |
+| Enderezar el kart en carrera | R | Recolocar |
+| Consultar las marcas en contrarreloj | T | Tiempos |
+| Alternar pantalla completa | F | Icono de las cuatro esquinas |
 
 Con mando, usa la configuración de conducción y la palanca derecha para mirar. Para salir de una curva, endereza el volante antes de acelerar a fondo. Si pisas de golpe, puedes perder agarre atrás.
 
 El punto amarillo marca el siguiente control. El servidor comprueba el recorrido antes de guardar cada vuelta. **Meta** descarta la vuelta en curso y conserva las registradas. En **Tiempos**, tanto en el circuito como en el taller, consulta **Por piloto** para comparar récords, **Mis vueltas** para ver tu historial o **Todas** para comparar vueltas de cualquier jugador. Abre una fila para consultar las piezas que llevaba ese kart.
+
+### Carrera de karts
+
+Elige **Carrera** en la portada. Necesitas el kart de [A ras de suelo](#a-ras-de-suelo). La cola admite **de 2 a 8 pilotos**. Quien llega primero puede pulsar **Empezar carrera** cuando haya otro piloto. Si el administrador se marcha antes de empezar, toma el relevo el siguiente. El servidor sortea la parrilla y espera a que se cargue el circuito antes de la cuenta atrás.
+
+Son **12 vueltas** por las mismas calles con las piezas que llevas montadas. Los puntos rojos del plano indican dónde están los rivales. Puedes adelantar sin contacto. Si te quedas atravesado, **Recolocar** endereza el kart en ese punto, sin avanzar ni detener el reloj.
+
+Los premios dependen del número de pilotos que toman la salida. El primero gana diez monedas por participante. El segundo recibe diez menos y el tercero otras diez menos. Con dos pilotos se pagan **20 y 10**. Con ocho se pagan **80, 70 y 60**. Solo cobran quienes completan las doce vueltas en uno de esos puestos. Si abandonas antes o pierdes la conexión, quedas fuera. Tras cruzar la meta puedes salir con tu premio o esperar la clasificación final. La carrera se cierra a los 30 minutos si aún quedan pilotos en pista.
 
 ### Preparar tu kart
 
@@ -524,7 +534,7 @@ Tras [la lección del Inversor](#el-negocio-del-sedal), pasa por [Súper M o el 
 
 **Gastas un cebo al lanzar**, aunque no pique nada o se escape el pez. Si te quedas sin cebo, puedes reponerlo en cualquiera de las dos tiendas.
 
-Sigue la N-322 hacia Albacete, pasa la Venta Bonanza y confirma el viaje a la [laguna](MAPA.md#laguna-del-arquillo) al llegar al límite. Puedes ir a pie, en un coche normal o en Vespino. Deja en el pueblo el Montero de caza y los vehículos de misión. Si llevas vehículo, te espera junto a la playeta.
+Sigue la N-322 hacia Albacete, pasa la Venta Bonanza y elige [Laguna del Arquillo](MAPA.md#laguna-del-arquillo) al llegar al límite. También puedes salir de [El Cubillo](MAPA.md#el-cubillo) en dirección a Albacete. Puedes ir a pie, en un coche normal o en Vespino. Deja en el pueblo el Montero de caza y los vehículos de misión. Si llevas vehículo, te espera junto a la playeta. Al regresar vuelves al punto desde el que viajaste.
 
 Sube a un hidropedal en uno de los cuatro amarres. Aléjate del embarcadero, pulsa la acción de pesca y sigue los avisos. De media, 23 de cada 100 lances se quedan sin picada. Cuando pique, tienes 2,7 segundos para dar el tirón. Recoge sin dejar pasar más de 3,2 segundos entre pulsaciones. Para bajar, **atraca en la playeta**. Vuelve al aparcamiento para regresar por la nacional.
 

@@ -36,7 +36,7 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 **Con el Inversor.** En [El negocio del sedal](README.md#el-negocio-del-sedal), sal de la [charca de Angelón](#de-la-n-322-al-parque-de-la-piscina) y sube al **Ribera granate** junto al parque. Toma la **N-322 hacia Albacete**. Pasa de largo la Venta Bonanza (24) y la ITV (26). Sigue por la nacional hasta la marca **Acceso al Arquillo**. Al llegar con el Ribera, una panorámica te muestra la laguna antes del paseo en hidropedal.
 
-**Por libre.** La lección desbloquea la laguna por separado en Individual y Todos contra todos. Queda fuera del duelo. Pasa por Súper M (22) o el estanco (23) para conseguir [caña y cebos](README.md#pescar-en-la-laguna-del-arquillo). Vuelve al mismo desvío pasado el Bonanza y confirma el viaje al Arquillo. Puedes ir a pie, en un coche normal o en Vespino.
+**Por libre.** La lección desbloquea la laguna por separado en Individual y Todos contra todos. Queda fuera del duelo. Pasa por Súper M (22) o el estanco (23) para conseguir [caña y cebos](README.md#pescar-en-la-laguna-del-arquillo). Elige la laguna al pasar el Bonanza o sal de [El Cubillo](#el-cubillo) hacia Albacete. Puedes ir a pie, en un coche normal o en Vespino. Desde el aparcamiento de la playeta vuelves al lugar de origen.
 
 El aparcamiento y la playeta están juntos en el extremo norte. Desde los cuatro amarres, el agua se estrecha y gira antes de ensancharse al sur. Al oeste queda una poza rodeada de vegetación junto a la pista. Los afloramientos calizos, el matorral de las laderas y las manchas de carrizo ayudan a orientarte de vuelta. El hidropedal se queda en el agua. [Solo puedes bajarte en la playeta](README.md#pescar-en-la-laguna-del-arquillo).
 
@@ -68,7 +68,9 @@ En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. En el tabl�
 
 ### El Cubillo
 
-En **Todos contra todos**, sigue el camino de [la Vega](#la-vega-del-cubillo) hasta después de la última huerta. Confirma el desplazamiento a pie o con tu vehículo. Llegas a una explanada junto a los chopos de la **N-322, km 292**. Para volver, acércate al mismo punto junto a la carretera.
+En **Individual** y **Todos contra todos**, pasa la Venta Bonanza y la ITV en dirección a Albacete. Pulsa **Elegir destino** y escoge **El Cubillo** (1) o **Laguna del Arquillo** (2). El Cubillo se puede visitar sin haber aprendido a pescar. En la nacional junto a la explanada, la salida hacia Robledo devuelve al Bonanza y la salida hacia Albacete lleva al Arquillo si has terminado la lección de pesca.
+
+En **Todos contra todos** también puedes seguir el camino de [la Vega](#la-vega-del-cubillo) hasta después de la última huerta. Confirma el desplazamiento a pie o con tu vehículo. Llegas a una explanada junto a los chopos de la **N-322, km 292**. Para volver a la Vega, acércate al mismo punto junto a la carretera. La prueba del kart y las compras del taller están disponibles en este modo.
 
 Al cruzar la nacional verás el **Hostal Restaurante La Vega** con su terraza cubierta y su cartel amarillo del menú. Busca la nave blanca y azul con el rótulo **GG**. Entra por el portón del **Taller García González** y acércate al Mecánico junto al kart para empezar [A ras de suelo](README.md#a-ras-de-suelo). El trazado de conos de la explanada mide unos 178 metros por vuelta.
 

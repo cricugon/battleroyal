@@ -7,6 +7,10 @@ import {ground,dist,clamp,mix,blocked,places,freePosition as findPosition} from 
 import {start} from '../preview.js';
 import {viewpoint} from '../shared/views.js'
 import {inSoloBounds} from '../shared/perimeter.js'
+import {inCubillo} from '../shared/cubillo.js'
+import {highwayPoint,roadSpaces} from '../shared/n322.js'
+import {addCubillo} from '../cubillo.js'
+import {roadChoice} from '../roadChoice.js'
 import {ITEMS} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
 import {WEAPONS,validLoadout} from '../shared/skins.js'
@@ -24,7 +28,7 @@ import {eyeHeight,stanceSpeed,lowered,standForJump,resetStance} from '../shared/
 import {stanceControls} from '../stanceControls.js'
 import {attachHUD,by} from './hud.js';
 import {audio,quiet,mute,bang,bump,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound} from '../sound.js';
-import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars,missionVehicle,spawnInvestorCar} from '../shared/driving.js'
+import {createCars,drive,carBlocks,exitPoint,nearCar,restoreCars,missionVehicle,spawnInvestorCar,recoverySpace} from '../shared/driving.js'
 import {recoverVehicle,turnPickup,turnCupra,stationExit} from '../shared/missionRecovery.js'
 import {damageCar} from '../shared/carDamage.js'
 import {createCarView} from '../carView.js'
@@ -134,6 +138,8 @@ async function game(){
  const timed=()=>hauling()||gig()
  const missionClock=()=>cray()||river()||timed()||feast()||parish()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
+ let garage
+ const road=roadChoice(p,()=>overlay('store'),dismiss,to=>to==='lake'?missionAction('lakeTravel'):highway(to))
  const blessing=createBlessingHud()
  // El plazo de Individual sigue corriendo en pausa y al cerrar la partida.
  const blessingKey=()=>'robledo-royale-solo-blessing-'+(account||'guest')
@@ -289,6 +295,22 @@ async function game(){
   rod.place(p,mission)
   if(event==='done')finishFishing()
  }
+ function highway(to){
+  if(mission||respawn||!running||p.lakeTrip||driving&&missionVehicle(driving))return
+  const dest=highwayPoint(p,to)
+  if(!dest)return
+  for(const {x,z,yaw} of roadSpaces(dest)){
+   const at={x,z,yaw,y:ground(x,z),speed:0,steer:0}
+   if(driving){
+    if(!recoverySpace({...driving,...at},cars,traffic.agents))continue
+    Object.assign(driving,at)
+   }else if(!canMove(at,x,z,true)||occupied(x,z))continue
+   placeOnFoot({x,z,yaw:dest.yaw})
+   clear()
+   return message(to==='cubillo'?'El Cubillo · N-322':'Venta Bonanza · N-322 hacia Robledo')
+  }
+  message('No hay una salida libre. Inténtalo en un momento.')
+ }
  function fishingAction(type,details){
   if(rod.isFishing(mission)){
    if(type==='missionSkip')return fishingStep(true)
@@ -305,8 +327,9 @@ async function game(){
    return
   }
   if(mission||p.vault||p.jump)return
-  if(type==='lakeTravel'&&p.fishingDone&&rod.atGate(p)&&!p.lakeTrip){
+  if(type==='lakeTravel'&&p.fishingDone&&rod.atLakeAccess(p)&&!p.lakeTrip){
    const car=driving
+   p.lakeFromCubillo=inCubillo(p.x,p.z)
    park()
    p.lakeTrip=rod.arrive(p,car,3)
    placeOnFoot(beach)
@@ -320,6 +343,7 @@ async function game(){
    driving=p.lakeTrip.car
    rod.depart(p,p.lakeTrip)
    delete p.lakeTrip
+   delete p.lakeFromCubillo
    if(driving){driving.driver=p.id;p.vehicle=driving.id;p.yaw=driving.yaw-PI}
    resetStance(p)
    speedX=speedZ=0
@@ -331,6 +355,8 @@ async function game(){
   if(rod.drivingLesson(mission)&&type!=='missionRecover')return
   if(fishing()||p.lakeTrip||type==='lakeTravel')return fishingAction(type,details)
   if(!mission){
+   if(type==='roadChoice')return road.open()
+   if(type==='roadHome')return highway('bonanza')
    if(blessed()&&needsVehicle(type))return warnBlessed()
    if(type==='riverTravel'&&net.atGate(p)&&driving&&!missionVehicle(driving)){
     mission=net.free(playedMs,driving.id)
@@ -1128,6 +1154,10 @@ async function game(){
  if(phase>nextStep&&p.jump===0){foot();nextStep=phase+PI}
  }
  function draw(dt,force=false){
+ if(inCubillo(p.x,p.z)){
+  garage??=addCubillo(scene,true)
+  garage.update(p,time*1000)
+ }else garage?.hide()
  p.barGuards=wine()
  dining.sync(p)
  const safe=store.paint(p,running&&!respawn&&!p.vault&&!cinematic(mission),false,mission)

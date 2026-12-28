@@ -55,7 +55,7 @@ export function atlas(p){
 
 // El minimapa ya está centrado y girado. La consulta en pausa añade
 // la leyenda y el triángulo de orientación en el mismo plano.
-export function cubilloMap(g,p){
+export function cubilloMap(g,p,solo=false){
  g.save()
  if(!p)g.translate(cubillo.x,cubillo.z)
  function box(x,z,w,d,c){g.fillStyle=c;g.fillRect(x-w/2,z-d/2,w,d)}
@@ -77,7 +77,10 @@ export function cubilloMap(g,p){
  box(4,51,13,35,'#dabb8b')
  if(p){
   g.textAlign='center';g.font='bold 4px Arial'
-  for(const [x,z,str] of [[-65,-20,'Hostal La Vega'],[0,-35,'Taller García González'],[0,-2,'Explanada'],[-61,32,'N-322'],[4,48,'↓ Volver a la Vega']]){
+  const labels=[[-65,-20,'Hostal La Vega'],[0,-35,'Taller García González'],[0,-2,'Explanada'],
+   [-83,32,'← Robledo'],[0,32,'N-322'],[74,32,'Albacete · Arquillo →']]
+  if(!solo)labels.push([4,48,'↓ Volver a la Vega'])
+  for(const [x,z,str] of labels){
    const w=g.measureText(str).width
    box(x,z-1.42,w+6,7.5,'#102325')
    g.fillStyle='#f8f6e8';g.fillText(str,x,z)

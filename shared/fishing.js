@@ -1,6 +1,6 @@
 import {point,pond} from './charca.js'
 import {START as HOME} from './housing.js'
-import {BONANZA_Y,roadX} from './bonanza.js'
+import {bonanzaGate,atBonanza,atArquilloExit} from './n322.js'
 import {docks,deep,inWater,parking,beach} from './arquillo.js'
 import {rollFish} from './fish.js'
 import {missingTackle,practiceWeight} from './tackle.js'
@@ -9,7 +9,7 @@ import {CAPACITY,load} from './catalog.js'
 const [x,z]=point(0,6.65)
 export const START={x,y:pond.y,z,yaw:Math.atan2(x-pond.x,z-pond.z)}
 export const TITLE='El negocio del sedal'
-export const GATE={x:roadX(-2479),z:-2479,y:BONANZA_Y,yaw:Math.PI}
+export const GATE=bonanzaGate
 export const isFishing=m=>m?.kind==='fishing'||m?.kind==='angling'
 export const drivingLesson=m=>m?.kind==='fishing'&&m.phase==='drive'
 export const fishingPose=m=>isFishing(m)&&!drivingLesson(m)
@@ -92,7 +92,8 @@ export function dialogue(m){
 export const fishingFilm=m=>isFishing(m)&&!!dialogue(m)
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 export const canLearn=p=>!p.fishingDone&&!p.vehicle&&!p.jump&&!p.vault&&!p.team&&!p.hunt&&gap(p,START)<2.4&&Math.abs(p.y-START.y)<1.9
-export const atGate=p=>gap(p,GATE)<12&&!p.team&&!p.copilot
+export const atGate=atBonanza
+export const atLakeAccess=p=>atGate(p)||atArquilloExit(p)
 export const canLeave=p=>Math.abs(p.x-parking.x)<=15&&Math.abs(p.z-parking.z)<5.5
 export const dockAt=p=>nearestDock(p,4.8)
 export function nearestDock(p,radius=7.5){

@@ -157,11 +157,11 @@ Fuentes en [la lección, las charlas y la pesca](../../shared/crayfish.js), [las
 
 **`kart` · Solo Todos contra todos · 10 minutos.** Entra a pie en el [taller García González](pueblo.md#el-cubillo-y-el-circuito) de El Cubillo. Se puede empezar sin huerta ni misión previa. El [Mecánico](personajes.md#el-mecánico) atiende a un piloto por turno. La bendición del cura impide conducir y empezar la prueba mientras dure.
 
-1. El Mecánico enseña el kart, cuenta sus tres noches de trabajo y propone el recorrido por el pueblo. Tú te imaginas dentro de la fuente. El Tendero ya tiene [una toalla a mano](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
+1. El Mecánico señala el kart, cuenta sus tres noches de trabajo y dibuja en el aire el recorrido por el pueblo. Tú te imaginas dentro de la fuente. Él escucha y sonríe. El Tendero ya tiene [una toalla a mano](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
 2. Pruebas el kart de serie entre conos, en la explanada. Son dos vueltas seguidas. Restablecer te lleva a la salida de la prueba con las dos vueltas por hacer. Si abandonas, mueres o agotas el tiempo, se libera el turno y puedes volver a intentarlo en el taller.
 3. Al volver al taller el Mecánico te regala el kart. Advierte que se queda para el circuito y ofrece alargar el desarrollo a costa de la subida de Mayor. No se elige pieza ni se paga en esta escena.
 
-La cuenta conserva el resultado y la experiencia, sin premio en monedas. Una vez completada, la misión se cierra. El Mecánico ofrece el [taller de mejoras](../../kartGarage.js). El historial de la misión mide el encargo entero. Las vueltas por el pueblo tienen [sus propios registros](../../server/kart.js), con el montaje usado. Tener kart no implica haber marcado un tiempo.
+La cuenta conserva el resultado y la experiencia, sin premio en monedas. Una vez completada, la misión se cierra. El Mecánico ofrece el [taller de mejoras](../../kartGarage.js). El historial de la misión mide el encargo entero. Las contrarrelojes por el pueblo tienen [sus propios registros](../../server/kart.js), con el montaje usado. El kart también da acceso directo a [Carrera](../../README.md#carrera-de-karts). No hay que marcar un tiempo antes de competir.
 
 Fuentes en [los diálogos](../../shared/kartLesson.js), [las escenas del taller](../../kartQuest.js), [el turno y los controles de paso](../../server/kartLesson.js), [las piezas](../../shared/kartParts.js), [los premios](../../server/publicRewards.js) y [la ficha de misiones](../../missionHistory.js).
 

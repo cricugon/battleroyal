@@ -9,6 +9,42 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
 .krDash,.krTools{display:flex;position:absolute;top:var(--edge);gap:6px;align-items:stretch}
 .krDash{left:max(var(--edge),env(safe-area-inset-left));font:normal clamp(13px,1.8vmin,19px)/1.15 Cond}
 .krTools{right:max(var(--edge),env(safe-area-inset-right))}
+.krTools [data-act=fullscreen]{display:grid;place-items:center;padding:0;width:2.65em;min-height:2.55em}
+.krTools svg{width:1.35em;height:1.35em;pointer-events:none;stroke:currentColor;fill:none;stroke-width:2}
+.krTools [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.krLive{font:normal clamp(14px,2vmin,22px)/1.22 Cond;pointer-events:none}
+.krPosition,.krOrder{position:absolute;left:max(var(--edge),env(safe-area-inset-left));background:#071929e6;border-radius:6px;box-shadow:0 6px 12px #0b14262e}
+.krPosition{top:calc(var(--edge) + 6em);font-size:1em;padding:.35em .8em;color:var(--accent)}
+.krOrder{display:flex;flex-direction:column;top:calc(var(--edge) + 8.15em);min-width:11em;overflow:hidden}
+.krOrder>div{display:grid;grid-template-columns:1.2em minmax(0,1fr) auto;gap:.45em;padding:.33em .72em}
+.krOrder span,.krResults span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.krOrder span{max-width:9em}
+.krOrder em{font-style:normal;color:#bcd3ec}
+.krLive .me{background:#ffcf47;color:#071929}
+.krLive .me em{color:inherit}
+.krRival,.krStart{position:absolute;transform:translate(-50%,-100%);border-radius:5px;padding:.2em .56em;background:#071929d9;color:white;font-size:.95em}
+.krStart{left:50%;top:35%;font:normal clamp(45px,9vmin,94px)/1 Heavy;transform:translate(-50%,-50%);background:#071929e8;border-bottom:4px solid var(--accent);z-index:2}
+.krStart:empty,.kr.arrived :is(.krPads,[data-act=reset],.krRival){display:none}
+.krStart.finished{font-size:clamp(22px,4.2vmin,48px);text-align:center;white-space:nowrap}
+.krFinish:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;background:#04101ed4;pointer-events:auto;z-index:3;overflow:auto;touch-action:pan-y;padding:10px}
+.krFinish section{width:min(660px,95vw);padding:clamp(12px,3vmin,30px);border:1px solid #ffffff47;background:linear-gradient(130deg,#142c47,#071929);border-radius:12px}
+.krFinish small,.krFinish h2{color:var(--accent);letter-spacing:.07em}
+.krFinish h2{font:italic 2.2em Heavy;margin:.05em 0 .4em;text-transform:uppercase;color:white}
+.krResults>*{display:grid;grid-template-columns:6% 1fr 22% 22% 15%;text-align:right;padding:.45em;border-top:1px solid #ffffff26;align-items:center}
+.krResults>* :is(:first-child,:nth-child(2)){text-align:left}
+.krResults header{color:#aac9e3}
+.krFinish button{margin-top:1em;background:var(--accent);color:#071929;float:right}
+@media(max-height:580px),(max-width:700px){
+ .krLive{font-size:13px}
+ .krOrder{min-width:9em}
+ .krOrder>div{padding:.12em .35em}
+ .krOrder span{max-width:6em}
+ .krRace .krMsg{bottom:22%;top:auto;max-width:52%}
+ .krRace .krStart{top:42%;max-width:90%}
+ .krResults>*{padding:.22em}
+ .krFinish h2{font-size:1.5em}
+}
+@media(max-height:375px){.krOrder>div:not(.me):nth-child(n+6){display:none}}
 .krDash>*{background:linear-gradient(125deg,#061727f7,#0b2235d9);border-radius:8px;display:grid;align-content:center;gap:3px;padding:.6em 1em;box-shadow:0 5px 20px #0002}
 .krDash section{border-left:4px solid var(--accent);min-width:10.4em}
 .krDash strong,.krDash em{font:normal 2.25em/1 Heavy;font-variant-numeric:tabular-nums}
@@ -40,7 +76,11 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
 @media(max-width:550px){
  .krSpeed{width:4em}
  .krDash section{min-width:9em}
- .krTools{flex-direction:column;gap:3px}
+ .krTools{display:grid;grid-template-columns:auto auto;gap:3px}
+ .krTools button{font-size:12px;padding:7px}
+ .krTools [data-act=fullscreen]{width:100%}
  .kr canvas{left:10px;top:100px}
+ .krRace canvas{left:auto;top:88px}
+ .krRace .krStart{top:48%}
  .krMsg{width:88%;top:26%}
 }

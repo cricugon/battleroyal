@@ -54,7 +54,11 @@ Pasada la última huerta, el camino de [la Vega](#el-ayuntamiento-y-la-vega) per
 
 En la nave, entre el tractor, el camión, los coches y las motos, el [Mecánico](personajes.md#el-mecánico) prepara [A ras de suelo](misiones.md#a-ras-de-suelo). Los conos de la prueba se quedan en la explanada. La meta que él imagina está junto a la fuente de Mayor con Correos, motivo de la [pulla del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda). Las protecciones que cierran las calles aparecen solo en Circuito. No hay un corte de tráfico en la sala pública.
 
-Fuentes en [el viaje](../../shared/vegaTravel.js), [la explanada y la nave](../../cubillo.js), [los trazados](../../shared/kartDrive.js), [las protecciones](../../kartTrack.js), [la contrarreloj](../../kartRace.js) y [las clasificaciones](../../kartTimes.js).
+En Individual y Todos contra todos se puede llegar también por la N-322 tras la Venta Bonanza. Desde El Cubillo, hacia Robledo se vuelve al Bonanza y hacia Albacete se va [al Arquillo](#la-charca-y-el-arquillo) si ya se sabe pescar. En la primera visita con el Inversor, el Ribera granate sigue directo a la laguna. El desvío al taller no forma parte de su historia.
+
+Las calles se cierran también para [Carrera](../../README.md#carrera-de-karts). Dos a ocho jugadores compiten durante doce vueltas con el kart que les regaló el Mecánico. El podio se decide por orden de llegada. No se puede dar por hecho que un piloto haya ganado ni que haya participado.
+
+Fuentes en [el viaje por la Vega](../../shared/vegaTravel.js), [los enlaces de la N-322](../../shared/n322.js), [la explanada y la nave](../../cubillo.js), [los trazados](../../shared/kartDrive.js), [las protecciones](../../kartTrack.js), [la contrarreloj](../../kartRace.js), [las clasificaciones](../../kartTimes.js) y [la carrera y sus premios](../../server/kartGrid.js).
 
 ### La casa del Cazador
 

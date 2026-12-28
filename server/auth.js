@@ -92,7 +92,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const filter = { _id: session.userId }
     const projection = collection ? profileFields : { ...playerFields,
       ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
-      ...(forMatch && { createdAt: 1, wineResume: 1, fishingRod: 1, traps: 1, ...progressFields }) }
+      ...(forMatch && { createdAt: 1, wineResume: 1, fishingRod: 1, traps: 1, 'kart.equipped': 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
       : await users.findOne(filter, { projection })
@@ -106,6 +106,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
       user.huntEligible = huntEligible(account)
       user.huntUnlocked = account.missions?.hunt?.runs > 0
       user.kartDone = account.missions?.kart?.runs > 0
+      if (user.kartDone) user.kartParts = account.kart?.equipped ?? {}
       user.fishingDone = account.missions?.fishing?.runs > 0
       if (user.fishingDone && account.missions?.crayfish?.runs > 0) {
         user.crayfishDone = true

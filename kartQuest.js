@@ -4,6 +4,7 @@ import {mechanic,kartStand,inCubillo} from './shared/cubillo.js'
 import {tracks} from './shared/kartDrive.js'
 import {driveView} from './kartRace.js'
 import {kartModel} from './kartModel.js'
+import {mechanicGesture} from './kartGesture.js'
 import {createKartTrack} from './kartTrack.js'
 import {openGarage} from './kartGarage.js'
 import {kartRequest,openTimes} from './kartTimes.js'
@@ -23,19 +24,20 @@ function showcase(scene){
  glow.add(ring,halo)
  scene.add(kart,glow)
  const actor=scene.getObjectByName('cubilloMechanic')
- return (here,available,now,talking)=>{
+ return (here,available,now,film,caption)=>{
   kart.visible=here
   glow.visible=here&&available
   halo.material.opacity=.16+Math.sin(now*.004)*.064
-  if(actor)actor.userData.talking=talking
+  if(film)return shot(film.phase,Math.max(0,now-film.since),caption,actor)
  }
 }
 
-function shot(phase,age,caption){
+function shot(phase,age,caption,actor){
  const film=films[phase]
  const beat=film.beats.find(b=>b.until>age)??film.beats.at(-1)
  const elapsed=age-beat.at,t=Math.min(1,elapsed/(beat.until-beat.at))
  const index=film.beats.indexOf(beat)
+ if(actor)mechanicGesture(actor.userData.joints,phase,index,beat,elapsed*.001)
  const line=beat.text.slice(0,Math.max(1,1+Math.floor(elapsed/94)))
  if(caption.lastElementChild.textContent!==line){
   caption.firstElementChild.textContent=beat.speaker
@@ -125,7 +127,7 @@ export function kartQuest(core,{controls,dispatch,enter,resume,onDrive,message})
    track.visible=driving
   }
   const filming=!!trial&&!driver&&playing
-  show?.(here,!me.kartDone&&!trial&&!me.mission,now,filming)
+  const camera=show?.(here,!me.kartDone&&!trial&&!me.mission,now,filming?trial:null,caption)
   document.body.classList.toggle('kartLesson',!!trial&&playing)
   canAct=enabled&&!trial&&!me.mission&&!me.hunt&&!me.crossing&&!me.smoke&&atMechanic(me)
   prompt.hidden=!canAct
@@ -138,7 +140,7 @@ export function kartQuest(core,{controls,dispatch,enter,resume,onDrive,message})
   if(filming){
    const label=(controls.label('skip')||'Espacio')+' · Saltar'
    if(film.firstElementChild.textContent!==label)film.firstElementChild.textContent=label
-   return shot(trial.phase,Math.max(0,now-trial.since),caption)
+   return camera
   }
   return driver?.paint(dt,playing,now)
  }

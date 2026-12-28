@@ -6,6 +6,8 @@ import {inLake,docks,parking,beach} from './shared/arquillo.js'
 import {CAPACITY} from './shared/catalog.js'
 import {monteroFishingNotice} from './shared/montero.js'
 import {missingTackle,practiceWeight} from './shared/tackle.js'
+import {atRobledoExit,atArquilloExit,east} from './shared/n322.js'
+import {inCubillo,mechanic} from './shared/cubillo.js'
 import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing,drivingLesson,onShore} from './shared/fishing.js'
 
 const lakeName='Laguna del Arquillo'
@@ -93,7 +95,8 @@ export function createFishingView(scene,driverModel){
   }
   movie.hide()
   if(m)return
-  const destination=water?parking:p.fishingDone?GATE:START
+  const cubillo=inCubillo(p.x,p.z)
+  const destination=water?parking:p.fishingDone?cubillo?east:GATE:START
   const distance=gap(p,destination)
   const title=water||p.fishingDone?lakeName:TITLE
   p.fishingMarker={...destination,kind:water?'dump':'start',mission:'fishing',label:title}
@@ -104,12 +107,17 @@ export function createFishingView(scene,driverModel){
    light.update(destination,p.fishingMarker.kind,now,radius)
   }
   if(water){
-   if(canLeave(p))return {near:true,title,line:'Regresa por la N-322 a Venta Bonanza.',action:'lakeExit',prompt:'Volver a Robledo'}
+   if(canLeave(p))return p.lakeFromCubillo?
+    {near:true,title,line:'Regresa a la N-322 junto al taller.',action:'lakeExit',prompt:'Volver a El Cubillo'}:
+    {near:true,title,line:'Regresa por la N-322 a Venta Bonanza.',action:'lakeExit',prompt:'Volver a Robledo'}
    if(nearestDock(p)>=0)return {near:true,title,line:'Elige un hidropedal en la playeta. Vuelve al aparcamiento para salir.',action:'lakeBoard',prompt:'Subir al hidropedal'}
    return {near:true,title,line:'Acércate a los hidropedales o vuelve al aparcamiento.'}
   }
   if(canLearn(p))return {near:true,title,line:'El Inversor Misterioso quiere enseñarte a pescar.',action:'fishingStart',prompt:'Empezar misión'}
-  if(atGate(p)){
+  if(cubillo&&p.id==='solo'&&gap(p,mechanic)<3)return {near:true,title:'Taller García González',line:'Entra en Todos contra todos para probar un kart con el Mecánico.'}
+  if(atGate(p))return {near:true,title:'N-322 · Venta Bonanza',line:'¿Quieres ir a El Cubillo o a la laguna del Arquillo?',action:'roadChoice',prompt:'Elegir destino'}
+  if(atRobledoExit(p))return {near:true,title:'N-322 · Robledo',line:'¿Volver a Robledo por la Venta Bonanza?',action:'roadHome',prompt:'Volver a Robledo'}
+  if(atArquilloExit(p)){
    if(!p.fishingDone)return {near:true,title:lakeName,line:'Completa «'+TITLE+'» en la charca de Angelón para viajar.'}
    const warning=monteroFishingNotice(p.vehicle,'lake')
    if(warning)return {near:true,title,line:warning}

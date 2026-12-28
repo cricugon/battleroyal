@@ -6,6 +6,8 @@ import {openRoster} from './roster.js'
 import {FRAME_VERSION} from '../shared/stateFrames.js'
 import {io} from 'socket.io-client'
 import {createDuelUI} from './duel.js'
+import {waitForRace} from './raceQueue.js'
+import {raceLaps} from '../shared/kartGrid.js'
 import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
@@ -82,10 +84,11 @@ async function request(path,data,signal){
 }
 async function status(){
  try{
-  const {players,max,archive,waiting}=await request('status')
+  const {players,max,archive,waiting,raceWaiting}=await request('status')
   el('presence').textContent=players+' / '+max+' en línea'
   waitingCount=waiting
   showDuelEntry()
+  el('raceWaiting').textContent=raceWaiting?raceLaps+' v. · '+raceWaiting+' en cola':raceLaps+' vueltas · Unirse'
   el('presence').parentElement.classList.add('live')
   el('package').hidden=!archive
  }catch{
@@ -123,7 +126,7 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','joinCircuit','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','progressBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','joinCircuit','joinRace','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','progressBtn'])el(id).disabled=value
 }
 el('progressBtn').onclick=()=>{
  if(current&&!pending)openProgress(current)
@@ -173,10 +176,13 @@ el('logout').onclick=async()=>{
  try{await request('logout',{});profile(null);el('authform').reset();select(false)}
  catch(e){displayError(e.message)}
 }
-function confirmSwitch(active,teams){
+function confirmSwitch(active,teams,race){
  const dialog=el('switchGame')
  const here=active.sameSession?'otra pestaña':'otro dispositivo'
- const action=active.mode==='queue'?
+ const action=active.mode==='race'?
+  'Abandonarás la cola o la carrera que tienes abierta.':
+  race?'Dejarás tu partida actual para entrar en la cola de la carrera.':
+  active.mode==='queue'?
   (teams?'Conservarás tu puesto en la cola del duelo.':'Saldrás de la cola del duelo para entrar en Todos contra todos.'):
   active.mode==='duel'?
   (teams?'Continuarás el duelo con tu equipo y tu puntuación.':'Abandonarás el duelo en curso para entrar en Todos contra todos.'):
@@ -190,6 +196,33 @@ function confirmSwitch(active,teams){
   dialog.addEventListener('close',()=>resolve(dialog.returnValue==='switch'),{once:true})
   dialog.showModal()
  })
+}
+async function enterRace(active){
+ const auth={mode:'race',touchDevice:touchDevice(),frames:FRAME_VERSION}
+ if(active)auth.replace=active.ticket
+ const socket=io({autoConnect:false,reconnection:false,auth})
+ let circuit
+ try{
+  circuit=await waitForRace(socket)
+ }finally{
+  if(!circuit){
+   socket.disconnect()
+   document.body.classList.remove('loading')
+   el('home').hidden=false
+   busy(false)
+   el('joinRace').focus()
+   status()
+  }
+ }
+ if(!circuit)return
+ homePad.dispose()
+ try{await circuit({socket})}
+ catch(error){
+  console.error(error)
+  socket.disconnect()
+  sessionStorage.setItem('robledo-message','No se pudo cargar la carrera. Vuelve a intentarlo.')
+  location.reload()
+ }
 }
 async function enterGame(teams,active,duelId){
  const auth={mode:teams?'duel':'public',touchDevice:touchDevice(),frames:FRAME_VERSION}
@@ -243,7 +276,7 @@ async function enterGame(teams,active,duelId){
 el('authform').onsubmit=async e=>{
  e.preventDefault()
  if(pending)return
- const duel=e.submitter===el('joinDuel')
+ const duel=e.submitter===el('joinDuel'),race=e.submitter===el('joinRace')
  busy(true);displayError('')
  try{
   if(!current){
@@ -258,9 +291,11 @@ el('authform').onsubmit=async e=>{
    button.click()
    return
   }
-  if(e.submitter===el('joinCircuit')){
+  if(race||e.submitter===el('joinCircuit')){
    const kart=await request('kart',{op:'profile'})
-   if(!kart.unlocked)throw Error('Consigue tu kart en «A ras de suelo». Viaja a El Cubillo desde el final de la Vega en Todos contra todos.')
+   if(!kart.unlocked)throw Error('Completa «A ras de suelo» en Todos contra todos. Ve al taller de El Cubillo desde el final de la Vega o por la N-322 después de Venta Bonanza.')
+  }
+  if(e.submitter===el('joinCircuit')){
    el('message').textContent='Cerrando las calles para la contrarreloj…'
    el('home').hidden=true
    document.body.classList.add('loading')
@@ -276,12 +311,12 @@ el('authform').onsubmit=async e=>{
    return
   }
   const {active,duelId,plotReturn}=await request('playing')
-  if(active&&!await confirmSwitch(active,duel)){
+  if(active&&!await confirmSwitch(active,duel,race)){
    busy(false)
-   el(duel?'joinDuel':'connect').focus()
+   e.submitter?.focus()
    return
   }
-  if(!duel&&plotReturn){
+  if(!duel&&!race&&plotReturn){
    // El mando navega el diálogo modal mientras la portada sigue bloqueada.
    const receipt=await choosePlotReturn(plotReturn,request)
    if(!receipt){
@@ -292,10 +327,11 @@ el('authform').onsubmit=async e=>{
    profile({...current,coins:receipt.coins})
   }
   const resume=duel&&(duelId||active?.duelId)
-  el('message').textContent=resume?'Volviendo a tu duelo…':duel&&!active?'Entrando en la cola…':'Cargando el pueblo…'
+  el('message').textContent=resume?'Volviendo a tu duelo…':race||duel&&!active?'Entrando en la cola…':'Cargando el pueblo…'
   el('home').hidden=true
   document.body.classList.add('loading')
-  await enterGame(duel,active,resume)
+  if(race)await enterRace(active)
+  else await enterGame(duel,active,resume)
  }catch(e){
   if(e.status===401&&current)profile(null)
   displayError(e.message==='Failed to fetch'?'No hay conexión con el servidor.':e.message)

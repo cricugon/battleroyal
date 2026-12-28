@@ -59,7 +59,7 @@ function kit(root){
  return {box,cyl,bulb,rock,shade,plane,panel,sign,park,build}
 }
 
-function avenue(root,{box,cyl,rock,plane,sign,panel},rand){
+function avenue(root,{box,cyl,rock,plane,sign,panel},rand,solo){
  // La pendiente arranca detrás de la explanada y deja un corte en la carretera.
  const land=new T.PlaneGeometry(460,360,76,60).rotateX(-PI/2)
  const {position,uv}=land.attributes
@@ -105,8 +105,12 @@ function avenue(root,{box,cyl,rock,plane,sign,panel},rand){
    box(a*133,.62,31+side*7.5,70,.34,.12,chrome)
    for(let i=98;i<166;i+=4)box(i*a,.35,31+side*7.5,.14,.7,.13,iron)
   }
+  // En cada extremo hay cartel de entrada y señal de salida por el arcén derecho.
   box(a*90,1.4,31-7.5*a,.12,2.8,.12,iron)
-  sign(a*90,2.38,31-7.5*a,3.9,.86,'EL CUBILLO','#1e2630','#efece2',-a*PI/2)
+  sign(a*90,2.38,31-7.5*a,3.9,.86,'EL CUBILLO','#1e2630','#efece2',a*PI/2)
+  box(a*78,1.51,31+7.5*a,.12,3,.12,iron)
+  sign(a*78,2.59,31+7.5*a,4.52,.98,a<0?'ROBLEDO  ↑':'ALBACETE  ↑','#18212d','#f3eee1',-a*PI/2)
+  sign(a*78,1.76,31+7.5*a,4.52,.72,a<0?'Venta Bonanza':'Laguna del Arquillo','#fff',a<0?'#295784':'#805831',-a*PI/2)
  }
  for(const x of [-89,-79,-66,-44,24,44,69,87]){
   cyl(x,3.5,39,.2,7,.2,0xa69b88)
@@ -119,7 +123,7 @@ function avenue(root,{box,cyl,rock,plane,sign,panel},rand){
   if(i)for(const y of [7.4,7.9])box((x+poles[i-1])/2,y,22,x-poles[i-1],.031,.031,black)
  })
  for(const x of [-1,9])box(x,1.5,51,.1,3,.1,iron)
- sign(4,2.45,51,10.25,1.38,'VEGA DEL CUBILLO   ↑','#fff','#32593b',PI)
+ sign(4,2.45,51,10.25,1.38,solo?'EL CUBILLO  ·  km 292':'VEGA DEL CUBILLO   ↑','#fff','#32593b',PI)
  for(const [x,z] of [[-90,-11],[-56,9]]){
   box(x,2.39,z,5.08,.14,2.3,white)
   box(x,1.2,z-.96,5,2.35,.1,x===-90?white:glass)
@@ -399,23 +403,22 @@ function machinery({box,cyl,bulb,park,shade}){
  }
 }
 
-export function addCubillo(scene){
+export function addCubillo(scene,solo=false){
  const root=new T.Group(),rand=prng(292),parts=kit(root)
  root.name='El Cubillo';root.position.set(cubillo.x,0,cubillo.z);scene.add(root)
- avenue(root,parts,rand)
+ avenue(root,parts,rand,solo)
  roadsideInn(parts,rand)
  garage(parts,rand)
  machinery(parts)
  parts.build()
  const actor=makeAvatar({body:0,skin:2,hair:4,hairColor:0,outfit:'mechanic'})
  actor.name='cubilloMechanic'
- actor.userData.talking=false
  actor.scale.set(.94,1,.95)
  parts.park(actor,mechanic.x-cubillo.x,0,mechanic.z-cubillo.z)
  const {joints:b,pose}=actor.userData
  function update(p,now){
   root.visible=true
-  const t=now*.001,say=Number(actor.userData.talking)
+  const t=now*.001
   const dx=p.x-mechanic.x,dz=p.z-mechanic.z
   const turn=Math.hypot(dx,dz)>8?.19*sin(t*.71):T.MathUtils.clamp(Math.atan2(dx,dz),-1.24,1.24)
   pose(0,0,0,{time:t,speed:0,player:true})
@@ -423,15 +426,7 @@ export function addCubillo(scene){
   b.Spine.rotateX(.019*sin(t*2))
   b.Spine2.rotateY(.15*turn)
   b.Head.rotateY(.54*turn+.05*sin(t*1.5))
-  b.Head.rotateX(.076+(.033+.064*say)*sin(t*3))
-  for(const s of ['L','R']){
-   const motion=s==='L'?sin(t*3.1):sin(t*2.7+.82)
-   b[s+'_UpperArm'].rotateZ((s==='L'?-1:1)*(.13+.089*say))
-   b[s+'_UpperArm'].rotateX(-.14-.07*motion-.3*say)
-   b[s+'_Forearm'].rotateX(-.24-.049*motion-say*(.75+.27*motion))
-   b[s+'_Hand'].rotateX(.072*sin(t*4))
-   b[s+'MouthCorner'].position.y+=.003+.005*say*sin(19*t)
-  }
+  b.Head.rotateX(.035+.021*sin(t*1.7))
  }
  return {update,hide(){root.visible=false}}
 }

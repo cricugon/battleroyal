@@ -182,3 +182,15 @@ body.inVega #storeHint{bottom:calc(23% - 38px)}
  .vgWorking #hud #mapbtn{display:none}
  .vgSeed{margin-left:90px}
 }
+#n322Choice{width:min(446px,94vw);max-height:94dvh;padding:20px;margin:auto;border:1px solid #718982;border-radius:16px;background:linear-gradient(145deg,#193c40,#0e2429);color:#fff8e9;box-shadow:0 10px 60px #0008;font:17px/1.2 Barlow,sans-serif}
+#n322Choice::backdrop{background:#03101199}
+#n322Choice small{color:#acf1d2;font:17px Cond,sans-serif;text-transform:uppercase;letter-spacing:.07em}
+#n322Choice h2{margin:4px 0 16px;font:30px/1 Heavy,sans-serif;text-transform:uppercase}
+#n322Choice button{display:grid;grid-template-columns:34px 1fr;gap:3px 11px;text-align:left;width:100%;margin-top:8px;padding:12px;border:1px solid #5e8082;border-radius:9px;background:#1f494c;color:#fff;touch-action:manipulation}
+#n322Choice kbd{grid-row:span 2;align-self:center;background:#112629;color:#ffdc74;font:21px Cond,sans-serif;border-radius:6px;padding:4px;text-align:center}
+#n322Choice b{font:22px Cond,sans-serif}
+#n322Choice span{font:15px/1.18 Barlow,sans-serif}
+#n322Choice button:disabled{opacity:.68}
+#n322Choice button[data-close]{display:block;background:transparent;text-align:center;font:17px Cond,sans-serif}
+#n322Choice button:hover:enabled,#n322Choice button:focus-visible,#n322Choice button.padFocus{outline:none;color:#142626;background:#ffcf52;border-color:#ffe8a6}
+@media(max-height:410px){#n322Choice{padding:10px 14px}#n322Choice h2{font-size:23px;margin-bottom:8px}#n322Choice button{padding:8px}}

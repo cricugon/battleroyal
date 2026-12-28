@@ -7,6 +7,8 @@ import {inSoloBounds} from '../shared/perimeter.js'
 import {dot,pins} from '../streetMap.js'
 import {drawPlan} from '../routeMap.js'
 import {inLake} from '../shared/arquillo.js'
+import {inCubillo} from '../shared/cubillo.js'
+import {cubilloMap} from '../vegaMap.js'
 import {RIVER_GATE} from '../shared/river.js'
 import {START as CRAYFISH_START,TITLE as CRAYFISH_TITLE} from '../shared/crayfish.js'
 import {START as ANGLING,TITLE as FISHING_TITLE} from '../shared/fishing.js'
@@ -56,7 +58,7 @@ export function attachHUD(player,jump,cars,guns,select){
   return {pin,btn,point}
  })
  large.addEventListener('click',e=>{
- if(inLake(player.x,player.z))return
+ if(inLake(player.x,player.z)||inCubillo(player.x,player.z))return
  const view=layout(),{marker,worldPoint,click}=view
  const [x,z]=click(e)
  for(const {pin,btn} of jobs)if(pin()?.kind==='start'){
@@ -87,6 +89,16 @@ export function attachHUD(player,jump,cars,guns,select){
  function showMap(){
  const view=layout(),{marker}=view
  const g=mctx
+ if(inCubillo(player.x,player.z)){
+  showLake(player)
+  const {width:w,height:h}=g.canvas,scale=Math.min(w/210,h/124)
+  g.save()
+  g.translate(w/2,h/2)
+  g.scale(scale,scale)
+  cubilloMap(g,player,true)
+  g.restore()
+  return
+ }
  if(showLake(player))return drawLakePlan(g,player,arrow)
  drawPlan(g,view,player)
  for(let [i,p] of pins.entries()){

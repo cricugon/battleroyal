@@ -78,7 +78,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    }
    finish()
    next=0
-   message(to==='cubillo'?'El Cubillo · Cruza la N-322 hacia el taller azul':to==='vegaEnd'?'Vega del Cubillo · Camino a Robledo':to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
+   message(to==='cubillo'?'El Cubillo · Taller García González junto al hostal':to==='bonanza'?'Venta Bonanza · N-322 hacia Robledo':to==='vegaEnd'?'Vega del Cubillo · Camino a Robledo':to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
   }catch{message('No se pudo confirmar el viaje. Vuelve a intentarlo.')}
   finally{pending=false}
  }
@@ -390,7 +390,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   const g=map.getContext('2d')
   g.scale(6,6);g.translate(105,59)
   cubilloMap(g,p)
-  status('Entra en la nave blanca y azul para hablar con el mecánico. Al otro lado de la nacional se vuelve a la Vega.')
+  status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,control,marketChanged,showMap,get working(){return !!working},get open(){return dialog.open}}
+ return {act,paint,finish,travel,control,marketChanged,showMap,get working(){return !!working},get open(){return dialog.open}}
 }

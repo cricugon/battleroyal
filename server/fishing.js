@@ -5,6 +5,8 @@ import {resetStance} from '../shared/stance.js'
 import {still} from '../shared/motion.js'
 import {carBlocks,missionVehicle,recoverySpace,spawnInvestorCar} from '../shared/driving.js'
 import {roadX} from '../shared/bonanza.js'
+import {inCubillo} from '../shared/cubillo.js'
+import {east} from '../shared/n322.js'
 import {monteroFishingNotice} from '../shared/montero.js'
 import {ground} from '../world.js'
 
@@ -22,6 +24,13 @@ function roadReturn(m,trip){
  const actors=m.occupants()
  const clear=at=>recoverySpace({...car,...at,yaw:at.yaw+Math.PI},m.cars,actors)
  if(clear({x:trip.x,y:trip.y,z:trip.z,yaw:trip.yaw}))return trip
+ if(inCubillo(trip.x,trip.z)){
+  for(let x=east.x;x>east.x-95;x-=5)for(const dz of [-3,3,0]){
+   const at={x,z:east.z+dz,y:0,yaw:Math.PI/2}
+   if(clear(at))return {...at,car}
+  }
+  return
+ }
  for(let z=rod.GATE.z;z<rod.GATE.z+100;z+=5){
   for(const delta of [-2.65,2.65,0]){
    const x=roadX(z)+delta
@@ -70,7 +79,7 @@ export class Fishing{
    if(m.blessed(p))return m.warnBlessed(p)
    return this.restart(p)
   }
-  if(v.type!=='lakeTravel'||!p.fishingDone||!rod.atGate(p))return
+  if(v.type!=='lakeTravel'||!p.fishingDone||!rod.atLakeAccess(p))return
   const car=p.vehicle
   const warning=monteroFishingNotice(car,'lake')
   if(warning)return m.notice(p,warning)

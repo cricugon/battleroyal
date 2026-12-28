@@ -7,6 +7,7 @@ import {Match} from '../dist/match.mjs'
 import {copilotYaw,huntHouse,monteroPark,monteroReturnMs} from '../shared/montero.js'
 import {vegaEntry} from '../shared/vega.js'
 import {atCubilloExit} from '../shared/cubillo.js'
+import {bonanzaGate,west,highwayPoint} from '../shared/n322.js'
 import {vegaTurn,townReturn,atEntry,atFarEnd,farEnd} from '../shared/vegaTravel.js'
 
 function scene(){
@@ -201,6 +202,22 @@ test('Montero · el conductor lleva al copiloto y la carga entre Robledo, la Veg
   assert.deepEqual(m.privateState(b).vegaOwned,['V06'])
   assert.ok(Math.abs(b.yaw-copilotYaw(car))<1e-6)
   assert.equal(b.vehicle,car)
+  assert.deepEqual([car.cargo,...car.extraCargo].map(lot=>lot.id),[1,2,3])
+ }
+ for(const [from,to] of [[bonanzaGate,'cubillo'],[west,'bonanza']]){
+  assert.ok((await travel(a,to)).error)
+  Object.assign(car,from)
+  m.seat(a,car)
+  assert.ok((await travel(b,to)).error)
+  b.fishing={kind:'fishing',phase:'drive'}
+  assert.ok((await travel(a,to)).error)
+  delete b.fishing
+  assert.ok((await travel(a,to)).point)
+  const dest=highwayPoint(from,to)
+  assert.ok(Math.hypot(car.x-dest.x,car.z-dest.z)<3)
+  for(const axis of ['x','y','z'])assert.equal(b[axis],car[axis])
+  assert.equal(car.driver,a.id)
+  assert.equal(car.copilot,b.id)
   assert.deepEqual([car.cargo,...car.extraCargo].map(lot=>lot.id),[1,2,3])
  }
  exit(a)

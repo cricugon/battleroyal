@@ -9,6 +9,7 @@ import {FRAME_VERSION,describeRoom,encodeFrame} from '../shared/stateFrames.js'
 import {nearbyCrowd} from './nearbyCrowd.js'
 import {nearBar} from './barTable.js'
 import {BarVoice} from './barVoice.js'
+import {KartGrid} from './kartGrid.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -186,7 +187,8 @@ class Room{
  }
 }
 
-export function createRooms(record,save,award,publicRewards){
+export function createRooms(record,save,award,publicRewards,raceAward){
+ const grid=new KartGrid(raceAward)
  const publicRoom=new Room(record,save,false,publicRewards),duels=new Map(),queue=new Map(),clients=new Map()
  // La plaza dura todo el duelo, aunque el personaje y su equipo ya
  // hayan salido de la simulación. La cuenta autenticada es la única llave.
@@ -202,6 +204,7 @@ export function createRooms(record,save,award,publicRewards){
   if(current&&(!replace||replace!==current.data.ticket))return replace?
    'La partida de esta cuenta ha cambiado. Vuelve al menú para confirmar dónde jugar.':
    'Esta cuenta ya está jugando. Vuelve al menú para iniciar la partida aquí.'
+  if(mode==='race')return grid.admission(id)
   if(mode==='duel'){
    if(current?.data.room?.id&&duelId!==current.data.room.id)return 'La cuenta ya está en otro duelo. Vuelve al menú.'
    // Otra pestaña pudo empezar un duelo mientras se cargaba la cola.
@@ -248,12 +251,17 @@ export function createRooms(record,save,award,publicRewards){
   const seat=duelSeat(id)
   const reason=admission(id,socket.handshake.auth,seat)
   if(reason){socket.emit('end',reason);socket.disconnect(true);return}
-  const duel=mode==='duel'
+  const duel=mode==='duel',racing=mode==='race'
+  if(racing&&!user.kartDone){
+   socket.emit('end','Consigue tu kart en El Cubillo.')
+   socket.disconnect(true)
+   return
+  }
   if(duel&&duelId&&finished.has(duelId)){
    sendResult(socket,finished.get(duelId))
    return
   }
-  const target=duel?seat?.room:publicRoom
+  const target=racing?undefined:duel?seat?.room:publicRoom
   const previous=clients.get(id)
   const oldRoom=previous?.data.room
   socket.data.device=detectDevice(socket.request.headers,socket.handshake.auth)
@@ -267,13 +275,16 @@ export function createRooms(record,save,award,publicRewards){
   }else{
    socket.data.ticket=randomUUID()
    socket.data.ready=false
-   queue.set(id,socket) // Mantiene la posición y el administrador al sustituir.
+   if(racing)socket.data.racing=true
+   else queue.set(id,socket) // Mantiene la posición y el administrador al sustituir.
   }
   clients.set(id,socket)
   if(!duel)seats.delete(id)
   if(previous){
    oldRoom?.voice?.leave(previous)
-   if(oldRoom!==target){
+   if(previous.data.racing){
+    if(!racing||previous.data.race)grid.leave(previous)
+   }else if(oldRoom!==target||racing){
     if(oldRoom){
      oldRoom.sockets.delete(id)
      oldRoom.match.leave(previous.data.player)
@@ -330,6 +341,7 @@ export function createRooms(record,save,award,publicRewards){
   socket.on('disconnect',reason=>{
    if(clients.get(id)!==socket)return
    clients.delete(id)
+   if(racing){grid.leave(socket);return}
    if(queue.delete(id)){updateQueue();return}
    const {room,player}=socket.data
    if(!room)return
@@ -351,7 +363,9 @@ export function createRooms(record,save,award,publicRewards){
    if(!allow(event==='input'?1:2)||!room||Date.now()>=room.endsAt)return
    room.match[event](player,v)
   })
-  if(target){
+  if(racing){
+   grid.enter(socket,allow)
+  }else if(target){
    target.welcome(socket)
   }else{
    socket.on('duel:ready',()=>{
@@ -388,6 +402,7 @@ export function createRooms(record,save,award,publicRewards){
   socket.disconnect(true)
  }
  function tick(now,dt){
+  grid.tick(now)
   publicRoom.tick(now,dt)
   for(const [id,room] of duels){
    if(now>=room.endsAt){
@@ -412,7 +427,7 @@ export function createRooms(record,save,award,publicRewards){
   const now=Date.now()
   for(const room of [publicRoom,...duels.values()])room.match.history.finish(now)
   const pending=[...finished.values()].map(item=>item.prizes)
-  await Promise.all([publicRoom.match.publicCoins?.flush(),...pending])
+  await Promise.all([publicRoom.match.publicCoins?.flush(),grid.close(),...pending])
  }
- return {clients,publicRoom,duels,queue,duelSeat,admission,enter,tick,updateAvatar,close}
+ return {clients,publicRoom,duels,queue,grid,duelSeat,admission,enter,tick,updateAvatar,close}
 }

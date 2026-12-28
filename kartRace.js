@@ -9,6 +9,8 @@ import {kartEye,kartModel} from './kartModel.js'
 import {kartStats} from './shared/kartParts.js'
 import {driveHz,resetKart,tracks,driveKart,packDrive} from './shared/kartDrive.js'
 import {trialLaps} from './shared/kartLesson.js'
+import {raceLaps} from './shared/kartGrid.js'
+import {competition} from './kartMultiplayer.js'
 import {createKartTrack} from './kartTrack.js'
 import {formatTime,openTimes,kartRequest} from './kartTimes.js'
 
@@ -25,11 +27,15 @@ function route(track,canvas){
  for(const p of track.points)path.lineTo(X(p.x),Z(p.z))
  path.closePath()
  const ctx=canvas.getContext('2d')
- return k=>{
+ return (k,rivals=[])=>{
   ctx.clearRect(0,0,280,280)
   ctx.strokeStyle='#c4d2da';ctx.lineWidth=7;ctx.lineJoin='round';ctx.stroke(path)
   const gate=track.gates[k.next%track.gates.length]
   ctx.fillStyle='#ffcb31';ctx.beginPath();ctx.arc(X(gate.x),Z(gate.z),10,0,2*Math.PI);ctx.fill()
+  ctx.fillStyle='#fb704c'
+  for(const {k:r} of rivals)if(!r.out){
+   ctx.beginPath();ctx.arc(X(r.x),Z(r.z),8,0,2*Math.PI);ctx.fill()
+  }
   ctx.save()
   ctx.translate(X(k.x),Z(k.z));ctx.rotate(-k.yaw)
   ctx.fillStyle='white';ctx.lineWidth=4;ctx.strokeStyle='#062b40'
@@ -46,7 +52,7 @@ function packLap(samples){
 
 // La prueba en la Vega y la contrarreloj tienen exactamente los mismos mandos.
 // En la primera se envían lotes en vivo. En la segunda se verifica cada vuelta al cruzar.
-export function driveView(core,{trial,dispatch,controls,session,equipped={},exit}){
+export function driveView(core,{trial,multi,dispatch,controls,session,equipped={},exit}){
  const track=trial?tracks.trial:tracks.town,stats=kartStats(equipped)
  let k=resetKart(track),samples=[],accumulator=0,running=false,blocked=false,done=false,disposed=false
  let yaw=0,pitch=0,lookAt=0,reportUntil=0,motor,queue=Promise.resolve()
@@ -58,18 +64,34 @@ export function driveView(core,{trial,dispatch,controls,session,equipped={},exit
  <div class="krDash"><section><small>${trial?'EL CUBILLO':'ROBLEDO'} · VUELTA <b></b></small>
  <strong>0:00.000</strong><span>Preparado</span></section>
  <div class="krSpeed"><em>0</em><small>KM/H</small></div></div>
- <div class="krTools"><button data-act="reset">↺ &nbsp; Meta</button>
- ${trial?'':'<button data-act="times">Tiempos</button>'}
+ <div class="krTools"><button data-act="reset">↺ &nbsp; ${multi?'Recolocar':'Meta'}</button>
+ ${trial||multi?'':'<button data-act="times">Tiempos</button>'}
+ <button data-act="fullscreen" title="Pantalla completa (F)" aria-label="Pantalla completa" aria-pressed="false"><svg><use href="#expandicon"/></svg></button>
  <button data-act="exit">${trial?'Cancelar prueba':'Salir'}</button></div>
  <canvas width="280" height="280"></canvas>
  <div class="krMsg" role="status"></div>
  <div class="krPads"><button data-key="left" aria-label="Izquierda">◀</button><button data-key="right" aria-label="Derecha">▶</button>
  <button data-key="brake">Freno</button><button data-key="gas">Gas</button></div>`
  document.body.append(panel)
+ function stopMotor(){motor?.();motor=null}
+ multi?.mount(core,panel,stopMotor)
  core.scene.add(kart)
  const el=s=>panel.querySelector(s),map=route(track,el('canvas'))
  const lap=el('b'),speed=el('em'),timer=el('strong'),partial=el('span'),tip=el('.krMsg')
  const listen=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,signal:events.signal})
+ const full=el('[data-act=fullscreen]')
+ const reflect=()=>{
+  full.setAttribute('aria-pressed',String(!!document.fullscreenElement))
+  full.title=full.ariaLabel=document.fullscreenElement?'Salir de pantalla completa (F)':'Pantalla completa (F)'
+ }
+ reflect()
+ listen(document,'fullscreenchange',reflect)
+ async function fullscreen(){
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+  }catch{report('Pantalla completa no disponible')}
+ }
  const clear=()=>{keys.clear();holds.clear();swipes.clear();for(const b of panel.querySelectorAll('.down'))b.classList.remove('down')}
  const held=(s,a,b)=>Number(keys.has(a)||keys.has(b)||[...holds.values()].includes(s))
  function report(text,ms=4300){set(tip,text);reportUntil=performance.now()+ms}
@@ -81,6 +103,7 @@ export function driveView(core,{trial,dispatch,controls,session,equipped={},exit
   if(blocked||disposed)return
   clear()
   if(trial)return dispatch({type:'kartReset'})
+  if(multi)return multi.recover()
   blocked=true
   try{
    await queue
@@ -97,13 +120,14 @@ export function driveView(core,{trial,dispatch,controls,session,equipped={},exit
  function action(name){
   if(blocked||disposed)return
   if(name==='reset')reset()
+  if(name==='fullscreen')fullscreen()
   if(name==='center')yaw=pitch=0
   if(name==='sound')report(mute()?'Sonido desactivado':'Sonido activado',1600)
   if(name==='exit'){
    if(trial)exit()
    else{blocked=true;queue.finally(exit)}
   }
-  if(name==='times'&&!trial){
+  if(name==='times'&&!trial&&!multi){
    clear()
    if(document.pointerLockElement)document.exitPointerLock()
    queue.then(()=>{if(!document.getElementById('kartTimes'))openTimes()})
@@ -114,10 +138,11 @@ export function driveView(core,{trial,dispatch,controls,session,equipped={},exit
   pitch=T.MathUtils.clamp(pitch-dy,-.78,.76)
   lookAt=performance.now()
  }
- const shortcuts={KeyR:'reset',KeyC:'center',Escape:'exit',KeyT:'times'}
+ const shortcuts={KeyR:'reset',KeyC:'center',Escape:'exit',KeyT:'times',KeyF:'fullscreen'}
  if(!trial)shortcuts.KeyV='sound'
  listen(window,'keydown',e=>{
   if(document.querySelector('dialog[open]')||panel.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if(e.code==='Escape'&&document.fullscreenElement)return
   if(!['KeyW','KeyS','KeyA','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!shortcuts[e.code])return
   e.preventDefault();e.stopPropagation()
   if(!e.repeat&&shortcuts[e.code])action(shortcuts[e.code])
@@ -188,25 +213,33 @@ export function driveView(core,{trial,dispatch,controls,session,equipped={},exit
    Math.max(held('gas','KeyW','ArrowUp'),pad('accelerate')),
    held('right','KeyD','ArrowRight')-held('left','KeyA','ArrowLeft')+pad('steerRight')-pad('steerLeft'),
    Math.max(held('brake','KeyS','ArrowDown'),Number(keys.has('Space')),pad('reverse'),pad('brake')))
-  accumulator+=Math.min(.25,dt)*driveHz
+  if(multi){
+   const previousLap=k.lap
+   const next=multi.drive(input,dt,core)
+   if(next.lap>previousLap&&next.lap<raceLaps)report('Vuelta '+next.lap+'  ·  '+formatTime(next.lastMs),2200)
+   k=next
+   running=k.ticks>0
+  }else accumulator+=Math.min(.25,dt)*driveHz
   while(accumulator>=1){
    if(!blocked&&!done)advance(input)
    accumulator--
   }
-  motor??=kartMotor()
-  motor?.(k)
+  if(!multi?.arrived){motor??=kartMotor();motor?.(k)}
   set(speed,Math.round(Math.abs(k.speed)*3.6))
   set(timer,formatTime(k.elapsedMs))
-  set(lap,trial?Math.min(trialLaps,k.lap+1)+' / '+trialLaps:k.lap+1)
+  const laps=trial?trialLaps:multi?raceLaps:0
+  set(lap,laps?Math.min(laps,k.lap+1)+' / '+laps:k.lap+1)
   const gate='Control '+(k.next-1)+' / '+(track.gates.length-1)
   if(trial){
    const remaining=Math.max(0,Math.ceil((trial.deadline-serverNow)/1000))
    set(partial,gate+'  ·  '+formatTime(remaining*1000).slice(0,5))
-  }else set(partial,k.lastMs?'Anterior   '+formatTime(k.lastMs):gate)
-  if(now>reportUntil)set(tip,k.wrongWay?'Sentido contrario':running?trial&&k.ticks<340?'Sigue las flechas y completa dos vueltas':'':controls.label('accelerate')?
+  }else if(multi)set(partial,'Total  '+formatTime(k.startMs+k.elapsedMs))
+  else set(partial,k.lastMs?'Anterior   '+formatTime(k.lastMs):gate)
+  if(multi&&(!running||multi.arrived))set(tip,multi.arrived?'Puedes salir o esperar a los demás pilotos':'Mantén el acelerador para salir')
+  else if(now>reportUntil)set(tip,k.wrongWay?'Sentido contrario':running?trial&&k.ticks<340?'Sigue las flechas y completa dos vueltas':'':controls.label('accelerate')?
    controls.label('accelerate')+' Gas · '+controls.label('reverse')+' Freno · '+controls.label('recover')+' Meta':
    matchMedia('(pointer:coarse)').matches?'Desliza para mirar · Mantén Freno para dar marcha atrás':'WASD  Conducir   ·   Ratón  Mirar   ·   C  Centrar   ·   R  Meta')
-  map(k)
+  map(k,multi?.others)
   kart.position.set(k.x,k.y,k.z)
   kart.rotation.set(k.pitch,k.yaw,k.roll,'YXZ')
   kart.userData.update(k.steer,k.speed*dt,Math.abs(k.speed)*3.6/(76*stats.speed))
@@ -219,30 +252,39 @@ export function driveView(core,{trial,dispatch,controls,session,equipped={},exit
   k=data.kart;samples=[];done=false;accumulator=0
  },dispose(){
   disposed=true
-  events.abort();panel.remove();kart.userData.dispose();motor?.()
+  events.abort();panel.remove();kart.userData.dispose();stopMotor()
  }}
 }
 
-export async function circuit(){
+export async function circuit({socket}={}){
+ const multi=socket&&competition(socket)
  await Promise.all([document.fonts.ready,texturesReady(),actorsReady()])
- const entry=await kartRequest({op:'start'})
- if(entry.error)throw Error(entry.error)
+ const solo=multi?null:await kartRequest({op:'start'})
+ if(solo?.error)throw Error(solo.error)
  const core=start(null)
  core.scene.add(createKartTrack(tracks.town))
+ if(multi){
+  const view={...resetKart(),fov:72}
+  view.y+=.9
+  Object.assign(core.player,view)
+  core.render(.016,0,0,0,0,0,0,0,true,view)
+ }
+ const entry=multi?await multi.ready():solo
  const controls=bindGamepad({
   context:()=>document.querySelector('dialog[open]')?'menu':'kart',
   press(action){
    if(action==='sound')mute()
-   else race.action(({pause:'exit',recover:'reset',map:'times',scores:'times',car:'center'})[action])
+   else race.action(({pause:'exit',recover:'reset',map:'times',scores:'times',car:'center',fullscreen:'fullscreen'})[action])
   }
  })
- const race=driveView(core,{...entry,controls,exit:()=>location.reload()})
+ const race=driveView(core,{...entry,controls,multi,exit:()=>multi?multi.exit():location.reload()})
  const due=frameLimiter()
  let previous=performance.now()
  const resume=()=>audio()
  for(const type of ['keydown','pointerdown'])window.addEventListener(type,resume,{once:true})
  audio()
  function frame(time){
+  if(multi?.finished)return
   requestAnimationFrame(frame)
   if(document.hidden||!due(time))return
   const dt=Math.max(0,(time-previous)/1000)

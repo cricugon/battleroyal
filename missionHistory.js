@@ -247,8 +247,8 @@ const catalog=[{
  <path fill="#218af0" stroke="#92dcff" stroke-width="3" d="m85 85 43-16 7-25h30l7 25 43 16 15 29H71z"/>
  <path fill="#ffca37" d="M140 47h20l8 40h-36z"/><path stroke="#fff" stroke-width="5" d="M66 103h166m-124-39h84"/>
  <path stroke="#101c29" stroke-width="7" d="M112 64l-12-27h100l-12 27"/></g></svg>`,
- hint:'Recorre la Vega hasta el final y viaja a El Cubillo. Entra en la nave blanca y azul y habla con el mecánico.',
- prize:'Completa dos vueltas de prueba. Recibirás tu kart y acceso a Circuito y al taller. Hasta 80 XP. Solo una vez.'
+ hint:'Viaja a El Cubillo desde la Vega o por la N-322 pasada la Venta Bonanza. Habla con el mecánico en la nave blanca y azul.',
+ prize:'Completa dos vueltas de prueba. Recibirás tu kart y acceso al taller, a Circuito y a Carrera. Hasta 80 XP. Solo una vez.'
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
