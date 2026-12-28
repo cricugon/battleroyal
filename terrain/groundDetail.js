@@ -7,7 +7,7 @@ import {containerSolids} from '../shared/containers.js'
 import {drum,drumX,drumZ} from '../shared/balconZapateros.js'
 import cubillico from '../geo/cubillico.json'
 import lamps from '../geo/streetLamps.json'
-import walks from '../geo/sidewalks.json'
+import {walks} from '../shared/sidewalkCorners.js'
 import {canvas,texture} from '../geometry.js'
 
 // Keep the two RGB survey layers intact. Canvas unpremultiplies the colour

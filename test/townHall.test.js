@@ -10,11 +10,13 @@ const bundle=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export {installObstacles,canMove,moveStep,floorY,rayLimit} from './shared/physics.js'
   export {advanceHeight} from './shared/motion.js'
-  export {street} from './world.js'
+  export {street,blocked,ground,freePosition,houses} from './world.js'
+  export {drive} from './shared/driving.js'
  `},platform:'node',bundle:true,format:'cjs',write:false
 })
 new Function('module',bundle.outputFiles[0].text)(api)
 const {installObstacles,canMove,moveStep,floorY,rayLimit,advanceHeight,street}=api.exports
+const {blocked,ground,freePosition,houses,drive}=api.exports
 installObstacles()
 
 test('Ayuntamiento · de la plaza por la puerta derecha al tablón y vuelta, también en Individual',()=>{
@@ -66,4 +68,40 @@ test('Ayuntamiento · la puerta responde a ambos lados y se cierra en duelo',()=
  assert.equal(hallDoor(state,.16,out,[near]),.5)
  assert.equal(hallDoor(state,.16,inside),1)
  assert.equal(hallDoor(state,.5,near,[inside],true),0)
+})
+
+test('Barcelona · de la plaza a Huertas por el paso del Ayuntamiento y el solar, ida y vuelta',()=>{
+ const trail=[[-52.3,-901],[-51.76,-902.97],[-49.8,-904.35],[-47.7,-906],[-46,-910],[-50,-918],[-49,-925]]
+ for(const [roam,team] of [[true,null],[false,null],[false,'red'],[false,'blue']]){
+  const p={x:trail[0][0],z:trail[0][1],team}
+  for(const [x,z] of [...trail.slice(1),...trail.slice(0,-1).reverse()]){
+   moveStep(p,x-p.x,z-p.z,undefined,roam)
+   assert.ok(Math.hypot(p.x-x,p.z-z)<.001,'Paso cortado en '+[x,z])
+   if(roam)assert.deepEqual(freePosition(x,z,true),[x,z])
+  }
+ }
+})
+
+test('Barcelona · solo se retira la casa vieja, el anexo y las medianeras siguen cerrados',()=>{
+ for(const i of [109,110,111])assert.ok(blocked(...houses[i].ctr,.25,true))
+ assert.ok(blocked(-47,-902,.25,true))
+ assert.ok(!blocked(-47,-919,.25))
+ assert.equal(street(-47,-919),'Solar del Ayuntamiento')
+ assert.equal(rayLimit(-46,31.9,-921,0,0,1,13),13)
+ const hit=rayLimit(-47,31.9,-910,0,0,1,16)
+ assert.ok(hit>5.9&&hit<6,'La fachada trasera debe detener el disparo')
+})
+
+test('Barcelona · el turismo baja de la plaza, gira a la izquierda y cruza el ensanche de Huertas',()=>{
+ for(const duel of [true,false]){
+  const car={x:-38.61,z:-912,y:ground(-38.61,-912),yaw:-2.77,speed:5,steer:0,car:true,integrity:100,id:'solar'}
+  for(let i=0;i<130;i++){
+   const right=i>=51&&i<98?-.57:0
+   drive(car,{forward:car.speed<5?1:0,right},.04,[car],[],undefined,duel)
+   assert.ok(car.speed>4.5,'Colisión en '+[car.x,car.z])
+  }
+  assert.ok(car.x< -56&&car.z< -926&&car.z> -929)
+ }
+ // Dos turismos en paralelo frente a la antigua esquina.
+ for(const z of [-925,-926.97])assert.ok(!blocked(-49.8,z,.97))
 })

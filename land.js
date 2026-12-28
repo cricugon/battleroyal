@@ -1,6 +1,7 @@
 import lots from './geo/lots.json'
 import {parkOutline,barracksGarden,parkMeadow} from './shared/parqueCorreos.js'
-import walks from './geo/sidewalks.json'
+import {walks} from './shared/sidewalkCorners.js'
+import {solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
 import surfaces from './geo/roadSurface.json'
 
 import {grassMap,gravelMap,sandMap,cracked,tarmac,cobbles,asphaltNormal} from './surfaces.js'
@@ -110,6 +111,8 @@ function scape(g,w,h){
  path(junction,0,'#b80000')
  path(poolPath,1.98,'#b80000')
  path(cemeteryRoad,4.34,'#ab0000')
+ path(bendAsphalt,0,'#b80000')
+ path(plazaPass,0,'#ff0000')
  contact(g)
 }
 function parcels(g,w,h){
@@ -231,6 +234,9 @@ function parcels(g,w,h){
  path(cemeteryRoad);g.lineWidth=5.38;g.strokeStyle=inks.gravel;g.stroke()
  path(cemeteryRoad.slice(0,8));g.lineWidth=4.26;g.strokeStyle='#000000';g.stroke()
  path(cemeteryRoad.slice(7));g.lineWidth=4.24;g.strokeStyle='#009500';g.stroke()
+ path(bendAsphalt);g.fillStyle='#000';g.fill()
+ path(plazaPass);g.fill()
+ path(solarBarcelona);g.fillStyle='#ff00ff';g.fill()
  rolling(g)
 }
 export function terrain(scene,detailed=false){
@@ -303,6 +309,9 @@ export function terrain(scene,detailed=false){
    lot=mix(lot,parc,t);
   }
   ${southShader}
+  // Magenta identifica la tierra rojiza del derribo en la máscara de parcelas.
+  float redEarth=max(0.,lot.r+lot.b-1.);
+  lot.r-=redEarth;
   // El cian del plano de parcelas distingue la tierra arada al este de Mayor.
   float tilled=max(0.,lot.g+lot.b-1.);
   lot.gb-=vec2(tilled);
@@ -379,6 +388,7 @@ export function terrain(scene,detailed=false){
   base=mix(base,meadowMix,lot.r-concrete);
   base=mix(base,pathMix,track);
   base=mix(base,dry,lot.b);
+  base=mix(base,mix(dry,gravel,.38)*vec3(.87,.41,.26)*(.63+.64*wear.r+.14*grit.g),redEarth);
   base=mix(base,vec3(.393,.365,.327)*clamp(1.+(grain.r-.52)*1.66,.47,1.42),concrete);
   if(tilled>0.){
    float furrow=sin(dot(p,vec2(9.25,4.14))+3.4*cloud.r+.54*wear.r);

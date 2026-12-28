@@ -1,5 +1,4 @@
-import walks from './geo/sidewalks.json'
-import {sidewalkCorners} from './shared/sidewalkCorners.js'
+import {walks,sidewalkCorners} from './shared/sidewalkCorners.js'
 import {schoolParcel} from './schoolGround.js'
 import {forecourtRise} from './shared/forecourt.js'
 import {barFloor} from './shared/barWalk.js'

@@ -53,7 +53,8 @@ const corrales=[
  {pts:[[186.29,-816.08],[184.3,-813.56],[182.96,-811.82],[180.88,-813.6]],type:'wall',height:2.36,color:0xe4ddcf,coping:true,curve:true}
 ]
 export const allFences=[...cierresAltos([...fences,...extra,...veraCruzWalls,...vallaPorche,...poolFences,...corrales]),...laneFences]
-// Reemplazar la tapia, conservando el índice de los cierres de las otras calles.
+// Desaparece la tapia de Barcelona. El cierre de Huertas rodea el solar vecino.
+allFences[105]={pts:[[-57.2,-926.31],[-55.63,-923.69],[-58.49,-921.84]],type:'stone',color:0xbcae94,height:2.1,coping:true}
 allFences[233]=hunterFence
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){

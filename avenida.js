@@ -1,5 +1,4 @@
-import walks from './geo/sidewalks.json'
-import {sidewalkCorners} from './shared/sidewalkCorners.js'
+import {walks,sidewalkCorners} from './shared/sidewalkCorners.js'
 import streetTrees from './geo/streetTrees.json'
 import {estancoTree} from './shared/mayor.js'
 import {containers,glassBins,containerSolids} from './shared/containers.js'
@@ -30,7 +29,7 @@ function walk(x,z,X,Z,width,yellow,gate,finish){
   if(j>0)face([P(a,edge,.09),P(a,width,.087),P(a+.009,width,.087),P(a+.009,edge,.09)],0x655e54)
  }
 }
-function tiledCorner({x,z,start,turn,from,to}){
+function tiledCorner({x,z,start,turn,from,to,finish}){
  chunk(x,z)
  const n=Math.ceil(Math.abs(turn)/.25),center=[x,meshHeight(x,z)+.116,z]
  const point=(i,d,h)=>{
@@ -42,7 +41,7 @@ function tiledCorner({x,z,start,turn,from,to}){
   const a=point(i,.136,.083),b=point(i+1,.136,.083)
   const c=point(i,0,.084),d=point(i+1,0,.084)
   const uv=([X,,Z])=>[(X-x)/2.383,(Z-z)/2.383]
-  face([center,a,b],shade(0xf8f5ed,[.626,1,1]),'curb',[0,0,...uv(a),...uv(b)])
+  face([center,a,b],shade(0xf8f5ed,[.626,1,1]),finish||'curb',[0,0,...uv(a),...uv(b)])
   face([a,c,d,b],0xbab5a8)
   face([c,point(i,0,-.121),point(i+1,0,-.121),d],shade(0xbab5a8,[.82,.21,.21,.82]))
  }

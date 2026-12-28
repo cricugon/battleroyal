@@ -64,6 +64,8 @@ Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cement
 
 En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está protegido de los ataques de otros jugadores. Los disparos no dañan los cultivos y los vehículos no causan daño por atropello en la zona.
 
+Desde la **Plaza Mayor** puedes pasar a pie junto al portón negro del Ayuntamiento hasta el solar de tierra de la curva de Barcelona con Huertas.
+
 En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. En el tablón de Secretaría puedes [comprar huertas y anunciar las tuyas](README.md#cómo-comprar-y-vender-huertas). Puedes tener hasta dos. Desde tu primera compra, en el **aparcamiento de la salida de Huertas**, frente al cuartel de la Guardia Civil, puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino).
 
 ### El Cubillo

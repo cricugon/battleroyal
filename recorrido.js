@@ -26,12 +26,16 @@ import {poolTrees} from './shared/poolLane.js'
 import {viverosTrees} from './shared/viveros.js'
 import {tennis,football,court,workout} from './sportsGround.js'
 import {gardenLayout} from './shared/jardinIglesia.js'
-import walks from './geo/sidewalks.json'
+import {walks} from './shared/sidewalkCorners.js'
+import {anexoPts} from './shared/anexoMunicipal.js'
+import {garagePlot,plazaGarage,curveBarcelona,solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
 const roads=ROADS,outlines=OUTLINES,solar=outlines[solarPlaceta]
-const houses=[...outlines.filter(p=>p&&p!==solar),footprint,esquina,cocheras,terraza,chaletBolea.pts]
+curveBarcelona(roads)
+outlines[garagePlot]=plazaGarage.pts
+const houses=[...outlines.filter(p=>p&&p!==solar),anexoPts,footprint,esquina,cocheras,terraza,chaletBolea.pts]
 const {gardenOutline,lawns,trees:churchTrees}=gardenLayout(houses[12])
 const boundaries=mapFences(roads)
 const trees=[...streetTrees,...gardenTrees,...prunedTrees,estancoTree,...parkTrees,...shadeTrees,...poolTrees,...viverosTrees,...churchTrees,...arbolesSalida,...arbolesAltos,[...almendro,2.1]]
@@ -107,6 +111,9 @@ function draw(){
  path(plinto,'#b86745')
  g.fillStyle='#ddc09a';g.beginPath();g.arc(-164,-965.08,14.65,0,Math.PI*2);g.fill()
  path(apron,'#fffdf3')
+ path(solarBarcelona,'#ae815f')
+ path(plazaPass,'#ddd8ca')
+ path(bendAsphalt,'#ddd8ca')
  path(concrete,'#ede2d1')
  path(explanada,'#ede2d1')
  path(patioOutline,'#93b576')

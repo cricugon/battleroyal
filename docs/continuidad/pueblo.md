@@ -36,6 +36,8 @@ La [orilla y los atraques](../../shared/arquillo.js), el [paisaje](../../arquill
 
 ### El Ayuntamiento y la Vega
 
+**El paso de la plaza.** Entre el portón negro de la [ampliación del Ayuntamiento](../../anexoMunicipal.js) y la cochera antigua hay un paso estrecho al [solar de tierra](../../shared/barcelona.js). La casa que ocupaba la esquina se derribó para abrir la curva de Barcelona y ensanchar Huertas. Desde el solar se ve la terraza retranqueada. La entrada a Secretaría sigue en la fachada de la plaza, con sus molduras rojas.
+
 Solo se viaja a la Vega en **Todos contra todos**. Se puede disparar tanto en el camino y el monte como en las huertas. [El servidor protege de los ataques al dueño que está dentro de su propia parcela](../../server/match.js). Quien lo visita sigue expuesto. Los disparos no dañan la cosecha y los vehículos no hacen daño por atropello en la Vega. Desde la última huerta y desde la senda alta se oye [la conversación de toda la Vega](comercios.md#conversaciones-entre-jugadores).
 
 En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a pie](../../shared/townHall.js) en Individual y Todos contra todos. El interior es zona segura. De frente hay una escalera cortada por un cordón y a la izquierda está cerrada la puerta de Alcaldía. A la derecha, en Secretaría, el mostrador de madera queda a mano izquierda. Enfrente está el tablón. En Individual hay anuncios municipales. Solo en Todos contra todos se consulta el plano de las huertas.

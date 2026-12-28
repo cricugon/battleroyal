@@ -13,6 +13,9 @@ import {cruceFragua} from './cruceFragua.js'
 import eaves from './terrain/eaves.json'
 import {front} from './row.js'
 import {streetFront,travesia} from './fachadas.js'
+import {garagePlot} from './shared/barcelona.js'
+import {anexoMunicipal} from './anexoMunicipal.js'
+import {solarMunicipal} from './solarMunicipal.js'
 import {houseShell} from './shared/houseShell.js'
 import {lorcaFront} from './lorca.js'
 import {hunterPlot} from './shared/hunterHouse.js'
@@ -273,10 +276,6 @@ function series(house,edge,L,H,f,wood,trim,paint,levels){
  if(house===108&&edge===0){door(-.78,1.1);grate(.86);upper(.09,1.33,false,false,.26);return true}
  if(house===109&&edge===0){grate(-1.62);door(.61,1.1);return true}
  if(house===109&&edge===2){door(.11,2.28,wood,true);return true}
- if(house===110&&edge===12){
- grate(-3.71,.89);door(.84,2.44,0x51382b,true)
- windowBay(f,1.04,H-1.287,.82,.83,wood,paint,false,true);return true
- }
  if(house===128&&edge===1){
  door(-2.73,1.18,0x5c5142);door(2.42,2.68,0x567c8d,true)
  upper(-2.73,1.2,true,true,.971,0xa3897b);upper(2.23,1.05,false,false,.9,0x895441)
@@ -341,6 +340,14 @@ export function buildings(scene){
  for(let [i,h] of houses.entries()){
  if(i>=379&&i<=385||[7,14,16,27,35,353,364,376,378].includes(i))continue
  let {pts,ctr,edges,area}=h;chunk(...ctr)
+ if(i===13)anexoMunicipal()
+ if(i===garagePlot){
+  solarMunicipal(h,eaves[i])
+  // Conservar los acabados de todas las viviendas posteriores al derribo.
+  for(let n=0;n<198;n++)rand()
+  skipFinish(253)
+  continue
+ }
  if(i>=355&&i<=357){
   cuadras(i,pts)
   // Mantener la secuencia de fachadas y acabados del resto del pueblo.
@@ -480,6 +487,14 @@ export function buildings(scene){
  }
  lod(0)
  if(hc&&j===0){hall(f,scene);continue}
+ if(hc&&j===7){
+  // Farol de forja en el lateral que da al paso de la plaza.
+  const u=-.87,[lx,ly,lz]=pt(u,0,.79)
+  box(u,3.02,.051,.14,.56,.11,iron)
+  f.rod(u,3.19,.08,u,3.19,.8,.034,iron)
+  f.rod(u,2.82,.08,u,3.19,.62,.021,iron)
+  lamp(lx,lz,ly,3.36,true)
+ }
  if(streetFront(i,j,f,L,H))continue
  if(healthFront(i,j,f,L,H))continue
  if(front(i,j,f,L,H,paint,windowBay,doorway))continue

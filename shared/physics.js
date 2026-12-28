@@ -48,6 +48,8 @@ import {parapets,counterTop,counterBody,counterPoint,boxPanels} from './garage.j
 import {onLedge,withinLedge} from './ledges.js'
 import {proneLength} from './stance.js'
 import {storePlot,storePassage,storeY} from './superM.js'
+import {passageTree} from './barcelona.js'
+import {anexoPts,anexoTop} from './anexoMunicipal.js'
 import {hallPlot,hallPassage,hallY} from './townHall.js'
 import {estancoPlot,estancoPassage,estancoY} from './estanco.js'
 import {barPlot,barPassage,barY} from './barNuevo.js'
@@ -203,7 +205,8 @@ export function installObstacles({movement=true}={}){
   const trunks=prunedTrees.map(([x,z,,r])=>[x,z,r,2.25,r*.87])
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292]).concat(bancosFragua)
-  for(const [x,z,r,h,R=r] of [...obstacles.circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...southPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
+  const circles=obstacles.circles.map(c=>c[0]===-51.9&&c[1]===-902.6?[...passageTree,...c.slice(2)]:c)
+  for(const [x,z,r,h,R=r] of [...circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...southPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -287,6 +290,8 @@ export function installObstacles({movement=true}={}){
   }
   // The other houses use the same roof triangles and survey heights as
   // buildings.js. Walls extend below grade on the uphill side.
+  anexoPts.forEach((p,i)=>panel(...p,...anexoPts[(i+1)%anexoPts.length],anexoTop,anexoTop))
+  quad(...anexoPts.flatMap(([x,z])=>[x,anexoTop,z]))
   const bespoke=new Set([12,14,16,27,35,183,280,364,376,378])
   for(const [i,house] of builtPlots){
     if(bespoke.has(i))continue

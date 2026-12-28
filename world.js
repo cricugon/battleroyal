@@ -1,4 +1,6 @@
 import {schoolGround,schoolParcel} from './schoolGround.js'
+import {anexoPts} from './shared/anexoMunicipal.js'
+import {passageTree,garagePlot,plazaGarage,curveBarcelona,bendAsphalt,solarBarcelona,plazaPass} from './shared/barcelona.js'
 import {hunterFence,hunterFootprint,hunterPlot} from './shared/hunterHouse.js'
 import {sportsGround,inSports,inWorkout,workout} from './sportsGround.js'
 import {poolLaneY,poolTrees} from './shared/poolLane.js'
@@ -46,6 +48,7 @@ export const {squares,grounds,sites,trees}=data
 export const roads=[...data.roads,{type:'trunk',name:'Carretera de Jaén',pts:continuation}]
 // Conservar al norte de la nave la salida a la estación. El camino
 // jugable gira allí hacia la nacional y al sur baja por el eje de Huertas.
+curveBarcelona(roads)
 const bend=lane.indexOf(stationTurn)
 roads[11]={...roads[11],pts:[...lane.slice(0,bend+1),...roads[11].pts.slice(26)]}
 roads.push({type:'track',name:'',pts:lane.slice(bend)})
@@ -56,6 +59,7 @@ export const houses=data.houses.filter((_,i)=>i!==396&&i!==397)
 // portal ni las demás esquinas de la parcela catastral.
 const bar=houses[barPlot]
 houses[barPlot]={...bar,pts:bar.pts.map((p,i)=>i===16?barCorner:p)}
+houses[garagePlot]={...houses[garagePlot],...plazaGarage}
 houses[12]={...houses[12],pts:churchOutline}
 houses[hunterPlot]={...houses[hunterPlot],pts:hunterFootprint}
 // Mantener los índices de aleros y fachadas. El 60 es el solar vallado
@@ -129,6 +133,7 @@ export function solidFootprint(pts){
  put({pts},Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
 }
 // No generar botín, vehículos ni reapariciones detrás de la cancela cerrada.
+solidFootprint(anexoPts)
 solidFootprint(hunterFence.pts)
 for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutline,cocheras,terraza,chaletBolea.pts])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
@@ -224,7 +229,7 @@ groveTrees.push(
  [-139.66,-781.88,1.63,true],[-194.08,-777.93,1.46,true]
 )
 export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
- i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
+ i===2?[[...passageTree,r,i]]:i>=7&&i<=9?[]:[[x+(i===5?-2.1:i===0?.5:i===6?1.17:0),z,r,i]])
 for(const [x,z,r] of arbolesAltos)groveTrees.push([x,z,r,true,false])
 groveTrees.push(...bonanzaTrees.filter(([x,z])=>!nearestLane(x,z,5)),...laneTrees)
 groveTrees.push(...countryside)
@@ -267,6 +272,7 @@ export function street(x,z){
  if(insideEstanco({x,z}))return estancoDestination[2]
  if(insideHall({x,z}))return 'Ayuntamiento de Robledo'
  if(insideBar({x,z}))return 'Bar Nuevo'
+ if(x>=-59&&x<=-39&&z>=-924&&z<=-902&&inside(x,z,solarBarcelona))return 'Solar del Ayuntamiento'
  if(nearChurch(x,z)&&inside(x,z,churchOutline))return 'Iglesia de la Purísima'
  if(z> -717&&z< -564&&x>17&&x<133){
   if(dist(x,z,64,-614)<15)return 'Cuadras de caballos'
@@ -292,9 +298,14 @@ export function street(x,z){
  if(d>2&&inside(x,z,schoolParcel))return 'Colegio Sierra de Alcaraz'
  return d<23?road.name:d<135?'Robledo':'Campo de Robledo'
 }
+// El plano de zonas cerradas todavía contiene el antiguo patio de Barcelona.
+function behindTownHall(x,z){
+ return x>=-59&&x<=-36&&z>=-928&&z<=-898&&(inside(x,z,solarBarcelona)||pip(x,z,.65,plazaPass)||inside(x,z,bendAsphalt))
+}
 // Scanlines of the component connected to Plaza Mayor. Generated at
 // half-metre spacing with the full collision model, sampled at 1 m.
 function accessible(x,z){
+ if(behindTownHall(x,z))return true
  const row=closed[Math.round(z)+1189]
  if(!row)return true
  x=Math.round(x)
@@ -314,8 +325,8 @@ export function freePosition(x,z,map=false,allowed){
    let t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)),X=a+t*dx,Z=b+t*dz,dd=dist(x,z,X,Z)
    if(dd<d){d=dd;p=[X,Z]}
   }
-  const publicSpace=inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)||inChurchGarden(x,z)||inside(x,z,era)||inside(x,z,solarFragua)
-  if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))&&!inside(x,z,solarFragua)||d<9&&!publicSpace)) [x,z]=p
+  const publicSpace=behindTownHall(x,z)||inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)||inChurchGarden(x,z)||inside(x,z,era)||inside(x,z,solarFragua)
+  if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))&&!inside(x,z,solarFragua)&&!behindTownHall(x,z)||d<9&&!publicSpace)) [x,z]=p
  }
  const valid=(u,v)=>(!map||accessible(u,v))&&!blocked(u,v,.56)&&(!allowed||allowed(u,v))
  if(valid(x,z))return [x,z]

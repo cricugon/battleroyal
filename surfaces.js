@@ -137,6 +137,16 @@ function pavingTile(g,w,h,worn=false){
  }
 }
 addTex('curb',512,512,pavingTile)
+addTex('greyPavers',256,256,(g,w,h)=>{
+ grain(g,w,h,34,187)
+ const random=prng(110)
+ for(let row=0;row<16;row++)for(let x=(row%2-1)*16;x<w;x+=32){
+  g.fillStyle='rgba(75,73,71,'+random()*.23+')'
+  g.fillRect(x,row*16,32,16)
+  g.strokeStyle='#514e49ad';g.strokeRect(x,row*16,32,16)
+  g.strokeStyle='#fff5e672';g.strokeRect(x+1,row*16+1,30,14)
+ }
+})
 addTex('worn',512,512,(g,w,h)=>pavingTile(g,w,h,true))
 addTex('pattern',512,512,(g,w,h)=>{
  grain(g,w,h,49,225)
