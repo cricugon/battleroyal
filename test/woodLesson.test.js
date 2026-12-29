@@ -247,6 +247,21 @@ for(const skip of [true,false])test('Más madera · ida, dos chopos, leñero y r
  assert.equal(p.wood.logs,21)
 })
 
+test('Más madera · con el cupo de Axel lleno se puede empezar con aves y reanudar al recuperar el cupo',()=>{
+ const {m,p,act,tick}=game()
+ p.birdGear.birds.push({id:'ave'})
+ p.birdSellAt=m.now+1000
+ act('woodStart')
+ assert.equal(p.woodRun.phase,'intro')
+ act('missionSkip')
+ tick()
+ m.eliminate(p)
+ tick(5500)
+ assert.ok(m.now>=p.birdSellAt)
+ assert.equal(p.woodRun.phase,'intro')
+ assert.deepEqual(p.birdGear.birds,[{id:'ave'}])
+})
+
 test('Más madera · prioridad de aves, muerte, préstamo de dos minutos y cancelación',()=>{
  const {m,p,act,tick}=game()
  p.birdGear.birds.push({id:'ave'})

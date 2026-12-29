@@ -199,6 +199,27 @@ test('El marcador de la lección desaparece y el árbol solo ofrece entregar ave
  }
 })
 
+test('Axel · el aviso sustituye a la venta hasta el segundo exacto y no limita la práctica',async()=>{
+ await actorsReady(false)
+ const view=createBirdView(new Scene()),bird=lessonBird()
+ const p={...TREE_VIEW,crayfishDone:true,birdsDone:true,birdGear:{birds:[bird],cages:1,bait:0},woodDone:true,birdSellAt:60500}
+ const show=now=>view.paint(p,null,true,now)
+ assert.match(show(0).line,/9\/9.*1:01/)
+ assert.equal(p.birdMarker.kind,'busy')
+ assert.equal(show(60499).action,null)
+ assert.match(show(60499).line,/0:01/)
+ assert.equal(show(60500).details.op,'sell')
+ assert.equal(p.birdMarker.kind,'return')
+ p.woodDone=false
+ show(0)
+ assert.equal(p.birdMarker,null)
+ p.birdClock=0
+ assert.equal(show(0).prompt,'Entregar a Axel')
+ assert.equal(lines({phase:'outro',solo:true}).some(r=>r[3].includes('9 pájaros')),false)
+ assert.ok(lines({phase:'outro'}).some(r=>r[3].includes('9 pájaros por hora')))
+ view.hide()
+})
+
 test('El diálogo respeta la pausa de lectura, la variante y el precio de cada captura',()=>{
  for(const solo of [true,false])for(const [key,row] of Object.entries(species)){
   const bird={species:key,price:row.prices[0][0]},remarks=new Set()

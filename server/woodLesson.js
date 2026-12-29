@@ -1,6 +1,7 @@
 import {createCar} from '../shared/crayfish.js'
 import {START,TREE_VIEW} from '../shared/birdSite.js'
 import {atAxel,onFoot} from '../shared/birds.js'
+import {saleFirst} from '../shared/birdSales.js'
 import {groves,inVega,vegaEntry} from '../shared/vega.js'
 import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
@@ -45,7 +46,7 @@ export class WoodLesson{
  }
  start(p,started){
   const m=this.match
-  if(p.woodDone||m.publicCoins?.savingWood?.has(p.id)||!p.birdsDone||!atAxel(p)||p.birdGear?.birds.length||
+  if(p.woodDone||m.publicCoins?.savingWood?.has(p.id)||!p.birdsDone||!atAxel(p)||started==null&&saleFirst(p,m.now)||
    !p.connected||p.trading||p.vegaBusy||p.cinematic||
    m.missionFor(p)||m.birds.pending.has(p.id)||this.busy.has(p.id))return
   if(m.blessed(p))return m.warnBlessed(p)

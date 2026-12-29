@@ -4,6 +4,7 @@ import {START,LESSON} from './shared/birdSite.js'
 import {TITLE,REACH,atAxel,distance,freeCages,isBirdRun,isFilm,near,usable,describe} from './shared/birds.js'
 import {spotFor} from './shared/birdGround.js'
 import {lines} from './shared/birdDialogue.js'
+import {birdWait} from './shared/birdSales.js'
 
 const seconds=(s,now)=>Math.ceil((s.readyAt-now)/1000)+' s'
 const action=(title,line,prompt,details)=>({near:true,title,line,prompt,details,action:details?'birdAct':null})
@@ -46,11 +47,15 @@ export function createBirdView(scene,driverModel){
   movie?.hide()
   const waiting=run&&m.phase==='wait'
   const tree=!m&&p.crayfishDone
+  const wait=tree&&p.birdsDone&&birdWait(p,now)
+  const woodFirst=wait&&!p.woodDone&&!p.woodSaving
   // Después de la lección solo hay destino cuando se lleva un ave.
-  if(run||tree&&!p.birdsPending&&(!p.birdsDone||first)){
+  if(run||tree&&!p.birdsPending&&!woodFirst&&(!p.birdsDone||first)){
    const point=tree||m.phase==='return'?START:LESSON
-   const kind=tree?(first?'return':p.birdsBusy?'busy':'start'):waiting&&now<m.readyAt?'busy':point===START?'return':'load'
-   const label=tree?(first?(solo?'Axel · Entregar aves':'Axel · Vender aves'):p.birdsBusy?'Axel ocupado':TITLE):point===START?'Volver con Axel':'Palo con cebo'
+   const busy=tree?wait||!first&&p.birdsBusy:waiting&&now<m.readyAt
+   const kind=busy?'busy':tree?first?'return':'start':point===START?'return':'load'
+   const offer=solo?'Axel · Entregar aves':'Axel · Vender aves'
+   const label=wait||(tree?first?offer:busy?'Axel ocupado':TITLE:point===START?'Volver con Axel':'Palo con cebo')
    p.birdMarker={...point,kind,label,mission:'birds'}
    const range=distance(p,point)
    if(range<105){
@@ -73,6 +78,7 @@ export function createBirdView(scene,driverModel){
   if(run)return lesson(p,m,now)
   if(m||!playing||p.birdsPending)return
   if(atAxel(p)){
+   if(wait)return action('Venta de aves',wait)
    if(first)return action('Axel · '+gear.birds.length+(gear.birds.length===1?' ave':' aves'),describe(first)+(solo?'':' · '+first.price+' monedas'),
     solo?'Entregar a Axel':'Vender a Axel',{op:'sell',id:first.id})
    if(p.birdsDone)return

@@ -433,11 +433,11 @@ Completa [El rey del río](#el-rey-del-río) en el mismo modo y vuelve al **parq
 2. Coloca el palo. Axel espera a unos pasos y señala al jilguero cuando se posa. Tarda **entre 20 y 60 segundos**. Puedes moverte mientras esperas. Acércate al palo y pulsa **E** o toca el botón de acción para recoger el pájaro.
 3. Vuelve al árbol. Axel se queda con el jilguero de práctica y tú desbloqueas el [equipo de aves](#capturar-pájaros-con-liga) en las dos tiendas.
 
-La lección se completa **una sola vez por modo** en **Individual** y **Todos contra todos**. Si la dejas a medias, puedes volver a intentarlo. Después, Axel te espera en la rama. Al llevar aves enjauladas aparece el marcador de entrega y puedes dárselas de una en una. En la sala pública ganas hasta **80 XP** por la lección y monedas por las ventas posteriores.
+La lección se completa **una sola vez por modo** en **Individual** y **Todos contra todos**. Si la dejas a medias, puedes volver a intentarlo. Después, Axel te espera en la rama. En la sala pública ganas hasta **80 XP** por la lección. El jilguero de práctica no cuenta para el [límite de ventas a Axel](#capturar-pájaros-con-liga).
 
 ### Más madera
 
-En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, véndeselas primero. Puedes completar **Más madera una sola vez por cuenta**. Si la dejas a medias, vuelve al árbol para intentarlo de nuevo.
+En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, véndeselas primero. Cuando alcanzas el [límite de ventas](#capturar-pájaros-con-liga), puedes empezar el encargo con los demás pájaros en sus jaulas. Puedes completar **Más madera una sola vez por cuenta**. Si la dejas a medias, vuelve al árbol para intentarlo de nuevo.
 
 1. Lleva a Axel en el Ribera verde hasta el desvío de Huertas. Entra en [la Vega](#la-vega-del-cubillo), aparca junto a la chopera señalada y acércate a la entrada a pie.
 2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Si en la chopera elegida falta leña para reunir las **20 maderas** de la lección, aparecen **dos chopos intactos** solo para ti. También ocurre si otro jugador se te adelanta mientras cortas.
@@ -489,7 +489,7 @@ En las cuentas antiguas se indica cuándo empezó el registro completo, el saldo
 - [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Otorga hasta 80 XP la primera vez y no paga monedas.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **1 moneda por unidad**.
-- Tras [Más vale pájaro en mano](#más-vale-pájaro-en-mano), Axel paga **de 30 a 900 monedas** por cada ave que le lleves al árbol.
+- Tras [Más vale pájaro en mano](#más-vale-pájaro-en-mano), Axel paga **de 30 a 900 monedas** por ave. Te compra [hasta nueve en 60 minutos](#capturar-pájaros-con-liga).
 - Tras [A ras de suelo](#a-ras-de-suelo), en el [taller](#preparar-tu-kart) puedes comprar piezas permanentes de **100 a 1.000 monedas**.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
@@ -708,7 +708,8 @@ Después de [Más vale pájaro en mano](#más-vale-pájaro-en-mano), busca **Com
 - Busca tierra despejada a pie, lejos del árbol de Axel, y pulsa **E** o toca el botón de acción. Cada palo consume una porción y reserva una jaula. Separa los palos al menos **2,8 m**. Con tres jaulas libres puedes tener tres palos a la vez.
 - Cada pájaro tarda **entre 20 segundos y un minuto** en picar. En el minimapa, el reloj de arena cambia a una exclamación verde cuando hay una captura. Acércate al palo y vuelve a pulsar **E** o el botón de acción para enjaularla.
 - Vuelve al árbol de Axel. Él es el único comprador y recoge **un pájaro por entrega**, empezando por el primero que capturaste. Recuperas la jaula vacía. En la sala pública paga **de 30 a 900 monedas** según la especie, el tamaño y el plumaje. Abundan los gorriones pardos y es muy raro encontrar un palomo tornasol grande.
-- En **Individual**, el material de práctica es gratuito y Axel recoge tus pájaros sin pagar monedas. El equipo se guarda en este dispositivo. Abre **Pausa → Bolsa de pesca** para consultar las jaulas, los pájaros y el cebo.
+- En **Todos contra todos**, Axel te compra **hasta 9 pájaros por hora**. El límite se aplica a las ventas de tu cuenta en los últimos 60 minutos. Cada venta libera un hueco al cumplir una hora. Si llegas al límite, verás cuánto falta para la siguiente venta y los demás pájaros seguirán en sus jaulas.
+- En **Individual**, el material de práctica es gratuito y Axel recoge tus pájaros sin límite y sin pagar monedas. El equipo se guarda en este dispositivo. Abre **Pausa → Bolsa de pesca** para consultar las jaulas, los pájaros y el cebo.
 
 **Si mueres en la sala pública**, las jaulas y los pájaros que ya llevan dentro siguen contigo. Cualquier jugador que haya aprendido con Axel y tenga una jaula libre puede recoger lo que pique en tus palos. Dispone de **dos minutos** desde tu muerte o desde la picada si llega más tarde.
 

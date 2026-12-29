@@ -11,6 +11,7 @@ import {axeModel} from './poplarView.js'
 import {createWoodFurniture} from './woodFurniture.js'
 import {START} from './shared/birdSite.js'
 import {REACH,atAxel,onFoot} from './shared/birds.js'
+import {birdWait,saleFirst} from './shared/birdSales.js'
 import {lowered} from './shared/stance.js'
 import {inVega,vegaEntry,frontage,groves} from './shared/vega.js'
 import {vegaTurn} from './shared/vegaTravel.js'
@@ -183,9 +184,9 @@ export function createWoodView(scene,driverModel){
    return Math.round(range)+' m'
   }
   const task=(line,prompt,action)=>({near:true,title:TITLE,line,prompt,action})
-  if(!run&&!p.woodDone&&!p.woodSaving&&p.birdsDone&&!p.birdsPending&&!p.birdGear?.birds.length&&!inVega(p.x,p.z)){
+  if(!run&&!p.woodDone&&!p.woodSaving&&p.birdsDone&&!p.birdsPending&&!saleFirst(p,now)&&!inVega(p.x,p.z)){
    mark(START,TITLE,'start',REACH)
-   if(atAxel(p))return task('Axel quiere enseñarte las choperas de la Vega.','Hablar con Axel','woodStart')
+   if(atAxel(p))return task(birdWait(p,now)||'Axel quiere enseñarte las choperas de la Vega.','Hablar con Axel','woodStart')
   }
   if(!run||m.phase==='cut'){
    const tree=onFoot(p)&&!p.birdBlocked&&nearPoplar(p,p.poplars,now)

@@ -7,6 +7,7 @@ import express from 'express'
 import {MongoClient,ObjectId} from 'mongodb'
 import {Match} from '../dist/match.mjs'
 import {setupAuth} from '../server/auth.js'
+import {setupBirdBank} from '../server/birdBank.js'
 import {setupStore} from '../server/store.js'
 import {setupPublicRewards} from '../server/publicRewards.js'
 import {lessonBird,rollBird} from '../shared/birdSpecies.js'
@@ -169,6 +170,65 @@ test('Aves · se usa un solo cebo, no se sobreocupan las jaulas y Axel paga una 
  assert.equal(saved.birdReceipts.length,4)
 })
 
+test('Axel · nueve aves por cuenta en los últimos 60 minutos, incluso al disputar la última plaza',integration,async t=>{
+ const {users,_id,id}=await fixture(t)
+ const first=Date.parse('2026-12-29T13:43:00Z'),minute=60000,hour=60*minute
+ let now=first
+ const bank=setupBirdBank(users,()=>now)
+ const act=async(kind,bird,token=randomUUID())=>(await bank(id,token,kind,bird)).reward
+ const read=()=>users.findOne({_id})
+ await users.updateOne({_id},{$set:{birdGear:{cages:2,bait:0,birds:[]}}})
+ let balance=80
+ for(let i=0;i<8;i++){
+  now=first+i*minute
+  const bird=capture()
+  await act('catch',bird)
+  const sold=await act('sell',bird)
+  balance+=bird.price
+  assert.equal(sold.wallet,balance)
+ }
+ // Cruzar la hora en punto no reinicia el cupo. Solo cabe una venta.
+ now=first+18*minute
+ const birds=[capture(),rollBird('vega',randomUUID(),()=>.999)]
+ const tokens=[randomUUID(),randomUUID()]
+ for(const bird of birds)await act('catch',bird)
+ const sales=await Promise.all(birds.map((bird,i)=>act('sell',bird,tokens[i])))
+ assert.equal(sales.filter(s=>!s.error).length,1)
+ const i=sales.findIndex(s=>!s.error),held=birds[1-i]
+ balance+=birds[i].price
+ assert.equal(sales[i].birdSellAt,first+hour)
+ assert.match(sales[1-i].error,/9/)
+ assert.equal(sales[1-i].coins,0)
+ assert.deepEqual(await act('sell',birds[i],tokens[i]),sales[i])
+ const saved=await read()
+ assert.equal(saved.coins,balance)
+ assert.equal(saved.birdSales.length,9)
+ assert.deepEqual(saved.birdGear.birds,[held])
+
+ const other=new ObjectId(),bird=capture()
+ await users.insertOne({_id:other,name:'Iván',coins:0,missions:saved.missions,birdGear:{cages:1,bait:0,birds:[bird]}})
+ assert.equal((await bank(String(other),randomUUID(),'sell',bird)).reward.coins,bird.price)
+
+ now=first+hour-1
+ const blocked=await act('sell',held)
+ assert.match(blocked.error,/9/)
+ assert.equal(blocked.birdSellAt,first+hour)
+ assert.deepEqual(await read(),saved)
+ now=first+hour
+ const tenth=await act('sell',held)
+ balance+=held.price
+ assert.equal(tenth.wallet,balance)
+ assert.equal(tenth.birdSellAt,first+hour+minute)
+ const next=capture()
+ await act('catch',next)
+ assert.match((await act('sell',next)).error,/9/)
+ now+=minute
+ assert.equal((await act('sell',next)).wallet,balance+next.price)
+ const final=await read()
+ assert.equal(final.birdSales.length,9)
+ assert.deepEqual(final.birdGear.birds,[])
+})
+
 test('Aves · la sala sincroniza compras y ventas pendientes al volver, sin pasar el inventario a Individual o Duelo',integration,async t=>{
  const {db,_id,id,rewards}=await fixture(t,55,false)
  const auth=await setupAuth(express(),db),req={headers:{cookie:'robledo_sid='+'b'.repeat(43)}}
@@ -244,4 +304,36 @@ test('Aves · la sala sincroniza compras y ventas pendientes al volver, sin pasa
  assert.equal(back.wallet,904)
  assert.deepEqual(back.birdGear,{cages:2,bait:4,birds:[]})
  assert.deepEqual((await login()).birdGear,back.birdGear)
+})
+
+test('Axel · la novena venta conserva el límite en la sala y al volver a entrar',integration,async t=>{
+ const {db,users,_id,id,rewards}=await fixture(t)
+ const auth=await setupAuth(express(),db),req={headers:{cookie:'robledo_sid='+'c'.repeat(43)}}
+ await db.collection('sessions').insertOne({_id:auth.sessionKey(req),userId:_id,expiresAt:new Date(Date.now()+60000)})
+ const login=()=>auth.identify(req,{forMatch:true})
+ const now=Date.now(),first=now-3000000,unlock=first+3600000
+ const birds=[capture(),capture(.999)]
+ await users.updateOne({_id},{$set:{birdGear:{cages:2,birds,bait:0},birdSales:Array.from({length:8},(_,i)=>first+i*10000)}})
+ const enter=async()=>{
+  const m=new Match({now,crowd:false,publicRewards:rewards})
+  const p=Object.assign(m.join(await login()),START,{shieldUntil:0})
+  const sell=async bird=>{
+   m.action(p,{type:'birdAct',op:'sell',id:bird.id})
+   await m.publicCoins.flush()
+  }
+  return {m,p,sell}
+ }
+ const start=await enter()
+ await start.sell(birds[0])
+ assert.equal(start.m.privateState(start.p).birdSellAt,unlock)
+ assert.equal(start.m.publicState(start.p).birdSellAt,undefined)
+ const {m,p,sell}=await enter()
+ assert.equal(m.privateState(p).birdSellAt,unlock)
+ await sell(birds[1])
+ assert.deepEqual(p.birdGear.birds,[birds[1]])
+ assert.ok(!p.birdRun)
+ assert.equal((await users.findOne({_id})).coins,80+birds[0].price)
+ assert.equal((await auth.identify(req,{collection:true})).birdSellAt,undefined)
+ m.now=unlock
+ assert.equal(m.privateState(p).birdSellAt,undefined)
 })

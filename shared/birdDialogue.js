@@ -1,3 +1,5 @@
+import {BIRDS_PER_HOUR} from './birdSales.js'
+
 // Las mismas marcas de tiempo sirven al servidor y a los planos del cliente.
 function timed(rows){
  let ticks=0
@@ -38,7 +40,7 @@ function farewell(solo){
   ['Axel','Aquí hay mucho gorrión y algún palomo de los buenos. Pa perdices y torcaces, vete a la Vega.'],
   ['Tú','¿Y si me matan por el camino?'],
   ['Axel','Los de tus jaulas siguen contigo. Los que dejes en los palos se los puede llevar otro con jaula.'],
-  ['Axel','Yo te compro lo que pilles, de uno en uno. Miro qué pájaro es, el color y lo grande que sea.']
+  ['Axel','Yo te compro hasta '+BIRDS_PER_HOUR+' pájaros por hora, de uno en uno. Miro qué pájaro es, el color y lo grande que sea.']
  ]
  return timed([
   ['Axel','Este me lo quedo yo. ¿Ves? Ya sabes hacerlo sin mí.'],

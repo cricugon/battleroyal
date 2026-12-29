@@ -3,6 +3,7 @@ import {START,LESSON,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
 import {atAxel,begin,lessonAct,isFilm,advance,makeStick,usable,freeCages,sale,distance,describe,FLIGHT,LOOT_MS} from '../shared/birds.js'
 import {birdZone,spotFor} from '../shared/birdGround.js'
 import {birdGear} from '../shared/tackle.js'
+import {birdWait} from '../shared/birdSales.js'
 import {birdRecord} from '../shared/captures.js'
 import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
@@ -33,6 +34,7 @@ export class Birds{
   if(p.crayfishDone&&user.birdsDone){
    p.birdsDone=true
    p.birdGear=birdGear(user.birdGear)
+   p.birdSellAt=user.birdSellAt
   }
   for(const s of this.sticks.values())if(s.owner===p.id)delete s.expires
  }
@@ -71,6 +73,7 @@ export class Birds{
   if(v.op==='sell'){
    const bird=gear?.birds[0]
    if(!bird||v.id!==bird.id||!atAxel(p))return
+   if(p.birdSellAt>m.now)return m.notice(p,birdWait(p,m.now))
    const life=p.life
    this.trade(p,'sell',bird,()=>{
     if(p.connected&&!p.dead&&life===p.life&&atAxel(p)&&!m.missionFor(p)&&!p.cinematic){
@@ -137,7 +140,7 @@ export class Birds{
   const m=this.match,run=p.birdRun
   this.release(p)
   Object.assign(p,TREE_VIEW)
-  if(run.kind==='birdSale')return m.notice(p,run.bird.name+' · +'+run.bird.price+' monedas · Jaula libre')
+  if(run.kind==='birdSale')return m.notice(p,run.bird.name+' · +'+run.bird.price+' monedas · '+(birdWait(p,m.now)||'Jaula libre'))
   const elapsed=Math.max(1,m.now-run.started)
   this.pending.add(p.id)
   const confirm=result=>{
@@ -176,6 +179,7 @@ export class Birds{
   if(p.birdsDone){
    state.birdsDone=true
    state.birdGear=p.birdGear
+   if(p.birdSellAt>this.match.now)state.birdSellAt=p.birdSellAt
   }
   for(const s of this.sticks.values()){
    const mine=s.owner===p.id

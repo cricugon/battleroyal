@@ -696,6 +696,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.birdsBusy=!!me.birdsBusy
   p.birdsPending=!!me.birdsPending
   p.birdGear=me.birdGear
+  p.birdSellAt=me.birdSellAt
   p.birdSticks=me.birdSticks
   p.traps=me.traps
   p.wineEligible=!!me.wineEligible&&!duel

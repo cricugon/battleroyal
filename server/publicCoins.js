@@ -98,6 +98,7 @@ export class PublicCoins{
    const current=this.match.players.get(p.id)
    for(const player of new Set([p,current]))if(player){
     player.birdGear=result.gear
+    player.birdSellAt=result.birdSellAt
     player.wallet=result.wallet
    }
    confirm?.(result)
