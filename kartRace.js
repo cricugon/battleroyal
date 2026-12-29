@@ -15,6 +15,7 @@ import {createKartTrack} from './kartTrack.js'
 import {formatTime,openTimes,kartRequest,lapQueue} from './kartTimes.js'
 import {lapPose,poseInterval} from './shared/kartLap.js'
 import {createKartPresence} from './online/activityInbox.js'
+import {kartPads,kartTouch} from './kartTouch.js'
 
 function set(el,s){
  s=String(s)
@@ -59,7 +60,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  let k=resetKart(track),samples=[],accumulator=0,running=false,blocked=false,done=false,disposed=false
  let yaw=0,pitch=0,lookAt=0,reportUntil=0,motor,path=[]
  const eye=new T.Vector3(),kart=kartModel(equipped,true),events=new AbortController()
- const keys=new Set(),holds=new Map(),swipes=new Map()
+ const keys=new Set(),swipes=new Map()
  const panel=document.createElement('div')
  panel.className='kr'
  panel.innerHTML=`
@@ -72,9 +73,9 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  <button data-act="exit">${trial?'Cancelar prueba':'Salir'}</button></div>
  <canvas width="280" height="280"></canvas>
  <div class="krMsg" role="status"></div>
- <div class="krPads"><button data-key="left" aria-label="Izquierda">◀</button><button data-key="right" aria-label="Derecha">▶</button>
- <button data-key="brake">Freno</button><button data-key="gas">Gas</button></div>`
+ ${kartPads}`
  document.body.append(panel)
+ const touch=kartTouch(panel,events.signal)
  function stopMotor(){motor?.();motor=null}
  multi?.mount(core,panel,stopMotor)
  core.scene.add(kart)
@@ -96,8 +97,8 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
    else await document.documentElement.requestFullscreen()
   }catch{report('Pantalla completa no disponible')}
  }
- const clear=()=>{keys.clear();holds.clear();swipes.clear();for(const b of panel.querySelectorAll('.down'))b.classList.remove('down')}
- const held=(s,a,b)=>Number(keys.has(a)||keys.has(b)||[...holds.values()].includes(s))
+ const clear=()=>{keys.clear();touch.clear();swipes.clear()}
+ const held=(a,b)=>Number(keys.has(a)||keys.has(b))
  function report(text,ms=4300){set(tip,text);reportUntil=performance.now()+ms}
  function send(){
   dispatch({type:'kartInput',since:trial.since,start:k.ticks-samples.length,samples})
@@ -165,20 +166,20 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  })
  listen(window,'keyup',e=>keys.delete(e.code))
  listen(window,'blur',clear)
+ listen(window,'pagehide',clear)
+ listen(document,'visibilitychange',()=>{if(document.hidden)clear()})
  panel.onclick=e=>action(e.target.dataset.act)
  panel.onpointerdown=e=>{
-  const key=e.target.dataset.key
-  if(e.target.dataset.act)return
-  if(key){holds.set(e.pointerId,key);e.target.classList.add('down')}
-  else swipes.set(e.pointerId,e)
+  if(e.target.closest('[data-act]')||touch.down(e))return
+  swipes.set(e.pointerId,e)
   e.target.setPointerCapture(e.pointerId)
  }
- panel.onlostpointercapture=e=>{
-  holds.delete(e.pointerId);swipes.delete(e.pointerId)
-  e.target.classList.remove('down')
+ panel.onpointerup=panel.onpointercancel=panel.onlostpointercapture=e=>{
+  touch.release(e.pointerId)
+  swipes.delete(e.pointerId)
  }
  listen(window,'pointermove',e=>{
-  if(panel.hidden||document.querySelector('dialog[open]'))return
+  if(panel.hidden||touch.move(e)||document.querySelector('dialog[open]'))return
   const last=swipes.get(e.pointerId)
   const sens=Number(document.getElementById('sens').value)*.000205
   if(document.pointerLockElement)turn(e.movementX*sens,e.movementY*sens)
@@ -218,9 +219,9 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
   if(!idle&&(dx||dy))turn(-dx,-dy)
   if(now-lookAt>1450&&Math.abs(k.speed)>1){yaw*=Math.exp(-dt*3);pitch*=Math.exp(-dt*3)}
   const input=idle?0:packDrive(
-   Math.max(held('gas','KeyW','ArrowUp'),pad('accelerate')),
-   held('right','KeyD','ArrowRight')-held('left','KeyA','ArrowLeft')+pad('steerRight')-pad('steerLeft'),
-   Math.max(held('brake','KeyS','ArrowDown'),Number(keys.has('Space')),pad('reverse'),pad('brake')))
+   Math.max(Number(touch.gas),held('KeyW','ArrowUp'),pad('accelerate')),
+   touch.steer+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+pad('steerRight')-pad('steerLeft'),
+   Math.max(Number(touch.brake),held('KeyS','ArrowDown'),Number(keys.has('Space')),pad('reverse'),pad('brake')))
   if(multi){
    const previousLap=k.lap
    const next=multi.drive(input,dt,core)
@@ -246,7 +247,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
   if(multi&&(!running||multi.arrived))set(tip,multi.arrived?'Puedes salir o esperar a los demás pilotos':'Mantén el acelerador para salir')
   else if(now>reportUntil)set(tip,k.wrongWay?'Sentido contrario':running?trial&&k.ticks<340?'Sigue las flechas y completa dos vueltas':'':controls.label('accelerate')?
    controls.label('accelerate')+' Gas · '+controls.label('reverse')+' Freno · '+controls.label('recover')+' Meta':
-   matchMedia('(pointer:coarse)').matches?'Desliza para mirar · Mantén Freno para dar marcha atrás':'WASD  Conducir   ·   Ratón  Mirar   ·   C  Centrar   ·   R  Meta')
+   panel.classList.contains('krTouch')?'Gira con el joystick · Mantén el pedal rojo para retroceder':'WASD  Conducir   ·   Ratón  Mirar   ·   C  Centrar   ·   R  Meta')
   map(k,multi?.others)
   kart.position.set(k.x,k.y,k.z)
   kart.rotation.set(k.pitch,k.yaw,k.roll,'YXZ')
@@ -260,6 +261,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
   k=data.kart;samples=[];done=false;accumulator=0
  },dispose(){
   disposed=true
+  clear()
   queue?.close()
   events.abort();panel.remove();kart.userData.dispose();stopMotor()
  }}

@@ -2,10 +2,10 @@
 #joinCircuit svg:first-child,#quickCircuit{color:var(--accent)}
 #quickCircuit{font-family:Cond;text-transform:uppercase}
 body.kartLesson :is(#pad,#hud,#optic){display:none!important}
-.kr,.kqFilm{position:fixed;inset:0;z-index:12;touch-action:none;user-select:none;--edge:clamp(10px,2.4vmin,30px)}
+.kr,.kqFilm{position:fixed;inset:0;z-index:12;touch-action:none;-webkit-user-select:none;user-select:none;--edge:clamp(10px,2.4vmin,30px)}
 .kr:not([hidden]){background:linear-gradient(180deg,#06132145,transparent 20%);cursor:crosshair}
 .kr button,.kqFilm button,.kqPrompt{color:#fff;background:#071929e8;border:1px solid #fff4;box-shadow:0 4px 16px #04112340;border-radius:6px;padding:.64em 1em;font:normal clamp(15px,2vmin,21px)/1.2 Cond;text-transform:uppercase;letter-spacing:.02em;touch-action:none}
-.kr button:is(:hover,:focus-visible,.down),.kqFilm button:hover{background:#ffcb49;color:#091929}
+.kr button:not(.krPedal):is(:hover,:focus-visible,.down),.kqFilm button:hover{background:#ffcb49;color:#091929}
 .krDash,.krTools{display:flex;position:absolute;top:var(--edge);gap:6px;align-items:stretch}
 .krDash{left:max(var(--edge),env(safe-area-inset-left));font:normal clamp(13px,1.8vmin,19px)/1.15 Cond}
 .krTools{right:max(var(--edge),env(safe-area-inset-right))}
@@ -60,12 +60,55 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
 .kqFilm button{position:absolute;right:var(--edge);top:7%;pointer-events:auto}
 .kqFilm div{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:min(91%,740px);font:clamp(18px,3vmin,29px)/1.26 Barlow;text-shadow:0 2px 6px black;text-align:center}
 .kqFilm b{display:block;color:var(--accent);font:1.04em Cond;text-transform:uppercase;margin-bottom:4px}
-@media(any-pointer:coarse){
- .krPads{position:absolute;bottom:max(var(--edge),env(safe-area-inset-bottom));left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));display:flex;gap:10px}
- .krPads button{display:grid;place-items:center;width:clamp(58px,14vmin,105px);height:clamp(60px,16vmin,115px);font-size:19px;border-radius:20%;padding:0;background:#051522c9}
- .krPads [data-key=brake]{margin-left:auto;color:#ff9e84}
- .krPads [data-key=gas]{color:#87ffcd}
- .krMsg{bottom:auto;top:21%;pointer-events:none;font-size:14px;padding:7px 12px}
+.krTouch .krPads{
+ --stick:clamp(120px,min(43vmin,40vw),216px);--pedal:clamp(54px,min(20vmin,18vw),105px);
+ display:flex;align-items:center;gap:clamp(8px,2.5vmin,18px);pointer-events:none;
+ position:absolute;z-index:1;bottom:max(5.5vmin,env(safe-area-inset-bottom));
+ left:max(4.5vw,env(safe-area-inset-left));right:max(4.5vw,env(safe-area-inset-right))
+}
+.krPads,.krPads *{
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+ -webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-drag:none
+}
+.krPads [data-key]{pointer-events:auto;cursor:pointer;flex:none}
+.krPads [data-key] *{pointer-events:none}
+.krStick{position:relative;display:grid;place-items:center;width:var(--stick);height:calc(var(--stick)*.6)}
+.krStick:focus-visible{outline:2px solid var(--accent);border-radius:100px}
+.krTrack,.krThumb{position:absolute;display:grid;place-items:center;border-radius:100px}
+.krTrack{
+ width:100%;height:64%;color:#fffde6;border:2px solid #ffffff96;
+ background:linear-gradient(#071621d9,#182b3fbc);box-shadow:inset 0 3px 8px #0007,0 3px 8px #0004
+}
+.krTrack svg{width:100%;height:100%}
+.krThumb{
+ width:42%;aspect-ratio:1;border:3px solid #fff4d8;background:radial-gradient(circle at 50% 35%,#fff5b7,#ffcb49 65%,#c97e1a);
+ box-shadow:0 3px 0 #824709,0 4px 10px #0009;transition:transform .1s ease-out
+}
+.krThumb i{
+ width:68%;height:68%;border-radius:50%;border:2px solid #b87e23;
+ background:radial-gradient(#0006 1px,transparent 1.5px) center/6px 6px,linear-gradient(#192c39,#3e505b);box-shadow:inset 0 3px 6px #0006
+}
+.krStick.down .krThumb{transition:none;border-color:var(--accent)}
+.krStick.down .krTrack{border-color:var(--accent);color:var(--accent)}
+.krPads .krPedal{
+ display:grid;place-items:center;position:relative;width:var(--pedal);height:calc(var(--pedal)*1.32);
+ border:1px solid #ffffff59;background:linear-gradient(#0b2031cc,#04111ce8);border-radius:23% / 18%;
+ padding:0;box-shadow:inset 0 2px 2px #fff3,0 4px 10px #0005
+}
+.krPads .krPedal[data-key=brake]{margin-left:auto;color:#ff896e;height:calc(var(--pedal)*1.03);align-self:flex-end}
+.krPads .krPedal[data-key=gas]{color:#77f1bb}
+.krPads .krPedal svg{position:absolute;width:90%;height:91%;fill:none;stroke:none}
+.krPads .krPedal.down{background:#102231;border-color:currentColor;box-shadow:inset 0 0 13px currentColor,0 2px 5px #0006}
+.krPads .krPedal.down svg{transform:translateY(3%) scale(.92);filter:brightness(1.18)}
+.krTouch .krMsg{bottom:auto;top:21%;pointer-events:none;font-size:14px;padding:7px 12px}
+@media(max-height:440px){
+ .krTouch .krOrder{top:calc(var(--edge) + 106px);font-size:12px;line-height:1.05}
+ .krTouch .krOrder>div{padding-block:.1em}
+ .krTouch .krMsg{max-width:45%;top:max(86px,24%)}
+}
+@media(orientation:portrait){
+ .krTouch .krMsg{top:max(198px,27%)}
+ .krTouch.krRace .krMsg{top:59%}
 }
 @media(max-height:500px),(max-width:600px){
  .krDash>*{padding:6px 9px}

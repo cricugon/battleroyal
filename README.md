@@ -503,14 +503,16 @@ La vuelta de **641 metros** sigue por Huertas hasta Barcelona. Sube a la plaza, 
 
 | Acción | Teclado y ratón | Pantalla táctil |
 |---|---|---|
-| Acelerar | W o ↑ | Gas |
-| Girar | A y D o ← y → | Flechas |
-| Frenar y, si mantienes, retroceder | S, ↓ o Espacio | Freno |
-| Mirar alrededor | Ratón. C centra la vista | Desliza por la escena |
+| Acelerar | W o ↑ | Pedal verde |
+| Girar | A y D o ← y → | Desliza el joystick a izquierda o derecha |
+| Frenar y, si mantienes, retroceder | S, ↓ o Espacio | Pedal rojo |
+| Mirar alrededor | Ratón. C centra la vista | Desliza fuera de los controles |
 | Reiniciar en la salida en contrarreloj | R | Meta |
 | Enderezar el kart en carrera | R | Recolocar |
 | Consultar las marcas en contrarreloj | T | Tiempos |
 | Alternar pantalla completa | F | Icono de las cuatro esquinas |
+
+**En móvil** tienes el joystick a la izquierda y los dos pedales a la derecha en la prueba del taller, la contrarreloj y las carreras. Cuanto más apartes el joystick del centro, más girará el kart. Al soltarlo, vuelve al centro.
 
 Con mando, usa la configuración de conducción y la palanca derecha para mirar. Para salir de una curva, endereza el volante antes de acelerar a fondo. Si pisas de golpe, puedes perder agarre atrás.
 
