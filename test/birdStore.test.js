@@ -71,21 +71,28 @@ test('Aves · en Individual las jaulas y la liga son gratis y se guardan por per
  assert.deepEqual(p.birdGear,{cages:1,bait:0,birds:[]})
 })
 
-test('Aves · la misión exige la lección del río, se puede repetir y solo da experiencia la primera vez',integration,async t=>{
+test('Aves · la lección exige el río y solo admite un final aunque lleguen dos a la vez',integration,async t=>{
  const {users,_id,id,rewards}=await fixture(t,8,false)
  await users.updateOne({_id},{$unset:{'missions.crayfish':''}})
  const finish=(token,elapsed=60000)=>rewards.birds(id,100000,token,elapsed)
  assert.equal((await finish(randomUUID())).reward.error,'locked')
  await users.updateOne({_id},{$set:{'missions.crayfish.runs':1}})
- const token=randomUUID(),first=await finish(token)
+ const tokens=[randomUUID(),randomUUID()]
+ const results=await Promise.all(tokens.map(token=>finish(token)))
+ const index=results.findIndex(r=>r.reward.first)
+ assert.notEqual(index,-1)
+ const token=tokens[index],first=results[index]
  assert.deepEqual([first.coins,first.reward.xp,first.reward.coins],[8,80,0])
- assert.deepEqual((await finish(token)).reward,first.reward)
+ assert.deepEqual(results[1-index].reward,{error:'completed'})
+ const {missions,birdGear:initial}=await users.findOne({_id})
+ assert.deepEqual(initial,birdGear())
+ assert.deepEqual(missions.birds,{runs:1,best:60000,bestAt:100000,receipts:[{token,at:100000,reward:first.reward}]})
  const gear={cages:2,bait:3,birds:[capture()]}
  await users.updateOne({_id},{$set:{birdGear:gear}})
- const second=await finish(randomUUID(),50000)
- assert.deepEqual([second.reward.runs,second.reward.xp,second.reward.best],[2,0,50000])
  const saved=await users.findOne({_id})
- assert.deepEqual(saved.birdGear,gear)
+ assert.deepEqual((await finish(token,50000)).reward,first.reward)
+ assert.deepEqual((await finish(randomUUID(),50000)).reward,{error:'completed'})
+ assert.deepEqual(await users.findOne({_id}),saved)
  assert.equal(saved.coins,8)
  assert.equal(saved.xp,80)
 })
@@ -180,7 +187,7 @@ test('Aves · la sala sincroniza compras y ventas pendientes al volver, sin pasa
  const first=m.join(await login())
  assert.ok(!first.birdsDone)
  const finished=new Promise(resolve=>m.publicCoins.mission(first,80000,'birds',false,resolve))
- const p={...first}
+ const p={...first},late={...first}
  m.players.set(id,p)
  assert.equal((await finished).xp,80)
  assert.equal(p.birdsDone,true)
@@ -207,6 +214,12 @@ test('Aves · la sala sincroniza compras y ventas pendientes al volver, sin pasa
  assert.equal(added.coins,4)
  assert.deepEqual(added.birdGear,{cages:2,bait:4,birds:[bird]})
  counter.close(p)
+ // Un cierre atrasado de otra conexión debe reconocer la lección ya
+ // terminada sin vaciar las jaulas que se compraron desde entonces.
+ const duplicate=await new Promise(resolve=>m.publicCoins.mission(late,50000,'birds',false,resolve))
+ assert.equal(duplicate.error,'completed')
+ assert.equal(late.birdsDone,true)
+ assert.deepEqual(p.birdGear,added.birdGear)
  m.spill(p)
  assert.deepEqual(m.privateState(p).birdGear,added.birdGear)
  const user=await login()

@@ -433,7 +433,7 @@ Completa [El rey del río](#el-rey-del-río) en el mismo modo y vuelve al **parq
 2. Coloca el palo. Axel espera a unos pasos y señala al jilguero cuando se posa. Tarda **entre 20 y 60 segundos**. Puedes moverte mientras esperas. Acércate al palo y pulsa **E** o toca el botón de acción para recoger el pájaro.
 3. Vuelve al árbol. Axel se queda con el jilguero de práctica y tú desbloqueas el [equipo de aves](#capturar-pájaros-con-liga) en las dos tiendas.
 
-Puedes repetir la lección sin límite en **Individual** y **Todos contra todos**. Axel te espera sentado en la rama, incluso con las jaulas vacías. Si llevas pájaros, entrégaselos antes de repetir. La primera vez en la sala pública ganas hasta **80 XP**. Las monedas se consiguen al vender las capturas libres.
+La lección se completa **una sola vez por modo** en **Individual** y **Todos contra todos**. Si la dejas a medias, puedes volver a intentarlo. Después, Axel te espera en la rama. Al llevar aves enjauladas aparece el marcador de entrega y puedes dárselas de una en una. En la sala pública ganas hasta **80 XP** por la lección y monedas por las ventas posteriores.
 
 ### A ras de suelo
 

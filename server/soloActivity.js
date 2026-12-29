@@ -48,6 +48,7 @@ export async function setupSoloActivity(app,db,auth,clients,publicRewards,online
   // El número de secuencia impide contabilizar un reintento o volver a
   // abrir una partida tras recibir un mensaje atrasado de otra pestaña.
   const filter={_id:user.id+':'+id,seq:{$lt:seq},status:mission?'active':{$ne:'finished'}}
+  if(mission&&kind==='birds')filter['missions.kind']={$ne:'birds'}
   const lastAt=status==='active'?now:{$cond:[{$eq:['$status','paused']},'$lastAt',now]}
   const delta={$cond:[{$eq:['$status','active']},{$min:[maxGap,{$max:[0,{$subtract:[now,'$lastAt']}]}]},0]}
   const durationMs={$add:[{$ifNull:['$durationMs',0]},delta]}

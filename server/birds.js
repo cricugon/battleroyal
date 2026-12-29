@@ -43,7 +43,7 @@ export class Birds{
  }
  start(p){
   const m=this.match
-  if(!atAxel(p)||p.birdGear?.birds.length||this.pending.has(p.id)||m.missionFor(p))return
+  if(p.birdsDone||!atAxel(p)||p.birdGear?.birds.length||this.pending.has(p.id)||m.missionFor(p))return
   if(this.owner&&this.owner!==p)return m.notice(p,busy)
   this.owner=p
   p.birdRun=begin(m.now)
@@ -171,7 +171,7 @@ export class Birds{
   if(p.team||p.bot)return
   const state={}
   if(p.birdRun)state.mission={...p.birdRun}
-  else if(p.crayfishDone&&this.owner)state.birdsBusy=true
+  else if(p.crayfishDone&&!p.birdsDone&&this.owner)state.birdsBusy=true
   if(this.pending.has(p.id))state.birdsPending=true
   if(p.birdsDone){
    state.birdsDone=true

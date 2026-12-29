@@ -46,10 +46,11 @@ export function createBirdView(scene,driverModel){
   movie?.hide()
   const waiting=run&&m.phase==='wait'
   const tree=!m&&p.crayfishDone
-  if(tree||run){
+  // Después de la lección solo hay destino cuando se lleva un ave.
+  if(run||tree&&!p.birdsPending&&(!p.birdsDone||first)){
    const point=tree||m.phase==='return'?START:LESSON
-   const kind=tree?(p.birdsBusy&&!first?'busy':'start'):waiting&&now<m.readyAt?'busy':point===START?'return':'load'
-   const label=tree?(first?'Axel · Entregar aves':p.birdsBusy?'Axel ocupado':TITLE):point===START?'Volver con Axel':'Palo con cebo'
+   const kind=tree?(first?'return':p.birdsBusy?'busy':'start'):waiting&&now<m.readyAt?'busy':point===START?'return':'load'
+   const label=tree?(first?(solo?'Axel · Entregar aves':'Axel · Vender aves'):p.birdsBusy?'Axel ocupado':TITLE):point===START?'Volver con Axel':'Palo con cebo'
    p.birdMarker={...point,kind,label,mission:'birds'}
    const range=distance(p,point)
    if(range<105){
@@ -74,9 +75,9 @@ export function createBirdView(scene,driverModel){
   if(atAxel(p)){
    if(first)return action('Axel · '+gear.birds.length+(gear.birds.length===1?' ave':' aves'),describe(first)+(solo?'':' · '+first.price+' monedas'),
     solo?'Entregar a Axel':'Vender a Axel',{op:'sell',id:first.id})
+   if(p.birdsDone)return
    if(p.birdsBusy)return action(TITLE,'Axel está enseñando a otro jugador.')
-   return p.birdsDone?action(TITLE,'Jaulas y cebo en Súper M y el estanco.','Repetir misión',{op:'start'}):
-    action(TITLE,'¡Chis, chis! Axel te llama desde el árbol.','Hablar con Axel',{op:'start'})
+   return action(TITLE,'¡Chis, chis! Axel te llama desde el árbol.','Hablar con Axel',{op:'start'})
   }
   if(!p.birdsDone||!gear)return
   const placed=sticks.filter(s=>s.mine).length

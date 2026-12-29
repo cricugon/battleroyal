@@ -85,10 +85,35 @@ for(const skipAll of [false,true])test('Aves · lección completa '+(skipAll?'sa
  assert.ok(p.birdsDone&&!p.birdRun&&!m.birds.owner&&!p.cinematic)
  assert.deepEqual(p.birdGear.birds,[])
  act(p,'start')
- assert.equal(p.birdRun.phase,'intro')
- skip(p)
- m.action(p,{type:'missionCancel'})
- assert.ok(!m.birds.owner&&!p.birdRun)
+ assert.ok(!p.birdRun&&!m.birds.owner)
+ act(q,'start')
+ assert.equal(q.birdRun.phase,'intro')
+ assert.ok(!m.privateState(p).birdsBusy)
+ skip(q)
+ m.action(q,{type:'missionCancel'})
+ assert.ok(!m.birds.owner&&!q.birdRun)
+ act(q,'start')
+ assert.equal(q.birdRun.phase,'intro')
+})
+
+test('Aves · al volver con la lección hecha solo se ofrecen ventas, incluso mientras otro aprende',async()=>{
+ const {m,join,act,skip,flush}=game()
+ const p=join('a'),q=join('b',false)
+ act(p,'start')
+ assert.ok(!p.birdRun&&!m.birds.owner)
+ act(q,'start')
+ for(const id of ['primero','segundo']){
+  const bird=rollBird('park',id),wallet=p.wallet
+  p.birdGear.birds.push(bird)
+  act(p,'sell',id)
+  await flush()
+  assert.equal(p.birdRun.kind,'birdSale')
+  skip(p)
+  assert.equal(p.wallet,wallet+bird.price)
+  assert.deepEqual(p.birdGear.birds,[])
+  act(p,'start')
+  assert.ok(!p.birdRun&&m.birds.owner===q)
+ }
 })
 
 test('Aves · al morir durante la práctica se reanuda junto al árbol',()=>{

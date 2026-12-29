@@ -314,8 +314,8 @@ const catalog=[{
  <path d="M129 79l7-1m1-5 5-1m-2 9 7-1" stroke="#fff3db" stroke-width="2.6"/>
  </svg>`,
  hint:`Termina «${netTitle}» en este modo y busca a Axel entre los árboles del parque. Te prestará lo necesario para atrapar tu primer pájaro.`,
- localPrize:'Desbloquea las jaulas y el cebo de liga para practicar gratis en el parque. Puedes repetir la lección.',
- prize:'Desbloquea el equipo en las dos tiendas y la venta de pájaros a Axel. Hasta 80 XP la primera vez. Puedes repetir la lección.'
+ localPrize:'Desbloquea las jaulas y el cebo de liga para practicar gratis en el parque. Solo una vez.',
+ prize:'Desbloquea el equipo en las dos tiendas y la venta de pájaros a Axel. Hasta 80 XP. Solo una vez.'
 },{
  id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
@@ -417,11 +417,11 @@ function missionSheet(item,stats,local){
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza y Montero desbloqueados</strong>Este encargo ya está cerrado. En casa del Cazador puedes jugar a «${poachingTitle}» tantas veces como quieras.</p>`)
  }
  if(item.id==='crayfish'){
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Río desbloqueado</strong>Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz. Vuelve al parque de Angelón para jugar a «${birdTitle}» con Axel.</p>`)
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Río desbloqueado</strong>Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz. También has desbloqueado «${birdTitle}» con Axel en el parque de Angelón.</p>`)
  }
  if(item.id==='birds'){
-  const where=local?'Puedes practicar gratis en el parque.':'Ya puedes capturar pájaros en el parque y en la Vega y vendérselos a Axel de uno en uno.'
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Jaulas y cebo de liga desbloqueados</strong>${where} Vuelve al árbol de Axel con las jaulas vacías para repetir la lección.</p>`)
+  const where=local?'Practica gratis en el parque. Axel te espera en el árbol para recoger tus pájaros.':'Captura pájaros en el parque y en la Vega. Axel te espera en el árbol para comprártelos de uno en uno.'
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Jaulas y cebo de liga desbloqueados</strong>La lección ya está terminada. ${where}</p>`)
  }
  if(!recent.length){
   sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. No hay fechas ni tiempos individuales de esas partidas.</p>')

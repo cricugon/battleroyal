@@ -55,7 +55,7 @@ export class PublicCoins{
    }
    if(current&&kind==='fiesta'&&current.wineDone&&reward&&!reward.error)current.corderoEligible=true
    if(current&&kind==='crayfish'&&reward&&(!reward.error||reward.error==='completed'))current.crayfishDone=true
-   if(kind==='birds'&&reward&&!reward.error){
+   if(kind==='birds'&&reward&&(!reward.error||reward.error==='completed')){
     for(const player of new Set([p,current]))if(player){
      player.birdsDone=true
      player.birdGear??=birdGear()

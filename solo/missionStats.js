@@ -44,7 +44,7 @@ export function recordSoloCrayfish(account,elapsed,at){
 
 export const readSoloBirds=account=>read(keyFor('birds',account))
 export function recordSoloBirds(account,elapsed,at){
- if(!readSoloCrayfish(account).runs)return null
+ if(!readSoloCrayfish(account).runs||readSoloBirds(account).runs)return null
  return {kind:'birds',...record(keyFor('birds',account),elapsed,at)}
 }
 

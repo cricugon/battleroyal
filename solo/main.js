@@ -371,7 +371,8 @@ async function game(){
   }
   if(!mission&&type==='birdAct'){
    if(details.op==='start'){
-    if(birds.atAxel(p))beginMission('birds')
+    refreshWine()
+    if(!p.birdsDone&&birds.atAxel(p))beginMission('birds')
    }else{
     const visit=practiceBirds(p,account,details,playedMs,message)
     if(visit){
@@ -507,8 +508,8 @@ async function game(){
       recordSoloCapture(account,birdRecord(mission.bird,false,Date.now(),true))
       activity?.complete('birds',elapsed)
       job.finish(result)
-      refreshWine()
      }
+     refreshWine()
     }else message('Axel se queda el pájaro · Jaula libre')
     endMission()
     placeOnFoot(TREE_VIEW)

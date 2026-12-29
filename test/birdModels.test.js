@@ -171,6 +171,34 @@ test('La espera, la vuelta al parque y las ventas muestran un solo Axel en ambos
  }
 })
 
+test('El marcador de la lección desaparece y el árbol solo ofrece entregar aves tras completarla',async()=>{
+ await actorsReady(false)
+ for(const solo of [false,true]){
+  const scene=new Scene(),view=createBirdView(scene)
+  const p={...TREE_VIEW,crayfishDone:true,...(solo&&{birdClock:0})}
+  const show=()=>view.paint(p,null,true,0)
+  assert.deepEqual(show().details,{op:'start'})
+  assert.equal(p.birdMarker.kind,'start')
+  Object.assign(p,{birdsDone:true,birdsBusy:true,birdGear:{birds:[],cages:1,bait:2}})
+  assert.equal(show(),undefined)
+  assert.equal(p.birdMarker,null)
+  const axel=scene.getObjectByName('Axel')
+  assert.ok(axel.parent.visible)
+  const bird=lessonBird()
+  p.birdGear.birds.push(bird)
+  const offer=show()
+  assert.equal(offer.prompt,solo?'Entregar a Axel':'Vender a Axel')
+  assert.deepEqual(offer.details,{op:'sell',id:bird.id})
+  assert.equal(p.birdMarker.kind,'return')
+  p.birdGear.birds.shift()
+  p.birdsBusy=false
+  assert.equal(show(),undefined)
+  assert.equal(p.birdMarker,null)
+  assert.ok(axel.parent.visible)
+  view.hide()
+ }
+})
+
 test('El diálogo respeta la pausa de lectura, la variante y el precio de cada captura',()=>{
  for(const solo of [true,false])for(const [key,row] of Object.entries(species)){
   const bird={species:key,price:row.prices[0][0]},remarks=new Set()

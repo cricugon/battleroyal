@@ -15,7 +15,7 @@ const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
 const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
 
-test('Individual · la segunda lección de Axel requiere el río en ese perfil y guarda total, récord y los últimos 32 tiempos',()=>{
+test('Individual · la segunda lección de Axel requiere el río en ese perfil y solo se completa una vez',()=>{
  const user=randomUUID()
  assert.equal(recordSoloBirds(user,60000),null)
  recordSoloFishing(user,40000)
@@ -23,11 +23,10 @@ test('Individual · la segunda lección de Axel requiere el río en ese perfil y
  recordSoloCrayfish(user,80000)
  assert.equal(recordSoloBirds(randomUUID(),60000),null)
  assert.deepEqual(recordSoloBirds(user,60000,100000),{kind:'birds',individual:true,first:true,runs:1,best:60000,elapsed:60000})
- for(let i=1;i<=32;i++)recordSoloBirds(user,70000+i,100000+i*100000)
+ assert.equal(recordSoloBirds(user,45000,200000),null)
  const {runs,best,bestAt,recent}=readSoloBirds(user)
- assert.deepEqual([runs,best,bestAt,recent.length],[33,60000,100000,32])
- assert.deepEqual(recent[0],{at:3300000,elapsed:70032})
- assert.deepEqual(recent.at(-1),{at:200000,elapsed:70001})
+ assert.deepEqual([runs,best,bestAt,recent.length],[1,60000,100000,1])
+ assert.deepEqual(recent[0],{at:100000,elapsed:60000})
 })
 
 test('Individual · solo emite latidos jugando y conserva la partida al pausar',async()=>{
@@ -127,7 +126,7 @@ test('Individual · la entrega del vino se informa al panel sin abrir el bar ni 
  assert.deepEqual(await users.findOne({}),before)
 })
 
-test('Individual · repetir la lección de los pájaros registra los dos tiempos sin consumir el premio público',integration,async t=>{
+test('Individual · el panel ignora un segundo envío de la lección sin consumir el premio público',integration,async t=>{
  const {db,send,user}=await setup(t)
  const users=db.collection('users'),before=await users.findOne({})
  assert.equal(await send(1,'play'),204)
@@ -136,8 +135,8 @@ test('Individual · repetir la lección de los pájaros registra los dos tiempos
   assert.equal(await send(seq+1,'complete',{kind:'birds',elapsed}),204)
  }
  const {missions}=await setupPanelStats(db).detail(user.id)
- assert.equal(missions.solo.birds.runs,2)
- assert.equal(missions.solo.birds.best,400)
+ assert.equal(missions.solo.birds.runs,1)
+ assert.equal(missions.solo.birds.best,500)
  assert.equal(missions.public.birds.runs,0)
  assert.equal(missions.public.birds.eligible,false)
  assert.deepEqual(await users.findOne({}),before)

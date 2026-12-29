@@ -80,8 +80,8 @@ test('El rey del río · requiere la carpa y registra un solo final aunque llegu
   assert.equal((await history(p)).missions.crayfish.runs, 3)
 })
 
-test('Más vale pájaro en mano · requiere el río, admite repeticiones y conserva el récord en ficha y panel', options, async t => {
-  const { register, history, fishing, crayfish, birds, db } = await setup(t)
+test('Más vale pájaro en mano · exige el río, cierra la lección y conserva los tiempos antiguos en ficha y panel', options, async t => {
+  const { register, history, fishing, crayfish, birds, db, users } = await setup(t)
   const p = await register('Jilguero')
   const panel = setupPanelStats(db)
   const stats = async () => (await panel.detail(p.id)).missions.public.birds
@@ -96,15 +96,20 @@ test('Más vale pájaro en mano · requiere el río, admite repeticiones y conse
   assert.equal(first.reward.xp, 80)
   assert.equal(first.coins, 0)
   assert.deepEqual((await birds(p.id, date + 240001, token, 78000)).reward, first.reward)
-  const repeat = await birds(p.id, date + 360000, randomUUID(), 60000)
-  assert.equal(repeat.reward.xp, 0)
-  assert.equal(repeat.coins, 0)
-  const expected = { runs: 2, best: 60000, bestAt: date + 360000, recent: [
-    { at: date + 360000, elapsed: 60000, coins: 0, xp: 0 },
+  assert.equal((await birds(p.id, date + 360000, randomUUID(), 60000)).reward.error, 'completed')
+  const expected = { runs: 1, best: 78000, bestAt: date + 240000, recent: [
     { at: date + 240000, elapsed: 78000, coins: 0, xp: 80 }
   ] }
   assert.deepEqual((await history(p)).missions.birds, expected)
-  assert.deepEqual(await stats(), { ...expected, eligible: true })
+  assert.deepEqual(await stats(), { ...expected, eligible: false })
+  // Antes de cerrar la lección tras la primera entrega se podían guardar varios tiempos.
+  const previous = { runs: 2, best: 60000, bestAt: date + 360000 }
+  const recent = [{ at: previous.bestAt, elapsed: previous.best, coins: 0, xp: 0 }, ...expected.recent]
+  const receipts = recent.map(({ at, ...reward }) => ({ token: randomUUID(), at, reward })).reverse()
+  await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { 'missions.birds': { ...previous, receipts } } })
+  assert.equal((await birds(p.id, date + 480000, randomUUID(), 50000)).reward.error, 'completed')
+  assert.deepEqual((await history(p)).missions.birds, { ...previous, recent })
+  assert.deepEqual(await stats(), { ...previous, recent, eligible: false })
 })
 
 const beforeHunt = ['mowing', 'forage', 'housing', 'fiesta', 'wine', 'cordero', 'harina']
