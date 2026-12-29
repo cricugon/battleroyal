@@ -60,6 +60,7 @@ import {CHOP_MS,SAW_MS,poplars,HITS_PER_TREE,visiblePoplars} from './shared/popl
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
 import {createVegaView} from './vegaView.js'
+import {syncBolea,soldBolea} from './boleaEstate.js'
 import {roadChoice} from './roadChoice.js'
 import {beach} from './shared/arquillo.js'
 import {atGate as atRiver} from './shared/crayfish.js'
@@ -911,6 +912,10 @@ export async function game(socket,duel,accountId,openWallet){
   })
  }
  const frameBases=[]
+ socket.on('boleaMarket',({plot,owner})=>{
+  soldBolea(plot,owner)
+  vega?.lotsChanged()
+ })
  socket.on('welcome',data=>{
   // La conexión anterior puede seguir figurando en la sala cuando el
   // navegador recupera la red. Solo sustituir esa misma plaza.
@@ -924,6 +929,7 @@ export async function game(socket,duel,accountId,openWallet){
   hunt?.syncBaits([])
   fleet.reset(data.cars)
   publicPoplars=data.poplars??{}
+  syncBolea(data.boleaOwners)
   p.cabins=data.cabins??{}
   p.birdFlights=[]
   by('feed').replaceChildren()

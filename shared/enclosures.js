@@ -57,6 +57,14 @@ export const allFences=[...cierresAltos([...fences,...extra,...veraCruzWalls,...
 // Desaparece la tapia de Barcelona. El cierre de Huertas rodea el solar vecino.
 allFences[105]={pts:[[-57.2,-926.31],fenceCorner,partyLine[3]],type:'stone',color:0xbcae94,height:2.1,coping:true}
 allFences[233]=hunterFence
+// Abrir el paso entre los ribazos, sin renumerar el resto de cierres.
+const wall=allFences[235]
+export const boleaWalls=[
+ {...wall,pts:[...wall.pts.slice(0,2),[-74.7,-730.19]]},
+ {...wall,pts:[[-65.3,-727.2],...wall.pts.slice(2)]}
+]
+allFences[235]=boleaWalls[0]
+allFences.push(boleaWalls[1])
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront

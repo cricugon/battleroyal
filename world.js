@@ -19,6 +19,7 @@ import {drum,drumX,drumZ} from './shared/balconZapateros.js'
 import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
 import {veraCruzYard} from './shared/veraCruz.js'
 import {cocheras,terraza,cierresBolea,deposito} from './shared/bolea.js'
+import {boleaPlots,boleaStreets,boleaTurn} from './shared/boleaPlots.js'
 import {arbolesSalida,chaletBolea} from './shared/boleaSalida.js'
 import {makeRelief} from './terrain/relief.js'
 import {municipalStreets} from './streetNames.js'
@@ -281,6 +282,12 @@ export function street(x,z){
   if(inside(x,z,plazaPass))return 'Plaza Mayor'
  }
  if(nearChurch(x,z)&&inside(x,z,churchOutline))return 'Iglesia de la Purísima'
+ if(x> -189&&x<27&&z> -731&&z< -620){
+  const lot=boleaPlots.find(p=>inside(x,z,p.pts))
+  if(lot)return 'La Bolea · Solar '+lot.id
+  if(dist(x,z,boleaTurn.x,boleaTurn.z)<9||
+   boleaStreets.some(pts=>pts.some((b,i)=>i>0&&lineDist(x,z,pts[i-1],b)<4.2)))return 'Solares de la Bolea'
+ }
  if(z> -717&&z< -564&&x>17&&x<133){
   if(dist(x,z,64,-614)<15)return 'Cuadras de caballos'
   const {road,d}=closestRoad(x,z)

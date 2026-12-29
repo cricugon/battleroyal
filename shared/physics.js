@@ -1,6 +1,7 @@
 import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrainY,meshHeight,houses,builtPlots,groveTrees,dist} from '../world.js'
 import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {elementosAltos} from './caminoAlto.js'
+import {boardEdges} from './boleaPlots.js'
 import {ventaObstacles} from './ventaBonanza.js'
 import {northTree} from './bonanza.js'
 import {laneTrunk,roadFurniture,shedFootprints,farmSheds} from './cementerio.js'
@@ -234,6 +235,11 @@ export function installObstacles({movement=true}={}){
     quad(...pts.flatMap(([u,v])=>[u,top,v]))
   }
   for(const [a,b] of barRails)barrier(a,b,.045)
+  for(const [a,b] of boardEdges){
+    barrier(a,b,.09)
+    const [x,z]=a,[X,Z]=b,y=meshHeight((x+X)/2,(z+Z)/2)
+    quad(x,y+.82,z,X,y+.82,Z,X,y+2.02,Z,x,y+2.02,z)
+  }
   barPanels(points=>quad(...points.flat()))
   bonanzaRails({barrier,face:points=>quad(...points.flat()),post(x,y,z){
     index({stamp:0,x,z,r:.063,top:y+.795},x-.063,z-.063,x+.063,z+.063)

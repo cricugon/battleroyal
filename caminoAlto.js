@@ -175,7 +175,7 @@ function cunetas(){
   }
  }
  // Pequeños afloramientos calizos entre la hierba de las eras.
- for(const [x,z,w,d] of [[-16,-701,36,47],[36,-699,23,29],[71,-698,22,25],[45,-573,21,17]]){
+ for(const [x,z,w,d] of [[-16,-708,36,11],[36,-699,23,29],[71,-698,22,25],[45,-573,21,17]]){
   for(let i=0;i<36;i++){
    const a=x+r()*w,b=z+r()*d
    chunk(a,b,0)

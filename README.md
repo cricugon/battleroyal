@@ -579,6 +579,14 @@ Vuelve a hablar con el Mecánico. Arrastra la vista en 3D para girar el kart. Se
 - **Chasis** reúne alerones, protecciones, morros, llantas y volantes. El alerón biplano añade estabilidad y agarre, pero reduce punta y giro.
 - **Diseño** cambia la pintura, los detalles, los gráficos y el dorsal sin modificar la conducción.
 
+## Solares de la Bolea
+
+En la parte alta de la calle de la Bolea hay [20 solares con acceso para coche](docs/solares-bolea.png). Busca el cartel **Solares B01 – B20**. Los mojones blancos con franja roja marcan las lindes. Cada cartel indica el número, la superficie y, en Todos contra todos, el precio o el nombre del propietario.
+
+Para comprar en **Todos contra todos**, entra a pie en el Ayuntamiento por la Plaza Mayor y ve a Secretaría, a la derecha. Abre el tablón con **E**, el botón de interacción del mando o un toque en pantalla. Elige **Solares**, selecciona una parcela en el plano o en la lista y pulsa **Comprar**. Revisa las medidas, el precio y el saldo que te quedará antes de pulsar **Confirmar compra**.
+
+Cada metro cuadrado cuesta **40 monedas**. El B06 tiene 285 m² y cuesta 11.400 monedas. El B20 tiene 486 m² y cuesta 19.440. Puedes tener varios solares. Quedan registrados en tu cuenta y la compra aparece en el extracto. Por ahora no se puede construir, colocar muebles, cultivar ni revender. Los solares no cuentan para el límite de huertas ni dan derecho al Vespino.
+
 ## La Vega del Cubillo
 
 **Solo en Todos contra todos.** Puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo), subir al monte y [cazar](#caza-en-la-vega) sin tener tierras. Las cancelas se abren a cualquier peatón. Solo el dueño de cada huerta puede usar allí los aperos, cambiar los riegos o recoger la cosecha.
@@ -637,7 +645,7 @@ Para meter o sacar artículos, acércate a pie al mueble. Solo puede abrirlo el 
 
 ### Cómo comprar y vender huertas
 
-Puedes tener **hasta dos parcelas**. Entra por la puerta principal del **Ayuntamiento** y ve al despacho de la derecha. Abre el tablón con **E**, el botón de interacción del mando o un toque en pantalla. El plano muestra las 20 huertas. Las cuatro choperas quedan fuera de la venta.
+Puedes tener **hasta dos huertas**. Entra por la puerta principal del **Ayuntamiento** y ve al despacho de la derecha. Abre el tablón con **E**, el botón de interacción del mando o un toque en pantalla. La pestaña **Huertas** muestra las 20 huertas. Las cuatro choperas quedan fuera de la venta.
 
 - **Para comprar**, elige una huerta libre o en venta, pulsa **Comprar** y revisa el precio antes de confirmar. Las libres cuestan de 250 a 750 monedas. Si la vende otro jugador, él pone el precio.
 - **Para vender**, elige una de tus huertas y pulsa **Poner en venta**. Escribe el precio en monedas enteras, desde **1 moneda**, y pulsa **Publicar anuncio**. En el mismo tablón puedes elegir **Cambiar precio** o **Retirar anuncio**. Hasta que alguien la compre, la huerta sigue siendo tuya y cuenta para el límite de dos.
@@ -657,7 +665,7 @@ Si ya tenías tres huertas al cambiar el límite, al entrar en **Todos contra to
 
 ### Cómo recoger tu Vespino
 
-Con la primera parcela recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas la misma moto aunque vendas todas tus huertas y vuelvas a comprar.
+Con la primera huerta recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas la misma moto aunque vendas todas tus huertas y vuelvas a comprar.
 
 Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guardia Civil**. Pulsa **E**, usa el botón de interacción del mando o toca la opción en pantalla. Si hay una plaza libre, aparecerás ya montado. Si dejas la moto lejos, vuelve al mismo punto para recuperarla. Al desconectarte se retira de la partida. En la siguiente sesión puedes recogerla de nuevo ahí. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
 

@@ -1,4 +1,6 @@
+import {randomUUID} from 'node:crypto'
 import {setupFarms} from './farms.js'
+import {setupBoleaMarket} from './boleaMarket.js'
 import {atCubilloExit} from '../shared/cubillo.js'
 import {highwayPoint,roadSpaces} from '../shared/n322.js'
 import {inVega,plotAt,plots,cellSize} from '../shared/vega.js'
@@ -66,6 +68,8 @@ function moveTraveller(match,p,dest){
 }
 
 export async function setupVega(db,match,refreshWallet){
+ const lots=await setupBoleaMarket(db.collection('users'),sale=>match.emit('boleaMarket',sale))
+ match.boleaOwners=lots.owners
  const owners=match.hunting?.plotOwners
  const woodStore=setupWoodStore(db,match.counter)
  if(match.wood)match.wood.bank=await setupPoplars(db,match)
@@ -166,6 +170,15 @@ export async function setupVega(db,match,refreshWallet){
     if(guest)rider.vegaOwned=guest.owned.filter(key=>!owners?.has(key)||owners.get(key)===rider.id)
     return reply({...result,...moved})
    }
+   if((q.type==='lots'||q.type==='buyLot')&&isAtNotice(p)){
+    // Los reintentos de la cola conservan la misma escritura municipal.
+    const token=randomUUID()
+    const result=await match.publicCoins.board([id],async()=>{
+     const receipt=q.type==='buyLot'?await lots.buy(id,q,token):await lots.catalogue(id)
+     return {coins:{[id]:receipt.coins},receipt}
+    })
+    return reply(result.receipt)
+   }
    if(q.type==='list'&&(local||isAtNotice(p)))return reply(await gardens.catalogue(id))
    if(q.type==='listSale'&&isAtNotice(p)){
     const result=await gardens.listSale(id,q)
@@ -181,7 +194,7 @@ export async function setupVega(db,match,refreshWallet){
     return reply(result.receipt)
    }
    reply(invalid)
-  }catch{reply(failure)}
+  }catch{reply(q.type==='lots'||q.type==='buyLot'?{error:'No se pudo confirmar. Vuelve a consultar los solares.'}:failure)}
   finally{delete p.vegaBusy}
  }
  return gardens.retrySales

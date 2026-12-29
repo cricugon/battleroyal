@@ -2,7 +2,7 @@ import {chunk,face,frame,lod,tint} from './geometry.js'
 import {houses,lineDist,meshHeight,prng,roads} from './world.js'
 import {shade} from './surfaces.js'
 import {armario,mallaNave,naveBolea,ribazos} from './shared/boleaInicio.js'
-import fences from './geo/fences.json'
+import {boleaWalls} from './shared/enclosures.js'
 
 const zinc=0x9ca5a1,verde=0x368772
 function tramo(a,b){
@@ -180,7 +180,7 @@ function explanada(R){
  for(let i=0;i<242;i++){
   const x=-87+R()*123
   const z=(x< -15?-717+(x+15)*(x< -65?.33:.29):x>12?-717-(x-12)*.28:-717)+(R()<.72?-1:1)*(2.6+R()*8)
-  if((x>15&&z< -719)||eje.some((b,j)=>j>0&&lineDist(x,z,eje[j-1],b)<3.15))continue
+  if((x>15&&z< -719)||(Math.abs(x+70)<4.2&&z> -734)||eje.some((b,j)=>j>0&&lineDist(x,z,eje[j-1],b)<3.15))continue
   chunk(x,z,0)
   piedra(R,x,z,meshHeight(x,z)+.014,.045+R()*.139)
  }
@@ -193,7 +193,6 @@ export function inicioBolea(){
  valla()
  for(const [h,r,pts] of ribazos)bancal(R,h,r,pts)
  // El lindero largo ya tiene muro y colisión en geo/fences.
- const cerca=fences[235]
- bancal(R,cerca.height,.145,cerca.pts,true)
+ for(const cerca of boleaWalls)bancal(R,cerca.height,.145,cerca.pts,true)
  explanada(R)
 }

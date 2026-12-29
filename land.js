@@ -19,6 +19,7 @@ import {at as n322,sections as barWalk} from './shared/barWalk.js'
 import {bank,abutmentGrass,junction,meadow,poolPath} from './shared/poolLane.js'
 import {openPlot,concrete,solarPlaceta} from './shared/mayor.js'
 import {prado} from './shared/bolea.js'
+import {boleaPlots,paintBoleaRoads} from './shared/boleaPlots.js'
 import {accesoNave,mallaNave} from './shared/boleaInicio.js'
 import {fondoPinar} from './shared/boleaSalida.js'
 import {era,solarFragua} from './shared/calvario.js'
@@ -113,6 +114,7 @@ function scape(g,w,h){
  path(cemeteryRoad,4.34,'#ab0000')
  path(bendAsphalt,0,'#b80000')
  path(plazaPass,0,'#ff0000')
+ paintBoleaRoads(g,'#ae0000','#000')
  contact(g)
 }
 function parcels(g,w,h){
@@ -237,6 +239,8 @@ function parcels(g,w,h){
  path(bendAsphalt);g.fillStyle='#000';g.fill()
  path(plazaPass);g.fill()
  path(solarBarcelona);g.fillStyle='#ff00ff';g.fill()
+ for(const {pts} of boleaPlots){path(pts);g.fillStyle=inks.grass;g.fill()}
+ paintBoleaRoads(g,'#000',inks.concrete)
  rolling(g)
 }
 export function terrain(scene,detailed=false){

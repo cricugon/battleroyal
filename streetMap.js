@@ -1,4 +1,5 @@
 import {houses,builtPlots,squares,grounds,roads,places,mapTrees,cemeteryRoad} from './world.js'
+import {boleaPlots,paintBoleaRoads} from './shared/boleaPlots.js'
 import {footprint} from './shared/obra.js'
 import {serviceYard,inspectionYard,industrialTurn} from './shared/bonanza.js'
 import {national,spur} from './shared/povedilla.js'
@@ -177,6 +178,10 @@ export function streetMap(g,x,z,size,harinaRoute=false){
   for(const [a,b] of palms)dot(g,a,b,1.35,'#38654a','#83b26a',.3)
   dot(g,fountain[0],fountain[1],fountain[2],'#68c7cc','#eed9b3',.4)
  }
+ if(boleaPlots.some(p=>near(...p.center))){
+  paintBoleaRoads(g,'#e1dbbe','#a49b85')
+  for(const {pts} of boleaPlots)path(g,pts,'#729079','#e4d7a8',.86)
+ }
  for(const q of boundaries)if(near(...q.pts[0])){
   if(q.hedge)path(g,q.pts,null,'#375f46',1.8,false)
   path(g,q.pts,null,q.type==='gate'?'#d4b68e':'#8c8a7f',q.type==='gate'?.88:.535,false)
@@ -216,7 +221,7 @@ const labels=[
  [67,-951,-43,'Zapateros'],[45,-884,47,'Mayor'],
  [63,-991,-40,'Iglesia'],[28,-992,-53,'Huertas'],
  [-40,-976,16,'Mayor'],[-15,-911,-33,'Horno'],
- [27,-673,82,'Camino alto'],[105,-609,-66,'Mayor'],
+ [27,-673,82,'Camino alto'],[105,-609,-66,'Mayor'],[-91,-648,13,'Solares · La Bolea'],
  [-45,-929,70,'Barcelona'],[101,-1166,-80,'García Lorca']
 ]
 

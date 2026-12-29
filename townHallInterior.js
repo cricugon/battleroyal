@@ -53,7 +53,7 @@ function finishes(showPlots){
    }
    sheet(27,23,970,92,0,'#1d4d47',()=>{
     text('AYUNTAMIENTO DE ROBLEDO',485,27,19,'#ecce8e')
-    text(showPlots?'Huertas de la Vega':'Tablón municipal',485,62,47,'#ffffed','Georgia')
+    text(showPlots?'Huertas y solares':'Tablón municipal',485,62,47,'#ffffed','Georgia')
    })
    sheet(195,142,636,293,-.014,'#fffae5',()=>{
     if(!showPlots){
@@ -78,7 +78,7 @@ function finishes(showPlots){
     g.stroke();text('Río El Cubillo',316,258,23)
    })
    sheet(218,468,594,138,.016,'#fef9dd',()=>{
-    text(showPlots?'PARCELAS EN VENTA':'SECRETARÍA',297,54,39)
+    text(showPlots?'SOLARES DE LA BOLEA':'SECRETARÍA',297,54,39)
     text(showPlots?'Consulta aquí el plano y los precios':'Información municipal',297,99,26,'#87512b')
    })
    for(let i=0;i<4;i++)sheet(i<2?32:856,i%2?389:150,138,206,rng()*.08-.04,i===2?'#f7dca8':'#fffbea',()=>{
@@ -90,7 +90,7 @@ function finishes(showPlots){
     g.lineWidth=2;g.strokeStyle='#425184ae';g.beginPath();g.arc(92,161,22,0,2*PI);g.stroke()
    })
   })
-  for(const [i,title] of ['SECRETARÍA',showPlots?'HUERTAS  →':'REGISTRO  →','SOLO PERSONAL','ADMINISTRACIÓN','SALIDA','ALCALDÍA'].entries()){
+  for(const [i,title] of ['SECRETARÍA',showPlots?'TABLÓN  →':'REGISTRO  →','SOLO PERSONAL','ADMINISTRACIÓN','SALIDA','ALCALDÍA'].entries()){
    tile(i+2,384,640+i*64,352,64,i===4?'#238361':'#215551',(w,h)=>{
     g.strokeStyle='#e2c481';g.lineWidth=2;g.strokeRect(7,7,w-14,h-14)
     text(title,w/2,h/2+2,30,'#fff6dd')

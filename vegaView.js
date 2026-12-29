@@ -7,6 +7,7 @@ import {createVega,addVegaSign} from './vega.js'
 import {inCubillo,atCubilloExit} from './shared/cubillo.js'
 import {addCubillo} from './cubillo.js'
 import {atlas,hectares,cubilloMap} from './vegaMap.js'
+import {boleaBoard} from './boleaBoard.js'
 import {fieldView,manual} from './vegaField.js'
 import {createVegaHands} from './vegaHands.js'
 import {touchDevice} from './touchDevice.js'
@@ -22,6 +23,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  prompt.id='vegaPrompt';prompt.hidden=true
  document.getElementById('hud').append(prompt)
  dialog.id='vegaPanel';book.id='vegaBook'
+ dialog.setAttribute('aria-labelledby','vgPanelTitle')
  dialog.className=book.className='vgWindow'
  document.body.append(dialog,book)
  const read=()=>{
@@ -37,7 +39,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  addVegaSign(scene)
  const touch=touchDevice(),farms={},stamps={}
  let zone,garage,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
- let context,working,field,hands,serial=0,pending=false,reloadBoard,market=Promise.resolve()
+ let context,working,field,hands,serial=0,pending=false,reloadBoard,reloadLots,market=Promise.resolve()
  const workshop=createWoodWorkshop(p,{request,enter,resume,message,tools:work,changed(id,farm,owner){
   farms[id]={...farm,owner:owner??farm.owner??owners[id]}
   delete stamps[id]
@@ -60,20 +62,31 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   if(workshop.open)return workshop.finish(restore)
   if(!dialog.open)return
   serial++
-  reloadBoard=null
+  reloadBoard=reloadLots=null
   if(book.open)book.close()
   dialog.close()
   if(restore)resume()
  }
  dialog.oncancel=e=>{e.preventDefault();finish()}
- function panel(title,tag){
-  enter()
-  dialog.innerHTML=`<header><div><small>${tag}</small><h2>${title}</h2></div>
-  <button data-help>Manual</button><button data-exit aria-label="Cerrar">✕</button></header>
-  <section></section><output role="status">Consultando las huertas…</output>`
+ function panel(title,tag,tab){
+  if(!dialog.open)enter()
+  reloadBoard=reloadLots=null
+  const lots=tab==='lots'
+  dialog.innerHTML=`<header><div><small>${tag}</small><h2 id="vgPanelTitle">${title}</h2></div>
+  ${tab?`<nav class="vgTabs" aria-label="Tablón municipal">
+   <button data-huertas aria-pressed="${!lots}">Huertas<span> · Vega</span></button>
+   <button data-solares aria-pressed="${lots}">Solares<span> · Bolea</span></button>
+  </nav>`:''}
+  <button data-help ${lots?'hidden':''}>Manual</button><button data-exit aria-label="Cerrar">✕</button></header>
+  <section></section><output role="status">${lots?'Consultando los solares…':'Consultando las huertas…'}</output>`
+  if(tab){
+   dialog.querySelector('[data-huertas]').onclick=()=>{if(lots)board(true)}
+   dialog.querySelector('[data-solares]').onclick=()=>{if(!lots)solares()}
+  }
   dialog.querySelector('[data-help]').onclick=read
   dialog.querySelector('[data-exit]').onclick=()=>finish()
-  dialog.showModal()
+  if(!dialog.open)dialog.showModal()
+  else dialog.querySelector('.vgTabs [aria-pressed=true]')?.focus()
   return dialog.querySelector('section')
  }
  function status(txt,err=false){
@@ -106,8 +119,17 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }catch{message('No se pudo confirmar la recogida.')}
   finally{pending=false}
  }
+ function solares(){
+  const body=panel('Calle de la Bolea','Ayuntamiento de Robledo','lots')
+  const id=++serial
+  // Un único turno por jugador en el tablón. Los dueños y las compras de
+  // solares no deben pisar el plano ni la lista de huertas del personaje.
+  reloadLots=boleaBoard(body,{account,money,status,send,active:()=>serial===id,
+   enqueue:task=>{market=market.then(task)}})
+  reloadLots()
+ }
  function board(town,atGate){
-  const body=panel(town?'Tablón de huertas':'Vega del Cubillo',town?'Ayuntamiento de Robledo':'Camino de las huertas')
+  const body=panel(town?'Tablón de huertas':'Vega del Cubillo',town?'Ayuntamiento de Robledo':'Camino de las huertas',town&&'farms')
   const id=++serial
   let data,plot,detail,queued=false
   const get=s=>body.querySelector(s)
@@ -372,7 +394,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
      context='return';text='Volver a Robledo con '+guest
     }
    }else if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
-   else if(isAtNotice(p)){context='town';text='Tablón · Comprar o vender huertas'}
+   else if(isAtNotice(p)){context='town';text='Tablón · Huertas y solares'}
    else if(atTurn(p)&&!mission){
     context='vega'
     text=p.vehicle?'¿Ir a la Vega con tu vehículo?':'¿Ir a la Vega?'
@@ -419,5 +441,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,marketChanged,showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
+ return {act,paint,finish,travel,control,marketChanged,lotsChanged:()=>reloadLots?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
 }

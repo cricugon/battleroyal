@@ -10,6 +10,7 @@ import {casaRoja} from './casaRoja.js'
 import {obra} from './obra.js'
 import {enclosures} from './walls.js'
 import {caminoAlto} from './caminoAlto.js'
+import {estate} from './boleaEstate.js'
 import {cubillico} from './cubillico.js'
 import {busStop} from './parada.js'
 import {sports} from './sports.js'
@@ -75,6 +76,7 @@ export function scenery(scene){
  centroBolea()
  salidaBolea()
  caminoAlto(scene)
+ estate()
  // The road lamps are fixed so an edit to a house cannot move a pole
  // or leave a stale collision on the server.
  // El tendido sale de la esquina de la casa del 15.

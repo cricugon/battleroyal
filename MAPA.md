@@ -144,6 +144,12 @@ Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la
 | [Estanco de Robledo](/individual.html?vista=estanco) | Banderola granate y amarilla de TABACOS sobre la puerta doble, reja de forja, buzón y número 9. |
 | [Bajada hacia Correos](/individual.html?vista=estanco-bajada) | Reverso del rótulo, casa de mampostería, luminaria mural y balcones de enfrente. |
 
+### Solares de la Bolea
+
+Desde la calle de la Bolea, entre las eras y la nave, busca la abertura de la tapia junto al cartel **Solares B01 – B20**. Sube hasta el cruce. A la derecha quedan los solares B01 a B10 y la salida al camino del oeste. A la izquierda están los B11 a B20 y el ensanche para dar la vuelta.
+
+En el [plano con superficies y precios](docs/solares-bolea.png), el norte está arriba. Las dos hileras quedan al sur de la Bolea, en terreno más alto. Los impares dan a la acera norte y los pares a la sur. La calzada mide 6 m de ancho y cada solar tiene una entrada de 5 m. [La compra se hace en Secretaría](README.md#solares-de-la-bolea).
+
 ### Camino alto de la Bolea a Mayor por las cuadras
 
 En el cruce de la Bolea con Travesía Zapateros, toma el camino de tierra entre las paredes de piedra. Pasa junto a las cuadras y, al llegar a las dos farolas, gira hacia el portón verde para volver al pueblo por Mayor. La vuelta entera queda dentro del límite de **Todos contra todos** y **Duelo por equipos**. Se puede hacer en ambos sentidos, a pie y en coche.
