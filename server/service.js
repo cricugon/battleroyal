@@ -8,6 +8,7 @@ import {setupAuth} from './auth.js'
 import {setupHistory} from './history.js'
 import {setupSoloActivity} from './soloActivity.js'
 import {setupActivityInbox} from './activityInbox.js'
+import {setupRestartNotice} from './restartNotice.js'
 import {setupPanel} from './panel.js'
 import {setupStore} from './store.js'
 import {StoreCounter} from './storeCounter.js'
@@ -131,6 +132,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await db.command({ping:1})
   res.json({ok:true})
  })
+ const closeRestartNotice=setupRestartNotice(app,db)
  app.use(await staticFiles(publicDir))
  app.use((err,req,res,next)=>{
   console.error('Error de servicio',err.name)
@@ -192,6 +194,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },15000)
  async function close(){
   closeInbox()
+  await closeRestartNotice()
   clearInterval(loop);clearInterval(check);clearInterval(payments)
   if(match.board)match.board.shutdown=true
   await new Promise(resolve=>io.close(resolve))

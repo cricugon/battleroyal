@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node build.cjs",
+    "aviso": "node --use-system-ca scripts/aviso.js",
     "start": "node --enable-source-maps dist/server.mjs",
     "dev": "npm run build && npm start",
     "test": "npm run build && node --test --test-concurrency=1 test/*.test.js"

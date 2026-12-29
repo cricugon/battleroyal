@@ -20,6 +20,8 @@ import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
 import {choosePlotReturn} from './plotReturn.js'
+import {watchRestartNotice} from '../restartNotice.js'
+watchRestartNotice()
 const el=id=>document.getElementById(id)
 let current=null,register=false,pending=false,savedTimer
 setupGraphics(el('homeGraphics'))

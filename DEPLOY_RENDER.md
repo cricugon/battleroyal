@@ -35,12 +35,21 @@ Se usa el plan gratuito para comenzar. Puede suspenderse por inactividad, y al r
 
 ## 3. Sincronizar cambios con GitHub
 
-Desde PowerShell, en la carpeta del proyecto:
+Como primera acción al empezar una actualización, sigue la [guía del aviso de reinicio](AVISO_REINICIO.md). Desde PowerShell, en la carpeta del proyecto, enciende la banda antes de tocar el código.
 
 ```powershell
-git add .
+npm.cmd run aviso -- activar
+```
+
+Al terminar las pruebas, prepara los archivos del cambio y haz el commit. Apaga el aviso justo antes de publicar.
+
+```powershell
 git commit -m "Actualizar juego"
+npm.cmd run aviso -- desactivar
+if ($LASTEXITCODE -ne 0) { throw 'Comprueba el aviso antes de publicar' }
 git push origin main
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo publicar' }
+if ((git rev-parse HEAD) -ne (git ls-remote origin refs/heads/main).Split()[0]) { throw 'Revisa origin/main' }
 ```
 
 Cada push a `main` inicia un despliegue automático en Render. Antes de subir cambios de código, ejecuta `npm ci --include=dev` y `npm test`. No hace falta subir `node_modules`, `dist` ni los archivos web generados: Render los genera al compilar. El archivo `.gitignore` excluye también `.env`.

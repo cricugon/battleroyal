@@ -76,6 +76,8 @@ import {seats,standPoint,canSit,consume} from '../shared/barMenu.js'
 import {openCaptures} from '../captureHistory.js'
 import {openMissions} from '../missionHistory.js'
 import {missionNotice} from '../missionNotice.js'
+import {watchRestartNotice} from '../restartNotice.js'
+watchRestartNotice()
 if(location.protocol==='file:')by('download').href=location.href
 const isTouch=touchDevice()
 const PI=Math.PI

@@ -1,3 +1,10 @@
+# Aviso de reinicio del servidor
+
+- Ante cada petición de cambios que se vayan a publicar en el servidor, la **primera acción** es ejecutar `npm.cmd run aviso -- activar` desde la raíz y comprobar que responde `ACTIVADO`. Hazlo antes de investigar, editar o compilar. También se aplica a los cambios del juego web que reinician Render al publicar.
+- Sigue [el procedimiento del aviso](AVISO_REINICIO.md). Mantén la banda activa durante el trabajo, las pruebas y el commit. Si colaboran varios agentes en la misma petición, solo quien publique controla el aviso.
+- **Justo antes de cada `git push origin main`**, ejecuta `npm.cmd run aviso -- desactivar` y verifica `DESACTIVADO`. A continuación haz el push y comprueba el commit remoto. La próxima actualización debe comenzar con una nueva activación.
+- Si se cancela o aplaza la publicación, desactiva el aviso al parar. Si vuelves a trabajar en la actualización, actívalo de nuevo. No anuncies un reinicio por consultas, pruebas aisladas o trabajo solicitado solo en local.
+
 # Modos de juego
 
 Aplica cada cambio a Individual, Todos contra todos y Duelo por equipos siempre que sea compatible, salvo que el usuario indique lo contrario. Comprueba los controles de teclado y los táctiles cuando corresponda.
