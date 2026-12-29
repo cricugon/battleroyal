@@ -16,6 +16,7 @@ function audioTrack(file){
 }
 fs.mkdirSync(out+'relief',{recursive:true})
 const tracks={radio:audioTrack('assets/radio/bar-pop.mp3'),ambience:audioTrack('assets/bar-ambiente.mp3'),
+ vehicles:audioTrack('assets/radio/casa-las-pulgas-fm.mp3'),
  charanga:audioTrack('assets/amapola.mp3'),tangana:audioTrack('assets/radio/demasiadas-mujeres.mp3'),
  bisbal:audioTrack('assets/radio/ave-maria.mp3'),montero:audioTrack('assets/radio/una-paloma-blanca.mp3'),
  pedalo:audioTrack('assets/radio/ella-y-yo.mp3'),crayfish:audioTrack('assets/radio/el-hombre-y-la-tierra.mp3')}

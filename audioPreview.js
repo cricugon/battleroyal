@@ -1,7 +1,7 @@
 import {makeWeather,makeTones} from './audioSamples.js'
 import {channels,volumeGain,setLevel} from './audioMix.js'
 import {createMusic} from './music.js'
-import {tuneRadio,playRadio} from './carSound.js'
+import {createRadioStream} from './carSound.js'
 
 // Audition a single channel without waking a paused match. One temporary
 // context per open dialog, created only after the user requests a sample.
@@ -15,7 +15,7 @@ export function createPreview(){
   mix[key]=node
  }
  const tones=makeTones(ctx,mix)
- let weather,current,stopMusic,idle
+ let weather,current,stopMusic,idle,radio,radioError
  function update(settings){
   if(current)setLevel(ctx,mix[current],volumeGain('master',settings)*volumeGain(current,settings))
  }
@@ -26,7 +26,7 @@ export function createPreview(){
   stopMusic?.();stopMusic=null
   idle=setTimeout(()=>ctx.suspend(),150)
  }
- function play(key,settings){
+ function play(key,settings,onError){
   stop()
   clearTimeout(idle)
   const ready=ctx.resume()
@@ -39,14 +39,13 @@ export function createPreview(){
    case 'alerts':tones.alertTone(false);break
    case 'music':stopMusic=createMusic(ctx,mix.music);break
    case 'radio':{
-    let active=true,radio
-    stopMusic=()=>{active=false;radio?.stop(true)}
-    return Promise.all([ready,tuneRadio(ctx)]).then(([,buffer])=>{
-     if(!active)return
-     if(!buffer)throw Error('Radio sin señal')
-     radio=playRadio(ctx,mix.radio,buffer,Date.now())
-     radio.move(1)
+    radio??=createRadioStream(ctx,mix.radio,globalThis.robledoRadio,Date.now,state=>{
+     if(state==='error')radioError?.(Error('Radio sin señal'))
     })
+    stopMusic=()=>{radioError=null;radio.stop(true)}
+    radioError=onError
+    radio.move(1)
+    break
    }
    case 'rain':
    case 'ambience':

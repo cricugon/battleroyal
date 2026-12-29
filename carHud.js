@@ -1,4 +1,4 @@
-import {radioTitle,radioMuted} from './sound.js'
+import {radioTitle,radioStation,radioMuted} from './sound.js'
 import {huntingTrip} from './shared/poaching.js'
 import {outsideTown} from './shared/perimeter.js'
 import {missionVehicle} from './shared/driving.js'
@@ -24,7 +24,7 @@ export function carHud(toggle,send=()=>{},onRecover){
     </div>
     <div id="carWarning" role="alert" hidden>Frena y baja del coche</div>
     <div id="copilotName" hidden></div>
-    <div class="station"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 7v4m4-8v12m5-14v16m5-12v8m4-6v4"/></svg>Radio Robledo</div>
+    <div class="station"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 7v4m4-8v12m5-14v16m5-12v8m4-6v4"/></svg><span id="stationName"></span></div>
     <div id="track"></div>
    </div>
    <div class="carButtons">
@@ -40,6 +40,7 @@ export function carHud(toggle,send=()=>{},onRecover){
  const reset=get('recoverVehicle'),caption=reset.querySelector('span'),exit=get('copilotExit')
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
  const rider=get('copilotName')
+ const stationName=get('stationName')
  const condition=get('carCondition'),healthBar=get('conditionBar'),pct=get('conditionPct'),warning=get('carWarning')
  const miniIcon='M5 13h9a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6ZM3 12V8h4V2h7l2 7H7V8M5 16h1m4 0h1m3 0h1m1-7 4 6m0-4v7h5z'
  const pickupIcon='M5 17H2v-7h10V4h6l3 6 4 1v6h-3M9 17h9M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0m13 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0M12 10h9'
@@ -131,7 +132,12 @@ export function carHud(toggle,send=()=>{},onRecover){
    cockpit.dataset.condition=health<=25?'critical':health<=50?'damaged':'good'
    warning.hidden=health>25
   }
-  const track=radioMuted()?'Silenciada':radioTitle(car)
+  const station=radioStation(car),name=station.name||'Radio Robledo'
+  if(stationName.textContent!==name){
+   stationName.textContent=name
+   stationName.parentElement.classList.toggle('general',!!station.name)
+  }
+  const track=radioMuted()?'Silenciada':radioTitle(car,station)
   if(title.textContent!==track)title.textContent=track
  }
  return {paint,release,recover,get braking(){return braking}}

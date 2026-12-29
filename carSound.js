@@ -1,3 +1,5 @@
+import {mediaLoop} from './mediaLoop.js'
+
 // Se decodifica una sola copia de cada canción. La emisora general usa
 // la hora del servidor y cada máquina cuenta desde su primera subida.
 export function missionStation(car,stations){
@@ -35,7 +37,7 @@ function currentTrack(list,elapsed){
 export function radioTitle(list=globalThis.robledoRadio,elapsed=0){
  const {station:radio}=currentTrack(list,elapsed)
  if(!radio?.url||radio.retryAt)return 'Sin señal'
- return radio.buffer?radio.title:'Sintonizando…'
+ return radio.buffer||radio.playing?radio.title:'Sintonizando…'
 }
 
 async function loadRadio(ctx,radio){
@@ -62,7 +64,7 @@ async function loadRadio(ctx,radio){
 
 export function tuneRadio(ctx,radio=globalThis.robledoRadio){
  if(radio?.tracks)radio=radio.tracks[0]
- if(!radio?.url||Date.now()<radio.retryAt)return
+ if(!radio?.url||radio.stream||Date.now()<radio.retryAt)return
  if(radio.buffer)return radio.buffer
  return radio.loading??=loadRadio(ctx,radio)
 }
@@ -84,25 +86,41 @@ function output(ctx,bus){
  return {gain,move,stop}
 }
 
-export function playRadio(ctx,bus,buffer,serverTime,station=globalThis.robledoRadio,fromStart=false){
- const audio=output(ctx,bus),source=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
- const start=ctx.currentTime
+function radioOutput(ctx,bus,station){
+ const audio=output(ctx,bus),filter=ctx.createBiquadFilter()
  filter.type='lowpass';filter.Q.value=-3
+ filter.connect(audio.gain)
+ function move(level,pan=0){
+  // Desde fuera, las ventanillas amortiguan los agudos con la distancia.
+  filter.frequency.setTargetAtTime(900+11000*level**1.5,ctx.currentTime,.055)
+  audio.move(.56*level*(station?.gain??1),pan)
+ }
+ return {filter,move,stop:audio.stop}
+}
+
+export function createRadioStream(ctx,bus,station,now,onState){
+ const {filter,move}=radioOutput(ctx,bus,station)
+ const loop=mediaLoop(ctx,filter,station.url,{now,periodMs:station.duration*1000,onState})
+ return {
+  move(level,pan){move(level,pan);loop(true)},
+  stop:immediate=>loop(false,immediate)
+ }
+}
+
+export function playRadio(ctx,bus,buffer,serverTime,station=globalThis.robledoRadio,fromStart=false){
+ const audio=radioOutput(ctx,bus,station),source=ctx.createBufferSource()
+ const start=ctx.currentTime
  // Different MP3 decoders may keep different amounts of trailing padding.
  // Even one sample's difference would drift badly over millions of loops.
  const duration=station?.duration||buffer.duration,begin=station?.loopStart||0
  source.buffer=buffer;source.loop=true;source.loopStart=begin;source.loopEnd=duration
- source.connect(filter);filter.connect(audio.gain)
+ source.connect(audio.filter)
  const offset=serverTime<duration*1000?serverTime/1000:
   begin+((serverTime-begin*1000)%((duration-begin)*1000))/1000
  source.start(start,fromStart?0:offset)
  return {
   drift:time=>Math.abs((time-serverTime)/1000-(ctx.currentTime-start)),
-  move(level,pan=0){
-   // The closed windows cut the treble before the car fades out of range.
-   filter.frequency.setTargetAtTime(900+11000*level**1.5,ctx.currentTime,.055)
-   audio.move(.56*level*(station?.gain??1),pan)
-  },
+  move:audio.move,
   stop:immediate=>audio.stop([source],immediate)
  }
 }
@@ -200,6 +218,7 @@ const fade=(distance,reach)=>Math.max(0,1-distance/reach)**2/(1+(distance/14)**2
 
 export function createCarAudio(ctx,buses,white,stations={}){
  const engines=new Map()
+ let stream,serverTime
  let sample,radio,radioId,selected,fromStart=false,next=0
  function stopRadio(immediate){
   if(!radio)return
@@ -267,12 +286,23 @@ export function createCarAudio(ctx,buses,white,stations={}){
    fromStart=hearRadio&&machine?.own&&!machine.car.montero&&elapsed<1000
   }
   if(!hearRadio||(!machine&&!power)){stopRadio();fromStart=false;return}
-  if(!station?.buffer){tuneRadio(ctx,station);return}
-  if(upcoming&&!upcoming.buffer)tuneRadio(ctx,upcoming)
-  if(radio&&radio.drift(position)>.25)stopRadio()
-  if(!radio){
-   radio=playRadio(ctx,buses.radio,station.buffer,position,station,fromStart)
-   fromStart=false
+  if(station?.stream){
+   // Una sola emisión para el tráfico, los turismos, el Vespino y el tractor.
+   if(Date.now()<station.retryAt)return stopRadio(true)
+   serverTime=time
+   stream??=createRadioStream(ctx,buses.radio,station,()=>serverTime,state=>{
+    station.playing=state==='playing'
+    station.retryAt=state==='error'?Date.now()+15000:0
+   })
+   radio=stream
+  }else{
+   if(!station?.buffer){tuneRadio(ctx,station);return}
+   if(upcoming&&!upcoming.buffer)tuneRadio(ctx,upcoming)
+   if(radio&&radio.drift(position)>.25)stopRadio()
+   if(!radio){
+    radio=playRadio(ctx,buses.radio,station.buffer,position,station,fromStart)
+    fromStart=false
+   }
   }
   const level=machine?(machine.own?1:.56*fade(machine.d,42)):Math.min(1,Math.sqrt(power))
   radio.move(level,machine?machine.pan:level===1?0:moment/power)

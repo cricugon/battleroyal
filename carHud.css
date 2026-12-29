@@ -64,6 +64,7 @@
  .carButtons{bottom:16px;gap:8px}
  .carButtons button{width:80px}
  .station{display:none}
+ .station.general{display:flex;font-size:10px;letter-spacing:.065em}
  .velocity strong{font-size:2em}
  #track{font-size:11px}
 }

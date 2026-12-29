@@ -214,7 +214,9 @@ Solo en **Todos contra todos**, tras **2 minutos sin conductor** el coche vuelve
 
 Los atropellos a **25 km/h o más** son mortales para peatones y rivales, incluso con chaleco. Entre 1 y 25 km/h restan salud en función de la velocidad, también marcha atrás. Se mantiene la protección al reaparecer y los compañeros de equipo están protegidos. Las bajas de jugadores y de Echato cuentan para el marcador y las rachas. El aviso y el historial identifican la causa como **Atropello**.
 
-Radio Robledo reproduce «Acuérdate que te quiero», de Rumba Tres. La emisora suena en los coches en marcha y se atenúa con la distancia. En **Ajustes de sonido**, **Radio** regula la canción y **Ambiente** regula los motores. El navegador carga el MP3 de `assets/radio/rumba-tres.mp3` al escucharlo por primera vez. Calcula el punto del bucle con la hora del servidor, compartida entre partidas. La versión descargable incluye el audio y usa el reloj del dispositivo cuando se juega sin conexión.
+**Casa las Pulgas FM** suena en los turismos, el Vespino, el tractor y el tráfico del pueblo. La emisión dura 19 min 44 s y se repite al ritmo del reloj del servidor. Si cambias de vehículo, sigues escuchando lo que suena en ese momento. Desde la calle, el volumen baja con la distancia. Los vehículos con música propia conservan sus canciones.
+
+En **Ajustes de sonido**, **Radio** regula la música de los vehículos y del bar. Pulsa **▶** para probar Casa las Pulgas FM. **Ambiente** regula los motores. La web carga la emisión por tramos cuando se oye. La versión descargable incluye el audio y usa el reloj del dispositivo sin conexión.
 
 Para pasar un muro o una verja baja, acércate a un paso, mira de frente y pulsa **Espacio** o toca **↑**. El personaje se apoya, recoge las piernas y cae al otro lado. El salto asistido requiere que el borde no supere la altura del personaje y que haya sitio para aterrizar. Mientras tienes las manos apoyadas no puedes disparar. Si no se cumplen las condiciones, haces el salto normal.
 

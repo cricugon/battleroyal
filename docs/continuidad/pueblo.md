@@ -205,7 +205,9 @@ El orden de la tabla es temático. Los chistes de [la pickup](../../fiestaChat.j
 
 ## Qué se oye al pasar
 
-Los turismos llevan [Radio Robledo](../../soundSettings.js) con *Acuérdate que te quiero* de Rumba Tres. Cada [vehículo especial](../../sound.js) se reconoce por su canción. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. El [Cupra del cura](harina.md) alterna *Demasiadas Mujeres* de C. Tangana y *Ave María* de David Bisbal. En el Montero suena *Una Paloma Blanca* de Los Calis x Chocano, tanto con el Cazador como con otro vecino de copiloto. La primera subida arranca la música. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
+Los turismos, el Vespino, el tractor de Jules y el tráfico del pueblo comparten [Casa las Pulgas FM](../../soundSettings.js). La [emisión](../../carSound.js) sigue su curso aunque cambies de vehículo. También se oye a pie al pasar uno cerca.
+
+Los [vehículos con música propia](../../sound.js) conservan Radio Robledo en el salpicadero. *Baila Conmigo* acompaña al cortacésped, *Rise Up · Radio Edit* a la mini y *Como Antes* de Nani Cortés a la pickup. El [Cupra del cura](harina.md) alterna *Demasiadas Mujeres* de C. Tangana y *Ave María* de David Bisbal. En el Montero suena *Una Paloma Blanca* de Los Calis x Chocano, tanto con el Cazador como con otro vecino de copiloto. La primera subida arranca la música. Los jugadores a pie pueden oírla acercarse y alejarse. La radio conserva el punto de reproducción al cambiar de conductor.
 
 El Ribera granate lleva *Ella y Yo*, de Aventura y Don Omar. [La misma canción sigue en el hidropedal](../../carSound.js) desde el punto en que se dejó en carretera, durante los tres lances y hasta volver a la playeta. En el Ribera verde de Axel suena *El Hombre y la Tierra*.
 

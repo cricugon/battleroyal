@@ -423,6 +423,67 @@ test('La explosión apaga tanto el motor como la radio aunque aún figure el con
  assert.ok(playing.every(n=>n.stopped))
 })
 
+test('Casa las Pulgas FM · el turismo y el Vespino comparten la emisión sin decodificar el MP3 entero',t=>{
+ const {station,ctx,car,listener,sound,miniStation,playing}=setup(t)
+ Object.assign(station,{name:'Casa las Pulgas FM',stream:true,duration:1184,title:'En emisión'})
+ const players=[]
+ const {Audio,document}=globalThis
+ globalThis.document=new EventTarget()
+ globalThis.Audio=class{
+  paused=true
+  constructor(){players.push(this)}
+  hasAttribute(key){return key in this}
+  removeAttribute(key){delete this[key]}
+  async play(){this.paused=false;this.onplaying()}
+  pause(){this.paused=true}
+  load(){this.currentTime=0}
+ }
+ t.after(()=>{
+  sound.stop()
+  if(Audio)globalThis.Audio=Audio
+  else delete globalThis.Audio
+  if(document)globalThis.document=document
+  else delete globalThis.document
+ })
+ ctx.createMediaElementSource=player=>({connect(out){player.output=out}})
+ const fetch=t.mock.method(globalThis,'fetch',async()=>({ok:false}))
+ const moto={...car,id:'vespino',vespino:true}
+ const update=(cars,own,ms,enabled=true)=>{
+  ctx.currentTime+=1
+  sound.update(cars,listener,own,1184000*3456+ms,false,enabled)
+ }
+ update([car],car.id,9000,false)
+ update([{...moto,driver:null}],null,10000)
+ assert.equal(players.length,0)
+ update([car,moto],car.id,11000)
+ const [player]=players
+ assert.equal(player.currentTime,11)
+ assert.equal(player.src,station.url)
+ assert.equal(radioTitle(),'En emisión')
+ update([car,moto],moto.id,12000)
+ assert.equal(players.length,1)
+ const gain=player.output.output.output.gain,inside=gain.value
+ update([moto],null,13000)
+ assert.ok(gain.value>0&&gain.value<inside)
+ sound.stop()
+ assert.ok(player.paused&&!player.src)
+ update([moto],moto.id,1186450)
+ assert.equal(player.currentTime,2.45)
+ player.onerror()
+ update([moto],moto.id,1187450)
+ assert.ok(player.paused)
+ assert.equal(radioTitle(),'Sin señal')
+ station.retryAt=Date.now()-1
+ update([moto],moto.id,1200000)
+ assert.equal(player.currentTime,16)
+ assert.equal(radioTitle(),'En emisión')
+ miniStation.buffer={duration:170}
+ update([{...car,mini:true,radioStartedAt:1}],car.id,1201000)
+ assert.equal(playing[0].buffer,miniStation.buffer)
+ assert.equal(player.output.gain.value,0)
+ assert.equal(fetch.mock.callCount(),0)
+})
+
 test('El tráfico de la calle comparte la emisora incluso sin otros jugadores',t=>{
  const {station,track,sound,playing,radio,listener}=setup(t)
  station.buffer=track

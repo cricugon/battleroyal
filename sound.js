@@ -103,9 +103,12 @@ export function kartMotor(){
  }
 }
 export function radioMuted(){return isMuted('radio')}
-export function radioTitle(car){
+export function radioStation(car){
+ return missionStation(car,stations)??globalThis.robledoRadio
+}
+export function radioTitle(car,station=radioStation(car)){
  const age=car?.radioStartedAt==null||!stationTime?0:Math.max(0,stationTime()-car.radioStartedAt)
- return trackTitle(missionStation(car,stations),age)
+ return trackTitle(station,age)
 }
 export function prepareMissionRadio(vehicle){
  if(ctx&&!radioMuted())tuneRadio(ctx,stations[vehicle])
