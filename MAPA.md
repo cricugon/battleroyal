@@ -56,7 +56,7 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Nava
 
-La explanada de [Jules](README.md#por-el-surco) está al pie de la cuesta del callejón del **21 de Cubillico**. Los tractores y aperos flanquean los árboles. Busca la valla del fondo, orientada al campo.
+La explanada de [Jules](README.md#por-el-surco) está al pie de la cuesta del callejón del **21 de Cubillico**. Los tractores y aperos flanquean los árboles. Busca la valla del fondo, orientada al campo. Después de la lección, en Todos contra todos puedes [comprar allí tractores, aperos, semillas y abono](README.md#la-nava). Jules recoge el grano en la propia parcela.
 
 Desde Huertas baja hacia el cementerio y toma el camino de la derecha. Después de la misión puedes elegir la Nava o la Vega. La finca de prácticas queda a la izquierda, unos 55 metros después de entrar en la Nava. A continuación están las veinte parcelas de secano, desde **N01** hasta **N20**, todas al mismo lado del camino. La ruta se curva hacia el sureste y enlaza con la Vega. En el mapa puedes consultar las lindes y en el tablón de Secretaría, los [precios y la compraventa](README.md#la-nava).
 

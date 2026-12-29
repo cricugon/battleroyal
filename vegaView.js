@@ -3,7 +3,9 @@ import {inCabin} from './shared/cabin.js'
 import {huntingTrip} from './shared/poaching.js'
 import {atBikePark,atEntry,atTurn,atFarEnd,gateHere,atNava,atNavaEnd} from './shared/vegaTravel.js'
 import {inNava,navaPlotAt} from './shared/nava.js'
+import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
+import {julesShop} from './julesShop.js'
 import {isAtNotice} from './shared/townHall.js'
 import {createVega,addVegaSign} from './vega.js'
 import {inCubillo,atCubilloExit} from './shared/cubillo.js'
@@ -97,6 +99,16 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  function status(txt,err=false){
   const out=dialog.querySelector('output')
   out.textContent=txt;out.classList.toggle('vgError',err)
+ }
+ function shopAtJules(start){
+  if(dialog.open||!p.navaUnlocked)return
+  const body=panel('Tienda de Jules','Cubillico · La Nava'),id=++serial
+  dialog.querySelector('[data-help]').hidden=true
+  julesShop(body,p,{request,status,active:()=>serial===id,repeat:()=>{
+   if(id!==serial)return
+   finish()
+   start()
+  }})
  }
  async function travel(to){
   if(pending)return
@@ -418,7 +430,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
     if(atNava(p)){context='return';text='Volver a Robledo'}
     else if(atNavaEnd(p)){context='vega';text='Continuar a la Vega'}
     else if(parcel&&!p.vehicle&&p.navaOwned?.includes(parcel.id)&&p.navaFields?.[parcel.id]){
-     context={secano:parcel};text='Trabajar mi parcela · '+parcel.id
+     const f=p.navaFields[parcel.id]
+     if(!f.tool||now()>=f.since+passMs(f)){
+      context={secano:parcel};text='Trabajar mi parcela · '+parcel.id
+     }
     }
    }else if(huntingTrip(mission)||mission?.kind==='wood'){
     const guest=mission.kind==='wood'?'Axel':'el Cazador'
@@ -475,5 +490,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
+ return {act,paint,finish,travel,control,shopAtJules,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
 }

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {attach,piece,shadow} from './corderoModel.js'
 import {narrow,shot,setAt} from './fiestaMotion.js'
 import {navaHeight} from './shared/nava.js'
-import {PASS_MS} from './shared/navaCrops.js'
+import {passMs} from './shared/navaCrops.js'
 import {tractorModel} from './julesMachinery.js'
 import {createJules} from './julesActors.js'
 
@@ -14,24 +14,28 @@ const earth=new T.MeshLambertMaterial()
 // Proyectar terrones, grano o líquido desde la posición de cada reja o
 // boquilla. La fase absoluta mantiene la misma toma tras una reconexión.
 export function spread(tool){
- const feed=tool==='feed',seed=tool==='sow',bike=tool==='bike',chaff=tool==='harvest'
+ const feed=tool==='feed',seed=tool==='sow',bike=tool==='bike',chaff=tool==='harvest',dry=tool==='spreader'
  const count=bike?46:feed?154:78
  const obj=new T.InstancedMesh(grain,earth,count)
  const temp=new T.Object3D(),tone=new T.Color()
  obj.name='Labor · '+tool
  obj.frustumCulled=false
  for(let i=0;i<count;i++){
-  const color=seed||chaff?0xf7c75a:feed?0x55452a:i%3===0?0xc68a4d:0x754626
+  const color=seed||chaff?0xf7c75a:feed?0x55452a:dry?0x966437:i%3===0?0xc68a4d:0x754626
   obj.setColorAt(i,tone.setHex(color).multiplyScalar(.62+.16*(i%5)))
  }
  obj.userData.pose=t=>{
   for(let i=0;i<count;i++){
    const k=(i*.618+t*(bike?1.31:feed?3.5:seed?2.45:1.75))%1
    const x=feed?((i%11)-5)*.285:seed?((i%13)-6)*.212:bike?0:((i%6)-2.5)*.476
-   const y=feed?.464-.41*k*k:seed?.718-.66*k*k:.12+(bike?3.23:1.66)*k*(1-k)
-   const z=feed?-5.75-.69*k:bike?-.45-2.27*k:-2.89-(seed?.338:1.12)*k
+   const y=feed?.464-.41*k*k:seed?.718-.66*k*k:.12+(bike?3.23:chaff?3.71:1.66)*k*(1-k)
+   const z=feed?-5.75-.69*k:bike?-.45-2.27*k:chaff?3.62-.9*k:-2.89-(seed?.338:1.12)*k
    const r=(seed?.019:feed?.026:chaff?.027:.039+.009*(i%4))*(1-.59*k)
-   temp.position.set(x+sin(i)*k*(bike?.549:.17),y,z)
+   if(dry){
+    // Los dos rotores lanzan el abono sólido en abanico desde la caja.
+    const side=i%2?-1:1
+    temp.position.set(side*(.424+k*(.67+sin(i))),.08+(1.16+.32*sin(i)+2*k)*(1-k),-5.62-1.57*k)
+   }else temp.position.set(x+sin(i)*k*(bike?.549:.17),y,z)
    temp.rotation.set(feed?-.89*k:14*k,feed?0:i,0)
    temp.scale.set(r,r,feed?.068:r*1.63)
    temp.updateMatrix()
@@ -67,8 +71,8 @@ export function line(mesh,x,z,finish,h=0){
  mesh.position.set(x+d*.5,h,z)
  mesh.scale.x=Math.max(.001,Math.abs(d))
 }
-export function fieldRig(parent,tool){
- const tractor=attach(parent,tractorModel())
+export function fieldRig(parent,tool,model){
+ const tractor=attach(parent,tractorModel(undefined,undefined,model))
  shadow(tractor,1.98,2.899)
  const spray=attach(tractor,spread(tool))
  const cleanup=tractor.userData.dispose
@@ -131,14 +135,16 @@ export function createFieldTractor(scene,driverModel){
   tractor?.removeFromParent()
   tractor=last=null
  }
- function update(plot,tool,t){
-  if(tool!==last){
-   hide();last=tool
-   tractor=fieldRig(scene,tool)
+ function update(plot,tool,t,f={}){
+  if(tool==='feed'&&f.fertilizer==='poultry')tool='spreader'
+  const key=tool+':'+f.model
+  if(key!==last){
+   hide();last=key
+   tractor=fieldRig(scene,tool,f.model)
   }
-  const p=narrow(),a=max(0,min(1,t*1000/PASS_MS))
+  const p=narrow(),a=max(0,min(1,t*1000/passMs(f)))
   const width=plot.width-16,travel=width*a
-  const x=plot.x+8+travel,z=plot.z+plot.depth-12
+  const x=plot.x+8+travel,z=f.rowZ??plot.z+plot.depth-12
   const y=navaHeight(x,z)+.039
   const pitch=-Math.atan((navaHeight(x+1.15,z)-navaHeight(x-1.15,z))/2.3)
   const roll=Math.atan((navaHeight(x,z-1)-navaHeight(x,z+1))*.5)

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {julesStart,julesFence,julesParking,yardMachines} from '../shared/julesYard.js'
-import {navaPlots,navaDemo} from '../shared/nava.js'
+import {navaPlots,navaDemo,navaHeight} from '../shared/nava.js'
+import {tractors,tools} from '../shared/navaShop.js'
 
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
@@ -11,6 +12,8 @@ const {outputFiles}=buildSync({
   export {julesWorkshop} from './julesWorkshop.js'
   export {townReflection} from './reflection.js'
   export {createJulesScene,createJulesEscort,createFieldTractor} from './julesScene.js'
+  export {shopMachine} from './julesMachinery.js'
+  export {createJulesView} from './julesView.js'
   export {actorsReady} from './models.js'
   export {installObstacles} from './shared/physics.js'
   export {drive} from './shared/driving.js'
@@ -122,4 +125,73 @@ test('La Nava · el niño sigue al tractor, las cuatro labores admiten relieves 
  }
  work.hide()
  assert.equal(scene.children.length,0)
+})
+
+test('Jules · los tres tractores y cada apero del catálogo trabajan en la parcela',async()=>{
+ await actorsReady()
+ const {shopMachine}=bundle.exports
+ const plot=navaPlots[13],rowZ=plot.z+17
+ const scene=new Scene(),work=createFieldTractor(scene)
+ const body=new Set()
+ for(const [model,{passMs}] of Object.entries(tractors)){
+  const demo=shopMachine(model)
+  body.add(demo.children[0].geometry)
+  const wheels=demo.children.filter(o=>o.name.startsWith('Tractor · rueda'))
+  assert.equal(wheels.length,model==='nava'?6:4)
+  for(const item of Object.keys(tools)){
+   const tool=['tank','spreader'].includes(item)?'feed':item
+   const fertilizer=item==='spreader'?'poultry':'pig'
+   validate(scene,work.update(plot,tool,passMs/2000,{rowZ,model,passMs,fertilizer}))
+   const tractor=scene.children[0]
+   assert.equal(tractor.name,demo.name)
+   assert.equal(tractor.position.x,plot.center[0])
+   assert.equal(tractor.position.z,rowZ)
+   const apero=shopMachine(item)
+   assert.equal(tractor.getObjectByName(apero.name).children[0].geometry,apero.children[0].geometry)
+   if(item==='spreader')assert.ok(tractor.getObjectByName('Rotor · gallinaza').rotation.y)
+   if(item==='harvest')assert.ok(tractor.getObjectByName('Molinete · siega').rotation.x)
+  }
+ }
+ assert.equal(body.size,3)
+ work.hide()
+ assert.equal(scene.children.length,0)
+})
+
+test('La Nava · Jules recoge el saco y paga a la vista en vertical aun lejos del acceso',async()=>{
+ await actorsReady()
+ const scene=new Scene(),view=bundle.exports.createJulesView(scene)
+ const plot=navaPlots[14],buyerAt={x:plot.x+20,z:plot.z+10,yaw:1.75}
+ const field={tool:'sell',stage:'fallow',since:20,passMs:10000,buyerAt}
+ const p={...buyerAt,navaFields:{[plot.id]:field}}
+ const camera=new PerspectiveCamera(64,390/844,.04,600)
+ camera.position.set(p.x,navaHeight(p.x,p.z)+1.62,p.z)
+ camera.rotation.set(0,p.yaw,0,'YXZ')
+ camera.updateMatrixWorld(true)
+ const inFrame=o=>{
+  const pos=o.getWorldPosition(new Vector3()).project(camera)
+  assert.ok(Math.abs(pos.x)<.94&&Math.abs(pos.y)<.94&&pos.z<1,o.name)
+ }
+ const at=t=>view.paint(p,null,null,true,field.since+t)
+ at(5100)
+ const jules=scene.getObjectByName('Jules'),coins=scene.getObjectByName('Pago de Jules')
+ const sack=scene.getObjectByName('Saco de cereal')
+ const first=sack.getWorldPosition(new Vector3())
+ inFrame(jules.userData.joints.Head)
+ inFrame(coins)
+ assert.ok(coins.visible)
+ p.x+=2
+ at(7200)
+ assert.ok(!coins.visible)
+ assert.ok(sack.getWorldPosition(new Vector3()).y-first.y>.3)
+ at(10000)
+ assert.equal(scene.getObjectByName('Jules'),undefined)
+ Object.assign(field,{tool:'feed',model:'nava',fertilizer:'none',passMs:0})
+ at(0)
+ assert.equal(scene.getObjectByName('Tractor · nava'),undefined)
+ Object.assign(field,{fertilizer:'pig',passMs:6000,rowZ:p.z+7})
+ at(5900)
+ assert.ok(scene.getObjectByName('Apero · feed'))
+ at(6000)
+ assert.equal(scene.getObjectByName('Apero · feed'),undefined)
+ view.hide()
 })

@@ -9,7 +9,8 @@ import {travelPoint,vegaTurn,townReturn} from '../shared/vegaTravel.js'
 import {vegaEntry} from '../shared/vega.js'
 import {readSoloNava,recordSoloNava,soloVegaVisited,visitSoloVega} from '../solo/missionStats.js'
 import {setupSecano} from '../server/navaCrops.js'
-import {cropChoices,PASS_MS} from '../shared/navaCrops.js'
+import {cropChoices,PASS_MS,yieldQuote} from '../shared/navaCrops.js'
+import {setupNavaMarket} from '../server/navaMarket.js'
 import {knowsVega} from '../server/wineProgress.js'
 
 function setup(visited=true){
@@ -54,7 +55,7 @@ test('Jules · conocer la Vega, registro independiente y desvíos de ida y vuelt
 test('Por el surco · mismo final con o sin saltos, tres labores en orden y tractor retirado',()=>{
  for(const manual of [true,false]){
   const {m,p,q,act,tick,skip}=setup()
-  const film=()=>manual?skip():tick(120000)
+  const film=()=>manual?skip():tick(300000)
   act('navaStart')
   const car=p.navaCar
   assert.ok(car?.tractor)
@@ -128,34 +129,158 @@ test('La Nava · protección personal dentro de la linde y sin inmunidad en el c
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
-test('Secano · compra de semilla y abono, maduración, cobro único y nueva labranza',{skip:!local},async t=>{
+async function farm(t,coins=20000){
  const client=new MongoClient(uri),db=client.db('nava_crops_'+randomUUID().replaceAll('-',''))
  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}})
- const users=db.collection('users'),_id=new ObjectId(),plot=navaPlots[0],id=plot.id
- await users.insertOne({_id,name:'Irene',coins:100,navaOwned:[id],navaFields:{[id]:{rev:0}}})
- const p={connected:true,id:String(_id),x:plot.center[0],z:plot.center[1],navaUnlocked:true,navaOwned:[id]}
+ const users=db.collection('users'),_id=new ObjectId(),[plot,other]=navaPlots
+ const navaOwned=[plot.id,other.id],navaFields=Object.fromEntries(navaOwned.map(key=>[key,{rev:0}]))
+ await users.insertOne({_id,name:'Irene',coins,navaOwned,navaFields,missions:{nava:{runs:1}}})
+ const p={connected:true,id:String(_id),...julesStart,navaUnlocked:true,navaOwned}
  let now=Date.now()
  const m={emit(){},missionFor(){},publicCoins:{board:(_,op)=>op()}}
  const secano=await setupSecano(users,m,()=>now)
- const work=(rev,action,choice)=>secano.work(p,{plot:id,rev,action,choice})
- assert.ok((await work(0,'harvest')).error)
- assert.equal((await work(0,'plow')).field.rev,1)
- assert.ok((await work(1,'sow','wheat')).error)
- now+=PASS_MS
- assert.equal(cropChoices(plot,secano.state[id],now).length,3)
- assert.ok((await work(1,'sow','inventado')).error)
- assert.equal((await work(1,'sow','wheat')).amount,-48)
- now+=PASS_MS
- assert.equal(cropChoices(plot,secano.state[id],now).length,2)
- const abonado=await work(2,'feed','poultry')
- assert.equal(abonado.amount,-18)
- now=abonado.field.readyAt-1
- assert.ok((await work(3,'harvest')).error)
- now++
- const res=await Promise.all([work(3,'harvest'),work(3,'harvest')])
- assert.equal(res.filter(r=>r.amount===190).length,1)
- assert.equal((await users.findOne({_id})).coins,224)
- now+=PASS_MS
- assert.ok((await work(4,'sow','barley')).error)
- assert.equal((await work(4,'plow')).field.rev,5)
+ const read=()=>users.findOne({_id})
+ const move=({center:[x,z]}=plot)=>Object.assign(p,{x,z})
+ const buy=(item,rev,area)=>secano.shop(p,{action:'buy',item,area,rev})
+ const work=(rev,gearRev,action,choice,key=plot.id)=>secano.work(p,{plot:key,rev,gearRev,action,choice})
+ return {users,p,plot,other,m,secano,read,move,buy,work,advance:ms=>now+=ms}
+}
+
+test('Jules · tienda presencial, equipo persistente, revisión y saldo bajo compras simultáneas',{skip:!local},async t=>{
+ const {users,p,secano,read,move,buy,m}=await farm(t,1500)
+ const order={action:'buy',item:'sierra',rev:0}
+ for(const prop of [{vehicle:{}},{jump:1},{dead:true},{team:'blue'},{navaUnlocked:false},{connected:false}]){
+  assert.ok((await secano.shop({...p,...prop},order)).error)
+ }
+ m.missionFor=()=>true
+ assert.ok((await buy('sierra',0)).error)
+ m.missionFor=()=>null
+ move()
+ assert.ok((await buy('sierra',0)).error)
+ Object.assign(p,julesStart)
+ assert.equal((await secano.shop(p,{})).gear.rev,0)
+ for(const item of ['constructor','__proto__',null,{},'nava'])assert.ok((await buy(item,0)).error)
+ for(const area of [0,undefined,NaN,-1,'1',.5,40001])assert.ok((await buy('wheat',0,area)).error)
+ assert.ok((await secano.shop(p,{action:'select',item:'sierra',rev:0})).error)
+ assert.ok((await buy('sierra')).error)
+ const results=await Promise.all([buy('sierra',0),secano.shop(p,{...order,amount:0,coins:9000})])
+ assert.equal(results.filter(r=>r.amount===-1500).length,1)
+ const restored=await setupSecano(users,m)
+ const {gear,coins}=await restored.shop(p,{})
+ assert.equal(coins,0)
+ assert.equal(gear.selected,'sierra')
+ assert.deepEqual(gear.tractors,['sierra'])
+ assert.ok((await buy('plow',gear.rev)).error)
+ assert.ok((await buy('sierra',gear.rev)).error)
+ assert.deepEqual((await read()).walletPending.map(r=>r.amount),[-1500])
+})
+
+test('Jules · si se pierde la respuesta de Mongo, el reintento confirma la compra una sola vez',{skip:!local},async t=>{
+ const {users,p,buy,m,read}=await farm(t,2000)
+ const server=new Match({now:Date.now(),crowd:false,publicRewards:{}})
+ server.players.set(p.id,p)
+ m.publicCoins=server.publicCoins
+ const write=users.findOneAndUpdate.bind(users)
+ users.findOneAndUpdate=async(...args)=>{
+  users.findOneAndUpdate=write
+  await write(...args)
+  throw Error('Corte después de la escritura')
+ }
+ const receipt=await buy('barley',0,10000)
+ assert.equal(receipt.amount,-103)
+ assert.equal(receipt.gear.stock.barley,10000)
+ assert.equal(p.wallet,1897)
+ assert.deepEqual((await read()).walletPending.map(r=>r.amount),[-103])
+})
+
+test('Secano · la pasada y las existencias se validan en la cuenta y solo paga la venta a Jules',{skip:!local},async t=>{
+ const {users,p,plot,other,m,secano,read,move,buy,work,advance}=await farm(t)
+ move()
+ assert.ok((await work(0,0,'plow')).error)
+ Object.assign(p,julesStart)
+ const list=['sierra','nava','plow','sow','harvest','spreader','wheat','poultry']
+ for(const [rev,item] of list.entries()){
+  const receipt=await buy(item,rev,rev>=6?plot.area:undefined)
+  assert.ok(!receipt.error,receipt.error)
+ }
+ const select=item=>secano.shop(p,{action:'select',item,rev:8})
+ assert.ok((await select('vega')).error)
+ assert.equal((await select('sierra')).amount,0)
+ const paid=(await read()).coins
+ move()
+ assert.ok((await work(0,8,'plow')).error)
+ assert.ok((await work(0,9,'harvest')).error)
+ const pass=await work(0,9,'plow')
+ assert.equal(pass.field.model,'sierra')
+ assert.equal(pass.field.rowZ,p.z-7)
+ assert.ok((await work(1,9,'sow','wheat')).error)
+ move(other)
+ assert.ok((await work(0,9,'plow',undefined,other.id)).error)
+ move()
+ advance(PASS_MS)
+ assert.ok((await work(1,9,'sow','barley')).error)
+ assert.ok((await work(1,9,'sow','inventado')).error)
+ const orders=await Promise.all([work(1,9,'sow','wheat'),work(1,9,'sow','wheat')])
+ const sow=orders.find(r=>!r.error)
+ assert.equal(orders.filter(r=>!!r.error).length,1)
+ assert.equal(sow.field.readyAt-sow.now,86400000)
+ assert.equal(sow.gear.stock.wheat,undefined)
+ const afterSow=advance(PASS_MS)
+ assert.equal(cropChoices(plot,secano.state[plot.id],afterSow,sow.gear).length,3)
+ assert.ok((await work(2,10,'feed','pig')).error)
+ const fed=await work(2,10,'feed','poultry')
+ assert.equal(fed.field.readyAt,sow.field.readyAt)
+ assert.deepEqual(fed.gear.stock,{})
+ advance(fed.field.readyAt-afterSow-1)
+ assert.ok((await work(3,11,'harvest')).error)
+ advance(1)
+ const harvested=await work(3,11,'harvest')
+ assert.equal(harvested.field.stage,'harvested')
+ assert.equal(harvested.coins,paid)
+ assert.ok((await work(4,11,'sell')).error)
+ advance(PASS_MS)
+ const sales=await Promise.all([work(4,11,'sell'),work(4,11,'sell')])
+ const sale=sales.find(r=>!r.error)
+ assert.equal(sales.filter(r=>!!r.error).length,1)
+ assert.equal(sale.amount,yieldQuote(plot,'wheat','poultry').gross)
+ assert.deepEqual(sale.field.buyerAt,{x:p.x,z:p.z,yaw:p.yaw})
+ const account=await read()
+ assert.equal(account.coins,paid+sale.amount)
+ assert.equal(account.walletPending.length,list.length+1)
+ assert.equal(account.walletPending.at(-1).amount,sale.amount)
+ const restored=await setupSecano(users,m)
+ assert.equal(restored.state[plot.id].tool,'sell')
+ advance(PASS_MS)
+ assert.equal((await work(5,11,'plow')).field.rev,6)
+})
+
+test('Secano · una siembra anterior sigue sin abono y el comprador recibe el grano, no el tractor',{skip:!local},async t=>{
+ const {users,plot,p,move,buy,work,advance,read}=await farm(t)
+ const path='navaFields.'+plot.id
+ await users.updateOne({_id:new ObjectId(p.id)},{$set:{[path]:{stage:'sown',cereal:'barley',rev:1}}})
+ move()
+ const fed=await work(1,0,'feed','none')
+ assert.equal(fed.field.readyAt-fed.now,18*3600000)
+ advance(18*3600000)
+ assert.ok((await work(2,0,'harvest')).error)
+ Object.assign(p,julesStart)
+ await buy('vega',0)
+ await buy('harvest',1)
+ move()
+ const harvested=await work(2,2,'harvest')
+ assert.equal(harvested.field.passMs,8000)
+ advance(8000)
+ const market=await setupNavaMarket(users)
+ const buyer=new ObjectId()
+ await users.insertOne({_id:buyer,name:'Bruno',coins:2000,missions:{nava:{runs:1}}})
+ const {listings}=await market.listSale(p.id,{plot:plot.id,price:1600})
+ const transfer=await market.buy(String(buyer),{plot:plot.id,price:1600,listing:listings[plot.id].id})
+ assert.ok(!transfer.error,transfer.error)
+ assert.ok((await work(3,2,'sell')).error)
+ const newOwner={...p,id:String(buyer),navaOwned:[plot.id]}
+ const after=await setupSecano(users,{emit(){},missionFor(){},publicCoins:{board:(_,op)=>op()}},()=>harvested.now+8000)
+ const sale=await after.work(newOwner,{plot:plot.id,rev:3,gearRev:0,action:'sell'})
+ assert.deepEqual(sale.gear.tractors,[])
+ assert.equal((await read()).navaGear.selected,'vega')
+ assert.equal(sale.coins,400+yieldQuote(plot,'barley').gross)
 })

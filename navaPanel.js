@@ -1,4 +1,6 @@
-import {cropChoices,cropStage,PASS_MS,cereals} from './shared/navaCrops.js'
+import {cropChoices,cropStage,passMs,cereals,fertilizers,yieldQuote} from './shared/navaCrops.js'
+import {tractors,supplies} from './shared/navaShop.js'
+import {navigate} from './gamepadMenu.js'
 import {atEntry} from './shared/vegaTravel.js'
 
 function option(body,title,detail,click){
@@ -9,6 +11,7 @@ function option(body,title,detail,click){
  button.append(strong,small)
  button.onclick=click
  body.append(button)
+ return button
 }
 export function destinations(body,p,travel){
  body.className='navaOptions'
@@ -21,42 +24,124 @@ export function destinations(body,p,travel){
  }
 }
 
+const labels={fallow:'Tierra por labrar',plowed:'Tierra labrada',sown:'Siembra sin abonar',fed:'Cereal creciendo',harvestable:'Cereal maduro',harvested:'Grano recogido'}
+const numbers=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:4})
+const num=n=>numbers.format(n)
+const ha=area=>num(area/10000)+' ha'
+function remaining(ms){
+ const minutes=Math.ceil(ms/60000)
+ return (minutes>=60?Math.floor(minutes/60)+' h ':'')+(minutes%60?minutes%60+' min':'')
+}
+function outcome(plot,crop,feed){
+ const quote=yieldQuote(plot,crop,feed)
+ return 'Venta '+num(quote.gross)+' · Beneficio '+num(quote.net)
+}
+
 export function workSecano(plot,p,{panel,request,finish,status,message,now}){
- const body=panel('Parcela '+plot.id,'La Nava · '+(plot.area/10000).toLocaleString('es-ES')+' ha')
- body.className='navaOptions'
- const stage={fallow:'Tierra por labrar',plowed:'Tierra labrada',sown:'Siembra sin abonar',fed:'Cereal creciendo',harvestable:'Cereal maduro'}
+ const body=panel('Parcela '+plot.id,'La Nava · '+ha(plot.area))
+ body.className='navaOptions navaWork'
+ const alive=()=>body.isConnected&&body.closest('dialog[open]')
+ let gear,f,timer
+ body.onkeydown=e=>{
+  const key={ArrowDown:'down',ArrowUp:'up'}[e.key]
+  if(key){e.preventDefault();navigate(body.closest('dialog'),key)}
+ }
  function paint(){
-  if(!body.isConnected||!body.closest('dialog[open]'))return
-  const f=p.navaFields?.[plot.id],time=now()
-  if(!f)return status('Cargando parcela…')
+  if(!alive())return
+  clearTimeout(timer)
+  const time=now(),stage=cropStage(f,time),model=tractors[gear.selected]
   const h=document.createElement('h3')
-  h.textContent=[cereals[f.cereal]?.name,stage[cropStage(f,time)]].filter(Boolean).join(' · ')
-  body.replaceChildren(h)
-  const choices=cropChoices(plot,f,time)
-  if(!choices.length){
-   const working=f.since+PASS_MS>time
-   status(working?'Tractor trabajando · '+Math.ceil((f.since+PASS_MS-time)/1000)+' s':
-    'Faltan '+Math.ceil((f.readyAt-time)/60000)+' min para la cosecha.')
-   setTimeout(paint,1000)
+  h.textContent=[cereals[f.cereal]?.name,labels[stage]].filter(Boolean).join(' · ')
+  const equipment=document.createElement('div')
+  equipment.className='navaRig'
+  equipment.textContent=model?model.name+' · '+model.hp+' CV · '+model.passMs/1000+' s por pasada':'Sin tractor en propiedad'
+  body.replaceChildren(h,equipment)
+  const left=f.since+passMs(f)-time
+  if(left>0){
+   status((f.tool==='sell'?'Jules está recogiendo el grano':'Tractor trabajando')+' · '+Math.ceil(left/1000)+' s')
+   timer=setTimeout(paint,Math.min(1000,left+30))
    return
   }
-  status('Elige una labor. Los precios corresponden a toda la parcela.')
-  for(const c of choices){
-   const money=c.amount?(c.amount>0?' +':' −')+Math.abs(c.amount)+' monedas':' Gratis'
-   option(body,c.label+' ·'+money,c.hint??(c.action==='plow'?'Preparar el terreno para la siembra':'Después tendrás que volver a labrar.'),async()=>{
-    body.inert=true
-    status('Preparando el tractor…')
-    try{
-     const r=await request({type:'navaField',plot:plot.id,action:c.action,choice:c.choice,rev:f.rev})
-     if(r.field)p.navaFields[plot.id]=r.field
-     if(!body.isConnected||!body.closest('dialog[open]'))return
-     if(r.error)return status(r.error,true)
-     finish()
-     message(c.label+' ·'+money)
-    }catch{if(body.isConnected)status('No se pudo confirmar la labor. Revisa la parcela.',true)}
-    finally{body.inert=false}
-   })
+  const choices=cropChoices(plot,f,time,gear)
+  if(stage==='sown'||stage==='fed'){
+   const clock=document.createElement('p')
+   clock.className='navaTime'
+   body.append(clock)
+   const countdown=()=>{
+    if(!alive()||!clock.isConnected)return
+    const ms=f.readyAt-now()
+    if(ms<=0)return paint()
+    clock.textContent='Para la cosecha · '+remaining(ms)
+    timer=setTimeout(countdown,Math.min(ms+40,30000))
+   }
+   if(f.readyAt)countdown()
+   else clock.textContent='Elige cómo continuar para iniciar el crecimiento.'
   }
+  if(stage==='harvestable'||stage==='harvested'||stage==='fed'){
+   const result=document.createElement('p')
+   result.textContent=(fertilizers[f.fertilizer]?.name||'Sin abono')+' · '+outcome(plot,f.cereal,f.fertilizer)
+   result.className='navaIncome'
+   body.append(result)
+  }
+  if(!choices.length){
+   status('El cultivo sigue creciendo aunque estés desconectado.')
+   return
+  }
+  for(const c of choices){
+   const id=c.choice,product=supplies[id]
+   let title=c.label,detail
+   if(c.action==='plow')detail='Arado de vertedera · Prepara la tierra para la siembra.'
+   if(c.action==='sow')detail=cereals[id].minutes/60+' h · '+outcome(plot,id,'pig')+' con purín'
+   if(c.action==='feed'){
+    const none=id==='none'
+    detail=(none?'Mitad del beneficio del purín':id==='pig'?'Cuba de purín':'Esparcidor')+' · '+outcome(plot,f.cereal,id)
+   }
+   if(c.action==='harvest')detail='Segadora · Guarda el grano aquí hasta que decidas vender.'
+   if(c.action==='sell'){
+    title='Vender a Jules · +'+num(c.amount)+' monedas'
+    detail='Jules viene aquí a por la cosecha. Después podrás volver a labrar.'
+   }
+   if(product){
+    const have=gear.stock[id]||0
+    detail+='\nReservas para '+ha(have)+' · Necesitas '+ha(plot.area)
+    if(!c.error)detail+=' · Ya pagado'
+   }
+   if(c.error)detail+='\nFalta · '+c.required.join(' · ')
+   const btn=option(body,title,detail,()=>submit(c))
+   btn.dataset.action=c.action
+   if(id)btn.dataset.choice=id
+   btn.disabled=!!c.error
+  }
+  const blocked=choices.every(c=>c.error)
+  status(blocked?'Compra lo que te falta a Jules en el 21 de Cubillico.':
+   stage==='sown'&&f.readyAt?'Puedes abonar hasta que madure. Si eliges «Dejar sin abono», ya no podrás abonar este cultivo.':
+   stage==='sown'?'Elige abono o deja la parcela sin abonar para que empiece a crecer el cereal.':
+   stage==='harvested'?'El precio es por toda la cosecha. No necesitas transportarla.':
+   stage==='plowed'?'Beneficio estimado de la parcela tras descontar semilla y purín.':
+   'El equipo es tuyo. No se cobra por la pasada.')
  }
- paint()
+ async function submit(c){
+  if(body.inert||!alive()||c.error)return
+  clearTimeout(timer)
+  body.inert=true
+  status(c.action==='sell'?'Llamando a Jules…':'Confirmando la labor…')
+  try{
+   const r=await request({type:'navaField',plot:plot.id,action:c.action,choice:c.choice,rev:f.rev,gearRev:gear.rev})
+   if(!alive())return
+   if(r.field)f=p.navaFields[plot.id]=r.field
+   if(r.gear)gear=r.gear
+   if(r.error){paint();status(r.error,true);return}
+   finish()
+   message(c.action==='sell'?'Jules te ha pagado '+num(r.amount)+' monedas':c.label+(c.field.passMs?' · '+c.field.passMs/1000+' s':''))
+  }catch{if(alive())status('Abre de nuevo la parcela para confirmar la labor.',true)}
+  finally{body.inert=false}
+ }
+ status('Consultando tu tractor, aperos y existencias…')
+ request({type:'navaField',plot:plot.id}).then(r=>{
+  if(!alive())return
+  if(r.error||!r.field||!r.gear)return status(r.error||'No se pudo consultar la parcela.',true)
+  gear=r.gear
+  f=p.navaFields[plot.id]=r.field
+  paint()
+ }).catch(()=>{if(alive())status('No se pudo consultar tu equipo. Vuelve a abrir la parcela.',true)})
 }

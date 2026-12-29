@@ -3,11 +3,12 @@ import {ground} from './world.js'
 import {stand,setAt} from './fiestaMotion.js'
 import {createJules} from './julesActors.js'
 import {createJulesScene,createJulesEscort,createFieldTractor} from './julesScene.js'
+import {createJulesSale} from './julesSale.js'
 import {julesFence,julesStart} from './shared/julesYard.js'
 import {navaDemo,navaPlots,inNava} from './shared/nava.js'
 import {atNava,atNavaEnd,atTurn,atEntry} from './shared/vegaTravel.js'
 import {TITLE,atJules,julesLines,objective,near,workSteps} from './shared/jules.js'
-import {PASS_MS} from './shared/navaCrops.js'
+import {passMs} from './shared/navaCrops.js'
 
 const chores={readyPlow:'Labrar la tierra',readySow:'Sembrar cebada',readyFeed:'Abonar con purín'}
 export function createJulesView(scene,driverModel,solo){
@@ -15,27 +16,38 @@ export function createJulesView(scene,driverModel,solo){
  scene.add(halo.group,halo.diamond)
  const machines=new Map()
  let farmer,story,escort,last=0
+ function clearFields(){
+  for(const machine of machines.values())machine.hide()
+  machines.clear()
+ }
  function hide(){
   halo.group.visible=halo.diamond.visible=false
   if(farmer)farmer.visible=false
   story?.hide()
   escort?.hide()
-  for(const machine of machines.values())machine.hide()
+  clearFields()
  }
  function animateFields(p,now){
-  if(!p.navaFields||!inNava(p.x,p.z)){
-   for(const machine of machines.values())machine.hide()
-   return
-  }
+  if(!p.navaFields||!inNava(p.x,p.z))return clearFields()
   for(const plot of navaPlots){
    const f=p.navaFields[plot.id],age=now-f?.since
    let machine=machines.get(plot.id)
-   if(!(age>=0&&age<PASS_MS)||!near(p,plot.gate,280)){machine?.hide();continue}
-   if(!machine){
-    machine=createFieldTractor(scene,driverModel)
+   const sale=f?.tool==='sell'
+   const active=f?.tool&&age>=0&&age<passMs(f)
+   const origin=sale?f.buyerAt:plot.gate
+   if(!active||!origin||!near(p,origin,sale?100:280)){
+    if(machine){machine.hide();machines.delete(plot.id)}
+    continue
+   }
+   if(!machine||machine.sale!==sale){
+    machine?.hide()
+    const driver=p.navaOwned?.includes(plot.id)?driverModel:undefined
+    machine=sale?createJulesSale(scene):createFieldTractor(scene,driver)
+    machine.sale=sale
     machines.set(plot.id,machine)
    }
-   machine.update(plot,f.tool,age/1000)
+   if(sale)machine.update(f.buyerAt,age/1000)
+   else machine.update(plot,f.tool,age/1000,f)
   }
  }
  function paint(p,m,car,playing,now){
@@ -84,7 +96,9 @@ export function createJulesView(scene,driverModel,solo){
   }
   const task=(line,prompt,action,title=TITLE)=>({title,near:!m,line,prompt,action,details:{phase:m?.phase}})
   if(!run){
-   if(p.vegaVisited)mark(julesStart,TITLE,'start',2)
+   const shopping=!solo&&p.navaUnlocked
+   if(p.vegaVisited)mark(julesStart,shopping?'Tienda de Jules':TITLE,'start',2)
+   if(shopping&&atJules(p))return task('Tractores, aperos, semillas y abonos. También puedes repetir el viaje.','Tienda de Jules','julesShop','Cubillico · Jules')
    if(atJules(p))return p.vegaVisited?
     task('Jules te espera junto a la valla de la explanada.',p.navaUnlocked?'Repetir misión':'Hablar con Jules','navaStart'):
     task('Visita primero la Vega por el camino del cementerio.')

@@ -24,6 +24,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 |---|---|---|
 | Echato | Ofrece una ristra de ajos por si aparece de noche y avisa de la esquina. | Los ajos no protegen de Echato. |
 | [El hijo de Jules](personajes.md#el-hijo-de-jules) | «¿Una escoba, figura? Como el nene de Jules aparque aquí la minimoto, me labra el pasillo del pan.» | [Oferta de Súper M](../../storeDialogue.js) para cualquier vecino. Es una suposición del Tendero. No da por hecha la visita a [la Nava](misiones.md#por-el-surco). |
+| [Jules](personajes.md#jules) | «La gallinaza se la pides a Jules, que yo aquí tengo el pan destapao.» | [Oferta de Súper M](../../storeDialogue.js). El Tendero bromea sobre el olor. No supone que el jugador ya tenga tierras o conozca la tienda. |
 | [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) | «¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.» | Puede decirlo a cualquiera. Al pedirle una arroba se niega en redondo por los tiros y propone que le lleves agua. |
 | La primera siega | Ofrece abono para tapar las calvas del campo. | Ya se ven al llegar. Deja que el Alguacil discuta de quién es la culpa. |
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
@@ -45,6 +46,12 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [A ras de suelo](misiones.md#a-ras-de-suelo) | «¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.» | Recupera el miedo de [Tú](personajes.md#tú) al bache de Correos. Puede salir antes de conocer al Mecánico. El baño es una exageración y la toalla no se vende. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
+
+## La tienda de Jules
+
+Tras [Por el surco](misiones.md#por-el-surco), en Todos contra todos, [Jules](personajes.md#jules) atiende junto a la valla del 21 de Cubillico. En [su tienda](../../julesShop.js) se puede repetir la lección, comprar un tractor o cambiar el seleccionado. [El catálogo](../../shared/navaShop.js) distingue los tres tractores y cinco aperos que se conservan de la semilla y el abono que se gastan por superficie. Jules puede preparar la cantidad exacta para una o las dos parcelas. La tierra se compra en el Ayuntamiento.
+
+En [la Nava](pueblo.md#la-nava) el jugador decide cuándo segar y cuándo vender. Al aceptar la [venta](../../server/navaCrops.js), [Jules se acerca, comprueba el grano y paga en la finca](../../julesSale.js). El cereal queda en la parcela hasta la venta, incluso si cambia de propietario. El Tendero de Súper M [bromea con la gallinaza](#qué-se-ha-contado-ya-en-la-tienda) sin revelar los sucesos del viaje.
 
 ## El Estanquero
 

@@ -152,6 +152,7 @@ export async function setupVega(db,match,refreshWallet){
   p.vegaBusy=true
   try{
    if(p.swing)return reply(invalid)
+   if(q.type==='navaShop')return reply(await fields.shop(p,q))
    if(q.type==='navaField')return reply(await fields.work(p,q))
    if(q.type==='wood'){
     if(match.wood?.busy.has(id)||p.hunt||match.missionFor(p)&&p.woodRun?.phase!=='craft')return reply(invalid)
@@ -240,7 +241,9 @@ export async function setupVega(db,match,refreshWallet){
     return reply(result.receipt)
    }
    reply(invalid)
-  }catch{reply(['lots','buyLot','listLot','navaLots','buyNava','listNava'].includes(q.type)?
+  }catch{
+   if(q.type==='navaField'||q.type==='navaShop')return reply({error:'No se pudo confirmar. Revisa la parcela o tu equipo antes de repetir.'})
+   reply(['lots','buyLot','listLot','navaLots','buyNava','listNava'].includes(q.type)?
    {error:'No se pudo confirmar. Vuelve a consultar el tablón.'}:failure)}
   finally{delete p.vegaBusy}
  }

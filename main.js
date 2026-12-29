@@ -1319,6 +1319,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(type==='woodBag'||type==='ambushBag')return show('bag')
    if(type==='roadChoice')return road.open()
    if(type==='roadHome')return vega.travel('bonanza')
+   if(type==='julesShop')return vega.shopAtJules(()=>dispatch({type:'navaStart'}))
    dispatch({type,...details})
    if(['housingPay','housingReject','sphinxPay','sphinxReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,

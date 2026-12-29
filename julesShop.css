@@ -1,0 +1,163 @@
+.vgWindow:has(>.julesShop){
+ --js-line:#fff3dc29;--js-pad:clamp(10px,1.8vw,22px);
+ width:min(998px,97vw);height:min(704px,94dvh);border-color:#9c906c;background:#152425
+}
+.vgWindow:has(>.julesShop)::backdrop{background:#0b130eae;backdrop-filter:blur(4px)}
+.vgWindow:has(>.julesShop) header{
+ background:linear-gradient(112deg,#40442b,#27372e 56%,#192827);padding:16px var(--js-pad);gap:12px
+}
+.vgWindow:has(>.julesShop) header small{color:#f3d288;letter-spacing:.11em;font-size:14px}
+.vgWindow:has(>.julesShop) header h2{font-size:34px;margin-top:3px}
+.vgWindow:has(>.julesShop) :is([data-repeat],[data-exit]){
+ background:#14222199;border-color:var(--js-line);gap:4px;min-height:44px
+}
+.vgWindow:has(>.julesShop) [data-help]{display:none}
+.vgWindow:has(>.julesShop) :is([data-repeat],[data-exit]):hover{background:#4b6256;color:white}
+.vgWindow:has(>.julesShop) output{
+ border-top:1px solid var(--js-line);background:#213331;color:#cfebd1;padding-inline:var(--js-pad)
+}
+.vgWindow:has(>.julesShop) output.vgError{color:#ffc49c;background:#48291e}
+.jsCash{font:23px/1 Cond,sans-serif;display:inline-flex;align-items:center;gap:6px;color:#ffdb78;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jsCash svg{width:1em;height:1em}
+.jsWallet:not(:empty){padding:9px 14px;display:grid;align-items:center;border:1px solid var(--js-line);border-radius:8px;background:#11201fd9}
+.vgWindow section.julesShop{overflow:hidden;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.julesShop [data-update]{place-self:center;margin:15px}
+.julesShop nav{display:grid;grid-template-columns:repeat(4,1fr);padding:0 var(--js-pad);background:#101f20;border-bottom:1px solid var(--js-line)}
+.julesShop nav button{
+ border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;
+ font:20px/1.1 Cond,sans-serif;min-height:55px;letter-spacing:.02em;color:#d9e5e2
+}
+.julesShop nav button[aria-pressed=true],.julesShop nav button:hover:enabled{
+ background:linear-gradient(0deg,#ffbe341c,transparent);border-color:var(--accent);color:var(--accent)
+}
+.jsScroll{min-height:0;overflow:auto;touch-action:pan-y;scrollbar-color:#738575 #11211f;scrollbar-width:thin;overscroll-behavior:contain}
+.jsProducts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:14px;padding:var(--js-pad);align-content:start;align-content:safe center}
+.jsProducts:is([data-group=tools],[data-group=feed]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.jsProducts[data-group=tools]{padding-block:10px;row-gap:10px}
+.jsProduct,.jsSummary{background:#223536;border:1px solid var(--js-line);border-radius:14px;overflow:hidden}
+.jsProduct{display:flex;flex-direction:column;min-width:0}
+.jsProduct.jsSelected{border-color:#99d69c;box-shadow:0 0 0 1px #99d69c}
+.jsVisual{position:relative}
+.jsArt{
+ position:relative;display:grid;place-items:center;overflow:hidden;isolation:isolate;
+ height:clamp(126px,27dvh,214px);background:
+ radial-gradient(ellipse at 38% 89%,#eac58b5e,transparent 65%),
+ linear-gradient(172deg,transparent 66%,#80603b57 66.3%),
+ linear-gradient(188deg,transparent 68%,#70432755 68.3%),
+ linear-gradient(#99b7b2,#e3d8b8 72%,#ccaa77 72%)
+}
+.jsArt::before,.jsArt::after{content:'';position:absolute;z-index:-1}
+.jsArt::before{
+ inset:72% -55% 0;background:repeating-linear-gradient(90deg,transparent 0 8px,#69462120 8px 11px);
+ transform-origin:50% 0;transform:perspective(85px) rotateX(42deg) skewX(26deg)
+}
+.jsArt::after{inset:75% 4% 1%;border-radius:50%;background:radial-gradient(closest-side,#302111b8,#38251348 61%,transparent)}
+.jsArt [data-machine],.jsArt>svg{width:100%;height:100%;position:absolute;display:grid;place-items:center}
+.jsArt [data-machine]>svg{width:40%;height:40%;color:#4d553d}
+.jsArt img{width:100%;height:100%;object-fit:contain;position:absolute}
+.jsTag{position:absolute;top:10px;left:10px;max-width:calc(100% - 20px);padding:5px 10px;border-radius:6px;background:#122521ea;color:#f8ffed;font:15px/1.05 Cond,sans-serif}
+.jsSelected .jsTag{background:#1b5535}
+.jsInfo{display:flex;flex:1;flex-direction:column;align-items:stretch;gap:12px;padding:16px}
+.julesShop h3{margin:0;font:28px/1 Heavy,sans-serif;color:#fff4db;letter-spacing:.02em}
+.julesShop p{font-size:16px;line-height:1.35;color:#cedddb}
+.jsFacts,.jsBuy,.jsActions,.jsBill>div{display:flex;align-items:center;gap:10px}
+.jsFacts{font:17px/1.2 Cond,sans-serif;color:#d8e6e2}
+.jsFacts b{color:#ffdc86;font-weight:normal;white-space:nowrap}
+.jsFacts span{border-left:1px solid #fff4;padding-left:10px}
+.jsBuy{margin-top:auto;border-top:1px solid var(--js-line);padding-top:12px;gap:4px}
+.jsBuy>span+span{color:#c3d6d2;white-space:nowrap}
+.jsBuy button{margin-left:auto}
+.julesShop :is(.jsBuy button,[data-confirm]){background:var(--accent);border-color:#ffe6a4;color:#142222;min-height:44px}
+.julesShop :is(.jsBuy button,[data-confirm]):hover:enabled{background:#ffe5a0}
+.julesShop :is(.jsBuy button,[data-confirm]):disabled{background:#152928;border-color:var(--js-line);color:#bae2c4;opacity:1}
+.jsCheckout{grid-row:1/3;display:grid;justify-items:center;align-content:start;align-content:safe center;grid-auto-rows:max-content;padding:var(--js-pad)}
+.jsSummary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);width:min(100%,846px)}
+.jsSummary .jsArt{height:auto}
+.jsSummary .jsArt img{object-position:center 73%}
+.jsSummary .jsArt>svg{height:auto;max-height:100%;bottom:3%}
+.jsSummary>div+div{padding:clamp(12px,2.4vw,25px)}
+.jsSummary small{color:#ffdc86}
+.jsSummary h3{margin:6px 0 10px}
+.jsSummary label{padding:12px 0 0;display:grid;gap:6px;grid-template-columns:minmax(0,1fr);border:0}
+.jsSummary select{min-width:0;min-height:44px;max-width:100%;text-align:left}
+.jsStock{color:#b0d8c6;margin-top:8px;font-size:15px}
+.jsBill:not(:empty){margin:14px 0;padding:13px 0;border-block:1px solid var(--js-line);display:grid;gap:8px}
+.jsBill>div{justify-content:space-between}
+.jsBill .jsCash{font-size:20px}
+.jsActions{margin-top:12px}
+.jsActions button{min-height:44px}
+.jsActions [data-confirm]{flex:1}
+.jsProducts[data-group=tools] .jsProduct{display:grid;grid-template-columns:32% minmax(0,1fr)}
+.jsProducts[data-group=tools] .jsInfo{padding:12px;gap:7px}
+.jsProducts[data-group=tools] h3{font-size:22px}
+.jsProducts[data-group=tools] .jsBuy{padding:0;border:0}
+.jsProducts[data-group=tools] .jsArt{position:absolute;inset:0;height:100%}
+.jsProducts[data-group=tools] .jsArt::after{inset:64% 4% 22%}
+@media(max-width:850px),(max-height:640px){
+ .vgWindow:has(>.julesShop){width:98vw;height:97dvh;--js-pad:10px}
+ .vgWindow:has(>.julesShop) header{gap:7px;padding:8px var(--js-pad)}
+ .vgWindow:has(>.julesShop) header h2{font-size:26px;margin:0}
+ .vgWindow:has(>.julesShop) output{font-size:14px;padding:8px var(--js-pad)}
+ .jsWallet:not(:empty){padding:7px 10px}
+ .jsCash{font-size:20px}
+ .julesShop nav button{min-height:44px;font-size:17px}
+ .jsProducts{gap:9px}
+ .jsInfo,.jsProducts[data-group=tools] .jsInfo{gap:7px;padding:10px}
+ .julesShop h3{font-size:22px}
+ .julesShop p{font-size:14px}
+ .jsBuy{padding:0;border:0}
+ .jsBuy button{font-size:16px;padding-inline:9px}
+ .jsFacts{font-size:15px;gap:6px}
+ .jsFacts span{padding-left:6px}
+ .jsTag{font-size:13px;top:5px;left:5px;padding:4px 6px}
+}
+@media(max-width:730px),(max-height:525px){
+ .vgWindow:has(>.julesShop) header small{display:none}
+ .jsArt{height:clamp(85px,28dvh,150px)}
+ .jsSummary>div+div{padding:12px}
+ .jsBill:not(:empty){padding:9px 0;margin:9px 0}
+ .jsSummary h3{margin:4px 0 6px}
+ .jsSummary label{padding-top:6px}
+ .jsSummary label,.jsActions{gap:6px}
+}
+@media(max-width:630px),(max-width:710px) and (min-height:446px){
+ .jsProducts,.jsProducts:is([data-group=tools],[data-group=feed]){grid-template-columns:minmax(0,1fr)}
+ .jsProducts .jsProduct{display:grid;grid-template-columns:32% minmax(0,1fr)}
+ .jsProducts .jsArt{position:absolute;inset:0;height:100%}
+ .jsProducts .jsArt::after{inset:64% 4% 22%}
+ .jsProducts .jsTag{max-width:100%;font-size:12px;left:0;top:0;border-radius:0 0 6px 0}
+ .vgWindow:has(>.julesShop) [data-repeat] span{display:none}
+}
+@media(max-width:525px){
+ .vgWindow:has(>.julesShop){--js-pad:6px}
+ .vgWindow:has(>.julesShop) header{gap:4px}
+ .vgWindow:has(>.julesShop) header h2{font-size:21px}
+ .jsWallet:not(:empty){padding-inline:6px}
+ .julesShop nav{padding:0}
+ .julesShop nav button{font-size:16px;padding:6px 2px}
+ .jsProducts{gap:7px}
+ .jsSummary{grid-template-columns:minmax(0,1fr)}
+ .jsSummary .jsArt{height:clamp(94px,19dvh,160px)}
+ .jsSummary .jsArt img,.jsProducts .jsArt img{padding:0}
+ .jsBuy button{padding-inline:7px}
+ .jsCash{gap:3px;font-size:18px}
+ .jsBuy>span+span{font-size:13px}
+}
+@media(max-height:445px){
+ .vgWindow:has(>.julesShop) header{padding-block:3px}
+ .vgWindow:has(>.julesShop) output{font-size:13px;padding-block:5px}
+ .jsProducts:not([data-group=tools]) p{display:none}
+ .jsSummary .jsArt{height:auto}
+ .jsSummary p,.jsSummary small{display:none}
+}
+@media(min-width:631px) and (max-height:445px){
+ .jsProducts:not([data-group=tools]) .jsArt{height:clamp(62px,56dvh - 128px,110px)}
+ .jsProducts:not([data-group=tools]) .jsInfo{gap:4px;padding-block:6px}
+}
+@media(max-height:410px){
+ .jsCheckout{padding-block:4px}
+ .jsSummary>div+div{padding-block:5px}
+ .jsSummary h3{margin:0}
+ .jsSummary label{grid-template-columns:auto minmax(0,1fr);align-items:center}
+ .jsActions,.jsStock{margin-top:5px}
+}

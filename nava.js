@@ -5,7 +5,7 @@ import {prng} from './world.js'
 import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
 import {inNava,navaEntry,navaEnd,navaDemo,navaPlots,navaTrees,navaSigns,navaHeight,navaRoadZ} from './shared/nava.js'
-import {cropStage,PASS_MS} from './shared/navaCrops.js'
+import {cropStage,passMs} from './shared/navaCrops.js'
 
 const {sin,cos,min,max,hypot}=Math
 const plots=[navaDemo,...navaPlots]
@@ -88,7 +88,7 @@ function fieldMap(stage){
  return texture(canvas(512,512,(g,w,h)=>{
   if(cracked.image)g.drawImage(cracked.image,0,0,w,h)
   else {g.fillStyle='#97704b';g.fillRect(0,0,w,h)}
-  const base={fallow:'#c69b67',plowed:'#664331',sown:'#966139',fed:'#82723a',harvestable:'#daac4d'}[stage]
+  const base={fallow:'#c69b67',plowed:'#664331',sown:'#966139',fed:'#82723a',harvestable:'#daac4d',harvested:'#b48950'}[stage]
   g.globalAlpha=stage==='fallow'?.53:.68
   g.fillStyle=base;g.fillRect(0,0,w,h)
   g.globalAlpha=1
@@ -183,7 +183,8 @@ function fields(parent){
    field.visible=Math.abs(camera.x-t.center[0])<710
    // El tractor atraviesa la finca hacia +X. Una sola malla, dividida
    // en dos grupos, va dejando la tierra trabajada tras el apero.
-   const progress=state?.tool?max(0,min(1,(now-state.since)/PASS_MS)):1
+   const duration=passMs(state)
+   const progress=state?.tool&&duration?max(0,min(1,(now-state.since)/duration)):1
    const old=progress<1&&before[state.tool]
    if(old){
     const geo=field.geometry,count=geo.index.count
@@ -209,7 +210,7 @@ function fields(parent){
     bed.stalks=null
    }
    bed.visibleStage=visibleStage;bed.crop=crop
-   if(visibleStage==='fed'||visibleStage==='harvestable'){
+   if(visibleStage==='fed'||visibleStage==='harvestable'||visibleStage==='sown'&&state.readyAt&&now-state.since>60000){
     const ripe=visibleStage==='harvestable'
     if(gap<96&&!bed.stalks)bed.stalks=cereal(parent,t,visibleStage,crop,cards[visibleStage]??=grassCard(ripe))
     if(bed.stalks){

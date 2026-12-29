@@ -217,7 +217,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
   if(result.kind==='nava'){
    write(find('.jobReward strong'),'Tierra labrada, sembrada y abonada')
-   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'La Nava desbloqueada'+(individual?'':' · '+coins+' monedas · +'+xp+' XP'))
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':individual?'La Nava desbloqueada · Compras y cultivos en Todos contra todos':'La Nava y la tienda de Jules · '+coins+' monedas · +'+xp+' XP')
    write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
    return
   }

@@ -3,6 +3,7 @@ import {makePerson} from './models.js'
 import {attach,piece,baseGroup} from './corderoModel.js'
 import {createJules,createJulesSon,rideMachine} from './julesActors.js'
 import {implement} from './julesTools.js'
+import {farmChassis,farmTractors} from './julesTractors.js'
 
 const {sin,cos,PI}=Math
 const black=0x242526,steel=0x555859,silver=0xacaea5,cream=0xe6e1cc,rubber=0x252326
@@ -11,7 +12,7 @@ const enamel=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughne
 // La rueda se construye con el eje en X. Las dos bandas de tacos se cruzan
 // en el centro de la cubierta y el buje exterior se invierte con el eje.
 function wheel(radius,rim,width){
- return piece('Tractor · rueda '+radius+' '+rim,({part,rod})=>{
+ return piece('Tractor · rueda '+radius+' '+rim+' '+width,({part,rod})=>{
   const r=radius,a=width/2
   rod(rubber,-a*.92,0,0,a*.92,0,0,r*.91,22)
   for(const s of [-1,1]){
@@ -104,15 +105,28 @@ function disposePerson(actor){
  else actor.children[0].skeleton.dispose()
 }
 
-export function tractorModel(paint=0xbf3023,rim=cream){
- const tractor=baseGroup('Tractor de Jules')
- const body=attach(tractor,chassis(paint,rim))
+// Las vistas de tienda comparten las mismas mallas y articulaciones con
+// la parcela, sin instanciar conductor ni la escena de aprendizaje.
+export function shopMachine(item){
+ if(!Object.hasOwn(farmTractors,item))return implement(item==='tank'?'feed':item)
+ const tractor=tractorModel(undefined,undefined,item)
+ tractor.userData.pose()
+ return tractor
+}
+
+export function tractorModel(paint=0xbf3023,rim=cream,model){
+ const spec=farmTractors[model]
+ const tractor=baseGroup(spec?'Tractor · '+model:'Tractor de Jules')
+ const body=attach(tractor,spec?farmChassis(model,enamel):chassis(paint,rim))
  const tyres=[]
  for(const front of [true,false])for(const s of [-1,1]){
-  const r=front?.527:.76
-  const tyre=attach(tractor,wheel(r,rim,front?.331:.451),s*(front?.789:.93),r,front?1.18:-1.082)
-  tyre.scale.x=s
-  tyres.push(tyre)
+  const r=front?spec?.front??.527:spec?.rear??.76
+  const width=front?(model==='sierra'?.188:model==='nava'?.425:.331):.451
+  for(const x of front?[model==='nava'?.917:.789]:model==='nava'?[.93,1.435]:[.93]){
+   const tyre=attach(tractor,wheel(r,spec?.rim??rim,width),s*x,r,front?1.18:-1.082)
+   tyre.scale.x=s
+   tyres.push(tyre)
+  }
  }
  const wheelNode=attach(body,piece('Tractor · dirección',({ring,rod})=>{
   ring(black,0,0,0,.179,.019)
@@ -128,7 +142,7 @@ export function tractorModel(paint=0xbf3023,rim=cream){
   const {steer=0,roll=0,accel=0,time=0,driver:who,driverModel,tool,working}=motion
   body.rotation.set(-accel*.0028,0,roll)
   wheelNode.rotation.set(.738,0,steer*1.68)
-  for(let i=0;i<4;i++)tyres[i].rotation.set(i<2?phase*.76/.527:phase,i<2?steer:0,0,'YXZ')
+  for(let i=0;i<tyres.length;i++)tyres[i].rotation.set(phase*.76/tyres[i].position.y,i<2?steer:0,0,'YXZ')
   if(id!==who){
    disposePerson(driver);driver=null;id=who
    if(who!=null){
@@ -147,8 +161,9 @@ export function tractorModel(paint=0xbf3023,rim=cream){
   for(const [key,item] of tools){
    item.visible=key===tool
    if(!item.visible)continue
-   const z=tool==='feed'?-3.965:tool==='harvest'?2.903:-2.642
-   item.position.set(0,working||tool==='feed'?0:.254,z)
+   const trailer=tool==='feed'||tool==='spreader'
+   const z=trailer?-3.965:tool==='harvest'?2.903:-2.642
+   item.position.set(0,working||trailer?0:.254,z)
    item.userData.pose?.(phase*.76,time,working)
   }
  }

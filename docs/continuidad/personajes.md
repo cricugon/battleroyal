@@ -138,6 +138,8 @@ Agricultor mayor, delgado, de estatura media, pelo corto gris y cara curtida. Ll
 
 **Voz.** Empieza riñendo y acaba prestando la máquina. Dice «pa la Vega», «maquinario» y «araos». Lo de «cuatro huertos pa los hortelanos» es su opinión sobre lo que dejan las huertas. Cuenta que lleva tiempo viendo al jugador de camino a la Vega. El juego comprueba el acceso, no el número de viajes ni lo que ha ganado allí. Al enseñar la labor se fija en dónde va la rueda. Pierde el hilo dos veces por [su hijo](#el-hijo-de-jules).
 
+Al despedirse [explica el negocio](../../shared/jules.js). El tractor de la lección vuelve con él. En Todos contra todos, tras el viaje, [vende maquinaria y suministros en casa](comercios.md#la-tienda-de-jules). Sigue la guasa con el olor del purín, pero hace las cuentas del beneficio y [cumple su palabra de recoger el grano en la parcela](../../julesSale.js) si lo llaman. No se presupone que el jugador haya comprado o sembrado nada. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) conoce su negocio de gallinaza.
+
 ## El hijo de Jules
 
 Niño bajito, piel clara bronceada, pelo muy corto y camiseta de color vivo. Su padre lo llama «nene». No tiene nombre confirmado ni parentesco establecido con Axel. En [el viaje a la Nava](misiones.md#por-el-surco) sigue al tractor desde la explanada. Primero escarba con la rueda de la minimoto. Cuando el padre vuelve a hablar de precios, el niño ya anda con el tractor y clava los araos fuera del surco. No tiene parlamentos. La última ocurrencia de Jules sobre regalar la minimoto es una broma. El jugador no se la lleva.

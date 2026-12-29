@@ -92,6 +92,35 @@ function tank({rod,box,oval,ring}){
  for(let i=-5;i<=5;i++)rod(black,i*.285,.519,-1.701,i*.285,.429,-1.769,.029)
 }
 
+// Remolque de gallinaza con caja abierta, piso móvil y dos rotores.
+function spreader({box,rod,part}){
+ const orange=0xd76521
+ box(steel,0,.524,.048,1.355,.177,3.124)
+ rod(black,-1.03,.459,-.202,1.03,.459,-.202,.09)
+ box(orange,0,.926,-.04,1.899,.143,3.128)
+ for(const s of [-1,1]){
+  rod(steel,s*.573,.511,1.092,0,.457,2.185,.071)
+  rod(steel,s*.684,.568,1.382,s*.793,.954,1.265,.08)
+  box(orange,s*.935,1.428,-.058,.061,.942,3.164,.029)
+  box(steel,s*.935,1.913,-.058,.122,.084,3.213)
+  for(let i=0;i<5;i++){
+   const z=-1.569+.754*i
+   box(steel,s*.97,1.437,z,.048,.946,.066)
+   box(0xece3bd,s*.996,1.795,z,.011,.052,.132)
+  }
+  box(steel,s*.86,.815,-1.575,.264,.102,.127)
+  box(red,s*.86,.82,-1.642,.189,.061,.017)
+ }
+ box(orange,0,1.434,1.47,1.91,.934,.067)
+ box(steel,0,1.935,-1.57,1.938,.122,.282)
+ box(0x9e7139,0,1.315,.096,1.787,.651,2.64,.064)
+ for(let i=0;i<8;i++)for(let j=0;j<12;j++){
+  const y=1.606+.082*sin(i*3.4+j)+.091*cos(j*.857)
+  part(new T.IcosahedronGeometry(.161).scale(1,.777,1.28),i%3?0x966437:0xb18846,
+   (i-3.5)*.212,y,(j-5.5)*.208+.076)
+ }
+}
+
 function harvester({box,rod}){
  box(yellow,0,.24,.066,3.21,.107,1.286)
  box(yellow,0,.484,-.565,3.21,.554,.14)
@@ -119,18 +148,25 @@ function bales({box,rod}){
  }
 }
 
-const makers={plow,sow,feed:tank,harvest:harvester,rotary,level,bales}
+const makers={plow,sow,feed:tank,spreader,harvest:harvester,rotary,level,bales}
 export function implement(type){
  const machine=baseGroup('Apero · '+type)
  attach(machine,piece('Cubillico · '+type,makers[type]))
- if(type==='feed'){
+ if(type==='feed'||type==='spreader'){
   const wheels=[-1,1].map(s=>attach(machine,piece('Cuba · rueda',({box,rod})=>{
    rod(black,-.138,0,0,.138,0,0,.456,20)
    rod(iron,-.144,0,0,.144,0,0,.244,14)
    rod(steel,-.159,0,0,.159,0,0,.099)
    for(let j=0;j<4;j++)box(steel,0,.154*cos(j*PI/2),.154*sin(j*PI/2),.321,.031,.031)
   }),s*.856,.459,-.202))
-  machine.userData.pose=travel=>{for(const w of wheels)w.rotation.x=travel/.459}
+  const rotors=type==='spreader'?[-1,1].map(s=>attach(machine,piece('Rotor · gallinaza',({box,rod})=>{
+   rod(steel,0,-.644,0,0,.644,0,.114,12)
+   for(let i=0;i<8;i++)box(iron,0,-.578+.146*i,0,i%2?.661:.101,.066,i%2?.101:.661,0,.139)
+  }),s*.424,1.259,-1.559)):[]
+  machine.userData.pose=(travel,time,working)=>{
+   for(const w of wheels)w.rotation.x=travel/.459
+   if(working)for(const rotor of rotors)rotor.rotation.y=Math.sign(rotor.position.x)*time*13
+  }
  }
  if(type==='harvest'){
   const reel=attach(machine,piece('Molinete · siega',({rod})=>{

@@ -498,7 +498,7 @@ Después de visitar [la Vega](#la-vega-del-cubillo), baja por el callejón del *
 
 1. Habla con Jules, sube a su tractor y sal por el callejón. Toma Huertas hacia el cementerio y elige **Ir a la Nava con Jules** en el ramal derecho.
 2. Frena en la entrada de la primera finca de la izquierda. Tras la explicación, inicia por orden **Labrar la tierra**, **Sembrar cebada** y **Abonar con purín** con el botón de acción.
-3. Al terminar puedes entrar en [la Nava](#la-nava) por libre. Puedes repetir la misión en Individual y Todos contra todos. En la sala pública ganas **20 monedas** cada vez y hasta **80 XP** la primera vez.
+3. Jules te explica cómo equiparte, qué cuesta cada cultivo y cómo vender el grano. Al acabar puedes entrar en [la Nava](#la-nava) por libre. En Individual y Todos contra todos puedes repetir la misión. En la sala pública ganas **20 monedas** cada vez y hasta **80 XP** la primera vez. Para repetirla allí, abre la tienda de Jules y elige **Repetir Por el surco**.
 
 ### A ras de suelo
 
@@ -609,15 +609,25 @@ Tras [Por el surco](#por-el-surco), en el camino del cementerio puedes elegir **
 
 En **Todos contra todos**, consulta **Ayuntamiento → Secretaría → Tablón → La Nava**. Hay veinte parcelas de una a dos hectáreas. El Ayuntamiento cobra **1.000 monedas por hectárea**. Puedes tener **dos parcelas** entre compras municipales y particulares, además de tus huertas y tu solar. Puedes anunciar una parcela, cambiar su precio o retirar el anuncio. Si la vendes, el cultivo pasa al comprador. Solo el dueño está protegido dentro de su parcela.
 
-Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. Cada pasada del tractor dura diez segundos. Labra gratis, elige semilla y después abona. Los importes de la ficha ya tienen en cuenta la superficie.
+En la **Tienda de Jules**, junto a la valla del 21 de Cubillico, compra y selecciona tractor. El de prácticas se lo queda Jules. Todos admiten los mismos aperos.
 
-| Cereal | Semilla por ha | Tiempo desde el abono | Venta por ha con purín |
+| Tractor | Potencia | Monedas | Duración de cada pasada |
 |---|---:|---:|---:|
-| Cebada | 25 | 60 min | 85 |
-| Avena | 34 | 100 min | 125 |
-| Trigo | 48 | 150 min | 175 |
+| Sierra 76 | 76 CV | 1.500 | 10 s |
+| Vega 105 | 105 CV | 2.840 | 8 s |
+| Nava 145 | 145 CV | 4.650 | 6 s |
 
-El purín cuesta 10 monedas por hectárea. La gallinaza cuesta 18 y sube la venta en 15 monedas por hectárea. El cereal sigue creciendo mientras estás desconectado. Cuando madure, **Cosechar y vender** abona el importe en tu saldo. Vuelve a labrar antes de sembrar.
+Compra el **arado** (1.045), la **sembradora** (1.285) y la **segadora** (1.495). Para abonar elige la **cuba de purín** (1.375) o el **esparcidor de gallinaza** (1.195). El equipo se paga una vez y lo conservas aunque vendas la finca. En **Semillas** y **Abonos** puedes pedir la cantidad justa para una parcela o para las dos. Cada compra cubre hasta 4 ha y puedes guardar reservas para 20 ha de cada producto.
+
+Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. El tractor seleccionado hace una pasada automática por cada labor. Labra, siembra y, si quieres, abona una vez antes de que madure el cereal. El purín cuesta **100 monedas/ha** y la gallinaza **150 monedas/ha**. El plazo comienza al sembrar y sigue corriendo mientras estás desconectado.
+
+| Cereal | Semilla por ha | Plazo | Beneficio con purín | Con gallinaza | Sin abonar |
+|---|---:|---:|---:|---:|---:|
+| Cebada | 103 | 18 h | 1.008 | 1.052 | 504 |
+| Avena | 197 | 21 h | 1.246 | 1.290 | 623 |
+| Trigo | 293 | 24 h | 1.482 | 1.526 | 741 |
+
+Los beneficios por hectárea descuentan semilla y abono. Sin abonar queda la mitad del beneficio con purín. La ficha calcula la venta y el beneficio para toda la parcela. Al madurar pulsa **Cosechar** y el grano quedará en la finca. Cuando elijas **Vender a Jules**, él irá a recogerlo y te pagará allí. Vuelve a labrar antes de sembrar.
 
 ## La Vega del Cubillo
 

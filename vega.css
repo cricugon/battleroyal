@@ -8,6 +8,21 @@
 .vgWindow .navaOptions h3{color:#f9e3b2;font:22px/1.1 Cond,sans-serif}
 .vgWindow .navaOptions button{display:grid;gap:4px;text-align:left;justify-content:start;padding:14px 18px;font:21px/1.12 Cond,sans-serif;white-space:normal}
 .navaOptions button span{font:15px/1.3 Barlow,sans-serif;opacity:.88}
+.vgWindow:has(.navaWork){width:min(565px,95vw);background:#142322}
+.navaWork{grid-auto-rows:max-content;gap:9px}
+.navaWork .navaRig{font:16px/1.3 Cond,sans-serif;color:#d4decc;letter-spacing:.02em}
+.navaWork p{margin:0;padding:10px 12px;border-radius:6px;background:#233b36;font:16px/1.25 Barlow,sans-serif}
+.navaWork .navaIncome{color:#aff0bb}
+.navaWork .navaTime{color:#ffe59a}
+.vgWindow .navaWork button{padding:11px 15px;min-height:48px}
+.navaWork button span{white-space:pre-line}
+.vgWindow .navaWork button:disabled{opacity:.9;background:#2c302c;border-color:#514c3b;color:#f5d6a5}
+.vgWindow .navaWork [data-action=sell]{background:#ffcb49;color:#132827;border-color:#ffea90}
+@media(max-height:500px){
+ .navaWork{padding:9px;gap:6px}
+ .vgWindow .navaWork button{font-size:17px;padding:8px 11px}
+ .navaWork button span{font-size:14px}
+}
 .vgWindow[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .vgWindow header,.vgLegend,.vgBoard aside,.vgBoard aside>div+div{display:flex;align-items:center;gap:8px}
 .vgWindow header{padding:14px 20px;background:linear-gradient(112deg,#22573e,#123a36 64%,#152e2e);border-bottom:1px solid #739a7755}

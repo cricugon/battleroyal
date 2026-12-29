@@ -156,7 +156,11 @@ function arrival(cast,t,speech){
 
 function goodbye(cast,t,speech){
  const {player,jules,tractor,bike}=castFor(cast)
- const p=narrow(),rows=julesLines.outro,[ask]=rows[5],[answer,end]=rows[6]
+ const p=narrow(),rows=julesLines.outro,[ask]=rows.at(-2),[answer,end]=rows.at(-1)
+ const i=rows.findIndex(r=>t<r[1]),row=rows[i]??rows.at(-1)
+ const gesture=pulse(t,row[0],row[0]+.73,row[1]-1.51,row[1]-.23)
+ const explain=t>=rows[5][0]&&t<ask
+ const machine=explain&&[7,8,9,16,17].includes(i)?gesture:0
  const point=pulse(t,rows[1][0],rows[1][0]+1.411,rows[2][1]-1.929,rows[2][1]-.12)
  const grin=step(t,ask,ask+.861)
  const go=step(t,answer+.61,end-.018)
@@ -168,13 +172,22 @@ function goodbye(cast,t,speech){
  bike.userData.pose(12.84*go,t,.162*sin(go*PI))
  setAt(jules,-.914,.049,9.862,1.346+.451*grin)
  const b=stand(jules,t)
- talk(b,t,speech('Jules'),{show:point,wave:pulse(t,answer,answer+.461,answer+1.79,answer+2.67),
-  smile:.516+.458*grin,open:pulse(t,.32,1.248,rows[0][1]-1.45,rows[0][1]-.23)})
+ talk(b,t,speech('Jules'),{show:point+machine,wave:pulse(t,answer,answer+.461,answer+1.79,answer+2.67),
+  smile:.516+.458*grin,open:explain?(i%2===0&&row[2]==='Jules'?gesture:0):pulse(t,.32,1.248,rows[0][1]-1.45,rows[0][1]-.23)})
+ b.Head.rotateY(.39*machine)
  setAt(player,.786,.049,10.177,turn(-1.377,2.088,grin))
- talk(stand(player,t+.27),t,speech('Tú'),{smile:.71,show:grin})
+ const you=stand(player,t+.27)
+ talk(you,t,speech('Tú'),{smile:.71,show:grin,open:explain&&row[2]==='Tú'?gesture:0})
+ you.Head.rotateY(-.51*machine)
  if(t<rows[1][0])return shot(field,1.26,1.77,14.334+3*p,-.248,1.325,9.349)
  if(t<rows[2][1])return shot(field,1.73-p,2.19+1.196*point,7.53-2*p,-.824,1.449,12.919)
  if(t<rows[4][0])return frame(field,jules,1.656,.443)
+ if(explain){
+  if(row[2]==='Tú')return frame(field,player,1.53-.11*gesture,-.42)
+  if(i===7||i===16)return shot(field,-3.22+p,1.82+.31*gesture,8.35+p,-7.11,1.15,4.93)
+  if(i%3===0)return shot(field,1.26,1.77,14.334+3*p,-.248,1.325,9.349)
+  return frame(field,jules,1.62-.16*gesture,i%2?.4:-.38)
+ }
  if(t<ask)return frame(field,jules,1.191,-.541)
  if(t<answer)return shot(field,1.57,1.88,12.954+3.1*p,1.334,1.183,9.675)
  if(t<answer+2)return frame(field,jules,1.431,-.29)
