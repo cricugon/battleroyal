@@ -2,7 +2,7 @@ import {createCar} from '../shared/crayfish.js'
 import {START,TREE_VIEW} from '../shared/birdSite.js'
 import {atAxel,onFoot} from '../shared/birds.js'
 import {groves,inVega,vegaEntry} from '../shared/vega.js'
-import {nearPoplar,CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
 import {GOAL,gap,destination,entrance,filmMs,freeChopError} from '../shared/woodLesson.js'
 import {crayfish,freeze} from './missions.js'
@@ -98,10 +98,26 @@ export class WoodLesson{
   if(p.woodRun)return p.woodRun.phase==='cut'&&!p.woodRun.readyAt
   return !this.match.missionFor(p)&&!freeChopError(p)
  }
+ // Una sola pareja por intento. Preferimos los tocones junto a la entrada
+ // y no reemplazamos un tronco parcialmente talado ni sus golpes públicos.
+ ensurePractice(run){
+  if(run.practice||run.cut>=GOAL)return
+  const grove=groves.find(g=>g.gateZ===run.goal?.z)
+  if(!grove)return
+  const now=this.match.now
+  let needed=GOAL-run.cut
+  for(const tree of grove.trees){
+   needed-=HITS_PER_TREE-treeHits(this.trees[tree.id],now)
+   if(needed<=0)return
+  }
+  const pair=grove.trees.filter(t=>treeHits(this.trees[t.id],now)===HITS_PER_TREE)
+   .sort((a,b)=>gap(a,run.goal)-gap(b,run.goal)).slice(0,2)
+  run.practice=Object.fromEntries(pair.map(t=>[t.id,{hits:0}]))
+ }
  chop(p){
   const m=this.match
   if(!this.bank||p.swing||!this.canChop(p))return
-  const tree=nearPoplar(p,this.trees,m.now)
+  const tree=nearPoplar(p,visiblePoplars(this.trees,p.woodRun),m.now)
   if(!tree)return m.notice(p,'Acércate y mira hacia el tronco de un chopo.')
   p.swing={id:tree.id,since:m.now}
   p.reloadAt=0
@@ -109,16 +125,19 @@ export class WoodLesson{
  }
  async strike(p,swing){
   const m=this.match,run=p.woodRun
-  if(!this.canChop(p)||nearPoplar(p,this.trees,m.now)?.id!==swing.id)return
+  if(!this.canChop(p)||nearPoplar(p,visiblePoplars(this.trees,run),m.now)?.id!==swing.id)return
   this.busy.add(p.id)
-  const at=m.now
+  const at=m.now,yaw=p.yaw,practice=run?.practice?.[swing.id],gift=run?.cut===GOAL-1
   try{
-   const wood=await this.bank.hit(swing.id,p.id,at,p.yaw,run?.cut===GOAL-1)
+   const wood=practice
+    ?await this.bank.practiceHit(p.id,run.started+'-'+run.carId+'-'+run.cut,gift)
+    :await this.bank.hit(swing.id,p.id,at,yaw,gift)
    if(!wood)return m.notice(p,'Ese chopo ya ha caído.')
    if(wood.rev>=(p.wood?.rev??0))p.wood=wood
    if(p.dead||!p.connected||m.players.get(p.id)!==p)return
    p.chop={id:swing.id,at}
    if(run&&run===p.woodRun&&run.phase==='cut'){
+    if(practice)run.practice={...run.practice,[swing.id]:{hits:practice.hits+1,at,yaw}}
     run.cut++
     if(run.cut===GOAL)run.readyAt=Math.max(swing.since+CHOP_MS+2850,m.now+1200)
    }
@@ -154,14 +173,20 @@ export class WoodLesson{
     const g=groves.find(g=>gap(car,entrance(g))<12)
     if(!g||p.vehicle||!available(p)||gap(p,entrance(g))>4.5)return
     run.goal=entrance(g)
+    this.ensurePractice(run)
     return this.phase(p,'lesson')
    }
    case 'lesson':
+    this.ensurePractice(run)
     p.yaw=Math.PI/2
     p.pitch=-.11
     return this.phase(p,'cut')
    case 'cut':
-    if(run.readyAt&&m.now>=run.readyAt&&!p.vehicle&&!p.vegaBusy&&!p.trading&&!p.vault&&!p.jump)this.phase(p,'gift')
+    if(!s&&!this.busy.has(p.id))this.ensurePractice(run)
+    if(run.readyAt&&m.now>=run.readyAt&&!p.vehicle&&!p.vegaBusy&&!p.trading&&!p.vault&&!p.jump){
+     delete run.practice
+     this.phase(p,'gift')
+    }
     return
    case 'gift':return this.phase(p,'craft')
    case 'made':

@@ -5,7 +5,7 @@ import {START,TREE_VIEW} from '../shared/birdSite.js'
 import {groves,vegaEntry} from '../shared/vega.js'
 import {vegaTurn,townReturn} from '../shared/vegaTravel.js'
 import {scenes,filmMs,GOAL,entrance} from '../shared/woodLesson.js'
-import {CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {CHOP_MS,HIT_MS,REGROW,poplars,visiblePoplars,nearPoplar} from '../shared/poplar.js'
 
 function game(done=true,duel=false){
  const results=[]
@@ -92,6 +92,82 @@ test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo diez abon
  duel.here(groves[0].trees[0])
  duel.act('woodChop')
  assert.ok(!duel.p.woodRun&&!duel.p.swing)
+})
+
+test('Más madera · con la Vega talada solo el alumno ve y corta dos chopos enteros hasta reunir las veinte maderas',async()=>{
+ const {m,p,act,tick,here,cut}=game()
+ for(const {id} of poplars)m.wood.trees[id]={hits:10,at:m.now-REGROW/2,seq:10}
+ const original=structuredClone(m.wood.trees)
+ const receipts=new Set()
+ m.wood.bank.practiceHit=async(user,token,gift)=>{
+  assert.equal(user,p.id)
+  assert.ok(!receipts.has(token))
+  receipts.add(token)
+  return {logs:receipts.size,rev:receipts.size,bench:gift}
+ }
+ act('woodStart')
+ const grove=groves[1],gate=entrance(grove)
+ m.wood.phase(p,'drive')
+ Object.assign(p.woodCar,{...gate,x:4000})
+ Object.assign(p,gate)
+ tick()
+ assert.equal(p.woodRun.phase,'lesson')
+ act('missionSkip')
+ tick()
+ assert.equal(p.woodRun.phase,'cut')
+ const mission=m.privateState(p).mission
+ const pair=Object.keys(mission.practice).map(id=>poplars[id])
+ assert.equal(pair.length,2)
+ assert.ok(pair.every(t=>grove.trees.includes(t)&&mission.practice[t.id].hits===0))
+ const neighbor=m.join({id:'b'.repeat(24),name:'Lucía',woodDone:true,axe:true})
+ assert.ok(!m.privateState(neighbor).mission&&!m.publicState(p).practice)
+ for(const tree of pair){
+  here(tree)
+  Object.assign(neighbor,{x:p.x,y:0,z:p.z,yaw:p.yaw})
+  assert.equal(nearPoplar(p,visiblePoplars(m.wood.trees,mission),m.now).id,tree.id)
+  assert.equal(nearPoplar(neighbor,m.wood.trees,m.now),undefined)
+  m.action(neighbor,{type:'woodChop'})
+  assert.ok(!neighbor.swing)
+  Object.assign(neighbor,START)
+  for(let hit=1;hit<=10;hit++){
+   await cut()
+   assert.equal(p.woodRun.practice[tree.id].hits,hit)
+   assert.equal(p.wood.logs,p.woodRun.cut)
+  }
+  act('woodChop')
+  assert.ok(!p.swing)
+ }
+ assert.equal(receipts.size,GOAL)
+ assert.equal(p.wood.bench,true)
+ assert.deepEqual(m.wood.trees,original)
+ tick(3100)
+ assert.equal(p.woodRun.phase,'gift')
+ assert.equal(m.privateState(p).mission.practice,undefined)
+ assert.equal(nearPoplar(p,visiblePoplars(m.wood.trees,p.woodRun),m.now),undefined)
+})
+
+test('Más madera · si otro jugador agota la chopera durante la prueba, la pareja privada se crea una sola vez',()=>{
+ const {m,p,act,tick}=game()
+ const g=groves[2],[a,b]=g.trees
+ for(const t of g.trees.slice(2))m.wood.trees[t.id]={hits:10,at:m.now}
+ act('woodStart')
+ p.woodRun.goal=entrance(g)
+ m.wood.phase(p,'cut')
+ tick()
+ assert.equal(p.woodRun.practice,undefined)
+ m.wood.trees[a.id]={hits:9,at:m.now}
+ tick()
+ const pair=p.woodRun.practice
+ assert.equal(Object.keys(pair).length,2)
+ assert.ok(!pair[a.id]&&!pair[b.id])
+ const visible=visiblePoplars(m.wood.trees,p.woodRun)
+ assert.equal(visible[a.id].hits,9)
+ m.wood.trees[b.id]={hits:10,at:m.now}
+ tick()
+ assert.equal(visible[b.id].hits,10)
+ assert.equal(p.woodRun.practice,pair)
+ m.wood.release(p)
+ assert.equal(visiblePoplars(m.wood.trees,p.woodRun),m.wood.trees)
 })
 
 for(const skip of [true,false])test('Más madera · ida, dos chopos, leñero y regreso '+(skip?'saltando':'sin saltar'),async()=>{

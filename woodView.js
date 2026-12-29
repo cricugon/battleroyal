@@ -205,7 +205,7 @@ export function createWoodView(scene,driverModel){
    }
    if(!run)return
    const target=nextTree(p,now)
-   if(!target)return task('No quedan chopos en pie. Vuelven a crecer en 24 horas.')
+   if(!target)return task('Buscando dos chopos para la prueba…')
    const range=mark(target,'Chopo','load',.74)
    return task(count+' · Acércate y mira al tronco · '+range)
   }

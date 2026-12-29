@@ -234,7 +234,7 @@ function batch() {
     branch.push(...bend)
     if(amplitude!==undefined)flutter.push(amplitude,phase)
   }
-  function finish(parent,m) {
+  function finish(parent,m,instances) {
     const geo=new THREE.BufferGeometry()
     for(let [key,data,size] of [['position',p,3],['normal',n,3],['color',c,3],['uv',uv,2]]){
       geo.setAttribute(key,new THREE.Float32BufferAttribute(data,size))
@@ -243,10 +243,11 @@ function batch() {
     if(flutter.length)geo.setAttribute('leafFlex',new THREE.Float32BufferAttribute(flutter,2))
     geo.setIndex(idx);geo.computeBoundingSphere()
     geo.boundingSphere.radius+=1.2
-    const mesh=new THREE.Mesh(geo,m)
+    const mesh=instances?new THREE.InstancedMesh(geo,m,instances):new THREE.Mesh(geo,m)
     attachWind(mesh,flutter.length>0)
     mesh.castShadow=mesh.receiveShadow=true
     parent.add(mesh)
+    return mesh
   }
   return {idx,vertex,finish,next:()=>p.length/3}
 }
@@ -610,6 +611,70 @@ export function ruralGrove(parent,trees,seed){
   }
   wood.finish(parent,bark)
   leaf.finish(parent,sprayMaterial)
+}
+
+// El rebrote sale del borde del tocón. Cada edad tiene su propia guía,
+// ramas alternas y ramillas con las hojas y el viento del resto de la Vega.
+export function poplarShoot(parent,count,{height,radius,reach,arms,cards}){
+  groveMaterials()
+  const wood=batch(),leaf=batch(),R=rng(411+arms)
+  const flex=rootFlex(0,0,0,height*.31,height,.82,true)
+  const base=V(.21,0,0),tip=V(-.04,height,.04)
+  function stem(a,b,r,s,n){
+    const axis=b.clone().sub(a).normalize()
+    const side=V().crossVectors(axis,V(0,0,1)).normalize(),front=V().crossVectors(side,axis)
+    const first=wood.next()
+    for(let i=0;i<2;i++){
+      const p=i?b:a,bend=flex(p),light=.66+.45*sat(p.y/.64)
+      for(let j=0;j<=n;j++){
+        const angle=TAU*j/n
+        const normal=side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(front,Math.sin(angle))
+        const pos=p.clone().addScaledVector(normal,i?s:r)
+        wood.vertex(pos,normal,light,light*1.08,light*.87,j/n,p.y*.84,bend)
+        if(i&&j){
+          const k=first+j,l=k+n+1
+          wood.idx.push(k-1,l-1,l,k-1,l,k)
+        }
+      }
+    }
+  }
+  function spray(end,a,t,size,top=false){
+    const n=top?3:2
+    const up=V(Math.cos(a),top?6:1.32+R(),Math.sin(a)).normalize()
+    for(let j=0;j<n;j++){
+      const bearing=a+j*Math.PI/n
+      const side=V(-Math.sin(a),0,Math.cos(a)).applyAxisAngle(up,bearing-a)
+      const first=leaf.next(),tile=Math.floor(8*R())
+      for(let k=0;k<4;k++){
+        const u=k===0||k===3?0:1,v=k<2?0:1
+        const pos=end.clone().addScaledVector(side,(u-.5)*size).addScaledVector(up,(v-.21)*size*1.18)
+        const normal=V(Math.cos(a),.25+.49*v,Math.sin(a)).addScaledVector(side,u-.5).normalize()
+        const light=.64+.29*t+.21*v
+        leaf.vertex(pos,normal,light,light*1.18,light*.84,(tile%4+.012+.976*u)/4,
+          ((tile>>2)+.012+.976*v)/2,flex(pos),size*(v?.043:.005),bearing)
+      }
+      leaf.idx.push(first,first+1,first+2,first,first+2,first+3)
+    }
+  }
+  stem(base,tip,radius,.006,7)
+  for(let i=0;i<arms;i++){
+    const t=i/arms,a=i*2.39996
+    const start=base.clone().lerp(tip,.29+t*.55)
+    const span=reach*(.46+.48*Math.sin(Math.PI*t))*(.86+.25*R())
+    const end=start.clone().add(V(Math.cos(a)*span,height*(.14+.09*R()),Math.sin(a)*span))
+    const size=reach*(1.31-.38*t)
+    stem(start,end,radius*(.41-.19*t),.004,4)
+    spray(end,a,t,size)
+    for(let j=1;j<cards;j++){
+      const b=a+(j%2?1:-1)*1.12
+      const fork=start.clone().lerp(end,.26*j)
+      const bud=fork.clone().add(V(Math.cos(b)*size*.24,size*.31,Math.sin(b)*size*.24))
+      stem(fork,bud,radius*.14,.004,3)
+      spray(bud,b,t,size*.84)
+    }
+  }
+  spray(tip,0,1,reach,true)
+  return [wood.finish(parent,bark,count),leaf.finish(parent,canopy,count)]
 }
 export function grove(scene){
   groveMaterials()

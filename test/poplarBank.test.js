@@ -4,7 +4,7 @@ import test from 'node:test'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupPoplars} from '../server/poplarBank.js'
 import {setupWoodStore} from '../server/woodStore.js'
-import {REGROW,felled,poplars} from '../shared/poplar.js'
+import {REGROW,felled,poplars,poplarStage,treeHits} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
 
 const uri=process.env.MONGO_TEST_URI
@@ -58,6 +58,66 @@ test('Chopera · dos servidores compiten por el décimo golpe y el árbol vuelve
  const revived=await bank.hit(0,a.id,at+REGROW,3,false)
  assert.equal(revived.logs,results[0]?11:10)
  assert.deepEqual(await readTree(),{_id:0,hits:1,limit:10,at:at+REGROW,yaw:3,seq:11})
+})
+
+test('Chopera · el noveno golpe se conserva durante días y solo la caída inicia las 24 horas',integration,async t=>{
+ const {db,a,trees,readTree,read}=await setup(t)
+ const partial={_id:0,hits:9,limit:10,seq:29,at:now,yaw:1}
+ await trees.insertOne(partial)
+ const first=room(a)
+ await setupPoplars(db,first)
+ const at=now+7*REGROW
+ assert.equal(treeHits(first.wood.trees[0],at),9)
+ const next=room(a),bank=await setupPoplars(db,next)
+ assert.equal(poplarStage(next.wood.trees[0],at),'mature')
+ assert.equal(treeHits(next.wood.trees[0],at),9)
+ assert.deepEqual(await readTree(),partial)
+ assert.equal((await bank.hit(0,a.id,at,2,false)).logs,1)
+ const stump={_id:0,hits:10,limit:10,seq:30,at,yaw:2}
+ assert.deepEqual(await readTree(),stump)
+ const after=room(a),restarted=await setupPoplars(db,after)
+ for(const [age,stage] of [[0,'stump'],[6,'sprout'],[12,'young'],[18,'growing']]){
+  const time=at+age*3600000
+  assert.equal(poplarStage(after.wood.trees[0],time),stage)
+  assert.equal(await restarted.hit(0,a.id,time,0,false),undefined)
+ }
+ assert.equal(await restarted.hit(0,a.id,at+REGROW-1,0,false),undefined)
+ assert.deepEqual(await readTree(),stump)
+ assert.equal((await read(a)).wood.logs,1)
+ assert.equal(poplarStage(after.wood.trees[0],at+REGROW),'mature')
+ assert.equal((await restarted.hit(0,a.id,at+REGROW,3,false)).logs,2)
+ assert.equal((await readTree()).hits,1)
+})
+
+test('Más madera · dos servidores confirman el mismo golpe privado sin duplicar la leña ni alterar los chopos públicos',integration,async t=>{
+ const {db,a,b,trees,read}=await setup(t)
+ const stump={_id:0,hits:10,limit:10,seq:10,at:now,yaw:0}
+ await trees.insertOne(stump)
+ const left=room(a,b),right=room(a)
+ const [one,two]=await Promise.all([setupPoplars(db,left),setupPoplars(db,right)])
+ const publicTrees=structuredClone(left.wood.trees)
+ left.events.length=right.events.length=0
+ const token=randomUUID(),paid=woodStock({logs:1,rev:1})
+ const hits=await Promise.all([one.practiceHit(a.id,token,false),two.practiceHit(a.id,token,false)])
+ assert.deepEqual(hits,[paid,paid])
+ assert.deepEqual(await one.practiceHit(a.id,token,false),paid)
+ assert.equal((await read(b)).wood,undefined)
+ // El recibo pertenece a la cuenta. Otra persona puede completar su propia prueba.
+ assert.deepEqual(await one.practiceHit(b.id,token,true),{...paid,bench:true})
+ assert.deepEqual(woodStock((await read(a)).wood),paid)
+ assert.deepEqual(woodStock((await read(b)).wood),{...paid,bench:true})
+ const last=randomUUID(),gift=woodStock({logs:2,rev:2,bench:true})
+ assert.deepEqual(await one.practiceHit(a.id,last,true),gift)
+ assert.deepEqual(await two.practiceHit(a.id,last,true),gift)
+ assert.deepEqual(await two.practiceHit(a.id,token,false),gift)
+ assert.deepEqual(a.wood,gift)
+ assert.deepEqual(b.wood,{...paid,bench:true})
+ assert.deepEqual(woodStock((await read(a)).wood),gift)
+ assert.deepEqual(await trees.find({}).toArray(),[stump])
+ for(const m of [left,right]){
+  assert.deepEqual(m.wood.trees,publicTrees)
+  assert.deepEqual(m.events,[])
+ }
 })
 
 test('Chopera · un tocón antiguo sigue en reposo y un chopo a medio cortar admite diez golpes en total',integration,async t=>{

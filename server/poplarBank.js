@@ -1,6 +1,7 @@
 import {ObjectId} from 'mongodb'
 import {REGROW,poplars,felled,HITS_PER_TREE} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
+import {GOAL} from '../shared/woodLesson.js'
 
 // Antes no se guardaba el límite. Un tocón de aquella versión conserva
 // su hora de caída, incluso si aún tiene un abono pendiente.
@@ -58,6 +59,25 @@ export async function setupPoplars(db,match){
   show(row)
   return deliver(row)
  }
+ // Un árbol de práctica no tiene documento en la chopera pública. El
+ // recibo y la madera se guardan juntos en la cuenta, igual que la mesa.
+ async function practice(user,token,gift){
+  const _id=new ObjectId(user),projection={wood:1}
+  const update={$inc:{'wood.logs':1,'wood.rev':1},$push:{woodPracticeHits:{$each:[token],$slice:-GOAL}}}
+  if(gift)update.$set={'wood.bench':true}
+  const saved=await users.findOneAndUpdate({_id,woodPracticeHits:{$ne:token}},update,{projection,returnDocument:'after'})
+   ??await users.findOne({_id,woodPracticeHits:token},{projection})
+  if(!saved)return
+  const wood=woodStock(saved.wood),p=match.players.get(user)
+  if(p&&wood.rev>=(p.wood?.rev??0))p.wood=wood
+  return wood
+ }
+ function enqueue(key,work){
+  const task=(pending.get(key)??Promise.resolve()).catch(()=>{}).then(work)
+   .finally(()=>{if(pending.get(key)===task)pending.delete(key)})
+  pending.set(key,task)
+  return task
+ }
  for await(const row of trees.find({})){
   if(!poplars[row._id])continue
   show(row)
@@ -66,10 +86,10 @@ export async function setupPoplars(db,match){
  return {
   hit(id,user,at,yaw,gift){
    if(!Number.isInteger(id)||!poplars[id])return
-   const task=(pending.get(id)??Promise.resolve()).catch(()=>{}).then(()=>cut(id,user,at,yaw,gift))
-    .finally(()=>{if(pending.get(id)===task)pending.delete(id)})
-   pending.set(id,task)
-   return task
+   return enqueue(id,()=>cut(id,user,at,yaw,gift))
+  },
+  practiceHit(user,token,gift){
+   return enqueue(user,()=>practice(user,token,gift))
   },
   async flush(){await Promise.allSettled([...pending.values()])}
  }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {groves,frontage,plotAt} from '../shared/vega.js'
-import {REGROW,nearPoplar,felled,poplars,CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {REGROW,nearPoplar,felled,poplars,visiblePoplars,CHOP_MS,HIT_MS} from '../shared/poplar.js'
 import {scenes,entrance} from '../shared/woodLesson.js'
 import {TREE_VIEW} from '../shared/birdSite.js'
 import {lessonBird} from '../shared/birdSpecies.js'
@@ -241,6 +241,70 @@ test('Caída independiente de tronco y copa, astillas, madera personal, tocón y
  assert.equal(stumps.count,0)
  assert.deepEqual(pos(trunk),before[0])
  assert.deepEqual(pos(crown),before[1])
+})
+
+test('El tocón rebrota en tres tamaños con más ramas, hojas y sombra antes de recuperar el chopo entero',()=>{
+ const scene=new T.Scene(),at=10000,tree=poplars[0]
+ const stand=createPoplarStand(scene,[{tree,r:3}],21,[new T.PlaneGeometry(),new T.MeshBasicMaterial()])
+ const state={0:{hits:10,at,yaw:.7}},stumps=scene.getObjectByName('Tocones')
+ const shadow=scene.getObjectByName('Sombra de la chopera')
+ const [trunk,crown]=scene.getObjectByName('Chopos de la Vega').children
+ const original=crown.geometry.attributes.position.array.slice()
+ const shoots=()=>scene.children.filter(m=>m.isInstancedMesh&&m.count&&m.geometry.hasAttribute('branchFlex'))
+ const draw=time=>stand(state,at+time,()=>assert.fail('Un rebrote no lanza astillas'))
+ draw(REGROW/4-1)
+ assert.equal(stumps.count,1)
+ assert.equal(shoots().length,0)
+ let height=0,branches=0,leaves=0,width=shadow.instanceMatrix.array[0]
+ for(let stage=1;stage<=3;stage++){
+  draw(stage*REGROW/4)
+  const [stem,leaf]=shoots()
+  assert.equal(shoots().length,2)
+  assert.equal(stem.material,trunk.material)
+  assert.ok(leaf.geometry.hasAttribute('leafFlex')&&leaf.customDepthMaterial)
+  leaf.geometry.computeBoundingBox()
+  assert.ok(leaf.geometry.boundingBox.max.y>height)
+  assert.ok(stem.geometry.index.count>branches&&leaf.geometry.index.count>leaves)
+  assert.ok(shadow.instanceMatrix.array[0]>width)
+  height=leaf.geometry.boundingBox.max.y
+  branches=stem.geometry.index.count
+  leaves=leaf.geometry.index.count
+  width=shadow.instanceMatrix.array[0]
+  const version=leaf.instanceMatrix.version
+  draw((stage+1)*REGROW/4-1)
+  assert.equal(leaf.instanceMatrix.version,version)
+  assert.equal(leaf.count,1)
+ }
+ draw(REGROW)
+ assert.equal(shoots().length,0)
+ assert.equal(stumps.count,0)
+ assert.ok(shadow.instanceMatrix.array[0]>width)
+ assert.deepEqual(crown.geometry.attributes.position.array,original)
+})
+
+test('Los dos chopos de Axel sustituyen solo sus rebrotes y devuelven la chopera pública al terminar',()=>{
+ const scene=new T.Scene(),rows=poplars.slice(0,3).map(tree=>({tree,r:3}))
+ const stand=createPoplarStand(scene,rows,18,[new T.PlaneGeometry(),new T.MeshBasicMaterial()])
+ const trees={0:{hits:10,at:0},1:{hits:10,at:0},2:{hits:9,at:0,yaw:.42}}
+ const lesson={practice:{0:{hits:0},1:{hits:0}}}
+ const stumps=scene.getObjectByName('Tocones'),cuts=scene.getObjectByName('Cortes en la corteza')
+ const crown=scene.getObjectByName('Chopos de la Vega').children[1].geometry.attributes.position
+ const adult=crown.array.slice()
+ stand(trees,REGROW/2)
+ const leaves=scene.children.find(m=>m.isInstancedMesh&&m.geometry.hasAttribute('leafFlex'))
+ assert.equal(leaves.count,2)
+ assert.equal(stumps.count,2)
+ const publicCrowns=crown.array.slice()
+ stand(visiblePoplars(trees,lesson),REGROW/2)
+ assert.equal(leaves.count,0)
+ assert.equal(stumps.count,0)
+ assert.deepEqual(crown.array,adult)
+ stand(trees,REGROW/2)
+ assert.equal(leaves.count,2)
+ assert.deepEqual(crown.array,publicCrowns)
+ stand(trees,REGROW*10)
+ assert.ok(cuts.visible)
+ assert.equal(rows[2].hits,9)
 })
 
 test('El observador ve al otro jugador asir el hacha, acertar en el chopo y volver a su arma',async()=>{

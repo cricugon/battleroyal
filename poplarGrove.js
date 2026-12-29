@@ -1,11 +1,16 @@
 import * as T from 'three'
-import {ruralGrove} from './foliage.js'
+import {ruralGrove,poplarShoot} from './foliage.js'
 import {machineParts} from './machineParts.js'
-import {treeHits,HITS_PER_TREE,poplars} from './shared/poplar.js'
+import {treeHits,HITS_PER_TREE,poplars,poplarStage} from './shared/poplar.js'
 
 const {PI,sin,cos,min,max}=Math
 const {smoothstep:step}=T.MathUtils
 const fallTime=3.45
+const growth={
+ sprout:{height:1.04,radius:.028,reach:.31,arms:4,cards:1,shadow:1.5},
+ young:{height:3.72,radius:.075,reach:.83,arms:8,cards:2,shadow:2.8},
+ growing:{height:8.45,radius:.14,reach:1.52,arms:13,cards:3,shadow:4.7}
+}
 
 // Los chopos detallados tienen el mismo número de vértices por árbol.
 // Conservamos las dos mallas del bosque, con sus texturas y el viento.
@@ -131,6 +136,7 @@ export function createPoplarStand(root,rows,seed,shadow){
  const cut=scars(root,crowns.children[0],rows.length,mat)
  const stumps=batch(root,'Tocones',stump(),mat,rows.length)
  const shades=batch(root,'Sombra de la chopera',...shadow,rows.length)
+ const shoots={}
  const part=new T.Object3D()
  for(let i=0;i<rows.length;i++){
   const {tree}=rows[i]
@@ -147,9 +153,10 @@ export function createPoplarStand(root,rows,seed,shadow){
   for(let i=0;i<rows.length;i++){
    const row=rows[i],{tree}=row,state=trees?.[tree.id]
    const hits=treeHits(state,now),fallen=hits===HITS_PER_TREE
+   const stage=poplarStage(state,now),changed=stage!==(row.stage??'mature')
    const t=hits?(now-state.at)/1000:0
    const moving=hits>0&&t<(fallen?fallTime:.84)
-   if(!moving&&!row.moving&&hits===(row.hits??0)&&(!hits||state.at===row.at))continue
+   if(!moving&&!row.moving&&!changed&&hits===(row.hits??0)&&(!hits||state.at===row.at))continue
    const yaw=state?.yaw??0
    if(hits&&t>=0&&t<.84)scatter(tree,t,yaw)
    const restore=row.hits===HITS_PER_TREE
@@ -159,15 +166,14 @@ export function createPoplarStand(root,rows,seed,shadow){
    const angle=fallen?PI*.5*fall**2.25-.103*Math.abs(sin(11*bounce))*Math.exp(-bounce*5):sway
    const sink=fallen?step(age,2.52,fallTime):0
    for(const update of bend)update(i,tree,yaw,angle,sink)
-   if(hits!==row.hits||state?.at!==row.at){
-    dirty=true
-    cut(i,tree,hits,yaw,row.hits)
-   }
+   if(hits!==row.hits||state?.at!==row.at)cut(i,tree,hits,yaw,row.hits)
+   if(changed||fallen&&row.at!==state.at)dirty=true
    row.hits=hits
+   row.stage=stage
    row.at=state?.at
    row.moving=moving
    if(fallen||restore){
-    const r=6-4.9*sink
+    const r=growth[stage]?.shadow??6-4.9*sink
     part.position.set(tree.x,.015,tree.z)
     part.rotation.set(0,0,0)
     part.scale.set(r,1,r)
@@ -178,14 +184,30 @@ export function createPoplarStand(root,rows,seed,shadow){
   }
   if(!dirty)return
   stumps.count=0
-  for(const {tree,hits} of rows){
+  for(const pair of Object.values(shoots))for(const mesh of pair)mesh.count=0
+  for(const {tree,hits,stage,r} of rows){
    if(hits!==HITS_PER_TREE)continue
    part.position.set(tree.x,0,tree.z)
    part.rotation.set(0,trees[tree.id].yaw??0,0)
    part.scale.setScalar(1)
    part.updateMatrix()
    stumps.setMatrixAt(stumps.count++,part.matrix)
+   if(!growth[stage])continue
+   // Dos mallas por edad y tramo, solo al aparecer el primer ejemplar.
+   if(!shoots[stage]){
+    shoots[stage]=poplarShoot(root,rows.length,growth[stage])
+    for(const mesh of shoots[stage]){
+     mesh.name='Rebrote '+stage+' · '+mesh.material.name
+     mesh.frustumCulled=false
+     mesh.count=0
+    }
+   }
+   part.rotation.y=tree.id*2.39996
+   part.scale.setScalar(.85+.05*r)
+   part.updateMatrix()
+   for(const mesh of shoots[stage])mesh.setMatrixAt(mesh.count++,part.matrix)
   }
+  for(const pair of Object.values(shoots))for(const mesh of pair)mesh.instanceMatrix.needsUpdate=true
   stumps.instanceMatrix.needsUpdate=true
  }
 }
