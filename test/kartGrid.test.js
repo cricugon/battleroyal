@@ -30,10 +30,13 @@ function setup(n,pay=async()=>{}){
 }
 
 test('Carrera de 2 a 8, un administrador, relevo y segunda parrilla independiente',()=>{
- assert.deepEqual(racePrizes(2),[20,10])
- assert.deepEqual(racePrizes(3),[30,20,10])
- assert.deepEqual(racePrizes(4),[40,30,20])
- assert.deepEqual(racePrizes(8),[80,70,60])
+ assert.deepEqual(racePrizes(2),[200,100])
+ assert.deepEqual(racePrizes(3),[300,200,100])
+ assert.deepEqual(racePrizes(4),[400,300,200])
+ assert.deepEqual(racePrizes(5),[500,400,300])
+ assert.deepEqual(racePrizes(6),[600,500,400])
+ assert.deepEqual(racePrizes(7),[700,600,500])
+ assert.deepEqual(racePrizes(8),[800,700,600])
  const {grid,players:[a],enter}=setup(1)
  a.send('start')
  assert.equal(grid.races.size,0)
@@ -72,7 +75,7 @@ test('El premio se fija al tomar la salida y el abandono no da puntos ni reduce 
  a.send('start');a.send('ready');b.send('ready');c.send('ready')
  const race=a.data.race
  c.disconnect()
- assert.deepEqual(race.prizes,[20,10])
+ assert.deepEqual(race.prizes,[200,100])
  assert.equal(race.participants,2)
  const d=a.data.driver,sim=new KartPrediction(a['race:grid'].players,d.slot)
  grid.leave(b,'client namespace disconnect',race.start+1)
@@ -87,7 +90,7 @@ test('El premio se fija al tomar la salida y el abandono no da puntos ni reduce 
  }
  await grid.close()
  assert.equal(receipts.length,1)
- assert.equal(receipts[0].coins,20)
+ assert.equal(receipts[0].coins,200)
  assert.equal(receipts[0].participants,2)
  assert.equal(a['race:frame'].tick,race.tick)
  assert.equal(b.data.driver.k.lap,0)
@@ -255,10 +258,10 @@ test('Ocho pilotos recorren ocho vueltas. Solo el podio recibe monedas, una vez 
  grid.tick(race.ends+350)
  await grid.close()
  assert.equal(grid.races.size,0)
- assert.deepEqual(receipts.map(r=>r.coins),[80,70,60,0,0,0,0,0])
+ assert.deepEqual(receipts.map(r=>r.coins),[800,700,600,0,0,0,0,0])
  assert.deepEqual(receipts.map(r=>r.position),[1,2,3,4,5,6,7,8])
  assert.equal(players[0]['race:result'].length,8)
- assert.equal(players[0]['race:result'][0].coins,80)
+ assert.deepEqual(players[0]['race:result'].map(r=>r.coins),[800,700,600,0,0,0,0,0])
  for(const {sim,d} of runners){
   assert.equal(d.k.lap,8)
   assert.equal(sim.view().lap,8)
@@ -274,10 +277,10 @@ test('Saldo y recibo de una carrera se acreditan juntos una sola vez', {skip:!ur
  t.after(async()=>{await db.dropDatabase();await client.close()})
  const users=db.collection('users'),_id=new ObjectId()
  await users.insertOne({_id,coins:12,kart:{equipped:{engine:'engine-2'}}})
- const pay=raceRewards(users),entry={race:randomUUID(),coins:30,position:1}
+ const pay=raceRewards(users),entry={race:randomUUID(),coins:racePrizes(3)[0],position:1}
  await Promise.all([pay(String(_id),entry),pay(String(_id),entry)])
  const saved=await users.findOne({_id})
- assert.equal(saved.coins,42)
+ assert.equal(saved.coins,312)
  assert.deepEqual(saved.kart.results,[entry])
  assert.equal(saved.kart.equipped.engine,'engine-2')
 })

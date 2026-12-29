@@ -311,6 +311,9 @@
  .rqMap{height:160px;margin:6px 0}
  #raceQueue footer button{padding-inline:13px;font-size:16px}
 }
+@media(max-height:500px),(max-width:680px){
+ .rqPodium svg{width:17px;height:17px;margin-left:0}
+}
 @media(max-height:500px),(max-width:640px){
  #raceQueue{--rqGap:14px;max-height:97dvh}
  #raceQueue h2{margin:6px 0}
@@ -326,7 +329,6 @@
  .rqPodium div{margin-top:6px}
  .rqPodium span{padding-block:6px}
  .rqPodium b{font-size:19px}
- .rqPodium svg{width:17px;height:17px;margin-left:0}
  #raceQueue footer{gap:8px;padding-block:9px;font-size:14px}
  #raceQueue footer button{min-height:40px;padding-inline:9px}
 }
