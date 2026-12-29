@@ -12,6 +12,7 @@ import lots from './geo/lots.json'
 import closed from './geo/closed.json'
 import {arbolesAltos,llegadaCuadras,almendro} from './shared/caminoAlto.js'
 import {nivelar} from './nivelar.js'
+import {yardAsphalt,yardTrees} from './shared/cubillicoPatio.js'
 import {fairTerrain,room,yard,annex,eastShed,apron} from './shared/fair.js'
 import {churchGround,buttress,gardenOutline,churchTrees,churchOutline,nearChurch} from './churchGround.js'
 import {gardenTrees,counterOutline} from './shared/tunnelPlan.js'
@@ -183,6 +184,8 @@ const trunks={
  132:[-130.58,-996.38],140:[-141.6,-997.06],168:[-155.78,-997.65],
  217:[-206,-839.2],275:[-216.44,-776.16],281:[97.6,-670.02],285:[107.6,-673.26],
  218:[168.53,-758.5,2.24], // Fondo del solar, fuera del acceso desde la Fragua.
+  // Olivo de la entrada, arbolado de la isla y olivar al otro lado de la malla.
+  239:[226.85,-865.16,3.52],297:[256,-897.2],333:[261.82,-867.03],357:[266.61,-869.44],
  406:[50.15,-611.37],417:[84.72,-599.43] // Dejar libre la entrada a los boxes.
 }
 for(let i=13;i<trees.length;i++){
@@ -238,6 +241,7 @@ export const plazaTrees=trees.slice(0,11).flatMap(([x,z,r],i)=>
 for(const [x,z,r] of arbolesAltos)groveTrees.push([x,z,r,true,false])
 groveTrees.push(...bonanzaTrees.filter(([x,z])=>!nearestLane(x,z,5)),...laneTrees)
 groveTrees.push(...countryside)
+groveTrees.push(...yardTrees)
 export const mapTrees=[...plazaTrees,...groveTrees,...prunedTrees,...parkTrees,...churchTrees,[...almendro,2.1]]
 export const places=[
  [-41.39,-875.52,'Plaza Mayor',-.056,'town'],[101.68,-1007.66,'Iglesia de la Purísima',-.41,'church'],[-168.28,-943.62,'Plaza de toros',-.196,'arena'],
@@ -253,7 +257,11 @@ export const places=[
  [-78.47,-994.51,'Puente de la N-322',-137*Math.PI/180,'pin'],
  llegadaCuadras,storeDestination,estancoDestination,...bonanzaPlaces
 ];
+function inCubillicoYard(x,z){
+ return x>215&&x<309&&z> -894&&z< -813&&inside(x,z,yardAsphalt)
+}
 export function street(x,z){
+ if((z< -859.5||x>231)&&inCubillicoYard(x,z))return 'Explanada de Cubillico'
  if(onRiverRoad(x,z))return x< -675?'Río · Pesca de cangrejos':'Carretera de Villanueva de la Fuente'
  if(inLake(x,z))return 'Laguna del Arquillo'
  if(inCubillo(x,z))return insideWorkshop(x,z)?'Taller García González':'El Cubillo · N-322'
@@ -312,7 +320,7 @@ export function street(x,z){
  if(d>2&&inside(x,z,schoolParcel))return 'Colegio Sierra de Alcaraz'
  return d<23?road.name:d<135?'Robledo':'Campo de Robledo'
 }
-// El plano de zonas cerradas todavía contiene el antiguo patio de Barcelona.
+// Incluir todo el ancho del paso peatonal, incluso entre muestras del plano.
 function behindTownHall(x,z){
  return x>=-61&&x<=-34&&z>=-930&&z<=-898&&(inside(x,z,solarBarcelona)||pip(x,z,.65,plazaPass)||inside(x,z,bendAsphalt))
 }
@@ -339,8 +347,9 @@ export function freePosition(x,z,map=false,allowed){
    let t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)),X=a+t*dx,Z=b+t*dz,dd=dist(x,z,X,Z)
    if(dd<d){d=dd;p=[X,Z]}
   }
-  const publicSpace=behindTownHall(x,z)||inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)||inChurchGarden(x,z)||inside(x,z,era)||inside(x,z,solarFragua)
-  if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||lots.some(l=>inside(x,z,l.pts))&&!inside(x,z,solarFragua)&&!behindTownHall(x,z)||d<9&&!publicSpace)) [x,z]=p
+  const openLot=inCubillicoYard(x,z)||behindTownHall(x,z)||inside(x,z,solarFragua)
+  const publicSpace=openLot||inside(x,z,squares[0].pts)||inside(x,z,concrete)||inside(x,z,openPlot)||inChurchGarden(x,z)||inside(x,z,era)
+  if(p&&d>2.42&&(!reachable||blocked(x,z,.63)||!openLot&&lots.some(l=>inside(x,z,l.pts))||d<9&&!publicSpace)) [x,z]=p
  }
  const valid=(u,v)=>(!map||accessible(u,v))&&!blocked(u,v,.56)&&(!allowed||allowed(u,v))
  if(valid(x,z))return [x,z]

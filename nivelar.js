@@ -1,7 +1,9 @@
 import {fuenteGround} from './shared/fuenteCorreos.js'
+import {cubillicoGround} from './shared/cubillicoPatio.js'
 // The 5 m DEM smooths the cut into the hillside across the ring itself.
 // Preserve the street grade outside the immediate perimeter.
 export function nivelar(x,z,original){
+  if(x>200&&x<320&&z> -905&&z< -800)return cubillicoGround(x,z,original)
   // El terreno interpolado del solar asomaría por las baldosas bajo la
   // ventana nueva del bar. Rebajar solo esa esquina de la cuadrícula.
   if(x>12&&x<18&&z> -1053&&z< -1047){

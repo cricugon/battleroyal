@@ -42,6 +42,7 @@ import {solarPlaceta} from './shared/mayor.js'
 import {casaRosaMayor} from './casaRosaMayor.js'
 import {fachadasBolea} from './boleaCasas.js'
 import {fachadasSalida} from './boleaSalida.js'
+import {fachadasCubillico} from './cubillicoCasas.js'
 import {healthFront} from './sanidad.js'
 import {housing,baseboard,wallSkin,wires,pavement,tileLip,reveal,skipFinish} from './exteriors.js'
 import {hedge} from './foliage.js'
@@ -314,9 +315,9 @@ function series(house,edge,L,H,f,wood,trim,paint,levels){
  }
  return false
 }
-// Tiradas de forma y acabado de los frentes sustituidos en la Bolea.
+// Tiradas de forma y acabado de los frentes sustituidos en la Bolea y Cubillico.
 // Mantener la secuencia de las demás fachadas y chimeneas del pueblo.
-const sorteosBolea={
+const sorteosFachadas={
  82:{0:[48,59],1:[32,48]},
  83:{0:[33,85],7:[19,32]},
  85:{0:[129,170],1:[49,62],2:[138,171],3:[49,62]},
@@ -329,6 +330,10 @@ const sorteosBolea={
  267:{1:[18,51],2:[25,60]},
  268:{3:[9,26]},
  270:{2:[18,40],3:[8,26],7:[9,21]},
+ 294:{0:[24,61],1:[15,34]},
+ 295:{0:[19,56],1:[10,24],2:[9,15]},
+ 297:{2:[24,69],3:[21,45],4:[29,68]},
+ 298:{0:[35,46]},
  388:{0:[21,69],1:[18,46],2:[11,23],3:[0,6],4:[8,12],5:[0,6],6:[19,45]},
 }
 export function buildings(scene){
@@ -400,6 +405,8 @@ export function buildings(scene){
  if(i===224)tile=0xba6845
  if(i===282||i===326)tile=0xb85540
  if(i===328)tile=0xb26b49
+ if(i===294||i===295)tile=0xb58a67
+ if(i===297)tile=0xc56843
  let tr=rand()<.52?paint:pick([0xcfb695,0xe0c7a6,0xe9d5bd,0xfcf1db,0xbdb9ae])
  let hasBal=rand()<.419
  let best=0,score=0;
@@ -414,8 +421,8 @@ export function buildings(scene){
  if(len<.1)continue
  let a=ground(x,z),b=ground(X,Z),y=hc?base:(a+b)*.5
  const f=frame((x+X)/2,y,(z+Z)/2,dx,dz),{plane:p,box,pt}=f,H=wallTop-y,L=len*.5
- if(fachadasBolea(i,j,f,L,H,a-y,b-y,tile)||fachadasSalida(i,j,f,L,H,a-y,b-y,tile)){
-  const [formas,acabados]=sorteosBolea[i][j]
+ if(fachadasBolea(i,j,f,L,H,a-y,b-y,tile)||fachadasSalida(i,j,f,L,H,a-y,b-y,tile)||fachadasCubillico(i,j,f,L,H,a-y,b-y,tile)){
+  const [formas,acabados]=sorteosFachadas[i][j]
   for(let n=0;n<formas;n++)rand()
   skipFinish(acabados)
   continue

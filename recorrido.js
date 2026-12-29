@@ -29,6 +29,7 @@ import {gardenLayout} from './shared/jardinIglesia.js'
 import {walks} from './shared/sidewalkCorners.js'
 import {anexoPts,alaBarcelona} from './shared/anexoMunicipal.js'
 import {solarPlot,medianera,curveBarcelona,solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
+import {yardAsphalt,yardIsland} from './shared/cubillicoPatio.js'
 
 const by=id=>document.getElementById(id)
 const select=by('point'),canvas=by('map'),g=canvas.getContext('2d')
@@ -114,6 +115,8 @@ function draw(){
  path(solarBarcelona,'#ae815f')
  path(plazaPass,'#ddd8ca')
  path(bendAsphalt,'#c7c8c6')
+ path(yardAsphalt,'#c7c8c6')
+ path(yardIsland,'#b8ab82')
  path(concrete,'#ede2d1')
  path(explanada,'#ede2d1')
  path(patioOutline,'#93b576')

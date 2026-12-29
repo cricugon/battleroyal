@@ -6,6 +6,10 @@ import {bonanzaPlaces} from './bonanza.js'
 // coordinates and an optional label for a closer look at a landmark.
 const lastBolea=survey.findIndex(([id])=>id==='bolea-n322')+1
 const extra=[
+ ['cubillico21',215.74,-838.95,'Cubillico 21 · Callejón de bajada',-.45],
+ ['bajada-cubillico',221,-850,'Cubillico · Entrada entre los pilares',-.464],
+ ['explanada-cubillico',238,-871,'Cubillico · Árboles de la explanada',-1.859],
+ ['subida-cubillico',241,-872,'Cubillico · Subida a las casas',2.43],
  ['solar-ayuntamiento',-44.6,-923.1,'Solar y paso a la Plaza Mayor',-3.42],
  ['bajada-barcelona',-34,-900.23,'Ayuntamiento desde la calle Barcelona',.762],
  ['casa-cazador',110.66,-1075.61,'Casa del Cazador desde Federico García Lorca',-.367],

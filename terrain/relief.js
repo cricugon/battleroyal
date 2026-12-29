@@ -9,12 +9,16 @@ export function makeRelief(sample){
   return a<b?lo*(1-b)+value(u,v+size)*(b-a)+hi*a:lo*(1-a)+value(u+size,v)*(a-b)+hi*b
  }
  function fine(u,v){
+  // Seguir las aceras de Cubillico al metro. En el llano basta la malla
+  // general, salvo en las celdas que cortan el talud del perímetro.
+  if(u>=210&&u<240&&v>=-870&&v< -835)return true
+  const cubillico=u>=210&&u<315&&v>=-900&&v< -810
   if(u>=-740&&u< -695&&v>=1720&&v<1860)return true
   const lorca=u>=80&&u<115&&v>=-1195&&v< -1115
   // El desnivel de la fuente se pierde al interpolar sobre la calle.
   if(fuente(u,v))return true
   const piscina=u>=-125&&u< -20&&v>=-1095&&v< -965
-  if(!lorca&&!piscina&&(u< -260||u>=-95||v< -1180||v>=-920))return false
+  if(!cubillico&&!lorca&&!piscina&&(u< -260||u>=-95||v< -1180||v>=-920))return false
   const key=u*10000+v
   if(tiles.has(key))return tiles.get(key)
   for(let x=u;x<=u+5;x++)for(let z=v;z<=v+5;z++){
@@ -47,7 +51,8 @@ export function makeRelief(sample){
   const cruce=x>=85&&x<=100&&z>=-855&&z<=-835
   const piscina=x>=-130&&x<=-20&&z>=-1100&&z<=-965
   const river=x>=-745&&x<=-695&&z>=1715&&z<=1860
-  if(!river&&!lorca&&!cruce&&!piscina&&(x< -265||x> -95||z< -1185||z> -920))return false
+  const cubillico=x>=205&&x<=315&&z>=-905&&z<=-810
+  if(!cubillico&&!river&&!lorca&&!cruce&&!piscina&&(x< -265||x> -95||z< -1185||z> -920))return false
   if(fine(x,z)){
    const step=spacing(x,z)
    for(let i=x;i<x+5;i+=step)for(let j=z;j<z+5;j+=step){

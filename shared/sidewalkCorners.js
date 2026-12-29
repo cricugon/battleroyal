@@ -4,6 +4,7 @@ import {barcelonaCurb} from './barcelona.js'
 // La acera gris continúa desde el edificio histórico hasta el ensanche.
 export const walks=strips.filter((_,i)=>![40,41,193,194,195].includes(i))
 walks.push([...strips[195],'greyPavers'])
+walks.push([222.96,-847.41,217.61,-837.92,.76,0,0])
 for(let i=1;i<barcelonaCurb.length;i++){
  walks.push([...barcelonaCurb[i-1],...barcelonaCurb[i],.65,0,0,'greyPavers'])
 }
@@ -13,6 +14,7 @@ for(let i=1;i<barcelonaCurb.length;i++){
 export const sidewalkCorners=new Map()
 for(const [x,z] of [
  ...barcelonaCurb.slice(0,-1),
+ [216.3,-842.07],[217.61,-837.92], // Entrada del callejón de Cubillico
  [112.835,-1080.848],[113.568,-1080.152],[115.315,-1080.492],[116.748,-1080.997], // Cancela del Cazador
  [8.13,-1048.22], // Esquina del anexo de piedra frente a Bar Nuevo
  [66.961,-1091.939], // Avenida del Ayuntamiento, junto a la mesa de ping-pong

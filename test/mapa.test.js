@@ -17,6 +17,65 @@ import {tennis,workout,court,bar} from '../sportsGround.js'
 import {roofTop} from '../shared/viveros.js'
 import {gardenLayout} from '../shared/jardinIglesia.js'
 import {cruz,point as calvario,hilada} from '../shared/calvario.js'
+import {cubillicoMesh,yardPosts} from '../shared/cubillicoPatio.js'
+
+test('Cubillico 21 · bajada continua y explanada a una cota inferior a las traseras',()=>{
+ const y=map.ground(242,-872)
+ assert.ok(map.ground(215.33,-836.19)>y+4&&map.ground(245,-843)>y+2)
+ let previous=map.ground(218.9,-843.35)
+ for(let i=1;i<=100;i++){
+  const x=218.9+i*.116,z=-843.35-i*.232
+  const h=map.ground(x,z)
+  assert.ok(h<=previous+.001&&h>previous-.08)
+  assert.ok(Math.abs(h-map.meshHeight(x,z))<.015)
+  previous=h
+ }
+ for(const [x,z] of [[237,-866],[244,-864],[250,-877],[268,-854],[304,-819]]){
+  assert.ok(Math.abs(map.ground(x,z)-y)<.04)
+  assert.equal(map.street(x,z),'Explanada de Cubillico')
+  assert.deepEqual(map.freePosition(x,z,true),[x,z])
+ }
+})
+
+test('Cubillico 21 · la malla cierra incluso el extremo del camino y permite ver el olivar',()=>{
+ for(const [x,z] of [...yardPosts,[259.38,-863.75],[275.32,-854.48]])assert.ok(map.blocked(x,z))
+ for(let i=1;i<cubillicoMesh.length;i++){
+  const [x,z]=cubillicoMesh[i-1],[u,v]=cubillicoMesh[i]
+  for(let k=0;k<=10;k++)assert.ok(map.blocked(x+(u-x)*k/10,z+(v-z)*k/10,.05))
+ }
+ const ray=h=>map.rayLimit(242.5,map.ground(242.5,-892.5)+h,-890.5,0,0,-1,4)
+ assert.ok(ray(.08)<2)
+ assert.equal(ray(1.35),4)
+ for(const [solo,team] of [[true,null],[false,null],[false,'azul']]){
+  const p={x:215.03,z:-836.34,team}
+  for(const [x,z] of [[229,-863.54],[240,-868],[264,-851],[304,-819]]){
+   map.moveStep(p,x-p.x,z-p.z,null,solo)
+   assert.ok(Math.hypot(p.x-x,p.z-z)<.01)
+  }
+  map.moveStep(p,6,0,null,solo)
+  assert.ok(p.x>307&&p.x<308)
+ }
+})
+
+test('Cubillico 21 · un coche baja entre los pilares, rodea los árboles y vuelve a la calle',()=>{
+ const x=215.03,z=-836.34
+ const route=[[229,-863.54],[240,-868],[250,-877],[266,-876],[273,-868.65],[279,-857.5],
+  [282.55,-846.3],[277,-843],[265,-849.5],[253,-854.2],[240,-868.5],[234,-867.4],
+  [229.75,-865.45],[226.32,-859.4],[x,z]]
+ for(const duel of [false,true]){
+  const car={...map.createCars()[0],x,z,y:map.ground(x,z),yaw:Math.atan2(229-x,-863.54-z)}
+  let step=0
+  for(let i=0;i<2200&&step<route.length;i++){
+   const [a,b]=route[step]
+   if(Math.hypot(a-car.x,b-car.z)<3){step++;continue}
+   const angle=Math.atan2(a-car.x,b-car.z)-car.yaw
+   const right=-3*Math.atan2(Math.sin(angle),Math.cos(angle))
+   car.speed=4
+   assert.ok(!map.drive(car,{forward:1,right},.025,[car],[],null,duel)&&car.speed>0)
+  }
+  assert.equal(step,route.length)
+ }
+})
 
 test('Los ejes de las calles del área jugable quedan libres cada 25 cm',()=>{
  let samples=0

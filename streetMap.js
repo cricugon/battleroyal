@@ -16,6 +16,7 @@ import {pradosAltos,corralAlto,carrilesAltos,sembrado} from './shared/caminoAlto
 import {mallaNave} from './shared/boleaInicio.js'
 import {anexoPts,alaBarcelona} from './shared/anexoMunicipal.js'
 import {solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
+import {yardAsphalt,yardIsland} from './shared/cubillicoPatio.js'
 import {chaletBolea} from './shared/boleaSalida.js'
 import {apron,canopy,eye,eyeRadius,yard,annex,eastShed,laneWall} from './shared/fair.js'
 import {fairBoundary} from './shared/fairWall.js'
@@ -104,6 +105,8 @@ export function streetMap(g,x,z,size,harinaRoute=false){
  path(g,solarBarcelona,'#ae815f')
  path(g,plazaPass,'#ddd8ca')
  path(g,bendAsphalt,'#c7c8c6')
+ path(g,yardAsphalt,'#c7c8c6')
+ path(g,yardIsland,'#b8ab82')
  path(g,cemeteryPlot.pts,'#4e7656','#e6e3d4',1.25)
  for(const outline of shedFootprints)path(g,outline,'#c9beb0','#4f4745',.7)
  path(g,cemeteryRoad,null,'#e1c390',5,false)

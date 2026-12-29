@@ -2,6 +2,7 @@ import lots from './geo/lots.json'
 import {parkOutline,barracksGarden,parkMeadow} from './shared/parqueCorreos.js'
 import {walks} from './shared/sidewalkCorners.js'
 import {solarBarcelona,plazaPass,bendAsphalt} from './shared/barcelona.js'
+import {yardAsphalt,yardIsland} from './shared/cubillicoPatio.js'
 import surfaces from './geo/roadSurface.json'
 
 import {grassMap,gravelMap,sandMap,cracked,tarmac,cobbles,asphaltNormal} from './surfaces.js'
@@ -115,6 +116,8 @@ function scape(g,w,h){
  path(bendAsphalt,0,'#b80000')
  path(plazaPass,0,'#ff0000')
  paintBoleaRoads(g,'#ae0000','#000')
+ path(yardAsphalt,0,'#b80000')
+ path(yardIsland,0,'#000070')
  contact(g)
 }
 function parcels(g,w,h){
@@ -241,6 +244,8 @@ function parcels(g,w,h){
  path(solarBarcelona);g.fillStyle='#ff00ff';g.fill()
  for(const {pts} of boleaPlots){path(pts);g.fillStyle=inks.grass;g.fill()}
  paintBoleaRoads(g,'#000',inks.concrete)
+ path(yardAsphalt);g.fillStyle='#000';g.fill()
+ path(yardIsland);g.fillStyle=inks.dirt;g.fill()
  rolling(g)
 }
 export function terrain(scene,detailed=false){

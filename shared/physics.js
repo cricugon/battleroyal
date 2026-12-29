@@ -34,6 +34,7 @@ import {cabinRay} from './cabin.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
+import {yardPosts} from './cubillicoPatio.js'
 import streetLamps from '../geo/streetLamps.json'
 import {benchMayor,prunedTrees} from './mayor.js'
 import {orchardProps} from './lorca.js'
@@ -213,7 +214,7 @@ export function installObstacles({movement=true}={}){
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292]).concat(bancosFragua)
   const circles=obstacles.circles.map(c=>c[0]===-51.9&&c[1]===-902.6?[...passageTree,...c.slice(2)]:c)
-  for(const [x,z,r,h,R=r] of [...circles,...cubillico.circles,...containerSolids(),...lamps,...signPosts,...southPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
+  for(const [x,z,r,h,R=r] of [...circles,...cubillico.circles,...yardPosts,...containerSolids(),...lamps,...signPosts,...southPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }

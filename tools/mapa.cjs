@@ -5,7 +5,8 @@ const root=path.resolve(__dirname,'..'),outfile=path.join(root,'test-build/mapa.
 es.buildSync({
  stdin:{resolveDir:root,contents:`
   export {installObstacles,canMove,moveStep,floorY,rayLimit} from './shared/physics.js'
-  export {places,blocked,roads,ground,freePosition} from './world.js'
+  export {places,blocked,roads,ground,meshHeight,street,freePosition} from './world.js'
+  export {createCars,drive} from './shared/driving.js'
   export {locations,viewpoint} from './shared/views.js'
   export {approach,passable,stairways} from './shared/tunnel.js'
   export {poolPath,serviceGate} from './shared/poolLane.js'

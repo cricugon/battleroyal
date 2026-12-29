@@ -189,6 +189,8 @@ Se contrastaron las fotografías aportadas con la [ortofoto del IGN](https://www
 | [Cruce de Mayor y Correos](/individual.html?vista=correos) | La casa roja y la estructura de hormigón detrás de la malla verde. |
 | [Mayor 31](/individual.html?vista=mayor31) | Salta el portón rojo para entrar al patio de césped artificial, con tres palmeras y una fuente de piedra. En Todos contra todos, el halo de [A peso de oro](README.md#a-peso-de-oro) aparece aquí 24 horas después de pagar la reserva. El Ribera espera en la calle, junto a la fuente de Correos. |
 | [Cubillico 3](/individual.html?vista=cubillico3) | Frente tapiado con ladrillo, pilares vistos y voladizos. |
+| [Cubillico 21](/individual.html?vista=cubillico21) y [bajada](/individual.html?vista=bajada-cubillico) | Sigue las aceras de cuadros entre la casa de teja vieja y el garaje de zócalo de piedra. El callejón baja junto a la casa ocre hasta los dos pilares rojos. |
+| [Explanada de Cubillico](/individual.html?vista=explanada-cubillico) y [vista hacia las casas](/individual.html?vista=subida-cubillico) | El asfalto rodea la isla de árboles y se estrecha hacia el este. La malla deja ver el olivar. Se puede entrar a pie o en coche. El desnivel de unos cuatro metros es aproximado. |
 
 En los tres modos, mira de frente la valla verde del 31 y pulsa **Espacio** o el botón de salto del móvil. Cruza el patio hacia la abertura en el lateral de la obra. Toma la escalera de la izquierda y cambia de sentido en cada descansillo hasta salir a la cubierta de la tercera planta. La posición de los escalones y las alturas se han estimado a partir del exterior.
 

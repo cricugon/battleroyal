@@ -695,7 +695,8 @@ export function grove(scene){
     const nearPool=dist(x,z,-133,-1031)<76
     const pinarBolea=x< -220&&x> -280&&z< -790&&z> -818
     const type=poplar?4:plum?1:!street&&(nearPool||pinarBolea||R()<.33)?2:0
-    const olive=x> -23&&x<106&&z> -644&&z< -550
+    const olive=x> -23&&x<106&&z> -644&&z< -550||
+      x===226.85&&z===-865.16||x>231&&x<295&&z< -895&&z> -938
     lesserTree(rec,x,ground(x,z),z,r,olive?3:type,street,detailed,R,pruned)
   }
   for(const [x,z,r,street,plum,pruned] of groveTrees){

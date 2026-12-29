@@ -1,5 +1,6 @@
 import fences from '../geo/fences.json'
 import {partyLine,fenceCorner} from './barcelona.js'
+import {yardFences} from './cubillicoPatio.js'
 import {hunterFence} from './hunterHouse.js'
 import {laneFences} from './cementerio.js'
 import {cierresAltos} from './caminoAlto.js'
@@ -65,6 +66,9 @@ export const boleaWalls=[
 ]
 allFences[235]=boleaWalls[0]
 allFences.push(boleaWalls[1])
+// El quiebro del antiguo lindero catastral detrás del nº 21 no divide la explanada.
+allFences[225]=yardFences[0]
+allFences.push(...yardFences.slice(1))
 // The ramp has its own two-level geometry and collision surfaces.
 export function mapFences(roads){
  const {pts,back}=garageFront

@@ -114,6 +114,7 @@ async function game(){
    'bolea-alto':.022,'camino-alto':-.061,cuadras:.026,boxes:.026,horquilla:-.027,'porton-cuadras':.04,'mayor-alto':-.04,
    fragua24:-.021,fragua33:-.031,'solar-fragua':-.11,fragua29:-.045,fragua34:-.106,
    'fragua-cubillico':-.028,fragua21:-.064,fragua20:-.081,
+   cubillico21:-.105,'bajada-cubillico':-.14,'explanada-cubillico':-.06,'subida-cubillico':.13,
    'casa-cazador':.15,'portal-cazador':.11,'solar-ayuntamiento':.17,'bajada-barcelona':.075,
    'jardines-iglesia':-.04,sacristia:-.146,parterres:-.08,'paseo-iglesia':-.08,'lorca-iglesia':-.03})[vista]??0
   const tunnel=view.underBridge||approach(x,z)
