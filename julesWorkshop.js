@@ -24,10 +24,13 @@ export function julesWorkshop(scene){
  }
  for(const row of rows){
   const geometry=mergeGeometries(row)
+  // Los modelos móviles traen triángulos consecutivos. La lluvia y los
+  // reflejos recorren por índice todas las mallas fijas del pueblo.
+  if(!geometry.index)geometry.setIndex(Array.from({length:geometry.attributes.position.count},(_,i)=>i))
   geometry.computeBoundingSphere()
   const mesh=new T.Mesh(geometry,materials.std)
   const {center,radius}=geometry.boundingSphere
-  const tris=geometry.attributes.position.count/3
+  const tris=geometry.index.count/3
   mesh.name='Cubillico · maquinaria agrícola'
   mesh.castShadow=mesh.receiveShadow=true
   mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=false

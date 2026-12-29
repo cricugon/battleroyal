@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {profiles,matchingProfile,normalizeSettings,recommended,frameLimiter,adaptiveResolution,minimapSizes} from '../quality.js'
+import {profiles,matchingProfile,normalizeSettings,recommended,frameLimiter,adaptiveResolution,minimapSizes,startupMessage} from '../quality.js'
+
+test('El aviso de WebGL 2 se reserva para fallos al crear el contexto',()=>{
+ assert.match(startupMessage(new Error('Error creating WebGL context.')),/WebGL 2/)
+ assert.match(startupMessage(new Error('Error creating WebGL context with your selected attributes.')),/WebGL 2/)
+ assert.doesNotMatch(startupMessage(new TypeError("Cannot read properties of null (reading 'array')")),/WebGL/)
+})
 
 test('Cada perfil gráfico conserva sus ajustes y admite cambios independientes',()=>{
  for(const [name,profile] of Object.entries(profiles)){

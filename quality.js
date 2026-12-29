@@ -14,6 +14,11 @@ export const profiles={
  ultra:{resolution:125,shadows:3,materials:1,distance:125,reflections:2,contact:2,dynamic:false,limit:0}
 }
 const isProfile=name=>Object.hasOwn(profiles,name)
+export function startupMessage(error){
+ return error?.message?.startsWith('Error creating WebGL context')?
+  'No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.':
+  'No se pudo cargar el juego. Recarga la página para volver a intentarlo.'
+}
 export function softwareRendering(){
  if(!globalThis.document?.createElement)return false
  if(typeof globalThis.robledoSoftware==='boolean')return globalThis.robledoSoftware

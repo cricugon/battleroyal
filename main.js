@@ -21,7 +21,7 @@ import {onlineCars,stationClock} from './online/cars.js'
 import {hash} from './online/appearance.js'
 import {makeAvatar} from './online/avatarModel.js'
 import {start} from './preview.js'
-import {frameLimiter} from './quality.js'
+import {frameLimiter,startupMessage} from './quality.js'
 import {setupGraphics} from './graphics.js'
 import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
@@ -1328,7 +1328,7 @@ export async function game(socket,duel,accountId,openWallet){
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)
   await frame()
  }catch(e){
-  lost('No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.',true)
+  lost(startupMessage(e),true)
   console.error(e)
   return
  }

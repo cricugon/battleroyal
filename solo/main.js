@@ -19,7 +19,7 @@ import {pavementHeight} from '../shared/crowd.js'
 import {markHit} from '../hitMarker.js'
 import {planVault,advanceVault,vaultPose,actorBlocks} from '../shared/vault.js'
 import {landingHint} from '../shared/ledges.js'
-import {frameLimiter} from '../quality.js'
+import {frameLimiter,startupMessage} from '../quality.js'
 import {setupGraphics} from '../graphics.js'
 import {setupSound,syncSoundIcon} from '../soundSettings.js'
 import {installObstacles,canMove,moveStep,rayLimit} from '../shared/physics.js'
@@ -1440,4 +1440,4 @@ async function game(){
  })
  if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked:pointer.locked,steps,hit,reload,hidden,kick,avg,mission})}
 }
-game().catch(e=>{console.error(e);by('message').textContent='No se pudo iniciar el juego. Comprueba que WebGL 2 esté activo y vuelve a cargar la página.'})
+game().catch(e=>{console.error(e);by('message').textContent=startupMessage(e)})

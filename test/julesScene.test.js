@@ -7,7 +7,9 @@ import {navaPlots,navaDemo} from '../shared/nava.js'
 
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
-  export {Scene,Vector3,PerspectiveCamera} from 'three'
+  export {Scene,Vector3,PerspectiveCamera,Color} from 'three'
+  export {julesWorkshop} from './julesWorkshop.js'
+  export {townReflection} from './reflection.js'
   export {createJulesScene,createJulesEscort,createFieldTractor} from './julesScene.js'
   export {actorsReady} from './models.js'
   export {installObstacles} from './shared/physics.js'
@@ -18,6 +20,7 @@ const {outputFiles}=buildSync({
 })
 const bundle={exports:{}}
 const context={
+ createImageData:()=>({data:[]}),putImageData(){},roundRect(){},createLinearGradient:()=>({addColorStop(){}}),
  scale(){},save(){},restore(){},translate(){},beginPath(){},lineTo(){},closePath(){},
  moveTo(){},arc(){},fill(){},stroke(){},fillRect(){},strokeRect(){},fillText(){},strokeText(){}
 }
@@ -26,6 +29,20 @@ init(bundle,globalThis,{location:{search:'?graficos=economico'}},async()=>({widt
  {createElement:()=>({getContext:()=>context})})
 const {Scene,actorsReady,installObstacles,ground,blocked,parkTractor,drive,Vector3,PerspectiveCamera,
  createJulesScene,createJulesEscort,createFieldTractor,julesLines}=bundle.exports
+
+test('Cubillico · el reflejo del pueblo admite la maquinaria de Jules al arrancar',()=>{
+ const {julesWorkshop,townReflection,Color}=bundle.exports
+ const yard=new Scene()
+ julesWorkshop(yard)
+ const mirror=townReflection(new Color())(julesStart.x,julesStart.z,1)
+ assert.ok(mirror.children.some(mesh=>mesh.visible))
+ assert.ok(yard.children.length>0)
+ for(const {geometry,userData} of yard.children){
+  assert.equal(geometry.index.count,geometry.attributes.position.count)
+  assert.equal(geometry.index.count,3*userData.tris)
+  assert.ok(geometry.index.array.every((i,n)=>i===n))
+ }
+})
 
 test('Cubillico · hueco junto a la valla y salida del tractor entre los dos pilares',()=>{
  installObstacles()
