@@ -15,7 +15,7 @@ export class HousingMission{
  start(p){
   const m=this.match
   if(p.team||p.bot||m.missionFor(p)||this.saving.has(p.id)||!canStartHousing(p))return
-  if(this.owner)return m.notice(p,busy)
+  if(this.owner||m.sphinx?.owner)return m.notice(p,busy)
   this.owner=p
   p.housing=beginHousing(m.now)
   this.freeze(p)
@@ -23,7 +23,7 @@ export class HousingMission{
  restart(p){
   delete p.retryMission
   if(p.housingReserved)return
-  if(this.owner)return this.match.notice(p,busy)
+  if(this.owner||this.match.sphinx?.owner)return this.match.notice(p,busy)
   Object.assign(p,START,{deck:null,tunnel:false,jump:0,vy:0,vault:null})
   this.start(p)
  }
@@ -69,15 +69,6 @@ export class HousingMission{
   this.saving.add(p.id)
   const confirm=result=>{
    this.saving.delete(p.id)
-   const current=m.players.get(p.id)
-   if(current){
-    if(result?.wallet!=null)current.wallet=result.wallet
-    if(result?.level!=null&&current.level!==result.level){
-     current.level=result.level
-     m.rosterVersion++
-    }
-    if(result?.paid||result?.error==='reserved')current.housingReserved=true
-   }
    if(p.housing!==run)return
    if(!result||result.error){
     if(result?.error==='reserved'){

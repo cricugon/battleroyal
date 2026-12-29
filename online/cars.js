@@ -65,6 +65,7 @@ export function onlineCars(duel=false){
    c.riverOwner=stops[i].riverOwner
    c.harinaRoute=q?q.harinaRoute:stops[i].harinaRoute
    if(c.crayfish)c.nico=(q||stops[i]).nico
+   if(c.sphinx)c.sphinxLoaded=!!(q?.sphinxLoaded??stops[i].sphinxLoaded)
    c.cargo=stops[i].cargo
    c.cargoClaim=stops[i].cargoClaim
    if(c.montero){

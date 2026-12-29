@@ -133,7 +133,7 @@ Las partidas en curso se actualizan con cada baja y periódicamente durante el j
 Abre `/panel` en la misma dirección del juego. El acceso es independiente de las cuentas de jugador. La sesión dura dos horas como máximo y termina si se reinicia el servidor. Usa **Cerrar sesión** al acabar. El panel es de consulta y no permite modificar cuentas, premios ni partidas.
 
 - Busca por nombre, filtra por modo o pulsa **en línea**. Puedes ordenar por conexión, partidas, tiempo, nivel, bajas o misiones. El resumen superior incluye todas las cuentas aunque filtres la tabla. Pulsa **Actualizar** para volver a consultar el servidor.
-- En **Inversor Misterioso**, pulsa **Han pagado** o **Sin pago**. Los contadores incluyen todas las cuentas. Dentro de **Sin pago** puedes separar las ofertas rechazadas de las misiones sin completar. Pulsa el estado del jugador para ver en **Misiones** el piso reservado, las 100 monedas y la fecha del pago, o el motivo por el que aún no tiene reserva.
+- En **Inversor Misterioso**, pulsa **Han pagado** o **Sin pago**. Los contadores incluyen todas las cuentas. Dentro de **Sin pago** puedes separar las ofertas rechazadas de las misiones sin completar. Pulsa el estado del jugador para ver en **Misiones** el piso reservado, las 100 monedas y la fecha del pago, o el motivo por el que aún no tiene reserva. La ficha separa esa reserva de la aportación posterior de 1.000 monedas en [A peso de oro](#a-peso-de-oro).
 - Abre un jugador para ver su actividad de los últimos siete días, el tiempo por modo, las bajas por arma, las partidas y resultados, las misiones con sus marcas y reservas, las medallas y el progreso. Las fechas se muestran en hora de Madrid. Cada participación cuenta una vez por jugador, así que un duelo con cuatro jugadores aporta cuatro partidas al total.
 - La última conexión toma la fecha más reciente entre el acceso a la cuenta, la entrada al juego y la actividad registrada. Hasta que una cuenta antigua vuelva a entrar, **≈** indica la última referencia disponible, que puede ser la fecha de alta. Las horas y los resultados abarcan el historial conservado.
 - En **Individual** con cuenta y conexión, el servidor registra las partidas nuevas y los resultados de las misiones en `soloActivity`. El juego comunica el inicio, la pausa, la reanudación, el fin y una señal por minuto de juego activo. Un cierre inesperado puede dejar sin registrar el último intervalo. Las marcas de misión comunicadas por el dispositivo son informativas y no dan premios. Se mantienen los datos locales anteriores sin importarlos. Los invitados y el archivo descargado quedan fuera del panel.
@@ -327,6 +327,16 @@ El inversor se queda el ático y cada vez te ofrece al azar uno de los otros och
 - **Pagar 100 monedas** requiere saldo suficiente. Al terminar la conversación, el servidor descuenta el importe y guarda en tu cuenta el piso y la fecha de la reserva. La misión queda cerrada para ti.
 
 Ambos finales cuentan para los **80 XP** de la primera vez. Puedes consultar tus ofertas y tu reserva en el historial de misiones.
+
+### A peso de oro
+
+Vuelve al patio de **Mayor 31** en **Todos contra todos** cuando hayan pasado **24 horas reales desde el pago de las 100 monedas** de [Tu primera ¿vivienda?](#tu-primera-vivienda). El tiempo sigue corriendo aunque salgas del juego. No hace falta haber ido al Arquillo.
+
+1. Entra a pie en el círculo y confirma con **E** o **Empezar misión**. El Inversor te deja su Ribera granate junto a la fuente de Correos. Sube con **C** o el botón del coche.
+2. Aparca en el círculo delante de **Súper M, Huertas 16**. Frena y pulsa **E** o **Cargar la esfinge**. El Tendero te ayuda a meterla en el maletero.
+3. Lleva la esfinge de vuelta a la fuente, detente y confirma la entrega. Puedes saltar cada escena con **Espacio**, el mando o el botón **Saltar**.
+
+En el patio, elige con las flechas y **Enter**, la cruceta y **× / A** o los botones de la pantalla. **No pagar** termina el encargo sin coste y te permite repetirlo enseguida. **Pagar 1.000 monedas** requiere saldo suficiente y cierra el encargo cuando acaba la conversación. Mantienes el mismo piso reservado en ambos casos. El primer final da hasta **80 XP** y queda registrado en **Misiones**.
 
 ### No sirve cualquier vino
 

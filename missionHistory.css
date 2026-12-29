@@ -40,6 +40,8 @@
 }
 .msSheet[data-mission=forage] .msBanner:before{background:linear-gradient(#ec9448,#ffd379 48%,#ac6b34 49%,#d29238)}
 .msSheet[data-mission=housing] .msBanner:before{background:linear-gradient(#69567a 0%,#ec806b 44%,#ffb968 72%)}
+.msSheet[data-mission=sphinx] .msBanner:before{background:linear-gradient(#102541,#23466a 67%,#9d662c)}
+.msSheet[data-mission=sphinx] .msBanner:after{background:linear-gradient(96deg,#08192e 3%,#112747dc 32%,transparent 76%)}
 .msSheet[data-mission=fiesta] .msBanner:before{background:linear-gradient(#493866,#de6671 46%,#f0ad57)}
 .msSheet[data-mission=wine] .msBanner:before{background:linear-gradient(#6c2c50,#b44d4e 48%,#f7b466)}
 .msSheet[data-mission=harina] .msBanner:before{background:linear-gradient(#325575,#ed9360 53%,#777950)}
@@ -119,11 +121,11 @@ td:last-child .msDiff,.msPay{justify-content:flex-end}
  .msNote{font-size:13px}
 }
 @media(max-width:560px){
- #missionHistory :is([data-mission=housing],[data-mission=wine]) h3{max-width:57%}
- .msSheet:is([data-mission=housing],[data-mission=wine],[data-mission=cordero],[data-mission=harina]) .msField{top:auto;bottom:0;transform:none;width:62%}
+ #missionHistory :is([data-mission=housing],[data-mission=wine],[data-mission=sphinx]) h3{max-width:57%}
+ .msSheet:is([data-mission=housing],[data-mission=wine],[data-mission=cordero],[data-mission=harina],[data-mission=sphinx]) .msField{top:auto;bottom:0;transform:none;width:62%}
 }
 @media(max-width:380px){
- .msSheet[data-mission=housing] tr>:nth-child(4){display:none}
+ .msSheet:is([data-mission=housing],[data-mission=sphinx]) tr>:nth-child(4){display:none}
 }
 @media(max-width:355px){
  .msCount{display:none}

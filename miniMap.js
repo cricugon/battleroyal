@@ -132,7 +132,7 @@ export function missionPinLayout(marker,point){
   return Math.hypot(u-a,v-b)<41
  })
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
- const housing=point.mission==='housing'
+ const housing=point.mission==='housing'||point.mission==='sphinx'
  if(point.mission==='crayfish'){
   if(u>862)return {u,v,x:u-28,y:v-17,left:869,top:v-91,width:149}
   if(point.x< -290)return {u,v,x:u+14,y:v+43,left:12,top:v+70,width:179}
@@ -188,7 +188,7 @@ export function missionPin(g,marker,point){
  const title=point.mission==='poaching'?poachingTitle:point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
+ const house=point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)

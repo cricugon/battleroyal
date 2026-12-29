@@ -652,6 +652,7 @@ export async function game(socket,duel,accountId){
   showInvitations()
   p.team=me.team
   p.housingReserved=!!me.housingReserved
+  p.sphinxReady=!!me.sphinxReady
   p.housingBusy=!!me.housingBusy
   p.corderoEligible=!!me.corderoEligible&&!duel
   p.corderoBusy=!!me.corderoBusy
@@ -675,7 +676,7 @@ export async function game(socket,duel,accountId){
   p.lakeTrip=!!me.lakeTrip
   p.lakeFromCubillo=!!me.lakeFromCubillo
   p.fishing=fishingPose(me.mission)?me.mission:null
-  p.investorCarId=drivingLesson(me.mission)?me.mission.carId:null
+  p.investorCarId=drivingLesson(me.mission)||me.mission?.kind==='sphinx'?me.mission.carId:null
   p.hunt=me.hunt
   p.huntEligible=!!me.huntEligible&&!duel
   p.huntUnlocked=me.huntUnlocked
@@ -1231,7 +1232,7 @@ export async function game(socket,duel,accountId){
    if(type==='roadChoice')return road.open()
    if(type==='roadHome')return vega.travel('bonanza')
    dispatch({type,...details})
-   if(['housingPay','housingReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
+   if(['housingPay','housingReject','sphinxPay','sphinxReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
    ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})

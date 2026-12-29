@@ -198,7 +198,6 @@ function install(group,n,edition){
  mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.76,0),2.65)
  const shell=new THREE.Bone(),hubs=[],wheels=[]
  shell.position.y=.54
- edition?.equip(shell)
  mesh.add(shell)
  for(let i=0;i<4;i++){
    const hub=new THREE.Bone(),wheel=new THREE.Bone()
@@ -211,7 +210,15 @@ function install(group,n,edition){
  const [x,y,z]=cabins[type],wheel=new THREE.Bone()
  wheel.position.set(x,y-.54,z)
  shell.add(wheel)
- mesh.bind(new THREE.Skeleton([shell,...wheels,...hubs,wheel]))
+ const bones=[shell,...wheels,...hubs,wheel]
+ // Algunas ediciones articulan una pieza más del mismo coche. El
+ // esqueleto y los índices de piel del tráfico permanecen intactos.
+ const rig=edition?.equip(shell,group,bones.length)
+ if(rig){
+   bones.push(rig.bone)
+   mesh.geometry=rig.geometry(mesh.geometry)
+ }
+ mesh.bind(new THREE.Skeleton(bones))
  group.add(mesh)
  let near=false,previousTime,previousPhase,driver,seated,passenger
  let pitch=0,roll=0,heave=0,vPitch=0,vRoll=0,vHeave=0
@@ -235,6 +242,7 @@ function install(group,n,edition){
    if(useClose!==near){
      near=useClose
      mesh.geometry=near?cabin[type]:traffic[type]
+     if(rig)mesh.geometry=rig.geometry(mesh.geometry)
      mesh.material=near?materials:body
    }
    // Ambient traffic has a permanent driver. The other cars can change

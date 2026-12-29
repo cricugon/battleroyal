@@ -2,6 +2,7 @@ import {ObjectId} from 'mongodb'
 import {levelForXp} from '../shared/levels.js'
 import {MEDAL_LABELS} from '../shared/duelAwards.js'
 import {missionBestAt} from './publicRewards.js'
+import {available as sphinxAvailable} from '../shared/sphinx.js'
 import {publicMissions as jobs,soloMissionKinds,wineProgress} from './wineProgress.js'
 
 const modes=['public','duel','solo']
@@ -14,7 +15,8 @@ const dayMs=86400000
 const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'})
 const userFields={name:1,createdAt:1,lastSeenAt:1,kills:1,deaths:1,coins:1,xp:1,
  'housingReservation.flat':1,'housingReservation.at':1}
-const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1,barUnlockedAt:1}
+const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1,barUnlockedAt:1,
+ 'housingReservation.mode':1,sphinxPaid:1}
 for(const job of jobs){
  const path='missions.'+job+'.'
  userFields[path+'runs']=1
@@ -100,11 +102,12 @@ function publicMissions(user){
  return Object.fromEntries(jobs.map(kind=>{
   const record=user.missions?.[kind]
   const recent=(record?.receipts??[]).slice(-32).map(({at,reward:{elapsed,coins,xp,paid,flat,fined}})=>({
-   at,elapsed,coins,xp,...(kind==='housing'&&{paid,flat}),...(kind==='cordero'&&{fined})
+   at,elapsed,coins,xp,...((kind==='housing'||kind==='sphinx')&&{paid,flat}),...(kind==='cordero'&&{fined})
   })).sort((a,b)=>b.at-a.at)
   const bestAt=missionBestAt(record)
   return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt,recent,
    ...(kind==='poaching'&&{eligible:user.missions?.hunt?.runs>0}),
+   ...(kind==='sphinx'&&{eligible:sphinxAvailable(user.housingReservation,user.sphinxPaid,Date.now())}),
    ...(kind==='wine'&&{eligible:wineEligible,barUnlockedAt:wineDone?bestAt??user.barUnlockedAt??null:null})}]
  }))
 }

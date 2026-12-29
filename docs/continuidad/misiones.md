@@ -51,11 +51,28 @@ El Inversor dice que lleva tiempo observando al jugador y le perdona la entrada.
 
 La opción de pagar queda visible y bloqueada sin saldo. El cobro se confirma al finalizar la conversación de aceptación. Ambos desenlaces completan la misión y optan a la experiencia de la primera vez. **Para retomar esta historia, comprueba la reserva**, aunque el historial diga que el jugador completó la visita varias veces. El piso ofrecido en una visita anterior puede ser distinto del reservado.
 
-**Promesa abierta.** «Vete tranquilo, que ya te llamaré cuando tu piso esté listo». No hay fecha de entrega. Una futura llamada debe distinguir al que espera noticias del que se fue sin pagar. El comentario del metro de Súper M y la historia del señor con sombrero que cuenta Santi en la pickup pueden salir antes de la visita.
+**Promesa abierta.** «Vete tranquilo, que ya te llamaré cuando tu piso esté listo». No hay fecha de entrega. Una futura llamada debe distinguir al que espera noticias del que se fue sin pagar. El comentario del metro de Súper M y la historia del señor con sombrero que cuenta Santi en la pickup pueden salir antes de la visita. En [A peso de oro](#a-peso-de-oro) vuelve a hablar de las llaves solo con quien pagó.
 
 **En la barra.** En [No sirve cualquier vino](#no-sirve-cualquier-vino) se habla del precio de la reserva. En Todos contra todos el jugador ha oído la oferta, pero puede haberla rechazado. En Individual el precio corre de boca en boca. Se puede conocer al Inversor [pescando](#el-negocio-del-sedal) aunque en ese modo no se ofrezca la visita a la obra.
 
 Fuentes en [los pisos y el texto](../../shared/housing.js), [la cámara](../../housingScene.js), [la elección](../../housingView.js), [la misión en el servidor](../../server/housingMission.js), [el cobro](../../server/publicRewards.js) y [los estados del panel](../../server/panelStats.js).
+
+## A peso de oro
+
+**El reencuentro.** En Todos contra todos, 24 horas reales después del pago en [Tu primera ¿vivienda?](#tu-primera-vivienda), vuelve a aparecer el halo en el patio de Mayor 31. Los dos encargos comparten el turno del patio. El [Inversor Misterioso](personajes.md#el-inversor-misterioso) saluda a [Tú](personajes.md#tú) con el piso concreto de la reserva. «¿Ya tiene las llaves?» Son las del coche. Acaba de llegarle un «adorno» que pesa «un poco».
+
+**El porte.** Presta el Ribera granate de [El negocio del sedal](#el-negocio-del-sedal), esta vez sin copiloto ni equipo de pesca. No presupone haber ido al Arquillo. Fuera de [Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda), en Huertas 16, el Tendero maldice al jugador y al del sombrero. Entre los dos meten en el maletero una esfinge egipcia de oro de casi medio coche de largo. El Tendero le manda recado al «faraón». A la vuelta, el Inversor ayuda a descargar junto a la fuente de Correos y da las gracias al verla entre las palmeras del patio.
+
+**Lo que se discute.** El jugador no ha visto avanzar la obra y sospecha que pagó la esfinge. El Inversor sostiene que mostrar el ático terminado le permitirá vender los demás pisos y financiar la obra. Pide **otras 1.000 monedas**. El ático sigue reservado para él. Ni el destino del dinero ni esas ventas están demostrados.
+
+| Decisión | Qué queda en la cuenta | Qué puede recordar el jugador |
+|---|---|---|
+| No pagar | Se registra la entrega sin gasto. Se puede repetir enseguida, también si falta saldo. | Le sugiere vender la esfinge. El Inversor le pide que se lo piense. |
+| Pagar | Se descuentan 1.000 al terminar la conversación y queda `sphinxPaid`. El encargo se cierra. | El Inversor promete llevarle las llaves de casa en persona. Sigue sin dar fecha. |
+
+Ambos finales conservan intacta la reserva original y cuentan para la experiencia de la primera vez. Para aludir al segundo pago hay que comprobar `sphinxPaid`. Ver la esfinge o tener un tiempo registrado no acredita el pago. No se requieren estas 1.000 monedas para el vino, la caza ni la pesca.
+
+Fuentes en [el plazo y las paradas](../../shared/sphinx.js), [los diálogos](../../shared/sphinxDialogue.js), [la puesta en escena](../../sphinxScene.js), [la esfinge](../../sphinxModel.js), [el Ribera](../../riberaModel.js), [el turno y los dos finales](../../server/sphinxMission.js), [el cobro](../../server/publicRewards.js) y [la ficha](../../missionHistory.js).
 
 ## Que no pare la feria
 
@@ -139,7 +156,7 @@ Fuentes en el [guion](../../shared/poaching.js), [el viaje](../../huntScene.js),
 
 **La charca.** El [Inversor Misterioso](personajes.md#el-inversor-misterioso) puede ser el primer vecino que conozca el jugador. En [el parque de Angelón](pueblo.md#la-charca-y-el-arquillo), frente a la piscina, le presta la caña y le da cebo para toda la lección, incluidos los tres lances del Arquillo. Con miga de pan, un tirón al hundirse el corcho y cinco vueltas de carrete sale una carpa. Si se suelta hay que volver a cebar. El pez vuelve al agua. El Inversor asegura haber pescado esa misma carpa por la mañana.
 
-**El Ribera granate.** Tras devolver la carpa, el jugador conduce hacia Albacete por la [N-322](../../MAPA.md#laguna-del-arquillo) con el Inversor de copiloto. Saltar la invitación deja el mismo coche a la salida del parque. Es un [familiar de techo crema](../../riberaModel.js) con detalles dorados, dos cañas y una nevera azul en la baca. La matrícula «RR · IM 31» alude a la casa de Mayor. El [Ribera verde de Axel](#el-rey-del-río) tiene otra matrícula y lleva una nevera roja.
+**El Ribera granate.** Tras devolver la carpa, el jugador conduce hacia Albacete por la [N-322](../../MAPA.md#laguna-del-arquillo) con el Inversor de copiloto. Saltar la invitación deja el mismo coche a la salida del parque. Es un [familiar de techo crema](../../riberaModel.js) con detalles dorados, dos cañas y una nevera azul en la baca. La matrícula «RR · IM 31» alude a la casa de Mayor. El [Ribera verde de Axel](#el-rey-del-río) tiene otra matrícula y lleva una nevera roja. En [A peso de oro](#a-peso-de-oro) se presta el mismo coche para otro porte, sin la carga de pesca.
 
 **La guantera.** Al subir por primera vez suena [«Ella y Yo»](../../sound.js), de Aventura y Don Omar. La [charla de carretera](../../shared/fishing.js) va de los planos de Brasil a los pisos de Manaos con vistas al Amazonas y al [crío pelirrojo](personajes.md#el-inversor-misterioso) que quiso pagar la entrada con cangrejos. Si el alumno se apea, la radio sigue y la charla se pausa. Se reanuda al volver al volante. Según lo que tarde en llegar, el jugador puede perderse el remate.
 

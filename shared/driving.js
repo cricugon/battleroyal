@@ -269,8 +269,8 @@ export function recoverySpace(car,cars,actors){
  return true
 }
 
-export function spawnInvestorCar(id,cars,actors=[]){
- for(const spot of fishingParking()){
+export function spawnInvestorCar(id,cars,actors=[],parking=fishingParking()){
+ for(const spot of parking){
   const car={id,...spot,y:ground(spot.x,spot.z),car:true,investor:true,seed:1,
    speed:0,steer:0,driver:null,integrity:100,destroyed:false}
   if(recoverySpace(car,cars,actors))return car

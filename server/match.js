@@ -30,6 +30,7 @@ import {PublicCoins} from './publicCoins.js'
 import {MissionCars,VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish} from './missions.js'
 import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
+import {SphinxMission} from './sphinxMission.js'
 import {WineMission} from './wineMission.js'
 import {BarTable,nearBar} from './barTable.js'
 import {BoardTable} from './boardTable.js'
@@ -126,6 +127,7 @@ export class Match{
   // no reinicia ni cancela el plazo, aunque se cree un avatar nuevo.
   this.blessings=new Map()
   this.housing=new HousingMission(this)
+  if(!duel)this.sphinx=new SphinxMission(this)
   this.wine=new WineMission(this)
   this.barTable=new BarTable(this)
   this.board=new BoardTable(this)
@@ -250,6 +252,7 @@ export class Match{
   if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
+  if(this.sphinx?.owner===p)return this.sphinx
   if(this.wine.owner===p)return this.wine
   if(this.mowing.owner===p)return this.mowing
   if(this.forage.owner===p)return this.forage
@@ -324,7 +327,8 @@ export class Match{
    prev.device=device
    prev.level=user.level??1
    this.setUpgrades(prev,user.storeUpgrades,user.disabledUpgrades)
-   if(user.housingReservation)prev.housingReserved=true
+   if(!this.duel&&user.housingReservation)Object.assign(prev,{housingReserved:true,housingReservation:user.housingReservation})
+   if(!this.duel&&user.sphinxPaid)prev.sphinxPaid=true
    this.wine.sync(prev,user)
    if(!this.duel&&!prev.team&&user.corderoEligible)prev.corderoEligible=true
    if(!this.duel&&!prev.team&&user.fishingDone){
@@ -359,7 +363,8 @@ export class Match{
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
   this.setUpgrades(p,user.storeUpgrades,user.disabledUpgrades)
   this.setAvatar(p,user.avatar,user.equippedSkins)
-  if(!team&&user.housingReservation)p.housingReserved=true
+  if(!team&&user.housingReservation)Object.assign(p,{housingReserved:true,housingReservation:user.housingReservation})
+  if(!team&&user.sphinxPaid)p.sphinxPaid=true
   if(!team)this.wine.sync(p,user)
   if(!this.duel&&!team&&user.corderoEligible)p.corderoEligible=true
   if(!this.duel&&!team&&user.fishingDone){
@@ -418,7 +423,8 @@ export class Match{
  }
  input(p,v){
   if(p.kartTrial)return
-  if(!p.connected||p.dead||p.vault||p.cinematic||p.trading||p.housing?.phase==='choice'||!v||typeof v!=='object')return
+  if(!p.connected||p.dead||p.vault||p.cinematic||p.trading||p.housing?.phase==='choice'||
+   this.sphinx?.owner===p&&this.sphinx.run.phase==='choice'||!v||typeof v!=='object')return
   const {yaw,pitch,right,forward}=v
   if(![yaw,pitch,right,forward].every(Number.isFinite))return
   if(p.vehicle&&!p.copilot){
@@ -457,6 +463,7 @@ export class Match{
    ...((car.cupra||car.crayfish||car.harinaRoute)&&{harinaRoute:car.harinaRoute||false}),
    ...(car.riverOwner!=null&&{riverOwner:car.riverOwner}),
    ...(car.crayfish&&{nico:!!car.nico}),
+   ...(car.sphinx&&{sphinx:true,sphinxLoaded:car.sphinxLoaded}),
    ...(car.cordero&&{cordero:true}),
    ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
    ...(model&&{[model]:true,owner:car.owner,fill:car.fill,seed:car.seed??0})}
@@ -522,6 +529,7 @@ export class Match{
   if(c.riverOwner!=null&&c.riverOwner!==p.id||p.riverTrip&&p.riverTrip.carId!==c.id)return
   if(p.lakeTrip||c.lakeOwner||p.vehicle||c.vespino&&c.owner!==p.id)return
   if(p.fishing&&(!drivingLesson(p.fishing)||!c.investor||c.id!==p.fishing.carId||c.owner!==p.id))return
+  if(this.sphinx?.owner===p&&this.sphinx.car!==c)return
   if(missionVehicle(c)&&c.owner!=null&&c.owner!==p.id)return
   if(c.montero&&!canDriveMontero(c,p))return
   if(c.driver!=null){
@@ -695,6 +703,10 @@ export class Match{
    if(p.fishing?.phase==='boat'&&v.type==='pickup')return this.take(p,v.id)
    if(p.fishing||v.type==='lakeBoard'||v.type==='lakeExit'||v.type==='missionCancel')return this.fishing.act(p,v)
   }else if(!p.team){
+   if(this.sphinx?.owner===p&&this.sphinx.run.phase==='choice'){
+    if(v.type==='sphinxPay'||v.type==='sphinxReject')this.sphinx.choose(p,v.type==='sphinxPay')
+    return
+   }
    if(fishingPose(p.fishing)||v.type==='fishingStart'||v.type==='lakeTravel')return this.fishing?.act(p,v)
    if(v.type==='hunt')return this.hunting?.action(p,v)
    if(this.huntMission?.owner===p&&this.huntMission.loaned&&['drop','pickup','reload','equip','holster'].includes(v.type))return
@@ -708,6 +720,8 @@ export class Match{
     return
    }
    if(v.type==='housingStart')return this.housing.start(p)
+   if(v.type==='sphinxStart')return this.sphinx?.start(p)
+   if(v.type==='sphinxAct')return this.sphinx?.act(p,v.phase)
    if(v.type==='wineStart')return this.wine.start(p)
    if(v.type==='wineTalk')return this.wine.talk(p)
    if(v.type==='missionStart')return this.mowing.start(p)
@@ -1074,6 +1088,7 @@ export class Match{
   this.harina.step()
   this.crayfish.step()
   this.housing.step()
+  this.sphinx?.step()
   this.wine.step()
   this.board.step()
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
@@ -1109,6 +1124,7 @@ export class Match{
    ...((p.vehicle?.cupra||p.vehicle?.harinaRoute)&&{harinaRoute:p.vehicle.harinaRoute||false}),
    ...(p.vehicle?.cordero&&{cordero:true,owner:p.vehicle.owner}),
    ...(p.vehicle?.investor&&{investor:true,owner:p.vehicle.owner}),
+   ...(p.vehicle?.sphinx&&{sphinx:true,sphinxLoaded:p.vehicle.sphinxLoaded}),
    ...(p.vehicle?.radioStartedAt!=null&&{radioStartedAt:p.vehicle.radioStartedAt}),
    ...(p.vehicle?.recoveredAt!=null&&{recoveredAt:p.vehicle.recoveredAt}),
    ...(p.vehicle&&{vehicle:p.vehicle.id,speed:round(p.vehicle.speed),steer:round(p.vehicle.steer),
@@ -1181,7 +1197,8 @@ export class Match{
    ...(this.cordero.owner===p?{mission:{...this.cordero.run}}:this.cordero.owner&&p.corderoEligible&&{corderoBusy:true}),
    ...(this.harina.owner===p?{mission:{...this.harina.run}}:this.harina.owner&&{harinaBusy:true}),
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),
-   ...(p.housing?{mission:{...p.housing}}:this.housing.owner&&!p.housingReserved&&{housingBusy:true}),
+   ...(p.housing?{mission:{...p.housing}}:(this.housing.owner||this.sphinx?.owner)&&!p.housingReserved&&{housingBusy:true}),
+   ...this.sphinx?.snapshot(p),
    ...(p.housingReserved&&{housingReserved:true}),
    ...(p.wineEligible&&{wineEligible:true}),
    ...(this.wine.owner===p?{mission:{...this.wine.run}}:this.wine.owner&&p.wineEligible&&{wineBusy:true}),

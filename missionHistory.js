@@ -10,6 +10,7 @@ import {readSoloHarina,readSoloCordero,soloCorderoEligible} from './solo/mission
 import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
 import {TITLE as housingTitle,PRICE,FLATS} from './shared/housing.js'
+import {TITLE as sphinxTitle,PRICE as sphinxPrice} from './shared/sphinx.js'
 import {TITLE as wineTitle,REWARD as wineReward} from './shared/wineInfo.js'
 
 const pitch=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
@@ -203,6 +204,30 @@ const lynx=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
   <path d="M-10 10Q0 6 10 10L0 19Z" fill="#281f20"/>
  </g>
 </svg>`
+const sphinx=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <rect width="300" height="152" fill="#102541"/>
+ <circle cx="173" cy="79" r="67" fill="#244568" stroke="#a57f41" stroke-width="2"/>
+ <circle cx="173" cy="79" r="59" fill="none" stroke="#f4c968" stroke-width="5" stroke-dasharray="1 6"/>
+ <path fill="#356383" d="M0 125 84 47 153 126 237 41 300 109V152H0Z"/>
+ <path fill="#1e3c56" d="M84 47 59 123 153 126ZM237 41 214 126 300 109Z"/>
+ <path fill="#9d662c" d="M0 120Q84 101 168 124T300 107V152H0Z"/>
+ <g stroke="#3b2a25" stroke-width="2.5" stroke-linejoin="round">
+  <path fill="#d99232" d="M144 70Q174 69 214 87Q256 68 267 100Q274 117 248 121H144Z"/>
+  <path fill="#f3b843" d="M252 116Q224 114 230 95Q243 84 254 98L267 119H209L214 112Z"/>
+  <path fill="#f9c453" d="M167 68Q145 72 141 105L101 109Q91 109 92 121H179L188 91Z"/>
+  <path fill="#ffdb74" d="M178 93Q171 109 154 110L120 112Q110 114 110 124H183L198 109"/>
+  <path fill="#edab39" d="M185 54Q196 75 213 87L172 94L163 68Z"/>
+  <path fill="#ffd968" d="M139 46Q141 32 167 36L187 52L176 83L148 78L133 77L132 65L125 63L135 54Z"/>
+  <path fill="#f8b740" d="M136 47Q123 34 162 25Q191 19 196 50L219 81L176 104L170 62L159 44Z"/>
+  <path fill="none" stroke="#225073" stroke-width="5" d="M164 45L193 40M170 55L195 51M174 66L201 62M176 78L209 72M178 90L209 83"/>
+  <path fill="#ffe895" d="M132 45L135 36L168 34L171 45Z"/>
+  <path fill="#283653" d="M139 54Q147 50 157 54L139 56ZM132 71L143 70M136 78L143 79L140 92L132 90Z"/>
+  <path fill="#d49538" d="M82 124H278V138H82Z"/>
+  <path stroke="#ffe894" stroke-width="4" d="M85 128H275M116 117L115 122M123 116L122 122M130 116L129 122"/>
+ </g>
+ <path fill="#fbe399" d="M232 11L234 21 244 23 234 25 232 35 230 25 220 23 230 21ZM100 27L102 34 109 36 102 38 100 45 98 38 91 36 98 34Z"/>
+</svg>`
+const sphinxCost=sphinxPrice.toLocaleString('es-ES',{useGrouping:'always'})
 const catalog=[{
  id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
  hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
@@ -280,6 +305,10 @@ const catalog=[{
  <path stroke="#101c29" stroke-width="7" d="M112 64l-12-27h100l-12 27"/></g></svg>`,
  hint:'Viaja a El Cubillo desde la Vega o por la N-322 pasada la Venta Bonanza. Habla con el mecánico en la nave blanca y azul.',
  prize:'Completa dos vueltas de prueba. Recibirás tu kart y acceso al taller, a Circuito y a Carrera. Hasta 80 XP. Solo una vez.'
+},{
+ id:'sphinx',name:sphinxTitle,place:'Patio de Mayor 31',art:sphinx,
+ hint:`Cuando pasen 24 horas desde que reservaste un piso en «${housingTitle}», vuelve al patio del Inversor. Lleva el Ribera granate a Súper M y tráele la esfinge de oro.`,
+ prize:`Ganas hasta 80 XP la primera vez. Puedes aportar ${sphinxCost} monedas para el ático del Inversor o rechazar el pago y repetir el encargo.`
 }]
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
@@ -301,12 +330,14 @@ function stat(label,value,caption=''){
 function flatLabel(flat){
  return FLATS.includes(flat)?flat.charAt(0).toUpperCase()+flat.slice(1):'—'
 }
-function line(result,index,best,local,housing){
+function line(result,index,best,local,kind){
  const {at,elapsed,coins,xp}=result
  const record=elapsed===best
  const diff=record?cup+'Récord':best?'+'+clock(elapsed-best):'—'
- const prize=local?'':housing?
-  `<td class="msFlat">${flatLabel(result.flat)}<small>${result.paid?'Reservado':'Rechazado'}</small>${xp?'<small>+'+Number(xp)+' XP</small>':''}</td>`:
+ const decision=kind==='housing'?[flatLabel(result.flat),result.paid?'Reservado':'Rechazado']:
+  kind==='sphinx'?[result.paid?sphinxCost+' monedas':'Sin pago',flatLabel(result.flat)]:null
+ const prize=local?'':decision?
+  `<td class="msFlat">${decision[0]}<small>${decision[1]}</small>${xp?'<small>+'+Number(xp)+' XP</small>':''}</td>`:
   `<td><span class="msPay">${coinIcon}+${Number(coins)}${xp?'<em>+'+Number(xp)+' XP</em>':''}</span></td>`
  return `<tr class="${record?'msBest':''}">
   <td>${index}</td><td>${day.format(at)} <small>${hour.format(at)}${result.fined?' · Multa de Fabio':''}</small></td>
@@ -316,15 +347,16 @@ function line(result,index,best,local,housing){
 
 function missionSheet(item,stats,local){
  const {runs,best,bestAt,recent}=stats
- const housing=item.id==='housing'
- const reserved=housing&&recent?.find(r=>r.paid)
+ const housing=item.id==='housing',sphinx=item.id==='sphinx'
+ const paid=(housing||sphinx)&&recent?.find(r=>r.paid)
+ const state=paid?(housing?'Piso reservado':'Pago confirmado'):'Completada'
  const sheet=document.createElement('section')
  sheet.className='msSheet'
  sheet.dataset.mission=item.id
  sheet.innerHTML=`
   <div class="msBanner">
    ${item.art}
-   <div class="msState ${runs?'msDone':''}">${reserved?check+'Piso reservado':runs?check+'Completada':flag+'Pendiente'}</div>
+   <div class="msState ${runs?'msDone':''}">${runs?check+state:flag+'Pendiente'}</div>
    <h3>${item.name}</h3>
    <div class="msPlace">${icon('M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z')}${item.place}</div>
   </div>`
@@ -344,9 +376,15 @@ function missionSheet(item,stats,local){
   ${stat('Media reciente',clock(average),recent.length?recent.length+(recent.length===1?' tiempo':' tiempos'):'')}
  </div>`)
  if(housing){
-  const detail=reserved?
-   `<strong>${flatLabel(reserved.flat)} · Reserva confirmada</strong>Pagaste ${PRICE} monedas el ${day.format(reserved.at)}. Esta misión ya está cerrada.`:
+  const detail=paid?
+   `<strong>${flatLabel(paid.flat)} · Reserva confirmada</strong>Pagaste ${PRICE} monedas el ${day.format(paid.at)}. Esta misión ya está cerrada.`:
    'Has rechazado la oferta. Vuelve al patio para ver otro piso.'
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing">${detail}</p>`)
+ }
+ if(sphinx){
+  const detail=paid?
+   `<strong>${flatLabel(paid.flat)} · Conservas tu reserva</strong>Pagaste ${sphinxCost} monedas para el ático del Inversor el ${day.format(paid.at)}. Esta misión ya está cerrada.`:
+   'Rechazaste el pago y conservas tu reserva. Puedes repetir el encargo en el patio del Inversor.'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing">${detail}</p>`)
  }
  if(item.id==='wine'){
@@ -367,7 +405,7 @@ function missionSheet(item,stats,local){
  sheet.insertAdjacentHTML('beforeend',`<div class="msList">
   <h4>Últimos tiempos</h4>
   <table aria-label="Últimos tiempos de ${item.name}">
-   <thead><tr><th>N.º</th><th>Fecha y hora</th><th>Tiempo</th><th>Al récord</th>${local?'':housing?'<th>Piso ofrecido</th>':'<th>Premios</th>'}</tr></thead>
+   <thead><tr><th>N.º</th><th>Fecha y hora</th><th>Tiempo</th><th>Al récord</th>${local?'':housing?'<th>Piso ofrecido</th>':sphinx?'<th>Aportación</th>':'<th>Premios</th>'}</tr></thead>
    <tbody></tbody>
   </table>
   ${pages>1?`<div class="msPages">
@@ -380,7 +418,7 @@ function missionSheet(item,stats,local){
  const [prev,next]=sheet.querySelectorAll('.msPages button')
  function page(n){
   const first=n*pageSize
-  sheet.querySelector('tbody').innerHTML=recent.slice(first,first+pageSize).map((r,i)=>line(r,runs-first-i,best,local,housing)).join('')
+  sheet.querySelector('tbody').innerHTML=recent.slice(first,first+pageSize).map((r,i)=>line(r,runs-first-i,best,local,item.id)).join('')
   if(pages===1)return
   sheet.querySelector('.msPages span').textContent=(n+1)+' / '+pages
   const focused=document.activeElement

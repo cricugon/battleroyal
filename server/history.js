@@ -144,6 +144,7 @@ export async function setupHistory(app, db, auth) {
   })
   const missionProjection = {
     _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1,
+    'missions.sphinx.receipts.reward.flat': 1, 'missions.sphinx.receipts.reward.paid': 1,
     'missions.cordero.receipts.reward.fined': 1
   }
   for (const kind of publicMissions) {
@@ -162,7 +163,7 @@ export async function setupHistory(app, db, auth) {
           kind === 'wine' ? !wineEligible && !wineDone : !mission && kind !== 'mowing') continue
       const recent = (mission?.receipts ?? []).slice(-32)
         .map(({ at, reward: { elapsed, coins, xp, flat, paid, fined } }) => ({
-          at, elapsed, coins, xp, ...(kind === 'housing' && { flat, paid }),
+          at, elapsed, coins, xp, ...((kind === 'housing' || kind === 'sphinx') && { flat, paid }),
           ...(kind === 'cordero' && { fined })
         }))
         .sort((a, b) => b.at - a.at)

@@ -8,6 +8,8 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 **Voz.** Habla poco. Suele darse cuenta de la trampa un momento antes que el jugador o un momento después de que ya no tenga arreglo. En la mini piensa «No sé yo si esta mini se la prestaban...». Cuando llama Javier le basta un «¿Sí?». Después de los disparos, «Me cago en el caballista». En el control intenta defenderse con «Son órdenes del alcalde. Si no llegamos, canta él».
 
+En [A peso de oro](misiones.md#a-peso-de-oro) pregunta si ya están las llaves, recuerda las cien monedas y pone en duda quién ha pagado la esfinge. Puede pedir que la próxima llamada sea por las llaves o proponer que el Inversor venda el adorno. No da por probada su sospecha.
+
 **Un silencio que cuenta.** Cuando el Caballista da por bueno pagar con una promesa, el jugador se queda allí. La cámara espera. Es el Caballista quien acaba preguntando por el dinero. Conviene conservar ese margen para que el jugador saque sus propias conclusiones.
 
 En [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) puedes hablar en primera persona de la mini y la feria. [Los guardias del control](feria.md#los-guardias-en-el-bar-nuevo) te reconocen desde la barra por la pickup tanto si pagaste como si diste la vuelta. De la obra solo hablas por experiencia en Todos contra todos. En Individual repites lo que se comenta sobre las cien monedas. En la barra empiezas pidiendo vino con paciencia y acabas suplicándole al Tabernero que te despache. Aunque hayas intentado escurrir el bulto, terminas admitiendo que conducías tú.
@@ -106,7 +108,9 @@ Abre con «Tranquilo, llevo tiempo observándote». Convierte el salto de la val
 
 **Voz.** Habla despacio y por extenso. Alterna halago, exclusividad y prisa por la supuesta demanda. El piso que le toque al jugador siempre será «el ideal para ti». Si acepta, lo llama valiente y promete avisar. Si rechaza, combina «no van a tardar en comprármelos» con «aquí sigo si te interesa».
 
-**Lo que promete y lo que cumple.** Se guarda el ático y ofrece una reserva. La obra sigue pendiente. Nadie ha enseñado llaves, fecha de entrega ni prueba de que exista esa cola de compradores. Tampoco se ha establecido que sea una estafa. En la pickup, Santi menciona a un señor con sombrero y Curro pregunta por las cien monedas. Es un guiño que no prueba que Santi haya pagado.
+**Lo que promete y lo que cumple.** Se guarda el ático y ofrece una reserva. La obra sigue pendiente. Nadie ha enseñado llaves de vivienda, fecha de entrega ni prueba de que exista esa cola de compradores. Tampoco se ha establecido que sea una estafa. En la pickup, Santi menciona a un señor con sombrero y Curro pregunta por las cien monedas. Es un guiño que no prueba que Santi haya pagado.
+
+**El faraón.** Solo si el jugador reservó piso, en [A peso de oro](misiones.md#a-peso-de-oro) lo llama «mi vecino» y recuerda qué vivienda eligió. Le presta el Ribera sin acompañarlo. Para el [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) es «el del sombrero» y ahora también «el faraón». El Inversor se preocupa más por la nariz de la esfinge que por el esfuerzo de subirla. Da las gracias, admite que las inversiones del ático van lentas y convierte la objeción del jugador en otro piropo. «Porque tú tienes vista». Si recibe las mil promete entregar las llaves en mano. Si no, lo invita a pensárselo. [La conversación](../../shared/sphinxDialogue.js) deja pendiente quién pagó el adorno y qué va a ocurrir con la obra.
 
 En [el interrogatorio del Tabernero](misiones.md#no-sirve-cualquier-vino), el jugador conoce el precio de oídas en Individual. Solo en Todos contra todos ha recibido una oferta. El Tabernero se queda con la duda de si el jugador llegó a reservar.
 

@@ -71,14 +71,36 @@ export class PublicCoins{
    this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})
   })
  }
- // Una reserva gasta saldo. Va en la cola de la cuenta para respetar los
- // abonos pendientes, sin sumar el gasto como premio en el historial.
  housing(p,elapsed,flat,pay,confirm){
+  this.investor(p,'housing',elapsed,[flat,pay],confirm)
+ }
+ sphinx(p,elapsed,pay,confirm){
+  if(p.team||p.bot||this.match.duel)return confirm?.({error:'locked'})
+  this.investor(p,'sphinx',elapsed,[pay],confirm)
+ }
+ // Las dos decisiones del Inversor van en la cola de la cuenta. El gasto
+ // se detalla en la misión y no suma ingresos al historial de la partida.
+ investor(p,kind,elapsed,choice,confirm){
   const now=this.match.now
-  this.credit(p,'housing',async token=>{
-   const {wineEligible,huntEligible,...reward}=await this.store.housing(p.id,now,token,elapsed,flat,pay)
+  this.credit(p,kind,async token=>{
+   const {wineEligible,huntEligible,...reward}=await this.store[kind](p.id,now,token,elapsed,...choice)
    return {coins:reward.wallet??p.wallet,day:p.dailyStreak,reward,wineEligible,huntEligible}
-  },confirm)
+  },reward=>{
+   const current=this.match.players.get(p.id)
+   if(current&&reward){
+    if(reward.wallet!=null)current.wallet=reward.wallet
+    if(reward.level!=null&&current.level!==reward.level){
+     current.level=reward.level
+     this.match.rosterVersion++
+    }
+    if(kind==='housing'&&(reward.paid||reward.error==='reserved')){
+     current.housingReserved=true
+     if(reward.paid)current.housingReservation={at:now,flat:reward.flat,mode:'public'}
+    }
+    if(kind==='sphinx'&&(reward.paid||reward.error==='completed'))current.sphinxPaid=true
+   }
+   confirm?.(reward)
+  })
  }
  wine(p,elapsed,confirm){
   const now=this.match.now

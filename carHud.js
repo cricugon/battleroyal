@@ -102,7 +102,7 @@ export function carHud(toggle,send=()=>{},onRecover){
   const canRecover=!!((missionVehicle(car)||car?.montero&&huntingTrip(mission))&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
-  const passenger=car.investor&&car.owner!==null?'Inversor Misterioso':car.nico?'Axel':car.rider?.name
+  const passenger=car.investor&&!car.sphinx&&car.owner!==null?'Inversor Misterioso':car.nico?'Axel':car.rider?.name
   if(rider.hidden===!!passenger)rider.hidden=!passenger
   if(passenger&&rider.textContent!=='Copiloto · '+passenger)rider.textContent='Copiloto · '+passenger
   if(canRecover){

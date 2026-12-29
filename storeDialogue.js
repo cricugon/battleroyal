@@ -62,6 +62,7 @@ export const lines={
   '¿Te pongo un bote de miel? A ver si se te endulza ese genio.',
   '¿Una botella de anís? Pa los rolletes, no te me emociones.',
   '¿Te llevas un metro? Así mides el piso ese que te han vendío.',
+  '¿Te echo una carretilla, figura? Aquí hay quien pide un adorno y hace falta el carné de camión.',
   '¿Te echo unas pilas pal mando? A ver si va a ser por eso que no aciertas.',
   '¿Unas magdalenas pa mojar? Aguantan el café de pie.',
   '¿Te pongo cuarto y mitad de mortadela? La de las olivas, como de chico.',

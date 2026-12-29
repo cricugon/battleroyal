@@ -12,10 +12,11 @@ import {TITLE as corderoTitle} from '../shared/corderoStory.js'
 import {TITLE as flourTitle} from '../shared/harinaStory.js'
 import {TITLE as huntTitle} from '../shared/huntTutorial.js'
 import {TITLE as poachingTitle} from '../shared/poaching.js'
+import {TITLE as sphinxTitle} from '../shared/sphinx.js'
 import {TITLE as fishingTitle} from '../shared/fishing.js'
 import {TITLE as netTitle} from '../shared/crayfish.js'
 import {kartTitle} from '../shared/kartLesson.js'
-const jobs={kart:kartTitle,crayfish:netTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle,poaching:poachingTitle}
+const jobs={kart:kartTitle,crayfish:netTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle,poaching:poachingTitle,sphinx:sphinxTitle}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -278,13 +279,13 @@ function history(data){
    <div>${m.mode==='solo'?count(m.missions,'misión','misiones'):count(m.kills,'baja')+' · '+count(m.deaths,'muerte')}<small>${m.mode==='solo'?'Individual':('Racha de '+m.bestStreak)}</small></div>
    ${notes.length||rewards?`<p>${[notes.join(' · '),rewards].filter(Boolean).join(' · ')}</p>`:''}</article>`
  })
- return header+games.join('')+pages(data)+'<p class="note">En Todos contra todos se muestran los ingresos de cada partida. Los gastos en reservas y los XP de las misiones se detallan en Misiones.</p>'
+ return header+games.join('')+pages(data)+'<p class="note">En Todos contra todos se muestran los ingresos de cada partida. Los pagos al Inversor y los XP se detallan en Misiones.</p>'
 }
 function missionList({player:p,missions}){
  const home=p.housingReservation
  const reason=p.housingStatus==='declined'?'Rechazó la oferta. Puede volver a intentarlo.':'Aún no ha completado la misión.'
  const reservation=`<div class="reservation ${p.housingStatus}">${icons('house')}<div>
-  <strong>Inversor Misterioso · ${home?'Pagado':'Sin pago'}</strong>
+  <strong>Inversor Misterioso · ${home?'Reserva pagada':'Sin reserva'}</strong>
   <small>${home?'Reserva confirmada · '+escape(home.flat)+' · 100 monedas':reason}</small></div>
   ${home?'<span>'+stamp(home.at)+'</span>':''}</div>`
  const blocks=Object.entries(missions).map(([mode,group])=>`<h3>${badge(mode)}</h3>`+

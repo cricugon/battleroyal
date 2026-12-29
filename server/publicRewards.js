@@ -2,6 +2,7 @@ import {ObjectId} from 'mongodb'
 import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
 import {addSkin} from './rewards.js'
 import {FLATS,PRICE} from '../shared/housing.js'
+import {PRICE as sphinxPrice,available as sphinxAvailable} from '../shared/sphinx.js'
 import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
 import {REWARD as wineReward} from '../shared/wineInfo.js'
 import {REWARD as flourReward} from '../shared/harinaStory.js'
@@ -89,7 +90,8 @@ export function setupPublicRewards(db){
   if(typeof token!=='string'||!token)throw new TypeError('Recibo de misión inválido.')
   const _id=ObjectId.createFromHexString(id)
   const path='missions.'+kind
-  const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1})}
+  const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1}),
+   ...(kind==='sphinx'&&{'housingReservation.at':1,'housingReservation.mode':1,sphinxPaid:1})}
   delete fields[path+'.runs'] // Esta misión se lee entera, incluidas las repeticiones.
   const result=(user,reward,amount)=>{
    const eligible={
@@ -131,15 +133,28 @@ export function setupPublicRewards(db){
     if(!wineEligible)return result(current,{error:'locked'},0)
     Object.assign(filter,wineRequirements)
    }
-   // Rechazar también completa la misión. Solo una reserva descuenta
-   // saldo, comprobándolo de nuevo al escribir por si se usó la tienda.
-   if(decision){
+   if(kind==='housing'){
     if(current.housingReservation)return result(current,{error:'reserved',flat:current.housingReservation.flat})
     filter.housingReservation=null
-    if(decision.paid){
-     if((current.coins??0)<PRICE)return result(current,{error:'funds'})
-     filter.coins={$gte:PRICE}
-    }
+   }
+   if(kind==='sphinx'){
+    const {at,flat,mode}=current.housingReservation??{}
+    if(current.sphinxPaid)return result(current,{error:'completed',flat})
+    if(!sphinxAvailable(current.housingReservation,current.sphinxPaid,now))return result(current,{error:'locked'})
+    // El piso y la fecha proceden de la reserva de esta cuenta. La segunda
+    // operación nunca la sustituye ni reabre la primera misión.
+    filter['housingReservation.flat']=flat
+    filter['housingReservation.at']=at
+    filter['housingReservation.mode']=mode??null
+    filter.sphinxPaid={$ne:true}
+    decision={...decision,flat}
+   }
+   // Rechazar también completa la misión. Verificar el saldo en la misma
+   // escritura que registra el pago por si se ha usado la tienda.
+   if(decision?.paid){
+    const cost=-coins
+    if((current.coins??0)<cost)return result(current,{error:'funds'})
+    filter.coins={$gte:cost}
    }
    const first=!mission,before=current.xp??0
    const total=Math.min(MAX_XP,before+(first?MISSION_XP:0))
@@ -153,7 +168,8 @@ export function setupPublicRewards(db){
    update.push({$set:{
     coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:total,
     ...(kind==='wine'&&{barUnlockedAt:now}),
-    ...(decision?.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
+    ...(kind==='housing'&&decision.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
+    ...(kind==='sphinx'&&decision.paid&&{sphinxPaid:true}),
     [path]:{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
    const user=await users.findOneAndUpdate(filter,update,{projection:missionFields,returnDocument:'after'})
@@ -165,6 +181,11 @@ export function setupPublicRewards(db){
  async function housing(id,now,token,elapsed,flat,pay){
   if(!FLATS.includes(flat)||typeof pay!=='boolean')throw new TypeError('Recibo de vivienda inválido.')
   return missionReward('housing',pay?-PRICE:0,id,now,token,elapsed,{kind:'housing',paid:pay,flat})
+ }
+
+ async function sphinx(id,now,token,elapsed,pay){
+  if(typeof pay!=='boolean'||!Number.isFinite(now))throw new TypeError('Recibo de la esfinge inválido.')
+  return missionReward('sphinx',pay?-sphinxPrice:0,id,now,token,elapsed,{kind:'sphinx',paid:pay})
  }
 
  // Gasto independiente del premio. Un mismo recibo confirma el pago
@@ -180,7 +201,7 @@ export function setupPublicRewards(db){
   const paid=!!updated||!!user.fiestaFines?.some(r=>r.token===token)
   return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
  }
- return {daily,kill,housing,fine,
+ return {daily,kill,housing,sphinx,fine,
   seenCoto:(id,total)=>users.updateOne({_id:new ObjectId(id),cotoIncome:{$gte:total}},{$max:{cotoSeen:total}}),
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),

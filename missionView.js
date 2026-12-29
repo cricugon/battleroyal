@@ -12,6 +12,7 @@ import {TITLE as fishingTitle,isFishing,drivingLesson,roadAside} from './shared/
 import {createHuntMissionView,huntAside} from './huntMissionView.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {TITLE as poachingTitle,huntingTrip} from './shared/poaching.js'
+import {TITLE as sphinxTitle} from './shared/sphinx.js'
 import {blessingTitle,needsVehicle} from './shared/blessing.js'
 import {aside as flourAside,TITLE as flourTitle} from './shared/harina.js'
 import {missionAnswers} from './missionAnswers.js'
@@ -104,7 +105,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const stableMovie=createForageScene(scene),stableField=createForageField(scene)
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
  const root=document.getElementById('mission'),find=s=>root.querySelector(s)
- const housing=createHousing?.(scene,root,send)
+ const housing=createHousing?.(scene,root,send,driverModel)
  const fishing=createFishingView(scene,driverModel)
  const nets=createCrayfishView(scene,driverModel)
  const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
@@ -171,7 +172,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  let action,actionPhase,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
  function act(){
   if(!action||root.hidden||button.hidden)return false
-  send(action,action==='crayfishAct'?actionPhase:action==='corderoAct'||action==='fishingAct'?{phase:actionPhase}:undefined)
+  send(action,action==='crayfishAct'?actionPhase:action==='corderoAct'||action==='fishingAct'||action==='sphinxAct'?{phase:actionPhase}:undefined)
   return true
  }
  button.onclick=act
@@ -185,10 +186,10 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const {coins,elapsed,best,xp,level,runs,first,individual,error}=result
   until=performance.now()+9000
   const transport=result.kind==='forage'
-  const home=result.kind==='housing'
+  const sphinx=result.kind==='sphinx',home=result.kind==='housing'||sphinx
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
@@ -241,7 +242,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    return
   }
   if(home){
-   write(find('.jobReward strong'),(result.paid?'Reserva confirmada · ':'Oferta rechazada · ')+result.flat)
+   write(find('.jobReward strong'),sphinx?'Esfinge entregada · '+(result.paid?'Aportación pagada':'Sin aportación'):
+    (result.paid?'Reserva confirmada · ':'Oferta rechazada · ')+result.flat)
    const decision=result.paid?'−'+Math.abs(coins)+' monedas   ·   Saldo '+result.wallet:'Sin coste   ·   Puedes volver cuando quieras'
    write(find('.jobReward p'),decision+(xp?'   ·   +'+xp+' XP   ·   Nivel '+level:''))
    write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):'')+(first?'   ·   Primera vez':''))
@@ -284,8 +286,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   document.body.classList.remove('missionMovie','missionTask')
  }
  function paint(p,m,car,busy,playing,now,forageBusy=false,fiestaBusy=false){
-  const home=m?.kind==='housing'
-  const visit=housing?.paint(p,m,playing,now)
+  const sphinx=m?.kind==='sphinx',home=m?.kind==='housing'||sphinx
+  const visit=housing?.paint(p,m,playing,now,car)
   const errand=wine?.paint(p,m,playing,now),fetching=m?.kind==='wine'
   const music=m?.kind==='fiesta',transport=m?.kind==='forage'
   const gig=fiesta.paint(p,m,car,fiestaBusy,playing,now)
@@ -297,7 +299,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&playing)
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
-  const sceneInfo=cray?net:angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null
+  const sceneInfo=sphinx?visit:cray?net:angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null
   answers.show(m,playing)
   actionPhase=cray?net.details:m?.phase
   write(exit,m?.kind==='river'?'Volver a Robledo':'Abandonar misión')
@@ -414,8 +416,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
     line=fiestaBusy?'Fabio ya ha mandado a alguien a por el grupo.':'Fabio busca a alguien para traer al grupo de flamenco.'
     if(!fiestaBusy){prompt='Empezar misión';action='fiestaStart'}
    }else if(visit?.near){
-    line=p.housingBusy?'El Inversor Misterioso está atendiendo a otro jugador.':'Habla con el Inversor Misterioso en el patio.'
-    if(!p.housingBusy){prompt='Empezar misión';action='housingStart'}
+    line=p.housingBusy?'El Inversor Misterioso está atendiendo a otro jugador.':
+     visit.second?'El Inversor te pide un favor. Le ha llegado un paquete.':'Habla con el Inversor Misterioso en el patio.'
+    if(!p.housingBusy){prompt='Empezar misión';action=visit.second?'sphinxStart':'housingStart'}
    }else if(atStables){
     line=forageBusy?'Otro jugador está llevando el forraje.':'Lleva paja al Caballista en menos de 10 minutos.'
     if(!forageBusy){prompt='Empezar misión';action='forageStart'}
@@ -488,8 +491,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    line=blessingTitle+' Vuelve cuando puedas conducir.'
   }
   card.hidden=!banner.hidden&&!m
-  if(card.hidden&&action&&!lesson?.near&&finishedKind===(trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
-  write(heading,net?.title??rod?.title??lesson?.title??(hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables)))
+  if(card.hidden&&action&&!lesson?.near&&finishedKind===(trip?.near?'harina':meal?.near?'cordero':gig?.near?'fiesta':visit?.near?visit.second?'sphinx':'housing':atStables?'forage':'mowing'))prompt='Repetir misión'
+  write(heading,visit?.title??net?.title??rod?.title??lesson?.title??(hunt||lesson?.near?huntTitle:flour||trip?.near?flourTitle:cooking||meal?.near?feast.title:fetching||errand?.near?wine.title:music||gig?.near?fair.TITLE:home||visit?.near?housing.title:title(transport||atStables)))
   timer.hidden=!m
   write(instruction,line+(m&&point&&!action?'  '+Math.round(distance(p,point))+' m':''))
   map.hidden=meter.hidden=!m||music||!!sceneInfo||transport||home||fetching||!m.count&&m.phase==='board'
