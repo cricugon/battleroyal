@@ -89,6 +89,12 @@
 <div class="overlay" id="modal" hidden>
 <section class="panel" id="pausemenu">
  <div class="tag">ROBLEDO ROYALE</div><h2 id="pausetitle">Menú de partida</h2><p class="liveNote">La partida sigue en curso mientras recorres el menú.</p>
+ <div class="actions">
+  <button id="resume" class="primary">Continuar</button>
+  <button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button>
+  <button type="button" id="switchMode" hidden>Cambiar de modo<small>Conservas tus enseres</small></button>
+  <button id="leave">Salir<small>Pierdes tus enseres</small></button>
+ </div>
  <div id="keylist">
  <div><kbd>W A S D</kbd> Moverse</div><div><kbd>Mayús</kbd> Correr</div>
  <div><kbd>Ratón</kbd> Mirar</div><div><kbd>Espacio</kbd> Saltar o trepar</div>
@@ -120,8 +126,7 @@
   <output aria-live="polite"></output>
  </div>
  <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
- <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="leave">Salir</button></div>
- <div class="footmenu"><button type="button" id="quickCircuit" hidden>Salir e ir a Circuito</button><button type="button" id="pauseWallet" aria-haspopup="dialog" aria-keyshortcuts="L">Extracto de monedas <kbd>L</kbd></button><button type="button" id="pauseCaptures" aria-haspopup="dialog">Mis capturas</button><button id="info">Fuentes y créditos</button><button id="rank" aria-haspopup="dialog">Jugadores y clasificación</button></div>
+ <div class="footmenu"><button type="button" id="quickCircuit" hidden>Ir al circuito</button><button type="button" id="pauseWallet" aria-haspopup="dialog" aria-keyshortcuts="L">Extracto de monedas <kbd>L</kbd></button><button type="button" id="pauseCaptures" aria-haspopup="dialog">Mis capturas</button><button id="info">Fuentes y créditos</button><button id="rank" aria-haspopup="dialog">Jugadores y clasificación</button></div>
 </section>
 <section class="panel" id="mapmenu" hidden>
  <div class="tag">ROBLEDO ROYALE</div><h2>Mapa del pueblo</h2>

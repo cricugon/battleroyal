@@ -2,7 +2,7 @@ import {ITEMS,PLAYER_HEIGHT} from './catalog.js'
 import {gunSpec} from './store.js'
 import {posture,eyeHeight,bodyHeight,proneLength} from './stance.js'
 import {monteroSeat} from './montero.js'
-import {pilot} from './arquillo.js'
+import {pilot,pedalSeatX} from './arquillo.js'
 export {EYE_HEIGHT} from './catalog.js'
 
 // Keep the clock of the burst across uneven frames. Never accumulate
@@ -297,9 +297,9 @@ export function traceShot(o,d,limit,actors,cars,dogs=[]){
   }
   if(a.pedal||a.fishing?.kind==='angling'||a.fishing?.boardedAt!=null){
    // El estado indica el centro del hidropedal. Pasamos el rayo al
-   // asiento del piloto, que gira con la barca y mira hacia la proa.
+   // asiento de cada ocupante, que gira con la barca y mira a proa.
    const s=Math.sin(a.yaw+Math.PI),c=Math.cos(a.yaw+Math.PI),u=o.x-a.x,v=o.z-a.z
-   const x=u*c-v*s-pilot.x,y=o.y-a.y-pilot.y,z=u*s+v*c-pilot.z
+   const x=u*c-v*s-pedalSeatX(a.pedal??a.fishing),y=o.y-a.y-pilot.y,z=u*s+v*c-pilot.z
    const dx=d.x*c-d.z*s,dz=d.x*s+d.z*c
    const head=cylinder(x,y,z-.13,dx,d.y,dz,.19,1.04,.73)
    const torso=cylinder(x,y,z-.04,dx,d.y,dz,.28,.73,0)

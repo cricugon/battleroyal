@@ -8,7 +8,7 @@ import {monteroFishingNotice} from './shared/montero.js'
 import {missingTackle,practiceWeight} from './shared/tackle.js'
 import {atRobledoExit,atArquilloExit,east} from './shared/n322.js'
 import {inCubillo,mechanic} from './shared/cubillo.js'
-import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,isFishing,drivingLesson,onShore} from './shared/fishing.js'
+import {START,TITLE,GATE,canLearn,atGate,dialogue,canLeave,nearestDock,dockAt,dockCrew,isFishing,drivingLesson,onShore} from './shared/fishing.js'
 
 const lakeName='Laguna del Arquillo'
 const boats=docks.map((d,dock)=>({...d,dock}))
@@ -19,10 +19,19 @@ function hint(m,t,p){
  const free=m.kind==='angling'
  switch(m.phase){
   case 'boat':{
-   if(dockAt(m)>=0)return ['Avanza y gira con los controles de movimiento. Solo puedes bajar en la playeta.','Atracar y bajar']
+   if(dockAt(m)>=0){
+    if(m.passenger)return ['Vas de acompañante. Podrás pescar cuando salgáis del pantalán.','Bajar a la playeta']
+    if(m.mate)return ['Tú llevas el timón. Alejaos del pantalán para pescar los dos.','Bajar a la playeta']
+    if(p.lakePlayers)return ['Espera aquí si quieres que suba alguien más. Usa los controles de movimiento para salir.','Atracar y bajar']
+    return ['Avanza y gira con los controles de movimiento. Solo puedes bajar en la playeta.','Atracar y bajar']
+   }
    const range=Math.round(gap(m,beach))
    const need=missingTackle(p)
    const result=m.missed&&t<4?'Se ha escapado. ':''
+   if(m.mate){
+    const role=m.passenger?'Acompañante':m.mateFishing?'Tu compañero pesca. El hidropedal está parado':'Llevas el timón'
+    return [result+role+' · '+(need||baitCount(p))+' · Playeta a '+range+' m',need?null:'Pescar']
+   }
    if(need)return [result+need+' Vuelve a la playeta ('+range+' m) y pasa por Súper M o el estanco.']
    return [result+baitCount(p)+' · Playeta a '+range+' m · Atraca allí para bajar.','Pescar']
   }
@@ -53,6 +62,7 @@ export function createFishingView(scene,driverModel){
   pedaloMusic(m,now,playing)
   light.group.visible=light.diamond.visible=false
   p.fishingMarker=null
+  p.lakeBoat=null
   const active=isFishing(m),water=active?m.lake:inLake(p.x,p.z)
   if(water){
    lake??=createArquillo(scene)
@@ -60,7 +70,8 @@ export function createFishingView(scene,driverModel){
    // En el barrido aún se ven todos amarrados. Al zarpar, el primero
    // acompaña al Inversor hasta la vuelta y deja su amarre vacío.
    const sailing=m?.kind==='fishing'&&!onShore(m)
-   const moored=active?boats.filter(b=>gap(m,b)>2.8&&(!sailing||b.dock!==m.dock)):boats
+   const moored=boats.filter(b=>(!active||gap(m,b)>2.8&&(!sailing||b.dock!==m.dock))&&
+    !p.lakePlayers?.some(q=>q.pedal&&gap(q,b)<2.8))
    movie.paint(p,now,moored)
   }else if(lake){
    lake.dispose()
@@ -88,6 +99,7 @@ export function createFishingView(scene,driverModel){
    const row=lines?.find(([a,b])=>t>=a&&t<b)??lines?.at(-1)
    const pose=m.phase==='boat'?{...m,x:p.x,z:p.z,yaw:p.yaw}:m
    const view=movie.update(pose,t,row)
+   if(m.mate)p.lakeBoat=movie.boat
    const where=water?lakeName:m.phase==='outro'?'Casa del Inversor · Calle Mayor':'Parque de Angelón'
    if(lines)return {film:true,title:TITLE,row,where,view}
    const [line,prompt]=hint(m,t,p)
@@ -110,7 +122,13 @@ export function createFishingView(scene,driverModel){
    if(canLeave(p))return p.lakeFromCubillo?
     {near:true,title,line:'Regresa a la N-322 junto al taller.',action:'lakeExit',prompt:'Volver a El Cubillo'}:
     {near:true,title,line:'Regresa por la N-322 a Venta Bonanza.',action:'lakeExit',prompt:'Volver a Robledo'}
-   if(nearestDock(p)>=0)return {near:true,title,line:'Elige un hidropedal en la playeta. Vuelve al aparcamiento para salir.',action:'lakeBoard',prompt:'Subir al hidropedal'}
+   const dock=nearestDock(p)
+   if(dock>=0){
+    const rider=p.lakePlayers&&dockCrew(p.lakePlayers,dock)
+    if(rider?.pedal.mate)return {near:true,title,line:'Las dos plazas están ocupadas. Prueba en otro pantalán.'}
+    if(rider)return {near:true,title,line:'Queda una plaza. Para ir a solas, elige otro pantalán.',action:'lakeBoard',prompt:'Subir de acompañante'}
+    return {near:true,title,line:'Elige un hidropedal en la playeta. Vuelve al aparcamiento para salir.',action:'lakeBoard',prompt:'Subir al hidropedal'}
+   }
    return {near:true,title,line:'Acércate a los hidropedales o vuelve al aparcamiento.'}
   }
   if(canLearn(p))return {near:true,title,line:'El Inversor Misterioso quiere enseñarte a pescar.',action:'fishingStart',prompt:'Empezar misión'}

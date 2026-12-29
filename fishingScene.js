@@ -5,7 +5,7 @@ import {face,frame,narrow,pulse,reach,setAt,shot,stand,talk} from './fiestaMotio
 import {hold} from './corderoModel.js'
 import {START as door} from './shared/housing.js'
 import {START as pond,PAN_SECONDS,onShore} from './shared/fishing.js'
-import {inWater,lakeCenter} from './shared/arquillo.js'
+import {inWater,lakeCenter,pedalSeatX} from './shared/arquillo.js'
 import {ground} from './world.js'
 import {makePedalo,makeBait,makeRod,makeFloat,makeFish,makeString,rodTip,pilot,posePedaller,seatPedaller} from './fishingModels.js'
 
@@ -42,13 +42,14 @@ function makeWaterRings(){
 
 function setupBoat(cast,player,friend,m,t,moving){
  const boat=cast.get('boat'+m.dock,()=>makePedalo(m.dock??0))
+ cast.boat=boat
  boat.visible=true
  boat.userData.pedal(t,moving)
  function aboard(actor,x){
   actor.userData.groundShadow.visible=false
   return seatPedaller(boat,actor,t,moving,x)
  }
- const b=aboard(player,pilot.x)
+ const b=aboard(player,pedalSeatX(m))
  const a=friend&&aboard(friend,-pilot.x)
  if(moving){
   for(const s of [-1,1]){
@@ -175,9 +176,11 @@ function fishing(cast,base,m,t,k,a,b,rod,him,me){
  const {phase,lake}=m
  const bait=phase==='bait',ready=phase==='cast',fly=phase==='wait',bite=phase==='bite'
  const reel=phase==='reel',catching=phase==='catch',dry=phase==='dry'
- const w=1+.64*narrow(),x=lake?pilot.x:0,y=lake?.95:1.13,z=lake?.044:.361
+ const w=1+.64*narrow(),x=lake?pedalSeatX(m):0,y=lake?.95:1.13,z=lake?.044:.361
+ // Abrir los dos sedales hacia fuera. La cámara sigue el hombro libre.
+ const side=m.passenger?1:-1,floatX=x+side*.17
  const water=lake?0:.082
- const d=lake?castRange(base,x-.17):6.84
+ const d=lake?castRange(base,floatX):6.84
  // Cada pulsación confirmada por el servidor hace girar el carrete y
  // arrastra la veleta durante unas décimas, sin saltos entre posiciones.
  if(!reel)cast.reel=null
@@ -192,7 +195,7 @@ function fishing(cast,base,m,t,k,a,b,rod,him,me){
  const poleUp=bait?.31:ready?.51:fly?.51+wind*1.23-.32*step(t,.45,.69)+.05*step(t,.69,1.35)
   :dry?.24+.26*progress+.21*sin(progress*PI):.24+tug+.5*progress+.39*lift
  const grip=y+.018*sin(2*t)+.18*wind+.049*lift+.04*progress
- setAt(rod,x-.099-.071*wind-.074*lift,grip,z-.18*wind,-.03-.099*wind-.153*lift)
+ setAt(rod,x-.099-.071*wind-.074*lift,grip,z-.18*wind,(m.passenger?.09:-.03)-.099*wind-.153*lift)
  rod.rotation.x=-max(lake?.06:.18,poleUp)
  const handle=rod.userData.handle
  handle.rotation.x=reel||dry?8*PI*progress+.66*sin(7*t):0
@@ -231,7 +234,7 @@ function fishing(cast,base,m,t,k,a,b,rod,him,me){
   hold(b,1,handle,.056,.069,0,1-prep)
   line.userData.draw(rod,baited.position,.018,end,.64)
   if(bait||u<.15)return shot(base,x+.384*w,y+.29,z+.39*w,x+.022,y+.036,z+.104)
-  return shot(base,x-1.42*w,y+1.12,-1.34*w,x,y+.31,z+.64)
+  return shot(base,x+side*1.42*w,y+1.12,-1.34*w,x,y+.31,z+.64)
  }
  if(catching){
   const species=m.fish?.species??'carp'
@@ -270,14 +273,17 @@ function fishing(cast,base,m,t,k,a,b,rod,him,me){
   line.userData.draw(rod,baited.position,.055,end,.74)
   rings.visible=k<.21||(release&&k>.92)
   rings.userData.ripple(mouth.x,water,mouth.z,t,1.05,.74,.87)
-  if(k<.22)return shot(base,x-1.68*w,water+(lake?.99:2.35),reachZ+.72*w,x,mouth.y-.12,mouth.z)
-  if(k<.74||!release)return shot(base,x+.36*w,y+.32,z+.76*w,x+.034,y+.186,z-.014)
-  return shot(base,x-1.78*w,y+(lake?.3:1.09),z+(lake?1.55:2.81)*w,x,mouth.y-.09,mouth.z)
+  if(k<.22)return shot(base,x+side*1.68*w,water+(lake?.99:2.35),reachZ+.72*w,x,mouth.y-.12,mouth.z)
+  if(k<.74||!release){
+   if(m.mate)return shot(base,x*.3,y+.4,z+1.36*w,x*.4,y+.07,z-.04)
+   return shot(base,x+.36*w,y+.32,z+.76*w,x+.034,y+.186,z-.014)
+  }
+  return shot(base,x+side*1.78*w,y+(lake?.3:1.09),z+(lake?1.55:2.81)*w,x,mouth.y-.09,mouth.z)
  }
  hold(b,1,handle,.056,.069,0)
  const motion=sin(t*16)
  const disturbance=bite?.078*motion-.071:reel?.053*motion:.012*sin(3*t)
- end.set(x-.17+(bite||reel?.04*motion:.012*sin(t)),water+disturbance,mix(d,min(d,lake?1.82:2.08),progress))
+ end.set(floatX+(bite||reel?.04*motion:.012*sin(t)),water+disturbance,mix(d,min(d,lake?1.82:2.08),progress))
  if(fly&&arc<1){
   const start=rodTip(rod)
   end.lerp(start,1-arc)
@@ -295,11 +301,11 @@ function fishing(cast,base,m,t,k,a,b,rod,him,me){
  if(dry)return shot(base,.54*w,1.38,.99*w,.14,1.15,-.2)
  if(fly&&t<1.84){
   const pan=step(t,.56,1.65)
-  return shot(base,x-1.9*w,2.12,-1.82*w,x,mix(y+.53,.59,pan),mix(.84,d,pan))
+  return shot(base,x+side*1.9*w,2.12,(m.mate?-2.54:-1.82)*w,x,mix(y+.53,.59,pan),mix(.84,d,pan))
  }
- if(reel)return shot(base,x-1.76*w,y+.99,-1.57*w,x,.63,mix(2.84,.93,progress))
+ if(reel)return shot(base,x+side*1.76*w,y+.99,-1.57*w,x,.63,mix(2.84,.93,progress))
  // Plano del flotador para poder leer el tirón sin taparlo con el avatar.
- return shot(base,x-.78*w,water+.69,d-1.26*w,x-.17,water+.053,d)
+ return shot(base,x+side*.78*w,water+.69,d-1.26*w,floatX,water+.053,d)
 }
 
 export function createFishingScene(scene,driverModel){
@@ -382,5 +388,5 @@ export function createFishingScene(scene,driverModel){
   for(const boat of fleet.values())boat.removeFromParent()
   fleet.clear()
  }
- return {update,paint,hide,dispose}
+ return {update,paint,hide,dispose,get boat(){return cast?.boat}}
 }

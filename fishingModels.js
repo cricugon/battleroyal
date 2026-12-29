@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {piece,attach,hold} from './corderoModel.js'
 import {sitFiestaActor} from './fiestaActors.js'
-import {pilot} from './shared/arquillo.js'
+import {pilot,pedalSeatX} from './shared/arquillo.js'
 
 const {PI,sin,cos,hypot,atan2,acos,asin}=Math
 const {clamp}=T.MathUtils
@@ -224,9 +224,34 @@ export function makeString(){
  return line
 }
 
+// El compañero copia la posición y el eje del casco que ya se ha dibujado,
+// tanto si pertenece al jugador local como si está en otra barca. Su caña
+// vive en su propio grupo para poder lanzar y recoger de forma independiente.
+export function remotePedaller(a,time,distance,shared){
+ const pedal=a.target.pedal,linked=!!shared
+ if(!a.pedalo||a.pedalo.userData.dock!==pedal.dock||!!a.pedalo.userData.linked!==linked){
+  removePedalo(a.pedalo)
+  a.pedalo=linked?new T.Group():makePedalo(pedal.dock)
+  a.pedalo.rotation.order='YXZ'
+  Object.assign(a.pedalo.userData,{dock:pedal.dock,linked})
+  a.group.add(a.pedalo)
+ }
+ const boat=a.pedalo
+ if(shared){
+  a.group.position.copy(shared.parent.position)
+  boat.quaternion.multiplyQuaternions(shared.parent.quaternion,shared.quaternion)
+  boat.userData.crankAngle=shared.userData.crankAngle
+ }else{
+  boat.rotation.y=a.yaw+PI
+  boat.userData.pedal(time,pedal.moving)
+ }
+ seatPedaller(boat,a.body,time,pedal.moving,pedalSeatX(pedal))
+ remoteRod(boat,a.body,time,pedal.casting&&distance<38,pedal)
+}
+
 // Los demás clientes sólo necesitan saber que está pescando. Reutilizan la
 // misma caña y los mismos agarres, sin replicar cada giro del carrete.
-export function remoteRod(boat,player,t,casting){
+export function remoteRod(boat,player,t,casting,pedal){
  if(!casting){
   if(boat.userData.tackle)boat.userData.tackle.visible=false
   return
@@ -236,9 +261,10 @@ export function remoteRod(boat,player,t,casting){
  const rod=tackle.userData.rod??=attach(tackle,makeRod())
  const float=tackle.userData.float??=attach(tackle,makeFloat())
  const line=tackle.userData.line??=attach(tackle,makeString())
- rod.position.set(pilot.x-.099,.95+.018*sin(2*t),.044)
- rod.rotation.set(-.26+.021*sin(1.43*t),-.03,0)
- float.position.set(pilot.x-.17,.015*sin(3*t),3.62)
+ const x=pedalSeatX(pedal)
+ rod.position.set(x-.099,.95+.018*sin(2*t),.044)
+ rod.rotation.set(-.26+.021*sin(1.43*t),pedal?.passenger?.09:-.03,0)
+ float.position.set(x+(pedal?.passenger?.17:-.17),.015*sin(3*t),3.62)
  float.position.y+=float.position.z*boat.rotation.x-float.position.x*boat.rotation.z
  line.userData.draw(rod,float.position,.071)
  const b=player.userData.joints

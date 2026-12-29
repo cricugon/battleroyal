@@ -171,14 +171,15 @@ async function game(){
  function warnBlessed(){
   message(blessingMessage(p.blessedUntil-Date.now()))
  }
- let practiceLoaded=false
+ let practiceProfile
  function refreshWine(){
   p.fishingDone=readSoloFishing(account).runs>0
   p.crayfishDone=readSoloCrayfish(account).runs>0
   p.birdsDone=p.crayfishDone&&readSoloBirds(account).runs>0
-  if(!practiceLoaded){
+  // La consulta de la sesión puede terminar después de empezar como invitado.
+  if(practiceProfile!==(account??null)){
    restorePractice(p,account)
-   practiceLoaded=true
+   practiceProfile=account??null
   }
   Object.assign(p,soloWineProgress(account))
   p.corderoEligible=soloCorderoEligible(account)
@@ -325,7 +326,15 @@ async function game(){
    if(type!=='fishingAct')return
    const reeling=mission.phase==='reel'
    const result=rod.fishAction(mission,missionClock(),p,details?.phase)
-   if(reeling&&mission.phase==='catch')recordSoloCapture(account,fishRecord(mission,Date.now()))
+   if(reeling&&mission.phase==='catch'){
+    const at=Date.now()
+    if(!mission.released){
+     // El reloj de la partida vuelve a cero al recargar la página.
+     mission.fish.id='fish-'+at+'-solo'
+     savePractice(p,account)
+    }
+    recordSoloCapture(account,fishRecord(mission,at))
+   }
    if(result==='launched')savePractice(p,account)
    if(result==='dock'){
     const d=docks[rod.dockAt(mission)]
@@ -427,7 +436,7 @@ async function game(){
     const event=net.act(mission,p,playedMs,details,practiceWeight(p))
     if(event==='full')return message('Mochila llena · Haz sitio y recoge de nuevo')
     if(event==='film'){
-     if(river()&&details.op==='set')savePractice(p,account)
+     if(river()&&(details.op==='set'||details.op==='lift'))savePractice(p,account)
      if(river()&&details.op==='lift')recordSoloCapture(account,crayfishRecord(mission.motion.count,false,Date.now()))
      clear();tip();resetStance(p)
      speedX=speedZ=walk=aim=kick=sprint=reload=0
@@ -600,6 +609,7 @@ async function game(){
     if(cray()){
      result.catchCount=mission.catchCount
      net.collect(p,mission.catchCount)
+     savePractice(p,account)
      recordSoloCapture(account,crayfishRecord(mission.catchCount,true,Date.now()))
     }
     if(feast())result.fined=!!mission.fined
@@ -784,6 +794,7 @@ async function game(){
  if(p.lakeTrip){rod.depart(p,p.lakeTrip);delete p.lakeTrip}
  delete p.fishBag
  if(p.bag)delete p.bag.crayfish
+ if(practiceProfile!==undefined)savePractice(p,account)
  p.birdSticks=[]
  p.birdFlights=[]
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()

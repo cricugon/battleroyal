@@ -135,6 +135,10 @@ class Room{
   if(!m.players.size&&m.board.phase==='lobby'&&!m.echato?.dead&&!m.wine.resumeDue(now)&&this.version===m.version&&!m.carUpdateDue(now)&&
    !m.publicCoins?.hidden.expired(now)&&![...m.loot.values()].some(l=>l.respawn||l.expires))return
   m.step(dt,now)
+  if(m.inventory&&now>=(this.nextBackpackSave??0)){
+   this.nextBackpackSave=now+1000
+   for(const p of m.players.values())if(p.connected)m.inventory.save(p,false,true)
+  }
   this.voice?.sync(now)
   if(!this.sockets.size)return
   m.history.checkpoint(now)
@@ -264,7 +268,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   if(player){
    publicRoom.voice.leave(socket)
    publicRoom.sockets.delete(id)
-   publicRoom.match.leave(player,true)
+   publicRoom.match.leave(player)
    delete socket.data.room
    delete socket.data.player
   }else if(socket.data.racing){
@@ -431,14 +435,20 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    if(room.match.wine.owner===player){
     console.info('Corte durante el encargo de Echato',room.match.wine.run.phase,player.device,reason)
    }
-   room.match.disconnect(player,reason)
+   // Una expulsión del servidor no es una baja ni un abandono voluntario.
+   // Retirar al jugador vivo sin dejar el cuerpo expuesto durante la reserva.
+   if(reason==='server namespace disconnect'&&room===publicRoom&&!player.dead){
+    room.match.leave(player)
+   }else room.match.disconnect(player,reason)
   })
-  socket.on('leave',()=>{
+  function exit(voluntary){
    if(clients.get(id)!==socket)return
    const {room,player}=socket.data
-   if(room)room.match.leave(player,true)
+   if(room)room.match.leave(player,voluntary)
    socket.disconnect(true)
-  })
+  }
+  socket.on('leave',()=>exit(true))
+  socket.on('switchMode',()=>exit(false))
   for(const event of ['input','action'])socket.on(event,v=>{
    const {room,player}=socket.data
    if(!allow(event==='input'?1:2)||!room||Date.now()>=room.endsAt)return

@@ -10,7 +10,7 @@ const {outputFiles}=buildSync({
   stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
     export {actorsReady,makePerson,makeCar} from './models.js'
     export {createMonteroModel} from './monteroModel.js'
-    export {makePedalo,seatPedaller,pilot} from './fishingModels.js'
+    export {makePedalo,seatPedaller,pilot,remotePedaller,removePedalo} from './fishingModels.js'
     export {poseFall} from './fallPose.js'
     export {poseSmokingAvatar} from './smokingView.js'
     export {policeReaction,pulse,stand,talk} from './fiestaMotion.js'
@@ -103,6 +103,40 @@ test('Arquillo · ambos tripulantes mantienen los pies en los pedales al avanzar
    }
   }
  }
+})
+
+test('Arquillo · los dos avatares comparten un casco y cada uno recoge su propio sedal',async()=>{
+ const {makePerson,remotePedaller,removePedalo,pilot}=await load('economico')
+ function rider(passenger){
+  const body=makePerson(passenger?4:3),group=new Group()
+  group.add(body)
+  return {body,group,yaw:.71,target:{pedal:{dock:2,passenger,moving:false,casting:true}}}
+ }
+ const a=rider(false),b=rider(true)
+ a.group.position.set(-4000,0,-4000)
+ remotePedaller(a,1,7)
+ remotePedaller(b,1,7,a.pedalo)
+ assert.ok(a.group.getObjectByName('Hidropedal del Arquillo'))
+ assert.ok(!b.group.getObjectByName('Hidropedal del Arquillo'))
+ const first=a.pedalo.userData.tackle,second=b.pedalo.userData.tackle
+ assert.ok(first.visible&&second.visible)
+ assert.ok(first.userData.float.position.x<0&&second.userData.float.position.x>0)
+ a.target.pedal.casting=false
+ remotePedaller(a,2,7)
+ assert.ok(!first.visible&&second.visible)
+ // A bordo, el giro se aplica a la raíz del plano local en vez de al casco.
+ for(const angle of [0,.45,-2.61]){
+  a.group.rotation.y=angle
+  remotePedaller(b,2,0,a.pedalo)
+  const seat=a.pedalo.worldToLocal(b.body.getWorldPosition(new Vector3()))
+  assert.ok(seat.distanceTo(new Vector3(-pilot.x,pilot.y,pilot.z))<1e-6)
+ }
+ removePedalo(a.pedalo)
+ b.target.pedal.passenger=false
+ remotePedaller(b,3,7)
+ assert.ok(b.group.getObjectByName('Hidropedal del Arquillo'))
+ assert.ok(b.pedalo.userData.tackle.userData.float.position.x<0)
+ removePedalo(b.pedalo)
 })
 
 test('Montero · el copiloto conserva asiento, puntería y retroceso al cambiar de conductor',async()=>{

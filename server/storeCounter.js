@@ -56,6 +56,10 @@ export class StoreCounter{
    delete p.spillAfterTrade
    this.match.spill(p)
   }
+  if(p.afterInventoryTrade){
+   p.afterInventoryTrade()
+   delete p.afterInventoryTrade
+  }else if(this.match.players.get(p.id)===p)this.match.inventory?.save(p)
  }
  trade(p,order,token,shop){
   const origin={x:p.x,y:p.y,z:p.z}

@@ -353,7 +353,7 @@ test('El despiece exige espacio y se entrega una sola vez al terminar, en la moc
  assert.ok(Math.abs(load(p)-kg-parts.reduce((n,t)=>n+t.weight,0))<.001)
 })
 
-test('Si interrumpen el despiece, se puede recoger sin duplicar la pieza tras muerte o desconexión',()=>{
+test('El despiece se interrumpe al moverse, la pieza cae al morir y se conserva en brazos tras un corte',()=>{
  const {p,q,m,a,shoot,act,wait,drops}=hunt()
  shoot()
  act(p,'skin')
@@ -368,7 +368,12 @@ test('Si interrumpen el despiece, se puede recoger sin duplicar la pieza tras mu
  act(q,'take')
  assert.ok(q.hunt&&!drops.size)
  m.disconnect(q)
- assert.ok(!q.hunt&&drops.has(a.id))
+ assert.ok(q.hunt&&!drops.has(a.id))
+ m.leave(q)
+ const again=m.join({id:q.id,name:q.name,huntUnlocked:true})
+ assert.equal(again.hunt.animal.id,a.id)
+ m.leave(again,true)
+ assert.ok(!again.hunt&&drops.has(a.id))
  assert.equal(drops.size,1)
 })
 

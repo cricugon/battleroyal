@@ -6,7 +6,7 @@ import {createVegaTool} from '../vegaHands.js'
 import {poplars,CHOP_MS,HIT_MS} from '../shared/poplar.js'
 import {axeModel} from '../poplarView.js'
 import {poseHuntAvatar} from '../vegaWildlife.js'
-import {makePedalo,seatPedaller,remoteRod,removePedalo} from '../fishingModels.js'
+import {remotePedaller,removePedalo} from '../fishingModels.js'
 import {huntProgress} from '../shared/hunting.js'
 import {equipmentVest} from './gear.js'
 import {makeAvatar,makeEchato} from './avatarModel.js'
@@ -606,7 +606,7 @@ function seatedCustomer(a,time,p,dt,punch){
   if(fist)a.gloves.right.quaternion.copy(b.R_Hand.quaternion)
  }
 }
-function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
+function animate(a,dt,p,time,replaying,focus,serverTime,inBar,sharedBoat){
  const t=a.target
  if(a.strike){
   const strike=a.strike
@@ -642,7 +642,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
   a.kart.userData.dispose()
   a.kart=null
  }
- if(a.pedalo&&(!sailing||a.pedalo.userData.dock!==t.pedal.dock)){
+ if(a.pedalo&&!sailing){
   removePedalo(a.pedalo)
   a.pedalo=null
  }
@@ -677,18 +677,8 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  const jump=T.MathUtils.smoothstep(t.jump||0,.01,.46)
  a.mesh.boundingSphere.center.set(0,.92-.39*low-.3*crawl,-.18*low-.5*crawl)
  if(karting)remoteKart(a,time,dt)
- else if(sailing){
-  // El servidor comparte el centro del hidropedal. Interpolar una sola vez
-  // para que el piloto no se deslice al virar o al cambiar de velocidad.
-  if(!a.pedalo){
-   a.pedalo=makePedalo(t.pedal.dock)
-   a.group.add(a.pedalo)
-  }
-  a.pedalo.rotation.y=a.yaw+PI
-  a.pedalo.userData.pedal(time,t.pedal.moving)
-  seatPedaller(a.pedalo,a.body,time,t.pedal.moving)
-  remoteRod(a.pedalo,a.body,time,t.pedal.casting&&distance<38)
- }else a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
+ else if(sailing)remotePedaller(a,time,distance,sharedBoat)
+ else a.body.userData.pose(0,0,0,{player:true,dt,time,speed:a.speed,distance,posture:level,
   meters:direction*travel,side:a.side,jump,vault:a.vault,gap:a.gap,ledge:a.ledge,grille:a.grille,correos:a.correos})
  const smoking=!seated&&t.smoke&&poseSmokingAvatar(a,serverTime,distance)
  const h=!t.dead&&!t.vehicle&&t.hunt
@@ -702,7 +692,8 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  a.heavy.visible=reinforced(t)
  a.shield.visible=t.shield>0||!!t.cinematic
  if(a.shield.visible){
-  a.shield.position.set(.56*crawl*sin(a.yaw),height*.5,.56*crawl*cos(a.yaw))
+  if(sailing)a.shield.position.set(a.body.position.x,height*.5,a.body.position.z)
+  else a.shield.position.set(.56*crawl*sin(a.yaw),height*.5,.56*crawl*cos(a.yaw))
   a.shield.rotation.y=a.yaw
   a.shield.scale.set(1,.55*height,1+.81*crawl)
  }
@@ -726,15 +717,18 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
    if(blocked(blend(p.x,x,i/distance),blend(p.z,z,i/distance),.008,true)){a.occluded=true;break}
   }
  }
- a.tag.visible=(focus||distance<38)&&(guest||!a.occluded)&&!p.hiddenNames?.includes(t.id)
+ const mate=sailing&&!replaying&&p.fishing?.mate===t.id
+ a.tag.visible=(focus||distance<38)&&(guest||!a.occluded)&&!p.hiddenNames?.includes(t.id)&&(!mate||p.fishing.phase==='boat')
  if(a.tag.visible){
   const data=a.tag.userData
   const speaking=!replaying&&p.barSpeakers?.has(t.id)
   // Solo generar la segunda textura la primera vez que hable este jugador.
   a.tag.material.map=speaking?(data.speaking??=plateTexture(t.name,t.team,true)):data.normal
-  const size=(guest ? min(.64,.035+distance*.064) : focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
+  // Los dos pescadores están en el mismo punto lógico, a unos 4,5 m de la cámara.
+  const size=(mate ? .215 : guest ? min(.64,.035+distance*.064) : focus ? .046+distance*.044 : min(.83,.066+distance*.033))/(p.zoom||1)
   a.tag.scale.set(size*a.tag.material.map.image.width/64,size,1)
-  a.tag.position.set(sailing?a.body.position.x:0,height+.07+size*.58,sailing?a.body.position.z:0)
+  const stagger=sailing&&t.pedal.passenger&&!mate?size:0
+  a.tag.position.set(sailing?a.body.position.x:0,height+.07+size*.58+stagger,sailing?a.body.position.z:0)
   if(guest)a.tag.position.y=min(a.tag.position.y,barFloor+barCeiling(t)-a.y-size*.5-.02)
   a.tag.material.opacity=focus?1:min(1,(38-distance)*.125)
  }
@@ -853,13 +847,17 @@ export function createEntities(scene,soft=false,duel=false){
   if(players){
    const replaying=replayVictim!==null
    active.clear()
+   let passengers
    for(const t of players){
     if(t.id===myId&&!showSelf||!Number.isFinite(t.x+t.z+t.y))continue
     let a=actors.get(t.id)
     const focus=t.id===replayVictim
     // Reuse live rigs. A departed bystander needs no new avatar for a replay.
     if(replaying&&!focus&&!a)continue
-    active.add(t.id)
+    // Montar primero el casco del piloto aunque subiese antes a la sala
+    // quien ocupa ahora el segundo asiento.
+    if(t.pedal?.passenger)(passengers??=[]).push(t.id)
+    else active.add(t.id)
     if(a&&(!replaying||focus)&&a.avatarCode!==t.avatarCode){
      leave(t.id,a)
      a=null
@@ -893,6 +891,7 @@ export function createEntities(scene,soft=false,duel=false){
     ghost(a,!!t.cinematic)
     a.target=t
    }
+   if(passengers)for(const id of passengers)active.add(id)
    snap=false
    for(const [key,a] of actors)if(!active.has(key)){
     // Keep the camera owner and the local player's rig hidden instead of
@@ -1000,7 +999,16 @@ export function createEntities(scene,soft=false,duel=false){
     a.group.visible=false
     continue
    }
-   animate(a,dt,p,time,replaying,id===replayVictim,serverTime,inBar)
+   const pedal=a.target.pedal
+   let shared
+   if(pedal?.mate){
+    if(!replaying&&p.fishing?.mate===id)shared=p.lakeBoat
+    else if(pedal.passenger&&active.has(pedal.mate)){
+     const pilot=actors.get(pedal.mate)
+     if(pilot.target.pedal?.mate===id&&pilot.group.visible)shared=pilot.pedalo
+    }
+   }
+   animate(a,dt,p,time,replaying,id===replayVictim,serverTime,inBar,shared)
   }
   const far=soft?42:66
   if(!replaying)coins?.update(time,p,far)

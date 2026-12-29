@@ -1,6 +1,6 @@
 import * as rod from '../shared/fishing.js'
 import {fishRecord} from '../shared/captures.js'
-import {docks,beach} from '../shared/arquillo.js'
+import {docks,beach,inWater,onBeach} from '../shared/arquillo.js'
 import {resetStance} from '../shared/stance.js'
 import {still} from '../shared/motion.js'
 import {carBlocks,missionVehicle,recoverySpace,spawnInvestorCar} from '../shared/driving.js'
@@ -15,6 +15,23 @@ function settle(p){
  p.input=still()
  p.reloadAt=0
  p.tunnel=false
+}
+
+function solo(run){
+ delete run.mate
+ delete run.passenger
+ delete run.mateFishing
+ run.speed=0
+}
+
+// Si otra embarcación o un coche ocupan el lugar guardado, buscar sitio
+// en la misma superficie sin desplazar a los jugadores que siguen allí.
+function nearby(x,z,step,free){
+ if(free(x,z))return {x,z}
+ for(let r=step;r<=step*5;r+=step)for(let i=0;i<16;i++){
+  const u=x+r*Math.cos(i*Math.PI/8),v=z+r*Math.sin(i*Math.PI/8)
+  if(free(u,v))return {x:u,z:v}
+ }
 }
 
 // Alguien puede haber aparcado o detenido su coche en el punto de partida.
@@ -44,6 +61,89 @@ export class Fishing{
  constructor(match){
   this.match=match
   this.serial=0
+  this.returnSeats=new WeakMap()
+ }
+ location(p){
+  if(!p.lakeTrip||p.dead||p.team||p.bot||p.fishing&&p.fishing.kind!=='angling')return
+  const {x,y,z,yaw}=p.lakeTrip,boat=p.fishing
+  // El coche ya vuelve a la carretera al liberar la visita. El lance,
+  // la picada y la captura nunca se reconstruyen a partir de la posición.
+  return {kind:'lake',origin:{x,y,z,yaw},x:p.x,y:0,z:p.z,yaw:boat?.yaw??p.yaw,pitch:boat?0:p.pitch,
+   ...(boat&&{dock:boat.dock,...(boat.mate&&{mate:boat.mate})})}
+ }
+ resume(p,at){
+  const m=this.match
+  if(at?.kind!=='lake'||!at.origin||!p.fishingDone||p.dead||p.team||p.bot||p.vehicle||m.missionFor(p))return false
+  const {origin,x,z,yaw,pitch,dock}=at
+  if(![x,z,yaw,pitch,origin.x,origin.z,origin.yaw].every(Number.isFinite)||!rod.atLakeAccess(origin))return false
+  const boat=dock!=null
+  if(boat?(!Number.isInteger(dock)||!docks[dock]||!inWater(x,z,1.8)):!onBeach(x,z))return false
+  p.lakeTrip={x:origin.x,z:origin.z,y:ground(origin.x,origin.z),yaw:origin.yaw}
+  settle(p)
+  if(boat){
+   const pilots=[...m.players.values()].filter(q=>q.connected&&q.fishing?.kind==='angling'&&!q.fishing.passenger)
+   // Si salieron los dos, solo quien salió primero tenía todavía pareja
+   // al guardar la posición. Se pueden reconectar en cualquier orden.
+   const pilot=pilots.find(q=>(q.id===at.mate||this.returnSeats.get(q.fishing)===p.id)&&
+    !q.fishing.mate&&Math.hypot(q.x-x,q.z-z)<3)
+   if(pilot){
+    p.fishing=rod.board(m.now,dock)
+    this.pair(p,pilot)
+    return true
+   }
+   const spot=nearby(x,z,3.2,(u,v)=>inWater(u,v,1.8)&&pilots.every(q=>Math.hypot(q.x-u,q.z-v)>=3))
+   if(spot){
+    p.fishing={...rod.board(m.now,dock),...spot,yaw}
+    if(at.mate)this.returnSeats.set(p.fishing,at.mate)
+    rod.place(p,p.fishing)
+    return true
+   }
+  }
+  const spot=boat?beach:nearby(x,z,1,(u,v)=>onBeach(u,v)&&!m.carAt(u,v))??beach
+  rod.place(p,{...spot,y:0,yaw})
+  p.pitch=Math.max(-1.45,Math.min(1.45,pitch))
+  return true
+ }
+ board(p){
+  const m=this.match,dock=rod.nearestDock(p)
+  if(dock<0)return
+  const pilot=rod.dockCrew(m.players.values(),dock)
+  if(pilot?.fishing.mate)return m.notice(p,'Ese hidropedal ya lleva a dos. Prueba en otro pantalán.')
+  settle(p)
+  p.fishing=rod.board(m.now,dock)
+  if(!pilot)return rod.place(p,p.fishing)
+  this.pair(p,pilot)
+ }
+ pair(p,pilot){
+  this.returnSeats.delete(pilot.fishing)
+  pilot.fishing.mate=p.id
+  Object.assign(p.fishing,{mate:pilot.id,passenger:true,dock:pilot.fishing.dock})
+  this.syncCrew(p)
+  this.match.notice(pilot,'Ha subido '+p.name+'. Tú llevas el timón.')
+  this.match.notice(p,'Compartes hidropedal con '+pilot.name+'. Puedes pescar con tu caña.')
+ }
+ // Cada plaza tiene su propio lance, reloj de picada y mochila. Solo el
+ // piloto integra el movimiento, sea cual sea el orden del turno del servidor.
+ syncCrew(p){
+  const run=p.fishing
+  if(!run.mate)return
+  const other=this.match.players.get(run.mate)
+  if(other?.fishing?.mate!==p.id)return solo(run)
+  const pilot=run.passenger?other:p,passenger=run.passenger?p:other
+  const a=pilot.fishing,b=passenger.fishing
+  a.mateFishing=b.phase!=='boat'
+  b.mateFishing=a.phase!=='boat'
+  if(a.mateFishing||b.mateFishing)a.speed=0
+  Object.assign(b,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,speed:a.speed})
+  rod.place(passenger,b)
+ }
+ unpair(p){
+  if(!p.fishing?.mate)return
+  const other=this.match.players.get(p.fishing.mate)
+  if(other?.fishing?.mate!==p.id)return
+  solo(other.fishing)
+  settle(other)
+  this.match.notice(other,'Te has quedado al timón del hidropedal.')
  }
  act(p,v){
   const m=this.match
@@ -54,10 +154,12 @@ export class Fishing{
    const before=p.fishing.phase
    if(rod.fishAction(p.fishing,m.now,p,v.phase)==='dock'){
     const d=docks[rod.dockAt(p.fishing)]
+    this.unpair(p)
     delete p.fishing
     rod.place(p,{...beach,x:d.x,yaw:0})
     settle(p)
    }else{
+    this.syncCrew(p)
     if(before==='reel'&&p.fishing.phase==='catch')m.capture?.(p,fishRecord(p.fishing,m.now))
     p.cinematic=rod.fishingFilm(p.fishing)
    }
@@ -65,13 +167,7 @@ export class Fishing{
   }
   if(p.lakeTrip){
    if(v.type==='lakeExit'&&rod.canLeave(p))return this.depart(p)
-   if(v.type==='lakeBoard'){
-    const dock=rod.nearestDock(p)
-    if(dock<0)return
-    p.fishing=rod.board(m.now,dock)
-    settle(p)
-    rod.place(p,p.fishing)
-   }
+   if(v.type==='lakeBoard')return this.board(p)
    return
   }
   if(m.missionFor(p))return
@@ -95,6 +191,7 @@ export class Fishing{
   const m=this.match,{car}=p.lakeTrip
   const at=roadReturn(m,p.lakeTrip)
   if(!at&&!leaving)return m.notice(p,'Hay atasco en la nacional. Inténtalo en un momento.')
+  this.unpair(p)
   delete p.fishing
   rod.depart(p,at??p.lakeTrip)
   delete p.lakeTrip
@@ -153,6 +250,7 @@ export class Fishing{
    if(event==='spawn')return this.spawn(p)
   }
   rod.place(p,run)
+  this.syncCrew(p)
   p.cinematic=rod.fishingFilm(run)
   if(event!=='done')return
   delete p.fishing

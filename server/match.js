@@ -6,6 +6,8 @@ import {inVega,plotAt} from '../shared/vega.js'
 import {RiverTrip} from './riverTrip.js'
 import {KartLesson} from './kartLesson.js'
 import {Fishing} from './fishing.js'
+import {Carried} from './carried.js'
+import {rememberTrip,resumeLocation} from './playerLocation.js'
 import {inLake,inWater,onBeach} from '../shared/arquillo.js'
 import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
@@ -112,6 +114,7 @@ export class Match{
   if(!duel)this.hunting=new Hunting(this)
   this.cars=createCars(duel)
   if(!duel){
+   this.inventory=new Carried(this)
    this.montero=createMontero()
    this.cars.push(this.montero)
    this.fishing=new Fishing(this)
@@ -351,6 +354,10 @@ export class Match{
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
    if(prev.huntUnlocked&&user.poachingUnlocked)prev.poachingUnlocked=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
+   if(prev.returnSpot){
+    resumeLocation(this,prev,prev.returnSpot)
+    delete prev.returnSpot
+   }
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
    if(!prev.dead&&!prev.tunnel&&prev.deck==null&&this.carAt(prev.x,prev.z)){
@@ -362,8 +369,7 @@ export class Match{
    this.wine.reconnect(prev)
    prev.connected=true;prev.leftAt=0;prev.input=still()
    if(prev.team){
-    // Tras una salida larga se reutiliza el participante original. El
-    // botín que soltó al salir sigue en el suelo y no se vuelve a crear.
+    // El asiento conserva su equipo salvo si lo dejó al pulsar Salir.
     this.players.set(prev.id,prev)
     this.refreshCoins()
    }
@@ -394,14 +400,17 @@ export class Match{
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
   }
   this.spawn(p,true);this.players.set(p.id,p);this.emit('feed',{text:p.name+' ha entrado'})
+  if(!team)this.inventory?.restore(p,user)
   if(p.wineEligible&&user.wineResume)this.wine.restore(p,user.wineResume)
   if(team)this.refreshCoins()
   return p
  }
  disconnect(p,reason){
+  if(this.players.get(p.id)!==p)return
+  rememberTrip(this,p)
   this.birds?.leave(p)
   delete p.swing
-  this.hunting?.drop(p)
+  if(p.hunt?.mode==='skin')this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
   this.board.release(p)
@@ -414,13 +423,15 @@ export class Match{
   if(p.vehicle)this.park(p,true)
   this.storeBike(p)
   p.connected=false;p.leftAt=this.now;p.input=still()
+  if(!p.quit)this.inventory?.save(p)
   if(p.team)this.refreshCoins()
  }
  leave(p,voluntary=false){
-  if(!this.players.has(p.id))return
+  if(this.players.get(p.id)!==p)return
+  rememberTrip(this,p)
   this.birds?.leave(p)
   delete p.swing
-  this.hunting?.drop(p)
+  if(voluntary||p.hunt?.mode==='skin')this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
   this.board.release(p)
@@ -429,10 +440,14 @@ export class Match{
   if(p.vehicle)this.park(p,true)
   this.storeBike(p)
   this.history?.leave(p,this.now)
+  this.inventory?.detach(p,voluntary)
   if(voluntary&&!p.team&&p.dead){p.quit=true;return}
   if(p.connected)this.rosterVersion++
-  if(p.trading)p.spillAfterTrade=true
-  else if(!p.dead)this.spill(p)
+  p.connected=false
+  if(voluntary){
+   if(p.trading)p.spillAfterTrade=true
+   else if(!p.dead)this.spill(p)
+  }
   if(this.coins?.drop(p,false))this.version++
   this.players.delete(p.id)
   if(p.team)this.refreshCoins()
@@ -887,6 +902,7 @@ export class Match{
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
   p.dead=true;p.fallHit=fallHit;p.respawnAt=this.now+(p.bot?botRespawn:RESPAWN);p.deaths++
+  delete p.returnSpot
   p.by=attacker?.name??null;p.byTeam=attacker?.team??null
   if(p.team)p.streak=0
   if(attacker){
@@ -897,6 +913,7 @@ export class Match{
   }
   this.rosterVersion++
   if(!p.bot)this.spill(p)
+  if(!p.bot)this.inventory?.save(p)
   if(this.coins?.drop(p,true))this.version++
   if(!p.bot)this.record(p.id,0,1)
   if(attacker&&!attacker.bot)this.record(attacker.id,1,0)
@@ -1130,6 +1147,8 @@ export class Match{
    ...(p.cinematic&&{cinematic:true}),
    ...(p.smoke&&{smoke:p.smoke}),
    ...(p.fishing?.lake&&!onShore(p.fishing)&&{pedal:{dock:p.fishing.dock,moving:p.fishing.speed<-.09?-1:p.fishing.speed>.09,
+    ...(p.fishing.kind==='angling'&&{free:true}),
+    ...(p.fishing.mate&&{mate:p.fishing.mate,passenger:!!p.fishing.passenger}),
     casting:!['boat','ride','return'].includes(p.fishing.phase)}}),
    ...(p.kartTrial?.phase==='drive'&&{karting:true,speed:round(this.karts.kart.speed),steer:round(this.karts.kart.steer)}),
    ...(p.hunt&&{hunt:p.hunt}),

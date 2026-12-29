@@ -134,6 +134,11 @@
 .liveNote{margin:12px 0;color:#c5d0d5;font-size:14px}
 #leave{color:#ff857c}.footmenu #rank{color:var(--accent);border-left:1px solid #ffffff44;padding-left:13px}
 #pausemenu{padding:clamp(18px,3.8vh,34px)}
+#pausemenu .actions:has(#switchMode:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#pausemenu .actions :is(#switchMode,#leave){flex-direction:column;gap:2px}
+#pausemenu #switchMode{background:#153f35;border-color:#76dfb780;color:#a6f6cf}
+#pausemenu .actions small{color:#e2e8eb;font:12px/1.1 Barlow,sans-serif}
+#pausemenu #switchMode[hidden]+#leave small{display:none}
 #keylist{gap:clamp(7px,1.5vh,16px) 7px;margin:clamp(14px,2.7vh,25px) 0}
 #status{max-width:76vw;text-align:center;white-space:normal}
 #hud:has(#enter:not([hidden])) #near{display:none}

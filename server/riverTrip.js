@@ -1,5 +1,5 @@
 import * as river from '../shared/crayfish.js'
-import {missionVehicle,recoverySpace} from '../shared/driving.js'
+import {carBlocks,missionVehicle,recoverySpace} from '../shared/driving.js'
 import {monteroFishingNotice} from '../shared/montero.js'
 import {ground} from '../world.js'
 import {still} from '../shared/motion.js'
@@ -73,7 +73,8 @@ export class RiverTrip{
    this.sync(p,c)
   }
   if(!p.vehicle&&!returned&&!killed){
-   const to=c?m.safeDoor(c):RIVER_RETURN
+   const obstacle=c??m.cars.find(car=>carBlocks([car],RIVER_RETURN.x,RIVER_RETURN.z))
+   const to=obstacle?m.safeDoor(obstacle):RIVER_RETURN
    Object.assign(p,to,{yaw:RIVER_RETURN.yaw,jump:0,vy:0,vx:0,vz:0,vault:null,deck:null,tunnel:false,input:still()})
   }
  }

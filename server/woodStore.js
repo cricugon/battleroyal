@@ -4,6 +4,7 @@ import {CAPACITY,ITEMS,freeWeaponSlot,load} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {xpForLevel} from '../shared/levels.js'
 import {equipWeapon,removeWeapon} from './weaponSlots.js'
+import {boot,restoreLot} from './huntLots.js'
 import {advanceFarm,crops} from '../shared/farming.js'
 import {illegalGame} from '../shared/hunting.js'
 import {plots,plotAt,validCell} from '../shared/vega.js'
@@ -17,7 +18,6 @@ const kg=n=>Math.round(n*1000)/1000
 const bagKg=p=>load({weapons:p.weapons??[],bag:p.bag??{},armor:p.armor,plate:p.plate,gameBag:p.gameBag,fishBag:p.fishBag})
 const used=rows=>kg(rows.reduce((sum,r)=>sum+r.weight*r.count,0))
 const positive=n=>Number.isSafeInteger(n)&&n>0
-const boot=randomUUID()
 
 // Comprobar el contenido real, incluso si hay algún objeto que ya no
 // figura en el catálogo o que el jugador no puede retirar en este momento.
@@ -26,14 +26,9 @@ function occupied(stock){
   [stock?.bag,stock?.seeds,stock?.produce].some(group=>group&&Object.values(group).some(n=>n>0))
 }
 
-// Los números de animales vuelven a empezar en cada arranque. Las partes
-// de una misma pieza deben seguir compartiendo cupo al sacarlas juntas.
 function storedStock(raw={}){
  const {logs=0,bag={},seeds={},produce={},fishBag=[],weapons=[]}=raw
- const gameBag=(raw.gameBag??[]).map(({boot:origin,...lot})=>{
-  if(origin&&origin!==boot&&/^hunt-\d+-/.test(lot.id))lot.id='hunt-'+origin+'-'+lot.id.slice(5)
-  return lot
- })
+ const gameBag=(raw.gameBag??[]).map(restoreLot)
  return {logs,bag,seeds,produce,fishBag,gameBag,weapons}
 }
 

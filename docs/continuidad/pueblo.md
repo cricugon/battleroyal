@@ -34,6 +34,10 @@ La primera vez que se va a [la laguna del Arquillo](../../MAPA.md#laguna-del-arq
 
 La playeta de los hidropedales, la curva, las rocas y la poza entre la vegetación distinguen la laguna de la charca. El Inversor pedalea hacia el interior mientras presume de sus negocios. Tras la lección se puede volver al mismo desvío a pie, en un coche normal o en Vespino. En estos viajes el vehículo espera en el aparcamiento. El [Montero del Cazador](#la-casa-del-cazador) queda fuera de las dos rutas de pesca. Hay cuatro amarres y para bajar a tierra hay que atracar en la playeta.
 
+**Dos pescadores.** En las [visitas libres de Todos contra todos](../../README.md#dos-en-el-hidropedal), dos jugadores pueden llegar desde sitios distintos y compartir un hidropedal. El primero lleva el timón y el segundo ocupa el asiento libre. Los dos pueden pescar a la vez. Cada uno tiene su propio corcho, su picada y su captura. Quien sigue a bordo conserva el lance y toma el timón si el compañero baja, muere o se desconecta.
+
+El [servidor](../../server/fishing.js) recuerda por dónde vino cada uno. Al desconectarse un viajero, su vehículo regresa al acceso de origen. Si vuelve a la partida con vida, puede [recuperar la plaza junto al mismo compañero](../../test/pedaloPair.test.js) cuando siga cerca y haya sitio. Si la barca ya se alejó, el viajero vuelve a su punto de pesca sin desviar a nadie. El lance interrumpido termina y el cebo ya lanzado se pierde.
+
 La [orilla y los atraques](../../shared/arquillo.js), el [paisaje](../../arquillo.js), el [agua](../../arquilloWater.js) y la [ruta de ida y vuelta](../../shared/fishing.js) son referencias para futuras escenas. En Todos contra todos se puede disparar desde la playeta. Alguien con pescado en la mochila puede haberlo [recogido como botín](../../test/lakeLoot.test.js) en la arena o desde un hidropedal entre lances. Cada pez conserva su talla y su precio. La caña no cambia de dueño.
 
 ### El Ayuntamiento y la Vega

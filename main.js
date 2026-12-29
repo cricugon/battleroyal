@@ -143,7 +143,7 @@ export async function game(socket,duel,accountId,openWallet){
  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b))
  function input(){
   const ready=active()&&me.barSeat==null&&me.boardSeat==null
-  const move=ready&&!me.copilot,car=me.vehicle&&!me.copilot
+  const move=ready&&!me.copilot&&!p.fishing?.passenger&&!p.fishing?.mateFishing,car=me.vehicle&&!me.copilot
   const armed=ready&&!p.fishing&&!car&&(!me.copilot||!!ITEMS[me.weapon]?.ammo)&&!vega?.working&&!(!!me.hunt||handsBusy(me.mission))&&!me.smoke&&!safeZone(p)&&!remaining()
   // Prediction and the server must see the same analog input, including
   // combinations with a keyboard, mouse or the on-screen joystick.
@@ -231,7 +231,7 @@ export async function game(socket,duel,accountId,openWallet){
   for(const key of ['pausemenu','mapmenu','about'])by(key).hidden=key!==id
   if(id==='pausemenu'){
    by('pausetitle').textContent=pauseTitle
-   by('quickCircuit').textContent=me?.kartDone?'Salir e ir a Circuito':'Circuito · Cómo conseguir el kart'
+   by('quickCircuit').textContent=me?.kartDone?'Ir al circuito':'Circuito · Cómo conseguir el kart'
   }
   if(!playing){
    clear();tip()
@@ -343,13 +343,13 @@ export async function game(socket,duel,accountId,openWallet){
   syncSoundIcon()
   message(off?'Sonido desactivado':'Sonido activado')
  }
- function back(){
+ function back(quit=false){
   if(leaving)return
   leaving=true
   voice?.leave()
   if(!socket.connected)return location.reload()
   socket.once('disconnect',()=>location.reload())
-  socket.emit('leave')
+  socket.emit(quit?'leave':'switchMode')
   setTimeout(()=>location.reload(),600)
  }
  function toCircuit(){
@@ -368,7 +368,9 @@ export async function game(socket,duel,accountId,openWallet){
  by('pauseWallet').onclick=()=>show('wallet')
  by('info').onclick=()=>show('about')
  by('pause').onclick=()=>show('pausemenu')
- by('leave').onclick=by('return').onclick=back
+ by('leave').onclick=()=>back(true)
+ by('switchMode').hidden=!!duel
+ by('switchMode').onclick=by('return').onclick=()=>back()
  by('replaySkip').onclick=()=>stopReplay()
  by('audio').onclick=volume;by('fullscreen').onclick=full
  by('bagBtn').onclick=()=>show('bag');nearButton.onclick=pickup
@@ -713,6 +715,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.bag=me.bag
   p.weight=me.weight
   p.lakeTrip=!!me.lakeTrip
+  p.lakePlayers=me.lakeTrip?players:null
   p.lakeFromCubillo=!!me.lakeFromCubillo
   p.fishing=fishingPose(me.mission)?me.mission:null
   p.investorCarId=drivingLesson(me.mission)||me.mission?.kind==='sphinx'?me.mission.carId:null

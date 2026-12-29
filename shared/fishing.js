@@ -100,6 +100,19 @@ export function nearestDock(p,radius=7.5){
  const i=docks.reduce((best,d,i)=>gap(p,d)<gap(p,docks[best])?i:best,0)
  return gap(p,docks[i])<=radius?i:-1
 }
+// Se embarca por el pantalán actual, aunque se saliera por otro. La clase
+// del Inversor tiene su propia embarcación y no ocupa plazas de pesca libre.
+export function dockCrew(players,dock){
+ if(dock<0)return
+ let full
+ for(const p of players){
+  const boat=p.fishing??p.pedal
+  if(!(boat?.kind==='angling'||boat?.free)||boat.passenger||dockAt(p.fishing??p)!==dock)continue
+  if(!boat.mate)return p
+  full=p
+ }
+ return full
+}
 function phase(m,name,now,ms=0){
  m.phase=name;m.since=now
  m.duration=dialogue(m)?.at(-1)[1]*1000||ms
@@ -113,6 +126,7 @@ export function board(now,dock){
  return {kind:'angling',started:now,phase:'boat',since:now,dock,...docks[dock],lake:true,speed:0}
 }
 export function moveBoat(m,dt,input){
+ if(m.passenger||m.mateFishing)return
  const forward=input.forward||0,right=input.right||0
  m.yaw-=right*dt*1.72
  m.speed+=((forward>0?6.5:3.6)*forward-m.speed)*Math.min(1,dt*4)
@@ -160,6 +174,9 @@ function missed(m,now){
 // Tanto la picada como la captura se resuelven aquí, nunca con datos del cliente.
 export function stepFishing(m,now,p,dt=0,input={},skip=false,rng=Math.random){
  if(m.phase==='boat'){moveBoat(m,dt,input);return}
+ // Una preparación abandonada no puede inmovilizar a la pareja para siempre.
+ // El anzuelo todavía no ha entrado al agua y se conserva el cebo.
+ if(m.mate&&(m.phase==='bait'||m.phase==='cast')&&now-m.since>=45000)return phase(m,'boat',now)
  if(m.phase==='ride'||m.phase==='return')passage(m,now,skip)
  if(m.phase==='reel'&&now-m.lastPull>3200)return missed(m,now)
  if(!m.duration||now-m.since<m.duration&&!(skip&&fishingFilm(m)))return

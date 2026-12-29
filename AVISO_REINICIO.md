@@ -2,7 +2,9 @@
 
 La [primera regla del proyecto](AGENTS.md#aviso-de-reinicio-del-servidor) se aplica a todas las actualizaciones que van a reiniciar el servidor. Quien publica controla la banda desde la raíz del proyecto. No se cambia el código ni se hace un despliegue para encenderla o apagarla.
 
-> El servidor se reiniciará en los próximos minutos por una actualización.
+> El servidor se reiniciará en los próximos minutos por una actualización. No perderás tus enseres.
+
+En la portada online, cada cuenta ve una vez [la explicación del aviso](missionNotice.js). Recuerda que el reinicio puede interrumpir misiones y aclara [qué se conserva](README.md#reinicios-y-cambios-de-modo). La lectura se registra en la cuenta al cerrar el diálogo y no afecta a la banda de los siguientes reinicios. El interruptor solo controla la visibilidad de la banda. El texto se distribuye con el cliente del juego.
 
 ## Al empezar
 

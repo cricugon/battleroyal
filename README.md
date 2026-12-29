@@ -50,6 +50,16 @@ En una instalación con un solo proxy de confianza, limita el acceso a la aplica
 
 Las contraseñas se derivan con scrypt y una sal única. Las sesiones usan una cookie HttpOnly de siete días y el servidor solo guarda la huella de cada token. Hay límites de solicitudes e intentos de acceso. Para un grupo de más de 18 jugadores que se registran desde una misma IP en menos de un minuto, respeta la espera que indique la aplicación.
 
+## Reinicios y cambios de modo
+
+La primera vez que entres con tu cuenta en la portada del servidor verás una explicación de los [avisos de reinicio](AVISO_REINICIO.md). Pulsa **Entendido** para continuar. Cuando aparezca la banda superior, espera a que vuelva el servidor antes de empezar otra misión. Una actualización puede interrumpir una misión en curso. Los resultados ya guardados, el saldo y el progreso de la cuenta se mantienen.
+
+En **Todos contra todos** puedes volver al punto donde estabas incluso después de un reinicio. Si el sitio está ocupado o no es accesible, el juego busca un punto libre cerca. Los vehículos compartidos quedan disponibles y los viajes de misión tienen sus propias reglas. Si has muerto, reapareces de la forma habitual.
+
+- En pausa, **Cambiar de modo** vuelve a la portada y guarda tu equipo. También se conserva si vas al circuito, aceptas una invitación a otra modalidad o se corta la conexión. La mochila del pueblo se recupera al volver a Todos contra todos y queda separada del equipo del duelo.
+- **Salir** deja atrás las armas, la munición, los consumibles, la leña suelta y las capturas de la mochila. La posición, las herramientas permanentes, las jaulas con sus aves y el contenido de los muebles se mantienen.
+- Si el navegador se cierra sin una orden de salida, el servidor conserva la carga. Una recarga o un corte de red pueden producir la misma desconexión que cerrar una pestaña.
+
 ## Cambiar de dispositivo
 
 Si tu cuenta ya está jugando o en la cola de un duelo, al entrar en multijugador verás **¿Quieres jugar aquí?**. Pulsa **Cancelar** o **Esc** para dejar la otra partida como está. Si eliges **Jugar aquí**, el juego espera a que el mapa esté listo y el servidor admita la conexión antes de cerrar la sesión en el otro dispositivo. Si ambas pestañas comparten la misma sesión, solo se desconecta la partida de la pestaña anterior.
@@ -124,7 +134,7 @@ En la portada, abre **Historial** bajo tus estadísticas. Si todavía tienes que
 
 Filtra por modo para consultar el tiempo jugado, las bajas y muertes, la mejor racha y el máximo de bajas en una partida. Abre una fila para ver la fecha, la duración, las bajas por arma o apoyo y los rivales que eliminaste o te eliminaron. La cronología muestra los 100 eventos más recientes de esa partida. Los totales y récords incluyen todos los eventos.
 
-- **Todos contra todos** guarda una partida por cada visita a la sala. Si se corta la conexión, tienes 25 segundos para volver a la misma partida. Salir al menú cierra la visita.
+- **Todos contra todos** guarda una partida por cada visita a la sala. Si se corta la conexión, tienes 25 segundos para volver a la misma visita. Volver al menú la cierra. La mochila y la posición se guardan por separado.
 - **Duelo por equipos** se registra desde el inicio del duelo. Al terminar se guarda la clasificación de ambos equipos, tu puesto y el marcador azul y rojo. Los abandonos e interrupciones se distinguen de las victorias, derrotas y empates. Si un apoyo consigue una baja tras tu salida, la ficha lo indica.
 
 Las partidas en curso se actualizan con cada baja y periódicamente durante el juego. El historial empieza al instalar esta versión. Los totales anteriores siguen en el perfil.
@@ -212,8 +222,8 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 - La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
 - Pulsa **G** o toca el **escudo** para equipar el mejor blindaje de la mochila. Se usa el reforzado (80 puntos) antes que el chaleco (55) y solo si mejora la protección que te queda. Cada impacto en el torso descuenta solo la protección utilizada. Los vendajes curan 30 y el botiquín restablece la salud completa.
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
-- La sesión, las bajas y las muertes totales se guardan en MongoDB. La clasificación de la partida, el botín y las posiciones se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala. Reiniciar el proceso reinicia el mundo.
-- En **Todos contra todos** la reserva por desconexión dura 25 segundos. Durante ese tiempo el personaje permanece en el mapa y puede recibir daño. En **Duelo por equipos** tu plaza se mantiene hasta el final de la partida y el personaje desaparece del mapa mientras estás fuera. En ambos modos, al salir voluntariamente o tras 25 segundos sin conexión dejas el equipo en el suelo.
+- La sesión, las bajas y las muertes totales se guardan en MongoDB. En Todos contra todos, el servidor guarda también el equipo y la última posición por cuenta. Comprueba los cambios de equipo cada segundo, la posición cada cinco segundos y ambos al desconectar. La clasificación de la partida y el botín del suelo se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala.
+- En **Todos contra todos**, tras un corte de red el personaje permanece hasta 25 segundos en el mapa y puede recibir daño. Si sobrevive, el equipo sigue guardado aunque tardes más en volver. En **Duelo por equipos** tu plaza se mantiene hasta el final de la partida y el personaje desaparece del mapa mientras estás fuera. Las monedas del duelo siguen [sus propias reglas](#duelo-por-equipos).
 
 ### Jugar con mando
 
@@ -677,11 +687,21 @@ La especie y la talla se sortean por separado. De cada 100 capturas, en promedio
 | Grande | 2,3 % | 1,61–3,50 kg | 81–213 |
 | Excepcional | 0,2 % | 3,51–6,20 kg | 171–500 |
 
-Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Bolsa de pesca** para consultar los 16 kg disponibles y soltar peces. No se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
+Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Bolsa de pesca** para consultar los 16 kg disponibles y soltar peces. Los peces, los cangrejos y los cebos de práctica se guardan en este dispositivo para ese perfil. Los peces de práctica no se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
 
 **Botín en el Arquillo.** En Todos contra todos se puede disparar desde la playa. Si mueres, los peces y el resto de la mochila quedan donde caíste durante dos minutos. Si ibas en hidropedal, el botín flota. Acerca tu barca y recógelo entre lances. En el agua tienes las manos ocupadas y no puedes disparar. Conservas la caña y las redes.
 
 Si coinciden dos acciones, pulsa **Z** para recoger y **E** para pescar, atracar o revisar tu red. En pantalla táctil toca el botón del botín y en mando usa **Recoger**.
+
+### Dos en el hidropedal
+
+En **Todos contra todos**, los dos debéis haber terminado [El negocio del sedal](#el-negocio-del-sedal). Viajad por separado al Arquillo y quedaos en el mismo pantalán. Quien suba primero lleva el timón. Espera en el amarre hasta que tu compañero elija **Subir de acompañante** con **E** o tocando el botón. Si preferís ir en dos barcas, elegid pantalanes distintos.
+
+Al alejaros de la playeta podéis pulsar **Pescar** a la vez. Cada uno usa su caña, gasta su cebo y guarda su pez en su mochila. La barca se detiene mientras alguno pesca. Si dejas a medias la preparación del lance durante 45 segundos, se cancela sin gastar cebo.
+
+Para bajar, atracad en cualquiera de los cuatro amarres. Cada uno baja por su cuenta. Si uno baja, muere o pierde la conexión, el otro conserva el lance y se queda al timón.
+
+Al reconectar, recuperas la plaza de acompañante si sigue libre y tu compañero está a menos de tres metros del punto donde te quedaste. Si ya se alejó, vuelves en otro hidropedal en ese punto o cerca. El lance interrumpido se cancela y el cebo que ya lanzaste se pierde. Si habías traído un vehículo, vuelve al acceso de origen al desconectarte. Desde el aparcamiento puedes regresar a pie por donde llegaste.
 
 ## Pescar cangrejos en el río
 
@@ -746,7 +766,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |
 | Recarga rápida o empuñadura estable en el estanco | 36 a 96 monedas | Permanente por arma |
 
-En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
+En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o pulsar **Salir**. Consulta [qué se conserva al cambiar de modo](#reinicios-y-cambios-de-modo).
 
 La sección **Huerta** solo está disponible en Todos contra todos. En **Herramientas** puedes comprar el [hacha para cortar leña](#leña-y-muebles-de-huerta) tras completar **Más madera**. El hacha, los aperos, las semillas y los frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
 

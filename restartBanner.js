@@ -10,7 +10,7 @@ export function createRestartBanner(){
  banner.setAttribute('aria-atomic','true')
  banner.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/>
- </svg><span>El servidor se reiniciará en los próximos minutos por una actualización.</span>`
+ </svg><span>El servidor se reiniciará en los próximos minutos por una actualización. No perderás tus enseres.</span>`
  if(banner.showPopover)banner.popover='manual'
  document.body.append(banner)
 

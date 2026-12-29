@@ -16,7 +16,7 @@ import {openHistory} from './history.js'
 import {openWallet} from './wallet.js'
 import {openCaptures} from '../captureHistory.js'
 import {openMissions} from '../missionHistory.js'
-import {missionNotice} from '../missionNotice.js'
+import {missionNotice,updateNotice} from '../missionNotice.js'
 import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
@@ -115,6 +115,8 @@ async function refresh(){
   showDuelEntry()
  }).catch(()=>{})
  await missionNotice(user)
+ // No gastar el tiempo de una reserva mientras se lee la explicación.
+ if(!activity&&!returnToCircuit)await updateNotice(user)
 }
 el('homePlayers').onclick=()=>{
  if(!current)return
@@ -307,6 +309,7 @@ el('authform').onsubmit=async e=>{
    const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
    profile(data.user)
    await missionNotice(data.user)
+   await updateNotice(data.user)
   }
   if(e.submitter===el('setupAvatar')||e.submitter===el('loginHistory')){
    busy(false)
@@ -383,6 +386,7 @@ async function resumeActivity(value){
  }
 }
 const activity=sessionStorage.getItem('rr-activity')
+const returnToCircuit=sessionStorage.getItem('rr-circuit')
 sessionStorage.removeItem('rr-activity')
 const reason=sessionStorage.getItem('robledo-message')
 sessionStorage.removeItem('robledo-message')
@@ -394,9 +398,8 @@ refresh().catch(()=>{
  return missionNotice(null)
 }).finally(()=>{
  busy(false)
- const race=sessionStorage.getItem('rr-circuit')
  sessionStorage.removeItem('rr-circuit')
  if(reason)displayError(reason)
  else if(current&&activity)resumeActivity(activity)
- else if(current&&race)el('authform').requestSubmit(el('joinCircuit'))
+ else if(current&&returnToCircuit)el('authform').requestSubmit(el('joinCircuit'))
 })

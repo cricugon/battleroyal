@@ -10,6 +10,7 @@ import {setupAuth} from '../server/auth.js'
 import {setupStore} from '../server/store.js'
 import {CAPACITY,load,pickupPlan} from '../shared/catalog.js'
 import {crayfishOffer,practiceWeight,tackleError,tackleOffers} from '../shared/tackle.js'
+import {releaseFish,rollFish} from '../shared/fish.js'
 import {restorePractice,savePractice,takePractice} from '../solo/tackle.js'
 import {storePoint} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
@@ -284,8 +285,8 @@ test('Río · práctica por perfil, sin pagar ni compartir inventario con la sal
  assert.ok(!takePractice(p,'a',liver))
  p.bag.liver--
  p.bag.crayfish=20
- p.fishBag=[{weight:2}]
- assert.equal(practiceWeight(p),3.08)
+ p.fishBag=[rollFish('A',()=>.5)]
+ assert.equal(practiceWeight(p),1.53)
  savePractice(p,'a')
  assert.equal(p.wallet,55)
  const other={fishingDone:true,crayfishDone:true}
@@ -293,6 +294,28 @@ test('Río · práctica por perfil, sin pagar ni compartir inventario con la sal
  assert.deepEqual(other.bag,{})
  assert.equal(other.traps,0)
  restorePractice(other,'a')
- assert.deepEqual(other.bag,{liver:4})
+ assert.deepEqual(other.bag,{liver:4,crayfish:20})
+ assert.deepEqual(other.fishBag,p.fishBag)
+ assert.equal(practiceWeight(other),1.53)
  assert.equal(other.traps,3)
+ restorePractice(other)
+ assert.deepEqual(other.bag,{})
+ assert.equal(other.fishBag,undefined)
+ restorePractice(other,'a')
+ assert.ok(releaseFish(other,p.fishBag[0].id))
+ other.bag.crayfish-=5
+ savePractice(other,'a')
+ restorePractice(p,'a')
+ assert.equal(p.fishBag,undefined)
+ assert.equal(p.bag.crayfish,15)
+ assert.equal(practiceWeight(p),.83)
+
+ // Una copia local dañada no duplica peces ni rebasa los 16 kg.
+ const first=rollFish('B',()=>.5),second=rollFish('C',()=>.5)
+ p.bag={crayfish:311}
+ p.fishBag=[null,{...first,weight:-1},first,first,second]
+ savePractice(p,'a')
+ restorePractice(other,'a')
+ assert.deepEqual(other.fishBag,[first])
+ assert.equal(practiceWeight(other),CAPACITY)
 })

@@ -40,6 +40,8 @@ El trazado sigue la [N-322 de OpenStreetMap](https://www.openstreetmap.org/way/3
 
 El aparcamiento y la playeta están juntos en el extremo norte. Desde los cuatro amarres, el agua se estrecha y gira antes de ensancharse al sur. Al oeste queda una poza rodeada de vegetación junto a la pista. Los afloramientos calizos, el matorral de las laderas y las manchas de carrizo ayudan a orientarte de vuelta. El hidropedal se queda en el agua. [Solo puedes bajarte en la playeta](README.md#pescar-en-la-laguna-del-arquillo).
 
+En Todos contra todos, para [pescar juntos en un hidropedal](README.md#dos-en-el-hidropedal), reuníos en el mismo pantalán. Podéis llegar por rutas distintas y desembarcar en cualquier amarre. Cada uno vuelve desde el aparcamiento a su propio punto de partida.
+
 La silueta y los colores se inspiran en las vistas aéreas y las fotos de las orillas facilitadas para el juego. La escala, los amarres, la pesca y los viajes son recreaciones jugables. El plan de gestión de Castilla-La Mancha recoge la [trucha común y el barbo mediterráneo](https://medionatural.castillalamancha.es/sites/default/files/2026-05/Plan%20de%20Gesti%C3%B3n%20Laguna%20del%20Arquillo.%20Doc%201%20Descripci%C3%B3n%20del%20espacio.pdf#page=20), y menciona la [perca americana y las repoblaciones de trucha arcoíris](https://medionatural.castillalamancha.es/sites/default/files/2026-05/Plan%20de%20Gesti%C3%B3n%20Laguna%20del%20Arquillo.%20Doc%201%20Descripci%C3%B3n%20del%20espacio.pdf#page=24). Las probabilidades y los pesos se han elegido para el juego.
 
 ### Camino del cementerio

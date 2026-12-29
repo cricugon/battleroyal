@@ -86,6 +86,7 @@ export function createCrayfishView(scene,driverModel){
   const view=film.update(m,t,row,p,car,now)
   if(net.isFilm(m))return {film:true,view,title,row,where:m.phase==='intro'?'Charca · Parque de Angelón':riverName}
   if(m.phase==='drive'||free&&(p.vehicle||gap(p,RIVER_PARK)>36)){
+   if(free&&!m.carId&&!p.vehicle)return {title,line:'Sigue a pie hasta el río o elige «Volver a Robledo» en la pausa.'}
    const [target,text]=drive(p,car,free)
    mark(target,'dump',target!==car)
    return {title,line:text+(target&&gap(p,target)>12?' · '+distance(p,target):'')}

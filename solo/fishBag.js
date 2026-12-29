@@ -44,6 +44,7 @@ export function setupFishBag(player,account=()=>null){
    button.textContent='Soltar'
    button.onclick=()=>{
     release()
+    savePractice(p,account())
     paint()
     const next=list.children[index]??list.lastElementChild
     const focus=next?.querySelector('button')??close
@@ -60,7 +61,6 @@ export function setupFishBag(player,account=()=>null){
    rowFor(ITEMS[id].name+' × '+n+' de '+total,()=>{
     p.bag[id]-=n
     if(!p.bag[id])delete p.bag[id]
-    savePractice(p,account())
    })
   }
  }

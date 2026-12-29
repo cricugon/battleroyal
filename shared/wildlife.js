@@ -552,5 +552,5 @@ export function createWildlife(rng=Math.random){
   }
   return true
  }
- return {animals,tick,noise,trace,hit,reserveDeer,releaseDeer,lynxQuota}
+ return {animals,tick,noise,trace,hit,reserveDeer,releaseDeer,lynxQuota,nextId:()=>++serial}
 }

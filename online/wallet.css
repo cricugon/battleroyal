@@ -3,7 +3,6 @@
  justify-content:center;gap:6px;min-height:32px;text-wrap:balance;padding:4px;
  border:0;background:#ffffff09;border-radius:5px
 }
-#pausemenu .footmenu #quickCircuit{grid-column:1/-1}
 #pausemenu .footmenu #pauseCaptures{border:0;padding:4px}
 #pausemenu #pauseWallet{color:var(--accent)}
 #pauseWallet kbd{font:14px/1 Cond;border:1px solid #ffffff47;border-radius:4px;padding:3px 6px}

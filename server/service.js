@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url'
 import {existsSync} from 'node:fs'
 import express from 'express'
 import {Server} from 'socket.io'
-import {MongoClient} from 'mongodb'
+import {MongoClient,ObjectId} from 'mongodb'
 import {setupAuth} from './auth.js'
 import {setupHistory} from './history.js'
 import {setupWallet} from './walletHistory.js'
@@ -67,6 +67,17 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const {clients,online,publicRoom,duels,queue}=rooms
  const closeInbox=setupActivityInbox(app,auth,online)
  const {match}=publicRoom
+ match.inventory.write=(id,row)=>{
+  const filter={_id:new ObjectId(id),$or:[{carried:null},{'carried.at':{$lt:row.at}}]}
+  const changes={$set:{carried:row}}
+  // Solo al pulsar Salir se pierde la leña suelta, nunca la almacenada
+  // en muebles. El sello de la mochila hace idempotente el descuento.
+  if(row.logsRev){
+   changes.$set['wood.logs']=0
+   changes.$inc={'wood.rev':1}
+  }
+  return db.collection('users').updateOne(filter,changes)
+ }
  match.capture=history.capture
  match.wine.recovery=setupWineRecovery(db)
  const flushLynx=await setupLynxQuota(db,match.hunting.wild.lynxQuota)
@@ -150,6 +161,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    if(socket.handshake.auth?.mode==='race'&&!user.kartDone)return next(new Error('Consigue tu kart en «A ras de suelo» en El Cubillo.'))
    const reason=rooms.admission(user.id,socket.handshake.auth)
    if(reason)return next(new Error(reason))
+   if(!['race','duel'].includes(socket.handshake.auth?.mode))await match.inventory.trades.get(user.id)
    socket.data.user=user
    next()
   }catch{next(new Error('No se ha podido validar la sesión.'))}
@@ -203,6 +215,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await new Promise(resolve=>io.close(resolve))
   await retry
   await rooms.close()
+  await match.inventory.flush()
   await Promise.all([...pending,history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
   try{await store.closeBoards()}finally{await mongo.close()}
  }

@@ -22,7 +22,7 @@
 body.serverRestart{--restart-offset:max(0px,var(--restart-space) + 4px - min(12px,var(--gap)))}
 .serverRestart :is(#home,.duelScreen,.overlay){top:var(--restart-space);height:auto}
 body:has(>#restartBanner:not([hidden])) dialog[open]{top:var(--restart-space);max-height:calc(100dvh - var(--restart-space) - 6px)}
-.serverRestart :is(.krDash,.krTools,.krPosition,.krOrder,.kr canvas,.kqFilm button,.replayBadge),
+.serverRestart :is(.krDash,.krTools,.krPosition,.krOrder,.kr canvas,.krLive #barVoiceDock,.kqFilm button,.replayBadge),
 .serverRestart #hud :is(.brand,.tools,#north,#netstats,#conditions,#protection,#duelHud,#barVoiceDock,.jobCard,.jobFilm header,#missionSkip),
 .serverRestart #duelActivity{margin-top:var(--restart-offset)}
 .serverRestart :is(#activityNotices,#personalInvites){margin-top:var(--restart-space)}

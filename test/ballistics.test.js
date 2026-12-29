@@ -84,6 +84,17 @@ test('Arquillo · se apunta al pescador sentado y no al centro del hidropedal',(
  assert.equal(traceShot({...origin,y:1.65,z:origin.z+8},shotDirection(0,0),20,[standing],[]).zone,'head')
 })
 
+test('Arquillo · se puede distinguir a los dos ocupantes del hidropedal al apuntar desde tierra',()=>{
+ for(const yaw of [0,Math.PI/2,-1.7])for(const field of ['pedal','fishing']){
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  const crew=[false,true].map(passenger=>({x:-4000,y:0,z:-4000,yaw,[field]:{kind:'angling',passenger}}))
+  const hit=side=>traceShot({x:-4000+side*c+12*s,y:1.04,z:-4000-side*s+12*c},{x:-s,y:0,z:-c},20,crew,[]).target
+  assert.equal(hit(.39),crew[0])
+  assert.equal(hit(-.39),crew[1])
+  assert.equal(hit(0),null)
+ }
+})
+
 test('Las seis armas pierden potencia con la distancia y dejan de impactar fuera de alcance',()=>{
  for(const [id,g] of Object.entries(ITEMS)){
   if(g.type!=='weapon'||!g.mag)continue
