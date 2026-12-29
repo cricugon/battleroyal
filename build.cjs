@@ -43,14 +43,14 @@ const licenses=['three','earcut','@fontsource/barlow','@fontsource/barlow-conden
  const f=['LICENSE','LICENSE.md','LICENSE.txt'].find(n=>fs.existsSync('node_modules/'+x+'/'+n))
  return f?[x+'\n'+get('node_modules/'+x+'/'+f)]:[]
 }).concat(get('assets/people/LICENSE.md'),get('assets/people/MESHOPT-LICENSE.md'),get('assets/vehicles/CREDITS.md')).join('\n')
-const onlineCSS=css(['style.css','online/hud.css','online/activityNotices.css','online/status.css','online/bag.css','online/lobby.css','online/roster.css','meteo.css','online/duel.css','online/streaks.css','online/wardrobe.css','online/history.css','online/shop.css','online/progress.css','online/barVoice.css','kart.css','kartGarage.css'])
+const onlineCSS=css(['style.css','online/hud.css','online/activityNotices.css','online/status.css','online/bag.css','online/lobby.css','online/roster.css','meteo.css','online/duel.css','online/streaks.css','online/wardrobe.css','online/history.css','online/shop.css','online/progress.css','online/barVoice.css','kart.css','kartGarage.css'])+'\n'+get('online/queueInvites.css')+'\n'+get('online/personalInvite.css')
 fs.writeFileSync(out+'licenses.txt',licenses)
 fs.writeFileSync(out+'index.html',get('ui.html').replace('STYLES',()=>onlineCSS).replace('LOBBY_MARKUP',()=>get('online/lobby.html')))
 const js=es.buildSync({...client,entryPoints:['solo/main.js'],legalComments:'inline',write:false}).outputFiles[0].text
 const standalone=get('solo/ui.html')
  .replaceAll('robledo-royale.svg','data:image/svg+xml,'+encodeURIComponent(get('public/robledo-royale.svg')))
  .replace('robledo-royale-180.png','data:image/png;base64,'+fs.readFileSync('public/robledo-royale-180.png').toString('base64'))
- .replace('STYLES',()=>css(['style.css','meteo.css'])).replace('BUNDLE',()=>js.replace(/<\/script/gi,'<\\/script'))
+ .replace('STYLES',()=>css(['style.css','meteo.css'])+'\n'+get('online/personalInvite.css')).replace('BUNDLE',()=>js.replace(/<\/script/gi,'<\\/script'))
 const page=standalone+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->'
 fs.writeFileSync(out+'individual-web.html',page)
 // Conservar el HTML autónomo para jugar desde el disco sin servidor.

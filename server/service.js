@@ -7,6 +7,7 @@ import {MongoClient} from 'mongodb'
 import {setupAuth} from './auth.js'
 import {setupHistory} from './history.js'
 import {setupSoloActivity} from './soloActivity.js'
+import {setupActivityInbox} from './activityInbox.js'
 import {setupPanel} from './panel.js'
 import {setupStore} from './store.js'
 import {StoreCounter} from './storeCounter.js'
@@ -60,6 +61,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   pending.add(task)
  },history.save,setupRewards(db),publicRewards,raceRewards(db.collection('users')))
  const {clients,online,publicRoom,duels,queue}=rooms
+ const closeInbox=setupActivityInbox(app,auth,online)
  const {match}=publicRoom
  match.capture=history.capture
  match.wine.recovery=setupWineRecovery(db)
@@ -187,6 +189,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   ]).finally(()=>{retry=null})
  },15000)
  async function close(){
+  closeInbox()
   clearInterval(loop);clearInterval(check);clearInterval(payments)
   if(match.board)match.board.shutdown=true
   await new Promise(resolve=>io.close(resolve))

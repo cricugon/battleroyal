@@ -1,10 +1,14 @@
+import {createActivityInbox} from '../online/activityInbox.js'
+
 // Solo se instala tras identificar la cuenta en /api/me. El archivo descargado
 // y las partidas de invitados conservan únicamente sus marcas locales.
 export function createSoloActivity(userId,host=window){
- let id,seq,timer,attempt,disabled=false
+ const inbox=createActivityInbox(host)
+ let id,seq,timer,attempt,disabled=!userId||host.location?.protocol==='file:'
  function send(event,extra){
   if(disabled||!id)return
-  const body=JSON.stringify({userId,id,seq:++seq,event,...extra})
+  const session=id,number=++seq
+  const body=JSON.stringify({userId,id,seq:number,event,...extra})
   host.fetch('/api/solo/activity',{
    method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true
   }).then(r=>{
@@ -12,10 +16,11 @@ export function createSoloActivity(userId,host=window){
    if(r.status===401||r.status===403){
     disabled=true
     stop()
-   }
+   }else if(r.status===204&&timer!=null&&id===session&&number===seq)inbox.open(session)
   }).catch(()=>{}) // La simulación y el historial local no requieren red.
  }
  function stop(){
+  inbox.close()
   host.clearInterval(timer)
   timer=null
  }

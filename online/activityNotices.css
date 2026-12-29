@@ -20,6 +20,7 @@
 .anTitle time,.anSeats span{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
 .anTitle time,.anCost.anPaid{color:var(--accent)}
 .anSeats bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anSeats.anPersonal bdi{color:var(--accent)}
 .anCost{color:#9aefca}
 .anReason{color:#ffb49a}
 #activityNotices button{justify-content:center;gap:5px;touch-action:manipulation}

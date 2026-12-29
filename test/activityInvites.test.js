@@ -34,6 +34,8 @@ function invitation(socket, kind) {
     .then(list => list.find(n => n.kind === kind))
 }
 const accept = (socket, id) => socket.timeout(4000).emitWithAck('activity:join', id)
+const targets = socket => socket.timeout(5000).emitWithAck('activity:targets')
+const invite = (socket, id, to) => socket.timeout(5000).emitWithAck('activity:invite', { id, to })
 
 async function setup(t) {
   const database = 'robledo_invites_' + randomUUID().replaceAll('-', '')
@@ -72,6 +74,196 @@ async function setup(t) {
   }
   return { url, match: svc.match, users, register, connect, leaks }
 }
+
+// Mantener en marcha el bucle de la sala y los temporizadores de Socket.IO
+// mientras se adelanta la caducidad de los avisos.
+function noticeClock(t) {
+  const now = Date.now
+  let offset = 0
+  t.mock.method(Date, 'now', () => now() + offset)
+  return ms => { offset += ms }
+}
+
+async function openTable({ match, connect }, kind, users) {
+  const sockets = []
+  for (const [seat, user] of users.entries()) {
+    const { socket } = await connect(user)
+    await match.publicCoins.flush()
+    Object.assign(match.players.get(user.id), boardStandPoint())
+    const seated = next(socket, 'state', s => s.me.boardSeat === seat)
+    socket.emit('action', { type: 'boardSit', seat })
+    await seated
+    sockets.push(socket)
+  }
+  // La tercera persona se queda mirando desde la silla, sin apuntarse.
+  for (const [seat, socket] of sockets.slice(0, 2).entries()) {
+    const joined = next(socket, 'state', s => s.me.board?.queue.includes(seat))
+    socket.emit('action', { type: 'boardJoin', game: kind, stake: 5 })
+    await joined
+  }
+  return sockets
+}
+
+for (const kind of ['duel', 'race', 'brisca', 'domino']) {
+  test('Invitación manual de ' + kind + ' · puede enviar cada miembro y solo llega una por cuenta', integration, async t => {
+    const service = await setup(t)
+    const { connect, match, register, leaks } = service
+    const table = kind === 'brisca' || kind === 'domino'
+    const fields = { 'missions.wine.runs': 1, 'missions.kart.runs': 1, coins: 50 }
+    const names = ['Anfitrion', 'Socio', 'Invitada', 'Vecina', 'Piloto']
+    if (table) names.push('EnSilla')
+    const [host, member, guest, other, pilot, seated] = await Promise.all(names.map(n => register(n, fields)))
+    const mode = kind === 'duel' ? 'race' : 'duel'
+    const { socket: remote } = await connect(pilot, { mode })
+    const { socket: visitor } = await connect(guest)
+    const { socket: neighbor } = await connect(other)
+    await match.publicCoins.flush()
+    const personal = [], publicPersonal = [], lists = []
+    remote.on('activity:personal', n => personal.push(n))
+    for (const socket of [visitor, neighbor]) {
+      socket.on('activity:personal', n => publicPersonal.push(n))
+      socket.on('activity:notices', list => lists.push({ socket, list }))
+    }
+    const initial = next(visitor, 'activity:notices', list => list.some(n => n.kind === kind && n.count === 2))
+    const group = table ? await openTable(service, kind, [host, member, seated]) : [
+      (await connect(host, { mode: kind })).socket,
+      (await connect(member, { mode: kind })).socket
+    ]
+    const [admin, partner, observer] = group
+    const notice = (await initial).find(n => n.kind === kind)
+    const { id, max, stake } = notice
+    assert.equal(notice.host, host.name)
+    assert.equal(notice.inviter, undefined)
+    assert.equal(stake, table ? 5 : 0)
+    const advance = noticeClock(t)
+    function checkTargets(result, invited = []) {
+      assert.equal(result.error, undefined)
+      assert.equal(result.kind, kind)
+      assert.equal(result.id, id)
+      assert.equal(result.full, false)
+      const byId = (a, b) => a.id.localeCompare(b.id)
+      assert.deepEqual(result.players.sort(byId), [guest, other, pilot].map(user => ({
+        id: user.id, name: user.name, invited: invited.includes(user),
+        mode: user !== pilot ? 'Todos contra todos' : mode === 'race' ? 'Cola de karts' : 'Cola de duelo'
+      })).sort(byId))
+    }
+    checkTargets(await targets(admin))
+    checkTargets(await targets(partner))
+    assert.ok((await targets(visitor)).error)
+    assert.ok((await invite(visitor, id, pilot.id)).error)
+    assert.ok((await invite(remote, id, guest.id)).error)
+    assert.ok((await accept(remote, id)).error)
+    assert.ok((await invite(admin, randomUUID(), guest.id)).error)
+    assert.ok((await invite(admin, id, host.id)).error)
+    assert.ok((await invite(partner, id, host.id)).error)
+    assert.ok((await invite(partner, id, new ObjectId().toHexString())).error)
+    assert.ok((await invite(admin, id, [guest.id])).error)
+    if (table) {
+      assert.ok((await targets(observer)).error)
+      assert.ok((await invite(observer, id, guest.id)).error)
+      assert.ok((await invite(partner, id, seated.id)).error)
+    }
+    advance(2000)
+    checkTargets(await targets(admin))
+    assert.deepEqual(personal, [])
+    // Alternar quién invita en bloque para distinguir organizador y remitente
+    // tanto en el aviso de la sala pública como en el de otra cola.
+    const [[sender, author], [broadcaster, broadcastAuthor]] = kind === 'race' || kind === 'domino'
+      ? [[admin, host], [partner, member]] : [[partner, member], [admin, host]]
+    const addressed = (socket, name) => next(socket, 'activity:notices',
+      list => list.some(n => n.id === id && n.inviter === name)).then(list => list.find(n => n.id === id))
+    const direct = addressed(visitor, author.name)
+    const one = await invite(sender, id, guest.id)
+    assert.equal(one.sent, 1)
+    checkTargets(one, [guest])
+    const first = await direct
+    assert.equal(first.host, host.name)
+    assert.ok(first.remaining > 0 && first.remaining <= notice.remaining - 2000)
+    assert.equal((await invite(broadcaster, id, guest.id)).sent, 0)
+    checkTargets(await targets(broadcaster), [guest])
+    const broadcast = addressed(neighbor, broadcastAuthor.name)
+    const outside = next(remote, 'activity:personal', n => n.id === id)
+    const all = await invite(broadcaster, id, '*')
+    assert.equal(all.sent, 2)
+    checkTargets(all, [guest, other, pilot])
+    assert.equal((await broadcast).inviter, broadcastAuthor.name)
+    const { remaining, eligible, ...message } = await outside
+    assert.ok(remaining > 0)
+    assert.equal(eligible, !table)
+    assert.deepEqual(message, { id, kind, host: host.name, inviter: broadcastAuthor.name, stake, count: 2, max })
+    assert.equal((await invite(sender, id, '*')).sent, 0)
+    assert.equal((await invite(sender, id, pilot.id)).sent, 0)
+    await remote.timeout(5000).emitWithAck('clock')
+    assert.equal(personal.length, 1)
+    const closed = next(neighbor, 'activity:notices', list => !list.some(n => n.id === id))
+    if (table) {
+      assert.ok((await accept(remote, id)).error)
+      assert.deepEqual(await accept(visitor, id), { kind })
+      await closed
+      assert.equal((await targets(admin)).full, true)
+      assert.ok((await invite(partner, id, other.id)).error)
+      const empty = next(admin, 'state', s => s.me.board?.queue.length === 0)
+      for (const socket of [partner, admin, visitor]) socket.emit('action', { type: 'boardLeave' })
+      await empty
+    } else {
+      // Se cambia desde la cola contraria con el mismo mecanismo de reserva
+      // que al salir de Todos contra todos. La plaza anterior queda libre.
+      const previous = await targets(remote)
+      const switched = next(neighbor, 'activity:notices', list =>
+        !list.some(n => n.id === previous.id) && list.some(n => n.id === id && n.count === 3))
+      const result = await accept(remote, id)
+      assert.equal(result.kind, kind)
+      assert.ok(result.ticket)
+      assert.ok((await accept(remote, id)).error)
+      const resumed = await connect(pilot, { mode: kind, replace: result.ticket, activity: true })
+      assert.deepEqual(resumed.first.players.map(p => p.id), [host.id, member.id, pilot.id])
+      await switched
+      assert.ok((await invite(resumed.socket, previous.id, other.id)).error)
+      group.push(resumed.socket)
+      if (kind === 'duel') {
+        const ready = next(admin, 'duel:queue', q => q.players.length === 3 && q.players.every(p => p.ready))
+        for (const socket of group) socket.emit('duel:ready')
+        await ready
+      }
+      admin.emit(kind + ':start')
+      await closed
+    }
+    assert.ok((await targets(partner)).error)
+    assert.ok((await invite(admin, id, '*')).error)
+    assert.deepEqual(publicPersonal, [])
+    assert.deepEqual(leaks, [])
+    for (const { socket, list } of lists) {
+      const current = list.filter(n => n.id === id)
+      assert.ok(current.length <= 1)
+      if (current[0]?.inviter) assert.equal(current[0].inviter, socket === visitor ? author.name : broadcastAuthor.name)
+    }
+  })
+}
+
+test('El aviso automático caducado admite una invitación personal y no se puede volver a enviar', integration, async t => {
+  const { connect, register } = await setup(t)
+  const [host, guest] = await Promise.all([register('Organiza'), register('Espera')])
+  const { socket: visitor } = await connect(guest)
+  const initial = invitation(visitor, 'duel')
+  const { socket: admin } = await connect(host, { mode: 'duel' })
+  const { id, remaining } = await initial
+  const advance = noticeClock(t)
+  const hidden = next(visitor, 'activity:notices', list => !list.some(n => n.id === id))
+  advance(remaining + 500)
+  await hidden
+  assert.ok((await accept(visitor, id)).error)
+  const renewed = invitation(visitor, 'duel')
+  assert.equal((await invite(admin, id, guest.id)).sent, 1)
+  const again = await renewed
+  assert.equal(again.id, id)
+  assert.equal(again.inviter, host.name)
+  assert.ok(again.remaining > 0)
+  const dismissed = next(visitor, 'activity:notices', list => !list.some(n => n.id === id))
+  visitor.emit('activity:dismiss', id)
+  await dismissed
+  assert.equal((await invite(admin, id, guest.id)).sent, 0)
+  assert.ok((await accept(visitor, id)).error)
+})
 
 for (const kind of ['duel', 'race']) {
   test('La invitación de ' + (kind === 'duel' ? 'duelo' : 'carrera') + ' reserva el puesto durante la recarga', integration, async t => {

@@ -192,7 +192,7 @@ class Room{
 export function createRooms(record,save,award,publicRewards,raceAward){
  const publicRoom=new Room(record,save,false,publicRewards),duels=new Map(),queue=new Map(),clients=new Map()
  const online=new OnlineRoster(clients)
- const notices=new ActivityNotices(publicRoom)
+ const notices=new ActivityNotices(publicRoom,online)
  const grid=new KartGrid(raceAward,q=>notices.queueChanged('race',q))
  const transfers=new Map()
  // La plaza dura todo el duelo, aunque el personaje y su equipo ya
@@ -260,11 +260,16 @@ export function createRooms(record,save,award,publicRewards,raceAward){
  // su ticket al recargar la interfaz del modo, sin perder el turno.
  function transfer(socket,kind){
   const {player,user:{id}}=socket.data
-  publicRoom.voice.leave(socket)
-  publicRoom.sockets.delete(id)
-  publicRoom.match.leave(player,true)
-  delete socket.data.room
-  delete socket.data.player
+  if(player){
+   publicRoom.voice.leave(socket)
+   publicRoom.sockets.delete(id)
+   publicRoom.match.leave(player,true)
+   delete socket.data.room
+   delete socket.data.player
+  }else if(socket.data.racing){
+   grid.leave(socket)
+   delete socket.data.racing
+  }else if(queue.delete(id))updateQueue()
   const ticket=randomUUID()
   const joinedAt=Date.now()
   Object.assign(socket.data,{ticket,ready:false,joinedAt,activityUntil:joinedAt+RECONNECT_MS})
@@ -353,9 +358,24 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    if(quota< -100){socket.emit('end','Demasiados mensajes.');socket.disconnect(true)}
    return quota>=0&&socket.connected&&clients.get(id)===socket&&!socket.data.activityUntil
   }
+  socket.on('activity:targets',reply=>{
+   if(typeof reply!=='function')return
+   reply(allow(6)?notices.targets(socket):{error:'Espera un momento antes de actualizar.'})
+  })
+  socket.on('activity:invite',(request,reply)=>{
+   if(typeof reply!=='function')return
+   if(!allow(10)||typeof request?.id!=='string'||typeof request.to!=='string'){
+    return reply({error:'No se pudo enviar la invitación.'})
+   }
+   reply(notices.targets(socket,request))
+  })
+  socket.on('activity:dismiss',inviteId=>{
+   if(allow(2)&&typeof inviteId==='string')notices.dismiss(socket,inviteId)
+  })
   socket.on('activity:join',(inviteId,reply)=>{
    if(typeof reply!=='function')return
-   if(!allow(8)||socket.data.room!==publicRoom||typeof inviteId!=='string'){
+   const waiting=queue.get(id)===socket||grid.queue.get(id)===socket
+   if(!allow(8)||socket.data.room!==publicRoom&&!waiting||typeof inviteId!=='string'){
     return reply({error:'No puedes unirte ahora.'})
    }
    const result=notices.accept(socket,inviteId)

@@ -7,6 +7,7 @@ import {FRAME_VERSION} from '../shared/stateFrames.js'
 import {io} from 'socket.io-client'
 import {createDuelUI} from './duel.js'
 import {waitForRace} from './raceQueue.js'
+import {receivePersonalInvites} from './personalInvite.js'
 import {raceLaps} from '../shared/kartGrid.js'
 import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
@@ -203,6 +204,7 @@ async function enterRace(active){
  if(active)auth.replace=active.ticket
  if(active?.activity)auth.activity=true
  const socket=io({autoConnect:false,reconnection:false,auth})
+ receivePersonalInvites(socket,current.id)
  let circuit
  try{
   circuit=await waitForRace(socket)
@@ -232,9 +234,11 @@ async function enterGame(teams,active,duelId){
  if(active?.activity)auth.activity=true
  if(teams&&duelId)auth.duelId=duelId
  const socket=io({autoConnect:false,auth})
+ if(teams)receivePersonalInvites(socket,current.id)
  socket.once('connect',()=>{delete auth.replace;delete auth.activity})
  const home=()=>location.reload()
  const duel=teams?createDuelUI({
+  socket,
   start:()=>{if(socket.connected)socket.emit('duel:start')},
   leave:()=>{socket.off('disconnect',failed);socket.emit('leave');home()},home
  }):null
@@ -341,8 +345,8 @@ el('authform').onsubmit=async e=>{
   busy(false)
  }
 }
-// Unirse en Todos contra todos ya confirmó el cambio de modo. Recuperar
-// únicamente ese puesto una vez, sin iniciar otra cola si ha caducado.
+// El jugador ya aceptó el cambio desde el pueblo o desde otra cola.
+// Recuperar solo ese puesto, sin iniciar otra cola si ha caducado.
 async function resumeActivity(value){
  try{
   const {kind,ticket,accountId}=JSON.parse(value)

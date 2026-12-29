@@ -16,6 +16,7 @@ import {nearCar} from './shared/driving.js'
 import {copilotEye,copilotYaw,copilotPitch} from './shared/montero.js'
 import {createBarVoice} from './online/barVoice.js'
 import {createActivityNotices} from './online/activityNotices.js'
+import {receivePersonalInvites} from './online/personalInvite.js'
 import {onlineCars,stationClock} from './online/cars.js'
 import {hash} from './online/appearance.js'
 import {makeAvatar} from './online/avatarModel.js'
@@ -109,7 +110,8 @@ export async function game(socket,duel,accountId){
  let tipTimer,messageTimer,inputTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
  const choosing=()=>me?.mission?.phase==='choice'
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!me?.kartTrial&&!choosing()
- const invitations=duel?null:createActivityNotices(joinActivity)
+ const invitations=duel?null:createActivityNotices(joinActivity,id=>socket.emit('activity:dismiss',id))
+ if(!duel)receivePersonalInvites(socket,accountId)
  const showInvitations=()=>invitations?.setVisible(active()&&!leaving&&me.boardSeat==null)
  if(invitations)socket.on('activity:notices',offers=>{
   if(!connected||leaving)return
@@ -1219,7 +1221,7 @@ export async function game(socket,duel,accountId){
    socket.on('kartSync',workshop.sync)
   }
   if(!duel)socket.on('plotMarket',change=>vega.marketChanged(change))
-  if(!duel)games=createBarGames(p,{send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,
+  if(!duel)games=createBarGames(p,{socket,send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,
    enter:()=>show('boardgame'),resume:dismiss})
   if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,
    enter:()=>show('store'),resume:dismiss})

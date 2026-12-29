@@ -4,6 +4,7 @@ import {portrait} from './portrait.js'
 import {showReward} from './reward.js'
 import {coinIcon} from './coinIcon.js'
 import {experienceSummary} from './experience.js'
+import {createQueueInvites,inviteLabel} from './queueInvites.js'
 
 const by=id=>document.getElementById(id)
 const teams={blue:'Azul',red:'Rojo'}
@@ -72,7 +73,7 @@ function resultRow(p,index,myId,withAwards){
  return row
 }
 
-export function createDuelUI({start,leave,home}){
+export function createDuelUI({socket,start,leave,home}){
  document.body.insertAdjacentHTML('beforeend',`
   <section id="duelQueue" class="duelScreen" hidden aria-labelledby="duelTitle">
    <div class="duelCard">
@@ -97,6 +98,7 @@ export function createDuelUI({start,leave,home}){
      <p id="duelHint" role="status"></p>
      <div class="duelButtons">
       <button id="duelStart" disabled>Empezar</button>
+      <button id="duelInvite" aria-haspopup="dialog" hidden>${inviteLabel}</button>
       <button id="duelLeave">Salir de la cola</button>
      </div>
     </footer>
@@ -144,6 +146,9 @@ export function createDuelUI({start,leave,home}){
  const waiting=by('duelQueue'),results=by('duelResult'),board=by('duelHud')
  const blue=by('duelBlue'),red=by('duelRed'),time=by('duelTime')
  const list=by('duelList'),begin=by('duelStart'),hint=by('duelHint')
+ const invites=createQueueInvites(socket)
+ by('duelInvite').hidden=!socket
+ by('duelInvite').onclick=()=>invites.open('duel')
  const activity=by('duelActivity'),checkTime=activity.querySelector('b')
  let timer,clearReward,activityTimer
  function resetActivity(){
@@ -181,6 +186,7 @@ export function createDuelUI({start,leave,home}){
   }
  }
  function hide(){
+  invites.close()
   clearTimeout(timer)
   resetActivity()
   clearReward?.()
@@ -260,6 +266,6 @@ export function createDuelUI({start,leave,home}){
  }
  by('duelHome').onclick=returnHome
  begin.onclick=()=>start()
- by('duelLeave').onclick=()=>leave()
+ by('duelLeave').onclick=()=>{invites.close();leave()}
  return {queue,play,score,finish,hide}
 }

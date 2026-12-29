@@ -1,5 +1,6 @@
 import {maxRacers,raceLaps,racePrizes} from '../shared/kartGrid.js'
 import {coinIcon} from './coinIcon.js'
+import {createQueueInvites,inviteLabel} from './queueInvites.js'
 
 // Croquis a escala de tracks.town (x, z + 1045) sin cargar la física ni el mapa 3D en la portada.
 const town=`<svg class="rqMap" viewBox="-134 -10 328 232" role="img"
@@ -14,7 +15,7 @@ const town=`<svg class="rqMap" viewBox="-134 -10 328 232" role="img"
  <text x="3" y="195">Mayor</text>
 </svg>`
 
-function createQueue(leave,start){
+function createQueue(socket,leave,start){
  const queue=document.createElement('dialog')
  queue.id='raceQueue'
  queue.setAttribute('aria-labelledby','raceTitle')
@@ -36,10 +37,13 @@ function createQueue(leave,start){
   <footer>
    <p role="status"></p>
    <button id="raceLeave">Salir de la cola</button>
+   <button id="raceInvite" aria-haspopup="dialog">${inviteLabel}</button>
    <button id="raceStart" disabled>Empezar carrera</button>
   </footer>`
  document.body.append(queue)
  const launch=queue.querySelector('#raceStart'),info=queue.querySelector('footer p')
+ const invite=queue.querySelector('#raceInvite'),invites=createQueueInvites(socket)
+ invite.onclick=()=>invites.open('race')
  const places=queue.querySelectorAll('li'),prizes=queue.querySelectorAll('.rqPodium b')
  let ready=false
  queue.oncancel=e=>{e.preventDefault();leave()}
@@ -71,13 +75,13 @@ function createQueue(leave,start){
    document.body.classList.remove('loading')
    queue.showModal()
   }
-  if(ready&&document.activeElement!==queue.querySelector('#raceLeave'))launch.focus({preventScroll:true})
+  if(ready&&!invites.visible&&document.activeElement===queue.querySelector('#raceTitle'))launch.focus({preventScroll:true})
  }
  function notice(message){
   info.textContent=message
   launch.disabled=!ready
  }
- return {update,notice,close(){queue.close();queue.remove()}}
+ return {update,notice,close(){invites.close();queue.close();queue.remove()}}
 }
 
 // Mantener el socket autenticado mientras se descarga el juego y hasta la salida.
@@ -87,7 +91,7 @@ export async function waitForRace(socket){
   return await new Promise((resolve,reject)=>{
    failed=reason=>reject(new Error(reason?.message||reason))
    disconnected=()=>failed('Se ha perdido la conexión con la cola de la carrera.')
-   view=createQueue(()=>{socket.emit('leave');resolve(null)},()=>socket.emit('race:start'))
+   view=createQueue(socket,()=>{socket.emit('leave');resolve(null)},()=>socket.emit('race:start'))
    function preload(){
     return load??=import('./game.js').catch(()=>failed('No se pudo cargar el circuito. Vuelve a intentarlo.'))
    }

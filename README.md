@@ -58,12 +58,20 @@ Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu p
 
 ## Avisos de actividades
 
-En **Todos contra todos**, cuando alguien abre una cola de **Duelo por equipos**, **Carrera de karts**, **Brisca** o **Dominó**, aparece un aviso durante **18 segundos**. Muestra quién organiza la partida, cuántos se han apuntado y, en el bar, la apuesta por persona. Si te falta algún requisito, el aviso indica el motivo en lugar de ofrecerte entrar.
+En **Todos contra todos**, cuando alguien abre una cola de **Duelo por equipos**, **Carrera de karts**, **Brisca** o **Dominó**, aparece un aviso durante **18 segundos**. También lo recibes al entrar al servidor si la cola sigue abierta y quedan plazas. Muestra quién organiza la partida, cuántos se han apuntado y, en el bar, la apuesta por persona. Si te falta algún requisito, el aviso indica el motivo en lugar de ofrecerte entrar.
 
 Pulsa **Unirme** o **Y** para aceptar el aviso seleccionado. Si hay varios, usa **Mayús + Y** o la flecha del aviso en el móvil para cambiar de actividad. Puedes cerrar un aviso con **×** o seguir jugando. Desaparece al caducar, al empezar la partida o al quedarse sin plazas.
 
 - En [Duelo](#duelo-por-equipos) y [Carrera](#carrera-de-karts) sales de Todos contra todos y conservas tu puesto mientras carga la cola. Para correr necesitas haber conseguido el kart.
 - En [Brisca y Dominó](#brisca-y-dominó) vas directamente a una silla libre del Bar Nuevo. Al unirte aceptas la apuesta indicada. Las monedas se descuentan al empezar. Debes haber desbloqueado el bar y tener saldo suficiente.
+
+### Invitar desde la cola
+
+Cualquier jugador apuntado a una de esas cuatro actividades puede pulsar **Invitar**. Verás a los demás jugadores conectados y el modo en el que están. Elige a una persona o pulsa **Invitar a todos**. Usa **Actualizar** si acaba de entrar alguien.
+
+Cada cuenta recibe **una sola invitación personal por partida**, aunque la envíen varias personas o cambie el administrador. La marca **Invitado** es común a toda la cola. Si el aviso general sigue visible, aparece ahí el nombre de quien te invita y se conserva la cuenta atrás. Si ya caducó, la primera invitación personal abre un aviso de 18 segundos. Al cerrar con **×** dejas de recibir avisos de esa partida. Una cola nueva vuelve a admitir invitaciones.
+
+Si estás esperando un duelo o una carrera y cumples los requisitos de la otra cola, puedes pulsar **Cambiar de cola** para dejar tu puesto y reservar el nuevo. Durante una partida en marcha, incluida una de Individual con sesión iniciada o una contrarreloj, la invitación es informativa y puedes seguir jugando.
 
 ## Niveles y experiencia
 

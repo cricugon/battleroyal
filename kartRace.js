@@ -13,6 +13,7 @@ import {raceLaps} from './shared/kartGrid.js'
 import {competition} from './kartMultiplayer.js'
 import {createKartTrack} from './kartTrack.js'
 import {formatTime,openTimes,kartRequest} from './kartTimes.js'
+import {createKartPresence} from './online/activityInbox.js'
 
 function set(el,s){
  s=String(s)
@@ -79,18 +80,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  const el=s=>panel.querySelector(s),map=route(track,el('canvas'))
  const lap=el('b'),speed=el('em'),timer=el('strong'),partial=el('span'),tip=el('.krMsg')
  const listen=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,signal:events.signal})
- if(!trial&&!multi){
-  // La contrarreloj no usa el socket de carrera y una vuelta puede durar
-  // varios minutos. Avisar también al cerrar o restaurar la pestaña.
-  let seq=0
-  const presence=active=>fetch('/api/kart',{method:'POST',keepalive:!active,
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'presence',session,seq:++seq,active})
-  }).catch(()=>{})
-  const timer=setInterval(()=>presence(true),15000)
-  listen(window,'pagehide',()=>presence(false))
-  listen(window,'pageshow',e=>{if(e.persisted)presence(true)})
-  events.signal.addEventListener('abort',()=>{clearInterval(timer);presence(false)})
- }
+ const presence=trial||multi?null:createKartPresence(session,events.signal)
  const full=el('[data-act=fullscreen]')
  const reflect=()=>{
   full.setAttribute('aria-pressed',String(!!document.fullscreenElement))
@@ -122,6 +112,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
    const resp=await kartRequest({op:'start'})
    if(resp.error)throw Error(resp.error)
    session=resp.session
+   presence.reset(session)
    k=resetKart(track)
    samples=[]
    yaw=pitch=accumulator=reportUntil=0
@@ -137,7 +128,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
   if(name==='sound')report(mute()?'Sonido desactivado':'Sonido activado',1600)
   if(name==='exit'){
    if(trial)exit()
-   else{blocked=true;queue.finally(exit)}
+   else{blocked=true;presence?.close();queue.finally(exit)}
   }
   if(name==='times'&&!trial&&!multi){
    clear()

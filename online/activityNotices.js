@@ -1,7 +1,7 @@
-const titles={race:'Carrera de karts',duel:'Duelo por equipos',brisca:'Brisca',domino:'Dominó'}
+import {activityTitles as titles,showPersonalInvite,removePersonalInvite} from './personalInvite.js'
 const short={race:'Karts',duel:'Duelo'}
 
-export function createActivityNotices(join){
+export function createActivityNotices(join,close){
  const panel=document.createElement('section')
  panel.id='activityNotices'
  panel.hidden=true
@@ -34,7 +34,7 @@ export function createActivityNotices(join){
   const find=s=>el.querySelector(s)
   const button=find('.anJoin')
   button.onclick=()=>accept(id)
-  find('.anClose').onclick=()=>dismiss(id)
+  find('.anClose').onclick=()=>decline(id)
   find('.anMore').onclick=next
   panel.insertBefore(el,change)
   return {el,find,button,time:find('time')}
@@ -48,14 +48,15 @@ export function createActivityNotices(join){
   find('strong').textContent=titles[kind]
   find('.anTitle span').textContent=short[kind]||titles[kind]
   find('small').hidden=!table
-  find('bdi').textContent=host
+  find('bdi').textContent=offer.inviter?offer.inviter+' te invita':host
+  find('.anSeats').classList.toggle('anPersonal',!!offer.inviter)
   find('.anSeats').title='Organiza '+host+' · '+count+' de '+max+' plazas ocupadas'
   find('.anSeats span').textContent=count+' / '+max
   find('.anCost').textContent=cost
   find('.anCost').classList.toggle('anPaid',stake>0)
   find('.anReason').textContent=eligible?'':reason
   button.hidden=!eligible
-  button.setAttribute('aria-label','Unirme a '+titles[kind]+' de '+host+' · '+cost)
+  button.setAttribute('aria-label','Unirme a '+titles[kind]+' de '+host+' · '+cost+(offer.inviter?' · Te invita '+offer.inviter:''))
  }
 
  function refresh(){
@@ -103,11 +104,16 @@ export function createActivityNotices(join){
   cards.delete(id)
   refresh()
  }
+ function decline(id){
+  dismiss(id)
+  close?.(id)
+ }
 
  function sync(offers){
   const ids=new Set(offers.filter(o=>o.remaining>0).map(o=>o.id))
   for(const id of dismissed)if(!ids.has(id))dismissed.delete(id)
   for(const [id,card] of cards)if(!ids.has(id)){
+   if(card.offer.inviter)removePersonalInvite(id)
    card.el.remove()
    cards.delete(id)
   }
@@ -116,6 +122,12 @@ export function createActivityNotices(join){
    const {id,remaining}=offer
    if(dismissed.has(id)||remaining<=0)continue
    const card=cards.get(id)??create(id)
+   if(offer.inviter&&!card.offer?.inviter){
+    if(!busy)selected=id
+    // En pausa o durante una escena el HUD está oculto. Mostrar solo
+    // el aviso personal hasta volver al juego, sin permitir el traslado.
+    if(!visible)showPersonalInvite(offer,{close:decline})
+   }
    card.offer=offer
    // Un cambio de anfitrión o de plazas no alarga una invitación en curso.
    card.until=Math.min(card.until??Infinity,now+remaining)
@@ -153,7 +165,12 @@ export function createActivityNotices(join){
  }
 
  return {sync,next,press:()=>accept(selected),
-  setVisible(value){if(value!==visible){visible=value;refresh()}},
+  setVisible(value){
+   if(value===visible)return
+   visible=value
+   if(visible)for(const [id,card] of cards)if(card.offer.inviter)removePersonalInvite(id)
+   refresh()
+  },
   clear(){busy=selected=null;sync([])}
  }
 }

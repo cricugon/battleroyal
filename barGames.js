@@ -3,6 +3,7 @@ import {barOrderToken} from './shared/barMenu.js'
 import {legalMoves,pieceName,suit,suits,rank} from './shared/boardGames.js'
 import {pieceImage} from './barPieces.js'
 import {coinIcon} from './online/coinIcon.js'
+import {createQueueInvites,inviteLabel} from './online/queueInvites.js'
 import {navigate} from './gamepadMenu.js'
 import {touchDevice} from './touchDevice.js'
 import {canKnock} from './shared/boardKnocks.js'
@@ -44,14 +45,15 @@ function seats(b,me){
  }).join('')+'</div>'
 }
 
-function lobby(b,me,wallet,game,stake){
+function lobby(b,me,wallet,game,stake,online){
  const ready=b.queue.includes(me),host=b.admin===me,locked=b.admin!=null
  const games=Object.keys(gameNames).map(key=>button(key,
   '<span class="bgSample">'+(key==='brisca'?tile(key,0)+tile(key,19):tile(key,10)+tile(key,48))+'</span>'+gameNames[key],
   locked&&game!==key,game===key?'bgChosen':'')).join('')
  const price=stake?coins(stake):'sin apuesta'
+ const invite=online&&ready&&b.phase==='lobby'?'<button type="button" data-do="queueInvite" aria-haspopup="dialog">'+inviteLabel+'</button>':''
  return `<section class="bgPanel">
- <div class="bgRow"><h2>Bar Nuevo <small>Mesa de juegos</small></h2>${cash(wallet)}</div>
+ <div class="bgRow"><h2>Bar Nuevo <small>Mesa de juegos</small></h2>${invite}${cash(wallet)}</div>
  ${seats(b,me)}
  <div class="bgTypes">${games}</div>
  <div class="bgBets"><b>Apuesta por persona</b>${stakes.map(n=>button('bet'+n,n?cash(n):'Gratis',locked&&n!==stake||n>wallet,n===stake?'bgChosen':'')).join('')}</div>
@@ -134,7 +136,7 @@ function table(b,me,choice,waiting){
  </section>`}`
 }
 
-export function createBarGames(p,{send,label,enter,resume,now,active,scene,knockSound}){
+export function createBarGames(p,{socket,send,label,enter,resume,now,active,scene,knockSound}){
  const touch=touchDevice()
  const hud=document.getElementById('hud')
  const prompt=document.createElement('div'),watch=document.createElement('div')
@@ -148,6 +150,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  menu.innerHTML=`<div class="bgContent"></div><output></output><time></time>
   <section class="bgVisitCaption" hidden><b></b><span></span></section>`
  document.body.append(menu)
+ const invites=createQueueInvites(socket)
  const reaction=createBoardReaction(p,hud,menu,scene,knockSound)
  const body=menu.firstElementChild,time=menu.querySelector('time'),notice=menu.querySelector('output')
  const caption=menu.querySelector('.bgVisitCaption')
@@ -187,6 +190,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   const seconds=Math.max(0,Math.ceil((until-now())/1000))
   const timer=until&&!wait?seconds+' s':''
   if(time.textContent!==timer)time.textContent=timer
+  if(invites.visible)return
   const next=[b.phase,b.round,b.game,b.stake,b.queue.join(),b.seats.map(a=>a?.id).join(),g?.serial,wait,me.wallet,choice,selected,screen,round,game,stake].join('/')
   if(lastMenu===next)return
   if(screen==='rules'&&body.querySelector('.bgRules'))return
@@ -199,7 +203,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   menu.classList.toggle('bgLive',!!g&&!screen)
   body.innerHTML=screen==='rules'?rules():screen==='drinks'?drinks(b,seat,me.wallet??0,selected,round):screen==='confirm'?
    '<section class="bgPanel"><h2>¿Dejar la partida?</h2><p>Si te levantas pierdes '+(b.stake?'tu apuesta de '+coins(b.stake):'la partida')+'.</p><div class="bgRow">'+main('back','Seguir jugando')+button('quit','Retirarme')+'</div></section>':
-   g?table(b,seat,choice,wait):lobby(b,seat,me.wallet??0,game,stake)
+   g?table(b,seat,choice,wait):lobby(b,seat,me.wallet??0,game,stake,!!socket)
   const find=id=>body.querySelector('[data-do="'+id+'"]:enabled')
   const target=screen==='drinks'?find(before)||find('cubata')||find('back'):
    screen?find('back'):find('left')||find('draw')||find('pass')||
@@ -222,6 +226,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   draw()
  }
  function finish(play=true){
+  invites.close()
   if(!menu.open)return
   menu.close()
   screen=''
@@ -257,6 +262,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
  body.onclick=e=>{
   const id=e.target.closest('button:enabled')?.dataset.do
   if(!id||seat==null||!b||visiting())return
+  if(id==='queueInvite')return invites.open(b.game)
   if(id==='back')return back()
   if(screen==='drinks'){
    if(id==='round'||id==='single'){
@@ -309,6 +315,7 @@ export function createBarGames(p,{send,label,enter,resume,now,active,scene,knock
   me=next
   seat=p.boardSeat=next.boardSeat
   b=p.board=next.board
+  if(invites.visible&&(b?.phase!=='lobby'||!b.queue.includes(seat)))invites.close()
   // La escena es compartida, incluso desde Mirar o con la carta abierta.
   if(visiting()){
    if(!menu.open&&active())open()
