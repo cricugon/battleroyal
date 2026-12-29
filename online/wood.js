@@ -1,6 +1,7 @@
 import {plotAt,plots} from '../shared/vega.js'
 import {CAPACITY} from '../shared/catalog.js'
 import {furniture,ARMORY_KG,SHED_KG,woodStock} from '../shared/woodStore.js'
+import {lynxBaitRecipe,lynxBaitState} from '../shared/lynxBait.js'
 import {showLayout,coordinates} from './woodLayout.js'
 import {illustration} from './woodArt.js'
 
@@ -47,6 +48,23 @@ export function recipeCard(kind,stock,level,{lesson,mission,plot}){
   </div></article>`
 }
 
+// Vista previa de una receta especial. No comparte las acciones de los
+// muebles ni reserva las aves que el jugador tiene en sus jaulas.
+export function lynxBaitCard(me){
+ const {id,name,level,dailyLimit}=lynxBaitRecipe
+ const {ingredients,levelMet,error}=lynxBaitState(me)
+ const birds=ingredients.map(({name,count,have})=>`
+  <span>${name} <b class="${have>=count?'wdEnough':''}" aria-label="${have} en jaulas de ${count} necesarios">${have} / ${count}</b></span>`).join('')
+ return `<article class="wdBait${error?' wdLocked':''}" tabindex="0" aria-label="Receta especial${error?' bloqueada':''}">
+  ${illustration(id)}
+  <div><h3>${name} <span class="wdLevel${levelMet?' wdEnough':''}">Nivel ${level}</span></h3>
+   <span>${dailyLimit} reclamo al día por cuenta</span>
+   <p>${error||'Usa las plumas y conserva las dos aves.'}</p></div>
+  <div class="wdFeathers"><small>Plumas de aves en jaulas</small>${birds}</div>
+  <button class="wdGood" ${error?'disabled>Bloqueado':'data-make="'+id+'">Fabricar'}</button>
+ </article>`
+}
+
 export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools}){
  const dialog=document.createElement('dialog')
  dialog.id='woodWorkshop'
@@ -57,7 +75,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  document.body.append(dialog)
  const find=selector=>dialog.querySelector(selector)
  const body=find('section'),status=find('output')
- let serial=0,busy=false,stock,level,plot,mission,lesson,layout,nearby,tab
+ let serial=0,busy=false,stock,level,plot,mission,lesson,layout,nearby,tab,bait
  function tell(text='',error=false){
   status.textContent=text
   status.classList.toggle('wdError',error)
@@ -128,6 +146,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   stock=woodStock(me.wood)
   level=me.woodLevel??1
   if(!stock.bench&&!lesson)return
+  bait=lesson?'':lynxBaitCard({...me,level})
   const here=plotAt(p.x,p.z)
   const owned=ownedPlots()
   plot=owned.includes(here)?here:owned[0]
@@ -137,7 +156,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  function recipes(success){
   const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>recipeCard(kind,stock,level,{lesson,mission,plot})).join('')
   const maps=lesson||mission||!plot?'':'<button class="wdManage">Mis huertas<span>Mover o guardar muebles</span></button>'
-  view('Nivel '+level+' · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+maps)
+  view('Nivel '+level+' · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+bait+maps)
   if(maps)find('.wdManage').onclick=()=>loadPlan()
   tell(success||(lesson?'Fabrica un leñero para continuar con Axel.':mission?'Termina el encargo para usar la mesa.':
    plot?'Elige una huerta y toca una casilla del plano.':'Necesitas una huerta propia para colocar los muebles.'))
@@ -145,6 +164,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    const kind=btn.dataset.make
    run({op:'craft',kind,rev:stock.rev},'Fabricando…',()=>{
     if(lesson){finish();message('Leñero fabricado');return}
+    if(kind===lynxBaitRecipe.id){finish();message('Cebo de lince guardado en la mochila');return}
     recipes('Has fabricado '+(kind==='cabin'?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+stock.logs+'.')
     find('[data-place="'+kind+'"]:enabled')?.focus()
    })

@@ -1,3 +1,24 @@
+import {ObjectId} from 'mongodb'
+import {dayAt} from '../shared/farming.js'
+
+// Independiente del máximo de fauna de la sala. El reclamo seguirá
+// bloqueado por la misión incluso si alguien enviara la orden a mano.
+export function setupLynxBait(db,match){
+ const users=db.collection('users'),pending=new Set()
+ match.hunting.reserveLynxBait=(p,place)=>{
+  const day=dayAt(match.now),_id=new ObjectId(p.id)
+  match.counter.beginTrade(p)
+  const task=users.updateOne({_id,$or:[{lynxBaitDay:null},{lynxBaitDay:{$lt:day}}]},
+   {$set:{lynxBaitDay:day}}).then(async({matchedCount})=>{
+    if(!matchedCount)return match.notice(p,'Ya has puesto un cebo de lince hoy.')
+    if(!place())await users.updateOne({_id,lynxBaitDay:day},{$unset:{lynxBaitDay:1}})
+   }).catch(()=>match.notice(p,'No se pudo confirmar el reclamo de lince.'))
+   .finally(()=>{match.counter.endTrade(p);pending.delete(task)})
+  pending.add(task)
+ }
+ return ()=>Promise.all(pending)
+}
+
 // La sala comparte una sola cuenta de apariciones. Guardar la reserva
 // antes de mostrar al animal evita duplicarla durante un despliegue.
 export async function setupLynxQuota(db,quota){

@@ -114,6 +114,7 @@ class Room{
    data.support=m.streaks.state(serverTime)
   }
   delete socket.data.wildlifeKey
+  delete socket.data.baitKey
   socket.emit('welcome',data)
   this.syncSecret(socket)
  }

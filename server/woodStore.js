@@ -2,7 +2,8 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {CAPACITY,ITEMS,freeWeaponSlot,load} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
-import {xpForLevel} from '../shared/levels.js'
+import {xpForLevel,levelForXp} from '../shared/levels.js'
+import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {equipWeapon,removeWeapon} from './weaponSlots.js'
 import {boot,restoreLot} from './huntLots.js'
 import {advanceFarm,crops} from '../shared/farming.js'
@@ -84,6 +85,8 @@ const display=(rows,p,inside)=>rows.map(({group,key,...item})=>{
  return item
 })
 const allowed=(p,{group,key})=>{
+ if(key===lynxBaitRecipe.id)return lynxBaitUnlocked(p)
+ if(key==='boarBait'||key==='deerBait')return p.huntUnlocked
  if(group==='gameBag')return p.huntUnlocked&&!p.huntPermit
  if(group==='fishBag'||key==='bait')return p.fishingDone
  if(key==='crayfish'||key==='liver')return p.crayfishDone
@@ -251,6 +254,7 @@ export function setupWoodStore(db,counter){
   const local=op==='open'||op==='deposit'||op==='withdraw'
   const fields={wood:1},filter={_id}
   if(op==='craft')fields.xp=1
+  if(op==='craft'&&kind===lynxBaitRecipe.id)Object.assign(fields,{birdGear:1,lynxBaitMadeAt:1})
   let plot,storage
   if(op!=='list'&&op!=='craft'){
    plot=plots.find(m=>m.id===q.plot)
@@ -279,6 +283,25 @@ export function setupWoodStore(db,counter){
    filter['wood.bench']=true
   }
   if(op==='craft'){
+   if(kind===lynxBaitRecipe.id){
+    if(!lynxBaitUnlocked(p))return reject(lynxBaitRecipe.missionNote)
+    const now=Date.now(),weight=ITEMS[kind].weight
+    const state=lynxBaitState({...p,level:levelForXp(user.xp),birdGear:user.birdGear,lynxBaitMadeAt:user.lynxBaitMadeAt},now)
+    if(state.error)return reject(state.error)
+    if(kg(bagKg(p)+weight)>CAPACITY)return reject('Haz hueco en la mochila para el cebo.')
+    // Se toman plumas sin sacar las aves de sus jaulas. Si se vendió o
+    // soltó alguna mientras tanto, la misma escritura cancela la receta.
+    filter.xp={$gte:xpForLevel(lynxBaitRecipe.level)}
+    filter.birdGear=user.birdGear
+    filter.lynxBaitMadeAt=user.lynxBaitMadeAt??null
+    const deliver=reserve(p,{group:'bag',key:kind,weight},1,false)
+    const settle=saved=>{
+     if(saved)p.lynxBaitMadeAt=now
+     return deliver(saved)
+    }
+    if(!await commit(p,filter,{$set:{lynxBaitMadeAt:now}},settle))return reject(stale)
+    return {wood:p.wood,crafted:kind}
+   }
    if(typeof kind!=='string'||!Object.hasOwn(furniture,kind))return reject('Elige un mueble.')
    // La lección admite únicamente el leñero de Axel. El nivel se exige
    // al fabricar por libre, nunca para recuperar un mueble ya adquirido.
@@ -346,7 +369,8 @@ export function setupWoodStore(db,counter){
   if(!p||!ObjectId.isValid(p.id)||p.connected===false||p.team||p.bot||p.dead||p.vehicle||p.cinematic||
    p.trading||!['list','craft','plan','place','pack','move','open','deposit','withdraw'].includes(q?.op))return {error:unavailable}
   if(pending.has(p.id))return {error:'Espera a que termine la operación anterior.'}
-  const trade=q.op==='deposit'||q.op==='withdraw'||unconfirmed.has(p)
+  const trade=q.op==='deposit'||q.op==='withdraw'||unconfirmed.has(p)||
+   q.op==='craft'&&q.kind===lynxBaitRecipe.id&&lynxBaitUnlocked(p)
   pending.add(p.id)
   try{
    if(trade)counter?.beginTrade(p)

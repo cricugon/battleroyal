@@ -177,6 +177,7 @@ export class StoreCounter{
     ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0,liver:p.bag.liver??0}),
     ...(p.birdsDone&&{birdsDone:true,birdGear:p.birdGear}),
     ...(p.woodDone&&{woodDone:true}),
+    ...(p.huntUnlocked&&{huntUnlocked:true}),
     ...(game.length&&{game}),...(fish.length&&{fish})})
   })
  }

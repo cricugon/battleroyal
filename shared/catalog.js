@@ -32,6 +32,9 @@ export const ITEMS={
  game:{name:'Lote de caza',type:'game',info:'Despiece de la Vega'},
  fish:{name:'Pez',type:'fish',info:'Pez entero'},
  bait:{name:'Cebo de pesca',type:'bait',weight:.01,pack:5,info:'Se gasta uno al lanzar la caña en el Arquillo.'},
+ boarBait:{name:'Cebo de jabalí',type:'lure',species:'boar',weight:.1,info:'Maíz para la Vega · 1–2 min. Más opciones de buenos colmillos si esperas en una torreta cercana.'},
+ deerBait:{name:'Cebo de ciervo',type:'lure',species:'deer',weight:.1,info:'Manzanas para la Vega · 1–2 min. Más opciones de buena cornamenta si esperas en una torreta cercana.'},
+ lynxBait:{name:'Cebo de lince',type:'lure',species:'lynx',weight:.1,info:'Nivel 15 y misión pendiente. Un reclamo al día.'},
  liver:{name:'Hígado de cerdo',type:'bait',weight:.02,pack:5,info:'Una porción por cada cangrejera que dejes en el río.'},
  crayfish:{name:'Cangrejo de río',type:'crayfish',weight:.05,pack:5,info:'Súper M y el estanco pagan 1 moneda por unidad.'},
  recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},
@@ -63,6 +66,7 @@ export function pickupPlan(p,loot,weight=load(p)){
   return {locked,amount:!locked&&weight+loot.lot?.weight<=CAPACITY+.0001?1:0}
  }
  if(loot.item==='bait'&&(!p.fishingDone||p.team))return {locked:true,amount:0}
+ if(item.type==='lure'&&(!p.huntUnlocked||p.team||p.huntPermit||loot.item==='lynxBait'&&!p.lynxBaitUnlocked))return {locked:true,amount:0}
  if((loot.item==='liver'||loot.item==='crayfish')&&(!p.crayfishDone||p.team))return {locked:true,amount:0}
  if(loot.item==='knife'){
   const owned=freeWeaponSlot(p,loot.item)<0

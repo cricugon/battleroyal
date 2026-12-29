@@ -20,7 +20,7 @@ import {setupVega} from './vega.js'
 import {setupWoodTools} from './woodTools.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
-import {setupLynxQuota} from './lynxQuota.js'
+import {setupLynxQuota,setupLynxBait} from './lynxQuota.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
 import {setupPublicRewards} from './publicRewards.js'
@@ -92,6 +92,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  await store.recoverBoards()
  await store.recoverCotos()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
+ const flushBait=setupLynxBait(db,match)
  soloStore(app,auth,store,clients)
  await setupKart(app,db,auth,match,clients,online)
  const retrySales=await setupVega(db,publicRoom.match,refreshWallet)
@@ -220,6 +221,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await new Promise(resolve=>io.close(resolve))
   await retry
   await rooms.close()
+  await flushBait()
   await match.inventory.flush()
   await Promise.all([...pending,...toolChanges.values(),history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
   try{await store.closeBoards()}finally{await mongo.close()}

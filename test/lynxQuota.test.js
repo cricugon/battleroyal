@@ -1,12 +1,36 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {randomUUID} from 'node:crypto'
-import {MongoClient} from 'mongodb'
-import {setupLynxQuota} from '../server/lynxQuota.js'
+import {MongoClient,ObjectId} from 'mongodb'
+import {setupLynxQuota,setupLynxBait} from '../server/lynxQuota.js'
 import {createWildlife} from '../shared/wildlife.js'
 import {vegaEntry} from '../shared/vega.js'
 
 const uri=process.env.MONGO_TEST_URI
+test('El futuro cebo de lince admite una colocación válida por cuenta y día de Madrid',{skip:!uri},async t=>{
+ const client=await MongoClient.connect(uri)
+ const db=client.db('lynx_lure_'+randomUUID())
+ t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}})
+ const _id=new ObjectId(),p={id:String(_id)}
+ await db.collection('users').insertOne({_id})
+ const when=Date.parse('2026-07-14T23:59:58+02:00')
+ const counter={beginTrade(){},endTrade(){}}
+ let count=0
+ function reserve(now,success=true){
+  const m={now,counter,hunting:{},notice(){}}
+  const flush=setupLynxBait(db,m)
+  m.hunting.reserveLynxBait(p,()=>{if(success)count++;return success})
+  return flush()
+ }
+ await reserve(when,false)
+ await Promise.all([reserve(when),reserve(when)])
+ assert.equal(count,1)
+ await reserve(when+1000)
+ assert.equal(count,1)
+ await reserve(when+3000)
+ assert.equal(count,2)
+})
+
 test('El cupo del lince sobrevive a reinicios y dos servidores no pueden gastar el mismo turno',{skip:!uri},async t=>{
  const client=await MongoClient.connect(uri)
  const db=client.db('lynx_'+randomUUID())

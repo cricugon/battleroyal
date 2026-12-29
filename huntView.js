@@ -7,6 +7,7 @@ import {makeWildlife,createHuntHands} from './vegaWildlife.js'
 import {atHunter} from './shared/montero.js'
 import {canStartHunt} from './shared/huntTutorial.js'
 import {huntingTrip} from './shared/poaching.js'
+import {createBaitView} from './huntBaitView.js'
 
 const commands={pickup:'E',reload:'R',holster:'H'}
 const up=new Vector3(0,1,0),normal=new Vector3(),slope=new Quaternion()
@@ -47,6 +48,7 @@ function pose(a,time,alpha){
 
 export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
  const hands=createHuntHands(camera),animals=new Map()
+ const baits=createBaitView(scene,p)
  const panel=document.createElement('section')
  panel.id='huntPanel'
  panel.hidden=true
@@ -89,6 +91,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   last=''
  }
  function hide(){
+  baits.hide()
   clear()
   hands(0,null)
   for(const a of animals.values())a.model.visible=false
@@ -98,6 +101,7 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   const lesson=huntingTrip(me.mission)?me.mission:null
   p.huntTarget=lesson?animals.get(lesson.deerId):null
   if(lesson?.phase==='watch')return hide()
+  baits.paint(now,enabled&&!me.dead&&!me.mission&&!me.vehicle)
   let near,remains,restricted,range=Infinity,restrictedRange=Infinity
   for(const a of animals.values()){
    a.model.visible=h?.animal.id!==a.id&&inVega(p.x,p.z)===inVega(a.x,a.z)
@@ -193,5 +197,5 @@ export function createHuntView(p,{scene,camera,cars,label,dispatch,touch}){
   if(!illegalGame(a)&&!smallGame(a)&&(near||h))add('reload','skin','Despiece')
   if(h)add('holster','drop','Soltar')
  }
- return {sync,paint,hide,control,get animals(){return [...animals.values()]}}
+ return {sync,syncBaits:baits.sync,paint,hide,control,get animals(){return [...animals.values()]}}
 }

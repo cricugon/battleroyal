@@ -8,6 +8,7 @@ import {xpForLevel} from '../shared/levels.js'
 import {cellSize,plots} from '../shared/vega.js'
 import {dayAt,workFarm} from '../shared/farming.js'
 import {rollFish} from '../shared/fish.js'
+import {rollBird} from '../shared/birdSpecies.js'
 import {gameParts,smallGameLot} from '../shared/hunting.js'
 import {footprint,furnitureAt,nearFurniture,placementError,woodStock,SHED_KG} from '../shared/woodStore.js'
 
@@ -42,6 +43,28 @@ async function setup(t,home=true){
  }
  return {db,users,_id,p,neighbor,read,store,gardens,run,build}
 }
+
+test('La futura receta comprueba nivel y aves en la cuenta y entrega un solo cebo sin retirar las aves',integration,async t=>{
+ const {users,_id,p,run,read}=await setup(t)
+ const craft=()=>run('craft',{kind:'lynxBait',lynxBaitUnlocked:true})
+ const birdGear={cages:2,birds:[rollBird('park','a',()=>0),rollBird('vega','b',()=>0)]}
+ Object.assign(p,{poachingUnlocked:true,birdGear,level:15})
+ assert.match((await craft()).error,/misión/)
+ // El permiso solo se simula en el jugador del servidor para probar la
+ // receta. Ninguna misión ni petición del cliente lo concede todavía.
+ p.lynxBaitUnlocked=true
+ assert.match((await craft()).error,/jaulas/)
+ await users.updateOne({_id},{$set:{birdGear,xp:xpForLevel(14)}})
+ assert.match((await craft()).error,/nivel 15/)
+ await users.updateOne({_id},{$set:{xp:xpForLevel(15)}})
+ const made=await craft()
+ assert.equal(made.crafted,'lynxBait')
+ assert.equal(made.wood.logs,600)
+ delete p.lynxBaitMadeAt
+ assert.match((await craft()).error,/hoy/)
+ assert.deepEqual(p.bag,{lynxBait:1})
+ assert.deepEqual((await read()).birdGear,birdGear)
+})
 
 test('Muebles · las 18 casillas respetan las lindes y las herramientas, también al girar',()=>{
  assert.equal(SHED_KG,320)
@@ -92,6 +115,30 @@ test('Mesa · el nivel de la cuenta desbloquea las recetas y los muebles anterio
  assert.equal((await run('pack')).wood.rack,1)
  assert.match((await make('rack')).error,/nivel 7/)
  assert.equal(p.wood.logs,300)
+})
+
+test('Cobertizo · los cebos de caza requieren el permiso correspondiente al meterlos y sacarlos',integration,async t=>{
+ const {p,build,run,read,users,_id}=await setup(t)
+ await build('shed')
+ p.bag={boarBait:1,deerBait:1,lynxBait:1}
+ p.lynxBaitUnlocked=true
+ const move=(op,item)=>run(op,{id:'bag-'+item,count:1})
+ for(const item of ['boarBait','deerBait']){
+  p.huntUnlocked=false
+  assert.ok((await move('deposit',item)).error)
+  p.huntUnlocked=true
+  assert.equal((await move('deposit',item)).kg,.1)
+  p.huntUnlocked=false
+  assert.ok((await move('withdraw',item)).error)
+  p.huntUnlocked=true
+  assert.equal((await move('withdraw',item)).kg,0)
+ }
+ assert.ok((await move('deposit','lynxBait')).error)
+ const slot='woodStorage.'+key+'.'+cell+'.bag.lynxBait'
+ await users.updateOne({_id},{$set:{[slot]:1}})
+ assert.ok((await move('withdraw','lynxBait')).error)
+ assert.equal((await read()).woodStorage[key][cell].bag.lynxBait,1)
+ assert.deepEqual(p.bag,{boarBait:1,deerBait:1,lynxBait:1})
 })
 
 test('Cabaña · 25 casillas, sin almacén ni cultivo debajo, se mueve y se recoge',integration,async t=>{

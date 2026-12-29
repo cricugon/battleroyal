@@ -3,6 +3,7 @@ import {skinIcon} from './skinIcon.js'
 import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {huntOffers} from '../shared/hunting.js'
+import {baitError} from '../shared/huntBait.js'
 import {fishOffers} from '../shared/fish.js'
 import {cageIcon} from '../birdIcon.js'
 import {birdRelease} from '../birdRelease.js'
@@ -13,6 +14,9 @@ import {cuttingTool} from '../shared/woodLesson.js'
 import {navigate} from '../gamepadMenu.js'
 
 const icons={
+ boarBait:'<path d="M5 19Q2 13 9 5Q15 0 19 5T17 15Q10 22 5 19Zm3-10 7 7M11 5l8 7M6 13l5 5M7 17 18 5M3 9q0 11 7 12Q18 19 21 13"/>',
+ deerBait:'<path d="M12 8C1 2 2 17 8 21c2 1 3-.5 4-.5s3 1.5 5 .5C22 17 23 3 12 8Zm0 0c0-4-1-5-3-6m4 4c0-3 3-4 6-4-1 3-3 4-6 4ZM7 11q-1 1-1 3"/>',
+ lynxBait:'<path d="M3 22 16 8m-9 9Q4 6 19 2l2 1-2 8-4 1 2 1q-3 5-10 4Z"/>',
  axe:'<path d="m3 20 11-14 2 2L5 22zM11 4l2-2 5 4 4 1q-1 6-6 8l-1-5zM15 12q4-1 5-5"/>',
  chainsaw:'<g transform="rotate(-25 12 12)" stroke-width="1.5"><path d="M4 10h7l1 2v5H4zM4 11H2l-1 5h3m2-6V7h4v3m2 2V8M6.5 13v1m2-1v1M12 12h8a2 2 0 0 1 0 4h-8m3-4v-1m3 1v-1m-3 5v1m3-1v1"/><path d="M15 14h5" stroke-width=".8"/></g>',
  logs:'<circle cx="6" cy="17" r="3.5"/><circle cx="13" cy="17" r="3.5"/><circle cx="9.5" cy="11" r="3.5"/><path d="M4 14l3-2m0-4 7-5q6-2 6 4m-5 13 6-5q4-6-3-7l-6 5"/>',
@@ -48,7 +52,7 @@ const icons={
 export {icon as itemIcon}
 
 export const cotoNote=lot=>lot.fee?'Coto '+lot.coto.plot+' · 30 % descontado (−'+lot.fee+')':''
-export const pickupRequirement=item=>item==='crayfish'||item==='liver'?'Completa «El rey del río»':
+export const pickupRequirement=item=>item==='lynxBait'?'Cebo de lince · Misión pendiente':item==='crayfish'||item==='liver'?'Completa «El rey del río»':
  item==='fish'||item==='bait'?'Completa «El negocio del sedal»':'Completa «Doce puntas»'
 function icon(id,skin){
  if(skin)return skinIcon(id,skin)
@@ -79,7 +83,7 @@ export function attackControls(id,def=ITEMS[id]){
 }
 const kg=n=>number.format(n)+' kg'
 const box=(n,min=0,max=100)=>Math.min(max,Math.max(min,n))
-const supplies=['recovery','immunity','cigarette','cigar','medkit','bandage','plate','vest','light','heavy','shells','precision','bait','liver','crayfish']
+const supplies=['boarBait','deerBait','lynxBait','recovery','immunity','cigarette','cigar','medkit','bandage','plate','vest','light','heavy','shells','precision','bait','liver','crayfish']
 const button=(action,label,title,primary=false)=>'<button type="button" class="bg-btn'+(primary?' bg-gold':'')+'" data-action="'+action+'" aria-label="'+title+'" title="'+title+'">'+label+'</button>'
 const drop=(name,ammo=false)=>button('drop',icon('drop')+'<span>Soltar</span>',(ammo?'Soltar una caja de ':'Soltar ')+name)
 function weaponCard(item,index,def){
@@ -102,12 +106,13 @@ function weaponCard(item,index,def){
 }
 function stockRow(id){
  const def=ITEMS[id],ammo=def.type==='ammo'
- const action=def.type==='armor'?'Equipar':def.protectionMs?'Fumar':'Usar'
+ const action=def.type==='lure'?'Poner':def.type==='armor'?'Equipar':def.protectionMs?'Fumar':'Usar'
  const use=ammo||def.type==='bait'||id==='crayfish'?'':button('use',action,action+' '+def.name,true)
  const discard=def.type==='special'?'':drop(def.name,ammo)
  return '<span class="bg-icon bg-'+def.type+'">'+icon(id)+'</span><div class="bg-description"><h4>'+def.name+'<span class="bg-count"></span><span class="bg-mass"></span></h4><small>'+def.info+'</small></div><div class="bg-actions">'+use+discard+'</div>'
 }
 function unavailable(id,me){
+ if(ITEMS[id].type==='lure')return id==='lynxBait'&&!me.lynxBaitUnlocked?'Misión pendiente de estreno':baitError(me)
  if(me.smoke)return 'Espera a terminar de fumar'
  if(id==='recovery')return me.hp>=100&&me.armor>=ITEMS.plate.value?'Salud y blindaje al máximo':''
  if(id==='immunity'||ITEMS[id].protectionMs){
@@ -225,6 +230,10 @@ export function createBag(root,dispatch,close,openBench){
   if(slot)dispatch({type,slot:Number(slot.dataset.slot)})
   else{
    const item=btn.closest('[data-item]').dataset.item
+   if(type==='use'&&ITEMS[item].type==='lure'){
+    dispatch({type:'hunt',action:'bait',id:item})
+    return close()
+   }
    dispatch({type,item})
    if(type==='use'&&ITEMS[item].protectionMs)close()
   }
@@ -306,7 +315,7 @@ export function createBag(root,dispatch,close,openBench){
     if(use.disabled!==!!reason)use.disabled=!!reason
     const title=reason||use.getAttribute('aria-label')
     if(use.title!==title)use.title=title
-    if(ITEMS[id].protectionMs)set(row.querySelector('small'),reason||ITEMS[id].info)
+    if(ITEMS[id].protectionMs||ITEMS[id].type==='lure')set(row.querySelector('small'),reason||ITEMS[id].info)
    }
   }
   const poles=me.birdSticks?.filter(s=>s.mine).length??0

@@ -2,6 +2,7 @@ import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega,trailHeads,trail
 import {cubillo,forecourtCars,exhibits,workshopWalls} from './shared/cubillo.js'
 import {vegaTurn,bikePark} from './shared/vegaTravel.js'
 import {hallNotice} from './shared/townHall.js'
+import {huntTowers} from './shared/huntTowers.js'
 
 // El plano de compraventa gira el catastro para seguir el camino de
 // izquierda a derecha. Las lindes son las de la colisión, a escala.
@@ -38,6 +39,12 @@ export function atlas(p){
  })
  for(const t of groves)for(let y=45;y<109;y+=10)for(let x=0;x<30;x+=10){
   ground+=`<circle cx="${dist(t.z)-x-5}" cy="${y}" r="5" fill="#225c43" stroke="#438453" stroke-width="2"/>`
+ }
+ for(const t of huntTowers){
+  ground+=`<g transform="translate(${dist(t.z)} ${110+t.x-frontage})">
+   <title>Torreta de caza T${t.id}</title>
+   <path d="M-9-3L0-9L9-3V8H-9Z" fill="#143d34" stroke="#f3cd81"/>
+   <text y="5" text-anchor="middle" fill="#fff4d2" font-size="9" font-weight="bold">T${t.id}</text></g>`
  }
  if(inVega(p.x,p.z)){
   const target=p.woodRun&&p.birdMarker
@@ -134,6 +141,15 @@ export function localMap(g,p){
   g.fillRect(frontage-1,t.gate.z-2,2,4)
   g.font='6px Cond';g.textAlign='center'
   g.fillText(t.id,frontage-13,t.gate.z+2)
+ }
+ for(const t of huntTowers){
+  if(Math.abs(t.z-z)>150)continue
+  g.fillStyle='#e9aa60';g.fillRect(t.x-1,t.z,2,t.entryZ-t.z)
+  g.fillStyle='#143d34';g.strokeStyle='#f3cd81';g.lineWidth=.6
+  g.beginPath();g.moveTo(t.x-4,t.z-2);g.lineTo(t.x,t.z-5);g.lineTo(t.x+4,t.z-2)
+  g.lineTo(t.x+4,t.z+3.4);g.lineTo(t.x-4,t.z+3.4);g.closePath();g.fill();g.stroke()
+  g.fillStyle='#fff4d2';g.font='bold 4.5px Arial';g.textAlign='center'
+  g.fillText('T'+t.id,t.x,t.z+2)
  }
 }
 export function markVega(g,marker){

@@ -4,6 +4,7 @@ import {cageIcon} from './birdIcon.js'
 import {axeOffer,chainsawOffer,farmOffers,farmSizes,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
+import {baitOffers} from './shared/huntBait.js'
 import {ITEMS,CAPACITY} from './shared/catalog.js'
 import {touchDevice} from './touchDevice.js'
 import {nearStore,storeLocal} from './shared/superM.js'
@@ -18,7 +19,7 @@ import {storeDialogue} from './storeDialogue.js'
 
 const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha'}
 const cuttingOffers=[axeOffer,chainsawOffer]
-const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes',hunt:'Caza de la Vega',fish:'Pesca',birds:'Aves',tools:'Herramientas'}
+const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes',hunt:'Caza de la Vega',lures:'Cebos de caza',fish:'Pesca',birds:'Aves',tools:'Herramientas'}
 const money=n=>n+(n===1?' moneda':' monedas')
 const quantity=(o,sell)=>o.farm?1:sell?o.sellCount:o.count
 const cost=(o,sell)=>o.farm?o.price:sell?o.sellPrice:o.price
@@ -135,6 +136,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(o.tackle)return tackleError(data,o)
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
   if(o.hunt||o.fish)return null
+  if(o.group==='lures'&&!data.huntUnlocked)return 'Completa «Doce puntas» con el Cazador.'
   if(cuttingOffers.includes(o)&&!data.woodDone)return 'Completa «Más madera» con Axel para comprar '+(o===axeOffer?'el hacha.':'la motosierra.')
   if(o.farm)return farmTradeError(data.farmStock,data.coins,o,batch)
   return tradeError(data,o,selling())
@@ -190,6 +192,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const items=solo&&tab==='buy'?[]:farm?farmOffers.filter(o=>o.group===farmGroup):
    offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?o.upgrade:!o.upgrade)
   if(tab==='buy')items.unshift(...tackleOffers.filter(o=>o.group==='birds'?data.birdsDone:o.river?data.crayfishDone:data.fishingDone))
+  if(tab==='buy'&&!solo)items.unshift(...baitOffers)
   if(tab==='buy'&&canFarm&&data.woodDone)items.unshift(...cuttingOffers.filter(o=>!has(o)))
   if(tab==='sell'&&data.game)items.unshift(...data.game)
   if(tab==='sell'&&data.fish)items.unshift(...data.fish)

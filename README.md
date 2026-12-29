@@ -632,10 +632,19 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 
 | Especies | Cuántos puedes encontrar | Precio por pieza entera |
 |---|---|---|
-| Ciervo y jabalí | Hasta dos vivos entre ambos, incluido el ciervo del tutorial | De **20 a 200 monedas** según la talla, el trofeo y los daños |
+| Ciervo y jabalí | Hasta dos entre ambos, incluido el ciervo del tutorial, más los que acudan a los cebos | De **20 a 200 monedas** según la talla, el trofeo y los daños |
 | Perdiz, paloma torcaz y conejo | Hasta cuatro de cada especie, además de la caza mayor | **20–30 monedas** por un tiro a la cabeza y **10–15** por cualquier otro impacto, según la talla |
 | Lince | Como máximo, **uno por hora y seis al día** en toda la Vega. Si muere, la hora vuelve a contar desde la muerte | Hasta **600 monedas** según los daños |
 | Buitre | Dos o tres por pieza abandonada | Hasta **400 monedas** según el impacto |
+
+**Esperas desde las torretas.** Busca los [cinco puestos de madera T1–T5](MAPA.md#la-vega-del-cubillo) en la Senda alta. No necesitas huerta propia. Sube andando por la escalera lateral y dispara por las ventanas. Si te agachas, acércate al borde para que la bala pase por encima del antepecho.
+
+1. Tras [Doce puntas](#doce-puntas), compra **cebo de jabalí** (maíz) o **de ciervo** (manzanas) en Súper M o el estanco. Cuestan **15 monedas** por unidad y pesan 100 g. Puedes guardarlos en el cobertizo.
+2. En un claro de la Vega, a pie, abre **Inventario** y elige **Poner** junto al cebo. **Soltar** deja el paquete sin abrir. Cada jugador puede tener un cebo activo. Prueba a unos 20 m frente a la torreta.
+3. Sigue la flecha bajo la brújula. Indica la distancia y el tiempo hasta que llegue un animal adicional de esa especie, entre **60 y 120 segundos**. Si nadie lo espanta, come durante 20–30 segundos y se marcha.
+4. El cebo aumenta las opciones de conseguir una pieza grande y un buen trofeo. Para mejorar ambas aún más, sube a una torreta a **80 m o menos** antes de que el animal empiece a acercarse. Por ejemplo, la probabilidad de seis puntas por asta pasa del 14,3 % en libertad al 26,5 % con cebo y al 37 % con cebo y torreta. Se mantienen los precios, los descuentos por daños y el reparto del coto.
+
+**Cebo de lince pendiente de desbloqueo.** La mesa de trabajo y **Mi progreso** muestran la receta de nivel 15. La misión necesaria todavía no está disponible. Harán falta plumas de un gorrión y una perdiz en tus jaulas. El límite previsto es de un reclamo por cuenta y día, dentro del cupo general de linces.
 
 **Buitres.** Una pieza en el suelo dura como máximo cinco minutos. Si la dejas en la Vega más de **90 segundos**, llega volando una bandada. Puedes recoger la pieza antes del primer picotazo. Después queda inservible y los restos desaparecen a los 30 segundos. Un disparo cercano espanta a toda la bandada, aunque falles. Solo puedes abatir un buitre por bandada, durante el vuelo de llegada o mientras come. Cada pieza atrae a una sola bandada, salvo los buitres muertos y el ciervo del tutorial, que no atraen ninguna.
 

@@ -66,6 +66,15 @@ function kit(draw){
 }
 
 function pickup(item){
+ if(ITEMS[item]?.type==='lure')return kit(b=>{
+  const label=item==='boarBait'?0xf0af32:item==='deerBait'?0xb83623:0x7967a0
+  b(0,0,0,.24,.21,.15,0xc09862)
+  b(0,.122,0,.255,.035,.16,0x765633)
+  for(const s of [-1,1]){
+   b(0,0,.078*s,.176,.144,.012,label)
+   b(0,0,.087*s,.084,.08,.008,0xffeed6)
+  }
+ })
  if(item==='bait'||item==='liver')return kit(b=>{
   b(0,0,0,.24,.135,.18,item==='liver'?0x9a3130:0x12675f)
   b(0,.073,0,.25,.034,.195,0xe9a33e)

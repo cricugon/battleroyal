@@ -72,7 +72,23 @@ const cabin='<path fill="#744223" d="M19 48l101 7v45L20 89zm101 7 39-13v40l-39 1
  '<path d="M-8 47H93" stroke="#603821" stroke-width="4"/>'+
  '<path d="M-8 45H93M0 36h98" stroke="#82a789" stroke-width="2"/></g>'
 
-const drawings={rack,armory,shed,cabin}
+// Pluma parda y pluma listada, atadas a una bolsa con una huella.
+const lynxBait='<path d="M82 42C65 13 43 8 24 11l10 15 13 1-8 3Q51 46 82 42Z" fill="#b77442"/>'+
+ '<path d="M24 11Q60 5 82 42L56 25l-2-8-1 6Z" fill="#f3c790"/>'+
+ '<path d="M31 14Q68 29 89 49" stroke="#794527" stroke-width="2.7" fill="none"/>'+
+ '<path d="M91 46Q100 6 152 6L139 26l-15 3 10 2Q117 48 91 46Z" fill="#f6e8cd"/>'+
+ '<path d="M101 25l9 1 1-11 7-3-3 15 14 4-6 5-15-6-3 8-7-2 2-8zm24-15 5-1-2 10 12 5-7 3-11-6Z" fill="#916448"/>'+
+ '<path d="M143 11Q110 23 89 49" fill="none" stroke="#603821" stroke-width="2.7"/>'+
+ '<path d="M72 40 62 25l13 3 7-9 12 7 11-6 9 10-7 10Q150 98 99 100H75Q31 95 72 40Z" fill="#804924"/>'+
+ '<path d="m69 27 9 4 5-9 11 8 11-7 4 7-5 9H78Z" fill="#cb8a4c"/>'+
+ '<path d="M76 42Q37 95 76 96h20Q132 94 102 42Z" fill="#c78145"/>'+
+ '<path d="M75 44Q51 80 66 86L87 47 79 70 102 43" fill="#de9c59"/>'+
+ '<path d="M71 38q18 5 37 0M71 43q18 5 37 0m-4-1 16 24m-16-24 19 10" fill="none" stroke="#f4d395" stroke-width="3"/>'+
+ '<g fill="#603821" transform="translate(90 70)"><path d="M-11 6Q0-12 11 6Q14 15 0 11Q-14 15-11 6Z"/>'+
+ '<ellipse cx="-5" cy="-8" rx="3.3" ry="5"/><ellipse cx="5" cy="-8" rx="3.3" ry="5"/>'+
+ '<ellipse cx="-13" cy="-2" rx="3" ry="4"/><ellipse cx="13" cy="-2" rx="3" ry="4"/></g>'
+
+const drawings={rack,armory,shed,cabin,lynxBait}
 export function illustration(kind){
  return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+drawings[kind]+'</svg>'
 }

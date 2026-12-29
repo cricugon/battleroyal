@@ -7,6 +7,7 @@ import {schoolGround} from './schoolGround.js'
 import {underfoot} from './underpass.js'
 import {churchCover} from './shared/church.js'
 import {inVega} from './shared/vega.js'
+import {huntTowers,towerRoofY} from './shared/huntTowers.js'
 import {CABIN} from './shared/cabin.js'
 
 // A small, top-down height field, in world metres. It follows the camera in
@@ -63,6 +64,17 @@ function makeSurface(){
 
   const cx=ox+(left+right)/(2*density),cz=oz+(top+bottom)/(2*density)
   const rx=(right-left)/(2*density),rz=(bottom-top)/(2*density)
+  for(const tower of huntTowers){
+   if(Math.abs(tower.x-cx)>rx+2.2||Math.abs(tower.z-cz)>rz+2.2)continue
+   for(let j=top;j<bottom;j++){
+    const z=oz+(j+.5)/density
+    if(Math.abs(z-tower.z)>2.1)continue
+    for(let i=left;i<right;i++){
+     const roof=towerRoofY(tower,ox+(i+.5)/density,z)
+     if(roof!=null)pixels[i+j*N]=roof
+    }
+   }
+  }
   // Las cabañas son instancias móviles y no forman parte del mapa fijo.
   // Solo rasterizamos el tramo de cubierta que entra en esta franja.
   if(cabins)for(const list of Object.values(cabins))for(const {x,z} of list){

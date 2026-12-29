@@ -11,6 +11,7 @@ import {rememberTrip,resumeLocation} from './playerLocation.js'
 import {inLake,inWater,onBeach} from '../shared/arquillo.js'
 import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
+import {lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
@@ -633,6 +634,7 @@ export class Match{
   if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute,p.cabins)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned,locked}=pickupPlan(p,l)
+  if(locked&&item.type==='lure')return this.notice(p,l.item==='lynxBait'?'Cebo de lince · Misión pendiente':'Completa «Doce puntas» para recoger cebos')
   if(locked&&(l.item==='liver'||l.item==='crayfish'))return this.notice(p,'Completa «El rey del río» para recogerlo')
   if(locked&&(l.item==='fish'||l.item==='bait'))return this.notice(p,'Aprende a pescar en la charca de Angelón')
   if(locked)return this.notice(p,'Completa «Doce puntas» para recoger lotes de caza')
@@ -1231,6 +1233,8 @@ export class Match{
    ...(p.corderoEligible&&{corderoEligible:true}),
    ...(p.huntEligible&&!p.huntUnlocked&&!this.publicCoins?.savingHunts?.has(p.id)&&{huntEligible:true}),
    ...(p.huntUnlocked&&{huntUnlocked:true}),
+   ...(lynxBaitUnlocked(p)&&{lynxBaitUnlocked:true,lynxBaitMadeAt:p.lynxBaitMadeAt}),
+   ...(this.hunting?.wild.lures.has(p.id)&&{huntWait:true}),
    ...(p.poachingUnlocked&&{poachingUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),
    ...(p.hunterSale&&{mission:p.hunterSale}),

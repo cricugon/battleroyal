@@ -11,7 +11,7 @@ function panel(t,touch){
  const element={classList:{toggle(){}},querySelectorAll:()=>[title,{},prices,footer,{}]}
  globalThis.document={
   getElementById:()=>({append(){}}),
-  createElement:tag=>tag==='section'?element:{dataset:{}}
+  createElement:tag=>tag==='section'?element:{dataset:{},children:[{style:{}},{},{},{}]}
  }
  t.after(()=>{if(old)globalThis.document=old;else delete globalThis.document})
  const p={...vegaEntry,id:'a',huntUnlocked:true},me={...p},cars=[],sent=[]

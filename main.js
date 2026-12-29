@@ -915,6 +915,7 @@ export async function game(socket,duel,accountId,openWallet){
   clock.sync(data.serverTime)
   vehicles.reset()
   hunt?.sync([])
+  hunt?.syncBaits([])
   fleet.reset(data.cars)
   publicPoplars=data.poplars??{}
   p.cabins=data.cabins??{}
@@ -943,6 +944,7 @@ export async function game(socket,duel,accountId,openWallet){
  socket.on('state',data=>{if(connected)update(decodeFrame(frameBases,data))})
  socket.on('parked',fleet.park)
  socket.on('wildlife',(rows,now,moving)=>hunt?.sync(rows,now,moving))
+ socket.on('huntBaits',points=>hunt?.syncBaits(points))
  socket.on('missionResult',result=>job?.finish(result))
  socket.on('crash',v=>{
   if(active()&&!replay.active)bump(distance(v,p),75)

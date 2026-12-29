@@ -1,10 +1,13 @@
 import {createWildlife,huntValue,carcassMs,pickupRange,speciesCodes,fallMs,wildlifeRange} from '../shared/wildlife.js'
 import {huntRecord} from '../shared/captures.js'
-import {CAPACITY,load} from '../shared/catalog.js'
+import {CAPACITY,load,ITEMS} from '../shared/catalog.js'
 import {skinMs,liftMs,gameParts,cargoVehicle,cargoPiece,speciesName,condition,gameCount,huntShare,
  illegalGame,poachingLocked,poachingNotice,smallGame,smallGameLot} from '../shared/hunting.js'
 import {atHunter,monteroReturnMs} from '../shared/montero.js'
-import {inVega,plotAt} from '../shared/vega.js'
+import {inVega,plotAt,canMoveVega,vegaHeight} from '../shared/vega.js'
+import {huntTowerFootprint} from '../shared/huntTowers.js'
+import {baitError} from '../shared/huntBait.js'
+import {lynxBaitRecipe,lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {shotDamage} from '../shared/ballistics.js'
 import {floorY,rayLimit} from '../shared/physics.js'
 
@@ -92,6 +95,20 @@ export class Hunting{
  // Altas, muertes, recogidas y salidas de alcance son fiables. Entre ellas
  // solo se actualiza el movimiento, sin reenviar los cuerpos ni sus precios.
  publish(socket,p,now){
+  if(this.wild.lures.size||socket.data.baitKey){
+   const points=[]
+   if(inVega(p.x,p.z))for(const bait of this.wild.lures.values()){
+    const {id,x,z,at,arrival,species}=bait,own=id===p.id
+    // Los demás ven el alimento en el suelo. Solo quien lo colocó
+    // recibe el tiempo de su espera, sin publicar la identidad del dueño.
+    if(own||Math.hypot(p.x-x,p.z-z)<80)points.push({species,x,z,at,...(own&&{arrival})})
+   }
+   const key=points.map(b=>b.at+'@'+b.x+','+b.z).join('|')
+   if(key!==(socket.data.baitKey??'')){
+    socket.data.baitKey=key
+    socket.emit('huntBaits',points)
+   }
+  }
   if(!socket.data.wildlifeKey&&!this.drops.size&&!inVega(p.x,p.z))return
   const rows=this.visible(p)
   const key=rows.map(a=>a[0]+'@'+a[12]+(a[13]?.eaten?'!':'')).join(',')
@@ -102,6 +119,32 @@ export class Hunting{
    const living=rows.filter(a=>a[8]!=='dead')
    if(living.length)socket.volatile.emit('wildlife',living,now,true)
   }
+ }
+ placeBait(p,id){
+  const m=this.match,wild=this.wild
+  if(typeof id!=='string'||!Object.hasOwn(p.bag,id)||!(p.bag[id]>0)||ITEMS[id]?.type!=='lure')return
+  const problem=baitError(p)
+  if(problem)return m.notice(p,problem)
+  const {species,name}=ITEMS[id],lynx=species==='lynx'
+  if(lynx&&(!lynxBaitUnlocked(p)||p.level<lynxBaitRecipe.level||!p.poachingUnlocked))return m.notice(p,lynxBaitRecipe.missionNote)
+  if(wild.lures.has(p.id))return m.notice(p,'Ya tienes un cebo puesto. Espera a que se consuma.')
+  const x=p.x-Math.sin(p.yaw)*1.15,z=p.z-Math.cos(p.yaw)*1.15
+  if(Math.abs(p.y-vegaHeight(p.x,p.z))>.25||huntTowerFootprint(x,z,.42)||!canMoveVega(p,x,z)||m.carAt(x,z)){
+   return m.notice(p,'Busca terreno libre delante de ti en la Vega.')
+  }
+  const place=()=>{
+   if(p.dead||!p.connected||m.players.get(p.id)!==p||!(p.bag[id]>0)||wild.lures.has(p.id))return false
+   const bait=wild.lure({id:p.id,species,x,z,at:m.now},p.cabins)
+   if(!bait){
+    m.notice(p,lynx?'Ahora no puede acudir un lince.':'Busca un claro con sitio para que se acerque el animal.')
+    return false
+   }
+   m.consume(p,id,1)
+   m.notice(p,name+' colocado · Busca un puesto de espera')
+   return true
+  }
+  if(lynx)return this.reserveLynxBait?.(p,place)
+  if(place())m.inventory?.save(p)
  }
  release(a,p){
   this.drops.set(a.id,{...a,x:p.x,y:floorY(p),z:p.z,yaw:p.yaw,state:'dead',deadAt:this.match.now})
@@ -126,6 +169,10 @@ export class Hunting{
   if(h&&(h.mode==='skin'||now-h.started<liftMs))return
   const notice=text=>m.notice(p,text)
   const mission=m.missionFor(p)
+  if(action==='bait'){
+   if(!mission&&!h)return this.placeBait(p,id)
+   return
+  }
   if(mission){
    if(mission!==m.huntMission||!mission.canHandle(p,action,id))return
   }else if(!p.huntUnlocked)return notice('Completa «Doce puntas» frente al cuartel para recoger caza')

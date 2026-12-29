@@ -5,6 +5,7 @@ import {skinIcon} from './skinIcon.js'
 import {outfits,glasses,hats} from './avatarCatalog.js'
 import {avatarIcon} from './avatarIcons.js'
 import {furniture} from '../shared/furniture.js'
+import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {illustration} from './woodArt.js'
 
 const number=n=>n.toLocaleString('es-ES')
@@ -62,6 +63,10 @@ function milestone(n,level,owned){
   <span class="xpStep"><b>Nivel ${n}</b><small>${number(xpForLevel(n))} XP</small></span>
   ${item}
   ${extras.length?`<span class="xpExtras">${extras.map(r=>prize(r,owned)).join('')}</span>`:''}
+  ${n===lynxBaitRecipe.level?`<span class="xpBait" role="note">
+   ${lock}<span><b>${lynxBaitRecipe.name} · Receta bloqueada</b>
+   <span>Requiere nivel ${n}. ${lynxBaitRecipe.missionNote}</span></span>
+  </span>`:''}
  </li>`
 }
 

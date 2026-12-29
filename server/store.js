@@ -5,6 +5,7 @@ import {huntOffers,huntRisk,huntFine} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
 import {MAX_TRAPS,MAX_CAGES,birdGear,crayfishOffer,tackleOffers} from '../shared/tackle.js'
 import {OFFERS,stockError} from '../shared/store.js'
+import {baitOffers} from '../shared/huntBait.js'
 import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
 import {cuttingTool} from '../shared/woodLesson.js'
 import {barMenu} from '../shared/barMenu.js'
@@ -16,7 +17,7 @@ import {sellHunt,huntLimitError} from './huntSales.js'
 import {annotate} from './wallet.js'
 import {barLabel,shopLabel} from './walletLabels.js'
 
-const offers=new Map([...OFFERS,...farmOffers,...tackleOffers].map(offer=>[offer.id,offer]))
+const offers=new Map([...OFFERS,...farmOffers,...tackleOffers,...baitOffers].map(offer=>[offer.id,offer]))
 const projection={coins:1,fishingRod:1,traps:1,birdGear:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
@@ -99,6 +100,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   // propiedad se comprueban al escribir, no con la copia del jugador.
   const rod=id==='fishingRod',trap=id==='trap',birds=offer.group==='birds'
   const woodTool=id==='tool-axe'||id==='tool-chainsaw'
+  if(offer.group==='lures'&&!p.huntUnlocked)return reject('Completa «Doce puntas» con el Cazador.')
   if(woodTool&&!p.woodDone)return reject('Completa «Más madera» con Axel para comprar '+(id==='tool-axe'?'el hacha.':'la motosierra.'))
   if(birds&&!p.birdsDone)return reject('Completa «Más vale pájaro en mano» con Axel.')
   if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Axel.')
@@ -109,6 +111,10 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   }
   const _id=new ObjectId(userId)
   const filter={_id,storeVersion:version||{$in:[null,0]}}
+  if(offer.group==='lures'){
+   filter['missions.hunt.runs']={$gt:0}
+   filter['storeReceipts.token']={$ne:token}
+  }
   if(lot||offer.tackle||offer.river){
    filter['storeReceipts.token']={$ne:token}
    const mission=birds?'birds':offer.river?'crayfish':offer.hunt?'hunt':'fishing'

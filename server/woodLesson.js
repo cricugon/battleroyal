@@ -29,6 +29,7 @@ export class WoodLesson{
   const stock=woodStock(user.wood)
   if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
   if(user.woodDone)p.woodDone=true
+  if(user.lynxBaitMadeAt)p.lynxBaitMadeAt=Math.max(p.lynxBaitMadeAt??0,user.lynxBaitMadeAt)
   if(user.axe)p.axe=true
   if(user.chainsaw)p.chainsaw=true
   if(user.woodTool&&!p.woodToolPending)p.woodTool=user.woodTool

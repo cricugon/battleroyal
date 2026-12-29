@@ -1,12 +1,13 @@
 import {OFFERS,STORES} from '../shared/store.js'
 import {farmOffers} from '../shared/farmStock.js'
 import {tackleOffers} from '../shared/tackle.js'
+import {baitOffers} from '../shared/huntBait.js'
 import {ITEMS} from '../shared/catalog.js'
 import {speciesName} from '../shared/hunting.js'
 import {barMenu} from '../shared/barMenu.js'
 import {boardDrinks} from '../shared/boardTable.js'
 
-const stock=new Map([...OFFERS,...farmOffers,...tackleOffers].map(o=>[o.id,o]))
+const stock=new Map([...OFFERS,...farmOffers,...tackleOffers,...baitOffers].map(o=>[o.id,o]))
 const menu=new Map(Object.entries({...barMenu,...boardDrinks}))
 const parts={whole:'Pieza de caza',hide:'Piel de caza',meat:'Carne de caza',trophy:'Trofeo de caza',small:'Caza menor'}
 const quantity=(name,count)=>Number.isSafeInteger(count)&&count>1?name+' × '+count:name

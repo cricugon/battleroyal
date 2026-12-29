@@ -1,3 +1,9 @@
+#huntWait{position:absolute;left:50%;top:100%;transform:translateX(-50%);align-items:center;gap:.55em;white-space:nowrap;background:#102527ed;color:#fff9eb;border:1px solid #ffffff47;border-radius:20px;padding:.32em .8em;box-shadow:0 2px 6px #0003;font:16px/1 Cond,sans-serif}
+#huntWait:not([hidden]){display:flex}
+#huntWait span{width:.82em;height:.9em;background:#ffc75a;clip-path:polygon(50% 0,100% 100%,50% 77%,0 100%)}
+#huntWait small{color:#c8dfd7;font:inherit}
+#huntWait strong{color:#ffda8a;border-left:1px solid #ffffff45;padding-left:.55em}
+@media(max-height:500px),(max-width:640px){#huntWait{font-size:13px}}
 #huntPanel{position:absolute;z-index:7;left:50%;bottom:8%;transform:translateX(-50%);width:max-content;max-width:56vw;padding:10px 15px 12px;color:#fffcf1;background:linear-gradient(125deg,#0e2429f7,#182f31f2);border:1px solid #688482;border-top:3px solid #ebc364;border-radius:12px;box-shadow:0 6px 20px #0005;text-align:center;font:17px/1.1 Barlow,sans-serif;pointer-events:none}
 #huntPanel header,#huntPanel footer{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 #huntPanel b{color:#ffdc84;font:700 22px/1.1 Cond,sans-serif}

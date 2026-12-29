@@ -28,6 +28,7 @@ import {inBounds,inSoloBounds} from './perimeter.js'
 import {inLake,onBeach} from './arquillo.js'
 import {inCubillo,cubilloClear,cubilloRay} from './cubillo.js'
 import {inVega,canMoveVega,vegaHeight,hillStart} from './vega.js'
+import {towerStep,towerRay} from './huntTowers.js'
 import {cabinRay} from './cabin.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
@@ -62,7 +63,7 @@ export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
   if(inCubillo(p.x,p.z)||inCubillo(x,z))return !duel&&inCubillo(p.x,p.z)&&cubilloClear(x,z,PLAYER_RADIUS)
   if(inLake(p.x,p.z)||inLake(x,z))return !duel&&inLake(p.x,p.z)&&onBeach(x,z)
-  if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z)
+  if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z)&&towerStep(p,x,z,PLAYER_RADIUS)!==false
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
   const bounds=roam?inSoloBounds(x,z,0,p.harinaRoute):inBounds(x,z,PLAYER_RADIUS,duel,p.harinaRoute)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
@@ -108,7 +109,11 @@ function stepTo(p,x,z,occupied,roam){
   const elevated=p.deck!=null||p.jump>1.8
   if(!elevated&&occupied?.(x,z))return
   if(p.stance==='prone'&&!proneRoom(p,x,z,occupied,roam))return
-  if(nearChurch(x,z)&&(p.deck==null||churchLevel(p.deck))){
+  if(inVega(x,z)){
+    const deck=towerStep(p,x,z,PLAYER_RADIUS)
+    if(p.jump>0&&deck!==p.deck)p.jump=Math.max(0,floorY(p)+p.jump-(deck??vegaHeight(x,z)))
+    p.deck=deck
+  }else if(nearChurch(x,z)&&(p.deck==null||churchLevel(p.deck))){
     const deck=churchDeck(p,x,z)
     if(p.jump>0){
       const step=deck??churchY(x,z)
@@ -366,7 +371,8 @@ export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=
   if(!duel&&inVega(x,z)){
     // El llano sigue a cota cero. En los disparos que llegan al monte,
     // la misma superficie del apoyo de los pies detiene los proyectiles.
-    const limit=cabinRay(cabins,x,y,z,dx,dy,dz,dy<0?Math.min(max,Math.max(0,-y/dy)):max)
+    const cabinsLimit=cabinRay(cabins,x,y,z,dx,dy,dz,dy<0?Math.min(max,Math.max(0,-y/dy)):max)
+    const limit=towerRay(x,y,z,dx,dy,dz,cabinsLimit)
     if(Math.max(x,x+dx*limit)<hillStart)return limit
     const below=d=>y+d*dy<vegaHeight(x+dx*d,z+dz*d)
     for(let t=dx>0?Math.max(0,(hillStart-x)/dx):0;t<limit;t+=.48){

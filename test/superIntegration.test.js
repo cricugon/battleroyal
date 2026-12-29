@@ -145,6 +145,40 @@ test('Huerta · en Todos contra todos el Estanco y Súper M comparten el almacé
  assert.deepEqual(bought.bag,opened.bag)
 })
 
+test('Cebos · los dos mostradores cobran 15 por unidad tras Doce puntas y no venden el de lince',integration,async t=>{
+ const {account,users,counter}=await setup(t)
+ const ana=await account('Ana')
+ const {player,open,trade,socket}=await ana.join()
+ // Comprueba los rechazos directamente en la tienda sin agotar el
+ // límite de peticiones del socket antes de pasar por los dos mostradores.
+ const check=q=>counter.store.trade(ana.id,q,player)
+ Object.assign(player,estancoPoint(0,-1.62))
+ const start=await open()
+ assert.equal(start.shop,'estanco')
+ const first=order('boarBait',start.storeVersion)
+ assert.match((await check(first)).error,/Doce puntas/)
+ assert.ok((await (await ana.solo(first)).json()).error)
+ player.huntUnlocked=true
+ assert.ok((await check(first)).error)
+ await users.updateOne({_id:new ObjectId(ana.id)},{$set:{'missions.hunt.runs':1}})
+ const boar=await trade(first)
+ assert.ok(boar.huntUnlocked)
+ assert.equal(boar.coins,start.coins-15)
+ assert.equal(boar.bag.boarBait,1)
+ assert.ok((await check(first)).error)
+ socket.emit('store','close')
+ await nextState(socket,me=>!me.storeBusy)
+ Object.assign(player,storePoint(0,-3))
+ const next=await open()
+ assert.equal(next.shop,'super')
+ assert.ok((await check(order('lynxBait',next.storeVersion))).error)
+ assert.ok((await check(order('boarBait',next.storeVersion,true))).error)
+ const deer=await trade(order('deerBait',next.storeVersion))
+ assert.equal(deer.coins,start.coins-30)
+ assert.deepEqual(deer.bag,{...start.bag,boarBait:1,deerBait:1})
+ assert.ok(Math.abs(deer.weight-start.weight-.2)<1e-6)
+})
+
 test('Hacha · se compra en Súper M sin parcela y se conserva al volver a entrar',integration,async t=>{
  const {account,users}=await setup(t)
  const ana=await account('Ana')

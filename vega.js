@@ -11,6 +11,8 @@ import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
 import {createPoplarStand,woodEffects} from './poplarGrove.js'
 import {addWoodFurniture} from './woodFurniture.js'
+import {huntTowers,towerClearance} from './shared/huntTowers.js'
+import {towerMaterial,addHuntTower} from './huntTowerModel.js'
 
 const start=vegaEntry.z,mid=vegaEntry.x,half=gateWidth/2
 const red=0x9f4f31,wood=0x915e38,dark=0x593e28,brass=0xc4a36a
@@ -338,7 +340,7 @@ function kitForValley(){
   }
  }))
  return {
-  box:[box,paint],rock:[stone,paint],
+  box:[box,paint],rock:[stone,paint],tower:[box,towerMaterial()],
   fruit:[new T.SphereGeometry(.5,6,4),paint],
   leaf:[leaf,new T.MeshLambertMaterial({map:veins,side:T.DoubleSide})],
   bed:[strip,new T.MeshLambertMaterial({map:cracked,polygonOffset:true,polygonOffsetUnits:-1})],
@@ -352,9 +354,16 @@ function kitForValley(){
 
 function countryside(root,kit,z0,z1){
  const R=prng(815+Math.floor(-z0)),trees=[],set=group(root)
- const {put,finish}=batch(set,kit)
+ const {put:place,finish}=batch(set,kit)
+ // Recortar el claro después del sorteo mantiene en su sitio la vegetación
+ // y los afloramientos del resto de la ladera.
+ function put(shape,x,y,z,...args){
+  if(shape==='rock'&&towerClearance(x,z))return
+  place(shape,x,y,z,...args)
+ }
  function tuft(x,y,z,h,c){
   const a=R()*3
+  if(towerClearance(x,z))h*=.25
   for(let i=0;i<2;i++)put('grass',x,y+h*.45,z,h*1.95,h,1,c,a+i*1.57)
  }
  for(let z=z0;z<z1;z+=.75){
@@ -418,8 +427,9 @@ function countryside(root,kit,z0,z1){
   rows.push({tree,r:2.4+R()*.95})
  }
  if(rows.length)set.userData.poplars=createPoplarStand(set,rows,Math.floor(-z0),kit.shadow)
+ for(const t of huntTowers)if(t.z>=z0&&t.z<z1)addHuntTower(set,t,kit.tower[1])
  finish()
- ruralGrove(set,trees,Math.floor(-z0))
+ ruralGrove(set,trees.filter(([x,,z])=>!towerClearance(x,z)),Math.floor(-z0))
  return set
 }
 
