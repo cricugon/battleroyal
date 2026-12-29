@@ -1,4 +1,5 @@
 import {inVega} from './vega.js'
+import {inNava} from './nava.js'
 import {inLake} from './arquillo.js'
 import {inCubillo} from './cubillo.js'
 import {inBounds} from './perimeter.js'
@@ -8,6 +9,7 @@ import {roadX} from './bonanza.js'
 // pasajeros y para quienes coinciden allí por encargos diferentes.
 export function voiceZone({x,z}){
  if(inVega(x,z))return 'la Vega'
+ if(inNava(x,z))return 'la Nava'
  if(inLake(x,z))return 'la laguna del Arquillo'
  if(inCubillo(x,z))return 'El Cubillo'
 

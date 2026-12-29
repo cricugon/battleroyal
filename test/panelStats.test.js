@@ -33,6 +33,25 @@ test('El panel rechaza objetos y filtros inválidos antes de construir consultas
  assert.equal(await detail('inválido'),null)
 })
 
+test('Panel · Por el surco respeta el acceso a la Vega y separa los tiempos de cada modo',integration,async t=>{
+ const {users,detail,solo}=await fixture(t)
+ const _id=new ObjectId(),userId=String(_id),at=Date.now()-1e5
+ await users.insertOne({_id,name:'Alba',createdAt:new Date(at)})
+ const missions=async()=>(await detail(userId)).missions
+ assert.equal((await missions()).public.nava.eligible,false)
+ await users.updateOne({_id},{$set:{vegaVisited:true}})
+ assert.equal((await missions()).public.nava.eligible,true)
+ await users.updateOne({_id},{$set:{'missions.nava':{runs:2,best:45000,bestAt:at}}})
+ await solo.insertOne({userId,status:'finished',startedAt:at,endedAt:at+62000,durationMs:62000,
+  missions:[{kind:'nava',at:at+62000,elapsed:62000}]})
+ const stats=await missions()
+ assert.equal(stats.public.nava.runs,2)
+ assert.equal(stats.public.nava.best,45000)
+ assert.equal(stats.solo.nava.runs,1)
+ assert.equal(stats.solo.nava.best,62000)
+ assert.equal(stats.solo.nava.recent[0].coins,0)
+})
+
 test('Panel · todas las cuentas, búsqueda, filtros de presencia y estadísticas sin secretos',integration,async t=>{
  const {list,detail,clients,users,history,solo}=await fixture(t)
  const now=Date.now(),then=now-86400000

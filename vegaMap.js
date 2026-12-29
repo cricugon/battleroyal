@@ -103,17 +103,17 @@ export function cubilloMap(g,p,solo=false){
  g.restore()
 }
 
-export function localMap(g,p){
+export function localMap(g,p,range=150){
  const {x,z}=p
  g.fillStyle='#505f3f'
- g.fillRect(x-150,z-150,300,300)
+ g.fillRect(x-range,z-range,2*range,2*range)
  g.fillStyle='#418a9a'
- g.fillRect(x-165,z-150,frontage-x+165,300)
+ g.fillRect(x-range-15,z-range,frontage-x+range+15,2*range)
  g.fillStyle='#debc87'
  g.fillRect(frontage,vegaEnd,10,vegaEntry.z+5-vegaEnd)
  g.fillStyle='#67793c'
  g.beginPath()
- const top=Math.min(ridgeStart,z+150),bottom=Math.max(ridgeEnd,z-150)
+ const top=Math.min(ridgeStart,z+range),bottom=Math.max(ridgeEnd,z-range)
  g.moveTo(frontage+10,top)
  for(let v=top;v>=bottom;v-=2)g.lineTo(mountainEdge(v),v)
  g.lineTo(frontage+10,bottom)
@@ -127,7 +127,7 @@ export function localMap(g,p){
  g.fillStyle='#31603d'
  for(const t of groves)g.fillRect(t.x,t.z,t.width,t.depth)
  for(const t of plots){
-  if(Math.abs(t.gate.z-z)>150)continue
+  if(Math.abs(t.gate.z-z)>range)continue
   g.fillStyle='#74904c'
   g.fillRect(t.x,t.z,cellSize*t.cols,cellSize*t.rows)
   g.fillStyle=p.vegaOwned?.includes(t.id)?'#e5b443':'#ab835a'
@@ -152,10 +152,28 @@ export function localMap(g,p){
   g.fillText('T'+t.id,t.x,t.z+2)
  }
 }
-export function markVega(g,marker){
+// En Individual se consulta la Vega sin abrir el tablón de compraventa.
+export function drawVegaPlan(g,p,arrow){
+ const {width:w,height:h}=g.canvas,span=vegaEntry.z-vegaEnd
+ const scale=(h-186)/span,cx=w*.54,cy=h*.5,z=(vegaEnd+vegaEntry.z)/2
+ g.save()
+ g.fillStyle='#182929';g.fillRect(0,0,w,h)
+ g.save()
+ g.beginPath();g.rect(cx-176,66,302,h-132);g.clip()
+ g.translate(cx,cy);g.scale(scale,scale);g.translate(-vegaEntry.x,-z)
+ localMap(g,{x:vegaEntry.x,z},span)
+ g.restore()
+ g.fillStyle='#fff0c8';g.font='34px Cond, sans-serif';g.textAlign='center'
+ g.fillText('La Vega',cx,49);g.fillText(p.navaUnlocked?'↓ Robledo · La Nava':'↓ Robledo',cx,h-18)
+ g.fillText('Río El Cubillo',cx-296,cy);g.fillText('Monte',cx+218,cy)
+ arrow(g,cx+(p.x-vegaEntry.x)*scale,cy+(p.z-z)*scale,p.yaw,19)
+ g.restore()
+}
+export function markVega(g,marker,navaUnlocked=false,solo=false){
  g.save()
  g.font='bold 22px Cond';g.textAlign='center'
- for(const [q,txt,dy] of [[vegaTurn,'La Vega',-13],[bikePark,'P · Vespino',-13],[hallNotice,'Ayuntamiento',33]]){
+ for(const [q,txt,dy] of [[vegaTurn,navaUnlocked?'La Nava · La Vega':'La Vega',-13],[bikePark,'P · Vespino',-13],[hallNotice,'Ayuntamiento',33]]){
+  if(solo&&q!==vegaTurn)continue
   const [x,y]=marker([q.x,q.z])
   g.fillStyle='#122e29';g.strokeStyle='#99e7ad';g.lineWidth=2
   g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();g.stroke()

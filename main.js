@@ -67,6 +67,7 @@ import {atGate as atRiver} from './shared/crayfish.js'
 import {fishingPose,drivingLesson,atGate} from './shared/fishing.js'
 import {inCubillo} from './shared/cubillo.js'
 import {inVega} from './shared/vega.js'
+import {inNava} from './shared/nava.js'
 import {atTurn} from './shared/vegaTravel.js'
 import {createBarGames} from './barGames.js'
 import {insideBar} from './shared/barNuevo.js'
@@ -719,6 +720,9 @@ export async function game(socket,duel,accountId,openWallet){
   p.storeBusy=!!me.storeBusy
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
+  p.vegaVisited=!!me.vegaVisited
+  p.navaUnlocked=!!me.navaUnlocked
+  p.navaOwned=me.navaOwned??[]
   p.fishingDone=!!me.fishingDone
   p.fishingRod=!!me.fishingRod
   p.bag=me.bag
@@ -768,7 +772,7 @@ export async function game(socket,duel,accountId,openWallet){
   showArmor()
   if(me.crossing)stance.cancel()
   const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
-  if(newLife||old?.kartTrial?.since!==me.kartTrial?.since||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inCubillo(old.x,old.z)!==inCubillo(me.x,me.z)||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  if(newLife||old?.kartTrial?.since!==me.kartTrial?.since||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inNava(old.x,old.z)!==inNava(me.x,me.z)||inCubillo(old.x,old.z)!==inCubillo(me.x,me.z)||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    const seat=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    driving=me.copilot?null:seat
    windowCar=me.copilot?seat:null
@@ -912,6 +916,8 @@ export async function game(socket,duel,accountId,openWallet){
   })
  }
  const frameBases=[]
+ socket.on('navaMarket',()=>vega?.navaChanged())
+ socket.on('navaField',({plot,field})=>{(p.navaFields??={})[plot]=field})
  socket.on('boleaMarket',({plot,owner,price})=>{
   soldBolea(plot,owner,price)
   vega?.lotsChanged()
@@ -1207,7 +1213,7 @@ export async function game(socket,duel,accountId,openWallet){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p))||inVega(p.x,p.z)||inCubillo(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
+  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p))||inNava(p.x,p.z)||inVega(p.x,p.z)||inCubillo(p.x,p.z)||(!duel&&(!me.mission||p.huntMission||me.mission.kind==='nava')&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working||chopping
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))

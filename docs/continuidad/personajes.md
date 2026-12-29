@@ -8,6 +8,8 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 **Voz.** Habla poco. Suele darse cuenta de la trampa un momento antes que el jugador o un momento después de que ya no tenga arreglo. En la mini piensa «No sé yo si esta mini se la prestaban...». Cuando llama Javier le basta un «¿Sí?». Después de los disparos, «Me cago en el caballista». En el control intenta defenderse con «Son órdenes del alcalde. Si no llegamos, canta él».
 
+En [Por el surco](misiones.md#por-el-surco) reconoce a Jules, pregunta qué plantaría él y oye al crío en la minimoto. La curiosidad por el cereal no significa que el jugador quiera vender sus huertas ni que tenga alguna.
+
 En [A peso de oro](misiones.md#a-peso-de-oro) pregunta si ya están las llaves, recuerda las cien monedas y pone en duda quién ha pagado la esfinge. Puede pedir que la próxima llamada sea por las llaves o proponer que el Inversor venda el adorno. No da por probada su sospecha.
 
 **Un silencio que cuenta.** Cuando el Caballista da por bueno pagar con una promesa, el jugador se queda allí. La cámara espera. Es el Caballista quien acaba preguntando por el dinero. Conviene conservar ese margen para que el jugador saque sus propias conclusiones.
@@ -129,6 +131,20 @@ En [el interrogatorio del Tabernero](misiones.md#no-sirve-cualquier-vino), el ju
 En [El rey del río](misiones.md#el-rey-del-río) lo llama «el del sombrero» un niño que le discute el mérito de sacar carpas. El Inversor no está presente. El jugador le cuenta a [Axel](#axel) lo de Brasil.
 
 Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje](../../online/avatarModel.js), [sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js), [la charla del trío](../../fiestaChat.js) y [las escenas de pesca](../../fishingScene.js).
+
+## Jules
+
+Agricultor mayor, delgado, de estatura media, pelo corto gris y cara curtida. Lleva un polo claro con una franja oscura en pico, pantalones de faena y botas. Espera al pie de la valla de la [explanada de Cubillico](pueblo.md#la-nava), entre tractores y aperos. Se presenta en [Por el surco](misiones.md#por-el-surco). El jugador lo llama por su nombre. No queda fijado desde cuándo se conocen.
+
+**Voz.** Empieza riñendo y acaba prestando la máquina. Dice «pa la Vega», «maquinario» y «araos». Lo de «cuatro huertos pa los hortelanos» es su opinión sobre lo que dejan las huertas. Cuenta que lleva tiempo viendo al jugador de camino a la Vega. El juego comprueba el acceso, no el número de viajes ni lo que ha ganado allí. Al enseñar la labor se fija en dónde va la rueda. Pierde el hilo dos veces por [su hijo](#el-hijo-de-jules).
+
+## El hijo de Jules
+
+Niño bajito, piel clara bronceada, pelo muy corto y camiseta de color vivo. Su padre lo llama «nene». No tiene nombre confirmado ni parentesco establecido con Axel. En [el viaje a la Nava](misiones.md#por-el-surco) sigue al tractor desde la explanada. Primero escarba con la rueda de la minimoto. Cuando el padre vuelve a hablar de precios, el niño ya anda con el tractor y clava los araos fuera del surco. No tiene parlamentos. La última ocurrencia de Jules sobre regalar la minimoto es una broma. El jugador no se la lleva.
+
+El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) se imagina lo que pasaría si el crío aparcase dentro. No se ha visto al niño entrar en la tienda ni se sabe de quién es la minimoto. Queda abierta la próxima trastada.
+
+Fuentes en [los modelos de la familia](../../julesActors.js), [el guion](../../shared/jules.js), [la puesta en escena](../../julesScene.js) y [las ofertas de Súper M](../../storeDialogue.js).
 
 ## Axel
 

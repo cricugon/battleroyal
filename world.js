@@ -42,6 +42,7 @@ import {lane,laneTrees,nearestLane,roadFurniture,shedFootprints,stationTurn} fro
 import {inLake} from './shared/arquillo.js'
 import {inCubillo,cubilloClear,insideWorkshop} from './shared/cubillo.js'
 import {inVega,vegaHeight,roadEdge} from './shared/vega.js'
+import {inNava,navaHeight,navaBlocked,navaPlotAt} from './shared/nava.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
@@ -87,6 +88,7 @@ function heightmap({x0,z0,n,step,h}){
 }
 const near=heightmap(data.near),far=heightmap(data.far);
 export function terrainY(x,z){
+ if(inNava(x,z))return navaHeight(x,z)
  if(inLake(x,z)||inCubillo(x,z))return 0
  if(inVega(x,z))return vegaHeight(x,z)
  if(Math.abs(x+124.885)<29&&Math.abs(z+1031.29)<29){
@@ -155,6 +157,7 @@ solid(...deposito)
 for(const [x,z,X,Z,,r,height] of cierresBolea)barrier([x,z],[X,Z],r,{height,spacing:1.26,post:0})
 export const nearbyObstacles=(x,z)=>buckets.get(cell(x)*1e4+cell(z))
 export function blocked(x,z,r=.32,onlyHouses=false,ignore,feet){
+ if(inNava(x,z))return navaBlocked(x,z,r)
  if(inCubillo(x,z))return !cubilloClear(x,z,r)
  if(!onlyHouses&&nearSite(x,z)&&siteBlocked(x,z,r,feet??ground(x,z)))return true
  let list=nearbyObstacles(x,z);if(!list)return false;
@@ -265,6 +268,7 @@ export function street(x,z){
  if(onRiverRoad(x,z))return x< -675?'Río · Pesca de cangrejos':'Carretera de Villanueva de la Fuente'
  if(inLake(x,z))return 'Laguna del Arquillo'
  if(inCubillo(x,z))return insideWorkshop(x,z)?'Taller García González':'El Cubillo · N-322'
+ if(inNava(x,z))return 'La Nava · '+(navaPlotAt(x,z)?.id??'Camino de la Vega')
  if(inVega(x,z))return x>roadEdge(z)?'La Vega · Monte de carrascas':'La Vega · Río El Cubillo'
  if(alongPovedilla(x,z)){
   if(z>1965&&x< -500)return x< -1540?'Povedilla · Iglesia':'Carretera de Povedilla'

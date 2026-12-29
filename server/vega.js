@@ -1,6 +1,10 @@
 import {randomUUID} from 'node:crypto'
+import {ObjectId} from 'mongodb'
+import {inNava} from '../shared/nava.js'
+import {setupSecano} from './navaCrops.js'
 import {setupFarms} from './farms.js'
 import {setupBoleaMarket} from './boleaMarket.js'
+import {setupNavaMarket} from './navaMarket.js'
 import {atCubilloExit} from '../shared/cubillo.js'
 import {highwayPoint,roadSpaces} from '../shared/n322.js'
 import {inVega,plotAt,plots,cellSize} from '../shared/vega.js'
@@ -49,7 +53,7 @@ function collect(match,p,data){
 function moveTraveller(match,p,dest){
  if(p.vehicle){
   const car=p.vehicle
-  if(car.driver!==p.id||car.destroyed||missionVehicle(car)&&!car.woodTrip||car.vespino&&car.owner!==p.id)return invalid
+  if(car.driver!==p.id||car.destroyed||missionVehicle(car)&&!car.woodTrip&&!(car.tractor&&car===p.navaCar)||car.vespino&&car.owner!==p.id)return invalid
   if(!placeVehicle(match,p,car,roadSpaces(dest)))return full
   match.seat(p,car)
   p.input=still()
@@ -68,6 +72,12 @@ function moveTraveller(match,p,dest){
 }
 
 export async function setupVega(db,match,refreshWallet){
+ const users=db.collection('users'),fields=await setupSecano(users,match)
+ async function visitVega(player){
+  if(player.vegaVisited)return
+  await users.updateOne({_id:new ObjectId(player.id)},{$set:{vegaVisited:true}})
+  player.vegaVisited=true
+ }
  const lots=await setupBoleaMarket(db.collection('users'),sale=>match.emit('boleaMarket',sale),
   ({buyer,seller,plot,price})=>{
    refreshWallet?.(seller)
@@ -77,6 +87,18 @@ export async function setupVega(db,match,refreshWallet){
   })
  match.boleaOwners=lots.owners
  match.boleaListings=lots.listings
+ const secano=await setupNavaMarket(users,change=>match.emit('navaMarket',change),
+  ({buyer,seller,plot,price,owner,field})=>{
+   const current=match.players.get(buyer),previous=seller&&match.players.get(seller)
+   if(previous){
+    previous.navaOwned=previous.navaOwned?.filter(key=>key!==plot)??[]
+    match.notice(previous,'Has vendido la parcela '+plot+' por '+price+(price===1?' moneda':' monedas'))
+   }
+   if(current)current.navaOwned=[...new Set([...(current.navaOwned??[]),plot])]
+   if(seller)refreshWallet?.(seller)
+   refreshWallet?.(buyer)
+   match.navaChanged?.(plot,owner,field)
+  })
  const owners=match.hunting?.plotOwners
  const woodStore=setupWoodStore(db,match.counter)
  if(match.wood)match.wood.bank=await setupPoplars(db,match)
@@ -91,6 +113,7 @@ export async function setupVega(db,match,refreshWallet){
   }
   if(current){
    current.vegaOwned=[...new Set([...(current.vegaOwned??[]),plot])]
+   current.vegaVisited=true
    refreshWallet?.(buyer)
   }
   match.emit('plotMarket',{plot,owner})
@@ -116,6 +139,7 @@ export async function setupVega(db,match,refreshWallet){
  }
  match.vega=async(p,q,reply)=>{
   if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
+  if(q.type==='navaTerrain'&&inNava(p.x,p.z))return reply({fields:fields.state,now:Date.now()})
   if(p.copilot&&q.type==='travel')return reply({error:'Solo puede viajar quien conduce el Montero.'})
   if(p.vehicle&&!['travel','near','list'].includes(q.type))return reply(invalid)
   const id=p.id,local=inVega(p.x,p.z)
@@ -128,6 +152,7 @@ export async function setupVega(db,match,refreshWallet){
   p.vegaBusy=true
   try{
    if(p.swing)return reply(invalid)
+   if(q.type==='navaField')return reply(await fields.work(p,q))
    if(q.type==='wood'){
     if(match.wood?.busy.has(id)||p.hunt||match.missionFor(p)&&p.woodRun?.phase!=='craft')return reply(invalid)
     const lesson=p.woodRun
@@ -156,9 +181,9 @@ export async function setupVega(db,match,refreshWallet){
    if(q.type==='bike'||q.type==='travel'){
     const bike=q.type==='bike',car=p.vehicle
     const highway=!bike&&highwayPoint(p,q.to)
-    if(bike?!atBikePark(p):!highway&&!local&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
+    if(bike?!atBikePark(p):!highway&&!local&&!inNava(p.x,p.z)&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
     const rider=car?.copilot!=null?match.players.get(car.copilot):null
-    const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to)||match.wood?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
+    const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to)||match.nava?.canTravel(p,q.to)||match.wood?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
     if(!bike&&!canTravel())return reply({error:'Sigue las indicaciones del encargo antes de viajar.'})
     // Los dos extremos de la nacional no requieren consultar las huertas.
     if(highway)return reply(moveTraveller(match,p,highway))
@@ -168,6 +193,7 @@ export async function setupVega(db,match,refreshWallet){
     if(match.players.get(id)!==p||!p.connected||p.dead||p.trading||p.cinematic||p.vehicle!==car)return reply(invalid)
     if(bike)return reply(collect(match,p,result))
     if((car?.copilot??null)!==(rider?.id??null)||rider&&rider.vehicle!==car)return reply(invalid)
+    if((q.to==='nava'||q.to==='navaEnd')&&rider&&!rider.navaUnlocked)return reply({error:'Tu acompañante tiene que terminar «Por el surco».'})
     const dest=travelPoint(p,q.to,result.owned)
     if(!dest||!canTravel())return reply(invalid)
     const moved=moveTraveller(match,p,dest)
@@ -175,7 +201,19 @@ export async function setupVega(db,match,refreshWallet){
     // Durante la consulta del viaje se pudo vender otra huerta.
     p.vegaOwned=result.owned.filter(key=>!owners?.has(key)||owners.get(key)===p.id)
     if(guest)rider.vegaOwned=guest.owned.filter(key=>!owners?.has(key)||owners.get(key)===rider.id)
+    if(inVega(p.x,p.z))await Promise.all([visitVega(p),rider&&visitVega(rider)])
+    if(p.navaRun)match.nava.step(p)
     return reply({...result,...moved})
+   }
+   if(['navaLots','buyNava','listNava'].includes(q.type)&&isAtNotice(p)){
+    if(!p.navaUnlocked)return reply({error:'Completa el encargo de Jules para acceder a La Nava.'})
+    if(q.type==='listNava')return reply(await secano.listSale(id,q))
+    const token=randomUUID()
+    const result=await match.publicCoins.board([id],async()=>{
+     const receipt=q.type==='buyNava'?await secano.buy(id,q,token):await secano.catalogue(id)
+     return {coins:{[id]:receipt.coins},receipt}
+    })
+    return reply(result.receipt)
    }
    if(q.type==='listLot'&&isAtNotice(p))return reply(await lots.listSale(id,q))
    if((q.type==='lots'||q.type==='buyLot')&&isAtNotice(p)){
@@ -202,8 +240,9 @@ export async function setupVega(db,match,refreshWallet){
     return reply(result.receipt)
    }
    reply(invalid)
-  }catch{reply(['lots','buyLot','listLot'].includes(q.type)?{error:'No se pudo confirmar. Vuelve a consultar los solares.'}:failure)}
+  }catch{reply(['lots','buyLot','listLot','navaLots','buyNava','listNava'].includes(q.type)?
+   {error:'No se pudo confirmar. Vuelve a consultar el tablón.'}:failure)}
   finally{delete p.vegaBusy}
  }
- return ()=>Promise.all([gardens.retrySales(),lots.retrySales()])
+ return ()=>Promise.all([gardens.retrySales(),lots.retrySales(),secano.retrySales()])
 }

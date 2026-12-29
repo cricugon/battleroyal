@@ -42,6 +42,28 @@ async function setup(t) {
   return { register, history, db: svc.db, users: svc.db.collection('users'), match: svc.match, ...setupPublicRewards(svc.db) }
 }
 
+test('Jules · primera visita, desbloqueo persistente, cobros y récord al repetir', options, async t => {
+  const { register, history, nava, db, users } = await setup(t)
+  const p = await register('Secano')
+  const auth = await setupAuth(express(), db)
+  const login = () => auth.identify({ headers: { cookie: p.cookie } }, { forMatch: true })
+  assert.equal((await login()).vegaVisited, false)
+  assert.equal((await nava(p.id, date, randomUUID(), 100000)).reward.error, 'locked')
+  await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { vegaVisited: true } })
+  assert.equal((await login()).navaUnlocked, false)
+  const token = randomUUID()
+  const first = await nava(p.id, date, token, 224000)
+  assert.equal(first.reward.xp, 80)
+  assert.equal(first.reward.coins, 20)
+  assert.equal((await login()).navaUnlocked, true)
+  assert.deepEqual((await nava(p.id, date + 1, token, 224000)).reward, first.reward)
+  const last = await nava(p.id, date + 230000, randomUUID(), 135000)
+  assert.equal(last.reward.xp, 0)
+  assert.equal(last.coins, first.coins + 20)
+  const { runs, best, bestAt, recent } = (await history(p)).missions.nava
+  assert.deepEqual([runs, best, bestAt, recent.length], [2, 135000, date + 230000, 2])
+})
+
 test('El negocio del sedal · una sola lección aunque lleguen dos cierres a la vez', options, async t => {
   const { register, history, fishing, users } = await setup(t)
   const p = await register('Pescadora')

@@ -232,6 +232,20 @@ Fuentes en [los diálogos y sus variantes](../../shared/birdDialogue.js), [las p
 
 Fuentes en [las conversaciones de Axel](../../shared/woodLesson.js), [la entrega del hacha, las escenas y las indicaciones](../../woodView.js), [el recorrido y las fases](../../server/woodLesson.js), [los golpes y la mesa](../../server/poplarBank.js), [la fabricación](../../server/woodStore.js), [los premios](../../server/publicRewards.js) y [la ficha de misiones](../../missionHistory.js).
 
+## Por el surco
+
+**Inicio.** En Individual y Todos contra todos, tras conocer la Vega en ese modo, baja por el callejón del 21 de Cubillico. [Jules](personajes.md#jules) espera junto a la valla que da al monte, en la [explanada de la maquinaria](pueblo.md#la-nava). La primera visita abre la conversación. En la sala pública también sirven una huerta o los finales de Más madera, Doce puntas o el propio Por el surco. No exige comprar nada.
+
+1. Jules se mete con las idas y venidas del jugador y dice que los hortelanos no sacan un duro. Al preguntarle qué plantaría él, propone cereal y le deja conducir el tractor. [Su hijo](personajes.md#el-hijo-de-jules) los sigue en minimoto desde el pueblo.
+2. El jugador sale por el callejón, busca Huertas y gira a la derecha en el camino del cementerio. Con el tractor de Jules entra en la Nava y frena en la primera finca a mano izquierda. Es la de prácticas, separada de las veinte en venta.
+3. Mientras Jules habla de la dureza de la tierra, el niño pasa al fondo en la minimoto. «¡Nene, no escarbes ahí, hombre!». El jugador pregunta el precio. En el siguiente cruce el pequeño ya va en el tractor. «¡Neeeene! ¡No claves los araos ahí, hombre! ¿No ves que no vas por el surco?».
+4. El jugador inicia tres demostraciones. Jules abre el surco, carga cebada en la sembradora y reparte purín de cerdo. Explica las alternativas de trigo y avena, la gallinaza y la necesidad de volver a labrar entre cultivos. La lección no consume semillas del jugador ni le adjudica la tierra.
+5. Tras indicar los caminos, el tablón y la protección de la parcela, Jules bromea con regalar la minimoto si el jugador consigue que el nene se baje. Se retira el tractor y el jugador queda a pie en la Nava. La decisión de comprar y la elección de cultivo quedan abiertas.
+
+**Variantes.** Se puede repetir. Saltar una escena deja el mismo objetivo. Las escenas protegen al jugador. La baja reinicia el viaje y en el servidor deja disponible la máquina anterior dos minutos. Cada participante tiene su propio encargo. En Individual se guarda el tiempo local sin premios. En Todos contra todos cada final da 20 monedas y el primero hasta 80 XP. El [guiño de la escoba](comercios.md#qué-se-ha-contado-ya-en-la-tienda) funciona antes y después.
+
+Fuentes en [guion y tiempos](../../shared/jules.js), [escenas](../../julesScene.js), [labores](../../julesField.js), [cliente](../../julesView.js), [Individual](../../solo/main.js), [servidor](../../server/navaLesson.js), [premios](../../server/publicRewards.js) y [ficha de tiempos](../../missionHistory.js).
+
 ## A ras de suelo
 
 **`kart` · Solo Todos contra todos · 10 minutos.** Entra a pie en el [taller García González](pueblo.md#el-cubillo-y-el-circuito) de El Cubillo. Se puede empezar sin huerta ni misión previa. El [Mecánico](personajes.md#el-mecánico) atiende a un piloto por turno. La bendición del cura impide conducir y empezar la prueba mientras dure.
@@ -246,7 +260,7 @@ Fuentes en [los diálogos](../../shared/kartLesson.js), [las escenas del taller]
 
 ## Qué sobrevive a cada intento
 
-- En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. El río y las aves tienen turnos independientes con Axel. La pesca con el Inversor y [Más madera](#más-madera) llevan el progreso de cada alumno por separado.
+- En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. El río y las aves tienen turnos independientes con Axel. La pesca con el Inversor, [Más madera](#más-madera) y [Por el surco](#por-el-surco) llevan el progreso de cada alumno por separado.
 - La máquina abandonada tras una baja queda a disposición de cualquiera durante dos minutos en el servidor. La pickup destruida tiene su propia reposición. Al entregar se retira el vehículo del encargo salvo el Montero público del Cazador. El de sustitución se retira. Desatascarlo conserva carga, desgaste y reloj.
 - La ficha de jugador separa los modos y conserva totales y récords aunque falten entradas antiguas. Los últimos tiempos cubren hasta 32 resultados. Un récord no acredita qué escena se vio, qué chiste salió o por dónde se condujo.
 - Se puede saltar una escena. Las instrucciones posteriores deben bastar por sí solas. Si el remate de un diálogo es imprescindible para jugar, convierte la parte necesaria en objetivo visible.

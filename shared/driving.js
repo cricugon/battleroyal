@@ -5,6 +5,7 @@ import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar,missionVehicle} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
 import {inCubillo,cubilloParking} from './cubillo.js'
+import {inNava} from './nava.js'
 import {inVega,frontage,roadEdge,onVegaTrack,vegaEntry,vegaEnd} from './vega.js'
 import {canDriveMontero,monteroPark} from './montero.js'
 import {fishingParking} from './charca.js'
@@ -13,13 +14,15 @@ const {abs,min,max,sin,cos,hypot}=Math
 const axle=1.218,bikeAxle=.55
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
 const pickup={w:.97,l:2.27,r:2.47},vespino={w:.33,l:.85,r:.92}
-const bounds=car=>car.vespino?vespino:car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
+const tractor={w:1.16,l:2.03,r:2.34}
+const bounds=car=>car.tractor?tractor:car.vespino?vespino:car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
 export {missionVehicle}
 // El segundo corte queda tres metros detrás del disparador de la escena.
 // Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
 const southRoute=car=>car.harinaRoute==='river'?'river':car.cupra&&car.harinaRoute
 export function carInBounds(car,x,z,duel,yaw=car.yaw){
+ if(inNava(x,z))return !duel&&(!missionVehicle(car)||car.tractor===true)&&inNava(x,z,bounds(car).r)
  const cubillo=inCubillo(x,z)
  if(!cubillo&&!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
  if(duel||missionVehicle(car)&&(!car.woodTrip||cubillo))return false
@@ -204,8 +207,18 @@ function occupied(car,x,z,s,c,actors,impact){
 function clear(x,z,s,c,car){
  if(blocked(x,z,1.02))return false
  for(const sign of [-1,1]){
-  const u=x+sign*s*axle,v=z+sign*c*axle
+  const wheel=car.tractor?(sign<0?1.082:1.18):axle
+  const u=x+sign*s*wheel,v=z+sign*c*wheel
   if(blocked(u,v,.97)||!passable({},u,v)||approach(u,v))return false
+  // El tren trasero del tractor sobresale a ambos lados del capó.
+  if(car.tractor){
+   const side=sign<0?.69:.56,r=sign<0?.47:.41
+   for(const a of [-1,1]){
+    if(blocked(u+a*c*side,v-a*s*side,r))return false
+    if(blocked(u+sign*s*.408+a*c*side,v+sign*c*.408-a*s*side,r))return false
+   }
+   continue
+  }
   const end=car.pickup?.58:.45,side=car.pickup?.48:.47,r=car.pickup?.49:.45
   const a=u+sign*s*end,b=v+sign*c*end
   if(blocked(a+c*side,b-s*side,r)||blocked(a-c*side,b+s*side,r))return false
@@ -278,7 +291,8 @@ export function spawnInvestorCar(id,cars,actors=[],parking=fishingParking()){
 }
 
 export function recoverMissionVehicle(car,cars,actors=[]){
- if(!(missionVehicle(car)||car?.montero&&car.huntOwner!=null)||car.destroyed||!inBounds(car.x,car.z,0,false,southRoute(car))||
+ const onRoute=car?.tractor&&inNava(car.x,car.z)?inNava:(x,z,w)=>inBounds(x,z,w,false,southRoute(car))
+ if(!(missionVehicle(car)||car?.montero&&car.huntOwner!=null)||car.destroyed||!onRoute(car.x,car.z,0)||
     !Number.isFinite(car.yaw)||!Number.isFinite(car.y))return false
  const {w}=bounds(car)
  const nearby=cars.concat(actors).filter(a=>!ignore(car,a)&&abs(a.x-car.x)<14&&abs(a.z-car.z)<14)
@@ -294,7 +308,7 @@ export function recoverMissionVehicle(car,cars,actors=[]){
   for(const ray of rays){
    if(ray.closed)continue
    const x=car.x+d*ray.s,z=car.z+d*ray.c,y=ground(x,z)
-   if(!inBounds(x,z,w,false,southRoute(car))||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
+   if(!onRoute(x,z,w)||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
       nearby.some(a=>{
        const dx=a.x-x,dz=a.z-z
        return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw),a)<w*w:dx*dx+dz*dz<(w+PLAYER_RADIUS)**2
@@ -388,7 +402,7 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
  const forward=axis(input.forward),right=axis(input.right)
  const power=enginePower(car),compact=car.mower||car.mini
  const narrow=inVega(car.x,car.z)&&!car.vespino
- const maxSpeed=car.mini?(car.fill?24:27)/3.6:car.mower?5.2:carSpeedLimit(car,duel)
+ const maxSpeed=car.tractor?9.5:car.mini?(car.fill?24:27)/3.6:car.mower?5.2:carSpeedLimit(car,duel)
  // Mantener los barridos por debajo de 28 cm incluso a 200 km/h.
  dt=min(dt,.25)
  const speed=max(maxSpeed,car.speed)

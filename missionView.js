@@ -7,6 +7,8 @@ import {createHarinaView} from './harinaView.js'
 import {kartTitle} from './shared/kartLesson.js'
 import {createCrayfishView} from './crayfishView.js'
 import {createBirdView} from './birdView.js'
+import {createJulesView} from './julesView.js'
+import {TITLE as navaTitle,julesAside} from './shared/jules.js'
 import {TITLE as birdTitle,isBirdRun} from './shared/birds.js'
 import {aside as netAside,TITLE as netTitle} from './shared/crayfish.js'
 import {createFishingView} from './fishingView.js'
@@ -116,6 +118,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const nets=createCrayfishView(scene,driverModel)
  const birds=createBirdView(scene,driverModel)
  const timber=createWood?.(scene,driverModel)
+ const jules=createJulesView(scene,driverModel,!createHousing)
  const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
  const wine=createWine?.(scene)
  const answers=missionAnswers(root,send)
@@ -156,7 +159,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const passengers=createFiestaChat()
  let lastTone
  function chatter(m,now,car,p){
-  const line=m?.kind==='wood'?timber.aside(m,now,p):m?.kind==='fishing'?roadAside(m,now):m?.kind==='crayfish'?netAside(m,now,car):huntingTrip(m)?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
+  const line=m?.kind==='nava'?julesAside(m,now):m?.kind==='wood'?timber.aside(m,now,p):m?.kind==='fishing'?roadAside(m,now):m?.kind==='crayfish'?netAside(m,now,car):huntingTrip(m)?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
   call.hidden=!line
   const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
   if(tone&&tone!==lastTone)phoneTone(line.cue)
@@ -181,7 +184,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  let action,actionPhase,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
  function act(){
   if(!action||root.hidden||button.hidden)return false
-  send(action,action==='crayfishAct'||action==='birdAct'?actionPhase:action==='corderoAct'||action==='fishingAct'||action==='sphinxAct'?{phase:actionPhase}:undefined)
+  send(action,action==='navaAct'||action==='crayfishAct'||action==='birdAct'?actionPhase:action==='corderoAct'||action==='fishingAct'||action==='sphinxAct'?{phase:actionPhase}:undefined)
   return true
  }
  button.onclick=act
@@ -204,7 +207,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const sphinx=result.kind==='sphinx',home=result.kind==='housing'||sphinx
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='wood'?timber.title:result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='ambush'?ambushTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='nava'?navaTitle:result.kind==='wood'?timber.title:result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='ambush'?ambushTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
@@ -212,6 +215,12 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   banner.classList.toggle('failed',failed)
   banner.classList.toggle('birdReward',result.kind==='birds'||result.kind==='wood')
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='nava'){
+   write(find('.jobReward strong'),'Tierra labrada, sembrada y abonada')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'La Nava desbloqueada'+(individual?'':' · '+coins+' monedas · +'+xp+' XP'))
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
+   return
+  }
   if(result.kind==='wood'){
    write(find('.jobReward strong'),'20 maderas cortadas · Leñero fabricado')
    write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Hacha y motosierra en Súper M o el estanco · '+(coins||0)+' monedas · +'+(xp||0)+' XP')
@@ -315,6 +324,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   nets.hide()
   birds.hide()
   timber?.hide()
+  jules.hide()
   fishing.hide()
   document.body.classList.remove('fishing','pedalling')
   answers.show(null,false)
@@ -338,9 +348,10 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&!m.passenger&&!m.mateFishing&&playing)
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
-  const birdRun=isBirdRun(m)||m?.kind==='wood'
+  const birdRun=isBirdRun(m)||m?.kind==='wood'||m?.kind==='nava'
   const birdUI=birds.paint(p,m,playing,now)
-  const avian=timber?.paint(p,m,car,playing,now)??birdUI
+  const timberUI=timber?.paint(p,m,car,playing,now)
+  const avian=jules.paint(p,m,car,playing,now)??timberUI??birdUI
   release.hidden=!avian?.freeBird
   button.parentElement.classList.toggle('birdChoices',!release.hidden)
   if(!release.hidden)write(release.firstElementChild,label('holster')||'N')

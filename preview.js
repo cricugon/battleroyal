@@ -20,6 +20,7 @@ import {graphics,detailed,softwareRendering,adaptiveResolution} from './quality.
 import {touchDevice} from './touchDevice.js'
 import {daylight,townFinishes} from './daylight.js'
 import {contactPass} from './contact.js'
+import {createNavaView} from './nava.js'
 export function start(createTraffic,solo=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,2500);
  const soft=softwareRendering()
@@ -53,6 +54,7 @@ export function start(createTraffic,solo=false){
  if(detailed)townFinishes()
  const floor=terrain(scene,detailed);buildings(scene);scenery(scene);
  const updateBar=barInterior(scene,renderer,camera)
+ const renderNava=createNavaView(scene)
  let spawn={x:-41.39,z:-875.52,yaw:-.056,pitch:.077}
  let player={...spawn,weapon:solo?'pistol':null}
  const traffic=createTraffic?.({scene,roads,ground,blocked,spawn})
@@ -154,6 +156,7 @@ export function start(createTraffic,solo=false){
   pitch+=offset.pitch
  }
  camera.rotation.set(pitch,yaw,roll,'YXZ');camera.position.set(x,y,z);
+ renderNava(player,camera.position)
  const prepareBar=updateBar(camera.position,dt,player,view.corderoParty)
  const climate=weather.read()
  const direct=atmosphere(climate,camera)

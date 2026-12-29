@@ -7,4 +7,4 @@ export function blessingTime(ms){
 }
 export const blessingMessage=ms=>blessingTitle+' Quedan '+blessingTime(ms)
 const vehicleJobs=new Set(['missionStart','forageStart','fiestaStart','corderoStart','harinaStart','huntStart','poachingStart','ambushStart','fishingStart','crayfishStart','riverTravel','sphinxStart','woodStart'])
-export const needsVehicle=type=>vehicleJobs.has(type)
+export const needsVehicle=type=>type==='navaStart'||vehicleJobs.has(type)

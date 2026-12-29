@@ -23,6 +23,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Hilo | Lo que ya suelta el Tendero | Hasta dónde llega la broma |
 |---|---|---|
 | Echato | Ofrece una ristra de ajos por si aparece de noche y avisa de la esquina. | Los ajos no protegen de Echato. |
+| [El hijo de Jules](personajes.md#el-hijo-de-jules) | «¿Una escoba, figura? Como el nene de Jules aparque aquí la minimoto, me labra el pasillo del pan.» | [Oferta de Súper M](../../storeDialogue.js) para cualquier vecino. Es una suposición del Tendero. No da por hecha la visita a [la Nava](misiones.md#por-el-surco). |
 | [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) | «¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.» | Puede decirlo a cualquiera. Al pedirle una arroba se niega en redondo por los tiros y propone que le lleves agua. |
 | La primera siega | Ofrece abono para tapar las calvas del campo. | Ya se ven al llegar. Deja que el Alguacil discuta de quién es la culpa. |
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
@@ -155,7 +156,7 @@ Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine
 
 En Todos contra todos, dentro de Robledo, se oye a quien está a menos de 16 metros, incluso desde la calle o en coche. La distancia incluye la altura. La puerta del bar mantiene la protección y separa los rótulos del salón y la calle. El micro verde identifica a quien habla sin tapar la inicial del equipo.
 
-En [la Vega del Cubillo](pueblo.md#el-ayuntamiento-y-la-vega) se oye por igual a todos los presentes, desde la entrada hasta la última huerta. Cada [zona exterior](../../shared/voiceZones.js) tiene su propia conversación. En el Arquillo, por ejemplo, se oyen la playa y las barcas. Al volver al pueblo se recupera el [alcance habitual de la voz](../../shared/voiceRange.js).
+En [la Vega del Cubillo](pueblo.md#el-ayuntamiento-y-la-vega) se oye por igual a todos los presentes, desde la entrada hasta la última huerta. Cada [zona exterior](../../shared/voiceZones.js) tiene su propia conversación. En el Arquillo, por ejemplo, se oyen la playa y las barcas. Al volver al pueblo se recupera el [alcance habitual de la voz](../../shared/voiceRange.js). En [la Nava](pueblo.md#la-nava) se habla con toda la zona, desde la parcela de Jules hasta la salida a la Vega.
 
 En Duelo por equipos ambos bandos se oyen durante toda la partida, incluso al reaparecer. Los [pilotos de karts](../../kartMultiplayer.js) comparten el chat de su carrera desde la parrilla hasta la clasificación final.
 

@@ -13,6 +13,7 @@ import {caminoAlto} from './caminoAlto.js'
 import {estate} from './boleaEstate.js'
 import {cubillico} from './cubillico.js'
 import {cubillicoPatio} from './cubillicoPatio.js'
+import {julesWorkshop} from './julesWorkshop.js'
 import {busStop} from './parada.js'
 import {sports} from './sports.js'
 import {calistenia} from './calistenia.js'
@@ -129,7 +130,7 @@ export function scenery(scene){
  }
  }
  }
- cubillico();cubillicoPatio();busStop();mayorCourt();lorcaStreet();huertasStreet()
+ cubillico();cubillicoPatio();julesWorkshop(scene);busStop();mayorCourt();lorcaStreet();huertasStreet()
  chunk(benchMayor[0],benchMayor[1]);bench(...benchMayor)
  flush(scene);grove(scene);flush(scene)
 }

@@ -3,6 +3,8 @@ import {kartTitle} from './shared/kartLesson.js'
 import {TITLE as netTitle} from './shared/crayfish.js'
 import {TITLE as birdTitle} from './shared/birds.js'
 import {TITLE as woodTitle} from './shared/woodLesson.js'
+import {TITLE as navaTitle} from './shared/jules.js'
+import {readSoloNava} from './solo/missionStats.js'
 import {readSoloBirds,readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
@@ -344,6 +346,21 @@ const catalog=[{
  hint:`Termina «${netTitle}» en este modo y busca a Axel entre los árboles del parque. Te prestará lo necesario para atrapar tu primer pájaro.`,
  localPrize:'Desbloquea las jaulas y el cebo de liga para practicar gratis en el parque. Solo una vez.',
  prize:'Desbloquea el equipo en las dos tiendas y la venta de pájaros a Axel. Hasta 80 XP. Solo una vez.'
+},{
+ id:'nava',name:navaTitle,place:'Cubillico · La Nava',local:readSoloNava,
+ art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <rect width="300" height="152" fill="#9bd1db"/><circle cx="238" cy="38" r="26" fill="#fff2b0"/>
+ <path fill="#8d9149" d="M0 70Q70 46 150 64T300 55V95H0Z"/>
+ <path fill="#edb45a" d="M0 82Q145 72 300 79V152H0Z"/>
+ <path fill="#a8673b" d="M32 152L144 80 78 152M110 152l43-72-9 72M182 152l-20-72 60 72M258 152l-86-72 128 66v6"/>
+ <path fill="#243b3e" d="M114 85V26h54l12 51 24 6v17h-96Z"/>
+ <path fill="#d4ece7" d="M121 35h34v31h-34ZM160 35h4l8 31h-12Z"/>
+ <path fill="#c7462b" d="M106 23h69v8h-69ZM94 70h113v24H94Z"/>
+ <circle cx="115" cy="95" r="31" fill="#243037"/><circle cx="115" cy="95" r="16" fill="#f3d9a8"/>
+ <circle cx="192" cy="100" r="20" fill="#243037"/><circle cx="192" cy="100" r="10" fill="#f3d9a8"/></svg>`,
+ hint:'Visita primero la Vega y baja por el callejón del 21 de Cubillico. Busca a Jules junto a la valla de la explanada.',
+ localPrize:'Abre el camino a la Nava para recorrer sus secanos. Puedes repetir la lección.',
+ prize:'Abre la Nava y la compraventa de hasta dos parcelas. 20 monedas por viaje y hasta 80 XP la primera vez.'
 },{
  id:'wood',name:woodTitle,place:'Parque de Angelón · La Vega',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">

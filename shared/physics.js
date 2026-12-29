@@ -29,12 +29,14 @@ import {inBounds,inSoloBounds} from './perimeter.js'
 import {inLake,onBeach} from './arquillo.js'
 import {inCubillo,cubilloClear,cubilloRay} from './cubillo.js'
 import {inVega,canMoveVega,vegaHeight,hillStart} from './vega.js'
+import {inNava,navaBlocked,navaRay} from './nava.js'
 import {towerStep,towerRay} from './huntTowers.js'
 import {cabinRay} from './cabin.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
 import {yardPosts} from './cubillicoPatio.js'
+import {yardMachinePosts} from './julesYard.js'
 import streetLamps from '../geo/streetLamps.json'
 import {benchMayor,prunedTrees} from './mayor.js'
 import {orchardProps} from './lorca.js'
@@ -63,9 +65,10 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
+  if(inNava(p.x,p.z)||inNava(x,z))return !duel&&inNava(p.x,p.z)&&inNava(x,z,PLAYER_RADIUS)&&!navaBlocked(x,z,PLAYER_RADIUS)
   if(inCubillo(p.x,p.z)||inCubillo(x,z))return !duel&&inCubillo(p.x,p.z)&&cubilloClear(x,z,PLAYER_RADIUS)
   if(inLake(p.x,p.z)||inLake(x,z))return !duel&&inLake(p.x,p.z)&&onBeach(x,z)
-  if(inVega(p.x,p.z)||inVega(x,z))return !roam&&!duel&&canMoveVega(p,x,z)&&towerStep(p,x,z,PLAYER_RADIUS)!==false
+  if(inVega(p.x,p.z)||inVega(x,z))return !duel&&canMoveVega(p,x,z)&&towerStep(p,x,z,PLAYER_RADIUS)!==false
   if(onLedge(p.deck))return withinLedge(p.deck,x,z)
   const bounds=roam?inSoloBounds(x,z,0,p.harinaRoute):inBounds(x,z,PLAYER_RADIUS,duel,p.harinaRoute)
   const feet=nearSite(x,z)&&Number.isFinite(p.x)?floorY(p)+(p.jump||0):undefined
@@ -214,7 +217,7 @@ export function installObstacles({movement=true}={}){
   const [bx,bz,dx,dz]=benchMayor
   const bench=[-.64,0,.64].map(u=>[bx+dx*u,bz+dz*u,.32,.938,.292]).concat(bancosFragua)
   const circles=obstacles.circles.map(c=>c[0]===-51.9&&c[1]===-902.6?[...passageTree,...c.slice(2)]:c)
-  for(const [x,z,r,h,R=r] of [...circles,...cubillico.circles,...yardPosts,...containerSolids(),...lamps,...signPosts,...southPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
+  for(const [x,z,r,h,R=r] of [...circles,...cubillico.circles,...yardPosts,...yardMachinePosts,...containerSolids(),...lamps,...signPosts,...southPosts,...stopPosts,...barPosts,...trunks,...bench,...columnasPorche,...orchardProps,...patioCircles,...parkCircles,...libraryPosts,...parkPosts,...benchPosts,...workout.posts,...gardenPosts,...lampPosts,...elementosAltos]){
     solid(x,z,r)
     if(h)index({stamp:0,x,z,r:R,top:ground(x,z)+h},x-R,z-R,x+R,z+R)
   }
@@ -374,6 +377,7 @@ export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=
   // El Arquillo tiene su propio espacio fuera del mapa urbano. Un rayo
   // desde la playa o el hidropedal termina en la superficie del agua.
   if(!duel&&inCubillo(x,z))return cubilloRay(x,y,z,dx,dy,dz,max)
+  if(!duel&&inNava(x,z))return navaRay(x,y,z,dx,dy,dz,max)
   if(!duel&&inLake(x,z))return dy<0?Math.min(max,Math.max(0,-y/dy)):max
   if(!duel&&inVega(x,z)){
     // El llano sigue a cota cero. En los disparos que llegan al monte,

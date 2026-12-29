@@ -10,7 +10,7 @@ import {REWARD as flourReward} from '../shared/harinaStory.js'
 import {birdGear} from '../shared/tackle.js'
 import {setupBirdBank} from './birdBank.js'
 import {annotate,ledger,missionLabel,walletText} from './wallet.js'
-import {progressFields,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements,poachingDone} from './wineProgress.js'
+import {progressFields,knowsVega,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements,poachingDone} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const MISSION_XP=80
@@ -124,6 +124,7 @@ export function setupPublicRewards(db){
   const _id=ObjectId.createFromHexString(id)
   const path='missions.'+kind
   const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1}),
+   ...(kind==='nava'&&{vegaVisited:1,vegaPlots:1}),
    ...(kind==='sphinx'&&{'housingReservation.at':1,'housingReservation.mode':1,sphinxPaid:1})}
   delete fields[path+'.runs'] // Esta misión se lee entera, incluidas las repeticiones.
   const result=(user,reward,amount)=>{
@@ -149,6 +150,7 @@ export function setupPublicRewards(db){
     if(!(current.missions?.crayfish?.runs>0))return result(current,{error:'locked'},0)
     filter['missions.crayfish.runs']={$gt:0}
    }
+   if(kind==='nava'&&!knowsVega(current))return result(current,{error:'locked'},0)
    if(kind==='wood'){
     if(!(current.missions?.birds?.runs>0))return result(current,{error:'locked'},0)
     filter['missions.birds.runs']={$gt:0}
@@ -259,6 +261,7 @@ export function setupPublicRewards(db){
   crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
   birds:(id,now,token,elapsed)=>missionReward('birds',0,id,now,token,elapsed),
   wood:(id,now,token,elapsed)=>missionReward('wood',0,id,now,token,elapsed),
+  nava:(id,now,token,elapsed)=>missionReward('nava',20,id,now,token,elapsed),
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),
   poaching:(id,now,token,elapsed)=>missionReward('poaching',0,id,now,token,elapsed),

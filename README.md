@@ -490,6 +490,14 @@ En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale
 
 Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Ya puedes [comprar un hacha o una motosierra](#leña-y-muebles-de-huerta) para volver a la chopera por tu cuenta. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
 
+### Por el surco
+
+Después de visitar [la Vega](#la-vega-del-cubillo), baja por el callejón del **21 de Cubillico**. En la explanada, busca a **Jules** junto a la valla. En Todos contra todos, si ya tienes una huerta o has completado **Doce puntas** o **Más madera**, puedes ir directo a verle.
+
+1. Habla con Jules, sube a su tractor y sal por el callejón. Toma Huertas hacia el cementerio y elige **Ir a la Nava con Jules** en el ramal derecho.
+2. Frena en la entrada de la primera finca de la izquierda. Tras la explicación, inicia por orden **Labrar la tierra**, **Sembrar cebada** y **Abonar con purín** con el botón de acción.
+3. Al terminar puedes entrar en [la Nava](#la-nava) por libre. Puedes repetir la misión en Individual y Todos contra todos. En la sala pública ganas **20 monedas** cada vez y hasta **80 XP** la primera vez.
+
 ### A ras de suelo
 
 **Solo en Todos contra todos.** No necesitas tener una huerta. Llega a [El Cubillo](MAPA.md#el-cubillo) por la N-322 pasada la Venta Bonanza o desde el final de [la Vega](#la-vega-del-cubillo). Si vas en vehículo, te lo llevas. Entra a pie en la nave blanca y azul del **Taller García González**.
@@ -593,9 +601,25 @@ Para vender, selecciona tu solar en el mismo tablón y pulsa **Poner en venta**.
 
 Si tenías varios solares antes del cambio, los conservas y puedes anunciarlos por separado. Solo podrás comprar otro cuando hayas vendido todos los tuyos. Por ahora no se puede construir, colocar muebles ni cultivar. Los solares no cuentan para el límite de huertas ni dan derecho al Vespino.
 
+## La Nava
+
+Tras [Por el surco](#por-el-surco), en el camino del cementerio puedes elegir **La Nava** o seguir usando el viaje directo a la Vega. El extremo opuesto del [camino de secano](MAPA.md#la-nava) enlaza con la entrada de la Vega. Puedes ir a pie o en vehículo. En la Nava no hay animales de caza.
+
+En **Todos contra todos**, consulta **Ayuntamiento → Secretaría → Tablón → La Nava**. Hay veinte parcelas de una a dos hectáreas. El Ayuntamiento cobra **1.000 monedas por hectárea**. Puedes tener **dos parcelas** entre compras municipales y particulares, además de tus huertas y tu solar. Puedes anunciar una parcela, cambiar su precio o retirar el anuncio. Si la vendes, el cultivo pasa al comprador. Solo el dueño está protegido dentro de su parcela.
+
+Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. Cada pasada del tractor dura diez segundos. Labra gratis, elige semilla y después abona. Los importes de la ficha ya tienen en cuenta la superficie.
+
+| Cereal | Semilla por ha | Tiempo desde el abono | Venta por ha con purín |
+|---|---:|---:|---:|
+| Cebada | 25 | 60 min | 85 |
+| Avena | 34 | 100 min | 125 |
+| Trigo | 48 | 150 min | 175 |
+
+El purín cuesta 10 monedas por hectárea. La gallinaza cuesta 18 y sube la venta en 15 monedas por hectárea. El cereal sigue creciendo mientras estás desconectado. Cuando madure, **Cosechar y vender** abona el importe en tu saldo. Vuelve a labrar antes de sembrar.
+
 ## La Vega del Cubillo
 
-**Solo en Todos contra todos.** Puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo), subir al monte y [cazar](#caza-en-la-vega) sin tener tierras. Las cancelas se abren a cualquier peatón. Solo el dueño de cada huerta puede usar allí los aperos, cambiar los riegos o recoger la cosecha.
+En **Individual** y **Todos contra todos** puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo) y subir al monte sin tener tierras. La [caza](#caza-en-la-vega), la propiedad y las labores de huerta se juegan en Todos contra todos. Las cancelas se abren a cualquier peatón. Solo el dueño de cada huerta puede usar allí los aperos, cambiar los riegos o recoger la cosecha.
 
 **En tu propia parcela estás protegido de los ataques de otros jugadores.** Los visitantes siguen expuestos. En la Vega se puede disparar y los tiros no dañan los cultivos. Los vehículos no causan daño por atropello en la zona.
 

@@ -3,6 +3,8 @@ import {inCubillo,mechanic,cubilloEntry} from './shared/cubillo.js'
 import {west,east} from './shared/n322.js'
 import {atFarEnd,farEnd} from './shared/vegaTravel.js'
 import {inVega} from './shared/vega.js'
+import {inNava,navaEntry,navaEnd} from './shared/nava.js'
+import {localNavaMap} from './navaMap.js'
 import {localMap,cubilloMap} from './vegaMap.js'
 import {inLake,onBeach,beach} from './shared/arquillo.js'
 import {lakeMap,fishingPoint} from './arquilloMap.js'
@@ -137,6 +139,10 @@ export function missionPinLayout(marker,point){
  })
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
  const housing=point.mission==='housing'||point.mission==='sphinx'
+ if(point.mission==='jules'){
+  const x=u+44,y=v+14
+  return {u,v,x,y,width:170,left:x-109,top:y+34}
+ }
  // Por encima del rótulo de la siega y a la izquierda del campo de fútbol.
  if(point.mission==='birds'||point.mission==='wood'&&point.kind==='start')return {u,v,x:u-90,y:v-67,left:10,top:v-164,width:242}
  if(point.mission==='crayfish'){
@@ -194,7 +200,7 @@ export function missionPin(g,marker,point){
  const title=point.mission==='ambush'?ambushTitle:point.mission==='poaching'?poachingTitle:point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='ambush'||point.mission==='birds'||point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
+ const house=point.mission==='jules'||point.mission==='ambush'||point.mission==='birds'||point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)
@@ -247,7 +253,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
   const birdKey=[p.birdMarker?.kind,p.birdMarker?.x,p.birdMarker?.z,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
-  if(!force&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
+  const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.navaOwned?.join()].join('|')
+  if(!force&&julesKey===view.julesKey&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
    p.corderoMarker?.kind===previousCordero?.kind&&p.corderoMarker?.x===previousCordero?.x&&
@@ -258,6 +265,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    view.riverGate===!!p.riverMarker&&river?.kind===previousRiver?.kind&&river?.x===previousRiver?.x&&river?.z===previousRiver?.z&&river?.route===previousRiver?.route&&
    p.fiestaMarker?.kind===previousFiesta?.kind&&p.fiestaMarker?.x===previousFiesta?.x&&p.fiestaMarker?.z===previousFiesta?.z)return view
   view.birdKey=birdKey
+  view.julesKey=julesKey
   previousMission=job
   previousFiesta=p.fiestaMarker
   previousCordero=p.corderoMarker
@@ -275,9 +283,11 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   view.x=x;view.z=z;view.yaw=yaw;view.time=time
   tunnel=p.tunnel;previousDrops=drops
   g.save();g.translate(n,n);g.rotate(yaw);g.scale(scale,scale);g.translate(-x,-z)
-  const vega=perimeter&&perimeter!==DUEL_BOUNDS&&inVega(x,z)
+  const vega=perimeter!==DUEL_BOUNDS&&inVega(x,z)
   const cubillo=inCubillo(x,z)
+  const nava=inNava(x,z)
   if(cubillo)cubilloMap(g)
+  else if(nava)localNavaMap(g,p)
   else if(lake)lakeMap(g)
   else if(vega)localMap(g,p)
   else draw(g,p)
@@ -309,9 +319,12 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  const points=lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:
-   vega?[p.huntMission&&p.huntMarker,!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
-  if(!lake&&!cubillo&&perimeter!==DUEL_BOUNDS){
+  const points=nava?[p.julesMarker&&inNava(p.julesMarker.x,p.julesMarker.z)&&p.julesMarker,
+   ...[navaEntry,navaEnd].filter(t=>Math.abs(t.x-x)<155).map(t=>({...t,kind:'return'}))]:
+   lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:
+   vega?[p.huntMission&&p.huntMarker,perimeter&&!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
+  if(!lake&&!cubillo&&!nava&&perimeter!==DUEL_BOUNDS){
+   if(!vega)points.push(p.julesMarker)
    if(!vega||p.woodRun)points.push(p.birdMarker)
    for(const s of p.birdPins??[])if(!!vega===inVega(s.x,s.z))points.push(s)
   }

@@ -1,6 +1,8 @@
 import {inLake,lakeCenter,shore,track,beach,docks,jetties,parking} from './shared/arquillo.js'
 import {START,TITLE,GATE} from './shared/fishing.js'
 import {inCubillo} from './shared/cubillo.js'
+import {inNava} from './shared/nava.js'
+import {inVega} from './shared/vega.js'
 import {dot,path} from './streetMap.js'
 
 const lesson={...START,mission:'fishing',kind:'start',label:TITLE}
@@ -57,11 +59,13 @@ export function lakePanel(destinations){
  let mode=''
  return p=>{
   const here=inLake(p.x,p.z)
-  const next=here?(p.lakeTrip?'visit':'lesson'):inCubillo(p.x,p.z)?'cubillo':''
+  const next=here?(p.lakeTrip?'visit':'lesson'):inCubillo(p.x,p.z)?'cubillo':inNava(p.x,p.z)?'nava':inVega(p.x,p.z)?'vega':''
   if(mode===next)return here
   mode=next
   parent.hidden=!!next
   note.hidden=!next
+  if(next==='vega')note.innerHTML='<h3>La Vega</h3><p>El camino discurre entre los huertos y el monte. Para volver a Robledo, ve al extremo sur.</p>'
+  if(next==='nava')note.innerHTML='<h3>La Nava</h3><p>Entra por el camino del Cementerio desde Robledo. Sigue hacia el sureste para llegar a la Vega.</p><p>En Todos contra todos puedes comprar hasta dos parcelas de secano en el Ayuntamiento. Solo estás a salvo dentro de las tuyas.</p>'
   if(next==='cubillo')note.innerHTML='<h3>El Cubillo</h3><p>Al oeste vuelves a la Venta Bonanza. Al este, sigue hacia Albacete para ir al Arquillo.</p><p>La Vega y la prueba del Mecánico están disponibles en Todos contra todos.</p>'
   if(here)note.innerHTML=next==='visit'?
    '<h3>De vuelta a la N-322</h3><p>Atraca el hidropedal en la playeta del norte. Solo puedes bajar junto a los pantalanes.</p><p>Acércate al aparcamiento para volver a '+(p.lakeFromCubillo?'El Cubillo':'la Venta Bonanza')+'.</p>':

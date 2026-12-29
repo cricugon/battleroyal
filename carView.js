@@ -3,6 +3,7 @@ import {blocked} from './world.js'
 import {inBounds} from './shared/perimeter.js'
 import {inCubillo} from './shared/cubillo.js'
 import {inVega} from './shared/vega.js'
+import {inNava} from './shared/nava.js'
 import {carEffects} from './carEffects.js'
 import {makeMower} from './mowerModel.js'
 import {makeMini} from './miniModel.js'
@@ -12,6 +13,7 @@ import {createCupra} from './cupraModel.js'
 import {makeCar} from './vehicles.js'
 import {ribera,riberaGranate,investorPassenger,createSphinxRibera} from './riberaModel.js'
 import {createMonteroModel,monteroWheelRadius} from './monteroModel.js'
+import {tractorModel} from './julesMachinery.js'
 import {monteroId} from './shared/montero.js'
 import {createHunter,seatHunter} from './hunter.js'
 import {makeVespino,wheelRadius} from './vespinoModel.js'
@@ -25,6 +27,7 @@ const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 const axel={create:createAxel,pose:seatAxel}
 
 function specialModel(car){
+ if(car.tractor)return tractorModel()
  if(car.montero)return createMonteroModel()
  if(car.vespino)return makeVespino(car.vespino)
  if(car.mower)return makeMower()
@@ -42,7 +45,7 @@ function specialModel(car){
 function clearance(x,z,u,v,length,duel,harinaRoute){
  // En la Vega el terreno bajo la cámara determina su altura. Acortar
  // el brazo en el borde del camino la metería en el coche al subir.
- if(inVega(x,z))return length
+ if(inVega(x,z)||inNava(x,z))return length
  const clear=d=>(inCubillo(x,z)||inBounds(x-u*d,z-v*d,.24,duel,harinaRoute))&&!blocked(x-u*d,z-v*d,.24)
  let safe=0
  while(safe<length){
@@ -93,6 +96,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
     a=create(true,car.seed,car.id,specialModel(car))
     a.vespino=car.vespino
     a.montero=!!car.montero
+    a.tractor=!!car.tractor
     a.mower=!!car.mower
     a.mini=!!car.mini
     a.pickup=!!car.pickup
@@ -138,12 +142,13 @@ export function createCarView(scene,ground,driverModel,duel=false){
      a.phase+=travel
      const angle=car.yaw-a.yaw
      a.motion.trackTurn+=atan2(sin(angle),cos(angle))
-    }else a.phase=a.mower?a.phase+travel/.275:(a.phase+travel/(a.vespino?wheelRadius:car.montero?monteroWheelRadius:a.pickup?.354:.31))%(2*PI)
+    }else a.phase=car.tractor?a.phase+travel/.76:a.mower?a.phase+travel/.275:(a.phase+travel/(a.vespino?wheelRadius:car.montero?monteroWheelRadius:a.pickup?.354:.31))%(2*PI)
    }
    a.x=car.x;a.y=car.y;a.z=car.z;a.yaw=car.yaw
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
    if(car.crayfish)a.motion.passenger=car.nico?axel:null
+   if(car.tractor)a.motion.jules=car.owner!=null&&car.driver!=null
    if(car.investor)a.motion.passenger=car.sphinx||car.owner===null?null:investorPassenger
    if(car.sphinx&&a.group.userData.loaded){
     a.group.userData.loaded(!!car.sphinxLoaded)
@@ -169,6 +174,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
     if(fill===2)seatPan(a.pan,time)
    }
    pose(a,p,dt,time)
+   if(car.tractor&&car.id===p.hiddenTractor)a.group.visible=false
    if(car.montero){
     const riding=car.huntOwner!=null&&car.passenger!==false&&a.group.visible&&a.motion.distance<68
     if(riding&&!a.hunter){
@@ -221,7 +227,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   // gradualmente para mantener las cuatro alpacas por encima del techo.
   const distance=car.vespino?3.9+min(.58,abs(speed)*.043)+reverse+portrait:
    car.mower?4.7+reverse+portrait:car.mini?(car.fill?4.6+1.5*sight:6.1)+reverse+portrait:
-   car.pickup||car.montero?6.65+min(.77,abs(speed)*.05)+1.4*reverse+1.4*portrait:
+   car.tractor||car.pickup||car.montero?6.65+min(.77,abs(speed)*.05)+1.4*reverse+1.4*portrait:
    6.1+min(.9,abs(speed)*.05)+1.45*reverse+1.3*portrait
   // Test the actual (smoothed) endpoint, including when a corner grazes
   // the camera while the boom is extending away from the car.
@@ -232,7 +238,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
   const slope=body?.visible?sin(body.rotation.x):0
   const height=car.vespino?2.36+1.18*reverse+max(-.45,min(.65,slope*reach*.7)):
    car.mower?5.4+reverse+.8*portrait:car.mini?(car.fill?7.3-2.7*sight:5.2)+reverse+portrait:
-   car.pickup||car.montero?3.44+(car.fill?.66:0)+1.28*reverse+max(-.65,min(.86,slope*reach*.7)):
+   car.tractor||car.pickup||car.montero?3.44+(car.fill?.66:0)+1.28*reverse+max(-.65,min(.86,slope*reach*.7)):
    2.98+1.64*reverse+max(-.65,min(.86,slope*reach*.7))
   lift=snap?height:damp(lift,height,7,dt)
   view.y=max(y+lift,ground(view.x,view.z)+1.7)

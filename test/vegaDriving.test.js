@@ -69,9 +69,10 @@ test('Vega · todo el camino en ambos sentidos, con salida a pie y marcha atrás
  }
 })
 
-test('Vega · solo sala pública y vehículos ordinarios, sin atravesar cancelas ni taludes entre sendas',()=>{
+test('Vega · Individual y sala pública, sin atravesar cancelas ni taludes entre sendas',()=>{
  const {x,z}=vegaEntry
- assert.equal(canMove(vegaEntry,x,z,true),false)
+ assert.equal(canMove(vegaEntry,x,z,true),true)
+ assert.equal(canMove(vegaEntry,x,z,false,true),false)
  for(const model of [{mower:true},{cupra:true,harinaRoute:true},{mini:true},{pickup:true}]){
   assert.equal(carInBounds(vehicle(model),x,z,false),false)
  }

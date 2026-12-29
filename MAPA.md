@@ -54,13 +54,19 @@ Durante [Que no pare la feria](README.md#que-no-pare-la-feria) el cruce queda an
 
 En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniendo desde Huertas encontrarás el rebaño a la izquierda tras pasar el cementerio. En el viaje de vuelta puedes elegir entre bajar hacia el cuartel y rodear por la N-322.
 
+### La Nava
+
+La explanada de [Jules](README.md#por-el-surco) está al pie de la cuesta del callejón del **21 de Cubillico**. Los tractores y aperos flanquean los árboles. Busca la valla del fondo, orientada al campo.
+
+Desde Huertas baja hacia el cementerio y toma el camino de la derecha. Después de la misión puedes elegir la Nava o la Vega. La finca de prácticas queda a la izquierda, unos 55 metros después de entrar en la Nava. A continuación están las veinte parcelas de secano, desde **N01** hasta **N20**, todas al mismo lado del camino. La ruta se curva hacia el sureste y enlaza con la Vega. En el mapa puedes consultar las lindes y en el tablón de Secretaría, los [precios y la compraventa](README.md#la-nava).
+
 ### La Vega del Cubillo
 
 **La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) al completar los siete encargos previos en ese modo. Tras entregar el ciervo aparece [Ni un tiro más](README.md#ni-un-tiro-más) en el mismo halo. Después se ofrece [A la espera](README.md#a-la-espera) una sola vez. Al terminar vuelve a estar disponible Ni un tiro más. Puedes venderle en esa puerta la pieza que llevas en brazos (**E**) o caza menor de la mochila con las manos libres (**R**).
 
 **La plaza del Montero** queda junto a la fachada. Acércate a pie para consultar en qué zona está el coche si falta. Si lo están usando, lleva carga o está aparcado lejos, el Cazador te presta otro para la misión. Sigue la marca de tu vehículo.
 
-Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
+En **Individual** y **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cementerio, toma el ramal de la derecha. El cartel de la Vega marca el punto de viaje, a unos dos kilómetros de las huertas. Puedes ir a pie, en un coche del pueblo o, en el servidor, en tu Vespino. Para regresar, usa la entrada del camino o la cancela de una huerta tuya.
 
 **A la derecha, el monte.** Puedes subir a pie, en turismo, en el Montero o en Vespino. Los carteles de **Senda alta** y los postes blancos y amarillos marcan nueve accesos frente a las parcelas V01, V04, V06, V08, V10, V13, V15, V18 y V20. Arriba, una vereda entre carrascas une todas las subidas. Puedes volver por otra bajada. El escarpe del fondo marca el límite del monte. El plano y el minimapa muestran las sendas.
 
@@ -76,7 +82,7 @@ En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 
 
 **El plano de tu parcela** se abre desde **Inventario → Mesa de trabajo → Mis huertas** en cualquier lugar a pie. Toca un mueble para [moverlo dentro de la huerta o guardarlo](README.md#cómo-colocar-mover-y-guardar-muebles). Puedes moverlo lleno. Solo el dueño puede meter o sacar objetos y tiene que acercarse al mueble. Antes de anunciar la parcela en Secretaría, vacía los muebles y guárdalos en el inventario.
 
-**[Caza en la Vega](README.md#caza-en-la-vega).** Busca ciervos y jabalíes junto al agua y en los claros. Solo estas dos especies generan ingresos para el dueño de la huerta donde caen. Por las sendas y las huertas también verás conejos, perdices y palomas torcaces. En la caza libre aparece como máximo un lince por hora y seis al día entre todos los jugadores. Si dejas una pieza en el suelo más de 90 segundos, pueden bajar buitres a comerla. Tanto el lince como el buitre son caza ilegal. Para recogerlos y venderlos, completa [Ni un tiro más](README.md#ni-un-tiro-más).
+**[Caza en la Vega](README.md#caza-en-la-vega).** En Todos contra todos, busca ciervos y jabalíes junto al agua y en los claros. Solo estas dos especies generan ingresos para el dueño de la huerta donde caen. Por las sendas y las huertas también verás conejos, perdices y palomas torcaces. En la caza libre aparece como máximo un lince por hora y seis al día entre todos los jugadores. Si dejas una pieza en el suelo más de 90 segundos, pueden bajar buitres a comerla. Tanto el lince como el buitre son caza ilegal. Para recogerlos y venderlos, completa [Ni un tiro más](README.md#ni-un-tiro-más).
 
 En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está protegido de los ataques de otros jugadores. Los disparos no dañan los cultivos y los vehículos no causan daño por atropello en la zona.
 

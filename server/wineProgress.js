@@ -2,8 +2,9 @@
 // al Inversor cuenta tanto si se reserva el piso como si se rechaza.
 const required=['mowing','forage','housing','fiesta']
 const beforeHunt=[...required,'wine','cordero','harina']
-export const publicMissions=[...beforeHunt,'hunt','poaching','ambush','fishing','crayfish','birds','wood','kart','sphinx']
-export const soloMissionKinds=['mowing','forage','fiesta','wine','cordero','harina','fishing','crayfish','birds']
+export const publicMissions=[...beforeHunt,'hunt','poaching','ambush','fishing','crayfish','birds','wood','kart','sphinx','nava']
+export const soloMissionKinds=['mowing','forage','fiesta','wine','cordero','harina','fishing','crayfish','birds','nava']
+export const knowsVega=user=>!!(user.vegaVisited||user.vegaPlots?.length||['wood','hunt','nava'].some(k=>user.missions?.[k]?.runs>0))
 // Entrar al bar durante el encargo de Echato no equivale a completarlo.
 export const corderoEligible=account=>account.missions?.fiesta?.runs>0&&account.missions?.wine?.runs>0
 // El acceso al encargo es independiente de la licencia de caza ya obtenida.

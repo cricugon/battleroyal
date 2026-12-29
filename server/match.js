@@ -3,6 +3,8 @@ import {rosterPlayer} from './onlineRoster.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {inCubillo} from '../shared/cubillo.js'
 import {inVega,plotAt} from '../shared/vega.js'
+import {inNava,navaPlotAt} from '../shared/nava.js'
+import {NavaLesson} from './navaLesson.js'
 import {RiverTrip} from './riverTrip.js'
 import {KartLesson} from './kartLesson.js'
 import {Fishing} from './fishing.js'
@@ -58,9 +60,9 @@ const botTruce=30000
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
 const pick=arr=>arr[randomInt(arr.length)]
 // La protección es del propietario como objetivo. No impide cazar en la finca.
-const protectedPlot=p=>!!p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)
-const atGardens=p=>inVega(p.x,p.z)||inCubillo(p.x,p.z)
-const separateAreas=(a,b)=>inCubillo(a.x,a.z)!==inCubillo(b.x,b.z)||inVega(a.x,a.z)!==inVega(b.x,b.z)||inLake(a.x,a.z)!==inLake(b.x,b.z)
+const protectedPlot=p=>!!p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)||!!p.navaOwned?.includes(navaPlotAt(p.x,p.z)?.id)
+const atGardens=p=>inVega(p.x,p.z)||inCubillo(p.x,p.z)||inNava(p.x,p.z)
+const separateAreas=(a,b)=>inCubillo(a.x,a.z)!==inCubillo(b.x,b.z)||inVega(a.x,a.z)!==inVega(b.x,b.z)||inLake(a.x,a.z)!==inLake(b.x,b.z)||inNava(a.x,a.z)!==inNava(b.x,b.z)
 const free=(x,z,duel)=>inBounds(x,z,2,duel)&&!blocked(x,z,.6)&&canMove({},x,z)
 const floor=(x,z)=>({x:round(x),y:round(floorY({x,z})),z:round(z)})
 const point=(p,d,a)=>floor(p.x-d*Math.sin(a),p.z-d*Math.cos(a))
@@ -120,6 +122,7 @@ export class Match{
    this.fishing=new Fishing(this)
    this.birds=new Birds(this)
    this.wood=new WoodLesson(this)
+   this.nava=new NavaLesson(this)
    this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
   }
@@ -259,6 +262,7 @@ export class Match{
   if(p.riverTrip)return this.river
   if(p.birdRun)return this.birds
   if(p.woodRun)return this.wood
+  if(p.navaRun)return this.nava
   if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
@@ -348,6 +352,7 @@ export class Match{
    }
    this.birds?.sync(prev,user)
    this.wood?.sync(prev,user)
+   this.nava?.sync(prev,user)
    if(!this.duel&&!prev.team&&user.vegaOwned)prev.vegaOwned=user.vegaOwned
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
@@ -391,6 +396,7 @@ export class Match{
   }
   this.birds?.sync(p,user)
   this.wood?.sync(p,user)
+  this.nava?.sync(p,user)
   if(!this.duel&&!team&&user.vegaOwned)p.vegaOwned=user.vegaOwned
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
@@ -507,7 +513,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.lakeOwner||car.investor||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&atGardens(car))||attacker&&separateAreas(car,attacker))return false
+  if(car.lakeOwner||car.investor||car.tractor||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&atGardens(car))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -562,6 +568,7 @@ export class Match{
  }
  mount(p,c){
   if(p.swing||p.woodRun&&(p.woodCar!==c||!c.nico))return
+  if(p.navaRun&&(c!==p.navaCar||!['travel','drive'].includes(p.navaRun.phase)))return
   if(c.riverOwner!=null&&c.riverOwner!==p.id||p.riverTrip&&p.riverTrip.carId!==c.id)return
   if(p.lakeTrip||c.lakeOwner||p.vehicle||c.vespino&&c.owner!==p.id)return
   if(p.fishing&&(!drivingLesson(p.fishing)||!c.investor||c.id!==p.fishing.carId||c.owner!==p.id))return
@@ -755,6 +762,8 @@ export class Match{
    if(v.type==='sphinxStart')return this.sphinx?.start(p)
    if(v.type==='birdAct')return this.birds?.act(p,v)
    if(v.type==='woodStart')return this.wood?.start(p)
+   if(v.type==='navaStart')return this.nava?.start(p)
+   if(v.type==='navaAct')return this.nava?.act(p,v.phase)
    if(v.type==='woodChop')return this.wood?.chop(p)
    if(v.type==='sphinxAct')return this.sphinx?.act(p,v.phase)
    if(v.type==='wineStart')return this.wine.start(p)
@@ -1020,7 +1029,7 @@ export class Match{
     kill||=occupied&&q.destroyed
    }else if(q===this.echato||this.players.get(q.id)===q){
     if(!this.damage(q,p,w.id,p.life,impact)){
-     if(!p.bot)this.notice(p,protectedPlot(q)?'Propietario protegido en su huerta':safeZone(q)?'Zona segura':q.immunityUntil>this.now?'Inmunidad':'Protección de reaparición')
+     if(!p.bot)this.notice(p,protectedPlot(q)?'Propietario protegido en su parcela':safeZone(q)?'Zona segura':q.immunityUntil>this.now?'Inmunidad':'Protección de reaparición')
      continue
     }
     kill||=q.dead
@@ -1077,6 +1086,7 @@ export class Match{
    if(p.kartTrial){this.karts.step(p);continue}
    if(p.riverTrip)this.river.step(p)
    if(p.swing||p.woodRun)this.wood?.step(p)
+   if(p.navaRun)this.nava.step(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
@@ -1212,6 +1222,9 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
+   ...(p.vegaVisited&&{vegaVisited:true}),
+   ...(p.navaUnlocked&&{navaUnlocked:true,navaOwned:p.navaOwned}),
+   ...(p.navaRun&&{mission:{...p.navaRun}}),
    ...(p.kartDone&&{kartDone:true}),
    ...(p.kartTrial&&{kartTrial:{...p.kartTrial}}),
    ...(p.fishBag?.length&&{fishBag:p.fishBag}),

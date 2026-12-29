@@ -4,6 +4,7 @@ import {free as riverVisit} from '../shared/crayfish.js'
 import {insideBar} from '../shared/barNuevo.js'
 import {inBounds} from '../shared/perimeter.js'
 import {plotAt} from '../shared/vega.js'
+import {inNava} from '../shared/nava.js'
 import {cabinPass} from '../shared/cabin.js'
 import {settleVault} from '../shared/vault.js'
 
@@ -32,6 +33,7 @@ export function playerLocation(match,p){
 export function resumeLocation(match,p,spot){
  if(!spot||p.dead||p.team||![spot.x,spot.z,spot.yaw].every(Number.isFinite))return
  if(spot.kind==='lake')return match.fishing.resume(p,spot)
+ if(inNava(spot.x,spot.z)&&!p.navaUnlocked)return
  const river=spot.kind==='river'
  if(river&&(!p.crayfishDone||!inBounds(spot.x,spot.z,0,false,'river')))return
  const {yaw,deck=null,tunnel=false}=spot

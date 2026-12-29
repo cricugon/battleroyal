@@ -599,7 +599,7 @@ test('Doce puntas · el desvío solo admite el Montero, y la vuelta a Robledo ex
  const glue={exports:{}}
  new Function('module','require',outputFiles[0].text)(glue,createRequire(import.meta.url))
  const {m,p,mission,skip,wait,move,shoot,approach,act}=scene()
- const users={createIndex(){},updateMany(){},findOne:query=>query._id?{vegaPlots:[]}:null,find:()=>[]}
+ const users={createIndex(){},updateMany(){},updateOne(){},findOne:query=>query._id?{vegaPlots:[]}:null,find:()=>[]}
  await glue.exports.setupVega({collection:()=>users},m)
  async function travel(to){
   let reply

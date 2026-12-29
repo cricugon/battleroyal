@@ -1,13 +1,16 @@
 import {plots,inVega,plotAt,frontage,plotLimit} from './shared/vega.js'
 import {inCabin} from './shared/cabin.js'
 import {huntingTrip} from './shared/poaching.js'
-import {atBikePark,atEntry,atTurn,atFarEnd,gateHere} from './shared/vegaTravel.js'
+import {atBikePark,atEntry,atTurn,atFarEnd,gateHere,atNava,atNavaEnd} from './shared/vegaTravel.js'
+import {inNava,navaPlotAt} from './shared/nava.js'
+import {destinations,workSecano} from './navaPanel.js'
 import {isAtNotice} from './shared/townHall.js'
 import {createVega,addVegaSign} from './vega.js'
 import {inCubillo,atCubilloExit} from './shared/cubillo.js'
 import {addCubillo} from './cubillo.js'
 import {atlas,hectares,cubilloMap} from './vegaMap.js'
 import {boleaBoard} from './boleaBoard.js'
+import {navaBoard} from './navaBoard.js'
 import {fieldView,manual} from './vegaField.js'
 import {createVegaHands} from './vegaHands.js'
 import {touchDevice} from './touchDevice.js'
@@ -39,7 +42,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  addVegaSign(scene)
  const touch=touchDevice(),farms={},stamps={}
  let zone,garage,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
- let context,working,field,hands,serial=0,pending=false,reloadBoard,reloadLots,market=Promise.resolve()
+ let context,working,field,hands,serial=0,pending=false,reloadBoard,reloadLots,reloadNava,market=Promise.resolve()
  const workshop=createWoodWorkshop(p,{request,enter,resume,message,tools:work,changed(id,farm,owner){
   farms[id]={...farm,owner:owner??farm.owner??owners[id]}
   delete stamps[id]
@@ -62,7 +65,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   if(workshop.open)return workshop.finish(restore)
   if(!dialog.open)return
   serial++
-  reloadBoard=reloadLots=null
+  reloadBoard=reloadLots=reloadNava=null
   if(book.open)book.close()
   dialog.close()
   if(restore)resume()
@@ -70,18 +73,20 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  dialog.oncancel=e=>{e.preventDefault();finish()}
  function panel(title,tag,tab){
   if(!dialog.open)enter()
-  reloadBoard=reloadLots=null
-  const lots=tab==='lots'
+  reloadBoard=reloadLots=reloadNava=null
+  const lots=tab==='lots',nava=tab==='nava'
   dialog.innerHTML=`<header><div><small>${tag}</small><h2 id="vgPanelTitle">${title}</h2></div>
   ${tab?`<nav class="vgTabs" aria-label="Tablón municipal">
-   <button data-huertas aria-pressed="${!lots}">Huertas<span> · Vega</span></button>
+   <button data-huertas aria-pressed="${!lots&&!nava}">Huertas<span> · Vega</span></button>
    <button data-solares aria-pressed="${lots}">Solares<span> · Bolea</span></button>
+   ${p.navaUnlocked?`<button data-nava aria-pressed="${nava}">La Nava<span> · Secano</span></button>`:''}
   </nav>`:''}
-  <button data-help ${lots?'hidden':''}>Manual</button><button data-exit aria-label="Cerrar">✕</button></header>
-  <section></section><output role="status">${lots?'Consultando los solares…':'Consultando las huertas…'}</output>`
+  <button data-help ${lots||nava?'hidden':''}>Manual</button><button data-exit aria-label="Cerrar">✕</button></header>
+  <section></section><output role="status">${lots?'Consultando los solares…':nava?'Consultando las parcelas de secano…':'Consultando las huertas…'}</output>`
   if(tab){
-   dialog.querySelector('[data-huertas]').onclick=()=>{if(lots)board(true)}
-   dialog.querySelector('[data-solares]').onclick=()=>{if(!lots)solares()}
+   dialog.querySelector('[data-huertas]').onclick=()=>{if(lots||nava)board(true)}
+   dialog.querySelector('[data-solares]').onclick=()=>{if(!lots)parcels(false)}
+   if(p.navaUnlocked)dialog.querySelector('[data-nava]').onclick=()=>{if(!nava)parcels(true)}
   }
   dialog.querySelector('[data-help]').onclick=read
   dialog.querySelector('[data-exit]').onclick=()=>finish()
@@ -106,7 +111,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    }
    finish()
    next=0
-   message(to==='cubillo'?'El Cubillo · Taller García González junto al hostal':to==='bonanza'?'Venta Bonanza · N-322 hacia Robledo':to==='vegaEnd'?'Vega del Cubillo · Camino a Robledo':to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
+   message(to==='nava'||to==='navaEnd'?'La Nava · Solo estás a salvo dentro de tus parcelas':to==='cubillo'?'El Cubillo · Taller García González junto al hostal':to==='bonanza'?'Venta Bonanza · N-322 hacia Robledo':to==='vegaEnd'?'Vega del Cubillo · Camino a Robledo':to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
   }catch{message('No se pudo confirmar el viaje. Vuelve a intentarlo.')}
   finally{pending=false}
  }
@@ -119,14 +124,16 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }catch{message('No se pudo confirmar la recogida.')}
   finally{pending=false}
  }
- function solares(){
-  const body=panel('Calle de la Bolea','Ayuntamiento de Robledo','lots')
+ function parcels(nava){
+  const body=panel(nava?'Secano de La Nava':'Calle de la Bolea','Ayuntamiento de Robledo',nava?'nava':'lots')
   const id=++serial
-  // Un único turno por jugador en el tablón. Los dueños y las compras de
-  // solares no deben pisar el plano ni la lista de huertas del personaje.
-  reloadLots=boleaBoard(body,{account,money,status,send,label,active:()=>serial===id,
+  // Un único turno por jugador en el tablón. Cada registro conserva su
+  // propio plano y sus titulares, sin sobrescribir las huertas del personaje.
+  const reload=(nava?navaBoard:boleaBoard)(body,{account,money,status,send,label,active:()=>serial===id,
    enqueue:task=>{market=market.then(task)}})
-  reloadLots()
+  if(nava)reloadNava=reload
+  else reloadLots=reload
+  reload()
  }
  function board(town,atGate){
   const body=panel(town?'Tablón de huertas':'Vega del Cubillo',town?'Ayuntamiento de Robledo':'Camino de las huertas',town&&'farms')
@@ -207,6 +214,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    let hint
    if(!town){
     if(owned&&atEntry(p))button('go','Ir a mi puerta',()=>travel(t.id),true)
+     if(p.navaUnlocked&&atEntry(p))button('navaEnd','Ir a la Nava',()=>travel('navaEnd'))
     if(atEntry(p)||data.owned.includes(atGate?.id))button('return','Volver a Robledo',()=>travel('town'))
     hint='Para comprar o vender, ve al despacho de la derecha del Ayuntamiento.'
    }else if(!account())hint='Inicia sesión para comprar, vender y cultivar.'
@@ -349,6 +357,12 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }
   if(context==='bike'){collect();return true}
   if(context==='town')board(true)
+  else if(context==='route'){
+   destinations(panel('Elige destino','Camino del cementerio'),p,travel)
+   status('En el extremo de la Nava también puedes pasar a la Vega.')
+  }
+  else if(context==='nava')travel('nava')
+  else if(context.secano)workSecano(context.secano,p,{panel,request,finish,status,message,now})
   else if(context==='vega')travel('vega')
   else if(context==='return')travel('town')
   else if(context==='cubillo'||context==='vegaEnd')travel(context)
@@ -369,7 +383,17 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }catch{next=now()+3500}
   finally{loading=false}
  }
+ let wasNava=false,terrainAt=0
  function paint(enabled,mission,position=p,visitors=[]){
+  const secano=inNava(p.x,p.z),parcel=secano&&navaPlotAt(p.x,p.z)
+  if(secano&&(!wasNava||now()>=terrainAt)){
+   terrainAt=now()+60000
+   request({type:'navaTerrain'}).then(r=>{
+    if(r.fields)p.navaFields=r.fields
+    else terrainAt=now()+2500
+   }).catch(()=>{terrainAt=now()+2500})
+  }
+  wasNava=secano
   const here=inVega(p.x,p.z),t=here&&plotAt(p.x,p.z),owned=p.vegaOwned??[]
   if(working&&(working.id!==t?.id||!owned.includes(t.id)||p.hunt))stow()
   field?.update(enabled&&!dialog.open)
@@ -386,7 +410,17 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   let text=''
   context=null
   if(enabled&&!dialog.open&&!workshop.open){
-   if(huntingTrip(mission)||mission?.kind==='wood'){
+   if(mission?.kind==='nava'){
+    if(mission.phase==='travel'&&p.vehicle===mission.carId&&atTurn(p)){
+     context='nava';text='Ir a la Nava con Jules'
+    }
+   }else if(!mission&&secano){
+    if(atNava(p)){context='return';text='Volver a Robledo'}
+    else if(atNavaEnd(p)){context='vega';text='Continuar a la Vega'}
+    else if(parcel&&!p.vehicle&&p.navaOwned?.includes(parcel.id)&&p.navaFields?.[parcel.id]){
+     context={secano:parcel};text='Trabajar mi parcela · '+parcel.id
+    }
+   }else if(huntingTrip(mission)||mission?.kind==='wood'){
     const guest=mission.kind==='wood'?'Axel':'el Cazador'
     if(p.vehicle===mission.carId&&mission.phase==='travel'&&atTurn(p)){
      context='vega';text='Ir a la Vega con '+guest
@@ -394,10 +428,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
      context='return';text='Volver a Robledo con '+guest
     }
    }else if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
-   else if(isAtNotice(p)){context='town';text='Tablón · Huertas y solares'}
+   else if(isAtNotice(p)){context='town';text=p.navaUnlocked?'Tablón · Huertas, solares y secano':'Tablón · Huertas y solares'}
    else if(atTurn(p)&&!mission){
-    context='vega'
-    text=p.vehicle?'¿Ir a la Vega con tu vehículo?':'¿Ir a la Vega?'
+    context=p.navaUnlocked?'route':'vega'
+    text=p.navaUnlocked?'Elegir destino · La Nava o la Vega':p.vehicle?'¿Ir a la Vega con tu vehículo?':'¿Ir a la Vega?'
    }else if(!mission&&atFarEnd(p)){
     context='cubillo';text=p.vehicle?'¿Ir a El Cubillo con tu vehículo?':'¿Ir a El Cubillo?'
    }else if(!mission&&atCubilloExit(p)){
@@ -413,7 +447,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
        context='field';text='Sacar aperos · Huerta '+t.id
       }
      }
-    }else if(atEntry(p)){context='entry';text='Mis huertas · Volver a Robledo'}
+    }else if(atEntry(p)){context='entry';text=p.navaUnlocked?'Mis huertas · Robledo · La Nava':'Mis huertas · Volver a Robledo'}
     else{
      const gate=gateHere(p)
      if(gate){
@@ -441,5 +475,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,marketChanged,lotsChanged:()=>reloadLots?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
+ return {act,paint,finish,travel,control,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
 }

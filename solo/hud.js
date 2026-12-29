@@ -8,7 +8,12 @@ import {dot,pins} from '../streetMap.js'
 import {drawPlan} from '../routeMap.js'
 import {inLake} from '../shared/arquillo.js'
 import {inCubillo} from '../shared/cubillo.js'
-import {cubilloMap} from '../vegaMap.js'
+import {cubilloMap,drawVegaPlan,markVega} from '../vegaMap.js'
+import {inVega} from '../shared/vega.js'
+import {inNava} from '../shared/nava.js'
+import {julesStart} from '../shared/julesYard.js'
+import {TITLE as JULES_TITLE} from '../shared/jules.js'
+import {drawNavaPlan} from '../navaMap.js'
 import {RIVER_GATE} from '../shared/river.js'
 import {START as CRAYFISH_START,TITLE as CRAYFISH_TITLE} from '../shared/crayfish.js'
 import {START as ANGLING,TITLE as FISHING_TITLE} from '../shared/fishing.js'
@@ -49,7 +54,7 @@ export function attachHUD(player,jump,cars,guns,select){
  const jobs=[['missionMarker','La primera siega',START],['forageMarker','Cuatro alpacas',STABLES],
   ['fiestaMarker',FAIR_TITLE,FAIR],['wineMarker',WINE_TITLE,CUBILLICO],['corderoMarker',CORDERO_TITLE,CORDERO],
   ['harinaMarker',FLOUR_TITLE,ALTAR],['fishingMarker',FISHING_TITLE,ANGLING],['crayfishMarker',CRAYFISH_TITLE,CRAYFISH_START],
-  ['riverMarker','Ir al río',RIVER_GATE]].map(([key,title,point])=>{
+  ['julesMarker',JULES_TITLE,julesStart],['riverMarker','Ir al río',RIVER_GATE]].map(([key,title,point])=>{
   const btn=document.createElement('button')
   btn.innerHTML='<i>M</i>'+title+'<span></span>'
   btn.onclick=()=>jump(-1,point.x,point.z,point.yaw)
@@ -58,7 +63,7 @@ export function attachHUD(player,jump,cars,guns,select){
   return {pin,btn,point}
  })
  large.addEventListener('click',e=>{
- if(inLake(player.x,player.z)||inCubillo(player.x,player.z))return
+ if(inLake(player.x,player.z)||inCubillo(player.x,player.z)||inNava(player.x,player.z)||inVega(player.x,player.z))return
  const view=layout(),{marker,worldPoint,click}=view
  const [x,z]=click(e)
  for(const {pin,btn} of jobs)if(pin()?.kind==='start'){
@@ -89,6 +94,14 @@ export function attachHUD(player,jump,cars,guns,select){
  function showMap(){
  const view=layout(),{marker}=view
  const g=mctx
+ if(inVega(player.x,player.z)){
+  showLake(player)
+  return drawVegaPlan(g,player,arrow)
+ }
+ if(inNava(player.x,player.z)){
+  showLake(player)
+  return drawNavaPlan(g,player,arrow)
+ }
  if(inCubillo(player.x,player.z)){
   showLake(player)
   const {width:w,height:h}=g.canvas,scale=Math.min(w/210,h/124)
@@ -101,6 +114,7 @@ export function attachHUD(player,jump,cars,guns,select){
  }
  if(showLake(player))return drawLakePlan(g,player,arrow)
  drawPlan(g,view,player)
+ markVega(g,marker,player.navaUnlocked,true)
  for(let [i,p] of pins.entries()){
  let [x,z]=marker(p)
  dot(g,x,z,i>=11?19:22,'#15222d','#ffcb49',3)

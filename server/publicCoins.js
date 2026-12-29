@@ -69,6 +69,7 @@ export class PublicCoins{
   }
   if(kind==='birds'&&(this.match.duel||p.team||p.bot||!p.crayfishDone))return confirm?.({error:'locked'})
   if(kind==='wood'&&(this.match.duel||p.team||p.bot||!p.birdsDone))return confirm?.({error:'locked'})
+  if(kind==='nava'&&(this.match.duel||p.team||p.bot||!p.vegaVisited))return confirm?.({error:'locked'})
   const now=this.match.now
   // El jugador puede volver a entrar con otro objeto antes de confirmar la entrega.
   if(kind==='hunt')this.savingHunts.add(p.id)
@@ -86,6 +87,10 @@ export class PublicCoins{
      player.birdsDone=true
      player.birdGear??=birdGear()
     }
+   }
+   if(kind==='nava'&&reward&&!reward.error){
+    p.navaUnlocked=true
+    if(current)current.navaUnlocked=true
    }
    if(kind==='wood'){
     this.savingWood.delete(p.id)

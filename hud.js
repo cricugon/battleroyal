@@ -3,6 +3,8 @@ import {bonanzaPlaces} from './shared/bonanza.js'
 import {mapViewport} from './mapViewport.js'
 import {drawPlan} from './routeMap.js'
 import {markVega} from './vegaMap.js'
+import {inNava} from './shared/nava.js'
+import {drawNavaPlan} from './navaMap.js'
 import {inLake} from './shared/arquillo.js'
 import {drawLakePlan,fishingPoint,lakePanel} from './arquilloMap.js'
 import {ITEMS} from './shared/catalog.js'
@@ -36,7 +38,7 @@ export function attachHUD(player,cars=[],duel=false){
  const miniSignals=createSignals(by('miniSignals'),radar)
  const drawSignals=createSignals(by('mapSignals'),radar,marker,mapScale)
  function mapSignals(time,view,force){
-  if(!inLake(player.x,player.z))drawSignals(time,view,force)
+  if(!inLake(player.x,player.z)&&!inNava(player.x,player.z))drawSignals(time,view,force)
  }
  let active=-1,drops=[],pick=null
  function highlight(i){active=i;showMap()}
@@ -46,7 +48,7 @@ export function attachHUD(player,cars=[],duel=false){
  const btn=document.createElement('button');btn.innerHTML='<i>'+(i+1)+'</i>'+places[i][2]+'<span></span>';btn.onclick=()=>highlight(i);d.append(btn)
  }
  large.addEventListener('click',e=>{
- if(inLake(player.x,player.z))return
+ if(inLake(player.x,player.z)||inNava(player.x,player.z))return
  const [x,z]=click(e)
  if(pick){
   const [u,v]=layout().worldPoint(x,z)
@@ -57,6 +59,11 @@ export function attachHUD(player,cars=[],duel=false){
  })
  function showMap(){
  const g=mctx
+ if(inNava(player.x,player.z)){
+  showLake(player)
+  by('mapSignals').getContext('2d').clearRect(0,0,large.width,large.height)
+  return drawNavaPlan(g,player,arrow)
+ }
  if(showLake&&showLake(player)){
   by('mapSignals').getContext('2d').clearRect(0,0,large.width,large.height)
   return drawLakePlan(g,player,arrow)
@@ -75,7 +82,7 @@ export function attachHUD(player,cars=[],duel=false){
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
  parkingIcons(g,cars,marker)
- if(!duel)markVega(g,marker)
+ if(!duel)markVega(g,marker,player.navaUnlocked)
  missionPin(g,marker,player.missionMarker)
  missionPin(g,marker,player.forageMarker)
  missionPin(g,marker,player.housingMarker)
@@ -88,6 +95,7 @@ export function attachHUD(player,cars=[],duel=false){
  if(!duel)missionPin(g,marker,fishingPoint(player))
  if(!duel)missionPin(g,marker,player.crayfishMarker)
  if(!duel)missionPin(g,marker,player.birdMarker)
+ if(!duel)missionPin(g,marker,player.julesMarker)
  if(!duel)missionPin(g,marker,player.riverMarker)
  arrow(g,...marker([player.x,player.z]),player.yaw,19)
  mapSignals(performance.now(),null,true)

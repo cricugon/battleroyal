@@ -51,7 +51,15 @@ import {makeAvatar} from '../online/avatarModel.js'
 import * as birds from '../shared/birds.js'
 import {START as birdTree,LESSON as birdLesson,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
 import {practiceBirds} from './birds.js'
-const cinematic=m=>birds.isBirdRun(m)?birds.isFilm(m):m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
+import * as jules from '../shared/jules.js'
+import {julesStart} from '../shared/julesYard.js'
+import {navaDemo,inNava} from '../shared/nava.js'
+import {inVega} from '../shared/vega.js'
+import {addVegaSign,createVega} from '../vega.js'
+import {atTurn,atEntry,atNavaEnd,travelPoint} from '../shared/vegaTravel.js'
+import {destinations} from '../navaPanel.js'
+import {readSoloNava,recordSoloNava,soloVegaVisited,visitSoloVega} from './missionStats.js'
+const cinematic=m=>m?.kind==='nava'?!!jules.julesFilms[m.phase]:birds.isBirdRun(m)?birds.isFilm(m):m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import * as rod from '../shared/fishing.js'
 import {beach,docks} from '../shared/arquillo.js'
@@ -133,6 +141,9 @@ async function game(){
  let jx=0,jy=0,respawn=0
  const ui=attachHUD(p,jumpTo,cars,guns,selectWeapon)
  let mission,jobVehicle,account,avatar,activity,attempt=0,playedMs=0
+ const nava=()=>mission?.kind==='nava'
+ let valley
+ addVegaSign(scene)
  const hauling=()=>mission?.kind==='forage'
  const gig=()=>mission?.kind==='fiesta'
  const feast=()=>mission?.kind==='cordero'
@@ -142,7 +153,7 @@ async function game(){
  const parish=()=>mission?.kind==='harina'
  const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
- const missionClock=()=>birds.isBirdRun(mission)||cray()||river()||timed()||feast()||parish()?playedMs:time*1000
+ const missionClock=()=>nava()||birds.isBirdRun(mission)||cray()||river()||timed()||feast()||parish()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
  let garage
  const road=roadChoice(p,()=>overlay('store'),dismiss,to=>to==='lake'?missionAction('lakeTravel'):highway(to))
@@ -177,6 +188,8 @@ async function game(){
   p.fishingDone=readSoloFishing(account).runs>0
   p.crayfishDone=readSoloCrayfish(account).runs>0
   p.birdsDone=p.crayfishDone&&readSoloBirds(account).runs>0
+  p.navaUnlocked=readSoloNava(account).runs>0
+  p.vegaVisited=p.navaUnlocked||soloVegaVisited(account)
   // La consulta de la sesión puede terminar después de empezar como invitado.
   if(practiceProfile!==(account??null)){
    restorePractice(p,account)
@@ -219,6 +232,7 @@ async function game(){
   }
   if(rod.isFishing(mission)&&mission.lake&&!p.lakeTrip)placeOnFoot(rod.START)
   removeJobVehicle()
+  if(nava()&&!p.navaUnlocked&&inNava(p.x,p.z))placeOnFoot(julesStart)
   if(cray()||parish()){
    delete p.harinaRoute
    if(!restarting&&!inSoloBounds(p.x,p.z,.35)){
@@ -245,6 +259,15 @@ async function game(){
   speedX=speedZ=walk=aim=kick=sprint=reload=0
   resetStance(p)
   p.melee=p.recoil=null
+  if(kind==='nava'){
+   jobVehicle=jules.parkTractor('tractor-'+ ++attempt,cars,traffic.agents)
+   if(!jobVehicle)return message('Deja sitio para sacar el tractor de Jules.')
+   jobVehicle.owner=p.id
+   mission=jules.newTrip(jobVehicle,playedMs,started)
+   showJobVehicle()
+   if(started==null)activity?.begin('nava')
+   return
+  }
   mission=kind==='wine'?new WineRun(time*1000,true):
    kind==='fishing'?rod.learn(time*1000,p.housingReserved):
    kind==='birds'?birds.begin(playedMs,true):
@@ -305,10 +328,38 @@ async function game(){
   rod.place(p,mission)
   if(event==='done')finishFishing()
  }
+ function fieldRoute(){
+  function go(to){
+   if(mission&&(!nava()||mission.phase!=='travel'||driving!==jobVehicle||to!=='nava'))return
+   const dest=travelPoint({...p,navaRun:mission},to,[])
+   if(!dest||!placeTraveller(dest))return
+   if(mission)jules.enterPhase(mission,'drive',playedMs)
+   if(to==='vega'){
+    visitSoloVega(account)
+    p.vegaVisited=true
+   }
+   message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'La Vega · Camino a Robledo':'La Nava · Secanos de Jules')
+  }
+  if(mission)return go('nava')
+  if(!p.navaUnlocked||!(atTurn(p)||atEntry(p)))return go(atTurn(p)||atNavaEnd(p)?'vega':'town')
+  overlay('store')
+  const box=document.createElement('dialog')
+  box.className='vgWindow'
+  box.innerHTML='<header><h2>Elige destino</h2><button aria-label="Cerrar">✕</button></header><section></section>'
+  document.body.append(box)
+  function close(){box.close();box.remove();dismiss()}
+  box.oncancel=e=>{e.preventDefault();close()}
+  box.querySelector('button').onclick=close
+  destinations(box.querySelector('section'),p,to=>{close();go(to)})
+  box.showModal()
+ }
  function highway(to){
   if(mission||respawn||!running||p.lakeTrip||driving&&missionVehicle(driving))return
   const dest=highwayPoint(p,to)
   if(!dest)return
+  if(placeTraveller(dest))message(to==='cubillo'?'El Cubillo · N-322':'Venta Bonanza · N-322 hacia Robledo')
+ }
+ function placeTraveller(dest){
   for(const {x,z,yaw} of roadSpaces(dest)){
    const at={x,z,yaw,y:ground(x,z),speed:0,steer:0}
    if(driving){
@@ -317,7 +368,7 @@ async function game(){
    }else if(!canMove(at,x,z,true)||occupied(x,z))continue
    placeOnFoot({x,z,yaw:dest.yaw})
    clear()
-   return message(to==='cubillo'?'El Cubillo · N-322':'Venta Bonanza · N-322 hacia Robledo')
+   return true
   }
   message('No hay una salida libre. Inténtalo en un momento.')
  }
@@ -370,6 +421,21 @@ async function game(){
  }
  function missionAction(type,details){
   if(!running||respawn)return
+  if(type==='navaRoute')return fieldRoute()
+  if(!mission&&type==='navaStart'&&p.vegaVisited&&jules.atJules(p)){
+   if(blessed())return warnBlessed()
+   return beginMission('nava')
+  }
+  if(nava()&&type!=='missionRecover'){
+   if(type==='missionSkip'&&jules.julesFilms[mission.phase])mission.skip=true
+   if(type==='navaAct'&&details?.phase===mission.phase&&jules.workSteps[mission.phase]&&
+    !driving&&!p.jump&&!p.vault&&jules.near(p,navaDemo.gate,5)){
+    clear()
+    placeOnFoot(navaDemo.gate)
+    jules.enterPhase(mission,jules.workSteps[mission.phase],playedMs)
+   }
+   return
+  }
   if(birds.isBirdRun(mission)){
    if(type==='missionSkip'&&birds.isFilm(mission))mission.skip=true
    if(type==='birdAct'&&details.op==='lesson'&&birds.lessonAct(mission,p,playedMs,details.phase)){
@@ -506,6 +572,27 @@ async function game(){
   const now=missionClock(),transport=hauling(),music=gig()
   const expired=timed()&&now-mission.started>=(music?fair.LIMIT_MS:forage.LIMIT_MS)
   if(respawn&&!expired)return
+  if(nava()){
+   const next=jules.nextStep(mission,now,driving===jobVehicle,jobVehicle)
+   if(!next)return
+   clear()
+   if(next==='done'){
+    const elapsed=Math.max(1,Math.round(now-mission.started))
+    const result=recordSoloNava(account,elapsed)
+    activity?.complete('nava',elapsed)
+    refreshWine()
+    endMission()
+    job.finish(result)
+    return
+   }
+   if(next==='arrival'){
+    park()
+    jules.stopAtField(jobVehicle,cars,traffic.agents)
+   }
+   if(next==='arrival'||jules.workSteps[next])placeOnFoot(navaDemo.gate)
+   jules.enterPhase(mission,next,now)
+   return
+  }
   if(birds.isBirdRun(mission)){
    const event=birds.advance(mission,now)
    if(!event)return
@@ -712,6 +799,7 @@ async function game(){
   }else{
    if(blessed())return warnBlessed()
    const c=nearCar(cars,p)
+   if(nava()&&(c!==jobVehicle||!['travel','drive'].includes(mission.phase)))return message('Sube al tractor de Jules.')
    if(river()&&c?.id!==mission.carId)return message('Vuelve a tu vehículo para regresar a Robledo')
    if(!c)return message(rod.drivingLesson(mission)?'Acércate al coche del Inversor':'Acércate a un coche aparcado')
    driving=c;p.vehicle=c.id;c.driver=p.id
@@ -766,6 +854,7 @@ async function game(){
  function jumpTo(i,x,z,yaw=p.yaw){
  if(cray()||river()){play();return message('Conduce por la N-322 o vuelve desde el menú de pausa.')}
  if(p.lakeTrip||rod.isFishing(mission)){play();return message(p.lakeTrip?'Vuelve por el aparcamiento de la playeta.':'Termina la lección de pesca antes de viajar.')}
+ if(nava()){play();return message('Termina el viaje de Jules o abandona la misión desde la pausa.')}
  if(respawn||cinematic(mission))return
  if(p.barTrapped){play();return message('Habla con el tabernero antes de salir.')}
  if(feast()&&(lamb.handsBusy(mission)||mission.escapedAt==null&&(mission.alertAt!=null||mission.dogAttackAt!=null))){
@@ -932,6 +1021,7 @@ async function game(){
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
    if(action==='holster'&&job.freeBird())return
+   if(action==='recover'&&driving&&job.act())return
    if((action==='car'||action==='pickup')&&(job.act()||dining.act()||store.act()))return
    if(p.barSeat!=null){if(action==='reload')dining.stand();return}
    if(action==='car')return toggleCar()
@@ -1162,7 +1252,7 @@ async function game(){
   if(!respawn){
    clear()
    if(river())endMission()
-   const gate=birds.isBirdRun(mission)?birdTree:rod.isFishing(mission)?rod.START:cray()?net.START:parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const gate=nava()?julesStart:birds.isBirdRun(mission)?birdTree:rod.isFishing(mission)?rod.START:cray()?net.START:parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
    const lostPickup=(gig()||feast())&&wreck?.pickup
    wreck=null
    const [x,z]=gate===flour.START?[gate.x,gate.z]:freePosition(gate.x,gate.z)
@@ -1249,6 +1339,10 @@ async function game(){
  if(remaining||safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  p.fishing=fishing()?mission:null
   p.birdClock=playedMs
+  if(inVega(p.x,p.z)){
+   valley??=createVega(scene)
+   valley.update(p)
+  }else valley?.hide()
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
  if(games.hidden===inGames)games.hidden=!inGames
