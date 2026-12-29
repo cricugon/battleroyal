@@ -569,6 +569,8 @@ Elige **Carrera** en la portada. Necesitas el kart de [A ras de suelo](#a-ras-de
 
 Son **8 vueltas** por las mismas calles con las piezas que llevas montadas. Los puntos rojos del plano indican dónde están los rivales. Los karts chocan entre sí. Deja hueco al adelantar, sobre todo en las curvas. La clasificación y el contador muestran la misma vuelta confirmada por el servidor. Si te quedas atravesado, **Recolocar** endereza el kart en ese punto, sin avanzar ni detener el reloj.
 
+Junto a tu puesto verás cuántos segundos te saca el piloto de delante y cuántos le sacas al de detrás. El servidor compara los tiempos al pasar por el mismo control en la misma vuelta. Hay **20 controles por vuelta**, incluida la meta. Al salir o tras un adelantamiento, una raya indica que falta un paso común para medir la diferencia.
+
 El ganador recibe 100 monedas por cada piloto que toma la salida. El segundo cobra 100 menos que el primero y el tercero, 100 menos que el segundo. Con dos pilotos se pagan **200 y 100**. Con tres se pagan **300, 200 y 100**. Con ocho se pagan **800, 700 y 600**. Solo cobran quienes completan las ocho vueltas en uno de esos puestos. Si se corta la conexión en plena carrera, el juego intenta retomarla durante 15 segundos. El reloj sigue corriendo. Si abandonas antes de llegar a meta o se agota ese plazo, quedas fuera. Tras cruzar la meta puedes salir con tu premio o esperar la clasificación final. La carrera se cierra a los 30 minutos si aún quedan pilotos en pista.
 
 ### Preparar tu kart

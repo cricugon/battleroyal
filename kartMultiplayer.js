@@ -53,8 +53,15 @@ function change(el,s){
  if(el.textContent!==s)el.textContent=s
 }
 
+const seconds=new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})
+function interval(el,rival,ms){
+ const hide=!rival||!!(rival.left&&!rival.finished)
+ if(el.hidden!==hide)el.hidden=hide
+ if(!hide)change(el.lastElementChild,ms==null?'—':seconds.format(ms/1000)+' s')
+}
+
 export function competition(socket){
- let closed=false,delta=0,latency=Infinity,screen,rank,grid,signals,result,complete=false
+ let closed=false,delta=0,latency=Infinity,screen,grid,signals,result,complete=false
  let sim,frame,reset=false,receipt=null,lastSent=0,nextSync=0
  let reconnecting=false,retry,expiry,voice
  const others=[],rows=[]
@@ -124,7 +131,13 @@ export function competition(socket){
     // voces. Se conserva el mismo panel al reanudar la carrera.
     screen=document.createElement('div')
     screen.className='krLive'
-    screen.innerHTML='<div class="krStart"></div><div class="krPosition"></div><div class="krOrder"></div><div class="krFinish" hidden></div>'
+    screen.innerHTML=`<div class="krStart"></div>
+     <div class="krPosition">
+      <strong></strong>
+      <span><small>Delante</small><b></b></span>
+      <span><small>Detrás</small><b></b></span>
+     </div>
+     <div class="krOrder"></div><div class="krFinish" hidden></div>`
     voice=createBarVoice(socket,players[slot],{
      race:true,host:screen,players:()=>players,touch:touchDevice(),unmute:mute,
      enter:()=>voice.setMode('voice'),resume:()=>voice.setMode('play')
@@ -141,7 +154,7 @@ export function competition(socket){
   panel.classList.add('krRace')
   panel.append(screen)
   signals=screen.querySelector('.krStart')
-  rank=screen.querySelector('.krPosition')
+  const [rank,ahead,behind]=screen.querySelector('.krPosition').children
   result=screen.querySelector('.krFinish')
   for(const [i,p] of players.entries()){
    if(i!==slot){
@@ -166,6 +179,9 @@ export function competition(socket){
     row.style.order=pos
     if(i===slot){
      change(rank,(pos+1)+'º / '+players.length)
+     // Cada fila lleva la diferencia con el piloto que la precede.
+     interval(ahead,data[pos-1],v.intervalMs)
+     interval(behind,data[pos+1],data[pos+1]?.intervalMs)
      if(ms>0&&!receipt)change(signals,'¡Meta!')
     }
    })

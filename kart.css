@@ -20,8 +20,15 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
  .krLive #barVoiceDock :is(span,kbd){display:none}
 }
 .krPosition,.krOrder{position:absolute;left:max(var(--edge),env(safe-area-inset-left));background:#071929e6;border-radius:6px;box-shadow:0 6px 12px #0b14262e}
-.krPosition{top:calc(var(--edge) + 6em);font-size:1em;padding:.35em .8em;color:var(--accent)}
-.krOrder{display:flex;flex-direction:column;top:calc(var(--edge) + 8.15em);min-width:11em;overflow:hidden}
+.krPosition{
+ top:calc(var(--edge) + 6em);display:flex;align-items:center;height:2.55em;
+ text-align:center;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums
+}
+.krPosition strong{min-width:3.2em;color:var(--accent);font-size:1.15em}
+.krPosition span{min-width:4.4em;padding:0 .28em;border-left:1px solid #ffffff38}
+.krPosition small{display:block;color:#bcd3ec;font-size:.81em;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.16em}
+.krPosition b{color:#fff;font-size:1.05em}
+.krOrder{display:flex;flex-direction:column;top:calc(var(--edge) + 8.8em);min-width:11em;overflow:hidden}
 .krOrder>div{display:grid;grid-template-columns:1.2em minmax(0,1fr) auto;gap:.45em;padding:.33em .72em}
 .krOrder span,.krResults span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .krOrder span{max-width:9em}
@@ -108,7 +115,7 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
 .krPads .krPedal.down svg{transform:translateY(3%) scale(.92);filter:brightness(1.18)}
 .krTouch .krMsg{bottom:auto;top:21%;pointer-events:none;font-size:14px;padding:7px 12px}
 @media(max-height:440px){
- .krTouch .krOrder{top:calc(var(--edge) + 106px);font-size:12px;line-height:1.05}
+ .krTouch .krOrder{top:calc(var(--edge) + 114px);font-size:12px;line-height:1.05}
  .krTouch .krOrder>div{padding-block:.1em}
  .krTouch .krMsg{max-width:45%;top:max(86px,24%)}
 }
@@ -123,7 +130,7 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
  .kr canvas{top:54px}
 }
 @media(max-width:550px){
- .krLive #barVoiceDock{left:calc(max(var(--edge),env(safe-area-inset-left)) + 5.2em);top:calc(var(--edge) + 5.4em);transform:none}
+ .krLive #barVoiceDock{left:calc(max(var(--edge),env(safe-area-inset-left)) + 13.5em);top:calc(var(--edge) + 5.4em);transform:none}
  .krRace .krLive .krOrder{top:calc(var(--edge) + 120px)}
  .krSpeed{width:4em}
  .krDash section{min-width:9em}
@@ -135,6 +142,17 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
  .krRace .krStart{top:48%}
  .krMsg{width:88%;top:26%}
 }
-@media(max-width:550px) and (max-height:440px) and (orientation:landscape){
- .krTouch.krRace .krMsg{left:calc(50% + 36px);max-width:calc(100% - 280px)}
+@media(max-width:400px){
+ .krLive #barVoiceDock{left:max(var(--edge),env(safe-area-inset-left))}
+ .krPosition{top:calc(var(--edge) + 120px)}
+ .krRace .krLive .krOrder{top:calc(var(--edge) + 157px)}
+ .krRace .krStart:not(.finished){left:calc(50% + 50px);top:max(206px,48%);font-size:clamp(28px,9vw,36px)}
 }
+@media(max-width:400px) and (max-height:550px) and (orientation:portrait){
+ .krTouch.krRace .krMsg{right:10px;left:auto;transform:none;max-width:calc(100% - 160px)}
+}
+@media(max-width:550px) and (orientation:landscape){
+ .krRace .krStart:not(.finished){font-size:32px;top:51%}
+ .krTouch.krRace .krMsg{top:calc(51% + 28px);max-width:calc(100% - 330px);padding-inline:4px}
+}
+@media(min-width:551px) and (max-height:360px){.krRace .krStart{top:49%}}

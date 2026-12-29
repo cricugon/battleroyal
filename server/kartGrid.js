@@ -2,6 +2,7 @@ import {randomInt,randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {maxRacers,racePrizes} from '../shared/kartGrid.js'
 import {gridKart,raceTick,realign} from '../shared/kartStart.js'
+import {driveHz,tracks} from '../shared/kartDrive.js'
 import {stepField} from '../shared/kartField.js'
 import {kartStats} from '../shared/kartParts.js'
 import {annotate,raceLabel} from './wallet.js'
@@ -27,6 +28,32 @@ const order=(a,b)=>a.finished||b.finished?(a.position||Infinity)-(b.position||In
  Number(a.left)-Number(b.left)||b.k.lap-a.k.lap||b.k.progress-a.k.progress
 const pilot=s=>({id:s.data.user.id,name:s.data.user.name})
 const identify=s=>s.data.ticket=randomUUID()
+
+// Un registro por paso oficial, desde la salida hasta la última meta.
+// Conservamos también las vueltas anteriores para comparar a los doblados.
+const {gates}=tracks.town
+function recordPass({k,splits},from){
+ const gate=k.next-1,index=k.lap*gates.length+gate
+ if(index<splits.length)return
+ if(!gate&&k.lap){
+  splits[index]=Math.round(k.startMs)
+  return
+ }
+ const at=gates[gate].s
+ if(from<at&&k.progress>=at){
+  const fraction=(at-from)/(k.progress-from)
+  splits[index]=Math.round((k.ticks-1+fraction)*1000/driveHz)
+ }
+}
+
+function interval(ahead,driver){
+ if(!ahead||driver.left&&!driver.finished)return null
+ const i=Math.min(ahead.splits.length,driver.splits.length)-1
+ if(i<0)return null
+ const ms=driver.splits[i]-ahead.splits[i]
+ // Si han intercambiado puestos, esperar al siguiente control común.
+ return ms>=0?ms:null
+}
 
 class Race{
  constructor(grid,sockets,now){
@@ -85,7 +112,7 @@ class Race{
    const {kartParts:equipped,avatar}=s.data.user
    const player={...pilot(s),equipped,avatar}
    return s.data.driver={player,slot,k:gridKart(slot),stats:kartStats(equipped),inputs:new Map(),
-    left:false,finished:0,coins:0,best:0,last:0,gap:0}
+    left:false,finished:0,coins:0,best:0,last:0,gap:0,splits:[]}
   })
   const players=this.drivers.map(p=>p.player)
   all.forEach((s,slot)=>s.emit('race:grid',{slot,players,start:this.start,now,ticket:s.data.ticket}))
@@ -137,13 +164,14 @@ class Race{
  }
  frame(now){
   const limit=Math.min(36,raceTick(now,this.start)-this.tick)
-  const rows=this.drivers.slice().sort(order).map(({slot,k,last,gap,inputs,finished,left})=>{
+  const rows=this.drivers.slice().sort(order).map((driver,i,ordered)=>{
+   const {slot,k,last,gap,inputs,finished,left}=driver
    const pending=[]
    if(!finished&&!left)for(let i=0;i<limit;i++){
     const cmd=inputs.get(this.tick+i)
     if(cmd!=null)pending[i]=cmd
    }
-   return {slot,k:{...k},last,gap,inputs:pending,finished,left}
+   return {slot,k:{...k},last,gap,inputs:pending,finished,left,intervalMs:interval(ordered[i-1],driver)}
   })
   return {now,tick:this.tick,rows}
  }
@@ -175,7 +203,7 @@ class Race{
     p.wait=false
     p.inputs.delete(this.tick)
     return input
-   })
+   },recordPass)
    lap||=crossed
    for(const p of arrivals.sort((a,b)=>a.k.startMs-b.k.startMs))this.pay(p,now)
    this.tick++

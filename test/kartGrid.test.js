@@ -136,6 +136,45 @@ test('Sin huecos también se corrige la deriva del navegador y se repiten solo l
  assert.equal(sim.tick,18)
 })
 
+test('Intervalos · el último control común de cada pareja se conserva entre pasos y al reconectar',()=>{
+ const {grid,players,enter}=setup(3)
+ players[0].send('start')
+ for(const s of players)s.send('ready')
+ const race=players[0].data.race
+ const [a,b,c]=race.drivers
+ const gaps=()=>race.frame(race.start).rows.map(r=>r.intervalMs)
+ assert.deepEqual(gaps(),[null,null,null])
+ // Cada pareja usa su propio último paso compartido.
+ a.splits=[300,4500,7400]
+ b.splits=[900,5000]
+ c.splits=[1575]
+ a.k.progress=70
+ b.k.progress=56
+ c.k.progress=30
+ assert.deepEqual(gaps(),[null,500,675])
+ c.splits.push(5675)
+ // Al adelantar, no presentar como ventaja el retraso del control anterior.
+ c.k.progress=60
+ assert.deepEqual(gaps(),[null,1175,null])
+ a.k.progress=85
+ c.k.progress=74
+ b.k.progress=68
+ c.splits.push(7750)
+ b.splits.push(8025)
+ assert.deepEqual(gaps(),[null,350,275])
+ // El líder dobla a ambos. Se compara su primer paso, no el de la vuelta 2.
+ a.splits.push(...Array.from({length:20},(_,i)=>10000+3000*i))
+ a.k.lap=1
+ a.k.progress=80
+ assert.deepEqual(gaps(),[null,350,275])
+ const socket=players.find(s=>s.data.driver===b)
+ grid.leave(socket,'transport close',race.start+68000)
+ const restored=enter(socket.data.user.id,socket.data.ticket)
+ assert.deepEqual(restored['race:frame'].rows.map(r=>r.intervalMs),gaps())
+ c.left=true
+ assert.deepEqual(gaps(),[null,625,null])
+})
+
 test('El alcance empuja al rival en los dos navegadores y en la carrera oficial en el mismo paso',()=>{
  const {grid,players:[a,b]}=setup(2)
  a.send('start');a.send('ready');b.send('ready')
@@ -266,6 +305,15 @@ test('Ocho pilotos recorren ocho vueltas. Solo el podio recibe monedas, una vez 
   assert.equal(d.k.lap,8)
   assert.equal(sim.view().lap,8)
   assert.equal(d.finished,Math.round(sim.view().startMs))
+  assert.equal(d.splits.length,1+raceLaps*tracks.town.gates.length)
+  assert.equal(d.splits.at(-1),d.finished)
+  for(let i=1;i<d.splits.length;i++)assert.ok(d.splits[i]>d.splits[i-1])
+ }
+ const rows=players[0]['race:frame'].rows
+ assert.equal(rows[0].intervalMs,null)
+ for(let i=1;i<rows.length;i++){
+  assert.equal(rows[i].intervalMs,receipts[i].ms-receipts[i-1].ms)
+  assert.ok(!('splits' in rows[i]))
  }
  assert.ok(receipts.every((r,i)=>!i||r.ms>=receipts[i-1].ms))
 })
