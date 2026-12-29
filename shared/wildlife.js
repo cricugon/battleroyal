@@ -1,5 +1,6 @@
 import {plots,cellSize,frontage,inVega,canMoveVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ,wildlifePassages} from './vega.js'
 import {illegalGame,illegalPrices,smallGame} from './hunting.js'
+import {dayAt} from './farming.js'
 
 const {sin,cos,hypot,atan2,PI,min,max,round}=Math
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -316,7 +317,8 @@ export function createWildlife(rng=Math.random){
  // Dos turnos de caza mayor, doce de menor y un lince independiente.
  // Cada baja pone en marcha solo el reloj de su propio turno.
  const births=[0,null],delay=()=>45000+rng()*55000
- const lynxDelay=()=>120000+rng()*120000
+ const lynxQuota={day:null,count:0,nextAt:0}
+ const hour=3600000
  let sites,serial=0,reserved,lynxAt
  // El venado del tutorial ocupa un turno real. Si ya hay dos animales,
  // se pausa el más alejado de los jugadores, dando prioridad a conservar
@@ -370,13 +372,25 @@ export function createWildlife(rng=Math.random){
   const {x,z}=site,size=(82+Math.floor(43*rng()))/100
   const a={id:++serial,species,size,points,x,y:vegaHeight(x,z),z,yaw:rng()*2*PI,
    state:lynx?'idle':'graze',speed:0,head:0,hp:100,damage:0,dead:false}
-  animals.set(a.id,a)
   const r={slot,from:site,until:0,nextListen:0,pause:now+2000+rng()*3800,check:now}
   behavior.set(a,r)
-  if(lynx){
-   lynxAt=Infinity
-   r.leave=now+90000+rng()*60000
-  }else births[slot]=Infinity
+  if(!lynx){
+   animals.set(a.id,a)
+   births[slot]=Infinity
+   return
+  }
+  // Solo se gasta una aparición cuando hay un lugar libre. Durante la
+  // reserva no puede entrar otro lince aunque lleguen más jugadores.
+  lynxAt=Infinity
+  r.leave=now+90000+rng()*60000
+  const day=dayAt(now)
+  const next={day,count:lynxQuota.day===day?lynxQuota.count+1:1,nextAt:now+hour}
+  const show=()=>{
+   Object.assign(lynxQuota,next)
+   animals.set(a.id,a)
+  }
+  if(lynxQuota.reserve)lynxQuota.reserve(now,next,show,()=>{lynxAt=now+10000})
+  else show()
  }
  // El turno de los buitres pertenece a la pieza, incluso si se recoge
  // antes de que aterricen y vuelve a dejarse en otro sitio.
@@ -471,7 +485,7 @@ export function createWildlife(rng=Math.random){
    }
    if(now>=r.leave&&local.every(p=>dist(a,p)>80)){
     animals.delete(a.id)
-    lynxAt=now+lynxDelay()
+    lynxAt=lynxQuota.nextAt
     continue
    }
    listen(a,r,local,cars,now)
@@ -481,10 +495,15 @@ export function createWildlife(rng=Math.random){
   births[1]??=now+delay()
   for(let i=0;i<births.length;i++)if(now>=births[i])spawn(i,local,now)
   if(lynxAt==null){
-   lynxAt=now+lynxDelay()
+   lynxAt=now+120000+rng()*120000
    for(let i=0;i<12;i++)births.push(now+1500*(i+1))
   }
-  if(now>=lynxAt)spawn(null,local,now)
+  if(now>=lynxAt&&now>=lynxQuota.nextAt){
+   // El cupo se renueva a medianoche de Madrid, sin acortar la hora
+   // de espera. Con el cupo agotado basta consultar la fecha cada minuto.
+   if(lynxQuota.count>=6&&lynxQuota.day===dayAt(now))lynxAt=now-now%60000+60000
+   else spawn(null,local,now)
+  }
  }
  function noise(x,z,now){
   for(const a of animals.values()){
@@ -525,10 +544,13 @@ export function createWildlife(rng=Math.random){
    a.deadAt=now
    if(a.leap||a.crouch||a.fallHeight)wildlifePose(a)
    if(r.flock)scatter(r.flock,now)
-   else if(r.slot===null)lynxAt=now+lynxDelay()
+   else if(r.slot===null){
+    lynxAt=lynxQuota.nextAt=now+hour
+    lynxQuota.died?.(lynxAt)
+   }
    else if(!a.locked)births[r.slot]=now+(r.slot>=2?20000+rng()*25000:delay())
   }
   return true
  }
- return {animals,tick,noise,trace,hit,reserveDeer,releaseDeer}
+ return {animals,tick,noise,trace,hit,reserveDeer,releaseDeer,lynxQuota}
 }

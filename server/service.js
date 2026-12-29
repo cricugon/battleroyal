@@ -17,6 +17,7 @@ import {raceRewards} from './kartGrid.js'
 import {setupVega} from './vega.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
+import {setupLynxQuota} from './lynxQuota.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
 import {setupPublicRewards} from './publicRewards.js'
@@ -65,6 +66,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const {match}=publicRoom
  match.capture=history.capture
  match.wine.recovery=setupWineRecovery(db)
+ const flushLynx=await setupLynxQuota(db,match.hunting.wild.lynxQuota)
  function refreshWallet(id){
   if(!match.players.has(id))return
   // Refrescar el saldo en su propia cola sin bloquear la del vendedor.
@@ -195,7 +197,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await new Promise(resolve=>io.close(resolve))
   await retry
   await rooms.close()
-  await Promise.all([...pending,history.flush(),match.wine.recovery.flush()])
+  await Promise.all([...pending,history.flush(),match.wine.recovery.flush(),flushLynx()])
   try{await store.closeBoards()}finally{await mongo.close()}
  }
  return {app,server,match,duels,db,close}

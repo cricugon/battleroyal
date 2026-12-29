@@ -10,6 +10,7 @@ import {shotDirection,shotDamage} from '../shared/ballistics.js'
 import {eyeHeight} from '../shared/stance.js'
 import {ITEMS} from '../shared/catalog.js'
 import {HUNT_DEER} from '../shared/huntTutorial.js'
+import {HUNT_BOAR} from '../shared/poaching.js'
 
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:
@@ -28,6 +29,8 @@ function sample(seed=1){
 const living=w=>Array.from(w.animals.values()).filter(a=>!a.dead)
 const major=w=>living(w).filter(a=>a.species==='deer'||a.species==='boar')
 const birds=w=>living(w).filter(a=>a.species==='vulture')
+const lynxes=w=>living(w).filter(a=>a.species==='lynx')
+const hour=3600000
 
 test('La caza mayor necesita visitantes de la Vega y no supera dos vivos aun con cuerpos sin recoger',()=>{
  const w=createWildlife()
@@ -284,18 +287,108 @@ test('Doce piezas menores tienen sus propios turnos y el lince es ocasional y ú
  w.hit(lesson,'head',5,240000)
  w.hit(lynx,'legs',25,240000)
  assert.ok(lynx.hp>0&&lynx.state==='run')
- w.hit(lynx,'head',25,240001)
+ w.hit(lynx,'head',25,260000)
  assert.ok(lynx.dead&&huntValue(lynx).whole<600)
  tick(360000)
  assert.equal(of('lynx').length,0)
  tick(480001)
- assert.equal(of('lynx').length,1)
+ assert.equal(of('lynx').length,0)
  assert.ok(!lesson.visited&&!lesson.eaten&&w.animals.has(lesson.id))
  w.releaseDeer(lesson)
  assert.equal(major(w).length,2)
+ tick(240000+hour)
+ assert.equal(of('lynx').length,0)
+ tick(lynx.deadAt+hour-1)
+ assert.equal(of('lynx').length,0)
+ tick(lynx.deadAt+hour)
+ assert.equal(of('lynx').length,1)
  const later=of('lynx')[0]
- w.tick(640001,.025,[plots.at(-1).gate])
+ w.tick(lynx.deadAt+hour+160000,.025,[plots.at(-1).gate])
  assert.ok(!w.animals.has(later.id))
+})
+
+test('El primer lince espera de dos a cuatro minutos desde que hay visitantes',()=>{
+ for(const [random,delay] of [[0,120000],[.5,180000],[.999999,240000]]){
+  const w=createWildlife(()=>random),now=Date.parse('2026-04-14T09:00:00Z')
+  w.tick(now-hour,.025,[])
+  w.tick(now,.025,[vegaEntry])
+  w.tick(now+delay-1,.025,[vegaEntry])
+  assert.equal(lynxes(w).length,0)
+  w.tick(now+delay,.025,[vegaEntry])
+  assert.equal(lynxes(w).length,1)
+ }
+})
+
+test('Seis avistamientos compartidos por día en Madrid aunque se marchen vivos. El del escondite no cuenta',()=>{
+ // La medianoche del día 15 en Madrid, tanto en horario de invierno como de verano.
+ for(const midnight of [Date.parse('2026-01-14T23:00:00Z'),Date.parse('2026-07-14T22:00:00Z')]){
+  const w=createWildlife(()=>.5),first=midnight-8*hour
+  const south={...vegaEntry,id:'Ana'},north={...plots.at(-1).gate,id:'Luis'}
+  const tick=(now,...people)=>{w.tick(now,.025,people);return lynxes(w)}
+  tick(first-180000,south)
+  // Ni un tiro más reserva el jabalí hasta la escena privada. Sus animales
+  // de observación no se incorporan a la fauna de la sala.
+  const bait=w.reserveDeer(HUNT_BOAR,[south])
+  w.hit(bait,'head',25,first-179000)
+  assert.equal(tick(first-89000,south).length,0)
+  assert.equal(birds(w).length,0)
+  w.releaseDeer(bait)
+  assert.equal(w.lynxQuota.count,0)
+  const seen=new Set()
+  for(let i=0;i<6;i++){
+   const now=first+i*hour,visitor=i%2?north:south,other=i%2?south:north
+   const cats=tick(now,visitor)
+   assert.equal(cats.length,1)
+   const [cat]=cats
+   seen.add(cat.id)
+   assert.deepEqual(tick(now+10000,visitor,other),[cat])
+   assert.equal(tick(now+151000,other).length,0)
+   assert.ok(!cat.dead&&!w.animals.has(cat.id))
+   assert.equal(tick(now+hour-1,other).length,0)
+  }
+  assert.equal(seen.size,6)
+  assert.equal(tick(first+6*hour,{...south,id:'Olga'}).length,0)
+  assert.equal(tick(midnight-1,north,south).length,0)
+  assert.equal(major(w).length,2)
+  assert.equal(tick(midnight,north,south).length,1)
+  assert.equal(w.lynxQuota.count,1)
+ }
+})
+
+test('El sexto lince puede seguir a la vista más de una hora. Abatirlo antes de medianoche reinicia la espera',()=>{
+ const w=createWildlife(()=>.5),midnight=Date.parse('2026-08-15T00:00:00+02:00')
+ const first=midnight-7*hour,death=midnight-10000
+ const tick=(now,player=vegaEntry)=>{w.tick(now,.025,[player]);return lynxes(w)}
+ tick(first-180000)
+ for(let i=0;i<5;i++){
+  const now=first+i*hour
+  const [cat]=tick(now)
+  w.hit(cat,'head',25,now)
+  assert.ok(cat.dead)
+ }
+ const [last]=tick(first+5*hour)
+ assert.equal(w.lynxQuota.count,6)
+ assert.deepEqual(tick(death,{x:last.x,z:last.z}),[last])
+ w.hit(last,'head',25,death)
+ assert.ok(last.dead)
+ assert.equal(tick(midnight).length,0)
+ assert.equal(tick(death+hour-1).length,0)
+ assert.equal(tick(death+hour).length,1)
+ assert.equal(w.lynxQuota.count,1)
+})
+
+test('La medianoche y el cambio de hora no acortan ni alargan la hora real desde la muerte del lince',()=>{
+ for(const at of ['2026-07-14T23:30:00+02:00','2026-03-29T01:30:00+01:00','2026-10-25T02:30:00+02:00']){
+  const w=createWildlife(()=>.5),born=Date.parse(at),death=born+30000
+  const tick=now=>{w.tick(now,.025,[vegaEntry]);return lynxes(w)}
+  tick(born-180000)
+  const [cat]=tick(born)
+  w.hit(cat,'head',25,death)
+  assert.ok(cat.dead)
+  assert.equal(tick(born+hour/2).length,0)
+  assert.equal(tick(death+hour-1).length,0)
+  assert.equal(tick(death+hour).length,1)
+ }
 })
 
 test('Perdices, torcaces y conejos caen de un impacto y solo un tiro a la cabeza conserva todo el valor',()=>{

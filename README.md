@@ -529,12 +529,14 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 |---|---|---|
 | Ciervo y jabalí | Hasta dos vivos entre ambos, incluido el ciervo del tutorial | De **20 a 200 monedas** según la talla, el trofeo y los daños |
 | Perdiz, paloma torcaz y conejo | Hasta cuatro de cada especie, además de la caza mayor | **20–30 monedas** por un tiro a la cabeza y **10–15** por cualquier otro impacto, según la talla |
-| Lince | Uno como máximo. Tras su marcha o su muerte, el siguiente puede salir al cabo de dos a cuatro minutos | Hasta **600 monedas** según los daños |
+| Lince | Como máximo, **uno por hora y seis al día** en toda la Vega. Si muere, la hora vuelve a contar desde la muerte | Hasta **600 monedas** según los daños |
 | Buitre | Dos o tres por pieza abandonada | Hasta **400 monedas** según el impacto |
 
 **Buitres.** Una pieza en el suelo dura como máximo cinco minutos. Si la dejas en la Vega más de **90 segundos**, llega volando una bandada. Puedes recoger la pieza antes del primer picotazo. Después queda inservible y los restos desaparecen a los 30 segundos. Un disparo cercano espanta a toda la bandada, aunque falles. Solo puedes abatir un buitre por bandada, durante el vuelo de llegada o mientras come. Cada pieza atrae a una sola bandada, salvo los buitres muertos y el ciervo del tutorial, que no atraen ninguna.
 
 **Caza menor.** Guarda las perdices, las palomas torcaces y los conejos enteros en la mochila. Puedes llevar cuantos quepan en los **16 kg** que compartes con el resto del equipo. Véndelos en Súper M, en el estanco o de uno en uno en la puerta del Cazador, con las manos libres. La caza menor se vende **sin límite por hora**.
+
+**Apariciones del lince.** Todos los jugadores comparten el cupo. Cada lince cuenta aunque se marche vivo. El cupo diario se renueva a medianoche, hora de Madrid, y se respeta la hora de espera aunque cambie el día. El lince que ves con el Cazador en [Ni un tiro más](#ni-un-tiro-más) queda fuera del cupo.
 
 **Caza ilegal.** Puedes abatir buitres y linces antes de completar [Ni un tiro más](#ni-un-tiro-más), pero hace falta terminar esa misión para recogerlos, descargarlos de vehículos o venderlos. Los linces y buitres solo se venden enteros al Cazador. Al intentar vender uno hay un **30 % de riesgo** de que intervenga la Guardia Civil. Si te sorprende, pierdes la pieza, te quedas sin cobrar y pagas **200 monedas de multa**, aunque el saldo quede en negativo.
 
