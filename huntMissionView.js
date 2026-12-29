@@ -98,7 +98,7 @@ function invitation(p){
  if(next==='ambush')return {near:true,title:ambushTitle,action:'ambushStart',prompt:'Empezar · '+ambushTitle,
   line:where?where+'. Para la misión hay otro Montero.':'Aprende a poner cebos y a hacer una espera en la torreta.'}
  if(next==='poaching')return {near:true,title:followup,action:'poachingStart',
-  prompt:(p.poachingUnlocked?'Repetir · ':'Empezar · ')+followup,
+  prompt:'Empezar · '+followup,
   line:where?where+'. Para la misión hay otro Montero.':'Vuelve a la Vega con el Cazador para observar buitres y linces.'}
  return {near:true,prompt:'Empezar misión',action:'huntStart',
   line:where?where+'. Para la misión hay otro Montero.':
@@ -207,6 +207,7 @@ export function createHuntMissionView(scene,driverModel,label){
   sale?.hide()
   if(m?!huntingTrip(m):!p.huntEligible&&!p.huntUnlocked){movie.hide();return}
   const kindId=m?.kind??nextHunt(p),title=titles[kindId]
+  if(!kindId){movie.hide();return invitation(p)}
   const lines=m&&(kindId==='ambush'?ambushLines:kindId==='poaching'?poachingLines:huntLines)[m.phase]
   if(lines){
    const t=Math.max(0,(now-m.since)/1000)

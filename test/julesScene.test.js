@@ -157,6 +157,26 @@ test('Jules · los tres tractores y cada apero del catálogo trabajan en la parc
  assert.equal(scene.children.length,0)
 })
 
+test('Jules · después del viaje solo queda su tienda en Todos contra todos',async()=>{
+ await actorsReady()
+ for(const solo of [true,false]){
+  const view=bundle.exports.createJulesView(new Scene(),undefined,solo)
+  const p={...julesStart,vegaVisited:true}
+  assert.equal(view.paint(p,null,null,true,1000).action,'navaStart')
+  assert.equal(p.julesMarker.label,'Por el surco')
+  p.navaUnlocked=true
+  const next=view.paint(p,null,null,true,2000)
+  if(solo){
+   assert.equal(next,undefined)
+   assert.equal(p.julesMarker,null)
+  }else{
+   assert.equal(next.action,'julesShop')
+   assert.equal(p.julesMarker.label,'Tienda de Jules')
+  }
+  view.hide()
+ }
+})
+
 test('La Nava · Jules recoge el saco y paga a la vista en vertical aun lejos del acceso',async()=>{
  await actorsReady()
  const scene=new Scene(),view=bundle.exports.createJulesView(scene)

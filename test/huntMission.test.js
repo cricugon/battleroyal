@@ -180,9 +180,9 @@ for(const all of [true,false])test('A la espera · subir, esperar y regresar '+(
  Object.assign(p,huntHouse)
  m.action(p,{type:'ambushStart',ambushUnlocked:false})
  assert.ok(!mission.owner)
- assert.equal(nextHunt(p),'poaching')
+ assert.equal(nextHunt(p),null)
  m.action(p,{type:'poachingStart'})
- assert.equal(mission.run.kind,'poaching')
+ assert.ok(!mission.owner&&!p.huntPermit)
 })
 
 test('A la espera · morir en la torreta conserva el bloqueo y al reaparecer ofrece otro Montero',()=>{
@@ -276,7 +276,12 @@ test('Ni un tiro más · el único blanco es el jabalí y la espera protegida de
  assert.ok(p.poachingUnlocked&&!p.cinematic&&!mission.owner&&!m.cars.includes(car))
  assert.equal(m.montero.cargo.id,75)
  assert.ok(!p.hunt&&!p.gameBag)
- onlySecondTrip(m,p)
+ Object.assign(p,huntHouse)
+ m.action(p,{type:'poachingStart',poachingUnlocked:false})
+ assert.ok(!mission.owner&&!p.huntPermit)
+ assert.equal(nextHunt(p),'ambush')
+ m.action(p,{type:'ambushStart'})
+ assert.equal(mission.run.kind,'ambush')
  assert.ok(p.poachingUnlocked&&mission.car!==m.montero)
 })
 
@@ -507,10 +512,9 @@ test('Doce puntas · se entrega el ciervo con otro Montero sin mover el público
  assert.deepEqual(car,original)
 })
 
-test('Ni un tiro más · repetir junto al maletero lleno o con el coche ausente conserva el préstamo público',()=>{
+test('Ni un tiro más · iniciar junto al maletero lleno o con el coche ausente conserva el préstamo público',()=>{
  for(const away of [false,true]){
   const {m,p,q,car,mission,skip}=scene('poaching')
-  p.poachingUnlocked=true
   if(away)Object.assign(car,vegaEntry,{returnAt:m.now+monteroReturnMs})
   else Object.assign(car,{cargo:{id:99},extraCargo:[{id:100},{id:101}]})
   const original={...car}
@@ -529,7 +533,7 @@ test('Ni un tiro más · repetir junto al maletero lleno o con el coche ausente 
   assert.equal(p.vehicle,loan)
   if(away)m.disconnect(p)
   else m.action(p,{type:'missionCancel'})
-  assert.ok(!m.cars.includes(loan)&&!m.hunting.drops.size&&!p.vehicle&&!p.huntPermit&&p.huntUnlocked&&p.poachingUnlocked)
+  assert.ok(!m.cars.includes(loan)&&!m.hunting.drops.size&&!p.vehicle&&!p.huntPermit&&p.huntUnlocked&&!p.poachingUnlocked)
   assert.deepEqual(car,original)
  }
 })

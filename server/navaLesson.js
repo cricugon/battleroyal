@@ -22,6 +22,7 @@ export class NavaLesson{
  }
  start(p,started){
   const m=this.match
+  if(p.navaUnlocked||m.publicCoins?.savingNava?.has(p.id))return
   if(!atJules(p)||!p.connected||p.trading||p.vegaBusy||p.cinematic||p.kartTrial||p.hunt||p.swing||m.missionFor(p))return
   if(!p.vegaVisited)return m.notice(p,'Visita primero la Vega por el camino del cementerio.')
   if(m.blessed(p))return m.warnBlessed(p)
@@ -95,6 +96,7 @@ export class NavaLesson{
  }
  restart(p,started){
   delete p.retryMission
+  if(p.navaUnlocked||this.match.publicCoins?.savingNava?.has(p.id))return
   place(p,julesStart)
   this.start(p,started)
  }

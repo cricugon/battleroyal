@@ -12,8 +12,8 @@ export class PublicCoins{
   this.hidden=new HiddenCoins(match.now)
   this.pending=new Map()
   this.savingHunts=new Set()
-  this.savingAmbush=new Set()
   this.savingWood=new Set()
+  this.savingNava=new Set()
  }
  connect(p,now){
   delete p.coinReward
@@ -61,18 +61,22 @@ export class PublicCoins{
   this.credit(p,'fine',()=>this.store.fine(p.id,now,receipt),confirm)
  }
  mission(p,elapsed,kind,fined=false,confirm){
-  if((kind==='ambush'||kind==='poaching')&&this.savingAmbush.has(p.id))return confirm?.({error:'locked'})
-  if(kind==='ambush'){
-   if(this.match.duel||p.team||p.bot||!p.huntUnlocked||!p.poachingUnlocked)return confirm?.({error:'locked'})
-   if(p.ambushUnlocked)return confirm?.({error:'completed'})
-   this.savingAmbush.add(p.id)
+  const huntLesson=kind==='hunt'||kind==='poaching'||kind==='ambush'
+  if(huntLesson){
+   if(this.match.duel||p.team||p.bot||this.savingHunts.has(p.id))return confirm?.({error:'locked'})
+   if(kind!=='hunt'&&!p.huntUnlocked||kind==='ambush'&&!p.poachingUnlocked)return confirm?.({error:'locked'})
+   if(p[kind+'Unlocked'])return confirm?.({error:'completed'})
+   this.savingHunts.add(p.id)
   }
   if(kind==='birds'&&(this.match.duel||p.team||p.bot||!p.crayfishDone))return confirm?.({error:'locked'})
   if(kind==='wood'&&(this.match.duel||p.team||p.bot||!p.birdsDone))return confirm?.({error:'locked'})
-  if(kind==='nava'&&(this.match.duel||p.team||p.bot||!p.vegaVisited))return confirm?.({error:'locked'})
+  if(kind==='nava'){
+   if(this.match.duel||p.team||p.bot||!p.vegaVisited||this.savingNava.has(p.id))return confirm?.({error:'locked'})
+   if(p.navaUnlocked)return confirm?.({error:'completed'})
+   this.savingNava.add(p.id)
+  }
   const now=this.match.now
   // El jugador puede volver a entrar con otro objeto antes de confirmar la entrega.
-  if(kind==='hunt')this.savingHunts.add(p.id)
   if(kind==='wood')this.savingWood.add(p.id)
   this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed,fined),reward=>{
    const current=this.match.players.get(p.id)
@@ -88,9 +92,12 @@ export class PublicCoins{
      player.birdGear??=birdGear()
     }
    }
-   if(kind==='nava'&&reward&&!reward.error){
-    p.navaUnlocked=true
-    if(current)current.navaUnlocked=true
+   if(kind==='nava'){
+    this.savingNava.delete(p.id)
+    if(reward&&(!reward.error||reward.error==='completed')){
+     p.navaUnlocked=true
+     if(current)current.navaUnlocked=true
+    }
    }
    if(kind==='wood'){
     this.savingWood.delete(p.id)
@@ -107,16 +114,11 @@ export class PublicCoins{
     delete current.savingFish
     if(reward&&(!reward.error||reward.error==='completed'))current.fishingDone=true
    }
-   if(kind==='hunt'){
+   if(huntLesson){
     this.savingHunts.delete(p.id)
-    if(current&&reward&&(!reward.error||reward.error==='completed'))current.huntUnlocked=true
-   }
-   if(current&&kind==='poaching'&&reward&&!reward.error)current.poachingUnlocked=true
-   if(kind==='ambush'){
-    this.savingAmbush.delete(p.id)
     if(reward&&(!reward.error||reward.error==='completed')){
-     p.ambushUnlocked=true
-     if(current)current.ambushUnlocked=true
+     p[kind+'Unlocked']=true
+     if(current)current[kind+'Unlocked']=true
     }
    }
    if(confirm)return confirm(reward)

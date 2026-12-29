@@ -61,17 +61,16 @@ function summary(id){
  return product.description
 }
 
-export function julesShop(body,p,{request,status,active,repeat}){
+export function julesShop(body,p,{request,status,active}){
  const dialog=body.closest('dialog')
  body.className='julesShop'
  const exit=dialog.querySelector('[data-exit]')
- exit.insertAdjacentHTML('beforebegin','<button data-repeat title="Repetir Por el surco" aria-label="Repetir misión Por el surco">Repetir <span>misión</span></button><div class="jsWallet"></div>')
- const again=dialog.querySelector('[data-repeat]'),wallet=dialog.querySelector('.jsWallet')
+ exit.insertAdjacentHTML('beforebegin','<div class="jsWallet"></div>')
+ const wallet=dialog.querySelector('.jsWallet')
  const alive=()=>active()&&body.isConnected&&dialog.open
  let gear,coins,tab=shelves[0],item,busy=false
  const get=sel=>body.querySelector(sel)
  const reveal=el=>{el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
- again.onclick=()=>{if(!busy)repeat()}
 
  // Conservar los botones nativos para Tab, el gesto táctil y la cruceta.
  // En el detalle, Atrás regresa a la misma ficha sin salir del comercio.
@@ -92,16 +91,15 @@ export function julesShop(body,p,{request,status,active,repeat}){
  async function trade(order){
   if(busy||!alive())return
   busy=true
-  body.inert=again.disabled=true
+  body.inert=true
   status(order?'Confirmando con Jules…':'Consultando tu equipo…')
   let r
   try{r=await request({type:'navaShop',...order})}
   catch{r={error:'Sin respuesta de Jules. Consulta tu equipo antes de volver a comprar.'}}
   if(!alive())return
-  busy=body.inert=again.disabled=false
+  busy=body.inert=false
   if(!r?.gear){
    item=null
-   again.hidden=false
    body.innerHTML='<button data-update>Consultar de nuevo</button>'
    get('[data-update]').onclick=()=>trade()
    status(r?.error||'No se pudo consultar la tienda.',true)
@@ -142,7 +140,6 @@ export function julesShop(body,p,{request,status,active,repeat}){
   const [key,,list,hint]=next
   tab=next
   item=null
-  again.hidden=false
   body.innerHTML=`<nav aria-label="Secciones de la tienda">${shelves.map(([id,name])=>
    '<button data-shelf="'+id+'" aria-pressed="'+(id===key)+'">'+name+'</button>').join('')}</nav>
    <div class="jsProducts jsScroll" data-group="${key}">${Object.keys(list).map(card).join('')}</div>`
@@ -161,7 +158,6 @@ export function julesShop(body,p,{request,status,active,repeat}){
  function checkout(id){
   const product=catalog[id],stock=gear.stock[id]||0
   item=id
-  again.hidden=true
   const supply=supplies[id]
   const subtitle=tractors[id]?'Lo dejarás seleccionado para tus próximas labores.':
    tools[id]?'Lo conservarás para todos tus tractores.':'Tienes para '+ha(stock)+' · Máximo '+ha(stockLimit)

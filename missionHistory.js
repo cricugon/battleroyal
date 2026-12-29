@@ -270,7 +270,7 @@ const catalog=[{
 },{
  id:'poaching',name:poachingTitle,place:'Casa del Cazador',art:lynx,
  hint:`Termina «${huntTitle}» en Todos contra todos y vuelve al portal de Huertas, frente al cuartel. El Cazador quiere enseñarte qué pasa después de abatir un jabalí.`,
- prize:`Desbloquea la recogida y venta de buitres y linces. La primera vez ganas hasta 80 XP. Puedes repetirla después de «${ambushTitle}».`
+ prize:`Una vez por cuenta. Ganas hasta 80 XP y desbloqueas la recogida y venta de buitres y linces y el encargo «${ambushTitle}».`
 },{
  id:'ambush',name:ambushTitle,place:'Casa del Cazador',
  art:`<svg class="msField" viewBox="0 0 300 152" preserveAspectRatio="xMaxYMid slice" style="min-height:100%" aria-hidden="true">
@@ -359,8 +359,8 @@ const catalog=[{
  <circle cx="115" cy="95" r="31" fill="#243037"/><circle cx="115" cy="95" r="16" fill="#f3d9a8"/>
  <circle cx="192" cy="100" r="20" fill="#243037"/><circle cx="192" cy="100" r="10" fill="#f3d9a8"/></svg>`,
  hint:'Visita primero la Vega y baja por el callejón del 21 de Cubillico. Busca a Jules junto a la valla de la explanada.',
- localPrize:'Abre el camino a la Nava para recorrer sus secanos. Puedes repetir la lección.',
- prize:'Abre la Nava y la compraventa de hasta dos parcelas. 20 monedas por viaje y hasta 80 XP la primera vez.'
+ localPrize:'Una vez en Individual. Abre el camino a la Nava para recorrer sus secanos.',
+ prize:'Una vez en Todos contra todos. Abre la Nava, la tienda de Jules y la compraventa de hasta dos parcelas. Ganas 20 monedas y hasta 80 XP.'
 },{
  id:'wood',name:woodTitle,place:'Parque de Angelón · La Vega',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
@@ -473,7 +473,7 @@ function missionSheet(item,stats,local,missions){
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza y Montero desbloqueados</strong>Este encargo ya está cerrado. La segunda salida con el Cazador se llama «${poachingTitle}».</p>`)
  }
  if(item.id==='poaching'){
-  const next=missions.ambush?.runs?'Puedes repetir esta salida con el Cazador.':`Vuelve al portal del Cazador para empezar «${ambushTitle}». Cuando la termines podrás repetir «${poachingTitle}».`
+  const next=missions.ambush?.runs?'Has terminado los tres encargos del Cazador.':`Vuelve al portal del Cazador para empezar «${ambushTitle}».`
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza furtiva desbloqueada</strong>Ya puedes recoger buitres y linces. ${next}</p>`)
  }
  if(item.id==='ambush'){

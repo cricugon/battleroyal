@@ -97,10 +97,10 @@ export function createJulesView(scene,driverModel,solo){
   const task=(line,prompt,action,title=TITLE)=>({title,near:!m,line,prompt,action,details:{phase:m?.phase}})
   if(!run){
    const shopping=!solo&&p.navaUnlocked
-   if(p.vegaVisited)mark(julesStart,shopping?'Tienda de Jules':TITLE,'start',2)
-   if(shopping&&atJules(p))return task('Tractores, aperos, semillas y abonos. También puedes repetir el viaje.','Tienda de Jules','julesShop','Cubillico · Jules')
-   if(atJules(p))return p.vegaVisited?
-    task('Jules te espera junto a la valla de la explanada.',p.navaUnlocked?'Repetir misión':'Hablar con Jules','navaStart'):
+   if(shopping||p.vegaVisited&&!p.navaUnlocked)mark(julesStart,shopping?'Tienda de Jules':TITLE,'start',2)
+   if(shopping&&atJules(p))return task('Tractores, aperos, semillas y abonos.','Tienda de Jules','julesShop','Cubillico · Jules')
+   if(!p.navaUnlocked&&atJules(p))return p.vegaVisited?
+    task('Jules te espera junto a la valla de la explanada.','Hablar con Jules','navaStart'):
     task('Visita primero la Vega por el camino del cementerio.')
    if(solo&&(atTurn(p)||atEntry(p)||atNava(p)||atNavaEnd(p))){
     const prompt=atNava(p)?'Volver a Robledo':atNavaEnd(p)?'Ir a la Vega':p.navaUnlocked?'Elegir destino':atTurn(p)?'Ir a la Vega':'Volver a Robledo'

@@ -422,7 +422,7 @@ async function game(){
  function missionAction(type,details){
   if(!running||respawn)return
   if(type==='navaRoute')return fieldRoute()
-  if(!mission&&type==='navaStart'&&p.vegaVisited&&jules.atJules(p)){
+  if(!mission&&type==='navaStart'&&p.vegaVisited&&!p.navaUnlocked&&jules.atJules(p)){
    if(blessed())return warnBlessed()
    return beginMission('nava')
   }
@@ -579,10 +579,10 @@ async function game(){
    if(next==='done'){
     const elapsed=Math.max(1,Math.round(now-mission.started))
     const result=recordSoloNava(account,elapsed)
-    activity?.complete('nava',elapsed)
+    if(result)activity?.complete('nava',elapsed)
     refreshWine()
     endMission()
-    job.finish(result)
+    if(result)job.finish(result)
     return
    }
    if(next==='arrival'){

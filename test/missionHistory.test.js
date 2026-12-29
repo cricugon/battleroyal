@@ -42,7 +42,7 @@ async function setup(t) {
   return { register, history, db: svc.db, users: svc.db.collection('users'), match: svc.match, ...setupPublicRewards(svc.db) }
 }
 
-test('Jules · primera visita, desbloqueo persistente, cobros y récord al repetir', options, async t => {
+test('Jules · desbloqueo persistente, un solo cobro y conservación de viajes antiguos', options, async t => {
   const { register, history, nava, db, users } = await setup(t)
   const p = await register('Secano')
   const auth = await setupAuth(express(), db)
@@ -51,17 +51,27 @@ test('Jules · primera visita, desbloqueo persistente, cobros y récord al repet
   assert.equal((await nava(p.id, date, randomUUID(), 100000)).reward.error, 'locked')
   await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { vegaVisited: true } })
   assert.equal((await login()).navaUnlocked, false)
-  const token = randomUUID()
-  const first = await nava(p.id, date, token, 224000)
+  const tokens = [randomUUID(), randomUUID()]
+  const attempts = await Promise.all(tokens.map(token => nava(p.id, date, token, 224000)))
+  const i = attempts.findIndex(r => r.reward.xp === 80)
+  assert.notEqual(i, -1)
+  const first = attempts[i]
+  assert.equal(attempts[1 - i].reward.error, 'completed')
   assert.equal(first.reward.xp, 80)
   assert.equal(first.reward.coins, 20)
   assert.equal((await login()).navaUnlocked, true)
-  assert.deepEqual((await nava(p.id, date + 1, token, 224000)).reward, first.reward)
+  assert.equal((await setupPanelStats(db).detail(p.id)).missions.public.nava.eligible, false)
+  const retry = await nava(p.id, date + 1, tokens[i], 224000)
+  assert.deepEqual(retry.reward, first.reward)
+  assert.equal(retry.amount, 0)
   const last = await nava(p.id, date + 230000, randomUUID(), 135000)
-  assert.equal(last.reward.xp, 0)
-  assert.equal(last.coins, first.coins + 20)
+  assert.equal(last.reward.error, 'completed')
+  assert.equal(last.coins, 20)
   const { runs, best, bestAt, recent } = (await history(p)).missions.nava
-  assert.deepEqual([runs, best, bestAt, recent.length], [2, 135000, date + 230000, 2])
+  assert.deepEqual([runs, best, bestAt, recent.length], [1, 224000, date, 1])
+  await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { 'missions.nava.runs': 3 } })
+  assert.equal((await nava(p.id, date + 320000, randomUUID(), 90000)).reward.error, 'completed')
+  assert.equal((await history(p)).missions.nava.runs, 3)
 })
 
 test('El negocio del sedal · una sola lección aunque lleguen dos cierres a la vez', options, async t => {
@@ -286,7 +296,7 @@ test('A la espera · exige las dos lecciones anteriores, sin nivel mínimo y con
   assert.equal(report.missions.solo.ambush, undefined)
   assert.equal(report.player.modes.public.missions, 3)
   assert.equal((await login()).ambushUnlocked, true)
-  assert.equal((await poaching(p.id, date + 900000, randomUUID(), 200000)).reward.xp, 0)
+  assert.equal((await poaching(p.id, date + 900000, randomUUID(), 200000)).reward.error, 'completed')
   assert.deepEqual((await history(p)).missions.ambush, expected)
   const saved = await users.findOne(query)
   assert.equal(saved.xp, 80)
@@ -305,7 +315,7 @@ test('A la espera · el límite de experiencia no impide aprender la receta', op
   assert.ok((await auth.identify({ headers: { cookie: p.cookie } }, { forMatch: true })).ambushUnlocked)
 })
 
-test('Ni un tiro más · exige Doce puntas, conserva el permiso y registra las repeticiones sin volver a dar XP', options, async t => {
+test('Ni un tiro más · exige Doce puntas, se guarda una sola vez y conserva el permiso', options, async t => {
   const { register, history, db, users, match, poaching } = await setup(t)
   const p = await register('Mirador')
   const query = { _id: new ObjectId(p.id) }
@@ -318,22 +328,31 @@ test('Ni un tiro más · exige Doce puntas, conserva el permiso y registra las r
   await users.updateOne(query, { $set: { 'missions.hunt.runs': 1, 'missions.harina.runs': 0 } })
   const player = match.join(await login())
   assert.ok(player.huntUnlocked && !player.huntEligible && !match.privateState(player).poachingUnlocked)
-  const token = randomUUID()
-  const first = await poaching(p.id, date, token, 260000)
+  const tokens = [randomUUID(), randomUUID()]
+  const attempts = await Promise.all(tokens.map(token => poaching(p.id, date, token, 260000)))
+  const index = attempts.findIndex(r => r.reward.first)
+  assert.notEqual(index, -1)
+  const first = attempts[index], token = tokens[index]
+  assert.equal(attempts[1 - index].reward.error, 'completed')
   assert.equal(first.reward.xp, 80)
   assert.equal(first.coins, 25)
   assert.deepEqual((await poaching(p.id, date + 1, token, 260000)).reward, first.reward)
   const repeat = await poaching(p.id, date + 600000, randomUUID(), 245000)
-  assert.equal(repeat.reward.xp, 0)
+  assert.equal(repeat.reward.error, 'completed')
   assert.equal(repeat.coins, 25)
   match.disconnect(player)
   assert.ok(match.privateState(match.join(await login())).poachingUnlocked)
   assert.deepEqual((await history(p)).missions.poaching, {
-    runs: 2, best: 245000, bestAt: date + 600000, recent: [
-      { at: date + 600000, elapsed: 245000, coins: 0, xp: 0 },
+    runs: 1, best: 260000, bestAt: date, recent: [
       { at: date, elapsed: 260000, coins: 0, xp: 80 }
     ]
   })
+  const { missions } = await setupPanelStats(db).detail(p.id)
+  assert.equal(missions.public.poaching.eligible, false)
+  assert.equal(missions.public.ambush.eligible, true)
+  await users.updateOne(query, { $set: { 'missions.poaching.runs': 3 } })
+  assert.equal((await poaching(p.id, date + 700000, randomUUID(), 223000)).reward.error, 'completed')
+  assert.equal((await history(p)).missions.poaching.runs, 3)
 })
 
 test('Povedilla · 20 monedas por entrega, XP inicial y récord sin duplicar recibos', options, async t => {

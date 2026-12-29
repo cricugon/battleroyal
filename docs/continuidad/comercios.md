@@ -49,7 +49,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 
 ## La tienda de Jules
 
-Tras [Por el surco](misiones.md#por-el-surco), en Todos contra todos, [Jules](personajes.md#jules) atiende junto a la valla del 21 de Cubillico. En [su tienda](../../julesShop.js) se puede repetir la lección, comprar un tractor o cambiar el seleccionado. [El catálogo](../../shared/navaShop.js) distingue los tres tractores y cinco aperos que se conservan de la semilla y el abono que se gastan por superficie. Jules puede preparar la cantidad exacta para una o las dos parcelas. La tierra se compra en el Ayuntamiento.
+Tras [Por el surco](misiones.md#por-el-surco), en Todos contra todos, [Jules](personajes.md#jules) atiende junto a la valla del 21 de Cubillico. En [su tienda](../../julesShop.js) se puede comprar un tractor o cambiar el seleccionado. La lección ya está cerrada. [El catálogo](../../shared/navaShop.js) distingue los tres tractores y cinco aperos que se conservan de la semilla y el abono que se gastan por superficie. Jules puede preparar la cantidad exacta para una o las dos parcelas. La tierra se compra en el Ayuntamiento.
 
 En [la Nava](pueblo.md#la-nava) el jugador decide cuándo segar y cuándo vender. Al aceptar la [venta](../../server/navaCrops.js), [Jules se acerca, comprueba el grano y paga en la finca](../../julesSale.js). El cereal queda en la parcela hasta la venta, incluso si cambia de propietario. El Tendero de Súper M [bromea con la gallinaza](#qué-se-ha-contado-ya-en-la-tienda) sin revelar los sucesos del viaje.
 

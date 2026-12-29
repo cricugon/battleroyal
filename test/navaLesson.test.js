@@ -46,13 +46,13 @@ test('Jules · conocer la Vega, registro independiente y desvíos de ida y vuelt
  assert.equal(readSoloNava(id).runs,0)
  const r=recordSoloNava(id,225000,1234)
  assert.ok(r.individual&&!r.xp&&!r.coins)
- recordSoloNava(id,180000,5678)
+ assert.equal(recordSoloNava(id,180000,5678),null)
  const stats=readSoloNava(id)
- assert.deepEqual([stats.runs,stats.best,stats.bestAt,stats.recent.length],[2,180000,5678,2])
+ assert.deepEqual([stats.runs,stats.best,stats.bestAt,stats.recent.length],[1,225000,1234,1])
  assert.ok(!p.navaUnlocked)
 })
 
-test('Por el surco · mismo final con o sin saltos, tres labores en orden y tractor retirado',()=>{
+test('Por el surco · con o sin saltos, tres labores en orden, tractor retirado y final único',()=>{
  for(const manual of [true,false]){
   const {m,p,q,act,tick,skip}=setup()
   const film=()=>manual?skip():tick(300000)
@@ -95,8 +95,37 @@ test('Por el surco · mismo final con o sin saltos, tres labores en orden y trac
   assert.ok(!m.cars.includes(car))
   Object.assign(p,julesStart)
   act('navaStart')
-  assert.ok(p.navaRun)
+  assert.ok(!p.navaRun&&!p.navaCar)
+  assert.equal(m.privateState(p).navaUnlocked,true)
  }
+})
+
+test('Por el surco · reconectar durante el guardado solo permite reintentar si la entrega falla',async()=>{
+ for(const error of [undefined,'completed','locked']){
+  let confirm
+  const m=new Match({crowd:false,publicRewards:{nava:()=>new Promise(resolve=>{confirm=resolve})}})
+  const user={id:'a'.repeat(24),name:'Ana',vegaVisited:true}
+  const p=m.join(user)
+  m.publicCoins.mission(p,150000,'nava')
+  m.leave(p)
+  const back=Object.assign(m.join(user,'mobile'),julesStart)
+  m.action(back,{type:'navaStart'})
+  assert.ok(!back.navaRun&&!back.navaCar)
+  confirm({coins:20,day:1,reward:error?{error}:{coins:20,xp:80,level:2,elapsed:150000}})
+  await m.publicCoins.flush()
+  assert.equal(!!m.privateState(back).navaUnlocked,error!=='locked')
+  m.action(back,{type:'navaStart'})
+  assert.equal(!!back.navaRun,error==='locked')
+ }
+})
+
+test('Por el surco · una cuenta que ya acabó conserva La Nava y no vuelve a sacar el tractor',()=>{
+ const m=new Match({crowd:false})
+ const p=m.join({id:'a'.repeat(24),name:'Ana',navaUnlocked:true,navaOwned:['N01']})
+ Object.assign(p,julesStart)
+ m.action(p,{type:'navaStart'})
+ assert.ok(!p.navaCar&&!p.navaRun)
+ assert.deepEqual(m.privateState(p).navaOwned,['N01'])
 })
 
 test('La Nava · al morir se reinicia el viaje y se presta la máquina durante dos minutos',()=>{

@@ -82,7 +82,7 @@ export class HuntMission{
    return {mission}
   }
   if(!p.huntEligible&&!p.huntUnlocked)return
-  const state=this.owner||this.match.publicCoins?.savingAmbush?.has(p.id)?{huntBusy:true}:null
+  const state=this.owner||this.match.publicCoins?.savingHunts?.has(p.id)?{huntBusy:true}:null
   if(p.dead||p.vehicle||p.hunt||distance(p,monteroPark)>6)return state
   const car=this.match.montero,status=monteroStatus(car)
   if(!status)return state
@@ -90,7 +90,7 @@ export class HuntMission{
  }
  start(p,started,kind='hunt'){
   const m=this.match
-  if(m.publicCoins?.savingHunts?.has(p.id)||m.publicCoins?.savingAmbush?.has(p.id))return
+  if(m.publicCoins?.savingHunts?.has(p.id))return
   if(m.duel||p.bot||!p.connected||p.trading||p.smoke||p.cinematic||p.vegaBusy||m.missionFor(p)||!canStartHunt(p,kind))return
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,busy)

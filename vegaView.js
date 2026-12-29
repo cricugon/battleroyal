@@ -100,15 +100,11 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   const out=dialog.querySelector('output')
   out.textContent=txt;out.classList.toggle('vgError',err)
  }
- function shopAtJules(start){
+ function shopAtJules(){
   if(dialog.open||!p.navaUnlocked)return
   const body=panel('Tienda de Jules','Cubillico · La Nava'),id=++serial
   dialog.querySelector('[data-help]').hidden=true
-  julesShop(body,p,{request,status,active:()=>serial===id,repeat:()=>{
-   if(id!==serial)return
-   finish()
-   start()
-  }})
+  julesShop(body,p,{request,status,active:()=>serial===id})
  }
  async function travel(to){
   if(pending)return

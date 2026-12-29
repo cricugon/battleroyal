@@ -436,7 +436,7 @@ Después de [Doce puntas](#doce-puntas), vuelve a casa del Cazador en **Todos co
 
 1. Conduce el Montero a la Vega y ve al puesto de la primera senda. Agáchate, abate el jabalí con la escopeta prestada y déjalo allí.
 2. Espera **90 segundos** desde que caiga. Puedes moverte. Al terminar la cuenta atrás, vuelve a agacharte en el puesto si te has apartado. Verás llegar a los buitres y aparecer un lince. El Cazador te explicará el riesgo de vender esas piezas.
-3. Vuelve en el Montero sin carga y aparca junto a la casa. Al terminar se desbloquean la recogida y la venta de [buitres y linces](#caza-en-la-vega). El siguiente encargo es [A la espera](#a-la-espera). Cuando lo completes, podrás volver a repetir Ni un tiro más.
+3. Vuelve en el Montero sin carga y aparca junto a la casa. Al terminar se desbloquean la recogida y la venta de [buitres y linces](#caza-en-la-vega). El siguiente encargo es [A la espera](#a-la-espera). **Ni un tiro más** se completa una sola vez por cuenta. Si mueres o abandonas antes del final, puedes volver a intentarlo.
 
 Puedes saltar cualquiera de las cuatro escenas con la barra espaciadora, el mando o el botón **Saltar**. La espera en la senda forma parte del juego.
 
@@ -498,7 +498,7 @@ Después de visitar [la Vega](#la-vega-del-cubillo), baja por el callejón del *
 
 1. Habla con Jules, sube a su tractor y sal por el callejón. Toma Huertas hacia el cementerio y elige **Ir a la Nava con Jules** en el ramal derecho.
 2. Frena en la entrada de la primera finca de la izquierda. Tras la explicación, inicia por orden **Labrar la tierra**, **Sembrar cebada** y **Abonar con purín** con el botón de acción.
-3. Jules te explica cómo equiparte, qué cuesta cada cultivo y cómo vender el grano. Al acabar puedes entrar en [la Nava](#la-nava) por libre. En Individual y Todos contra todos puedes repetir la misión. En la sala pública ganas **20 monedas** cada vez y hasta **80 XP** la primera vez. Para repetirla allí, abre la tienda de Jules y elige **Repetir Por el surco**.
+3. Jules te explica cómo equiparte, qué cuesta cada cultivo y cómo vender el grano. Al acabar puedes entrar en [la Nava](#la-nava) por libre. La misión se completa **una vez por modo**. En Todos contra todos ganas **20 monedas** y hasta **80 XP**. Después, Jules te atiende en su tienda junto a la valla.
 
 ### A ras de suelo
 
@@ -540,7 +540,7 @@ En las cuentas antiguas se indica cuándo empezó el registro completo, el saldo
 - [Un cordero para San Antonio](#un-cordero-para-san-antonio) da **20 monedas** o **10** si los guardias multan al alcalde.
 - [Harina de otro costal](#harina-de-otro-costal) da **20 monedas** cada vez que vuelves con la harina.
 - [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza legal. El Cazador se queda el ciervo del encargo, sin pago en monedas.
-- [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Otorga hasta 80 XP la primera vez y no paga monedas.
+- [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Se completa una vez por cuenta y otorga hasta 80 XP, sin monedas.
 - [A la espera](#a-la-espera) abre la compra de cebos y la receta de lince de nivel 15. Da hasta 80 XP y ninguna moneda.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **1 moneda por unidad**.

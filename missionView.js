@@ -216,9 +216,10 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   banner.classList.toggle('birdReward',result.kind==='birds'||result.kind==='wood')
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
   if(result.kind==='nava'){
+   if(error)write(find('.jobReward h2'),error==='completed'?'Misión ya completada':'Sin confirmar')
    write(find('.jobReward strong'),'Tierra labrada, sembrada y abonada')
    write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':individual?'La Nava desbloqueada · Compras y cultivos en Todos contra todos':'La Nava y la tienda de Jules · '+coins+' monedas · +'+xp+' XP')
-   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
+   write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed):'')
    return
   }
   if(result.kind==='wood'){
@@ -268,10 +269,11 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    return
   }
   if(result.kind==='poaching'){
-   if(error)write(find('.jobReward h2'),'Sin confirmar')
-   write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':first?'Caza furtiva desbloqueada':'Buitres y lince avistados')
-   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':first?'Nuevo encargo · «'+ambushTitle+'»   ·   +'+(xp||0)+' XP':coins+' monedas   ·   '+(xp?'+'+xp:0)+' XP')
-   write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):'')+(first?'   ·   Primera vez':''):'')
+   const pending=error&&error!=='completed'
+   if(error)write(find('.jobReward h2'),pending?'Sin confirmar':'Misión ya completada')
+   write(find('.jobReward strong'),pending?'No se pudo confirmar el desbloqueo':'Caza furtiva desbloqueada')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Nuevo encargo · «'+ambushTitle+'»   ·   +'+(xp||0)+' XP')
+   write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed):'')
    return
   }
   if(result.failed&&result.kind==='cordero'){

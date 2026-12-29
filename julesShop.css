@@ -8,11 +8,11 @@
 }
 .vgWindow:has(>.julesShop) header small{color:#f3d288;letter-spacing:.11em;font-size:14px}
 .vgWindow:has(>.julesShop) header h2{font-size:34px;margin-top:3px}
-.vgWindow:has(>.julesShop) :is([data-repeat],[data-exit]){
+.vgWindow:has(>.julesShop) [data-exit]{
  background:#14222199;border-color:var(--js-line);gap:4px;min-height:44px
 }
 .vgWindow:has(>.julesShop) [data-help]{display:none}
-.vgWindow:has(>.julesShop) :is([data-repeat],[data-exit]):hover{background:#4b6256;color:white}
+.vgWindow:has(>.julesShop) [data-exit]:hover{background:#4b6256;color:white}
 .vgWindow:has(>.julesShop) output{
  border-top:1px solid var(--js-line);background:#213331;color:#cfebd1;padding-inline:var(--js-pad)
 }
@@ -126,7 +126,6 @@
  .jsProducts .jsArt{position:absolute;inset:0;height:100%}
  .jsProducts .jsArt::after{inset:64% 4% 22%}
  .jsProducts .jsTag{max-width:100%;font-size:12px;left:0;top:0;border-radius:0 0 6px 0}
- .vgWindow:has(>.julesShop) [data-repeat] span{display:none}
 }
 @media(max-width:525px){
  .vgWindow:has(>.julesShop){--js-pad:6px}
