@@ -437,12 +437,14 @@ La lección se completa **una sola vez por modo** en **Individual** y **Todos co
 
 ### Más madera
 
-En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, véndeselas primero. Puedes repetir este encargo y ganar hasta **80 XP** la primera vez.
+En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, véndeselas primero. Puedes completar **Más madera una sola vez por cuenta**. Si la dejas a medias, vuelve al árbol para intentarlo de nuevo.
 
 1. Lleva a Axel en el Ribera verde hasta el desvío de Huertas. Entra en [la Vega](#la-vega-del-cubillo), aparca junto a la chopera señalada y acércate a la entrada a pie.
 2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Corta **20 maderas** durante la lección. Son cuatro chopos si están intactos.
 3. Axel te regala la **mesa de trabajo**. Abre el inventario, elige la mesa y fabrica el **leñero**. Puedes guardarlo aunque aún no tengas tierra.
 4. Vuelve con Axel por la entrada de la Vega y aparca donde recogiste el coche. Conservas la mesa en el inventario y puedes seguir [fabricando muebles](#leña-y-muebles-de-huerta).
+
+Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
 
 ### A ras de suelo
 

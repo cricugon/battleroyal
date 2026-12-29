@@ -12,6 +12,7 @@ export class PublicCoins{
   this.hidden=new HiddenCoins(match.now)
   this.pending=new Map()
   this.savingHunts=new Set()
+  this.savingWood=new Set()
  }
  connect(p,now){
   delete p.coinReward
@@ -44,9 +45,11 @@ export class PublicCoins{
  }
  mission(p,elapsed,kind,fined=false,confirm){
   if(kind==='birds'&&(this.match.duel||p.team||p.bot||!p.crayfishDone))return confirm?.({error:'locked'})
+  if(kind==='wood'&&(this.match.duel||p.team||p.bot||!p.birdsDone))return confirm?.({error:'locked'})
   const now=this.match.now
   // El jugador puede volver a entrar con otro objeto antes de confirmar la entrega.
   if(kind==='hunt')this.savingHunts.add(p.id)
+  if(kind==='wood')this.savingWood.add(p.id)
   this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed,fined),reward=>{
    const current=this.match.players.get(p.id)
    if(current&&reward&&!reward.error&&current.level!==reward.level){
@@ -59,6 +62,13 @@ export class PublicCoins{
     for(const player of new Set([p,current]))if(player){
      player.birdsDone=true
      player.birdGear??=birdGear()
+    }
+   }
+   if(kind==='wood'){
+    this.savingWood.delete(p.id)
+    if(reward&&(!reward.error||reward.error==='completed')){
+     p.woodDone=true
+     if(current)current.woodDone=true
     }
    }
    if(current&&kind==='kart'){

@@ -15,8 +15,9 @@ function game(done=true,duel=false){
    return {coins:0,day:1,reward:{kind:'wood',first:true,coins:0,xp:80,level:2,elapsed}}
   }
  }})
- const p=m.join({id:'c'.repeat(24),name:'Carlos',fishingDone:true,crayfishDone:true,birdsDone:done,
-  birdGear:{birds:[],cages:1,bait:0}},'desktop',duel?'red':undefined)
+ const user={id:'c'.repeat(24),name:'Carlos',fishingDone:true,crayfishDone:true,birdsDone:done,
+  birdGear:{birds:[],cages:1,bait:0}}
+ const p=m.join(user,'desktop',duel?'red':undefined)
  Object.assign(p,START,{shieldUntil:0})
  const act=type=>m.action(p,{type})
  const tick=(ms=25)=>m.step(.025,m.now+ms)
@@ -40,7 +41,7 @@ function game(done=true,duel=false){
   tick(CHOP_MS-HIT_MS)
   assert.ok(!p.swing)
  }
- return {m,p,act,tick,here,cut,results}
+ return {m,p,user,act,tick,here,cut,results}
 }
 
 test('Chopera libre · sin misión, huerta ni aves, apuntar otra vez al impactar y solo cinco abonos',async()=>{
@@ -127,6 +128,7 @@ for(const skip of [true,false])test('Más madera · ida, cuatro chopos, leñero 
  assert.equal(p.woodRun.phase,'home')
  drive(p.woodRun.park)
  film('outro')
+ assert.equal(m.privateState(p).woodSaving,true)
  await m.publicCoins.flush()
  assert.equal(p.x,TREE_VIEW.x)
  assert.ok(!p.woodRun&&!p.cinematic&&!p.vehicle&&p.woodDone)
@@ -135,7 +137,12 @@ for(const skip of [true,false])test('Más madera · ida, cuatro chopos, leñero 
  assert.ok(results[0].elapsed>GOAL*CHOP_MS)
  Object.assign(p,START)
  act('woodStart')
- assert.equal(p.woodRun.phase,'intro')
+ assert.ok(!p.woodRun&&!p.woodCar)
+ assert.equal(m.privateState(p).woodDone,true)
+ // El cierre solo afecta a la salida en el Ribera.
+ here(grove.trees[5])
+ await cut()
+ assert.equal(p.wood.logs,21)
 })
 
 test('Más madera · prioridad de aves, muerte, préstamo de dos minutos y cancelación',()=>{
@@ -164,4 +171,48 @@ test('Más madera · prioridad de aves, muerte, préstamo de dos minutos y cance
  assert.ok(!m.cars.includes(other)&&m.cars.includes(car))
  tick(120000)
  assert.ok(!m.cars.includes(car))
+ assert.ok(!p.woodDone)
+ Object.assign(p,START)
+ act('woodStart')
+ assert.equal(p.woodRun.phase,'intro')
+})
+
+test('Más madera · conseguir la mesa y el leñero sin terminar permite volver a intentarlo',()=>{
+ const {m,p,user}=game()
+ m.disconnect(p)
+ const wood={bench:true,logs:7,rack:1,shed:0,rev:28}
+ const back=m.join({...user,wood})
+ Object.assign(back,START)
+ m.action(back,{type:'woodStart'})
+ assert.equal(back.woodRun.phase,'intro')
+ m.disconnect(back)
+ const done=m.join({...user,wood,woodDone:true})
+ Object.assign(done,START)
+ m.action(done,{type:'woodStart'})
+ assert.ok(!done.woodRun&&!done.woodCar)
+ assert.deepEqual(done.wood,wood)
+ assert.equal(m.privateState(done).woodDone,true)
+})
+
+test('Más madera · reconectar mientras se guarda bloquea el reinicio hasta conocer el resultado',async()=>{
+ for(const error of [undefined,'completed','locked']){
+  const {m,p,user}=game()
+  let finish
+  m.publicCoins.store.wood=()=>new Promise(resolve=>{finish=resolve})
+  m.publicCoins.mission(p,150000,'wood')
+  m.disconnect(p)
+  m.leave(p)
+  const back=m.join(user)
+  assert.notEqual(back,p)
+  Object.assign(back,START)
+  assert.equal(m.privateState(back).woodSaving,true)
+  m.action(back,{type:'woodStart'})
+  assert.ok(!back.woodRun)
+  finish({coins:0,day:1,reward:error?{error}:{coins:0,xp:80,level:2,elapsed:150000}})
+  await m.publicCoins.flush()
+  assert.ok(!m.privateState(back).woodSaving)
+  assert.equal(!!back.woodDone,error!=='locked')
+  m.action(back,{type:'woodStart'})
+  assert.equal(!!back.woodRun,error==='locked')
+ }
 })

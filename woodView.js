@@ -1,9 +1,11 @@
-import {MathUtils} from 'three'
+import {MathUtils,Matrix4,Quaternion,Vector3} from 'three'
 import {beacon} from './mowingField.js'
 import {ground} from './world.js'
 import {makeCast} from './fiestaScene.js'
 import {stand,frame,narrow,setAt,talk,shot,pulse} from './fiestaMotion.js'
-import {hold,piece} from './corderoModel.js'
+import {piece} from './corderoModel.js'
+import {armIK} from './online/avatarArms.js'
+import {closedHand} from './firstPersonGloves.js'
 import {createAxel} from './crayfishModels.js'
 import {axeModel} from './poplarView.js'
 import {createWoodFurniture} from './woodFurniture.js'
@@ -28,6 +30,66 @@ function bench(){
  })
 }
 
+const up=new Vector3(),across=new Vector3(),back=new Vector3(),grip=new Vector3(),wrist=new Vector3()
+const basis=new Matrix4(),turn=new Quaternion(),palm=new Quaternion()
+let glove
+// Los avatares tienen una mano abierta de una sola pieza. Durante la lección
+// usamos los mismos guantes con dedos cerrados que al cortar en la Vega.
+function gloves(actor,active){
+ const b=actor.userData.joints
+ for(const side of ['L_','R_']){
+  const hand=b[side+'Hand'],fore=b[side+'Forearm']
+  let mitt=fore.userData.woodGlove
+  if(active&&!mitt){
+   glove??=closedHand(true)
+   mitt=fore.userData.woodGlove=glove.clone()
+   mitt.position.copy(hand.position)
+   mitt.scale.set(side==='L_'?-.00112:.00112,.00112,.00112)
+   mitt.quaternion.setFromUnitVectors(up.set(0,0,-1),back.copy(hand.position).normalize())
+   mitt.rotateZ(Math.PI)
+   mitt.userData.rest=mitt.quaternion.clone()
+   fore.add(mitt)
+  }
+  if(!mitt)continue
+  mitt.visible=active
+  mitt.quaternion.copy(mitt.userData.rest)
+  hand.scale.setScalar(active?.24:1)
+ }
+}
+
+// Apuntar la muñeca, no la palma, al punto que deja el mango justo
+// dentro de los dedos. Resolver en el pecho respeta la escala de Axel.
+function grasp(b,side,axe,height,k){
+ if(k<=0)return
+ const key=side>0?'L_':'R_',chest=b.Spine2,upper=b[key+'UpperArm'],fore=b[key+'Forearm']
+ const mitt=fore.userData.woodGlove
+ chest.worldToLocal(axe.localToWorld(grip.set(0,height,0)))
+ chest.worldToLocal(axe.localToWorld(up.set(0,height+1,0))).sub(grip).normalize()
+ back.set(side*.35,-.2,-1)
+ across.crossVectors(up,back).normalize()
+ back.crossVectors(across,up)
+ wrist.copy(grip).addScaledVector(back,60*mitt.scale.z)
+ if(k<1)wrist.lerp(chest.worldToLocal(mitt.getWorldPosition(grip)),1-k)
+ armIK(upper,fore,wrist,side,0,0)
+ palm.setFromRotationMatrix(basis.makeBasis(across,up,back))
+ turn.copy(upper.parent.quaternion).multiply(upper.quaternion).multiply(fore.quaternion)
+ mitt.quaternion.slerp(turn.invert().multiply(palm),k)
+}
+
+function handover(axe,a,b,t,near){
+ // Axel ofrece la empuñadura. Deja un instante con las dos manos
+ // sujetando puntos distintos antes de retirar la suya y separarse.
+ const offer=step(t,-.85,.48),take=step(t,1.9,3.55)
+ axe.visible=true
+ axe.position.set(.447-.523*offer-.298*take,.704+.226*offer+.116*take,.13+.057*offer+.145*take)
+ axe.rotation.set(0,1.27,.32-.72*offer-.12*take,'ZXY')
+ a.Head.rotateX(.21*near)
+ b.Head.rotateX(.23*near)
+ b.Spine.rotateX(.16*near)
+ grasp(a,1,axe,.195,1-step(t,1.38,1.95))
+ grasp(b,-1,axe,0,step(t,-.04,.93))
+}
+
 function actors(cast,m,p,t,row){
  const park=m.phase==='intro'||m.phase==='outro',waiting=!row&&!scenes[m.phase]
  const base=park?START:{...m.goal,x:frontage-3.1,yaw:0}
@@ -35,6 +97,8 @@ function actors(cast,m,p,t,row){
  for(const node of cast.root.children)node.visible=false
  const kid=cast.get('axel',()=>cast.shade(createAxel()))
  kid.visible=true
+ const tool=m.phase==='lesson'
+ gloves(kid,tool)
  if(waiting){
   const turn=Math.atan2(p.x-base.x-1.6,p.z-base.z+1.6)
   setAt(kid,1.6,0,-1.6,turn)
@@ -43,28 +107,24 @@ function actors(cast,m,p,t,row){
  }
  const player=cast.actor('driver')
  player.visible=true
+ gloves(player,tool)
  const start=row?.[0]??0,dt=t-start
  const speaking=row?step(dt,0,.27)*step(row[1]-2-t,0,.32):0
  const me=row?.[2]==='Tú',idx=scenes[m.phase].indexOf(row)
- const gift=m.phase==='gift',made=m.phase==='made',tool=m.phase==='lesson'
+ const gift=m.phase==='gift',made=m.phase==='made'
  const reveal=step(t,.6,2.2)
- const x=gift||made?1.18:.78
- setAt(player,-x,0,.11,1.14)
- setAt(kid,x,0,-.17,-1.08)
- const a=stand(kid,t),b=stand(player,t+.4)
+ const pass=t-scenes.lesson[1][0],near=tool?pulse(pass,-1,.38,2,3.55):0
+ const x=gift||made?1.18:tool?.65-.315*near:.78
+ setAt(player,-x,0,tool?.044:.11,1.14+.24*near)
+ setAt(kid,x,0,tool?-.08:-.17,-1.08-.3*near)
+ const pace=.65*Math.sin(Math.PI*near)
+ const a=stand(kid,t,pace),b=stand(player,t+.4,pace)
  const gesture=pulse(dt,.1,.76,2.4,3.8)
  talk(a,t,me?0:speaking,{wave:park&&idx===0?gesture:0,show:!park&&idx===2?gesture:0,open:idx===3?gesture:0})
  talk(b,t,me?speaking:0,{open:me?gesture*.88:0})
  b.Head.rotateX(.21)
  a.Head.rotateX(-.17)
- if(tool){
-  const axe=cast.get('hacha',axeModel),give=step(t,scenes.lesson[1][0],scenes.lesson[1][0]+2.5)
-  axe.visible=true
-  setAt(axe,.48-.89*give,.71+.27*give+.14*Math.sin(Math.PI*give),.16,1.22)
-  axe.rotation.z=-.42+.86*give
-  hold(a,1,axe,0,.09,0,1-step(give,.32,.8))
-  hold(b,-1,axe,0,.03,0,step(give,.2,.6))
- }
+ if(tool)handover(cast.get('hacha',axeModel),a,b,pass,near)
  if(gift||made){
   const prop=gift?cast.get('mesa',bench):cast.get('leñero',()=>createWoodFurniture('rack'))
   prop.visible=true
@@ -83,7 +143,7 @@ function actors(cast,m,p,t,row){
  const w=1+.64*narrow()
  if(me)return frame(base,player,1.52,-.72,.05,1.49)
  if(park&&idx>0)return frame(base,kid,1.74,.65,-.04,1.46)
- if(tool&&idx===1)return shot(base,-.25,1.32,1.94*w,0,1.05,.03)
+ if(tool&&idx===1)return shot(base,.075,1.25,(1.89-.60*near)*w,-.046,1.09,.12)
  const d=gift||made?3.5:2.9
  return shot(base,.3-.44*step(dt,0,8),1.43+.22*step(dt,0,9),w*(d-.3*step(t,0,6)),0,.94,0)
 }
@@ -122,9 +182,9 @@ export function createWoodView(scene,driverModel){
    return Math.round(range)+' m'
   }
   const task=(line,prompt,action)=>({near:true,title:TITLE,line,prompt,action})
-  if(!run&&p.birdsDone&&!p.birdsPending&&!p.birdGear?.birds.length&&!inVega(p.x,p.z)){
+  if(!run&&!p.woodDone&&!p.woodSaving&&p.birdsDone&&!p.birdsPending&&!p.birdGear?.birds.length&&!inVega(p.x,p.z)){
    mark(START,TITLE,'start',REACH)
-   if(atAxel(p))return task('Axel quiere enseñarte las choperas de la Vega.',p.woodDone?'Repetir con Axel':'Hablar con Axel','woodStart')
+   if(atAxel(p))return task('Axel quiere enseñarte las choperas de la Vega.','Hablar con Axel','woodStart')
   }
   if(!run||m.phase==='cut'){
    const tree=onFoot(p)&&!p.birdBlocked&&nearPoplar(p,p.poplars,now)

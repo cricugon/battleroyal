@@ -31,6 +31,7 @@ export class WoodLesson{
   const state={}
   if(p.wood?.rev||p.wood?.bench||p.wood?.logs||p.birdsDone)state.wood=p.wood
   if(p.woodDone)state.woodDone=true
+  else if(this.match.publicCoins?.savingWood?.has(p.id))state.woodSaving=true
   if(p.woodRun)state.mission={...p.woodRun}
   if(p.swing)state.swing=p.swing
   if(p.chop&&this.match.now-p.chop.at<2300)state.chop=p.chop
@@ -39,7 +40,8 @@ export class WoodLesson{
  }
  start(p,started){
   const m=this.match
-  if(!p.birdsDone||!atAxel(p)||p.birdGear?.birds.length||!p.connected||p.trading||p.vegaBusy||p.cinematic||
+  if(p.woodDone||m.publicCoins?.savingWood?.has(p.id)||!p.birdsDone||!atAxel(p)||p.birdGear?.birds.length||
+   !p.connected||p.trading||p.vegaBusy||p.cinematic||
    m.missionFor(p)||m.birds.pending.has(p.id)||this.busy.has(p.id))return
   if(m.blessed(p))return m.warnBlessed(p)
   const car={...createCar('ribera-wood-'+ ++this.serial),owner:p.id,woodTrip:true,harinaRoute:false,nico:false}
@@ -174,7 +176,6 @@ export class WoodLesson{
     this.release(p)
     Object.assign(p,TREE_VIEW)
     m.publicCoins?.mission(p,Math.max(1,run.delivered-run.started),'wood')
-    p.woodDone=true
   }
  }
  release(p,death=false){
@@ -193,6 +194,7 @@ export class WoodLesson{
  }
  restart(p,started){
   delete p.retryMission
+  if(p.woodDone||this.match.publicCoins?.savingWood?.has(p.id))return
   Object.assign(p,START,{deck:null,tunnel:false,jump:0,vy:0,vault:null,pitch:0})
   this.start(p,started)
  }

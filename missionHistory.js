@@ -327,7 +327,7 @@ const catalog=[{
  <g fill="#ffd38a" stroke="#9d643e" stroke-width="5"><circle cx="47" cy="131" r="16"/><circle cx="89" cy="100" r="16"/><circle cx="100" cy="132" r="16"/></g>
  <g transform="rotate(32 178 80)"><rect x="172" y="12" width="13" height="145" rx="5" fill="#bf773c" stroke="#6a3b25" stroke-width="3"/><path d="M156 23h41l22-10v52L195 51h-39Z" fill="#364354"/><path d="M211 17q8 17 0 44l9 5q9-26 0-54Z" fill="#edf6f6"/></g></svg>`,
  hint:`Tras «${birdTitle}» en Todos contra todos, vuelve con las jaulas vacías al árbol de Axel. Llévalo en coche a la Vega y aprende a fabricar un leñero.`,
- prize:'Mesa de trabajo y primer leñero. Hasta 80 XP la primera vez. Puedes repetir la misión sin tener huerta.'
+ prize:'Mesa de trabajo y primer leñero. Hasta 80 XP. Una vez por cuenta. Puedes hacerla sin tener huerta.'
  },{
  id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
@@ -434,6 +434,9 @@ function missionSheet(item,stats,local){
  if(item.id==='birds'){
   const where=local?'Practica gratis en el parque. Axel te espera en el árbol para recoger tus pájaros.':'Captura pájaros en el parque y en la Vega. Axel te espera en el árbol para comprártelos de uno en uno.'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Jaulas y cebo de liga desbloqueados</strong>La lección ya está terminada. ${where}</p>`)
+ }
+ if(item.id==='wood'){
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Mesa de trabajo desbloqueada</strong>La lección ya está terminada. Puedes seguir cortando leña en la Vega y fabricar muebles desde el inventario. Axel sigue comprando aves en su árbol.</p>`)
  }
  if(!recent.length){
   sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. No hay fechas ni tiempos individuales de esas partidas.</p>')

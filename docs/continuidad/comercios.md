@@ -115,7 +115,7 @@ Tras [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano), se abre
 
 El [servidor](../../server/birdBank.js) guarda los ejemplares enjaulados con su tasación. Las perdices y torcaces que llegan vivas al árbol se cobran con Axel. Las piezas abatidas con arma se llevan al [Cazador](#la-compra-de-caza) y siguen las reglas de la caza menor.
 
-En Todos contra todos, si el jugador vuelve con aves, Axel las compra antes de ofrecer [Más madera](misiones.md#más-madera). Las jaulas y su contenido van aparte de la mochila y se quedan con su dueño.
+En Todos contra todos, las ventas tienen prioridad mientras quede pendiente [Más madera](misiones.md#más-madera). Una vez completado ese encargo, Axel sigue comprando aves en el árbol, sin proponer otro viaje a la Vega. Las jaulas y su contenido van aparte de la mochila y se quedan con su dueño.
 
 ## Tabernero del Bar Nuevo
 

@@ -158,6 +158,8 @@ Fuentes en [el personaje, las redes y las capturas](../../crayfishModels.js), [l
 
 **El portón de casa.** Según [Axel](../../shared/woodLesson.js), a su padre se le escapa un tronco cuesta abajo cada vez que abre el portón. En el coche puede contar que una vez lo siguió hasta la plaza y ya había «dos sentaos encima». También dice que avisó de que iba a por leña y se calló lo del coche. El jugador no ve la casa ni conoce al padre. Al despedirse, el niño dice que él mismo le hará el leñero. Queda por ver si cumple y si recoge [los palos que le guarda el Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
 
+**De vuelta en la rama.** Axel puede proponer otra salida si la anterior quedó a medias, incluso si ya regaló la mesa. Para recordar la conversación de despedida hay que comprobar que el jugador terminó el encargo. A partir de entonces, Axel sigue [comprando aves](comercios.md#las-jaulas-y-el-cebo-de-liga) y ya no pide que lo lleven a la Vega.
+
 ### Los criadores de palomos
 
 Según [Axel](#axel), varios vecinos del pueblo crían palomos. Cuando le preguntas a quién tiene localizado, aclara que a los dueños, porque los palomos cambian de tejado. Solo aparecen en [su relato](../../shared/birdDialogue.js). Quedan por conocer sus nombres, aspecto, carácter y forma de hablar. Ninguna escena identifica sus casas ni establece de dónde viene el ave de una entrega, aunque Axel crea reconocerla.

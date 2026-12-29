@@ -4,6 +4,9 @@ import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {groves,frontage,plotAt} from '../shared/vega.js'
 import {REGROW,nearPoplar,felled,poplars,CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {scenes,entrance} from '../shared/woodLesson.js'
+import {TREE_VIEW} from '../shared/birdSite.js'
+import {lessonBird} from '../shared/birdSpecies.js'
 
 // Probar el mismo movimiento que en el servidor y las mallas reales de
 // la Vega, sin depender de un contexto WebGL ni de las texturas pintadas.
@@ -15,6 +18,9 @@ const {outputFiles}=buildSync({
   export {axeModel,createAxeView} from './poplarView.js'
   export {createPoplarStand,woodEffects} from './poplarGrove.js'
   export {createEntities} from './online/entities.js'
+  export {createWoodView} from './woodView.js'
+  export {createBirdView} from './birdView.js'
+  export {makeAvatar} from './online/avatarModel.js'
   export {actorsReady} from './models.js'
  `},bundle:true,format:'cjs',platform:'node',loader:{'.glb':'dataurl'},write:false
 })
@@ -27,6 +33,67 @@ const init=new Function('module','globalThis','innerWidth','innerHeight','docume
 init(bundle,{location:{search:'?graficos=economico'}},390,844,{createElement:()=>({getContext:()=>canvas})},
  globalThis,async()=>({width:1,height:1}),class {})
 const {T,canMove,createAxeView,axeModel,createPoplarStand,woodEffects,actorsReady,createEntities}=bundle.exports
+const {createWoodView,createBirdView,makeAvatar}=bundle.exports
+
+test('Más madera · al cerrar la misión solo se marca el árbol para vender aves y sigue la tala libre',async()=>{
+ await actorsReady(false)
+ const scene=new T.Scene(),timber=createWoodView(scene),birds=createBirdView(scene)
+ const p={...TREE_VIEW,crayfishDone:true,birdsDone:true,birdGear:{birds:[],cages:1,bait:0}}
+ function paint(){
+  const bird=birds.paint(p,null,true,0)
+  return timber.paint(p,null,null,true,0)??bird
+ }
+ assert.equal(paint().action,'woodStart')
+ assert.equal(p.birdMarker.mission,'wood')
+ p.woodSaving=true
+ assert.equal(paint(),undefined)
+ assert.equal(p.birdMarker,null)
+ p.woodSaving=false
+ p.woodDone=true
+ assert.equal(paint(),undefined)
+ assert.equal(p.birdMarker,null)
+ assert.ok(scene.getObjectByName('Axel').parent.visible)
+ p.birdGear.birds.push(lessonBird())
+ assert.equal(paint().details.op,'sell')
+ assert.equal(p.birdMarker.kind,'return')
+ const tree=poplars[0]
+ Object.assign(p,{x:tree.x,y:0,z:tree.z+1,yaw:0})
+ assert.equal(paint().action,'woodChop')
+ timber.hide()
+ birds.hide()
+})
+
+test('Más madera · el mango siempre está sujeto y Axel solo lo suelta al cogerlo el jugador',async()=>{
+ await actorsReady(false)
+ for(const body of [0,1]){
+  let player
+  const scene=new T.Scene(),view=createWoodView(scene,()=>player=makeAvatar({body,skin:0,hair:0,hairColor:0,outfit:0}))
+  const m={kind:'wood',phase:'lesson',since:0,goal:entrance(groves[0])}
+  const pass=scenes.lesson[1][0],end=scenes.lesson.at(-1)[1]
+  let shared=0
+  for(let i=0;i<end*30;i++){
+   const t=i/30
+   view.paint({},m,null,true,t*1000)
+   const kid=scene.getObjectByName('Axel'),axe=scene.getObjectByName('Hacha de Axel')
+   const contact=(actor,side,y)=>{
+    const mitt=actor.userData.joints[side+'Forearm'].userData.woodGlove
+    // Centro del hueco entre los dedos y el pulgar del guante, en mm.
+    const point=axe.worldToLocal(mitt.localToWorld(new T.Vector3(0,0,-60)))
+    return mitt.visible&&point.distanceTo(new T.Vector3(0,y,0))<.005
+   }
+   const axel=contact(kid,'L_',.195),driver=contact(player,'R_',0)
+   assert.ok(axe.visible&&(axel||driver),'Hacha sin apoyo a los '+t+' s')
+   if(t<pass)assert.ok(axel)
+   if(t>pass+1)assert.ok(driver)
+   if(axel&&driver)shared++
+  }
+  assert.ok(shared>=12)
+  view.paint({x:3994,z:m.goal.z},{...m,phase:'cut'},null,true,0)
+  assert.equal(scene.getObjectByName('Hacha de Axel').visible,false)
+  assert.equal(scene.getObjectByName('Axel').userData.joints.L_Hand.scale.x,1)
+  view.hide()
+ }
+})
 
 test('Cuatro choperas con entrada a pie y los 288 chopos alcanzables desde el camino',()=>{
  assert.equal(groves.length,4)
