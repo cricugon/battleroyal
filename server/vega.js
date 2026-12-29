@@ -4,6 +4,8 @@ import {highwayPoint,roadSpaces} from '../shared/n322.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
+import {setupWoodStore} from './woodStore.js'
+import {setupPoplars} from './poplarBank.js'
 import {still} from '../shared/motion.js'
 import {blessingMessage} from '../shared/blessing.js'
 import {travelPoint,atTurn,atBikePark,bikeSpaces} from '../shared/vegaTravel.js'
@@ -42,7 +44,7 @@ function collect(match,p,data){
 function moveTraveller(match,p,dest){
  if(p.vehicle){
   const car=p.vehicle
-  if(car.driver!==p.id||car.destroyed||missionVehicle(car)||car.vespino&&car.owner!==p.id)return invalid
+  if(car.driver!==p.id||car.destroyed||missionVehicle(car)&&!car.woodTrip||car.vespino&&car.owner!==p.id)return invalid
   if(!placeVehicle(match,p,car,roadSpaces(dest)))return full
   match.seat(p,car)
   p.input=still()
@@ -62,6 +64,8 @@ function moveTraveller(match,p,dest){
 
 export async function setupVega(db,match,refreshWallet){
  const owners=match.hunting?.plotOwners
+ const woodStore=setupWoodStore(db,match.counter)
+ if(match.wood)match.wood.bank=await setupPoplars(db,match)
  const gardens=await setupFarms(db,Date.now,owners,({buyer,seller,plot,price,owner})=>{
   // La protección de la parcela cambia incluso si quien la vende sigue
   // dentro de la huerta, con las herramientas en la mano.
@@ -90,6 +94,13 @@ export async function setupVega(db,match,refreshWallet){
   if(p.vegaBusy)return reply({error:'Espera a que termine tu solicitud.'})
   p.vegaBusy=true
   try{
+   if(p.swing)return reply(invalid)
+   if(q.type==='wood'){
+    if(match.wood?.busy.has(id)||p.hunt||match.missionFor(p)&&p.woodRun?.phase!=='craft')return reply(invalid)
+    const result=await woodStore.request(p,q)
+    if(result.crafted)match.wood?.crafted(p,result.crafted)
+    return reply(result)
+   }
    if(q.type==='field'&&local&&plotAt(p.x,p.z)?.id===q.plot){
     if(q.action&&(p.jump||p.vault||p.smoke||p.deck!=null))return reply(invalid)
     const result=await gardens.field(id,q,p)
@@ -101,7 +112,7 @@ export async function setupVega(db,match,refreshWallet){
     const highway=!bike&&highwayPoint(p,q.to)
     if(bike?!atBikePark(p):!highway&&!local&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
     const rider=car?.copilot!=null?match.players.get(car.copilot):null
-    const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
+    const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to)||match.wood?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
     if(!bike&&!canTravel())return reply({error:'Sigue las indicaciones del encargo antes de viajar.'})
     // Los dos extremos de la nacional no requieren consultar las huertas.
     if(highway)return reply(moveTraveller(match,p,highway))

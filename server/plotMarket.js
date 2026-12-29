@@ -5,6 +5,7 @@ import {advanceFarm} from '../shared/farming.js'
 import {annotate,ledger} from './wallet.js'
 
 const changed='La oferta ha cambiado. Revisa el tablón antes de comprar.'
+const furnished='Vacía y recoge los muebles de la huerta antes de anunciarla.'
 const full='Ya tienes el máximo de '+plotLimit+' huertas. Para comprar otra, primero tienes que vender una.'
 const validPrice=n=>Number.isSafeInteger(n)&&n>0
 const validListing=id=>typeof id==='string'&&id.length===36
@@ -42,10 +43,15 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
    (price===null?!listing:!validPrice(price)))return {error:'Revisa la parcela y el precio en monedas enteras.'}
   const path='vegaSales.'+plot
   const filter={_id:new ObjectId(id),vegaPlots:plot,[path+'.id']:listing??null}
+  const contents='farms.'+plot+'.furniture.0'
+  if(price!==null)filter[contents]={$exists:false}
   const update=price===null?{$unset:{[path]:1}}:{$set:{[path]:{price,id:randomUUID()}}}
   const result=await users.updateOne(filter,update)
   const data=await catalogue(id)
-  if(!result.matchedCount)data.error='Solo el dueño puede editar un anuncio vigente. Revisa el tablón.'
+  if(!result.matchedCount){
+   const occupied=price!==null&&await users.findOne({_id:filter._id,vegaPlots:plot,[contents]:{$exists:true}},{projection:{_id:1}})
+   data.error=occupied?furnished:'Solo el dueño puede editar un anuncio vigente. Revisa el tablón.'
+  }
   return data
  }
 
@@ -54,7 +60,7 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
   // El recibo y la venta son una sola escritura. El dueño puede seguir
   // trabajando hasta este punto. Si cambió la tierra, se devuelve el dinero.
   const sold=await users.updateOne({_id,vegaPlots:plot,[sale+'.id']:listing,[sale+'.price']:price,
-   [land+'.rev']:rev},[{$set:{
+   [land+'.rev']:rev,[land+'.furniture.0']:{$exists:false}},[{$set:{
     [paid]:token,[sale]:'$$REMOVE',[land]:'$$REMOVE',
     coins:{$add:[{$ifNull:['$coins',0]},price]},farmVersion:increment('farmVersion'),
     ...ledger('Vega · Venta de huerta '+plot,price,clock()),
@@ -101,7 +107,9 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
   const owner=await users.findOne({vegaPlots:plot},{projection:{['vegaSales.'+plot]:1,['farms.'+plot]:1}})
   if(listing){
    const ad=owner?.vegaSales?.[plot]
-   if(ad?.id!==listing||ad.price!==price||owner._id.equals(_id))return {...await catalogue(id),error:changed}
+   if(ad?.id!==listing||ad.price!==price||owner._id.equals(_id)||owner.farms?.[plot]?.furniture?.length){
+    return {...await catalogue(id),error:changed}
+   }
    order.seller=String(owner._id)
    order.listing=listing
    order.farm=owner.farms?.[plot]??order.farm

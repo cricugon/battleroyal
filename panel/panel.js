@@ -16,8 +16,9 @@ import {TITLE as sphinxTitle} from '../shared/sphinx.js'
 import {TITLE as fishingTitle} from '../shared/fishing.js'
 import {TITLE as netTitle} from '../shared/crayfish.js'
 import {TITLE as birdTitle} from '../shared/birds.js'
+import {TITLE as woodTitle} from '../shared/woodLesson.js'
 import {kartTitle} from '../shared/kartLesson.js'
-const jobs={kart:kartTitle,crayfish:netTitle,birds:birdTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle,poaching:poachingTitle,sphinx:sphinxTitle}
+const jobs={kart:kartTitle,crayfish:netTitle,birds:birdTitle,wood:woodTitle,fishing:fishingTitle,mowing:'La primera siega',forage:'Cuatro alpacas',housing:'Tu primera ¿vivienda?',fiesta:'Que no pare la feria',wine:wineTitle,cordero:corderoTitle,harina:flourTitle,hunt:huntTitle,poaching:poachingTitle,sphinx:sphinxTitle}
 const medalNames={streak:'Mejor racha',ratio:'Mejor ratio de bajas',survivor:'Menos muertes',kills:'Más bajas'}
 const icons=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

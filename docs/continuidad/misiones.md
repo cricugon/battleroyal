@@ -192,9 +192,23 @@ Fuentes en [la lección, las charlas y la pesca](../../shared/crayfish.js), [las
 
 **Después.** `birds` se completa una vez por modo. Si el jugador abandona antes de entregar el jilguero, puede volver a intentarlo. Tras completar la lección, Axel se queda en la rama y solo ofrece la entrega cuando el jugador lleva un pájaro enjaulado. En Todos contra todos, la lección da hasta 80 XP y ninguna moneda. En Individual solo se practica en el parque. Terminar allí conserva el premio de la sala pública. La [ficha de Misiones](../../missionHistory.js) conserva los tiempos, fechas, récord y repeticiones de quienes ya la habían completado varias veces.
 
-**Las entregas.** Cada vez que vuelves con una captura libre, Axel elige una de las frases correspondientes a la especie. No todos los jugadores habrán oído las mismas. En la sala pública anuncia el importe y devuelve la jaula. En Individual la devuelve vacía y te anima a seguir capturando aves por tu cuenta. Las entregas son ilimitadas y quedan fuera de los tiempos de la lección.
+**Las entregas.** Cada vez que vuelves con una captura libre, Axel elige una de las frases correspondientes a la especie. No todos los jugadores habrán oído las mismas. En la sala pública anuncia el importe y devuelve la jaula. En Individual la devuelve vacía y te anima a seguir capturando aves por tu cuenta. Las entregas son ilimitadas y quedan fuera de los tiempos de la lección. En Todos contra todos, cuando las jaulas quedan vacías, el mismo árbol da paso a [Más madera](#más-madera).
 
 Fuentes en [los diálogos y sus variantes](../../shared/birdDialogue.js), [las posiciones del claro y el árbol](../../shared/birdSite.js), [las escenas](../../birdScene.js), [los modelos](../../birdModels.js), [la lección y sus fases](../../shared/birds.js), [las acciones del jugador](../../birdView.js), [el registro de Individual](../../solo/missionStats.js), [las entregas de práctica](../../solo/birds.js), [el registro público](../../server/publicRewards.js) y [los turnos y capturas de la sala pública](../../server/birds.js).
+
+## Más madera
+
+**`wood` · Solo Todos contra todos · Repetible, sin plazo.** Tras [Más vale pájaro en mano](#más-vale-pájaro-en-mano) en la sala pública, [Axel](personajes.md#axel) llama desde el suelo junto a [su árbol](pueblo.md#el-árbol-de-axel). Si llevas aves enjauladas, primero atiende las ventas. Hace falta poder conducir. Puedes salir sin tener huerta y aunque ya hayas cortado leña por tu cuenta.
+
+**El encargo.** Según el niño, a su padre le hace falta un leñero. Conduces el Ribera verde de [El rey del río](#el-rey-del-río), con Axel de copiloto. Esta vez vas por Huertas hacia el cementerio y giras a la derecha para entrar en la [Vega del Cubillo](../../MAPA.md#la-vega-del-cubillo). La ruta señala una chopera según la madera que queda. Puedes parar en cualquiera de las cuatro. Deja el coche en el camino, baja y acércate a la entrada.
+
+**La prueba.** Axel te presta su hacha. Pide veinte golpes válidos en esta salida. Cada golpe da una unidad de leña y el quinto derriba el chopo, aunque otros jugadores hayan dado parte de los golpes. Al juntar las veinte, Axel te regala la [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo). Ábrela en el inventario y gasta las veinte en un leñero. Te lo quedas tú. El cobertizo se puede fabricar por libre. Axel habla también de herramientas, pero de momento la mesa solo permite hacer esos dos muebles.
+
+**El regreso.** Vuelve en el Ribera al aparcamiento de Angelón. Según dure el trayecto, Axel puede contar que le pidieron cuatro palos y volvió con cuatro jaulas, o cómo acabó un tronco en la plaza. Al aparcar, Tú preguntas por el leñero de su padre. «Ese lo voy a hacer yo. Ahora que sé que las medidas están bien…» El [Tendero dice que le guarda palos de polos](comercios.md#qué-se-ha-contado-ya-en-la-tienda). El juego deja pendiente si el niño llega a fabricar ese segundo leñero.
+
+**Qué se conserva.** La cuenta guarda la leña de cada golpe, la mesa y los muebles hechos aunque la salida quede a medias. Si mueres, se intenta reiniciar desde el parque y toca cortar otras veinte unidades. El tiempo de la misión se mide hasta aparcar de vuelta. Tras la despedida se retira el Ribera y se registra el resultado. La primera vez concede hasta 80 XP. Ninguna entrega da monedas.
+
+Fuentes en [las conversaciones de Axel](../../shared/woodLesson.js), [la entrega del hacha, las escenas y las indicaciones](../../woodView.js), [el recorrido y las fases](../../server/woodLesson.js), [los golpes y la mesa](../../server/poplarBank.js), [la fabricación](../../server/woodStore.js), [los premios](../../server/publicRewards.js) y [la ficha de misiones](../../missionHistory.js).
 
 ## A ras de suelo
 
@@ -210,7 +224,7 @@ Fuentes en [los diálogos](../../shared/kartLesson.js), [las escenas del taller]
 
 ## Qué sobrevive a cada intento
 
-- En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. La lección del Inversor lleva el progreso de cada alumno por separado. Las dos lecciones de Axel tienen turnos independientes.
+- En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. El río y las aves tienen turnos independientes con Axel. La pesca con el Inversor y [Más madera](#más-madera) llevan el progreso de cada alumno por separado.
 - La máquina abandonada tras una baja queda a disposición de cualquiera durante dos minutos en el servidor. La pickup destruida tiene su propia reposición. Al entregar se retira el vehículo del encargo salvo el Montero público del Cazador. El de sustitución se retira. Desatascarlo conserva carga, desgaste y reloj.
 - La ficha de jugador separa los modos y conserva totales y récords aunque falten entradas antiguas. Los últimos tiempos cubren hasta 32 resultados. Un récord no acredita qué escena se vio, qué chiste salió o por dónde se condujo.
 - Se puede saltar una escena. Las instrucciones posteriores deben bastar por sí solas. Si el remate de un diálogo es imprescindible para jugar, convierte la parte necesaria en objetivo visible.

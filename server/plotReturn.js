@@ -57,7 +57,7 @@ export async function returnPlot(users,match,id,request){
  if(!ids?.includes(plot))return
  const now=Date.now(),farm=account.farms?.[plot]
  const offer=quote(account,plot,now)
- if(rev!==offer.rev)return
+ if(rev!==offer.rev||farm?.furniture?.length)return
 
  // El cobro, la tierra y las semillas se confirman juntos. Una segunda
  // pestaña, una reventa o una cosecha concurrente invalidan la elección.

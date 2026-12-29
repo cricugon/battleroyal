@@ -40,6 +40,10 @@ export function atlas(p){
   ground+=`<circle cx="${dist(t.z)-x-5}" cy="${y}" r="5" fill="#225c43" stroke="#438453" stroke-width="2"/>`
  }
  if(inVega(p.x,p.z)){
+  const target=p.woodRun&&p.birdMarker
+  if(target&&inVega(target.x,target.z)){
+   ground+=`<circle cx="${dist(target.z)}" cy="${110+target.x-frontage}" r="8" fill="#ffc94b" stroke="#382818" stroke-width="2"/>`
+  }
   ground+=`<circle cx="${dist(p.z)}" cy="${110+p.x-frontage}" r="5" fill="#182939" stroke="#fff" stroke-width="2"/>`
  }
  const parcels=plots.map(t=>{

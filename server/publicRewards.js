@@ -119,6 +119,10 @@ export function setupPublicRewards(db){
     if(!(current.missions?.crayfish?.runs>0))return result(current,{error:'locked'},0)
     filter['missions.crayfish.runs']={$gt:0}
    }
+   if(kind==='wood'){
+    if(!(current.missions?.birds?.runs>0))return result(current,{error:'locked'},0)
+    filter['missions.birds.runs']={$gt:0}
+   }
    if(mission?.runs&&['fishing','crayfish','birds','kart','hunt'].includes(kind))return result(current,{error:'completed'},0)
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
@@ -219,6 +223,7 @@ export function setupPublicRewards(db){
   kart:(id,now,token,elapsed)=>missionReward('kart',0,id,now,token,elapsed),
   crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
   birds:(id,now,token,elapsed)=>missionReward('birds',0,id,now,token,elapsed),
+  wood:(id,now,token,elapsed)=>missionReward('wood',0,id,now,token,elapsed),
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),
   poaching:(id,now,token,elapsed)=>missionReward('poaching',0,id,now,token,elapsed),

@@ -9,6 +9,8 @@ import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeigh
  trailHeads,trailDistance,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
+import {createPoplarStand,woodEffects} from './poplarGrove.js'
+import {addWoodFurniture} from './woodFurniture.js'
 
 const start=vegaEntry.z,mid=vegaEntry.x,half=gateWidth/2
 const red=0x9f4f31,wood=0x915e38,dark=0x593e28,brass=0xc4a36a
@@ -411,12 +413,11 @@ function countryside(root,kit,z0,z1){
   if(R()<.64)tuft(bank(z)-.26,-.22,z,.79+R()*.6,0x93aa4f)
   if(R()<.5)put('rock',far+.4,-.31,z,.88,.62,.94,0x8c8672,R()*3)
  }
- for(const p of groves)for(let z=p.z+3;z<p.z+p.depth;z+=5.5)if(z>=z0&&z<z1){
-  for(let x=p.x+3;x<frontage-1;x+=5.5){
-   trees.push([x,0,z,2.4+R()*.95,4,x>frontage-20])
-   put('shadow',x,.015,z,6,6,1,0x564f2c)
-  }
+ const rows=[]
+ for(const grove of groves)for(const tree of grove.trees)if(tree.z>=z0&&tree.z<z1){
+  rows.push({tree,r:2.4+R()*.95})
  }
+ if(rows.length)set.userData.poplars=createPoplarStand(set,rows,Math.floor(-z0),kit.shadow)
  finish()
  ruralGrove(set,trees,Math.floor(-z0))
  return set
@@ -559,6 +560,7 @@ function earthworks(parent,kit,plot,farm,now){
   else if(cell.type==='dry')put('grass',x,.21,z,.91,.49,1,0xa46e35)
  }
  finish()
+ addWoodFurniture(parent,plot,farm)
  return depth
 }
 function clearCrops(yard){
@@ -589,7 +591,7 @@ function animate(record,p,kit,visitors,farm,owner,now,dt){
 
 export function createVega(scene){
  const root=group(scene),kit=kitForValley(),river=current(),parts=[]
- const effects=createFieldEffects(root)
+ const effects=createFieldEffects(root),woodcut=woodEffects(root)
  root.name='Vega del Cubillo'
  valley(root,river)
  const yards=plots.map(p=>holding(root,kit,p))
@@ -605,9 +607,13 @@ export function createVega(scene){
    ends.put('box',u,y+.64,v,.145,.09,.14,0xffbf21)
   }
  }
- for(const {z,depth} of groves){
-  for(let i=0;i<=10;i++)ends.put('box',frontage,.5,z+depth*i/10,.13,1,.13,wood)
-  for(const y of [.35,.74])ends.put('box',frontage,y,z+depth/2,.069,.102,depth,wood)
+ for(const {depth,gateZ} of groves){
+  const length=(depth-gateWidth)/2
+  for(const side of [-1,1]){
+   for(let i=0;i<=5;i++)ends.put('box',frontage,.5,gateZ+side*(half+i*length/5),.13,1,.13,wood)
+   for(const y of [.35,.74])ends.put('box',frontage,y,gateZ+side*(half+length/2),.069,.102,length,wood)
+  }
+  sign(root,frontage+.06,1.28,gateZ+half+1.22,1.28,1.89,'Chopera','Acceso a pie',true)
  }
  for(const z of [vegaEnd-.6,start+5.6]){
   for(let i=0;i<5;i++)ends.put('box',frontage+2.5*i,.68,z,.183,1.36,.183,wood)
@@ -633,12 +639,15 @@ export function createVega(scene){
   }
   // Cargar el arbolado por tramos. No pagar su coste en Robledo ni
   // al viajar directamente a la puerta de una huerta lejana.
+  woodcut.begin()
   for(const part of parts){
    const range=detailed?330:235
    const visible=p.z>part.z0-range&&p.z<part.z1+range
    if(visible&&!part.set)part.set=countryside(root,kit,part.z0,part.z1)
    if(part.set)part.set.visible=visible
+   if(visible)part.set.userData.poplars?.(p.poplars,now,woodcut.scatter)
   }
+  woodcut.finish(p,now)
  }
  function dispose(){
   const geometries=new Set(),materials=new Set()

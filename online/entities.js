@@ -3,6 +3,8 @@ import {remoteKart} from './kartPilot.js'
 import {armIK} from './avatarArms.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {createVegaTool} from '../vegaHands.js'
+import {poplars,CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {axeModel} from '../poplarView.js'
 import {poseHuntAvatar} from '../vegaWildlife.js'
 import {makePedalo,seatPedaller,remoteRod,removePedalo} from '../fishingModels.js'
 import {huntProgress} from '../shared/hunting.js'
@@ -413,22 +415,83 @@ function meleePose(a,blade,crawl,tilt,pitch){
   }
  }
 }
+const axeEdge=new T.Vector3(0,.596,-.161),edgeLength=axeEdge.length()
+const shaft=new T.Vector3(),bladeTurn=new T.Quaternion(),chestTurn=new T.Quaternion()
+function swingAxe(a,tool,tree,t){
+ const step=T.MathUtils.smoothstep,contact=HIT_MS/CHOP_MS
+ const dx=tree.x-a.x,dz=tree.z-a.z,d=hypot(dx,dz),yaw=Math.atan2(dx,dz)
+ const ready=step(t,0,.22)*(1-step(t,.8,1))
+ const wind=step(t,.02,.28)*(1-step(t,.26,contact))
+ const strike=step(t,.28,contact)*(1-step(t,.61,.87))
+ const pull=step(t,.61,.75)*(1-step(t,.75,1))
+ const kick=max(0,t-contact),recoil=sin(kick*92)*Math.exp(-kick*24)
+ // Corregir el ángulo de aproximación y adelantar o retrasar el apoyo.
+ // La postura de marcha se vuelve a calcular en cada fotograma.
+ const body=a.body,b=body.userData.joints,offset=yaw-body.rotation.y
+ body.rotateY(Math.atan2(sin(offset),cos(offset))*ready)
+ const advance=T.MathUtils.clamp(d-T.MathUtils.clamp(d,.98,1.29),-.44,.41)
+ body.position.x+=advance*sin(yaw)*ready
+ body.position.z+=advance*cos(yaw)*ready
+ // Un pie da el paso y el otro queda de apoyo. Compensar la apertura
+ // desde la cadera para no deslizar las botas al empezar y terminar.
+ const stance=max(.13,Math.abs(advance))*ready
+ body.position.y-=.62*stance*stance+.014*ready
+ for(const side of [-1,1]){
+  const left=side>0,lead=left===(advance>=0)
+  const knee=(lead?.22:.11)*ready+(lead?.39*sin(PI*ready):0)
+  const angle=side*stance*1.17
+  const thigh=left?b.L_Thigh:b.R_Thigh,calf=left?b.L_Calf:b.R_Calf,foot=left?b.L_Foot:b.R_Foot
+  thigh.rotateX(-knee-angle)
+  calf.rotateX(2*knee)
+  foot.rotateX(angle-knee)
+ }
+ const bend=.08*ready+(.18+.21*step(d,1,1.26))*strike-.13*wind
+ const twist=.31*wind-.17*strike
+ b.Spine.rotateX(bend)
+ a.chest.rotateY(twist)
+ a.head.rotateY(-twist)
+ a.head.rotateX(.17*ready-.73*bend)
+ // Subir el hacha junto al hombro y, al golpear, hacer coincidir el
+ // filo con el corte del chopo, independientemente de la talla del avatar.
+ const side=(1-ready)*(1-step(d,.72,1.08))
+ tool.position.set(-.12-.07*wind-.093*side,-.21+.42*wind+.09*pull,.31+.06*wind-.1*side)
+ tool.rotation.set(.63-.93*wind+.1*pull-.42*side,-.29+.17*wind-.3*side,.17-.23*wind,'YXZ')
+ tool.rotateY(PI)
+ if(strike){
+  // Si el jugador se aparta antes de impactar, el golpe queda en el aire.
+  const radius=.20+max(0,d-1.7)
+  a.chest.worldToLocal(reach.set(tree.x-radius*sin(yaw),1.28,tree.z-radius*cos(yaw)))
+  a.chest.getWorldQuaternion(chestTurn).invert()
+  shaft.set(.15,.16-.025*recoil,1).normalize().applyQuaternion(body.quaternion).applyQuaternion(chestTurn)
+  tool.position.lerp(reach.addScaledVector(shaft,-edgeLength),strike)
+  bladeTurn.setFromUnitVectors(reach.copy(axeEdge).normalize().applyQuaternion(tool.quaternion),shaft)
+  tool.quaternion.premultiply(chestTurn.identity().slerp(bladeTurn,strike))
+ }
+ armIK(a.armR,a.foreR,tool.position,-1)
+ armIK(a.armL,a.foreL,reach.set(0,.195+.046*wind-.078*strike,0).applyQuaternion(tool.quaternion).add(tool.position),1)
+}
+
 // Un gesto confirmado por el servidor, sin retransmitir la pose de
 // los brazos ni la animación del apero en cada foto de la partida.
 const implementsByTask=new Map()
 function tendField(a,gesture,now){
  const {action,started}=gesture
- const phase=Math.max(0,(now-started)/gestureMs(action))
- if(phase>=1)return false
+ const chop=action==='chop'
+ const phase=Math.max(0,(now-started)/(chop?CHOP_MS:gestureMs(action)))
+ if(phase>=1||chop&&!poplars[gesture.id])return false
  if(!a.tools)a.tools=new Map()
  if(!a.tools.has(action)){
-  if(!implementsByTask.has(action))implementsByTask.set(action,createVegaTool(action))
+  if(!implementsByTask.has(action))implementsByTask.set(action,chop?axeModel():createVegaTool(action))
   const tool=implementsByTask.get(action).clone()
   a.chest.add(tool)
   a.tools.set(action,tool)
  }
  const tool=a.gardenTool=a.tools.get(action)
  tool.visible=true
+ if(chop){
+  swingAxe(a,tool,poplars[gesture.id],phase)
+  return true
+ }
  const down=T.MathUtils.smoothstep(phase,.23,.55)*(1-T.MathUtils.smoothstep(phase,.62,1))
  const lift=sin(PI*Math.min(1,phase/.51)),cut=action==='harvest'
  const pour=action==='water',sow=action==='sow',dig=action==='till'||action==='dig'||action==='fill'
@@ -587,7 +650,8 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar){
  const melee=!seated&&!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
  const punch=t.boardSeat!=null&&boardPunch(p,t.boardSeat)
- meleeGloves(a,distance<9&&melee,punch)
+ const chopping=t.farmGesture?.action==='chop'&&!t.dead&&serverTime-t.farmGesture.started<CHOP_MS
+ meleeGloves(a,distance<9&&(melee||chopping),punch)
  if(t.dead){
   poseHuntAvatar(a,time,null)
   return fallen(a,t,distance,dt)

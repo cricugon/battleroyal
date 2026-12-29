@@ -64,6 +64,10 @@ Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cement
 
 **A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo. Por las lindes hay pasos de fauna hacia la huerta vecina y el camino. Los ciervos saltan la cerca y los jabalíes se cuelan bajo el travesaño. Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
 
+**Las cuatro choperas** están después de **V04, V09, V14 y V18** si vienes del pueblo. Deja el vehículo en el camino y entra a pie. Acércate a un chopo y mira hacia el tronco para usar **Cortar leña**. Está al alcance de cualquiera, incluso sin huerta. Cada golpe da una unidad de leña. Al quinto cae el árbol y vuelve a crecer en 24 horas.
+
+En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Ribera verde. Con su mesa de trabajo puedes fabricar un **leñero** para una casilla o un **cobertizo** para un rectángulo de tres por seis. Solo tú puedes abrir los muebles de tu huerta. Antes de anunciar la parcela en Secretaría, vacíalos y recógelos.
+
 **[Caza en la Vega](README.md#caza-en-la-vega).** Busca ciervos y jabalíes junto al agua y en los claros. Solo estas dos especies generan ingresos para el dueño de la huerta donde caen. Por las sendas y las huertas también verás conejos, perdices y palomas torcaces. En la caza libre aparece como máximo un lince por hora y seis al día entre todos los jugadores. Si dejas una pieza en el suelo más de 90 segundos, pueden bajar buitres a comerla. Tanto el lince como el buitre son caza ilegal. Para recogerlos y venderlos, completa [Ni un tiro más](README.md#ni-un-tiro-más).
 
 En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está protegido de los ataques de otros jugadores. Los disparos no dañan los cultivos y los vehículos no causan daño por atropello en la zona.
@@ -313,6 +317,8 @@ En Individual, abre **M → 18 · Charca del parque** para aparecer en el paseo 
 En el lado de la charca que da a la cerca del bancal empieza [El negocio del sedal](README.md#el-negocio-del-sedal). Aquí solo se enseña a pescar carpas. Luego puedes volver al mismo punto para conocer a [Axel](README.md#el-rey-del-río). Los peces se pescan en la [laguna del Arquillo](#laguna-del-arquillo) y los cangrejos en el [río](#el-río-de-las-cangrejeras).
 
 Después del río, busca al niño **al otro lado de la charca**, en el árbol que da sombra a la orilla. A sus pies empieza [Más vale pájaro en mano](README.md#más-vale-pájaro-en-mano). Durante la espera, Axel vigila el cebo desde el lado de la barandilla. Después te espera sentado en la rama para que le entregues las aves, una a una. Puedes [poner palos con liga](README.md#capturar-pájaros-con-liga) en la tierra despejada del parque y, en Todos contra todos, también en la Vega.
+
+En **Todos contra todos**, tras la lección del jilguero, vuelve a ese árbol con las jaulas vacías para empezar [Más madera](README.md#más-madera). Si llevas pájaros, Axel te los compra primero. El Ribera sale del aparcamiento del parque hacia [las choperas de la Vega](#la-vega-del-cubillo). A la vuelta, déjalo en el mismo aparcamiento.
 
 Las nueve vistas están en **Recorrer Robledo → Lugares destacados**.
 

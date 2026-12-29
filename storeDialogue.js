@@ -78,6 +78,7 @@ export const lines={
   '¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.',
   '¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.',
   '¿Te echo alpiste, artista? En el parque hay un pájaro que en vez de pío dice «¡Chis, chis!».',
+  'Si ves a Axel, dile que los palos de los polos se los guardo, pero pa hacerse un leñero va a tardar años.',
   '¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.'
  ],
  bye:[

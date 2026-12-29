@@ -102,7 +102,7 @@ function plan(g,p,m){
  g.restore()
 }
 
-export function createMissionView(scene,send,cancel,label,createHousing,driverModel,createWine){
+export function createMissionView(scene,send,cancel,label,createHousing,driverModel,createWine,createWood){
  const movie=createMowingScene(scene),fieldView=createMowingField(scene)
  const stableMovie=createForageScene(scene),stableField=createForageField(scene)
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
@@ -111,6 +111,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const fishing=createFishingView(scene,driverModel)
  const nets=createCrayfishView(scene,driverModel)
  const birds=createBirdView(scene,driverModel)
+ const timber=createWood?.(scene,driverModel)
  const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
  const wine=createWine?.(scene)
  const answers=missionAnswers(root,send)
@@ -149,8 +150,8 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  }
  const passengers=createFiestaChat()
  let lastTone
- function chatter(m,now,car){
-  const line=m?.kind==='fishing'?roadAside(m,now):m?.kind==='crayfish'?netAside(m,now,car):huntingTrip(m)?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
+ function chatter(m,now,car,p){
+  const line=m?.kind==='wood'?timber.aside(m,now,p):m?.kind==='fishing'?roadAside(m,now):m?.kind==='crayfish'?netAside(m,now,car):huntingTrip(m)?huntAside(m,now):m?.kind==='harina'?flourAside(m,now):m?.kind==='cordero'?feast.aside(m,now):m?.kind==='wine'?wine.aside(m,now):m?.kind==='fiesta'?passengers(m,now,car):drivingDialogue(m,now)
   call.hidden=!line
   const tone=line?.cue&&m.carId+'-'+line.cue+'-'+line.beat
   if(tone&&tone!==lastTone)phoneTone(line.cue)
@@ -192,14 +193,20 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const sphinx=result.kind==='sphinx',home=result.kind==='housing'||sphinx
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='wood'?timber.title:result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
   if(!warning.hidden)write(warning.lastElementChild,'10 minutos sin atacar ni conducir.'+(individual?'':' Si te matan, se te pasa.'))
   banner.classList.toggle('failed',failed)
-  banner.classList.toggle('birdReward',result.kind==='birds')
+  banner.classList.toggle('birdReward',result.kind==='birds'||result.kind==='wood')
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='wood'){
+   write(find('.jobReward strong'),'20 maderas cortadas · Leñero fabricado')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Mesa de trabajo en el inventario · '+(coins||0)+' monedas · +'+(xp||0)+' XP')
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
+   return
+  }
   if(result.kind==='birds'){
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':'Jilguero entregado · Jaulas desbloqueadas')
    write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Material en Súper M y el estanco.'+(individual?'':'   ·   '+(coins||0)+' monedas   ·   +'+(xp||0)+' XP'))
@@ -288,6 +295,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   hunting?.hide()
   nets.hide()
   birds.hide()
+  timber?.hide()
   fishing.hide()
   document.body.classList.remove('fishing','pedalling')
   answers.show(null,false)
@@ -310,9 +318,11 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&playing)
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
-  const birdRun=isBirdRun(m),avian=birds.paint(p,m,playing,now)
+  const birdRun=isBirdRun(m)||m?.kind==='wood'
+  const birdUI=birds.paint(p,m,playing,now)
+  const avian=timber?.paint(p,m,car,playing,now)??birdUI
   button.classList.toggle('birdPlace',!!avian?.compact)
-  button.classList.toggle('birdTree',avian?.details?.op==='start'||avian?.details?.op==='sell'||avian?.details?.phase==='return')
+  button.classList.toggle('birdTree',avian?.action==='woodStart'||avian?.details?.op==='start'||avian?.details?.op==='sell'||avian?.details?.phase==='return')
   card.classList.toggle('birdCard',!!avian&&!avian.compact)
   const sceneInfo=birdRun?avian:sphinx?visit:cray?net:angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null
   answers.show(m,playing)
@@ -336,7 +346,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   health.hidden=p.hp==null||!(transport&&m.phase==='return'||cooking&&m.dogBiteAt!=null&&m.escapedAt==null)
   if(!health.hidden)write(health.lastElementChild,String(p.hp))
   ambush(p,playing&&transport?m:null,car,now)
-  chatter(playing&&(!music||p.vehicle===m.carId)?m:null,now,car)
+  chatter(playing&&(!music||p.vehicle===m.carId)?m:null,now,car,p)
   filmTimer.hidden=!(transport||music)||m.phase==='outro'||m.phase==='arrest'
   if(transport||music){
    const left=Math.max(0,(music?fair.LIMIT_MS:forage.LIMIT_MS)-((m.deliveredAt??now)-m.started))

@@ -25,7 +25,7 @@ import {frameLimiter} from './quality.js'
 import {setupGraphics} from './graphics.js'
 import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
-import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound,knockSound} from './sound.js'
+import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound,chopSound,knockSound} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
 import {createStreaks} from './online/streaks.js'
@@ -54,6 +54,9 @@ import {updateTownHall} from './townHallInterior.js'
 import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
+import {createWoodView} from './woodView.js'
+import {createAxeView} from './poplarView.js'
+import {CHOP_MS,poplars} from './shared/poplar.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
 import {createVegaView} from './vegaView.js'
@@ -76,7 +79,7 @@ const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requ
 const handsBusy=m=>carryingLamb(m)||m?.kind==='poaching'&&m.phase==='wait'
 
 export async function game(socket,duel,accountId,openWallet){
- let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
+ let core,p,traffic,entities,ui,status,bag,axePose,loaded=false,finished=false
  const keys=new Set(),pauseTitle=by('pausetitle').textContent
  const blessing=createBlessingHud()
  let cotoShown=0,cotoAckAt=0
@@ -432,6 +435,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(k==='KeyU')return streaks.activate()
    if(k==='KeyB')return streaks.aim()
   }
+  if(mode==='bag'&&k==='KeyT')return bag.workbench()
   const panel={KeyM:'mapmenu',KeyI:me.vehicle?null:'bag',Tab:'scores'}[k]
   if(panel){if(mode===panel)dismiss();else show(panel);return}
   if(k==='KeyV'){volume();return}
@@ -675,6 +679,12 @@ export async function game(socket,duel,accountId,openWallet){
   p.savingCrayfish=!!me.savingCrayfish
   p.crayfishBusy=!!me.crayfishBusy
   p.birdsDone=!!me.birdsDone
+  p.wood=me.wood
+  p.woodRun=me.mission?.kind==='wood'?me.mission:null
+  p.woodDone=!!me.woodDone
+  p.woodPending=!!me.woodPending
+  p.chop=me.chop
+  p.swing=me.swing
   p.birdsBusy=!!me.birdsBusy
   p.birdsPending=!!me.birdsPending
   p.birdGear=me.birdGear
@@ -888,6 +898,7 @@ export async function game(socket,duel,accountId,openWallet){
   vehicles.reset()
   hunt?.sync([])
   fleet.reset(data.cars)
+  p.poplars=data.poplars??{}
   by('feed').replaceChildren()
   me=null;roster=null;secretCoin=null;connected=true
   crowd=data.crowd
@@ -1123,6 +1134,8 @@ export async function game(socket,duel,accountId,openWallet){
  }
  function render(dt,force=false){
   const now=clock.now()
+  const chopping=!!(p.swing&&!me.dead&&mode==='play'&&!me.cinematic&&!p.vehicle&&now-p.swing.since<CHOP_MS)
+  axePose?.(chopping?clamp((now-p.swing.since)/CHOP_MS,0,1):null,p)
   p.smoke=me.smoke?{kind:me.smoke.kind,elapsed:Math.max(0,now-me.smoke.started)}:null
   const safe=store.paint(p,active()&&!me.crossing&&!me.smoke,!!me.storeBusy,me.mission)
   const talking=me.storeBusy||store.speaking
@@ -1136,7 +1149,7 @@ export async function game(socket,duel,accountId,openWallet){
   const carrying=!!p.fishing||(!!me.hunt||handsBusy(me.mission)),left=remaining()
   p.blessedUntil=left?me.blessedUntil:0
   blessing.paint(left,active())
-  if(safe||p.smoke||carrying||left||vega?.working){trigger=padTrigger=ads=false;aim=0;p.melee=null}
+  if(safe||chopping||p.smoke||carrying||left||vega?.working){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
   p.birdBlocked=!!(p.huntFocus||vega?.working||vega?.prompted||near||safe||me.kartTrial)
@@ -1161,7 +1174,7 @@ export async function game(socket,duel,accountId,openWallet){
   by('optic').hidden=!scoped
   by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p))||inVega(p.x,p.z)||inCubillo(p.x,p.z)||(!duel&&(!me.mission||p.huntMission)&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
-  const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working
+  const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working||chopping
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
   if(kartShot||shot||keeperShot)core.render(dt,0,0,0,0,0,0,0,true,kartShot||shot||keeperShot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
@@ -1232,6 +1245,16 @@ export async function game(socket,duel,accountId,openWallet){
   })
   socket.on('storeClosed',notice=>store.finish(notice))
   if(!duel)hunt=createHuntView(p,{scene:core.scene,camera:core.camera,cars:fleet.cars,label:controls.label,dispatch,touch})
+  if(!duel){
+   if(!core.camera.parent)core.scene.add(core.camera)
+   axePose=createAxeView(core.camera)
+   socket.on('poplar',({id,...tree})=>{
+    if(!p||!poplars[id]||p.poplars?.[id]?.seq>=tree.seq)return
+    p.poplars??={}
+    p.poplars[id]=tree
+    if(active())chopSound(distance(p,poplars[id]),tree.hits===5)
+   })
+  }
   if(!duel)vega=createVegaView(p,{scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,
    enter:()=>show('store'),resume:dismiss,send:q=>socket.timeout(15000).emitWithAck('vega',q)})
   if(!duel)road=roadChoice(p,()=>show('store'),dismiss,to=>to==='lake'?dispatch({type:'lakeTravel'}):vega.travel(to))
@@ -1247,14 +1270,15 @@ export async function game(socket,duel,accountId,openWallet){
   voice=createBarVoice(socket,p,{players:()=>players,enter:()=>{show('voice');audio(clock.now)},
    resume:dismiss,label:controls.label,touch,duel:!!duel,unmute:volume})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{
+   if(type==='woodBag')return show('bag')
    if(type==='roadChoice')return road.open()
    if(type==='roadHome')return vega.travel('bonanza')
    dispatch({type,...details})
    if(['housingPay','housingReject','sphinxPay','sphinxReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
-   ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView)
+   ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView,createWoodView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
-  bag=createBag(by('bag'),dispatch,dismiss)
+  bag=createBag(by('bag'),dispatch,dismiss,me=>vega?.workbench(me))
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)
   await frame()
  }catch(e){

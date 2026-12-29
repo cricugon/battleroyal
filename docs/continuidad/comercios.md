@@ -31,6 +31,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [El negocio del sedal](misiones.md#el-negocio-del-sedal) | «¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.» | Puede decirlo antes de cualquiera de las misiones del [Inversor](personajes.md#el-inversor-misterioso), sin saber si el cliente ha pagado. La broma encaja con el bajo de la charca que menciona el Inversor en el coche. |
 | [El rey del río](misiones.md#el-rey-del-río) | «¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.» | El [Tendero](../../storeDialogue.js) puede soltarlo antes de conocer a Axel. Vende hígado tras la lección. La cebolla es una broma. |
 | [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano) | «¿Te echo alpiste, artista? En el parque hay un pájaro que en vez de pío dice “¡Chis, chis!”.» | El [Tendero](../../storeDialogue.js) imita la llamada de [Axel](personajes.md#axel). Funciona como chiste antes de conocer al niño. El alpiste es una ocurrencia del Tendero. |
+| [Más madera](misiones.md#más-madera) | «Si ves a Axel, dile que los palos de los polos se los guardo, pero pa hacerse un leñero va a tardar años.» | El [Tendero](../../storeDialogue.js) conoce el nombre de [Axel](personajes.md#axel) y puede dejar el recado antes de que el jugador lo conozca. No dice para quién es el mueble. Los palos de los polos no se recogen en la tienda. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
 | [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | Es una ocurrencia del Tendero. En el bar el moreno dice que se vuelve andando. |
@@ -63,6 +64,8 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 ### El trato con los hortelanos
 
 Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semillas](../../shared/farmStock.js) para las [huertas de la Vega](pueblo.md#el-ayuntamiento-y-la-vega). También pagan por los frutos recogidos. Haber comprado una azada no demuestra que tengas tierra ni que hayas sembrado. Las pullas sobre las habas y la sandía pueden aparecer en ambos modos.
+
+La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo de Axel. El leñero y el cobertizo se fabrican con madera. Para vender género guardado en un cobertizo, el dueño tiene que sacarlo primero. El [servidor](../../server/woodStore.js) conserva el peso y la tasación de cada captura y el derecho del coto que corresponda.
 
 ### La compra de caza
 
@@ -111,6 +114,8 @@ Tras [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano), se abre
 [Axel](personajes.md#axel) es el único comprador. Tras cada entrega vuelve a sentarse en la rama de [su árbol](pueblo.md#el-árbol-de-axel), aunque el jugador ya no lleve pájaros. Acepta entregas sin límite y sin volver a ofrecer la lección. Recibe primero la captura más antigua, devuelve la jaula y comenta la especie. En Todos contra todos paga [entre 30 y 900 monedas por ave](../../shared/birdSpecies.js) según la especie, el tamaño y el plumaje. Un gorrión pardo pequeño vale 30. El palomo tornasol grande y la torcaz blanca grande alcanzan 900 y son excepcionales. En Individual la entrega sirve para practicar y recuperar la jaula.
 
 El [servidor](../../server/birdBank.js) guarda los ejemplares enjaulados con su tasación. Las perdices y torcaces que llegan vivas al árbol se cobran con Axel. Las piezas abatidas con arma se llevan al [Cazador](#la-compra-de-caza) y siguen las reglas de la caza menor.
+
+En Todos contra todos, si el jugador vuelve con aves, Axel las compra antes de ofrecer [Más madera](misiones.md#más-madera). Las jaulas y su contenido van aparte de la mochila y se quedan con su dueño.
 
 ## Tabernero del Bar Nuevo
 

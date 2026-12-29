@@ -2,6 +2,7 @@ import {TITLE as fishingTitle} from './shared/fishing.js'
 import {kartTitle} from './shared/kartLesson.js'
 import {TITLE as netTitle} from './shared/crayfish.js'
 import {TITLE as birdTitle} from './shared/birds.js'
+import {TITLE as woodTitle} from './shared/woodLesson.js'
 import {readSoloBirds,readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
@@ -317,6 +318,17 @@ const catalog=[{
  localPrize:'Desbloquea las jaulas y el cebo de liga para practicar gratis en el parque. Solo una vez.',
  prize:'Desbloquea el equipo en las dos tiendas y la venta de pájaros a Axel. Hasta 80 XP. Solo una vez.'
 },{
+ id:'wood',name:woodTitle,place:'Parque de Angelón · La Vega',
+ art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <rect width="300" height="152" fill="#a3d8d6"/><circle cx="210" cy="50" r="32" fill="#fff0b0"/>
+ <path fill="#74904a" d="M0 94Q89 77 161 97T300 77V152H0Z"/>
+ ${[20,48,77,107,240,272].map((x,i)=>`<g transform="translate(${x} ${i%3*8})"><path d="M0 112V49" stroke="#67472f" stroke-width="8"/><ellipse cy="41" rx="18" ry="55" fill="${i%2?'#54753d':'#31583b'}"/></g>`).join('')}
+ <path fill="#70402a" d="m45 116 127-9 4 35-130 6Zm39-32 84-9 3 35-84 6Z"/>
+ <g fill="#ffd38a" stroke="#9d643e" stroke-width="5"><circle cx="47" cy="131" r="16"/><circle cx="89" cy="100" r="16"/><circle cx="100" cy="132" r="16"/></g>
+ <g transform="rotate(32 178 80)"><rect x="172" y="12" width="13" height="145" rx="5" fill="#bf773c" stroke="#6a3b25" stroke-width="3"/><path d="M156 23h41l22-10v52L195 51h-39Z" fill="#364354"/><path d="M211 17q8 17 0 44l9 5q9-26 0-54Z" fill="#edf6f6"/></g></svg>`,
+ hint:`Tras «${birdTitle}» en Todos contra todos, vuelve con las jaulas vacías al árbol de Axel. Llévalo en coche a la Vega y aprende a fabricar un leñero.`,
+ prize:'Mesa de trabajo y primer leñero. Hasta 80 XP la primera vez. Puedes repetir la misión sin tener huerta.'
+ },{
  id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#122945"/>

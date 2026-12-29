@@ -9,6 +9,9 @@ import {atlas,hectares,cubilloMap} from './vegaMap.js'
 import {fieldView,manual} from './vegaField.js'
 import {createVegaHands} from './vegaHands.js'
 import {touchDevice} from './touchDevice.js'
+import {createWoodWorkshop} from './online/wood.js'
+import {nearbyPieces} from './online/woodPlan.js'
+import {furniture} from './shared/woodStore.js'
 
 const paintName={red:'rojo',blue:'azul',black:'negro'}
 const giftInfo=color=>'Tu Vespino '+paintName[color]+' te espera frente al cuartel, en la salida de Huertas.'
@@ -34,6 +37,15 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  const touch=touchDevice(),farms={},stamps={}
  let zone,garage,owners={},offset=0,local=false,next=0,lastZ=0,loading=false
  let context,working,field,hands,serial=0,pending=false,reloadBoard,market=Promise.resolve()
+ const workshop=createWoodWorkshop(p,{request,enter,resume,message,tools:work,changed(id,farm,owner){
+  farms[id]={...farm,owner:owner??farm.owner??owners[id]}
+  delete stamps[id]
+  next=0
+ }})
+ function workbench(me){
+  stow()
+  workshop.workbench(me)
+ }
  const now=()=>Date.now()+offset
  async function request(q){
   const r=await send(q)
@@ -44,6 +56,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  }
  function finish(restore=true){
   if(!restore)stow()
+  if(workshop.open)return workshop.finish(restore)
   if(!dialog.open)return
   serial++
   reloadBoard=null
@@ -265,6 +278,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   field=null
  }
  function marketChanged({plot,owner}={}){
+  if(workshop.open&&workshop.plot===plot)workshop.finish()
   if(owner===null){
    if(working?.id===plot)stow()
    delete farms[plot]
@@ -305,7 +319,11 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  }
  function act(){
   if(control("KeyE"))return true
-  if(!context||dialog.open)return false
+  if(!context||dialog.open||workshop.open)return false
+  if(context.pieces){
+   workshop.store(context.plot,context.pieces)
+   return true
+  }
   if(context==='bike'){collect();return true}
   if(context==='town')board(true)
   else if(context==='vega')travel('vega')
@@ -344,12 +362,13 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }else if(garage)garage.hide()
   let text=''
   context=null
-  if(enabled&&!dialog.open){
-   if(huntingTrip(mission)){
+  if(enabled&&!dialog.open&&!workshop.open){
+   if(huntingTrip(mission)||mission?.kind==='wood'){
+    const guest=mission.kind==='wood'?'Axel':'el Cazador'
     if(p.vehicle===mission.carId&&mission.phase==='travel'&&atTurn(p)){
-     context='vega';text='Ir a la Vega con el Cazador'
+     context='vega';text='Ir a la Vega con '+guest
     }else if(p.vehicle===mission.carId&&mission.phase==='return'&&atEntry(p)){
-     context='return';text='Volver a Robledo con el Cazador'
+     context='return';text='Volver a Robledo con '+guest
     }
    }else if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
    else if(isAtNotice(p)){context='town';text='Tablón · Comprar o vender huertas'}
@@ -363,7 +382,13 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    }else if(here&&!p.huntFocus){
     if(t&&owned.includes(t.id)){
      if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t){
-      context='field';text='Sacar aperos · Huerta '+t.id
+      const pieces=!mission&&farms[t.id]?.furniture?.length&&nearbyPieces(position,t,farms[t.id])
+      if(pieces?.length){
+       context={plot:t,pieces}
+       text='Abrir '+furniture[pieces[0].kind].name.toLowerCase()+' · '+t.id
+      }else{
+       context='field';text='Sacar aperos · Huerta '+t.id
+      }
      }
     }else if(atEntry(p)){context='entry';text='Mis huertas · Volver a Robledo'}
     else{
@@ -393,5 +418,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,marketChanged,showMap,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open}}
+ return {act,paint,finish,travel,control,marketChanged,showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
 }

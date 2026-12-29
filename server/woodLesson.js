@@ -1,0 +1,199 @@
+import {createCar} from '../shared/crayfish.js'
+import {START,TREE_VIEW} from '../shared/birdSite.js'
+import {atAxel,onFoot} from '../shared/birds.js'
+import {groves,inVega,vegaEntry} from '../shared/vega.js'
+import {nearPoplar,CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {woodStock} from '../shared/woodStore.js'
+import {GOAL,gap,destination,entrance,filmMs} from '../shared/woodLesson.js'
+import {crayfish,freeze} from './missions.js'
+import {recoverySpace} from '../shared/driving.js'
+import {still} from '../shared/motion.js'
+import {lowered} from '../shared/stance.js'
+
+const driving=p=>p.vehicle===p.woodCar&&p.vehicle?.driver===p.id
+const canChop=p=>onFoot(p)&&p.connected&&!p.trading&&!p.cinematic&&!p.vegaBusy&&!p.kartTrial
+
+export class WoodLesson{
+ constructor(match){
+  this.match=match
+  this.serial=0
+  this.trees={}
+  this.busy=new Set()
+ }
+ sync(p,user){
+  if(p.team||p.bot)return
+  const stock=woodStock(user.wood)
+  if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
+  if(user.woodDone)p.woodDone=true
+ }
+ snapshot(p){
+  if(p.bot||p.team)return
+  const state={}
+  if(p.wood?.rev||p.wood?.bench||p.wood?.logs||p.birdsDone)state.wood=p.wood
+  if(p.woodDone)state.woodDone=true
+  if(p.woodRun)state.mission={...p.woodRun}
+  if(p.swing)state.swing=p.swing
+  if(p.chop&&this.match.now-p.chop.at<2300)state.chop=p.chop
+  if(this.busy.has(p.id))state.woodPending=true
+  return state
+ }
+ start(p,started){
+  const m=this.match
+  if(!p.birdsDone||!atAxel(p)||p.birdGear?.birds.length||!p.connected||p.trading||p.vegaBusy||p.cinematic||
+   m.missionFor(p)||m.birds.pending.has(p.id)||this.busy.has(p.id))return
+  if(m.blessed(p))return m.warnBlessed(p)
+  const car={...createCar('ribera-wood-'+ ++this.serial),owner:p.id,woodTrip:true,harinaRoute:false,nico:false}
+  const actors=m.occupants()
+  const spot=Array.from(crayfish.parking()).find(s=>recoverySpace({...car,...s},m.cars,actors))
+  if(!spot)return m.notice(p,'No queda sitio para el Ribera junto al parque.')
+  Object.assign(car,spot)
+  m.cars.push(car)
+  p.woodRun={kind:'wood',carId:car.id,started:started??m.now,cut:0,park:spot}
+  p.woodCar=car
+  this.phase(p,'intro')
+ }
+ phase(p,phase){
+  const m=this.match,run=p.woodRun,car=p.woodCar
+  Object.assign(run,{phase,since:m.now})
+  delete run.skip
+  delete run.rideAt
+  if(filmMs(phase)){
+   freeze(p)
+   car.speed=car.steer=0
+  }else p.cinematic=false
+  const nico=['travel','drive','return','home'].includes(phase)
+  if(phase==='intro'||car.nico!==nico){
+   car.nico=nico
+   m.emit('parked',m.carState(car))
+  }
+ }
+ skip(p){
+  if(filmMs(p.woodRun?.phase))p.woodRun.skip=true
+ }
+ canTravel(p,to){
+  if(!p.woodRun||!driving(p))return false
+  return to==='vega'&&p.woodRun.phase==='travel'||to==='town'&&p.woodRun.phase==='return'
+ }
+ recover(p){
+  if(!driving(p))return
+  const m=this.match,car=p.woodCar
+  if(!inVega(car.x,car.z))return m.missionCars.recover(p,p.woodRun,car)
+  if(Math.abs(car.speed)>1||m.now-car.recoveredAt<5000)return m.notice(p,'Frena y espera para recolocar el coche.')
+  for(const dz of [0,4,-4,7,-7]){
+   const at={x:vegaEntry.x,y:0,z:car.z+dz,yaw:p.woodRun.phase==='return'?0:Math.PI,speed:0,steer:0}
+   if(!recoverySpace({...car,...at},m.cars,m.occupants()))continue
+   Object.assign(car,at,{recoveredAt:m.now})
+   p.input=still()
+   m.seat(p,car)
+   return m.notice(p,'Ribera recolocado')
+  }
+  m.notice(p,'No hay sitio libre cerca.')
+ }
+ chop(p){
+  const m=this.match
+  if(!this.bank||!canChop(p)||lowered(p)||p.swing||this.busy.has(p.id)||p.woodRun?.readyAt||m.missionFor(p)&&p.woodRun?.phase!=='cut')return
+  const tree=nearPoplar(p,this.trees,m.now)
+  if(!tree)return m.notice(p,'Acércate y mira hacia el tronco de un chopo.')
+  p.swing={id:tree.id,since:m.now}
+  p.reloadAt=0
+  p.input.firing=false
+ }
+ async strike(p,swing){
+  const m=this.match,run=p.woodRun
+  if(!canChop(p)||lowered(p)||m.missionFor(p)&&run?.phase!=='cut'||nearPoplar(p,this.trees,m.now)?.id!==swing.id)return
+  this.busy.add(p.id)
+  const at=m.now
+  try{
+   const wood=await this.bank.hit(swing.id,p.id,at,p.yaw,run?.cut===GOAL-1)
+   if(!wood)return m.notice(p,'Ese chopo ya ha caído.')
+   if(wood.rev>=(p.wood?.rev??0))p.wood=wood
+   if(p.dead||!p.connected||m.players.get(p.id)!==p)return
+   p.chop={id:swing.id,at}
+   if(run&&run===p.woodRun&&run.phase==='cut'){
+    run.cut++
+    if(run.cut===GOAL)run.readyAt=Math.max(swing.since+CHOP_MS+2850,m.now+1200)
+   }
+  }catch{m.notice(p,'No se pudo confirmar el golpe. Vuelve a acercarte al chopo.')}
+  finally{this.busy.delete(p.id)}
+ }
+ crafted(p,kind){
+  if(kind==='rack'&&p.woodRun?.phase==='craft'&&p.connected&&!p.dead)this.phase(p,'made')
+ }
+ step(p){
+  const m=this.match,s=p.swing
+  if(s){
+   if(m.now-s.since>=HIT_MS&&!s.hit){s.hit=true;this.strike(p,s)}
+   if(m.now-s.since>=CHOP_MS)delete p.swing
+  }
+  const run=p.woodRun,car=p.woodCar
+  if(!run)return
+  if(!run.skip&&m.now-run.since<filmMs(run.phase))return
+  switch(run.phase){
+   case 'intro':
+    p.yaw=Math.atan2(p.x-car.x,p.z-car.z)
+    p.pitch=-.06
+    return this.phase(p,'travel')
+   case 'travel':
+    if(!driving(p))return
+    run.rideAt??=m.now
+    if(inVega(car.x,car.z)){
+     run.goal=destination(this.trees,m.now,vegaEntry)
+     this.phase(p,'drive')
+    }
+    return
+   case 'drive':{
+    const g=groves.find(g=>gap(car,entrance(g))<12)
+    if(!g||p.vehicle||!canChop(p)||gap(p,entrance(g))>4.5)return
+    run.goal=entrance(g)
+    return this.phase(p,'lesson')
+   }
+   case 'lesson':
+    p.yaw=Math.PI/2
+    p.pitch=-.11
+    return this.phase(p,'cut')
+   case 'cut':
+    if(run.readyAt&&m.now>=run.readyAt&&!p.vehicle&&!p.vegaBusy&&!p.trading&&!p.vault&&!p.jump)this.phase(p,'gift')
+    return
+   case 'gift':return this.phase(p,'craft')
+   case 'made':
+    p.yaw=Math.atan2(p.x-car.x,p.z-car.z)
+    p.pitch=-.06
+    return this.phase(p,'return')
+   case 'return':
+    if(!driving(p))return
+    run.rideAt??=m.now
+    if(!inVega(p.x,p.z))this.phase(p,'home')
+    return
+   case 'home':
+    if(driving(p)&&gap(car,run.park)<9&&Math.abs(car.speed)<1.8){
+     run.delivered=m.now
+     this.phase(p,'outro')
+    }
+    return
+   case 'outro':
+    this.release(p)
+    Object.assign(p,TREE_VIEW)
+    m.publicCoins?.mission(p,Math.max(1,run.delivered-run.started),'wood')
+    p.woodDone=true
+  }
+ }
+ release(p,death=false){
+  if(!p.woodRun)return
+  const m=this.match,car=p.woodCar
+  if(p.vehicle===car)m.park(p,true)
+  car.nico=false
+  if(death){
+   p.retryMission={kind:'wood',started:p.woodRun.started}
+   m.missionCars.abandon(car)
+  }else m.missionCars.remove(car)
+  delete p.woodRun
+  delete p.woodCar
+  delete p.swing
+  p.cinematic=false
+ }
+ restart(p,started){
+  delete p.retryMission
+  Object.assign(p,START,{deck:null,tunnel:false,jump:0,vy:0,vault:null,pitch:0})
+  this.start(p,started)
+ }
+}

@@ -137,7 +137,7 @@ export function missionPinLayout(marker,point){
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
  const housing=point.mission==='housing'||point.mission==='sphinx'
  // Por encima del rótulo de la siega y a la izquierda del campo de fútbol.
- if(point.mission==='birds')return {u,v,x:u-90,y:v-67,left:10,top:v-164,width:242}
+ if(point.mission==='birds'||point.mission==='wood'&&point.kind==='start')return {u,v,x:u-90,y:v-67,left:10,top:v-164,width:242}
  if(point.mission==='crayfish'){
   if(u>862)return {u,v,x:u-28,y:v-17,left:869,top:v-91,width:149}
   if(point.x< -290)return {u,v,x:u+14,y:v+43,left:12,top:v+70,width:179}
@@ -147,7 +147,7 @@ export function missionPinLayout(marker,point){
   if(point.kind==='lake')return {u,v,x:u+44,y:v,left:1006,top:v-23,width:169}
   return {u,v,x:u-103,y:v-24,left:10,top:v+5,width:197}
  }
- if(point.mission==='hunt'||point.mission==='poaching'){
+ if(point.mission==='hunt'||point.mission==='poaching'||point.mission==='wood'&&point.kind==='load'){
   const x=u+32,y=v+51
   return {u,v,x,y,width:192,left:x-60,top:y+28}
  }
@@ -245,7 +245,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const job=p.missionMarker
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
-  const birdKey=[p.birdMarker?.kind,p.birdMarker?.x,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
+  const birdKey=[p.birdMarker?.kind,p.birdMarker?.x,p.birdMarker?.z,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
   if(!force&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
@@ -311,7 +311,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const points=lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:
    vega?[p.huntMission&&p.huntMarker,!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
   if(!lake&&!cubillo&&perimeter!==DUEL_BOUNDS){
-   if(!vega)points.push(p.birdMarker)
+   if(!vega||p.woodRun)points.push(p.birdMarker)
    for(const s of p.birdPins??[])if(!!vega===inVega(s.x,s.z))points.push(s)
   }
   if(lake&&p.lakeTrip)points.push({...beach,kind:'lake'})

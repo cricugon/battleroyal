@@ -74,6 +74,7 @@
 }
 @media(min-height:600px) and (min-width:1000px){
  .driving #vegaPrompt{bottom:7%}
+ .driving:has(#vegaPrompt:not([hidden])) #mission .jobCall{bottom:calc(7% + 66px)}
  body.inVega.driving #storeHint{bottom:calc(7% - 36px)}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:550px){

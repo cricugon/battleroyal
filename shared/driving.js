@@ -22,7 +22,7 @@ const southRoute=car=>car.harinaRoute==='river'?'river':car.cupra&&car.harinaRou
 export function carInBounds(car,x,z,duel,yaw=car.yaw){
  const cubillo=inCubillo(x,z)
  if(!cubillo&&!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
- if(duel||missionVehicle(car))return false
+ if(duel||missionVehicle(car)&&(!car.woodTrip||cubillo))return false
  // En el camino estrecho importa la huella al girar, no el radio de
  // una circunferencia. Una cancela abierta solo permite entrar a pie.
  const {w,l}=bounds(car),s=sin(yaw),c=cos(yaw)

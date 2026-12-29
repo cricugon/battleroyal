@@ -1,6 +1,7 @@
 import {tools,crops,ready,needed,dayAt,waterUntil,advanceFarm} from './shared/farming.js'
 import {aimedCell,gestureMs} from './shared/vegaAim.js'
 import {plotLimit} from './shared/vega.js'
+import {furniture,furnitureAt,SHED_KG} from './shared/woodStore.js'
 
 const icons={hoe:'⛏️',shovel:'🪏',sickle:'🌾',can:'💧',beans:'🫘',lettuce:'🥬',cucumber:'🥒',potato:'🥔',zucchini:'🌿',tomato:'🍅',melon:'🍈',watermelon:'🍉'}
 
@@ -14,6 +15,11 @@ export function manual(){
  <h3>De la plaza al río</h3>
  <p>En la Vega se puede disparar. <b>Solo estás a salvo de otros jugadores dentro de tu propia parcela.</b> Cualquiera puede cruzar la cancela a pie y visitar los cultivos. Solo el dueño puede trabajar las casillas y abrir o cerrar regueras. Los disparos no dañan la cosecha.</p>
  <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Sigue las marcas blancas y amarillas a pie, en coche o en Vespino. Arriba puedes recorrer la vereda entre carrascas y bajar por otra senda.</p>
+ <h3>Leña y muebles de la huerta</h3>
+ <p>En las choperas entre huertas puedes cortar cualquier chopo. Mira al tronco y pulsa la acción una vez por golpe. Cada golpe da una unidad de leña. Al quinto, el árbol cae y tarda 24 horas en volver a crecer.</p>
+ <p>En el inventario abre la <b>Mesa de trabajo</b> de Axel (T). Por ${furniture.rack.cost} de leña puedes fabricar un leñero de una casilla. Admite toda la leña que quieras. El cobertizo cuesta ${furniture.shed.cost} de leña, ocupa 3 × 6 casillas y guarda hasta ${SHED_KG} kg entre leña, semillas, cosecha, capturas y suministros.</p>
+ <p>Dentro de una huerta tuya pulsa <b>Colocar</b>. Elige en el plano una esquina a 5 metros o menos y deja libre toda la superficie marcada. Usa las flechas para ajustar la posición y <b>Girar</b> (R) para cambiar la orientación del cobertizo.</p>
+ <p>Solo tú puedes abrir el almacén. Guarda los aperos y acércate a cualquier casilla del mueble para <b>Abrir</b> (E). Elige <b>Guardar</b> o <b>Sacar</b> y la cantidad. Para mover el mueble, vacíalo primero y pulsa <b>Recoger mueble</b>.</p>
  <h3>Caza en la Vega</h3>
  <p>Puedes disparar desde el principio. Para recoger, despiezar, cargar y vender caza legal, completa <b>Doce puntas</b> en la casa frente al cuartel, en la esquina de Huertas con Correos y Federico García Lorca. Puedes completar esta misión una sola vez por cuenta, tras los siete encargos previos de Todos contra todos. Con el Inversor cuenta cualquier respuesta.</p>
  <p>Acércate despacio. El ruido espanta a los animales. Los ciervos saltan las vallas y los jabalíes pasan por debajo. Un tiro en la cabeza conserva el valor de la pieza. Una pieza sin recoger dura hasta <b>cinco minutos</b>. Si la dejas más de <b>90 segundos</b>, pueden bajar dos o tres buitres. El primer picotazo la estropea y al poco desaparece. Al disparar espantas a toda la bandada.</p>
@@ -121,6 +127,7 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   if(busy||gesture)return
   const i=aimedCell(p,plot)
   if(i==null)return notice('Acércate y mira hacia el suelo.',true)
+  if(furnitureAt(plot,farm,i))return notice('Guarda los aperos para abrir el mueble.',true)
   const job=jobAt(i),tool=actions[action][2],before=farm.cells[i]
   if(tool&&!inventory.tools[tool])return notice('Compra '+tools[tool].name.toLowerCase()+' en las tiendas por '+tools[tool].price+' monedas.',true)
   if(job==='sow'&&!inventory.seeds[crop])return notice('Sin semillas de '+crops[crop].name.toLowerCase()+'. Elige otra o compra en el pueblo.',true)
@@ -173,15 +180,16 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   if(!enabled)return
   const key=label('pickup')||(touch?'':'E'),reload=label('reload')||(touch?'':'R')
   setText(seed,(reload?reload+' · ':'')+crops[crop].name+' × '+(inventory.seeds[crop]||0)+'  ›')
-  setText(info,plot.id+'  ·  '+(index==null?'Mira el suelo de cerca':describe(farm.cells[index],farm.day)))
+  const piece=index==null?null:furnitureAt(plot,farm,index)
+  setText(info,plot.id+'  ·  '+(index==null?'Mira el suelo de cerca':piece?furniture[piece.kind].name:describe(farm.cells[index],farm.day)))
   if(frame>=noticeUntil){
    hint.classList.remove('vgProblem')
-   setText(hint,tool&&!inventory.tools[tool]?'Falta '+tools[tool].name.toLowerCase()+' · '+tools[tool].price+' monedas':
+   setText(hint,piece?'Guarda los aperos para abrir el mueble.':tool&&!inventory.tools[tool]?'Falta '+tools[tool].name.toLowerCase()+' · '+tools[tool].price+' monedas':
     action==='open'?'Usa la boca de la reguera junto al río':index==null?'Apunta a una casilla de tu huerta':
     'Fila '+(1+Math.floor(index/plot.cols))+' · Columna '+(1+index%plot.cols)+(index%plot.cols===0?' · Río':''))
   }
   setText(use,(key?key+' · ':'')+(job==='open'?'Abrir reguera':job==='close'?'Cerrar reguera':actions[job][0]))
-  use.disabled=index==null||busy||!!gesture
+  use.disabled=index==null||!!piece||busy||!!gesture
   root.classList.toggle('vgTarget',index!=null)
  }
  function control(k){

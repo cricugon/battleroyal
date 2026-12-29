@@ -2,7 +2,7 @@
 // al Inversor cuenta tanto si se reserva el piso como si se rechaza.
 const required=['mowing','forage','housing','fiesta']
 const beforeHunt=[...required,'wine','cordero','harina']
-export const publicMissions=[...beforeHunt,'hunt','poaching','fishing','crayfish','birds','kart','sphinx']
+export const publicMissions=[...beforeHunt,'hunt','poaching','fishing','crayfish','birds','wood','kart','sphinx']
 export const soloMissionKinds=['mowing','forage','fiesta','wine','cordero','harina','fishing','crayfish','birds']
 // Entrar al bar durante el encargo de Echato no equivale a completarlo.
 export const corderoEligible=account=>account.missions?.fiesta?.runs>0&&account.missions?.wine?.runs>0

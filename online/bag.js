@@ -8,6 +8,7 @@ import {cageIcon} from '../birdIcon.js'
 import {describe as birdLabel} from '../shared/birds.js'
 
 const icons={
+ logs:'<circle cx="6" cy="17" r="3.5"/><circle cx="13" cy="17" r="3.5"/><circle cx="9.5" cy="11" r="3.5"/><path d="M4 14l3-2m0-4 7-5q6-2 6 4m-5 13 6-5q4-6-3-7l-6 5"/>',
  fishingRod:'<path d="M2 22l6-8 1.8 1.4-6 7Zm7-7.5Q15 3 21 3v10m-9-3-1.6-1m5.4-2.6-1.2-1.5M13 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm8-5v4a2 2 0 0 1-4 0v-2l1.5 1"/>',
  bait:'<path d="M14 4a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0ZM12.3 6v3m0 5v3a4.5 4.5 0 0 0 9 0v-4l-3 3M5 19c-6-4 0-11 5-7 5 4 11-2 7-5-3-2-4 4-1 3M3.3 15l1 0m3-4-.4 1.1"/>',
  trap:'<path d="M5 8 12 2l7 6M4 8v11m16 0V8M4 13q8 4 16 0M4 19q8 4 16 0M9 10v10m6-10v10"/><ellipse cx="12" cy="8" rx="8" ry="2"/>',
@@ -117,7 +118,7 @@ function footer(near){
 
 // Build the panel once and retain each control while its action is valid.
 // Server snapshots, e.g. ammo changes, must not interrupt a tap in progress.
-export function createBag(root,dispatch,close){
+export function createBag(root,dispatch,close,openBench){
  root.setAttribute('role','dialog')
  root.setAttribute('aria-modal','true')
  root.setAttribute('aria-label','Inventario')
@@ -136,6 +137,12 @@ export function createBag(root,dispatch,close){
    <div class="bg-track" role="meter" aria-label="Peso de la mochila en kilos" aria-valuemin="0" aria-valuemax="${CAPACITY}"><i></i></div>
    <div><strong>0</strong> / ${kg(CAPACITY)}</div>
   </div>
+  <button type="button" class="bg-bench" data-action="bench" hidden>
+   <svg viewBox="0 0 32 32" width="31" height="31" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 13h28v5H2zm4 5L4 29h4l2-11m12 0 2 11h4l-2-11M9 24h14M5 8h9v5H5zm12 5 5-7m-3-3 5 4 3-2-5-4z"/>
+   </svg>
+   <strong>Mesa de trabajo</strong><span></span><kbd>T</kbd> ›
+  </button>
   <div class="bg-scroll">
    <div class="bg-kit">
     <h3>Armas <span class="bg-weapon-count"></span></h3>
@@ -163,13 +170,18 @@ export function createBag(root,dispatch,close){
   stock.appendChild(row)
   rows.set(id,row)
  }
- let pickup=null,nearKey,lotsKey=''
+ const bench=find('.bg-bench'),materials=bench.querySelector('span')
+ let pickup=null,nearKey,lotsKey='',player
+ function workbench(){
+  if(!bench.hidden&&!root.hidden)openBench(player)
+ }
  const lots=[]
  root.onclick=e=>{
   const btn=e.target.closest('button[data-action]')
   if(!btn||btn.disabled||!root.contains(btn))return
   const type=btn.dataset.action
   if(type==='close'){close();return}
+  if(type==='bench')return workbench()
   if(type==='pickup'){if(pickup)dispatch({type,id:pickup.id});return}
   const slot=btn.closest('[data-slot]')
   if(slot)dispatch({type,slot:Number(slot.dataset.slot)})
@@ -185,6 +197,13 @@ export function createBag(root,dispatch,close){
  }
  function paint(me,near){
   if(!me)return
+  player=me
+  const lesson=me.mission?.kind==='wood'&&me.mission.phase==='craft'
+  bench.hidden=!openBench||(!me.wood?.bench&&!lesson)
+  if(!bench.hidden){
+   const {logs=0,rack=0,shed=0}=me.wood||{}
+   set(materials,['Leña × '+logs,lesson?'Fabrica un leñero':rack&&'Leñeros × '+rack,!lesson&&shed&&'Cobertizos × '+shed].filter(Boolean).join(' · '))
+  }
   set(hp,me.hp)
   set(armor,me.armor)
   const load=me.weight||0
@@ -238,7 +257,8 @@ export function createBag(root,dispatch,close){
    }
   }
   const poles=me.birdSticks?.filter(s=>s.mine).length??0
-  const nextKey=[poles,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+  const looseLogs=bench.hidden&&me.wood?.logs
+  const nextKey=[poles,looseLogs,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
    ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
    me.birdGear?.cages,me.birdGear?.bait,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
@@ -255,6 +275,7 @@ export function createBag(root,dispatch,close){
     lots.push(node)
    }
    if(me.fishingRod)gear('fishingRod','Caña de pescar','Se equipa en el hidropedal.')
+   if(looseLogs)gear('logs','Leña × '+looseLogs,'Para fabricar muebles en la mesa de trabajo de Axel.',false)
    if(me.traps)gear('trap','Cangrejera × '+me.traps,'Gasta una porción de hígado por lance.')
    if(me.birdsDone&&me.birdGear){
     const {birds,cages,bait}=me.birdGear
@@ -303,5 +324,5 @@ export function createBag(root,dispatch,close){
    set(foot.querySelector('small'),locked?pickupRequirement(pickup.item):owned?'Ya llevas un cuchillo':amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
   }
  }
- return {paint}
+ return {paint,workbench}
 }

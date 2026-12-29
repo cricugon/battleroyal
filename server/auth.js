@@ -95,7 +95,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const projection = collection ? profileFields : { ...playerFields,
       ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
       ...((forMatch || forRoster) && { createdAt: 1 }),
-      ...(forMatch && { wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, 'kart.equipped': 1, ...progressFields }) }
+      ...(forMatch && { wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, wood: 1, 'kart.equipped': 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
       : await users.findOne(filter, { projection })
@@ -105,6 +105,8 @@ export async function setupAuth(app, db, playingSession = () => false) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
     }
     if (user && forMatch) {
+      user.wood = account.wood
+      user.woodDone = account.missions?.wood?.runs > 0
       Object.assign(user, wineProgress(account))
       if (user.wineEligible && account.wineResume) user.wineResume = account.wineResume
       user.corderoEligible = corderoEligible(account)

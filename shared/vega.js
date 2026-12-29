@@ -18,10 +18,15 @@ const strips=[
  [32,24,6,8], [30,20,0,0,4,8], [28,20], [26,20,6,4,6,4], 'chopos',
  [25,16], [28,22,6,4]
 ]
-let end=vegaEntry.z-4
+let end=vegaEntry.z-4,nextTree=0
 for(const strip of strips){
  if(strip==='chopos'){
-  groves.push({x:frontage-70,z:end-31,width:70,depth:31})
+  const grove={x:frontage-70,z:end-31,width:70,depth:31,gateZ:end-15.5,trees:[]}
+  // El mismo marco de plantación para la colisión, el hacha y las copas.
+  for(let z=grove.z+3;z<end;z+=5.5)for(let x=grove.x+3;x<frontage-1;x+=5.5){
+   grove.trees.push({id:nextTree++,x,y:0,z})
+  }
+  groves.push(grove)
   end-=37
   continue
  }
@@ -134,7 +139,14 @@ export function canMoveVega(p,x,z){
  const alongRoad=x>=frontage+margin
  if(alongRoad&&p.x>=frontage-margin)return true
  const plot=stripAt(z)
- if(!plot)return false
+ if(!plot){
+  const grove=groves.find(g=>z>=g.z+margin&&z<=g.z+g.depth-margin)
+  if(!grove||x<grove.x+margin)return false
+  if(x>=frontage-margin||p.x>=frontage-margin)return Math.abs(z-grove.gateZ)<gateWidth/2-margin
+  // El tocón queda durante el rebrote, de modo que no puede nacer un
+  // tronco encima de un jugador que se haya quedado parado en la chopera.
+  return !grove.trees.some(t=>(t.x-x)**2+(t.z-z)**2<.54**2)
+ }
  const gate=Math.abs(z-plot.gate.z)<gateWidth/2-margin
  // Solo la puerta interrumpe la valla. Incluye saltos y las pruebas
  // de apoyo de los pies al tumbarse junto a una esquina.

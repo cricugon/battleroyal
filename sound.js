@@ -154,6 +154,19 @@ export function quiet(keepVoice=false){
  if(ctx&&!keepVoice)ctx.suspend()
 }
 export function bang(){tones?.bang()}
+export function chopSound(distance,fall){
+ if(distance>38||ctx?.state!=='running'||paused||isMuted('effects'))return
+ const v=1/(1+.24*distance)
+ tones.tone(4700,620,.72*v,.095,0,true)
+ tones.tone(350,183,.55*v,.17)
+ tones.tone(155,76,.58*v,.21,.012)
+ if(!fall)return
+ // Las fibras crujen antes de que la copa toque el suelo.
+ for(const t of [.18,.27,.39,.45,.71,.85,1.08])tones.tone(2100,180,.28*v,.184,t,true)
+ tones.tone(1340,380,.36*v,.94,1.3,true)
+ tones.tone(162,37,.91*v,.5,1.89)
+ tones.tone(2800,160,.75*v,.47,1.89,true)
+}
 export function knockSound(distance,together=1){
  if(ctx?.state!=='running'||paused||isMuted('effects'))return
  // Ataque seco de los nudillos, cuerpo grave y dos resonancias de la

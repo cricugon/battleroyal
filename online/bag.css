@@ -36,6 +36,27 @@
  font-size:11px;text-transform:uppercase;letter-spacing:.15em
 }
 #bag .bg-load strong{font:inherit;color:#fff}
+#bag .bg-bench{
+ display:flex;flex:none;gap:12px;align-items:center;padding:8px var(--bg-pad);
+ color:var(--bg-gold);border-bottom:1px solid var(--bg-line);background:#ffca4212;
+ text-align:left;font:normal 21px/1 Cond,sans-serif
+}
+#bag .bg-bench[hidden]{display:none}
+#bag .bg-bench:hover,#bag .bg-bench:focus-visible{background:#ffca4226}
+#bag .bg-bench strong{font:inherit;text-transform:uppercase}
+#bag .bg-bench span{flex:1;font:normal 14px/1.2 Barlow,sans-serif;color:#eee8d9}
+#bag .bg-bench kbd{font:normal 14px/1 Cond,sans-serif;border:1px solid #ffca4270;border-radius:4px;padding:4px 7px}
+@media(pointer:coarse),(max-width:560px){
+ #bag .bg-bench kbd{display:none}
+}
+@media(max-width:560px),(max-height:550px){
+ #bag .bg-bench{gap:7px;padding-block:5px;font-size:17px}
+ #bag .bg-bench span{font-size:12px}
+ #bag .bg-bench svg{width:24px}
+}
+@media(max-width:405px){
+ #bag .bg-bench strong{max-width:73px}
+}
 #bag .bg-track{
  position:relative;flex:1;background:#ffffff18;overflow:hidden;height:7px;
  mask-image:repeating-linear-gradient(90deg,black 0 calc(6.25% - 3px),transparent calc(6.25% - 3px) 6.25%)

@@ -203,7 +203,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await new Promise(resolve=>io.close(resolve))
   await retry
   await rooms.close()
-  await Promise.all([...pending,history.flush(),match.wine.recovery.flush(),flushLynx()])
+  await Promise.all([...pending,history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
   try{await store.closeBoards()}finally{await mongo.close()}
  }
  return {app,server,match,duels,db,close}

@@ -1,4 +1,5 @@
 import {validCell} from './vega.js'
+import {furnitureAt} from './woodStore.js'
 
 export const tools={
  hoe:{name:'Azada',price:20,info:'Labra la tierra y retira las matas secas.'},
@@ -114,6 +115,7 @@ export function workFarm(plot,farm,inventory,request,now){
   return null
  }
  if(!validCell(plot,index))return 'Esa casilla queda fuera de la parcela.'
+ if(furnitureAt(plot,farm,index))return 'Hay un mueble en esa casilla.'
  const {cells}=farm,cell=cells[index],{tools:owned,seeds,produce}=inventory
  switch(action){
   case 'till':

@@ -26,6 +26,8 @@ Al conocer a [Axel](#axel), Tú intentas defender al Inversor con un «Pues dice
 
 Al oírlo desde [la rama del parque](misiones.md#más-vale-pájaro-en-mano) reconoces a Axel y le preguntas si ahora pesca en los árboles. Ya conoces la paciencia que piden sus lecciones. Solo en Todos contra todos le preguntas qué pasará con los pájaros si te matan.
 
+En [Más madera](misiones.md#más-madera), Axel te pregunta qué le falta a su padre. «¿Un árbol sin niños?» Al volver a Angelón te acuerdas del leñero que le hacía falta al hombre y caes en la cuenta de quién ha probado las medidas.
+
 En [A ras de suelo](misiones.md#a-ras-de-suelo), al oír dónde irá la meta, imagina el primer percance. «Como pille un bache en Correos, ¿quién me saca de la fuente?». [El Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) también ve venir el chapuzón.
 
 ## El Mecánico
@@ -151,6 +153,10 @@ Fuentes en [el personaje, las redes y las capturas](../../crayfishModels.js), [l
 **Segunda aparición en [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano).** El mismo niño, con el mismo chaleco, está subido al [árbol del otro lado de la charca](pueblo.md#el-árbol-de-axel). Vuelve el «¡Chis, chis!», esta vez con su nombre en pantalla desde el principio. Dice que lleva media tarde contando palomos y te manda hablar «bajico». Recuerda que ya te enseñó a sacar cangrejos. Al esperar el picotazo se aparta del palo, se hace visera con la mano y señala al pájaro al verlo posarse. Al recoger el jilguero señala su careta «colorá» y te dice que lo metas «despacico» en la jaula.
 
 **El trato.** Se queda con el jilguero de la lección. En cada modo da la lección una sola vez. Después vuelve a [sentarse en la rama](../../birdScene.js) para esperar al jugador con sus capturas. Recibe los pájaros de uno en uno y siempre devuelve la jaula. En la sala pública paga y en Individual recuerda que es una práctica. Entre [sus posibles comentarios](../../shared/birdDialogue.js) están las moras del río si recibe un mirlo, su padre al oír un canario y el sombrero del vendedor de pisos si le llevan una torcaz. El guiño a las moras se entiende aunque el jugador recogiera la red antes de escuchar aquella historia. El [Tendero ofrece alpiste](comercios.md#qué-se-ha-contado-ya-en-la-tienda) sin nombrar al niño.
+
+**Tercera aparición en [Más madera](misiones.md#más-madera).** El mismo niño del chaleco verde llama desde el suelo, al pie del árbol. «Yo pongo el hacha y tú el brazo.» Vuelve de copiloto en el [Ribera verde](../../riberaModel.js), esta vez hacia las [choperas de la Vega](pueblo.md#las-choperas-y-la-mesa-de-trabajo). Al jugador le sorprende el tamaño del regalo. A Axel le parece lo más natural meter una mesa entera en el inventario.
+
+**El portón de casa.** Según [Axel](../../shared/woodLesson.js), a su padre se le escapa un tronco cuesta abajo cada vez que abre el portón. En el coche puede contar que una vez lo siguió hasta la plaza y ya había «dos sentaos encima». También dice que avisó de que iba a por leña y se calló lo del coche. El jugador no ve la casa ni conoce al padre. Al despedirse, el niño dice que él mismo le hará el leñero. Queda por ver si cumple y si recoge [los palos que le guarda el Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
 
 ### Los criadores de palomos
 

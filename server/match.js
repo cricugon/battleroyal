@@ -32,6 +32,7 @@ import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
 import {SphinxMission} from './sphinxMission.js'
 import {Birds} from './birds.js'
+import {WoodLesson} from './woodLesson.js'
 import {WineMission} from './wineMission.js'
 import {BarTable,nearBar} from './barTable.js'
 import {BoardTable} from './boardTable.js'
@@ -114,6 +115,7 @@ export class Match{
    this.cars.push(this.montero)
    this.fishing=new Fishing(this)
    this.birds=new Birds(this)
+   this.wood=new WoodLesson(this)
    this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
   }
@@ -252,6 +254,7 @@ export class Match{
   if(p.kartTrial)return this.karts
   if(p.riverTrip)return this.river
   if(p.birdRun)return this.birds
+  if(p.woodRun)return this.wood
   if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
@@ -340,6 +343,7 @@ export class Match{
     if(user.crayfishDone)Object.assign(prev,{crayfishDone:true,traps:user.traps??0})
    }
    this.birds?.sync(prev,user)
+   this.wood?.sync(prev,user)
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
@@ -377,6 +381,7 @@ export class Match{
    if(user.crayfishDone)Object.assign(p,{crayfishDone:true,traps:user.traps??0})
   }
   this.birds?.sync(p,user)
+  this.wood?.sync(p,user)
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
@@ -392,6 +397,7 @@ export class Match{
  }
  disconnect(p,reason){
   this.birds?.leave(p)
+  delete p.swing
   this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
@@ -410,6 +416,7 @@ export class Match{
  leave(p,voluntary=false){
   if(!this.players.has(p.id))return
   this.birds?.leave(p)
+  delete p.swing
   this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
@@ -470,6 +477,7 @@ export class Match{
    ...((car.cupra||car.crayfish||car.harinaRoute)&&{harinaRoute:car.harinaRoute||false}),
    ...(car.riverOwner!=null&&{riverOwner:car.riverOwner}),
    ...(car.crayfish&&{nico:!!car.nico}),
+   ...(car.woodTrip&&{woodTrip:true}),
    ...(car.sphinx&&{sphinx:true,sphinxLoaded:car.sphinxLoaded}),
    ...(car.cordero&&{cordero:true}),
    ...(car.radioStartedAt!=null&&{radioStartedAt:car.radioStartedAt}),
@@ -533,6 +541,7 @@ export class Match{
   this.mount(p,c)
  }
  mount(p,c){
+  if(p.swing||p.woodRun&&(p.woodCar!==c||!c.nico))return
   if(c.riverOwner!=null&&c.riverOwner!==p.id||p.riverTrip&&p.riverTrip.carId!==c.id)return
   if(p.lakeTrip||c.lakeOwner||p.vehicle||c.vespino&&c.owner!==p.id)return
   if(p.fishing&&(!drivingLesson(p.fishing)||!c.investor||c.id!==p.fishing.carId||c.owner!==p.id))return
@@ -688,7 +697,7 @@ export class Match{
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
   if(p.copilot&&!['exit','fire','equip','holster','reload','missionCancel'].includes(v.type))return
-  if(p.smoke&&v.type!=='missionCancel')return
+  if((p.smoke||p.swing)&&v.type!=='missionCancel')return
   if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
   if(blockedInSafeZone(p,v.type))return
   if(p.kartTrial)return this.karts.act(p,v)
@@ -729,6 +738,8 @@ export class Match{
    if(v.type==='housingStart')return this.housing.start(p)
    if(v.type==='sphinxStart')return this.sphinx?.start(p)
    if(v.type==='birdAct')return this.birds?.act(p,v)
+   if(v.type==='woodStart')return this.wood?.start(p)
+   if(v.type==='woodChop')return this.wood?.chop(p)
    if(v.type==='sphinxAct')return this.sphinx?.act(p,v.phase)
    if(v.type==='wineStart')return this.wine.start(p)
    if(v.type==='wineTalk')return this.wine.talk(p)
@@ -878,6 +889,7 @@ export class Match{
   this.board.release(p)
   this.missionFor(p)?.release(p,true)
   this.birds?.leave(p,true)
+  delete p.swing
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
   p.dead=true;p.fallHit=fallHit;p.respawnAt=this.now+(p.bot?botRespawn:RESPAWN);p.deaths++
@@ -901,7 +913,7 @@ export class Match{
  }
  melee(p){
   if(this.carrying(p))return
-  if(p.dead||p.cinematic||p.smoke||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||safeZone(p)||this.blessed(p))return
+  if(p.dead||p.cinematic||p.smoke||p.swing||!p.connected||p.vault||p.vehicle||p.reloadAt||p.nextShot>this.now||safeZone(p)||this.blessed(p))return
   const id=p.holstered||!weapon(p)?'fists':'knife'
   const spec=ITEMS[id]
   if(!(p.immunityUntil>this.now))p.shieldUntil=0
@@ -929,7 +941,7 @@ export class Match{
    ...(p.posture&&{posture:p.posture}),...(hit&&{zone:'torso'})})
  }
  fire(p,held=false){
-  if(p.cinematic||p.smoke||safeZone(p)||this.carrying(p)||this.blessed(p))return
+  if(p.cinematic||p.smoke||p.swing||safeZone(p)||this.carrying(p)||this.blessed(p))return
   const w=p.weapons[p.slot]
   if(!p.bot&&(!w||p.holstered||w.id==='knife'))return this.melee(p)
   if(!w||p.dead||p.vault||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
@@ -1045,6 +1057,7 @@ export class Match{
    }
    if(p.kartTrial){this.karts.step(p);continue}
    if(p.riverTrip)this.river.step(p)
+   if(p.swing||p.woodRun)this.wood?.step(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
@@ -1117,7 +1130,7 @@ export class Match{
  }
  publicState(p,includeAvatar=false,showTable=true){
   const pose=vaultPose(p)
-  const gun=p.holstered||p.vehicle&&!p.copilot||p.cinematic||p.smoke||safeZone(p)||this.carrying(p)||this.blessed(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
+  const gun=p.holstered||p.vehicle&&!p.copilot||p.cinematic||p.smoke||p.swing||safeZone(p)||this.carrying(p)||this.blessed(p)?null:weapon(p),skin=gun&&p.equippedSkins[gun]
   return {id:p.id,name:p.name,...(p.bot&&{bot:true}),...(p.team&&{team:p.team}),x:round(p.x),y:round(p.y),z:round(p.z),yaw:round(p.yaw),pitch:round(p.pitch),weapon:gun,
    ...(skin&&{weaponSkin:skin}),
    ...(p.cinematic&&{cinematic:true}),
@@ -1126,7 +1139,8 @@ export class Match{
     casting:!['boat','ride','return'].includes(p.fishing.phase)}}),
    ...(p.kartTrial?.phase==='drive'&&{karting:true,speed:round(this.karts.kart.speed),steer:round(this.karts.kart.steer)}),
    ...(p.hunt&&{hunt:p.hunt}),
-   ...(p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
+   ...(p.swing?{farmGesture:{action:'chop',started:p.swing.since,id:p.swing.id}}:
+    p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
    ...(missionVehicle(p.vehicle)&&{fill:p.vehicle.fill}),
@@ -1210,6 +1224,7 @@ export class Match{
    ...(p.housing?{mission:{...p.housing}}:(this.housing.owner||this.sphinx?.owner)&&!p.housingReserved&&{housingBusy:true}),
    ...this.sphinx?.snapshot(p),
    ...this.birds?.snapshot(p),
+   ...this.wood?.snapshot(p),
    ...(p.housingReserved&&{housingReserved:true}),
    ...(p.wineEligible&&{wineEligible:true}),
    ...(this.wine.owner===p?{mission:{...this.wine.run}}:this.wine.owner&&p.wineEligible&&{wineBusy:true}),

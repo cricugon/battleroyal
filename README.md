@@ -275,7 +275,7 @@ Si se atasca el vehículo de tu misión, frena y pulsa **R**, usa **□ / X** en
 
 Solo ganas monedas y experiencia en **Todos contra todos**. Recibes **80 XP** la primera vez que completas cada misión en ese modo. Practicar en **Individual** conserva el premio de la primera victoria en la sala pública.
 
-En Todos contra todos, los encargos con turno admiten una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos. El Inversor enseña a pescar a cada jugador por separado. Axel atiende por turnos.
+En Todos contra todos, los encargos con turno admiten una persona a la vez. Durante las escenas estás protegido. Si mueres, la misión queda libre y se reinicia al reaparecer si nadie se te ha adelantado. Cualquiera puede usar la máquina abandonada durante dos minutos. El Inversor enseña a pescar a cada jugador por separado. Axel atiende por turnos en el río y en la lección de aves. En [Más madera](#más-madera) acompaña a cada jugador por separado.
 
 ### La primera siega
 
@@ -435,6 +435,15 @@ Completa [El rey del río](#el-rey-del-río) en el mismo modo y vuelve al **parq
 
 La lección se completa **una sola vez por modo** en **Individual** y **Todos contra todos**. Si la dejas a medias, puedes volver a intentarlo. Después, Axel te espera en la rama. Al llevar aves enjauladas aparece el marcador de entrega y puedes dárselas de una en una. En la sala pública ganas hasta **80 XP** por la lección y monedas por las ventas posteriores.
 
+### Más madera
+
+En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, véndeselas primero. Puedes repetir este encargo y ganar hasta **80 XP** la primera vez.
+
+1. Lleva a Axel en el Ribera verde hasta el desvío de Huertas. Entra en [la Vega](#la-vega-del-cubillo), aparca junto a la chopera señalada y acércate a la entrada a pie.
+2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Corta **20 maderas** durante la lección. Son cuatro chopos si están intactos.
+3. Axel te regala la **mesa de trabajo**. Abre el inventario, elige la mesa y fabrica el **leñero**. Puedes guardarlo aunque aún no tengas tierra.
+4. Vuelve con Axel por la entrada de la Vega y aparca donde recogiste el coche. Conservas la mesa en el inventario y puedes seguir [fabricando muebles](#leña-y-muebles-de-huerta).
+
 ### A ras de suelo
 
 **Solo en Todos contra todos.** No necesitas tener una huerta. Llega a [El Cubillo](MAPA.md#el-cubillo) por la N-322 pasada la Venta Bonanza o desde el final de [la Vega](#la-vega-del-cubillo). Si vas en vehículo, te lo llevas. Entra a pie en la nave blanca y azul del **Taller García González**.
@@ -526,6 +535,19 @@ Vuelve a hablar con el Mecánico. Arrastra la vista en 3D para girar el kart. Se
 **Solo en Todos contra todos.** Puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo), subir al monte y [cazar](#caza-en-la-vega) sin tener tierras. Las cancelas se abren a cualquier peatón. Solo el dueño de cada huerta puede usar allí los aperos, cambiar los riegos o recoger la cosecha.
 
 **En tu propia parcela estás protegido de los ataques de otros jugadores.** Los visitantes siguen expuestos. En la Vega se puede disparar y los tiros no dañan los cultivos. Los vehículos no causan daño por atropello en la zona.
+
+### Leña y muebles de huerta
+
+Cualquiera puede cortar leña a pie entre las huertas, incluso antes de conocer a Axel. Cada golpe que alcanza un chopo da **una madera** a quien lo asesta. Los jugadores comparten los cinco golpes de cada árbol. Al quinto cae y queda un tocón. El chopo vuelve a crecer **24 horas después de caer**.
+
+Con la mesa de [Más madera](#más-madera), abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar en cualquier sitio a pie. Para colocar un mueble, entra en tu huerta, pulsa **Colocar** y marca un espacio libre en el plano. Puedes girar el cobertizo.
+
+| Mueble | Madera | Casillas | Almacenamiento |
+|---|---:|---:|---|
+| Leñero | 20 | 1 | Solo leña, sin límite |
+| Cobertizo | 50 | 3 × 6 | 320 kg, el peso de 20 mochilas. Admite leña, semillas, cosecha, peces, cebos, caza y otros suministros de mochila |
+
+Acércate a pie al mueble para guardar o retirar artículos. Solo puede abrirlo el dueño. Las capturas conservan su valor. Para mover el mueble o anunciar la huerta, primero vacíalo y recógelo.
 
 ### Cómo comprar y vender huertas
 

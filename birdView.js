@@ -68,7 +68,7 @@ export function createBirdView(scene,driverModel){
   if(waiting)sticks=[...sticks,{...LESSON,id:'lesson',since:m.since,readyAt:m.readyAt,bird:m.bird}]
   // El comprador sigue en la rama aunque no lleves aves o estés de paso
   // en otra misión. En El rey del río ya acompaña al jugador.
-  const perched=run?m.phase==='return':tree||p.birdsDone&&m?.kind!=='crayfish'
+  const perched=run?m.phase==='return':tree||p.birdsDone&&m?.kind!=='crayfish'&&m?.kind!=='wood'
   field.update(p,sticks,now,perched,waiting)
   if(run)return lesson(p,m,now)
   if(m||!playing||p.birdsPending)return
