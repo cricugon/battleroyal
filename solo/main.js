@@ -48,18 +48,21 @@ import {WineRun,leaveWine} from '../shared/wineRun.js'
 import {barPoint} from '../shared/barNuevo.js'
 import {createWineView} from '../wineView.js'
 import {makeAvatar} from '../online/avatarModel.js'
-const cinematic=m=>m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
+import * as birds from '../shared/birds.js'
+import {START as birdTree,LESSON as birdLesson} from '../shared/birdSite.js'
+import {practiceBirds} from './birds.js'
+const cinematic=m=>birds.isBirdRun(m)?birds.isFilm(m):m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import * as rod from '../shared/fishing.js'
 import {beach,docks} from '../shared/arquillo.js'
 import {setupFishBag} from './fishBag.js'
-import {fishRecord,crayfishRecord} from '../shared/captures.js'
+import {fishRecord,crayfishRecord,birdRecord} from '../shared/captures.js'
 import {recordSoloCapture} from './captures.js'
 import * as net from '../shared/crayfish.js'
 import {RIVER_RETURN} from '../shared/river.js'
 import {tackleOffers,practiceWeight} from '../shared/tackle.js'
 import {practiceStock,restorePractice,savePractice,takePractice} from './tackle.js'
-import {readSoloFishing,recordSoloFishing,readSoloCrayfish,recordSoloCrayfish} from './missionStats.js'
+import {readSoloFishing,recordSoloFishing,readSoloCrayfish,recordSoloCrayfish,readSoloBirds,recordSoloBirds} from './missionStats.js'
 import {createMissionView} from '../missionView.js'
 import {recordSoloMowing,recordSoloForage,recordSoloFiesta,recordSoloWine,soloWineProgress} from './missionStats.js'
 import {soloCorderoEligible,recordSoloCordero,recordSoloHarina} from './missionStats.js'
@@ -138,7 +141,7 @@ async function game(){
  const parish=()=>mission?.kind==='harina'
  const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
- const missionClock=()=>cray()||river()||timed()||feast()||parish()?playedMs:time*1000
+ const missionClock=()=>birds.isBirdRun(mission)||cray()||river()||timed()||feast()||parish()?playedMs:time*1000
  const job=createMissionView(scene,missionAction,()=>{endMission();play()},action=>controls.label(action),null,()=>makeAvatar(avatar),createWineView)
  let garage
  const road=roadChoice(p,()=>overlay('store'),dismiss,to=>to==='lake'?missionAction('lakeTravel'):highway(to))
@@ -172,6 +175,7 @@ async function game(){
  function refreshWine(){
   p.fishingDone=readSoloFishing(account).runs>0
   p.crayfishDone=readSoloCrayfish(account).runs>0
+  p.birdsDone=p.crayfishDone&&readSoloBirds(account).runs>0
   if(!practiceLoaded){
    restorePractice(p,account)
    practiceLoaded=true
@@ -241,12 +245,14 @@ async function game(){
   p.melee=p.recoil=null
   mission=kind==='wine'?new WineRun(time*1000,true):
    kind==='fishing'?rod.learn(time*1000,p.housingReserved):
+   kind==='birds'?birds.begin(playedMs,true):
    kind==='crayfish'?net.begin(playedMs,'crayfish-'+ ++attempt,started):
    kind==='harina'?flour.beginHarina(playedMs,'cupra-'+ ++attempt,started,checkpoint):
    kind==='cordero'?lamb.beginCordero(playedMs,'pickup-cordero-'+ ++attempt,started):
    kind==='fiesta'?fair.beginFiesta(playedMs,'pickup-'+ ++attempt,started):
    kind==='forage'?forage.beginForage(playedMs,'mini-'+ ++attempt,started):beginMowing(time*1000,'mower-'+ ++attempt)
   if(kind==='fishing')placeOnFoot(rod.START)
+  if(kind==='birds')placeOnFoot(birdTree)
   if(feast())mission.individual=true
   if(paid)mission.paid=true
   // Al reanudar con el reloj original, conserva el inicio del intento en el servidor.
@@ -354,6 +360,29 @@ async function game(){
  }
  function missionAction(type,details){
   if(!running||respawn)return
+  if(birds.isBirdRun(mission)){
+   if(type==='missionSkip'&&birds.isFilm(mission))mission.skip=true
+   if(type==='birdAct'&&details.op==='lesson'&&birds.lessonAct(mission,p,playedMs,details.phase)){
+    clear();tip();resetStance(p)
+    speedX=speedZ=walk=aim=kick=sprint=reload=0
+    p.melee=p.recoil=null
+   }
+   return
+  }
+  if(!mission&&type==='birdAct'){
+   if(details.op==='start'){
+    if(birds.atAxel(p))beginMission('birds')
+   }else{
+    const visit=practiceBirds(p,account,details,playedMs,message)
+    if(visit){
+     clear();tip();resetStance(p)
+     speedX=speedZ=walk=aim=kick=sprint=reload=0
+     p.melee=p.recoil=null
+     mission=visit
+    }
+   }
+   return
+  }
   if(rod.drivingLesson(mission)&&type!=='missionRecover')return
   if(fishing()||p.lakeTrip||type==='lakeTravel')return fishingAction(type,details)
   if(!mission){
@@ -456,10 +485,38 @@ async function game(){
   }
  }
  function stepMission(){
+  if(!respawn)for(const stick of p.birdSticks??[]){
+   if(!stick.notified&&playedMs>=stick.readyAt){
+    stick.notified=true
+    message('Ha picado un pájaro · Vuelve al palo marcado.')
+   }
+  }
   if(!mission)return
   const now=missionClock(),transport=hauling(),music=gig()
   const expired=timed()&&now-mission.started>=(music?fair.LIMIT_MS:forage.LIMIT_MS)
   if(respawn&&!expired)return
+  if(birds.isBirdRun(mission)){
+   const event=birds.advance(mission,now)
+   if(!event)return
+   clear()
+   if(event==='finish'){
+    if(mission.kind==='birds'){
+     const elapsed=Math.max(1,Math.round(now-mission.started))
+     const result=recordSoloBirds(account,elapsed)
+     if(result){
+      recordSoloCapture(account,birdRecord(mission.bird,false,Date.now(),true))
+      activity?.complete('birds',elapsed)
+      job.finish(result)
+      refreshWine()
+     }
+    }else message('Axel se queda el pájaro · Jaula libre')
+    endMission()
+   }else{
+    const goal=mission.phase==='setup'?birdLesson:mission.phase==='return'?birdTree:null
+    if(goal){p.yaw=Math.atan2(p.x-goal.x,p.z-goal.z);p.pitch=-.1}
+   }
+   return
+  }
   if(rod.isFishing(mission))return fishingStep()
   if(river()){
    if(net.backInTown(p)){
@@ -723,6 +780,7 @@ async function game(){
  if(p.lakeTrip){rod.depart(p,p.lakeTrip);delete p.lakeTrip}
  delete p.fishBag
  if(p.bag)delete p.bag.crayfish
+ p.birdSticks=[]
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
  resetStance(p)
@@ -1085,7 +1143,7 @@ async function game(){
   if(!respawn){
    clear()
    if(river())endMission()
-   const gate=rod.isFishing(mission)?rod.START:cray()?net.START:parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
+   const gate=birds.isBirdRun(mission)?birdTree:rod.isFishing(mission)?rod.START:cray()?net.START:parish()?(mission.checkpoint?flour.CHECKPOINT:flour.START):feast()?lamb.START:wine()?WINE_START:gig()?fair.START:hauling()?forage.START:mission?START:wreck?spawn:viewpoint('mayor31')
    const lostPickup=(gig()||feast())&&wreck?.pickup
    wreck=null
    const [x,z]=gate===flour.START?[gate.x,gate.z]:freePosition(gate.x,gate.z)
@@ -1171,6 +1229,7 @@ async function game(){
  blessing.paint(remaining,running&&!respawn&&!cinematic(mission))
  if(remaining||safe||lamb.handsBusy(mission)){ads=trigger=padTrigger=false;aim=0;p.melee=null}
  p.fishing=fishing()?mission:null
+  p.birdClock=playedMs
  const shot=job.paint(p,mission,jobVehicle,false,running&&!respawn,missionClock())
  const inGames=!!(running&&!respawn&&p.barAccess&&!cinematic(mission)&&!job.prompted&&canSitBoard(p))
  if(games.hidden===inGames)games.hidden=!inGames

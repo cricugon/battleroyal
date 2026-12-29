@@ -1,0 +1,59 @@
+import {ObjectId} from 'mongodb'
+import {birdGear} from '../shared/tackle.js'
+import {validBird} from '../shared/birdSpecies.js'
+
+const access={'missions.crayfish.runs':{$gt:0},'missions.birds.runs':{$gt:0}}
+const projection={coins:1,'publicDaily.day':1,birdGear:1}
+
+// La sala valida el palo y la cercanía a Axel. MongoDB conserva los
+// ejemplares y su tasación aunque cambie la conexión durante la operación.
+export function setupBirdBank(users){
+ return async function birdAction(id,token,kind,bird){
+  if(typeof token!=='string'||!token)throw new TypeError('Recibo de aves inválido.')
+  const _id=ObjectId.createFromHexString(id)
+  const birdId=kind==='bait'?null:typeof bird==='string'?bird:bird?.id
+  const result=(user,coins=0,error)=>{
+   const wallet=user.coins??0
+   return {coins:wallet,day:user.publicDaily?.day??0,
+    reward:{gear:birdGear(user.birdGear),wallet,coins,...(error&&{error})}}
+  }
+  for(let n=0;n<5;n++){
+   const user=await users.findOne({_id},{projection:{...projection,birdReceipts:1,
+    'missions.crayfish.runs':1,'missions.birds.runs':1}})
+   if(!user)throw new Error('Cuenta de jugador no disponible.')
+   const reject=message=>result(user,0,message)
+   if(!(user.missions?.crayfish?.runs>0&&user.missions?.birds?.runs>0))return reject('Completa «Más vale pájaro en mano» con Axel.')
+   const previous=user.birdReceipts?.find(r=>r.token===token)
+   if(previous)return previous.kind===kind&&previous.birdId===birdId?result(user,previous.coins):
+    reject('Ese recibo pertenece a otra operación.')
+   const gear=birdGear(user.birdGear)
+   if(gear.birds.length!==(user.birdGear?.birds?.length??0))return reject('No se han podido comprobar las jaulas.')
+   let coins=0
+   if(kind==='sell'){
+    const index=gear.birds.findIndex(b=>b.id===birdId)
+    if(index<0)return reject('Ya no tienes ese pájaro.')
+    // El precio lo da el ejemplar guardado, nunca la petición de venta.
+    coins=gear.birds.splice(index,1)[0].price
+   }else if(kind==='bait'||kind==='catch'){
+    if(gear.birds.length>=gear.cages)return reject('Necesitas una jaula libre.')
+    if(kind==='bait'){
+     if(!gear.bait)return reject('No te queda cebo de liga.')
+     gear.bait--
+    }else{
+     if(!validBird(bird)||birdId==='lesson'||gear.birds.some(b=>b.id===birdId)||
+      user.birdReceipts?.some(r=>r.birdId===birdId))return reject('Captura no válida.')
+     gear.birds.push(bird)
+    }
+   }else return reject('Operación no válida.')
+   // Comparar el equipo leído impide sobrescribir una compra, agotar dos
+   // veces el último cebo o pagar una captura que se acaba de vender.
+   const filter={_id,...access,birdGear:user.birdGear??null,'birdReceipts.token':{$ne:token}}
+   const receipt={token,kind,birdId,coins}
+   const saved=await users.findOneAndUpdate(filter,{
+    $set:{birdGear:birdGear(gear)},$inc:{coins},$push:{birdReceipts:{$each:[receipt],$slice:-32}}
+   },{projection,returnDocument:'after'})
+   if(saved)return result(saved,coins)
+  }
+  throw new Error('No se ha podido confirmar la operación con aves.')
+ }
+}

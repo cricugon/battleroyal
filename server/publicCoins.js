@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {setTimeout as wait} from 'node:timers/promises'
 import {HiddenCoins} from './hiddenCoins.js'
+import {birdGear} from '../shared/tackle.js'
 
 // Las monedas públicas van directamente al saldo de la cuenta. Nunca son
 // objetos de la mochila ni forman parte del botín que se deja al morir.
@@ -42,6 +43,7 @@ export class PublicCoins{
   this.credit(p,'fine',()=>this.store.fine(p.id,now,receipt),confirm)
  }
  mission(p,elapsed,kind,fined=false,confirm){
+  if(kind==='birds'&&(this.match.duel||p.team||p.bot||!p.crayfishDone))return confirm?.({error:'locked'})
   const now=this.match.now
   // El jugador puede volver a entrar con otro objeto antes de confirmar la entrega.
   if(kind==='hunt')this.savingHunts.add(p.id)
@@ -53,6 +55,12 @@ export class PublicCoins{
    }
    if(current&&kind==='fiesta'&&current.wineDone&&reward&&!reward.error)current.corderoEligible=true
    if(current&&kind==='crayfish'&&reward&&(!reward.error||reward.error==='completed'))current.crayfishDone=true
+   if(kind==='birds'&&reward&&!reward.error){
+    for(const player of new Set([p,current]))if(player){
+     player.birdsDone=true
+     player.birdGear??=birdGear()
+    }
+   }
    if(current&&kind==='kart'){
     delete current.savingKart
     if(reward&&(!reward.error||reward.error==='completed'))current.kartDone=true
@@ -69,6 +77,20 @@ export class PublicCoins{
    if(confirm)return confirm(reward)
    const result=reward??{error:true,coins:0,xp:0,elapsed}
    this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})
+  })
+ }
+ birdAction(p,kind,bird,confirm){
+  if(this.match.duel||p.team||p.bot||p.dead||p.connected===false||!p.birdsDone){
+   return confirm?.({error:'No puedes hacer eso ahora.'})
+  }
+  this.credit(p,'store',token=>this.store.birdAction(p.id,token,kind,bird),result=>{
+   if(!result)return confirm?.({error:'No se pudo confirmar la operación. Revisa las jaulas y tu saldo.'})
+   const current=this.match.players.get(p.id)
+   for(const player of new Set([p,current]))if(player){
+    player.birdGear=result.gear
+    player.wallet=result.wallet
+   }
+   confirm?.(result)
   })
  }
  housing(p,elapsed,flat,pay,confirm){

@@ -30,6 +30,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [A peso de oro](misiones.md#a-peso-de-oro) | «¿Te echo una carretilla, figura? Aquí hay quien pide un adorno y hace falta el carné de camión.» | Puede ofrecerla a cualquiera. En [la carga](../../sphinxScene.js) se caga en el jugador y «el del sombrero» por el peso de la esfinge, bromea con que lleva la pirámide dentro y ayuda a meterla en el maletero. Ignora lo que se negocia luego en el patio. |
 | [El negocio del sedal](misiones.md#el-negocio-del-sedal) | «¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.» | Puede decirlo antes de cualquiera de las misiones del [Inversor](personajes.md#el-inversor-misterioso), sin saber si el cliente ha pagado. La broma encaja con el bajo de la charca que menciona el Inversor en el coche. |
 | [El rey del río](misiones.md#el-rey-del-río) | «¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.» | El [Tendero](../../storeDialogue.js) puede soltarlo antes de conocer a Axel. Vende hígado tras la lección. La cebolla es una broma. |
+| [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano) | «¿Te echo alpiste, artista? En el parque hay un pájaro que en vez de pío dice “¡Chis, chis!”.» | El [Tendero](../../storeDialogue.js) imita la llamada de [Axel](personajes.md#axel). Funciona como chiste antes de conocer al niño. El alpiste es una ocurrencia del Tendero. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
 | [Los guardias de cañas](feria.md#los-guardias-en-el-bar-nuevo) | «¿Otra vez los dos guardias de cañas en el Bar Nuevo? ¡A que al final te toca llevarlos a ellos en la pickup!» | Es una ocurrencia del Tendero. En el bar el moreno dice que se vuelve andando. |
@@ -102,6 +103,14 @@ El [precio y el peso](../../shared/fish.js) acompañan a la captura en [la mochi
 Al terminar se amplía **Comprar → Pesca**. En Todos contra todos, cada [red](../../shared/tackle.js) vale 25 monedas y se conserva en la cuenta. Tres redes permiten ocupar los tres puestos a la vez. Cada moneda compra cinco porciones de hígado de cerdo. La porción se gasta al dejar la trampa en el agua. En Individual el equipo de [práctica](../../solo/tackle.js) es gratuito y queda en ese perfil local.
 
 En Todos contra todos, Súper M y el estanco compran **todo el lote** de cangrejos por una moneda cada uno. El [servidor](../../server/store.js) calcula el precio con las existencias de la mochila y comprueba la misión completada. No hay cupo horario. Puede que alguien haya recogido la captura de otro jugador al morir. Solo quien ha superado la lección puede [recoger del suelo](../../shared/catalog.js) el hígado o los cangrejos.
+
+### Las jaulas y el cebo de liga
+
+Tras [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano), se abre **Comprar → Aves** en los dos mostradores de ese modo. En Todos contra todos, cada [jaula](../../shared/tackle.js) cuesta 25 monedas y las cinco porciones de cebo de liga valen una moneda. Se pueden tener tres jaulas permanentes. En Individual el equipo de práctica es gratuito y [se guarda en el navegador](../../solo/tackle.js).
+
+[Axel](personajes.md#axel) es el único comprador. En [su árbol](pueblo.md#el-árbol-de-axel) recibe primero la captura más antigua, devuelve la jaula y comenta la especie. En Todos contra todos paga [entre 30 y 900 monedas por ave](../../shared/birdSpecies.js) según la especie, el tamaño y el plumaje. Un gorrión pardo pequeño vale 30. El palomo tornasol grande y la torcaz blanca grande alcanzan 900 y son excepcionales. En Individual la entrega sirve para practicar y recuperar la jaula.
+
+El [servidor](../../server/birdBank.js) guarda los ejemplares enjaulados con su tasación. Las perdices y torcaces que llegan vivas al árbol se cobran con Axel. Las piezas abatidas con arma se llevan al [Cazador](#la-compra-de-caza) y siguen las reglas de la caza menor.
 
 ## Tabernero del Bar Nuevo
 

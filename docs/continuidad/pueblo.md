@@ -28,6 +28,8 @@ En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que 
 
 En el parque de Angelón (18) hay una charca con pretil de piedra. En el paseo, del lado que da al bancal, se encuentra al [Inversor Misterioso](personajes.md#el-inversor-misterioso) durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). La carpa de la lección se devuelve al agua. En el mostrador, el [Tendero bromea con lo que pica allí](comercios.md#qué-se-ha-contado-ya-en-la-tienda). El jugador aprende a poner la miga sin comprarle pan. Tras esa lección, en el mismo sitio lo llama [Axel](personajes.md#axel) desde detrás de un árbol. Los cangrejos están en [otro río](#el-río-de-las-cangrejeras).
 
+Después de la salida al río, al otro lado de la charca se abre el halo del [árbol de Axel](#el-árbol-de-axel).
+
 La primera vez que se va a [la laguna del Arquillo](../../MAPA.md#laguna-del-arquillo), el jugador conduce el Ribera granate con el Inversor de copiloto. Los dos [familiares de pesca](../../riberaModel.js) salen de las [mismas plazas junto al parque](../../shared/charca.js). Con el Inversor se toma la N-322 hacia Albacete. Pasadas la Venta Bonanza y la ITV, el acceso al Arquillo da paso a una panorámica de la laguna. Después se ve a los dos en el hidropedal. Con [Axel](#el-río-de-las-cangrejeras) se va en el verde hacia Alcaraz.
 
 La playeta de los hidropedales, la curva, las rocas y la poza entre la vegetación distinguen la laguna de la charca. El Inversor pedalea hacia el interior mientras presume de sus negocios. Tras la lección se puede volver al mismo desvío a pie, en un coche normal o en Vespino. En estos viajes el vehículo espera en el aparcamiento. El [Montero del Cazador](#la-casa-del-cazador) queda fuera de las dos rutas de pesca. Hay cuatro amarres y para bajar a tierra hay que atracar en la playeta.
@@ -73,6 +75,8 @@ Frente al cuartel, [la casa del mirador](../../hunterHouse.js) hace esquina entr
 En Todos contra todos, [el Cazador](personajes.md#el-cazador) atiende en la puerta de madera de Huertas, a pie de calle y a la derecha de la escalera. Allí empieza [Doce puntas](misiones.md#doce-puntas) y, al entregar el ciervo, el mismo halo pasa a ofrecer solo [Ni un tiro más](misiones.md#ni-un-tiro-más). Allí [compra la caza entera](comercios.md#la-compra-de-caza). Si la patrulla da el alto, [el Cazador se refugia en casa](feria.md#la-patrulla-en-huertas). En [la escena de venta](../../hunterSaleScene.js) se acerca al vendedor, recoge la pieza y se vuelve hacia esa misma puerta con ella en brazos. Al despedirse, el plano se abre desde Huertas y deja ver el mirador curvo de ladrillo, la planta baja de piedra y la escalera exterior con la cancela de hierro. El [Montero](../../shared/montero.js) aparca unos metros más allá.
 
 ### La caza en la Vega
+
+Aquí también se puede volver tras [la segunda lección de Axel](misiones.md#más-vale-pájaro-en-mano) a capturar perdices y torcaces con liga. Estas aves llegan al [palo del jugador](#el-árbol-de-axel) y se cuentan por separado de las piezas de caza menor.
 
 A la derecha del camino, [nueve sendas](../../MAPA.md#la-vega-del-cubillo) suben por el talud y se unen en la vereda alta. [Se pueden recorrer a pie, en coche o en Vespino](../../shared/vega.js). Al otro lado están las huertas y el río. Los [ciervos y jabalíes](../../shared/wildlife.js) cruzan por las cancelas, comen en los claros y bajan a beber. Los [pasos de fauna](../../shared/vega.js) comunican huertas vecinas y dan salida al camino. El ciervo toma carrerilla y salta. El jabalí baja el lomo para pasar bajo el travesaño. Los espantan las carreras, los motores y los disparos. Solo aparecen en la Vega y entre ciervos y jabalíes puede haber hasta dos vivos a la vez. El tamaño, las puntas de las cuernas y los colmillos varían. También hay ciervos sin cuernas.
 
@@ -122,12 +126,21 @@ En una salida libre de Todos contra todos, si un pescador muere, cada red que ll
 
 Fuentes en [el cauce y los puestos](../../shared/river.js), [el trazado desde la nacional](../../riverRoute.js), [el permiso para volver por libre](../../server/riverTrip.js) y [el mapa del jugador](../../MAPA.md#el-río-de-las-cangrejeras).
 
+### El árbol de Axel
+
+Tras [El rey del río](misiones.md#el-rey-del-río), en la [orilla opuesta al paseo](../../shared/birdSite.js), [Axel](personajes.md#axel) se sienta en una rama para contar palomos. El jugador acepta allí [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano), se acerca al punto de práctica junto a la charca y regresa al árbol con el jilguero. El niño sigue recibiendo al jugador allí para las [entregas de aves](comercios.md#las-jaulas-y-el-cebo-de-liga). El [guiño del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) deja en el aire si conoce al dueño de la voz.
+
+Por libre, el jugador coloca los palos a pie en [tierra despejada](../../shared/birdGround.js), con 2,8 metros entre ellos y una jaula libre por palo. En el parque salen sobre todo gorriones. También hay mirlos, jilgueros, canarios y algún palomo. En Todos contra todos hay perdices y torcaces en [la Vega](#la-caza-en-la-vega). Cada ave tarda de 20 a 60 segundos en llegar.
+
+En la sala pública, al morir el dueño, cualquier alumno con una jaula libre puede [recoger lo que pique](../../server/birds.js) en sus palos. Dispone de dos minutos desde la muerte o la picada, la que ocurra más tarde. Los pájaros ya enjaulados siguen con su dueño. La [ficha de Capturas](../../captureHistory.js) distingue las aves de práctica y las recogidas como botín.
+
 ## Objetos que conectan escenas
 
 | Pista | Dónde empieza | Dónde ha vuelto a salir | Pregunta aún abierta |
 |---|---|---|---|
 | El sombrero y el Amazonas | El [Inversor](personajes.md#el-inversor-misterioso) presume de los pisos de Manaos en el Ribera y del solar inundado en el hidropedal | [Axel](personajes.md#axel) pregunta cuántos cangrejos se ha traído de Brasil y dice que el Amazonas no se vende | ¿Se habrá enterado el del sombrero de lo que dice el crío? |
 | Un bajo con vistas | En [Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) las carpas pican con la oferta | En el [Ribera granate](misiones.md#el-negocio-del-sedal) el Inversor cuenta que un pelirrojo quiso pagar con cangrejos | ¿Era [Axel](personajes.md#axel)? |
+| El «¡Chis, chis!» | [Axel](personajes.md#axel) llama desde detrás del árbol antes de ir al río | El niño lo repite desde la rama y el [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) ofrece alpiste | ¿Sabe el Tendero quién se esconde en el parque? |
 | Las calvas | Barrido del campo antes de arrancar la máquina | Abono de Súper M y el alguacil presumiendo de riego en el escenario | ¿Quién se atreve a enseñarle el campo al encargado antes de la próxima siega? |
 | La mini prestada | El favor de Joaquín según el Caballista | La llamada de Javier y un candado ofrecido por el Tendero | ¿Quién preguntó por la máquina en la tienda? |
 | Los pases | La pausa en la puerta de las cuadras | El Tendero dice que el Caballista le paga la cuerda en pases | ¿Alguien ha llegado a tener uno en la mano? |

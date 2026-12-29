@@ -1,5 +1,6 @@
 import {STORES as stores,offersFor,tradeError} from './shared/store.js'
-import {MAX_TRAPS,crayfishOffer,tackleOffers,tackleError} from './shared/tackle.js'
+import {MAX_TRAPS,MAX_CAGES,crayfishOffer,tackleOffers,tackleError} from './shared/tackle.js'
+import {cageIcon} from './birdIcon.js'
 import {farmOffers,farmSizes,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
@@ -16,7 +17,7 @@ import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
 
 const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha'}
-const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes',hunt:'Caza de la Vega',fish:'Pesca'}
+const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes',hunt:'Caza de la Vega',fish:'Pesca',birds:'Aves'}
 const money=n=>n+(n===1?' moneda':' monedas')
 const quantity=(o,sell)=>o.farm?1:sell?o.sellCount:o.count
 const cost=(o,sell)=>o.farm?o.price:sell?o.sellPrice:o.price
@@ -36,9 +37,20 @@ const farmIcons={
  melon:'M3 16C-1 7 15-2 21 8s-13 18-18 8ZM4 18C7 8 15 5 19 6M5 19q13-2 15-12M3 16l-1-3',
  watermelon:'M2 9h20C21 24 3 24 2 9ZM3 11c3 8 15 8 18 0M8 12v.1m4 1v.1m4-1v.1'
 }
-const glyph=o=>o.hunt?itemIcon('knife'):o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
+const glueIcon=`<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M5 54 46 12l8 6L12 61Z" fill="#aa6234" stroke="#542f17" stroke-width="2"/>
+ <path d="m9 54 31-31M25 42l8-8" stroke="#dda15d" stroke-width="2.5"/>
+ <path d="M25 29 44 10q5-4 12 3 6 6 0 11l-4 4v7c0 6-7 6-7 0v-1l-6 6v8c0 6-7 6-7 0V37q-12 0-7-8Z"
+  fill="#e4981b" stroke="#944b0e" stroke-width="2"/>
+ <path d="M30 30 47 13M49 32v3M35 44v3" stroke="#ffe8a0" stroke-width="2.5"/>
+ <g fill="#ffe26d" stroke="#b06419"><ellipse cx="39" cy="9" rx="3" ry="5"/>
+ <ellipse cx="51" cy="8" rx="5" ry="3"/><ellipse cx="54" cy="19" rx="3" ry="4"/><circle cx="41" cy="25" r="3"/></g>
+</svg>`
+const glyph=o=>o.id==='birdCage'?cageIcon:o.id==='birdBait'?glueIcon:o.hunt?itemIcon('knife'):o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
  farmIcons[o.item]+'"/></svg>':itemIcon(o.weapon||o.item)
 function tackleNote(data,o){
+ if(o.id==='birdCage')return 'Jaulas · '+(data.birdGear?.cages??0)+' / '+MAX_CAGES+' · Ocupadas · '+(data.birdGear?.birds.length??0)
+ if(o.id==='birdBait')return 'Porciones de liga · '+(data.birdGear?.bait??0)
  if(o.id==='trap')return 'Cangrejeras · '+(data.traps??0)+' / '+MAX_TRAPS
  if(o.id==='liver')return 'Porciones de hígado · '+(data.liver??0)
  const n=data.bait??0
@@ -114,7 +126,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   speechTimer=setTimeout(()=>speech.hidden=true,5500)
  }
  const selling=()=>tab==='sell'||tab==='farm'&&farmGroup==='produce'
- const has=o=>o.id==='trap'?data.traps>=MAX_TRAPS:o.id==='fishingRod'?data.fishingRod:o.group==='tools'?data.farmStock?.tools?.[o.item]:o.upgrade&&data.storeUpgrades?.includes(o.id)
+ const has=o=>o.id==='birdCage'?data.birdGear?.cages>=MAX_CAGES:o.id==='trap'?data.traps>=MAX_TRAPS:
+  o.id==='fishingRod'?data.fishingRod:o.group==='tools'?data.farmStock?.tools?.[o.item]:o.upgrade&&data.storeUpgrades?.includes(o.id)
  function reason(o){
   if(o.tackle)return tackleError(data,o)
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
@@ -132,7 +145,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
    'En la mochila · '+(data.bag?.[o.item]||0)+' uds. · '+kilos.format(ITEMS[o.item].weight*quantity(o,sell))+' kg por lote'
   const note=o.tackle&&data.soloPractice?'Práctica · Individual':o.fish?'Pesca':o.farm?farmGroups[o.group]:
-   o.upgrade||o.id==='fishingRod'||o.id==='trap'?'Permanente':sell?'Venta por lote':o.shop==='estanco'?'Solo en el estanco':o.shop?'Solo en '+stores[o.shop].name:'Consumible'
+   o.upgrade||o.id==='fishingRod'||o.id==='trap'||o.id==='birdCage'?'Permanente':sell?'Venta por lote':o.shop==='estanco'?'Solo en el estanco':o.shop?'Solo en '+stores[o.shop].name:'Consumible'
   const cut=o.group==='seeds'?crops[o.item]:null
   const yieldInfo=cut?' · '+cut.yield+' uds. por cosecha a '+money(cut.sell)+' cada una.':''
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
@@ -153,7 +166,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    else if(sell&&!item.hunt&&!item.fish)row.querySelector('small').textContent='Disponibles · '+(data.bag?.[item.item]||0)
   }
   el('.smPurse b').textContent=data.guest?'Invitado':money(data.coins)
-  el('.smWeight').textContent=o.farm?'Almacén':solo?'Individual':kilos.format(data.weight)+' / '+CAPACITY+' kg'
+  el('.smWeight').textContent=o.farm?'Almacén':solo?'Individual':o.group==='birds'?'Sin peso':kilos.format(data.weight)+' / '+CAPACITY+' kg'
  }
  function choose(o){
   if(pending)return
@@ -172,7 +185,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const sell=selling()
   const items=solo&&tab==='buy'?[]:farm?farmOffers.filter(o=>o.group===farmGroup):
    offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?o.upgrade:!o.upgrade)
-  if(tab==='buy')items.unshift(...tackleOffers.filter(o=>o.river?data.crayfishDone:data.fishingDone))
+  if(tab==='buy')items.unshift(...tackleOffers.filter(o=>o.group==='birds'?data.birdsDone:o.river?data.crayfishDone:data.fishingDone))
   if(tab==='sell'&&data.game)items.unshift(...data.game)
   if(tab==='sell'&&data.fish)items.unshift(...data.fish)
   const riverLot=tab==='sell'&&crayfishOffer(data)
@@ -183,12 +196,14 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   info.textContent=farm?(sell?'Precio por unidad. Solo puedes vender lo que hayas recogido en la Vega.':
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra una vez. Los aperos y la cosecha se guardan en tu cuenta, fuera de la mochila.'):
+   solo&&tab==='buy'&&data.birdsDone?'Material de pesca y aves gratis en Individual. Axel recoge las aves sin pagar monedas.':
    solo&&tab==='buy'?'Material de pesca para practicar gratis en Individual.':
    solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
    sell&&data.game?.length?'Caza menor entera sin límite. Para el despiece, '+huntSaleNote.toLowerCase()+'. Los lotes de un animal cuentan juntos.':
    riverLot?'Compramos peces por pieza y cangrejos en un solo lote, sin límite por hora.':
    sell&&data.fish?.length?'Elige un pez para venderlo entero. Su precio depende de la especie y el peso.':
    sell?'Compramos peces, caza menor entera, despiece de caza mayor y lotes de munición.':
+   tab==='buy'&&data.birdsDone?'Conservas la caña, las cangrejeras, las jaulas, las aves y la liga aunque mueras o salgas. Solo Axel compra los pájaros.':
    tab==='buy'&&data.crayfishDone?'Conservas la caña y las cangrejeras. Si mueres o sales, pierdes los consumibles.':
    tab==='buy'&&data.fishingDone?'Conservas la caña. Si mueres o sales, pierdes los consumibles de la mochila.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':

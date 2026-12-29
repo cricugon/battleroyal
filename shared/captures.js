@@ -19,8 +19,13 @@ export function crayfishRecord(count,tutorial,at){
  return {kind:'crayfish',at,species:'crayfish',count,tutorial,weight:Math.round(count*ITEMS.crayfish.weight*100)/100}
 }
 
+export function birdRecord(bird,loot,at,tutorial=false){
+ const {species,name,size,color,price,rare}=bird
+ return {kind:'birds',at,species,name,size,color,price,rare,loot:!!loot,tutorial}
+}
+
 export function emptySummary(){
- return {fish:0,hunt:0,crayfish:0,bestFish:0,bestHunt:0,bestCrayfish:0}
+ return {fish:0,hunt:0,crayfish:0,birds:0,bestFish:0,bestHunt:0,bestCrayfish:0,rareBirds:0}
 }
 
 export function addCapture(summary,row){
@@ -33,6 +38,9 @@ export function addCapture(summary,row){
  }else if(row.kind==='crayfish'){
   summary.crayfish+=row.count
   summary.bestCrayfish=Math.max(summary.bestCrayfish,row.count)
+ }else if(row.kind==='birds'){
+  summary.birds++
+  if(row.rare)summary.rareBirds++
  }
  return summary
 }

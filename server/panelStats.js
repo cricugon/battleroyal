@@ -107,6 +107,7 @@ function publicMissions(user){
   const bestAt=missionBestAt(record)
   return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt,recent,
    ...(kind==='poaching'&&{eligible:user.missions?.hunt?.runs>0}),
+   ...(kind==='birds'&&{eligible:user.missions?.crayfish?.runs>0}),
    ...(kind==='sphinx'&&{eligible:sphinxAvailable(user.housingReservation,user.sphinxPaid,Date.now())}),
    ...(kind==='wine'&&{eligible:wineEligible,barUnlockedAt:wineDone?bestAt??user.barUnlockedAt??null:null})}]
  }))

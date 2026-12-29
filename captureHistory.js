@@ -2,7 +2,7 @@ import {fishNames} from './shared/fish.js'
 import {speciesName,illegalGame,smallGame,condition} from './shared/hunting.js'
 import {readSoloCaptures,SOLO_CAPTURE_LIMIT} from './solo/captures.js'
 
-const labels={all:'Todas',fish:'Peces',crayfish:'Cangrejos',hunt:'Caza'}
+const labels={all:'Todas',fish:'Peces',crayfish:'Cangrejos',hunt:'Caza',birds:'Pájaros'}
 const locations={carp:'Charca de Angelón',crayfish:'Río de Villanueva'}
 const zones={head:'Cabeza',torso:'Pecho',belly:'Vientre',legs:'Patas',wings:'Ala'}
 const date=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
@@ -24,6 +24,7 @@ const paths={
  boar:'M6 17 10 8l12-3 7 10 7 2-2 7H20L9 28M15 11 12 3l8 3m5 10h.2M28 23q4 0 4-5-4 4-7 3M5 11l6-6'
 }
 function icon(kind){
+ if(kind==='birds')kind='pigeon'
  return '<svg viewBox="0 0 38 32" aria-hidden="true"><path d="'+paths[kind]+'"/></svg>'
 }
 function el(tag,cls='',text){
@@ -35,7 +36,8 @@ function el(tag,cls='',text){
 
 function entry(row,local){
  const {kind,species,tutorial}=row
- const name=kind==='fish'?fishNames[species]||'Pez':kind==='hunt'?speciesName(row):'Cangrejo de río'
+ const name=kind==='fish'?fishNames[species]||'Pez':
+  kind==='hunt'?speciesName(row):kind==='birds'?row.name+' '+row.color:'Cangrejo de río'
  const li=el('li','capItem')
  li.dataset.kind=kind
  const image=el('span','capIcon')
@@ -45,7 +47,13 @@ function entry(row,local){
  const place=kind==='hunt'?'La Vega':locations[species]||'Laguna del Arquillo'
  const tags=[place]
  let measure,extra
- if(kind==='hunt'){
+ if(kind==='birds'){
+  tags[0]=['perdiz','torcaz'].includes(species)?'La Vega':'Parque de Angelón'
+  if(row.loot)title.append(el('small','','Botín'))
+  if(row.rare)title.append(el('small','','Excepcional'))
+  measure='Tamaño '+row.size
+  if(!local&&!tutorial)extra='Valor · '+number(row.price)+' monedas'
+ }else if(kind==='hunt'){
   const antlers=row.points?row.points+(row.points===1?' punta por asta':' puntas por asta'):'Sin cuernas'
   if(row.plot)tags[0]+=' · '+row.plot
   tags.push(smallGame(row)?'Caza menor':illegalGame(row)?'Caza ilegal':species==='deer'?antlers:'Colmillos de talla '+row.points,zones[row.zone])
@@ -73,6 +81,7 @@ const noRows={
  all:'Aquí aparecerán tus próximas capturas. Se guardan aunque luego las vendas o las sueltes.',
  fish:'Aprende a pescar en la charca de Angelón y prueba suerte en el Arquillo.',
  crayfish:'Cada vez que saques una cangrejera, verás aquí el lote completo.',
+ birds:'Tras «El rey del río», busca a Axel en el parque de Angelón.',
  hunt:'Aquí aparecerán los animales que abatas en la Vega.'
 }
 export function openCaptures(user,request){
@@ -100,7 +109,7 @@ export function openCaptures(user,request){
  one('.capClose').onclick=()=>dialog.close()
  nav.hidden=!request
  let local=!request,kind='all',page=1,active
- for(const key of ['fish','crayfish','hunt']){
+ for(const key of ['fish','crayfish','birds','hunt']){
   const b=el('button')
   b.type='button'
   b.dataset.kind=key
@@ -112,8 +121,9 @@ export function openCaptures(user,request){
   const best={fish:s.bestFish&&mass(s.bestFish),hunt:s.bestHunt&&scale(s.bestHunt),crayfish:s.bestCrayfish&&s.bestCrayfish+' por red'}
   for(const b of filters.children){
    const key=b.dataset.kind
-   b.querySelector('strong').textContent=number(s[key])
-   b.querySelector('small').textContent=best[key]?'Récord · '+best[key]:'Sin capturas'
+   b.querySelector('strong').textContent=number(s[key]??0)
+   b.querySelector('small').textContent=key==='birds'&&s.birds?
+    'Excepcionales · '+number(s.rareBirds):best[key]?'Récord · '+best[key]:'Sin capturas'
   }
  }
  function paint(data){

@@ -4,6 +4,8 @@ import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {huntOffers} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
+import {cageIcon} from '../birdIcon.js'
+import {describe as birdLabel} from '../shared/birds.js'
 
 const icons={
  fishingRod:'<path d="M2 22l6-8 1.8 1.4-6 7Zm7-7.5Q15 3 21 3v10m-9-3-1.6-1m5.4-2.6-1.2-1.5M13 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm8-5v4a2 2 0 0 1-4 0v-2l1.5 1"/>',
@@ -235,23 +237,31 @@ export function createBag(root,dispatch,close){
     if(ITEMS[id].protectionMs)set(row.querySelector('small'),reason||ITEMS[id].info)
    }
   }
-  const nextKey=[!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
-   ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id)].join(',')
+  const poles=me.birdSticks?.filter(s=>s.mine).length??0
+  const nextKey=[poles,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+   ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
+   me.birdGear?.cages,me.birdGear?.bait,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
    lotsKey=nextKey
    for(const node of lots)node.remove()
    lots.length=0
-   function gear(id,name,info){
+   function gear(id,name,info,permanent=true){
     const node=document.createElement('div')
     node.className='bg-row'
-    node.innerHTML='<span class="bg-icon">'+icon(id)+'</span><div class="bg-description"><h4></h4><small></small></div>'
+    node.innerHTML='<span class="bg-icon">'+(id==='cage'?cageIcon:icon(id))+'</span><div class="bg-description"><h4></h4><small></small></div>'
     node.querySelector('h4').textContent=name
-    node.querySelector('small').textContent='Permanente · '+info
+    node.querySelector('small').textContent=(permanent?'Permanente · ':'')+info
     stock.append(node)
     lots.push(node)
    }
    if(me.fishingRod)gear('fishingRod','Caña de pescar','Se equipa en el hidropedal.')
    if(me.traps)gear('trap','Cangrejera × '+me.traps,'Gasta una porción de hígado por lance.')
+   if(me.birdsDone&&me.birdGear){
+    const {birds,cages,bait}=me.birdGear
+    gear('cage','Jaulas ocupadas '+birds.length+' / '+cages+' · Cebo de liga × '+bait,
+     poles?'Reservadas para los palos · '+poles:'En el parque o la Vega. Cada palo necesita una jaula libre.',false)
+    for(const bird of birds)gear('cage',birdLabel(bird),'Axel · '+bird.price+' monedas · A salvo si mueres',false)
+   }
    for(const lot of [...fishOffers(me),...huntOffers(me)]){
     const node=document.createElement('div')
     node.className='bg-row'

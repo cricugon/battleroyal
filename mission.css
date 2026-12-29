@@ -232,3 +232,10 @@
  #mission .jobAnswers button{min-height:43px}
 }
 body:has(#mission .jobCall:not([hidden])) #storeHint{display:none}
+#mission #missionAction.birdPlace{top:auto;bottom:calc(16% + var(--gap));min-height:44px;padding:6px 15px;
+ color:#ffdf91;background:#10232be8;border:1px solid #ffd36d88;font-size:17px}
+#missionAction.birdPlace kbd{background:#ffdf91;color:#172734}
+#mission #missionAction.birdPlace:hover{background:#243d44}
+@media(min-height:501px){
+ #hud:has(#mission:not([hidden]) .birdCard:not([hidden])) #status{top:max(28%,170px);max-width:72vw;white-space:normal;text-align:center;pointer-events:none}
+}

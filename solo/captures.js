@@ -1,4 +1,5 @@
 import {PAGE_SIZE,addCapture,emptySummary} from '../shared/captures.js'
+import {validBird} from '../shared/birdSpecies.js'
 
 // Individual conserva el libro en este dispositivo, separado por cuenta.
 const session=new Map()
@@ -6,7 +7,9 @@ const keyFor=account=>account?'robledo-royale-solo-captures-'+account:'robledo-r
 export const SOLO_CAPTURE_LIMIT=500
 
 function valid(row){
- if(!Number.isSafeInteger(row?.at)||row.at<=0||row.at>8640000000000000||!Number.isFinite(row.weight)||row.weight<=0)return false
+ if(!Number.isSafeInteger(row?.at)||row.at<=0||row.at>8640000000000000)return false
+ if(row.kind==='birds')return !row.loot&&validBird({...row,id:'history'})
+ if(!Number.isFinite(row.weight)||row.weight<=0)return false
  if(row.kind==='fish')return typeof row.species==='string'&&Number.isFinite(row.price)
  return row.kind==='crayfish'&&Number.isInteger(row.count)&&row.count>=5&&row.count<=20
 }

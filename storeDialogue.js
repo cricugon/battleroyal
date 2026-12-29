@@ -77,6 +77,7 @@ export const lines={
   '¿Te echo un pulpo pal Vespino? Siete días pa criar una sandía y en la primera curva, gazpacho.',
   '¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.',
   '¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.',
+  '¿Te echo alpiste, artista? En el parque hay un pájaro que en vez de pío dice «¡Chis, chis!».',
   '¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.'
  ],
  bye:[

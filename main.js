@@ -427,7 +427,7 @@ export async function game(socket,duel,accountId){
   if(!active())return
   if(hunt?.control(k)||vega?.control(k))return
   if(k==='KeyT'&&games?.toggle())return
-  if(k==='KeyZ'&&near&&fishingTrip())return pickup()
+  if(k==='KeyZ'&&near&&(fishingTrip()||job?.birdPrompt))return pickup()
   if(k==='KeyE'&&(workshop?.act()||vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
   if(me.boardSeat!=null){
    if(k==='KeyR')games.stand()
@@ -505,7 +505,7 @@ export async function game(socket,duel,accountId){
    if(action==='holster'&&games?.toggle())return
    if(action==='pickup'&&workshop?.act())return
    if((me.vehicle?action==='recover':action==='pickup')&&vega?.act())return
-   if(action==='pickup'&&near&&fishingTrip())return pickup()
+   if(action==='pickup'&&near&&(fishingTrip()||job?.birdPrompt))return pickup()
    if((action==='car'||action==='pickup')&&(job?.act()||games?.act()||dining?.act()||store.act()))return
    if(me.boardSeat!=null){
     if(action==='reload')games.stand()
@@ -661,6 +661,11 @@ export async function game(socket,duel,accountId){
   p.crayfishDone=!!me.crayfishDone
   p.savingCrayfish=!!me.savingCrayfish
   p.crayfishBusy=!!me.crayfishBusy
+  p.birdsDone=!!me.birdsDone
+  p.birdsBusy=!!me.birdsBusy
+  p.birdsPending=!!me.birdsPending
+  p.birdGear=me.birdGear
+  p.birdSticks=me.birdSticks
   p.traps=me.traps
   p.wineEligible=!!me.wineEligible&&!duel
   p.wineBusy=!!me.wineBusy
@@ -1121,11 +1126,11 @@ export async function game(socket,duel,accountId){
   if(safe||p.smoke||carrying||left||vega?.working){trigger=padTrigger=ads=false;aim=0;p.melee=null}
   p.zoom=zoom()
   const jobVehicle=me.mission&&fleet.cars.find(c=>c.id===me.mission.carId)
+  p.birdBlocked=!!(p.huntFocus||vega?.working||vega?.prompted||near||safe||me.kartTrial)
   const shot=job?.paint(p,me.mission,jobVehicle,me.missionBusy,mode==='play'&&!me.dead,clock.now(),me.forageBusy,me.fiestaBusy)
-  // Pescar, atracar y revisar una red conservan E. El botín tiene su
-  // propio botón cuando ambas acciones coinciden en la orilla o el agua.
+  // La acción de pesca o aves conserva E. El botín tiene su propio botón.
   if(near){
-   const both=fishingTrip()&&job?.prompted
+   const both=(fishingTrip()||job?.birdPrompt)&&job?.prompted
    const key=controls.label('pickup')||(both?'Z':'E')
    nearButton.classList.toggle('waterLoot',!!both||!!p.fishing)
    if(nearButton.firstElementChild.textContent!==key)nearButton.firstElementChild.textContent=key

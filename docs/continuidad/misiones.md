@@ -180,9 +180,21 @@ Fuentes en [el diálogo y la pesca](../../shared/fishing.js), [las cámaras](../
 
 **Lo que queda.** El alumno se lleva solo la captura de su red, entre 5 y 20 cangrejos. Axel recomienda [las dos tiendas](comercios.md#las-cangrejeras-y-el-hígado) y pide que nadie se entere del sitio. El [Tendero bromea con el hígado](comercios.md#qué-se-ha-contado-ya-en-la-tienda) incluso antes de la primera visita. Al terminar se retira el Ribera. Se abren el viaje por libre y el equipo de cangrejos para ese modo.
 
-**Reglas.** `crayfish` se completa una vez en Individual y otra en Todos contra todos. No hay plazo. Si el intento queda a medias se puede volver a empezar. Al terminar desaparece el halo de la charca en ese modo. Se conservan el equipo, el [historial](../../README.md#historial-de-misiones) y las [salidas por libre](../../README.md#pescar-cangrejos-en-el-río). En la sala pública, Axel enseña a una persona por turno y completar la misión da hasta 80 XP. Las monedas se consiguen al vender. En Individual el equipo de práctica es gratuito y no se cobra por las capturas.
+**Reglas.** `crayfish` se completa una vez en Individual y otra en Todos contra todos. No hay plazo. Si el intento queda a medias se puede volver a empezar. Al terminar se cierra el halo del paseo y aparece [el de la segunda lección de Axel](#más-vale-pájaro-en-mano) en ese modo. Se conservan el equipo, el [historial](../../README.md#historial-de-misiones) y las [salidas por libre](../../README.md#pescar-cangrejos-en-el-río). En la sala pública, Axel enseña a una persona por turno y completar la misión da hasta 80 XP. Las monedas se consiguen al vender. En Individual el equipo de práctica es gratuito y no se cobra por las capturas.
 
 Fuentes en [la lección, las charlas y la pesca](../../shared/crayfish.js), [las escenas](../../crayfishScene.js), [las indicaciones en pantalla](../../crayfishView.js), [el coche y los turnos](../../server/missions.js), [las salidas por libre](../../server/riverTrip.js) y [las recompensas](../../server/publicRewards.js).
+
+## Más vale pájaro en mano
+
+**La llamada desde arriba.** Tras [El rey del río](#el-rey-del-río) en ese mismo modo, [Axel](personajes.md#axel) vuelve a llamar a escondidas, ahora desde [una rama del parque de Angelón](pueblo.md#el-árbol-de-axel). Tú lo reconoces. El crío dice que tiene localizados a [los vecinos que crían palomos](personajes.md#los-criadores-de-palomos). «Los palomos se cambian de tejado.» El viaje al río ya ocurrió, pero el niño no da por hecho que oyeras todas las charlas del trayecto o de la espera.
+
+**La lección.** Presta una jaula y un palo con cebo. El jugador va a pie al punto marcado junto a la charca. Axel llama liga al pegamento que brilla en el palo. El alumno coloca el palo, espera de 20 a 60 segundos y recoge un jilguero rojo mediano. Puede moverse durante la espera. De vuelta al árbol, Axel se queda el ejemplar y explica [las jaulas y las entregas](comercios.md#las-jaulas-y-el-cebo-de-liga). El jilguero se anota como tutorial en [Capturas](../../captureHistory.js) y el préstamo termina sin gastar material propio.
+
+**Después.** `birds` se puede repetir sin plazo. En el árbol, si llevas pájaros para entregar, Axel atiende primero las entregas. Cuando quedan vacías las jaulas vuelve a ofrecer la lección. En Todos contra todos, la primera lección da hasta 80 XP y ninguna moneda. En Individual solo se practica en el parque. Terminar allí conserva el premio de la primera vez en la sala pública. La [ficha de Misiones](../../missionHistory.js) guarda repeticiones, fechas, tiempos y récord por modo.
+
+**Las entregas.** Cada vez que vuelves con una captura libre, Axel elige una de las frases correspondientes a la especie. No todos los jugadores habrán oído las mismas. En la sala pública anuncia el importe y devuelve la jaula. En Individual la devuelve vacía y te anima a repetir. La entrega suelta queda fuera de los tiempos y repeticiones de la lección.
+
+Fuentes en [los diálogos y sus variantes](../../shared/birdDialogue.js), [las escenas](../../birdScene.js), [los modelos](../../birdModels.js), [la lección y sus fases](../../shared/birds.js), [las acciones del jugador](../../birdView.js), [Individual](../../solo/birds.js) y [los turnos y capturas de la sala pública](../../server/birds.js).
 
 ## A ras de suelo
 
@@ -198,7 +210,7 @@ Fuentes en [los diálogos](../../shared/kartLesson.js), [las escenas del taller]
 
 ## Qué sobrevive a cada intento
 
-- En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. La lección del Inversor lleva el progreso de cada alumno por separado. La de Axel tiene turno.
+- En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. La lección del Inversor lleva el progreso de cada alumno por separado. Las dos lecciones de Axel tienen turnos independientes.
 - La máquina abandonada tras una baja queda a disposición de cualquiera durante dos minutos en el servidor. La pickup destruida tiene su propia reposición. Al entregar se retira el vehículo del encargo salvo el Montero público del Cazador. El de sustitución se retira. Desatascarlo conserva carga, desgaste y reloj.
 - La ficha de jugador separa los modos y conserva totales y récords aunque falten entradas antiguas. Los últimos tiempos cubren hasta 32 resultados. Un récord no acredita qué escena se vio, qué chiste salió o por dónde se condujo.
 - Se puede saltar una escena. Las instrucciones posteriores deben bastar por sí solas. Si el remate de un diálogo es imprescindible para jugar, convierte la parte necesaria en objetivo visible.

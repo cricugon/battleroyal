@@ -1,4 +1,4 @@
-import {MAX_TRAPS,tackleError,practiceWeight} from '../shared/tackle.js'
+import {MAX_TRAPS,tackleError,practiceWeight,birdGear} from '../shared/tackle.js'
 import {CAPACITY,ITEMS} from '../shared/catalog.js'
 
 // El material de práctica pertenece al perfil local, también sin conexión.
@@ -8,6 +8,7 @@ export function restorePractice(p,account){
  try{saved=JSON.parse(localStorage.getItem(key(account)))}catch{}
  p.fishingRod=p.fishingDone&&saved?.rod===true
  p.traps=p.crayfishDone&&Number.isSafeInteger(saved?.traps)&&saved.traps>=0?Math.min(saved.traps,MAX_TRAPS):0
+ p.birdGear=birdGear(p.birdsDone?saved?.birdGear:null)
  p.bag={}
  for(const id of ['bait','liver']){
   if(id==='bait'?!p.fishingDone:!p.crayfishDone)continue
@@ -17,16 +18,21 @@ export function restorePractice(p,account){
 }
 export function savePractice(p,account){
  const gear={rod:!!p.fishingRod,bait:p.bag?.bait??0,traps:p.traps??0,liver:p.bag?.liver??0}
+ if(p.birdsDone)gear.birdGear=birdGear(p.birdGear)
  try{localStorage.setItem(key(account),JSON.stringify(gear))}catch{}
 }
 export function practiceStock(p){
  return {soloPractice:true,fishingDone:p.fishingDone,fishingRod:p.fishingRod,bait:p.bag?.bait??0,
+  ...(p.birdsDone&&{birdsDone:true,birdGear:birdGear(p.birdGear)}),
   crayfishDone:p.crayfishDone,traps:p.traps??0,liver:p.bag?.liver??0,weight:practiceWeight(p)}
 }
 export function takePractice(p,account,offer){
  const error=tackleError(practiceStock(p),offer)
  if(error)return error
- if(offer.id==='fishingRod')p.fishingRod=true
+ if(offer.group==='birds'){
+  p.birdGear??=birdGear()
+  p.birdGear[offer.item]+=offer.count
+ }else if(offer.id==='fishingRod')p.fishingRod=true
  else if(offer.id==='trap')p.traps=(p.traps??0)+1
  else if(ITEMS[offer.id]?.type==='bait')p.bag[offer.id]=(p.bag[offer.id]??0)+offer.count
  else return 'Artículo de práctica desconocido.'

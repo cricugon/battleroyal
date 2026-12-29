@@ -108,14 +108,17 @@ function vehicleIcon(g,x,y,r){
 }
 
 function missionIcon(g,x,y,kind,r){
- const color=['dump','load','return','roof','lake'].includes(kind)?'#65f9d1':kind==='busy'?'#b4c0c6':'#ffce46'
+ const color=['dump','load','return','roof','lake','birdReady'].includes(kind)?'#65f9d1':kind==='busy'||kind==='birdWait'?'#b4c0c6':'#ffce46'
  g.save()
  g.translate(x,y)
  g.shadowBlur=10;g.shadowColor='#17232e'
  dot(g,0,0,r,'#15222d',color,3)
  g.shadowBlur=0
  g.textAlign='center';g.fillStyle=color;g.font='bold '+r*1.52+'px Cond'
- if(kind==='lake'){
+ if(kind==='birdWait'){
+  path(g,[[-.42*r,-.5*r],[.42*r,-.5*r],[-.42*r,.5*r],[.42*r,.5*r],[-.42*r,-.5*r]],null,color,3,false)
+ }else if(kind==='birdReady')g.fillText('!',0,r*.5)
+ else if(kind==='lake'){
   path(g,[[-.67*r,-.08*r],[.67*r,-.08*r],[.41*r,.28*r],[-.41*r,.28*r]],color)
   path(g,[[-.45*r,-.22*r],[.06*r,-.68*r],[.06*r,-.22*r]],color)
   path(g,[[-.55*r,.46*r],[.55*r,.46*r]],null,color,2,false)
@@ -133,6 +136,8 @@ export function missionPinLayout(marker,point){
  })
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
  const housing=point.mission==='housing'||point.mission==='sphinx'
+ // Por encima del rótulo de la siega y a la izquierda del campo de fútbol.
+ if(point.mission==='birds')return {u,v,x:u-90,y:v-67,left:10,top:v-164,width:242}
  if(point.mission==='crayfish'){
   if(u>862)return {u,v,x:u-28,y:v-17,left:869,top:v-91,width:149}
   if(point.x< -290)return {u,v,x:u+14,y:v+43,left:12,top:v+70,width:179}
@@ -188,7 +193,7 @@ export function missionPin(g,marker,point){
  const title=point.mission==='poaching'?poachingTitle:point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
+ const house=point.mission==='birds'||point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)
@@ -240,7 +245,8 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const job=p.missionMarker
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
-  if(!force&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
+  const birdKey=[p.birdMarker?.kind,p.birdMarker?.x,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
+  if(!force&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
    p.corderoMarker?.kind===previousCordero?.kind&&p.corderoMarker?.x===previousCordero?.x&&
@@ -250,6 +256,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    p.wineMarker===previousWine&&p.wineOther===previousOther&&previousFishing===fishing&&
    view.riverGate===!!p.riverMarker&&river?.kind===previousRiver?.kind&&river?.x===previousRiver?.x&&river?.z===previousRiver?.z&&river?.route===previousRiver?.route&&
    p.fiestaMarker?.kind===previousFiesta?.kind&&p.fiestaMarker?.x===previousFiesta?.x&&p.fiestaMarker?.z===previousFiesta?.z)return view
+  view.birdKey=birdKey
   previousMission=job
   previousFiesta=p.fiestaMarker
   previousCordero=p.corderoMarker
@@ -303,6 +310,10 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
   const points=lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:
    vega?[p.huntMission&&p.huntMarker,!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
+  if(!lake&&!cubillo&&perimeter!==DUEL_BOUNDS){
+   if(!vega)points.push(p.birdMarker)
+   for(const s of p.birdPins??[])if(!!vega===inVega(s.x,s.z))points.push(s)
+  }
   if(lake&&p.lakeTrip)points.push({...beach,kind:'lake'})
   for(const point of points){
    if(!point)continue

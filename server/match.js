@@ -31,6 +31,7 @@ import {MissionCars,VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish}
 import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
 import {SphinxMission} from './sphinxMission.js'
+import {Birds} from './birds.js'
 import {WineMission} from './wineMission.js'
 import {BarTable,nearBar} from './barTable.js'
 import {BoardTable} from './boardTable.js'
@@ -112,6 +113,7 @@ export class Match{
    this.montero=createMontero()
    this.cars.push(this.montero)
    this.fishing=new Fishing(this)
+   this.birds=new Birds(this)
    this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
   }
@@ -249,6 +251,7 @@ export class Match{
  missionFor(p){
   if(p.kartTrial)return this.karts
   if(p.riverTrip)return this.river
+  if(p.birdRun)return this.birds
   if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
@@ -336,6 +339,7 @@ export class Match{
     if(user.fishingRod)prev.fishingRod=true
     if(user.crayfishDone)Object.assign(prev,{crayfishDone:true,traps:user.traps??0})
    }
+   this.birds?.sync(prev,user)
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
@@ -372,6 +376,7 @@ export class Match{
    if(user.fishingRod)p.fishingRod=true
    if(user.crayfishDone)Object.assign(p,{crayfishDone:true,traps:user.traps??0})
   }
+  this.birds?.sync(p,user)
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
@@ -386,6 +391,7 @@ export class Match{
   return p
  }
  disconnect(p,reason){
+  this.birds?.leave(p)
   this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
@@ -403,6 +409,7 @@ export class Match{
  }
  leave(p,voluntary=false){
   if(!this.players.has(p.id))return
+  this.birds?.leave(p)
   this.hunting?.drop(p)
   this.counter?.close(p)
   this.barTable.release(p)
@@ -721,6 +728,7 @@ export class Match{
    }
    if(v.type==='housingStart')return this.housing.start(p)
    if(v.type==='sphinxStart')return this.sphinx?.start(p)
+   if(v.type==='birdAct')return this.birds?.act(p,v)
    if(v.type==='sphinxAct')return this.sphinx?.act(p,v.phase)
    if(v.type==='wineStart')return this.wine.start(p)
    if(v.type==='wineTalk')return this.wine.talk(p)
@@ -869,6 +877,7 @@ export class Match{
   this.barTable.release(p)
   this.board.release(p)
   this.missionFor(p)?.release(p,true)
+  this.birds?.leave(p,true)
   // Keep the body and dropped items on the side reached at impact.
   if(p.vault)settleVault(p,p.vault.elapsed>=p.vault.duration/2)
   p.dead=true;p.fallHit=fallHit;p.respawnAt=this.now+(p.bot?botRespawn:RESPAWN);p.deaths++
@@ -1089,6 +1098,7 @@ export class Match{
   this.crayfish.step()
   this.housing.step()
   this.sphinx?.step()
+  this.birds?.step()
   this.wine.step()
   this.board.step()
   if(active.length)this.traffic?.step(dt,this.echato&&!this.echato.dead?[...active,this.echato]:active)
@@ -1199,6 +1209,7 @@ export class Match{
    ...(p.vehicle?.stopZ!=null&&{stopZ:p.vehicle.stopZ}),
    ...(p.housing?{mission:{...p.housing}}:(this.housing.owner||this.sphinx?.owner)&&!p.housingReserved&&{housingBusy:true}),
    ...this.sphinx?.snapshot(p),
+   ...this.birds?.snapshot(p),
    ...(p.housingReserved&&{housingReserved:true}),
    ...(p.wineEligible&&{wineEligible:true}),
    ...(this.wine.owner===p?{mission:{...this.wine.run}}:this.wine.owner&&p.wineEligible&&{wineBusy:true}),

@@ -1,7 +1,8 @@
 import {TITLE as fishingTitle} from './shared/fishing.js'
 import {kartTitle} from './shared/kartLesson.js'
 import {TITLE as netTitle} from './shared/crayfish.js'
-import {readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
+import {TITLE as birdTitle} from './shared/birds.js'
+import {readSoloBirds,readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
 import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
@@ -295,6 +296,27 @@ const catalog=[{
  localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador. Solo una vez.',
  prize:'Desbloquea el río, las redes y la venta de cangrejos a 1 moneda por unidad. Hasta 80 XP. Solo una vez.'
 },{
+ id:'birds',name:birdTitle,place:'Parque de Angelón',local:readSoloBirds,
+ art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <circle cx="185" cy="68" r="52" fill="#ffdd8d"/>
+ <path d="M0 90Q70 55 158 97T310 75V155H0" fill="#4a8a6e"/>
+ <path d="M308 80Q186 117 4 131v14Q147 126 237 109l71-14zM91 125L51 91l26 15 31 16Z" fill="#512f27"/>
+ <path fill="#94c85c" d="M80 109q-22-37-61-32 19 29 61 32M100 121q-25-40-8-62 24 30 8 62M243 100q6-37 47-46-17 37-47 46M255 98q20 23 47 20-21-26-47-20M111 130q-7 26-61 25 25-23 61-25"/>
+ <g stroke="#45251e" stroke-linejoin="round" fill="none" stroke-width="3"><path d="M163 87l-7 24 9 2m-9-2-8 3m31-29 1 21 9 3m-9-3-7 6"/></g>
+ <path fill="#202334" d="M145 73l-56 13 12 4-6 10 54-13Z"/>
+ <path fill="#fff3db" d="M133 73q26-17 43-34c20-24 47-12 42 13q-4 48-47 45-22-1-38-24Z"/>
+ <path fill="#c88a58" d="M130 75q17-13 47-37l16 16q17 27-9 36-26 8-54-15Z"/>
+ <path fill="#202334" d="M114 87q36-29 50-31 19-1 16 11-2 17-66 20M173 42q20-33 42-9l-7 10q-24-9-18 17l-15-9Z"/>
+ <path fill="#f3bf2c" d="M141 66l12-7 16 17-13 5Z"/>
+ <path fill="#e94025" d="M215 32q10 8 2 26l-18 3q10-6 3-16l3-10z"/>
+ <path fill="#ffaf49" d="M219 39l16 6-16 5Z"/>
+ <circle cx="208" cy="41" r="4" fill="#1b1721"/><circle cx="209" cy="40" r="1.4" fill="#fff"/>
+ <path d="M129 79l7-1m1-5 5-1m-2 9 7-1" stroke="#fff3db" stroke-width="2.6"/>
+ </svg>`,
+ hint:`Termina «${netTitle}» en este modo y busca a Axel entre los árboles del parque. Te prestará lo necesario para atrapar tu primer pájaro.`,
+ localPrize:'Desbloquea las jaulas y el cebo de liga para practicar gratis en el parque. Puedes repetir la lección.',
+ prize:'Desbloquea el equipo en las dos tiendas y la venta de pájaros a Axel. Hasta 80 XP la primera vez. Puedes repetir la lección.'
+},{
  id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#122945"/>
@@ -395,7 +417,11 @@ function missionSheet(item,stats,local){
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza y Montero desbloqueados</strong>Este encargo ya está cerrado. En casa del Cazador puedes jugar a «${poachingTitle}» tantas veces como quieras.</p>`)
  }
  if(item.id==='crayfish'){
-  sheet.insertAdjacentHTML('beforeend','<p class="msNote msHousing"><strong>Río desbloqueado</strong>La lección de Axel solo se completa una vez. Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz.</p>')
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Río desbloqueado</strong>Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz. Vuelve al parque de Angelón para jugar a «${birdTitle}» con Axel.</p>`)
+ }
+ if(item.id==='birds'){
+  const where=local?'Puedes practicar gratis en el parque.':'Ya puedes capturar pájaros en el parque y en la Vega y vendérselos a Axel de uno en uno.'
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Jaulas y cebo de liga desbloqueados</strong>${where} Vuelve al árbol de Axel con las jaulas vacías para repetir la lección.</p>`)
  }
  if(!recent.length){
   sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. No hay fechas ni tiempos individuales de esas partidas.</p>')

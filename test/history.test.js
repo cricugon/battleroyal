@@ -9,6 +9,8 @@ import { MatchLog } from '../server/matchLog.js'
 import { HUNT_DEER } from '../shared/huntTutorial.js'
 import { RIVER_SPOTS } from '../shared/river.js'
 import { free } from '../shared/crayfish.js'
+import { birdRecord } from '../shared/captures.js'
+import { lessonBird, rollBird } from '../shared/birdSpecies.js'
 
 const uri = process.env.MONGO_TEST_URI
 const options = { skip: !uri && 'Define MONGO_TEST_URI para probar con una base temporal.', timeout: 45000 }
@@ -164,7 +166,8 @@ test('Capturas · solo se anota al pescar o abatir, con páginas y récords priv
   assert.equal(first.pageSize, 8)
   assert.equal(first.captures.length, 8)
   assert.deepEqual(first.summary, {
-    fish: 10, hunt: 1, crayfish: 15, bestFish: Math.max(...fish), bestHunt: deer.size, bestCrayfish: 15
+    fish: 10, hunt: 1, crayfish: 15, bestFish: Math.max(...fish), bestHunt: deer.size, bestCrayfish: 15,
+    birds: 0, rareBirds: 0
   })
   const [net, animal] = first.captures
   assert.equal(net.kind, 'crayfish')
@@ -185,6 +188,31 @@ test('Capturas · solo se anota al pescar o abatir, con páginas y récords priv
   assert.equal(last.captures[1].species, 'carp')
   assert.ok(last.captures[1].tutorial && last.captures[1].released)
   assert.deepEqual(last.summary, first.summary)
+})
+
+test('Capturas · el historial privado de pájaros distingue la lección, la captura propia y el botín', options, async t => {
+  const { svc, register, history, join, restart } = await setup(t)
+  const [a, b] = await Promise.all(['Pluma', 'Alas'].map(register))
+  await join(a)
+  const m = svc.match, p = m.players.get(a.id)
+  const own = rollBird('park', randomUUID(), () => 0)
+  const loot = rollBird('vega', randomUUID(), () => .999)
+  m.capture(p, birdRecord(lessonBird(), false, m.now - 2, true))
+  m.capture(p, birdRecord(own, false, m.now - 1))
+  m.capture(p, birdRecord(loot, true, m.now))
+  await leave(a)
+  await restart()
+  const { total, captures, summary } = await history(a, '/captures?kind=birds')
+  assert.equal(total, 3)
+  assert.equal(summary.birds, 3)
+  assert.equal(summary.rareBirds, 1)
+  assert.deepEqual(captures.map(r => [r.species, r.loot, r.tutorial]), [
+    ['torcaz', true, false], ['gorrion', false, false], ['jilguero', false, true]
+  ])
+  assert.deepEqual([captures[0].color, captures[0].size, captures[0].price], ['blanca', 'grande', 900])
+  assert.ok(captures.every(r => !('id' in r || '_id' in r || 'userId' in r)))
+  assert.equal((await history(a, '/captures?kind=hunt')).summary.birds, 3)
+  assert.equal((await history(b, '/captures?kind=birds&userId=' + a.id)).total, 0)
 })
 
 // El servidor decide si la acción es letal y actualiza sus contadores reales.

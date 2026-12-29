@@ -107,15 +107,16 @@ La selección se guarda en tu cuenta y se aplica al recoger cualquier arma de es
 
 ## Historial de capturas
 
-En el perfil, junto a **Misiones**, pulsa **Capturas**. Durante la partida abre **Pausa → Mis capturas**. Elige el modo y pulsa **Peces**, **Cangrejos** o **Caza** para filtrar. Pulsa de nuevo el mismo filtro o **Ver todas** para quitarlo. Con mando, L1 y R1 cambian de modo en la cabecera y de página en la lista.
+En el perfil, junto a **Misiones**, pulsa **Capturas**. Durante la partida abre **Pausa → Mis capturas**. Elige el modo y pulsa **Peces**, **Cangrejos**, **Pájaros** o **Caza** para filtrar. Pulsa de nuevo el mismo filtro o **Ver todas** para quitarlo. Con mando, L1 y R1 cambian de modo en la cabecera y de página en la lista.
 
 Cada registro muestra la fecha, la hora local y el lugar de captura. Las capturas de los tutoriales se identifican en la lista.
 
 - **Peces** muestra la especie, el peso y el récord de peso. Si el pez volvió al agua al pescarlo, queda anotado.
 - **Cangrejos** suma los ejemplares y guarda un registro por red recogida, con la cantidad y el peso del lote. El récord es el número máximo en una sola red.
+- **Pájaros** muestra la especie, el color y el tamaño de cada captura con liga, incluido el jilguero de práctica. Cuenta cuántos son excepcionales. En Todos contra todos, indica cuánto vale cada ave enjaulada y marca como **Botín** las que recogiste de palos abandonados.
 - **Caza** registra las siete especies de [la Vega](#caza-en-la-vega). Cada ficha muestra la talla relativa a su especie, el estado y el último impacto. Identifica la caza menor y la ilegal. En ciervos y jabalíes también indica las puntas por asta o la talla de los colmillos y el coto cuando corresponda.
 
-El historial empieza con las nuevas capturas y se conserva al venderlas o perderlas. En **Todos contra todos** es privado y se guarda en tu cuenta. En **Individual** se guardan las últimas 500 fichas en el dispositivo y se conservan los totales y récords de pesca, separados por cuenta o invitado. Para gestionar las piezas que aún llevas encima, usa el inventario o, en Individual, **Pausa → Bolsa de pesca**.
+El historial empieza con las nuevas capturas y se conserva al venderlas o perderlas. En **Todos contra todos** es privado y se guarda en tu cuenta. En **Individual** se guardan las últimas 500 fichas en el dispositivo y se conservan los totales y récords, separados por cuenta o invitado. Para gestionar las piezas que aún llevas encima, usa el inventario o, en Individual, **Pausa → Bolsa de pesca**.
 
 ## Historial de partidas
 
@@ -422,7 +423,17 @@ Cuando completes [El negocio del sedal](#el-negocio-del-sedal), vuelve a pie al 
 2. Aparca al final de la bajada, sal del coche y acércate a Axel en la orilla. Fíjate en cómo coloca la cangrejera. Al cabo de 25 segundos te avisa para **Revisar con Axel**.
 3. En el puesto de al lado elige **Poner hígado** y después **Dejar en la orilla**. Espera al menos 20 segundos y pulsa **Sacar cangrejera**. Si quieres apurar la captura, espera un minuto.
 
-Te quedas los cangrejos de tu red y desbloqueas el material en ambas tiendas. Tras completar la lección desaparece el halo de la charca en ese modo. Puedes [volver al río por tu cuenta](#pescar-cangrejos-en-el-río) cuantas veces quieras. Conservas tu equipo y tu [historial](#historial-de-misiones). En **Todos contra todos** ganas hasta **80 XP** por la lección. Para cobrar las monedas, vende los cangrejos.
+Te quedas los cangrejos de tu red y desbloqueas el material en ambas tiendas. Tras completar la lección aparece [otro halo junto al árbol de Axel](#más-vale-pájaro-en-mano). Puedes [volver al río por tu cuenta](#pescar-cangrejos-en-el-río) cuantas veces quieras. Conservas tu equipo y tu [historial](#historial-de-misiones). En **Todos contra todos** ganas hasta **80 XP** por la lección. Para cobrar las monedas, vende los cangrejos.
+
+### Más vale pájaro en mano
+
+Completa [El rey del río](#el-rey-del-río) en el mismo modo y vuelve al **parque de Angelón**. Busca el halo junto al árbol del otro lado de la charca. Acércate a pie y mira hacia arriba. Axel lleva media tarde contando palomos.
+
+1. Acepta la lección y ve al punto señalado. Axel te presta una jaula y un palo con cebo de liga.
+2. Coloca el palo, espera **entre 20 y 60 segundos** y vuelve a él cuando pique el jilguero. Usa **E** o toca el botón de acción para recogerlo.
+3. Vuelve al árbol. Axel se queda con el jilguero de práctica y tú desbloqueas el [equipo de aves](#capturar-pájaros-con-liga) en las dos tiendas.
+
+Puedes repetir la lección sin límite en **Individual** y **Todos contra todos**. Si llevas pájaros enjaulados, entrégaselos antes a Axel. La primera vez en la sala pública ganas hasta **80 XP**. Las monedas se consiguen al vender las capturas libres.
 
 ### A ras de suelo
 
@@ -457,6 +468,7 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 - [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Otorga hasta 80 XP la primera vez y no paga monedas.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **1 moneda por unidad**.
+- Tras [Más vale pájaro en mano](#más-vale-pájaro-en-mano), Axel paga **de 30 a 900 monedas** por cada ave que le lleves al árbol.
 - Tras [A ras de suelo](#a-ras-de-suelo), en el [taller](#preparar-tu-kart) puedes comprar piezas permanentes de **100 a 1.000 monedas**.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
 - En la [mesa de juegos del Bar Nuevo](#brisca-y-dominó) podéis jugar gratis o poner monedas de la cuenta en un bote común. El ganador se lleva lo que han aportado los participantes.
@@ -624,6 +636,18 @@ En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos t
 
 En **Individual** puedes consultar el peso y soltar capturas en **Pausa → Bolsa de pesca**.
 
+## Capturar pájaros con liga
+
+Después de [Más vale pájaro en mano](#más-vale-pájaro-en-mano), busca **Comprar → Aves** en [Súper M o el estanco](#súper-m-y-estanco). Una moneda compra **cinco porciones de cebo de liga**. Cada **jaula** cuesta **25 monedas** y puedes tener hasta **tres**. Son reutilizables y el equipo de aves queda fuera del límite de peso.
+
+- En el **parque de Angelón** salen gorriones, mirlos, jilgueros, canarios y, de vez en cuando, palomos. En **Todos contra todos** también puedes capturar perdices y torcaces en la **Vega**.
+- Busca tierra despejada a pie, lejos del árbol de Axel, y pulsa **E** o toca el botón de acción. Cada palo consume una porción y reserva una jaula. Separa los palos al menos **2,8 m**. Con tres jaulas libres puedes tener tres palos a la vez.
+- Cada pájaro tarda **entre 20 segundos y un minuto** en picar. En el minimapa, el reloj de arena cambia a una exclamación verde cuando hay una captura. Acércate al palo y vuelve a pulsar **E** o el botón de acción para enjaularla.
+- Vuelve al árbol de Axel. Él es el único comprador y recoge **un pájaro por entrega**, empezando por el primero que capturaste. Recuperas la jaula vacía. En la sala pública paga **de 30 a 900 monedas** según la especie, el tamaño y el plumaje. Abundan los gorriones pardos y es muy raro encontrar un palomo tornasol grande.
+- En **Individual**, el material de práctica es gratuito y Axel recoge tus pájaros sin pagar monedas. El equipo se guarda en este dispositivo. Abre **Pausa → Bolsa de pesca** para consultar las jaulas, los pájaros y el cebo.
+
+**Si mueres en la sala pública**, las jaulas y los pájaros que ya llevan dentro siguen contigo. Cualquier jugador que haya aprendido con Axel y tenga una jaula libre puede recoger lo que pique en tus palos. Dispone de **dos minutos** desde tu muerte o desde la picada si llega más tarde.
+
 ## Súper M y estanco
 
 Busca **Súper M en la calle Huertas, 16** (punto 22 del mapa) o el **estanco de la calle Mayor, 9** (punto 23). Las puertas se abren al acercarte a pie y puedes entrar y salir sin cambiar de pantalla. Dentro se guardan las armas y nadie puede atacar a los clientes. En **Duelo por equipos** las dos tiendas están cerradas.
@@ -645,6 +669,8 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | [Cangrejera](#pescar-cangrejos-en-el-río) | 25 monedas cada una tras aprender con Axel | Permanente, hasta tres |
 | Hígado de cerdo | 5 porciones por 1 moneda | Sin reventa |
 | Cangrejo de río | Solo pescando | 1 moneda por unidad, en un solo lote |
+| [Jaula](#capturar-pájaros-con-liga) | 25 monedas cada una | Permanente, hasta tres |
+| Cebo de liga | 5 porciones por 1 moneda | Una por cada palo |
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |
 | Recarga rápida o empuñadura estable en el estanco | 36 a 96 monedas | Permanente por arma |
 

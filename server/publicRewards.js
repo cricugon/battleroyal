@@ -6,6 +6,8 @@ import {PRICE as sphinxPrice,available as sphinxAvailable} from '../shared/sphin
 import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
 import {REWARD as wineReward} from '../shared/wineInfo.js'
 import {REWARD as flourReward} from '../shared/harinaStory.js'
+import {birdGear} from '../shared/tackle.js'
+import {setupBirdBank} from './birdBank.js'
 import {progressFields,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
@@ -112,6 +114,10 @@ export function setupPublicRewards(db){
     if(!current.missions?.fishing?.runs)return result(current,{error:'locked'},0)
     filter['missions.fishing.runs']={$gt:0}
    }
+   if(kind==='birds'){
+    if(!(current.missions?.crayfish?.runs>0))return result(current,{error:'locked'},0)
+    filter['missions.crayfish.runs']={$gt:0}
+   }
    if((kind==='fishing'||kind==='crayfish'||kind==='kart'||kind==='hunt')&&mission?.runs)return result(current,{error:'completed'},0)
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
@@ -170,6 +176,7 @@ export function setupPublicRewards(db){
     ...(kind==='wine'&&{barUnlockedAt:now}),
     ...(kind==='housing'&&decision.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
     ...(kind==='sphinx'&&decision.paid&&{sphinxPaid:true}),
+    ...(kind==='birds'&&{birdGear:{$ifNull:['$birdGear',birdGear()]}}),
     [path]:{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
    const user=await users.findOneAndUpdate(filter,update,{projection:missionFields,returnDocument:'after'})
@@ -202,12 +209,14 @@ export function setupPublicRewards(db){
   return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
  }
  return {daily,kill,housing,sphinx,fine,
+  birdAction:setupBirdBank(users),
   seenCoto:(id,total)=>users.updateOne({_id:new ObjectId(id),cotoIncome:{$gte:total}},{$max:{cotoSeen:total}}),
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
   fiesta:(id,now,token,elapsed)=>missionReward('fiesta',fiestaReward,id,now,token,elapsed),
   harina:(id,now,token,elapsed)=>missionReward('harina',flourReward,id,now,token,elapsed),
   kart:(id,now,token,elapsed)=>missionReward('kart',0,id,now,token,elapsed),
   crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
+  birds:(id,now,token,elapsed)=>missionReward('birds',0,id,now,token,elapsed),
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),
   poaching:(id,now,token,elapsed)=>missionReward('poaching',0,id,now,token,elapsed),

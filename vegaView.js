@@ -393,5 +393,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,marketChanged,showMap,get working(){return !!working},get open(){return dialog.open}}
+ return {act,paint,finish,travel,control,marketChanged,showMap,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open}}
 }

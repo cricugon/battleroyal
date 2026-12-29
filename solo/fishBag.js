@@ -2,6 +2,7 @@ import {savePractice} from './tackle.js'
 import {CAPACITY,ITEMS} from '../shared/catalog.js'
 import {releaseFish} from '../shared/fish.js'
 import {missingTackle,practiceWeight} from '../shared/tackle.js'
+import {describe as birdLabel} from '../shared/birds.js'
 
 export function setupFishBag(player,account=()=>null){
  const panel=document.getElementById('fishBag')
@@ -18,6 +19,17 @@ export function setupFishBag(player,account=()=>null){
    p.fishingDone?'Para ir al Arquillo, sigue por la N-322 después de la Venta Bonanza.':
    'Aprende a pescar con el Inversor Misterioso en la charca del parque de Angelón.'
   list.replaceChildren()
+  if(p.birdsDone&&p.birdGear){
+   const {cages,birds,bait}=p.birdGear
+   panel.querySelector('output').textContent+=' · Jaulas '+birds.length+'/'+cages+' · Cebo de liga × '+bait
+   if(p.birdSticks?.length)panel.querySelector('output').textContent+=' · Palos '+p.birdSticks.length
+   if(birds.length)panel.querySelector('p').textContent='Devuelve los pájaros a Axel en el árbol de Angelón para vaciar las jaulas.'
+   for(const bird of birds){
+    const row=document.createElement('li')
+    row.textContent=birdLabel(bird)
+    list.append(row)
+   }
+  }
   function rowFor(text,release){
    const index=list.children.length
    const row=document.createElement('li'),button=document.createElement('button')

@@ -38,6 +38,14 @@ export class StoreCounter{
   }
   if(result?.fishingRod)p.fishingRod=true
   if(result?.traps)p.traps=result.traps
+  if(result?.birdGear){
+   p.birdGear=result.birdGear
+   const current=this.match.players.get(p.id)
+   if(current&&current!==p){
+    current.birdGear=result.birdGear
+    current.wallet=result.coins
+   }
+  }
   if(result)this.match.setUpgrades(p,result.storeUpgrades,result.disabledUpgrades)
   if(p.spillAfterTrade){
    delete p.spillAfterTrade
@@ -158,6 +166,7 @@ export class StoreCounter{
    reply({...result,shop,bag:{...p.bag},weight:load(p),
     ...(p.fishingDone&&{fishingDone:true,fishingRod:!!p.fishingRod,bait:p.bag.bait??0}),
     ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0,liver:p.bag.liver??0}),
+    ...(p.birdsDone&&{birdsDone:true,birdGear:p.birdGear}),
     ...(game.length&&{game}),...(fish.length&&{fish})})
   })
  }

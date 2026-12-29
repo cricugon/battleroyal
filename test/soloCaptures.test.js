@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fishRecord,crayfishRecord,emptySummary} from '../shared/captures.js'
+import {fishRecord,crayfishRecord,birdRecord,emptySummary} from '../shared/captures.js'
+import {lessonBird,rollBird} from '../shared/birdSpecies.js'
 import {releaseFish,rollFish} from '../shared/fish.js'
 import {readSoloCaptures,recordSoloCapture,SOLO_CAPTURE_LIMIT} from '../solo/captures.js'
 
@@ -35,6 +36,19 @@ test('Individual · registra la carpa devuelta y los peces soltados sin cruzar c
  assert.equal(captures[0].weight,fish.weight)
  assert.equal(summary.bestFish,fish.weight)
  assert.deepEqual(readSoloCaptures('Luis').summary,emptySummary())
+})
+
+test('Individual · el jilguero de práctica y los pájaros del parque se registran sin admitir botín ni datos alterados',t=>{
+ storage(t)
+ const practice=birdRecord(lessonBird(),false,now,true)
+ const rare=birdRecord(rollBird('park','rare',()=>.999),false,now+1)
+ for(const row of [practice,rare,{...rare,loot:true},{...rare,price:1},{...rare,color:'inventado'}])recordSoloCapture('Ana',row)
+ const {summary,captures}=readSoloCaptures('Ana','birds')
+ assert.deepEqual(summary,{...emptySummary(),birds:2,rareBirds:1})
+ assert.deepEqual(captures,[rare,practice])
+ assert.equal(captures[0].species,'palomo')
+ assert.ok(!('id' in captures[0]))
+ assert.equal(readSoloCaptures().total,0)
 })
 
 test('Individual · cuenta cada red como una tirada y filtra antes de paginar',t=>{

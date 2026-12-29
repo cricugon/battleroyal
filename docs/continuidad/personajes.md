@@ -24,6 +24,8 @@ Mientras conduces el [Ribera granate](misiones.md#el-negocio-del-sedal), el Inve
 
 Al conocer a [Axel](#axel), Tú intentas defender al Inversor con un «Pues dice que tiene negocios hasta en Brasil». El niño quiere contar cangrejos. Cuando levantas tu propia red, ya eres tú quien le pregunta si va a enseñarle la captura al del sombrero.
 
+Al oírlo desde [la rama del parque](misiones.md#más-vale-pájaro-en-mano) reconoces a Axel y le preguntas si ahora pesca en los árboles. Ya conoces la paciencia que piden sus lecciones. Solo en Todos contra todos le preguntas qué pasará con los pájaros si te matan.
+
 En [A ras de suelo](misiones.md#a-ras-de-suelo), al oír dónde irá la meta, imagina el primer percance. «Como pille un bache en Correos, ¿quién me saca de la fuente?». [El Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) también ve venir el chapuzón.
 
 ## El Mecánico
@@ -145,6 +147,14 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 **Al volver.** Pide guardar el secreto del [río](pueblo.md#el-río-de-las-cangrejeras), pero te manda a por más material a las tiendas. El [Tendero habla de hígado](comercios.md#qué-se-ha-contado-ya-en-la-tienda) por su cuenta. Nadie confirma que haya estado allí. Si el jugador deja la lección a medias, puede volver a la charca para intentarlo de nuevo. Una vez que la termina, Axel se despide y el jugador [vuelve al río por su cuenta](../../README.md#pescar-cangrejos-en-el-río). Se desconoce si el Inversor ha oído su desafío o sabe adónde vais.
 
 Fuentes en [el personaje, las redes y las capturas](../../crayfishModels.js), [las escenas](../../crayfishScene.js) y [los diálogos](../../shared/crayfish.js).
+
+**Segunda aparición en [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano).** El mismo niño, con el mismo chaleco, está subido al [árbol del otro lado de la charca](pueblo.md#el-árbol-de-axel). Vuelve el «¡Chis, chis!», esta vez con su nombre en pantalla desde el principio. Dice que lleva media tarde contando palomos y te manda hablar «bajico». Recuerda que ya te enseñó a sacar cangrejos. Al recoger el jilguero señala su careta «colorá» y te dice que lo metas «despacico» en la jaula.
+
+**El trato.** Se queda con el jilguero de la lección. Después recibe los pájaros de uno en uno y siempre devuelve la jaula. En la sala pública paga y en Individual recuerda que es una práctica. Entre [sus posibles comentarios](../../shared/birdDialogue.js) están las moras del río si recibe un mirlo, su padre al oír un canario y el sombrero del vendedor de pisos si le llevan una torcaz. El guiño a las moras se entiende aunque el jugador recogiera la red antes de escuchar aquella historia. El [Tendero ofrece alpiste](comercios.md#qué-se-ha-contado-ya-en-la-tienda) sin nombrar al niño.
+
+### Los criadores de palomos
+
+Según [Axel](#axel), varios vecinos del pueblo crían palomos. Cuando le preguntas a quién tiene localizado, aclara que a los dueños, porque los palomos cambian de tejado. Solo aparecen en [su relato](../../shared/birdDialogue.js). Quedan por conocer sus nombres, aspecto, carácter y forma de hablar. Ninguna escena identifica sus casas ni establece de dónde viene el ave de una entrega, aunque Axel crea reconocerla.
 
 ## Echato
 

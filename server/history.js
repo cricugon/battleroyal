@@ -176,7 +176,7 @@ export async function setupHistory(app, db, auth) {
   })
   router.get('/captures', async (req, res) => {
     const { kind = 'all', page: raw = '1' } = req.query
-    if (!['all', 'fish', 'hunt', 'crayfish'].includes(kind) || typeof raw !== 'string' || !/^[1-9]\d{0,14}$/.test(raw)) {
+    if (!['all', 'fish', 'hunt', 'crayfish', 'birds'].includes(kind) || typeof raw !== 'string' || !/^[1-9]\d{0,14}$/.test(raw)) {
       return res.status(400).json({ error: 'Tipo o página de capturas no válidos.' })
     }
     const page = Number(raw)
@@ -192,7 +192,8 @@ export async function setupHistory(app, db, auth) {
         ],
         stats: [{ $group: {
           _id: '$kind', rows: { $sum: 1 }, quantity: { $sum: '$count' },
-          weight: { $max: '$weight' }, size: { $max: '$size' }, batch: { $max: '$count' }
+          weight: { $max: '$weight' }, size: { $max: '$size' }, batch: { $max: '$count' },
+          rare: { $sum: { $cond: ['$rare', 1, 0] } }
         } }]
       } }
     ]).next()
@@ -203,6 +204,7 @@ export async function setupHistory(app, db, auth) {
       if (stat._id === 'fish') Object.assign(summary, { fish: stat.rows, bestFish: stat.weight })
       if (stat._id === 'hunt') Object.assign(summary, { hunt: stat.rows, bestHunt: stat.size })
       if (stat._id === 'crayfish') Object.assign(summary, { crayfish: stat.quantity, bestCrayfish: stat.batch })
+      if (stat._id === 'birds') Object.assign(summary, { birds: stat.rows, rareBirds: stat.rare })
     }
     res.json({ captures: result.rows, page, pageSize: capturePageSize, total, summary })
   })

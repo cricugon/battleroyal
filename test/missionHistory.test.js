@@ -6,6 +6,7 @@ import express from 'express'
 import { ObjectId } from 'mongodb'
 import { createService } from '../dist/service.mjs'
 import { setupAuth } from '../server/auth.js'
+import { setupPanelStats } from '../server/panelStats.js'
 import { mowingBestAt, setupPublicRewards } from '../server/publicRewards.js'
 
 const uri = process.env.MONGO_TEST_URI
@@ -77,6 +78,33 @@ test('El rey del río · requiere la carpa y registra un solo final aunque llegu
   await users.updateOne({ _id: saved._id }, { $set: { 'missions.crayfish.runs': 3 } })
   assert.equal((await crayfish(p.id, date + 310000, randomUUID(), 90000)).reward.error, 'completed')
   assert.equal((await history(p)).missions.crayfish.runs, 3)
+})
+
+test('Más vale pájaro en mano · requiere el río, admite repeticiones y conserva el récord en ficha y panel', options, async t => {
+  const { register, history, fishing, crayfish, birds, db } = await setup(t)
+  const p = await register('Jilguero')
+  const panel = setupPanelStats(db)
+  const stats = async () => (await panel.detail(p.id)).missions.public.birds
+  await fishing(p.id, date, randomUUID(), 50000)
+  assert.equal((await birds(p.id, date, randomUUID(), 78000)).reward.error, 'locked')
+  assert.equal((await stats()).eligible, false)
+  assert.equal((await history(p)).missions.birds, undefined)
+  await crayfish(p.id, date + 120000, randomUUID(), 110000)
+  assert.equal((await stats()).eligible, true)
+  const token = randomUUID()
+  const first = await birds(p.id, date + 240000, token, 78000)
+  assert.equal(first.reward.xp, 80)
+  assert.equal(first.coins, 0)
+  assert.deepEqual((await birds(p.id, date + 240001, token, 78000)).reward, first.reward)
+  const repeat = await birds(p.id, date + 360000, randomUUID(), 60000)
+  assert.equal(repeat.reward.xp, 0)
+  assert.equal(repeat.coins, 0)
+  const expected = { runs: 2, best: 60000, bestAt: date + 360000, recent: [
+    { at: date + 360000, elapsed: 60000, coins: 0, xp: 0 },
+    { at: date + 240000, elapsed: 78000, coins: 0, xp: 80 }
+  ] }
+  assert.deepEqual((await history(p)).missions.birds, expected)
+  assert.deepEqual(await stats(), { ...expected, eligible: true })
 })
 
 const beforeHunt = ['mowing', 'forage', 'housing', 'fiesta', 'wine', 'cordero', 'harina']
