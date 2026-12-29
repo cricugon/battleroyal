@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
-import {load} from '../shared/catalog.js'
+import {load,baitRequirement} from '../shared/catalog.js'
 import {huntOffers,huntRisk,huntFine} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
 import {MAX_TRAPS,MAX_CAGES,birdGear,crayfishOffer,tackleOffers} from '../shared/tackle.js'
@@ -100,7 +100,10 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   // propiedad se comprueban al escribir, no con la copia del jugador.
   const rod=id==='fishingRod',trap=id==='trap',birds=offer.group==='birds'
   const woodTool=id==='tool-axe'||id==='tool-chainsaw'
-  if(offer.group==='lures'&&!p.huntUnlocked)return reject('Completa «Doce puntas» con el Cazador.')
+  if(offer.group==='lures'){
+   const problem=baitRequirement(p,id)
+   if(problem)return reject(problem)
+  }
   if(woodTool&&!p.woodDone)return reject('Completa «Más madera» con Axel para comprar '+(id==='tool-axe'?'el hacha.':'la motosierra.'))
   if(birds&&!p.birdsDone)return reject('Completa «Más vale pájaro en mano» con Axel.')
   if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Axel.')
@@ -113,6 +116,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   const filter={_id,storeVersion:version||{$in:[null,0]}}
   if(offer.group==='lures'){
    filter['missions.hunt.runs']={$gt:0}
+   filter['missions.ambush.runs']={$gt:0}
    filter['storeReceipts.token']={$ne:token}
   }
   if(lot||offer.tackle||offer.river){
@@ -258,6 +262,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     if(birds&&state.coins>=offer.price&&state.storeVersion===version)return {...state,error:'No se pudo confirmar la compra de aves. Vuelve a abrir la tienda.'}
     if(offer.tackle&&state.coins>=offer.price&&state.storeVersion===version)return {...state,error:'No se pudo confirmar la compra de pesca. Vuelve a abrir la tienda.'}
     if(offer.fish)return {...state,error:'No se pudo vender el pez. Revisa el saldo y la mochila.'}
+    if(offer.group==='lures'&&state.coins>=offer.price&&state.storeVersion===version)return {...state,error:'No se pudo confirmar la compra de cebo. Vuelve a abrir la tienda.'}
     if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
      'El pedido ha cambiado. Revisa el saldo y el almacén.'}
     const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':

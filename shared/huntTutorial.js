@@ -4,8 +4,11 @@ import {huntFine} from './hunting.js'
 
 export const TITLE='Doce puntas'
 export const START_RADIUS=1.6
+// Tras la lección de los cebos se recupera la segunda salida repetible.
+export const nextHunt=p=>!p.huntUnlocked?'hunt':p.poachingUnlocked&&!p.ambushUnlocked?'ambush':'poaching'
 export function canStartHunt(p,kind='hunt'){
- const allowed=kind==='poaching'?p.huntUnlocked:p.huntEligible&&!p.huntUnlocked
+ const allowed=kind==='ambush'?p.huntUnlocked&&p.poachingUnlocked&&!p.ambushUnlocked:
+  kind==='poaching'?p.huntUnlocked:kind==='hunt'&&p.huntEligible&&!p.huntUnlocked
  return !!allowed&&!p.team&&!p.hunt&&!p.dead&&!p.vehicle&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&
   Math.hypot(p.x-huntHouse.x,p.z-huntHouse.z)<=START_RADIUS&&Math.abs(p.y-huntHouse.y)<1.2
 }

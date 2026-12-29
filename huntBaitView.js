@@ -9,7 +9,14 @@ const shadow=new CircleGeometry(.4,22)
 const shade=new MeshBasicMaterial({color:0x251710,transparent:true,opacity:.38,depthWrite:false})
 const rim=new RingGeometry(.64,.77,48)
 
-function pile(b){
+export function baitRing(){
+ const ring=new Mesh(rim,new MeshBasicMaterial({color:0xffda73,transparent:true,depthWrite:false}))
+ ring.rotation.x=-Math.PI/2
+ ring.position.y=.065
+ return ring
+}
+
+export function baitPile(b){
  const root=new Group(),o=new Object3D(),color=new Color()
  root.position.set(b.x,vegaHeight(b.x,b.z)+.018,b.z)
  root.quaternion.setFromUnitVectors(up,vegaNormal(b.x,b.z))
@@ -50,9 +57,7 @@ function pile(b){
 
 export function createBaitView(scene,p){
  const group=new Group(),piles=new Map()
- const ring=new Mesh(rim,new MeshBasicMaterial({color:0xffda73,transparent:true,depthWrite:false}))
- ring.rotation.x=-Math.PI/2
- ring.position.y=.065
+ const ring=baitRing()
  scene.add(group)
  const wait=document.createElement('div')
  wait.id='huntWait'
@@ -70,7 +75,7 @@ export function createBaitView(scene,p){
    const key=b.at+'@'+b.x+','+b.z
    keep.add(key)
    if(!piles.has(key)){
-    const model=pile(b)
+    const model=baitPile(b)
     piles.set(key,model)
     group.add(model.root)
    }

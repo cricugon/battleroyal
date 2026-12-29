@@ -5,7 +5,7 @@ import {axeOffer,chainsawOffer,farmOffers,farmSizes,farmTradeError} from './shar
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
 import {baitOffers} from './shared/huntBait.js'
-import {ITEMS,CAPACITY} from './shared/catalog.js'
+import {ITEMS,CAPACITY,baitRequirement} from './shared/catalog.js'
 import {touchDevice} from './touchDevice.js'
 import {nearStore,storeLocal} from './shared/superM.js'
 import {nearEstanco,estancoLocal} from './shared/estanco.js'
@@ -136,7 +136,10 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(o.tackle)return tackleError(data,o)
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
   if(o.hunt||o.fish)return null
-  if(o.group==='lures'&&!data.huntUnlocked)return 'Completa «Doce puntas» con el Cazador.'
+  if(o.group==='lures'){
+   const locked=baitRequirement(data,o.id)
+   if(locked)return locked
+  }
   if(cuttingOffers.includes(o)&&!data.woodDone)return 'Completa «Más madera» con Axel para comprar '+(o===axeOffer?'el hacha.':'la motosierra.')
   if(o.farm)return farmTradeError(data.farmStock,data.coins,o,batch)
   return tradeError(data,o,selling())

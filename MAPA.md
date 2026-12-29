@@ -56,7 +56,7 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Vega del Cubillo
 
-**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) al completar los siete encargos previos en ese modo. Tras entregar el ciervo aparece [Ni un tiro más](README.md#ni-un-tiro-más) en el mismo halo. Puedes venderle en esa puerta la pieza que llevas en brazos (**E**) o caza menor de la mochila con las manos libres (**R**).
+**La casa del Cazador** está frente al cuartel, en la esquina de Correos, Huertas y Federico García Lorca. Busca el mirador curvo de ladrillo sobre la piedra. En Todos contra todos, el Cazador te atiende en la puerta de madera a la derecha de la escalera. Allí aparece la **M** de [Doce puntas](README.md#doce-puntas) al completar los siete encargos previos en ese modo. Tras entregar el ciervo aparece [Ni un tiro más](README.md#ni-un-tiro-más) en el mismo halo. Después se ofrece [A la espera](README.md#a-la-espera) una sola vez. Al terminar vuelve a estar disponible Ni un tiro más. Puedes venderle en esa puerta la pieza que llevas en brazos (**E**) o caza menor de la mochila con las manos libres (**R**).
 
 **La plaza del Montero** queda junto a la fachada. Acércate a pie para consultar en qué zona está el coche si falta. Si lo están usando, lleva carga o está aparcado lejos, el Cazador te presta otro para la misión. Sigue la marca de tu vehículo.
 
@@ -64,7 +64,7 @@ Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cement
 
 **A la derecha, el monte.** Puedes subir a pie, en turismo, en el Montero o en Vespino. Los carteles de **Senda alta** y los postes blancos y amarillos marcan nueve accesos frente a las parcelas V01, V04, V06, V08, V10, V13, V15, V18 y V20. Arriba, una vereda entre carrascas une todas las subidas. Puedes volver por otra bajada. El escarpe del fondo marca el límite del monte. El plano y el minimapa muestran las sendas.
 
-**Torretas de espera.** En el monte, junto a la Senda alta, localiza las casetas **T1, T2, T3, T4 y T5** en el plano y el radar. Las entradas a las huertas más próximas son V02, V06, V11, V14 y V19, respectivamente. Desde el claro, mirando a la caseta, verás la escalera a la derecha. Las ventanas dan hacia las huertas. Puedes [poner un cebo y esperar arriba](README.md#caza-en-la-vega).
+**Torretas de espera.** En el monte, junto a la Senda alta, localiza las casetas **T1, T2, T3, T4 y T5** en el plano y el radar. Las entradas a las huertas más próximas son V02, V06, V11, V14 y V19, respectivamente. Desde el claro, mirando a la caseta, verás la escalera a la derecha. Las ventanas dan hacia las huertas. Puedes [poner un cebo y esperar arriba](README.md#caza-en-la-vega). El Cazador enseña a poner las manzanas en el claro de la **T1** durante [A la espera](README.md#a-la-espera).
 
 **A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo. Por las lindes hay pasos de fauna hacia la huerta vecina y el camino. Los ciervos saltan la cerca y los jabalíes se cuelan bajo el travesaño. Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
 

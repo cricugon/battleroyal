@@ -411,9 +411,20 @@ Después de [Doce puntas](#doce-puntas), vuelve a casa del Cazador en **Todos co
 
 1. Conduce el Montero a la Vega y ve al puesto de la primera senda. Agáchate, abate el jabalí con la escopeta prestada y déjalo allí.
 2. Espera **90 segundos** desde que caiga. Puedes moverte. Al terminar la cuenta atrás, vuelve a agacharte en el puesto si te has apartado. Verás llegar a los buitres y aparecer un lince. El Cazador te explicará el riesgo de vender esas piezas.
-3. Vuelve en el Montero sin carga y aparca junto a la casa. Al terminar se desbloquean la recogida y la venta de [buitres y linces](#caza-en-la-vega). Puedes repetir el encargo.
+3. Vuelve en el Montero sin carga y aparca junto a la casa. Al terminar se desbloquean la recogida y la venta de [buitres y linces](#caza-en-la-vega). El siguiente encargo es [A la espera](#a-la-espera). Cuando lo completes, podrás volver a repetir Ni un tiro más.
 
 Puedes saltar cualquiera de las cuatro escenas con la barra espaciadora, el mando o el botón **Saltar**. La espera en la senda forma parte del juego.
+
+### A la espera
+
+En **Todos contra todos**, vuelve al portal del Cazador después de [Ni un tiro más](#ni-un-tiro-más). Pulsa **E**, usa el mando o toca **Empezar · A la espera**. La misión no exige nivel mínimo, huerta, armas ni cebo propio.
+
+1. Lleva al Cazador en el Montero a la Vega y aparca junto a la primera senda de la derecha.
+2. Sube a pie, gira a la izquierda hacia el claro de la T1 y abre la mochila en el halo. Pulsa **Poner** junto a la **bolsa de manzanas** prestada. No ocupa espacio ni gasta tus cebos.
+3. Ve al pie de la escalera lateral y sube andando. Espera **un minuto** en el piso de la T1 y mira hacia las huertas. Si bajas, la cuenta se pausa hasta que vuelvas a subir. Verás llegar al ciervo y comer. No hace falta disparar.
+4. Regresa en el Montero y aparca junto a la casa del Cazador. Se desbloquean los [cebos de ciervo y jabalí](#caza-en-la-vega) en ambas tiendas. Desde el **nivel 15** podrás preparar el de lince en la mesa de trabajo de Axel.
+
+Solo se completa **una vez por cuenta**. Las cinco escenas se pueden saltar. Si mueres, vuelves al principio.
 
 ### El negocio del sedal
 
@@ -497,6 +508,7 @@ En las cuentas antiguas se indica cuándo empezó el registro completo, el saldo
 - [Harina de otro costal](#harina-de-otro-costal) da **20 monedas** cada vez que vuelves con la harina.
 - [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza legal. El Cazador se queda el ciervo del encargo, sin pago en monedas.
 - [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Otorga hasta 80 XP la primera vez y no paga monedas.
+- [A la espera](#a-la-espera) abre la compra de cebos y la receta de lince de nivel 15. Da hasta 80 XP y ninguna moneda.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **1 moneda por unidad**.
 - Tras [Más vale pájaro en mano](#más-vale-pájaro-en-mano), Axel paga **de 30 a 900 monedas** por ave. Te compra [hasta nueve en 60 minutos](#capturar-pájaros-con-liga).
@@ -615,7 +627,7 @@ Si ya tenías tres huertas al cambiar el límite, al entrar en **Todos contra to
 
 1. [Compra una huerta](#cómo-comprar-y-vender-huertas) en el tablón del Ayuntamiento.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
-3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Si haces [Doce puntas](#doce-puntas) o [Ni un tiro más](#ni-un-tiro-más), viaja en el Montero del Cazador. Para los demás encargos, termina o cancela antes de viajar. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
+3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Si haces [Doce puntas](#doce-puntas), [Ni un tiro más](#ni-un-tiro-más) o [A la espera](#a-la-espera), viaja en el Montero del Cazador. Para los demás encargos, termina o cancela antes de viajar. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Aparca en el camino y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
 4. Entra en tu parcela y elige **Sacar aperos** con **E**, el botón de interacción del mando o un toque en pantalla. Mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.
 5. Labra, siembra, riega y recoge con la hoz. Cada medianoche peninsular cuenta un día de crecimiento si hubo riego. Tras tres días completos seguidos sin agua, la planta se seca. Limpia esa casilla con la azada.
 6. Para regar en bloque, cava una reguera desde el río y abre la compuerta en la boca. Puede girar sin bifurcarse. Cada 30 segundos el agua recorre una casilla y riega las matas contiguas. Vuelve a la boca para cerrar antes del final o espera al cierre automático, incluso sin conexión. Se permite una reguera por cuenta y tres simultáneas en total.
@@ -639,12 +651,12 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 
 **Esperas desde las torretas.** Busca los [cinco puestos de madera T1–T5](MAPA.md#la-vega-del-cubillo) en la Senda alta. No necesitas huerta propia. Sube andando por la escalera lateral y dispara por las ventanas. Si te agachas, acércate al borde para que la bala pase por encima del antepecho.
 
-1. Tras [Doce puntas](#doce-puntas), compra **cebo de jabalí** (maíz) o **de ciervo** (manzanas) en Súper M o el estanco. Cuestan **15 monedas** por unidad y pesan 100 g. Puedes guardarlos en el cobertizo.
+1. Tras [A la espera](#a-la-espera), compra **cebo de jabalí** (maíz) o **de ciervo** (manzanas) en Súper M o el estanco. Cuestan **15 monedas** por unidad y pesan 100 g. Puedes guardarlos en el cobertizo.
 2. En un claro de la Vega, a pie, abre **Inventario** y elige **Poner** junto al cebo. **Soltar** deja el paquete sin abrir. Cada jugador puede tener un cebo activo. Prueba a unos 20 m frente a la torreta.
 3. Sigue la flecha bajo la brújula. Indica la distancia y el tiempo hasta que llegue un animal adicional de esa especie, entre **60 y 120 segundos**. Si nadie lo espanta, come durante 20–30 segundos y se marcha.
 4. El cebo aumenta las opciones de conseguir una pieza grande y un buen trofeo. Para mejorar ambas aún más, sube a una torreta a **80 m o menos** antes de que el animal empiece a acercarse. Por ejemplo, la probabilidad de seis puntas por asta pasa del 14,3 % en libertad al 26,5 % con cebo y al 37 % con cebo y torreta. Se mantienen los precios, los descuentos por daños y el reparto del coto.
 
-**Cebo de lince pendiente de desbloqueo.** La mesa de trabajo y **Mi progreso** muestran la receta de nivel 15. La misión necesaria todavía no está disponible. Harán falta plumas de un gorrión y una perdiz en tus jaulas. El límite previsto es de un reclamo por cuenta y día, dentro del cupo general de linces.
+**Cebo de lince.** Tras [A la espera](#a-la-espera), al alcanzar el **nivel 15**, abre la mesa de trabajo de [Más madera](#más-madera). Lleva un gorrión y una perdiz en tus jaulas. Aprovechas las plumas y conservas ambas aves. Puedes fabricar un cebo y colocar un reclamo por cuenta y día de Madrid. Si no queda cupo de linces, el cebo sigue en la mochila.
 
 **Buitres.** Una pieza en el suelo dura como máximo cinco minutos. Si la dejas en la Vega más de **90 segundos**, llega volando una bandada. Puedes recoger la pieza antes del primer picotazo. Después queda inservible y los restos desaparecen a los 30 segundos. Un disparo cercano espanta a toda la bandada, aunque falles. Solo puedes abatir un buitre por bandada, durante el vuelo de llegada o mientras come. Cada pieza atrae a una sola bandada, salvo los buitres muertos y el ciervo del tutorial, que no atraen ninguna.
 

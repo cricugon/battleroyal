@@ -9,7 +9,7 @@ import {REWARD as flourReward} from '../shared/harinaStory.js'
 import {birdGear} from '../shared/tackle.js'
 import {setupBirdBank} from './birdBank.js'
 import {annotate,ledger,missionLabel,walletText} from './wallet.js'
-import {progressFields,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements} from './wineProgress.js'
+import {progressFields,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements,poachingDone} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
 const MISSION_XP=80
@@ -123,7 +123,7 @@ export function setupPublicRewards(db){
     if(!(current.missions?.birds?.runs>0))return result(current,{error:'locked'},0)
     filter['missions.birds.runs']={$gt:0}
    }
-   if(mission?.runs&&['fishing','crayfish','birds','wood','kart','hunt'].includes(kind))return result(current,{error:'completed'},0)
+   if(mission?.runs&&['fishing','crayfish','birds','wood','kart','hunt','ambush'].includes(kind))return result(current,{error:'completed'},0)
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
     Object.assign(filter,huntRequirements)
@@ -132,6 +132,11 @@ export function setupPublicRewards(db){
     // Las cuentas con «Doce puntas» ya registrado conservan el acceso.
     if(!(current.missions?.hunt?.runs>0))return result(current,{error:'locked'},0)
     filter['missions.hunt.runs']={$gt:0}
+   }
+   if(kind==='ambush'){
+    if(!poachingDone(current))return result(current,{error:'locked'},0)
+    filter['missions.hunt.runs']={$gt:0}
+    filter['missions.poaching.runs']={$gt:0}
    }
    if(kind==='cordero'){
     if(!corderoEligible(current))return result(current,{error:'locked'},0)
@@ -227,6 +232,7 @@ export function setupPublicRewards(db){
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),
   poaching:(id,now,token,elapsed)=>missionReward('poaching',0,id,now,token,elapsed),
+  ambush:(id,now,token,elapsed)=>missionReward('ambush',0,id,now,token,elapsed),
   cordero:(id,now,token,elapsed,fined)=>missionReward('cordero',fined?10:20,id,now,token,elapsed),
   mowing:(id,now,token,elapsed)=>missionReward('mowing',6,id,now,token,elapsed),
   forage:(id,now,token,elapsed)=>missionReward('forage',10,id,now,token,elapsed),

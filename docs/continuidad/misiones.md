@@ -140,7 +140,7 @@ Fuentes en el [guion](../../shared/huntTutorial.js), los [planos](../../huntScen
 
 ## Ni un tiro más
 
-**En la puerta de Huertas.** Basta con que conste una entrega de [Doce puntas](#doce-puntas) en Todos contra todos, incluso en cuentas anteriores a los siete requisitos. [El Cazador](personajes.md#el-cazador) recuerda la senda de don Eustaquio. El jugador pregunta si hay otro de doce puntas. El vecino ha visto un jabalí y quiere enseñar qué pasa después de la caza. Presta las llaves y sube de copiloto. Se mantienen los turnos, la sustitución del [Montero](pueblo.md#la-caza-en-la-vega) y el reintento tras una baja del primer viaje. Desde entonces el Cazador solo ofrece esta segunda salida, que sí se puede repetir.
+**En la puerta de Huertas.** Basta con que conste una entrega de [Doce puntas](#doce-puntas) en Todos contra todos, incluso en cuentas anteriores a los siete requisitos. [El Cazador](personajes.md#el-cazador) recuerda la senda de don Eustaquio. El jugador pregunta si hay otro de doce puntas. El vecino ha visto un jabalí y quiere enseñar qué pasa después de la caza. Presta las llaves y sube de copiloto. Se mantienen los turnos, la sustitución del [Montero](pueblo.md#la-caza-en-la-vega) y el reintento tras una baja del primer viaje. Al regresar se abre [A la espera](#a-la-espera). Tras la tercera salida vuelve a ofrecer esta segunda lección.
 
 **La espera.** En la primera senda, el Cazador señala la tierra removida. El único blanco del encargo es el jabalí. El jugador se agacha en el puesto y usa la escopeta prestada. Si el jabalí se escapa, se repite desde el puesto. Al abatirlo recupera su equipo y deja la pieza allí. Durante 90 segundos de juego se puede mirar alrededor y moverse. El vecino habla de los buitres, de los picotazos y del inconveniente de que te pique la nariz con los prismáticos puestos. Nadie puede aprovechar el jabalí. Si el jugador se ha apartado, debe volver a agacharse en el puesto.
 
@@ -148,9 +148,23 @@ Fuentes en el [guion](../../shared/huntTutorial.js), los [planos](../../huntScen
 
 **De vuelta en Robledo.** Regresan en el Montero sin carga. Frente al cuartel el Cazador señala que desde la ventana se ve su puerta. Advierte del riesgo al intentar vender, da los [precios de las piezas intactas](comercios.md#la-compra-de-caza) y sugiere que quizá pueda echar una mano. Deja la decisión al jugador. La conversación no implica que haya vendido nada ni que haya aceptado una oferta.
 
-**Cuenta y variantes.** El reloj de la espera empieza al caer el jabalí. Cada una de las cuatro escenas se puede saltar sin cambiar el resultado. Una baja durante la espera devuelve al inicio de este encargo. Cancelarlo deja la segunda lección pendiente si aún no constaba una entrega. Tras volver a casa y confirmar el final se pueden recoger, descargar y ofrecer buitres y linces. Antes se pueden abatir en la caza libre. Se puede repetir sin límite. La primera vez concede hasta 80 XP, sin monedas por el encargo.
+**Cuenta y variantes.** El reloj de la espera empieza al caer el jabalí. Cada una de las cuatro escenas se puede saltar sin cambiar el resultado. Una baja durante la espera devuelve al inicio de este encargo. Cancelarlo deja la segunda lección pendiente si aún no constaba una entrega. Tras volver a casa y confirmar el final se pueden recoger, descargar y ofrecer buitres y linces. Antes se pueden abatir en la caza libre. Se puede repetir sin límite después de la tercera lección. La primera vez concede hasta 80 XP, sin monedas por el encargo.
 
 Fuentes en el [guion](../../shared/poaching.js), [el viaje](../../huntScene.js), [las indicaciones y los comentarios de la espera](../../huntMissionView.js), [el servidor](../../server/huntMission.js), [la recogida](../../server/hunting.js) y [la cuenta](../../server/publicRewards.js).
+
+## A la espera
+
+**Inicio y préstamo.** Solo en Todos contra todos. Tras [Ni un tiro más](#ni-un-tiro-más), el [Cazador](personajes.md#el-cazador) espera en el mismo halo. Basta con los dos encargos de caza terminados. Se puede llegar sin conocer a Axel. Según cuenta, a don Eustaquio le gustaban tanto las manzanas que le dejó el árbol pelado y la escalera puesta. El viaje vuelve a hacerse en el [Montero](pueblo.md#la-caza-en-la-vega), con el vecino de copiloto. Si falta el todoterreno público se presta otro. En el camino puede bromear con que los guardias querrán parte de la fruta.
+
+**En el claro.** Tras la vista de la [primera torreta](../../shared/huntTowers.js) se aparca al pie de la senda. El vecino espera junto al claro, donde el jugador abre [la mochila](../../online/bag.js) y pulsa «Poner» en la bolsa prestada. El jugador se agacha y deja las manzanas. El Cazador explica que el maíz atrae al jabalí. El [guiño de las manzanas cuadradas](comercios.md#la-compra-de-caza) se entiende con independencia de este viaje.
+
+**En la T1.** El jugador sube por la escalera de la caseta. El Cazador señala el claro y pide silencio. La espera dura un minuto de juego en la plataforma y se pausa si se baja. En la [escena](../../ambushScene.js) se acerca un ciervo, come y el vecino pierde la cuenta al mirar la cornamenta. Explica la ventaja del cebo y de esperar en alto. El animal pertenece a la escena, nadie dispara ni obtiene una pieza. El jugador vuelve al coche y conduce hasta la casa.
+
+**Regreso y consecuencias.** El Cazador indica dónde comprar los [dos cebos](comercios.md#la-compra-de-caza) y cómo hacer el del lince con las plumas de dos aves enjauladas. Recuerda que hay cupo y multa. Que el jugador pregunte por el lince no significa que haya cazado o vendido uno. La [mesa de Axel](pueblo.md#las-choperas-y-la-mesa-de-trabajo) y el nivel 15 son requisitos para fabricar el reclamo, independientes de este viaje. Al despedirse, el vecino dice que va a por la escalera que dejó en el manzano.
+
+**Cuenta y variantes.** Se puede saltar cada una de las cinco escenas con el mismo resultado. Una baja devuelve al portal y deja el coche disponible dos minutos. Al cancelar se retira el préstamo. Las manzanas nunca alteran el inventario real. El [servidor](../../server/huntMission.js) valida el claro, la subida y la espera. La [cuenta](../../server/publicRewards.js) registra un único final, hasta 80 XP y ninguna moneda. El jugador ya puede comprar los cebos y el halo recupera Ni un tiro más.
+
+Fuentes en el [guion](../../shared/ambush.js), [el viaje](../../huntScene.js), [las indicaciones y los comentarios](../../huntMissionView.js) y la [ficha de misiones](../../missionHistory.js).
 
 ## El negocio del sedal
 

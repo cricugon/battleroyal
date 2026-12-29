@@ -7,7 +7,7 @@ import {pickupPlan} from '../shared/catalog.js'
 
 function setup(t=huntTowers[0]){
  const m=new Match({now:100000,crowd:false})
- const p=m.join({id:'cazador',name:'Pablo',huntUnlocked:true})
+ const p=m.join({id:'cazador',name:'Pablo',huntUnlocked:true,poachingUnlocked:true,ambushUnlocked:true})
  const x=t.x-20,z=t.z
  Object.assign(p,{x,z,y:vegaHeight(x,z),deck:null,yaw:Math.PI/2,bag:{boarBait:2,deerBait:1},shieldUntil:0})
  const place=id=>m.action(p,{type:'hunt',action:'bait',id,x:0,z:0,species:'lynx',arrival:0})
@@ -16,7 +16,7 @@ function setup(t=huntTowers[0]){
 
 test('La mochila solo gasta el cebo al colocarlo en el suelo de la Vega, con el permiso real',()=>{
  const t=huntTowers[0]
- for(const change of [{huntUnlocked:false},{huntPermit:true},{x:0,z:0},{team:1},{dead:true},{vehicle:{}},
+ for(const change of [{huntUnlocked:false},{ambushUnlocked:false},{huntPermit:true},{x:0,z:0},{team:1},{dead:true},{vehicle:{}},
   {deck:t.y,y:t.y,x:t.x,z:t.z},{x:t.x,z:t.z,y:vegaHeight(t.x,t.z)},{swing:{}},{jump:.1},{trading:true}]){
   const {p,place,wild}=setup()
   Object.assign(p,change)
@@ -26,7 +26,7 @@ test('La mochila solo gasta el cebo al colocarlo en el suelo de la Vega, con el 
  }
  const {p,place,wild}=setup()
  for(const id of ['bait','toString',['boarBait'],null,'boar','lynxBait'])place(id)
- Object.assign(p,{level:40,poachingUnlocked:true})
+ Object.assign(p,{level:40,poachingUnlocked:true,ambushUnlocked:false})
  assert.ok(pickupPlan(p,{item:'lynxBait',count:1}).locked)
  p.bag.lynxBait=1
  place('lynxBait')

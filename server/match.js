@@ -11,11 +11,10 @@ import {rememberTrip,resumeLocation} from './playerLocation.js'
 import {inLake,inWater,onBeach} from '../shared/arquillo.js'
 import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
-import {lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
-import {ITEMS,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RECONNECT_MS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
+import {ITEMS,baitRequirement,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RECONNECT_MS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
 import {floorY,canMove,rayLimit,installObstacles} from '../shared/physics.js'
 import {nextShotAt,shotAim,shotDirection,addShotHit,traceShot,vehicleFallHit} from '../shared/ballistics.js'
@@ -354,6 +353,7 @@ export class Match{
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
    if(prev.huntUnlocked&&user.poachingUnlocked)prev.poachingUnlocked=true
+   if(prev.poachingUnlocked&&user.ambushUnlocked)prev.ambushUnlocked=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    if(prev.returnSpot){
     resumeLocation(this,prev,prev.returnSpot)
@@ -396,6 +396,7 @@ export class Match{
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
   if(p.huntUnlocked&&user.poachingUnlocked)p.poachingUnlocked=true
+  if(p.poachingUnlocked&&user.ambushUnlocked)p.ambushUnlocked=true
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
@@ -634,7 +635,7 @@ export class Match{
   if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute,p.cabins)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned,locked}=pickupPlan(p,l)
-  if(locked&&item.type==='lure')return this.notice(p,l.item==='lynxBait'?'Cebo de lince · Misión pendiente':'Completa «Doce puntas» para recoger cebos')
+  if(locked&&item.type==='lure')return this.notice(p,baitRequirement(p,l.item))
   if(locked&&(l.item==='liver'||l.item==='crayfish'))return this.notice(p,'Completa «El rey del río» para recogerlo')
   if(locked&&(l.item==='fish'||l.item==='bait'))return this.notice(p,'Aprende a pescar en la charca de Angelón')
   if(locked)return this.notice(p,'Completa «Doce puntas» para recoger lotes de caza')
@@ -768,6 +769,7 @@ export class Match{
    if(v.type==='harinaStart')return this.harina.start(p)
    if(v.type==='huntStart')return this.huntMission?.start(p)
    if(v.type==='poachingStart')return this.huntMission?.start(p,undefined,'poaching')
+   if(v.type==='ambushStart')return this.huntMission?.start(p,undefined,'ambush')
    if(v.type==='corderoAct')return this.cordero.act(p,v.phase)
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
@@ -1233,7 +1235,7 @@ export class Match{
    ...(p.corderoEligible&&{corderoEligible:true}),
    ...(p.huntEligible&&!p.huntUnlocked&&!this.publicCoins?.savingHunts?.has(p.id)&&{huntEligible:true}),
    ...(p.huntUnlocked&&{huntUnlocked:true}),
-   ...(lynxBaitUnlocked(p)&&{lynxBaitUnlocked:true,lynxBaitMadeAt:p.lynxBaitMadeAt}),
+   ...(p.ambushUnlocked&&{ambushUnlocked:true,level:p.level,lynxBaitMadeAt:p.lynxBaitMadeAt}),
    ...(this.hunting?.wild.lures.has(p.id)&&{huntWait:true}),
    ...(p.poachingUnlocked&&{poachingUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),

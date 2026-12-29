@@ -109,6 +109,12 @@
  position:absolute;inset:0;display:grid;place-items:center;font:normal 40px/1 Cond,sans-serif;color:#ffffff46
 }
 #bag .bg-stock{display:flex;flex-direction:column}
+#bag .bg-row.bg-apples{
+ padding:10px 9px;margin-bottom:8px;
+ border:1px solid #ffca4288;border-radius:4px;background:#ffca4212
+}
+#bag .bg-apples .bg-icon{color:var(--bg-gold)}
+#bag .bg-apples .bg-btn{min-width:72px;min-height:44px}
 #bag .bg-tools{
  display:flex;gap:8px;margin-bottom:5px
 }
@@ -189,6 +195,7 @@
 }
 @media(max-width:740px){
  #bag .bg-scroll{grid-template-columns:1fr}
+ #bag .bg-stock:has(.bg-apples:not([hidden])){order:-1}
  #bag .bg-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
  #bag .bg-slot{min-height:163px;padding:10px;gap:6px}
  #bag .bg-slot-title h4{font-size:17px}

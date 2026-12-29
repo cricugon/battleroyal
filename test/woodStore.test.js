@@ -44,22 +44,28 @@ async function setup(t,home=true){
  return {db,users,_id,p,neighbor,read,store,gardens,run,build}
 }
 
-test('La futura receta comprueba nivel y aves en la cuenta y entrega un solo cebo sin retirar las aves',integration,async t=>{
+test('Cebo de lince · la mesa comprueba misión, nivel, aves y cupo diario sin retirar las aves',integration,async t=>{
  const {users,_id,p,run,read}=await setup(t)
- const craft=()=>run('craft',{kind:'lynxBait',lynxBaitUnlocked:true})
+ const craft=()=>run('craft',{kind:'lynxBait',ambushUnlocked:true,level:100})
  const birdGear={cages:2,birds:[rollBird('park','a',()=>0),rollBird('vega','b',()=>0)]}
  Object.assign(p,{poachingUnlocked:true,birdGear,level:15})
- assert.match((await craft()).error,/misión/)
- // El permiso solo se simula en el jugador del servidor para probar la
- // receta. Ninguna misión ni petición del cliente lo concede todavía.
- p.lynxBaitUnlocked=true
+ assert.match((await craft()).error,/A la espera/)
+ p.ambushUnlocked=true
+ assert.match((await craft()).error,/A la espera/)
+ await users.updateOne({_id},{$set:{'missions.ambush.runs':1}})
  assert.match((await craft()).error,/jaulas/)
  await users.updateOne({_id},{$set:{birdGear,xp:xpForLevel(14)}})
  assert.match((await craft()).error,/nivel 15/)
  await users.updateOne({_id},{$set:{xp:xpForLevel(15)}})
- const made=await craft()
+ p.bag={boarBait:160}
+ assert.match((await craft()).error,/mochila/)
+ assert.equal((await read()).lynxBaitMadeAt,undefined)
+ p.bag={}
+ const [made,other]=await Promise.all([craft(),craft()])
  assert.equal(made.crafted,'lynxBait')
+ assert.ok(other.error)
  assert.equal(made.wood.logs,600)
+ assert.equal((await read()).lynxBaitMadeAt,p.lynxBaitMadeAt)
  delete p.lynxBaitMadeAt
  assert.match((await craft()).error,/hoy/)
  assert.deepEqual(p.bag,{lynxBait:1})
@@ -121,18 +127,22 @@ test('Cobertizo · los cebos de caza requieren el permiso correspondiente al met
  const {p,build,run,read,users,_id}=await setup(t)
  await build('shed')
  p.bag={boarBait:1,deerBait:1,lynxBait:1}
- p.lynxBaitUnlocked=true
+ p.poachingUnlocked=true
+ p.level=15
  const move=(op,item)=>run(op,{id:'bag-'+item,count:1})
- for(const item of ['boarBait','deerBait']){
-  p.huntUnlocked=false
+ for(const item of ['boarBait','deerBait','lynxBait']){
+  p.ambushUnlocked=false
+  assert.match((await run('open')).outside.find(r=>r.id==='bag-'+item).blocked,/A la espera/)
   assert.ok((await move('deposit',item)).error)
-  p.huntUnlocked=true
+  p.ambushUnlocked=true
   assert.equal((await move('deposit',item)).kg,.1)
-  p.huntUnlocked=false
+  p.ambushUnlocked=false
+  assert.match((await run('open')).inside[0].blocked,/A la espera/)
   assert.ok((await move('withdraw',item)).error)
-  p.huntUnlocked=true
+  p.ambushUnlocked=true
   assert.equal((await move('withdraw',item)).kg,0)
  }
+ p.level=14
  assert.ok((await move('deposit','lynxBait')).error)
  const slot='woodStorage.'+key+'.'+cell+'.bag.lynxBait'
  await users.updateOne({_id},{$set:{[slot]:1}})

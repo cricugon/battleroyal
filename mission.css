@@ -36,6 +36,7 @@
 .fishing #mission .jobCard h3{color:#92f2e7}
 .missionTask #north,.missionTask #tip,#hud:has(#missionAction:not([hidden])) :is(#tip,#near){display:none}
 .missionTask .jobCard{top:var(--gap);max-width:min(490px,46vw)}
+.missionTask #hud:has(.jobCard.towerLesson:not([hidden])) #location{display:none}
 #hud:has(#mission:not([hidden]) :is(.jobCard,.jobReward):not([hidden])) :is(#north,.boardLabel,.st-cycle){display:none}
 #hud:has(#mission:not([hidden]) :is(.jobCard,.jobReward):not([hidden])) #protection{left:auto;right:var(--gap);top:calc(var(--gap) + 82px);transform:none}
 .jobCard canvas{width:114px;height:auto;flex:none;border-radius:3px}

@@ -7,12 +7,12 @@ import {createWildlife} from '../shared/wildlife.js'
 import {vegaEntry} from '../shared/vega.js'
 
 const uri=process.env.MONGO_TEST_URI
-test('El futuro cebo de lince admite una colocación válida por cuenta y día de Madrid',{skip:!uri},async t=>{
+test('El cebo de lince admite una colocación válida por cuenta y día de Madrid',{skip:!uri},async t=>{
  const client=await MongoClient.connect(uri)
  const db=client.db('lynx_lure_'+randomUUID())
  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}})
  const _id=new ObjectId(),p={id:String(_id)}
- await db.collection('users').insertOne({_id})
+ await db.collection('users').insertOne({_id,missions:{ambush:{runs:1}}})
  const when=Date.parse('2026-07-14T23:59:58+02:00')
  const counter={beginTrade(){},endTrade(){}}
  let count=0

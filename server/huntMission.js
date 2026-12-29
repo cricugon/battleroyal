@@ -1,5 +1,7 @@
 import {canStartHunt,HUNT_STOP,HUNT_DEER,huntFilms} from '../shared/huntTutorial.js'
 import {HUNT_BOAR,poachingFilms} from '../shared/poaching.js'
+import {AMBUSH_WAIT,BAIT,TOWER,ambushFilms} from '../shared/ambush.js'
+import {onHuntTower} from '../shared/huntTowers.js'
 import {huntHouse,monteroPark,monteroId,createMontero} from '../shared/montero.js'
 import {distance} from '../shared/catalog.js'
 import {recoverySpace,recoverMissionVehicle} from '../shared/driving.js'
@@ -16,9 +18,10 @@ import {resetStance} from '../shared/stance.js'
 
 const busy='El Cazador ya está enseñando a otro vecino.'
 const shotSpot={x:HUNT_STOP.x+3,y:0,z:trailZ(trailHeads[0],HUNT_STOP.x+3)}
-const duration=run=>(run.kind==='poaching'?poachingFilms:huntFilms)[run.phase]
+const duration=run=>(run.kind==='ambush'?ambushFilms:run.kind==='poaching'?poachingFilms:huntFilms)[run.phase]
 const quarry=run=>run.kind==='poaching'?HUNT_BOAR:HUNT_DEER
 const crouched=p=>p.stance==='crouch'&&!p.jump&&!p.vault&&!p.vehicle
+const inTower=p=>distance(p,TOWER)<2.4&&p.deck!=null&&onHuntTower(p,true)&&!p.jump&&!p.vault
 
 function location({x,z}){
  if(inVega(x,z))return 'La Vega'
@@ -73,9 +76,13 @@ export class HuntMission{
   this.owner=this.run=this.car=this.deer=this.loaned=null
  }
  snapshot(p){
-  if(p===this.owner)return {mission:{...this.run}}
+  if(p===this.owner){
+   const mission={...this.run}
+   if(mission.phase==='place')mission.canPlace=this.canPlace(p)
+   return {mission}
+  }
   if(!p.huntEligible&&!p.huntUnlocked)return
-  const state=this.owner?{huntBusy:true}:null
+  const state=this.owner||this.match.publicCoins?.savingAmbush?.has(p.id)?{huntBusy:true}:null
   if(p.dead||p.vehicle||p.hunt||distance(p,monteroPark)>6)return state
   const car=this.match.montero,status=monteroStatus(car)
   if(!status)return state
@@ -83,7 +90,7 @@ export class HuntMission{
  }
  start(p,started,kind='hunt'){
   const m=this.match
-  if(m.publicCoins?.savingHunts?.has(p.id))return
+  if(m.publicCoins?.savingHunts?.has(p.id)||m.publicCoins?.savingAmbush?.has(p.id))return
   if(m.duel||p.bot||!p.connected||p.trading||p.smoke||p.cinematic||p.vegaBusy||m.missionFor(p)||!canStartHunt(p,kind))return
   if(m.blessed(p))return m.warnBlessed(p)
   if(this.owner)return m.notice(p,busy)
@@ -128,7 +135,18 @@ export class HuntMission{
   return to==='town'&&this.run.phase==='return'&&this.readyToReturn()
  }
  readyToReturn(){
-  return this.run.kind==='poaching'?!!this.run.observed:this.car.cargo?.id===this.run.deerId
+  return this.run.kind==='hunt'?this.car.cargo?.id===this.run.deerId:!!this.run.observed
+ }
+ canPlace(p){
+  return this.owner===p&&this.run.kind==='ambush'&&this.run.phase==='place'&&
+   !p.vehicle&&!p.dead&&!p.jump&&!p.vault&&!p.crossing&&p.deck==null&&!p.hunt&&
+   distance(p,BAIT)<=1.8&&Math.abs(p.y-vegaHeight(p.x,p.z))<.25
+ }
+ placeSample(p,id){
+  // El préstamo nunca entra en la mochila persistente. El ciervo de
+  // la escena tampoco ocupa un turno ni deja una pieza en el mundo.
+  if(id!=='deerBait'||!this.canPlace(p))return
+  this.phase('bait')
  }
  recover(p){
   if(!this.driving(p)||p.cinematic)return
@@ -149,12 +167,12 @@ export class HuntMission{
   const {run,car}=this
   if(!run)return true
   if(p!==this.owner)return id!==car.id&&id!==run.deerId
-  if(run.kind==='poaching')return false
+  if(run.kind!=='hunt')return false
   if(action==='take')return run.phase==='take'&&id===run.deerId&&this.deer?.dead
   return action==='load'&&run.phase==='load'&&id===car.id&&p.hunt?.animal.id===run.deerId&&!car.cargo
  }
  canHit(p,a){
-  if(this.owner===p&&this.run.kind==='poaching'&&a!==this.deer)return false
+  if(this.owner===p&&this.run.kind!=='hunt'&&a!==this.deer)return false
   if(this.owner===p&&this.loaned&&a!==this.deer)return false
   if(!a.locked)return true
   return p===this.owner&&a===this.deer&&this.run.phase==='shoot'&&this.inPosition(p)
@@ -256,6 +274,7 @@ export class HuntMission{
     return
    case 'travel':
     if(!inVega(car.x,car.z)||!inVega(p.x,p.z))return
+    if(run.kind==='ambush')return this.phase('arrival')
     this.deer=m.hunting.wild.reserveDeer(quarry(run),[...m.players.values()])
     if(!this.deer)return
     run.deerId=this.deer.id
@@ -267,8 +286,24 @@ export class HuntMission{
    case 'leave':
     if(distance(car,HUNT_STOP)>7)return this.phase('drive')
     if(!p.vehicle){
+     if(run.kind==='ambush'){
+      car.passenger=false
+      this.publish()
+      return this.phase('place')
+     }
      run.shot=this.shootingPoint()
      this.phase('crouch')
+    }
+    return
+   case 'bait':
+    p.yaw=Math.atan2(p.x-TOWER.x,p.z-TOWER.entryZ)
+    p.pitch=.18
+    run.waitLeft=AMBUSH_WAIT
+    return this.phase('climb')
+   case 'climb':
+    if(inTower(p)){
+     run.watchAt=now+run.waitLeft
+     return this.phase('wait')
     }
     return
    case 'crouch':
@@ -282,6 +317,17 @@ export class HuntMission{
     }else if(run.phase==='shoot')this.phase('crouch')
     return
    case 'wait':
+    if(run.kind==='ambush'){
+     // La cuenta solo corre en el piso de T1. Se puede bajar y volver
+     // sin repetir el cebado ni perder la llegada del ciervo.
+     if(!inTower(p)){
+      run.waitLeft=Math.max(0,run.watchAt-now)
+      delete run.watchAt
+      return this.phase('climb')
+     }
+     if(now>=run.watchAt)return this.phase('watch')
+     return
+    }
     // Tiempo real desde la baja. El escondite sigue siendo jugable y
     // el grupo de observación no se puede espantar desde otra partida.
     if(now<run.watchAt||!this.inPosition(p)||p.vault)return
@@ -289,6 +335,10 @@ export class HuntMission{
     return this.phase('watch')
    case 'watch':
     run.observed=true
+    if(run.kind==='ambush'){
+     car.passenger=true
+     this.publish()
+    }
     return this.phase('return')
    case 'take':
     if(p.hunt?.animal.id===run.deerId){
@@ -312,6 +362,7 @@ export class HuntMission{
    case 'outro':
     this.release(p)
     if(m.publicCoins)m.publicCoins.mission(p,run.deliveredAt-run.started,run.kind)
+    else if(run.kind==='ambush')p.ambushUnlocked=true
     else if(run.kind==='poaching')p.poachingUnlocked=true
     else p.huntUnlocked=true
   }

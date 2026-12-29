@@ -1,6 +1,6 @@
 import {silhouettes} from './weaponPaths.js'
 import {skinIcon} from './skinIcon.js'
-import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT} from '../shared/catalog.js'
+import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT,baitRequirement} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {huntOffers} from '../shared/hunting.js'
 import {baitError} from '../shared/huntBait.js'
@@ -52,7 +52,7 @@ const icons={
 export {icon as itemIcon}
 
 export const cotoNote=lot=>lot.fee?'Coto '+lot.coto.plot+' · 30 % descontado (−'+lot.fee+')':''
-export const pickupRequirement=item=>item==='lynxBait'?'Cebo de lince · Misión pendiente':item==='crayfish'||item==='liver'?'Completa «El rey del río»':
+export const pickupRequirement=(item,me={})=>ITEMS[item]?.type==='lure'?baitRequirement(me,item):item==='crayfish'||item==='liver'?'Completa «El rey del río»':
  item==='fish'||item==='bait'?'Completa «El negocio del sedal»':'Completa «Doce puntas»'
 function icon(id,skin){
  if(skin)return skinIcon(id,skin)
@@ -112,7 +112,7 @@ function stockRow(id){
  return '<span class="bg-icon bg-'+def.type+'">'+icon(id)+'</span><div class="bg-description"><h4>'+def.name+'<span class="bg-count"></span><span class="bg-mass"></span></h4><small>'+def.info+'</small></div><div class="bg-actions">'+use+discard+'</div>'
 }
 function unavailable(id,me){
- if(ITEMS[id].type==='lure')return id==='lynxBait'&&!me.lynxBaitUnlocked?'Misión pendiente de estreno':baitError(me)
+ if(ITEMS[id].type==='lure')return baitError(me,id)
  if(me.smoke)return 'Espera a terminar de fumar'
  if(id==='recovery')return me.hp>=100&&me.armor>=ITEMS.plate.value?'Salud y blindaje al máximo':''
  if(id==='immunity'||ITEMS[id].protectionMs){
@@ -163,6 +163,11 @@ export function createBag(root,dispatch,close,openBench){
    <div class="bg-stock">
     <h3>Suministros <span class="bg-stock-count"></span></h3>
     <div class="bg-contents">
+     <div class="bg-row bg-apples" hidden>
+      <span class="bg-icon">${icon('deerBait')}</span>
+      <div class="bg-description"><h4>Bolsa de manzanas <span class="bg-count">Préstamo</span></h4><small></small></div>
+      ${button('placeApples','Poner','Poner la bolsa de manzanas del Cazador',true)}
+     </div>
      <div class="bg-tools" role="group" aria-label="Herramientas de tala" hidden>
       ${[axeOffer,chainsawOffer].map(({item,name})=>`<button type="button" data-action="woodTool" data-tool="${item}" hidden>
        ${icon(item)}<span>${name}<small></small></span>${icon('check')}
@@ -178,6 +183,7 @@ export function createBag(root,dispatch,close,openBench){
  const hp=find('.bg-health strong'),armor=find('.bg-armor strong'),weight=find('.bg-load strong')
  const track=find('.bg-track'),slots=[...root.querySelectorAll('.bg-slot')]
  const stock=find('.bg-contents'),empty=find('.bg-empty'),foot=find('.bg-footer')
+ const apples=find('.bg-apples'),placeApples=apples.querySelector('button'),appleHint=apples.querySelector('small')
  const tools=find('.bg-tools'),cutters=[...tools.querySelectorAll('[data-tool]')]
  const specs=[],rows=new Map(),weaponCount=find('.bg-weapon-count'),stockCount=find('.bg-stock-count')
  for(const id of supplies){
@@ -199,7 +205,11 @@ export function createBag(root,dispatch,close,openBench){
  // igual que con la cruceta, sin cambiar los atajos generales.
  new MutationObserver(()=>{
   if(root.hidden)find('[data-bird-release="cancelar"]')?.click()
-  else find('.bg-close').focus({preventScroll:true})
+  else{
+   if(!apples.hidden)find('.bg-scroll').scrollTop=0
+   const first=!apples.hidden&&!placeApples.disabled?placeApples:find('.bg-close')
+   first.focus({preventScroll:true})
+  }
  }).observe(root,{attributes:true,attributeFilter:['hidden']})
  const directions={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}
  root.onkeydown=e=>{
@@ -220,6 +230,11 @@ export function createBag(root,dispatch,close,openBench){
   const type=btn.dataset.action
   if(type==='close'){close();return}
   if(type==='bench')return workbench()
+  if(type==='placeApples'){
+   if(apples.hidden||!player.mission?.canPlace)return
+   dispatch({type:'hunt',action:'bait',id:'deerBait'})
+   return close()
+  }
   if(type==='woodTool'){
    const tool=btn.dataset.tool
    if(player?.[tool]&&!player.woodToolPending&&!player.woodPending&&!player.swing&&cuttingTool(player)!==tool)dispatch({type,tool})
@@ -289,6 +304,15 @@ export function createBag(root,dispatch,close,openBench){
    set(card.querySelector('.bg-reserve'),(bag[ITEMS[id].ammo]||0)+' en reserva')
   })
   let types=0
+  // La bolsa de la lección no ocupa peso ni modifica los paquetes propios.
+  const loan=me.mission?.kind==='ambush'&&me.mission.phase==='place'
+  if(apples.hidden!==!loan)apples.hidden=!loan
+  if(loan){
+   types++
+   const ready=!!me.mission.canPlace
+   if(placeApples.disabled!==!ready)placeApples.disabled=!ready
+   set(appleHint,ready?'A la espera · Coloca el cebo del Cazador.':'Ve al claro señalado junto a la torreta T1.')
+  }
   // Mantener los dos botones y el foco mientras se confirma el cambio.
   const active=cuttingTool(me),pending=me.woodToolPending?'Guardando…':me.woodPending||me.swing?'Cortando…':''
   if(tools.hidden!==!active)tools.hidden=!active
@@ -396,7 +420,7 @@ export function createBag(root,dispatch,close,openBench){
    set(pick,old?'Cambiar':partial?'Recoger '+amount:'Recoger')
    set(foot.querySelector('.bg-count'),count>1?'×'+count:'')
    const info=old?'Dejas «'+old+'»':'En el suelo'
-   set(foot.querySelector('small'),locked?pickupRequirement(pickup.item):owned?'Ya llevas un cuchillo':amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
+   set(foot.querySelector('small'),locked?pickupRequirement(pickup.item,me):owned?'Ya llevas un cuchillo':amount?info+' · '+kg(def.weight*count):'Falta espacio · '+kg(def.weight)+' por unidad')
   }
  }
  return {paint,workbench}

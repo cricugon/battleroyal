@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Match } from '../dist/match.mjs'
 import { huntHouse } from '../shared/montero.js'
+import { needsVehicle } from '../shared/blessing.js'
 import { publicMissions, soloMissionKinds } from '../server/wineProgress.js'
 
 const user = { id: 'a'.repeat(24), name: 'Ana', huntUnlocked: true }
@@ -74,4 +75,59 @@ test('Ni un tiro más · el permiso se activa al confirmar la entrega, incluso s
   assert.ok(m.privateState(current).poachingUnlocked)
   assert.equal(current.level, 2)
   assert.deepEqual(results[1], { id: user.id, kind: 'poaching', ...reward })
+})
+
+test('A la espera · el permiso es privado, exclusivo de la sala pública y exige la licencia anterior', () => {
+  assert.ok(publicMissions.includes('ambush') && !soloMissionKinds.includes('ambush'))
+  assert.ok(needsVehicle('ambushStart'))
+  const account = { ...user, poachingUnlocked: true, ambushUnlocked: true }
+  const m = new Match({ crowd: false })
+  const p = m.join(account)
+  assert.ok(m.privateState(p).ambushUnlocked)
+  assert.ok(!m.publicState(p).ambushUnlocked)
+  m.disconnect(p)
+  delete p.ambushUnlocked
+  assert.ok(m.privateState(m.join(account, 'mobile')).ambushUnlocked)
+  const noLicense = m.join({ ...account, id: 'b'.repeat(24), poachingUnlocked: false })
+  assert.ok(!m.privateState(noLicense).ambushUnlocked)
+  const duel = new Match({ duel: true, crowd: false })
+  assert.ok(!duel.privateState(duel.join(account, 'pc', 'red')).ambushUnlocked)
+})
+
+test('A la espera · bloquea otras salidas durante el guardado y confirma a quien ha vuelto a entrar', async () => {
+  const results = []
+  let confirm
+  const m = new Match({
+    crowd: false, publicRewards: { ambush: () => new Promise(resolve => { confirm = resolve }) },
+    tell(id, event, result) { if (event === 'missionResult') results.push({ id, ...result }) }
+  })
+  const account = { ...user, poachingUnlocked: true, level: 1 }
+  const p = m.join(account)
+  const { publicCoins: coins } = m
+  const attempt = (player, kind) => coins.mission(player, 200000, kind, false, r => r.error)
+  assert.equal(attempt({ ...p, team: 'red' }, 'ambush'), 'locked')
+  assert.equal(attempt({ ...p, bot: true }, 'ambush'), 'locked')
+  assert.equal(attempt({ ...p, poachingUnlocked: false }, 'ambush'), 'locked')
+  coins.mission(p, 200000, 'ambush')
+  confirm({ coins: 25, day: 1, amount: 0, reward: { error: 'locked' } })
+  await coins.flush()
+  assert.ok(!coins.savingAmbush.has(p.id) && !p.ambushUnlocked)
+  coins.mission(p, 230000, 'ambush')
+  m.leave(p)
+  const current = Object.assign(m.join(account, 'mobile'), huntHouse)
+  assert.ok(m.privateState(current).huntBusy && !current.ambushUnlocked)
+  for (const kind of ['poaching', 'ambush']) {
+    assert.equal(attempt(current, kind), 'locked')
+    m.action(current, { type: kind + 'Start' })
+    assert.ok(!m.huntMission.owner)
+  }
+  const reward = { level: 2, runs: 1, first: true, elapsed: 230000, best: 230000, xp: 80, coins: 0 }
+  confirm({ coins: 25, day: 1, amount: 0, reward })
+  await coins.flush()
+  assert.ok(!coins.savingAmbush.has(p.id) && m.privateState(current).ambushUnlocked)
+  assert.equal(current.level, 2)
+  assert.equal(attempt(current, 'ambush'), 'completed')
+  assert.deepEqual(results[1], { id: user.id, kind: 'ambush', ...reward })
+  m.action(current, { type: 'poachingStart' })
+  assert.equal(m.huntMission.run.kind, 'poaching')
 })

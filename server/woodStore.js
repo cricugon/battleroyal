@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
-import {CAPACITY,ITEMS,freeWeaponSlot,load} from '../shared/catalog.js'
+import {CAPACITY,ITEMS,freeWeaponSlot,load,baitRequirement} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {xpForLevel,levelForXp} from '../shared/levels.js'
 import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.js'
@@ -76,6 +76,10 @@ function weaponBlock(p,w){
  if(freeWeaponSlot(p,w.id)<0)return w.id==='knife'?'Ya llevas un cuchillo.':'Deja libre una ranura de arma.'
 }
 const display=(rows,p,inside)=>rows.map(({group,key,...item})=>{
+ if(group==='bag'&&ITEMS[key]?.type==='lure'){
+  const reason=baitRequirement(p,key)
+  if(reason)item.blocked=reason
+ }
  if(group==='weapons'&&inside){
   const w=inside.weapons[key],blocked=weaponBlock(p,w)
   if(blocked)item.blocked=blocked
@@ -85,8 +89,7 @@ const display=(rows,p,inside)=>rows.map(({group,key,...item})=>{
  return item
 })
 const allowed=(p,{group,key})=>{
- if(key===lynxBaitRecipe.id)return lynxBaitUnlocked(p)
- if(key==='boarBait'||key==='deerBait')return p.huntUnlocked
+ if(group==='bag'&&ITEMS[key]?.type==='lure')return !baitRequirement(p,key)
  if(group==='gameBag')return p.huntUnlocked&&!p.huntPermit
  if(group==='fishBag'||key==='bait')return p.fishingDone
  if(key==='crayfish'||key==='liver')return p.crayfishDone
@@ -254,7 +257,7 @@ export function setupWoodStore(db,counter){
   const local=op==='open'||op==='deposit'||op==='withdraw'
   const fields={wood:1},filter={_id}
   if(op==='craft')fields.xp=1
-  if(op==='craft'&&kind===lynxBaitRecipe.id)Object.assign(fields,{birdGear:1,lynxBaitMadeAt:1})
+  if(op==='craft'&&kind===lynxBaitRecipe.id)Object.assign(fields,{birdGear:1,lynxBaitMadeAt:1,'missions.ambush.runs':1})
   let plot,storage
   if(op!=='list'&&op!=='craft'){
    plot=plots.find(m=>m.id===q.plot)
@@ -284,7 +287,7 @@ export function setupWoodStore(db,counter){
   }
   if(op==='craft'){
    if(kind===lynxBaitRecipe.id){
-    if(!lynxBaitUnlocked(p))return reject(lynxBaitRecipe.missionNote)
+    if(!lynxBaitUnlocked(p)||!(user.missions?.ambush?.runs>0))return reject(lynxBaitRecipe.missionNote)
     const now=Date.now(),weight=ITEMS[kind].weight
     const state=lynxBaitState({...p,level:levelForXp(user.xp),birdGear:user.birdGear,lynxBaitMadeAt:user.lynxBaitMadeAt},now)
     if(state.error)return reject(state.error)
@@ -292,6 +295,7 @@ export function setupWoodStore(db,counter){
     // Se toman plumas sin sacar las aves de sus jaulas. Si se vendió o
     // soltó alguna mientras tanto, la misma escritura cancela la receta.
     filter.xp={$gte:xpForLevel(lynxBaitRecipe.level)}
+    filter['missions.ambush.runs']={$gt:0}
     filter.birdGear=user.birdGear
     filter.lynxBaitMadeAt=user.lynxBaitMadeAt??null
     const deliver=reserve(p,{group:'bag',key:kind,weight},1,false)
@@ -362,7 +366,7 @@ export function setupWoodStore(db,counter){
   }
   const storedItems=items(inside,piece.kind,true)
   return {wood:p.wood,plot:q.plot,cell,kind:piece.kind,capacity,kg:used(storedItems),bagKg:bagKg(p),
-   inside:display(storedItems,p,inside),outside:display(items(outside,piece.kind))}
+   inside:display(storedItems,p,inside),outside:display(items(outside,piece.kind),p)}
  }
 
  async function request(p,q){

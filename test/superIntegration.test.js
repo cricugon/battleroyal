@@ -8,7 +8,10 @@ import {createService} from '../dist/service.mjs'
 import {OFFERS} from '../shared/store.js'
 import {storePoint,storeLocal,atCounter} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
-import {plots,inVega,cellSize} from '../shared/vega.js'
+import {plots,inVega,cellSize,vegaHeight} from '../shared/vega.js'
+import {huntTowers} from '../shared/huntTowers.js'
+import {rollBird} from '../shared/birdSpecies.js'
+import {dayAt} from '../shared/farming.js'
 import {xpForLevel} from '../shared/levels.js'
 import {vegaTurn,bikePark,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
 import {hallNotice} from '../shared/townHall.js'
@@ -145,7 +148,7 @@ test('Huerta · en Todos contra todos el Estanco y Súper M comparten el almacé
  assert.deepEqual(bought.bag,opened.bag)
 })
 
-test('Cebos · los dos mostradores cobran 15 por unidad tras Doce puntas y no venden el de lince',integration,async t=>{
+test('Cebos · los dos mostradores cobran 15 por unidad tras A la espera y no venden el de lince',integration,async t=>{
  const {account,users,counter}=await setup(t)
  const ana=await account('Ana')
  const {player,open,trade,socket}=await ana.join()
@@ -156,13 +159,17 @@ test('Cebos · los dos mostradores cobran 15 por unidad tras Doce puntas y no ve
  const start=await open()
  assert.equal(start.shop,'estanco')
  const first=order('boarBait',start.storeVersion)
- assert.match((await check(first)).error,/Doce puntas/)
+ assert.match((await check(first)).error,/A la espera/)
  assert.ok((await (await ana.solo(first)).json()).error)
  player.huntUnlocked=true
+ player.poachingUnlocked=true
+ await users.updateOne({_id:new ObjectId(ana.id)},{$set:{'missions.hunt.runs':1,'missions.poaching.runs':1}})
+ assert.match((await check(first)).error,/A la espera/)
+ player.ambushUnlocked=true
  assert.ok((await check(first)).error)
- await users.updateOne({_id:new ObjectId(ana.id)},{$set:{'missions.hunt.runs':1}})
+ await users.updateOne({_id:new ObjectId(ana.id)},{$set:{'missions.ambush.runs':1}})
  const boar=await trade(first)
- assert.ok(boar.huntUnlocked)
+ assert.ok(boar.ambushUnlocked)
  assert.equal(boar.coins,start.coins-15)
  assert.equal(boar.bag.boarBait,1)
  assert.ok((await check(first)).error)
@@ -171,12 +178,40 @@ test('Cebos · los dos mostradores cobran 15 por unidad tras Doce puntas y no ve
  Object.assign(player,storePoint(0,-3))
  const next=await open()
  assert.equal(next.shop,'super')
+ assert.equal(next.ambushUnlocked,true)
  assert.ok((await check(order('lynxBait',next.storeVersion))).error)
  assert.ok((await check(order('boarBait',next.storeVersion,true))).error)
  const deer=await trade(order('deerBait',next.storeVersion))
  assert.equal(deer.coins,start.coins-30)
  assert.deepEqual(deer.bag,{...start.bag,boarBait:1,deerBait:1})
  assert.ok(Math.abs(deer.weight-start.weight-.2)<1e-6)
+})
+
+test('A la espera · fabricar y poner un cebo de lince conserva las aves y consume una sola unidad',integration,async t=>{
+ const {account,users,match}=await setup(t)
+ const ana=await account('Ana'),_id=new ObjectId(ana.id)
+ const birds=[rollBird('park','gorrion',()=>0),rollBird('vega','perdiz',()=>0)]
+ const completed=['hunt','poaching','ambush','fishing','crayfish','birds','wood']
+ await users.updateOne({_id},{$set:{xp:xpForLevel(15),wood:{bench:true,rev:1,logs:0},
+  birdGear:{cages:2,birds},...Object.fromEntries(completed.map(id=>['missions.'+id+'.runs',1]))}})
+ const {player,vega,socket,welcome}=await ana.join()
+ assert.equal(welcome.me.ambushUnlocked,true)
+ assert.equal(welcome.me.level,15)
+ const craft=()=>vega({type:'wood',op:'craft',kind:'lynxBait',rev:player.wood.rev})
+ const made=await craft()
+ assert.equal(made.crafted,'lynxBait',made.error)
+ const {me}=await nextState(socket,me=>me.bag.lynxBait===1&&!!me.lynxBaitMadeAt)
+ assert.deepEqual(me.birdGear.birds,birds)
+ const {x,z}=huntTowers[0]
+ Object.assign(player,{x:x-20,z,y:vegaHeight(x-20,z),deck:null,yaw:Math.PI/2,jump:0})
+ socket.emit('action',{type:'hunt',action:'bait',id:'lynxBait'})
+ await nextState(socket,me=>me.huntWait&&!me.bag.lynxBait)
+ assert.equal(match.hunting.wild.lures.get(player.id).species,'lynx')
+ assert.match((await craft()).error,/hoy/)
+ const user=await users.findOne({_id})
+ assert.deepEqual(user.birdGear.birds,birds)
+ assert.equal(user.lynxBaitMadeAt,me.lynxBaitMadeAt)
+ assert.equal(user.lynxBaitDay,dayAt(match.now))
 })
 
 test('Hacha · se compra en Súper M sin parcela y se conserva al volver a entrar',integration,async t=>{

@@ -178,6 +178,7 @@ export class StoreCounter{
     ...(p.birdsDone&&{birdsDone:true,birdGear:p.birdGear}),
     ...(p.woodDone&&{woodDone:true}),
     ...(p.huntUnlocked&&{huntUnlocked:true}),
+    ...(p.ambushUnlocked&&{ambushUnlocked:true}),
     ...(game.length&&{game}),...(fish.length&&{fish})})
   })
  }

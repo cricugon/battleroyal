@@ -32,6 +32,7 @@ export const lines={
   '¿Te corto unas lonchas de jamón o vas a seguir mirando al cerdo?',
   'Si traes un jabalí en el Vespino, átalo bien. ¡Que el otro día me llegó uno sin el dueño!',
   '¿Te pongo pan pa ti o pa los dos? El Cazador le pone nombre a todo lo que ve con cuernos.',
+  '¿Te echo manzanas? El de los prismáticos me pide las que no rueden. ¡Como si las criara cuadrás!',
   '¿Te pongo un reloj de cocina? En la Vega dejas el conejo un minuto y medio y ya te lo trinchan los buitres.',
   '¿Te echo unas pipas sin sal? El de los prismáticos quiere algo pa la espera que no cruja. ¡Y me pide pipas!',
   '¿Te llevas una ristra de ajos? Por si te sale Echato de noche.',

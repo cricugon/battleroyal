@@ -10,6 +10,8 @@ import {vegaEntry} from './shared/vega.js'
 import {HUNT_DEER,HUNTER,huntFilms} from './shared/huntTutorial.js'
 import {poachingFilms,poachingLines,TITLE as poachingTitle} from './shared/poaching.js'
 import {boarArrival,hush,observe} from './poachingScene.js'
+import {ambushFilms,BAIT,TITLE as ambushTitle} from './shared/ambush.js'
+import {towerArrival,layApples,waitForDeer,ambushGoodbye} from './ambushScene.js'
 
 const {lerp:mix,smoothstep:step}=T.MathUtils
 const {sin,cos,PI}=Math
@@ -25,7 +27,7 @@ function floor(x,z){
 }
 function place(who,x,z,yaw){return setAt(who,x,floor(x,z),z,yaw)}
 
-function introduction({hunter,car,cast,poaching},t,speech){
+function introduction({hunter,car,cast,poaching,ambush},t,speech){
  const player=cast.actor('driver')
  const approach=step(t,.2,2.1),follow=step(t,29.3,33.6)
  const door=car.userData.passengerDoor
@@ -66,7 +68,7 @@ function introduction({hunter,car,cast,poaching},t,speech){
   face(b,t,speech(HUNTER),.78)
  }
  thumbsUp(hunter,poaching?pulse(t,32.22,32.99,34.06,34.79):pulse(t,21.21,21.96,23.64,24.3))
- if(poaching)hush(hunter,pulse(t,2.1,2.79,4.61,5.27))
+ if(poaching||ambush)hush(hunter,pulse(t,2.1,2.79,4.61,5.27))
  hunter.userData.groundShadow.visible=enter<.25
  hold(b,-1,door,-.03,.15,-.68,pulse(t,38.98,39.41,40.06,40.81))
  hold(b,-1,door,.056,.06,-.53,pulse(t,41.36,41.76,42.71,43.24))
@@ -85,13 +87,14 @@ function introduction({hunter,car,cast,poaching},t,speech){
  return shot(park,-2.58-.52*portrait,1.46,1.23-.43*step(t,41.84,43.25),-.47,1.4,.136)
 }
 
-function arrival({hunter,car,poaching},t,speech,driverModel){
+function arrival({hunter,car,poaching,ambush},t,speech,driverModel){
  // Es la pieza reservada por el servidor, la misma a la que
  // se apunta al salir del plano. No crear un segundo animal de decorado.
  car.userData.pose(0,0,0,{time:t,driver:'cine',driverModel})
  setAt(hunter,...seat,0)
  hunter.userData.groundShadow.visible=false
  seatHunter(hunter,t)
+ if(ambush)return towerArrival(valley,hunter,t,speech)
  if(poaching)return boarArrival(valley,hunter,t,speech)
  const b=hunter.userData.joints
  const point=pulse(t,8.06,9.13,11.6,12.28)+pulse(t,19.7,20.4,22.07,22.83)
@@ -229,19 +232,22 @@ export function createHuntScene(scene,driverModel){
   actors=null
  }
  function update(m,t,row){
-  const poaching=m.kind==='poaching'
-  if(!actors||actors.phase!==m.phase||actors.poaching!==poaching){
+  const poaching=m.kind==='poaching',ambush=m.kind==='ambush'
+  if(!actors||actors.phase!==m.phase||actors.poaching!==poaching||actors.ambush!==ambush){
    hide()
-   const base=m.phase==='watch'?vegaEntry:m.phase==='arrival'?valley:park
+   const clearing=ambush&&(m.phase==='bait'||m.phase==='watch')
+   const base=clearing?{...BAIT,yaw:0}:m.phase==='watch'?vegaEntry:m.phase==='arrival'?valley:park
    const cast=makeCast(scene,base,driverModel)
-   cast.root.name=poaching?poachingTitle:'Doce puntas'
+   cast.root.name=ambush?ambushTitle:poaching?poachingTitle:'Doce puntas'
    const hunter=cast.get(HUNTER,()=>cast.shade(createHunter()))
-   const car=cast.get('montero',createMonteroModel)
+   const car=clearing?null:cast.get('montero',createMonteroModel)
    if(base===park)car.rotation.z=-.047
-   actors={cast,hunter,car,phase:m.phase,poaching}
+   actors={cast,hunter,car,phase:m.phase,poaching,ambush}
   }
   const speech=name=>row?.[2]===name?pulse(t-row[0],0,.18,row[3].length/10,row[3].length/10+.28):0
   if(m.phase==='arrival')return arrival(actors,t,speech,driverModel)
+  if(ambush&&m.phase==='bait')return layApples(actors,t,speech)
+  if(ambush&&m.phase==='watch')return waitForDeer(actors,t,speech)
   if(m.phase==='watch')return observe(actors,m,t,speech)
   if(m.phase==='outro'){
    // Baja por el mismo estribo y cierra la puerta antes del corte al
@@ -250,10 +256,12 @@ export function createHuntScene(scene,driverModel){
    if(t<exitTime)return introduction(actors,mix(43.25,39.32,t/exitTime),speech)
    actors.car.userData.passengerDoor.rotation.y=0
    actors.hunter.userData.groundShadow.visible=true
+   if(ambush)return ambushGoodbye(actors,t,speech,park,place)
    if(poaching)return goodbye(actors,t,speech)
    return delivery(actors,t-exitTime*(1-step(t,exitTime,19)),speech,m.deerId)
   }
-  return introduction(actors,poaching?t*huntFilms.intro/poachingFilms.intro:t,speech)
+  const films=ambush?ambushFilms:poaching?poachingFilms:huntFilms
+  return introduction(actors,t*huntFilms.intro/films.intro,speech)
  }
  return {update,hide}
 }

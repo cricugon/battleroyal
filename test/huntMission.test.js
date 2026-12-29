@@ -5,7 +5,9 @@ import {createRequire} from 'node:module'
 import {buildSync} from 'esbuild'
 import {Match} from '../dist/match.mjs'
 import {huntHouse,monteroPark,monteroId,monteroReturnMs,monteroFishingNotice} from '../shared/montero.js'
-import {HUNT_STOP,HUNT_DEER,huntFilms} from '../shared/huntTutorial.js'
+import {HUNT_STOP,HUNT_DEER,huntFilms,nextHunt} from '../shared/huntTutorial.js'
+import {AMBUSH_WAIT,BAIT,TOWER,ambushFilms,ambushLines} from '../shared/ambush.js'
+import {huntTowers} from '../shared/huntTowers.js'
 import {poachingFilms,poachingLines,HUNT_BOAR} from '../shared/poaching.js'
 import {vegaEntry,vegaNormal,vegaHeight} from '../shared/vega.js'
 import {townReturn,vegaTurn} from '../shared/vegaTravel.js'
@@ -14,7 +16,7 @@ import {liftMs,huntOffers,cargoVehicle} from '../shared/hunting.js'
 
 function scene(kind='hunt'){
  const m=new Match({now:100000,crowd:false})
- const p=m.join({id:'a'.repeat(24),name:'Ana',huntEligible:true,huntUnlocked:kind==='poaching'})
+ const p=m.join({id:'a'.repeat(24),name:'Ana',huntEligible:true,huntUnlocked:kind!=='hunt',poachingUnlocked:kind==='ambush'})
  const q=m.join({id:'b',name:'Bea',huntEligible:true,huntUnlocked:true},'mobile')
  const mission=m.huntMission,car=m.montero,wild=m.hunting.wild
  Object.assign(p,huntHouse,{weapons:[null,null],shieldUntil:0})
@@ -79,6 +81,124 @@ function scene(kind='hunt'){
  }
  return {m,p,q,mission,wild,car,wait,act,move,skip,arrive,shoot,approach}
 }
+
+function waitLesson(watchFilms=false){
+ const state=scene('ambush')
+ const {m,p,q,mission,wild,skip,wait,move,act}=state
+ const film=phase=>{
+  assert.equal(mission.run.phase,phase)
+  assert.ok(p.cinematic&&!m.eliminate(p,q,'smg'))
+  for(const [a,b,,words] of ambushLines[phase])assert.ok(b-a>=words.length/10+2)
+  if(watchFilms)wait(ambushFilms[phase]+1)
+  else skip()
+  assert.ok(!p.cinematic)
+ }
+ assert.equal(nextHunt(p),'ambush')
+ assert.equal(p.level,1)
+ p.bag={boarBait:1,deerBait:2}
+ m.action(p,{type:'ambushStart'})
+ film('intro')
+ const car=mission.car
+ m.mount(p,car)
+ wait()
+ assert.ok(mission.canTravel(p,'vega'))
+ move({...vegaEntry,yaw:Math.PI})
+ assert.equal(mission.deer,null)
+ film('arrival')
+ move(HUNT_STOP)
+ m.action(p,{type:'exit'})
+ wait()
+ assert.equal(mission.run.phase,'place')
+ assert.ok(!m.privateState(p).mission.canPlace&&!car.passenger)
+ act('bait','deerBait')
+ assert.equal(mission.run.phase,'place')
+ Object.assign(p,BAIT)
+ wait()
+ assert.ok(m.privateState(p).mission.canPlace)
+ act('bait','boarBait')
+ assert.equal(mission.run.phase,'place')
+ act('bait','deerBait')
+ film('bait')
+ assert.equal(mission.run.phase,'climb')
+ assert.deepEqual(p.bag,{boarBait:1,deerBait:2})
+ assert.ok(!wild.lures.size&&!p.ambushUnlocked&&!mission.readyToReturn())
+ const other=huntTowers[1]
+ Object.assign(p,{x:other.x,z:other.z,y:other.y,deck:other.y})
+ wait(65000)
+ assert.equal(mission.run.phase,'climb')
+ const {x,z,entryZ}=TOWER
+ Object.assign(p,{x,z:entryZ+.7,y:vegaHeight(x,entryZ+.7),deck:null})
+ const walk=forward=>{m.input(p,{yaw:0,pitch:0,right:0,forward});wait()}
+ for(let i=0;i<150&&p.z>z+.3;i++)walk(1)
+ for(let i=0;i<16;i++)walk(0)
+ assert.equal(mission.run.phase,'wait')
+ assert.ok(m.carrying(p))
+ return {...state,film}
+}
+
+test('A la espera · la puerta exige ambas salidas anteriores y rechaza permisos enviados desde el navegador',()=>{
+ for(const kind of ['hunt','poaching']){
+  const {m,p,mission}=scene(kind)
+  m.action(p,{type:'ambushStart',huntUnlocked:true,poachingUnlocked:true})
+  assert.ok(!mission.owner&&!p.huntPermit)
+  assert.equal(nextHunt(p),kind)
+ }
+})
+
+for(const all of [true,false])test('A la espera · subir, esperar y regresar '+(all?'viendo las escenas':'saltando todas las escenas'),()=>{
+ const {m,p,mission,film,wait,move}=waitLesson(all)
+ const {x,z,y}=TOWER
+ const start=mission.run.watchAt-AMBUSH_WAIT
+ m.action(p,{type:'missionSkip'})
+ wait(15000)
+ Object.assign(p,{x,z,y:vegaHeight(x,z),deck:null})
+ wait()
+ const left=mission.run.waitLeft
+ assert.equal(mission.run.phase,'climb')
+ assert.equal(left,AMBUSH_WAIT-(m.now-start))
+ wait(80000)
+ assert.equal(mission.run.phase,'climb')
+ Object.assign(p,{x,z,y,deck:y})
+ wait()
+ assert.equal(mission.run.watchAt,m.now+left)
+ wait(left-1)
+ assert.equal(mission.run.phase,'wait')
+ wait()
+ film('watch')
+ assert.equal(mission.run.phase,'return')
+ assert.ok(mission.car.passenger&&!p.ambushUnlocked)
+ Object.assign(p,m.safeDoor(mission.car,false),{deck:null})
+ m.action(p,{type:'enter',id:mission.car.id})
+ assert.ok(mission.canTravel(p,'town'))
+ move({...townReturn,y:0})
+ move(monteroPark)
+ assert.ok(!p.ambushUnlocked)
+ film('outro')
+ assert.ok(!mission.owner&&!p.vehicle&&!p.huntPermit&&p.ambushUnlocked)
+ assert.ok(m.privateState(p).ambushUnlocked&&!m.publicState(p).ambushUnlocked)
+ assert.deepEqual(p.bag,{boarBait:1,deerBait:2})
+ Object.assign(p,huntHouse)
+ m.action(p,{type:'ambushStart',ambushUnlocked:false})
+ assert.ok(!mission.owner)
+ assert.equal(nextHunt(p),'poaching')
+ m.action(p,{type:'poachingStart'})
+ assert.equal(mission.run.kind,'poaching')
+})
+
+test('A la espera · morir en la torreta conserva el bloqueo y al reaparecer ofrece otro Montero',()=>{
+ const {m,p,q,car,mission,wait,skip}=waitLesson()
+ assert.ok(m.eliminate(p,q,'smg'))
+ assert.ok(!mission.owner&&!p.huntPermit&&!p.ambushUnlocked)
+ assert.equal(car.expiresAt,m.now+120000)
+ wait(p.respawnAt-m.now+1)
+ assert.equal(mission.run.kind,'ambush')
+ assert.equal(mission.run.phase,'intro')
+ const loan=mission.car
+ assert.notEqual(loan,car)
+ skip()
+ m.action(p,{type:'missionCancel'})
+ assert.ok(!m.cars.includes(loan)&&!mission.run&&!p.ambushUnlocked)
+})
 
 function onlySecondTrip(m,p){
  Object.assign(p,huntHouse)

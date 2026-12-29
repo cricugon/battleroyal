@@ -64,8 +64,8 @@ function milestone(n,level,owned){
   ${item}
   ${extras.length?`<span class="xpExtras">${extras.map(r=>prize(r,owned)).join('')}</span>`:''}
   ${n===lynxBaitRecipe.level?`<span class="xpBait" role="note">
-   ${lock}<span><b>${lynxBaitRecipe.name} · Receta bloqueada</b>
-   <span>Requiere nivel ${n}. ${lynxBaitRecipe.missionNote}</span></span>
+   ${icon('M3 22 16 8m-9 9Q4 6 19 2l2 1-2 8-4 1 2 1q-3 5-10 4Z')}<span><b>${lynxBaitRecipe.name} · Mesa de trabajo</b>
+   <span>Requiere nivel ${n} y completar «A la espera» con el Cazador. ${lynxBaitRecipe.dailyLimit} reclamo al día por cuenta.</span></span>
   </span>`:''}
  </li>`
 }

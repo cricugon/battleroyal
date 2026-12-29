@@ -164,7 +164,7 @@ export function createStatus(openWallet){
    }
    text(large,near.lot?.name??item.name+(near.count>1?' ×'+near.count:''))
    const plan=pickupPlan(me,near,me.weight)
-   text(small,plan.locked?pickupRequirement(near.item):plan.owned?'Ya equipado':!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
+   text(small,plan.locked?pickupRequirement(near.item,me):plan.owned?'Ya equipado':!plan.amount?'Mochila llena':plan.replaced?'Cambiar arma '+(plan.slot+1):'Recoger')
    take.classList.toggle('st-full',!plan.amount)
   }
  }

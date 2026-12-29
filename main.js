@@ -76,7 +76,7 @@ import {seats,standPoint} from './shared/barMenu.js'
 const touch=touchDevice(),canvas=by('game')
 const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
 const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requestAnimationFrame(resolve))
-const handsBusy=m=>carryingLamb(m)||m?.kind==='poaching'&&m.phase==='wait'
+const handsBusy=m=>carryingLamb(m)||huntingTrip(m)&&m.phase==='wait'
 
 export async function game(socket,duel,accountId,openWallet){
  let core,p,traffic,entities,ui,status,bag,axePose,loaded=false,finished=false
@@ -726,6 +726,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.huntEligible=!!me.huntEligible&&!duel
   p.huntUnlocked=me.huntUnlocked
   p.poachingUnlocked=me.poachingUnlocked
+  p.ambushUnlocked=me.ambushUnlocked
   p.huntPermit=me.huntPermit
   p.huntBusy=me.huntBusy
   p.monteroNotice=me.monteroNotice
@@ -1298,7 +1299,7 @@ export async function game(socket,duel,accountId,openWallet){
   voice=createBarVoice(socket,p,{players:()=>players,enter:()=>{show('voice');audio(clock.now)},
    resume:dismiss,label:controls.label,touch,duel:!!duel,unmute:volume})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{
-   if(type==='woodBag')return show('bag')
+   if(type==='woodBag'||type==='ambushBag')return show('bag')
    if(type==='roadChoice')return road.open()
    if(type==='roadHome')return vega.travel('bonanza')
    dispatch({type,...details})

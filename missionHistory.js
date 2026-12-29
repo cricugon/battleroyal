@@ -8,6 +8,8 @@ import {TITLE as fairTitle} from './shared/fiesta.js'
 import {TITLE as flourTitle} from './shared/harinaStory.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {TITLE as poachingTitle} from './shared/poaching.js'
+import {TITLE as ambushTitle} from './shared/ambush.js'
+import {LYNX_BAIT_LEVEL} from './shared/catalog.js'
 import {readSoloHarina,readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
 import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
@@ -266,7 +268,32 @@ const catalog=[{
 },{
  id:'poaching',name:poachingTitle,place:'Casa del Cazador',art:lynx,
  hint:`Termina «${huntTitle}» en Todos contra todos y vuelve al portal de Huertas, frente al cuartel. El Cazador quiere enseñarte qué pasa después de abatir un jabalí.`,
- prize:'Desbloquea la recogida y venta de buitres y linces. La primera vez ganas hasta 80 XP. Puedes repetir la misión.'
+ prize:`Desbloquea la recogida y venta de buitres y linces. La primera vez ganas hasta 80 XP. Puedes repetirla después de «${ambushTitle}».`
+},{
+ id:'ambush',name:ambushTitle,place:'Casa del Cazador',
+ art:`<svg class="msField" viewBox="0 0 300 152" preserveAspectRatio="xMaxYMid slice" style="min-height:100%" aria-hidden="true">
+ <path fill="#f3a761" d="M0 0h300v152H0z"/>
+ <circle fill="#ffdf91" cx="139" cy="73" r="44"/>
+ <path fill="#b4654b" d="M0 54 72 82 113 68 180 89 259 48 300 64V152H0Z"/>
+ <path fill="#53664f" d="M0 75 84 94 138 89 175 103 262 73 300 82V152H0Z"/>
+ <path fill="#263e38" d="M0 97Q92 83 165 119L300 98V152H0Z"/>
+ <g stroke="#432e29" stroke-linejoin="round">
+  <path d="M174 75l-6 55m62-55 6 55m-39-55-1 48" stroke-width="7"/>
+  <path d="m171 88 64 34m-65 0 62-34" stroke-width="4"/>
+  <path fill="#ca7745" stroke-width="3" d="M168 43h71v39h-71z"/>
+  <path fill="#83412c" stroke-width="3" d="M211 43h28v39h-28z"/>
+  <path fill="#492c28" stroke-width="2" d="M174 48h30v14h-30zM217 48h16v13h-16z"/>
+  <path d="M169 68h41m-41 7h41m2-7h25m-25 7h25" stroke-width="1.5" opacity=".6"/>
+  <path fill="#67382a" stroke-width="3" d="m160 43 25-19h39l23 19z"/>
+  <path fill="#e99a57" stroke-width="3" d="m160 43 27-19 29 19z"/>
+  <path stroke-width="6" d="M157 83h87M133 133l30-50m-12 52 30-52"/>
+  <path stroke="#e4a568" stroke-width="3" d="M161 90h16m-21 8h16m-21 8h16m-20 8h16m-21 8h16"/>
+ </g>
+ <path fill="#172f2d" d="M300 152H0v-24q81-11 138 3t135-10l-2-29a17 17 0 0 1-6-33q20-25 35-1Z"/>
+ <path stroke="#61312e" stroke-width="2" fill="none" d="M93 43q7-2 11 4 3-7 11-7m4-8q6-2 9 2 3-5 8-5"/>
+ </svg>`,
+ hint:`Termina «${poachingTitle}» en Todos contra todos y vuelve al portal de Huertas. El Cazador te enseñará a poner cebo y a esperar en una torreta de la Vega. Puedes ir a cualquier nivel.`,
+ prize:`Una vez por cuenta. Ganas hasta 80 XP y desbloqueas los cebos de jabalí y ciervo. Aprendes también a preparar el de lince, que se fabrica a partir del nivel ${LYNX_BAIT_LEVEL}.`
 },{
  id:'fishing',name:fishingTitle,place:'Charca de Angelón',local:readSoloFishing,
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
@@ -379,7 +406,7 @@ function line(result,index,best,local,kind){
  </tr>`
 }
 
-function missionSheet(item,stats,local){
+function missionSheet(item,stats,local,missions){
  const {runs,best,bestAt,recent}=stats
  const housing=item.id==='housing',sphinx=item.id==='sphinx'
  const paid=(housing||sphinx)&&recent?.find(r=>r.paid)
@@ -426,7 +453,14 @@ function missionSheet(item,stats,local){
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Bar Nuevo desbloqueado</strong>Ya puedes entrar siempre ${where}.</p>`)
  }
  if(item.id==='hunt'){
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza y Montero desbloqueados</strong>Este encargo ya está cerrado. En casa del Cazador puedes jugar a «${poachingTitle}» tantas veces como quieras.</p>`)
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza y Montero desbloqueados</strong>Este encargo ya está cerrado. La segunda salida con el Cazador se llama «${poachingTitle}».</p>`)
+ }
+ if(item.id==='poaching'){
+  const next=missions.ambush?.runs?'Puedes repetir esta salida con el Cazador.':`Vuelve al portal del Cazador para empezar «${ambushTitle}». Cuando la termines podrás repetir «${poachingTitle}».`
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza furtiva desbloqueada</strong>Ya puedes recoger buitres y linces. ${next}</p>`)
+ }
+ if(item.id==='ambush'){
+  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Cebos de caza desbloqueados</strong>En Súper M y el estanco tienes maíz para los jabalíes y manzanas para los ciervos. Desde el nivel ${LYNX_BAIT_LEVEL}, con un gorrión y una perdiz en sus jaulas, puedes preparar un cebo de lince al día en la mesa de trabajo de Axel. Este encargo ya está cerrado.</p>`)
  }
  if(item.id==='crayfish'){
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Río desbloqueado</strong>Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz. También has desbloqueado «${birdTitle}» con Axel en el parque de Angelón.</p>`)
@@ -515,7 +549,7 @@ export function openMissions(user,request){
    const entries=available.map(item=>[item,local?item.local(user.id):missions[item.id]||{runs:0}])
    const done=entries.filter(([,stats])=>stats.runs).length
    count.textContent='Completadas '+done+' / '+entries.length
-   body.replaceChildren(...entries.map(([item,stats])=>missionSheet(item,stats,local)))
+   body.replaceChildren(...entries.map(([item,stats])=>missionSheet(item,stats,local,missions)))
    if(local)body.insertAdjacentHTML('beforeend','<p class="msNote">Los tiempos de Individual se guardan en este navegador. Las misiones solo dan monedas y experiencia en Todos contra todos.</p>')
   }catch{
    if(controller.signal.aborted)return

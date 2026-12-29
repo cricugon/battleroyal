@@ -8,6 +8,7 @@ import { createService } from '../dist/service.mjs'
 import { setupAuth } from '../server/auth.js'
 import { setupPanelStats } from '../server/panelStats.js'
 import { mowingBestAt, setupPublicRewards } from '../server/publicRewards.js'
+import { MAX_XP } from '../shared/levels.js'
 
 const uri = process.env.MONGO_TEST_URI
 const options = { skip: !uri && 'Requiere MongoDB de prueba.', timeout: 20000 }
@@ -224,6 +225,62 @@ test('Doce puntas · se mantienen las partidas antiguas sin admitir otra entrega
   await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { 'missions.hunt': { ...previous, receipts } } })
   assert.equal((await hunt(p.id, date + 1200000, randomUUID(), 290000)).reward.error, 'completed')
   assert.deepEqual((await history(p)).missions.hunt, { ...previous, recent })
+})
+
+test('A la espera · exige las dos lecciones anteriores, sin nivel mínimo y con un único recibo', options, async t => {
+  const { register, history, db, users, ambush, poaching } = await setup(t)
+  const p = await register('Torreta')
+  const query = { _id: new ObjectId(p.id) }
+  const auth = await setupAuth(express(), db)
+  const login = () => auth.identify({ headers: { cookie: p.cookie } }, { forMatch: true })
+  const panel = setupPanelStats(db)
+  const stats = async () => (await panel.detail(p.id)).missions.public.ambush
+  for (const kind of ['hunt', 'poaching']) {
+    await users.updateOne(query, { $set: { missions: { [kind]: { runs: 1 } }, coins: 25 } })
+    assert.equal((await ambush(p.id, date, randomUUID(), 120000)).reward.error, 'locked')
+    assert.equal((await stats()).eligible, false)
+    assert.equal((await login()).ambushUnlocked, false)
+    assert.ok(!(await history(p)).missions.ambush)
+  }
+  // Basta con las dos licencias antiguas, aun sin nivel ni mesa de trabajo.
+  await users.updateOne(query, { $set: { 'missions.hunt.runs': 1 } })
+  assert.equal((await stats()).eligible, true)
+  assert.equal((await login()).level, 1)
+  const tokens = [randomUUID(), randomUUID()]
+  const results = await Promise.all(tokens.map(token => ambush(p.id, date, token, 235000)))
+  const first = results.findIndex(r => r.reward.first)
+  assert.notEqual(first, -1)
+  assert.equal(results[1 - first].reward.error, 'completed')
+  assert.equal(results[first].reward.xp, 80)
+  assert.equal(results[first].coins, 25)
+  assert.deepEqual((await ambush(p.id, date + 1, tokens[first], 235000)).reward, results[first].reward)
+  assert.equal((await ambush(p.id, date + 600000, randomUUID(), 123000)).reward.error, 'completed')
+  const expected = { runs: 1, best: 235000, bestAt: date, recent: [
+    { at: date, elapsed: 235000, coins: 0, xp: 80 }
+  ] }
+  assert.deepEqual((await history(p)).missions.ambush, expected)
+  const report = await panel.detail(p.id)
+  assert.deepEqual(report.missions.public.ambush, { ...expected, eligible: false })
+  assert.equal(report.missions.solo.ambush, undefined)
+  assert.equal(report.player.modes.public.missions, 3)
+  assert.equal((await login()).ambushUnlocked, true)
+  assert.equal((await poaching(p.id, date + 900000, randomUUID(), 200000)).reward.xp, 0)
+  assert.deepEqual((await history(p)).missions.ambush, expected)
+  const saved = await users.findOne(query)
+  assert.equal(saved.xp, 80)
+  assert.equal(saved.coins, 25)
+})
+
+test('A la espera · el límite de experiencia no impide aprender la receta', options, async t => {
+  const { register, ambush, users, db } = await setup(t)
+  const p = await register('Carrasca')
+  const query = { _id: new ObjectId(p.id) }
+  await users.updateOne(query, { $set: { 'missions.hunt.runs': 1, 'missions.poaching.runs': 1, xp: MAX_XP - 3 } })
+  const { reward } = await ambush(p.id, date, randomUUID(), 159000)
+  assert.equal(reward.xp, 3)
+  assert.equal((await users.findOne(query)).xp, MAX_XP)
+  const auth = await setupAuth(express(), db)
+  assert.ok((await auth.identify({ headers: { cookie: p.cookie } }, { forMatch: true })).ambushUnlocked)
 })
 
 test('Ni un tiro más · exige Doce puntas, conserva el permiso y registra las repeticiones sin volver a dar XP', options, async t => {

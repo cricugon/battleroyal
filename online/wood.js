@@ -1,5 +1,5 @@
 import {plotAt,plots} from '../shared/vega.js'
-import {CAPACITY} from '../shared/catalog.js'
+import {CAPACITY,ITEMS} from '../shared/catalog.js'
 import {furniture,ARMORY_KG,SHED_KG,woodStock} from '../shared/woodStore.js'
 import {lynxBaitRecipe,lynxBaitState} from '../shared/lynxBait.js'
 import {showLayout,coordinates} from './woodLayout.js'
@@ -48,13 +48,14 @@ export function recipeCard(kind,stock,level,{lesson,mission,plot}){
   </div></article>`
 }
 
-// Vista previa de una receta especial. No comparte las acciones de los
-// muebles ni reserva las aves que el jugador tiene en sus jaulas.
+// La receta especial usa las plumas. Las aves permanecen en sus jaulas.
 export function lynxBaitCard(me){
  const {id,name,level,dailyLimit}=lynxBaitRecipe
- const {ingredients,levelMet,error}=lynxBaitState(me)
+ const {ingredients,levelMet,error:locked}=lynxBaitState(me)
+ const error=locked||(me.mission?'Termina el encargo para usar la mesa.':
+  (me.weight??0)+ITEMS[id].weight>CAPACITY+.0001?'Haz hueco en la mochila para el cebo.':'')
  const birds=ingredients.map(({name,count,have})=>`
-  <span>${name} <b class="${have>=count?'wdEnough':''}" aria-label="${have} en jaulas de ${count} necesarios">${have} / ${count}</b></span>`).join('')
+  <span>${name} <b class="${have>=count?'wdEnough':''}" aria-label="${have} en jaulas, se necesita ${count}">${have} / ${count}</b></span>`).join('')
  return `<article class="wdBait${error?' wdLocked':''}" tabindex="0" aria-label="Receta especial${error?' bloqueada':''}">
   ${illustration(id)}
   <div><h3>${name} <span class="wdLevel${levelMet?' wdEnough':''}">Nivel ${level}</span></h3>
@@ -144,7 +145,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   mission=me.mission
   lesson=mission?.kind==='wood'&&mission.phase==='craft'
   stock=woodStock(me.wood)
-  level=me.woodLevel??1
+  level=me.woodLevel??me.level??1
   if(!stock.bench&&!lesson)return
   bait=lesson?'':lynxBaitCard({...me,level})
   const here=plotAt(p.x,p.z)

@@ -3,7 +3,7 @@ import {illegalPrices,huntFine,huntRisk} from './hunting.js'
 
 export const TITLE='Ni un tiro más'
 export const HUNT_BOAR={...HUNT_DEER,species:'boar',points:2,size:1.08}
-export const huntingTrip=m=>m?.kind==='hunt'||m?.kind==='poaching'
+export const huntingTrip=m=>m?.kind==='hunt'||m?.kind==='poaching'||m?.kind==='ambush'
 
 // Los dos viajes comparten puesto y coche, pero en el segundo el jabalí
 // queda en la senda. Las aves y el lince solo se ven desde el escondite.

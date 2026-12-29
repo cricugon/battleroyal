@@ -14,6 +14,7 @@ import {TITLE as fishingTitle,isFishing,drivingLesson,roadAside} from './shared/
 import {createHuntMissionView,huntAside} from './huntMissionView.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {TITLE as poachingTitle,huntingTrip} from './shared/poaching.js'
+import {TITLE as ambushTitle} from './shared/ambush.js'
 import {TITLE as sphinxTitle} from './shared/sphinx.js'
 import {blessingTitle,needsVehicle} from './shared/blessing.js'
 import {aside as flourAside,TITLE as flourTitle} from './shared/harina.js'
@@ -203,7 +204,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const sphinx=result.kind==='sphinx',home=result.kind==='housing'||sphinx
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='wood'?timber.title:result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='wood'?timber.title:result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='ambush'?ambushTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
@@ -249,10 +250,18 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
    write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed):'')
    return
   }
+  if(result.kind==='ambush'){
+   const pending=error&&error!=='completed'
+   if(error)write(find('.jobReward h2'),pending?'Sin confirmar':'Misión ya completada')
+   write(find('.jobReward strong'),pending?'No se pudo confirmar el desbloqueo':'Cebos de ciervo y jabalí desbloqueados')
+   write(find('.jobReward p'),pending?'Comprueba tu ficha de misiones.':'Cebo de lince · Mesa de trabajo desde el nivel 15')
+   write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed)+'   ·   '+(coins||0)+' monedas   ·   +'+(xp||0)+' XP':'')
+   return
+  }
   if(result.kind==='poaching'){
    if(error)write(find('.jobReward h2'),'Sin confirmar')
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':first?'Caza furtiva desbloqueada':'Buitres y lince avistados')
-   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':coins+' monedas   ·   '+(xp?'+'+xp:0)+' XP')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':first?'Nuevo encargo · «'+ambushTitle+'»   ·   +'+(xp||0)+' XP':coins+' monedas   ·   '+(xp?'+'+xp:0)+' XP')
    write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):'')+(first?'   ·   Primera vez':''):'')
    return
   }
@@ -323,6 +332,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const cooking=m?.kind==='cordero',meal=feast.paint(p,m,car,playing,now)
   const flour=m?.kind==='harina',trip=parish.paint(p,m,car,playing,now)
   const hunt=huntingTrip(m),lesson=hunting?.paint(p,m,car,playing,now)
+  card.classList.toggle('towerLesson',m?.kind==='ambush')
   const sale=m?.kind==='hunterSale'
   const angling=isFishing(m),rod=fishing.paint(p,m,playing,now,car)
   document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)

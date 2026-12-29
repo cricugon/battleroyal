@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {ObjectId} from 'mongodb'
 import {rollBird} from '../shared/birdSpecies.js'
+import {pickupPlan} from '../shared/catalog.js'
+import {baitError} from '../shared/huntBait.js'
+import {vegaEntry} from '../shared/vega.js'
 import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {xpForLevel,unlockedRewards} from '../shared/levels.js'
 import {furniture,woodStock} from '../shared/woodStore.js'
@@ -21,7 +24,7 @@ test('Cebo de lince · el nivel es un requisito, no entrega la receta ni un mueb
  assert.equal(state.levelMet,true)
  assert.equal(lynxBaitState({...me,level:14}).levelMet,false)
  assert.deepEqual(state.ingredients.map(i=>[i.name,i.have,i.count]),[['Gorrión',2,1],['Perdiz',1,1]])
- assert.match(state.error,/misión.*no está disponible/)
+ assert.match(state.error,/A la espera/)
  const card=lynxBaitCard(me)
  assert.match(card,/Nivel 15/)
  assert.match(card,/1 reclamo al día por cuenta/)
@@ -29,6 +32,31 @@ test('Cebo de lince · el nivel es un requisito, no entrega la receta ni un mueb
  assert.match(card,/Perdiz.*1 \/ 1/)
  assert.match(card,/disabled>Bloqueado/)
  assert.doesNotMatch(card,/data-make|data-place|undefined|NaN/)
+ me.ambushUnlocked=true
+ assert.equal(lynxBaitUnlocked(me),true)
+ assert.match(lynxBaitCard(me),/data-make="lynxBait">Fabricar/)
+ assert.match(lynxBaitCard({...me,level:14}),/nivel 15/)
+ assert.match(lynxBaitCard({...me,weight:16}),/Haz hueco/)
+ assert.match(lynxBaitCard({...me,lynxBaitMadeAt:Date.now()}),/hoy/)
+ assert.match(lynxBaitCard({...me,birdGear:{cages:1,birds:gear().birds}}),/jaulas/)
+})
+
+test('Cebos antes de A la espera · las compras antiguas tampoco se pueden poner ni recoger',()=>{
+ const p={...vegaEntry,level:15,huntUnlocked:true,poachingUnlocked:true,weapons:[],bag:{boarBait:1,deerBait:1,lynxBait:1}}
+ for(const item of Object.keys(p.bag)){
+  assert.match(baitError(p,item),/A la espera/)
+  assert.ok(pickupPlan(p,{item,count:1}).locked)
+  const ready={...p,ambushUnlocked:true}
+  assert.equal(baitError(ready,item),undefined)
+  assert.equal(pickupPlan(ready,{item,count:1}).amount,1)
+  assert.ok(pickupPlan({...ready,team:'red'},{item,count:1}).locked)
+  assert.ok(pickupPlan({...ready,huntPermit:true},{item,count:1}).locked)
+ }
+ p.ambushUnlocked=true
+ p.level=14
+ assert.match(baitError(p,'lynxBait'),/nivel 15/)
+ assert.ok(pickupPlan(p,{item:'lynxBait',count:1}).locked)
+ assert.equal(baitError(p,'deerBait'),undefined)
 })
 
 test('Cebo de lince · solo cuentan las jaulas y el cupo cambia a medianoche de Madrid',()=>{
@@ -44,7 +72,7 @@ test('Mesa · incluso con ambas aves el servidor rechaza la petición sin tocar 
  const p={id:String(user._id),wood:user.wood,level:15,birdGear:user.birdGear,bag:{bait:2},huntUnlocked:true}
  const before=structuredClone(p)
  const store=setupWoodStore({collection:()=>({findOne:async()=>user,findOneAndUpdate:async()=>assert.fail('Escritura inesperada')})})
- const result=await store.request(p,{op:'craft',kind:'lynxBait',rev:p.wood.rev,level:100,lynxBaitUnlocked:true})
+ const result=await store.request(p,{op:'craft',kind:'lynxBait',rev:p.wood.rev,level:100,ambushUnlocked:true})
  assert.equal(result.error,lynxBaitRecipe.missionNote)
  assert.equal(result.crafted,undefined)
  assert.deepEqual(p,before)

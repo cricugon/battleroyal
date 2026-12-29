@@ -13,6 +13,7 @@ import {drawRiverRoute} from './riverRoute.js'
 import {TITLE as feastTitle} from './shared/cordero.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {TITLE as poachingTitle} from './shared/poaching.js'
+import {TITLE as ambushTitle} from './shared/ambush.js'
 import {rings,DUEL_BOUNDS,boundsFor} from './shared/perimeter.js'
 import {underfoot} from './underpass.js'
 import {dot,path,pois,pins,streetMap} from './streetMap.js'
@@ -147,7 +148,7 @@ export function missionPinLayout(marker,point){
   if(point.kind==='lake')return {u,v,x:u+44,y:v,left:1006,top:v-23,width:169}
   return {u,v,x:u-103,y:v-24,left:10,top:v+5,width:197}
  }
- if(point.mission==='hunt'||point.mission==='poaching'||point.mission==='wood'&&point.kind==='load'){
+ if(point.mission==='ambush'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='wood'&&point.kind==='load'){
   const x=u+32,y=v+51
   return {u,v,x,y,width:192,left:x-60,top:y+28}
  }
@@ -190,10 +191,10 @@ export function missionPinLayout(marker,point){
 export function missionPin(g,marker,point){
  if(!point)return
  const {u,v,x,y,left,top,width}=missionPinLayout(marker,point)
- const title=point.mission==='poaching'?poachingTitle:point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
+ const title=point.mission==='ambush'?ambushTitle:point.mission==='poaching'?poachingTitle:point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='birds'||point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
+ const house=point.mission==='ambush'||point.mission==='birds'||point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)

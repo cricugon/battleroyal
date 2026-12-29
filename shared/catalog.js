@@ -3,6 +3,8 @@ import {fishWeight} from './fish.js'
 export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
 export const RECONNECT_MS=25000
 export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
+export const LYNX_BAIT_LEVEL=15
+export const baitMission='Completa «A la espera» con el Cazador.'
 export const ITEMS={
  coin:{name:'Moneda',type:'coin',weight:0},
  fists:{name:'Puños',type:'melee',damage:50,range:1.55,interval:550,info:'Golpes alternos · 50 de daño'},
@@ -34,7 +36,7 @@ export const ITEMS={
  bait:{name:'Cebo de pesca',type:'bait',weight:.01,pack:5,info:'Se gasta uno al lanzar la caña en el Arquillo.'},
  boarBait:{name:'Cebo de jabalí',type:'lure',species:'boar',weight:.1,info:'Maíz para la Vega · 1–2 min. Más opciones de buenos colmillos si esperas en una torreta cercana.'},
  deerBait:{name:'Cebo de ciervo',type:'lure',species:'deer',weight:.1,info:'Manzanas para la Vega · 1–2 min. Más opciones de buena cornamenta si esperas en una torreta cercana.'},
- lynxBait:{name:'Cebo de lince',type:'lure',species:'lynx',weight:.1,info:'Nivel 15 y misión pendiente. Un reclamo al día.'},
+ lynxBait:{name:'Cebo de lince',type:'lure',species:'lynx',weight:.1,info:'Reclamo de plumas para la Vega. Solo puedes poner uno al día.'},
  liver:{name:'Hígado de cerdo',type:'bait',weight:.02,pack:5,info:'Una porción por cada cangrejera que dejes en el río.'},
  crayfish:{name:'Cangrejo de río',type:'crayfish',weight:.05,pack:5,info:'Súper M y el estanco pagan 1 moneda por unidad.'},
  recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},
@@ -58,6 +60,16 @@ export function freeWeaponSlot(p,id){
 export function bestArmor(bag){
  return bag.plate?'plate':bag.vest?'vest':null
 }
+// También se aplica a paquetes comprados antes de la lección de espera.
+export function baitPermit(p,id){
+ return p.ambushUnlocked===true&&!!p.huntUnlocked&&!p.team&&!p.huntPermit&&
+  (id!=='lynxBait'||!!p.poachingUnlocked)
+}
+export function baitRequirement(p,id){
+ if(p.huntPermit)return 'Termina el encargo de caza.'
+ if(!baitPermit(p,id))return baitMission
+ if(id==='lynxBait'&&(p.level??1)<LYNX_BAIT_LEVEL)return 'Necesitas el nivel '+LYNX_BAIT_LEVEL+' para el cebo de lince.'
+}
 // El HUD y el servidor calculan el peso tras liberar la ranura seleccionada.
 export function pickupPlan(p,loot,weight=load(p)){
  const item=ITEMS[loot.item]
@@ -66,7 +78,7 @@ export function pickupPlan(p,loot,weight=load(p)){
   return {locked,amount:!locked&&weight+loot.lot?.weight<=CAPACITY+.0001?1:0}
  }
  if(loot.item==='bait'&&(!p.fishingDone||p.team))return {locked:true,amount:0}
- if(item.type==='lure'&&(!p.huntUnlocked||p.team||p.huntPermit||loot.item==='lynxBait'&&!p.lynxBaitUnlocked))return {locked:true,amount:0}
+ if(item.type==='lure'&&baitRequirement(p,loot.item))return {locked:true,amount:0}
  if((loot.item==='liver'||loot.item==='crayfish')&&(!p.crayfishDone||p.team))return {locked:true,amount:0}
  if(loot.item==='knife'){
   const owned=freeWeaponSlot(p,loot.item)<0

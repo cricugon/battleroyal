@@ -3,7 +3,7 @@ import {levelForXp} from '../shared/levels.js'
 import {MEDAL_LABELS} from '../shared/duelAwards.js'
 import {missionBestAt} from './publicRewards.js'
 import {available as sphinxAvailable} from '../shared/sphinx.js'
-import {publicMissions as jobs,soloMissionKinds,wineProgress} from './wineProgress.js'
+import {publicMissions as jobs,soloMissionKinds,wineProgress,poachingDone} from './wineProgress.js'
 
 const modes=['public','duel','solo']
 const medals=Object.keys(MEDAL_LABELS)
@@ -107,6 +107,7 @@ function publicMissions(user){
   const bestAt=missionBestAt(record)
   return [kind,{runs:record?.runs??0,best:record?.best??null,bestAt,recent,
    ...(kind==='poaching'&&{eligible:user.missions?.hunt?.runs>0}),
+   ...(kind==='ambush'&&{eligible:poachingDone(user)&&!record?.runs}),
    ...(kind==='birds'&&{eligible:user.missions?.crayfish?.runs>0&&!record?.runs}),
    ...(kind==='wood'&&{eligible:user.missions?.birds?.runs>0&&!record?.runs}),
    ...(kind==='sphinx'&&{eligible:sphinxAvailable(user.housingReservation,user.sphinxPaid,Date.now())}),

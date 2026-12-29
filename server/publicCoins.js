@@ -12,6 +12,7 @@ export class PublicCoins{
   this.hidden=new HiddenCoins(match.now)
   this.pending=new Map()
   this.savingHunts=new Set()
+  this.savingAmbush=new Set()
   this.savingWood=new Set()
  }
  connect(p,now){
@@ -44,6 +45,12 @@ export class PublicCoins{
   this.credit(p,'fine',()=>this.store.fine(p.id,now,receipt),confirm)
  }
  mission(p,elapsed,kind,fined=false,confirm){
+  if((kind==='ambush'||kind==='poaching')&&this.savingAmbush.has(p.id))return confirm?.({error:'locked'})
+  if(kind==='ambush'){
+   if(this.match.duel||p.team||p.bot||!p.huntUnlocked||!p.poachingUnlocked)return confirm?.({error:'locked'})
+   if(p.ambushUnlocked)return confirm?.({error:'completed'})
+   this.savingAmbush.add(p.id)
+  }
   if(kind==='birds'&&(this.match.duel||p.team||p.bot||!p.crayfishDone))return confirm?.({error:'locked'})
   if(kind==='wood'&&(this.match.duel||p.team||p.bot||!p.birdsDone))return confirm?.({error:'locked'})
   const now=this.match.now
@@ -84,6 +91,13 @@ export class PublicCoins{
     if(current&&reward&&(!reward.error||reward.error==='completed'))current.huntUnlocked=true
    }
    if(current&&kind==='poaching'&&reward&&!reward.error)current.poachingUnlocked=true
+   if(kind==='ambush'){
+    this.savingAmbush.delete(p.id)
+    if(reward&&(!reward.error||reward.error==='completed')){
+     p.ambushUnlocked=true
+     if(current)current.ambushUnlocked=true
+    }
+   }
    if(confirm)return confirm(reward)
    const result=reward??{error:true,coins:0,xp:0,elapsed}
    this.match.tell(p.id,'missionResult',kind==='mowing'?result:{...result,kind})

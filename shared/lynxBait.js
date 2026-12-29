@@ -1,17 +1,18 @@
 import {species} from './birdSpecies.js'
 import {birdGear} from './tackle.js'
 import {dayAt} from './farming.js'
+import {ITEMS,LYNX_BAIT_LEVEL,baitMission,baitPermit} from './catalog.js'
 
 export const lynxBaitRecipe={
- id:'lynxBait',name:'Cebo de lince',level:15,dailyLimit:1,
+ id:'lynxBait',name:ITEMS.lynxBait.name,level:LYNX_BAIT_LEVEL,dailyLimit:1,
  ingredients:[{species:'gorrion',count:1},{species:'perdiz',count:1}],
- missionNote:'La misión necesaria aún no está disponible.'
+ missionNote:baitMission
 }
 
-// Ninguna misión publicada concede este permiso. Solo se consulta el
-// jugador de la sala, nunca las opciones de la solicitud de fabricación.
+// El permiso corresponde a la cuenta. El nivel y el cupo se comprueban
+// aparte para que la mesa indique el requisito que falta.
 export function lynxBaitUnlocked(p){
- return p.lynxBaitUnlocked===true&&!!p.poachingUnlocked&&!!p.huntUnlocked
+ return baitPermit(p,lynxBaitRecipe.id)
 }
 
 export function lynxBaitState(p,now=Date.now()){

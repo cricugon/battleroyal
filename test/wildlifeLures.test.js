@@ -170,7 +170,7 @@ test('Si el disparo viene por la senda de entrada, la pieza huye del tirador y d
  assert.equal(w.lures.get(bait.id),next)
 })
 
-test('El futuro reclamo del lince comparte reserva, máximo diario y espera tras la muerte con los normales',()=>{
+test('El reclamo del lince comparte reserva, máximo diario y espera tras la muerte con los normales',()=>{
  const w=createWildlife(()=>.5),at=Date.parse('2026-07-14T10:00:00+02:00')
  const input={...bait,species:'lynx',at}
  let show

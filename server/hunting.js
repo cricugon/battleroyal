@@ -7,7 +7,6 @@ import {atHunter,monteroReturnMs} from '../shared/montero.js'
 import {inVega,plotAt,canMoveVega,vegaHeight} from '../shared/vega.js'
 import {huntTowerFootprint} from '../shared/huntTowers.js'
 import {baitError} from '../shared/huntBait.js'
-import {lynxBaitRecipe,lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {shotDamage} from '../shared/ballistics.js'
 import {floorY,rayLimit} from '../shared/physics.js'
 
@@ -123,10 +122,9 @@ export class Hunting{
  placeBait(p,id){
   const m=this.match,wild=this.wild
   if(typeof id!=='string'||!Object.hasOwn(p.bag,id)||!(p.bag[id]>0)||ITEMS[id]?.type!=='lure')return
-  const problem=baitError(p)
+  const problem=baitError(p,id)
   if(problem)return m.notice(p,problem)
   const {species,name}=ITEMS[id],lynx=species==='lynx'
-  if(lynx&&(!lynxBaitUnlocked(p)||p.level<lynxBaitRecipe.level||!p.poachingUnlocked))return m.notice(p,lynxBaitRecipe.missionNote)
   if(wild.lures.has(p.id))return m.notice(p,'Ya tienes un cebo puesto. Espera a que se consuma.')
   const x=p.x-Math.sin(p.yaw)*1.15,z=p.z-Math.cos(p.yaw)*1.15
   if(Math.abs(p.y-vegaHeight(p.x,p.z))>.25||huntTowerFootprint(x,z,.42)||!canMoveVega(p,x,z)||m.carAt(x,z)){
@@ -170,6 +168,7 @@ export class Hunting{
   const notice=text=>m.notice(p,text)
   const mission=m.missionFor(p)
   if(action==='bait'){
+   if(mission&&mission===m.huntMission&&!h)return mission.placeSample(p,id)
    if(!mission&&!h)return this.placeBait(p,id)
    return
   }
