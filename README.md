@@ -75,7 +75,7 @@ Si estás esperando un duelo o una carrera y cumples los requisitos de la otra c
 
 ## Niveles y experiencia
 
-Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
+Abre **Progreso** junto a tu avatar para ver tu nivel, los puntos que te faltan y las recompensas de los 100 niveles. **Ir a nivel** lleva al nivel que elijas y **Avatar exclusivo** filtra los trajes y accesorios. En **Muebles** verás las [recetas de la mesa de trabajo](#fabricar-muebles) con su nivel, coste en leña y tamaño en casillas. Las cuentas nuevas y las que ya existían empiezan en el nivel 1 con 0 XP. Los duelos anteriores a esta actualización se mantienen en el historial sin otorgar puntos retroactivos.
 
 En **Todos contra todos** ganas 80 XP la primera vez que completas cada misión. También sumas experiencia al terminar un **Duelo por equipos** con premios, con al menos dos jugadores conectados en cada equipo y sin bloqueo por inactividad. Quien abandona el duelo se queda sin premio. La pantalla final y el historial muestran tus XP por equipo e individuales.
 
@@ -441,7 +441,7 @@ En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale
 
 1. Lleva a Axel en el Ribera verde hasta el desvío de Huertas. Entra en [la Vega](#la-vega-del-cubillo), aparca junto a la chopera señalada y acércate a la entrada a pie.
 2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Si en la chopera elegida falta leña para reunir las **20 maderas** de la lección, aparecen **dos chopos intactos** solo para ti. También ocurre si otro jugador se te adelanta mientras cortas.
-3. Axel te regala la **mesa de trabajo**. Abre el inventario, elige la mesa y fabrica el **leñero**. Puedes guardarlo aunque aún no tengas tierra.
+3. Axel te regala la **mesa de trabajo**. Abre el inventario, elige la mesa y fabrica el **leñero**. Durante la lección puedes hacerlo a cualquier nivel y guardarlo aunque aún no tengas tierra.
 4. Vuelve con Axel por la entrada de la Vega y aparca donde recogiste el coche. Axel se lleva su hacha y tú te quedas con la mesa y el leñero.
 
 Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Ya puedes [comprar tu propia hacha](#leña-y-muebles-de-huerta) para volver a la chopera por tu cuenta. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
@@ -548,13 +548,20 @@ Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acérc
 
 **Las 24 horas de crecimiento empiezan al caer el chopo.** Del tocón salen brotes a las 6 horas. A las 12 horas verás un chopo joven y a las 18 uno mediano, con más ramas y hojas. Cuando recupera toda su altura a las 24 horas, vuelve a aparecer **Cortar leña**.
 
-Abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar muebles en cualquier sitio a pie, incluso si aún no tienes huerta.
+#### Fabricar muebles
 
-| Mueble | Madera | Casillas | Almacenamiento |
-|---|---:|---:|---|
-| Leñero | 20 | 1 | Solo leña, sin límite |
-| Armero | 30 | 1 | 320 kg. Solo armas de fuego, cuchillos y munición |
-| Cobertizo | 50 | 3 × 6 | 320 kg, el peso de 20 mochilas. Admite leña, semillas, cosecha, peces, cebos, caza y otros suministros de mochila |
+En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar muebles en cualquier sitio a pie, incluso si aún no tienes huerta. En **Mi progreso → Muebles** puedes consultar el nivel de cada receta, su coste y el espacio que ocupa.
+
+| Mueble | Nivel mínimo | Madera | Casillas | Uso |
+|---|---:|---:|---:|---|
+| Cobertizo | Con la mesa | 50 | 3 × 6 | 320 kg, el peso de 20 mochilas. Admite leña, semillas, cosecha, peces, cebos, caza y otros suministros de mochila |
+| Leñero | 7 | 20 | 1 | Solo leña, sin límite |
+| Armero | 7 | 30 | 1 | 320 kg. Solo armas de fuego, cuchillos y munición |
+| Cabaña | 15 | 200 | 5 × 5 | Puedes entrar por el porche. El interior está diáfano |
+
+El nivel solo se exige al fabricar por libre. Puedes usar todos tus muebles anteriores y el primer leñero que haces con Axel en [Más madera](#más-madera).
+
+La flecha del plano marca la puerta de la **cabaña**, en el centro del lado sur. Tú y tus visitantes podéis entrar y salir a pie por esa puerta. De momento el interior queda libre para futuras ampliaciones y muebles.
 
 En **Todos contra todos**, solo el **armero** admite depósitos de armas y munición. Si ya tenías munición en un cobertizo, puedes sacarla y llevarla al armero.
 
@@ -564,7 +571,7 @@ Cada arma conserva su cargador. Si desactivas el cargador ampliado, al retirar e
 
 Desde cualquier lugar a pie, abre **Inventario → Mesa de trabajo → Mis huertas** y elige una parcela tuya. Verás el plano completo.
 
-- **Para mover un mueble**, toca cualquiera de las casillas que ocupa y pulsa **Mover**. Dentro de la misma huerta conserva todo su contenido. Si ya estás junto al mueble, también puedes abrirlo y pulsar **Mover**.
+- **Para mover un mueble**, toca cualquiera de las casillas que ocupa y pulsa **Mover**. Dentro de la misma huerta conserva todo su contenido. Si estás junto a un mueble de almacenamiento también puedes abrirlo y pulsar **Mover**.
 - **Para guardarlo en el inventario**, selecciónalo en el plano y pulsa **Guardar**. Tiene que estar vacío. Para llevarlo a otra huerta, guárdalo y vuelve a colocarlo allí.
 - **Para colocar un mueble nuevo o guardado**, pulsa **Colocar** en su ficha de la mesa de trabajo y elige la huerta.
 

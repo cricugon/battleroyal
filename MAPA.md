@@ -66,7 +66,9 @@ Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cement
 
 **Las cuatro choperas** están después de **V04, V09, V14 y V18** si vienes del pueblo. Deja el vehículo en el camino y entra a pie. Para talar por tu cuenta, termina la lección de Axel y [compra un hacha](README.md#leña-y-muebles-de-huerta) en Súper M o en el Estanco. Puedes hacerlo sin tener huerta. Busca un chopo de altura completa, acércate y mira hacia el tronco para usar **Cortar leña**. Cada golpe da una unidad de leña a quien lo asesta. Al décimo golpe cae el árbol. Verás cómo rebrota y gana altura durante las 24 horas que tarda en poder cortarse de nuevo.
 
-En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Ribera verde, te presta su hacha para la lección y te regala una mesa de trabajo. Con ella puedes fabricar un **leñero** o un **armero** de una casilla, o un **cobertizo** de tres por seis. El armero cuesta 30 de leña y es el único mueble donde puedes guardar armas y munición.
+En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Ribera verde, te presta su hacha y te regala una mesa de trabajo. Durante la lección puedes hacer tu primer leñero a cualquier nivel. Consulta las [recetas](README.md#fabricar-muebles) en **Mi progreso → Muebles**. El **cobertizo** está disponible con la mesa. Desde el **nivel 7** puedes hacer más **leñeros** y fabricar el **armero**, el único mueble donde puedes guardar armas y munición.
+
+En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 5 casillas libres en tu huerta. La flecha en el borde sur del plano señala la puerta del porche. Tú y tus visitantes podéis cruzarla a pie.
 
 **El plano de tu parcela** se abre desde **Inventario → Mesa de trabajo → Mis huertas** en cualquier lugar a pie. Toca un mueble para [moverlo dentro de la huerta o guardarlo](README.md#cómo-colocar-mover-y-guardar-muebles). Puedes moverlo lleno. Solo el dueño puede meter o sacar objetos y tiene que acercarse al mueble. Antes de anunciar la parcela en Secretaría, vacía los muebles y guárdalos en el inventario.
 

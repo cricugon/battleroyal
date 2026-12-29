@@ -1,0 +1,71 @@
+import {furniture} from './furniture.js'
+
+// Coordenadas locales en metros respecto al centro de la huella de 5 × 5.
+// La puerta está en el centro de la fachada sur (+Z).
+export const CABIN={
+ halfX:4.75,halfZ:4.35,door:2.2,wall:.2,top:3.22,rise:2.46,doorHeight:2.53,
+ windowWidth:1.62,sill:.92,head:2.3,frontWindow:3.38,postZ:5.05,posts:[-4.59,-2.36,2.36,4.59]
+}
+
+// Solo se comparte la posición del edificio. Los futuros objetos interiores
+// pueden guardar su posición en relación con este origen al mover la cabaña.
+export function cabinLocations(plot,farm,cellSize){
+ const {cols,rows}=furniture.cabin
+ return (farm?.furniture??[]).filter(f=>f.kind==='cabin').map(({cell})=>({
+  cell,x:plot.x+(cell%plot.cols+cols/2)*cellSize,z:plot.z+(Math.floor(cell/plot.cols)+rows/2)*cellSize
+ }))
+}
+
+const {halfX:X,halfZ:Z,door,wall,top,rise,doorHeight,windowWidth,sill,head,frontWindow,postZ,posts}=CABIN
+export function inCabin(buildings,x,z){
+ return buildings?.some(b=>Math.abs(x-b.x)<X&&Math.abs(z-b.z)<Z)??false
+}
+
+function blocked(x,z,r){
+ const u=Math.abs(x),t=wall/2+r
+ if(u>X+t||z< -Z-t||z>postZ+.08+r)return false
+ if(u>=X-t&&z<=Z+t||z<=-Z+t||Math.abs(z-Z)<=t&&u>=door/2-r)return true
+ return Math.abs(z-postZ)<r+.08&&posts.some(a=>Math.abs(x-a)<r+.08)
+}
+
+export function cabinPass(p,buildings,x,z,r){
+ if(!buildings)return true
+ for(const b of buildings){
+  if(!blocked(x-b.x,z-b.z,r))continue
+  // Si alguien mueve la casa mientras otro jugador está sobre la nueva
+  // línea de pared, puede salir de ella sin quedar atrapado.
+  if(!blocked(p.x-b.x,p.z-b.z,r))return false
+ }
+ return true
+}
+
+// La puerta y los huecos de las ventanas dejan pasar la línea de visión.
+// Las dos aguas del tejado y los hastiales cubren el resto del interior.
+export function cabinRay(cabins,x,y,z,dx,dy,dz,limit){
+ if(!cabins)return limit
+ const slope=rise/X
+ for(const list of Object.values(cabins))for(const b of list){
+  const u=x-b.x,v=z-b.z
+  if(Math.abs(u)>X+limit||Math.abs(v)>Z+limit||Math.abs(u*dz-v*dx)>7)continue
+  for(const s of [-1,1]){
+   if(dx){
+    const t=(s*X-u)/dx,w=Math.abs(v+t*dz),h=y+t*dy
+    if(t>0&&t<limit&&w<=Z&&h>=0&&h<=top&&!windowGap(w,h,Z*.52))limit=t
+   }
+   if(dz){
+    const t=(s*Z-v)/dz,w=Math.abs(u+t*dx),h=y+t*dy
+    if(t>0&&t<limit&&w<=X&&h>=0&&h<=top+rise-w*slope&&
+     !(s>0&&w<door/2&&h<doorHeight)&&!windowGap(w,h,s>0?frontWindow:X*.52))limit=t
+   }
+   const denom=dy+s*slope*dx
+   if(!denom)continue
+   const t=(top+rise-y-s*slope*u)/denom,w=s*(u+t*dx)
+   if(t>0&&t<limit&&w>=0&&w<=X&&Math.abs(v+t*dz)<=Z)limit=t
+  }
+ }
+ return limit
+}
+
+function windowGap(w,h,center){
+ return h>sill+.06&&h<head-.06&&Math.abs(w-center)<windowWidth/2-.06
+}

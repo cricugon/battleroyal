@@ -39,7 +39,8 @@
 #woodWorkshop section{padding:var(--wdPad)}
 #woodWorkshop section[inert]{opacity:.64}
 #woodWorkshop svg{stroke:none;width:100%;height:auto}
-.wdChoices{display:flex;justify-content:center;gap:16px}
+#woodWorkshop:has(.wdChoices article+article){width:min(958px,97vw)}
+.wdChoices{display:flex;justify-content:center;gap:12px}
 .wdChoices article{
  flex:1;min-width:0;max-width:346px;border:1px solid var(--wdLine);border-radius:8px;overflow:hidden;
  background:#1e3036;display:flex;flex-direction:column
@@ -50,6 +51,14 @@
  repeating-linear-gradient(#fff0 0 15px,#ffffff07 15px 16px),repeating-linear-gradient(90deg,#fff0 0 15px,#ffffff07 15px 16px),#293e43
 }
 .wdChoices article>div{padding:12px}
+.wdChoices h3{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0}
+.wdLevel{padding:3px 6px;font:14px/1 Cond,sans-serif;white-space:nowrap;color:#a6e7c9;background:#92ecc01a;border-radius:4px}
+.wdLocked .wdLevel{color:#ffd69c;background:#ffbc5f20}
+#woodWorkshop .wdLocked .wdGood:disabled{opacity:1;color:#c1d0d5;background:#16272e;border-color:var(--wdLine)}
+.wdLocked .wdGood:before{
+ content:"";width:10px;height:8px;margin:4px 5px 0 0;background:currentColor;border-radius:1px;
+ box-shadow:0 -4px 0 -2px #16272e,0 -5px 0 -1px currentColor
+}
 .wdChoices article .wdActions{margin-top:auto;padding-top:0}
 .wdActions,.wdDirections,.wdUsage,.wdPlace,.wdQuantity,.wdItems>div,#woodWorkshop nav{display:flex;align-items:center;gap:8px}
 .wdActions{flex-wrap:wrap}
@@ -83,6 +92,7 @@
 .wdZoom{margin-left:auto}
 .wdEdit select{width:100%;margin-top:12px}
 .wdEdit .wdActions{margin-top:14px}
+.wdEdit .wdActions:has([data-put]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .wdEdit>.wdBack{width:100%;margin-top:8px}
 .wdDirections{margin-block:18px 10px;gap:6px}
 #woodWorkshop .wdDirections button{flex:1;min-width:34px;padding-inline:0;font:20px/1 Arial,sans-serif}
@@ -113,6 +123,26 @@
  color:#fff;background:#142024;text-align:center
 }
 .wdQuantity input::-webkit-inner-spin-button,.wdQuantity input::-webkit-outer-spin-button{appearance:none}
+@media(min-width:800px) and (max-width:900px){
+ .wdChoices article>div{padding:7px}
+ #woodWorkshop .wdChoices .wdActions button{padding-inline:3px;font-size:15px}
+}
+@media(min-width:564px) and (max-width:799px){
+ .wdChoices:has(article+article){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:799px){
+ .wdChoices{gap:10px}
+ .wdChoices article{display:grid;grid-template-columns:30% 1fr;max-width:none;align-items:center}
+ #woodWorkshop article svg{height:76px;border:none;padding:0;background:none}
+ .wdChoices article>div{padding:6px 9px 6px 4px}
+ .wdChoices article .wdActions{grid-column:1/-1;padding-inline:10px}
+ #woodWorkshop .wdChoices h3{font-size:22px}
+ #woodWorkshop .wdChoices h3+span{font-size:16px}
+ #woodWorkshop .wdChoices p{margin-top:3px}
+}
+@media(max-width:563px){
+ .wdChoices{flex-direction:column}
+}
 @media(max-width:600px){
  #woodWorkshop{font-size:14px}
  #woodWorkshop h2{font-size:28px}
@@ -120,11 +150,6 @@
  #woodWorkshop header{padding-block:11px}
  #woodWorkshop header small{font-size:14px}
  #woodWorkshop button,#woodWorkshop select{padding-inline:8px;font-size:16px}
- .wdChoices{flex-direction:column;gap:10px}
- .wdChoices article{display:grid;grid-template-columns:32% auto;max-width:none;align-items:center}
- #woodWorkshop article svg{height:100%;min-height:85px;border:none;padding:0;background:none}
- .wdChoices article>div{padding:9px 10px}
- .wdChoices article .wdActions{grid-column:1/-1}
  .wdPlan{grid-template-columns:1fr;gap:10px;text-align:center}
  .wdViewport{height:clamp(200px,95dvh - 418px,91vw)}
  .wdLegend{gap:12px;margin-top:5px}
@@ -141,7 +166,7 @@
  #woodWorkshop .wdQuantity button{padding-inline:7px}
 }
 @media(max-width:350px){
- .wdChoices article{grid-template-columns:30% auto}
+ .wdChoices article{grid-template-columns:25% 1fr}
  #woodWorkshop h3+span{font-size:15px}
  #woodWorkshop .wdQuantity button{padding-inline:4px;min-width:34px}
  #woodWorkshop .wdQuantity input{width:44px}
@@ -169,11 +194,15 @@
 }
 @media(max-height:520px) and (min-width:520px){
  .wdPlan{grid-template-columns:minmax(0,1.36fr) minmax(236px,1fr);text-align:left;gap:12px}
- .wdChoices{flex-direction:row;gap:10px}
- .wdChoices article{display:grid;grid-template-columns:31% 1fr;align-items:center}
- #woodWorkshop article svg{height:90px;padding:0;border:0;background:none}
- .wdChoices article>div{padding:8px 6px}
- .wdChoices article .wdActions{grid-column:1/-1;gap:5px}
+ .wdChoices{gap:8px}
+ .wdChoices article>div{padding:7px}
+ .wdChoices article .wdActions{gap:5px}
+ .wdEdit .wdActions:has([data-put]){gap:5px}
+}
+@media(max-height:520px) and (min-width:800px){
+ #woodWorkshop article svg{height:clamp(58px,95dvh - 302px,102px);padding:0}
+ #woodWorkshop .wdChoices h3{font-size:21px}
+ #woodWorkshop .wdManage{margin-top:8px}
 }
 
 @media(max-height:360px) and (orientation:landscape){

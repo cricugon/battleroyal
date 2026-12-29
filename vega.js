@@ -580,13 +580,19 @@ function animate(record,p,kit,visitors,farm,owner,now,dt){
  plate.panel.visible=d<72
  const open=d<5||visitors.some(v=>Math.abs(v.z-plot.gate.z)<4&&Math.abs(v.x-frontage)<4)
  hinge.rotation.y+=((open?-1.56:0)-hinge.rotation.y)*(1-Math.exp(-11*dt))
- if(!farm?.cells||d>126)return clearCrops(record)
- const step=farm.water?Math.floor((now-farm.water.start)/flowMs):-1
- if(farm===record.farm&&step===record.step)return
+ const cabins=p.cabins?.[plot.id]
+ if(d>126||!farm?.cells&&!cabins?.length)return clearCrops(record)
+ const step=farm?.water?Math.floor((now-farm.water.start)/flowMs):-1
+ if(farm===record.farm&&step===record.step&&cabins===record.cabins)return
  clearCrops(record)
  record.crops=group(yard)
- record.step=earthworks(record.crops,kit,plot,farm,now)
+ // Los muros se actualizan con la colisión, incluso antes de recibir las
+ // hortalizas o si un vecino está mirando la parcela mientras la mueves.
+ const pieces=farm?.furniture?.filter(f=>f.kind!=='cabin')??[]
+ if(cabins)for(const {cell} of cabins)pieces.push({kind:'cabin',cell})
+ record.step=earthworks(record.crops,kit,plot,{cells:{},...farm,furniture:pieces},now)
  record.farm=farm
+ record.cabins=cabins
 }
 
 export function createVega(scene){

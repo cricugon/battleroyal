@@ -11,7 +11,8 @@ const titles={deposit:'Guardar',withdraw:'Sacar'}
 const descriptions={
  rack:'Solo leña, sin límite.',
  armory:'Solo armas y munición · '+kg(ARMORY_KG),
- shed:'Capturas, semillas y más · '+kg(SHED_KG)
+ shed:'Capturas, semillas y más · '+kg(SHED_KG),
+ cabin:'Entra a pie por la puerta sur.'
 }
 const hints={
  rack:'Este leñero solo admite leña.',
@@ -28,6 +29,24 @@ export function transferLimit(storage,op,item){
  return Math.max(0,Math.min(item.count,Math.floor((left+1e-6)/item.weight)))
 }
 
+// El nivel desbloquea la receta. Los muebles ya fabricados se pueden
+// colocar siempre, incluido el leñero de la lección de Axel.
+export function recipeCard(kind,stock,level,{lesson,mission,plot}){
+ const {name,cost,cols,rows,level:required}=furniture[kind],count=stock[kind],missing=cost-stock.logs
+ const locked=!lesson&&level<required
+ const badge=lesson?'Con Axel':required>1?'Nivel '+required:'Libre'
+ const deficit=(missing===1?'Falta ':'Faltan ')+missing
+ const action=locked?'Bloqueado':missing>0?deficit:'Fabricar'
+ return `<article${locked?' class="wdLocked"':''}>${illustration(kind)}
+  <div><h3>${name}<span class="wdLevel">${badge}</span></h3>
+  <span>${cols} × ${rows} ${cols*rows===1?'casilla':'casillas'} · ${cost} de leña</span>
+  <p>${descriptions[kind]}</p></div>
+  <div class="wdActions">
+   <button class="wdGood" data-make="${kind}" ${locked||missing>0||mission&&!lesson?'disabled':''} aria-label="Fabricar ${name}${locked?', requiere nivel '+required:missing>0?', '+deficit.toLowerCase()+' de leña':''}">${action}</button>
+   ${lesson?'':`<button data-place="${kind}" ${!count||!plot||mission?'disabled':''} aria-label="Colocar ${name}, disponibles ${count}">Colocar · ${count}</button>`}
+  </div></article>`
+}
+
 export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools}){
  const dialog=document.createElement('dialog')
  dialog.id='woodWorkshop'
@@ -38,7 +57,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  document.body.append(dialog)
  const find=selector=>dialog.querySelector(selector)
  const body=find('section'),status=find('output')
- let serial=0,busy=false,stock,plot,mission,lesson,layout,nearby,tab
+ let serial=0,busy=false,stock,level,plot,mission,lesson,layout,nearby,tab
  function tell(text='',error=false){
   status.textContent=text
   status.classList.toggle('wdError',error)
@@ -107,6 +126,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   mission=me.mission
   lesson=mission?.kind==='wood'&&mission.phase==='craft'
   stock=woodStock(me.wood)
+  level=me.woodLevel??1
   if(!stock.bench&&!lesson)return
   const here=plotAt(p.x,p.z)
   const owned=ownedPlots()
@@ -115,26 +135,17 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   recipes()
  }
  function recipes(success){
-  const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>{
-   const {name,cost,cols,rows}=furniture[kind],count=stock[kind],missing=cost-stock.logs
-   return `<article>${illustration(kind)}
-    <div><h3>${name}</h3><span>${cols} × ${rows} ${cols*rows===1?'casilla':'casillas'} · ${cost} de leña</span>
-    <p>${descriptions[kind]}</p></div>
-    <div class="wdActions">
-     <button class="wdGood" data-make="${kind}" ${missing>0||mission&&!lesson?'disabled':''} aria-label="Fabricar ${name}">${missing>0?'Faltan '+missing:'Fabricar'}</button>
-     ${lesson?'':`<button data-place="${kind}" ${!count||!plot||mission?'disabled':''} aria-label="Colocar ${name}, disponibles ${count}">Colocar · ${count}</button>`}
-    </div></article>`
-  }).join('')
+  const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>recipeCard(kind,stock,level,{lesson,mission,plot})).join('')
   const maps=lesson||mission||!plot?'':'<button class="wdManage">Mis huertas<span>Mover o guardar muebles</span></button>'
-  view('Inventario · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+maps)
+  view('Nivel '+level+' · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+maps)
   if(maps)find('.wdManage').onclick=()=>loadPlan()
   tell(success||(lesson?'Fabrica un leñero para continuar con Axel.':mission?'Termina el encargo para usar la mesa.':
-   plot?'Elige una huerta y toca el plano para organizarla desde aquí.':'Necesitas una huerta propia para colocar los muebles.'))
+   plot?'Elige una huerta y toca una casilla del plano.':'Necesitas una huerta propia para colocar los muebles.'))
   for(const btn of body.querySelectorAll('[data-make]'))btn.onclick=()=>{
    const kind=btn.dataset.make
    run({op:'craft',kind,rev:stock.rev},'Fabricando…',()=>{
     if(lesson){finish();message('Leñero fabricado');return}
-    recipes(furniture[kind].name+' fabricado · Te quedan '+stock.logs+' de leña.')
+    recipes('Has fabricado '+(kind==='cabin'?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+stock.logs+'.')
     find('[data-place="'+kind+'"]:enabled')?.focus()
    })
   }
@@ -154,10 +165,10 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  }
  function savePlan(q,kind){
   const progress={place:'Colocando…',move:'Moviendo…',pack:'Guardando…'}
-  const done={place:'colocado en '+plot.id,move:'movido en '+plot.id,pack:'guardado en el inventario'}
+  const done={place:'Has colocado ',move:'Has movido ',pack:'Has guardado '}
   run({...q,plot:plot.id,rev:stock.rev},progress[q.op],result=>{
    renderPlan(result,{selected:q.cell})
-   tell(furniture[kind].name+' '+done[q.op]+'.')
+   tell(done[q.op]+(kind==='cabin'?'la ':'el ')+furniture[kind].name.toLowerCase()+(q.op==='pack'?' en el inventario.':' en '+plot.id+'.'))
   })
  }
 

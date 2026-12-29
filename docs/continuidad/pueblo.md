@@ -64,7 +64,11 @@ En el [camino de la Vega](../../MAPA.md#la-vega-del-cubillo), las [cuatro choper
 
 **La mesa va en el inventario.** Se puede fabricar sin tener huerta. Para [colocar los muebles](../../shared/woodStore.js) hace falta tierra propia, libre de matas, regueras y otros muebles. Se puede aprovechar el suelo labrado. El **leñero** cuesta 20 unidades de leña, ocupa una casilla y solo guarda leña, sin límite de peso. El **cobertizo** cuesta 50, ocupa tres por seis casillas y se puede girar. Sus 320 kg equivalen a veinte mochilas. Admite leña, semillas, cosecha, peces, cangrejos, cebos de pesca, despiece, caza menor y consumibles.
 
+**Los niveles se aplican al fabricar por libre.** Con la mesa puedes hacer el cobertizo. Para el leñero y el armero hace falta nivel 7, salvo el primer leñero de [la lección](misiones.md#más-madera). Todos los muebles ya fabricados se conservan. [Mi progreso](../../online/progress.js) permite consultar las recetas.
+
 **El armero** cuesta 30 unidades de leña, ocupa una casilla y tiene capacidad para 320 kg. Solo en este mueble se pueden guardar armas de fuego, cuchillos y munición. La munición que ya estaba en un cobertizo se puede retirar. El [armero](../../server/woodStore.js) conserva el cargador de cada arma. Si el dueño desactiva el cargador ampliado, al sacar el arma el exceso se queda dentro del mueble como munición suelta. La [funda del cuchillo](../../shared/catalog.js) es independiente de las dos ranuras para armas de fuego.
+
+**La [cabaña de madera](../../cabinModel.js)** es una construcción opcional del jugador. Desde el nivel 15 cuesta 200 de leña y ocupa cinco por cinco casillas. Cualquiera puede entrar a pie por la [puerta sur](../../shared/cabin.js) del porche. El interior sigue diáfano. Ampliarlo y amueblarlo son ideas para más adelante.
 
 **El plano de Mis huertas.** Desde cualquier lugar a pie, el dueño puede abrir en [la mesa](../../online/wood.js) el plano completo de cada parcela suya. Puede [mover un mueble](../../README.md#cómo-colocar-mover-y-guardar-muebles) dentro de la misma huerta con todo su contenido. Para guardarlo en el inventario o llevarlo a otra huerta, primero tiene que vaciarlo.
 

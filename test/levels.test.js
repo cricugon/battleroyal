@@ -9,6 +9,7 @@ import {MAX_LEVEL,MAX_XP,xpForLevel,levelForXp,duelExperience,levelRewards,skinL
  requiredLevel,avatarLevel,unlockedRewards} from '../shared/levels.js'
 import {AVATAR_LIMITS} from '../shared/avatar.js'
 import {getSkin} from '../shared/skins.js'
+import {furniture} from '../shared/furniture.js'
 
 const uri=process.env.MONGO_TEST_URI
 const integration={skip:!uri&&'Requiere MongoDB de prueba.',timeout:30000}
@@ -63,6 +64,7 @@ test('Cada ascenso da un acabado distinto por orden de rareza y los accesorios t
   tier=skin.tier
   skins.add(skin.id)
   for(const {field,index} of extras){
+   if(field==='furniture')continue
    assert.ok(index<AVATAR_LIMITS[field])
    assert.equal(requiredLevel(field,index),n)
    assert.equal(avatarLevel({[field]:index}),n)
@@ -77,6 +79,21 @@ test('Cada ascenso da un acabado distinto por orden de rareza y los accesorios t
  }
  assert.equal(avatarLevel({outfit:15,hat:4,glasses:4}),100)
  assert.deepEqual(levelRewards(101),[])
+})
+
+test('Mi progreso · cada receta aparece en el nivel de la mesa y se anuncia al subir',()=>{
+ const recipes=rows=>rows.filter(r=>r.field==='furniture').map(r=>r.id)
+ const seen=[]
+ for(let n=1;n<=MAX_LEVEL;n++){
+  const ids=recipes(levelRewards(n))
+  for(const id of ids)assert.equal(furniture[id].level,n)
+  seen.push(...ids)
+ }
+ assert.deepEqual(seen.sort(),Object.keys(furniture).sort())
+ assert.ok(recipes(levelRewards(1)).includes('shed'))
+ for(const id of ['rack','armory'])assert.ok(recipes(unlockedRewards({from:6,level:7})).includes(id))
+ assert.ok(recipes(unlockedRewards({from:13,level:15})).includes('cabin'))
+ assert.deepEqual(unlockedRewards({from:7,level:7}),[])
 })
 
 test('Un duelo puede cruzar dos niveles sin duplicar la experiencia al reintentarlo',integration,async t=>{

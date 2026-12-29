@@ -28,6 +28,7 @@ import {inBounds,inSoloBounds} from './perimeter.js'
 import {inLake,onBeach} from './arquillo.js'
 import {inCubillo,cubilloClear,cubilloRay} from './cubillo.js'
 import {inVega,canMoveVega,vegaHeight,hillStart} from './vega.js'
+import {cabinRay} from './cabin.js'
 import eaves from '../terrain/eaves.json'
 import obstacles from './obstacles.json'
 import cubillico from '../geo/cubillico.json'
@@ -356,7 +357,7 @@ function buried(x,y,z){
 
 // The supplied direction is a unit vector. Distances use world metres.
 // The barrier around the playable area exists only in online matches.
-export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false){
+export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false,cabins){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
   // El Arquillo tiene su propio espacio fuera del mapa urbano. Un rayo
   // desde la playa o el hidropedal termina en la superficie del agua.
@@ -365,7 +366,7 @@ export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=
   if(!duel&&inVega(x,z)){
     // El llano sigue a cota cero. En los disparos que llegan al monte,
     // la misma superficie del apoyo de los pies detiene los proyectiles.
-    const limit=dy<0?Math.min(max,Math.max(0,-y/dy)):max
+    const limit=cabinRay(cabins,x,y,z,dx,dy,dz,dy<0?Math.min(max,Math.max(0,-y/dy)):max)
     if(Math.max(x,x+dx*limit)<hillStart)return limit
     const below=d=>y+d*dy<vegaHeight(x+dx*d,z+dz*d)
     for(let t=dx>0?Math.max(0,(hillStart-x)/dx):0;t<limit;t+=.48){

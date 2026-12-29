@@ -45,7 +45,34 @@ const shed='<path d="M25 42l84-27 53 16v44l-86 27-51-12z" fill="#513827"/>'+
  '<path d="M55 21l31 33M66 20l32 31M77 18l31 29M88 16l32 28M99 14l32 27M110 12l31 26M121 10l32 25M132 8l33 25" stroke="#82afa5" stroke-width="2"/>'+
  '<path d="M80 56l87-24m-119-10 86-15" stroke="#274647" stroke-width="4"/>'
 
-const drawings={rack,armory,shed}
+// La puerta y las contraventanas del porche miran al sur, hacia el jugador.
+const windowPane='<rect x="0" y="0" width="15" height="15" fill="#284947" stroke="#ffe2af" stroke-width="2"/>'+
+ '<path d="M1 1h13L1 14z" fill="#648d86"/><path d="M7.5 0v15M0 7.5h15" stroke="#ffe2af" stroke-width="1.5"/>'
+const cabin='<path fill="#744223" d="M19 48l101 7v45L20 89zm101 7 39-13v40l-39 18z"/>'+
+ '<path d="M121 61l37-14m-37 20 37-14m-37 20 37-15m-37 21 37-15m-37 21 37-15m-37 21 37-15" stroke="#995c32" stroke-width="4"/>'+
+ '<path fill="#355951" d="M11 49 67 19l43-10 57 33-46 17Z"/>'+
+ '<path d="m66 20 56 37M76 18l56 36M87 15l56 35M98 12l56 34M110 10l56 32" stroke="#648d77" stroke-width="2"/>'+
+ '<path fill="#603821" d="m121 57 46-17v5l-46 17z"/>'+
+ '<path fill="#a28d7e" d="M124 26V9h12v24l-7 2Z"/><path fill="#c6b7a4" d="M124 9h6v21l-6-4Z"/>'+
+ '<path fill="#a65334" d="M122 8l7-1 9 2v3l-7 1-9-2zm1 6 8 2 6-1v3l-6 1-8-2Z"/>'+
+ '<g transform="matrix(1 .1 0 1 19 10)">'+
+ '<path fill="#c4874f" d="M0 37 48 4l50 33v39H0Z"/>'+
+ '<path d="M6 38h87M16 31h63M26 24h43M1 54h96M1 61h96M1 68h96" stroke="#92532d" stroke-width="2"/>'+
+ '<path d="M-6 41 48 3l55 38M1 38v40h96V38M35 75V48h27v28" fill="none" stroke="#603821" stroke-width="5"/>'+
+ '<path d="M-6 38 48 0l55 38" fill="none" stroke="#d89c5e" stroke-width="3"/>'+
+ '<circle cx="48" cy="24" r="7" stroke="#ffe2af" stroke-width="2" fill="#284947"/>'+
+ '<path d="M48 18v12M42 24h12" stroke="#ffe2af" stroke-width="1.5"/>'+
+ '<g transform="translate(9 52)">'+windowPane+'</g><g transform="translate(73 52)">'+windowPane+'</g>'+
+ '<path fill="#192426" d="M38 49h22v28H38z"/>'+
+ '<path fill="#326158" d="M28 52l9-3v26l-9 4zM61 49l9 3v27l-9-4z"/>'+
+ '<path d="m29 54 7 18m26 0 7-18" stroke="#648d77" stroke-width="2"/>'+
+ '<path fill="#db975a" d="M-5 80 0 75h98l-6 5z"/><path fill="#67391e" d="M-5 80h97v4H-5z"/>'+
+ '<path d="M0 47v34m90 0V47M0 57l10-10m70 0 10 10" stroke="#844722" stroke-width="5"/>'+
+ '<path fill="#416d60" d="M-8 47 0 36h98l-5 11Z"/>'+
+ '<path d="M-8 47H93" stroke="#603821" stroke-width="4"/>'+
+ '<path d="M-8 45H93M0 36h98" stroke="#82a789" stroke-width="2"/></g>'
+
+const drawings={rack,armory,shed,cabin}
 export function illustration(kind){
  return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+drawings[kind]+'</svg>'
 }

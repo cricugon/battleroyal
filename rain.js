@@ -6,6 +6,8 @@ import {libraryGround} from './libraryGround.js'
 import {schoolGround} from './schoolGround.js'
 import {underfoot} from './underpass.js'
 import {churchCover} from './shared/church.js'
+import {inVega} from './shared/vega.js'
+import {CABIN} from './shared/cabin.js'
 
 // A small, top-down height field, in world metres. It follows the camera in
 // eight metre steps. Static geometry is never re-rendered into a GPU target.
@@ -16,7 +18,7 @@ function makeSurface(){
  map.generateMipmaps=false
  const origin=new T.Vector2(Infinity,Infinity),cache=new WeakMap()
  const grid=new Float32Array(14*14),outside={}
- let pixels=new Float32Array(N*N),pending
+ let pixels=new Float32Array(N*N),pending,cabins
 
  // Cache only broad faces. Chunk both the scan and the Float32 conversion
  // so that a dense building cannot monopolise the first rainy frame.
@@ -61,6 +63,24 @@ function makeSurface(){
 
   const cx=ox+(left+right)/(2*density),cz=oz+(top+bottom)/(2*density)
   const rx=(right-left)/(2*density),rz=(bottom-top)/(2*density)
+  // Las cabañas son instancias móviles y no forman parte del mapa fijo.
+  // Solo rasterizamos el tramo de cubierta que entra en esta franja.
+  if(cabins)for(const list of Object.values(cabins))for(const {x,z} of list){
+   if(Math.abs(x-cx)>rx+5.4||Math.abs(z-cz)>rz+6.1)continue
+   const x0=Math.max(left,Math.ceil((x-5.39-ox)*density-.5))
+   const x1=Math.min(right,Math.ceil((x+5.39-ox)*density-.5))
+   const z0=Math.max(top,Math.ceil((z-5.03-oz)*density-.5))
+   const z1=Math.min(bottom,Math.ceil((z+6.06-oz)*density-.5))
+   for(let j=z0;j<z1;j++){
+    const v=oz+(j+.5)/density-z
+    for(let i=x0;i<x1;i++){
+     const u=Math.abs(ox+(i+.5)/density-x)
+     if(v<=5.03)pixels[i+j*N]=CABIN.top+CABIN.rise*(1-u/CABIN.halfX)+.22
+     else if(u<5.08)pixels[i+j*N]=3.05-(v-5.24)*.25
+    }
+   }
+   yield
+  }
   let work=0
   for(let m=0;m<meshes.length;m++){
    if((m&127)===127)yield
@@ -118,7 +138,12 @@ function makeSurface(){
   if(dx)yield* fill(ox,oz,X,Z,dx>0?right:0,top,dx>0?N:left,bottom)
  }
 
- function update(x,z,loading){
+ function update(x,z,loading,buildings){
+  if(cabins!==buildings){
+   cabins=buildings
+   pending=null
+   origin.set(Infinity,Infinity)
+  }
   const distance=(ox,oz)=>Math.max(Math.abs(x-ox-span/2),Math.abs(z-oz-span/2))
   const offset=distance(origin.x,origin.y)
   // Hysteresis around the 4 m midpoint also prevents restarting a pending
@@ -277,7 +302,8 @@ export function createRain(scene,soft=false){
   // Even when spawning in sunshine, prepare the shader with zero instances.
   // Leave the height field until it is needed.
   if(intensity<=.001){near(0,loading);far(0,loading);active=false;return}
-  const ready=surface.update(camera.position.x,camera.position.z,loading)
+  const {x,z}=camera.position
+  const ready=surface.update(x,z,loading,inVega(x,z)?player?.cabins:undefined)
   const count=ready?Math.max(0,Math.min(1,intensity*amountScale)):0
   near(count);far(count)
   const blend=active?1-Math.exp(-4.2*Math.max(0,dt)):1

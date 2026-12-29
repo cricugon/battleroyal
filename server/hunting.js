@@ -170,7 +170,7 @@ export class Hunting{
    if(poachingLocked(p,body))return notice(poachingNotice)
    if(body.fallHeight&&now-body.deadAt<fallMs(body.fallHeight))return
    const dx=body.x-p.x,dy=body.y+.4-p.y-1.25,dz=body.z-p.z,r=Math.hypot(dx,dy,dz)
-   if(r>.1&&rayLimit(p.x,p.y+1.25,p.z,dx/r,dy/r,dz/r,r,true,false)<r-.15)return notice('Hay un obstáculo')
+   if(r>.1&&rayLimit(p.x,p.y+1.25,p.z,dx/r,dy/r,dz/r,r,true,false,false,p.cabins)<r-.15)return notice('Hay un obstáculo')
    animal=body.value?body:item(body)
   }
   if(animal.id!==id)return

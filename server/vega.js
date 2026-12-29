@@ -1,7 +1,8 @@
 import {setupFarms} from './farms.js'
 import {atCubilloExit} from '../shared/cubillo.js'
 import {highwayPoint,roadSpaces} from '../shared/n322.js'
-import {inVega,plotAt} from '../shared/vega.js'
+import {inVega,plotAt,plots,cellSize} from '../shared/vega.js'
+import {cabinLocations} from '../shared/cabin.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
 import {setupWoodStore} from './woodStore.js'
@@ -81,6 +82,25 @@ export async function setupVega(db,match,refreshWallet){
   }
   match.emit('plotMarket',{plot,owner})
  })
+ // Las paredes afectan también a los visitantes, aunque el dueño esté
+ // desconectado. Se replican al cambiar el plano, sin esperar al próximo
+ // refresco de los cultivos ni enviar el contenido de los almacenes.
+ const cabins=match.wood?.cabins
+ function syncCabins(id,farm,notify=true){
+  const plot=plots.find(t=>t.id===id)
+  if(!plot||!cabins)return
+  const buildings=cabinLocations(plot,farm,cellSize),prev=cabins[id]??[]
+  if(prev.length===buildings.length&&prev.every((b,i)=>b.cell===buildings[i].cell))return
+  if(buildings.length)cabins[id]=buildings
+  else delete cabins[id]
+  if(notify)match.emit('cabins',{plot:id,buildings})
+ }
+ if(cabins){
+  const projection={vegaPlots:1}
+  for(const plot of plots)projection['farms.'+plot.id+'.furniture']=1
+  const rows=db.collection('users').find({'vegaPlots.0':{$exists:true}},{projection})
+  for await(const row of rows)for(const id of row.vegaPlots??[])syncCabins(id,row.farms?.[id],false)
+ }
  match.vega=async(p,q,reply)=>{
   if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
   if(p.copilot&&q.type==='travel')return reply({error:'Solo puede viajar quien conduce el Montero.'})
@@ -98,6 +118,7 @@ export async function setupVega(db,match,refreshWallet){
    if(q.type==='wood'){
     if(match.wood?.busy.has(id)||p.hunt||match.missionFor(p)&&p.woodRun?.phase!=='craft')return reply(invalid)
     const result=await woodStore.request(p,q)
+    if(result.farm)syncCabins(result.plot,result.farm)
     if(result.crafted)match.wood?.crafted(p,result.crafted)
     return reply(result)
    }

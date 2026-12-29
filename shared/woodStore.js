@@ -1,24 +1,23 @@
 import {CAPACITY} from './catalog.js'
 import {cellSize,validCell} from './vega.js'
+import {furniture} from './furniture.js'
 
-export const furniture={
- rack:{name:'Leñero',cost:20,cols:1,rows:1},
- armory:{name:'Armero',cost:30,cols:1,rows:1},
- shed:{name:'Cobertizo',cost:50,cols:3,rows:6}
-}
+export {furniture}
 export const SHED_KG=20*CAPACITY
 export const ARMORY_KG=20*CAPACITY
 
 const units=n=>Number.isSafeInteger(n)&&n>0?n:0
 export function woodStock(stock){
- return {logs:units(stock?.logs),rack:units(stock?.rack),armory:units(stock?.armory),shed:units(stock?.shed),
-  bench:stock?.bench===true,rev:units(stock?.rev)}
+ const result={logs:units(stock?.logs),bench:stock?.bench===true,rev:units(stock?.rev)}
+ for(const kind of Object.keys(furniture))result[kind]=units(stock?.[kind])
+ return result
 }
 
 // La esquina de menor X y Z identifica el mueble incluso al girarlo.
 // Comprobar cada fila por separado respeta las lindes recortadas.
 export function footprint(plot,kind,cell,rot=0){
  if(typeof kind!=='string'||!Object.hasOwn(furniture,kind)||!validCell(plot,cell)||rot!==0&&rot!==1)return []
+ if(kind==='cabin'&&rot!==0)return []
  const spec=furniture[kind],cols=rot?spec.rows:spec.cols,rows=rot?spec.cols:spec.rows
  if(cell%plot.cols+cols>plot.cols)return []
  const cells=[]

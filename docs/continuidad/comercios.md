@@ -65,7 +65,7 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semillas](../../shared/farmStock.js) para las [huertas de la Vega](pueblo.md#el-ayuntamiento-y-la-vega). También pagan por los frutos recogidos. Haber comprado una azada no demuestra que tengas tierra ni que hayas sembrado. Las pullas sobre las habas y la sandía pueden aparecer en ambos modos.
 
-La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo de Axel. El leñero, el armero y el cobertizo se fabrican con madera. Para vender género guardado en un cobertizo, el dueño tiene que sacarlo primero. El [servidor](../../server/woodStore.js) conserva el peso y la tasación de cada captura y el derecho del coto que corresponda.
+La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo de Axel. El leñero, el armero, el cobertizo y la cabaña se fabrican con madera según las [recetas por nivel](../../shared/furniture.js). Para vender género guardado en un cobertizo, el dueño tiene que sacarlo primero. El [servidor](../../server/woodStore.js) conserva el peso y la tasación de cada captura y el derecho del coto que corresponda.
 
 ### El hacha para la chopera
 

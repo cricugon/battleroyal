@@ -1,4 +1,5 @@
 import {plots,inVega,plotAt,frontage,plotLimit} from './shared/vega.js'
+import {inCabin} from './shared/cabin.js'
 import {huntingTrip} from './shared/poaching.js'
 import {atBikePark,atEntry,atTurn,atFarEnd,gateHere} from './shared/vegaTravel.js'
 import {isAtNotice} from './shared/townHall.js'
@@ -381,7 +382,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
     context='vegaEnd';text=p.vehicle?'¿Volver a la Vega con tu vehículo?':'¿Volver a la Vega?'
    }else if(here&&!p.huntFocus){
     if(t&&owned.includes(t.id)){
-     if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t){
+     if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t&&!inCabin(p.cabins?.[t.id],position.x,position.z)){
       const pieces=!mission&&farms[t.id]?.furniture?.length&&nearbyPieces(position,t,farms[t.id])
       if(pieces?.length){
        context={plot:t,pieces}

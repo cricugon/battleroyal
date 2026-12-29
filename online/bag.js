@@ -6,6 +6,7 @@ import {huntOffers} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
 import {cageIcon} from '../birdIcon.js'
 import {describe as birdLabel} from '../shared/birds.js'
+import {furniture} from '../shared/furniture.js'
 
 const icons={
  axe:'<path d="m3 20 11-14 2 2L5 22zM11 4l2-2 5 4 4 1q-1 6-6 8l-1-5zM15 12q4-1 5-5"/>',
@@ -202,9 +203,10 @@ export function createBag(root,dispatch,close,openBench){
   const lesson=me.mission?.kind==='wood'&&me.mission.phase==='craft'
   bench.hidden=!openBench||(!me.wood?.bench&&!lesson)
   if(!bench.hidden){
-   const {logs=0,rack=0,armory=0,shed=0}=me.wood||{}
-   const pieces=lesson?['Fabrica un leñero']:[rack&&'Leñeros × '+rack,armory&&'Armeros × '+armory,shed&&'Cobertizos × '+shed]
-   set(materials,['Leña × '+logs,...pieces].filter(Boolean).join(' · '))
+   const wood=me.wood??{}
+   const pieces=lesson?['Fabrica un leñero']:Object.keys(furniture).filter(id=>wood[id])
+    .map(id=>furniture[id].name+' × '+wood[id])
+   set(materials,['Leña × '+(wood.logs??0),...pieces].join(' · '))
   }
   set(hp,me.hp)
   set(armor,me.armor)

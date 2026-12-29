@@ -1,6 +1,7 @@
 import {MAX_LEVEL,xpForLevel,unlockedRewards} from '../shared/levels.js'
 import {getSkin,TIERS} from '../shared/skins.js'
 import {ITEMS} from '../shared/catalog.js'
+import {furniture} from '../shared/furniture.js'
 import {outfits,glasses,hats} from './avatarCatalog.js'
 
 const gear={outfit:outfits,glasses,hat:hats}
@@ -26,7 +27,8 @@ export function experienceSummary(xp){
    const skin=getSkin(id)
    label.textContent=ITEMS[skin.weapon].name+' · '+skin.name
    label.style.color=TIERS[skin.tier].color
-  }else label.textContent=gear[field][index]+' · Exclusivo'
+  }else if(field==='furniture')label.textContent='Receta · '+furniture[id].name
+  else label.textContent=gear[field][index]+' · Exclusivo'
   box.append(label)
  }
  return box

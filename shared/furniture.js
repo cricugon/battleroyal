@@ -1,0 +1,8 @@
+// Fuente común para la mesa de trabajo, el servidor y Mi progreso.
+// El nivel 1 indica que basta con haber conseguido la mesa de Axel.
+export const furniture={
+ rack:{name:'Leñero',level:7,cost:20,cols:1,rows:1},
+ armory:{name:'Armero',level:7,cost:30,cols:1,rows:1},
+ shed:{name:'Cobertizo',level:1,cost:50,cols:3,rows:6},
+ cabin:{name:'Cabaña',level:15,cost:200,cols:5,rows:5}
+}

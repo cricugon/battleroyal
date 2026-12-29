@@ -9,6 +9,7 @@ import {OFFERS} from '../shared/store.js'
 import {storePoint,storeLocal,atCounter} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
 import {plots,inVega,cellSize} from '../shared/vega.js'
+import {xpForLevel} from '../shared/levels.js'
 import {vegaTurn,bikePark,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
 import {hallNotice} from '../shared/townHall.js'
 
@@ -190,6 +191,35 @@ test('Mis huertas · el plano permite gestionar dos parcelas desde el pueblo, si
  const saved=await users.findOne({_id:new ObjectId(ana.id)},{projection:{farms:1}})
  assert.deepEqual(saved.farms.V01.furniture,[])
  assert.deepEqual(saved.farms.V02.furniture,other.farm.furniture)
+})
+
+test('Cabaña · los visitantes reciben su posición al entrar, al trasladarla y al recogerla',integration,async t=>{
+ const {account,users,match}=await setup(t)
+ const owner=await account('Ana'),guest=await account('Bea')
+ await users.updateOne({_id:new ObjectId(owner.id)},{$set:{
+  xp:xpForLevel(15),vegaPlots:['V01'],wood:{logs:200,bench:true,rev:1}
+ }})
+ const {welcome,vega,player}=await owner.join()
+ assert.equal(welcome.me.woodLevel,15)
+ const wood=(op,rev,args)=>vega({type:'wood',op,plot:'V01',kind:'cabin',rev,...args})
+ const made=await wood('craft',1)
+ assert.equal(made.wood.logs,0)
+ const placed=await wood('place',made.wood.rev,{cell:0})
+ const visitor=await guest.join()
+ const [plot]=plots
+ const first={cell:0,x:plot.x+2.5*cellSize,z:plot.z+2.5*cellSize}
+ assert.deepEqual(visitor.welcome.cabins,{V01:[first]})
+ assert.strictEqual(player.cabins,match.wood.cabins)
+ assert.strictEqual(visitor.player.cabins,player.cabins)
+ const change=()=>once(visitor.socket,'cabins',{signal:AbortSignal.timeout(4000)})
+ const moving=change()
+ const moved=await wood('move',placed.wood.rev,{from:0,cell:10})
+ assert.deepEqual(await moving,[{plot:'V01',buildings:[{...first,cell:10,x:first.x+10*cellSize}]}])
+ const packing=change()
+ const packed=await wood('pack',moved.wood.rev,{cell:10})
+ assert.equal(packed.wood.cabin,1)
+ assert.deepEqual(await packing,[{plot:'V01',buildings:[]}])
+ assert.deepEqual(visitor.player.cabins,{})
 })
 
 test('Vega · titularidad, compra en el tablón, ramal y alcance de la herramienta en la sala',integration,async t=>{

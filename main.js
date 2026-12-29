@@ -907,6 +907,7 @@ export async function game(socket,duel,accountId,openWallet){
   hunt?.sync([])
   fleet.reset(data.cars)
   publicPoplars=data.poplars??{}
+  p.cabins=data.cabins??{}
   by('feed').replaceChildren()
   me=null;roster=null;secretCoin=null;connected=true
   crowd=data.crowd
@@ -1270,6 +1271,11 @@ export async function game(socket,duel,accountId,openWallet){
    socket.on('kartSync',workshop.sync)
   }
   if(!duel)socket.on('plotMarket',change=>vega.marketChanged(change))
+  if(!duel)socket.on('cabins',({plot,buildings})=>{
+   // Cambiar la referencia invalida también la superficie de lluvia.
+   p.cabins={...p.cabins,[plot]:buildings}
+   if(!buildings.length)delete p.cabins[plot]
+  })
   if(!duel)games=createBarGames(p,{socket,send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,
    enter:()=>show('boardgame'),resume:dismiss})
   if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,

@@ -4,6 +4,8 @@ import {getSkin,TIERS} from '../shared/skins.js'
 import {skinIcon} from './skinIcon.js'
 import {outfits,glasses,hats} from './avatarCatalog.js'
 import {avatarIcon} from './avatarIcons.js'
+import {furniture} from '../shared/furniture.js'
+import {illustration} from './woodArt.js'
 
 const number=n=>n.toLocaleString('es-ES')
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
@@ -38,6 +40,13 @@ function prize({field,id,index},owned){
    <span><small>${ITEMS[skin.weapon].name}</small><b>${skin.name}</b><em>${detail}</em></span>
   </span>`
  }
+ if(field==='furniture'){
+  const {name,cost,cols,rows}=furniture[id]
+  const detail=`${cost} de leña · ${cols} × ${rows}`
+  return `<span class="xpPrize xpFurniture" title="Receta · ${name}" role="img" aria-label="Receta de ${name}, ${cost} de leña, ${cols} por ${rows}">
+   ${illustration(id)}<span><small>Mesa de trabajo</small><b>${name}</b><em>${detail}</em></span>
+  </span>`
+ }
  const [category,names]=gear[field]
  return `<span class="xpPrize xpGear" role="img" aria-label="${category} · ${names[index]} · Solo por nivel">${avatarIcon(field,index)}
   <span><small>${category}</small><b>${names[index]}</b><em>Solo por nivel</em></span>
@@ -45,14 +54,14 @@ function prize({field,id,index},owned){
 }
 
 function milestone(n,level,owned){
- const rewards=levelRewards(n)
+ const [skin,...extras]=n===1?[null,...levelRewards(n)]:levelRewards(n)
  const state=n===level?'Actual':n<level?'Alcanzado':'Pendiente'
- const items=n===1?`<span class="xpPrize">${avatarIcon('outfit',0)}<span><small>Avatar</small><b>Equipo inicial</b></span></span>`
-  :rewards.map(item=>prize(item,owned)).join('')
+ const item=skin?prize(skin,owned):`<span class="xpPrize">${avatarIcon('outfit',0)}<span><small>Avatar</small><b>Equipo inicial</b></span></span>`
  return `<li data-level="${n}" ${n===level?'aria-current="step"':''} class="${n<=level?'xpEarned':''}">
   <span class="xpMark" role="img" aria-label="${state}" title="${state}">${n<=level?check:lock}</span>
   <span class="xpStep"><b>Nivel ${n}</b><small>${number(xpForLevel(n))} XP</small></span>
-  ${items}
+  ${item}
+  ${extras.length?`<span class="xpExtras">${extras.map(r=>prize(r,owned)).join('')}</span>`:''}
  </li>`
 }
 
@@ -78,8 +87,9 @@ export function openProgress(user){
    <button type="button" class="xpClose" aria-label="Cerrar progreso" autofocus>${icon('M6 6l12 12M6 18 18 6')}</button>
   </header>
   <nav aria-label="Explorar las recompensas">
-   <button type="button" class="xpAll" aria-pressed="true">Todos los niveles</button>
-   <button type="button" class="xpOnly" aria-pressed="false">Avatar exclusivo</button>
+   <button type="button" class="xpAll" aria-pressed="true">Todos <span>los niveles</span></button>
+   <button type="button" class="xpOnly" aria-pressed="false">Avatar <span>exclusivo</span></button>
+   <button type="button" class="xpWood" aria-pressed="false">Muebles</button>
    <button type="button" class="xpMine">Mi nivel</button>
    <span class="xpSelect"><select aria-label="Ir al nivel">
     <option value="">Ir a nivel</option>
@@ -89,15 +99,18 @@ export function openProgress(user){
   <ol class="xpList" tabindex="0" aria-label="Recompensas por nivel">
    ${levels.map(n=>milestone(n,level,owned)).join('')}
   </ol>
-  <footer>Gana 80 XP por tu primera siega en <b>Todos contra todos</b> y suma XP en <b>Duelo por equipos</b> con premios. Las skins también salen en cajas.</footer>`
+  <footer>Gana XP en <b>Todos contra todos</b> y en <b>Duelo por equipos</b> con premios. Las skins también salen en cajas.</footer>
+  <footer hidden>Fabrica los muebles en la <b>mesa de trabajo</b> de Axel. La consigues en <b>Más madera</b> en Todos contra todos. El tamaño se indica en casillas de huerta.</footer>`
  const one=q=>dialog.querySelector(q)
- const list=one('.xpList'),all=one('.xpAll'),only=one('.xpOnly'),select=one('select')
- function show(gearOnly,n,jump=false){
-  if(only.getAttribute('aria-pressed')!==String(gearOnly)){
-   only.setAttribute('aria-pressed',gearOnly)
-   all.setAttribute('aria-pressed',!gearOnly)
-   list.classList.toggle('xpOnlyGear',gearOnly)
-   for(const row of list.children)row.hidden=gearOnly&&!row.querySelector('.xpGear')
+ const list=one('.xpList'),select=one('select')
+ const filters={'':one('.xpAll'),xpGear:one('.xpOnly'),xpFurniture:one('.xpWood')}
+ function show(filter,n,jump=false){
+  if(filters[filter].getAttribute('aria-pressed')!=='true'){
+   for(const [key,button] of Object.entries(filters))button.setAttribute('aria-pressed',key===filter)
+   list.dataset.filter=filter
+   for(const row of list.children)row.hidden=!!filter&&!row.querySelector('.'+filter)
+   one('footer').hidden=filter==='xpFurniture'
+   one('footer:last-child').hidden=filter!=='xpFurniture'
   }
   const row=list.children[n-1]
   one('.xpTarget')?.classList.remove('xpTarget')
@@ -105,14 +118,13 @@ export function openProgress(user){
   select.value=jump?n:''
   list.scrollTop=row?row.offsetTop:0
  }
- only.onclick=()=>show(true)
- all.onclick=()=>show(false,1)
- one('.xpMine').onclick=()=>show(false,level)
- one('.xpNext').onclick=()=>show(false,level+1,true)
- select.onchange=()=>show(false,+select.value,!!select.value)
+ for(const [filter,button] of Object.entries(filters))button.onclick=()=>show(filter)
+ one('.xpMine').onclick=()=>show('',level)
+ one('.xpNext').onclick=()=>show('',level+1,true)
+ select.onchange=()=>show('',+select.value,!!select.value)
  one('.xpClose').onclick=()=>dialog.close()
  dialog.onclose=()=>dialog.remove()
  document.body.append(dialog)
  dialog.showModal()
- show(false,level)
+ show('',level)
 }

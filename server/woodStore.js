@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {CAPACITY,ITEMS,freeWeaponSlot,load} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
+import {xpForLevel} from '../shared/levels.js'
 import {equipWeapon,removeWeapon} from './weaponSlots.js'
 import {advanceFarm,crops} from '../shared/farming.js'
 import {illegalGame} from '../shared/hunting.js'
@@ -238,7 +239,7 @@ export function setupWoodStore(db,counter){
     update.$rename={[storage+from]:storage+cell}
     contents[cell]=contents[from]
    }
-   farm.furniture.push({kind,cell,rot})
+   farm.furniture.push({...piece,kind,cell,rot})
   }
   farm.rev++
   if(!user.farms?.[key]?.cells)update.$set[path]=farm
@@ -254,6 +255,7 @@ export function setupWoodStore(db,counter){
   const {op,kind,cell}=q,_id=new ObjectId(p.id),lesson=p.woodRun
   const local=op==='open'||op==='deposit'||op==='withdraw'
   const fields={wood:1},filter={_id}
+  if(op==='craft')fields.xp=1
   let plot,storage
   if(op!=='list'&&op!=='craft'){
    plot=plots.find(m=>m.id===q.plot)
@@ -283,7 +285,14 @@ export function setupWoodStore(db,counter){
   }
   if(op==='craft'){
    if(typeof kind!=='string'||!Object.hasOwn(furniture,kind))return reject('Elige un mueble.')
-   const {cost}=furniture[kind]
+   // La lección admite únicamente el leñero de Axel. El nivel se exige
+   // al fabricar por libre, nunca para recuperar un mueble ya adquirido.
+   const {cost,level}=furniture[kind]
+   if(!lesson&&level>1){
+    const min=xpForLevel(level)
+    if((user.xp??0)<min)return reject('Necesitas el nivel '+level+' para fabricar este mueble.')
+    filter.xp={$gte:min}
+   }
    if(wood.logs<cost)return reject('Necesitas '+cost+' unidades de leña.')
    filter['wood.logs']={$gte:cost}
    const update={$inc:{'wood.logs':-cost,['wood.'+kind]:1}}
@@ -294,6 +303,7 @@ export function setupWoodStore(db,counter){
   filter.farmVersion=user.farmVersion??null
   if(!local)return arrange(p,q,plot,user,filter,reject)
   const piece=user.farms?.[plot.id]?.furniture?.find(m=>m.cell===cell)
+  if(piece?.kind==='cabin')return reject('Entra en la cabaña por la puerta.')
   if(!piece||plotAt(p.x,p.z)!==plot||p.deck!=null||Math.abs(p.y??0)>1||!nearFurniture(p,plot,piece)){
    return reject('Acércate al mueble de tu huerta.')
   }

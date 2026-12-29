@@ -1,3 +1,5 @@
+import {cabinPass} from './cabin.js'
+
 // El camino sube hacia -Z. Las filas avanzan al sur y cada columna
 // avanza desde el río (0) hacia la puerta. Las coordenadas de las
 // lindes, el plano del tablón y las casillas salen del mismo catastro.
@@ -148,6 +150,7 @@ export function canMoveVega(p,x,z){
   return !grove.trees.some(t=>(t.x-x)**2+(t.z-z)**2<.54**2)
  }
  const gate=Math.abs(z-plot.gate.z)<gateWidth/2-margin
+ if(!cabinPass(p,p.cabins?.[plot.id],x,z,margin))return false
  // Solo la puerta interrumpe la valla. Incluye saltos y las pruebas
  // de apoyo de los pies al tumbarse junto a una esquina.
  if(x>=frontage-margin||p.x>=frontage-margin)return gate&&x>=plot.x+margin

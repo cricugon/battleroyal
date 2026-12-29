@@ -615,7 +615,7 @@ export class Match{
   if(!l||l.respawn||distance(l,p)>REACH||Math.abs(l.y-floorY(p))>1.3)return this.notice(p,'Objeto fuera de alcance')
   const y=p.y+Math.min(1.11,eyeHeight(p))
   const dx=l.x-p.x,dy=l.y+.34-y,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
-  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute)<len-.14)return this.notice(p,'Hay un obstáculo')
+  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute,p.cabins)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned,locked}=pickupPlan(p,l)
   if(locked&&(l.item==='liver'||l.item==='crayfish'))return this.notice(p,'Completa «El rey del río» para recogerlo')
@@ -917,7 +917,7 @@ export class Match{
   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.combatants()].filter(a=>a!==p&&a.connected&&!a.cinematic)
   if(this.traffic)actors.push(...this.traffic.actors)
-  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars,true,!!p.team,p.harinaRoute)
+  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars,true,!!p.team,p.harinaRoute,p.cabins)
   let hit=false
   if(target){
    if(target===this.echato||this.players.get(target.id)===target){
@@ -961,7 +961,7 @@ export class Match{
   const animals=hunting&&new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
-   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team,p.harinaRoute)
+   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team,p.harinaRoute,p.cabins)
    const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,shepherdDog??pack?.dogs)
    const end=hunting?hunting.trace(animals,o,d,t,g,p):t
    if(i===0)mainEnd={endX:o.x+end*d.x,endY:o.y+end*d.y,endZ:o.z+end*d.z}
@@ -1171,7 +1171,7 @@ export class Match{
    const dx=a.x-o.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-o.z,len=Math.hypot(dx,dy,dz)
    if(len<.5)continue
    const d={x:dx/len,y:dy/len,z:dz/len}
-   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team,p.harinaRoute)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
+   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team,p.harinaRoute,p.cabins)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
     hidden??=[]
     hidden.push(a.id)
    }

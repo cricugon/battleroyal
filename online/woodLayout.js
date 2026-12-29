@@ -83,7 +83,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
   const locations=pieces.map(f=>`<option value="${f.cell}" ${piece===f?'selected':''}>${furniture[f.kind].name} · ${coordinates(plot,f.cell)}</option>`).join('')
   const full=piece&&filled.includes(piece.cell)
   const actions=piece?`
-   <p>${full?'Con objetos guardados':'Mueble vacío'}</p>
+   <p>${piece.kind==='cabin'?'Entrada al sur, en el centro de la fachada.':full?'Con objetos guardados':'Mueble vacío'}</p>
    <div class="wdActions"><button class="wdGood wdMove">Mover</button><button class="wdPack" ${full?'disabled':''}>Guardar</button></div>`:
    `<p>${cell!=null?coordinates(plot,cell):'No hay muebles colocados.'}</p>
     <div class="wdActions">${Object.entries(furniture).map(([id,f])=>
@@ -119,6 +119,10 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
   find('.wdPosition').textContent=chosen?coordinates(plot,plan.cell):'Elige una casilla'
   const same=source&&plan.cell===source.cell&&plan.rot===(source.rot??0)
   find('.wdApply').disabled=!chosen||!!plan.error||same
+  if(kind==='cabin'){
+   if(!chosen||same)return tell('Toca la esquina superior izquierda. La puerta queda abajo, en el lado sur.')
+   return tell(plan.error||'La flecha marca la entrada. Confirma la posición o toca otra casilla.',!!plan.error)
+  }
   if(!chosen||same)return tell(kind==='shed'?'Toca la esquina superior izquierda. El cobertizo se extiende hacia la derecha y hacia abajo.':'Toca la casilla donde quieres dejar el '+furniture[kind].name.toLowerCase()+'.')
   tell(plan.error||(source?'Puedes moverlo aquí. Se conserva todo lo que contiene.':'Tierra libre. Confirma la posición o toca otra casilla.'),!!plan.error)
  }

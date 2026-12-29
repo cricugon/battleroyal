@@ -4,6 +4,7 @@ import test from 'node:test'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupFarms} from '../server/farms.js'
 import {setupWoodStore} from '../server/woodStore.js'
+import {xpForLevel} from '../shared/levels.js'
 import {cellSize,plots} from '../shared/vega.js'
 import {dayAt,workFarm} from '../shared/farming.js'
 import {rollFish} from '../shared/fish.js'
@@ -25,7 +26,7 @@ async function setup(t,home=true){
  const farmStock={tools:{hoe:true,shovel:true},seeds:{beans:15},produce:{watermelon:90}}
  const wood=woodStock({bench:home,logs:home?600:20})
  await users.insertMany([
-  {_id,name:'Carmen',wood,farmStock,...(home&&{vegaPlots:[key],farms:{[key]:farm}})},
+  {_id,name:'Carmen',wood,farmStock,...(home&&{xp:xpForLevel(15),vegaPlots:[key],farms:{[key]:farm}})},
   {_id:other,name:'María',coins:2000,wood}
  ])
  const gardens=await setupFarms(db),store=setupWoodStore(db)
@@ -64,6 +65,62 @@ test('Muebles · las 18 casillas respetan las lindes y las herramientas, tambié
  assert.deepEqual(farm.cells,{})
  for(const type of ['crop','ditch','dry'])assert.ok(placementError(plot,{cells:{[cell+1]:{type}}},'shed',cell))
  assert.equal(placementError(plot,{cells:{[cell+1]:{type:'soil'}}},'shed',cell),null)
+})
+
+test('Mesa · el nivel de la cuenta desbloquea las recetas y los muebles anteriores se conservan',integration,async t=>{
+ const {users,_id,p,run,read}=await setup(t)
+ const xp=n=>users.updateOne({_id},{$set:{xp:n}})
+ const make=kind=>run('craft',{kind,level:100,xp:100000,logs:5000})
+ await xp(0)
+ assert.equal((await make('shed')).wood.logs,550)
+ await xp(xpForLevel(7)-1)
+ for(const kind of ['rack','armory'])assert.match((await make(kind)).error,/nivel 7/)
+ assert.equal((await read()).wood.logs,550)
+ await xp(xpForLevel(7))
+ assert.equal((await make('rack')).wood.logs,530)
+ assert.equal((await make('armory')).wood.logs,500)
+ await xp(xpForLevel(15)-1)
+ assert.match((await make('cabin')).error,/nivel 15/)
+ assert.equal((await read()).wood.logs,500)
+ await xp(xpForLevel(15))
+ const made=await make('cabin')
+ assert.equal(made.wood.cabin,1)
+ assert.equal(made.wood.logs,300)
+ assert.ok((await run('craft',{kind:'cabin',rev:made.wood.rev-1})).error)
+ await xp(0)
+ assert.ok(!(await run('place',{kind:'rack'})).error)
+ assert.equal((await run('pack')).wood.rack,1)
+ assert.match((await make('rack')).error,/nivel 7/)
+ assert.equal(p.wood.logs,300)
+})
+
+test('Cabaña · 25 casillas, sin almacén ni cultivo debajo, se mueve y se recoge',integration,async t=>{
+ const {p,build,run,read,gardens}=await setup(t)
+ const {farm}=await build('cabin')
+ assert.equal(p.wood.logs,400)
+ assert.equal(p.wood.cabin,0)
+ assert.deepEqual(farm.furniture,[{kind:'cabin',cell,rot:0}])
+ const cells=footprint(plot,'cabin',cell)
+ assert.equal(cells.length,25)
+ assert.equal(cells.at(-1),cell+4*plot.cols+4)
+ for(const i of cells){
+  assert.equal(furnitureAt(plot,farm,i).kind,'cabin')
+  assert.ok(placementError(plot,farm,'rack',i))
+ }
+ assert.ok((await gardens.field(p.id,{plot:key,action:'till',index:cells[8],rev:farm.rev})).error)
+ for(const op of ['open','deposit','withdraw']){
+  assert.match((await run(op,{id:'logs',count:1,kind:'shed'})).error,/puerta/)
+ }
+ assert.equal((await read()).woodStorage,undefined)
+ const relocate=args=>run('move',{kind:'cabin',from:cell,...args})
+ assert.ok((await relocate({cell:plot.cols-3})).error)
+ assert.ok((await relocate({rot:1})).error)
+ const moved=await relocate({cell:cell+2})
+ assert.deepEqual(moved.farm.furniture,[{kind:'cabin',cell:cell+2,rot:0}])
+ const packed=await run('pack',{cell:cell+2})
+ assert.equal(packed.wood.cabin,1)
+ assert.equal(packed.farm.furniture.length,0)
+ assert.equal((await read()).wood.logs,400)
 })
 
 test('Mesa de Axel · solo se fabrica un leñero en la fase indicada, incluso sin parcela',integration,async t=>{

@@ -71,14 +71,16 @@
 .xpNext>span:first-child{color:var(--accent);font:13px/1 Cond;letter-spacing:.11em;text-transform:uppercase}
 .xpNext>span+span{display:flex;gap:14px}
 .xpNext .xpPrize .xpArt{width:88px;height:44px}
-.xpNext .xpGear{border-left:1px solid var(--line);padding-left:12px}
+.xpNext :is(.xpGear,.xpFurniture){flex:none;border-left:1px solid var(--line);padding-left:10px}
+.xpNext .xpFurniture span{display:none}
+.xpNext .xpFurniture+.xpFurniture{border:0;padding:0}
 .xpNext .xpPrize b{font-size:18px}
 .xpNext .xpPrize em{display:none}
 #progressDialog nav{
  display:flex;align-items:center;gap:12px;padding:0 var(--inset);border-bottom:1px solid var(--line)
 }
 #progressDialog [aria-pressed]{
- min-height:54px;padding:6px 8px;font:17px/1.1 Cond;letter-spacing:.02em;
+ min-height:54px;padding:6px 8px;gap:.2em;font:17px/1.1 Cond;letter-spacing:.02em;
  color:var(--quiet);border-bottom:3px solid transparent
 }
 #progressDialog [aria-pressed=true]{color:var(--accent);border-color:currentColor}
@@ -103,7 +105,15 @@
 .xpList .xpEarned{background:#69e8ad07}
 .xpList [aria-current]{background:linear-gradient(100deg,#ffc24926,#ffc24907);box-shadow:inset 3px 0 var(--accent)}
 .xpList .xpTarget:not([aria-current]){background:#78cfff14;box-shadow:inset 3px 0 #7fc7ef}
-.xpOnlyGear .xpPrize:not(.xpGear){display:none}
+.xpExtras{display:grid;gap:12px;min-width:0}
+.xpList:is([data-filter=xpGear],[data-filter=xpFurniture]) li>.xpPrize,
+.xpList[data-filter=xpGear] .xpFurniture,.xpList[data-filter=xpFurniture] .xpGear{display:none}
+.xpList:is([data-filter=xpGear],[data-filter=xpFurniture]) .xpExtras{
+ grid-column:3/-1;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))
+}
+.xpFurniture svg{stroke:none;width:70px;height:53px;flex:none;filter:drop-shadow(0 3px 4px #0005)}
+.xpNext .xpFurniture svg{width:53px;height:42px}
+.xpList[data-filter=xpFurniture] .xpFurniture svg{width:92px;height:60px}
 .xpMark{
  display:grid;place-items:center;width:30px;height:30px;color:#99b2c4;
  background:#243440;border-radius:50%
@@ -116,7 +126,7 @@
 [aria-current]>.xpStep b{color:var(--accent)}
 .xpStep small,.xpPrize small,.xpPrize em{display:block;font:14px/1.2 Barlow;color:var(--quiet)}
 .xpStep small,.xpPrize em{margin-top:3px}
-.xpPrize{display:flex;align-items:center;gap:13px;color:white}
+.xpPrize{display:flex;align-items:center;gap:13px;color:white;min-width:0;overflow-wrap:anywhere}
 .xpPrize small{margin-bottom:2px}
 .xpPrize em{color:var(--tier,var(--accent));font-size:13px}
 .xpPrize .kitIcon{width:48px;height:48px;flex:none}
@@ -136,6 +146,8 @@
  .xpArt{width:98px}
  .xpSummary div{flex-wrap:wrap}
  .xpNext .xpGear span{display:none}
+ .xpFurniture svg,.xpList[data-filter=xpFurniture] .xpFurniture svg{width:60px;height:46px}
+ .xpNext .xpFurniture svg{width:42px;height:34px}
  .xpPrize .kitIcon{width:38px;height:38px}
 }
 @media(max-width:620px) and (min-height:501px){
@@ -147,11 +159,11 @@
  .xpNext{order:1;width:100%;padding:7px 10px;flex-direction:row;align-items:center;gap:8px}
  .xpNext>span:first-child{max-width:82px;line-height:1.3}
  .xpNext>span+span{gap:6px}
- .xpNext .xpGear{padding-inline:5px 0}
+ .xpNext :is(.xpGear,.xpFurniture){padding-inline:5px 0}
  .xpNext .xpPrize .xpArt{width:68px}
  .xpNext .xpPrize b{font-size:16px}
  .xpNext .xpPrize small{font-size:13px}
- #progressDialog nav{gap:7px}
+ #progressDialog nav{gap:clamp(7px,100vw - 325px,13px)}
  #progressDialog [aria-pressed]{min-height:54px;padding:5px 0;font-size:15px;justify-content:center}
  .xpMine,.xpSelect select{padding-inline:7px;height:40px;font-size:13px;white-space:nowrap}
  .xpSelect select{width:87px}
@@ -161,8 +173,8 @@
  .xpMark svg{width:14px;height:14px}
  .xpStep b,.xpPrize b{font-size:18px}
  .xpStep small,.xpPrize small,.xpPrize em{font-size:12px}
- .xpList .xpGear{grid-column:3}
- .xpArt,.xpPrize>.kitIcon{width:clamp(68px,21vw,108px);height:46px}
+ .xpList .xpExtras{grid-column:3}
+ .xpArt,.xpPrize>.kitIcon,.xpList .xpFurniture svg{width:clamp(68px,21vw,108px);height:46px}
  #progressDialog footer{font-size:13px;padding-block:10px}
 }
 @media(max-height:500px){
@@ -188,13 +200,19 @@
  #progressDialog [aria-pressed]{font-size:15px;padding-inline:4px}
 }
 @media(max-width:620px){
- .xpList.xpOnlyGear .xpGear{grid-column:3 / -1}
+ #progressDialog [aria-pressed] span{display:none}
 }
 @media(max-width:519px) and (max-height:500px){
  .xpNext,#progressDialog footer{display:none}
  #progressDialog nav{gap:4px}
  .xpList li{grid-template-columns:22px 74px minmax(0,1fr)}
- .xpList .xpGear{grid-column:3}
+ .xpList .xpExtras{grid-column:3}
  .xpMine,.xpSelect select{padding-inline:6px;font-size:12px;white-space:nowrap}
  .xpSelect select{width:84px}
+}
+@media(max-width:355px){
+ #progressDialog{--inset:10px}
+ .xpList li{grid-template-columns:23px 65px minmax(0,1fr)}
+ .xpNext .xpFurniture svg{width:34px}
+ .xpPrize .kitIcon,.xpList .xpFurniture svg{width:56px}
 }

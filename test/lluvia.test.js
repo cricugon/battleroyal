@@ -38,14 +38,14 @@ face([[-20,112,-20],[20,112,-20],[0,112,20]],0xffffff)
 tunnelGeometry()
 flush(new Scene())
 
-function setup(){
+function setup(player=null){
   const scene=new Scene(),rain=createRain(scene)
   const [near,far]=scene.children
   const uniforms=near.material.uniforms
   const map=uniforms.surface.value,origin=uniforms.origin.value
   function frame(x,z,amount=1,scale=1){
     const start=ticks
-    rain({rain:amount,wx:2,wz:1,time:8},{position:{x,z}},null,.016,scale)
+    rain({rain:amount,wx:2,wz:1,time:8},{position:{x,z}},player,.016,scale)
     assert.ok(ticks-start<=6,'Se superó el presupuesto de trabajo')
   }
   function finish(x,z){
@@ -90,6 +90,23 @@ test('La lluvia cambia de superficie de una vez y conserva el techo al cruzar el
   frame(8,8)
   assert.equal(map.version,version+1)
   assert.equal(near.geometry.instanceCount,7100)
+})
+
+test('La cubierta y el porche de la cabaña siguen al edificio al moverlo o guardarlo',()=>{
+  const x=3952,z=-4024,player={cabins:{V01:[{x,z}]}}
+  const {finish,height}=setup(player)
+  finish(x,z)
+  assert.ok(height(x,z)>5.5)
+  assert.ok(height(x+4,z)>3.5)
+  assert.ok(height(x,z+5.7)>2.7)
+  assert.ok(height(x,z+7)<.1)
+  player.cabins={V01:[{x:x+14,z}]}
+  finish(x,z)
+  assert.ok(height(x,z)<.1)
+  assert.ok(height(x+14,z)>5.5)
+  player.cabins={}
+  finish(x,z)
+  assert.ok(height(x+14,z)<.1)
 })
 
 test('La cubierta de la iglesia protege nave, coro, trastero y torre y deja llover en el atrio',()=>{

@@ -5,7 +5,7 @@ import {plots,cellSize,validCell} from '../shared/vega.js'
 import {furniture,footprint,placementError,ARMORY_KG,SHED_KG} from '../shared/woodStore.js'
 import {CAPACITY,ITEMS} from '../shared/catalog.js'
 import {nearbyPieces,placementPlan,planImage,footprintImage} from '../online/woodPlan.js'
-import {transferLimit} from '../online/wood.js'
+import {transferLimit,recipeCard} from '../online/wood.js'
 import {createWoodFurniture,addWoodFurniture} from '../woodFurniture.js'
 
 const center=(plot,x,z)=>({x:plot.x+cellSize*(x+.5),z:plot.z+cellSize*(z+.5)})
@@ -33,7 +33,7 @@ test('Mesa · la huella y la rotación concuerdan con la huerta, incluso en lind
      if(plan.rot!==rot)plan.turn()
      assert.equal(plan.cell,cell)
      assert.equal(plan.error,placementError(plot,farm,kind,cell,rot))
-     assert.equal(plan.w*plan.h,kind==='shed'?18:1)
+     assert.equal(plan.w*plan.h,furniture[kind].cols*furniture[kind].rows)
      if(x===0||x===plot.widths[z]-1)assert.doesNotMatch(footprintImage(plan),/undefined|NaN/)
     }
    }
@@ -63,6 +63,40 @@ test('Armero · ocupa una casilla, se reconoce en el plano y puede moverse junto
  assert.equal(plan.move(1,0),true)
  assert.ok(plan.error)
  assert.equal(nearbyPieces(center(plot,1,0),plot,farm)[0].kind,'armory')
+})
+
+test('Mesa · los niveles limitan la fabricación sin impedir colocar muebles ni terminar la lección de Axel',()=>{
+ for(const [kind,{level,cost,name}] of Object.entries(furniture)){
+  const card=(n,logs=cost,lesson=false)=>recipeCard(kind,{[kind]:1,logs},n,{plot:plots[0],lesson})
+  const unlocked=card(level)
+  assert.ok(unlocked.includes(name))
+  assert.doesNotMatch(unlocked,/undefined|NaN|disabled/)
+  assert.match(card(level,cost-1),/Falta 1</)
+  assert.match(card(level,0),new RegExp('Faltan '+cost+'<'))
+  if(level>1){
+   const locked=card(level-1)
+   assert.match(locked,/data-make="\w+" disabled/)
+   assert.ok(locked.includes('Nivel '+level))
+   assert.doesNotMatch(locked,/data-place="\w+" disabled/)
+  }
+ }
+ assert.doesNotMatch(recipeCard('rack',{rack:0,logs:20},1,{mission:{kind:'wood',phase:'craft'},lesson:true}),/disabled|data-place/)
+})
+
+test('Cabaña · el plano señala el acceso sur al colocar o mover y la puerta no abre el almacén',()=>{
+ const plot=plots[0],piece={kind:'cabin',cell:0,rot:0}
+ const farm={...empty(),furniture:[piece]}
+ const plan=placementPlan(plot,farm,piece.kind,piece)
+ assert.equal(plan.w*plan.h,25)
+ assert.equal(plan.turn(),false)
+ assert.equal(plan.error,null)
+ assert.match(footprintImage(plan),/Entrada sur/)
+ assert.match(planImage(plot,farm),/Cabaña.*Entrada sur/)
+ assert.deepEqual(nearbyPieces(center(plot,2,4),plot,farm),[])
+ assert.equal(plan.move(1,0),true)
+ assert.equal(plan.error,null)
+ plan.choose(plot.cols-4,0)
+ assert.ok(plan.error)
 })
 
 test('Plano · el cobertizo puede girar sobre su huella, sin cubrir leñeros, regueras ni cultivos',()=>{
@@ -124,13 +158,13 @@ test('Armero · el límite de traslado respeta el peso de la munición y las res
  assert.equal(transferLimit(storage,'withdraw',{...gun,blocked:'Sin ranuras'}),0)
 })
 
-test('Huerta · las dos orientaciones de los modelos caben en sus casillas sin revelar el contenido',()=>{
+test('Huerta · las orientaciones disponibles de los modelos caben en sus casillas sin revelar el contenido',()=>{
  const plot=plots[1]
  for(const kind of Object.keys(furniture)){
   const group=createWoodFurniture(kind)
   const box=new T.Box3().setFromObject(group)
   assert.ok(Math.abs(box.min.y)<.001&&box.max.y>1.4)
-  const parent=new T.Group(),pieces=[{kind,cell:0,rot:0},{kind,cell:plot.cols*6,rot:1}]
+  const parent=new T.Group(),pieces=[{kind,cell:0,rot:0},{kind,cell:plot.cols*6,rot:kind==='cabin'?0:1}]
   addWoodFurniture(parent,plot,{furniture:pieces})
   assert.equal(parent.children.length,1)
   const batch=parent.children[0]

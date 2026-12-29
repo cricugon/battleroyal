@@ -11,6 +11,10 @@ Aplica cada cambio a Individual, Todos contra todos y Duelo por equipos siempre 
 
 Al terminar cada cambio, haz commit de los archivos correspondientes, súbelo a `origin/main` en ese mismo turno y comprueba que la rama remota coincide con el commit local. Con eso basta. Render tiene configurado el [despliegue automático](DEPLOY_RENDER.md) desde esa rama. Si el usuario pide trabajar solo en local, espera su aviso para publicar.
 
+# Muebles y desbloqueos
+
+Cada vez que se añada un mueble o se cambie su nivel, sigue [la guía de muebles](MUEBLES.md). Define la receta en el catálogo compartido y comprueba en el mismo cambio el servidor, el inventario, la mesa, el plano, el mundo y **Mi progreso → Muebles**, junto a los desbloqueos de armas y accesorios. Actualiza también el manual y las pruebas.
+
 # Continuidad narrativa
 
 - Antes de crear o modificar una misión, un personaje, una escena o un diálogo, lee el [índice de continuidad](docs/continuidad/README.md) y las fichas relacionadas. Comprueba quién conoce a quién, qué ha visto cada uno y qué puede haber elegido el jugador.

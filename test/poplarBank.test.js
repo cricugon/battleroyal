@@ -149,6 +149,7 @@ test('Chopera · la vigésima leña da la mesa y fabricar conserva los recibos d
   assert.deepEqual(a.wood,wood)
  }
  const store=setupWoodStore(db)
+ a.woodRun={kind:'wood',phase:'craft'}
  const rack=await store.request(a,{op:'craft',kind:'rack',rev:20})
  assert.equal(rack.crafted,'rack')
  assert.deepEqual(rack.wood,woodStock({bench:true,rev:21,rack:1}))

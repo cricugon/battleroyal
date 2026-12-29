@@ -18,10 +18,12 @@ export class WoodLesson{
   this.match=match
   this.serial=0
   this.trees={}
+  this.cabins={}
   this.busy=new Set()
  }
  sync(p,user){
   if(p.team||p.bot)return
+  p.cabins=this.cabins
   const stock=woodStock(user.wood)
   if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
   if(user.woodDone)p.woodDone=true
@@ -31,6 +33,7 @@ export class WoodLesson{
   if(p.bot||p.team)return
   const state={}
   if(p.wood?.rev||p.wood?.bench||p.wood?.logs||p.birdsDone)state.wood=p.wood
+  if(state.wood?.bench)state.woodLevel=p.level??1
   if(p.woodDone)state.woodDone=true
   else if(this.match.publicCoins?.savingWood?.has(p.id))state.woodSaving=true
   if(p.axe)state.axe=true

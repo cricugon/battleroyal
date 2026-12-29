@@ -1,3 +1,5 @@
+import {furniture} from './furniture.js'
+
 export const MAX_LEVEL=100
 export const MAX_XP=100000
 
@@ -67,6 +69,8 @@ for(const row of finishes){
 for(const [field,points] of Object.entries(gear)){
  points.forEach((level,i)=>levels[level].push({field,index:original[field]+i}))
 }
+// Se habilita la receta en la mesa de Axel. El mueble se fabrica con leña.
+for(const [id,{level}] of Object.entries(furniture))levels[level].push({field:'furniture',id})
 export const levelRewards=level=>levels[level]??[]
 export const skinLevel=id=>skins.get(id)
 export const requiredLevel=(field,index)=>gear[field]?.[index-original[field]]??1
