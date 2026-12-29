@@ -51,16 +51,24 @@ export function createBirdView(scene,driverModel){
    const kind=tree?(p.birdsBusy&&!first?'busy':'start'):waiting&&now<m.readyAt?'busy':point===START?'return':'load'
    const label=tree?(first?'Axel · Entregar aves':p.birdsBusy?'Axel ocupado':TITLE):point===START?'Volver con Axel':'Palo con cebo'
    p.birdMarker={...point,kind,label,mission:'birds'}
-   if(distance(p,point)<105){
+   const range=distance(p,point)
+   if(range<105){
     halo.group.visible=halo.diamond.visible=true
     halo.update(point,kind,now,REACH)
+    // De cerca, despejar la rama y evitar que el halo tape a Axel.
+    const scale=Math.min(1,.5+Math.max(0,range-2)*.12)
+    halo.diamond.scale.set(scale,1.5*scale,scale)
+    halo.group.scale.y*=scale
    }
   }
   if(!m&&p.birdsDone)for(const s of sticks){
    if(s.mine||s.loot)pins.push({x:s.x,z:s.z,id:s.id,kind:now>=s.readyAt?'birdReady':'birdWait'})
   }
   if(waiting)sticks=[...sticks,{...LESSON,id:'lesson',since:m.since,readyAt:m.readyAt,bird:m.bird}]
-  field.update(p,sticks,now,tree||run&&m.phase==='return')
+  // El comprador sigue en la rama aunque no lleves aves o estés de paso
+  // en otra misión. En El rey del río ya acompaña al jugador.
+  const perched=run?m.phase==='return':tree||p.birdsDone&&m?.kind!=='crayfish'
+  field.update(p,sticks,now,perched,waiting)
   if(run)return lesson(p,m,now)
   if(m||!playing||p.birdsPending)return
   if(atAxel(p)){

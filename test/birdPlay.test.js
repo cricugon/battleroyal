@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
-import {START,LESSON} from '../shared/birdSite.js'
+import {START,LESSON,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
 import {delay,LOOT_MS} from '../shared/birds.js'
 import {duration,lines} from '../shared/birdDialogue.js'
 import {rollBird,validBird} from '../shared/birdSpecies.js'
@@ -65,6 +65,8 @@ for(const skipAll of [false,true])test('Aves · lección completa '+(skipAll?'sa
  Object.assign(p,LESSON)
  act(p,'lesson')
  watch('place')
+ assert.equal(p.x,WAIT_VIEW.x)
+ assert.equal(p.yaw,WAIT_VIEW.yaw)
  const left=p.birdRun.readyAt-m.now
  assert.ok(left>=20000&&left<=60000)
  skip(p)
@@ -78,6 +80,8 @@ for(const skipAll of [false,true])test('Aves · lección completa '+(skipAll?'sa
  act(p,'lesson')
  watch('outro')
  await flush()
+ assert.equal(p.x,TREE_VIEW.x)
+ assert.equal(p.yaw,TREE_VIEW.yaw)
  assert.ok(p.birdsDone&&!p.birdRun&&!m.birds.owner&&!p.cinematic)
  assert.deepEqual(p.birdGear.birds,[])
  act(p,'start')
@@ -147,6 +151,8 @@ test('Aves · un cebo por palo, tres reservas, venta de una en una solo a Axel',
  assert.ok(p.cinematic)
  skip(p)
  assert.equal(p.wallet,100+s.bird.price)
+ assert.equal(p.z,TREE_VIEW.z)
+ assert.equal(p.pitch,TREE_VIEW.pitch)
  assert.equal(p.birdGear.birds.length,0)
  assert.equal(p.birdGear.cages,3)
  assert.ok(!p.cinematic&&!p.birdRun)

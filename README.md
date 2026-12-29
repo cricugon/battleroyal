@@ -430,10 +430,10 @@ Te quedas los cangrejos de tu red y desbloqueas el material en ambas tiendas. Tr
 Completa [El rey del río](#el-rey-del-río) en el mismo modo y vuelve al **parque de Angelón**. Busca el halo junto al árbol del otro lado de la charca. Acércate a pie y mira hacia arriba. Axel lleva media tarde contando palomos.
 
 1. Acepta la lección y ve al punto señalado. Axel te presta una jaula y un palo con cebo de liga.
-2. Coloca el palo, espera **entre 20 y 60 segundos** y vuelve a él cuando pique el jilguero. Usa **E** o toca el botón de acción para recogerlo.
+2. Coloca el palo. Axel espera a unos pasos y señala al jilguero cuando se posa. Tarda **entre 20 y 60 segundos**. Puedes moverte mientras esperas. Acércate al palo y pulsa **E** o toca el botón de acción para recoger el pájaro.
 3. Vuelve al árbol. Axel se queda con el jilguero de práctica y tú desbloqueas el [equipo de aves](#capturar-pájaros-con-liga) en las dos tiendas.
 
-Puedes repetir la lección sin límite en **Individual** y **Todos contra todos**. Si llevas pájaros enjaulados, entrégaselos antes a Axel. La primera vez en la sala pública ganas hasta **80 XP**. Las monedas se consiguen al vender las capturas libres.
+Puedes repetir la lección sin límite en **Individual** y **Todos contra todos**. Axel te espera sentado en la rama, incluso con las jaulas vacías. Si llevas pájaros, entrégaselos antes de repetir. La primera vez en la sala pública ganas hasta **80 XP**. Las monedas se consiguen al vender las capturas libres.
 
 ### A ras de suelo
 
@@ -460,9 +460,13 @@ El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las
 
 Pulsa **el saldo** para abrir tu **Extracto de monedas**. También puedes pulsar **L** mientras juegas con el ratón capturado, elegir **Extracto de monedas** en la pausa o tocar el saldo de la portada. Si pulsas **Bajas** o **Jugadores**, se abre la clasificación de la sala, igual que con **Tab**.
 
-El extracto es privado. Muestra los ingresos y los gastos de tu cuenta, con fecha, hora, concepto, importe y saldo tras cada movimiento. Puedes filtrar por **Ingresos** o **Gastos**, cambiar de página y actualizar la lista. En Duelo por equipos, las monedas que todavía llevas encima se indican por separado hasta que se confirme el premio.
+El extracto es privado. Muestra la fecha, la hora, el concepto, el importe y el saldo tras cada movimiento. En Duelo por equipos, las monedas que todavía llevas encima se indican por separado hasta que se confirme el premio.
 
-Para las cuentas antiguas, el extracto indica cuándo empezó el registro completo y el saldo que había entonces. Los totales también incluyen los movimientos anteriores que se han podido recuperar. Verás **Recuperado** junto a esos apuntes y una raya si se desconoce el saldo de aquel momento. Algunos premios antiguos solo se conservaron agrupados al cierre de la partida.
+- **Desde siempre** abre todo el historial disponible. Puedes elegir **Hoy**, **Últimos 7 días**, **Últimos 30 días** o **Este año**. Los días se cuentan desde la medianoche de Madrid e incluyen el de hoy.
+- Pulsa **Ingresos** o **Gastos** para ver solo esos movimientos. Arriba verás los totales del periodo elegido sumando todas las páginas y tu saldo actual.
+- Para ir directamente al principio o al final, usa **Más recientes** o **Más antiguos** (**Primera** y **Última** en móvil), o las teclas **Inicio** y **Fin**. Con **Re Pág** y **Av Pág**, o **L1** y **R1** en el mando, avanzas de página en página.
+
+En las cuentas antiguas se indica cuándo empezó el registro completo, el saldo inicial y cuántos movimientos anteriores se han podido recuperar. Elige **Anteriores al registro** para verlos por separado. Llevan la marca **Recuperado** y una raya si se desconoce el saldo de entonces. De algunas partidas solo queda el total de cada tipo de premio al cierre o al último control guardado. Las operaciones que no dejaron constancia suficiente pueden faltar en la lista y en los totales.
 
 - La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.

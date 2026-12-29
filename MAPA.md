@@ -312,7 +312,7 @@ En Individual, abre **M → 18 · Charca del parque** para aparecer en el paseo 
 
 En el lado de la charca que da a la cerca del bancal empieza [El negocio del sedal](README.md#el-negocio-del-sedal). Aquí solo se enseña a pescar carpas. Luego puedes volver al mismo punto para conocer a [Axel](README.md#el-rey-del-río). Los peces se pescan en la [laguna del Arquillo](#laguna-del-arquillo) y los cangrejos en el [río](#el-río-de-las-cangrejeras).
 
-Después del río, busca al niño **al otro lado de la charca**, en el árbol que da sombra a la orilla. A sus pies empieza [Más vale pájaro en mano](README.md#más-vale-pájaro-en-mano). Allí vuelves para entregarle las aves, una a una. Puedes [poner palos con liga](README.md#capturar-pájaros-con-liga) en la tierra despejada del parque y, en Todos contra todos, también en la Vega.
+Después del río, busca al niño **al otro lado de la charca**, en el árbol que da sombra a la orilla. A sus pies empieza [Más vale pájaro en mano](README.md#más-vale-pájaro-en-mano). Durante la espera, Axel vigila el cebo desde el lado de la barandilla. Después te espera sentado en la rama para que le entregues las aves, una a una. Puedes [poner palos con liga](README.md#capturar-pájaros-con-liga) en la tierra despejada del parque y, en Todos contra todos, también en la Vega.
 
 Las nueve vistas están en **Recorrer Robledo → Lugares destacados**.
 

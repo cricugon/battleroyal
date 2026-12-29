@@ -236,6 +236,17 @@ body:has(#mission .jobCall:not([hidden])) #storeHint{display:none}
  color:#ffdf91;background:#10232be8;border:1px solid #ffd36d88;font-size:17px}
 #missionAction.birdPlace kbd{background:#ffdf91;color:#172734}
 #mission #missionAction.birdPlace:hover{background:#243d44}
+/* Dejar la rama a la vista entre el resultado y la próxima entrega. */
+@media(orientation:landscape){
+ .jobReward.birdReward{top:6%}
+ #mission #missionAction.birdTree:not([hidden]){top:auto;bottom:max(4%,var(--gap))}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .jobReward.birdReward{top:3%;min-width:0;width:min(46vw,370px);padding:6px 9px}
+ .jobReward.birdReward h2{font-size:25px;margin-bottom:4px}
+ .jobReward.birdReward strong{font-size:17px}
+ .jobReward.birdReward p{font-size:15px}
+}
 @media(min-height:501px){
  #hud:has(#mission:not([hidden]) .birdCard:not([hidden])) #status{top:max(28%,170px);max-width:72vw;white-space:normal;text-align:center;pointer-events:none}
 }

@@ -49,7 +49,7 @@ import {barPoint} from '../shared/barNuevo.js'
 import {createWineView} from '../wineView.js'
 import {makeAvatar} from '../online/avatarModel.js'
 import * as birds from '../shared/birds.js'
-import {START as birdTree,LESSON as birdLesson} from '../shared/birdSite.js'
+import {START as birdTree,LESSON as birdLesson,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
 import {practiceBirds} from './birds.js'
 const cinematic=m=>birds.isBirdRun(m)?birds.isFilm(m):m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
@@ -511,6 +511,9 @@ async function game(){
      }
     }else message('Axel se queda el pájaro · Jaula libre')
     endMission()
+    placeOnFoot(TREE_VIEW)
+   }else if(mission.phase==='wait'){
+    placeOnFoot(WAIT_VIEW)
    }else{
     const goal=mission.phase==='setup'?birdLesson:mission.phase==='return'?birdTree:null
     if(goal){p.yaw=Math.atan2(p.x-goal.x,p.z-goal.z);p.pitch=-.1}

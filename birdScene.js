@@ -5,7 +5,7 @@ import {attach,hold,piece,shadow} from './corderoModel.js'
 import {createAxel,seatAxel} from './crayfishModels.js'
 import {makeBirdCage,makeBirdStick,makeSongbird,stickHeight,handle,perch} from './birdModels.js'
 import {ground} from './world.js'
-import {START,LESSON} from './shared/birdSite.js'
+import {START,LESSON,AXEL_WAIT} from './shared/birdSite.js'
 import {FLIGHT,TITLE} from './shared/birds.js'
 import {lines} from './shared/birdDialogue.js'
 
@@ -25,15 +25,15 @@ function bough(){
  return piece('La rama de Axel',({rod,oval})=>{
   rod(0x594531,0,.92,-1.49,.28,1.207,-1.28,.074)
   rod(0x5c4936,.24,1.18,-1.3,.73,1.264,-1.151,.066)
-  rod(0x604634,.7,1.26,-1.16,1.18,1.47,-1.17,.043)
+  rod(0x604634,.7,1.26,-1.16,1.18,1.47,-1.49,.043)
   for(let i=0;i<6;i++){
    const y=.046*sin(i+1),z=.046*cos(i+1)
    rod(0x493726,.024,.92+y,-1.49+z,.27,1.19+y,-1.28+z,.031,5)
    rod(0x4a392a,.26,1.198+y,-1.29+z,.73,1.26+y,-1.153+z,.022,5)
   }
   for(let i=0;i<5;i++){
-   const a=i*1.72,x=1.26+sin(a)*.28,y=1.56+i*.089,z=-1.1+cos(a)*.28
-   rod(0x76513a,1.14,1.45,-1.17,x,y,z,.014,6)
+   const a=i*1.72,x=1.26+sin(a)*.28,y=1.56+i*.089,z=-1.65+cos(a)*.23
+   rod(0x76513a,1.14,1.45,-1.46,x,y,z,.014,6)
    for(let j=0;j<7;j++){
     const h=j*2.83
     oval([0x668039,0x939d41,0x52632d][j%3],x+.061*cos(h),y+.052*sin(h),z+.061*sin(2*h),
@@ -55,6 +55,25 @@ function perchAxel(kid,t,jump=0){
   b[k+'Calf'].rotateX(.14*s*sin(t*3.6)*sit)
  }
  return b
+}
+
+function waitAxel(kid,t,lesson){
+ const age=t-(lesson?.since??0)/1000,arrival=lesson?.readyAt==null?-5:t-lesson.readyAt/1000
+ const scan=pulse(age%13,1.7,2.6,4.7,5.6)*(1-step(arrival,-4,-3.3))
+ const flying=pulse(arrival,-3.5,-2.4,-1.6,-.05)
+ const point=pulse(arrival,-1.2,-.18,1.6,2.52)+pulse(arrival%11,6,6.9,8.2,9.1)
+ const b=stand(kid,t)
+ face(b,t,0,.28+.62*point)
+ b.Spine.rotateZ(.039*sin(age*1.25))
+ b.Spine2.rotateY(-.1*sin(age*.94)-.21*flying)
+ b.Head.rotateY(.2*sin(age*1.26)*scan-.54*flying)
+ b.Head.rotateX(-.12-.25*scan-.55*flying+.048*sin(age*1.57))
+ // Se hace visera con la mano y, al posarse, señala el jilguero.
+ if(scan){
+  lips(b,call)
+  reach(b,1,call.x+.068,call.y+.12,call.z+.049,scan)
+ }
+ if(point)reach(b,-1,-.13,.207,.59,point)
 }
 
 function arrangement(pole,cage,base){
@@ -79,27 +98,36 @@ function arrive(node,t,u){
 }
 export function createBirdField(scene){
  const stands=new Map()
- let tree,axel,tick=0
+ let tree,axel,shade,tick=0
  function hide(){
   tree?.removeFromParent()
   axel?.userData.dispose()
-  tree=axel=null
+  tree=axel=shade=null
   for(const a of stands.values())a.root.removeFromParent()
   stands.clear()
  }
- function update(p,sticks,now,showAxel=false){
+ function update(p,sticks,now,showAxel=false,waiting=false){
   const t=now/1000
-  if(showAxel&&hypot(p.x-START.x,p.z-START.z)<72){
+  const target=waiting?LESSON:START
+  if((waiting||showAxel)&&hypot(p.x-target.x,p.z-target.z)<105){
    if(!tree){
     tree=local(new T.Group(),START)
     axel=attach(tree,createAxel())
+    shade=shadow(axel,.28,.24)
     tree.add(bough())
     scene.add(tree)
    }
    tree.visible=true
-   const b=perchAxel(axel,t)
-   face(b,t,0,.45)
-   reach(b,-1,-.22,.16,.29,pulse(t%7,0,.84,1.67,2.4))
+   shade.visible=waiting
+   if(waiting){
+    tree.worldToLocal(axel.position.copy(AXEL_WAIT))
+    axel.rotation.y=AXEL_WAIT.yaw-START.yaw
+    waitAxel(axel,t,sticks.find(s=>s.id==='lesson'))
+   }else{
+    const b=perchAxel(axel,t)
+    face(b,t,0,.45)
+    reach(b,-1,-.22,.16,.29,pulse(t%7,0,.84,1.67,2.4))
+   }
   }else if(tree)tree.visible=false
   tick++
   for(const s of sticks){

@@ -216,7 +216,8 @@ test('Extracto · L1 y R1 pasan página sin perder el filtro y se detienen en lo
  filter.closest=q=>q==='nav'?{}:null
  root.querySelector=q=>{
   if(!q.includes('footer'))return null
-  const b=q.includes('first-child')?prev:next
+  const b=q.includes('.waPrev')?prev:q.includes('.waNext')?next:null
+  if(!b)return null
   return b.disabled?null:b
  }
  filter.focus()

@@ -1,4 +1,5 @@
 import {ObjectId} from 'mongodb'
+import {FLATS} from '../shared/housing.js'
 import {barLabel,shopLabel} from './walletLabels.js'
 import {missionLabel,raceLabel,walletText} from './wallet.js'
 import {publicMissions} from './wineProgress.js'
@@ -130,4 +131,85 @@ export async function legacyEntries(db,userId,before){
  await matchEntries(db,userId,before,publicItems,add)
  await tableEntries(db,userId,before,add)
  return entries.sort((a,b)=>a.at-b.at)
+}
+
+const categories=['daily','kill','echato','secret','mission']
+const publicLabel=kind=>kind==='mission'?'Premios de misión':walletText[kind]
+const checkpointLabel=kind=>publicLabel(kind)+' · Agrupado al último control'
+const categoryOf=new Map(publicMissions.map(kind=>[missionLabel(kind),'mission']))
+for(const kind of categories){
+ const label=publicLabel(kind)
+ categoryOf.set(label,kind)
+ categoryOf.set(label+' · Agrupado al cierre',kind)
+ categoryOf.set(checkpointLabel(kind),kind)
+}
+
+// Los recibos de la cuenta rotan. Un apunte del primer lote sigue contando
+// aunque ya haya caducado el recibo. Emparejar uno a uno conserva dos bajas
+// distintas en el mismo milisegundo sin sumar dos veces el mismo justificante.
+function priorCredits(user,before,old){
+ const credits=[],prior=new Map()
+ function record(at,label,amount,current){
+  const kind=categoryOf.get(label)
+  if(!kind||!positive(amount)||!validTime(at,before))return
+  const key=at+':'+label+':'+amount,count=prior.get(key)??0
+  if(current&&count){
+   prior.set(key,count-1)
+   return
+  }
+  if(!current)prior.set(key,count+1)
+  credits.push({at,kind,amount})
+ }
+ for(const {at,label,amount} of old)record(at,label,amount,false)
+ accountEntries(user,before,(at,label,amount)=>record(at,label,amount,true))
+ return credits.sort((a,b)=>a.at-b.at)
+}
+
+export async function extraLegacyEntries(db,userId,before,old){
+ const _id=ObjectId.createFromHexString(userId)
+ const user=await db.collection('users').findOne({_id},{projection:{...projection,housingReservation:1}})
+ if(!user)return []
+ const entries=[],reservation=user.housingReservation,label=missionLabel('housing')
+ // El pago de 100 guardaba la reserva en la misma escritura y solo se
+ // admitía una vez. Un recibo con el importe real tiene prioridad.
+ const housing=user.missions?.housing?.receipts
+ if(reservation?.mode==='public'&&FLATS.includes(reservation.flat)&&validTime(reservation.at,before)&&
+    typeof reservation.token==='string'&&reservation.token.trim()&&
+    !old.some(e=>e.label===label&&e.amount<0)&&
+    !(Array.isArray(housing)&&housing.some(r=>r?.reward?.coins<0))){
+  entries.push({at:reservation.at,label,amount:-100})
+ }
+
+ const filter={userId,mode:'public',startedAt:{$lt:before}}
+ const fields={id:1,startedAt:1,endedAt:1,status:1,durationMs:1,publicCoins:1}
+ const byId=new Map()
+ for await(const row of db.collection('matchHistory').find(filter,{projection:fields})){
+  const id=row.id??row._id
+  if(!byId.has(id)||row.status!=='active')byId.set(id,row)
+ }
+ const visits=[...byId.values()].sort((a,b)=>a.startedAt-b.startedAt)
+ const credits=priorCredits(user,before,old)
+ let previousEnd=0,index=0
+ for(let i=0;i<visits.length;i++){
+  const {startedAt,endedAt,status,durationMs,publicCoins}=visits[i]
+  if(!positive(startedAt))continue
+  const last=endedAt??(Number.isSafeInteger(durationMs)&&durationMs>=0?startedAt+durationMs:null)
+  const next=visits[i+1]?.startedAt??before,overlap=previousEnd>=startedAt||last>=next
+  previousEnd=Math.max(previousEnd,startedAt,last??0)
+  // Cuatro controles perdidos, como en el historial de partidas. Exigirlos
+  // antes del corte evita mezclar una partida viva con el nuevo registro.
+  if(status!=='active'||endedAt!=null||overlap||!validTime(last,before)||before-last<=120000)continue
+  // El abono puede guardarse después del último control de duración. Hasta
+  // la siguiente visita también descontamos esos justificantes por prudencia.
+  const paid={}
+  while(index<credits.length&&credits[index].at<next){
+   const {at,kind,amount}=credits[index++]
+   if(at>=startedAt)paid[kind]=(paid[kind]??0)+amount
+  }
+  for(const kind of categories){
+   const total=publicCoins?.[kind],recorded=paid[kind]??0
+   if(positive(total)&&total>recorded)entries.push({at:last,label:checkpointLabel(kind),amount:total-recorded})
+  }
+ }
+ return entries
 }

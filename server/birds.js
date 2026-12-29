@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto'
-import {START,LESSON} from '../shared/birdSite.js'
+import {START,LESSON,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
 import {atAxel,begin,lessonAct,isFilm,advance,makeStick,usable,freeCages,sale,distance,describe,FLIGHT,LOOT_MS} from '../shared/birds.js'
 import {birdZone,spotFor} from '../shared/birdGround.js'
 import {birdGear} from '../shared/tackle.js'
@@ -13,6 +13,7 @@ function pose(p){
  p.cinematic=isFilm(run)
  resetStance(p)
  Object.assign(p,{input:still(),vx:0,vz:0,reloadAt:0})
+ if(run.phase==='wait')Object.assign(p,WAIT_VIEW)
  const look=run.phase==='setup'?LESSON:run.phase==='return'?START:null
  if(look){
   p.yaw=Math.atan2(p.x-look.x,p.z-look.z)
@@ -135,6 +136,7 @@ export class Birds{
  finish(p){
   const m=this.match,run=p.birdRun
   this.release(p)
+  Object.assign(p,TREE_VIEW)
   if(run.kind==='birdSale')return m.notice(p,run.bird.name+' · +'+run.bird.price+' monedas · Jaula libre')
   const elapsed=Math.max(1,m.now-run.started)
   this.pending.add(p.id)

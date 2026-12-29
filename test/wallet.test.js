@@ -6,7 +6,7 @@ import express from 'express'
 import {MongoClient,ObjectId} from 'mongodb'
 import {createService} from '../dist/service.mjs'
 import {annotate,ledger} from '../server/wallet.js'
-import {setupWallet} from '../server/walletHistory.js'
+import {periodStart,setupWallet} from '../server/walletHistory.js'
 import {setupPublicRewards} from '../server/publicRewards.js'
 import {purchaseBox,setupRewards} from '../server/rewards.js'
 import {kartAccount} from '../server/kart.js'
@@ -15,12 +15,12 @@ import {raceRewards} from '../server/kartGrid.js'
 const uri=process.env.MONGO_TEST_URI
 const integration={skip:!/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)&&'Requiere MongoDB local.',timeout:30000}
 const database=()=>'wallet_'+randomUUID().replaceAll('-','')
-async function fixture(t,initial={}){
+async function fixture(t,initial={},clock){
  const client=new MongoClient(uri),db=client.db(database())
  const _id=new ObjectId(),id=String(_id),users=db.collection('users')
  await users.insertOne({_id,coins:0,...initial})
  const auth={identify:async()=>({id})}
- const app=express(),wallet=await setupWallet(app,db,auth)
+ const app=express(),wallet=await setupWallet(app,db,auth,clock)
  const server=app.listen(0,'127.0.0.1')
  await once(server,'listening')
  t.after(async()=>{
@@ -55,8 +55,8 @@ test('Extracto · solo la cuenta de la sesión, sin caché ni identificadores de
  assert.equal(empty.headers.get('cache-control'),'no-store')
  const {since, ...body}=await empty.json()
  assert.ok(since>0&&since<=Date.now())
- assert.deepEqual(body,{userId:user.id,partial:false,balance:0,opening:0,income:0,expense:0,page:1,pages:1,total:0,pageSize:10,items:[]})
- for(const bad of ['?page=0','?filter=admin','?page=-10','?page=3.5','?filter=all&filter=expense']){
+ assert.deepEqual(body,{userId:user.id,partial:false,balance:0,opening:0,recovered:0,income:0,expense:0,page:1,pages:1,total:0,pageSize:10,items:[]})
+ for(const bad of ['?page=0','?filter=admin','?page=-10','?page=3.5','?filter=all&filter=expense','?period=bad','?period=today&period=all']){
   assert.equal((await read(bad)).status,400)
  }
  const other=new ObjectId()
@@ -153,5 +153,64 @@ test('Extracto · conserva los recibos antiguos una sola vez, sin inventar sus s
  assert.equal(view.expense,5)
  assert.deepEqual(view.items.map(r=>r.amount),[6,1,10,-5])
  assert.ok(view.items.slice(1).every(row=>row.balance===null&&row.legacy))
+ assert.equal(view.recovered,3)
+ const prior=await read('?period=legacy&filter=expense')
+ assert.deepEqual(prior.items,view.items.slice(-1))
+ assert.deepEqual([prior.income,prior.expense,prior.balance,prior.recovered],[11,5,81,3])
  assert.deepEqual(await read(),view)
+})
+
+test('Extracto · medianoche de Madrid en Año Nuevo y al cambiar la hora',()=>{
+ for(const [period,now,start] of [
+  ['today','2026-03-29T11:00','2026-03-28T23:00'],
+  ['today','2026-03-29T22:00','2026-03-29T22:00'],
+  ['week','2026-04-04T10:00','2026-03-28T23:00'],
+  ['month','2026-11-23T09:00','2026-10-24T22:00'],
+  ['today','2026-10-25T23:00','2026-10-25T23:00'],
+  ['year','2026-12-31T23:30','2026-12-31T23:00']
+ ])assert.equal(periodStart(period,Date.parse(now+'Z')),Date.parse(start+'Z'))
+})
+
+test('Extracto · fechas y tipo se combinan sin cambiar el saldo ni limitar los totales a una página',integration,async t=>{
+ const now=Date.parse('2026-03-31T10:00Z')
+ const times=['2025-12-31T22:59','2025-12-31T23:00','2026-03-01T22:59','2026-03-01T23:00',
+  '2026-03-24T22:59','2026-03-24T23:00','2026-03-30T21:59','2026-03-30T22:00']
+ const walletPending=times.map((s,i)=>({at:Date.parse(s+'Z'),amount:i%2?-1:2,label:'Apunte '+i}))
+ const {read}=await fixture(t,{coins:4,walletPending},()=>now)
+ assert.deepEqual(await read('?period=all'),await read())
+ for(const [period,total] of [['all',8],['year',7],['month',5],['week',3],['today',1],['legacy',0]]){
+  const view=await read('?period='+period+'&page=99')
+  assert.equal(view.total,total)
+  assert.equal(view.balance,4)
+  const expenses=await read('?period='+period+'&filter=expense')
+  assert.equal(expenses.income,2*Math.floor(total/2))
+  assert.equal(expenses.expense,Math.ceil(total/2))
+  assert.deepEqual(expenses.items,view.items.filter(r=>r.amount<0))
+ }
+})
+
+test('Extracto · amplía una cuenta ya importada y conserva recibos caducados y el saldo',integration,async t=>{
+ const at=Date.now()-4000000
+ const {id,_id,users,db,read,wallet,auth}=await fixture(t,{createdAt:new Date(at-1),coins:113,
+  walletOpening:100,walletImported:12,walletPosted:13})
+ const live=Array.from({length:13},(_,i)=>({userId:id,seq:i+1,at:Date.now(),label:'Reciente',amount:1,balance:101+i}))
+ const old=Array.from({length:12},(_,i)=>({userId:id,seq:-1-i,at:at+2400-200*i,label:'Anterior',amount:-3,balance:null,legacy:true}))
+ await db.collection('walletEntries').insertMany([...old,...live])
+ await db.collection('matchHistory').insertOne({userId:id,id:'corte',startedAt:at+100,durationMs:1200,
+  mode:'public',status:'active',publicCoins:{daily:1}})
+ const other=await setupWallet(express(),db,auth)
+ await Promise.all([wallet.flush(),other.flush()])
+ const all=await read(),middle=await read('?page=2'),last=await read('?page=999')
+ assert.deepEqual([all.recovered,all.total,all.balance,all.opening,all.income,all.expense],[13,26,113,100,14,36])
+ assert.equal(last.page,3)
+ const ids=[...live.reverse(),...old].map(r=>r.seq)
+ ids.splice(19,0,-13)
+ assert.deepEqual([...all.items,...middle.items,...last.items].map(r=>r.id),ids)
+ const legacy=await read('?period=legacy')
+ assert.deepEqual(legacy.items.map(r=>r.id),ids.slice(13,23))
+ assert.deepEqual((await read('?period=legacy&filter=income')).items,[middle.items.at(-1)])
+ assert.deepEqual((await read('?filter=expense&page=2')).items.map(r=>r.id),[-11,-12])
+ assert.equal((await users.findOne({_id})).walletExtra,1)
+ assert.equal(await db.collection('walletEntries').countDocuments({userId:id}),26)
+ assert.deepEqual(await read(),all)
 })

@@ -198,6 +198,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   warning.hidden=result.kind!=='harina'||failed
   if(!warning.hidden)write(warning.lastElementChild,'10 minutos sin atacar ni conducir.'+(individual?'':' Si te matan, se te pasa.'))
   banner.classList.toggle('failed',failed)
+  banner.classList.toggle('birdReward',result.kind==='birds')
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
   if(result.kind==='birds'){
    write(find('.jobReward strong'),error?'No se pudo confirmar el desbloqueo':'Jilguero entregado · Jaulas desbloqueadas')
@@ -311,6 +312,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
   const birdRun=isBirdRun(m),avian=birds.paint(p,m,playing,now)
   button.classList.toggle('birdPlace',!!avian?.compact)
+  button.classList.toggle('birdTree',avian?.details?.op==='start'||avian?.details?.op==='sell'||avian?.details?.phase==='return')
   card.classList.toggle('birdCard',!!avian&&!avian.compact)
   const sceneInfo=birdRun?avian:sphinx?visit:cray?net:angling?rod:hunt||sale?lesson:flour?trip:cooking?meal:null
   answers.show(m,playing)

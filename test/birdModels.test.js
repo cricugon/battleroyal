@@ -2,18 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
-import {START,LESSON} from '../shared/birdSite.js'
+import {START,LESSON,AXEL_WAIT,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
 import {species,sizes,lessonBird} from '../shared/birdSpecies.js'
 import {duration,lines} from '../shared/birdDialogue.js'
-import {FLIGHT,distance} from '../shared/birds.js'
+import {FLIGHT,REACH,distance} from '../shared/birds.js'
 
 // Modelos del juego y suelo real. Simulamos la pintura de la ropa,
 // la lectura de bitmaps y el tamaño de pantalla de un móvil.
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
-  export {Scene,Vector3,Box3} from 'three'
+  export {Scene,Vector3,Box3,PerspectiveCamera} from 'three'
   export {makeSongbird,stickHeight,perch} from './birdModels.js'
   export {createBirdField,createBirdScene} from './birdScene.js'
+  export {createBirdView} from './birdView.js'
   export {actorsReady} from './models.js'
   export {installObstacles} from './shared/physics.js'
   export {ground,blocked} from './world.js'
@@ -27,7 +28,7 @@ const context={
 const init=new Function('module','self','globalThis','createImageBitmap','ProgressEvent','innerWidth','innerHeight','document',outputFiles[0].text)
 init(bundle,globalThis,{location:{search:'?graficos=economico'}},async()=>({width:1,height:1}),class {},390,844,
  {createElement:()=>({getContext:()=>context})})
-const {Scene,Box3,Vector3,makeSongbird,stickHeight,perch,createBirdField,createBirdScene,
+const {Scene,Box3,Vector3,PerspectiveCamera,makeSongbird,stickHeight,perch,createBirdField,createBirdScene,createBirdView,
  actorsReady,installObstacles,ground,blocked}=bundle.exports
 
 test('El árbol y la práctica tienen suelo firme y espacio para el jugador',()=>{
@@ -37,6 +38,12 @@ test('El árbol y la práctica tienen suelo firme y espacio para el jugador',()=
   assert.ok(Math.abs(ground(p.x,p.z)-p.y)<.001)
   assert.ok(!blocked(p.x,p.z,.84))
  }
+ for(const p of [AXEL_WAIT,WAIT_VIEW,TREE_VIEW]){
+  assert.ok(Math.abs(ground(p.x,p.z)-p.y)<.001)
+  assert.ok(!blocked(p.x,p.z,.6))
+ }
+ assert.ok(distance(TREE_VIEW,START)<REACH&&distance(WAIT_VIEW,LESSON)<REACH)
+ assert.ok(distance(AXEL_WAIT,LESSON)>REACH&&distance(AXEL_WAIT,LESSON)<3)
 })
 
 function bounds(node,spread){
@@ -91,6 +98,77 @@ test('El ejemplar solo aparece durante la llegada y se posa al completar el plaz
  show(readyAt+1)
  field.hide()
  assert.equal(scene.children.length,0)
+})
+
+test('Axel observa el palo durante la espera y después sigue sentado en la rama',async()=>{
+ await actorsReady(false)
+ const scene=new Scene(),field=createBirdField(scene)
+ const sticks=[{...LESSON,id:'lesson',since:0,readyAt:30000,bird:lessonBird()}]
+ const position=node=>node.getWorldPosition(new Vector3())
+ function inView(p,point){
+  for(const aspect of [390/844,16/9]){
+   const camera=new PerspectiveCamera(65,aspect,.04,110)
+   camera.position.copy(p).y+=1.6
+   camera.rotation.set(p.pitch,p.yaw,0,'YXZ')
+   camera.updateMatrixWorld()
+   const {x,y,z}=point.clone().project(camera)
+   assert.ok(Math.abs(x)<.87&&Math.abs(y)<.87&&Math.abs(z)<1)
+  }
+ }
+ const wait=t=>field.update(WAIT_VIEW,sticks,t,true,true)
+ wait(0)
+ const kid=scene.getObjectByName('Axel'),{Head,L_Hand,R_Hand}=kid.userData.joints
+ const left=position(L_Hand),right=position(R_Hand)
+ assert.ok(position(kid).distanceTo(AXEL_WAIT)<.001)
+ wait(3200)
+ assert.ok(position(L_Hand).distanceTo(left)>.25)
+ inView(WAIT_VIEW,position(Head))
+ wait(30400)
+ assert.ok(position(R_Hand).distanceTo(right)>.22)
+ assert.ok(position(kid).distanceTo(AXEL_WAIT)<.001)
+ inView(WAIT_VIEW,position(scene.getObjectByName('Jilguero')))
+ inView(WAIT_VIEW,position(Head))
+ field.update(TREE_VIEW,[],35000,true)
+ assert.deepEqual(scene.getObjectsByProperty('name','Axel'),[kid])
+ assert.ok(position(kid).y>START.y+1&&distance(position(kid),START)<REACH)
+ inView(TREE_VIEW,position(Head))
+ field.update({x:0,z:0},[],37000,true)
+ assert.equal(kid.parent.visible,false)
+ field.update(TREE_VIEW,[],38000,true)
+ assert.equal(kid.parent.visible,true)
+ inView(TREE_VIEW,position(Head))
+ field.hide()
+ assert.equal(scene.children.length,0)
+})
+
+test('La espera, la vuelta al parque y las ventas muestran un solo Axel en ambos modos',async()=>{
+ await actorsReady(false)
+ for(const solo of [false,true]){
+  const scene=new Scene(),view=createBirdView(scene),now=32000
+  const p={...WAIT_VIEW,crayfishDone:true,...(solo&&{birdClock:now})}
+  const lesson={kind:'birds',phase:'wait',bird:lessonBird(),since:15000,readyAt:48000,solo}
+  function paint(m){
+   view.paint(p,m,true,now)
+   const kids=[]
+   scene.traverseVisible(node=>{if(node.name==='Axel')kids.push(node)})
+   assert.equal(kids.length,1)
+   return kids[0].getWorldPosition(new Vector3())
+  }
+  assert.ok(paint(lesson).distanceTo(AXEL_WAIT)<.001)
+  paint({...lesson,phase:'collect',since:now})
+  const branch=paint({...lesson,phase:'return'})
+  assert.ok(branch.y>START.y+1&&distance(branch,START)<REACH)
+  Object.assign(p,TREE_VIEW)
+  paint({...lesson,phase:'outro',since:now})
+  p.birdsDone=true
+  for(const mission of [null,{kind:'mowing',phase:'drive'}]){
+   assert.ok(paint(mission).distanceTo(branch)<.001)
+  }
+  paint({...lesson,kind:'birdSale',phase:'sale',since:now})
+  assert.ok(paint(null).distanceTo(branch)<.001)
+  view.hide()
+  assert.equal(scene.getObjectByName('Axel'),undefined)
+ }
 })
 
 test('El diálogo respeta la pausa de lectura, la variante y el precio de cada captura',()=>{

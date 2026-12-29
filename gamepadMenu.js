@@ -66,7 +66,11 @@ export function startMenu(root){
 
 function page(root,step){
  // En la lista se cambia de página. En la cabecera se cambia de modo.
- if(root.id==='walletHistory'||root.id==='captureHistory'&&!root.ownerDocument.activeElement?.closest('nav')){
+ if(root.id==='walletHistory'){
+  root.querySelector(step<0?'footer:not([hidden]) .waPrev:enabled':'footer:not([hidden]) .waNext:enabled')?.click()
+  return
+ }
+ if(root.id==='captureHistory'&&!root.ownerDocument.activeElement?.closest('nav')){
   root.querySelector(step<0?'footer:not([hidden]) button:first-child:enabled':'footer:not([hidden]) button:last-child:enabled')?.click()
   return
  }

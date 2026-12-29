@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
-import {legacyEntries} from '../server/walletLegacy.js'
+import {legacyEntries,extraLegacyEntries} from '../server/walletLegacy.js'
 import {missionLabel,raceLabel,walletText} from '../server/wallet.js'
 import {shopLabel,barLabel} from '../server/walletLabels.js'
 
@@ -115,4 +115,72 @@ test('Extracto antiguo · la mesa acredita la apuesta, el bote y el orden del re
   {at:300,label:'Bar Nuevo · Apuesta',amount:-5},{at:400,label:'Bar Nuevo · Reparto del bote',amount:8},
   {at:450,label:'Bar Nuevo · Apuesta',amount:-5}
  ])
+})
+
+test('Extracto ampliado · públicas interrumpidas con recibos simultáneos, caducados y posteriores al control',integration,async t=>{
+ const kill={at:119,victim:new ObjectId()},mission={at:120,token:'siega',reward:{coins:6}}
+ const {db,id,other,history,users,read}=await setup(t,{
+  publicKills:[kill,kill,{at:119,victim:new ObjectId()}],
+  publicEchato:[{at:102,token:'a'}],publicSecrets:[{at:154,token:'b'},{at:200,token:'c'}],
+  missions:{mowing:{receipts:[mission,mission]}}
+ })
+ const before=500000
+ const visit={userId:id,mode:'public',status:'active',id:'a',startedAt:100,endedAt:null,durationMs:40,
+  publicCoins:{daily:2,kill:3,echato:1,secret:2,mission:16}}
+ await history.insertMany([
+  {...visit},{...visit},{...visit,userId:other},{...visit,id:'solo',mode:'solo'},
+  {...visit,id:'b',startedAt:200,publicCoins:{secret:3,kill:1}},
+  {...visit,id:'c',startedAt:300,endedAt:340,status:'finished',publicCoins:{mission:3}}
+ ])
+ const old=await read(before)
+ assert.equal(old.length,7)
+ // Solo una de las dos bajas sigue en la cuenta. Echato ha caducado por
+ // completo y el nuevo recibo de la segunda visita no figuraba en el lote.
+ await users.updateOne({},{$set:{publicKills:[kill,{at:208,victim:new ObjectId()}]},$unset:{publicEchato:1}})
+ const extra=await extraLegacyEntries(db,id,before,old)
+ const suffix=' · Agrupado al último control'
+ assert.deepEqual(extra,[
+  {at:140,label:walletText.daily+suffix,amount:2},
+  {at:140,label:walletText.kill+suffix,amount:1},
+  {at:140,label:walletText.secret+suffix,amount:1},
+  {at:140,label:'Premios de misión'+suffix,amount:10},
+  {at:240,label:walletText.secret+suffix,amount:2}
+ ])
+ assert.deepEqual(await extraLegacyEntries(db,id,before,[...old,...extra]),[])
+ assert.deepEqual(await extraLegacyEntries(db,other,before,[]),[])
+})
+
+test('Extracto ampliado · solo procede un total confirmado de una visita inequívoca ya interrumpida al corte',integration,async t=>{
+ const {db,id,history}=await setup(t)
+ const row={userId:id,mode:'public',status:'active',endedAt:null,durationMs:50,publicCoins:{daily:1}}
+ await history.insertMany([
+  {...row,id:'solape1',startedAt:100},{...row,id:'solape2',startedAt:120},
+  {...row,id:'sinFecha',startedAt:200,durationMs:null},{...row,id:'negativa',startedAt:300,durationMs:-5},
+  {...row,id:'sinInicio',startedAt:0},{...row,id:'incoherente',startedAt:400,endedAt:450},
+  {...row,id:'fin',startedAt:500,status:'interrupted',endedAt:550},
+  {...row,id:'sinTotal',startedAt:600,publicCoins:{daily:1.5,kill:'2',mission:-6}},
+  {...row,id:'unica',startedAt:700,durationMs:0},
+  {...row,id:'reciente',startedAt:950},{...row,id:'enCorte',startedAt:120950},
+  {...row,id:'futura',startedAt:121001}
+ ])
+ const label=walletText.daily+' · Agrupado al último control'
+ assert.deepEqual(await extraLegacyEntries(db,id,121000,[]),[{at:700,label,amount:1}])
+ assert.deepEqual(await extraLegacyEntries(db,id,121001,[]),[{at:700,label,amount:1},{at:1000,label,amount:1}])
+})
+
+test('Extracto ampliado · la reserva pública solo suple un recibo perdido si consta la operación completa',integration,async t=>{
+ const housingReservation={mode:'public',at:201,token:'reserva',flat:'primero A'}
+ const receipt={at:201,token:'reserva',reward:{paid:true,coins:-100}}
+ const {db,id,users,read}=await setup(t,{housingReservation,missions:{housing:{receipts:[receipt]}}})
+ const extra=(old=[],before=1000)=>extraLegacyEntries(db,id,before,old)
+ const old=await read()
+ assert.deepEqual(await extra(),[])
+ await users.updateOne({},{$unset:{missions:1}})
+ assert.deepEqual(await extra(old),[])
+ assert.deepEqual(await extra([],201),[])
+ assert.deepEqual(await extra(),[{at:201,label:missionLabel('housing'),amount:-100}])
+ for(const change of [{at:null},{mode:'solo'},{token:''},{flat:'desconocido'}]){
+  await users.updateOne({},{$set:{housingReservation:{...housingReservation,...change}}})
+  assert.deepEqual(await extra(),[])
+ }
 })

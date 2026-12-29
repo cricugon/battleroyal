@@ -42,7 +42,14 @@
 #walletHistory nav{gap:5px;padding-block:5px;background:#09151f;border-block:1px solid var(--waLine)}
 #walletHistory nav button{min-width:92px;font:18px/1 Cond;color:var(--waMuted)}
 #walletHistory nav [aria-pressed=true]{color:var(--accent);background:#263b49;box-shadow:inset 0 -2px var(--accent)}
-#walletHistory nav span{margin-left:auto;font:16px/1.1 Cond;color:var(--waMuted)}
+.waPeriod{
+ margin-left:auto;max-width:100%;padding-inline:10px;min-height:40px;color:var(--off);font:17px Cond;
+ background:#1b303f;border:1px solid #ffffff47;border-radius:7px;cursor:pointer;color-scheme:dark
+}
+.waPeriod:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.waScope{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;font:15px/1.1 Cond;color:var(--waMuted)}
+.waScope span:first-child{color:var(--off);white-space:nowrap}
+.waScope span:last-child{text-align:right}
 .waScroll{
  min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
  scrollbar-color:#567182 transparent;scrollbar-width:thin;padding:0 var(--waPad)
@@ -65,8 +72,12 @@
 .waDelta{color:var(--waColor)}
 .waMessage{margin:clamp(18px,7vh,65px) auto;text-align:center;color:var(--waMuted)}
 .waMessage button{margin:10px auto;padding:0 18px;font:18px Cond;color:var(--accent);border:1px solid #ffca4980}
-#walletHistory footer{background:#142736;border-top:1px solid var(--waLine);justify-content:space-between;font:17px Cond;padding-block:9px}
-#walletHistory footer button{border:1px solid #ffffff36;background:#ffffff0b;padding:0 14px}
+#walletHistory footer{background:#142736;border-top:1px solid var(--waLine);gap:8px;font:17px Cond;padding-block:9px}
+#walletHistory footer span{flex:1;text-align:center;overflow-wrap:anywhere}
+#walletHistory footer button{border:1px solid #ffffff36;background:#ffffff0b;padding:0 10px;gap:5px;min-width:40px}
+#walletHistory footer svg{width:18px;height:18px}
+#walletHistory footer b{font-weight:normal}
+#walletHistory footer .waShort{display:none}
 #walletHistory button:enabled:hover{background-color:#ffffff18;color:var(--accent)}
 #walletHistory button:disabled{opacity:.42;cursor:default}
 #walletHistory [hidden]{display:none}
@@ -78,11 +89,15 @@
  .waTotals strong{font-size:clamp(19px,5.5vw,25px);gap:3px}
  #walletHistory nav button{min-width:0;padding:0 11px;font-size:17px}
  .waNote,.waDuel{margin-top:8px;font-size:13px}
- #walletHistory footer{padding-block:6px;font-size:16px}
- #walletHistory footer button{padding-inline:10px}
+ #walletHistory footer{padding-block:6px;font-size:16px;gap:5px}
+ #walletHistory footer button{padding-inline:6px}
 }
 @media(max-width:560px){
  #walletHistory{--waPad:12px}
+ #walletHistory footer b{display:none}
+ #walletHistory footer .waShort{display:inline}
+ .waPeriod{font-size:16px;padding-inline:5px}
+ .waScope{font-size:14px}
  .waScroll table,.waScroll tbody,.waScroll thead{display:block}
  .waScroll tr{display:grid;grid-template-columns:minmax(0,1fr) 21% 22%;gap:3px 2px;align-items:center}
  .waScroll thead{position:sticky;top:0;background:#101e29;z-index:1}
@@ -98,9 +113,14 @@
  .waDelta,.waAfter{font-size:18px}
 }
 @media(max-width:424px){
- #walletHistory nav span{display:none}
+ #walletHistory nav{flex-wrap:wrap}
  #walletHistory nav button{flex:1}
+ .waPeriod{width:100%;padding-inline:10px}
  .waTotals strong{font-size:18px}
+}
+@media(max-width:380px){
+ #walletHistory footer :is(.waFirst,.waLast) svg{display:none}
+ #walletHistory footer{font-size:15px}
 }
 @media(max-height:480px){
  #walletHistory header{padding-block:4px}
@@ -110,12 +130,10 @@
  .waTotals div{display:flex;align-items:center;justify-content:center;gap:6px}
  .waTotals strong{font-size:21px}
  #walletHistory nav,#walletHistory footer{padding-block:3px}
- #walletHistory nav button,#walletHistory footer button{min-height:34px}
+ #walletHistory nav button,#walletHistory footer button,.waPeriod{min-height:34px}
+ .waScope{padding-top:5px;font-size:13px}
  .waScroll th{padding-block:6px}
  .waScroll td{padding-block:5px}
- .waScroll{display:flex;flex-direction:column}
- .waScroll>*{flex:none}
- .waNote{order:1}
  .waDuel,.waNote{margin:5px 0;font-size:12px}
 }
 @media(max-height:480px) and (max-width:560px){
