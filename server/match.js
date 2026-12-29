@@ -344,6 +344,7 @@ export class Match{
    }
    this.birds?.sync(prev,user)
    this.wood?.sync(prev,user)
+   if(!this.duel&&!prev.team&&user.vegaOwned)prev.vegaOwned=user.vegaOwned
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
@@ -382,6 +383,7 @@ export class Match{
   }
   this.birds?.sync(p,user)
   this.wood?.sync(p,user)
+  if(!this.duel&&!team&&user.vegaOwned)p.vegaOwned=user.vegaOwned
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true

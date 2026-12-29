@@ -1,5 +1,5 @@
 import {cellSize,validCell} from '../shared/vega.js'
-import {furniture,footprint,nearFurniture,nearPlacement,placementError} from '../shared/woodStore.js'
+import {furniture,footprint,nearFurniture,placementError} from '../shared/woodStore.js'
 
 function distance(p,plot,i){
  return Math.hypot(plot.x+(i%plot.cols+.5)*cellSize-p.x,plot.z+(Math.floor(i/plot.cols)+.5)*cellSize-p.z)
@@ -15,58 +15,61 @@ export function nearbyPieces(p,plot,farm){
  return result.sort((a,b)=>a.d-b.d)
 }
 
-// Recorte alrededor del dueño. Abarca las esquinas a 5 m y las seis
-// casillas del lado mayor incluso en las huertas más extensas.
-export function placementPlan(p,plot,farm,kind){
- const px=(p.x-plot.x)/cellSize,pz=(p.z-plot.z)/cellSize
- const x0=Math.floor(px)-3,z0=Math.floor(pz)-3
- const spec=furniture[kind],free=[],blocked=[],tiles=[]
- for(let row=0;row<11;row++)for(let col=0;col<11;col++){
-  const x=x0+col,z=z0+row,i=z*plot.cols+x
-  if(x<0||x>=plot.cols||!validCell(plot,i))continue
-  const type=farm.cells?.[i]?.type
-  const tile=!type||type==='soil'?'land':type==='ditch'?'water':'crop'
-  tiles.push({x:col,z:row,tile})
-  if(!nearPlacement(p,plot,i))continue
-  for(let rot=0;rot<=(kind==='shed'?1:0);rot++){
-   const problem=placementError(plot,farm,kind,i,rot)
-   const option={x,z,i,rot,d:distance(p,plot,i)}
-   if(problem)blocked.push(option)
-   else free.push(option)
-  }
- }
- const start=(free.length?free:blocked).sort((a,b)=>a.d-b.d)[0]
- const occupied=new Set((farm.furniture||[]).flatMap(f=>footprint(plot,f.kind,f.cell,f.rot)))
- for(const t of tiles)if(occupied.has((t.z+z0)*plot.cols+t.x+x0))t.tile='built'
- const plan={x0,z0,px:px-x0,pz:pz-z0,tiles,valid:!!free.length}
+// El plano y el servidor usan la misma esquina (noroeste) y las mismas
+// lindes. Al trasladar un mueble solo queda libre su propia superficie.
+export function placementPlan(plot,farm,kind,source=null,anchor=0){
+ const spec=furniture[kind],plan={}
+ const land=source?{...farm,furniture:farm.furniture.filter(f=>f.cell!==source.cell)}:farm
  function select(x,z,rot){
-  const i=z*plot.cols+x
-  if(x<0||x>=plot.cols||!nearPlacement(p,plot,i))return false
-  Object.assign(plan,{x,z,cell:i,rot,w:rot?spec.rows:spec.cols,h:rot?spec.cols:spec.rows,
-   error:placementError(plot,farm,kind,i,rot)})
+  const cell=z*plot.cols+x
+  if(!Number.isInteger(x)||!Number.isInteger(z)||x<0||x>=plot.cols||!validCell(plot,cell))return false
+  Object.assign(plan,{x,z,cell,rot,w:rot?spec.rows:spec.cols,h:rot?spec.cols:spec.rows,
+   error:placementError(plot,land,kind,cell,rot)})
   return true
  }
- plan.choose=(x,z)=>select(x+x0,z+z0,plan.rot)
+ plan.choose=(x,z)=>select(x,z,plan.rot)
  plan.move=(dx,dz)=>select(plan.x+dx,plan.z+dz,plan.rot)
  plan.turn=()=>kind==='shed'&&select(plan.x,plan.z,1-plan.rot)
- select(start.x,start.z,start.rot)
+ const cell=source?.cell??anchor
+ select(cell%plot.cols,Math.floor(cell/plot.cols),source?.rot??0)
  return plan
 }
 
-export function planImage(plan){
- const {tiles,px,pz}=plan
- return '<svg class="wdPlot" role="img" aria-label="Plano de tu parcela. El círculo rodea al jugador. El norte está arriba." viewBox="0 0 11 11">'+
-  tiles.map(({x,z,tile})=>'<rect class="'+tile+'" x="'+(x+.035)+'" y="'+(z+.035)+'" width=".93" height=".93" rx=".06"/>').join('')+
-  '<circle cx="'+px+'" cy="'+pz+'" r="'+5/cellSize+'" fill="#ffca4222" stroke="#ffda6f" stroke-width=".046" stroke-dasharray=".1 .1"/>'+
-  '<g class="wdMark"></g><circle cx="'+px+'" cy="'+pz+'" r=".17" fill="#fff" stroke="#191d23" stroke-width=".072"/></svg>'
+// Un patrón para toda la tierra. Las plantas y los muebles sí se dibujan
+// por separado, sin crear un botón por cada una de las más de mil casillas.
+export function planImage(plot,farm){
+ const shape=plot.outline.map(([x,z])=>x+','+z).join(' ')
+ let fields='',buildings=''
+ for(const [key,c] of Object.entries(farm.cells)){
+  const i=+key
+  if(!validCell(plot,i)||!c||c.type==='soil')continue
+  fields+='<use href="#'+(c.type==='ditch'?'wdWater':'wdPlant')+'" x="'+i%plot.cols+'" y="'+Math.floor(i/plot.cols)+'"/>'
+ }
+ for(const f of farm.furniture??[]){
+  const spec=furniture[f.kind],w=f.rot?spec.rows:spec.cols,h=f.rot?spec.cols:spec.rows
+  const x=f.cell%plot.cols,z=Math.floor(f.cell/plot.cols)
+  buildings+='<g data-piece="'+f.cell+'" transform="translate('+x+' '+z+')">'+
+   '<rect class="wdRoof" x=".02" y=".02" width="'+(w-.04)+'" height="'+(h-.04)+'" rx=".12"/>'+
+   (f.kind==='rack'?'<path d="M.23 .31h.54M.23 .5h.54M.23 .69h.54" stroke="#674222" stroke-width=".11"/>':
+    '<g transform="'+(f.rot?'translate(6 0) rotate(90)':'')+'">'+
+     '<path d="M1.5 .08h1.42v5.84H1.5Z" fill="#b7793f"/>'+
+     '<path d="M1.5 0v6M.1 1h2.8M.1 2h2.8M.1 3h2.8M.1 4h2.8M.1 5h2.8" stroke="#75411c" stroke-width=".07"/></g>')+'</g>'
+ }
+ return '<svg class="wdPlot" role="img" aria-label="Plano completo de '+plot.id+', '+plot.cols+' columnas y '+plot.rows+' filas. Norte arriba." viewBox="0 0 '+plot.cols+' '+plot.rows+'">'+
+  '<defs><pattern id="wdEarth" width="1" height="1" patternUnits="userSpaceOnUse"><rect x=".03" y=".03" width=".94" height=".94" rx=".07" fill="#916c48"/></pattern>'+
+  '<g id="wdWater"><rect width="1" height="1" fill="#4095b9"/><path d="M.15 .5Q.3 .26 .5 .5T.85 .5" fill="none" stroke="#a3e6fb" stroke-width=".085"/></g>'+
+  '<g id="wdPlant"><rect width="1" height="1" fill="#416445"/><path fill="#a2d987" d="M.51 .83Q.4 .42 .1 .29Q.09 .78 .51 .83M.45 .73Q.39 .21 .9 .14Q.93 .56 .45 .73"/></g></defs>'+
+  '<polygon points="'+shape+'" fill="#473828"/><polygon points="'+shape+'" fill="url(#wdEarth)"/>'+fields+buildings+
+  '<g class="wdMark" pointer-events="none"></g></svg>'
 }
 
 export function footprintImage(plan){
- const {x,z,x0,z0,w,h,error}=plan
- const color=error?'#ff8b6a':'#77e4b7'
+ const {x,z,w,h,error}=plan
+ const color=error?'#ff9379':'#86f5c1'
  let cells=''
  for(let i=0;i<w;i++)for(let j=0;j<h;j++)cells+='<rect x="'+(i+.055)+'" y="'+(j+.055)+'" width=".89" height=".89" fill-opacity=".51"/>'
- return '<g transform="translate('+(x-x0)+' '+(z-z0)+')" fill="'+color+'">'+cells+
-  '<rect x=".03" y=".03" width="'+(w-.06)+'" height="'+(h-.06)+'" stroke="'+color+'" stroke-width=".096" fill="none"/>'+
-  '<path d="M.12 .85V.12H.85Z"/></g>'
+ const guide=w===1?'<path class="wdGuide" d="M-1.6 .5H-.2M1.2 .5H2.6M.5-1.6V-.2M.5 1.2V2.6" stroke="'+color+'" stroke-width=".15"/>':''
+ return '<g transform="translate('+x+' '+z+')" fill="'+color+'">'+guide+cells+
+  '<rect x=".04" y=".04" width="'+(w-.08)+'" height="'+(h-.08)+'" stroke="'+color+'" stroke-width=".15" fill="none"/>'+
+  '<path d="M.12 .85V.12H.85Z" fill="#fff"/></g>'
 }

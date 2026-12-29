@@ -1,13 +1,11 @@
-import {plotAt} from '../shared/vega.js'
+import {plotAt,plots} from '../shared/vega.js'
 import {CAPACITY} from '../shared/catalog.js'
 import {furniture,SHED_KG,woodStock} from '../shared/woodStore.js'
-import {placementPlan,planImage,footprintImage} from './woodPlan.js'
+import {showLayout,coordinates} from './woodLayout.js'
 import {illustration} from './woodArt.js'
 
 const number=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
 const kg=n=>number.format(n)+' kg'
-const coordinates=(plot,cell)=>'Fila '+(Math.floor(cell/plot.cols)+1)+' · Columna '+(cell%plot.cols+1)
-const moves={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0]}
 const choices=['deposit','withdraw']
 const titles={deposit:'Guardar',withdraw:'Sacar'}
 
@@ -29,13 +27,13 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  document.body.append(dialog)
  const find=selector=>dialog.querySelector(selector)
  const body=find('section'),status=find('output')
- let serial=0,busy=false,stock,plot,mission,lesson,move,nearby,tab
+ let serial=0,busy=false,stock,plot,mission,lesson,layout,nearby,tab
  function tell(text='',error=false){
   status.textContent=text
   status.classList.toggle('wdError',error)
  }
  function view(tag,title,markup){
-  move=null
+  layout=null
   find('small').textContent=tag
   find('h2').textContent=title
   body.innerHTML=markup
@@ -51,13 +49,13 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  function finish(restore=true){
   if(!dialog.open)return
   serial++
-  move=plot=nearby=null
+  layout=plot=nearby=null
   body.replaceChildren()
   dialog.close()
   if(restore)resume()
  }
  function cancel(){
-  if(!busy&&move)return recipes()
+  if(!busy&&layout)return layout.cancel()
   finish()
  }
  dialog.oncancel=e=>{e.preventDefault();cancel()}
@@ -66,10 +64,8 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   e.stopPropagation()
   if(e.ctrlKey||e.altKey||e.metaKey||busy)return
   if(e.code==='KeyI')return finish()
-  if(move&&(moves[e.code]||e.code==='KeyR')){
-   e.preventDefault()
-   if(!e.repeat||e.code!=='KeyR')move(e.code)
-  }
+  if(layout&&e.code==='KeyR'&&e.repeat)return e.preventDefault()
+  if(layout?.adjust(e.code))e.preventDefault()
  }
 
  // Descartar respuestas de menús ya cerrados al morir, perder el foco
@@ -93,13 +89,17 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   done(result)
  }
 
+ function ownedPlots(){
+  return plots.filter(t=>p.vegaOwned?.includes(t.id))
+ }
  function workbench(me){
   mission=me.mission
   lesson=mission?.kind==='wood'&&mission.phase==='craft'
   stock=woodStock(me.wood)
   if(!stock.bench&&!lesson)return
   const here=plotAt(p.x,p.z)
-  plot=here&&p.vegaOwned?.includes(here.id)?here:null
+  const owned=ownedPlots()
+  plot=owned.includes(here)?here:owned[0]
   begin()
   recipes()
  }
@@ -115,9 +115,11 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
      ${lesson?'':`<button data-place="${kind}" ${!count||!plot||mission?'disabled':''} aria-label="Colocar ${name}, disponibles ${count}">Colocar · ${count}</button>`}
     </div></article>`
   }).join('')
-  view('Inventario · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>')
+  const maps=lesson||mission||!plot?'':'<button class="wdManage">Mis huertas<span>Mover o guardar muebles</span></button>'
+  view('Inventario · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+maps)
+  if(maps)find('.wdManage').onclick=()=>loadPlan()
   tell(success||(lesson?'Fabrica un leñero para continuar con Axel.':mission?'Termina el encargo para usar la mesa.':
-   plot?'Coloca tus muebles en tierra libre de '+plot.id+'. Solo tú podrás abrirlos.':'Entra en una huerta tuya para colocar los muebles que fabriques.'))
+   plot?'Elige una huerta y toca el plano para organizarla desde aquí.':'Necesitas una huerta propia para colocar los muebles.'))
   for(const btn of body.querySelectorAll('[data-make]'))btn.onclick=()=>{
    const kind=btn.dataset.make
    run({op:'craft',kind,rev:stock.rev},'Fabricando…',()=>{
@@ -126,51 +128,32 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
     find('[data-place="'+kind+'"]:enabled')?.focus()
    })
   }
-  for(const btn of body.querySelectorAll('[data-place]'))btn.onclick=()=>{
-   run({type:'field',plot:plot.id},'Consultando la huerta…',r=>{
-    if(!r.farm||plotAt(p.x,p.z)!==plot)return tell('Entra en tu huerta para colocar el mueble.',true)
-    layout(btn.dataset.place,r.farm)
-   })
-  }
+  for(const btn of body.querySelectorAll('[data-place]'))btn.onclick=()=>loadPlan(btn.dataset.place)
   body.querySelector('button:enabled')?.focus({preventScroll:true})
  }
- function layout(kind,farm){
-  const plan=placementPlan(p,plot,farm,kind),name=furniture[kind].name
-  view('Huerta '+plot.id+' · '+name,'Elige un sitio',`
-   <div class="wdPlan"><div>${planImage(plan)}</div><aside>
-   <h3></h3><span></span><p>Elige la esquina superior izquierda dentro del círculo. El punto blanco eres tú.</p>
-   <div class="wdDirections">${Object.keys(moves).map((code,i)=>
-    '<button data-key="'+code+'" aria-label="Mover '+['a la izquierda','arriba','abajo','a la derecha'][i]+'">'+['←','↑','↓','→'][i]+'</button>').join('')}
-   ${kind==='shed'?'<button data-key="KeyR" aria-label="Girar (R)">↻ Girar</button>':''}</div>
-   <div class="wdActions"><button class="wdBack">Volver</button><button class="wdGood">Colocar</button></div>
-   </aside></div>`)
-  const svg=find('.wdPlot'),submit=find('.wdGood')
-  function refresh(moved){
-   find('.wdMark').innerHTML=footprintImage(plan)
-   find('aside h3').textContent=name+' · '+plan.w+' × '+plan.h
-   find('aside span').textContent=coordinates(plot,plan.cell)
-   submit.disabled=!moved||!!plan.error
-   const issue=!plan.valid?'No hay sitio libre aquí. Acércate a otra zona y vuelve a abrir la mesa.':
-    !moved?'Elige una casilla de tu huerta a 5 metros o menos.':plan.error
-   tell(issue||'Tierra libre. Puedes colocar el mueble.',!!issue)
-  }
-  move=k=>refresh(k==='KeyR'?plan.turn():plan.move(...moves[k]))
-  for(const b of body.querySelectorAll('[data-key]'))b.onclick=()=>move(b.dataset.key)
-  svg.onclick=e=>{
-   const rect=svg.getBoundingClientRect()
-   refresh(plan.choose(Math.floor((e.clientX-rect.x)*11/rect.width),Math.floor((e.clientY-rect.y)*11/rect.height)))
-  }
-  find('.wdBack').onclick=()=>recipes()
-  submit.onclick=()=>run({op:'place',kind,rev:stock.rev,plot:plot.id,cell:plan.cell,rot:plan.rot},'Colocando…',()=>{
-   message(name+' colocado en '+plot.id)
-   finish()
+ function loadPlan(kind,from,id=plot.id){
+  run({op:'plan',plot:id},'Consultando la huerta…',result=>{
+   plot=plots.find(t=>t.id===id)
+   if(!plot||!result.farm)return tell('No se pudo consultar la huerta.',true)
+   renderPlan(result,{kind,from})
   })
-  refresh(true)
-  find('[data-key]').focus({preventScroll:true})
+ }
+ function renderPlan(result,options){
+  layout=showLayout({find,tell,view,plot,owned:ownedPlots(),stock,result,...options,
+   changePlot:(id,kind)=>loadPlan(kind,null,id),back:()=>recipes(),save:savePlan})
+ }
+ function savePlan(q,kind){
+  const progress={place:'Colocando…',move:'Moviendo…',pack:'Guardando…'}
+  const done={place:'colocado en '+plot.id,move:'movido en '+plot.id,pack:'guardado en el inventario'}
+  run({...q,plot:plot.id,rev:stock.rev},progress[q.op],result=>{
+   renderPlan(result,{selected:q.cell})
+   tell(furniture[kind].name+' '+done[q.op]+'.')
+  })
  }
 
  function store(here,pieces){
   if(!pieces?.length)return
+  mission=lesson=null
   plot=here
   nearby=pieces
   tab='deposit'
@@ -196,7 +179,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   const usage=capacity?kg(r.kg)+' de '+kg(capacity):'Leña × '+(r.inside[0]?.count||0)+' · Sin límite'
   const picker=nearby.length>1?'<select aria-label="Mueble cercano"></select>':'<span>'+coordinates(plot,cell)+'</span>'
   const actions=`<div class="wdPlace">${picker}<button class="wdTools">Sacar aperos</button>
-   <button class="wdPack" ${r.inside.length?'disabled':''}>Recoger mueble</button></div>`
+   <button class="wdMove">Mover</button><button class="wdPack" ${r.inside.length?'disabled':''}>Guardar mueble</button></div>`
   const tabs=choices.map((key,i)=>'<button data-tab="'+key+'" aria-pressed="'+(key===tab)+'">'+titles[key]+
    ' · '+(i?r.inside:r.outside).length+'</button>').join('')
   const vacant=tab==='deposit'?'No llevas nada que puedas guardar aquí.':'El mueble está vacío.'
@@ -211,6 +194,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    pickerEl.onchange=()=>open(nearby.find(f=>f.cell===Number(pickerEl.value)))
   }
   find('.wdTools').onclick=takeTools
+  find('.wdMove').onclick=()=>loadPlan(null,cell)
   find('.wdPack').onclick=()=>run({op:'pack',plot:plot.id,cell,rev:stock.rev},'Recogiendo…',()=>{
    finish()
    message(name+' guardado en el inventario.')
@@ -252,7 +236,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    items.append(row)
   }
   find('nav [aria-pressed=true]').focus({preventScroll:true})
-  tell(confirmation||(r.inside.length?'Para recoger el mueble, vacíalo primero.':
+  tell(confirmation||(r.inside.length?'Puedes moverlo lleno. Para guardarlo en el inventario, vacíalo primero.':
    kind==='rack'?'Este leñero solo admite leña.':'La leña, las semillas y la cosecha solo pesan dentro del cobertizo.'))
  }
  return {workbench,store,finish,get open(){return dialog.open},get plot(){return plot?.id}}

@@ -544,14 +544,26 @@ Para cortar leña por tu cuenta, completa [Más madera](#más-madera) con Axel y
 
 Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acércate al tronco y míralo. Cada golpe de **Cortar leña** da **una madera** a quien lo asesta. Los jugadores comparten los cinco golpes de cada árbol. Al quinto cae y queda un tocón. El chopo vuelve a crecer **24 horas después de caer**.
 
-Con la mesa de [Más madera](#más-madera), abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar en cualquier sitio a pie. Para colocar un mueble, entra en tu huerta, pulsa **Colocar** y marca un espacio libre en el plano. Puedes girar el cobertizo.
+Abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar muebles en cualquier sitio a pie, incluso si aún no tienes huerta.
 
 | Mueble | Madera | Casillas | Almacenamiento |
 |---|---:|---:|---|
 | Leñero | 20 | 1 | Solo leña, sin límite |
 | Cobertizo | 50 | 3 × 6 | 320 kg, el peso de 20 mochilas. Admite leña, semillas, cosecha, peces, cebos, caza y otros suministros de mochila |
 
-Acércate a pie al mueble para guardar o retirar artículos. Solo puede abrirlo el dueño. Las capturas conservan su valor. Para mover el mueble o anunciar la huerta, primero vacíalo y recógelo.
+#### Cómo colocar, mover y guardar muebles
+
+Desde cualquier lugar a pie, abre **Inventario → Mesa de trabajo → Mis huertas** y elige una parcela tuya. Verás el plano completo.
+
+- **Para mover un mueble**, toca cualquiera de las casillas que ocupa y pulsa **Mover**. Dentro de la misma huerta conserva todo su contenido. Si ya estás junto al mueble, también puedes abrirlo y pulsar **Mover**.
+- **Para guardarlo en el inventario**, selecciónalo en el plano y pulsa **Guardar**. Tiene que estar vacío. Para llevarlo a otra huerta, guárdalo y vuelve a colocarlo allí.
+- **Para colocar un mueble nuevo o guardado**, pulsa **Colocar** en su ficha de la mesa de trabajo y elige la huerta.
+
+Al colocar o mover, toca la casilla donde quieres la esquina superior izquierda. Verás en el plano las casillas que ocupará el mueble hacia la derecha y hacia abajo. Puedes tocar otro punto, ajustar con las flechas o girar el cobertizo con **Girar** (**R**). Deja toda la superficie dentro de la parcela, libre de matas, regueras y otros muebles. Confirma con **Colocar** o **Mover**.
+
+En móvil, **Ampliar** agranda las casillas y permite desplazar el plano con el dedo. **Ver todo** recupera la vista de la parcela entera. También puedes elegir un mueble de la lista por su fila y columna, o tocar una casilla libre y elegir allí mismo un mueble del inventario.
+
+Para meter o sacar artículos, acércate a pie al mueble. Solo puede abrirlo el dueño. Las capturas conservan su valor. Antes de anunciar la huerta en venta, vacía y guarda todos sus muebles.
 
 ### Cómo comprar y vender huertas
 

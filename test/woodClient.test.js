@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {plots,cellSize} from '../shared/vega.js'
-import {furniture,footprint,nearPlacement,placementError,SHED_KG} from '../shared/woodStore.js'
+import {plots,cellSize,validCell} from '../shared/vega.js'
+import {furniture,footprint,placementError,SHED_KG} from '../shared/woodStore.js'
 import {CAPACITY} from '../shared/catalog.js'
 import {nearbyPieces,placementPlan,planImage,footprintImage} from '../online/woodPlan.js'
 import {transferLimit} from '../online/wood.js'
@@ -17,40 +17,63 @@ test('Mesa · la huella y la rotación concuerdan con la huerta, incluso en lind
   farm.cells[0]={type:'crop'}
   farm.cells[3]={type:'ditch'}
   farm.furniture.push({cell:plot.cols,kind:'rack',rot:0})
+  const image=planImage(plot,farm)
+  assert.doesNotMatch(image,/undefined|NaN/)
+  assert.ok(image.includes('viewBox="0 0 '+plot.cols+' '+plot.rows+'"'))
+  assert.match(image,/#wdPlant/)
+  assert.match(image,/#wdWater/)
+  assert.match(image,/data-piece=/)
   for(const kind of Object.keys(furniture)){
-   for(const [x,z] of [[0,0],[plot.widths[0]-1,0],[5,4],[2,plot.rows-1]]){
-    const p=center(plot,x,z),plan=placementPlan(p,plot,farm,kind)
-    assert.ok(nearPlacement(p,plot,plan.cell))
-    assert.equal(plan.valid,!plan.error)
-    assert.doesNotMatch(planImage(plan),/undefined|NaN/)
-    for(let i=0;i<11;i++)for(let j=0;j<11;j++){
-     const cell=(plan.z0+j)*plot.cols+plan.x0+i,allowed=plan.x0+i>=0&&plan.x0+i<plot.cols&&nearPlacement(p,plot,cell)
-     assert.equal(plan.choose(i,j),allowed)
-     if(!allowed)continue
-     for(const rot of kind==='rack'?[0]:[0,1]){
-      if(plan.rot!==rot)plan.turn()
-      assert.equal(plan.cell,cell)
-      assert.equal(plan.error,placementError(plot,farm,kind,cell,rot))
-      assert.equal(plan.w*plan.h,kind==='rack'?1:18)
-      assert.ok(i+plan.w<=11&&j+plan.h<=11)
-      assert.doesNotMatch(footprintImage(plan),/undefined|NaN/)
-     }
+   const plan=placementPlan(plot,farm,kind)
+   for(let z=0;z<plot.rows;z++)for(let x=0;x<plot.cols;x++){
+    const cell=z*plot.cols+x,allowed=validCell(plot,cell)
+    assert.equal(plan.choose(x,z),allowed)
+    if(!allowed)continue
+    for(const rot of kind==='rack'?[0]:[0,1]){
+     if(plan.rot!==rot)plan.turn()
+     assert.equal(plan.cell,cell)
+     assert.equal(plan.error,placementError(plot,farm,kind,cell,rot))
+     assert.equal(plan.w*plan.h,kind==='rack'?1:18)
+     if(x===0||x===plot.widths[z]-1)assert.doesNotMatch(footprintImage(plan),/undefined|NaN/)
     }
    }
   }
  }
 })
 
-test('Mesa · las flechas respetan el alcance y nunca saltan a la fila contigua',()=>{
- const plot=plots[0],p=center(plot,0,2)
- const plan=placementPlan(p,plot,empty(),'rack')
+test('Mesa · las flechas recorren la fila entera sin saltar de una linde a otra',()=>{
+ const plot=plots[0],plan=placementPlan(plot,empty(),'rack',null,2*plot.cols)
  assert.equal(plan.cell,2*plot.cols)
  assert.equal(plan.move(-1,0),false)
  assert.equal(plan.turn(),false)
- assert.equal(plan.move(1,0),true)
- assert.equal(plan.move(1,0),true)
+ for(let i=1;i<plot.cols;i++)assert.equal(plan.move(1,0),true)
  assert.equal(plan.move(1,0),false)
- assert.equal(plan.cell,2*plot.cols+2)
+ assert.equal(plan.cell,3*plot.cols-1)
+})
+
+test('Plano · el cobertizo puede girar sobre su huella, sin cubrir leñeros, regueras ni cultivos',()=>{
+ const plot=plots[1],farm=empty(),shed={kind:'shed',cell:plot.cols*2+1,rot:1}
+ farm.furniture.push(shed,{kind:'rack',cell:0,rot:0})
+ farm.cells[8]={type:'crop'}
+ farm.cells[14]={type:'ditch'}
+ const plan=placementPlan(plot,farm,'shed',shed)
+ assert.equal(plan.cell,shed.cell)
+ assert.equal(plan.rot,1)
+ assert.equal(plan.error,null)
+ plan.turn()
+ plan.move(1,0)
+ assert.equal(plan.error,null)
+ assert.equal(plan.w,3)
+ assert.equal(plan.h,6)
+ for(const x of [0,8,14]){
+  plan.choose(x,0)
+  assert.ok(plan.error)
+ }
+ assert.equal(plan.choose(13,11),true)
+ assert.equal(plan.error,null)
+ assert.equal(plan.cell,11*plot.cols+13)
+ assert.deepEqual(farm.furniture[0],shed)
+ assert.equal(farm.furniture.length,2)
 })
 
 test('Mesa · el dueño puede elegir entre muebles juntos, incluso desde el fondo del cobertizo',()=>{

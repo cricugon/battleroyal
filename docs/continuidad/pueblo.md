@@ -62,7 +62,9 @@ En el [camino de la Vega](../../MAPA.md#la-vega-del-cubillo), las [cuatro choper
 
 **La mesa va en el inventario.** Se puede fabricar sin tener huerta. Para [colocar los muebles](../../shared/woodStore.js) hace falta tierra propia, libre de matas, regueras y otros muebles. Se puede aprovechar el suelo labrado. El **leñero** cuesta 20 unidades de leña, ocupa una casilla y solo guarda leña, sin límite de peso. El **cobertizo** cuesta 50, ocupa tres por seis casillas y se puede girar. Sus 320 kg equivalen a veinte mochilas. Admite leña, semillas, cosecha, peces, cangrejos, cebos de pesca, despiece, caza menor, munición y consumibles.
 
-Los visitantes ven [el mueble](../../woodFurniture.js). Solo el dueño puede [abrirlo, meter y sacar objetos](../../server/woodStore.js) desde cerca. Las casillas ocupadas quedan fuera del [cultivo](../../shared/farming.js). Para anunciar la parcela en [Secretaría](#el-ayuntamiento-y-la-vega), primero hay que vaciar y recoger los muebles. Si se cambia de idea, hay que retirar el anuncio antes de volver a colocarlos.
+**El plano de Mis huertas.** Desde cualquier lugar a pie, el dueño puede abrir en [la mesa](../../online/wood.js) el plano completo de cada parcela suya. Puede [mover un mueble](../../README.md#cómo-colocar-mover-y-guardar-muebles) dentro de la misma huerta con todo su contenido. Para guardarlo en el inventario o llevarlo a otra huerta, primero tiene que vaciarlo.
+
+Los visitantes ven [el mueble](../../woodFurniture.js). Solo el dueño puede [abrirlo, meter y sacar objetos](../../server/woodStore.js) desde cerca. Las casillas ocupadas quedan fuera del [cultivo](../../shared/farming.js). Para anunciar la parcela en [Secretaría](#el-ayuntamiento-y-la-vega), primero hay que vaciar y guardar los muebles. Si se cambia de idea, hay que retirar el anuncio antes de volver a colocarlos.
 
 ### El Cubillo y el circuito
 

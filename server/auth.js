@@ -106,6 +106,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
       user.memberSince = account.createdAt instanceof Date ? account.createdAt.toISOString().slice(0, 7) : null
     }
     if (user && forMatch) {
+      user.vegaOwned = account.vegaPlots ?? []
       user.wood = account.wood
       user.woodDone = account.missions?.wood?.runs > 0
       if (user.woodDone && account.farmStock?.tools?.axe === true) user.axe = true

@@ -3,11 +3,11 @@ import {ObjectId} from 'mongodb'
 import {CAPACITY,ITEMS,load} from '../shared/catalog.js'
 import {advanceFarm,crops} from '../shared/farming.js'
 import {illegalGame} from '../shared/hunting.js'
-import {plotAt,validCell} from '../shared/vega.js'
-import {SHED_KG,furniture,nearFurniture,nearPlacement,placementError,woodStock} from '../shared/woodStore.js'
+import {plots,plotAt,validCell} from '../shared/vega.js'
+import {SHED_KG,furniture,nearFurniture,placementError,woodStock} from '../shared/woodStore.js'
 
 const stale='El inventario ha cambiado. Vuelve a abrirlo.'
-const denied='Solo puedes usar tus propios muebles dentro de tu huerta.'
+const denied='Solo puedes gestionar los muebles de tus huertas.'
 const unavailable='Ahora no puedes usar la mesa ni el almacén.'
 const harvestKg={beans:.1,lettuce:.4,cucumber:.25,potato:.15,zucchini:.3,tomato:.15,melon:2,watermelon:5}
 const kg=n=>Math.round(n*1000)/1000
@@ -15,6 +15,13 @@ const bagKg=p=>load({weapons:p.weapons??[],bag:p.bag??{},armor:p.armor,plate:p.p
 const used=rows=>kg(rows.reduce((sum,r)=>sum+r.weight*r.count,0))
 const positive=n=>Number.isSafeInteger(n)&&n>0
 const boot=randomUUID()
+
+// Comprobar el contenido real, incluso si hay algún objeto que ya no
+// figura en el catálogo o que el jugador no puede retirar en este momento.
+function occupied(stock){
+ return stock?.logs>0||stock?.gameBag?.length>0||stock?.fishBag?.length>0||
+  [stock?.bag,stock?.seeds,stock?.produce].some(group=>group&&Object.values(group).some(n=>n>0))
+}
 
 // Los números de animales vuelven a empezar en cada arranque. Las partes
 // de una misma pieza deben seguir compartiendo cupo al sacarlas juntas.
@@ -133,22 +140,86 @@ export function setupWoodStore(db,counter){
   return !!saved
  }
 
+ // El plano del dueño indica qué muebles están llenos sin exponer los
+ // artículos. Para abrirlos o hacer traslados sigue haciendo falta ir allí.
+ async function arrange(p,q,plot,user,filter,reject){
+  const {op,kind,cell,rot=0}=q,key=plot.id,path='farms.'+key,storage='woodStorage.'+key+'.'
+  const farm={rev:0,cells:{},water:null,furniture:[],...user.farms?.[key]}
+  const contents=user.woodStorage?.[key]??{}
+  function plan(){
+   advanceFarm(plot,farm,Date.now())
+   const filled=farm.furniture.filter(m=>occupied(contents[m.cell])).map(m=>m.cell)
+   return {wood:p.wood,plot:key,farm:{...farm,owner:user.name},filled}
+  }
+  if(op==='plan')return plan()
+
+  const from=op==='move'?q.from:cell
+  const piece=farm.furniture.find(m=>m.cell===from)
+  const update={$inc:{farmVersion:1},$set:{}}
+  if(op!=='place'){
+   if(!piece||op==='move'&&piece.kind!==kind)return reject(stale)
+   farm.furniture=farm.furniture.filter(m=>m!==piece)
+  }
+  if(op==='pack'){
+   if(occupied(contents[cell]))return reject('Vacía el mueble antes de recogerlo.')
+   update.$inc['wood.'+piece.kind]=1
+   update.$unset={[storage+cell]:1}
+  }else{
+   if(user.vegaSales?.[key])return reject('Retira el anuncio de la huerta antes de colocar muebles.')
+   if(user.vegaReturn?.pending)return reject('Elige primero qué huerta devolver al Ayuntamiento.')
+   filter['vegaSales.'+key]=null
+   filter['vegaReturn.pending']={$ne:true}
+   // La nueva huella puede solaparse con la original, pero no con otro mueble.
+   const problem=placementError(plot,farm,kind,cell,rot)
+   if(problem)return reject(problem)
+   if(op==='place'||from!==cell){
+    if(Object.hasOwn(contents,cell))return reject('Ya hay un almacén en esa casilla.')
+    filter[storage+cell]={$exists:false}
+   }
+   if(op==='place'){
+    if(!user.wood?.[kind])return reject('Primero fabrica ese mueble en la mesa de trabajo.')
+    filter['wood.'+kind]={$gt:0}
+    update.$inc['wood.'+kind]=-1
+   }else if(from!==cell&&Object.hasOwn(contents,from)){
+    // Cambiar el ancla y el almacén en la misma escritura. Se conservan
+    // intactos los identificadores de capturas, precios y metadatos de origen.
+    update.$rename={[storage+from]:storage+cell}
+    contents[cell]=contents[from]
+   }
+   farm.furniture.push({kind,cell,rot})
+  }
+  farm.rev++
+  if(!user.farms?.[key]?.cells)update.$set[path]=farm
+  else{
+   update.$inc[path+'.rev']=1
+   update.$set[path+'.furniture']=farm.furniture
+  }
+  if(!await commit(p,filter,update))return reject(stale)
+  return plan()
+ }
+
  async function perform(p,q){
-  const {op,kind,cell,rot=0}=q,_id=new ObjectId(p.id),lesson=p.woodRun
-  const local=op!=='list'&&op!=='craft',plot=local&&plotAt(p.x,p.z)
-  if(local&&(!plot||plot.id!==q.plot||!validCell(plot,cell)))return {error:denied}
-  const path='farms.'+q.plot,storage='woodStorage.'+q.plot+'.'+cell
-  const fields={wood:1}
-  if(local)Object.assign(fields,{name:1,[path]:1,[storage]:1,farmVersion:1,farmStock:1,
-   ['vegaSales.'+q.plot]:1,'vegaReturn.pending':1})
-  const filter={_id,...(local&&{vegaPlots:q.plot})}
+  const {op,kind,cell}=q,_id=new ObjectId(p.id),lesson=p.woodRun
+  const local=op==='open'||op==='deposit'||op==='withdraw'
+  const fields={wood:1},filter={_id}
+  let plot,storage
+  if(op!=='list'&&op!=='craft'){
+   plot=plots.find(m=>m.id===q.plot)
+   if(!plot||op!=='plan'&&!validCell(plot,cell)||op==='move'&&!validCell(plot,q.from))return {error:denied}
+   if(local&&plotAt(p.x,p.z)!==plot)return {error:'Acércate al mueble de tu huerta.'}
+   filter.vegaPlots=plot.id
+   storage='woodStorage.'+plot.id+(local?'.'+cell:'')
+   Object.assign(fields,{['farms.'+plot.id]:1,[storage]:1,farmVersion:1})
+   if(local)fields.farmStock=1
+   else Object.assign(fields,{name:1,['vegaSales.'+plot.id]:1,'vegaReturn.pending':1})
+  }
   const user=await users.findOne(filter,{projection:fields})
   if(!user)return {error:denied}
   const wood=woodStock(user.wood)
   sync(p,wood)
   const reject=error=>({wood:p.wood,error})
   if(op==='list')return {wood:p.wood}
-  if(op!=='open'&&q.rev!==wood.rev)return reject(stale)
+  if(op!=='open'&&op!=='plan'&&q.rev!==wood.rev)return reject(stale)
   if(p.dead||p.connected===false||p.vehicle||p.cinematic||p.team||p.bot||p.jump||p.vault||p.smoke||
    p.woodRun!==lesson||p.hunt?.mode==='skin')return reject(unavailable)
   filter['wood.rev']=user.wood?.rev??null
@@ -168,38 +239,13 @@ export function setupWoodStore(db,counter){
    return {wood:p.wood,crafted:kind}
   }
 
-  const farm=user.farms?.[q.plot]
-  if(!farm||plotAt(p.x,p.z)!==plot||p.deck!=null||Math.abs(p.y??0)>1)return reject(denied)
-  const pieces=farm.furniture??=[],piece=pieces.find(m=>m.cell===cell)
-  const inside=storedStock(user.woodStorage?.[q.plot]?.[cell])
   filter.farmVersion=user.farmVersion??null
-  if(op!=='place'&&(!piece||!nearFurniture(p,plot,piece)))return reject('Acércate al mueble de tu huerta.')
-  if(op==='place'||op==='pack'){
-   let item
-   if(op==='place'){
-    if(!nearPlacement(p,plot,cell))return reject('Acércate a la casilla para colocar el mueble.')
-    if(user.vegaSales?.[q.plot])return reject('Retira el anuncio de la huerta antes de colocar muebles.')
-    if(user.vegaReturn?.pending)return reject('Elige primero qué huerta devolver al Ayuntamiento.')
-    const problem=placementError(plot,farm,kind,cell,rot)
-    if(problem)return reject(problem)
-    if(!wood[kind])return reject('Primero fabrica ese mueble en la mesa de trabajo.')
-    item=kind
-    filter['vegaSales.'+q.plot]=null
-    filter['vegaReturn.pending']={$ne:true}
-    filter['wood.'+item]={$gt:0}
-    pieces.push({kind,cell,rot})
-   }else{
-    if(items(inside,'shed').length)return reject('Vacía el mueble antes de recogerlo.')
-    item=piece.kind
-    pieces.splice(pieces.indexOf(piece),1)
-   }
-   const inc={farmVersion:1,[path+'.rev']:1,['wood.'+item]:op==='place'?-1:1}
-   const update={$inc:inc,$set:{[path+'.furniture']:pieces},...(op==='pack'&&{$unset:{[storage]:1}})}
-   if(!await commit(p,filter,update))return reject(stale)
-   advanceFarm(plot,farm,Date.now())
-   return {wood:p.wood,plot:q.plot,farm:{...farm,owner:user.name,rev:farm.rev+1,furniture:pieces}}
+  if(!local)return arrange(p,q,plot,user,filter,reject)
+  const piece=user.farms?.[plot.id]?.furniture?.find(m=>m.cell===cell)
+  if(!piece||plotAt(p.x,p.z)!==plot||p.deck!=null||Math.abs(p.y??0)>1||!nearFurniture(p,plot,piece)){
+   return reject('Acércate al mueble de tu huerta.')
   }
-
+  const inside=storedStock(user.woodStorage?.[plot.id]?.[cell])
   const outside=storedStock({logs:wood.logs,seeds:user.farmStock?.seeds,produce:user.farmStock?.produce,
    bag:{...p.bag},fishBag:[...p.fishBag??[]],gameBag:[...p.gameBag??[]]})
   const capacity=piece.kind==='rack'?null:SHED_KG
@@ -234,7 +280,7 @@ export function setupWoodStore(db,counter){
 
  async function request(p,q){
   if(!p||!ObjectId.isValid(p.id)||p.connected===false||p.team||p.bot||p.dead||p.vehicle||p.cinematic||
-   p.trading||!['list','craft','place','pack','open','deposit','withdraw'].includes(q?.op))return {error:unavailable}
+   p.trading||!['list','craft','plan','place','pack','move','open','deposit','withdraw'].includes(q?.op))return {error:unavailable}
   if(pending.has(p.id))return {error:'Espera a que termine la operación anterior.'}
   const trade=q.op==='deposit'||q.op==='withdraw'||unconfirmed.has(p)
   pending.add(p.id)

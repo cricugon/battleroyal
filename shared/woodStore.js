@@ -50,4 +50,3 @@ function distance(p,plot,index){
 export function nearFurniture(p,plot,piece){
  return footprint(plot,piece.kind,piece.cell,piece.rot).some(i=>distance(p,plot,i)<=3)
 }
-export const nearPlacement=(p,plot,index)=>validCell(plot,index)&&distance(p,plot,index)<=5

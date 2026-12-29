@@ -105,6 +105,110 @@ test('Mesa de Axel · si se pierden la respuesta y la consulta, al volver se con
  assert.ok((await store.request(p,q)).error)
 })
 
+test('Plano · el dueño puede colocar, mover y guardar desde el pueblo, incluso sin cultivo previo',integration,async t=>{
+ const {users,_id,p,run,read,store,neighbor,build}=await setup(t)
+ await users.updateOne({_id},{$unset:{farms:1}})
+ Object.assign(p,{x:0,z:0,y:7,deck:1})
+ const plan={op:'plan',plot:key}
+ const empty=await store.request(p,plan)
+ assert.equal(empty.plot,key)
+ assert.deepEqual(empty.farm.cells,{})
+ assert.deepEqual(empty.filled,[])
+ assert.equal((await read()).farms,undefined)
+ const placed=await build('rack')
+ assert.equal(placed.farm.rev,1)
+ assert.deepEqual((await read()).farms[key].cells,{})
+ const last=plot.cols*plot.rows-1,order={op:'move',plot:key,kind:'rack',from:cell,cell:last,rev:p.wood.rev}
+ for(const request of [plan,order,{...order,op:'pack',cell},{...order,op:'place'}]){
+  for(const other of [neighbor,{...p,team:'red'}]){
+   const refused=await store.request(other,request)
+   assert.ok(refused.error&&!refused.farm&&!refused.filled)
+  }
+ }
+ for(const bad of [{from:String(cell)},{from:cell+1},{cell:-1},{cell:24},{cell:{x:1}},{rot:3},
+  {plot:key+'.cells'},{plot:{$in:[key]}},{kind:'shed'},{kind:'constructor'},{rev:0}]){
+  assert.ok((await store.request(p,{...order,...bad})).error)
+ }
+ const moved=await store.request(p,order)
+ assert.deepEqual(moved.farm.furniture,[{kind:'rack',cell:last,rot:0}])
+ assert.equal(moved.wood.rack,0)
+ assert.ok((await store.request(p,order)).error)
+ const packed=await run('pack',{cell:last})
+ assert.deepEqual(packed.farm.furniture,[])
+ assert.equal(packed.farm.rev,3)
+ assert.equal(packed.wood.rack,1)
+ assert.ok((await run('pack',{cell:last})).error)
+ assert.equal((await read()).wood.rack,1)
+})
+
+test('Plano · rotar y trasladar un cobertizo lleno conserva su almacén privado y exige ir para vaciarlo',integration,async t=>{
+ const {users,_id,p,run,read,store,build}=await setup(t)
+ await build('shed')
+ const fish=rollFish(randomUUID(),()=>0)
+ p.fishBag=[fish]
+ await run('deposit',{id:fish.id,count:1})
+ await run('deposit',{id:'seed-beans',count:3})
+ const cargo=(await read()).woodStorage[key][cell]
+ const rack=cell+8,ditch=cell+10,orphan=cell+12
+ await run('craft',{kind:'rack'})
+ await run('place',{kind:'rack',cell:rack})
+ await users.updateOne({_id},{$set:{['farms.'+key+'.cells.'+ditch]:{type:'ditch'},
+  ['woodStorage.'+key+'.'+orphan]:{logs:12}}})
+ Object.assign(p,{x:0,z:0})
+ const plan=await store.request(p,{op:'plan',plot:key})
+ assert.deepEqual(Object.keys(plan).sort(),['farm','filled','plot','wood'])
+ assert.deepEqual(plan.filled,[cell])
+ assert.ok(!JSON.stringify(plan).includes(fish.id))
+ assert.match((await run('pack')).error,/Vacía/)
+ const before=await read()
+ const order={from:cell,kind:'shed',rot:1}
+ for(const target of [rack-3,ditch,orphan]){
+  assert.ok((await run('move',{...order,cell:target})).error)
+ }
+ assert.deepEqual(await read(),before)
+ const turn=await run('move',order)
+ assert.deepEqual(turn.filled,[cell])
+ assert.equal(furnitureAt(plot,turn.farm,cell+5).rot,1)
+ const target=cell+1
+ const moved=await run('move',{...order,cell:target})
+ assert.deepEqual(moved.filled,[target])
+ assert.equal(moved.wood.shed,0)
+ assert.equal(moved.wood.logs,before.wood.logs)
+ assert.deepEqual((await read()).woodStorage[key],{[target]:cargo,[orphan]:{logs:12}})
+ for(const op of ['open','deposit','withdraw']){
+  assert.ok((await run(op,{cell:target,id:'seed-beans',count:1})).error)
+ }
+ Object.assign(p,at(target))
+ assert.ok((await run('open')).error)
+ assert.equal((await run('open',{cell:target})).inside.length,2)
+ await run('withdraw',{cell:target,id:'seed-beans',count:3})
+ assert.match((await run('pack',{cell:target})).error,/Vacía/)
+ await run('withdraw',{cell:target,id:fish.id,count:1})
+ assert.deepEqual(p.fishBag,[fish])
+ Object.assign(p,{x:0,z:0})
+ const packed=await run('pack',{cell:target})
+ assert.equal(packed.wood.shed,1)
+ assert.deepEqual(packed.filled,[])
+ assert.deepEqual((await read()).woodStorage[key],{[orphan]:{logs:12}})
+})
+
+test('Plano · una retirada simultánea al traslado solo puede confirmarse una vez',integration,async t=>{
+ const {db,p,run,read,build}=await setup(t)
+ await build('rack')
+ await run('deposit',{id:'logs',count:10})
+ const target=cell+3,rev=p.wood.rev
+ const [moved,withdrawn]=await Promise.all([
+  run('move',{from:cell,cell:target,kind:'rack'}),
+  setupWoodStore(db).request({...p},{op:'withdraw',plot:key,cell,rev,id:'logs',count:10})
+ ])
+ assert.notEqual(!!moved.error,!!withdrawn.error)
+ const saved=await read(),anchor=moved.error?cell:target
+ assert.equal(saved.farms[key].furniture[0].cell,anchor)
+ assert.deepEqual(Object.keys(saved.woodStorage[key]),[String(anchor)])
+ assert.equal(saved.wood.logs+saved.woodStorage[key][anchor].logs,580)
+ assert.equal(saved.wood.rev,rev+1)
+})
+
 test('Leñero · propiedad, distancia, contenido privado y retirada antes de transferir la huerta',integration,async t=>{
  const {p,run,build,store,read,neighbor,gardens}=await setup(t)
  const {farm}=await build('rack')
