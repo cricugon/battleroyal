@@ -200,7 +200,7 @@ export class BoardTable{
   if(this.stake){
    let result
    try{
-    result=await m.publicCoins.board(this.players,()=>store.boardStart(this.round,this.players,this.stake))
+    result=await m.publicCoins.board(this.players,()=>store.boardStart(this.round,this.players,this.stake,this.game))
    }catch{
     if(!this.shutdown)return this.finish('No se pudo confirmar el cobro.')
     return

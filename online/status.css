@@ -18,7 +18,10 @@
 }
 #board svg{width:1.24em;height:1.24em}
 #onlineCount{font:normal 1.28em/1.05 Cond,sans-serif}
-#mykills{padding:0 .87em;border-left:1px solid #ffffff50;font:normal 1.04em/1 Cond,sans-serif;letter-spacing:.055em;text-transform:uppercase}
+#mykills{padding:0 .87em;font:normal 1.04em/1 Cond,sans-serif;letter-spacing:.055em;text-transform:uppercase;
+ align-self:stretch;background:linear-gradient(#ffffff50,#ffffff50) left center/1px 55% no-repeat}
+#netstats button:hover{background-color:#ffffff17}
+#netstats button:focus-visible{outline-offset:-2px;border-radius:4px}
 #duelCoins,#publicWallet{
  display:flex;align-items:center;gap:.32em;padding:0 .7em;align-self:stretch;
  box-shadow:inset 1px 0 #ffc33852;border-radius:0 4px 4px 0;background:#ffbc2014;color:#ffdc79

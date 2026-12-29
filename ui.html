@@ -46,7 +46,7 @@
  <span class="crouch"><svg aria-hidden="true"><use href="#crouchIcon"/></svg>Agachado</span>
  <span class="prone"><svg aria-hidden="true"><use href="#proneIcon"/></svg>Tumbado</span>
 </div>
-<div id="netstats"><button id="board" aria-label="Jugadores en línea y clasificación" aria-haspopup="dialog" title="Jugadores y perfiles (Tab)"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 19v-2a7 5 0 0 1 14 0v2zM15 4a3 3 0 1 1 0 6M18 13q4 .6 4 6h-3"/></svg><span id="onlineCount">1</span><span class="boardLabel">En línea</span></button><span id="mykills">0 bajas</span>
+<div id="netstats"><button id="board" aria-label="Jugadores en línea y clasificación" aria-haspopup="dialog" title="Jugadores y perfiles (Tab)"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 19v-2a7 5 0 0 1 14 0v2zM15 4a3 3 0 1 1 0 6M18 13q4 .6 4 6h-3"/></svg><span id="onlineCount">1</span><span class="boardLabel">En línea</span></button><button type="button" id="mykills" aria-haspopup="dialog" title="Clasificación por bajas (Tab)">0 bajas</button>
  <div id="feed" role="log" aria-label="Bajas y avisos de la partida" aria-live="polite" aria-relevant="additions"></div>
 </div>
  <div id="protection" hidden></div>
@@ -121,7 +121,7 @@
  </div>
  <label>Sensibilidad del ratón <input type="range" min="2" max="22" value="10" id="sens"></label>
  <div class="actions"><button id="resume" class="primary">Continuar</button><button id="atlas"><svg><use href="#mapicon"/></svg>Mapa</button><button id="leave">Salir</button></div>
- <div class="footmenu"><button type="button" id="quickCircuit" hidden>Salir e ir a Circuito</button><button type="button" id="pauseCaptures" aria-haspopup="dialog">Mis capturas</button><button id="info">Fuentes y créditos</button><button id="rank" aria-haspopup="dialog">Jugadores y clasificación</button></div>
+ <div class="footmenu"><button type="button" id="quickCircuit" hidden>Salir e ir a Circuito</button><button type="button" id="pauseWallet" aria-haspopup="dialog" aria-keyshortcuts="L">Extracto de monedas <kbd>L</kbd></button><button type="button" id="pauseCaptures" aria-haspopup="dialog">Mis capturas</button><button id="info">Fuentes y créditos</button><button id="rank" aria-haspopup="dialog">Jugadores y clasificación</button></div>
 </section>
 <section class="panel" id="mapmenu" hidden>
  <div class="tag">ROBLEDO ROYALE</div><h2>Mapa del pueblo</h2>

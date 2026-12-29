@@ -8,6 +8,7 @@ import {REWARD as wineReward} from '../shared/wineInfo.js'
 import {REWARD as flourReward} from '../shared/harinaStory.js'
 import {birdGear} from '../shared/tackle.js'
 import {setupBirdBank} from './birdBank.js'
+import {annotate,ledger,missionLabel,walletText} from './wallet.js'
 import {progressFields,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
@@ -60,7 +61,7 @@ export function setupPublicRewards(db){
   const amount={$arrayElemAt:[dailyCoins,{$subtract:['$publicDaily.day',1]}]}
   return grant(id,filter,[
    {$set:{publicDaily:{date,day}}},
-   {$set:{coins:{$add:[{$ifNull:['$coins',0]},amount]}}}
+   {$set:{coins:{$add:[{$ifNull:['$coins',0]},amount]},...ledger(walletText.daily,amount,now)}}
   ],true)
  }
 
@@ -72,7 +73,7 @@ export function setupPublicRewards(db){
   const recent={$filter:{input:{$ifNull:['$publicKills',[]]},cond:{$gt:['$$this.at',cutoff]}}}
   return grant(id,filter,[{$set:{
    publicKills:{$concatArrays:[recent,[{victim,at:now}]]},
-   coins:{$add:[{$ifNull:['$coins',0]},1]}
+   coins:{$add:[{$ifNull:['$coins',0]},1]},...ledger(walletText.kill,1,now)
   }}])
  }
 
@@ -80,10 +81,10 @@ export function setupPublicRewards(db){
  // ventana de una hora entre dos cuentas. Cada recibo solo suma una vez.
  async function singleCoin(field,id,now,token){
   if(typeof token!=='string'||!token)throw new TypeError('Recibo de moneda inválido.')
-  return grant(id,{[field+'.token']:{$ne:token}},{
+  return grant(id,{[field+'.token']:{$ne:token}},annotate({
    $inc:{coins:1},
    $push:{[field]:{$each:[{token,at:now}],$slice:-32}}
-  })
+  },field==='publicSecrets'?walletText.secret:walletText.echato,1,now))
  }
 
  // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
@@ -172,7 +173,7 @@ export function setupPublicRewards(db){
    // Conservar un historial acotado y repetir el cálculo si se ha abonado
    // otra misión o un duelo mientras se consultaba el nivel.
    update.push({$set:{
-    coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:total,
+    coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:total,...ledger(missionLabel(kind),coins,now),
     ...(kind==='wine'&&{barUnlockedAt:now}),
     ...(kind==='housing'&&decision.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
     ...(kind==='sphinx'&&decision.paid&&{sphinxPaid:true}),
@@ -201,7 +202,8 @@ export function setupPublicRewards(db){
   if(typeof token!=='string'||!token)throw new TypeError('Recibo de multa inválido.')
   const _id=ObjectId.createFromHexString(id)
   const updated=await users.findOneAndUpdate({_id,coins:{$gte:finePrice},'fiestaFines.token':{$ne:token}},
-   {$inc:{coins:-finePrice},$push:{fiestaFines:{$each:[{token,at:now}],$slice:-32}}},
+   annotate({$inc:{coins:-finePrice},$push:{fiestaFines:{$each:[{token,at:now}],$slice:-32}}},
+    walletText.fine,-finePrice,now),
    {projection,returnDocument:'after'})
   const user=updated??await users.findOne({_id},{projection:{...projection,fiestaFines:1}})
   if(!user)throw new Error('Cuenta de jugador no disponible.')

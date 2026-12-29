@@ -1,6 +1,7 @@
 import {ObjectId} from 'mongodb'
 import {plots,plotLimit} from '../shared/vega.js'
 import {advanceFarm,crops} from '../shared/farming.js'
+import {annotate} from './wallet.js'
 
 // Transición del antiguo máximo de tres a dos. Después de resolver las
 // reservas del tablón, fijar una única fecha para valorar los cultivos.
@@ -67,10 +68,12 @@ export async function returnPlot(users,match,id,request){
  if(account.irrigation?.plot===plot)unset.irrigation=1
  const filter={...pending(id),'vegaReturn.plots':ids,vegaPlots:account.vegaPlots,
   farmVersion:account.farmVersion??null,['farms.'+plot+'.rev']:farm?.rev??null}
- const paid=await users.findOneAndUpdate(filter,{
+ const update={
   $pull:{vegaPlots:plot},$inc:inc,$unset:unset,
   $set:{vegaReturn:{pending:false,plot,price,seeds,at:now}}
- },{returnDocument:'after',projection:{coins:1}})
+ }
+ const paid=await users.findOneAndUpdate(filter,annotate(update,'Vega · Devolución de huerta '+plot,price,now),
+  {returnDocument:'after',projection:{coins:1}})
  if(!paid)return
  const owners=match.hunting?.plotOwners
  if(owners?.get(plot)===id)owners.delete(plot)

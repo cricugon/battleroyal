@@ -12,6 +12,8 @@ import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
 import {setupCoto} from './coto.js'
 import {sellHunt,huntLimitError} from './huntSales.js'
+import {annotate} from './wallet.js'
+import {barLabel,shopLabel} from './walletLabels.js'
 
 const offers=new Map([...OFFERS,...farmOffers,...tackleOffers].map(offer=>[offer.id,offer]))
 const projection={coins:1,fishingRod:1,traps:1,birdGear:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
@@ -161,6 +163,8 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    }
   }
 
+  annotate(update,shopLabel(receipt,offer),delta,receipt.at)
+
   // Mientras MongoDB contesta, la sala mantiene inmóvil al cliente del
   // mostrador. Apartar el lote impide usarlo o soltarlo a la vez que se vende.
   pending.add(userId)
@@ -262,10 +266,11 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   // La ronda se cobra entera al jugador que invita en una sola escritura.
   const price=(board?boardDrinks:barMenu)[item].price*quantity
   const receipt={token,item,quantity,price,at:Date.now(),operation:randomUUID()}
+  const update={$inc:{coins:-price},$push:{barReceipts:{$each:[receipt],$slice:-64}}}
   let failure
   try{
    const paid=await users.findOneAndUpdate({_id,coins:{$gte:price},'barReceipts.token':{$ne:token}},
-    {$inc:{coins:-price},$push:{barReceipts:{$each:[receipt],$slice:-64}}},
+    annotate(update,barLabel(receipt),-price,receipt.at),
     {projection:{coins:1},returnDocument:'after'})
    if(paid)return {coins:paid.coins}
   }catch(error){failure=error}

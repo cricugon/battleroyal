@@ -75,7 +75,7 @@ const ease=(a,b,k,dt)=>mix(a,b,1-Math.exp(-dt*k))
 const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requestAnimationFrame(resolve))
 const handsBusy=m=>carryingLamb(m)||m?.kind==='poaching'&&m.phase==='wait'
 
-export async function game(socket,duel,accountId){
+export async function game(socket,duel,accountId,openWallet){
  let core,p,traffic,entities,ui,status,bag,loaded=false,finished=false
  const keys=new Set(),pauseTitle=by('pausetitle').textContent
  const blessing=createBlessingHud()
@@ -99,7 +99,7 @@ export async function game(socket,duel,accountId){
  const remaining=()=>me?.blessedUntil?Math.max(0,me.blessedUntil-clock.now()):0
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
- let roster,scores,streaks,crowd,support,playback
+ let roster,scores,wallet,streaks,crowd,support,playback
  let vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt,workshop,road
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
@@ -209,6 +209,7 @@ export async function game(socket,duel,accountId){
   }
   if(previous==='mapmenu'&&id!=='mapmenu')streaks?.cancel()
   if(scores){scores.close();scores=null}
+  if(wallet){wallet.close();wallet=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
   showInvitations()
@@ -238,6 +239,15 @@ export async function game(socket,duel,accountId){
   if(id==='scores'){
    scores=openRoster(me.id,()=>previous==='pausemenu'?show('pausemenu'):dismiss())
    if(roster)scores.update(roster)
+  }
+  if(id==='wallet'){
+   wallet=openWallet({carried:duel?me.coins:null,dismiss:event=>{
+    if(previous==='pausemenu'||document.hidden){
+     show('pausemenu')
+     by('pauseWallet').focus({preventScroll:true})
+    }else if(previous==='initial')show('initial')
+    else play(event)
+   }})
   }
   if(id==='bag')bag.paint(me,near)
  }
@@ -351,7 +361,8 @@ export async function game(socket,duel,accountId){
  by('quickCircuit').onclick=toCircuit
  by('begin').onclick=by('resume').onclick=play
  by('mapbtn').onclick=by('atlas').onclick=()=>show('mapmenu')
- by('board').onclick=by('rank').onclick=()=>show('scores')
+ by('mykills').onclick=by('board').onclick=by('rank').onclick=()=>show('scores')
+ by('pauseWallet').onclick=()=>show('wallet')
  by('info').onclick=()=>show('about')
  by('pause').onclick=()=>show('pausemenu')
  by('leave').onclick=by('return').onclick=back
@@ -385,6 +396,7 @@ export async function game(socket,duel,accountId){
  })
  socket.on('connect',()=>{if(document.hidden)socket.emit('background',true)})
  document.addEventListener('keydown',e=>{
+  if(mode==='wallet')return
   if(mode==='pausemenu'&&['Enter','Space'].includes(e.code)&&e.target.closest?.('#pausemenu button,#pausemenu a'))return
   if(connected&&voice?.key(e))return
   if(!connected||mode==='store'||mode==='boardgame'||e.altKey||e.ctrlKey||e.metaKey||by('vegaBook')?.open)return
@@ -415,6 +427,7 @@ export async function game(socket,duel,accountId){
    if(k==='Space'&&!workshop?.skip())job.skip()
    return
   }
+  if(k==='KeyL'&&['play','initial','pausemenu'].includes(mode))return show('wallet')
   if(!me.vehicle&&streaks&&(mode==='play'||mode==='mapmenu')){
    if(k==='KeyU')return streaks.activate()
    if(k==='KeyB')return streaks.aim()
@@ -1211,7 +1224,7 @@ export async function game(socket,duel,accountId){
   setupGraphics(by('graphics'),core.applyGraphics)
   setupSound(by('soundSettings'))
   entities=createEntities(core.scene,core.soft,!!duel)
-  ui=attachHUD(p,fleet.cars,!!duel);status=createStatus()
+  ui=attachHUD(p,fleet.cars,!!duel);status=createStatus(()=>show('wallet'))
   store=createStoreView({duel:!!duel,account:()=>accountId,label:controls.label,message,
    enter:()=>show('store'),resume:dismiss,
    exchange:order=>socket.timeout(20000).emitWithAck('store',order?'trade':'open',order??null),

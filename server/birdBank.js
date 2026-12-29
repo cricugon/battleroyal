@@ -1,6 +1,7 @@
 import {ObjectId} from 'mongodb'
 import {birdGear} from '../shared/tackle.js'
 import {validBird} from '../shared/birdSpecies.js'
+import {annotate} from './wallet.js'
 
 const access={'missions.crayfish.runs':{$gt:0},'missions.birds.runs':{$gt:0}}
 const projection={coins:1,'publicDaily.day':1,birdGear:1}
@@ -28,12 +29,12 @@ export function setupBirdBank(users){
     reject('Ese recibo pertenece a otra operación.')
    const gear=birdGear(user.birdGear)
    if(gear.birds.length!==(user.birdGear?.birds?.length??0))return reject('No se han podido comprobar las jaulas.')
-   let coins=0
+   let sold
    if(kind==='sell'){
     const index=gear.birds.findIndex(b=>b.id===birdId)
     if(index<0)return reject('Ya no tienes ese pájaro.')
     // El precio lo da el ejemplar guardado, nunca la petición de venta.
-    coins=gear.birds.splice(index,1)[0].price
+    sold=gear.birds.splice(index,1)[0]
    }else if(kind==='bait'||kind==='catch'){
     if(gear.birds.length>=gear.cages)return reject('Necesitas una jaula libre.')
     if(kind==='bait'){
@@ -48,10 +49,13 @@ export function setupBirdBank(users){
    // Comparar el equipo leído impide sobrescribir una compra, agotar dos
    // veces el último cebo o pagar una captura que se acaba de vender.
    const filter={_id,...access,birdGear:user.birdGear??null,'birdReceipts.token':{$ne:token}}
+   const coins=sold?.price??0
    const receipt={token,kind,birdId,coins}
-   const saved=await users.findOneAndUpdate(filter,{
+   const update={
     $set:{birdGear:birdGear(gear)},$inc:{coins},$push:{birdReceipts:{$each:[receipt],$slice:-32}}
-   },{projection,returnDocument:'after'})
+   }
+   if(sold)annotate(update,'Axel · Venta de '+sold.name.toLowerCase()+' · '+sold.color+' · '+sold.size)
+   const saved=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})
    if(saved)return result(saved,coins)
   }
   throw new Error('No se ha podido confirmar la operación con aves.')

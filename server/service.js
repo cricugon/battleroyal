@@ -6,6 +6,7 @@ import {Server} from 'socket.io'
 import {MongoClient} from 'mongodb'
 import {setupAuth} from './auth.js'
 import {setupHistory} from './history.js'
+import {setupWallet} from './walletHistory.js'
 import {setupSoloActivity} from './soloActivity.js'
 import {setupActivityInbox} from './activityInbox.js'
 import {setupRestartNotice} from './restartNotice.js'
@@ -53,6 +54,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   return active&&auth.sessionKey(active.request)===key
  })
  const history=await setupHistory(app,db,auth)
+ const wallet=await setupWallet(app,db,auth)
  const server=http.createServer(app)
  const io=new Server(server,{serveClient:false,pingInterval:10000,pingTimeout:20000,maxHttpBufferSize:8192,
   allowRequest:(req,next)=>next(null,originAllowed(req))})
@@ -186,6 +188,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  let retry
  const payments=setInterval(()=>{
   retry??=Promise.all([
+   wallet.flush().catch(err=>console.error('No se pudo archivar el extracto',err.name)),
    store.retryBoards((ids,pay)=>match.publicCoins.board(ids,pay))
     .catch(err=>console.error('No se pudo liquidar el bote del bar',err.name)),
    store.retryCotos().catch(err=>console.error('No se pudieron liquidar los cotos',err.name)),

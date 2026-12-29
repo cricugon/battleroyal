@@ -66,7 +66,7 @@ export function startMenu(root){
 
 function page(root,step){
  // En la lista se cambia de página. En la cabecera se cambia de modo.
- if(root.id==='captureHistory'&&!root.ownerDocument.activeElement?.closest('nav')){
+ if(root.id==='walletHistory'||root.id==='captureHistory'&&!root.ownerDocument.activeElement?.closest('nav')){
   root.querySelector(step<0?'footer:not([hidden]) button:first-child:enabled':'footer:not([hidden]) button:last-child:enabled')?.click()
   return
  }
@@ -107,7 +107,7 @@ function adjust(el,step){
  el.dispatchEvent(new Event('change',{bubbles:true}))
 }
 
-const lists='.capScroll,.vgManual,.smList,.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,.qiList,#playerProfile,#rows,#destinations,#weaponList'
+const lists='.capScroll,.waScroll,.vgManual,.smList,.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,.qiList,#playerProfile,#rows,#destinations,#weaponList'
 const column=new WeakMap()
 
 function layout(root,items,el,horizontal){

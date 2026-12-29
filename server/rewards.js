@@ -4,6 +4,7 @@ import {SKINS,TIERS} from '../shared/skins.js'
 import {twoPerTeam} from '../shared/catalog.js'
 import {killDeathRatio} from '../shared/duelAwards.js'
 import {duelExperience,unlockedRewards} from '../shared/levels.js'
+import {ledger,walletText} from './wallet.js'
 
 const pools=TIERS.map((_,tier)=>SKINS.filter(s=>s.tier===tier))
 
@@ -95,7 +96,7 @@ export function setupRewards(db){
     // Apply level unlocks before the draw, even when both give the same
     // finish. Compare the starting XP so concurrent grants cannot skip a level.
     const update=unlockedRewards(xp).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
-    const fields={coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:xp.total}
+    const fields={coins:{$add:[{$ifNull:['$coins',0]},coins]},xp:xp.total,...ledger(walletText.duel,coins)}
     update.push(...grant({...reward,xp},fields,'lastBox',{duelId}))
     const user=await users.findOneAndUpdate({_id,xp:current.xp??null,'lastBox.duelId':{$ne:duelId}},
      update,{projection,returnDocument:'after'})
@@ -119,7 +120,8 @@ export async function purchaseBox(users,_id,order,fields){
  }
  const price=TIERS[tier].price
  const filter={_id,coins:{$gte:price},'lastPurchase.orderId':{$ne:orderId},shopVersion:version||{$in:[null,0]}}
- const update=grant(openBox(tier),{coins:{$subtract:['$coins',price]},shopVersion:version+1},
+ const update=grant(openBox(tier),{coins:{$subtract:['$coins',price]},shopVersion:version+1,
+  ...ledger('Tienda · Caja '+TIERS[tier].name.toLowerCase(),-price)},
   'lastPurchase',{version,orderId})
  const projection={...fields,lastPurchase:1}
  const account=await users.findOneAndUpdate(filter,update,{projection,returnDocument:'after'})

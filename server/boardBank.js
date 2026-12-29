@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {isDeepStrictEqual} from 'node:util'
 import {ObjectId} from 'mongodb'
 import {stakes} from '../shared/boardTable.js'
+import {annotate,ledger} from './wallet.js'
 
 const invalid='La apuesta no es válida.'
 const resolved='El bote ya está resuelto.'
@@ -12,6 +13,7 @@ const objectId=id=>ObjectId.createFromHexString(id)
 const statusError=error=>({coins:{},error})
 const participants=round=>({_id:{$in:round.players.map(objectId)}})
 const recorded=round=>round.expulsion??round.winner
+const table=round=>round.game==='brisca'?'Bar Nuevo · Brisca':round.game==='domino'?'Bar Nuevo · Dominó':'Bar Nuevo'
 
 // null devuelve las apuestas. En una expulsión la mesa decide quién cobra
 // y en qué orden se reparten las monedas sobrantes al recibir el último golpe.
@@ -62,8 +64,10 @@ export function setupBoardBank(db){
   if(round.state==='closing'){
    // Cada cuenta solo se abona si aún retiene su parte. Si MongoDB se
    // interrumpe a mitad del lote, la siguiente pasada procesa las restantes.
+   const amount=payment(round)
+   const label=round.expulsion?'Reparto del bote':round.winner?'Bote':'Apuesta devuelta'
    await users.updateMany({...participants(round),boardHold:round._id},[
-    {$set:{coins:{$add:['$coins',payment(round)]}}},{$unset:'boardHold'}
+    {$set:{coins:{$add:['$coins',amount]},...ledger(table(round)+' · '+label,amount)}},{$unset:'boardHold'}
    ])
    await pots.updateOne({_id:round._id,state:'closing'},{$set:{state:'closed',settledAt:new Date()}})
   }
@@ -71,19 +75,21 @@ export function setupBoardBank(db){
   return balances(round,round.error||conflict)
  }
 
- async function boardStart(id,players,stake){
+ async function boardStart(id,players,stake,game){
   if(typeof id!=='string'||!uuid.test(id)||!Array.isArray(players)||players.length<2||players.length>4||
    players.some(p=>typeof p!=='string'||!/^[a-f0-9]{24}$/.test(p))||new Set(players).size!==players.length||
    !stake||!stakes.includes(stake))return statusError(invalid)
   const round=await pots.findOneAndUpdate({_id:id},{$setOnInsert:{
-   players,stake,owner,state:'reserving',createdAt:new Date()
+   players,stake,owner,state:'reserving',createdAt:new Date(),
+   ...((game==='brisca'||game==='domino')&&{game})
   }},{upsert:true,returnDocument:'after'})
   if(round.stake!==stake||round.players.join()!==players.join())return statusError(invalid)
   if(round.state==='playing')return balances(round)
   if(round.state==='closing')await settle(round,recorded(round))
   if(round.state!=='reserving')return balances(round,round.error||'Esta partida ya se ha cerrado.')
   const filter=participants(round)
-  await users.updateMany({...filter,boardHold:null,coins:{$gte:stake}},{$inc:{coins:-stake},$set:{boardHold:id}})
+  await users.updateMany({...filter,boardHold:null,coins:{$gte:stake}},
+   annotate({$inc:{coins:-stake},$set:{boardHold:id}},table(round)+' · Apuesta'))
   const held=await users.countDocuments({...filter,boardHold:id})
   if(held!==players.length)return settle(round,null,noFunds)
   const started=await pots.updateOne({_id:id,state:'reserving'},{$set:{state:'playing'}})
@@ -131,7 +137,7 @@ export function setupBoardBank(db){
  }
 
  return {
-  boardStart:(id,players,stake)=>enqueue(()=>boardStart(id,players,stake)),
+  boardStart:(id,players,stake,game)=>enqueue(()=>boardStart(id,players,stake,game)),
   boardFinish:(id,result)=>{
    const decision=Array.isArray(result?.recipients)?
     {offender:result.offender,recipients:[...result.recipients]}:result

@@ -1,4 +1,5 @@
 import {ObjectId} from 'mongodb'
+import {ledger} from './wallet.js'
 
 // El servidor también funciona con MongoDB sin transacciones entre cuentas.
 // La venta deja el importe a pagar en la misma escritura que el precio neto.
@@ -22,6 +23,7 @@ export function setupCoto(users,onCredit){
   const result=await users.updateOne({_id:new ObjectId(owner)},[{$set:{
    [key]:{$max:[previous,total]},
    coins:{$add:[{$ifNull:['$coins',0]},amount]},
+   ...ledger('Coto de caza · Ingresos',amount),
    cotoIncome:{$add:[{$ifNull:['$cotoIncome',0]},amount]}
   }}])
   if(!result.matchedCount)return

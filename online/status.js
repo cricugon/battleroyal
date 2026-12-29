@@ -10,11 +10,11 @@ const mass=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
 const percent=n=>Math.min(100,Math.max(0,n))+'%'
 
 function publicWallet(kills){
- kills.insertAdjacentHTML('afterend',`<span id="publicWallet" role="status" aria-atomic="true" hidden>
+ kills.insertAdjacentHTML('afterend',`<button id="publicWallet" type="button" aria-haspopup="dialog" aria-keyshortcuts="L" hidden>
   ${coinIcon}<b></b>
   <span class="st-cycle"><span></span><i aria-hidden="true">${'<i></i>'.repeat(7)}</i></span>
   <strong hidden></strong>
- </span>`)
+ </button>`)
  const chip=by('publicWallet'),balance=chip.querySelector('b'),gain=chip.querySelector('strong')
  const caption=chip.querySelector('.st-cycle span'),days=chip.querySelectorAll('i i')
  let previous,streak,lastId,timer
@@ -32,7 +32,8 @@ function publicWallet(kills){
    previous=wallet;streak=dailyStreak
    text(balance,wallet)
    days.forEach((day,i)=>day.classList.toggle('st-earned',i<streak))
-   chip.title='Saldo de '+wallet+(wallet===1?' moneda':' monedas')+(streak?' · Racha de '+streak+(streak===1?' día':' días'):'')
+   chip.title='Extracto de monedas (L) · Saldo de '+wallet+(wallet===1?' moneda':' monedas')+(streak?' · Racha de '+streak+(streak===1?' día':' días'):'')
+   chip.setAttribute('aria-label',chip.title)
    reset()
   }
   if(!coinReward?.id){
@@ -55,9 +56,9 @@ function publicWallet(kills){
 }
 
 function coinCounter(kills){
- kills.insertAdjacentHTML('afterend',`<span id="duelCoins" role="status" hidden>
+ kills.insertAdjacentHTML('afterend',`<button id="duelCoins" type="button" aria-haspopup="dialog" aria-keyshortcuts="L" hidden>
   ${coinIcon}<b></b><small>En pausa</small>
- </span>`)
+ </button>`)
  const chip=by('duelCoins'),amount=chip.querySelector('b')
  let previous,paused
  chip.onanimationend=()=>chip.classList.remove('st-gain')
@@ -68,7 +69,7 @@ function coinCounter(kills){
   if(!chip.hidden){
    text(amount,n)
    chip.classList.toggle('st-paused',stop)
-   const label=n+(n===1?' moneda encima':' monedas encima')+(stop?' · En pausa. Hacen falta dos jugadores por equipo.':'')
+   const label=n+(n===1?' moneda encima':' monedas encima')+(stop?' · En pausa. Hacen falta dos jugadores por equipo.':'')+' · Ver extracto de la cuenta (L)'
    chip.title=label
    chip.setAttribute('aria-label',label)
    if(n>previous&&!stop){
@@ -80,9 +81,10 @@ function coinCounter(kills){
  }
 }
 
-export function createStatus(){
+export function createStatus(openWallet){
  const kills=by('mykills'),name=by('nameTag'),hp=by('hp'),armor=by('armor')
  const coins=coinCounter(kills),wallet=publicWallet(kills)
+ by('publicWallet').onclick=by('duelCoins').onclick=openWallet
  const hpbar=by('hpbar'),armorbar=by('armorbar'),safe=by('protection')
  const img=by('weaponImg'),rounds=by('ammo'),reserve=by('reserve')
  const bars=by('bars'),hint=by('loadingGun'),load=by('load'),bag=by('bagBtn')

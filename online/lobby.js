@@ -13,6 +13,7 @@ import {portrait} from './portrait.js'
 import {outfits} from './avatarCatalog.js'
 import {openWardrobe} from './wardrobe.js'
 import {openHistory} from './history.js'
+import {openWallet} from './wallet.js'
 import {openCaptures} from '../captureHistory.js'
 import {openMissions} from '../missionHistory.js'
 import {missionNotice} from '../missionNotice.js'
@@ -67,9 +68,7 @@ function profile(data){
   el('password').value=''
   el('nickname').textContent=data.name
   showLevel(el('progressBtn'),data)
-  const coins=data.coins||0
-  el('shopBalance').innerHTML=coinIcon+coins.toLocaleString('es-ES')
-  el('shopBtn').setAttribute('aria-label','Tienda de cajas · '+coins+(coins===1?' moneda':' monedas'))
+  showBalance(data.coins||0)
   portrait(el('editAvatar').querySelector('.portrait'),data)
   el('currentOutfit').title=el('currentOutfit').textContent=data.avatar?outfits[data.avatar.outfit]:'Aspecto inicial'
   el('kills').textContent=data.kills
@@ -77,6 +76,12 @@ function profile(data){
   el('kd').textContent=(data.kills/Math.max(1,data.deaths)).toLocaleString('es-ES',{maximumFractionDigits:2})
   select(false)
  }
+}
+function showBalance(coins){
+ const button=el('shopBalance')
+ button.innerHTML=coinIcon+'<b></b>'
+ button.lastChild.textContent=coins.toLocaleString('es-ES',{useGrouping:'always'})
+ button.setAttribute('aria-label','Ver extracto · '+coins+(coins===1?' moneda':' monedas'))
 }
 async function request(path,data,signal){
  const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal}:{cache:'no-store',signal})
@@ -130,7 +135,7 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','joinCircuit','joinRace','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','progressBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','joinCircuit','joinRace','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','shopBalance','progressBtn'])el(id).disabled=value
 }
 el('progressBtn').onclick=()=>{
  if(current&&!pending)openProgress(current)
@@ -142,6 +147,15 @@ el('capturesBtn').onclick=()=>{
  if(current&&!pending)openCaptures(current,request)
 }
 el('pauseCaptures').onclick=()=>openCaptures(current,request)
+el('shopBalance').onclick=()=>{
+ if(!current||pending)return
+ const user=current
+ openWallet(user,request,{onBalance:coins=>{
+  if(user!==current||coins===current.coins)return
+  current.coins=coins
+  showBalance(coins)
+ }})
+}
 el('missionsBtn').onclick=()=>{
  if(current&&!pending)openMissions(current,request)
 }
@@ -274,7 +288,8 @@ async function enterGame(teams,active,duelId){
   socket.off('disconnect',failed)
   // Desde aquí la partida se ocupa también de la cola y del resultado.
   homePad.dispose()
-  await game(socket,duel,current.id)
+  const user=current
+  await game(socket,duel,user.id,options=>openWallet(user,request,options))
  }catch(e){
   console.error(e)
   socket.off('disconnect',failed)

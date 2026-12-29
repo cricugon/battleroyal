@@ -458,6 +458,12 @@ Se conservan los totales y récords antiguos aunque falten fechas o tiempos indi
 
 El contador junto a las bajas muestra tu saldo y la racha de días seguidos. Las monedas de este modo se guardan en la cuenta y puedes gastarlas en las tiendas y en el [Bar Nuevo](#bar-nuevo). Las conservas aunque mueras, salgas o cambies de dispositivo. En el **Historial** puedes abrir cada visita para ver cuántas ganaste por cada motivo.
 
+Pulsa **el saldo** para abrir tu **Extracto de monedas**. También puedes pulsar **L** mientras juegas con el ratón capturado, elegir **Extracto de monedas** en la pausa o tocar el saldo de la portada. Si pulsas **Bajas** o **Jugadores**, se abre la clasificación de la sala, igual que con **Tab**.
+
+El extracto es privado. Muestra los ingresos y los gastos de tu cuenta, con fecha, hora, concepto, importe y saldo tras cada movimiento. Puedes filtrar por **Ingresos** o **Gastos**, cambiar de página y actualizar la lista. En Duelo por equipos, las monedas que todavía llevas encima se indican por separado hasta que se confirme el premio.
+
+Para las cuentas antiguas, el extracto indica cuándo empezó el registro completo y el saldo que había entonces. Los totales también incluyen los movimientos anteriores que se han podido recuperar. Verás **Recuperado** junto a esos apuntes y una raya si se desconoce el saldo de aquel momento. Algunos premios antiguos solo se conservaron agrupados al cierre de la partida.
+
 - La **primera entrada del día** en la sala pública te da 1 moneda, según la hora de Madrid. El tercer día seguido ganas 2 en total y el séptimo, 4. Tras completar la semana o si faltas un día, la próxima entrada diaria empieza otra racha.
 - Ganas **1 moneda por baja** al eliminar a otro jugador. Para volver a cobrar por ese mismo rival deben pasar 60 minutos desde la última baja premiada. Las bajas intermedias cuentan para el marcador y mantienen el plazo original. Cada rival tiene su propio contador.
 - Cada vez que eliminas a **Echato** recibes **1 moneda** directamente en tu saldo, sin tiempo de espera entre bajas.

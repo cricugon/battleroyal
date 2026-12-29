@@ -146,7 +146,7 @@
  .profileFacts>span{font-size:12px}
 }
 @media(pointer:coarse){
- /* Include the adjacent kill count in the touch target. */
- #board::after{content:'';position:absolute;inset:-6px 0}
- #board{min-height:32px}
+ /* Ampliar en vertical sin interceptar los toques de los otros botones. */
+ #netstats button{position:relative;min-height:32px}
+ #netstats button::after{content:'';position:absolute;inset:-6px 0}
 }

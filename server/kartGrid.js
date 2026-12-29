@@ -4,6 +4,7 @@ import {maxRacers,racePrizes} from '../shared/kartGrid.js'
 import {gridKart,raceTick,realign} from '../shared/kartStart.js'
 import {stepField} from '../shared/kartField.js'
 import {kartStats} from '../shared/kartParts.js'
+import {annotate,raceLabel} from './wallet.js'
 
 // Una sola operación para el saldo y el justificante, incluso al reintentar
 // tras un fallo de red. El cliente no elige ni el importe ni la posición.
@@ -11,6 +12,7 @@ export function raceRewards(users){
  return async(id,result)=>{
   const query={_id:new ObjectId(id),'kart.results.race':{$ne:result.race}}
   const change={$push:{'kart.results':{$each:[result],$slice:-100}},$inc:{coins:result.coins}}
+  annotate(change,raceLabel(result),result.coins,result.at)
   for(let i=0;;i++){
    try{
     await users.updateOne(query,change)

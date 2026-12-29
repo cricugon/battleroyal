@@ -1,0 +1,126 @@
+#pausemenu .footmenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:14px}
+#pausemenu .footmenu button{
+ justify-content:center;gap:6px;min-height:32px;text-wrap:balance;padding:4px;
+ border:0;background:#ffffff09;border-radius:5px
+}
+#pausemenu .footmenu #quickCircuit{grid-column:1/-1}
+#pausemenu .footmenu #pauseCaptures{border:0;padding:4px}
+#pausemenu #pauseWallet{color:var(--accent)}
+#pauseWallet kbd{font:14px/1 Cond;border:1px solid #ffffff47;border-radius:4px;padding:3px 6px}
+@media(pointer:coarse){
+ #pauseWallet kbd{display:none}
+ #pausemenu .footmenu button{min-height:42px}
+}
+#walletHistory{
+ --waLine:#fff2;--waMuted:#b7c9d6;--waPad:clamp(16px,3vw,26px);
+ width:min(770px,96vw);height:min(875px,94dvh);max-height:100dvh;max-width:100vw;
+ background:#101e29;color:var(--off);font:15px/1.3 Barlow,Arial,sans-serif;
+ border:1px solid #ffffff38;padding:0;overflow:hidden;border-radius:14px;box-shadow:0 24px 96px #000b
+}
+#walletHistory::backdrop{background:#020a11c9;backdrop-filter:blur(5px)}
+#walletHistory[open]{display:flex;flex-direction:column}
+#walletHistory :is(header,nav,footer){display:flex;align-items:center;padding-inline:var(--waPad);flex:none}
+#walletHistory button{justify-content:center;min-height:40px;border-radius:7px}
+#walletHistory button:focus-visible,.waScroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#walletHistory header{gap:9px;padding-block:16px 12px;background:linear-gradient(112deg,#233849,#13232f)}
+#walletHistory header>div{flex:1;min-width:0}
+#walletHistory header small{
+ display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+ font:15px/1.2 Cond;color:var(--accent);text-transform:uppercase;letter-spacing:.08em
+}
+#walletHistory h2{text-transform:uppercase;font:italic 36px/1 Heavy;margin-top:3px}
+.waRefresh,.waClose{width:40px;background:#ffffff0b;border:1px solid #ffffff47}
+.waTotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:15px 0;background:#192d3c}
+.waTotals div{display:grid;text-align:center;align-content:center;gap:3px;padding:0 5px}
+.waTotals div+div{border-left:1px solid var(--waLine)}
+.waTotals span{color:var(--waMuted);font:16px/1.1 Cond}
+.waTotals strong{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--waColor,var(--accent));font:31px/1.1 Heavy;overflow-wrap:anywhere}
+.waTotals svg{flex:none;width:.94em;height:.94em}
+.waTotals b{font-weight:normal}
+.waIncome{--waColor:#88e6b5}
+.waExpense{--waColor:#ff9d90}
+#walletHistory nav{gap:5px;padding-block:5px;background:#09151f;border-block:1px solid var(--waLine)}
+#walletHistory nav button{min-width:92px;font:18px/1 Cond;color:var(--waMuted)}
+#walletHistory nav [aria-pressed=true]{color:var(--accent);background:#263b49;box-shadow:inset 0 -2px var(--accent)}
+#walletHistory nav span{margin-left:auto;font:16px/1.1 Cond;color:var(--waMuted)}
+.waScroll{
+ min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ scrollbar-color:#567182 transparent;scrollbar-width:thin;padding:0 var(--waPad)
+}
+.waNote,.waDuel{margin-top:12px;color:var(--waMuted);font-size:14px;line-height:1.35}
+.waDuel{border-left:3px solid var(--accent);background:#ffca4912;padding:8px 12px;color:#ffe2a6}
+.waScroll table{border-collapse:separate;border-spacing:0;text-align:left;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+.waScroll th{
+ position:sticky;top:0;background:#101e29;padding:13px 0 9px;color:var(--waMuted);
+ font:15px/1.2 Cond;text-transform:uppercase;letter-spacing:.05em
+}
+.waScroll th:first-child{width:20%}
+.waScroll th:nth-last-child(-n+2){width:18%;text-align:right}
+.waScroll td{padding:9px 0;border-top:1px solid var(--waLine);overflow-wrap:anywhere}
+.waDate{font:16px/1.2 Cond}
+.waDate span{display:block;color:var(--waMuted);font:13px/1.3 Barlow}
+.waWhat{line-height:1.25}
+.waWhat small{display:block;color:var(--waMuted);font:14px Cond}
+.waDelta,.waAfter{text-align:right;font:20px/1 Cond}
+.waDelta{color:var(--waColor)}
+.waMessage{margin:clamp(18px,7vh,65px) auto;text-align:center;color:var(--waMuted)}
+.waMessage button{margin:10px auto;padding:0 18px;font:18px Cond;color:var(--accent);border:1px solid #ffca4980}
+#walletHistory footer{background:#142736;border-top:1px solid var(--waLine);justify-content:space-between;font:17px Cond;padding-block:9px}
+#walletHistory footer button{border:1px solid #ffffff36;background:#ffffff0b;padding:0 14px}
+#walletHistory button:enabled:hover{background-color:#ffffff18;color:var(--accent)}
+#walletHistory button:disabled{opacity:.42;cursor:default}
+#walletHistory [hidden]{display:none}
+@media(max-width:620px),(max-height:480px){
+ #walletHistory{width:100vw;height:100dvh;border:0;border-radius:0}
+ #walletHistory header{padding-block:10px;gap:6px}
+ #walletHistory h2{font-size:clamp(23px,6.6vw,30px)}
+ .waTotals{padding-block:10px}
+ .waTotals strong{font-size:clamp(19px,5.5vw,25px);gap:3px}
+ #walletHistory nav button{min-width:0;padding:0 11px;font-size:17px}
+ .waNote,.waDuel{margin-top:8px;font-size:13px}
+ #walletHistory footer{padding-block:6px;font-size:16px}
+ #walletHistory footer button{padding-inline:10px}
+}
+@media(max-width:560px){
+ #walletHistory{--waPad:12px}
+ .waScroll table,.waScroll tbody,.waScroll thead{display:block}
+ .waScroll tr{display:grid;grid-template-columns:minmax(0,1fr) 21% 22%;gap:3px 2px;align-items:center}
+ .waScroll thead{position:sticky;top:0;background:#101e29;z-index:1}
+ .waScroll th{position:static;font-size:14px}
+ .waScroll th:first-child{display:none}
+ .waScroll th:nth-last-child(-n+2){width:auto}
+ .waScroll tbody tr{padding-block:10px;border-top:1px solid var(--waLine)}
+ .waScroll td{border:0;padding:0}
+ .waDate{grid-area:2/1/3/4;display:flex;align-items:center;gap:6px;color:var(--waMuted);font:13px/1.15 Barlow}
+ .waDate span{display:inline;margin-left:6px}
+ .waWhat{font-size:14px}
+ .waWhat small{font-size:13px}
+ .waDelta,.waAfter{font-size:18px}
+}
+@media(max-width:424px){
+ #walletHistory nav span{display:none}
+ #walletHistory nav button{flex:1}
+ .waTotals strong{font-size:18px}
+}
+@media(max-height:480px){
+ #walletHistory header{padding-block:4px}
+ #walletHistory header small{display:none}
+ #walletHistory h2{font-size:25px;margin:0}
+ .waTotals{padding-block:7px}
+ .waTotals div{display:flex;align-items:center;justify-content:center;gap:6px}
+ .waTotals strong{font-size:21px}
+ #walletHistory nav,#walletHistory footer{padding-block:3px}
+ #walletHistory nav button,#walletHistory footer button{min-height:34px}
+ .waScroll th{padding-block:6px}
+ .waScroll td{padding-block:5px}
+ .waScroll{display:flex;flex-direction:column}
+ .waScroll>*{flex:none}
+ .waNote{order:1}
+ .waDuel,.waNote{margin:5px 0;font-size:12px}
+}
+@media(max-height:480px) and (max-width:560px){
+ .waTotals div{display:grid;gap:0}
+ .waTotals strong{font-size:18px}
+ .waTotals span{font-size:14px}
+ .waScroll td{padding:0}
+}

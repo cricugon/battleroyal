@@ -5,6 +5,7 @@ import {atMechanic} from '../shared/kartLesson.js'
 import {defaults,kartPart,kartStats} from '../shared/kartParts.js'
 import {driveHz,resetKart} from '../shared/kartDrive.js'
 import {lapStart,replayLap} from './kartReplay.js'
+import {annotate} from './wallet.js'
 
 const fields={name:1,kart:1,coins:1,'missions.kart.runs':1}
 const locked='Completa «A ras de suelo» en el taller de El Cubillo.'
@@ -30,6 +31,7 @@ export function kartAccount(users){
    filter.coins={$gte:cost}
    filter['kart.owned']={$ne:piece.id}
    update.$inc.coins=-cost
+   annotate(update,'Taller de karts · '+piece.name)
    update.$addToSet={'kart.owned':piece.id}
   }
   const saved=await users.findOneAndUpdate(filter,update,{returnDocument:'after',projection:fields})

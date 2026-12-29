@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {plots,plotLimit} from '../shared/vega.js'
 import {advanceFarm} from '../shared/farming.js'
+import {annotate,ledger} from './wallet.js'
 
 const changed='La oferta ha cambiado. Revisa el tablón antes de comprar.'
 const full='Ya tienes el máximo de '+plotLimit+' huertas. Para comprar otra, primero tienes que vender una.'
@@ -56,6 +57,7 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
    [land+'.rev']:rev},[{$set:{
     [paid]:token,[sale]:'$$REMOVE',[land]:'$$REMOVE',
     coins:{$add:[{$ifNull:['$coins',0]},price]},farmVersion:increment('farmVersion'),
+    ...ledger('Vega · Venta de huerta '+plot,price,clock()),
     vegaPlots:remaining('vegaPlots',{$ne:['$$this',plot]}),
     irrigation:{$cond:[{$eq:['$irrigation.plot',plot]},'$$REMOVE','$irrigation']}
    }}])
@@ -85,7 +87,8 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
     if(error.code!==11000||seller)throw error
    }
   }
-  await users.updateOne(filter,[{$set:{vegaOrders:remove,coins:{$add:['$coins',price]}}}])
+  await users.updateOne(filter,[{$set:{vegaOrders:remove,coins:{$add:['$coins',price]},
+   ...ledger('Vega · Reembolso de huerta '+plot,price,clock())}}])
   return {error:changed}
  }
 
@@ -112,7 +115,7 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
   try{
    reserved=await users.updateOne({_id,coins:{$gte:price},vegaPlots:{$ne:plot},'vegaOrders.plot':{$ne:plot},
     $expr:{$lt:[{$add:[count('vegaPlots'),count('vegaOrders')]},plotLimit]}},
-    {$inc:{coins:-price},$push:{vegaOrders:order}})
+    annotate({$inc:{coins:-price},$push:{vegaOrders:order}},'Vega · Compra de huerta '+plot,-price,clock()))
   }catch(e){
    if(e.code===11000)return {...await catalogue(id),error:'Otro vecino está comprando esta huerta.'}
    retry=true

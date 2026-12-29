@@ -210,6 +210,26 @@ test('Capturas · L1 y R1 cambian de modo en la cabecera y de página junto a lo
  assert.equal(selected,tabs[1])
 })
 
+test('Extracto · L1 y R1 pasan página sin perder el filtro y se detienen en los extremos',t=>{
+ const {root,add,press}=panel(t,'walletHistory')
+ const filter=add('button','income'),prev=add('button','prev'),next=add('button','next')
+ filter.closest=q=>q==='nav'?{}:null
+ root.querySelector=q=>{
+  if(!q.includes('footer'))return null
+  const b=q.includes('first-child')?prev:next
+  return b.disabled?null:b
+ }
+ filter.focus()
+ prev.disabled=true
+ press('pagePrev')
+ press('pageNext')
+ prev.disabled=false
+ next.disabled=true
+ press('pageNext')
+ press('pagePrev')
+ assert.deepEqual([prev.clicks,next.clicks,filter.clicks],[1,1,0])
+})
+
 test('En Misiones L1 y R1 cambian de modo en la cabecera y de página en la tabla o desde la pausa',t=>{
  const {root,add,press,active}=panel(t,'missionHistory')
  const tabs=[add('button','public'),add('button','solo')]
