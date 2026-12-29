@@ -85,6 +85,7 @@ export class Birds{
    if(p.birdSellAt>m.now)return m.notice(p,birdWait(p,m.now))
    const life=p.life
    this.trade(p,'sell',bird,()=>{
+    m.publicCoins.work?.(p,'sellBird')
     if(p.connected&&!p.dead&&life===p.life&&atAxel(p)&&!m.missionFor(p)&&!p.cinematic){
      p.birdRun=sale(m.now,bird)
      pose(p)
@@ -123,6 +124,7 @@ export class Birds{
    this.trade(p,'catch',s.bird,()=>{
     this.sticks.delete(s.id)
     m.capture?.(p,birdRecord(s.bird,loot,m.now))
+    if(!loot)m.publicCoins.work?.(p,'bird')
     if(p.connected)m.notice(p,describe(s.bird)+' · '+s.bird.price+' monedas · Enjaulado')
    },()=>{s.busy=false})
   }

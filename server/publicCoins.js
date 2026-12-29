@@ -37,6 +37,22 @@ export class PublicCoins{
   const p=this.hidden.collect(active,now)
   if(p)this.credit(p,'secret',token=>this.store.secret(p.id,now,token))
  }
+ // Solo lo llaman las acciones ya confirmadas por la simulación o la
+ // tienda. Una entrega puede terminar de guardarse con el jugador fuera.
+ work(p,kind,count=1){
+  if(!p||p.bot||p.team||this.match.duel||!this.store.work)return
+  this.credit(p,'work',token=>this.store.work(p.id,token,kind,count),reward=>{
+   const current=this.match.players.get(p.id)
+   if(!current)return
+   if(reward===undefined)return this.match.notice(current,'No se ha podido confirmar la experiencia del trabajo.')
+   if(!reward)return
+   if(reward.level>(current.level??1)){
+    current.level=reward.level
+    this.match.rosterVersion++
+   }
+   this.match.tell(p.id,'workXp',reward)
+  })
+ }
  fine(p,run,confirm){
   const now=this.match.now
   // Al reintentar desde el menú después de un corte de red, usar el
@@ -185,7 +201,7 @@ export class PublicCoins{
  credit(p,kind,grant,confirm){
   if(p.bot)return
   const id=randomUUID()
-  const receipt=this.match.history?.publicReceipt(p,kind)
+  const receipt=kind!=='work'&&this.match.history?.publicReceipt(p,kind)
   const previous=this.pending.get(p.id)
   const save=async()=>{
    if(previous)await previous
@@ -200,7 +216,7 @@ export class PublicCoins{
      break
     }catch(error){
      if(attempt===2){
-      console.error('Error al guardar monedas de Todos contra todos',kind,error.name)
+      console.error('Error al guardar una operación de Todos contra todos',kind,error.name)
       if(confirm)confirm()
       else this.match.notice(p,'No se ha podido confirmar el abono de monedas')
       return
@@ -208,6 +224,7 @@ export class PublicCoins{
      await wait(250*(attempt+1))
     }
    }
+   if(kind==='work')return confirm(result.reward)
    const {coins,day,amount}=result
    p.wallet=coins
    p.dailyStreak=day

@@ -75,7 +75,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
 
  // En Individual solo se compran mejoras permanentes. Tanto la mochila
  // como el almacén de la Vega requieren un jugador en la sala pública.
- async function trade(userId,order,p,token=randomUUID(),shop='super',dropGame){
+ async function trade(userId,order,p,token=randomUUID(),shop='super',dropGame,work){
   const reject=async error=>({...await read(userId),error})
   if(p&&(p.id!==userId||p.team||p.bot))return reject('No puedes comerciar ahora.')
   if(pending.has(userId))return reject('Hay una operación en curso.')
@@ -201,6 +201,14 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(!bag[offer.item])delete bag[offer.item]
   }
   function settle(committed){
+   // También pasa por aquí una venta recuperada tras perder la respuesta.
+   // Cuenta el producto entregado, nunca el número de clics en Vender.
+   if(committed&&sell&&delta>0){
+    if(offer.hunt)work?.(offer.part==='whole'?'sellGame':'sellPart')
+    else if(offer.fish)work?.('sellFish')
+    else if(id==='crayfish')work?.('sellCrayfish',offer.sellCount)
+    else if(offer.farm&&offer.group==='produce')work?.('sellCrop',receipt.count)
+   }
    if(woodTool&&committed){
     p[offer.item]=true
     p.woodTool=update.$set.woodTool

@@ -102,7 +102,10 @@ export function handleNet(match,p,run,request){
  const event=river.act(run,p,match.now,request,load(p))
  if(event==='full')match.notice(p,'Mochila llena · Haz sitio y recoge de nuevo')
  if(event==='film'){
-  if(run.kind==='river'&&run.motion?.type==='lift')match.capture?.(p,crayfishRecord(run.motion.count,false,match.now))
+  if(run.kind==='river'&&run.motion?.type==='lift'){
+   match.capture?.(p,crayfishRecord(run.motion.count,false,match.now))
+   match.publicCoins?.work?.(p,'crayfish',run.motion.count)
+  }
   freeze(p)
  }
 }

@@ -61,9 +61,10 @@ export class StoreCounter{
    delete p.afterInventoryTrade
   }else if(this.match.players.get(p.id)===p)this.match.inventory?.save(p)
  }
- trade(p,order,token,shop){
+ trade(p,order,token,shop,stock=p){
   const origin={x:p.x,y:p.y,z:p.z}
-  return this.store.trade(p.id,order,p,token,shop,lot=>this.match.addLoot(origin,'game',1,0,false,lot))
+  return this.store.trade(p.id,order,stock,token,shop,lot=>this.match.addLoot(origin,'game',1,0,false,lot),
+   (kind,count)=>this.match.publicCoins?.work?.(p,kind,count))
  }
  sellSmall(p,id){
   const m=this.match
@@ -94,7 +95,7 @@ export class StoreCounter{
   m.publicCoins.credit(p,'store',async token=>{
    const state=await this.store.read(p.id)
    const order={id:whole.id,sell:true,version:state.storeVersion}
-   const reward=await this.store.trade(p.id,order,stock,token,'hunter')
+   const reward=await this.trade(p,order,token,'hunter',stock)
    return {coins:reward.coins,day:p.dailyStreak,reward}
   },result=>{
    this.endTrade(p)

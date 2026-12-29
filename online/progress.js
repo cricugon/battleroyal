@@ -7,6 +7,7 @@ import {avatarIcon} from './avatarIcons.js'
 import {furniture} from '../shared/furniture.js'
 import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {illustration} from './woodArt.js'
+import {workTasks,XP_UNIT} from '../shared/workXp.js'
 
 const number=n=>n.toLocaleString('es-ES')
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
@@ -15,14 +16,35 @@ const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2')
 const stripes=icon('M4 10l8-5 8 5m-16 5 8-5 8 5m-16 5 8-5 8 5')
 const gear={outfit:['Traje',outfits],hat:['Accesorio',hats],glasses:['Gafas',glasses]}
 
-function progress({xp=0}){
+function progress({xp=0,workFraction=0}){
+ xp=Math.min(xpForLevel(MAX_LEVEL),xp+workFraction/XP_UNIT)
  const level=levelForXp(xp),start=xpForLevel(level)
  const next=level===MAX_LEVEL?xp:xpForLevel(level+1)
  const left=next-xp
  const percent=left?100*(xp-start)/(next-start):100
  const meter=`<span class="xpMeter" aria-hidden="true"><i style="width:${percent}%"></i></span>`
  const goal=left?`${number(left)} XP para el nivel ${level+1}`:'Nivel máximo'
- return {level,meter,goal}
+ return {level,meter,goal,xp}
+}
+
+function workGuide(){
+ const groups=[
+  ['Caza',['hunt','smallGame','skin','sellGame','sellPart']],
+  ['Pesca y aves',['fish','sellFish','crayfish','sellCrayfish','bird','sellBird']],
+  ['Huerta',['sow','water','harvest','sellCrop']],
+  ['Leña y mesa de trabajo',['chop','craft','craftBait']]
+ ]
+ return `<section class="xpGuide" id="xpGuide" tabindex="0" aria-label="Trabajo en Todos contra todos" hidden>
+  <h3>Trabajos en Todos contra todos</h3>
+  <p>Cada unidad cuenta. Si vendes 5 de los 20 cangrejos del ejemplo, sumas 0,25 XP. Las fracciones se guardan en tu cuenta.</p>
+  <div>${groups.map(([label,ids])=>`<section><h4>${label}</h4>
+   ${ids.map(id=>{
+    const {action,units,example=1}=workTasks[id]
+    return `<p><span>${action}</span><b>+${number(units*example/XP_UNIT)} XP</b></p>`
+   }).join('')}
+  </section>`).join('')}</div>
+  <p>La preparación de la tierra cuenta al sembrar. Las prácticas de misión, el riego automático y las piezas decomisadas en la venta no suman XP de trabajo.</p>
+ </section>`
 }
 
 export function showLevel(button,user){
@@ -71,7 +93,7 @@ function milestone(n,level,owned){
 }
 
 export function openProgress(user){
- const {level,meter,goal}=progress(user),owned=new Set(user.ownedSkins)
+ const {level,meter,goal,xp}=progress(user),owned=new Set(user.ownedSkins)
  const dialog=document.createElement('dialog')
  dialog.id='progressDialog'
  dialog.setAttribute('aria-labelledby','xpTitle')
@@ -82,8 +104,8 @@ export function openProgress(user){
    <div class="xpBadge" aria-hidden="true">${stripes}<b>${level}</b></div>
    <div class="xpSummary">
     <h2 id="xpTitle">Mi progreso</h2>
-    <div><b>Nivel ${level}</b><span>${number(user.xp||0)} XP totales</span></div>
-    ${meter}<p>${goal}</p>
+    <div><b>Nivel ${level}</b><span>${number(xp)} XP totales</span></div>
+    ${meter}<p>${goal}<button type="button" class="xpHelp" aria-expanded="false" aria-controls="xpGuide">XP por trabajo</button></p>
    </div>
    <button type="button" class="xpNext" ${level===MAX_LEVEL?'hidden':''}>
     <span>Siguiente · Nivel ${level+1}</span>
@@ -91,6 +113,7 @@ export function openProgress(user){
    </button>
    <button type="button" class="xpClose" aria-label="Cerrar progreso" autofocus>${icon('M6 6l12 12M6 18 18 6')}</button>
   </header>
+  ${workGuide()}
   <nav aria-label="Explorar las recompensas">
    <button type="button" class="xpAll" aria-pressed="true">Todos <span>los niveles</span></button>
    <button type="button" class="xpOnly" aria-pressed="false">Avatar <span>exclusivo</span></button>
@@ -108,8 +131,16 @@ export function openProgress(user){
   <footer hidden>Fabrica los muebles en la <b>mesa de trabajo</b> de Axel. La consigues en <b>Más madera</b> en Todos contra todos. El tamaño se indica en casillas de huerta.</footer>`
  const one=q=>dialog.querySelector(q)
  const list=one('.xpList'),select=one('select')
+ const help=one('.xpHelp'),guide=one('.xpGuide')
+ function explain(open){
+  guide.hidden=!open
+  help.setAttribute('aria-expanded',open)
+  help.textContent=open?'Ver niveles':'XP por trabajo'
+ }
+ help.onclick=()=>explain(guide.hidden)
  const filters={'':one('.xpAll'),xpGear:one('.xpOnly'),xpFurniture:one('.xpWood')}
  function show(filter,n,jump=false){
+  if(!guide.hidden)explain(false)
   if(filters[filter].getAttribute('aria-pressed')!=='true'){
    for(const [key,button] of Object.entries(filters))button.setAttribute('aria-pressed',key===filter)
    list.dataset.filter=filter

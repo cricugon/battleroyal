@@ -160,7 +160,10 @@ export class Fishing{
     settle(p)
    }else{
     this.syncCrew(p)
-    if(before==='reel'&&p.fishing.phase==='catch')m.capture?.(p,fishRecord(p.fishing,m.now))
+    if(before==='reel'&&p.fishing.phase==='catch'){
+     m.capture?.(p,fishRecord(p.fishing,m.now))
+     if(p.fishing.kind==='angling'&&!p.fishing.released)m.publicCoins?.work?.(p,'fish')
+    }
     p.cinematic=rod.fishingFilm(p.fishing)
    }
    return

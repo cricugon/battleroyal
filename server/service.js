@@ -224,6 +224,8 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await flushBait()
   await match.inventory.flush()
   await Promise.all([...pending,...toolChanges.values(),history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
+  // La última tala puede haber confirmado su XP al vaciar el banco de chopos.
+  await match.publicCoins.flush()
   try{await store.closeBoards()}finally{await mongo.close()}
  }
  return {app,server,match,duels,db,close}

@@ -101,6 +101,29 @@ El primer ascenso cuesta 60 XP. El coste aumenta en cada nivel hasta acumular **
 
 Cada ascenso del 2 al 100 da una skin de arma. Empiezas con acabados comunes y los seis últimos niveles dan uno legendario por arma. Estas 99 skins también pueden salir en cajas. Si ya tenías una, recibes otra copia. Hay además 17 premios de avatar que solo se desbloquean por nivel.
 
+### XP por trabajo
+
+En **Todos contra todos** también puedes subir de nivel con tus tareas en el mundo abierto. Consulta los puntos en **Progreso → XP por trabajo**. Un aviso junto al saldo suma lo que acabas de hacer y destaca las subidas de nivel. Si estás en la tienda, en el inventario o viendo una escena, lo verás al volver al juego.
+
+| Tarea | XP por hacerla | XP por vender |
+|---|---:|---:|
+| Abatir un ciervo, jabalí, buitre o lince con el permiso correspondiente | 5 | 3 por la pieza entera |
+| Despellejar una pieza | 1 | 1 por cada parte |
+| Abatir una perdiz, torcaz o conejo | 2 | 1 por pieza |
+| Pescar un pez que quepa en la mochila | 2 | 1 por pez |
+| Recoger cangrejos de tus redes | 0,05 por cangrejo | 0,05 por cangrejo |
+| Enjaular un pájaro de tu palo | 2 | 1 al venderlo a Axel |
+| Sembrar una casilla labrada | 0,10 | — |
+| Regar una planta a mano | 0,05 por planta y día | — |
+| Cosechar una casilla madura | 0,25 por corte | 0,05 por fruto |
+| Terminar de talar un chopo con hacha o motosierra | 1 | — |
+| Fabricar un mueble | 0,10 por unidad de leña gastada | — |
+| Fabricar un cebo de lince | 2 | — |
+
+Las fracciones se guardan en la cuenta. Por ejemplo, recoger 15 cangrejos da 0,75 XP y venderlos suma otros 0,75 XP. Vender toda la cosecha de golpe o en varios lotes da la misma experiencia.
+
+El trabajo de la azada cuenta al sembrar. Cavar y tapar la misma casilla, dejar que riegue la reguera, recoger otra vez una pieza o mover un mueble no da puntos. Las prácticas de misión conservan su propio premio. Si la patrulla te quita la pieza, no cobras la XP de venta.
+
 ## Personalizar el avatar
 
 En la portada, pulsa **Avatar y armas** bajo tu nombre o al iniciar sesión. Al registrarte, pulsa **Crear cuenta y personalizar avatar**.

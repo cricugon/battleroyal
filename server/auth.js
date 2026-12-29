@@ -37,7 +37,7 @@ function cookieOptions(req) {
 const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1, xp: 1,
   storeUpgrades: 1, disabledUpgrades: 1, storeVersion: 1,
   'housingReservation.at': 1, 'housingReservation.flat': 1, 'housingReservation.mode': 1, sphinxPaid: 1 }
-const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1,
+const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1, workFraction: 1,
   missionNoticeSeen: 1, updateNoticeSeen: 1 }
 function profile(account) {
   if (!account) return null
@@ -46,6 +46,7 @@ function profile(account) {
   const xp = account.xp ?? 0
   const { flat, at, mode } = account.housingReservation ?? {}
   return { id: _id.toHexString(), name, kills, deaths, xp, level: levelForXp(xp), ...(isAvatar(avatar) && { avatar }),
+    ...(account.workFraction && { workFraction: account.workFraction }),
     ...(account.missionNoticeSeen && { missionNoticeSeen: true }),
     ...(account.updateNoticeSeen && { updateNoticeSeen: true }),
     ...(flat && { housingReservation: { flat, at, mode } }),

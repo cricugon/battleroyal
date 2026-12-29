@@ -56,7 +56,22 @@
 .xpSummary div,.xpSummary p{font:14px/1.1 Barlow;color:var(--quiet)}
 .xpSummary div{display:flex;align-items:baseline;gap:6px;justify-content:space-between;margin:5px 0 10px}
 .xpSummary b{font:clamp(24px,3vw,34px)/1 Heavy;text-transform:uppercase;color:white}
-.xpSummary p{margin-top:8px}
+.xpSummary p{margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.xpHelp{font:16px/1 Cond;color:var(--accent);padding-block:5px;border-bottom:1px solid #ffc24980}
+#progressDialog .xpGuide:not([hidden])~:is(nav,.xpList,footer){display:none}
+.xpGuide{
+ flex:1;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;
+ padding:18px var(--inset);scrollbar-color:#59707f transparent;scrollbar-width:thin
+}
+.xpGuide h3{font:23px/1.1 Cond}
+.xpGuide>p{margin-top:8px;color:var(--quiet);font:15px/1.35 Barlow}
+.xpGuide>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px 28px;margin:18px 0}
+.xpGuide h4{font:18px/1.1 Cond;color:var(--accent);margin-bottom:5px}
+.xpGuide section p{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ font:15px/1.2 Barlow;padding-block:6px;border-bottom:1px solid var(--line)
+}
+.xpGuide b{font:16px/1 Cond;color:#83ebbb;white-space:nowrap}
 .xpSummary .xpMeter,.xpSummary .xpMeter i{height:7px}
 #progressDialog button:focus-visible,#progressDialog select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .xpClose,.xpMine,.xpSelect{

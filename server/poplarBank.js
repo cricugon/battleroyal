@@ -31,6 +31,9 @@ export async function setupPoplars(db,match){
   const saved=result??await users.findOne({_id},{projection:opts.projection})
   const p=match.players.get(payment.user),wood=woodStock(saved?.wood)
   if(p&&wood.rev>=(p.wood?.rev??0))p.wood=wood
+  // El recibo nuevo de la última leña cuenta una vez con ambas herramientas.
+  // En la lección de Axel aún no está habilitada la tala por libre.
+  if(result&&p?.woodDone&&!p.woodRun&&row.hits===row.limit)match.publicCoins?.work?.(p,'chop')
   await trees.updateOne({_id:id,seq},{$unset:{payment:1}})
   return wood
  }

@@ -1,5 +1,6 @@
 import {ObjectId} from 'mongodb'
 import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
+import {workUnits,XP_UNIT} from '../shared/workXp.js'
 import {addSkin} from './rewards.js'
 import {FLATS,PRICE} from '../shared/housing.js'
 import {PRICE as sphinxPrice,available as sphinxAvailable} from '../shared/sphinx.js'
@@ -85,6 +86,35 @@ export function setupPublicRewards(db){
    $inc:{coins:1},
    $push:{[field]:{$each:[{token,at:now}],$slice:-32}}
   },field==='publicSecrets'?walletText.secret:walletText.echato,1,now))
+ }
+
+ // Comparar también la fracción evita que dos labores simultáneas se
+ // pisen aun cuando ninguna de las dos llegue a sumar un punto entero.
+ async function work(id,token,kind,count){
+  const units=workUnits(kind,count)
+  if(!units||typeof token!=='string'||!token)throw new TypeError('Recibo de trabajo inválido.')
+  const _id=ObjectId.createFromHexString(id)
+  const projection={xp:1,workFraction:1,workReceipts:{$elemMatch:{token}}}
+  for(let n=0;n<6;n++){
+   const current=await users.findOne({_id},{projection})
+   if(!current)break
+   const saved=current.workReceipts?.[0]
+   if(saved)return {reward:saved.reward}
+   const before=current.xp??0,part=current.workFraction??0
+   const earned=Math.min(units,(MAX_XP-before)*XP_UNIT-part)
+   if(earned<=0)return {reward:null}
+   const total=before+Math.floor((part+earned)/XP_UNIT)
+   const reward={kind,units:earned,from:levelForXp(before),level:levelForXp(total)}
+   const update=unlockedRewards(reward).filter(r=>r.field==='skin').map(r=>addSkin(r.id))
+   update.push({$set:{
+    xp:total,workFraction:(part+earned)%XP_UNIT,
+    workReceipts:{$slice:[{$concatArrays:[{$ifNull:['$workReceipts',[]]},{$literal:[{token,reward}]}]},-16]}
+   }})
+   const result=await users.updateOne({_id,xp:current.xp??null,workFraction:current.workFraction??null,
+    'workReceipts.token':{$ne:token}},update)
+   if(result.matchedCount)return {reward}
+  }
+  throw new Error('No se pudo confirmar la experiencia de trabajo.')
  }
 
  // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
@@ -219,7 +249,7 @@ export function setupPublicRewards(db){
   const paid=!!updated||!!user.fiestaFines?.some(r=>r.token===token)
   return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
  }
- return {daily,kill,housing,sphinx,fine,
+ return {daily,kill,housing,sphinx,fine,work,
   birdAction:setupBirdBank(users),
   seenCoto:(id,total)=>users.updateOne({_id:new ObjectId(id),cotoIncome:{$gte:total}},{$max:{cotoSeen:total}}),
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),

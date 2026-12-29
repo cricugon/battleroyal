@@ -37,6 +37,7 @@ export class Hunting{
     const parts=gameParts(h.animal)
     ;(p.gameBag??=[]).push(...parts)
     delete p.hunt
+    if(parts.length)this.match.publicCoins?.work?.(p,'skin')
     const net=parts.reduce((sum,t)=>sum+t.price-huntShare(t.price,t.coto,p.id),0)
     this.match.notice(p,'Despiece guardado · '+net+' monedas en tienda')
    }
@@ -69,6 +70,11 @@ export class Hunting{
   }
   if(a.dead)this.match.capture?.(p,huntRecord(a,zone,this.match.now))
   const price=a.dead?huntValue(a).whole:0
+  // La baja ocurre una sola vez. La misma pieza puede cambiar de manos
+  // o pasar por el maletero tantas veces como se quiera.
+  if(price>0&&!a.locked&&p.huntUnlocked&&!p.huntPermit&&!poachingLocked(p,a)){
+   this.match.publicCoins?.work?.(p,smallGame(a)?'smallGame':'hunt')
+  }
   const status=!a.dead?'Herido':a.locked&&a.species==='boar'?'Déjalo en la senda':
    a.locked?condition(a)+' · Para el Cazador':
    !p.huntUnlocked?'Completa «Doce puntas»':poachingLocked(p,a)?poachingNotice:

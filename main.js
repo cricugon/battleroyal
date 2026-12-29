@@ -27,7 +27,7 @@ import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
 import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound,chopSound,sawSound,knockSound} from './sound.js'
 import {createBag} from './online/bag.js'
-import {createStatus} from './online/status.js'
+import {createStatus,workNotice} from './online/status.js'
 import {createStreaks} from './online/streaks.js'
 import {report,showKiller} from './online/feed.js'
 import {openRoster} from './online/roster.js'
@@ -115,10 +115,15 @@ export async function game(socket,duel,accountId,openWallet){
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!me?.kartTrial&&!choosing()
  const invitations=duel?null:createActivityNotices(joinActivity,id=>socket.emit('activity:dismiss',id))
  if(!duel)receivePersonalInvites(socket,accountId)
- const showInvitations=()=>invitations?.setVisible(active()&&!leaving&&me.boardSeat==null)
+ const showWork=duel?null:workNotice(socket)
+ function syncNotices(){
+  const visible=active()&&!leaving&&me.boardSeat==null
+  invitations?.setVisible(visible)
+  showWork?.(visible)
+ }
  if(invitations)socket.on('activity:notices',offers=>{
   if(!connected||leaving)return
-  showInvitations()
+  syncNotices()
   invitations.sync(offers)
  })
  async function joinActivity({id}){
@@ -215,7 +220,7 @@ export async function game(socket,duel,accountId,openWallet){
   if(wallet){wallet.close();wallet=null}
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
-  showInvitations()
+  syncNotices()
   voice?.setMode(id)
   const playing=id==='play'
   clearInterval(inputTimer)
@@ -671,7 +676,7 @@ export async function game(socket,duel,accountId,openWallet){
  function update(data){
   const old=me
   me=data.me;support=data.support
-  showInvitations()
+  syncNotices()
   p.team=me.team
   p.housingReserved=!!me.housingReserved
   p.sphinxReady=!!me.sphinxReady

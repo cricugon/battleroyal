@@ -3,6 +3,8 @@ import {atCubilloExit} from '../shared/cubillo.js'
 import {highwayPoint,roadSpaces} from '../shared/n322.js'
 import {inVega,plotAt,plots,cellSize} from '../shared/vega.js'
 import {cabinLocations} from '../shared/cabin.js'
+import {furniture} from '../shared/furniture.js'
+import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
 import {setupWoodStore} from './woodStore.js'
@@ -117,15 +119,27 @@ export async function setupVega(db,match,refreshWallet){
    if(p.swing)return reply(invalid)
    if(q.type==='wood'){
     if(match.wood?.busy.has(id)||p.hunt||match.missionFor(p)&&p.woodRun?.phase!=='craft')return reply(invalid)
+    const lesson=p.woodRun
     const result=await woodStore.request(p,q)
     if(result.farm)syncCabins(result.plot,result.farm)
-    if(result.crafted)match.wood?.crafted(p,result.crafted)
+    if(result.crafted){
+     if(!lesson){
+      if(result.crafted===lynxBaitRecipe.id)match.publicCoins?.work?.(p,'craftBait')
+      else match.publicCoins?.work?.(p,'craft',furniture[result.crafted].cost)
+     }
+     match.wood?.crafted(p,result.crafted)
+    }
     return reply(result)
    }
    if(q.type==='field'&&local&&plotAt(p.x,p.z)?.id===q.plot){
     if(q.action&&(p.jump||p.vault||p.smoke||p.deck!=null))return reply(invalid)
     const result=await gardens.field(id,q,p)
-    if(q.action&&!result.error)p.farmGesture={action:q.action,started:match.now}
+    if(q.action&&!result.error){
+     p.farmGesture={action:q.action,started:match.now}
+     // La tierra se puede labrar, cavar y tapar en bucle. Solo cuentan
+     // las labores confirmadas que gastan semilla o avanzan el cultivo.
+     if(['sow','water','harvest'].includes(q.action))match.publicCoins?.work?.(p,q.action)
+    }
     return reply(result)
    }
    if(q.type==='bike'||q.type==='travel'){

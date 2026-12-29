@@ -16,6 +16,21 @@
  padding:.55em .85em;background:var(--st-bg);color:#ffdc79;border-left:3px solid var(--accent);
  border-radius:4px;font:1.13em/1.2 Cond,sans-serif;pointer-events:none
 }
+.workXp{
+ position:absolute;right:0;top:calc(100% + 6px);display:flex;align-items:center;
+ gap:.65em;padding:.34em .68em;background:var(--st-bg);border-radius:4px;
+ border-left:3px solid #83ebbb;font:1.12em/1.1 Cond,sans-serif;pointer-events:none;white-space:nowrap
+}
+.workXp b{font:1.04em/1.1 Heavy,sans-serif;color:#83ebbb}
+.workXp.workUp{background:#ffcb60;color:#13212c;border-color:#ffe8b5}
+.workUp b{color:inherit}
+#hud:has(#protection:not([hidden])) #netstats,
+#netstats:has(.cotoNotice){--work-space:36px}
+.workXp{margin-top:var(--work-space,0px)}
+#netstats:has(.workXp) #feed{top:calc(100% + 42px + var(--work-space,0px))}
+@media(max-width:740px){
+ #hud:has(#barVoiceDock.outside:not([hidden])) .workXp{right:50px}
+}
 #board svg{width:1.24em;height:1.24em}
 #onlineCount{font:normal 1.28em/1.05 Cond,sans-serif}
 #mykills{padding:0 .87em;font:normal 1.04em/1 Cond,sans-serif;letter-spacing:.055em;text-transform:uppercase;

@@ -2,12 +2,46 @@ import {ITEMS,CAPACITY,pickupPlan} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {itemIcon,attackControls,pickupRequirement,reachText} from './bag.js'
 import {coinIcon} from './coinIcon.js'
+import {workTasks,XP_UNIT} from '../shared/workXp.js'
 
 const by=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==String(v))el.textContent=v}
 const hide=(el,v)=>{if(el.hidden!==v)el.hidden=v}
 const mass=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
 const percent=n=>Math.min(100,Math.max(0,n))+'%'
+
+// Agrupar el trabajo seguido y esperar a salir del mostrador, la mochila
+// o la cinemática para enseñar el abono sin tapar sus controles.
+export function workNotice(socket){
+ const tag=document.createElement('span')
+ tag.className='workXp'
+ tag.setAttribute('role','status')
+ tag.innerHTML='<span></span><b></b>'
+ let pending,visible=false,timer
+ function show(){
+  if(!pending||!visible)return
+  const {kind,units,level}=pending
+  tag.classList.toggle('workUp',!!level)
+  text(tag.firstChild,level?'¡Nivel '+level+'!':workTasks[kind]?.label??'Trabajo')
+  text(tag.lastChild,'+'+(units/XP_UNIT).toLocaleString('es-ES')+' XP')
+  if(!tag.isConnected)by('netstats').append(tag)
+  clearTimeout(timer)
+  timer=setTimeout(()=>{tag.remove();pending=null},level?5300:3000)
+ }
+ socket.on('workXp',({kind,units,from,level})=>{
+  if(!pending)pending={kind,units:0}
+  if(pending.kind!==kind)pending.kind=null
+  pending.units+=units
+  if(level>from)pending.level=level
+  show()
+ })
+ return active=>{
+  if(visible===active)return
+  visible=active
+  if(visible)show()
+  else{clearTimeout(timer);tag.remove()}
+ }
+}
 
 function publicWallet(kills){
  kills.insertAdjacentHTML('afterend',`<button id="publicWallet" type="button" aria-haspopup="dialog" aria-keyshortcuts="L" hidden>
