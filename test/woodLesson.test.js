@@ -5,7 +5,7 @@ import {START,TREE_VIEW} from '../shared/birdSite.js'
 import {groves,vegaEntry} from '../shared/vega.js'
 import {vegaTurn,townReturn} from '../shared/vegaTravel.js'
 import {scenes,filmMs,GOAL,entrance} from '../shared/woodLesson.js'
-import {CHOP_MS,HIT_MS,REGROW,poplars,visiblePoplars,nearPoplar} from '../shared/poplar.js'
+import {CHOP_MS,HIT_MS,SAW_MS,SAW_HIT_MS,REGROW,poplars,visiblePoplars,nearPoplar} from '../shared/poplar.js'
 
 function game(done=true,duel=false){
  const results=[]
@@ -60,6 +60,89 @@ test('Chopera libre · exige misión terminada y hacha propia al empezar y al im
  tick(CHOP_MS)
  assert.deepEqual(m.wood.trees,{})
  assert.ok(!p.wood.logs)
+})
+
+test('Motosierra · la herramienta elegida determina la animación y se abona el resto en un impacto',async()=>{
+ const {m,p,act,tick,here}=game()
+ const tree=groves[1].trees[0]
+ here(tree)
+ m.wood.sync(p,{woodDone:true,chainsaw:true})
+ assert.equal(m.privateState(p).woodTool,'chainsaw')
+ assert.equal(m.privateState(p).chainsaw,true)
+ assert.equal(m.publicState(p).chainsaw,undefined)
+ m.wood.trees[tree.id]={hits:4,at:m.now-REGROW*2}
+ const cuts=[]
+ m.wood.bank.saw=async(id,user,at,yaw)=>{
+  cuts.push({id,user,at,yaw})
+  const amount=10-m.wood.trees[id].hits
+  m.wood.trees[id]={hits:10,at,yaw}
+  return {amount,wood:{logs:amount,rev:1,bench:false}}
+ }
+ const start=m.now
+ act('woodChop')
+ assert.deepEqual(p.swing,{id:tree.id,since:start,chainsaw:true})
+ assert.deepEqual(m.publicState(p).farmGesture,{action:'chainsaw',id:tree.id,started:start})
+ tick(SAW_HIT_MS-1)
+ assert.equal(cuts.length,0)
+ assert.ok(p.swing)
+ act('woodChop')
+ tick(1)
+ await Promise.resolve()
+ const at=start+SAW_HIT_MS
+ assert.deepEqual(cuts,[{id:tree.id,user:p.id,at,yaw:p.yaw}])
+ assert.deepEqual(m.privateState(p).chop,{id:tree.id,at,chainsaw:true,amount:6})
+ assert.equal(m.privateState(p).wood.logs,6)
+ tick(SAW_MS-SAW_HIT_MS-1)
+ assert.ok(p.swing)
+ tick(1)
+ assert.ok(!p.swing)
+ act('woodChop')
+ assert.ok(!p.swing)
+ assert.equal(cuts.length,1)
+})
+
+test('Motosierra · se comprueba la misión, el cambio de herramienta y la puntería hasta el impacto',async()=>{
+ const {m,p,act,tick,here,cut}=game()
+ here(groves[1].trees[0])
+ let cuts=0
+ m.wood.bank.saw=async()=>{cuts++}
+ m.wood.sync(p,{axe:true,chainsaw:true,woodTool:'chainsaw'})
+ assert.equal(m.privateState(p).woodTool,'chainsaw')
+ act('woodChop')
+ assert.ok(!p.swing)
+ p.woodDone=true
+ p.woodToolPending=true
+ assert.equal(m.privateState(p).woodToolPending,true)
+ act('woodChop')
+ assert.ok(!p.swing)
+ delete p.woodToolPending
+ act('woodChop')
+ assert.ok(p.swing.chainsaw)
+ p.yaw=-Math.PI/2
+ tick(SAW_MS)
+ p.yaw=Math.PI/2
+ act('woodChop')
+ assert.ok(p.swing.chainsaw)
+ p.woodTool='axe'
+ tick(SAW_MS)
+ assert.equal(cuts,0)
+ assert.deepEqual(m.wood.trees,{})
+ assert.equal(m.privateState(p).woodTool,'axe')
+ await cut()
+ assert.equal(p.wood.logs,1)
+ assert.equal(p.chop.chainsaw,undefined)
+})
+
+test('Más madera · la herramienta de la lección siempre es el hacha prestada',async()=>{
+ const {m,p,act,here,cut}=game()
+ act('woodStart')
+ m.wood.phase(p,'cut')
+ Object.assign(p,{chainsaw:true,woodTool:'chainsaw'})
+ here(groves[1].trees[0])
+ await cut()
+ assert.equal(p.wood.logs,1)
+ assert.equal(p.woodRun.cut,1)
+ assert.equal(p.chop.chainsaw,undefined)
 })
 
 test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo diez abonos',async()=>{

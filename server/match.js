@@ -705,6 +705,10 @@ export class Match{
  }
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
+  if(v.type==='woodTool'){
+   if(!p.team&&!p.swing&&!p.cinematic&&!p.woodRun)this.wood?.select?.(p,v.tool)
+   return
+  }
   if(p.copilot&&!['exit','fire','equip','holster','reload','missionCancel'].includes(v.type))return
   if((p.smoke||p.swing)&&v.type!=='missionCancel')return
   if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
@@ -1152,7 +1156,7 @@ export class Match{
     casting:!['boat','ride','return'].includes(p.fishing.phase)}}),
    ...(p.kartTrial?.phase==='drive'&&{karting:true,speed:round(this.karts.kart.speed),steer:round(this.karts.kart.steer)}),
    ...(p.hunt&&{hunt:p.hunt}),
-   ...(p.swing?{farmGesture:{action:'chop',started:p.swing.since,id:p.swing.id}}:
+   ...(p.swing?{farmGesture:{action:p.swing.chainsaw?'chainsaw':'chop',started:p.swing.since,id:p.swing.id}}:
     p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),

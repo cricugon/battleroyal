@@ -8,10 +8,13 @@ import {cageIcon} from '../birdIcon.js'
 import {birdRelease} from '../birdRelease.js'
 import {describe as birdLabel} from '../shared/birds.js'
 import {furniture} from '../shared/furniture.js'
+import {axeOffer,chainsawOffer} from '../shared/farmStock.js'
+import {cuttingTool} from '../shared/woodLesson.js'
 import {navigate} from '../gamepadMenu.js'
 
 const icons={
  axe:'<path d="m3 20 11-14 2 2L5 22zM11 4l2-2 5 4 4 1q-1 6-6 8l-1-5zM15 12q4-1 5-5"/>',
+ chainsaw:'<g transform="rotate(-25 12 12)" stroke-width="1.5"><path d="M4 10h7l1 2v5H4zM4 11H2l-1 5h3m2-6V7h4v3m2 2V8M6.5 13v1m2-1v1M12 12h8a2 2 0 0 1 0 4h-8m3-4v-1m3 1v-1m-3 5v1m3-1v1"/><path d="M15 14h5" stroke-width=".8"/></g>',
  logs:'<circle cx="6" cy="17" r="3.5"/><circle cx="13" cy="17" r="3.5"/><circle cx="9.5" cy="11" r="3.5"/><path d="M4 14l3-2m0-4 7-5q6-2 6 4m-5 13 6-5q4-6-3-7l-6 5"/>',
  fishingRod:'<path d="M2 22l6-8 1.8 1.4-6 7Zm7-7.5Q15 3 21 3v10m-9-3-1.6-1m5.4-2.6-1.2-1.5M13 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm8-5v4a2 2 0 0 1-4 0v-2l1.5 1"/>',
  bait:'<path d="M14 4a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0ZM12.3 6v3m0 5v3a4.5 4.5 0 0 0 9 0v-4l-3 3M5 19c-6-4 0-11 5-7 5 4 11-2 7-5-3-2-4 4-1 3M3.3 15l1 0m3-4-.4 1.1"/>',
@@ -154,7 +157,13 @@ export function createBag(root,dispatch,close,openBench){
    </div>
    <div class="bg-stock">
     <h3>Suministros <span class="bg-stock-count"></span></h3>
-    <div class="bg-contents"></div>
+    <div class="bg-contents">
+     <div class="bg-tools" role="group" aria-label="Herramientas de tala" hidden>
+      ${[axeOffer,chainsawOffer].map(({item,name})=>`<button type="button" data-action="woodTool" data-tool="${item}" hidden>
+       ${icon(item)}<span>${name}<small></small></span>${icon('check')}
+      </button>`).join('')}
+     </div>
+    </div>
     <div class="bg-empty">${icon('empty')}<h4>Mochila vacía</h4><p>Recoge munición, protección y curas al explorar el pueblo.</p></div>
    </div>
   </div>
@@ -164,6 +173,7 @@ export function createBag(root,dispatch,close,openBench){
  const hp=find('.bg-health strong'),armor=find('.bg-armor strong'),weight=find('.bg-load strong')
  const track=find('.bg-track'),slots=[...root.querySelectorAll('.bg-slot')]
  const stock=find('.bg-contents'),empty=find('.bg-empty'),foot=find('.bg-footer')
+ const tools=find('.bg-tools'),cutters=[...tools.querySelectorAll('[data-tool]')]
  const specs=[],rows=new Map(),weaponCount=find('.bg-weapon-count'),stockCount=find('.bg-stock-count')
  for(const id of supplies){
   const row=document.createElement('div')
@@ -205,6 +215,11 @@ export function createBag(root,dispatch,close,openBench){
   const type=btn.dataset.action
   if(type==='close'){close();return}
   if(type==='bench')return workbench()
+  if(type==='woodTool'){
+   const tool=btn.dataset.tool
+   if(player?.[tool]&&!player.woodToolPending&&!player.woodPending&&!player.swing&&cuttingTool(player)!==tool)dispatch({type,tool})
+   return
+  }
   if(type==='pickup'){if(pickup)dispatch({type,id:pickup.id});return}
   const slot=btn.closest('[data-slot]')
   if(slot)dispatch({type,slot:Number(slot.dataset.slot)})
@@ -265,6 +280,19 @@ export function createBag(root,dispatch,close,openBench){
    set(card.querySelector('.bg-reserve'),(bag[ITEMS[id].ammo]||0)+' en reserva')
   })
   let types=0
+  // Mantener los dos botones y el foco mientras se confirma el cambio.
+  const active=cuttingTool(me),pending=me.woodToolPending?'Guardando…':me.woodPending||me.swing?'Cortando…':''
+  if(tools.hidden!==!active)tools.hidden=!active
+  if(active)for(const btn of cutters){
+   const tool=btn.dataset.tool,chosen=active===tool
+   if(btn.hidden!==!me[tool])btn.hidden=!me[tool]
+   if(btn.hidden)continue
+   types++
+   const locked=String(chosen||!!pending)
+   if(btn.getAttribute('aria-pressed')!==String(chosen))btn.setAttribute('aria-pressed',String(chosen))
+   if(btn.getAttribute('aria-disabled')!==locked)btn.setAttribute('aria-disabled',locked)
+   set(btn.querySelector('small'),chosen?'Equipada':pending||'Equipar')
+  }
   for(const [id,row] of rows){
    const count=bag[id]||0
    if(row.hidden!==(count===0))row.hidden=!count
@@ -288,7 +316,7 @@ export function createBag(root,dispatch,close,openBench){
    me.lakeTrip?'Vuelve del Arquillo para soltarlo.':
    me.vehicle||me.barSeat!=null||me.boardSeat!=null?'Ponte a pie para soltarlo.':
    me.hunt||me.smoke||me.swing||me.kartTrial||me.crossing?'Termina la acción para soltarlo.':''
-  const nextKey=[poles,looseLogs,!!me.axe,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+  const nextKey=[poles,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
    ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
    me.birdGear?.cages,me.birdGear?.bait,releaseReason,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
@@ -306,8 +334,7 @@ export function createBag(root,dispatch,close,openBench){
     return node
    }
    if(me.fishingRod)gear('fishingRod','Caña de pescar','Se equipa en el hidropedal.')
-   if(me.axe)gear('axe','Hacha','Se equipa al cortar leña en la Vega.')
-   else if(borrowed)gear('axe','Hacha de Axel','Prestada para la lección de tala.',false)
+   if(borrowed)gear('axe','Hacha de Axel','Prestada para la lección de tala.',false)
    if(looseLogs)gear('logs','Leña × '+looseLogs,'Para fabricar muebles en la mesa de trabajo de Axel.',false)
    if(me.traps)gear('trap','Cangrejera × '+me.traps,'Gasta una porción de hígado por lance.')
    if(me.birdsDone&&me.birdGear){

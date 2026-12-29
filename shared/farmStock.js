@@ -6,11 +6,13 @@ export function farmStock(stock){
 }
 
 export const farmSizes=[1,5,10]
-// Se compra con los aperos, pero se usa junto al chopo, fuera de las parcelas.
+// Las dos herramientas de tala se usan fuera de las parcelas.
 export const axeOffer={id:'tool-axe',item:'axe',name:'Hacha',price:25,group:'tools',farm:true,sell:false,
  info:'Corta leña en la Vega sin necesidad de tener huerta.'}
+export const chainsawOffer={id:'tool-chainsaw',item:'chainsaw',name:'Motosierra',price:1500,group:'tools',farm:true,sell:false,
+ info:'Tala un chopo de una vez y recoge toda la leña que quede. Elige la herramienta en la mochila.'}
 export const farmOffers=[
- axeOffer,
+ axeOffer,chainsawOffer,
  ...Object.entries(tools).map(([item,o])=>({
   ...o,id:'tool-'+item,item,group:'tools',farm:true,sell:false
  })),

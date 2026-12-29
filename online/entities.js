@@ -3,8 +3,9 @@ import {remoteKart} from './kartPilot.js'
 import {armIK} from './avatarArms.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {createVegaTool} from '../vegaHands.js'
-import {poplars,CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {poplars,CHOP_MS,HIT_MS,SAW_MS} from '../shared/poplar.js'
 import {axeModel} from '../poplarView.js'
+import {chainsawModel,sawStroke,sawGrips} from '../chainsawModel.js'
 import {poseHuntAvatar} from '../vegaWildlife.js'
 import {remotePedaller,removePedalo} from '../fishingModels.js'
 import {huntProgress} from '../shared/hunting.js'
@@ -349,6 +350,11 @@ function fallen(a,t,distance,dt){
 // the open palms inside a shared pair of gloves attached at the wrists.
 let glove
 function meleeGloves(a,show,punch){
+ if(a.gloves?.saw){
+  a.gloves.right.quaternion.copy(a.gloves.grip)
+  a.gloves.left.quaternion.copy(a.gloves.support)
+  a.gloves.saw=false
+ }
  const right=show||punch?.show>.54
  if(!!a.gloves?.right.visible===right&&!!a.gloves?.left.visible===show)return
  if(!a.gloves){
@@ -363,7 +369,8 @@ function meleeGloves(a,show,punch){
    return mesh
   }
   const fist=attach(a.foreR,false)
-  a.gloves={right:fist,left:attach(a.foreL,true),grip:fist.quaternion.clone()}
+  const left=attach(a.foreL,true)
+  a.gloves={right:fist,left,grip:fist.quaternion.clone(),support:left.quaternion.clone()}
  }
  if(show)a.gloves.right.quaternion.copy(a.gloves.grip)
  a.gloves.right.visible=right
@@ -417,14 +424,7 @@ function meleePose(a,blade,crawl,tilt,pitch){
 }
 const axeEdge=new T.Vector3(0,.596,-.161),edgeLength=axeEdge.length()
 const shaft=new T.Vector3(),bladeTurn=new T.Quaternion(),chestTurn=new T.Quaternion()
-function swingAxe(a,tool,tree,t){
- const step=T.MathUtils.smoothstep,contact=HIT_MS/CHOP_MS
- const dx=tree.x-a.x,dz=tree.z-a.z,d=hypot(dx,dz),yaw=Math.atan2(dx,dz)
- const ready=step(t,0,.22)*(1-step(t,.8,1))
- const wind=step(t,.02,.28)*(1-step(t,.26,contact))
- const strike=step(t,.28,contact)*(1-step(t,.61,.87))
- const pull=step(t,.61,.75)*(1-step(t,.75,1))
- const kick=max(0,t-contact),recoil=sin(kick*92)*Math.exp(-kick*24)
+function brace(a,d,yaw,ready){
  // Corregir el ángulo de aproximación y adelantar o retrasar el apoyo.
  // La postura de marcha se vuelve a calcular en cada fotograma.
  const body=a.body,b=body.userData.joints,offset=yaw-body.rotation.y
@@ -445,6 +445,17 @@ function swingAxe(a,tool,tree,t){
   calf.rotateX(2*knee)
   foot.rotateX(angle-knee)
  }
+}
+function swingAxe(a,tool,tree,t){
+ const step=T.MathUtils.smoothstep,contact=HIT_MS/CHOP_MS
+ const dx=tree.x-a.x,dz=tree.z-a.z,d=hypot(dx,dz),yaw=Math.atan2(dx,dz)
+ const ready=step(t,0,.22)*(1-step(t,.8,1))
+ const wind=step(t,.02,.28)*(1-step(t,.26,contact))
+ const strike=step(t,.28,contact)*(1-step(t,.61,.87))
+ const pull=step(t,.61,.75)*(1-step(t,.75,1))
+ const kick=max(0,t-contact),recoil=sin(kick*92)*Math.exp(-kick*24)
+ const body=a.body,b=body.userData.joints
+ brace(a,d,yaw,ready)
  const bend=.08*ready+(.18+.21*step(d,1,1.26))*strike-.13*wind
  const twist=.31*wind-.17*strike
  b.Spine.rotateX(bend)
@@ -471,23 +482,65 @@ function swingAxe(a,tool,tree,t){
  armIK(a.armL,a.foreL,reach.set(0,.195+.046*wind-.078*strike,0).applyQuaternion(tool.quaternion).add(tool.position),1)
 }
 
+function sawTree(a,tool,tree,t){
+ const {ready,bite,sweep,rev}=sawStroke(tool,t)
+ const dx=tree.x-a.x,dz=tree.z-a.z,d=hypot(dx,dz),yaw=Math.atan2(dx,dz)
+ brace(a,d,yaw,ready)
+ const bend=.09*ready+(.16+.24*T.MathUtils.smoothstep(d,1,1.3))*bite
+ const twist=(.06-.22*sweep)*ready
+ a.body.userData.joints.Spine.rotateX(bend)
+ a.chest.rotateY(twist)
+ a.head.rotateY(-twist)
+ a.head.rotateX(.25*ready-.71*bend)
+ // La espalda se inclina, pero el plano de corte sigue horizontal.
+ a.chest.getWorldQuaternion(chestTurn).invert()
+ bladeTurn.copy(chestTurn).multiply(a.body.quaternion).multiply(turn.setFromAxisAngle(axisY,PI))
+ tool.quaternion.premultiply(bladeTurn)
+ tool.position.set(-.1,-.23+.11*ready,.21)
+ const radius=.16+max(0,d-1.7)
+ a.chest.worldToLocal(reach.set(tree.x-radius*sin(yaw),1.28+rev*.5,tree.z-radius*cos(yaw)))
+ shaft.set(.064,.046-.14*sweep,-.68+.06*sweep).applyQuaternion(tool.quaternion)
+ tool.position.lerp(reach.sub(shaft),bite)
+ for(const side of [-1,1]){
+  const {point,rotation}=sawGrips[side<0?0:1]
+  const arm=side<0?a.armR:a.armL,fore=side<0?a.foreR:a.foreL
+  const mitt=side<0?a.gloves?.right:a.gloves?.left
+  reach.copy(point).applyQuaternion(tool.quaternion).add(tool.position)
+  if(!mitt?.visible){
+   armIK(arm,fore,reach,side)
+   continue
+  }
+  // Orientar cada guante respecto a su asa, no respecto al antebrazo.
+  bladeTurn.copy(tool.quaternion).multiply(rotation)
+  reach.add(shaft.set(0,0,.06*1.15).applyQuaternion(bladeTurn))
+  armIK(arm,fore,reach,side,0,0)
+  turn.copy(arm.parent.quaternion).multiply(arm.quaternion).multiply(fore.quaternion)
+  mitt.quaternion.copy(turn.invert()).multiply(bladeTurn)
+  a.gloves.saw=true
+ }
+}
+
 // Un gesto confirmado por el servidor, sin retransmitir la pose de
 // los brazos ni la animación del apero en cada foto de la partida.
 const implementsByTask=new Map()
 function tendField(a,gesture,now){
  const {action,started}=gesture
- const chop=action==='chop'
- const phase=Math.max(0,(now-started)/(chop?CHOP_MS:gestureMs(action)))
- if(phase>=1||chop&&!poplars[gesture.id])return false
+ const chop=action==='chop',saw=action==='chainsaw'
+ const phase=Math.max(0,(now-started)/(saw?SAW_MS:chop?CHOP_MS:gestureMs(action)))
+ if(phase>=1||(chop||saw)&&!poplars[gesture.id])return false
  if(!a.tools)a.tools=new Map()
  if(!a.tools.has(action)){
-  if(!implementsByTask.has(action))implementsByTask.set(action,chop?axeModel():createVegaTool(action))
-  const tool=implementsByTask.get(action).clone()
+  if(!saw&&!implementsByTask.has(action))implementsByTask.set(action,chop?axeModel():createVegaTool(action))
+  const tool=saw?chainsawModel():implementsByTask.get(action).clone()
   a.chest.add(tool)
   a.tools.set(action,tool)
  }
  const tool=a.gardenTool=a.tools.get(action)
  tool.visible=true
+ if(saw){
+  sawTree(a,tool,poplars[gesture.id],phase)
+  return true
+ }
  if(chop){
   swingAxe(a,tool,poplars[gesture.id],phase)
   return true
@@ -650,7 +703,8 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar,sharedBoat){
  const melee=!seated&&!t.dead&&!t.smoke&&a.vault==null&&(t.weapon==='knife'||!t.weapon&&a.strike?.weapon==='fists')
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
  const punch=t.boardSeat!=null&&boardPunch(p,t.boardSeat)
- const chopping=t.farmGesture?.action==='chop'&&!t.dead&&serverTime-t.farmGesture.started<CHOP_MS
+ const task=t.farmGesture?.action
+ const chopping=(task==='chop'||task==='chainsaw')&&!t.dead&&serverTime-t.farmGesture.started<(task==='chop'?CHOP_MS:SAW_MS)
  meleeGloves(a,distance<9&&(melee||chopping),punch)
  if(t.dead){
   poseHuntAvatar(a,time,null)
@@ -832,6 +886,8 @@ export function createEntities(scene,soft=false,duel=false){
   stage.remove(a.group)
   a.kart?.userData.dispose()
   removePedalo(a.pedalo)
+  // Solo las matrices de eslabones y virutas pertenecen a este jugador.
+  a.tools?.get('chainsaw')?.traverse(part=>{if(part.isInstancedMesh)part.dispose()})
   ghost(a,false)
   // The mesh shares its geometry and atlas with other residents.
   a.body.userData.dispose()

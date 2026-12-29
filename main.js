@@ -25,7 +25,7 @@ import {frameLimiter} from './quality.js'
 import {setupGraphics} from './graphics.js'
 import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
-import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound,chopSound,knockSound} from './sound.js'
+import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound,chopSound,sawSound,knockSound} from './sound.js'
 import {createBag} from './online/bag.js'
 import {createStatus} from './online/status.js'
 import {createStreaks} from './online/streaks.js'
@@ -56,7 +56,7 @@ import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
 import {createWoodView} from './woodView.js'
 import {createAxeView} from './poplarView.js'
-import {CHOP_MS,poplars,HITS_PER_TREE,visiblePoplars} from './shared/poplar.js'
+import {CHOP_MS,SAW_MS,poplars,HITS_PER_TREE,visiblePoplars} from './shared/poplar.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
 import {createVegaView} from './vegaView.js'
@@ -693,6 +693,9 @@ export async function game(socket,duel,accountId,openWallet){
   }
   p.woodDone=!!me.woodDone
   p.axe=!!me.axe
+  p.chainsaw=!!me.chainsaw
+  p.woodTool=me.woodTool
+  p.woodToolPending=!!me.woodToolPending
   p.woodSaving=!!me.woodSaving
   p.woodPending=!!me.woodPending
   p.chop=me.chop
@@ -734,6 +737,7 @@ export async function game(socket,duel,accountId,openWallet){
   // El radar tiene su propia señal de Echato incluso cuando está lejos.
   // Solo integramos su modelo en las físicas y la cámara de cerca.
   players=data.echato?[...data.players,data.echato]:data.players
+  if(!duel)sawSound(active()?me:null,players,clock.now())
   dining?.sync(me,players)
   games?.sync(me)
   const newLife=!old||me.life!==old.life
@@ -1150,8 +1154,9 @@ export async function game(socket,duel,accountId,openWallet){
  }
  function render(dt,force=false){
   const now=clock.now()
-  const chopping=!!(p.swing&&!me.dead&&mode==='play'&&!me.cinematic&&!p.vehicle&&now-p.swing.since<CHOP_MS)
-  axePose?.(chopping?clamp((now-p.swing.since)/CHOP_MS,0,1):null,p)
+  const duration=p.swing?.chainsaw?SAW_MS:CHOP_MS
+  const chopping=!!(p.swing&&!me.dead&&mode==='play'&&!me.cinematic&&!p.vehicle&&now-p.swing.since<duration)
+  axePose?.(chopping?clamp((now-p.swing.since)/duration,0,1):null,p)
   p.smoke=me.smoke?{kind:me.smoke.kind,elapsed:Math.max(0,now-me.smoke.started)}:null
   const safe=store.paint(p,active()&&!me.crossing&&!me.smoke,!!me.storeBusy,me.mission)
   const talking=me.storeBusy||store.speaking
@@ -1267,7 +1272,7 @@ export async function game(socket,duel,accountId,openWallet){
    socket.on('poplar',({id,...tree})=>{
     if(!p||!poplars[id]||publicPoplars[id]?.seq>=tree.seq)return
     publicPoplars[id]=tree
-    if(active()&&!p.woodRun?.practice?.[id])chopSound(distance(p,poplars[id]),tree.hits===HITS_PER_TREE)
+    if(active()&&!p.woodRun?.practice?.[id])chopSound(distance(p,poplars[id]),tree.hits===HITS_PER_TREE,tree.chainsaw)
    })
   }
   if(!duel)vega=createVegaView(p,{scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,

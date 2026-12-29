@@ -38,10 +38,10 @@ export class StoreCounter{
   }
   if(result?.fishingRod)p.fishingRod=true
   if(result?.traps)p.traps=result.traps
-  if(result?.farmStock?.tools?.axe===true){
-   p.axe=true
+  for(const tool of ['axe','chainsaw'])if(result?.farmStock?.tools?.[tool]===true){
+   p[tool]=true
    const current=this.match.players.get(p.id)
-   if(current)current.axe=true
+   if(current)current[tool]=true
   }
   if(result?.birdGear){
    p.birdGear=result.birdGear

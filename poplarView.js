@@ -2,6 +2,7 @@ import * as T from 'three'
 import {machineParts} from './machineParts.js'
 import {closedHand,guardSleeve} from './firstPersonGloves.js'
 import {poplars,HIT_MS,CHOP_MS} from './shared/poplar.js'
+import {chainsawModel,sawStroke,sawGrips} from './chainsawModel.js'
 
 const {PI,sin,cos,max}=Math
 const {smoothstep:step,clamp}=T.MathUtils
@@ -82,17 +83,60 @@ export function createAxeView(camera){
  root.visible=false
  root.add(axe,right,left,arm,other)
  camera.add(root)
+ let saw
+ function sleeveToElbow(hand,sleeve,side,span){
+  sleeve.position.copy(hand.position)
+  elbow.set(side*.28*span,-.38,-.045).sub(hand.position)
+  sleeve.scale.set(side*.001,.001,max(.00079,elbow.length()/440))
+  sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
+  sleeve.rotateZ(hand.rotation.z*.59)
+ }
  function grasp(hand,sleeve,side,along,span){
   hand.scale.set(side*.001,.001,.001)
   hand.quaternion.copy(axe.quaternion)
   hand.rotateY(side>0?.29:-1.84)
   hand.position.copy(palm.set(0,along,0).applyQuaternion(axe.quaternion)).add(axe.position)
   hand.translateZ(.057)
-  sleeve.position.copy(hand.position)
-  elbow.set(side*.28*span,-.38,-.045).sub(hand.position)
-  sleeve.scale.set(side*.001,.001,max(.00079,elbow.length()/440))
-  sleeve.quaternion.setFromUnitVectors(back,elbow.normalize())
-  sleeve.rotateZ(hand.rotation.z*.59)
+  sleeveToElbow(hand,sleeve,side,span)
+ }
+ function gripSaw(hand,sleeve,side,span){
+  const {point,rotation}=sawGrips[side>0?0:1]
+  hand.scale.set(side*.001,.001,.001)
+  hand.quaternion.copy(saw.quaternion).multiply(rotation)
+  hand.position.copy(point).applyQuaternion(saw.quaternion).add(saw.position)
+  hand.translateZ(.06)
+  sleeveToElbow(hand,sleeve,side,span)
+ }
+ function cut(t,p,span){
+  if(!saw){
+   saw=chainsawModel()
+   root.add(saw)
+  }
+  saw.visible=true
+  const {ready,bite,sweep,rev}=sawStroke(saw,t)
+  const tree=poplars[p.swing.id]
+  const depth=1.07+.32*(1-span)
+  const scale=tree?clamp((Math.hypot(p.x-tree.x,p.z-tree.z)-.13)/depth,.34,1):1
+  root.scale.setScalar(scale)
+  target.set(0,-.2,-depth)
+  if(tree){
+   inverse.copy(camera.quaternion).invert()
+   tip.set(tree.x,1.28,tree.z).sub(camera.position).applyQuaternion(inverse)
+   if(tip.z<-.1){
+    target.x=clamp(-tip.x/tip.z,-.29*span,.29*span)
+    target.y=clamp(-tip.y/tip.z,-.26,.06)
+   }
+  }
+  // Primero se alza la máquina, después la espada cruza la corteza de
+  // derecha a izquierda. En vertical la empuñadura queda más centrada.
+  saw.rotation.x=.18+(.11+target.y)*bite+rev
+  saw.rotation.y=(.86-.12*sweep)*span*span-target.x*.94
+  saw.position.set(.32*span,-.26-.91*(1-ready),-.51)
+  tip.set(.064,.046-.14*sweep,-.62).applyQuaternion(saw.quaternion)
+  saw.position.lerp(target.sub(tip),bite)
+  saw.position.y+=rev*.42
+  gripSaw(right,arm,1,span)
+  gripSaw(left,other,-1,span)
  }
  // La mano de arriba se desliza por el mango en el descenso. Al llegar
  // al árbol se frena en seco y cuesta un instante desencajar la hoja.
@@ -101,6 +145,9 @@ export function createAxeView(camera){
   if(!root.visible)return
   const t=clamp(progress,0,1),contact=HIT_MS/CHOP_MS
   const span=clamp(camera.aspect*.82,.36,1),narrow=(1-span)*1.56
+  axe.visible=!p?.swing?.chainsaw
+  if(!axe.visible)return cut(t,p,span)
+  if(saw)saw.visible=false
   const load=step(t,0,.27),down=step(t,.255,contact)
   const wind=load*(1-down),hit=clamp((t-.25)/(contact-.25),0,1)**2*(1-step(t,.6,.94))
   const pull=step(t,.58,.73)-step(t,.73,1),drop=1-step(t,0,.13)+step(t,.86,1)

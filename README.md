@@ -454,7 +454,7 @@ En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale
 3. Axel te regala la **mesa de trabajo**. Abre el inventario, elige la mesa y fabrica el **leñero**. Durante la lección puedes hacerlo a cualquier nivel y guardarlo aunque aún no tengas tierra.
 4. Vuelve con Axel por la entrada de la Vega y aparca donde recogiste el coche. Axel se lleva su hacha y tú te quedas con la mesa y el leñero.
 
-Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Ya puedes [comprar tu propia hacha](#leña-y-muebles-de-huerta) para volver a la chopera por tu cuenta. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
+Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Ya puedes [comprar un hacha o una motosierra](#leña-y-muebles-de-huerta) para volver a la chopera por tu cuenta. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
 
 ### A ras de suelo
 
@@ -552,11 +552,20 @@ Vuelve a hablar con el Mecánico. Arrastra la vista en 3D para girar el kart. Se
 
 ### Leña y muebles de huerta
 
-Para cortar leña por tu cuenta, completa [Más madera](#más-madera) con Axel y compra el **hacha** por **25 monedas** en **Súper M** o en el **Estanco**, en **Huerta → Herramientas**. Si ya terminaste la misión, ve directamente a la tienda. Hasta que la compres también verás el hacha al principio de **Comprar**. No necesitas tener huerta. El hacha se compra una sola vez y se queda en la mochila sin sumar peso.
+Para talar por libre, completa [Más madera](#más-madera) con Axel en **Todos contra todos**. En **Súper M** y en el **Estanco**, abre **Huerta → Herramientas**. Las dos herramientas también aparecen al principio de **Comprar** hasta que las tengas. No necesitas huerta. Puedes comprar cualquiera de las dos primero.
 
-Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acércate al tronco y míralo. Cada chopo intacto da **10 maderas en 10 golpes**. Si varios jugadores usan **Cortar leña** en el mismo árbol, cada uno recibe una madera por cada golpe que acierta. Los cortes se conservan hasta que cae el árbol. Si lo dejas con nueve golpes, solo le quedará una madera aunque pasen días.
+| Herramienta | Precio | Cómo se corta |
+|---|---:|---|
+| Hacha | 25 monedas | **Cortar leña** da una madera por cada golpe acertado. |
+| Motosierra | 1.500 monedas | **Talar** derriba el chopo en una sola acción y te da toda la madera que le quede. |
 
-**Las 24 horas de crecimiento empiezan al caer el chopo.** Del tocón salen brotes a las 6 horas. A las 12 horas verás un chopo joven y a las 18 uno mediano, con más ramas y hojas. Cuando recupera toda su altura a las 24 horas, vuelve a aparecer **Cortar leña**.
+La primera herramienta se equipa sola. Si tienes las dos, abre **Inventario → Suministros** y pulsa **Equipar** en la que prefieras. La marca **Equipada** indica cuál vas a usar. Puedes cambiarla en cualquier momento entre cortes. Tu cuenta recuerda la elección aunque salgas, cambies de dispositivo o se reinicie el servidor. Las dos se compran una sola vez y no añaden peso.
+
+Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acércate al tronco y míralo. Pulsa **E**, usa la acción del mando o toca el botón en pantalla. Mantente cerca y apunta al tronco hasta que termine el corte. Con la motosierra oirás subir el motor y verás saltar virutas. El aviso indica cuánta leña queda.
+
+Un chopo intacto da **10 maderas** en total entre todos los jugadores. Los cortes se conservan hasta que cae el árbol. Si alguien ha dado tres hachazos y tú terminas con la motosierra, recibes las siete restantes.
+
+**Las 24 horas de crecimiento empiezan al caer el chopo.** Del tocón salen brotes a las 6 horas. A las 12 horas verás un chopo joven y a las 18 uno mediano, con más ramas y hojas. Cuando recupera toda su altura a las 24 horas, puedes volver a cortarlo con cualquiera de las dos herramientas.
 
 #### Fabricar muebles
 
@@ -768,7 +777,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 
 En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o pulsar **Salir**. Consulta [qué se conserva al cambiar de modo](#reinicios-y-cambios-de-modo).
 
-La sección **Huerta** solo está disponible en Todos contra todos. En **Herramientas** puedes comprar el [hacha para cortar leña](#leña-y-muebles-de-huerta) tras completar **Más madera**. El hacha, los aperos, las semillas y los frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
+La sección **Huerta** solo está disponible en Todos contra todos. En **Herramientas** puedes comprar el [hacha o la motosierra para cortar leña](#leña-y-muebles-de-huerta) tras completar **Más madera**. Ambas herramientas, los aperos, las semillas y los frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
 
 Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 

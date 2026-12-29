@@ -17,6 +17,7 @@ import {soloStore} from './soloStore.js'
 import {setupKart} from './kart.js'
 import {raceRewards} from './kartGrid.js'
 import {setupVega} from './vega.js'
+import {setupWoodTools} from './woodTools.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
 import {setupLynxQuota} from './lynxQuota.js'
@@ -94,6 +95,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  soloStore(app,auth,store,clients)
  await setupKart(app,db,auth,match,clients,online)
  const retrySales=await setupVega(db,publicRoom.match,refreshWallet)
+ const toolChanges=setupWoodTools(db,match)
  await setupSoloActivity(app,db,auth,clients,publicRewards,online)
  await setupPanel(app,db,clients)
  const archiveName='Robledo-Royale.zip'
@@ -161,7 +163,10 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    if(socket.handshake.auth?.mode==='race'&&!user.kartDone)return next(new Error('Consigue tu kart en «A ras de suelo» en El Cubillo.'))
    const reason=rooms.admission(user.id,socket.handshake.auth)
    if(reason)return next(new Error(reason))
-   if(!['race','duel'].includes(socket.handshake.auth?.mode))await match.inventory.trades.get(user.id)
+   if(!['race','duel'].includes(socket.handshake.auth?.mode)){
+    await match.inventory.trades.get(user.id)
+    if(toolChanges.has(user.id))user.woodTool=await toolChanges.get(user.id)??user.woodTool
+   }
    socket.data.user=user
    next()
   }catch{next(new Error('No se ha podido validar la sesión.'))}
@@ -216,7 +221,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await retry
   await rooms.close()
   await match.inventory.flush()
-  await Promise.all([...pending,history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
+  await Promise.all([...pending,...toolChanges.values(),history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
   try{await store.closeBoards()}finally{await mongo.close()}
  }
  return {app,server,match,duels,db,close}

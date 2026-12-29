@@ -1,7 +1,7 @@
 import {STORES as stores,offersFor,tradeError} from './shared/store.js'
 import {MAX_TRAPS,MAX_CAGES,crayfishOffer,tackleOffers,tackleError} from './shared/tackle.js'
 import {cageIcon} from './birdIcon.js'
-import {axeOffer,farmOffers,farmSizes,farmTradeError} from './shared/farmStock.js'
+import {axeOffer,chainsawOffer,farmOffers,farmSizes,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
 import {ITEMS,CAPACITY} from './shared/catalog.js'
@@ -17,6 +17,7 @@ import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
 
 const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha'}
+const cuttingOffers=[axeOffer,chainsawOffer]
 const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes',hunt:'Caza de la Vega',fish:'Pesca',birds:'Aves',tools:'Herramientas'}
 const money=n=>n+(n===1?' moneda':' monedas')
 const quantity=(o,sell)=>o.farm?1:sell?o.sellCount:o.count
@@ -46,7 +47,7 @@ const glueIcon=`<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="rou
  <g fill="#ffe26d" stroke="#b06419"><ellipse cx="39" cy="9" rx="3" ry="5"/>
  <ellipse cx="51" cy="8" rx="5" ry="3"/><ellipse cx="54" cy="19" rx="3" ry="4"/><circle cx="41" cy="25" r="3"/></g>
 </svg>`
-const glyph=o=>o===axeOffer?itemIcon('axe'):o.id==='birdCage'?cageIcon:o.id==='birdBait'?glueIcon:o.hunt?itemIcon('knife'):o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
+const glyph=o=>cuttingOffers.includes(o)?itemIcon(o.item):o.id==='birdCage'?cageIcon:o.id==='birdBait'?glueIcon:o.hunt?itemIcon('knife'):o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
  farmIcons[o.item]+'"/></svg>':itemIcon(o.weapon||o.item)
 function tackleNote(data,o){
  if(o.id==='birdCage')return 'Jaulas · '+(data.birdGear?.cages??0)+' / '+MAX_CAGES+' · Ocupadas · '+(data.birdGear?.birds.length??0)
@@ -57,7 +58,8 @@ function tackleNote(data,o){
  return n===0?'Sin cebos':n===1?'Te queda 1 cebo':'Te quedan '+n+' cebos'
 }
 function stockNote(data,o){
- if(o===axeOffer)return 'Permanente · Se equipa al talar.'
+ if(cuttingOffers.includes(o))return 'Permanente · No necesitas huerta. '+(cuttingOffers.some(other=>other!==o&&data.farmStock?.tools?.[other.item])?
+  'Equípala en el inventario.':'Se equipa automáticamente.')
  if(o.group==='tools')return 'Se conserva en tu cuenta y puedes usarla en todas tus parcelas.'
  const n=data.farmStock?.[o.group]?.[o.item]??0
  return (o.sell?'Para vender':'Para sembrar')+' · '+n+' uds. en el almacén'
@@ -133,7 +135,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(o.tackle)return tackleError(data,o)
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
   if(o.hunt||o.fish)return null
-  if(o===axeOffer&&!data.woodDone)return 'Completa «Más madera» con Axel para comprar el hacha.'
+  if(cuttingOffers.includes(o)&&!data.woodDone)return 'Completa «Más madera» con Axel para comprar '+(o===axeOffer?'el hacha.':'la motosierra.')
   if(o.farm)return farmTradeError(data.farmStock,data.coins,o,batch)
   return tradeError(data,o,selling())
  }
@@ -168,7 +170,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    else if(sell&&!item.hunt&&!item.fish)row.querySelector('small').textContent='Disponibles · '+(data.bag?.[item.item]||0)
   }
   el('.smPurse b').textContent=data.guest?'Invitado':money(data.coins)
-  el('.smWeight').textContent=o===axeOffer?'Sin peso':o.farm?'Almacén':solo?'Individual':o.group==='birds'?'Sin peso':kilos.format(data.weight)+' / '+CAPACITY+' kg'
+  el('.smWeight').textContent=cuttingOffers.includes(o)?'Sin peso':o.farm?'Almacén':solo?'Individual':o.group==='birds'?'Sin peso':kilos.format(data.weight)+' / '+CAPACITY+' kg'
  }
  function choose(o){
   if(pending)return
@@ -188,7 +190,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const items=solo&&tab==='buy'?[]:farm?farmOffers.filter(o=>o.group===farmGroup):
    offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?o.upgrade:!o.upgrade)
   if(tab==='buy')items.unshift(...tackleOffers.filter(o=>o.group==='birds'?data.birdsDone:o.river?data.crayfishDone:data.fishingDone))
-  if(tab==='buy'&&canFarm&&data.woodDone&&!has(axeOffer))items.unshift(axeOffer)
+  if(tab==='buy'&&canFarm&&data.woodDone)items.unshift(...cuttingOffers.filter(o=>!has(o)))
   if(tab==='sell'&&data.game)items.unshift(...data.game)
   if(tab==='sell'&&data.fish)items.unshift(...data.fish)
   const riverLot=tab==='sell'&&crayfishOffer(data)
@@ -206,7 +208,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    riverLot?'Compramos peces por pieza y cangrejos en un solo lote, sin límite por hora.':
    sell&&data.fish?.length?'Elige un pez para venderlo entero. Su precio depende de la especie y el peso.':
    sell?'Compramos peces, caza menor entera, despiece de caza mayor y lotes de munición.':
-   tab==='buy'&&data.birdsDone?'Conservas '+(data.woodDone?'el hacha, ':'')+'la caña, las cangrejeras, las jaulas, las aves y la liga aunque mueras o salgas. Solo Axel compra los pájaros.':
+   tab==='buy'&&data.birdsDone?'Conservas '+(data.woodDone?'el hacha, la motosierra, ':'')+'la caña, las cangrejeras, las jaulas, las aves y la liga aunque mueras o salgas. Solo Axel compra los pájaros.':
    tab==='buy'&&data.crayfishDone?'Conservas la caña y las cangrejeras. Si mueres o sales, pierdes los consumibles.':
    tab==='buy'&&data.fishingDone?'Conservas la caña. Si mueres o sales, pierdes los consumibles de la mochila.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':

@@ -119,6 +119,7 @@ test('Cambio de modo, reinicio real y Salir respetan el equipo de cada cuenta y 
  const {user:{id}}=await res.json(),filter={_id:new ObjectId(id)}
  let Cookie=res.headers.get('set-cookie').split(';')[0]
  await users.updateOne(filter,{$set:{wood:{logs:17,rev:3,bench:true},woodStorage:{V01:{0:{logs:44}}},
+  'missions.wood.runs':1,'farmStock.tools':{axe:true,chainsaw:true},
   'missions.fishing.runs':1,'missions.crayfish.runs':1,'missions.hunt.runs':1,'missions.kart.runs':1}})
  async function connect(mode='public',replace){
   socket=io(url,{extraHeaders:{Cookie},auth:{mode,replace},autoConnect:false,transports:['websocket'],reconnection:false})
@@ -149,12 +150,17 @@ test('Cambio de modo, reinicio real y Salir respetan el equipo de cada cuenta y 
  check((await connect()).me)
  await exit('switchMode')
  check((await connect()).me)
+ socket.emit('action',{type:'woodTool',tool:'chainsaw'})
+ const signal=AbortSignal.timeout(6000)
+ while((await once(socket,'state',{signal}))[0].me.woodTool!=='chainsaw'){}
  Object.assign(svc.match.players.get(id),vegaEntry)
  await svc.close()
  svc=null
  await boot()
  const restored=await connect()
  check(restored.me)
+ assert.ok(restored.me.axe&&restored.me.chainsaw)
+ assert.equal(restored.me.woodTool,'chainsaw')
  assert.equal(restored.me.wood.logs,17)
  assert.equal(restored.me.x,vegaEntry.x)
  assert.equal(restored.me.z,vegaEntry.z)
@@ -178,6 +184,7 @@ test('Cambio de modo, reinicio real y Salir respetan el equipo de cada cuenta y 
  assert.equal(empty.me.fishBag,undefined)
  assert.deepEqual(empty.me.weapons,[null,null])
  assert.equal(empty.me.wood.logs,0)
+ assert.equal(empty.me.woodTool,'chainsaw')
  assert.equal(empty.me.x,vegaEntry.x)
  await svc.match.inventory.flush()
  const saved=await users.findOne(filter)

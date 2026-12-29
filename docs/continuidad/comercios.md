@@ -69,9 +69,9 @@ La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo d
 
 ### El hacha para la chopera
 
-En **Todos contra todos**, al terminar [Más madera](misiones.md#más-madera) se puede comprar un [hacha](../../shared/farmStock.js) por **25 monedas** en Súper M o en el Estanco, en **Huerta → Herramientas**. [Axel](personajes.md#axel) se lleva la suya. Para volver a cortar leña por libre hace falta comprar una propia, incluso si la cuenta ya tenía completada la misión. No hace falta tener huerta.
+En **Todos contra todos**, al terminar [Más madera](misiones.md#más-madera) se pueden comprar [el hacha por 25 monedas o la motosierra por 1.500](../../shared/farmStock.js) en Súper M y en el Estanco, en **Huerta → Herramientas**. [Axel](personajes.md#axel) se lleva su hacha. Para volver a cortar leña por libre basta con tener una de las dos herramientas. No hace falta tener huerta.
 
-El [mostrador](../../server/store.js) comprueba que la cuenta terminó la misión y solo cobra una vez. El hacha se queda en la [mochila](../../online/bag.js) sin sumar peso. Un jugador puede tener la mesa de trabajo y seguir pendiente de terminar la salida o de comprar el hacha.
+El [mostrador](../../server/store.js) comprueba que la cuenta terminó la misión y solo cobra una vez por herramienta. Ninguna suma peso. La primera queda equipada y el jugador puede alternarlas desde la [mochila](../../online/bag.js). El [servidor](../../server/woodTools.js) guarda su elección. Tener la mesa de trabajo no demuestra que haya terminado el viaje ni que haya comprado una herramienta.
 
 ### La compra de caza
 

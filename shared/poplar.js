@@ -4,6 +4,7 @@ import {groves} from './vega.js'
 export const poplars=groves.flatMap(g=>g.trees)
 export const REGROW=24*60*60*1000
 export const CHOP_MS=1200,HIT_MS=600
+export const SAW_MS=2550,SAW_HIT_MS=1900
 export const HITS_PER_TREE=10
 // El reloj de crecimiento empieza con la caída. Un tajo parcial puede
 // conservarse indefinidamente, aunque solo quede una unidad de leña.

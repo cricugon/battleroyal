@@ -16,7 +16,7 @@ import {lowered} from './shared/stance.js'
 import {inVega,vegaEntry,frontage,groves} from './shared/vega.js'
 import {vegaTurn} from './shared/vegaTravel.js'
 import {nearPoplar,poplars,felled,treeHits,HITS_PER_TREE} from './shared/poplar.js'
-import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError} from './shared/woodLesson.js'
+import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError,cuttingTool} from './shared/woodLesson.js'
 
 const {smoothstep:step}=MathUtils
 function bench(){
@@ -196,13 +196,16 @@ export function createWoodView(scene,driverModel){
     actors(cast,m,p,(now-m.since)/1000)
     if(m.readyAt)return task('¡Veinte maderas! Axel tiene algo para ti.')
    }
-   if(p.swing||p.woodPending)return task(count+' · Cortando…')
+   const sawing=!run&&cuttingTool(p)==='chainsaw'
+   if(p.swing||p.woodPending)return task(count+(sawing?' · Talando…':' · Cortando…'))
    if(tree){
     const missing=!run&&freeChopError(p)
     if(missing)return task(missing)
     if(lowered(p))return task('Ponte de pie para cortar leña.')
-    const hits=treeHits(p.poplars?.[tree.id],now)
-    return task(count,'Cortar leña · '+(hits+1)+'/'+HITS_PER_TREE,'woodChop')
+    const hits=treeHits(p.poplars?.[tree.id],now),remaining=HITS_PER_TREE-hits
+    if(sawing)return task(count+' · Motosierra','Talar · '+remaining+(remaining===1?' madera':' maderas'),'woodChop')
+    const left=remaining===1?'Queda 1 en el chopo':'Quedan '+remaining+' en el chopo'
+    return task(run?count:count+' · '+left,'Cortar leña · '+(hits+1)+'/'+HITS_PER_TREE,'woodChop')
    }
    if(!run)return
    const target=nextTree(p,now)

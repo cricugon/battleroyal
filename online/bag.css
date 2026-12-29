@@ -109,6 +109,31 @@
  position:absolute;inset:0;display:grid;place-items:center;font:normal 40px/1 Cond,sans-serif;color:#ffffff46
 }
 #bag .bg-stock{display:flex;flex-direction:column}
+#bag .bg-tools{
+ display:flex;gap:8px;margin-bottom:5px
+}
+#bag .bg-tools button{
+ flex:1;min-width:0;min-height:58px;display:flex;align-items:center;gap:10px;padding:8px 11px;
+ color:#e4e9e9;background:#ffffff06;border:1px solid #ffffff30;border-radius:4px;
+ text-align:left;font:normal 19px/1.1 Cond,sans-serif;touch-action:manipulation
+}
+#bag .bg-tools[hidden],#bag .bg-tools button[hidden]{display:none}
+#bag .bg-tools button[aria-pressed=true]{
+ color:var(--bg-gold);border-color:#ffca42b0;background:linear-gradient(115deg,#ffca421c,#ffca4205)
+}
+#bag .bg-tools button[aria-disabled=true]{cursor:default}
+#bag .bg-tools button[aria-disabled=false]:hover{border-color:#ffffff75;background:#ffffff12}
+#bag .bg-tools button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#bag .bg-tools small{display:block;font:normal 13px/1.2 Barlow,sans-serif;color:var(--bg-dim);margin-top:3px}
+#bag .bg-tools button[aria-pressed=true] small{color:inherit}
+#bag .bg-tools svg{flex:none;width:29px;height:29px;stroke-width:1.55}
+#bag .bg-tools svg:last-child{width:17px;height:17px;stroke-width:2.5;margin-left:auto}
+#bag .bg-tools button[aria-pressed=false] svg:last-child{display:none}
+@media(max-width:405px){
+ #bag .bg-tools button{gap:6px;padding:7px;min-height:52px;font-size:17px}
+ #bag .bg-tools svg{width:23px;height:23px}
+ #bag .bg-tools svg:last-child{width:14px;height:14px}
+}
 #bag .bg-empty{
  display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;
  flex:1;color:var(--bg-dim);padding:30px 12px;background:#0b14193b;border:1px dashed #ffffff1a

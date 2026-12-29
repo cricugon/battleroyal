@@ -216,23 +216,31 @@ function receipt(){
  const canvas=document.createElement('canvas')
  canvas.width=384;canvas.height=96
  const g=canvas.getContext('2d')
- g.fillStyle='#252012e8'
- g.beginPath();g.roundRect(3,3,378,90,44);g.fill()
- g.lineWidth=4;g.strokeStyle='#ffce78';g.stroke()
- g.fillStyle='#fff5dd';g.font='bold 50px Arial';g.fillText('+1 madera',89,65,269)
- g.translate(48,48);g.rotate(-.63)
- g.fillStyle='#bc6d34';g.fillRect(-21,-17,46,34)
- g.fillStyle='#eca956';g.fillRect(-17,-12,42,6)
- for(let i=0;i<4;i++){
-  g.fillStyle=i%2?'#ffdc92':'#8c4a26'
-  g.beginPath();g.ellipse(20,0,13-i*3,18-i*4,0,0,2*PI);g.fill()
- }
  const map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace
  const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,depthTest:false,toneMapped:false})
  const mesh=new T.Mesh(new T.PlaneGeometry(1,.25),mat)
  mesh.name='Madera recogida'
  mesh.renderOrder=16
+ mesh.userData.showAmount=amount=>{
+  if(mesh.userData.amount===amount)return
+  mesh.userData.amount=amount
+  g.clearRect(0,0,384,96)
+  g.fillStyle='#252012e8'
+  g.beginPath();g.roundRect(3,3,378,90,44);g.fill()
+  g.lineWidth=4;g.strokeStyle='#ffce78';g.stroke()
+  g.fillStyle='#fff5dd';g.font='bold 50px Arial';g.fillText('+'+amount+' madera',89,65,269)
+  g.save()
+  g.translate(48,48);g.rotate(-.63)
+  g.fillStyle='#bc6d34';g.fillRect(-21,-17,46,34)
+  g.fillStyle='#eca956';g.fillRect(-17,-12,42,6)
+  for(let i=0;i<4;i++){
+   g.fillStyle=i%2?'#ffdc92':'#8c4a26'
+   g.beginPath();g.ellipse(20,0,13-i*3,18-i*4,0,0,2*PI);g.fill()
+  }
+  g.restore()
+  map.needsUpdate=true
+ }
  return mesh
 }
 
@@ -259,11 +267,12 @@ export function woodEffects(root){
  function finish(p,now){
   if(chips.count)chips.instanceMatrix.needsUpdate=chips.instanceColor.needsUpdate=true
   const tree=poplars[p.chop?.id]
-  const t=(now-p.chop?.at)/1000
+  const t=(now-p.chop?.at)/(p.chop?.chainsaw?1650:1000)
   // El recibo personal confirma la madera, incluso si otro jugador ya ha
   // dado el siguiente golpe sobre ese mismo árbol.
   label.visible=!!tree&&t>=0&&t<1
   if(!label.visible)return
+  label.userData.showAmount(p.chop.amount??1)
   const d=clampSize(Math.hypot(p.x-tree.x,p.z-tree.z))
   const yaw=Math.atan2(p.x-tree.x,p.z-tree.z)
   label.position.set(tree.x,1.42+.41*step(t,0,1),tree.z)

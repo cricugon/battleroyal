@@ -3,9 +3,9 @@ import {START,TREE_VIEW} from '../shared/birdSite.js'
 import {atAxel,onFoot} from '../shared/birds.js'
 import {saleFirst} from '../shared/birdSales.js'
 import {groves,inVega,vegaEntry} from '../shared/vega.js'
-import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS} from '../shared/poplar.js'
+import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS,SAW_MS,SAW_HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
-import {GOAL,gap,destination,entrance,filmMs,freeChopError} from '../shared/woodLesson.js'
+import {GOAL,gap,destination,entrance,filmMs,freeChopError,cuttingTool} from '../shared/woodLesson.js'
 import {crayfish,freeze} from './missions.js'
 import {recoverySpace} from '../shared/driving.js'
 import {still} from '../shared/motion.js'
@@ -13,6 +13,7 @@ import {lowered} from '../shared/stance.js'
 
 const driving=p=>p.vehicle===p.woodCar&&p.vehicle?.driver===p.id
 const available=p=>onFoot(p)&&p.connected&&!p.trading&&!p.cinematic&&!p.vegaBusy&&!p.kartTrial
+const usingSaw=p=>!p.woodRun&&cuttingTool(p)==='chainsaw'
 
 export class WoodLesson{
  constructor(match){
@@ -29,6 +30,9 @@ export class WoodLesson{
   if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
   if(user.woodDone)p.woodDone=true
   if(user.axe)p.axe=true
+  if(user.chainsaw)p.chainsaw=true
+  if(user.woodTool&&!p.woodToolPending)p.woodTool=user.woodTool
+  p.woodTool=cuttingTool(p)
  }
  snapshot(p){
   if(p.bot||p.team)return
@@ -38,6 +42,9 @@ export class WoodLesson{
   if(p.woodDone)state.woodDone=true
   else if(this.match.publicCoins?.savingWood?.has(p.id))state.woodSaving=true
   if(p.axe)state.axe=true
+  if(p.chainsaw)state.chainsaw=true
+  if(p.axe||p.chainsaw)state.woodTool=cuttingTool(p)
+  if(p.woodToolPending)state.woodToolPending=true
   if(p.woodRun)state.mission={...p.woodRun}
   if(p.swing)state.swing=p.swing
   if(p.chop&&this.match.now-p.chop.at<2300)state.chop=p.chop
@@ -98,7 +105,7 @@ export class WoodLesson{
   m.notice(p,'No hay sitio libre cerca.')
  }
  canChop(p){
-  if(!available(p)||lowered(p)||this.busy.has(p.id))return false
+  if(!available(p)||lowered(p)||p.woodToolPending||this.busy.has(p.id))return false
   if(p.woodRun)return p.woodRun.phase==='cut'&&!p.woodRun.readyAt
   return !this.match.missionFor(p)&&!freeChopError(p)
  }
@@ -123,23 +130,24 @@ export class WoodLesson{
   if(!this.bank||p.swing||!this.canChop(p))return
   const tree=nearPoplar(p,visiblePoplars(this.trees,p.woodRun),m.now)
   if(!tree)return m.notice(p,'Acércate y mira hacia el tronco de un chopo.')
-  p.swing={id:tree.id,since:m.now}
+  p.swing={id:tree.id,since:m.now,...(usingSaw(p)&&{chainsaw:true})}
   p.reloadAt=0
   p.input.firing=false
  }
  async strike(p,swing){
   const m=this.match,run=p.woodRun
-  if(!this.canChop(p)||nearPoplar(p,visiblePoplars(this.trees,run),m.now)?.id!==swing.id)return
+  if(!this.canChop(p)||!!swing.chainsaw!==usingSaw(p)||nearPoplar(p,visiblePoplars(this.trees,run),m.now)?.id!==swing.id)return
   this.busy.add(p.id)
   const at=m.now,yaw=p.yaw,practice=run?.practice?.[swing.id],gift=run?.cut===GOAL-1
   try{
-   const wood=practice
+   const result=swing.chainsaw?await this.bank.saw(swing.id,p.id,at,yaw):practice
     ?await this.bank.practiceHit(p.id,run.started+'-'+run.carId+'-'+run.cut,gift)
     :await this.bank.hit(swing.id,p.id,at,yaw,gift)
+   const wood=swing.chainsaw?result?.wood:result
    if(!wood)return m.notice(p,'Ese chopo ya ha caído.')
    if(wood.rev>=(p.wood?.rev??0))p.wood=wood
    if(p.dead||!p.connected||m.players.get(p.id)!==p)return
-   p.chop={id:swing.id,at}
+   p.chop={id:swing.id,at,...(swing.chainsaw&&{chainsaw:true,amount:result.amount})}
    if(run&&run===p.woodRun&&run.phase==='cut'){
     if(practice)run.practice={...run.practice,[swing.id]:{hits:practice.hits+1,at,yaw}}
     run.cut++
@@ -154,8 +162,8 @@ export class WoodLesson{
  step(p){
   const m=this.match,s=p.swing
   if(s){
-   if(m.now-s.since>=HIT_MS&&!s.hit){s.hit=true;this.strike(p,s)}
-   if(m.now-s.since>=CHOP_MS)delete p.swing
+   if(m.now-s.since>=(s.chainsaw?SAW_HIT_MS:HIT_MS)&&!s.hit){s.hit=true;this.strike(p,s)}
+   if(m.now-s.since>=(s.chainsaw?SAW_MS:CHOP_MS))delete p.swing
   }
   const run=p.woodRun,car=p.woodCar
   if(!run)return

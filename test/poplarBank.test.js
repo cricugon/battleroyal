@@ -89,6 +89,62 @@ test('Chopera · el noveno golpe se conserva durante días y solo la caída inic
  assert.equal((await readTree()).hits,1)
 })
 
+test('Motosierra · derriba de una vez y abona solo la madera que queda hasta la siguiente regeneración',integration,async t=>{
+ const {db,a,trees,read,readTree}=await setup(t)
+ await trees.insertMany([
+  {_id:1,hits:9,limit:10,at:now-REGROW*4,yaw:0,seq:19},
+  {_id:2,hits:4,at:now-REGROW*7,yaw:0,seq:4},
+  {_id:3,hits:5,at:now,yaw:0,seq:5}
+ ])
+ const m=room(a),bank=await setupPoplars(db,m)
+ for(const id of [-1,0.5,poplars.length,'0'])assert.equal(bank.saw(id,a.id,now,0),undefined)
+ const first=await bank.saw(0,a.id,now,.7)
+ assert.deepEqual(first,{amount:10,wood:woodStock({logs:10,rev:1})})
+ assert.deepEqual(m.events.at(-1),{type:'poplar',data:{id:0,hits:10,at:now,yaw:.7,seq:1,chainsaw:true}})
+ assert.deepEqual(await readTree(),{_id:0,hits:10,limit:10,at:now,yaw:.7,seq:1})
+ assert.equal((await bank.saw(1,a.id,now,.8)).amount,1)
+ assert.equal((await bank.saw(2,a.id,now,.9)).amount,6)
+ for(const id of [0,1,2,3])assert.equal(await bank.saw(id,a.id,now+REGROW-1,1),undefined)
+ assert.deepEqual((await read(a)).wood,{logs:17,rev:3})
+ const next=await bank.saw(0,a.id,now+REGROW,1)
+ assert.equal(next.amount,10)
+ assert.deepEqual(next.wood,woodStock({logs:27,rev:4}))
+ assert.equal((await bank.saw(3,a.id,now+REGROW,1)).amount,10)
+ assert.deepEqual((await read(a)).wood,{logs:37,rev:5})
+})
+
+test('Motosierra · dos servidores compiten con hacha o motosierra sin superar diez leñas por árbol',integration,async t=>{
+ const {db,a,b,read,readTree}=await setup(t)
+ const [one,two]=await Promise.all([setupPoplars(db,room(a)),setupPoplars(db,room(b))])
+ for(const id of [0,1])for(let i=0;i<3;i++)await one.hit(id,a.id,now+1200*i,0,false)
+ const at=now+4000
+ const result=await Promise.all([one.saw(0,a.id,at,1),two.saw(0,b.id,at,2)])
+ assert.deepEqual(result.filter(Boolean).map(r=>r.amount),[7])
+ const [axe,saw]=await Promise.all([one.hit(1,a.id,at,1,false),two.saw(1,b.id,at,2)])
+ assert.equal(saw.amount,axe?6:7)
+ assert.equal((await read(a)).wood.logs+(await read(b)).wood.logs,20)
+ for(const id of [0,1]){
+  const tree=await readTree(id)
+  assert.equal(tree.hits,10)
+  assert.equal(tree.payment,undefined)
+ }
+})
+
+test('Motosierra · el recibo pendiente guarda la cantidad exacta y solo se ingresa una vez',integration,async t=>{
+ const {db,a,trees,read,readTree}=await setup(t)
+ await trees.insertOne({_id:0,hits:3,limit:10,at:now-5000,seq:3,yaw:0})
+ const broken=await setupPoplars({collection:name=>name==='poplars'?trees:{
+  async findOneAndUpdate(){throw Error('Corte antes de ingresar')}
+ }},room(a))
+ await assert.rejects(broken.saw(0,a.id,now,1),/Corte antes de ingresar/)
+ assert.deepEqual((await readTree()).payment,{user:a.id,gift:false,amount:7})
+ assert.equal((await read(a)).wood,undefined)
+ await Promise.all([setupPoplars(db,room()),setupPoplars(db,room())])
+ assert.equal((await readTree()).payment,undefined)
+ assert.deepEqual((await read(a)).wood,{logs:7,rev:1})
+ assert.deepEqual((await read(a)).woodHits,{0:4})
+})
+
 test('Más madera · dos servidores confirman el mismo golpe privado sin duplicar la leña ni alterar los chopos públicos',integration,async t=>{
  const {db,a,b,trees,read}=await setup(t)
  const stump={_id:0,hits:10,limit:10,seq:10,at:now,yaw:0}

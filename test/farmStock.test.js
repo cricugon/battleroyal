@@ -25,7 +25,7 @@ async function fixture(t){
 }
 
 test('Huerta · las dos tiendas venden los mismos aperos y semillas, y solo compran frutos',()=>{
- const equipment={...tools,axe:{price:25}}
+ const equipment={...tools,axe:{price:25},chainsaw:{price:1500}}
  assert.equal(new Set(farmOffers.map(o=>o.id)).size,Object.keys(equipment).length+2*Object.keys(crops).length)
  for(const o of farmOffers){
   if(o.group==='tools'){
@@ -71,6 +71,36 @@ test('Hacha · exige «Más madera» confirmada y recupera una compra sin cobrar
  assert.equal(bought.farmStock.tools.axe,true)
  assert.ok((await trade(id,order(axe.id,1),p)).error)
  assert.deepEqual((await users.findOne({_id})).storeReceipts.map(r=>r.delta),[-25])
+})
+
+test('Motosierra · 1.500 monedas tras la lección, sin parcela ni hacha previa y sin duplicar la compra',integration,async t=>{
+ const {id,p,users,_id,trade,read}=await fixture(t)
+ const saw=order('tool-chainsaw',0)
+ assert.match((await trade(id,saw,p)).error,/Más madera/)
+ p.woodDone=true
+ await users.updateOne({_id},{$set:{coins:3025}})
+ assert.ok((await trade(id,saw,p)).error)
+ await users.updateOne({_id},{$set:{'missions.wood.runs':1,coins:1499}})
+ assert.ok((await trade(id,saw,p)).error)
+ assert.equal((await read(id)).coins,1499)
+ await users.updateOne({_id},{$set:{coins:3025}})
+ for(const bad of [{...saw,count:5},{...saw,sell:true},{...saw,price:25}]){
+  assert.ok((await trade(id,bad,p)).error)
+ }
+ assert.ok((await trade(id,saw,null)).error)
+ assert.ok((await trade(id,saw,{...p,team:'red'})).error)
+ const bought=await trade(id,saw,p,randomUUID(),'estanco')
+ assert.equal(bought.error,undefined)
+ assert.equal(bought.coins,1525)
+ assert.deepEqual(bought.farmStock.tools,{chainsaw:true})
+ assert.equal(p.woodTool,'chainsaw')
+ assert.equal(p.chainsaw,true)
+ assert.ok((await trade(id,order(saw.id,1),p)).error)
+ assert.equal((await trade(id,order('tool-axe',1),p)).coins,1500)
+ const saved=await users.findOne({_id})
+ assert.equal(p.woodTool,'chainsaw')
+ assert.equal(saved.woodTool,'chainsaw')
+ assert.deepEqual(saved.storeReceipts.map(r=>r.delta),[-1500,-25])
 })
 
 test('Huerta · del Estanco a Súper M en Todos contra todos, sin tocar la mochila ni comerciar en Individual',integration,async t=>{

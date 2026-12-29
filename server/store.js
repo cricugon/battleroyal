@@ -6,6 +6,7 @@ import {fishOffers} from '../shared/fish.js'
 import {MAX_TRAPS,MAX_CAGES,birdGear,crayfishOffer,tackleOffers} from '../shared/tackle.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
+import {cuttingTool} from '../shared/woodLesson.js'
 import {barMenu} from '../shared/barMenu.js'
 import {boardDrinks,boardSeats} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
@@ -96,8 +97,9 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
   // propiedad se comprueban al escribir, no con la copia del jugador.
-  const rod=id==='fishingRod',trap=id==='trap',birds=offer.group==='birds',axe=id==='tool-axe'
-  if(axe&&!p.woodDone)return reject('Completa «Más madera» con Axel para comprar el hacha.')
+  const rod=id==='fishingRod',trap=id==='trap',birds=offer.group==='birds'
+  const woodTool=id==='tool-axe'||id==='tool-chainsaw'
+  if(woodTool&&!p.woodDone)return reject('Completa «Más madera» con Axel para comprar '+(id==='tool-axe'?'el hacha.':'la motosierra.'))
   if(birds&&!p.birdsDone)return reject('Completa «Más vale pájaro en mano» con Axel.')
   if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Axel.')
   if(offer.tackle&&!birds&&!offer.river&&!p.fishingDone)return reject('Completa «El negocio del sedal» en el parque de Angelón.')
@@ -155,10 +157,14 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    receipt.count=order.count
    filter['storeReceipts.token']={$ne:token}
    update.$inc.farmVersion=1
-   if(axe)filter['missions.wood.runs']={$gt:0}
    if(offer.group==='tools'){
     filter[key]={$ne:true}
     update.$set={[key]:true}
+    if(woodTool){
+     filter['missions.wood.runs']={$gt:0}
+     // La primera se equipa sola. Comprar la otra respeta la selección.
+     update.$set.woodTool=cuttingTool(p)??offer.item
+    }
    }else{
     if(sell)filter[key]={$gte:order.count}
     update.$inc[key]=sell?-order.count:order.count
@@ -185,7 +191,10 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(!bag[offer.item])delete bag[offer.item]
   }
   function settle(committed){
-   if(axe&&committed)p.axe=true
+   if(woodTool&&committed){
+    p[offer.item]=true
+    p.woodTool=update.$set.woodTool
+   }
    if(trap||birds)return
    if(committed&&offer.fee)return coto.settle(userId,offer.coto.owner)
    if(rod){

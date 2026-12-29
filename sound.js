@@ -1,6 +1,7 @@
 import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
+import {chainsawAudio} from './chainsawSound.js'
 import {createCarAudio,createPedaloRadio,cupraPlaylist,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
 import {charangaMix,createFiestaAudio} from './fiestaAudio.js'
 import {createBarAudio} from './barAudio.js'
@@ -25,7 +26,7 @@ const stations={
  crayfish:{url:SOUND_TRACKS.crayfish,title:'El Hombre y la Tierra · Banda sonora original',duration:188.7,gain:1.55},
  cupra:cupraPlaylist(SOUND_TRACKS)
 }
-let ctx,buses,tones,vehicles,nextBird=0
+let ctx,buses,tones,vehicles,saws,nextBird=0
 let weather,wetPavement=0,birds=1
 let barAudio,inBar=false,paused=true,stationTime
 const limit=v=>Math.min(1,Math.max(0,v))
@@ -147,6 +148,7 @@ export function mute(){
 }
 export function quiet(keepVoice=false){
  paused=true
+ saws?.()
  stopCarAudio()
  barAudio?.(false,isMuted,true)
  inBar=false
@@ -154,12 +156,22 @@ export function quiet(keepVoice=false){
  if(ctx&&!keepVoice)ctx.suspend()
 }
 export function bang(){tones?.bang()}
-export function chopSound(distance,fall){
+export function sawSound(me,players,now){
+ if(!me||ctx?.state!=='running'||paused||isMuted('effects'))return saws?.()
+ if(!saws){
+  if(!me.swing?.chainsaw&&!players.some(p=>p.farmGesture?.action==='chainsaw'))return
+  saws=chainsawAudio(ctx,buses.effects)
+ }
+ saws(me,players,now)
+}
+export function chopSound(distance,fall,chainsaw=false){
  if(distance>38||ctx?.state!=='running'||paused||isMuted('effects'))return
  const v=1/(1+.24*distance)
- tones.tone(4700,620,.72*v,.095,0,true)
- tones.tone(350,183,.55*v,.17)
- tones.tone(155,76,.58*v,.21,.012)
+ if(!chainsaw){
+  tones.tone(4700,620,.72*v,.095,0,true)
+  tones.tone(350,183,.55*v,.17)
+  tones.tone(155,76,.58*v,.21,.012)
+ }
  if(!fall)return
  // Las fibras crujen antes de que la copa toque el suelo.
  for(const t of [.18,.27,.39,.45,.71,.85,1.08])tones.tone(2100,180,.28*v,.184,t,true)

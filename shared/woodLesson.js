@@ -4,10 +4,17 @@ import {axeOffer} from './farmStock.js'
 
 export const TITLE='Más madera'
 export const GOAL=20
+// Las cuentas anteriores a la motosierra solo tenían hacha. No hace falta
+// guardar una preferencia para poder usar la primera herramienta comprada.
+export function cuttingTool(p){
+ if(p.chainsaw&&(!p.axe||p.woodTool==='chainsaw'))return 'chainsaw'
+ return p.axe?'axe':null
+}
 export function freeChopError(p){
  if(p.woodSaving)return 'Guardando la misión de Axel…'
  if(!p.woodDone)return 'Completa «Más madera» con Axel en el parque de Angelón.'
- if(!p.axe)return 'Compra el hacha en Súper M o el estanco · Huerta → Herramientas.'
+ if(!cuttingTool(p))return 'Compra el hacha o la motosierra en Súper M o el estanco · Huerta → Herramientas.'
+ if(p.woodToolPending)return 'Cambiando de herramienta…'
 }
 export const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const entrance=g=>({x:frontage,y:0,z:g.gateZ})

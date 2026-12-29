@@ -75,6 +75,24 @@ test('Más madera · el árbol sigue para vender aves y la tala indica qué falt
  assert.notEqual(paint()?.action,'woodChop')
  p.poplars[0].at=-REGROW
  assert.equal(paint().prompt,'Cortar leña · 1/10')
+ p.axe=false
+ p.chainsaw=true
+ assert.equal(paint().action,'woodChop')
+ assert.equal(paint().prompt,'Talar · 10 maderas')
+ p.poplars[0]={hits:5,at:0}
+ assert.equal(paint().prompt,'Talar · 5 maderas')
+ p.axe=true
+ p.woodTool='axe'
+ assert.equal(paint().prompt,'Cortar leña · 6/10')
+ assert.match(paint().line,/Quedan 5 en el chopo/)
+ p.woodToolPending=true
+ assert.equal(paint().action,undefined)
+ p.woodToolPending=false
+ p.woodTool='chainsaw'
+ p.poplars[0].hits=9
+ assert.equal(paint().prompt,'Talar · 1 madera')
+ p.poplars[0].hits=10
+ assert.notEqual(paint()?.action,'woodChop')
  timber.hide()
  birds.hide()
 })

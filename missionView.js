@@ -213,7 +213,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
   if(result.kind==='wood'){
    write(find('.jobReward strong'),'20 maderas cortadas · Leñero fabricado')
-   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Compra el hacha en Súper M o el estanco · '+(coins||0)+' monedas · +'+(xp||0)+' XP')
+   write(find('.jobReward p'),error?'Comprueba tu ficha de misiones.':'Hacha y motosierra en Súper M o el estanco · '+(coins||0)+' monedas · +'+(xp||0)+' XP')
    write(find('.jobReward span'),'Tiempo '+clock(elapsed)+(best?'   ·   Récord '+clock(best):''))
    return
   }

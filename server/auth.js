@@ -98,7 +98,8 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const projection = collection ? profileFields : { ...playerFields,
       ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
       ...((forMatch || forRoster) && { createdAt: 1 }),
-      ...(forMatch && { carried: 1, wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, birdSales: 1, wood: 1, 'farmStock.tools.axe': 1,
+      ...(forMatch && { carried: 1, wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, birdSales: 1, wood: 1,
+        woodTool: 1, 'farmStock.tools.axe': 1, 'farmStock.tools.chainsaw': 1,
         'kart.equipped': 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
@@ -113,7 +114,11 @@ export async function setupAuth(app, db, playingSession = () => false) {
       user.vegaOwned = account.vegaPlots ?? []
       user.wood = account.wood
       user.woodDone = account.missions?.wood?.runs > 0
-      if (user.woodDone && account.farmStock?.tools?.axe === true) user.axe = true
+      if (user.woodDone) {
+        if (account.farmStock?.tools?.axe === true) user.axe = true
+        if (account.farmStock?.tools?.chainsaw === true) user.chainsaw = true
+        if (account.woodTool === 'axe' || account.woodTool === 'chainsaw') user.woodTool = account.woodTool
+      }
       Object.assign(user, wineProgress(account))
       if (user.wineEligible && account.wineResume) user.wineResume = account.wineResume
       user.corderoEligible = corderoEligible(account)

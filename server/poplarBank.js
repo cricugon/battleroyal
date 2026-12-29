@@ -13,18 +13,18 @@ const legacyLimit=5
 export async function setupPoplars(db,match){
  const trees=db.collection('poplars'),users=db.collection('users')
  const pending=new Map(),state=match.wood.trees
- function show(row){
+ function show(row,chainsaw=false){
   const {_id:id,at,yaw,seq}=row
   if(!poplars[id]||state[id]?.seq>=seq)return
   const hits=row.hits>=(row.limit??legacyLimit)?HITS_PER_TREE:row.hits
   state[id]={hits,at,yaw,seq}
-  match.emit('poplar',{id,...state[id]})
+  match.emit('poplar',{id,...state[id],...(chainsaw&&{chainsaw:true})})
  }
  async function deliver(row){
   const {_id:id,seq,payment}=row
   if(!payment)return
   const path='woodHits.'+id,_id=new ObjectId(payment.user)
-  const update={$set:{[path]:seq},$inc:{'wood.logs':1,'wood.rev':1}}
+  const update={$set:{[path]:seq},$inc:{'wood.logs':payment.amount??1,'wood.rev':1}}
   if(payment.gift)update.$set['wood.bench']=true
   const opts={projection:{wood:1},returnDocument:'after'}
   const result=await users.findOneAndUpdate({_id,$or:[{[path]:null},{[path]:{$lt:seq}}]},update,opts)
@@ -34,13 +34,18 @@ export async function setupPoplars(db,match){
   await trees.updateOne({_id:id,seq},{$unset:{payment:1}})
   return wood
  }
- async function cut(id,user,at,yaw,gift){
+ async function cut(id,user,at,yaw,gift,chainsaw=false){
   const ready=at-REGROW
   const filter={_id:id,payment:null,$or:[
    {limit:null,hits:{$lt:legacyLimit}},{limit:HITS_PER_TREE,hits:{$lt:HITS_PER_TREE}},{at:{$lte:ready}}]}
   const regrown={$gte:['$hits',{$ifNull:['$limit',legacyLimit]}]}
-  const changes=[{$set:{at,yaw,limit:HITS_PER_TREE,payment:{user,gift},seq:{$add:[{$ifNull:['$seq',0]},1]},
-   hits:{$cond:[regrown,1,{$add:[{$ifNull:['$hits',0]},1]}]}}}]
+  // El mismo cambio que derriba el chopo calcula la leña que aún queda.
+  // Si alguien ha dado otro hachazo, su madera ya está descontada.
+  const previous={$cond:[regrown,0,{$ifNull:['$hits',0]}]}
+  const payment={user,gift}
+  if(chainsaw)payment.amount={$subtract:[HITS_PER_TREE,previous]}
+  const changes=[{$set:{at,yaw,limit:HITS_PER_TREE,payment,seq:{$add:[{$ifNull:['$seq',0]},1]},
+   hits:chainsaw?HITS_PER_TREE:{$add:[previous,1]}}}]
   let row
   for(let n=0;n<2;n++){
    try{
@@ -56,8 +61,9 @@ export async function setupPoplars(db,match){
    }
   }
   if(!row)return
-  show(row)
-  return deliver(row)
+  show(row,chainsaw)
+  const wood=await deliver(row)
+  return chainsaw?{wood,amount:row.payment.amount}:wood
  }
  // Un árbol de práctica no tiene documento en la chopera pública. El
  // recibo y la madera se guardan juntos en la cuenta, igual que la mesa.
@@ -87,6 +93,10 @@ export async function setupPoplars(db,match){
   hit(id,user,at,yaw,gift){
    if(!Number.isInteger(id)||!poplars[id])return
    return enqueue(id,()=>cut(id,user,at,yaw,gift))
+  },
+  saw(id,user,at,yaw){
+   if(!Number.isInteger(id)||!poplars[id])return
+   return enqueue(id,()=>cut(id,user,at,yaw,false,true))
   },
   practiceHit(user,token,gift){
    return enqueue(user,()=>practice(user,token,gift))
