@@ -6,7 +6,11 @@ export function farmStock(stock){
 }
 
 export const farmSizes=[1,5,10]
+// Se compra con los aperos, pero se usa junto al chopo, fuera de las parcelas.
+export const axeOffer={id:'tool-axe',item:'axe',name:'Hacha',price:25,group:'tools',farm:true,sell:false,
+ info:'Corta leña en la Vega sin necesidad de tener huerta.'}
 export const farmOffers=[
+ axeOffer,
  ...Object.entries(tools).map(([item,o])=>({
   ...o,id:'tool-'+item,item,group:'tools',farm:true,sell:false
  })),

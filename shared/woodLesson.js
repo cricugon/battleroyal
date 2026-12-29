@@ -1,8 +1,14 @@
 import {groves,frontage} from './vega.js'
 import {felled} from './poplar.js'
+import {axeOffer} from './farmStock.js'
 
 export const TITLE='Más madera'
 export const GOAL=20
+export function freeChopError(p){
+ if(p.woodSaving)return 'Guardando la misión de Axel…'
+ if(!p.woodDone)return 'Completa «Más madera» con Axel en el parque de Angelón.'
+ if(!p.axe)return 'Compra el hacha en Súper M o el estanco · Huerta → Herramientas.'
+}
 export const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const entrance=g=>({x:frontage,y:0,z:g.gateZ})
 export function destination(trees,now,from,needed=GOAL){
@@ -36,8 +42,8 @@ export const scenes={
   ['Axel','Llévame a las choperas de la Vega en el Ribera. Yo pongo el hacha y tú el brazo.']
  ]),
  lesson:script([
-  ['Axel','Mira estas filas de chopos, entre las huertas. Aquí puede cortar leña cualquiera.'],
-  ['Axel','Toma mi hacha. Ponte cerca del tronco, míralo y dale un golpe.'],
+  ['Axel','¿Ves los chopos entre las huertas? Para venir aquí a por leña no hace falta tener tierra.'],
+  ['Axel','Te presto mi hacha. Ponte cerca del tronco, míralo y dale un golpe.'],
   ['Axel','Cada golpe te da una madera. Al quinto cae el árbol. Tarda un día en volver a crecer.'],
   ['Axel','Con la madera puedes hacer herramientas y muebles. Junta veinte, que te voy a enseñar una cosa.']
  ]),
@@ -56,7 +62,9 @@ export const scenes={
   ['Tú','Oye, ¿y el leñero de tu padre?'],
   ['Axel','Ese lo voy a hacer yo. Ahora que sé que las medidas están bien…'],
   ['Tú','¡Conque el mío era de prueba!'],
-  ['Axel','Y te ha salío de lujo. Cuando quieras más leña, ya sabes dónde están los chopos.']
+  ['Axel','¡Y te ha salío de lujo! Anda, devuélveme el hacha, que ahora me toca a mí.'],
+  ['Tú','¿Y si quiero volver a por leña por mi cuenta?'],
+  ['Axel','¡Acuérdate de que tienes que comprarte un hacha! En Súper M o en el estanco la tienes por '+axeOffer.price+' monedas.']
  ])
 }
 export const filmMs=phase=>Math.round((scenes[phase]?.at(-1)?.[1]??0)*1000)

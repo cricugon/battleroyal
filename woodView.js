@@ -15,7 +15,7 @@ import {lowered} from './shared/stance.js'
 import {inVega,vegaEntry,frontage,groves} from './shared/vega.js'
 import {vegaTurn} from './shared/vegaTravel.js'
 import {nearPoplar,poplars,felled} from './shared/poplar.js'
-import {TITLE,GOAL,scenes,woodAside,gap,entrance} from './shared/woodLesson.js'
+import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError} from './shared/woodLesson.js'
 
 const {smoothstep:step}=MathUtils
 function bench(){
@@ -120,7 +120,8 @@ function actors(cast,m,p,t,row){
  const pace=.65*Math.sin(Math.PI*near)
  const a=stand(kid,t,pace),b=stand(player,t+.4,pace)
  const gesture=pulse(dt,.1,.76,2.4,3.8)
- talk(a,t,me?0:speaking,{wave:park&&idx===0?gesture:0,show:!park&&idx===2?gesture:0,open:idx===3?gesture:0})
+ const reminder=m.phase==='outro'&&row===scenes.outro.at(-1)
+ talk(a,t,me?0:speaking,{wave:park&&idx===0?gesture:0,show:reminder||!park&&idx===2?gesture:0,open:idx===3?gesture:0})
  talk(b,t,me?speaking:0,{open:me?gesture*.88:0})
  b.Head.rotateX(.21)
  a.Head.rotateX(-.17)
@@ -196,6 +197,8 @@ export function createWoodView(scene,driverModel){
    }
    if(p.swing||p.woodPending)return task(count+' · Cortando…')
    if(tree){
+    const missing=!run&&freeChopError(p)
+    if(missing)return task(missing)
     if(lowered(p))return task('Ponte de pie para cortar leña.')
     const hits=p.poplars?.[tree.id]?.hits??0
     return task(count,'Cortar leña · '+(hits===5?1:hits+1)+'/5','woodChop')

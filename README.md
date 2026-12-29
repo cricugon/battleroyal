@@ -442,9 +442,9 @@ En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale
 1. Lleva a Axel en el Ribera verde hasta el desvío de Huertas. Entra en [la Vega](#la-vega-del-cubillo), aparca junto a la chopera señalada y acércate a la entrada a pie.
 2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Corta **20 maderas** durante la lección. Son cuatro chopos si están intactos.
 3. Axel te regala la **mesa de trabajo**. Abre el inventario, elige la mesa y fabrica el **leñero**. Puedes guardarlo aunque aún no tengas tierra.
-4. Vuelve con Axel por la entrada de la Vega y aparca donde recogiste el coche. Conservas la mesa en el inventario y puedes seguir [fabricando muebles](#leña-y-muebles-de-huerta).
+4. Vuelve con Axel por la entrada de la Vega y aparca donde recogiste el coche. Axel se lleva su hacha y tú te quedas con la mesa y el leñero.
 
-Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
+Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Ya puedes [comprar tu propia hacha](#leña-y-muebles-de-huerta) para volver a la chopera por tu cuenta. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
 
 ### A ras de suelo
 
@@ -540,7 +540,9 @@ Vuelve a hablar con el Mecánico. Arrastra la vista en 3D para girar el kart. Se
 
 ### Leña y muebles de huerta
 
-Cualquiera puede cortar leña a pie entre las huertas, incluso antes de conocer a Axel. Cada golpe que alcanza un chopo da **una madera** a quien lo asesta. Los jugadores comparten los cinco golpes de cada árbol. Al quinto cae y queda un tocón. El chopo vuelve a crecer **24 horas después de caer**.
+Para cortar leña por tu cuenta, completa [Más madera](#más-madera) con Axel y compra el **hacha** por **25 monedas** en **Súper M** o en el **Estanco**, en **Huerta → Herramientas**. Si ya terminaste la misión, ve directamente a la tienda. Hasta que la compres también verás el hacha al principio de **Comprar**. No necesitas tener huerta. El hacha se compra una sola vez y se queda en la mochila sin sumar peso.
+
+Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acércate al tronco y míralo. Cada golpe de **Cortar leña** da **una madera** a quien lo asesta. Los jugadores comparten los cinco golpes de cada árbol. Al quinto cae y queda un tocón. El chopo vuelve a crecer **24 horas después de caer**.
 
 Con la mesa de [Más madera](#más-madera), abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar en cualquier sitio a pie. Para colocar un mueble, entra en tu huerta, pulsa **Colocar** y marca un espacio libre en el plano. Puedes girar el cobertizo.
 
@@ -710,7 +712,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 
 En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o abandonar la partida.
 
-La sección **Huerta** solo está disponible en Todos contra todos. Los aperos, semillas y frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
+La sección **Huerta** solo está disponible en Todos contra todos. En **Herramientas** puedes comprar el [hacha para cortar leña](#leña-y-muebles-de-huerta) tras completar **Más madera**. El hacha, los aperos, las semillas y los frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
 
 Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 

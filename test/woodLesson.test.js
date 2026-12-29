@@ -44,10 +44,31 @@ function game(done=true,duel=false){
  return {m,p,user,act,tick,here,cut,results}
 }
 
-test('Chopera libre · sin misión, huerta ni aves, apuntar otra vez al impactar y solo cinco abonos',async()=>{
+test('Chopera libre · exige misión terminada y hacha propia al empezar y al impactar',()=>{
+ const {m,p,act,tick,here}=game()
+ here(groves[1].trees[0])
+ p.wood.bench=true
+ for(const [woodDone,axe] of [[false,false],[false,true],[true,false]]){
+  Object.assign(p,{woodDone,axe})
+  act('woodChop')
+  assert.ok(!p.swing)
+ }
+ p.axe=true
+ act('woodChop')
+ assert.ok(p.swing)
+ p.axe=false
+ tick(CHOP_MS)
+ assert.deepEqual(m.wood.trees,{})
+ assert.ok(!p.wood.logs)
+})
+
+test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo cinco abonos',async()=>{
  const {m,p,act,tick,cut,here}=game(false)
  act('woodStart')
  assert.equal(p.woodRun,undefined)
+ Object.assign(p,{woodDone:true,axe:true})
+ assert.equal(m.privateState(p).axe,true)
+ assert.equal(m.publicState(p).axe,undefined)
  here(groves[1].trees[0])
  p.stance='prone'
  act('woodChop')
@@ -139,8 +160,12 @@ for(const skip of [true,false])test('Más madera · ida, cuatro chopos, leñero 
  act('woodStart')
  assert.ok(!p.woodRun&&!p.woodCar)
  assert.equal(m.privateState(p).woodDone,true)
- // El cierre solo afecta a la salida en el Ribera.
+ // El hacha prestada no se conserva tras el regreso.
  here(grove.trees[5])
+ assert.ok(!m.privateState(p).axe)
+ act('woodChop')
+ assert.ok(!p.swing)
+ p.axe=true
  await cut()
  assert.equal(p.wood.logs,21)
 })

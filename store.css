@@ -93,6 +93,11 @@ body.smoking :is(#trigger,#zoom,#reticle,#near,#reload,#gun,#jump,#hud .smSpeech
 #market[data-shop=estanco] :is(.smList,nav) [aria-pressed=true]{background:#533723}
 #market[data-shop=estanco] .smList button:enabled:hover{background:#4b3329}
 #market[data-shop=estanco] .smPreview{background:radial-gradient(ellipse,#66432b,#2f211a);border-color:#735641}
+@media(min-height:561px) and (max-height:720px){
+ #market aside{padding:10px 18px;gap:8px}
+ .smPreview{height:clamp(48px,calc(80dvh - 435px),124px);grid-template-rows:minmax(0,1fr);margin-bottom:10px}
+ .smPreview svg{max-height:90%}
+}
 @media(max-width:740px),(max-height:560px){
  #market{width:98vw;height:98dvh;border-radius:10px;font-size:14px}
  #market header{padding:7px 12px;gap:8px}

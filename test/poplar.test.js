@@ -35,7 +35,7 @@ init(bundle,{location:{search:'?graficos=economico'}},390,844,{createElement:()=
 const {T,canMove,createAxeView,axeModel,createPoplarStand,woodEffects,actorsReady,createEntities}=bundle.exports
 const {createWoodView,createBirdView,makeAvatar}=bundle.exports
 
-test('Más madera · al cerrar la misión solo se marca el árbol para vender aves y sigue la tala libre',async()=>{
+test('Más madera · el árbol sigue para vender aves y la tala indica qué falta para cortar',async()=>{
  await actorsReady(false)
  const scene=new T.Scene(),timber=createWoodView(scene),birds=createBirdView(scene)
  const p={...TREE_VIEW,crayfishDone:true,birdsDone:true,birdGear:{birds:[],cages:1,bait:0}}
@@ -58,9 +58,28 @@ test('Más madera · al cerrar la misión solo se marca el árbol para vender av
  assert.equal(p.birdMarker.kind,'return')
  const tree=poplars[0]
  Object.assign(p,{x:tree.x,y:0,z:tree.z+1,yaw:0})
+ assert.equal(paint().action,undefined)
+ assert.match(paint().line,/Compra el hacha.*Súper M.*Huerta.*Herramientas/)
+ p.woodDone=false
+ assert.equal(paint().action,undefined)
+ assert.match(paint().line,/Completa «Más madera» con Axel/)
+ p.woodDone=true
+ p.axe=true
  assert.equal(paint().action,'woodChop')
  timber.hide()
  birds.hide()
+})
+
+test('Más madera · Axel cierra la despedida recordando la compra del hacha',async()=>{
+ await actorsReady(false)
+ const view=createWoodView(new T.Scene(),()=>makeAvatar({body:0,skin:0,hair:0,hairColor:0,outfit:0}))
+ const mission={kind:'wood',phase:'outro',since:0}
+ const last=scenes.outro.at(-1)
+ const {row,film}=view.paint({},mission,null,true,last[1]*1000-1000)
+ assert.ok(film)
+ assert.equal(row[2],'Axel')
+ assert.match(row[3],/comprarte un hacha.*Súper M.*estanco.*25 monedas/)
+ view.hide()
 })
 
 test('Más madera · el mango siempre está sujeto y Axel solo lo suelta al cogerlo el jugador',async()=>{

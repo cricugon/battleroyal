@@ -682,6 +682,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.wood=me.wood
   p.woodRun=me.mission?.kind==='wood'?me.mission:null
   p.woodDone=!!me.woodDone
+  p.axe=!!me.axe
   p.woodSaving=!!me.woodSaving
   p.woodPending=!!me.woodPending
   p.chop=me.chop

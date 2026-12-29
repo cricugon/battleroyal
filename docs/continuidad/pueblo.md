@@ -56,7 +56,7 @@ En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a 
 
 ### Las choperas y la mesa de trabajo
 
-En el [camino de la Vega](../../MAPA.md#la-vega-del-cubillo), las [cuatro choperas](../../shared/vega.js) interrumpen la hilera de huertas después de V04, V09, V14 y V18. Quedan fuera de la compraventa. Allí enseña [Axel](personajes.md#axel) a cortar leña en [Más madera](misiones.md#más-madera). Cualquier jugador de la sala pública puede entrar a pie y talar, incluso antes de conocerlo. Los chopos que se ven en la nacional y en la salida de Villanueva quedan fuera de esta actividad.
+En el [camino de la Vega](../../MAPA.md#la-vega-del-cubillo), las [cuatro choperas](../../shared/vega.js) interrumpen la hilera de huertas después de V04, V09, V14 y V18. Quedan fuera de la compraventa. Allí enseña [Axel](personajes.md#axel) a cortar leña en [Más madera](misiones.md#más-madera). Cualquier jugador de la sala pública puede entrar a pie, incluso sin huerta. Axel presta su hacha durante la prueba. Para [talar por libre](../../server/woodLesson.js) hay que terminar el encargo y [comprar un hacha propia](comercios.md#el-hacha-para-la-chopera). Los chopos que se ven en la nacional y en la salida de Villanueva quedan fuera de esta actividad.
 
 **La tala es compartida.** Hay que [acercarse al tronco y mirarlo](../../shared/poplar.js). Quien [acierta con el hacha](../../poplarView.js) recibe una unidad de leña. Al quinto golpe [cae el chopo y desaparece](../../poplarGrove.js). El [servidor](../../server/poplarBank.js) conserva los golpes y el momento de la caída. El árbol vuelve a las 24 horas reales, aunque cambie el día o se reinicie la sala.
 

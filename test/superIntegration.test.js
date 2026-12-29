@@ -108,7 +108,7 @@ test('Vega · Individual no permite viajar, consultar, comprar, cultivar ni come
   assert.equal((await vega(request)).status,404)
  }
  for(const shop of ['super','estanco']){
-  for(const item of ['tool-sickle','seed-beans','produce-beans']){
+  for(const item of ['tool-sickle','tool-axe','seed-beans','produce-beans']){
    const request={id:item,count:1,sell:item==='produce-beans',version:0}
    const result=await (await solo(request,shop)).json()
    assert.match(result.error,/Todos contra todos/)
@@ -142,6 +142,29 @@ test('Huerta · en Todos contra todos el Estanco y Súper M comparten el almacé
  assert.equal(bought.coins,opened.coins-25)
  assert.deepEqual(bought.farmStock,{tools:{hoe:true},seeds:{beans:5}})
  assert.deepEqual(bought.bag,opened.bag)
+})
+
+test('Hacha · se compra en Súper M sin parcela y se conserva al volver a entrar',integration,async t=>{
+ const {account,users}=await setup(t)
+ const ana=await account('Ana')
+ await users.updateOne({_id:new ObjectId(ana.id)},{$set:{'missions.wood.runs':1}})
+ const {player,welcome,open,trade,socket}=await ana.join()
+ assert.ok(!welcome.me.axe)
+ Object.assign(player,storePoint(0,-3))
+ const start=await open()
+ assert.equal(start.woodDone,true)
+ const bought=await trade({id:'tool-axe',count:1,sell:false,version:start.storeVersion})
+ assert.equal(bought.coins,start.coins-25)
+ assert.equal(bought.woodDone,true)
+ assert.equal(bought.farmStock.tools.axe,true)
+ assert.deepEqual(bought.bag,start.bag)
+ await nextState(socket,me=>me.axe)
+ const left=once(socket,'disconnect',{signal:AbortSignal.timeout(4000)})
+ socket.emit('leave')
+ await left
+ const back=await ana.join()
+ assert.equal(back.welcome.me.axe,true)
+ assert.equal(back.welcome.me.woodDone,true)
 })
 
 test('Vega · titularidad, compra en el tablón, ramal y alcance de la herramienta en la sala',integration,async t=>{

@@ -4,14 +4,14 @@ import {atAxel,onFoot} from '../shared/birds.js'
 import {groves,inVega,vegaEntry} from '../shared/vega.js'
 import {nearPoplar,CHOP_MS,HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
-import {GOAL,gap,destination,entrance,filmMs} from '../shared/woodLesson.js'
+import {GOAL,gap,destination,entrance,filmMs,freeChopError} from '../shared/woodLesson.js'
 import {crayfish,freeze} from './missions.js'
 import {recoverySpace} from '../shared/driving.js'
 import {still} from '../shared/motion.js'
 import {lowered} from '../shared/stance.js'
 
 const driving=p=>p.vehicle===p.woodCar&&p.vehicle?.driver===p.id
-const canChop=p=>onFoot(p)&&p.connected&&!p.trading&&!p.cinematic&&!p.vegaBusy&&!p.kartTrial
+const available=p=>onFoot(p)&&p.connected&&!p.trading&&!p.cinematic&&!p.vegaBusy&&!p.kartTrial
 
 export class WoodLesson{
  constructor(match){
@@ -25,6 +25,7 @@ export class WoodLesson{
   const stock=woodStock(user.wood)
   if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
   if(user.woodDone)p.woodDone=true
+  if(user.axe)p.axe=true
  }
  snapshot(p){
   if(p.bot||p.team)return
@@ -32,6 +33,7 @@ export class WoodLesson{
   if(p.wood?.rev||p.wood?.bench||p.wood?.logs||p.birdsDone)state.wood=p.wood
   if(p.woodDone)state.woodDone=true
   else if(this.match.publicCoins?.savingWood?.has(p.id))state.woodSaving=true
+  if(p.axe)state.axe=true
   if(p.woodRun)state.mission={...p.woodRun}
   if(p.swing)state.swing=p.swing
   if(p.chop&&this.match.now-p.chop.at<2300)state.chop=p.chop
@@ -91,9 +93,14 @@ export class WoodLesson{
   }
   m.notice(p,'No hay sitio libre cerca.')
  }
+ canChop(p){
+  if(!available(p)||lowered(p)||this.busy.has(p.id))return false
+  if(p.woodRun)return p.woodRun.phase==='cut'&&!p.woodRun.readyAt
+  return !this.match.missionFor(p)&&!freeChopError(p)
+ }
  chop(p){
   const m=this.match
-  if(!this.bank||!canChop(p)||lowered(p)||p.swing||this.busy.has(p.id)||p.woodRun?.readyAt||m.missionFor(p)&&p.woodRun?.phase!=='cut')return
+  if(!this.bank||p.swing||!this.canChop(p))return
   const tree=nearPoplar(p,this.trees,m.now)
   if(!tree)return m.notice(p,'Acércate y mira hacia el tronco de un chopo.')
   p.swing={id:tree.id,since:m.now}
@@ -102,7 +109,7 @@ export class WoodLesson{
  }
  async strike(p,swing){
   const m=this.match,run=p.woodRun
-  if(!canChop(p)||lowered(p)||m.missionFor(p)&&run?.phase!=='cut'||nearPoplar(p,this.trees,m.now)?.id!==swing.id)return
+  if(!this.canChop(p)||nearPoplar(p,this.trees,m.now)?.id!==swing.id)return
   this.busy.add(p.id)
   const at=m.now
   try{
@@ -145,7 +152,7 @@ export class WoodLesson{
     return
    case 'drive':{
     const g=groves.find(g=>gap(car,entrance(g))<12)
-    if(!g||p.vehicle||!canChop(p)||gap(p,entrance(g))>4.5)return
+    if(!g||p.vehicle||!available(p)||gap(p,entrance(g))>4.5)return
     run.goal=entrance(g)
     return this.phase(p,'lesson')
    }

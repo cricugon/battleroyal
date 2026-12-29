@@ -67,6 +67,12 @@ Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semi
 
 La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo de Axel. El leñero y el cobertizo se fabrican con madera. Para vender género guardado en un cobertizo, el dueño tiene que sacarlo primero. El [servidor](../../server/woodStore.js) conserva el peso y la tasación de cada captura y el derecho del coto que corresponda.
 
+### El hacha para la chopera
+
+En **Todos contra todos**, al terminar [Más madera](misiones.md#más-madera) se puede comprar un [hacha](../../shared/farmStock.js) por **25 monedas** en Súper M o en el Estanco, en **Huerta → Herramientas**. [Axel](personajes.md#axel) se lleva la suya. Para volver a cortar leña por libre hace falta comprar una propia, incluso si la cuenta ya tenía completada la misión. No hace falta tener huerta.
+
+El [mostrador](../../server/store.js) comprueba que la cuenta terminó la misión y solo cobra una vez. El hacha se queda en la [mochila](../../online/bag.js) sin sumar peso. Un jugador puede tener la mesa de trabajo y seguir pendiente de terminar la salida o de comprar el hacha.
+
 ### La compra de caza
 
 El Tendero ofrece pan con este guiño. «¿Te pongo pan pa ti o pa los dos? El Cazador le pone nombre a todo lo que ve con cuernos.» Es una oferta aleatoria. No revela el nombre del ciervo ni implica que el cliente haya hecho [Doce puntas](misiones.md#doce-puntas).

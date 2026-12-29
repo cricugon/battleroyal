@@ -96,7 +96,8 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
   // propiedad se comprueban al escribir, no con la copia del jugador.
-  const rod=id==='fishingRod',trap=id==='trap',birds=offer.group==='birds'
+  const rod=id==='fishingRod',trap=id==='trap',birds=offer.group==='birds',axe=id==='tool-axe'
+  if(axe&&!p.woodDone)return reject('Completa «Más madera» con Axel para comprar el hacha.')
   if(birds&&!p.birdsDone)return reject('Completa «Más vale pájaro en mano» con Axel.')
   if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Axel.')
   if(offer.tackle&&!birds&&!offer.river&&!p.fishingDone)return reject('Completa «El negocio del sedal» en el parque de Angelón.')
@@ -154,6 +155,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    receipt.count=order.count
    filter['storeReceipts.token']={$ne:token}
    update.$inc.farmVersion=1
+   if(axe)filter['missions.wood.runs']={$gt:0}
    if(offer.group==='tools'){
     filter[key]={$ne:true}
     update.$set={[key]:true}
@@ -183,6 +185,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(!bag[offer.item])delete bag[offer.item]
   }
   function settle(committed){
+   if(axe&&committed)p.axe=true
    if(trap||birds)return
    if(committed&&offer.fee)return coto.settle(userId,offer.coto.owner)
    if(rod){

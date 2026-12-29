@@ -38,6 +38,11 @@ export class StoreCounter{
   }
   if(result?.fishingRod)p.fishingRod=true
   if(result?.traps)p.traps=result.traps
+  if(result?.farmStock?.tools?.axe===true){
+   p.axe=true
+   const current=this.match.players.get(p.id)
+   if(current)current.axe=true
+  }
   if(result?.birdGear){
    p.birdGear=result.birdGear
    const current=this.match.players.get(p.id)
@@ -167,6 +172,7 @@ export class StoreCounter{
     ...(p.fishingDone&&{fishingDone:true,fishingRod:!!p.fishingRod,bait:p.bag.bait??0}),
     ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0,liver:p.bag.liver??0}),
     ...(p.birdsDone&&{birdsDone:true,birdGear:p.birdGear}),
+    ...(p.woodDone&&{woodDone:true}),
     ...(game.length&&{game}),...(fish.length&&{fish})})
   })
  }
