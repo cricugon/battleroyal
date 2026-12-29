@@ -236,6 +236,20 @@ body:has(#mission .jobCall:not([hidden])) #storeHint{display:none}
  color:#ffdf91;background:#10232be8;border:1px solid #ffd36d88;font-size:17px}
 #missionAction.birdPlace kbd{background:#ffdf91;color:#172734}
 #mission #missionAction.birdPlace:hover{background:#243d44}
+.jobControls{display:contents}
+.jobControls.birdChoices{position:absolute;display:flex;left:50%;transform:translateX(-50%);bottom:10%;gap:12px}
+.birdChoices #missionAction{position:static;transform:none}
+#birdRelease{gap:9px;justify-content:center;padding:8px 17px;border-radius:6px;border:1px solid #88dfca;
+ background:#133b3af2;color:#cefff2;box-shadow:0 4px #0a2425,0 6px 16px #0006;touch-action:manipulation;
+ font:20px/1 Cond;text-transform:uppercase;letter-spacing:.04em}
+#birdRelease:hover{background:#215655}
+#birdRelease kbd{font:17px Cond;color:#fff;background:#0a2324;padding:5px 9px;border:none}
+@media(pointer:coarse){#birdRelease kbd{display:none}}
+@media(max-height:540px),(max-width:580px){
+ .jobControls.birdChoices{gap:8px;top:auto;bottom:max(7%,var(--gap))}
+ .birdChoices #missionAction,#birdRelease{min-height:44px;font-size:16px;gap:6px;padding:6px 11px}
+}
+@media(orientation:portrait){.jobControls.birdChoices{top:68%;bottom:auto}}
 /* Dejar la rama a la vista entre el resultado y la próxima entrega. */
 @media(orientation:landscape){
  .jobReward.birdReward{top:6%}

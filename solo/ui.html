@@ -15,6 +15,9 @@
 #fishBag p{color:#c1d1dc;font-size:15px;line-height:1.35}
 #fishBag ul{padding:0;margin:12px 0 0}
 #fishBag li{padding:8px 0;border-top:1px solid #ffffff26}
+#fishBag li[data-bird-id]{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:7px}
+#fishBag [data-bird-release]{justify-content:center;min-width:88px}
+#fishBag .bg-bird-check{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--accent);font-size:15px}
 #fishBag button{border:1px solid #fff4;background:#203340;min-height:42px;padding:0 12px;border-radius:7px}
 #fishBag button:hover{color:var(--accent)}
 #gun{display:block;min-width:12em;padding:.5em .9em .72em;background:#0d1822ae;border:1px solid #fff4;border-radius:8px}

@@ -3,6 +3,8 @@ import {CAPACITY,ITEMS} from '../shared/catalog.js'
 import {releaseFish} from '../shared/fish.js'
 import {missingTackle,practiceWeight} from '../shared/tackle.js'
 import {describe as birdLabel} from '../shared/birds.js'
+import {birdRelease} from '../birdRelease.js'
+import {releaseBird} from './birds.js'
 
 export function setupFishBag(player,account=()=>null){
  const panel=document.getElementById('fishBag')
@@ -23,10 +25,14 @@ export function setupFishBag(player,account=()=>null){
    const {cages,birds,bait}=p.birdGear
    panel.querySelector('output').textContent+=' · Jaulas '+birds.length+'/'+cages+' · Cebo de liga × '+bait
    if(p.birdSticks?.length)panel.querySelector('output').textContent+=' · Palos '+p.birdSticks.length
-   if(birds.length)panel.querySelector('p').textContent='Devuelve los pájaros a Axel en el árbol de Angelón para vaciar las jaulas.'
+   if(birds.length)panel.querySelector('p').textContent='Puedes soltar cada pájaro aquí o llevárselo a Axel al árbol de Angelón.'
    for(const bird of birds){
     const row=document.createElement('li')
     row.textContent=birdLabel(bird)
+    birdRelease(row,bird,()=>{
+     if(releaseBird(p,account(),bird.id))panel.close()
+     else paint()
+    })
     list.append(row)
    }
   }

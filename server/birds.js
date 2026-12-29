@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {START,LESSON,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
-import {atAxel,begin,lessonAct,isFilm,advance,makeStick,usable,freeCages,sale,distance,describe,FLIGHT,LOOT_MS} from '../shared/birds.js'
+import {atAxel,begin,lessonAct,isFilm,advance,makeStick,usable,freeCages,sale,distance,describe,
+ birdFlight,canFreeBird,FLIGHT,LOOT_MS} from '../shared/birds.js'
 import {birdZone,spotFor} from '../shared/birdGround.js'
 import {birdGear} from '../shared/tackle.js'
 import {birdWait} from '../shared/birdSales.js'
@@ -59,6 +60,14 @@ export class Birds{
  skip(p){
   if(isFilm(p.birdRun))p.birdRun.skip=true
  }
+ fly(p,bird,stick){
+  const m=this.match
+  const flight=birdFlight(bird,stick?'stick':'cage',stick??p,m.now)
+  for(const viewer of m.players.values()){
+   if(viewer.connected&&!viewer.bot&&distance(viewer,flight)<=55)m.tell(viewer.id,'birdFlight',flight)
+  }
+  if(p.connected)m.notice(p,bird.name+' en libertad · Jaula libre')
+ }
  act(p,v){
   const m=this.match
   if(p.team||p.bot||this.pending.has(p.id))return
@@ -81,6 +90,17 @@ export class Birds{
      pose(p)
     }else if(p.connected)m.notice(p,'Axel · +'+bird.price+' monedas')
    })
+  }else if(v.op==='release'){
+   const bird=gear?.birds.find(b=>b.id===v.id)
+   if(!bird||p.vehicle)return
+   this.trade(p,'release',bird,()=>this.fly(p,bird))
+  }else if(v.op==='free'){
+   const s=this.sticks.get(v.id)
+   if(!s||!canFreeBird(p,{...s,mine:s.owner===p.id},m.now))return
+   // El cebo se cobró al colocar el palo. Retirarlo de inmediato evita
+   // que un segundo botón llegue a enjaular el mismo pájaro.
+   this.sticks.delete(s.id)
+   this.fly(p,s.bird,s)
   }else if(v.op==='place'){
    if(!gear?.bait||freeCages(gear,placed)<=0)return
    const spot=spotFor(p,[...this.sticks.values()])

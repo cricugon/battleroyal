@@ -59,7 +59,10 @@ const layout=`
    <div><h3><span></span><i class="jobHealth" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z"/></svg><output aria-label="Salud"></output></i><time></time></h3>
    <strong></strong><div class="jobMeter" hidden><span></span><i></i></div></div>
   </div>
-  <button id="missionAction" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd><span></span></button>
+  <div class="jobControls">
+   <button id="missionAction" type="button" aria-keyshortcuts="E" hidden><kbd>E</kbd><span></span></button>
+   <button id="birdRelease" type="button" aria-keyshortcuts="N" aria-label="Soltar el pájaro del palo" hidden><kbd>N</kbd>Soltar</button>
+  </div>
   <div class="jobCall" hidden>
    <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2q2 4 6 6l2-2 5 2v4q0 2-3 1A20 20 0 0 1 3 6q0-3 1-3Z"/></svg><span></span></b>
    <p></p>
@@ -118,6 +121,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const parish=createHarinaView(scene,driverModel)
  const fiesta=createFiestaView(scene,root,send,driverModel)
  const card=find('.jobCard'),film=find('.jobFilm'),button=find('#missionAction'),banner=find('.jobReward')
+ const release=find('#birdRelease')
  const skipButton=find('#missionSkip'),subtitle=find('.jobFilm p')
  const instruction=find('.jobCard strong'),timer=find('time'),meter=find('.jobMeter'),bar=find('.jobMeter i')
  const stats=find('.jobMeter span'),map=find('canvas'),g=map.getContext('2d')
@@ -180,6 +184,12 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   return true
  }
  button.onclick=act
+ function freeBird(){
+  if(action!=='birdAct'||actionPhase?.op!=='take'||root.hidden||release.hidden)return false
+  send('birdAct',{op:'free',id:actionPhase.id})
+  return true
+ }
+ release.onclick=freeBird
  function skip(){
   // El estado de la misión decide si la escena se puede saltar, incluso
   // en el primer fotograma al volver del menú de la patrulla.
@@ -321,6 +331,9 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const birdRun=isBirdRun(m)||m?.kind==='wood'
   const birdUI=birds.paint(p,m,playing,now)
   const avian=timber?.paint(p,m,car,playing,now)??birdUI
+  release.hidden=!avian?.freeBird
+  button.parentElement.classList.toggle('birdChoices',!release.hidden)
+  if(!release.hidden)write(release.firstElementChild,label('holster')||'N')
   button.classList.toggle('birdPlace',!!avian?.compact)
   button.classList.toggle('birdTree',avian?.action==='woodStart'||avian?.details?.op==='start'||avian?.details?.op==='sell'||avian?.details?.phase==='return')
   card.classList.toggle('birdCard',!!avian&&!avian.compact)
@@ -550,5 +563,5 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   if(root.querySelector('#fiestaChoice').hidden)housing?.key(e)
   else fiesta.key(e)
  }
- return {act,skip,paint,hide,finish,choiceKey,get loadingId(){return feast.loadingId},get focus(){return focus},get birdPrompt(){return action==='birdAct'},get prompted(){return !!action&&!root.hidden}}
+ return {act,freeBird,skip,paint,hide,finish,choiceKey,get loadingId(){return feast.loadingId},get focus(){return focus},get birdPrompt(){return action==='birdAct'},get prompted(){return !!action&&!root.hidden}}
 }

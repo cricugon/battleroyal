@@ -1,8 +1,19 @@
-import {atAxel,freeCages,makeStick,usable,sale,describe} from '../shared/birds.js'
+import {atAxel,freeCages,makeStick,usable,sale,describe,birdFlight,canFreeBird} from '../shared/birds.js'
 import {spotFor} from '../shared/birdGround.js'
 import {birdRecord} from '../shared/captures.js'
 import {recordSoloCapture} from './captures.js'
 import {savePractice} from './tackle.js'
+
+export function releaseBird(p,account,id){
+ const gear=p.birdGear
+ if(!p.birdsDone||!gear)return false
+ const index=gear.birds.findIndex(b=>b.id===id)
+ if(index<0)return false
+ const [bird]=gear.birds.splice(index,1)
+ savePractice(p,account)
+ ;(p.birdFlights??=[]).push(birdFlight(bird,'cage',p,p.birdClock??0))
+ return true
+}
 
 // El material pertenece al perfil local. La entrega a Axel devuelve
 // una jaula vacía sin operaciones en la cuenta pública ni en el saldo.
@@ -24,6 +35,12 @@ export function practiceBirds(p,account,v,now,message){
   sticks.push({...makeStick(spot,now,id,'park'),mine:true})
   gear.bait--
   message('Palo cebado · Mira el minimapa cuando pique.')
+ }else if(v.op==='free'){
+  const s=sticks.find(x=>x.id===v.id)
+  if(!canFreeBird(p,s,now))return
+  sticks.splice(sticks.indexOf(s),1)
+  ;(p.birdFlights??=[]).push(birdFlight(s.bird,'stick',s,now))
+  message(s.bird.name+' en libertad · Jaula libre')
  }else if(v.op==='take'){
   const s=sticks.find(x=>x.id===v.id)
   if(!usable(p,gear,s,sticks.length,now))return

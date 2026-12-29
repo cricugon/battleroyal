@@ -154,7 +154,9 @@ La lección del jilguero se cierra al terminarla. En Individual el árbol vuelve
 
 Por libre, el jugador coloca los palos a pie en [tierra despejada](../../shared/birdGround.js), con 2,8 metros entre ellos y una jaula libre por palo. En el parque salen sobre todo gorriones. También hay mirlos, jilgueros, canarios y algún palomo. En Todos contra todos hay perdices y torcaces en [la Vega](#la-caza-en-la-vega). Cada ave tarda de 20 a 60 segundos en llegar.
 
-En la sala pública, al morir el dueño, cualquier alumno con una jaula libre puede [recoger lo que pique](../../server/birds.js) en sus palos. Dispone de dos minutos desde la muerte o la picada, la que ocurra más tarde. Los pájaros ya enjaulados siguen con su dueño. La [ficha de Capturas](../../captureHistory.js) distingue las aves de práctica y las recogidas como botín.
+Cuando un ave se posa en un palo propio, el jugador [decide si la enjaula o la suelta](../../birdView.js). También puede liberar un ejemplar de su jaula. En ambos casos [el pájaro echa a volar](../../birdScene.js). El cebo se gasta al poner el palo. Tanto en [Individual](../../solo/birds.js) como en [Todos contra todos](../../server/birds.js), el historial solo registra las aves que llegaron a enjaularse y conserva las que se soltaron después.
+
+En la sala pública, al morir el dueño, cualquier alumno con una jaula libre puede [recoger lo que pique](../../server/birds.js) en sus palos. Dispone de dos minutos desde la muerte o la picada, la que ocurra más tarde. En los palos abandonados solo se ofrece recoger la captura. Los pájaros ya enjaulados siguen con su dueño. La [ficha de Capturas](../../captureHistory.js) distingue las aves de práctica y las recogidas como botín.
 
 ## Objetos que conectan escenas
 

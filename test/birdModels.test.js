@@ -5,7 +5,7 @@ import {buildSync} from 'esbuild'
 import {START,LESSON,AXEL_WAIT,WAIT_VIEW,TREE_VIEW} from '../shared/birdSite.js'
 import {species,sizes,lessonBird} from '../shared/birdSpecies.js'
 import {duration,lines} from '../shared/birdDialogue.js'
-import {FLIGHT,REACH,distance} from '../shared/birds.js'
+import {BIRD_FLIGHT_MS,FLIGHT,REACH,birdFlight,distance} from '../shared/birds.js'
 
 // Modelos del juego y suelo real. Simulamos la pintura de la ropa,
 // la lectura de bitmaps y el tamaño de pantalla de un móvil.
@@ -98,6 +98,57 @@ test('El ejemplar solo aparece durante la llegada y se posa al completar el plaz
  show(readyAt+1)
  field.hide()
  assert.equal(scene.children.length,0)
+})
+
+test('Al soltar el ave despega desde el posadero o ante la cámara y se aleja batiendo las alas',()=>{
+ const since=30000,p={x:5,y:2,z:5,yaw:1.28}
+ const scene=new Scene(),field=createBirdField(scene)
+ const point=node=>node.getWorldPosition(new Vector3())
+ const watch=age=>field.update(p,[],since+age)
+ const bird=lessonBird(),stick={...p,x:p.x-.92*Math.sin(p.yaw),z:p.z-.92*Math.cos(p.yaw),id:'puesto',bird,readyAt:since}
+ field.update(p,[stick],since)
+ const tip=point(scene.getObjectByName(bird.name))
+ p.birdFlights=[birdFlight(bird,'stick',stick,since)]
+ watch(0)
+ assert.equal(scene.getObjectByName('Palo con cebo'),undefined)
+ const released=scene.getObjectByName(bird.name)
+ assert.ok(point(released).distanceTo(tip)<.001)
+ watch(230)
+ const wing=released.getObjectByName(bird.species+' '+bird.color+' · Remeras'),first=wing.rotation.z
+ assert.ok(wing.visible&&point(released).y>tip.y)
+ watch(285)
+ assert.notEqual(wing.rotation.z,first)
+ watch(750)
+ const mid=point(released)
+ assert.ok(mid.y>tip.y+1&&distance(mid,p)>3)
+ watch(BIRD_FLIGHT_MS-1)
+ assert.ok(distance(point(released),p)>18)
+ watch(BIRD_FLIGHT_MS)
+ assert.equal(scene.children.length,0)
+ watch(750)
+ assert.ok(point(scene.getObjectByName(bird.name)).distanceTo(mid)<.001)
+ field.hide()
+ assert.equal(scene.children.length,0)
+
+ for(const [key,row] of Object.entries(species)){
+  const bird={id:key,species:key,color:row.colors[0],name:row.name,size:'grande'}
+  p.birdFlights=[birdFlight(bird,'cage',p,since)]
+  for(const ms of [0,150,500,1100]){
+   watch(ms)
+   assert.equal(scene.getObjectByName('Jaula de Axel'),undefined)
+   const pos=point(scene.getObjectByName(bird.name))
+   for(const aspect of [390/844,16/9]){
+    const camera=new PerspectiveCamera(65,aspect,.04,110)
+    camera.position.copy(p).y+=1.6
+    camera.rotation.y=p.yaw
+    camera.updateMatrixWorld()
+    const {x,y,z}=pos.clone().project(camera)
+    assert.ok(Math.abs(x)<.9&&Math.abs(y)<.9&&Math.abs(z)<1,key)
+   }
+  }
+  field.update({...p,x:200},[],since+1200)
+  assert.equal(scene.children.length,0)
+ }
 })
 
 test('Axel observa el palo durante la espera y después sigue sentado en la rama',async()=>{

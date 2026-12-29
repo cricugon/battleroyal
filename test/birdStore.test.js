@@ -72,6 +72,75 @@ test('Aves · en Individual las jaulas y la liga son gratis y se guardan por per
  assert.deepEqual(p.birdGear,{cages:1,bait:0,birds:[]})
 })
 
+test('Individual · soltar desde el palo o la jaula conserva el gasto y solo anota lo enjaulado',async t=>{
+ const saved=new Map(),previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)
+ }})
+ t.after(()=>{
+  if(previous)Object.defineProperty(globalThis,'localStorage',previous)
+  else delete globalThis.localStorage
+ })
+ const {outputFiles}=await build({
+  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
+   export {practiceBirds,releaseBird} from './solo/birds.js'
+   export {readSoloCaptures} from './solo/captures.js'
+   export {LESSON} from './shared/birdSite.js'
+   export {installObstacles} from './shared/physics.js'
+  `},platform:'node',bundle:true,format:'esm',write:false
+ })
+ const {practiceBirds,releaseBird,readSoloCaptures,LESSON,installObstacles}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+ installObstacles()
+ const account='local',p={...LESSON,birdsDone:true,birdGear:{cages:1,birds:[],bait:2},birdClock:0}
+ const act=(op,id)=>practiceBirds(p,account,{op,id},p.birdClock,()=>{})
+ act('place')
+ const [s]=p.birdSticks
+ act('free',s.id)
+ assert.equal(p.birdSticks.length,1)
+ p.birdClock=s.readyAt
+ act('free',s.id)
+ assert.equal(p.birdSticks.length,0)
+ restorePractice(p,account)
+ assert.deepEqual(p.birdGear,{cages:1,birds:[],bait:1})
+ assert.equal(readSoloCaptures(account,'birds').total,0)
+ act('place')
+ const [other]=p.birdSticks
+ p.birdClock=other.readyAt
+ act('take',other.id)
+ assert.equal(releaseBird(p,account,s.id),false)
+ assert.equal(releaseBird(p,account,other.id),true)
+ assert.equal(releaseBird(p,account,other.id),false)
+ restorePractice(p,account)
+ assert.deepEqual(p.birdGear,{cages:1,birds:[],bait:0})
+ assert.deepEqual(p.birdFlights.map(f=>f.source),['stick','cage'])
+ assert.equal(readSoloCaptures(account,'birds').total,1)
+})
+
+test('Aves · soltar un ave de la jaula no modifica saldo, cebo ni cupo ni permite una venta posterior',integration,async t=>{
+ const {users,_id,id,rewards}=await fixture(t)
+ const [a,b]=[capture(),capture(.999)],birdSales=Array(9).fill(Date.now())
+ await users.updateOne({_id},{$set:{birdGear:{cages:2,birds:[a,b],bait:3},birdSales}})
+ const act=async(kind,bird,token=randomUUID())=>(await rewards.birdAction(id,token,kind,bird)).reward
+ const token=randomUUID()
+ const released=await act('release',b,token)
+ assert.equal(released.coins,0)
+ assert.equal(released.error,undefined)
+ assert.deepEqual(await act('release',b,token),released)
+ for(const kind of ['catch','sell','release'])assert.ok((await act(kind,b)).error)
+ const stored=await users.findOne({_id})
+ assert.deepEqual(stored.birdGear,{cages:2,birds:[a],bait:3})
+ assert.equal(stored.coins,80)
+ assert.deepEqual(stored.birdSales,birdSales)
+ assert.equal(stored.walletPending,undefined)
+ assert.equal(stored.birdReceipts.length,1)
+ await users.updateOne({_id},{$unset:{birdSales:''}})
+ const [free,sell]=await Promise.all([act('release',a),act('sell',a)])
+ assert.equal([free,sell].filter(r=>!r.error).length,1)
+ const last=await users.findOne({_id})
+ assert.equal(last.coins,80+(sell.error?0:a.price))
+ assert.deepEqual(last.birdGear.birds,[])
+})
+
 test('Aves · la lección exige el río y solo admite un final aunque lleguen dos a la vez',integration,async t=>{
  const {users,_id,id,rewards}=await fixture(t,8,false)
  await users.updateOne({_id},{$unset:{'missions.crayfish':''}})

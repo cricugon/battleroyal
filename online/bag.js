@@ -5,8 +5,10 @@ import {gunSpec} from '../shared/store.js'
 import {huntOffers} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
 import {cageIcon} from '../birdIcon.js'
+import {birdRelease} from '../birdRelease.js'
 import {describe as birdLabel} from '../shared/birds.js'
 import {furniture} from '../shared/furniture.js'
+import {navigate} from '../gamepadMenu.js'
 
 const icons={
  axe:'<path d="m3 20 11-14 2 2L5 22zM11 4l2-2 5 4 4 1q-1 6-6 8l-1-5zM15 12q4-1 5-5"/>',
@@ -178,6 +180,25 @@ export function createBag(root,dispatch,close,openBench){
   if(!bench.hidden&&!root.hidden)openBench(player)
  }
  const lots=[]
+ // Tab abre el marcador. Las flechas permiten recorrer el inventario
+ // igual que con la cruceta, sin cambiar los atajos generales.
+ new MutationObserver(()=>{
+  if(root.hidden)find('[data-bird-release="cancelar"]')?.click()
+  else find('.bg-close').focus({preventScroll:true})
+ }).observe(root,{attributes:true,attributeFilter:['hidden']})
+ const directions={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}
+ root.onkeydown=e=>{
+  if(e.code==='Escape'&&find('[data-bird-release="cancelar"]')){
+   e.stopPropagation()
+   find('[data-bird-release="cancelar"]').click()
+  }else if(directions[e.code]){
+   e.preventDefault()
+   navigate(root,directions[e.code])
+  }else if(e.code==='Space'||e.code==='Enter'){
+   e.stopPropagation()
+   if(e.repeat)e.preventDefault()
+  }
+ }
  root.onclick=e=>{
   const btn=e.target.closest('button[data-action]')
   if(!btn||btn.disabled||!root.contains(btn))return
@@ -263,9 +284,13 @@ export function createBag(root,dispatch,close,openBench){
   const poles=me.birdSticks?.filter(s=>s.mine).length??0
   const looseLogs=bench.hidden&&me.wood?.logs
   const borrowed=me.mission?.kind==='wood'&&me.mission.phase==='cut'
+  const releaseReason=me.birdsPending?'Guardando las jaulas…':me.mission?'Podrás soltarlo al terminar la misión.':
+   me.lakeTrip?'Vuelve del Arquillo para soltarlo.':
+   me.vehicle||me.barSeat!=null||me.boardSeat!=null?'Ponte a pie para soltarlo.':
+   me.hunt||me.smoke||me.swing||me.kartTrial||me.crossing?'Termina la acción para soltarlo.':''
   const nextKey=[poles,looseLogs,!!me.axe,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
    ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
-   me.birdGear?.cages,me.birdGear?.bait,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
+   me.birdGear?.cages,me.birdGear?.bait,releaseReason,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
    lotsKey=nextKey
    for(const node of lots)node.remove()
@@ -278,6 +303,7 @@ export function createBag(root,dispatch,close,openBench){
     node.querySelector('small').textContent=(permanent?'Permanente · ':'')+info
     stock.append(node)
     lots.push(node)
+    return node
    }
    if(me.fishingRod)gear('fishingRod','Caña de pescar','Se equipa en el hidropedal.')
    if(me.axe)gear('axe','Hacha','Se equipa al cortar leña en la Vega.')
@@ -288,7 +314,13 @@ export function createBag(root,dispatch,close,openBench){
     const {birds,cages,bait}=me.birdGear
     gear('cage','Jaulas ocupadas '+birds.length+' / '+cages+' · Cebo de liga × '+bait,
      poles?'Reservadas para los palos · '+poles:'En el parque o la Vega. Cada palo necesita una jaula libre.',false)
-    for(const bird of birds)gear('cage',birdLabel(bird),'Axel · '+bird.price+' monedas · A salvo si mueres',false)
+    for(const bird of birds){
+     const row=gear('cage',birdLabel(bird),'Axel · '+bird.price+' monedas · '+(releaseReason||'A salvo si mueres'),false)
+     birdRelease(row,bird,()=>{
+      dispatch({type:'birdAct',op:'release',id:bird.id})
+      close()
+     },releaseReason)
+    }
    }
    for(const lot of [...fishOffers(me),...huntOffers(me)]){
     const node=document.createElement('div')

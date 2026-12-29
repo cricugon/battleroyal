@@ -6,7 +6,7 @@ import {createAxel,seatAxel} from './crayfishModels.js'
 import {makeBirdCage,makeBirdStick,makeSongbird,stickHeight,handle,perch} from './birdModels.js'
 import {ground} from './world.js'
 import {START,LESSON,AXEL_WAIT} from './shared/birdSite.js'
-import {FLIGHT,TITLE} from './shared/birds.js'
+import {BIRD_FLIGHT_MS,FLIGHT,TITLE} from './shared/birds.js'
 import {lines} from './shared/birdDialogue.js'
 
 const {sin,cos,PI,atan2,hypot}=Math
@@ -96,15 +96,34 @@ function arrive(node,t,u){
  node.rotation.z=.31*sin(PI*2*u)
  node.userData.pose(t,flap)
 }
+
+// El pico del modelo mira a +Z. Desde el palo gira al despegar y desde
+// la jaula sale ya encarado hacia delante (-Z en la cámara del jugador).
+function depart(node,f,t,age){
+ const cage=f.source==='cage',low=f.bird.species==='perdiz'
+ const dove=f.bird.species==='torcaz'||f.bird.species==='palomo'
+ const speed=low?13:dove?10:8.5,climb=low?.12:dove?.31:.38
+ const launch=Math.max(0,age-.045),push=1-Math.exp(-4*launch)
+ const d=speed*(launch-push/4),turn=step(age,.02,.28),spread=step(age,.025,.17)
+ const bank=f.id.charCodeAt(f.id.length-1)%2?1:-1
+ const lift=.425*push+climb*d+.033*spread*sin(age*11)
+ node.position.set((cage?.05:0)+.105*push+bank*.008*d*d,(cage?1.31:stickHeight)+lift,-(cage?.9:0)-d)
+ node.rotation.set(-spread*(climb+.23*(1-push)),mix(cage?PI-.68:.48,PI-atan2(bank*.016*d,1),turn),
+  -.28*sin(PI*turn)-bank*.21*push,'YXZ')
+ node.userData.pose(t,spread)
+}
+
 export function createBirdField(scene){
- const stands=new Map()
+ const stands=new Map(),flights=new Map(),groups=[stands,flights]
  let tree,axel,shade,tick=0
  function hide(){
   tree?.removeFromParent()
   axel?.userData.dispose()
   tree=axel=shade=null
-  for(const a of stands.values())a.root.removeFromParent()
-  stands.clear()
+  for(const group of groups){
+   for(const a of group.values())a.root.removeFromParent()
+   group.clear()
+  }
  }
  function update(p,sticks,now,showAxel=false,waiting=false){
   const t=now/1000
@@ -150,9 +169,22 @@ export function createBirdField(scene){
     arrive(a.bird,t,clamp(1+(now-s.readyAt)/FLIGHT,0,1))
    }else if(a.bird)a.bird.visible=false
   }
-  for(const [id,a] of stands)if(a.tick!==tick){
+  if(p.birdFlights)for(const f of p.birdFlights){
+   const age=now-f.since
+   if(age<0||age>=BIRD_FLIGHT_MS||hypot(p.x-f.x,p.z-f.z)>68)continue
+   let a=flights.get(f.id)
+   if(!a){
+    const root=local(new T.Group(),f)
+    a={root,bird:attach(root,makeSongbird(f.bird))}
+    flights.set(f.id,a)
+    scene.add(root)
+   }
+   a.tick=tick
+   depart(a.bird,f,t,age/1000)
+  }
+  for(const group of groups)for(const [id,a] of group)if(a.tick!==tick){
    a.root.removeFromParent()
-   stands.delete(id)
+   group.delete(id)
   }
  }
  return {update,hide}

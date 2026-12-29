@@ -113,7 +113,7 @@ Cada registro muestra la fecha, la hora local y el lugar de captura. Las captura
 
 - **Peces** muestra la especie, el peso y el récord de peso. Si el pez volvió al agua al pescarlo, queda anotado.
 - **Cangrejos** suma los ejemplares y guarda un registro por red recogida, con la cantidad y el peso del lote. El récord es el número máximo en una sola red.
-- **Pájaros** muestra la especie, el color y el tamaño de cada captura con liga, incluido el jilguero de práctica. Cuenta cuántos son excepcionales. En Todos contra todos, indica cuánto vale cada ave enjaulada y marca como **Botín** las que recogiste de palos abandonados.
+- **Pájaros** muestra la especie, el color y el tamaño de cada captura con liga, incluido el jilguero de práctica. La ficha también cuenta los ejemplares excepcionales. El ave se anota al enjaularla y sigue en el historial aunque [la sueltes después](#soltar-pájaros). En Todos contra todos, indica cuánto vale cada ave enjaulada y marca como **Botín** las que recogiste de palos abandonados.
 - **Caza** registra las siete especies de [la Vega](#caza-en-la-vega). Cada ficha muestra la talla relativa a su especie, el estado y el último impacto. Identifica la caza menor y la ilegal. En ciervos y jabalíes también indica las puntas por asta o la talla de los colmillos y el coto cuando corresponda.
 
 El historial empieza con las nuevas capturas y se conserva al venderlas o perderlas. En **Todos contra todos** es privado y se guarda en tu cuenta. En **Individual** se guardan las últimas 500 fichas en el dispositivo y se conservan los totales y récords, separados por cuenta o invitado. Para gestionar las piezas que aún llevas encima, usa el inventario o, en Individual, **Pausa → Bolsa de pesca**.
@@ -437,7 +437,7 @@ La lección se completa **una sola vez por modo** en **Individual** y **Todos co
 
 ### Más madera
 
-En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, véndeselas primero. Cuando alcanzas el [límite de ventas](#capturar-pájaros-con-liga), puedes empezar el encargo con los demás pájaros en sus jaulas. Puedes completar **Más madera una sola vez por cuenta**. Si la dejas a medias, vuelve al árbol para intentarlo de nuevo.
+En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, primero puedes vendérselas o [soltarlas](#soltar-pájaros). Cuando alcanzas el [límite de ventas](#capturar-pájaros-con-liga), puedes empezar el encargo con los demás pájaros en sus jaulas. Puedes completar **Más madera una sola vez por cuenta**. Si la dejas a medias, vuelve al árbol para intentarlo de nuevo.
 
 1. Lleva a Axel en el Ribera verde hasta el desvío de Huertas. Entra en [la Vega](#la-vega-del-cubillo), aparca junto a la chopera señalada y acércate a la entrada a pie.
 2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Si en la chopera elegida falta leña para reunir las **20 maderas** de la lección, aparecen **dos chopos intactos** solo para ti. También ocurre si otro jugador se te adelanta mientras cortas.
@@ -706,12 +706,19 @@ Después de [Más vale pájaro en mano](#más-vale-pájaro-en-mano), busca **Com
 
 - En el **parque de Angelón** salen gorriones, mirlos, jilgueros, canarios y, de vez en cuando, palomos. En **Todos contra todos** también puedes capturar perdices y torcaces en la **Vega**.
 - Busca tierra despejada a pie, lejos del árbol de Axel, y pulsa **E** o toca el botón de acción. Cada palo consume una porción y reserva una jaula. Separa los palos al menos **2,8 m**. Con tres jaulas libres puedes tener tres palos a la vez.
-- Cada pájaro tarda **entre 20 segundos y un minuto** en picar. En el minimapa, el reloj de arena cambia a una exclamación verde cuando hay una captura. Acércate al palo y vuelve a pulsar **E** o el botón de acción para enjaularla.
-- Vuelve al árbol de Axel. Él es el único comprador y recoge **un pájaro por entrega**, empezando por el primero que capturaste. Recuperas la jaula vacía. En la sala pública paga **de 30 a 900 monedas** según la especie, el tamaño y el plumaje. Abundan los gorriones pardos y es muy raro encontrar un palomo tornasol grande.
+- Cada pájaro tarda **entre 20 segundos y un minuto** en picar. Cuando veas la exclamación verde en el minimapa, acércate a tu palo. En **Todos contra todos** verás también cuánto pagaría Axel. Elige **Guardar en jaula** (**E**) o [**Soltar**](#soltar-pájaros) (**N**). En móvil, toca la opción que prefieras.
+- Si quieres entregar un pájaro, vuelve al árbol de Axel. Él es el único comprador y recoge **un pájaro por entrega**, empezando por el primero que capturaste. Recuperas la jaula vacía. En la sala pública paga **de 30 a 900 monedas** según la especie, el tamaño y el plumaje. Abundan los gorriones pardos y es muy raro encontrar un palomo tornasol grande.
 - En **Todos contra todos**, Axel te compra **hasta 9 pájaros por hora**. El límite se aplica a las ventas de tu cuenta en los últimos 60 minutos. Cada venta libera un hueco al cumplir una hora. Si llegas al límite, verás cuánto falta para la siguiente venta y los demás pájaros seguirán en sus jaulas.
 - En **Individual**, el material de práctica es gratuito y Axel recoge tus pájaros sin límite y sin pagar monedas. El equipo se guarda en este dispositivo. Abre **Pausa → Bolsa de pesca** para consultar las jaulas, los pájaros y el cebo.
 
 **Si mueres en la sala pública**, las jaulas y los pájaros que ya llevan dentro siguen contigo. Cualquier jugador que haya aprendido con Axel y tenga una jaula libre puede recoger lo que pique en tus palos. Dispone de **dos minutos** desde tu muerte o desde la picada si llega más tarde.
+
+### Soltar pájaros
+
+- **En tu palo**, una vez que haya picado el pájaro, pulsa **N**, toca **Soltar** o usa el botón del mando asignado a **Guardar o sacar arma**. El pájaro se va sin pasar por la jaula ni por el [historial de capturas](#historial-de-capturas). Esta opción solo aparece en tus propios palos cuando juegas por libre. El jilguero de la lección se lo tienes que llevar a Axel.
+- **En una jaula**, abre **Inventario** (**I**) a pie y fuera de una misión en Todos contra todos o **Pausa → Bolsa de pesca** en Individual. Busca el pájaro que quieras liberar y pulsa **Soltar → Confirmar** en su fila. Si cambias de idea, elige **Cancelar**.
+
+En ambos casos verás al pájaro levantar el vuelo y la jaula quedará libre. **El cebo se gasta al colocar el palo** y no se recupera. Soltar un ave no da monedas ni cuenta para el límite de nueve ventas por hora a Axel.
 
 ## Súper M y estanco
 

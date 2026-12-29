@@ -785,6 +785,7 @@ async function game(){
  delete p.fishBag
  if(p.bag)delete p.bag.crayfish
  p.birdSticks=[]
+ p.birdFlights=[]
  createCars().forEach((c,i)=>Object.assign(cars[i],c));vehicles.reset()
  Object.assign(p,spawn);p.tunnel=false;p.vault=null;p.deck=null;p.jump=p.vy=0
  resetStance(p)
@@ -865,6 +866,7 @@ async function game(){
  if(!running&&(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','Space'].includes(k)||mode==='pausemenu'&&k==='Enter'))play()
  if(!running)return
  if(k==='KeyP'){overlay('pausemenu');return}
+ if(k==='KeyN'&&job.freeBird())return
  if(k==='KeyE'&&(job.act()||dining.act()||store.act()))return
  if(k==='KeyC')return toggleCar()
  if(k==='KeyR'&&driving)return dash.recover()
@@ -917,6 +919,7 @@ async function game(){
    if(action==='weather')return weather()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
+   if(action==='holster'&&job.freeBird())return
    if((action==='car'||action==='pickup')&&(job.act()||dining.act()||store.act()))return
    if(p.barSeat!=null){if(action==='reload')dining.stand();return}
    if(action==='car')return toggleCar()

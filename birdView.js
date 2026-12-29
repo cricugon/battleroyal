@@ -1,7 +1,7 @@
 import {createBirdField,createBirdScene} from './birdScene.js'
 import {beacon} from './mowingField.js'
 import {START,LESSON} from './shared/birdSite.js'
-import {TITLE,REACH,atAxel,distance,freeCages,isBirdRun,isFilm,near,usable,describe} from './shared/birds.js'
+import {TITLE,REACH,atAxel,distance,freeCages,isBirdRun,isFilm,near,usable,describe,canFreeBird,BIRD_FLIGHT_MS} from './shared/birds.js'
 import {spotFor} from './shared/birdGround.js'
 import {lines} from './shared/birdDialogue.js'
 import {birdWait} from './shared/birdSales.js'
@@ -31,6 +31,9 @@ export function createBirdView(scene,driverModel){
  }
  function paint(p,m,playing,serverNow){
   const now=p.birdClock??serverNow,solo=p.birdClock!=null
+  if(p.birdFlights?.length&&p.birdFlights.some(f=>now-f.since>=BIRD_FLIGHT_MS)){
+   p.birdFlights=p.birdFlights.filter(f=>now-f.since<BIRD_FLIGHT_MS)
+  }
   const run=isBirdRun(m),gear=p.birdGear,first=gear?.birds[0]
   let sticks=p.birdSticks??[]
   const pins=[]
@@ -93,8 +96,10 @@ export function createBirdView(scene,driverModel){
    if(s.busy)return action(title,'Guardando…')
    if(now<s.readyAt)return action(title,'Espera a que pique un pájaro · '+seconds(s,now))
    if(!usable(p,gear,s,placed,now))return action(title,'Necesitas una jaula libre.')
-   return action(title,s.bird?describe(s.bird)+(solo?'':' · '+s.bird.price+' monedas'):'Ha picado un pájaro.',
+   const offer=action(title,s.bird?describe(s.bird)+(solo?'':' · '+s.bird.price+' monedas'):'Ha picado un pájaro.',
     'Guardar en jaula',{op:'take',id:s.id})
+   if(canFreeBird(p,s,now))offer.freeBird=true
+   return offer
   }
   if(!p.birdBlocked&&gear.bait&&freeCages(gear,placed)>0&&spotFor(p,sticks)){
    return {...action(TITLE,'Coloca un palo en tierra libre.','Palo con cebo · '+gear.bait,{op:'place'}),compact:true}

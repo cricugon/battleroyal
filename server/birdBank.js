@@ -31,13 +31,16 @@ export function setupBirdBank(users,clock=Date.now){
    const gear=birdGear(user.birdGear)
    if(gear.birds.length!==(user.birdGear?.birds?.length??0))return reject('No se han podido comprobar las jaulas.')
    let sold,soldAt
-   if(kind==='sell'){
+   if(kind==='sell'||kind==='release'){
     const index=gear.birds.findIndex(b=>b.id===birdId)
     if(index<0)return reject('Ya no tienes ese pájaro.')
-    soldAt=clock()
-    if(nextBirdSale(user.birdSales)>soldAt)return reject('Axel ya te ha comprado '+BIRDS_PER_HOUR+' pájaros en la última hora.')
-    // El precio lo da el ejemplar guardado, nunca la petición de venta.
-    sold=gear.birds.splice(index,1)[0]
+    if(kind==='sell'){
+     soldAt=clock()
+     if(nextBirdSale(user.birdSales)>soldAt)return reject('Axel ya te ha comprado '+BIRDS_PER_HOUR+' pájaros en la última hora.')
+     // El precio lo da el ejemplar guardado, nunca la petición de venta.
+     sold=gear.birds[index]
+    }
+    gear.birds.splice(index,1)
    }else if(kind==='bait'||kind==='catch'){
     if(gear.birds.length>=gear.cages)return reject('Necesitas una jaula libre.')
     if(kind==='bait'){

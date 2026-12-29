@@ -443,6 +443,7 @@ export async function game(socket,duel,accountId,openWallet){
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
   if(hunt?.control(k)||vega?.control(k))return
+  if(k==='KeyN'&&job?.freeBird())return
   if(k==='KeyT'&&games?.toggle())return
   if(k==='KeyZ'&&near&&(fishingTrip()||job?.birdPrompt))return pickup()
   if(k==='KeyE'&&(workshop?.act()||vega?.act()||job?.act()||games?.act()||dining?.act()||store.act()))return
@@ -518,6 +519,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
    if(hunt?.control(action)||vega?.control(action))return
+  if(action==='holster'&&job?.freeBird())return
    if(action==='prev'&&insideBar(p)&&voice?.open())return
    if(action==='holster'&&games?.toggle())return
    if(action==='pickup'&&workshop?.act())return
@@ -909,6 +911,7 @@ export async function game(socket,duel,accountId,openWallet){
   fleet.reset(data.cars)
   publicPoplars=data.poplars??{}
   p.cabins=data.cabins??{}
+  p.birdFlights=[]
   by('feed').replaceChildren()
   me=null;roster=null;secretCoin=null;connected=true
   crowd=data.crowd
@@ -1272,6 +1275,7 @@ export async function game(socket,duel,accountId,openWallet){
    socket.on('kartSync',workshop.sync)
   }
   if(!duel)socket.on('plotMarket',change=>vega.marketChanged(change))
+  if(!duel)socket.on('birdFlight',flight=>(p.birdFlights??=[]).push(flight))
   if(!duel)socket.on('cabins',({plot,buildings})=>{
    // Cambiar la referencia invalida también la superficie de lluvia.
    p.cabins={...p.cabins,[plot]:buildings}

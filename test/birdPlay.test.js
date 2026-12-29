@@ -18,6 +18,7 @@ function game(duel=false){
    const p=m.players.get(id),gear=structuredClone(p.birdGear)
    if(kind==='bait')gear.bait--
    if(kind==='catch')gear.birds.push(bird)
+   if(kind==='release')gear.birds=gear.birds.filter(b=>b.id!==bird.id)
    const coins=kind==='sell'?gear.birds.shift().price:0,wallet=p.wallet+coins
    return {coins:wallet,day:1,reward:{gear,wallet,coins}}
   }
@@ -183,6 +184,61 @@ test('Aves · un cebo por palo, tres reservas, venta de una en una solo a Axel',
  assert.ok(!p.cinematic&&!p.birdRun)
 })
 
+test('Aves · solo el dueño puede soltar una picada, sin recuperarla, cobrarla ni recuperar el cebo',async()=>{
+ const {m,join,act,tick,flush}=game()
+ const p=join('a'),q=join('b'),flights=[],captures=[]
+ m.tell=(id,event,data)=>{if(event==='birdFlight')flights.push({id,...data})}
+ m.capture=(_,row)=>captures.push(row)
+ Object.assign(p,LESSON)
+ Object.assign(q,LESSON)
+ p.birdGear.cages=1
+ act(p,'place')
+ const [s]=m.birds.sticks.values()
+ await flush()
+ act(p,'free',s.id)
+ assert.equal(m.birds.sticks.size,1)
+ tick(61000)
+ act(q,'free',s.id)
+ Object.assign(p,START)
+ act(p,'free',s.id)
+ assert.equal(m.birds.sticks.size,1)
+ Object.assign(p,LESSON)
+ act(p,'free',s.id)
+ act(p,'free',s.id)
+ act(p,'take',s.id)
+ await flush()
+ assert.equal(m.birds.sticks.size,0)
+ assert.equal(flights.length,2)
+ assert.ok(flights.every(f=>f.source==='stick'&&f.bird.id===s.id&&f.x===s.x&&f.z===s.z))
+ assert.equal(captures.length,0)
+ assert.deepEqual(p.birdGear,{cages:1,bait:4,birds:[]})
+ assert.equal(p.wallet,100)
+ act(p,'place')
+ await flush()
+ assert.equal(m.birds.sticks.size,1)
+ assert.equal(p.birdGear.bait,3)
+})
+
+test('Aves · se puede liberar la segunda jaula con el cupo de ventas agotado',async()=>{
+ const {m,join,act,flush}=game()
+ const p=join('a'),flights=[]
+ m.tell=(_,event,f)=>{if(event==='birdFlight')flights.push(f)}
+ const first=rollBird('park','primero'),second=rollBird('vega','segundo')
+ p.birdGear.birds=[first,second]
+ p.birdSellAt=m.now+3500000
+ act(p,'release','ajeno')
+ assert.equal(m.birds.pending.size,0)
+ act(p,'release',second.id)
+ act(p,'release',second.id)
+ await flush()
+ assert.deepEqual(p.birdGear,{cages:3,bait:5,birds:[first]})
+ assert.equal(flights.length,1)
+ assert.equal(flights[0].source,'cage')
+ assert.deepEqual(flights[0].bird,second)
+ assert.ok(!p.birdRun)
+ assert.equal(p.wallet,100)
+})
+
 test('Aves · la baja deja libres las picadas futuras, protege las jaulas y evita dos cobros por el mismo palo',async()=>{
  const {m,join,act,tick,flush}=game()
  const p=join('a'),q=join('b'),r=join('c')
@@ -205,12 +261,15 @@ test('Aves · la baja deja libres las picadas futuras, protege las jaulas y evit
  assert.equal(q.birdGear.birds.length,0)
  tick(61000)
  assert.deepEqual(p.birdGear.birds,[secured])
+ act(q,'free',s.id)
+ assert.ok(m.birds.sticks.has(s.id))
  q.birdGear.cages=0
  act(q,'take',s.id)
  assert.ok(!s.busy)
  q.birdGear.cages=1
  act(q,'take',s.id)
  act(r,'take',s.id)
+ act(r,'free',s.id)
  await flush()
  assert.deepEqual(q.birdGear.birds,[s.bird])
  assert.deepEqual(r.birdGear.birds,[])

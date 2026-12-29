@@ -5,6 +5,7 @@ import {duration} from './birdDialogue.js'
 export const TITLE='Más vale pájaro en mano'
 export const REACH=2.15
 export const FLIGHT=3500
+export const BIRD_FLIGHT_MS=3000
 export const LOOT_MS=120000
 export const delay=(random=Math.random)=>20000+Math.floor(random()*40001)
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -56,6 +57,16 @@ export function advance(m,now){
 
 export function makeStick(spot,now,id,zone){
  return {...spot,id,since:now,readyAt:now+delay(),bird:rollBird(zone,id)}
+}
+
+export function birdFlight(bird,source,{x,y,z,yaw},since){
+ return {id:bird.id,bird,source,x,y,z,yaw,since}
+}
+
+// Solo el dueño decide si suelta la picada. Un palo que ha quedado
+// como botín sigue disponible para quien se acerque con una jaula.
+export function canFreeBird(p,s,now){
+ return !!s?.mine&&!s.busy&&now>=s.readyAt&&(!s.expires||now<s.expires)&&near(p,s)
 }
 
 export function usable(p,gear,stick,placed,now){
