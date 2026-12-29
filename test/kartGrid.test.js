@@ -7,15 +7,16 @@ import {racePrizes,raceLaps} from '../shared/kartGrid.js'
 import {gridKart,raceStep,raceTick,realign} from '../shared/kartStart.js'
 import {tracks} from '../shared/kartDrive.js'
 import {kartStats} from '../shared/kartParts.js'
+import {KartPrediction} from '../shared/kartPrediction.js'
 import {kartPilot} from './helpers/kartPilot.js'
 
 function setup(n,pay=async()=>{}){
  const grid=new KartGrid(pay)
- const enter=i=>{
+ const enter=(i,raceTicket)=>{
   const id=String(i)
-  if(grid.admission(id))return
+  if(grid.admission(id,raceTicket))return
   const actions={}
-  const s={data:{user:{id,name:'Piloto '+id,kartDone:true,kartParts:{engine:'engine-'+i%2}}},
+  const s={handshake:{auth:{raceTicket}},data:{user:{id,name:'Piloto '+id,kartDone:true,kartParts:{engine:'engine-'+i%2}}},
    on(event,fn){actions[event]=fn},
    send(event,payload){actions['race:'+event](payload)},
    emit(event,data){s[event]=data},
@@ -73,22 +74,22 @@ test('El premio se fija al tomar la salida y el abandono no da puntos ni reduce 
  c.disconnect()
  assert.deepEqual(race.prizes,[20,10])
  assert.equal(race.participants,2)
- const d=a.data.driver,k=gridKart(d.slot)
- for(let i=0;i<raceTick(race.ends,race.start)&&race.finished===0;i+=12){
-  const now=race.start+(i+12)*1000/60,packet=[i]
-  for(let n=0;n<12;n++){
-   const input=kartPilot(k,tracks.town,d.stats)
-   packet.push(input)
-   raceStep(k,d.stats,input)
-  }
-  race.controls(d,packet,now)
+ const d=a.data.driver,sim=new KartPrediction(a['race:grid'].players,d.slot)
+ grid.leave(b,'client namespace disconnect',race.start+1)
+ assert.ok(b.data.driver.left)
+ sim.accept(race.frame(race.start+1))
+ for(let t=0;t<raceTick(race.ends,race.start)&&race.finished===0;t+=6){
+  const now=race.start+(t+6)*1000/60
+  sim.drive(t+6,()=>kartPilot(sim.me.k,tracks.town,d.stats))
+  race.controls(d,sim.packet(),now)
   grid.tick(now)
+  sim.accept(a['race:frame'])
  }
  await grid.close()
  assert.equal(receipts.length,1)
  assert.equal(receipts[0].coins,20)
  assert.equal(receipts[0].participants,2)
- assert.ok(b['race:sync'])
+ assert.equal(a['race:frame'].tick,race.tick)
  assert.equal(b.data.driver.k.lap,0)
 })
 
@@ -105,39 +106,150 @@ test('Recolocar respeta distancia, vuelta, controles y reloj',()=>{
  assert.equal(k.speed,0)
 })
 
-test('Ocho pilotos recorren doce vueltas. Solo el podio recibe monedas, una vez y por orden de cruce',async()=>{
+test('Sin huecos también se corrige la deriva del navegador y se repiten solo los mandos pendientes',()=>{
+ const {grid,players:[a,b]}=setup(2)
+ a.send('start');a.send('ready');b.send('ready')
+ const {start,players,slot}=a['race:grid'],race=a.data.race
+ const sim=new KartPrediction(players,slot)
+ const rival=sim.drivers[b.data.driver.slot].k
+ const stale=race.frame(start)
+ sim.drive(18,()=>15)
+ race.controls(a.data.driver,sim.packet(),start+300)
+ race.controls(b.data.driver,[0,...Array(18).fill(15)],start+300)
+ grid.tick(start+300)
+ assert.equal(race.tick,12)
+ const expected=sim.view()
+ sim.me.k.lap=8
+ sim.me.k.x+=180
+ rival.speed=0
+ assert.equal(sim.view().lap,0,'la última vuelta predicha no decide la llegada')
+ assert.ok(sim.accept(a['race:frame']))
+ assert.deepEqual(sim.view(),expected)
+ assert.ok(rival.speed>0)
+ assert.deepEqual(sim.packet(),[12,15,15,15,15,15,15])
+ assert.equal(sim.accept(stale),false)
+ assert.equal(sim.confirmed,12)
+ sim.drive(4000,()=>assert.fail('no inventar mandos al reactivar una pestaña'))
+ assert.equal(sim.tick,18)
+})
+
+test('El alcance empuja al rival en los dos navegadores y en la carrera oficial en el mismo paso',()=>{
+ const {grid,players:[a,b]}=setup(2)
+ a.send('start');a.send('ready');b.send('ready')
+ const {start,players}=a['race:grid'],race=a.data.race
+ const [rear,front]=race.drivers
+ const p=tracks.town.points.find(point=>point.s>=118)
+ for(const [driver,d] of [[rear,0],[front,1.9]]){
+  Object.assign(driver.k,{x:p.x+d*p.dx,z:p.z+d*p.dz,yaw:p.yaw,speed:d?0:16,
+   distance:p.s+d,progress:p.s+d,index:tracks.town.points.findLastIndex(q=>q.s<=p.s+d)})
+  race.controls(driver,[0,0],start+120)
+ }
+ const clients=players.map((_,slot)=>{
+  const sim=new KartPrediction(players,slot)
+  sim.accept(race.frame(start))
+  sim.drive(1,()=>0)
+  return sim
+ })
+ grid.tick(start+120)
+ assert.equal(race.tick,1)
+ assert.ok(front.k.speed>4)
+ assert.ok(rear.k.speed<12)
+ for(const sim of clients)for(const d of race.drivers){
+  assert.deepEqual(sim.drivers[d.slot].k,{...d.k,out:false})
+ }
+})
+
+test('Un corte breve se cubre con el reenvío. Un piloto sin señal no detiene la carrera',()=>{
+ const {grid,players:[a,b]}=setup(2)
+ a.send('start');a.send('ready');b.send('ready')
+ const {start,players,slot}=a['race:grid'],race=a.data.race
+ const sim=new KartPrediction(players,slot)
+ const d=a.data.driver
+ race.controls(b.data.driver,[0,...Array(30).fill(0)],start+300)
+ for(let i=3;i<=24;i+=3){
+  sim.drive(i,()=>15)
+  // Se pierden siete envíos consecutivos.
+  if(i===24){
+   race.controls(d,sim.packet(),start+400)
+   race.controls(d,[0,0],start+400)
+  }
+  grid.tick(start+i*1000/60)
+ }
+ assert.equal(race.tick,18)
+ assert.equal(d.gap,0)
+ const k=gridKart(slot)
+ for(let i=0;i<18;i++)raceStep(k,d.stats,15)
+ assert.deepEqual(d.k,k)
+ grid.tick(start+1500)
+ assert.ok(race.tick>=60)
+ assert.equal(d.k.gas,0)
+ assert.equal(d.inputs.size,0)
+ // Vuelve la señal con 250 ms de latencia por trayecto. El servidor
+ // tiene que volver a escuchar el pedal aunque el primer envío ya caducó.
+ for(let now=1550;now<=2250;now+=50){
+  const end=raceTick(race.start+now-250,race.start)
+  race.controls(d,[end-6,...Array(6).fill(15)],race.start+now)
+  grid.tick(race.start+now)
+ }
+ assert.equal(d.k.gas,1)
+ assert.equal(d.gap,0)
+})
+
+test('Una desconexión de transporte conserva el mismo kart solo para su piloto y durante quince segundos',()=>{
+ const {grid,players:[a,b],enter}=setup(2)
+ a.send('start');a.send('ready');b.send('ready')
+ const {start,ticket}=a['race:grid'],{driver,race}=a.data
+ assert.notEqual(ticket,b['race:grid'].ticket)
+ grid.tick(start+1000)
+ grid.leave(a,'transport close',start+1000)
+ assert.equal(race.sockets.size,1)
+ assert.equal(grid.paused.size,1)
+ assert.equal(enter(2,ticket),undefined)
+ assert.equal(enter(0,'otro'),undefined)
+ grid.tick(start+2000)
+ const restored=enter(0,ticket)
+ assert.equal(restored.data.race,race)
+ assert.equal(restored.data.driver,driver)
+ assert.equal(restored['race:frame'].tick,race.tick)
+ assert.equal(race.sockets.size,2)
+ assert.equal(grid.queue.size,0)
+ assert.equal(driver.left,false)
+ grid.leave(restored,'ping timeout',start+2100)
+ grid.tick(start+17100)
+ assert.equal(grid.paused.size,0)
+ assert.equal(driver.left,true)
+ assert.equal(enter(0,ticket),undefined)
+})
+
+test('Ocho pilotos recorren ocho vueltas. Solo el podio recibe monedas, una vez y por orden de cruce',async()=>{
  const receipts=[]
  const {grid,players}=setup(8,async(id,data)=>receipts.push({id,...data}))
  players[0].send('start')
  for(const s of players)s.send('ready')
  const race=players[0].data.race
- assert.equal(raceLaps,12)
+ assert.equal(raceLaps,8)
  const runners=players.map((s,i)=>{
   const {slot,players}=s['race:grid']
   const d=s.data.driver
-  const k=gridKart(slot)
+  const sim=new KartPrediction(players,slot)
   const stats=kartStats(players[slot].equipped)
   assert.deepEqual(d.stats,stats)
   for(const forged of [[0,15],[0,65537],[800,15],{lap:12},[0,-2]])race.controls(d,forged,race.start-20)
   race.controls(d,[800,15],race.start+20)
   race.controls(d,[0,65537],race.start+20)
   assert.equal(d.inputs.size,0)
-  return {d,k,stats,wait:i*120}
+  return {d,sim,stats,wait:slot*120}
  })
  for(let t=0;t<raceTick(race.ends,race.start)&&race.finished<8;t+=6){
   const now=race.start+Math.round((t+6)*1000/60)
-  for(const {d,k,stats,wait} of runners){
-   if(k.lap>=12)continue
-   const cmd=[t]
-   for(let i=0;i<6&&k.lap<12;i++){
-    const input=t<wait?0:kartPilot(k,tracks.town,stats)
-    cmd.push(input)
-    raceStep(k,stats,input)
-   }
-   race.controls(d,cmd,now)
+  for(const {d,sim,stats,wait} of runners){
+   if(d.finished)continue
+   sim.drive(t+6,()=>t<wait?0:kartPilot(sim.me.k,tracks.town,stats))
+   race.controls(d,sim.packet(),now)
    race.controls(d,[t,0],now)
   }
   grid.tick(now)
+  for(const {sim} of runners)sim.accept(players[0]['race:frame'])
  }
  assert.equal(race.finished,8)
  grid.tick(race.ends+350)
@@ -147,9 +259,10 @@ test('Ocho pilotos recorren doce vueltas. Solo el podio recibe monedas, una vez 
  assert.deepEqual(receipts.map(r=>r.position),[1,2,3,4,5,6,7,8])
  assert.equal(players[0]['race:result'].length,8)
  assert.equal(players[0]['race:result'][0].coins,80)
- for(const {k,d} of runners){
-  assert.equal(d.k.lap,12)
-  assert.equal(d.finished,Math.round(k.startMs))
+ for(const {sim,d} of runners){
+  assert.equal(d.k.lap,8)
+  assert.equal(sim.view().lap,8)
+  assert.equal(d.finished,Math.round(sim.view().startMs))
  }
  assert.ok(receipts.every((r,i)=>!i||r.ms>=receipts[i-1].ms))
 })

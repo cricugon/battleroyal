@@ -62,7 +62,7 @@ El [circuito urbano](../../MAPA.md#circuito-urbano) sigue por Huertas al cruzars
 
 En Individual y Todos contra todos se puede llegar también por la N-322 tras la Venta Bonanza. Desde El Cubillo, hacia Robledo se vuelve al Bonanza y hacia Albacete se va [al Arquillo](#la-charca-y-el-arquillo) si ya se sabe pescar. En la primera visita con el Inversor, el Ribera granate sigue directo a la laguna. El desvío al taller no forma parte de su historia.
 
-En [Carrera](../../README.md#carrera-de-karts), de dos a ocho jugadores compiten durante doce vueltas con el kart que les regaló el Mecánico. El podio se decide por orden de llegada. No se puede dar por hecho que un piloto haya ganado ni que haya participado.
+En [Carrera](../../README.md#carrera-de-karts), de dos a ocho jugadores compiten durante ocho vueltas con el kart que les regaló el Mecánico. Los karts [pueden chocar entre sí](../../shared/kartContacts.js). El podio se decide por orden de llegada. No se puede dar por hecho que un piloto haya ganado ni que haya participado.
 
 Fuentes en [el viaje por la Vega](../../shared/vegaTravel.js), [los enlaces de la N-322](../../shared/n322.js), [la explanada y la nave](../../cubillo.js), [los trazados](../../shared/kartDrive.js), [las protecciones](../../kartTrack.js), [la contrarreloj](../../kartRace.js), [las clasificaciones](../../kartTimes.js) y [la carrera y sus premios](../../server/kartGrid.js).
 

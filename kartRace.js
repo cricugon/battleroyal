@@ -12,7 +12,8 @@ import {trialLaps} from './shared/kartLesson.js'
 import {raceLaps} from './shared/kartGrid.js'
 import {competition} from './kartMultiplayer.js'
 import {createKartTrack} from './kartTrack.js'
-import {formatTime,openTimes,kartRequest} from './kartTimes.js'
+import {formatTime,openTimes,kartRequest,lapQueue} from './kartTimes.js'
+import {lapPose,poseInterval} from './shared/kartLap.js'
 import {createKartPresence} from './online/activityInbox.js'
 
 function set(el,s){
@@ -56,7 +57,7 @@ function packLap(samples){
 export function driveView(core,{trial,multi,dispatch,controls,session,equipped={},exit}){
  const track=trial?tracks.trial:tracks.town,stats=kartStats(equipped)
  let k=resetKart(track),samples=[],accumulator=0,running=false,blocked=false,done=false,disposed=false
- let yaw=0,pitch=0,lookAt=0,reportUntil=0,motor,queue=Promise.resolve()
+ let yaw=0,pitch=0,lookAt=0,reportUntil=0,motor,path=[]
  const eye=new T.Vector3(),kart=kartModel(equipped,true),events=new AbortController()
  const keys=new Set(),holds=new Map(),swipes=new Map()
  const panel=document.createElement('div')
@@ -81,6 +82,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  const lap=el('b'),speed=el('em'),timer=el('strong'),partial=el('span'),tip=el('.krMsg')
  const listen=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,signal:events.signal})
  const presence=trial||multi?null:createKartPresence(session,events.signal)
+ let queue=presence&&lapQueue(report)
  const full=el('[data-act=fullscreen]')
  const reflect=()=>{
   full.setAttribute('aria-pressed',String(!!document.fullscreenElement))
@@ -108,15 +110,18 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
   if(multi)return multi.recover()
   blocked=true
   try{
-   await queue
+   const saved=await queue.settle()
    const resp=await kartRequest({op:'start'})
    if(resp.error)throw Error(resp.error)
+   queue.close()
+   queue=lapQueue(report)
    session=resp.session
    presence.reset(session)
    k=resetKart(track)
-   samples=[]
+   samples=[];path=[]
    yaw=pitch=accumulator=reportUntil=0
    running=done=false
+   if(!saved)report('Hay tiempos de la tanda anterior sin confirmar. Consulta Tiempos.')
   }catch(e){report(e.message)}
   finally{blocked=false}
  }
@@ -128,12 +133,19 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
   if(name==='sound')report(mute()?'Sonido desactivado':'Sonido activado',1600)
   if(name==='exit'){
    if(trial)exit()
-   else{blocked=true;presence?.close();queue.finally(exit)}
+   else{
+    blocked=true
+    presence?.close()
+    const ready=queue?.settle()??Promise.resolve(true)
+    ready.then(saved=>{
+     if(!saved)sessionStorage.setItem('robledo-message','Hay vueltas sin confirmar. Consulta Tiempos cuando vuelva la conexión.')
+    }).finally(()=>{queue?.close();exit()})
+   }
   }
   if(name==='times'&&!trial&&!multi){
    clear()
    if(document.pointerLockElement)document.exitPointerLock()
-   queue.then(()=>{if(!document.getElementById('kartTimes'))openTimes()})
+   queue.settle().then(()=>{if(!disposed&&!blocked&&!document.getElementById('kartTimes'))openTimes()})
   }
  }
  const turn=(dx,dy)=>{
@@ -176,32 +188,25 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
    swipes.set(e.pointerId,e)
   }else if(!trial&&e.pointerType==='mouse'&&e.target===panel&&!e.buttons)turn(e.movementX*sens,e.movementY*sens)
  })
- async function save(op){
-  try{
-   const r=await kartRequest(op)
-   if(r.error)throw Error(r.error)
-   if(!disposed)report((r.record?'Récord personal  ':'Vuelta '+r.seq+'  ')+formatTime(r.ms)+'  ·  Mejor '+formatTime(r.best))
-  }catch(e){
-   done=true
-   report('Sin registrar · '+e.message+' Pulsa Meta.',Infinity)
-  }
- }
  function advance(input){
   if(!running&&!(input&255))return
   if(input&255)running=true
-  samples.push(input)
+  const record=trial||samples.length<driveHz*600
+  if(record){
+   if(queue&&samples.length%poseInterval===0)path.push(lapPose(k,!samples.length))
+   samples.push(input)
+  }
   const ms=driveKart(k,track,stats,input)
   if(trial){
    if(samples.length>=6||ms)send()
    if(ms&&k.lap===trialLaps)done=true
    else if(ms)report('¡Una más!   '+formatTime(ms))
   }else if(ms){
-   const op={op:'lap',session,seq:k.lap,inputs:packLap(samples)}
-   samples=[]
-   queue=queue.then(()=>save(op))
-  }else if(samples.length>=driveHz*600){
-   done=true
-   report('Tanda agotada. Pulsa Meta para volver a salir.',Infinity)
+   if(record){
+    path.push(lapPose(k,true))
+    queue.push({op:'lap',session,seq:k.lap,inputs:packLap(samples),path})
+   }else report('Vuelta de más de diez minutos sin registrar. La siguiente ya cuenta.')
+   samples=[];path=[]
   }
  }
  function paint(dt,visible=true,serverNow){
@@ -255,6 +260,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
   k=data.kart;samples=[];done=false;accumulator=0
  },dispose(){
   disposed=true
+  queue?.close()
   events.abort();panel.remove();kart.userData.dispose();stopMotor()
  }}
 }

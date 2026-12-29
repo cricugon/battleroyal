@@ -3,7 +3,8 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {atMechanic} from '../shared/kartLesson.js'
 import {defaults,kartPart,kartStats} from '../shared/kartParts.js'
-import {tracks,driveHz,resetKart,driveKart} from '../shared/kartDrive.js'
+import {driveHz,resetKart} from '../shared/kartDrive.js'
+import {lapStart,replayLap} from './kartReplay.js'
 
 const fields={name:1,kart:1,coins:1,'missions.kart.runs':1}
 const locked='Completa «A ras de suelo» en el taller de El Cubillo.'
@@ -51,37 +52,46 @@ export function kartSessions(laps,clock=Date.now){
    equipped:state.equipped,name:u.name})
   return {session,equipped:state.equipped}
  }
- async function lap(id,{session,seq,inputs}){
+ async function lap(id,q){
+  const {session,seq,inputs,path}=q
   const run=running.get(id),now=clock()
   if(!run||session!==run.session||now-run.seen>1800000)return {error:noRun}
-  if(seq===run.k.lap&&run.last)return run.last
-  if(run.pending||seq!==run.k.lap+1||typeof inputs!=='string'||inputs.length>96000)return {error:noRun}
+  if(run.last&&seq===run.last.seq)return run.last
+  if(run.pending)return seq===run.pending.seq?run.pending.promise:{error:'Guardando la vuelta anterior.',retry:300}
+  if(!Number.isSafeInteger(seq)||seq<1||typeof inputs!=='string'||inputs.length>96000)return {error:noRun}
+  const start=lapStart(run,q)
+  if(!start)return {error:noRun}
   const bytes=Buffer.from(inputs,'base64')
-  if(bytes.length%2||!bytes.length||run.k.ticks+bytes.length/2>(now-run.start+600)*driveHz/1000)return {error:noRun}
-  const k={...run.k}
-  let ms
-  for(let i=0;i<bytes.length;i+=2){
-   ms=driveKart(k,tracks.town,run.stats,bytes.readUInt16LE(i))
-   if(ms&&i!==bytes.length-2)return {error:noRun}
-  }
-  if(!ms||k.lap!==seq)return {error:noRun}
-  run.pending=true
-  try{
-   const player=new ObjectId(id)
+  if(bytes.length%2||!bytes.length)return {error:noRun}
+  const early=Math.ceil((start.ticks+bytes.length/2)*1000/driveHz-(now-run.start))
+  if(early>600)return {error:'Esperando al reloj del circuito.',retry:Math.min(early,5000)}
+  const k=replayLap(start,run.stats,bytes,path)
+  if(!k)return {error:'No se pudo comprobar el recorrido de esta vuelta.'}
+  // Dos peticiones de la misma vuelta comparten el guardado y su recibo.
+  // Incluso si la escritura llegó antes de un corte, el identificador de
+  // tanda y vuelta impide que el reintento añada una segunda marca.
+  async function save(){
+   const player=new ObjectId(id),ms=k.lastMs
    const doc={_id:session+'-'+seq,circuit,player,name:run.name,ms,at:now,equipped:run.equipped}
    await laps.updateOne({_id:doc._id},{$setOnInsert:doc},{upsert:true})
    const best=await laps.findOne({circuit,player},{sort:{ms:1,at:1}})
+   const receipt={seq,ms,best:best.ms,record:best._id===doc._id}
    run.k=k
-   run.seen=now
-   return run.last={seq,ms,best:best.ms,record:best._id===doc._id}
-  }finally{run.pending=false}
+   run.seen=clock()
+   return run.last=receipt
+  }
+  const promise=save().catch(()=>({error:'No se pudo confirmar el guardado.',retry:1000}))
+   .finally(()=>{run.pending=null})
+  run.pending={seq,promise}
+  return promise
  }
- // Un latido no prolonga la validez de la tanda ni altera su cronómetro.
+ // Conservar la tanda mientras se juega, sin alterar su cronómetro.
  function presence(id,{session,seq,active}){
   const run=running.get(id)
   if(!run||session!==run.session||clock()-run.seen>1800000||typeof active!=='boolean'||
    !Number.isSafeInteger(seq)||seq<=(run.presenceSeq??0))return false
   run.presenceSeq=seq
+  if(active)run.seen=clock()
   return true
  }
  return {start,lap,presence}
@@ -108,7 +118,7 @@ export async function setupKart(app,db,auth,match,clients,online){
  // tablas nuevas y el próximo arranque las retira sin tocar las actuales.
  await laps.deleteMany({circuit:{$exists:false},player:{$type:'objectId'},ms:{$gt:0},bot:{$ne:true}})
  const racing=kartSessions(laps)
- app.post('/api/kart',express.json({limit:'100kb'}),async(req,res)=>{
+ app.post('/api/kart',express.json({limit:'192kb'}),async(req,res)=>{
   res.set('Cache-Control','no-store')
   const q=req.body??{}
   const user=await auth.identify(req,{forRoster:q.op==='start'||q.op==='presence'})

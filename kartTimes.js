@@ -2,10 +2,52 @@ import {attributes,slots,installed,kartStats} from './shared/kartParts.js'
 import {navigate} from './gamepadMenu.js'
 
 export async function kartRequest(q){
- const res=await fetch('/api/kart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)})
+ const timed=q.op==='lap'||q.op==='start',body=JSON.stringify(q)
+ const res=await fetch('/api/kart',{method:'POST',headers:{'Content-Type':'application/json'},body,
+  keepalive:q.op==='lap'&&body.length<60000,
+  ...(timed&&{signal:AbortSignal.timeout(8000)})})
  const data=await res.json().catch(()=>null)
- if(!res.ok||!data)throw Error(data?.error||'No se pudo conectar con el circuito.')
+ if(!res.ok||!data)throw Object.assign(Error(data?.error||'No se pudo conectar con el circuito.'),{status:res.status})
  return data
+}
+
+// Conservar cada vuelta hasta recibir su confirmación. Un corte mientras
+// se guarda la primera no obliga a parar ni a enviar la segunda antes.
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+export function lapQueue(report,send=kartRequest,wait=delay){
+ let tail=Promise.resolve(),closed=false
+ async function save(op){
+  let backoff=500
+  while(!closed){
+   let r
+   try{r=await send(op)}
+   catch(e){
+    if(e.status>=400&&e.status<500&&![408,425,429].includes(e.status))r={error:e.message}
+   }
+   if(closed)return
+   if(r?.seq===op.seq&&Number.isFinite(r.ms)){
+    report((r.record?'Récord personal  ':'Vuelta '+r.seq+'  ')+formatTime(r.ms)+'  ·  Mejor '+formatTime(r.best))
+    return
+   }
+   if(r?.error&&!r.retry){
+    report('Vuelta '+op.seq+' sin registrar · '+r.error)
+    return
+   }
+   if(backoff===500)report('Guardando vuelta '+op.seq+'… Puedes seguir conduciendo.')
+   await wait(Math.max(backoff,r?.retry||0))
+   backoff=Math.min(backoff*2,8000)
+  }
+ }
+ return {
+  push(op){tail=tail.then(()=>save(op))},
+  // Salir, volver a Meta y abrir los tiempos no dependen de recuperar la red.
+  settle(){
+   let timer
+   const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1200)})
+   return Promise.race([tail.then(()=>true),timeout]).finally(()=>clearTimeout(timer))
+  },
+  close(){closed=true}
+ }
 }
 
 export function formatTime(ms){

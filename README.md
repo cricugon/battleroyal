@@ -471,15 +471,15 @@ La vuelta de **641 metros** sigue por Huertas hasta Barcelona. Sube a la plaza, 
 
 Con mando, usa la configuración de conducción y la palanca derecha para mirar. Para salir de una curva, endereza el volante antes de acelerar a fondo. Si pisas de golpe, puedes perder agarre atrás.
 
-El punto amarillo marca el siguiente control. El servidor comprueba el recorrido antes de guardar cada vuelta. **Meta** descarta la vuelta en curso y conserva las registradas. En **Tiempos**, tanto en el circuito como en el taller, consulta **Por piloto** para comparar récords, **Mis vueltas** para ver tu historial o **Todas** para comparar vueltas de cualquier jugador. Abre una fila para consultar las piezas que llevaba ese kart.
+El punto amarillo marca el siguiente control. El servidor reproduce los mandos a 60 pasos por segundo para comprobar el recorrido de cada vuelta. Si falla el envío, se reintenta automáticamente mientras sigues rodando. Si pierdes la conexión, espera la confirmación antes de salir o volver a Meta. Una vuelta de más de diez minutos queda sin registrar y la siguiente se cronometra con normalidad. **Meta** descarta la vuelta en curso y conserva las registradas. En **Tiempos**, tanto en el circuito como en el taller, consulta **Por piloto** para comparar récords, **Mis vueltas** para ver tu historial o **Todas** para comparar vueltas de cualquier jugador. Abre una fila para consultar las piezas que llevaba ese kart.
 
 ### Carrera de karts
 
 Elige **Carrera** en la portada. Necesitas el kart de [A ras de suelo](#a-ras-de-suelo). La cola admite **de 2 a 8 pilotos**. Quien llega primero puede pulsar **Empezar carrera** cuando haya otro piloto. Si el administrador se marcha antes de empezar, toma el relevo el siguiente. El servidor sortea la parrilla y espera a que se cargue el circuito antes de la cuenta atrás.
 
-Son **12 vueltas** por las mismas calles con las piezas que llevas montadas. Los puntos rojos del plano indican dónde están los rivales. Puedes adelantar sin contacto. Si te quedas atravesado, **Recolocar** endereza el kart en ese punto, sin avanzar ni detener el reloj.
+Son **8 vueltas** por las mismas calles con las piezas que llevas montadas. Los puntos rojos del plano indican dónde están los rivales. Los karts chocan entre sí. Deja hueco al adelantar, sobre todo en las curvas. La clasificación y el contador muestran la misma vuelta confirmada por el servidor. Si te quedas atravesado, **Recolocar** endereza el kart en ese punto, sin avanzar ni detener el reloj.
 
-Los premios dependen del número de pilotos que toman la salida. El primero gana diez monedas por participante. El segundo recibe diez menos y el tercero otras diez menos. Con dos pilotos se pagan **20 y 10**. Con ocho se pagan **80, 70 y 60**. Solo cobran quienes completan las doce vueltas en uno de esos puestos. Si abandonas antes o pierdes la conexión, quedas fuera. Tras cruzar la meta puedes salir con tu premio o esperar la clasificación final. La carrera se cierra a los 30 minutos si aún quedan pilotos en pista.
+Los premios dependen del número de pilotos que toman la salida. El primero gana diez monedas por participante. El segundo recibe diez menos y el tercero otras diez menos. Con dos pilotos se pagan **20 y 10**. Con ocho se pagan **80, 70 y 60**. Solo cobran quienes completan las ocho vueltas en uno de esos puestos. Si se corta la conexión en plena carrera, el juego intenta retomarla durante 15 segundos. El reloj sigue corriendo. Si abandonas antes de llegar a meta o se agota ese plazo, quedas fuera. Tras cruzar la meta puedes salir con tu premio o esperar la clasificación final. La carrera se cierra a los 30 minutos si aún quedan pilotos en pista.
 
 ### Preparar tu kart
 

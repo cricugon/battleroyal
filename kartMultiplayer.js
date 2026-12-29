@@ -3,18 +3,17 @@ import {makeAvatar} from './online/avatarModel.js'
 import {remoteKart} from './online/kartPilot.js'
 import {kartModel} from './kartModel.js'
 import {formatTime} from './kartTimes.js'
-import {gridKart,raceTick,raceStep,realign} from './shared/kartStart.js'
+import {raceTick,realign} from './shared/kartStart.js'
 import {raceLaps} from './shared/kartGrid.js'
-import {kartStats} from './shared/kartParts.js'
+import {KartPrediction} from './shared/kartPrediction.js'
 
 // El mismo kart y el mismo piloto que en la explanada, en ejes locales
 // para que cuerpo y ruedas acompañen el desnivel de la calle Mayor.
-function opponent(scene,player,slot){
+function opponent(scene,player,slot,k){
  const group=new T.Group(),body=makeAvatar(player.avatar,slot),kart=kartModel(player.equipped)
  const label=document.createElement('span')
  label.className='krRival'
  label.textContent=player.name
- const k=gridKart(slot)
  const actor={group,body,mesh:body.children[0],kart,kartTurn:0,yaw:0,target:k}
  body.rotation.y=Math.PI
  group.position.set(k.x,k.y,k.z)
@@ -24,13 +23,12 @@ function opponent(scene,player,slot){
  const point=new T.Vector3()
  return {slot,label,k,render(core,dt,me){
   const dist=Math.hypot(me.x-k.x,me.z-k.z)
-  const t=1-Math.exp(-dt*20)
+  const t=dist<5||Math.hypot(group.position.x-k.x,group.position.z-k.z)>3?1:1-Math.exp(-dt*28)
   const r=group.rotation
   const gap=k.yaw-r.y
   group.position.lerp(point.set(k.x,k.y,k.z),t)
   r.set(k.pitch,r.y+t*Math.atan2(Math.sin(gap),Math.cos(gap)),k.roll,'YXZ')
-  // Ocultar un rival superpuesto evita meter el casco de otro en la cámara.
-  group.visible=!k.out&&dist>1.38&&dist<105
+  group.visible=!k.out&&dist<105
   if(group.visible)remoteKart(actor,performance.now()/1000,dt)
   if(group.visible&&dist<42&&dist>3){
    point.copy(group.position)
@@ -54,18 +52,43 @@ function change(el,s){
 
 export function competition(socket){
  let closed=false,delta=0,latency=Infinity,screen,rank,grid,signals,result,complete=false
- let k,stats,correction,reset=false,packet=[],receipt=null
- const history=new Map(),others=[],rows=[]
+ let sim,frame,reset=false,receipt=null,lastSent=0,nextSync=0
+ let reconnecting=false,retry,expiry
+ const others=[],rows=[]
  const now=()=>performance.now()+delta
  function exit(message){
   if(closed)return
   closed=true
+  clearTimeout(retry)
+  clearTimeout(expiry)
   if(message)sessionStorage.setItem('robledo-message',message)
-  if(socket.connected){socket.emit('leave');socket.disconnect()}
+  if(socket.connected)socket.emit('leave')
+  socket.disconnect()
   location.reload()
  }
  socket.on('end',reason=>exit(reason))
- socket.on('disconnect',()=>{if(!complete)exit('Has salido de la carrera por pérdida de conexión.')})
+ const lost='Has salido de la carrera por pérdida de conexión.'
+ function reconnect(){
+  if(!reconnecting||closed||complete)return
+  clearTimeout(retry)
+  retry=setTimeout(()=>socket.connect(),650)
+ }
+ socket.on('disconnect',reason=>{
+  if(complete||closed)return
+  if(!grid||now()<grid.start||!['transport close','transport error','ping timeout'].includes(reason))return exit(lost)
+  socket.auth={...socket.auth,replace:grid.ticket,raceTicket:grid.ticket,activity:false}
+  reconnecting=true
+  expiry=setTimeout(()=>exit(lost),15000)
+  reconnect()
+ })
+ socket.on('connect_error',reconnect)
+ socket.on('connect',()=>{
+  clearTimeout(retry)
+  clearTimeout(expiry)
+  reconnecting=false
+  latency=Infinity
+  measure()
+ })
  // La cuenta atrás empieza cuando todos han cargado el escenario. Se usa
  // la muestra de reloj de menor latencia, independiente del reloj del PC.
  function measure(){
@@ -77,6 +100,9 @@ export function competition(socket){
   })
  }
  measure()
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){latency=Infinity;measure()}
+ })
  function ready(){
   if(!socket.connected)throw Error('Se ha cerrado la cola de carrera.')
   measure()
@@ -85,8 +111,7 @@ export function competition(socket){
     grid=data
     if(!isFinite(latency))delta=data.now-performance.now()
     const {slot,players}=grid
-    k=gridKart(slot)
-    stats=kartStats(players[slot].equipped)
+    sim=new KartPrediction(players,slot)
     resolve({equipped:players[slot].equipped})
    })
    socket.emit('race:ready')
@@ -104,7 +129,7 @@ export function competition(socket){
   result=screen.querySelector('.krFinish')
   for(const [i,p] of players.entries()){
    if(i!==slot){
-    const rival=opponent(core.scene,p,i)
+    const rival=opponent(core.scene,p,i,sim.drivers[i].k)
     rival.label.hidden=true
     others.push(rival)
     screen.append(rival.label)
@@ -118,21 +143,26 @@ export function competition(socket){
   }
   function showOrder(data){
    data.forEach((v,pos)=>{
-    const [i,x,y,z,yaw,steer,speed,lap=0,ms,pitch,roll]=v,row=rows[i]
+    const {slot:i,k,finished:ms,left}=v,row=rows[i]
     change(row.firstChild,pos+1)
-    change(row.lastChild,ms<0?'Fuera':ms?formatTime(ms):'V'+Math.min(lap+1,raceLaps))
+    change(row.lastChild,ms?formatTime(ms):left?'Fuera':'V'+Math.min(k.lap+1,raceLaps))
     row.style.order=pos
     if(i===slot){
      change(rank,(pos+1)+'º / '+players.length)
      if(ms>0&&!receipt)change(signals,'¡Meta!')
-    }else if(x!=null){
-     Object.assign(others.find(r=>r.slot===i).k,{x:x/100,y:y/100,z:z/100,yaw:yaw/1000,
-      steer:steer/100,speed:speed/10,pitch:pitch/1000,roll:roll/1000,out:!!ms})
     }
    })
   }
-  showOrder(players.map((_,i)=>[i]))
-  socket.on('race:frame',showOrder)
+  showOrder(sim.drivers)
+  socket.on('race:frame',receive)
+  function receive(data){
+   if(!frame||data.now>=frame.now)frame=data
+  }
+  processFrame=()=>{
+   if(!frame)return
+   if(sim.accept(frame))showOrder(frame.rows)
+   frame=null
+  }
   socket.on('race:prize',data=>{
    receipt=data
    stopMotor()
@@ -142,6 +172,7 @@ export function competition(socket){
    panel.classList.add('arrived')
   })
   socket.on('race:result',data=>{
+   processFrame()
    complete=true
    stopMotor()
    panel.classList.add('arrived')
@@ -159,49 +190,40 @@ export function competition(socket){
    result.hidden=false
    result.querySelector('button').focus()
   })
-  socket.on('race:sync',state=>{correction=state})
  }
+ let processFrame
  function drive(input,dt,core){
-  const elapsed=now()-grid.start
-  const due=raceTick(now(),grid.start)
+  processFrame()
+  const stamp=now(),elapsed=stamp-grid.start
+  const due=raceTick(stamp,grid.start)
+  const behind=due-sim.confirmed>90||due<sim.confirmed
   if(!receipt&&!complete){
-   if(elapsed<900)change(signals,elapsed<0?Math.ceil(-elapsed/1000):'¡YA!')
-   else if(k.lap<raceLaps)change(signals,'')
-   if(correction){
-    const end=k.ticks
-    k=correction
-    while(k.ticks<end&&k.lap<raceLaps)raceStep(k,stats,history.get(k.ticks)??0)
-    correction=null
-   }
-   // Al volver de segundo plano el servidor ya ha avanzado con gas cero.
-   // Evitar enviar una ráfaga de acciones de varios minutos.
-   if(due-k.ticks>90&&k.lap<raceLaps){
-    packet=[]
-    if(!resetPending){
-     resetPending=true
-     socket.timeout(2500).emit('race:resume',(err,state)=>{
-      resetPending=false
-      if(!err&&state)correction=state
-     })
-    }
-   }else while(k.ticks<due&&k.lap<raceLaps){
-    const command=reset?realign:input
-    reset=false
-    if(!packet.length)packet.push(k.ticks)
-    history.set(k.ticks,command)
-    history.delete(k.ticks-120)
-    packet.push(command)
-    raceStep(k,stats,command)
-    if(packet.length>=5||k.lap===raceLaps){
-     socket.emit('race:input',packet)
-     packet=[]
-    }
-   }
+   if(reconnecting)change(signals,'Reconectando…')
+   else if(behind)change(signals,'Sincronizando…')
+   else if(sim.arrived)change(signals,'¡Meta!')
+   else change(signals,elapsed<0?Math.ceil(-elapsed/1000):elapsed<900?'¡YA!':'')
+  }
+  if(behind&&socket.connected&&performance.now()>=nextSync){
+   nextSync=performance.now()+1200
+   latency=Infinity
+   measure()
+   socket.timeout(1200).emit('race:resume',(err,data)=>{
+    if(!err&&data&&(!frame||data.now>=frame.now))frame=data
+   })
+  }
+  const k=sim.drive(due,()=>{
+   if(!reset)return input
+   reset=false
+   return realign
+  })
+  if(socket.connected&&!receipt&&!behind&&sim.tick-lastSent>=3){
+   const packet=sim.packet()
+   if(packet)socket.volatile.emit('race:input',packet)
+   lastSent=sim.tick
   }
   for(const r of others)r.render(core,dt,k)
   return k
  }
- let resetPending=false
- return {ready,mount,others,drive,exit:()=>exit(),recover(){if(k?.ticks&&!receipt)reset=true},
+ return {ready,mount,others,drive,exit:()=>exit(),recover(){if(sim?.tick&&!receipt&&!sim.arrived)reset=true},
   get finished(){return complete},get arrived(){return !!receipt||complete}}
 }

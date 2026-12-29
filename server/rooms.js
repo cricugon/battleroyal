@@ -202,7 +202,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   const seat=seats.get(id)
   if(seat&&Date.now()<seat.room.endsAt)return seat
  }
- function admission(id,{mode,duelId,replace,queueOnly,activity}={},seat=duelSeat(id)){
+ function admission(id,{mode,duelId,replace,queueOnly,activity,raceTicket}={},seat=duelSeat(id)){
   const current=clients.get(id)
   if(activity&&(!current||transfers.get(id)!==current||Date.now()>=current.data.activityUntil||
    mode!==(current.data.racing?'race':'duel')||duelId)){
@@ -213,7 +213,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   if(current&&(!replace||replace!==current.data.ticket))return replace?
    'La partida de esta cuenta ha cambiado. Vuelve al menú para confirmar dónde jugar.':
    'Esta cuenta ya está jugando. Vuelve al menú para iniciar la partida aquí.'
-  if(mode==='race')return grid.admission(id)
+  if(mode==='race')return grid.admission(id,raceTicket,current)
   if(mode==='duel'){
    if(current?.data.room?.id&&duelId!==current.data.room.id)return 'La cuenta ya está en otro duelo. Vuelve al menú.'
    // Otra pestaña pudo empezar un duelo mientras se cargaba la cola.
@@ -336,7 +336,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   if(previous){
    oldRoom?.voice?.leave(previous)
    if(previous.data.racing){
-    if(!racing||previous.data.race)grid.leave(previous)
+    if(!racing||previous.data.race)grid.leave(previous,racing&&socket.handshake.auth.raceTicket?'transport close':undefined)
    }else if(oldRoom!==target||racing){
     if(oldRoom){
      oldRoom.sockets.delete(id)
@@ -346,6 +346,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    previous.emit('end','Has iniciado la partida en otro dispositivo o en otra pestaña.')
    previous.disconnect(true)
   }
+  if(!racing)grid.forfeit(id)
   // Choosing another mode after a network loss forfeits the old reservation.
   for(const room of [publicRoom,...duels.values()]){
    const p=room.match.players.get(id)
@@ -418,7 +419,7 @@ export function createRooms(record,save,award,publicRewards,raceAward){
   socket.on('disconnect',reason=>{
    if(clients.get(id)!==socket||transfers.get(id)===socket)return
    clients.delete(id)
-   if(racing){grid.leave(socket);return}
+   if(racing){grid.leave(socket,reason);return}
    if(queue.delete(id)){updateQueue();return}
    const {room,player}=socket.data
    if(!room)return

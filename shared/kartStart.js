@@ -1,7 +1,7 @@
 import {driveHz,driveKart,resetKart,tracks} from './kartDrive.js'
 
 // El puesto de salida está detrás de la línea. Al pasar por primera vez
-// sobre ella el progreso pasa por cero y aún quedan doce vueltas completas.
+// sobre ella el progreso pasa por cero y aún quedan todas las vueltas.
 function align(k,offset){
  const p=tracks.town.points[k.index],c=Math.cos(p.yaw),s=Math.sin(p.yaw)
  const d=k.distance-p.s
@@ -11,10 +11,12 @@ function align(k,offset){
 }
 export function gridKart(slot){
  const {length,points}=tracks.town,k=resetKart()
- k.progress=-.25-2.65*Math.floor(slot/2)
+ // En el interior de la horquilla se acorta la distancia entre las dos
+ // últimas filas. Retrasar la cuarta deja las defensas separadas.
+ k.progress=-.25-2.65*Math.floor(slot/2)-(slot>=6?1.4:0)
  k.distance=length+k.progress
  k.index=points.findLastIndex(p=>p.s<=k.distance)
- align(k,(slot%2?1:-1)*Math.min(.78,points[k.index].half-.76))
+ align(k,(slot%2?1:-1)*Math.min(.82,points[k.index].half-.76))
  return k
 }
 
@@ -22,6 +24,9 @@ export function gridKart(slot){
 export const realign=65536
 export function raceStep(k,stats,input){
  if(input===realign){
+  // Un empujón puede haber cambiado de tramo antes de que el reloj
+  // contabilice su distancia, incluso del último al primero por meta.
+  k.index=tracks.town.points.findLastIndex(p=>p.s<=k.distance)
   align(k,0)
   input=0
  }

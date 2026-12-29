@@ -209,7 +209,7 @@ function chassis(k,stats,throttle,brake){
  k.z+=(-c*k.speed-s*k.side)*dt
 }
 
-function constrain(k,track){
+export function constrain(k,track,contact=false){
  const points=track.points,n=points.length
  let best=Infinity,index=k.index,t=0
  for(let i=-4;i<=4;i++){
@@ -232,13 +232,16 @@ function constrain(k,track){
   const impact=max(0,(k.speed*lat+k.side*dot)*out)
   k.x+=(offset-side)*c
   k.z-=(offset-side)*s
-  k.speed=(k.speed-1.11*lat*impact*out)*.983
-  k.side=(k.side-1.11*dot*impact*out)*.92
-  k.spin*=.7
+  // En las iteraciones de contacto se proyecta el impulso sobre la
+  // valla. El rozamiento y la ayuda al volante se aplican una vez al
+  // conducir, no en cada corrección de la posición de los pilotos.
+  k.speed=(k.speed-1.11*lat*impact*out)*(contact?1:.983)
+  k.side=(k.side-1.11*dot*impact*out)*(contact?1:.92)
+  if(!contact)k.spin*=.7
   // La defensa ayuda a enderezar el morro solo si se gira para salir.
   // Sin corregir, el kart apoyado en la valla no se conduce solo.
   if(impact>0&&dot<.86&&abs(k.speed)<.35&&abs(k.side)<.35&&k.steer*out>=-.05)k.speed=k.side=k.spin=0
-  if(impact>0&&dot>.64&&k.speed>0&&k.steer*out<-.03)k.yaw=wrap(k.yaw-diff*.048)
+  if(!contact&&impact>0&&dot>.64&&k.speed>0&&k.steer*out<-.03)k.yaw=wrap(k.yaw-diff*.048)
   k.crash=max(k.crash,impact)
  }
  const bank=mix(a.bank,b.bank,t)
