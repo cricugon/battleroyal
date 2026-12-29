@@ -45,6 +45,7 @@ async function setup(t,home=true){
 test('Muebles · las 18 casillas respetan las lindes y las herramientas, también al girar',()=>{
  assert.equal(SHED_KG,320)
  assert.deepEqual(footprint(plot,'rack',cell),[cell])
+ assert.deepEqual(footprint(plot,'armory',cell),[cell])
  assert.equal(footprint(plot,'shed',cell).length,18)
  assert.equal(footprint(plot,'shed',cell,1).at(-1),cell+plot.cols*2+5)
  assert.deepEqual(footprint(plot,'shed',plot.widths[0]-2),[])
@@ -71,6 +72,7 @@ test('Mesa de Axel · solo se fabrica un leñero en la fase indicada, incluso si
  p.woodRun={kind:'wood',phase:'cut'}
  assert.ok((await run('craft',{kind:'rack'})).error)
  p.woodRun.phase='craft'
+ assert.ok((await run('craft',{kind:'armory'})).error)
  assert.ok((await run('craft',{kind:'shed'})).error)
  const order={type:'wood',op:'craft',kind:'rack',rev:0}
  const results=await Promise.all([store.request(p,order),setupWoodStore(db).request({...p},order)])
@@ -249,6 +251,160 @@ test('Leñero · propiedad, distancia, contenido privado y retirada antes de tra
  assert.equal((await read()).wood.rack,1)
 })
 
+test('Armero · 30 de leña, solo armas y munición, traslado lleno y cargadores persistentes',integration,async t=>{
+ const {db,p,run,read,build,neighbor,store}=await setup(t)
+ await build('armory')
+ assert.equal(p.wood.logs,570)
+ assert.equal(p.wood.armory,0)
+ const knife={id:'knife',mag:0},pistol={id:'pistol',mag:8},second={id:'pistol',mag:3}
+ Object.assign(p,{weapons:[pistol,second,knife],slot:0,gunSlot:0,bag:{light:30,bandage:2,bait:4},fishBag:[rollFish(randomUUID(),()=>0)]})
+ const initial=await run('open')
+ assert.equal(initial.capacity,320)
+ assert.deepEqual(initial.outside.map(r=>r.name),['Pistola','Pistola','Cuchillo','9 mm'])
+ const [gun,other,blade,ammo]=initial.outside
+ for(const id of ['logs','bag-bait','bag-bandage','seed-beans','produce-watermelon',p.fishBag[0].id,'weapon-0-rifle-8']){
+  assert.ok((await run('deposit',{id,count:1})).error)
+ }
+ assert.ok((await run('deposit',{id:gun.id,count:2})).error)
+ const deposited=await run('deposit',{id:gun.id,count:1,mag:99,weight:0})
+ assert.equal(p.slot,1)
+ assert.equal(p.gunSlot,1)
+ assert.deepEqual(p.weapons,[null,second,knife])
+ assert.equal(deposited.inside.length,1)
+ assert.equal(deposited.outside[0].id,other.id)
+ assert.match((await run('pack')).error,/Vacía/)
+ assert.ok((await store.request(neighbor,{op:'open',plot:key,cell})).error)
+ assert.deepEqual((await run('plan')).filled,[cell])
+ for(const row of [blade,other,ammo]){
+  const result=await run('deposit',{id:row.id,count:row===ammo?20:1})
+  assert.ok(!result.error,result.error)
+ }
+ assert.equal(p.bag.light,10)
+ assert.deepEqual(p.weapons,[null,null])
+ const dest=cell+6
+ const moved=await run('move',{kind:'armory',from:cell,cell:dest})
+ assert.deepEqual(moved.filled,[dest])
+ assert.ok((await run('open',{cell:dest})).error)
+ Object.assign(p,at(dest))
+ const restarted=setupWoodStore(db)
+ const get=(op,args)=>restarted.request(p,{op,plot:key,cell:dest,rev:p.wood.rev,...args})
+ const after=await get('open')
+ assert.equal(after.kg,2.59)
+ assert.equal(after.inside.length,4)
+ assert.deepEqual((await read()).woodStorage[key][dest].weapons,[pistol,knife,second])
+ while(true){
+  const [next]=(await get('open')).inside
+  if(!next)break
+  const result=await get('withdraw',{id:next.id,count:next.count})
+  assert.ok(!result.error,result.error)
+ }
+ assert.deepEqual(p.weapons,[pistol,second,knife])
+ assert.equal(p.bag.light,30)
+ assert.equal((await get('pack')).wood.armory,1)
+})
+
+test('Armero · sin sustituciones ni pérdidas al desactivar un cargador ampliado',integration,async t=>{
+ const {p,build,run}=await setup(t)
+ await build('armory')
+ const rifle={id:'rifle',mag:43},knife={id:'knife',mag:0}
+ Object.assign(p,{slot:0,gunSlot:0,weapons:[rifle,null,knife],activeUpgrades:['rifle-mag']})
+ for(const {id} of (await run('open')).outside)assert.ok(!(await run('deposit',{id,count:1})).error)
+ const gun={id:'smg',mag:0}
+ p.weapons=[gun,gun,knife]
+ p.activeUpgrades=[]
+ const inside=(await run('open')).inside
+ for(const row of inside){
+  assert.ok(row.blocked)
+  assert.equal((await run('withdraw',{id:row.id,count:1})).error,row.blocked)
+ }
+ assert.deepEqual(p.weapons,[gun,gun,knife])
+ const withdraw=()=>run('withdraw',{id:inside[0].id,count:1})
+ p.weapons[1]=null
+ p.bag={medkit:10}
+ assert.match((await withdraw()).error,/mochila/)
+ p.bag={}
+ const result=await withdraw()
+ assert.deepEqual(p.weapons,[gun,{id:'rifle',mag:30},knife])
+ assert.equal(p.slot,1)
+ assert.equal(result.inside.find(r=>r.id==='bag-heavy').count,13)
+ assert.equal((await run('withdraw',{id:'bag-heavy',count:8})).inside.at(-1).count,5)
+ assert.deepEqual(p.bag,{heavy:8})
+})
+
+test('Cobertizo y leñero · solo el armero admite armas o balas, las reservas antiguas se pueden recuperar',integration,async t=>{
+ const {users,_id,p,run,build}=await setup(t)
+ p.bag={light:30,heavy:30,shells:10,precision:10}
+ p.weapons=[{id:'pistol',mag:6},null,{id:'knife',mag:0}]
+ for(const kind of ['rack','shed']){
+  await build(kind)
+  assert.ok(!(await run('open')).outside.some(r=>r.id.startsWith('weapon-')||r.id.startsWith('bag-')))
+  for(const id of ['weapon-0-pistol-6','weapon-2-knife-0',...Object.keys(p.bag).map(key=>'bag-'+key)]){
+   assert.ok((await run('deposit',{id,count:1,kind:'armory'})).error)
+  }
+  if(kind==='rack')await run('pack')
+ }
+ await users.updateOne({_id},{$set:{['woodStorage.'+key+'.'+cell]:{bag:{light:14}}}})
+ assert.equal((await run('open')).inside[0].count,14)
+ assert.ok((await run('deposit',{id:'bag-light',count:1})).error)
+ assert.deepEqual((await run('withdraw',{id:'bag-light',count:14})).inside,[])
+ assert.equal(p.bag.light,44)
+ assert.equal((await run('pack')).wood.shed,1)
+})
+
+test('Armero · ni una respuesta perdida ni dos retiradas simultáneas duplican un arma',integration,async t=>{
+ const {p,users,db,build}=await setup(t)
+ await build('armory')
+ const gun={id:'sniper',mag:2}
+ Object.assign(p,{weapons:[gun,null],slot:0,gunSlot:0})
+ const lost=setupWoodStore({collection:()=>({
+  findOne:(...args)=>users.findOne(...args),
+  async findOneAndUpdate(...args){
+   assert.equal(p.weapons[0],null)
+   await users.findOneAndUpdate(...args)
+   throw new Error('Respuesta perdida')
+  }
+ })})
+ const q={op:'deposit',id:'weapon-0-sniper-2',count:1,rev:p.wood.rev,plot:key,cell}
+ const saved=await lost.request(p,q)
+ assert.equal(saved.inside.length,1)
+ assert.ok((await lost.request(p,q)).error)
+ const b=player(p.id,p.wood),take={...q,op:'withdraw',rev:p.wood.rev}
+ const replies=await Promise.all([p,b].map(who=>setupWoodStore(db).request(who,take)))
+ assert.equal(replies.filter(r=>r.error).length,1)
+ assert.deepEqual([...p.weapons,...b.weapons].filter(Boolean),[gun])
+})
+
+test('Armero · al recuperar una escritura fallida no se pisa otra arma ni se devuelve equipo tras morir',integration,async t=>{
+ const {p,users,build}=await setup(t)
+ await build('armory')
+ const gun={id:'shotgun',mag:5},other={id:'pistol',mag:9}
+ Object.assign(p,{weapons:[gun,null],slot:0,gunSlot:0})
+ let fail=false
+ const store=setupWoodStore({collection:()=>({
+  findOne(...args){
+   if(fail){fail=false;throw new Error('Lectura perdida')}
+   return users.findOne(...args)
+  },
+  async findOneAndUpdate(){
+   fail=true
+   throw new Error('No se guardó')
+  }
+ })})
+ const open={op:'open',plot:key,cell}
+ const deposit=index=>store.request(p,{...open,op:'deposit',id:'weapon-'+index+'-shotgun-5',count:1,rev:p.wood.rev})
+ await assert.rejects(deposit(0),/Lectura perdida/)
+ p.weapons=[other,other]
+ assert.match((await store.request(p,open)).error,/hueco/)
+ assert.deepEqual(p.weapons,[other,other])
+ p.weapons[1]=null
+ assert.deepEqual((await store.request(p,open)).inside,[])
+ assert.deepEqual(p.weapons,[other,gun])
+ await assert.rejects(deposit(1),/Lectura perdida/)
+ Object.assign(p,{bag:{},weapons:[null,null]})
+ assert.deepEqual((await store.request(p,open)).inside,[])
+ assert.deepEqual(p.weapons,[null,null])
+})
+
 test('Cobertizo · pesos, existencias agrícolas y lotes de caza y pesca conservan su valor y su origen',integration,async t=>{
  const {p,run,build,read,db}=await setup(t)
  await build('shed')
@@ -259,13 +415,13 @@ test('Cobertizo · pesos, existencias agrícolas y lotes de caza y pesca conserv
  const rabbit=smallGameLot({id:43,species:'rabbit',size:1,value:{whole:28},damage:0})
  p.gameBag=[hide,rabbit]
  p.fishBag=[fish]
- p.bag={bait:7,crayfish:2,light:15}
+ p.bag={bait:7,crayfish:2,bandage:3}
  for(const [id,count] of [[fish.id,1],[hide.id,1],[rabbit.id,1],['bag-bait',6],['bag-crayfish',2],
-  ['bag-light',10],['seed-beans',4],['produce-watermelon',1]]){
+  ['bag-bandage',2],['seed-beans',4],['produce-watermelon',1]]){
   const r=await run('deposit',{id,count,price:9000,weight:0})
   assert.ok(!r.error,r.error)
  }
- assert.deepEqual(p.bag,{bait:1,light:5})
+ assert.deepEqual(p.bag,{bait:1,bandage:1})
  assert.deepEqual(p.fishBag,[])
  assert.deepEqual(p.gameBag,[])
  assert.deepEqual((await read()).farmStock,{tools:{hoe:true,shovel:true},seeds:{beans:11},produce:{watermelon:89}})
@@ -283,7 +439,7 @@ test('Cobertizo · pesos, existencias agrícolas y lotes de caza y pesca conserv
   const r=await run('withdraw',{id,count,price:999})
   assert.ok(!r.error,r.error)
  }
- assert.deepEqual(p.bag,{bait:7,light:15,crayfish:2})
+ assert.deepEqual(p.bag,{bait:7,bandage:3,crayfish:2})
  assert.deepEqual(p.gameBag,[hide,rabbit])
  assert.deepEqual(p.fishBag,[fish])
  assert.deepEqual((await read()).farmStock,{tools:{hoe:true,shovel:true},seeds:{beans:15},produce:{watermelon:90}})

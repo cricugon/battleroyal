@@ -1,4 +1,4 @@
-// Dibujos de las dos recetas vistos desde el frente de los modelos.
+// Dibujos de las recetas vistos desde el frente de los modelos.
 const log=(x,y)=>'<g transform="translate('+x+' '+y+')">'+
  '<path d="M-3-7l27-9q10-2 10 5 1 7-5 9L3 7Z" fill="#794932"/>'+
  '<circle r="7.5" fill="#f3c27c" stroke="#573421" stroke-width="2"/><circle r="3.6" fill="none" stroke="#c57e43" stroke-width="1"/>'+
@@ -13,6 +13,25 @@ const rack='<path fill="#64432d" d="M31 88V29l37-13v62zm83 15V37l37-13v68z"/>'+
  '<path fill="#376561" d="M23 27l44-14 93 9-39 19z"/><path fill="#233f41" d="M23 27l98 14 39-19v5l-39 20-98-14z"/>'+
  '<path d="M35 28l42-14M50 30l41-14M65 32l42-14M80 34l41-15M95 36l41-15M110 38l41-16" stroke="#81ada1" stroke-width="2"/>'
 
+const door='<path fill="#a66436" d="M1 7h30v61H1zm0 63h30v10H1z"/>'+
+ '<path fill="#1e3434" d="M4 10h24v55H4z"/>'+
+ '<path fill="#d8914c" d="M1 7h30v3H1zM1 65h30v3H1z"/>'+
+ '<path fill="#2a3432" d="M0 16h8v4H0zM0 56h8v4H0zm10 17h12v4H10zm16-43h4v14h-4z"/>'+
+ '<path fill="#bfd1c8" d="M16 14h2v23h1v9h-5V36h2Z"/>'+
+ '<path fill="#edab62" d="M13 30h3v7h-3zm2 15h4l-3 9-1 8H8l3-14 3 1Z"/>'+
+ '<path fill="#ffce6c" d="M15 13h4v2h-4zm-4 28h3v3h-3zm1 33h8v2h-8z"/>'
+const armory='<path fill="#392921" d="M52 90h7v10h-7zm54 7h7v10h-7zm16-7h7v10h-7z"/>'+
+ '<path fill="#754428" d="M113 20l18-7v79l-18 7z"/>'+
+ '<path fill="#a86536" d="M117 25l11-4v68l-11 5z"/>'+
+ '<path fill="#c98641" d="M114 25l17-7v4l-17 7zm0 62 17-7v4l-17 7z"/>'+
+ '<g transform="matrix(1 .11 0 1 50 12)"><path fill="#583322" d="M0 4h64v79H0z"/>'+
+ door+'<g transform="translate(64 0) scale(-1 1)">'+door+'</g>'+
+ '<path fill="#eaa358" d="M-1 3h66v3H-1zm0 78h66v3H-1z"/>'+
+ '<path fill="#f3bd56" d="M25 34h14v10H25z"/><path stroke="#45301c" stroke-width="2" d="M32 37v4"/>'+
+ '<circle cx="32" cy="38" r="1.8" fill="#45301c"/></g>'+
+ '<path fill="#547d76" d="M46 10l19-7 72 8-19 7z"/><path fill="#354743" d="M46 10l72 8 19-7v5l-19 7-72-8z"/>'+
+ '<path stroke="#8eb3a4" stroke-width="1.6" d="M46 10l72 8 19-7" fill="none"/>'
+
 const shed='<path d="M25 42l84-27 53 16v44l-86 27-51-12z" fill="#513827"/>'+
  '<path fill="#a76b3b" d="M25 89l83-25 55 10-86 26z"/>'+
  '<path d="M105 34v35m55-39v48m-27-40v49M104 47v48" stroke="#d79554" stroke-width="5"/>'+
@@ -26,6 +45,7 @@ const shed='<path d="M25 42l84-27 53 16v44l-86 27-51-12z" fill="#513827"/>'+
  '<path d="M55 21l31 33M66 20l32 31M77 18l31 29M88 16l32 28M99 14l32 27M110 12l31 26M121 10l32 25M132 8l33 25" stroke="#82afa5" stroke-width="2"/>'+
  '<path d="M80 56l87-24m-119-10 86-15" stroke="#274647" stroke-width="4"/>'
 
+const drawings={rack,armory,shed}
 export function illustration(kind){
- return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+(kind==='rack'?rack:shed)+'</svg>'
+ return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+drawings[kind]+'</svg>'
 }

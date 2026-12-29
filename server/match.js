@@ -33,6 +33,7 @@ import {HousingMission} from './housingMission.js'
 import {SphinxMission} from './sphinxMission.js'
 import {Birds} from './birds.js'
 import {WoodLesson} from './woodLesson.js'
+import {equipWeapon,removeWeapon} from './weaponSlots.js'
 import {WineMission} from './wineMission.js'
 import {BarTable,nearBar} from './barTable.js'
 import {BoardTable} from './boardTable.js'
@@ -643,21 +644,12 @@ export class Match{
   if((p.bag[id]-=n)===0)delete p.bag[id]
  }
  equip(p,slot){
-  if(!Number.isInteger(slot)||!p.weapons[slot])return
-  if(slot!==KNIFE_SLOT)p.gunSlot=slot
-  p.slot=slot;p.holstered=false;p.reloadAt=0
+  equipWeapon(p,slot)
  }
  drop(p,v){
   if(Number.isInteger(v.slot)&&p.weapons[v.slot]){
    const w=p.weapons[v.slot];this.addLoot(spot(p),w.id,1,w.mag)
-   if(v.slot===KNIFE_SLOT)p.weapons.pop()
-   else p.weapons[v.slot]=null
-   if(v.slot===p.slot){
-    const next=p.weapons[p.gunSlot]?p.gunSlot:p.weapons.findIndex(Boolean)
-    p.slot=Math.max(0,next);p.reloadAt=0
-    if(p.slot!==KNIFE_SLOT)p.gunSlot=p.slot
-    if(next<0)p.holstered=false
-   }
+   removeWeapon(p,v.slot)
   }else if(typeof v.item==='string'&&Object.hasOwn(p.bag,v.item)){
    if(ITEMS[v.item].type==='special')return
    const n=Math.min(ITEMS[v.item].pack||1,p.bag[v.item])

@@ -202,8 +202,9 @@ export function createBag(root,dispatch,close,openBench){
   const lesson=me.mission?.kind==='wood'&&me.mission.phase==='craft'
   bench.hidden=!openBench||(!me.wood?.bench&&!lesson)
   if(!bench.hidden){
-   const {logs=0,rack=0,shed=0}=me.wood||{}
-   set(materials,['Leña × '+logs,lesson?'Fabrica un leñero':rack&&'Leñeros × '+rack,!lesson&&shed&&'Cobertizos × '+shed].filter(Boolean).join(' · '))
+   const {logs=0,rack=0,armory=0,shed=0}=me.wood||{}
+   const pieces=lesson?['Fabrica un leñero']:[rack&&'Leñeros × '+rack,armory&&'Armeros × '+armory,shed&&'Cobertizos × '+shed]
+   set(materials,['Leña × '+logs,...pieces].filter(Boolean).join(' · '))
   }
   set(hp,me.hp)
   set(armor,me.armor)

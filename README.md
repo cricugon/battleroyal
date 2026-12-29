@@ -551,7 +551,12 @@ Abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar 
 | Mueble | Madera | Casillas | Almacenamiento |
 |---|---:|---:|---|
 | Leñero | 20 | 1 | Solo leña, sin límite |
+| Armero | 30 | 1 | 320 kg. Solo armas de fuego, cuchillos y munición |
 | Cobertizo | 50 | 3 × 6 | 320 kg, el peso de 20 mochilas. Admite leña, semillas, cosecha, peces, cebos, caza y otros suministros de mochila |
+
+En **Todos contra todos**, solo el **armero** admite depósitos de armas y munición. Si ya tenías munición en un cobertizo, puedes sacarla y llevarla al armero.
+
+Cada arma conserva su cargador. Si desactivas el cargador ampliado, al retirar el arma las balas que sobren se quedarán en el armero como munición suelta. Para sacar un arma de fuego necesitas una de las dos ranuras libres. El cuchillo tiene su propia funda. También debe quedar sitio en la mochila.
 
 #### Cómo colocar, mover y guardar muebles
 

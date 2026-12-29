@@ -3,13 +3,15 @@ import {cellSize,validCell} from './vega.js'
 
 export const furniture={
  rack:{name:'Leñero',cost:20,cols:1,rows:1},
+ armory:{name:'Armero',cost:30,cols:1,rows:1},
  shed:{name:'Cobertizo',cost:50,cols:3,rows:6}
 }
 export const SHED_KG=20*CAPACITY
+export const ARMORY_KG=20*CAPACITY
 
 const units=n=>Number.isSafeInteger(n)&&n>0?n:0
 export function woodStock(stock){
- return {logs:units(stock?.logs),rack:units(stock?.rack),shed:units(stock?.shed),
+ return {logs:units(stock?.logs),rack:units(stock?.rack),armory:units(stock?.armory),shed:units(stock?.shed),
   bench:stock?.bench===true,rev:units(stock?.rev)}
 }
 

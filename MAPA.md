@@ -66,7 +66,7 @@ Solo en **Todos contra todos**. Al empezar a bajar desde Robledo hacia el cement
 
 **Las cuatro choperas** están después de **V04, V09, V14 y V18** si vienes del pueblo. Deja el vehículo en el camino y entra a pie. Para talar por tu cuenta, termina la lección de Axel y [compra un hacha](README.md#leña-y-muebles-de-huerta) en Súper M o en el Estanco. Puedes hacerlo sin tener huerta. Acércate a un chopo y mira hacia el tronco para usar **Cortar leña**. Cada golpe da una unidad de leña a quien lo asesta. Al décimo golpe cae el árbol y vuelve a crecer en 24 horas.
 
-En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Ribera verde, te presta su hacha para la lección y te regala una mesa de trabajo. Con ella puedes fabricar un **leñero** para una casilla o un **cobertizo** para un rectángulo de tres por seis.
+En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Ribera verde, te presta su hacha para la lección y te regala una mesa de trabajo. Con ella puedes fabricar un **leñero** o un **armero** de una casilla, o un **cobertizo** de tres por seis. El armero cuesta 30 de leña y es el único mueble donde puedes guardar armas y munición.
 
 **El plano de tu parcela** se abre desde **Inventario → Mesa de trabajo → Mis huertas** en cualquier lugar a pie. Toca un mueble para [moverlo dentro de la huerta o guardarlo](README.md#cómo-colocar-mover-y-guardar-muebles). Puedes moverlo lleno. Solo el dueño puede meter o sacar objetos y tiene que acercarse al mueble. Antes de anunciar la parcela en Secretaría, vacía los muebles y guárdalos en el inventario.
 

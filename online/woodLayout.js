@@ -109,7 +109,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
   }else{
    if(cell!=null)find('.wdMark').innerHTML=footprintImage({x:cell%cols,z:Math.floor(cell/cols),w:1,h:1})
    for(const btn of edit.querySelectorAll('[data-put]'))btn.onclick=()=>prepare(btn.dataset.put,null,cell)
-   tell(stock.shed||stock.rack?'Toca una casilla y elige qué colocar. También puedes tocar un mueble para moverlo.':
+   tell(Object.keys(furniture).some(id=>stock[id])?'Toca una casilla y elige qué colocar. También puedes tocar un mueble para moverlo.':
     pieces.length?'Toca un mueble para moverlo o guardarlo.':'Fabrica un mueble en la mesa de trabajo para colocarlo aquí.')
   }
  }
@@ -119,7 +119,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
   find('.wdPosition').textContent=chosen?coordinates(plot,plan.cell):'Elige una casilla'
   const same=source&&plan.cell===source.cell&&plan.rot===(source.rot??0)
   find('.wdApply').disabled=!chosen||!!plan.error||same
-  if(!chosen||same)return tell(kind==='shed'?'Toca la esquina superior izquierda. El cobertizo se extiende hacia la derecha y hacia abajo.':'Toca la casilla donde quieres dejar el leñero.')
+  if(!chosen||same)return tell(kind==='shed'?'Toca la esquina superior izquierda. El cobertizo se extiende hacia la derecha y hacia abajo.':'Toca la casilla donde quieres dejar el '+furniture[kind].name.toLowerCase()+'.')
   tell(plan.error||(source?'Puedes moverlo aquí. Se conserva todo lo que contiene.':'Tierra libre. Confirma la posición o toca otra casilla.'),!!plan.error)
  }
  function adjust(code){

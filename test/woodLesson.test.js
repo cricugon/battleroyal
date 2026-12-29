@@ -206,7 +206,7 @@ test('Más madera · prioridad de aves, muerte, préstamo de dos minutos y cance
 test('Más madera · conseguir la mesa y el leñero sin terminar permite volver a intentarlo',()=>{
  const {m,p,user}=game()
  m.disconnect(p)
- const wood={bench:true,logs:7,rack:1,shed:0,rev:28}
+ const wood={bench:true,logs:7,rack:1,armory:0,shed:0,rev:28}
  const back=m.join({...user,wood})
  Object.assign(back,START)
  m.action(back,{type:'woodStart'})

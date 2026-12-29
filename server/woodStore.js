@@ -1,10 +1,12 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
-import {CAPACITY,ITEMS,load} from '../shared/catalog.js'
+import {CAPACITY,ITEMS,freeWeaponSlot,load} from '../shared/catalog.js'
+import {gunSpec} from '../shared/store.js'
+import {equipWeapon,removeWeapon} from './weaponSlots.js'
 import {advanceFarm,crops} from '../shared/farming.js'
 import {illegalGame} from '../shared/hunting.js'
 import {plots,plotAt,validCell} from '../shared/vega.js'
-import {SHED_KG,furniture,nearFurniture,placementError,woodStock} from '../shared/woodStore.js'
+import {ARMORY_KG,SHED_KG,furniture,nearFurniture,placementError,woodStock} from '../shared/woodStore.js'
 
 const stale='El inventario ha cambiado. Vuelve a abrirlo.'
 const denied='Solo puedes gestionar los muebles de tus huertas.'
@@ -19,34 +21,48 @@ const boot=randomUUID()
 // Comprobar el contenido real, incluso si hay algún objeto que ya no
 // figura en el catálogo o que el jugador no puede retirar en este momento.
 function occupied(stock){
- return stock?.logs>0||stock?.gameBag?.length>0||stock?.fishBag?.length>0||
+ return stock?.logs>0||stock?.weapons?.length>0||stock?.gameBag?.length>0||stock?.fishBag?.length>0||
   [stock?.bag,stock?.seeds,stock?.produce].some(group=>group&&Object.values(group).some(n=>n>0))
 }
 
 // Los números de animales vuelven a empezar en cada arranque. Las partes
 // de una misma pieza deben seguir compartiendo cupo al sacarlas juntas.
 function storedStock(raw={}){
- const {logs=0,bag={},seeds={},produce={},fishBag=[]}=raw
+ const {logs=0,bag={},seeds={},produce={},fishBag=[],weapons=[]}=raw
  const gameBag=(raw.gameBag??[]).map(({boot:origin,...lot})=>{
   if(origin&&origin!==boot&&/^hunt-\d+-/.test(lot.id))lot.id='hunt-'+origin+'-'+lot.id.slice(5)
   return lot
  })
- return {logs,bag,seeds,produce,fishBag,gameBag}
+ return {logs,bag,seeds,produce,fishBag,gameBag,weapons}
 }
 
 // La selección del cliente es solo un identificador y una cantidad. Los
 // datos del ejemplar proceden de la mochila de la sala o del almacén privado.
-function items(stock,kind){
+function items(stock,kind,stored=false){
  const rows=[]
  function add(id,name,count,weight,group,key,detail){
   if(positive(count)&&weight>0)rows.push({id,name,count,weight,group,key,...(detail&&{detail})})
  }
- add('logs','Leña',stock.logs,1,'logs')
+ const armory=kind==='armory'
+ if(armory){
+  for(const [i,w] of stock.weapons.entries()){
+   if(!w)continue
+   const item=ITEMS[w.id]
+   if(item?.type!=='weapon'&&w.id!=='knife')continue
+   const detail=item.ammo?(stored?'':'Ranura '+(i+1)+' · ')+(w.mag??0)+' en el cargador · '+ITEMS[item.ammo].name:'Funda de cuchillo'
+   add('weapon-'+i+'-'+w.id+'-'+(w.mag??0),item.name,1,item.weight,'weapons',i,detail)
+  }
+ }else add('logs','Leña',stock.logs,1,'logs')
  if(kind==='rack')return rows
  for(const [key,n] of Object.entries(stock.bag??{})){
   const item=ITEMS[key]
-  if(item&&item.type!=='weapon'&&item.type!=='melee')add('bag-'+key,item.name,n,item.weight,'bag',key)
+  if(!item||item.type==='weapon'||item.type==='melee')continue
+  // La munición de cobertizos anteriores solo se puede sacar.
+  if(armory&&item.type!=='ammo')continue
+  if(!armory&&item.type==='ammo'&&!stored)continue
+  add('bag-'+key,item.name,n,item.weight,'bag',key)
  }
+ if(armory)return rows
  for(const [key,crop] of Object.entries(crops)){
   add('seed-'+key,'Semilla · '+crop.name,stock.seeds?.[key],.05,'seeds',key)
   add('produce-'+key,crop.name,stock.produce?.[key],harvestKg[key],'produce',key)
@@ -59,7 +75,18 @@ function items(stock,kind){
  }
  return rows
 }
-const display=rows=>rows.map(({group,key,...item})=>item)
+function weaponBlock(p,w){
+ if(freeWeaponSlot(p,w.id)<0)return w.id==='knife'?'Ya llevas un cuchillo.':'Deja libre una ranura de arma.'
+}
+const display=(rows,p,inside)=>rows.map(({group,key,...item})=>{
+ if(group==='weapons'&&inside){
+  const w=inside.weapons[key],blocked=weaponBlock(p,w)
+  if(blocked)item.blocked=blocked
+  const mag=gunSpec(w.id,p.activeUpgrades).mag
+  if(w.mag>mag)item.detail+=' · Quedarán '+(w.mag-mag)+' en el armero'
+ }
+ return item
+})
 const allowed=(p,{group,key})=>{
  if(group==='gameBag')return p.huntUnlocked&&!p.huntPermit
  if(group==='fishBag'||key==='bait')return p.fishingDone
@@ -81,6 +108,25 @@ function move(from,to,{group,key},count){
  }
 }
 
+// En la mochila las posiciones son fijas. El armero conserva cada arma
+// por separado, incluso dos del mismo modelo con cargadores distintos.
+function moveWeapon(p,inside,key,deposit){
+ if(deposit){
+  const {id,mag=0}=p.weapons[key]
+  const w={id,mag}
+  inside.weapons.push(w)
+  return w
+ }
+ const [w]=inside.weapons.splice(key,1)
+ const spec=gunSpec(w.id,p.activeUpgrades)
+ // Si desactivó el cargador ampliado, las balas sobrantes se quedan aquí.
+ if(spec.ammo&&w.mag>spec.mag){
+  inside.bag[spec.ammo]=(inside.bag[spec.ammo]??0)+w.mag-spec.mag
+  w.mag=spec.mag
+ }
+ return w
+}
+
 // Solo se reserva el artículo elegido. Si se perdieron tanto la escritura
 // como su comprobación, al volver no se debe restaurar una mochila antigua
 // encima de lo que el jugador haya recogido o gastado desde entonces.
@@ -90,12 +136,18 @@ function reserve(p,{group,key,weight},count,deposit,lot){
   if(group==='bag'){
    bag[key]-=count
    if(!bag[key])delete bag[key]
-  }else p[group].splice(key,1)
+  }else if(group==='weapons')removeWeapon(p,key)
+  else p[group].splice(key,1)
  }
  return committed=>{
   if(committed===deposit||p.bag!==bag)return true
   if(kg(bagKg(p)+weight*count)>CAPACITY)return false
-  if(group==='bag')bag[key]=(bag[key]??0)+count
+  if(group==='weapons'){
+   const slot=deposit&&!p.weapons[key]?key:freeWeaponSlot(p,lot.id)
+   if(slot<0)return false
+   p.weapons[slot]=lot
+   if(!deposit||!p.weapons[p.slot])equipWeapon(p,slot)
+  }else if(group==='bag')bag[key]=(bag[key]??0)+count
   else (p[group]??=[]).splice(deposit?key:p[group].length,0,lot)
   return true
  }
@@ -247,18 +299,25 @@ export function setupWoodStore(db,counter){
   }
   const inside=storedStock(user.woodStorage?.[plot.id]?.[cell])
   const outside=storedStock({logs:wood.logs,seeds:user.farmStock?.seeds,produce:user.farmStock?.produce,
-   bag:{...p.bag},fishBag:[...p.fishBag??[]],gameBag:[...p.gameBag??[]]})
-  const capacity=piece.kind==='rack'?null:SHED_KG
+   weapons:p.weapons,bag:{...p.bag},fishBag:[...p.fishBag??[]],gameBag:[...p.gameBag??[]]})
+  const capacity=piece.kind==='rack'?null:piece.kind==='armory'?ARMORY_KG:SHED_KG
   if(op!=='open'){
    const deposit=op==='deposit',from=deposit?outside:inside,to=deposit?inside:outside
-   const row=items(from,piece.kind).find(r=>r.id===q.id)
+   const row=items(from,piece.kind,!deposit).find(r=>r.id===q.id)
    if(!row||!positive(q.count)||q.count>row.count||!allowed(p,row))return reject('Revisa el artículo y la cantidad.')
-   const {group}=row,carried=group==='bag'||group==='gameBag'||group==='fishBag'
+   const {group}=row,carried=group==='bag'||group==='gameBag'||group==='fishBag'||group==='weapons'
    if(!deposit&&carried&&kg(bagKg(p)+row.weight*q.count)>CAPACITY)return reject('No cabe en la mochila.')
    if((group==='fishBag'||group==='gameBag')&&to[group].some(l=>l.id===q.id))return reject(stale)
-   const lot=group==='fishBag'||group==='gameBag'?from[group][row.key]:null
-   move(from,to,row,q.count)
-   if(capacity&&used(items(inside,piece.kind))>capacity)return reject('El cobertizo admite hasta '+SHED_KG+' kg.')
+   let lot
+   if(group==='weapons'){
+    const blocked=!deposit&&weaponBlock(p,inside.weapons[row.key])
+    if(blocked)return reject(blocked)
+    lot=moveWeapon(p,inside,row.key,deposit)
+   }else{
+    if(group==='fishBag'||group==='gameBag')lot=from[group][row.key]
+    move(from,to,row,q.count)
+   }
+   if(capacity&&used(items(inside,piece.kind,true))>capacity)return reject('El '+furniture[piece.kind].name.toLowerCase()+' admite hasta '+capacity+' kg.')
    if(!Number.isSafeInteger(to.logs))return reject('Revisa la cantidad de leña.')
    const stored={...inside,gameBag:inside.gameBag.map(lot=>({...lot,boot}))}
    const update={$set:{[storage]:stored}}
@@ -273,9 +332,9 @@ export function setupWoodStore(db,counter){
    const settle=carried?reserve(p,row,q.count,deposit,lot):null
    if(!await commit(p,filter,update,settle))return reject(stale)
   }
-  const storedItems=items(inside,piece.kind)
+  const storedItems=items(inside,piece.kind,true)
   return {wood:p.wood,plot:q.plot,cell,kind:piece.kind,capacity,kg:used(storedItems),bagKg:bagKg(p),
-   inside:display(storedItems),outside:display(items(outside,piece.kind))}
+   inside:display(storedItems,p,inside),outside:display(items(outside,piece.kind))}
  }
 
  async function request(p,q){

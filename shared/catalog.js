@@ -48,6 +48,10 @@ export function load(p){
 }
 export function weapon(p){return p.weapons[p.slot]?.id??null}
 export const KNIFE_SLOT=2
+export function freeWeaponSlot(p,id){
+ if(id==='knife')return p.weapons[KNIFE_SLOT]?-1:KNIFE_SLOT
+ return !p.weapons[0]?0:!p.weapons[1]?1:-1
+}
 export function bestArmor(bag){
  return bag.plate?'plate':bag.vest?'vest':null
 }
@@ -61,13 +65,14 @@ export function pickupPlan(p,loot,weight=load(p)){
  if(loot.item==='bait'&&(!p.fishingDone||p.team))return {locked:true,amount:0}
  if((loot.item==='liver'||loot.item==='crayfish')&&(!p.crayfishDone||p.team))return {locked:true,amount:0}
  if(loot.item==='knife'){
-  const owned=!!p.weapons[KNIFE_SLOT]
+  const owned=freeWeaponSlot(p,loot.item)<0
   return {slot:KNIFE_SLOT,replaced:null,owned,amount:!owned&&weight+item.weight<=CAPACITY+.0001?1:0}
  }
  if(item.type==='weapon'){
   // El cuchillo tiene su propia funda. Si está en la mano se cambia la
   // última arma de fuego seleccionada, que también se indica en el HUD.
-  const slot=!p.weapons[0]?0:!p.weapons[1]?1:p.slot===KNIFE_SLOT?(p.gunSlot??0):p.slot
+  const empty=freeWeaponSlot(p,loot.item)
+  const slot=empty>=0?empty:p.slot===KNIFE_SLOT?(p.gunSlot??0):p.slot
   const replaced=p.weapons[slot]
   const total=weight+item.weight-(replaced?ITEMS[replaced.id].weight:0)
   return {slot,replaced,amount:total<=CAPACITY+.0001?1:0}

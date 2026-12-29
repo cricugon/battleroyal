@@ -1,15 +1,26 @@
 import {plotAt,plots} from '../shared/vega.js'
 import {CAPACITY} from '../shared/catalog.js'
-import {furniture,SHED_KG,woodStock} from '../shared/woodStore.js'
+import {furniture,ARMORY_KG,SHED_KG,woodStock} from '../shared/woodStore.js'
 import {showLayout,coordinates} from './woodLayout.js'
 import {illustration} from './woodArt.js'
 
 const number=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
-const kg=n=>number.format(n)+' kg'
+const kg=n=>number.format(n)+'\u00a0kg'
 const choices=['deposit','withdraw']
 const titles={deposit:'Guardar',withdraw:'Sacar'}
+const descriptions={
+ rack:'Solo leña, sin límite.',
+ armory:'Solo armas y munición · '+kg(ARMORY_KG),
+ shed:'Capturas, semillas y más · '+kg(SHED_KG)
+}
+const hints={
+ rack:'Este leñero solo admite leña.',
+ armory:'Aquí puedes guardar armas y munición. Para sacar un arma necesitas una ranura libre.',
+ shed:'La leña, las semillas y la cosecha solo pesan aquí. Las armas y la munición van en el armero.'
+}
 
 export function transferLimit(storage,op,item){
+ if(item.blocked)return 0
  const deposit=op==='deposit'
  const carried=item.id!=='logs'&&!/^(seed|produce)-/.test(item.id)
  if(deposit?!storage.capacity:!carried)return item.count
@@ -106,10 +117,9 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  function recipes(success){
   const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>{
    const {name,cost,cols,rows}=furniture[kind],count=stock[kind],missing=cost-stock.logs
-   const info=kind==='rack'?'Solo leña, sin límite.':'Capturas, semillas y más. Hasta '+kg(SHED_KG)+'.'
    return `<article>${illustration(kind)}
-    <div><h3>${name}</h3><span>${cols} × ${rows} ${kind==='rack'?'casilla':'casillas'} · ${cost} de leña</span>
-    <p>${info}</p></div>
+    <div><h3>${name}</h3><span>${cols} × ${rows} ${cols*rows===1?'casilla':'casillas'} · ${cost} de leña</span>
+    <p>${descriptions[kind]}</p></div>
     <div class="wdActions">
      <button class="wdGood" data-make="${kind}" ${missing>0||mission&&!lesson?'disabled':''} aria-label="Fabricar ${name}">${missing>0?'Faltan '+missing:'Fabricar'}</button>
      ${lesson?'':`<button data-place="${kind}" ${!count||!plot||mission?'disabled':''} aria-label="Colocar ${name}, disponibles ${count}">Colocar · ${count}</button>`}
@@ -185,7 +195,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   const vacant=tab==='deposit'?'No llevas nada que puedas guardar aquí.':'El mueble está vacío.'
   view('Huerta '+plot.id+' · Almacén privado',name,`
    ${actions}<div class="wdUsage"><strong>${usage}</strong><span>Mochila · ${kg(r.bagKg)} / ${kg(CAPACITY)}</span></div>
-   ${capacity?'<meter max="'+capacity+'" value="'+r.kg+'" aria-label="Ocupación del cobertizo"></meter>':''}
+   ${capacity?'<meter max="'+capacity+'" value="'+r.kg+'" aria-label="Ocupación del '+name.toLowerCase()+'"></meter>':''}
    <nav>${tabs}</nav>
    <div class="wdItems woodScroll">${list.length?'':'<p>'+vacant+'</p>'}</div>`)
   const pickerEl=find('select')
@@ -209,10 +219,16 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    const max=transferLimit(r,tab,item)
    row.innerHTML=`<div><h4></h4><small></small></div>
     <div class="wdQuantity">${max>1?'<button aria-label="Quitar una unidad">−</button><input type="number" aria-label="Cantidad" inputmode="numeric" min="1" value="1" max="'+max+'"><button aria-label="Añadir una unidad">+</button><button>Máx.</button>':''}
-    <button class="wdGood" ${max?'':'disabled'}>${max?titles[tab]:'Sin sitio'}</button></div>`
+    <button class="wdGood" ${max?'':'disabled'}>${max?titles[tab]:item.blocked?'Bloqueado':'Sin sitio'}</button></div>`
    const submit=row.querySelector('.wdGood'),input=row.querySelector('input')
    row.querySelector('h4').textContent=item.name+(item.count>1?' × '+item.count:'')
    row.querySelector('small').textContent=[item.detail,kg(item.weight)+(item.count>1?' por unidad':'')].filter(Boolean).join(' · ')
+   if(item.blocked){
+    const reason=document.createElement('small')
+    reason.className='wdBlocked'
+    reason.textContent=item.blocked
+    row.firstElementChild.append(reason)
+   }
    submit.setAttribute('aria-label',titles[tab]+' '+item.name)
    if(input){
     const [minus,plus,all]=row.querySelectorAll('button')
@@ -236,8 +252,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    items.append(row)
   }
   find('nav [aria-pressed=true]').focus({preventScroll:true})
-  tell(confirmation||(r.inside.length?'Puedes moverlo lleno. Para guardarlo en el inventario, vacíalo primero.':
-   kind==='rack'?'Este leñero solo admite leña.':'La leña, las semillas y la cosecha solo pesan dentro del cobertizo.'))
+  tell(confirmation||(r.inside.length&&tab==='withdraw'?'Puedes moverlo lleno. Para guardarlo en el inventario, vacíalo primero.':hints[kind]))
  }
  return {workbench,store,finish,get open(){return dialog.open},get plot(){return plot?.id}}
 }

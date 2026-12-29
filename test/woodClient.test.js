@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {plots,cellSize,validCell} from '../shared/vega.js'
-import {furniture,footprint,placementError,SHED_KG} from '../shared/woodStore.js'
-import {CAPACITY} from '../shared/catalog.js'
+import {furniture,footprint,placementError,ARMORY_KG,SHED_KG} from '../shared/woodStore.js'
+import {CAPACITY,ITEMS} from '../shared/catalog.js'
 import {nearbyPieces,placementPlan,planImage,footprintImage} from '../online/woodPlan.js'
 import {transferLimit} from '../online/wood.js'
 import {createWoodFurniture,addWoodFurniture} from '../woodFurniture.js'
@@ -29,11 +29,11 @@ test('Mesa · la huella y la rotación concuerdan con la huerta, incluso en lind
     const cell=z*plot.cols+x,allowed=validCell(plot,cell)
     assert.equal(plan.choose(x,z),allowed)
     if(!allowed)continue
-    for(const rot of kind==='rack'?[0]:[0,1]){
+    for(const rot of kind==='shed'?[0,1]:[0]){
      if(plan.rot!==rot)plan.turn()
      assert.equal(plan.cell,cell)
      assert.equal(plan.error,placementError(plot,farm,kind,cell,rot))
-     assert.equal(plan.w*plan.h,kind==='rack'?1:18)
+     assert.equal(plan.w*plan.h,kind==='shed'?18:1)
      if(x===0||x===plot.widths[z]-1)assert.doesNotMatch(footprintImage(plan),/undefined|NaN/)
     }
    }
@@ -49,6 +49,20 @@ test('Mesa · las flechas recorren la fila entera sin saltar de una linde a otra
  for(let i=1;i<plot.cols;i++)assert.equal(plan.move(1,0),true)
  assert.equal(plan.move(1,0),false)
  assert.equal(plan.cell,3*plot.cols-1)
+})
+
+test('Armero · ocupa una casilla, se reconoce en el plano y puede moverse junto al leñero',()=>{
+ const plot=plots[0],armory={kind:'armory',cell:1,rot:0}
+ const farm={cells:{},furniture:[armory,{kind:'rack',cell:3,rot:0}]}
+ assert.match(planImage(plot,farm),/<title>Armero<\/title>/)
+ const plan=placementPlan(plot,farm,'armory',armory)
+ assert.equal(plan.turn(),false)
+ assert.equal(plan.error,null)
+ assert.equal(plan.move(1,0),true)
+ assert.equal(plan.error,null)
+ assert.equal(plan.move(1,0),true)
+ assert.ok(plan.error)
+ assert.equal(nearbyPieces(center(plot,1,0),plot,farm)[0].kind,'armory')
 })
 
 test('Plano · el cobertizo puede girar sobre su huella, sin cubrir leñeros, regueras ni cultivos',()=>{
@@ -98,9 +112,21 @@ test('Almacén · las cantidades máximas respetan el espacio disponible en ambo
  assert.equal(transferLimit({capacity:null},'deposit',{...item,id:'logs',weight:1}),item.count)
 })
 
+test('Armero · el límite de traslado respeta el peso de la munición y las restricciones del arma',()=>{
+ const ammo={id:'bag-light',weight:ITEMS.light.weight,count:45}
+ const gun={id:'weapon-1',weight:ITEMS.pistol.weight,count:1}
+ const storage={kg:ARMORY_KG-3*ammo.weight,capacity:ARMORY_KG,bagKg:CAPACITY-2*ammo.weight}
+ assert.equal(transferLimit(storage,'deposit',ammo),3)
+ assert.equal(transferLimit(storage,'withdraw',ammo),2)
+ assert.equal(transferLimit(storage,'withdraw',gun),0)
+ storage.bagKg=0
+ assert.equal(transferLimit(storage,'withdraw',gun),1)
+ assert.equal(transferLimit(storage,'withdraw',{...gun,blocked:'Sin ranuras'}),0)
+})
+
 test('Huerta · las dos orientaciones de los modelos caben en sus casillas sin revelar el contenido',()=>{
  const plot=plots[1]
- for(const kind of ['rack','shed']){
+ for(const kind of Object.keys(furniture)){
   const group=createWoodFurniture(kind)
   const box=new T.Box3().setFromObject(group)
   assert.ok(Math.abs(box.min.y)<.001&&box.max.y>1.4)

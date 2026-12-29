@@ -1,7 +1,7 @@
 import {tools,crops,ready,needed,dayAt,waterUntil,advanceFarm} from './shared/farming.js'
 import {aimedCell,gestureMs} from './shared/vegaAim.js'
 import {plotLimit} from './shared/vega.js'
-import {furniture,furnitureAt,SHED_KG} from './shared/woodStore.js'
+import {furniture,furnitureAt,ARMORY_KG,SHED_KG} from './shared/woodStore.js'
 
 const icons={hoe:'⛏️',shovel:'🪏',sickle:'🌾',can:'💧',beans:'🫘',lettuce:'🥬',cucumber:'🥒',potato:'🥔',zucchini:'🌿',tomato:'🍅',melon:'🍈',watermelon:'🍉'}
 
@@ -19,6 +19,7 @@ export function manual(){
  <p>Axel te presta su hacha en <b>Más madera</b>. Para cortar por tu cuenta, termina la misión y compra un hacha en Súper M o el estanco, en <b>Huerta → Herramientas</b>. No necesitas tener huerta.</p>
  <p>En las choperas entre huertas, mira al tronco y pulsa la acción una vez por golpe. Cada chopo da diez unidades de leña, una por golpe. Al décimo golpe cae y tarda 24 horas en volver a crecer.</p>
  <p>En el inventario abre la <b>Mesa de trabajo</b> de Axel (T). Por ${furniture.rack.cost} de leña puedes fabricar un leñero de una casilla. Admite toda la leña que quieras. El cobertizo cuesta ${furniture.shed.cost} de leña, ocupa 3 × 6 casillas y guarda hasta ${SHED_KG} kg entre leña, semillas, cosecha, capturas y suministros.</p>
+ <p>Las armas y la munición solo se guardan en el <b>armero</b>. Cuesta ${furniture.armory.cost} de leña, ocupa una casilla y admite hasta ${ARMORY_KG} kg. Búscalo en el plano por el candado. Si tenías munición en el cobertizo, puedes sacarla y llevarla al armero.</p>
  <p>En la mesa pulsa <b>Colocar</b> o entra en <b>Mis huertas</b> desde cualquier lugar a pie. Elige la huerta y toca una casilla del plano. El mueble ocupa desde esa esquina hacia la derecha y hacia abajo. Puedes ampliar el plano, ajustar con las flechas y <b>Girar</b> (R) el cobertizo. Confirma cuando la zona marcada esté libre.</p>
  <p>Toca un mueble colocado para <b>Mover</b> todo lo que contiene dentro de la misma huerta. Para guardarlo en el inventario y poder colocarlo en otra huerta, primero vacíalo.</p>
  <p>Solo tú puedes abrir el almacén. Guarda los aperos y acércate a cualquier casilla del mueble para <b>Abrir</b> (E). Elige <b>Guardar</b> o <b>Sacar</b> y la cantidad.</p>

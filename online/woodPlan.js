@@ -48,9 +48,11 @@ export function planImage(plot,farm){
  for(const f of farm.furniture??[]){
   const spec=furniture[f.kind],w=f.rot?spec.rows:spec.cols,h=f.rot?spec.cols:spec.rows
   const x=f.cell%plot.cols,z=Math.floor(f.cell/plot.cols)
-  buildings+='<g data-piece="'+f.cell+'" transform="translate('+x+' '+z+')">'+
+  buildings+='<g data-piece="'+f.cell+'" transform="translate('+x+' '+z+')"><title>'+spec.name+'</title>'+
    '<rect class="wdRoof" x=".02" y=".02" width="'+(w-.04)+'" height="'+(h-.04)+'" rx=".12"/>'+
    (f.kind==='rack'?'<path d="M.23 .31h.54M.23 .5h.54M.23 .69h.54" stroke="#674222" stroke-width=".11"/>':
+    f.kind==='armory'?'<path d="M.32 .43V.34a.18 .18 0 0 1 .36 0v.09" fill="none" stroke="#17282b" stroke-width=".1"/>'+
+     '<rect x=".18" y=".39" width=".64" height=".45" rx=".07" fill="#17282b"/><circle cx=".5" cy=".6" r=".09" fill="#ffdd7d"/>':
     '<g transform="'+(f.rot?'translate(6 0) rotate(90)':'')+'">'+
      '<path d="M1.5 .08h1.42v5.84H1.5Z" fill="#b7793f"/>'+
      '<path d="M1.5 0v6M.1 1h2.8M.1 2h2.8M.1 3h2.8M.1 4h2.8M.1 5h2.8" stroke="#75411c" stroke-width=".07"/></g>')+'</g>'
