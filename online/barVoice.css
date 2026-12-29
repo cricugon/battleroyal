@@ -75,7 +75,7 @@
 #voicePanel p,#voiceGuests:empty::after{display:block;color:#bbcbd4;font-size:14px;margin-top:12px}
 #voicePanel #voiceNotice{color:#ffcb84}
 #voicePanel #voiceNotice:empty{display:none}
-#voiceGuests:empty::after{content:"Ahora no hay nadie cerca."}
+#voiceGuests:empty::after{content:"Ahora no hay nadie más en el chat."}
 #voiceGuests>div{border-bottom:1px solid #fff2;padding:10px 0}
 #voiceGuests>div>div{flex:1;min-width:0}
 #voiceGuests b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:normal}

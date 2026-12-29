@@ -1,5 +1,5 @@
 import {barVoiceOutput,isMuted} from '../audioMix.js'
-import {inVoiceRange,voiceDistanceSq,voiceRadius} from '../shared/voiceRange.js'
+import {voiceDistanceSq,voiceRadius} from '../shared/voiceRange.js'
 
 // Medir antes de aplicar la distancia para que el indicador también funcione
 // al fondo del salón. Una breve reserva evita parpadeos entre sílabas.
@@ -38,8 +38,7 @@ function connect(voice,{ctx,master}){
  Object.assign(voice,{audio,gain,pan,level:0})
 }
 
-function position(voice,listener,player,level,now){
- const dx=player.x-listener.x,dz=player.z-listener.z,d=Math.sqrt(voiceDistanceSq(listener,player))
+function position(voice,listener,player,d,level,now){
  // Pleno volumen hasta 2 m y un 18 % a 10 m.
  const volume=level*Math.min(1,(voiceRadius-d)/4)/(1+.07*Math.max(0,d-2)**2)
  if(Math.abs(volume-voice.level)>.002||!voice.level){
@@ -47,9 +46,9 @@ function position(voice,listener,player,level,now){
   voice.level=volume
  }
  if(voice.pan){
-  const side=dx*Math.cos(listener.yaw)-dz*Math.sin(listener.yaw)
-  // En la conversación común de la Vega las voces quedan centradas.
-  const pan=d===0?0:.65*side/Math.max(1,d)
+  // La voz de grupo va centrada. Los pilotos ni siquiera necesitan posición.
+  const side=d?(player.x-listener.x)*Math.cos(listener.yaw)-(player.z-listener.z)*Math.sin(listener.yaw):0
+  const pan=.65*side/Math.max(1,d)
   if(Math.abs(pan-(voice.side??0))>.01){
    voice.pan.pan.setTargetAtTime(pan,now,.04)
    voice.side=pan
@@ -114,15 +113,16 @@ export function createBarVoiceMix(p){
    v.audio.play().catch(()=>{v.blocked=true})
   }
  }
- function tick(players,muted,level){
+ function tick(players,muted,level,channel){
   const output=barVoiceOutput()
   if(!output)return
   const now=output.ctx.currentTime
   let talking=false
   speakers.clear()
   for(const [id,voice] of voices){
-   const player=!voice.local&&level&&!isMuted()&&!muted.has(id)&&players.find(other=>other.id===id&&inVoiceRange(p,other))
-   if(!voice.local&&!player){
+   const player=!voice.local&&level&&!isMuted()&&!muted.has(id)&&players.find(other=>other.id===id)
+   const distance=player?voiceDistanceSq(p,player,channel,channel):Infinity
+   if(!voice.local&&!(distance<voiceRadius**2)){
     if(voice.level){
      voice.gain.gain.setValueAtTime(0,now)
      voice.level=voice.until=0
@@ -130,7 +130,7 @@ export function createBarVoiceMix(p){
     continue
    }
    if(!voice.source)connect(voice,output)
-   if(player)position(voice,p,player,level,now)
+   if(player)position(voice,p,player,Math.sqrt(distance),level,now)
    if(output.ctx.state==='running'&&speaking(voice,now)){
     speakers.add(id)
     if(!voice.local)talking=true

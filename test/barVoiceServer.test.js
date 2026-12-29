@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import {BarVoice} from '../server/barVoice.js'
 import {barPoint} from '../shared/barNuevo.js'
 import {vegaEntry,vegaEnd,plots} from '../shared/vega.js'
+import {beach,deep} from '../shared/arquillo.js'
+import {cubilloEntry,mechanic} from '../shared/cubillo.js'
+import {roadX} from '../shared/bonanza.js'
 
 function setup(env={}){
  const sockets=new Map(),bar=new BarVoice(sockets,env)
@@ -152,12 +155,12 @@ test('TURN opcional con credenciales personales y renovación sin enviar el secr
 })
 
 
-test('En la calle y en coche se oye a ambos equipos a menos de 16 metros en tres dimensiones',()=>{
+test('En las calles de Robledo, a pie y en coche, se oye a menos de 16 metros en tres dimensiones',()=>{
  const {bar,add}=setup()
- const a=add('a',{x:0,y:0,z:100,barAccess:false,team:'red'})
- const b=add('b',{x:15,y:0,z:100,team:'blue',vehicle:true})
- const c=add('c',{x:16,y:0,z:100,team:'red'})
- const d=add('d',{x:0,y:16,z:100})
+ const a=add('a',{x:0,y:0,z:-900,barAccess:false})
+ const b=add('b',{x:15,y:0,z:-900,vehicle:true})
+ const c=add('c',{x:16,y:0,z:-900})
+ const d=add('d',{x:0,y:16,z:-900})
  bar.sync(now)
  const peers=s=>s.events.at(-1)[1].peers
  assert.deepEqual(peers(a),['b'])
@@ -174,6 +177,42 @@ test('En la calle y en coche se oye a ambos equipos a menos de 16 metros en tres
  assert.deepEqual(peers(b),['a','d'])
  bar.relay(a,{to:'c',mic:true},now)
  assert.equal(c.events.at(-1)[0],'voiceRange')
+})
+
+test('Al viajar del Arquillo a El Cubillo cambia el grupo y se corta el respaldo anterior',()=>{
+ const {bar,add}=setup()
+ const a=add('a',beach),b=add('b',deep),c=add('c',mechanic),d=add('d',vegaEntry)
+ const peers=s=>s.events.at(-1)[1].peers
+ bar.sync(now)
+ assert.deepEqual(peers(a),['b'])
+ assert.deepEqual(peers(b),['a'])
+ assert.deepEqual(peers(c),[])
+ assert.deepEqual(peers(d),[])
+ bar.relay(a,{to:'b',mic:true},now)
+ bar.relay(b,{to:'a',backup:true},now)
+ const chunk=Buffer.alloc(364)
+ bar.frame(a,chunk,now)
+ assert.deepEqual(b.events.at(-1),['voiceFrame','a',chunk])
+ Object.assign(a.data.player,cubilloEntry)
+ const before=b.events.length
+ bar.frame(a,chunk,now+60)
+ bar.relay(a,{to:'b',mic:true},now+60)
+ assert.equal(b.events.length,before)
+ bar.sync(now+60)
+ assert.deepEqual(peers(a),['c'])
+ assert.deepEqual(peers(b),[])
+ assert.deepEqual(peers(c),['a'])
+ assert.deepEqual(peers(d),[])
+})
+
+test('A ambos lados del límite de Robledo se separan los canales aunque haya dos metros de distancia',()=>{
+ const {bar,add}=setup()
+ const road=z=>({x:roadX(z),z})
+ const a=add('a',road(-1240)),b=add('b',road(-1242)),c=add('c',road(-2100))
+ bar.sync(now)
+ assert.deepEqual(a.events.at(-1)[1].peers,[])
+ assert.deepEqual(b.events.at(-1)[1].peers,['c'])
+ assert.deepEqual(c.events.at(-1)[1].peers,['b'])
 })
 
 test('La Vega · conversación entre la entrada, una huerta y el final del camino, aislada del pueblo',()=>{

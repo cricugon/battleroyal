@@ -4,7 +4,7 @@ import {createMix} from '../audioMix.js'
 import {createProximityVoice} from '../online/proximityVoice.js'
 import {vegaEntry,vegaEnd} from '../shared/vega.js'
 
-function setup(t){
+function setup(t,channel){
  let time=1000
  t.mock.method(performance,'now',()=>time)
  const events={},sent=[],heard=[]
@@ -21,7 +21,7 @@ function setup(t){
  const signal=data=>events.barSignal({from:'b',...data})
  const frames=()=>events.voiceFrame('b',new ArrayBuffer(364))
  const muted=new Set()
- const tick=(ms=0,level=1)=>{time+=ms;voice.tick([p,other],muted,level)}
+ const tick=(ms=0,level=1)=>{time+=ms;voice.tick([p,other],muted,level,channel)}
  const sync=(peers=['b'])=>voice.sync({peers,iceServers:[]})
  sync()
  t.after(()=>voice.clear())
@@ -102,6 +102,26 @@ test('Un jugador que habla solo anuncia actividad cerca y olvida las confirmacio
  sync([])
  tick(3000)
  assert.equal(sent.length,3)
+})
+
+for(const channel of ['race','duel'])test('El respaldo del grupo '+channel+' prescinde de la distancia y respeta el silencio',t=>{
+ const {frames,signal,heard,other,muted,sync,tick}=setup(t,channel)
+ other.x=350
+ signal({mic:true})
+ tick(2800)
+ frames()
+ assert.equal(heard.length,1)
+ muted.add('b')
+ tick()
+ frames()
+ assert.equal(heard.length,1)
+ muted.clear()
+ tick()
+ frames()
+ assert.equal(heard.length,2)
+ sync([])
+ frames()
+ assert.equal(heard.length,2)
 })
 
 test('La Vega · el respaldo entre extremos respeta el silencio y se renegocia después del viaje',t=>{

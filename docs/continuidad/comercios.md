@@ -149,11 +149,13 @@ Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine
 
 ### Conversaciones entre jugadores
 
-En Todos contra todos y Duelo por equipos la voz sigue a los jugadores por el mapa. Se oye a quien está a menos de 16 metros en la misma partida, incluso desde la calle, en coche o en el equipo rival. La distancia incluye la altura. La puerta del bar mantiene la protección y separa los rótulos del salón y la calle. El micro verde identifica a quien habla sin tapar la inicial del equipo.
+En Todos contra todos, dentro de Robledo, se oye a quien está a menos de 16 metros, incluso desde la calle o en coche. La distancia incluye la altura. La puerta del bar mantiene la protección y separa los rótulos del salón y la calle. El micro verde identifica a quien habla sin tapar la inicial del equipo.
 
-En [la Vega del Cubillo](pueblo.md#el-ayuntamiento-y-la-vega) se oye por igual a todos los jugadores de la zona, desde la entrada hasta la última huerta. La conversación se queda allí. Al volver al pueblo se recupera el [alcance habitual de la voz](../../shared/voiceRange.js).
+En [la Vega del Cubillo](pueblo.md#el-ayuntamiento-y-la-vega) se oye por igual a todos los presentes, desde la entrada hasta la última huerta. Cada [zona exterior](../../shared/voiceZones.js) tiene su propia conversación. En el Arquillo, por ejemplo, se oyen la playa y las barcas. Al volver al pueblo se recupera el [alcance habitual de la voz](../../shared/voiceRange.js).
 
-En el bar se atenúa la sesión de música al oír a otra persona. El murmullo de la clientela sigue en Ambiente. Los [controles de voz](../../README.md#voz-de-proximidad) siguen en la carta y en la mesa de juegos. Durante las escenas el jugador puede hablar y usar el botón de micro bajo la pausa. La voz depende de [dónde está el jugador](../../shared/voiceRange.js), aunque la cámara cambie de sitio. La elección de micro se mantiene en los menús y en los viajes de ida y vuelta a la Vega.
+En Duelo por equipos ambos bandos se oyen durante toda la partida, incluso al reaparecer. Los [pilotos de karts](../../kartMultiplayer.js) comparten el chat de su carrera desde la parrilla hasta la clasificación final.
+
+En el bar se atenúa la sesión de música al oír a otra persona. El murmullo de la clientela sigue en Ambiente. Los [controles de voz](../../README.md#chat-de-voz) siguen en la carta y en la mesa de juegos. Durante las escenas el jugador puede hablar y usar el botón de micro bajo la pausa. La voz depende de [dónde está el jugador](../../shared/voiceRange.js), aunque la cámara cambie de sitio. La elección de micro se mantiene en los menús y en los viajes entre zonas.
 
 El [servidor](../../server/barVoice.js) determina con quién se puede hablar en cada partida. Los [controles](../../online/barVoice.js) solo marcan la recepción cuando el otro dispositivo detecta señal en la [mezcla](../../online/barVoiceMix.js). La [conexión de voz](../../online/proximityVoice.js) da prioridad a WebRTC y pide al servidor que reenvíe audio si falla la conexión o llega silencio.
 

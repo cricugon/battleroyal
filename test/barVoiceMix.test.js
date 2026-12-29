@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {createMix,toggleMute} from '../audioMix.js'
 import {createBarVoiceMix} from '../online/barVoiceMix.js'
 import {vegaEntry,vegaEnd,plots} from '../shared/vega.js'
+import {beach,deep} from '../shared/arquillo.js'
+import {cubilloEntry,mechanic} from '../shared/cubillo.js'
 
 function setup(t){
  const audio=[],old=globalThis.Audio
@@ -176,6 +178,28 @@ test('La Vega · WebRTC se oye al volumen elegido en todo el camino y recupera l
  level()
  assert.equal(pan.value,0)
  assert.equal(gain(far),.65)
+ mix.clear()
+})
+
+test('En los exteriores, duelos y carreras se oye al volumen elegido, incluso sin coordenadas de piloto',t=>{
+ const {ctx,p,q,mix,muted}=setup(t)
+ createMix(ctx)
+ const remote={rms:.04}
+ mix.stream('b',remote)
+ for(const [a,b,channel] of [[beach,deep],[cubilloEntry,mechanic],[{x:-90,z:-740},{x:120,z:-1120},'duel'],
+  [{x:undefined,z:undefined},{x:undefined,z:undefined},'race']]){
+  Object.assign(p,a)
+  Object.assign(q,b)
+  const tick=()=>mix.tick([p,q],muted,.55,channel)
+  tick()
+  const gain=remote.source.outputs[1]
+  assert.equal(gain.gain.value,.55)
+  assert.ok(p.barSpeakers.has(q.id))
+  muted.add('b')
+  tick()
+  assert.equal(gain.gain.value,0)
+  muted.clear()
+ }
  mix.clear()
 })
 

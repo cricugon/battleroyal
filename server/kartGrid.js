@@ -5,6 +5,7 @@ import {gridKart,raceTick,realign} from '../shared/kartStart.js'
 import {stepField} from '../shared/kartField.js'
 import {kartStats} from '../shared/kartParts.js'
 import {annotate,raceLabel} from './wallet.js'
+import {BarVoice} from './barVoice.js'
 
 // Una sola operación para el saldo y el justificante, incluso al reintentar
 // tras un fallo de red. El cliente no elige ni el importe ni la posición.
@@ -32,6 +33,7 @@ class Race{
   this.grid=grid
   this.id=randomUUID()
   this.sockets=new Map()
+  this.voice=new BarVoice(this.sockets,process.env,'race')
   this.loadUntil=now+90000
   this.tick=0
   this.lastFrame=0
@@ -156,6 +158,8 @@ class Race{
    }
    return
   }
+  // Desde la parrilla hasta el resultado, incluso para quienes ya han llegado.
+  this.voice.sync(now)
   if(now<this.start)return
   // En condiciones normales basta un margen corto. Si falta un paquete,
   // darle tiempo a llegar repetido antes de simular ese paso. Agotado el
@@ -266,6 +270,7 @@ export class KartGrid{
  leave(s,reason,now=Date.now()){
   const {id}=pilot(s)
   const {race,driver,ticket}=s.data
+  race?.voice.leave(s)
   if(driver&&race.sockets.get(id)===s&&!race.over&&now>=race.start&&
    ['transport close','transport error','ping timeout'].includes(reason)){
    race.sockets.delete(id)

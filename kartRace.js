@@ -158,6 +158,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  if(!trial)shortcuts.KeyV='sound'
  listen(window,'keydown',e=>{
   if(document.querySelector('dialog[open]')||panel.hidden||e.ctrlKey||e.altKey||e.metaKey)return
+  if(multi?.voiceKey(e)){e.stopPropagation();return}
   if(e.code==='Escape'&&document.fullscreenElement)return
   if(!['KeyW','KeyS','KeyA','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!shortcuts[e.code])return
   e.preventDefault();e.stopPropagation()
@@ -170,7 +171,7 @@ export function driveView(core,{trial,multi,dispatch,controls,session,equipped={
  listen(document,'visibilitychange',()=>{if(document.hidden)clear()})
  panel.onclick=e=>action(e.target.dataset.act)
  panel.onpointerdown=e=>{
-  if(e.target.closest('[data-act]')||touch.down(e))return
+  if(e.target.closest('[data-act],#barVoiceDock')||touch.down(e))return
   swipes.set(e.pointerId,e)
   e.target.setPointerCapture(e.pointerId)
  }

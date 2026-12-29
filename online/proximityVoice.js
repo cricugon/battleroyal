@@ -72,8 +72,8 @@ export function createProximityVoice(socket,p,mix,error){
   mix.stream(p.id,stream,true)
   capture()
  }
- function tick(players,muted,level){
-  mix.tick(players,muted,level)
+ function tick(players,muted,level,channel){
+  mix.tick(players,muted,level,channel)
   if(!nearby.size)return
   const now=performance.now(),output=barVoiceOutput()
   const listen=level&&!isMuted()&&output?.ctx.state==='running'
@@ -87,7 +87,7 @@ export function createProximityVoice(socket,p,mix,error){
     }
    }
    if(!n.mic)continue
-   n.audible=!!(listen&&!muted.has(id)&&players.some(q=>q.id===id&&inVoiceRange(p,q)))
+   n.audible=!!(listen&&!muted.has(id)&&players.some(q=>q.id===id&&inVoiceRange(p,q,channel,channel)))
    if(!n.audible){
     if(n.backup)backup(id,n,false)
     n.deadline=0

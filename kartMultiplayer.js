@@ -1,6 +1,9 @@
 import * as T from 'three'
 import {makeAvatar} from './online/avatarModel.js'
 import {remoteKart} from './online/kartPilot.js'
+import {createBarVoice} from './online/barVoice.js'
+import {touchDevice} from './touchDevice.js'
+import {mute} from './sound.js'
 import {kartModel} from './kartModel.js'
 import {formatTime} from './kartTimes.js'
 import {raceTick,realign} from './shared/kartStart.js'
@@ -53,12 +56,13 @@ function change(el,s){
 export function competition(socket){
  let closed=false,delta=0,latency=Infinity,screen,rank,grid,signals,result,complete=false
  let sim,frame,reset=false,receipt=null,lastSent=0,nextSync=0
- let reconnecting=false,retry,expiry
+ let reconnecting=false,retry,expiry,voice
  const others=[],rows=[]
  const now=()=>performance.now()+delta
  function exit(message){
   if(closed)return
   closed=true
+  voice?.leave()
   clearTimeout(retry)
   clearTimeout(expiry)
   if(message)sessionStorage.setItem('robledo-message',message)
@@ -87,6 +91,7 @@ export function competition(socket){
   clearTimeout(expiry)
   reconnecting=false
   latency=Infinity
+  if(document.hidden)socket.emit('background',true)
   measure()
  })
  // La cuenta atrás empieza cuando todos han cargado el escenario. Se usa
@@ -101,7 +106,10 @@ export function competition(socket){
  }
  measure()
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden){latency=Infinity;measure()}
+  if(closed||complete)return
+  if(document.hidden)voice?.suspend()
+  else{latency=Infinity;measure()}
+  if(socket.connected)socket.emit('background',document.hidden)
  })
  function ready(){
   if(!socket.connected)throw Error('Se ha cerrado la cola de carrera.')
@@ -112,17 +120,25 @@ export function competition(socket){
     if(!isFinite(latency))delta=data.now-performance.now()
     const {slot,players}=grid
     sim=new KartPrediction(players,slot)
+    // Escuchar ya en la parrilla, antes de que llegue la primera lista de
+    // voces. Se conserva el mismo panel al reanudar la carrera.
+    screen=document.createElement('div')
+    screen.className='krLive'
+    screen.innerHTML='<div class="krStart"></div><div class="krPosition"></div><div class="krOrder"></div><div class="krFinish" hidden></div>'
+    voice=createBarVoice(socket,players[slot],{
+     race:true,host:screen,players:()=>players,touch:touchDevice(),unmute:mute,
+     enter:()=>voice.setMode('voice'),resume:()=>voice.setMode('play')
+    })
+    voice.setMode('play')
     resolve({equipped:players[slot].equipped})
    })
+   if(document.hidden)socket.emit('background',true)
    socket.emit('race:ready')
   })
  }
  function mount(core,panel,stopMotor){
   const {players,slot}=grid
   panel.classList.add('krRace')
-  screen=document.createElement('div')
-  screen.className='krLive'
-  screen.innerHTML='<div class="krStart"></div><div class="krPosition"></div><div class="krOrder"></div><div class="krFinish" hidden></div>'
   panel.append(screen)
   signals=screen.querySelector('.krStart')
   rank=screen.querySelector('.krPosition')
@@ -144,6 +160,7 @@ export function competition(socket){
   function showOrder(data){
    data.forEach((v,pos)=>{
     const {slot:i,k,finished:ms,left}=v,row=rows[i]
+    row.classList.toggle('speaking',players[slot].barSpeakers.has(players[i].id))
     change(row.firstChild,pos+1)
     change(row.lastChild,ms?formatTime(ms):left?'Fuera':'V'+Math.min(k.lap+1,raceLaps))
     row.style.order=pos
@@ -174,6 +191,7 @@ export function competition(socket){
   socket.on('race:result',data=>{
    processFrame()
    complete=true
+   voice.leave()
    stopMotor()
    panel.classList.add('arrived')
    result.innerHTML='<section><small>ROBLEDO  /  '+raceLaps+' VUELTAS</small><h2>Clasificación final</h2><div class="krResults"><header><b>#</b><span>Piloto</span><span>Mejor vuelta</span><span>Tiempo</span><span>Premio</span></header></div><button data-act="exit">Volver al menú</button></section>'
@@ -224,6 +242,6 @@ export function competition(socket){
   for(const r of others)r.render(core,dt,k)
   return k
  }
- return {ready,mount,others,drive,exit:()=>exit(),recover(){if(sim?.tick&&!receipt&&!sim.arrived)reset=true},
+ return {ready,mount,others,drive,voiceKey:e=>voice.key(e),exit:()=>exit(),recover(){if(sim?.tick&&!receipt&&!sim.arrived)reset=true},
   get finished(){return complete},get arrived(){return !!receipt||complete}}
 }

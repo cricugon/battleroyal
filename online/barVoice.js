@@ -2,7 +2,7 @@ import {createProximityVoice} from './proximityVoice.js'
 import {barVoiceOutput,isMuted} from '../audioMix.js'
 import {insideBar} from '../shared/barNuevo.js'
 import {voiceRadius} from '../shared/voiceRange.js'
-import {inVega} from '../shared/vega.js'
+import {voiceZone} from '../shared/voiceZones.js'
 import {createBarMicrophone} from './barMicrophone.js'
 import {createBarVoiceMix} from './barVoiceMix.js'
 import {navigate} from '../gamepadMenu.js'
@@ -10,8 +10,9 @@ import {navigate} from '../gamepadMenu.js'
 const micIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/><path class="voiceSlash" d="M2 2l20 20"/></svg>'
 const phones='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>'
 
-export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,unmute}){
- const hud=document.getElementById('hud')
+export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,race,host,unmute}){
+ const hud=host??document.getElementById('hud')
+ const channel=duel?'duel':race?'race':undefined
  const dock=document.createElement('div')
  dock.id='barVoiceDock'
  dock.hidden=true
@@ -37,19 +38,24 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  const self=panel.querySelector('#voiceSelf'),notice=panel.querySelector('#voiceNotice')
  const slider=panel.querySelector('input'),guests=panel.querySelector('#voiceGuests')
  const muted=new Set(),rows=new Map()
- const pauseButton=document.getElementById('voiceSettings'),enable=panel.querySelector('#voiceEnable')
+ const pauseButton=!race&&document.getElementById('voiceSettings'),enable=panel.querySelector('#voiceEnable')
  const supported=!!window.AudioContext
  const mix=createBarVoiceMix(p)
  const keyPanel=duel?'K':'B'
- let mode,inside=false,timer,level=1,vega
+ let mode,inside=false,timer,level=1,zone
  function setRange(here){
-  if(vega===here)return
-  vega=here
-  panel.querySelector('header small').textContent=vega?'Robledo Royale · Toda la Vega':'Robledo Royale · '+voiceRadius+' m'
-  panel.querySelector('h2').textContent=vega?'Voces de la Vega':'Voz de proximidad'
-  panel.querySelector('h3').textContent=vega?'Jugadores en la Vega':'Jugadores cercanos'
-  panel.querySelector('#voiceScope').textContent=vega?'Todos los que estén en la Vega pueden oírte, incluso desde la última huerta.':'Te pueden oír todos los jugadores cercanos, incluso los rivales.'
-  list.title=vega?'Voces de toda la Vega':'Voces cercanas'
+  if(zone===here)return
+  zone=here
+  const title=duel?'Voces del duelo':race?'Voces de la carrera':zone?'Voces en '+zone:'Voz de proximidad'
+  panel.querySelector('header small').textContent='Robledo Royale · '+(channel?'Toda la partida':zone?'Toda la zona':voiceRadius+' m')
+  panel.querySelector('h2').textContent=title
+  panel.querySelector('h3').textContent=duel?'Ambos equipos':race?'Pilotos':zone?'Jugadores en la zona':'Jugadores cercanos'
+  panel.querySelector('#voiceScope').textContent=duel?'Los dos equipos pueden oírte en todo el mapa, incluso mientras reapareces.':
+   race?'Pueden oírte todos los pilotos de esta carrera, incluso después de cruzar la meta.':
+   zone?'Solo pueden oírte quienes estén en '+zone+', a cualquier distancia.':
+   'Te oyen los jugadores de Robledo a menos de '+voiceRadius+' metros.'
+  list.title=title
+  list.setAttribute('aria-label',title)
  }
  const voice=createProximityVoice(socket,p,mix,error=>notice.textContent=error)
  const mic=createBarMicrophone((media,pending,error)=>{
@@ -65,7 +71,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
    button.disabled=!supported
   }
   toggle.setAttribute('aria-label',action)
-  pauseButton.firstChild.textContent=mic.on?'Voces · Micro activo ':'Voces '
+  if(pauseButton)pauseButton.firstChild.textContent=mic.on?'Voces · Micro activo ':'Voces '
   state.textContent=mic.pending?'Permiso…':mic.on?'Micro activo':'Micro'
   self.querySelector('span').textContent=action
   notice.textContent=!supported?'Este navegador no admite el chat de voz.':mic.pending?
@@ -107,8 +113,8 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  }
  function tick(){
   if(!inside)return
-  setRange(inVega(p.x,p.z))
-  voice.tick(players(),muted,level)
+  setRange(channel??voiceZone(p))
+  voice.tick(players(),muted,level,channel)
   const speaking=p.barSpeakers.has(p.id)
   toggle.classList.toggle('speaking',speaking)
   if(mic.on){
@@ -118,7 +124,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
     if(n.heard&&now-n.heard<4500)count++
     else if(n.lastSpoke&&now-n.lastSpoke<4500)pending=true
    }
-   const text=!rows.size?(vega?'Vega sin oyentes':'Sin nadie cerca'):count?'Recibido · '+count:pending?'Sin confirmar':'Micro activo'
+   const text=!rows.size?(zone?'Sin oyentes':'Sin nadie cerca'):count?'Recibido · '+count:pending?'Sin confirmar':'Micro activo'
    if(state.textContent!==text)state.textContent=text
    toggle.classList.toggle('received',!!count)
   }else toggle.classList.remove('received')
@@ -126,7 +132,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
    self.classList.toggle('speaking',speaking)
    updateGuests()
   }
-  const inBar=insideBar(p),pad=inBar?label('prev'):''
+  const inBar=!channel&&insideBar(p),pad=inBar?label('prev'):''
   dock.classList.toggle('outside',!inBar)
   dock.classList.toggle('finger',touch&&!pad)
   dock.classList.toggle('padVoice',!!pad)
@@ -160,7 +166,8 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
   panel.querySelector('output').textContent=slider.value+' %'
   tick()
  }
- pauseButton.onclick=list.onclick=open
+ if(pauseButton)pauseButton.onclick=open
+ list.onclick=open
  enable.onclick=()=>{
   if(isMuted())unmute()
   mix.resume()
@@ -184,7 +191,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
  // controles viajan con el jugador a la carta y al tapete.
  function setMode(next){
   mode=next
-  pauseButton.disabled=!inside
+  if(pauseButton)pauseButton.disabled=!inside
   if(!inside)return
   const dining=mode==='store'&&p.barSeat!=null
   const host=dining?document.querySelector('#barCarta header'):mode==='boardgame'?document.getElementById('barGames'):hud
@@ -198,7 +205,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,u
   inside=false
   mic.suspend()
   clearInterval(timer)
-  pauseButton.disabled=true
+  if(pauseButton)pauseButton.disabled=true
   dock.hidden=true
   if(returnToGame)close()
   else panel.close()

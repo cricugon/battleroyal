@@ -1,7 +1,8 @@
 import {createHmac} from 'node:crypto'
 import {inVoiceRange} from '../shared/voiceRange.js'
+import {voiceZone} from '../shared/voiceZones.js'
 
-// Primero se intenta conectar a los navegadores. Solo si un oyente cercano
+// Primero se intenta conectar a los navegadores. Solo si un oyente del canal
 // lo solicita se reenvían tramas de voz, sin almacenarlas ni decodificarlas.
 const urls=(list,pattern)=>list?.split(',').map(s=>s.trim()).filter(s=>pattern.test(s))??[]
 const renewAfter=55*60*1000
@@ -20,11 +21,6 @@ function iceConfig(env){
   }
   return servers
  }
-}
-
-function eligible(socket){
- const {player:p,background}=socket.data
- return socket.connected&&!background&&p?.connected&&!p.bot&&!p.dead
 }
 
 // Construir un mensaje nuevo sin aceptar un remitente, pistas de vídeo,
@@ -64,14 +60,24 @@ function unlink(member,id){
 
 // Hay una instancia por partida. Los equipos comparten la voz de su duelo.
 export class BarVoice{
- constructor(sockets,env=process.env){
+ constructor(sockets,env=process.env,mode='public'){
   this.sockets=sockets
+  this.channel=mode==='duel'||mode==='race'?mode:undefined
   this.ice=iceConfig(env)
   this.members=new Map()
   this.refreshInterval=env.BAR_TURN_SECRET&&env.BAR_TURN_URLS?renewAfter:Infinity
  }
+ id(socket){
+  return this.channel==='race'?socket.data.user.id:socket.data.player?.id
+ }
+ eligible(socket){
+  const {player:p,background,driver}=socket.data
+  if(!socket.connected||background)return false
+  if(this.channel==='race')return !!driver&&!driver.left
+  return p?.connected&&!p.bot&&(!p.dead||this.channel==='duel')
+ }
  leave(socket){
-  const id=socket.data.player?.id
+  const id=this.id(socket)
   if(this.members.get(id)?.socket!==socket)return
   this.members.delete(id)
   if(socket.connected)socket.emit('voiceRange',{inside:false})
@@ -79,20 +85,22 @@ export class BarVoice{
  }
  sync(now){
   for(const [id,m] of this.members){
-   if(this.sockets.get(id)!==m.socket||!eligible(m.socket))this.leave(m.socket)
+   if(this.sockets.get(id)!==m.socket||!this.eligible(m.socket))this.leave(m.socket)
   }
   // Anunciar las bajas antes de reutilizar un id tras cambiar de dispositivo.
   for(const [id,m] of this.members)if(m.changed)this.announce(id,m,now)
   for(const [id,socket] of this.sockets){
-   if(!this.members.has(id)&&eligible(socket)){
+   if(!this.members.has(id)&&this.eligible(socket)){
     this.members.set(id,{socket,limits:new Map(),peers:new Set(),sending:new Set(),listeners:new Set(),renew:0,next:0})
    }
   }
+  // Calcular el paraje una vez por jugador, en vez de por cada pareja.
+  for(const m of this.members.values())m.zone=this.channel??voiceZone(m.socket.data.player)
   for(const [id,m] of this.members){
    for(const [other,n] of this.members){
     if(id===other)continue
     const known=m.peers.has(other)
-    const near=inVoiceRange(m.socket.data.player,n.socket.data.player)
+    const near=inVoiceRange(m.socket.data.player,n.socket.data.player,m.zone,n.zone)
     if(known&&!near)unlink(m,other)
     if(!known&&near){
      m.peers.add(other)
@@ -110,13 +118,14 @@ export class BarVoice{
  }
  pair(source,id){
   const target=this.members.get(id)
-  if(source.peers.has(id)&&target&&this.sockets.get(id)===target.socket&&eligible(target.socket)&&
-     inVoiceRange(source.socket.data.player,target.socket.data.player))return target
+  // Un viaje puede haber cambiado la zona desde la última sincronización.
+  if(source.peers.has(id)&&target&&this.sockets.get(id)===target.socket&&this.eligible(target.socket)&&
+     inVoiceRange(source.socket.data.player,target.socket.data.player,this.channel,this.channel))return target
  }
  relay(socket,v,now){
-  const from=socket.data.player.id,to=v?.to
+  const from=this.id(socket),to=v?.to
   const source=this.members.get(from)
-  if(source?.socket!==socket||this.sockets.get(from)!==socket||!eligible(socket))return
+  if(source?.socket!==socket||this.sockets.get(from)!==socket||!this.eligible(socket))return
   const target=this.pair(source,to)
   if(!target)return
   const data=signal(v)
@@ -141,8 +150,8 @@ export class BarVoice{
   target.socket.emit('barSignal',{from,...data})
  }
  frame(socket,bytes,now){
-  const from=socket.data.player.id,source=this.members.get(from)
-  if(source?.socket!==socket||!source.listeners.size||this.sockets.get(from)!==socket||!eligible(socket))return
+  const from=this.id(socket),source=this.members.get(from)
+  if(source?.socket!==socket||!source.listeners.size||this.sockets.get(from)!==socket||!this.eligible(socket))return
   // 60 ms de voz mono a 12 kHz (IMA ADPCM). Dejar margen para cuatro
   // bloques juntos por irregularidades de red, sin acumular una cola.
   if(!Buffer.isBuffer(bytes)||bytes.length!==364||bytes[2]>88||bytes[3]!==0||source.next>now+180)return

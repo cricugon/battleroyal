@@ -13,6 +13,12 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
 .krTools svg{width:1.35em;height:1.35em;pointer-events:none;stroke:currentColor;fill:none;stroke-width:2}
 .krTools [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .krLive{font:normal clamp(14px,2vmin,22px)/1.22 Cond;pointer-events:none}
+.krLive #barVoiceDock{position:absolute;top:var(--edge);left:max(50%,282px);transform:translateX(-50%);z-index:2}
+.krOrder .speaking:not(.me){background:#134439;color:#89f4bd}
+.krOrder .me.speaking{background:#89f4bd}
+@media(max-width:800px){
+ .krLive #barVoiceDock :is(span,kbd){display:none}
+}
 .krPosition,.krOrder{position:absolute;left:max(var(--edge),env(safe-area-inset-left));background:#071929e6;border-radius:6px;box-shadow:0 6px 12px #0b14262e}
 .krPosition{top:calc(var(--edge) + 6em);font-size:1em;padding:.35em .8em;color:var(--accent)}
 .krOrder{display:flex;flex-direction:column;top:calc(var(--edge) + 8.15em);min-width:11em;overflow:hidden}
@@ -117,6 +123,8 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
  .kr canvas{top:54px}
 }
 @media(max-width:550px){
+ .krLive #barVoiceDock{left:calc(max(var(--edge),env(safe-area-inset-left)) + 5.2em);top:calc(var(--edge) + 5.4em);transform:none}
+ .krRace .krLive .krOrder{top:calc(var(--edge) + 120px)}
  .krSpeed{width:4em}
  .krDash section{min-width:9em}
  .krTools{display:grid;grid-template-columns:auto auto;gap:3px}
@@ -126,4 +134,7 @@ body.kartLesson :is(#pad,#hud,#optic){display:none!important}
  .krRace canvas{left:auto;top:88px}
  .krRace .krStart{top:48%}
  .krMsg{width:88%;top:26%}
+}
+@media(max-width:550px) and (max-height:440px) and (orientation:landscape){
+ .krTouch.krRace .krMsg{left:calc(50% + 36px);max-width:calc(100% - 280px)}
 }

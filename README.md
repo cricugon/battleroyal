@@ -762,18 +762,21 @@ Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n
 
 La sala principal es zona segura. Dentro se guardan las armas y nadie puede atacar ni recibir daño de otros jugadores. La protección termina en la puerta. En la acera y la terraza se sigue jugando con normalidad.
 
-### Voz de proximidad
+### Chat de voz
 
-En **Todos contra todos** y **Duelo por equipos** puedes hablar en cualquier punto del mapa, también en coche. Te oyen los jugadores de tu partida a **menos de 16 metros**, incluidos los rivales. La voz se atenúa con la distancia y se corta al salir del radio. Si dejas el micro encendido, volverás a hablar con quien se acerque.
+En **Todos contra todos**, dentro de **Robledo**, te oyen quienes están a **menos de 16 metros**, tanto a pie como en coche. La voz se atenúa con la distancia.
 
-En **la Vega** todos los presentes se oyen como si estuvieran juntos, desde la entrada hasta la última huerta. Solo te escuchan quienes están en la Vega. En **Voces** puedes bajar el volumen o silenciar a alguien. Al volver a Robledo se recupera el alcance de 16 metros.
+**Fuera del pueblo** se oye por igual a todos los que estén en la misma zona. Por ejemplo, en la laguna del Arquillo puedes hablar desde la playa con quien está en una barca. La Vega, la laguna, El Cubillo, Venta Bonanza, el camino del Cementerio, el río, Povedilla y los tramos de la N-322 hacia Albacete y hacia Jaén tienen conversaciones independientes. El panel **Voces** indica en cuál estás. Al volver al pueblo recuperas el alcance de 16 metros.
+
+En **Duelo por equipos** se oyen los dos equipos de la partida en todo el mapa, incluso durante la reaparición. En **carreras de karts** se oyen todos los pilotos de la misma carrera desde la parrilla hasta la clasificación final. Si acabas antes, puedes seguir hablando mientras esperas a los demás.
 
 - **J** o el botón del micrófono activa o apaga tu voz. Cada partida empieza con el micro apagado. Si lo activas, sigue abierto al cambiar de zona, pausar, consultar el mapa, abrir menús o ver una animación. Puedes apagarlo durante la escena con **J** o con el botón bajo la pausa. Puedes escuchar sin abrir tu micro.
-- Abre **Voces** con **B** en Todos contra todos o **K** en Duelo. En el móvil toca los auriculares. También está en la pausa. En el bar puedes usar la acción **Arma anterior** del mando, normalmente **R1 / RB**.
+- Abre **Voces** con **B** en Todos contra todos y en carreras o **K** en Duelo. En el móvil toca los auriculares. En el bar puedes usar la acción **Arma anterior** del mando, normalmente **R1 / RB**.
 - **Recibido** indica cuántos dispositivos han detectado tu voz recientemente. En **Voces** verás quién la recibió. Si pone **Sin confirmar**, comprobad el sonido del juego, el volumen de voces y si alguno ha silenciado al otro. Desde ahí puedes activar el sonido, ajustar el volumen y silenciar a alguien.
-- Un micro verde junto al nombre señala quién habla. En el bar la música baja mientras oyes a otra persona. Puedes conversar al pedir, al comer y al jugar a la brisca o al dominó. Mientras estás muerto, con la pestaña oculta o sin conexión, la transmisión se interrumpe. Al volver a la misma partida recuperas el estado que elegiste. Salir de la partida libera el micrófono.
+- Un micro verde junto al nombre señala quién habla. En los karts se ilumina su fila en la clasificación. En el bar la música baja mientras oyes a otra persona. Puedes conversar al pedir, al comer y al jugar a la brisca o al dominó.
+- La voz se interrumpe al ocultar la pestaña, al perder la conexión y al morir en Todos contra todos. Al volver a la misma partida recuperas el estado que elegiste. Salir de la partida libera el micrófono.
 
-Usa HTTPS o localhost para hablar. Si falla la comunicación directa, el [servidor reenvía la voz a los oyentes que lo necesiten](DEPLOY_RENDER.md#voz-de-proximidad).
+Usa HTTPS o localhost para hablar. Si falla la comunicación directa, el [servidor reenvía la voz a los oyentes que lo necesiten](DEPLOY_RENDER.md#chat-de-voz).
 
 ### Pedir en la mesa
 
@@ -925,7 +928,7 @@ El icono de móvil incluye las tabletas. La detección depende de lo que comuniq
 
 Abre **Sonido** en la portada o **Esc → Sonido** durante la partida. En móvil, toca el altavoz de la portada o entra desde el menú de pausa. Puedes regular el volumen general, los efectos, los pasos, los avisos, el ambiente, la lluvia, la música y la radio. La guitarra instrumental empieza al 0 %. Sube su volumen si quieres escucharla.
 
-En el **Bar Nuevo**, el control **Radio** regula la sesión de pop y **Ambiente** regula el murmullo grabado del salón. Ajusta a los jugadores por separado en [Voces](#voz-de-proximidad). La sesión y el murmullo suenan también al consultar la carta y jugar a las cartas o al dominó. Al salir se apagan poco a poco. La sesión de pop sigue en bucle al ritmo del reloj del servidor, como las radios de los coches. Al volver o quitar el silencio oirás el mismo tramo que los demás. En Individual sin conexión se usa el reloj del dispositivo.
+En el **Bar Nuevo**, el control **Radio** regula la sesión de pop y **Ambiente** regula el murmullo grabado del salón. Ajusta a los jugadores por separado en [Voces](#chat-de-voz). La sesión y el murmullo suenan también al consultar la carta y jugar a las cartas o al dominó. Al salir se apagan poco a poco. La sesión de pop sigue en bucle al ritmo del reloj del servidor, como las radios de los coches. Al volver o quitar el silencio oirás el mismo tramo que los demás. En Individual sin conexión se usa el reloj del dispositivo.
 
 Pulsa **▶** junto a un canal para probarlo y mueve el deslizador mientras suena. **Aplicar** guarda los niveles en este navegador para el modo individual y los dos modos online. **Restablecer** recupera los valores iniciales y cerrar sin aplicar descarta los cambios. Durante la partida, **V** o el altavoz silencian y reactivan el sonido sin cambiar la mezcla.
 

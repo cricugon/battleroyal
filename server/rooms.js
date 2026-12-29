@@ -30,7 +30,7 @@ class Room{
    tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
   })
   if(duel)this.id=randomUUID()
-  this.voice=new BarVoice(this.sockets)
+  this.voice=new BarVoice(this.sockets,process.env,duel?'duel':'public')
  }
  emit(event,value){
   for(const s of this.sockets.values()){
@@ -390,16 +390,18 @@ export function createRooms(record,save,award,publicRewards,raceAward){
     publicRoom.match.publicCoins.seenCoto(socket.data.player,total)
      .catch(e=>console.error('No se pudo confirmar el aviso del coto',e.name))
   })
+  // La sala se decide al iniciar la actividad. Las colas no tienen canal.
+  const voice=()=>(socket.data.room??socket.data.race)?.voice
   socket.on('barSignal',payload=>{
-   if(allow(.125))socket.data.room?.voice.relay(socket,payload,Date.now())
+   if(allow(.125))voice()?.relay(socket,payload,Date.now())
   })
   socket.on('voiceFrame',bytes=>{
-   if(allow(.25))socket.data.room?.voice.frame(socket,bytes,Date.now())
+   if(allow(.25))voice()?.frame(socket,bytes,Date.now())
   })
   socket.on('background',hidden=>{
    if(typeof hidden==='boolean'&&allow(1)){
     socket.data.background=hidden
-    if(hidden)socket.data.room?.voice?.leave(socket)
+    if(hidden)voice()?.leave(socket)
     if(hidden)socket.data.room?.match.counter?.close(socket.data.player,'El mostrador se ha cerrado.')
    }
   })
