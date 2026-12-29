@@ -1,7 +1,7 @@
 import {plots,plotAt,cellSize,frontage,inVega,canMoveVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ,wildlifePassages} from './vega.js'
 import {CABIN} from './cabin.js'
 import {huntTowerFootprint,onHuntTower} from './huntTowers.js'
-import {illegalGame,illegalPrices,smallGame} from './hunting.js'
+import {illegalGame,illegalPrices,smallGame,specialGame,specialTrophies} from './hunting.js'
 import {dayAt} from './farming.js'
 
 const {sin,cos,hypot,atan2,PI,min,max,round}=Math
@@ -58,10 +58,13 @@ export function huntValue(a){
  const scale=min(1,max(0,(size-.82)/.42))
  if(smallGame(a))return {whole:round((20+10*scale)*(damage?.5:1)),hide:0,trophy:0,meat:0}
  const rack=min(1,points/(boar?4:6))
- const perfect=round(80+75*scale+45*rack)
- const hide=max(1,round((22+14*scale)*(1-loss)**2))
- const trophy=round(40*rack)-(points?round(loss):0)
- const meat=round((boar?36:32)+30*scale)-round(loss)
+ // El ejemplar especial parte de 1.000 monedas entero y conserva la
+ // misma proporción de valor en los lotes. Se aplican después los daños.
+ const factor=specialGame(a)?5:1
+ const perfect=round(factor*(80+75*scale+45*rack))
+ const hide=max(1,round(factor*(22+14*scale)*(1-loss)**2))
+ const trophy=round(factor*40*rack)-(points?round(loss):0)
+ const meat=round(factor*((boar?36:32)+30*scale))-round(loss)
  const whole=round(20+(perfect-20)*(1-loss)**4)
  return {whole,hide,trophy,meat}
 }
@@ -467,6 +470,12 @@ export function createWildlife(rng=Math.random){
   // propietario en la plataforma de una torreta próxima a su cebo.
   const waiting=!lynx&&players.some(p=>p.id===bait.id&&dist(p,bait)<=80&&onHuntTower(p,true))
   const a=animal(species,from,lynx?1:waiting?3:2)
+  // Una sola tirada por cebo de maíz o manzanas, independiente de las
+  // oportunidades de la torreta. Las apariciones naturales no pasan por aquí.
+  if(!lynx&&rng()<.10){
+   a.points=specialTrophies[species]
+   a.size=1.52
+  }
   a.yaw=bearing(from,bait)
   const reach=(lynx?.535:species==='deer'?.975:.705)*a.size
   const to={x:bait.x-sin(a.yaw)*reach,z:bait.z-cos(a.yaw)*reach,links:[from]}

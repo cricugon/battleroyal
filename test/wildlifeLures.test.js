@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createWildlife,huntValue} from '../shared/wildlife.js'
+import {specialGame,speciesName,gameParts} from '../shared/hunting.js'
 import {canMoveVega,groves,plots,vegaEntry,vegaHeight} from '../shared/vega.js'
 import {huntTowerFootprint,huntTowers} from '../shared/huntTowers.js'
 import {HUNT_DEER} from '../shared/huntTutorial.js'
@@ -32,6 +33,41 @@ test('El cebo mejora talla y trofeo. Solo el dueño esperando arriba y cerca obt
   }
   assert.deepEqual(draw(species,top,[0,.5,.999,0,.5,.999]),[high,1.24])
   assert.deepEqual(draw(species,top,[0,0,0,0,0,0]),[low,.82])
+ }
+})
+
+test('Manzanas y maíz · un 10 % de especiales por cebo, con y sin torreta, sin mejorar los turnos naturales',()=>{
+ const tower=huntTowers[0],top={...tower,id:bait.id,deck:tower.y}
+ for(const species of ['deer','boar'])for(const players of [[],[top]]){
+  for(const roll of [0,.099999,.1,.999999]){
+   let n=.5
+   const w=createWildlife(()=>n)
+   const l=w.lure({...bait,species})
+   n=roll
+   w.tick(l.arrival,.025,players)
+   const a=major(w).find(a=>dist(a,l)<2)
+   assert.equal(specialGame(a),roll<.1)
+   assert.ok(major(w).every(other=>other===a||!specialGame(other)))
+   if(roll>=.1){
+    assert.ok(a.size<=1.24&&huntValue(a).whole<=200)
+    continue
+   }
+   assert.equal(a.points,species==='deer'?12:8)
+   assert.equal(a.size,1.52)
+   assert.match(speciesName(a),/ especial$/)
+   n=.7
+   w.tick(l.arrival+1000,.025,players)
+   assert.ok(a.head>.8&&specialGame(a))
+   w.hit(a,'head',5,l.arrival+1100)
+   assert.ok(a.dead&&!w.lures.size)
+   assert.equal(huntValue(a).whole,1000)
+   assert.equal(huntValue({...a,eaten:true}).whole,0)
+   for(const damage of [0,28,100]){
+    const value=huntValue({...a,damage})
+    const total=gameParts({...a,value}).reduce((sum,p)=>sum+p.price,0)
+    assert.ok(damage?value.whole<total&&total<1000:total<value.whole)
+   }
+  }
  }
 })
 
@@ -85,7 +121,7 @@ test('El animal llega al paso en 60–120 s, come 20–30 s y se aleja incluso s
   assert.equal(a.state,'graze')
   assert.equal(a.speed,0)
   w.tick(l.arrival+19999,.1,[])
-  assert.ok(a.head>.8&&dist(a,l)<1&&w.lures.get(l.id)===l)
+  assert.ok(a.head>.8&&Math.abs(dist(a,l)-.705*a.size)<1e-6&&w.lures.get(l.id)===l)
   for(let t=20000;t<=34000;t+=100)w.tick(l.arrival+t,.1,[])
   assert.equal(w.lures.size,0)
   assert.ok(dist(a,l)>2&&a.state==='walk')

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Box3,PerspectiveCamera,Vector3} from 'three'
+import {Box3,Color,PerspectiveCamera,Vector3} from 'three'
 import {makeWildlife,createHuntHands} from '../vegaWildlife.js'
 
 const birds=['vulture','partridge','pigeon']
@@ -28,6 +28,56 @@ test('La cabeza sigue el gesto de comer y las patas apoyan en el suelo de la Veg
   const end=head.getWorldPosition(new Vector3())
   assert.ok(Math.abs(end.y-low)<.05&&end.z>start.z,species)
  }
+})
+
+test('Trofeos de cebo · doce puntas en cada asta y navajas grandes y curvadas que no se clavan al comer',()=>{
+ const ivory=new Color(0xffecd0)
+ function trophy(head){
+  const {color,position}=head.geometry.attributes,points=[]
+  const c=new Color()
+  for(let i=0;i<position.count;i++){
+   c.fromBufferAttribute(color,i)
+   if(Math.abs(c.r-ivory.r)+Math.abs(c.g-ivory.g)+Math.abs(c.b-ivory.b)<.001){
+    points.push(new Vector3().fromBufferAttribute(position,i))
+   }
+  }
+  return points
+ }
+ for(const [species,common,points] of [['deer',6,12],['boar',4,8]]){
+  const a={...animal(species),points,size:1.52},model=makeWildlife(a)
+  const normal=makeWildlife({...a,points:common,size:1.24})
+  const head=part(model,'Cabeza '+points),large=trophy(head)
+  const small=trophy(part(normal,'Cabeza '+common))
+  const width=pts=>new Box3().setFromPoints(pts).getSize(new Vector3()).x
+  assert.ok(width(large)>width(small)*1.4)
+  for(const sign of [-1,1]){
+   const side=large.filter(p=>sign*p.x>0)
+   if(species==='deer'){
+    // Los vértices del remate de una misma punta quedan a pocos milímetros.
+    const tips=[]
+    for(const p of side)if(!tips.some(q=>q.distanceTo(p)<.01))tips.push(p)
+    assert.equal(tips.length,12)
+   }else{
+    const top=side.reduce((a,b)=>a.y>b.y?a:b)
+    assert.ok(top.y>.2&&side.some(p=>sign*(p.x-top.x)>.08))
+   }
+  }
+  const v=new Vector3()
+  for(let i=0;i<30;i++){
+   model.userData.pose(i*.23,{...a,head:1})
+   head.updateWorldMatrix(true,false)
+   for(const p of large)assert.ok(v.copy(p).applyMatrix4(head.matrixWorld).y>0,species)
+  }
+ }
+})
+
+test('El ciervo de 24 puntas apoya la cornamenta al caer de costado',()=>{
+ const a={...animal('deer'),size:1.52,points:12},model=makeWildlife(a)
+ model.userData.pose(2,{...a,dead:true})
+ const head=part(model,'Cabeza 12')
+ head.updateWorldMatrix(true,true)
+ const box=new Box3().setFromObject(head,true)
+ assert.ok(Math.abs(box.min.y)<.015)
 })
 
 test('La sombra del buitre sigue la ladera sin inclinar el vuelo ni duplicar el giro al posarse',()=>{

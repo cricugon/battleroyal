@@ -190,7 +190,7 @@ function shoot(w,a,height,offset,stance,limit=ITEMS.pistol.range){
 test('Los tiros a altura de jugador distinguen la frente, el pecho, el vientre y las patas',()=>{
  const {world,animal:a}=sample()
  Object.assign(a,{x:plots[2].x+34,z:plots[2].gate.z,y:0})
- for(const species of ['deer','boar'])for(const size of [.82,1.24])for(const yaw of [0,1.28,-2.16]){
+ for(const species of ['deer','boar'])for(const size of [.82,1.24,1.52])for(const yaw of [0,1.28,-2.16]){
   const deer=species==='deer'
   Object.assign(a,{species,size,yaw,head:0})
   const chest=deer?.92:.56

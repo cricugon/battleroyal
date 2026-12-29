@@ -1,4 +1,4 @@
-import {condition,huntShare,illegalGame} from './hunting.js'
+import {condition,huntShare,illegalGame,specialGame} from './hunting.js'
 
 // El que trae la pieza a Huertas no tiene por qué ser quien disparó.
 export function hunterRemark(animal,previous,random=Math.random,seller){
@@ -52,6 +52,9 @@ export function hunterRemark(animal,previous,random=Math.random,seller){
  }else{
   lines.push('Los colmillos son chiquitines.\nPa un llavero del Montero me apañan.')
  }
+ if(specialGame(animal))lines.push(deer?
+  '¡Doce en cada asta! Espera, que voy\na por papel, que me faltan dedos.':
+  '¡Aparta esas navajas, que me dejas\nla camisa de cuadros sin botones!')
  if(net(hide)+net(meat)+net(trophy)>price)lines.push('Pa otra vez, una así, a trozos.\nEn la tienda le sacas más que aquí.')
  const choices=lines.filter(line=>line!==previous)
  return choices[Math.floor(random()*choices.length)]

@@ -3,7 +3,7 @@ import {wildlifeParts,legBone,neckBone} from './vegaAnimalModel.js'
 import {createBird} from './vegaBirds.js'
 import {createLynx} from './vegaLynx.js'
 import {createRabbit} from './vegaRabbit.js'
-import {smallGame,speciesName} from './shared/hunting.js'
+import {smallGame,speciesName,specialGame} from './shared/hunting.js'
 import {machineParts} from './machineParts.js'
 import {closedHand,guardSleeve} from './firstPersonGloves.js'
 import {armIK} from './online/avatarArms.js'
@@ -75,6 +75,8 @@ function createUngulate(animal){
  const size=animal.size||1
  const seed=(animal.id||1)*1.17
  const baseY=deer?.92:.56
+ // Dejar que la cornamenta más ancha se apoye en el suelo al caer.
+ const headRoll=deer&&specialGame(animal)?.47:.32
  const base=new T.Vector3(0,deer?.08:.027,.397)
  let phase=seed
  function pose(t,a,fall,loaded,dt,held){
@@ -96,7 +98,7 @@ function createUngulate(animal){
    lerp(y-height+.017*sin(clock*4.4)+gait*.03*cos(phase),.01,fall),
    lerp(z,loaded?.745:deer?.98:.78,fall))
   head.rotation.set(lerp((deer?.34:.27)*graze+.046*sin(clock*3.1)+.07*gait*sin(phase),.41,fall),
-   lerp(.22*tilt,.074,fall),-(held?.69:.32)*fall+.031*tilt*rest)
+   lerp(.22*tilt,.074,fall),-(held?.69:headRoll)*fall+.031*tilt*rest)
   v.set(0,0,-.06).applyQuaternion(head.quaternion).add(head.position)
   neckBone(neck,.60,base,v)
   tail.rotation.set(.18+run*.85+fall*.52,.14*sin(clock*3.6)*rest,.17*sin(clock*4.5)*rest)

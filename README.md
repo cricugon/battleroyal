@@ -677,7 +677,7 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 
 | Especies | Cuántos puedes encontrar | Precio por pieza entera |
 |---|---|---|
-| Ciervo y jabalí | Hasta dos entre ambos, incluido el ciervo del tutorial, más los que acudan a los cebos | De **20 a 200 monedas** según la talla, el trofeo y los daños |
+| Ciervo y jabalí | Hasta dos entre ambos, incluido el ciervo del tutorial, más los que acudan a los cebos | De **20 a 200 monedas** según la talla, el trofeo y los daños. Hasta **1.000** por los especiales de cebo |
 | Perdiz, paloma torcaz y conejo | Hasta cuatro de cada especie, además de la caza mayor | **20–30 monedas** por un tiro a la cabeza y **10–15** por cualquier otro impacto, según la talla |
 | Lince | Como máximo, **uno por hora y seis al día** en toda la Vega. Si muere, la hora vuelve a contar desde la muerte | Hasta **600 monedas** según los daños |
 | Buitre | Dos o tres por pieza abandonada | Hasta **400 monedas** según el impacto |
@@ -687,7 +687,9 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 1. Tras [A la espera](#a-la-espera), compra **cebo de jabalí** (maíz) o **de ciervo** (manzanas) en Súper M o el estanco. Cuestan **15 monedas** por unidad y pesan 100 g. Puedes guardarlos en el cobertizo.
 2. En un claro de la Vega, a pie, abre **Inventario** y elige **Poner** junto al cebo. **Soltar** deja el paquete sin abrir. Cada jugador puede tener un cebo activo. Prueba a unos 20 m frente a la torreta.
 3. Sigue la flecha bajo la brújula. Indica la distancia y el tiempo hasta que llegue un animal adicional de esa especie, entre **60 y 120 segundos**. Si nadie lo espanta, come durante 20–30 segundos y se marcha.
-4. El cebo aumenta las opciones de conseguir una pieza grande y un buen trofeo. Para mejorar ambas aún más, sube a una torreta a **80 m o menos** antes de que el animal empiece a acercarse. Por ejemplo, la probabilidad de seis puntas por asta pasa del 14,3 % en libertad al 26,5 % con cebo y al 37 % con cebo y torreta. Se mantienen los precios, los descuentos por daños y el reparto del coto.
+4. El cebo aumenta las opciones de conseguir una pieza grande y un buen trofeo. Para mejorar ambas aún más, sube a una torreta a **80 m o menos** antes de que el animal empiece a acercarse. Entre los ejemplares normales, la probabilidad de seis puntas por asta pasa del 14,3 % en libertad al 26,5 % con cebo y al 37 % con cebo y torreta.
+
+**Ejemplares especiales.** Cada cebo tiene un **10 % de probabilidad** de atraer uno, estés en la torreta o en el suelo. Las manzanas pueden traer un ciervo de **24 puntas** (12 por asta) y el maíz un jabalí con **colmillos de talla 8**. Ambos superan en un 23 % la talla máxima habitual. El Cazador paga **1.000 monedas** por la pieza entera e intacta. Las heridas reducen su valor y se sigue aplicando el reparto del coto. Puedes reconocerlos también en tu historial de capturas.
 
 **Cebo de lince.** Tras [A la espera](#a-la-espera), al alcanzar el **nivel 15**, abre la mesa de trabajo de [Más madera](#más-madera). Lleva un gorrión y una perdiz en tus jaulas. Aprovechas las plumas y conservas ambas aves. Puedes fabricar un cebo y colocar un reclamo por cuenta y día de Madrid. Si no queda cupo de linces, el cebo sigue en la mochila.
 

@@ -6,7 +6,10 @@ export const huntSaleLimit=3
 export const huntSaleNote='Máximo '+huntSaleLimit+' animales por hora entre todos los compradores'
 export const huntProgress=(h,now)=>Math.min(1,Math.max(0,(now-h.started)/(h.mode==='skin'?skinMs:liftMs)))
 const names={deer:'Ciervo',boar:'Jabalí',vulture:'Buitre',lynx:'Lince',partridge:'Perdiz',pigeon:'Paloma torcaz',rabbit:'Conejo'}
-export const speciesName=a=>names[a.species]
+// La talla del trofeo viaja con la pieza, incluso en el maletero y en la ficha.
+export const specialTrophies={deer:12,boar:8}
+export const specialGame=a=>a.points>0&&a.points===specialTrophies[a.species]
+export const speciesName=a=>specialGame(a)?names[a.species]+' especial':names[a.species]
 const weights={partridge:.45,pigeon:.5,rabbit:1.35}
 export const smallGame=a=>Object.hasOwn(weights,a?.species)
 const smallGameWeight=a=>Math.round(weights[a.species]*a.size*100)/100

@@ -49,6 +49,16 @@ test('Reconoce las puntas por asta, el tamaño del animal y los colmillos del ja
  assert.match(large,/navajas/)
 })
 
+test('El Cazador reconoce los especiales sin confundir el ciervo con don Eustaquio',()=>{
+ for(const [species,points,line] of [['deer',12,/Doce en cada asta/],['boar',8,/sin botones/]]){
+  const a=piece(species,points,0,1.52)
+  const text=remarks(a).join(' ')
+  assert.match(text,line)
+  assert.match(text,/1000 monedas/)
+  assert.doesNotMatch(text,/don Eustaquio|Doscientas/)
+ }
+})
+
 test('Cada venta ofrece varias frases breves y excluye la anterior',()=>{
  for(const species of ['deer','boar']){
   const [min,max]=species==='deer'?[0,6]:[1,4]

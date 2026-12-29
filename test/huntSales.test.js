@@ -42,6 +42,23 @@ async function fixture(t,poaching=false){
   account:_id=>users.findOne({_id}),coto:{plot:'V01',owner:String(owner)}}
 }
 
+test('Caza · los dos especiales intactos valen mil monedas y respetan el coto y el cupo de ventas',integration,async t=>{
+ const {store,seller,owner,coto,account}=await fixture(t)
+ const p=player(seller)
+ for(const [i,species] of ['deer','boar','boar'].entries()){
+  const a={id:501+i,species,points:i?8:12,size:1.52,damage:0,...(i===2&&{coto})}
+  p.hunt={mode:'carry',animal:{...a,value:huntValue(a)}}
+  const [offer]=huntOffers(p,'hunter')
+  assert.match(offer.name,/especial/)
+  assert.equal(offer.sellPrice,i===2?700:1000)
+  assert.equal((await sell(store,p,i)).coins,[1000,2000,2700][i])
+ }
+ assert.equal((await account(owner)).coins,300)
+ carry(p,504)
+ limited(await sell(store,p,3),60*minute)
+ assert.equal((await account(seller)).coins,2700)
+})
+
 test('Caza · la primera venta de cada animal abre su propia hora en los tres mostradores',integration,async t=>{
  const {store,restart,seller,owner,coto,account,at}=await fixture(t)
  const p=player(seller)
