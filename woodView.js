@@ -14,7 +14,7 @@ import {REACH,atAxel,onFoot} from './shared/birds.js'
 import {lowered} from './shared/stance.js'
 import {inVega,vegaEntry,frontage,groves} from './shared/vega.js'
 import {vegaTurn} from './shared/vegaTravel.js'
-import {nearPoplar,poplars,felled} from './shared/poplar.js'
+import {nearPoplar,poplars,felled,treeHits,HITS_PER_TREE} from './shared/poplar.js'
 import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError} from './shared/woodLesson.js'
 
 const {smoothstep:step}=MathUtils
@@ -200,8 +200,8 @@ export function createWoodView(scene,driverModel){
     const missing=!run&&freeChopError(p)
     if(missing)return task(missing)
     if(lowered(p))return task('Ponte de pie para cortar leña.')
-    const hits=p.poplars?.[tree.id]?.hits??0
-    return task(count,'Cortar leña · '+(hits===5?1:hits+1)+'/5','woodChop')
+    const hits=treeHits(p.poplars?.[tree.id],now)
+    return task(count,'Cortar leña · '+(hits+1)+'/'+HITS_PER_TREE,'woodChop')
    }
    if(!run)return
    const target=nextTree(p,now)

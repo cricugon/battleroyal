@@ -4,7 +4,9 @@ import {groves} from './vega.js'
 export const poplars=groves.flatMap(g=>g.trees)
 export const REGROW=24*60*60*1000
 export const CHOP_MS=1200,HIT_MS=600
-export const felled=(state,now)=>state?.hits>=5&&now-state.at<REGROW
+export const HITS_PER_TREE=10
+export const treeHits=(state,now)=>state?.hits>=HITS_PER_TREE&&now-state.at>=REGROW?0:state?.hits??0
+export const felled=(state,now)=>treeHits(state,now)>=HITS_PER_TREE
 
 // El frente de la cámara es -Z. Cerca de la corteza el tronco ocupa
 // más pantalla y conviene permitir un pequeño margen extra al apuntar.

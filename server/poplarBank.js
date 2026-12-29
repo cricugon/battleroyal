@@ -1,6 +1,10 @@
 import {ObjectId} from 'mongodb'
-import {REGROW,poplars,felled} from '../shared/poplar.js'
+import {REGROW,poplars,felled,HITS_PER_TREE} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
+
+// Antes no se guardaba el límite. Un tocón de aquella versión conserva
+// su hora de caída, incluso si aún tiene un abono pendiente.
+const legacyLimit=5
 
 // Un documento por árbol y una secuencia por tronco que no vuelve a cero
 // al rebrotar. Conservar ahí el último abono pendiente permite reanudarlo
@@ -9,8 +13,9 @@ export async function setupPoplars(db,match){
  const trees=db.collection('poplars'),users=db.collection('users')
  const pending=new Map(),state=match.wood.trees
  function show(row){
-  const {_id:id,hits,at,yaw,seq}=row
+  const {_id:id,at,yaw,seq}=row
   if(!poplars[id]||state[id]?.seq>=seq)return
+  const hits=row.hits>=(row.limit??legacyLimit)?HITS_PER_TREE:row.hits
   state[id]={hits,at,yaw,seq}
   match.emit('poplar',{id,...state[id]})
  }
@@ -30,9 +35,11 @@ export async function setupPoplars(db,match){
  }
  async function cut(id,user,at,yaw,gift){
   const ready=at-REGROW
-  const filter={_id:id,payment:null,$or:[{hits:{$lt:5}},{at:{$lte:ready}}]}
-  const changes=[{$set:{at,yaw,payment:{user,gift},seq:{$add:[{$ifNull:['$seq',0]},1]},
-   hits:{$cond:[{$eq:['$hits',5]},1,{$add:[{$ifNull:['$hits',0]},1]}]}}}]
+  const filter={_id:id,payment:null,$or:[
+   {limit:null,hits:{$lt:legacyLimit}},{limit:HITS_PER_TREE,hits:{$lt:HITS_PER_TREE}},{at:{$lte:ready}}]}
+  const regrown={$gte:['$hits',{$ifNull:['$limit',legacyLimit]}]}
+  const changes=[{$set:{at,yaw,limit:HITS_PER_TREE,payment:{user,gift},seq:{$add:[{$ifNull:['$seq',0]},1]},
+   hits:{$cond:[regrown,1,{$add:[{$ifNull:['$hits',0]},1]}]}}}]
   let row
   for(let n=0;n<2;n++){
    try{

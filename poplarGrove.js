@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {ruralGrove} from './foliage.js'
 import {machineParts} from './machineParts.js'
-import {felled,poplars} from './shared/poplar.js'
+import {treeHits,HITS_PER_TREE,poplars} from './shared/poplar.js'
 
 const {PI,sin,cos,min,max}=Math
 const {smoothstep:step}=T.MathUtils
@@ -82,23 +82,24 @@ function scars(root,trunks,count,material){
  const stride=trunks.geometry.index.count/count
  let active=0
  return (i,tree,n,yaw,previous)=>{
-  const cut=n>0&&n<5
-  if(previous>0&&previous<5)active--
+  const cut=n>0&&n<HITS_PER_TREE
+  if(previous>0&&previous<HITS_PER_TREE)active--
   if(cut)active++
   cuts.visible=active>0
   const start=size*i
   if(!cut)pos.array.fill(0,start*3,(start+size)*3)
   else {
+   const progress=(n-1)/(HITS_PER_TREE-2)
    trunks.geometry.setDrawRange(i*stride,stride)
    for(let j=0;j<columns;j++){
-    const u=j*2/(columns-1)-1,a=yaw+u*(.29+n*.155)
+    const u=j*2/(columns-1)-1,a=yaw+u*(.445+progress*.465)
     const x=sin(a),z=cos(a),h=1.28+.012*u+.004*sin(j*4)
     ray.ray.origin.set(tree.x+x,h,tree.z+z)
     ray.ray.direction.set(-x,0,-z)
     hits.length=0
     const d=1.009-(ray.intersectObject(trunks,false,hits)[0]?.distance??.825)
     for(let k=0;k<bands.length;k++){
-     const y=bands[k][0]*(.025+.016*n)*Math.sqrt(1-u*u)*(.9+.16*sin(j*9+k))
+     const y=bands[k][0]*(.041+.048*progress)*Math.sqrt(1-u*u)*(.9+.16*sin(j*9+k))
      const v=start+j*bands.length+k
      pos.setXYZ(v,tree.x+x*d,h+y,tree.z+z*d)
      norm.setXYZ(v,x,0,z)
@@ -145,13 +146,13 @@ export function createPoplarStand(root,rows,seed,shadow){
   let dirty=false
   for(let i=0;i<rows.length;i++){
    const row=rows[i],{tree}=row,state=trees?.[tree.id]
-   const fallen=felled(state,now),hits=fallen?5:state?.hits<5?state.hits:0
+   const hits=treeHits(state,now),fallen=hits===HITS_PER_TREE
    const t=hits?(now-state.at)/1000:0
    const moving=hits>0&&t<(fallen?fallTime:.84)
    if(!moving&&!row.moving&&hits===(row.hits??0)&&(!hits||state.at===row.at))continue
    const yaw=state?.yaw??0
    if(hits&&t>=0&&t<.84)scatter(tree,t,yaw)
-   const restore=row.hits===5
+   const restore=row.hits===HITS_PER_TREE
    const age=max(0,t),sway=.014*sin(age*19)*Math.exp(-age*5)
    const fall=min(1,max(0,(age-.12)/1.77))
    const bounce=max(0,age-1.89)
@@ -178,7 +179,7 @@ export function createPoplarStand(root,rows,seed,shadow){
   if(!dirty)return
   stumps.count=0
   for(const {tree,hits} of rows){
-   if(hits!==5)continue
+   if(hits!==HITS_PER_TREE)continue
    part.position.set(tree.x,0,tree.z)
    part.rotation.set(0,trees[tree.id].yaw??0,0)
    part.scale.setScalar(1)

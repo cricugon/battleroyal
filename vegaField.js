@@ -17,7 +17,7 @@ export function manual(){
  <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Sigue las marcas blancas y amarillas a pie, en coche o en Vespino. Arriba puedes recorrer la vereda entre carrascas y bajar por otra senda.</p>
  <h3>Leña y muebles de la huerta</h3>
  <p>Axel te presta su hacha en <b>Más madera</b>. Para cortar por tu cuenta, termina la misión y compra un hacha en Súper M o el estanco, en <b>Huerta → Herramientas</b>. No necesitas tener huerta.</p>
- <p>En las choperas entre huertas, mira al tronco y pulsa la acción una vez por golpe. Cada golpe da una unidad de leña. Al quinto, el árbol cae y tarda 24 horas en volver a crecer.</p>
+ <p>En las choperas entre huertas, mira al tronco y pulsa la acción una vez por golpe. Cada chopo da diez unidades de leña, una por golpe. Al décimo golpe cae y tarda 24 horas en volver a crecer.</p>
  <p>En el inventario abre la <b>Mesa de trabajo</b> de Axel (T). Por ${furniture.rack.cost} de leña puedes fabricar un leñero de una casilla. Admite toda la leña que quieras. El cobertizo cuesta ${furniture.shed.cost} de leña, ocupa 3 × 6 casillas y guarda hasta ${SHED_KG} kg entre leña, semillas, cosecha, capturas y suministros.</p>
  <p>En la mesa pulsa <b>Colocar</b> o entra en <b>Mis huertas</b> desde cualquier lugar a pie. Elige la huerta y toca una casilla del plano. El mueble ocupa desde esa esquina hacia la derecha y hacia abajo. Puedes ampliar el plano, ajustar con las flechas y <b>Girar</b> (R) el cobertizo. Confirma cuando la zona marcada esté libre.</p>
  <p>Toca un mueble colocado para <b>Mover</b> todo lo que contiene dentro de la misma huerta. Para guardarlo en el inventario y poder colocarlo en otra huerta, primero vacíalo.</p>

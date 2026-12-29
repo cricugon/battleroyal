@@ -66,6 +66,15 @@ test('Más madera · el árbol sigue para vender aves y la tala indica qué falt
  p.woodDone=true
  p.axe=true
  assert.equal(paint().action,'woodChop')
+ assert.equal(paint().prompt,'Cortar leña · 1/10')
+ p.poplars={0:{hits:5,at:0}}
+ assert.equal(paint().prompt,'Cortar leña · 6/10')
+ p.poplars[0].hits=9
+ assert.equal(paint().prompt,'Cortar leña · 10/10')
+ p.poplars[0].hits=10
+ assert.notEqual(paint()?.action,'woodChop')
+ p.poplars[0].at=-REGROW
+ assert.equal(paint().prompt,'Cortar leña · 1/10')
  timber.hide()
  birds.hide()
 })
@@ -152,12 +161,12 @@ test('Cuatro choperas con entrada a pie y los 288 chopos alcanzables desde el ca
  }
 })
 
-test('El hacha requiere alcance y orientación, y el quinto golpe inhabilita el árbol durante un día',()=>{
+test('El hacha requiere alcance y orientación, y el décimo golpe inhabilita el árbol durante un día',()=>{
  const tree=poplars[0],at=20000000,p={...tree,z:tree.z+1.3,yaw:0}
  for(const extra of [{vehicle:1},{dead:true},{bot:true},{team:1},{z:tree.z+1.8},{x:NaN},
   {y:3},{yaw:Math.PI},{yaw:Math.PI/2},{yaw:NaN}])assert.equal(nearPoplar({...p,...extra},{},at),undefined)
- for(let hits=1;hits<5;hits++)assert.equal(nearPoplar({...p,yaw:.29},{0:{hits,at}},at),tree)
- const state={0:{hits:5,at}}
+ for(let hits=1;hits<10;hits++)assert.equal(nearPoplar({...p,yaw:.29},{0:{hits,at}},at),tree)
+ const state={0:{hits:10,at}}
  assert.equal(REGROW,86400000)
  assert.equal(nearPoplar(p,state,at),undefined)
  assert.ok(felled(state[0],at+REGROW-1))
@@ -209,11 +218,14 @@ test('Caída independiente de tronco y copa, astillas, madera personal, tocón y
   stand(poplars,now,effects.scatter)
   effects.finish({...t,z:t.z+1,poplars,chop:personal?{id:1,at}:null},now)
  }
- show(4,170,false)
- assert.ok(scars.visible&&!label.visible&&chips.count>0)
- show(5,170)
+ for(let hit=1;hit<10;hit++){
+  show(hit,170,false)
+  assert.ok(scars.visible&&!label.visible&&chips.count>0)
+  assert.equal(stumps.count,0)
+ }
+ show(10,170)
  assert.ok(!scars.visible&&label.visible&&chips.count>0)
- show(5,1650)
+ show(10,1650)
  assert.ok(!label.visible&&!chips.count)
  for(const [i,m] of [trunk,crown].entries()){
   const n=before[i].length/3
@@ -221,11 +233,11 @@ test('Caída independiente de tronco y copa, astillas, madera personal, tocón y
   assert.notDeepEqual(pos(m).slice(n,2*n),before[i].slice(n,2*n))
   assert.deepEqual(pos(m).slice(2*n),before[i].slice(2*n))
  }
- show(5,4000)
+ show(10,4000)
  assert.equal(stumps.count,1)
  const v=pos(crown),n=v.length/3
  for(let i=n+1;i<2*n;i+=3)assert.ok(v[i]<0)
- show(5,REGROW)
+ show(10,REGROW)
  assert.equal(stumps.count,0)
  assert.deepEqual(pos(trunk),before[0])
  assert.deepEqual(pos(crown),before[1])

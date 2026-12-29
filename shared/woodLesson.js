@@ -1,5 +1,5 @@
 import {groves,frontage} from './vega.js'
-import {felled} from './poplar.js'
+import {treeHits,HITS_PER_TREE} from './poplar.js'
 import {axeOffer} from './farmStock.js'
 
 export const TITLE='Más madera'
@@ -16,8 +16,7 @@ export function destination(trees,now,from,needed=GOAL){
  for(const grove of groves){
   let count=0
   for(const tree of grove.trees){
-   const state=trees[tree.id]
-   count+=felled(state,now)?0:5-(state?.hits===5?0:state?.hits??0)
+   count+=HITS_PER_TREE-treeHits(trees[tree.id],now)
   }
   const point=entrance(grove)
   const value=Math.min(count,needed)*2000-gap(from,point)
@@ -44,7 +43,7 @@ export const scenes={
  lesson:script([
   ['Axel','¿Ves los chopos entre las huertas? Para venir aquí a por leña no hace falta tener tierra.'],
   ['Axel','Te presto mi hacha. Ponte cerca del tronco, míralo y dale un golpe.'],
-  ['Axel','Cada golpe te da una madera. Al quinto cae el árbol. Tarda un día en volver a crecer.'],
+  ['Axel','Cada golpe te da una madera. Al décimo cae el chopo. Tarda un día en volver a crecer.'],
   ['Axel','Con la madera puedes hacer herramientas y muebles. Junta veinte, que te voy a enseñar una cosa.']
  ]),
  gift:script([

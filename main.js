@@ -56,7 +56,7 @@ import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
 import {createWoodView} from './woodView.js'
 import {createAxeView} from './poplarView.js'
-import {CHOP_MS,poplars} from './shared/poplar.js'
+import {CHOP_MS,poplars,HITS_PER_TREE} from './shared/poplar.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
 import {createVegaView} from './vegaView.js'
@@ -1254,7 +1254,7 @@ export async function game(socket,duel,accountId,openWallet){
     if(!p||!poplars[id]||p.poplars?.[id]?.seq>=tree.seq)return
     p.poplars??={}
     p.poplars[id]=tree
-    if(active())chopSound(distance(p,poplars[id]),tree.hits===5)
+    if(active())chopSound(distance(p,poplars[id]),tree.hits===HITS_PER_TREE)
    })
   }
   if(!duel)vega=createVegaView(p,{scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,

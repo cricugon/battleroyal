@@ -26,7 +26,7 @@ function game(done=true,duel=false){
  if(m.wood)m.wood.bank={async hit(id,user,at,yaw,gift){
   assert.equal(user,p.id)
   const hits=(m.wood.trees[id]?.hits??0)+1
-  assert.ok(hits<=5)
+  assert.ok(hits<=10)
   m.wood.trees[id]={hits,at,yaw}
   return {logs:++logs,rev:logs,bench:gift}
  }}
@@ -62,7 +62,7 @@ test('Chopera libre · exige misión terminada y hacha propia al empezar y al im
  assert.ok(!p.wood.logs)
 })
 
-test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo cinco abonos',async()=>{
+test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo diez abonos',async()=>{
  const {m,p,act,tick,cut,here}=game(false)
  act('woodStart')
  assert.equal(p.woodRun,undefined)
@@ -79,7 +79,7 @@ test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo cinco abo
  tick(CHOP_MS)
  assert.ok(!p.wood?.logs)
  p.yaw=Math.PI/2
- for(let n=1;n<=5;n++){
+ for(let n=1;n<=10;n++){
   await cut()
   assert.equal(m.privateState(p).wood.logs,n)
   assert.equal(p.wood.bench,false)
@@ -94,7 +94,7 @@ test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo cinco abo
  assert.ok(!duel.p.woodRun&&!duel.p.swing)
 })
 
-for(const skip of [true,false])test('Más madera · ida, cuatro chopos, leñero y regreso '+(skip?'saltando':'sin saltar'),async()=>{
+for(const skip of [true,false])test('Más madera · ida, dos chopos, leñero y regreso '+(skip?'saltando':'sin saltar'),async()=>{
  const {m,p,act,tick,cut,here,results}=game()
  const film=phase=>{
   assert.equal(m.privateState(p).mission.phase,phase)
@@ -128,11 +128,12 @@ for(const skip of [true,false])test('Más madera · ida, cuatro chopos, leñero 
  m.mount(p,car)
  assert.equal(p.vehicle,null)
  for(let i=0;i<GOAL;i++){
-  here(grove.trees[Math.floor(i/5)])
+  here(grove.trees[Math.floor(i/10)])
   await cut()
   assert.equal(p.woodRun.cut,i+1)
  }
  assert.ok(p.wood.bench)
+ assert.deepEqual(Object.values(m.wood.trees).map(t=>t.hits),[10,10])
  here(grove.trees[5])
  act('woodChop')
  assert.ok(!p.swing)

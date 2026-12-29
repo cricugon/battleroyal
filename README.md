@@ -440,7 +440,7 @@ La lección se completa **una sola vez por modo** en **Individual** y **Todos co
 En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano), habla con Axel junto a su árbol en el parque de Angelón. Si llevas aves enjauladas, véndeselas primero. Puedes completar **Más madera una sola vez por cuenta**. Si la dejas a medias, vuelve al árbol para intentarlo de nuevo.
 
 1. Lleva a Axel en el Ribera verde hasta el desvío de Huertas. Entra en [la Vega](#la-vega-del-cubillo), aparca junto a la chopera señalada y acércate a la entrada a pie.
-2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Corta **20 maderas** durante la lección. Son cuatro chopos si están intactos.
+2. Axel te presta el hacha. Mira al tronco de cerca y pulsa **E**, usa la acción del mando o toca **Cortar leña** por cada golpe. Para reunir las **20 maderas** de la lección te bastan **dos chopos intactos** si das tú los diez golpes a cada uno.
 3. Axel te regala la **mesa de trabajo**. Abre el inventario, elige la mesa y fabrica el **leñero**. Puedes guardarlo aunque aún no tengas tierra.
 4. Vuelve con Axel por la entrada de la Vega y aparca donde recogiste el coche. Axel se lleva su hacha y tú te quedas con la mesa y el leñero.
 
@@ -542,7 +542,7 @@ Vuelve a hablar con el Mecánico. Arrastra la vista en 3D para girar el kart. Se
 
 Para cortar leña por tu cuenta, completa [Más madera](#más-madera) con Axel y compra el **hacha** por **25 monedas** en **Súper M** o en el **Estanco**, en **Huerta → Herramientas**. Si ya terminaste la misión, ve directamente a la tienda. Hasta que la compres también verás el hacha al principio de **Comprar**. No necesitas tener huerta. El hacha se compra una sola vez y se queda en la mochila sin sumar peso.
 
-Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acércate al tronco y míralo. Cada golpe de **Cortar leña** da **una madera** a quien lo asesta. Los jugadores comparten los cinco golpes de cada árbol. Al quinto cae y queda un tocón. El chopo vuelve a crecer **24 horas después de caer**.
+Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acércate al tronco y míralo. Cada chopo intacto da **10 maderas en 10 golpes**. Si varios jugadores usan **Cortar leña** en el mismo árbol, cada uno recibe una madera por cada golpe que acierta. Al décimo golpe el chopo cae y queda un tocón. Vuelve a crecer **24 horas después de caer**.
 
 Abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar muebles en cualquier sitio a pie, incluso si aún no tienes huerta.
 
