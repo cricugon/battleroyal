@@ -59,7 +59,7 @@ export function lynxBaitCard(me){
  return `<article class="wdBait${error?' wdLocked':''}" tabindex="0" aria-label="Receta especial${error?' bloqueada':''}">
   ${illustration(id)}
   <div><h3>${name} <span class="wdLevel${levelMet?' wdEnough':''}">Nivel ${level}</span></h3>
-   <span>${dailyLimit} reclamo al día por cuenta</span>
+   <span>Receta exclusiva de la mesa · ${dailyLimit} reclamo al día por cuenta</span>
    <p>${error||'Usa las plumas y conserva las dos aves.'}</p></div>
   <div class="wdFeathers"><small>Plumas de aves en jaulas</small>${birds}</div>
   <button class="wdGood" ${error?'disabled>Bloqueado':'data-make="'+id+'">Fabricar'}</button>

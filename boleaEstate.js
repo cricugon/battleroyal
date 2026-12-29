@@ -5,9 +5,9 @@ import {boleaPlots,boardEdges} from './shared/boleaPlots.js'
 // Un atlas para todos los solares. El modo sin mercado muestra solo la
 // referencia y la superficie. La sala pública envía los titulares al entrar.
 const W=360,H=216,cols=5,rows=4
-function paint(g,i,owner){
+function paint(g,i,owner,offer){
  const {id,area,price}=boleaPlots[i]
- const sale=owner===false
+ const sale=owner===false||offer!=null
  g.save()
  g.translate(i%cols*W,Math.floor(i/cols)*H)
  g.textAlign='center'
@@ -24,22 +24,25 @@ function paint(g,i,owner){
  g.fillRect(6,144,348,66)
  g.fillStyle='#ffdd81'
  g.font='bold 34px Arial'
- g.fillText(sale?price.toLocaleString('es-ES')+' monedas':owner||'LA BOLEA',180,189,310)
+ const amount=offer??price
+ g.fillText(sale?amount.toLocaleString('es-ES')+(amount===1?' moneda':' monedas'):owner||'LA BOLEA',180,189,310)
  g.restore()
 }
-let owners
-export function syncBolea(assigned){
+let owners,prices
+export function syncBolea(assigned,ads={}){
  owners=assigned&&{...assigned}
+ prices=Object.fromEntries(Object.entries(ads).map(([id,ad])=>[id,ad.price]))
  const map=materials.boleaLots.map,g=map.image.getContext('2d')
- for(const [i,p] of boleaPlots.entries())paint(g,i,owners?owners[p.id]||false:null)
+ for(const [i,p] of boleaPlots.entries())paint(g,i,owners?owners[p.id]||false:null,prices[p.id])
  map.needsUpdate=true
 }
-export function soldBolea(plot,owner){
+export function soldBolea(plot,owner,price){
  const i=boleaPlots.findIndex(p=>p.id===plot)
- if(!owners||i<0||owners[plot]===owner)return
+ if(!owners||i<0||owners[plot]===owner&&prices[plot]===price)return
  owners[plot]=owner
+ prices[plot]=price
  const map=materials.boleaLots.map
- paint(map.image.getContext('2d'),i,owner)
+ paint(map.image.getContext('2d'),i,owner,price)
  map.needsUpdate=true
 }
 

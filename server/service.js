@@ -210,7 +210,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    store.retryBoards((ids,pay)=>match.publicCoins.board(ids,pay))
     .catch(err=>console.error('No se pudo liquidar el bote del bar',err.name)),
    store.retryCotos().catch(err=>console.error('No se pudieron liquidar los cotos',err.name)),
-   retrySales().catch(err=>console.error('No se pudieron completar las compras de huertas',err.name))
+   retrySales().catch(err=>console.error('No se pudieron completar las compras de huertas o solares',err.name))
   ]).finally(()=>{retry=null})
  },15000)
  async function close(){

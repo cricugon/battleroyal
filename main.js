@@ -912,8 +912,8 @@ export async function game(socket,duel,accountId,openWallet){
   })
  }
  const frameBases=[]
- socket.on('boleaMarket',({plot,owner})=>{
-  soldBolea(plot,owner)
+ socket.on('boleaMarket',({plot,owner,price})=>{
+  soldBolea(plot,owner,price)
   vega?.lotsChanged()
  })
  socket.on('welcome',data=>{
@@ -929,7 +929,7 @@ export async function game(socket,duel,accountId,openWallet){
   hunt?.syncBaits([])
   fleet.reset(data.cars)
   publicPoplars=data.poplars??{}
-  syncBolea(data.boleaOwners)
+  syncBolea(data.boleaOwners,data.boleaListings)
   p.cabins=data.cabins??{}
   p.birdFlights=[]
   by('feed').replaceChildren()

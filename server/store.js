@@ -6,6 +6,7 @@ import {fishOffers} from '../shared/fish.js'
 import {MAX_TRAPS,MAX_CAGES,birdGear,crayfishOffer,tackleOffers} from '../shared/tackle.js'
 import {OFFERS,stockError} from '../shared/store.js'
 import {baitOffers} from '../shared/huntBait.js'
+import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
 import {cuttingTool} from '../shared/woodLesson.js'
 import {barMenu} from '../shared/barMenu.js'
@@ -85,6 +86,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(previous.token!==token)return {...previous.state,error:'Revisa el resultado del pedido anterior.'}
    if(previous.committed)return previous.state
   }
+  if(order?.id===lynxBaitRecipe.id)return reject('El cebo de lince solo se fabrica en la mesa de trabajo de Axel.')
   const offer=order?.id==='crayfish'?crayfishOffer(p):
    offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)??fishOffers(p).find(o=>o.id===order?.id)
   if(!valid(order,offer))return reject('Pedido no válido.')

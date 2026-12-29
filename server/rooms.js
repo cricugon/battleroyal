@@ -108,7 +108,7 @@ class Room{
   const data={serverTime,ticket:socket.data.ticket,me:m.privateState(socket.data.player,true),players:this.players(true,nearBar(socket.data.player)),
    ...(m.nearEchato(socket.data.player)?bot.near:bot.far),
    ...(!this.id&&m.wood&&{poplars:m.wood.trees,cabins:m.wood.cabins}),
-   ...(!this.id&&m.boleaOwners&&{boleaOwners:m.boleaOwners}),
+   ...(!this.id&&m.boleaOwners&&{boleaOwners:m.boleaOwners,boleaListings:m.boleaListings}),
    loot:m.listLoot(),crowd:m.traffic?.snapshot()||[],cars:m.cars.map(c=>m.carState(c))}
   if(this.id){
    data.duel={id:this.id,...this.score(serverTime)}

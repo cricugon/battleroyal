@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {ObjectId} from 'mongodb'
 import {rollBird} from '../shared/birdSpecies.js'
 import {pickupPlan} from '../shared/catalog.js'
-import {baitError} from '../shared/huntBait.js'
+import {baitError,baitOffers} from '../shared/huntBait.js'
+import {STORES,offersFor} from '../shared/store.js'
+import {setupStore} from '../server/store.js'
 import {vegaEntry} from '../shared/vega.js'
 import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {xpForLevel,unlockedRewards} from '../shared/levels.js'
@@ -13,6 +15,27 @@ import {setupWoodStore} from '../server/woodStore.js'
 
 const bird=(zone,id)=>rollBird(zone,id,()=>0)
 const gear=()=>({cages:3,birds:[bird('park','a'),bird('vega','b'),bird('park','c')]})
+
+test('Cebo de lince · sigue fuera de ambos mostradores tras desbloquear la receta',async()=>{
+ const user={_id:new ObjectId(),coins:500,storeVersion:3}
+ const me={id:String(user._id),level:15,huntUnlocked:true,poachingUnlocked:true,ambushUnlocked:true,
+  birdGear:gear(),bag:{lynxBait:1},weapons:[]}
+ const before=structuredClone(me)
+ const store=setupStore({collection:()=>({findOne:async()=>user,findOneAndUpdate:async()=>assert.fail('Cobro inesperado')})})
+ assert.equal(lynxBaitState(me).error,null)
+ assert.deepEqual(baitOffers.map(o=>o.item),['boarBait','deerBait'])
+ for(const shop of Object.keys(STORES)){
+  assert.ok(!offersFor(shop).some(o=>o.item===lynxBaitRecipe.id))
+  for(const sell of [false,true]){
+   const order={id:lynxBaitRecipe.id,sell,version:user.storeVersion}
+   const result=await store.trade(me.id,order,me,undefined,shop)
+   assert.match(result.error,/solo se fabrica en la mesa de trabajo de Axel/)
+   assert.equal(result.coins,500)
+   assert.equal(result.storeVersion,3)
+   assert.deepEqual(me,before)
+  }
+ }
+})
 
 test('Cebo de lince · el nivel es un requisito, no entrega la receta ni un mueble',()=>{
  assert.equal(lynxBaitRecipe.level,15)
@@ -26,6 +49,7 @@ test('Cebo de lince · el nivel es un requisito, no entrega la receta ni un mueb
  assert.deepEqual(state.ingredients.map(i=>[i.name,i.have,i.count]),[['Gorrión',2,1],['Perdiz',1,1]])
  assert.match(state.error,/A la espera/)
  const card=lynxBaitCard(me)
+ assert.match(card,/Receta exclusiva de la mesa/)
  assert.match(card,/Nivel 15/)
  assert.match(card,/1 reclamo al día por cuenta/)
  assert.match(card,/Gorrión.*2 \/ 1/)

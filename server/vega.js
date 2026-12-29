@@ -68,8 +68,15 @@ function moveTraveller(match,p,dest){
 }
 
 export async function setupVega(db,match,refreshWallet){
- const lots=await setupBoleaMarket(db.collection('users'),sale=>match.emit('boleaMarket',sale))
+ const lots=await setupBoleaMarket(db.collection('users'),sale=>match.emit('boleaMarket',sale),
+  ({buyer,seller,plot,price})=>{
+   refreshWallet?.(seller)
+   refreshWallet?.(buyer)
+   const previous=match.players.get(seller)
+   if(previous)match.notice(previous,'Has vendido el solar '+plot+' por '+price+(price===1?' moneda':' monedas'))
+  })
  match.boleaOwners=lots.owners
+ match.boleaListings=lots.listings
  const owners=match.hunting?.plotOwners
  const woodStore=setupWoodStore(db,match.counter)
  if(match.wood)match.wood.bank=await setupPoplars(db,match)
@@ -170,8 +177,9 @@ export async function setupVega(db,match,refreshWallet){
     if(guest)rider.vegaOwned=guest.owned.filter(key=>!owners?.has(key)||owners.get(key)===rider.id)
     return reply({...result,...moved})
    }
+   if(q.type==='listLot'&&isAtNotice(p))return reply(await lots.listSale(id,q))
    if((q.type==='lots'||q.type==='buyLot')&&isAtNotice(p)){
-    // Los reintentos de la cola conservan la misma escritura municipal.
+    // Los reintentos de la cola conservan la misma escritura.
     const token=randomUUID()
     const result=await match.publicCoins.board([id],async()=>{
      const receipt=q.type==='buyLot'?await lots.buy(id,q,token):await lots.catalogue(id)
@@ -194,8 +202,8 @@ export async function setupVega(db,match,refreshWallet){
     return reply(result.receipt)
    }
    reply(invalid)
-  }catch{reply(q.type==='lots'||q.type==='buyLot'?{error:'No se pudo confirmar. Vuelve a consultar los solares.'}:failure)}
+  }catch{reply(['lots','buyLot','listLot'].includes(q.type)?{error:'No se pudo confirmar. Vuelve a consultar los solares.'}:failure)}
   finally{delete p.vegaBusy}
  }
- return gardens.retrySales
+ return ()=>Promise.all([gardens.retrySales(),lots.retrySales()])
 }

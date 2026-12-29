@@ -124,7 +124,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   const id=++serial
   // Un único turno por jugador en el tablón. Los dueños y las compras de
   // solares no deben pisar el plano ni la lista de huertas del personaje.
-  reloadLots=boleaBoard(body,{account,money,status,send,active:()=>serial===id,
+  reloadLots=boleaBoard(body,{account,money,status,send,label,active:()=>serial===id,
    enqueue:task=>{market=market.then(task)}})
   reloadLots()
  }

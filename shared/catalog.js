@@ -36,7 +36,7 @@ export const ITEMS={
  bait:{name:'Cebo de pesca',type:'bait',weight:.01,pack:5,info:'Se gasta uno al lanzar la caña en el Arquillo.'},
  boarBait:{name:'Cebo de jabalí',type:'lure',species:'boar',weight:.1,info:'Maíz para la Vega · 1–2 min. Un 10 % de probabilidad de atraer un jabalí especial de hasta 1.000 monedas. Mejores trofeos en torreta.'},
  deerBait:{name:'Cebo de ciervo',type:'lure',species:'deer',weight:.1,info:'Manzanas para la Vega · 1–2 min. Un 10 % de probabilidad de atraer un ciervo especial de hasta 1.000 monedas. Mejores trofeos en torreta.'},
- lynxBait:{name:'Cebo de lince',type:'lure',species:'lynx',weight:.1,info:'Reclamo de plumas para la Vega. Solo puedes poner uno al día.'},
+ lynxBait:{name:'Cebo de lince',type:'lure',species:'lynx',weight:.1,info:'Solo se fabrica en la mesa de trabajo de Axel. Puedes poner un reclamo al día en la Vega.'},
  liver:{name:'Hígado de cerdo',type:'bait',weight:.02,pack:5,info:'Una porción por cada cangrejera que dejes en el río.'},
  crayfish:{name:'Cangrejo de río',type:'crayfish',weight:.05,pack:5,info:'Súper M y el estanco pagan 1 moneda por unidad.'},
  recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},

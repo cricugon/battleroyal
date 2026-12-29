@@ -587,7 +587,11 @@ En la parte alta de la calle de la Bolea hay [20 solares con acceso para coche](
 
 Para comprar en **Todos contra todos**, entra a pie en el Ayuntamiento por la Plaza Mayor y ve a Secretaría, a la derecha. Abre el tablón con **E**, el botón de interacción del mando o un toque en pantalla. Elige **Solares**, selecciona una parcela en el plano o en la lista y pulsa **Comprar**. Revisa las medidas, el precio y el saldo que te quedará antes de pulsar **Confirmar compra**.
 
-Cada metro cuadrado cuesta **40 monedas**. El B06 tiene 285 m² y cuesta 11.400 monedas. El B20 tiene 486 m² y cuesta 19.440. Puedes tener varios solares. Quedan registrados en tu cuenta y la compra aparece en el extracto. Por ahora no se puede construir, colocar muebles, cultivar ni revender. Los solares no cuentan para el límite de huertas ni dan derecho al Vespino.
+Puedes tener **un solo solar de la Bolea por cuenta**, tanto si lo compras al Ayuntamiento como a otro jugador. Los solares municipales cuestan **40 monedas por m²**. El B06 tiene 285 m² y cuesta 11.400 monedas. El B20 tiene 486 m² y cuesta 19.440. Los particulares fijan su propio precio.
+
+Para vender, selecciona tu solar en el mismo tablón y pulsa **Poner en venta**. Escribe el precio en monedas enteras y pulsa **Publicar anuncio**. Puedes cambiar el precio o retirar el anuncio. El solar sigue siendo tuyo hasta que otro jugador confirme la compra. Entonces recibes el importe íntegro, incluso si estás desconectado, y cada cuenta ve su movimiento en el extracto.
+
+Si tenías varios solares antes del cambio, los conservas y puedes anunciarlos por separado. Solo podrás comprar otro cuando hayas vendido todos los tuyos. Por ahora no se puede construir, colocar muebles ni cultivar. Los solares no cuentan para el límite de huertas ni dan derecho al Vespino.
 
 ## La Vega del Cubillo
 
@@ -691,7 +695,7 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 
 **Ejemplares especiales.** Cada cebo tiene un **10 % de probabilidad** de atraer uno, estés en la torreta o en el suelo. Las manzanas pueden traer un ciervo de **24 puntas** (12 por asta) y el maíz un jabalí con **colmillos de talla 8**. Ambos superan en un 23 % la talla máxima habitual. El Cazador paga **1.000 monedas** por la pieza entera e intacta. Las heridas reducen su valor y se sigue aplicando el reparto del coto. Puedes reconocerlos también en tu historial de capturas.
 
-**Cebo de lince.** Tras [A la espera](#a-la-espera), al alcanzar el **nivel 15**, abre la mesa de trabajo de [Más madera](#más-madera). Lleva un gorrión y una perdiz en tus jaulas. Aprovechas las plumas y conservas ambas aves. Puedes fabricar un cebo y colocar un reclamo por cuenta y día de Madrid. Si no queda cupo de linces, el cebo sigue en la mochila.
+**Cebo de lince.** Solo se consigue con la receta. No se vende en Súper M ni en el estanco. Tras [A la espera](#a-la-espera), al alcanzar el **nivel 15**, abre la mesa de trabajo de [Más madera](#más-madera). Lleva un gorrión y una perdiz en tus jaulas. Aprovechas las plumas y conservas ambas aves. Puedes fabricar un cebo y colocar un reclamo por cuenta y día de Madrid. Si no queda cupo de linces, el cebo sigue en la mochila.
 
 **Buitres.** Una pieza en el suelo dura como máximo cinco minutos. Si la dejas en la Vega más de **90 segundos**, llega volando una bandada. Puedes recoger la pieza antes del primer picotazo. Después queda inservible y los restos desaparecen a los 30 segundos. Un disparo cercano espanta a toda la bandada, aunque falles. Solo puedes abatir un buitre por bandada, durante el vuelo de llegada o mientras come. Cada pieza atrae a una sola bandada, salvo los buitres muertos y el ciervo del tutorial, que no atraen ninguna.
 

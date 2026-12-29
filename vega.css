@@ -26,6 +26,7 @@
 .blLegend{flex-wrap:wrap;row-gap:4px}
 .blLegend b{margin-left:auto;color:#ffda74}
 .blBoard [data-state=free]{--ink:var(--free);--paint:#356647}
+.blBoard [data-state=sale]{--ink:#f4c4ff;--paint:#7c477e}
 .blBoard [data-state=sold]{--ink:var(--sold);--paint:#50605e}
 .blBoard [data-state=own]{--ink:var(--mine);--paint:#246189}
 .blLegend span{gap:6px;white-space:nowrap}
@@ -52,17 +53,24 @@
 .blNorth:after{content:'';width:13px;height:18px;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 73%,0 100%)}
 .blGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
 .blGrid button{flex-direction:column;gap:3px;min-height:44px;padding:4px 1px;color:var(--ink);border-color:var(--paint);background:#193433}
-.blGrid button span{font:13px/1 Barlow,sans-serif;color:#d9e3dc}
-.blGrid button:is(:hover,[aria-pressed=true]) span{color:inherit}
+.blGrid button span{font:13px/1 Barlow,sans-serif;color:#d9e3dc;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.blGrid button:is(:hover,[aria-pressed=true],[data-state=sale]) span{color:inherit}
 .blGrid strong{font:18px/1 Cond,sans-serif}
 .blBoard aside{padding:10px 15px;border-radius:10px;background:#193532;justify-content:space-between}
 .blBoard aside>div:first-child{margin-right:auto;overflow-wrap:anywhere;min-width:0}
-.blBoard aside>div:nth-child(2){text-align:right}
+.blBoard aside>div:nth-child(2){text-align:right;max-width:56%;overflow-wrap:anywhere}
 .blBoard aside :is(h3,small){text-transform:none}
 .blBoard aside h3{margin:3px 0;font-size:25px}
 .blBoard aside span{color:#c7ded4}
-.blBoard aside b{display:block;color:#ffda74;font-size:21px;white-space:nowrap}
-.blActions{gap:6px}
+.blBoard aside b{display:block;color:#ffda74;font-size:21px}
+.blActions{gap:6px;max-width:100%}
+.blActions:empty{display:none}
+.blBoard aside:has([data-lot-price]){flex-wrap:wrap}
+.blActions:has([data-lot-price]){width:100%;flex-wrap:wrap}
+.blActions label{padding:0;border:0;gap:6px;flex:1;flex-wrap:wrap;justify-content:flex-start;min-width:0}
+.blActions input{flex:1}
+.blBoard:has(.vgKeys:not([hidden])) .blGrid{display:none}
+.blBoard:has(.vgKeys:not([hidden])){grid-template-rows:auto minmax(125px,1fr) auto}
 @media(max-width:780px),(max-height:535px){
  .vgWindow header:has(.vgTabs){padding-inline:8px;gap:5px}
  .vgTabs button{padding-inline:8px}
@@ -83,8 +91,10 @@
  .blGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
  .blBoard .blGrid button{min-height:42px;padding:3px 1px}
  .blBoard aside{flex-wrap:wrap}
- .blBoard aside>button,.blActions{width:100%}
+ .blActions{width:100%}
  .blActions button{flex:1}
+ .blActions label{flex:1 0 calc(100% - 78px)}
+ .blActions [data-lot-keys]{flex:0 0 72px}
  .blLegend b{font-size:14px}
 }
 @media(min-width:355px) and (max-width:580px){
@@ -104,9 +114,13 @@
  .blBoard aside h3{display:inline;margin-left:6px;font-size:17px}
  .blBoard aside span{display:block}
  .blBoard aside>div:nth-child(2) small{display:none}
- .blBoard aside:has(.blActions) span{display:none}
+ .blBoard aside:has(.blActions:not(:empty)) span{display:none}
  .blActions{gap:4px}
  .blActions button{font-size:15px;padding-inline:6px}
+ .blActions label{flex:1 0 calc(100% - 78px)}
+ .blActions:has([data-lot-price]) button:not([data-lot-keys]){flex:1}
+ .blBoard aside:has([data-lot-price])>div:nth-child(2){display:none}
+ .blBoard aside:has(.vgKeys:not([hidden])){grid-area:2/2/4/3}
 }
 @media(min-height:536px) and (max-height:650px){
  .blBoard{gap:6px;padding-block:6px}
@@ -146,8 +160,8 @@
 .vgBoard aside>div+div{flex-wrap:wrap;justify-content:flex-end;max-width:70%}
 .vgBoard aside p{color:#b0ddc4;overflow-wrap:anywhere}
 .vgBoard label{padding:0;border:0;gap:8px;flex-wrap:wrap;justify-content:flex-start}
-.vgBoard input{cursor:text;user-select:text;touch-action:manipulation;width:19ch;max-width:100%;min-width:0;background:#0b2223;border:1px solid #77aa93;color:#ffdd7c;border-radius:7px;font:18px Barlow,sans-serif;padding:7px}
-.vgBoard input:focus{outline:2px solid var(--accent)}
+.vgBoard input,.blActions input{cursor:text;user-select:text;touch-action:manipulation;width:19ch;max-width:100%;min-width:0;background:#0b2223;border:1px solid #77aa93;color:#ffdd7c;border-radius:7px;font:18px Barlow,sans-serif;padding:7px}
+.vgBoard input:focus,.blActions input:focus{outline:2px solid var(--accent)}
 .vgKeys:not([hidden]){display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex-basis:100%}
 .vgKeys button{padding-inline:3px}
 .vgManual{padding:6px 24px 24px;line-height:1.45;color:#d4e4dc}
