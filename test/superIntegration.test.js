@@ -11,6 +11,9 @@ import {estancoPoint} from '../shared/estanco.js'
 import {plots,inVega,cellSize,vegaHeight} from '../shared/vega.js'
 import {huntTowers} from '../shared/huntTowers.js'
 import {rollBird} from '../shared/birdSpecies.js'
+import {huntHouse} from '../shared/montero.js'
+import {smallGameLot} from '../shared/hunting.js'
+import {taxidermyPrice,makeTrophy} from '../shared/taxidermy.js'
 import {dayAt} from '../shared/farming.js'
 import {xpForLevel} from '../shared/levels.js'
 import {vegaTurn,bikePark,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
@@ -390,6 +393,32 @@ test('Gallinero · se fabrica antes del curso, se cuida por estaciones y conserv
  assert.equal(saved.navaGear.stock.poultry,6000)
  assert.equal(saved.woodStorage.V01[10].hens.lastCare.length,3)
  assert.equal(saved.woodStorage.V01[0],undefined)
+})
+
+test('Interior · la visita ve la cabaña decorada sin recibir las fichas del dueño',integration,async t=>{
+ const {account,users}=await setup(t)
+ const owner=await account('Inés'),guest=await account('Lola')
+ const plot=plots[0],cell=2*plot.cols+3
+ const trophy=makeTrophy({species:'deer',points:12,size:1.52,value:{whole:1000}},'head','privado')
+ await users.updateOne({_id:new ObjectId(owner.id)},{$set:{
+  xp:xpForLevel(16),vegaPlots:[plot.id],wood:{bench:true,logs:212,rev:1},trophies:[trophy]
+ }})
+ const {player,vega}=await owner.join()
+ const wood=(op,args={})=>vega({type:'wood',op,plot:plot.id,rev:player.wood.rev,cell,...args})
+ assert.ifError((await wood('craft',{kind:'cabin'})).error)
+ assert.ifError((await wood('place',{kind:'cabin'})).error)
+ assert.equal((await wood('craft',{kind:'table'})).wood.logs,0)
+ assert.ifError((await wood('furnish',{action:'place',area:'floor',slot:1,kind:'table'})).error)
+ const visitor=await guest.join()
+ assert.equal(visitor.welcome.cabins[plot.id][0].room.floor[1].kind,'table')
+ const change=once(visitor.socket,'cabins',{signal:AbortSignal.timeout(4000)})
+ const result=await wood('furnish',{action:'mount',area:'walls',slot:0,id:trophy.id})
+ assert.ifError(result.error)
+ assert.deepEqual(result.room.walls[0],trophy)
+ const [{buildings}]=await change
+ assert.deepEqual(buildings[0].room.walls[0],{species:'deer',mount:'head',size:1.52,points:12})
+ assert.ok((await visitor.vega({type:'wood',op:'room',plot:plot.id,cell})).error)
+ assert.deepEqual((await wood('collection')).trophies,[])
 })
 
 test('Expositor · los vecinos ven el plumaje y solo el dueño puede sacar el ave con una jaula libre',integration,async t=>{
@@ -857,4 +886,105 @@ test('Si el jugador sale durante una venta, el botín no incluye las balas ya ve
  assert.deepEqual(loot.map(item=>item.count),[5])
  assert.ok(storeLocal(loot[0]).z>0,'El botín se puede recoger en la calle')
  assert.equal((await ana.profile()).coins,state.coins+1)
+})
+
+test('Taxidermia · aprender sin pieza, saltar una sola vez, disecar caza menor y conservar la venta',integration,async t=>{
+ const {account,users,match}=await setup(t)
+ const ana=await account('Ana'),_id=new ObjectId(ana.id)
+ await users.updateOne({_id},{$set:{'missions.hunt.runs':1,'missions.poaching.runs':1,'missions.ambush.runs':1}})
+ const {player:p,socket}=await ana.join()
+ const act=(action,id,mount)=>match.action(p,{type:'hunt',action,id,mount})
+ const skip=()=>match.action(p,{type:'missionSkip'})
+ act('taxidermyIntro')
+ assert.equal(p.hunterSale,undefined)
+ Object.assign(p,huntHouse,{deck:null,jump:0})
+ socket.emit('action',{type:'hunt',action:'taxidermyIntro'})
+ const intro=await nextState(socket,me=>me.mission?.phase==='taxidermyIntro')
+ assert.ok(intro.me.cinematic)
+ assert.equal(intro.me.mission.animal,undefined)
+ act('taxidermyIntro')
+ act('taxidermy','inventada','whole')
+ skip()
+ skip()
+ act('taxidermyIntro')
+ await nextState(socket,me=>me.taxidermySeen&&!me.mission)
+ assert.equal((await users.findOne({_id})).taxidermySeen,true)
+ act('taxidermyIntro')
+ assert.equal(p.hunterSale,undefined)
+ const lot=id=>smallGameLot({id,species:'rabbit',size:1,damage:0,value:{whole:26}})
+ const rabbit=lot(18),other=lot(19)
+ p.gameBag=[rabbit,other]
+ const price=taxidermyPrice(rabbit,'whole')
+ const coins=p.wallet
+ act('taxidermy',rabbit.id,'head')
+ act('taxidermy','inventada','whole')
+ assert.equal(p.trading,false)
+ act('taxidermy',rabbit.id,'whole')
+ act('taxidermy',rabbit.id,'whole')
+ act('sellSmall',rabbit.id)
+ await match.publicCoins.flush()
+ const {me}=await nextState(socket,me=>me.mission?.phase==='taxidermy')
+ assert.equal(me.wallet,coins-price)
+ assert.equal(me.mission.trophy.species,'rabbit')
+ assert.equal(me.mission.price,price)
+ assert.equal(me.wood.rev,1)
+ assert.deepEqual(me.gameBag,[other])
+ assert.equal(match.damage(p,p,'pistol',p.life,{amount:200}),false)
+ skip()
+ act('taxidermy',rabbit.id,'whole')
+ assert.equal(p.hunterSale,undefined)
+ act('sellSmall',other.id)
+ await match.publicCoins.flush()
+ const after=await users.findOne({_id})
+ assert.deepEqual(after.trophies,[me.mission.trophy])
+ assert.equal(after.coins,coins-price+other.price)
+ assert.equal(p.gameBag.length,0)
+})
+
+test('Taxidermia · al desconectar durante el cobro, la cuenta conserva un trofeo y no reaparece la presa',integration,async t=>{
+ const {account,users,counter,match}=await setup(t)
+ const ana=await account('Ana'),_id=new ObjectId(ana.id)
+ const animal={species:'lynx',id:111,points:0,size:1.04,damage:0,value:{whole:600}}
+ const ask={type:'hunt',action:'taxidermy',id:animal.id,mount:'head'}
+ await users.updateOne({_id},{$set:{'missions.hunt.runs':1,'missions.poaching.runs':1,'missions.ambush.runs':1,taxidermySeen:true}})
+ const {player:p,socket,welcome}=await ana.join()
+ await match.publicCoins.flush()
+ assert.equal(welcome.me.taxidermySeen,true)
+ Object.assign(p,huntHouse,{deck:null,jump:0,hunt:{started:match.now-1000,mode:'carry',animal}})
+ await users.updateOne({_id},{$set:{coins:0}})
+ match.action(p,ask)
+ await match.publicCoins.flush()
+ assert.equal(p.hunt.animal.id,animal.id)
+ const price=taxidermyPrice(animal,ask.mount)
+ await users.updateOne({_id},{$set:{coins:price}})
+ const order=counter.store.orderTrophy,release=Promise.withResolvers(),saved=Promise.withResolvers()
+ counter.store.orderTrophy=async(...args)=>{
+  const result=await order(...args)
+  saved.resolve(result)
+  await release.promise
+  return result
+ }
+ try{
+  socket.emit('action',ask)
+  const result=await saved.promise
+  assert.ifError(result.error)
+  assert.equal(result.coins,0)
+  const during=await users.findOne({_id})
+  assert.ok(!during.carried.stock.animal)
+  assert.deepEqual(during.trophies,[result.trophy])
+  socket.disconnect()
+  await new Promise(resolve=>setTimeout(resolve,80))
+ }finally{release.resolve()}
+ await match.publicCoins.flush()
+ await match.inventory.flush()
+ const {welcome:back}=await ana.join()
+ assert.equal(back.me.taxidermySeen,true)
+ assert.equal(back.me.hunt,undefined)
+ assert.equal(back.me.mission,undefined)
+ const after=await users.findOne({_id})
+ assert.equal(after.trophies.length,1)
+ assert.equal(after.trophies[0].species,'lynx')
+ assert.equal(after.trophies[0].mount,'head')
+ assert.equal(after.coins,0)
+ assert.equal(after.huntSales,undefined)
 })

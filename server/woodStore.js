@@ -10,6 +10,8 @@ import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.
 import {equipWeapon,removeWeapon} from './weaponSlots.js'
 import {boot,restoreLot} from './huntLots.js'
 import {henSnapshot} from './henFarm.js'
+import {cabinRoom,editCabin} from './cabinStore.js'
+import {roomOccupied} from '../shared/taxidermy.js'
 import {advanceFarm,crops} from '../shared/farming.js'
 import {illegalGame} from '../shared/hunting.js'
 import {plots,plotAt,validCell} from '../shared/vega.js'
@@ -27,6 +29,7 @@ const positive=n=>Number.isSafeInteger(n)&&n>0
 // Comprobar el contenido real, incluso si hay algún objeto que ya no
 // figura en el catálogo o que el jugador no puede retirar en este momento.
 function occupied(stock){
+ if(roomOccupied(stock?.room))return true
  if(stock?.hens){
   const {count,eggs}=henSnapshot(stock.hens,Date.now())
   if(count||eggs)return true
@@ -265,11 +268,28 @@ export function setupWoodStore(db,counter,{birds,players}={}){
   const from=op==='move'?q.from:cell
   const piece=farm.furniture.find(m=>m.cell===from)
   const update={$inc:{farmVersion:1},$set:{}}
+  if(op==='room'||op==='furnish'){
+   if(piece?.kind!=='cabin')return reject('Elige una cabaña de tu huerta.')
+   const room=cabinRoom(contents[cell]?.room),trophies=user.trophies??[]
+   if(op==='furnish'){
+    const error=editCabin(q,room,trophies,p.wood,piece,storage+cell,update)
+    if(error)return reject(error)
+    // Los encargos al cazador incrementan wood.rev en la misma escritura
+    // que añade el trofeo. La revisión también protege muebles y traslados.
+    update.$inc[path+'.rev']=1
+    update.$set[path+'.furniture']=farm.furniture
+    if(!await commit(p,filter,update))return reject(stale)
+    farm.rev++
+    contents[cell]={...contents[cell],room}
+   }
+   return {...plan(),room,trophies}
+  }
   if(op!=='place'){
    if(!piece||op==='move'&&piece.kind!==kind)return reject(stale)
    farm.furniture=farm.furniture.filter(m=>m!==piece)
   }
   if(op==='pack'){
+   if(piece.kind==='cabin'&&occupied(contents[cell]))return reject('Retira los trofeos y muebles antes de guardar la cabaña.')
    if(occupied(contents[cell]))return reject(piece.kind==='coop'?'No puedes guardar el gallinero con gallinas o huevos. Puedes moverlo.':'Vacía el mueble antes de recogerlo.')
    update.$inc['wood.'+piece.kind]=1
    update.$unset={[storage+cell]:1}
@@ -314,7 +334,9 @@ export function setupWoodStore(db,counter,{birds,players}={}){
   if(op==='craft')fields.xp=1
   if(op==='craft'&&kind===lynxBaitRecipe.id)Object.assign(fields,{birdGear:1,lynxBaitMadeAt:1,'missions.ambush.runs':1})
   let plot,storage
-  if(op!=='list'&&op!=='craft'){
+  if(op==='room'||op==='furnish')fields.trophies=1
+  if(op==='collection')Object.assign(fields,{trophies:1,farms:1,vegaPlots:1})
+  if(op!=='list'&&op!=='craft'&&op!=='collection'){
    plot=plots.find(m=>m.id===q.plot)
    if(!plot||op!=='plan'&&!validCell(plot,cell)||op==='move'&&!validCell(plot,q.from))return {error:denied}
    if(local&&plotAt(p.x,p.z)!==plot)return {error:'Acércate al mueble de tu huerta.'}
@@ -330,7 +352,14 @@ export function setupWoodStore(db,counter,{birds,players}={}){
   sync(p,wood)
   const reject=error=>({wood:p.wood,error})
   if(op==='list')return {wood:p.wood}
-  if(op!=='open'&&op!=='plan'&&q.rev!==wood.rev)return reject(stale)
+  if(op==='collection'){
+   const homes=[]
+   for(const plot of user.vegaPlots??[])for(const piece of user.farms?.[plot]?.furniture??[]){
+    if(piece.kind==='cabin')homes.push({plot,cell:piece.cell})
+   }
+   return {wood:p.wood,trophies:user.trophies??[],homes}
+  }
+  if(op!=='open'&&op!=='plan'&&op!=='room'&&q.rev!==wood.rev)return reject(stale)
   if(p.dead||p.connected===false||p.vehicle||p.cinematic||p.team||p.bot||p.jump||p.vault||p.smoke||
    p.woodRun!==lesson||p.hunt?.mode==='skin')return reject(unavailable)
   filter['wood.rev']=user.wood?.rev??null
@@ -428,7 +457,7 @@ export function setupWoodStore(db,counter,{birds,players}={}){
 
  async function request(p,q){
   if(!p||!ObjectId.isValid(p.id)||p.connected===false||p.team||p.bot||p.dead||p.vehicle||p.cinematic||
-   p.trading||!['list','craft','plan','place','pack','move','open','deposit','withdraw'].includes(q?.op))return {error:unavailable}
+   p.trading||!['list','craft','plan','place','pack','move','open','deposit','withdraw','room','furnish','collection'].includes(q?.op))return {error:unavailable}
   if(pending.has(p.id))return {error:'Espera a que termine la operación anterior.'}
   const trade=q.op==='deposit'||q.op==='withdraw'||unconfirmed.has(p)||
    q.op==='craft'&&q.kind===lynxBaitRecipe.id&&lynxBaitUnlocked(p)

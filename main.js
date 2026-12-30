@@ -1357,7 +1357,7 @@ export async function game(socket,duel,accountId,openWallet){
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
    ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView,createWoodView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
-  bag=createBag(by('bag'),dispatch,dismiss,me=>vega?.workbench(me))
+  bag=createBag(by('bag'),dispatch,dismiss,(me,section)=>vega?.workbench(me,section))
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)
   await frame()
  }catch(e){

@@ -84,7 +84,9 @@ En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Riber
 
 En [La cuenta de la vieja](README.md#la-cuenta-de-la-vieja), Axel señala el gallinero temporal a la izquierda de la entrada de la Vega. Al marcharte en el Ribera desaparece. El [gallinero propio](README.md#criar-gallinas) ocupa 2 × 3 casillas en tu huerta. La flecha apunta a la cancela sur. Desde ella verás el comedero a la izquierda y el agua a la derecha. Cruza el patio vallado para entrar en la caseta de los nidos.
 
-En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 5 casillas libres en tu huerta. La flecha en el borde sur del plano señala la puerta del porche. Tú y tus visitantes podéis cruzarla a pie.
+En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 5 casillas libres en tu huerta. La flecha en el borde sur del plano señala la puerta del porche. Tú y tus visitantes podéis cruzarla a pie. Dentro hay seis sitios de pared para las cabezas del [taller del Cazador](README.md#taxidermia-del-cazador).
+
+En el **nivel 16** puedes [decorar el interior](README.md#decorar-la-cabaña) con estanterías, mesas rústicas y vitrinas por 10, 12 y 18 de leña respectivamente. Hay seis huecos de suelo a ambos lados del pasillo. Solo el dueño decide qué se expone.
 
 Desde el **nivel 18**, el [expositor de pájaros](README.md#exponer-pájaros) cuesta 35 de leña y ocupa una casilla. Las tres jaulas están al aire libre, bajo un tejado de teja. En el plano puedes orientar el frente hacia el sur o el este. Los visitantes ven y oyen las aves, pero solo el dueño puede trasladarlas.
 

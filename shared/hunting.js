@@ -13,6 +13,7 @@ export const speciesName=a=>specialGame(a)?names[a.species]+' especial':names[a.
 const weights={partridge:.45,pigeon:.5,rabbit:1.35}
 export const smallGame=a=>Object.hasOwn(weights,a?.species)
 const smallGameWeight=a=>Math.round(weights[a.species]*a.size*100)/100
+export const smallGameSize=lot=>lot.weight/weights[lot.species]
 export function smallGameLot(a){
  if(!smallGame(a)||!a.value||a.value.eaten)return
  const weight=smallGameWeight(a)

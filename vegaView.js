@@ -1,5 +1,5 @@
 import {plots,inVega,plotAt,frontage,plotLimit} from './shared/vega.js'
-import {inCabin} from './shared/cabin.js'
+import {CABIN,inCabin} from './shared/cabin.js'
 import {huntingTrip} from './shared/poaching.js'
 import {atBikePark,atEntry,atTurn,atFarEnd,gateHere,atNava,atNavaEnd} from './shared/vegaTravel.js'
 import {inNava,navaPlotAt} from './shared/nava.js'
@@ -56,9 +56,9 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
   delete stamps[id]
   next=0
  }})
- function workbench(me){
+ function workbench(me,section){
   stow()
-  workshop.workbench(me)
+  workshop.workbench(me,section)
  }
  const now=()=>Date.now()+offset
  const visit=createCoopVisit(p,{request,message,now})
@@ -420,6 +420,10 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
   if(control("KeyE"))return true
   if(!context||dialog.open||workshop.open)return false
   if(context==='coop'){visit.act();return true}
+  if(context.cabin){
+   workshop.decorate(context.plot,context.cabin.cell)
+   return true
+  }
   if(context.pieces){
    workshop.store(context.plot,context.pieces)
    return true
@@ -517,7 +521,11 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
     context='vegaEnd';text=p.vehicle?'¿Volver a la Vega con tu vehículo?':'¿Volver a la Vega?'
    }else if(here&&!p.huntFocus){
     if(t&&owned.includes(t.id)){
-     if(coopAction){
+     const cabin=!working&&!mission&&!p.hunt&&!p.vehicle&&p.cabins?.[t.id]?.find(b=>!b.kind&&
+      Math.abs(b.x-position.x)<CABIN.halfX-.15&&Math.abs(b.z-position.z)<CABIN.halfZ-.15)
+     if(cabin){
+      context={plot:t,cabin};text='Decorar cabaña · '+t.id
+     }else if(coopAction){
       context='coop';text=coopAction
      }else if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t&&!inCabin(p.cabins?.[t.id],position.x,position.z)){
       const pieces=!mission&&farms[t.id]?.furniture?.length&&nearbyPieces(position,t,farms[t.id])

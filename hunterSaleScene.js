@@ -7,7 +7,8 @@ import {makeWildlife} from './vegaWildlife.js'
 import {ground} from './world.js'
 import {huntHouse as portal} from './shared/montero.js'
 import {HUNTER,patrolLines} from './shared/huntTutorial.js'
-import {illegalGame} from './shared/hunting.js'
+import {illegalGame,smallGame} from './shared/hunting.js'
+import {prepareWorkshop,showWorkshop} from './hunterWorkshopScene.js'
 
 const {sin,cos,PI}=Math
 const {smoothstep:step}=MathUtils
@@ -163,18 +164,26 @@ export function createHunterSaleScene(scene,driverModel){
   actors=null
  }
  function update(m,t,row){
-  if(!actors||actors.id!==m.animal.id||actors.since!==m.since){
+  if(!actors||actors.id!==m.animal?.id||actors.since!==m.since||actors.phase!==m.phase){
    hide()
    const cast=makeCast(scene,portal,driverModel)
    cast.root.name='Venta de caza en Huertas'
    const hunter=cast.get(HUNTER,()=>cast.shade(createHunter()))
    const player=cast.actor('driver')
-   const piece=cast.get('pieza',()=>makeWildlife(m.animal))
-   piece.userData.pose(t,m.animal,'carry')
-   piece.scale.setScalar((illegalGame(m.animal)?.85:.621)/m.animal.size**.46)
-   const boar=m.animal.species==='boar'
-   actors={cast,hunter,player,piece,size:m.animal.size,boar,id:m.animal.id,since:m.since}
+   actors={cast,hunter,player,id:m.animal?.id,since:m.since,phase:m.phase}
+   if(m.animal){
+    // Los lotes de mochila llevan un identificador de texto. La pose
+    // necesita una semilla numérica para las alas y patas de la pieza.
+    const small=smallGame(m.animal),a=small?{...m.animal,id:1}:m.animal
+    const piece=cast.get('pieza',()=>makeWildlife(a))
+    piece.userData.pose(t,a,'carry')
+    if(small)piece.userData.compact=true
+    piece.scale.setScalar((small?1:illegalGame(a)?.85:.621)/a.size**.46)
+    Object.assign(actors,{piece,size:a.size,boar:a.species==='boar'})
+   }
+   if(m.phase==='taxidermyIntro'||m.phase==='taxidermy')prepareWorkshop(actors,m,portalDoor)
   }
+  if(actors.display)return showWorkshop(actors,m,t,row,place)
   return m.fine?confiscation(actors,m,t,row):delivery(actors,m,t,row)
  }
  return {update,hide}

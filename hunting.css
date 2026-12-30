@@ -15,6 +15,10 @@
 #huntPanel.inHands{top:18%;bottom:auto}
 #huntPanel.illegal{border-top-color:#ff925b}
 #huntPanel.illegal small{color:#ffb48c}
+#huntPanel.huntTrade{box-sizing:border-box;width:min(635px,72vw);max-width:calc(100vw - 22px)}
+#huntPanel.huntTrade button[data-action=prepare]{background:#246052;border-color:#80ceb2}
+#huntPanel.huntTrade button[data-action=taxidermy]{color:#162723;background:#ffcf64;border-color:#ffe6a9}
+#huntPanel.huntTrade button:disabled{background:#324343;color:#c1cdca;border-color:#738482;cursor:not-allowed}
 #hud:has(#huntPanel.inHands:not([hidden])) #status{top:auto;bottom:22%;width:max-content;max-width:52vw;line-height:1.35;pointer-events:none;background:#101d29f5;z-index:8}
 body.inVega #hud:has(#huntPanel:not([hidden]):not(.inHands)) #storeHint{bottom:34%}
 #huntPanel:not([hidden]):not(.inHands)~#vegaPrompt{bottom:32%}
@@ -25,4 +29,7 @@ body.inVega #hud:has(#huntPanel:not([hidden]):not(.inHands)) #storeHint{bottom:3
  #huntPanel div{margin:3px 0 5px}
  #huntPanel footer{gap:4px}
  #huntPanel button{font-size:16px;padding:9px 8px}
+ #huntPanel.huntTrade{width:min(602px,70vw);top:15%}
+ #huntPanel.huntTrade button{min-height:38px}
 }
+@media (orientation:portrait){#huntPanel.huntTrade{width:min(570px,92vw)}}

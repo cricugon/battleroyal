@@ -155,7 +155,8 @@ export function createWoodFurniture(kind){
 export function addWoodFurniture(parent,plot,farm){
  if(!farm?.furniture?.length)return
  const matrix=new T.Matrix4()
- for(const [kind,{rows,cols}] of Object.entries(furniture)){
+ for(const [kind,{rows,cols,indoor}] of Object.entries(furniture)){
+  if(indoor)continue
   const items=farm.furniture.filter(o=>o.kind===kind)
   if(!items.length)continue
   const batch=new T.InstancedMesh(model(kind),kind==='cabin'?cabinMaterial():mat,items.length)

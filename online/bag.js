@@ -14,6 +14,7 @@ import {cuttingTool} from '../shared/woodLesson.js'
 import {navigate} from '../gamepadMenu.js'
 
 const icons={
+ trophies:'<path d="M5 8v-5m0 4L2 4m3 1 3-3M19 8v-5m0 4 3-3m-3 1-3-3M5 8l5 4m9-4-5 4M8 11l1 7 3 3 3-3 1-7-4-2z"/><path d="M10 15h1m2 0h1"/>',
  boarBait:'<path d="M5 19Q2 13 9 5Q15 0 19 5T17 15Q10 22 5 19Zm3-10 7 7M11 5l8 7M6 13l5 5M7 17 18 5M3 9q0 11 7 12Q18 19 21 13"/>',
  deerBait:'<path d="M12 8C1 2 2 17 8 21c2 1 3-.5 4-.5s3 1.5 5 .5C22 17 23 3 12 8Zm0 0c0-4-1-5-3-6m4 4c0-3 3-4 6-4-1 3-3 4-6 4ZM7 11q-1 1-1 3"/>',
  lynxBait:'<path d="M3 22 16 8m-9 9Q4 6 19 2l2 1-2 8-4 1 2 1q-3 5-10 4Z"/>',
@@ -232,6 +233,7 @@ export function createBag(root,dispatch,close,openBench){
   const type=btn.dataset.action
   if(type==='close'){close();return}
   if(type==='bench')return workbench()
+  if(type==='trophies')return openBench(player,'collection')
   if(type==='placeApples'){
    if(apples.hidden||!player.mission?.canPlace)return
    dispatch({type:'hunt',action:'bait',id:'deerBait'})
@@ -354,7 +356,8 @@ export function createBag(root,dispatch,close,openBench){
    me.lakeTrip?'Vuelve del Arquillo para soltarlo.':
    me.vehicle||me.barSeat!=null||me.boardSeat!=null?'Ponte a pie para soltarlo.':
    me.hunt||me.smoke||me.swing||me.kartTrial||me.crossing?'Termina la acción para soltarlo.':''
-  const nextKey=[me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,canDisplay,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+  const canBrowse=!!openBench&&!!me.taxidermySeen&&!me.mission&&!me.vehicle&&!me.hunt
+  const nextKey=[canBrowse,me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,canDisplay,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
    ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
    me.birdGear?.cages,me.birdGear?.bait,releaseReason,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
@@ -370,6 +373,10 @@ export function createBag(root,dispatch,close,openBench){
     stock.append(node)
     lots.push(node)
     return node
+   }
+   if(canBrowse){
+    const row=gear('trophies','Mis trofeos','Taxidermia y decoración de la cabaña',false)
+    row.insertAdjacentHTML('beforeend','<button class="bg-trophies" data-action="trophies">Ver</button>')
    }
    if(me.henStock?.feed)gear('feed','Pienso × '+me.henStock.feed,'Una ración diaria por gallina. Se guarda en tu cuenta.',false)
    if(me.henStock?.eggs)gear('eggs','Huevos × '+me.henStock.eggs,'Súper M o estanco · '+me.henStock.value+' monedas por todos.',false)

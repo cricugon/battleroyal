@@ -17,7 +17,7 @@ export function woodStock(stock){
 // Comprobar cada fila por separado respeta las lindes recortadas.
 export function footprint(plot,kind,cell,rot=0){
  if(typeof kind!=='string'||!Object.hasOwn(furniture,kind)||!validCell(plot,cell)||rot!==0&&rot!==1)return []
- if((kind==='cabin'||kind==='coop')&&rot!==0)return []
+ if(furniture[kind].indoor||(kind==='cabin'||kind==='coop')&&rot!==0)return []
  const spec=furniture[kind],cols=rot?spec.rows:spec.cols,rows=rot?spec.cols:spec.rows
  if(cell%plot.cols+cols>plot.cols)return []
  const cells=[]

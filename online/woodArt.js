@@ -123,7 +123,17 @@ const aviary='<path fill="#724529" d="M20 30h8v68h-8zm128 0h8v68h-8z"/>'+
  '<path d="M10 32h157M28 9h121" stroke="#75311e" stroke-width="6"/>'+
  '<path d="M10 30h157M28 7h121" stroke="#f59b5e" stroke-width="3"/>'
 
-const drawings={rack,armory,shed,cabin,coop,aviary,lynxBait}
+const table='<path fill="#71432b" d="M25 42h13v55H25zm103 0h13v55h-13zM47 29h10v45H47zm102 0h10v45h-10z"/>'+
+ '<path fill="#bf773c" d="M25 52h116v11H25zm5 27h105v7H30z"/><path fill="#efb761" d="M14 39l30-20h126l-22 20Z"/>'+
+ '<path fill="#a65c31" d="M14 39h134v12H14z"/><path fill="#713f2c" d="M148 39l22-20v12l-22 20z"/>'+
+ '<path stroke="#b07340" stroke-width="2" d="M27 32h128M36 25h125"/><path fill="#344348" d="M24 91h15v7H24zm103 0h15v7h-15z"/>'
+const cabinet=glass=>'<path fill="#4a332b" d="M28 17h116v82H28z"/><path fill="#8d4e2a" d="M144 17l15-9v80l-15 11z"/>'+
+ '<path fill="#efbd73" d="M23 15l15-9h125l-14 9z"/><path fill="#bd7745" d="M23 15h126v8H23zm5 8h9v75h-9zm107 0h9v75h-9zM24 89h124v9H24z"/>'+
+ '<path fill="#eba45b" d="M31 98h15v6H31zm95 0h15v6h-15zM36 80h100v8H36z"/>'+
+ (glass?'<path fill="#66b6c3" opacity=".51" d="M38 23h96v57H38z"/><path fill="#fff" opacity=".32" d="M38 56l34-33h14L38 71zm51 24l45-45v12l-32 33Z"/>'+
+ '<path fill="#d29553" d="M84 23h4v57h-4z"/><path fill="#ffc650" d="M76 45h4v14h-4zm16 0h4v14h-4z"/>':
+ '<path fill="#d69854" d="M37 38h98v6H37zm0 20h98v6H37z"/><path fill="#714534" d="M37 44h98v4H37zm0 20h98v4H37z"/>')
+const drawings={rack,armory,shed,cabin,coop,aviary,lynxBait,table,shelf:cabinet(false),showcase:cabinet(true)}
 export function illustration(kind){
  return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+drawings[kind]+'</svg>'
 }

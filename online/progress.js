@@ -64,9 +64,9 @@ function prize({field,id,index},owned){
   </span>`
  }
  if(field==='furniture'){
-  const {name,cost,cols,rows}=furniture[id]
-  const detail=`${cost} de leña · ${cols} × ${rows}`
-  return `<span class="xpPrize xpFurniture" title="Receta · ${name}" role="img" aria-label="Receta de ${name}, ${cost} de leña, ${cols} por ${rows}">
+  const {name,cost,cols,rows,indoor}=furniture[id]
+  const detail=cost+' de leña · '+(indoor?'Interior de cabaña':cols+' × '+rows)
+  return `<span class="xpPrize xpFurniture" title="Receta · ${name}" role="img" aria-label="Receta de ${name}, ${detail}">
    ${illustration(id)}<span><small>Mesa de trabajo</small><b>${name}</b><em>${detail}</em></span>
   </span>`
  }

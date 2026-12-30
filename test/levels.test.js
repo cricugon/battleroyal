@@ -94,6 +94,7 @@ test('Mi progreso · cada receta aparece en el nivel de la mesa y se anuncia al 
  for(const id of ['rack','armory'])assert.ok(recipes(unlockedRewards({from:6,level:7})).includes(id))
  assert.deepEqual(recipes(unlockedRewards({from:11,level:12})),['coop'])
  assert.ok(recipes(unlockedRewards({from:13,level:15})).includes('cabin'))
+ assert.deepEqual(recipes(unlockedRewards({from:15,level:16})),['table','shelf','showcase'])
  assert.deepEqual(recipes(unlockedRewards({from:16,level:17})),[])
  assert.deepEqual(recipes(unlockedRewards({from:17,level:18})),['aviary'])
  assert.deepEqual(unlockedRewards({from:7,level:7}),[])

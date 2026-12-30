@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupStore} from '../server/store.js'
+import {taxidermyBank} from '../server/taxidermy.js'
+import {taxidermyPrice} from '../shared/taxidermy.js'
 import {gameParts,huntOffers,smallGameLot} from '../shared/hunting.js'
 import {huntValue} from '../shared/wildlife.js'
 import {patrolLines} from '../shared/huntTutorial.js'
@@ -295,4 +297,44 @@ test('Caza · dos sesiones que compiten por la tercera venta solo cobran una vez
  limited(await sell(restart(),kept,3),60*minute)
  assert.ok(kept.hunt)
  assert.equal((await account(seller)).coins,300)
+})
+
+test('Taxidermia · tres encargos, presentación, precio y retirada de la captura guardada en la misma escritura',integration,async t=>{
+ const {store,users,seller,account}=await fixture(t,true)
+ const lot=animal(43,null),id=String(seller),price=taxidermyPrice(lot,'head'),token=randomUUID(),stamp=20
+ const order=(shop=store,key=token)=>shop.orderTrophy(id,key,lot,'head',stamp)
+ const set=fields=>users.updateOne({_id:seller},{$set:fields})
+ await set({coins:price,carried:{at:stamp,stock:{animal:lot,bag:{light:1}}}})
+ assert.ok((await store.learnTaxidermy(id)).error)
+ await set({'missions.ambush.runs':1})
+ assert.ok((await order()).error)
+ assert.ifError((await store.learnTaxidermy(id)).error)
+ await set({coins:price-1})
+ assert.match((await order()).error,/monedas/)
+ assert.deepEqual((await account(seller)).carried.stock.animal,lot)
+ await set({coins:price})
+ assert.ok((await store.orderTrophy(id,token,lot,'whole',stamp)).error)
+ assert.ok((await store.orderTrophy(id,token,lot,'head',stamp-1)).error)
+ const lost=taxidermyBank({
+  async findOneAndUpdate(...args){
+   await users.findOneAndUpdate(...args)
+   throw new Error('Respuesta perdida')
+  },
+  findOne:(...args)=>users.findOne(...args)
+ })
+ const completed=await order(lost)
+ assert.equal(completed.coins,0)
+ assert.equal(completed.trophy.points,lot.points)
+ assert.equal(completed.price,price)
+ assert.equal(completed.wood.rev,1)
+ assert.deepEqual(await order(),completed)
+ const after=await account(seller)
+ assert.deepEqual(after.trophies,[completed.trophy])
+ assert.equal(after.walletPending.length,1)
+ assert.equal(after.walletPending[0].amount,-price)
+ assert.match(after.walletPending[0].label,/Taxidermia/)
+ assert.equal(after.huntSales,undefined)
+ assert.deepEqual(after.carried.stock,{bag:{light:1}})
+ await set({coins:price})
+ assert.ok((await order(store,randomUUID())).error)
 })

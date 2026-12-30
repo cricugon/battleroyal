@@ -126,6 +126,14 @@ En el portal de Huertas, si la pieza llega en brazos y hay venta, cuando [se con
 
 **Qué pueden saber.** [Al comprar](../../server/store.js), ven el género que ofrece el cliente. Pueden comentar el tamaño de unas cuernas o el estado de una piel si se la llevan. El que vende puede haber recogido la pieza de otro o haberla sacado de un coche público. La venta identifica la parcela cuando hay descuento. Queda por saber quién disparó o si llegó en [Vespino](pueblo.md#el-vespino-de-las-huertas).
 
+### El taller del Cazador
+
+En **Todos contra todos**, tras completar [Doce puntas](misiones.md#doce-puntas), [Ni un tiro más](misiones.md#ni-un-tiro-más) y [A la espera](misiones.md#a-la-espera), el vecino invita a hablar en su portal de Huertas, incluso con las manos vacías. Enseña [la cabeza de don Eustaquio](personajes.md#el-cazador). Al ver o saltar la presentación queda guardada en la cuenta. La charla es gratuita y no inicia otra misión.
+
+En el [menú del portal](../../huntView.js), el cliente puede vender la pieza entera o pagar por disecarla. Puede llevarla en brazos o escoger una de caza menor de la mochila. La [tarifa](../../shared/taxidermy.js) suma a cinco monedas el 10 % del valor de la pieza entera para una cabeza o el 15 % para una figura sobre peana, redondeado a la moneda más próxima. Cuenta el estado en que llegó. El [encargo](../../server/taxidermy.js) consume la presa sin ingreso por venta, cupo, reparto de coto ni sorteo de patrulla. El [Cazador entra en casa con la pieza y vuelve con el trofeo](../../hunterWorkshopScene.js). Saltarse la entrega conserva tanto el cargo como el trofeo.
+
+Las cabezas de ciervo, jabalí y lince se cuelgan de la pared de una cabaña. El cliente también puede pedir el lince entero. Las figuras de lince, buitre, conejo, perdiz y paloma torcaz caben en mesa y vitrina. En la estantería solo caben las tres de caza menor. El jugador puede guardar el encargo en **Mis trofeos** aunque todavía no tenga cabaña. Las aves vivas de Axel quedan fuera del taller.
+
 ### El equipo de pesca
 
 El [Inversor Misterioso](personajes.md#el-inversor-misterioso) presta su caña y pone la miga de pan durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). Al despedirse recupera la caña. Desde ese momento, **Comprar → Pesca** aparece en Súper M y en el estanco. El Tendero puede haber ofrecido pan de broma mucho antes.

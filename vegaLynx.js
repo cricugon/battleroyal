@@ -164,5 +164,5 @@ export function createLynx(animal){
   }
   for(const leg of legs)stepLeg(leg,height,phase,gait,run,drink,fall,loaded)
  }
- return {body,pose,axisY:.145}
+ return {body,head,neck,pose,axisY:.145}
 }

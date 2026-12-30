@@ -2,6 +2,8 @@ import {beacon} from './mowingField.js'
 import {createHuntScene} from './huntScene.js'
 import {createHunterSaleScene} from './hunterSaleScene.js'
 import {patrolLines} from './shared/huntTutorial.js'
+import {taxidermyLines} from './shared/taxidermyScene.js'
+import {trophyLabel} from './shared/taxidermy.js'
 import {speciesName} from './shared/hunting.js'
 import {ground} from './world.js'
 import {HUNTER,HUNT_DEER,HUNT_STOP,TITLE,canStartHunt,nextHunt,huntLines,START_RADIUS} from './shared/huntTutorial.js'
@@ -195,6 +197,11 @@ export function createHuntMissionView(scene,driverModel,label){
    movie.hide()
    sale??=createHunterSaleScene(scene,driverModel)
    const t=Math.max(0,(now-m.since)/1000)
+   if(m.phase==='taxidermyIntro'||m.phase==='taxidermy'){
+    const row=taxidermyLines(m).find(([a,b])=>a<=t&&t<b)
+    const title=m.phase==='taxidermyIntro'?'El taller del Cazador':trophyLabel(m.trophy)+' · −'+m.price+' monedas'
+    return {film:true,row,where:'Casa del Cazador · Huertas',title,view:sale.update(m,t,row)}
+   }
    if(m.fine){
     const row=patrolLines[m.animal.species].find(([a,b])=>a<=t&&t<b)
     return {film:true,row,where:'Guardia Civil · Calle Huertas',

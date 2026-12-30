@@ -704,16 +704,27 @@ En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I**
 | Leñero | 7 | 20 | 1 | Solo leña, sin límite |
 | Armero | 7 | 30 | 1 | 320 kg. Solo armas de fuego, cuchillos y munición |
 | Gallinero | 12 | 40 | 2 × 3 | Caseta con nidos y patio vallado. Hasta 20 gallinas tras [la lección de Axel](#la-cuenta-de-la-vieja) |
-| Cabaña | 15 | 200 | 5 × 5 | Puedes entrar por el porche. El interior está diáfano |
+| Cabaña | 15 | 200 | 5 × 5 | Puedes entrar por el porche y [decorar la sala](#decorar-la-cabaña) |
+| Estantería | 16 | 10 | 1 hueco interior | Una perdiz, una paloma torcaz o un conejo |
+| Mesa rústica | 16 | 12 | 1 hueco interior | Cualquier figura con peana |
+| Vitrina | 16 | 18 | 1 hueco interior | Cualquier figura con peana tras el cristal |
 | Expositor de pájaros | 18 | 35 | 1 | Tejadillo abierto de jardín con tres jaulas para [aves vivas](#exponer-pájaros) |
 
 El nivel solo se exige al fabricar por libre. Puedes usar todos tus muebles anteriores y el primer leñero que haces con Axel en [Más madera](#más-madera).
 
-La flecha del plano marca la puerta de la **cabaña**, en el centro del lado sur. Tú y tus visitantes podéis entrar y salir a pie por esa puerta. De momento el interior queda libre para futuras ampliaciones y muebles.
+La flecha del plano marca la puerta de la **cabaña**, en el centro del lado sur. Tú y tus visitantes podéis entrar y salir a pie por esa puerta. Solo tú puedes cambiar la decoración.
 
 En **Todos contra todos**, solo el **armero** admite depósitos de armas y munición. Si ya tenías munición en un cobertizo, puedes sacarla y llevarla al armero.
 
 Cada arma conserva su cargador. Si desactivas el cargador ampliado, al retirar el arma las balas que sobren se quedarán en el armero como munición suelta. Para sacar un arma de fuego necesitas una de las dos ranuras libres. El cuchillo tiene su propia funda. También debe quedar sitio en la mochila.
+
+#### Decorar la cabaña
+
+Dentro de tu cabaña pulsa **E** o toca **Decorar cabaña**. También puedes abrir el plano desde **Mis cabañas y trofeos** en la mesa de trabajo o desde **Mis trofeos** en el inventario.
+
+- Elige uno de los seis escudos para colgar una cabeza de ciervo, jabalí o lince. Puedes hacerlo desde que tengas la cabaña, sin fabricar otro mueble.
+- A partir del nivel 16, fabrica un mueble de interior y colócalo en uno de los seis huecos de suelo. Toca el mueble para elegir una de las figuras de [taxidermia del Cazador](#taxidermia-del-cazador) que caben en él.
+- Puedes mover un mueble con su figura, cambiar una cabeza de pared o devolver una pieza a **Mis trofeos**. Si trasladas la cabaña por tu huerta, la decoración va con ella. Para guardar el mueble o la cabaña en el inventario, vacíalos primero.
 
 #### Exponer pájaros
 
@@ -853,6 +864,21 @@ Cualquiera puede llevarse un turismo aparcado con su carga. Si ya completó el t
 En [Súper M y el estanco](#súper-m-y-estanco), abre **Vender → Caza de la Vega** para vender caza menor entera o lotes de ciervo y jabalí. Un ciervo o jabalí intacto vale más entero en casa del Cazador. Si está dañado, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
 
 Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes ocupan espacio en la mochila y puedes venderlos por separado. Al morir caen al suelo con el resto de la mochila, incluidos los consumibles de tienda. Los lotes duran dos minutos y solo los pueden recoger los cazadores.
+
+#### Taxidermia del Cazador
+
+En **Todos contra todos**, tras completar [Doce puntas](#doce-puntas), [Ni un tiro más](#ni-un-tiro-más) y [A la espera](#a-la-espera), habla con el Cazador en su puerta de Huertas. Te enseñará su trabajo una vez, aunque llegues con las manos vacías. Puedes encargar trofeos antes de tener una cabaña.
+
+Lleva una pieza entera en brazos y pulsa **T** para ver el encargo. Para una presa de caza menor de la mochila, ve con las manos libres, elige con **←** y **→** y pulsa **E**. En móvil toca **Taxidermia**. Comprueba el precio y elige el montaje o vuelve atrás con **H**. También puedes vender la pieza como antes.
+
+| Encargo | Especies | Precio |
+|---|---|---|
+| Cabeza de pared | Ciervo, jabalí y lince | 5 monedas más el 10 % del valor de la presa |
+| Figura entera en peana | Lince, buitre, conejo, perdiz y paloma torcaz | 5 monedas más el 15 % del valor de la presa |
+
+El precio se redondea a la moneda más próxima. Una perdiz valorada en 20 cuesta **8 monedas**. Por un lince de 600, pagas **65** por la cabeza o **95** por la figura entera. El Cazador se lleva la presa dentro y vuelve con el trofeo. Aunque saltes la escena, encontrarás la pieza en **Mis trofeos** para [decorar la cabaña](#decorar-la-cabaña).
+
+El encargo consume la presa. El cupo, el reparto del coto y la intervención de la patrulla se aplican solo a las ventas. El taller no admite animales vivos, restos ni piezas despiezadas.
 
 ## Pescar en la laguna del Arquillo
 

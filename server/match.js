@@ -372,6 +372,7 @@ export class Match{
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
    if(prev.huntUnlocked&&user.poachingUnlocked)prev.poachingUnlocked=true
    if(prev.poachingUnlocked&&user.ambushUnlocked)prev.ambushUnlocked=true
+   if(prev.ambushUnlocked&&user.taxidermySeen)prev.taxidermySeen=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    if(prev.returnSpot){
     resumeLocation(this,prev,prev.returnSpot)
@@ -420,6 +421,7 @@ export class Match{
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
   if(p.huntUnlocked&&user.poachingUnlocked)p.poachingUnlocked=true
   if(p.poachingUnlocked&&user.ambushUnlocked)p.ambushUnlocked=true
+  if(p.ambushUnlocked&&user.taxidermySeen)p.taxidermySeen=true
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
@@ -1308,6 +1310,7 @@ export class Match{
    ...(p.huntEligible&&!p.huntUnlocked&&!this.publicCoins?.savingHunts?.has(p.id)&&{huntEligible:true}),
    ...(p.huntUnlocked&&{huntUnlocked:true}),
    ...(p.ambushUnlocked&&{ambushUnlocked:true,level:p.level,lynxBaitMadeAt:p.lynxBaitMadeAt}),
+   ...(p.taxidermySeen&&{taxidermySeen:true}),
    ...(this.hunting?.wild.lures.has(p.id)&&{huntWait:true}),
    ...(p.poachingUnlocked&&{poachingUnlocked:true}),
    ...(p.huntPermit&&{huntPermit:true}),

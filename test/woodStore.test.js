@@ -10,6 +10,7 @@ import {cellSize,plots} from '../shared/vega.js'
 import {dayAt,workFarm} from '../shared/farming.js'
 import {rollFish} from '../shared/fish.js'
 import {rollBird} from '../shared/birdSpecies.js'
+import {makeTrophy,trophyFits,taxidermyPrice} from '../shared/taxidermy.js'
 import {gameParts,smallGameLot} from '../shared/hunting.js'
 import {footprint,furnitureAt,nearFurniture,placementError,woodStock,SHED_KG} from '../shared/woodStore.js'
 
@@ -44,6 +45,106 @@ async function setup(t,home=true){
  }
  return {db,users,_id,p,neighbor,read,store,gardens,run,build}
 }
+
+test('Trofeos · el montaje y la tarifa dependen de la especie y de la tasación',()=>{
+ const large={species:'deer',points:12,size:1.52,value:{whole:1000}}
+ assert.equal(taxidermyPrice(large,'head'),105)
+ assert.equal(taxidermyPrice(large,'whole'),null)
+ assert.equal(taxidermyPrice({...large,value:{whole:100,eaten:true}},'head'),null)
+ assert.equal(taxidermyPrice({part:'meat',species:'boar',price:16},'head'),null)
+ const t=makeTrophy(large,'head','deer')
+ assert.equal(t.points,12)
+ assert.equal(t.size,1.52)
+ assert.match(t.name,/especial/)
+ assert.equal(trophyFits(t,'wall'),true)
+ assert.equal(trophyFits(t,'table'),false)
+ for(const species of ['rabbit','partridge','pigeon']){
+  const lot=smallGameLot({id:42,species,size:1.2,damage:0,value:{whole:20}})
+  assert.equal(taxidermyPrice(lot,'whole'),8)
+  assert.equal(makeTrophy(lot,'whole','small').size,1.2)
+ }
+ for(const species of ['rabbit','partridge','pigeon','lynx','vulture']){
+  const a={species,size:1,value:{whole:30}}
+  const whole=makeTrophy(a,'whole',species)
+  assert.ok(trophyFits(whole,'table')&&trophyFits(whole,'showcase'))
+  assert.equal(trophyFits(whole,'shelf'),!['lynx','vulture'].includes(species))
+  assert.ok(!trophyFits(whole,'wall'))
+  assert.equal(!!makeTrophy(a,'head','head'),species==='lynx')
+ }
+})
+
+test('Interior · la mesa exige nivel 16 y madera, las piezas no se pueden dejar en el huerto',integration,async t=>{
+ const {users,_id,p,run,read}=await setup(t)
+ for(const [kind,cost] of Object.entries({shelf:10,table:12,showcase:18})){
+  const craft=()=>run('craft',{kind,level:99,logs:500})
+  await users.updateOne({_id},{$set:{xp:xpForLevel(16)-1,'wood.logs':cost}})
+  assert.match((await craft()).error,/nivel 16/)
+  await users.updateOne({_id},{$set:{xp:xpForLevel(16),'wood.logs':cost-1}})
+  assert.match((await craft()).error,/leña/)
+  await users.updateOne({_id},{$set:{'wood.logs':cost}})
+  assert.equal((await craft()).crafted,kind)
+  assert.equal(p.wood.logs,0)
+  assert.ok((await run('place',{kind})).error)
+  assert.equal((await read()).wood[kind],1)
+ }
+})
+
+test('Interior · paredes, soportes, privacidad, traslado y recuperación sin duplicar la colección',integration,async t=>{
+ const {db,p,run,users,_id,build,neighbor,store,read,gardens}=await setup(t)
+ const head=makeTrophy({species:'boar',points:8,size:1.52,value:{whole:1000}},'head','colmillos')
+ const lynx=makeTrophy({species:'lynx',size:1,value:{whole:600}},'whole','lince')
+ const bird=makeTrophy({part:'small',species:'pigeon',weight:.6,price:30},'whole','torcaz')
+ await users.updateOne({_id},{$set:{trophies:[head,lynx,bird],xp:xpForLevel(16)}})
+ await build('cabin')
+ for(const kind of ['table','shelf'])assert.ifError((await run('craft',{kind})).error)
+ const make=(action,slot,args={})=>run('furnish',{action,area:'floor',slot,...args})
+ const wall={area:'walls',id:head.id}
+ assert.deepEqual((await run('collection')).homes,[{plot:key,cell}])
+ assert.ok((await store.request(neighbor,{op:'room',plot:key,cell})).error)
+ assert.ok((await make('mount',0,{id:bird.id})).error)
+ assert.ok((await make('place',0,{kind:'cabin'})).error)
+ assert.ok((await make('place',-1,{kind:'table'})).error)
+ assert.ok((await make('place',0,{kind:'table',area:'walls'})).error)
+ assert.ok((await make('mount',0,{area:'walls',id:bird.id})).error)
+ assert.ok((await make('mount',0,{area:'walls',id:'inventado'})).error)
+ assert.ifError((await make('mount',0,wall)).error)
+ assert.ifError((await make('place',0,{kind:'shelf'})).error)
+ assert.ok((await make('mount',0,{id:lynx.id})).error)
+ assert.ifError((await make('mount',0,{id:bird.id})).error)
+ assert.ifError((await make('place',1,{kind:'table'})).error)
+ const rev=p.wood.rev
+ assert.ifError((await make('mount',1,{id:lynx.id})).error)
+ assert.ok((await make('take',1,{id:lynx.id,rev})).error)
+ assert.ok((await make('pack',1)).error)
+ assert.ok((await make('move',0,{to:1})).error)
+ assert.ifError((await make('move',1,{to:5})).error)
+ assert.ok((await run('pack')).error)
+ const dest=cell+2
+ assert.deepEqual((await run('move',{kind:'cabin',cell:dest,from:cell})).filled,[dest])
+ const publicFarm=(await gardens.nearby(plot.gate.z)).farms[key]
+ assert.doesNotMatch(JSON.stringify(publicFarm),/colmillos|torcaz|"id"|"name"/)
+ assert.equal(publicFarm.furniture[0].room.floor[5].trophy.species,'lynx')
+ const next=setupWoodStore(db)
+ const open=()=>next.request(p,{op:'room',plot:key,cell:dest})
+ const saved=await open()
+ assert.deepEqual(saved.trophies,[])
+ assert.deepEqual(saved.room.walls[0],head)
+ assert.deepEqual(saved.room.floor[5].trophy,lynx)
+ assert.equal((await read()).woodStorage[key][cell],undefined)
+ for(const [slot,t] of [[5,lynx],[0,bird]]){
+  assert.ifError((await make('take',slot,{cell:dest,id:t.id})).error)
+  assert.ifError((await make('pack',slot,{cell:dest})).error)
+ }
+ assert.ok((await run('pack',{cell:dest})).error)
+ const q={op:'furnish',action:'take',cell:dest,plot:key,rev:p.wood.rev,slot:0,...wall}
+ const replies=await Promise.all([store.request(p,q),next.request({...p},q)])
+ assert.equal(replies.filter(r=>!r.error).length,1)
+ const again=await open()
+ assert.deepEqual(again.trophies,[lynx,bird,head])
+ assert.deepEqual(again.filled,[])
+ assert.ifError((await run('pack',{cell:dest})).error)
+ assert.equal((await read()).wood.cabin,1)
+})
 
 test('Cebo de lince · la mesa comprueba misión, nivel, aves y cupo diario sin retirar las aves',integration,async t=>{
  const {users,_id,p,run,read}=await setup(t)

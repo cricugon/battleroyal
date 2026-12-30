@@ -7,7 +7,7 @@ const moves={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0]}
 export const coordinates=(plot,cell)=>'Fila '+(Math.floor(cell/plot.cols)+1)+' · Columna '+(cell%plot.cols+1)
 const facing=rot=>rot?'Frente al este':'Frente al sur'
 
-export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,selected,changePlot,save,back}){
+export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,selected,changePlot,save,back,decorate}){
  const {farm,filled=[]}=result,pieces=farm.furniture??[]
  const {cols,rows}=plot
  const center=Math.floor(rows/2)*cols+Math.floor(cols/2)
@@ -88,9 +88,10 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
    <p>${piece.kind==='aviary'?'Jaulas ocupadas · '+(piece.birds?.length??0)+' / '+AVIARY_CAPACITY+' · '+facing(piece.rot):
     piece.kind==='cabin'?'Entrada al sur, en el centro de la fachada.':piece.kind==='coop'?
     'Entrada al sur del patio · '+(full?(piece.count??0)+'/20 aves · '+(piece.eggs===1?'1 huevo':(piece.eggs??0)+' huevos'):'Vacío'):full?'Con objetos guardados':'Mueble vacío'}</p>
+   ${piece.kind==='cabin'?'<div class="wdActions"><button class="wdGood wdDecorate">Decorar cabaña</button></div>':''}
    <div class="wdActions"><button class="wdGood wdMove">Mover</button><button class="wdPack" ${full?'disabled':''}>Guardar</button></div>`:
    `<p>${cell!=null?coordinates(plot,cell):'No hay muebles colocados.'}</p>
-    <div class="wdActions">${Object.entries(furniture).map(([id,f])=>
+    <div class="wdActions">${Object.entries(furniture).filter(([,f])=>!f.indoor).map(([id,f])=>
      `<button data-put="${id}" ${stock[id]?'':'disabled'}>${f.name} × ${stock[id]}</button>`).join('')}</div>`
   edit.innerHTML=`
    <h3>${piece?'Muebles · '+pieces.length:'Colocar aquí'}</h3>
@@ -106,6 +107,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
    find('select').focus({preventScroll:true})
   }
   if(piece){
+   if(piece.kind==='cabin')find('.wdDecorate').onclick=()=>decorate(plot,piece.cell)
    find('.wdMove').onclick=()=>prepare(piece.kind,piece)
    find('.wdPack').onclick=()=>save({op:'pack',cell:piece.cell},piece.kind)
    tell(piece.kind==='aviary'?(full?'Puedes moverlo con las aves. Recupéralas antes de guardar el expositor.':'Acércate al expositor para dejar aquí tus pájaros.'):
@@ -114,7 +116,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
   }else{
    if(cell!=null)find('.wdMark').innerHTML=footprintImage({x:cell%cols,z:Math.floor(cell/cols),w:1,h:1})
    for(const btn of edit.querySelectorAll('[data-put]'))btn.onclick=()=>prepare(btn.dataset.put,null,cell)
-   tell(Object.keys(furniture).some(id=>stock[id])?'Toca una casilla y elige qué colocar. También puedes tocar un mueble para moverlo.':
+   tell(Object.keys(furniture).some(id=>!furniture[id].indoor&&stock[id])?'Toca una casilla y elige qué colocar. También puedes tocar un mueble para moverlo.':
     pieces.length?'Toca un mueble para moverlo o guardarlo.':'Fabrica un mueble en la mesa de trabajo para colocarlo aquí.')
   }
  }

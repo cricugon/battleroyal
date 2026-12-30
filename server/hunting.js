@@ -166,7 +166,7 @@ export class Hunting{
   delete c.extraCargo
   delete c.cargoClaim
  }
- action(p,{action,id}){
+ action(p,{action,id,mount}){
   const m=this.match,now=m.now,h=p.hunt
   if(p.team||p.bot||p.jump||p.vehicle||p.barSeat!=null||p.boardSeat!=null||p.vegaBusy||
    p.trading||p.vault||p.dead||p.smoke||p.cinematic||!p.connected)return
@@ -183,6 +183,10 @@ export class Hunting{
   }else if(!p.huntUnlocked)return notice('Completa «Doce puntas» frente al cuartel para recoger caza')
   if(action==='drop'&&h)return this.drop(p)
   if(poachingLocked(p,h?.animal))return notice(poachingNotice)
+  if(!mission&&atHunter(p)&&p.ambushUnlocked&&!p.huntPermit){
+   if(!p.taxidermySeen&&['taxidermyIntro','sell','sellSmall'].includes(action))return m.counter?.introduceTaxidermy(p)
+   if(p.taxidermySeen&&action==='taxidermy')return m.counter?.orderTrophy(p,id,mount)
+  }
   if(action==='sellSmall'&&!mission&&!h&&atHunter(p))return m.counter?.sellSmall(p,id)
   if(action==='sell'&&h?.mode==='carry'&&h.animal.id===id&&atHunter(p)){
    return m.counter?.sellToHunter(p)

@@ -164,6 +164,8 @@ Fuentes en el [guion](../../shared/poaching.js), [el viaje](../../huntScene.js),
 
 **Cuenta y variantes.** Se puede saltar cada una de las cinco escenas con el mismo resultado. Una baja devuelve al portal y deja el coche disponible dos minutos. Al cancelar se retira el préstamo. Las manzanas nunca alteran el inventario real. El [servidor](../../server/huntMission.js) valida el claro, la subida y la espera. La [cuenta](../../server/publicRewards.js) registra un único final, hasta 80 XP y ninguna moneda. El jugador ya puede comprar los cebos. Tras las tres salidas desaparece el halo de misión. Siguen disponibles la venta de piezas y el aviso de ubicación del Montero.
 
+**Después de las tres salidas.** En la siguiente visita a Huertas, el Cazador enseña la cabeza de don Eustaquio y vuelve a contar las puntas de seis en seis. [La presentación](../../shared/taxidermyScene.js) se puede ver o saltar una vez por cuenta. A partir de ahí el jugador elige entre la venta y [el taller de taxidermia](comercios.md#el-taller-del-cazador). Es un servicio sin misión ni premio adicional. No se presupone que el jugador posea una cabaña.
+
 Fuentes en el [guion](../../shared/ambush.js), [el viaje](../../huntScene.js), [las indicaciones y los comentarios](../../huntMissionView.js) y la [ficha de misiones](../../missionHistory.js).
 
 ## El negocio del sedal

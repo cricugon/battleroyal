@@ -2,7 +2,10 @@ import {counterAt,shopAt} from '../shared/shops.js'
 import {load} from '../shared/catalog.js'
 import {still} from '../shared/motion.js'
 import {resetStance} from '../shared/stance.js'
-import {huntOffers} from '../shared/hunting.js'
+import {huntOffers,smallGame} from '../shared/hunting.js'
+import {taxidermyPrice} from '../shared/taxidermy.js'
+import {taxidermyDuration} from '../shared/taxidermyScene.js'
+import {woodStock} from '../shared/woodStore.js'
 import {fishOffers} from '../shared/fish.js'
 import {hunterRemark} from '../shared/hunterRemarks.js'
 import {patrolLines} from '../shared/huntTutorial.js'
@@ -138,13 +141,91 @@ export class StoreCounter{
    m.notice(p,stock.hunt?'Venta cancelada. La pieza queda en la puerta.':'Comprueba el saldo de la venta.')
   })
  }
- finishSale(p){
+ taxidermyScene(p,phase,details){
+  resetStance(p)
+  p.cinematic=true
+  p.input=still()
+  p.vx=p.vz=p.reloadAt=0
+  p.hunterSale={kind:'hunterSale',phase,since:this.match.now,...details}
+  p.hunterSale.duration=taxidermyDuration(p.hunterSale)
+ }
+ introduceTaxidermy(p){
+  if(!this.match.publicCoins||p.taxidermySeen||!p.poachingUnlocked)return
+  this.taxidermyScene(p,'taxidermyIntro',p.hunt?{animal:p.hunt.animal}:{})
+ }
+ orderTrophy(p,id,mount){
+  const m=this.match,h=p.hunt,bag=p.gameBag,life=p.life
+  if(!m.publicCoins||!p.poachingUnlocked||p.trading)return
+  const slot=h?-1:bag?.findIndex(b=>b.part==='small'&&smallGame(b)&&b.id===id)
+  const lot=h?.mode==='carry'?h.animal:bag?.[slot]
+  if(!lot||lot.id!==id||!taxidermyPrice(lot,mount))return m.notice(p,'Elige una pieza entera y su montaje.')
+  // El cierre de una pestaña solo puede guardar la mochila después de la
+  // confirmación. Si se reinicia el proceso durante el encargo, MongoDB
+  // contiene o bien la captura original o bien el trofeo, nunca ambos.
+  m.inventory.save(p)
+  const pending=m.inventory.pending.get(p.id),stamp=p.carriedAt
+  const origin={x:p.x,y:p.y,z:p.z,yaw:p.yaw}
+  this.beginTrade(p)
+  if(h)delete p.hunt
+  else bag.splice(slot,1)
+  let token
+  const submit=()=>m.publicCoins.credit(p,'store',async receipt=>{
+   await pending
+   const reward=await this.store.orderTrophy(p.id,token??=receipt,lot,mount,stamp)
+   return {coins:reward.coins,day:p.dailyStreak,reward}
+  },result=>{
+   if(!result){
+    // Si tampoco se pudo leer el recibo, resolver la misma reserva antes
+    // de desbloquear la mochila o de devolver una pieza ya transformada.
+    m.notice(p,'Comprobando el encargo con el Cazador…')
+    setTimeout(submit,3000).unref()
+    return
+   }
+   if(result.error){
+    if(!p.dead&&p.life===life){
+     if(h)p.hunt=h
+     else bag.splice(slot,0,lot)
+    }else if(h)m.hunting.release(lot,origin)
+    else m.addLoot(origin,'game',1,0,false,lot)
+    this.endTrade(p)
+    return m.notice(p,result.error)
+   }
+   const {trophy,price}=result
+   const current=m.players.get(p.id)
+   if(current&&!(current.wood?.rev>result.wood.rev))current.wood=woodStock(result.wood)
+   this.endTrade(p)
+   if(!p.connected||current!==p)return
+   if(p.dead||p.life!==life||!atHunter(p)||p.cinematic||m.missionFor(p)){
+    return m.notice(p,trophy.name+' · −'+price+' monedas')
+   }
+   const {species,size,points}=trophy
+   const animal={id:lot.id,species,size,points,damage:lot.damage??0,value:{whole:lot.value?.whole??lot.price}}
+   this.taxidermyScene(p,'taxidermy',{price,trophy,animal,mount})
+  })
+  submit()
+ }
+ finishSale(p,interrupted=false){
   if(!p.hunterSale)return
+  const intro=p.hunterSale.phase==='taxidermyIntro'
   p.cinematic=false
   delete p.hunterSale
+  if(!intro||interrupted)return
+  const m=this.match
+  this.beginTrade(p)
+  m.publicCoins.credit(p,'store',async()=>{
+   const reward=await this.store.learnTaxidermy(p.id)
+   return {coins:reward.coins,day:p.dailyStreak,reward}
+  },result=>{
+   this.endTrade(p)
+   if(!result||result.error)return m.notice(p,result?.error||'Vuelve a hablar con el Cazador.')
+   p.taxidermySeen=true
+   const current=m.players.get(p.id)
+   if(current?.ambushUnlocked)current.taxidermySeen=true
+   m.notice(p,'Taxidermia disponible · Trae una pieza entera al Cazador')
+  })
  }
  close(p,notice){
-  if(p?.hunterSale)this.finishSale(p)
+  if(p?.hunterSale)this.finishSale(p,true)
   const desk=Object.values(this.desks).find(d=>d.owner===p)
   if(!p||!desk)return
   desk.owner=null

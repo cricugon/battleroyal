@@ -148,6 +148,7 @@
 #bag .bg-empty h4{font-size:22px;color:#dfe3e3}
 #bag .bg-empty p{max-width:230px;font-size:14px;line-height:1.35}
 #bag .bg-row{gap:11px;padding:8px 0;border-bottom:1px solid var(--bg-line);min-height:53px}
+#bag .bg-trophies{margin-left:auto;min-width:60px;min-height:42px;border-radius:6px;background:var(--accent);color:#18242a;font:18px Cond,sans-serif}
 #bag .bg-row[data-bird-id]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:7px}
 #bag .bg-bird-check{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
  color:var(--bg-gold);font-size:14px;line-height:1.2}

@@ -14,6 +14,7 @@ import {addWoodFurniture} from './woodFurniture.js'
 import {DEMO as henDemo} from './shared/henLesson.js'
 import {makeCoop} from './coopModel.js'
 import {aviaryBirds} from './aviaryModel.js'
+import {cabinInterior} from './cabinInterior.js'
 import {huntTowers,towerClearance} from './shared/huntTowers.js'
 import {towerMaterial,addHuntTower} from './huntTowerModel.js'
 
@@ -581,26 +582,26 @@ function earthworks(parent,kit,plot,farm,now){
 }
 function clearCrops(yard){
  if(!yard.crops)return
- for(const {model} of yard.flocks??[])model?.userData.dispose()
- yard.flocks=null
+ for(const {model} of yard.details??[])model?.userData.dispose()
+ yard.details=null
  for(const inst of yard.crops.children)inst.dispose()
  yard.crops.removeFromParent()
  yard.crops=yard.farm=null
 }
-function animateFlocks(record,p,now){
- if(!record.flocks)return
- for(const entry of record.flocks){
+function animateDetails(record,p,now){
+ if(!record.details)return
+ for(const entry of record.details){
   const {b}=entry
   const aviary=b.kind==='aviary'
-  const range=aviary?(detailed?16:10):(detailed?44:30)
+  const range=b.room?(detailed?24:16):aviary?(detailed?16:10):(detailed?44:30)
   const visible=(b.x-p.x)**2+(b.z-p.z)**2<range**2
   if(visible&&!entry.model){
-   entry.model=aviary?aviaryBirds(b):makeCoop({dynamicOnly:true})
+   entry.model=b.room?cabinInterior(b.room):aviary?aviaryBirds(b):makeCoop({dynamicOnly:true})
    entry.model.position.set(b.x,.02,b.z)
    record.crops.add(entry.model)
   }
   if(entry.model)entry.model.visible=visible
-  if(visible)entry.model.userData.update(now,b)
+  if(visible)entry.model.userData.update?.(now,b)
  }
 }
 function animate(record,p,kit,visitors,farm,owner,now,dt){
@@ -617,7 +618,7 @@ function animate(record,p,kit,visitors,farm,owner,now,dt){
  const cabins=p.cabins?.[plot.id]
  if(d>126||!farm?.cells&&!cabins?.length)return clearCrops(record)
  const step=farm?.water?Math.floor((now-farm.water.start)/flowMs):-1
- if(record.crops&&farm===record.farm&&step===record.step&&cabins===record.cabins)return animateFlocks(record,p,now)
+ if(record.crops&&farm===record.farm&&step===record.step&&cabins===record.cabins)return animateDetails(record,p,now)
  clearCrops(record)
  record.crops=group(yard)
  // Los muros se actualizan con la colisión, incluso antes de recibir las
@@ -625,12 +626,12 @@ function animate(record,p,kit,visitors,farm,owner,now,dt){
  const pieces=farm?.furniture?.filter(f=>f.kind!=='cabin'&&f.kind!=='coop'&&f.kind!=='aviary')??[]
  if(cabins)for(const b of cabins){
   pieces.push({kind:b.kind??'cabin',cell:b.cell,rot:b.rot})
-  if(b.kind==='coop'&&(b.count||b.mask||b.eggs)||b.kind==='aviary'&&b.birds.length)(record.flocks??=[]).push({b})
+  if(b.room||b.kind==='coop'&&(b.count||b.mask||b.eggs)||b.kind==='aviary'&&b.birds.length)(record.details??=[]).push({b})
  }
  record.step=earthworks(record.crops,kit,plot,{cells:{},...farm,furniture:pieces},now)
  record.farm=farm
  record.cabins=cabins
- animateFlocks(record,p,now)
+ animateDetails(record,p,now)
 }
 
 export function createVega(scene){

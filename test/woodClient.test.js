@@ -24,6 +24,10 @@ test('Mesa · la huella y la rotación concuerdan con la huerta, incluso en lind
   assert.match(image,/#wdWater/)
   assert.match(image,/data-piece=/)
   for(const kind of Object.keys(furniture)){
+   if(furniture[kind].indoor){
+    assert.deepEqual(footprint(plot,kind,0),[])
+    continue
+   }
    const plan=placementPlan(plot,farm,kind)
    for(let z=0;z<plot.rows;z++)for(let x=0;x<plot.cols;x++){
     const cell=z*plot.cols+x,allowed=validCell(plot,cell)
@@ -103,6 +107,7 @@ test('Mesa · los niveles limitan la fabricación sin impedir colocar muebles ni
  for(const [kind,{level,cost,name}] of Object.entries(furniture)){
   const card=(n,logs=cost,lesson=false)=>recipeCard(kind,{[kind]:1,logs},n,{plot:plots[0],lesson})
   const unlocked=card(level)
+  if(furniture[kind].indoor)assert.match(unlocked,/Interior de cabaña/)
   assert.ok(unlocked.includes(name))
   assert.doesNotMatch(unlocked,/undefined|NaN|disabled/)
   assert.match(card(level,cost-1),/Falta 1</)
@@ -200,6 +205,7 @@ test('Armero · el límite de traslado respeta el peso de la munición y las res
 test('Huerta · las orientaciones disponibles de los modelos caben en sus casillas sin revelar el contenido',()=>{
  const plot=plots[1]
  for(const kind of Object.keys(furniture)){
+  if(furniture[kind].indoor)continue // Estas piezas se prueban en cabinInterior.test.js.
   const group=createWoodFurniture(kind)
   const box=new T.Box3().setFromObject(group)
   assert.ok(Math.abs(box.min.y)<.001&&box.max.y>1.4)

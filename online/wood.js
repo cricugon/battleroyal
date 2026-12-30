@@ -7,6 +7,7 @@ import {lynxBaitRecipe,lynxBaitState} from '../shared/lynxBait.js'
 import {navigate} from '../gamepadMenu.js'
 import {showLayout,coordinates} from './woodLayout.js'
 import {illustration} from './woodArt.js'
+import {cabinView,collectionView} from './cabinRoom.js'
 
 const number=new Intl.NumberFormat('es-ES',{maximumFractionDigits:3})
 const kg=n=>number.format(n)+'\u00a0kg'
@@ -17,7 +18,10 @@ const descriptions={
  armory:'Solo armas y munición · '+kg(ARMORY_KG),
  shed:'Capturas, semillas y más · '+kg(SHED_KG),
  coop:'Hasta 20 gallinas. Para criarlas, aprende con Axel en la Vega.',
- cabin:'Entra a pie por la puerta sur.',
+ cabin:'Entra por la puerta sur para decorar las paredes y el interior.',
+ table:'Para cualquier animal disecado en peana.',
+ shelf:'Para conejo, perdiz o torcaz en peana.',
+ showcase:'Para cualquier pieza en peana, tras el cristal.',
  aviary:AVIARY_CAPACITY+' jaulas bajo techo. Deja aquí tus pájaros para oírlos cantar.'
 }
 const hints={
@@ -49,7 +53,7 @@ export function recipeCard(kind,stock,level,{lesson,mission,plot}){
  const action=locked?'Bloqueado':missing>0?deficit:'Fabricar'
  return `<article${locked?' class="wdLocked"':''}>${illustration(kind)}
   <div><h3>${name}<span class="wdLevel">${badge}</span></h3>
-  <span>${cols} × ${rows} ${cols*rows===1?'casilla':'casillas'} · ${cost} de leña</span>
+  <span>${furniture[kind].indoor?'Interior de cabaña':cols+' × '+rows+(cols*rows===1?' casilla':' casillas')} · ${cost} de leña</span>
   <p>${descriptions[kind]}</p></div>
   <div class="wdActions">
    <button class="wdGood" data-make="${kind}" ${locked||missing>0||mission&&!lesson?'disabled':''} aria-label="Fabricar ${name}${locked?', requiere nivel '+required:missing>0?', '+deficit.toLowerCase()+' de leña':''}">${action}</button>
@@ -122,7 +126,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   e.stopPropagation()
   if(e.ctrlKey||e.altKey||e.metaKey||busy)return
   if(e.code==='KeyI')return finish()
-  if(find('.wdAviary')){
+  if(find('.wdAviary,.wcInterior,.wdCollection')){
    if((e.code==='Enter'||e.code==='Space')&&e.repeat)e.preventDefault()
    const direction={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}[e.code]
    if(direction&&e.target.tagName!=='SELECT'){
@@ -158,24 +162,30 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  function ownedPlots(){
   return plots.filter(t=>p.vegaOwned?.includes(t.id))
  }
- function workbench(me){
+ function workbench(me,section){
   mission=me.mission
   lesson=mission?.kind==='wood'&&mission.phase==='craft'
   stock=woodStock(me.wood)
   level=me.woodLevel??me.level??1
-  if(!stock.bench&&!lesson)return
+  if(!stock.bench&&!lesson&&section!=='collection')return
   bait=lesson?'':lynxBaitCard({...me,level})
   const here=plotAt(p.x,p.z)
   const owned=ownedPlots()
   plot=owned.includes(here)?here:owned[0]
   begin()
+  if(section==='collection'){
+   view('Taxidermia','Mis trofeos','')
+   return collection()
+  }
   recipes()
  }
  function recipes(success){
   const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>recipeCard(kind,stock,level,{lesson,mission,plot})).join('')
   const maps=lesson||mission||!plot?'':'<button class="wdManage">Mis huertas<span>Mover o guardar muebles</span></button>'
-  view('Nivel '+level+' · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+bait+maps)
+  const decor=lesson||mission?'':'<button class="wdManage wdCabins">Mis cabañas y trofeos<span>Decorar el interior</span></button>'
+  view('Nivel '+level+' · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+bait+maps+decor)
   if(maps)find('.wdManage').onclick=()=>loadPlan()
+  if(decor)find('.wdCabins').onclick=()=>collection()
   tell(success||(lesson?'Fabrica un leñero para continuar con Axel.':mission?'Termina el encargo para usar la mesa.':
    plot?'Elige una huerta y toca una casilla del plano.':'Necesitas una huerta propia para colocar los muebles.'))
   for(const btn of body.querySelectorAll('[data-make]'))btn.onclick=()=>{
@@ -183,12 +193,38 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    run({op:'craft',kind,rev:stock.rev},'Fabricando…',()=>{
     if(lesson){finish();message('Leñero fabricado');return}
     if(kind===lynxBaitRecipe.id){finish();message('Cebo de lince guardado en la mochila');return}
-    recipes('Has fabricado '+(kind==='cabin'?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+stock.logs+'.')
+    recipes('Has fabricado '+(kind==='cabin'||furniture[kind].indoor?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+stock.logs+'.')
     find('[data-place="'+kind+'"]:enabled')?.focus()
    })
   }
-  for(const btn of body.querySelectorAll('[data-place]'))btn.onclick=()=>loadPlan(btn.dataset.place)
+  for(const btn of body.querySelectorAll('[data-place]'))btn.onclick=()=>{
+   const kind=btn.dataset.place
+   if(furniture[kind].indoor)return collection(kind)
+   loadPlan(kind)
+  }
   body.querySelector('button:enabled')?.focus({preventScroll:true})
+ }
+ function collection(preferred){
+  run({op:'collection'},'Buscando tus trofeos…',result=>{
+   collectionView({result,view,find,tell,decorate,preferred,back:stock.bench&&level?()=>recipes():null})
+  })
+ }
+ function decorate(here,cell,preferred){
+  if(!dialog.open){
+   mission=lesson=level=null
+   begin()
+   view('Interior','Decorar cabaña','')
+  }
+  plot=here
+  function draw(result,selected){
+   cabinView({plot,cell,result,find,view,tell,selected,preferred,back:()=>collection(),save:q=>{
+    run({op:'furnish',plot:plot.id,cell,rev:stock.rev,...q},'Guardando el interior…',r=>{
+     draw(r,{area:q.area,slot:q.to??q.slot})
+     tell({take:'Trofeo recuperado.',mount:'Trofeo colocado.',move:'Posición guardada.',place:'Mueble colocado.',pack:'Mueble guardado.'}[q.action])
+    })
+   }})
+  }
+  run({op:'room',plot:plot.id,cell},'Consultando la cabaña…',result=>draw(result))
  }
  function loadPlan(kind,from,id=plot.id){
   run({op:'plan',plot:id},'Consultando la huerta…',result=>{
@@ -198,7 +234,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   })
  }
  function renderPlan(result,options){
-  layout=showLayout({find,tell,view,plot,owned:ownedPlots(),stock,result,...options,
+  layout=showLayout({find,tell,view,plot,owned:ownedPlots(),stock,result,...options,decorate,
    changePlot:(id,kind)=>loadPlan(kind,null,id),back:()=>recipes(),save:savePlan})
  }
  function savePlan(q,kind){
@@ -351,5 +387,5 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   find('nav [aria-pressed=true]').focus({preventScroll:true})
   tell(confirmation||(r.inside.length&&tab==='withdraw'?'Puedes moverlo lleno. Para guardarlo en el inventario, vacíalo primero.':hints[kind]))
  }
- return {workbench,store,finish,get open(){return dialog.open},get plot(){return plot?.id}}
+ return {workbench,store,decorate,finish,get open(){return dialog.open},get plot(){return plot?.id}}
 }

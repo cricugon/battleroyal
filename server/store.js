@@ -16,6 +16,7 @@ import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
 import {setupCoto} from './coto.js'
 import {sellHunt,huntLimitError} from './huntSales.js'
+import {taxidermyBank} from './taxidermy.js'
 import {annotate} from './wallet.js'
 import {barLabel,shopLabel} from './walletLabels.js'
 
@@ -351,5 +352,5 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   if(failure)throw failure
   return {coins,error:'No tienes suficientes monedas.'}
  }
- return {read,trade,barOrder,recoverCotos:coto.recoverCotos,retryCotos:coto.retryCotos,...setupBoardBank(db)}
+ return {read,trade,barOrder,recoverCotos:coto.recoverCotos,retryCotos:coto.retryCotos,...setupBoardBank(db),...taxidermyBank(users,clock)}
 }
