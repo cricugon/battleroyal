@@ -40,8 +40,9 @@ export async function setupSuspensions(db, connections, hops) {
     if (!key) return
     let result
     for (const row of active.values()) {
-      if (row.blockIp && row.until > Date.now() && row.networks?.includes(key) &&
-          (!result || row.until > result.until)) result = row
+      if (!row.blockIp || !suspended(row) || !row.networks?.includes(key)) continue
+      if (row.permanent === true) return row
+      if (!result || row.until > result.until) result = row
     }
     return result
   }
@@ -58,15 +59,17 @@ export async function setupSuspensions(db, connections, hops) {
   }
 
   // Solo se persisten huellas de conexiones autenticadas de la cuenta
-  // señalada. Caducan con la orden, sin extender el plazo ni propagar
-  // el bloqueo a las otras redes de alguien que comparta esta IP.
+  // señalada. Duran lo que dure la orden y no arrastran las demás
+  // conexiones de un tercero que comparta esta IP.
   async function bind(row, key) {
-    if (!row?.blockIp || !key || row.until <= Date.now() || row.networks?.includes(key)) return
-    const { _id, until } = row
-    const result = await orders.updateOne({ _id, until, blockIp: true }, { $addToSet: { networks: key } })
+    if (!row?.blockIp || !key || !suspended(row) || row.networks?.includes(key)) return
+    const { _id, requestedAt, until } = row
+    const scope = row.permanent === true ? { permanent: true } : { until }
+    const result = await orders.updateOne({ _id, requestedAt, blockIp: true, ...scope }, { $addToSet: { networks: key } })
     if (!result.matchedCount) return
     const current = active.get(_id.toHexString())
-    if (current?.until?.getTime() === until.getTime()) {
+    if (current?.blockIp && current.permanent === row.permanent &&
+        current.requestedAt?.getTime() === requestedAt?.getTime() && current.until?.getTime() === until?.getTime()) {
       current.networks ??= []
       if (!current.networks.includes(key)) current.networks.push(key)
     }
@@ -77,13 +80,16 @@ export async function setupSuspensions(db, connections, hops) {
     const next = new Map()
     for (let row of rows) {
       if (row.permanent === true) {
-        // Una orden permanente solo afecta a la cuenta. Quitar el plazo
-        // provisional de versiones anteriores la deja fuera del índice TTL.
-        if (!row.startedAt || row.until != null || row.durationMs != null || row.blockIp || row.networks) {
+        // El alcance de red es opcional, también en las órdenes sin fecha.
+        // Conservar las huellas ya confirmadas al retirar el plazo provisional.
+        if (!row.startedAt || row.until != null || row.durationMs != null || (row.blockIp && !row.networkStartedAt)) {
           const { _id, requestedAt } = row
           row = await orders.findOneAndUpdate({ _id, requestedAt, permanent: true }, [
-            { $set: { startedAt: { $ifNull: ['$startedAt', '$$NOW'] } } },
-            { $unset: ['until', 'durationMs', 'blockIp', 'networks'] }
+            { $set: {
+              startedAt: { $ifNull: ['$startedAt', '$$NOW'] },
+              networkStartedAt: { $cond: ['$blockIp', { $ifNull: ['$networkStartedAt', '$$NOW'] }, '$$REMOVE'] }
+            } },
+            { $unset: ['until', 'durationMs'] }
           ], { returnDocument: 'after' })
         }
       } else if (!row.until) {
