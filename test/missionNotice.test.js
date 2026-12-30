@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {missionNotice,updateNotice} from '../missionNotice.js'
+import {missionNotice,updateNotice,lobbyNotices} from '../missionNotice.js'
 
 function page(t){
  const calls=[],modals=[]
@@ -70,4 +70,51 @@ test('Invitación · es independiente del aviso de monedas y del de reinicio, y 
  modals[1].close()
  await restart
  assert.deepEqual(calls,[['/api/mission-guide-notice','uno'],['/api/update-notice','uno']])
+})
+
+test('Convivencia · una cuenta nueva termina la guía y el aviso de reinicio antes de leer cómo reportar',async t=>{
+ const {calls,modals}=page(t)
+ const guide=new EventTarget(),user={id:'nueva'}
+ const next=()=>new Promise(resolve=>setImmediate(resolve))
+ const start=lobbyNotices(user,()=>guide)
+ assert.deepEqual(modals.map(m=>m.id),['missionNotice'])
+ modals[0].close('missions')
+ await next()
+ assert.equal(modals.length,1)
+ guide.dispatchEvent(new Event('close'))
+ await next()
+ assert.deepEqual(modals.map(m=>m.id),['missionNotice','updateNotice'])
+ modals[1].close()
+ await next()
+ const notice=modals[2]
+ assert.equal(notice.id,'reportNotice')
+ assert.match(notice.innerHTML,/jugadores en línea.*Reportar.*Enviar reporte/)
+ assert.match(notice.innerHTML,/4 jugadores distintos.*menos de 1 hora.*expulsa/)
+ assert.match(notice.innerHTML,/cuenta y su IP.*12 horas.*ninguna otra cuenta/)
+ assert.match(notice.innerHTML,/autofocus>Entendido/)
+ assert.equal(user.reportNoticeSeen,undefined)
+ notice.close()
+ await start
+ assert.equal(user.reportNoticeSeen,true)
+ assert.deepEqual(calls,[['/api/mission-guide-notice','nueva'],['/api/update-notice','nueva'],['/api/report-notice','nueva']])
+})
+
+test('Convivencia · recuerda la lectura por cuenta y reintenta guardarla sin abrir otro aviso',async t=>{
+ const {calls,modals}=page(t)
+ const veteran={id:'uno',missionGuideSeen:true,updateNoticeSeen:true}
+ const start=lobbyNotices({...veteran})
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(modals[0].id,'reportNotice')
+ modals[0].close()
+ await start
+ await lobbyNotices({...veteran})
+ await lobbyNotices({...veteran,id:'otro',reportNoticeSeen:true})
+ assert.equal(modals.length,1)
+ assert.deepEqual(calls,[['/api/report-notice','uno'],['/api/report-notice','uno']])
+ const other=lobbyNotices({...veteran,id:'dos'})
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(modals[1].id,'reportNotice')
+ modals[1].close()
+ await other
+ assert.deepEqual(calls[2],['/api/report-notice','dos'])
 })

@@ -16,7 +16,7 @@ import {openHistory} from './history.js'
 import {openWallet} from './wallet.js'
 import {openCaptures} from '../captureHistory.js'
 import {openMissions} from '../missionHistory.js'
-import {missionNotice,updateNotice} from '../missionNotice.js'
+import {lobbyNotices} from '../missionNotice.js'
 import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
@@ -105,11 +105,11 @@ async function status(){
  }
 }
 const missionGuide=user=>openMissions(user,user?request:undefined,{online:true})
-const inviteToMissions=user=>missionNotice(user,()=>missionGuide(user))
+const showNotices=user=>lobbyNotices(user,()=>missionGuide(user))
 async function refresh(){
  const {user}=await request('me')
  profile(user)
- if(!user)return inviteToMissions(null)
+ if(!user)return showNotices(null)
  // Es solo el aviso de portada. La reserva se consulta de nuevo al pulsar.
  request('playing').then(({remaining})=>{
   if(current?.id!==user.id||!remaining)return
@@ -117,10 +117,7 @@ async function refresh(){
   showDuelEntry()
  }).catch(()=>{})
  // No gastar el tiempo de una reserva mientras se lee la explicación.
- if(!activity&&!returnToCircuit){
-  await inviteToMissions(user)
-  await updateNotice(user)
- }
+ if(!activity&&!returnToCircuit)await showNotices(user)
 }
 el('homePlayers').onclick=()=>{
  if(!current)return
@@ -313,8 +310,7 @@ el('authform').onsubmit=async e=>{
   if(!current){
    const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
    profile(data.user)
-   await inviteToMissions(data.user)
-   await updateNotice(data.user)
+   await showNotices(data.user)
   }
   if(e.submitter===el('setupAvatar')||e.submitter===el('loginHistory')){
    busy(false)
@@ -404,7 +400,7 @@ refresh().catch(e=>{
   return
  }
  displayError('No se pudo consultar la sesión.')
- return inviteToMissions(null)
+ return showNotices(null)
 }).finally(()=>{
  busy(false)
  sessionStorage.removeItem('rr-circuit')

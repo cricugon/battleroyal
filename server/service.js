@@ -6,6 +6,7 @@ import {Server} from 'socket.io'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupAuth} from './auth.js'
 import {AccountSuspended,setupSuspensions} from './suspensions.js'
+import {setupReports} from './playerReports.js'
 import {setupHistory} from './history.js'
 import {setupWallet} from './walletHistory.js'
 import {setupSoloActivity} from './soloActivity.js'
@@ -148,6 +149,21 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   if(!await auth.identify(req))return res.status(401).json({error:'Inicia sesión para ver los jugadores.'})
   res.json(online.snapshot())
  })
+ const terminate=(s,reason)=>{
+  s.emit('end',reason)
+  s.disconnect(true)
+ }
+ function* connections(){
+  for(const [id,s] of clients)if(s.connected){
+   yield {id,key:s.data.networkTag,end:reason=>terminate(s,reason)}
+  }
+  for(const entry of online.httpPlayers(Date.now())){
+   yield {id:entry.player.id,key:entry.networkTag,end:()=>online.revoke(entry.key)}
+  }
+ }
+ const suspensions=await setupSuspensions(db,connections,app.get('trust proxy')||0)
+ auth.networkTag=suspensions.tag
+ setupReports(app,auth,suspensions)
  app.get('/api/download',(req,res)=>{
   const archive=findArchive()
   if(!archive)return res.sendStatus(404)
@@ -190,20 +206,6 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    next()
   }catch(err){next(err instanceof AccountSuspended?err:new Error('No se ha podido validar la sesión.'))}
  })
- const terminate=(s,reason)=>{
-  s.emit('end',reason)
-  s.disconnect(true)
- }
- function* connections(){
-  for(const [id,s] of clients)if(s.connected){
-   yield {id,key:s.data.networkTag,end:reason=>terminate(s,reason)}
-  }
-  for(const entry of online.httpPlayers(Date.now())){
-   yield {id:entry.player.id,key:entry.networkTag,end:()=>online.revoke(entry.key)}
-  }
- }
- const suspensions=await setupSuspensions(db,connections,app.get('trust proxy')||0)
- auth.networkTag=suspensions.tag
  auth.events.on('revoke',key=>{
   online.revoke(key)
   for(const s of clients.values())if(auth.sessionKey(s.request)===key)terminate(s,'Sesión cerrada.')

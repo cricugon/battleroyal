@@ -74,6 +74,12 @@ Si tu cuenta ya está jugando o en la cola de un duelo, al entrar en multijugado
 
 Al elegir el mismo modo conservas la partida, el equipo y la puntuación, o tu puesto en la cola. Si eliges otro modo, sales del anterior. El aviso indica cuándo el cambio implica abandonar un duelo en curso. El modo Individual funciona de forma independiente.
 
+## Convivencia y reportes
+
+En **Jugadores en línea**, pulsa la bandera junto al nombre o abre el perfil y elige **Reportar**. Revisa el nombre antes de pulsar **Enviar reporte**. También puedes hacerlo desde las colas de duelo y de karts. Usa esta opción para avisar de acoso, insultos o trampas.
+
+Si **4 cuentas distintas** reportan a un jugador en **menos de una hora**, el servidor lo expulsa y bloquea su cuenta y su IP durante **12 horas**. El bloqueo afecta a otras cuentas que usen esa misma IP. Solo se admite un reporte por cuenta contra el mismo jugador en la última hora. Repetir el envío no renueva el plazo. El servidor conserva los reportes al reiniciarse.
+
 ## Avisos de actividades
 
 En **Todos contra todos**, cuando alguien abre una cola de **Duelo por equipos**, **Carrera de karts**, **Brisca** o **Dominó**, aparece un aviso durante **18 segundos**. También lo recibes al entrar al servidor si la cola sigue abierta y quedan plazas. Muestra quién organiza la partida, cuántos se han apuntado y, en el bar, la apuesta por persona. Si te falta algún requisito, el aviso indica el motivo en lugar de ofrecerte entrar.

@@ -1,4 +1,5 @@
 import {henArt} from './henArt.js'
+import {reportThreshold,reportWindowHours,reportBanHours} from './shared/reportRules.js'
 
 const key='robledo-guia-misiones-v1'
 const guestReceipt=key+':pendiente'
@@ -26,23 +27,49 @@ function remember(user,path){
   body:JSON.stringify({userId:user.id}),keepalive:true}).catch(()=>{})
 }
 
-export async function updateNotice(user){
- if(!user||user.updateNoticeSeen)return
- const localKey='robledo-actualizaciones-v1:'+user.id
+async function accountNotice(user,id,key,path,content){
+ const field=id+'Seen'
+ if(!user||user[field])return
+ const localKey=key+':'+user.id
  let seen=false
  try{seen=localStorage.getItem(localKey)==='1'}catch{}
  if(!seen){
-  await showNotice('updateNotice',`
+  await showNotice(id,content)
+  try{localStorage.setItem(localKey,'1')}catch{}
+ }
+ user[field]=true
+ remember(user,path)
+}
+
+export function updateNotice(user){
+ return accountNotice(user,'updateNotice','robledo-actualizaciones-v1','update-notice',`
    <div id="noticeMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/></svg> Actualizaciones</div>
    <h2 id="noticeTitle">Cuando veas el aviso de reinicio</h2>
    <p id="noticeReward">Añadimos mejoras y misiones a menudo. Si ves el aviso, <strong>espera para empezar una misión</strong>. El reinicio puede interrumpirla.</p>
    <p id="noticeRisk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6V5a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1M4 20V10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM8 14h8m-2 0v3"/></svg>
     <span>En Todos contra todos vuelves al mismo sitio si sigues con vida. Guardamos tu progreso, mochila, vehículos de uso libre y carga. Los plazos siguen corriendo. <strong>Cambiar de modo</strong> conserva la mochila. <strong>Salir</strong> la vacía.</span>
    </p>`)
-  try{localStorage.setItem(localKey,'1')}catch{}
- }
- user.updateNoticeSeen=true
- remember(user,'update-notice')
+}
+
+// Completar cada aviso, incluida la guía opcional, antes de abrir el siguiente.
+export async function lobbyNotices(user,openGuide){
+ await missionNotice(user,openGuide)
+ if(!user)return
+ await updateNotice(user)
+ const hours=n=>n+' '+(n===1?'hora':'horas')
+ await accountNotice(user,'reportNotice','robledo-convivencia-v1','report-notice',`
+  <div id="noticeMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5Z M8.5 11.5l2.5 2.6 4.8-5.3"/></svg>Convivencia</div>
+  <h2 id="noticeTitle">Cómo reportar a un jugador</h2>
+  <div id="noticeReward">
+   <p>En la lista de <strong>jugadores en línea</strong>, pulsa la bandera de <strong>Reportar</strong>. Comprueba el nombre y confirma con <strong>Enviar reporte</strong>.</p>
+   <div class="reportRule">
+    <p>Si <strong>${reportThreshold} jugadores distintos</strong> reportan a la misma persona en <strong>menos de ${hours(reportWindowHours)}</strong>, el servidor la expulsa.</p>
+    <p>Su cuenta y su IP quedan bloqueadas durante <strong>${hours(reportBanHours)}</strong>. Hasta entonces, ninguna otra cuenta podrá entrar desde esa IP.</p>
+   </div>
+  </div>
+  <p id="noticeRisk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V3m0 1q4-3 8-1t7 0v10q-3 2-7 0t-8 1"/></svg>
+   <span>Usa los reportes para denunciar acoso, insultos o trampas. No reportes por pique.</span>
+  </p>`)
 }
 
 export async function missionNotice(user,openGuide){

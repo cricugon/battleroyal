@@ -6,6 +6,7 @@ import {MongoClient,ObjectId} from 'mongodb'
 import {io} from 'socket.io-client'
 import {createService} from '../dist/service.mjs'
 import {clientIP} from '../server/suspensions.js'
+import {recordReport} from '../server/playerReports.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
@@ -75,6 +76,115 @@ async function setup(t){
  }
  return {db,orders,api,register,enter,restart}
 }
+
+test('Reportes · cuatro cuentas en menos de una hora expulsan al jugador y bloquean la conexión 12 horas',integration,async t=>{
+ proxy(t)
+ const {orders,api,register,enter,restart}=await setup(t)
+ const ip='8.8.4.4',other='1.1.1.1'
+ const target=await register('Vecino',ip),alt=await register('OtraCuenta',ip)
+ const voters=await Promise.all(['Alba','Olmo','Luz','Raul'].map(name=>register(name,other)))
+ const _id=new ObjectId(target.id)
+ const send=(voter,extra={})=>api('report',voter.cookie,{userId:voter.id,targetId:target.id,...extra},voter.ip)
+ const vote=async(voter,expected={ok:true})=>{
+  const res=await send(voter)
+  assert.equal(res.status,200)
+  assert.deepEqual(await res.json(),expected)
+ }
+ assert.equal((await api('report','',{targetId:target.id},other)).status,401)
+ assert.equal((await send(voters[0])).status,409)
+ await enter(target,'public','welcome')
+ assert.equal((await send(target)).status,400)
+ assert.equal((await send(voters[0],{userId:voters[1].id})).status,403)
+ assert.equal((await send(voters[0],{targetId:{$ne:null}})).status,400)
+ assert.equal(await orders.countDocuments({_id}),0)
+ await vote(voters[0])
+ const first=await orders.findOne({_id})
+ await Promise.all([vote(voters[0],{duplicate:true}),vote(voters[0],{duplicate:true})])
+ assert.deepEqual(await orders.findOne({_id}),first)
+ await Promise.all(voters.slice(1,3).map(v=>vote(v)))
+ assert.equal((await orders.findOne({_id})).reports.length,3)
+ await restart()
+ const a=await enter(target,'public','welcome'),b=await enter(alt,'duel','duel:queue')
+ const witness=await enter(voters[0],'public','welcome')
+ await vote(voters[0],{duplicate:true})
+ const kicked=[a,b].map(({socket})=>once(socket,'end',{signal:AbortSignal.timeout(3000)}))
+ await vote(voters[3])
+ const [[reason],[network]]=await Promise.all(kicked)
+ assert.match(reason,/4 reportes/)
+ assert.match(network,/conexión/)
+ assert.ok(witness.socket.connected)
+ const order=await orders.findOne({_id})
+ assert.equal(order.until-order.startedAt,12*3600000)
+ assert.equal(order.blockIp,true)
+ assert.equal(order.networks.length,1)
+ assert.notEqual(order.networks[0],ip)
+ assert.equal(order.reportExpiry,undefined)
+ assert.equal(order.reports,undefined)
+ assert.equal((await api('me',target.cookie,undefined,'9.9.9.9')).status,403)
+ assert.equal((await api('me',alt.cookie,undefined,ip)).status,403)
+ assert.equal((await api('me',voters[0].cookie,undefined,other)).status,200)
+ assert.equal((await api('register','',{name:'NuevaCuenta',password:randomUUID()},ip)).status,403)
+ await restart()
+ assert.equal((await api('me',alt.cookie,undefined,ip)).status,403)
+ assert.deepEqual((await orders.findOne({_id})).until,order.until)
+ t.mock.timers.enable({apis:['Date'],now:order.until.getTime()})
+ try{
+  assert.equal((await api('me',target.cookie,undefined,ip)).status,200)
+  assert.equal((await api('me',alt.cookie,undefined,ip)).status,200)
+ }finally{t.mock.timers.reset()}
+})
+
+test('Reportes · expulsión de Individual por HTTP y lectura del aviso al cambiar de dispositivo',integration,async t=>{
+ proxy(t)
+ const {orders,api,register,restart}=await setup(t)
+ const ip='8.8.8.8',other='1.0.0.1'
+ const target=await register('Encina',ip),alt=await register('Roble',ip)
+ const voters=await Promise.all(['Junco','Alamo','Olivo','Sauce'].map(name=>register(name,other)))
+ const reader=voters[0]
+ const read=userId=>api('report-notice',reader.cookie,{userId},other)
+ assert.equal((await read(target.id)).status,409)
+ assert.equal((await read(reader.id)).status,200)
+ const me=async()=> (await (await api('me',reader.cookie,undefined,other)).json()).user
+ assert.equal((await me()).reportNoticeSeen,true)
+ const play=()=>api('solo/activity',target.cookie,{id:'0'.repeat(32),userId:target.id,seq:1,event:'play'},ip)
+ assert.equal((await play()).status,204)
+ const report=v=>api('report',v.cookie,{targetId:target.id,userId:v.id},other)
+ const responses=await Promise.all(voters.map(report))
+ for(const r of responses)assert.equal(r.status,200)
+ const row=await orders.findOne({_id:new ObjectId(target.id)})
+ assert.equal(row.networks.length,1)
+ const list=await (await api('players',reader.cookie,undefined,other)).json()
+ assert.ok(!list.players.some(p=>p.id===target.id))
+ assert.equal((await api('me',alt.cookie,undefined,ip)).status,403)
+ assert.equal((await play()).status,403)
+ await restart()
+ assert.equal((await me()).reportNoticeSeen,true)
+})
+
+test('Reportes · ventana móvil estricta, concurrencia y prioridad de las órdenes manuales',integration,async t=>{
+ const {orders}=await setup(t)
+ const _id=new ObjectId(),now=Date.now()
+ const submit=(by,ms)=>recordReport(orders,String(_id),by,[],new Date(now+ms))
+ assert.equal(await submit('uno',0),'accepted')
+ assert.equal(await submit('dos',5),'accepted')
+ assert.equal(await submit('tres',7),'accepted')
+ assert.equal(await submit('uno',3599999),'duplicate')
+ assert.equal(await submit('cuatro',3600000),'accepted')
+ assert.deepEqual((await orders.findOne({_id})).reports.map(r=>r.by),['dos','tres','cuatro'])
+ const result=await Promise.all(['uno','cinco','seis','siete'].map(by=>submit(by,3600001)))
+ assert.equal(result.filter(s=>s==='suspended').length,1)
+ assert.equal(result.filter(s=>s==='blocked').length,3)
+ const order=await orders.findOne({_id})
+ assert.equal(order.until.getTime(),now+3600001+12*3600000)
+ assert.equal(await submit('uno',3600001+12*3600000),'accepted')
+ assert.equal((await orders.findOne({_id})).reports.length,1)
+ for(const fields of [{permanent:true},{durationMs:5000,until:null},{until:new Date(now+24*3600000)}]){
+  const manual={_id,...fields,reason:'Moderación',requestedAt:new Date(now)}
+  await orders.replaceOne({_id},manual)
+  assert.equal(await submit('dos',1),'blocked')
+  assert.deepEqual(await orders.findOne({_id}),manual)
+ }
+})
 
 test('La suspensión expulsa solo a la cuenta indicada, persiste y caduca sin renovar la sesión',integration,async t=>{
  const {orders,api,register,enter,restart}=await setup(t)

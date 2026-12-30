@@ -2,6 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 import ipaddr from 'ipaddr.js'
 import proxyaddr from 'proxy-addr'
+import { recordReport } from './playerReports.js'
 
 const clock = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'medium'
@@ -18,11 +19,14 @@ export class AccountSuspended extends Error {
   }
 }
 
-// Solo el operador puede escribir órdenes en MongoDB. El plazo comienza
-// cuando el servidor las recoge y nunca vuelve a empezar al reiniciar.
+// Las órdenes manuales arrancan al recogerlas. Las de convivencia ya
+// llevan las fechas del cuarto reporte. Ninguna se renueva al reiniciar.
 export async function setupSuspensions(db, connections, hops) {
   const orders = db.collection('accountSuspensions')
   await orders.createIndex({ until: 1 }, { expireAfterSeconds: 0 })
+  await orders.createIndex({ reportExpiry: 1 }, {
+    expireAfterSeconds: 0, partialFilterExpression: { requestedAt: null, until: null, permanent: null }
+  })
   const { secret } = await db.collection('serverSettings').findOneAndUpdate(
     { _id: 'connectionKey' }, { $setOnInsert: { secret: randomBytes(32).toString('hex') } },
     { upsert: true, returnDocument: 'after' })
@@ -76,7 +80,9 @@ export async function setupSuspensions(db, connections, hops) {
   }
 
   async function refresh() {
-    const rows = await orders.find({ $or: [{ until: null }, { until: { $gt: new Date() } }, { permanent: true }] }).toArray()
+    const rows = await orders.find({ $or: [
+      { until: null, durationMs: { $gt: 0 } }, { until: { $gt: new Date() } }, { permanent: true }
+    ] }).toArray()
     const next = new Map()
     for (let row of rows) {
       if (row.permanent === true) {
@@ -108,13 +114,28 @@ export async function setupSuspensions(db, connections, hops) {
     disconnect()
   }
 
+  // El sondeo anterior nunca debe reinstalar su copia tras una expulsión.
+  function reload() {
+    const task = (pending ?? Promise.resolve()).then(refresh)
+    const done = task.catch(error => console.error('Error al consultar suspensiones', error.name))
+      .finally(() => { if (pending === done) pending = null })
+    pending = done
+    return task
+  }
   await refresh()
-  const poll = setInterval(() => {
-    pending ??= refresh().catch(error => console.error('Error al consultar suspensiones', error.name))
-      .finally(() => { pending = null })
-  }, 5000).unref()
+  const poll = setInterval(() => { if (!pending) reload() }, 5000).unref()
   return {
     tag,
+    async report(targetId, reporter) {
+      // Solo cuentan conexiones autenticadas y visibles en la lista, tanto
+      // por socket como por los latidos de Individual y Contrarreloj.
+      const live = [...connections()].filter(c => c.id === targetId)
+      if (!live.length) return 'offline'
+      const networks = [...new Set(live.map(c => c.key).filter(Boolean))]
+      const result = await recordReport(orders, targetId, reporter, networks)
+      if (result === 'suspended') await reload()
+      return result
+    },
     async check(req, id, switching = false) {
       const row = active.get(id)
       const key = tag(req)

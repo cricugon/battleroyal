@@ -28,11 +28,12 @@
 #rosterBody{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;min-height:0;grid-template-rows:minmax(0,1fr)}
 .rosterList{display:flex;flex-direction:column;min-height:0}
 .rosterCols,.rosterRow{display:grid;grid-template-columns:var(--columns);align-items:center;text-align:center}
-.rosterCols{color:var(--muted);font:14px/1 Cond;letter-spacing:.08em;text-transform:uppercase;padding:10px 0;background:#0e1b24;border-radius:6px 6px 0 0}
+.rosterCols{color:var(--muted);font:14px/1 Cond;letter-spacing:.08em;text-transform:uppercase;padding:10px 44px 10px 0;background:#0e1b24;border-radius:6px 6px 0 0}
 .rosterCols :nth-child(2){text-align:left}
 #rows,#playerProfile{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#738793 #101c25;scrollbar-width:thin}
 #rows{max-height:360px;scroll-padding-block:3px}
-.rosterRow{width:100%;min-height:60px;border-bottom:1px solid var(--line);font:19px/1.08 Cond;touch-action:pan-y}
+.rosterEntry{display:grid;grid-template-columns:minmax(0,1fr) 44px;border-bottom:1px solid var(--line)}
+.rosterRow{width:100%;min-height:60px;font:19px/1.08 Cond;touch-action:pan-y}
 .rosterRow:hover{background:#ffffff0b}
 .rosterRow:focus-visible{outline-offset:-2px}
 .rosterRow[aria-pressed=true]{background:linear-gradient(90deg,#ffcb4924,#ffcb490c);box-shadow:inset 3px 0 var(--gold)}
@@ -87,6 +88,39 @@
 #memberSince{font-size:13px;color:var(--muted);padding-top:13px;border-top:1px solid var(--line)}
 #memberSince:empty{display:none}
 #rosterHint{color:var(--muted);font-size:14px}
+:is(#scores,#duelList,#raceList) .reportPlayer{
+ align-self:center;justify-content:center;flex:none;width:42px;height:42px;min-height:0;padding:0;
+ color:#ffb1a3;background:transparent;border-radius:7px;touch-action:pan-y
+}
+.reportPlayer svg{width:19px;height:19px}
+#scores .profileInfo .reportPlayer{width:100%;margin-top:11px;gap:8px;font:17px Cond;border:1px solid #ffb1a350}
+:is(#scores,#duelList,#raceList) .reportPlayer:is(:focus-visible,:hover){
+ background:#ff8a7026;outline-offset:-2px;color:#ffd2c9
+}
+#duelList li{grid-auto-flow:column}
+#duelList .duelMeta{flex-wrap:wrap}
+#duelList :is(.duelReady,.duelLoading){padding-right:5px}
+#raceList .reportPlayer{margin:-5px -5px -5px auto}
+#raceList strong:not([hidden])+.reportPlayer{margin-left:0}
+#playerReport{
+ width:min(415px,93vw);max-width:96vw;max-height:94dvh;padding:clamp(16px,4vw,25px);
+ color:#fffdf6;background:linear-gradient(125deg,#24353e,#121e27);border:1px solid #ffffff38;
+ border-radius:15px;box-shadow:0 24px 80px #0008;overflow:auto;touch-action:pan-y;overscroll-behavior:contain
+}
+#playerReport::backdrop{background:#030d16bf;backdrop-filter:blur(4px)}
+#reportTitle{font:26px/1.1 Cond;overflow-wrap:anywhere}
+#reportTitle bdi{color:var(--accent)}
+#playerReport p{margin-top:12px;line-height:1.35;color:#d7e4eb}
+#playerReport [role=status]{color:var(--accent)}
+#playerReport [role=status]:empty{display:none}
+#playerReport>div{display:flex;gap:10px;margin-top:20px}
+#playerReport button{flex:1;justify-content:center;min-height:44px;font:17px Cond;border:1px solid #ffffff50;border-radius:7px;touch-action:manipulation}
+#playerReport button+button{flex:1.3;background:#ffa891;border-color:transparent;color:#281612}
+#playerReport button:hover{border-color:var(--accent);filter:brightness(1.12)}
+#playerReport button:disabled{opacity:.55;cursor:default}
+@media(max-height:520px){
+ #raceList .reportPlayer{height:34px;margin-block:-3px}
+}
 @media(min-height:780px){
  #rows{max-height:420px}
 }

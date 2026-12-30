@@ -1,6 +1,7 @@
 import {maxRacers,raceLaps,racePrizes} from '../shared/kartGrid.js'
 import {coinIcon} from './coinIcon.js'
 import {createQueueInvites,inviteLabel} from './queueInvites.js'
+import {reportButton,closePlayerReport} from './playerReport.js'
 
 // Croquis a escala de tracks.town (x, z + 1045) sin cargar la física ni el mapa 3D en la portada.
 const town=`<svg class="rqMap" viewBox="-134 -10 328 232" role="img"
@@ -63,6 +64,12 @@ function createQueue(socket,leave,start){
    seat.querySelector('b').textContent=p?.name??'Libre'
    seat.querySelector('small').hidden=p?.id!==myId
    seat.querySelector('strong').hidden=p?.id!==admin
+   const previous=seat.querySelector('.reportPlayer')
+   if(previous?.dataset.id!==p?.id){
+    previous?.remove()
+    const report=reportButton(p,myId)
+    if(report)seat.append(report)
+   }
   })
   const amounts=racePrizes(Math.max(2,n))
   queue.querySelector('.rqPodium small').textContent=n<2?'Con 2 pilotos':'Con '+n+' pilotos'
@@ -81,7 +88,7 @@ function createQueue(socket,leave,start){
   info.textContent=message
   launch.disabled=!ready
  }
- return {update,notice,close(){invites.close();queue.close();queue.remove()}}
+ return {update,notice,close(){closePlayerReport(queue);invites.close();queue.close();queue.remove()}}
 }
 
 // Mantener el socket autenticado mientras se descarga el juego y hasta la salida.

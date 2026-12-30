@@ -5,6 +5,7 @@ import {showReward} from './reward.js'
 import {coinIcon} from './coinIcon.js'
 import {experienceSummary} from './experience.js'
 import {createQueueInvites,inviteLabel} from './queueInvites.js'
+import {reportButton,closePlayerReport} from './playerReport.js'
 
 const by=id=>document.getElementById(id)
 const teams={blue:'Azul',red:'Rojo'}
@@ -35,6 +36,8 @@ function waitingRow(p,index,myId,adminId){
  status.className=p.ready?'duelReady':'duelLoading'
  status.textContent=p.ready?'Listo':'Cargando mapa'
  row.append(status)
+ const report=reportButton(p,myId)
+ if(report)row.append(report)
  return row
 }
 
@@ -186,6 +189,7 @@ export function createDuelUI({socket,start,leave,home}){
   }
  }
  function hide(){
+  closePlayerReport(waiting)
   invites.close()
   clearTimeout(timer)
   resetActivity()
@@ -198,9 +202,14 @@ export function createDuelUI({socket,start,leave,home}){
   if(waiting.hidden){hide();waiting.hidden=false}
   const admin=myId===adminId
   const ready=players.every(p=>p.ready)
-  const scroll=list.scrollTop
+  const scroll=list.scrollTop,focus=list.contains(document.activeElement)&&document.activeElement.dataset.id
   list.replaceChildren(...players.map((p,i)=>waitingRow(p,i,myId,adminId)))
   list.scrollTop=scroll
+  if(focus){
+   const index=players.findIndex(p=>p.id===focus)
+   const next=list.children[index]?.querySelector('.reportPlayer')||list
+   next.focus({preventScroll:true})
+  }
   text(by('duelCount'),players.length+' / '+MAX_PLAYERS)
   begin.hidden=!admin
   begin.disabled=!admin||players.length<2||!ready
