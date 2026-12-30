@@ -1,5 +1,6 @@
 import {furniture} from './furniture.js'
 import {coopCenter,coopPass,coopRay,inCoop} from './coop.js'
+import {publicBirds,atAviary,aviaryRay} from './aviary.js'
 
 // Coordenadas locales en metros respecto al centro de la huella de 5 × 5.
 // La puerta está en el centro de la fachada sur (+Z).
@@ -8,21 +9,24 @@ export const CABIN={
  windowWidth:1.62,sill:.92,head:2.3,frontWindow:3.38,postZ:5.05,posts:[-4.59,-2.36,2.36,4.59]
 }
 
-// Las cabañas conservan su formato. De los gallineros solo se ve la
-// posición, las aves, el estado del comedero y del agua y los huevos.
+// Los visitantes ven el plumaje y tamaño de los pájaros expuestos.
+// El identificador y la tasación de cada ejemplar son privados.
 export function cabinLocations(plot,farm,cellSize){
  const {cols,rows}=furniture.cabin
  const result=[]
- for(const {cell,kind,count,mask,eggs} of farm?.furniture??[]){
+ for(const {cell,kind,count,mask,eggs,rot,birds} of farm?.furniture??[]){
   if(kind==='cabin')result.push({cell,x:plot.x+(cell%plot.cols+cols/2)*cellSize,z:plot.z+(Math.floor(cell/plot.cols)+rows/2)*cellSize})
   if(kind==='coop')result.push({...coopCenter(plot,{cell}),count:count??0,mask:mask??0,eggs:eggs??0})
+  if(kind==='aviary')result.push({kind,cell,rot:rot??0,x:plot.x+(cell%plot.cols+.5)*cellSize,
+   z:plot.z+(Math.floor(cell/plot.cols)+.5)*cellSize,
+   birds:publicBirds(birds)})
  }
  return result
 }
 
 const {halfX:X,halfZ:Z,door,wall,top,rise,doorHeight,windowWidth,sill,head,frontWindow,postZ,posts}=CABIN
 export function inCabin(buildings,x,z){
- return buildings?.some(b=>b.kind==='coop'?inCoop(b,{x,z}):Math.abs(x-b.x)<X&&Math.abs(z-b.z)<Z)??false
+ return buildings?.some(b=>b.kind==='coop'?inCoop(b,{x,z}):b.kind!=='aviary'&&Math.abs(x-b.x)<X&&Math.abs(z-b.z)<Z)??false
 }
 
 function blocked(x,z,r){
@@ -35,6 +39,10 @@ function blocked(x,z,r){
 export function cabinPass(p,buildings,x,z,r){
  if(!buildings)return true
  for(const b of buildings){
+  if(b.kind==='aviary'){
+   if(atAviary(b,x,z,r)&&!atAviary(b,p.x,p.z,r))return false
+   continue
+  }
   if(b.kind==='coop'){
    if(!coopPass(p,b,x,z,r))return false
    continue
@@ -53,6 +61,10 @@ export function cabinRay(cabins,x,y,z,dx,dy,dz,limit){
  if(!cabins)return limit
  const slope=rise/X
  for(const list of Object.values(cabins))for(const b of list){
+  if(b.kind==='aviary'){
+   limit=aviaryRay(b,x,y,z,dx,dy,dz,limit)
+   continue
+  }
   if(b.kind==='coop'){
    limit=coopRay(b,x,y,z,dx,dy,dz,limit)
    continue

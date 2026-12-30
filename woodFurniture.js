@@ -4,15 +4,17 @@ import {cellSize} from './shared/vega.js'
 import {furniture} from './shared/woodStore.js'
 import {cabinGeometry,cabinMaterial} from './cabinModel.js'
 import {coopShell} from './coopModel.js'
+import {aviaryShell} from './aviaryModel.js'
 
 // Una geometría compartida por tipo. Las instancias de una misma huerta se
-// retiran con los cultivos. Su aspecto nunca revela qué guarda el dueño.
+// retiran con los cultivos. Las aves visibles se animan por separado.
 const shapes={},mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.87})
 const beam=0x87512c,oak=0xc9894c,shade=0x553321,iron=0x37423f,zinc=0x54726e
 function model(kind){
  if(shapes[kind])return shapes[kind]
  if(kind==='cabin')return shapes[kind]=cabinGeometry()
  if(kind==='coop')return shapes[kind]=coopShell().geometry
+ if(kind==='aviary')return shapes[kind]=aviaryShell().geometry
  const parts=[]
  function add(g,x,y,z,tint,rx=0,ry=0,rz=0){
   g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x,y,z)
@@ -163,7 +165,7 @@ export function addWoodFurniture(parent,plot,farm){
    batch.setMatrixAt(index,matrix.makeRotationY(rot?Math.PI/2:0).setPosition(x,.02,z))
   })
   batch.receiveShadow=true
-  batch.castShadow=kind==='cabin'||kind==='coop'
+  batch.castShadow=kind==='cabin'||kind==='coop'||kind==='aviary'
   parent.add(batch)
  }
 }

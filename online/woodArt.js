@@ -104,7 +104,26 @@ const coop='<path fill="#8a5927" d="M37 33h78v57H37z"/>'+
  '<path fill="#d39545" d="m87 57 11 5-11 3Zm-29 15q22-4 17 10-13 6-17-10Z"/>'+
  '<path fill="#cf2f27" d="M76 53q-5-13 2-9 3-10 7 0 10-5 2 9Z"/><circle fill="#342215" cx="83" cy="58" r="2"/>'
 
-const drawings={rack,armory,shed,cabin,coop,lynxBait}
+// Las tres cúpulas de latón descansan en un banco abierto por los dos lados.
+const cage=(x,plume,wing)=>'<g transform="translate('+x+' 39)">'+
+ '<path d="M1 34V15a15 15 0 0 1 30 0v19Z" fill="#192c30"/>'+
+ '<path d="M4 28h24" stroke="#dc9850" stroke-width="2"/>'+
+ '<path fill="'+plume+'" d="M3 27l9-10q4-13 12-5c4 9-5 17-13 13Z"/>'+
+ '<path fill="'+wing+'" d="M7 23q5-10 12-5-2 7-12 5Z"/>'+
+ '<circle cx="21" cy="13" r="1.5" fill="#15232e"/><path d="m25 13 5 2-5 1Z" fill="#ff9546"/>'+
+ '<path stroke="#e9b55d" stroke-width="1.2" fill="none" d="M9 33V14Q9 5 16 1q7 4 7 13v19M16 1v32M1 10h30"/>'+
+ '<path stroke="#ffda91" stroke-width="2" fill="none" d="M1 34V15a15 15 0 0 1 30 0v19M0 33h32"/>'+
+ '<rect x="-1" y="34" width="34" height="5" rx="2" fill="#388780"/></g>'
+const aviary='<path fill="#724529" d="M20 30h8v68h-8zm128 0h8v68h-8z"/>'+
+ '<path d="M24 96V31l16 14m112 51V31l-16 14" stroke="#c8874c" stroke-width="5" fill="none"/>'+
+ '<path d="M17 76h142v8H17Z" fill="#79432a"/><path d="M17 78h142" stroke="#e1a25b" stroke-width="4"/>'+
+ cage(34,'#f85e35','#642d29')+cage(72,'#ffde47','#e69130')+cage(110,'#97ceeb','#3e709a')+
+ '<path d="M10 31 30 9h118l19 22z" fill="#be542c"/>'+
+ '<path d="M34 10 18 31m29-21L32 31m28-21L50 31m23-21-5 21m20-21v21m13-21 6 21m7-21 11 21m3-21 14 21m-1-21 17 21" stroke="#ed8a4c" stroke-width="4"/>'+
+ '<path d="M10 32h157M28 9h121" stroke="#75311e" stroke-width="6"/>'+
+ '<path d="M10 30h157M28 7h121" stroke="#f59b5e" stroke-width="3"/>'
+
+const drawings={rack,armory,shed,cabin,coop,aviary,lynxBait}
 export function illustration(kind){
  return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+drawings[kind]+'</svg>'
 }

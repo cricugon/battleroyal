@@ -1,9 +1,11 @@
 import {validCell} from '../shared/vega.js'
 import {furniture,furnitureAt} from '../shared/woodStore.js'
+import {AVIARY_CAPACITY} from '../shared/aviary.js'
 import {placementPlan,planImage,footprintImage} from './woodPlan.js'
 
 const moves={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0]}
 export const coordinates=(plot,cell)=>'Fila '+(Math.floor(cell/plot.cols)+1)+' · Columna '+(cell%plot.cols+1)
+const facing=rot=>rot?'Frente al este':'Frente al sur'
 
 export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,selected,changePlot,save,back}){
  const {farm,filled=[]}=result,pieces=farm.furniture??[]
@@ -83,7 +85,8 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
   const locations=pieces.map(f=>`<option value="${f.cell}" ${piece===f?'selected':''}>${furniture[f.kind].name} · ${coordinates(plot,f.cell)}</option>`).join('')
   const full=piece&&filled.includes(piece.cell)
   const actions=piece?`
-   <p>${piece.kind==='cabin'?'Entrada al sur, en el centro de la fachada.':piece.kind==='coop'?
+   <p>${piece.kind==='aviary'?'Jaulas ocupadas · '+(piece.birds?.length??0)+' / '+AVIARY_CAPACITY+' · '+facing(piece.rot):
+    piece.kind==='cabin'?'Entrada al sur, en el centro de la fachada.':piece.kind==='coop'?
     'Entrada al sur del patio · '+(full?(piece.count??0)+'/20 aves · '+(piece.eggs===1?'1 huevo':(piece.eggs??0)+' huevos'):'Vacío'):full?'Con objetos guardados':'Mueble vacío'}</p>
    <div class="wdActions"><button class="wdGood wdMove">Mover</button><button class="wdPack" ${full?'disabled':''}>Guardar</button></div>`:
    `<p>${cell!=null?coordinates(plot,cell):'No hay muebles colocados.'}</p>
@@ -105,7 +108,8 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
   if(piece){
    find('.wdMove').onclick=()=>prepare(piece.kind,piece)
    find('.wdPack').onclick=()=>save({op:'pack',cell:piece.cell},piece.kind)
-   tell(full?'Puedes moverlo con su contenido. Vacíalo antes de guardarlo en el inventario.':
+   tell(piece.kind==='aviary'?(full?'Puedes moverlo con las aves. Recupéralas antes de guardar el expositor.':'Acércate al expositor para dejar aquí tus pájaros.'):
+    full?'Puedes moverlo con su contenido. Vacíalo antes de guardarlo en el inventario.':
     'Toca un mueble para elegirlo. Guardar lo devuelve al inventario.')
   }else{
    if(cell!=null)find('.wdMark').innerHTML=footprintImage({x:cell%cols,z:Math.floor(cell/cols),w:1,h:1})
@@ -117,7 +121,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
  function refresh(){
   find('.wdMark').innerHTML=chosen?footprintImage(plan):''
   find('.wdSize').textContent=furniture[kind].name+' · '+plan.w+' × '+plan.h
-  find('.wdPosition').textContent=chosen?coordinates(plot,plan.cell):'Elige una casilla'
+  find('.wdPosition').textContent=(chosen?coordinates(plot,plan.cell):'Elige una casilla')+(kind==='aviary'?' · '+facing(plan.rot):'')
   const same=source&&plan.cell===source.cell&&plan.rot===(source.rot??0)
   find('.wdApply').disabled=!chosen||!!plan.error||same
   if(kind==='cabin'||kind==='coop'){
@@ -150,7 +154,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
    <h3 class="wdSize"></h3><span class="wdPosition"></span>
    <div class="wdDirections">${Object.keys(moves).map((code,i)=>
     '<button data-key="'+code+'" aria-label="Mover '+['a la izquierda','arriba','abajo','a la derecha'][i]+'">'+['←','↑','↓','→'][i]+'</button>').join('')}
-   ${kind==='shed'?'<button data-key="KeyR" aria-label="Girar (R)">↻ Girar</button>':''}</div>
+   ${plan.canTurn?'<button data-key="KeyR" aria-label="Girar (R)">↻ Girar</button>':''}</div>
    <div class="wdActions"><button class="wdBack">Cancelar</button><button class="wdGood wdApply">${source?'Mover':'Colocar'}</button></div>`
   for(const b of edit.querySelectorAll('[data-key]'))b.onclick=()=>adjust(b.dataset.key)
   find('.wdBack').onclick=cancel

@@ -18,7 +18,7 @@ export function nearbyPieces(p,plot,farm){
 // El plano y el servidor usan la misma esquina (noroeste) y las mismas
 // lindes. Al trasladar un mueble solo queda libre su propia superficie.
 export function placementPlan(plot,farm,kind,source=null,anchor=0){
- const spec=furniture[kind],plan={kind}
+ const spec=furniture[kind],plan={kind,canTurn:kind==='shed'||kind==='aviary'}
  const land=source?{...farm,furniture:farm.furniture.filter(f=>f.cell!==source.cell)}:farm
  function select(x,z,rot){
   const cell=z*plot.cols+x
@@ -29,7 +29,7 @@ export function placementPlan(plot,farm,kind,source=null,anchor=0){
  }
  plan.choose=(x,z)=>select(x,z,plan.rot)
  plan.move=(dx,dz)=>select(plan.x+dx,plan.z+dz,plan.rot)
- plan.turn=()=>kind==='shed'&&select(plan.x,plan.z,1-plan.rot)
+ plan.turn=()=>plan.canTurn&&select(plan.x,plan.z,1-plan.rot)
  const cell=source?.cell??anchor
  select(cell%plot.cols,Math.floor(cell/plot.cols),source?.rot??0)
  return plan
@@ -48,6 +48,11 @@ const coopRoof='<path d="M.12 .14h1.76v1.25H.12z" fill="#b34f31"/>'+
  '<path d="M1 .14h.88v1.25H1z" fill="#763324"/>'+
  '<path d="M1 .14v1.25M.12 1.39v1.44h.42m1.34-1.44v1.44h-.42" stroke="#573523" stroke-width=".13" fill="none"/>'+coopDoor
 
+// El frente de las jaulas mira al sur o, tras girarlo, al este.
+const aviaryRoof=rot=>'<g aria-label="Jaulas al '+(rot?'este':'sur')+'" transform="rotate('+(rot?-90:0)+' .5 .5)">'+
+ '<path fill="#174941" d="M.1 .7.42.36Q.5 .02 .76 .2L.92 .31.77 .36Q.71 .7 .35 .63Z"/>'+
+ '<circle cx=".64" cy=".27" r=".055" fill="#ffe292"/><path d="M.15 .8h.7" stroke="#86411c" stroke-width=".12"/></g>'
+
 // Un patrón para toda la tierra. Las plantas y los muebles sí se dibujan
 // por separado, sin crear un botón por cada una de las más de mil casillas.
 export function planImage(plot,farm){
@@ -63,7 +68,7 @@ export function planImage(plot,farm){
   const x=f.cell%plot.cols,z=Math.floor(f.cell/plot.cols)
   buildings+='<g data-piece="'+f.cell+'" transform="translate('+x+' '+z+')"><title>'+spec.name+'</title>'+
    '<rect class="wdRoof" x=".02" y=".02" width="'+(w-.04)+'" height="'+(h-.04)+'" rx=".12"/>'+
-   (f.kind==='cabin'?cabinRoof:f.kind==='coop'?coopRoof:
+   (f.kind==='cabin'?cabinRoof:f.kind==='coop'?coopRoof:f.kind==='aviary'?aviaryRoof(f.rot):
     f.kind==='rack'?'<path d="M.23 .31h.54M.23 .5h.54M.23 .69h.54" stroke="#674222" stroke-width=".11"/>':
     f.kind==='armory'?'<path d="M.32 .43V.34a.18 .18 0 0 1 .36 0v.09" fill="none" stroke="#17282b" stroke-width=".1"/>'+
      '<rect x=".18" y=".39" width=".64" height=".45" rx=".07" fill="#17282b"/><circle cx=".5" cy=".6" r=".09" fill="#ffdd7d"/>':
@@ -87,5 +92,6 @@ export function footprintImage(plan){
  const guide=w===1?'<path class="wdGuide" d="M-1.6 .5H-.2M1.2 .5H2.6M.5-1.6V-.2M.5 1.2V2.6" stroke="'+color+'" stroke-width=".15"/>':''
  return '<g transform="translate('+x+' '+z+')" fill="'+color+'">'+guide+cells+
   '<rect x=".04" y=".04" width="'+(w-.08)+'" height="'+(h-.08)+'" stroke="'+color+'" stroke-width=".15" fill="none"/>'+
-  '<path d="M.12 .85V.12H.85Z" fill="#fff"/>'+(plan.kind==='cabin'?entrance:plan.kind==='coop'?coopDoor:'')+'</g>'
+  '<path d="M.12 .85V.12H.85Z" fill="#fff"/>'+
+  (plan.kind==='aviary'?aviaryRoof(plan.rot):plan.kind==='cabin'?entrance:plan.kind==='coop'?coopDoor:'')+'</g>'
 }

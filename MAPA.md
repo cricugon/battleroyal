@@ -86,6 +86,8 @@ En [La cuenta de la vieja](README.md#la-cuenta-de-la-vieja), Axel señala el gal
 
 En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 5 casillas libres en tu huerta. La flecha en el borde sur del plano señala la puerta del porche. Tú y tus visitantes podéis cruzarla a pie.
 
+Desde el **nivel 18**, el [expositor de pájaros](README.md#exponer-pájaros) cuesta 35 de leña y ocupa una casilla. Las tres jaulas están al aire libre, bajo un tejado de teja. En el plano puedes orientar el frente hacia el sur o el este. Los visitantes ven y oyen las aves, pero solo el dueño puede trasladarlas.
+
 **El plano de tu parcela** se abre desde **Inventario → Mesa de trabajo → Mis huertas** en cualquier lugar a pie. Toca un mueble para [moverlo dentro de la huerta o guardarlo](README.md#cómo-colocar-mover-y-guardar-muebles). Puedes moverlo lleno. Solo el dueño puede meter o sacar objetos y tiene que acercarse al mueble. Antes de anunciar la parcela en Secretaría, vacía los muebles y guárdalos en el inventario.
 
 **[Caza en la Vega](README.md#caza-en-la-vega).** En Todos contra todos, busca ciervos y jabalíes junto al agua y en los claros. Solo estas dos especies generan ingresos para el dueño de la huerta donde caen. Por las sendas y las huertas también verás conejos, perdices y palomas torcaces. En la caza libre aparece como máximo un lince por hora y seis al día entre todos los jugadores. Si dejas una pieza en el suelo más de 90 segundos, pueden bajar buitres a comerla. Tanto el lince como el buitre son caza ilegal. Para recogerlos y venderlos, completa [Ni un tiro más](README.md#ni-un-tiro-más).

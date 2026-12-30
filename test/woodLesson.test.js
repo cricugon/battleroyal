@@ -390,7 +390,7 @@ test('Más madera · conseguir la mesa y el leñero sin terminar permite volver 
  Object.assign(done,START)
  m.action(done,{type:'woodStart'})
  assert.ok(!done.woodRun&&!done.woodCar)
- assert.deepEqual(done.wood,wood)
+ assert.deepEqual(done.wood,{...wood,aviary:0})
  assert.equal(m.privateState(done).woodDone,true)
 })
 

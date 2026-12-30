@@ -1,7 +1,9 @@
+import {isDeepStrictEqual} from 'node:util'
 import {setupHenFarm,henSnapshot} from './henFarm.js'
 import {madridDay} from './publicRewards.js'
 import {plots,plotAt,cellSize} from '../shared/vega.js'
 import {cabinLocations} from '../shared/cabin.js'
+import {publicBirds} from '../shared/aviary.js'
 import {coopAt,stationAt} from '../shared/henVisit.js'
 import {atAxel,onFoot} from '../shared/birds.js'
 import {HEN_AREA} from '../shared/henCare.js'
@@ -14,10 +16,7 @@ export async function setupHenYard(db,match){
  const cabins=match.wood?.cabins??{}
  function publish(id,buildings,notify=true){
   const prev=cabins[id]??[]
-  if(prev.length===buildings.length&&prev.every((b,i)=>{
-   const next=buildings[i]
-   return b.kind===next.kind&&b.cell===next.cell&&b.count===next.count&&b.mask===next.mask&&b.eggs===next.eggs
-  }))return
+  if(isDeepStrictEqual(prev,buildings))return
   if(buildings.length)cabins[id]=buildings
   else delete cabins[id]
   if(notify)match.emit('cabins',{plot:id,buildings})
@@ -25,6 +24,12 @@ export async function setupHenYard(db,match){
  function arrange(id,field,notify=true){
   const plot=plots.find(t=>t.id===id)
   if(plot)publish(id,cabinLocations(plot,field,cellSize),notify)
+ }
+ // Solo cambia el expositor abierto. Los gallineros conservan su estado
+ // diario y la ficha privada del ave nunca se difunde a la sala.
+ function display({plot,cell,inside}){
+  if(!cabins[plot])return
+  publish(plot,cabins[plot].map(b=>b.kind==='aviary'&&b.cell===cell?{...b,birds:publicBirds(inside)}:b))
  }
  function update(coops){
   for(const id of new Set(coops.map(c=>c.plot))){
@@ -89,5 +94,5 @@ export async function setupHenYard(db,match){
   }
   return result
  }
- return {request,refresh,arrange}
+ return {request,refresh,arrange,display}
 }

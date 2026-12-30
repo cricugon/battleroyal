@@ -105,7 +105,7 @@ export async function setupVega(db,match,refreshWallet){
    match.navaChanged?.(plot,owner,field)
   })
  const owners=match.hunting?.plotOwners
- const woodStore=setupWoodStore(db,match.counter)
+ const woodStore=setupWoodStore(db,match.counter,match)
  if(match.wood)match.wood.bank=await setupPoplars(db,match)
  const gardens=await setupFarms(db,Date.now,owners,({buyer,seller,plot,price,owner})=>{
   // La protección de la parcela cambia incluso si quien la vende sigue
@@ -157,6 +157,7 @@ export async function setupVega(db,match,refreshWallet){
     const lesson=p.woodRun
     const result=await woodStore.request(p,q)
     if(result.farm)yard.arrange(result.plot,result.farm)
+    if(result.kind==='aviary')yard.display(result)
     if(result.crafted){
      if(!lesson){
       if(result.crafted===lynxBaitRecipe.id)match.publicCoins?.work?.(p,'craftBait')

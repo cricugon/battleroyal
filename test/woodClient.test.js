@@ -29,7 +29,7 @@ test('Mesa · la huella y la rotación concuerdan con la huerta, incluso en lind
     const cell=z*plot.cols+x,allowed=validCell(plot,cell)
     assert.equal(plan.choose(x,z),allowed)
     if(!allowed)continue
-    for(const rot of kind==='shed'?[0,1]:[0]){
+    for(const rot of plan.canTurn?[0,1]:[0]){
      if(plan.rot!==rot)plan.turn()
      assert.equal(plan.cell,cell)
      assert.equal(plan.error,placementError(plot,farm,kind,cell,rot))
@@ -63,6 +63,40 @@ test('Armero · ocupa una casilla, se reconoce en el plano y puede moverse junto
  assert.equal(plan.move(1,0),true)
  assert.ok(plan.error)
  assert.equal(nearbyPieces(center(plot,1,0),plot,farm)[0].kind,'armory')
+})
+
+test('Expositor · receta, icono de una casilla y acceso junto a otros muebles',()=>{
+ const plot=plots[0],piece={kind:'aviary',cell:1,rot:0,birds:[{species:'perdiz',color:'roja',size:'grande'}]}
+ const farm={...empty(),furniture:[piece,{kind:'rack',cell:0,rot:0}]}
+ const card=recipeCard('aviary',{aviary:1,logs:35},18,{plot})
+ assert.match(card,/Expositor de pájaros.*Nivel 18/)
+ assert.match(card,/1 × 1 casilla · 35 de leña/)
+ assert.match(card,/3 jaulas/)
+ const image=planImage(plot,farm)
+ assert.match(image,/<title>Expositor de pájaros<\/title>/)
+ assert.doesNotMatch(image,/undefined|NaN|perdiz/)
+ const plan=placementPlan(plot,farm,'aviary',piece)
+ assert.equal(plan.w*plan.h,1)
+ assert.match(footprintImage(plan),/Jaulas al sur/)
+ assert.equal(plan.turn(),true)
+ assert.equal(plan.rot,1)
+ assert.match(footprintImage(plan),/Jaulas al este/)
+ assert.equal(plan.cell,piece.cell)
+ assert.equal(plan.error,null)
+ assert.ok(plan.move(-1,0)&&plan.error)
+ assert.ok(plan.move(2,0)&&!plan.error)
+ assert.deepEqual(nearbyPieces(center(plot,1,0),plot,farm).map(o=>o.kind),['aviary','rack'])
+})
+
+test('Expositor · se traslada un ave sin peso, respetando los palos y las jaulas disponibles',()=>{
+ const item={id:'ave',count:1}
+ const r={kind:'aviary',inside:[item],outside:[item],capacity:3,cages:2,reserved:0,bagKg:CAPACITY}
+ assert.equal(transferLimit(r,'deposit',item),1)
+ assert.equal(transferLimit(r,'withdraw',item),1)
+ assert.equal(transferLimit({...r,cages:1},'withdraw',item),0)
+ assert.equal(transferLimit({...r,reserved:1},'withdraw',item),0)
+ assert.equal(transferLimit({...r,inside:[item,item,item]},'deposit',item),0)
+ assert.equal(transferLimit(r,'deposit',{...item,blocked:'Ocupado'}),0)
 })
 
 test('Mesa · los niveles limitan la fabricación sin impedir colocar muebles ni terminar la lección de Axel',()=>{
@@ -169,7 +203,7 @@ test('Huerta · las orientaciones disponibles de los modelos caben en sus casill
   const group=createWoodFurniture(kind)
   const box=new T.Box3().setFromObject(group)
   assert.ok(Math.abs(box.min.y)<.001&&box.max.y>1.4)
-  const parent=new T.Group(),pieces=[{kind,cell:0,rot:0},{kind,cell:plot.cols*6,rot:kind==='shed'?1:0}]
+  const parent=new T.Group(),pieces=[{kind,cell:0,rot:0},{kind,cell:plot.cols*6,rot:kind==='shed'||kind==='aviary'?1:0}]
   addWoodFurniture(parent,plot,{furniture:pieces})
   assert.equal(parent.children.length,1)
   const batch=parent.children[0]

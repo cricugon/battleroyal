@@ -5,5 +5,6 @@ export const furniture={
  armory:{name:'Armero',level:7,cost:30,cols:1,rows:1},
  shed:{name:'Cobertizo',level:1,cost:50,cols:3,rows:6},
  coop:{name:'Gallinero',level:12,cost:40,cols:2,rows:3},
- cabin:{name:'Cabaña',level:15,cost:200,cols:5,rows:5}
+ cabin:{name:'Cabaña',level:15,cost:200,cols:5,rows:5},
+ aviary:{name:'Expositor de pájaros',level:18,cost:35,cols:1,rows:1}
 }

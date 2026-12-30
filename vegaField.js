@@ -29,6 +29,9 @@ export function manual(){
  <p>En la mesa pulsa <b>Colocar</b> o entra en <b>Mis huertas</b> desde cualquier lugar a pie. Elige la huerta y toca una casilla del plano. El mueble ocupa desde esa esquina hacia la derecha y hacia abajo. Puedes ampliar el plano, ajustar con las flechas y <b>Girar</b> (R) el cobertizo. Confirma cuando la zona marcada esté libre.</p>
  <p>Toca un mueble colocado para <b>Mover</b> todo lo que contiene dentro de la misma huerta. Para guardarlo en el inventario y poder colocarlo en otra huerta, primero vacíalo.</p>
  <p>Solo tú puedes abrir tus almacenes. Guarda los aperos y acércate al leñero, al armero o al cobertizo para <b>Abrir</b> (E). Elige <b>Guardar</b> o <b>Sacar</b> y la cantidad.</p>
+ <h3>Expositor de pájaros</h3>
+ <p>Desde el <b>nivel ${furniture.aviary.level}</b>, usa ${furniture.aviary.cost} de leña en la mesa de Axel. Coloca el tejadillo en una casilla y elige su orientación con <b>Girar</b> (R). Tiene tres jaulas. Quien se acerque podrá ver y oír cantar a tus pájaros.</p>
+ <p>Acércate y pulsa <b>Abrir</b> (E). Con <b>Exponer</b> dejas un pájaro y liberas tu jaula de mano. Con <b>Recuperar</b> vuelve a una jaula libre, sin cambiar de valor. Cada palo de liga reserva una jaula. Solo tú puedes trasladar las aves. Puedes mover el expositor lleno, pero debes vaciarlo antes de guardarlo.</p>
  <h3>Gallinas en la huerta</h3>
  <p>En el <b>nivel ${furniture.coop.level}</b> puedes fabricar un <b>gallinero</b> con ${furniture.coop.cost} de leña. Ocupa ${furniture.coop.cols} × ${furniture.coop.rows} casillas. Para usarlo, completa <b>La cuenta de la vieja</b> con Axel. Te espera en su árbol tras Más madera si tienes huerta. La práctica incluye gallinero y pienso.</p>
  <p>Axel te vende hasta 20 gallinas por gallinero a 1.000 monedas cada una. En Súper M o el estanco, abre <b>Huerta → Gallinas</b> para comprar pienso y vender huevos.</p>

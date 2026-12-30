@@ -1,6 +1,7 @@
 import {plots,plotAt,cellSize,frontage,inVega,canMoveVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ,wildlifePassages} from './vega.js'
 import {CABIN} from './cabin.js'
 import {COOP} from './coop.js'
+import {atAviary} from './aviary.js'
 import {huntTowerFootprint,onHuntTower} from './huntTowers.js'
 import {illegalGame,illegalPrices,smallGame,specialGame,specialTrophies} from './hunting.js'
 import {dayAt} from './farming.js'
@@ -323,7 +324,7 @@ function approach(body,angle){
 function atCabin(p,cabins){
  if(!cabins||p.x>=frontage)return false
  const plot=plotAt(p.x,p.z)
- return plot&&cabins[plot.id]?.some(b=>b.kind==='coop'?
+ return plot&&cabins[plot.id]?.some(b=>b.kind==='aviary'?atAviary(b,p.x,p.z,.5):b.kind==='coop'?
   Math.abs(p.x-b.x)<COOP.halfX+.5&&p.z>b.z+COOP.back-.5&&p.z<b.z+COOP.gate+.5:
   Math.abs(p.x-b.x)<CABIN.halfX+.5&&
   p.z>b.z-CABIN.halfZ-.5&&p.z<b.z+CABIN.postZ+.5)

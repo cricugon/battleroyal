@@ -43,7 +43,7 @@ fs.writeFileSync('dist/panel/panel.css',get('panel/panel.css')
 const licenses=['three','earcut','@fontsource/barlow','@fontsource/barlow-condensed','socket.io-client','engine.io-client','socket.io-parser','engine.io-parser'].flatMap(x=>{
  const f=['LICENSE','LICENSE.md','LICENSE.txt'].find(n=>fs.existsSync('node_modules/'+x+'/'+n))
  return f?[x+'\n'+get('node_modules/'+x+'/'+f)]:[]
-}).concat(get('assets/people/LICENSE.md'),get('assets/people/MESHOPT-LICENSE.md'),get('assets/vehicles/CREDITS.md')).join('\n')
+}).concat(get('assets/people/LICENSE.md'),get('assets/people/MESHOPT-LICENSE.md'),get('assets/vehicles/CREDITS.md'),get('assets/birds/CREDITS.md')).join('\n')
 const onlineCSS=css(['style.css','online/hud.css','online/activityNotices.css','online/status.css','online/bag.css','online/wood.css','online/lobby.css','online/roster.css','meteo.css','online/duel.css','online/streaks.css','online/wardrobe.css','online/history.css','online/wallet.css','online/shop.css','online/progress.css','online/barVoice.css','kart.css','kartGarage.css'])+'\n'+get('online/queueInvites.css')+'\n'+get('online/personalInvite.css')
 fs.writeFileSync(out+'licenses.txt',licenses)
 fs.writeFileSync(out+'index.html',get('ui.html').replace('STYLES',()=>onlineCSS+'\n'+get('julesShop.css')+'\n'+get('bikeShop.css')+'\n'+get('pigShop.css')+'\n'+get('henShop.css')).replace('LOBBY_MARKUP',()=>get('online/lobby.html')))

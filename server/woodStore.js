@@ -1,6 +1,9 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {bagCapacity,ITEMS,freeWeaponSlot,load,baitRequirement} from '../shared/catalog.js'
+import {AVIARY_CAPACITY,publicBirds} from '../shared/aviary.js'
+import {freeCages} from '../shared/birds.js'
+import {birdGear} from '../shared/tackle.js'
 import {gunSpec} from '../shared/store.js'
 import {xpForLevel,levelForXp} from '../shared/levels.js'
 import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.js'
@@ -28,7 +31,7 @@ function occupied(stock){
   const {count,eggs}=henSnapshot(stock.hens,Date.now())
   if(count||eggs)return true
  }
- return stock?.logs>0||stock?.weapons?.length>0||stock?.gameBag?.length>0||stock?.fishBag?.length>0||
+ return stock?.birds?.length>0||stock?.logs>0||stock?.weapons?.length>0||stock?.gameBag?.length>0||stock?.fishBag?.length>0||
   [stock?.bag,stock?.seeds,stock?.produce].some(group=>group&&Object.values(group).some(n=>n>0))
 }
 
@@ -160,7 +163,7 @@ function reserve(p,{group,key,weight},count,deposit,lot){
  }
 }
 
-export function setupWoodStore(db,counter){
+export function setupWoodStore(db,counter,{birds,players}={}){
  const users=db.collection('users'),pending=new Set()
  const unconfirmed=new WeakMap()
  function sync(p,wood){
@@ -173,8 +176,8 @@ export function setupWoodStore(db,counter){
  // ambas existencias permanentes y la revisión que vio el dueño.
  async function reconcile(p){
   const op=unconfirmed.get(p)
-  const saved=await users.findOne({_id:op._id,woodReceipts:op.token},{projection:{wood:1}})
-  if(op.settle&&!op.settle(!!saved))return false
+  const saved=await users.findOne({_id:op._id,woodReceipts:op.token},{projection:{wood:1,birdGear:1}})
+  if(op.settle&&!op.settle(!!saved,saved))return false
   unconfirmed.delete(p)
   if(saved)sync(p,woodStock(saved.wood))
   return saved
@@ -197,6 +200,48 @@ export function setupWoodStore(db,counter){
   if(saved)sync(p,woodStock(saved.wood))
   else sync(p,woodStock((await users.findOne({_id:filter._id},{projection:{wood:1}}))?.wood))
   return !!saved
+ }
+
+ // Las jaulas de mano y las del expositor son permanentes. La misma
+ // escritura mueve el ejemplar completo y actualiza su aspecto público.
+ async function aviary(p,q,user,storage,filter,reject){
+  if(birds?.pending.has(p.id))return reject('Espera a que termine la operación con los pájaros.')
+  const {op,plot,cell}=q,gear=birdGear(user.birdGear),reserved=birds?.count(p.id)??0
+  const raw=user.woodStorage?.[plot]?.[cell]?.birds??[]
+  const inside=birdGear({cages:AVIARY_CAPACITY,birds:raw}).birds,outside=gear.birds
+  const ids=[...inside,...outside].map(b=>b.id)
+  if(inside.length!==raw.length||outside.length!==(user.birdGear?.birds?.length??0)||
+   new Set(ids).size!==ids.length||ids.includes('lesson'))return reject('No se han podido comprobar las jaulas.')
+  const full=()=>inside.length>=AVIARY_CAPACITY?'Las tres jaulas del expositor están ocupadas.':null
+  const noCage=()=>freeCages(gear,reserved)>0?null:reserved?
+   'Necesitas una jaula libre. Cada palo de liga reserva una.':'Necesitas una jaula de mano libre.'
+  if(op!=='open'){
+   const deposit=op==='deposit',from=deposit?outside:inside,to=deposit?inside:outside
+   const index=from.findIndex(b=>b.id===q.id)
+   if(index<0||q.count!==1)return reject('Elige un pájaro de tus jaulas.')
+   const reason=deposit?full():noCage()
+   if(reason)return reject(reason)
+   to.push(from.splice(index,1)[0])
+   const farm='farms.'+plot,slot=user.farms[plot].furniture.findIndex(m=>m.cell===cell)
+   // Una venta, liberación, captura o compra concurrente cambia birdGear.
+   // El traslado de la pieza y el plano se protegen con las dos revisiones.
+   filter.birdGear=user.birdGear
+   const update={$inc:{farmVersion:1,[farm+'.rev']:1},$set:{
+    birdGear:gear,[storage+'.birds']:inside,[farm+'.furniture.'+slot+'.birds']:publicBirds(inside)
+   }}
+   const settle=(saved,latest)=>{
+    if(saved){
+     p.birdGear=latest?birdGear(latest.birdGear):gear
+     const current=players?.get(p.id)
+     if(current)current.birdGear=p.birdGear
+    }
+    return true
+   }
+   if(!await commit(p,filter,update,settle))return reject(stale)
+  }
+  const list=(items,blocked)=>items.map(b=>({...b,count:1,...(blocked&&{blocked})}))
+  return {wood:p.wood,plot,cell,kind:'aviary',capacity:AVIARY_CAPACITY,cages:gear.cages,reserved,
+   inside:list(inside,noCage()),outside:list(outside,full())}
  }
 
  // El plano del dueño indica qué muebles están llenos sin exponer los
@@ -276,7 +321,7 @@ export function setupWoodStore(db,counter){
    filter.vegaPlots=plot.id
    storage='woodStorage.'+plot.id+(local?'.'+cell:'')
    Object.assign(fields,{['farms.'+plot.id]:1,[storage]:1,farmVersion:1})
-   if(local)fields.farmStock=1
+   if(local)Object.assign(fields,{farmStock:1,birdGear:1})
    else Object.assign(fields,{name:1,['vegaSales.'+plot.id]:1,'vegaReturn.pending':1})
   }
   const user=await users.findOne(filter,{projection:fields})
@@ -340,6 +385,7 @@ export function setupWoodStore(db,counter){
   if(!piece||plotAt(p.x,p.z)!==plot||p.deck!=null||Math.abs(p.y??0)>1||!nearFurniture(p,plot,piece)){
    return reject('Acércate al mueble de tu huerta.')
   }
+  if(piece.kind==='aviary')return aviary(p,q,user,storage,filter,reject)
   const inside=storedStock(user.woodStorage?.[plot.id]?.[cell])
   const outside=storedStock({logs:wood.logs,seeds:user.farmStock?.seeds,produce:user.farmStock?.produce,
    weapons:p.weapons,bag:{...p.bag},fishBag:[...p.fishBag??[]],gameBag:[...p.gameBag??[]]})

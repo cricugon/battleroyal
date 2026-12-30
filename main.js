@@ -15,6 +15,7 @@ import {handsBusy as carryingLamb} from './shared/cordero.js'
 import {nearCar} from './shared/driving.js'
 import {copilotEye,copilotYaw,copilotPitch} from './shared/montero.js'
 import {createBarVoice} from './online/barVoice.js'
+import {aviaryCalls} from './online/aviaryCalls.js'
 import {createActivityNotices} from './online/activityNotices.js'
 import {receivePersonalInvites} from './online/personalInvite.js'
 import {onlineCars,stationClock} from './online/cars.js'
@@ -1254,7 +1255,7 @@ export async function game(socket,duel,accountId,openWallet){
   cut.drawn(false)
   ui.paint(performance.now(),me.reload,kick,aim,sprint,hit,hidden,force)
   if(active()){
-   ambience()
+   ambience(inVega(p.x,p.z)?p:null,aviaryCalls)
    carAudio(fleet.cars.concat(audible),p,me.vehicle,clock.now())
   }else if(mode==='play'&&connected&&!me.dead&&me.cinematic&&me.mission?.kind==='crayfish'){
    // Junto a la orilla seguimos oyendo el Ribera entre planos de la cangrejera.

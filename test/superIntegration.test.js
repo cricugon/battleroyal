@@ -392,6 +392,47 @@ test('Gallinero · se fabrica antes del curso, se cuida por estaciones y conserv
  assert.equal(saved.woodStorage.V01[0],undefined)
 })
 
+test('Expositor · los vecinos ven el plumaje y solo el dueño puede sacar el ave con una jaula libre',integration,async t=>{
+ const {account,users,match}=await setup(t)
+ const owner=await account('Pilar'),guest=await account('Dani')
+ const bird=rollBird('vega','privado',()=>.999)
+ const plot=plots[0],cell=2*plot.cols+3,spot={x:plot.x+3.5*cellSize,z:plot.z+3*cellSize,y:0}
+ await users.updateOne({_id:new ObjectId(owner.id)},{$set:{
+  xp:xpForLevel(18),vegaPlots:[plot.id],wood:{bench:true,logs:35,rev:1},birdGear:{cages:1,bait:4,birds:[bird]},
+  'missions.fishing.runs':1,'missions.crayfish.runs':1,'missions.birds.runs':1,'missions.wood.runs':1
+ }})
+ const {player,vega,socket}=await owner.join()
+ const wood=(op,args)=>vega({type:'wood',op,plot:plot.id,kind:'aviary',rev:player.wood.rev,cell,...args})
+ assert.equal((await wood('craft')).wood.logs,0)
+ assert.ifError((await wood('place')).error)
+ const visitor=await guest.join()
+ assert.deepEqual(visitor.welcome.cabins[plot.id][0].birds,[])
+ Object.assign(player,spot)
+ Object.assign(visitor.player,spot)
+ const change=()=>once(visitor.socket,'cabins',{signal:AbortSignal.timeout(4000)})
+ const moving=change(),selection={id:bird.id,count:1}
+ assert.ifError((await wood('deposit',selection)).error)
+ const [{buildings}]=await moving
+ const {species,color,size}=bird
+ assert.deepEqual(buildings[0].birds,[{species,color,size}])
+ await nextState(socket,me=>me.birdGear.birds.length===0)
+ assert.ok((await visitor.vega({type:'wood',op:'withdraw',cell,plot:plot.id,rev:player.wood.rev,...selection})).error)
+ const rotating=change()
+ assert.ifError((await wood('move',{from:cell,rot:1})).error)
+ assert.equal((await rotating)[0].buildings[0].rot,1)
+ match.birds.sticks.set('palo',{...spot,owner:owner.id,busy:true})
+ const panel=await wood('open')
+ assert.equal(panel.reserved,1)
+ assert.ok(panel.inside[0].blocked)
+ assert.match((await wood('withdraw',{...selection,reserved:0,cages:3})).error,/jaula/)
+ match.birds.sticks.delete('palo')
+ const taking=change()
+ assert.ifError((await wood('withdraw',selection)).error)
+ assert.deepEqual((await taking)[0].buildings[0].birds,[])
+ const {me}=await nextState(socket,me=>me.birdGear.birds.length===1)
+ assert.deepEqual(me.birdGear,{cages:1,bait:4,birds:[bird]})
+})
+
 test('Cabaña · los visitantes reciben su posición al entrar, al trasladarla y al recogerla',integration,async t=>{
  const {account,users,match}=await setup(t)
  const owner=await account('Ana'),guest=await account('Bea')

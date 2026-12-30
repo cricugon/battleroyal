@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto'
 import test from 'node:test'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupFarms} from '../server/farms.js'
+import {setupBirdBank} from '../server/birdBank.js'
 import {setupWoodStore} from '../server/woodStore.js'
 import {xpForLevel} from '../shared/levels.js'
 import {cellSize,plots} from '../shared/vega.js'
@@ -76,6 +77,8 @@ test('Muebles · las 18 casillas respetan las lindes y las herramientas, tambié
  assert.equal(SHED_KG,320)
  assert.deepEqual(footprint(plot,'rack',cell),[cell])
  assert.deepEqual(footprint(plot,'armory',cell),[cell])
+ assert.deepEqual(footprint(plot,'aviary',cell),[cell])
+ assert.deepEqual(footprint(plot,'aviary',cell,1),[cell])
  assert.equal(footprint(plot,'shed',cell).length,18)
  assert.equal(footprint(plot,'shed',cell,1).at(-1),cell+plot.cols*2+5)
  assert.deepEqual(footprint(plot,'shed',plot.widths[0]-2),[])
@@ -121,6 +124,23 @@ test('Mesa · el nivel de la cuenta desbloquea las recetas y los muebles anterio
  assert.equal((await run('pack')).wood.rack,1)
  assert.match((await make('rack')).error,/nivel 7/)
  assert.equal(p.wood.logs,300)
+})
+
+test('Expositor · nivel 18, 35 de leña y una única fabricación por revisión',integration,async t=>{
+ const {users,_id,p,run,read}=await setup(t)
+ const craft=()=>run('craft',{kind:'aviary',level:100,logs:500})
+ await users.updateOne({_id},{$set:{xp:xpForLevel(18)-1,'wood.logs':35},$unset:{'wood.aviary':1}})
+ assert.match((await craft()).error,/nivel 18/)
+ assert.equal((await read()).wood.logs,35)
+ await users.updateOne({_id},{$set:{xp:xpForLevel(18),'wood.logs':34}})
+ assert.match((await craft()).error,/35/)
+ assert.equal(p.wood.aviary,0)
+ await users.updateOne({_id},{$set:{'wood.logs':35}})
+ const rev=p.wood.rev,made=await craft()
+ assert.equal(made.wood.aviary,1)
+ assert.equal(made.wood.logs,0)
+ assert.ok((await run('craft',{kind:'aviary',rev})).error)
+ assert.deepEqual((await read()).wood,made.wood)
 })
 
 test('Cobertizo · los cebos de caza requieren el permiso correspondiente al meterlos y sacarlos',integration,async t=>{
@@ -215,6 +235,7 @@ test('Mesa de Axel · solo se fabrica un leñero en la fase indicada, incluso si
  p.woodRun={kind:'wood',phase:'cut'}
  assert.ok((await run('craft',{kind:'rack'})).error)
  p.woodRun.phase='craft'
+ assert.match((await run('craft',{kind:'aviary'})).error,/lección/)
  assert.ok((await run('craft',{kind:'armory'})).error)
  assert.ok((await run('craft',{kind:'shed'})).error)
  const order={type:'wood',op:'craft',kind:'rack',rev:0}
@@ -674,4 +695,94 @@ test('Cobertizo · si falla la escritura y la comprobación solo se devuelve lo 
  p.bag.bait--
  assert.deepEqual((await store.request(p,{op:'open',plot:key,cell})).inside,[])
  assert.deepEqual(p.bag,{bait:4,light:1})
+})
+
+test('Expositor · tres aves persistentes, sin exponer su valor ni mezclar las jaulas con la mochila',integration,async t=>{
+ const {db,p,users,_id,build,store,neighbor,run,read,gardens}=await setup(t)
+ const birds=[rollBird('vega','perdiz',()=>0),rollBird('vega','torcaz',()=>.999),rollBird('park','jilguero',()=>.85)]
+ const gear={cages:3,bait:4,birds}
+ await users.updateOne({_id},{$set:{xp:xpForLevel(18),birdGear:gear,'missions.crayfish.runs':1,'missions.birds.runs':1}})
+ await build('aviary')
+ p.bag={bait:1600}
+ const transfer=(op,id,args)=>run(op,{id,count:1,...args})
+ const open=await run('open')
+ assert.equal(open.capacity,3)
+ assert.deepEqual(open.outside.map(b=>b.id),birds.map(b=>b.id))
+ assert.ok((await transfer('deposit','bag-bait')).error)
+ assert.ok((await transfer('deposit',birds[0].id,{count:2})).error)
+ for(const b of birds){
+  const result=await transfer('deposit',b.id,{price:9999,species:'palomo'})
+  assert.ifError(result.error)
+  assert.deepEqual(result.inside.at(-1),{...b,count:1})
+ }
+ assert.deepEqual(p.birdGear,{cages:3,bait:4,birds:[]})
+ const bank=setupBirdBank(users),extra=rollBird('park','extra',()=>0)
+ assert.ok((await bank(p.id,'sell','sell',birds[0])).reward.error)
+ assert.ok((await bank(p.id,'free','release',birds[1])).reward.error)
+ assert.ifError((await bank(p.id,'catch','catch',extra)).reward.error)
+ assert.ok((await run('open')).outside[0].blocked)
+ assert.ok((await transfer('deposit',extra.id)).error)
+ assert.ifError((await bank(p.id,'release-extra','release',extra)).reward.error)
+ for(const op of ['open','deposit','withdraw','pack']){
+  assert.ok((await store.request(neighbor,{op,plot:key,cell,rev:p.wood.rev,id:birds[0].id,count:1})).error)
+ }
+ assert.ok((await run('pack')).error)
+ const dest=cell+6
+ const moved=await run('move',{kind:'aviary',from:cell,cell:dest,rot:1})
+ assert.deepEqual(moved.filled,[dest])
+ assert.ok((await transfer('withdraw',birds[0].id,{cell:dest})).error)
+ const publicFarm=(await gardens.nearby(plot.gate.z)).farms[key]
+ assert.deepEqual(publicFarm.furniture,[{kind:'aviary',cell:dest,rot:1,
+  birds:birds.map(({species,color,size})=>({species,color,size}))}])
+ const saved=await read()
+ assert.equal(saved.woodStorage[key][cell],undefined)
+ assert.deepEqual(saved.woodStorage[key][dest].birds,birds)
+ const restarted=setupWoodStore(db)
+ Object.assign(p,at(dest))
+ for(const b of birds){
+  const result=await restarted.request(p,{op:'withdraw',plot:key,cell:dest,rev:p.wood.rev,id:b.id,count:1})
+  assert.ifError(result.error)
+ }
+ assert.deepEqual(p.birdGear,gear)
+ assert.deepEqual(p.bag,{bait:1600})
+ assert.deepEqual((await read()).birdGear,gear)
+ assert.equal((await run('pack',{cell:dest})).wood.aviary,1)
+ assert.equal((await bank(p.id,'sale','sell',birds[1])).reward.coins,birds[1].price)
+})
+
+test('Expositor · una liberación concurrente, un reintento o dos retiradas no duplican aves',integration,async t=>{
+ const {db,p,users,_id,build,read,run}=await setup(t)
+ const b=rollBird('park','palomo',()=>.999)
+ await users.updateOne({_id},{$set:{xp:xpForLevel(18),birdGear:{cages:2,birds:[b]},'missions.crayfish.runs':1,'missions.birds.runs':1}})
+ await build('aviary')
+ const q={op:'deposit',id:b.id,count:1,rev:p.wood.rev,plot:key,cell}
+ const action=setupBirdBank(users)
+ const race=setupWoodStore({collection:()=>({
+  findOne:(...args)=>users.findOne(...args),
+  async findOneAndUpdate(...args){
+   assert.ifError((await action(p.id,'release','release',b)).reward.error)
+   return users.findOneAndUpdate(...args)
+  }
+ })})
+ assert.ok((await race.request(p,q)).error)
+ assert.deepEqual((await run('open')).inside,[])
+ const bird=rollBird('vega','perdiz',()=>0)
+ assert.ifError((await action(p.id,'catch','catch',bird)).reward.error)
+ const lost=setupWoodStore({collection:()=>({
+  findOne:(...args)=>users.findOne(...args),
+  async findOneAndUpdate(...args){
+   await users.findOneAndUpdate(...args)
+   throw new Error('Respuesta perdida')
+  }
+ })})
+ const deposit={...q,id:bird.id}
+ assert.equal((await lost.request(p,deposit)).inside.length,1)
+ assert.ok((await lost.request(p,deposit)).error)
+ assert.deepEqual(p.birdGear.birds,[])
+ const take={...deposit,op:'withdraw',rev:p.wood.rev}
+ const replies=await Promise.all([p,player(p.id,p.wood)].map(who=>setupWoodStore(db).request(who,take)))
+ assert.equal(replies.filter(r=>!r.error).length,1)
+ const owner=await read()
+ assert.deepEqual(owner.birdGear.birds,[bird])
+ assert.deepEqual(owner.woodStorage[key][cell].birds,[])
 })

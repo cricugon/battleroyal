@@ -347,13 +347,14 @@ export function createBag(root,dispatch,close,openBench){
    }
   }
   const poles=me.birdSticks?.filter(s=>s.mine).length??0
+  const canDisplay=!!me.wood?.bench&&(me.woodLevel??me.level??1)>=furniture.aviary.level
   const looseLogs=bench.hidden&&me.wood?.logs
   const borrowed=me.mission?.kind==='wood'&&me.mission.phase==='cut'
   const releaseReason=me.birdsPending?'Guardando las jaulas…':me.mission?'Podrás soltarlo al terminar la misión.':
    me.lakeTrip?'Vuelve del Arquillo para soltarlo.':
    me.vehicle||me.barSeat!=null||me.boardSeat!=null?'Ponte a pie para soltarlo.':
    me.hunt||me.smoke||me.swing||me.kartTrial||me.crossing?'Termina la acción para soltarlo.':''
-  const nextKey=[me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+  const nextKey=[me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,canDisplay,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
    ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
    me.birdGear?.cages,me.birdGear?.bait,releaseReason,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
@@ -379,7 +380,8 @@ export function createBag(root,dispatch,close,openBench){
    if(me.birdsDone&&me.birdGear){
     const {birds,cages,bait}=me.birdGear
     gear('cage','Jaulas ocupadas '+birds.length+' / '+cages+' · Cebo de liga × '+bait,
-     poles?'Reservadas para los palos · '+poles:'En el parque o la Vega. Cada palo necesita una jaula libre.',false)
+     poles?'Reservadas para los palos · '+poles:birds.length&&canDisplay?'Deja tus pájaros en el expositor de tu huerta para liberar jaulas.':
+      'En el parque o la Vega. Cada palo necesita una jaula libre.',false)
     for(const bird of birds){
      const row=gear('cage',birdLabel(bird),'Axel · '+bird.price+' monedas · '+(releaseReason||'A salvo si mueres'),false)
      birdRelease(row,bird,()=>{

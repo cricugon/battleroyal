@@ -705,6 +705,7 @@ En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I**
 | Armero | 7 | 30 | 1 | 320 kg. Solo armas de fuego, cuchillos y munición |
 | Gallinero | 12 | 40 | 2 × 3 | Caseta con nidos y patio vallado. Hasta 20 gallinas tras [la lección de Axel](#la-cuenta-de-la-vieja) |
 | Cabaña | 15 | 200 | 5 × 5 | Puedes entrar por el porche. El interior está diáfano |
+| Expositor de pájaros | 18 | 35 | 1 | Tejadillo abierto de jardín con tres jaulas para [aves vivas](#exponer-pájaros) |
 
 El nivel solo se exige al fabricar por libre. Puedes usar todos tus muebles anteriores y el primer leñero que haces con Axel en [Más madera](#más-madera).
 
@@ -713,6 +714,15 @@ La flecha del plano marca la puerta de la **cabaña**, en el centro del lado sur
 En **Todos contra todos**, solo el **armero** admite depósitos de armas y munición. Si ya tenías munición en un cobertizo, puedes sacarla y llevarla al armero.
 
 Cada arma conserva su cargador. Si desactivas el cargador ampliado, al retirar el arma las balas que sobren se quedarán en el armero como munición suelta. Para sacar un arma de fuego necesitas una de las dos ranuras libres. El cuchillo tiene su propia funda. También debe quedar sitio en la mochila.
+
+#### Exponer pájaros
+
+En **Todos contra todos**, fabrica el expositor en la mesa de Axel y colócalo en tu huerta. Puedes girarlo con **R** o **Girar**. Acércate a pie y pulsa **E** o toca **Abrir expositor de pájaros**.
+
+- **Exponer** pasa el pájaro a una de las tres jaulas del mueble y deja tu jaula de mano libre. Se queda vivo aunque te desconectes. Tú y las visitas podéis verlo y [escuchar su canto](assets/birds/CREDITS.md) de cerca. Ajusta el volumen en **Ambiente**.
+- **Recuperar** devuelve el mismo ejemplar, con su plumaje, tamaño y valor. Necesitas una jaula de mano libre. Cada palo de liga activo reserva una. Recupera el ave antes de vendérsela a Axel, soltarla o aprovechar sus plumas.
+
+Solo tú puedes cambiar los pájaros de tu expositor. Puedes moverlo con las aves dentro de la misma huerta. Para guardarlo en el inventario, vacía las tres jaulas.
 
 #### Criar gallinas
 
@@ -732,7 +742,7 @@ Desde cualquier lugar a pie, abre **Inventario → Mesa de trabajo → Mis huert
 - **Para guardarlo en el inventario**, selecciónalo en el plano y pulsa **Guardar**. Tiene que estar vacío. Para llevarlo a otra huerta, guárdalo y vuelve a colocarlo allí.
 - **Para colocar un mueble nuevo o guardado**, pulsa **Colocar** en su ficha de la mesa de trabajo y elige la huerta.
 
-Al colocar o mover, toca la casilla donde quieres la esquina superior izquierda. Verás en el plano las casillas que ocupará el mueble hacia la derecha y hacia abajo. Puedes tocar otro punto, ajustar con las flechas o girar el cobertizo con **Girar** (**R**). Deja toda la superficie dentro de la parcela, libre de matas, regueras y otros muebles. Confirma con **Colocar** o **Mover**.
+Al colocar o mover, toca la casilla donde quieres la esquina superior izquierda. Verás en el plano las casillas que ocupará el mueble hacia la derecha y hacia abajo. Puedes tocar otro punto, ajustar con las flechas o girar el cobertizo o el expositor con **Girar** (**R**). Deja toda la superficie dentro de la parcela, libre de matas, regueras y otros muebles. Confirma con **Colocar** o **Mover**.
 
 En móvil, **Ampliar** agranda las casillas y permite desplazar el plano con el dedo. **Ver todo** recupera la vista de la parcela entera. También puedes elegir un mueble de la lista por su fila y columna, o tocar una casilla libre y elegir allí mismo un mueble del inventario.
 

@@ -2,6 +2,7 @@ import {mapTrees as trees} from './world.js'
 import {createMix,isMuted,toggleMute} from './audioMix.js'
 import {makeWeather,makeTones} from './audioSamples.js'
 import {chainsawAudio} from './chainsawSound.js'
+import {aviarySound} from './aviarySound.js'
 import {createCarAudio,createPedaloRadio,cupraPlaylist,missionStation,radioTitle as trackTitle,tuneRadio} from './carSound.js'
 import {charangaMix,createFiestaAudio} from './fiestaAudio.js'
 import {createBarAudio} from './barAudio.js'
@@ -26,7 +27,7 @@ const stations={
  crayfish:{url:SOUND_TRACKS.crayfish,title:'El Hombre y la Tierra · Banda sonora original',duration:188.7,gain:1.55},
  cupra:cupraPlaylist(SOUND_TRACKS)
 }
-let ctx,buses,tones,vehicles,saws,nextBird=0
+let ctx,buses,tones,vehicles,saws,aviaries,nextBird=0
 let weather,wetPavement=0,birds=1
 let barAudio,inBar=false,paused=true,stationTime
 const limit=v=>Math.min(1,Math.max(0,v))
@@ -145,12 +146,14 @@ export function sheepdogBark(distance){
 }
 export function mute(){
  const muted=toggleMute()
+ if(muted)aviaries?.stop()
  if(muted)stopCarAudio()
  if(inBar)barAudio(true,isMuted,true)
  return muted
 }
 export function quiet(keepVoice=false){
  paused=true
+ aviaries?.stop()
  saws?.()
  stopCarAudio()
  barAudio?.(false,isMuted,true)
@@ -229,8 +232,12 @@ export function carExplosion(distance){
 }
 export function mag(){tones?.mag()}
 export function foot(){tones?.foot(wetPavement)}
-export function ambience(){
- if(!ctx)return;
+export function ambience(listener,clips){
+ if(paused||ctx?.state!=='running'||isMuted('ambience'))return aviaries?.stop()
+ if(listener?.cabins&&clips){
+  aviaries??=aviarySound(ctx,buses.ambience,clips)
+  if(aviaries.update(listener))return
+ }else aviaries?.stop()
  if(ctx.currentTime>nextBird){
   nextBird=ctx.currentTime+2.6+Math.random()*6.2
   if(birds>0){

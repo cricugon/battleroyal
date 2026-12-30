@@ -10,6 +10,7 @@ import {inVega} from './shared/vega.js'
 import {huntTowers,towerRoofY} from './shared/huntTowers.js'
 import {CABIN} from './shared/cabin.js'
 import {coopRoofY} from './shared/coop.js'
+import {aviaryRoofY} from './shared/aviary.js'
 import {pigBarn,barnLocal} from './shared/pigBarn.js'
 
 // A small, top-down height field, in world metres. It follows the camera in
@@ -91,7 +92,7 @@ function makeSurface(){
   }
   // Las cabañas son instancias móviles y no forman parte del mapa fijo.
   // Solo rasterizamos el tramo de cubierta que entra en esta franja.
-  if(cabins)for(const list of Object.values(cabins))for(const {x,z,kind} of list){
+  if(cabins)for(const list of Object.values(cabins))for(const {x,z,kind,rot} of list){
    if(Math.abs(x-cx)>rx+5.4||Math.abs(z-cz)>rz+6.1)continue
    const x0=Math.max(left,Math.ceil((x-5.39-ox)*density-.5))
    const x1=Math.min(right,Math.ceil((x+5.39-ox)*density-.5))
@@ -101,8 +102,8 @@ function makeSurface(){
     const v=oz+(j+.5)/density-z
     for(let i=x0;i<x1;i++){
      const u=Math.abs(ox+(i+.5)/density-x)
-     if(kind==='coop'){
-      const roof=coopRoofY(u,v)
+     if(kind==='coop'||kind==='aviary'){
+      const roof=kind==='coop'?coopRoofY(u,v):aviaryRoofY(u,v,rot)
       if(roof!=null)pixels[i+j*N]=roof
      }else if(v<=5.03)pixels[i+j*N]=CABIN.top+CABIN.rise*(1-u/CABIN.halfX)+.22
      else if(u<5.08)pixels[i+j*N]=3.05-(v-5.24)*.25

@@ -160,6 +160,8 @@ Tras [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano), se abre
 
 Las ventas tienen prioridad sobre [Más madera](misiones.md#más-madera) mientras quede cupo. Cuando se agota, se puede iniciar el encargo aunque queden aves en las jaulas. Una vez completado ese encargo, Axel sigue comprando aves en el árbol y puede ofrecer [su cuarta lección](misiones.md#la-cuenta-de-la-vieja) si tienes una huerta. Las jaulas y su contenido van aparte de la mochila y se quedan con su dueño.
 
+En Todos contra todos, el [expositor de la Vega](../../README.md#exponer-pájaros) tiene tres jaulas fijas propias. Cada pájaro que se deja allí libera una de mano. Para volver a llevárselo a Axel hace falta recogerlo primero en una jaula libre. Los palos activos reservan una cada uno. Pasar pájaros de una jaula a otra conserva su valor y no consume el cupo de ventas.
+
 ### Las gallinas de Axel
 
 Al terminar [La cuenta de la vieja](misiones.md#la-cuenta-de-la-vieja), [Axel](personajes.md#axel) ofrece gallinas a 1.000 monedas cada una desde [el árbol](pueblo.md#el-árbol-de-axel). El [menú](../../henShop.js) permite elegir un gallinero propio con plazas libres o vender un ave de las jaulas. La lección ya está cerrada. La compra va directamente al gallinero elegido. Es independiente del límite de nueve ventas de pájaros.

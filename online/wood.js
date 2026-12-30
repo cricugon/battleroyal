@@ -1,7 +1,10 @@
 import {plotAt,plots} from '../shared/vega.js'
 import {bagCapacity,ITEMS} from '../shared/catalog.js'
 import {furniture,ARMORY_KG,SHED_KG,woodStock} from '../shared/woodStore.js'
+import {AVIARY_CAPACITY} from '../shared/aviary.js'
+import {describe,freeCages} from '../shared/birds.js'
 import {lynxBaitRecipe,lynxBaitState} from '../shared/lynxBait.js'
+import {navigate} from '../gamepadMenu.js'
 import {showLayout,coordinates} from './woodLayout.js'
 import {illustration} from './woodArt.js'
 
@@ -14,7 +17,8 @@ const descriptions={
  armory:'Solo armas y munición · '+kg(ARMORY_KG),
  shed:'Capturas, semillas y más · '+kg(SHED_KG),
  coop:'Hasta 20 gallinas. Para criarlas, aprende con Axel en la Vega.',
- cabin:'Entra a pie por la puerta sur.'
+ cabin:'Entra a pie por la puerta sur.',
+ aviary:AVIARY_CAPACITY+' jaulas bajo techo. Deja aquí tus pájaros para oírlos cantar.'
 }
 const hints={
  rack:'Este leñero solo admite leña.',
@@ -25,6 +29,10 @@ const hints={
 export function transferLimit(storage,op,item){
  if(item.blocked)return 0
  const deposit=op==='deposit'
+ if(storage.kind==='aviary'){
+  const space=deposit?storage.capacity-storage.inside.length:freeCages({cages:storage.cages,birds:storage.outside},storage.reserved)
+  return space>0?1:0
+ }
  const carried=item.id!=='logs'&&!/^(seed|produce)-/.test(item.id)
  if(deposit?!storage.capacity:!carried)return item.count
  const left=deposit?storage.capacity-storage.kg:bagCapacity(storage)-storage.bagKg
@@ -114,6 +122,14 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   e.stopPropagation()
   if(e.ctrlKey||e.altKey||e.metaKey||busy)return
   if(e.code==='KeyI')return finish()
+  if(find('.wdAviary')){
+   if((e.code==='Enter'||e.code==='Space')&&e.repeat)e.preventDefault()
+   const direction={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}[e.code]
+   if(direction&&e.target.tagName!=='SELECT'){
+    e.preventDefault()
+    return navigate(dialog,direction)
+   }
+  }
   if(layout&&e.code==='KeyR'&&e.repeat)return e.preventDefault()
   if(layout?.adjust(e.code))e.preventDefault()
  }
@@ -216,21 +232,55 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   finish()
   tools(here)
  }
- function storage(r,confirmation){
+ function aviary(r,confirmation,focusOp){
+  const panel=find('.wdAviary')
+  for(const op of choices){
+   const deposit=op==='deposit',list=deposit?r.outside:r.inside
+   const capacity=deposit?r.cages:r.capacity,action=deposit?'Exponer':'Recuperar'
+   const tray=document.createElement('div')
+   const title=deposit?'Tus jaulas':'En el expositor'
+   tray.setAttribute('role','group')
+   tray.setAttribute('aria-label',title)
+   tray.innerHTML='<h3>'+title+'<span>'+list.length+' / '+capacity+'</span></h3>'
+   if(!capacity)tray.innerHTML+='<p>Compra una jaula para transportar pájaros.</p>'
+   for(let i=0;i<capacity;i++){
+    const bird=list[i],row=document.createElement('div')
+    tray.append(row)
+    if(!bird){
+     row.className='wdVacant'
+     row.textContent=deposit&&i<list.length+r.reserved?'Reservada para un palo':'Jaula libre'
+     continue
+    }
+    row.innerHTML='<div><h4></h4><small></small></div><button class="wdGood" data-bird="'+op+'">'+action+'</button>'
+    const submit=row.querySelector('button')
+    row.querySelector('h4').textContent=bird.name+' · '+bird.color
+    row.querySelector('small').textContent=bird.size+' · '+bird.price+' monedas'
+    if(bird.rare)row.className='wdRare'
+    submit.setAttribute('aria-label',action+' '+describe(bird)+', jaula '+(i+1))
+    submit.disabled=!transferLimit(r,op,bird)
+    submit.onclick=()=>{
+     run({op,plot:plot.id,cell:r.cell,id:bird.id,count:1,rev:stock.rev},'Trasladando…',result=>{
+      storage(result,(deposit?'En el expositor · ':'En tus jaulas · ')+describe(bird),op)
+     })
+    }
+   }
+   panel.append(tray)
+  }
+  const focus=focusOp&&find('[data-bird="'+focusOp+'"]:enabled')||find('[data-bird]:enabled')
+  const blocked=r.outside[0]?.blocked||r.inside[0]?.blocked
+  tell(confirmation||(!focus&&r.inside.length&&r.outside.length?'Libera una jaula de mano para recuperar un pájaro.':
+   blocked||'Al exponer un pájaro se libera tu jaula. Necesitarás una libre para recuperarlo.'))
+  if(focus){
+   focus.focus({preventScroll:true})
+   focus.scrollIntoView({block:'nearest'})
+  }else find('.wdMove').focus({preventScroll:true})
+ }
+ function storage(r,confirmation,focusOp){
   const {kind,capacity,cell}=r,name=furniture[kind].name
-  const list=tab==='deposit'?r.outside:r.inside
-  const usage=capacity?kg(r.kg)+' de '+kg(capacity):'Leña × '+(r.inside[0]?.count||0)+' · Sin límite'
   const picker=nearby.length>1?'<select aria-label="Mueble cercano"></select>':'<span>'+coordinates(plot,cell)+'</span>'
   const actions=`<div class="wdPlace">${picker}<button class="wdTools">Sacar aperos</button>
    <button class="wdMove">Mover</button><button class="wdPack" ${r.inside.length?'disabled':''}>Guardar mueble</button></div>`
-  const tabs=choices.map((key,i)=>'<button data-tab="'+key+'" aria-pressed="'+(key===tab)+'">'+titles[key]+
-   ' · '+(i?r.inside:r.outside).length+'</button>').join('')
-  const vacant=tab==='deposit'?'No llevas nada que puedas guardar aquí.':'El mueble está vacío.'
-  view('Huerta '+plot.id+' · Almacén privado',name,`
-   ${actions}<div class="wdUsage"><strong>${usage}</strong><span>Mochila · ${kg(r.bagKg)} / ${kg(bagCapacity(r))}</span></div>
-   ${capacity?'<meter max="'+capacity+'" value="'+r.kg+'" aria-label="Ocupación del '+name.toLowerCase()+'"></meter>':''}
-   <nav>${tabs}</nav>
-   <div class="wdItems woodScroll">${list.length?'':'<p>'+vacant+'</p>'}</div>`)
+  view('Huerta '+plot.id+' · Almacén privado',name,actions)
   const pickerEl=find('select')
   if(pickerEl){
    for(const f of nearby)pickerEl.add(new Option(furniture[f.kind].name+' · '+coordinates(plot,f.cell),f.cell,false,f.cell===cell))
@@ -242,6 +292,20 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    finish()
    message(name+' guardado en el inventario.')
   })
+  if(kind==='aviary'){
+   body.insertAdjacentHTML('beforeend','<div class="wdAviary"></div>')
+   return aviary(r,confirmation,focusOp)
+  }
+  const list=tab==='deposit'?r.outside:r.inside
+  const usage=capacity?kg(r.kg)+' de '+kg(capacity):'Leña × '+(r.inside[0]?.count||0)+' · Sin límite'
+  const tabs=choices.map((key,i)=>'<button data-tab="'+key+'" aria-pressed="'+(key===tab)+'">'+titles[key]+
+   ' · '+(i?r.inside:r.outside).length+'</button>').join('')
+  const vacant=tab==='deposit'?'No llevas nada que puedas guardar aquí.':'El mueble está vacío.'
+  body.insertAdjacentHTML('beforeend',`
+   <div class="wdUsage"><strong>${usage}</strong><span>Mochila · ${kg(r.bagKg)} / ${kg(bagCapacity(r))}</span></div>
+   ${capacity?'<meter max="'+capacity+'" value="'+r.kg+'" aria-label="Ocupación del '+name.toLowerCase()+'"></meter>':''}
+   <nav>${tabs}</nav>
+   <div class="wdItems woodScroll">${list.length?'':'<p>'+vacant+'</p>'}</div>`)
   for(const btn of body.querySelectorAll('[data-tab]'))btn.onclick=()=>{
    tab=btn.dataset.tab
    storage(r)
