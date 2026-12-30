@@ -92,7 +92,7 @@ export function competition(socket){
   expiry=setTimeout(()=>exit(lost),15000)
   reconnect()
  })
- socket.on('connect_error',reconnect)
+ socket.on('connect_error',error=>error.data?.code==='ACCOUNT_SUSPENDED'?exit(error.message):reconnect())
  socket.on('connect',()=>{
   clearTimeout(retry)
   clearTimeout(expiry)

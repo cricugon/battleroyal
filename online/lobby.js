@@ -87,7 +87,7 @@ async function request(path,data,signal){
  const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal}:{cache:'no-store',signal})
  if(!res.headers.get('content-type')?.includes('application/json'))throw new Error('Servidor no disponible. Vuelve a intentarlo.')
  const value=await res.json()
- if(!res.ok)throw Object.assign(new Error(value.error||'No se ha podido acceder.'),{status:res.status})
+ if(!res.ok)throw Object.assign(new Error(value.error||'No se ha podido acceder.'),{status:res.status,code:value.code})
  return value
 }
 async function status(){
@@ -365,7 +365,7 @@ el('authform').onsubmit=async e=>{
   if(race)await enterRace(active)
   else await enterGame(duel,active,resume)
  }catch(e){
-  if(e.status===401&&current)profile(null)
+  if(current&&(e.status===401||e.code==='ACCOUNT_SUSPENDED'))profile(null)
   displayError(e.message==='Failed to fetch'?'No hay conexión con el servidor.':e.message)
   busy(false)
  }
@@ -393,12 +393,16 @@ async function resumeActivity(value){
 const activity=sessionStorage.getItem('rr-activity')
 const returnToCircuit=sessionStorage.getItem('rr-circuit')
 sessionStorage.removeItem('rr-activity')
-const reason=sessionStorage.getItem('robledo-message')
+let reason=sessionStorage.getItem('robledo-message')
 sessionStorage.removeItem('robledo-message')
 if(!document.fullscreenEnabled)el('homefull').hidden=true
 status();setInterval(()=>{if(!el('home').hidden)status()},6000)
 busy(true)
-refresh().catch(()=>{
+refresh().catch(e=>{
+ if(e.code==='ACCOUNT_SUSPENDED'){
+  reason=e.message
+  return
+ }
  displayError('No se pudo consultar la sesión.')
  return inviteToMissions(null)
 }).finally(()=>{

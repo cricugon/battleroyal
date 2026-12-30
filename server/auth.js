@@ -75,7 +75,7 @@ export function limiter() {
   }
 }
 
-export async function setupAuth(app, db, playingSession = () => false) {
+export async function setupAuth(app, db, playingSession = () => false, checkAccess = () => {}) {
   const users = db.collection('users')
   const sessions = db.collection('sessions')
   const events = new EventEmitter()
@@ -90,7 +90,9 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const key = sessionKey(req)
     if (!key) return null
     // The TTL monitor runs asynchronously. Expiry is enforced on every read.
-    return sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
+    const session = await sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
+    if (session) checkAccess(session.userId.toHexString())
+    return session
   }
 
   async function identify(req, { forMatch = false, collection = false, forEntry = false, forRoster = false } = {}) {
@@ -221,6 +223,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
         if (!timingSafeEqual(candidate, Buffer.from(key, 'hex')) || !account) {
           return fail(401, 'Nombre o contraseña incorrectos.')
         }
+        checkAccess(account._id.toHexString())
         await users.updateOne({ _id: account._id }, { $max: { lastSeenAt: Date.now() } })
       }
     } finally {

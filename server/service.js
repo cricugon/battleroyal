@@ -5,6 +5,7 @@ import express from 'express'
 import {Server} from 'socket.io'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupAuth} from './auth.js'
+import {AccountSuspended,setupSuspensions} from './suspensions.js'
 import {setupHistory} from './history.js'
 import {setupWallet} from './walletHistory.js'
 import {setupSoloActivity} from './soloActivity.js'
@@ -54,7 +55,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const auth=await setupAuth(app,db,(id,key)=>{
   const active=clients.get(id)
   return active&&auth.sessionKey(active.request)===key
- })
+ },id=>suspensions.check(id))
  const history=await setupHistory(app,db,auth)
  const wallet=await setupWallet(app,db,auth)
  const server=http.createServer(app)
@@ -153,6 +154,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const closeRestartNotice=setupRestartNotice(app,db)
  app.use(await staticFiles(publicDir))
  app.use((err,req,res,next)=>{
+  if(err instanceof AccountSuspended)return res.status(403).json({error:err.message,...err.data})
   console.error('Error de servicio',err.name)
   res.status(503).json({error:'Servicio temporalmente no disponible.'})
  })
@@ -170,14 +172,20 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
     await match.inventory.trades.get(user.id)
     if(toolChanges.has(user.id))user.woodTool=await toolChanges.get(user.id)??user.woodTool
    }
+   suspensions.check(user.id)
    socket.data.user=user
    next()
-  }catch{next(new Error('No se ha podido validar la sesión.'))}
+  }catch(err){next(err instanceof AccountSuspended?err:new Error('No se ha podido validar la sesión.'))}
  })
  const terminate=(s,reason)=>{
   s.emit('end',reason)
   s.disconnect(true)
  }
+ const suspensions=await setupSuspensions(db,(id,reason)=>{
+  const socket=clients.get(id)
+  if(socket)terminate(socket,reason)
+  for(const entry of online.httpPlayers(Date.now()))if(entry.player.id===id)online.revoke(entry.key)
+ })
  auth.events.on('revoke',key=>{
   online.revoke(key)
   for(const s of clients.values())if(auth.sessionKey(s.request)===key)terminate(s,'Sesión cerrada.')
@@ -202,7 +210,9 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   for(const s of clients.values()){
    auth.identify(s.request).then(user=>{
     if(!user&&s.connected)terminate(s,'Tu sesión ha caducado.')
-   }).catch(()=>{if(s.connected)terminate(s,'No se ha podido verificar la sesión.')})
+   }).catch(err=>{
+    if(s.connected)terminate(s,err instanceof AccountSuspended?err.message:'No se ha podido verificar la sesión.')
+   })
   }
  },60000)
  let retry
@@ -217,7 +227,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },15000)
  async function close(){
   closeInbox()
-  await closeRestartNotice()
+  await Promise.all([closeRestartNotice(),suspensions.close()])
   clearInterval(loop);clearInterval(check);clearInterval(payments)
   if(match.board)match.board.shutdown=true
   await new Promise(resolve=>io.close(resolve))
