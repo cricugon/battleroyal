@@ -5,6 +5,7 @@ import {TITLE,REACH,atAxel,distance,freeCages,isBirdRun,isFilm,near,usable,descr
 import {spotFor} from './shared/birdGround.js'
 import {lines} from './shared/birdDialogue.js'
 import {birdWait} from './shared/birdSales.js'
+import {canLearn} from './shared/henLesson.js'
 
 const seconds=(s,now)=>Math.ceil((s.readyAt-now)/1000)+' s'
 const action=(title,line,prompt,details)=>({near:true,title,line,prompt,details,action:details?'birdAct':null})
@@ -52,8 +53,9 @@ export function createBirdView(scene,driverModel){
   const tree=!m&&p.crayfishDone
   const wait=tree&&p.birdsDone&&birdWait(p,now)
   const woodFirst=wait&&!p.woodDone&&!p.woodSaving
-  // Después de la lección solo hay destino cuando se lleva un ave.
-  if(run||tree&&!p.birdsPending&&!woodFirst&&(!p.birdsDone||first)){
+  // El árbol tiene un solo halo. Tras el curso se vende desde el menú.
+  const yardFirst=tree&&canLearn(p)&&(p.woodSaving||p.hensDone||wait)
+  if(run||tree&&!p.birdsPending&&!woodFirst&&!yardFirst&&(!p.birdsDone||first)){
    const point=tree||m.phase==='return'?START:LESSON
    const busy=tree?wait||!first&&p.birdsBusy:waiting&&now<m.readyAt
    const kind=busy?'busy':tree?first?'return':'start':point===START?'return':'load'
@@ -76,11 +78,12 @@ export function createBirdView(scene,driverModel){
   if(waiting)sticks=[...sticks,{...LESSON,id:'lesson',since:m.since,readyAt:m.readyAt,bird:m.bird}]
   // El comprador sigue en la rama aunque no lleves aves o estés de paso
   // en otra misión. En El rey del río ya acompaña al jugador.
-  const perched=run?m.phase==='return':tree||p.birdsDone&&m?.kind!=='crayfish'&&m?.kind!=='wood'
+  const perched=run?m.phase==='return':tree||p.birdsDone&&m?.kind!=='crayfish'&&m?.kind!=='wood'&&m?.kind!=='hens'
   field.update(p,sticks,now,perched,waiting)
   if(run)return lesson(p,m,now)
   if(m||!playing||p.birdsPending)return
   if(atAxel(p)){
+   if(yardFirst)return
    if(wait)return action('Venta de aves',wait)
    if(first)return action('Axel · '+gear.birds.length+(gear.birds.length===1?' ave':' aves'),describe(first)+(solo?'':' · '+first.price+' monedas'),
     solo?'Entregar a Axel':'Vender a Axel',{op:'sell',id:first.id})

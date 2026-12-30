@@ -83,6 +83,7 @@ export const lines={
   'Josua me ha pedío otro cubo. Yo creo que los gorrinos se han comío el primero.',
   'La gallinaza se la pides a Jules, que yo aquí tengo el pan destapao.',
   'Si ves a Axel, dile que los palos de los polos se los guardo, pero pa hacerse un leñero va a tardar años.',
+  '¿Te guardo un cartón pa los huevos? Que aquí hay uno que se los lleva en el chaleco y luego viene a por estropajos.',
   '¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.',
   'Cristóbal, el de Jules, me ha pedío una bujía. Le he dao una vela de cumpleaños, a ver si arranca.'
  ],

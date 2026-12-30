@@ -102,7 +102,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
       ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
       ...((forMatch || forRoster) && { createdAt: 1 }),
       ...(forMatch && { vegaVisited: 1, vespino: 1, navaOwned: 1, 'pigFarm.id': 1, carried: 1, wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, birdSales: 1, wood: 1,
-        woodTool: 1, lynxBaitMadeAt: 1, 'farmStock.tools.axe': 1, 'farmStock.tools.chainsaw': 1,
+        henStock: 1, woodTool: 1, lynxBaitMadeAt: 1, 'farmStock.tools.axe': 1, 'farmStock.tools.chainsaw': 1,
         'kart.equipped': 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
@@ -123,6 +123,8 @@ export async function setupAuth(app, db, playingSession = () => false) {
       user.wood = account.wood
       if (account.lynxBaitMadeAt) user.lynxBaitMadeAt = account.lynxBaitMadeAt
       user.woodDone = account.missions?.wood?.runs > 0
+      user.hensDone = account.missions?.hens?.runs > 0
+      user.henStock = account.henStock
       if (user.woodDone) {
         if (account.farmStock?.tools?.axe === true) user.axe = true
         if (account.farmStock?.tools?.chainsaw === true) user.chainsaw = true

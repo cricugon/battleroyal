@@ -6,6 +6,9 @@ import {groves,inVega,vegaEntry} from '../shared/vega.js'
 import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS,SAW_MS,SAW_HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
 import {GOAL,gap,destination,entrance,filmMs,freeChopError,cuttingTool} from '../shared/woodLesson.js'
+import {DEMO,GOAL as penGate,canLearn,filmMs as henMs} from '../shared/henLesson.js'
+import {coopTask} from '../shared/coop.js'
+import {stationAt} from '../shared/henVisit.js'
 import {crayfish,freeze} from './missions.js'
 import {recoverySpace} from '../shared/driving.js'
 import {still} from '../shared/motion.js'
@@ -14,6 +17,7 @@ import {lowered} from '../shared/stance.js'
 const driving=p=>p.vehicle===p.woodCar&&p.vehicle?.driver===p.id
 const available=p=>onFoot(p)&&p.connected&&!p.trading&&!p.cinematic&&!p.vegaBusy&&!p.kartTrial
 const usingSaw=p=>!p.woodRun&&cuttingTool(p)==='chainsaw'
+const duration=run=>run?.kind==='hens'?henMs(run.phase):filmMs(run?.phase)
 
 export class WoodLesson{
  constructor(match){
@@ -29,6 +33,7 @@ export class WoodLesson{
   const stock=woodStock(user.wood)
   if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
   if(user.woodDone)p.woodDone=true
+  if(user.hensDone)p.hensDone=true
   if(user.lynxBaitMadeAt)p.lynxBaitMadeAt=Math.max(p.lynxBaitMadeAt??0,user.lynxBaitMadeAt)
   if(user.axe)p.axe=true
   if(user.chainsaw)p.chainsaw=true
@@ -41,7 +46,8 @@ export class WoodLesson{
   if(p.wood?.rev||p.wood?.bench||p.wood?.logs||p.birdsDone)state.wood=p.wood
   if(state.wood?.bench)state.woodLevel=p.level??1
   if(p.woodDone)state.woodDone=true
-  else if(this.match.publicCoins?.savingWood?.has(p.id))state.woodSaving=true
+  if(p.hensDone)state.hensDone=true
+  if(this.match.publicCoins?.savingWood?.has(p.id))state.woodSaving=true
   if(p.axe)state.axe=true
   if(p.chainsaw)state.chainsaw=true
   if(p.axe||p.chainsaw)state.woodTool=cuttingTool(p)
@@ -52,19 +58,20 @@ export class WoodLesson{
   if(this.busy.has(p.id))state.woodPending=true
   return state
  }
- start(p,started){
-  const m=this.match
-  if(p.woodDone||m.publicCoins?.savingWood?.has(p.id)||!p.birdsDone||!atAxel(p)||started==null&&saleFirst(p,m.now)||
+ start(p,started,kind='wood'){
+  const m=this.match,hens=kind==='hens'
+  if(hens?!canLearn(p):p.woodDone||!p.birdsDone)return
+  if(m.publicCoins?.savingWood?.has(p.id)||!atAxel(p)||started==null&&!(hens&&p.hensDone)&&saleFirst(p,m.now)||
    !p.connected||p.trading||p.vegaBusy||p.cinematic||
    m.missionFor(p)||m.birds.pending.has(p.id)||this.busy.has(p.id))return
   if(m.blessed(p))return m.warnBlessed(p)
-  const car={...createCar('ribera-wood-'+ ++this.serial),owner:p.id,woodTrip:true,harinaRoute:false,nico:false}
+  const car={...createCar('ribera-'+kind+'-'+ ++this.serial),owner:p.id,woodTrip:true,harinaRoute:false,nico:false}
   const actors=m.occupants()
   const spot=Array.from(crayfish.parking()).find(s=>recoverySpace({...car,...s},m.cars,actors))
   if(!spot)return m.notice(p,'No queda sitio para el Ribera junto al parque.')
   Object.assign(car,spot)
   m.cars.push(car)
-  p.woodRun={kind:'wood',carId:car.id,started:started??m.now,cut:0,park:spot}
+  p.woodRun={kind,carId:car.id,started:started??m.now,...(hens?{index:0}:{cut:0}),park:spot}
   p.woodCar=car
   this.phase(p,'intro')
  }
@@ -73,7 +80,7 @@ export class WoodLesson{
   Object.assign(run,{phase,since:m.now})
   delete run.skip
   delete run.rideAt
-  if(filmMs(phase)){
+  if(duration(run)){
    freeze(p)
    car.speed=car.steer=0
   }else p.cinematic=false
@@ -84,7 +91,15 @@ export class WoodLesson{
   }
  }
  skip(p){
-  if(filmMs(p.woodRun?.phase))p.woodRun.skip=true
+  if(duration(p.woodRun))p.woodRun.skip=true
+ }
+ // Esta práctica solo avanza el guion. No usa el inventario ni escribe
+ // en la explotación del jugador, incluso si ya tiene gallinas.
+ henTask(p,index){
+  const run=p.woodRun
+  if(run?.kind!=='hens'||run.phase!=='work'||index!==run.index||
+   !available(p)||stationAt(run.demo,p)!==index||Math.abs(p.y)>.6)return
+  this.phase(p,'task')
  }
  canTravel(p,to){
   if(!p.woodRun||!driving(p))return false
@@ -168,7 +183,8 @@ export class WoodLesson{
   }
   const run=p.woodRun,car=p.woodCar
   if(!run)return
-  if(!run.skip&&m.now-run.since<filmMs(run.phase))return
+  if(!run.skip&&m.now-run.since<duration(run))return
+  const hens=run.kind==='hens'
   switch(run.phase){
    case 'intro':
     p.yaw=Math.atan2(p.x-car.x,p.z-car.z)
@@ -178,18 +194,32 @@ export class WoodLesson{
     if(!driving(p))return
     run.rideAt??=m.now
     if(inVega(car.x,car.z)){
-     run.goal=destination(this.trees,m.now,vegaEntry)
+     if(hens)Object.assign(run,{goal:penGate,demo:DEMO})
+     else run.goal=destination(this.trees,m.now,vegaEntry)
      this.phase(p,'drive')
     }
     return
    case 'drive':{
+    if(hens){
+     if(available(p)&&gap(car,run.goal)<14&&gap(p,run.goal)<=1.32)this.phase(p,'lesson')
+     return
+    }
     const g=groves.find(g=>gap(car,entrance(g))<12)
     if(!g||p.vehicle||!available(p)||gap(p,entrance(g))>4.5)return
     run.goal=entrance(g)
     this.ensurePractice(run)
     return this.phase(p,'lesson')
    }
-   case 'lesson':
+   case 'task':
+    run.index++
+    return this.phase(p,['water','eggs','made'][run.index-1])
+   case 'lesson':case 'water':case 'eggs':
+    if(hens){
+     const point=coopTask(run.demo,run.index)
+     p.yaw=Math.atan2(p.x-point.x,p.z-point.z)
+     p.pitch=-.27
+     return this.phase(p,'work')
+    }
     this.ensurePractice(run)
     p.yaw=Math.PI/2
     p.pitch=-.11
@@ -203,11 +233,13 @@ export class WoodLesson{
     return
    case 'gift':return this.phase(p,'craft')
    case 'made':
-    p.yaw=Math.atan2(p.x-car.x,p.z-car.z)
+    // Desde los ponederos mira primero al portillo, no a una pared.
+    p.yaw=hens?Math.atan2(p.x-penGate.x,p.z-penGate.z):Math.atan2(p.x-car.x,p.z-car.z)
     p.pitch=-.06
     return this.phase(p,'return')
    case 'return':
     if(!driving(p))return
+    if(hens)delete run.demo
     run.rideAt??=m.now
     if(!inVega(p.x,p.z))this.phase(p,'home')
     return
@@ -220,7 +252,7 @@ export class WoodLesson{
    case 'outro':
     this.release(p)
     Object.assign(p,TREE_VIEW)
-    m.publicCoins?.mission(p,Math.max(1,run.delivered-run.started),'wood')
+    m.publicCoins?.mission(p,Math.max(1,run.delivered-run.started),run.kind)
   }
  }
  release(p,death=false){
@@ -230,6 +262,7 @@ export class WoodLesson{
   car.nico=false
   if(death){
    p.retryMission={kind:'wood',started:p.woodRun.started}
+   if(p.woodRun.kind==='hens')p.retryMission.lesson='hens'
    m.missionCars.abandon(car)
   }else m.missionCars.remove(car)
   delete p.woodRun
@@ -238,9 +271,10 @@ export class WoodLesson{
   p.cinematic=false
  }
  restart(p,started){
+  const kind=p.retryMission?.lesson??'wood'
   delete p.retryMission
-  if(p.woodDone||this.match.publicCoins?.savingWood?.has(p.id))return
+  if((kind==='hens'?!canLearn(p):p.woodDone)||this.match.publicCoins?.savingWood?.has(p.id))return
   Object.assign(p,START,{deck:null,tunnel:false,jump:0,vy:0,vault:null,pitch:0})
-  this.start(p,started)
+  this.start(p,started,kind)
  }
 }

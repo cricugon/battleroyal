@@ -118,6 +118,7 @@ En **Todos contra todos** también puedes subir de nivel con tus tareas en el mu
 | Cosechar una casilla madura | 0,25 por corte | 0,05 por fruto |
 | Terminar de talar un chopo con hacha o motosierra | 1 | — |
 | Fabricar un mueble | 0,10 por unidad de leña gastada | — |
+| Completar los cuidados diarios de las gallinas | 0,50 por gallina | — |
 | Fabricar un cebo de lince | 2 | — |
 
 Las fracciones se guardan en la cuenta. Por ejemplo, recoger 15 cangrejos da 0,75 XP y venderlos suma otros 0,75 XP. Vender toda la cosecha de golpe o en varios lotes da la misma experiencia.
@@ -492,6 +493,14 @@ En **Todos contra todos**, tras completar [Más vale pájaro en mano](#más-vale
 
 Al despedirte de Axel ganas hasta **80 XP** y se cierra el encargo. Ya puedes [comprar un hacha o una motosierra](#leña-y-muebles-de-huerta) para volver a la chopera por tu cuenta. Axel vuelve a la rama y sigue [comprándote pájaros](#capturar-pájaros-con-liga).
 
+### La cuenta de la vieja
+
+En **Todos contra todos**, tras completar [Más madera](#más-madera) y con al menos una huerta de la Vega en propiedad, vuelve al árbol de **Axel** en el parque de Angelón. Si llevas pájaros para vender y todavía te los compra, entrégaselos primero.
+
+Lleva a Axel en el Ribera verde a la Vega. Aparca junto al camino y acércate a la cancela. Echa pienso, renueva el agua y entra en la caseta para recoger los huevos. Vuelve con él al parque. Todo el material y las cuatro gallinas de la demostración son de prueba. Puedes hacer el recorrido sin gallinero y a cualquier nivel.
+
+Al terminar se activa la [cría de gallinas](#criar-gallinas) y ganas hasta **80 XP** la primera vez. En el árbol puedes comprar gallinas, vender los pájaros de tus jaulas o repetir la lección para mejorar tu tiempo.
+
 ### Por el surco
 
 Después de visitar [la Vega](#la-vega-del-cubillo), baja por el callejón del **21 de Cubillico**. En la explanada, busca a **Jules** junto a la valla. En Todos contra todos, si ya tienes una huerta o has completado **Doce puntas** o **Más madera**, puedes ir directo a verle.
@@ -694,6 +703,7 @@ En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I**
 | Cobertizo | Con la mesa | 50 | 3 × 6 | 320 kg, el peso de 20 mochilas. Admite leña, semillas, cosecha, peces, cebos, caza y otros suministros de mochila |
 | Leñero | 7 | 20 | 1 | Solo leña, sin límite |
 | Armero | 7 | 30 | 1 | 320 kg. Solo armas de fuego, cuchillos y munición |
+| Gallinero | 12 | 40 | 2 × 3 | Caseta con nidos y patio vallado. Hasta 20 gallinas tras [la lección de Axel](#la-cuenta-de-la-vieja) |
 | Cabaña | 15 | 200 | 5 × 5 | Puedes entrar por el porche. El interior está diáfano |
 
 El nivel solo se exige al fabricar por libre. Puedes usar todos tus muebles anteriores y el primer leñero que haces con Axel en [Más madera](#más-madera).
@@ -703,6 +713,16 @@ La flecha del plano marca la puerta de la **cabaña**, en el centro del lado sur
 En **Todos contra todos**, solo el **armero** admite depósitos de armas y munición. Si ya tenías munición en un cobertizo, puedes sacarla y llevarla al armero.
 
 Cada arma conserva su cargador. Si desactivas el cargador ampliado, al retirar el arma las balas que sobren se quedarán en el armero como munición suelta. Para sacar un arma de fuego necesitas una de las dos ranuras libres. El cuchillo tiene su propia funda. También debe quedar sitio en la mochila.
+
+#### Criar gallinas
+
+1. Desde el **nivel 12** puedes fabricar y colocar el gallinero aunque aún tengas pendiente [La cuenta de la vieja](#la-cuenta-de-la-vieja). Completa la lección para ponerlo en marcha.
+2. Habla con Axel en su árbol. Elige la huerta, la fila y la columna del gallinero y compra hasta **20 gallinas por gallinero** a **1.000 monedas** cada una. Axel las lleva allí. Compra pienso en **Huerta → Gallinas** en Súper M o el estanco.
+3. Entra por la cancela sur. A la izquierda tienes el comedero y a la derecha el bebedero. Junto a cada uno pulsa **E** o toca la acción. Cada día de Madrid, reparte una ración por gallina (2 monedas) y cambia el agua (gratis). Si amplías el grupo ese día, solo gastarás las raciones nuevas.
+4. Al completar los dos cuidados cada gallina pone un huevo de **5 a 10 monedas** y añade gallinaza para **0,2 ha** a tus reservas de la Nava. Con 20 gallinas son 40 monedas de pienso, 20 huevos y abono para 4 ha. Entra bajo techo a recoger los huevos. Se acumulan en los nidos hasta que los recojas. Vende la cesta en cualquiera de las dos tiendas.
+5. Cada día sin completar ambas tareas se pierde esa producción. Tras **cuatro días completos seguidos** sin los dos cuidados, las gallinas desatendidas mueren. No hace falta recoger los huevos cada día.
+
+Solo el dueño puede atenderlas. Puedes trasladar el gallinero en la misma huerta con sus gallinas y sus huevos. Para recoger el mueble debe estar vacío.
 
 #### Cómo colocar, mover y guardar muebles
 
@@ -932,7 +952,7 @@ En **Mejoras → Equipamiento** de cualquiera de las dos tiendas puedes comprar 
 
 En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba la capacidad de tu mochila. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o pulsar **Salir**. Consulta [qué se conserva al cambiar de modo](#reinicios-y-cambios-de-modo).
 
-La sección **Huerta** solo está disponible en Todos contra todos. En **Herramientas** puedes comprar el [hacha o la motosierra para cortar leña](#leña-y-muebles-de-huerta) tras completar **Más madera**. Ambas herramientas, los aperos, las semillas y los frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
+La sección **Huerta** solo está disponible en Todos contra todos. En **Gallinas** puedes [comprar pienso y vender huevos](#criar-gallinas). En **Herramientas** puedes comprar el [hacha o la motosierra para cortar leña](#leña-y-muebles-de-huerta) tras completar **Más madera**. Ambas herramientas, los aperos, las semillas y los frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
 
 Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos de vida. Necesitas más de 10 de vida y que haya terminado cualquier protección anterior. Puedes caminar mientras enciendes el mechero y das tres caladas. Durante esos 7,2 segundos tienes las manos ocupadas y otros jugadores cercanos pueden ver la animación. Si mueres antes de terminar, pierdes el efecto. Al terminar empiezan los 5 o 10 segundos completos de inmunidad, que se mantienen aunque dispares.
 

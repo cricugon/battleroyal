@@ -44,7 +44,7 @@ function spill(water){
  return flow
 }
 const rim=new T.Vector3(),drop=new T.Object3D()
-function pour(root,b,t,water){
+function pour(root,b,t,water,coop){
  const key=water?'agua':'comida'
  const bucket=root.get(key,()=>pail(water))
  const flow=root.get(key+' vertido',()=>spill(water))
@@ -58,8 +58,9 @@ function pour(root,b,t,water){
    for(let i=0;i<7;i++)oval(0xecc56a,-.9+i*.3,.19,0,.29,.069,.256)
   }
  }))
- level.position.set(0,.211,1.05)
- level.scale.y=(water?1.12:1)*step(t,1.23,2.81)
+ // Los recipientes del gallinero son más cortos y de menor altura.
+ level.position.set(0,coop?.244:.211,coop?.96:1.05)
+ level.scale.set(coop?.46:1,(water?1.12:1)*(coop?.32:1)*step(t,1.23,2.81),coop?.68:1)
  level.visible=level.scale.y>.001
  const lift=pulse(t,0,.71,2.77,3.46),tilt=pulse(t,.57,1.27,2.32,3.14)
  const arc=.21+tilt*1.43+.06*sin(9*t)*tilt
@@ -77,7 +78,7 @@ function pour(root,b,t,water){
   const w=(t*2.7+.618*i)%1
   if(t-w/2.7<.94||t-w/2.7>2.32)continue
   const spread=water?.013:.049
-  drop.position.set(sin(i*12.23)*spread,rim.y-(rim.y-.211-level.scale.y*.199)*w*w,rim.z+w*.13+spread*cos(i*27.4))
+  drop.position.set(sin(i*12.23)*spread,rim.y-(rim.y-level.position.y-level.scale.y*.199)*w*w,rim.z+w*.13+spread*cos(i*27.4))
   drop.rotation.x=water?-.46+.38*w:t*15+i
   drop.updateMatrix()
   flow.setMatrixAt(flow.count++,drop.matrix)
@@ -143,18 +144,18 @@ export function equipment(cast){
  }
  return {get,hide(){for(const item of items.values())item.visible=false}}
 }
-export function doChore(root,player,base,index,t){
+export function doChore(root,player,base,index,t,coop=false){
  const pouring=index===0||index===3,brush=index===2
  const effort=pulse(t,.05,.92,2.61,3.44)
  const bend=pouring?.08+.395*effort:brush?.326+.137*effort+.05*sin(t*7.21):.38+.16*pulse(t,0,.81,1.16,1.88)-.26*pulse(t,1.31,1.96,2.52,3.31)
- setAt(player,0,.007,0,0)
+ setAt(player,0,coop?.087:.007,0,0)
  const b=stand(player,t)
  b.Spine.rotateX(bend)
  b.Spine1.rotateX(bend*.45)
  b.Spine2.rotateX(.06)
  face(b,t,0,.21)
  b.Head.rotateX(.47-.44*bend)
- if(pouring)pour(root,b,t,index===3)
+ if(pouring)pour(root,b,t,index===3,coop)
  else rake(root,b,t,brush)
  const p=narrow(),side=index===0||index===2?-1:1
  // Vistas desde el centro del corral, dejando libre la medianera.

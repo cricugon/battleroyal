@@ -8,7 +8,7 @@ function distance(p,plot,i){
 export function nearbyPieces(p,plot,farm){
  const result=[]
  for(const piece of farm?.furniture??[]){
-  if(piece.kind==='cabin'||!nearFurniture(p,plot,piece))continue
+  if(piece.kind==='cabin'||piece.kind==='coop'||!nearFurniture(p,plot,piece))continue
   const d=Math.min(...footprint(plot,piece.kind,piece.cell,piece.rot).map(i=>distance(p,plot,i)))
   result.push({...piece,d})
  }
@@ -43,6 +43,11 @@ const cabinRoof='<path d="M.36 .36h4.28v3.96H.36z" fill="#44766b"/>'+
  '<path d="M.36 3.85h4.28v.63H.36z" fill="#603821"/>'+
  '<rect x="3.24" y="1.45" width=".68" height=".64" fill="#603821" stroke="#e0b899" stroke-width=".18"/>'+entrance
 
+const coopDoor='<g transform="translate(-.625 -.23) scale(.65)">'+entrance+'</g>'
+const coopRoof='<path d="M.12 .14h1.76v1.25H.12z" fill="#b34f31"/>'+
+ '<path d="M1 .14h.88v1.25H1z" fill="#763324"/>'+
+ '<path d="M1 .14v1.25M.12 1.39v1.44h.42m1.34-1.44v1.44h-.42" stroke="#573523" stroke-width=".13" fill="none"/>'+coopDoor
+
 // Un patrón para toda la tierra. Las plantas y los muebles sí se dibujan
 // por separado, sin crear un botón por cada una de las más de mil casillas.
 export function planImage(plot,farm){
@@ -58,7 +63,7 @@ export function planImage(plot,farm){
   const x=f.cell%plot.cols,z=Math.floor(f.cell/plot.cols)
   buildings+='<g data-piece="'+f.cell+'" transform="translate('+x+' '+z+')"><title>'+spec.name+'</title>'+
    '<rect class="wdRoof" x=".02" y=".02" width="'+(w-.04)+'" height="'+(h-.04)+'" rx=".12"/>'+
-   (f.kind==='cabin'?cabinRoof:
+   (f.kind==='cabin'?cabinRoof:f.kind==='coop'?coopRoof:
     f.kind==='rack'?'<path d="M.23 .31h.54M.23 .5h.54M.23 .69h.54" stroke="#674222" stroke-width=".11"/>':
     f.kind==='armory'?'<path d="M.32 .43V.34a.18 .18 0 0 1 .36 0v.09" fill="none" stroke="#17282b" stroke-width=".1"/>'+
      '<rect x=".18" y=".39" width=".64" height=".45" rx=".07" fill="#17282b"/><circle cx=".5" cy=".6" r=".09" fill="#ffdd7d"/>':
@@ -82,5 +87,5 @@ export function footprintImage(plan){
  const guide=w===1?'<path class="wdGuide" d="M-1.6 .5H-.2M1.2 .5H2.6M.5-1.6V-.2M.5 1.2V2.6" stroke="'+color+'" stroke-width=".15"/>':''
  return '<g transform="translate('+x+' '+z+')" fill="'+color+'">'+guide+cells+
   '<rect x=".04" y=".04" width="'+(w-.08)+'" height="'+(h-.08)+'" stroke="'+color+'" stroke-width=".15" fill="none"/>'+
-  '<path d="M.12 .85V.12H.85Z" fill="#fff"/>'+(plan.kind==='cabin'?entrance:'')+'</g>'
+  '<path d="M.12 .85V.12H.85Z" fill="#fff"/>'+(plan.kind==='cabin'?entrance:plan.kind==='coop'?coopDoor:'')+'</g>'
 }

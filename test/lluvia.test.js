@@ -109,6 +109,25 @@ test('La cubierta y el porche de la cabaña siguen al edificio al moverlo o guar
   assert.ok(height(x+14,z)<.1)
 })
 
+test('Gallinero · solo la caseta trasera está a cubierto de la lluvia',()=>{
+  const x=3952,z=-4024,player={cabins:{V01:[{kind:'coop',x,z}]}}
+  const {finish,height}=setup(player)
+  finish(x,z)
+  assert.ok(height(x,z-2)>3)
+  assert.ok(height(x+2,z-2)>2)
+  assert.ok(height(x+3,z-2)<.1)
+  assert.ok(height(x,z+1)<.1)
+  player.cabins={}
+  finish(x,z)
+  assert.ok(height(x,z-2)<.1)
+  player.woodRun={kind:'hens',demo:{x,z}}
+  finish(x,z)
+  assert.ok(height(x,z-2)>3)
+  delete player.woodRun
+  finish(x,z)
+  assert.ok(height(x,z-2)<.1)
+})
+
 test('La cubierta de la iglesia protege nave, coro, trastero y torre y deja llover en el atrio',()=>{
   const {churchPoint,churchBase,insideChurch}=module.exports
   const {finish,height}=setup()

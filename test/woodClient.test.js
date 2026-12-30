@@ -169,7 +169,7 @@ test('Huerta · las orientaciones disponibles de los modelos caben en sus casill
   const group=createWoodFurniture(kind)
   const box=new T.Box3().setFromObject(group)
   assert.ok(Math.abs(box.min.y)<.001&&box.max.y>1.4)
-  const parent=new T.Group(),pieces=[{kind,cell:0,rot:0},{kind,cell:plot.cols*6,rot:kind==='cabin'?0:1}]
+  const parent=new T.Group(),pieces=[{kind,cell:0,rot:0},{kind,cell:plot.cols*6,rot:kind==='shed'?1:0}]
   addWoodFurniture(parent,plot,{furniture:pieces})
   assert.equal(parent.children.length,1)
   const batch=parent.children[0]

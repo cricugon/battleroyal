@@ -11,6 +11,8 @@ import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
 import {createPoplarStand,woodEffects} from './poplarGrove.js'
 import {addWoodFurniture} from './woodFurniture.js'
+import {DEMO as henDemo} from './shared/henLesson.js'
+import {makeCoop} from './coopModel.js'
 import {huntTowers,towerClearance} from './shared/huntTowers.js'
 import {towerMaterial,addHuntTower} from './huntTowerModel.js'
 
@@ -357,13 +359,16 @@ function countryside(root,kit,z0,z1){
  const {put:place,finish}=batch(set,kit)
  // Recortar el claro después del sorteo mantiene en su sitio la vegetación
  // y los afloramientos del resto de la ladera.
+ // Dejar libre la vista desde el sur hasta la cancela de prácticas,
+ // incluido el encuadre más alejado de las pantallas verticales.
+ const byGate=(x,z)=>Math.abs(x-henDemo.x)<6.8&&z>start+5&&z<henDemo.z+15
  function put(shape,x,y,z,...args){
   if(shape==='rock'&&towerClearance(x,z))return
   place(shape,x,y,z,...args)
  }
  function tuft(x,y,z,h,c){
   const a=R()*3
-  if(towerClearance(x,z))h*=.25
+  if(towerClearance(x,z)||byGate(x,z))h*=.25
   for(let i=0;i<2;i++)put('grass',x,y+h*.45,z,h*1.95,h,1,c,a+i*1.57)
  }
  for(let z=z0;z<z1;z+=.75){
@@ -429,7 +434,7 @@ function countryside(root,kit,z0,z1){
  if(rows.length)set.userData.poplars=createPoplarStand(set,rows,Math.floor(-z0),kit.shadow)
  for(const t of huntTowers)if(t.z>=z0&&t.z<z1)addHuntTower(set,t,kit.tower[1])
  finish()
- ruralGrove(set,trees.filter(([x,,z])=>!towerClearance(x,z)),Math.floor(-z0))
+ ruralGrove(set,trees.filter(([x,,z])=>!towerClearance(x,z)&&!byGate(x,z)),Math.floor(-z0))
  return set
 }
 
@@ -575,9 +580,25 @@ function earthworks(parent,kit,plot,farm,now){
 }
 function clearCrops(yard){
  if(!yard.crops)return
+ for(const {model} of yard.coops??[])model?.userData.dispose()
+ yard.coops=null
  for(const inst of yard.crops.children)inst.dispose()
  yard.crops.removeFromParent()
  yard.crops=yard.farm=null
+}
+function animateCoops(record,p,now){
+ if(!record.coops)return
+ for(const entry of record.coops){
+  const {b}=entry
+  const visible=(b.x-p.x)**2+(b.z-p.z)**2<(detailed?44:30)**2
+  if(visible&&!entry.model){
+   entry.model=makeCoop({dynamicOnly:true})
+   entry.model.position.set(b.x,.02,b.z)
+   record.crops.add(entry.model)
+  }
+  if(entry.model)entry.model.visible=visible
+  if(visible)entry.model.userData.update(now,b)
+ }
 }
 function animate(record,p,kit,visitors,farm,owner,now,dt){
  const {plot,hinge,plate,yard}=record
@@ -593,16 +614,20 @@ function animate(record,p,kit,visitors,farm,owner,now,dt){
  const cabins=p.cabins?.[plot.id]
  if(d>126||!farm?.cells&&!cabins?.length)return clearCrops(record)
  const step=farm?.water?Math.floor((now-farm.water.start)/flowMs):-1
- if(farm===record.farm&&step===record.step&&cabins===record.cabins)return
+ if(record.crops&&farm===record.farm&&step===record.step&&cabins===record.cabins)return animateCoops(record,p,now)
  clearCrops(record)
  record.crops=group(yard)
  // Los muros se actualizan con la colisión, incluso antes de recibir las
  // hortalizas o si un vecino está mirando la parcela mientras la mueves.
- const pieces=farm?.furniture?.filter(f=>f.kind!=='cabin')??[]
- if(cabins)for(const {cell} of cabins)pieces.push({kind:'cabin',cell})
+ const pieces=farm?.furniture?.filter(f=>f.kind!=='cabin'&&f.kind!=='coop')??[]
+ if(cabins)for(const b of cabins){
+  pieces.push({kind:b.kind??'cabin',cell:b.cell})
+  if(b.kind==='coop'&&(b.count||b.mask||b.eggs))(record.coops??=[]).push({b})
+ }
  record.step=earthworks(record.crops,kit,plot,{cells:{},...farm,furniture:pieces},now)
  record.farm=farm
  record.cabins=cabins
+ animateCoops(record,p,now)
 }
 
 export function createVega(scene){

@@ -8,13 +8,13 @@ import {setupBoleaMarket} from './boleaMarket.js'
 import {setupNavaMarket} from './navaMarket.js'
 import {atCubilloExit} from '../shared/cubillo.js'
 import {highwayPoint,roadSpaces} from '../shared/n322.js'
-import {inVega,plotAt,plots,cellSize} from '../shared/vega.js'
-import {cabinLocations} from '../shared/cabin.js'
+import {inVega,plotAt} from '../shared/vega.js'
 import {furniture} from '../shared/furniture.js'
 import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
 import {setupWoodStore} from './woodStore.js'
+import {setupHenYard} from './henYard.js'
 import {setupPoplars} from './poplarBank.js'
 import {still} from '../shared/motion.js'
 import {blessingMessage} from '../shared/blessing.js'
@@ -124,25 +124,7 @@ export async function setupVega(db,match,refreshWallet){
   }
   match.emit('plotMarket',{plot,owner})
  })
- // Las paredes afectan también a los visitantes, aunque el dueño esté
- // desconectado. Se replican al cambiar el plano, sin esperar al próximo
- // refresco de los cultivos ni enviar el contenido de los almacenes.
- const cabins=match.wood?.cabins
- function syncCabins(id,farm,notify=true){
-  const plot=plots.find(t=>t.id===id)
-  if(!plot||!cabins)return
-  const buildings=cabinLocations(plot,farm,cellSize),prev=cabins[id]??[]
-  if(prev.length===buildings.length&&prev.every((b,i)=>b.cell===buildings[i].cell))return
-  if(buildings.length)cabins[id]=buildings
-  else delete cabins[id]
-  if(notify)match.emit('cabins',{plot:id,buildings})
- }
- if(cabins){
-  const projection={vegaPlots:1}
-  for(const plot of plots)projection['farms.'+plot.id+'.furniture']=1
-  const rows=db.collection('users').find({'vegaPlots.0':{$exists:true}},{projection})
-  for await(const row of rows)for(const id of row.vegaPlots??[])syncCabins(id,row.farms?.[id],false)
- }
+ const yard=await setupHenYard(db,match)
  match.vega=async(p,q,reply)=>{
   if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
   if(q.type==='pigYard'){
@@ -154,7 +136,10 @@ export async function setupVega(db,match,refreshWallet){
   if(p.vehicle&&!['travel','near','list'].includes(q.type))return reply(invalid)
   const id=p.id,local=inVega(p.x,p.z)
   if(q.type==='near'&&local){
-   try{return reply(await gardens.nearby(p.z,q.known))}
+   try{
+    await yard.refresh()
+    return reply(await gardens.nearby(p.z,q.known))
+   }
    catch{return reply(failure)}
   }
   if(p.hunt?.mode==='skin'||p.hunt&&q.type==='field')return reply(invalid)
@@ -164,13 +149,14 @@ export async function setupVega(db,match,refreshWallet){
    if(p.swing)return reply(invalid)
    if(q.type==='bikeShop')return reply(await bikes.shop(p,q))
    if(q.type==='pigTrade')return reply(await match.pigs.trade(p,q))
+   if(q.type==='hens')return reply(await yard.request(p,q))
    if(q.type==='navaShop')return reply(await fields.shop(p,q))
    if(q.type==='navaField')return reply(await fields.work(p,q))
    if(q.type==='wood'){
     if(match.wood?.busy.has(id)||p.hunt||match.missionFor(p)&&p.woodRun?.phase!=='craft')return reply(invalid)
     const lesson=p.woodRun
     const result=await woodStore.request(p,q)
-    if(result.farm)syncCabins(result.plot,result.farm)
+    if(result.farm)yard.arrange(result.plot,result.farm)
     if(result.crafted){
      if(!lesson){
       if(result.crafted===lynxBaitRecipe.id)match.publicCoins?.work?.(p,'craftBait')
@@ -255,6 +241,7 @@ export async function setupVega(db,match,refreshWallet){
    reply(invalid)
   }catch{
    if(q.type==='pigTrade')return reply({error:'No se pudo confirmar. Vuelve a consultar tu corral con Josua.'})
+   if(q.type==='hens')return reply({error:'No se pudo confirmar. Vuelve a consultar tu gallinero.'})
    if(q.type==='bikeShop')return reply({error:'No se pudo confirmar. Vuelve a consultar el taller del Vespino.'})
    if(q.type==='navaField'||q.type==='navaShop')return reply({error:'No se pudo confirmar. Revisa la parcela o tu equipo antes de repetir.'})
    reply(['lots','buyLot','listLot','navaLots','buyNava','listNava'].includes(q.type)?

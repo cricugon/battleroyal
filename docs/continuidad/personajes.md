@@ -28,7 +28,7 @@ Al conocer a [Axel](#axel), Tú intentas defender al Inversor con un «Pues dice
 
 Al oírlo desde [la rama del parque](misiones.md#más-vale-pájaro-en-mano) reconoces a Axel y le preguntas si ahora pesca en los árboles. Ya conoces la paciencia que piden sus lecciones. Solo en Todos contra todos le preguntas qué pasará con los pájaros si te matan.
 
-En [Más madera](misiones.md#más-madera), Axel te pregunta qué le falta a su padre. «¿Un árbol sin niños?» Al volver a Angelón te acuerdas del leñero que le hacía falta al hombre y caes en la cuenta de quién ha probado las medidas.
+En [Más madera](misiones.md#más-madera), Axel te pregunta qué le falta a su padre. «¿Un árbol sin niños?» Al volver a Angelón te acuerdas del leñero que le hacía falta al hombre y caes en la cuenta de quién ha probado las medidas. En [el siguiente paseo](misiones.md#la-cuenta-de-la-vieja) puedes preguntarle a Axel si llegó a hacérselo. Ahora eres tú quien le toma el pelo con los bolsillos y la cesta.
 
 En [A ras de suelo](misiones.md#a-ras-de-suelo), al oír dónde irá la meta, imagina el primer percance. «Como pille un bache en Correos, ¿quién me saca de la fuente?». [El Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) también ve venir el chapuzón.
 
@@ -190,7 +190,11 @@ Fuentes en [el personaje, las redes y las capturas](../../crayfishModels.js), [l
 
 **El portón de casa.** Según [Axel](../../shared/woodLesson.js), a su padre se le escapa un tronco cuesta abajo cada vez que abre el portón. En el coche puede contar que una vez lo siguió hasta la plaza y ya había «dos sentaos encima». También dice que avisó de que iba a por leña y se calló lo del coche. El jugador no ve la casa ni conoce al padre. Al despedirse, el niño dice que él mismo le hará el leñero. Queda por ver si cumple y si recoge [los palos que le guarda el Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda).
 
-**De vuelta en la rama.** Axel puede proponer otra salida si la anterior quedó a medias, incluso si ya regaló la mesa. Al despedirse se lleva su hacha y te dice dónde [comprar la tuya](comercios.md#el-hacha-para-la-chopera). La tienda también vende una motosierra tras la lección. Axel solo presta y recomienda el hacha. Para recordar esa conversación hay que comprobar que el jugador terminó el encargo. A partir de entonces, Axel sigue [comprando aves](comercios.md#las-jaulas-y-el-cebo-de-liga) y ya no pide que lo lleven a la Vega.
+**De vuelta en la rama.** Axel puede proponer otra salida si la anterior quedó a medias, incluso si ya regaló la mesa. Al despedirse se lleva su hacha y te dice dónde [comprar la tuya](comercios.md#el-hacha-para-la-chopera). La tienda también vende una motosierra tras la lección. Axel solo presta y recomienda el hacha. Para recordar esa conversación hay que comprobar que el jugador terminó el encargo. A partir de entonces, Axel sigue [comprando aves](comercios.md#las-jaulas-y-el-cebo-de-liga) y, si tienes huerta, te propone otro viaje a la Vega.
+
+**Cuarta aparición en [La cuenta de la vieja](misiones.md#la-cuenta-de-la-vieja).** Vuelve el mismo niño de la rama, con su chaleco de cuatro bolsillos. Te pide que cuentes, te deja equivocarte y remata con el estropajo. Guía las tres faenas y hace las cuentas de la gallinaza contigo. Llama «la colorá» a una de las gallinas de la demostración. Al volver con la cesta admite que ha vuelto a meter un huevo en el bolsillo. Conserva su negocio de aves y ahora también [vende gallinas](comercios.md#las-gallinas-de-axel).
+
+**Su padre sigue fuera de escena.** En [las charlas de camino](../../shared/henLesson.js) Axel dice que a su padre le vale el leñero del jugador y que casi rompe un plato intentando cascar el huevo de madera de la colorá. Son historias del niño. El padre sigue sin nombre y el leñero sigue siendo tuyo. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) conoce lo del chaleco por su cuenta. Queda abierta la cuestión de si alguna vez le harán un leñero al padre.
 
 ### Los criadores de palomos
 

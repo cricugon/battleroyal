@@ -17,6 +17,8 @@ import {inVega,vegaEntry,frontage,groves} from './shared/vega.js'
 import {vegaTurn} from './shared/vegaTravel.js'
 import {nearPoplar,poplars,felled,treeHits,HITS_PER_TREE} from './shared/poplar.js'
 import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError,cuttingTool} from './shared/woodLesson.js'
+import {TITLE as henTitle,canLearn,henAside} from './shared/henLesson.js'
+import {createHenLessonView} from './henLessonView.js'
 
 const {smoothstep:step}=MathUtils
 function bench(){
@@ -159,21 +161,22 @@ function nextTree(p,now){
  return best
 }
 export function createWoodView(scene,driverModel){
- const halo=beacon()
+ const halo=beacon(),yard=createHenLessonView(scene,driverModel)
  scene.add(halo.group,halo.diamond)
  let cast
  function hide(){
   halo.group.visible=halo.diamond.visible=false
+  yard.hide()
   cast?.dispose()
   cast=null
  }
  function paint(p,m,car,playing,now){
-  const run=m?.kind==='wood'
+  const hens=m?.kind==='hens',run=m?.kind==='wood'||hens
   if(!run)hide()
   else halo.group.visible=halo.diamond.visible=false
   if(m&&!run)return
-  const mark=(point,label,kind='load',radius=2)=>{
-   p.birdMarker={x:point.x,z:point.z,kind,label,mission:'wood'}
+  const mark=(point,label,kind='load',radius=2,mission=m?.kind??'wood')=>{
+   p.birdMarker={x:point.x,z:point.z,kind,label,mission}
    const range=gap(p,point)
    if(playing&&range<140){
     halo.group.visible=true
@@ -183,7 +186,13 @@ export function createWoodView(scene,driverModel){
    }
    return Math.round(range)+' m'
   }
-  const task=(line,prompt,action)=>({near:true,title:TITLE,line,prompt,action})
+  const task=(line,prompt,action)=>({near:true,title:hens?henTitle:TITLE,line,prompt,action})
+  if(!run&&canLearn(p)&&!p.woodSaving&&!p.birdsPending&&(p.hensDone||!saleFirst(p,now))&&!inVega(p.x,p.z)){
+   const title=p.hensDone?'Axel · Gallinas y pájaros':henTitle
+   mark(START,title,'start',REACH,'hens')
+   if(atAxel(p))return {near:true,title,prompt:'Hablar con Axel',action:p.hensDone?'henShop':'hensStart',
+    line:p.hensDone?'Comprar gallinas, vender aves o repetir la lección.':'¡Chis, chis! Axel quiere llevarte a ver sus gallinas.'}
+  }
   if(!run&&!p.woodDone&&!p.woodSaving&&p.birdsDone&&!p.birdsPending&&!saleFirst(p,now)&&!inVega(p.x,p.z)){
    mark(START,TITLE,'start',REACH)
    if(atAxel(p))return task(birdWait(p,now)||'Axel quiere enseñarte las choperas de la Vega.','Hablar con Axel','woodStart')
@@ -213,8 +222,12 @@ export function createWoodView(scene,driverModel){
    const range=mark(target,'Chopo','load',.74)
    return task(count+' · Acércate y mira al tronco · '+range)
   }
+  if(hens){
+   const lesson=yard.paint(p,m,car,now,mark)
+   if(lesson)return lesson
+  }
   const t=Math.max(0,(now-m.since)/1000)
-  if(scenes[m.phase]){
+  if(!hens&&scenes[m.phase]){
    const row=scenes[m.phase].find(([a,b])=>t>=a&&t<b)
    cast??=makeCast(scene,START,driverModel)
    const view=actors(cast,m,p,t,row)
@@ -226,7 +239,7 @@ export function createWoodView(scene,driverModel){
    return task('Inventario → Mesa de trabajo → Leñero · 20 maderas','Abrir inventario','woodBag')
   }
   if(cast)hide()
-  if(m.phase==='drive'&&car){
+  if(!hens&&m.phase==='drive'&&car){
    const nearby=groves.find(g=>gap(car,entrance(g))<12)
    if(nearby||p.vehicle){
     const goal=nearby?entrance(nearby):m.goal
@@ -239,5 +252,6 @@ export function createWoodView(scene,driverModel){
   if(m.phase==='return')return task('Vuelve por el camino a Robledo · '+mark(vegaEntry,'Robledo','return',4))
   return task('Aparca en el parque de Angelón · '+mark(m.park,'Parque de Angelón','return',5))
  }
- return {title:TITLE,aside:woodAside,paint,hide}
+ const aside=(m,now,p)=>(m.kind==='hens'?henAside:woodAside)(m,now,p)
+ return {title:TITLE,henTitle,aside,paint,hide}
 }

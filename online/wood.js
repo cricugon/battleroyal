@@ -13,6 +13,7 @@ const descriptions={
  rack:'Solo leña, sin límite.',
  armory:'Solo armas y munición · '+kg(ARMORY_KG),
  shed:'Capturas, semillas y más · '+kg(SHED_KG),
+ coop:'Hasta 20 gallinas. Para criarlas, aprende con Axel en la Vega.',
  cabin:'Entra a pie por la puerta sur.'
 }
 const hints={

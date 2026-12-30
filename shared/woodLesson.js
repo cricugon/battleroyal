@@ -32,7 +32,7 @@ export function destination(trees,now,from,needed=GOAL){
  return best
 }
 
-function script(rows){
+export function script(rows){
  let time=0
  return rows.map(([speaker,text])=>{
   const start=time
@@ -93,9 +93,9 @@ const road={
   ['Axel','Me dejas junto al parque, donde cogimos el coche.']
  ])
 }
-export function woodAside(m,now,p){
+export function woodAside(m,now,p,lines=road){
  if(p.vehicle!==m.carId)return
  const age=(now-(m.rideAt??m.since))/1000-1.6
- const row=road[m.phase]?.find(([a,b])=>age>=a&&age<b)
+ const row=lines[m.phase]?.find(([a,b])=>age>=a&&age<b)
  if(row)return {speaker:row[2],text:row[3],age:(age-row[0])*1000}
 }

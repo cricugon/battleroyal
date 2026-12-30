@@ -59,6 +59,7 @@ import {createAxeView} from './poplarView.js'
 import {CHOP_MS,SAW_MS,poplars,HITS_PER_TREE,visiblePoplars} from './shared/poplar.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
+import {createHenChores} from './henChores.js'
 import {createVegaView} from './vegaView.js'
 import {syncBolea,soldBolea} from './boleaEstate.js'
 import {roadChoice} from './roadChoice.js'
@@ -107,7 +108,7 @@ export async function game(socket,duel,accountId,openWallet){
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,wallet,streaks,crowd,support,playback
- let vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt,workshop,road
+ let henChores,vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt,workshop,road
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
  })
@@ -699,13 +700,15 @@ export async function game(socket,duel,accountId,openWallet){
   p.crayfishBusy=!!me.crayfishBusy
   p.birdsDone=!!me.birdsDone
   p.wood=me.wood
-  p.woodRun=me.mission?.kind==='wood'?me.mission:null
+  p.woodRun=['wood','hens'].includes(me.mission?.kind)?me.mission:null
   p.poplars=visiblePoplars(publicPoplars,p.woodRun)
   const practice=me.chop&&p.woodRun?.practice?.[me.chop.id]
   if(practice&&practice.at===me.chop.at&&old?.chop?.at!==me.chop.at&&active()){
    chopSound(distance(p,poplars[me.chop.id]),practice.hits===HITS_PER_TREE)
   }
   p.woodDone=!!me.woodDone
+  p.hensDone=!!me.hensDone
+  p.henStock=me.henStock
   p.axe=!!me.axe
   p.chainsaw=!!me.chainsaw
   p.woodTool=me.woodTool
@@ -1204,6 +1207,12 @@ export async function game(socket,duel,accountId,openWallet){
   const outdoors=active()&&!me.crossing&&!me.smoke
   hunt?.paint(dt,now,me,outdoors&&!vega?.working&&!safe)
   vega?.paint(outdoors&&!me.copilot,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
+  let henShot
+  if(me.henChore&&!me.dead&&mode==='play'){
+   henChores??=createHenChores(core.scene,()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)))
+   const {center,index,since,eggs}=me.henChore
+   henShot=henChores.paint(center,index,Math.max(0,now-since),eggs)
+  }else henChores?.hide()
   const kartShot=workshop?.paint(dt,me,mode==='play'&&!me.dead,now,outdoors,players)
   const carrying=!!p.fishing||(!!me.hunt||handsBusy(me.mission)),left=remaining()
   p.blessedUntil=left?me.blessedUntil:0
@@ -1224,7 +1233,7 @@ export async function game(socket,duel,accountId,openWallet){
   dining?.paint(active()&&!me.crossing&&!me.smoke&&!job?.prompted)
   // El seguimiento del hidropedal también usa una cámara de escena.
   // Mientras pescas por libre deben seguir visibles los demás y el botín.
-  traffic?.update(dt,p);entities.update(dt,p,!!shot&&p.fishing?.kind!=='angling',now);streaks?.update(dt,p)
+  traffic?.update(dt,p);entities.update(dt,p,!!henShot||!!shot&&p.fishing?.kind!=='angling',now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot&&me.mission.phase!=='carryPan',job?.loadingId)
   paintFarmWork(p,driving,now)
   dash.paint(driving,active()&&!left&&!carrying&&!p.lakeTrip&&!me.vehicle&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now(),!!windowCar&&!me.dead)
@@ -1236,7 +1245,7 @@ export async function game(socket,duel,accountId,openWallet){
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working||chopping
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
-  if(kartShot||shot||keeperShot)core.render(dt,0,0,0,0,0,0,0,true,kartShot||shot||keeperShot)
+  if(kartShot||henShot||shot||keeperShot)core.render(dt,0,0,0,0,0,0,0,true,kartShot||henShot||shot||keeperShot)
   else if(cameraCar)core.render(dt,0,0,0,0,0,0,0,true,vehicles.camera(core.camera,cameraCar,dt,job?.focus))
   else if(windowCar)core.render(dt,0,0,kick,progress,aim,0,0,hidden||!ITEMS[me.weapon]?.ammo,{...p,...copilotEye(windowCar)})
   else core.render(dt,phase,walk,kick,progress,aim,sprint,p.boardSeat!=null?1.37:p.barSeat!=null?1.26:eyeHeight(p)+p.jump,hidden,p,vaultPose(p))
@@ -1314,7 +1323,7 @@ export async function game(socket,duel,accountId,openWallet){
     if(active()&&!p.woodRun?.practice?.[id])chopSound(distance(p,poplars[id]),tree.hits===HITS_PER_TREE,tree.chainsaw)
    })
   }
-  if(!duel)vega=createVegaView(p,{scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,
+  if(!duel)vega=createVegaView(p,{dispatch,scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,
    enter:()=>show('store'),resume:dismiss,send:q=>socket.timeout(15000).emitWithAck('vega',q)})
   if(!duel)road=roadChoice(p,()=>show('store'),dismiss,to=>to==='lake'?dispatch({type:'lakeTravel'}):vega.travel(to))
   if(!duel){
@@ -1340,6 +1349,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(type==='roadHome')return vega.travel('bonanza')
    if(type==='julesShop')return vega.shopAtJules()
    if(type==='bikeShop')return vega.shopAtBike()
+   if(type==='henShop')return vega.shopAtHen()
    if(type==='pigTrade')return vega.shopAtPig(details?.offer)
    dispatch({type,...details})
    if(['housingPay','housingReject','sphinxPay','sphinxReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)

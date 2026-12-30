@@ -7,7 +7,8 @@ import {MAX_TRAPS,MAX_CAGES,birdGear,crayfishOffer,tackleOffers} from '../shared
 import {OFFERS,isUpgrade,ownsUpgrade,stockError} from '../shared/store.js'
 import {baitOffers} from '../shared/huntBait.js'
 import {lynxBaitRecipe} from '../shared/lynxBait.js'
-import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
+import {farmOffers,farmSizes,farmTradeError,feedSizes,feedOffer,eggOffer} from '../shared/farmStock.js'
+import {henStock} from '../shared/henCare.js'
 import {cuttingTool} from '../shared/woodLesson.js'
 import {barMenu} from '../shared/barMenu.js'
 import {boardDrinks,boardSeats} from '../shared/boardTable.js'
@@ -18,8 +19,8 @@ import {sellHunt,huntLimitError} from './huntSales.js'
 import {annotate} from './wallet.js'
 import {barLabel,shopLabel} from './walletLabels.js'
 
-const offers=new Map([...OFFERS,...farmOffers,...tackleOffers,...baitOffers].map(offer=>[offer.id,offer]))
-const projection={coins:1,bigBag:1,fishingRod:1,traps:1,birdGear:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
+const offers=new Map([...OFFERS,...farmOffers,feedOffer,...tackleOffers,...baitOffers].map(offer=>[offer.id,offer]))
+const projection={coins:1,bigBag:1,fishingRod:1,traps:1,birdGear:1,henStock:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
@@ -29,6 +30,7 @@ function snapshot(account,p){
  return {coins,storeVersion,storeUpgrades,...(account.fishingRod&&{fishingRod:true}),...(account.traps&&{traps:account.traps}),
   ...(account.bigBag&&{bigBag:true}),
   ...(p?.birdsDone&&{birdGear:birdGear(account.birdGear)}),
+  ...(p?.hensDone&&{henStock:henStock(account.henStock)}),
   ...(disabledUpgrades?.length&&{disabledUpgrades}),
   ...(farmStock&&{farmStock,farmVersion})}
 }
@@ -38,9 +40,13 @@ function snapshot(account,p){
 function valid(order,offer){
  if(!offer||typeof order.sell!=='boolean')return false
  if((offer.hunt||offer.fish||offer.id==='crayfish')&&!order.sell||offer.tackle&&order.sell)return false
- if(offer.farm&&(offer.sell!==order.sell||!farmSizes.includes(order.count)||
-  offer.group==='tools'&&order.count!==1))return false
- const fields=offer.farm||isUpgrade(offer)&&Object.hasOwn(order,'quote')?4:3
+ if(offer.farm){
+  if(offer.sell!==order.sell)return false
+  if(offer.id==='henEggs'){
+   if(order.quote!==offer.price||order.count!==offer.count)return false
+  }else if(!(offer===feedOffer?feedSizes:farmSizes).includes(order.count)||offer.group==='tools'&&order.count!==1)return false
+ }
+ const fields=offer.id==='henEggs'?5:offer.farm||isUpgrade(offer)&&Object.hasOwn(order,'quote')?4:3
  return Object.keys(order).length===fields&&Number.isSafeInteger(order.version)&&
   order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
 }
@@ -67,6 +73,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(state.fishingRod)p.fishingRod=true
    if(state.traps)p.traps=state.traps
    if(state.birdGear)p.birdGear=state.birdGear
+   if(state.henStock)p.henStock=state.henStock
    await settle(committed)
   }
   return {state,token,committed}
@@ -89,7 +96,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(previous.committed)return previous.state
   }
   if(order?.id===lynxBaitRecipe.id)return reject('El cebo de lince solo se fabrica en la mesa de trabajo de Axel.')
-  const offer=order?.id==='crayfish'?crayfishOffer(p):
+  const offer=order?.id==='henEggs'?eggOffer(p):order?.id==='crayfish'?crayfishOffer(p):
    offers.get(order?.id)??huntOffers(p,shop).find(o=>o.id===order?.id)??fishOffers(p).find(o=>o.id===order?.id)
   if(!valid(order,offer))return reject('Pedido no válido.')
   const lot=offer.hunt||offer.fish
@@ -110,6 +117,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(problem)return reject(problem)
   }
   if(woodTool&&!p.woodDone)return reject('Completa «Más madera» con Axel para comprar '+(id==='tool-axe'?'el hacha.':'la motosierra.'))
+  if(offer.group==='hens'&&!p.hensDone)return reject('Completa la lección de las gallinas con Axel.')
   if(birds&&!p.birdsDone)return reject('Completa «Más vale pájaro en mano» con Axel.')
   if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Axel.')
   if(offer.tackle&&!birds&&!offer.river&&!p.fishingDone)return reject('Completa «El negocio del sedal» en el parque de Angelón.')
@@ -137,7 +145,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(inspections.get(p)?.token!==token)inspections.set(p,{token,caught:random()<huntRisk/100})
    if(inspections.get(p).caught)fine=huntFine
   }
-  const delta=fine?-fine:offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
+  const delta=fine?-fine:id==='henEggs'?offer.price:offer.farm?(sell?1:-1)*order.count*offer.price:sell?offer.sellPrice:-offer.price
   if(!sell)filter.coins={$gte:-delta}
   if(offer.upgrade)filter.storeUpgrades={$ne:id}
   const receipt={token,id,shop,sell,delta,at:clock(),...(fine&&{fine,species:p.hunt.animal.species})}
@@ -169,7 +177,18 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   }
   if(offer.river)receipt.count=sell?offer.sellCount:offer.count
   if(offer.fee)coto.reserve(update,receipt,offer)
-  if(offer.farm){
+  if(offer.group==='hens'){
+   filter['missions.hens.runs']={$gt:0}
+   filter['storeReceipts.token']={$ne:token}
+   receipt.count=order.count
+   if(sell){
+    // Comparar en la misma escritura el número y la tasación del lote.
+    // Si hay huevos nuevos se vuelve a ofrecer el precio actualizado.
+    filter['henStock.eggs']=offer.count
+    filter['henStock.value']=offer.price
+    update.$set={'henStock.eggs':0,'henStock.value':0}
+   }else update.$inc['henStock.feed']=order.count
+  }else if(offer.farm){
    // Solo se toca el producto elegido. El trabajo en la parcela usa
    // farmVersion para detectar una compra o venta en paralelo.
    const key='farmStock.'+offer.group+'.'+offer.item
@@ -280,6 +299,8 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     if(offer.tackle&&state.coins>=offer.price&&state.storeVersion===version)return {...state,error:'No se pudo confirmar la compra de pesca. Vuelve a abrir la tienda.'}
     if(offer.fish)return {...state,error:'No se pudo vender el pez. Revisa el saldo y la mochila.'}
     if(offer.group==='lures'&&state.coins>=offer.price&&state.storeVersion===version)return {...state,error:'No se pudo confirmar la compra de cebo. Vuelve a abrir la tienda.'}
+    if(offer.group==='hens')return {...state,error:!sell&&state.coins< -delta?'No tienes suficientes monedas.':
+     'El pedido ha cambiado. Revisa las raciones y los huevos.'}
     if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
      'El pedido ha cambiado. Revisa el saldo y el almacén.'}
     const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':
@@ -291,6 +312,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(p)p.storeUpgrades=account.storeUpgrades??[]
    const state=snapshot(account,p)
    if(birds)p.birdGear=state.birdGear
+   if(state.henStock)p.henStock=state.henStock
    return fine?{...state,fine}:state
   }finally{
    pending.delete(userId)

@@ -35,6 +35,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [El negocio del sedal](misiones.md#el-negocio-del-sedal) | «¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.» | Puede decirlo antes de cualquiera de las misiones del [Inversor](personajes.md#el-inversor-misterioso), sin saber si el cliente ha pagado. La broma encaja con el bajo de la charca que menciona el Inversor en el coche. |
 | [El rey del río](misiones.md#el-rey-del-río) | «¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.» | El [Tendero](../../storeDialogue.js) puede soltarlo antes de conocer a Axel. Vende hígado tras la lección. La cebolla es una broma. |
 | [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano) | «¿Te echo alpiste, artista? En el parque hay un pájaro que en vez de pío dice “¡Chis, chis!”.» | El [Tendero](../../storeDialogue.js) imita la llamada de [Axel](personajes.md#axel). Funciona como chiste antes de conocer al niño. El alpiste es una ocurrencia del Tendero. |
+| [La cuenta de la vieja](misiones.md#la-cuenta-de-la-vieja) | «¿Te guardo un cartón pa los huevos? Que aquí hay uno que se los lleva en el chaleco y luego viene a por estropajos.» | El [Tendero](../../storeDialogue.js) habla de un vecino sin nombrarlo. Se entiende antes de conocer a Axel y no anticipa lo que pasa con la cesta. |
 | [Más madera](misiones.md#más-madera) | «Si ves a Axel, dile que los palos de los polos se los guardo, pero pa hacerse un leñero va a tardar años.» | El [Tendero](../../storeDialogue.js) conoce el nombre de [Axel](personajes.md#axel) y puede dejar el recado antes de que el jugador lo conozca. No dice para quién es el mueble. Los palos de los polos no se recogen en la tienda. |
 | Que no pare la feria | Dos cinchas para los altavoces de la pickup. Confunde las cuerdas de guitarra con las de tender. | Funciona aunque aún no hayas conocido a los músicos. No cuenta qué ocurre en carretera. |
 | [El Tabernero del Bar Nuevo](#tabernero-del-bar-nuevo) | «¿Te pongo una botella de vino? Si es pa el tabernero del Bar Nuevo, déjame que elija yo.» | Es una oferta de palabra. El Tendero no sabe si llevas un encargo. |
@@ -93,7 +94,7 @@ En [el recado de Echato](misiones.md#no-sirve-cualquier-vino) empieza pidiendo q
 
 Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semillas](../../shared/farmStock.js) para las [huertas de la Vega](pueblo.md#el-ayuntamiento-y-la-vega). También pagan por los frutos recogidos. Haber comprado una azada no demuestra que tengas tierra ni que hayas sembrado. Las pullas sobre las habas y la sandía pueden aparecer en ambos modos.
 
-La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo de Axel. El leñero, el armero, el cobertizo y la cabaña se fabrican con madera según las [recetas por nivel](../../shared/furniture.js). Para vender género guardado en un cobertizo, el dueño tiene que sacarlo primero. El [servidor](../../server/woodStore.js) conserva el peso y la tasación de cada captura y el derecho del coto que corresponda.
+La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo de Axel. El leñero, el armero, el cobertizo, el gallinero y la cabaña se fabrican con madera según las [recetas por nivel](../../shared/furniture.js). Para vender género guardado en un cobertizo, el dueño tiene que sacarlo primero. El [servidor](../../server/woodStore.js) conserva el peso y la tasación de cada captura y el derecho del coto que corresponda.
 
 ### El hacha para la chopera
 
@@ -157,7 +158,13 @@ Tras [Más vale pájaro en mano](misiones.md#más-vale-pájaro-en-mano), se abre
 
 **Soltar un ave.** El jugador puede liberar el pájaro de su palo o elegir un ejemplar en el [inventario de la sala pública](../../online/bag.js) o la [bolsa de pesca de Individual](../../solo/fishBag.js). La jaula queda libre. El cebo ya se gastó al poner el palo.
 
-Las ventas tienen prioridad sobre [Más madera](misiones.md#más-madera) mientras quede cupo. Cuando se agota, se puede iniciar el encargo aunque queden aves en las jaulas. Una vez completado ese encargo, Axel sigue comprando aves en el árbol, sin proponer otro viaje a la Vega. Las jaulas y su contenido van aparte de la mochila y se quedan con su dueño.
+Las ventas tienen prioridad sobre [Más madera](misiones.md#más-madera) mientras quede cupo. Cuando se agota, se puede iniciar el encargo aunque queden aves en las jaulas. Una vez completado ese encargo, Axel sigue comprando aves en el árbol y puede ofrecer [su cuarta lección](misiones.md#la-cuenta-de-la-vieja) si tienes una huerta. Las jaulas y su contenido van aparte de la mochila y se quedan con su dueño.
+
+### Las gallinas de Axel
+
+Al terminar [La cuenta de la vieja](misiones.md#la-cuenta-de-la-vieja), [Axel](personajes.md#axel) ofrece gallinas a 1.000 monedas cada una desde [el árbol](pueblo.md#el-árbol-de-axel). El [menú](../../henShop.js) permite elegir un gallinero propio con plazas libres, vender un ave de las jaulas o repetir la lección. La compra va directamente al gallinero elegido. Es independiente del límite de nueve ventas de pájaros.
+
+En Todos contra todos, [Súper M y el estanco](../../storeView.js) venden pienso en Huerta → Gallinas a dos monedas la ración y compran la cesta completa. [Cada huevo](../../shared/henCare.js) vale de cinco a diez monedas desde la puesta. El pienso y los huevos recogidos quedan en la cuenta. Con los dos cuidados del día se obtiene un huevo y [abono para 0,2 ha por ave](../../server/henFarm.js). Va directo a la reserva de gallinaza que se usa en la Nava. Un día incompleto no produce. Cuatro días completos seguidos sin cuidar a una gallina provocan su muerte. Se mantienen los huevos que ya había en los nidos.
 
 ## Tabernero del Bar Nuevo
 

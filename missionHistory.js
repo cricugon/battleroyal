@@ -2,6 +2,8 @@ import {TITLE as fishingTitle} from './shared/fishing.js'
 import {kartTitle} from './shared/kartLesson.js'
 import {TITLE as netTitle} from './shared/crayfish.js'
 import {TITLE as birdTitle} from './shared/birds.js'
+import {TITLE as henTitle} from './shared/henLesson.js'
+import {henArt} from './henArt.js'
 import {TITLE as woodTitle} from './shared/woodLesson.js'
 import {TITLE as pigTitle} from './shared/josua.js'
 import {pigArt} from './pigArt.js'
@@ -379,6 +381,10 @@ const catalog=[{
  hint:`Tras «${birdTitle}» en Todos contra todos, vuelve con las jaulas vacías al árbol de Axel. Llévalo en coche a la Vega y aprende a fabricar un leñero.`,
   prize:'Mesa de trabajo, primer leñero y acceso a la compra del hacha y la motosierra. Hasta 80 XP. Una vez por cuenta. Puedes hacerla sin tener huerta.'
  },{
+ id:'hens',name:henTitle,place:'Parque de Angelón · La Vega',art:henArt,
+ hint:`Tras «${woodTitle}», con una huerta de la Vega en propiedad, vuelve al árbol de Axel en Todos contra todos. Aprenderás a cuidar gallinas en un corral de prueba.`,
+ prize:'Desbloquea la compra de gallinas, los cuidados, los huevos y la gallinaza. Hasta 80 XP la primera vez. Puedes repetir la lección.'
+ },{
  id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#122945"/>
@@ -491,6 +497,9 @@ function missionSheet(item,stats,local,missions){
  if(item.id==='birds'){
   const where=local?'Practica gratis en el parque. Axel te espera en el árbol para recoger tus pájaros.':'Captura pájaros en el parque y en la Vega. Axel te espera en el árbol para comprártelos de uno en uno.'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Jaulas y cebo de liga desbloqueados</strong>La lección ya está terminada. ${where}</p>`)
+ }
+ if(item.id==='hens'){
+  sheet.insertAdjacentHTML('beforeend','<p class="msNote msHousing"><strong>Cría de gallinas desbloqueada</strong>Desde el nivel 12, fabrica un gallinero con 40 de leña y colócalo en tu huerta. Axel vende las gallinas en su árbol. Compra pienso y vende huevos en Súper M o el estanco.</p>')
  }
  if(item.id==='wood'){
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Mesa de trabajo desbloqueada</strong>Ya puedes fabricar muebles desde el inventario. En Súper M y en el estanco, abre Huerta → Herramientas para comprar un hacha o una motosierra. Elige cuál usar en la mochila. Axel sigue comprando aves en su árbol.</p>`)

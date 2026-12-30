@@ -228,9 +228,23 @@ Fuentes en [los diálogos y sus variantes](../../shared/birdDialogue.js), [las p
 
 **Si la salida queda a medias.** Puedes volver al árbol para intentarlo de nuevo. La cuenta conserva la leña que te queda, la mesa si ya la recibiste y los muebles que hayas fabricado. El hacha prestada solo se puede usar durante la prueba. Si mueres, se intenta reiniciar desde el parque. En cada intento toca cortar otras veinte unidades.
 
-**Al terminar.** El tiempo se mide hasta aparcar de vuelta. Tras la despedida se retira el Ribera, se registra el resultado y se cierra el encargo para esa cuenta. Concede hasta 80 XP y ninguna moneda. Axel se lleva su hacha, vuelve a la rama y sigue [comprando aves](comercios.md#las-jaulas-y-el-cebo-de-liga). Para talar por libre ya puede [comprar su propia herramienta](comercios.md#el-hacha-para-la-chopera) en Súper M o en el Estanco. El hacha cuesta 25 monedas y la motosierra, 1.500. Puede elegir cualquiera de las dos aunque Axel solo le enseñó a usar el hacha.
+**Al terminar.** El tiempo se mide hasta aparcar de vuelta. Tras la despedida se retira el Ribera, se registra el resultado y se cierra el encargo para esa cuenta. Concede hasta 80 XP y ninguna moneda. Axel se lleva su hacha, vuelve a la rama y sigue [comprando aves](comercios.md#las-jaulas-y-el-cebo-de-liga). Con una huerta en propiedad se abre [La cuenta de la vieja](#la-cuenta-de-la-vieja). Para talar por libre ya puede [comprar su propia herramienta](comercios.md#el-hacha-para-la-chopera) en Súper M o en el Estanco. El hacha cuesta 25 monedas y la motosierra, 1.500. Puede elegir cualquiera de las dos aunque Axel solo le enseñó a usar el hacha.
 
 Fuentes en [las conversaciones de Axel](../../shared/woodLesson.js), [la entrega del hacha, las escenas y las indicaciones](../../woodView.js), [el recorrido y las fases](../../server/woodLesson.js), [los golpes y la mesa](../../server/poplarBank.js), [la fabricación](../../server/woodStore.js), [los premios](../../server/publicRewards.js) y [la ficha de misiones](../../missionHistory.js).
+
+## La cuenta de la vieja
+
+**Al pie del árbol.** En Todos contra todos, después de [Más madera](#más-madera) y con una huerta propia en la Vega, vuelve a [Axel](personajes.md#axel). Si hay pájaros para vender y queda cupo, se venden antes de la primera lección. Se puede aprender antes de alcanzar el nivel 12. El niño convierte los cuatro bolsillos del chaleco en un problema de cuentas. Según él, solo dos de los cuatro huevos sobrevivieron a la subida al árbol.
+
+**De camino.** Tú conduces el Ribera verde. En el trayecto puede salir el leñero de su padre. Axel asegura que le enseñó el tuyo y que al hombre le vale. Tu «¡Ni se te ocurra!» deja claro que no se lo has dado.
+
+**En la Vega.** Deja el coche en el camino y ve a la cancela del [gallinero de prácticas](pueblo.md#las-choperas-y-la-mesa-de-trabajo). Solo lo ve quien está aprendiendo. Axel presta cuatro gallinas y el pienso, explica la mesa, el nivel y las 40 maderas. Tú repartes las raciones, renuevas el agua del bebedero y entras a por los huevos. Cuando Axel la señala, la colorá salta al bebedero, chapotea y vuelve a tierra. Al terminar el jugador bromea con echar a la cesta también lo que dejan en el suelo. Axel hace las cuentas del abono de la Nava.
+
+**Regreso.** Al volver a subir al Ribera se retira la práctica. Si da tiempo, Axel cuenta lo del huevo de madera y la tortilla de su padre. Aparca en Angelón. El niño explica que te compra los pájaros y [te vende las gallinas](comercios.md#las-gallinas-de-axel) a mil monedas cada una. La cesta contiene tres huevos. El cuarto chorrea del bolsillo.
+
+**Resultado.** No se cobra el material ni se guardan las aves, el abono o los huevos de prueba. Se retira el coche al terminar. La primera vez da hasta 80 XP, sin monedas, y habilita la cría en gallineros propios. El menú del árbol permite repetir para mejorar el tiempo. Morir durante el trayecto reinicia la lección y deja el coche abandonado dos minutos. Saltar las escenas conserva las mismas tareas.
+
+Fuentes en [diálogos y apartes](../../shared/henLesson.js), [escenas](../../henLessonView.js), [gestos de las faenas](../../henChores.js), [viaje y reintentos](../../server/woodLesson.js), [mostrador de Axel](../../henShop.js), [registro](../../server/publicRewards.js) y [ficha de tiempos](../../missionHistory.js).
 
 ## Por el surco
 

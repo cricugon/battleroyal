@@ -1,4 +1,5 @@
 import {cabinPass} from './cabin.js'
+import {coopPass} from './coop.js'
 
 // El camino sube hacia -Z. Las filas avanzan al sur y cada columna
 // avanza desde el río (0) hacia la puerta. Las coordenadas de las
@@ -140,6 +141,13 @@ export function canMoveVega(p,x,z){
  if(rise>0&&(ends(z)>0||rise<6&&trailGap(x,z)>4))return false
  const alongRoad=x>=frontage+margin
  if(alongRoad&&p.x>=frontage-margin)return true
+ // Prácticas con Axel en el recodo al sur de V01. Se puede salir del
+ // recodo aunque se cancele la misión y se retire el gallinero.
+ if(z>=vegaEntry.z-4+margin&&x>=frontage-9){
+  const demo=p.woodRun?.kind==='hens'&&p.woodRun.demo
+  if(demo)return coopPass(p,demo,x,z,margin)
+  if(p.x<frontage+margin&&p.x>=frontage-9&&p.z>=vegaEntry.z-4+margin)return true
+ }
  const plot=stripAt(z)
  if(!plot){
   const grove=groves.find(g=>z>=g.z+margin&&z<=g.z+g.depth-margin)

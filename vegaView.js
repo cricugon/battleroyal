@@ -7,6 +7,8 @@ import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
 import {julesShop} from './julesShop.js'
 import {nearPigBarn} from './shared/pigBarn.js'
+import {henShop} from './henShop.js'
+import {createCoopVisit} from './henView.js'
 import {pigShop} from './pigShop.js'
 import {bikeShop} from './bikeShop.js'
 import {bikeColors,canSeeBikeShop,atBikeShop} from './shared/vespino.js'
@@ -27,7 +29,7 @@ import {furniture} from './shared/woodStore.js'
 const paintName=Object.fromEntries(Object.entries(bikeColors).map(([id,c])=>[id,c.name.toLowerCase()]))
 const giftInfo=color=>'Tu Vespino '+paintName[color]+' te espera frente al cuartel, en la salida de Huertas.'
 const money=n=>n.toLocaleString('es-ES')+(n===1?' moneda':' monedas')
-export function createVegaView(p,{scene,camera,send,account,enter,resume,message,label}){
+export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resume,message,label}){
  const prompt=document.createElement('button'),dialog=document.createElement('dialog'),book=document.createElement('dialog')
  prompt.id='vegaPrompt';prompt.hidden=true
  document.getElementById('hud').append(prompt)
@@ -59,6 +61,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   workshop.workbench(me)
  }
  const now=()=>Date.now()+offset
+ const visit=createCoopVisit(p,{request,message,now})
  async function request(q){
   const r=await send(q)
   if(r.now)offset=r.now-Date.now()
@@ -106,6 +109,11 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  function status(txt,err=false){
   const out=dialog.querySelector('output')
   out.textContent=txt;out.classList.toggle('vgError',err)
+ }
+ function shopAtHen(){
+  if(dialog.open||!p.hensDone)return
+  const body=panel('Gallinas de Axel','Parque de Angelón'),id=++serial
+  henShop(body,p,{request,status,active:()=>dialog.open&&serial===id,now,leave:action=>{finish();dispatch(action)}})
  }
  function shopAtJules(){
   if(dialog.open||!p.navaUnlocked)return
@@ -411,6 +419,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  function act(){
   if(control("KeyE"))return true
   if(!context||dialog.open||workshop.open)return false
+  if(context==='coop'){visit.act();return true}
   if(context.pieces){
    workshop.store(context.plot,context.pieces)
    return true
@@ -474,7 +483,9 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   }else if(garage)garage.hide()
   let text=''
   context=null
-  if(enabled&&!dialog.open&&!workshop.open){
+  const free=enabled&&!dialog.open&&!workshop.open
+  const coopAction=visit.paint(free&&!mission&&!working&&!p.vehicle&&!p.hunt&&!p.huntFocus&&t&&owned.includes(t.id)?t.id:null,position)
+  if(free){
    if(mission?.kind==='nava'){
     if(mission.phase==='travel'&&p.vehicle===mission.carId&&atTurn(p)){
      context='nava';text='Ir a la Nava con Jules'
@@ -488,8 +499,8 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
       context={secano:parcel};text='Trabajar mi parcela · '+parcel.id
      }
     }
-   }else if(huntingTrip(mission)||mission?.kind==='wood'){
-    const guest=mission.kind==='wood'?'Axel':'el Cazador'
+   }else if(huntingTrip(mission)||mission?.kind==='wood'||mission?.kind==='hens'){
+    const guest=huntingTrip(mission)?'el Cazador':'Axel'
     if(p.vehicle===mission.carId&&mission.phase==='travel'&&atTurn(p)){
      context='vega';text='Ir a la Vega con '+guest
     }else if(p.vehicle===mission.carId&&mission.phase==='return'&&atEntry(p)){
@@ -506,7 +517,9 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
     context='vegaEnd';text=p.vehicle?'¿Volver a la Vega con tu vehículo?':'¿Volver a la Vega?'
    }else if(here&&!p.huntFocus){
     if(t&&owned.includes(t.id)){
-     if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t&&!inCabin(p.cabins?.[t.id],position.x,position.z)){
+     if(coopAction){
+      context='coop';text=coopAction
+     }else if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t&&!inCabin(p.cabins?.[t.id],position.x,position.z)){
       const pieces=!mission&&farms[t.id]?.furniture?.length&&nearbyPieces(position,t,farms[t.id])
       if(pieces?.length){
        context={plot:t,pieces}
@@ -543,5 +556,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,shopAtJules,shopAtBike,shopAtPig,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
+ return {act,paint,finish,travel,control,shopAtHen,shopAtJules,shopAtBike,shopAtPig,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
 }

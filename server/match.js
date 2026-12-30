@@ -6,6 +6,7 @@ import {inVega,plotAt} from '../shared/vega.js'
 import {inNava,navaPlotAt} from '../shared/nava.js'
 import {NavaLesson} from './navaLesson.js'
 import {PigLesson} from './pigLesson.js'
+import {CHORE_MS} from '../shared/henLesson.js'
 import {nearPigBarn} from '../shared/pigBarn.js'
 import {FieldWork} from './farmTractor.js'
 import {RiverTrip} from './riverTrip.js'
@@ -361,6 +362,7 @@ export class Match{
    }
    this.birds?.sync(prev,user)
    this.wood?.sync(prev,user)
+   if(!prev.team&&user.henStock)prev.henStock=user.henStock
    this.nava?.sync(prev,user)
    this.pigs?.sync(prev,user)
    if(!this.duel&&!prev.team&&user.vegaOwned)prev.vegaOwned=user.vegaOwned
@@ -408,6 +410,7 @@ export class Match{
   }
   this.birds?.sync(p,user)
   this.wood?.sync(p,user)
+  if(!team&&user.henStock)p.henStock=user.henStock
   this.nava?.sync(p,user)
   this.pigs?.sync(p,user)
   if(!this.duel&&!team&&user.vegaOwned)p.vegaOwned=user.vegaOwned
@@ -429,6 +432,7 @@ export class Match{
  }
  disconnect(p,reason){
   if(this.players.get(p.id)!==p)return
+  if(p.henChore)this.endHenChore(p)
   if(p.bikeIntro)this.finishBikeIntro(p)
   rememberTrip(this,p)
   this.birds?.leave(p)
@@ -451,6 +455,7 @@ export class Match{
  }
  leave(p,voluntary=false){
   if(this.players.get(p.id)!==p)return
+  if(p.henChore)this.endHenChore(p)
   if(p.bikeIntro)this.finishBikeIntro(p)
   rememberTrip(this,p)
   this.birds?.leave(p)
@@ -742,6 +747,11 @@ export class Match{
   if(item.type==='special')return this.notice(p,id==='immunity'?'Inmunidad · 5 s':'Salud y blindaje al máximo')
   this.notice(p,item.name+' · '+(item.type==='heal'?'Salud '+p.hp:'Protección '+p.armor))
  }
+ endHenChore(p){
+  delete p.henChore
+  p.cinematic=false
+  p.input=still()
+ }
  action(p,v){
   if(!v||typeof v!=='object'||!p.connected||p.dead||p.vault||p.trading)return
   if(v.type==='woodTool'){
@@ -795,6 +805,8 @@ export class Match{
    if(v.type==='sphinxStart')return this.sphinx?.start(p)
    if(v.type==='birdAct')return this.birds?.act(p,v)
    if(v.type==='woodStart')return this.wood?.start(p)
+   if(v.type==='hensStart')return this.wood?.start(p,undefined,'hens')
+   if(v.type==='hensAct')return this.wood?.henTask(p,v.index)
    if(v.type==='navaStart')return this.nava?.start(p)
    if(v.type==='pigStart')return this.pigs?.start(p)
    if(v.type==='pigAct')return this.pigs?.act(p,v.index,v.rev)
@@ -1123,6 +1135,7 @@ export class Match{
    if(p.swing||p.woodRun)this.wood?.step(p)
    if(p.navaRun)this.nava.step(p)
    if(p.pigRun)this.pigs.step(p)
+   if(p.henChore&&now-p.henChore.since>=CHORE_MS)this.endHenChore(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
     if(p.bikeIntro&&(!canSeeBikeShop(p)||now>=p.bikeIntro.since+bikeIntroMs))this.finishBikeIntro(p)
@@ -1267,6 +1280,8 @@ export class Match{
    ...(p.farmWork&&{farmWork:this.fieldWork.snapshot(p)}),
    ...(p.navaRun&&{mission:{...p.navaRun}}),
    ...(p.pigRun&&{mission:{...p.pigRun}}),
+   ...(p.henStock&&{henStock:p.henStock}),
+   ...(p.henChore&&{henChore:p.henChore}),
    ...(p.pigPen&&{pigPen:p.pigPen,...(p.pigFarm&&nearPigBarn(p.x,p.z)&&{pigFarm:p.pigFarm})}),
    ...(p.kartDone&&{kartDone:true}),
    ...(p.kartTrial&&{kartTrial:{...p.kartTrial}}),

@@ -1,7 +1,7 @@
 import {STORES as stores,offersFor,tradeError,isUpgrade,ownsUpgrade} from './shared/store.js'
 import {MAX_TRAPS,MAX_CAGES,crayfishOffer,tackleOffers,tackleError} from './shared/tackle.js'
 import {cageIcon} from './birdIcon.js'
-import {axeOffer,chainsawOffer,farmOffers,farmSizes,farmTradeError} from './shared/farmStock.js'
+import {axeOffer,chainsawOffer,farmOffers,farmSizes,feedOffer,feedSizes,eggOffer,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
 import {baitOffers} from './shared/huntBait.js'
@@ -18,15 +18,17 @@ import {cotoNote,itemIcon} from './online/bag.js'
 import {coinIcon} from './online/coinIcon.js'
 import {storeDialogue} from './storeDialogue.js'
 
-const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha'}
+const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha',hens:'Gallinas'}
 const cuttingOffers=[axeOffer,chainsawOffer]
-const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',pack:'Equipamiento',upgrade:'Accesorios de armas',hunt:'Caza de la Vega',lures:'Cebos de caza',fish:'Pesca',birds:'Aves',tools:'Herramientas'}
+const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',pack:'Equipamiento',upgrade:'Accesorios de armas',hunt:'Caza de la Vega',lures:'Cebos de caza',fish:'Pesca',birds:'Aves',tools:'Herramientas',hens:'Gallinas'}
 const money=n=>n+(n===1?' moneda':' monedas')
 const quantity=(o,sell)=>o.farm?1:sell?o.sellCount:o.count
 const cost=(o,sell)=>o.farm?o.price:sell?o.sellPrice:o.price
 const kilos=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2})
 const name=(o,sell)=>o.name+(quantity(o,sell)>1?' × '+quantity(o,sell):'')
 const farmIcons={
+ feed:'M9 6 7 2l5 1 5-1-2 4H9Zm0 1C4 10 2 17 5 21h14c3-4 1-11-4-14M12 19v-7m0 4-3-2m3 0 3-2m-3 6 3-2m-3-3-2-2',
+ eggs:'M5 15C5 9 9 2 12 2s7 7 7 13a7 7 0 0 1-14 0ZM8 14l1-4',
  hoe:'M3 21 18 2m-5 5 8 5-4 5-7-6',
  sickle:'M3 19 8 14l2 2-5 5ZM9 15C24 13 19 4 11 3c15-1 14 17-2 14',
  shovel:'m7 11 6 6-4 4-6 .1.1-6ZM10 14 18 6m-2-2 2-2 4 4-2 2z',
@@ -60,6 +62,10 @@ function tackleNote(data,o){
  return n===0?'Sin cebos':n===1?'Te queda 1 cebo':'Te quedan '+n+' cebos'
 }
 function stockNote(data,o){
+ if(o.group==='hens'){
+  const feed=data.henStock?.feed??0
+  return o.sell?'Lote completo · '+money(o.price):'Pienso guardado · '+feed+(feed===1?' ración':' raciones')
+ }
  if(cuttingOffers.includes(o))return 'Permanente · No necesitas huerta. '+(cuttingOffers.some(other=>other!==o&&data.farmStock?.tools?.[other.item])?
   'Equípala en el inventario.':'Se equipa automáticamente.')
  if(o.group==='tools')return 'Se conserva en tu cuenta y puedes usarla en todas tus parcelas.'
@@ -114,7 +120,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   ${canFarm?`<div class="smFarmTabs" hidden>${Object.entries(farmGroups).map(([k,t])=>'<button data-farm="'+k+'">'+t+'</button>').join('')}</div>`:''}
   <div class="smList"></div></div><aside>
   <div class="smCard"></div>
-  ${canFarm?`<div class="smBatch" hidden aria-label="Cantidad">${farmSizes.map(n=>'<button data-batch="'+n+'">× '+n+'</button>').join('')}</div>`:''}
+  ${canFarm?`<div class="smBatch" hidden aria-label="Cantidad">${feedSizes.map(n=>'<button data-batch="'+n+'">× '+n+'</button>').join('')}</div>`:''}
   <p class="smMsg" role="status"></p><button class="smPay"></button>
  </aside></div>`
  document.body.append(dialog)
@@ -130,20 +136,21 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   speech.querySelector('span').textContent=text
   speechTimer=setTimeout(()=>speech.hidden=true,5500)
  }
- const selling=()=>tab==='sell'||tab==='farm'&&farmGroup==='produce'
+ const selling=(o=selected)=>o?.farm?o.sell:tab==='sell'
  const has=o=>o.id==='birdCage'?data.birdGear?.cages>=MAX_CAGES:o.id==='trap'?data.traps>=MAX_TRAPS:
   o.id==='fishingRod'?data.fishingRod:o.group==='tools'?data.farmStock?.tools?.[o.item]:ownsUpgrade(data,o)
  function reason(o){
   if(o.tackle)return tackleError(data,o)
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
   if(o.hunt||o.fish)return null
+  if(o.group==='hens')return !o.sell&&data.coins<batch*o.price?'No tienes suficientes monedas.':null
   if(o.group==='lures'){
    const locked=baitRequirement(data,o.id)
    if(locked)return locked
   }
   if(cuttingOffers.includes(o)&&!data.woodDone)return 'Completa «Más madera» con Axel para comprar '+(o===axeOffer?'el hacha.':'la motosierra.')
   if(o.farm)return farmTradeError(data.farmStock,data.coins,o,batch)
-  return tradeError(data,o,selling())
+  return tradeError(data,o,selling(o))
  }
  function describe(){
   if(!data||!selected)return
@@ -162,8 +169,11 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
    <h3>${name(o,sell)}</h3><p>${o.info}${yieldInfo}</p><p class="smSub">${sub}</p>`
   if(o.hunt&&o.fee)el('.smSub').textContent=cotoNote(o)
-  if(canFarm)el('.smBatch').hidden=!o.farm||o.group==='tools'
-  for(const b of dialog.querySelectorAll('[data-batch]'))b.setAttribute('aria-pressed',String(+b.dataset.batch===batch))
+  if(canFarm)el('.smBatch').hidden=!o.farm||o.group==='tools'||o.id==='henEggs'
+  for(const b of dialog.querySelectorAll('[data-batch]')){
+   b.hidden=o!==feedOffer&&!farmSizes.includes(+b.dataset.batch)
+   b.setAttribute('aria-pressed',String(+b.dataset.batch===batch))
+  }
   msg.textContent=issue||''
   pay.disabled=pending||!!issue
   pay.textContent=owned?'En propiedad':o.tackle&&data.soloPractice?'Recoger gratis':
@@ -181,6 +191,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  }
  function choose(o){
   if(pending)return
+  if(selected===feedOffer&&o!==selected)batch=1
   selected=o
   describe()
  }
@@ -190,10 +201,13 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   batch=1
   farmGroup=groupName
   const farm=tab==='farm'
-  if(canFarm)el('.smFarmTabs').hidden=!farm
+  if(canFarm){
+   el('.smFarmTabs').hidden=!farm
+   el('[data-farm=hens]').hidden=!data.hensDone
+  }
   for(const b of dialog.querySelectorAll('[data-farm]'))b.setAttribute('aria-pressed',String(b.dataset.farm===farmGroup))
   for(const b of dialog.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
-  const sell=selling()
+  const sell=tab==='sell'||farm&&farmGroup==='produce'
   const items=solo&&tab==='buy'?[]:farm?farmOffers.filter(o=>o.group===farmGroup):
    offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?isUpgrade(o):!isUpgrade(o))
   if(tab==='buy')items.unshift(...tackleOffers.filter(o=>o.group==='birds'?data.birdsDone:o.river?data.crayfishDone:data.fishingDone))
@@ -203,10 +217,14 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(tab==='sell'&&data.fish)items.unshift(...data.fish)
   const riverLot=tab==='sell'&&crayfishOffer(data)
   if(riverLot)items.unshift(riverLot)
+  const poultry=farm&&farmGroup==='hens',eggs=canFarm&&eggOffer(data)
+  if(canFarm&&data.hensDone&&(tab==='buy'||poultry))items.unshift(feedOffer)
+  if(eggs&&(tab==='sell'||poultry))items.unshift(eggs)
   list.replaceChildren()
   rows.clear()
   const info=document.createElement('p')
-  info.textContent=farm?(sell?'Precio por unidad. Solo puedes vender lo que hayas recogido en la Vega.':
+  info.textContent=poultry?'Compra pienso por raciones. Recoge los huevos en el gallinero y trae aquí el lote para venderlo.':
+   farm?(sell?'Precio por unidad. Solo puedes vender lo que hayas recogido en la Vega.':
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra cada herramienta una sola vez. Las conservas aunque mueras o salgas de la partida.'):
    solo&&tab==='buy'&&data.birdsDone?'Material de pesca y aves gratis en Individual. Axel recoge las aves sin pagar monedas.':
@@ -215,7 +233,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    sell&&data.game?.length?'Caza menor entera sin límite. Para el despiece, '+huntSaleNote.toLowerCase()+'. Los lotes de un animal cuentan juntos.':
    riverLot?'Compramos peces por pieza y cangrejos en un solo lote, sin límite por hora.':
    sell&&data.fish?.length?'Elige un pez para venderlo entero. Su precio depende de la especie y el peso.':
-   sell?'Compramos peces, caza menor entera, despiece de caza mayor y lotes de munición.':
+   sell?'Compramos peces, '+(data.hensDone?'huevos, ':'')+'caza menor entera, despiece de caza mayor y lotes de munición.':
+   tab==='buy'&&data.hensDone?'El pienso y los huevos se guardan en tu cuenta. También los encuentras en Huerta → Gallinas. Solo Axel compra los pájaros.':
    tab==='buy'&&data.birdsDone?'Conservas '+(data.woodDone?'el hacha, la motosierra, ':'')+'la caña, las cangrejeras, las jaulas, las aves y la liga aunque mueras o salgas. Solo Axel compra los pájaros.':
    tab==='buy'&&data.crayfishDone?'Conservas la caña y las cangrejeras. Si mueres o sales, pierdes los consumibles.':
    tab==='buy'&&data.fishingDone?'Conservas la caña. Si mueres o sales, pierdes los consumibles de la mochila.':
@@ -274,7 +293,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    }
    else{
     const price=cost(selected,order.sell)*batch,fee=selected.hunt&&selected.fee
-    if(selected.fish||selected.id==='crayfish'||selected.hunt&&!result.huntWaitMs)category('sell')
+    if(selected.id==='henEggs')category(tab,farmGroup)
+    else if(selected.fish||selected.id==='crayfish'||selected.hunt&&!result.huntWaitMs)category('sell')
     else describe()
     msg.textContent=result.error||(selected.tackle&&result.soloPractice?'Material recogido.':
      (order.sell?'Vendido · +':'Comprado · −')+money(price)+(fee?' · Coto −'+fee:''))
@@ -320,7 +340,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  pay.onclick=()=>{
   if(pending||!data||reason(selected))return
   request({id:selected.id,sell:selling(),version:data.storeVersion,
-   ...(selected.farm&&{count:batch}),...(isUpgrade(selected)&&{quote:selected.price})})
+   ...(selected.farm&&{count:selected.id==='henEggs'?selected.count:batch}),
+   ...((isUpgrade(selected)||selected.id==='henEggs')&&{quote:selected.price})})
  }
  el('.smExit').onclick=()=>finish()
  dialog.oncancel=e=>{e.preventDefault();finish()}

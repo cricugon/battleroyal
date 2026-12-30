@@ -1,4 +1,5 @@
 import {furniture} from './furniture.js'
+import {coopCenter,coopPass,coopRay,inCoop} from './coop.js'
 
 // Coordenadas locales en metros respecto al centro de la huella de 5 × 5.
 // La puerta está en el centro de la fachada sur (+Z).
@@ -7,18 +8,21 @@ export const CABIN={
  windowWidth:1.62,sill:.92,head:2.3,frontWindow:3.38,postZ:5.05,posts:[-4.59,-2.36,2.36,4.59]
 }
 
-// Solo se comparte la posición del edificio. Los futuros objetos interiores
-// pueden guardar su posición en relación con este origen al mover la cabaña.
+// Las cabañas conservan su formato. De los gallineros solo se ve la
+// posición, las aves, el estado del comedero y del agua y los huevos.
 export function cabinLocations(plot,farm,cellSize){
  const {cols,rows}=furniture.cabin
- return (farm?.furniture??[]).filter(f=>f.kind==='cabin').map(({cell})=>({
-  cell,x:plot.x+(cell%plot.cols+cols/2)*cellSize,z:plot.z+(Math.floor(cell/plot.cols)+rows/2)*cellSize
- }))
+ const result=[]
+ for(const {cell,kind,count,mask,eggs} of farm?.furniture??[]){
+  if(kind==='cabin')result.push({cell,x:plot.x+(cell%plot.cols+cols/2)*cellSize,z:plot.z+(Math.floor(cell/plot.cols)+rows/2)*cellSize})
+  if(kind==='coop')result.push({...coopCenter(plot,{cell}),count:count??0,mask:mask??0,eggs:eggs??0})
+ }
+ return result
 }
 
 const {halfX:X,halfZ:Z,door,wall,top,rise,doorHeight,windowWidth,sill,head,frontWindow,postZ,posts}=CABIN
 export function inCabin(buildings,x,z){
- return buildings?.some(b=>Math.abs(x-b.x)<X&&Math.abs(z-b.z)<Z)??false
+ return buildings?.some(b=>b.kind==='coop'?inCoop(b,{x,z}):Math.abs(x-b.x)<X&&Math.abs(z-b.z)<Z)??false
 }
 
 function blocked(x,z,r){
@@ -31,6 +35,10 @@ function blocked(x,z,r){
 export function cabinPass(p,buildings,x,z,r){
  if(!buildings)return true
  for(const b of buildings){
+  if(b.kind==='coop'){
+   if(!coopPass(p,b,x,z,r))return false
+   continue
+  }
   if(!blocked(x-b.x,z-b.z,r))continue
   // Si alguien mueve la casa mientras otro jugador está sobre la nueva
   // línea de pared, puede salir de ella sin quedar atrapado.
@@ -45,6 +53,10 @@ export function cabinRay(cabins,x,y,z,dx,dy,dz,limit){
  if(!cabins)return limit
  const slope=rise/X
  for(const list of Object.values(cabins))for(const b of list){
+  if(b.kind==='coop'){
+   limit=coopRay(b,x,y,z,dx,dy,dz,limit)
+   continue
+  }
   const u=x-b.x,v=z-b.z
   if(Math.abs(u)>X+limit||Math.abs(v)>Z+limit||Math.abs(u*dz-v*dx)>7)continue
   for(const s of [-1,1]){

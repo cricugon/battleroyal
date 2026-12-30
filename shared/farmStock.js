@@ -1,4 +1,5 @@
 import {tools,crops} from './farming.js'
+import {HEN_LIMIT,FEED_PRICE,EGG_MIN,EGG_MAX} from './henCare.js'
 
 // Las cuentas anteriores pueden no tener aún almacén o solo tener aperos.
 export function farmStock(stock){
@@ -6,6 +7,20 @@ export function farmStock(stock){
 }
 
 export const farmSizes=[1,5,10]
+export const feedSizes=[...farmSizes,HEN_LIMIT]
+export const feedOffer={id:'henFeed',item:'feed',group:'hens',farm:true,sell:false,price:FEED_PRICE,
+ name:'Pienso para gallinas',info:'Una ración por gallina al día. El agua del bebedero es gratis.'}
+
+// Al recogerlos ya se conoce el valor de cada huevo. La oferta suma los
+// importes de todas las recogidas sin volver a sortearlos en la tienda.
+export function eggOffer(p){
+ const {eggs,value}=p?.henStock??{}
+ if(!p?.hensDone||!Number.isSafeInteger(eggs)||eggs<1||!Number.isSafeInteger(value)||
+  value<eggs*EGG_MIN||value>eggs*EGG_MAX)return
+ return {id:'henEggs',item:'eggs',group:'hens',farm:true,sell:true,price:value,count:eggs,
+  name:eggs===1?'Huevo de corral':'Huevos de corral × '+eggs,
+  info:'Se vende el lote entero. Cada huevo vale entre '+EGG_MIN+' y '+EGG_MAX+' monedas.'}
+}
 // Las dos herramientas de tala se usan fuera de las parcelas.
 export const axeOffer={id:'tool-axe',item:'axe',name:'Hacha',price:25,group:'tools',farm:true,sell:false,
  info:'Corta leña en la Vega sin necesidad de tener huerta.'}

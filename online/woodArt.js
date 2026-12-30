@@ -88,7 +88,23 @@ const lynxBait='<path d="M82 42C65 13 43 8 24 11l10 15 13 1-8 3Q51 46 82 42Z" fi
  '<ellipse cx="-5" cy="-8" rx="3.3" ry="5"/><ellipse cx="5" cy="-8" rx="3.3" ry="5"/>'+
  '<ellipse cx="-13" cy="-2" rx="3" ry="4"/><ellipse cx="13" cy="-2" rx="3" ry="4"/></g>'
 
-const drawings={rack,armory,shed,cabin,lynxBait}
+const coop='<path fill="#8a5927" d="M37 33h78v57H37z"/>'+
+ '<path fill="#6a422d" d="M115 33l33-6v45l-33 18Z"/>'+
+ '<path d="M114 42 147 31M114 50 147 39M115 58l32-11m-32 19 32-11m-32 19 32-11" stroke="#99653a" stroke-width="3"/>'+
+ '<path fill="#bb8044" d="M37 33 76 9l39 24zM41 38h68v49H41z"/>'+
+ '<path fill="#d46c36" d="m76 10 35-6 44 24-37 12z"/>'+
+ '<path d="m86 9 42 28M98 8l42 25M109 6l41 24" stroke="#b04627" stroke-width="3"/>'+
+ '<path d="M29 38 76 10l42 28 37-10" stroke="#f7c080" stroke-width="5"/>'+
+ '<path d="M60 92V42h31v50" fill="#492d1b" stroke="#ffdc91" stroke-width="4"/>'+
+ '<path fill="#d5aa5e" d="m37 80 78-3 32 2-36 24H12Z"/>'+
+ '<path stroke="#63391b" stroke-width="5" d="M17 68v37m27-37v37m46-37v37m25-37v37m29-59v36"/>'+
+ '<path stroke="#e9b470" stroke-width="4" d="M14 79h33m-33 14h33m40-14h28l30-23m-58 37h28l30-23"/>'+
+ '<path stroke="#944126" stroke-width="3" d="M67 87v12m9-12v12"/>'+
+ '<path fill="#f3e5b3" d="M48 62q18 16 24 3c0-19 18-21 17-3l-2 17c-4 18-33 19-39-17Z"/>'+
+ '<path fill="#d39545" d="m87 57 11 5-11 3Zm-29 15q22-4 17 10-13 6-17-10Z"/>'+
+ '<path fill="#cf2f27" d="M76 53q-5-13 2-9 3-10 7 0 10-5 2 9Z"/><circle fill="#342215" cx="83" cy="58" r="2"/>'
+
+const drawings={rack,armory,shed,cabin,coop,lynxBait}
 export function illustration(kind){
  return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+drawings[kind]+'</svg>'
 }

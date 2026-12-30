@@ -151,6 +151,35 @@ test('Cobertizo · los cebos de caza requieren el permiso correspondiente al met
  assert.deepEqual(p.bag,{boarBait:1,deerBait:1,lynxBait:1})
 })
 
+test('Gallinero · se fabrica a nivel 12 antes de aprender a criar gallinas',integration,async t=>{
+ const {p,users,_id,build,run,read,gardens}=await setup(t)
+ const craft=()=>run('craft',{kind:'coop',level:50,logs:500})
+ await users.updateOne({_id},{$set:{xp:xpForLevel(12)-1,'wood.logs':40}})
+ assert.match((await craft()).error,/nivel 12/)
+ await users.updateOne({_id},{$set:{xp:xpForLevel(12),'wood.logs':39}})
+ assert.match((await craft()).error,/40 unidades/)
+ await users.updateOne({_id},{$set:{'wood.logs':40}})
+ const {farm}=await build('coop')
+ assert.equal(p.wood.logs,0)
+ assert.equal(p.wood.coop,0)
+ assert.deepEqual(farm.furniture,[{kind:'coop',cell,rot:0,count:0,eggs:0,mask:0}])
+ const cells=footprint(plot,'coop',cell)
+ assert.equal(cells.length,6)
+ assert.equal(cells.at(-1),cell+2*plot.cols+1)
+ for(const i of cells)assert.ok(placementError(plot,farm,'rack',i))
+ assert.ok((await gardens.field(p.id,{plot:key,action:'till',index:cells[5],rev:farm.rev})).error)
+ for(const op of ['open','deposit','withdraw']){
+  assert.match((await run(op,{id:'logs',count:1,kind:'rack'})).error,/gallinas/)
+ }
+ const move=rot=>run('move',{kind:'coop',from:cell,cell:cell+1,rot})
+ assert.ok((await move(1)).error)
+ assert.equal((await move(0)).farm.furniture[0].cell,cell+1)
+ const packed=await run('pack',{cell:cell+1})
+ assert.equal(packed.wood.coop,1)
+ assert.equal(packed.farm.furniture.length,0)
+ assert.equal((await read()).wood.logs,0)
+})
+
 test('Cabaña · 25 casillas, sin almacén ni cultivo debajo, se mueve y se recoge',integration,async t=>{
  const {p,build,run,read,gardens}=await setup(t)
  const {farm}=await build('cabin')

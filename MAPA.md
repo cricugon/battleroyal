@@ -82,6 +82,8 @@ En **Individual** y **Todos contra todos**. Al empezar a bajar desde Robledo hac
 
 En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Ribera verde, te presta su hacha y te regala una mesa de trabajo. Durante la lección puedes hacer tu primer leñero a cualquier nivel. Consulta las [recetas](README.md#fabricar-muebles) en **Mi progreso → Muebles**. El **cobertizo** está disponible con la mesa. Desde el **nivel 7** puedes hacer más **leñeros** y fabricar el **armero**, el único mueble donde puedes guardar armas y munición.
 
+En [La cuenta de la vieja](README.md#la-cuenta-de-la-vieja), Axel señala el gallinero temporal a la izquierda de la entrada de la Vega. Al marcharte en el Ribera desaparece. El [gallinero propio](README.md#criar-gallinas) ocupa 2 × 3 casillas en tu huerta. La flecha apunta a la cancela sur. Desde ella verás el comedero a la izquierda y el agua a la derecha. Cruza el patio vallado para entrar en la caseta de los nidos.
+
 En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 5 casillas libres en tu huerta. La flecha en el borde sur del plano señala la puerta del porche. Tú y tus visitantes podéis cruzarla a pie.
 
 **El plano de tu parcela** se abre desde **Inventario → Mesa de trabajo → Mis huertas** en cualquier lugar a pie. Toca un mueble para [moverlo dentro de la huerta o guardarlo](README.md#cómo-colocar-mover-y-guardar-muebles). Puedes moverlo lleno. Solo el dueño puede meter o sacar objetos y tiene que acercarse al mueble. Antes de anunciar la parcela en Secretaría, vacía los muebles y guárdalos en el inventario.
@@ -344,7 +346,9 @@ En el lado de la charca que da a la cerca del bancal empieza [El negocio del sed
 
 Después del río, busca al niño **al otro lado de la charca**, en el árbol que da sombra a la orilla. A sus pies empieza [Más vale pájaro en mano](README.md#más-vale-pájaro-en-mano). Durante la espera, Axel vigila el cebo desde el lado de la barandilla. Después te espera sentado en la rama para que le entregues las aves, una a una. Puedes [poner palos con liga](README.md#capturar-pájaros-con-liga) en la tierra despejada del parque y, en Todos contra todos, también en la Vega.
 
-En **Todos contra todos**, tras la lección del jilguero, vuelve a ese árbol para empezar [Más madera](README.md#más-madera). Si llevas pájaros, puedes vendérselos primero o [soltarlos desde el inventario](README.md#soltar-pájaros). Si ya le has vendido [nueve en los últimos 60 minutos](README.md#capturar-pájaros-con-liga), puedes salir hacia la Vega sin vaciar las jaulas. El Ribera sale del aparcamiento del parque hacia [las choperas de la Vega](#la-vega-del-cubillo). A la vuelta, déjalo en el mismo aparcamiento. Cuando completas el encargo, desaparece su marcador. Axel sigue en la rama y el árbol vuelve a marcarse cuando llevas aves para venderle.
+En **Todos contra todos**, tras la lección del jilguero, vuelve a ese árbol para empezar [Más madera](README.md#más-madera). Si llevas pájaros, puedes vendérselos primero o [soltarlos desde el inventario](README.md#soltar-pájaros). Si ya le has vendido [nueve en los últimos 60 minutos](README.md#capturar-pájaros-con-liga), puedes salir hacia la Vega sin vaciar las jaulas. El Ribera sale del aparcamiento del parque hacia [las choperas de la Vega](#la-vega-del-cubillo). A la vuelta, déjalo en el mismo aparcamiento. Axel vuelve a la rama y sigue comprando aves.
+
+Al terminar [Más madera](README.md#más-madera) y ser dueño de una huerta, en el árbol se abre [La cuenta de la vieja](README.md#la-cuenta-de-la-vieja). Cuando vuelvas, aquí mismo puedes comprar gallinas y vender pájaros.
 
 Las nueve vistas están en **Recorrer Robledo → Lugares destacados**.
 

@@ -17,7 +17,7 @@ export function woodStock(stock){
 // Comprobar cada fila por separado respeta las lindes recortadas.
 export function footprint(plot,kind,cell,rot=0){
  if(typeof kind!=='string'||!Object.hasOwn(furniture,kind)||!validCell(plot,cell)||rot!==0&&rot!==1)return []
- if(kind==='cabin'&&rot!==0)return []
+ if((kind==='cabin'||kind==='coop')&&rot!==0)return []
  const spec=furniture[kind],cols=rot?spec.rows:spec.cols,rows=rot?spec.cols:spec.rows
  if(cell%plot.cols+cols>plot.cols)return []
  const cells=[]
@@ -37,6 +37,12 @@ export function placementError(plot,farm,kind,cell,rot=0){
  const cells=footprint(plot,kind,cell,rot)
  if(!cells.length)return 'El mueble debe caber entero dentro de la huerta.'
  if(!farm?.cells)return 'Consulta primero tu huerta.'
+ // Entre la valla lateral y la linde apenas hay 37 cm. No se puede
+ // cubrir la puerta de la huerta con ese lado del gallinero.
+ if(kind==='coop'&&cell%plot.cols+furniture.coop.cols===plot.cols&&plot.gate){
+  const gateRow=(plot.gate.z-plot.z)/cellSize-Math.floor(cell/plot.cols)
+  if(gateRow>0&&gateRow<furniture.coop.rows)return 'Deja libre la puerta de la huerta.'
+ }
  for(const i of cells){
   if(farm.cells[i]&&farm.cells[i].type!=='soil')return 'Busca tierra libre de matas y regueras.'
   if(furnitureAt(plot,farm,i))return 'Ya hay un mueble en esa casilla.'

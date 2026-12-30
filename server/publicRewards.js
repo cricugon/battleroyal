@@ -127,6 +127,7 @@ export function setupPublicRewards(db){
   const path='missions.'+kind
   const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1}),
    ...(kind==='pigs'&&{navaOwned:1,'pigFarm.id':1}),
+   ...(kind==='hens'&&{vegaPlots:1}),
    ...(kind==='nava'&&{vegaVisited:1,vegaPlots:1}),
    ...(kind==='sphinx'&&{'housingReservation.at':1,'housingReservation.mode':1,sphinxPaid:1})}
   delete fields[path+'.runs'] // Esta misión se lee entera, incluidas las repeticiones.
@@ -163,6 +164,11 @@ export function setupPublicRewards(db){
    if(kind==='wood'){
     if(!(current.missions?.birds?.runs>0))return result(current,{error:'locked'},0)
     filter['missions.birds.runs']={$gt:0}
+   }
+   if(kind==='hens'){
+    if(!current.missions?.wood?.runs||!current.vegaPlots?.length)return result(current,{error:'locked'},0)
+    filter['missions.wood.runs']={$gt:0}
+    filter['vegaPlots.0']={$exists:true}
    }
    if(mission?.runs&&['fishing','crayfish','birds','wood','kart','nava','hunt','poaching','ambush'].includes(kind))return result(current,{error:'completed'},0)
    if(kind==='hunt'){
@@ -278,6 +284,7 @@ export function setupPublicRewards(db){
   crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
   birds:(id,now,token,elapsed)=>missionReward('birds',0,id,now,token,elapsed),
   wood:(id,now,token,elapsed)=>missionReward('wood',0,id,now,token,elapsed),
+  hens:(id,now,token,elapsed)=>missionReward('hens',0,id,now,token,elapsed),
   navaCompleted:async id=>{
    const user=await users.findOne({_id:ObjectId.createFromHexString(id)},{projection:{'missions.nava.runs':1}})
    if(!user)throw new Error('Cuenta de jugador no disponible.')

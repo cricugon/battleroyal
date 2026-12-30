@@ -43,6 +43,11 @@ export class StoreCounter{
    if(current)current.bigBag=true
   }
   if(result?.traps)p.traps=result.traps
+  if(result?.henStock){
+   p.henStock=result.henStock
+   const current=this.match.players.get(p.id)
+   if(current)current.henStock=result.henStock
+  }
   for(const tool of ['axe','chainsaw'])if(result?.farmStock?.tools?.[tool]===true){
    p[tool]=true
    const current=this.match.players.get(p.id)
@@ -183,6 +188,7 @@ export class StoreCounter{
     ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0,liver:p.bag.liver??0}),
     ...(p.birdsDone&&{birdsDone:true,birdGear:p.birdGear}),
     ...(p.woodDone&&{woodDone:true}),
+    ...(p.hensDone&&{hensDone:true,henStock:p.henStock}),
     ...(p.huntUnlocked&&{huntUnlocked:true}),
     ...(p.ambushUnlocked&&{ambushUnlocked:true}),
     ...(game.length&&{game}),...(fish.length&&{fish})})

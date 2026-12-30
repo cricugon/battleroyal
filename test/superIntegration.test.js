@@ -14,6 +14,9 @@ import {rollBird} from '../shared/birdSpecies.js'
 import {dayAt} from '../shared/farming.js'
 import {xpForLevel} from '../shared/levels.js'
 import {vegaTurn,bikePark,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
+import {START as axel} from '../shared/birdSite.js'
+import {coopCenter,coopTask} from '../shared/coop.js'
+import {setupPublicRewards} from '../server/publicRewards.js'
 import {hallNotice} from '../shared/townHall.js'
 
 const uri=process.env.MONGO_TEST_URI
@@ -315,6 +318,77 @@ test('Mis huertas · el plano permite gestionar dos parcelas desde el pueblo, si
  const saved=await users.findOne({_id:new ObjectId(ana.id)},{projection:{farms:1}})
  assert.deepEqual(saved.farms.V01.furniture,[])
  assert.deepEqual(saved.farms.V02.furniture,other.farm.furniture)
+})
+
+test('Gallinero · se fabrica antes del curso, se cuida por estaciones y conserva aves y huevos al moverlo',integration,async t=>{
+ const {account,users,match}=await setup(t)
+ const owner=await account('Amalia',[],5400),guest=await account('Marisa')
+ const _id=new ObjectId(owner.id),plot='V01'
+ await users.updateOne({_id},{$set:{
+  xp:xpForLevel(12),wood:{bench:true,logs:40,rev:1},henStock:{feed:3},
+  'missions.fishing.runs':1,'missions.crayfish.runs':1,'missions.birds.runs':1,'missions.wood.runs':1
+ }})
+ const {player,vega,socket}=await owner.join()
+ const rewards=setupPublicRewards({collection:()=>users})
+ const lesson=time=>rewards.hens(owner.id,match.now,randomUUID(),time)
+ assert.equal((await lesson(85000)).reward.error,'locked')
+ await users.updateOne({_id},{$set:{vegaPlots:[plot]}})
+ player.vegaOwned=[plot]
+ const wood=(op,rev,args)=>vega({type:'wood',op,plot,kind:'coop',rev,...args})
+ const made=await wood('craft',1)
+ assert.equal(made.wood.logs,0)
+ const placed=await wood('place',made.wood.rev,{cell:0})
+ assert.equal(placed.farm.furniture[0].kind,'coop')
+ Object.assign(player,axel)
+ const hens=(action,args)=>vega({type:'hens',action,...args})
+ assert.ok((await hens('info')).error)
+ assert.equal((await lesson(80000)).reward.xp,80)
+ const again=await lesson(90000)
+ assert.equal(again.reward.xp,0)
+ assert.equal(again.reward.runs,2)
+ assert.equal(again.reward.best,80000)
+ player.hensDone=true
+ let state=await hens('info')
+ const revision=()=>({plot,cell:state.coops[0].cell,rev:state.coops[0].rev,woodRev:state.woodRev})
+ const balance=state.coins
+ state=await hens('buy',{...revision(),quantity:3})
+ assert.equal(state.coins,balance-3000)
+ const visitor=await guest.join()
+ assert.equal(visitor.welcome.cabins.V01[0].count,3)
+ assert.equal(visitor.welcome.cabins.V01[0].value,undefined)
+ const task=(index,cell=0)=>coopTask(coopCenter(plots[0],{cell}),index)
+ const care=index=>hens('care',{...revision(),index})
+ Object.assign(visitor.player,task(0))
+ assert.ok((await visitor.vega({type:'hens',action:'care',...revision(),index:0})).error)
+ Object.assign(player,task(0))
+ assert.ok((await care(1)).error)
+ state=await care(0)
+ assert.equal(state.feed,0)
+ assert.equal(state.stock,0)
+ assert.equal(player.henChore.index,0)
+ assert.equal(player.cinematic,true)
+ await nextState(socket,me=>!me.henChore&&!me.cinematic)
+ Object.assign(player,task(1))
+ state=await care(1)
+ assert.equal(state.stock,6000)
+ assert.equal(state.coops[0].eggs,3)
+ await nextState(socket,me=>!me.henChore&&!me.cinematic)
+ assert.match((await wood('pack',state.woodRev,{cell:0})).error,/gallinas o huevos/)
+ const moved=await wood('move',state.woodRev,{from:0,cell:10})
+ assert.ifError(moved.error)
+ assert.equal(moved.farm.furniture[0].eggs,3)
+ assert.equal(match.wood.cabins.V01[0].cell,10)
+ Object.assign(player,task(2,10))
+ state=await hens('info')
+ state=await care(2)
+ assert.equal(state.eggs,3)
+ assert.ok(state.value>=15&&state.value<=30)
+ assert.equal(match.wood.cabins.V01[0].eggs,0)
+ const saved=await users.findOne({_id})
+ assert.equal(saved.henStock.value,state.value)
+ assert.equal(saved.navaGear.stock.poultry,6000)
+ assert.equal(saved.woodStorage.V01[10].hens.lastCare.length,3)
+ assert.equal(saved.woodStorage.V01[0],undefined)
 })
 
 test('Cabaña · los visitantes reciben su posición al entrar, al trasladarla y al recogerla',integration,async t=>{

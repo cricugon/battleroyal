@@ -6,6 +6,7 @@ import {xpForLevel,levelForXp} from '../shared/levels.js'
 import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.js'
 import {equipWeapon,removeWeapon} from './weaponSlots.js'
 import {boot,restoreLot} from './huntLots.js'
+import {henSnapshot} from './henFarm.js'
 import {advanceFarm,crops} from '../shared/farming.js'
 import {illegalGame} from '../shared/hunting.js'
 import {plots,plotAt,validCell} from '../shared/vega.js'
@@ -23,6 +24,10 @@ const positive=n=>Number.isSafeInteger(n)&&n>0
 // Comprobar el contenido real, incluso si hay algún objeto que ya no
 // figura en el catálogo o que el jugador no puede retirar en este momento.
 function occupied(stock){
+ if(stock?.hens){
+  const {count,eggs}=henSnapshot(stock.hens,Date.now())
+  if(count||eggs)return true
+ }
  return stock?.logs>0||stock?.weapons?.length>0||stock?.gameBag?.length>0||stock?.fishBag?.length>0||
   [stock?.bag,stock?.seeds,stock?.produce].some(group=>group&&Object.values(group).some(n=>n>0))
 }
@@ -203,7 +208,12 @@ export function setupWoodStore(db,counter){
   function plan(){
    advanceFarm(plot,farm,Date.now())
    const filled=farm.furniture.filter(m=>occupied(contents[m.cell])).map(m=>m.cell)
-   return {wood:p.wood,plot:key,farm:{...farm,owner:user.name},filled}
+   const furniture=farm.furniture.map(piece=>{
+    if(piece.kind!=='coop')return piece
+    const {count,mask,eggs}=henSnapshot(contents[piece.cell]?.hens,Date.now())
+    return {...piece,count,mask,eggs}
+   })
+   return {wood:p.wood,plot:key,farm:{...farm,furniture,owner:user.name},filled}
   }
   if(op==='plan')return plan()
 
@@ -215,7 +225,7 @@ export function setupWoodStore(db,counter){
    farm.furniture=farm.furniture.filter(m=>m!==piece)
   }
   if(op==='pack'){
-   if(occupied(contents[cell]))return reject('Vacía el mueble antes de recogerlo.')
+   if(occupied(contents[cell]))return reject(piece.kind==='coop'?'No puedes guardar el gallinero con gallinas o huevos. Puedes moverlo.':'Vacía el mueble antes de recogerlo.')
    update.$inc['wood.'+piece.kind]=1
    update.$unset={[storage+cell]:1}
   }else{
@@ -325,6 +335,7 @@ export function setupWoodStore(db,counter){
   filter.farmVersion=user.farmVersion??null
   if(!local)return arrange(p,q,plot,user,filter,reject)
   const piece=user.farms?.[plot.id]?.furniture?.find(m=>m.cell===cell)
+  if(piece?.kind==='coop')return reject('Entra por la cancela para atender las gallinas.')
   if(piece?.kind==='cabin')return reject('Entra en la cabaña por la puerta.')
   if(!piece||plotAt(p.x,p.z)!==plot||p.deck!=null||Math.abs(p.y??0)>1||!nearFurniture(p,plot,piece)){
    return reject('Acércate al mueble de tu huerta.')

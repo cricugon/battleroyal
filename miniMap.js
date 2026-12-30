@@ -150,7 +150,8 @@ export function missionPinLayout(marker,point){
   return {u,v,x,y,width:175,left:x-9,top:y+54}
  }
  // Por encima del rótulo de la siega y a la izquierda del campo de fútbol.
- if(point.mission==='birds'||point.mission==='wood'&&point.kind==='start')return {u,v,x:u-90,y:v-67,left:10,top:v-164,width:242}
+ const axel=point.mission==='wood'||point.mission==='hens'
+ if(point.mission==='birds'||axel&&point.kind==='start')return {u,v,x:u-90,y:v-67,left:10,top:v-164,width:242}
  if(point.mission==='crayfish'){
   if(u>862)return {u,v,x:u-28,y:v-17,left:869,top:v-91,width:149}
   if(point.x< -290)return {u,v,x:u+14,y:v+43,left:12,top:v+70,width:179}
@@ -160,7 +161,7 @@ export function missionPinLayout(marker,point){
   if(point.kind==='lake')return {u,v,x:u+44,y:v,left:1006,top:v-23,width:169}
   return {u,v,x:u-103,y:v-24,left:10,top:v+5,width:197}
  }
- if(point.mission==='ambush'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='wood'&&point.kind==='load'){
+ if(point.mission==='ambush'||point.mission==='hunt'||point.mission==='poaching'||axel&&point.kind==='load'){
   const x=u+32,y=v+51
   return {u,v,x,y,width:192,left:x-60,top:y+28}
  }
@@ -258,7 +259,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const job=p.missionMarker
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
-  const birdKey=[p.birdMarker?.kind,p.birdMarker?.x,p.birdMarker?.z,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
+  const birdKey=[p.birdMarker?.kind,p.birdMarker?.label,p.birdMarker?.x,p.birdMarker?.z,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
   const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.bikeMarker?.x,p.pigMarker?.x,p.pigMarker?.z,p.navaOwned?.join()].join('|')
   if(!force&&julesKey===view.julesKey&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
