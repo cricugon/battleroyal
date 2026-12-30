@@ -100,7 +100,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     const projection = collection ? profileFields : { ...playerFields,
       ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
       ...((forMatch || forRoster) && { createdAt: 1 }),
-      ...(forMatch && { vegaVisited: 1, navaOwned: 1, carried: 1, wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, birdSales: 1, wood: 1,
+      ...(forMatch && { vegaVisited: 1, vespino: 1, navaOwned: 1, carried: 1, wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, birdSales: 1, wood: 1,
         woodTool: 1, lynxBaitMadeAt: 1, 'farmStock.tools.axe': 1, 'farmStock.tools.chainsaw': 1,
         'kart.equipped': 1, ...progressFields }) }
     const account = forMatch || collection
@@ -114,6 +114,7 @@ export async function setupAuth(app, db, playingSession = () => false) {
     if (user && forMatch) {
       user.carried = account.carried
       user.vegaOwned = account.vegaPlots ?? []
+      user.hasVespino = !!account.vespino
       user.vegaVisited = knowsVega(account)
       user.navaUnlocked = account.missions?.nava?.runs > 0
       user.navaOwned = account.navaOwned ?? []

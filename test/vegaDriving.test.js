@@ -222,6 +222,36 @@ test('Vega · el coche y el Vespino pueden dar media vuelta a baja velocidad',()
  }
 })
 
+test('Vespino · la velocidad de cada montaje coincide con el taller y nunca supera los 90 km/h',()=>{
+ for(const [bikeParts,top] of [[[],50],[['carb'],65],[['variator'],75],[['seat','rims','screen'],50],
+  [['carb','variator'],90],[['carb','variator','plug','tyres','shocks','brakes','carb'],90]]){
+  const m=vehicle({...bike,bikeParts})
+  for(let i=0;i<200;i++){
+   drive(m,{forward:1},.1,[m])
+   assert.ok(m.speed<=top/3.6)
+  }
+  assert.equal(m.speed,top/3.6)
+ }
+})
+
+test('Vespino · bujía, neumáticos, muelles y frenos cambian la salida, el giro y la frenada',()=>{
+ function simulate(bikeParts,speed,input){
+  const m=vehicle({...bike,bikeParts,speed},vegaEntry.x,-4100)
+  drive(m,input,.2,[m])
+  return m
+ }
+ const start=parts=>simulate(parts,0,{forward:1}).speed
+ const brake=parts=>simulate(parts,12,{brake:true}).speed
+ const turn=parts=>Math.abs(simulate(parts,9,{right:.78,forward:.4}).steer)
+ assert.ok(start(['plug'])>start([]))
+ assert.ok(turn(['shocks'])>turn([]))
+ assert.ok(turn(['tyres'])>turn([]))
+ assert.ok(brake(['tyres'])<brake([]))
+ assert.ok(brake(['brakes'])<brake([]))
+ assert.ok(brake(['brakes','tyres'])<brake(['brakes']))
+ assert.equal(turn(['rims','seat','screen']),turn([]))
+})
+
 test('Vespino · solo monta el propietario y no se ocupa una plaza pública al restaurar la flota',()=>{
  const cars=createCars(),first={...cars[0]}
  const m=vehicle({...bike,returnAt:1})

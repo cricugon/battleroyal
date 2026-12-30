@@ -1,6 +1,7 @@
 import {radioTitle,radioStation,radioMuted} from './sound.js'
 import {hasCarRadio} from './carSound.js'
 import {tractors} from './shared/navaShop.js'
+import {bikeStats} from './shared/vespino.js'
 import {huntingTrip} from './shared/poaching.js'
 import {outsideTown} from './shared/perimeter.js'
 import {missionVehicle} from './shared/driving.js'
@@ -119,7 +120,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    if(caption.textContent!==text)caption.textContent=text
   }
   const n=Math.round(Math.abs(car.speed)*3.6)
-  const scale=model?34:car.vespino?50:car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?(car.cupra?200:100):60
+  const scale=model?34:car.vespino?bikeStats(car.bikeParts).speed:car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?(car.cupra?200:100):60
   if(previous!==n||previousScale!==scale){
    speed.textContent=n
    bar.style.transform='scaleX('+Math.min(1,n/scale)+')'

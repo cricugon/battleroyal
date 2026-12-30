@@ -139,9 +139,15 @@ export function missionPinLayout(marker,point){
  })
  // La casa roja está junto al 6. Su etiqueta va hacia Cubillico.
  const housing=point.mission==='housing'||point.mission==='sphinx'
+ // Las dos entradas de la era se ven casi juntas a esta escala.
+ // Separar los iconos y dejar los dos títulos debajo de la vivienda.
  if(point.mission==='jules'){
-  const x=u+44,y=v+14
-  return {u,v,x,y,width:170,left:x-109,top:y+34}
+  const x=u+65,y=v+94
+  return {u,v,x,y,width:170,left:x-113,top:y+31}
+ }
+ if(point.mission==='bikeShop'){
+  const x=u-80,y=v+122
+  return {u,v,x,y,width:175,left:x-9,top:y+54}
  }
  // Por encima del rótulo de la siega y a la izquierda del campo de fútbol.
  if(point.mission==='birds'||point.mission==='wood'&&point.kind==='start')return {u,v,x:u-90,y:v-67,left:10,top:v-164,width:242}
@@ -200,7 +206,7 @@ export function missionPin(g,marker,point){
  const title=point.mission==='ambush'?ambushTitle:point.mission==='poaching'?poachingTitle:point.mission==='hunt'?huntTitle:point.mission==='cordero'?feastTitle:point.mission==='fiesta'?fairTitle:point.mission==='housing'?housingTitle:point.mission==='forage'?'Cuatro alpacas':'La primera siega'
  const label=point.label||{start:title,busy:'Misión ocupada',mower:'Cortacésped',mini:'Mini',load:'Cargar paja',dump:'Descarga',grass:'Césped pendiente',roof:'Azotea de la obra',return:'Patio del inversor'}[point.kind]
  g.save()
- const house=point.mission==='jules'||point.mission==='ambush'||point.mission==='birds'||point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
+ const house=point.mission==='bikeShop'||point.mission==='jules'||point.mission==='ambush'||point.mission==='birds'||point.mission==='crayfish'||point.mission==='fishing'||point.mission==='hunt'||point.mission==='poaching'||point.mission==='housing'||point.mission==='sphinx'||point.mission==='wine'||point.mission==='cordero'||point.mission==='harina'
  path(g,[[house?u:u+Math.sign(x-u)*18,v],[x,y],[left+width/2,top+23]],null,'#ffcb49',3,false)
  if(house)dot(g,u,v,5,'#ffcb49','#101e29',2)
  g.fillStyle='#101e29f5';g.fillRect(left,top,width,46)
@@ -253,7 +259,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
   const birdKey=[p.birdMarker?.kind,p.birdMarker?.x,p.birdMarker?.z,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
-  const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.navaOwned?.join()].join('|')
+  const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.bikeMarker?.x,p.navaOwned?.join()].join('|')
   if(!force&&julesKey===view.julesKey&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
@@ -324,7 +330,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:
    vega?[p.huntMission&&p.huntMarker,perimeter&&!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]
   if(!lake&&!cubillo&&!nava&&perimeter!==DUEL_BOUNDS){
-   if(!vega)points.push(p.julesMarker)
+   if(!vega)points.push(p.julesMarker,p.bikeMarker)
    if(!vega||p.woodRun)points.push(p.birdMarker)
    for(const s of p.birdPins??[])if(!!vega===inVega(s.x,s.z))points.push(s)
   }

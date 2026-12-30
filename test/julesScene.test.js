@@ -5,6 +5,7 @@ import {buildSync} from 'esbuild'
 import {julesStart,julesFence,julesParking,yardMachines} from '../shared/julesYard.js'
 import {navaPlots,navaDemo,navaHeight} from '../shared/nava.js'
 import {tractors,tools} from '../shared/navaShop.js'
+import {bikeShopSpot} from '../shared/vespino.js'
 
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
@@ -19,6 +20,7 @@ const {outputFiles}=buildSync({
   export {installObstacles} from './shared/physics.js'
   export {drive} from './shared/driving.js'
   export {FieldWork} from './server/farmTractor.js'
+  export {bikeLines} from './shared/bikeIntro.js'
   export {parkTractor,julesLines} from './shared/jules.js'
   export {ground,blocked} from './world.js'
  `},bundle:true,format:'cjs',platform:'node',loader:{'.glb':'dataurl'},write:false
@@ -136,7 +138,7 @@ test('La Nava · en vertical se ve al hijo al regañarlo en la minimoto y al cla
   camera.rotation.set(view.pitch,view.yaw,0,'YXZ')
   camera.updateMatrixWorld(true)
   const vehicle=scene.getObjectByName(name)
-  const boy=vehicle.getObjectByName('Hijo de Jules')
+  const boy=vehicle.getObjectByName('Cristóbal')
   assert.ok(boy.visible)
   const head=boy.userData.joints.Head.getWorldPosition(new Vector3()).project(camera)
   assert.ok(Math.abs(head.x)<.9&&Math.abs(head.y)<.8&&head.z<1)
@@ -156,7 +158,7 @@ test('La Nava · el niño sigue al tractor, las cuatro labores admiten relieves 
  for(const point of [julesParking,navaDemo.gate]){
   ride.update(point,.06)
   const bike=scene.getObjectByName('Minimoto')
-  assert.ok(bike.getObjectByName('Hijo de Jules'))
+  assert.ok(bike.getObjectByName('Cristóbal'))
   assert.ok(Math.hypot(bike.position.x-point.x,bike.position.z-point.z)<5)
  }
  ride.hide()
@@ -201,6 +203,43 @@ test('Jules · los tres tractores y cada apero del catálogo trabajan en la parc
  assert.equal(body.size,3)
  work.hide()
  assert.equal(scene.children.length,0)
+})
+
+test('Jules · Cristóbal saluda solo al dueño de una huerta con Vespino, antes o después del viaje',async()=>{
+ await actorsReady()
+ assert.ok(!blocked(bikeShopSpot.x,bikeShopSpot.z,.6))
+ const scene=new Scene(),view=bundle.exports.createJulesView(scene,undefined,false)
+ const p={...bikeShopSpot,vegaVisited:true,hasVespino:true,vegaOwned:[]}
+ const paint=(m=null,t=0)=>view.paint(p,m,null,true,t)
+ assert.equal(paint(),undefined)
+ assert.ok(!p.bikeMarker&&!scene.getObjectByName('Minimoto'))
+ p.vegaOwned=['V01']
+ p.hasVespino=false
+ assert.equal(paint(),undefined)
+ assert.ok(!p.bikeMarker&&!scene.getObjectByName('Minimoto'))
+ p.hasVespino=true
+ assert.equal(paint().action,'bikeShop')
+ assert.equal(p.bikeMarker.label,'Taller de Vespino')
+ assert.equal(paint().prompt,'Hablar con Cristóbal')
+ assert.equal(bundle.exports.bikeLines[0][2],'Cristóbal')
+ assert.equal(p.julesMarker.label,'Por el surco')
+ const cast=scene.getObjectByName('Taller de Cristóbal')
+ assert.ok(cast.visible&&cast.getObjectByName('Cristóbal').visible)
+ const m={kind:'bikeIntro',since:0}
+ for(const row of bundle.exports.bikeLines){
+  const film=paint(m,(row[0]+.65)*1000)
+  assert.equal(film.row,row)
+  assert.ok(film.film)
+  assert.ok(row[1]-row[0]>=row[3].length/10+2)
+  validate(scene,film.view)
+ }
+ p.navaUnlocked=true
+ assert.equal(paint().action,'bikeShop')
+ assert.equal(p.julesMarker.label,'Tienda de Jules')
+ assert.equal(cast.getObjectByName('Cliente del Vespino').visible,false)
+ p.vegaOwned=[]
+ assert.equal(paint(),undefined)
+ assert.ok(!cast.visible&&!p.bikeMarker)
 })
 
 test('Jules · después del viaje solo queda su tienda en Todos contra todos',async()=>{

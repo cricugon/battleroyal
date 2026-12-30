@@ -83,7 +83,7 @@ const road=scene(
  ['Jules','Sal por el callejón y busca Huertas.\nBaja por el camino del cementerio.'],
  ['Jules','En el cruce, a la derecha. Donde sueles\ncoger pa la Vega, coge pa la Nava.'],
  ['Tú','¿Esa minimoto nos viene siguiendo?'],
- ['Jules','¡Es el nene! Ese oye el tractor desde\nla otra punta del pueblo.']
+ ['Jules','¡Es Cristóbal! Ese oye el tractor\ndesde la otra punta del pueblo.']
 )
 export function julesAside(m,now){
  const t=(now-m.rideAt)/1000

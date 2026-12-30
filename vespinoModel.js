@@ -2,6 +2,7 @@ import * as T from 'three'
 import {machineParts} from './machineParts.js'
 import {limb} from './vehicles.js'
 import {makePerson} from './models.js'
+import {bikeColors} from './shared/vespino.js'
 
 // Ciclomotor de cuadro abierto. El origen está entre las huellas de
 // las ruedas y el frente apunta a +Z, igual que en los demás vehículos.
@@ -12,7 +13,6 @@ const {PI,sin,cos,abs}=Math
 const enamel=0xffffff,chrome=0xc6ced1,steel=0x89949e,cream=0xffecd0,trim=0x424448
 const tyre=0x1b1a1b,black=0x111518,saddle=0x262323
 const axis=new T.Vector3(0,neckY-wheelRadius,neckZ-axle).normalize()
-const colors={red:0xd3291e,blue:0x1762ab,black:0x22242c}
 let kit
 
 // Una sola geometría por pieza móvil y acabado, compartida entre todos
@@ -38,22 +38,37 @@ function geometry(){
   part(g.rotateZ(PI/2),enamel,0,wheelRadius,z)
  }
 
- // Llantas de radios cruzados, tambor de freno y talones del neumático.
- ring(tyre,.262,.032,0,0,0)
- ring(chrome,.228,.015,0,0,0)
- rod(steel,-.045,0,0,.045,0,0,.062,24)
- for(const s of [-1,1]){
-  ring(trim,.253,.0028,.031*s,0,0)
-  ring(chrome,.057,.0035,.045*s,0,0)
-  ring(steel,.222,.004,.014*s,0,0)
-  rod(chrome,.044*s,0,0,.058*s,0,0,.021,12)
-  for(let i=0;i<16;i++){
-   const a=(i+(s>0?.5:0))*PI/8,b=a+(i%2?.66:-.66)
-   rod(chrome,.033*s,.057*cos(b),.057*sin(b),0,.22*cos(a),.22*sin(a),.0021,4)
+ // Neumático y llanta son independientes. Las cuatro combinaciones
+ // mantienen el mismo radio exterior y comparten una malla por rueda.
+ function wheel(sport,alloy){
+  const width=sport?.04:.032
+  ring(tyre,wheelRadius-width,width,0,0,0)
+  ring(alloy?trim:chrome,.228,.015,0,0,0)
+  rod(steel,-.045,0,0,.045,0,0,.062,24)
+  for(const s of [-1,1]){
+   ring(sport?cream:trim,.253,sport?.006:.0028,(width-.001)*s,0,0)
+   ring(chrome,.057,.0035,.045*s,0,0)
+   ring(alloy?chrome:steel,.222,.004,.014*s,0,0)
+   rod(chrome,.044*s,0,0,.058*s,0,0,.021,12)
+   if(!alloy)for(let i=0;i<16;i++){
+    const a=(i+(s>0?.5:0))*PI/8,b=a+(i%2?.66:-.66)
+    rod(chrome,.033*s,.057*cos(b),.057*sin(b),0,.22*cos(a),.22*sin(a),.0021,4)
+   }
   }
+  if(alloy)for(let i=0;i<5;i++){
+   const a=i*PI*2/5,y=cos(a),z=sin(a)
+   rod(trim,0,.045*y,.045*z,0,.133*y,.133*z,.022,6)
+   for(const s of [-1,1]){
+    const b=a+s*.211
+    rod(trim,0,.118*y,.118*z,0,.228*cos(b),.228*sin(b),.014,6)
+    rod(chrome,.019*s,.05*y,.05*z,.019*s,.132*y,.132*z,.004)
+    rod(chrome,.012*s,.12*y,.12*z,.012*s,.226*cos(b),.226*sin(b),.004)
+   }
+  }
+  rod(black,0,.197,0,0,.222,0,.004)
+  return join()
  }
- rod(black,0,.197,0,0,.222,0,.004)
- const wheel=join()
+ const wheels=[wheel(false,false),wheel(true,false),wheel(false,true),wheel(true,true)]
 
  // Cuadro de chapa, hueco de paso, carenado del motor y guardabarros.
  fender(-axle,.21,PI-.18)
@@ -68,6 +83,37 @@ function geometry(){
  box(cream,0,.722,-.375,.223,.009,.508,.005)
  box(saddle,0,.755,-.375,.225,.082,.513,.036,.031)
  for(let i=0;i<10;i++)box(0x302d2b,0,.794-i*.0013,-.567+.042*i,.192,.009,.028,.004)
+ const bench=join()
+ // Cuero coñac, ribete claro y cincha con remaches. La espuma termina
+ // a la misma altura para que el piloto siga apoyando manos y pies.
+ box(black,0,.708,-.376,.224,.035,.507,.015)
+ box(0x8f4022,0,.752,-.376,.235,.093,.526,.036,.032)
+ for(let i=0;i<11;i++)box(0xb36236,0,.794-i*.0014,-.581+.04*i,.207,.026,.038,.012,.032)
+ for(const s of [-1,1]){
+  tube(cream,.003,[[0,.781,-.637],[s*.103,.78,-.625],[s*.116,.778,-.55],[s*.116,.765,-.18],[s*.102,.765,-.125],[0,.766,-.114]],20)
+  box(0x472519,s*.118,.762,-.388,.009,.07,.031,.004)
+  rod(chrome,s*.121,.738,-.388,s*.127,.738,-.388,.009,12)
+ }
+ box(0x472519,0,.798,-.388,.239,.014,.032,.006)
+ const leather=join()
+ function springs(upgraded){
+  for(const s of [-1,1]){
+   rod(chrome,s*.074,.29,-axle,s*.083,.66,-.422,.014,12)
+   rod(upgraded?trim:steel,s*.074,.294,-axle,s*.077,.428,-.506,.024,12)
+   if(upgraded){
+    for(const dy of [0,.205])rod(0xe5ae42,s*.078,.414+dy,-.51+dy*.345,s*.078,.433+dy,-.503+dy*.345,.03,14)
+    const points=[]
+    for(let i=0;i<=80;i++){
+     const a=i*PI/5,h=.187*i/80
+     points.push([s*(.078+.024*cos(a)),.433+h-.008*sin(a),-.503+h*.345+.023*sin(a)])
+    }
+    tube(0xf53f24,.005,points,80)
+   }else for(let i=0;i<11;i++)rod(chrome,s*.077,.426+i*.019,-.505+i*.0066,
+    s*.078,.433+i*.019,-.503+i*.0066,.024,10)
+  }
+  return join()
+ }
+ const stockSprings=springs(false),sportSprings=springs(true)
  tube(chrome,.009,[[.104,.707,-.429],[.129,.708,-.622],[0,.708,-.667],[-.129,.708,-.622],[-.104,.707,-.429]])
  box(black,0,.473,.015,.103,.015,.215,.006)
  for(let i=-2;i<=2;i++)box(trim,.018*i,.482,.015,.008,.004,.21)
@@ -77,10 +123,6 @@ function geometry(){
   rod(cream,s*.065,.563,-.336,s*.065,.599,-.291,.004)
   rod(cream,s*.065,.556,-.315,s*.065,.587,-.276,.003)
   rod(cream,s*.065,.549,-.294,s*.065,.575,-.261,.002)
-  rod(chrome,s*.074,.29,-axle,s*.083,.66,-.422,.014,12)
-  rod(steel,s*.074,.294,-axle,s*.077,.428,-.506,.024,12)
-  for(let i=0;i<11;i++)rod(chrome,s*.077,.426+i*.019,-.505+i*.0066,
-   s*.078,.433+i*.019,-.503+i*.0066,.024,10)
   rod(steel,s*.084,.319,-.126,s*.075,.3,-axle,.019)
   rod(cream,s*.095,.387,-.102,s*.095,.387,.154,.004)
   box(cream,s*.095,.365,.071,.003,.008,.155)
@@ -159,11 +201,59 @@ function geometry(){
  const light=join()
  box(0xff3021,0,.48,-.858,.101,.047,.01,.003,.58)
  const brake=join()
+ // Acabados del taller. El filtro y la pipa asoman por lados opuestos
+ // del carenado. Las zapatas van dentro de los tambores.
+ rod(steel,.079,.368,.067,.145,.368,.067,.027,16)
+ rod(0xcb3425,.116,.368,.067,.158,.368,.067,.045,20)
+ for(let i=0;i<5;i++)ring(trim,.044,.002,.122+i*.007,.368,.067)
+ rod(chrome,.156,.368,.067,.162,.368,.067,.045,20)
+ rod(0xc59340,.162,.368,.067,.168,.368,.067,.009,6)
+ const carb=join()
+ rod(trim,-.042,.448,-.174,-.075,.448,-.174,.013,12)
+ tube(0xcf2c1e,.006,[[-.074,.448,-.174],[-.113,.42,-.124],[-.115,.402,.038],[-.113,.348,.039]])
+ rod(black,-.114,.367,.039,-.114,.334,.039,.014,12)
+ rod(cream,-.115,.345,.039,-.09,.345,.039,.01,12)
+ const plug=join()
+ for(const s of [-1,1]){
+  rod(trim,s*.102,crankY,crankZ,s*.112,crankY,crankZ,.059,22)
+  ring(0xe5ae42,.052,.004,s*.113,crankY,crankZ)
+  for(let i=0;i<10;i++){
+   const a=i*.2*PI
+   rod(steel,s*.113,crankY+.025*cos(a),crankZ+.025*sin(a),s*.113,
+    crankY+.047*cos(a+.35),crankZ+.047*sin(a+.35),.003,5)
+  }
+  for(let i=0;i<4;i++)box(trim,s*.104,.278+i*.014,-.286,.004,.006,.173)
+ }
+ const variator=join()
+
+ // Parabrisas curvado con borde de goma y dos soportes atornillados
+ // al manillar. Todo el conjunto sigue el eje inclinado de la horquilla.
+ const glass=new T.PlaneGeometry(1,1,16,6)
+ const points=glass.attributes.position,top=[],bottom=[]
+ for(let i=0;i<points.count;i++){
+  const u=points.getX(i)*2,v=points.getY(i)+.5
+  const x=.185*u*(1-.12*v*v),y=1.008+v*(.249-.058*u**4)
+  const z=.422-.074*u*u-.088*v
+  points.setXYZ(i,x,y-neckY,z-neckZ)
+  if(v===1)top.push([x,y,z])
+  if(v===0)bottom.push([x,y,z])
+ }
+ glass.computeVertexNormals()
+ tube(trim,.005,top,16)
+ tube(black,.009,bottom,16)
+ for(const s of [-1,1]){
+  tube(trim,.005,[[s*.185,1.008,.348],[s*.18,1.103,.304],[s*.163,1.199,.26]],6)
+  rod(steel,s*.115,.895,.301,s*.141,1.043,.362,.008)
+  rod(chrome,s*.141,1.043,.362,s*.141,1.043,.377,.011,12)
+ }
+ const brackets=join().translate(0,-neckY,-neckZ)
+ const tint=new T.MeshPhongMaterial({color:0x9edeea,transparent:true,opacity:.39,depthWrite:false,side:T.DoubleSide})
  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.28,roughness:.43})
- const paint=Object.fromEntries(Object.entries(colors).map(([name,color])=>
+ const paint=Object.fromEntries(Object.entries(bikeColors).map(([name,{hex:color}])=>
   [name,new T.MeshStandardMaterial({color,vertexColors:true,metalness:.24,roughness:.29})]))
  const lamp=new T.MeshBasicMaterial({vertexColors:true})
- return {frame,details,wheel,stand,fork,handle,light,brake,paint,metal,lamp}
+ return {frame,details,wheels,stand,fork,handle,light,brake,paint,metal,lamp,bench,leather,
+  stockSprings,sportSprings,carb,plug,variator,glass,brackets,tint}
 }
 
 // La moto no oculta ni pies ni brazos. Resolver ambos pares de miembros
@@ -217,7 +307,7 @@ function rider(body,person){
  return {pose,dispose}
 }
 
-export function makeVespino(color){
+export function makeVespino(color,parts=[]){
  kit??=geometry()
  const group=new T.Group()
  group.name='Vespino'
@@ -230,19 +320,37 @@ export function makeVespino(color){
  }
  const frame=mesh('Chasis y guardabarros',kit.frame,group)
  mesh('Motor y sillín',kit.details,frame)
- const rear=mesh('Rueda trasera',kit.wheel,frame)
+ const seat=mesh('Asiento',kit.bench,frame)
+ const shocks=mesh('Amortiguadores',kit.stockSprings,frame)
+ const carb=mesh('Filtro del carburador',kit.carb,frame)
+ const plug=mesh('Pipa de bujía',kit.plug,frame)
+ const variator=mesh('Variador deportivo',kit.variator,frame)
+ const rear=mesh('Rueda trasera',kit.wheels[0],frame)
  rear.position.set(0,wheelRadius,-axle)
  const stand=mesh('Caballete',kit.stand,frame)
  stand.position.set(0,.224,-.215)
  const fork=mesh('Horquilla',kit.fork,frame)
  fork.position.set(0,neckY,neckZ)
  mesh('Manillar',kit.handle,fork)
- const front=mesh('Rueda delantera',kit.wheel,fork)
+ const front=mesh('Rueda delantera',kit.wheels[0],fork)
  front.position.set(0,wheelRadius-neckY,axle-neckZ)
  const headlight=mesh('Faro',kit.light,fork,kit.lamp)
  const brake=mesh('Freno',kit.brake,frame,kit.lamp)
- group.userData.paint=value=>{frame.material=fork.material=kit.paint[value]??kit.paint.red}
- group.userData.paint(color)
+ const screen=mesh('Cúpula corta',kit.brackets,fork)
+ const glass=mesh('Parabrisas',kit.glass,screen,kit.tint)
+ glass.castShadow=glass.receiveShadow=false
+ group.userData.paint=(value,installed=[])=>{
+  frame.material=fork.material=kit.paint[value]??kit.paint.red
+  seat.geometry=installed.includes('seat')?kit.leather:kit.bench
+  shocks.geometry=installed.includes('shocks')?kit.sportSprings:kit.stockSprings
+  carb.visible=installed.includes('carb')
+  plug.visible=installed.includes('plug')
+  variator.visible=installed.includes('variator')
+  screen.visible=installed.includes('screen')
+  const wheel=Number(installed.includes('tyres'))+2*installed.includes('rims')
+  rear.geometry=front.geometry=kit.wheels[wheel]
+ }
+ group.userData.paint(color,parts)
  let driver,seated
  group.userData.dispose=()=>{driver?.dispose();driver=null}
  group.userData.pose=(phase,run,fall,motion={})=>{

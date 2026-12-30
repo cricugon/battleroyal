@@ -721,6 +721,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.storeBusy=!!me.storeBusy
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
+  p.hasVespino=!!me.hasVespino
   p.vegaVisited=!!me.vegaVisited
   p.navaUnlocked=!!me.navaUnlocked
   p.navaOwned=me.navaOwned??[]
@@ -836,6 +837,7 @@ export async function game(socket,duel,accountId,openWallet){
   if(newLife||!!old?.smoke!==!!me.smoke)document.body.classList.toggle('smoking',!!me.smoke)
   p.weapon=me.weapon
   p.weaponSkin=me.weaponSkin
+  if(old?.mission?.kind==='bikeIntro'&&!me.mission&&!me.dead&&mode==='play')vega?.shopAtBike()
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
    road?.close(false)
@@ -1323,6 +1325,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(type==='roadChoice')return road.open()
    if(type==='roadHome')return vega.travel('bonanza')
    if(type==='julesShop')return vega.shopAtJules()
+   if(type==='bikeShop')return vega.shopAtBike()
    dispatch({type,...details})
    if(['housingPay','housingReject','sphinxPay','sphinxReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,

@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {trailHeads,trailZ,vegaHeight} from '../shared/vega.js'
 import {navaPlots} from '../shared/nava.js'
+import {bikeColors,bikeParts} from '../shared/vespino.js'
 
 // Exercise the real two vehicle LODs, driver rig and camera without WebGL.
 const {outputFiles}=buildSync({
@@ -157,6 +158,46 @@ test('El Vespino conserva su color y lleva al avatar con los pies en los pedales
  assert.equal(frame.material,get('Horquilla').material)
  view.update([],bike,1/60,null)
  assert.ok(!a.group.parent&&!a.shadow.parent)
+})
+
+test('Vespino · el taller actualiza solo la moto elegida y mantiene las piezas móviles al cambiar de acabado',()=>{
+ const scene=new Scene(),fleet=createCarView(scene,ground)
+ const original={...vehicle(),id:'uno',vespino:'red'}
+ const other={...vehicle(),id:'dos',vespino:'red',x:original.x+3}
+ const draw=()=>fleet.update([original,other],original,1/60,null)
+ draw()
+ const [one,two]=fleet.agents.map(a=>a.group)
+ const get=name=>one.getObjectByName(name),stock=name=>two.getObjectByName(name)
+ const frame=get('Chasis y guardabarros'),front=get('Rueda delantera'),rear=get('Rueda trasera')
+ assert.ok(!get('Cúpula corta').visible)
+ const wheels=new Set()
+ for(const parts of [[],['tyres'],['rims'],['tyres','rims']]){
+  original.bikeParts=parts
+  draw()
+  wheels.add(front.geometry)
+  assert.equal(rear.geometry,front.geometry)
+ }
+ assert.equal(wheels.size,4)
+ original.bikeParts=Object.keys(bikeParts)
+ draw()
+ for(const name of ['Cúpula corta','Filtro del carburador','Pipa de bujía','Variador deportivo']){
+  assert.ok(get(name).visible&&!stock(name).visible)
+ }
+ assert.equal(get('Cúpula corta').parent,get('Horquilla'))
+ assert.ok(get('Parabrisas').material.transparent)
+ const changes=['Asiento','Amortiguadores','Rueda delantera','Rueda trasera']
+ for(const name of changes)assert.notEqual(get(name).geometry,stock(name).geometry)
+ for(const [color,{hex}] of Object.entries(bikeColors)){
+  original.vespino=color
+  draw()
+  assert.equal(frame.material.color.getHex(),hex)
+  assert.equal(get('Horquilla').material,frame.material)
+  assert.equal(stock('Chasis y guardabarros').material.color.getHex(),bikeColors.red.hex)
+ }
+ original.bikeParts=[]
+ draw()
+ for(const name of changes)assert.equal(get(name).geometry,stock(name).geometry)
+ assert.ok(!get('Cúpula corta').visible)
 })
 
 test('El humo aumenta al arder el coche y al reponerlo vuelve la pintura original',()=>{

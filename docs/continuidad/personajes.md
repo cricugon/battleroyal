@@ -8,7 +8,7 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 **Voz.** Habla poco. Suele darse cuenta de la trampa un momento antes que el jugador o un momento después de que ya no tenga arreglo. En la mini piensa «No sé yo si esta mini se la prestaban...». Cuando llama Javier le basta un «¿Sí?». Después de los disparos, «Me cago en el caballista». En el control intenta defenderse con «Son órdenes del alcalde. Si no llegamos, canta él».
 
-En [Por el surco](misiones.md#por-el-surco) reconoce a Jules, pregunta qué plantaría él y oye al crío en la minimoto. La curiosidad por el cereal no significa que el jugador quiera vender sus huertas ni que tenga alguna.
+En [Por el surco](misiones.md#por-el-surco) reconoce a Jules, pregunta qué plantaría él y oye la minimoto de [Cristóbal](#cristóbal). La curiosidad por el cereal no significa que el jugador quiera vender sus huertas ni que tenga alguna.
 
 En [A peso de oro](misiones.md#a-peso-de-oro) pregunta si ya están las llaves, recuerda las cien monedas y pone en duda quién ha pagado la esfinge. Puede pedir que la próxima llamada sea por las llaves o proponer que el Inversor venda el adorno. No da por probada su sospecha.
 
@@ -136,17 +136,19 @@ Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara
 
 Agricultor mayor, delgado, de estatura media, pelo corto gris y cara curtida. Lleva un polo claro con una franja oscura en pico, pantalones de faena y botas. Espera al pie de la valla de la [explanada de Cubillico](pueblo.md#la-nava), entre tractores y aperos. Se presenta en [Por el surco](misiones.md#por-el-surco). El jugador lo llama por su nombre. No queda fijado desde cuándo se conocen.
 
-**Voz.** Empieza riñendo y acaba prestando la máquina. Dice «pa la Vega», «maquinario» y «araos». Lo de «cuatro huertos pa los hortelanos» es su opinión sobre lo que dejan las huertas. Cuenta que lleva tiempo viendo al jugador de camino a la Vega. El juego comprueba el acceso, no el número de viajes ni lo que ha ganado allí. Al enseñar la labor se fija en dónde va la rueda. Pierde el hilo dos veces por [su hijo](#el-hijo-de-jules).
+**Voz.** Empieza riñendo y acaba prestando la máquina. Dice «pa la Vega», «maquinario» y «araos». Lo de «cuatro huertos pa los hortelanos» es su opinión sobre lo que dejan las huertas. Cuenta que lleva tiempo viendo al jugador de camino a la Vega. El juego comprueba el acceso, no el número de viajes ni lo que ha ganado allí. Al enseñar la labor se fija en dónde va la rueda. Pierde el hilo dos veces por [su hijo](#cristóbal).
 
 Al despedirse [explica el negocio](../../shared/jules.js). El tractor de la lección vuelve con él. Solo hace este viaje con el jugador una vez por modo. En Todos contra todos, tras el viaje, [vende maquinaria y suministros en casa](comercios.md#la-tienda-de-jules). Sigue la guasa con el olor del purín, pero hace las cuentas del beneficio y [cumple su palabra de recoger el grano en la parcela](../../julesSale.js) si lo llaman. No se presupone que el jugador haya comprado o sembrado nada. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) conoce su negocio de gallinaza.
 
 Bromea con cantar en la cabina del Vega. Si el dueño de un Sierra o un Vega lo contrata, [conduce él mismo](../../julesField.js) y cobra por cada faena. Avisa de que se lleva más de la mitad de la ganancia si se le encarga el ciclo entero. Da media tarifa de tienda por un tractor usado y anima al jugador a probar suerte en [su tablón](../../server/tractorMarket.js). Que lo explique en la despedida deja abiertas todas esas decisiones.
 
-## El hijo de Jules
+## Cristóbal
 
-Niño bajito, piel clara bronceada, pelo muy corto y camiseta de color vivo. Su padre lo llama «nene». No tiene nombre confirmado ni parentesco establecido con Axel. En [el viaje a la Nava](misiones.md#por-el-surco) sigue al tractor desde la explanada. Primero escarba con la rueda de la minimoto. Cuando el padre vuelve a hablar de precios, el niño ya anda con el tractor y clava los araos fuera del surco. No tiene parlamentos. La última ocurrencia de Jules sobre regalar la minimoto es una broma. El jugador no se la lleva.
+Niño bajito, piel clara bronceada, pelo muy corto y camiseta de color vivo con el 21. Es hijo de [Jules](#jules), que lo llama «nene» cuando le riñe. No se ha establecido ningún parentesco con Axel. En [el viaje a la Nava](misiones.md#por-el-surco) sigue al tractor desde la explanada. Primero escarba con la rueda de la minimoto. Cuando el padre vuelve a hablar de precios, el niño ya anda con el tractor y clava los araos fuera del surco. Durante ese viaje no tiene parlamentos. La última ocurrencia de Jules sobre regalar la minimoto es una broma. El jugador no se la lleva.
 
-El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) se imagina lo que pasaría si el crío aparcase dentro. No se ha visto al niño entrar en la tienda ni se sabe de quién es la minimoto. Queda abierta la próxima trastada.
+**Voz y oficio.** En [su taller](comercios.md#el-taller-de-cristóbal) se presenta por su nombre y habla con desparpajo. Dice «mi minimoto» y presume de haberla apañado. Saluda desde el manillar y se ofrece a dejar fino el Vespino del vecino. En [la despedida](../../shared/bikeIntro.js) intenta que la mejora quede entre los dos. «Y si pregunta mi padre, tú dile que solo le he dado un poco de brillo». No sabemos si Jules se lo cree. Puede ser la primera conversación con el chico aunque el jugador ya lo haya visto en el tractor.
+
+El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) se imagina lo que pasaría si el crío aparcase dentro y cuenta lo de la vela de cumpleaños. No se ha visto al niño entrar en la tienda ni usar esa vela. Queda abierta la próxima trastada.
 
 Fuentes en [los modelos de la familia](../../julesActors.js), [el guion](../../shared/jules.js), [la puesta en escena](../../julesScene.js) y [las ofertas de Súper M](../../storeDialogue.js).
 

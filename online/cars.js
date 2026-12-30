@@ -67,6 +67,10 @@ export function onlineCars(duel=false){
    if(c.crayfish)c.nico=(q||stops[i]).nico
    if(c.sphinx)c.sphinxLoaded=!!(q?.sphinxLoaded??stops[i].sphinxLoaded)
    c.cargo=stops[i].cargo
+   if(stops[i].vespino){
+    c.vespino=stops[i].vespino
+    c.bikeParts=stops[i].bikeParts
+   }
    c.cargoClaim=stops[i].cargoClaim
    if(c.montero){
     c.expiresAt=stops[i].expiresAt

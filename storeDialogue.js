@@ -82,7 +82,8 @@ export const lines={
   '¿Una escoba, figura? Como el nene de Jules aparque aquí la minimoto, me labra el pasillo del pan.',
   'La gallinaza se la pides a Jules, que yo aquí tengo el pan destapao.',
   'Si ves a Axel, dile que los palos de los polos se los guardo, pero pa hacerse un leñero va a tardar años.',
-  '¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.'
+  '¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.',
+  'Cristóbal, el de Jules, me ha pedío una bujía. Le he dao una vela de cumpleaños, a ver si arranca.'
  ],
  bye:[
   '¡Hala, tira, que me gastas las baldosas!',

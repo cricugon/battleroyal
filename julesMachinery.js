@@ -147,7 +147,7 @@ export function tractorModel(paint=0xbf3023,rim=cream,model){
    disposePerson(driver);driver=null;id=who
    if(who!=null){
     const actor=driverModel?.(who,0)??makePerson(4)
-    const kid=actor.name==='Hijo de Jules'
+    const kid=actor.userData.julesSon
     driver=attach(body,actor,.157,kid?1.514:1.464,kid?-.694:-.792)
    }
   }

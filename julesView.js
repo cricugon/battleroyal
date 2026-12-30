@@ -9,12 +9,14 @@ import {navaDemo,navaPlots,inNava} from './shared/nava.js'
 import {atNava,atNavaEnd,atTurn,atEntry} from './shared/vegaTravel.js'
 import {TITLE,atJules,julesLines,objective,near,workSteps} from './shared/jules.js'
 import {passMs} from './shared/navaCrops.js'
+import {createBikeEncounter} from './bikeIntroView.js'
 
 const chores={readyPlow:'Labrar la tierra',readySow:'Sembrar cebada',readyFeed:'Abonar con purín'}
 export function createJulesView(scene,driverModel,solo){
  const halo=beacon()
  scene.add(halo.group,halo.diamond)
  const machines=new Map()
+ const son=solo?null:createBikeEncounter(scene,driverModel)
  let farmer,story,escort,last=0
  function clearFields(){
   for(const machine of machines.values())machine.hide()
@@ -25,6 +27,7 @@ export function createJulesView(scene,driverModel,solo){
   if(farmer)farmer.visible=false
   story?.hide()
   escort?.hide()
+  son?.hide()
   clearFields()
  }
  function animateFields(p,now){
@@ -55,6 +58,7 @@ export function createJulesView(scene,driverModel,solo){
   p.julesMarker=p.hiddenTractor=null
   halo.group.visible=halo.diamond.visible=false
   const run=m?.kind==='nava',drive=run&&p.vehicle===m.carId
+  if(run){son?.hide();p.bikeMarker=null}
   const dt=Math.max(0,Math.min(.1,(now-last)/1000))
   last=now
   if(!solo)animateFields(p,now)
@@ -81,6 +85,8 @@ export function createJulesView(scene,driverModel,solo){
    return {title:TITLE,film:true,row,where:m.phase==='intro'?'Cubillico · La era de Jules':'La Nava · Finca de Jules',view:story.update(m,age,row)}
   }
   story?.hide()
+  const workshop=son?.paint(p,m,playing,now)
+  if(m?.kind==='bikeIntro')return workshop
   if(m&&!run)return
   function mark(point,label,kind,radius){
    const {x,z}=point
@@ -98,6 +104,7 @@ export function createJulesView(scene,driverModel,solo){
   if(!run){
    const shopping=!solo&&p.navaUnlocked
    if(shopping||p.vegaVisited&&!p.navaUnlocked)mark(julesStart,shopping?'Tienda de Jules':TITLE,'start',2)
+   if(workshop)return workshop
    if(shopping&&atJules(p))return task('Tractores, aperos, semillas y abonos.','Tienda de Jules','julesShop','Cubillico · Jules')
    if(!p.navaUnlocked&&atJules(p))return p.vegaVisited?
     task('Jules te espera junto a la valla de la explanada.','Hablar con Jules','navaStart'):

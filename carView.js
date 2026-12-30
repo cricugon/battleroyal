@@ -30,7 +30,7 @@ const axel={create:createAxel,pose:seatAxel}
 function specialModel(car){
  if(car.tractor)return car.farmModel?fieldRig(null,car.farmTool,car.farmModel):tractorModel()
  if(car.montero)return createMonteroModel()
- if(car.vespino)return makeVespino(car.vespino)
+ if(car.vespino)return makeVespino(car.vespino,car.bikeParts)
  if(car.mower)return makeMower()
  if(car.mini)return makeMini()
  if(car.pickup)return createPickup()
@@ -96,6 +96,7 @@ export function createCarView(scene,ground,driverModel,duel=false){
    if(!a){
     a=create(true,car.seed,car.id,specialModel(car))
     a.vespino=car.vespino
+    a.bikeParts=car.bikeParts
     a.montero=!!car.montero
     a.tractor=!!car.tractor
     a.mower=!!car.mower
@@ -110,9 +111,10 @@ export function createCarView(scene,ground,driverModel,duel=false){
     agents.push(a)
     hide(a)
    }
-   if(a.vespino&&car.vespino&&a.vespino!==car.vespino){
+   if(a.vespino&&(a.vespino!==car.vespino||a.bikeParts!==car.bikeParts)){
     a.vespino=car.vespino
-    a.group.userData.paint(car.vespino)
+    a.bikeParts=car.bikeParts
+    a.group.userData.paint(car.vespino,car.bikeParts)
    }
    if(a.vespino&&a.cargoId!==car.cargo?.id){
     a.cargo?.removeFromParent()

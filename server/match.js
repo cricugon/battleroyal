@@ -32,7 +32,9 @@ import {encodeAvatar} from '../shared/avatar.js'
 import {Streaks} from './streaks.js'
 import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
-import {MissionCars,VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish} from './missions.js'
+import {MissionCars,VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish,freeze} from './missions.js'
+import {bikeIntroMs} from '../shared/bikeIntro.js'
+import {canSeeBikeShop} from '../shared/vespino.js'
 import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
 import {SphinxMission} from './sphinxMission.js'
@@ -356,6 +358,7 @@ export class Match{
    this.wood?.sync(prev,user)
    this.nava?.sync(prev,user)
    if(!this.duel&&!prev.team&&user.vegaOwned)prev.vegaOwned=user.vegaOwned
+   if(!this.duel&&!prev.team)prev.hasVespino=!!(user.hasVespino||user.vespino)
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
    if(!this.duel&&!prev.team&&user.huntUnlocked)prev.huntUnlocked=true
@@ -400,6 +403,7 @@ export class Match{
   this.wood?.sync(p,user)
   this.nava?.sync(p,user)
   if(!this.duel&&!team&&user.vegaOwned)p.vegaOwned=user.vegaOwned
+  if(!this.duel&&!team)p.hasVespino=!!(user.hasVespino||user.vespino)
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
   if(!this.duel&&!team&&user.huntUnlocked)p.huntUnlocked=true
@@ -417,6 +421,7 @@ export class Match{
  }
  disconnect(p,reason){
   if(this.players.get(p.id)!==p)return
+  if(p.bikeIntro)this.finishBikeIntro(p)
   rememberTrip(this,p)
   this.birds?.leave(p)
   delete p.swing
@@ -438,6 +443,7 @@ export class Match{
  }
  leave(p,voluntary=false){
   if(this.players.get(p.id)!==p)return
+  if(p.bikeIntro)this.finishBikeIntro(p)
   rememberTrip(this,p)
   this.birds?.leave(p)
   delete p.swing
@@ -502,7 +508,7 @@ export class Match{
    ...(car.cargoClaim&&{cargoClaim:car.cargoClaim}),
    ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,
     extraCargo:car.extraCargo,expiresAt:car.expiresAt}),
-   ...(car.vespino&&{vespino:car.vespino,owner:car.owner,seed:0}),
+   ...(car.vespino&&{vespino:car.vespino,bikeParts:car.bikeParts??[],owner:car.owner,seed:0}),
    ...((car.cupra||car.crayfish||car.harinaRoute)&&{harinaRoute:car.harinaRoute||false}),
    ...(car.riverOwner!=null&&{riverOwner:car.riverOwner}),
    ...(car.crayfish&&{nico:!!car.nico}),
@@ -605,6 +611,15 @@ export class Match{
   delete c.farmer
   p.vehicle=c;p.reloadAt=0;p.input=still()
   this.seat(p,c)
+ }
+ showBikeIntro(p){
+  p.bikeIntro={kind:'bikeIntro',phase:'intro',started:this.now,since:this.now}
+  freeze(p)
+ }
+ finishBikeIntro(p){
+  delete p.bikeIntro
+  p.cinematic=false
+  p.input=still()
  }
  storeBike(p){
   const i=this.cars.findIndex(c=>c.vespino&&c.owner===p.id)
@@ -732,6 +747,10 @@ export class Match{
   if(p.kartTrial)return this.karts.act(p,v)
   if(v.type==='kartStart')return this.karts?.start(p)
   if(p.cinematic){
+   if(p.bikeIntro){
+    if(v.type==='missionSkip')this.finishBikeIntro(p)
+    return
+   }
    if(p.hunterSale){
     if(v.type==='missionSkip')this.counter.finishSale(p)
     return
@@ -1095,6 +1114,7 @@ export class Match{
    if(p.navaRun)this.nava.step(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
+    if(p.bikeIntro&&(!canSeeBikeShop(p)||now>=p.bikeIntro.since+bikeIntroMs))this.finishBikeIntro(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
    if(p.bot){
     if(!active.length)continue
@@ -1229,6 +1249,8 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
+   ...(p.hasVespino&&{hasVespino:true}),
+   ...(p.bikeIntro&&{mission:p.bikeIntro}),
    ...(p.vegaVisited&&{vegaVisited:true}),
    ...(p.navaUnlocked&&{navaUnlocked:true,navaOwned:p.navaOwned}),
    ...(p.farmWork&&{farmWork:this.fieldWork.snapshot(p)}),

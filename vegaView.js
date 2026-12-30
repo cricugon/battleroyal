@@ -6,6 +6,8 @@ import {inNava,navaPlotAt} from './shared/nava.js'
 import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
 import {julesShop} from './julesShop.js'
+import {bikeShop} from './bikeShop.js'
+import {bikeColors,canSeeBikeShop,atBikeShop} from './shared/vespino.js'
 import {isAtNotice} from './shared/townHall.js'
 import {createVega,addVegaSign} from './vega.js'
 import {inCubillo,atCubilloExit} from './shared/cubillo.js'
@@ -20,7 +22,7 @@ import {createWoodWorkshop} from './online/wood.js'
 import {nearbyPieces} from './online/woodPlan.js'
 import {furniture} from './shared/woodStore.js'
 
-const paintName={red:'rojo',blue:'azul',black:'negro'}
+const paintName=Object.fromEntries(Object.entries(bikeColors).map(([id,c])=>[id,c.name.toLowerCase()]))
 const giftInfo=color=>'Tu Vespino '+paintName[color]+' te espera frente al cuartel, en la salida de Huertas.'
 const money=n=>n.toLocaleString('es-ES')+(n===1?' moneda':' monedas')
 export function createVegaView(p,{scene,camera,send,account,enter,resume,message,label}){
@@ -62,10 +64,13 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   if(r.owned)p.vegaOwned=r.owned
   return r
  }
+ let disposeBike
  function finish(restore=true){
   if(!restore)stow()
   if(workshop.open)return workshop.finish(restore)
   if(!dialog.open)return
+  disposeBike?.()
+  disposeBike=null
   serial++
   reloadBoard=reloadLots=reloadNava=null
   if(book.open)book.close()
@@ -105,6 +110,21 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   const body=panel('Tienda de Jules','Cubillico · La Nava'),id=++serial
   dialog.querySelector('[data-help]').hidden=true
   julesShop(body,p,{request,status,active:()=>serial===id})
+ }
+ async function shopAtBike(){
+  if(pending||dialog.open||!canSeeBikeShop(p))return
+  pending=true
+  const id=serial
+  try{
+   const initial=await request({type:'bikeShop'})
+   if(initial.intro||serial!==id||dialog.open||p.dead||!canSeeBikeShop(p))return
+   if(initial.error)return message(initial.error)
+   if(!atBikeShop(p))return
+   const body=panel('Taller de Vespino','Cubillico · Cristóbal, hijo de Jules')
+   dialog.querySelector('[data-help]').hidden=true
+   disposeBike=bikeShop(body,initial,{request,status,finish,message})
+  }catch{message('No se pudo abrir el taller del Vespino. Vuelve a intentarlo.')}
+  finally{pending=false}
  }
  async function travel(to){
   if(pending)return
@@ -393,6 +413,10 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  }
  let wasNava=false,terrainAt=0
  function paint(enabled,mission,position=p,visitors=[]){
+  if(disposeBike&&!canSeeBikeShop(p)){
+   finish()
+   message('Para volver al taller necesitas una huerta de la Vega y tu Vespino.')
+  }
   const secano=inNava(p.x,p.z),parcel=secano&&navaPlotAt(p.x,p.z)
   if(secano&&(!wasNava||now()>=terrainAt)){
    terrainAt=now()+60000
@@ -486,5 +510,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,shopAtJules,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
+ return {act,paint,finish,travel,control,shopAtJules,shopAtBike,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
 }

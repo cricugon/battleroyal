@@ -23,7 +23,8 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Hilo | Lo que ya suelta el Tendero | Hasta dónde llega la broma |
 |---|---|---|
 | Echato | Ofrece una ristra de ajos por si aparece de noche y avisa de la esquina. | Los ajos no protegen de Echato. |
-| [El hijo de Jules](personajes.md#el-hijo-de-jules) | «¿Una escoba, figura? Como el nene de Jules aparque aquí la minimoto, me labra el pasillo del pan.» | [Oferta de Súper M](../../storeDialogue.js) para cualquier vecino. Es una suposición del Tendero. No da por hecha la visita a [la Nava](misiones.md#por-el-surco). |
+| [Cristóbal, el hijo de Jules](personajes.md#cristóbal) | «¿Una escoba, figura? Como el nene de Jules aparque aquí la minimoto, me labra el pasillo del pan.» | [Oferta de Súper M](../../storeDialogue.js) para cualquier vecino. Es una suposición del Tendero. No da por hecha la visita a [la Nava](misiones.md#por-el-surco). |
+| [La bujía del taller](#el-taller-de-cristóbal) | «Cristóbal, el de Jules, me ha pedío una bujía. Le he dao una vela de cumpleaños, a ver si arranca.» | [Oferta de Súper M](../../storeDialogue.js). Es una guasa del Tendero. Nadie ve el intercambio y el comentario no presupone que el jugador tenga moto. |
 | [Jules](personajes.md#jules) | «La gallinaza se la pides a Jules, que yo aquí tengo el pan destapao.» | [Oferta de Súper M](../../storeDialogue.js). El Tendero bromea sobre el olor. No supone que el jugador ya tenga tierras o conozca la tienda. |
 | [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) | «¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.» | Puede decirlo a cualquiera. Al pedirle una arroba se niega en redondo por los tiros y propone que le lleves agua. |
 | La primera siega | Ofrece abono para tapar las calvas del campo. | Ya se ven al llegar. Deja que el Alguacil discuta de quién es la culpa. |
@@ -46,6 +47,14 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [A ras de suelo](misiones.md#a-ras-de-suelo) | «¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.» | Recupera el miedo de [Tú](personajes.md#tú) al bache de Correos. Puede salir antes de conocer al Mecánico. El baño es una exageración y la toalla no se vende. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
+
+## El taller de Cristóbal
+
+En la [explanada de Cubillico](pueblo.md#la-nava) [Cristóbal](personajes.md#cristóbal) espera en su minimoto. Es una visita opcional en Todos contra todos. El vecino tiene que conservar una huerta de la Vega y ser dueño de [su Vespino](pueblo.md#el-vespino-de-las-huertas). Se habla a pie y la moto puede estar en otro sitio. Si se vende la última huerta, el taller se oculta hasta que se recupere el requisito.
+
+En [la primera charla](../../shared/bikeIntro.js) presume de cómo sale su minimoto. El jugador pregunta por el Vespino, se queja de su asiento y escucha la oferta de arreglarlo y pintarlo. El chico [señala el motor y mira hacia su padre](../../bikeIntroView.js). Pide que le digan a Jules que solo le ha dado brillo. No hay respuesta del padre ni se presupone que ya se haya hecho [el viaje a la Nava](misiones.md#por-el-surco). El [servidor](../../server/bikeShop.js) marca la presentación una vez por cuenta. Verla o saltarla abre el mismo taller. En visitas posteriores se entra directamente.
+
+El [visor del taller](../../bikeShop.js) deja girar la moto y comparar el resultado antes de comprar. Hay [piezas de motor, manejo y aspecto y ocho colores](../../shared/vespino.js). La bujía mejora la salida. El carburador y el variador juntos suben la punta de 50 a 90 km/h. El usuario conserva las piezas desmontadas y los colores pagados. Probar una mejora no implica comprarla. El Tendero [bromea con la bujía](#qué-se-ha-contado-ya-en-la-tienda).
 
 ## La tienda de Jules
 

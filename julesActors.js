@@ -59,7 +59,8 @@ function workwear(son){
 
 function farmer(son){
  const actor=makeAvatar({body:0,skin:2,hair:son?0:1,hairColor:son?0:5,outfit:0})
- actor.name=son?'Hijo de Jules':'Jules'
+ actor.name=son?'Cristóbal':'Jules'
+ actor.userData.julesSon=son
  const {joints:b,dispose}=actor.userData
  const mesh=actor.children[0],mat=mesh.material,tailor=mat.onBeforeCompile
  const cloth=workwear(son)
@@ -118,7 +119,7 @@ export function rideMachine(actor,t,wheel,moto=false){
   b.Head.rotateY(.39+.08*Math.sin(1.6*t))
   return
  }
- const kid=actor.name==='Hijo de Jules'
+ const kid=actor.userData.julesSon
  b.Spine.rotateX(moto?.29:kid?.2:.096)
  b.Head.rotateX(moto?-.23:kid?-.13:-.09)
  for(const s of [-1,1]){

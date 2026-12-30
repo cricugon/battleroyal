@@ -350,7 +350,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&!m.passenger&&!m.mateFishing&&playing)
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
-  const birdRun=isBirdRun(m)||m?.kind==='wood'||m?.kind==='nava'
+  const birdRun=isBirdRun(m)||m?.kind==='wood'||m?.kind==='nava'||m?.kind==='bikeIntro'
   const birdUI=birds.paint(p,m,playing,now)
   const timberUI=timber?.paint(p,m,car,playing,now)
   const avian=jules.paint(p,m,car,playing,now)??timberUI??birdUI

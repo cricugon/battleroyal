@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {inNava} from '../shared/nava.js'
 import {setupSecano} from './navaCrops.js'
+import {setupBikeShop} from './bikeShop.js'
 import {setupFarms} from './farms.js'
 import {setupBoleaMarket} from './boleaMarket.js'
 import {setupNavaMarket} from './navaMarket.js'
@@ -45,6 +46,9 @@ function collect(match,p,data){
  const car=bike??{id:'vespino-'+p.id,car:true,seed:0,vespino:data.vespino,owner:p.id,
   driver:null,integrity:100,destroyed:false,revive:0}
  if(!placeVehicle(match,p,car,bikeSpaces))return full
+ car.vespino=data.vespino
+ car.bikeParts=data.bikeParts
+ p.hasVespino=true
  if(!bike)match.cars.push(car)
  match.mount(p,car)
  match.emit('parked',match.carState(car))
@@ -73,6 +77,7 @@ function moveTraveller(match,p,dest){
 
 export async function setupVega(db,match,refreshWallet){
  const users=db.collection('users'),fields=await setupSecano(users,match)
+ const bikes=setupBikeShop(users,match)
  async function visitVega(player){
   if(player.vegaVisited)return
   await users.updateOne({_id:new ObjectId(player.id)},{$set:{vegaVisited:true}})
@@ -113,6 +118,7 @@ export async function setupVega(db,match,refreshWallet){
   }
   if(current){
    current.vegaOwned=[...new Set([...(current.vegaOwned??[]),plot])]
+   current.hasVespino=true
    current.vegaVisited=true
    refreshWallet?.(buyer)
   }
@@ -152,6 +158,7 @@ export async function setupVega(db,match,refreshWallet){
   p.vegaBusy=true
   try{
    if(p.swing)return reply(invalid)
+   if(q.type==='bikeShop')return reply(await bikes.shop(p,q))
    if(q.type==='navaShop')return reply(await fields.shop(p,q))
    if(q.type==='navaField')return reply(await fields.work(p,q))
    if(q.type==='wood'){
@@ -190,7 +197,7 @@ export async function setupVega(db,match,refreshWallet){
     if(highway)return reply(moveTraveller(match,p,highway))
     // Al llegar, cada ocupante conserva sus propias huertas y su protección.
     // El copiloto recibe sus datos por el estado privado, no por el GPS del conductor.
-    const [result,guest]=await Promise.all([gardens.catalogue(id),rider&&(q.to==='vega'||q.to==='vegaEnd')?gardens.catalogue(rider.id):null])
+    const [result,guest]=await Promise.all([bike?bikes.pickup(id):gardens.catalogue(id),rider&&(q.to==='vega'||q.to==='vegaEnd')?gardens.catalogue(rider.id):null])
     if(match.players.get(id)!==p||!p.connected||p.dead||p.trading||p.cinematic||p.vehicle!==car)return reply(invalid)
     if(bike)return reply(collect(match,p,result))
     if((car?.copilot??null)!==(rider?.id??null)||rider&&rider.vehicle!==car)return reply(invalid)
@@ -242,6 +249,7 @@ export async function setupVega(db,match,refreshWallet){
    }
    reply(invalid)
   }catch{
+   if(q.type==='bikeShop')return reply({error:'No se pudo confirmar. Vuelve a consultar el taller del Vespino.'})
    if(q.type==='navaField'||q.type==='navaShop')return reply({error:'No se pudo confirmar. Revisa la parcela o tu equipo antes de repetir.'})
    reply(['lots','buyLot','listLot','navaLots','buyNava','listNava'].includes(q.type)?
    {error:'No se pudo confirmar. Vuelve a consultar el tablón.'}:failure)}
