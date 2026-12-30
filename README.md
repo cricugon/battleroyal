@@ -732,6 +732,14 @@ Dentro de tu cabaña pulsa **E** o toca **Decorar cabaña**. También puedes abr
 - A partir del nivel 16, fabrica un mueble de interior y colócalo en uno de los seis huecos de suelo. Toca el mueble para elegir una de las figuras de [taxidermia del Cazador](#taxidermia-del-cazador) que caben en él.
 - Puedes mover un mueble con su figura, cambiar una cabeza de pared o devolver una pieza a **Mis trofeos**. Si trasladas la cabaña por tu huerta, la decoración va con ella. Para guardar el mueble o la cabaña en el inventario, vacíalos primero.
 
+#### Leer la placa de un trofeo
+
+Dentro de la cabaña, acércate a menos de **2,25 m** y mira la cabeza o la figura. Tanto el dueño como las visitas verán la ficha sobre la escena. Gira hacia otro trofeo para leerlo o aléjate para ocultarla. También puedes consultarla en **Mis trofeos** y al elegir qué pieza exponer en **Decorar cabaña**.
+
+La placa indica quién dio el **tiro mortal**, la fecha y hora de Madrid, el peso del animal entero, dónde recibió el disparo y en qué estado quedó. Muestra las puntas totales del ciervo, la talla de los colmillos del jabalí o el tamaño del resto de especies. Recoger una pieza ajena o llevarla al taller en otro momento no cambia la autoría ni la hora de caza.
+
+Las piezas anteriores a este registro solo indican el peso estimado según la talla. Los datos de cazador y fecha quedan sin registrar.
+
 #### Exponer pájaros
 
 En **Todos contra todos**, fabrica el expositor en la mesa de Axel y colócalo en tu huerta. Puedes girarlo con **R** o **Girar**. Acércate a pie y pulsa **E** o toca **Abrir expositor de pájaros**.
@@ -882,7 +890,7 @@ Lleva una pieza entera en brazos y pulsa **T** para ver el encargo. Para una pre
 | Cabeza de pared | Ciervo, jabalí y lince | 5 monedas más el 10 % del valor de la presa |
 | Figura entera en peana | Lince, buitre, conejo, perdiz y paloma torcaz | 5 monedas más el 15 % del valor de la presa |
 
-El precio se redondea a la moneda más próxima. Una perdiz valorada en 20 cuesta **8 monedas**. Por un lince de 600, pagas **65** por la cabeza o **95** por la figura entera. El Cazador se lleva la presa dentro y vuelve con el trofeo. Aunque saltes la escena, encontrarás la pieza en **Mis trofeos** para [decorar la cabaña](#decorar-la-cabaña).
+El precio se redondea a la moneda más próxima. Una perdiz valorada en 20 cuesta **8 monedas**. Por un lince de 600, pagas **65** por la cabeza o **95** por la figura entera. El Cazador se lleva la presa dentro y vuelve con el trofeo. Aunque saltes la escena, encontrarás la pieza y [su placa](#leer-la-placa-de-un-trofeo) en **Mis trofeos** para [decorar la cabaña](#decorar-la-cabaña).
 
 El encargo consume la presa. El cupo, el reparto del coto y la intervención de la patrulla se aplican solo a las ventas. El taller no admite animales vivos, restos ni piezas despiezadas.
 

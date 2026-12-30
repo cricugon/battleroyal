@@ -2,6 +2,7 @@ import {floorSlots,wallSlots,trophyFits,trophyLabel} from '../shared/taxidermy.j
 import {furniture} from '../shared/furniture.js'
 import {illustration} from './woodArt.js'
 import {coordinates} from './woodLayout.js'
+import {trophyCard} from './trophyCard.js'
 import {plots} from '../shared/vega.js'
 
 const supports=Object.keys(furniture).filter(k=>furniture[k].indoor)
@@ -10,11 +11,15 @@ const wallIcon='<svg viewBox="0 0 42 38" aria-hidden="true"><path fill="#a26235"
  '<path d="M17 16 9 10 8 4M10 11 4 9m9 3 1-7m11 11 8-6 1-6m-2 7 6-2m-9 3-1-7" fill="none" stroke="#fff1d2" stroke-width="2"/>'+
  '<path fill="#f3ce91" d="m11 14 7 1 3-3 3 3 7-1-5 6-3 9h-4l-3-9Z"/></svg>'
 
-export function trophyText(t){
- const size=t.size>1.3?' · excepcional':t.size>1.09?' · grande':t.size<.94?' · pequeño':''
- const detail=t.species==='deer'?(t.points?' · '+t.points+' puntas por asta':' · sin cuernas'):
-  t.species==='boar'?' · colmillos de talla '+t.points:size
- return trophyLabel(t)+detail
+function showCard(node,t){
+ const {weight,hunter,stamp,detail}=trophyCard(t)
+ node.className='wcPlate'
+ node.textContent=''
+ for(const line of [trophyLabel(t)+' · '+weight,hunter,stamp,detail]){
+  const text=document.createElement(node.childElementCount?'span':'strong')
+  text.textContent=line
+  node.append(text)
+ }
 }
 
 export function collectionView({result,view,find,tell,decorate,preferred,back}){
@@ -38,10 +43,11 @@ export function collectionView({result,view,find,tell,decorate,preferred,back}){
  const list=find('.wdTrophies')
  for(const t of trophies){
   const row=document.createElement('div')
-  row.textContent=trophyText(t)
+  const plate=document.createElement('p')
+  showCard(plate,t)
   const where=document.createElement('small')
   where.textContent=t.mount==='head'?'Pared':trophyFits(t,'shelf')?'Mesa, estantería o vitrina':'Mesa o vitrina'
-  row.append(where)
+  row.append(plate,where)
   list.append(row)
  }
  if(!trophies.length)list.textContent='No hay trofeos sin colocar. El Cazador prepara piezas enteras después de sus tres encargos.'
@@ -112,14 +118,20 @@ export function cabinView({plot,cell,result,find,view,tell,save,back,selected,pr
    }
    note('Fabrica los muebles en la mesa de trabajo desde el nivel 16.')
   }else if(t){
-   note(trophyText(t))
+   const plate=document.createElement('p')
+   showCard(plate,t)
+   panel.append(plate)
    button('Devolver a mis trofeos','take',{id:t.id},true)
   }else{
    const eligible=trophies.filter(t=>trophyFits(t,support))
    note(wall?'Para cabezas de ciervo, jabalí o lince.':support==='shelf'?
     'Para conejo, perdiz o torcaz.':'Para cualquier pieza entera en peana.')
    if(eligible.length){
-    const choice=picker('Trofeo disponible',eligible.map(t=>[trophyText(t),t.id]))
+    const choice=picker('Trofeo disponible',eligible.map((t,i)=>[(i+1)+' · '+trophyLabel(t)+' · '+trophyCard(t).weight,t.id]))
+    const plate=document.createElement('p')
+    choice.onchange=()=>showCard(plate,eligible[choice.selectedIndex])
+    choice.onchange()
+    panel.append(plate)
     button(wall?'Colgar cabeza':'Colocar en peana','mount',()=>({id:choice.value}),true)
    }else note('No tienes trofeos disponibles para este sitio.')
   }

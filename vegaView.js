@@ -23,6 +23,7 @@ import {fieldView,manual} from './vegaField.js'
 import {createVegaHands} from './vegaHands.js'
 import {touchDevice} from './touchDevice.js'
 import {createWoodWorkshop} from './online/wood.js'
+import {createTrophyCard} from './online/trophyCard.js'
 import {nearbyPieces} from './online/woodPlan.js'
 import {furniture} from './shared/woodStore.js'
 
@@ -32,7 +33,9 @@ const money=n=>n.toLocaleString('es-ES')+(n===1?' moneda':' monedas')
 export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resume,message,label}){
  const prompt=document.createElement('button'),dialog=document.createElement('dialog'),book=document.createElement('dialog')
  prompt.id='vegaPrompt';prompt.hidden=true
- document.getElementById('hud').append(prompt)
+ const hud=document.getElementById('hud')
+ hud.append(prompt)
+ const trophyCard=createTrophyCard(hud)
  dialog.id='vegaPanel';book.id='vegaBook'
  dialog.setAttribute('aria-labelledby','vgPanelTitle')
  dialog.className=book.className='vgWindow'
@@ -488,6 +491,10 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
   let text=''
   context=null
   const free=enabled&&!dialog.open&&!workshop.open
+  const cabin=free&&t&&!working&&!mission&&!p.hunt&&!p.huntFocus&&!p.vehicle&&p.cabins?.[t.id]?.find(b=>!b.kind&&
+   Math.abs(b.x-position.x)<CABIN.halfX-.15&&Math.abs(b.z-position.z)<CABIN.halfZ-.15)
+  // Las visitas pueden leer la placa. El control de decoración sigue reservado al dueño.
+  trophyCard(cabin,position,p.yaw)
   const coopAction=visit.paint(free&&!mission&&!working&&!p.vehicle&&!p.hunt&&!p.huntFocus&&t&&owned.includes(t.id)?t.id:null,position)
   if(free){
    if(mission?.kind==='nava'){
@@ -521,8 +528,6 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
     context='vegaEnd';text=p.vehicle?'¿Volver a la Vega con tu vehículo?':'¿Volver a la Vega?'
    }else if(here&&!p.huntFocus){
     if(t&&owned.includes(t.id)){
-     const cabin=!working&&!mission&&!p.hunt&&!p.vehicle&&p.cabins?.[t.id]?.find(b=>!b.kind&&
-      Math.abs(b.x-position.x)<CABIN.halfX-.15&&Math.abs(b.z-position.z)<CABIN.halfZ-.15)
      if(cabin){
       context={plot:t,cabin};text='Decorar cabaña · '+t.id
      }else if(coopAction){

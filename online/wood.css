@@ -296,7 +296,12 @@
 #woodWorkshop .wcPlan small{grid-area:5/3;align-self:center;justify-self:center;transform:rotate(-90deg);color:#ffebbf}
 .wcEdit{display:flex;flex-direction:column;gap:9px;min-width:0}
 #woodWorkshop .wcEdit h3,#woodWorkshop .wcEdit p,.wdCollection h3{margin:0}
-.wcEdit select,.wcEdit button,.wcBack,.wdCollection .wdBack{width:100%}
+.wcEdit select,.wcEdit button,.wcBack,.wdCollection .wdBack{width:100%;min-width:0}
+#woodWorkshop .wcPlate{display:grid;gap:2px;line-height:1.2;font-size:14px;overflow-wrap:anywhere;margin:0;
+ padding:8px 11px;background:#0d191e99;border-left:2px solid #deb765;border-radius:4px}
+.wcPlate strong{color:#ffdc91;font:18px/1.1 Cond,sans-serif}
+.wcPlate span:first-of-type{color:var(--off)}
+.wdTrophies .wcPlate{flex:1 1 270px;min-width:0}
 .wcBack,.wdCollection .wdBack{margin-top:14px}
 .wdCollection .wdActions{margin:12px 0 20px}
 .wdCollection .wdActions button{flex:1 1 198px}
@@ -309,6 +314,7 @@
 }
 @media(max-height:480px) and (min-width:520px){
  .wcInterior{grid-template-columns:1.3fr 1fr;gap:10px}
+ #woodWorkshop .wcPlate{font-size:13px;padding:5px 8px}
  .wcPlan{grid-template-rows:repeat(5,1fr);height:clamp(202px,95dvh - 112px,300px);gap:3px;padding:3px}
  #woodWorkshop .wcPlan svg{height:100%}
  .wcPlan span{display:none}

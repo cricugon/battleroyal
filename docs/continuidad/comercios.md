@@ -134,6 +134,8 @@ En el [menú del portal](../../huntView.js), el cliente puede vender la pieza en
 
 Las cabezas de ciervo, jabalí y lince se cuelgan de la pared de una cabaña. El cliente también puede pedir el lince entero. Las figuras de lince, buitre, conejo, perdiz y paloma torcaz caben en mesa y vitrina. En la estantería solo caben las tres de caza menor. El jugador puede guardar el encargo en **Mis trofeos** aunque todavía no tenga cabaña. Las aves vivas de Axel quedan fuera del taller.
 
+La [placa del trofeo](../../online/trophyCard.js) identifica al jugador que dio el tiro mortal. [La captura](../../server/hunting.js) conserva su fecha, hora, peso, zona de impacto y daños aunque la recoja otra persona. El dueño de la cabaña, el cliente del taller y quien abatió al animal pueden ser tres jugadores distintos. En trofeos anteriores sin registro no se atribuye la captura a nadie.
+
 ### El equipo de pesca
 
 El [Inversor Misterioso](personajes.md#el-inversor-misterioso) presta su caña y pone la miga de pan durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). Al despedirse recupera la caña. Desde ese momento, **Comprar → Pesca** aparece en Súper M y en el estanco. El Tendero puede haber ofrecido pan de broma mucho antes.

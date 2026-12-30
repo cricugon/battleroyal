@@ -6,6 +6,7 @@ import {trophyModel} from '../trophyModel.js'
 import {CABIN,cabinLocations,cabinRay,cabinSurfaces} from '../shared/cabin.js'
 import {taxidermyMounts,trophyFits,wallSlots,floorSlots,roomSizes} from '../shared/taxidermy.js'
 import {plots,canMoveVega,cellSize} from '../shared/vega.js'
+import {nearbyTrophy,trophyCard} from '../online/trophyCard.js'
 
 const wall=(species='deer',points=12)=>({species,points,mount:'head',size:points>6?1.52:1.24})
 const whole=species=>({species,mount:'whole',points:0,size:1.24})
@@ -22,6 +23,45 @@ function box(o){
 }
 const span=o=>box(o).getSize(new Vector3())
 const exact=(n,expected)=>assert.ok(Math.abs(n-expected)<1e-5,n+' ≠ '+expected)
+
+test('Placa · se lee el trofeo cercano hacia el que mira el jugador, sin confundir los dos escudos del fondo',()=>{
+ const where=(x,z)=>({x:b.x+x,z:b.z+z})
+ const north=where(0,-2.5),[left,right]=b.room.walls
+ assert.equal(nearbyTrophy(b,north,.4),left)
+ assert.equal(nearbyTrophy(b,north,-.4,left),right)
+ assert.equal(nearbyTrophy(b,north,0,right),right)
+ assert.equal(nearbyTrophy(b,north,Math.PI),null)
+ assert.equal(nearbyTrophy(b,where(0,0),0),null)
+ assert.equal(nearbyTrophy(null,north,0),null)
+ assert.equal(nearbyTrophy({...b,room:undefined},north,0),null)
+ const floor=b.room.floor
+ for(const [i,slot] of floorSlots.entries()){
+  const dir=Math.sign(slot.x)
+  assert.equal(nearbyTrophy(b,where(dir*1.1,slot.z),-dir*Math.PI/2),floor[i].trophy)
+ }
+ const shelf=placed(cell,{walls:[],floor:[null,floor[1]]})
+ assert.equal(nearbyTrophy(shelf,where(3.9,-2.6),Math.PI/2),null)
+})
+
+test('Placa · cazador, peso de la pieza entera, hora de Madrid, tiro y estado, también en horario de verano',()=>{
+ const info={hunter:'Aurora',at:Date.UTC(2026,0,1,23,10,5),weight:182.4,zone:'head',damage:0}
+ const data=trophyCard({...wall(),catchInfo:info})
+ assert.equal(data.title,'Ciervo especial')
+ assert.equal(data.weight,'182,4 kg')
+ assert.equal(data.hunter,'Cazado por Aurora')
+ assert.equal(data.stamp,'02/01/2026 · 00:10:05')
+ assert.equal(data.detail,'24 puntas · Tiro en la cabeza · Intacto')
+ const bird=trophyCard({...whole('pigeon'),catchInfo:{...info,weight:.48,at:Date.UTC(2026,6,7,9,20),zone:'wings',damage:52}})
+ assert.equal(bird.weight,'480 g')
+ assert.equal(bird.stamp,'07/07/2026 · 11:20:00')
+ assert.equal(bird.hunter,'Cazada por Aurora')
+ assert.match(bird.detail,/Tiro en el ala · Muy dañada/)
+ const old=trophyCard(wall('boar',8))
+ assert.match(old.weight,/estimado/)
+ assert.equal(old.hunter,'Cazador sin registrar')
+ assert.equal(old.stamp,'Fecha sin registrar')
+ assert.equal(old.detail,'Colmillos de talla 8')
+})
 
 test('Cabaña · el plano conserva trofeos al moverla sin revelar los identificadores del dueño',()=>{
  const secret={...wall(),name:'Mi ciervo',id:'privado',price:1000}

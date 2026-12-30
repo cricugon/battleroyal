@@ -2,7 +2,7 @@ import {createWildlife,huntValue,carcassMs,pickupRange,speciesCodes,fallMs,wildl
 import {huntRecord} from '../shared/captures.js'
 import {bagCapacity,load,ITEMS} from '../shared/catalog.js'
 import {skinMs,liftMs,gameParts,cargoVehicle,cargoPiece,speciesName,condition,gameCount,huntShare,
- illegalGame,poachingLocked,poachingNotice,smallGame,smallGameLot} from '../shared/hunting.js'
+ illegalGame,poachingLocked,poachingNotice,smallGame,smallGameLot,animalWeight} from '../shared/hunting.js'
 import {atHunter,monteroReturnMs} from '../shared/montero.js'
 import {inVega,plotAt,canMoveVega,vegaHeight} from '../shared/vega.js'
 import {huntTowerFootprint} from '../shared/huntTowers.js'
@@ -13,7 +13,8 @@ import {floorY,rayLimit} from '../shared/physics.js'
 const labels={head:'Cabeza',legs:'Patas',belly:'Vientre',torso:'Pecho',wings:'Ala'}
 const round=x=>Math.round(x*100)/100
 const near=(p,a,r)=>Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z)<=r
-const item=({id,species,size,points,damage,coto,visited})=>({id,species,size,points,damage,dead:true,...(coto&&{coto}),...(visited&&{visited}),
+const item=({id,species,size,points,damage,coto,visited,catchInfo})=>({id,species,size,points,damage,dead:true,...(coto&&{coto}),...(visited&&{visited}),
+ ...(catchInfo&&{catchInfo}),
  value:huntValue({species,size,points,damage})})
 
 // Solo la sala pública tiene fauna. La recogida retira el original en el
@@ -68,7 +69,12 @@ export class Hunting{
    const plot=plotAt(a.x,a.z)?.id,owner=this.plotOwners.get(plot)
    if(owner)a.coto={plot,owner}
   }
-  if(a.dead)this.match.capture?.(p,huntRecord(a,zone,this.match.now))
+  if(a.dead){
+   // deadAt se reinicia al soltar la pieza. La autoría y el instante de
+   // la baja pertenecen al tiro mortal, incluso si otro jugador la recoge.
+   a.catchInfo={hunter:p.name,at:this.match.now,weight:animalWeight(a),zone,damage:a.damage}
+   this.match.capture?.(p,huntRecord(a,zone,this.match.now))
+  }
   const price=a.dead?huntValue(a).whole:0
   // La baja ocurre una sola vez. La misma pieza puede cambiar de manos
   // o pasar por el maletero tantas veces como se quiera.

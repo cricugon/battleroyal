@@ -10,14 +10,18 @@ const names={deer:'Ciervo',boar:'Jabalí',vulture:'Buitre',lynx:'Lince',partridg
 export const specialTrophies={deer:12,boar:8}
 export const specialGame=a=>a.points>0&&a.points===specialTrophies[a.species]
 export const speciesName=a=>specialGame(a)?names[a.species]+' especial':names[a.species]
-const weights={partridge:.45,pigeon:.5,rabbit:1.35}
-export const smallGame=a=>Object.hasOwn(weights,a?.species)
-const smallGameWeight=a=>Math.round(weights[a.species]*a.size*100)/100
-export const smallGameSize=lot=>lot.weight/weights[lot.species]
+const smallWeights={partridge:.45,pigeon:.5,rabbit:1.35}
+const weights={...smallWeights,deer:120,boar:80,lynx:11,vulture:8.5}
+export const smallGame=a=>Object.hasOwn(smallWeights,a?.species)
+// Peso de la pieza entera, en kg. La talla se aplica como en la mochila.
+// Ni las heridas ni el tipo de montaje cambian el peso de la captura.
+export const animalWeight=a=>Math.round(weights[a.species]*a.size*100)/100
+export const smallGameSize=lot=>lot.weight/smallWeights[lot.species]
 export function smallGameLot(a){
  if(!smallGame(a)||!a.value||a.value.eaten)return
- const weight=smallGameWeight(a)
+ const weight=animalWeight(a)
  return {id:'hunt-'+a.id+'-small',part:'small',species:a.species,name:speciesName(a),
+  ...(a.catchInfo&&{catchInfo:a.catchInfo}),
   price:a.value.whole,weight,detail:'Caza menor · '+weight.toLocaleString('es-ES')+' kg · '+condition(a)}
 }
 export const illegalPrices={vulture:400,lynx:600}
@@ -33,7 +37,7 @@ export const condition=a=>{
 // El derecho sigue a la pieza. Cada venta se liquida en monedas enteras.
 export const huntShare=(price,coto,userId)=>coto&&coto.owner!==userId?Math.round(price*.30):0
 export function trophyName(a){
- if(smallGame(a))return 'Caza menor · '+smallGameWeight(a).toLocaleString('es-ES')+' kg'
+ if(smallGame(a))return 'Caza menor · '+animalWeight(a).toLocaleString('es-ES')+' kg'
  if(illegalGame(a))return 'Caza ilegal · Solo pieza entera'
  return a.species==='deer'?(a.points?'Cuernas · '+a.points+' puntas por asta':'Sin cuernas'):'Colmillos · talla '+a.points
 }

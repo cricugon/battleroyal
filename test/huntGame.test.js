@@ -7,7 +7,8 @@ import {Match} from '../dist/match.mjs'
 import {inVega,plots,vegaEntry} from '../shared/vega.js'
 import {eyeHeight} from '../shared/stance.js'
 import {load} from '../shared/catalog.js'
-import {liftMs,skinMs,gameParts,huntOffers} from '../shared/hunting.js'
+import {liftMs,skinMs,gameParts,huntOffers,animalWeight} from '../shared/hunting.js'
+import {makeTrophy,publicRoom} from '../shared/taxidermy.js'
 import {carcassMs,huntValue,fallMs,speciesCodes} from '../shared/wildlife.js'
 import {huntHouse} from '../shared/montero.js'
 import {storePoint} from '../shared/superM.js'
@@ -100,6 +101,38 @@ test('Herir las patas antes del remate devalúa la pieza, sin sumar bajas de jug
  assert.equal(p.kills,kills)
 })
 
+test('La placa conserva el tiro mortal al soltar, transportar, entregar a otra persona y reconectar',()=>{
+ const {p,q,m,a,act,drops}=hunt()
+ Object.assign(q,{x:p.x,z:p.z})
+ m.hunting.hit(q,a,{zone:'legs',amount:3})
+ assert.ok(!a.dead&&!a.catchInfo)
+ m.now+=1500
+ m.hunting.hit(p,a,{zone:'head',amount:3})
+ const catchInfo={hunter:'Ana',at:m.now,weight:120,zone:'head',damage:42}
+ assert.deepEqual(a.catchInfo,catchInfo)
+ assert.equal(m.hunting.hit(q,a,{zone:'belly',amount:100}),false)
+ act(p,'take')
+ const car=m.cars[0]
+ Object.assign(car,{x:p.x+1.6,y:0,z:p.z})
+ m.now+=liftMs
+ act(p,'load',car.id)
+ act(q,'unload',car.id)
+ m.now+=liftMs
+ act(q,'drop')
+ assert.notEqual(drops.get(a.id).deadAt,catchInfo.at)
+ act(q,'take')
+ m.disconnect(q)
+ m.leave(q)
+ const again=m.join({id:q.id,name:q.name,huntUnlocked:true})
+ const trophy=makeTrophy(again.hunt.animal,'head','privado')
+ assert.deepEqual(trophy.catchInfo,catchInfo)
+ assert.notEqual(trophy.catchInfo.hunter,again.name)
+ assert.equal(animalWeight(trophy),catchInfo.weight)
+ const legacy=makeTrophy({...again.hunt.animal,catchInfo:undefined},'head','viejo')
+ assert.ok(!legacy.catchInfo)
+ assert.equal(animalWeight(legacy),catchInfo.weight)
+})
+
 test('La caza menor entera va a la mochila si cabe, sin ocupar brazos, coto ni despiece',()=>{
  for(const [species,kg] of [['partridge',.45],['pigeon',.50],['rabbit',1.35]]){
   const {p,q,m,a,wild,act}=hunt()
@@ -126,6 +159,9 @@ test('La caza menor entera va a la mochila si cabe, sin ocupar brazos, coto ni d
   assert.equal(lot.species,species)
   assert.equal(lot.price,huntValue(a).whole)
   assert.equal(lot.weight,kg)
+  const trophy=makeTrophy(lot,'whole','privado')
+  const {floor}=publicRoom({walls:[],floor:[{kind:'shelf',trophy}]})
+  assert.deepEqual(floor[0].trophy.catchInfo,{hunter:p.name,at:m.now,weight:kg,zone:'head',damage:0})
   assert.ok(Math.abs(load(p)-before-kg)<.0001)
   const sells=[]
   m.counter={sellSmall:(seller,id)=>sells.push([seller.id,id])}
@@ -154,6 +190,9 @@ test('La caída de un ave se comunica con la muerte y bloquea la recogida hasta 
   act(p,'take')
   if(species==='vulture')assert.equal(p.hunt.animal.id,a.id)
   else assert.equal(p.gameBag[0].species,species)
+  const lot=p.hunt?.animal??p.gameBag[0]
+  assert.equal(lot.catchInfo.at,a.deadAt)
+  assert.equal(lot.catchInfo.weight,species==='vulture'?8.5:lot.weight)
  }
 })
 

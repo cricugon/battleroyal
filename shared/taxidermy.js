@@ -22,12 +22,20 @@ export function trophyLabel(t){
  return t.mount==='head'?'Cabeza de '+animal.toLowerCase():animal+' en peana'
 }
 
+// Solo estos datos pueden figurar en la placa, también al mostrarla a visitas.
+// Las piezas antiguas no contienen el nombre del cazador ni la fecha de caza.
+function plate({catchInfo}){
+ if(!catchInfo)return {}
+ const {hunter,at,weight,zone,damage}=catchInfo
+ return {catchInfo:{hunter,at,weight,zone,damage}}
+}
+
 export function makeTrophy(a,mount,id){
  if(!taxidermyPrice(a,mount)||typeof id!=='string'||!id)return null
  const ratio=a.size??(smallGame(a)?smallGameSize(a):1)
  const size=Number.isFinite(ratio)?Math.round(ratio*100)/100:1
  const t={id,species:a.species,mount,points:a.points??0,size}
- return {...t,name:trophyLabel(t)}
+ return {...t,name:trophyLabel(t),...plate(a)}
 }
 
 const pi=Math.PI
@@ -62,6 +70,6 @@ export function roomOccupied(room){
 
 // El ID solo se necesita en el inventario del propietario.
 export function publicRoom(room){
- const visual=t=>t?{species:t.species,mount:t.mount,points:t.points,size:t.size}:null
+ const visual=t=>t?{species:t.species,mount:t.mount,points:t.points,size:t.size,...plate(t)}:null
  return {walls:room.walls.map(visual),floor:room.floor.map(item=>item?{kind:item.kind,trophy:visual(item.trophy)}:null)}
 }

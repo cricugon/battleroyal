@@ -1,4 +1,36 @@
 #vegaPrompt{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);z-index:6;background:#102829ed;color:#ffdf80;font:21px/1.1 Cond,sans-serif;padding:13px 20px;max-width:65vw;border:1px solid #e6ba58;border-radius:12px;box-shadow:0 6px 19px #0005}
+#hud:has(#trophyCard:not([hidden])) #north,#optic:not([hidden])~#hud #trophyCard{display:none}
+#trophyCard{
+ position:absolute;top:var(--gap);margin-top:var(--restart-offset,0px);left:50%;transform:translateX(-50%);
+ width:max-content;max-width:min(40vw,390px);pointer-events:none;border:1px solid #d5ad63;
+ padding:9px 16px;background:linear-gradient(120deg,#241d16f5,#122125ee);box-shadow:0 4px 18px #0005;
+ border-radius:9px;text-align:center;overflow-wrap:anywhere;color:#fff4db;font:17px/1.16 Cond,sans-serif
+}
+#trophyCard header{display:flex;align-items:center;justify-content:center;gap:8px;color:#ffda8b}
+#trophyCard strong{font:21px/1 Heavy,sans-serif;text-transform:uppercase}
+#trophyCard b{font:17px/1 Cond,sans-serif;border-left:1px solid #ffe4a966;padding-left:8px}
+#trophyCard span,#trophyCard time,#trophyCard small{display:block}
+#trophyCard span{margin-top:4px}
+#trophyCard time,#trophyCard small{font-size:15px;color:#c7dad9}
+@media(max-width:1000px),(max-height:520px){
+ #trophyCard{font-size:15px;padding:6px 10px}
+ #trophyCard strong{font-size:17px}
+ #trophyCard b{font-size:15px}
+ #trophyCard time,#trophyCard small{font-size:13px}
+}
+@media(max-width:740px){
+ #trophyCard{top:9px;left:46%;max-width:36vw;font-size:14px;padding:5px 8px}
+ #trophyCard header{gap:5px}
+ #trophyCard strong{font-size:16px}
+ #trophyCard span{margin-top:2px}
+}
+@media(min-width:541px),(max-height:479px){
+ #hud:has(#trophyCard:not([hidden])) #protection{top:calc(var(--gap) + 108px)}
+}
+@media(max-width:540px) and (min-height:480px){
+ #hud:has(#trophyCard:not([hidden])) #location{display:none}
+ #trophyCard{top:calc(var(--gap) + 181px);left:50%;max-width:79vw}
+}
 .vgWindow{width:min(980px,97vw);height:min(740px,94dvh);max-width:99vw;max-height:99dvh;color:#f8f6e8;background:#102325;border:1px solid #607371;box-shadow:0 20px 70px #000a;border-radius:16px;margin:auto;padding:0;overflow:hidden;font:16px/1.25 Barlow,sans-serif;text-align:left}
 .vgWindow::backdrop{background:#031011b8}
 .vgWindow:has(.navaOptions){height:auto;max-height:92dvh;width:min(510px,94vw);overflow:auto;border-color:#96835c}
