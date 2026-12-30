@@ -36,7 +36,7 @@ function game(){
 
 test('El alguacil presta un solo conjunto por vecino, con salida a Milagros y sin emplear el Montero de caza',()=>{
  const {m,p,car}=game()
- assert.equal(truckCapacity,250)
+ assert.equal(truckCapacity,750)
  assert.equal(loanTruck(m,p).car,car)
  assert.equal(car.owner,p.id)
  assert.ok(truckAtBuyer(car))
@@ -146,6 +146,8 @@ test('La caja articulada y los troncos cubren a la altura de su propio eje, incl
  }
  assert.equal(side(.78).target,car)
  assert.equal(side(1.13).target,null)
+ car.logs=truckCapacity/2
+ assert.equal(side(1.13).target,null)
  car.logs=truckCapacity
  assert.equal(side(1.13).target,car)
  assert.equal(side(1.5).target,null)
@@ -154,15 +156,15 @@ test('La caja articulada y los troncos cubren a la altura de su propio eje, incl
 test('Desconexión, cambio de modo y reingreso retiran el coche y restituyen solo la carga guardada',()=>{
  for(const inTown of [false,true]){
   const {m,p,user,car}=game()
-  p.wood={rev:12,trailer:213,inTown}
-  car.logs=213
+  p.wood={rev:12,trailer:truckCapacity,inTown}
+  car.logs=truckCapacity
   m.mount(p,car)
   m.disconnect(p,'transport close')
   assert.equal(truckFor(m.cars,p.id),undefined)
   const back=m.join({...user,wood:p.wood})
   const next=truckFor(m.cars,p.id)
   assert.ok(next&&next!==car)
-  assert.equal(next.logs,213)
+  assert.equal(next.logs,truckCapacity)
   assert.equal(truckAtBuyer(next),inTown)
   assert.equal(inVega(next.x,next.z),!inTown)
   m.leave(back)

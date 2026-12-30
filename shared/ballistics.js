@@ -2,7 +2,7 @@ import {ITEMS,PLAYER_HEIGHT} from './catalog.js'
 import {gunSpec} from './store.js'
 import {posture,eyeHeight,bodyHeight,proneLength} from './stance.js'
 import {monteroSeat} from './montero.js'
-import {trailerPoint,trailerLength,trailerWidth} from './woodTruck.js'
+import {trailerPoint,trailerLength,trailerWidth,visibleLogs,stackColumns,stackRows} from './woodTruck.js'
 import {pilot,pedalSeatX} from './arquillo.js'
 export {EYE_HEIGHT} from './catalog.js'
 
@@ -204,10 +204,11 @@ function hitCar(o,d,c,limit){
    box(width,.235,.026,.78,sign*end)
    box(.083,.31,.31,.31,0,sign*(width+.095))
   }
-  const layers=Math.floor(c.logs/50),rest=c.logs%50
+  const pieces=visibleLogs(c.logs),perLayer=stackRows*stackColumns
+  const layers=Math.floor(pieces/perLayer),rest=pieces%perLayer
   if(layers)box(.69,.064*layers,1.27,.574+.064*layers)
-  for(let row=0;row*10<rest;row++){
-   const count=Math.min(10,rest-row*10)
+  for(let row=0;row*stackColumns<rest;row++){
+   const count=Math.min(stackColumns,rest-row*stackColumns)
    box(.068*count,.064,.24,.64+.128*layers,(row-2)*.516,count%2?-.068:0)
   }
  }else if(c.montero||c.woodTruck){

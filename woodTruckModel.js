@@ -2,16 +2,16 @@ import * as T from 'three'
 import {machineParts} from './machineParts.js'
 import {createMonteroModel} from './monteroModel.js'
 import {contactMaterial} from './traffic.js'
-import {truckCapacity,hitchDistance,trailerAxle,trailerLength,trailerWidth} from './shared/woodTruck.js'
+import {stackColumns as columns,stackRows as rows,stackPieces as pieces,visibleLogs,
+ hitchDistance,trailerAxle,trailerLength,trailerWidth} from './shared/woodTruck.js'
 
-const {sin,cos,PI,atan2,min,max}=Math
+const {sin,cos,PI,atan2,max}=Math
 const wheelR=.31,track=trailerWidth/2-.095,width=trailerWidth/2-.19,end=trailerLength/2
 const floor=.574,ball=.397
 const iron=0x323837,steel=0xa0a7a5,green=0x405744,rubber=0x20201f,amber=0xf49b1b
 const enamel=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.58})
 const bark=new T.MeshStandardMaterial({vertexColors:true,roughness:.95})
 const lens=new T.MeshBasicMaterial({vertexColors:true})
-const columns=10,rows=5,layers=5,pieces=columns*rows*layers
 
 function build(){
  const {part,rod,box,join}=machineParts()
@@ -189,7 +189,7 @@ export function createWoodTruck(){
   }
   prevX=x;prevZ=z;prevYaw=yaw
   brakes.visible=motion.driver!=null&&motion.brake>.28
-  logs.count=min(pieces,Math.ceil((vehicle.logs||0)*pieces/truckCapacity))
+  logs.count=visibleLogs(vehicle.logs)
   logs.visible=logs.count>0
   belts.visible=logs.count>columns*rows
   belts.scale.y=.035+Math.ceil(logs.count/(columns*rows))*.128

@@ -1,6 +1,10 @@
 import {woodBuyer} from './woodBuyer.js'
 
-export const truckCapacity=250
+export const truckCapacity=750
+// El modelo y los impactos usan la misma pila de cinco pisos, aunque
+// cada troza visible represente varios troncos del inventario.
+export const stackColumns=10,stackRows=5,stackPieces=stackColumns*stackRows*5
+export const visibleLogs=(logs=0)=>Math.min(stackPieces,Math.ceil(logs*stackPieces/truckCapacity))
 export const hitchDistance=2.35,trailerAxle=2.5
 export const trailerWidth=1.86,trailerLength=2.72
 export const truckFor=(cars,id)=>cars.find(c=>c.woodTruck&&c.owner===id)

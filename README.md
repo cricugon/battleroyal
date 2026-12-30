@@ -711,7 +711,7 @@ Acércate a pie al círculo de la puerta y pulsa **E** o toca **Alguacil · Leñ
 **Para llevar más leña en un viaje**, puedes pedirle gratis su 4×4 verde con el remolque enganchado, aunque llegues sin leña. Solo tú puedes conducirlo y mover la carga.
 
 1. Conduce a la Vega y aparca junto a la chopera. A pie, al lado del remolque, pulsa **E** o toca **Mover leña**.
-2. **Cargar** pasa todos los troncos que quepan, hasta **250**. Puedes hacer varias cargas. **Descargar** devuelve a la mochila solo los que quepan por peso.
+2. **Cargar** pasa al remolque todos los troncos que quepan. Puedes hacer varias cargas hasta reunir **750 kg de leña** (750 troncos, el equivalente a 75 chopos enteros). **Descargar** devuelve a la mochila solo los que quepan por peso.
 3. Para volver por la pista, frena y pulsa **R** al volante o toca **Dar la vuelta**. Aparca a menos de **20 m** del portal del alguacil y baja del coche.
 4. Vuelve a la puerta y elige **Vender carga del carro**. Te paga el remolque entero sin descargarlo. La leña de la mochila se vende aparte. Puedes volver a la Vega o **Devolver 4×4 y remolque** en la puerta cuando el carro esté vacío.
 

@@ -25,7 +25,7 @@ const {Scene,PerspectiveCamera,Vector3,createCarView,actorsReady,makePerson,barr
 await actorsReady()
 const vehicle=()=>({id:'c',seed:0,x:-41.39,z:-875.52,yaw:0,speed:0,steer:0,driver:null})
 
-test('El carro acompaña al todoterreno, mantiene el enganche y muestra cada tronco al cargar y vender',()=>{
+test('El carro acompaña al todoterreno, mantiene el enganche y muestra la carga proporcional al peso',()=>{
  const net=bundle.exports.onlineCars(),scene=new Scene(),fleet=createCarView(scene,(x,z)=>.085*(x-4000)+.07*(z+4000))
  const car={...vehicle(),id:'leña',x:4000,z:-4000,woodTruck:true,owner:'a',logs:0,trailerYaw:0}
  net.reset([])
@@ -36,12 +36,12 @@ test('El carro acompaña al todoterreno, mantiene el enganche y muestra cada tro
  const {group}=fleet.agents[0],cart=group.getObjectByName('Remolque de leña')
  const logs=cart.getObjectByName('Leña de chopo'),wheel=cart.getObjectByName('Rueda del remolque')
  assert.equal(logs.visible,false)
- for(const n of [1,49,truckCapacity,8]){
+ for(const [n,pieces] of [[1,1],[49,17],[375,125],[truckCapacity,250],[8,3]]){
   car.logs=n
   net.park({...car})
   net.sync([],null)
   draw()
-  assert.equal(logs.count,n)
+  assert.equal(logs.count,pieces)
   assert.equal(logs.visible,true)
  }
  const driver={...car,id:car.owner,vehicle:car.id,yaw:-Math.PI,speed:4,logs:truckCapacity}
