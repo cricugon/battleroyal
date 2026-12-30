@@ -2,7 +2,7 @@ import {ground} from '../world.js'
 import {recoverySpace,recoverMissionVehicle} from '../shared/driving.js'
 import {still} from '../shared/motion.js'
 import {recoverySeconds} from '../shared/missionRecovery.js'
-import {inVega,vegaEntry,frontage,roadEdge} from '../shared/vega.js'
+import {inVega,vegaEntry,frontage,roadEdge,onVegaTrack} from '../shared/vega.js'
 import {inNava} from '../shared/nava.js'
 import {inCubillo} from '../shared/cubillo.js'
 import {truckCapacity,truckFor,truckAtBuyer,trailerPoint} from '../shared/woodTruck.js'
@@ -39,6 +39,20 @@ function place(m,car,spaces){
   return true
  }
  return false
+}
+
+// Solo desde el aparcamiento del servidor. Una orden antigua no puede
+// alcanzar a otro conductor ni deshacer una maniobra posterior del dueño.
+export function rescueTruck(m,away,{owner,from,to,at}){
+ if(!owner||![from?.x,from?.z,to?.x,to?.z,at].every(Number.isFinite)||
+    Math.abs(Date.now()-at)>30*60000||!inVega(from.x,from.z)||!inVega(to.x,to.z)||
+    Math.hypot(to.x-from.x,to.z-from.z)>20||to.x<frontage||!onVegaTrack(to.x,to.z))return
+ const visible=truckFor(m.cars,owner),car=visible??truckFor(away.get(owner)??[],owner)
+ if(!car||car.driver!=null||car.copilot!=null||car.x!==from.x||car.z!==from.z)return
+ // También se comprueba la salida con el carro enganchado si el dueño
+ // está desconectado. Su vehículo seguirá guardado hasta que vuelva.
+ if(!place(m,car,[{x:to.x,z:to.z,yaw:0}]))return
+ if(visible)m.emit('parked',m.carState(car))
 }
 
 function provide(m,p,car,inTown){

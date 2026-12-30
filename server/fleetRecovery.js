@@ -7,6 +7,7 @@ import {woodStock} from '../shared/woodStore.js'
 import {boot} from './huntLots.js'
 import {publicFleet,applyPublicFleet,abandonedCarMs,restoreCargo} from './parkedFleet.js'
 import {personalFleet,applyPersonalFleet} from './personalFleet.js'
+import {rescueTruck} from './woodTruck.js'
 
 const key={_id:'publicFleet'}
 
@@ -122,7 +123,7 @@ export function setupFleet(db,m,retire){
   if(pending){dirty=true;return}
   const action=async()=>{
    const data=snapshot(),signature=JSON.stringify([data.public,data.personal])
-   const projection={wanted:1}
+   const projection={wanted:1,truckRescue:1}
    const status=signature===last?await settings.findOne(mine,{projection}):
     await settings.findOneAndUpdate(mine,{$set:data},{projection})
    if(closing)return
@@ -133,6 +134,13 @@ export function setupFleet(db,m,retire){
     retire()
     await m.inventory.flush()
     await release()
+   }else if(status.truckRescue){
+    // La orden sobrevive a los guardados y al relevo entre instancias.
+    // Retirarla en la misma escritura que guarda el resultado.
+    rescueTruck(m,away,status.truckRescue)
+    await settings.updateOne({...mine,truckRescue:status.truckRescue},
+     {$set:snapshot(),$unset:{truckRescue:''}})
+    last=undefined
    }
   }
   pending=action().catch(e=>console.error('No se pudo guardar el aparcamiento',e.name))

@@ -22,7 +22,7 @@ const {outputFiles}=buildSync({
 })
 new Function('module','require',outputFiles[0].text)(bundle,createRequire(import.meta.url))
 const {Match,carBlocks,exitPoint,nearCar,drive,recoverySpace,restoreCars,
- loanTruck,returnTruck,turnTruck,moveTraveller}=bundle.exports
+ loanTruck,returnTruck,turnTruck,rescueTruck,moveTraveller}=bundle.exports
 
 function game(){
  const m=new Match({now:100000,crowd:false})
@@ -69,6 +69,32 @@ test('El alguacil presta un solo conjunto por vecino, con salida a Milagros y si
  const start={...car}
  for(let i=0;i<60;i++)drive(car,{forward:1},.05,m.cars)
  assert.ok(Math.hypot(car.x-start.x,car.z-start.z)>13)
+})
+
+test('El rescate respeta conductores, obstáculos y otros dueños, incluso con el carro guardado',()=>{
+ const {m,p,car}=game(),away=new Map()
+ const from={x:4038,z:-4302},to={x:4028,z:-4301}
+ const order={owner:p.id,from,to,at:Date.now()}
+ Object.assign(car,from,{logs:750,driver:p.id})
+ rescueTruck(m,away,order)
+ assert.equal(car.x,from.x)
+ car.driver=null
+ const row={...car}
+ m.cars.splice(m.cars.indexOf(car),1)
+ away.set(p.id,[row])
+ Object.assign(p,to,{z:to.z-4.85})
+ rescueTruck(m,away,order)
+ assert.deepEqual(row,car)
+ Object.assign(p,woodBuyer)
+ for(const change of [{owner:'otro'},{to:{...to,z:-4350}},{at:0}]){
+  rescueTruck(m,away,{...order,...change})
+  assert.deepEqual(row,car)
+ }
+ rescueTruck(m,away,order)
+ assert.deepEqual({x:row.x,z:row.z},to)
+ assert.equal(row.logs,750)
+ assert.equal(truckFor(m.cars,p.id),undefined)
+ assert.ok(recoverySpace(row,m.cars,m.occupants()))
 })
 
 test('El remolque sigue los giros y detiene la marcha atrás ante un peatón o un coche',()=>{

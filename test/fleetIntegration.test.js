@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {once} from 'node:events'
+import {setTimeout as wait} from 'node:timers/promises'
 import test from 'node:test'
 import {MongoClient,ObjectId} from 'mongodb'
 import {io} from 'socket.io-client'
@@ -62,7 +63,7 @@ function setup(t){
    }
   }
  }
- return {boot,users}
+ return {boot,users,settings:db.collection('serverSettings')}
 }
 
 const road=d=>({...vegaEntry,z:vegaEntry.z-d})
@@ -71,6 +72,41 @@ function animal(match,species,points){
  const a={id:match.hunting.wild.nextId(),dead:true,species,points,size:1,damage:0}
  return {...a,value:huntValue(a)}
 }
+
+test('El rescate sobrevive al relevo, conserva el remolque y no se repite si el coche se mueve',integration,async t=>{
+ const {boot,users,settings}=setup(t),old=await boot()
+ const owner=await old.register('Fresno',{wood:{trailer:704,rev:4}})
+ await old.join(owner)
+ const from={x:4038.2,z:-4302.4},to={x:4028,z:-4301}
+ Object.assign(truckFor(old.match.cars,owner.id),from,{yaw:-.92,trailerYaw:-1.89})
+ await old.stop()
+ const key={_id:'publicFleet'},truckRescue={owner:owner.id,from,to,at:Date.now()}
+ const order=()=>settings.updateOne(key,{$set:{truckRescue}})
+ async function result(){
+  for(let n=0;n<100;n++){
+   const data=await settings.findOne(key)
+   if(!data.truckRescue)return truckFor(data.personal,owner.id)
+   await wait(50)
+  }
+  assert.fail('La orden sigue pendiente')
+ }
+ await order()
+ const next=await boot()
+ await next.join(owner)
+ const car=truckFor(next.match.cars,owner.id)
+ const saved=await result()
+ assert.equal(saved.logs,704)
+ assert.deepEqual(pose(saved),pose(car))
+ assert.deepEqual({x:car.x,z:car.z},to)
+ assert.equal(car.yaw,0)
+ assert.equal(car.trailerYaw,0)
+ assert.equal(car.logs,704)
+ Object.assign(car,road(210))
+ await order()
+ assert.deepEqual(pose(await result()),road(210))
+ assert.deepEqual(pose(car),road(210))
+ assert.equal((await users.findOne(owner.key)).wood.trailer,704)
+})
 
 test('Reinicio · guarda la moto, la caza, el enganche y la carga que solo se puede cobrar una vez',integration,async t=>{
  const {boot,users}=setup(t),old=await boot()
