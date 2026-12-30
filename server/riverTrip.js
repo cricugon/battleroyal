@@ -24,6 +24,12 @@ function roadSpace(m,c,entering){
 // y cada visitante conserva su vehículo y sus tres puestos de pesca.
 export class RiverTrip{
  constructor(match){this.match=match}
+ releaseParking(car,now){
+  delete car.riverOwner
+  river.onRoad(car,false,roadSpace(this.match,car,false))
+  if(!car.vespino&&!car.destroyed)car.returnAt=now
+  this.match.emit('parked',this.match.carState(car))
+ }
  start(p){
   const m=this.match,c=p.vehicle
   if(m.duel||p.bot||m.missionFor(p)||!river.atGate(p))return

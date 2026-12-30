@@ -35,9 +35,9 @@ export async function updateNotice(user){
   await showNotice('updateNotice',`
    <div id="noticeMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/></svg> Actualizaciones</div>
    <h2 id="noticeTitle">Cuando veas el aviso de reinicio</h2>
-   <p id="noticeReward">Actualizamos el servidor a menudo con mejoras y nuevas misiones. Si ves el aviso arriba, <strong>espera para empezar una misión</strong>. El reinicio puede desconectarte a mitad de partida.</p>
+   <p id="noticeReward">Añadimos mejoras y misiones a menudo. Si ves el aviso, <strong>espera para empezar una misión</strong>. El reinicio puede interrumpirla.</p>
    <p id="noticeRisk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6V5a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1M4 20V10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM8 14h8m-2 0v3"/></svg>
-    <span><strong>Conservas la mochila y el progreso guardado.</strong> En Todos contra todos vuelves al mismo sitio si sigues con vida. <strong>Cambiar de modo</strong> conserva la carga. Si pulsas <strong>Salir</strong>, la pierdes.</span>
+    <span>En Todos contra todos vuelves al mismo sitio si sigues con vida. Guardamos tu progreso, mochila, vehículos de uso libre y carga. Los plazos siguen corriendo. <strong>Cambiar de modo</strong> conserva la mochila. <strong>Salir</strong> la vacía.</span>
    </p>`)
   try{localStorage.setItem(localKey,'1')}catch{}
  }

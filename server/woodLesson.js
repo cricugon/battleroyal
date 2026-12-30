@@ -35,6 +35,7 @@ export class WoodLesson{
   p.cabins=this.cabins
   const stock=woodStock(user.wood)
   if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
+  this.match.fleet?.resume(p,user)
   if(p.wood.trailer)restoreTruck(this.match,p)
   if(user.woodDone)p.woodDone=true
   if(user.hensDone)p.hensDone=true

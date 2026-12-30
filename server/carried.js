@@ -1,5 +1,6 @@
 import {boot,restoreLot} from './huntLots.js'
 import {playerLocation,resumeLocation} from './playerLocation.js'
+import {pausedWork} from './farmTractor.js'
 
 // Solo la sala pública puede escribir esta reserva. Ni el cliente ni las
 // otras modalidades aportan cantidades, piezas ni cargadores.
@@ -30,6 +31,10 @@ export class Carried{
   p.carriedAt=row?.at??0
   p.lastBag=JSON.stringify(row?.stock??null)
   p.lastSpot=JSON.stringify(row?.location??null)
+  p.lastWork=JSON.stringify(row?.work??null)
+  if(row?.work&&p.navaUnlocked){
+   p.farmPaused=Object.fromEntries(Object.entries(structuredClone(row.work)).filter(([id])=>p.navaOwned?.includes(id)))
+  }
   if(row?.logsRev>p.wood?.rev)Object.assign(p.wood,{logs:0,rev:row.logsRev})
   resumeLocation(this.match,p,row?.location)
   if(!row?.stock)return
@@ -46,15 +51,17 @@ export class Carried{
   if(p.team||p.bot||p.trading&&!quit&&!p.dead)return
   const data=quit?'null':JSON.stringify(contents(p,this.match.huntMission))
   const logsRev=quit&&p.wood?.logs?p.wood.rev+1:0
-  if(periodic&&data===p.lastBag&&this.match.now<p.nextSpot)return
+  if(periodic&&!p.vehicle&&data===p.lastBag&&this.match.now<p.nextSpot)return
   const location=playerLocation(this.match,p)??null
-  const place=JSON.stringify(location)
+  const place=JSON.stringify(location),work=JSON.stringify(quit?null:pausedWork(p))
   p.nextSpot=this.match.now+5000
-  if(data===p.lastBag&&place===p.lastSpot&&!logsRev)return
+  if(data===p.lastBag&&place===p.lastSpot&&work===p.lastWork&&!logsRev)return
+  p.lastWork=work
   p.lastSpot=place
   p.lastBag=data
   const id=p.id,at=p.carriedAt=Math.max(Date.now(),(p.carriedAt??0)+1)
   const row={at,stock:JSON.parse(data),location,...(logsRev&&{logsRev})}
+  if(work!=='null')row.work=JSON.parse(work)
   this.recent.set(id,row)
   if(!this.write)return
   // El ingreso puede haber leído Mongo justo antes de completarse el

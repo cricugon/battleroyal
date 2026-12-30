@@ -8,8 +8,7 @@ import {inNava} from '../shared/nava.js'
 import {cabinPass} from '../shared/cabin.js'
 import {settleVault} from '../shared/vault.js'
 
-// Los viajes devuelven el vehículo al soltarlo. Conservar antes el punto
-// del viajero, sin reclamar el coche de otra persona al volver.
+// Conservar el lugar de la visita antes de cerrar el viaje.
 export function rememberTrip(match,p){
  if(p.dead||p.team||p.returnSpot)return
  if(p.lakeTrip||p.riverTrip)p.returnSpot=playerLocation(match,p)
@@ -54,7 +53,9 @@ export function resumeLocation(match,p,spot){
   Object.assign(p,{x,y,z,yaw,pitch:spot.pitch??0,deck,tunnel})
   if(river){
    p.harinaRoute='river'
-   p.riverTrip=riverVisit(match.now,null)
+   const car=match.cars.find(c=>c.riverOwner===p.id&&(c.vespino||c.tripUntil>match.now))
+   if(car)delete car.tripUntil
+   p.riverTrip=riverVisit(match.now,car?.id??null)
   }
   return true
  }

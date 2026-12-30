@@ -659,7 +659,10 @@ test('Alguacil · el carro viaja a la Vega, conserva la carga y paga solo al vol
  await users.updateOne(key,{$set:{wood:{logs:12,rev:1,bench:true}}})
  const {player:p,vega,socket}=await owner.join()
  const trade=(op,rev=p.wood.rev)=>vega({type:'woodSale',op,rev,count:999,price:2000})
+ // El saludo puede llegar antes del abono diario de entrada.
+ await match.publicCoins.flush()
  const before=p.wallet
+ assert.ok(Number.isFinite(before))
  assert.ok((await trade('borrow')).error)
  Object.assign(p,woodBuyer)
  assert.ok((await trade('borrow')).message)
@@ -708,6 +711,7 @@ test('Alguacil · el carro viaja a la Vega, conserva la carga y paga solo al vol
  const next=await owner.join()
  const again=truckFor(match.cars,p.id)
  assert.ok(inVega(again.x,again.z))
+ for(const field of ['x','z','yaw','trailerYaw'])assert.equal(again[field],truck[field])
  assert.equal(again.logs,12)
  match.mount(next.player,again)
  const back=await next.vega({type:'travel',to:'town'})

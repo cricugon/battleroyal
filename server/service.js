@@ -22,6 +22,7 @@ import {setupVega} from './vega.js'
 import {setupWoodTools} from './woodTools.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
+import {setupFleet} from './fleetRecovery.js'
 import {setupLynxQuota,setupLynxBait} from './lynxQuota.js'
 import {createRooms} from './rooms.js'
 import {setupRewards} from './rewards.js'
@@ -70,6 +71,11 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const {clients,online,publicRoom,duels,queue}=rooms
  const closeInbox=setupActivityInbox(app,auth,online)
  const {match}=publicRoom
+ const fleet=match.fleet=setupFleet(db,match,()=>{
+  // La versión nueva ya está aceptando jugadores. El cierre de transporte
+  // conserva la sesión y permite al cliente volver a conectar.
+  for(const socket of publicRoom.sockets.values())socket.conn.close()
+ })
  match.inventory.write=(id,row)=>{
   const filter={_id:new ObjectId(id),$or:[{carried:null},{'carried.at':{$lt:row.at}}]}
   const changes={$set:{carried:row}}
@@ -160,7 +166,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  })
  io.use(async(socket,next)=>{
   try{
-   const user=await auth.identify(socket.request,{forMatch:true})
+   let user=await auth.identify(socket.request,{forMatch:true})
    if(!user)return next(new Error('Vuelve a iniciar sesión.'))
    if(user.plotReturnPending&&!['duel','race'].includes(socket.handshake.auth?.mode)){
     return next(new Error('Vuelve a la portada y elige qué huerta devolver al Ayuntamiento.'))
@@ -169,6 +175,12 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
    const reason=rooms.admission(user.id,socket.handshake.auth)
    if(reason)return next(new Error(reason))
    if(!['race','duel'].includes(socket.handshake.auth?.mode)){
+    if(await fleet.enter()){
+     // La anterior instancia puede haber guardado la posición y la
+     // mochila mientras se entregaban los coches.
+     user=await auth.identify(socket.request,{forMatch:true})
+     if(!user)return next(new Error('Vuelve a iniciar sesión.'))
+    }
     await match.inventory.trades.get(user.id)
     if(toolChanges.has(user.id))user.woodTool=await toolChanges.get(user.id)??user.woodTool
    }
@@ -211,6 +223,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   const now=Date.now(),dt=Math.max(0,Math.min(.1,(now-last)/1000))
   last=now
   rooms.tick(now,dt)
+  fleet.tick(now)
  },25)
  const check=setInterval(()=>{
   for(const s of clients.values()){
@@ -233,14 +246,15 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  },15000)
  async function close(){
   closeInbox()
-  await Promise.all([closeRestartNotice(),suspensions.close()])
   clearInterval(loop);clearInterval(check);clearInterval(payments)
+  fleet.freeze()
   if(match.board)match.board.shutdown=true
-  await new Promise(resolve=>io.close(resolve))
+  await Promise.all([closeRestartNotice(),suspensions.close(),new Promise(resolve=>io.close(resolve))])
   await retry
   await rooms.close()
   await flushBait()
   await match.inventory.flush()
+  await fleet.flush()
   await Promise.all([...pending,...toolChanges.values(),history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
   // La última tala puede haber confirmado su XP al vaciar el banco de chopos.
   await match.publicCoins.flush()

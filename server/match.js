@@ -13,6 +13,7 @@ import {RiverTrip} from './riverTrip.js'
 import {KartLesson} from './kartLesson.js'
 import {Fishing} from './fishing.js'
 import {Carried} from './carried.js'
+import {abandonedCarMs} from './parkedFleet.js'
 import {rememberTrip,resumeLocation} from './playerLocation.js'
 import {inLake,inWater,onBeach} from '../shared/arquillo.js'
 import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
@@ -60,7 +61,6 @@ import {SMOKE_MS} from '../shared/smoking.js'
 import {activeUpgrades,gunSpec} from '../shared/store.js'
 
 const round=n=>Math.round(n*100)/100
-const abandonedCarMs=120000
 const botRadius=80
 const botRespawn=1500
 const botTruce=30000
@@ -451,7 +451,7 @@ export class Match{
   }else mission?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
-  this.storeBike(p)
+  this.storeBike(p,this.fleet?.suspend(p))
   returnTruck(this,p)
   p.connected=false;p.leftAt=this.now;p.input=still()
   if(!p.quit)this.inventory?.save(p)
@@ -471,7 +471,7 @@ export class Match{
   this.missionFor(p)?.release(p)
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
-  this.storeBike(p)
+  this.storeBike(p,!voluntary&&this.fleet?.suspend(p))
   returnTruck(this,p)
   this.history?.leave(p,this.now)
   this.inventory?.detach(p,voluntary)
@@ -642,11 +642,11 @@ export class Match{
   p.cinematic=false
   p.input=still()
  }
- storeBike(p){
+ storeBike(p,stored=false){
   const i=this.cars.findIndex(c=>c.vespino&&c.owner===p.id)
   if(i<0)return
   const [bike]=this.cars.splice(i,1)
-  this.hunting?.eject(bike)
+  if(!stored)this.hunting?.eject(bike)
   this.emit('parked',{id:bike.id,removed:true})
  }
  park(p,force=false){

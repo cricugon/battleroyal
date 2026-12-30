@@ -218,6 +218,10 @@ export class Hunting{
     delete c.cargoClaim
    }
    if(c.montero&&!mission)c.returnAt=now+monteroReturnMs
+   if(!mission){
+    m.inventory?.save(p)
+    m.fleet?.checkpoint()
+   }
    m.emit('parked',m.carState(c))
    return
   }

@@ -1,6 +1,18 @@
 import {newTractor} from '../shared/jules.js'
 import {recoverySpace} from '../shared/driving.js'
 import {furrows,farmLabels} from '../shared/navaRows.js'
+import {navaPlotAt} from '../shared/nava.js'
+
+// El cierre que cobra la labor solo vive en esta partida. Al volver,
+// la parcela, su revisión y el equipo vuelven a validarse antes de montar.
+function progress({action,choice,rev,marks,done,car:{x,z,yaw}}){
+ return {action,choice,rev,marks,done,position:{x,z,yaw}}
+}
+export function pausedWork(p){
+ const paused={...p.farmPaused},run=p.farmWork
+ if(run&&!run.saving)paused[run.plot]=progress(run)
+ return Object.keys(paused).length?paused:null
+}
 
 export class FieldWork{
  constructor(match){
@@ -11,15 +23,20 @@ export class FieldWork{
   const m=this.match,grid=furrows(t),model=plan.field.model
   const {action,choice}=plan,plot=t.id
   const old=p.farmPaused?.[plot]
-  const resume=old?.rev===rev&&old.action===action&&old.choice===choice
+  const resume=old?.rev===rev&&old.action===action&&old.choice===choice&&old.marks.length===grid.cols
   const marks=resume?old.marks:Array(grid.cols).fill(0)
   const done=resume?old.done:0
   const actors=m.occupants().filter(a=>a!==p)
   const lane=marks.findIndex(bits=>bits!==(1<<grid.rows)-1)
+  const spots=[]
+  const at=resume&&old.position
+  if(at&&navaPlotAt(at.x,at.z)?.id===plot)spots.push(at)
   for(let i=0;i<grid.cols;i++)for(let end=0;end<2;end++){
    const col=(lane+i)%grid.cols,fromNorth=(col+end)%2
-   const x=grid.x+col*grid.dx,z=fromNorth?t.z+8:t.z+t.depth-8
-   const car=newTractor('labor-'+ ++this.serial,{x,z,yaw:fromNorth?0:Math.PI})
+   spots.push({x:grid.x+col*grid.dx,z:fromNorth?t.z+8:t.z+t.depth-8,yaw:fromNorth?0:Math.PI})
+  }
+  for(const spot of spots){
+   const car=newTractor('labor-'+ ++this.serial,spot)
    car.farmPlot=plot
    car.farmModel=model
    car.farmTool=choice==='poultry'?'spreader':action
@@ -45,10 +62,9 @@ export class FieldWork{
   const run=p.farmWork
   delete p.farmWork
   this.match.missionCars.remove(car)
-  if(run?.done&&!run.saving&&p.navaOwned?.includes(run.plot)){
-   const {plot,action,choice,rev,marks,done}=run
-   ;(p.farmPaused??={})[plot]={action,choice,rev,marks,done}
-   this.match.notice(p,'Labor en pausa · Elige la misma labor para seguir en esta partida')
+  if(run&&!run.saving&&p.navaOwned?.includes(run.plot)){
+   ;(p.farmPaused??={})[run.plot]=progress(run)
+   this.match.notice(p,'Labor en pausa · Elige la misma labor para continuar')
   }
  }
  step(p){

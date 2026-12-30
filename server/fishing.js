@@ -67,8 +67,8 @@ export class Fishing{
  location(p){
   if(!p.lakeTrip||p.dead||p.team||p.bot||p.fishing&&p.fishing.kind!=='angling')return
   const {x,y,z,yaw}=p.lakeTrip,boat=p.fishing
-  // El coche ya vuelve a la carretera al liberar la visita. El lance,
-  // la picada y la captura nunca se reconstruyen a partir de la posición.
+  // El lance, la picada y la captura nunca se reconstruyen a partir
+  // de la posición. El aparcamiento se busca por dueño al reanudar.
   return {kind:'lake',origin:{x,y,z,yaw},x:p.x,y:0,z:p.z,yaw:boat?.yaw??p.yaw,pitch:boat?0:p.pitch,
    ...(boat&&{dock:boat.dock,...(boat.mate&&{mate:boat.mate})})}
  }
@@ -80,6 +80,13 @@ export class Fishing{
   const boat=dock!=null
   if(boat?(!Number.isInteger(dock)||!docks[dock]||!inWater(x,z,1.8)):!onBeach(x,z))return false
   p.lakeTrip={x:origin.x,z:origin.z,y:ground(origin.x,origin.z),yaw:origin.yaw}
+  const car=m.cars.find(c=>c.lakeOwner===p.id&&(c.vespino||c.tripUntil>m.now))
+  if(car){
+   Object.assign(p.lakeTrip,{car,slot:car.lakeSlot})
+   delete car.tripUntil
+   delete car.lakeSlot
+   delete car.lakeOrigin
+  }
   settle(p)
   if(boat){
    const pilots=[...m.players.values()].filter(q=>q.connected&&q.fishing?.kind==='angling'&&!q.fishing.passenger)
@@ -192,11 +199,21 @@ export class Fishing{
   if(warning)return m.notice(p,warning)
   if(car&&(car.copilot!=null||missionVehicle(car)))return m.notice(p,'Aparca primero y viaja a pie.')
   const used=new Set([...m.players.values()].filter(q=>q.lakeTrip?.car).map(q=>q.lakeTrip.slot))
+  for(const c of m.cars)if(c.lakeOwner&&c.lakeSlot!=null)used.add(c.lakeSlot)
   let slot=0
   while(used.has(slot))slot++
   p.lakeTrip=rod.arrive(p,car,slot)
   settle(p)
   if(car)m.emit('parked',m.carState(car))
+ }
+ releaseParking(car,now){
+  const at=roadReturn(this.match,{...car.lakeOrigin,car})??car.lakeOrigin
+  Object.assign(car,{x:at.x,y:at.y,z:at.z,yaw:at.yaw+Math.PI,speed:0,steer:0})
+  delete car.lakeOwner
+  delete car.lakeSlot
+  delete car.lakeOrigin
+  if(!car.vespino)car.returnAt=now
+  this.match.emit('parked',this.match.carState(car))
  }
  depart(p,leaving=false){
   const m=this.match,{car}=p.lakeTrip

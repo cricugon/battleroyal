@@ -56,6 +56,14 @@ La primera vez que entres con tu cuenta en la portada del servidor verás una ex
 
 En **Todos contra todos** puedes volver al punto donde estabas incluso después de un reinicio. Si el sitio está ocupado o no es accesible, el juego busca un punto libre cerca. Los vehículos compartidos quedan disponibles y los viajes de misión tienen sus propias reglas. Si has muerto, reapareces de la forma habitual.
 
+### Vehículos después de un reinicio
+
+Si ibas conduciendo, vuelves a pie junto al vehículo parado. La partida conserva el lugar, la orientación, los daños y la carga. Tu Vespino y el todoterreno con remolque siguen siendo de uso personal. El Montero y los turismos siguen disponibles para otros jugadores, con sus piezas de caza en el maletero.
+
+El tiempo de devolución **sigue corriendo durante el reinicio**. Si al Montero le quedaban cinco minutos de los treinta y el reinicio dura uno, le quedan cuatro. Un turismo abandonado vuelve a los dos minutos. Si el plazo ya se cumplió, busca el vehículo en su plaza habitual. Si la plaza está ocupada, espera a que se despeje. La carga viaja con el vehículo.
+
+Los coches de las misiones se rigen por cada encargo. Si estabas trabajando con tu tractor, vuelve a elegir la misma labor y el mismo producto en la parcela para continuar.
+
 - En pausa, **Cambiar de modo** vuelve a la portada y guarda tu equipo. También se conserva si vas al circuito, aceptas una invitación a otra modalidad o se corta la conexión. La mochila del pueblo se recupera al volver a Todos contra todos y queda separada del equipo del duelo.
 - **Salir** deja atrás las armas, la munición, los consumibles, la leña suelta y las capturas de la mochila. La posición, las herramientas permanentes, las jaulas con sus aves, la carga del [remolque del alguacil](#vender-leña-al-alguacil) y el contenido de los muebles se mantienen.
 - Si el navegador se cierra sin una orden de salida, el servidor conserva la carga. Una recarga o un corte de red pueden producir la misma desconexión que cerrar una pestaña.
@@ -248,7 +256,7 @@ En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M**
 - La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
 - Pulsa **G** o toca el **escudo** para equipar el mejor blindaje de la mochila. Se usa el reforzado (80 puntos) antes que el chaleco (55) y solo si mejora la protección que te queda. Cada impacto en el torso descuenta solo la protección utilizada. Los vendajes curan 30 y el botiquín restablece la salud completa.
 - Al morir dejas el equipo en el suelo y reapareces a los 5 segundos con 100 de salud y sin objetos. La protección inicial de 7 segundos termina al disparar. Los objetos que suelta un jugador desaparecen a los dos minutos. Los puntos fijos se reponen a los 30 segundos y las armas a los 43.
-- La sesión, las bajas y las muertes totales se guardan en MongoDB. En Todos contra todos, el servidor guarda también el equipo y la última posición por cuenta. Comprueba los cambios de equipo cada segundo, la posición cada cinco segundos y ambos al desconectar. La clasificación de la partida y el botín del suelo se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala.
+- La sesión, las bajas y las muertes totales se guardan en MongoDB. En Todos contra todos, el servidor guarda también el equipo y la última posición por cuenta. Comprueba el equipo y los vehículos cada segundo, la posición a pie cada cinco segundos y el estado de la partida al cerrar el servicio. Si el proceso se interrumpe de golpe, se recupera la última copia confirmada. La clasificación de la partida y el botín del suelo se mantienen en el proceso de Node.js. Usa una sola instancia de la aplicación para la sala.
 - En **Todos contra todos**, tras un corte de red el personaje permanece hasta 25 segundos en el mapa y puede recibir daño. Si sobrevive, el equipo sigue guardado aunque tardes más en volver. En **Duelo por equipos** tu plaza se mantiene hasta el final de la partida y el personaje desaparece del mapa mientras estás fuera. Las monedas del duelo siguen [sus propias reglas](#duelo-por-equipos).
 
 ### Jugar con mando
@@ -646,7 +654,7 @@ Compra el **arado** (1.045), la **sembradora** (1.285) y la **segadora** (1.495)
 
 Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. Elige cada labor por separado. Labra, siembra, abona si quieres antes de que madure y cosecha. El purín cuesta **100 monedas/ha** y la gallinaza **150 monedas/ha**. El plazo comienza al sembrar y sigue corriendo mientras estás desconectado.
 
-- Con el **Sierra** y el **Vega**, pulsa **Conducir** y recorre las flechas con los mandos habituales del coche. Los tramos terminados se vuelven verdes en el plano. Puedes frenar y bajar para pausar. Elige otra vez la misma labor y producto durante la partida para continuar. Las reservas se descuentan al terminar.
+- Con el **Sierra** y el **Vega**, pulsa **Conducir** y recorre las flechas con los mandos habituales del coche. Los tramos terminados se vuelven verdes en el plano. Puedes frenar y bajar para pausar. Para continuar, elige otra vez la misma labor y el mismo producto. Incluso tras un reinicio, conservarás los tramos si la parcela sigue siendo tuya y la labor sigue pendiente. Las reservas se descuentan al terminar.
 - También puedes **Contratar a Jules** para cualquiera de las cuatro labores con esos dos modelos. Usa tu tractor, tus aperos y tus productos. Ves el jornal de la parcela antes de pagar y Jules termina la labor en 10 segundos.
 - Con el **Nava**, el tractor hace solo la labor que elijas sin pagar jornales. Los tres modelos dan la misma cosecha.
 
@@ -715,7 +723,7 @@ Acércate a pie al círculo de la puerta y pulsa **E** o toca **Alguacil · Leñ
 3. Para volver por la pista, frena y pulsa **R** al volante o toca **Dar la vuelta**. Aparca a menos de **20 m** del portal del alguacil y baja del coche.
 4. Vuelve a la puerta y elige **Vender carga del carro**. Te paga el remolque entero sin descargarlo. La leña de la mochila se vende aparte. Puedes volver a la Vega o **Devolver 4×4 y remolque** en la puerta cuando el carro esté vacío.
 
-Si dejaste el 4×4 vacío lejos, puedes pedirlo otra vez en la puerta. Si lleva leña, tendrás que traerlo conduciendo. Al reconectar con carga, busca el vehículo en la Bolea si ya habías traído la leña al pueblo o en la entrada de la Vega si seguías fuera. Si no había hueco, vuelve a pedirlo al alguacil.
+Si dejaste el 4×4 vacío lejos, puedes pedirlo otra vez en la puerta. Si lleva leña, tendrás que traerlo conduciendo. Al reconectar, el carro conserva el sitio y la carga. Si se guardó leña antes de que el servidor registrase la posición del vehículo, búscalo en la Bolea si ya habías vuelto al pueblo o en la entrada de la Vega si seguías fuera. Si no había hueco, vuelve a pedirlo al alguacil.
 
 #### Fabricar muebles
 
@@ -828,7 +836,7 @@ Busca las señales **P** en los mapas de **Todos contra todos**. Si ya tienes mo
 - **La Nava**, junto a la entrada desde Robledo y a la salida hacia la Vega.
 - **El Cubillo**, en el acceso desde la Vega y en los dos extremos de la N-322, hacia Robledo y hacia el Arquillo.
 
-Acércate a pie y pulsa **E**, usa el botón de interacción del mando o toca **Recoger mi Vespino**. Si hay una plaza libre, aparecerás ya montado. Si están todas ocupadas, tu moto se queda donde la dejaste. Puedes recuperarla desde cualquier aparcamiento, incluso si la dejaste lejos. Al desconectarte se retira de la partida y puedes volver a recogerla en la siguiente sesión. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
+Acércate a pie y pulsa **E**, usa el botón de interacción del mando o toca **Recoger mi Vespino**. Si hay una plaza libre, aparecerás ya montado. Si están todas ocupadas, tu moto se queda donde la dejaste. Puedes recuperarla desde cualquier aparcamiento, incluso si la dejaste lejos. Tras un corte de conexión o un reinicio, recuperas la moto donde se quedó, con las piezas instaladas y la caza que llevabas atada. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
 
 ### Taller de Vespino
 
@@ -963,7 +971,7 @@ Al alejaros de la playeta podéis pulsar **Pescar** a la vez. Cada uno usa su ca
 
 Para bajar, atracad en cualquiera de los cuatro amarres. Cada uno baja por su cuenta. Si uno baja, muere o pierde la conexión, el otro conserva el lance y se queda al timón.
 
-Al reconectar, recuperas la plaza de acompañante si sigue libre y tu compañero está a menos de tres metros del punto donde te quedaste. Si ya se alejó, vuelves en otro hidropedal en ese punto o cerca. El lance interrumpido se cancela y el cebo que ya lanzaste se pierde. Si habías traído un vehículo, vuelve al acceso de origen al desconectarte. Desde el aparcamiento puedes regresar a pie por donde llegaste.
+Al reconectar, recuperas la plaza de acompañante si sigue libre y tu compañero está a menos de tres metros del punto donde te quedaste. Si ya se alejó, vuelves en otro hidropedal en ese punto o cerca. El lance interrumpido se cancela y el cebo que ya lanzaste se pierde. En un reinicio, el Vespino sigue en el aparcamiento. Si viniste en un turismo, tienes dos minutos para recuperar el mismo coche antes de que vuelva a su plaza. En una desconexión corriente, el vehículo regresa al acceso de origen. Desde el aparcamiento puedes regresar a pie por donde llegaste.
 
 ## Pescar cangrejos en el río
 
