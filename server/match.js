@@ -20,7 +20,7 @@ import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
-import {returnTruck,turnTruck,updateTrailerHeight} from './woodTruck.js'
+import {returnTruck,turnTruck,resetWoodTruck,updateTrailerHeight} from './woodTruck.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,baitRequirement,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RECONNECT_MS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
@@ -527,7 +527,8 @@ export class Match{
    ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,
     extraCargo:car.extraCargo,expiresAt:car.expiresAt}),
    ...(car.vespino&&{vespino:car.vespino,bikeParts:car.bikeParts??[],owner:car.owner,seed:0}),
-   ...(car.woodTruck&&{woodTruck:true,owner:car.owner,logs:car.logs,trailerYaw:car.trailerYaw,seed:car.seed}),
+   ...(car.woodTruck&&{woodTruck:true,owner:car.owner,logs:car.logs,trailerYaw:car.trailerYaw,
+    seed:car.seed,recoveredAt:car.recoveredAt}),
    ...((car.cupra||car.crayfish||car.harinaRoute)&&{harinaRoute:car.harinaRoute||false}),
    ...(car.riverOwner!=null&&{riverOwner:car.riverOwner}),
    ...(car.crayfish&&{nico:!!car.nico}),
@@ -838,6 +839,7 @@ export class Match{
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
    if(v.type==='forageUnload')return this.forage.unload(p)
+   if(v.type==='resetWoodTruck')return this.notice(p,resetWoodTruck(this,p))
    if(v.type==='missionRecover'&&p.vehicle?.woodTruck){
     const {error}=turnTruck(this,p)
     if(error)this.notice(p,error)

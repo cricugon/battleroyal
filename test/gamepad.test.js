@@ -75,6 +75,23 @@ test('Restablecer respeta los botones de conducción personalizados',()=>{
  assert.equal(preferences({bindings:{recover:''}}).bindings.recover,'')
 })
 
+test('El atajo del 4×4 es propio de la conducción y deja libres las maniobras y los karts',()=>{
+ const {device,events,poll}=setup()
+ poll('car')
+ device.buttons[3].value=1
+ poll('car');poll('car')
+ poll('foot')
+ assert.deepEqual(events,['+resetWoodTruck','-resetWoodTruck'])
+ device.buttons[3].value=0
+ poll('foot')
+ device.buttons[3].value=1
+ poll('foot')
+ assert.equal(events.at(-1),'+next')
+ assert.ok(!contexts.kart.includes('resetWoodTruck'))
+ assert.equal(preferences({bindings:{recover:'b3'}}).bindings.resetWoodTruck,'')
+ assert.equal(preferences({bindings:{resetWoodTruck:'b5'}}).bindings.resetWoodTruck,'b5')
+})
+
 test('Los atajos de página respetan botones personalizados, antiguos y sin asignar',()=>{
  const legacy=preferences({bindings:{up:'b4'}})
  assert.equal(legacy.bindings.up,'b4')

@@ -725,6 +725,10 @@ Acércate a pie al círculo de la puerta y pulsa **E** o toca **Alguacil · Leñ
 3. Para volver por la pista, frena y pulsa **R** al volante o toca **Dar la vuelta**. Aparca a menos de **20 m** del portal del alguacil y baja del coche.
 4. Vuelve a la puerta y elige **Vender carga del carro**. Te paga el remolque entero sin descargarlo. Una carga completa de 750 troncos vale **1.500 monedas**. La leña de la mochila se vende aparte. Puedes volver a la Vega o **Devolver 4×4 y remolque** en la puerta cuando el carro esté vacío.
 
+Si te atascas en la Vega, frena y toca **Restablecer 4×4** o pulsa **K**. También puedes hacerlo a pie a menos de 7 m de tu coche o del remolque. El conjunto queda alineado en un camino, una senda o un pasillo cercano de la chopera, con toda la leña. Si vas a pie, el aviso te indica a qué distancia ha quedado. Entre maniobras hay que esperar 5 segundos.
+
+Con el mando predeterminado, pulsa **Y** o **△** al volante. A pie, mantén **LT** o **L2** y pulsa **Y** o **△**.
+
 Si dejaste el 4×4 vacío lejos, puedes pedirlo otra vez en la puerta. Si lleva leña, tendrás que traerlo conduciendo. Al reconectar, el carro conserva el sitio y la carga. Si se guardó leña antes de que el servidor registrase la posición del vehículo, búscalo en la Bolea si ya habías vuelto al pueblo o en la entrada de la Vega si seguías fuera. Si no había hueco, vuelve a pedirlo al alguacil.
 
 #### Fabricar muebles

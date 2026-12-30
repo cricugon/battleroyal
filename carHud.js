@@ -11,7 +11,7 @@ import {inVega} from './shared/vega.js'
 
 // All game modes share one prompt and dashboard. The left stick remains
 // available for steering while the other thumb brakes or opens the door.
-export function carHud(toggle,send=()=>{},onRecover){
+export function carHud(toggle,send=()=>{},onRecover,onResetTruck){
  const get=id=>document.getElementById(id)
  get('hud').insertAdjacentHTML('beforeend',`
   <button id="getIn" hidden aria-keyshortcuts="C">
@@ -39,10 +39,15 @@ export function carHud(toggle,send=()=>{},onRecover){
      <kbd>R</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.3 8.3 0 1 1 1 6M4 4v6h6"/></svg>
      <span>Desatascar</span>
     </button>
+    <button id="resetWoodTruck" type="button" hidden aria-keyshortcuts="K" title="Recolocar el 4×4 y su remolque cerca sin perder la leña">
+     <kbd>K</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+     <span>Restablecer 4×4</span>
+    </button>
    </div>
   </div>`)
  const cockpit=get('cockpit'),prompt=get('getIn'),brake=get('brake'),out=get('getOut')
  const reset=get('recoverVehicle'),caption=reset.querySelector('span'),exit=get('copilotExit')
+ const rescue=get('resetWoodTruck'),rescueText=rescue.querySelector('span')
  const speed=get('speed'),gear=get('gear'),bar=get('speedBar'),title=get('track')
  const rider=get('copilotName')
  const stationName=get('stationName')
@@ -60,6 +65,12 @@ export function carHud(toggle,send=()=>{},onRecover){
   if(!cockpit.hidden&&!reset.hidden&&!reset.disabled)onRecover()
  }
  reset.onclick=recover
+ function resetTruck(){
+  if(rescue.hidden)return false
+  if(!rescue.disabled)onResetTruck()
+  return true
+ }
+ rescue.onclick=resetTruck
  brake.onpointerdown=e=>{
   brake.setPointerCapture(e.pointerId)
   braking=true;send()
@@ -71,7 +82,7 @@ export function carHud(toggle,send=()=>{},onRecover){
  function key(button,name){
   if(button.firstElementChild.textContent!==name)button.firstElementChild.textContent=name
  }
- function paint(car,available,label,missionPrompt=false,mission,now,copilot=false){
+ function paint(car,available,label,missionPrompt=false,mission,now,copilot=false,truck=null){
   if(car?.destroyed)car=null
   // En la zona de descarga el mismo botón del mando confirma la acción.
   const shortcut=(!missionPrompt&&(available||car||copilot)&&label?.('car'))||'C'
@@ -110,6 +121,20 @@ export function carHud(toggle,send=()=>{},onRecover){
   }
   const canRecover=!!(car?.woodTruck||(missionVehicle(car)||car?.montero&&huntingTrip(mission))&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
+  const canReset=!!(truck&&onResetTruck)
+  if(rescue.hidden===canReset)rescue.hidden=!canReset
+  if(canReset){
+   // A pie el botón sigue disponible aunque no sea posible subir al coche.
+   const anchor=car?reset:prompt
+   if(rescue.parentElement!==anchor.parentElement)anchor.after(rescue)
+   const aim=label?.('aim'),next=label?.('next')
+   const pad=car?label?.('resetWoodTruck'):aim&&next&&aim+' + '+next
+   key(rescue,pad||'K')
+   const wait=recoverySeconds(truck,now)
+   if(rescue.disabled!==!!wait)rescue.disabled=!!wait
+   const text=wait?'4×4 · '+wait+' s':'Restablecer 4×4'
+   if(rescueText.textContent!==text)rescueText.textContent=text
+  }
   if(!car)return
   const passenger=car.investor&&!car.sphinx&&car.owner!==null?'Inversor Misterioso':car.nico?'Axel':car.rider?.name
   const detail=car.woodTruck?'Leña · '+(car.logs??0)+'/'+truckCapacity+' troncos':
@@ -159,5 +184,5 @@ export function carHud(toggle,send=()=>{},onRecover){
   const track=radioMuted()?'Silenciada':radioTitle(car,station)
   if(title.textContent!==track)title.textContent=track
  }
- return {paint,release,recover,get braking(){return braking}}
+ return {paint,release,recover,resetTruck,get braking(){return braking}}
 }

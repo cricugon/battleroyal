@@ -1,7 +1,7 @@
 import {actions,groups,conflicts,preset,preferences,readPreferences,storageKey,devices,inputName,snapshot,detect} from './gamepadConfig.js'
 
 const solo=['weather','slot4','slot5','slot6','slot7']
-const online=['pickup','heal','scores','skip']
+const online=['pickup','heal','scores','skip','resetWoodTruck']
 const duel=['uav','airstrike']
 
 export function setupGamepad(button,apply){

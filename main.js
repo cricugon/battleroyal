@@ -13,6 +13,7 @@ import {touchDevice} from './touchDevice.js'
 import {carHud} from './carHud.js'
 import {handsBusy as carryingLamb} from './shared/cordero.js'
 import {nearCar} from './shared/driving.js'
+import {canResetWoodTruck,truckFor} from './shared/woodTruck.js'
 import {copilotEye,copilotYaw,copilotPitch} from './shared/montero.js'
 import {createBarVoice} from './online/barVoice.js'
 import {aviaryCalls} from './online/aviaryCalls.js'
@@ -112,6 +113,8 @@ export async function game(socket,duel,accountId,openWallet){
  let henChores,vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt,workshop,road
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
+ },()=>{
+  if(active())dispatch({type:'resetWoodTruck'})
  })
  const replay=new KillReplay(),cut=new ReplayTransition(by('replayCut'))
  let mode='initial',wasPlaying=false,mapFromPause=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
@@ -460,6 +463,7 @@ export async function game(socket,duel,accountId,openWallet){
   if(k==='KeyF'){full();return}
   if(mode==='initial'&&['KeyW','KeyS','KeyA','KeyD','Enter','KeyE','Space'].includes(k)||mode==='pausemenu'&&k==='Enter')play()
   if(!active())return
+  if(k==='KeyK')return dash.resetTruck()
   if(hunt?.control(k)||vega?.control(k))return
   if(k==='KeyN'&&job?.freeBird())return
   if(k==='KeyT'&&games?.toggle())return
@@ -536,6 +540,8 @@ export async function game(socket,duel,accountId,openWallet){
    if(awaitingClick)tip()
    if(action==='sound')return volume()
    if(action==='fullscreen')return full()
+   if(action==='resetWoodTruck')return dash.resetTruck()
+   if(action==='next'&&controls.down('aim')&&dash.resetTruck())return
    if(hunt?.control(action)||vega?.control(action))return
   if(action==='holster'&&job?.freeBird())return
    if(action==='prev'&&insideBar(p)&&voice?.open())return
@@ -1240,7 +1246,11 @@ export async function game(socket,duel,accountId,openWallet){
   traffic?.update(dt,p);entities.update(dt,p,!!henShot||!!shot&&p.fishing?.kind!=='angling',now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot&&me.mission.phase!=='carryPan',job?.loadingId)
   paintFarmWork(p,driving,now)
-  dash.paint(driving,active()&&!left&&!carrying&&!p.lakeTrip&&!me.vehicle&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now(),!!windowCar&&!me.dead)
+  // El dueño puede estar junto al remolque aunque la puerta haya quedado bloqueada.
+  const truck=outdoors&&!me.mission&&!me.swing&&!vega?.working&&inVega(me.x,me.z)&&(driving||truckFor(fleet.cars,me.id))
+  const available=active()&&!left&&!carrying&&!p.lakeTrip&&!me.vehicle&&!me.crossing&&nearCar(fleet.cars,p)
+  dash.paint(driving,available,controls.label,job?.prompted,me.mission,now,!!windowCar&&!me.dead,
+   truck&&canResetWoodTruck(me,truck)?truck:null)
   const upgraded=me.storeUpgrades?.includes(me.weapon+'-scope')
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)

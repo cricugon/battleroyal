@@ -11,7 +11,7 @@ export const groups={
   aim:'Apuntar',fire:'Disparar o golpear',reload:'Recargar',next:'Arma siguiente',prev:'Arma anterior',holster:'Guardar o sacar arma',
   uav:'Usar UAV',airstrike:'Bombardeo',slot1:'Arma 1',slot2:'Arma 2',slot3:'Arma 3',slot4:'Arma 4',slot5:'Arma 5',slot6:'Arma 6',slot7:'Cuchillo'
  },
- 'Coche':{car:'Subir o bajar',accelerate:'Acelerar',reverse:'Frenar o retroceder',steerLeft:'Girar a la izquierda',steerRight:'Girar a la derecha',brake:'Freno de mano',recover:'Viajar o restablecer vehículo de misión'},
+ 'Coche':{car:'Subir o bajar',accelerate:'Acelerar',reverse:'Frenar o retroceder',steerLeft:'Girar a la izquierda',steerRight:'Girar a la derecha',brake:'Freno de mano',recover:'Viajar o restablecer vehículo de misión',resetWoodTruck:'Restablecer 4×4 en la Vega'},
  'Menús':{
   pause:'Pausa o continuar',map:'Mapa',scores:'Jugadores',sound:'Silenciar o activar sonido',fullscreen:'Pantalla completa',
   accept:'Iniciar o aceptar',cancel:'Volver',skip:'Saltar escena o repetición',
@@ -25,7 +25,7 @@ const pages=['pagePrev','pageNext']
 const menus=['pause','accept','cancel',...pages,'up','down','west','east']
 export const contexts={
  foot:[...common,...Object.keys(groups['A pie']),...Object.keys(groups.Combate)],
- kart:[...common,...Object.keys(groups.Coche).slice(1),'lookLeft','lookRight','lookUp','lookDown'],
+ kart:[...common,...Object.keys(groups.Coche).slice(1).filter(a=>a!=='resetWoodTruck'),'lookLeft','lookRight','lookUp','lookDown'],
  car:[...common,...Object.keys(groups.Coche).slice(1)],
  replay:['skip','pause'],cinematic:['skip','pause'],initial:['accept','pause'],menu:menus,pause:menus
 }
@@ -43,7 +43,7 @@ export function preset(alternative=false){
   left:'a0-',right:'a0+',forward:'a1-',back:'a1+',lookLeft:'a2-',lookRight:'a2+',lookUp:'a3-',lookDown:'a3+',
   jump:'b0',car:'b1',reload:'b2',next:'b3',pickup:'b4',prev:'b5',aim:'b6',fire:'b7',map:'b8',pause:'b9',run:'b10',holster:'b11',
   uav:'b12',inventory:'b13',heal:'b14',airstrike:'b15',scores:'b17',
-  accelerate:'b7',reverse:'b6',brake:'b0',steerLeft:'a0-',steerRight:'a0+',recover:'b2',
+  accelerate:'b7',reverse:'b6',brake:'b0',steerLeft:'a0-',steerRight:'a0+',recover:'b2',resetWoodTruck:'b3',
   accept:'b0',cancel:'b1',skip:'b0',pagePrev:'b4',pageNext:'b5',up:'b12',down:'b13',west:'b14',east:'b15',
   ...alternative&&{aim:'b4',fire:'b5',pickup:'b6',prev:'b7'}
  }
@@ -58,7 +58,7 @@ export function preferences(data){
   if(typeof code==='string'&&/^(?:b\d{1,3}|a\d{1,3}[-+<>]|)$/.test(code))bindings[action]=code
  }
  // Los nuevos atajos no deben pisar botones personalizados en versiones anteriores.
- for(const action of [...pages,'recover']){
+ for(const action of [...pages,'recover','resetWoodTruck']){
   if(data?.bindings?.[action]===undefined&&conflicts(bindings,action,bindings[action]).length)bindings[action]=''
  }
  const number=(n,min,max,fallback)=>Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback

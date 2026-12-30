@@ -59,7 +59,7 @@ function setup(t){
     const event=once(socket,'welcome',{signal:AbortSignal.timeout(9000)})
     socket.connect()
     const [welcome]=await event
-    return {welcome,p:service.match.players.get(id),vega:q=>socket.timeout(4000).emitWithAck('vega',q)}
+    return {welcome,p:service.match.players.get(id),socket,vega:q=>socket.timeout(4000).emitWithAck('vega',q)}
    }
   }
  }
@@ -106,6 +106,30 @@ test('El rescate sobrevive al relevo, conserva el remolque y no se repite si el 
  assert.deepEqual(pose(await result()),road(210))
  assert.deepEqual(pose(car),road(210))
  assert.equal((await users.findOne(owner.key)).wood.trailer,704)
+})
+
+test('El botón del conductor guarda el 4×4 con la carga completa incluso al reiniciar acto seguido',integration,async t=>{
+ const {boot,users}=setup(t),old=await boot()
+ const owner=await old.register('Avellano',{wood:{trailer:750,rev:4}})
+ const {p,socket}=await old.join(owner),m=old.match
+ const truck=truckFor(m.cars,p.id)
+ Object.assign(truck,{x:4038.2,z:-4302.4,y:9.26,yaw:-.92,trailerYaw:-1.89})
+ m.mount(p,truck)
+ const changed=once(socket,'parked',{signal:AbortSignal.timeout(5000)})
+ socket.emit('action',{type:'resetWoodTruck'})
+ const [moved]=await changed
+ assert.equal(moved.id,truck.id)
+ assert.notEqual(moved.x,4038.2)
+ assert.equal(moved.logs,750)
+ assert.equal(moved.yaw,moved.trailerYaw)
+ await old.stop()
+ const next=await boot(),back=await next.join(owner)
+ const saved=truckFor(back.welcome.cars,owner.id)
+ assert.deepEqual(pose(saved),pose(moved))
+ assert.equal(saved.recoveredAt,moved.recoveredAt)
+ assert.equal(saved.logs,750)
+ assert.equal((await users.findOne(owner.key)).wood.trailer,750)
+ assert.ok(Math.hypot(back.p.x-saved.x,back.p.z-saved.z)<5)
 })
 
 test('Reinicio · guarda la moto, la caza, el enganche y la carga que solo se puede cobrar una vez',integration,async t=>{

@@ -35,6 +35,17 @@ export function atTrailer(p,car){
  return hypot(p.x-x,p.z-z)<=3.25&&abs(p.y-(inVega(x,z)?vegaHeight(x,z):y))<2.1
 }
 
+// El dueño puede quedarse a pie al otro lado de un árbol, sin acceso
+// a la puerta. Medir también desde el eje, incluso en pendiente.
+export function canResetWoodTruck(p,car){
+ if(!p?.id||p.dead||p.team||p.cinematic||p.hunt||p.copilot||!car?.woodTruck||
+    car.owner!==p.id||car.destroyed||car.copilot!=null||!inVega(car.x,car.z))return false
+ if(p.vehicle)return (p.vehicle===car||p.vehicle===car.id)&&car.driver===p.id
+ if(car.driver!=null||!inVega(p.x,p.z))return false
+ const axle=trailerPoint(car)
+ return hypot(p.x-car.x,p.z-car.z)<=7||hypot(p.x-axle.x,p.z-axle.z)<=7
+}
+
 export function truckAtBuyer(car){
  return !!car?.woodTruck&&car.driver==null&&abs(car.speed??0)<=.1&&
   hypot(car.x-woodBuyer.x,car.z-woodBuyer.z)<=20

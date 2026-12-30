@@ -4,8 +4,8 @@ import {fileURLToPath} from 'node:url'
 import {createRequire} from 'node:module'
 import {buildSync} from 'esbuild'
 import {woodBuyer} from '../shared/woodBuyer.js'
-import {truckFor,truckAtBuyer,atTrailer,trailerPoint,truckCapacity,trailerAxle,hitchDistance} from '../shared/woodTruck.js'
-import {groves,inVega,vegaEntry,vegaHeight} from '../shared/vega.js'
+import {truckFor,truckAtBuyer,atTrailer,trailerPoint,truckCapacity,trailerAxle,hitchDistance,canResetWoodTruck} from '../shared/woodTruck.js'
+import {groves,inVega,vegaEntry,vegaHeight,vegaEnd,trailHeads,trailZ,onVegaTrack} from '../shared/vega.js'
 import {townReturn,atEntry} from '../shared/vegaTravel.js'
 import {cargoVehicle} from '../shared/hunting.js'
 import {monteroFishingNotice} from '../shared/montero.js'
@@ -18,11 +18,12 @@ const {outputFiles}=buildSync({
   export * from './shared/driving.js'
   export * from './server/woodTruck.js'
   export {moveTraveller} from './server/vega.js'
+  export {onlineCars} from './online/cars.js'
  `},platform:'node',bundle:true,format:'cjs',external:['mongodb'],write:false
 })
 new Function('module','require',outputFiles[0].text)(bundle,createRequire(import.meta.url))
 const {Match,carBlocks,exitPoint,nearCar,drive,recoverySpace,restoreCars,
- loanTruck,returnTruck,turnTruck,rescueTruck,moveTraveller}=bundle.exports
+ loanTruck,returnTruck,turnTruck,rescueTruck,moveTraveller,onlineCars}=bundle.exports
 
 function game(){
  const m=new Match({now:100000,crowd:false})
@@ -95,6 +96,125 @@ test('El rescate respeta conductores, obstáculos y otros dueños, incluso con e
  assert.equal(row.logs,750)
  assert.equal(truckFor(m.cars,p.id),undefined)
  assert.ok(recoverySpace(row,m.cars,m.occupants()))
+})
+
+test('Restablecer el 4×4 en la ladera endereza el remolque y conserva al conductor y la leña',()=>{
+ const {m,p,car}=game(),fleet=onlineCars()
+ Object.assign(car,{x:4038.2,z:-4302.4,y:9.26,yaw:-.92,trailerYaw:-1.89,logs:704,steer:.6})
+ p.wood={rev:12,trailer:704,logs:5}
+ m.mount(p,car)
+ fleet.reset([m.carState(car)])
+ const update=()=>{
+  const me=m.publicState(p)
+  fleet.sync([me],me)
+  assert.ok(canResetWoodTruck(me,fleet.cars[0]))
+ }
+ update()
+ car.speed=3
+ const request={type:'resetWoodTruck',x:woodBuyer.x,z:woodBuyer.z,logs:1}
+ m.action(p,request)
+ assert.equal(car.x,4038.2)
+ car.speed=0
+ m.action(p,request)
+ assert.ok(onVegaTrack(car.x,car.z)&&car.x>4020)
+ assert.ok(Math.hypot(car.x-4038.2,car.z+4302.4)<15)
+ assert.ok(recoverySpace(car,m.cars,m.occupants()))
+ assert.equal(car.trailerYaw,car.yaw)
+ assert.equal(car.recoveredAt,m.now)
+ assert.equal(car.steer,0)
+ assert.equal(p.vehicle,car)
+ assert.equal(p.x,car.x)
+ assert.equal(p.z,car.z)
+ assert.equal(car.logs,704)
+ assert.deepEqual(p.wood,{rev:12,trailer:704,logs:5})
+ update()
+ assert.ok(Math.abs(fleet.cars[0].x-car.x)<.01)
+ assert.equal(fleet.cars[0].recoveredAt,m.now)
+ const z=car.z
+ for(let i=0;i<24;i++)drive(car,{forward:1},.05,m.cars)
+ assert.ok(car.z>z+3)
+})
+
+test('Restablecer a pie funciona desde el carro y solo para su dueño cerca, incluso sin poder subir',()=>{
+ const {m,p,car}=game(),other=m.join({id:'b'.repeat(24),name:'Bea'}),fleet=onlineCars()
+ const act=who=>m.action(who,{type:'resetWoodTruck',id:car.id})
+ assert.ok(!canResetWoodTruck(p,car))
+ Object.assign(car,{x:4038.2,z:-4302.4,y:9.26,yaw:-.92,trailerYaw:-1.89,logs:750})
+ const axle=trailerPoint(car)
+ Object.assign(other,axle)
+ fleet.reset([m.carState(car)])
+ const before={...car}
+ act(other)
+ act(p)
+ assert.deepEqual(car,before)
+ Object.assign(p,{...axle,x:axle.x+3.1})
+ assert.ok(canResetWoodTruck(p,car))
+ assert.equal(nearCar(m.cars,p),null)
+ const pos=[p.x,p.y,p.z]
+ act(p)
+ assert.equal(car.recoveredAt,m.now)
+ assert.equal(p.vehicle,null)
+ assert.deepEqual([p.x,p.y,p.z],pos)
+ assert.equal(car.logs,750)
+ fleet.park(m.carState(car))
+ fleet.sync([])
+ assert.equal(fleet.cars[0].recoveredAt,m.now)
+ assert.equal(fleet.cars[0].x,car.x)
+ assert.equal(fleet.cars[0].logs,750)
+ Object.assign(p,exitPoint(car,m.cars,m.occupants()))
+ assert.equal(nearCar(m.cars,p),car)
+ m.now+=4999
+ act(p)
+ assert.equal(car.recoveredAt,m.now-4999)
+ m.now++
+ act(p)
+ assert.equal(car.recoveredAt,m.now)
+})
+
+test('Si no hay hueco para el 4×4 y el carro, se mantiene todo en su sitio hasta que quede libre',()=>{
+ const {m,p,car}=game()
+ Object.assign(car,{x:4000,z:-4210,y:0,yaw:0,trailerYaw:.22,logs:750})
+ m.mount(p,car)
+ const original={...car}
+ const crowd=[]
+ for(let x=3998;x<=4002;x++)for(let z=-4220;z<=-4200;z+=2)crowd.push({x,z})
+ m.occupants=()=>crowd
+ m.action(p,{type:'resetWoodTruck'})
+ assert.deepEqual(car,original)
+ m.now+=1000
+ crowd.splice(0,crowd.length,{x:4000,z:-4214.85})
+ m.action(p,{type:'resetWoodTruck'})
+ assert.equal(car.recoveredAt,m.now)
+ assert.equal(car.logs,750)
+ assert.ok(!carBlocks([car],crowd[0].x,crowd[0].z))
+ assert.ok(recoverySpace(car,m.cars,crowd))
+})
+
+test('Restablecer en los ramales, los extremos y las cuatro choperas deja espacio para arrancar y bajar',()=>{
+ const {m,p,car}=game()
+ m.mount(p,car)
+ function reset(x,z){
+  m.now+=6000
+  Object.assign(car,{x,y:vegaHeight(x,z),z,yaw:1.9,trailerYaw:1,logs:750,speed:0})
+  m.seat(p,car)
+  m.action(p,{type:'resetWoodTruck'})
+  assert.equal(car.recoveredAt,m.now,'Sin hueco en '+[x,z])
+  assert.ok(Math.hypot(car.x-x,car.z-z)<=25)
+  assert.ok(recoverySpace(car,m.cars,m.occupants()))
+  assert.equal(car.yaw,car.trailerYaw)
+  assert.equal(car.logs,750)
+ }
+ for(const head of trailHeads){
+  reset(4015,trailZ(head,4015))
+  assert.ok(onVegaTrack(car.x,car.z)&&Math.sin(car.yaw)<0)
+ }
+ for(const z of [vegaEnd+3,vegaEntry.z-1])reset(4000,z)
+ for(const g of groves){
+  reset(g.x+5,g.gateZ)
+  assert.equal(car.yaw,Math.PI/2)
+  for(let i=0;i<400&&car.x<3998;i++)drive(car,{forward:car.speed<4?1:0},.05,m.cars)
+  assert.ok(car.x>=3998)
+ }
 })
 
 test('El remolque sigue los giros y detiene la marcha atrás ante un peatón o un coche',()=>{

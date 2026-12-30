@@ -1,11 +1,12 @@
-import {ground} from '../world.js'
+import {clamp,ground} from '../world.js'
 import {recoverySpace,recoverMissionVehicle} from '../shared/driving.js'
+import {onFoot} from '../shared/birds.js'
 import {still} from '../shared/motion.js'
 import {recoverySeconds} from '../shared/missionRecovery.js'
-import {inVega,vegaEntry,frontage,roadEdge,onVegaTrack} from '../shared/vega.js'
+import {inVega,vegaEntry,vegaEnd,frontage,roadEdge,onVegaTrack,groves,ridgeX,trailHeads,trailZ} from '../shared/vega.js'
 import {inNava} from '../shared/nava.js'
 import {inCubillo} from '../shared/cubillo.js'
-import {truckCapacity,truckFor,truckAtBuyer,trailerPoint} from '../shared/woodTruck.js'
+import {truckCapacity,truckFor,truckAtBuyer,trailerPoint,canResetWoodTruck} from '../shared/woodTruck.js'
 
 export function updateTrailerHeight(car){
  const {x,z}=trailerPoint(car)
@@ -91,6 +92,68 @@ export function returnTruck(m,p){
  m.cars.splice(m.cars.indexOf(car),1)
  m.emit('parked',{id:car.id,woodTruck:true,removed:true})
  return {returned:true}
+}
+
+// Solo se buscan huecos al pedir el rescate. Mantener el lado del talud
+// y probar primero los más próximos, con margen para toda la lanza y caja.
+function resetSpaces(car){
+ const spots=[],steps=[0,-3,3,-6,6,-10,10]
+ function add(x,z,yaw){
+  const distance=Math.hypot(car.x-x,car.z-z)
+  if(distance<=25)spots.push({x,z,yaw,distance})
+ }
+ if(car.x<frontage){
+  // Entre dos filas, mirando hacia la salida de la propia chopera.
+  const g=groves.find(g=>car.z>=g.z&&car.z<=g.z+g.depth)
+  if(g)for(let i=g.columns;i<g.trees.length;i+=g.columns){
+   const z=(g.trees[i].z+g.trees[i-g.columns].z)/2
+   for(const dx of [0,-5,5])add(clamp(car.x+dx,g.x+7,frontage-3),z,Math.PI/2)
+  }
+ }
+ if(car.x>=frontage-8&&car.x<=roadEdge(car.z)+6){
+  for(const dz of steps){
+   const z=clamp(car.z+dz,vegaEnd+7,vegaEntry.z-2)
+   for(const dx of [0,-2,1.8])add(vegaEntry.x+dx,z,0)
+  }
+ }else if(car.x>roadEdge(car.z)){
+  // Seguir la curva de la senda alta hacia Robledo o la del ramal
+  // hacia el camino. El eje del carro queda alineado con el morro.
+  for(const dz of steps){
+   const z=clamp(car.z+dz,vegaEnd+19,vegaEntry.z-15)
+   add(ridgeX(z),z,Math.atan2(ridgeX(z+4)-ridgeX(z-4),8))
+  }
+  for(const head of trailHeads)if(Math.abs(head-car.z)<40){
+   for(const dx of steps){
+    const x=clamp(car.x+dx,vegaEntry.x+6,ridgeX(head)-6)
+    add(x,trailZ(head,x),Math.atan2(-8,trailZ(head,x-4)-trailZ(head,x+4)))
+   }
+  }
+ }
+ return spots.sort((a,b)=>a.distance-b.distance)
+}
+
+const retryReset=new WeakMap()
+export function resetWoodTruck(m,p){
+ const car=truckFor(m.cars,p.id)
+ if(m.duel||p.trading||p.swing||m.missionFor(p)||!canResetWoodTruck(p,car)||
+    (p.vehicle?p.vehicle!==car:!onFoot(p)))return 'Acércate a tu 4×4 o al remolque en la Vega.'
+ if(Math.abs(car.speed)>1)return 'Frena antes de restablecer el 4×4.'
+ const wait=recoverySeconds(car,m.now)
+ if(wait)return 'Espera '+wait+' s para restablecer el 4×4.'
+ if(m.now<retryReset.get(car))return 'Espera un momento antes de volver a intentarlo.'
+ retryReset.set(car,m.now+1000)
+ if(!place(m,car,resetSpaces(car)))return 'No hay espacio libre cerca. Vuelve a intentarlo en unos segundos.'
+ car.recoveredAt=m.now
+ if(p.vehicle){
+  p.input=still()
+  m.seat(p,car)
+  m.inventory?.save(p)
+ }
+ m.emit('parked',m.carState(car))
+ m.fleet?.checkpoint()
+ const placeName=car.x<frontage?'la chopera':car.x<=roadEdge(car.z)?'el camino':'la senda'
+ const distance=p.vehicle?'':' a '+Math.round(Math.hypot(p.x-car.x,p.z-car.z))+' m'
+ return '4×4 en '+placeName+distance+' · '+car.logs+(car.logs===1?' tronco':' troncos')
 }
 
 // La pista es demasiado estrecha para doblar con el carro. Se invierte

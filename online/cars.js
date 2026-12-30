@@ -75,7 +75,10 @@ export function onlineCars(duel=false){
    if(c.woodTruck){
     c.logs=q?.logs??stops[i].logs
     c.owner=q?.owner??stops[i].owner
-    if(!q)c.trailerYaw=stops[i].trailerYaw
+    if(!q){
+     c.trailerYaw=stops[i].trailerYaw
+     c.recoveredAt=stops[i].recoveredAt
+    }
    }
    if(c.montero){
     c.expiresAt=stops[i].expiresAt
