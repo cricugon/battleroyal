@@ -1,0 +1,41 @@
+.vgWindow:has(.pigShop){width:min(565px,95vw);height:fit-content;max-height:95dvh;grid-template-rows:auto minmax(0,auto) auto;color:#fbf4df;background:#12292b;border-color:#76a29b}
+.vgWindow:has(.pigShop) header{background:linear-gradient(112deg,#20534d,#193735 70%,#1c3231)}
+.vgWindow .pigShop{display:grid;grid-auto-rows:max-content;gap:14px;padding:17px 20px;overscroll-behavior:contain}
+.pigShop .pgIntro{display:flex;align-items:center;background:#213e3b;border-radius:10px;overflow:hidden}
+.pigShop .pgIntro svg{position:static;transform:none;z-index:auto;width:42%;height:auto;flex-shrink:0;align-self:stretch;aspect-ratio:300/152}
+.pgIntro div{padding:10px 15px}
+.pgIntro small{font:16px Cond,sans-serif;color:#95ddbf;letter-spacing:.06em;text-transform:uppercase}
+.pgIntro h3{margin:2px 0 4px;font:30px/1 Cond,sans-serif;color:#fff4ce}
+.pigShop p{margin:0;font:16px/1.26 Barlow,sans-serif}
+.pigShop .pgWarning{color:#ffd69c}
+.pgTasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.pgTasks span{display:flex;gap:8px;align-items:center;background:#203c3e;border-radius:8px;padding:9px;font:17px Cond,sans-serif}
+.pgTasks i{border-radius:100%;display:grid;place-items:center;min-width:24px;height:24px;font-style:normal;background:#152a2c;color:#ffda8b}
+.pgTasks .done,.pgTasks .done i{color:#98eecc}
+.pigShop .pgRow,.pgStepper{display:flex;align-items:center;gap:8px}
+.pigShop .pgRow b{margin-right:auto}
+.pigShop .pgRow button{flex:1}
+.pigShop button{font:20px/1.1 Cond,sans-serif;min-height:44px}
+.pgStepper button{width:44px}
+.pgStepper strong{min-width:2ch;text-align:center;font:23px Cond,sans-serif}
+.pigShop button[data-max]{flex:0 0 auto}
+.vgWindow:has(.pigShop) output{white-space:normal;line-height:1.28}
+@media(max-width:500px),(max-height:525px){
+ .vgWindow .pigShop{gap:8px;padding:10px}
+ .pgIntro div{padding:7px 10px}
+ .pgIntro h3{font-size:23px}
+ .pgIntro small,.pigShop p,.pigShop .pgRow b,.vgWindow:has(.pigShop) output{font-size:14px}
+ .pgTasks span{font-size:15px;gap:4px;padding:5px}
+ .pigShop button{font-size:17px;padding:6px;min-height:40px}
+ .pgStepper button{width:37px}
+}
+@media(max-height:500px) and (min-width:600px){
+ .vgWindow:has(.pigShop){width:min(810px,96vw)}
+ .vgWindow .pigShop{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
+ .vgWindow .pigShop .pgIntro{grid-column:1;grid-row:1/3}
+ .vgWindow .pigShop .pgRow{grid-column:2;grid-row:3}
+ .vgWindow .pigShop [data-buy],.vgWindow .pigShop [data-back]{grid-column:1;grid-row:3}
+ .vgWindow .pigShop .pgWarning{grid-column:1;grid-row:3}
+ .vgWindow .pigShop:has([data-buy]) .pgWarning,.vgWindow .pigShop:has([data-back]) .pgWarning{grid-column:2;grid-row:1}
+ .vgWindow .pigShop .pgTasks{grid-column:2;grid-row:2}
+}

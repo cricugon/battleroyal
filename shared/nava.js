@@ -1,3 +1,5 @@
+import {barnHeight,barnBlocked,barnPoint,barnRay,barnYard,pigBarn} from './pigBarn.js'
+
 // Coordenadas en metros. El camino del Cementerio entra por el oeste.
 // Cada parcela queda a mano izquierda, con una rodada hasta su entrada.
 export const navaEntry={x:9000,z:-4000,y:0,yaw:-Math.PI/2}
@@ -18,7 +20,7 @@ export function navaHeight(x,z){
  const t=x-navaEntry.x-110
  if(t<=0)return 0
  const v=z-navaEntry.z,a=Math.min(1,t/135)
- return a*a*(3-2*a)*(3.1*Math.sin(t/139)+1.2*Math.sin((t-v)/84)-1.9*Math.sin((v+t*.31)/120))
+ return barnHeight(x,z,a*a*(3-2*a)*(3.1*Math.sin(t/139)+1.2*Math.sin((t-v)/84)-1.9*Math.sin((v+t*.31)/120)))
 }
 
 // Enlace cúbico entre hitos del camino, [este, sur, pendiente]. El
@@ -72,6 +74,7 @@ export function inNava(x,z,margin=0){
 // Los postes de los carteles quedan fuera de la rodada. Las encinas
 // nacen en las lindes y en el monte, dejando despejada la tierra de labor.
 export const navaSigns=[{x:9009,z:-3995,heading:-1.15,text:'La Nava'},
+ {...barnPoint(-6,-39),heading:pigBarn.yaw-1.32,text:'Granja de Josua'},
  {x:endX-9,z:navaRoadZ(endX-9)+6,heading:-1.88,text:'La Vega →'}]
 for(const plot of [navaDemo,...navaPlots]){
  const x=plot.gate.x-4.4
@@ -79,6 +82,7 @@ for(const plot of [navaDemo,...navaPlots]){
 }
 export const navaTrees=[]
 function oak(x,z,r){
+ if(barnYard(x,z))return
  navaTrees.push({x,z,r,y:navaHeight(x,z)})
 }
 oak(9016,-4016,3.8)
@@ -102,10 +106,12 @@ for(const a of obstacles){
  }
 }
 export function navaBlocked(x,z,r){
+ if(barnBlocked(x,z,r))return true
  const near=r>3?obstacles:rows.get(Math.floor(x/32))
  return !!near?.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+r)**2)
 }
 export function navaRay(x,y,z,dx,dy,dz,max){
+ max=barnRay(x,y,z,dx,dy,dz,max)
  const l=dx*dx+dz*dz
  if(l>1e-10)for(const a of obstacles){
   const u=x-a.x,v=z-a.z,k=u*dx+v*dz

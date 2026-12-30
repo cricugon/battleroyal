@@ -3,6 +3,8 @@ import {kartTitle} from './shared/kartLesson.js'
 import {TITLE as netTitle} from './shared/crayfish.js'
 import {TITLE as birdTitle} from './shared/birds.js'
 import {TITLE as woodTitle} from './shared/woodLesson.js'
+import {TITLE as pigTitle} from './shared/josua.js'
+import {pigArt} from './pigArt.js'
 import {TITLE as navaTitle} from './shared/jules.js'
 import {readSoloNava} from './solo/missionStats.js'
 import {readSoloBirds,readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
@@ -362,6 +364,10 @@ const catalog=[{
  localPrize:'Una vez en Individual. Abre el camino a la Nava para recorrer sus secanos.',
  prize:'Una vez en Todos contra todos. Abre la Nava, la tienda de Jules y la compraventa de hasta dos parcelas. Ganas 20 monedas y hasta 80 XP.'
 },{
+ id:'pigs',name:pigTitle,place:'La Nava · Granja de Josua',art:pigArt,
+ hint:'Compra una parcela de secano y habla con Josua dentro de las naves, antes de la salida a la Vega. Practica las cuatro faenas con sus gorrinos.',
+ prize:'Puedes volver si rechazas el trato. Al comprar el corral por 3.000 monedas ganas hasta 80 XP y cierras la misión. Cada gorrino cuesta 500 monedas.'
+},{
  id:'wood',name:woodTitle,place:'Parque de Angelón · La Vega',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#a3d8d6"/><circle cx="210" cy="50" r="32" fill="#fff0b0"/>
@@ -412,7 +418,7 @@ function line(result,index,best,local,kind){
  const {at,elapsed,coins,xp}=result
  const record=elapsed===best
  const diff=record?cup+'Récord':best?'+'+clock(elapsed-best):'—'
- const decision=kind==='housing'?[flatLabel(result.flat),result.paid?'Reservado':'Rechazado']:
+ const decision=kind==='pigs'?['Corral '+result.pen,'−3.000 monedas']:kind==='housing'?[flatLabel(result.flat),result.paid?'Reservado':'Rechazado']:
   kind==='sphinx'?[result.paid?sphinxCost+' monedas':'Sin pago',flatLabel(result.flat)]:null
  const prize=local?'':decision?
   `<td class="msFlat">${decision[0]}<small>${decision[1]}</small>${xp?'<small>+'+Number(xp)+' XP</small>':''}</td>`:

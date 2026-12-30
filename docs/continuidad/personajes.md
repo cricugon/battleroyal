@@ -138,9 +138,19 @@ Agricultor mayor, delgado, de estatura media, pelo corto gris y cara curtida. Ll
 
 **Voz.** Empieza riñendo y acaba prestando la máquina. Dice «pa la Vega», «maquinario» y «araos». Lo de «cuatro huertos pa los hortelanos» es su opinión sobre lo que dejan las huertas. Cuenta que lleva tiempo viendo al jugador de camino a la Vega. El juego comprueba el acceso, no el número de viajes ni lo que ha ganado allí. Al enseñar la labor se fija en dónde va la rueda. Pierde el hilo dos veces por [su hijo](#cristóbal).
 
+En el [viaje a la Nava](misiones.md#por-el-surco), Jules sitúa las [naves de Josua](pueblo.md#las-naves-de-josua) al fondo y avisa de que se está a salvo dentro. El jugador ya sabe para qué sirve el purín cuando conoce a [Josua](#josua). No se ha dicho si se lo vende a Jules.
+
 Al despedirse [explica el negocio](../../shared/jules.js). El tractor de la lección vuelve con él. Solo hace este viaje con el jugador una vez por modo. En Todos contra todos, tras el viaje, [vende maquinaria y suministros en casa](comercios.md#la-tienda-de-jules). Sigue la guasa con el olor del purín, pero hace las cuentas del beneficio y [cumple su palabra de recoger el grano en la parcela](../../julesSale.js) si lo llaman. No se presupone que el jugador haya comprado o sembrado nada. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) conoce su negocio de gallinaza.
 
 Bromea con cantar en la cabina del Vega. Si el dueño de un Sierra o un Vega lo contrata, [conduce él mismo](../../julesField.js) y cobra por cada faena. Avisa de que se lleva más de la mitad de la ganancia si se le encarga el ciclo entero. Da media tarifa de tienda por un tractor usado y anima al jugador a probar suerte en [su tablón](../../server/tractorMarket.js). Que lo explique en la despedida deja abiertas todas esas decisiones.
+
+## Josua
+
+Alto y delgado, piel clara bronceada y poco pelo negro. Lleva [peto verde petróleo con su nombre](../../pigModels.js), camiseta ocre y botas. Atiende de pie en el pasillo de [las naves](pueblo.md#las-naves-de-josua), junto a los tres gorrinos de prácticas. Saluda con la mano y señala a los animales mientras habla.
+
+**Voz.** Directo y guasón. «¿A ti te gustan los gorrinos?» El jugador contesta «Con patatas, sí». Josua se lo toma a risa. «¡Pues estos comen antes que tú!» Enseña la faena con palabras de campo, sin disimular lo de sacar la mierda. Al hablar del abandono deja la guasa. Al despedirse advierte que se van a comer hasta el cubo. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) tiene su propia versión.
+
+**Trato con el vecino.** El jugador puede haber oído hablar de él por boca de [Jules](#jules) o en Súper M. Josua se presenta igualmente al empezar [A todo cerdo](misiones.md#a-todo-cerdo). Que alguien haya hecho la práctica no implica que aceptase [el trato](comercios.md#los-gorrinos-de-josua). Una vez comprado el corral, Josua sigue vendiendo animales. No se conoce parentesco con otros vecinos ni se ha establecido de dónde vienen sus gorrinos.
 
 ## Cristóbal
 

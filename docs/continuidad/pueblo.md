@@ -65,13 +65,21 @@ En la Plaza Mayor, bajo el reloj y el escudo, [la puerta se abre al acercarse a 
 
 El callejón del 21 de Cubillico baja a la [era de Jules](../../shared/julesYard.js). Junto a los árboles y la valla hay dos tractores aparcados, rotativa, niveladora, araos, sembradora, cuba y alpacas. La [maquinaria](../../julesWorkshop.js) permanece en el mapa. El tractor del viaje se añade al empezar. [Jules](personajes.md#jules) y su hijo [Cristóbal](personajes.md#cristóbal) enseñan la tierra en [Por el surco](misiones.md#por-el-surco).
 
-Al bajar por Huertas hacia el cementerio se conserva [el viaje directo a la Vega](../../shared/vegaTravel.js). Después de la lección se puede recorrer [la Nava](../../shared/nava.js) por separado. Tras la finca de Jules quedan veinte parcelas a mano izquierda en una franja de secano, con piedras y pocas encinas. Al fondo se pasa a la Vega. No hay fauna de caza. Solo el propietario dentro de su linde recibe protección en la sala pública.
+Al bajar por Huertas hacia el cementerio se conserva [el viaje directo a la Vega](../../shared/vegaTravel.js). Después de la lección se puede recorrer [la Nava](../../shared/nava.js) por separado. Tras la finca de Jules quedan veinte parcelas a mano izquierda en una franja de secano, con piedras y pocas encinas. Al fondo se pasa a la Vega. No hay fauna de caza. En el secano está protegido el propietario dentro de su linde. Las [naves de Josua](#las-naves-de-josua) protegen a todos los visitantes.
 
 **Secretaría.** El [tablón de secano](../../navaBoard.js) abre después de la misión en Todos contra todos. Se pueden tener dos parcelas, aparte de las huertas y el solar de la Bolea. El precio municipal es de mil monedas por hectárea. El [anuncio particular](../../server/navaMarket.js) no cambia la titularidad. Al vender, el nuevo dueño recibe la parcela con la última labor y el cultivo en curso. No se puede deducir quién sembró mirando solo el cartel.
 
 **Cereal.** Tras la lección, en la sala pública se puede comprar equipo en [la tienda de Jules](comercios.md#la-tienda-de-jules). En la parcela se elige [cada labor](../../navaPanel.js). El dueño [conduce el Sierra o el Vega](../../server/farmTractor.js) siguiendo [las flechas de los surcos](../../navaGuide.js) o paga a Jules para que la haga con su equipo. El Nava trabaja en automático. Son elecciones independientes y se puede alternar entre ellas.
 
 Tras labrar se siembra cebada, avena o trigo. El reloj corre desde la siembra. Antes de que madure se puede aplicar purín con cuba o gallinaza con esparcidor. Sin abono queda la mitad del margen con purín antes de pagar jornales. Los [precios y plazos](../../shared/navaShop.js), la superficie y el trabajo contratado determinan [el beneficio](../../shared/navaCrops.js). Tras segar, el grano se queda en la finca hasta que el dueño [llama a Jules para venderlo](../../server/navaCrops.js). [Jules paga y lo recoge allí](../../julesSale.js). Hay que volver a labrar. Al traspasar la tierra, el cultivo pasa al comprador y el vendedor conserva la maquinaria y las reservas.
+
+### Las naves de Josua
+
+Entre el último secano y la salida a la Vega, al sur del camino, hay [dos naves con silos](../../pigBarnView.js). El portón da al pasillo central. El [interior completo](../../shared/shops.js) es zona segura. Se entra a pie. El letrero sobre el pasillo reparte los corrales 01 a 10 en una fila y 11 a 20 en otra. Desde ahí se ven los [gorrinos](../../pigModels.js) y los nombres de sus dueños. Las [cancelas privadas](../../shared/pigBarn.js) solo dejan pasar a su titular.
+
+[Jules](personajes.md#jules) las menciona en su despedida en [Por el surco](misiones.md#por-el-surco). En Individual se puede visitar la nave y ver los animales de prácticas. En Todos contra todos, [Josua](personajes.md#josua) espera en la entrada para [A todo cerdo](misiones.md#a-todo-cerdo). La [zona de prácticas](../../pigVisit.js) está aparte de los veinte corrales en venta.
+
+[Las faenas diarias](../../README.md#los-corrales-de-josua) se guardan por cuenta hasta la medianoche de Madrid. Un día sin completar las cuatro no aporta purín. Tras cuatro días completos consecutivos sin atención mueren los animales afectados. Una compra posterior no borra el abandono de los anteriores. El corral se conserva y [Josua puede vender más animales](comercios.md#los-gorrinos-de-josua).
 
 ### Las choperas y la mesa de trabajo
 

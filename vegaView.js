@@ -6,6 +6,8 @@ import {inNava,navaPlotAt} from './shared/nava.js'
 import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
 import {julesShop} from './julesShop.js'
+import {nearPigBarn} from './shared/pigBarn.js'
+import {pigShop} from './pigShop.js'
 import {bikeShop} from './bikeShop.js'
 import {bikeColors,canSeeBikeShop,atBikeShop} from './shared/vespino.js'
 import {isAtNotice} from './shared/townHall.js'
@@ -111,6 +113,36 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   dialog.querySelector('[data-help]').hidden=true
   julesShop(body,p,{request,status,active:()=>serial===id})
  }
+ let yardAt=0,readingPens=false,lastRev
+ function refreshPen(farm){
+  if(!farm)return
+  const pens=p.pigPens??=[],pen=pens.find(t=>t.id===farm.id)
+  if(pen)Object.assign(pen,{count:farm.count,mask:farm.mask})
+  else p.pigPens=[...pens,{id:farm.id,count:farm.count,mask:farm.mask,owner:'Tu corral'}]
+ }
+ function readPens(){
+  if(!nearPigBarn(p.x,p.z)){
+   yardAt=0
+   return
+  }
+  if(p.pigFarm&&p.pigFarm.rev!==lastRev){
+   lastRev=p.pigFarm.rev
+   refreshPen(p.pigFarm)
+  }
+  if(readingPens||now()<yardAt)return
+  readingPens=true
+  yardAt=now()+8000
+  request({type:'pigYard'}).then(r=>{
+   if(!r.pens){yardAt=now()+2000;return}
+   p.pigPens=r.pens
+   refreshPen(p.pigFarm)
+  }).catch(()=>{yardAt=now()+2500}).finally(()=>{readingPens=false})
+ }
+ function shopAtPig(offer=false){
+  if(dialog.open||pending||p.dead)return
+  const id=serial
+  pigShop(offer,p,{panel,request,finish,status,active:()=>dialog.open&&serial===id,refresh:refreshPen})
+ }
  async function shopAtBike(){
   if(pending||dialog.open||!canSeeBikeShop(p))return
   pending=true
@@ -139,7 +171,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
    }
    finish()
    next=0
-   message(to==='nava'||to==='navaEnd'?'La Nava · Solo estás a salvo dentro de tus parcelas':to==='cubillo'?'El Cubillo · Taller García González junto al hostal':to==='bonanza'?'Venta Bonanza · N-322 hacia Robledo':to==='vegaEnd'?'Vega del Cubillo · Camino a Robledo':to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
+   message(to==='nava'||to==='navaEnd'?'La Nava · Estás a salvo en tus parcelas y dentro de las naves de Josua':to==='cubillo'?'El Cubillo · Taller García González junto al hostal':to==='bonanza'?'Venta Bonanza · N-322 hacia Robledo':to==='vegaEnd'?'Vega del Cubillo · Camino a Robledo':to==='town'?'Robledo · Camino del cementerio':to==='vega'?'Huertas a la izquierda · Voz en toda la Vega':'Huerta '+to)
   }catch{message('No se pudo confirmar el viaje. Vuelve a intentarlo.')}
   finally{pending=false}
  }
@@ -413,6 +445,7 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
  }
  let wasNava=false,terrainAt=0
  function paint(enabled,mission,position=p,visitors=[]){
+  if(mission?.kind!=='pigs'||!['intro','finish','task'].includes(mission.phase))readPens()
   if(disposeBike&&!canSeeBikeShop(p)){
    finish()
    message('Para volver al taller necesitas una huerta de la Vega y tu Vespino.')
@@ -510,5 +543,5 @@ export function createVegaView(p,{scene,camera,send,account,enter,resume,message
   cubilloMap(g,p)
   status('N-322 hacia Robledo o hacia Albacete para ir al Arquillo. Frente al taller se vuelve a la Vega.')
  }
- return {act,paint,finish,travel,control,shopAtJules,shopAtBike,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
+ return {act,paint,finish,travel,control,shopAtJules,shopAtBike,shopAtPig,marketChanged,lotsChanged:()=>reloadLots?.(),navaChanged:()=>reloadNava?.(),showMap,workbench,get working(){return !!working},get prompted(){return !!context},get open(){return dialog.open||workshop.open}}
 }

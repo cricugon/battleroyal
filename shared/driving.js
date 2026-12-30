@@ -6,6 +6,7 @@ import {crashDamage,enginePower,repairCar,missionVehicle} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
 import {inCubillo,cubilloParking} from './cubillo.js'
 import {inNava,navaPlotAt} from './nava.js'
+import {touchesPigBarn} from './pigBarn.js'
 import {bikeStats} from './vespino.js'
 import {inVega,frontage,roadEdge,onVegaTrack,vegaEntry,vegaEnd} from './vega.js'
 import {canDriveMontero,monteroPark} from './montero.js'
@@ -27,7 +28,7 @@ export function carInBounds(car,x,z,duel,yaw=car.yaw){
   const t=navaPlotAt(x,z)
   return !duel&&t?.id===car.farmPlot&&x>=t.x+3&&x<=t.x+t.width-3&&z>=t.z+3&&z<=t.z+t.depth-3
  }
- if(inNava(x,z))return !duel&&(!missionVehicle(car)||car.tractor===true)&&inNava(x,z,bounds(car).r)
+ if(inNava(x,z))return !duel&&(!missionVehicle(car)||car.tractor===true)&&inNava(x,z,bounds(car).r)&&!touchesPigBarn(x,z,bounds(car).r)
  const cubillo=inCubillo(x,z)
  if(!cubillo&&!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
  if(duel||missionVehicle(car)&&(!car.woodTrip||cubillo))return false

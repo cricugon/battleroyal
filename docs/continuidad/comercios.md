@@ -25,6 +25,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Echato | Ofrece una ristra de ajos por si aparece de noche y avisa de la esquina. | Los ajos no protegen de Echato. |
 | [Cristóbal, el hijo de Jules](personajes.md#cristóbal) | «¿Una escoba, figura? Como el nene de Jules aparque aquí la minimoto, me labra el pasillo del pan.» | [Oferta de Súper M](../../storeDialogue.js) para cualquier vecino. Es una suposición del Tendero. No da por hecha la visita a [la Nava](misiones.md#por-el-surco). |
 | [La bujía del taller](#el-taller-de-cristóbal) | «Cristóbal, el de Jules, me ha pedío una bujía. Le he dao una vela de cumpleaños, a ver si arranca.» | [Oferta de Súper M](../../storeDialogue.js). Es una guasa del Tendero. Nadie ve el intercambio y el comentario no presupone que el jugador tenga moto. |
+| [Josua](personajes.md#josua) y el cubo | «Josua me ha pedío otro cubo. Yo creo que los gorrinos se han comío el primero.» | [Oferta de Súper M](../../storeDialogue.js) para cualquiera. Es lo que cuenta el Tendero. El [aviso de Josua sobre el cubo](misiones.md#a-todo-cerdo) también es una broma. |
 | [Jules](personajes.md#jules) | «La gallinaza se la pides a Jules, que yo aquí tengo el pan destapao.» | [Oferta de Súper M](../../storeDialogue.js). El Tendero bromea sobre el olor. No supone que el jugador ya tenga tierras o conozca la tienda. |
 | [No sirve cualquier vino](misiones.md#no-sirve-cualquier-vino) | «¿Un sacacorchos, artista? Te lo dejo barato si me juras que no es pa Echato.» | Puede decirlo a cualquiera. Al pedirle una arroba se niega en redondo por los tiros y propone que le lleves agua. |
 | La primera siega | Ofrece abono para tapar las calvas del campo. | Ya se ven al llegar. Deja que el Alguacil discuta de quién es la culpa. |
@@ -65,6 +66,12 @@ Jules recompra cualquiera de los tres modelos por la mitad del precio de tienda.
 Con el Sierra o el Vega se puede [contratar a Jules en la parcela](../../navaPanel.js) para labrar, sembrar, abonar o cosechar. Pone el trabajo y cobra el [jornal por superficie](../../shared/navaCrops.js) antes de ponerse [al volante](../../julesField.js). El dueño aporta el equipo y las reservas. Encargárselo todo deja menos de la mitad del beneficio de conducir uno mismo, incluso si se omite el abono. La venta del grano se cobra entera.
 
 En [la Nava](pueblo.md#la-nava) el jugador decide cuándo segar y cuándo vender. Al aceptar la [venta](../../server/navaCrops.js), [Jules se acerca, comprueba el grano y paga en la finca](../../julesSale.js). El cereal queda en la parcela hasta la venta, incluso si cambia de propietario. El Tendero de Súper M [bromea con la gallinaza](#qué-se-ha-contado-ya-en-la-tienda) sin revelar los sucesos del viaje.
+
+## Los gorrinos de Josua
+
+Al acabar la [práctica](misiones.md#a-todo-cerdo), [Josua](personajes.md#josua) ofrece un corral vacío por 3.000 monedas. Se asigna el primero libre entre veinte. Una vez comprado, el mismo [mostrador](../../pigShop.js) permite elegir cuántos animales comprar a 500 cada uno. Vender la tierra después no elimina el corral ni impide reponer animales.
+
+Las cuatro faenas son gratis. El [ciclo de cuidado](../../shared/pigCare.js) da purín para 2.000 m² por gorrino atendido y día. Va a las mismas [reservas](../../server/pigFarm.js) que el purín de [la tienda de Jules](#la-tienda-de-jules), que sigue ofreciendo la cuba y el abono. Nadie transporta un cubo de purín entre las naves y Cubillico. El [Tendero bromea con el cubo](#qué-se-ha-contado-ya-en-la-tienda) sin saber si el cliente ya ha hablado con Josua.
 
 ## El Estanquero
 

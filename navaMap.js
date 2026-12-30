@@ -1,4 +1,5 @@
 import {inNava,navaDemo,navaEntry,navaEnd,navaPlots,navaRoad,navaRoadZ,navaTrees} from './shared/nava.js'
+import {pigBarn,barnPoint,josuaStart} from './shared/pigBarn.js'
 import {dot,path} from './streetMap.js'
 
 const ink='#1c272c',paper='#fff1ca',own='#77dbc0',track='#ffe3ac'
@@ -13,6 +14,27 @@ function land(g,p,overview){
   path(g,line,null,track,width,false)
  }
  lane(navaRoad,overview?13:6.4)
+ if(overview||Math.abs(p.x-pigBarn.x)<215){
+  const access=barnPoint(0,-15)
+  lane([[access.x,navaRoadZ(access.x)],[access.x,access.z]],overview?9:5)
+  g.save()
+  g.translate(pigBarn.x,pigBarn.z)
+  g.rotate(-pigBarn.yaw)
+  const h=overview?26:15
+  g.fillStyle=ink
+  g.fillRect(-61,-h,122,h*2)
+  g.fillStyle='#ce8057'
+  g.fillRect(-60,overview?-24:-14,120,overview?48:28)
+  if(!overview){
+   g.fillStyle=paper;g.fillRect(-60,-3,120,6);g.fillRect(-5,-15,10,30)
+   if(p.pigPen){
+    const i=(p.pigPen-1)%10
+    g.fillStyle=own
+    g.fillRect(11*(i<5?i-5:i-4)-5,p.pigPen<=10?-15:3,10,12)
+   }
+  }
+  g.restore()
+ }
  for(const t of all){
   const [x,z]=t.center,gate=t.gate
   if(!overview&&Math.abs(p.x-x)>215)continue
@@ -68,6 +90,18 @@ export function drawNavaPlan(g,p,arrow){
  }
  label(navaEntry,'← Robledo',-20)
  label(navaEnd,'La Vega →',-114)
+ const [jx,jy]=marker(josuaStart.x,josuaStart.z)
+ const target=p.pigMarker
+ const tag=p.pigPen?'Josua · Corral '+p.pigPen:'Granja de Josua'
+ const span=g.measureText(tag).width+26
+ path(g,[[jx,jy],[jx-68,jy+10],[jx-140,jy+10]],null,track,3,false)
+ g.fillStyle=ink;g.fillRect(jx-140-span,jy-10,span,40)
+ g.fillStyle=target?'#ffdc78':paper;g.fillText(tag,jx-127-span,jy+19)
+ if(target){
+  const [x,y]=marker(target.x,target.z)
+  dot(g,x,y,17,ink,'#ffcb49',3)
+  g.textAlign='center';g.fillStyle='#ffcb49';g.fillText('M',x,y+9)
+ }
  const job=p.julesMarker
  if(job&&inNava(job.x,job.z)){
   const [x,y]=marker(job.x,job.z)

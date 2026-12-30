@@ -43,6 +43,7 @@ import {inLake} from './shared/arquillo.js'
 import {inCubillo,cubilloClear,insideWorkshop} from './shared/cubillo.js'
 import {inVega,vegaHeight,roadEdge} from './shared/vega.js'
 import {inNava,navaHeight,navaBlocked,navaPlotAt} from './shared/nava.js'
+import {inPigBarn} from './shared/pigBarn.js'
 import * as T from 'three';
 import data from './data.json';
 import streetTrees from './geo/streetTrees.json'
@@ -268,6 +269,7 @@ export function street(x,z){
  if(onRiverRoad(x,z))return x< -675?'Río · Pesca de cangrejos':'Carretera de Villanueva de la Fuente'
  if(inLake(x,z))return 'Laguna del Arquillo'
  if(inCubillo(x,z))return insideWorkshop(x,z)?'Taller García González':'El Cubillo · N-322'
+ if(inPigBarn(x,z))return 'La Nava · Granja de Josua'
  if(inNava(x,z))return 'La Nava · '+(navaPlotAt(x,z)?.id??'Camino de la Vega')
  if(inVega(x,z))return x>roadEdge(z)?'La Vega · Monte de carrascas':'La Vega · Río El Cubillo'
  if(alongPovedilla(x,z)){

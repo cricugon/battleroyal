@@ -47,7 +47,7 @@ export const julesLines={
   ['Jules','Por el camino del cementerio eliges\nla Nava o tiras derecho a la Vega.'],
   ['Jules','Si sigues hasta el final de la Nava\ntambién sales a la Vega.'],
   ['Jules','En el Ayuntamiento te venden hasta\ndos parcelas. Mira también el tablón.'],
-  ['Jules','Solo estás a salvo en tu propia tierra.\nFuera de la linde, abre el ojo.'],
+  ['Jules','Estás a salvo en tu tierra y dentro\nde las naves de Josua, al fondo.'],
   ['Tú','¿Y con qué labro yo si te llevas\nel tractor, Jules?'],
   ['Jules','¡Anda que no tengo yo maquinario!\nVente a mi casa, abajo en Cubillico.'],
   ['Jules','El Sierra vale 1.500. El Vega, 2.840.\nEse lleva cabina y radio, pa cantar a gusto.'],

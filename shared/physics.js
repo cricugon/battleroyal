@@ -30,6 +30,7 @@ import {inLake,onBeach} from './arquillo.js'
 import {inCubillo,cubilloClear,cubilloRay} from './cubillo.js'
 import {inVega,canMoveVega,vegaHeight,hillStart} from './vega.js'
 import {inNava,navaBlocked,navaRay} from './nava.js'
+import {canEnterPigPen} from './pigBarn.js'
 import {towerStep,towerRay} from './huntTowers.js'
 import {cabinRay} from './cabin.js'
 import eaves from '../terrain/eaves.json'
@@ -65,7 +66,8 @@ import {drum,drumX,drumZ,balconyPanels,join,point as balconyPoint} from './balco
 export const PLAYER_RADIUS=.328
 export {PLAYER_HEIGHT} from './catalog.js'
 export function canMove(p,x,z,roam=false,duel=!!p.team){
-  if(inNava(p.x,p.z)||inNava(x,z))return !duel&&inNava(p.x,p.z)&&inNava(x,z,PLAYER_RADIUS)&&!navaBlocked(x,z,PLAYER_RADIUS)
+  if(inNava(p.x,p.z)||inNava(x,z))return !duel&&inNava(p.x,p.z)&&inNava(x,z,PLAYER_RADIUS)&&
+    !navaBlocked(x,z,PLAYER_RADIUS)&&canEnterPigPen(p.pigPen,x,z,PLAYER_RADIUS)
   if(inCubillo(p.x,p.z)||inCubillo(x,z))return !duel&&inCubillo(p.x,p.z)&&cubilloClear(x,z,PLAYER_RADIUS)
   if(inLake(p.x,p.z)||inLake(x,z))return !duel&&inLake(p.x,p.z)&&onBeach(x,z)
   if(inVega(p.x,p.z)||inVega(x,z))return !duel&&canMoveVega(p,x,z)&&towerStep(p,x,z,PLAYER_RADIUS)!==false

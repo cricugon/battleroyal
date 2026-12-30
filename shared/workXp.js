@@ -2,6 +2,7 @@
 // y los premios de misiones y duelos siguen usando puntos enteros.
 export const XP_UNIT=20
 export const workTasks={
+ pigs:{label:'Ganadería',action:'Completar el cuidado diario de un gorrino',units:10},
  hunt:{label:'Caza',action:'Abatir un ciervo, jabalí, buitre o lince',units:100},
  smallGame:{label:'Caza menor',action:'Abatir una pieza menor',units:40},
  skin:{label:'Despiece',action:'Despellejar una pieza',units:20},

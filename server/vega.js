@@ -145,6 +145,10 @@ export async function setupVega(db,match,refreshWallet){
  }
  match.vega=async(p,q,reply)=>{
   if(!q||!p?.connected||p.bot||p.dead||p.trading||p.team||match.duel||p.cinematic)return reply(invalid)
+  if(q.type==='pigYard'){
+   try{return reply(await match.pigs.yard(p))}
+   catch{return reply({error:'No se han podido consultar los corrales.'})}
+  }
   if(q.type==='navaTerrain'&&inNava(p.x,p.z))return reply({fields:fields.state,now:Date.now()})
   if(p.copilot&&q.type==='travel')return reply({error:'Solo puede viajar quien conduce el Montero.'})
   if(p.vehicle&&!['travel','near','list'].includes(q.type))return reply(invalid)
@@ -159,6 +163,7 @@ export async function setupVega(db,match,refreshWallet){
   try{
    if(p.swing)return reply(invalid)
    if(q.type==='bikeShop')return reply(await bikes.shop(p,q))
+   if(q.type==='pigTrade')return reply(await match.pigs.trade(p,q))
    if(q.type==='navaShop')return reply(await fields.shop(p,q))
    if(q.type==='navaField')return reply(await fields.work(p,q))
    if(q.type==='wood'){
@@ -249,6 +254,7 @@ export async function setupVega(db,match,refreshWallet){
    }
    reply(invalid)
   }catch{
+   if(q.type==='pigTrade')return reply({error:'No se pudo confirmar. Vuelve a consultar tu corral con Josua.'})
    if(q.type==='bikeShop')return reply({error:'No se pudo confirmar. Vuelve a consultar el taller del Vespino.'})
    if(q.type==='navaField'||q.type==='navaShop')return reply({error:'No se pudo confirmar. Revisa la parcela o tu equipo antes de repetir.'})
    reply(['lots','buyLot','listLot','navaLots','buyNava','listNava'].includes(q.type)?

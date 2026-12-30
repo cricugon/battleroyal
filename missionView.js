@@ -8,6 +8,8 @@ import {kartTitle} from './shared/kartLesson.js'
 import {createCrayfishView} from './crayfishView.js'
 import {createBirdView} from './birdView.js'
 import {createJulesView} from './julesView.js'
+import {createPigVisit} from './pigVisit.js'
+import {TITLE as pigTitle} from './shared/josua.js'
 import {TITLE as navaTitle,julesAside} from './shared/jules.js'
 import {TITLE as birdTitle,isBirdRun} from './shared/birds.js'
 import {aside as netAside,TITLE as netTitle} from './shared/crayfish.js'
@@ -119,6 +121,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const birds=createBirdView(scene,driverModel)
  const timber=createWood?.(scene,driverModel)
  const jules=createJulesView(scene,driverModel,!createHousing)
+ const pigVisit=createPigVisit(scene,driverModel,!createHousing)
  const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
  const wine=createWine?.(scene)
  const answers=missionAnswers(root,send)
@@ -184,7 +187,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  let action,actionPhase,until=0,lastPaint=-Infinity,lastAttempt,finishedKind
  function act(){
   if(!action||root.hidden||button.hidden)return false
-  send(action,action==='navaAct'||action==='crayfishAct'||action==='birdAct'?actionPhase:action==='corderoAct'||action==='fishingAct'||action==='sphinxAct'?{phase:actionPhase}:undefined)
+  send(action,action==='pigAct'||action==='pigTrade'||action==='navaAct'||action==='crayfishAct'||action==='birdAct'?actionPhase:action==='corderoAct'||action==='fishingAct'||action==='sphinxAct'?{phase:actionPhase}:undefined)
   return true
  }
  button.onclick=act
@@ -207,7 +210,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const sphinx=result.kind==='sphinx',home=result.kind==='housing'||sphinx
   const music=result.kind==='fiesta'
   finishedKind=result.kind||'mowing'
-  write(find('.jobReward small'),result.kind==='nava'?navaTitle:result.kind==='wood'?timber.title:result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='ambush'?ambushTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
+  write(find('.jobReward small'),result.kind==='pigs'?pigTitle:result.kind==='nava'?navaTitle:result.kind==='wood'?timber.title:result.kind==='birds'?birdTitle:sphinx?sphinxTitle:result.kind==='kart'?kartTitle:result.kind==='crayfish'?netTitle:result.kind==='fishing'?fishingTitle:result.kind==='ambush'?ambushTitle:result.kind==='hunt'?huntTitle:result.kind==='poaching'?poachingTitle:result.kind==='harina'?flourTitle:result.kind==='cordero'?feast.title:result.kind==='wine'?wine.title:music?fair.TITLE:home?housing.title:title(transport))
   const failed=!!(result.timeout||result.arrested||result.failed)
   const warning=find('.jobBlessing')
   warning.hidden=result.kind!=='harina'||failed
@@ -215,6 +218,12 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   banner.classList.toggle('failed',failed)
   banner.classList.toggle('birdReward',result.kind==='birds'||result.kind==='wood')
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='pigs'){
+   write(find('.jobReward strong'),'Cuatro faenas hechas · Corral '+result.pen+' en propiedad')
+   write(find('.jobReward p'),'−3.000 monedas · +'+(xp||0)+' XP · Compra tus gorrinos a Josua')
+   write(find('.jobReward span'),'Tiempo '+clock(elapsed))
+   return
+  }
   if(result.kind==='nava'){
    if(error)write(find('.jobReward h2'),error==='completed'?'Misión ya completada':'Sin confirmar')
    write(find('.jobReward strong'),'Tierra labrada, sembrada y abonada')
@@ -327,6 +336,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   birds.hide()
   timber?.hide()
   jules.hide()
+  pigVisit.hide()
   fishing.hide()
   document.body.classList.remove('fishing','pedalling')
   answers.show(null,false)
@@ -350,10 +360,11 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&!m.passenger&&!m.mateFishing&&playing)
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
-  const birdRun=isBirdRun(m)||m?.kind==='wood'||m?.kind==='nava'||m?.kind==='bikeIntro'
+  const birdRun=isBirdRun(m)||m?.kind==='wood'||m?.kind==='nava'||m?.kind==='bikeIntro'||m?.kind==='pigs'
   const birdUI=birds.paint(p,m,playing,now)
   const timberUI=timber?.paint(p,m,car,playing,now)
-  const avian=jules.paint(p,m,car,playing,now)??timberUI??birdUI
+  const pigs=pigVisit.paint(p,m,playing,now)
+  const avian=jules.paint(p,m,car,playing,now)??pigs??timberUI??birdUI
   release.hidden=!avian?.freeBird
   button.parentElement.classList.toggle('birdChoices',!release.hidden)
   if(!release.hidden)write(release.firstElementChild,label('holster')||'N')
@@ -367,7 +378,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   const filmOn=sceneInfo?!!sceneInfo.film:fetching?errand.film:music?fair.isFilm(m.phase):home?visit.film:cinematic(m)
   p.barPanorama=null
   exit.hidden=!m||filmOn||m.kind==='angling'
-  skipButton.hidden=!!visit?.facing||m?.phase==='choice'||!!errand?.locked
+  skipButton.hidden=!!sceneInfo?.task||!!visit?.facing||m?.phase==='choice'||!!errand?.locked
   const atStables=!m&&forage.canStartForage(p)
   const activeMovie=music?fiesta.movie:home?housing.movie:transport?stableMovie:movie
   if(transport||home||music||fetching||sceneInfo)movie.hide()
@@ -430,7 +441,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
     if(row){
      const [start,,name,text]=row
      write(speaker,name)
-     reveal(subtitle,text,Math.ceil((age-start)*10))
+     reveal(subtitle,text,sceneInfo?.task?text.length:Math.ceil((age-start)*10))
     }
     write(skipButton.firstElementChild,label('skip')||'Espacio')
     return sceneInfo?sceneInfo.view:activeMovie.update(m,age,car)

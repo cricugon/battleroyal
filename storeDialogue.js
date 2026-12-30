@@ -80,6 +80,7 @@ export const lines={
   '¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.',
   '¿Te echo alpiste, artista? En el parque hay un pájaro que en vez de pío dice «¡Chis, chis!».',
   '¿Una escoba, figura? Como el nene de Jules aparque aquí la minimoto, me labra el pasillo del pan.',
+  'Josua me ha pedío otro cubo. Yo creo que los gorrinos se han comío el primero.',
   'La gallinaza se la pides a Jules, que yo aquí tengo el pan destapao.',
   'Si ves a Axel, dile que los palos de los polos se los guardo, pero pa hacerse un leñero va a tardar años.',
   '¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.',

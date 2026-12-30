@@ -145,7 +145,7 @@ export async function setupHistory(app, db, auth) {
   const missionProjection = {
     _id: 0, 'missions.housing.receipts.reward.flat': 1, 'missions.housing.receipts.reward.paid': 1,
     'missions.sphinx.receipts.reward.flat': 1, 'missions.sphinx.receipts.reward.paid': 1,
-    'missions.cordero.receipts.reward.fined': 1
+    'missions.cordero.receipts.reward.fined': 1, 'missions.pigs.receipts.reward.pen': 1
   }
   for (const kind of publicMissions) {
     for (const field of ['runs', 'best', 'bestAt', 'receipts.at', 'receipts.reward.elapsed', 'receipts.reward.coins', 'receipts.reward.xp']) {
@@ -162,9 +162,9 @@ export async function setupHistory(app, db, auth) {
       if (kind === 'cordero' ? !corderoEligible(user ?? {}) :
           kind === 'wine' ? !wineEligible && !wineDone : !mission && kind !== 'mowing') continue
       const recent = (mission?.receipts ?? []).slice(-32)
-        .map(({ at, reward: { elapsed, coins, xp, flat, paid, fined } }) => ({
+        .map(({ at, reward: { elapsed, coins, xp, flat, paid, fined, pen } }) => ({
           at, elapsed, coins, xp, ...((kind === 'housing' || kind === 'sphinx') && { flat, paid }),
-          ...(kind === 'cordero' && { fined })
+          ...(kind === 'cordero' && { fined }), ...(kind === 'pigs' && { pen })
         }))
         .sort((a, b) => b.at - a.at)
       missions[kind] = {

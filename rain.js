@@ -9,6 +9,7 @@ import {churchCover} from './shared/church.js'
 import {inVega} from './shared/vega.js'
 import {huntTowers,towerRoofY} from './shared/huntTowers.js'
 import {CABIN} from './shared/cabin.js'
+import {pigBarn,barnLocal} from './shared/pigBarn.js'
 
 // A small, top-down height field, in world metres. It follows the camera in
 // eight metre steps. Static geometry is never re-rendered into a GPU target.
@@ -64,6 +65,18 @@ function makeSurface(){
 
   const cx=ox+(left+right)/(2*density),cz=oz+(top+bottom)/(2*density)
   const rx=(right-left)/(2*density),rz=(bottom-top)/(2*density)
+  // Las cubiertas de las dos naves no pertenecen a los lotes del casco.
+  if(Math.abs(cx-pigBarn.x)<rx+64&&Math.abs(cz-pigBarn.z)<rz+48){
+   for(let j=top;j<bottom;j++){
+    const z=oz+(j+.5)/density
+    for(let i=left;i<right;i++){
+     const q=barnLocal(ox+(i+.5)/density,z)
+     if(Math.abs(q.x)<=61&&Math.abs(q.z)<=15.4)
+      pixels[i+j*N]=pigBarn.y+6.55-.28*Math.abs(Math.abs(q.z)-7.5)
+    }
+    yield
+   }
+  }
   for(const tower of huntTowers){
    if(Math.abs(tower.x-cx)>rx+2.2||Math.abs(tower.z-cz)>rz+2.2)continue
    for(let j=top;j<bottom;j++){

@@ -5,6 +5,8 @@ import {inCubillo} from '../shared/cubillo.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {inNava,navaPlotAt} from '../shared/nava.js'
 import {NavaLesson} from './navaLesson.js'
+import {PigLesson} from './pigLesson.js'
+import {nearPigBarn} from '../shared/pigBarn.js'
 import {FieldWork} from './farmTractor.js'
 import {RiverTrip} from './riverTrip.js'
 import {KartLesson} from './kartLesson.js'
@@ -126,6 +128,7 @@ export class Match{
    this.birds=new Birds(this)
    this.wood=new WoodLesson(this)
    this.nava=new NavaLesson(this)
+   this.pigs=new PigLesson(this)
    this.fieldWork=new FieldWork(this)
    this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
@@ -267,6 +270,7 @@ export class Match{
   if(p.birdRun)return this.birds
   if(p.woodRun)return this.wood
   if(p.navaRun)return this.nava
+  if(p.pigRun)return this.pigs
   if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
@@ -357,6 +361,7 @@ export class Match{
    this.birds?.sync(prev,user)
    this.wood?.sync(prev,user)
    this.nava?.sync(prev,user)
+   this.pigs?.sync(prev,user)
    if(!this.duel&&!prev.team&&user.vegaOwned)prev.vegaOwned=user.vegaOwned
    if(!this.duel&&!prev.team)prev.hasVespino=!!(user.hasVespino||user.vespino)
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
@@ -402,6 +407,7 @@ export class Match{
   this.birds?.sync(p,user)
   this.wood?.sync(p,user)
   this.nava?.sync(p,user)
+  this.pigs?.sync(p,user)
   if(!this.duel&&!team&&user.vegaOwned)p.vegaOwned=user.vegaOwned
   if(!this.duel&&!team)p.hasVespino=!!(user.hasVespino||user.vespino)
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
@@ -788,6 +794,8 @@ export class Match{
    if(v.type==='birdAct')return this.birds?.act(p,v)
    if(v.type==='woodStart')return this.wood?.start(p)
    if(v.type==='navaStart')return this.nava?.start(p)
+   if(v.type==='pigStart')return this.pigs?.start(p)
+   if(v.type==='pigAct')return this.pigs?.act(p,v.index,v.rev)
    if(v.type==='navaAct')return this.nava?.act(p,v.phase)
    if(v.type==='woodChop')return this.wood?.chop(p)
    if(v.type==='sphinxAct')return this.sphinx?.act(p,v.phase)
@@ -1112,6 +1120,7 @@ export class Match{
    if(p.riverTrip)this.river.step(p)
    if(p.swing||p.woodRun)this.wood?.step(p)
    if(p.navaRun)this.nava.step(p)
+   if(p.pigRun)this.pigs.step(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
     if(p.bikeIntro&&(!canSeeBikeShop(p)||now>=p.bikeIntro.since+bikeIntroMs))this.finishBikeIntro(p)
@@ -1255,6 +1264,8 @@ export class Match{
    ...(p.navaUnlocked&&{navaUnlocked:true,navaOwned:p.navaOwned}),
    ...(p.farmWork&&{farmWork:this.fieldWork.snapshot(p)}),
    ...(p.navaRun&&{mission:{...p.navaRun}}),
+   ...(p.pigRun&&{mission:{...p.pigRun}}),
+   ...(p.pigPen&&{pigPen:p.pigPen,...(p.pigFarm&&nearPigBarn(p.x,p.z)&&{pigFarm:p.pigFarm})}),
    ...(p.kartDone&&{kartDone:true}),
    ...(p.kartTrial&&{kartTrial:{...p.kartTrial}}),
    ...(p.fishBag?.length&&{fishBag:p.fishBag}),

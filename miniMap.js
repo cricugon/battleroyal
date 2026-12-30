@@ -259,7 +259,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
   const birdKey=[p.birdMarker?.kind,p.birdMarker?.x,p.birdMarker?.z,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
-  const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.bikeMarker?.x,p.navaOwned?.join()].join('|')
+  const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.bikeMarker?.x,p.pigMarker?.x,p.pigMarker?.z,p.navaOwned?.join()].join('|')
   if(!force&&julesKey===view.julesKey&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&
@@ -325,7 +325,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
   dot(g,a,b,24,'#1b272df7','#fffa',2)
   g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
-  const points=nava?[p.julesMarker&&inNava(p.julesMarker.x,p.julesMarker.z)&&p.julesMarker,
+  const points=nava?[p.pigMarker,p.julesMarker&&inNava(p.julesMarker.x,p.julesMarker.z)&&p.julesMarker,
    ...[navaEntry,navaEnd].filter(t=>Math.abs(t.x-x)<155).map(t=>({...t,kind:'return'}))]:
    lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:
    vega?[p.huntMission&&p.huntMarker,perimeter&&!p.huntMission&&Math.abs(z-farEnd.z)<180&&!atFarEnd(p)&&{...farEnd,kind:'load'}]:[job,p.forageMarker,p.housingMarker,p.fiestaMarker,p.corderoMarker,p.harinaMarker,p.wineMarker,p.wineOther,p.huntMarker,fishing,river,p.riverMarker]

@@ -16,6 +16,7 @@ import {StoreCounter} from './storeCounter.js'
 import {soloStore} from './soloStore.js'
 import {setupKart} from './kart.js'
 import {raceRewards} from './kartGrid.js'
+import {setupPigFarm} from './pigFarm.js'
 import {setupVega} from './vega.js'
 import {setupWoodTools} from './woodTools.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
@@ -95,6 +96,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const flushBait=setupLynxBait(db,match)
  soloStore(app,auth,store,clients)
  await setupKart(app,db,auth,match,clients,online)
+ match.pigs.store=await setupPigFarm(db,match)
  const retrySales=await setupVega(db,publicRoom.match,refreshWallet)
  const toolChanges=setupWoodTools(db,match)
  await setupSoloActivity(app,db,auth,clients,publicRewards,online)

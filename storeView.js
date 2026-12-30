@@ -11,6 +11,7 @@ import {nearStore,storeLocal} from './shared/superM.js'
 import {nearEstanco,estancoLocal} from './shared/estanco.js'
 import {shopAt,counterAt} from './shared/shops.js'
 import {inVega,plotAt} from './shared/vega.js'
+import {inPigBarn} from './shared/pigBarn.js'
 import {insideHall} from './shared/townHall.js'
 import {barLockedNotice,insideBar} from './shared/barNuevo.js'
 import {cotoNote,itemIcon} from './online/bag.js'
@@ -333,7 +334,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(notice&&requirement.textContent!==notice)requirement.textContent=notice
   const location=!duel&&shopAt(p),inside=!!location,bar=insideBar(p),hall=!duel&&insideHall(p)
   const vega=canFarm&&inVega(p.x,p.z)
-  const protectedArea=inside||bar||hall
+  const barn=inPigBarn(p.x,p.z)
+  const protectedArea=inside||bar||hall||barn
   const owner=vega&&p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)
   const requestWine=inside&&mission?.kind==='wine'&&mission.phase==='shops'&&!mission[location]
   document.body.classList.toggle('inStore',protectedArea)
@@ -356,7 +358,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const closed=duel&&door(p)
   hint.hidden=!enabled||!protectedArea&&!closed&&!owner
   if(hint.hidden)return protectedArea
-  const title=owner?'Tu huerta · Estás protegido':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
+  const title=barn?'Granja de Josua · Zona segura':owner?'Tu huerta · Estás protegido':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
   if(safe.textContent!==title)safe.textContent=title
   talk.hidden=!atTill||busy
   if(!talk.hidden){

@@ -500,6 +500,14 @@ Después de visitar [la Vega](#la-vega-del-cubillo), baja por el callejón del *
 2. Frena en la entrada de la primera finca de la izquierda. Tras la explicación, inicia por orden **Labrar la tierra**, **Sembrar cebada** y **Abonar con purín** con el botón de acción.
 3. Jules te explica cómo equiparte, qué cuesta cada cultivo y cómo vender el grano. Al acabar puedes entrar en [la Nava](#la-nava) por libre. La misión se completa **una vez por modo**. En Todos contra todos ganas **20 monedas** y hasta **80 XP**. Después, Jules te atiende en su tienda junto a la valla.
 
+### A todo cerdo
+
+En **Todos contra todos**, compra una parcela de [la Nava](#la-nava) y sigue el camino hasta las naves de la derecha, antes de la salida a la Vega. Aparca fuera, entra a pie y habla con **Josua** en el círculo de la entrada.
+
+1. En el corral de prácticas, echa pienso, retira el estiércol, friega el barro y llena el bebedero. Ve a cada círculo y usa el botón de acción o **E**.
+2. Vuelve con Josua. Te ofrece uno de los veinte corrales por **3.000 monedas**. Si eliges **Ahora no**, puedes volver a hacer la lección. Si no queda sitio o te falta saldo, conservas el dinero.
+3. Al comprarlo termina la misión para tu cuenta y recibes hasta **80 XP**. Habla de nuevo con Josua para [comprar y cuidar tus gorrinos](#los-corrales-de-josua).
+
 ### A ras de suelo
 
 **Solo en Todos contra todos.** No necesitas tener una huerta. Llega a [El Cubillo](MAPA.md#el-cubillo) por la N-322 pasada la Venta Bonanza o desde el final de [la Vega](#la-vega-del-cubillo). Si vas en vehículo, te lo llevas. Entra a pie en la nave blanca y azul del **Taller García González**.
@@ -642,6 +650,17 @@ Estos beneficios por hectárea descuentan semilla y abono. Antes de jornales, si
 | Trigo | 125 | 210 | 230 | 210 | 707 |
 
 La ficha muestra la venta y el beneficio estimado de toda la cosecha, descontando también los jornales ya pagados. Si dejas la finca sin abono te ahorras el jornal de abonar. Al segar, el grano queda en la finca. Cuando elijas **Vender a Jules**, él irá a recogerlo y te pagará la venta íntegra. Vuelve a labrar antes de sembrar.
+
+### Los corrales de Josua
+
+Las [dos naves](MAPA.md#la-nava) son zona segura para todos. El cartel del pasillo indica dónde está tu corral. Puedes ver los animales de los demás desde la valla. Solo se abren tu cancela y la de prácticas. Tu corral se conserva si vendes tu última parcela.
+
+Tras [A todo cerdo](#a-todo-cerdo), cada gorrino cuesta **500 monedas**. Puedes comprar de uno en uno o en grupo, hasta **20 por corral**. Llenarlo cuesta 10.000 monedas, aparte del corral. El pienso, el agua y los útiles son gratis.
+
+- **Una vez al día**, completa las cuatro faenas en tu corral, en cualquier orden. Quedan guardadas aunque salgas y vuelvas. El día cambia a medianoche, hora de Madrid.
+- Con la última faena, cada gorrino atendido añade a tus reservas purín para **0,2 ha**. Cinco cubren una hectárea y veinte cubren cuatro. Usa el tractor y la cuba en tu parcela. El purín se suma al que compraste a Jules.
+- Si amplías el lote, repite las faenas. Los animales que ya produjeron ese día no vuelven a producir. Cada gorrino que completa su jornada suma medio punto de experiencia, hasta el límite de nivel.
+- Si un día dejas faenas pendientes, ese día no hay producción para los animales pendientes. **Al pasar cuatro días completos consecutivos sin cuidados, mueren**. Se cuentan por separado los días de cada lote a partir de la compra o de los últimos cuidados. Los gorrinos nuevos no reinician el plazo de los antiguos.
 
 ## La Vega del Cubillo
 

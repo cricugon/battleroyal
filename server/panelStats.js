@@ -16,7 +16,7 @@ const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'})
 const userFields={name:1,createdAt:1,lastSeenAt:1,kills:1,deaths:1,coins:1,xp:1,
  'housingReservation.flat':1,'housingReservation.at':1}
 const detailFields={'publicDaily.day':1,shopVersion:1,ownedSkins:1,storeUpgrades:1,barUnlockedAt:1,
- 'housingReservation.mode':1,sphinxPaid:1,vegaVisited:1,vegaPlots:1}
+ 'housingReservation.mode':1,sphinxPaid:1,vegaVisited:1,vegaPlots:1,navaOwned:1}
 for(const job of jobs){
  const path='missions.'+job+'.'
  userFields[path+'runs']=1
@@ -111,6 +111,7 @@ function publicMissions(user){
    ...(kind==='birds'&&{eligible:user.missions?.crayfish?.runs>0&&!record?.runs}),
    ...(kind==='wood'&&{eligible:user.missions?.birds?.runs>0&&!record?.runs}),
    ...(kind==='nava'&&{eligible:knowsVega(user)&&!record?.runs}),
+   ...(kind==='pigs'&&{eligible:!!user.navaOwned?.length&&!record?.runs}),
    ...(kind==='sphinx'&&{eligible:sphinxAvailable(user.housingReservation,user.sphinxPaid,Date.now())}),
    ...(kind==='wine'&&{eligible:wineEligible,barUnlockedAt:wineDone?bestAt??user.barUnlockedAt??null:null})}]
  }))

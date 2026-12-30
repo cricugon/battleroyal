@@ -10,6 +10,7 @@ export const walletText={
 const missions={mowing:'La primera siega',forage:'Cuatro alpacas',wine,harina,cordero,fiesta}
 export function missionLabel(kind){
  if(kind==='nava')return 'Misión · Por el surco'
+ if(kind==='pigs')return 'Josua · Compra del corral en la Nava'
  if(kind==='housing')return 'Inversor · Reserva de vivienda'
  if(kind==='sphinx')return 'Inversor · Aportación para el ático'
  return 'Misión · '+(missions[kind]??'Premio')

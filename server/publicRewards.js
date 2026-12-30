@@ -8,6 +8,8 @@ import {PRICE as finePrice,REWARD as fiestaReward} from '../shared/fiesta.js'
 import {REWARD as wineReward} from '../shared/wineInfo.js'
 import {REWARD as flourReward} from '../shared/harinaStory.js'
 import {birdGear} from '../shared/tackle.js'
+import {PEN_PRICE,newPigFarm} from '../shared/pigCare.js'
+import {pigPens} from '../shared/pigBarn.js'
 import {setupBirdBank} from './birdBank.js'
 import {annotate,ledger,missionLabel,walletText} from './wallet.js'
 import {progressFields,knowsVega,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements,poachingDone} from './wineProgress.js'
@@ -124,6 +126,7 @@ export function setupPublicRewards(db){
   const _id=ObjectId.createFromHexString(id)
   const path='missions.'+kind
   const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1}),
+   ...(kind==='pigs'&&{navaOwned:1,'pigFarm.id':1}),
    ...(kind==='nava'&&{vegaVisited:1,vegaPlots:1}),
    ...(kind==='sphinx'&&{'housingReservation.at':1,'housingReservation.mode':1,sphinxPaid:1})}
   delete fields[path+'.runs'] // Esta misión se lee entera, incluidas las repeticiones.
@@ -151,6 +154,12 @@ export function setupPublicRewards(db){
     filter['missions.crayfish.runs']={$gt:0}
    }
    if(kind==='nava'&&!knowsVega(current))return result(current,{error:'locked'},0)
+   if(kind==='pigs'){
+    if(current.pigFarm||mission?.runs)return result(current,{error:'completed'},0)
+    if(!current.navaOwned?.length)return result(current,{error:'locked'},0)
+    filter['navaOwned.0']={$exists:true}
+    filter['pigFarm.id']={$exists:false}
+   }
    if(kind==='wood'){
     if(!(current.missions?.birds?.runs>0))return result(current,{error:'locked'},0)
     filter['missions.birds.runs']={$gt:0}
@@ -219,6 +228,7 @@ export function setupPublicRewards(db){
     ...(kind==='housing'&&decision.paid&&{housingReservation:{$literal:{flat:decision.flat,at:now,mode:'public',token}}}),
     ...(kind==='sphinx'&&decision.paid&&{sphinxPaid:true}),
     ...(kind==='birds'&&{birdGear:{$ifNull:['$birdGear',birdGear()]}}),
+    ...(kind==='pigs'&&{pigFarm:{$literal:newPigFarm(decision.pen,madridDay(now))}}),
     [path]:{$literal:{runs,best,bestAt,receipts:[...receipts.slice(-31),{token,at:now,reward}]}}
    }})
    const user=await users.findOneAndUpdate(filter,update,{projection:missionFields,returnDocument:'after'})
@@ -237,6 +247,13 @@ export function setupPublicRewards(db){
   return missionReward('sphinx',pay?-sphinxPrice:0,id,now,token,elapsed,{kind:'sphinx',paid:pay})
  }
 
+ // El índice exclusivo del corral se valida en la misma escritura que
+ // la misión, el cargo y la experiencia. Un rechazo no completa la visita.
+ function pigs(id,now,token,elapsed,pen){
+  if(!pigPens.some(t=>t.id===pen))throw new TypeError('Corral no disponible.')
+  return missionReward('pigs',-PEN_PRICE,id,now,token,elapsed,{kind:'pigs',paid:true,pen})
+ }
+
  // Gasto independiente del premio. Un mismo recibo confirma el pago
  // incluso si se corta la conexión después de actualizar el saldo.
  async function fine(id,now,token){
@@ -251,7 +268,7 @@ export function setupPublicRewards(db){
   const paid=!!updated||!!user.fiestaFines?.some(r=>r.token===token)
   return {coins:user.coins??0,day:user.publicDaily?.day??0,reward:paid?{paid:true}:{error:'funds'}}
  }
- return {daily,kill,housing,sphinx,fine,work,
+ return {daily,kill,housing,sphinx,pigs,fine,work,
   birdAction:setupBirdBank(users),
   seenCoto:(id,total)=>users.updateOne({_id:new ObjectId(id),cotoIncome:{$gte:total}},{$max:{cotoSeen:total}}),
   wine:(id,now,token,elapsed)=>missionReward('wine',wineReward,id,now,token,elapsed),
