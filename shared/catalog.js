@@ -52,8 +52,13 @@ export function load(p){
  const goods=Object.entries(p.bag).reduce((sum,[item,n])=>sum+ITEMS[item].weight*n,0)
  const protection=p.armor?ITEMS[reinforced(p)?'plate':'vest'].weight:0
  const game=p.gameBag?.reduce((sum,lot)=>sum+lot.weight,0)??0
- return Math.round((weapons+goods+protection+game+fishWeight(p))*1000)/1000
+ // Cada tronco suelto pesa un kilo. Durante el curso, las veinte piezas
+ // que Axel aparta para el primer leñero no ocupan la mochila.
+ const practice=p.woodRun?.kind==='wood'?p.woodRun.cut:0
+ const logs=Math.max(0,(p.wood?.logs??0)-(practice??0))
+ return Math.round((weapons+goods+protection+game+fishWeight(p)+logs)*1000)/1000
 }
+export const logSpace=p=>Math.max(0,Math.floor(bagCapacity(p)-load(p)+.0001))
 export function weapon(p){return p.weapons[p.slot]?.id??null}
 export const KNIFE_SLOT=2
 export function freeWeaponSlot(p,id){

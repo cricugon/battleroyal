@@ -30,11 +30,11 @@ async function setup(t){
  const farmStock={tools:{hoe:true,shovel:true,sickle:true,can:true},seeds:{beans:1}}
  const birdGear={cages:2,birds:[rollBird('park','a',()=>0),rollBird('vega','b',()=>0)]}
  await db.collection('users').insertOne({_id,vegaPlots:[plot.id],farmStock,
-  farms:{[plot.id]:{rev:0,cells:{1:mature},day}},wood:{bench:true,logs:250,rev:0},
+  farms:{[plot.id]:{rev:0,cells:{1:mature},day}},wood:{bench:true,logs:20,trailer:230,rev:0},
   xp:xpForLevel(15),birdGear,missions:{ambush:{runs:1}}})
  const p={id:String(_id),connected:true,x:plot.x+cellSize/2,z:plot.z+cellSize/2,
   huntUnlocked:true,poachingUnlocked:true,ambushUnlocked:true,level:15,bag:{},woodDone:true}
- const match={now,emit(){},missionFor:p=>p.woodRun,players:new Map([[p.id,p]]),
+ const match={now,emit(){},missionFor:p=>p.woodRun,players:new Map([[p.id,p]]),cars:[],
   wood:{trees:{},busy:new Set(),crafted(){}},
   publicCoins:{work:(who,kind,count=1)=>awards.push([who.id,kind,count])}}
  await bundle.exports.setupVega(db,match)
@@ -62,15 +62,21 @@ test('XP · solo cuentan siembras, riegos y cortes confirmados, una vez por casi
 })
 
 test('XP · cuenta la receta confirmada, sin premiar la práctica de Axel ni recolocar muebles',integration,async t=>{
- const {p,awards,request}=await setup(t)
- const wood=(op,kind,rev)=>request({type:'wood',op,kind,rev,cell:3})
- p.woodRun={phase:'craft'}
+ const {p,match,awards,request}=await setup(t)
+ const wood=(op,kind,rev)=>request({type:'wood',op,kind,rev,cell:3,useStock:true})
+ p.woodRun={kind:'wood',phase:'craft',cut:20}
  assert.equal((await wood('craft','rack',0)).crafted,'rack')
  delete p.woodRun
  assert.ok(!(await wood('place','rack',1)).error)
  assert.ok(!(await wood('pack','rack',2)).error)
  assert.deepEqual(awards,[])
+ p.y=0
+ const truck={woodTruck:true,owner:p.id,x:p.x,y:0,z:p.z+5,yaw:0,logs:230}
+ match.cars.push(truck)
+ match.carState=car=>({...car})
  assert.equal((await wood('craft','cabin',3)).crafted,'cabin')
+ assert.equal(truck.logs,30)
+ assert.equal(p.wood.logs,0)
  assert.ok((await wood('craft','cabin',3)).error)
  assert.equal((await wood('craft','lynxBait',4)).crafted,'lynxBait')
  assert.ok((await wood('craft','lynxBait',5)).error)

@@ -15,6 +15,7 @@ import {roomOccupied} from '../shared/taxidermy.js'
 import {advanceFarm,crops} from '../shared/farming.js'
 import {illegalGame} from '../shared/hunting.js'
 import {plots,plotAt,validCell} from '../shared/vega.js'
+import {truckFor,atTrailer} from '../shared/woodTruck.js'
 import {ARMORY_KG,SHED_KG,furniture,nearFurniture,placementError,woodStock} from '../shared/woodStore.js'
 
 const stale='El inventario ha cambiado. Vuelve a abrirlo.'
@@ -22,7 +23,7 @@ const denied='Solo puedes gestionar los muebles de tus huertas.'
 const unavailable='Ahora no puedes usar la mesa ni el almacén.'
 const harvestKg={beans:.1,lettuce:.4,cucumber:.25,potato:.15,zucchini:.3,tomato:.15,melon:2,watermelon:5}
 const kg=n=>Math.round(n*1000)/1000
-const bagKg=p=>load({weapons:p.weapons??[],bag:p.bag??{},armor:p.armor,plate:p.plate,gameBag:p.gameBag,fishBag:p.fishBag})
+const bagKg=p=>load({...p,weapons:p.weapons??[],bag:p.bag??{}})
 const used=rows=>kg(rows.reduce((sum,r)=>sum+r.weight*r.count,0))
 const positive=n=>Number.isSafeInteger(n)&&n>0
 
@@ -166,7 +167,26 @@ function reserve(p,{group,key,weight},count,deposit,lot){
  }
 }
 
-export function setupWoodStore(db,counter,{birds,players}={}){
+// Las recetas grandes no caben en una mochila. Mostrar al dueño las
+// reservas utilizables y volver a comprobarlas en la misma escritura.
+function materials(p,user,cars){
+ const sources=[]
+ if(user.wood?.trailer&&atTrailer(p,truckFor(cars,p.id))){
+  sources.push({path:'wood.trailer',count:user.wood.trailer})
+ }
+ for(const plot of plots){
+  const {id}=plot
+  if(!user.vegaPlots?.includes(id))continue
+  for(const {kind,cell} of user.farms?.[id]?.furniture??[]){
+   if(kind!=='rack'&&kind!=='shed'||!validCell(plot,cell))continue
+   const count=user.woodStorage?.[id]?.[cell]?.logs
+   if(positive(count))sources.push({path:'woodStorage.'+id+'.'+cell+'.logs',count})
+  }
+ }
+ return sources
+}
+
+export function setupWoodStore(db,counter,{birds,players,cars=[]}={}){
  const users=db.collection('users'),pending=new Set()
  const unconfirmed=new WeakMap()
  function sync(p,wood){
@@ -332,6 +352,8 @@ export function setupWoodStore(db,counter,{birds,players}={}){
   const local=op==='open'||op==='deposit'||op==='withdraw'
   const fields={wood:1},filter={_id}
   if(op==='craft')fields.xp=1
+  const reserves=q.useStock===true&&!lesson&&(op==='list'||op==='craft'&&kind!==lynxBaitRecipe.id)
+  if(reserves)Object.assign(fields,{vegaPlots:1,farms:1,woodStorage:1,farmVersion:1})
   if(op==='craft'&&kind===lynxBaitRecipe.id)Object.assign(fields,{birdGear:1,lynxBaitMadeAt:1,'missions.ambush.runs':1})
   let plot,storage
   if(op==='room'||op==='furnish')fields.trophies=1
@@ -351,7 +373,13 @@ export function setupWoodStore(db,counter,{birds,players}={}){
   const wood=woodStock(user.wood)
   sync(p,wood)
   const reject=error=>({wood:p.wood,error})
-  if(op==='list')return {wood:p.wood}
+  const sources=reserves?materials(p,user,cars):[]
+  function extra(){
+   if(!reserves)return {}
+   const trailer=sources.find(s=>s.path==='wood.trailer')?.count??0
+   return {nearbyLogs:trailer,storedLogs:sources.reduce((sum,s)=>sum+s.count,0)-trailer}
+  }
+  if(op==='list')return {wood:p.wood,...extra()}
   if(op==='collection'){
    const homes=[]
    for(const plot of user.vegaPlots??[])for(const piece of user.farms?.[plot]?.furniture??[]){
@@ -399,11 +427,21 @@ export function setupWoodStore(db,counter,{birds,players}={}){
     if((user.xp??0)<min)return reject('Necesitas el nivel '+level+' para fabricar este mueble.')
     filter.xp={$gte:min}
    }
-   if(wood.logs<cost)return reject('Necesitas '+cost+' unidades de leña.')
-   filter['wood.logs']={$gte:cost}
-   const update={$inc:{'wood.logs':-cost,['wood.'+kind]:1}}
+   const update={$inc:{['wood.'+kind]:1}}
+   let missing=cost
+   for(const source of [{path:'wood.logs',count:wood.logs},...sources]){
+    const take=Math.min(missing,source.count)
+    if(!take)continue
+    if(source.path.startsWith('woodStorage.'))filter.farmVersion=user.farmVersion??null
+    filter[source.path]={$gte:take}
+    update.$inc[source.path]=-take
+    missing-=take
+    source.count-=take
+    if(!missing)break
+   }
+   if(missing)return reject('Necesitas '+cost+' unidades de leña.')
    if(!await commit(p,filter,update,null,lesson))return reject(stale)
-   return {wood:p.wood,crafted:kind}
+   return {wood:p.wood,crafted:kind,...extra()}
   }
 
   filter.farmVersion=user.farmVersion??null
@@ -424,7 +462,7 @@ export function setupWoodStore(db,counter,{birds,players}={}){
    const row=items(from,piece.kind,!deposit).find(r=>r.id===q.id)
    if(!row||!positive(q.count)||q.count>row.count||!allowed(p,row))return reject('Revisa el artículo y la cantidad.')
    const {group}=row,carried=group==='bag'||group==='gameBag'||group==='fishBag'||group==='weapons'
-   if(!deposit&&carried&&kg(bagKg(p)+row.weight*q.count)>bagCapacity(p))return reject('No cabe en la mochila.')
+   if(!deposit&&(carried||group==='logs')&&kg(bagKg(p)+row.weight*q.count)>bagCapacity(p))return reject('No cabe en la mochila.')
    if((group==='fishBag'||group==='gameBag')&&to[group].some(l=>l.id===q.id))return reject(stale)
    let lot
    if(group==='weapons'){

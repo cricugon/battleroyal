@@ -96,6 +96,8 @@ Solo en **Todos contra todos**, el Estanquero y el Tendero venden [aperos y semi
 
 La [mesa de trabajo](pueblo.md#las-choperas-y-la-mesa-de-trabajo) es un regalo de Axel. El leñero, el armero, el cobertizo, el gallinero y la cabaña se fabrican con madera según las [recetas por nivel](../../shared/furniture.js). Para vender género guardado en un cobertizo, el dueño tiene que sacarlo primero. El [servidor](../../server/woodStore.js) conserva el peso y la tasación de cada captura y el derecho del coto que corresponda.
 
+Cada tronco suelto pesa un kilo. La [mesa](../../online/wood.js) cuenta la leña de la mochila, después la del [carro prestado por el alguacil](pueblo.md#la-casa-del-alguacil) si lo tienes al lado y por último la de tus leñeros y cobertizos. Las veinte maderas de [la práctica de Axel](misiones.md#más-madera) se apartan para el primer leñero.
+
 ### El hacha para la chopera
 
 En **Todos contra todos**, al terminar [Más madera](misiones.md#más-madera) se pueden comprar [el hacha por 25 monedas o la motosierra por 1.500](../../shared/farmStock.js) en Súper M y en el Estanco, en **Huerta → Herramientas**. [Axel](personajes.md#axel) se lleva su hacha. Para volver a cortar leña por libre basta con tener una de las dos herramientas. No hace falta tener huerta.

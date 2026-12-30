@@ -46,7 +46,7 @@ export function onlineCars(duel=false){
  }
  function park(data){
   if(data.removed)parked=parked.filter(c=>c.id!==data.id)
-  else if((data.vespino||data.montero||missionVehicle(data))&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
+  else if((data.vespino||data.montero||data.woodTruck||missionVehicle(data))&&!parked.some(c=>c.id===data.id))parked=[...parked,data]
   else parked=parked.map(c=>c.id===data.id?data:c)
  }
  function sync(players,me,stops=parked,replay=false){
@@ -72,6 +72,11 @@ export function onlineCars(duel=false){
     c.bikeParts=stops[i].bikeParts
    }
    c.cargoClaim=stops[i].cargoClaim
+   if(c.woodTruck){
+    c.logs=q?.logs??stops[i].logs
+    c.owner=q?.owner??stops[i].owner
+    if(!q)c.trailerYaw=stops[i].trailerYaw
+   }
    if(c.montero){
     c.expiresAt=stops[i].expiresAt
     c.extraCargo=stops[i].extraCargo
@@ -104,6 +109,7 @@ export function onlineCars(duel=false){
    if(replay||resumed||c.driver!==q.id||c.recoveredAt!==q.recoveredAt||Math.hypot(c.x-q.x,c.z-q.z)>3){
     c.recoveredAt=q.recoveredAt
     Object.assign(c,{x:q.x,y:q.y,z:q.z,yaw:q.yaw+Math.PI,speed:q.speed,steer:q.steer,driver:q.id})
+    if(c.woodTruck)c.trailerYaw=q.trailerYaw??c.yaw
    }
   }
  }
@@ -133,6 +139,10 @@ export function onlineCars(duel=false){
    c.z+=((extrapolate?z:q.z)-c.z)*t
    c.y+=(q.y-c.y)*t
    c.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*t
+   if(c.woodTruck){
+    const delta=(q.trailerYaw??yaw)-c.trailerYaw
+    c.trailerYaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*t
+   }
    c.speed+=(q.speed-c.speed)*t
    c.steer+=(q.steer-c.steer)*t
   }

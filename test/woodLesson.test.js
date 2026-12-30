@@ -28,7 +28,7 @@ function game(done=true,duel=false){
   const hits=(m.wood.trees[id]?.hits??0)+1
   assert.ok(hits<=10)
   m.wood.trees[id]={hits,at,yaw}
-  return {logs:++logs,rev:logs,bench:gift}
+  return {logs:(p.wood?.logs??0)+1,rev:++logs,bench:gift}
  }}
  const cut=async()=>{
   act('woodChop')
@@ -177,6 +177,27 @@ test('Chopera libre · sin huerta, apuntar otra vez al impactar y solo diez abon
  assert.ok(!duel.p.woodRun&&!duel.p.swing)
 })
 
+test('Tala libre · respeta la mochila antes de gastar el corte y al dar el golpe',async()=>{
+ const {m,p,act,tick,here}=game()
+ const tree=groves[0].trees[0]
+ here(tree)
+ Object.assign(p,{woodDone:true,chainsaw:true,axe:true,woodTool:'chainsaw'})
+ p.wood.logs=7
+ act('woodChop')
+ assert.ok(!p.swing)
+ p.wood.logs=6
+ act('woodChop')
+ assert.ok(p.swing)
+ p.bag.medkit=1
+ tick(SAW_HIT_MS)
+ tick(SAW_MS-SAW_HIT_MS)
+ assert.equal(p.wood.logs,6)
+ assert.ok(!m.wood.trees[tree.id])
+ p.bigBag=true
+ act('woodChop')
+ assert.ok(p.swing)
+})
+
 test('Más madera · con la Vega talada solo el alumno ve y corta dos chopos enteros hasta reunir las veinte maderas',async()=>{
  const {m,p,act,tick,here,cut}=game()
  for(const {id} of poplars)m.wood.trees[id]={hits:10,at:m.now-REGROW/2,seq:10}
@@ -300,6 +321,7 @@ for(const skip of [true,false])test('Más madera · ida, dos chopos, leñero y r
  film('gift')
  m.wood.crafted(p,'shed')
  assert.equal(p.woodRun.phase,'craft')
+ p.wood.logs-=GOAL // En la partida, el taller descuenta la receta antes de avisar a Axel.
  m.wood.crafted(p,'rack')
  film('made')
  assert.ok(car.nico)
@@ -327,7 +349,7 @@ for(const skip of [true,false])test('Más madera · ida, dos chopos, leñero y r
  assert.ok(!p.swing)
  p.axe=true
  await cut()
- assert.equal(p.wood.logs,21)
+ assert.equal(p.wood.logs,1)
 })
 
 test('Más madera · con el cupo de Axel lleno se puede empezar con aves y reanudar al recuperar el cupo',()=>{

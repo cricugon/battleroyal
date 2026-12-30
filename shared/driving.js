@@ -10,6 +10,7 @@ import {touchesPigBarn} from './pigBarn.js'
 import {bikeStats} from './vespino.js'
 import {inVega,frontage,roadEdge,onVegaTrack,vegaEntry,vegaEnd} from './vega.js'
 import {canDriveMontero,monteroPark} from './montero.js'
+import {trailerPoint,trailerHeading,trailerWidth,trailerLength,trailerAxle} from './woodTruck.js'
 import {fishingParking} from './charca.js'
 
 const {abs,min,max,sin,cos,hypot}=Math
@@ -17,7 +18,10 @@ const axle=1.218,bikeAxle=.55
 const sedan={w:.93,l:2.12,r:2.36},mower={w:.81,l:1.21,r:1.45},mini={w:.81,l:1.78,r:1.96}
 const pickup={w:.97,l:2.27,r:2.47},vespino={w:.33,l:.85,r:.92}
 const tractor={w:1.16,l:2.03,r:2.34}
-const bounds=car=>car.tractor?tractor:car.vespino?vespino:car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
+const trailer={w:trailerWidth/2,l:trailerLength/2,r:hypot(trailerWidth,trailerLength)/2}
+const bounds=car=>car.trailerBody?trailer:car.tractor?tractor:car.vespino?vespino:car.mower?mower:car.mini?mini:car.pickup?pickup:sedan
+const towed=car=>({...trailerPoint(car),yaw:car.trailerYaw??car.yaw,trailerBody:true,
+ car:true,id:car.id,driver:car.driver})
 export {missionVehicle}
 // El segundo corte queda tres metros detrás del disparador de la escena.
 // Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
@@ -87,7 +91,16 @@ function gap(dx,dz,s,c,car){
 }
 export function carBlocks(cars,x,z,r=.35,ignoreId=null){
  for(const car of cars){
-  if(car.id===ignoreId||abs(car.x-x)>2.5+r||abs(car.z-z)>2.5+r)continue
+  if(car.id===ignoreId)continue
+  if(car.woodTruck&&abs(car.x-x)<7+r&&abs(car.z-z)<7+r){
+   const t=towed(car)
+   const s=sin(t.yaw),c=cos(t.yaw),dx=x-t.x,dz=z-t.z
+   if(gap(dx,dz,s,c,t)<=r*r)return true
+   // La lanza en A cierra el paso entre el portón y la caja.
+   const link=trailerAxle-(dx*s+dz*c)
+   if(link>=-r&&link<trailerAxle-trailer.l&&abs(dx*c-dz*s)<r+.08+.38*link)return true
+  }
+  if(abs(car.x-x)>2.5+r||abs(car.z-z)>2.5+r)continue
   if(gap(x-car.x,z-car.z,sin(car.yaw),cos(car.yaw),car)<=r*r)return true
  }
  return false
@@ -120,7 +133,7 @@ export function nearCar(cars,p){
   if(car.riverOwner!=null&&car.riverOwner!==p.id)continue
   if(car.driver!=null&&!canBoardCopilot(car,p))continue
   if(car.vespino&&car.owner==null||car.montero&&!canDriveMontero(car,p))continue
-  const reserved=car.vespino||missionVehicle(car)&&car.owner!=null
+  const reserved=car.woodTruck||car.vespino||missionVehicle(car)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
   if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team))continue
@@ -148,6 +161,7 @@ export function exitPoint(car,cars,actors=[],duel=false,copilot=false){
  for(const [offset,ahead] of car.vespino?vespinoExits:car.mower?mowerExits:car.mini?miniExits:exits){
   const side=copilot?-offset:offset
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
+  if(car.woodTruck&&carBlocks([car],x,z,PLAYER_RADIUS))continue
   if(!clearPath(car,cars,x,z,duel))continue
   const y=floorY({x,z})
   if(actors.some(a=>{
@@ -182,6 +196,10 @@ function occupied(car,x,z,s,c,actors,impact){
  for(const a of actors){
   if(ignore(car,a))continue
   const dx=a.x-x,dz=a.z-z,d2=dx*dx+dz*dz
+  if(a.woodTruck&&d2<100){
+   const t=towed(a)
+   if(overlap(t.x-x,t.z-z,s,c,car,t))return a
+  }
   if(d2>25)continue
   if(!(a.car?overlap(dx,dz,s,c,car,a):gap(dx,dz,s,c,car)<PLAYER_RADIUS**2))continue
   // Allow separation only if an NPC has already strayed into the footprint.
@@ -259,6 +277,20 @@ function clearMini(x,z,s,c){
 
 // Frenar ante el control sin registrar un choque ni dañar la carrocería.
 const stopLine={car:false}
+function trailerSweep(car,x,z,yaw,cars,actors){
+ const prev=towed(car)
+ const trailerYaw=trailerHeading(prev,x,z,yaw)
+ const q=trailerPoint({x,z,yaw,trailerYaw}),s=sin(trailerYaw),c=cos(trailerYaw)
+ if(!carInBounds(prev,q.x,q.z,false,trailerYaw)||blocked(q.x,q.z,trailer.w))return
+ if(blocked(q.x+s*1.94,q.z+c*1.94,.34))return
+ for(const sign of [-1,1]){
+  const u=q.x+sign*s*(trailer.l-.45),v=q.z+sign*c*(trailer.l-.45)
+  if(!passable({},u,v)||approach(u,v)||blocked(u+c*.47,v-s*.47,.46)||blocked(u-c*.47,v+s*.47,.46))return
+ }
+ if(occupied(prev,q.x,q.z,s,c,cars)||occupied(prev,q.x,q.z,s,c,actors))return
+ return trailerYaw
+}
+
 function move(car,travel,turn,cars,actors,impact,duel){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
  // El cortacésped y la mini de orugas pueden girar sobre su eje.
@@ -271,9 +303,12 @@ function move(car,travel,turn,cars,actors,impact,duel){
  if(!(car.mower||car.vespino?clearNarrow:car.mini?clearMini:clear)(x,z,s,c,car))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
+ const trailerYaw=car.woodTruck?trailerSweep(car,x,z,yaw,cars,actors):null
+ if(trailerYaw===undefined)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
  if(actor)return actor
  car.x=x;car.z=z;car.y=y;car.yaw=Math.atan2(s,c)
+ if(car.woodTruck)car.trailerYaw=Math.atan2(sin(trailerYaw),cos(trailerYaw))
  return null
 }
 
@@ -297,8 +332,9 @@ export function spawnInvestorCar(id,cars,actors=[],parking=fishingParking()){
 }
 
 export function recoverMissionVehicle(car,cars,actors=[]){
- const onRoute=car?.tractor&&inNava(car.x,car.z)?inNava:(x,z,w)=>inBounds(x,z,w,false,southRoute(car))
- if(!(missionVehicle(car)||car?.montero&&car.huntOwner!=null)||car.destroyed||!onRoute(car.x,car.z,0)||
+ const onRoute=car?.woodTruck?(x,z)=>carInBounds(car,x,z,false):
+  car?.tractor&&inNava(car.x,car.z)?inNava:(x,z,w)=>inBounds(x,z,w,false,southRoute(car))
+ if(!(missionVehicle(car)||car?.woodTruck||car?.montero&&car.huntOwner!=null)||car.destroyed||!onRoute(car.x,car.z,0)||
     !Number.isFinite(car.yaw)||!Number.isFinite(car.y))return false
  const {w}=bounds(car)
  const nearby=cars.concat(actors).filter(a=>!ignore(car,a)&&abs(a.x-car.x)<14&&abs(a.z-car.z)<14)
@@ -327,7 +363,8 @@ export function recoverMissionVehicle(car,cars,actors=[]){
    // hasta 6,5 m. Si no queda salida de frente, orientar hacia el hueco.
    if(!distances.includes(d))continue
    for(const yaw of [car.yaw,ray.yaw]){
-    if(!recoverySpace({...car,x,y,z,yaw},cars,actors))continue
+    if(!recoverySpace({...car,x,y,z,yaw,...(car.woodTruck&&{trailerYaw:yaw})},cars,actors))continue
+    if(car.woodTruck)car.trailerYaw=yaw
     Object.assign(car,{x,y,z,yaw:Math.atan2(sin(yaw),cos(yaw)),speed:0,steer:0})
     contacts.delete(car)
     return true
@@ -343,7 +380,7 @@ export function restoreCars(cars,actors,dt,onRestore,now){
  const ready=new Map()
  let index=0
  for(const car of cars){
-  if(car.vespino||missionVehicle(car))continue // Solo los coches públicos tienen plaza fija.
+  if(car.woodTruck||car.vespino||missionVehicle(car))continue // Solo los coches públicos tienen plaza fija.
   const i=car.montero?-1:index++
   if(car.driver!=null||car.copilot!=null||car.montero&&(car.huntOwner!=null||car.expiresAt!=null))continue
   if(car.returnAt!=null){

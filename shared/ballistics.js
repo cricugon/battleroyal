@@ -2,6 +2,7 @@ import {ITEMS,PLAYER_HEIGHT} from './catalog.js'
 import {gunSpec} from './store.js'
 import {posture,eyeHeight,bodyHeight,proneLength} from './stance.js'
 import {monteroSeat} from './montero.js'
+import {trailerPoint,trailerLength,trailerWidth} from './woodTruck.js'
 import {pilot,pedalSeatX} from './arquillo.js'
 export {EYE_HEIGHT} from './catalog.js'
 
@@ -193,7 +194,23 @@ function hitCar(o,d,c,limit){
   }
   limit=a
  }
- if(c.montero){
+ if(c.trailerBody){
+  // El cajón está abierto por arriba. Las trozas se apilan de atrás
+  // hacia delante en cinco filas de diez por piso, como en el modelo.
+  const end=trailerLength/2,width=trailerWidth/2-.19
+  box(width,.074,end,.5)
+  for(const sign of [-1,1]){
+   box(.026,.235,end,.78,0,sign*width)
+   box(width,.235,.026,.78,sign*end)
+   box(.083,.31,.31,.31,0,sign*(width+.095))
+  }
+  const layers=Math.floor(c.logs/50),rest=c.logs%50
+  if(layers)box(.69,.064*layers,1.27,.574+.064*layers)
+  for(let row=0;row*10<rest;row++){
+   const count=Math.min(10,rest-row*10)
+   box(.068*count,.064,.24,.64+.128*layers,(row-2)*.516,count%2?-.068:0)
+  }
+ }else if(c.montero||c.woodTruck){
   // El techo del turismo normal cortaría los tiros a la altura de los ojos
   // del Montero. Aquí solo la chapa, el techo y los pilares dan cobertura.
   box(.86,.43,1.98,.72,.07)
@@ -242,6 +259,7 @@ function hitCar(o,d,c,limit){
  }else{
   box(.92,.43,2.1,.54);box(.78,.055,1.08,1.48)
  }
+ if(c.woodTruck)return hitCar(o,d,{...trailerPoint(c),yaw:c.trailerYaw??c.yaw,trailerBody:true,logs:c.logs??0},limit)
  return limit
 }
 
@@ -249,7 +267,7 @@ function hitCar(o,d,c,limit){
 const cabinZ=[-.26,-.33,-.49,-.29],cabinY=[1.18,1.17,1.08,1.23]
 function vehicleSeat(a,torso=false){
  const c=a.vehicle
- if(c.montero)return monteroSeat(c,a.copilot,torso)
+ if(c.montero||c.woodTruck)return monteroSeat(c,a.copilot,torso)
  const s=Math.sin(c.yaw),v=Math.cos(c.yaw),type=c.seed%4,z=cabinZ[type]
  if(c.vespino){
   // En las curvas la cabeza puede desplazarse 34 cm. Estimar la
@@ -277,7 +295,7 @@ export function traceShot(o,d,limit,actors,cars,dogs=[]){
   zone=target?'car':null
  }
  for(const c of cars){
-  if((c.x-o.x)**2+(c.z-o.z)**2<(distance+2.5)**2)bodywork(c)
+  if((c.x-o.x)**2+(c.z-o.z)**2<(distance+(c.woodTruck?7:2.5))**2)bodywork(c)
  }
  for(const a of actors){
   if(a.dead||(a.x-o.x)**2+(a.z-o.z)**2>(distance+2.5)**2)continue

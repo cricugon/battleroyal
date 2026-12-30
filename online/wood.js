@@ -27,7 +27,7 @@ const descriptions={
 const hints={
  rack:'Este leñero solo admite leña.',
  armory:'Aquí puedes guardar armas y munición. Para sacar un arma necesitas una ranura libre.',
- shed:'La leña, las semillas y la cosecha solo pesan aquí. Las armas y la munición van en el armero.'
+ shed:'Cada tronco ocupa 1 kg en la mochila. Las armas y la munición van en el armero.'
 }
 
 export function transferLimit(storage,op,item){
@@ -37,7 +37,7 @@ export function transferLimit(storage,op,item){
   const space=deposit?storage.capacity-storage.inside.length:freeCages({cages:storage.cages,birds:storage.outside},storage.reserved)
   return space>0?1:0
  }
- const carried=item.id!=='logs'&&!/^(seed|produce)-/.test(item.id)
+ const carried=!/^(seed|produce)-/.test(item.id)
  if(deposit?!storage.capacity:!carried)return item.count
  const left=deposit?storage.capacity-storage.kg:bagCapacity(storage)-storage.bagKg
  return Math.max(0,Math.min(item.count,Math.floor((left+1e-6)/item.weight)))
@@ -90,6 +90,11 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  const find=selector=>dialog.querySelector(selector)
  const body=find('section'),status=find('output')
  let serial=0,busy=false,stock,level,plot,mission,lesson,layout,nearby,tab,bait
+ let nearbyLogs=0,storedLogs=0
+ function reserves(result){
+  nearbyLogs=result.nearbyLogs??0
+  storedLogs=result.storedLogs??0
+ }
  function tell(text='',error=false){
   status.textContent=text
   status.classList.toggle('wdError',error)
@@ -177,23 +182,31 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    view('Taxidermia','Mis trofeos','')
    return collection()
   }
+  reserves({})
   recipes()
+  if(!mission&&(plot||stock.trailer))run({op:'list',useStock:true},'Contando la leña…',r=>{
+   reserves(r)
+   recipes()
+  })
  }
  function recipes(success){
-  const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>recipeCard(kind,stock,level,{lesson,mission,plot})).join('')
+  const logs=stock.logs+nearbyLogs+storedLogs
+  const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>recipeCard(kind,{...stock,logs},level,{lesson,mission,plot})).join('')
   const maps=lesson||mission||!plot?'':'<button class="wdManage">Mis huertas<span>Mover o guardar muebles</span></button>'
   const decor=lesson||mission?'':'<button class="wdManage wdCabins">Mis cabañas y trofeos<span>Decorar el interior</span></button>'
-  view('Nivel '+level+' · Leña × '+stock.logs,'Mesa de trabajo','<div class="wdChoices">'+cards+'</div>'+bait+maps+decor)
+  const sources=nearbyLogs||storedLogs?'<p>Se usa primero la mochila ('+stock.logs+'), luego el carro cercano ('+nearbyLogs+') y después tus almacenes ('+storedLogs+').</p>':''
+  view('Nivel '+level+' · Leña × '+logs,'Mesa de trabajo',sources+'<div class="wdChoices">'+cards+'</div>'+bait+maps+decor)
   if(maps)find('.wdManage').onclick=()=>loadPlan()
   if(decor)find('.wdCabins').onclick=()=>collection()
   tell(success||(lesson?'Fabrica un leñero para continuar con Axel.':mission?'Termina el encargo para usar la mesa.':
    plot?'Elige una huerta y toca una casilla del plano.':'Necesitas una huerta propia para colocar los muebles.'))
   for(const btn of body.querySelectorAll('[data-make]'))btn.onclick=()=>{
    const kind=btn.dataset.make
-   run({op:'craft',kind,rev:stock.rev},'Fabricando…',()=>{
+   run({op:'craft',kind,rev:stock.rev,useStock:!!(nearbyLogs||storedLogs)},'Fabricando…',r=>{
     if(lesson){finish();message('Leñero fabricado');return}
     if(kind===lynxBaitRecipe.id){finish();message('Cebo de lince guardado en la mochila');return}
-    recipes('Has fabricado '+(kind==='cabin'||furniture[kind].indoor?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+stock.logs+'.')
+    reserves(r)
+    recipes('Has fabricado '+(kind==='cabin'||furniture[kind].indoor?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+(stock.logs+nearbyLogs+storedLogs)+'.')
     find('[data-place="'+kind+'"]:enabled')?.focus()
    })
   }

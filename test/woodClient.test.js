@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {plots,cellSize,validCell} from '../shared/vega.js'
 import {furniture,footprint,placementError,ARMORY_KG,SHED_KG} from '../shared/woodStore.js'
-import {CAPACITY,ITEMS} from '../shared/catalog.js'
+import {CAPACITY,EXPANDED_CAPACITY,ITEMS} from '../shared/catalog.js'
 import {nearbyPieces,placementPlan,planImage,footprintImage} from '../online/woodPlan.js'
 import {transferLimit,recipeCard} from '../online/wood.js'
 import {createWoodFurniture,addWoodFurniture} from '../woodFurniture.js'
@@ -183,14 +183,18 @@ test('Almacén · las cantidades máximas respetan el espacio disponible en ambo
  assert.equal(transferLimit(large,'deposit',item),3)
  assert.equal(transferLimit(large,'withdraw',item),281)
  assert.equal(transferLimit({...large,bagKg:30},'withdraw',item),0)
- for(const id of ['logs','seed-tomato','produce-melon']){
+ const wood={...item,id:'logs',weight:1}
+ assert.equal(transferLimit(r,'withdraw',wood),0)
+ assert.equal(transferLimit(large,'withdraw',wood),EXPANDED_CAPACITY-CAPACITY)
+ assert.equal(transferLimit(r,'deposit',wood),0)
+ for(const id of ['seed-tomato','produce-melon']){
   assert.equal(transferLimit(r,'withdraw',{...item,id}),item.count)
   assert.equal(transferLimit(r,'deposit',{...item,id,weight:1}),0)
  }
  for(const id of ['fish-1','hunt-1']){
   assert.equal(transferLimit(r,'withdraw',{...item,id,weight:1,count:1}),0)
  }
- assert.equal(transferLimit({capacity:null},'deposit',{...item,id:'logs',weight:1}),item.count)
+ assert.equal(transferLimit({capacity:null},'deposit',wood),item.count)
 })
 
 test('Armero · el límite de traslado respeta el peso de la munición y las restricciones del arma',()=>{

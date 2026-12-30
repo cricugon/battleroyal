@@ -19,6 +19,7 @@ import {drivingLesson,fishingPose,onShore} from '../shared/fishing.js'
 import {Hunting} from './hunting.js'
 import {HuntMission} from './huntMission.js'
 import {createMontero,monteroReturnMs,canDriveMontero,copilotYaw,copilotPitch,copilotEye,copilotWindowClear} from '../shared/montero.js'
+import {returnTruck,turnTruck,updateTrailerHeight} from './woodTruck.js'
 import {roads,places,blocked,clamp,ground} from '../world.js'
 import {ITEMS,baitRequirement,bestArmor,pickupPlan,KNIFE_SLOT,MAX_PLAYERS,RECONNECT_MS,RESPAWN,SHIELD,REACH,weapon,load,distance,reinforced,twoPerTeam} from '../shared/catalog.js'
 import {meleeTarget} from '../shared/melee.js'
@@ -451,6 +452,7 @@ export class Match{
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
   this.storeBike(p)
+  returnTruck(this,p)
   p.connected=false;p.leftAt=this.now;p.input=still()
   if(!p.quit)this.inventory?.save(p)
   if(p.team)this.refreshCoins()
@@ -470,6 +472,7 @@ export class Match{
   delete p.retryMission
   if(p.vehicle)this.park(p,true)
   this.storeBike(p)
+  returnTruck(this,p)
   this.history?.leave(p,this.now)
   this.inventory?.detach(p,voluntary)
   if(voluntary&&!p.team&&p.dead){p.quit=true;return}
@@ -524,6 +527,7 @@ export class Match{
    ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,
     extraCargo:car.extraCargo,expiresAt:car.expiresAt}),
    ...(car.vespino&&{vespino:car.vespino,bikeParts:car.bikeParts??[],owner:car.owner,seed:0}),
+   ...(car.woodTruck&&{woodTruck:true,owner:car.owner,logs:car.logs,trailerYaw:car.trailerYaw,seed:car.seed}),
    ...((car.cupra||car.crayfish||car.harinaRoute)&&{harinaRoute:car.harinaRoute||false}),
    ...(car.riverOwner!=null&&{riverOwner:car.riverOwner}),
    ...(car.crayfish&&{nico:!!car.nico}),
@@ -537,7 +541,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
-  if(car.lakeOwner||car.investor||car.tractor||car.crayfish||car.cupra||car.vespino||car.montero||car.destroyed||(!attacker&&atGardens(car))||attacker&&separateAreas(car,attacker))return false
+  if(car.lakeOwner||car.investor||car.tractor||car.crayfish||car.cupra||car.vespino||car.montero||car.woodTruck||car.destroyed||(!attacker&&atGardens(car))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
   // El fuego amigo y el escudo también protegen al conductor frente a
@@ -566,6 +570,7 @@ export class Match{
   return exitPoint(c,this.cars,[],this.duel,copilot)||this.spawns.find(q=>!this.carAt(q.x,q.z))||this.spawns[0]
  }
  seat(p,c){
+  if(c.woodTruck)updateTrailerHeight(c)
   Object.assign(p,{x:c.x,y:c.y,z:c.z,vx:0,vz:0,vy:0,jump:0,tunnel:false})
   if(p.copilot){
    // Conservar la dirección relativa al cristal también al girar o viajar a La Vega.
@@ -598,6 +603,7 @@ export class Match{
   if(p.fishing&&(!drivingLesson(p.fishing)||!c.investor||c.id!==p.fishing.carId||c.owner!==p.id))return
   if(this.sphinx?.owner===p&&this.sphinx.car!==c)return
   if(missionVehicle(c)&&c.owner!=null&&c.owner!==p.id)return
+  if(c.woodTruck&&(c.owner!==p.id||this.duel||p.team||this.missionFor(p)||p.hunt))return
   if(c.montero&&!canDriveMontero(c,p))return
   if(c.driver!=null){
    const driver=this.players.get(c.driver)
@@ -659,7 +665,7 @@ export class Match{
    c.speed=c.steer=0;c.driver=null
   }
   // También pasan por aquí las bajas, las desconexiones y las salidas.
-  if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!missionVehicle(c)&&
+  if(c.driver==null&&c.copilot==null&&!p.team&&!c.destroyed&&!c.vespino&&!c.woodTruck&&!missionVehicle(c)&&
     c.riverOwner==null&&c.huntOwner==null&&c.expiresAt==null){
    c.returnAt=this.now+(c.montero?monteroReturnMs:abandonedCarMs)
    if(!force&&!c.montero&&atGardens(c))c.farmer=p.id
@@ -832,6 +838,11 @@ export class Match{
    if(v.type==='forageStart')return this.forage.start(p)
    if(v.type==='forageLoad')return this.forage.load(p)
    if(v.type==='forageUnload')return this.forage.unload(p)
+   if(v.type==='missionRecover'&&p.vehicle?.woodTruck){
+    const {error}=turnTruck(this,p)
+    if(error)this.notice(p,error)
+    return
+   }
    if(v.type==='missionRecover')return this.missionFor(p)?.recover?.(p)
    if(v.type==='missionCancel')return this.missionFor(p)?.release(p)
   }
@@ -1228,6 +1239,7 @@ export class Match{
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
    ...(missionVehicle(p.vehicle)&&{fill:p.vehicle.fill}),
+   ...(p.vehicle?.woodTruck&&{woodTruck:true,owner:p.vehicle.owner,logs:p.vehicle.logs,trailerYaw:round(p.vehicle.trailerYaw)}),
    ...((p.vehicle?.cupra||p.vehicle?.crayfish)&&{owner:p.vehicle.owner,...(p.vehicle.crayfish&&{nico:!!p.vehicle.nico})}),
    ...((p.vehicle?.cupra||p.vehicle?.harinaRoute)&&{harinaRoute:p.vehicle.harinaRoute||false}),
    ...(p.vehicle?.cordero&&{cordero:true,owner:p.vehicle.owner}),

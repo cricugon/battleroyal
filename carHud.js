@@ -6,6 +6,8 @@ import {huntingTrip} from './shared/poaching.js'
 import {outsideTown} from './shared/perimeter.js'
 import {missionVehicle} from './shared/driving.js'
 import {recoverySeconds} from './shared/missionRecovery.js'
+import {truckCapacity} from './shared/woodTruck.js'
+import {inVega} from './shared/vega.js'
 
 // All game modes share one prompt and dashboard. The left stick remains
 // available for steering while the other thumb brakes or opens the door.
@@ -85,12 +87,13 @@ export function carHud(toggle,send=()=>{},onRecover){
   }
   const choice=car||available
   const model=tractors[choice?.farmModel]
-  const kind=choice?.tractor?model?.name||'tractor':choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':choice?.investor?'Ribera granate':choice?.crayfish?'Ribera':'coche'
+  const kind=choice?.woodTruck?'4×4 del alguacil':choice?.tractor?model?.name||'tractor':choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':choice?.investor?'Ribera granate':choice?.crayfish?'Ribera':'coche'
   const second=available?.montero&&available.driver!=null
   const action=second?'copiloto':kind
   if(vehicle!==action){
    vehicle=action
    cockpit.classList.toggle('farmTractor',!!model)
+   rider.classList.toggle('woodLoad',!!choice?.woodTruck)
    const feminine=kind==='mini'||kind==='pickup'
    const from=(feminine?'de la ':'del ')+kind
    for(const {path,base} of icons)path.setAttribute('d',kind==='Vespino'?bikeIcon:kind==='mini'?miniIcon:kind==='pickup'?pickupIcon:base)
@@ -105,18 +108,25 @@ export function carHud(toggle,send=()=>{},onRecover){
    document.body.classList.toggle('driving',!!car)
    if(!car)release()
   }
-  const canRecover=!!((missionVehicle(car)||car?.montero&&huntingTrip(mission))&&car.id===mission?.carId)
+  const canRecover=!!(car?.woodTruck||(missionVehicle(car)||car?.montero&&huntingTrip(mission))&&car.id===mission?.carId)
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
   const passenger=car.investor&&!car.sphinx&&car.owner!==null?'Inversor Misterioso':car.nico?'Axel':car.rider?.name
-  const detail=model?(Math.abs(car.speed)>1?'Frena para bajar':model.name):passenger&&'Copiloto · '+passenger
+  const detail=car.woodTruck?'Leña · '+(car.logs??0)+'/'+truckCapacity+' troncos':
+   model?(Math.abs(car.speed)>1?'Frena para bajar':model.name):passenger&&'Copiloto · '+passenger
   if(rider.hidden===!!detail)rider.hidden=!detail
   if(detail&&rider.textContent!==detail)rider.textContent=detail
   if(canRecover){
    key(reset,label?.('recover')||'R')
    const wait=recoverySeconds(car,now)
    if(reset.disabled!==!!wait)reset.disabled=!!wait
-   const text=wait?'Espera '+wait+' s':'Desatascar'
+   const turn=car.woodTruck&&inVega(car.x,car.z)
+   const text=wait?'Espera '+wait+' s':turn?'Dar la vuelta':'Desatascar'
+   const action=turn?'Dar la vuelta con el remolque':'Desatascar vehículo'
+   if(reset.getAttribute('aria-label')!==action){
+    reset.setAttribute('aria-label',action)
+    reset.title=turn?'Frena para girar el 4×4 y el remolque':'Frena para recolocar el vehículo en un espacio libre cercano'
+   }
    if(caption.textContent!==text)caption.textContent=text
   }
   const n=Math.round(Math.abs(car.speed)*3.6)

@@ -6,6 +6,8 @@ import {groves,inVega,vegaEntry} from '../shared/vega.js'
 import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS,SAW_MS,SAW_HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
 import {woodSaleMs} from '../shared/woodSale.js'
+import {logSpace} from '../shared/catalog.js'
+import {restoreTruck} from './woodTruck.js'
 import {GOAL,gap,destination,entrance,filmMs,freeChopError,cuttingTool} from '../shared/woodLesson.js'
 import {DEMO,GOAL as penGate,canLearn,filmMs as henMs} from '../shared/henLesson.js'
 import {coopTask} from '../shared/coop.js'
@@ -33,6 +35,7 @@ export class WoodLesson{
   p.cabins=this.cabins
   const stock=woodStock(user.wood)
   if(!p.wood||stock.rev>=p.wood.rev)p.wood=stock
+  if(p.wood.trailer)restoreTruck(this.match,p)
   if(user.woodDone)p.woodDone=true
   if(user.hensDone)p.hensDone=true
   if(user.lynxBaitMadeAt)p.lynxBaitMadeAt=Math.max(p.lynxBaitMadeAt??0,user.lynxBaitMadeAt)
@@ -44,7 +47,7 @@ export class WoodLesson{
  snapshot(p){
   if(p.bot||p.team)return
   const state={}
-  if(p.wood?.rev||p.wood?.bench||p.wood?.logs||p.birdsDone)state.wood=p.wood
+  if(p.wood?.rev||p.wood?.bench||p.wood?.logs||p.wood?.trailer||p.birdsDone)state.wood=p.wood
   if(state.wood?.bench)state.woodLevel=p.level??1
   if(p.woodDone)state.woodDone=true
   if(p.hensDone)state.hensDone=true
@@ -144,11 +147,19 @@ export class WoodLesson{
    .sort((a,b)=>gap(a,run.goal)-gap(b,run.goal)).slice(0,2)
   run.practice=Object.fromEntries(pair.map(t=>[t.id,{hits:0}]))
  }
+ roomForCut(p,id){
+  if(p.woodRun)return true
+  const needed=usingSaw(p)?HITS_PER_TREE-treeHits(this.trees[id],this.match.now):1
+  if(logSpace(p)>=needed)return true
+  this.match.notice(p,'Necesitas '+needed+' kg libres. Deja leña en el remolque o en tu leñero.')
+  return false
+ }
  chop(p){
   const m=this.match
   if(!this.bank||p.swing||!this.canChop(p))return
   const tree=nearPoplar(p,visiblePoplars(this.trees,p.woodRun),m.now)
   if(!tree)return m.notice(p,'Acércate y mira hacia el tronco de un chopo.')
+  if(!this.roomForCut(p,tree.id))return
   p.swing={id:tree.id,since:m.now,...(usingSaw(p)&&{chainsaw:true})}
   p.reloadAt=0
   p.input.firing=false
@@ -156,6 +167,7 @@ export class WoodLesson{
  async strike(p,swing){
   const m=this.match,run=p.woodRun
   if(!this.canChop(p)||!!swing.chainsaw!==usingSaw(p)||nearPoplar(p,visiblePoplars(this.trees,run),m.now)?.id!==swing.id)return
+  if(!this.roomForCut(p,swing.id))return
   this.busy.add(p.id)
   const at=m.now,yaw=p.yaw,practice=run?.practice?.[swing.id],gift=run?.cut===GOAL-1
   try{

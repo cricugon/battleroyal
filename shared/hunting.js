@@ -83,7 +83,7 @@ export function cargoPiece(c,p){
 export function cargoVehicle(cars,p,loaded,viewer=p){
  let best,range=3.9,locked,lockedRange=3.9
  for(const c of cars){
-  if(c.destroyed||c.driver!=null||Math.abs(c.speed??0)>.05||missionVehicle(c))continue
+  if(c.woodTruck||c.destroyed||c.driver!=null||Math.abs(c.speed??0)>.05||missionVehicle(c))continue
   if(loaded?!c.cargo:gameCount(c)>=cargoLimit(c))continue
   if(c.vespino&&c.owner!==p.id&&!(loaded&&c.cargoClaim===p.id))continue
   if(c.montero?c.expiresAt!=null||!canDriveMontero(c,p):p.huntPermit)continue

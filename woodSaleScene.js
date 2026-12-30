@@ -52,10 +52,12 @@ export function woodSaleScene(scene,driverModel,m){
   setAt(visitor,0,h,z,Math.PI)
   setAt(man,0,curb,0,0)
   const a=stand(man,t),b=stand(visitor,t+.45,Math.sin(Math.PI*approach)*.65)
-  talk(a,t,me?0:speaking,{wave:!sold&&!start?pulse(t,.1,.7,1.25,2.1):0,open:!sold&&start&&!me?gesture:0})
+  const point=!sold&&!m.truck&&row===lines[3]?pulse(t,start+3,start+4,end-2.2,end-1.3):0
+  talk(a,t,me?0:speaking,{wave:!sold&&!start?pulse(t,.1,.7,1.25,2.1):0,open:!sold&&start&&!me?gesture*(1-point):0,show:point})
   talk(b,t,me?speaking:0,{open:me?gesture:0})
   a.Head.rotateX(-.09)
   b.Head.rotateX(.08)
+  b.Head.rotateY(.54*point)
   if(sold){
    const give=step(t,1.6,3.7)
    setAt(wood,0,lerp(1.02+h,1.06+curb,give)+.092*approach,lerp(z-.405,.32,give),0)

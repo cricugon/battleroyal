@@ -1325,7 +1325,7 @@ export async function game(socket,duel,accountId,openWallet){
     if(active()&&!p.woodRun?.practice?.[id])chopSound(distance(p,poplars[id]),tree.hits===HITS_PER_TREE,tree.chainsaw)
    })
   }
-  if(!duel)vega=createVegaView(p,{dispatch,scene:core.scene,camera:core.camera,label:controls.label,message,account:()=>accountId,
+  if(!duel)vega=createVegaView(p,{dispatch,scene:core.scene,camera:core.camera,cars:fleet.cars,label:controls.label,message,account:()=>accountId,
    enter:()=>show('store'),resume:dismiss,send:q=>socket.timeout(15000).emitWithAck('vega',q)})
   if(!duel)road=roadChoice(p,()=>show('store'),dismiss,to=>to==='lake'?dispatch({type:'lakeTravel'}):vega.travel(to))
   if(!duel){

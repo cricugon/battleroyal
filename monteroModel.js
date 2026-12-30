@@ -6,7 +6,7 @@ import {seatCopilot} from './monteroCopilot.js'
 
 // Montero de tres puertas. En el coche +Z apunta al morro y +X al conductor.
 const {PI,sin,cos}=Math
-const silver=0xd5d9dc,aluminium=0x9ca5ae,chrome=0xf5f8fa,grey=0x444b51
+const chrome=0xf5f8fa,grey=0x444b51
 const rubber=0x181a1d,black=0x101419,leather=0x30363c,amber=0xee8a18
 const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.36,side:T.DoubleSide})
 const trim=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide})
@@ -25,7 +25,8 @@ function mesh(parent,geo,name,mat=metal){
  return o
 }
 
-function build(){
+function build(work=false){
+ const silver=work?0x546449:0xd5d9dc,aluminium=work?0xb7af92:0x9ca5ae
  const {part,rod,box,join}=machineParts()
  // Paneles de chapa, huecos para las ruedas y lunas inclinadas.
  function panel(color,...vertices){
@@ -43,7 +44,8 @@ function build(){
   const u=x-.204*sign,v=z+.015*sign
   panel(0x235289,[u-.019,y-.047,v],[u+.019,y-.047,v],[u+.019,y+.047,v],[u-.019,y+.047,v])
   const digits={'0':'75557','4':'55711','9':'75717','R':'75765','V':'55552'}
-  for(const [i,ch] of [...'4090RRV'].entries()){
+  const code=work?'4904RRV':'4090RRV'
+  for(const [i,ch] of [...code].entries()){
    for(let j=0;j<5;j++)for(let k=0;k<3;k++){
     if(!(Number(digits[ch][j])&(4>>k)))continue
     const a=x+sign*(-.172+i*.052+k*.012+(i>=4?.024:0)),b=y+.032-j*.013
@@ -206,15 +208,17 @@ function build(){
  const headlights=join()
  for(const s of [-1,1])box(0xff2826,s*.764,.818,-1.935,.134,.123,.012)
  const brake=join()
- return {body,tyre,interior,windows,steering,passenger,driver,gate,lunette,headlights,brake}
+ if(work)plate(0,0,0,-1)
+ return {body,tyre,interior,windows,steering,passenger,driver,gate,lunette,headlights,brake,plate:work&&join()}
 }
 
-let shape
-export function createMonteroModel(){
- shape??=build()
+let standard,utility
+export function createMonteroModel(work=false){
+ const shape=work?(utility??=build(true)):(standard??=build())
  const car=new T.Group()
- car.name='Montero · tres puertas'
- const body=mesh(car,shape.body,'Carrocería plata')
+ car.name=work?'Todoterreno del alguacil':'Montero · tres puertas'
+ const body=mesh(car,shape.body,work?'Carrocería verde oliva':'Carrocería plata')
+ if(work)car.userData.trailerPlate=shape.plate
  mesh(body,shape.interior,'Tapicería',trim)
  mesh(body,shape.windows,'Cristales ahumados',glass)
  const front=mesh(body,shape.headlights,'Faros',lights)

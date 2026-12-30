@@ -11,7 +11,7 @@ const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const blend=(a,b,f)=>a+(b-a)*f
 
-function contactMaterial(car=false) {
+export function contactMaterial(car=false,axle=1.218) {
   const N=car?128:48,pixels=new Uint8Array(N*N*4)
   for(let i=0;i<N*N;i++){
     const u=Math.abs((i%N+.5)*2/N-1),v=Math.abs((Math.floor(i/N)+.5)*2/N-1)
@@ -20,7 +20,7 @@ function contactMaterial(car=false) {
       // Occlusion beneath the chassis, with a tighter contact at each tyre.
       const x=u*1.7,z=v*3.07
       const body=hypot(max(0,x-.53),max(0,z-1.42))
-      const wheel=((x-.756)/.176)**2+((z-1.218)/.19)**2
+      const wheel=((x-.756)/.176)**2+((z-axle)/.19)**2
       opacity=.81*exp(-3.75*body*body)+.38*exp(-wheel)
     }
     pixels.set([10,8,7,Math.round(255*min(.94,opacity))],4*i)

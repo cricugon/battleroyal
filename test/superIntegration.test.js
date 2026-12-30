@@ -20,6 +20,8 @@ import {vegaTurn,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
 import {townBikeParks as bikeParks,bikeParkAt,vegaBikeParks,navaBikeParks,cubilloBikeParks} from '../shared/bikeParks.js'
 import {woodBuyer} from '../shared/woodBuyer.js'
 import {woodSaleMs} from '../shared/woodSale.js'
+import {trailerPoint,truckFor,truckCapacity,truckAtBuyer} from '../shared/woodTruck.js'
+import {logSpace} from '../shared/catalog.js'
 import {START as axel} from '../shared/birdSite.js'
 import {coopCenter,coopTask} from '../shared/coop.js'
 import {setupPublicRewards} from '../server/publicRewards.js'
@@ -649,6 +651,108 @@ test('Alguacil · la escena termina sola y no se vende madera que ya se ha gasta
  match.wood.step(p)
  assert.ok(!p.cinematic&&!p.woodSale)
  assert.equal(p.wood.logs,0)
+})
+
+test('Alguacil · el carro viaja a la Vega, conserva la carga y paga solo al volver a su puerta',integration,async t=>{
+ const {account,match,users}=await setup(t)
+ const owner=await account('Lenadora'),key={_id:new ObjectId(owner.id)}
+ await users.updateOne(key,{$set:{wood:{logs:12,rev:1,bench:true}}})
+ const {player:p,vega,socket}=await owner.join()
+ const trade=(op,rev=p.wood.rev)=>vega({type:'woodSale',op,rev,count:999,price:2000})
+ const before=p.wallet
+ assert.ok((await trade('borrow')).error)
+ Object.assign(p,woodBuyer)
+ assert.ok((await trade('borrow')).message)
+ const truck=truckFor(match.cars,p.id)
+ assert.ok(truckAtBuyer(truck))
+ assert.ok((await trade('load')).error)
+ assert.ok((await trade('borrow')).message)
+ assert.equal(truckFor(match.cars,p.id),truck)
+ Object.assign(truck,vegaTurn)
+ match.mount(p,truck)
+ const trip=await vega({type:'travel',to:'vega'})
+ assert.ok(trip.point&&inVega(p.x,p.z),trip.error)
+ match.park(p)
+ const beside=trailerPoint(truck)
+ beside.x+=1.55
+ Object.assign(p,beside)
+ const guest=await (await account('Vecino')).join()
+ Object.assign(guest.player,beside)
+ assert.ok((await guest.vega({type:'woodSale',op:'unload',rev:1})).error)
+ const loaded=await trade('load')
+ assert.equal(loaded.count,12,loaded.error)
+ assert.equal(p.wood.logs,0)
+ assert.equal(truck.logs,12)
+ assert.equal(p.wood.inTown,undefined)
+ assert.ok((await trade('load',1)).error)
+ // Un usuario tiene tiempo entre aperturas del panel. Respetar también
+ // en la prueba el límite de peticiones del socket.
+ await new Promise(resolve=>setTimeout(resolve,1100))
+ p.bag.medkit=10
+ const free=logSpace(p)
+ assert.ok(free>0&&free<12)
+ assert.equal((await trade('unload')).count,free)
+ assert.equal(p.wood.logs,free)
+ assert.equal(truck.logs,12-free)
+ assert.ok((await trade('unload')).error)
+ const againLoaded=await trade('load')
+ assert.equal(againLoaded.count,free,againLoaded.error)
+ Object.assign(p,woodBuyer)
+ assert.ok((await trade('borrow')).error)
+ assert.ok((await trade('sellTrailer')).error)
+ assert.equal(p.wallet,before)
+ const removed=once(guest.socket,'parked',{signal:AbortSignal.timeout(3000)})
+ socket.disconnect()
+ await removed
+ assert.ok(!truckFor(match.cars,p.id))
+ const next=await owner.join()
+ const again=truckFor(match.cars,p.id)
+ assert.ok(inVega(again.x,again.z))
+ assert.equal(again.logs,12)
+ match.mount(next.player,again)
+ const back=await next.vega({type:'travel',to:'town'})
+ assert.ok(back.point&&!inVega(next.player.x,next.player.z),back.error)
+ match.park(next.player)
+ Object.assign(again,{x:woodBuyer.x+5,z:woodBuyer.z+4})
+ Object.assign(next.player,woodBuyer)
+ assert.ok((await next.vega({type:'woodSale',op:'return'})).error)
+ const sell={type:'woodSale',op:'sellTrailer',rev:next.player.wood.rev,count:900,price:900}
+ const receipt=await next.vega(sell)
+ assert.equal(receipt.amount,12,receipt.error)
+ assert.equal(again.logs,0)
+ assert.equal(next.player.wallet,before+12)
+ match.action(next.player,{type:'missionSkip'})
+ assert.ok((await next.vega(sell)).error)
+ assert.ok((await next.vega({type:'woodSale',op:'return'})).message)
+ assert.ok(!truckFor(match.cars,p.id))
+ const saved=await users.findOne(key)
+ assert.equal(saved.wood.logs+saved.wood.trailer,0)
+ assert.equal(saved.coins,before+12)
+ assert.equal(saved.walletPending.filter(l=>l.label.includes('remolque')).length,1)
+})
+
+test('Alguacil · tope del remolque y mesa junto al carro para la cabaña de 200 troncos',integration,async t=>{
+ const {account,match,users}=await setup(t)
+ const owner=await account('Ramona'),key={_id:new ObjectId(owner.id)}
+ await users.updateOne(key,{$set:{xp:xpForLevel(15),wood:{logs:10,rev:6,bench:true,trailer:truckCapacity-3,inTown:true}}})
+ const {player:p,vega}=await owner.join()
+ const car=truckFor(match.cars,p.id)
+ Object.assign(p,woodBuyer)
+ const craft={type:'wood',op:'craft',kind:'cabin',useStock:true}
+ assert.ok((await vega({...craft,rev:6})).error)
+ const beside=trailerPoint(car)
+ Object.assign(p,{...beside,x:beside.x+1.6})
+ const transfer=await vega({type:'woodSale',op:'load',rev:6})
+ assert.equal(transfer.count,3,transfer.error)
+ assert.equal(car.logs,truckCapacity)
+ assert.equal(p.wood.logs,7)
+ assert.ok((await vega({type:'woodSale',op:'load',rev:7})).error)
+ assert.equal((await vega({type:'wood',op:'list',useStock:true})).nearbyLogs,truckCapacity)
+ const result=await vega({...craft,rev:7})
+ assert.equal(result.crafted,'cabin',result.error)
+ assert.equal(car.logs,truckCapacity+7-200)
+ assert.equal(p.wood.logs,0)
+ assert.equal((await users.findOne(key)).wood.trailer,car.logs)
 })
 
 test('Vespino · una sola moto en ambos extremos de Vega y Nava y en los accesos del Cubillo',integration,async t=>{

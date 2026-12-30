@@ -57,7 +57,7 @@ La primera vez que entres con tu cuenta en la portada del servidor verás una ex
 En **Todos contra todos** puedes volver al punto donde estabas incluso después de un reinicio. Si el sitio está ocupado o no es accesible, el juego busca un punto libre cerca. Los vehículos compartidos quedan disponibles y los viajes de misión tienen sus propias reglas. Si has muerto, reapareces de la forma habitual.
 
 - En pausa, **Cambiar de modo** vuelve a la portada y guarda tu equipo. También se conserva si vas al circuito, aceptas una invitación a otra modalidad o se corta la conexión. La mochila del pueblo se recupera al volver a Todos contra todos y queda separada del equipo del duelo.
-- **Salir** deja atrás las armas, la munición, los consumibles, la leña suelta y las capturas de la mochila. La posición, las herramientas permanentes, las jaulas con sus aves y el contenido de los muebles se mantienen.
+- **Salir** deja atrás las armas, la munición, los consumibles, la leña suelta y las capturas de la mochila. La posición, las herramientas permanentes, las jaulas con sus aves, la carga del [remolque del alguacil](#vender-leña-al-alguacil) y el contenido de los muebles se mantienen.
 - Si el navegador se cierra sin una orden de salida, el servidor conserva la carga. Una recarga o un corte de red pueden producir la misma desconexión que cerrar una pestaña.
 
 ## Cambiar de dispositivo
@@ -698,19 +698,30 @@ Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acérc
 
 Un chopo intacto da **10 maderas** en total entre todos los jugadores. Los cortes se conservan hasta que cae el árbol. Si alguien ha dado tres hachazos y tú terminas con la motosierra, recibes las siete restantes.
 
+Cada tronco suelto pesa **1 kg**. Antes de cortar, deja hueco para un tronco con el hacha o para todo lo que quede en ese chopo con la motosierra. Si falta espacio, el árbol conserva la leña. En la lección de Axel las veinte maderas del primer leñero se apartan para la práctica.
+
 **Las 24 horas de crecimiento empiezan al caer el chopo.** Del tocón salen brotes a las 6 horas. A las 12 horas verás un chopo joven y a las 18 uno mediano, con más ramas y hojas. Cuando recupera toda su altura a las 24 horas, puedes volver a cortarlo con cualquiera de las dos herramientas.
 
 #### Vender leña al alguacil
 
 En **Todos contra todos**, ve a la **calle Bolea**, casi en la esquina con Milagros. Busca el porche de ladrillo con verja marrón y cancela oscura, donde suele aparcar un coche rojo. El coche se puede conducir y quizá no esté allí.
 
-Acércate a pie al círculo de la puerta y pulsa **E** o toca **Alguacil · Vender leña**. Tras la charla puedes escribir una cantidad, usar **−** y **+** o elegir **Todo**. El alguacil paga **1 moneda por tronco**. Solo cuenta la leña que llevas encima. Si quieres vender la del leñero o el cobertizo, sácala antes.
+Acércate a pie al círculo de la puerta y pulsa **E** o toca **Alguacil · Leña y remolque**. El alguacil paga **1 moneda por tronco**. Para vender de la mochila, escribe la cantidad, usa **−** y **+** o elige **Todo**. Si quieres vender la del leñero o el cobertizo, sácala antes. El cobro aparece en el extracto. Puedes saltar la charla y la entrega sin cambiar el trato.
 
-Pulsa **Vender** para entregarle la leña o **Cancelar** para quedártela. El cobro aparece en el extracto. Puedes saltar la charla y la entrega sin cambiar el trato.
+**Para llevar más leña en un viaje**, puedes pedirle gratis su 4×4 verde con el remolque enganchado, aunque llegues sin leña. Solo tú puedes conducirlo y mover la carga.
+
+1. Conduce a la Vega y aparca junto a la chopera. A pie, al lado del remolque, pulsa **E** o toca **Mover leña**.
+2. **Cargar** pasa todos los troncos que quepan, hasta **250**. Puedes hacer varias cargas. **Descargar** devuelve a la mochila solo los que quepan por peso.
+3. Para volver por la pista, frena y pulsa **R** al volante o toca **Dar la vuelta**. Aparca a menos de **20 m** del portal del alguacil y baja del coche.
+4. Vuelve a la puerta y elige **Vender carga del carro**. Te paga el remolque entero sin descargarlo. La leña de la mochila se vende aparte. Puedes volver a la Vega o **Devolver 4×4 y remolque** en la puerta cuando el carro esté vacío.
+
+Si dejaste el 4×4 vacío lejos, puedes pedirlo otra vez en la puerta. Si lleva leña, tendrás que traerlo conduciendo. Al reconectar con carga, busca el vehículo en la Bolea si ya habías traído la leña al pueblo o en la entrada de la Vega si seguías fuera. Si no había hueco, vuelve a pedirlo al alguacil.
 
 #### Fabricar muebles
 
 En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar muebles en cualquier sitio a pie, incluso si aún no tienes huerta. En **Mi progreso → Muebles** puedes consultar el nivel de cada receta, su coste y el espacio que ocupa.
+
+La mesa usa primero la leña de la mochila, luego la del remolque si estás junto a él y por último la de tus leñeros y cobertizos. Así puedes fabricar una cabaña de 200 maderas sin llevarlas todas encima.
 
 | Mueble | Nivel mínimo | Madera | Casillas | Uso |
 |---|---:|---:|---:|---|

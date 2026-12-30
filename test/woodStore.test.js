@@ -20,14 +20,14 @@ const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
 const plot=plots[1],key=plot.id,cell=3*plot.cols+3
 const at=index=>({x:plot.x+cellSize*(index%plot.cols+.5),y:0,z:plot.z+cellSize*(Math.floor(index/plot.cols)+.5)})
 const player=(id,wood)=>({id,connected:true,wood,bag:{},weapons:[],fishingDone:true,crayfishDone:true,huntUnlocked:true,...at(cell)})
-async function setup(t,home=true){
+async function setup(t,home=true,logs=home?600:20){
  const client=new MongoClient(uri)
  const db=client.db('wood_'+randomUUID().replaceAll('-',''))
  t.after(async()=>{try{await db.dropDatabase()}finally{await client.close()}})
  const users=db.collection('users'),_id=new ObjectId(),other=new ObjectId()
  const farm={rev:0,cells:{},water:null,day:dayAt(Date.now())}
  const farmStock={tools:{hoe:true,shovel:true},seeds:{beans:15},produce:{watermelon:90}}
- const wood=woodStock({bench:home,logs:home?600:20})
+ const wood=woodStock({bench:home,logs})
  await users.insertMany([
   {_id,name:'Carmen',wood,farmStock,...(home&&{xp:xpForLevel(15),vegaPlots:[key],farms:{[key]:farm}})},
   {_id:other,name:'María',coins:2000,wood}
@@ -149,7 +149,7 @@ test('Interior · paredes, soportes, privacidad, traslado y recuperación sin du
 })
 
 test('Cebo de lince · la mesa comprueba misión, nivel, aves y cupo diario sin retirar las aves',integration,async t=>{
- const {users,_id,p,run,read}=await setup(t)
+ const {users,_id,p,run,read}=await setup(t,true,2)
  const craft=()=>run('craft',{kind:'lynxBait',ambushUnlocked:true,level:100})
  const birdGear={cages:2,birds:[rollBird('park','a',()=>0),rollBird('vega','b',()=>0)]}
  Object.assign(p,{poachingUnlocked:true,birdGear,level:15})
@@ -168,7 +168,7 @@ test('Cebo de lince · la mesa comprueba misión, nivel, aves y cupo diario sin 
  const [made,other]=await Promise.all([craft(),craft()])
  assert.equal(made.crafted,'lynxBait')
  assert.ok(other.error)
- assert.equal(made.wood.logs,600)
+ assert.equal(made.wood.logs,2)
  assert.equal((await read()).lynxBaitMadeAt,p.lynxBaitMadeAt)
  delete p.lynxBaitMadeAt
  assert.match((await craft()).error,/hoy/)
@@ -247,7 +247,7 @@ test('Expositor · nivel 18, 35 de leña y una única fabricación por revisión
 })
 
 test('Cobertizo · los cebos de caza requieren el permiso correspondiente al meterlos y sacarlos',integration,async t=>{
- const {p,build,run,read,users,_id}=await setup(t)
+ const {p,build,run,read,users,_id}=await setup(t,true,50)
  await build('shed')
  p.bag={boarBait:1,deerBait:1,lynxBait:1}
  p.poachingUnlocked=true
@@ -416,7 +416,7 @@ test('Plano · el dueño puede colocar, mover y guardar desde el pueblo, incluso
 })
 
 test('Plano · rotar y trasladar un cobertizo lleno conserva su almacén privado y exige ir para vaciarlo',integration,async t=>{
- const {users,_id,p,run,read,store,build}=await setup(t)
+ const {users,_id,p,run,read,store,build}=await setup(t,true,70)
  await build('shed')
  const fish=rollFish(randomUUID(),()=>0)
  p.fishBag=[fish]
@@ -467,7 +467,7 @@ test('Plano · rotar y trasladar un cobertizo lleno conserva su almacén privado
 })
 
 test('Plano · una retirada simultánea al traslado solo puede confirmarse una vez',integration,async t=>{
- const {db,p,run,read,build}=await setup(t)
+ const {db,p,run,read,build}=await setup(t,true,30)
  await build('rack')
  await run('deposit',{id:'logs',count:10})
  const target=cell+3,rev=p.wood.rev
@@ -479,7 +479,7 @@ test('Plano · una retirada simultánea al traslado solo puede confirmarse una v
  const saved=await read(),anchor=moved.error?cell:target
  assert.equal(saved.farms[key].furniture[0].cell,anchor)
  assert.deepEqual(Object.keys(saved.woodStorage[key]),[String(anchor)])
- assert.equal(saved.wood.logs+saved.woodStorage[key][anchor].logs,580)
+ assert.equal(saved.wood.logs+saved.woodStorage[key][anchor].logs,10)
  assert.equal(saved.wood.rev,rev+1)
 })
 
@@ -511,10 +511,16 @@ test('Leñero · propiedad, distancia, contenido privado y retirada antes de tra
   assert.ok((await store.request({...p,team:'red'},q)).error)
  }
  assert.deepEqual(await read(),before)
- assert.equal((await run('withdraw',{id:'logs',count:450})).inside.length,0)
+ assert.match((await run('withdraw',{id:'logs',count:450})).error,/mochila/)
+ assert.equal((await run('list',{useStock:true})).storedLogs,450)
+ assert.ok((await run('craft',{kind:'cabin'})).error)
+ for(const kind of ['cabin','cabin','shed','shed','coop','armory']){
+  assert.equal((await run('craft',{kind,useStock:true})).crafted,kind)
+ }
+ assert.equal((await run('withdraw',{id:'logs',count:10})).inside.length,0)
  const packed=await run('pack')
  assert.equal(packed.wood.rack,1)
- assert.equal(packed.wood.logs,580)
+ assert.equal(packed.wood.logs,10)
  assert.deepEqual(packed.farm.furniture,[])
  const listing=(await gardens.listSale(p.id,sale)).listings[key].id
  assert.ok((await run('place',{kind:'rack'})).error)
@@ -524,9 +530,9 @@ test('Leñero · propiedad, distancia, contenido privado y retirada antes de tra
 })
 
 test('Armero · 30 de leña, solo armas y munición, traslado lleno y cargadores persistentes',integration,async t=>{
- const {db,p,run,read,build,neighbor,store}=await setup(t)
+ const {db,p,run,read,build,neighbor,store}=await setup(t,true,31)
  await build('armory')
- assert.equal(p.wood.logs,570)
+ assert.equal(p.wood.logs,1)
  assert.equal(p.wood.armory,0)
  const knife={id:'knife',mag:0},pistol={id:'pistol',mag:8},second={id:'pistol',mag:3}
  Object.assign(p,{weapons:[pistol,second,knife],slot:0,gunSlot:0,bag:{light:30,bandage:2,bait:4},fishBag:[rollFish(randomUUID(),()=>0)]})
@@ -576,7 +582,7 @@ test('Armero · 30 de leña, solo armas y munición, traslado lleno y cargadores
 })
 
 test('Armero · sin sustituciones ni pérdidas al desactivar un cargador ampliado',integration,async t=>{
- const {p,build,run}=await setup(t)
+ const {p,build,run}=await setup(t,true,30)
  await build('armory')
  const rifle={id:'rifle',mag:43},knife={id:'knife',mag:0}
  Object.assign(p,{slot:0,gunSlot:0,weapons:[rifle,null,knife],activeUpgrades:['rifle-mag']})
@@ -604,7 +610,7 @@ test('Armero · sin sustituciones ni pérdidas al desactivar un cargador ampliad
 })
 
 test('Cobertizo y leñero · solo el armero admite armas o balas, las reservas antiguas se pueden recuperar',integration,async t=>{
- const {users,_id,p,run,build}=await setup(t)
+ const {users,_id,p,run,build}=await setup(t,true,70)
  p.bag={light:30,heavy:30,shells:10,precision:10}
  p.weapons=[{id:'pistol',mag:6},null,{id:'knife',mag:0}]
  for(const kind of ['rack','shed']){
@@ -624,7 +630,7 @@ test('Cobertizo y leñero · solo el armero admite armas o balas, las reservas a
 })
 
 test('Armero · ni una respuesta perdida ni dos retiradas simultáneas duplican un arma',integration,async t=>{
- const {p,users,db,build}=await setup(t)
+ const {p,users,db,build}=await setup(t,true,30)
  await build('armory')
  const gun={id:'sniper',mag:2}
  Object.assign(p,{weapons:[gun,null],slot:0,gunSlot:0})
@@ -647,7 +653,7 @@ test('Armero · ni una respuesta perdida ni dos retiradas simultáneas duplican 
 })
 
 test('Armero · al recuperar una escritura fallida no se pisa otra arma ni se devuelve equipo tras morir',integration,async t=>{
- const {p,users,build}=await setup(t)
+ const {p,users,build}=await setup(t,true,30)
  await build('armory')
  const gun={id:'shotgun',mag:5},other={id:'pistol',mag:9}
  Object.assign(p,{weapons:[gun,null],slot:0,gunSlot:0})
@@ -678,9 +684,18 @@ test('Armero · al recuperar una escritura fallida no se pisa otra arma ni se de
 })
 
 test('Cobertizo · pesos, existencias agrícolas y lotes de caza y pesca conservan su valor y su origen',integration,async t=>{
- const {p,run,build,read,db}=await setup(t)
+ const {p,run,build,read,db}=await setup(t,true,370)
  await build('shed')
- assert.equal(p.wood.logs,550)
+ assert.equal(p.wood.logs,320)
+ assert.equal((await run('deposit',{id:'logs',count:320})).kg,320)
+ assert.match((await run('withdraw',{id:'logs',count:320})).error,/mochila/)
+ p.bag.bait=7
+ assert.ok((await run('deposit',{id:'bag-bait',count:1})).error)
+ assert.equal(p.bag.bait,7)
+ for(const kind of ['cabin','shed','shed','rack']){
+  assert.equal((await run('craft',{kind,useStock:true})).crafted,kind)
+ }
+ assert.equal((await run('open')).kg,0)
  assert.equal((await run('open')).capacity,320)
  const fish=rollFish(randomUUID(),()=>0)
  const [hide]=gameParts({id:42,species:'deer',value:{hide:44},coto:{owner:'vecino',plot:key}})
@@ -715,15 +730,11 @@ test('Cobertizo · pesos, existencias agrícolas y lotes de caza y pesca conserv
  assert.deepEqual(p.gameBag,[hide,rabbit])
  assert.deepEqual(p.fishBag,[fish])
  assert.deepEqual((await read()).farmStock,{tools:{hoe:true,shovel:true},seeds:{beans:15},produce:{watermelon:90}})
- assert.equal((await run('deposit',{id:'logs',count:320})).kg,320)
- assert.ok((await run('deposit',{id:'bag-bait',count:1})).error)
- assert.equal(p.bag.bait,7)
- assert.equal((await run('withdraw',{id:'logs',count:320})).kg,0)
- assert.equal((await run('pack')).wood.shed,1)
+ assert.equal((await run('pack')).wood.shed,3) // El original y los dos de la reserva de madera.
 })
 
 test('Cobertizo · la mochila ampliada respeta los 30 kg y no cambia los 320 del mueble',integration,async t=>{
- const {p,run,build}=await setup(t)
+ const {p,run,build}=await setup(t,true,50)
  await build('shed')
  p.bag={bait:2}
  const item={id:'bag-bait',count:1}
@@ -742,7 +753,7 @@ test('Cobertizo · la mochila ampliada respeta los 30 kg y no cambia los 320 del
 })
 
 test('Cobertizo · dos retiradas simultáneas y una respuesta perdida no duplican la captura',integration,async t=>{
- const {db,p,run,build,users}=await setup(t)
+ const {db,p,run,build,users}=await setup(t,true,50)
  await build('shed')
  const fish=rollFish(randomUUID(),()=>0)
  p.fishBag=[fish]
@@ -783,7 +794,7 @@ test('Vega · una parcela nunca puede quedar anunciada y amueblada a la vez',int
 })
 
 test('Cobertizo · si falla la escritura y la comprobación solo se devuelve lo reservado',integration,async t=>{
- const {p,build,users}=await setup(t)
+ const {p,build,users}=await setup(t,true,50)
  await build('shed')
  p.bag={bait:5,light:10}
  let fail=false

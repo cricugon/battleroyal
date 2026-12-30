@@ -5,6 +5,7 @@
 #copilotExit{bottom:var(--gap);left:50%;transform:translateX(-50%)}
 #copilotExit span{font:0.82em Cond;color:var(--accent);border-left:1px solid #fff4;padding-left:.65em}
 #copilotName{font:1em/1.3 Cond;text-transform:none;color:#fcf8ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:.3em}
+#copilotName.woodLoad{white-space:normal;color:#ffdc94}
 #getIn,#copilotExit{padding:.56em .9em .56em .65em;gap:.55em;
  background:#101a23f2;border:1px solid #ffcb4980;border-left:3px solid var(--accent);border-radius:6px;box-shadow:0 4px 14px #0005}
 #getIn kbd,#copilotExit kbd,.carButtons kbd{background:var(--accent);color:var(--dark);border-color:#e2af3f;font:1em Cond;min-width:1.6em}

@@ -270,7 +270,7 @@ export function createBag(root,dispatch,close,openBench){
    const wood=me.wood??{}
    const pieces=lesson?['Fabrica un leñero']:Object.keys(furniture).filter(id=>wood[id])
     .map(id=>furniture[id].name+' × '+wood[id])
-   set(materials,['Leña × '+(wood.logs??0),...pieces].join(' · '))
+   set(materials,['Leña × '+(wood.logs??0)+' (1 kg por tronco)',...(wood.trailer?['Remolque × '+wood.trailer]:[]),...pieces].join(' · '))
   }
   set(hp,me.hp)
   set(armor,me.armor)

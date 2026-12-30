@@ -13,6 +13,7 @@ import {createCoopVisit} from './henView.js'
 import {pigShop} from './pigShop.js'
 import {bikeShop} from './bikeShop.js'
 import {atWoodBuyer} from './shared/woodBuyer.js'
+import {atTrailer,truckCapacity,truckFor} from './shared/woodTruck.js'
 import {onFoot} from './shared/birds.js'
 import {woodOfferPanel} from './woodOfferPanel.js'
 import {bikeColors,canSeeBikeShop,atBikeShop} from './shared/vespino.js'
@@ -34,7 +35,7 @@ import {furniture} from './shared/woodStore.js'
 const paintName=Object.fromEntries(Object.entries(bikeColors).map(([id,c])=>[id,c.name.toLowerCase()]))
 const giftInfo=color=>'Recoge tu Vespino '+paintName[color]+' en cualquier «P · Vespino» de Robledo, la Vega, la Nava o El Cubillo.'
 const money=n=>n.toLocaleString('es-ES')+(n===1?' moneda':' monedas')
-export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resume,message,label}){
+export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,resume,message,label}){
  const prompt=document.createElement('button'),dialog=document.createElement('dialog'),book=document.createElement('dialog')
  prompt.id='vegaPrompt';prompt.hidden=true
  const hud=document.getElementById('hud')
@@ -167,11 +168,14 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
   }catch{message('No se pudo hablar con el alguacil. Vuelve a intentarlo.')}
   finally{pending=false}
  }
- function sellWood(){
-  if(dialog.open||!atWoodBuyer(p)||!onFoot(p))return
-  const body=panel('Venta de leña','Alguacil · Calle Bolea'),id=++serial
+ function sellWood(atCart=false){
+  if(dialog.open||!onFoot(p))return
+  const truck=truckFor(cars,p.id)
+  if(!(atCart?atTrailer(p,truck):atWoodBuyer(p)))return
+  const body=atCart?panel('Mover leña','4×4 del alguacil'):panel('Leña y remolque','Alguacil · Calle Bolea')
+  const id=++serial
   dialog.querySelector('[data-help]').hidden=true
-  woodOfferPanel(body,p.wood,{request,status,finish,active:()=>dialog.open&&serial===id})
+  woodOfferPanel(body,p,{truck,atCart,request,status,finish,message,active:()=>dialog.open&&serial===id})
  }
  async function shopAtBike(){
   if(pending||dialog.open||!canSeeBikeShop(p))return
@@ -452,6 +456,7 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
   }
   if(context==='bike'){collect();return true}
   if(context==='woodSale'){talkWood();return true}
+  if(context==='trailer'){sellWood(true);return true}
   if(context==='town')board(true)
   else if(context==='route'){
    destinations(panel('Elige destino','Camino del cementerio'),p,travel)
@@ -517,6 +522,7 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
   trophyCard(cabin,position,p.yaw)
   const coopAction=visit.paint(free&&!mission&&!working&&!p.vehicle&&!p.hunt&&!p.huntFocus&&t&&owned.includes(t.id)?t.id:null,position)
   if(free){
+   const truck=!mission&&!working&&onFoot(p)&&truckFor(cars,p.id)
    if(mission?.kind==='nava'){
     if(mission.phase==='travel'&&p.vehicle===mission.carId&&atTurn(p)){
      context='nava';text='Ir a la Nava con Jules'
@@ -528,8 +534,11 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
     }else if(p.vehicle===mission.carId&&mission.phase==='return'&&atEntry(p)){
      context='return';text='Volver a Robledo con '+guest
     }
-   }else if(!mission&&atWoodBuyer(p)&&onFoot(p)){context='woodSale';text='Alguacil · Vender leña'}
-   else if(!p.vehicle&&bikeParkAt(p)){context='bike';text='Recoger mi Vespino'}
+   }else if(!mission&&atWoodBuyer(p)&&onFoot(p)){context='woodSale';text='Alguacil · Leña y remolque'}
+   else if(truck&&atTrailer(p,truck)){
+    context='trailer'
+    text='Mover leña · Carro '+(p.wood?.trailer??0)+'/'+truckCapacity
+   }else if(!p.vehicle&&bikeParkAt(p)){context='bike';text='Recoger mi Vespino'}
    else if(!mission&&secano){
     if(atNava(p)){context='return';text='Volver a Robledo'}
     else if(atNavaEnd(p)){context='vega';text='Continuar a la Vega'}

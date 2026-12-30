@@ -5,12 +5,14 @@ import {buildSync} from 'esbuild'
 import {trailHeads,trailZ,vegaHeight} from '../shared/vega.js'
 import {navaPlots} from '../shared/nava.js'
 import {bikeColors,bikeParts} from '../shared/vespino.js'
+import {truckCapacity,hitchDistance,trailerAxle,trailerLength,trailerWidth} from '../shared/woodTruck.js'
 
 // Exercise the real two vehicle LODs, driver rig and camera without WebGL.
 const {outputFiles}=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
    export {Scene,PerspectiveCamera,Vector3} from 'three'
    export {createCarView} from './carView.js'
+   export {onlineCars} from './online/cars.js'
    export {actorsReady,makePerson} from './models.js'
    export {barrier,blocked,ground} from './world.js'
  `},
@@ -22,6 +24,59 @@ init(bundle,globalThis,{location:{search:'?graficos=alta'}},async()=>({width:1,h
 const {Scene,PerspectiveCamera,Vector3,createCarView,actorsReady,makePerson,barrier,blocked,ground}=bundle.exports
 await actorsReady()
 const vehicle=()=>({id:'c',seed:0,x:-41.39,z:-875.52,yaw:0,speed:0,steer:0,driver:null})
+
+test('El carro acompaña al todoterreno, mantiene el enganche y muestra cada tronco al cargar y vender',()=>{
+ const net=bundle.exports.onlineCars(),scene=new Scene(),fleet=createCarView(scene,(x,z)=>.085*(x-4000)+.07*(z+4000))
+ const car={...vehicle(),id:'leña',x:4000,z:-4000,woodTruck:true,owner:'a',logs:0,trailerYaw:0}
+ net.reset([])
+ net.park(car)
+ net.sync([],null)
+ const draw=()=>fleet.update(net.cars,car,.05,car.id)
+ draw()
+ const {group}=fleet.agents[0],cart=group.getObjectByName('Remolque de leña')
+ const logs=cart.getObjectByName('Leña de chopo'),wheel=cart.getObjectByName('Rueda del remolque')
+ assert.equal(logs.visible,false)
+ for(const n of [1,49,truckCapacity,8]){
+  car.logs=n
+  net.park({...car})
+  net.sync([],null)
+  draw()
+  assert.equal(logs.count,n)
+  assert.equal(logs.visible,true)
+ }
+ const driver={...car,id:car.owner,vehicle:car.id,yaw:-Math.PI,speed:4,logs:truckCapacity}
+ driver.z+=.2
+ net.sync([driver],driver)
+ draw()
+ assert.ok(wheel.rotation.x>0)
+ const phase=wheel.rotation.x
+ draw()
+ assert.equal(wheel.rotation.x,phase)
+ for(const trailerYaw of [0,.83,-.93]){
+  driver.trailerYaw=trailerYaw
+  net.sync([driver],driver,net.parked,true)
+  draw()
+  group.updateMatrixWorld()
+  const hitch=group.localToWorld(new Vector3(0,.397,-hitchDistance))
+  const head=cart.localToWorld(new Vector3(0,.397,trailerAxle))
+  assert.ok(head.distanceTo(hitch)<.00001)
+  for(const aspect of [390/844,16/9]){
+   const cam=new PerspectiveCamera(64,aspect,.065,2500)
+   fleet.camera(cam,net.cars[0],.4)
+   cam.updateMatrixWorld()
+   for(const side of [-.5,.5]){
+    const tail=cart.localToWorld(new Vector3(side*trailerWidth,.48,-trailerLength*.5)).project(cam)
+    assert.ok(Math.abs(tail.y)<.96&&Math.abs(tail.x)<.96,tail.toArray())
+   }
+  }
+ }
+ let disposed=false
+ logs.addEventListener('dispose',()=>{disposed=true})
+ net.park({id:car.id,removed:true})
+ net.sync([],null)
+ draw()
+ assert.ok(disposed&&!group.parent&&!fleet.agents.length)
+})
 
 test('La Nava · al conducir se ve el apero completo en móvil y escritorio. Al frenar se detiene la labor',()=>{
  const scene=new Scene(),fleet=createCarView(scene,ground,()=>makePerson(2))

@@ -9,6 +9,10 @@ export const ARMORY_KG=20*CAPACITY
 const units=n=>Number.isSafeInteger(n)&&n>0?n:0
 export function woodStock(stock){
  const result={logs:units(stock?.logs),bench:stock?.bench===true,rev:units(stock?.rev)}
+ if(units(stock?.trailer)){
+  result.trailer=stock.trailer
+  if(stock.inTown)result.inTown=true
+ }
  for(const kind of Object.keys(furniture))result[kind]=units(stock?.[kind])
  return result
 }

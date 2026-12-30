@@ -14,7 +14,7 @@ import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
 import {setupWoodStore} from './woodStore.js'
-import {woodTrade} from './woodSale.js'
+import {woodTrade,syncCargo} from './woodSale.js'
 import {setupHenYard} from './henYard.js'
 import {setupPoplars} from './poplarBank.js'
 import {still} from '../shared/motion.js'
@@ -32,7 +32,7 @@ const full={error:'No hay una salida libre. Inténtalo en un momento.'}
 function placeVehicle(match,p,car,spaces){
  const actors=match.occupants().filter(a=>a!==p)
  for(const {x,z,yaw} of spaces){
-  const at={x,y:ground(x,z),z,yaw,speed:0,steer:0}
+  const at={x,y:ground(x,z),z,yaw,speed:0,steer:0,...(car.woodTruck&&{trailerYaw:yaw})}
   if(!recoverySpace({...car,...at},match.cars,actors))continue
   Object.assign(car,at)
   return true
@@ -59,13 +59,14 @@ function collect(match,p,data){
  match.emit('parked',match.carState(car))
  return {vespino:car.vespino}
 }
-function moveTraveller(match,p,dest){
+export function moveTraveller(match,p,dest){
  if(p.vehicle){
   const car=p.vehicle
-  if(car.driver!==p.id||car.destroyed||missionVehicle(car)&&!car.woodTrip&&!(car.tractor&&car===p.navaCar)||car.vespino&&car.owner!==p.id)return invalid
+  if(car.driver!==p.id||car.destroyed||missionVehicle(car)&&!car.woodTrip&&!(car.tractor&&car===p.navaCar)||(car.vespino||car.woodTruck)&&car.owner!==p.id)return invalid
   if(!placeVehicle(match,p,car,roadSpaces(dest)))return full
   match.seat(p,car)
   p.input=still()
+  if(car.woodTruck)match.wood?.truckTrip?.(p,car)
   match.emit('parked',match.carState(car))
   return {point:{x:p.x,y:p.y,z:p.z,yaw:p.yaw}}
  }
@@ -165,6 +166,7 @@ export async function setupVega(db,match,refreshWallet){
     if(result.farm)yard.arrange(result.plot,result.farm)
     if(result.kind==='aviary')yard.display(result)
     if(result.crafted){
+     if(q.useStock)syncCargo(match,id,result.wood)
      if(!lesson){
       if(result.crafted===lynxBaitRecipe.id)match.publicCoins?.work?.(p,'craftBait')
       else match.publicCoins?.work?.(p,'craft',furniture[result.crafted].cost)
@@ -247,7 +249,7 @@ export async function setupVega(db,match,refreshWallet){
    }
    reply(invalid)
   }catch{
-   if(q.type==='woodSale')return reply({error:'No se pudo confirmar la venta. Revisa la leña y el extracto.'})
+   if(q.type==='woodSale')return reply({error:'No se pudo confirmar la operación. Revisa la leña y el extracto.'})
    if(q.type==='pigTrade')return reply({error:'No se pudo confirmar. Vuelve a consultar tu corral con Josua.'})
    if(q.type==='hens')return reply({error:'No se pudo confirmar. Vuelve a consultar tu gallinero.'})
    if(q.type==='bikeShop')return reply({error:'No se pudo confirmar. Vuelve a consultar el taller del Vespino.'})
