@@ -704,6 +704,8 @@ La primera herramienta se equipa sola. Si tienes las dos, abre **Inventario → 
 
 A pie, acércate al tronco en una de las [cuatro choperas o en el monte de la Senda alta](MAPA.md#la-vega-del-cubillo) y míralo. Pulsa **E**, usa la acción del mando o toca el botón en pantalla. Mantente cerca y apunta al tronco hasta que termine el corte. Con la motosierra oirás subir el motor y verás saltar virutas. El aviso indica cuánta leña queda.
 
+La motosierra se oye en toda la Vega. Si estás lejos, oirás el motor de fondo. Al acercarte se distingue también el ruido de la cadena.
+
 Los chopos dan **10 maderas** cada uno. En las nueve subidas y la vereda alta, cada carrasca y olivo da **de 5 a 10 maderas** según su tamaño. La leña se comparte entre todos los jugadores. Los cortes se conservan hasta que cae el árbol. Si un ejemplar de ocho ya lleva tres hachazos y lo terminas con la motosierra, recibes las cinco restantes.
 
 Cada tronco suelto pesa **1 kg**. Antes de cortar, deja hueco para un tronco con el hacha o para todo lo que quede en ese árbol con la motosierra. Si falta espacio, el árbol conserva la leña. En la lección de Axel las veinte maderas del primer leñero se apartan para la práctica.

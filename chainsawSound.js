@@ -1,4 +1,5 @@
 import {SAW_HIT_MS,SAW_MS} from './shared/poplar.js'
+import {inVega} from './shared/vega.js'
 
 // Motor de dos tiempos. Cada vuelta produce un impulso de escape. La
 // cadena pierde vueltas al entrar en la madera y se libera al salir.
@@ -50,30 +51,44 @@ export function chainsawAudio(ctx,output){
   source.stop(ctx.currentTime+.04)
   motors.delete(id)
  }
- function play(id,started,age,distance){
+ function play(id,started,age,distance,vega=false){
   let motor=motors.get(id)
   if(motor&&motor.started!==started){stop(id);motor=null}
-  const volume=1/(1+.18*distance)*Math.min(1,(45-distance)/9)
+  // En la Vega se sigue oyendo el motor de fondo hasta el último huerto.
+  // Los agudos de la cadena se apagan antes que el ruido del escape.
+  const level=1/(1+.18*distance)
+  const volume=vega ? .055+.945*level : level*Math.min(1,(45-distance)/9)
+  const cutoff=1150+10850/(1+(distance/42)**2)
   if(!motor){
    const gain=ctx.createGain(),source=ctx.createBufferSource()
+   const filter=vega?ctx.createBiquadFilter():null
    source.buffer=buffer
-   source.connect(gain);gain.connect(output)
+   if(filter){
+    filter.type='lowpass'
+    filter.Q.value=-2
+    filter.frequency.value=cutoff
+    filter.connect(gain)
+   }
+   source.connect(filter??gain);gain.connect(output)
    gain.gain.value=0
    source.start(0,Math.max(0,age/1000))
-   motor={source,gain,started}
+   motor={source,gain,filter,started}
    motors.set(id,motor)
   }
   motor.live=true
+  motor.filter?.frequency.setTargetAtTime(cutoff,ctx.currentTime,.055)
   motor.gain.gain.setTargetAtTime(volume,ctx.currentTime,.025)
  }
  return (me,players,now)=>{
   for(const motor of motors.values())motor.live=false
   if(me?.swing?.chainsaw&&now-me.swing.since<SAW_MS)play(me.id,me.swing.since,now-me.swing.since,0)
+  const vega=me&&inVega(me.x,me.z)
   if(me)for(const p of players){
    const g=p.farmGesture
    if(g?.action!=='chainsaw'||p.id===me.id||p.dead||now-g.started>=SAW_MS)continue
+   if(vega!==inVega(p.x,p.z))continue
    const d=Math.hypot(me.x-p.x,me.z-p.z)
-   if(d<45)play(p.id,g.started,now-g.started,d)
+   if(vega||d<45)play(p.id,g.started,now-g.started,d,vega)
   }
   for(const [id,motor] of motors)if(!motor.live)stop(id)
  }
