@@ -128,6 +128,28 @@ test('Por el surco · una cuenta que ya acabó conserva La Nava y no vuelve a sa
  assert.deepEqual(m.privateState(p).navaOwned,['N01'])
 })
 
+test('Jules · antes de prestar el tractor comprueba el historial y la presencia del jugador',async()=>{
+ for(const result of ['completed','new','away']){
+  let answer,reads=0
+  const m=new Match({crowd:false,publicRewards:{navaCompleted:()=>new Promise(resolve=>{reads++;answer=resolve})}})
+  const p=Object.assign(m.join({id:'c'.repeat(24),name:'Carlos',vegaVisited:true}),julesStart)
+  const pending=m.action(p,{type:'navaStart'})
+  m.action(p,{type:'navaStart'})
+  assert.equal(reads,1)
+  assert.ok(!p.navaCar&&!p.navaRun)
+  if(result==='away')p.x+=6
+  answer(result==='completed')
+  await pending
+  assert.equal(!!p.navaRun,result==='new')
+  assert.equal(!!p.navaCar,result==='new')
+  assert.equal(!!p.navaUnlocked,result==='completed')
+  if(result==='completed'){
+   m.action(p,{type:'navaStart'})
+   assert.equal(reads,1)
+  }
+ }
+})
+
 test('La Nava · al morir se reinicia el viaje y se presta la máquina durante dos minutos',()=>{
  const {m,p,q,act,tick,skip}=setup()
  act('navaStart')

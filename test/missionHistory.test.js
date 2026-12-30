@@ -43,7 +43,7 @@ async function setup(t) {
 }
 
 test('Jules · desbloqueo persistente, un solo cobro y conservación de viajes antiguos', options, async t => {
-  const { register, history, nava, db, users } = await setup(t)
+  const { register, history, nava, navaCompleted, db, users } = await setup(t)
   const p = await register('Secano')
   const auth = await setupAuth(express(), db)
   const login = () => auth.identify({ headers: { cookie: p.cookie } }, { forMatch: true })
@@ -51,6 +51,7 @@ test('Jules · desbloqueo persistente, un solo cobro y conservación de viajes a
   assert.equal((await nava(p.id, date, randomUUID(), 100000)).reward.error, 'locked')
   await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { vegaVisited: true } })
   assert.equal((await login()).navaUnlocked, false)
+  assert.equal(await navaCompleted(p.id), false)
   const tokens = [randomUUID(), randomUUID()]
   const attempts = await Promise.all(tokens.map(token => nava(p.id, date, token, 224000)))
   const i = attempts.findIndex(r => r.reward.xp === 80)
@@ -72,6 +73,7 @@ test('Jules · desbloqueo persistente, un solo cobro y conservación de viajes a
   await users.updateOne({ _id: new ObjectId(p.id) }, { $set: { 'missions.nava.runs': 3 } })
   assert.equal((await nava(p.id, date + 320000, randomUUID(), 90000)).reward.error, 'completed')
   assert.equal((await history(p)).missions.nava.runs, 3)
+  assert.equal(await navaCompleted(p.id), true)
 })
 
 test('El negocio del sedal · una sola lección aunque lleguen dos cierres a la vez', options, async t => {

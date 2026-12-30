@@ -4,6 +4,7 @@ export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
 export const RECONNECT_MS=25000
 export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
 export const LYNX_BAIT_LEVEL=15
+export const CRAYFISH_PRICE=2
 export const baitMission='Completa «A la espera» con el Cazador.'
 export const ITEMS={
  coin:{name:'Moneda',type:'coin',weight:0},
@@ -38,7 +39,7 @@ export const ITEMS={
  deerBait:{name:'Cebo de ciervo',type:'lure',species:'deer',weight:.1,info:'Manzanas para la Vega · 1–2 min. Un 10 % de probabilidad de atraer un ciervo especial de hasta 1.000 monedas. Mejores trofeos en torreta.'},
  lynxBait:{name:'Cebo de lince',type:'lure',species:'lynx',weight:.1,info:'Solo se fabrica en la mesa de trabajo de Axel. Puedes poner un reclamo al día en la Vega.'},
  liver:{name:'Hígado de cerdo',type:'bait',weight:.02,pack:5,info:'Una porción por cada cangrejera que dejes en el río.'},
- crayfish:{name:'Cangrejo de río',type:'crayfish',weight:.05,pack:5,info:'Súper M y el estanco pagan 1 moneda por unidad.'},
+ crayfish:{name:'Cangrejo de río',type:'crayfish',weight:.05,pack:5,info:'Súper M y el estanco pagan '+CRAYFISH_PRICE+' monedas por unidad.'},
  recovery:{name:'Kit integral',type:'special',weight:3.4,info:'Restaura la salud a 100 y el blindaje a 80'},
  immunity:{name:'Inmunidad',type:'special',weight:.3,info:'Evita todo el daño durante 5 segundos'},
  cigarette:{name:'Cigarrillo',type:'special',weight:.01,healthCost:10,protectionMs:5000,info:'−10 de vida · 5 s de inmunidad al terminar de fumar'},

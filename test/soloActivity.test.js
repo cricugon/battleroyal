@@ -126,19 +126,19 @@ test('Individual · la entrega del vino se informa al panel sin abrir el bar ni 
  assert.deepEqual(await users.findOne({}),before)
 })
 
-test('Individual · el panel ignora un segundo envío de la lección sin consumir el premio público',integration,async t=>{
+for(const kind of ['birds','nava'])test('Individual · el panel ignora un segundo envío de '+kind+' sin consumir el premio público',integration,async t=>{
  const {db,send,user}=await setup(t)
  const users=db.collection('users'),before=await users.findOne({})
  assert.equal(await send(1,'play'),204)
  for(const [seq,elapsed] of [[2,500],[4,400]]){
-  assert.equal(await send(seq,'mission',{kind:'birds'}),204)
-  assert.equal(await send(seq+1,'complete',{kind:'birds',elapsed}),204)
+  assert.equal(await send(seq,'mission',{kind}),204)
+  assert.equal(await send(seq+1,'complete',{kind,elapsed}),204)
  }
  const {missions}=await setupPanelStats(db).detail(user.id)
- assert.equal(missions.solo.birds.runs,1)
- assert.equal(missions.solo.birds.best,500)
- assert.equal(missions.public.birds.runs,0)
- assert.equal(missions.public.birds.eligible,false)
+ assert.equal(missions.solo[kind].runs,1)
+ assert.equal(missions.solo[kind].best,500)
+ assert.equal(missions.public[kind].runs,0)
+ assert.equal(missions.public[kind].eligible,false)
  assert.deepEqual(await users.findOne({}),before)
 })
 

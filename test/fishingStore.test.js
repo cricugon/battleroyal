@@ -163,12 +163,12 @@ test('Pesca · ambos mostradores reflejan el material y al volver a entrar se co
  assert.equal(refill.coins,24)
  p.bag.crayfish=7
  const sale=await request(sellCrayfish(2))
- assert.equal(sale.coins,31)
+ assert.equal(sale.coins,38)
  assert.ok(!sale.bag.crayfish)
  assert.equal((await request(buy('trap',3))).traps,1)
  const supplies=await request(buy('liver',4))
  assert.equal(supplies.liver,5)
- assert.equal(supplies.coins,5)
+ assert.equal(supplies.coins,12)
  counter.close(p)
  m.spill(p)
  assert.ok(!p.bag.bait&&!p.bag.liver)
@@ -200,7 +200,10 @@ test('Río · el Arquillo no habilita las redes, el hígado ni la recogida de ca
   assert.equal(pickupPlan({...p,crayfishDone:true},loot).amount,5)
  }
  p.crayfishDone=true
- assert.equal(crayfishOffer(p).sellPrice,50)
+ const lot=crayfishOffer(p)
+ assert.equal(lot.sellCount,50)
+ assert.equal(lot.sellPrice,100)
+ assert.match(lot.info,/2 monedas por cangrejo/)
  assert.ok(tackleError({...p,traps:3},trap))
  assert.ok(tackleError({...p,weight:CAPACITY-.09},liver))
  assert.equal(tackleError({...p,weight:CAPACITY-.1},liver),null)
@@ -256,14 +259,14 @@ test('Río · se pagan como máximo tres redes, los lotes de hígado respetan el
   p.bag.crayfish=n
   const sale=sellCrayfish(version++)
   const result=await order(sale,version%2?'super':'estanco')
-  assert.equal(result.coins,coins+=n)
+  assert.equal(result.coins,coins+=2*n)
   assert.deepEqual(p.bag,{liver:5})
   assert.ok((await order(sale,'super')).error)
  }
  const saved=await users.findOne({_id})
- assert.equal(saved.coins,108)
+ assert.equal(saved.coins,191)
  assert.equal(saved.traps,3)
- assert.deepEqual(saved.storeReceipts.map(r=>r.delta),[-25,-25,-25,-1,50,7,5,20,1])
+ assert.deepEqual(saved.storeReceipts.map(r=>r.delta),[-25,-25,-25,-1,100,14,10,40,2])
 })
 
 test('Río · práctica por perfil, sin pagar ni compartir inventario con la sala',t=>{

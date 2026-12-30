@@ -1,4 +1,4 @@
-import {CAPACITY,ITEMS} from './catalog.js'
+import {CAPACITY,CRAYFISH_PRICE,ITEMS} from './catalog.js'
 import {fishWeight} from './fish.js'
 import {validBird} from './birdSpecies.js'
 
@@ -45,7 +45,7 @@ export function crayfishOffer(p){
  const n=p?.bag?.crayfish
  if(!p?.crayfishDone||p.team||!Number.isSafeInteger(n)||n<1)return
  return {id:'crayfish',item:'crayfish',group:'fish',river:true,name:ITEMS.crayfish.name,
-  sellCount:n,sellPrice:n,info:'Vende toda la captura por 1 moneda por cangrejo.'}
+  sellCount:n,sellPrice:n*CRAYFISH_PRICE,info:'Vende toda la captura a '+CRAYFISH_PRICE+' monedas por cangrejo.'}
 }
 
 export function tackleError(data,offer){

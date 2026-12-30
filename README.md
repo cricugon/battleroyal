@@ -543,7 +543,7 @@ En las cuentas antiguas se indica cuándo empezó el registro completo, el saldo
 - [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Se completa una vez por cuenta y otorga hasta 80 XP, sin monedas.
 - [A la espera](#a-la-espera) abre la compra de cebos y la receta de lince de nivel 15. Da hasta 80 XP y ninguna moneda.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
-- Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **1 moneda por unidad**.
+- Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **2 monedas por unidad**.
 - Tras [Más vale pájaro en mano](#más-vale-pájaro-en-mano), Axel paga **de 30 a 900 monedas** por ave. Te compra [hasta nueve en 60 minutos](#capturar-pájaros-con-liga).
 - Tras [A ras de suelo](#a-ras-de-suelo), en el [taller](#preparar-tu-kart) puedes comprar piezas permanentes de **100 a 1.000 monedas**.
 - La entrega de [No sirve cualquier vino](#no-sirve-cualquier-vino) da **20 monedas** una sola vez.
@@ -819,7 +819,7 @@ Conduce por la **N-322 hacia Alcaraz**. En el límite de Robledo elige **Ir al r
 - La captura depende de la suerte y del tiempo. A los **20 segundos** salen de 5 a 10 cangrejos. A los **40 segundos**, de 10 a 15. Desde el **minuto** salen de 15 a 20, aunque esperes más.
 - Cada cangrejo pesa 50 g. Deja **1 kg por red** para que incluso una captura de 20 quepa entera. Si no cabe, haz sitio antes de volver a tirar de la cuerda.
 
-En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a una moneda por cangrejo. **50 cangrejos valen 50 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Axel.
+En **Todos contra todos**, elige **Vender → Pesca** en cualquiera de las dos tiendas. Se vende el lote completo a **2 monedas por cangrejo**. Por 50 cangrejos cobras **100 monedas**. No hay cupo de ventas. El hígado y los cangrejos caen al morir y solo puede recogerlos quien haya aprendido con Axel.
 
 **Botín en el río.** Si mueres en una salida libre, otro jugador puede llevarse lo que había en tu mochila y acercarse a cada puesto para recoger los cangrejos de las redes que llevaban al menos 20 segundos en el agua. La cantidad se fija al morir y el botín dura dos minutos. Conservas todas tus cangrejeras, incluso las que habías dejado puestas.
 
@@ -865,7 +865,7 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | [Pez entero del Arquillo](#pescar-en-la-laguna-del-arquillo) | Solo pescando | De 20 a 500 monedas por pez |
 | [Cangrejera](#pescar-cangrejos-en-el-río) | 25 monedas cada una tras aprender con Axel | Permanente, hasta tres |
 | Hígado de cerdo | 5 porciones por 1 moneda | Sin reventa |
-| Cangrejo de río | Solo pescando | 1 moneda por unidad, en un solo lote |
+| Cangrejo de río | Solo pescando | 2 monedas por unidad, en un solo lote |
 | [Jaula](#capturar-pájaros-con-liga) | 25 monedas cada una | Permanente, hasta tres |
 | Cebo de liga | 5 porciones por 1 moneda | Una por cada palo |
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |

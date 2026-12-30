@@ -20,11 +20,26 @@ export class NavaLesson{
   if(user.vegaVisited||user.vegaOwned?.length||user.huntUnlocked||user.woodDone||p.navaUnlocked)p.vegaVisited=true
   if(user.navaOwned)p.navaOwned=user.navaOwned
  }
- start(p,started){
+ async start(p,started){
   const m=this.match
-  if(p.navaUnlocked||m.publicCoins?.savingNava?.has(p.id))return
-  if(!atJules(p)||!p.connected||p.trading||p.vegaBusy||p.cinematic||p.kartTrial||p.hunt||p.swing||m.missionFor(p))return
+  const ready=()=>!p.navaUnlocked&&!m.publicCoins?.savingNava?.has(p.id)&&atJules(p)&&p.connected&&
+   !p.trading&&!p.vegaBusy&&!p.cinematic&&!p.kartTrial&&!p.hunt&&!p.swing&&!m.missionFor(p)
+  if(p.checkingNava||!ready())return
   if(!p.vegaVisited)return m.notice(p,'Visita primero la Vega por el camino del cementerio.')
+  // El cierre de la misión puede haberse guardado mientras el jugador
+  // cambiaba de sala. Contrastar la cuenta antes de prestar otro tractor.
+  if(started==null&&m.publicCoins?.store?.navaCompleted){
+   p.checkingNava=true
+   try{
+    const done=await m.publicCoins.store.navaCompleted(p.id)
+    if(m.players.get(p.id)!==p)return
+    if(done){p.navaUnlocked=true;return}
+   }catch{
+    if(p.connected)m.notice(p,'No se pudo consultar la misión de Jules. Vuelve a intentarlo.')
+    return
+   }finally{delete p.checkingNava}
+   if(!ready())return
+  }
   if(m.blessed(p))return m.warnBlessed(p)
   const car=parkTractor('tractor-'+ ++this.serial,m.cars,m.occupants())
   if(!car)return m.notice(p,'No hay sitio para sacar el tractor. Deja libre la explanada.')

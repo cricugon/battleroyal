@@ -123,7 +123,7 @@ El [precio y el peso](../../shared/fish.js) acompañan a la captura en [la mochi
 
 Al terminar se amplía **Comprar → Pesca**. En Todos contra todos, cada [red](../../shared/tackle.js) vale 25 monedas y se conserva en la cuenta. Tres redes permiten ocupar los tres puestos a la vez. Cada moneda compra cinco porciones de hígado de cerdo. La porción se gasta al dejar la trampa en el agua. En Individual el equipo de [práctica](../../solo/tackle.js) es gratuito y queda en ese perfil local.
 
-En Todos contra todos, Súper M y el estanco compran **todo el lote** de cangrejos por una moneda cada uno. El [servidor](../../server/store.js) calcula el precio con las existencias de la mochila y comprueba la misión completada. No hay cupo horario. Puede que alguien haya recogido la captura de otro jugador al morir. Solo quien ha superado la lección puede [recoger del suelo](../../shared/catalog.js) el hígado o los cangrejos.
+En Todos contra todos, Súper M y el estanco compran **todo el lote** a [dos monedas por cangrejo](../../shared/tackle.js). El [servidor](../../server/store.js) calcula el precio con las existencias de la mochila y comprueba la misión completada. No hay cupo horario. Puede que alguien haya recogido la captura de otro jugador al morir. Solo quien ha superado la lección puede [recoger del suelo](../../shared/catalog.js) el hígado o los cangrejos.
 
 ### Las jaulas y el cebo de liga
 

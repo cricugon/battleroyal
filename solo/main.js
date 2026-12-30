@@ -58,7 +58,7 @@ import {inVega} from '../shared/vega.js'
 import {addVegaSign,createVega} from '../vega.js'
 import {atTurn,atEntry,atNavaEnd,travelPoint} from '../shared/vegaTravel.js'
 import {destinations} from '../navaPanel.js'
-import {readSoloNava,recordSoloNava,soloVegaVisited,visitSoloVega} from './missionStats.js'
+import {readSoloNava,recordSoloNava,soloNavaKey,soloVegaVisited,visitSoloVega} from './missionStats.js'
 const cinematic=m=>m?.kind==='nava'?!!jules.julesFilms[m.phase]:birds.isBirdRun(m)?birds.isFilm(m):m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
 import * as rod from '../shared/fishing.js'
@@ -249,6 +249,13 @@ async function game(){
   mission=null
  }
  function beginMission(kind,started){
+  if(kind==='nava'){
+   refreshWine()
+   if(p.navaUnlocked){
+    if(nava())endMission()
+    return
+   }
+  }
   const paid=kind==='fiesta'&&started!=null&&mission?.paid
   const checkpoint=kind==='harina'&&started!=null&&mission?.checkpoint
   endMission(!!checkpoint)
@@ -936,6 +943,13 @@ async function game(){
  addEventListener('blur',()=>{clear();if(running)overlay('pausemenu')})
  addEventListener('resize',()=>{if(!running)draw(0,true)})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)overlay('pausemenu')})
+ // Si otra pestaña termina el viaje, retirar también aquí el halo y el préstamo.
+ addEventListener('storage',e=>{
+  if(e.key===soloNavaKey(account)&&!p.navaUnlocked&&readSoloNava(account).runs){
+   refreshWine()
+   if(nava())endMission()
+  }
+ })
  document.addEventListener('keydown',e=>{
  if(mode==='store')return
  let k=e.code;

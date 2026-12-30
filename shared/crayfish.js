@@ -1,5 +1,5 @@
 import {START} from './fishing.js'
-import {CAPACITY,ITEMS} from './catalog.js'
+import {CAPACITY,CRAYFISH_PRICE,ITEMS} from './catalog.js'
 import {MAX_TRAPS} from './tackle.js'
 import {RIVER_SPOTS,RIVER_PARK,RIVER_GATE,RIVER_ENTRY,RIVER_RETURN} from './river.js'
 
@@ -40,7 +40,7 @@ const scenes={
  ],
  finish:[
   ['Tú','¡Anda la que he sacado! ¿Estos también se los vas a enseñar al del sombrero?'],
-  ['Axel','Estos son tuyos. En Súper M y en el estanco te pagan a moneda por cangrejo. Allí venden redes e hígado.'],
+  ['Axel','Estos son tuyos. En Súper M y en el estanco te dan '+CRAYFISH_PRICE+' monedas por cangrejo. Allí venden redes e hígado.'],
   ['Axel','La red te dura siempre. Hasta tres a la vez, si tienes tres. Y al minuto ya la puedes sacar, que no entran más.'],
   ['Axel','Otra vez que vengas, coge la nacional de Alcaraz y elige ir al río. ¡Y del sitio, ni una palabra!']
  ]

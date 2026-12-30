@@ -261,6 +261,11 @@ export function setupPublicRewards(db){
   crayfish:(id,now,token,elapsed)=>missionReward('crayfish',0,id,now,token,elapsed),
   birds:(id,now,token,elapsed)=>missionReward('birds',0,id,now,token,elapsed),
   wood:(id,now,token,elapsed)=>missionReward('wood',0,id,now,token,elapsed),
+  navaCompleted:async id=>{
+   const user=await users.findOne({_id:ObjectId.createFromHexString(id)},{projection:{'missions.nava.runs':1}})
+   if(!user)throw new Error('Cuenta de jugador no disponible.')
+   return user.missions?.nava?.runs>0
+  },
   nava:(id,now,token,elapsed)=>missionReward('nava',20,id,now,token,elapsed),
   fishing:(id,now,token,elapsed)=>missionReward('fishing',0,id,now,token,elapsed),
   hunt:(id,now,token,elapsed)=>missionReward('hunt',0,id,now,token,elapsed),

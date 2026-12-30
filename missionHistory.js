@@ -11,7 +11,7 @@ import {TITLE as flourTitle} from './shared/harinaStory.js'
 import {TITLE as huntTitle} from './shared/huntTutorial.js'
 import {TITLE as poachingTitle} from './shared/poaching.js'
 import {TITLE as ambushTitle} from './shared/ambush.js'
-import {LYNX_BAIT_LEVEL} from './shared/catalog.js'
+import {CRAYFISH_PRICE,LYNX_BAIT_LEVEL} from './shared/catalog.js'
 import {readSoloHarina,readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
 import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
@@ -324,7 +324,7 @@ const catalog=[{
  <circle cx="105" cy="85" r="4"/><circle cx="120" cy="86" r="4"/></svg>`,
  hint:'Termina «El negocio del sedal» y vuelve a la charca. Lleva a Axel en el Ribera por el desvío de Villanueva de la Fuente.',
  localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador. Solo una vez.',
- prize:'Desbloquea el río, las redes y la venta de cangrejos a 1 moneda por unidad. Hasta 80 XP. Solo una vez.'
+ prize:'Desbloquea el río, las redes y la venta de cangrejos a '+CRAYFISH_PRICE+' monedas por unidad. Hasta 80 XP. Solo una vez.'
 },{
  id:'birds',name:birdTitle,place:'Parque de Angelón',local:readSoloBirds,
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
