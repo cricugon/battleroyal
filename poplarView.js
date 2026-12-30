@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {machineParts} from './machineParts.js'
 import {closedHand,guardSleeve} from './firstPersonGloves.js'
-import {poplars,HIT_MS,CHOP_MS} from './shared/poplar.js'
+import {woodTrees,HIT_MS,CHOP_MS} from './shared/poplar.js'
 import {chainsawModel,sawStroke,sawGrips} from './chainsawModel.js'
 
 const {PI,sin,cos,max}=Math
@@ -114,14 +114,14 @@ export function createAxeView(camera){
   }
   saw.visible=true
   const {ready,bite,sweep,rev}=sawStroke(saw,t)
-  const tree=poplars[p.swing.id]
+  const tree=woodTrees[p.swing.id]
   const depth=1.07+.32*(1-span)
   const scale=tree?clamp((Math.hypot(p.x-tree.x,p.z-tree.z)-.13)/depth,.34,1):1
   root.scale.setScalar(scale)
   target.set(0,-.2,-depth)
   if(tree){
    inverse.copy(camera.quaternion).invert()
-   tip.set(tree.x,1.28,tree.z).sub(camera.position).applyQuaternion(inverse)
+   tip.set(tree.x,tree.y+1.28,tree.z).sub(camera.position).applyQuaternion(inverse)
    if(tip.z<-.1){
     target.x=clamp(-tip.x/tip.z,-.29*span,.29*span)
     target.y=clamp(-tip.y/tip.z,-.26,.06)
@@ -153,7 +153,7 @@ export function createAxeView(camera){
   const pull=step(t,.58,.73)-step(t,.73,1),drop=1-step(t,0,.13)+step(t,.86,1)
   const kick=max(0,t-contact)
   const recoil=sin(kick*92)*Math.exp(-kick*24)
-  const tree=poplars[p?.swing?.id??p?.chop?.id]
+  const tree=woodTrees[p?.swing?.id??p?.chop?.id]
   const scale=tree?clamp((Math.hypot(p.x-tree.x,p.z-tree.z)-.19)/1.07,.31,.75):.75
   root.scale.setScalar(scale)
   // En vertical, girar los hombros hacia dentro para que los dos puños
@@ -170,7 +170,7 @@ export function createAxeView(camera){
     // cuando el jugador mira desde el móvil o se acerca a la corteza.
     inverse.copy(camera.quaternion).invert()
     const yaw=p.yaw??0
-    tip.set(tree.x+.17*sin(yaw),1.28,tree.z+.17*cos(yaw)).sub(camera.position).applyQuaternion(inverse)
+    tip.set(tree.x+.17*sin(yaw),tree.y+1.28,tree.z+.17*cos(yaw)).sub(camera.position).applyQuaternion(inverse)
     if(tip.z<-.1){
      target.x=clamp(-tip.x/tip.z,-.49*span,.49*span)
      target.y=clamp(-tip.y/tip.z,-.52,.25)

@@ -124,7 +124,7 @@ En **Todos contra todos** también puedes subir de nivel con tus tareas en el mu
 | Sembrar una casilla labrada | 0,10 | — |
 | Regar una planta a mano | 0,05 por planta y día | — |
 | Cosechar una casilla madura | 0,25 por corte | 0,05 por fruto |
-| Terminar de talar un chopo con hacha o motosierra | 1 | — |
+| Terminar de talar un chopo o un árbol de la senda con hacha o motosierra | 1 | — |
 | Fabricar un mueble | 0,10 por unidad de leña gastada | — |
 | Completar los cuidados diarios de las gallinas | 0,50 por gallina | — |
 | Fabricar un cebo de lince | 2 | — |
@@ -698,17 +698,19 @@ Para talar por libre, completa [Más madera](#más-madera) con Axel en **Todos c
 | Herramienta | Precio | Cómo se corta |
 |---|---:|---|
 | Hacha | 25 monedas | **Cortar leña** da una madera por cada golpe acertado. |
-| Motosierra | 1.500 monedas | **Talar** derriba el chopo en una sola acción y te da toda la madera que le quede. |
+| Motosierra | 1.500 monedas | **Talar** derriba el árbol en una sola acción y te da toda la madera que le quede. |
 
 La primera herramienta se equipa sola. Si tienes las dos, abre **Inventario → Suministros** y pulsa **Equipar** en la que prefieras. La marca **Equipada** indica cuál vas a usar. Puedes cambiarla en cualquier momento entre cortes. Tu cuenta recuerda la elección aunque salgas, cambies de dispositivo o se reinicie el servidor. Las dos se compran una sola vez y no añaden peso.
 
-Entra a pie en una de las [cuatro choperas](MAPA.md#la-vega-del-cubillo), acércate al tronco y míralo. Pulsa **E**, usa la acción del mando o toca el botón en pantalla. Mantente cerca y apunta al tronco hasta que termine el corte. Con la motosierra oirás subir el motor y verás saltar virutas. El aviso indica cuánta leña queda.
+A pie, acércate al tronco en una de las [cuatro choperas o en el monte de la Senda alta](MAPA.md#la-vega-del-cubillo) y míralo. Pulsa **E**, usa la acción del mando o toca el botón en pantalla. Mantente cerca y apunta al tronco hasta que termine el corte. Con la motosierra oirás subir el motor y verás saltar virutas. El aviso indica cuánta leña queda.
 
-Un chopo intacto da **10 maderas** en total entre todos los jugadores. Los cortes se conservan hasta que cae el árbol. Si alguien ha dado tres hachazos y tú terminas con la motosierra, recibes las siete restantes.
+Los chopos dan **10 maderas** cada uno. En las nueve subidas y la vereda alta, cada carrasca y olivo da **de 5 a 10 maderas** según su tamaño. La leña se comparte entre todos los jugadores. Los cortes se conservan hasta que cae el árbol. Si un ejemplar de ocho ya lleva tres hachazos y lo terminas con la motosierra, recibes las cinco restantes.
 
-Cada tronco suelto pesa **1 kg**. Antes de cortar, deja hueco para un tronco con el hacha o para todo lo que quede en ese chopo con la motosierra. Si falta espacio, el árbol conserva la leña. En la lección de Axel las veinte maderas del primer leñero se apartan para la práctica.
+Cada tronco suelto pesa **1 kg**. Antes de cortar, deja hueco para un tronco con el hacha o para todo lo que quede en ese árbol con la motosierra. Si falta espacio, el árbol conserva la leña. En la lección de Axel las veinte maderas del primer leñero se apartan para la práctica.
 
-**Las 24 horas de crecimiento empiezan al caer el chopo.** Del tocón salen brotes a las 6 horas. A las 12 horas verás un chopo joven y a las 18 uno mediano, con más ramas y hojas. Cuando recupera toda su altura a las 24 horas, puedes volver a cortarlo con cualquiera de las dos herramientas.
+**Las 24 horas de crecimiento empiezan al caer el árbol.** Del tocón salen brotes a las 6 horas. A las 12 horas verás un árbol joven y a las 18 uno mediano, con más ramas y hojas. A las 24 horas recupera su tamaño original y puedes volver a cortarlo con cualquiera de las dos herramientas.
+
+![Una carrasca de la Senda alta tras la tala y a las 6, 12, 18 y 24 horas](docs/senda-crecimiento.jpg)
 
 #### Vender leña al alguacil
 

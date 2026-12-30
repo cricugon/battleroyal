@@ -3,7 +3,7 @@ import {remoteKart} from './kartPilot.js'
 import {armIK} from './avatarArms.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {createVegaTool} from '../vegaHands.js'
-import {poplars,CHOP_MS,HIT_MS,SAW_MS} from '../shared/poplar.js'
+import {woodTrees,CHOP_MS,HIT_MS,SAW_MS} from '../shared/poplar.js'
 import {axeModel} from '../poplarView.js'
 import {chainsawModel,sawStroke,sawGrips} from '../chainsawModel.js'
 import {poseHuntAvatar} from '../vegaWildlife.js'
@@ -472,7 +472,7 @@ function swingAxe(a,tool,tree,t){
  a.head.rotateY(-twist)
  a.head.rotateX(.17*ready-.73*bend)
  // Subir el hacha junto al hombro y, al golpear, hacer coincidir el
- // filo con el corte del chopo, independientemente de la talla del avatar.
+ // filo con el corte del árbol, también en las pendientes de la senda.
  const side=(1-ready)*(1-step(d,.72,1.08))
  tool.position.set(-.12-.07*wind-.093*side,-.21+.42*wind+.09*pull,.31+.06*wind-.1*side)
  tool.rotation.set(.63-.93*wind+.1*pull-.42*side,-.29+.17*wind-.3*side,.17-.23*wind,'YXZ')
@@ -480,7 +480,7 @@ function swingAxe(a,tool,tree,t){
  if(strike){
   // Si el jugador se aparta antes de impactar, el golpe queda en el aire.
   const radius=.20+max(0,d-1.7)
-  a.chest.worldToLocal(reach.set(tree.x-radius*sin(yaw),1.28,tree.z-radius*cos(yaw)))
+  a.chest.worldToLocal(reach.set(tree.x-radius*sin(yaw),tree.y+1.28,tree.z-radius*cos(yaw)))
   a.chest.getWorldQuaternion(chestTurn).invert()
   shaft.set(.15,.16-.025*recoil,1).normalize().applyQuaternion(body.quaternion).applyQuaternion(chestTurn)
   tool.position.lerp(reach.addScaledVector(shaft,-edgeLength),strike)
@@ -507,7 +507,7 @@ function sawTree(a,tool,tree,t){
  tool.quaternion.premultiply(bladeTurn)
  tool.position.set(-.1,-.23+.11*ready,.21)
  const radius=.16+max(0,d-1.7)
- a.chest.worldToLocal(reach.set(tree.x-radius*sin(yaw),1.28+rev*.5,tree.z-radius*cos(yaw)))
+ a.chest.worldToLocal(reach.set(tree.x-radius*sin(yaw),tree.y+1.28+rev*.5,tree.z-radius*cos(yaw)))
  shaft.set(.064,.046-.14*sweep,-.68+.06*sweep).applyQuaternion(tool.quaternion)
  tool.position.lerp(reach.sub(shaft),bite)
  for(const side of [-1,1]){
@@ -536,7 +536,8 @@ function tendField(a,gesture,now){
  const {action,started}=gesture
  const chop=action==='chop',saw=action==='chainsaw'
  const phase=Math.max(0,(now-started)/(saw?SAW_MS:chop?CHOP_MS:gestureMs(action)))
- if(phase>=1||(chop||saw)&&!poplars[gesture.id])return false
+ const tree=(chop||saw)&&woodTrees[gesture.id]
+ if(phase>=1||(chop||saw)&&!tree)return false
  if(!a.tools)a.tools=new Map()
  if(!a.tools.has(action)){
   if(!saw&&!implementsByTask.has(action))implementsByTask.set(action,chop?axeModel():createVegaTool(action))
@@ -547,11 +548,11 @@ function tendField(a,gesture,now){
  const tool=a.gardenTool=a.tools.get(action)
  tool.visible=true
  if(saw){
-  sawTree(a,tool,poplars[gesture.id],phase)
+  sawTree(a,tool,tree,phase)
   return true
  }
  if(chop){
-  swingAxe(a,tool,poplars[gesture.id],phase)
+  swingAxe(a,tool,tree,phase)
   return true
  }
  const down=T.MathUtils.smoothstep(phase,.23,.55)*(1-T.MathUtils.smoothstep(phase,.62,1))

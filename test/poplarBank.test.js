@@ -4,7 +4,7 @@ import test from 'node:test'
 import {MongoClient,ObjectId} from 'mongodb'
 import {setupPoplars} from '../server/poplarBank.js'
 import {setupWoodStore} from '../server/woodStore.js'
-import {REGROW,felled,poplars,poplarStage,treeHits} from '../shared/poplar.js'
+import {REGROW,felled,woodTrees,poplarStage,treeHits} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
 
 const uri=process.env.MONGO_TEST_URI
@@ -33,7 +33,7 @@ test('Chopera · dos servidores compiten por el décimo golpe y el árbol vuelve
  const {db,a,b,read,readTree}=await setup(t)
  const left=room(a),right=room(b)
  const [one,two]=await Promise.all([setupPoplars(db,left),setupPoplars(db,right)])
- for(const invalid of [-1,0.5,poplars.length,'0'])assert.equal(one.hit(invalid,a.id,now,0,false),undefined)
+ for(const invalid of [-1,0.5,woodTrees.length,'0'])assert.equal(one.hit(invalid,a.id,now,0,false),undefined)
  const hits=Array.from({length:9},(_,i)=>one.hit(0,a.id,now+1200*i,0,false))
  await one.flush()
  assert.deepEqual((await Promise.all(hits)).map(w=>w.logs),[1,2,3,4,5,6,7,8,9])
@@ -97,7 +97,7 @@ test('Motosierra · derriba de una vez y abona solo la madera que queda hasta la
   {_id:3,hits:5,at:now,yaw:0,seq:5}
  ])
  const m=room(a),bank=await setupPoplars(db,m)
- for(const id of [-1,0.5,poplars.length,'0'])assert.equal(bank.saw(id,a.id,now,0),undefined)
+ for(const id of [-1,0.5,woodTrees.length,'0'])assert.equal(bank.saw(id,a.id,now,0),undefined)
  const first=await bank.saw(0,a.id,now,.7)
  assert.deepEqual(first,{amount:10,wood:woodStock({logs:10,rev:1})})
  assert.deepEqual(m.events.at(-1),{type:'poplar',data:{id:0,hits:10,at:now,yaw:.7,seq:1,chainsaw:true}})

@@ -499,7 +499,7 @@ function pollard(start,join,span,radius,branch,R){
     }
   }
 }
-function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
+function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned,cuttable=false){
   const {wood,leaf}=group,spin=R()*TAU
   const pine=type===2,plum=type===1,olive=type===3,poplar=type===4
   const height=(poplar?3.74:olive?.81:street?1.98:pine?2.36:1.55)+R()*(pine?1.42:.38)
@@ -543,7 +543,10 @@ function lesserTree(group,x,y,z,r,type,street,detailed,R,pruned){
       for(let j=1;j<n-1;j++)wood.idx.push(top,top+j+1,top+j)
     }
   }
-  const start=V(x,y-.22,z),join=V(x+R()*.22-.105,y+height*.84,z+R()*.22-.105)
+  // En las sendas, incluso el olivo bajo deja un fuste a la altura del
+  // hacha. La anchura y la altura de la copa siguen siendo las originales.
+  const fork=cuttable?Math.max(1.8,height*.84):height*.84
+  const start=V(x,y-.22,z),join=V(x+R()*.22-.105,y+fork,z+R()*.22-.105)
   if(pruned)return pollard(start,join,r,pruned,branch,R)
   const radius=poplar?.126+r*.024:olive?.163:street?.105:.117+r*.024
   branch(start,detailed?join:center,radius*1.12,detailed?radius*.85:.052,detailed?(street&&highDetail?9:6):4,true)
@@ -602,12 +605,19 @@ function groveMaterials(){
 }
 // Grupo independiente para parajes cargados al viajar. Comparte las
 // texturas y el viento del pueblo, sin registrar colisiones allí.
-export function ruralGrove(parent,trees,seed){
+export function ruralGrove(parent,trees,seed,ranges){
   if(!trees.length)return
   groveMaterials()
   const wood=batch(),leaf=batch(),R=rng(seed)
+  // En la ladera conviven árboles de dos niveles de detalle. Registrar
+  // dónde termina cada uno permite moverlo sin separar las dos mallas.
   for(const [x,y,z,r,type,detail] of trees){
-    lesserTree({wood,leaf},x,y,z,r,type,false,detail,R)
+    lesserTree({wood,leaf},x,y,z,r,type,false,detail,R,undefined,!!ranges)
+    if(ranges){
+      ranges.trunk.push(wood.next())
+      ranges.crown.push(leaf.next())
+      ranges.index.push(wood.idx.length)
+    }
   }
   wood.finish(parent,bark)
   leaf.finish(parent,sprayMaterial)

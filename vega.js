@@ -10,7 +10,8 @@ import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeigh
  trailHeads,trailDistance,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
-import {createPoplarStand,woodEffects} from './poplarGrove.js'
+import {createPoplarStand,createTrailStand,woodEffects} from './poplarGrove.js'
+import {trailTrees} from './shared/poplar.js'
 import {addWoodFurniture} from './woodFurniture.js'
 import {DEMO as henDemo} from './shared/henLesson.js'
 import {makeCoop} from './coopModel.js'
@@ -361,6 +362,14 @@ function kitForValley(){
  }
 }
 
+// Misma división que el paisaje. Abrir un tramo no recorre la ladera.
+const sectionLength=78,trailBySection=new Map()
+for(const tree of trailTrees){
+ const z0=vegaEnd+Math.floor((tree.z-vegaEnd)/sectionLength)*sectionLength
+ if(!trailBySection.has(z0))trailBySection.set(z0,[])
+ trailBySection.get(z0).push({tree,r:tree.r,type:tree.type,detail:tree.detail})
+}
+
 function countryside(root,kit,z0,z1){
  const R=prng(815+Math.floor(-z0)),trees=[],set=group(root)
  const {put:place,finish}=batch(set,kit)
@@ -393,15 +402,20 @@ function countryside(root,kit,z0,z1){
    trees.push([edge+d,vegaHeight(edge+d,z)-.24+shoulder(edge+d,z,bank(z)),z,3.8,0,false])
    continue
   }
-  // Carrascas en la umbría y roquedos en los desmontes.
+  // La vegetación transitable está en el catálogo de tala. Conservar
+  // el sorteo del arbolado lejano, la roca y las matas de esta ladera.
+  function background(u,base,oak){
+   const r=1.3+R()*2.9,type=R()<oak?0:3
+   if(u>mountainEdge(z)+1.7)trees.push([u,vegaHeight(u,z)-base,z,r,type,false])
+  }
   if(R()<.66){
    const d=1.6+R()**2*64
    const u=edge+d
-   if(!onTrail(u,z,3.8))trees.push([u,vegaHeight(u,z)-.24,z,1.3+R()*2.9,R()<.75?0:3,d<40])
+   if(!onTrail(u,z,3.8))background(u,.24,.75)
   }
   if(R()<.45){
    const u=mountainEdge(z)+R()*14
-   trees.push([u,vegaHeight(u,z)-.35,z,1.3+R()*2.9,R()<.8?0:3,false])
+   background(u,.35,.8)
   }
   if(R()<.65){
    const u=R()<.52?edge+.6+R()*4.6:mountainEdge(z)+R()*4,r=.72+R()*2.05
@@ -440,6 +454,8 @@ function countryside(root,kit,z0,z1){
   rows.push({tree,r:2.4+R()*.95})
  }
  if(rows.length)set.userData.poplars=createPoplarStand(set,rows,Math.floor(-z0),kit.shadow)
+ const trail=trailBySection.get(z0)
+ if(trail)set.userData.trail=createTrailStand(set,trail,Math.floor(-z0),kit.shadow)
  for(const t of huntTowers)if(t.z>=z0&&t.z<z1)addHuntTower(set,t,kit.tower[1])
  finish()
  ruralGrove(set,trees.filter(([x,,z])=>!towerClearance(x,z)&&!byGate(x,z)),Math.floor(-z0))
@@ -647,7 +663,7 @@ export function createVega(scene){
  root.name='Vega del Cubillo'
  valley(root,river)
  const yards=plots.map(p=>holding(root,kit,p))
- for(let z=vegaEnd-78;z<start+83;z+=78)parts.push({z0:z,z1:Math.min(start+83,z+78)})
+ for(let z=vegaEnd-sectionLength;z<start+83;z+=sectionLength)parts.push({z0:z,z1:Math.min(start+83,z+sectionLength)})
  const ends=batch(root,kit)
  for(const head of trailHeads){
   const x=roadEdge(head)-.19,z=trailZ(head,x)+3.6
@@ -698,6 +714,7 @@ export function createVega(scene){
    if(visible&&!part.set)part.set=countryside(root,kit,part.z0,part.z1)
    if(part.set)part.set.visible=visible
    if(visible)part.set.userData.poplars?.(p.poplars,now,woodcut.scatter)
+   if(visible)part.set.userData.trail?.(p.poplars,now,woodcut.scatter,p.trailRevision)
   }
   woodcut.finish(p,now)
  }

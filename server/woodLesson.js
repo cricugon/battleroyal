@@ -3,7 +3,7 @@ import {START,TREE_VIEW} from '../shared/birdSite.js'
 import {atAxel,onFoot} from '../shared/birds.js'
 import {saleFirst} from '../shared/birdSales.js'
 import {groves,inVega,vegaEntry} from '../shared/vega.js'
-import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS,SAW_MS,SAW_HIT_MS} from '../shared/poplar.js'
+import {nearPoplar,visiblePoplars,treeHits,treeLimit,HITS_PER_TREE,CHOP_MS,HIT_MS,SAW_MS,SAW_HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
 import {woodSaleMs} from '../shared/woodSale.js'
 import {logSpace} from '../shared/catalog.js'
@@ -148,9 +148,19 @@ export class WoodLesson{
    .sort((a,b)=>gap(a,run.goal)-gap(b,run.goal)).slice(0,2)
   run.practice=Object.fromEntries(pair.map(t=>[t.id,{hits:0}]))
  }
- roomForCut(p,id){
+ // Solo al entrar en la sala. El resto del tiempo se envía un único
+ // cambio por golpe. No hay temporizadores ni tráfico por cada rebrote.
+ treeChanges(now){
+  const changes={}
+  for(const id in this.trees)if(treeHits(this.trees[id],now))changes[id]=this.trees[id]
+  return changes
+ }
+ target(p){
+  return nearPoplar(p,visiblePoplars(this.trees,p.woodRun),this.match.now,!!p.woodRun)
+ }
+ roomForCut(p,tree){
   if(p.woodRun)return true
-  const needed=usingSaw(p)?HITS_PER_TREE-treeHits(this.trees[id],this.match.now):1
+  const needed=usingSaw(p)?treeLimit(tree)-treeHits(this.trees[tree.id],this.match.now):1
   if(logSpace(p)>=needed)return true
   this.match.notice(p,'Necesitas '+needed+' kg libres. Deja leña en el remolque o en tu leñero.')
   return false
@@ -158,17 +168,18 @@ export class WoodLesson{
  chop(p){
   const m=this.match
   if(!this.bank||p.swing||!this.canChop(p))return
-  const tree=nearPoplar(p,visiblePoplars(this.trees,p.woodRun),m.now)
-  if(!tree)return m.notice(p,'Acércate y mira hacia el tronco de un chopo.')
-  if(!this.roomForCut(p,tree.id))return
+  const tree=this.target(p)
+  if(!tree)return m.notice(p,p.woodRun?'Acércate y mira hacia el tronco de un chopo.':'Acércate al árbol y mira hacia el tronco.')
+  if(!this.roomForCut(p,tree))return
   p.swing={id:tree.id,since:m.now,...(usingSaw(p)&&{chainsaw:true})}
   p.reloadAt=0
   p.input.firing=false
  }
  async strike(p,swing){
   const m=this.match,run=p.woodRun
-  if(!this.canChop(p)||!!swing.chainsaw!==usingSaw(p)||nearPoplar(p,visiblePoplars(this.trees,run),m.now)?.id!==swing.id)return
-  if(!this.roomForCut(p,swing.id))return
+  if(!this.canChop(p)||!!swing.chainsaw!==usingSaw(p))return
+  const tree=this.target(p)
+  if(!tree||tree.id!==swing.id||!this.roomForCut(p,tree))return
   this.busy.add(p.id)
   const at=m.now,yaw=p.yaw,practice=run?.practice?.[swing.id],gift=run?.cut===GOAL-1
   try{
@@ -176,7 +187,7 @@ export class WoodLesson{
     ?await this.bank.practiceHit(p.id,run.started+'-'+run.carId+'-'+run.cut,gift)
     :await this.bank.hit(swing.id,p.id,at,yaw,gift)
    const wood=swing.chainsaw?result?.wood:result
-   if(!wood)return m.notice(p,'Ese chopo ya ha caído.')
+   if(!wood)return m.notice(p,'Ese árbol ya ha caído.')
    if(wood.rev>=(p.wood?.rev??0))p.wood=wood
    if(p.dead||!p.connected||m.players.get(p.id)!==p)return
    p.chop={id:swing.id,at,...(swing.chainsaw&&{chainsaw:true,amount:result.amount})}
@@ -185,7 +196,7 @@ export class WoodLesson{
     run.cut++
     if(run.cut===GOAL)run.readyAt=Math.max(swing.since+CHOP_MS+2850,m.now+1200)
    }
-  }catch{m.notice(p,'No se pudo confirmar el golpe. Vuelve a acercarte al chopo.')}
+  }catch{m.notice(p,'No se pudo confirmar el golpe. Vuelve a acercarte al tronco.')}
   finally{this.busy.delete(p.id)}
  }
  crafted(p,kind){

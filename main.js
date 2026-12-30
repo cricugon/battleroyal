@@ -57,7 +57,7 @@ import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
 import {createWoodView} from './woodView.js'
 import {createAxeView} from './poplarView.js'
-import {CHOP_MS,SAW_MS,poplars,HITS_PER_TREE,visiblePoplars} from './shared/poplar.js'
+import {CHOP_MS,SAW_MS,woodTrees,treeLimit,visiblePoplars} from './shared/poplar.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
 import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
 import {createHenChores} from './henChores.js'
@@ -705,7 +705,8 @@ export async function game(socket,duel,accountId,openWallet){
   p.poplars=visiblePoplars(publicPoplars,p.woodRun)
   const practice=me.chop&&p.woodRun?.practice?.[me.chop.id]
   if(practice&&practice.at===me.chop.at&&old?.chop?.at!==me.chop.at&&active()){
-   chopSound(distance(p,poplars[me.chop.id]),practice.hits===HITS_PER_TREE)
+   const tree=woodTrees[me.chop.id]
+   if(tree)chopSound(distance(p,tree),practice.hits===treeLimit(tree))
   }
   p.woodDone=!!me.woodDone
   p.hensDone=!!me.hensDone
@@ -958,6 +959,7 @@ export async function game(socket,duel,accountId,openWallet){
   hunt?.syncBaits([])
   fleet.reset(data.cars)
   publicPoplars=data.poplars??{}
+  p.trailRevision=(p.trailRevision??0)+1
   syncBolea(data.boleaOwners,data.boleaListings)
   p.cabins=data.cabins??{}
   p.birdFlights=[]
@@ -1319,10 +1321,12 @@ export async function game(socket,duel,accountId,openWallet){
   if(!duel){
    if(!core.camera.parent)core.scene.add(core.camera)
    axePose=createAxeView(core.camera)
-   socket.on('poplar',({id,...tree})=>{
-    if(!p||!poplars[id]||publicPoplars[id]?.seq>=tree.seq)return
-    publicPoplars[id]=tree
-    if(active()&&!p.woodRun?.practice?.[id])chopSound(distance(p,poplars[id]),tree.hits===HITS_PER_TREE,tree.chainsaw)
+   socket.on('poplar',({id,...state})=>{
+    const tree=woodTrees[id]
+    if(!p||!tree||publicPoplars[id]?.seq>=state.seq)return
+    publicPoplars[id]=state
+    if(tree.limit!=null)p.trailRevision=(p.trailRevision??0)+1
+    if(active()&&!p.woodRun?.practice?.[id])chopSound(distance(p,tree),state.hits===treeLimit(tree),state.chainsaw)
    })
   }
   if(!duel)vega=createVegaView(p,{dispatch,scene:core.scene,camera:core.camera,cars:fleet.cars,label:controls.label,message,account:()=>accountId,

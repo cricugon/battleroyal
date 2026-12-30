@@ -15,7 +15,7 @@ import {birdWait,saleFirst} from './shared/birdSales.js'
 import {lowered} from './shared/stance.js'
 import {inVega,vegaEntry,frontage,groves} from './shared/vega.js'
 import {vegaTurn} from './shared/vegaTravel.js'
-import {nearPoplar,poplars,felled,treeHits,HITS_PER_TREE} from './shared/poplar.js'
+import {nearPoplar,felled,treeHits,treeLimit} from './shared/poplar.js'
 import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError,cuttingTool} from './shared/woodLesson.js'
 import {TITLE as henTitle,hasHenRequirements,henAside} from './shared/henLesson.js'
 import {createHenLessonView} from './henLessonView.js'
@@ -154,19 +154,26 @@ function actors(cast,m,p,t,row){
  return shot(base,.3-.44*step(dt,0,8),1.43+.22*step(dt,0,9),w*(d-.3*step(t,0,6)),0,.94,0)
 }
 
-function nextTree(p,now){
- let best,dist=Infinity
- for(const tree of poplars){
-  const d=gap(p,tree)
-  if(d<dist&&!felled(p.poplars?.[tree.id],now)){best=tree;dist=d}
- }
- return best
-}
 export function createWoodView(scene,driverModel){
  const halo=beacon(),yard=createHenLessonView(scene,driverModel)
  scene.add(halo.group,halo.diamond)
- let cast,sale
+ let cast,sale,guide
+ // El objetivo de Axel se busca solo en la chopera de la lección. Si
+ // el jugador gira o se mueve unos pasos, la indicación sigue estable.
+ function nextTree(p,goal,now){
+  if(guide&&guide.gateZ===goal.z&&gap(guide,p)<2&&!felled(p.poplars?.[guide.tree.id],now))return guide.tree
+  const grove=groves.find(g=>g.gateZ===goal.z)
+  if(!grove)return
+  let best,dist=Infinity
+  for(const tree of grove.trees){
+   const d=(p.x-tree.x)**2+(p.z-tree.z)**2
+   if(d<dist&&!felled(p.poplars?.[tree.id],now)){best=tree;dist=d}
+  }
+  guide=best&&{x:p.x,z:p.z,gateZ:goal.z,tree:best}
+  return best
+ }
  function hide(){
+  guide=null
   halo.group.visible=halo.diamond.visible=false
   yard.hide()
   cast?.dispose()
@@ -216,7 +223,7 @@ export function createWoodView(scene,driverModel){
    halo.diamond.visible=gap(p,woodBuyer)>3
   }
   if(!run||m.phase==='cut'){
-   const tree=onFoot(p)&&!p.birdBlocked&&nearPoplar(p,p.poplars,now)
+   const tree=onFoot(p)&&!p.birdBlocked&&nearPoplar(p,p.poplars,now,run)
    const count=run?'Leña cortada · '+m.cut+' / '+GOAL:'Madera · '+(p.wood?.logs??0)
    if(run){
     cast??=makeCast(scene,m.goal,driverModel)
@@ -229,13 +236,13 @@ export function createWoodView(scene,driverModel){
     const missing=!run&&freeChopError(p)
     if(missing)return task(missing)
     if(lowered(p))return task('Ponte de pie para cortar leña.')
-    const hits=treeHits(p.poplars?.[tree.id],now),remaining=HITS_PER_TREE-hits
+    const hits=treeHits(p.poplars?.[tree.id],now),limit=treeLimit(tree),remaining=limit-hits
     if(sawing)return task(count+' · Motosierra','Talar · '+remaining+(remaining===1?' madera':' maderas'),'woodChop')
-    const left=remaining===1?'Queda 1 en el chopo':'Quedan '+remaining+' en el chopo'
-    return task(run?count:count+' · '+left,'Cortar leña · '+(hits+1)+'/'+HITS_PER_TREE,'woodChop')
+    const left=(remaining===1?'Queda 1':'Quedan '+remaining)+(tree.limit!=null?' en el árbol':' en el chopo')
+    return task(run?count:count+' · '+left,'Cortar leña · '+(hits+1)+'/'+limit,'woodChop')
    }
    if(!run)return
-   const target=nextTree(p,now)
+   const target=nextTree(p,m.goal,now)
    if(!target)return task('Buscando dos chopos para la prueba…')
    const range=mark(target,'Chopo','load',.74)
    return task(count+' · Acércate y mira al tronco · '+range)

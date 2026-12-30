@@ -1,5 +1,5 @@
 import {ObjectId} from 'mongodb'
-import {REGROW,poplars,felled,HITS_PER_TREE} from '../shared/poplar.js'
+import {REGROW,poplars,woodTrees,treeLimit,felled} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
 import {GOAL} from '../shared/woodLesson.js'
 
@@ -15,9 +15,12 @@ export async function setupPoplars(db,match){
  const pending=new Map(),state=match.wood.trees
  function show(row,chainsaw=false){
   const {_id:id,at,yaw,seq}=row
-  if(!poplars[id]||state[id]?.seq>=seq)return
-  const hits=row.hits>=(row.limit??legacyLimit)?HITS_PER_TREE:row.hits
-  state[id]={hits,at,yaw,seq}
+  if(!woodTrees[id]||state[id]?.seq>=seq)return
+  const limit=treeLimit(woodTrees[id])
+  const hits=row.hits>=(row.limit??legacyLimit)?limit:row.hits
+  // Los chopos conservan su formato anterior. En la senda, cada árbol
+  // lleva su propio umbral de caída en el evento y al volver a entrar.
+  state[id]={hits,at,yaw,seq,...(!poplars[id]&&{limit})}
   match.emit('poplar',{id,...state[id],...(chainsaw&&{chainsaw:true})})
  }
  async function deliver(row){
@@ -38,17 +41,17 @@ export async function setupPoplars(db,match){
   return wood
  }
  async function cut(id,user,at,yaw,gift,chainsaw=false){
-  const ready=at-REGROW
+  const ready=at-REGROW,limit=treeLimit(woodTrees[id])
   const filter={_id:id,payment:null,$or:[
-   {limit:null,hits:{$lt:legacyLimit}},{limit:HITS_PER_TREE,hits:{$lt:HITS_PER_TREE}},{at:{$lte:ready}}]}
+   {limit:null,hits:{$lt:legacyLimit}},{limit,hits:{$lt:limit}},{at:{$lte:ready}}]}
   const regrown={$gte:['$hits',{$ifNull:['$limit',legacyLimit]}]}
-  // El mismo cambio que derriba el chopo calcula la leña que aún queda.
+  // El mismo cambio que derriba el árbol calcula la leña que aún queda.
   // Si alguien ha dado otro hachazo, su madera ya está descontada.
   const previous={$cond:[regrown,0,{$ifNull:['$hits',0]}]}
   const payment={user,gift}
-  if(chainsaw)payment.amount={$subtract:[HITS_PER_TREE,previous]}
-  const changes=[{$set:{at,yaw,limit:HITS_PER_TREE,payment,seq:{$add:[{$ifNull:['$seq',0]},1]},
-   hits:chainsaw?HITS_PER_TREE:{$add:[previous,1]}}}]
+  if(chainsaw)payment.amount={$subtract:[limit,previous]}
+  const changes=[{$set:{at,yaw,limit,payment,seq:{$add:[{$ifNull:['$seq',0]},1]},
+   hits:chainsaw?limit:{$add:[previous,1]}}}]
   let row
   for(let n=0;n<2;n++){
    try{
@@ -60,7 +63,7 @@ export async function setupPoplars(db,match){
     if(!prior)return
     show(prior)
     await deliver(prior)
-    if(felled(prior,at))return
+    if(felled(state[id],at))return
    }
   }
   if(!row)return
@@ -88,17 +91,17 @@ export async function setupPoplars(db,match){
   return task
  }
  for await(const row of trees.find({})){
-  if(!poplars[row._id])continue
+  if(!woodTrees[row._id])continue
   show(row)
   await deliver(row)
  }
  return {
   hit(id,user,at,yaw,gift){
-   if(!Number.isInteger(id)||!poplars[id])return
+   if(!Number.isInteger(id)||!woodTrees[id]||gift&&!poplars[id])return
    return enqueue(id,()=>cut(id,user,at,yaw,gift))
   },
   saw(id,user,at,yaw){
-   if(!Number.isInteger(id)||!poplars[id])return
+   if(!Number.isInteger(id)||!woodTrees[id])return
    return enqueue(id,()=>cut(id,user,at,yaw,false,true))
   },
   practiceHit(user,token,gift){
