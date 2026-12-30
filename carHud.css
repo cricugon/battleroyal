@@ -93,3 +93,7 @@
  .instruments{padding:.52em .4em}
  #carCondition{font-size:12px;gap:.2em}
 }
+@media(max-height:550px) and (orientation:landscape) and (pointer:coarse){
+ /* Mantener libre el centro al llevar una cuba detrás del tractor. */
+ #cockpit.farmTractor{right:calc(var(--gap) + 90px);width:clamp(125px,50vw - 165px,192px)}
+}

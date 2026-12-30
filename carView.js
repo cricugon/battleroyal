@@ -14,6 +14,7 @@ import {makeCar} from './vehicles.js'
 import {ribera,riberaGranate,investorPassenger,createSphinxRibera} from './riberaModel.js'
 import {createMonteroModel,monteroWheelRadius} from './monteroModel.js'
 import {tractorModel} from './julesMachinery.js'
+import {fieldRig} from './julesField.js'
 import {monteroId} from './shared/montero.js'
 import {createHunter,seatHunter} from './hunter.js'
 import {makeVespino,wheelRadius} from './vespinoModel.js'
@@ -27,7 +28,7 @@ const damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 const axel={create:createAxel,pose:seatAxel}
 
 function specialModel(car){
- if(car.tractor)return tractorModel()
+ if(car.tractor)return car.farmModel?fieldRig(null,car.farmTool,car.farmModel):tractorModel()
  if(car.montero)return createMonteroModel()
  if(car.vespino)return makeVespino(car.vespino)
  if(car.mower)return makeMower()
@@ -148,7 +149,11 @@ export function createCarView(scene,ground,driverModel,duel=false){
    a.speed=car.speed;a.steer=car.steer
    a.motion.driver=car.destroyed?null:car.driver??null
    if(car.crayfish)a.motion.passenger=car.nico?axel:null
-   if(car.tractor)a.motion.jules=car.owner!=null&&car.driver!=null
+   if(car.tractor){
+    a.motion.jules=!car.farmModel&&car.owner!=null&&car.driver!=null
+    a.motion.tool=car.farmTool
+    a.motion.working=!!car.farmTool&&a.motion.driver!=null&&abs(car.speed)>=.12
+   }
    if(car.investor)a.motion.passenger=car.sphinx||car.owner===null?null:investorPassenger
    if(car.sphinx&&a.group.userData.loaded){
     a.group.userData.loaded(!!car.sphinxLoaded)
@@ -174,6 +179,11 @@ export function createCarView(scene,ground,driverModel,duel=false){
     if(fill===2)seatPan(a.pan,time)
    }
    pose(a,p,dt,time)
+   if(car.farmModel){
+    const {spray}=a.group.userData
+    spray.visible=a.group.visible&&a.motion.working&&a.motion.distance<58
+    if(spray.visible)spray.userData.pose(time)
+   }
    if(car.tractor&&car.id===p.hiddenTractor)a.group.visible=false
    if(car.montero){
     const riding=car.huntOwner!=null&&car.passenger!==false&&a.group.visible&&a.motion.distance<68
@@ -223,9 +233,15 @@ export function createCarView(scene,ground,driverModel,duel=false){
   const backing=min(1,max(0,-speed*.8))
   reverse=snap?backing:damp(reverse,backing,5,dt)
   const portrait=max(0,.9/max(.45,cam.aspect)-1)
+  // Desde arriba se ven la franja, el apero y la tierra recién trabajada.
+  // La cuba y el esparcidor sobresalen tres metros por detrás. Para segar
+  // interesa ver el molinete delantero por encima de la cabina del Vega.
+  const trailer=car.farmTool==='feed'||car.farmTool==='spreader'
+  const harvest=car.farmTool==='harvest'
   // Con la pala vacía se ve más carretera. Al elevarla, la cámara sube
   // gradualmente para mantener las cuatro alpacas por encima del techo.
-  const distance=car.vespino?3.9+min(.58,abs(speed)*.043)+reverse+portrait:
+  const distance=car.farmModel?(trailer?11.8:harvest?6.9:9.3)+1.4*reverse+2*portrait:
+   car.vespino?3.9+min(.58,abs(speed)*.043)+reverse+portrait:
    car.mower?4.7+reverse+portrait:car.mini?(car.fill?4.6+1.5*sight:6.1)+reverse+portrait:
    car.tractor||car.pickup||car.montero?6.65+min(.77,abs(speed)*.05)+1.4*reverse+1.4*portrait:
    6.1+min(.9,abs(speed)*.05)+1.45*reverse+1.3*portrait
@@ -236,7 +252,8 @@ export function createCarView(scene,ground,driverModel,duel=false){
   view.z=z-v*reach
   const y=body?.visible?body.position.y:ground(x,z)
   const slope=body?.visible?sin(body.rotation.x):0
-  const height=car.vespino?2.36+1.18*reverse+max(-.45,min(.65,slope*reach*.7)):
+  const height=car.farmModel?(trailer?9.8:harvest?11.8:8.6)+1.5*reverse+2*portrait+slope*reach*.7:
+   car.vespino?2.36+1.18*reverse+max(-.45,min(.65,slope*reach*.7)):
    car.mower?5.4+reverse+.8*portrait:car.mini?(car.fill?7.3-2.7*sight:5.2)+reverse+portrait:
    car.tractor||car.pickup||car.montero?3.44+(car.fill?.66:0)+1.28*reverse+max(-.65,min(.86,slope*reach*.7)):
    2.98+1.64*reverse+max(-.65,min(.86,slope*reach*.7))
@@ -244,8 +261,8 @@ export function createCarView(scene,ground,driverModel,duel=false){
   view.y=max(y+lift,ground(view.x,view.z)+1.7)
   view.yaw=heading+PI
   const room=min(1,max(0,(reach-3)*.4))
-  const ahead=car.mower?1.4-2*reverse*room:car.mini?1.75-2.5*reverse*room:1.28-2.85*reverse*room
-  const target=car.vespino?1.06+.21*room*(1-reverse):car.mower?.46:car.mini?.9:1.11+.42*room*(1-reverse)
+  const ahead=car.farmModel?(trailer?-.5:1)-1.5*reverse:car.mower?1.4-2*reverse*room:car.mini?1.75-2.5*reverse*room:1.28-2.85*reverse*room
+  const target=car.farmModel?.7:car.vespino?1.06+.21*room*(1-reverse):car.mower?.46:car.mini?.9:1.11+.42*room*(1-reverse)
   view.pitch=-atan2(view.y-y-target,reach+ahead)
   if(sight){
    const dx=focus.site.x-view.x,dz=focus.site.z-view.z

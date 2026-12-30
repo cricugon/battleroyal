@@ -5,7 +5,7 @@ import {approach,passable} from './tunnel.js'
 import {crashDamage,enginePower,repairCar,missionVehicle} from './carDamage.js'
 import {onShortcut} from './fiesta.js'
 import {inCubillo,cubilloParking} from './cubillo.js'
-import {inNava} from './nava.js'
+import {inNava,navaPlotAt} from './nava.js'
 import {inVega,frontage,roadEdge,onVegaTrack,vegaEntry,vegaEnd} from './vega.js'
 import {canDriveMontero,monteroPark} from './montero.js'
 import {fishingParking} from './charca.js'
@@ -22,6 +22,10 @@ export {missionVehicle}
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
 const southRoute=car=>car.harinaRoute==='river'?'river':car.cupra&&car.harinaRoute
 export function carInBounds(car,x,z,duel,yaw=car.yaw){
+ if(car.farmPlot){
+  const t=navaPlotAt(x,z)
+  return !duel&&t?.id===car.farmPlot&&x>=t.x+3&&x<=t.x+t.width-3&&z>=t.z+3&&z<=t.z+t.depth-3
+ }
  if(inNava(x,z))return !duel&&(!missionVehicle(car)||car.tractor===true)&&inNava(x,z,bounds(car).r)
  const cubillo=inCubillo(x,z)
  if(!cubillo&&!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
@@ -259,7 +263,7 @@ function move(car,travel,turn,cars,actors,impact,duel){
  const pivot=car.mower||car.mini?0:car.vespino?bikeAxle:axle
  const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
- if(!carInBounds(car,x,z,duel,yaw))return pastControl(car,x,z)?stopLine:true
+ if(!carInBounds(car,x,z,duel,yaw))return car.farmPlot||pastControl(car,x,z)?stopLine:true
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
  if(!(car.mower||car.vespino?clearNarrow:car.mini?clearMini:clear)(x,z,s,c,car))return true
@@ -401,7 +405,7 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
  }
  const forward=axis(input.forward),right=axis(input.right)
  const power=enginePower(car),compact=car.mower||car.mini
- const narrow=inVega(car.x,car.z)&&!car.vespino
+ const narrow=!!car.farmPlot||inVega(car.x,car.z)&&!car.vespino
  const maxSpeed=car.tractor?9.5:car.mini?(car.fill?24:27)/3.6:car.mower?5.2:carSpeedLimit(car,duel)
  // Mantener los barridos por debajo de 28 cm incluso a 200 km/h.
  dt=min(dt,.25)

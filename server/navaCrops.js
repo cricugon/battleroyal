@@ -1,9 +1,11 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
 import {navaPlotAt} from '../shared/nava.js'
-import {cropChoices} from '../shared/navaCrops.js'
+import {furrows} from '../shared/navaRows.js'
+import {cropChoices,PASS_MS} from '../shared/navaCrops.js'
 import {atJulesShop,normalizeGear,shopOrder} from '../shared/navaShop.js'
 import {annotate} from './wallet.js'
+import {setupTractorMarket} from './tractorMarket.js'
 
 const locked='Completa «Por el surco» con Jules en Todos contra todos.'
 const stale='La parcela o el equipo han cambiado. Vuelve a abrir la ficha.'
@@ -13,7 +15,7 @@ const reject=error=>({receipt:{error}})
 // La parcela y su cosecha cambian de manos juntas. La maquinaria, las
 // existencias y el saldo pertenecen siempre a la cuenta del agricultor.
 export async function setupSecano(users,match,clock=Date.now){
- const state={}
+ const state={},market=await setupTractorMarket(users,match,clock)
  const projection={name:1,navaOwned:1,navaFields:1}
  const rows=users.find({'navaOwned.0':{$exists:true}},{projection})
  for await(const row of rows)for(const plot of row.navaOwned)state[plot]={...row.navaFields[plot],owner:row.name}
@@ -23,17 +25,20 @@ export async function setupSecano(users,match,clock=Date.now){
  }
  match.navaChanged=(plot,owner,field)=>publish(plot,{...field,owner})
 
- async function request(p,q,plot){
+ async function request(p,q,plot,run){
   if(!p.navaUnlocked)return {error:locked}
   const key=plot?.id,id=p.id
-  const valid=()=>p.connected&&!match.duel&&!p.bot&&!p.team&&!p.dead&&!p.vehicle&&!p.copilot&&
+  const valid=()=>p.connected&&!match.duel&&!p.bot&&!p.team&&!p.dead&&!p.copilot&&
+   (run?p.farmWork===run&&p.vehicle===run.car&&run.saving:!p.vehicle)&&
    !p.cinematic&&!p.trading&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&!p.hunt&&!p.swing&&!p.kartTrial&&
    !match.missionFor(p)&&(!match.players||match.players.get(id)===p)&&p.navaUnlocked&&
    (plot?p.navaOwned?.includes(key)&&navaPlotAt(p.x,p.z)===plot:atJulesShop(p))
   const denied=plot?'Entra a pie en tu parcela para trabajar.':'Acércate a Jules a pie y sin encargos activos.'
   if(!valid())return {error:denied}
   const identity={_id:new ObjectId(id),'missions.nava.runs':{$gt:0}}
+  if(!plot&&q.action==='buyUsed')return market.buy(identity,q,valid)
   const fields={name:1,navaGear:1,coins:1,navaWorkUntil:1,navaOp:1}
+  if(!plot)Object.assign(fields,{tractorListings:1,tractorOrder:1})
   const path='navaFields.'+key
   if(plot){
    identity.navaOwned=key
@@ -49,7 +54,13 @@ export async function setupSecano(users,match,clock=Date.now){
    function reply(account,detail={}){
     const gear=normalizeGear(account.navaGear),coins=account.coins??0
     const receipt={gear,coins,now,...detail}
-    if(plot)receipt.field={...account.navaFields[key],owner:account.name}
+    if(plot){
+     receipt.field={...account.navaFields[key],owner:account.name}
+     const pause=p.farmPaused?.[key]
+     if(pause&&pause.rev===receipt.field.rev){
+      receipt.paused={action:pause.action,choice:pause.choice,percent:Math.floor(100*pause.done/furrows(plot).total)}
+     }
+    }
     return {coins:{[id]:coins},receipt}
    }
    function done(account){
@@ -70,24 +81,46 @@ export async function setupSecano(users,match,clock=Date.now){
     const field=row.navaFields[key]
     if(!Number.isSafeInteger(q.rev)||field.rev!==q.rev||gear.rev!==q.gearRev)return reply(row,{error:stale})
     filter[path+'.rev']=field.rev
-    plan=cropChoices(plot,field,now,gear).find(c=>c.action===q.action&&c.choice===q.choice)
+    // Una parcela que madura mientras se reparte el abono aún admite esa labor.
+    plan=cropChoices(plot,field,run?.action==='feed'?run.began:now,gear).find(c=>c.action===q.action&&c.choice===q.choice)
     if(!plan)return reply(row,{error:'Esa labor no está disponible todavía.'})
     if(plan.error)return reply(row,{error:plan.error})
+    if((run||q.hire===true)&&!plan.manual)return reply(row,{error:stale})
     const next={...plan.field,rev:field.rev+1,since:now,tool:plan.action}
+    if(field.fees&&!['plow','sell'].includes(plan.action))next.fees=field.fees
     if(plan.action==='sell'){
      next.buyerAt={x:p.x,z:p.z,yaw:Number.isFinite(p.yaw)?p.yaw:0}
     }else if(plan.action!=='feed'||plan.choice!=='none'){
      // La misma máquina no puede estar en dos parcelas durante una pasada,
      // aunque el dueño cambie de parcela, venda la finca o se reconecte.
      if(row.navaWorkUntil>now)return reply(row,{error:busy})
+     if(plan.manual&&q.hire===true){
+      plan.amount=-plan.hireCost
+      plan.label='Jules · '+plan.label
+      next.fees=(next.fees??0)+plan.hireCost
+      next.passMs=PASS_MS
+      next.hired=true
+     }else if(plan.manual&&!run){
+      // Montarse no gasta existencias. La última franja vuelve a validar
+      // la misma revisión de la parcela, maquinaria y reservas al guardar.
+      const error=match.fieldWork.start(p,plot,plan,field.rev,now,active=>request(p,q,plot,active))
+      return reply(row,error?{error}:{manual:true})
+     }
      filter.navaWorkUntil=row.navaWorkUntil??null
      update.$set.navaWorkUntil=now+next.passMs
-     next.rowZ=p.z<plot.z+10?p.z+7:p.z-7
+     if(next.hired){
+      // Que Jules cruce por delante, con sitio para ver el apero completo.
+      const north=p.z-plot.z,south=plot.depth-north
+      const forward=north<10||south>=10&&Math.cos(p.yaw)<0
+      next.rowZ=p.z+(forward?1:-1)*Math.min(21,(forward?south:north)-3)
+     }else if(next.passMs)next.rowZ=p.z<plot.z+10?p.z+7:p.z-7
     }
     update.$set[path]=next
    }else{
     if(q.rev!==gear.rev)return reply(row,{error:stale})
-    plan=shopOrder(gear,q)
+    if(row.tractorOrder)return reply(row,{error:'Hay una compra de tractor en curso.'})
+    filter.tractorOrder={$exists:false}
+    plan=['sell','list','unlist'].includes(q.action)?market.order(row,gear,q,filter,update):shopOrder(gear,q)
     if(plan.error)return reply(row,{error:plan.error})
    }
    if(plan.gear)update.$set.navaGear=plan.gear
@@ -104,7 +137,7 @@ export async function setupSecano(users,match,clock=Date.now){
    if(!updated)return reject(stale)
    return done(updated)
   })
-  if(plot&&!result.receipt.error&&['sow','harvest'].includes(q.action))match.publicCoins.work?.(p,q.action,20)
+  if(plot&&!result.receipt.error&&!result.receipt.manual&&['sow','harvest'].includes(q.action))match.publicCoins.work?.(p,q.action,20)
   return result.receipt
  }
  function work(p,q){
@@ -112,5 +145,10 @@ export async function setupSecano(users,match,clock=Date.now){
   if(!plot||plot.id!==q.plot)return {error:'Entra a pie en tu parcela para trabajar.'}
   return request(p,q,plot)
  }
- return {work,shop:(p,q)=>request(p,q),state}
+ async function shop(p,q){
+  const result=await request(p,q)
+  if(result.gear)result.listings=await market.listings(p.id)
+  return result
+ }
+ return {work,shop,state,retrySales:market.retrySales}
 }

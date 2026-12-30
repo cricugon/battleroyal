@@ -30,6 +30,30 @@ function setup(t){
  return {station,miniStation,mowerStation,pickupStation,track,ctx,buses,sound,playing,radio,car,listener}
 }
 
+test('La Nava · motor en ambos tractores y emisora general solo en el Vega 105',t=>{
+ const {station,track,ctx,playing,radio,car,listener,sound}=setup(t)
+ station.buffer=track
+ const sierra={...car,tractor:true,farmModel:'sierra'}
+ const vega={...sierra,id:'vega',farmModel:'vega'}
+ sound.update([sierra],listener,sierra.id,0)
+ assert.ok(playing.length>0)
+ assert.deepEqual(radio(),[])
+ ctx.currentTime=1
+ sound.update([sierra],listener,null,1000)
+ assert.deepEqual(radio(),[])
+ ctx.currentTime=2
+ sound.update([vega],listener,vega.id,2000)
+ const [song]=radio()
+ assert.equal(song.offset,2)
+ assert.ok(playing.some(n=>n!==song&&!n.stopped))
+ ctx.currentTime=3
+ sound.update([sierra,vega],listener,sierra.id,3000)
+ assert.ok(song.stopped)
+ ctx.currentTime=4
+ sound.update([vega],listener,null,4000)
+ assert.equal(radio().at(-1).offset,4)
+})
+
 test('Cupra · las canciones y sus títulos se alternan con el reloj de la primera subida y se oyen al pasar',async t=>{
  const {ctx,buses,playing,car,listener}=setup(t)
  const cupra=cupraPlaylist({tangana:'/demasiadas-mujeres.mp3',bisbal:'/ave-maria.mp3'})

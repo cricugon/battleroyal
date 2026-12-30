@@ -1,10 +1,11 @@
 import {julesStart} from './julesYard.js'
 
 export const atJulesShop=p=>Math.hypot(p.x-julesStart.x,p.z-julesStart.z)<=2
+const manualWork='Conduces tú o contratas a Jules por labor en tu parcela. Usará tus aperos y productos.'
 export const tractors={
- sierra:{name:'Sierra 76',hp:76,passMs:10000,price:1500,description:'Puesto abierto y arco de seguridad. Admite todos los aperos.'},
- vega:{name:'Vega 105',hp:105,passMs:8000,price:2840,description:'Cabina acristalada y tracción delantera. Hace la pasada en 8 segundos.'},
- nava:{name:'Nava 145',hp:145,passMs:6000,price:4650,description:'Cabina panorámica y ruedas traseras dobles. Termina en 6 segundos.'}
+ sierra:{name:'Sierra 76',hp:76,manual:true,passMs:0,price:1500,description:'Puesto abierto y arco de seguridad. '+manualWork},
+ vega:{name:'Vega 105',hp:105,manual:true,radio:true,passMs:0,price:2840,description:'Cabina acristalada con radio. '+manualWork},
+ nava:{name:'Nava 145',hp:145,manual:false,passMs:6000,price:10000,description:'Cabina panorámica y ruedas dobles. Hace solo la labor que elijas.'}
 }
 export const tools={
  plow:{name:'Arado de vertedera',price:1045,description:'Abre los surcos. Hace falta antes de cada siembra.'},

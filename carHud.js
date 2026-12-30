@@ -1,4 +1,6 @@
 import {radioTitle,radioStation,radioMuted} from './sound.js'
+import {hasCarRadio} from './carSound.js'
+import {tractors} from './shared/navaShop.js'
 import {huntingTrip} from './shared/poaching.js'
 import {outsideTown} from './shared/perimeter.js'
 import {missionVehicle} from './shared/driving.js'
@@ -81,11 +83,13 @@ export function carHud(toggle,send=()=>{},onRecover){
    key(brake,label?.('brake')||'Espacio')
   }
   const choice=car||available
-  const kind=choice?.tractor?'tractor':choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':choice?.investor?'Ribera granate':choice?.crayfish?'Ribera':'coche'
+  const model=tractors[choice?.farmModel]
+  const kind=choice?.tractor?model?.name||'tractor':choice?.montero?'Montero':choice?.vespino?'Vespino':choice?.mower?'cortacésped':choice?.mini?'mini':choice?.pickup?'pickup':choice?.cupra?'Cupra FR':choice?.investor?'Ribera granate':choice?.crayfish?'Ribera':'coche'
   const second=available?.montero&&available.driver!=null
   const action=second?'copiloto':kind
   if(vehicle!==action){
    vehicle=action
+   cockpit.classList.toggle('farmTractor',!!model)
    const feminine=kind==='mini'||kind==='pickup'
    const from=(feminine?'de la ':'del ')+kind
    for(const {path,base} of icons)path.setAttribute('d',kind==='Vespino'?bikeIcon:kind==='mini'?miniIcon:kind==='pickup'?pickupIcon:base)
@@ -104,8 +108,9 @@ export function carHud(toggle,send=()=>{},onRecover){
   if(reset.hidden===canRecover)reset.hidden=!canRecover
   if(!car)return
   const passenger=car.investor&&!car.sphinx&&car.owner!==null?'Inversor Misterioso':car.nico?'Axel':car.rider?.name
-  if(rider.hidden===!!passenger)rider.hidden=!passenger
-  if(passenger&&rider.textContent!=='Copiloto · '+passenger)rider.textContent='Copiloto · '+passenger
+  const detail=model?(Math.abs(car.speed)>1?'Frena para bajar':model.name):passenger&&'Copiloto · '+passenger
+  if(rider.hidden===!!detail)rider.hidden=!detail
+  if(detail&&rider.textContent!==detail)rider.textContent=detail
   if(canRecover){
    key(reset,label?.('recover')||'R')
    const wait=recoverySeconds(car,now)
@@ -114,7 +119,7 @@ export function carHud(toggle,send=()=>{},onRecover){
    if(caption.textContent!==text)caption.textContent=text
   }
   const n=Math.round(Math.abs(car.speed)*3.6)
-  const scale=car.vespino?50:car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?(car.cupra?200:100):60
+  const scale=model?34:car.vespino?50:car.mower?19:car.mini?27:outsideTown(car.x,car.z)>0?(car.cupra?200:100):60
   if(previous!==n||previousScale!==scale){
    speed.textContent=n
    bar.style.transform='scaleX('+Math.min(1,n/scale)+')'
@@ -132,6 +137,9 @@ export function carHud(toggle,send=()=>{},onRecover){
    cockpit.dataset.condition=health<=25?'critical':health<=50?'damaged':'good'
    warning.hidden=health>25
   }
+  const radio=hasCarRadio(car)
+  if(title.hidden===radio)stationName.parentElement.hidden=title.hidden=!radio
+  if(!radio)return
   const station=radioStation(car),name=station.name||'Radio Robledo'
   if(stationName.textContent!==name){
    stationName.textContent=name

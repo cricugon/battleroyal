@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {trailHeads,trailZ,vegaHeight} from '../shared/vega.js'
+import {navaPlots} from '../shared/nava.js'
 
 // Exercise the real two vehicle LODs, driver rig and camera without WebGL.
 const {outputFiles}=buildSync({
@@ -20,6 +21,45 @@ init(bundle,globalThis,{location:{search:'?graficos=alta'}},async()=>({width:1,h
 const {Scene,PerspectiveCamera,Vector3,createCarView,actorsReady,makePerson,barrier,blocked,ground}=bundle.exports
 await actorsReady()
 const vehicle=()=>({id:'c',seed:0,x:-41.39,z:-875.52,yaw:0,speed:0,steer:0,driver:null})
+
+test('La Nava · al conducir se ve el apero completo en móvil y escritorio. Al frenar se detiene la labor',()=>{
+ const scene=new Scene(),fleet=createCarView(scene,ground,()=>makePerson(2))
+ const [x,z]=navaPlots[7].center
+ for(const farmModel of ['sierra','vega'])for(const farmTool of ['plow','sow','feed','spreader','harvest']){
+  const car={...vehicle(),id:'labor-'+farmModel+'-'+farmTool,x,z,tractor:true,farmModel,farmTool,
+   owner:'Ana',driver:'Ana',yaw:Math.PI,speed:5}
+  const draw=()=>fleet.update([car],car,.05,car.id)
+  draw()
+  const {group,motion}=fleet.agents[0],spray=group.userData.spray
+  assert.equal(group.name,'Tractor · '+farmModel)
+  assert.ok(group.getObjectByName('Apero · '+farmTool)?.visible)
+  assert.ok(!motion.jules&&!group.getObjectByName('Jules'))
+  for(const speed of [5,-3]){
+   car.speed=speed
+   car.z-=speed*.05
+   draw()
+   assert.ok(spray.visible&&spray.instanceMatrix.version)
+   for(const aspect of [390/844,16/9]){
+    const camera=new PerspectiveCamera(64,aspect,.065,2500)
+    fleet.camera(camera,car,.4)
+    camera.updateMatrixWorld()
+    group.updateMatrixWorld()
+    const back=['spreader','feed'].includes(farmTool)?-6.2:-4
+    for(const side of [-1.7,1.7])for(const end of [back,4]){
+     const point=group.localToWorld(new Vector3(side,0,end)).project(camera)
+     assert.ok(Math.abs(point.x)<.92&&Math.abs(point.y)<.8&&point.z<1,point.toArray())
+    }
+   }
+  }
+  car.speed=0
+  draw()
+  assert.ok(!spray.visible&&!motion.working)
+  let disposed=false
+  spray.addEventListener('dispose',()=>{disposed=true})
+  fleet.update([],car,.05,null)
+  assert.ok(disposed&&!group.parent&&!fleet.agents.length)
+ }
+})
 
 test('En la Vega la cámara sigue detrás del vehículo aunque salga del perímetro del pueblo',()=>{
  const view=createCarView(new Scene(),ground),cam=new PerspectiveCamera(64,16/9,.065,2500)

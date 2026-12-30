@@ -2,6 +2,8 @@ import {cereals,fertilizers,tractors,tools,supplies,supplyCost,normalizeGear} fr
 export {cereals,fertilizers}
 
 export const PASS_MS=10000
+// Jornal por hectárea. El arado se contrata antes de elegir cereal.
+const wages={barley:140,oats:175,wheat:210}
 export const passMs=f=>f?.passMs??PASS_MS
 export function cropStage(f,now){
  if((f.stage==='fed'||f.stage==='sown')&&now>=f.readyAt)return 'harvestable'
@@ -25,6 +27,11 @@ export function cropChoices(plot,f,now,inventory){
  const cereal=cereals[f.cereal]
  function work(action,tool,label,field,choice){
   const task={action,label,amount:0,field:{...field,model,passMs:tractors[model]?.passMs??PASS_MS}}
+  if(tractors[model]?.manual){
+   task.manual=true
+   const rate=action==='plow'?125:wages[action==='sow'?choice:f.cereal]+(action==='feed'?20:0)
+   task.hireCost=supplyCost(rate,plot.area)
+  }
   if(choice)task.choice=choice
   const required=task.required=[]
   if(!model)required.push('tractor')

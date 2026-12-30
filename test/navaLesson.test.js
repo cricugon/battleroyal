@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {Match} from '../dist/match.mjs'
 import {julesStart} from '../shared/julesYard.js'
-import {navaEntry,navaDemo,navaEnd,navaPlots} from '../shared/nava.js'
+import {navaEntry,navaDemo,navaEnd,navaPlots,navaHeight} from '../shared/nava.js'
 import {travelPoint,vegaTurn,townReturn} from '../shared/vegaTravel.js'
 import {vegaEntry} from '../shared/vega.js'
 import {readSoloNava,recordSoloNava,soloVegaVisited,visitSoloVega} from '../solo/missionStats.js'
@@ -55,7 +55,7 @@ test('Jules · conocer la Vega, registro independiente y desvíos de ida y vuelt
 test('Por el surco · con o sin saltos, tres labores en orden, tractor retirado y final único',()=>{
  for(const manual of [true,false]){
   const {m,p,q,act,tick,skip}=setup()
-  const film=()=>manual?skip():tick(300000)
+  const film=()=>manual?skip():tick(400000)
   act('navaStart')
   const car=p.navaCar
   assert.ok(car?.tractor)
@@ -249,20 +249,21 @@ test('Secano · la pasada y las existencias se validan en la cuenta y solo paga 
  move()
  assert.ok((await work(0,0,'plow')).error)
  Object.assign(p,julesStart)
- const list=['sierra','nava','plow','sow','harvest','spreader','wheat','poultry']
+ const list=['nava','sierra','plow','sow','harvest','spreader','wheat','poultry']
  for(const [rev,item] of list.entries()){
   const receipt=await buy(item,rev,rev>=6?plot.area:undefined)
   assert.ok(!receipt.error,receipt.error)
  }
  const select=item=>secano.shop(p,{action:'select',item,rev:8})
  assert.ok((await select('vega')).error)
- assert.equal((await select('sierra')).amount,0)
+ assert.equal((await select('nava')).amount,0)
  const paid=(await read()).coins
  move()
  assert.ok((await work(0,8,'plow')).error)
  assert.ok((await work(0,9,'harvest')).error)
  const pass=await work(0,9,'plow')
- assert.equal(pass.field.model,'sierra')
+ assert.equal(pass.field.model,'nava')
+ assert.equal(pass.field.passMs,6000)
  assert.equal(pass.field.rowZ,p.z-7)
  assert.ok((await work(1,9,'sow','wheat')).error)
  move(other)
@@ -306,7 +307,7 @@ test('Secano · la pasada y las existencias se validan en la cuenta y solo paga 
 })
 
 test('Secano · una siembra anterior sigue sin abono y el comprador recibe el grano, no el tractor',{skip:!local},async t=>{
- const {users,plot,p,move,buy,work,advance,read}=await farm(t)
+ const {users,plot,p,move,buy,work,advance,read,secano}=await farm(t)
  const path='navaFields.'+plot.id
  await users.updateOne({_id:new ObjectId(p.id)},{$set:{[path]:{stage:'sown',cereal:'barley',rev:1}}})
  move()
@@ -318,9 +319,10 @@ test('Secano · una siembra anterior sigue sin abono y el comprador recibe el gr
  await buy('vega',0)
  await buy('harvest',1)
  move()
- const harvested=await work(2,2,'harvest')
- assert.equal(harvested.field.passMs,8000)
- advance(8000)
+ const harvested=await secano.work(p,{plot:plot.id,rev:2,gearRev:2,action:'harvest',hire:true})
+ assert.equal(harvested.field.passMs,PASS_MS)
+ assert.equal(harvested.amount,-140)
+ advance(PASS_MS)
  const market=await setupNavaMarket(users)
  const buyer=new ObjectId()
  await users.insertOne({_id:buyer,name:'Bruno',coins:2000,missions:{nava:{runs:1}}})
@@ -329,9 +331,93 @@ test('Secano · una siembra anterior sigue sin abono y el comprador recibe el gr
  assert.ok(!transfer.error,transfer.error)
  assert.ok((await work(3,2,'sell')).error)
  const newOwner={...p,id:String(buyer),navaOwned:[plot.id]}
- const after=await setupSecano(users,{emit(){},missionFor(){},publicCoins:{board:(_,op)=>op()}},()=>harvested.now+8000)
+ const after=await setupSecano(users,{emit(){},missionFor(){},publicCoins:{board:(_,op)=>op()}},()=>harvested.now+PASS_MS)
  const sale=await after.work(newOwner,{plot:plot.id,rev:3,gearRev:0,action:'sell'})
  assert.deepEqual(sale.gear.tractors,[])
  assert.equal((await read()).navaGear.selected,'vega')
  assert.equal(sale.coins,400+yieldQuote(plot,'barley').gross)
+})
+
+test('Secano · contratación por labor, sin adelantar el grano ni descontar dos veces el jornal',{skip:!local},async t=>{
+ const {p,users,plot,read,buy,move,advance,secano}=await farm(t)
+ const items=['sierra','plow','sow','tank','harvest','wheat','pig']
+ for(const [rev,item] of items.entries())await buy(item,rev,plot.area)
+ move()
+ const hire=(rev,gearRev,action,choice)=>secano.work(p,{plot:plot.id,rev,gearRev,action,choice,hire:true,amount:0,hireCost:1})
+ const filter={_id:new ObjectId(p.id)}
+ await users.updateOne(filter,{$set:{coins:124}})
+ assert.ok((await hire(0,7,'plow')).error)
+ assert.equal((await read()).navaFields.N01.rev,0)
+ await users.updateOne(filter,{$set:{coins:2000}})
+ for(const [rev,gear,action,choice,fee] of [[0,7,'plow',undefined,125],[1,7,'sow','wheat',210],[2,8,'feed','pig',230],[3,9,'harvest',undefined,210]]){
+  const q=()=>hire(rev,gear,action,choice)
+  const replies=await Promise.all([q(),q()])
+  assert.equal(replies.filter(r=>r.error).length,1)
+  const ok=replies.find(r=>!r.error)
+  assert.equal(ok.amount,-fee)
+  assert.equal(ok.field.hired,true)
+  assert.equal(ok.field.passMs,PASS_MS)
+  advance(action==='feed'?86400000:PASS_MS)
+  if(action==='sow')assert.ok((await hire(2,8,'feed','none')).error)
+ }
+ assert.equal((await read()).navaFields.N01.fees,775)
+ const sold=await secano.work(p,{plot:plot.id,rev:4,gearRev:9,action:'sell'})
+ assert.equal(sold.coins,2000-775+1875)
+ assert.equal(sold.field.fees,undefined)
+ assert.deepEqual((await read()).walletPending.slice(-5).map(r=>r.amount),[-125,-210,-230,-210,1875])
+})
+
+test('Secano · Sierra y Vega requieren conducción real en las cuatro labores y permiten pausar',{skip:!local},async t=>{
+ for(const model of ['sierra','vega']){
+  const {p:account,users,plot,buy,read}=await farm(t)
+  for(const [rev,item] of [model,'plow','sow','spreader','harvest','barley','poultry'].entries())await buy(item,rev,plot.area)
+  const m=new Match({crowd:false,now:Date.now(),publicRewards:{}})
+  const p=m.join({...account,name:'Irene'})
+  Object.assign(p,{x:plot.center[0],z:plot.center[1]})
+  const xp=[]
+  m.publicCoins.work=(_,action)=>xp.push(action)
+  let now=m.now
+  const secano=await setupSecano(users,m,()=>now)
+  const balance=(await read()).coins
+  for(const [rev,gearRev,action,choice] of [[0,7,'plow'],[1,7,'sow','barley'],[2,8,'feed','poultry'],[3,9,'harvest']]){
+   const q={rev,gearRev,action,choice,plot:plot.id,manual:false,done:999,passMs:0}
+   const start=await secano.work(p,q)
+   assert.ok(start.manual,start.error)
+   assert.equal(m.carState(p.vehicle).farmModel,model)
+   assert.equal(p.vehicle.farmTool,choice==='poultry'?'spreader':action)
+   assert.equal(m.privateState(p).farmWork.done,0)
+   assert.ok((await secano.work(p,{...q,hire:true})).error)
+   for(let i=0;i<80;i++){
+    m.input(p,{yaw:0,pitch:0,right:0,forward:1})
+    m.step(.025,m.now+25)
+   }
+   const partial=p.farmWork.done
+   assert.ok(partial>0)
+   m.park(p,true)
+   assert.ok(!m.cars.some(c=>c.farmPlot))
+   const prior=await read()
+   assert.equal(prior.navaFields.N01.rev,rev)
+   assert.equal(prior.navaGear.rev,gearRev)
+   const state=await secano.work(p,{plot:plot.id})
+   assert.equal(state.paused.action,action)
+   assert.ok(state.paused.percent>0)
+   assert.ok((await secano.work(p,q)).manual)
+   const {car,grid:g}=p.farmWork
+   assert.equal(p.farmWork.done,partial)
+   for(let i=0;i<g.cols;i++)for(let j=0;j<g.rows;j++){
+    const x=g.x+i*g.dx,z=g.z+j*g.dz
+    Object.assign(car,{x,z,y:navaHeight(x,z),speed:i%2?3:-3})
+    m.seat(p,car)
+    await m.fieldWork.step(p)
+   }
+   assert.ok(!p.farmWork&&!p.vehicle&&!m.cars.includes(car))
+   const after=await read()
+   assert.equal(after.navaFields.N01.rev,rev+1)
+   assert.equal(after.navaFields.N01.passMs,0)
+   assert.equal(after.coins,balance)
+   if(choice)assert.equal(after.navaGear.stock[choice]??0,0)
+   if(action==='feed')now+=86400000
+  }
+  assert.deepEqual(xp,['sow','harvest'])
+ }
 })

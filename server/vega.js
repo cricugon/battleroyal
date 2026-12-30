@@ -247,5 +247,5 @@ export async function setupVega(db,match,refreshWallet){
    {error:'No se pudo confirmar. Vuelve a consultar el tablón.'}:failure)}
   finally{delete p.vegaBusy}
  }
- return ()=>Promise.all([gardens.retrySales(),lots.retrySales(),secano.retrySales()])
+ return ()=>Promise.all([gardens.retrySales(),lots.retrySales(),secano.retrySales(),fields.retrySales()])
 }

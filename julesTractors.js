@@ -87,12 +87,34 @@ function cabin({box,rod},model,paint,rim){
  else{
   box(modern?paint:cream,0,top+.098,-.642,w*2+.317,.191,2.082,.071)
   box(modern?dark:paint,0,top+.014,-.66,w*2+.245,.086,2.009)
-  // Limpiaparabrisas y antena.
+  // Limpiaparabrisas.
   rod(dark,0,1.52,.315,.364,2.262,modern?.091:.213,.015)
-  rod(steel,-w,top+.16,-1.15,-w-.078,top+.567,-1.172,.009)
   if(modern){
+   rod(steel,-w,top+.16,-1.15,-w-.078,top+.567,-1.172,.009)
    box(rim,0,top+.255,-.188,.427,.141,.327,.066)
    box(dark,0,top+.194,-.188,.45,.05,.35)
+  }else{
+   // Vega 105. Claraboya ahumada, nervios del techo y asas de acceso.
+   box(dark,0,top+.191,-.497,.997,.081,.838,.039)
+   box(0x386479,0,top+.23,-.497,.884,.04,.728,.018)
+   for(const s of [-1,1]){
+    box(paint,.631*s,top+.19,-.517,.097,.057,1.395,.025)
+    rod(iron,.695*s,1.14,.229,.807*s,1.264,.178,.025)
+    rod(iron,.807*s,1.264,.178,.807*s,1.981,.087,.025)
+    rod(iron,.807*s,1.981,.087,.695*s,2.07,.108,.025)
+   }
+   for(let i=0;i<4;i++)box(steel,0,top+.201,-1.076-.084*i,.834,.03,.044)
+   box(dark,0,top+.061,-1.684,.694,.091,.028)
+   box(0xed4824,0,top+.063,-1.701,.592,.048,.019)
+   // Receptor en el techo, dos altavoces y antena flexible.
+   box(dark,0,top-.084,-.086,1.258,.161,.283,.03)
+   box(0x72e0df,0,top-.084,-.232,.244,.056,.017)
+   for(const s of [-1,1]){
+    rod(amber,.171*s,top-.084,-.229,.171*s,top-.084,-.251,.036)
+    for(let i=-1;i<2;i++)box(steel,.432*s,top-.084+.036*i,-.229,.246,.013,.017)
+   }
+   rod(dark,-w,top+.18,-1.336,-w,top+.282,-1.336,.067)
+   rod(dark,-w,top+.28,-1.336,-w-.105,top+.874,-1.533,.016)
   }
  }
  for(const sign of modern?[-1,1]:[1]){
@@ -131,7 +153,7 @@ export function farmChassis(model,enamel){
    // Guardabarros, luces, escalera y brazos inferiores del tripuntal.
    const height=2*rear+.08
    box(paint,.948*s,height,-1.085,.572,.094,1.186,.038)
-   for(const d of [-1,1])box(paint,.948*s,height-.165,-1.085+d*.731,.571,.096,.477,.02,-d*.931)
+   for(const d of [-1,1])box(paint,.948*s,height-.165,-1.085+d*.731,.571,.096,.477,.02,d*.931)
    box(dark,.964*s,height+.053,-1.59,.37,.122,.134)
    box(0xdf3423,.914*s,height+.062,-1.658,.222,.078,.016)
    box(amber,1.067*s,height+.062,-1.658,.083,.078,.016)

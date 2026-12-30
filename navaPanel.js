@@ -32,16 +32,16 @@ function remaining(ms){
  const minutes=Math.ceil(ms/60000)
  return (minutes>=60?Math.floor(minutes/60)+' h ':'')+(minutes%60?minutes%60+' min':'')
 }
-function outcome(plot,crop,feed){
+function outcome(plot,crop,feed,fees){
  const quote=yieldQuote(plot,crop,feed)
- return 'Venta '+num(quote.gross)+' · Beneficio '+num(quote.net)
+ return 'Venta '+num(quote.gross)+' · Beneficio '+num(quote.net-fees)
 }
 
 export function workSecano(plot,p,{panel,request,finish,status,message,now}){
  const body=panel('Parcela '+plot.id,'La Nava · '+ha(plot.area))
  body.className='navaOptions navaWork'
  const alive=()=>body.isConnected&&body.closest('dialog[open]')
- let gear,f,timer
+ let gear,f,timer,coins,paused
  body.onkeydown=e=>{
   const key={ArrowDown:'down',ArrowUp:'up'}[e.key]
   if(key){e.preventDefault();navigate(body.closest('dialog'),key)}
@@ -49,16 +49,17 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
  function paint(){
   if(!alive())return
   clearTimeout(timer)
-  const time=now(),stage=cropStage(f,time),model=tractors[gear.selected]
+  const time=now(),stage=cropStage(f,time),model=tractors[gear.selected],fees=f.fees??0
   const h=document.createElement('h3')
   h.textContent=[cereals[f.cereal]?.name,labels[stage]].filter(Boolean).join(' · ')
   const equipment=document.createElement('div')
   equipment.className='navaRig'
-  equipment.textContent=model?model.name+' · '+model.hp+' CV · '+model.passMs/1000+' s por pasada':'Sin tractor en propiedad'
+  equipment.textContent=model?model.name+' · '+model.hp+' CV · '+(model.manual?'Manual'+(model.radio?' con radio':''):'Automático · '+model.passMs/1000+' s'):'Sin tractor en propiedad'
   body.replaceChildren(h,equipment)
+  if(fees)equipment.textContent+=' · Jornales del cultivo '+num(fees)
   const left=f.since+passMs(f)-time
   if(left>0){
-   status((f.tool==='sell'?'Jules está recogiendo el grano':'Tractor trabajando')+' · '+Math.ceil(left/1000)+' s')
+   status((f.tool==='sell'?'Jules está recogiendo el grano':f.hired?'Jules está trabajando':'Tractor trabajando')+' · '+Math.ceil(left/1000)+' s')
    timer=setTimeout(paint,Math.min(1000,left+30))
    return
   }
@@ -79,7 +80,7 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
   }
   if(stage==='harvestable'||stage==='harvested'||stage==='fed'){
    const result=document.createElement('p')
-   result.textContent=(fertilizers[f.fertilizer]?.name||'Sin abono')+' · '+outcome(plot,f.cereal,f.fertilizer)
+   result.textContent=(fertilizers[f.fertilizer]?.name||'Sin abono')+' · '+outcome(plot,f.cereal,f.fertilizer,fees)
    result.className='navaIncome'
    body.append(result)
   }
@@ -91,10 +92,10 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
    const id=c.choice,product=supplies[id]
    let title=c.label,detail
    if(c.action==='plow')detail='Arado de vertedera · Prepara la tierra para la siembra.'
-   if(c.action==='sow')detail=cereals[id].minutes/60+' h · '+outcome(plot,id,'pig')+' con purín'
+   if(c.action==='sow')detail=cereals[id].minutes/60+' h · '+outcome(plot,id,'pig',fees)+' con purín'
    if(c.action==='feed'){
     const none=id==='none'
-    detail=(none?'Mitad del beneficio del purín':id==='pig'?'Cuba de purín':'Esparcidor')+' · '+outcome(plot,f.cereal,id)
+    detail=(none?'Mitad del margen antes de jornales':id==='pig'?'Cuba de purín':'Esparcidor')+' · '+outcome(plot,f.cereal,id,fees)
    }
    if(c.action==='harvest')detail='Segadora · Guarda el grano aquí hasta que decidas vender.'
    if(c.action==='sell'){
@@ -107,32 +108,67 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
     if(!c.error)detail+=' · Ya pagado'
    }
    if(c.error)detail+='\nFalta · '+c.required.join(' · ')
-   const btn=option(body,title,detail,()=>submit(c))
+   const resume=paused?.action===c.action&&paused.choice===id
+   const manual=(resume?'Continuar al '+paused.percent+' %':'Conducir')+' · '+title
+   const btn=option(body,c.manual?manual:title,detail,()=>submit(c))
    btn.dataset.action=c.action
    if(id)btn.dataset.choice=id
    btn.disabled=!!c.error
+   if(c.manual&&!c.error){
+    const short=coins<c.hireCost
+    const hire=option(body,'Contratar a Jules · '+num(c.hireCost)+' monedas',
+     short?'Te faltan '+num(c.hireCost-coins)+' monedas':title+' · Usa tu equipo',()=>confirmHire(c))
+    hire.dataset.hire=c.action
+    if(id)hire.dataset.choice=id
+    hire.disabled=short
+   }
   }
   const blocked=choices.every(c=>c.error)
   status(blocked?'Compra lo que te falta a Jules en el 21 de Cubillico.':
    stage==='sown'&&f.readyAt?'Puedes abonar hasta que madure. Si eliges «Dejar sin abono», ya no podrás abonar este cultivo.':
    stage==='sown'?'Elige abono o deja la parcela sin abonar para que empiece a crecer el cereal.':
    stage==='harvested'?'El precio es por toda la cosecha. No necesitas transportarla.':
-   stage==='plowed'?'Beneficio estimado de la parcela tras descontar semilla y purín.':
-   'El equipo es tuyo. No se cobra por la pasada.')
+   stage==='plowed'?'El beneficio descuenta la semilla, el purín y los jornales ya pagados.':
+   model?.manual?'Conduce por las flechas o paga a Jules para que haga solo esta labor.':
+   'Tu tractor hace la labor automáticamente y sin jornal.')
  }
- async function submit(c){
+ function confirmHire(c){
+  clearTimeout(timer)
+  const h=document.createElement('h3'),summary=document.createElement('p')
+  h.textContent='Contratar a Jules · '+c.label
+  const fees=(f.fees??0)+c.hireCost
+  summary.className='navaIncome'
+  summary.textContent='Saldo '+num(coins)+' − '+num(c.hireCost)+' = '+num(coins-c.hireCost)+' monedas'
+  body.replaceChildren(h,summary)
+  const crop=c.action==='sow'?c.choice:f.cereal
+  if(crop){
+   const estimate=document.createElement('p')
+   const feed=c.action==='sow'?'pig':c.action==='feed'?c.choice:f.fertilizer
+   estimate.textContent=outcome(plot,crop,feed,fees)+(c.action==='sow'?' con purín':'')+' · Ya se descuentan '+num(fees)+' en jornales'
+   body.append(estimate)
+  }
+  option(body,'Pagar '+num(c.hireCost)+' monedas','Jules hace esta labor con tu tractor y tus aperos.',()=>submit(c,true)).dataset.pay=c.action
+  const back=option(body,'Volver','Elegir otra opción',paint)
+  back.focus()
+  status('El jornal cubre toda la parcela. Si le encargas todas las labores, te quedará menos de la mitad del beneficio.')
+ }
+ async function submit(c,hire=false){
   if(body.inert||!alive()||c.error)return
   clearTimeout(timer)
   body.inert=true
   status(c.action==='sell'?'Llamando a Jules…':'Confirmando la labor…')
   try{
-   const r=await request({type:'navaField',plot:plot.id,action:c.action,choice:c.choice,rev:f.rev,gearRev:gear.rev})
+   const r=await request({type:'navaField',plot:plot.id,action:c.action,choice:c.choice,hire,rev:f.rev,gearRev:gear.rev})
    if(!alive())return
    if(r.field)f=p.navaFields[plot.id]=r.field
    if(r.gear)gear=r.gear
+   if(r.coins!=null)coins=r.coins
+   if(r.field)paused=r.paused
    if(r.error){paint();status(r.error,true);return}
    finish()
-   message(c.action==='sell'?'Jules te ha pagado '+num(r.amount)+' monedas':c.label+(c.field.passMs?' · '+c.field.passMs/1000+' s':''))
+   message(c.action==='sell'?'Jules te ha pagado '+num(r.amount)+' monedas':
+    r.manual?'Recorre las flechas de la parcela':hire?'Jules · '+c.label+' · −'+num(-r.amount)+' monedas':
+    c.label+(c.field.passMs?' · '+c.field.passMs/1000+' s':''))
   }catch{if(alive())status('Abre de nuevo la parcela para confirmar la labor.',true)}
   finally{body.inert=false}
  }
@@ -141,6 +177,8 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
   if(!alive())return
   if(r.error||!r.field||!r.gear)return status(r.error||'No se pudo consultar la parcela.',true)
   gear=r.gear
+  coins=r.coins
+  paused=r.paused
   f=p.navaFields[plot.id]=r.field
   paint()
  }).catch(()=>{if(alive())status('No se pudo consultar tu equipo. Vuelve a abrir la parcela.',true)})

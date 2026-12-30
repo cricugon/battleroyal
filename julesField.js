@@ -72,8 +72,12 @@ export function line(mesh,x,z,finish,h=0){
  mesh.scale.x=Math.max(.001,Math.abs(d))
 }
 export function fieldRig(parent,tool,model){
- const tractor=attach(parent,tractorModel(undefined,undefined,model))
- shadow(tractor,1.98,2.899)
+ const tractor=tractorModel(undefined,undefined,model)
+ // Al conducir, trafficView coloca la máquina y proyecta su propia sombra.
+ if(parent){
+  attach(parent,tractor)
+  shadow(tractor,1.98,2.899)
+ }
  const spray=attach(tractor,spread(tool))
  const cleanup=tractor.userData.dispose
  tractor.userData.dispose=()=>{spray.userData.dispose();cleanup()}
@@ -126,8 +130,8 @@ export function lesson(cast,base,tool,t,duration){
  return follow(-6.69,3.631+3.696*step(f,.8,1),2.72,1.098,-2.691)
 }
 
-// En campo libre el conductor es el propietario. La rasante de las cuatro
-// ruedas se toma de la parcela real en vez de usar el plano de prácticas.
+// En la pasada automática conduce el propietario o Jules si se le contrata.
+// Las cuatro ruedas siguen la rasante de la parcela real.
 export function createFieldTractor(scene,driverModel){
  let tractor,last
  function hide(){
@@ -150,7 +154,8 @@ export function createFieldTractor(scene,driverModel){
   const roll=Math.atan((navaHeight(x,z-1)-navaHeight(x,z+1))*.5)
   tractor.position.set(x,y,z)
   tractor.rotation.set(pitch,PI*.5,roll,'YXZ')
-  tractor.userData.pose(travel/.76,0,0,{time:t,driver:'jugador',driverModel:()=>driverModel?.(),tool,working:true})
+  tractor.userData.pose(travel/.76,0,0,{time:t,driver:f.hired?'Jules':'jugador',
+   driverModel:f.hired?createJules:()=>driverModel?.(),tool,working:true})
   tractor.userData.spray.userData.pose(t)
   const side=tool==='harvest'?1:-1
   const far=1+p*.61

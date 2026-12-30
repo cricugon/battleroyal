@@ -611,15 +611,21 @@ En **Todos contra todos**, consulta **Ayuntamiento → Secretaría → Tablón �
 
 En la **Tienda de Jules**, junto a la valla del 21 de Cubillico, compra y selecciona tractor. El de prácticas se lo queda Jules. Todos admiten los mismos aperos.
 
-| Tractor | Potencia | Monedas | Duración de cada pasada |
-|---|---:|---:|---:|
-| Sierra 76 | 76 CV | 1.500 | 10 s |
-| Vega 105 | 105 CV | 2.840 | 8 s |
-| Nava 145 | 145 CV | 4.650 | 6 s |
+| Tractor | Potencia | Precio | Reventa a Jules | Manejo |
+|---|---:|---:|---:|---|
+| Sierra 76 | 76 CV | 1.500 | 750 | Manual, puesto abierto |
+| Vega 105 | 105 CV | 2.840 | 1.420 | Manual, cabina con radio |
+| Nava 145 | 145 CV | 10.000 | 5.000 | Automático, 6 s por labor |
+
+En **Tractores → Vender** puedes venderle la máquina a Jules por la mitad de su precio de tienda o anunciarla en el **Tablón** de su casa. Elige el precio en monedas enteras. Puedes modificar o retirar el anuncio y seguir usando el tractor mientras esté anunciado. Si alguien intenta comprarlo mientras trabajas, tendrá que volver a intentarlo cuando termines. Conservas tus aperos y existencias. En el tablón puedes comprarle a otro jugador un modelo que aún no tengas.
 
 Compra el **arado** (1.045), la **sembradora** (1.285) y la **segadora** (1.495). Para abonar elige la **cuba de purín** (1.375) o el **esparcidor de gallinaza** (1.195). El equipo se paga una vez y lo conservas aunque vendas la finca. En **Semillas** y **Abonos** puedes pedir la cantidad justa para una parcela o para las dos. Cada compra cubre hasta 4 ha y puedes guardar reservas para 20 ha de cada producto.
 
-Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. El tractor seleccionado hace una pasada automática por cada labor. Labra, siembra y, si quieres, abona una vez antes de que madure el cereal. El purín cuesta **100 monedas/ha** y la gallinaza **150 monedas/ha**. El plazo comienza al sembrar y sigue corriendo mientras estás desconectado.
+Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. Elige cada labor por separado. Labra, siembra, abona si quieres antes de que madure y cosecha. El purín cuesta **100 monedas/ha** y la gallinaza **150 monedas/ha**. El plazo comienza al sembrar y sigue corriendo mientras estás desconectado.
+
+- Con el **Sierra** y el **Vega**, pulsa **Conducir** y recorre las flechas con los mandos habituales del coche. Los tramos terminados se vuelven verdes en el plano. Puedes frenar y bajar para pausar. Elige otra vez la misma labor y producto durante la partida para continuar. Las reservas se descuentan al terminar.
+- También puedes **Contratar a Jules** para cualquiera de las cuatro labores con esos dos modelos. Usa tu tractor, tus aperos y tus productos. Ves el jornal de la parcela antes de pagar y Jules termina la labor en 10 segundos.
+- Con el **Nava**, el tractor hace solo la labor que elijas sin pagar jornales. Los tres modelos dan la misma cosecha.
 
 | Cereal | Semilla por ha | Plazo | Beneficio con purín | Con gallinaza | Sin abonar |
 |---|---:|---:|---:|---:|---:|
@@ -627,7 +633,15 @@ Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. El tractor selecciona
 | Avena | 197 | 21 h | 1.246 | 1.290 | 623 |
 | Trigo | 293 | 24 h | 1.482 | 1.526 | 741 |
 
-Los beneficios por hectárea descuentan semilla y abono. Sin abonar queda la mitad del beneficio con purín. La ficha calcula la venta y el beneficio para toda la parcela. Al madurar pulsa **Cosechar** y el grano quedará en la finca. Cuando elijas **Vender a Jules**, él irá a recogerlo y te pagará allí. Vuelve a labrar antes de sembrar.
+Estos beneficios por hectárea descuentan semilla y abono. Antes de jornales, sin abonar queda la mitad del beneficio con purín. El precio de cada labor se ajusta a la superficie y se redondea hacia arriba a monedas enteras.
+
+| Jornales por hectárea | Labrar | Sembrar | Abonar | Cosechar | Beneficio con purín encargándolo todo |
+|---|---:|---:|---:|---:|---:|
+| Cebada | 125 | 140 | 160 | 140 | 443 |
+| Avena | 125 | 175 | 195 | 175 | 576 |
+| Trigo | 125 | 210 | 230 | 210 | 707 |
+
+La ficha muestra la venta y el beneficio estimado de toda la cosecha, descontando también los jornales ya pagados. Si dejas la finca sin abono te ahorras el jornal de abonar. Al segar, el grano queda en la finca. Cuando elijas **Vender a Jules**, él irá a recogerlo y te pagará la venta íntegra. Vuelve a labrar antes de sembrar.
 
 ## La Vega del Cubillo
 

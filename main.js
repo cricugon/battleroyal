@@ -68,6 +68,7 @@ import {fishingPose,drivingLesson,atGate} from './shared/fishing.js'
 import {inCubillo} from './shared/cubillo.js'
 import {inVega} from './shared/vega.js'
 import {inNava} from './shared/nava.js'
+import {paintFarmWork} from './navaGuide.js'
 import {atTurn} from './shared/vegaTravel.js'
 import {createBarGames} from './barGames.js'
 import {insideBar} from './shared/barNuevo.js'
@@ -723,6 +724,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.vegaVisited=!!me.vegaVisited
   p.navaUnlocked=!!me.navaUnlocked
   p.navaOwned=me.navaOwned??[]
+  p.farmWork=me.farmWork
   p.fishingDone=!!me.fishingDone
   p.fishingRod=!!me.fishingRod
   p.bag=me.bag
@@ -1208,6 +1210,7 @@ export async function game(socket,duel,accountId,openWallet){
   // Mientras pescas por libre deben seguir visibles los demás y el botín.
   traffic?.update(dt,p);entities.update(dt,p,!!shot&&p.fishing?.kind!=='angling',now);streaks?.update(dt,p)
   vehicles.update(fleet.cars,p,dt,me.vehicle,traffic?.agents,!!shot&&me.mission.phase!=='carryPan',job?.loadingId)
+  paintFarmWork(p,driving,now)
   dash.paint(driving,active()&&!left&&!carrying&&!p.lakeTrip&&!me.vehicle&&!me.crossing&&nearCar(fleet.cars,p),controls.label,job?.prompted,me.mission,clock.now(),!!windowCar&&!me.dead)
   const upgraded=me.storeUpgrades?.includes(me.weapon+'-scope')
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))

@@ -140,6 +140,8 @@ Agricultor mayor, delgado, de estatura media, pelo corto gris y cara curtida. Ll
 
 Al despedirse [explica el negocio](../../shared/jules.js). El tractor de la lección vuelve con él. Solo hace este viaje con el jugador una vez por modo. En Todos contra todos, tras el viaje, [vende maquinaria y suministros en casa](comercios.md#la-tienda-de-jules). Sigue la guasa con el olor del purín, pero hace las cuentas del beneficio y [cumple su palabra de recoger el grano en la parcela](../../julesSale.js) si lo llaman. No se presupone que el jugador haya comprado o sembrado nada. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) conoce su negocio de gallinaza.
 
+Bromea con cantar en la cabina del Vega. Si el dueño de un Sierra o un Vega lo contrata, [conduce él mismo](../../julesField.js) y cobra por cada faena. Avisa de que se lleva más de la mitad de la ganancia si se le encarga el ciclo entero. Da media tarifa de tienda por un tractor usado y anima al jugador a probar suerte en [su tablón](../../server/tractorMarket.js). Que lo explique en la despedida deja abiertas todas esas decisiones.
+
 ## El hijo de Jules
 
 Niño bajito, piel clara bronceada, pelo muy corto y camiseta de color vivo. Su padre lo llama «nene». No tiene nombre confirmado ni parentesco establecido con Axel. En [el viaje a la Nava](misiones.md#por-el-surco) sigue al tractor desde la explanada. Primero escarba con la rueda de la minimoto. Cuando el padre vuelve a hablar de precios, el niño ya anda con el tractor y clava los araos fuera del surco. No tiene parlamentos. La última ocurrencia de Jules sobre regalar la minimoto es una broma. El jugador no se la lleva.

@@ -1,4 +1,7 @@
 import {mediaLoop} from './mediaLoop.js'
+import {tractors} from './shared/navaShop.js'
+
+export const hasCarRadio=car=>!car.farmModel||!!tractors[car.farmModel]?.radio
 
 // Se decodifica una sola copia de cada canción. La emisora general usa
 // la hora del servidor y cada máquina cuenta desde su primera subida.
@@ -179,7 +182,7 @@ function cylinders(ctx){
  return buffer
 }
 
-function engine(ctx,bus,sample,noise,speed,distance,mini){
+function engine(ctx,bus,sample,noise,speed,distance,mini,tractor){
  const audio=output(ctx,bus),motor=ctx.createBufferSource(),road=ctx.createBufferSource()
  const tyres=ctx.createGain(),filter=ctx.createBiquadFilter()
  const start=ctx.currentTime
@@ -199,7 +202,7 @@ function engine(ctx,bus,sample,noise,speed,distance,mini){
   // resuenan a frecuencias más bajas que el roce de los neumáticos.
   // Marchas largas por encima de 100 km/h para no llevar el motor a 9.000 rpm.
   const gear=v<7.6?356:v<12.5?208:v<28?150:v<40?122:97
-  const rev=mini?745+v*173+360*load:830+v*gear+480*load
+  const rev=mini||tractor?745+v*173+360*load:830+v*gear+480*load
   const ignition=d<5&&v<1?800*Math.max(0,1-(t-start)*1.7):0
   // An uneven idle and brief misfires on a failing motor. Reuse its
   // existing voice so damage never needs another continuous audio loop.
@@ -238,6 +241,7 @@ export function createCarAudio(ctx,buses,white,stations={}){
   for(const car of cars){
    if(car.destroyed)continue
    const own=ownId===car.id
+   if(own&&!hasCarRadio(car))hearRadio=false
    const parked=car.driver===null&&(!own||car.montero)
    const station=missionStation(car,stations)
    const playing=station&&car.radioStartedAt!=null
@@ -265,11 +269,11 @@ export function createCarAudio(ctx,buses,white,stations={}){
     const speed=Math.abs(car.speed)
     if(!engines.has(car.id)){
      sample??=cylinders(ctx)
-     engines.set(car.id,engine(ctx,buses.ambience,sample,white,speed,d,car.mini))
+     engines.set(car.id,engine(ctx,buses.ambience,sample,white,speed,d,car.mini,!!car.farmModel))
     }
     engines.get(car.id).move(speed,d,own?.76:fade(d,58),pan,car.integrity)
    }
-   if(station)continue
+   if(station||!hasCarRadio(car))continue
    const weight=(own?1:.56*fade(d,42))**2
    power+=weight;moment+=weight*pan
   }

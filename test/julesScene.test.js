@@ -13,10 +13,12 @@ const {outputFiles}=buildSync({
   export {townReflection} from './reflection.js'
   export {createJulesScene,createJulesEscort,createFieldTractor} from './julesScene.js'
   export {shopMachine} from './julesMachinery.js'
+  export {createCarView} from './carView.js'
   export {createJulesView} from './julesView.js'
   export {actorsReady} from './models.js'
   export {installObstacles} from './shared/physics.js'
   export {drive} from './shared/driving.js'
+  export {FieldWork} from './server/farmTractor.js'
   export {parkTractor,julesLines} from './shared/jules.js'
   export {ground,blocked} from './world.js'
  `},bundle:true,format:'cjs',platform:'node',loader:{'.glb':'dataurl'},write:false
@@ -67,6 +69,42 @@ test('Cubillico · hueco junto a la valla y salida del tractor entre los dos pil
  assert.equal(next,route.length)
 })
 
+test('La Nava · las veinte parcelas permiten recorrer los surcos y girar sin salir de la linde',async()=>{
+ installObstacles()
+ for(const plot of navaPlots){
+  const p={id:'a',navaOwned:[plot.id]}
+  const m={cars:[],occupants:()=>[],mount(p,c){p.vehicle=c;c.driver=p.id},notice(){},park(){}}
+  const field=new bundle.exports.FieldWork(m)
+  let saved=0
+  const save=async()=>{saved++;return {}}
+  assert.ifError(field.start(p,plot,{field:{model:'sierra'},action:'plow'},0,0,save))
+  const c=p.vehicle,r=p.farmWork.grid
+  const targets=[]
+  for(let i=0;i<r.cols;i++){
+   const x=r.x+r.dx*i
+   const side=i%2?1:-1,z=side>0?plot.z+plot.depth-16:plot.z+16
+   targets.push([x,z])
+   if(i+1<r.cols)for(let k=1;k<=10;k++){
+    const a=k*Math.PI/10
+    targets.push([x+r.dx/2*(1-Math.cos(a)),z+side*9.5*Math.sin(a)])
+   }
+  }
+  let n=0
+  for(let step=0;step<5200&&n<targets.length&&!saved;step++){
+   const [x,z]=targets[n]
+   if(Math.hypot(x-c.x,z-c.z)<2.6){n++;continue}
+   const angle=Math.atan2(x-c.x,z-c.z)-c.yaw
+   const right=-2*Math.atan2(Math.sin(angle),Math.cos(angle))
+   drive(c,{forward:1,right},.04,[c],[])
+   assert.ok(c.speed>0,plot.id)
+   const result=field.step(p)
+   if(result)await result
+  }
+  assert.equal(saved,1,plot.id)
+  assert.equal(p.farmWork.done,r.total)
+ }
+})
+
 function validate(scene,view){
  assert.ok(Object.values(view).every(Number.isFinite))
  scene.updateMatrixWorld(true)
@@ -109,6 +147,11 @@ test('La Nava · en vertical se ve al hijo al regañarlo en la minimoto y al cla
 
 test('La Nava · el niño sigue al tractor, las cuatro labores admiten relieves distintos',async()=>{
  await actorsReady()
+ const fleet=bundle.exports.createCarView(new Scene(),ground)
+ const car={...julesParking,id:'jules',speed:0,tractor:true,owner:'Ana',driver:'Ana'}
+ fleet.update([car],car,.05,car.id)
+ assert.ok(fleet.agents[0].group.getObjectByName('Jules'))
+ assert.ok(!fleet.agents[0].group.userData.spray)
  const scene=new Scene(),ride=createJulesEscort(scene,ground)
  for(const point of [julesParking,navaDemo.gate]){
   ride.update(point,.06)
@@ -133,7 +176,9 @@ test('Jules · los tres tractores y cada apero del catálogo trabajan en la parc
  const plot=navaPlots[13],rowZ=plot.z+17
  const scene=new Scene(),work=createFieldTractor(scene)
  const body=new Set()
- for(const [model,{passMs}] of Object.entries(tractors)){
+ for(const [model,tractorSpec] of Object.entries(tractors)){
+  // En las máquinas sin piloto automático se simula la contratación de Jules.
+  const hired=tractorSpec.manual,passMs=hired?10000:tractorSpec.passMs
   const demo=shopMachine(model)
   body.add(demo.children[0].geometry)
   const wheels=demo.children.filter(o=>o.name.startsWith('Tractor · rueda'))
@@ -141,8 +186,9 @@ test('Jules · los tres tractores y cada apero del catálogo trabajan en la parc
   for(const item of Object.keys(tools)){
    const tool=['tank','spreader'].includes(item)?'feed':item
    const fertilizer=item==='spreader'?'poultry':'pig'
-   validate(scene,work.update(plot,tool,passMs/2000,{rowZ,model,passMs,fertilizer}))
+   validate(scene,work.update(plot,tool,passMs/2000,{rowZ,model,passMs,fertilizer,hired}))
    const tractor=scene.children[0]
+   assert.equal(!!tractor.getObjectByName('Jules'),hired)
    assert.equal(tractor.name,demo.name)
    assert.equal(tractor.position.x,plot.center[0])
    assert.equal(tractor.position.z,rowZ)

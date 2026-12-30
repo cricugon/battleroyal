@@ -6,6 +6,7 @@ import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
 import {inNava,navaEntry,navaEnd,navaDemo,navaPlots,navaTrees,navaSigns,navaHeight,navaRoadZ} from './shared/nava.js'
 import {cropStage,passMs} from './shared/navaCrops.js'
+import {manualField} from './navaGuide.js'
 
 const {sin,cos,min,max,hypot}=Math
 const plots=[navaDemo,...navaPlots]
@@ -159,10 +160,20 @@ function cereal(parent,t,stage,crop,card){
 function fields(parent){
  const R=prng(668),soil={},cards={}
  const before={plow:'fallow',sow:'plowed',feed:'sown',harvest:'harvestable'}
- function material(stage){
+ function material(stage,manual=false){
+  if(manual){
+   const key=stage+'-long'
+   if(!soil[key]){
+    const m=soil[key]=material(stage).clone()
+    m.map=m.map.clone()
+    m.map.rotation=Math.PI/2
+   }
+   return soil[key]
+  }
   return soil[stage]??=new T.MeshLambertMaterial({map:fieldMap(stage),vertexColors:true,
    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
  }
+ const guide=manualField(parent,material)
  const beds=plots.map((t,i)=>{
   const tint=[0xe9c999,0xe0ba8e,0xffddac,0xecca9e,0xbfa07f][i%5]
   const cols=Math.ceil(t.width/2)
@@ -180,6 +191,7 @@ function fields(parent){
    const {field,t,cols}=bed
    const state=player.navaFields?.[t.id]
    const stage=state?cropStage(state,now):'fallow'
+   const longitudinal=!!state?.model&&state.passMs===0
    field.visible=Math.abs(camera.x-t.center[0])<710
    // El tractor atraviesa la finca hacia +X. Una sola malla, dividida
    // en dos grupos, va dejando la tierra trabajada tras el apero.
@@ -195,11 +207,12 @@ function fields(parent){
      field.material=[material(stage),material(old)]
      bed.split=split
     }
-   }else if(stage!==bed.stage||bed.split!=null){
+   }else if(stage!==bed.stage||bed.split!=null||bed.longitudinal!==longitudinal){
     field.geometry.clearGroups()
-    field.material=material(stage)
+    field.material=material(stage,longitudinal)
     bed.split=null
    }
+   bed.longitudinal=longitudinal
    bed.stage=stage
    const visibleStage=old==='harvestable'?old:stage
    const crop=state?.cereal??(old==='harvestable'?bed.crop:null)
@@ -219,6 +232,7 @@ function fields(parent){
      bed.stalks.count=Math.round(bed.stalks.instanceMatrix.count*fraction)
     }
    }
+   guide(bed,player.farmWork?.plot===t.id?player.farmWork:null,stage)
   }
  }
 }

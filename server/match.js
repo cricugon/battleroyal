@@ -5,6 +5,7 @@ import {inCubillo} from '../shared/cubillo.js'
 import {inVega,plotAt} from '../shared/vega.js'
 import {inNava,navaPlotAt} from '../shared/nava.js'
 import {NavaLesson} from './navaLesson.js'
+import {FieldWork} from './farmTractor.js'
 import {RiverTrip} from './riverTrip.js'
 import {KartLesson} from './kartLesson.js'
 import {Fishing} from './fishing.js'
@@ -123,6 +124,7 @@ export class Match{
    this.birds=new Birds(this)
    this.wood=new WoodLesson(this)
    this.nava=new NavaLesson(this)
+   this.fieldWork=new FieldWork(this)
    this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
   }
@@ -495,6 +497,7 @@ export class Match{
  carState(car){
   const {id,x,y,z,yaw}=car,model=missionVehicle(car)
   return {id,x,y,z,yaw,...carCondition(car),
+   ...(car.farmModel&&{farmModel:car.farmModel,farmTool:car.farmTool,farmPlot:car.farmPlot}),
    ...(car.cargo&&{cargo:car.cargo}),
    ...(car.cargoClaim&&{cargoClaim:car.cargoClaim}),
    ...(car.montero&&{montero:true,huntOwner:car.huntOwner,passenger:car.passenger,copilot:car.copilot??null,
@@ -613,6 +616,8 @@ export class Match{
  park(p,force=false){
   const c=p.vehicle
   if(!c)return
+  if(!force&&p.farmWork?.saving)return this.notice(p,'Guardando la labor…')
+  if(!force&&c.farmModel&&Math.abs(c.speed)>1)return this.notice(p,'Frena para bajar del tractor')
   if(!force&&Math.abs(c.speed)>1)return this.notice(p,c.vespino?'Frena para bajar del Vespino':c.mini?'Frena para bajar de la mini':'Frena para bajar del coche')
   const to=this.safeDoor(c,force,p.copilot)
   if(!to)return this.notice(p,c.mini?'No hay sitio para bajar · Mueve la mini':'No hay sitio para bajar · Mueve el coche')
@@ -630,6 +635,7 @@ export class Match{
    if(!force&&!c.montero&&atGardens(c))c.farmer=p.id
   }
   Object.assign(p,{...to,vehicle:null,pitch:-.08,input:still()})
+  if(c.farmModel)return this.fieldWork.stop(p,c)
   // Idle cars cost no bandwidth between parking events. A reconnect
   // always gets the complete set from the room's welcome packet.
   this.emit('parked',this.carState(c))
@@ -1108,6 +1114,7 @@ export class Match{
      if(p.dead)continue
      this.emit('crash',{x:p.x,z:p.z})
     }
+    if(p.farmWork)this.fieldWork.step(p)
    }else if(!p.vehicle&&integrate(p,p.input,dt,p.tunnel?null:this.carAt)){
     if(towerFall)p.immunityUntil=0
     this.eliminate(p,null,'fall')
@@ -1224,6 +1231,7 @@ export class Match{
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
    ...(p.vegaVisited&&{vegaVisited:true}),
    ...(p.navaUnlocked&&{navaUnlocked:true,navaOwned:p.navaOwned}),
+   ...(p.farmWork&&{farmWork:this.fieldWork.snapshot(p)}),
    ...(p.navaRun&&{mission:{...p.navaRun}}),
    ...(p.kartDone&&{kartDone:true}),
    ...(p.kartTrial&&{kartTrial:{...p.kartTrial}}),

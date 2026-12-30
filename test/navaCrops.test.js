@@ -10,12 +10,13 @@ const pick=(plot,field,time,gear,id)=>cropChoices(plot,field,time,gear).find(c=>
 
 test('Jules · precio y duración de las pasadas, cambio de modelo y reservas por superficie',()=>{
  let gear=normalizeGear()
- for(const [id,price,seconds] of [['sierra',1500,10],['vega',2840,8],['nava',4650,6]]){
+ for(const [id,price,seconds] of [['sierra',1500,0],['vega',2840,0],['nava',10000,6]]){
   const q={item:id,action:'buy'}
   const r=shopOrder(gear,q)
   assert.equal(r.amount,-price)
   assert.equal(r.gear.selected,id)
   assert.equal(tractors[id].passMs,seconds*1000)
+  assert.equal(tractors[id].manual,id!=='nava')
   assert.ok(!gear.tractors.includes(id))
   assert.ok(shopOrder(r.gear,q).error)
   gear=r.gear
@@ -28,6 +29,23 @@ test('Jules · precio y duración de las pasadas, cambio de modelo y reservas po
  for(const area of [-1,0,1.5,'10000',orderLimit+1])assert.ok(buy(area).error)
  for(let area=0;area<stockLimit;area+=orderLimit)gear=buy(orderLimit).gear
  assert.ok(buy(1).error)
+})
+
+test('Jules · encargar todas las labores deja beneficio positivo por debajo de la mitad en toda La Nava',()=>{
+ for(const plot of navaPlots)for(const crop of ['barley','oats','wheat'])for(const feed of ['pig','poultry','none']){
+  for(const id of ['sierra','vega']){
+   const gear={...rig,tractors:[id],selected:id,stock:{[crop]:plot.area,[feed]:plot.area}}
+   const plow=pick(plot,{},now,gear)
+   const sow=pick(plot,plow.field,now,gear,crop)
+   const fertilize=pick(plot,sow.field,now,sow.gear,feed)
+   const harvest=pick(plot,fertilize.field,sow.field.readyAt,gear)
+   const all=[plow,sow,fertilize,harvest].filter(step=>step.choice!=='none')
+   assert.ok(all.every(c=>c.manual&&!c.error&&c.hireCost>0))
+   const net=yieldQuote(plot,crop,feed).net
+   const profit=net-all.reduce((s,c)=>s+c.hireCost,0)
+   assert.ok(profit>0&&profit<net/2,[plot.id,id,crop,feed,profit,net].join(' '))
+  }
+ }
 })
 
 test('La Nava · plazos desde la siembra y márgenes netos por hectárea',()=>{

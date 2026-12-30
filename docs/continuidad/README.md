@@ -9,7 +9,7 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | Para escribir sobre… | Abre la ficha |
 |---|---|
 | El jugador, el alguacil y la cuadrilla municipal | [Personajes del pueblo](personajes.md) y [reparto de la feria](feria.md#reparto-y-voz) |
-| Jules, su hijo y la minimoto | [Padre e hijo](personajes.md#jules), [la era de Cubillico y la Nava](pueblo.md#la-nava), [Por el surco](misiones.md#por-el-surco), [la tienda y la recogida de grano](comercios.md#la-tienda-de-jules) y [las bromas del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
+| Jules, su hijo y la minimoto | [Padre e hijo](personajes.md#jules), [la era de Cubillico y la Nava](pueblo.md#la-nava), [Por el surco](misiones.md#por-el-surco), [tienda, tablón de tractores, jornales y recogida de grano](comercios.md#la-tienda-de-jules) y [las bromas del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 | El Cazador, el Montero y don Eustaquio | [La casa del mirador](pueblo.md#la-casa-del-cazador), [el vecino que cuenta las puntas](personajes.md#el-cazador), [Doce puntas](misiones.md#doce-puntas), [Ni un tiro más](misiones.md#ni-un-tiro-más), [A la espera](misiones.md#a-la-espera), [la entrega en el portal](../../hunterSaleScene.js), [la patrulla en Huertas](feria.md#la-patrulla-en-huertas) y [la tasación de cada pieza](comercios.md#la-compra-de-caza) |
 | El Caballista, Joaquín y Javier | [Quién dijo que había permiso](personajes.md#el-caballista) y [el viaje de la mini](misiones.md#cuatro-alpacas) |
 | El Inversor Misterioso y las promesas de la obra | [Su forma de vender](personajes.md#el-inversor-misterioso), [la reserva de 100 monedas](misiones.md#tu-primera-vivienda) y [la esfinge y las 1.000 de la obra](misiones.md#a-peso-de-oro) |
