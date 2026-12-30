@@ -63,6 +63,7 @@ async function setup(t){
    vega:body=>post('solo/vega',{userId:id,...body},cookie),
    save:body=>post('avatar',body,cookie),
    profile:async()=>(await (await fetch(url+'/api/me',{headers:{cookie}})).json()).user,
+   wallet:async()=>(await fetch(url+'/api/wallet?filter=income',{headers:{cookie}})).json(),
    async join(mode='public'){
     const socket=io(url,{extraHeaders:{Cookie:cookie},auth:{mode},autoConnect:false,
      transports:['websocket'],reconnection:false})
@@ -599,7 +600,8 @@ test('Alguacil · habla en su puerta, cobra solo la leña entregada y no repite 
  const {account,match,users}=await setup(t)
  const owner=await account('Rita')
  const key={_id:new ObjectId(owner.id)},wood={logs:16,rev:3,bench:true}
- await users.updateOne(key,{$set:{wood,woodStorage:{V01:{0:{logs:34}}}}})
+ const previous={at:Date.now()-86400000,label:'Alguacil · Venta de leña · 7 troncos',amount:7}
+ await users.updateOne(key,{$set:{wood,woodStorage:{V01:{0:{logs:34}}}},$push:{walletPending:previous}})
  const {player:p,vega}=await owner.join()
  await match.publicCoins.pending.get(owner.id)
  const before=p.wallet
@@ -618,19 +620,24 @@ test('Alguacil · habla en su puerta, cobra solo la leña entregada y no repite 
  assert.ok((await vega({...sell,count:17})).error)
  assert.ok((await vega({...sell,count:.5})).error)
  const result=await vega(sell)
- assert.equal(result.amount,7,result.error)
- assert.equal(p.wallet,before+7)
+ assert.equal(result.count,7)
+ assert.equal(result.amount,14,result.error)
+ assert.equal(p.wallet,before+14)
  assert.equal(p.woodSale.phase,'sold')
+ assert.equal(p.woodSale.count,7)
+ assert.equal(p.woodSale.amount,14)
  assert.equal(p.cinematic,true)
  match.action(p,{type:'missionSkip'})
  assert.equal(p.cinematic,false)
  assert.ok((await vega(sell)).error)
  const saved=await users.findOne(key)
- assert.equal(saved.coins,before+7)
+ assert.equal(saved.coins,before+14)
  assert.equal(saved.woodStorage.V01[0].logs,34)
  assert.deepEqual(saved.wood,{...wood,rev:4,logs:9})
  assert.equal(p.wood.logs,9)
- assert.equal(saved.walletPending.filter(l=>l.label.includes('Venta de leña')&&l.amount===7).length,1)
+ const history=await owner.wallet()
+ assert.equal(history.balance,before+14)
+ assert.deepEqual(history.items.filter(l=>l.label.includes('Venta de leña')).map(l=>l.amount),[14,7])
 })
 
 test('Alguacil · la escena termina sola y no se vende madera que ya se ha gastado',integration,async t=>{
@@ -646,7 +653,7 @@ test('Alguacil · la escena termina sola y no se vende madera que ya se ha gasta
  await users.updateOne(key,{$inc:{'wood.logs':-20,'wood.rev':1}})
  assert.ok((await vega({type:'woodSale',op:'sell',rev:1,count:40})).error)
  assert.equal(p.wood.logs,20)
- assert.equal((await vega({type:'woodSale',op:'sell',rev:2,count:20})).amount,20)
+ assert.equal((await vega({type:'woodSale',op:'sell',rev:2,count:20})).amount,40)
  p.woodSale.since-=woodSaleMs(p.woodSale)
  match.wood.step(p)
  assert.ok(!p.cinematic&&!p.woodSale)
@@ -722,17 +729,19 @@ test('Alguacil · el carro viaja a la Vega, conserva la carga y paga solo al vol
  assert.ok((await next.vega({type:'woodSale',op:'return'})).error)
  const sell={type:'woodSale',op:'sellTrailer',rev:next.player.wood.rev,count:900,price:900}
  const receipt=await next.vega(sell)
- assert.equal(receipt.amount,12,receipt.error)
+ assert.equal(receipt.amount,24,receipt.error)
+ assert.equal(receipt.count,12)
+ assert.equal(next.player.woodSale.amount,24)
  assert.equal(again.logs,0)
- assert.equal(next.player.wallet,before+12)
+ assert.equal(next.player.wallet,before+24)
  match.action(next.player,{type:'missionSkip'})
  assert.ok((await next.vega(sell)).error)
  assert.ok((await next.vega({type:'woodSale',op:'return'})).message)
  assert.ok(!truckFor(match.cars,p.id))
  const saved=await users.findOne(key)
  assert.equal(saved.wood.logs+saved.wood.trailer,0)
- assert.equal(saved.coins,before+12)
- assert.equal(saved.walletPending.filter(l=>l.label.includes('remolque')).length,1)
+ assert.equal(saved.coins,before+24)
+ assert.deepEqual(saved.walletPending.filter(l=>l.label.includes('remolque')).map(l=>l.amount),[24])
 })
 
 test('Alguacil · tope del remolque y mesa junto al carro para la cabaña de 200 troncos',integration,async t=>{

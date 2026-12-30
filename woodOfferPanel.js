@@ -1,13 +1,13 @@
 import {bagCapacity} from './shared/catalog.js'
-import {woodBuyer,woodPrice} from './shared/woodBuyer.js'
-import {woodRate} from './shared/woodSale.js'
+import {woodBuyer,woodValue} from './shared/woodBuyer.js'
+import {woodRate,woodMoney} from './shared/woodSale.js'
 import {truckAtBuyer,truckCapacity} from './shared/woodTruck.js'
 import {inVega,plots,vegaEntry} from './shared/vega.js'
 import {inNava} from './shared/nava.js'
 import {inCubillo} from './shared/cubillo.js'
 
 const logs=n=>n+(n===1?' tronco':' troncos')
-const price=n=>'+'+n*woodPrice+(n*woodPrice===1?' moneda':' monedas')
+const price=n=>'+'+woodMoney(woodValue(n))
 
 export function woodTransfer(p){
  const bag=p.wood?.logs??0,cart=p.wood?.trailer??0

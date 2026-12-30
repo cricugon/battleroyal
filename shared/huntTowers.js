@@ -13,10 +13,10 @@ export const huntTowers=[[4039,-4054],[4035,-4376],[4037,-4750],[4036,-5002],[40
   return {id:i+1,x,z,y,entryZ,rise:y-ground}
  })
 
-export function huntTowerFootprint(x,z,margin=0){
+export function huntTowerFootprint(x,z,margin=0,depth=margin){
  return huntTowers.some(t=>{
   const u=Math.abs(x-t.x),v=z-t.z
-  return u<X+margin&&Math.abs(v)<Z+margin||u<gate+margin&&v>=Z&&v<foot+margin
+  return u<X+margin&&Math.abs(v)<Z+depth||u<gate+margin&&v>=Z&&v<foot+depth
  })
 }
 

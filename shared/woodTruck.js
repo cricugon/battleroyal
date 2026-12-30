@@ -1,4 +1,5 @@
 import {woodBuyer} from './woodBuyer.js'
+import {inVega,vegaHeight} from './vega.js'
 
 export const truckCapacity=750
 // El modelo y los impactos usan la misma pila de cinco pisos, aunque
@@ -29,7 +30,9 @@ export function trailerHeading(prev,x,z,yaw){
 export function atTrailer(p,car){
  if(!car?.woodTruck||p.vehicle||car.driver!=null||abs(car.speed??0)>.1)return false
  const {x,y,z}=trailerPoint(car)
- return hypot(p.x-x,p.z-z)<=3.25&&abs(p.y-y)<2.1
+ // Al aparcar en pendiente el eje puede estar varios metros por debajo
+ // del coche. El cliente también conoce la altura del terreno del carro.
+ return hypot(p.x-x,p.z-z)<=3.25&&abs(p.y-(inVega(x,z)?vegaHeight(x,z):y))<2.1
 }
 
 export function truckAtBuyer(car){

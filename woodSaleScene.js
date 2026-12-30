@@ -4,7 +4,7 @@ import {stand,frame,narrow,setAt,talk,shot,pulse,reach} from './fiestaMotion.js'
 import {piece} from './corderoModel.js'
 import {ground} from './world.js'
 import {woodBuyer,woodBuyerNpc as base,woodSaleCamera} from './shared/woodBuyer.js'
-import {woodLines} from './shared/woodSale.js'
+import {woodLines,woodSaleTitle} from './shared/woodSale.js'
 
 const {smoothstep:step,lerp}=MathUtils
 const dx=woodSaleCamera.x-base.x,dz=woodSaleCamera.z-base.z
@@ -71,7 +71,7 @@ export function woodSaleScene(scene,driverModel,m){
   const view=!sold&&me?frame(base,visitor,1.53,.84,0,1.46+h):
    !sold&&start?frame(base,man,1.65,-.88,0,1.50+curb):
    shot(base,side*zoom*(1+.62*narrow()),1.66-.18*approach,along,0,1.15,z*.5)
-  return {film:true,title:sold?'Leña entregada · +'+m.count+(m.count===1?' moneda':' monedas'):'El alguacil compra leña',
+  return {film:true,title:woodSaleTitle(m),
    where:'Calle Bolea · Junto a Milagros',row,view}
  }
  return {paint,dispose:cast.dispose}

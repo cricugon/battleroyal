@@ -8,6 +8,8 @@ export const vegaEntry={x:4000,y:0,z:-4000,yaw:0}
 export const cellSize=2.5
 export const frontage=vegaEntry.x-5
 export const plots=[],groves=[]
+export const groveFenceLength=2
+const treeSpacing=5.5
 export const plotLimit=2
 export const roadEdge=z=>vegaEntry.x+4.4+1.12*Math.sin(z*.067)+.45*Math.sin(z*.12)
 export const hillStart=vegaEntry.x+4.4-1.12-.45
@@ -26,9 +28,10 @@ for(const strip of strips){
  if(strip==='chopos'){
   const grove={x:frontage-70,z:end-31,width:70,depth:31,gateZ:end-15.5,trees:[]}
   // El mismo marco de plantación para la colisión, el hacha y las copas.
-  for(let z=grove.z+3;z<end;z+=5.5)for(let x=grove.x+3;x<frontage-1;x+=5.5){
+  for(let z=grove.z+3;z<end;z+=treeSpacing)for(let x=grove.x+3;x<frontage-1;x+=treeSpacing){
    grove.trees.push({id:nextTree++,x,y:0,z})
   }
+  grove.columns=grove.trees.findIndex(t=>t.z!==grove.trees[0].z)
   groves.push(grove)
   end-=37
   continue
@@ -81,10 +84,15 @@ export function trailDistance(x,z){
 }
 export const mountainEdge=z=>vegaEntry.x+44+3.1*Math.sin(z*.068)+1.4*Math.cos(z*.135)
 const ends=z=>Math.max(0,z-vegaEntry.z+8,vegaEnd+12-z)
-// Incluye el margen para maniobrar entre los postes y las carrascas.
-// Las dos cabeceras y los taludes entre sendas siguen cerrados al tráfico.
+// Trazado de tierra de la vereda y sus nueve accesos.
 export function onVegaTrack(x,z){
  return x<=roadEdge(z)||(!ends(z)&&x<=mountainEdge(z)&&trailDistance(x,z)<=3.6)
+}
+// A pie o sobre ruedas se sube por los portillos. Por encima del talud
+// se puede dejar la pista hasta el borde del monte.
+export function onVegaGround(x,z){
+ const rise=x-roadEdge(z)
+ return rise<=0||!ends(z)&&x<=mountainEdge(z)&&(rise>=6||trailGap(x,z)<=4)
 }
 function smooth(a,b,n){
  const t=Math.max(0,Math.min(1,(n-a)/(b-a)))
@@ -135,10 +143,13 @@ export function plotAt(x,z){
 
 export const gateWidth=3
 const margin=.36
+export function accessibleGrove(x,z,dx,dz,fromX=x){
+ const grove=groves.find(g=>z-dz>=g.z&&z+dz<=g.z+g.depth)
+ if(!grove||x-dx<grove.x)return
+ if(Math.max(fromX,x)+dx<frontage||Math.abs(z-grove.gateZ)+dz<grove.depth/2-groveFenceLength)return grove
+}
 export function canMoveVega(p,x,z){
- if(!inVega(p.x,p.z)||p.team||p.vehicle||z<vegaEnd||z>vegaEntry.z+5||x>mountainEdge(z))return false
- const rise=x-roadEdge(z)
- if(rise>0&&(ends(z)>0||rise<6&&trailGap(x,z)>4))return false
+ if(!inVega(p.x,p.z)||p.team||p.vehicle||z<vegaEnd||z>vegaEntry.z+5||!onVegaGround(x,z))return false
  const alongRoad=x>=frontage+margin
  if(alongRoad&&p.x>=frontage-margin)return true
  // Prácticas con Axel en el recodo al sur de V01. Se puede salir del
@@ -150,12 +161,14 @@ export function canMoveVega(p,x,z){
  }
  const plot=stripAt(z)
  if(!plot){
-  const grove=groves.find(g=>z>=g.z+margin&&z<=g.z+g.depth-margin)
-  if(!grove||x<grove.x+margin)return false
-  if(x>=frontage-margin||p.x>=frontage-margin)return Math.abs(z-grove.gateZ)<gateWidth/2-margin
-  // El tocón queda durante el rebrote, de modo que no puede nacer un
-  // tronco encima de un jugador que se haya quedado parado en la chopera.
-  return !grove.trees.some(t=>(t.x-x)**2+(t.z-z)**2<.54**2)
+  const grove=accessibleGrove(x,z,margin,margin,p.x)
+  if(!grove)return false
+  // El tocón queda durante el rebrote. En el marco regular de la chopera
+  // solo el tronco de la fila y columna más próximas puede cerrar el paso.
+  const first=grove.trees[0]
+  const col=Math.round((x-first.x)/treeSpacing),row=Math.round((z-first.z)/treeSpacing)
+  const t=grove.trees[row*grove.columns+col]
+  return !t||(t.x-x)**2+(t.z-z)**2>=.54**2
  }
  const gate=Math.abs(z-plot.gate.z)<gateWidth/2-margin
  if(!cabinPass(p,p.cabins?.[plot.id],x,z,margin))return false

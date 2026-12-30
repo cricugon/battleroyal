@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {crashDamage,damageCar} from '../shared/carDamage.js'
-import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,trailZ,mountainEdge,vegaHeight} from '../shared/vega.js'
+import {vegaEntry,vegaEnd,frontage,roadEdge,plots,groves,ridgeX,trailHeads,trailZ,mountainEdge,vegaHeight,onVegaTrack} from '../shared/vega.js'
+import {trailTrees} from '../shared/poplar.js'
+import {huntTowers} from '../shared/huntTowers.js'
+import {trailerPoint} from '../shared/woodTruck.js'
 import {cubillo,cubilloEntry,atCubilloExit,mechanic,insideWorkshop,practice} from '../shared/cubillo.js'
 import {vegaTurn,townReturn,atTurn,atEntry,travelPoint,farEnd} from '../shared/vegaTravel.js'
 import {bikeParks,townBikeParks,vegaBikeParks,navaBikeParks,cubilloBikeParks,bikeParkAt,onBikePavement} from '../shared/bikeParks.js'
@@ -160,6 +163,55 @@ function follow(car,x,z,cars=[car]){
  drive(car,{forward:car.speed<4?1:0,right},.05,cars)
  assert.ok(car.speed>0,'Obstáculo en '+[car.x,car.z,car.yaw])
 }
+
+const woodTruck={woodTruck:true,owner,logs:750}
+const forestVehicles=[{},bike,{montero:true},{crayfish:true,woodTrip:true,owner},woodTruck]
+test('Vega · desde el camino se gira y se aparca entre las seis filas de cada chopera',()=>{
+ for(const model of forestVehicles)for(const g of groves)for(let i=0;i<5;i++){
+  const lane=g.z+5.75+i*5.5,x=vegaEntry.x
+  const car=vehicle(model,x,lane-14,0)
+  function to(u,v){
+   for(let j=0;j<90;j++){
+    if(Math.hypot(u-car.x,v-car.z)<3)return
+    follow(car,u,v)
+   }
+   assert.fail('No se alcanza el pasillo '+lane)
+  }
+  to(x,lane-4)
+  for(let j=1;j<=16;j++){
+   const a=j*Math.PI/32
+   to(x-4+4*Math.cos(a),lane-4+4*Math.sin(a))
+  }
+  for(let u=x-5;u>=g.x+6;u--)to(u,lane)
+  assert.ok(car.x<g.x+10)
+  if(car.woodTruck)assert.ok(trailerPoint(car).x<g.x+16)
+  car.speed=0
+  dismount(car)
+ }
+})
+
+test('Vega · salir de la vereda para cargar en el monte respeta árboles, torretas, postes y lindes',()=>{
+ for(const model of forestVehicles){
+  const z=-4172,car=vehicle(model,ridgeX(z),z,-Math.PI/2)
+  for(let n=0;n<100&&car.x>4016;n++)follow(car,4012,z)
+  assert.ok(car.x<=4016&&!onVegaTrack(car.x,car.z))
+  car.speed=0
+  dismount(car)
+  assert.ok(!carInBounds(car,car.x,car.z,true))
+  for(const g of groves){
+   assert.ok(!carInBounds(car,frontage,g.gateZ+14,false))
+   assert.ok(!carInBounds(car,frontage,g.gateZ-14,false))
+   assert.ok(!carInBounds(car,g.x,g.gateZ,false))
+   assert.ok(!carInBounds(car,g.trees[0].x,g.trees[0].z,false))
+  }
+  for(const plot of plots)assert.ok(!carInBounds(car,frontage,plot.gate.z,false))
+  for(const t of huntTowers){
+   assert.ok(!carInBounds(car,t.x,t.z,false))
+   assert.ok(!carInBounds(car,t.x,t.entryZ-.2,false))
+  }
+  for(const t of trailTrees)assert.ok(!carInBounds(car,t.x,t.z,false))
+ }
+})
 
 test('Vega · las nueve sendas permiten subir, aparcar y bajar en turismo, Montero y Vespino',()=>{
  for(const model of [{},{montero:true},bike])for(const head of trailHeads){

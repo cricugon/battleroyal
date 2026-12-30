@@ -65,14 +65,18 @@ test('El plano de la Vega, las casillas y las superficies registradas coinciden 
  }
 })
 
-test('Camino transitable de extremo a extremo sin atravesar la cumbre, las choperas ni la orilla',()=>{
+test('Camino transitable de extremo a extremo, con las cuatro choperas abiertas salvo las esquinas',()=>{
  const all=plots.map(p=>p.id),p={...vegaEntry}
  for(;p.z>vegaEnd;p.z-=.125){
   assert.equal(canMoveVega(p,p.x,p.z-.125),true)
   assert.equal(canMoveVega({...p,x:mountainEdge(p.z)},mountainEdge(p.z)+.01,p.z,all),false)
  }
  assert.equal(canMoveVega(p,p.x,vegaEnd-.1,all),false)
- for(const tree of groves)assert.equal(canMoveVega({x:frontage+.41,z:tree.z+3},frontage+.3,tree.z+3,all),false)
+ for(const g of groves)for(let offset=-15;offset<=15;offset++){
+  const z=g.gateZ+offset
+  assert.equal(canMoveVega({x:frontage+.41,z},frontage+.3,z,all),Math.abs(offset)<=13)
+  assert.equal(canMoveVega({x:frontage-.4,z},frontage-.3,z,all),Math.abs(offset)<=13)
+ }
  for(const q of plots){
   const z=q.inside.z
   assert.equal(canMoveVega({x:q.x+.4,z},q.x+.28,z,all),false)

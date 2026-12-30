@@ -2,7 +2,7 @@ import {ground} from '../world.js'
 import {recoverySpace,recoverMissionVehicle} from '../shared/driving.js'
 import {still} from '../shared/motion.js'
 import {recoverySeconds} from '../shared/missionRecovery.js'
-import {inVega,vegaEntry} from '../shared/vega.js'
+import {inVega,vegaEntry,frontage,roadEdge} from '../shared/vega.js'
 import {inNava} from '../shared/nava.js'
 import {inCubillo} from '../shared/cubillo.js'
 import {truckCapacity,truckFor,truckAtBuyer,trailerPoint} from '../shared/woodTruck.js'
@@ -82,6 +82,15 @@ export function returnTruck(m,p){
 // La pista es demasiado estrecha para doblar con el carro. Se invierte
 // el conjunto en la misma sección de camino, mirando también el arcén.
 function* turnSpaces(car){
+ if(car.x<frontage||car.x>roadEdge(car.z)){
+  // Entre árboles se invierte el conjunto en su mismo pasillo. No se
+  // salta al camino atravesando el arbolado o el talud.
+  const axle=trailerPoint(car),yaw=Math.atan2(axle.x-car.x,axle.z-car.z)
+  for(const d of [0,-1,1,-2,2]){
+   yield {x:axle.x+d*Math.sin(yaw),z:axle.z+d*Math.cos(yaw),yaw}
+  }
+  return
+ }
  const yaw=Math.cos(car.yaw)<0?0:Math.PI,c=Math.cos(yaw)
  for(const dz of [4.5,2,0,-2,-4,6])for(const x of [car.x,vegaEntry.x,vegaEntry.x-1.9,vegaEntry.x+1.9]){
   yield {x,z:car.z+dz*c,yaw}
@@ -95,7 +104,7 @@ export function turnTruck(m,p){
  if(Math.abs(car.speed)>1)return {error:'Frena antes de maniobrar.'}
  if(recoverySeconds(car,m.now))return {error:'Espera unos segundos antes de maniobrar.'}
  if(inVega(car.x,car.z)){
-  if(!place(m,car,turnSpaces(car)))return {error:'No hay sitio para dar la vuelta. Despeja el camino.'}
+  if(!place(m,car,turnSpaces(car)))return {error:'No hay sitio para dar la vuelta. Busca un claro.'}
  }else if(!recoverMissionVehicle(car,m.cars,m.occupants()))return {error:'No hay sitio para maniobrar.'}
  car.recoveredAt=m.now
  p.input=still()

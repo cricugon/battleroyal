@@ -151,7 +151,7 @@ test('Cuatro choperas con entrada a pie y los 288 chopos alcanzables desde el ca
   const start={x:frontage+.41,y:0,z:gateZ}
   assert.ok(canMove(start,frontage+.28,gateZ))
   assert.ok(canMove(start,frontage+.28,gateZ,true))
-  for(const extra of [{team:1},{vehicle:'car'},{z:gateZ+1.5},{z:gateZ-1.5}]){
+  for(const extra of [{team:1},{vehicle:'car'},{z:gateZ+14},{z:gateZ-14}]){
    const p={...start,...extra}
    assert.ok(!canMove(p,frontage+.28,p.z))
   }

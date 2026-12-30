@@ -4,6 +4,7 @@ import {plotLimit} from './shared/vega.js'
 import {furniture,furnitureAt,ARMORY_KG,SHED_KG} from './shared/woodStore.js'
 import {axeOffer,chainsawOffer} from './shared/farmStock.js'
 import {HITS_PER_TREE} from './shared/poplar.js'
+import {woodRate} from './shared/woodSale.js'
 
 const icons={hoe:'⛏️',shovel:'🪏',sickle:'🌾',can:'💧',beans:'🫘',lettuce:'🥬',cucumber:'🥒',potato:'🥔',zucchini:'🌿',tomato:'🍅',melon:'🍈',watermelon:'🍉'}
 
@@ -16,14 +17,14 @@ export function manual(){
  return `<article class="vgManual" tabindex="0">
  <h3>De la plaza al río</h3>
  <p>En la Vega se puede disparar. <b>Solo estás a salvo de otros jugadores dentro de tu propia parcela.</b> Cualquiera puede cruzar la cancela a pie y visitar los cultivos. Solo el dueño puede trabajar las casillas y abrir o cerrar regueras. Los disparos no dañan la cosecha.</p>
- <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Sigue las marcas blancas y amarillas a pie, en coche o en Vespino. Arriba puedes recorrer la vereda entre carrascas y bajar por otra senda.</p>
+ <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Sigue las marcas blancas y amarillas a pie, en coche o en Vespino. Arriba puedes salir de la pista, conducir entre las carrascas y bajar por otra senda.</p>
  <h3>Leña y muebles de la huerta</h3>
  <p>Axel te presta su hacha en <b>Más madera</b>. Cuando termines la misión, puedes comprar un <b>hacha</b> por ${axeOffer.price} monedas o una <b>motosierra</b> por ${chainsawOffer.price} en Súper M o el estanco, en <b>Huerta → Herramientas</b>. Puedes comprar la motosierra directamente, incluso sin huerta.</p>
  <p>La primera herramienta se equipa sola. Si tienes las dos, elige una en <b>Inventario → Suministros</b>. Queda equipada hasta que la cambies.</p>
- <p>Los chopos entre huertas dan <b>${HITS_PER_TREE} troncos</b> cada uno. Los árboles de las sendas dan <b>de 5 a ${HITS_PER_TREE}</b> según su tamaño. Acércate a pie y mira al tronco para ver cuánta leña queda.</p>
+ <p>Puedes entrar en las cuatro choperas con el coche y el remolque. Aparca entre las filas y baja para talar. Los chopos entre huertas dan <b>${HITS_PER_TREE} troncos</b> cada uno. Los árboles de las sendas dan <b>de 5 a ${HITS_PER_TREE}</b> según su tamaño. Acércate a pie y mira al tronco para ver cuánta leña queda.</p>
  <p>Con el hacha, pulsa <b>Cortar leña</b> una vez por golpe. Cada golpe da un tronco y los cortes se conservan. Con la motosierra, pulsa <b>Talar</b> para llevarte toda la leña que quede. Necesitas <b>1 kg libre</b> en la mochila por tronco.</p>
  <p>El árbol empieza a crecer de nuevo cuando cae. Del tocón salen brotes a las 6 horas. A las 12 horas verás un árbol joven y a las 18 uno mediano. A las <b>24 horas</b> vuelve a tener su tamaño original y puedes talarlo otra vez.</p>
- <p>El <b>alguacil</b> compra leña a <b>1 moneda por tronco</b>. Busca su porche de ladrillo en la calle Bolea, cerca de Milagros, donde suele aparcar el coche rojo. Habla con él en la cancela y elige cuántos troncos de los que llevas vender.</p>
+ <p>El <b>alguacil</b> compra leña a <b>${woodRate}</b>. Busca su porche de ladrillo en la calle Bolea, cerca de Milagros, donde suele aparcar el coche rojo. Habla con él en la cancela y elige cuántos troncos de la mochila quieres vender o entrégale toda la carga del remolque.</p>
  <p>En el inventario abre la <b>Mesa de trabajo</b> de Axel (T). En su lección puedes fabricar tu primer leñero a cualquier nivel. El <b>cobertizo</b> también está disponible desde que tienes la mesa. Cuesta ${furniture.shed.cost} de leña, ocupa 3 × 6 casillas y guarda hasta ${SHED_KG} kg entre leña, semillas, cosecha, capturas y suministros.</p>
  <p>Desde el <b>nivel ${furniture.rack.level}</b> puedes fabricar más leñeros por ${furniture.rack.cost} de leña cada uno. Ocupan una casilla y admiten toda la leña que quieras.</p>
  <p>Las armas y la munición solo se guardan en el <b>armero</b>. Se fabrica desde el nivel ${furniture.armory.level}, cuesta ${furniture.armory.cost} de leña, ocupa una casilla y admite hasta ${ARMORY_KG} kg. Búscalo en el plano por el candado. Si tenías munición en el cobertizo, puedes sacarla y llevarla al armero.</p>

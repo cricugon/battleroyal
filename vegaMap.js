@@ -1,4 +1,4 @@
-import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega,trailHeads,trailZ,ridgeX,mountainEdge} from './shared/vega.js'
+import {plots,groves,groveFenceLength,frontage,vegaEntry,vegaEnd,cellSize,inVega,trailHeads,trailZ,ridgeX,mountainEdge} from './shared/vega.js'
 import {cubillo,forecourtCars,exhibits,workshopWalls} from './shared/cubillo.js'
 import {vegaTurn} from './shared/vegaTravel.js'
 import {townBikeParks,vegaBikeParks,cubilloBikeParks} from './shared/bikeParks.js'
@@ -38,8 +38,14 @@ export function atlas(p){
   ground+='<polyline fill="none" stroke="#eac281" stroke-width="2" points="'+
    line.map(([x,z])=>dist(z)+','+Math.round(110+x-frontage)).join(' ')+'"/>'
  })
- for(const t of groves)for(let y=45;y<109;y+=10)for(let x=0;x<30;x+=10){
-  ground+=`<circle cx="${dist(t.z)-x-5}" cy="${y}" r="5" fill="#225c43" stroke="#438453" stroke-width="2"/>`
+ for(const t of groves){
+  const left=dist(t.z+t.depth),right=dist(t.z)
+  for(let y=45;y<105;y+=10)for(let x=0;x<30;x+=10){
+   ground+=`<circle cx="${right-x-5}" cy="${y}" r="5" fill="#225c43" stroke="#438453" stroke-width="2"/>`
+  }
+  ground+=`<g><title>Chopera · Peatones y vehículos</title>
+   <rect x="${left+groveFenceLength}" y="105" width="${t.depth-2*groveFenceLength}" height="8" fill="#d8bb82"/>
+   <path d="M${left} 110h${groveFenceLength} M${right} 110h-${groveFenceLength}" stroke="#49372b" stroke-width="1.5"/></g>`
  }
  for(const t of huntTowers){
   ground+=`<g transform="translate(${dist(t.z)} ${110+t.x-frontage})">
@@ -144,8 +150,17 @@ export function localMap(g,p,range=150){
   for(const [u,v] of line)g.lineTo(u,v)
   g.stroke()
  })
- g.fillStyle='#31603d'
- for(const t of groves)g.fillRect(t.x,t.z,t.width,t.depth)
+ for(const t of groves){
+  if(Math.abs(t.gateZ-z)>range+t.depth/2)continue
+  g.fillStyle='#31603d'
+  g.fillRect(t.x,t.z,t.width,t.depth)
+  g.fillStyle='#debc87'
+  g.fillRect(frontage-5,t.z+groveFenceLength,5,t.depth-2*groveFenceLength)
+  g.fillStyle='#49372b'
+  for(const end of [t.z,t.z+t.depth-groveFenceLength])g.fillRect(frontage-.8,end,1.6,groveFenceLength)
+  g.fillStyle='#fff5ca';g.font='6px Cond';g.textAlign='center'
+  g.fillText('Chopera',t.x+t.width/2,t.gateZ+2)
+ }
  for(const t of plots){
   if(Math.abs(t.gate.z-z)>range)continue
   g.fillStyle='#74904c'

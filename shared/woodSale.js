@@ -2,11 +2,15 @@ import {scene} from './huntTutorial.js'
 import {woodPrice} from './woodBuyer.js'
 import {truckCapacity} from './woodTruck.js'
 
-export const woodRate=woodPrice+' moneda el tronco'
+export const woodMoney=amount=>amount+(amount===1?' moneda':' monedas')
+export const woodRate=woodMoney(woodPrice)+' el tronco'
+const spokenRate=woodPrice===2?'dos monedas el tronco':woodRate
+// Las escenas antiguas solo traían el número de troncos, pagados a una moneda.
+export const woodSaleTitle=m=>m.phase==='sold'?'Leña entregada · +'+woodMoney(m.amount??m.count):'El alguacil compra leña'
 export const woodOffer=scene(
  ['Alguacil','¡Yee! ¿Tú no tendrás leña de chopo?\nQue tengo la estufa en los huesos.'],
  ['Tú','Depende. ¿A cuánto la pagas?'],
- ['Alguacil','A una moneda el tronco.\nY por apilarla ya no te cobro.'],
+ ['Alguacil','A '+spokenRate+'.\nY por apilarla ya no te cobro.'],
  ['Alguacil','¡Pero quítate esa mochila, criatura!\nTe dejo mi todoterreno con el carro enganchao.'],
  ['Tú','¿Y eso me lo dejas de balde?'],
  ['Alguacil','¡Claro! Que como me la traigas a puñaos,\nme llega el verano con la estufa apagá.'],
@@ -15,13 +19,13 @@ export const woodOffer=scene(
 )
 const arrived=scene(
  ['Alguacil','¡Yee! Deja la leña en el carro,\nque ya me apaño yo pa descargarla.'],
- ['Alguacil','Te pago a una moneda el tronco.\nLo de la mochila me lo cuentas aparte.']
+ ['Alguacil','Te pago a '+spokenRate+'.\nLo de la mochila me lo cuentas aparte.']
 )
 const parked=scene(
  ['Alguacil','¿Me dejas ya el todoterreno o vas a por otra carga?\n¡Que me tenías mirando por la ventana!']
 )
 const away=scene(
- ['Alguacil','La de la mochila te la compro a una moneda el tronco.\nPa vender la del carro, me lo arrimas aquí.']
+ ['Alguacil','La de la mochila te la compro a '+spokenRate+'.\nPa vender la del carro, me lo arrimas aquí.']
 )
 const handover=scene(
  ['Alguacil','Aquí tienes lo tuyo. Y si vuelves,\ntráeme de los que caben por la puerta.']

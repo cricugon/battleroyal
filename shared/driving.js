@@ -8,7 +8,9 @@ import {inCubillo,cubilloParking} from './cubillo.js'
 import {inNava,navaPlotAt} from './nava.js'
 import {touchesPigBarn} from './pigBarn.js'
 import {bikeStats} from './vespino.js'
-import {inVega,frontage,roadEdge,onVegaTrack,vegaEntry,vegaEnd} from './vega.js'
+import {inVega,frontage,roadEdge,onVegaGround,accessibleGrove,vegaEntry,vegaEnd} from './vega.js'
+import {nearbyTrees} from './poplar.js'
+import {huntTowerFootprint} from './huntTowers.js'
 import {canDriveMontero,monteroPark} from './montero.js'
 import {trailerPoint,trailerHeading,trailerWidth,trailerLength,trailerAxle} from './woodTruck.js'
 import {fishingParking} from './charca.js'
@@ -36,22 +38,38 @@ export function carInBounds(car,x,z,duel,yaw=car.yaw){
  const cubillo=inCubillo(x,z)
  if(!cubillo&&!inVega(x,z))return !pastControl(car,x,z)&&inBounds(x,z,bounds(car).r,duel,southRoute(car))
  if(duel||missionVehicle(car)&&(!car.woodTrip||cubillo))return false
- // En el camino estrecho importa la huella al girar, no el radio de
- // una circunferencia. Una cancela abierta solo permite entrar a pie.
+ // Al girar se comprueba la huella de cada vehículo por separado.
  const {w,l}=bounds(car),s=sin(yaw),c=cos(yaw)
+ if(cubillo)return cubilloParking(x,z,w*abs(c)+l*abs(s),w*abs(s)+l*abs(c))
+ return vegaSpace(x,z,s,c,w,l)
+}
+
+function vegaSpace(x,z,s,c,w,l){
  const dx=w*abs(c)+l*abs(s),dz=w*abs(s)+l*abs(c)
- if(cubillo)return cubilloParking(x,z,dx,dz)
  if(z-dz<vegaEnd||z+dz>vegaEntry.z+5)return false
  const sign=abs(z-vegaEntry.z+7.5)<dz+1.15
- if(x-dx<frontage+(sign?1.34:.4))return false
- // En el camino principal la ladera se acerca como máximo 13 cm por metro.
- if(x+dx<=roadEdge(z)-.13*dz)return true
- // Comprueba las esquinas de los dos parachoques al girar en los portillos.
- for(const d of [-l,l]){
-  const u=x+d*s,v=z+d*c
-  if(!onVegaTrack(u+w*c,v-w*s)||!onVegaTrack(u-w*c,v+w*s))return false
+ if(x-dx<frontage+(sign?1.34:.4)){
+  if(!accessibleGrove(x,z,dx+.16,dz+.16))return false
+ }else{
+  // El camino principal queda libre de troncos. El talud puede
+  // acercarse hasta 13 cm por metro de longitud del vehículo.
+  if(x+dx<=roadEdge(z)-.13*dz)return true
+  if(!onVegaGround(x,z)||huntTowerFootprint(x,z,dx,dz))return false
+  for(const d of [-l,l]){
+   const u=x+d*s,v=z+d*c
+   if(!onVegaGround(u+w*c,v-w*s)||!onVegaGround(u-w*c,v+w*s))return false
+  }
  }
- return onVegaTrack(x,z)
+ // Cada mitad del vehículo cabe en el radio del índice de tala (1,70 m)
+ // incluido el tronco. El tocón permanece incluso durante el rebrote.
+ for(const d of [-l/2,l/2]){
+  const rows=nearbyTrees(x+d*s,z+d*c)
+  if(!rows)continue
+  for(const tree of rows){
+   if(bodyGap(tree.x-x,tree.z-z,s,c,w,l)<.20**2)return false
+  }
+ }
+ return true
 }
 // World metres, heading along local +Z, then paint / model index. Keep the
 // opening street and sight line from the plaza to the town hall clear.
@@ -86,6 +104,9 @@ export function createCars(duel=false){
 // Squared distance to the body, including the bumpers at either end.
 function gap(dx,dz,s,c,car){
  const {w,l}=bounds(car)
+ return bodyGap(dx,dz,s,c,w,l)
+}
+function bodyGap(dx,dz,s,c,w,l){
  const across=max(0,abs(dx*c-dz*s)-w),along=max(0,abs(dx*s+dz*c)-l)
  return across*across+along*along
 }
@@ -162,6 +183,7 @@ export function exitPoint(car,cars,actors=[],duel=false,copilot=false){
   const side=copilot?-offset:offset
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
   if(car.woodTruck&&carBlocks([car],x,z,PLAYER_RADIUS))continue
+  if(inVega(x,z)&&x>roadEdge(z)&&nearbyTrees(x,z)?.some(t=>(t.x-x)**2+(t.z-z)**2<.54**2))continue
   if(!clearPath(car,cars,x,z,duel))continue
   const y=floorY({x,z})
   if(actors.some(a=>{
@@ -282,6 +304,11 @@ function trailerSweep(car,x,z,yaw,cars,actors){
  const trailerYaw=trailerHeading(prev,x,z,yaw)
  const q=trailerPoint({x,z,yaw,trailerYaw}),s=sin(trailerYaw),c=cos(trailerYaw)
  if(!carInBounds(prev,q.x,q.z,false,trailerYaw)||blocked(q.x,q.z,trailer.w))return
+ if(inVega(q.x,q.z)){
+  // La lanza también debe librar los troncos y los postes al girar.
+  const l=(trailerAxle-trailer.l)/2,d=trailer.l+l
+  if(!vegaSpace(q.x+s*d,q.z+c*d,s,c,.25,l))return
+ }
  if(blocked(q.x+s*1.94,q.z+c*1.94,.34))return
  for(const sign of [-1,1]){
   const u=q.x+sign*s*(trailer.l-.45),v=q.z+sign*c*(trailer.l-.45)

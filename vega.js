@@ -6,7 +6,7 @@ import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
 import {vegaTurn} from './shared/vegaTravel.js'
 import {bikeParks,onBikePavement,pavementDepth,pavementHeight} from './shared/bikeParks.js'
-import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeight,wildlifePassages,
+import {plots,groves,cellSize,frontage,gateWidth,groveFenceLength,roadEdge,mountainEdge,vegaHeight,wildlifePassages,
  trailHeads,trailDistance,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
 import {createFieldEffects} from './vegaEffects.js'
@@ -169,6 +169,7 @@ export function addVegaSign(scene){
 // El río acompaña todas las lindes del oeste. En los huecos entre
 // parcelas se desplaza para encontrar la siguiente orilla.
 const estates=[...plots,...groves].sort((a,b)=>a.z-b.z)
+const groveAccess=z=>groves.some(g=>Math.abs(z-g.gateZ)<g.depth/2-groveFenceLength)
 function bank(z){
  let prev
  for(const p of estates){
@@ -246,9 +247,11 @@ function valley(parent,river){
   point(x+4,0,0x86a947)
   point(x+14,0,0x9db763)
   point(x+29,0,0x9db763)
-  point(frontage-5-bend(z),0,0x9db763)
-  point(frontage-bend(z),0,0xa5ad55)
-  point(road-2.7,0,0xbfb877)
+  // La zahorra se prolonga hasta el claro anterior a la primera fila de chopos.
+  const access=groveAccess(z),apron=access?gravel:grass
+  point(frontage-5-bend(z),0,0x9db763,apron)
+  point(frontage-bend(z),0,access?0xd4b478:0xa5ad55,apron)
+  point(road-2.7,0,access?0xe1bb90:0xbfb877,apron)
   point(road-2.12-.2*R(),0,0xc1b07c,gravel)
   for(const [d,c] of [[-1.46,0xe5ca9e],[-1.16,0xcfac80],[-.65,0xe1bb90],[0,0xd1b47e],[.65,0xe0bd92],[1.16,0xd2ab81],[1.5,0xe4c89e]])point(road+d,0,c,gravel)
   point(road+1.98+.33*R(),0,0xdabe8a)
@@ -380,6 +383,7 @@ function countryside(root,kit,z0,z1){
  const byGate=(x,z)=>Math.abs(x-henDemo.x)<6.8&&z>start+5&&z<henDemo.z+15
  function put(shape,x,y,z,...args){
   if(shape==='rock'&&towerClearance(x,z))return
+  if(x>=frontage&&x<frontage+1.5&&groveAccess(z))return
   if((z>start-23||z<vegaEnd+23)&&onBikePavement(x,z,.6))return
   place(shape,x,y,z,...args)
  }
@@ -676,12 +680,13 @@ export function createVega(scene){
   }
  }
  for(const {depth,gateZ} of groves){
-  const length=(depth-gateWidth)/2
+  const length=groveFenceLength,offset=(depth-length)/2
   for(const side of [-1,1]){
-   for(let i=0;i<=5;i++)ends.put('box',frontage,.5,gateZ+side*(half+i*length/5),.13,1,.13,wood)
-   for(const y of [.35,.74])ends.put('box',frontage,y,gateZ+side*(half+length/2),.069,.102,length,wood)
+   const z=gateZ+side*offset
+   for(const end of [-1,1])ends.put('box',frontage,.5,z+end*length/2,.13,1,.13,wood)
+   for(const y of [.35,.74])ends.put('box',frontage,y,z,.069,.102,length,wood)
   }
-  sign(root,frontage+.06,1.28,gateZ+half+1.22,1.28,1.89,'Chopera','Acceso a pie',true)
+  sign(root,frontage+.06,1.28,gateZ+offset,1.28,1.89,'Chopera','Peatones y vehículos',true)
  }
  for(const z of [vegaEnd-.6,start+5.6]){
   for(let i=0;i<5;i++)ends.put('box',frontage+2.5*i,.68,z,.183,1.36,.183,wood)

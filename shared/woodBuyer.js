@@ -1,6 +1,7 @@
 // Casa 265 de la Bolea. El portal está detrás de la cancela del porche
 // de ladrillo, frente al apartadero del coche rojo (car8).
-export const woodPrice=1
+export const woodPrice=2
+export const woodValue=count=>count*woodPrice
 export const woodGate={x:-97.73,y:46.4319,z:-755.35,yaw:-.3699}
 // El jugador mira hacia -Z y el modelo del alguacil hacia +Z.
 export const woodBuyer={x:-97.4033,y:46.6087,z:-753.2606,yaw:.3662}

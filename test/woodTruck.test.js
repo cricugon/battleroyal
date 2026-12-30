@@ -5,7 +5,7 @@ import {createRequire} from 'node:module'
 import {buildSync} from 'esbuild'
 import {woodBuyer} from '../shared/woodBuyer.js'
 import {truckFor,truckAtBuyer,atTrailer,trailerPoint,truckCapacity,trailerAxle,hitchDistance} from '../shared/woodTruck.js'
-import {groves,inVega,vegaEntry} from '../shared/vega.js'
+import {groves,inVega,vegaEntry,vegaHeight} from '../shared/vega.js'
 import {townReturn,atEntry} from '../shared/vegaTravel.js'
 import {cargoVehicle} from '../shared/hunting.js'
 import {monteroFishingNotice} from '../shared/montero.js'
@@ -136,6 +136,31 @@ test('El conjunto cruza a la Vega, da la vuelta al pulsar R y regresa entero con
  Object.assign(p,woodBuyer)
  assert.ok(loanTruck(m,p).error)
  assert.ok(!truckAtBuyer(car))
+})
+
+test('Entre chopos se puede invertir el conjunto cargado en el mismo pasillo y volver al camino',()=>{
+ const {m,p,car}=game(),g=groves[2],lane=g.z+16.75
+ const yaw=-Math.PI/2
+ Object.assign(car,{x:g.x+30,y:0,z:lane,yaw,trailerYaw:yaw,logs:truckCapacity})
+ p.wood={rev:12,trailer:truckCapacity}
+ m.mount(p,car)
+ assert.equal(turnTruck(m,p).car,car)
+ assert.ok(car.x<g.x+36&&Math.sin(car.yaw)>.99)
+ assert.ok(Math.abs(trailerPoint(car).z-lane)<.01)
+ for(let i=0;i<340&&car.x<3998;i++)drive(car,{forward:car.speed<4?1:0},.05,m.cars)
+ assert.ok(car.x>=3998)
+ assert.equal(car.logs,truckCapacity)
+})
+
+test('En las pendientes se puede cargar al lado del eje aunque el 4×4 esté más alto',()=>{
+ const x=4020.09,z=-5390.236,yaw=1.6025
+ const car={woodTruck:true,x,z,y:vegaHeight(x,z),yaw,trailerYaw:yaw}
+ const t=trailerPoint(car),y=vegaHeight(t.x,t.z)
+ assert.ok(car.y-y>2.1)
+ const player={x:t.x,z:t.z+1.6,y:vegaHeight(t.x,t.z+1.6)}
+ assert.ok(atTrailer(player,car))
+ assert.ok(atTrailer(player,{...car,trailerY:y}))
+ assert.ok(!atTrailer({...player,y:y+3},car))
 })
 
 test('La caja articulada y los troncos cubren a la altura de su propio eje, incluso en pendiente',()=>{

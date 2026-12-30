@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
-import {atWoodBuyer,woodPrice} from '../shared/woodBuyer.js'
+import {atWoodBuyer,woodValue} from '../shared/woodBuyer.js'
 import {onFoot} from '../shared/birds.js'
 import {woodStock} from '../shared/woodStore.js'
 import {atTrailer,truckAtBuyer,truckCapacity,truckFor} from '../shared/woodTruck.js'
@@ -12,8 +12,9 @@ import {annotate} from './wallet.js'
 
 const unavailable={error:'Acércate a pie a la puerta del alguacil, sin encargos activos.'}
 const stale='Ha cambiado la leña que llevas. Revisa la cantidad.'
-function film(match,p,phase,count=0){
+function film(match,p,phase,{count=0,amount}={}){
  p.woodSale={kind:'woodSale',phase,since:match.now,started:match.now,count}
+ if(phase==='sold')p.woodSale.amount=amount
  freeze(p)
 }
 
@@ -46,7 +47,9 @@ export async function woodTrade(users,match,p,q){
  const stock=trailer?'trailer':'logs',path='wood.'+stock
  const count=trailer?p.wood.trailer:q.count
  if(!trailer&&op!=='sell'||!Number.isSafeInteger(count)||count<=0||count>(p.wood[stock]??0))return {error:stale}
- const _id=new ObjectId(id),token=randomUUID(),amount=count*woodPrice
+ const amount=woodValue(count)
+ if(!Number.isSafeInteger(amount))return {error:stale}
+ const _id=new ObjectId(id),token=randomUUID()
  const projection={coins:1,wood:1,woodSaleId:1}
  const label='Alguacil · Venta de leña · '+count+(count===1?' tronco':' troncos')+(trailer?' del remolque':'')
  const update=annotate({$inc:{[path]:-count,'wood.rev':1,coins:amount},$set:{woodSaleId:token}},label)
@@ -64,7 +67,7 @@ export async function woodTrade(users,match,p,q){
    return {coins:{[id]:saved.coins},receipt:{...result,wood}}
   })
   syncCargo(match,id,receipt.wood)
-  if(receipt.amount&&ready())film(match,p,'sold',count)
+  if(receipt.amount&&ready())film(match,p,'sold',receipt)
   return receipt
  }finally{match.counter.endTrade(p)}
 }
