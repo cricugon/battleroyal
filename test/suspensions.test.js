@@ -118,6 +118,76 @@ test('La suspensión expulsa solo a la cuenta indicada, persiste y caduca sin re
  t.mock.timers.reset()
 })
 
+test('La suspensión permanente de una cuenta sobrevive al reinicio y solo termina al retirar la orden',integration,async t=>{
+ proxy(t)
+ const {orders,api,register,enter,restart}=await setup(t)
+ const ip='8.8.4.4'
+ const player=await register('PruebaUno',ip),other=await register('PruebaDos',ip)
+ const {socket}=await enter(player,'public','welcome')
+ const {socket:otherSocket}=await enter(other,'public','welcome')
+ const signal=AbortSignal.timeout(9000)
+ const kicked=Promise.all([once(socket,'end',{signal}),once(socket,'disconnect',{signal})])
+ const _id=new ObjectId(player.id),reason='Prueba de suspensión permanente'
+ const message='Acceso suspendido permanentemente. El motivo es «'+reason+'».'
+ const data={code:'ACCOUNT_SUSPENDED',permanent:true,until:null}
+ await orders.insertOne({_id,requestedAt:new Date(),reason,permanent:true})
+ const [[notice]]=await kicked
+ assert.equal(notice,message)
+ assert.equal(socket.connected,false)
+ assert.ok(otherSocket.connected)
+ const order=await orders.findOne({_id})
+ assert.ok(order.startedAt instanceof Date)
+ assert.equal(order.until??null,null)
+ assert.equal(order.durationMs,undefined)
+ const denied=async response=>{
+  assert.equal(response.status,403)
+  assert.deepEqual(await response.json(),{error:message,...data})
+ }
+ const reconnectDenied=async mode=>{
+  const {data:error}=await enter(player,mode,'connect_error')
+  assert.equal(error.message,message)
+  assert.deepEqual(error.data,data)
+ }
+ await denied(await api('login','',player.login,ip))
+ await denied(await api('me',player.cookie,undefined,ip))
+ for(const mode of ['public','duel','race'])await reconnectDenied(mode)
+ assert.equal((await api('me',other.cookie,undefined,ip)).status,200)
+ // Un servidor anterior solo entendía órdenes con un plazo provisional.
+ // Al arrancar, la orden permanente debe quedar fuera del índice de caducidad.
+ await orders.updateOne({_id},{$set:{until:new Date(Date.now()+3600000),durationMs:3600000}})
+ await restart()
+ const restored=await orders.findOne({_id})
+ assert.deepEqual(restored.startedAt,order.startedAt)
+ assert.equal(restored.until,undefined)
+ assert.equal(restored.durationMs,undefined)
+ await reconnectDenied('public')
+ await denied(await api('me',player.cookie,undefined,ip))
+ await enter(other,'public','welcome')
+ // Al cabo de un año la cookie ya habría caducado. Probar con la contraseña
+ // y desde otra IP para comprobar que la orden sigue ligada a la cuenta.
+ t.mock.timers.enable({apis:['Date'],now:order.startedAt.getTime()+366*86400000})
+ try{
+  await denied(await api('login','',player.login,'1.1.1.1'))
+ }finally{
+  t.mock.timers.reset()
+ }
+ await orders.deleteOne({_id})
+ // Esperar al sondeo normal del servidor, sin reiniciarlo para levantar la orden.
+ const deadline=Date.now()+8000
+ let response
+ do{
+  await new Promise(resolve=>setTimeout(resolve,200))
+  response=await api('me',player.cookie,undefined,ip)
+  if(response.status!==403)break
+  await denied(response)
+ }while(Date.now()<deadline)
+ assert.equal(response.status,200)
+ assert.equal((await response.json()).user.id,player.id)
+ const login=await api('login','',player.login,ip)
+ assert.equal(login.status,200)
+ await enter({cookie:login.headers.get('set-cookie').split(';')[0],ip},'public','welcome')
+})
+
 test('El bloqueo por IP corta las partidas de esa conexión e impide cambiar de cuenta hasta su vencimiento',integration,async t=>{
  proxy(t)
  const {db,orders,api,register,enter,restart}=await setup(t)

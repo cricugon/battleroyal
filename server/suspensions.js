@@ -6,12 +6,15 @@ import proxyaddr from 'proxy-addr'
 const clock = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'medium'
 })
+const suspended = row => row?.permanent === true || row?.until > Date.now()
 
 export class AccountSuspended extends Error {
-  constructor({ until, reason }, network = false) {
-    super('Acceso suspendido hasta el ' + clock.format(until) + ' (hora peninsular). ' +
-      (network ? 'El bloqueo afecta a esta conexión.' : 'El motivo es «' + reason + '».'))
-    this.data = { code: 'ACCOUNT_SUSPENDED', until: until.getTime() }
+  constructor({ until, reason, permanent }, network = false) {
+    const notice = permanent === true ? 'Acceso suspendido permanentemente.' :
+      'Acceso suspendido hasta el ' + clock.format(until) + ' (hora peninsular).'
+    super(notice + (network ? ' El bloqueo afecta a esta conexión.' : reason ? ' El motivo es «' + reason + '».' : ''))
+    this.data = permanent === true ? { code: 'ACCOUNT_SUSPENDED', permanent: true, until: null } :
+      { code: 'ACCOUNT_SUSPENDED', until: until.getTime() }
   }
 }
 
@@ -46,7 +49,7 @@ export async function setupSuspensions(db, connections, hops) {
   function disconnect() {
     for (const { id, key, end } of connections()) {
       const row = active.get(id)
-      if (row?.until > Date.now()) end(new AccountSuspended(row).message)
+      if (suspended(row)) end(new AccountSuspended(row).message)
       else {
         const network = blocked(key)
         if (network) end(new AccountSuspended(network, true).message)
@@ -63,25 +66,35 @@ export async function setupSuspensions(db, connections, hops) {
     const result = await orders.updateOne({ _id, until, blockIp: true }, { $addToSet: { networks: key } })
     if (!result.matchedCount) return
     const current = active.get(_id.toHexString())
-    if (current?.until.getTime() === until.getTime()) {
+    if (current?.until?.getTime() === until.getTime()) {
       current.networks ??= []
       if (!current.networks.includes(key)) current.networks.push(key)
     }
   }
 
   async function refresh() {
-    const rows = await orders.find({ $or: [{ until: null }, { until: { $gt: new Date() } }] }).toArray()
+    const rows = await orders.find({ $or: [{ until: null }, { until: { $gt: new Date() } }, { permanent: true }] }).toArray()
     const next = new Map()
     for (let row of rows) {
-      if (!row.until) {
+      if (row.permanent === true) {
+        // Una orden permanente solo afecta a la cuenta. Quitar el plazo
+        // provisional de versiones anteriores la deja fuera del índice TTL.
+        if (!row.startedAt || row.until != null || row.durationMs != null || row.blockIp || row.networks) {
+          const { _id, requestedAt } = row
+          row = await orders.findOneAndUpdate({ _id, requestedAt, permanent: true }, [
+            { $set: { startedAt: { $ifNull: ['$startedAt', '$$NOW'] } } },
+            { $unset: ['until', 'durationMs', 'blockIp', 'networks'] }
+          ], { returnDocument: 'after' })
+        }
+      } else if (!row.until) {
         if (!Number.isSafeInteger(row.durationMs) || row.durationMs <= 0) continue
         // Si hay dos instancias durante un despliegue, solo una fija las fechas.
         const { _id, requestedAt } = row
-        row = await orders.findOneAndUpdate({ _id, requestedAt, until: null }, [
+        row = await orders.findOneAndUpdate({ _id, requestedAt, until: null, permanent: { $ne: true } }, [
           { $set: { startedAt: '$$NOW', until: { $add: ['$$NOW', '$durationMs'] } } }
         ], { returnDocument: 'after' }) ?? await orders.findOne({ _id })
       }
-      if (row?.until > Date.now()) next.set(row._id.toHexString(), row)
+      if (suspended(row)) next.set(row._id.toHexString(), row)
     }
     active = next
     if (!active.size) return
@@ -100,7 +113,7 @@ export async function setupSuspensions(db, connections, hops) {
       const row = active.get(id)
       const key = tag(req)
       // No esperar al borrado del índice TTL ni al próximo sondeo.
-      if (row?.until > Date.now() && (!switching || row.blockIp)) {
+      if (suspended(row) && (!switching || row.blockIp)) {
         if (row.blockIp && key && !row.networks?.includes(key)) {
           await bind(row, key)
           disconnect()
