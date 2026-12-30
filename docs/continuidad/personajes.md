@@ -50,11 +50,13 @@ Fuentes en [el personaje del taller](../../cubillo.js), [el mono](../../online/a
 
 Se toma el campo como algo suyo. Le importa que quede claro quién sabe hacerlo bien y quién se ha empeñado en meter allí al nuevo. Saluda con «Yee», presume del resultado, señala lo que hay que hacer y despacha al aprendiz con «Ahí tienes la cortacésped. Apáñate». Hasta su felicitación tiene segunda parte. Primero concede «No está mal», luego encuentra motivo para mandarte a otro oficio.
 
+En [su casa de la Bolea](pueblo.md#la-casa-del-alguacil) compra leña a una moneda el tronco. El [diálogo](../../shared/woodSale.js) conserva su «Yee» y su manera de presumir de lo que hace. Dice que tiene la estufa en los huesos y presenta como un favor que no te cobre por apilar la leña que acaba de comprarte. Puede ser la primera conversación con él. No presupone haber pasado por el campo ni por la feria.
+
 **Por encargo de Fabio** enseña al nuevo, aunque protesta. **Con el teniente de alcalde** comparte escenario y la alegría de las fiestas. Allí presume exactamente igual que al pie de la portería. «¡Yo el estribillo, que el campo ya lo he regao!» es su forma de reclamar el micro. En [Súper M](comercios.md) el Tendero ya ofrece abono de broma para el campo. En [el bar](misiones.md#no-sirve-cualquier-vino), el Tabernero acierta al reconocer al alguacil, pero se equivoca de acompañante.
 
 **Para que se le reconozca**, deja que presente orgulloso algo que el plano permite poner en duda. Que sea él quien se tome en serio la tarea. Las calvas visibles son del césped. El chiste funciona sin que nadie tenga que señalarle la cabeza.
 
-Fuentes en [las frases del campo](../../missionView.js), [el barrido](../../mowingScene.js), [la camiseta](../../online/avatarOutfit.js), [el pelo](../../online/avatarHair.js) y [el reencuentro en el escenario](../../fiestaStage.js).
+Fuentes en [las frases del campo](../../missionView.js), [el barrido](../../mowingScene.js), [la camiseta](../../online/avatarOutfit.js), [el pelo](../../online/avatarHair.js) y [el reencuentro en el escenario](../../fiestaStage.js) y [la entrega de leña en su cancela](../../woodSaleScene.js).
 
 ## El cura
 

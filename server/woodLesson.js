@@ -5,6 +5,7 @@ import {saleFirst} from '../shared/birdSales.js'
 import {groves,inVega,vegaEntry} from '../shared/vega.js'
 import {nearPoplar,visiblePoplars,treeHits,HITS_PER_TREE,CHOP_MS,HIT_MS,SAW_MS,SAW_HIT_MS} from '../shared/poplar.js'
 import {woodStock} from '../shared/woodStore.js'
+import {woodSaleMs} from '../shared/woodSale.js'
 import {GOAL,gap,destination,entrance,filmMs,freeChopError,cuttingTool} from '../shared/woodLesson.js'
 import {DEMO,GOAL as penGate,canLearn,filmMs as henMs} from '../shared/henLesson.js'
 import {coopTask} from '../shared/coop.js'
@@ -53,6 +54,7 @@ export class WoodLesson{
   if(p.axe||p.chainsaw)state.woodTool=cuttingTool(p)
   if(p.woodToolPending)state.woodToolPending=true
   if(p.woodRun)state.mission={...p.woodRun}
+  if(p.woodSale)state.mission=p.woodSale
   if(p.swing)state.swing=p.swing
   if(p.chop&&this.match.now-p.chop.at<2300)state.chop=p.chop
   if(this.busy.has(p.id))state.woodPending=true
@@ -91,6 +93,7 @@ export class WoodLesson{
   }
  }
  skip(p){
+  if(p.woodSale)return this.release(p)
   if(duration(p.woodRun))p.woodRun.skip=true
  }
  // Esta práctica solo avanza el guion. No usa el inventario ni escribe
@@ -177,6 +180,10 @@ export class WoodLesson{
  }
  step(p){
   const m=this.match,s=p.swing
+  if(p.woodSale){
+   if(m.now-p.woodSale.since>=woodSaleMs(p.woodSale))this.release(p)
+   return
+  }
   if(s){
    if(m.now-s.since>=(s.chainsaw?SAW_HIT_MS:HIT_MS)&&!s.hit){s.hit=true;this.strike(p,s)}
    if(m.now-s.since>=(s.chainsaw?SAW_MS:CHOP_MS))delete p.swing
@@ -256,6 +263,12 @@ export class WoodLesson{
   }
  }
  release(p,death=false){
+  if(p.woodSale){
+   delete p.woodSale
+   p.cinematic=false
+   p.input=still()
+   return
+  }
   if(!p.woodRun)return
   const m=this.match,car=p.woodCar
   if(p.vehicle===car)m.park(p,true)

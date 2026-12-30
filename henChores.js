@@ -4,6 +4,7 @@ import {face,narrow,pulse,setAt,shot,stand} from './fiestaMotion.js'
 import {hold,piece} from './corderoModel.js'
 import {equipment,doChore} from './pigTools.js'
 import {coopTask} from './shared/coop.js'
+import {turnVector} from './shared/furniture.js'
 import {CHORE_MS} from './shared/henLesson.js'
 
 const {PI,sin}=Math
@@ -58,8 +59,12 @@ export function createHenChores(scene,driverModel){
   const base=coopTask(center,index)
   if(!base)return hide()
   const t=MathUtils.clamp(elapsedMs,0,CHORE_MS)/1000
-  base.yaw=[-PI/2,PI/2,PI][index]
-  if(index!==2)base.x=center.x+(index===0?-.89:.89)
+  base.yaw=[-PI/2,PI/2,PI][index]+(center.rot??0)*PI/2
+  if(index!==2){
+   const shift=turnVector(index===0?.26:-.26,0,center.rot)
+   base.x+=shift.x
+   base.z+=shift.z
+  }
   cast??=makeCast(scene,base,driverModel)
   cast.root.visible=true
   setAt(cast.root,base.x,0,base.z,base.yaw)

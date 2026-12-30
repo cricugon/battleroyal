@@ -1,5 +1,6 @@
 import {inNava,navaDemo,navaEntry,navaEnd,navaPlots,navaRoad,navaRoadZ,navaTrees} from './shared/nava.js'
 import {pigBarn,barnPoint,josuaStart} from './shared/pigBarn.js'
+import {navaBikeParks} from './shared/bikeParks.js'
 import {dot,path} from './streetMap.js'
 
 const ink='#1c272c',paper='#fff1ca',own='#77dbc0',track='#ffe3ac'
@@ -62,7 +63,7 @@ export function localNavaMap(g,p){
 
 // El atlas mantiene la orientación norte y las mismas lindes de los
 // campos. La flecha no se oculta al acercarse a una esquina del mapa.
-export function drawNavaPlan(g,p,arrow){
+export function drawNavaPlan(g,p,arrow,solo=false){
  const {width:w,height:h}=g.canvas
  const scale=Math.min((w-120)/(navaEnd.x-navaEntry.x),(h-126)/1160)
  const left=(w-scale*(navaEnd.x-navaEntry.x))/2,mid=h/2
@@ -90,6 +91,13 @@ export function drawNavaPlan(g,p,arrow){
  }
  label(navaEntry,'← Robledo',-20)
  label(navaEnd,'La Vega →',-114)
+ if(!solo)for(const park of navaBikeParks){
+  const [u,v]=marker(park.x,park.z)
+  const x=u<w/2?u-22:u-116
+  dot(g,u,v,6,'#104993',paper)
+  g.fillStyle='#104993';g.fillRect(x,v+68,138,39)
+  g.fillStyle='white';g.fillText('P · Vespino',x+11,v+97,116)
+ }
  const [jx,jy]=marker(josuaStart.x,josuaStart.z)
  const target=p.pigMarker
  const tag=p.pigPen?'Josua · Corral '+p.pigPen:'Granja de Josua'

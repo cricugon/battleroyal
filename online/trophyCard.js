@@ -1,5 +1,6 @@
 import {animalWeight,condition,speciesName} from '../shared/hunting.js'
 import {wallSlots,floorSlots} from '../shared/taxidermy.js'
+import {furnitureLocal} from '../shared/furniture.js'
 
 const date=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',year:'numeric'})
 const time=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',second:'2-digit'})
@@ -27,7 +28,8 @@ export function trophyCard(t){
 // cercanas se prefiere la más centrada y se evita el parpadeo al girar.
 export function nearbyTrophy(cabin,position,yaw,previous){
  if(!cabin?.room)return null
- const x=position.x-cabin.x,z=position.z-cabin.z
+ const {x,z}=furnitureLocal(cabin,position.x,position.z)
+ yaw-=(cabin.rot??0)*Math.PI/2
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw)
  let best=null,score=Infinity
  function check(t,slot){

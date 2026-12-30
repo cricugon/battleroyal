@@ -24,6 +24,29 @@ function box(o){
 const span=o=>box(o).getSize(new Vector3())
 const exact=(n,expected)=>assert.ok(Math.abs(n-expected)<1e-5,n+' ≠ '+expected)
 
+test('Cabaña · el porche, la puerta, el mobiliario y la mirada giran con las cuatro fachadas',()=>{
+ for(const [rot,[dx,dz]] of [[0,1],[1,0],[0,-1],[-1,0]].entries()){
+  const [house]=cabinLocations(plot,{furniture:[{kind:'cabin',cell,rot,room}]},cellSize)
+  const cabins={[plot.id]:[house]}
+  const at=(x,z)=>({x:house.x+dz*x+dx*z,z:house.z-dx*x+dz*z})
+  const p={...at(0,6),cabins}
+  for(let i=59;i>=0;i--){
+   const next=at(0,i/10)
+   assert.ok(canMoveVega(p,next.x,next.z))
+   Object.assign(p,next)
+  }
+  for(const [x,z] of [[CABIN.posts[1],CABIN.postZ],[0,-CABIN.halfZ],[2.65,0]]){
+   const q=at(x,z)
+   assert.equal(canMoveVega(p,q.x,q.z),false)
+  }
+  assert.equal(cabinRay(cabins,p.x,1.52,p.z,dx,0,dz,10),10)
+  assert.equal(cabinRay(cabins,p.x,1.52,p.z,-dx,0,-dz,10),CABIN.halfZ)
+  const look=rot*Math.PI/2
+  assert.equal(nearbyTrophy(house,at(-.75,-2.5),look),house.room.walls[0])
+  assert.equal(nearbyTrophy(house,at(1.1,0),look-Math.PI/2),house.room.floor[3].trophy)
+ }
+})
+
 test('Placa · se lee el trofeo cercano hacia el que mira el jugador, sin confundir los dos escudos del fondo',()=>{
  const where=(x,z)=>({x:b.x+x,z:b.z+z})
  const north=where(0,-2.5),[left,right]=b.room.walls

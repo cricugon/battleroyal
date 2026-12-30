@@ -33,8 +33,9 @@ test('Mesa · la huella y la rotación concuerdan con la huerta, incluso en lind
     const cell=z*plot.cols+x,allowed=validCell(plot,cell)
     assert.equal(plan.choose(x,z),allowed)
     if(!allowed)continue
-    for(const rot of plan.canTurn?[0,1]:[0]){
+    for(const rot of [0,1,2,3]){
      if(plan.rot!==rot)plan.turn()
+     assert.equal(plan.rot,rot)
      assert.equal(plan.cell,cell)
      assert.equal(plan.error,placementError(plot,farm,kind,cell,rot))
      assert.equal(plan.w*plan.h,furniture[kind].cols*furniture[kind].rows)
@@ -49,7 +50,7 @@ test('Mesa · las flechas recorren la fila entera sin saltar de una linde a otra
  const plot=plots[0],plan=placementPlan(plot,empty(),'rack',null,2*plot.cols)
  assert.equal(plan.cell,2*plot.cols)
  assert.equal(plan.move(-1,0),false)
- assert.equal(plan.turn(),false)
+ assert.equal(plan.turn(),true)
  for(let i=1;i<plot.cols;i++)assert.equal(plan.move(1,0),true)
  assert.equal(plan.move(1,0),false)
  assert.equal(plan.cell,3*plot.cols-1)
@@ -60,7 +61,7 @@ test('Armero · ocupa una casilla, se reconoce en el plano y puede moverse junto
  const farm={cells:{},furniture:[armory,{kind:'rack',cell:3,rot:0}]}
  assert.match(planImage(plot,farm),/<title>Armero<\/title>/)
  const plan=placementPlan(plot,farm,'armory',armory)
- assert.equal(plan.turn(),false)
+ assert.equal(plan.turn(),true)
  assert.equal(plan.error,null)
  assert.equal(plan.move(1,0),true)
  assert.equal(plan.error,null)
@@ -122,15 +123,18 @@ test('Mesa · los niveles limitan la fabricación sin impedir colocar muebles ni
  assert.doesNotMatch(recipeCard('rack',{rack:0,logs:20},1,{mission:{kind:'wood',phase:'craft'},lesson:true}),/disabled|data-place/)
 })
 
-test('Cabaña · el plano señala el acceso sur al colocar o mover y la puerta no abre el almacén',()=>{
+test('Cabaña · el plano señala el acceso al girar y la puerta no abre el almacén',()=>{
  const plot=plots[0],piece={kind:'cabin',cell:0,rot:0}
  const farm={...empty(),furniture:[piece]}
  const plan=placementPlan(plot,farm,piece.kind,piece)
  assert.equal(plan.w*plan.h,25)
- assert.equal(plan.turn(),false)
  assert.equal(plan.error,null)
- assert.match(footprintImage(plan),/Entrada sur/)
- assert.match(planImage(plot,farm),/Cabaña.*Entrada sur/)
+ for(const side of ['sur','este','norte','oeste']){
+  assert.match(footprintImage(plan),new RegExp('Entrada '+side))
+  assert.match(planImage(plot,{...farm,furniture:[{...piece,rot:plan.rot}]}),new RegExp('Cabaña.*Entrada '+side))
+  assert.equal(plan.turn(),true)
+ }
+ assert.equal(plan.rot,0)
  assert.deepEqual(nearbyPieces(center(plot,2,4),plot,farm),[])
  assert.equal(plan.move(1,0),true)
  assert.equal(plan.error,null)
@@ -209,15 +213,17 @@ test('Huerta · las orientaciones disponibles de los modelos caben en sus casill
   const group=createWoodFurniture(kind)
   const box=new T.Box3().setFromObject(group)
   assert.ok(Math.abs(box.min.y)<.001&&box.max.y>1.4)
-  const parent=new T.Group(),pieces=[{kind,cell:0,rot:0},{kind,cell:plot.cols*6,rot:kind==='shed'||kind==='aviary'?1:0}]
+  const parent=new T.Group(),pieces=[0,1,2,3].map(rot=>({kind,cell:rot*6,rot}))
   addWoodFurniture(parent,plot,{furniture:pieces})
   assert.equal(parent.children.length,1)
   const batch=parent.children[0]
-  assert.equal(batch.count,2)
+  assert.equal(batch.count,4)
   assert.equal(batch.geometry,group.children[0].geometry)
   pieces.forEach(({cell,rot},i)=>{
    const matrix=new T.Matrix4()
    batch.getMatrixAt(i,matrix)
+   const front=new T.Vector3(0,0,1).transformDirection(matrix)
+   assert.ok(front.distanceTo(new T.Vector3(...[[0,0,1],[1,0,0],[0,0,-1],[-1,0,0]][rot]))<1e-6)
    const bounds=box.clone().applyMatrix4(matrix)
    const cells=footprint(plot,kind,cell,rot)
    const first=center(plot,cell%plot.cols,Math.floor(cell/plot.cols)),last=center(plot,cells.at(-1)%plot.cols,Math.floor(cells.at(-1)/plot.cols))

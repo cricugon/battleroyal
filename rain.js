@@ -9,6 +9,7 @@ import {churchCover} from './shared/church.js'
 import {inVega} from './shared/vega.js'
 import {huntTowers,towerRoofY} from './shared/huntTowers.js'
 import {CABIN} from './shared/cabin.js'
+import {turnVector} from './shared/furniture.js'
 import {coopRoofY} from './shared/coop.js'
 import {aviaryRoofY} from './shared/aviary.js'
 import {pigBarn,barnLocal} from './shared/pigBarn.js'
@@ -93,20 +94,24 @@ function makeSurface(){
   // Las cabañas son instancias móviles y no forman parte del mapa fijo.
   // Solo rasterizamos el tramo de cubierta que entra en esta franja.
   if(cabins)for(const list of Object.values(cabins))for(const {x,z,kind,rot} of list){
-   if(Math.abs(x-cx)>rx+5.4||Math.abs(z-cz)>rz+6.1)continue
-   const x0=Math.max(left,Math.ceil((x-5.39-ox)*density-.5))
-   const x1=Math.min(right,Math.ceil((x+5.39-ox)*density-.5))
-   const z0=Math.max(top,Math.ceil((z-5.03-oz)*density-.5))
-   const z1=Math.min(bottom,Math.ceil((z+6.06-oz)*density-.5))
+   // Las mismas coordenadas locales para el tejado y el vuelo del porche.
+   const span=kind==='coop'?3.62:kind==='aviary'?1.21:6.06
+   if(Math.abs(x-cx)>rx+span||Math.abs(z-cz)>rz+span)continue
+   const x0=Math.max(left,Math.ceil((x-span-ox)*density-.5))
+   const x1=Math.min(right,Math.ceil((x+span-ox)*density-.5))
+   const z0=Math.max(top,Math.ceil((z-span-oz)*density-.5))
+   const z1=Math.min(bottom,Math.ceil((z+span-oz)*density-.5))
+   const {x:c,z:s}=turnVector(1,0,-(rot??0))
    for(let j=z0;j<z1;j++){
-    const v=oz+(j+.5)/density-z
+    const dz=oz+(j+.5)/density-z
     for(let i=x0;i<x1;i++){
-     const u=Math.abs(ox+(i+.5)/density-x)
+     const dx=ox+(i+.5)/density-x
+     const u=Math.abs(dx*c-dz*s),v=dx*s+dz*c
      if(kind==='coop'||kind==='aviary'){
-      const roof=kind==='coop'?coopRoofY(u,v):aviaryRoofY(u,v,rot)
+      const roof=kind==='coop'?coopRoofY(u,v):aviaryRoofY(u,v,0)
       if(roof!=null)pixels[i+j*N]=roof
-     }else if(v<=5.03)pixels[i+j*N]=CABIN.top+CABIN.rise*(1-u/CABIN.halfX)+.22
-     else if(u<5.08)pixels[i+j*N]=3.05-(v-5.24)*.25
+     }else if(u<=5.39&&Math.abs(v)<=5.03)pixels[i+j*N]=CABIN.top+CABIN.rise*(1-u/CABIN.halfX)+.22
+     else if(v>5.03&&v<=6.06&&u<5.08)pixels[i+j*N]=3.05-(v-5.24)*.25
     }
    }
    yield

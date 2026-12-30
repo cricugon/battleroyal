@@ -1,5 +1,6 @@
 import {plots,plotAt,cellSize,frontage,inVega,canMoveVega,vegaHeight,vegaNormal,vegaEntry,vegaEnd,ridgeX,trailHeads,trailZ,wildlifePassages} from './vega.js'
 import {CABIN} from './cabin.js'
+import {furnitureLocal} from './furniture.js'
 import {COOP} from './coop.js'
 import {atAviary} from './aviary.js'
 import {huntTowerFootprint,onHuntTower} from './huntTowers.js'
@@ -324,10 +325,12 @@ function approach(body,angle){
 function atCabin(p,cabins){
  if(!cabins||p.x>=frontage)return false
  const plot=plotAt(p.x,p.z)
- return plot&&cabins[plot.id]?.some(b=>b.kind==='aviary'?atAviary(b,p.x,p.z,.5):b.kind==='coop'?
-  Math.abs(p.x-b.x)<COOP.halfX+.5&&p.z>b.z+COOP.back-.5&&p.z<b.z+COOP.gate+.5:
-  Math.abs(p.x-b.x)<CABIN.halfX+.5&&
-  p.z>b.z-CABIN.halfZ-.5&&p.z<b.z+CABIN.postZ+.5)
+ return plot&&cabins[plot.id]?.some(b=>{
+  if(b.kind==='aviary')return atAviary(b,p.x,p.z,.5)
+  const {x,z}=furnitureLocal(b,p.x,p.z)
+  if(b.kind==='coop')return Math.abs(x)<COOP.halfX+.5&&z>COOP.back-.5&&z<COOP.gate+.5
+  return Math.abs(x)<CABIN.halfX+.5&&z> -CABIN.halfZ-.5&&z<CABIN.postZ+.5
+ })
 }
 function lureRoute(point,cabins,rng,away){
  const clear=p=>canMoveVega(p,p.x,p.z)&&!huntTowerFootprint(p.x,p.z,.42)&&!atCabin(p,cabins)

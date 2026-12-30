@@ -5,7 +5,7 @@ import {ground,prng} from './world.js'
 import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
 import {vegaTurn} from './shared/vegaTravel.js'
-import {bikeParks,pavementDepth,pavementHeight} from './shared/bikeParks.js'
+import {bikeParks,onBikePavement,pavementDepth,pavementHeight} from './shared/bikeParks.js'
 import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeight,wildlifePassages,
  trailHeads,trailDistance,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
@@ -99,7 +99,7 @@ function sign(parent,x,y,z,angle,w,title,caption,small=false){
  paint(title,caption)
  return {panel,paint}
 }
-// Las cuatro explanadas comparten la señal y las marcas de las plazas.
+// Las explanadas comparten la señal y las marcas de las plazas.
 function addBikeParks(scene){
  const n=bikeParks[0].spaces.length
  const asphalt=texture(canvas(n*160+24,352,(g,w,h)=>{
@@ -371,6 +371,7 @@ function countryside(root,kit,z0,z1){
  const byGate=(x,z)=>Math.abs(x-henDemo.x)<6.8&&z>start+5&&z<henDemo.z+15
  function put(shape,x,y,z,...args){
   if(shape==='rock'&&towerClearance(x,z))return
+  if((z>start-23||z<vegaEnd+23)&&onBikePavement(x,z,.6))return
   place(shape,x,y,z,...args)
  }
  function tuft(x,y,z,h,c){
@@ -603,6 +604,7 @@ function animateDetails(record,p,now){
   if(visible&&!entry.model){
    entry.model=b.room?cabinInterior(b.room):aviary?aviaryBirds(b):makeCoop({dynamicOnly:true})
    entry.model.position.set(b.x,.02,b.z)
+   if(!aviary)entry.model.rotation.y=(b.rot??0)*Math.PI/2
    record.crops.add(entry.model)
   }
   if(entry.model)entry.model.visible=visible

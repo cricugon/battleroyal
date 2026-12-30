@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cellSize} from './shared/vega.js'
-import {furniture} from './shared/woodStore.js'
+import {furniture,footprintSize} from './shared/furniture.js'
 import {cabinGeometry,cabinMaterial} from './cabinModel.js'
 import {coopShell} from './coopModel.js'
 import {aviaryShell} from './aviaryModel.js'
@@ -155,15 +155,16 @@ export function createWoodFurniture(kind){
 export function addWoodFurniture(parent,plot,farm){
  if(!farm?.furniture?.length)return
  const matrix=new T.Matrix4()
- for(const [kind,{rows,cols,indoor}] of Object.entries(furniture)){
+ for(const [kind,{indoor}] of Object.entries(furniture)){
   if(indoor)continue
   const items=farm.furniture.filter(o=>o.kind===kind)
   if(!items.length)continue
   const batch=new T.InstancedMesh(model(kind),kind==='cabin'?cabinMaterial():mat,items.length)
-  items.forEach(({cell,rot},index)=>{
-   const x=plot.x+(cell%plot.cols+(rot?rows:cols)/2)*cellSize
-   const z=plot.z+(Math.floor(cell/plot.cols)+(rot?cols:rows)/2)*cellSize
-   batch.setMatrixAt(index,matrix.makeRotationY(rot?Math.PI/2:0).setPosition(x,.02,z))
+  items.forEach(({cell,rot=0},index)=>{
+   const {cols,rows}=footprintSize(kind,rot)
+   const x=plot.x+(cell%plot.cols+cols/2)*cellSize
+   const z=plot.z+(Math.floor(cell/plot.cols)+rows/2)*cellSize
+   batch.setMatrixAt(index,matrix.makeRotationY(rot*Math.PI/2).setPosition(x,.02,z))
   })
   batch.receiveShadow=true
   batch.castShadow=kind==='cabin'||kind==='coop'||kind==='aviary'

@@ -33,6 +33,16 @@
 }
 .vgWindow{width:min(980px,97vw);height:min(740px,94dvh);max-width:99vw;max-height:99dvh;color:#f8f6e8;background:#102325;border:1px solid #607371;box-shadow:0 20px 70px #000a;border-radius:16px;margin:auto;padding:0;overflow:hidden;font:16px/1.25 Barlow,sans-serif;text-align:left}
 .vgWindow::backdrop{background:#031011b8}
+.vgWindow:has(.woodOffer){width:min(450px,96vw);height:fit-content;max-height:95dvh;grid-template-rows:auto minmax(0,auto) auto}
+.vgWindow:has(.woodOffer) header{background:linear-gradient(115deg,#6e4628,#323423)}
+.woodOffer{padding:14px 18px;font:19px/1.2 Cond,sans-serif}
+.woodOffer p{margin:0 0 12px}
+.woodOffer b{color:#ffdc94}
+.woodOffer form{display:grid;grid-template-columns:2fr 3fr;gap:12px 8px}
+.woodOffer form div{grid-column:1/-1;display:grid;grid-template-columns:46px minmax(0,1fr) 46px auto;gap:6px}
+.vgWindow .woodOffer input{width:100%;min-width:0;background:#0a1a1b;border:1px solid #738686;border-radius:8px;color:white;text-align:center;font:22px Cond,sans-serif}
+.vgWindow:has(.woodOffer) output{white-space:normal}
+.vgWindow .woodOffer button{padding:8px;min-height:44px}
 .vgWindow:has(.navaOptions){height:auto;max-height:92dvh;width:min(510px,94vw);overflow:auto;border-color:#96835c}
 .vgWindow:has(.navaOptions) header{background:linear-gradient(110deg,#72512d,#343322)}
 .vgWindow:has(.navaOptions) [data-help]{display:none}

@@ -8,6 +8,7 @@ import {inNava,navaEntry,navaEnd,navaDemo,navaPlots,navaTrees,navaSigns,navaHeig
 import {cropStage,passMs} from './shared/navaCrops.js'
 import {manualField} from './navaGuide.js'
 import {barnYard} from './shared/pigBarn.js'
+import {onBikePavement} from './shared/bikeParks.js'
 
 const {sin,cos,min,max,hypot}=Math
 const plots=[navaDemo,...navaPlots]
@@ -288,7 +289,7 @@ function margins(parent){
   const here=([px])=>px>=x&&px<x+230
   const detail=new T.Group(),trees=new T.Group()
   for(const [list,geo,mat] of [[stones,rock,solid],[markers,new T.BoxGeometry(),solid],[tufts,blade,dry]]){
-   const visible=list.filter(a=>here(a)&&!barnYard(a[0],a[2]))
+   const visible=list.filter(a=>here(a)&&!barnYard(a[0],a[2])&&!onBikePavement(a[0],a[2],.5))
    if(!visible.length)continue
    const obj=new T.InstancedMesh(geo,mat,visible.length)
    for(const [i,args] of visible.entries())instance(obj,i,...args)

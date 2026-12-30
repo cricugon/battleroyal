@@ -40,14 +40,14 @@ export function makeTrophy(a,mount,id){
 
 const pi=Math.PI
 // Los soportes se fijan entre las ventanas, dejando libres marco y puerta.
-// +Z es el sur. La orientación de cada mueble mira hacia el pasillo.
+// La puerta queda abajo en el plano interior, aunque se rote la cabaña.
 export const wallSlots=[
- {x:-.75,z:-4.24,yaw:0,label:'Norte · izquierda'},
- {x:.75,z:-4.24,yaw:0,label:'Norte · derecha'},
- {x:-4.64,z:0,yaw:pi/2,label:'Oeste'},
- {x:4.64,z:0,yaw:-pi/2,label:'Este'},
- {x:-1.84,z:4.24,yaw:pi,label:'Sur · izquierda'},
- {x:1.84,z:4.24,yaw:pi,label:'Sur · derecha'}
+ {x:-.75,z:-4.24,yaw:0,label:'Fondo · izquierda'},
+ {x:.75,z:-4.24,yaw:0,label:'Fondo · derecha'},
+ {x:-4.64,z:0,yaw:pi/2,label:'Lateral izquierdo'},
+ {x:4.64,z:0,yaw:-pi/2,label:'Lateral derecho'},
+ {x:-1.84,z:4.24,yaw:pi,label:'Entrada · izquierda'},
+ {x:1.84,z:4.24,yaw:pi,label:'Entrada · derecha'}
 ]
 export const floorSlots=['Fondo','Centro','Entrada'].flatMap((side,i)=>[-1,1].map(s=>({
  x:s*2.65,z:(i-1)*2.6,yaw:-s*pi/2,label:side+(s<0?' · izquierda':' · derecha')

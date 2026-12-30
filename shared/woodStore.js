@@ -1,6 +1,6 @@
 import {CAPACITY} from './catalog.js'
 import {cellSize,validCell} from './vega.js'
-import {furniture} from './furniture.js'
+import {furniture,footprintSize} from './furniture.js'
 
 export {furniture}
 export const SHED_KG=20*CAPACITY
@@ -16,9 +16,9 @@ export function woodStock(stock){
 // La esquina de menor X y Z identifica el mueble incluso al girarlo.
 // Comprobar cada fila por separado respeta las lindes recortadas.
 export function footprint(plot,kind,cell,rot=0){
- if(typeof kind!=='string'||!Object.hasOwn(furniture,kind)||!validCell(plot,cell)||rot!==0&&rot!==1)return []
- if(furniture[kind].indoor||(kind==='cabin'||kind==='coop')&&rot!==0)return []
- const spec=furniture[kind],cols=rot?spec.rows:spec.cols,rows=rot?spec.cols:spec.rows
+ if(typeof kind!=='string'||!Object.hasOwn(furniture,kind)||!validCell(plot,cell))return []
+ if(furniture[kind].indoor||!Number.isInteger(rot)||rot<0||rot>3)return []
+ const {cols,rows}=footprintSize(kind,rot)
  if(cell%plot.cols+cols>plot.cols)return []
  const cells=[]
  for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){
@@ -37,11 +37,11 @@ export function placementError(plot,farm,kind,cell,rot=0){
  const cells=footprint(plot,kind,cell,rot)
  if(!cells.length)return 'El mueble debe caber entero dentro de la huerta.'
  if(!farm?.cells)return 'Consulta primero tu huerta.'
- // Entre la valla lateral y la linde apenas hay 37 cm. No se puede
- // cubrir la puerta de la huerta con ese lado del gallinero.
- if(kind==='coop'&&cell%plot.cols+furniture.coop.cols===plot.cols&&plot.gate){
+ // Deja libre la cancela del huerto incluso al girar el gallinero.
+ const {cols,rows}=footprintSize(kind,rot)
+ if(kind==='coop'&&cell%plot.cols+cols===plot.cols&&plot.gate){
   const gateRow=(plot.gate.z-plot.z)/cellSize-Math.floor(cell/plot.cols)
-  if(gateRow>0&&gateRow<furniture.coop.rows)return 'Deja libre la puerta de la huerta.'
+  if(gateRow>0&&gateRow<rows)return 'Deja libre la puerta de la huerta.'
  }
  for(const i of cells){
   if(farm.cells[i]&&farm.cells[i].type!=='soil')return 'Busca tierra libre de matas y regueras.'

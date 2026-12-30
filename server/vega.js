@@ -14,6 +14,7 @@ import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {ground} from '../world.js'
 import {recoverySpace,missionVehicle} from '../shared/driving.js'
 import {setupWoodStore} from './woodStore.js'
+import {woodTrade} from './woodSale.js'
 import {setupHenYard} from './henYard.js'
 import {setupPoplars} from './poplarBank.js'
 import {still} from '../shared/motion.js'
@@ -43,6 +44,8 @@ function collect(match,p,data){
  if(match.blessed(p))return {error:blessingMessage(match.blessings.get(p.id)-match.now)}
  const park=bikeParkAt(p)
  if(!park||p.vehicle||p.jump||p.vault||p.smoke||p.deck!=null||p.fishing||match.carrying(p))return invalid
+ // Estos encargos reservan otro vehículo incluso al bajar en la Vega o en la Nava.
+ if(p.navaRun||p.woodRun||p.huntPermit||p.riverTrip||p.lakeTrip||match.sphinx?.owner===p)return invalid
  const bike=match.cars.find(c=>c.vespino&&c.owner===p.id)
  if(bike?.driver!=null)return invalid
  const car=bike??{id:'vespino-'+p.id,car:true,seed:0,vespino:data.vespino,owner:p.id,
@@ -150,6 +153,7 @@ export async function setupVega(db,match,refreshWallet){
   try{
    if(p.swing)return reply(invalid)
    if(q.type==='bikeShop')return reply(await bikes.shop(p,q))
+   if(q.type==='woodSale')return reply(await woodTrade(users,match,p,q))
    if(q.type==='pigTrade')return reply(await match.pigs.trade(p,q))
    if(q.type==='hens')return reply(await yard.request(p,q))
    if(q.type==='navaShop')return reply(await fields.shop(p,q))
@@ -243,6 +247,7 @@ export async function setupVega(db,match,refreshWallet){
    }
    reply(invalid)
   }catch{
+   if(q.type==='woodSale')return reply({error:'No se pudo confirmar la venta. Revisa la leña y el extracto.'})
    if(q.type==='pigTrade')return reply({error:'No se pudo confirmar. Vuelve a consultar tu corral con Josua.'})
    if(q.type==='hens')return reply({error:'No se pudo confirmar. Vuelve a consultar tu gallinero.'})
    if(q.type==='bikeShop')return reply({error:'No se pudo confirmar. Vuelve a consultar el taller del Vespino.'})

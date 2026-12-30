@@ -78,13 +78,15 @@ En **Individual** y **Todos contra todos**. Al empezar a bajar desde Robledo hac
 
 **A la izquierda, las huertas y el río.** Las choperas separan grupos de parcelas. Los rótulos de las cancelas indican el dueño o el precio de cada una. Puedes entrar a pie en todas y llegar hasta la orilla del río El Cubillo. Por las lindes hay pasos de fauna hacia la huerta vecina y el camino. Los ciervos saltan la cerca y los jabalíes se cuelan bajo el travesaño. Solo puedes [trabajar la tierra](README.md#cómo-trabajar-tu-huerta) en tus propias parcelas.
 
+**El alguacil compra leña** en la calle Bolea, cerca del cruce con Milagros. Busca [el porche de ladrillo](/individual.html?vista=bolea-porche) y la cancela junto a la plaza del coche rojo. En Todos contra todos puedes [venderle troncos](README.md#vender-leña-al-alguacil) a una moneda cada uno.
+
 **Las cuatro choperas** están después de **V04, V09, V14 y V18** si vienes del pueblo. Deja el vehículo en el camino y entra a pie. Para talar por tu cuenta, termina la lección de Axel y [compra un hacha o una motosierra](README.md#leña-y-muebles-de-huerta) en Súper M o en el Estanco. Puedes hacerlo sin tener huerta. Busca un chopo de altura completa, acércate y mira hacia el tronco para usar la herramienta elegida en **Inventario → Suministros**. Con el hacha, cada golpe da una madera hasta diez. La motosierra derriba el chopo de una vez y entrega las que queden. Verás cómo rebrota y gana altura durante las 24 horas que tarda en poder cortarse de nuevo.
 
 En [Más madera](README.md#más-madera), Axel te acompaña a la Vega en el Ribera verde, te presta su hacha y te regala una mesa de trabajo. Durante la lección puedes hacer tu primer leñero a cualquier nivel. Consulta las [recetas](README.md#fabricar-muebles) en **Mi progreso → Muebles**. El **cobertizo** está disponible con la mesa. Desde el **nivel 7** puedes hacer más **leñeros** y fabricar el **armero**, el único mueble donde puedes guardar armas y munición.
 
-En [La cuenta de la vieja](README.md#la-cuenta-de-la-vieja), Axel señala el gallinero temporal a la izquierda de la entrada de la Vega. Al marcharte en el Ribera desaparece. El [gallinero propio](README.md#criar-gallinas) ocupa 2 × 3 casillas en tu huerta. La flecha apunta a la cancela sur. Desde ella verás el comedero a la izquierda y el agua a la derecha. Cruza el patio vallado para entrar en la caseta de los nidos.
+En [La cuenta de la vieja](README.md#la-cuenta-de-la-vieja), Axel señala el gallinero temporal a la izquierda de la entrada de la Vega. Al marcharte en el Ribera desaparece. El [gallinero propio](README.md#criar-gallinas) ocupa 2 × 3 casillas en tu huerta. La flecha del plano gira con el gallinero y apunta a la cancela. Desde ella verás el comedero a la izquierda y el agua a la derecha. Cruza el patio vallado para entrar en la caseta de los nidos.
 
-En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 5 casillas libres en tu huerta. La flecha en el borde sur del plano señala la puerta del porche. Tú y tus visitantes podéis cruzarla a pie. Dentro hay seis sitios de pared para las cabezas del [taller del Cazador](README.md#taxidermia-del-cazador).
+En el **nivel 15** puedes fabricar una **cabaña** por 200 de leña. Ocupa 5 × 5 casillas libres en tu huerta. La flecha del plano señala el porche. Para cambiar la orientación de la puerta, [gira la cabaña](README.md#cómo-colocar-mover-y-guardar-muebles) desde el plano de tu huerta. Tú y tus visitantes podéis cruzarla a pie. Dentro hay seis sitios de pared para las cabezas del [taller del Cazador](README.md#taxidermia-del-cazador).
 
 En el **nivel 16** puedes [decorar el interior](README.md#decorar-la-cabaña) con estanterías, mesas rústicas y vitrinas por 10, 12 y 18 de leña respectivamente. Hay seis huecos de suelo a ambos lados del pasillo. Solo el dueño decide qué se expone.
 
@@ -98,7 +100,9 @@ En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está proteg
 
 Desde la **Plaza Mayor**, sigue la pared blanca del Ayuntamiento hasta el portón negro. El paso estrecho dobla entre la ampliación y las casas de teja oscura y sale al [solar de tierra](/individual.html?vista=solar-ayuntamiento). A un lado verás la terraza y el tejadillo de la [calle Barcelona](/individual.html?vista=bajada-barcelona). Al otro, la curva ensanchada de Huertas.
 
-En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. En el tablón de Secretaría puedes [comprar huertas y anunciar las tuyas](README.md#cómo-comprar-y-vender-huertas). Puedes tener hasta dos. Desde tu primera compra puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino) en cualquiera de las cuatro señales **P · Vespino**. Hay una en la salida de Huertas frente al cuartel, otra en la placeta de tierra de Mayor con Zapateros y dos junto a la N-322, en la explanada de la farmacia y al pie del parque de la biblioteca.
+En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. En el tablón de Secretaría puedes [comprar huertas y anunciar las tuyas](README.md#cómo-comprar-y-vender-huertas). Puedes tener hasta dos. Desde tu primera compra puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino) en cualquiera de los once aparcamientos. En Robledo hay una señal **P · Vespino** en la salida de Huertas frente al cuartel, otra en la placeta de tierra de Mayor con Zapateros y dos junto a la N-322, en la explanada de la farmacia y al pie del parque de la biblioteca.
+
+**Fuera del pueblo** hay siete aparcamientos más. Encontrarás uno en cada extremo del camino de la Vega y del de la Nava. En El Cubillo están junto al paso hacia la Vega y a ambos extremos de la N-322.
 
 ### El Cubillo
 

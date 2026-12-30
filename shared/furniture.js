@@ -11,3 +11,22 @@ export const furniture={
  showcase:{name:'Vitrina',level:16,cost:18,cols:1,rows:1,indoor:true},
  aviary:{name:'Expositor de pájaros',level:18,cost:35,cols:1,rows:1}
 }
+
+// Cuartos de vuelta sobre Y, como en la escena. El frente (+Z) empieza
+// al sur. Se mantienen los valores 0 y 1 de los muebles antiguos.
+export const facing=['sur','este','norte','oeste']
+export function footprintSize(kind,rot=0){
+ const {cols,rows}=furniture[kind]
+ return rot%2?{cols:rows,rows:cols}:{cols,rows}
+}
+export function turnVector(x,z,rot=0){
+ switch(rot&3){
+  case 1:return {x:z,z:-x}
+  case 2:return {x:-x,z:-z}
+  case 3:return {x:-z,z:x}
+  default:return {x,z}
+ }
+}
+export function furnitureLocal({x,z,rot=0},worldX,worldZ){
+ return turnVector(worldX-x,worldZ-z,-rot)
+}

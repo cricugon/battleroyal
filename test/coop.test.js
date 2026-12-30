@@ -21,7 +21,6 @@ test('Gallinero · huella, entrada, estado público y paso libre ante la puerta 
  const plan=placementPlan(plot,farm,piece.kind,piece)
  assert.equal(plan.w,2)
  assert.equal(plan.h,3)
- assert.equal(plan.turn(),false)
  assert.equal(plan.error,null)
  assert.match(footprintImage(plan),/Entrada sur/)
  assert.match(planImage(plot,farm),/Gallinero.*Entrada sur/)
@@ -29,6 +28,13 @@ test('Gallinero · huella, entrada, estado público y paso libre ante la puerta 
  plan.choose(plot.cols-2,plot.rows/2-1)
  assert.match(plan.error,/puerta/)
  plan.choose(plot.cols-3,plot.rows/2-1)
+ assert.equal(plan.error,null)
+ assert.equal(plan.turn(),true)
+ assert.match(plan.error,/puerta/)
+ assert.equal(plan.w,3)
+ assert.equal(plan.h,2)
+ assert.match(footprintImage(plan),/Entrada este/)
+ plan.move(-1,0)
  assert.equal(plan.error,null)
 })
 
@@ -69,6 +75,27 @@ test('Gallinero · incluso al borde sur del huerto se puede rodear la valla y en
  const p={x:house.x+3,z:house.z+3.26,cabins:{[plot.id]:[house]}}
  walk(p,{x:house.x,z:p.z})
  walk(p,coopTask(house,2))
+})
+
+test('Gallinero · la cancela y los tres puestos se desplazan con la caseta en cada giro',()=>{
+ for(const [rot,[dx,dz]] of [[0,1],[1,0],[0,-1],[-1,0]].entries()){
+  const [house]=cabinLocations(plot,{furniture:[{...piece,rot}]},cellSize)
+  const cabins={[plot.id]:[house]}
+  const at=(x,z)=>({x:house.x+dz*x+dx*z,z:house.z-dx*x+dz*z})
+  assert.equal(house.x,plot.x+(rot%2?4.5:4)*cellSize)
+  assert.equal(house.z,plot.z+(rot%2?3:3.5)*cellSize)
+  const p={...at(0,3.8),cabins}
+  assert.equal(cabinRay(cabins,p.x,1,p.z,-dx,0,-dz,15)>6,true)
+  for(const [index,[x,z]] of [[-1.15,1.55],[1.15,1.55],[0,-2.05]].entries()){
+   walk(p,at(0,z))
+   walk(p,at(x,z))
+   assert.equal(stationAt(house,p),index)
+   walk(p,at(0,z))
+  }
+  const back=at(0,COOP.back)
+  assert.equal(canMoveVega(p,back.x,back.z),false)
+  walk(p,at(0,3.8))
+ }
 })
 
 test('Gallinero · Axel puede enseñar en el claro de la entrada y se puede salir tras cancelar',()=>{

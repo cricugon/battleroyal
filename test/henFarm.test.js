@@ -109,10 +109,10 @@ async function setup(t,extra={}){
  const hens=setupHenFarm(db,m,()=>.5),store=setupStore(db),wood=setupWoodStore(db)
  const get=()=>hens.request(p,{action:'info'},at=>at===null)
  const trade=(order,shop='super')=>store.trade(id,order,p,randomUUID(),shop)
- const action=(state,extra,where=cell)=>{
+ const action=(state,extra,where=cell,rot=0)=>{
   const {rev}=state.coops.find(row=>row.cell===where)
   return hens.request(p,{woodRev:state.woodRev,rev,plot:plot.id,cell:where,...extra},at=>{
-   assert.deepEqual(at,coopCenter(plot,{cell:where}))
+   assert.deepEqual(at,coopCenter(plot,{cell:where,rot}))
    return true
   })
  }
@@ -204,24 +204,25 @@ test('Gallinero · pienso, gallinaza y huevos pasan a las cuentas y se conservan
  assert.match(shopLabel(row.storeReceipts.at(-1)),/Huevo de corral × 40/)
 })
 
-test('Gallinero · al moverlo conserva gallinas y nidos, el plano antiguo no sirve y solo se recoge vacío',integration,async t=>{
+test('Gallinero · al moverlo y girarlo conserva gallinas y nidos, el plano antiguo no sirve y solo se recoge vacío',integration,async t=>{
  const {p,m,read,get,action,wood}=await setup(t,{henStock:{feed:1}})
  const run=(op,args={})=>wood.request(p,{type:'wood',op,kind:'coop',rev:p.wood.rev,plot:plot.id,cell,...args})
  const bought=await action(await get(),buy(1))
  assert.ok((await run('pack')).error)
  const to=cell+8
- assert.ok(!(await run('move',{cell:to,from:cell})).error)
+ assert.ok(!(await run('move',{cell:to,from:cell,rot:3})).error)
  assert.ok((await action(bought,buy(1))).error)
  let state=await get()
  assert.equal(state.coops.find(c=>c.cell===to).count,1)
- state=await action(state,care(0),to)
- state=await action(state,care(1),to)
+ state=await action(state,care(0),to,3)
+ state=await action(state,care(1),to,3)
+ assert.ok(!(await run('move',{cell:to,from:to,rot:2})).error)
  assert.equal((await read()).woodStorage[plot.id][to].hens.eggs,1)
  m.now+=day*6
  state=await get()
  assert.equal(state.coops.find(c=>c.cell===to).count,0)
  assert.ok((await run('pack',{cell:to})).error)
- state=await action(state,care(2),to)
+ state=await action(state,care(2),to,2)
  assert.equal(state.eggs,1)
  assert.ok(!(await run('pack',{cell:to})).error)
  assert.equal((await read()).wood.coop,1)

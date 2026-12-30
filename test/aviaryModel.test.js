@@ -42,19 +42,19 @@ test('Expositor · caben dos a los lados de la entrada sin tapar la puerta de la
 test('Expositor · la superficie de lluvia y los rayos siguen ambas aguas del modelo al girar',()=>{
  const roof=aviaryShell(),down=new Vector3(0,-1,0)
  assert.equal(roof.geometry,aviaryShell().geometry)
- for(const rot of [0,1]){
+ for(const rot of [0,1,2,3]){
   roof.rotation.y=rot*Math.PI/2
   roof.position.y=.02
   roof.updateMatrixWorld()
   const roofs={[plot.id]:[{...b,rot}]}
   for(const x of [-1.12,-.27,.14,1.14])for(const z of [-.61,0,.54]){
-   const u=rot?z:x,v=rot?x:z,y=aviaryRoofY(u,v,rot)
+   const u=rot%2?z:x,v=rot%2?x:z,y=aviaryRoofY(u,v,rot)
    const [hit]=new Raycaster(new Vector3(u,5,v),down).intersectObject(roof)
    assert.ok(Math.abs(hit.point.y-y)<.065)
    const d=cabinRay(roofs,b.x+u,5,b.z+v,0,-1,0,10)
    assert.ok(Math.abs(5-d-y)<1e-6)
   }
-  assert.equal(aviaryRoofY(rot?.9:0,rot?0:.9,rot),undefined)
+  assert.equal(aviaryRoofY(rot%2?.9:0,rot%2?0:.9,rot),undefined)
  }
 })
 

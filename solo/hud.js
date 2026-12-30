@@ -100,7 +100,7 @@ export function attachHUD(player,jump,cars,guns,select){
  }
  if(inNava(player.x,player.z)){
   showLake(player)
-  return drawNavaPlan(g,player,arrow)
+  return drawNavaPlan(g,player,arrow,true)
  }
  if(inCubillo(player.x,player.z)){
   showLake(player)

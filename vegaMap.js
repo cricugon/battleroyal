@@ -1,7 +1,7 @@
 import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega,trailHeads,trailZ,ridgeX,mountainEdge} from './shared/vega.js'
 import {cubillo,forecourtCars,exhibits,workshopWalls} from './shared/cubillo.js'
 import {vegaTurn} from './shared/vegaTravel.js'
-import {bikeParks} from './shared/bikeParks.js'
+import {townBikeParks,vegaBikeParks,cubilloBikeParks} from './shared/bikeParks.js'
 import {hallNotice} from './shared/townHall.js'
 import {huntTowers} from './shared/huntTowers.js'
 
@@ -47,6 +47,13 @@ export function atlas(p){
    <path d="M-9-3L0-9L9-3V8H-9Z" fill="#143d34" stroke="#f3cd81"/>
    <text y="5" text-anchor="middle" fill="#fff4d2" font-size="9" font-weight="bold">T${t.id}</text></g>`
  }
+ for(const park of vegaBikeParks){
+  ground+=`<g transform="translate(${dist(park.z)} ${110+park.x-frontage})">
+   <title>Aparcamiento de Vespino</title>
+   <path d="M0 0V12" stroke="white" stroke-width="2"/>
+   <rect x="-8" y="10" width="16" height="16" rx="3" fill="#104993" stroke="white"/>
+   <text y="23" text-anchor="middle" fill="white" font-size="14" font-weight="bold">P</text></g>`
+ }
  if(inVega(p.x,p.z)){
   const target=p.woodRun&&p.birdMarker
   if(target&&inVega(target.x,target.z)){
@@ -91,7 +98,19 @@ export function cubilloMap(g,p,solo=false){
   g.textAlign='center';g.font='bold 4px Arial'
   const labels=[[-65,-20,'Hostal La Vega'],[0,-35,'Taller García González'],[0,-2,'Explanada'],
    [-83,32,'← Robledo'],[0,32,'N-322'],[74,32,'Albacete · Arquillo →']]
-  if(!solo)labels.push([4,48,'↓ Volver a la Vega'])
+  if(!solo){
+   labels.push([4,53,'↓ Volver a la Vega'])
+   for(const park of cubilloBikeParks){
+    const x=park.x-cubillo.x,z=park.z-cubillo.z
+    // Apartar los rótulos de la flecha del jugador y del viaje a la Vega.
+    const u=Math.abs(x)<30?x+20:x,v=z+8
+    g.strokeStyle='#104993';g.lineWidth=.55
+    g.beginPath();g.moveTo(x,z);g.lineTo(u,v);g.stroke()
+    box(x,z,1.5,1.5,'#104993')
+    box(u,v,25,6.6,'#104993')
+    g.fillStyle='white';g.fillText('P · Vespino',u,v+1.5,23)
+   }
+  }
   for(const [x,z,str] of labels){
    const w=g.measureText(str).width
    box(x,z-1.42,w+6,7.5,'#102325')
@@ -177,7 +196,7 @@ export function markVega(g,marker,navaUnlocked=false,solo=false){
  if(!solo){
   labels.push([hallNotice,'Ayuntamiento',33])
   // Librar los números de Súper M y García Lorca, y el coche de la farmacia.
-  for(const q of bikeParks)labels.push([q,'P · Vespino',q.x<0?34:7,q.x<0?-36:70])
+  for(const q of townBikeParks)labels.push([q,'P · Vespino',q.x<0?34:7,q.x<0?-36:70])
  }
  for(const [q,txt,dy,dx=0] of labels){
   const [x,y]=marker([q.x,q.z])

@@ -18,7 +18,7 @@ const descriptions={
  armory:'Solo armas y munición · '+kg(ARMORY_KG),
  shed:'Capturas, semillas y más · '+kg(SHED_KG),
  coop:'Hasta 20 gallinas. Para criarlas, aprende con Axel en la Vega.',
- cabin:'Entra por la puerta sur para decorar las paredes y el interior.',
+ cabin:'Orienta la puerta en el plano y entra a decorar la cabaña.',
  table:'Para cualquier animal disecado en peana.',
  shelf:'Para conejo, perdiz o torcaz en peana.',
  showcase:'Para cualquier pieza en peana, tras el cristal.',

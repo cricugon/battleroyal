@@ -1,3 +1,5 @@
+import {turnVector} from './shared/furniture.js'
+
 // Cada pista contiene dos frases de 3,5 s, con sus pausas naturales.
 // Se carga solo al acercarse a una jaula ocupada por esa especie.
 const phrase=3.5,range=18
@@ -72,7 +74,8 @@ export function aviarySound(ctx,output,clips,random=Math.random){
   }
   if(voice){
    const offset=(voice.slot-1)*.658
-   const x=stand.x-p.x+(stand.rot?0:offset),z=stand.z-p.z-(stand.rot?offset:0)
+   const cage=turnVector(offset,0,stand.rot)
+   const x=stand.x-p.x+cage.x,z=stand.z-p.z+cage.z
    const level=.46*(1-d/range)**2
    voice.level.gain.setTargetAtTime(level,now,.04)
    voice.pan?.pan.setTargetAtTime(.8*(x*Math.cos(p.yaw)-z*Math.sin(p.yaw))/Math.max(1,Math.hypot(x,z)),now,.055)

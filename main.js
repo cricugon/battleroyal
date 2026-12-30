@@ -856,6 +856,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.weaponSkin=me.weaponSkin
   if(me.mission?.kind==='pigs'&&me.mission.phase==='offer'&&old?.mission?.phase==='finish'&&mode==='play')vega?.shopAtPig(true)
   if(old?.mission?.kind==='bikeIntro'&&!me.mission&&!me.dead&&mode==='play')vega?.shopAtBike()
+  if(old?.mission?.kind==='woodSale'&&old.mission.phase==='offer'&&!me.mission&&!me.dead&&mode==='play')vega?.sellWood()
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
    road?.close(false)

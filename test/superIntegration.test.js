@@ -17,7 +17,9 @@ import {taxidermyPrice,makeTrophy} from '../shared/taxidermy.js'
 import {dayAt} from '../shared/farming.js'
 import {xpForLevel} from '../shared/levels.js'
 import {vegaTurn,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
-import {bikeParks,bikeParkAt} from '../shared/bikeParks.js'
+import {townBikeParks as bikeParks,bikeParkAt,vegaBikeParks,navaBikeParks,cubilloBikeParks} from '../shared/bikeParks.js'
+import {woodBuyer} from '../shared/woodBuyer.js'
+import {woodSaleMs} from '../shared/woodSale.js'
 import {START as axel} from '../shared/birdSite.js'
 import {coopCenter,coopTask} from '../shared/coop.js'
 import {setupPublicRewards} from '../server/publicRewards.js'
@@ -589,6 +591,81 @@ test('Vespino personal · autorización, daños, recuperación, viaje y desconex
  const again=await owner.join()
  Object.assign(again.player,bikeParks[0].spaces[0])
  assert.equal((await again.vega(collect)).vespino,deed.vespino)
+})
+
+test('Alguacil · habla en su puerta, cobra solo la leña entregada y no repite el pago al saltar',integration,async t=>{
+ const {account,match,users}=await setup(t)
+ const owner=await account('Rita')
+ const key={_id:new ObjectId(owner.id)},wood={logs:16,rev:3,bench:true}
+ await users.updateOne(key,{$set:{wood,woodStorage:{V01:{0:{logs:34}}}}})
+ const {player:p,vega}=await owner.join()
+ await match.publicCoins.pending.get(owner.id)
+ const before=p.wallet
+ const talk={type:'woodSale',op:'talk'}
+ const sell={type:'woodSale',op:'sell',rev:3,count:7,price:200}
+ Object.assign(p,hallNotice)
+ assert.ok((await vega(talk)).error)
+ assert.ok((await vega(sell)).error)
+ Object.assign(p,woodBuyer)
+ assert.ok((await vega(talk)).offer)
+ assert.equal(p.cinematic,true)
+ assert.equal(p.woodSale.phase,'offer')
+ match.action(p,{type:'missionSkip'})
+ assert.ok(!p.cinematic)
+ assert.equal(p.wood.logs,16)
+ assert.ok((await vega({...sell,count:17})).error)
+ assert.ok((await vega({...sell,count:.5})).error)
+ const result=await vega(sell)
+ assert.equal(result.amount,7,result.error)
+ assert.equal(p.wallet,before+7)
+ assert.equal(p.woodSale.phase,'sold')
+ assert.equal(p.cinematic,true)
+ match.action(p,{type:'missionSkip'})
+ assert.equal(p.cinematic,false)
+ assert.ok((await vega(sell)).error)
+ const saved=await users.findOne(key)
+ assert.equal(saved.coins,before+7)
+ assert.equal(saved.woodStorage.V01[0].logs,34)
+ assert.deepEqual(saved.wood,{...wood,rev:4,logs:9})
+ assert.equal(p.wood.logs,9)
+ assert.equal(saved.walletPending.filter(l=>l.label.includes('Venta de leña')&&l.amount===7).length,1)
+})
+
+test('Alguacil · la escena termina sola y no se vende madera que ya se ha gastado',integration,async t=>{
+ const {account,match,users}=await setup(t)
+ const owner=await account('Belen'),key={_id:new ObjectId(owner.id)}
+ await users.updateOne(key,{$set:{wood:{logs:40,rev:1}}})
+ const {player:p,vega}=await owner.join()
+ Object.assign(p,woodBuyer)
+ assert.ok((await vega({type:'woodSale',op:'talk'})).offer)
+ p.woodSale.since-=woodSaleMs(p.woodSale)
+ match.wood.step(p)
+ assert.ok(!p.cinematic&&!p.woodSale)
+ await users.updateOne(key,{$inc:{'wood.logs':-20,'wood.rev':1}})
+ assert.ok((await vega({type:'woodSale',op:'sell',rev:1,count:40})).error)
+ assert.equal(p.wood.logs,20)
+ assert.equal((await vega({type:'woodSale',op:'sell',rev:2,count:20})).amount,20)
+ p.woodSale.since-=woodSaleMs(p.woodSale)
+ match.wood.step(p)
+ assert.ok(!p.cinematic&&!p.woodSale)
+ assert.equal(p.wood.logs,0)
+})
+
+test('Vespino · una sola moto en ambos extremos de Vega y Nava y en los accesos del Cubillo',integration,async t=>{
+ const {account,match,users}=await setup(t)
+ const owner=await account('Basilio')
+ await users.updateOne({_id:new ObjectId(owner.id)},{$set:{vespino:'red'}})
+ const {player:p,vega}=await owner.join()
+ let bike
+ for(const park of [...vegaBikeParks,...navaBikeParks,...cubilloBikeParks]){
+  Object.assign(p,park.spaces[0])
+  const result=await vega({type:'bike'})
+  assert.equal(result.vespino,'red',result.error)
+  bike??=p.vehicle
+  assert.equal(p.vehicle,bike)
+  assert.equal(bikeParkAt(bike),park)
+  match.park(p)
+ }
 })
 
 test('Vespino · se recupera la misma moto en el aparcamiento local y se respeta el aforo',integration,async t=>{

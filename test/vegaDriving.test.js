@@ -6,7 +6,8 @@ import {crashDamage,damageCar} from '../shared/carDamage.js'
 import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,trailZ,mountainEdge,vegaHeight} from '../shared/vega.js'
 import {cubillo,cubilloEntry,atCubilloExit,mechanic,insideWorkshop,practice} from '../shared/cubillo.js'
 import {vegaTurn,townReturn,atTurn,atEntry,travelPoint,farEnd} from '../shared/vegaTravel.js'
-import {bikeParks,bikeParkAt,onBikePavement} from '../shared/bikeParks.js'
+import {bikeParks,townBikeParks,vegaBikeParks,navaBikeParks,cubilloBikeParks,bikeParkAt,onBikePavement} from '../shared/bikeParks.js'
+import {navaEntry,navaEnd} from '../shared/nava.js'
 import {bonanzaGate,west,east,atBonanza,atRobledoExit,atArquilloExit,highwayPoint,roadSpaces} from '../shared/n322.js'
 
 const bundle={exports:{}}
@@ -153,10 +154,10 @@ test('N-322 · entradas separadas del aviso, con coche, Vespino, Montero y a pie
  assert.ok(atRobledoExit(car))
 })
 
-function follow(car,x,z){
+function follow(car,x,z,cars=[car]){
  const angle=Math.atan2(x-car.x,z-car.z)-car.yaw
  const right=-2*Math.atan2(Math.sin(angle),Math.cos(angle))
- drive(car,{forward:car.speed<4?1:0,right},.05,[car])
+ drive(car,{forward:car.speed<4?1:0,right},.05,cars)
  assert.ok(car.speed>0,'Obstáculo en '+[car.x,car.z,car.yaw])
 }
 
@@ -269,8 +270,9 @@ test('Vespino · solo monta el propietario y no se ocupa una plaza pública al r
  assert.equal(m.x,vegaEntry.x)
 })
 
-test('Vespino · los cuatro aparcamientos tienen cinco plazas accesibles y salida con las contiguas ocupadas',()=>{
- assert.equal(bikeParks.length,4)
+test('Vespino · los once aparcamientos tienen cinco plazas accesibles y salida con las contiguas ocupadas',()=>{
+ assert.equal(townBikeParks.length,4)
+ assert.equal(bikeParks.length,11)
  const group=bikeParks.flatMap(park=>{
   assert.equal(park.spaces.length,5)
   for(const p of park.spaces){
@@ -286,9 +288,44 @@ test('Vespino · los cuatro aparcamientos tienen cinco plazas accesibles y salid
   const door=exitPoint(m,fleet)
   assert.equal(nearCar(fleet,{...door,id:m.owner}),m)
   const moving={...m}
+  if(vegaBikeParks.includes(bikeParkAt(m))){
+   // Antes del otro lado del camino hay que girar para seguir la valla.
+   for(const direction of [1,-1]){
+    const v={...m}
+    for(let i=0;i<80&&Math.abs(v.z-m.z)<9;i++){
+     follow(v,vegaEntry.x,v.x>vegaEntry.x+2.35?m.z:v.z+direction*3,fleet)
+    }
+    assert.ok(direction*(v.z-m.z)>=9)
+   }
+   continue
+  }
   for(let i=0;i<45;i++)drive(moving,{forward:1},.05,fleet)
   // Al acelerar en línea recta se sale de la explanada.
   assert.ok((moving.x-m.x)*Math.sin(m.yaw)+(moving.z-m.z)*Math.cos(m.yaw)>8)
+ }
+})
+
+test('Vespino · los aparcamientos rurales quedan fuera del viaje y no obstruyen las llegadas',()=>{
+ const entries=[
+  [vegaBikeParks[0],vegaEntry,6],
+  [vegaBikeParks[1],farEnd,6],
+  [navaBikeParks[0],navaEntry,7],
+  [navaBikeParks[1],navaEnd,7],
+  [cubilloBikeParks[0],cubilloEntry,8],
+  [cubilloBikeParks[1],west,12,highwayPoint(bonanzaGate,'cubillo')],
+  [cubilloBikeParks[2],east,12,{...east,z:east.z-3,yaw:Math.PI/2}]
+ ]
+ const fleet=entries.flatMap(([park])=>park.spaces).map(({x,z,yaw},owner)=>vehicle({...bike,owner,id:'moto'+owner},x,z,yaw))
+ for(const [park,p,radius,point=p] of entries){
+  const distance=Math.hypot(p.x-park.x,p.z-park.z)
+  assert.ok(distance<25&&distance>=radius+4.6)
+  assert.equal(bikeParkAt(p),undefined)
+  for(let j=0;j<=32;j++){
+   const x=p.x+(park.x-p.x)*j/32,z=p.z+(park.z-p.z)*j/32
+   assert.ok(canMove(p,x,z))
+  }
+  const slot=roadSpaces(point).next().value
+  for(const model of [bike,{}])assert.ok(recoverySpace(vehicle(model,slot.x,slot.z,slot.yaw),fleet,[]))
  }
 })
 

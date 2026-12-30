@@ -108,7 +108,7 @@ export function aviaryShell(){
 export function aviaryBirds({birds,cell,rot}){
  const root=new T.Group()
  root.name='Expositor · Pájaros'
- root.rotation.y=rot?PI/2:0
+ root.rotation.y=(rot??0)*PI/2
  for(const bird of birds){
   const node=makeSongbird(bird)
   node.scale.multiplyScalar(1.28)

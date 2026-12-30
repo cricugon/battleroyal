@@ -54,8 +54,8 @@ export function createCoopVisit(p,{request,message,now}){
    show('Gallinero · '+plot,'Completa «'+TITLE+'» con Axel en el parque de Angelón.')
    return
   }
-  if(visit?.plot!==plot||visit.cell!==b.cell){
-   visit={plot,cell:b.cell,retry:0}
+  if(visit?.plot!==plot||visit.cell!==b.cell||visit.rot!==b.rot){
+   visit={plot,cell:b.cell,rot:b.rot,retry:0}
    show('Gallinero · '+plot,'Consultando los cuidados…')
   }
   if(!visit.pending&&now()>=visit.retry)send(visit,{action:'info'})

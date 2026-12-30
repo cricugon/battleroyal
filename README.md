@@ -209,7 +209,7 @@ En **Automático**, si necesitas seguir girando al llegar al borde de la pantall
 
 Solo en **Todos contra todos**, tras **2 minutos sin conductor** el coche vuelve reparado a su plaza original. Si la plaza está ocupada, espera a que se despeje. Si alguien vuelve a subir, el plazo empieza de nuevo cuando se baja.
 
-**Vespino.** Desde que compras tu primera [huerta en la Vega](#la-vega-del-cubillo), puedes [recoger tu ciclomotor](#cómo-recoger-tu-vespino) en cualquiera de los cuatro aparcamientos de Robledo. Solo tú puedes conducirlo. Alcanza **50 km/h de serie** y hasta **90 km/h** con las [mejoras de Cristóbal](#taller-de-vespino). Aguanta choques y disparos, aunque el piloto sigue expuesto fuera de las zonas seguras.
+**Vespino.** Desde que compras tu primera [huerta en la Vega](#la-vega-del-cubillo), puedes [recoger tu ciclomotor](#cómo-recoger-tu-vespino) en cualquiera de los once aparcamientos de Robledo, la Vega, la Nava y El Cubillo. Solo tú puedes conducirlo. Alcanza **50 km/h de serie** y hasta **90 km/h** con las [mejoras de Cristóbal](#taller-de-vespino). Aguanta choques y disparos, aunque el piloto sigue expuesto fuera de las zonas seguras.
 
 **Averías.** Seis choques a **40 km/h o más** destruyen un coche nuevo. Las pickups de misión llevan un refuerzo adicional para los golpes. A partir de 25 km/h ya acumula daños. También puede explotar tras unos 50 impactos de fusil de asalto a corta distancia en la carrocería. El indicador del salpicadero muestra la resistencia restante. Por debajo del 80 % sale humo y el motor pierde potencia. Al 25 % aparece un aviso para frenar y bajar. La explosión mata al conductor. Si la provoca un rival, suma una baja. El coche vuelve a su aparcamiento tras 12 segundos si la plaza está libre.
 
@@ -700,6 +700,14 @@ Un chopo intacto da **10 maderas** en total entre todos los jugadores. Los corte
 
 **Las 24 horas de crecimiento empiezan al caer el chopo.** Del tocón salen brotes a las 6 horas. A las 12 horas verás un chopo joven y a las 18 uno mediano, con más ramas y hojas. Cuando recupera toda su altura a las 24 horas, puedes volver a cortarlo con cualquiera de las dos herramientas.
 
+#### Vender leña al alguacil
+
+En **Todos contra todos**, ve a la **calle Bolea**, casi en la esquina con Milagros. Busca el porche de ladrillo con verja marrón y cancela oscura, donde suele aparcar un coche rojo. El coche se puede conducir y quizá no esté allí.
+
+Acércate a pie al círculo de la puerta y pulsa **E** o toca **Alguacil · Vender leña**. Tras la charla puedes escribir una cantidad, usar **−** y **+** o elegir **Todo**. El alguacil paga **1 moneda por tronco**. Solo cuenta la leña que llevas encima. Si quieres vender la del leñero o el cobertizo, sácala antes.
+
+Pulsa **Vender** para entregarle la leña o **Cancelar** para quedártela. El cobro aparece en el extracto. Puedes saltar la charla y la entrega sin cambiar el trato.
+
 #### Fabricar muebles
 
 En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar muebles en cualquier sitio a pie, incluso si aún no tienes huerta. En **Mi progreso → Muebles** puedes consultar el nivel de cada receta, su coste y el espacio que ocupa.
@@ -718,7 +726,7 @@ En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I**
 
 El nivel solo se exige al fabricar por libre. Puedes usar todos tus muebles anteriores y el primer leñero que haces con Axel en [Más madera](#más-madera).
 
-La flecha del plano marca la puerta de la **cabaña**, en el centro del lado sur. Tú y tus visitantes podéis entrar y salir a pie por esa puerta. Solo tú puedes cambiar la decoración.
+La flecha del plano marca la puerta de la **cabaña** y gira con el porche. Tú y tus visitantes podéis entrar y salir a pie por esa puerta. Solo tú puedes cambiar la decoración.
 
 En **Todos contra todos**, solo el **armero** admite depósitos de armas y munición. Si ya tenías munición en un cobertizo, puedes sacarla y llevarla al armero.
 
@@ -753,7 +761,7 @@ Solo tú puedes cambiar los pájaros de tu expositor. Puedes moverlo con las ave
 
 1. Desde el **nivel 12** puedes fabricar y colocar el gallinero aunque aún tengas pendiente [La cuenta de la vieja](#la-cuenta-de-la-vieja). Completa la lección para ponerlo en marcha.
 2. Habla con Axel en su árbol. Elige la huerta, la fila y la columna del gallinero y compra hasta **20 gallinas por gallinero** a **1.000 monedas** cada una. Axel las lleva allí. Compra pienso en **Huerta → Gallinas** en Súper M o el estanco.
-3. Entra por la cancela sur. A la izquierda tienes el comedero y a la derecha el bebedero. Junto a cada uno pulsa **E** o toca la acción. Cada día de Madrid, reparte una ración por gallina (2 monedas) y cambia el agua (gratis). Si amplías el grupo ese día, solo gastarás las raciones nuevas.
+3. Entra por la cancela que señala la flecha del plano. A la izquierda tienes el comedero y a la derecha el bebedero. Junto a cada uno pulsa **E** o toca la acción. Cada día de Madrid, reparte una ración por gallina (2 monedas) y cambia el agua (gratis). Si amplías el grupo ese día, solo gastarás las raciones nuevas.
 4. Al completar los dos cuidados cada gallina pone un huevo de **5 a 10 monedas** y añade gallinaza para **0,2 ha** a tus reservas de la Nava. Con 20 gallinas son 40 monedas de pienso, 20 huevos y abono para 4 ha. Entra bajo techo a recoger los huevos. Se acumulan en los nidos hasta que los recojas. Vende la cesta en cualquiera de las dos tiendas.
 5. Cada día sin completar ambas tareas se pierde esa producción. Tras **cuatro días completos seguidos** sin los dos cuidados, las gallinas desatendidas mueren. No hace falta recoger los huevos cada día.
 
@@ -763,11 +771,13 @@ Solo el dueño puede atenderlas. Puedes trasladar el gallinero en la misma huert
 
 Desde cualquier lugar a pie, abre **Inventario → Mesa de trabajo → Mis huertas** y elige una parcela tuya. Verás el plano completo.
 
-- **Para mover un mueble**, toca cualquiera de las casillas que ocupa y pulsa **Mover**. Dentro de la misma huerta conserva todo su contenido. Si estás junto a un mueble de almacenamiento también puedes abrirlo y pulsar **Mover**.
+- **Para mover o girar un mueble**, toca cualquiera de las casillas que ocupa y pulsa **Mover o girar**. Dentro de la misma huerta conserva todo su contenido. Si estás junto a un mueble de almacenamiento también puedes abrirlo y pulsar **Mover**.
 - **Para guardarlo en el inventario**, selecciónalo en el plano y pulsa **Guardar**. Tiene que estar vacío. Para llevarlo a otra huerta, guárdalo y vuelve a colocarlo allí.
 - **Para colocar un mueble nuevo o guardado**, pulsa **Colocar** en su ficha de la mesa de trabajo y elige la huerta.
 
-Al colocar o mover, toca la casilla donde quieres la esquina superior izquierda. Verás en el plano las casillas que ocupará el mueble hacia la derecha y hacia abajo. Puedes tocar otro punto, ajustar con las flechas o girar el cobertizo o el expositor con **Girar** (**R**). Deja toda la superficie dentro de la parcela, libre de matas, regueras y otros muebles. Confirma con **Colocar** o **Mover**.
+Al colocar o mover, toca la casilla donde quieres la esquina superior izquierda. Verás en el plano las casillas que ocupará el mueble hacia la derecha y hacia abajo. Puedes tocar otro punto o ajustar con las flechas.
+
+Pulsa **Girar** o **R** para dar un cuarto de vuelta. Funciona con la cabaña, el gallinero, el cobertizo, el armero, el leñero y el expositor de pájaros. Puedes girarlos en su sitio. La flecha indica hacia dónde mira el frente. Con la cabaña gira también la decoración. Deja toda la superficie dentro de la parcela, libre de matas, regueras y otros muebles. Pulsa **Colocar** si es nuevo o **Confirmar** si ya estaba en el terreno.
 
 En móvil, **Ampliar** agranda las casillas y permite desplazar el plano con el dedo. **Ver todo** recupera la vista de la parcela entera. También puedes elegir un mueble de la lista por su fila y columna, o tocar una casilla libre y elegir allí mismo un mueble del inventario.
 
@@ -797,12 +807,15 @@ Si ya tenías tres huertas al cambiar el límite, al entrar en **Todos contra to
 
 Con la primera huerta recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas la misma moto aunque vendas todas tus huertas y vuelvas a comprar.
 
-Busca **P · Vespino** en el mapa de **Todos contra todos**. Si ya tienes moto, también verás una **P** azul en el minimapa al acercarte. Cada aparcamiento tiene cinco plazas.
+Busca las señales **P** en los mapas de **Todos contra todos**. Si ya tienes moto, también verás una **P** azul en el minimapa al acercarte. Cada aparcamiento tiene cinco plazas.
 
 - **Huertas**, frente al cuartel de la Guardia Civil.
 - **N-322**, junto a la farmacia, en la explanada de la calle Nueva.
 - **Mayor con Zapateros**, en la placeta de tierra.
 - **N-322**, en la explanada de abajo del parque de la biblioteca.
+- **La Vega**, a ambos extremos del camino, junto al acceso desde Robledo y la Nava y al paso hacia El Cubillo.
+- **La Nava**, junto a la entrada desde Robledo y a la salida hacia la Vega.
+- **El Cubillo**, en el acceso desde la Vega y en los dos extremos de la N-322, hacia Robledo y hacia el Arquillo.
 
 Acércate a pie y pulsa **E**, usa el botón de interacción del mando o toca **Recoger mi Vespino**. Si hay una plaza libre, aparecerás ya montado. Si están todas ocupadas, tu moto se queda donde la dejaste. Puedes recuperarla desde cualquier aparcamiento, incluso si la dejaste lejos. Al desconectarte se retira de la partida y puedes volver a recogerla en la siguiente sesión. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
 

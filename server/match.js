@@ -269,7 +269,7 @@ export class Match{
   if(p.kartTrial)return this.karts
   if(p.riverTrip)return this.river
   if(p.birdRun)return this.birds
-  if(p.woodRun)return this.wood
+  if(p.woodRun||p.woodSale)return this.wood
   if(p.navaRun)return this.nava
   if(p.pigRun)return this.pigs
   if(this.crayfish.owner===p)return this.crayfish
@@ -1134,7 +1134,7 @@ export class Match{
    }
    if(p.kartTrial){this.karts.step(p);continue}
    if(p.riverTrip)this.river.step(p)
-   if(p.swing||p.woodRun)this.wood?.step(p)
+   if(p.swing||p.woodRun||p.woodSale)this.wood?.step(p)
    if(p.navaRun)this.nava.step(p)
    if(p.pigRun)this.pigs.step(p)
    if(p.henChore&&now-p.henChore.since>=CHORE_MS)this.endHenChore(p)

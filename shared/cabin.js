@@ -1,10 +1,10 @@
-import {furniture} from './furniture.js'
+import {furniture,furnitureLocal,turnVector} from './furniture.js'
 import {coopCenter,coopPass,coopRay,inCoop} from './coop.js'
 import {publicBirds,atAviary,aviaryRay} from './aviary.js'
 import {floorSlots,roomSizes,wallSlots,publicRoom} from './taxidermy.js'
 
 // Coordenadas locales en metros respecto al centro de la huella de 5 × 5.
-// La puerta está en el centro de la fachada sur (+Z).
+// La puerta está en el centro de la fachada frontal (+Z local).
 export const CABIN={
  halfX:4.75,halfZ:4.35,door:2.2,wall:.2,top:3.22,rise:2.46,doorHeight:2.53,
  windowWidth:1.62,sill:.92,head:2.3,frontWindow:3.38,postZ:5.05,posts:[-4.59,-2.36,2.36,4.59]
@@ -17,9 +17,9 @@ export function cabinLocations(plot,farm,cellSize){
  const {cols,rows}=furniture.cabin
  const result=[]
  for(const {cell,kind,count,mask,eggs,rot,birds,room} of farm?.furniture??[]){
-  if(kind==='cabin')result.push({cell,x:plot.x+(cell%plot.cols+cols/2)*cellSize,z:plot.z+(Math.floor(cell/plot.cols)+rows/2)*cellSize,
+  if(kind==='cabin')result.push({cell,...(rot&&{rot}),x:plot.x+(cell%plot.cols+cols/2)*cellSize,z:plot.z+(Math.floor(cell/plot.cols)+rows/2)*cellSize,
    ...(room&&{room:publicRoom(room)})})
-  if(kind==='coop')result.push({...coopCenter(plot,{cell}),count:count??0,mask:mask??0,eggs:eggs??0})
+  if(kind==='coop')result.push({...coopCenter(plot,{cell,rot}),count:count??0,mask:mask??0,eggs:eggs??0})
   if(kind==='aviary')result.push({kind,cell,rot:rot??0,x:plot.x+(cell%plot.cols+.5)*cellSize,
    z:plot.z+(Math.floor(cell/plot.cols)+.5)*cellSize,
    birds:publicBirds(birds)})
@@ -29,7 +29,12 @@ export function cabinLocations(plot,farm,cellSize){
 
 const {halfX:X,halfZ:Z,door,wall,top,rise,doorHeight,windowWidth,sill,head,frontWindow,postZ,posts}=CABIN
 export function inCabin(buildings,x,z){
- return buildings?.some(b=>b.kind==='coop'?inCoop(b,{x,z}):b.kind!=='aviary'&&Math.abs(x-b.x)<X&&Math.abs(z-b.z)<Z)??false
+ return buildings?.some(b=>b.kind==='coop'?inCoop(b,{x,z}):insideCabin(b,x,z))??false
+}
+export function insideCabin(b,x,z,inset=0){
+ if(b.kind)return false
+ const pos=furnitureLocal(b,x,z)
+ return Math.abs(pos.x)<X-inset&&Math.abs(pos.z)<Z-inset
 }
 
 function blocked(x,z,r){
@@ -101,31 +106,32 @@ export function cabinPass(p,buildings,x,z,r){
    if(!coopPass(p,b,x,z,r))return false
    continue
   }
-  const u=x-b.x,v=z-b.z
-  if(b.room&&Math.abs(u)<X&&Math.abs(v)<Z&&!roomPass(b.room,u,v,p.x-b.x,p.z-b.z,r))return false
+  const {x:u,z:v}=furnitureLocal(b,x,z),from=furnitureLocal(b,p.x,p.z)
+  if(b.room&&Math.abs(u)<X&&Math.abs(v)<Z&&!roomPass(b.room,u,v,from.x,from.z,r))return false
   if(!blocked(u,v,r))continue
   // Si alguien mueve la casa mientras otro jugador está sobre la nueva
   // línea de pared, puede salir de ella sin quedar atrapado.
-  if(!blocked(p.x-b.x,p.z-b.z,r))return false
+  if(!blocked(from.x,from.z,r))return false
  }
  return true
 }
 
 // La puerta y los huecos de las ventanas dejan pasar la línea de visión.
 // Las dos aguas del tejado y los hastiales cubren el resto del interior.
-export function cabinRay(cabins,x,y,z,dx,dy,dz,limit){
+export function cabinRay(cabins,x,y,z,vx,dy,vz,limit){
  if(!cabins)return limit
  const slope=rise/X
  for(const list of Object.values(cabins))for(const b of list){
   if(b.kind==='aviary'){
-   limit=aviaryRay(b,x,y,z,dx,dy,dz,limit)
+   limit=aviaryRay(b,x,y,z,vx,dy,vz,limit)
    continue
   }
   if(b.kind==='coop'){
-   limit=coopRay(b,x,y,z,dx,dy,dz,limit)
+   limit=coopRay(b,x,y,z,vx,dy,vz,limit)
    continue
   }
-  const u=x-b.x,v=z-b.z
+  const {x:u,z:v}=furnitureLocal(b,x,z)
+  const {x:dx,z:dz}=turnVector(vx,vz,-(b.rot??0))
   if(Math.abs(u)>X+limit||Math.abs(v)>Z+limit||Math.abs(u*dz-v*dx)>7)continue
   if(b.room)limit=roomRay(b.room,u,y,v,dx,dy,dz,limit)
   for(const s of [-1,1]){

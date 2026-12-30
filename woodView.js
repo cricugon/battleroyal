@@ -19,6 +19,8 @@ import {nearPoplar,poplars,felled,treeHits,HITS_PER_TREE} from './shared/poplar.
 import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError,cuttingTool} from './shared/woodLesson.js'
 import {TITLE as henTitle,hasHenRequirements,henAside} from './shared/henLesson.js'
 import {createHenLessonView} from './henLessonView.js'
+import {woodSaleScene} from './woodSaleScene.js'
+import {woodBuyer} from './shared/woodBuyer.js'
 
 const {smoothstep:step}=MathUtils
 function bench(){
@@ -163,14 +165,23 @@ function nextTree(p,now){
 export function createWoodView(scene,driverModel){
  const halo=beacon(),yard=createHenLessonView(scene,driverModel)
  scene.add(halo.group,halo.diamond)
- let cast
+ let cast,sale
  function hide(){
   halo.group.visible=halo.diamond.visible=false
   yard.hide()
   cast?.dispose()
   cast=null
+  sale?.dispose()
+  sale=null
  }
  function paint(p,m,car,playing,now){
+  if(m?.kind==='woodSale'){
+   if(!sale){
+    hide()
+    sale=woodSaleScene(scene,driverModel,m)
+   }
+   return sale.paint(now)
+  }
   const hens=m?.kind==='hens',run=m?.kind==='wood'||hens
   if(!run)hide()
   else halo.group.visible=halo.diamond.visible=false
@@ -197,6 +208,12 @@ export function createWoodView(scene,driverModel){
   if(!run&&!p.woodDone&&!p.woodSaving&&p.birdsDone&&!p.birdsPending&&!saleFirst(p,now)&&!inVega(p.x,p.z)){
    mark(START,TITLE,'start',REACH)
    if(atAxel(p))return task(birdWait(p,now)||'Axel quiere enseñarte las choperas de la Vega.','Hablar con Axel','woodStart')
+  }
+  if(!m&&playing&&gap(p,woodBuyer)<65){
+   halo.update(woodBuyer,'load',now,1.32)
+   halo.group.visible=true
+   halo.group.scale.y=.35
+   halo.diamond.visible=gap(p,woodBuyer)>3
   }
   if(!run||m.phase==='cut'){
    const tree=onFoot(p)&&!p.birdBlocked&&nearPoplar(p,p.poplars,now)

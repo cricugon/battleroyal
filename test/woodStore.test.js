@@ -120,13 +120,15 @@ test('Interior · paredes, soportes, privacidad, traslado y recuperación sin du
  assert.ifError((await make('move',1,{to:5})).error)
  assert.ok((await run('pack')).error)
  const dest=cell+2
- assert.deepEqual((await run('move',{kind:'cabin',cell:dest,from:cell})).filled,[dest])
+ assert.deepEqual((await run('move',{kind:'cabin',cell:dest,from:cell,rot:3})).filled,[dest])
  const publicFarm=(await gardens.nearby(plot.gate.z)).farms[key]
+ assert.equal(publicFarm.furniture[0].rot,3)
  assert.doesNotMatch(JSON.stringify(publicFarm),/colmillos|torcaz|"id"|"name"/)
  assert.equal(publicFarm.furniture[0].room.floor[5].trophy.species,'lynx')
  const next=setupWoodStore(db)
  const open=()=>next.request(p,{op:'room',plot:key,cell:dest})
  const saved=await open()
+ assert.equal(saved.farm.furniture[0].rot,3)
  assert.deepEqual(saved.trophies,[])
  assert.deepEqual(saved.room.walls[0],head)
  assert.deepEqual(saved.room.floor[5].trophy,lynx)
@@ -293,8 +295,10 @@ test('Gallinero · se fabrica a nivel 12 antes de aprender a criar gallinas',int
   assert.match((await run(op,{id:'logs',count:1,kind:'rack'})).error,/gallinas/)
  }
  const move=rot=>run('move',{kind:'coop',from:cell,cell:cell+1,rot})
- assert.ok((await move(1)).error)
- assert.equal((await move(0)).farm.furniture[0].cell,cell+1)
+ assert.ok((await move(4)).error)
+ const [turned]=(await move(1)).farm.furniture
+ assert.equal(turned.cell,cell+1)
+ assert.equal(turned.rot,1)
  const packed=await run('pack',{cell:cell+1})
  assert.equal(packed.wood.coop,1)
  assert.equal(packed.farm.furniture.length,0)
@@ -321,7 +325,10 @@ test('Cabaña · 25 casillas, sin almacén ni cultivo debajo, se mueve y se reco
  assert.equal((await read()).woodStorage,undefined)
  const relocate=args=>run('move',{kind:'cabin',from:cell,...args})
  assert.ok((await relocate({cell:plot.cols-3})).error)
- assert.ok((await relocate({rot:1})).error)
+ for(const rot of [1,2,3,0]){
+  assert.equal((await relocate({rot})).farm.furniture[0].rot,rot)
+  assert.equal((await read()).farms[key].furniture[0].rot,rot)
+ }
  const moved=await relocate({cell:cell+2})
  assert.deepEqual(moved.farm.furniture,[{kind:'cabin',cell:cell+2,rot:0}])
  const packed=await run('pack',{cell:cell+2})
@@ -392,7 +399,7 @@ test('Plano · el dueño puede colocar, mover y guardar desde el pueblo, incluso
    assert.ok(refused.error&&!refused.farm&&!refused.filled)
   }
  }
- for(const bad of [{from:String(cell)},{from:cell+1},{cell:-1},{cell:24},{cell:{x:1}},{rot:3},
+ for(const bad of [{from:String(cell)},{from:cell+1},{cell:-1},{cell:24},{cell:{x:1}},{rot:4},{rot:-1},{rot:1.5},{rot:'1'},
   {plot:key+'.cells'},{plot:{$in:[key]}},{kind:'shed'},{kind:'constructor'},{rev:0}]){
   assert.ok((await store.request(p,{...order,...bad})).error)
  }

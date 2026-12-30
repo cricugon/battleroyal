@@ -2,7 +2,7 @@ import {street,roads} from './world.js'
 import {inCubillo,mechanic,cubilloEntry} from './shared/cubillo.js'
 import {west,east} from './shared/n322.js'
 import {atFarEnd,farEnd} from './shared/vegaTravel.js'
-import {bikeParks} from './shared/bikeParks.js'
+import {bikeParks,townBikeParks} from './shared/bikeParks.js'
 import {inVega} from './shared/vega.js'
 import {inNava,navaEntry,navaEnd} from './shared/nava.js'
 import {localNavaMap} from './navaMap.js'
@@ -220,7 +220,7 @@ export function missionPin(g,marker,point){
 
 export function parkingIcons(g,cars,marker,showBikes=false){
  const labels=pins.map(marker)
- if(showBikes)for(const {x,z} of bikeParks)labels.push(marker([x,z]))
+ if(showBikes)for(const {x,z} of townBikeParks)labels.push(marker([x,z]))
  for(const c of cars){
   if(c.driver||c.destroyed||c.owner!=null)continue
   const [x,y]=marker([c.x,c.z])
@@ -327,7 +327,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   }
   if(p.hasVespino)for(const park of bikeParks){
    const u=park.x-x,v=park.z-z,d=u*u+v*v
-   if(d<15**2||d>86**2)continue
+   if(d<11**2||d>86**2)continue
    const X=n+scale*(u*a-v*b),Y=n+scale*(u*b+v*a)
    // Junto a la farmacia, la P queda al lado del icono del turismo.
    const next=cars.some(c=>!c.driver&&!c.destroyed&&c.owner==null&&Math.hypot(c.x-park.x,c.z-park.z)<12)
