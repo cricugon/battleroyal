@@ -126,7 +126,7 @@ export async function setupKart(app,db,auth,match,clients,online){
   const user=await auth.identify(req,{forRoster:q.op==='start'||q.op==='presence'})
   if(!user)return res.status(401).json({error:'Vuelve a iniciar sesión.'})
   const {id}=user
-  const report=(session,active)=>online?.heartbeat({user,headers:req.headers,key:auth.sessionKey(req),
+  const report=(session,active)=>online?.heartbeat({user,headers:req.headers,key:auth.sessionKey(req),networkTag:auth.networkTag?.(req),
    mode:'Contrarreloj',session,now:Date.now(),ttl:active?35000:0})
   switch(q.op){
    case 'profile':return res.json(profile(await account.read(id)))

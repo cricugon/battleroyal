@@ -42,7 +42,7 @@ export class OnlineRoster{
  }
  // Individual y Contrarreloj solo usan HTTP. Su actividad caduca aunque
  // se pierda el mensaje de salida al cerrar una pestaña.
- heartbeat({user,headers,key,session,mode,now,ttl}){
+ heartbeat({user,headers,key,networkTag,session,mode,now,ttl}){
   // Puede haber varias pestañas de Individual. En cambio, al volver a
   // la meta la nueva tanda sustituye a la anterior para toda la cuenta.
   const solo=mode==='Individual',entries=solo?this.individual:this.trials
@@ -54,11 +54,11 @@ export class OnlineRoster{
   const joinedAt=prev?.session===session?prev.player.joinedAt:now
   const player=profile(user,detectDevice(headers),joinedAt,mode)
   if(prev?.session===session&&prev.key===key&&prev.until>now){
-   Object.assign(prev,{player,until:now+ttl})
+   Object.assign(prev,{player,networkTag,until:now+ttl})
    return
   }
   prev?.inbox?.close()
-  entries.set(id,{player,key,session,until:now+ttl})
+  entries.set(id,{player,key,networkTag,session,until:now+ttl})
  }
  revoke(key){
   for(const entries of [this.individual,this.trials]){

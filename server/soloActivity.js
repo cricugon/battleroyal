@@ -69,7 +69,7 @@ export async function setupSoloActivity(app,db,auth,clients,publicRewards,online
   try{
    const result=await sessions.updateOne(filter,[{$set:fields}],{upsert:canStart})
    if(result.matchedCount||result.upsertedCount){
-    online?.heartbeat({user,headers:req.headers,key:auth.sessionKey(req),
+    online?.heartbeat({user,headers:req.headers,key:auth.sessionKey(req),networkTag:auth.networkTag?.(req),
      mode:'Individual',session:id,now,ttl:status==='active'?maxGap:0})
    }
   }catch(error){

@@ -55,7 +55,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  const auth=await setupAuth(app,db,(id,key)=>{
   const active=clients.get(id)
   return active&&auth.sessionKey(active.request)===key
- },id=>suspensions.check(id))
+ },(req,id,switching)=>suspensions.check(req,id,switching))
  const history=await setupHistory(app,db,auth)
  const wallet=await setupWallet(app,db,auth)
  const server=http.createServer(app)
@@ -172,7 +172,8 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
     await match.inventory.trades.get(user.id)
     if(toolChanges.has(user.id))user.woodTool=await toolChanges.get(user.id)??user.woodTool
    }
-   suspensions.check(user.id)
+   await suspensions.check(socket.request,user.id)
+   socket.data.networkTag=suspensions.tag(socket.request)
    socket.data.user=user
    next()
   }catch(err){next(err instanceof AccountSuspended?err:new Error('No se ha podido validar la sesión.'))}
@@ -181,11 +182,16 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   s.emit('end',reason)
   s.disconnect(true)
  }
- const suspensions=await setupSuspensions(db,(id,reason)=>{
-  const socket=clients.get(id)
-  if(socket)terminate(socket,reason)
-  for(const entry of online.httpPlayers(Date.now()))if(entry.player.id===id)online.revoke(entry.key)
- })
+ function* connections(){
+  for(const [id,s] of clients)if(s.connected){
+   yield {id,key:s.data.networkTag,end:reason=>terminate(s,reason)}
+  }
+  for(const entry of online.httpPlayers(Date.now())){
+   yield {id:entry.player.id,key:entry.networkTag,end:()=>online.revoke(entry.key)}
+  }
+ }
+ const suspensions=await setupSuspensions(db,connections,app.get('trust proxy')||0)
+ auth.networkTag=suspensions.tag
  auth.events.on('revoke',key=>{
   online.revoke(key)
   for(const s of clients.values())if(auth.sessionKey(s.request)===key)terminate(s,'Sesión cerrada.')

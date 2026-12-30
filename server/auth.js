@@ -86,12 +86,11 @@ export async function setupAuth(app, db, playingSession = () => false, checkAcce
     sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   ])
 
-  async function activeSession(req) {
+  async function activeSession(req, switching = false) {
     const key = sessionKey(req)
-    if (!key) return null
     // The TTL monitor runs asynchronously. Expiry is enforced on every read.
-    const session = await sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
-    if (session) checkAccess(session.userId.toHexString())
+    const session = key && await sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } })
+    await checkAccess(req, session?.userId.toHexString(), switching)
     return session
   }
 
@@ -184,6 +183,9 @@ export async function setupAuth(app, db, playingSession = () => false, checkAcce
     }
     const wait = attempt('ip:' + req.ip, 45, 60000)
     if (wait) return slow(wait)
+    // Comprobar la conexión antes de crear cuentas. Un nombre escrito en
+    // el formulario nunca basta para asociar la IP a una suspensión.
+    await activeSession(req, true)
     const { name: raw, password, avatar } = req.body ?? {}
     if (register && avatar !== undefined && !isAvatar(avatar)) return fail(400, 'Avatar inválido.')
     if (register && avatar && avatarLevel(avatar) > 1) return fail(403, 'Este aspecto requiere subir de nivel.')
@@ -223,7 +225,7 @@ export async function setupAuth(app, db, playingSession = () => false, checkAcce
         if (!timingSafeEqual(candidate, Buffer.from(key, 'hex')) || !account) {
           return fail(401, 'Nombre o contraseña incorrectos.')
         }
-        checkAccess(account._id.toHexString())
+        await checkAccess(req, account._id.toHexString())
         await users.updateOne({ _id: account._id }, { $max: { lastSeenAt: Date.now() } })
       }
     } finally {
