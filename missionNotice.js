@@ -1,23 +1,20 @@
-import {coinIcon} from './online/coinIcon.js'
+import {henArt} from './henArt.js'
 
-const key='robledo-misiones-monedas-v1'
+const key='robledo-guia-misiones-v1'
+const guestReceipt=key+':pendiente'
 let readAsGuest=false
 
-function showNotice(id,content){
+function showNotice(id,content,actions='<button class="primary" autofocus>Entendido</button>'){
  const dialog=document.createElement('dialog')
  dialog.id=id
  dialog.setAttribute('aria-labelledby','noticeMode noticeTitle')
  dialog.setAttribute('aria-describedby','noticeReward noticeRisk')
- dialog.innerHTML=`
-  <form method="dialog">
-   ${content}
-   <button class="primary" autofocus>Entendido</button>
-  </form>`
+ dialog.innerHTML=`<form method="dialog">${content}${actions}</form>`
  // En Individual, Intro y Escape también controlan el juego de fondo.
- dialog.onkeydown=e=>e.stopPropagation()
+ dialog.onkeydown=dialog.onkeyup=e=>e.stopPropagation()
  document.body.append(dialog)
  return new Promise(resolve=>{
-  dialog.onclose=()=>{dialog.remove();resolve()}
+  dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue)}
   dialog.showModal()
   dialog.scrollTop=0
  })
@@ -48,25 +45,53 @@ export async function updateNotice(user){
  remember(user,'update-notice')
 }
 
-export async function missionNotice(user){
- // Si acaba de leerlo en la portada, conservar esa lectura al iniciar
- // sesión. Una segunda cuenta en el mismo navegador tiene su propio aviso.
- const seenHere=readAsGuest
- readAsGuest=false
- if(user?.missionNoticeSeen)return
+export async function missionNotice(user,openGuide){
+ // Si leyó la invitación en Individual y vuelve a la portada en esta
+ // pestaña, la lectura corresponde solo a la primera cuenta que entre.
+ let seenHere=false
+ if(user){
+  seenHere=readAsGuest
+  readAsGuest=false
+  try{
+   seenHere ||= sessionStorage.getItem(guestReceipt)==='1'
+   sessionStorage.removeItem(guestReceipt)
+  }catch{}
+ }
+ if(user?.missionGuideSeen)return
  const localKey=user?key+':'+user.id:key
- let seen=false
+ let seen=false,action
  try{seen=localStorage.getItem(localKey)==='1'}catch{}
  if(!seen){
-  if(!seenHere)await showNotice('missionNotice',`
-   <div id="noticeMode">${coinIcon} Todos contra todos</div>
-   <h2 id="noticeTitle">Gana monedas con las misiones</h2>
-   <p id="noticeReward">En <strong>Todos contra todos</strong> puedes hacer las mismas misiones que en Individual y, además, ganar monedas como recompensa. Úsalas para conseguir mejoras y comprar en las tiendas del juego.</p>
+  if(!seenHere)action=await showNotice('missionNotice',`
+   <header>
+    ${henArt}
+    <div id="noticeMode">Todos contra todos</div>
+    <h2 id="noticeTitle">Sigue la historia<br> de Robledo</h2>
+   </header>
+   <div id="noticeReward">
+    <p>En Individual te pierdes muchas misiones y actividades. Prueba <strong>Todos contra todos</strong> y gana monedas y experiencia mientras avanzas.</p>
+    <p>Cultiva huertas en la Vega, conduce un tractor en la Nava y cría gallinas y cerdos. También puedes pescar, capturar cangrejos, cazar, fabricar muebles y competir en karts.</p>
+    <p>Para desbloquearlo todo, <strong>completa cada misión al menos una vez en Todos contra todos</strong>. Algunas solo aparecen al completar otras.</p>
+    <p class="noticeGuide">Abre <strong>Misiones</strong> en el menú de inicio para ver la lista completa con los requisitos, premios y desbloqueos de cada misión.</p>
+   </div>
    <p id="noticeRisk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z M12 9v5m0 3v.1"/></svg>
-    <span>Compartes el servidor con otros jugadores. <strong>Pueden atacarte</strong> mientras haces las misiones.</span>
-   </p>`)
-  readAsGuest=!user
+    <span>Otros jugadores pueden atacarte durante las misiones.</span>
+   </p>`,`<footer>
+    <button autofocus>Continuar</button>
+    <button class="primary" value="missions" aria-haspopup="dialog">Ver misiones<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V3m0 1q4-3 8-1t7 0v10q-3 2-7 0t-8 1"/></svg></button>
+   </footer>`)
+  if(!user){
+   try{sessionStorage.setItem(guestReceipt,'1')}catch{readAsGuest=true}
+  }
   try{localStorage.setItem(localKey,'1')}catch{}
  }
- if(user)remember(user,'mission-notice')
+ if(user){
+  user.missionGuideSeen=true
+  remember(user,'mission-guide-notice')
+ }
+ if(action==='missions'){
+  const guide=openGuide()
+  // La consulta de la guía debe terminar antes de entrar al juego o mostrar el aviso de reinicio.
+  await new Promise(resolve=>guide.addEventListener('close',resolve,{once:true}))
+ }
 }

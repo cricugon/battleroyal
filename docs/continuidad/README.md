@@ -37,6 +37,8 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 
 ## Encargos
 
+La [guía del menú de inicio](../../missionGuide.js) incluye todas las misiones de cada modo, también las que aún no tienen halo. Que un jugador haya leído [la ficha](../../missionHistory.js) o [el aviso de bienvenida](../../missionNotice.js) no significa que conozca al personaje. Comprueba [los requisitos y las repeticiones](../../shared/missionRules.js) y [el progreso de su cuenta](../../server/history.js) antes de dar por hecho un encuentro.
+
 Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individual**, Echato espera a que termines la siega, las alpacas y la feria. En **Todos contra todos** se exigen esas tres y la visita a la obra del Inversor, tanto si reservas como si rechazas. Cada modo cuenta sus propios finales. Los premios de la tabla corresponden a la sala pública, donde además se ganan hasta 80 XP la primera vez que se completa cada misión, con el límite de nivel de la cuenta.
 
 | Misión e identificador | Dónde arranca | Modos | Plazo | Monedas y decisión |
@@ -59,7 +61,7 @@ Los encargos previos al vino pueden descubrirse en cualquier orden. En **Individ
 | [La cuenta de la vieja](misiones.md#la-cuenta-de-la-vieja) · `hens` | Árbol de Axel tras Más madera y con huerta propia | Solo Todos contra todos | Sin límite | Una vez por cuenta. Se puede reintentar hasta completarla. Sin monedas. Habilita las gallinas de Axel, los cuidados, los huevos y la gallinaza. La receta se abre por nivel |
 | [Por el surco](misiones.md#por-el-surco) · `nava` | Valla de la explanada del 21 de Cubillico tras conocer la Vega | Individual y Todos contra todos | Sin límite | Una vez por modo. +20 solo en la sala pública. Abre la Nava en el modo jugado. En la sala pública habilita la compra de secano y la [tienda de Jules](comercios.md#la-tienda-de-jules) |
 | [A todo cerdo](misiones.md#a-todo-cerdo) · `pigs` | Josua en la nave al final de la Nava, con al menos una parcela de secano en propiedad | Solo Todos contra todos | Sin límite | Se puede volver a intentar si se rechaza la oferta. Comprar un corral por 3.000 monedas cierra la misión. Cada gorrino cuesta 500 aparte |
-| [A ras de suelo](misiones.md#a-ras-de-suelo) · `kart` | Taller García González al otro extremo de la Vega, sin encargo previo | Solo Todos contra todos | 10 min | Una vez por cuenta. Dos vueltas de prueba dan acceso al kart, sus mejoras y Circuito. Sin monedas |
+| [A ras de suelo](misiones.md#a-ras-de-suelo) · `kart` | Taller García González de El Cubillo, sin encargo previo | Solo Todos contra todos | 10 min | Una vez por cuenta. Dos vueltas de prueba dan acceso al kart, sus mejoras y Circuito. Sin monedas |
 
 **Pesca en Todos contra todos.** Tras la lección del Inversor, [dos jugadores pueden compartir hidropedal](../../README.md#dos-en-el-hidropedal). Cada uno conserva su equipo y [decide qué guardar si se llena su mochila](pueblo.md#la-charca-y-el-arquillo). Quien lleva una captura puede haberla recogido como botín en [el Arquillo](pueblo.md#la-charca-y-el-arquillo) o en [el río](pueblo.md#el-río-de-las-cangrejeras). La caña y las cangrejeras siguen siendo del propietario.
 
@@ -81,7 +83,7 @@ Un vecino que habla para cualquiera puede comentar lo que se ve desde la calle. 
 1. **Antes de escribir**, busca el nombre del personaje, su mote, el objeto y el lugar en esta carpeta y en los diálogos. Revisa las bromas que ya tienen remate. Si vuelve alguien, recupera su voz, su aspecto y aquello que dejó pendiente.
 2. **Actualiza las fichas al cambiar el juego.** Conserva una ficha principal por personaje. Si una misión tiene mucho reparto propio, puede tener página como [la feria](feria.md). Añade aquí un enlace por el que se pueda encontrar. Corrige los datos sustituidos y conserva los antecedentes que sí ocurrieron en la ficción.
 3. **Registra los cruces.** Anota el guiño en la historia de origen y donde se oye, con el requisito para escucharlo. Si una idea se estrena, quítala de los borradores. Deja una pista para el siguiente episodio sin decidir su desenlace.
-4. **Antes de cerrar**, revisa todas las ramas de cada decisión y el caso de quien empieza de cero. Contrasta los títulos con [la ficha de misiones](../../missionHistory.js), los pagos con [el servidor](../../server/publicRewards.js) y las frases con el archivo que las muestra. Comprueba los enlaces y entrega guía y cambio juntos.
+4. **Antes de cerrar**, revisa todas las ramas de cada decisión y el caso de quien empieza de cero. Contrasta los títulos, requisitos y desbloqueos con [la guía de misiones](../../missionGuide.js), los pagos con [el servidor](../../server/publicRewards.js) y las frases con el archivo que las muestra. Comprueba los enlaces y entrega guía y cambio juntos.
 
 Cada misión nueva se cierra al completarla en ese modo. Solo se permite repetir por petición expresa del usuario. Mantén las [excepciones previstas](../../shared/missionRules.js) y distingue los reintentos de una misión pendiente de las actividades que siguen disponibles tras terminarla.
 

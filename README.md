@@ -527,7 +527,13 @@ Al completarla recibes tu kart, acceso a las mejoras y a [Circuito](#circuito) y
 
 ### Historial de misiones
 
-En **Perfil de jugador**, abre **Misiones** junto a **Historial**. Elige el modo para ver qué misiones te faltan, dónde empiezan y cuántas veces has completado cada una. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
+En el menú de inicio, abre **Misiones** junto a **Historial** en tu perfil o junto a **Cómo jugar** si entras como invitado. El aviso **Sigue la historia de Robledo** también ofrece el botón **Ver misiones**. Aparece una vez por cuenta o en este navegador para invitados. Al iniciar sesión tras leerlo no tienes que cerrarlo otra vez.
+
+Puedes consultar las **19 misiones de Todos contra todos** y las **10 de Individual** antes de desbloquearlas. Elige una en **Ir a una misión** para ver el lugar, la tarea, los requisitos, los premios y las actividades o encargos que habilita. Las fichas siguen disponibles al terminar. Pulsa un requisito con nombre de misión para saltar a su ficha.
+
+Con tu cuenta, una marca indica los requisitos cumplidos y un candado los pendientes. Por ejemplo, para [Doce puntas](#doce-puntas) hace falta terminar siete misiones en Todos contra todos. Cuenta la visita al Inversor aunque rechaces el piso. Para [A peso de oro](#a-peso-de-oro) sí hay que reservarlo y esperar 24 horas desde el pago.
+
+Elige el modo para ver cuántas veces has completado cada misión. La ficha muestra tu récord personal, el último tiempo y la media de hasta 32 resultados recientes. En la tabla puedes consultar la fecha, la hora, el tiempo y cuánto te faltó para igualar tu récord. El total y el récord abarcan todas las veces que has terminado la misión.
 
 - **Todos contra todos** guarda los resultados en tu cuenta. En tu ficha puedes ver las monedas y la experiencia que ganaste en cada ocasión.
 - **Individual** guarda los tiempos de cada cuenta y los de invitado por separado en este navegador. También puedes consultarlos en **Pausa → Misiones**, incluso sin conexión. Con cuenta y conexión se registran además en el panel privado.
@@ -558,7 +564,7 @@ En las cuentas antiguas se indica cuándo empezó el registro completo, el saldo
 - [Harina de otro costal](#harina-de-otro-costal) da **20 monedas** cada vez que vuelves con la harina.
 - [Doce puntas](#doce-puntas) da acceso permanente al Montero y a la venta de caza legal. El Cazador se queda el ciervo del encargo, sin pago en monedas.
 - [Ni un tiro más](#ni-un-tiro-más) desbloquea la caza furtiva al regresar a Robledo. Se completa una vez por cuenta y otorga hasta 80 XP, sin monedas.
-- [A la espera](#a-la-espera) abre la compra de cebos y la receta de lince de nivel 15. Da hasta 80 XP y ninguna moneda.
+- [A la espera](#a-la-espera) abre la compra de cebos, la receta de lince de nivel 15 y el [taller de taxidermia](#taxidermia-del-cazador). Da hasta 80 XP y ninguna moneda.
 - [El negocio del sedal](#el-negocio-del-sedal) desbloquea el Arquillo. Cada pez que vendas después en Súper M o el estanco vale de **20 a 500 monedas**.
 - Tras [El rey del río](#el-rey-del-río), las dos tiendas compran los cangrejos a **2 monedas por unidad**.
 - Tras [Más vale pájaro en mano](#más-vale-pájaro-en-mano), Axel paga **de 30 a 900 monedas** por ave. Te compra [hasta nueve en 60 minutos](#capturar-pájaros-con-liga).

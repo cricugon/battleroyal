@@ -42,6 +42,35 @@ async function setup(t) {
   return { register, history, db: svc.db, users: svc.db.collection('users'), match: svc.match, ...setupPublicRewards(svc.db) }
 }
 
+test('Guía de misiones · consulta privada de requisitos sin publicar las parcelas ni el recibo de reserva', options, async t => {
+  const { register, history, users } = await setup(t)
+  const p = await register('Consulta')
+  const read = () => history(p, '?guide=1')
+  const first = await read()
+  assert.equal(first.missions.wine.runs, 0)
+  assert.equal(first.missions.cordero.runs, 0)
+  assert.equal(first.access.knowsVega, false)
+  assert.equal(first.access.sphinxAt, null)
+  assert.equal(first.access.sphinxReady, false)
+  const filter = { _id: new ObjectId(p.id) }
+  const now = Date.now(), wait = 24 * 60 * 60 * 1000
+  await users.updateOne(filter, { $set: {
+    vegaPlots: ['V1'], navaOwned: ['N2'],
+    housingReservation: { flat: 'bajo A', at: now, mode: 'public', token: 'privado' }
+  } })
+  const next = await read()
+  assert.deepEqual(next.access, {
+    knowsVega: true, garden: true, field: true, reserved: true,
+    sphinxAt: now + wait, sphinxReady: false, sphinxPaid: false
+  })
+  assert.doesNotMatch(JSON.stringify(next), /privado|V1|N2/)
+  await users.updateOne(filter, { $set: { 'housingReservation.at': now - wait } })
+  assert.equal((await read()).access.sphinxReady, true)
+  await users.updateOne(filter, { $set: { sphinxPaid: true } })
+  assert.equal((await read()).access.sphinxReady, false)
+  assert.equal((await history(p)).access, undefined)
+})
+
 test('Jules · desbloqueo persistente, un solo cobro y conservación de viajes antiguos', options, async t => {
   const { register, history, nava, navaCompleted, db, users } = await setup(t)
   const p = await register('Secano')

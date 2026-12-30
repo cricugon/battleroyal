@@ -39,7 +39,7 @@ const playerFields = { name: 1, kills: 1, deaths: 1, avatar: 1, equippedSkins: 1
   storeUpgrades: 1, disabledUpgrades: 1, storeVersion: 1, bigBag: 1,
   'housingReservation.at': 1, 'housingReservation.flat': 1, 'housingReservation.mode': 1, sphinxPaid: 1 }
 const profileFields = { ...playerFields, ownedSkins: 1, skinCounts: 1, coins: 1, shopVersion: 1, workFraction: 1,
-  missionNoticeSeen: 1, updateNoticeSeen: 1 }
+  missionNoticeSeen: 1, missionGuideSeen: 1, updateNoticeSeen: 1 }
 function profile(account) {
   if (!account) return null
   const { _id, name, kills, deaths, avatar, ownedSkins, equippedSkins, skinCounts, coins, shopVersion } = account
@@ -49,6 +49,7 @@ function profile(account) {
   return { id: _id.toHexString(), name, kills, deaths, xp, level: levelForXp(xp), ...(isAvatar(avatar) && { avatar }),
     ...(account.workFraction && { workFraction: account.workFraction }),
     ...(account.missionNoticeSeen && { missionNoticeSeen: true }),
+    ...(account.missionGuideSeen && { missionGuideSeen: true }),
     ...(account.updateNoticeSeen && { updateNoticeSeen: true }),
     ...(flat && { housingReservation: { flat, at, mode } }),
     ...(account.sphinxPaid && { sphinxPaid: true }),
@@ -262,6 +263,8 @@ export async function setupAuth(app, db, playingSession = () => false) {
     res.json({ ok: true })
   }
   router.post('/mission-notice', json, acknowledge('missionNoticeSeen'))
+  // Los clientes antiguos confirman el aviso de monedas por separado.
+  router.post('/mission-guide-notice', json, acknowledge('missionGuideSeen'))
   router.post('/update-notice', json, acknowledge('updateNoticeSeen'))
   router.post('/shop', json, async (req, res) => {
     const session = await activeSession(req)

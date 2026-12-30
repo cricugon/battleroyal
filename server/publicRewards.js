@@ -1,5 +1,5 @@
 import {ObjectId} from 'mongodb'
-import {canRepeatMission} from '../shared/missionRules.js'
+import {canRepeatMission,MISSION_XP} from '../shared/missionRules.js'
 import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
 import {workUnits,XP_UNIT} from '../shared/workXp.js'
 import {addSkin} from './rewards.js'
@@ -16,7 +16,6 @@ import {annotate,ledger,missionLabel,walletText} from './wallet.js'
 import {progressFields,knowsVega,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements,poachingDone} from './wineProgress.js'
 
 const dailyCoins=[1,1,2,1,1,1,4]
-const MISSION_XP=80
 const madrid=new Intl.DateTimeFormat('es-ES',{
  timeZone:'Europe/Madrid',year:'numeric',month:'numeric',day:'numeric'
 })

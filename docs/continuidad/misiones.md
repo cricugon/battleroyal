@@ -72,7 +72,7 @@ Fuentes en [los pisos y el texto](../../shared/housing.js), [la cámara](../../h
 
 Ambos finales conservan intacta la reserva original y cuentan para la experiencia de la primera vez. Para aludir al segundo pago hay que comprobar `sphinxPaid`. Ver la esfinge o tener un tiempo registrado no acredita el pago. No se requieren estas 1.000 monedas para el vino, la caza ni la pesca.
 
-Fuentes en [el plazo y las paradas](../../shared/sphinx.js), [los diálogos](../../shared/sphinxDialogue.js), [la puesta en escena](../../sphinxScene.js), [la esfinge](../../sphinxModel.js), [el Ribera](../../riberaModel.js), [el turno y los dos finales](../../server/sphinxMission.js), [el cobro](../../server/publicRewards.js) y [la ficha](../../missionHistory.js).
+Fuentes en [el plazo y las paradas](../../shared/sphinx.js), [los diálogos](../../shared/sphinxDialogue.js), [la puesta en escena](../../sphinxScene.js), [la esfinge](../../sphinxModel.js), [el Ribera](../../riberaModel.js), [el turno y los dos finales](../../server/sphinxMission.js), [el cobro](../../server/publicRewards.js) y [la ficha](../../missionHistory.js). La [guía](../../missionGuide.js) permite consultar el encargo de la esfinge antes de reservar. Si ya hay reserva y sigue corriendo el plazo, muestra el día y la hora a partir de los que puedes volver.
 
 ## Que no pare la feria
 

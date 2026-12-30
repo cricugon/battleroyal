@@ -3,7 +3,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { ObjectId } from 'mongodb'
 import { PAGE_SIZE as capturePageSize, emptySummary } from '../shared/captures.js'
 import { missionBestAt } from './publicRewards.js'
-import { publicMissions, wineProgress, corderoEligible } from './wineProgress.js'
+import { publicMissions, wineProgress, corderoEligible, knowsVega } from './wineProgress.js'
+import { available as sphinxAvailable, WAIT } from '../shared/sphinx.js'
 
 const pageSize = 10
 const newest = { startedAt: -1, id: -1 }
@@ -154,13 +155,18 @@ export async function setupHistory(app, db, auth) {
   }
   router.get('/missions', async (req, res) => {
     const _id = ObjectId.createFromHexString(res.locals.userId)
-    const user = await db.collection('users').findOne({ _id }, { projection: missionProjection })
+    const guide = req.query.guide === '1'
+    const projection = guide ? {
+      ...missionProjection, vegaVisited: 1, vegaPlots: 1, navaOwned: 1,
+      'housingReservation.at': 1, 'housingReservation.mode': 1, 'housingReservation.flat': 1, sphinxPaid: 1
+    } : missionProjection
+    const user = await db.collection('users').findOne({ _id }, { projection })
     const missions = {}
     const { wineEligible, wineDone, barAccess } = wineProgress(user ?? {})
     for (const kind of publicMissions) {
       const mission = user?.missions?.[kind]
-      if (kind === 'cordero' ? !corderoEligible(user ?? {}) :
-          kind === 'wine' ? !wineEligible && !wineDone : !mission && kind !== 'mowing') continue
+      if (!guide && (kind === 'cordero' ? !corderoEligible(user ?? {}) :
+          kind === 'wine' ? !wineEligible && !wineDone : !mission && kind !== 'mowing')) continue
       const recent = (mission?.receipts ?? []).slice(-32)
         .map(({ at, reward: { elapsed, coins, xp, flat, paid, fined, pen } }) => ({
           at, elapsed, coins, xp, ...((kind === 'housing' || kind === 'sphinx') && { flat, paid }),
@@ -172,7 +178,17 @@ export async function setupHistory(app, db, auth) {
         ...(kind === 'wine' && { barAccess })
       }
     }
-    res.json({ missions })
+    if (!guide) return res.json({ missions })
+    // La guía solo necesita saber si se cumple cada requisito. El identificador de
+    // la reserva y las parcelas concretas siguen siendo privados.
+    const reservation = user?.housingReservation
+    const opens = reservation?.at + WAIT
+    const sphinxAt = Number.isSafeInteger(opens) && sphinxAvailable(reservation, false, opens) ? opens : null
+    res.json({ missions, access: {
+      knowsVega: knowsVega(user ?? {}), garden: !!user?.vegaPlots?.length, field: !!user?.navaOwned?.length,
+      reserved: !!reservation, sphinxAt, sphinxReady: sphinxAvailable(reservation, user?.sphinxPaid, Date.now()),
+      sphinxPaid: !!user?.sphinxPaid
+    } })
   })
   router.get('/captures', async (req, res) => {
     const { kind = 'all', page: raw = '1' } = req.query

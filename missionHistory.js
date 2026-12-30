@@ -1,27 +1,9 @@
-import {TITLE as fishingTitle} from './shared/fishing.js'
-import {kartTitle} from './shared/kartLesson.js'
-import {TITLE as netTitle} from './shared/crayfish.js'
-import {TITLE as birdTitle} from './shared/birds.js'
-import {TITLE as henTitle} from './shared/henLesson.js'
 import {henArt} from './henArt.js'
-import {TITLE as woodTitle} from './shared/woodLesson.js'
-import {TITLE as pigTitle} from './shared/josua.js'
 import {pigArt} from './pigArt.js'
-import {TITLE as navaTitle} from './shared/jules.js'
-import {readSoloNava} from './solo/missionStats.js'
-import {readSoloBirds,readSoloCrayfish,readSoloFishing,readSoloMowing,readSoloForage,readSoloFiesta,readSoloWine,soloWineProgress} from './solo/missionStats.js'
-import {TITLE as fairTitle} from './shared/fiesta.js'
-import {TITLE as flourTitle} from './shared/harinaStory.js'
-import {TITLE as huntTitle} from './shared/huntTutorial.js'
-import {TITLE as poachingTitle} from './shared/poaching.js'
-import {TITLE as ambushTitle} from './shared/ambush.js'
-import {CRAYFISH_PRICE,LYNX_BAIT_LEVEL} from './shared/catalog.js'
-import {readSoloHarina,readSoloCordero,soloCorderoEligible} from './solo/missionStats.js'
-import {TITLE as corderoTitle} from './shared/corderoStory.js'
 import {coinIcon} from './online/coinIcon.js'
-import {TITLE as housingTitle,PRICE,FLATS} from './shared/housing.js'
-import {TITLE as sphinxTitle,PRICE as sphinxPrice} from './shared/sphinx.js'
-import {TITLE as wineTitle,REWARD as wineReward} from './shared/wineInfo.js'
+import {PRICE,FLATS} from './shared/housing.js'
+import {PRICE as sphinxPrice} from './shared/sphinx.js'
+import {guideRows} from './missionGuide.js'
 
 const pitch=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <g fill="none" stroke="#fff" opacity=".55" stroke-width="2">
@@ -238,46 +220,17 @@ const sphinx=`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <path fill="#fbe399" d="M232 11L234 21 244 23 234 25 232 35 230 25 220 23 230 21ZM100 27L102 34 109 36 102 38 100 45 98 38 91 36 98 34Z"/>
 </svg>`
 const sphinxCost=sphinxPrice.toLocaleString('es-ES',{useGrouping:'always'})
-const catalog=[{
- id:'mowing',name:'La primera siega',place:'Campo de fútbol',art:pitch,local:readSoloMowing,
- hint:'Entra a pie en el círculo de luz del campo junto a la charca y acepta la misión del alguacil.',
- prize:'Gana 6 monedas cada vez y 80 XP la primera vez.'
-},{
- id:'forage',name:'Cuatro alpacas',place:'Cuadras de caballos',art:mini,local:readSoloForage,
- hint:'Busca al Caballista en la puerta de las cuadras (21). Tienes 10 minutos para recoger la mini en el Calvario y traer la paja de la era frente a Bar Nuevo.',
- prize:'Gana 10 monedas cada vez y 80 XP la primera vez.'
-},{
- id:'fiesta',name:fairTitle,place:'Casetas del ferial',art:festival,local:readSoloFiesta,
- hint:'Habla con Fabio bajo la cúpula del ferial (17). Tienes 10 minutos para traer a los tres músicos desde la Venta Bonanza (24) con la pickup.',
- prize:'Gana 20 monedas cada vez y 80 XP la primera vez.'
-},{
- id:'housing',name:housingTitle,place:'Patio de Mayor 31',art:flats,
- hint:'Salta al patio de la casa con el mural de la Virgen de Cortes, en el cruce de Mayor, Correos y Cubillico. Busca el círculo de luz para hablar con el Inversor Misterioso.',
- prize:`Puedes reservar un piso por ${PRICE} monedas o rechazar la oferta y volver otro día. Ganas 80 XP la primera vez.`
-},{
- id:'wine',name:wineTitle,place:'Calle Cubillico',art:wine,local:readSoloWine,
- hint:'Sube por la calle Cubillico hasta la última casa de la izquierda. Echato necesita que le traigas una arroba de vino.',
- localPrize:'Al entregar el vino, el Bar Nuevo quedará abierto en este navegador. Solo puedes completar el encargo una vez.',
- prize:`Entrega el vino para abrir el Bar Nuevo y ganar ${wineReward} monedas y hasta 80 XP. Solo puedes completar el encargo una vez.`
-},{
- id:'cordero',name:corderoTitle,place:'Pista polideportiva',art:flock,local:readSoloCordero,
- hint:'Busca a Fabio entre los árboles de la pista, junto a la piscina. Le falta la carne para la comida popular de San Antonio.',
- prize:'Gana 20 monedas por entrega, o 10 si hay multa, y hasta 80 XP la primera vez.'
-},{
- id:'harina',name:flourTitle,place:'Altar de la iglesia',art:parish,local:readSoloHarina,
- hint:'Habla con el cura en el altar. Te prestará su Cupra negro para ir a la parroquia de Povedilla a por harina.',
- prize:'Gana 20 monedas por entrega y hasta 80 XP la primera vez.'
-},{
- id:'hunt',name:huntTitle,place:'Frente al cuartel',art:stag,
- hint:'Completa las siete misiones anteriores a la de caza en Todos contra todos. Con el Inversor vale cualquier respuesta. Después busca al Cazador en la esquina de Correos, Huertas y Federico García Lorca.',
- prize:'Una sola vez por cuenta. Ganas hasta 80 XP y podrás usar el Montero y recoger y vender caza mayor y menor. Los ciervos y jabalíes también se pueden despiezar.'
-},{
- id:'poaching',name:poachingTitle,place:'Casa del Cazador',art:lynx,
- hint:`Termina «${huntTitle}» en Todos contra todos y vuelve al portal de Huertas, frente al cuartel. El Cazador quiere enseñarte qué pasa después de abatir un jabalí.`,
- prize:`Una vez por cuenta. Ganas hasta 80 XP y desbloqueas la recogida y venta de buitres y linces y el encargo «${ambushTitle}».`
-},{
- id:'ambush',name:ambushTitle,place:'Casa del Cazador',
- art:`<svg class="msField" viewBox="0 0 300 152" preserveAspectRatio="xMaxYMid slice" style="min-height:100%" aria-hidden="true">
+const artwork={
+ mowing:pitch,
+ forage:mini,
+ fiesta:festival,
+ housing:flats,
+ wine,
+ cordero:flock,
+ harina:parish,
+ hunt:stag,
+ poaching:lynx,
+ ambush:`<svg class="msField" viewBox="0 0 300 152" preserveAspectRatio="xMaxYMid slice" style="min-height:100%" aria-hidden="true">
  <path fill="#f3a761" d="M0 0h300v152H0z"/>
  <circle fill="#ffdf91" cx="139" cy="73" r="44"/>
  <path fill="#b4654b" d="M0 54 72 82 113 68 180 89 259 48 300 64V152H0Z"/>
@@ -298,11 +251,7 @@ const catalog=[{
  <path fill="#172f2d" d="M300 152H0v-24q81-11 138 3t135-10l-2-29a17 17 0 0 1-6-33q20-25 35-1Z"/>
  <path stroke="#61312e" stroke-width="2" fill="none" d="M93 43q7-2 11 4 3-7 11-7m4-8q6-2 9 2 3-5 8-5"/>
  </svg>`,
- hint:`Termina «${poachingTitle}» en Todos contra todos y vuelve al portal de Huertas. El Cazador te enseñará a poner cebo y a esperar en una torreta de la Vega. Puedes ir a cualquier nivel.`,
- prize:`Una vez por cuenta. Ganas hasta 80 XP y desbloqueas los cebos de jabalí y ciervo. Aprendes también a preparar el de lince, que se fabrica a partir del nivel ${LYNX_BAIT_LEVEL}.`
-},{
- id:'fishing',name:fishingTitle,place:'Charca de Angelón',local:readSoloFishing,
- art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ fishing:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#115967"/>
  <path fill="#278c91" d="M0 25Q50 56 105 27T220 27T330 27V92H0"/>
  <path d="M201 0v46q0 27-16 20t-3-18" fill="none" stroke="#fff9cd" stroke-width="2.6"/>
@@ -311,12 +260,7 @@ const catalog=[{
  <circle cx="181" cy="82" r="6" fill="#102e40"/>
  <g fill="none" stroke="#99dfdb" stroke-width="2"><circle cx="217" cy="73" r="5"/><circle cx="228" cy="54" r="9"/><path d="M0 138h51m130-13h94M12 42h75"/></g>
  </svg>`,
- hint:'El Inversor Misterioso te espera junto al agua en el parque de Angelón. No hace falta haber reservado un piso.',
- localPrize:'Aprende a pescar y desbloquea el Arquillo en este navegador. Solo una vez.',
- prize:'Desbloquea la laguna, los hidropedales y la venta de pescado entero. Hasta 80 XP. Solo una vez.'
-},{
- id:'crayfish',name:netTitle,place:'Charca de Angelón',local:readSoloCrayfish,
- art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ crayfish:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#133d4b"/>
  <path fill="#20646d" d="M0 39Q80 82 150 45T300 36V152H0"/>
  <path d="M0 109q51 16 103 1t99 2t98-8" fill="none" stroke="#439399" stroke-width="4"/>
@@ -326,12 +270,7 @@ const catalog=[{
  <g fill="#f46235" stroke="#6b2823" stroke-width="3" stroke-linejoin="round"><path d="M97 97l-29-8q-28-30 6-37l-4 16 16-9q10 9-5 24l23 6M118 86l14-20q-16-26 7-33l3 15 15-10q10 20-15 33l-16 23"/>
  <path d="M84 115l-22 8 18 2-10 14 26-11 20-24-14-1Z"/><ellipse cx="111" cy="97" rx="23" ry="17"/></g>
  <circle cx="105" cy="85" r="4"/><circle cx="120" cy="86" r="4"/></svg>`,
- hint:'Termina «El negocio del sedal» y vuelve a la charca. Lleva a Axel en el Ribera por el desvío de Villanueva de la Fuente.',
- localPrize:'Aprende a usar cangrejeras y desbloquea el río en este navegador. Solo una vez.',
- prize:'Desbloquea el río, las redes y la venta de cangrejos a '+CRAYFISH_PRICE+' monedas por unidad. Hasta 80 XP. Solo una vez.'
-},{
- id:'birds',name:birdTitle,place:'Parque de Angelón',local:readSoloBirds,
- art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ birds:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <circle cx="185" cy="68" r="52" fill="#ffdd8d"/>
  <path d="M0 90Q70 55 158 97T310 75V155H0" fill="#4a8a6e"/>
  <path d="M308 80Q186 117 4 131v14Q147 126 237 109l71-14zM91 125L51 91l26 15 31 16Z" fill="#512f27"/>
@@ -347,12 +286,7 @@ const catalog=[{
  <circle cx="208" cy="41" r="4" fill="#1b1721"/><circle cx="209" cy="40" r="1.4" fill="#fff"/>
  <path d="M129 79l7-1m1-5 5-1m-2 9 7-1" stroke="#fff3db" stroke-width="2.6"/>
  </svg>`,
- hint:`Termina «${netTitle}» en este modo y busca a Axel entre los árboles del parque. Te prestará lo necesario para atrapar tu primer pájaro.`,
- localPrize:'Desbloquea las jaulas y el cebo de liga para practicar gratis en el parque. Solo una vez.',
- prize:'Desbloquea el equipo en las dos tiendas y la venta de pájaros a Axel. Hasta 80 XP. Solo una vez.'
-},{
- id:'nava',name:navaTitle,place:'Cubillico · La Nava',local:readSoloNava,
- art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ nava:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#9bd1db"/><circle cx="238" cy="38" r="26" fill="#fff2b0"/>
  <path fill="#8d9149" d="M0 70Q70 46 150 64T300 55V95H0Z"/>
  <path fill="#edb45a" d="M0 82Q145 72 300 79V152H0Z"/>
@@ -362,44 +296,24 @@ const catalog=[{
  <path fill="#c7462b" d="M106 23h69v8h-69ZM94 70h113v24H94Z"/>
  <circle cx="115" cy="95" r="31" fill="#243037"/><circle cx="115" cy="95" r="16" fill="#f3d9a8"/>
  <circle cx="192" cy="100" r="20" fill="#243037"/><circle cx="192" cy="100" r="10" fill="#f3d9a8"/></svg>`,
- hint:'Visita primero la Vega y baja por el callejón del 21 de Cubillico. Busca a Jules junto a la valla de la explanada.',
- localPrize:'Una vez en Individual. Abre el camino a la Nava para recorrer sus secanos.',
- prize:'Una vez en Todos contra todos. Abre la Nava, la tienda de Jules y la compraventa de hasta dos parcelas. Ganas 20 monedas y hasta 80 XP.'
-},{
- id:'pigs',name:pigTitle,place:'La Nava · Granja de Josua',art:pigArt,
- hint:'Compra una parcela de secano y habla con Josua dentro de las naves, antes de la salida a la Vega. Practica las cuatro faenas con sus gorrinos.',
- prize:'Puedes volver si rechazas el trato. Al comprar el corral por 3.000 monedas ganas hasta 80 XP y cierras la misión. Cada gorrino cuesta 500 monedas.'
-},{
- id:'wood',name:woodTitle,place:'Parque de Angelón · La Vega',
- art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ pigs:pigArt,
+ wood:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#a3d8d6"/><circle cx="210" cy="50" r="32" fill="#fff0b0"/>
  <path fill="#74904a" d="M0 94Q89 77 161 97T300 77V152H0Z"/>
  ${[20,48,77,107,240,272].map((x,i)=>`<g transform="translate(${x} ${i%3*8})"><path d="M0 112V49" stroke="#67472f" stroke-width="8"/><ellipse cy="41" rx="18" ry="55" fill="${i%2?'#54753d':'#31583b'}"/></g>`).join('')}
  <path fill="#70402a" d="m45 116 127-9 4 35-130 6Zm39-32 84-9 3 35-84 6Z"/>
  <g fill="#ffd38a" stroke="#9d643e" stroke-width="5"><circle cx="47" cy="131" r="16"/><circle cx="89" cy="100" r="16"/><circle cx="100" cy="132" r="16"/></g>
  <g transform="rotate(32 178 80)"><rect x="172" y="12" width="13" height="145" rx="5" fill="#bf773c" stroke="#6a3b25" stroke-width="3"/><path d="M156 23h41l22-10v52L195 51h-39Z" fill="#364354"/><path d="M211 17q8 17 0 44l9 5q9-26 0-54Z" fill="#edf6f6"/></g></svg>`,
- hint:`Tras «${birdTitle}» en Todos contra todos, vuelve con las jaulas vacías al árbol de Axel. Llévalo en coche a la Vega y aprende a fabricar un leñero.`,
-  prize:'Mesa de trabajo, primer leñero y acceso a la compra del hacha y la motosierra. Hasta 80 XP. Una vez por cuenta. Puedes hacerla sin tener huerta.'
- },{
- id:'hens',name:henTitle,place:'Parque de Angelón · La Vega',art:henArt,
- hint:`Tras «${woodTitle}», con una huerta de la Vega en propiedad, vuelve al árbol de Axel en Todos contra todos. Aprenderás a cuidar gallinas en un corral de prueba.`,
- prize:'Desbloquea la compra de gallinas, los cuidados, los huevos y la gallinaza. Hasta 80 XP. Una vez por cuenta.'
- },{
- id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
- art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ hens:henArt,
+ kart:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#122945"/>
  <path d="M0 125 300 20v132H0" fill="#15487e"/>
  <g transform="rotate(-7 150 85)"><path fill="#0c121c" d="M46 74h50v48H46zm162 0h50v48h-50Z"/>
  <path fill="#218af0" stroke="#92dcff" stroke-width="3" d="m85 85 43-16 7-25h30l7 25 43 16 15 29H71z"/>
  <path fill="#ffca37" d="M140 47h20l8 40h-36z"/><path stroke="#fff" stroke-width="5" d="M66 103h166m-124-39h84"/>
  <path stroke="#101c29" stroke-width="7" d="M112 64l-12-27h100l-12 27"/></g></svg>`,
- hint:'Viaja a El Cubillo desde la Vega o por la N-322 pasada la Venta Bonanza. Habla con el mecánico en la nave blanca y azul.',
- prize:'Completa dos vueltas de prueba. Recibirás tu kart y acceso al taller, a Circuito y a Carrera. Hasta 80 XP. Solo una vez.'
-},{
- id:'sphinx',name:sphinxTitle,place:'Patio de Mayor 31',art:sphinx,
- hint:`Cuando pasen 24 horas desde que reservaste un piso en «${housingTitle}», vuelve al patio del Inversor. Lleva el Ribera granate a Súper M y tráele la esfinge de oro.`,
- prize:`Ganas hasta 80 XP la primera vez. Puedes aportar ${sphinxCost} monedas para el ático del Inversor o rechazar el pago y repetir el encargo.`
-}]
+ sphinx
+}
 const pageSize=5
 const day=new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'short',year:'numeric'})
 const hour=new Intl.DateTimeFormat('es-ES',{hour:'2-digit',minute:'2-digit'})
@@ -435,29 +349,44 @@ function line(result,index,best,local,kind){
  </tr>`
 }
 
-function missionSheet(item,stats,local,missions){
- const {runs,best,bestAt,recent}=stats
+const lock=icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3')
+function condition({kind,name,met}){
+ const mark=met==null?'':met?check:lock
+ const title=met==null?'':met?'Cumplido':'Pendiente'
+ const text=mark+name
+ const label=title?' aria-label="'+title+' · '+name+'"':''
+ const style='class="msNeed'+(met===true?' msMet':met===false?' msMissing':'')+'"'
+ return kind?'<button type="button" data-jump="'+kind+'" '+style+label+'>'+text+'</button>':
+  '<span '+style+label+'>'+text+'</span>'
+}
+
+function missionSheet(item,local){
+ const {runs,best,bestAt,recent}=item.stats
  const housing=item.id==='housing',sphinx=item.id==='sphinx'
  const paid=(housing||sphinx)&&recent?.find(r=>r.paid)
- const state=paid?(housing?'Piso reservado':'Pago confirmado'):'Completada'
  const sheet=document.createElement('section')
  sheet.className='msSheet'
  sheet.dataset.mission=item.id
+ const badge=item.done?check:item.state==='Bloqueada'?lock:flag
  sheet.innerHTML=`
   <div class="msBanner">
-   ${item.art}
-   <div class="msState ${runs?'msDone':''}">${runs?check+state:flag+'Pendiente'}</div>
-   <h3>${item.name}</h3>
+   ${artwork[item.id]}
+   <div class="msState ${item.done?'msDone':''}">${badge+item.state}</div>
+   <h3 tabindex="-1">${item.name}</h3>
    <div class="msPlace">${icon('M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z')}${item.place}</div>
+  </div>
+  <div class="msGuide">
+   <p>${item.task}</p>
+   <dl>
+    <dt>Requisitos</dt><dd>
+     ${item.required.length?'<div class="msNeeds">'+item.required.map(condition).join('')+'</div>':'Sin misión previa. '}
+     ${item.note||''}${item.driving?' Debes poder conducir, sin la bendición activa.':''}
+    </dd>
+    <dt>Qué desbloqueas</dt><dd>${item.unlock}</dd>
+    <dt>Premio</dt><dd><strong>${item.prize}</strong> ${item.repeat}</dd>
+   </dl>
   </div>`
- if(!runs){
-  sheet.insertAdjacentHTML('beforeend',`<div class="msEmpty">
-   <h4>Aún no has completado esta misión</h4>
-   <p>${item.hint}</p>
-   <p>${local?item.localPrize||'En Individual puedes practicar y superar tu récord.':item.prize}</p>
-  </div>`)
-  return sheet
- }
+ if(!runs)return sheet
  const average=recent.length?Math.round(recent.reduce((sum,r)=>sum+r.elapsed,0)/recent.length):null
  sheet.insertAdjacentHTML('beforeend',`<div class="msStats">
   ${stat('Veces completada',runs.toLocaleString('es-ES'))}
@@ -465,44 +394,17 @@ function missionSheet(item,stats,local,missions){
   ${stat('Último tiempo',clock(recent[0]?.elapsed),recent.length?day.format(recent[0].at):'')}
   ${stat('Media reciente',clock(average),recent.length?recent.length+(recent.length===1?' tiempo':' tiempos'):'')}
  </div>`)
- if(housing){
+ if(housing&&(paid||!item.paid)){
   const detail=paid?
    `<strong>${flatLabel(paid.flat)} · Reserva confirmada</strong>Pagaste ${PRICE} monedas el ${day.format(paid.at)}. Esta misión ya está cerrada.`:
    'Has rechazado la oferta. Vuelve al patio para ver otro piso.'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing">${detail}</p>`)
  }
- if(sphinx){
+ if(sphinx&&(paid||!item.paid)){
   const detail=paid?
    `<strong>${flatLabel(paid.flat)} · Conservas tu reserva</strong>Pagaste ${sphinxCost} monedas para el ático del Inversor el ${day.format(paid.at)}. Esta misión ya está cerrada.`:
    'Rechazaste el pago y conservas tu reserva. Puedes repetir el encargo en el patio del Inversor.'
   sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing">${detail}</p>`)
- }
- if(item.id==='wine'){
-  const where=local?'en Individual desde este navegador':'en Todos contra todos'
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Bar Nuevo desbloqueado</strong>Ya puedes entrar siempre ${where}.</p>`)
- }
- if(item.id==='hunt'){
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza y Montero desbloqueados</strong>Este encargo ya está cerrado. La segunda salida con el Cazador se llama «${poachingTitle}».</p>`)
- }
- if(item.id==='poaching'){
-  const next=missions.ambush?.runs?'Has terminado los tres encargos del Cazador.':`Vuelve al portal del Cazador para empezar «${ambushTitle}».`
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Caza furtiva desbloqueada</strong>Ya puedes recoger buitres y linces. ${next}</p>`)
- }
- if(item.id==='ambush'){
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Cebos de caza desbloqueados</strong>En Súper M y el estanco tienes maíz para los jabalíes y manzanas para los ciervos. Desde el nivel ${LYNX_BAIT_LEVEL}, con un gorrión y una perdiz en sus jaulas, puedes preparar un cebo de lince al día en la mesa de trabajo de Axel. Este encargo ya está cerrado.</p>`)
- }
- if(item.id==='crayfish'){
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Río desbloqueado</strong>Para pescar por libre, conduce hasta «Ir al río» en la N-322 hacia Alcaraz. También has desbloqueado «${birdTitle}» con Axel en el parque de Angelón.</p>`)
- }
- if(item.id==='birds'){
-  const where=local?'Practica gratis en el parque. Axel te espera en el árbol para recoger tus pájaros.':'Captura pájaros en el parque y en la Vega. Axel te espera en el árbol para comprártelos de uno en uno.'
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Jaulas y cebo de liga desbloqueados</strong>La lección ya está terminada. ${where}</p>`)
- }
- if(item.id==='hens'){
-  sheet.insertAdjacentHTML('beforeend','<p class="msNote msHousing"><strong>Cría de gallinas desbloqueada</strong>Desde el nivel 12, fabrica un gallinero con 40 de leña y colócalo en tu huerta. Axel vende las gallinas en su árbol. Compra pienso y vende huevos en Súper M o el estanco.</p>')
- }
- if(item.id==='wood'){
-  sheet.insertAdjacentHTML('beforeend',`<p class="msNote msHousing"><strong>Mesa de trabajo desbloqueada</strong>Ya puedes fabricar muebles desde el inventario. En Súper M y en el estanco, abre Huerta → Herramientas para comprar un hacha o una motosierra. Elige cuál usar en la mochila. Axel sigue comprando aves en su árbol.</p>`)
  }
  if(!recent.length){
   sheet.insertAdjacentHTML('beforeend','<p class="msNote">Se conservan las veces completadas y el récord anterior. No hay fechas ni tiempos individuales de esas partidas.</p>')
@@ -540,28 +442,42 @@ function missionSheet(item,stats,local,missions){
  return sheet
 }
 
-// Desde la pausa de Individual también funciona en la versión descargada.
-export function openMissions(user,request){
+// El catálogo sigue disponible sin cuenta, también en la copia descargada.
+export function openMissions(user,request,{online=!!request}={}){
  const dialog=document.createElement('dialog')
  dialog.id='missionHistory'
  dialog.setAttribute('aria-labelledby','msTitle')
  dialog.innerHTML=`
   <header>
    <div><small></small><h2 id="msTitle">Misiones</h2></div>
+   <select class="msJump" aria-label="Ir a una misión" disabled></select>
    <button type="button" class="msClose" aria-label="Cerrar misiones">${icon('M5 5l14 14m0-14L5 19')}</button>
   </header>
   <div class="msModes">
-   ${request?`<nav aria-label="Modo de juego">
-    <button type="button" aria-pressed="true" autofocus>Todos contra todos</button>
-    <button type="button" aria-pressed="false">Individual</button>
-   </nav>`:'<b>Individual</b>'}
+   <nav aria-label="Modo de juego">
+    <button type="button" aria-pressed="${online}" ${online?'autofocus':''}>Todos contra todos</button>
+    <button type="button" aria-pressed="${!online}" ${online?'':'autofocus'}>Individual</button>
+   </nav>
    <span class="msCount"></span>
   </div>
   <div class="missionScroll" tabindex="0"></div>`
  const one=q=>dialog.querySelector(q),body=one('.missionScroll'),count=one('.msCount')
- const tabs=[...dialog.querySelectorAll('nav button')]
- one('header small').textContent=user.name?'Mi perfil  /  '+user.name:'Mi perfil'
+ const tabs=[...dialog.querySelectorAll('nav button')],jump=one('.msJump')
+ one('header small').textContent=user?.name?'Mi perfil  /  '+user.name:'Guía de juego'
  one('.msClose').onclick=()=>dialog.close()
+ function go(id,focus=false){
+  const sheet=one('[data-mission="'+id+'"]')
+  jump.value=id
+  if(!sheet){body.scrollTop=0;return}
+  if(focus)sheet.querySelector('h3').focus({preventScroll:true})
+  const y=sheet.querySelector('.msBanner').getBoundingClientRect().top
+  body.scrollTop+=y-body.getBoundingClientRect().top-10
+ }
+ jump.onchange=()=>go(jump.value)
+ body.onclick=e=>{
+  const button=e.target.closest('[data-jump]')
+  if(button)go(button.dataset.jump,true)
+ }
  let active
  async function show(local){
   active?.abort()
@@ -569,25 +485,32 @@ export function openMissions(user,request){
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(local===(i===1))))
   body.scrollTop=0
   count.textContent=''
+  jump.replaceChildren(new Option('Ir a una misión…',''))
+  jump.disabled=true
   body.setAttribute('aria-busy','true')
   body.innerHTML='<p class="msNotice">Cargando misiones…</p>'
-  try{
-   const missions=local?null:(await request('history/missions',undefined,controller.signal)).missions
-   if(controller.signal.aborted)return
-   const progress=local?soloWineProgress(user.id):null
-   const showWine=local?progress.wineEligible||progress.wineDone:!!missions.wine
-   const showCordero=local?soloCorderoEligible(user.id):!!missions.cordero
-   const available=catalog.filter(item=>(!local||item.local)&&(item.id!=='wine'||showWine)&&(item.id!=='cordero'||showCordero))
-   const entries=available.map(item=>[item,local?item.local(user.id):missions[item.id]||{runs:0}])
-   const done=entries.filter(([,stats])=>stats.runs).length
-   count.textContent='Completadas '+done+' / '+entries.length
-   body.replaceChildren(...entries.map(([item,stats])=>missionSheet(item,stats,local,missions)))
-   if(local)body.insertAdjacentHTML('beforeend','<p class="msNote">Los tiempos de Individual se guardan en este navegador. Las misiones solo dan monedas y experiencia en Todos contra todos.</p>')
-  }catch{
-   if(controller.signal.aborted)return
-   body.innerHTML='<div class="msNotice" role="alert">No se han podido cargar tus misiones.<button type="button">Reintentar</button></div>'
-   one('.msNotice button').onclick=()=>{tabs[0]?.focus();show(local)}
-  }finally{if(!controller.signal.aborted)body.removeAttribute('aria-busy')}
+  let data,failed=false
+  if(!local&&request){
+   try{data=await request('history/missions?guide=1',undefined,controller.signal)}
+   catch{failed=true}
+  }
+  if(controller.signal.aborted)return
+  const rows=guideRows({local,account:user?.id,missions:data?.missions,access:data?.access})
+  const known=local||!!data?.missions
+  count.textContent=known?'Completadas '+rows.filter(row=>row.done).length+' / '+rows.length:rows.length+' misiones'
+  const intro=document.createElement('div')
+  intro.className='msIntro'
+  intro.innerHTML='<p>Consulta qué necesitas, qué ganas y qué desbloqueas. Toca una misión previa para ir a su ficha.</p>'
+  if(local)intro.insertAdjacentHTML('beforeend','<p>Tu progreso se guarda en este navegador. Para avanzar en Todos contra todos, completa allí cada misión al menos una vez.</p>')
+  else if(failed){
+   intro.insertAdjacentHTML('beforeend','<div role="alert">No se ha podido cargar tu progreso. Puedes consultar la guía.<button type="button">Reintentar</button></div>')
+   intro.querySelector('button').onclick=()=>{tabs[0].focus();show(false)}
+  }else if(!known)intro.insertAdjacentHTML('beforeend','<p>Abre Misiones en el menú de inicio con tu cuenta para ver tu progreso.</p>')
+  else intro.insertAdjacentHTML('beforeend','<p>Solo cuentan las misiones hechas en Todos contra todos. Una marca indica que ya cumples el requisito y un candado que aún te falta.</p>')
+  body.replaceChildren(intro,...rows.map(item=>missionSheet(item,local)))
+  for(const item of rows)jump.add(new Option((item.done?'✓ ':item.state==='Bloqueada'?'🔒 ':'')+item.name,item.id))
+  jump.disabled=false
+  body.removeAttribute('aria-busy')
  }
  tabs.forEach((tab,i)=>tab.onclick=()=>show(i===1))
  dialog.onkeydown=e=>{
@@ -602,5 +525,6 @@ export function openMissions(user,request){
  dialog.onclose=()=>{active?.abort();dialog.remove()}
  document.body.append(dialog)
  dialog.showModal()
- show(!request)
+ show(!online)
+ return dialog
 }

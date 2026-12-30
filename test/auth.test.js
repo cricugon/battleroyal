@@ -18,6 +18,7 @@ test('La API rechaza peticiones no válidas antes de consultar usuarios', async 
   const guest = await fetch(api + 'me', { headers: { cookie: 'robledo_sid=falso' } })
   assert.deepEqual(await guest.json(), { user: null })
   assert.equal((await fetch(api + 'mission-notice', { method: 'POST' })).status, 401)
+  assert.equal((await fetch(api + 'mission-guide-notice', { method: 'POST' })).status, 401)
   assert.equal((await fetch(api + 'update-notice', { method: 'POST' })).status, 401)
   for (const [body, status] of [
     ['{"name":', 400],
@@ -132,6 +133,14 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
   assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
   assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
   assert.equal((await auth.identify(req(first.cookie), { forMatch: true })).missionNoticeSeen, undefined)
+  // Quien ya leyó el aviso de monedas recibe igualmente el de la guía.
+  assert.equal((await request('mission-guide-notice', { userId: peer.json.user.id }, first.cookie)).status, 409)
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
+  assert.equal((await request('mission-guide-notice', { userId: updated.id }, first.cookie)).status, 200)
+  seen.missionGuideSeen = true
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
+  assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
+  assert.equal((await auth.identify(req(first.cookie), { forMatch: true })).missionGuideSeen, undefined)
   assert.equal((await request('update-notice', { userId: peer.json.user.id }, first.cookie)).status, 409)
   assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
   assert.equal((await request('update-notice', { userId: updated.id, field: 'coins' }, first.cookie)).status, 200)

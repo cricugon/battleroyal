@@ -104,19 +104,23 @@ async function status(){
   el('presence').parentElement.classList.remove('live')
  }
 }
+const missionGuide=user=>openMissions(user,user?request:undefined,{online:true})
+const inviteToMissions=user=>missionNotice(user,()=>missionGuide(user))
 async function refresh(){
  const {user}=await request('me')
  profile(user)
- if(!user)return missionNotice(null)
+ if(!user)return inviteToMissions(null)
  // Es solo el aviso de portada. La reserva se consulta de nuevo al pulsar.
  request('playing').then(({remaining})=>{
   if(current?.id!==user.id||!remaining)return
   duelUntil=performance.now()+remaining
   showDuelEntry()
  }).catch(()=>{})
- await missionNotice(user)
  // No gastar el tiempo de una reserva mientras se lee la explicación.
- if(!activity&&!returnToCircuit)await updateNotice(user)
+ if(!activity&&!returnToCircuit){
+  await inviteToMissions(user)
+  await updateNotice(user)
+ }
 }
 el('homePlayers').onclick=()=>{
  if(!current)return
@@ -137,7 +141,7 @@ el('homePlayers').onclick=()=>{
 }
 function busy(value){
  pending=value
- for(let id of ['connect','joinDuel','joinCircuit','joinRace','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','capturesBtn','shopBtn','shopBalance','progressBtn'])el(id).disabled=value
+ for(let id of ['connect','joinDuel','joinCircuit','joinRace','signIn','signUp','logout','editAvatar','setupAvatar','loginHistory','historyBtn','missionsBtn','guestMissions','capturesBtn','shopBtn','shopBalance','progressBtn'])el(id).disabled=value
 }
 el('progressBtn').onclick=()=>{
  if(current&&!pending)openProgress(current)
@@ -159,8 +163,9 @@ el('shopBalance').onclick=()=>{
  }})
 }
 el('missionsBtn').onclick=()=>{
- if(current&&!pending)openMissions(current,request)
+ if(current&&!pending)missionGuide(current)
 }
+el('guestMissions').onclick=()=>missionGuide(null)
 el('shopBtn').onclick=()=>{
  if(current&&!pending)openShop(current,request,profile,wardrobe)
 }
@@ -308,7 +313,7 @@ el('authform').onsubmit=async e=>{
   if(!current){
    const data=await request(register?'register':'login',{name:el('username').value.trim(),password:el('password').value})
    profile(data.user)
-   await missionNotice(data.user)
+   await inviteToMissions(data.user)
    await updateNotice(data.user)
   }
   if(e.submitter===el('setupAvatar')||e.submitter===el('loginHistory')){
@@ -395,7 +400,7 @@ status();setInterval(()=>{if(!el('home').hidden)status()},6000)
 busy(true)
 refresh().catch(()=>{
  displayError('No se pudo consultar la sesión.')
- return missionNotice(null)
+ return inviteToMissions(null)
 }).finally(()=>{
  busy(false)
  sessionStorage.removeItem('rr-circuit')

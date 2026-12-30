@@ -1462,7 +1462,7 @@ async function game(){
  window.ready=true
  // Al abrir Individual directamente, nunca interrumpir una partida en marcha.
  Promise.resolve(session).then(user=>{
-  if(!didRun&&mode==='initial')return missionNotice(user)
+  if(!didRun&&mode==='initial')return missionNotice(user,()=>openMissions(user,undefined,{online:true}))
  })
  if(TESTMODE)window.sim={freePosition,places,ground,blocked,p,traffic,cars,core,draw,shoot,overlay,jumpTo,play,move,ui,stats:()=>({running,bullets:weapon.mag,mode,locked:pointer.locked,steps,hit,reload,hidden,kick,avg,mission})}
 }
