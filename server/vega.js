@@ -18,7 +18,8 @@ import {setupHenYard} from './henYard.js'
 import {setupPoplars} from './poplarBank.js'
 import {still} from '../shared/motion.js'
 import {blessingMessage} from '../shared/blessing.js'
-import {travelPoint,atTurn,atBikePark,bikeSpaces} from '../shared/vegaTravel.js'
+import {travelPoint,atTurn} from '../shared/vegaTravel.js'
+import {bikeParkAt} from '../shared/bikeParks.js'
 import {isAtNotice} from '../shared/townHall.js'
 import {placeAtTable} from './barTable.js'
 import {canMove,floorY} from '../shared/physics.js'
@@ -40,12 +41,13 @@ function placeVehicle(match,p,car,spaces){
 function collect(match,p,data){
  if(!data.vespino)return {error:'El Ayuntamiento regala un Vespino al comprar tu primera huerta.'}
  if(match.blessed(p))return {error:blessingMessage(match.blessings.get(p.id)-match.now)}
- if(!atBikePark(p)||p.vehicle||p.jump||p.vault||p.smoke||p.deck!=null||p.fishing||match.carrying(p))return invalid
+ const park=bikeParkAt(p)
+ if(!park||p.vehicle||p.jump||p.vault||p.smoke||p.deck!=null||p.fishing||match.carrying(p))return invalid
  const bike=match.cars.find(c=>c.vespino&&c.owner===p.id)
  if(bike?.driver!=null)return invalid
  const car=bike??{id:'vespino-'+p.id,car:true,seed:0,vespino:data.vespino,owner:p.id,
   driver:null,integrity:100,destroyed:false,revive:0}
- if(!placeVehicle(match,p,car,bikeSpaces))return full
+ if(!placeVehicle(match,p,car,park.spaces))return full
  car.vespino=data.vespino
  car.bikeParts=data.bikeParts
  p.hasVespino=true
@@ -181,7 +183,7 @@ export async function setupVega(db,match,refreshWallet){
    if(q.type==='bike'||q.type==='travel'){
     const bike=q.type==='bike',car=p.vehicle
     const highway=!bike&&highwayPoint(p,q.to)
-    if(bike?!atBikePark(p):!highway&&!local&&!inNava(p.x,p.z)&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
+    if(bike?!bikeParkAt(p):!highway&&!local&&!inNava(p.x,p.z)&&!atTurn(p)&&!atCubilloExit(p))return reply(invalid)
     const rider=car?.copilot!=null?match.players.get(car.copilot):null
     const canTravel=()=>(!match.missionFor(p)||match.huntMission?.canTravel(p,q.to)||match.nava?.canTravel(p,q.to)||match.wood?.canTravel(p,q.to))&&(!rider||!match.missionFor(rider))
     if(!bike&&!canTravel())return reply({error:'Sigue las indicaciones del encargo antes de viajar.'})

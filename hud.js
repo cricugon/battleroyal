@@ -81,7 +81,7 @@ export function attachHUD(player,cars=[],duel=false){
  g.fillStyle='#ffdf77';g.font=(i>=11?'24':'28')+'px Cond';g.fillText(i+1,x,z+9)
  d.children[i].lastChild.textContent=Math.round(dist(p[0],p[1],player.x,player.z))+' m'
  }
- parkingIcons(g,cars,marker)
+ parkingIcons(g,cars,marker,!duel)
  if(!duel)markVega(g,marker,player.navaUnlocked)
  missionPin(g,marker,player.missionMarker)
  missionPin(g,marker,player.forageMarker)

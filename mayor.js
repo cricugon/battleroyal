@@ -1,4 +1,5 @@
 import {kerb,openPlot,prunedTrees} from './shared/mayor.js'
+import {onBikePavement} from './shared/bikeParks.js'
 import {meshHeight,prng,inside,dist} from './world.js'
 import {chunk,face,lod,frame,blob} from './geometry.js'
 import {shade} from './surfaces.js'
@@ -118,7 +119,7 @@ export function mayorCourt(){
  // Rodales pequeños de hierba y cascote, sin llenar el paso de obstáculos.
  for(let i=0;i<690;i++){
   const x=12.6+random()*23,z=-932.55+random()*23.5
-  if(!inside(x,z,openPlot))continue
+  if(!inside(x,z,openPlot)||onBikePavement(x,z,.6))continue
   if(i%3===0){
    const r=.028+random()*.078
    blob(x,meshHeight(x,z),z,r,r*.61,r*.79,i%2?0xc7b99f:0x998e7c,0,.24,random)

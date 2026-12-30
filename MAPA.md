@@ -98,7 +98,7 @@ En la Vega se puede disparar. Dentro de cada huerta, solo su dueño está proteg
 
 Desde la **Plaza Mayor**, sigue la pared blanca del Ayuntamiento hasta el portón negro. El paso estrecho dobla entre la ampliación y las casas de teja oscura y sale al [solar de tierra](/individual.html?vista=solar-ayuntamiento). A un lado verás la terraza y el tejadillo de la [calle Barcelona](/individual.html?vista=bajada-barcelona). Al otro, la curva ensanchada de Huertas.
 
-En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. En el tablón de Secretaría puedes [comprar huertas y anunciar las tuyas](README.md#cómo-comprar-y-vender-huertas). Puedes tener hasta dos. Desde tu primera compra, en el **aparcamiento de la salida de Huertas**, frente al cuartel de la Guardia Civil, puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino).
+En la **Plaza Mayor**, entra en el Ayuntamiento y gira a la derecha. En el tablón de Secretaría puedes [comprar huertas y anunciar las tuyas](README.md#cómo-comprar-y-vender-huertas). Puedes tener hasta dos. Desde tu primera compra puedes [recoger o recuperar tu Vespino](README.md#cómo-recoger-tu-vespino) en cualquiera de las cuatro señales **P · Vespino**. Hay una en la salida de Huertas frente al cuartel, otra en la placeta de tierra de Mayor con Zapateros y dos junto a la N-322, en la explanada de la farmacia y al pie del parque de la biblioteca.
 
 ### El Cubillo
 

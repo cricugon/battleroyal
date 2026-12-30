@@ -16,7 +16,8 @@ import {smallGameLot} from '../shared/hunting.js'
 import {taxidermyPrice,makeTrophy} from '../shared/taxidermy.js'
 import {dayAt} from '../shared/farming.js'
 import {xpForLevel} from '../shared/levels.js'
-import {vegaTurn,bikePark,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
+import {vegaTurn,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
+import {bikeParks,bikeParkAt} from '../shared/bikeParks.js'
 import {START as axel} from '../shared/birdSite.js'
 import {coopCenter,coopTask} from '../shared/coop.js'
 import {setupPublicRewards} from '../server/publicRewards.js'
@@ -545,7 +546,7 @@ test('Vespino personal · autorización, daños, recuperación, viaje y desconex
  const deed=await vega({type:'buy',plot:plot.id,price:plot.price})
  const collect={type:'bike',owner:visitor.id,vespino:'pink'}
  assert.ok((await vega(collect)).error)
- Object.assign(p,bikePark)
+ Object.assign(p,bikeParks[0].spaces[0])
  match.bless(p)
  assert.match((await vega(collect)).error,/bendecido/)
  match.blessings.delete(p.id)
@@ -576,17 +577,47 @@ test('Vespino personal · autorización, daños, recuperación, viaje y desconex
  assert.equal(gate.point.z,plot.gate.z)
  assert.equal(bike.z,p.z)
  match.park(p)
- Object.assign(p,bikePark)
+ Object.assign(p,bikeParks[1].spaces[0])
  assert.equal((await vega(collect)).vespino,deed.vespino)
  assert.equal(p.vehicle,bike)
+ assert.equal(bikeParkAt(bike),bikeParks[1])
  assert.equal(match.cars.filter(c=>c.owner===p.id&&c.vespino).length,1)
  const removed=new Promise(resolve=>other.socket.on('parked',c=>{if(c.id===bike.id&&c.removed)resolve()}))
  socket.disconnect()
  await removed
  assert.ok(!match.cars.includes(bike))
  const again=await owner.join()
- Object.assign(again.player,bikePark)
+ Object.assign(again.player,bikeParks[0].spaces[0])
  assert.equal((await again.vega(collect)).vespino,deed.vespino)
+})
+
+test('Vespino · se recupera la misma moto en el aparcamiento local y se respeta el aforo',integration,async t=>{
+ const {account,match,users}=await setup(t)
+ const owner=await account('Violeta')
+ await users.updateOne({_id:new ObjectId(owner.id)},{$set:{vespino:'red'}})
+ const {player:p,vega}=await owner.join()
+ let bike
+ for(const park of bikeParks){
+  Object.assign(p,park.spaces[0])
+  // El servidor decide dónde aparece, aunque se envíe otra ubicación.
+  const result=await vega({type:'bike',park:0})
+  assert.equal(result.vespino,'red',result.error)
+  bike??=p.vehicle
+  assert.equal(p.vehicle,bike)
+  assert.equal(bikeParkAt(bike),park)
+  assert.equal(match.cars.filter(c=>c.owner===p.id&&c.vespino).length,1)
+  match.park(p)
+ }
+ const full=bikeParks[2]
+ Object.assign(p,full.spaces[0])
+ const blockers=full.spaces.map((space,i)=>({...bike,...space,id:'moto'+i,owner:'otro'+i}))
+ match.cars.push(...blockers)
+ assert.match((await vega({type:'bike'})).error,/salida libre/)
+ assert.equal(bikeParkAt(bike),bikeParks[3])
+ match.cars.pop()
+ assert.equal((await vega({type:'bike'})).vespino,'red')
+ assert.equal(p.vehicle,bike)
+ assert.equal(bike.x,full.spaces.at(-1).x)
 })
 
 test('Vega · viaja el mismo turismo, conserva los daños y puede volver si hay otro en la salida',integration,async t=>{

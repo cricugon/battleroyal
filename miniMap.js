@@ -2,6 +2,7 @@ import {street,roads} from './world.js'
 import {inCubillo,mechanic,cubilloEntry} from './shared/cubillo.js'
 import {west,east} from './shared/n322.js'
 import {atFarEnd,farEnd} from './shared/vegaTravel.js'
+import {bikeParks} from './shared/bikeParks.js'
 import {inVega} from './shared/vega.js'
 import {inNava,navaEntry,navaEnd} from './shared/nava.js'
 import {localNavaMap} from './navaMap.js'
@@ -217,8 +218,9 @@ export function missionPin(g,marker,point){
  g.restore()
 }
 
-export function parkingIcons(g,cars,marker){
+export function parkingIcons(g,cars,marker,showBikes=false){
  const labels=pins.map(marker)
+ if(showBikes)for(const {x,z} of bikeParks)labels.push(marker([x,z]))
  for(const c of cars){
   if(c.driver||c.destroyed||c.owner!=null)continue
   const [x,y]=marker([c.x,c.z])
@@ -253,7 +255,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   if(!force&&time-last<=interval)return view
   last=time
   const {x,z,yaw}=p
-  const moved=x!==view.x||z!==view.z||tunnel!==p.tunnel||view.harinaRoute!==p.harinaRoute
+  const moved=x!==view.x||z!==view.z||tunnel!==p.tunnel||view.harinaRoute!==p.harinaRoute||view.hasVespino!==p.hasVespino
   // Only free, driveable cars get a marker.
   const free=cars.reduce((mask,c,i)=>c.driver||c.destroyed?mask:mask|(1<<i),0)
   const job=p.missionMarker
@@ -282,6 +284,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   previousRiver=river
   view.riverGate=!!p.riverMarker
   view.harinaRoute=p.harinaRoute
+  view.hasVespino=p.hasVespino
   previousWine=p.wineMarker
   previousOther=p.wineOther
   previousForage=p.forageMarker?.kind
@@ -315,17 +318,27 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
    dot(g,X,Y,15,token==='★'?'#faca45':'#69dfd7','#1b2932',3)
    g.font='bold 22px Arial';g.fillStyle='#172531';g.textAlign='center';g.fillText(token,X,Y+8)
   }
+  const a=Math.cos(yaw),b=Math.sin(yaw)
   for(const c of cars){
    if(c.driver||c.destroyed||c.owner!=null)continue
    const u=c.x-x,v=c.z-z,d=u*u+v*v
    if(d<15**2||d>86**2)continue
-   const a=Math.cos(yaw),b=Math.sin(yaw)
    vehicleIcon(g,n+scale*(u*a-v*b),n+scale*(u*b+v*a),17)
   }
+  if(p.hasVespino)for(const park of bikeParks){
+   const u=park.x-x,v=park.z-z,d=u*u+v*v
+   if(d<15**2||d>86**2)continue
+   const X=n+scale*(u*a-v*b),Y=n+scale*(u*b+v*a)
+   // Junto a la farmacia, la P queda al lado del icono del turismo.
+   const next=cars.some(c=>!c.driver&&!c.destroyed&&c.owner==null&&Math.hypot(c.x-park.x,c.z-park.z)<12)
+   const px=next?X+(X<n?24:-24):X
+   dot(g,px,Y,15,'#104993','#fff',2)
+   g.font='bold 22px Arial';g.fillStyle='white';g.textAlign='center';g.fillText('P',px,Y+8)
+  }
   g.drawImage(face,0,0)
-  const a=n+Math.sin(yaw)*177,b=n-Math.cos(yaw)*177
-  dot(g,a,b,24,'#1b272df7','#fffa',2)
-  g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',a,b+11)
+  const northX=n+b*177,northY=n-a*177
+  dot(g,northX,northY,24,'#1b272df7','#fffa',2)
+  g.font='31px Cond, sans-serif';g.textAlign='center';g.fillStyle='white';g.fillText('N',northX,northY+11)
   const points=nava?[p.pigMarker,p.julesMarker&&inNava(p.julesMarker.x,p.julesMarker.z)&&p.julesMarker,
    ...[navaEntry,navaEnd].filter(t=>Math.abs(t.x-x)<155).map(t=>({...t,kind:'return'}))]:
    lake?[]:cubillo?[perimeter&&{...mechanic,kind:'start'},perimeter&&{...cubilloEntry,kind:'return'},{...west,kind:'return'},p.fishingDone&&{...east,kind:'lake'}]:

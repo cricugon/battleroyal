@@ -5,7 +5,8 @@ import {buildSync} from 'esbuild'
 import {crashDamage,damageCar} from '../shared/carDamage.js'
 import {vegaEntry,vegaEnd,frontage,roadEdge,plots,ridgeX,trailHeads,trailZ,mountainEdge,vegaHeight} from '../shared/vega.js'
 import {cubillo,cubilloEntry,atCubilloExit,mechanic,insideWorkshop,practice} from '../shared/cubillo.js'
-import {vegaTurn,townReturn,atTurn,atEntry,bikeSpaces,travelPoint,farEnd} from '../shared/vegaTravel.js'
+import {vegaTurn,townReturn,atTurn,atEntry,travelPoint,farEnd} from '../shared/vegaTravel.js'
+import {bikeParks,bikeParkAt,onBikePavement} from '../shared/bikeParks.js'
 import {bonanzaGate,west,east,atBonanza,atRobledoExit,atArquilloExit,highwayPoint,roadSpaces} from '../shared/n322.js'
 
 const bundle={exports:{}}
@@ -268,8 +269,17 @@ test('Vespino · solo monta el propietario y no se ocupa una plaza pública al r
  assert.equal(m.x,vegaEntry.x)
 })
 
-test('Vespino · se puede salir de cada plaza junto al cuartel aun con las contiguas ocupadas',()=>{
- const group=bikeSpaces.map(({x,z,yaw},owner)=>vehicle({...bike,owner,id:'vespino-'+owner},x,z,yaw))
+test('Vespino · los cuatro aparcamientos tienen cinco plazas accesibles y salida con las contiguas ocupadas',()=>{
+ assert.equal(bikeParks.length,4)
+ const group=bikeParks.flatMap(park=>{
+  assert.equal(park.spaces.length,5)
+  for(const p of park.spaces){
+   assert.equal(bikeParkAt(p),park)
+   assert.ok(onBikePavement(p.x,p.z))
+   assert.ok(canMove(p,p.x,p.z))
+  }
+  return park.spaces
+ }).map(({x,z,yaw},owner)=>vehicle({...bike,owner,id:'vespino-'+owner},x,z,yaw))
  const fleet=[...group,...createCars()]
  for(const m of group){
   assert.ok(recoverySpace(m,fleet,[]))
@@ -277,7 +287,7 @@ test('Vespino · se puede salir de cada plaza junto al cuartel aun con las conti
   assert.equal(nearCar(fleet,{...door,id:m.owner}),m)
   const moving={...m}
   for(let i=0;i<45;i++)drive(moving,{forward:1},.05,fleet)
-  // El aparcamiento queda en diagonal respecto al camino de Huertas.
+  // Al acelerar en línea recta se sale de la explanada.
   assert.ok((moving.x-m.x)*Math.sin(m.yaw)+(moving.z-m.z)*Math.cos(m.yaw)>8)
  }
 })

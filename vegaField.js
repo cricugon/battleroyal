@@ -62,7 +62,9 @@ export function manual(){
  <p>Al venderla, cobras automáticamente aunque estés desconectado. El comprador recibe la tierra labrada, los cultivos y las regueras. Si hay una compuerta abierta, se cierra. Cada uno conserva sus aperos, semillas y frutos recogidos.</p>
  <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas y pulsa <b>Ir a la Vega</b>.</p>
  <h3>Tu Vespino de los años 70</h3>
- <p>Con tu primera huerta te regalan un Vespino rojo, azul o negro. Solo hay uno por cuenta y te lo quedas aunque vendas todas tus huertas. Busca la P frente al cuartel y pulsa <b>Recoger mi Vespino</b>. Solo tú puedes conducirlo y no se rompe. Si lo dejas lejos o te desconectas, puedes recuperarlo en el mismo aparcamiento.</p>
+ <p>Con tu primera huerta te regalan un Vespino rojo, azul o negro. Solo hay uno por cuenta y te lo quedas aunque vendas todas tus huertas. Solo tú puedes conducirlo y no se rompe.</p>
+ <p>Busca <b>P · Vespino</b> en el mapa y pulsa <b>Recoger mi Vespino</b>. Puedes recogerlo o recuperarlo en cualquiera de los cuatro aparcamientos, aunque lo dejaras lejos o te desconectaras.</p>
+ <ul><li>Huertas, frente al cuartel.</li><li>Mayor con Zapateros, en la placeta de tierra.</li><li>N-322, junto a la farmacia.</li><li>N-322, debajo del parque de la biblioteca.</li></ul>
  <p>En el desvío puedes viajar a pie, en moto o con un coche del pueblo. Desde la entrada puedes ir a tu cancela. Para volver con el vehículo, conduce hasta el cartel de Robledo o tu puerta y elige <b>Volver a Robledo</b>. Dentro de la huerta se trabaja a pie.</p>
  <h3>Una casilla cada vez</h3>
  <p>Al cruzar tu cancela, pulsa <b>Sacar aperos</b> con E, el botón de interacción del mando o la pantalla táctil. Mira al suelo. El contorno marca la casilla que vas a trabajar. Acércate a cada mata a pie. Elige un útil con <b>1 a 7</b>, la rueda o los botones de pantalla. Usa <b>E</b>, clic o el botón de acción. Cambia de semilla con <b>R</b> o pulsando su nombre. Con mando usa los botones de cambio de arma, recarga para las semillas y el gatillo para trabajar.</p>

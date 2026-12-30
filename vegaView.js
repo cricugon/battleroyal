@@ -1,7 +1,8 @@
 import {plots,inVega,plotAt,frontage,plotLimit} from './shared/vega.js'
 import {CABIN,inCabin} from './shared/cabin.js'
 import {huntingTrip} from './shared/poaching.js'
-import {atBikePark,atEntry,atTurn,atFarEnd,gateHere,atNava,atNavaEnd} from './shared/vegaTravel.js'
+import {atEntry,atTurn,atFarEnd,gateHere,atNava,atNavaEnd} from './shared/vegaTravel.js'
+import {bikeParkAt} from './shared/bikeParks.js'
 import {inNava,navaPlotAt} from './shared/nava.js'
 import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
@@ -28,7 +29,7 @@ import {nearbyPieces} from './online/woodPlan.js'
 import {furniture} from './shared/woodStore.js'
 
 const paintName=Object.fromEntries(Object.entries(bikeColors).map(([id,c])=>[id,c.name.toLowerCase()]))
-const giftInfo=color=>'Tu Vespino '+paintName[color]+' te espera frente al cuartel, en la salida de Huertas.'
+const giftInfo=color=>'Recoge tu Vespino '+paintName[color]+' en cualquier «P · Vespino» del mapa. Hay una en Huertas, otra en Mayor y dos en la N-322.'
 const money=n=>n.toLocaleString('es-ES')+(n===1?' moneda':' monedas')
 export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resume,message,label}){
  const prompt=document.createElement('button'),dialog=document.createElement('dialog'),book=document.createElement('dialog')
@@ -517,7 +518,7 @@ export function createVegaView(p,{scene,camera,dispatch,send,account,enter,resum
     }else if(p.vehicle===mission.carId&&mission.phase==='return'&&atEntry(p)){
      context='return';text='Volver a Robledo con '+guest
     }
-   }else if(!p.vehicle&&atBikePark(p)){context='bike';text='Recoger mi Vespino'}
+   }else if(!p.vehicle&&bikeParkAt(p)){context='bike';text='Recoger mi Vespino'}
    else if(isAtNotice(p)){context='town';text=p.navaUnlocked?'Tablón · Huertas, solares y secano':'Tablón · Huertas y solares'}
    else if(atTurn(p)&&!mission){
     context=p.navaUnlocked?'route':'vega'

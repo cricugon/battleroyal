@@ -4,7 +4,8 @@ import {grassMap,gravelMap,cracked} from './surfaces.js'
 import {ground,prng} from './world.js'
 import {ruralGrove} from './foliage.js'
 import {detailed} from './quality.js'
-import {vegaTurn,bikePark,bikeSpaces} from './shared/vegaTravel.js'
+import {vegaTurn} from './shared/vegaTravel.js'
+import {bikeParks,pavementDepth,pavementHeight} from './shared/bikeParks.js'
 import {plots,groves,cellSize,frontage,gateWidth,roadEdge,mountainEdge,vegaHeight,wildlifePassages,
  trailHeads,trailDistance,trailZ,ridgeX,vegaEntry,vegaEnd} from './shared/vega.js'
 import {needed,ready,flowMs} from './shared/farming.js'
@@ -98,10 +99,9 @@ function sign(parent,x,y,z,angle,w,title,caption,small=false){
  paint(title,caption)
  return {panel,paint}
 }
-// Cinco huecos de ciclomotor sobre la pendiente de la explanada.
-function addBikePark(scene){
- const {x,z,yaw}=bikePark
- const n=bikeSpaces.length
+// Las cuatro explanadas comparten la señal y las marcas de las plazas.
+function addBikeParks(scene){
+ const n=bikeParks[0].spaces.length
  const asphalt=texture(canvas(n*160+24,352,(g,w,h)=>{
   const random=prng(1973)
   g.fillStyle='#696965'
@@ -124,17 +124,8 @@ function addBikePark(scene){
    g.fillRect(w*random(),h*random(),1+random()*3,1+random()*2)
   }
  }),false)
- const plane=new T.PlaneGeometry(1.35*n+.2,2.95,14,6).rotateX(-Math.PI/2).rotateY(yaw)
- const v=plane.attributes.position
- for(let i=0;i<v.count;i++)v.setY(i,ground(x+v.getX(i),z+v.getZ(i))+.02)
- plane.computeVertexNormals()
- const pavement=mesh(scene,plane,new T.MeshLambertMaterial({map:asphalt}))
- pavement.position.set(x,0,z)
- pavement.castShadow=false
- const sx=x+3.99*Math.cos(yaw),sz=z-3.99*Math.sin(yaw)
- const pole=group(scene)
- pole.position.set(sx,ground(sx,sz),sz)
- pole.rotation.y=-1.87
+ const surface=new T.MeshLambertMaterial({map:asphalt})
+ const pole=new T.Group()
  const metal=new T.MeshStandardMaterial({color:0x94999f,metalness:.35})
  mesh(pole,new T.CylinderGeometry(.047,.06,1.66,8),metal).position.y=.83
  const plate=texture(canvas(384,448,(g,w,h)=>{
@@ -152,9 +143,23 @@ function addBikePark(scene){
   panel.rotation.y=d===1?0:Math.PI
   panel.castShadow=false
  }
+ for(const {x,z,yaw,width} of bikeParks){
+  const plane=new T.PlaneGeometry(width,pavementDepth,14,6).rotateX(-Math.PI/2).rotateY(yaw)
+  const v=plane.attributes.position
+  for(let i=0;i<v.count;i++)v.setY(i,ground(x+v.getX(i),z+v.getZ(i))+pavementHeight)
+  plane.computeVertexNormals()
+  const pavement=mesh(scene,plane,surface)
+  pavement.position.set(x,0,z)
+  pavement.castShadow=false
+  const side=width/2+.515,sx=x+side*Math.cos(yaw),sz=z-side*Math.sin(yaw)
+  const post=pole.clone()
+  post.position.set(sx,ground(sx,sz),sz)
+  post.rotation.y=yaw+.5
+  scene.add(post)
+ }
 }
 export function addVegaSign(scene){
- addBikePark(scene)
+ addBikeParks(scene)
  const {x,z,yaw}=vegaTurn
  const u=x+2.6*Math.cos(yaw),v=z-2.6*Math.sin(yaw)
  return sign(scene,u,ground(u,v)+1.15,v,yaw-.4,2.25,'Vega del Cubillo','2 km   ↑').panel

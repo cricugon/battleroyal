@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {buildSync} from 'esbuild'
 import {createMontero,huntHouse,monteroId,monteroPark,monteroReturnMs} from '../shared/montero.js'
 import {crashDamage,damageCar} from '../shared/carDamage.js'
-import {bikeSpaces} from '../shared/vegaTravel.js'
+import {bikeParks} from '../shared/bikeParks.js'
 import {sitePoint,streetPoint,ux,uz} from '../shared/hunterHouse.js'
 
 const bundle={exports:{}}
@@ -39,7 +39,7 @@ test('La escalera del Cazador queda tras la cancela y el portal sigue a pie de c
 
 test('La puerta de Huertas queda libre y el Montero sale en dirección al cementerio',()=>{
  const c=createMontero(),{x,y,z,yaw}=huntHouse
- const cars=[...createCars(),c,...bikeSpaces.map((p,i)=>({...p,car:true,id:'moto'+i,vespino:'red'}))]
+ const cars=[...createCars(),c,...bikeParks[0].spaces.map((p,i)=>({...p,car:true,id:'moto'+i,vespino:'red'}))]
  assert.equal(c.id,monteroId)
  assert.equal(missionVehicle(c),undefined)
  assert.ok([...createCars(true),...createCars()].every(car=>!car.montero))

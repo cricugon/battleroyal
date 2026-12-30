@@ -1,6 +1,7 @@
 import {plots,groves,frontage,vegaEntry,vegaEnd,cellSize,inVega,trailHeads,trailZ,ridgeX,mountainEdge} from './shared/vega.js'
 import {cubillo,forecourtCars,exhibits,workshopWalls} from './shared/cubillo.js'
-import {vegaTurn,bikePark} from './shared/vegaTravel.js'
+import {vegaTurn} from './shared/vegaTravel.js'
+import {bikeParks} from './shared/bikeParks.js'
 import {hallNotice} from './shared/townHall.js'
 import {huntTowers} from './shared/huntTowers.js'
 
@@ -172,14 +173,22 @@ export function drawVegaPlan(g,p,arrow){
 export function markVega(g,marker,navaUnlocked=false,solo=false){
  g.save()
  g.font='bold 22px Cond';g.textAlign='center'
- for(const [q,txt,dy] of [[vegaTurn,navaUnlocked?'La Nava · La Vega':'La Vega',-13],[bikePark,'P · Vespino',-13],[hallNotice,'Ayuntamiento',33]]){
-  if(solo&&q!==vegaTurn)continue
+ const labels=[[vegaTurn,navaUnlocked?'La Nava · La Vega':'La Vega',-13]]
+ if(!solo){
+  labels.push([hallNotice,'Ayuntamiento',33])
+  // Librar los números de Súper M y García Lorca, y el coche de la farmacia.
+  for(const q of bikeParks)labels.push([q,'P · Vespino',q.x<0?34:7,q.x<0?-36:70])
+ }
+ for(const [q,txt,dy,dx=0] of labels){
   const [x,y]=marker([q.x,q.z])
   g.fillStyle='#122e29';g.strokeStyle='#99e7ad';g.lineWidth=2
+  if(dx){
+   g.beginPath();g.moveTo(x,y);g.lineTo(x+dx,y+dy-7);g.stroke()
+  }
   g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();g.stroke()
   const w=g.measureText(txt).width+14
-  g.fillRect(x-w/2,y+dy-21,w,27)
-  g.fillStyle='#bcffcb';g.fillText(txt,x,y+dy)
+  g.fillRect(x+dx-w/2,y+dy-21,w,27)
+  g.fillStyle='#bcffcb';g.fillText(txt,x+dx,y+dy)
  }
  g.restore()
 }

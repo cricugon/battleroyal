@@ -4,7 +4,7 @@ import {poseFall} from './fallPose.js'
 import {ITEMS} from './shared/catalog.js'
 import {roster,readMotion,pavementHeight} from './shared/crowd.js'
 import {football} from './sportsGround.js'
-import {bikePark} from './shared/vegaTravel.js'
+import {bikeParkAt,pavementHeight as bikeHeight} from './shared/bikeParks.js'
 export {plazaCast} from './shared/crowd.js'
 
 const {min,max,hypot,sin,cos,atan2,PI,exp}=Math
@@ -111,7 +111,8 @@ export function trafficView(scene,ground){
     // The pitch surface sits above the terrain; the road sits slightly below it.
     const turf=mower&&h===football.y?.046:0
     // Ajusta la altura de las ruedas al asfalto de las plazas.
-    if(vespino)h+=.043*min(1,max(0,4-hypot(x-bikePark.x,z-bikePark.z)))
+    const park=vespino&&bikeParkAt(a)
+    if(park)h+=(bikeHeight+.023)*min(1,max(0,4-hypot(x-park.x,z-park.z)))
     if(!f){
       g.position.set(x,turf?h+turf:h-(car?.023:.017),z)
       g.rotation.set(car?pitch:0,yaw,car?roll:0,'YXZ')

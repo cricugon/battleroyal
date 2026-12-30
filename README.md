@@ -209,7 +209,7 @@ En **Automático**, si necesitas seguir girando al llegar al borde de la pantall
 
 Solo en **Todos contra todos**, tras **2 minutos sin conductor** el coche vuelve reparado a su plaza original. Si la plaza está ocupada, espera a que se despeje. Si alguien vuelve a subir, el plazo empieza de nuevo cuando se baja.
 
-**Vespino.** Desde que compras tu primera [huerta en la Vega](#la-vega-del-cubillo), puedes recoger tu ciclomotor en el aparcamiento de la salida de Huertas, frente al cuartel. Solo tú puedes conducirlo. Alcanza **50 km/h de serie** y hasta **90 km/h** con las [mejoras de Cristóbal](#taller-de-vespino). Aguanta choques y disparos, aunque el piloto sigue expuesto fuera de las zonas seguras.
+**Vespino.** Desde que compras tu primera [huerta en la Vega](#la-vega-del-cubillo), puedes [recoger tu ciclomotor](#cómo-recoger-tu-vespino) en cualquiera de los cuatro aparcamientos de Robledo. Solo tú puedes conducirlo. Alcanza **50 km/h de serie** y hasta **90 km/h** con las [mejoras de Cristóbal](#taller-de-vespino). Aguanta choques y disparos, aunque el piloto sigue expuesto fuera de las zonas seguras.
 
 **Averías.** Seis choques a **40 km/h o más** destruyen un coche nuevo. Las pickups de misión llevan un refuerzo adicional para los golpes. A partir de 25 km/h ya acumula daños. También puede explotar tras unos 50 impactos de fusil de asalto a corta distancia en la carrocería. El indicador del salpicadero muestra la resistencia restante. Por debajo del 80 % sale humo y el motor pierde potencia. Al 25 % aparece un aviso para frenar y bajar. La explosión mata al conductor. Si la provoca un rival, suma una baja. El coche vuelve a su aparcamiento tras 12 segundos si la plaza está libre.
 
@@ -797,7 +797,14 @@ Si ya tenías tres huertas al cambiar el límite, al entrar en **Todos contra to
 
 Con la primera huerta recibes **un Vespino de los años setenta por cuenta**, sin coste adicional. Si ya tenías una huerta, también te corresponde. Te toca uno rojo, azul o negro y conservas la misma moto aunque vendas todas tus huertas y vuelvas a comprar.
 
-Ve a pie al **aparcamiento de la salida de Huertas, frente al cuartel de la Guardia Civil**. Pulsa **E**, usa el botón de interacción del mando o toca la opción en pantalla. Si hay una plaza libre, aparecerás ya montado. Si dejas la moto lejos, vuelve al mismo punto para recuperarla. Al desconectarte se retira de la partida. En la siguiente sesión puedes recogerla de nuevo ahí. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
+Busca **P · Vespino** en el mapa de **Todos contra todos**. Si ya tienes moto, también verás una **P** azul en el minimapa al acercarte. Cada aparcamiento tiene cinco plazas.
+
+- **Huertas**, frente al cuartel de la Guardia Civil.
+- **N-322**, junto a la farmacia, en la explanada de la calle Nueva.
+- **Mayor con Zapateros**, en la placeta de tierra.
+- **N-322**, en la explanada de abajo del parque de la biblioteca.
+
+Acércate a pie y pulsa **E**, usa el botón de interacción del mando o toca **Recoger mi Vespino**. Si hay una plaza libre, aparecerás ya montado. Si están todas ocupadas, tu moto se queda donde la dejaste. Puedes recuperarla desde cualquier aparcamiento, incluso si la dejaste lejos. Al desconectarte se retira de la partida y puedes volver a recogerla en la siguiente sesión. Mientras dure la [bendición del cura](#harina-de-otro-costal), tendrás que esperar para recogerla o conducirla.
 
 ### Taller de Vespino
 
