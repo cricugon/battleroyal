@@ -157,6 +157,24 @@ test('La caída de un ave se comunica con la muerte y bloquea la recogida hasta 
  }
 })
 
+test('La mochila ampliada permite recoger caza menor y despiezar hasta los 30 kg',()=>{
+ for(const [species,op] of [['rabbit','take'],['deer','skin']]){
+  const {p,m,a,wild,act,wait}=hunt()
+  Object.assign(a,{species,points:0})
+  m.hunting.hit(p,a,{zone:'head',amount:3})
+  p.bigBag=true
+  p.bag={bait:2865}
+  assert.equal(load(p),30)
+  act(p,op)
+  assert.ok(!p.hunt&&!p.gameBag&&wild.animals.has(a.id))
+  p.bag={bait:1500}
+  act(p,op)
+  wait(skinMs)
+  assert.ok(!wild.animals.has(a.id)&&p.gameBag.length>0)
+  assert.ok(load(p)>16&&load(p)<=30)
+ }
+})
+
 test('Las piezas ilegales no generan coto y no se despiezan ni en el suelo ni en brazos',()=>{
  for(const [species,price] of [['vulture',400],['lynx',600]]){
   const {m,a,p,q,act,wild}=hunt()

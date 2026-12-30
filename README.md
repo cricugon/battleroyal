@@ -242,7 +242,7 @@ En ambos modos en línea verás quién eliminó a quién debajo del contador de 
 
 En **Todos contra todos**, el **minimapa** y el **mapa del pueblo** (tecla **M** o toca el minimapa) muestran la posición de los rivales vivos y conectados cada 5 segundos. En **Duelo por equipos** este barrido requiere un UAV aliado. El punto rojo queda fijo donde estaba cada jugador en el momento del barrido y se desvanece en 2 segundos. En ambos modos, un rombo naranja con ondas marca el origen de un disparo enemigo en cuanto ocurre y dura 2 segundos desde el último tiro. Las flechas del borde del minimapa indican la dirección de los rivales y disparos que quedan fuera de su alcance.
 
-- En los dos modos en línea caben dos armas y hasta 16 kg incluyendo reservas, protección y curas. Una caja de munición se recoge parcialmente si queda poco espacio.
+- En los dos modos en línea puedes llevar dos armas de fuego y un cuchillo. El equipo, las reservas, la protección y las curas cuentan para el límite de 16 kg o de 30 kg con la [mochila ampliada](#súper-m-y-estanco). Una caja de munición se recoge parcialmente si queda poco espacio.
 - Si ya tienes dos armas, pulsa **E** o toca **Cambiar** para dejar la que llevas en la mano y recoger la del suelo. Si la tienes guardada, se cambia la seleccionada. Cada arma conserva su cargador. La otra arma y las reservas se quedan contigo. El límite de peso se comprueba descontando el arma que sueltas.
 - La pistola y el subfusil comparten munición de 9 mm. El fusil de asalto y el de tirador comparten 5,56 mm. La escopeta usa cartuchos y el francotirador munición de precisión. El subfusil y el fusil de asalto disparan en automático al mantener pulsado el botón. El fusil de tirador y el francotirador tienen miras de 3 y 5 aumentos.
 - Pulsa **G** o toca el **escudo** para equipar el mejor blindaje de la mochila. Se usa el reforzado (80 puntos) antes que el chaleco (55) y solo si mejora la protección que te queda. Cada impacto en el torso descuenta solo la protección utilizada. Los vendajes curan 30 y el botiquín restablece la salud completa.
@@ -789,7 +789,7 @@ En **Todos contra todos** puedes disparar desde el principio. Completa [Doce pun
 
 **Buitres.** Una pieza en el suelo dura como máximo cinco minutos. Si la dejas en la Vega más de **90 segundos**, llega volando una bandada. Puedes recoger la pieza antes del primer picotazo. Después queda inservible y los restos desaparecen a los 30 segundos. Un disparo cercano espanta a toda la bandada, aunque falles. Solo puedes abatir un buitre por bandada, durante el vuelo de llegada o mientras come. Cada pieza atrae a una sola bandada, salvo los buitres muertos y el ciervo del tutorial, que no atraen ninguna.
 
-**Caza menor.** Guarda las perdices, las palomas torcaces y los conejos enteros en la mochila. Puedes llevar cuantos quepan en los **16 kg** que compartes con el resto del equipo. Véndelos en Súper M, en el estanco o de uno en uno en la puerta del Cazador, con las manos libres. La caza menor se vende **sin límite por hora**.
+**Caza menor.** Guarda las perdices, las palomas torcaces y los conejos enteros en la mochila. Comparten el límite de la mochila con el resto del equipo, **16 kg** o **30 kg** con la ampliación. Véndelos en Súper M, en el estanco o de uno en uno en la puerta del Cazador, con las manos libres. La caza menor se vende **sin límite por hora**.
 
 **Apariciones del lince.** Todos los jugadores comparten el cupo. Cada lince cuenta aunque se marche vivo. El cupo diario se renueva a medianoche, hora de Madrid, y se respeta la hora de espera aunque cambie el día. El lince que ves con el Cazador en [Ni un tiro más](#ni-un-tiro-más) queda fuera del cupo.
 
@@ -822,7 +822,7 @@ Cualquiera puede llevarse un turismo aparcado con su carga. Si ya completó el t
 
 En [Súper M y el estanco](#súper-m-y-estanco), abre **Vender → Caza de la Vega** para vender caza menor entera o lotes de ciervo y jabalí. Un ciervo o jabalí intacto vale más entero en casa del Cazador. Si está dañado, suele compensar el despiece. La piel pierde mucho valor y la carne y el trofeo conservan casi todo el suyo.
 
-Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes cuentan para el límite de **16 kg** y puedes venderlos por separado. Al morir caen al suelo con el resto de la mochila, incluidos los consumibles de tienda. Los lotes duran dos minutos y solo los pueden recoger los cazadores.
+Para despiezar, deja sitio en la mochila y quédate quieto unos segundos. Si saltas o te alejas, la pieza queda en el suelo. Obtendrás lotes separados de piel, carne y, cuando los haya, cuernas o colmillos. Los lotes ocupan espacio en la mochila y puedes venderlos por separado. Al morir caen al suelo con el resto de la mochila, incluidos los consumibles de tienda. Los lotes duran dos minutos y solo los pueden recoger los cazadores.
 
 ## Pescar en la laguna del Arquillo
 
@@ -846,7 +846,9 @@ La especie y la talla se sortean por separado. De cada 100 capturas, en promedio
 | Grande | 2,3 % | 1,61–3,50 kg | 81–213 |
 | Excepcional | 0,2 % | 3,51–6,20 kg | 171–500 |
 
-Si un pez no cabe en la mochila, vuelve al agua. En **Individual**, abre **Pausa → Bolsa de pesca** para consultar los 16 kg disponibles y soltar peces. Los peces, los cangrejos y los cebos de práctica se guardan en este dispositivo para ese perfil. Los peces de práctica no se pueden vender. En **Todos contra todos**, los peces comparten los 16 kg con el resto del equipo. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
+**Si el pez no cabe**, verás su peso y cuánto espacio falta. Pulsa **Hacer sitio** para marcar peces u otros objetos. Puedes ajustar las cantidades con **+** y **−**. Al pulsar **Tirar y guardar**, el pez entra en la mochila. En Todos contra todos, lo que tires queda flotando junto al hidropedal. En Individual se pierde. Si prefieres **Devolver al agua** o pulsas **Esc**, solo sueltas el pez recién pescado y conservas todo lo que habías marcado. El cebo del lance ya se ha gastado.
+
+En **Individual**, abre **Pausa → Bolsa de pesca** para consultar el espacio disponible y soltar peces. Los peces, los cangrejos y los cebos de práctica se guardan en este dispositivo para ese perfil. Los peces de práctica no se pueden vender. En **Todos contra todos**, los peces comparten la mochila con el resto del equipo. Solo quien ha completado la lección puede recogerlos. En [las tiendas](#súper-m-y-estanco), elige **Vender → Pesca** para vender cada pez entero. La venta no tiene cupo por hora ni consume el de caza.
 
 **Botín en el Arquillo.** En Todos contra todos se puede disparar desde la playa. Si mueres, los peces y el resto de la mochila quedan donde caíste durante dos minutos. Si ibas en hidropedal, el botín flota. Acerca tu barca y recógelo entre lances. En el agua tienes las manos ocupadas y no puedes disparar. Conservas la caña y las redes.
 
@@ -922,10 +924,13 @@ Frente al mostrador, pulsa **E**, usa el botón de recoger del mando o toca el b
 | Cangrejo de río | Solo pescando | 2 monedas por unidad, en un solo lote |
 | [Jaula](#capturar-pájaros-con-liga) | 25 monedas cada una | Permanente, hasta tres |
 | Cebo de liga | 5 porciones por 1 moneda | Una por cada palo |
+| Mochila ampliada de 30 kg en ambas tiendas | 500 monedas | Permanente por cuenta |
 | Cargador ampliado o mira en Súper M | 36 a 96 monedas | Permanente por arma |
 | Recarga rápida o empuñadura estable en el estanco | 36 a 96 monedas | Permanente por arma |
 
-En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba el peso máximo de 16 kg. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o pulsar **Salir**. Consulta [qué se conserva al cambiar de modo](#reinicios-y-cambios-de-modo).
+En **Mejoras → Equipamiento** de cualquiera de las dos tiendas puedes comprar la **Mochila ampliada**. Cuesta **500 monedas** una sola vez y aumenta la capacidad de **16 a 30 kg**. Se equipa automáticamente en Individual con cuenta, Todos contra todos y Duelo por equipos. Se conserva al morir, al salir y al cambiar de modo.
+
+En **Todos contra todos**, el servidor usa el saldo de tu cuenta y comprueba la capacidad de tu mochila. Para vender munición o consumibles se cuentan las unidades de la mochila, incluidas las recogidas por el pueblo. Quedan fuera las balas del cargador y el blindaje que llevas puesto. Desde el inventario, pulsa **Usar** para activar la inmunidad inmediata o el kit integral, que deja la salud en 100 y el blindaje en 80. Los consumibles se pierden al morir o pulsar **Salir**. Consulta [qué se conserva al cambiar de modo](#reinicios-y-cambios-de-modo).
 
 La sección **Huerta** solo está disponible en Todos contra todos. En **Herramientas** puedes comprar el [hacha o la motosierra para cortar leña](#leña-y-muebles-de-huerta) tras completar **Más madera**. Ambas herramientas, los aperos, las semillas y los frutos se guardan en la cuenta y se conservan al morir o salir de la partida. Consulta [cómo cultivar y vender la cosecha](#cómo-trabajar-tu-huerta). Las dos tiendas también compran [caza menor entera y lotes de ciervo y jabalí](#caza-en-la-vega) en la pestaña **Vender**.
 
@@ -933,7 +938,7 @@ Al pulsar **Fumar** en la mochila, el cigarrillo y el puro descuentan 10 puntos 
 
 Cada una de las seis armas admite cuatro accesorios que se pueden combinar. El cargador permite cargar más balas al recargar y la mira aumenta el zoom. La recarga rápida reduce el tiempo de recarga un 20 %. La empuñadura reduce el retroceso un 25 % y, en la escopeta, también la dispersión de los perdigones.
 
-Las mejoras se equipan al comprarlas. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, verás la tienda, el precio y el efecto de cada pieza. Pulsa **Equipar** o **Quitar** y luego **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis. En **Individual** puedes consultar las mejoras y, con cuenta y conexión, comprarlas. La compraventa de artículos para la mochila solo está disponible en Todos contra todos.
+Los accesorios de armas se equipan al comprarlos. En **Avatar y armas → Armas → Accesorios**, junto a **Skins**, verás la tienda, el precio y el efecto de cada pieza. Pulsa **Equipar** o **Quitar** y luego **Guardar cambios** para aplicar la selección a los tres modos. Volver a equipar una mejora es gratis. En **Individual** puedes consultar las mejoras y, con cuenta y conexión, comprarlas. La compraventa de artículos para la mochila solo está disponible en Todos contra todos.
 
 ## Bar Nuevo
 

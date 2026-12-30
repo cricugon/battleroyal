@@ -4,7 +4,7 @@ import {makeCast} from './fiestaScene.js'
 import {face,frame,narrow,pulse,reach,setAt,shot,stand,talk} from './fiestaMotion.js'
 import {hold} from './corderoModel.js'
 import {START as door} from './shared/housing.js'
-import {START as pond,PAN_SECONDS,onShore} from './shared/fishing.js'
+import {START as pond,PAN_SECONDS,LAND_MS,HOLD_MS,onShore} from './shared/fishing.js'
 import {inWater,lakeCenter,pedalSeatX} from './shared/arquillo.js'
 import {ground} from './world.js'
 import {makePedalo,makeBait,makeRod,makeFloat,makeFish,makeString,rodTip,pilot,posePedaller,seatPedaller} from './fishingModels.js'
@@ -175,7 +175,7 @@ function castRange(base,offset){
 function fishing(cast,base,m,t,k,a,b,rod,him,me){
  const {phase,lake}=m
  const bait=phase==='bait',ready=phase==='cast',fly=phase==='wait',bite=phase==='bite'
- const reel=phase==='reel',catching=phase==='catch',dry=phase==='dry'
+ const reel=phase==='reel',catching=phase==='catch'||phase==='space',dry=phase==='dry'
  const w=1+.64*narrow(),x=lake?pedalSeatX(m):0,y=lake?.95:1.13,z=lake?.044:.361
  // Abrir los dos sedales hacia fuera. La cámara sigue el hombro libre.
  const side=m.passenger?1:-1,floatX=x+side*.17
@@ -326,7 +326,8 @@ export function createFishingScene(scene,driverModel){
   cast.root.visible=true
   setAt(cast.root,base.x,base.y,base.z,base.yaw)
   for(const node of cast.root.children)node.visible=false
-  const k=clamp(t*1000/(m.duration||4200),0,1)
+  // El pez sigue moviéndose en la mano hasta decidir si guardarlo o soltarlo.
+  const k=phase==='space'?min(t*1000,HOLD_MS)/LAND_MS:clamp(t*1000/(m.duration||4200),0,1)
   const speaking=row?step(t,row[0],row[0]+.31)*step(row[1]-t,0,.32):0
   const me=row?.[2]==='Tú'?speaking:0,him=me?0:speaking
   const player=cast.actor('driver'),man=m.kind==='fishing'?investor(cast):null

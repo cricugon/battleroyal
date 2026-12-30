@@ -5,7 +5,7 @@ import test from 'node:test'
 import {MongoClient,ObjectId} from 'mongodb'
 import {io} from 'socket.io-client'
 import {createService} from '../dist/service.mjs'
-import {OFFERS} from '../shared/store.js'
+import {OFFERS,isUpgrade} from '../shared/store.js'
 import {storePoint,storeLocal,atCounter} from '../shared/superM.js'
 import {estancoPoint} from '../shared/estanco.js'
 import {plots,inVega,cellSize,vegaHeight} from '../shared/vega.js'
@@ -21,7 +21,7 @@ const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/
 const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:30000}
 const order=(id,version,sell=false)=>{
  const offer=OFFERS.find(o=>o.id===id)
- return {id,sell,version,...(offer?.upgrade&&{quote:offer.price})}
+ return {id,sell,version,...(offer&&isUpgrade(offer)&&{quote:offer.price})}
 }
 
 async function setup(t){
@@ -97,6 +97,28 @@ test('Súper M en Individual vende mejoras de cuenta, pero no artículos para la
  const {welcome}=await join()
  assert.deepEqual(welcome.me.storeUpgrades,expected.storeUpgrades)
  assert.equal((await solo(order('pistol-mag',1))).status,409)
+})
+
+test('Mochila ampliada · se conserva en la cuenta y se activa de inmediato en la sala',integration,async t=>{
+ const {account,match}=await setup(t)
+ const ana=await account('Amaya',[],500)
+ const bought=await (await ana.solo(order('bigBag',0),'estanco')).json()
+ assert.equal(bought.coins,0)
+ assert.equal(bought.bigBag,true)
+ assert.equal((await ana.profile()).bigBag,true)
+ const {welcome,player}=await ana.join()
+ assert.equal(welcome.me.bigBag,true)
+ assert.equal(match.publicState(player).bigBag,undefined)
+ const bob=await account('Bruno',[],1200)
+ const c=await bob.join()
+ assert.equal(c.welcome.me.bigBag,undefined)
+ Object.assign(c.player,storePoint(0,-3))
+ const before=await c.open()
+ const after=await c.trade(order('bigBag',before.storeVersion))
+ assert.equal(after.coins,before.coins-500)
+ assert.equal(after.bigBag,true)
+ assert.equal((await nextState(c.socket,me=>me.bigBag)).me.bigBag,true)
+ assert.equal((await bob.profile()).bigBag,true)
 })
 
 test('Vega · Individual no permite viajar, consultar, comprar, cultivar ni comerciar con el almacén',integration,async t=>{

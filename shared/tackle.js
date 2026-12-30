@@ -1,4 +1,4 @@
-import {CAPACITY,CRAYFISH_PRICE,ITEMS} from './catalog.js'
+import {bagCapacity,CRAYFISH_PRICE,ITEMS} from './catalog.js'
 import {fishWeight} from './fish.js'
 import {validBird} from './birdSpecies.js'
 
@@ -59,7 +59,7 @@ export function tackleError(data,offer){
  if(!offer.river&&!data.fishingDone)return 'Completa «El negocio del sedal» en el parque de Angelón.'
  if(offer.id==='trap'&&data.traps>=MAX_TRAPS)return 'Ya tienes las tres cangrejeras.'
  if(offer.id==='fishingRod'&&data.fishingRod)return 'Ya tienes la caña de pescar.'
- if(ITEMS[offer.id]?.type==='bait'&&data.weight+offer.count*ITEMS[offer.id].weight>CAPACITY+.0001)return 'No hay espacio suficiente en la mochila.'
+ if(ITEMS[offer.id]?.type==='bait'&&data.weight+offer.count*ITEMS[offer.id].weight>bagCapacity(data)+.0001)return 'No hay espacio suficiente en la mochila.'
  if(!data.soloPractice&&data.coins<offer.price)return 'No tienes suficientes monedas.'
  return null
 }

@@ -65,6 +65,7 @@ import {roadChoice} from './roadChoice.js'
 import {beach} from './shared/arquillo.js'
 import {atGate as atRiver} from './shared/crayfish.js'
 import {fishingPose,drivingLesson,atGate} from './shared/fishing.js'
+import {createFishSpace} from './fishSpace.js'
 import {inCubillo} from './shared/cubillo.js'
 import {inVega} from './shared/vega.js'
 import {inNava} from './shared/nava.js'
@@ -114,7 +115,11 @@ export async function game(socket,duel,accountId,openWallet){
  let mode='initial',wasPlaying=false,mapFromPause=false,awaitingClick=false,trigger=false,padTrigger=false,ads=false,jx=0,jy=0
  let aim=0,sprint=0,hit=0,kick=0,walk=0,phase=0,nextStep=0
  let tipTimer,messageTimer,inputTimer,lastTick=0,first=true,lastPanel=0,received=0,lastSent=0
- const choosing=()=>me?.mission?.phase==='choice'
+ const choosing=()=>me?.mission?.phase==='choice'||me?.mission?.phase==='space'
+ const fishSpace=createFishSpace(details=>{
+  dispatch({type:'fishingAct',...details})
+  pointer.start(!controls.clicking&&!touch)
+ })
  const active=()=>mode==='play'&&connected&&!me?.dead&&!me?.cinematic&&!me?.kartTrial&&!choosing()
  const invitations=duel?null:createActivityNotices(joinActivity,id=>socket.emit('activity:dismiss',id))
  if(!duel)receivePersonalInvites(socket,accountId)
@@ -211,6 +216,7 @@ export async function game(socket,duel,accountId,openWallet){
   messageTimer=setTimeout(()=>by('status').style.opacity=0,1750)
  }
  function show(id){
+  if(id!=='play')fishSpace.close()
   if(id==='mapmenu'&&vega&&(inVega(p.x,p.z)||inCubillo(p.x,p.z))&&!me?.dead)return vega.showMap()
   const previous=mode
   if(id==='mapmenu')mapFromPause=previous==='pausemenu'
@@ -730,6 +736,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.farmWork=me.farmWork
   p.fishingDone=!!me.fishingDone
   p.fishingRod=!!me.fishingRod
+  p.bigBag=!!me.bigBag
   p.bag=me.bag
   p.weight=me.weight
   p.lakeTrip=!!me.lakeTrip
@@ -746,7 +753,11 @@ export async function game(socket,duel,accountId,openWallet){
   p.huntBusy=me.huntBusy
   p.monteroNotice=me.monteroNotice
   p.huntMission=huntingTrip(me.mission)?me.mission:null
-  if(choosing()&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
+  if(me.mission?.phase==='choice'&&(old?.mission?.phase!=='choice'||me.mission.error)&&document.pointerLockElement)document.exitPointerLock()
+  if(mode==='play'){
+   if(me.mission?.phase==='space'&&old?.mission?.phase!=='space')clear()
+   fishSpace.sync(me,me.dead?null:me.mission)
+  }
   p.id=me.id
   p.vehicle=me.vehicle
   p.copilot=!!me.copilot

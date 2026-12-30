@@ -493,7 +493,7 @@ test('Individual · material de práctica local por perfil y consumo al lanzar',
  assert.equal(practiceWeight(next),.04)
 })
 
-test('Pesca libre · no hay captura sin picada, a destiempo o sin espacio',()=>{
+test('Pesca libre · no hay captura sin picada o a destiempo, y sin espacio se puede devolver',()=>{
  let now=1000
  const p={fishingDone:true,fishingRod:true,weapons:[],bag:{bait:4}},run=rod.board(now,1)
  Object.assign(run,deep)
@@ -513,6 +513,13 @@ test('Pesca libre · no hay captura sin picada, a destiempo o sin espacio',()=>{
  for(const full of [false,true]){
   cast(.8);act()
   for(let i=0;i<5;i++){advance(300);act()}
+  if(full){
+   assert.equal(run.phase,'space')
+   assert.equal(run.released,undefined)
+   advance(60000)
+   assert.equal(run.phase,'space')
+   rod.chooseCatch(run,now,p,{phase:'space',fishId:run.fish.id,release:true})
+  }
   assert.equal(run.released,full)
   assert.equal(p.fishBag.length,1)
   advance(5000)

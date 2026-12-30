@@ -348,6 +348,7 @@ export class Match{
    // original baseline during the reconnect window, even on a new device.
    prev.device=device
    prev.level=user.level??1
+   if(user.bigBag)prev.bigBag=true
    this.setUpgrades(prev,user.storeUpgrades,user.disabledUpgrades)
    if(!this.duel&&user.housingReservation)Object.assign(prev,{housingReserved:true,housingReservation:user.housingReservation})
    if(!this.duel&&user.sphinxPaid)prev.sphinxPaid=true
@@ -393,6 +394,7 @@ export class Match{
   }
   const p={id:user.id,name:user.name,level:user.level??1,kills:0,deaths:0,life:0,connected:true,
    device,joinedAt:this.now,memberSince:user.memberSince??null,priorKills:user.kills??0,priorDeaths:user.deaths??0}
+  if(user.bigBag)p.bigBag=true
   this.setUpgrades(p,user.storeUpgrades,user.disabledUpgrades)
   this.setAvatar(p,user.avatar,user.equippedSkins)
   if(!team&&user.housingReservation)Object.assign(p,{housingReserved:true,housingReservation:user.housingReservation})
@@ -1268,6 +1270,7 @@ export class Match{
    ...(p.pigPen&&{pigPen:p.pigPen,...(p.pigFarm&&nearPigBarn(p.x,p.z)&&{pigFarm:p.pigFarm})}),
    ...(p.kartDone&&{kartDone:true}),
    ...(p.kartTrial&&{kartTrial:{...p.kartTrial}}),
+   ...(p.bigBag&&{bigBag:true}),
    ...(p.fishBag?.length&&{fishBag:p.fishBag}),
    ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0}),
    ...(this.crayfish.saving.has(p.id)&&{savingCrayfish:true}),

@@ -564,6 +564,25 @@ test('Cobertizo · pesos, existencias agrícolas y lotes de caza y pesca conserv
  assert.equal((await run('pack')).wood.shed,1)
 })
 
+test('Cobertizo · la mochila ampliada respeta los 30 kg y no cambia los 320 del mueble',integration,async t=>{
+ const {p,run,build}=await setup(t)
+ await build('shed')
+ p.bag={bait:2}
+ const item={id:'bag-bait',count:1}
+ await run('deposit',{...item,count:2})
+ p.bag.bait=1600
+ assert.match((await run('withdraw',{...item,bigBag:true})).error,/mochila/)
+ p.bigBag=true
+ p.bag.bait=2999
+ const result=await run('withdraw',item)
+ assert.equal(result.bigBag,true)
+ assert.equal(result.bagKg,30)
+ assert.equal(result.capacity,320)
+ assert.match((await run('withdraw',item)).error,/mochila/)
+ assert.equal(p.bag.bait,3000)
+ assert.equal((await run('open')).inside[0].count,1)
+})
+
 test('Cobertizo · dos retiradas simultáneas y una respuesta perdida no duplican la captura',integration,async t=>{
  const {db,p,run,build,users}=await setup(t)
  await build('shed')

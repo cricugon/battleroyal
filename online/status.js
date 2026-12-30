@@ -1,4 +1,4 @@
-import {ITEMS,CAPACITY,pickupPlan} from '../shared/catalog.js'
+import {ITEMS,bagCapacity,pickupPlan} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {itemIcon,attackControls,pickupRequirement,reachText} from './bag.js'
 import {coinIcon} from './coinIcon.js'
@@ -133,7 +133,7 @@ export function createStatus(openWallet){
  label.innerHTML='<small>Recoger</small><span></span>'
  const large=label.lastElementChild,small=label.firstElementChild
  const ammoBox=by('number'),gun=by('gun')
- let lastSpec,lastSkin,lastMag,lastItem,lastWeight
+ let lastSpec,lastSkin,lastMag,lastItem,lastWeight,lastCapacity
  function paint(me,near){
   if(!me)return
   text(kills,me.kills+(me.kills===1?' baja':' bajas'))
@@ -155,10 +155,12 @@ export function createStatus(openWallet){
    safe.classList.toggle('st-immunity',!!me.immunity)
    text(safe.lastElementChild,(me.immunity?'Inmunidad':'Protección')+' · '+seconds+' s')
   }
-  if(me.weight!==lastWeight){
+  const capacity=bagCapacity(me)
+  if(me.weight!==lastWeight||capacity!==lastCapacity){
    lastWeight=me.weight
-   text(load,mass.format(me.weight)+' / '+CAPACITY+' kg')
-   bag.classList.toggle('st-packed',me.weight>=CAPACITY)
+   lastCapacity=capacity
+   text(load,mass.format(me.weight)+' / '+capacity+' kg')
+   bag.classList.toggle('st-packed',me.weight>=capacity)
   }
   const slot=me.holstered?null:me.weapons[me.slot],id=slot?.id||'fists',spec=gunSpec(id,me.storeUpgrades)
   if(spec!==lastSpec||lastSkin!==slot?.skin){

@@ -61,8 +61,15 @@ test('XP · la caña solo cuenta peces de pesca libre que entran en la mochila',
   const pull=()=>m.action(p,{type:'fishingAct',phase:'reel'})
   pull()
   pull()
-  assert.equal(p.fishing.phase,'catch')
+  assert.equal(p.fishing.phase,full?'space':'catch')
   assert.deepEqual(jobs,kind==='angling'&&!full?[['fish',1]]:[])
+  if(full){
+   const keep={type:'fishingAct',phase:'space',fishId:p.fishing.fish.id,discard:[['bag:bait',700]]}
+   m.action(p,keep)
+   m.action(p,keep)
+   assert.equal(p.fishing.phase,'catch')
+   assert.deepEqual(jobs,[['fish',1]])
+  }
  }
 })
 

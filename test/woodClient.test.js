@@ -136,6 +136,10 @@ test('Almacén · las cantidades máximas respetan el espacio disponible en ambo
  const r={kg:SHED_KG-.15,capacity:SHED_KG,bagKg:CAPACITY-.05}
  assert.equal(transferLimit(r,'deposit',item),3)
  assert.equal(transferLimit(r,'withdraw',item),1)
+ const large={...r,bigBag:true}
+ assert.equal(transferLimit(large,'deposit',item),3)
+ assert.equal(transferLimit(large,'withdraw',item),281)
+ assert.equal(transferLimit({...large,bagKg:30},'withdraw',item),0)
  for(const id of ['logs','seed-tomato','produce-melon']){
   assert.equal(transferLimit(r,'withdraw',{...item,id}),item.count)
   assert.equal(transferLimit(r,'deposit',{...item,id,weight:1}),0)
@@ -153,6 +157,7 @@ test('Armero · el límite de traslado respeta el peso de la munición y las res
  assert.equal(transferLimit(storage,'deposit',ammo),3)
  assert.equal(transferLimit(storage,'withdraw',ammo),2)
  assert.equal(transferLimit(storage,'withdraw',gun),0)
+ assert.equal(transferLimit({...storage,bigBag:true},'withdraw',gun),1)
  storage.bagKg=0
  assert.equal(transferLimit(storage,'withdraw',gun),1)
  assert.equal(transferLimit(storage,'withdraw',{...gun,blocked:'Sin ranuras'}),0)

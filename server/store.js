@@ -4,7 +4,7 @@ import {load,baitRequirement} from '../shared/catalog.js'
 import {huntOffers,huntRisk,huntFine} from '../shared/hunting.js'
 import {fishOffers} from '../shared/fish.js'
 import {MAX_TRAPS,MAX_CAGES,birdGear,crayfishOffer,tackleOffers} from '../shared/tackle.js'
-import {OFFERS,stockError} from '../shared/store.js'
+import {OFFERS,isUpgrade,ownsUpgrade,stockError} from '../shared/store.js'
 import {baitOffers} from '../shared/huntBait.js'
 import {lynxBaitRecipe} from '../shared/lynxBait.js'
 import {farmOffers,farmSizes,farmTradeError} from '../shared/farmStock.js'
@@ -19,7 +19,7 @@ import {annotate} from './wallet.js'
 import {barLabel,shopLabel} from './walletLabels.js'
 
 const offers=new Map([...OFFERS,...farmOffers,...tackleOffers,...baitOffers].map(offer=>[offer.id,offer]))
-const projection={coins:1,fishingRod:1,traps:1,birdGear:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
+const projection={coins:1,bigBag:1,fishingRod:1,traps:1,birdGear:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
@@ -27,6 +27,7 @@ function snapshot(account,p){
  if(!account)throw new Error('Cuenta de jugador no disponible.')
  const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades,farmStock,farmVersion}=account
  return {coins,storeVersion,storeUpgrades,...(account.fishingRod&&{fishingRod:true}),...(account.traps&&{traps:account.traps}),
+  ...(account.bigBag&&{bigBag:true}),
   ...(p?.birdsDone&&{birdGear:birdGear(account.birdGear)}),
   ...(disabledUpgrades?.length&&{disabledUpgrades}),
   ...(farmStock&&{farmStock,farmVersion})}
@@ -39,7 +40,7 @@ function valid(order,offer){
  if((offer.hunt||offer.fish||offer.id==='crayfish')&&!order.sell||offer.tackle&&order.sell)return false
  if(offer.farm&&(offer.sell!==order.sell||!farmSizes.includes(order.count)||
   offer.group==='tools'&&order.count!==1))return false
- const fields=offer.farm||offer.upgrade&&Object.hasOwn(order,'quote')?4:3
+ const fields=offer.farm||isUpgrade(offer)&&Object.hasOwn(order,'quote')?4:3
  return Object.keys(order).length===fields&&Number.isSafeInteger(order.version)&&
   order.version>=0&&order.version<Number.MAX_SAFE_INTEGER
 }
@@ -62,6 +63,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   if(unconfirmed.get(p)===previous){
    unconfirmed.delete(p)
    p.storeUpgrades=state.storeUpgrades
+   if(state.bigBag)p.bigBag=true
    if(state.fishingRod)p.fishingRod=true
    if(state.traps)p.traps=state.traps
    if(state.birdGear)p.birdGear=state.birdGear
@@ -94,8 +96,9 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   const {id,sell,version}=order
   const hunter=shop==='hunter'&&offer.hunt&&(offer.part==='whole'||offer.part==='small')
   if((!hunter&&shop!=='super'&&shop!=='estanco')||offer.shop&&offer.shop!==shop)return reject('Este artículo no se vende aquí.')
-  if(offer.upgrade&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
-  if(!p&&(!offer.upgrade||sell))return reject('Solo disponible en Todos contra todos.')
+  const improvement=isUpgrade(offer)
+  if(improvement&&order.quote!==offer.price)return reject('El precio ha cambiado. Recarga el juego antes de comprar.')
+  if(!p&&(!improvement||sell))return reject('Solo disponible en Todos contra todos.')
   if(p&&(p.dead||p.connected===false))return reject('No puedes comerciar ahora.')
 
   // La simulación es la única fuente de peso y unidades. El saldo y la
@@ -110,8 +113,8 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   if(birds&&!p.birdsDone)return reject('Completa «Más vale pájaro en mano» con Axel.')
   if(offer.river&&!p.crayfishDone)return reject('Completa «El rey del río» con Axel.')
   if(offer.tackle&&!birds&&!offer.river&&!p.fishingDone)return reject('Completa «El negocio del sedal» en el parque de Angelón.')
-  if(!offer.farm&&!lot&&!rod&&!trap&&!birds&&(!offer.upgrade||sell)){
-   const problem=stockError({bag:p.bag,weight:load(p)},offer,sell)
+  if(!offer.farm&&!lot&&!rod&&!trap&&!birds&&(!improvement||sell)){
+   const problem=stockError({bag:p.bag,weight:load(p),bigBag:p.bigBag},offer,sell)
    if(problem)return reject(problem)
   }
   const _id=new ObjectId(userId)
@@ -144,6 +147,10 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    // el jugador adquiere los 24 accesorios en modo Individual.
    $push:{storeReceipts:{$each:[receipt],$slice:-32}},
    ...(offer.upgrade&&{$addToSet:{storeUpgrades:id}})
+  }
+  if(id==='bigBag'){
+   filter.bigBag={$ne:true}
+   update.$set={bigBag:true}
   }
   if(rod){
    filter.fishingRod={$ne:true}
@@ -221,7 +228,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     if(committed)p.fishingRod=true
     return
    }
-   if(!p||offer.upgrade||offer.farm)return
+   if(!p||improvement||offer.farm)return
    if(p.bag!==bag){
     // Murió con la pieza apartada. Solo pasa al botín si el cobro falló.
     if(!committed&&offer.hunt&&offer.part!=='whole')dropGame?.(reservation)
@@ -276,10 +283,11 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
      'El pedido ha cambiado. Revisa el saldo y el almacén.'}
     const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':
-     state.storeUpgrades.includes(id)?'Ya tienes esta mejora.':'No tienes suficientes monedas.'
+     ownsUpgrade(state,offer)?'Ya tienes esta mejora.':'No tienes suficientes monedas.'
     return {...state,error}
    }
    if(trap)p.traps=account.traps
+   if(p&&account.bigBag)p.bigBag=true
    if(p)p.storeUpgrades=account.storeUpgrades??[]
    const state=snapshot(account,p)
    if(birds)p.birdGear=state.birdGear

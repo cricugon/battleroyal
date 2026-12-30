@@ -7,15 +7,20 @@ import {MongoClient,ObjectId} from 'mongodb'
 import {setupAuth} from '../server/auth.js'
 import {purchaseBox} from '../server/rewards.js'
 import {setupStore} from '../server/store.js'
-import {ITEMS} from '../shared/catalog.js'
-import {OFFERS,activeUpgrades,gunSpec,offersFor,tradeError} from '../shared/store.js'
+import {ITEMS,bagCapacity,load} from '../shared/catalog.js'
+import {OFFERS,activeUpgrades,gunSpec,offersFor,tradeError,isUpgrade} from '../shared/store.js'
+import {restorePractice,takePractice,practiceStock} from '../solo/tackle.js'
+import {tackleOffers} from '../shared/tackle.js'
 import {shotAim,shotDirection} from '../shared/ballistics.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
 const integration={skip:!local&&'Requiere MONGO_TEST_URI local.',timeout:20000}
 const offer=id=>OFFERS.find(o=>o.id===id)
-const order=(id,version=0,sell=false)=>({id,version,sell,...(offer(id)?.upgrade&&{quote:offer(id).price})})
+const order=(id,version=0,sell=false)=>{
+ const item=offer(id)
+ return {id,version,sell,...(item&&isUpgrade(item)&&{quote:item.price})}
+}
 async function fixture(t){
  const mongo=new MongoClient(uri)
  const db=mongo.db('super_m_'+randomUUID().replaceAll('-',''))
@@ -52,7 +57,7 @@ test('El estanco comparte las provisiones y la recompra, con tabaco y accesorios
  assert.deepEqual(offersFor('desconocido'),[])
  const shared=OFFERS.filter(o=>!o.shop)
  assert.deepEqual(supermarket.filter(o=>estanco.includes(o)),shared)
- assert.deepEqual(shared.map(o=>o.id),['light','heavy','shells','precision','bandage','medkit','vest','plate','recovery'])
+ assert.deepEqual(shared.map(o=>o.id),['light','heavy','shells','precision','bandage','medkit','vest','plate','recovery','bigBag'])
  assert.deepEqual(estanco.filter(o=>o.upgrade).map(o=>o.price),[42,36,54,60,72,78,78,72,48,42,96,90])
  assert.ok(!estanco.includes(offer('immunity')))
  assert.ok(supermarket.includes(offer('immunity')))
@@ -62,6 +67,55 @@ test('El estanco comparte las provisiones y la recompra, con tabaco y accesorios
   assert.equal(offer(id).price,price)
   assert.ok(tradeError({bag:{[id]:5}},offer(id),true))
  }
+})
+
+test('La mochila ampliada se compra una vez y admite hasta 30 kg también en la práctica guardada',t=>{
+ const pack=offer('bigBag')
+ assert.equal(pack.price,500)
+ assert.ok(isUpgrade(pack))
+ assert.equal(tradeError({coins:500},pack),null)
+ assert.ok(tradeError({coins:499},pack))
+ assert.ok(tradeError({coins:500,bigBag:true},pack))
+ assert.ok(tradeError({coins:500,bigBag:true},pack,true))
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ let saved
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>saved,setItem:(_,s)=>saved=s}})
+ t.after(()=>{
+  if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor)
+  else delete globalThis.localStorage
+ })
+ const p={fishingDone:true,bigBag:true,bag:{bait:2995}}
+ const bait=tackleOffers.find(o=>o.id==='bait')
+ assert.equal(takePractice(p,'a',bait),undefined)
+ assert.equal(practiceStock(p).weight,30)
+ assert.ok(takePractice(p,'a',bait))
+ const restored={fishingDone:true,bigBag:true}
+ restorePractice(restored,'a')
+ assert.equal(practiceStock(restored).weight,30)
+ const guest={fishingDone:true}
+ restorePractice(guest)
+ assert.equal(bagCapacity(guest),16)
+ assert.deepEqual(guest.bag,{})
+})
+
+test('La mochila se cobra una vez entre ambas tiendas y la sala comprueba los 30 kg al comprar',integration,async t=>{
+ const {id,p,users,_id,trade,read}=await fixture(t)
+ const buy=order('bigBag')
+ assert.ok((await trade(id,buy,p)).error)
+ await users.updateOne({_id},{$set:{coins:1500}})
+ assert.match((await trade(id,{...buy,quote:1},p)).error,/precio/)
+ const requests=await Promise.all(['super','estanco'].map(shop=>trade(id,buy,p,randomUUID(),shop)))
+ assert.equal(requests.filter(r=>!r.error).length,1)
+ assert.equal(p.bigBag,true)
+ assert.deepEqual(p.bag,{})
+ assert.match((await trade(id,order('bigBag',1),p)).error,/Ya tienes/)
+ assert.ok((await trade(id,order('bigBag',1,true),p)).error)
+ assert.deepEqual(await read(id),{bigBag:true,storeUpgrades:[],storeVersion:1,coins:1000})
+ p.bag.bandage=124
+ assert.equal((await trade(id,order('bandage',1),p)).coins,999)
+ assert.equal(load(p),30)
+ assert.match((await trade(id,order('bandage',2),p)).error,/espacio/)
+ assert.equal((await read(id)).coins,999)
 })
 
 test('Las cuatro mejoras se combinan de forma independiente sin alterar el arma de serie',()=>{

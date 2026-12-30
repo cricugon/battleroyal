@@ -1,4 +1,4 @@
-import {CAPACITY,ITEMS,load} from './catalog.js'
+import {CAPACITY,EXPANDED_CAPACITY,ITEMS,load,bagCapacity} from './catalog.js'
 
 export const STORES={
  super:{name:'Súper M',address:'Calle Huertas, 16',point:22,seller:'Tendero',initial:'M'},
@@ -16,8 +16,15 @@ function consumable(item,price=1,shop){
 export const OFFERS=[
  ...['light','heavy','shells','precision','bandage','medkit','vest','plate'].map(id=>consumable(id)),
  consumable('recovery',2),consumable('immunity',3,'super'),
- consumable('cigarette',1,'estanco'),consumable('cigar',2,'estanco')
+ consumable('cigarette',1,'estanco'),consumable('cigar',2,'estanco'),
+ {id:'bigBag',item:'pack',group:'pack',name:'Mochila ampliada',price:500,count:1,
+  info:'Aumenta la capacidad de '+CAPACITY+' a '+EXPANDED_CAPACITY+' kg.'}
 ]
+
+// La mochila se equipa para toda la cuenta. Solo los accesorios de armas
+// llevan un tipo de mejora que se pueda quitar desde el vestuario.
+export const isUpgrade=offer=>!!offer.upgrade||offer.id==='bigBag'
+export const ownsUpgrade=(p,o)=>o.id==='bigBag'?p.bigBag:o.upgrade&&p.storeUpgrades?.includes(o.id)
 
 // Arma, nuevo cargador, nueva óptica y precios por tienda.
 const variants=new Map()
@@ -67,9 +74,9 @@ export function stockError(p,offer,sell){
  if(sell){
   if(!offer.sellCount)return 'El tendero no compra este artículo.'
   if((p.bag?.[offer.item]??0)<offer.sellCount)return 'Necesitas '+offer.sellCount+' unidades en la mochila.'
- }else if(!offer.upgrade){
+ }else if(!isUpgrade(offer)){
   if(!p.bag)return 'Solo disponible en Todos contra todos.'
-  if((p.weight??load(p))+offer.count*ITEMS[offer.item].weight>CAPACITY+.0001)return 'No hay espacio suficiente en la mochila.'
+  if((p.weight??load(p))+offer.count*ITEMS[offer.item].weight>bagCapacity(p)+.0001)return 'No hay espacio suficiente en la mochila.'
  }
  return null
 }
@@ -78,7 +85,7 @@ export function tradeError(p,offer,sell=false){
  if(!offer)return 'Artículo desconocido.'
  const problem=stockError(p,offer,sell)
  if(problem||sell)return problem
- if(offer.upgrade&&p.storeUpgrades?.includes(offer.id))return 'Ya tienes esta mejora.'
+ if(ownsUpgrade(p,offer))return 'Ya tienes esta mejora.'
  if((p.coins??p.wallet??0)<offer.price)return 'No tienes suficientes monedas.'
  return null
 }

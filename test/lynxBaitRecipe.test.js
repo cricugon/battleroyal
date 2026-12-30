@@ -61,6 +61,8 @@ test('Cebo de lince · el nivel es un requisito, no entrega la receta ni un mueb
  assert.match(lynxBaitCard(me),/data-make="lynxBait">Fabricar/)
  assert.match(lynxBaitCard({...me,level:14}),/nivel 15/)
  assert.match(lynxBaitCard({...me,weight:16}),/Haz hueco/)
+ assert.match(lynxBaitCard({...me,weight:29.9,bigBag:true}),/data-make="lynxBait">Fabricar/)
+ assert.match(lynxBaitCard({...me,weight:30,bigBag:true}),/Haz hueco/)
  assert.match(lynxBaitCard({...me,lynxBaitMadeAt:Date.now()}),/hoy/)
  assert.match(lynxBaitCard({...me,birdGear:{cages:1,birds:gear().birds}}),/jaulas/)
 })

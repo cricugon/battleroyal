@@ -3,7 +3,7 @@ import {pedaloMusic} from './sound.js'
 import {createFishingScene} from './fishingScene.js'
 import {createArquillo} from './arquillo.js'
 import {inLake,docks,parking,beach} from './shared/arquillo.js'
-import {CAPACITY} from './shared/catalog.js'
+import {bagCapacity} from './shared/catalog.js'
 import {monteroFishingNotice} from './shared/montero.js'
 import {missingTackle,practiceWeight} from './shared/tackle.js'
 import {atRobledoExit,atArquilloExit,east} from './shared/n322.js'
@@ -14,7 +14,7 @@ const lakeName='Laguna del Arquillo'
 const boats=docks.map((d,dock)=>({...d,dock}))
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const baitCount=p=>p.bag?.bait===1?'1 cebo':(p.bag?.bait??0)+' cebos'
-const kg=n=>Number(n.toFixed(2)).toLocaleString('es-ES')+' kg'
+const kg=n=>Number(n.toFixed(3)).toLocaleString('es-ES')+' kg'
 function hint(m,t,p){
  const free=m.kind==='angling'
  switch(m.phase){
@@ -37,14 +37,15 @@ function hint(m,t,p){
   }
   case 'bait':return [m.missed?'Se soltó. Ceba otra vez y tira al hundirse el corcho.':
    !m.lake?'Aprieta una miga de pan alrededor del anzuelo.':
-   free?baitCount(p)+' · Gastas uno al lanzar. Espacio libre · '+kg(Math.max(0,CAPACITY-(p.weight??practiceWeight(p)))):
+   free?baitCount(p)+' · Gastas uno al lanzar. Espacio libre · '+kg(Math.max(0,bagCapacity(p)-(p.weight??practiceWeight(p)))):
    'Lance '+(m.tries+1)+' de 3 · Prueba suerte en aguas profundas.','Poner cebo']
   case 'cast':return [t<.8?'Preparando el anzuelo…':'Lleva la caña hacia atrás y lanza el sedal.',t>=.8?'Lanzar':null]
   case 'wait':return ['Vigila el corcho. Espera a que se hunda.']
   case 'bite':return ['¡Pica! Da un tirón antes de que suelte el cebo.','Clavar el anzuelo']
   case 'reel':return ['Pulsa varias veces para recoger sedal. Mantén la tensión.','Recoger · '+Math.round(m.progress*5)+'/5']
+  case 'space':return ['El pez no cabe en la mochila. Decide si quieres hacer sitio.']
   case 'catch':return [m.fish.name+' · '+kg(m.fish.weight)+' · '+(!free?'Devuélvela a la charca.':m.released?
-    'Sin espacio. Vuelve al agua.':(p.lakeTrip===true?m.fish.price+' monedas · ':'')+'En la mochila.')]
+    'Vuelve al agua.':(p.lakeTrip===true?m.fish.price+' monedas · ':'')+'En la mochila.')]
  }
 }
 export function createFishingView(scene,driverModel){

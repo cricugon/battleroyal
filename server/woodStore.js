@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
-import {CAPACITY,ITEMS,freeWeaponSlot,load,baitRequirement} from '../shared/catalog.js'
+import {bagCapacity,ITEMS,freeWeaponSlot,load,baitRequirement} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {xpForLevel,levelForXp} from '../shared/levels.js'
 import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.js'
@@ -143,7 +143,7 @@ function reserve(p,{group,key,weight},count,deposit,lot){
  }
  return committed=>{
   if(committed===deposit||p.bag!==bag)return true
-  if(kg(bagKg(p)+weight*count)>CAPACITY)return false
+  if(kg(bagKg(p)+weight*count)>bagCapacity(p))return false
   if(group==='weapons'){
    const slot=deposit&&!p.weapons[key]?key:freeWeaponSlot(p,lot.id)
    if(slot<0)return false
@@ -291,7 +291,7 @@ export function setupWoodStore(db,counter){
     const now=Date.now(),weight=ITEMS[kind].weight
     const state=lynxBaitState({...p,level:levelForXp(user.xp),birdGear:user.birdGear,lynxBaitMadeAt:user.lynxBaitMadeAt},now)
     if(state.error)return reject(state.error)
-    if(kg(bagKg(p)+weight)>CAPACITY)return reject('Haz hueco en la mochila para el cebo.')
+    if(kg(bagKg(p)+weight)>bagCapacity(p))return reject('Haz hueco en la mochila para el cebo.')
     // Se toman plumas sin sacar las aves de sus jaulas. Si se vendió o
     // soltó alguna mientras tanto, la misma escritura cancela la receta.
     filter.xp={$gte:xpForLevel(lynxBaitRecipe.level)}
@@ -338,7 +338,7 @@ export function setupWoodStore(db,counter){
    const row=items(from,piece.kind,!deposit).find(r=>r.id===q.id)
    if(!row||!positive(q.count)||q.count>row.count||!allowed(p,row))return reject('Revisa el artículo y la cantidad.')
    const {group}=row,carried=group==='bag'||group==='gameBag'||group==='fishBag'||group==='weapons'
-   if(!deposit&&carried&&kg(bagKg(p)+row.weight*q.count)>CAPACITY)return reject('No cabe en la mochila.')
+   if(!deposit&&carried&&kg(bagKg(p)+row.weight*q.count)>bagCapacity(p))return reject('No cabe en la mochila.')
    if((group==='fishBag'||group==='gameBag')&&to[group].some(l=>l.id===q.id))return reject(stale)
    let lot
    if(group==='weapons'){
@@ -365,7 +365,7 @@ export function setupWoodStore(db,counter){
    if(!await commit(p,filter,update,settle))return reject(stale)
   }
   const storedItems=items(inside,piece.kind,true)
-  return {wood:p.wood,plot:q.plot,cell,kind:piece.kind,capacity,kg:used(storedItems),bagKg:bagKg(p),
+  return {wood:p.wood,plot:q.plot,cell,kind:piece.kind,capacity,kg:used(storedItems),bagKg:bagKg(p),bigBag:!!p.bigBag,
    inside:display(storedItems,p,inside),outside:display(items(outside,piece.kind),p)}
  }
 

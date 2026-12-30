@@ -1,5 +1,5 @@
 import {savePractice} from './tackle.js'
-import {CAPACITY,ITEMS} from '../shared/catalog.js'
+import {bagCapacity,ITEMS} from '../shared/catalog.js'
 import {releaseFish} from '../shared/fish.js'
 import {missingTackle,practiceWeight} from '../shared/tackle.js'
 import {describe as birdLabel} from '../shared/birds.js'
@@ -14,7 +14,7 @@ export function setupFishBag(player,account=()=>null){
   const count=bag.length===1?'1 pez':bag.length+' peces'
   const gear=p.fishingDone?(p.fishingRod?'Con caña':'Sin caña')+' · '+(p.bag?.bait===1?'1 cebo':(p.bag?.bait??0)+' cebos')+' · ':''
   const river=p.crayfishDone?'Cangrejeras × '+(p.traps??0)+' · Hígado × '+(p.bag.liver??0)+' · Cangrejos × '+(p.bag.crayfish??0)+' · ':''
-  panel.querySelector('output').textContent=gear+count+' · '+river+practiceWeight(p).toLocaleString('es-ES')+' / '+CAPACITY+' kg'
+  panel.querySelector('output').textContent=gear+count+' · '+river+practiceWeight(p).toLocaleString('es-ES')+' / '+bagCapacity(p)+' kg'
   const missing=p.fishingDone&&missingTackle(p)||p.crayfishDone&&(!p.traps||!p.bag.liver)
   panel.querySelector('p').textContent=missing?'Recoge el material de práctica gratis en Súper M o el estanco.':
    bag.length||p.bag?.crayfish?'Suelta capturas para hacer sitio. Solo se venden en Todos contra todos.':

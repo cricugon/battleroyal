@@ -1,6 +1,6 @@
 import {createWildlife,huntValue,carcassMs,pickupRange,speciesCodes,fallMs,wildlifeRange} from '../shared/wildlife.js'
 import {huntRecord} from '../shared/captures.js'
-import {CAPACITY,load,ITEMS} from '../shared/catalog.js'
+import {bagCapacity,load,ITEMS} from '../shared/catalog.js'
 import {skinMs,liftMs,gameParts,cargoVehicle,cargoPiece,speciesName,condition,gameCount,huntShare,
  illegalGame,poachingLocked,poachingNotice,smallGame,smallGameLot} from '../shared/hunting.js'
 import {atHunter,monteroReturnMs} from '../shared/montero.js'
@@ -230,14 +230,14 @@ export class Hunting{
   if(skin&&(illegalGame(animal)||smallGame(animal)))return notice('Esta pieza no se puede despiezar')
   if(smallGame(animal)){
    const lot=smallGameLot(animal)
-   if(load(p)+lot.weight>CAPACITY+.0001)return notice('Necesitas '+lot.weight.toFixed(2)+' kg libres en la mochila')
+   if(load(p)+lot.weight>bagCapacity(p)+.0001)return notice('Necesitas '+lot.weight.toFixed(2)+' kg libres en la mochila')
    source.delete(id)
    ;(p.gameBag??=[]).push(lot)
    return notice(lot.name+' en la mochila · '+lot.price+' monedas')
   }
   if(skin){
    const kg=gameParts(animal).reduce((sum,t)=>sum+t.weight,0)
-   if(load(p)+kg>CAPACITY+.0001)return notice('Necesitas '+kg.toFixed(2)+' kg libres en la mochila')
+   if(load(p)+kg>bagCapacity(p)+.0001)return notice('Necesitas '+kg.toFixed(2)+' kg libres en la mochila')
   }
   if(!h)source.delete(id)
   p.reloadAt=0

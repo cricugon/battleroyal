@@ -1,0 +1,45 @@
+.fishSpace{
+ color:#fff9eb;background:#142b31;border:1px solid #609386;border-radius:16px;
+ width:min(475px,94vw);max-width:94vw;max-height:92vh;max-height:92dvh;
+ padding:0;box-shadow:0 12px 50px #00181b70;overscroll-behavior:contain
+}
+.fishSpace[open]{display:flex;flex-direction:column}
+.fishSpace::backdrop{background:#03161c59}
+.fishSpace header{padding:16px 18px;display:flex;gap:12px;align-items:center;background:linear-gradient(115deg,#256159,#183b42)}
+.fishSpace header svg{stroke:#103437;width:58px;height:46px;flex:none}
+.fishSpace small{display:block;color:#a6e5d7;font:15px/1.2 Barlow,sans-serif}
+.fishSpace h2{margin-top:4px;font:24px/1.1 Cond,sans-serif}
+.fishSpace p,.fishSpace output{font:17px/1.25 Barlow,sans-serif;padding:14px 18px}
+.fishSpace output{color:#ffd184;padding:10px 18px 0}
+.fishSpace output.fsReady{color:#98ebc7}
+.fishSpace footer{display:flex;gap:10px;padding:14px 18px}
+.fishSpace button{min-height:46px;background:#28454c;border-radius:8px;font:20px/1.05 Cond,sans-serif;padding:7px;touch-action:manipulation;text-align:center;justify-content:center}
+.fishSpace footer button{flex:1}
+.fishSpace [data-keep]{color:#1d2527;background:#ffca4b}
+.fishSpace button:disabled{opacity:.52;cursor:default}
+.fishSpace button:focus-visible{outline-offset:-3px;outline:2px solid white}
+.fishSpace button:enabled:hover{filter:brightness(1.13)}
+.fsList{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:56px;padding:0 14px;scrollbar-color:#608880 #12262c}
+.fsList>div{display:flex;gap:5px;align-items:center;margin-bottom:5px}
+.fsList button{width:44px;min-height:44px}
+.fsList [data-row]{text-align:left;flex:1;display:flex;gap:10px;align-items:center;justify-content:flex-start;padding:8px 11px;font-size:18px}
+.fsList b{font-weight:normal}
+.fsList small{font-size:14px;margin-top:3px}
+.fsList i{flex:none;width:21px;height:21px;border-radius:5px;border:2px solid #97c5bd}
+.fsList strong{min-width:3ch;text-align:center;font:18px Cond,sans-serif}
+.fsList [aria-pressed=true]{background:#265e54}
+.fsList [aria-pressed=true] i{background:#a7edd1;border-color:#a7edd1}
+.fsList [aria-pressed=true] i::after{content:'';display:block;width:6px;height:11px;border:solid #16302a;border-width:0 3px 3px 0;transform:translate(4px,0) rotate(45deg)}
+@media(min-width:800px){
+ .fishSpace{margin:auto 3vw auto auto;width:min(475px,48vw)}
+}
+@media(max-height:500px),(max-width:480px){
+ .fishSpace{max-height:95dvh}
+ .fishSpace header,.fishSpace p,.fishSpace footer{padding:8px 12px}
+ .fishSpace header svg{width:44px;height:36px}
+ .fishSpace h2{font-size:20px}
+ .fishSpace p,.fishSpace output,.fishSpace small{font-size:14px}
+ .fishSpace output{padding:6px 12px 0}
+ .fishSpace footer button{font-size:18px}
+ .fsList{padding:0 9px}
+}

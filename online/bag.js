@@ -1,6 +1,6 @@
 import {silhouettes} from './weaponPaths.js'
 import {skinIcon} from './skinIcon.js'
-import {ITEMS,CAPACITY,pickupPlan,rate,KNIFE_SLOT,baitRequirement} from '../shared/catalog.js'
+import {ITEMS,bagCapacity,pickupPlan,rate,KNIFE_SLOT,baitRequirement} from '../shared/catalog.js'
 import {gunSpec} from '../shared/store.js'
 import {huntOffers} from '../shared/hunting.js'
 import {baitError} from '../shared/huntBait.js'
@@ -146,8 +146,8 @@ export function createBag(root,dispatch,close,openBench){
   </header>
   <div class="bg-load">
    <span>Carga</span>
-   <div class="bg-track" role="meter" aria-label="Peso de la mochila en kilos" aria-valuemin="0" aria-valuemax="${CAPACITY}"><i></i></div>
-   <div><strong>0</strong> / ${kg(CAPACITY)}</div>
+   <div class="bg-track" role="meter" aria-label="Peso de la mochila en kilos" aria-valuemin="0"><i></i></div>
+   <div><strong>0</strong> / <span class="bg-limit"></span></div>
   </div>
   <button type="button" class="bg-bench" data-action="bench" hidden>
    <svg viewBox="0 0 32 32" width="31" height="31" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -181,7 +181,7 @@ export function createBag(root,dispatch,close,openBench){
  </section>`
  const find=selector=>root.querySelector(selector)
  const hp=find('.bg-health strong'),armor=find('.bg-armor strong'),weight=find('.bg-load strong')
- const track=find('.bg-track'),slots=[...root.querySelectorAll('.bg-slot')]
+ const track=find('.bg-track'),limit=find('.bg-limit'),slots=[...root.querySelectorAll('.bg-slot')]
  const stock=find('.bg-contents'),empty=find('.bg-empty'),foot=find('.bg-footer')
  const apples=find('.bg-apples'),placeApples=apples.querySelector('button'),appleHint=apples.querySelector('small')
  const tools=find('.bg-tools'),cutters=[...tools.querySelectorAll('[data-tool]')]
@@ -270,12 +270,14 @@ export function createBag(root,dispatch,close,openBench){
   }
   set(hp,me.hp)
   set(armor,me.armor)
-  const load=me.weight||0
+  const load=me.weight||0,capacity=bagCapacity(me)
   set(weight,number.format(load))
-  if(track.getAttribute('aria-valuenow')!==String(load)){
+  if(track.getAttribute('aria-valuenow')!==String(load)||track.getAttribute('aria-valuemax')!==String(capacity)){
+   set(limit,kg(capacity))
+   track.setAttribute('aria-valuemax',capacity)
    track.setAttribute('aria-valuenow',load)
-   track.firstElementChild.style.width=box(100*load/CAPACITY)+'%'
-   track.classList.toggle('bg-full',load>=CAPACITY)
+   track.firstElementChild.style.width=box(100*load/capacity)+'%'
+   track.classList.toggle('bg-full',load>=capacity)
   }
   const arms=me.weapons||[],bag=me.bag||{}
   const carried=arms.filter(Boolean).length

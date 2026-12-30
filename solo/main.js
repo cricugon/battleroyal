@@ -64,6 +64,7 @@ const cinematic=m=>m?.kind==='nava'?!!jules.julesFilms[m.phase]:birds.isBirdRun(
 import * as rod from '../shared/fishing.js'
 import {beach,docks} from '../shared/arquillo.js'
 import {setupFishBag} from './fishBag.js'
+import {createFishSpace} from '../fishSpace.js'
 import {fishRecord,crayfishRecord,birdRecord} from '../shared/captures.js'
 import {recordSoloCapture} from './captures.js'
 import * as net from '../shared/crayfish.js'
@@ -150,6 +151,10 @@ async function game(){
  const cray=()=>mission?.kind==='crayfish'
  const river=()=>mission?.kind==='river'
  const fishing=()=>rod.fishingPose(mission)
+ const fishSpace=createFishSpace(details=>{
+  fishingAction('fishingAct',details)
+  pointer.start(!controls.clicking&&!isTouch)
+ })
  const parish=()=>mission?.kind==='harina'
  const wine=()=>mission?.kind==='wine'
  const timed=()=>hauling()||gig()
@@ -383,9 +388,12 @@ async function game(){
   if(rod.isFishing(mission)){
    if(type==='missionSkip')return fishingStep(true)
    if(type!=='fishingAct')return
-   const reeling=mission.phase==='reel'
-   const result=rod.fishAction(mission,missionClock(),p,details?.phase)
-   if(reeling&&mission.phase==='catch'){
+   const before=mission.phase
+   const result=before==='space'?rod.chooseCatch(mission,missionClock(),p,details):
+    rod.fishAction(mission,missionClock(),p,details?.phase)
+   if(mission.phase==='space')clear()
+   fishSpace.sync(p,mission)
+   if((before==='reel'||before==='space')&&mission.phase==='catch'){
     const at=Date.now()
     if(!mission.released){
      // El reloj de la partida vuelve a cero al recargar la página.
@@ -717,6 +725,7 @@ async function game(){
  }
  function applyUpgrades(profile){
   const upgrades=activeUpgrades(profile)
+  p.bigBag=!!profile.bigBag
   p.storeUpgrades=upgrades
   gun=gunSpec(weapon.id,upgrades)
   for(const w of guns){
@@ -732,11 +741,12 @@ async function game(){
    account=data?.user?.id
    p.housingReserved=!!data?.user?.housingReservation
    restoreBlessing()
+   // Recupera la capacidad antes de validar el peso del material guardado.
+   if(account)applyUpgrades(data.user)
    refreshWine()
    if(account){
     avatar=data.user.avatar
     p.wallet=data.user.coins??0
-    applyUpgrades(data.user)
     activity=createSoloActivity(account)
     if(running)activity.play()
    }
@@ -827,7 +837,8 @@ async function game(){
  by('modal').hidden=true;by('hud').hidden=false;by('enter').hidden=true
  audio(()=>performance.now()+clock)
  const mouse=!fromPad&&(event?.pointerType?event.pointerType==='mouse':!isTouch)
- pointer.start(mouse&&mission?.phase!=='choice')
+ pointer.start(mouse&&mission?.phase!=='choice'&&mission?.phase!=='space')
+ fishSpace.sync(p,mission)
  if(!didRun){
   didRun=true
   if(blessed())tip()
@@ -842,6 +853,7 @@ async function game(){
  }
  function overlay(id){
  if(respawn&&id==='mapmenu')return
+ fishSpace.close()
  if(id==='mapmenu')mapFromPause=mode==='pausemenu'
  running=false;mode=id;clear();tip();document.body.classList.remove('playing')
  if(id!=='store'||p.barSeat==null)quiet()
@@ -1001,7 +1013,7 @@ async function game(){
  })
  const pointer=bindLookControls(sceneCanvas,{
   touch:isTouch,playing:()=>running,enabled:()=>!respawn&&!cinematic(mission)&&!driving&&!p.vault,
-  look,message,resume:play,pause:()=>{if(mission?.phase!=='choice')overlay('pausemenu')},
+  look,message,resume:play,pause:()=>{if(mission?.phase!=='choice'&&mission?.phase!=='space')overlay('pausemenu')},
   enter(e){
    if(mode==='initial'){play(e);return true}
    if(running&&cinematic(mission)){

@@ -1,5 +1,5 @@
 import {START} from './fishing.js'
-import {CAPACITY,CRAYFISH_PRICE,ITEMS} from './catalog.js'
+import {bagCapacity,CRAYFISH_PRICE,ITEMS} from './catalog.js'
 import {MAX_TRAPS} from './tackle.js'
 import {RIVER_SPOTS,RIVER_PARK,RIVER_GATE,RIVER_ENTRY,RIVER_RETURN} from './river.js'
 
@@ -187,7 +187,7 @@ export function act(m,p,now,request,weight){
   // La suerte de una red no se vuelve a sortear si al primer intento falta espacio.
   net.luck??=Math.random()
   count=catchCount(now-net.since,net.luck)
-  if(weight+count*ITEMS.crayfish.weight>CAPACITY+.0001)return 'full'
+  if(weight+count*ITEMS.crayfish.weight>bagCapacity(p)+.0001)return 'full'
   m.nets[spot]=null
   if(!free){
    m.catchCount=count

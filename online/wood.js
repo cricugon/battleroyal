@@ -1,5 +1,5 @@
 import {plotAt,plots} from '../shared/vega.js'
-import {CAPACITY,ITEMS} from '../shared/catalog.js'
+import {bagCapacity,ITEMS} from '../shared/catalog.js'
 import {furniture,ARMORY_KG,SHED_KG,woodStock} from '../shared/woodStore.js'
 import {lynxBaitRecipe,lynxBaitState} from '../shared/lynxBait.js'
 import {showLayout,coordinates} from './woodLayout.js'
@@ -26,7 +26,7 @@ export function transferLimit(storage,op,item){
  const deposit=op==='deposit'
  const carried=item.id!=='logs'&&!/^(seed|produce)-/.test(item.id)
  if(deposit?!storage.capacity:!carried)return item.count
- const left=deposit?storage.capacity-storage.kg:CAPACITY-storage.bagKg
+ const left=deposit?storage.capacity-storage.kg:bagCapacity(storage)-storage.bagKg
  return Math.max(0,Math.min(item.count,Math.floor((left+1e-6)/item.weight)))
 }
 
@@ -53,7 +53,7 @@ export function lynxBaitCard(me){
  const {id,name,level,dailyLimit}=lynxBaitRecipe
  const {ingredients,levelMet,error:locked}=lynxBaitState(me)
  const error=locked||(me.mission?'Termina el encargo para usar la mesa.':
-  (me.weight??0)+ITEMS[id].weight>CAPACITY+.0001?'Haz hueco en la mochila para el cebo.':'')
+  (me.weight??0)+ITEMS[id].weight>bagCapacity(me)+.0001?'Haz hueco en la mochila para el cebo.':'')
  const birds=ingredients.map(({name,count,have})=>`
   <span>${name} <b class="${have>=count?'wdEnough':''}" aria-label="${have} en jaulas, se necesita ${count}">${have} / ${count}</b></span>`).join('')
  return `<article class="wdBait${error?' wdLocked':''}" tabindex="0" aria-label="Receta especial${error?' bloqueada':''}">
@@ -226,7 +226,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
    ' · '+(i?r.inside:r.outside).length+'</button>').join('')
   const vacant=tab==='deposit'?'No llevas nada que puedas guardar aquí.':'El mueble está vacío.'
   view('Huerta '+plot.id+' · Almacén privado',name,`
-   ${actions}<div class="wdUsage"><strong>${usage}</strong><span>Mochila · ${kg(r.bagKg)} / ${kg(CAPACITY)}</span></div>
+   ${actions}<div class="wdUsage"><strong>${usage}</strong><span>Mochila · ${kg(r.bagKg)} / ${kg(bagCapacity(r))}</span></div>
    ${capacity?'<meter max="'+capacity+'" value="'+r.kg+'" aria-label="Ocupación del '+name.toLowerCase()+'"></meter>':''}
    <nav>${tabs}</nav>
    <div class="wdItems woodScroll">${list.length?'':'<p>'+vacant+'</p>'}</div>`)

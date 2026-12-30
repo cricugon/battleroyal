@@ -37,6 +37,11 @@ export class StoreCounter{
    delete p.pendingDisabled
   }
   if(result?.fishingRod)p.fishingRod=true
+  if(result?.bigBag){
+   p.bigBag=true
+   const current=this.match.players.get(p.id)
+   if(current)current.bigBag=true
+  }
   if(result?.traps)p.traps=result.traps
   for(const tool of ['axe','chainsaw'])if(result?.farmStock?.tools?.[tool]===true){
    p[tool]=true

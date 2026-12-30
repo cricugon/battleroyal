@@ -1,11 +1,11 @@
-import {STORES as stores,offersFor,tradeError} from './shared/store.js'
+import {STORES as stores,offersFor,tradeError,isUpgrade,ownsUpgrade} from './shared/store.js'
 import {MAX_TRAPS,MAX_CAGES,crayfishOffer,tackleOffers,tackleError} from './shared/tackle.js'
 import {cageIcon} from './birdIcon.js'
 import {axeOffer,chainsawOffer,farmOffers,farmSizes,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
 import {baitOffers} from './shared/huntBait.js'
-import {ITEMS,CAPACITY,baitRequirement} from './shared/catalog.js'
+import {ITEMS,bagCapacity,baitRequirement} from './shared/catalog.js'
 import {touchDevice} from './touchDevice.js'
 import {nearStore,storeLocal} from './shared/superM.js'
 import {nearEstanco,estancoLocal} from './shared/estanco.js'
@@ -20,7 +20,7 @@ import {storeDialogue} from './storeDialogue.js'
 
 const farmGroups={tools:'Herramientas',seeds:'Semillas',produce:'Vender cosecha'}
 const cuttingOffers=[axeOffer,chainsawOffer]
-const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',upgrade:'Accesorios permanentes',hunt:'Caza de la Vega',lures:'Cebos de caza',fish:'Pesca',birds:'Aves',tools:'Herramientas'}
+const sections={ammo:'Munición',care:'Curas y blindaje',special:'Especiales',pack:'Equipamiento',upgrade:'Accesorios de armas',hunt:'Caza de la Vega',lures:'Cebos de caza',fish:'Pesca',birds:'Aves',tools:'Herramientas'}
 const money=n=>n+(n===1?' moneda':' monedas')
 const quantity=(o,sell)=>o.farm?1:sell?o.sellCount:o.count
 const cost=(o,sell)=>o.farm?o.price:sell?o.sellPrice:o.price
@@ -132,7 +132,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  }
  const selling=()=>tab==='sell'||tab==='farm'&&farmGroup==='produce'
  const has=o=>o.id==='birdCage'?data.birdGear?.cages>=MAX_CAGES:o.id==='trap'?data.traps>=MAX_TRAPS:
-  o.id==='fishingRod'?data.fishingRod:o.group==='tools'?data.farmStock?.tools?.[o.item]:o.upgrade&&data.storeUpgrades?.includes(o.id)
+  o.id==='fishingRod'?data.fishingRod:o.group==='tools'?data.farmStock?.tools?.[o.item]:ownsUpgrade(data,o)
  function reason(o){
   if(o.tackle)return tackleError(data,o)
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
@@ -149,13 +149,14 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(!data||!selected)return
   const o=selected,sell=selling(),price=cost(o,sell)*batch,owned=has(o)
   const issue=reason(o)
-  const sub=o.tackle?tackleNote(data,o)+(ITEMS[o.id]?.type==='bait'?' · '+kilos.format(ITEMS[o.id].weight*o.count)+' kg por lote':''):
+  const sub=o.id==='bigBag'?(owned?'Equipada':'Se equipa al comprar')+' · La conservas aunque mueras o cambies de modo.':
+   o.tackle?tackleNote(data,o)+(ITEMS[o.id]?.type==='bait'?' · '+kilos.format(ITEMS[o.id].weight*o.count)+' kg por lote':''):
    o.fish||o.part==='small'?'Venta por pieza, sin límite por hora.':o.hunt?'Lote de caza · Venta por separado':
    o.farm?stockNote(data,o):owned?(data.disabledUpgrades?.includes(o.id)?'Sin equipar':'En uso')+' · Avatar y armas → Armas → Accesorios':
    o.upgrade?'Se equipa al comprar. Puedes quitarlo y volver a equiparlo gratis.':
    'En la mochila · '+(data.bag?.[o.item]||0)+' uds. · '+kilos.format(ITEMS[o.item].weight*quantity(o,sell))+' kg por lote'
   const note=o.tackle&&data.soloPractice?'Práctica · Individual':o.fish?'Pesca':o.farm?farmGroups[o.group]:
-   o.upgrade||o.id==='fishingRod'||o.id==='trap'||o.id==='birdCage'?'Permanente':sell?'Venta por lote':o.shop==='estanco'?'Solo en el estanco':o.shop?'Solo en '+stores[o.shop].name:'Consumible'
+   isUpgrade(o)||o.id==='fishingRod'||o.id==='trap'||o.id==='birdCage'?'Permanente':sell?'Venta por lote':o.shop==='estanco'?'Solo en el estanco':o.shop?'Solo en '+stores[o.shop].name:'Consumible'
   const cut=o.group==='seeds'?crops[o.item]:null
   const yieldInfo=cut?' · '+cut.yield+' uds. por cosecha a '+money(cut.sell)+' cada una.':''
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
@@ -176,7 +177,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    else if(sell&&!item.hunt&&!item.fish)row.querySelector('small').textContent='Disponibles · '+(data.bag?.[item.item]||0)
   }
   el('.smPurse b').textContent=data.guest?'Invitado':money(data.coins)
-  el('.smWeight').textContent=cuttingOffers.includes(o)?'Sin peso':o.farm?'Almacén':solo?'Individual':o.group==='birds'?'Sin peso':kilos.format(data.weight)+' / '+CAPACITY+' kg'
+  el('.smWeight').textContent=cuttingOffers.includes(o)?'Sin peso':o.farm?'Almacén':o.group==='birds'?'Sin peso':kilos.format(data.weight)+' / '+bagCapacity(data)+' kg'
  }
  function choose(o){
   if(pending)return
@@ -194,7 +195,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   for(const b of dialog.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
   const sell=selling()
   const items=solo&&tab==='buy'?[]:farm?farmOffers.filter(o=>o.group===farmGroup):
-   offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?o.upgrade:!o.upgrade)
+   offersFor(shop).filter(o=>sell?o.sellCount:tab==='upgrade'?isUpgrade(o):!isUpgrade(o))
   if(tab==='buy')items.unshift(...tackleOffers.filter(o=>o.group==='birds'?data.birdsDone:o.river?data.crayfishDone:data.fishingDone))
   if(tab==='buy'&&!solo)items.unshift(...baitOffers)
   if(tab==='buy'&&canFarm&&data.woodDone)items.unshift(...cuttingOffers.filter(o=>!has(o)))
@@ -210,7 +211,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    'Compra cada herramienta una sola vez. Las conservas aunque mueras o salgas de la partida.'):
    solo&&tab==='buy'&&data.birdsDone?'Material de pesca y aves gratis en Individual. Axel recoge las aves sin pagar monedas.':
    solo&&tab==='buy'?'Material de pesca para practicar gratis en Individual.':
-   solo?'En Individual puedes comprar mejoras permanentes para tus armas.':
+   solo?'Con tu cuenta puedes ampliar la mochila y mejorar tus armas también en Individual.':
    sell&&data.game?.length?'Caza menor entera sin límite. Para el despiece, '+huntSaleNote.toLowerCase()+'. Los lotes de un animal cuentan juntos.':
    riverLot?'Compramos peces por pieza y cangrejos en un solo lote, sin límite por hora.':
    sell&&data.fish?.length?'Elige un pez para venderlo entero. Su precio depende de la especie y el peso.':
@@ -219,7 +220,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    tab==='buy'&&data.crayfishDone?'Conservas la caña y las cangrejeras. Si mueres o sales, pierdes los consumibles.':
    tab==='buy'&&data.fishingDone?'Conservas la caña. Si mueres o sales, pierdes los consumibles de la mochila.':
    tab==='buy'?'Los consumibles van a la mochila. Los pierdes si mueres o sales de la partida.':
-   'Pagas una vez por arma. Elige qué llevar en Avatar y armas → Armas → Accesorios.'
+   'Pagas una sola vez. La mochila se equipa sola. Cambia los accesorios en Avatar y armas → Armas → Accesorios.'
   list.append(info)
   let group
   for(const o of items){
@@ -319,7 +320,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  pay.onclick=()=>{
   if(pending||!data||reason(selected))return
   request({id:selected.id,sell:selling(),version:data.storeVersion,
-   ...(selected.farm&&{count:batch}),...(selected.upgrade&&{quote:selected.price})})
+   ...(selected.farm&&{count:batch}),...(isUpgrade(selected)&&{quote:selected.price})})
  }
  el('.smExit').onclick=()=>finish()
  dialog.oncancel=e=>{e.preventDefault();finish()}

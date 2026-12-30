@@ -9,6 +9,7 @@ import {inCubillo} from '../shared/cubillo.js'
 import {east} from '../shared/n322.js'
 import {monteroFishingNotice} from '../shared/montero.js'
 import {ground} from '../world.js'
+import {removeWeapon} from './weaponSlots.js'
 
 function settle(p){
  resetStance(p)
@@ -152,20 +153,27 @@ export class Fishing{
    if(v.type==='missionCancel'&&p.fishing.kind==='fishing')return this.release(p)
    if(v.type!=='fishingAct')return
    const before=p.fishing.phase
-   if(rod.fishAction(p.fishing,m.now,p,v.phase)==='dock'){
+   if(before==='space'){
+    let angle=p.yaw
+    rod.chooseCatch(p.fishing,m.now,p,v,row=>{
+     if(row.slot!=null)removeWeapon(p,row.slot)
+     m.addLoot(m.dropPoint(p,angle+=2.4),row.item,row.count,row.mag,false,row.lot)
+    })
+    if(p.fishing.phase==='space')return
+   }else if(rod.fishAction(p.fishing,m.now,p,v.phase)==='dock'){
     const d=docks[rod.dockAt(p.fishing)]
     this.unpair(p)
     delete p.fishing
     rod.place(p,{...beach,x:d.x,yaw:0})
     settle(p)
-   }else{
-    this.syncCrew(p)
-    if(before==='reel'&&p.fishing.phase==='catch'){
-     m.capture?.(p,fishRecord(p.fishing,m.now))
-     if(p.fishing.kind==='angling'&&!p.fishing.released)m.publicCoins?.work?.(p,'fish')
-    }
-    p.cinematic=rod.fishingFilm(p.fishing)
+    return
    }
+   this.syncCrew(p)
+   if((before==='reel'||before==='space')&&p.fishing.phase==='catch'){
+    m.capture?.(p,fishRecord(p.fishing,m.now))
+    if(p.fishing.kind==='angling'&&!p.fishing.released)m.publicCoins?.work?.(p,'fish')
+   }
+   p.cinematic=rod.fishingFilm(p.fishing)
    return
   }
   if(p.lakeTrip){

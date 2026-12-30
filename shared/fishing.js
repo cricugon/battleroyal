@@ -3,8 +3,8 @@ import {START as HOME} from './housing.js'
 import {bonanzaGate,atBonanza,atArquilloExit} from './n322.js'
 import {docks,deep,inWater,parking,beach} from './arquillo.js'
 import {rollFish} from './fish.js'
-import {missingTackle,practiceWeight} from './tackle.js'
-import {CAPACITY,load} from './catalog.js'
+import {missingTackle} from './tackle.js'
+import {discardPlan,missingGrams} from './fishSpace.js'
 
 const [x,z]=point(0,6.65)
 export const START={x,y:pond.y,z,yaw:Math.atan2(x-pond.x,z-pond.z)}
@@ -61,6 +61,7 @@ export function roadAside(m,now){
 }
 // El barrido y la travesía forman una sola cinemática que se puede saltar.
 export const PAN_SECONDS=6
+export const LAND_MS=4300,HOLD_MS=LAND_MS*.6
 export const onShore=m=>m?.phase==='ride'&&m.boardedAt==null
 const ride=scene(
  [null,'',PAN_SECONDS],
@@ -238,13 +239,34 @@ export function fishAction(m,now,p,expected,rng=Math.random){
    m.lastPull=now
    m.progress=Math.min(1,m.progress+.2)
    if(m.progress<1)return
-   const fish=rollFish(now+'-'+(p.id??'solo'),rng,!free)
-   m.released=!free||(p.weapons&&p.bag?load(p):practiceWeight(p))+fish.weight>CAPACITY+.0001
-   if(!m.released)(p.fishBag??=[]).push(fish)
-   m.fish=fish
-   return phase(m,'catch',now,4300)
+   m.fish=rollFish(now+'-'+(p.id??'solo'),rng,!free)
+   if(free&&missingGrams(p,m.fish)>0)return phase(m,'space',now)
+   landFish(m,now,p,!free)
   }
  }
+}
+function landFish(m,now,p,released){
+ m.released=released
+ if(!released)(p.fishBag??=[]).push(m.fish)
+ // Al decidir ya está en la mano. Continúa la misma animación.
+ const held=m.phase==='space'?Math.min(HOLD_MS,now-m.since):0
+ phase(m,'catch',now-held,LAND_MS)
+}
+export function chooseCatch(m,now,p,v,drop){
+ if(m.kind!=='angling'||m.phase!=='space'||v?.phase!=='space'||!m.fish||v.fishId!==m.fish.id)return
+ if(v.release===true)return landFish(m,now,p,true)
+ const plan=discardPlan(p,m.fish,v.discard)
+ if(!plan||(!drop&&plan.some(row=>row.slot!=null)))return
+ for(const row of plan){
+  if(row.lot){
+   const bag=p[row.item+'Bag']
+   bag.splice(bag.indexOf(row.lot),1)
+  }else if(row.slot==null){
+   if((p.bag[row.item]-=row.count)===0)delete p.bag[row.item]
+  }
+  drop?.(row)
+ }
+ landFish(m,now,p,false)
 }
 export function place(p,at){
  Object.assign(p,{x:at.x,y:at.y,z:at.z,yaw:at.yaw,pitch:0,jump:0,vx:0,vz:0,vy:0,deck:null,vault:null})

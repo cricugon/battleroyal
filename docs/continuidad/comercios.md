@@ -131,11 +131,13 @@ El [Inversor Misterioso](personajes.md#el-inversor-misterioso) presta su caña y
 
 En **Todos contra todos**, la [caña](../../shared/tackle.js) cuesta 25 monedas y se conserva en la cuenta sin desgaste. Por una moneda se compran cinco cebos que se llevan en la mochila. En **Individual** ambos comercios entregan gratis el material de práctica, que se guarda en el navegador. En los dos modos, cada [lance libre](../../shared/fishing.js) gasta un cebo al lanzar, incluso sin picada.
 
+En **Mejoras** de ambas tiendas se vende la [mochila ampliada](../../shared/store.js). Pagar 500 monedas una vez permite llevar 30 kg en lugar de 16. Puede comprarse antes de conocer al Inversor. La [mejora pertenece a la cuenta](../../server/store.js) y también sirve en Duelo por equipos, aunque las tiendas estén cerradas durante el duelo.
+
 ### La compra de pescado
 
 Después de [El negocio del sedal](misiones.md#el-negocio-del-sedal), los dos mostradores pagan [de 20 a 500 monedas](../../README.md#pescar-en-la-laguna-del-arquillo) por cada pez entero en Todos contra todos. El 86 % de las capturas son pequeñas. El barbo mediterráneo es el más escaso. La carpa de la lección vuelve a [la charca](pueblo.md#la-charca-y-el-arquillo), así que nunca se ofrece al Tendero. El coto y las tres ventas por hora afectan solo a la caza.
 
-El [precio y el peso](../../shared/fish.js) acompañan a la captura en [la mochila](../../online/bag.js). El [servidor](../../server/store.js) comprueba que se haya terminado la lección y retira cada pez al pagar. Vender una trucha acredita que se llevaba en la mochila. Pudo caerle a otro jugador al morir.
+El [precio y el peso](../../shared/fish.js) acompañan a la captura en [la mochila](../../online/bag.js). El [servidor](../../server/store.js) comprueba que se haya terminado la lección y retira cada pez al pagar. Vender una trucha acredita que se llevaba en la mochila. Pudo caerle a otro jugador al morir o al [hacer sitio en su hidropedal](pueblo.md#la-charca-y-el-arquillo).
 
 ### Las cangrejeras y el hígado
 

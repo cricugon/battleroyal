@@ -1,6 +1,8 @@
 import {fishWeight} from './fish.js'
 
 export const CAPACITY=16,MAX_PLAYERS=24,RESPAWN=5000,SHIELD=7000,REACH=2.85
+export const EXPANDED_CAPACITY=30
+export const bagCapacity=p=>p?.bigBag===true?EXPANDED_CAPACITY:CAPACITY
 export const RECONNECT_MS=25000
 export const PLAYER_HEIGHT=1.829,EYE_HEIGHT=1.62
 export const LYNX_BAIT_LEVEL=15
@@ -74,16 +76,17 @@ export function baitRequirement(p,id){
 // El HUD y el servidor calculan el peso tras liberar la ranura seleccionada.
 export function pickupPlan(p,loot,weight=load(p)){
  const item=ITEMS[loot.item]
+ const capacity=bagCapacity(p)
  if(loot.item==='game'||loot.item==='fish'){
   const locked=loot.item==='fish'?!p.fishingDone||!!p.team:!p.huntUnlocked||p.huntPermit
-  return {locked,amount:!locked&&weight+loot.lot?.weight<=CAPACITY+.0001?1:0}
+  return {locked,amount:!locked&&weight+loot.lot?.weight<=capacity+.0001?1:0}
  }
  if(loot.item==='bait'&&(!p.fishingDone||p.team))return {locked:true,amount:0}
  if(item.type==='lure'&&baitRequirement(p,loot.item))return {locked:true,amount:0}
  if((loot.item==='liver'||loot.item==='crayfish')&&(!p.crayfishDone||p.team))return {locked:true,amount:0}
  if(loot.item==='knife'){
   const owned=freeWeaponSlot(p,loot.item)<0
-  return {slot:KNIFE_SLOT,replaced:null,owned,amount:!owned&&weight+item.weight<=CAPACITY+.0001?1:0}
+  return {slot:KNIFE_SLOT,replaced:null,owned,amount:!owned&&weight+item.weight<=capacity+.0001?1:0}
  }
  if(item.type==='weapon'){
   // El cuchillo tiene su propia funda. Si está en la mano se cambia la
@@ -92,9 +95,9 @@ export function pickupPlan(p,loot,weight=load(p)){
   const slot=empty>=0?empty:p.slot===KNIFE_SLOT?(p.gunSlot??0):p.slot
   const replaced=p.weapons[slot]
   const total=weight+item.weight-(replaced?ITEMS[replaced.id].weight:0)
-  return {slot,replaced,amount:total<=CAPACITY+.0001?1:0}
+  return {slot,replaced,amount:total<=capacity+.0001?1:0}
  }
- const room=Math.floor((CAPACITY-weight+.0001)/item.weight)
+ const room=Math.floor((capacity-weight+.0001)/item.weight)
  return {slot:null,replaced:null,amount:Math.max(0,Math.min(loot.count??1,room))}
 }
 export function twoPerTeam(players){

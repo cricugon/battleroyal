@@ -254,7 +254,11 @@ test('Río libre · redes y cebos propios, sin duplicados al recoger o reenviar'
  p.bag.bait=1600
  use('lift',2)
  assert.ok(nets[2]&&!p.bag.crayfish)
- delete p.bag.bait
+ p.bigBag=true
+ p.bag.bait=3000
+ use('lift',2)
+ assert.ok(nets[2]&&!p.bag.crayfish)
+ p.bag.bait=1600
  use('lift',2)
  assert.ok(nets[0]&&nets[1]&&!nets[2])
  const n=p.bag.crayfish
