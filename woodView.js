@@ -17,7 +17,7 @@ import {inVega,vegaEntry,frontage,groves} from './shared/vega.js'
 import {vegaTurn} from './shared/vegaTravel.js'
 import {nearPoplar,poplars,felled,treeHits,HITS_PER_TREE} from './shared/poplar.js'
 import {TITLE,GOAL,scenes,woodAside,gap,entrance,freeChopError,cuttingTool} from './shared/woodLesson.js'
-import {TITLE as henTitle,canLearn,henAside} from './shared/henLesson.js'
+import {TITLE as henTitle,hasHenRequirements,henAside} from './shared/henLesson.js'
 import {createHenLessonView} from './henLessonView.js'
 
 const {smoothstep:step}=MathUtils
@@ -187,11 +187,12 @@ export function createWoodView(scene,driverModel){
    return Math.round(range)+' m'
   }
   const task=(line,prompt,action)=>({near:true,title:hens?henTitle:TITLE,line,prompt,action})
-  if(!run&&canLearn(p)&&!p.woodSaving&&!p.birdsPending&&(p.hensDone||!saleFirst(p,now))&&!inVega(p.x,p.z)){
+  if(!run&&hasHenRequirements(p)&&!p.woodSaving&&!p.birdsPending&&(p.hensDone||!saleFirst(p,now))&&!inVega(p.x,p.z)){
    const title=p.hensDone?'Axel · Gallinas y pájaros':henTitle
-   mark(START,title,'start',REACH,'hens')
+   if(p.hensDone)mark(START,title,'return',REACH,'birds')
+   else mark(START,title,'start',REACH,'hens')
    if(atAxel(p))return {near:true,title,prompt:'Hablar con Axel',action:p.hensDone?'henShop':'hensStart',
-    line:p.hensDone?'Comprar gallinas, vender aves o repetir la lección.':'¡Chis, chis! Axel quiere llevarte a ver sus gallinas.'}
+    line:p.hensDone?'Comprar gallinas y vender pájaros.':'¡Chis, chis! Axel quiere llevarte a ver sus gallinas.'}
   }
   if(!run&&!p.woodDone&&!p.woodSaving&&p.birdsDone&&!p.birdsPending&&!saleFirst(p,now)&&!inVega(p.x,p.z)){
    mark(START,TITLE,'start',REACH)

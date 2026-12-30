@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {madridDay,setupPublicRewards} from '../server/publicRewards.js'
+import {canRepeatMission} from '../shared/missionRules.js'
 import {purchaseBox,setupRewards} from '../server/rewards.js'
 import {TIERS} from '../shared/skins.js'
 
@@ -22,6 +23,27 @@ async function accounts(t){
  const [id,other,third]=ids.map(x=>x.toHexString())
  return {db,users,_id:ids[0],id,other,third,...setupPublicRewards(db)}
 }
+
+test('Las misiones nuevas son irrepetibles y se respetan las excepciones anteriores',()=>{
+ assert.equal(canRepeatMission('nueva'),false)
+ assert.equal(canRepeatMission('hens'),false)
+ for(const kind of ['mowing','forage','fiesta','cordero','harina','housing','sphinx'])assert.ok(canRepeatMission(kind))
+})
+
+test('La cuenta de la vieja · dos finales simultáneos solo registran una entrega y el mismo recibo se puede recuperar',integration,async t=>{
+ const {users,_id,id,hens}=await accounts(t)
+ await users.updateOne({_id},{$set:{'missions.wood.runs':1,vegaPlots:['V01']}})
+ const attempts=await Promise.all(['a','b'].map(token=>hens(id,now,token,71000)))
+ assert.equal(attempts.filter(a=>a.reward.error==='completed').length,1)
+ const index=attempts.findIndex(a=>a.reward.first)
+ assert.ok(index>=0)
+ const retry=await hens(id,now+1,['a','b'][index],71000)
+ assert.deepEqual(retry.reward,attempts[index].reward)
+ const saved=await users.findOne({_id})
+ assert.equal(saved.missions.hens.runs,1)
+ assert.equal(saved.missions.hens.receipts.length,1)
+ assert.equal(saved.xp,80)
+})
 
 test('La fecha cambia a medianoche de Madrid, incluidos cambios de hora y año',()=>{
  for(const [midnight,hours] of [

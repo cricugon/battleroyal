@@ -70,6 +70,7 @@ export class PublicCoins{
   }
   if(kind==='birds'&&(this.match.duel||p.team||p.bot||!p.crayfishDone))return confirm?.({error:'locked'})
   if(kind==='wood'&&(this.match.duel||p.team||p.bot||!p.birdsDone))return confirm?.({error:'locked'})
+  if(kind==='hens'&&p.hensDone)return confirm?.({error:'completed'})
   if(kind==='hens'&&(this.match.duel||p.team||p.bot||!p.woodDone||!p.vegaOwned?.length)){
    this.match.notice(p,'Necesitas haber completado «Más madera» y conservar una huerta de la Vega.')
    return confirm?.({error:'locked'})

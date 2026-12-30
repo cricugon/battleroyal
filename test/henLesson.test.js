@@ -44,6 +44,19 @@ test('La cuenta de la vieja · requiere la lección anterior, huerta y acercarse
  assert.equal(m.publicState(p).hensDone,undefined)
 })
 
+test('La cuenta de la vieja · al volver con la lección completada se conserva la cría y se bloquea otro inicio',()=>{
+ const {m,p,results}=game()
+ m.disconnect(p)
+ const back=m.join({id:p.id,name:p.name,crayfishDone:true,birdsDone:true,woodDone:true,hensDone:true,
+  vegaOwned:['V01'],henStock:{feed:7,eggs:3,value:23}},'desktop')
+ Object.assign(back,START)
+ m.action(back,{type:'hensStart'})
+ assert.ok(!back.woodRun&&!back.woodCar)
+ assert.equal(m.privateState(back).hensDone,true)
+ assert.equal(m.privateState(back).henStock.eggs,3)
+ assert.deepEqual(results,[])
+})
+
 test('La cuenta de la vieja · desde el camino se llega a pie a las tres tareas sin cruzar vallas ni huertas',()=>{
  const p={...vegaEntry,woodRun:{kind:'hens',demo:DEMO}}
  function walk(x,z){
@@ -67,7 +80,7 @@ test('La cuenta de la vieja · desde el camino se llega a pie a las tres tareas 
  walk(vegaEntry.x,GOAL.z)
 })
 
-for(const skip of [true,false])test('La cuenta de la vieja · viaje, tareas simuladas, regreso y repetición '+(skip?'saltando':'sin saltar'),async()=>{
+for(const skip of [true,false])test('La cuenta de la vieja · viaje, tareas simuladas y cierre definitivo '+(skip?'saltando':'sin saltar'),async()=>{
  const {m,p,act,tick,drive,results}=game()
  const film=phase=>{
   assert.equal(m.privateState(p).mission.phase,phase)
@@ -132,10 +145,13 @@ for(const skip of [true,false])test('La cuenta de la vieja · viaje, tareas simu
  assert.equal(results.length,1)
  assert.ok(results[0].elapsed>0)
  Object.assign(p,START)
- p.birdGear.birds.push({id:'ave'})
  act('hensStart')
- assert.equal(p.woodRun.kind,'hens')
+ assert.ok(!p.woodRun&&!p.woodCar)
+ p.retryMission={kind:'wood',lesson:'hens',started:m.now}
+ m.wood.restart(p,m.now)
+ assert.ok(!p.woodRun&&!p.woodCar)
  assert.ok(p.hensDone)
+ assert.equal(results.length,1)
 })
 
 test('La cuenta de la vieja · muerte durante la práctica, reintento con otro Ribera y abandono',()=>{
@@ -170,4 +186,7 @@ test('La cuenta de la vieja · muerte durante la práctica, reintento con otro R
  tick(120000)
  assert.ok(!m.cars.includes(car))
  assert.deepEqual(results,[])
+ Object.assign(p,START)
+ act('hensStart')
+ assert.equal(p.woodRun.kind,'hens')
 })

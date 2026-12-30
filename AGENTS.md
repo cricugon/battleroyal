@@ -25,7 +25,8 @@ Cada vez que se añada un mueble o se cambie su nivel, sigue [la guía de mueble
 
 # Misiones
 
-- Salvo indicación contraria, añade cada misión a Individual y Todos contra todos. El jugador puede repetirla tantas veces como quiera.
+- Salvo indicación contraria, añade cada misión a Individual y Todos contra todos.
+- **Toda misión nueva es irrepetible**, salvo que el usuario pida expresamente que se pueda repetir. Se puede reintentar hasta completarla. Después, bloquea el inicio y cualquier nueva entrega en ese modo, incluso tras reconectar. Retira la opción de repetir y conserva el historial, los desbloqueos y las actividades posteriores. Comprueba el bloqueo en la interfaz y en el servidor o el guardado local, según corresponda. Registra las excepciones expresas en [las reglas de repetición](shared/missionRules.js).
 - Las misiones solo otorgan monedas y experiencia en Todos contra todos. En Individual no concedas esos premios, ni en la cuenta ni en el navegador. Completar una misión en Individual nunca consume el premio de la primera victoria en Todos contra todos.
 - Marca el inicio en el mapa y en el mundo con un halo de luz circular. Al entrar, ofrece una acción para confirmar sin interrumpir el juego. El jugador puede atravesar el halo y seguir de largo.
 - Si el jugador muere, incluso a manos de otro jugador, reinicia la misión desde el último punto de control o desde el principio si no hay ninguno.

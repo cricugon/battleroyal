@@ -7,7 +7,8 @@ export const CHORE_MS=3500
 // Claro junto a la primera valla, fuera de las huertas que se venden.
 export const DEMO={x:frontage-4.5,y:0,z:vegaEntry.z+.4,yaw:0}
 export const GOAL={x:DEMO.x,y:0,z:DEMO.z+COOP.gate+.99}
-export const canLearn=p=>!!(p.woodDone&&p.vegaOwned?.length)
+export const hasHenRequirements=p=>!!(p.woodDone&&p.vegaOwned?.length)
+export const canLearn=p=>hasHenRequirements(p)&&!p.hensDone
 export const scenes={
  intro:script([
   ['Axel','¡Chis, chis! A ver, tú que ya tienes huerta. ¿Cuántos bolsillos me cuentas en el chaleco?'],

@@ -12,7 +12,7 @@
 .hsStock label{display:flex;gap:12px;align-items:center;font:20px Cond,sans-serif}
 .hsStock select{min-width:0;flex:1;padding:8px;color:#fff4db;background:#203d39;border:1px solid #879680;border-radius:8px;font:17px Cond,sans-serif}
 .hsCare{color:#abd9c4;font:17px/1.2 Cond,sans-serif}
-.hsAmount,.hsOther{display:flex;gap:7px;align-items:center}
+.hsAmount,.hsOther:not([hidden]){display:flex;gap:7px;align-items:center}
 .hsAmount strong{min-width:2ch;text-align:center;font:22px Cond,sans-serif}
 .henShop button{font:19px/1.1 Cond,sans-serif;min-height:44px;min-width:44px;white-space:normal}
 .hsAmount [data-buy],.hsOther button{flex:1}

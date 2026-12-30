@@ -383,7 +383,7 @@ const catalog=[{
  },{
  id:'hens',name:henTitle,place:'Parque de Angelón · La Vega',art:henArt,
  hint:`Tras «${woodTitle}», con una huerta de la Vega en propiedad, vuelve al árbol de Axel en Todos contra todos. Aprenderás a cuidar gallinas en un corral de prueba.`,
- prize:'Desbloquea la compra de gallinas, los cuidados, los huevos y la gallinaza. Hasta 80 XP la primera vez. Puedes repetir la lección.'
+ prize:'Desbloquea la compra de gallinas, los cuidados, los huevos y la gallinaza. Hasta 80 XP. Una vez por cuenta.'
  },{
  id:'kart',name:kartTitle,place:'El Cubillo · Taller García González',
  art:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">

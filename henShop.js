@@ -14,17 +14,17 @@ export function henShop(body,p,{request,active,status,leave,now}){
  <h3>Gallina ponedora</h3>
  <p>${money(HEN_PRICE)} por gallina. Elige a qué gallinero te las llevo.</p></div></div>
  <div class="hsStock"></div>
- <div class="hsOther"><button data-sell-bird hidden></button><button data-repeat>Repetir la lección</button></div>`
+ <div class="hsOther" hidden><button data-sell-bird></button></div>`
  const stock=body.querySelector('.hsStock'),sell=body.querySelector('[data-sell-bird]')
  const first=p.birdGear?.birds?.[0]
  if(first){
   const wait=birdWait(p,now())
-  sell.hidden=false
+  sell.parentElement.hidden=false
   sell.disabled=!!wait
   sell.textContent=wait||'Vender a Axel · '+describe(first)+' · '+money(first.price)
   sell.onclick=()=>leave({type:'birdAct',op:'sell',id:first.id})
  }
- body.querySelector('[data-repeat]').onclick=()=>leave({type:'hensStart'})
+
  function paint(r){
   const {coops,coins,feed}=r
   if(!coops.length){
@@ -75,7 +75,6 @@ export function henShop(body,p,{request,active,status,leave,now}){
   let result
   try{result=await request({type:'hens',...q})}catch{}
   if(!active())return
-  body.querySelector('[data-repeat]').disabled=false
   sell.disabled=!!birdWait(p,now())
   if(!result?.coops){
    stock.textContent='Vuelve a hablar con Axel para revisar tus gallineros.'

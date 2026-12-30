@@ -1,4 +1,5 @@
 import {ObjectId} from 'mongodb'
+import {canRepeatMission} from '../shared/missionRules.js'
 import {levelForXp,MAX_XP,unlockedRewards} from '../shared/levels.js'
 import {workUnits,XP_UNIT} from '../shared/workXp.js'
 import {addSkin} from './rewards.js'
@@ -170,7 +171,7 @@ export function setupPublicRewards(db){
     filter['missions.wood.runs']={$gt:0}
     filter['vegaPlots.0']={$exists:true}
    }
-   if(mission?.runs&&['fishing','crayfish','birds','wood','kart','nava','hunt','poaching','ambush'].includes(kind))return result(current,{error:'completed'},0)
+   if(mission?.runs&&!canRepeatMission(kind))return result(current,{error:'completed'},0)
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
     Object.assign(filter,huntRequirements)

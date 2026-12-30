@@ -162,7 +162,7 @@ Las ventas tienen prioridad sobre [Más madera](misiones.md#más-madera) mientra
 
 ### Las gallinas de Axel
 
-Al terminar [La cuenta de la vieja](misiones.md#la-cuenta-de-la-vieja), [Axel](personajes.md#axel) ofrece gallinas a 1.000 monedas cada una desde [el árbol](pueblo.md#el-árbol-de-axel). El [menú](../../henShop.js) permite elegir un gallinero propio con plazas libres, vender un ave de las jaulas o repetir la lección. La compra va directamente al gallinero elegido. Es independiente del límite de nueve ventas de pájaros.
+Al terminar [La cuenta de la vieja](misiones.md#la-cuenta-de-la-vieja), [Axel](personajes.md#axel) ofrece gallinas a 1.000 monedas cada una desde [el árbol](pueblo.md#el-árbol-de-axel). El [menú](../../henShop.js) permite elegir un gallinero propio con plazas libres o vender un ave de las jaulas. La lección ya está cerrada. La compra va directamente al gallinero elegido. Es independiente del límite de nueve ventas de pájaros.
 
 En Todos contra todos, [Súper M y el estanco](../../storeView.js) venden pienso en Huerta → Gallinas a dos monedas la ración y compran la cesta completa. [Cada huevo](../../shared/henCare.js) vale de cinco a diez monedas desde la puesta. El pienso y los huevos recogidos quedan en la cuenta. Con los dos cuidados del día se obtiene un huevo y [abono para 0,2 ha por ave](../../server/henFarm.js). Va directo a la reserva de gallinaza que se usa en la Nava. Un día incompleto no produce. Cuatro días completos seguidos sin cuidar a una gallina provocan su muerte. Se mantienen los huevos que ya había en los nidos.
 

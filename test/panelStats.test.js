@@ -33,6 +33,19 @@ test('El panel rechaza objetos y filtros inválidos antes de construir consultas
  assert.equal(await detail('inválido'),null)
 })
 
+test('Panel · la lección de gallinas se cierra sin borrar los tiempos registrados antes del cambio',integration,async t=>{
+ const {users,detail}=await fixture(t)
+ const _id=new ObjectId(),userId=String(_id),at=Date.now()-1e5
+ await users.insertOne({_id,name:'Alba',createdAt:new Date(at),vegaPlots:['V01'],missions:{wood:{runs:1}}})
+ const lesson=async()=>(await detail(userId)).missions.public.hens
+ assert.equal((await lesson()).eligible,true)
+ await users.updateOne({_id},{$set:{'missions.hens':{runs:2,best:45000,bestAt:at}}})
+ const stats=await lesson()
+ assert.equal(stats.eligible,false)
+ assert.equal(stats.runs,2)
+ assert.equal(stats.best,45000)
+})
+
 test('Panel · Por el surco respeta el acceso a la Vega y separa los tiempos de cada modo',integration,async t=>{
  const {users,detail,solo}=await fixture(t)
  const _id=new ObjectId(),userId=String(_id),at=Date.now()-1e5

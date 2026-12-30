@@ -1,3 +1,5 @@
+import {canRepeatMission} from '../shared/missionRules.js'
+
 // El registro local de Individual es independiente de las victorias de la sala.
 // Conservamos también los tiempos de invitados anteriores a este cambio.
 const session=new Map()
@@ -19,57 +21,53 @@ function read(key){
 
 export const readSoloFiesta=account=>read(keyFor('fiesta',account))
 export const readSoloHarina=account=>read(keyFor('harina',account))
-export const recordSoloHarina=(account,elapsed,at)=>({kind:'harina',...record(keyFor('harina',account),elapsed,at)})
-export const recordSoloFiesta=(account,elapsed,at)=>({kind:'fiesta',...record(keyFor('fiesta',account),elapsed,at)})
-function record(key,elapsed,at=Date.now()){
+export const recordSoloHarina=(account,elapsed,at)=>record('harina',account,elapsed,at)
+export const recordSoloFiesta=(account,elapsed,at)=>record('fiesta',account,elapsed,at)
+function record(kind,account,elapsed,at=Date.now()){
+ const key=keyFor(kind,account)
  const previous=read(key)
+ if(previous.runs&&!canRepeatMission(kind))return null
  const runs=previous.runs+1,record=!previous.best||elapsed<previous.best
  const best=record?elapsed:previous.best,bestAt=record?at:previous.bestAt
  const recent=[{at,elapsed},...previous.recent.slice(0,limit-1)]
  const data={runs,best,bestAt,recent}
  try{localStorage.setItem(key,JSON.stringify(data));session.delete(key)}catch{session.set(key,data)}
- return {individual:true,first:runs===1,runs,best,elapsed}
+ return {individual:true,first:runs===1,runs,best,elapsed,...(kind!=='mowing'&&{kind})}
 }
 
 export const readSoloMowing=account=>read(keyFor('mowing',account))
 export const readSoloForage=account=>read(keyFor('forage',account))
-export const recordSoloMowing=(account,elapsed,at)=>record(keyFor('mowing',account),elapsed,at)
-export const recordSoloForage=(account,elapsed,at)=>({kind:'forage',...record(keyFor('forage',account),elapsed,at)})
+export const recordSoloMowing=(account,elapsed,at)=>record('mowing',account,elapsed,at)
+export const recordSoloForage=(account,elapsed,at)=>record('forage',account,elapsed,at)
 
 export const readSoloCrayfish=account=>read(keyFor('crayfish',account))
 export function recordSoloCrayfish(account,elapsed,at){
- if(!readSoloFishing(account).runs||readSoloCrayfish(account).runs)return null
- return {kind:'crayfish',...record(keyFor('crayfish',account),elapsed,at)}
+ if(!readSoloFishing(account).runs)return null
+ return record('crayfish',account,elapsed,at)
 }
 
 export const soloNavaKey=account=>keyFor('nava',account)
 export const readSoloNava=account=>read(soloNavaKey(account))
-export function recordSoloNava(account,elapsed,at){
- if(readSoloNava(account).runs)return null
- return {kind:'nava',...record(soloNavaKey(account),elapsed,at)}
-}
+export const recordSoloNava=(account,elapsed,at)=>record('nava',account,elapsed,at)
 export const soloVegaVisited=account=>read(keyFor('vegaVisit',account)).runs>0
 export function visitSoloVega(account){
- if(!soloVegaVisited(account))record(keyFor('vegaVisit',account),1)
+ record('vegaVisit',account,1)
 }
 export const readSoloBirds=account=>read(keyFor('birds',account))
 export function recordSoloBirds(account,elapsed,at){
- if(!readSoloCrayfish(account).runs||readSoloBirds(account).runs)return null
- return {kind:'birds',...record(keyFor('birds',account),elapsed,at)}
+ if(!readSoloCrayfish(account).runs)return null
+ return record('birds',account,elapsed,at)
 }
 
 export const readSoloFishing=account=>read(keyFor('fishing',account))
-export function recordSoloFishing(account,elapsed,at){
- if(readSoloFishing(account).runs)return null
- return {kind:'fishing',...record(keyFor('fishing',account),elapsed,at)}
-}
+export const recordSoloFishing=(account,elapsed,at)=>record('fishing',account,elapsed,at)
 
 export const readSoloWine=account=>read(keyFor('wine',account))
 export const readSoloCordero=account=>read(keyFor('cordero',account))
 export const soloCorderoEligible=account=>readSoloWine(account).runs>0&&readSoloFiesta(account).runs>0
 export function recordSoloCordero(account,elapsed,at){
  if(!soloCorderoEligible(account))return null
- return {kind:'cordero',...record(keyFor('cordero',account),elapsed,at)}
+ return record('cordero',account,elapsed,at)
 }
 export function soloWineProgress(account){
  const wineDone=readSoloWine(account).runs>0
@@ -78,5 +76,5 @@ export function soloWineProgress(account){
 }
 export function recordSoloWine(account,elapsed,at){
  if(!soloWineProgress(account).wineEligible)return null
- return {kind:'wine',...record(keyFor('wine',account),elapsed,at)}
+ return record('wine',account,elapsed,at)
 }

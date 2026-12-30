@@ -61,7 +61,7 @@ export class WoodLesson{
  start(p,started,kind='wood'){
   const m=this.match,hens=kind==='hens'
   if(hens?!canLearn(p):p.woodDone||!p.birdsDone)return
-  if(m.publicCoins?.savingWood?.has(p.id)||!atAxel(p)||started==null&&!(hens&&p.hensDone)&&saleFirst(p,m.now)||
+  if(m.publicCoins?.savingWood?.has(p.id)||!atAxel(p)||started==null&&saleFirst(p,m.now)||
    !p.connected||p.trading||p.vegaBusy||p.cinematic||
    m.missionFor(p)||m.birds.pending.has(p.id)||this.busy.has(p.id))return
   if(m.blessed(p))return m.warnBlessed(p)

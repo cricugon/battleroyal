@@ -234,7 +234,7 @@ Fuentes en [las conversaciones de Axel](../../shared/woodLesson.js), [la entrega
 
 ## La cuenta de la vieja
 
-**Al pie del árbol.** En Todos contra todos, después de [Más madera](#más-madera) y con una huerta propia en la Vega, vuelve a [Axel](personajes.md#axel). Si hay pájaros para vender y queda cupo, se venden antes de la primera lección. Se puede aprender antes de alcanzar el nivel 12. El niño convierte los cuatro bolsillos del chaleco en un problema de cuentas. Según él, solo dos de los cuatro huevos sobrevivieron a la subida al árbol.
+**Al pie del árbol.** En Todos contra todos, después de [Más madera](#más-madera) y con una huerta propia en la Vega, vuelve a [Axel](personajes.md#axel). Si hay pájaros para vender y queda cupo, se venden antes de iniciar la lección. Se puede aprender antes de alcanzar el nivel 12. El niño convierte los cuatro bolsillos del chaleco en un problema de cuentas. Según él, solo dos de los cuatro huevos sobrevivieron a la subida al árbol.
 
 **De camino.** Tú conduces el Ribera verde. En el trayecto puede salir el leñero de su padre. Axel asegura que le enseñó el tuyo y que al hombre le vale. Tu «¡Ni se te ocurra!» deja claro que no se lo has dado.
 
@@ -242,7 +242,7 @@ Fuentes en [las conversaciones de Axel](../../shared/woodLesson.js), [la entrega
 
 **Regreso.** Al volver a subir al Ribera se retira la práctica. Si da tiempo, Axel cuenta lo del huevo de madera y la tortilla de su padre. Aparca en Angelón. El niño explica que te compra los pájaros y [te vende las gallinas](comercios.md#las-gallinas-de-axel) a mil monedas cada una. La cesta contiene tres huevos. El cuarto chorrea del bolsillo.
 
-**Resultado.** No se cobra el material ni se guardan las aves, el abono o los huevos de prueba. Se retira el coche al terminar. La primera vez da hasta 80 XP, sin monedas, y habilita la cría en gallineros propios. El menú del árbol permite repetir para mejorar el tiempo. Morir durante el trayecto reinicia la lección y deja el coche abandonado dos minutos. Saltar las escenas conserva las mismas tareas.
+**Resultado.** No se cobra el material ni se guardan las aves, el abono o los huevos de prueba. Se retira el coche al terminar. Al completarla se cierra para esa cuenta, da hasta 80 XP sin monedas y habilita la cría en gallineros propios. Axel sigue comerciando en el árbol. Si se abandona antes del final, se puede volver a intentar. Morir durante el trayecto reinicia la lección y deja el coche abandonado dos minutos. Saltar las escenas conserva las mismas tareas.
 
 Fuentes en [diálogos y apartes](../../shared/henLesson.js), [escenas](../../henLessonView.js), [gestos de las faenas](../../henChores.js), [viaje y reintentos](../../server/woodLesson.js), [mostrador de Axel](../../henShop.js), [registro](../../server/publicRewards.js) y [ficha de tiempos](../../missionHistory.js).
 

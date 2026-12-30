@@ -110,7 +110,7 @@ function publicMissions(user){
    ...(kind==='ambush'&&{eligible:poachingDone(user)&&!record?.runs}),
    ...(kind==='birds'&&{eligible:user.missions?.crayfish?.runs>0&&!record?.runs}),
    ...(kind==='wood'&&{eligible:user.missions?.birds?.runs>0&&!record?.runs}),
-   ...(kind==='hens'&&{eligible:user.missions?.wood?.runs>0&&!!user.vegaPlots?.length}),
+   ...(kind==='hens'&&{eligible:user.missions?.wood?.runs>0&&!!user.vegaPlots?.length&&!record?.runs}),
    ...(kind==='nava'&&{eligible:knowsVega(user)&&!record?.runs}),
    ...(kind==='pigs'&&{eligible:!!user.navaOwned?.length&&!record?.runs}),
    ...(kind==='sphinx'&&{eligible:sphinxAvailable(user.housingReservation,user.sphinxPaid,Date.now())}),

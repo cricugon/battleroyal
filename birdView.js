@@ -5,7 +5,7 @@ import {TITLE,REACH,atAxel,distance,freeCages,isBirdRun,isFilm,near,usable,descr
 import {spotFor} from './shared/birdGround.js'
 import {lines} from './shared/birdDialogue.js'
 import {birdWait} from './shared/birdSales.js'
-import {canLearn} from './shared/henLesson.js'
+import {hasHenRequirements} from './shared/henLesson.js'
 
 const seconds=(s,now)=>Math.ceil((s.readyAt-now)/1000)+' s'
 const action=(title,line,prompt,details)=>({near:true,title,line,prompt,details,action:details?'birdAct':null})
@@ -54,7 +54,7 @@ export function createBirdView(scene,driverModel){
   const wait=tree&&p.birdsDone&&birdWait(p,now)
   const woodFirst=wait&&!p.woodDone&&!p.woodSaving
   // El árbol tiene un solo halo. Tras el curso se vende desde el menú.
-  const yardFirst=tree&&canLearn(p)&&(p.woodSaving||p.hensDone||wait)
+  const yardFirst=tree&&hasHenRequirements(p)&&(p.woodSaving||p.hensDone||wait)
   if(run||tree&&!p.birdsPending&&!woodFirst&&!yardFirst&&(!p.birdsDone||first)){
    const point=tree||m.phase==='return'?START:LESSON
    const busy=tree?wait||!first&&p.birdsBusy:waiting&&now<m.readyAt

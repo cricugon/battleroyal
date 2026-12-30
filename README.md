@@ -499,7 +499,7 @@ En **Todos contra todos**, tras completar [Más madera](#más-madera) y con al m
 
 Lleva a Axel en el Ribera verde a la Vega. Aparca junto al camino y acércate a la cancela. Echa pienso, renueva el agua y entra en la caseta para recoger los huevos. Vuelve con él al parque. Todo el material y las cuatro gallinas de la demostración son de prueba. Puedes hacer el recorrido sin gallinero y a cualquier nivel.
 
-Al terminar se activa la [cría de gallinas](#criar-gallinas) y ganas hasta **80 XP** la primera vez. En el árbol puedes comprar gallinas, vender los pájaros de tus jaulas o repetir la lección para mejorar tu tiempo.
+Puedes reintentar la lección hasta completarla. Al terminar se cierra **para esa cuenta**, se activa la [cría de gallinas](#criar-gallinas) y ganas hasta **80 XP**. En el árbol puedes seguir comprando gallinas y vendiendo los pájaros de tus jaulas.
 
 ### Por el surco
 
