@@ -1,15 +1,10 @@
 import * as T from 'three'
 import {animalSculptor} from './vegaAnimalModel.js'
 import {attach,piece} from './corderoModel.js'
+import {birdColours as colours} from './shared/birdSpecies.js'
 
 const {PI,sin,cos}=Math
 const dark=0x20202a,ivory=0xfff6dc,cream=0xffde9d,black=0x10121a,scarlet=0xe73520
-const colours={
- pardo:0x9d6943,canela:0xce7740,blanco:0xfff6e8,negro:0x272738,bronce:0x8e532b,
- rojo:scarlet,amarillo:0xffd828,dorado:0xffad0c,naranja:0xff8622,
- gris:0x8999af,pinto:0x394559,tornasol:0x306979,parda:0xac774e,
- roja:0xb34d2b,blanca:0xfff8ea,azul:0x477fbe
-}
 const scale={gorrion:.243,canario:.227,jilguero:.246,mirlo:.291,palomo:.344,torcaz:.367,perdiz:.37}
 
 function plumage({species,color}){

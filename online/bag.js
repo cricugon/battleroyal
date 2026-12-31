@@ -5,7 +5,7 @@ import {gunSpec} from '../shared/store.js'
 import {huntOffers} from '../shared/hunting.js'
 import {baitError} from '../shared/huntBait.js'
 import {fishOffers} from '../shared/fish.js'
-import {cageIcon} from '../birdIcon.js'
+import {cageIcon,birdPortrait} from '../birdIcon.js'
 import {birdRelease} from '../birdRelease.js'
 import {describe as birdLabel} from '../shared/birds.js'
 import {furniture} from '../shared/furniture.js'
@@ -32,6 +32,7 @@ const icons={
  fists:'<path fill="currentColor" stroke="none" d="M3 9V5a1.8 1.8 0 0 1 3.6 0v3.5H7.7V3a1.8 1.8 0 0 1 3.6 0v5.5h1.1V3.8a1.8 1.8 0 0 1 3.6 0V10h1V6a1.8 1.8 0 0 1 3.6 0v6.8L17 18v4H6v-4l-3.8-5.8a1.8 1.8 0 0 1 1.6-2.7h7.6c.2 2-1.6 3.1-3.8 3.1H6.1l1 1.2h1.8c1.6 0 3 1 3.4 2.8h1.3c-.2-1.6-1-2.8-2.3-3.6 1.2-.8 1.6-1.8 1.6-3H16v1.4H3Z"/>',
  knife:'<path fill="currentColor" stroke="none" d="m1 20 7-7-1.7-1.7 1.5-1.6 1.7 1.6L22.8 1c-.6 5-3 9-6.2 11.6l-3.5 2.8 1.5 1.6-1.6 1.5-2.7-2.7-7 7Z"/>',
  pack:'<path d="M9 5V3h6v2M5 10c0-7 14-7 14 0v11H5zM8 21v-7h8v7M8 10h8M3 13v6m18-6v6"/>',
+ sales:'<path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1.5"/>',
  cross:'<path d="m6 6 12 12M6 18 18 6"/>',
  drop:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
  heart:'<path d="M12 21 3.8 12C-1 6 7 0 12 6c5-6 13 0 8.2 6Z" fill="currentColor" stroke="none"/>',
@@ -133,7 +134,7 @@ function footer(near){
 
 // Build the panel once and retain each control while its action is valid.
 // Server snapshots, e.g. ammo changes, must not interrupt a tap in progress.
-export function createBag(root,dispatch,close,openBench){
+export function createBag(root,dispatch,close,openBench,openSales){
  root.setAttribute('role','dialog')
  root.setAttribute('aria-modal','true')
  root.setAttribute('aria-label','Inventario')
@@ -151,6 +152,7 @@ export function createBag(root,dispatch,close,openBench){
    <span>Carga</span>
    <div class="bg-track" role="meter" aria-label="Peso de la mochila en kilos" aria-valuemin="0"><i></i></div>
    <div><strong>0</strong> / <span class="bg-limit"></span></div>
+   <button type="button" class="bg-sales" data-action="sales" hidden>${icon('sales')} Mis ventas <span hidden></span></button>
   </div>
   <button type="button" class="bg-bench" data-action="bench" hidden>
    <svg viewBox="0 0 32 32" width="31" height="31" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -199,6 +201,8 @@ export function createBag(root,dispatch,close,openBench){
   rows.set(id,row)
  }
  const bench=find('.bg-bench'),materials=bench.querySelector('span')
+ const sales=find('.bg-sales'),offers=sales.querySelector('span')
+ sales.hidden=!openSales
  let pickup=null,nearKey,lotsKey='',player
  function workbench(){
   if(!bench.hidden&&!root.hidden)openBench(player)
@@ -233,6 +237,12 @@ export function createBag(root,dispatch,close,openBench){
   const type=btn.dataset.action
   if(type==='close'){close();return}
   if(type==='bench')return workbench()
+  if(type==='sales')return openSales('mine')
+  if(type==='sell'){
+   const bird=player.birdGear?.birds.find(b=>b.id===btn.closest('[data-bird-id]').dataset.birdId)
+   if(bird&&!player.birdsPending)openSales('sell',bird)
+   return
+  }
   if(type==='trophies')return openBench(player,'collection')
   if(type==='placeApples'){
    if(apples.hidden||!player.mission?.canPlace)return
@@ -264,6 +274,16 @@ export function createBag(root,dispatch,close,openBench){
  function paint(me,near){
   if(!me)return
   player=me
+  if(openSales){
+   const count=me.saleOffers||0
+   if(offers.hidden!==!count)offers.hidden=!count
+   set(offers,count)
+   const title=count?count+(count===1?' oferta pendiente':' ofertas pendientes'):'Anuncios y ofertas'
+   if(sales.title!==title){
+    sales.title=title
+    sales.setAttribute('aria-label','Mis ventas · '+title)
+   }
+  }
   const lesson=me.mission?.kind==='wood'&&me.mission.phase==='craft'
   bench.hidden=!openBench||(!me.wood?.bench&&!lesson)
   if(!bench.hidden){
@@ -391,6 +411,13 @@ export function createBag(root,dispatch,close,openBench){
       'En el parque o la Vega. Cada palo necesita una jaula libre.',false)
     for(const bird of birds){
      const row=gear('cage',birdLabel(bird),'Axel · '+bird.price+' monedas · '+(releaseReason||'A salvo si mueres'),false)
+     if(openSales){
+      row.classList.add('bg-sale-bird')
+      row.querySelector('.bg-icon').innerHTML=birdPortrait(bird)
+      row.insertAdjacentHTML('beforeend',button('sell','Poner en venta','Poner en venta',true))
+      row.lastElementChild.setAttribute('aria-label','Poner en venta · '+birdLabel(bird))
+      row.lastElementChild.disabled=!!me.birdsPending
+     }
      birdRelease(row,bird,()=>{
       dispatch({type:'birdAct',op:'release',id:bird.id})
       close()

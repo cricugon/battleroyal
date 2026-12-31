@@ -29,6 +29,7 @@ import {setupSound,syncSoundIcon} from './soundSettings.js'
 import {attachHUD,by} from './hud.js'
 import {audio,quiet,mute,bang,bump,distant,mag,foot,ambience,carAudio,carExplosion,stopCarAudio,swingSound,chopSound,sawSound,knockSound} from './sound.js'
 import {createBag} from './online/bag.js'
+import {createSales} from './online/sales.js'
 import {createStatus,workNotice} from './online/status.js'
 import {createStreaks} from './online/streaks.js'
 import {report,showKiller} from './online/feed.js'
@@ -109,7 +110,7 @@ export async function game(socket,duel,accountId,openWallet){
  const remaining=()=>me?.blessedUntil?Math.max(0,me.blessedUntil-clock.now()):0
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
- let roster,scores,wallet,streaks,crowd,support,playback
+ let roster,scores,wallet,streaks,crowd,support,playback,sales,atSalesBoard=false
  let henChores,vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt,workshop,road
  const fleet=onlineCars(!!duel),clock=stationClock(socket),dash=carHud(toggleCar,send,()=>{
   if(active())dispatch({type:'missionRecover'})
@@ -232,6 +233,7 @@ export async function game(socket,duel,accountId,openWallet){
   if(previous==='mapmenu'&&id!=='mapmenu')streaks?.cancel()
   if(scores){scores.close();scores=null}
   if(wallet){wallet.close();wallet=null}
+  if(previous==='sales'&&id!=='sales')sales.hide()
   if(id==='play'&&mode!=='play')lastTick=performance.now()
   mode=id
   syncNotices()
@@ -272,6 +274,12 @@ export async function game(socket,duel,accountId,openWallet){
    }})
   }
   if(id==='bag')bag.paint(me,near)
+ }
+ function openSales(view,bird){
+  if(!sales||!connected||me.dead||me.crossing||me.cinematic||me.vehicle)return
+  atSalesBoard=view==='board'
+  show('sales')
+  sales.open(view,bird)
  }
  function play(event){
   if(!connected||mode==='play')return
@@ -421,6 +429,10 @@ export async function game(socket,duel,accountId,openWallet){
  socket.on('connect',()=>{if(document.hidden)socket.emit('background',true)})
  document.addEventListener('keydown',e=>{
   if(mode==='wallet')return
+  if(mode==='sales'){
+   if(['Escape','KeyI','KeyP'].includes(e.code)&&!e.repeat)sales.back()
+   return
+  }
   if(mode==='pausemenu'&&['Enter','Space'].includes(e.code)&&e.target.closest?.('#pausemenu button,#pausemenu a'))return
   if(connected&&voice?.key(e))return
   if(!connected||mode==='store'||mode==='boardgame'||e.altKey||e.ctrlKey||e.metaKey||by('vegaBook')?.open)return
@@ -517,6 +529,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(action==='skip'&&replay.active)return stopReplay()
    if(action==='accept'&&mode==='initial')return play({pointerType:'gamepad'})
    if(action==='pause'||action==='cancel'){
+    if(mode==='sales')return sales.back()
     if(mode==='play'||mode==='initial')return show('pausemenu')
     if(mode==='scores'){
      if(action==='cancel'&&by('profileBack').offsetWidth)return by('profileBack').click()
@@ -1359,7 +1372,7 @@ export async function game(socket,duel,accountId,openWallet){
   })
   if(!duel)games=createBarGames(p,{socket,send:dispatch,label:controls.label,now:clock.now,active,scene:core.scene,knockSound,
    enter:()=>show('boardgame'),resume:dismiss})
-  if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,
+  if(!duel)dining=createBarDining(p,{send:dispatch,account:()=>accountId,label:controls.label,message,openSales,
    enter:()=>show('store'),resume:dismiss})
   voice=createBarVoice(socket,p,{players:()=>players,enter:()=>{show('voice');audio(clock.now)},
    resume:dismiss,label:controls.label,touch,duel:!!duel,unmute:volume})
@@ -1376,7 +1389,20 @@ export async function game(socket,duel,accountId,openWallet){
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
    ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView,createWoodView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
-  bag=createBag(by('bag'),dispatch,dismiss,(me,section)=>vega?.workbench(me,section))
+  if(!duel){
+   sales=createSales(by('sales'),async q=>{
+    if(!connected||!socket.connected)return {error:'Vuelve a conectarte para consultar las ventas.'}
+    try{return await socket.timeout(15000).emitWithAck('sales',q)}
+    catch{return {error:'No se pudo confirmar la operación. Actualiza la lista y revisa tus jaulas.'}}
+   },()=>{
+    if(mode!=='sales')return
+    if(atSalesBoard)dismiss()
+    else show('bag')
+   })
+   socket.on('salesChanged',()=>{if(mode==='sales')sales.refresh()})
+   socket.on('salesBoardChanged',()=>{if(mode==='sales'&&atSalesBoard)sales.refresh()})
+  }
+  bag=createBag(by('bag'),dispatch,dismiss,(me,section)=>vega?.workbench(me,section),duel?null:openSales)
   core.render(0,0,0,0,0,0,0,EYE_HEIGHT,true)
   await frame()
  }catch(e){

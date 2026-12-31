@@ -1,5 +1,13 @@
 export const sizes=['pequeño','mediano','grande']
 
+// La ficha en el inventario y los anuncios usan el plumaje del modelo del mundo.
+export const birdColours={
+ pardo:0x9d6943,canela:0xce7740,blanco:0xfff6e8,negro:0x272738,bronce:0x8e532b,
+ rojo:0xe73520,amarillo:0xffd828,dorado:0xffad0c,naranja:0xff8622,
+ gris:0x8999af,pinto:0x394559,tornasol:0x306979,parda:0xac774e,
+ roja:0xb34d2b,blanca:0xfff8ea,azul:0x477fbe
+}
+
 // Cada fila de precios corresponde a un plumaje. Dentro de ella van
 // los tres tamaños, de menor a mayor. La tasación no cambia al vender.
 export const species={

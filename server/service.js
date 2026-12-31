@@ -14,6 +14,7 @@ import {setupActivityInbox} from './activityInbox.js'
 import {setupRestartNotice} from './restartNotice.js'
 import {setupPanel} from './panel.js'
 import {setupStore} from './store.js'
+import {setupSalesBank} from './salesBank.js'
 import {StoreCounter} from './storeCounter.js'
 import {soloStore} from './soloStore.js'
 import {setupKart} from './kart.js'
@@ -101,6 +102,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  await store.recoverBoards()
  await store.recoverCotos()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
+ match.sales=await setupSalesBank(db,match)
  const flushBait=setupLynxBait(db,match)
  soloStore(app,auth,store,clients)
  await setupKart(app,db,auth,match,clients,online)

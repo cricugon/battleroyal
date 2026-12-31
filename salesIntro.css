@@ -1,0 +1,68 @@
+#salesIntro{width:min(920px,95vw);max-width:95vw;max-height:94vh;max-height:94dvh;padding:0;overflow:hidden;
+ background:linear-gradient(115deg,#27393c,#10191f);color:var(--off);font:clamp(16px,1.8vw,18px)/1.38 Barlow,Arial,sans-serif;
+ border:1px solid #ffffff36;border-radius:20px;box-shadow:0 20px 70px #030809a8}
+#salesIntro[open]{display:flex;flex-direction:column}
+#salesIntro::backdrop{background:#071115bb;backdrop-filter:blur(7px)}
+#salesIntro :is(header,footer){display:flex;align-items:center;gap:14px;padding:12px 24px;flex-shrink:0}
+#salesIntro header{border-bottom:1px solid #ffffff1f}
+#salesIntro header span{display:flex;align-items:center;gap:10px;font:18px/1 Cond;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+#salesIntro header span svg{width:34px;height:34px}
+#salesIntro button{min-height:42px}
+#salesIntro .si-skip,#salesIntro .si-back{padding:0 10px;gap:6px;border-radius:6px;font-size:16px;color:#d4e0df}
+#salesIntro .si-skip{margin-left:auto}
+#salesIntro .si-skip:hover,#salesIntro .si-back:hover{background:#ffffff14;color:#fff}
+#salesIntro .si-skip svg{width:18px}
+#salesIntro .si-content{display:grid;grid-template-columns:1fr 1.04fr;align-items:center;gap:clamp(12px,2.4vw,27px);
+ padding:24px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#salesIntro .si-view{display:grid;place-items:center;aspect-ratio:1.13;width:100%;border-radius:12px;
+ background:radial-gradient(ellipse at 50% 20%,#49524ad6,#0b171b);box-shadow:inset 0 0 0 1px #ffffff1a}
+#salesIntro .si-plan{width:98%;height:auto;stroke:none;font:24px Cond,Arial,sans-serif}
+#salesIntro .si-trail{stroke-dasharray:1;animation:siRoute 2.8s .25s ease-in-out both}
+#salesIntro .si-pin{filter:drop-shadow(0 2px 3px #3c230eb3);animation:siFound 1s 2.8s ease-in-out}
+#salesIntro canvas{width:87%;height:auto;border:6px ridge #be8755;box-shadow:2px 10px 24px #0008;animation:siEnter .5s ease-out}
+#salesIntro h2{color:#fff3d4;font:normal clamp(31px,4.6vw,46px)/1 Heavy;text-transform:uppercase}
+#salesIntro p{margin-top:.78em;color:#e2ebe9}
+#salesIntro strong{color:var(--accent);font-weight:normal}
+#salesIntro .si-note{border-left:3px solid #7ee5b6;padding:0 .72em;color:#ddf6f0;font-size:.94em}
+#salesIntro .si-note strong{color:#7ee5b6}
+#salesIntro footer{border-top:1px solid #ffffff1f;background:#0d191e59;padding-block:14px 18px}
+#salesIntro .si-step{margin-right:auto;letter-spacing:.1em;color:#bbd0ca;font:18px Cond}
+#salesIntro .primary{padding:10px 24px;font:20px Cond}
+@keyframes siRoute{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes siFound{50%{filter:drop-shadow(0 0 14px #ffcf46) brightness(1.38)}}
+@keyframes siEnter{from{transform:translateY(12px) scale(.93);opacity:.2}}
+@media(max-width:670px),(max-height:520px){
+ #salesIntro{font-size:15px;line-height:1.25}
+ #salesIntro :is(header,footer){padding:6px 12px}
+ #salesIntro footer{padding-bottom:10px}
+ #salesIntro .si-content{padding:12px}
+ #salesIntro .si-view{max-width:54vh;justify-self:center}
+ #salesIntro h2{font-size:29px}
+ #salesIntro p{margin-top:.6em}
+ #salesIntro header span{font-size:15px;gap:6px}
+ #salesIntro .primary{font-size:18px}
+}
+@media(max-width:570px) and (orientation:portrait){
+ #salesIntro .si-content{grid-template-columns:1fr;padding:14px 18px}
+ #salesIntro .si-view{max-width:34vh}
+ #salesIntro .si-plan{font-size:26px}
+}
+@media(max-width:370px) and (orientation:portrait){
+ #salesIntro{font-size:14px}
+ #salesIntro header span{letter-spacing:.025em}
+ #salesIntro .si-content{padding:9px 13px;gap:8px}
+ #salesIntro .si-view{max-width:31vh}
+ #salesIntro :is(header,footer){gap:6px;padding:4px 10px 7px}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #salesIntro .si-content{grid-template-columns:.75fr 1.25fr}
+ #salesIntro{font-size:14px}
+ #salesIntro h2{font-size:25px}
+ #salesIntro :is(header,footer){padding-block:3px}
+ #salesIntro footer{padding-bottom:8px}
+ #salesIntro button{min-height:36px}
+ #salesIntro .primary{padding:6px 17px}
+}
+@media(prefers-reduced-motion:reduce){
+ #salesIntro :is(.si-trail,.si-pin,canvas,.primary){animation:none;transition:none}
+}

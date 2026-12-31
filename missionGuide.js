@@ -61,7 +61,7 @@ export const missionGuide={
   name:wineTitle,place:'Calle Cubillico',local:readSoloWine,
   task:'Sube a la última casa de la izquierda y lleva una arroba de vino a Echato.',
   note:'La visita al Inversor cuenta aunque rechaces el piso.',
-  reward:wineReward,unlock:'Abres para siempre el Bar Nuevo y sus mesas de juego. Habilitas «'+corderoTitle+'». '+hunting,
+  reward:wineReward,unlock:'Abres para siempre el Bar Nuevo y sus mesas de juego. Al fondo está el tablón de ventas de jugadores. Habilitas «'+corderoTitle+'». '+hunting,
   solo:'Abres para siempre el Bar Nuevo en este navegador y habilitas «'+corderoTitle+'».'
  },
  cordero:{
@@ -108,7 +108,7 @@ export const missionGuide={
  birds:{
   name:birdTitle,place:tree,local:readSoloBirds,
   task:'Axel te presta el material para tu primera captura y se queda el pájaro de la lección.',
-  unlock:'Compra jaulas y cebo de liga en ambas tiendas. Captura en el parque y la Vega. Axel paga de 30 a 900 monedas por ave, hasta '+BIRDS_PER_HOUR+' cada 60 minutos. Abres «'+woodTitle+'».',
+  unlock:'Compra jaulas y cebo de liga en ambas tiendas. Captura en el parque y la Vega. Axel paga de 30 a 900 monedas por ave, hasta '+BIRDS_PER_HOUR+' cada 60 minutos. Puedes vender desde el inventario y comprar en el tablón del Bar Nuevo si ya tienes acceso al bar. Abres «'+woodTitle+'».',
   solo:'Practica en el parque con jaulas y cebo gratuitos y entrégale las capturas a Axel.'
  },
  wood:{

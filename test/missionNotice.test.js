@@ -142,3 +142,30 @@ test('Rento · aparece tras los avisos pendientes una vez por cuenta y explica l
  assert.equal(modals.length,1)
  assert.deepEqual(calls,[['/api/rent-notice','uno'],['/api/rent-notice','uno']])
 })
+
+test('Tablón del bar · la presentación se guarda al salir y se recuerda por cuenta',async t=>{
+ const {calls,modals}=page(t)
+ const player={id:'uno',missionGuideSeen:true,updateNoticeSeen:true,reportNoticeSeen:true}
+ const intros=[]
+ const show=user=>lobbyNotices(user,null,close=>intros.push(close))
+ const first=show(player)
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(modals[0].id,'rentNotice')
+ assert.equal(intros.length,0)
+ modals[0].close()
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(intros.length,1)
+ assert.equal(player.salesIntroSeen,undefined)
+ intros[0]()
+ await first
+ assert.equal(player.salesIntroSeen,true)
+ await show({...player,salesIntroSeen:false})
+ await show({...player,id:'dos'})
+ assert.equal(intros.length,1)
+ assert.deepEqual(calls,[['/api/rent-notice','uno'],['/api/sales-intro','uno'],['/api/sales-intro','uno']])
+ const other=show({...player,id:'tres',salesIntroSeen:false})
+ await new Promise(resolve=>setImmediate(resolve))
+ intros[1]()
+ await other
+ assert.deepEqual(calls.at(-1),['/api/sales-intro','tres'])
+})

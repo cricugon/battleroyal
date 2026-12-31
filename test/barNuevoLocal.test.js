@@ -8,6 +8,7 @@ import {barPlot,barPoint,barLocal,barFloor,insideBar,barLockedNotice,boardX,barT
  barFrontPanels,barWindows,barDoorOffset} from '../shared/barNuevo.js'
 import {canSit} from '../shared/barMenu.js'
 import {boardSeats,boardStandPoint,canSitBoard} from '../shared/boardTable.js'
+import {nearSalesBoard,salesBoardPoint,salesBoardX,salesBoardZ} from '../shared/salesBoard.js'
 import {safeZone,shopAt,counterAt} from '../shared/shops.js'
 
 const bundle=buildSync({
@@ -144,4 +145,18 @@ test('La ampliación está dentro de la huella y por encima del terreno, sin ent
  }
  const p={...barPoint(barRight+1,-2),barAccess:true},q=barPoint(barRight-.12,-2)
  assert.ok(!canMove(p,q.x,q.z))
+})
+
+test('El tablón del Bar Nuevo se alcanza desde la puerta por el pasillo, sin invadir las mesas',()=>{
+ const p={...barPoint(0,1),barAccess:true,barGuards:true}
+ for(const to of [barPoint(.17,-3.11),barPoint(3.35,-3.11),salesBoardPoint,barPoint(3.35,-7.1)]){
+  moveStep(p,to.x-p.x,to.z-p.z)
+  assert.ok(Math.hypot(p.x-to.x,p.z-to.z)<.001)
+  assert.equal(nearSalesBoard(p),barLocal(to).z< -5)
+  if(nearSalesBoard(p))assert.ok(safeZone(p)&&!canSit(p)&&!canSitBoard(p))
+ }
+ for(const change of [barPoint(salesBoardX,salesBoardZ-.01),boardStandPoint(),{y:barFloor+3.1},
+  {barAccess:false},{dead:true},{bot:true},{team:'blue'},{vehicle:'car1'},{deck:28},
+  {jump:.1},{vy:1},{vault:true},{barSeat:0},{boardSeat:0}])
+  assert.equal(nearSalesBoard({...p,...change}),false)
 })

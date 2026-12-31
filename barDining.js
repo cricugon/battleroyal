@@ -2,6 +2,7 @@ import {barMenu,barOrderToken,canSit,seats} from './shared/barMenu.js'
 import {coinIcon} from './online/coinIcon.js'
 import {navigate} from './gamepadMenu.js'
 import {touchDevice} from './touchDevice.js'
+import {nearSalesBoard} from './shared/salesBoard.js'
 
 const coins=n=>n+(n===1?' moneda':' monedas')
 const effect=({hp,armor})=>(hp>0?'+':'')+hp+' vida'+(armor?' · +'+armor+' blindaje':'')
@@ -12,7 +13,7 @@ function options(drink){
   '<b aria-label="'+coins(item.price)+'">'+item.price+coinIcon+'</b></button>').join('')
 }
 
-export function createBarDining(p,{send,account,enter,resume,label,message}){
+export function createBarDining(p,{send,account,enter,resume,label,message,openSales}){
  const touch=touchDevice()
  const prompt=document.createElement('div')
  prompt.id='barTable'
@@ -34,7 +35,7 @@ export function createBarDining(p,{send,account,enter,resume,label,message}){
  const balance=menu.querySelector('strong'),pay=menu.querySelector('#barPay'),summary=menu.querySelector('footer span')
  const rows=[...menu.querySelectorAll('[data-dish]')]
  const customers=Array(3),orders=Array(3)
- let selected,choice,customer=p,canAct=false
+ let selected,choice,customer=p,canAct=false,atBoard=false
  function sync(me,players){
   customer=me
   p.barSeat=me.barSeat
@@ -97,6 +98,10 @@ export function createBarDining(p,{send,account,enter,resume,label,message}){
  }
  function act(){
   if(!canAct)return false
+  if(atBoard){
+   if(nearSalesBoard(p))openSales('board')
+   return true
+  }
   if(customer.barSeat==null){
    if(choice!=null)send({type:'barSit',seat:choice})
   }else if(!customer.barPending&&!menu.open){
@@ -124,12 +129,17 @@ export function createBarDining(p,{send,account,enter,resume,label,message}){
  }
  function paint(enabled){
   const sitting=customer.barSeat!=null
-  canAct=enabled&&(sitting||p.barAccess&&canSit(p))
+  atBoard=enabled&&!!openSales&&nearSalesBoard(p)
+  canAct=atBoard||enabled&&(sitting||p.barAccess&&canSit(p))
   if(prompt.hidden===!!canAct)prompt.hidden=!canAct
   if(!canAct)return
   let text
   if(standButton.hidden===sitting)standButton.hidden=!sitting
-  if(sitting){
+  if(atBoard){
+   write(info,'Bar Nuevo · Ventas de jugadores')
+   if(actButton.disabled)actButton.disabled=false
+   text='Tablón de ventas'
+  }else if(sitting){
    const item=barMenu[customer.barItem]
    const pending=!!customer.barPending
    text=pending?'Sirviendo…':item?(item.drink?'Beber':'Comer'):'Pedir'

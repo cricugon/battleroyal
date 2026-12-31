@@ -42,13 +42,13 @@ function loadingSign(){
  return sign
 }
 
-export function barInterior(scene,renderer,camera){
+export function barInterior(scene,renderer,camera,sales=false){
  const door=barPoint(0,0),entrance=barEntrance(scene,door,interiorKit)
  let room,tick,serve,board,tabletop,time=0,steps,sign,seen=false,compiling=false,part=0
  function* build(){
   const kit=interiorKit(room)
   yield* shell(kit)
-  yield* dressBarRoom(kit,tables)
+  yield* dressBarRoom(kit,tables,sales)
   kit.finish()
   yield
   buildBarCounter(room)

@@ -1,3 +1,34 @@
+import {birdColours} from './shared/birdSpecies.js'
+
+// Las únicas partes variables del dibujo provienen de la paleta del juego.
+export function birdPortrait({species,color}){
+ const ink='#202937',white='#fffae8'
+ const plumage=Object.hasOwn(birdColours,color)?'#'+birdColours[color].toString(16).padStart(6,'0'):ink
+ const finch=species==='jilguero',sparrow=species==='gorrion',partridge=species==='perdiz'
+ const pigeon=species==='palomo'||species==='torcaz',pied=color==='pinto'
+ const body=finch?'#dfb174':plumage
+ const bill=partridge?'#ef4a29':species==='mirlo'||pigeon?'#f4af37':'#eacf9e'
+ return `<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="none">
+  <circle cx="32" cy="32" r="30" fill="#6ba6a2"/>
+  <circle cx="32" cy="32" r="27" fill="#446f72"/>
+  <path fill="#f3b550" d="m27 43-2 10h6l-3-2 2-8m3 0 1 10h6l-4-2v-8"/>
+  <path stroke="#fcc872" stroke-width="2.8" stroke-linecap="round" d="m11 55 42-4"/>
+  <path fill="${body}" d="M4 48 22 32Q28 27 33 17C40 4 57 12 53 26Q49 56 19 44L7 51Z"/>
+  <path fill="${bill}" d="m52 18 10 5-10 2Z"/>
+  ${pigeon?`<path fill="${color==='blanco'?white:'#69d1b3'}" d="M32 21Q39 28 51 24L49 30Q38 35 29 27Z"/>
+   <path fill="${species==='torcaz'?white:'#9153a4'}" d="M28 25Q35 31 43 31L38 35 25 30Z"/>`:''}
+  ${finch||sparrow||partridge?`<path fill="${white}" d="M33 16Q40 20 53 18L51 28Q40 34 31 24Z"/>
+   <path fill="${ink}" d="M33 17Q45 21 51 17L51 21 35 23Z"/>`:''}
+  ${finch?`<path fill="${ink}" d="M29 24Q35 4 50 13L46 16Q39 14 35 26Z"/>
+   <path fill="${plumage}" d="M43 12Q55 11 53 25L47 28Q41 22 43 12Z"/>`:''}
+  <path fill="${finch?ink:pied?white:body}" d="M8 43Q24 20 34 28Q45 37 8 43Z"/>
+  <path fill="#0003" d="M8 43Q24 20 34 28Q45 37 8 43Z"/>
+  <path fill="${finch?'#ffda27':pied?ink:white}" opacity="${pigeon||finch?1:.52}" d="M21 31 26 28 32 38 26 40Z"/>
+  ${partridge?'<path stroke="#462922" stroke-width="2" d="m22 42 3 4m3-5 3 6m3-8 3 7m2-9 3 6"/>':''}
+  <circle cx="46" cy="18.8" r="3" fill="#ffe7a4"/><circle cx="46" cy="19" r="2" fill="#171c26"/>
+ </g></svg>`
+}
+
 export const cageIcon=`<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
  <g stroke="#402a15" stroke-width="2">
   <path d="M10 51V32a22 22 0 0 1 44 0v19Z" fill="#153d48"/>

@@ -8,7 +8,7 @@ export function menuPanel(mode){
  if(mode==='housing')return document.querySelector('#housingChoice:not([hidden]),#fiestaChoice:not([hidden]),.jobAnswers:not([hidden])')
  if(mode==='blocked')return document.querySelector('#duelQueue:not([hidden]),#duelResult:not([hidden]),#lost:not([hidden])')
   ||document.querySelector('.loading #cancel')?.parentElement
- if(mode==='pause'||mode==='menu')return document.querySelector('#modal:not([hidden]) > .panel:not([hidden]),#bag:not([hidden])')
+ if(mode==='pause'||mode==='menu')return document.querySelector('#modal:not([hidden]) > .panel:not([hidden]),#bag:not([hidden]),#sales:not([hidden])')
 }
 
 const back={guide:'guideClose',duelQueue:'duelLeave',duelResult:'duelHome',lost:'return',loader:'cancel'}
@@ -111,7 +111,7 @@ function adjust(el,step){
  el.dispatchEvent(new Event('change',{bubbles:true}))
 }
 
-const lists='.capScroll,.waScroll,.vgManual,.smList,.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,.woodScroll,.jsScroll,.navaOptions,.qiList,#playerProfile,#rows,#destinations,#weaponList'
+const lists='.capScroll,.waScroll,.vgManual,.smList,.xpList,.histScroll,.missionScroll,#duelList,#duelRanking,#guide .panel,.padBody,.avScroll,.bg-scroll,.salesScroll,.woodScroll,.jsScroll,.navaOptions,.qiList,#playerProfile,#rows,#destinations,#weaponList'
 const column=new WeakMap()
 
 function layout(root,items,el,horizontal){

@@ -34,7 +34,8 @@ async function accountNotice(user,id,key,path,content){
  let seen=false
  try{seen=localStorage.getItem(localKey)==='1'}catch{}
  if(!seen){
-  await showNotice(id,content)
+  if(typeof content==='function')await new Promise(content)
+  else await showNotice(id,content)
   try{localStorage.setItem(localKey,'1')}catch{}
  }
  user[field]=true
@@ -52,7 +53,7 @@ export function updateNotice(user){
 }
 
 // Completar cada aviso, incluida la guía opcional, antes de abrir el siguiente.
-export async function lobbyNotices(user,openGuide){
+export async function lobbyNotices(user,openGuide,showSalesIntro){
  await missionNotice(user,openGuide)
  if(!user)return
  await updateNotice(user)
@@ -83,6 +84,7 @@ export async function lobbyNotices(user,openGuide){
   <p id="noticeRisk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v13H3zM7 16v5m10-5v5M12 7v.1m0 3v2"/></svg>
    <span>Consulta las guías completas a pie en los carteles de entrada de ambas zonas.</span>
   </p>`)
+ if(showSalesIntro)await accountNotice(user,'salesIntro','robledo-ventas-bar-v1','sales-intro',showSalesIntro)
 }
 
 export async function missionNotice(user,openGuide){

@@ -156,6 +156,12 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
   assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
   assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
   assert.equal((await auth.identify(req(first.cookie), { forMatch: true })).rentNoticeSeen, undefined)
+  assert.equal((await request('sales-intro', { userId: peer.json.user.id }, first.cookie)).status, 409)
+  assert.equal((await request('sales-intro', { userId: updated.id }, first.cookie)).status, 200)
+  seen.salesIntroSeen = true
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
+  assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
+  assert.equal((await auth.identify(req(first.cookie), { forMatch: true })).salesIntroSeen, undefined)
 
   const revoked = []
   auth.events.on('revoke', id => revoked.push(id))

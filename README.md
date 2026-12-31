@@ -1024,7 +1024,7 @@ Después de [Más vale pájaro en mano](#más-vale-pájaro-en-mano), busca **Com
 - En el **parque de Angelón** salen gorriones, mirlos, jilgueros, canarios y, de vez en cuando, palomos. En **Todos contra todos** también puedes capturar perdices y torcaces en la **Vega**.
 - Busca tierra despejada a pie, lejos del árbol de Axel, y pulsa **E** o toca el botón de acción. Cada palo consume una porción y reserva una jaula. Separa los palos al menos **2,8 m**. Con tres jaulas libres puedes tener tres palos a la vez.
 - Cada pájaro tarda **entre 20 segundos y un minuto** en picar. Cuando veas la exclamación verde en el minimapa, acércate a tu palo. En **Todos contra todos** verás también cuánto pagaría Axel. Elige **Guardar en jaula** (**E**) o [**Soltar**](#soltar-pájaros) (**N**). En móvil, toca la opción que prefieras.
-- Si quieres entregar un pájaro, vuelve al árbol de Axel. Él es el único comprador y recoge **un pájaro por entrega**, empezando por el primero que capturaste. Recuperas la jaula vacía. En la sala pública paga **de 30 a 900 monedas** según la especie, el tamaño y el plumaje. Abundan los gorriones pardos y es muy raro encontrar un palomo tornasol grande.
+- En el árbol, Axel recoge **un pájaro por entrega**, empezando por el primero de tus jaulas. Recuperas la jaula vacía. En la sala pública paga **de 30 a 900 monedas** según la especie, el tamaño y el plumaje. También puedes [vender a otros jugadores](#tablón-de-ventas-del-bar-nuevo) al precio que tú decidas.
 - En **Todos contra todos**, Axel te compra **hasta 9 pájaros por hora**. El límite se aplica a las ventas de tu cuenta en los últimos 60 minutos. Cada venta libera un hueco al cumplir una hora. Si llegas al límite, verás cuánto falta para la siguiente venta y los demás pájaros seguirán en sus jaulas.
 - En **Individual**, el material de práctica es gratuito y Axel recoge tus pájaros sin límite y sin pagar monedas. El equipo se guarda en este dispositivo. Abre **Pausa → Bolsa de pesca** para consultar las jaulas, los pájaros y el cebo.
 
@@ -1081,6 +1081,17 @@ Los accesorios de armas se equipan al comprarlos. En **Avatar y armas → Armas 
 Encontrarás el [Bar Nuevo junto a la N-322](MAPA.md#bar-nuevo-y-bajada-por-la-n-322), frente a la era donde se carga la paja en **Cuatro alpacas**. En **Individual** y **Todos contra todos**, acércate a pie a la cortina después de que ambas tiendas te nieguen el vino en [No sirve cualquier vino](#no-sirve-cualquier-vino). Ese permiso dura lo que dure el intento. Solo se conserva al completar la entrega en el modo correspondiente. En **Duelo por equipos** la entrada permanece cerrada.
 
 La sala principal es zona segura. Dentro se guardan las armas y nadie puede atacar ni recibir daño de otros jugadores. La protección termina en la puerta. En la acera y la terraza se sigue jugando con normalidad.
+
+### Tablón de ventas del Bar Nuevo
+
+En **Todos contra todos** puedes comerciar con los pájaros de tus jaulas tras completar [Más vale pájaro en mano](#más-vale-pájaro-en-mano). La primera vez que entres con tu cuenta verás una presentación con el recorrido hasta el tablón. Puedes saltarla.
+
+1. **Para vender**, abre **Inventario → Suministros**, pulsa **Poner en venta** junto al ave, escribe tu precio en monedas enteras y confirma. La jaula queda libre en ese momento. Tu anuncio sigue disponible aunque te desconectes.
+2. **Para comprar**, entra en el [Bar Nuevo](#bar-nuevo). Sigue el pasillo entre las dos filas de mesas hasta la pared del fondo, entre los abrigos y la pizarra de juegos. Pulsa **E** o toca **Tablón de ventas**. Verás el vendedor, el plumaje, el tamaño y el precio de cada pájaro. Si confirmas **Comprar**, recibes el ave y el vendedor cobra al instante.
+3. **Para negociar**, pulsa **Hacer oferta** en el tablón y propón un importe inferior. Puedes cambiar o cancelar tu propuesta allí. Necesitas saldo y una jaula libre, pero ambos siguen disponibles mientras esperas. El vendedor puede vender a otro jugador.
+4. **Para responder**, abre **Inventario → Mis ventas** desde cualquier lugar. Verás el número de ofertas pendientes y podrás aceptar o rechazar cada una. Si al aceptar el comprador ya no tiene dinero o espacio, el anuncio sigue publicado. Para **Retirar de la venta** necesitas una jaula libre. Al retirar o vender se cierran las demás ofertas.
+
+Cada palo de liga reserva una jaula. La operación se registra en el extracto de ambos jugadores y conserva la tasación del ave. Las ventas entre jugadores no consumen el cupo de Axel.
 
 ### Chat de voz
 

@@ -201,6 +201,7 @@ export class Birds{
   if(p.birdsDone){
    state.birdsDone=true
    state.birdGear=p.birdGear
+   if(p.saleOffers)state.saleOffers=p.saleOffers
    if(p.birdSellAt>this.match.now)state.birdSellAt=p.birdSellAt
   }
   for(const s of this.sticks.values()){

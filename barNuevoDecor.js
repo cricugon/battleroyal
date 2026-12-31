@@ -1,15 +1,27 @@
 import {boardX,barRight,barWindows,sill,windowWidth,windowHeight} from './shared/barNuevo.js'
+import {salesBoardX,salesBoardZ} from './shared/salesBoard.js'
+import {paintSalesBoard} from './salesBoardArt.js'
 
 const {PI,sin,cos}=Math
 const black=0x211c1d,brass=0xc79552,white=0xf5ebd6,wood=0x5c3320,steel=0xa7aeb3
 
-export function* dressBarRoom(kit,tables){
+export function* dressBarRoom(kit,tables,sales=false){
  const {frame}=kit
  dining(kit,tables)
  yield
  games(kit,tables)
  yield
- backWall(kit,frame(0,-7.5))
+ backWall(kit,frame(0,-7.5),sales)
+ if(sales){
+  yield
+  const f=frame(salesBoardX,salesBoardZ)
+  picture(f,0,1.8,1.1,.825,kit.print(960,720,paintSalesBoard))
+  // Aplique de latón y listón para las chinchetas.
+  for(const x of [-.24,.24])f.rod(x,2.29,.014,x,2.4,.155,.014,brass)
+  f.box(0,2.39,.16,.72,.066,.094,brass)
+  f.box(0,2.353,.16,.69,.012,.08,0xffedb5)
+  f.box(0,1.35,.08,1.19,.042,.147,wood)
+ }
  yield
  entrance(kit,frame(0,-.15,PI))
  yield
@@ -178,7 +190,7 @@ function picture(f,u,y,w,h,art){
  f.box(u,y,.067,w+.019,h+.019,.012,brass)
  f.panel(u,y,.075,w,h,art)
 }
-function backWall({print,rand},f){
+function backWall({print,rand},f,sales){
  const {box,panel,rod,ball}=f
  const door=print(384,832,(g,w,h)=>{
   const gold=g.createRadialGradient(174,278,3,200,280,318)
@@ -277,7 +289,7 @@ function backWall({print,rand},f){
   }
   g.beginPath();g.arc(27,0,5,0,2*PI);g.fill()
  })
- picture(f,boardX-.33,2.08,1.5,.9,chalk)
+ picture(f,boardX+(sales?.1:-.33),2.08,1.5,.9,chalk)
  // Dos chaquetas sobre los percheros, con las mangas recogidas hacia la pared.
  for(const [u,color,trim] of [[1.14,0x989d90,0xaab3a4],[2.442,0x1d2532,0x293449]]){
   rod(u,1.082,.19,u,1.694,.19,.137,color)

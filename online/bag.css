@@ -36,6 +36,14 @@
  font-size:11px;text-transform:uppercase;letter-spacing:.15em
 }
 #bag .bg-load strong{font:inherit;color:#fff}
+#bag .bg-load:has(.bg-sales:not([hidden])){padding-block:8px}
+#bag .bg-sales{
+ gap:7px;min-height:42px;padding:0 12px;color:var(--bg-gold);border:1px solid #ffc13977;
+ border-radius:4px;background:#ffca420d;font:normal 17px/1 Cond,sans-serif;white-space:nowrap
+}
+#bag .bg-sales svg{width:18px;height:18px}
+#bag .bg-sales span{min-width:21px;padding:3px 5px;background:#7ee5b6;color:#152129;border-radius:12px;font-size:15px}
+#bag .bg-sales:hover,#bag .bg-sales:focus-visible{background:#ffca4226}
 #bag .bg-bench{
  display:flex;flex:none;gap:12px;align-items:center;padding:8px var(--bg-pad);
  color:var(--bg-gold);border-bottom:1px solid var(--bg-line);background:#ffca4212;
@@ -150,6 +158,9 @@
 #bag .bg-row{gap:11px;padding:8px 0;border-bottom:1px solid var(--bg-line);min-height:53px}
 #bag .bg-trophies{margin-left:auto;min-width:60px;min-height:42px;border-radius:6px;background:var(--accent);color:#18242a;font:18px Cond,sans-serif}
 #bag .bg-row[data-bird-id]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:7px}
+#bag .bg-row.bg-sale-bird{grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr)}
+#bag .bg-sale-bird .bg-description{grid-column:2/-1}
+#bag .bg-sale-bird [data-action=sell]{grid-column:2}
 #bag .bg-bird-check{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
  color:var(--bg-gold);font-size:14px;line-height:1.2}
 #bag [data-bird-id] .bg-btn{min-width:84px;min-height:42px}
@@ -219,6 +230,8 @@
  #bag .bg-title svg{display:none}
  #bag .bg-title h2{font-size:28px}
  #bag .bg-load{padding-block:11px;gap:10px;font-size:13px}
+ #bag .bg-sales{gap:4px;padding-inline:7px;font-size:15px}
+ #bag .bg-sales svg{display:none}
  #bag .bg-scroll{padding-block:14px}
  #bag .bg-slots{grid-template-columns:1fr}
  #bag .bg-slot{min-height:auto;gap:8px;display:grid;grid-template-columns:minmax(0,1fr) 91px}

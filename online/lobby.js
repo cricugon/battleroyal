@@ -17,6 +17,7 @@ import {openWallet} from './wallet.js'
 import {openCaptures} from '../captureHistory.js'
 import {openMissions} from '../missionHistory.js'
 import {lobbyNotices} from '../missionNotice.js'
+import {showSalesIntro} from '../salesIntro.js'
 import {openProgress,showLevel} from './progress.js'
 import {openShop} from './shop.js'
 import {coinIcon} from './coinIcon.js'
@@ -105,7 +106,7 @@ async function status(){
  }
 }
 const missionGuide=user=>openMissions(user,user?request:undefined,{online:true})
-const showNotices=user=>lobbyNotices(user,()=>missionGuide(user))
+const showNotices=user=>lobbyNotices(user,()=>missionGuide(user),showSalesIntro)
 async function refresh(){
  const {user}=await request('me')
  profile(user)

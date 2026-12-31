@@ -1,0 +1,120 @@
+#sales{
+ --slGold:#ffca42;--slDim:#b5c3c6;--slLine:#ffffff25;--slPad:clamp(14px,3vw,26px);
+ position:fixed;inset:0;display:grid;place-items:center;pointer-events:auto;
+ padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ color:#f6f7f2;background:#091116b8;backdrop-filter:blur(6px);z-index:20;
+ text-shadow:none;font:normal 15px/1.35 Barlow,sans-serif;font-variant-numeric:tabular-nums
+}
+#sales .slPanel{
+ display:flex;flex-direction:column;width:min(680px,100%);max-height:100%;min-height:0;min-width:0;
+ background:linear-gradient(123deg,#202d33,#111a1ff7 63%),#10181d;
+ border:1px solid #ffffff36;box-shadow:0 12px 64px #01081180;border-radius:8px;overflow:hidden
+}
+#sales .slPanel:has(form:not([hidden])){width:min(490px,100%)}
+#sales header,#sales .slMeta,#sales .slBird,#sales .slBid,#sales .slBuyer,#sales .slActions,
+#sales .slPrice,#sales .slAmount>div{display:flex;align-items:center;gap:10px}
+#sales header{padding:18px var(--slPad) 15px;border-bottom:1px solid var(--slLine)}
+#sales header>div{flex:1}
+#sales header small{color:var(--slGold);font:15px/1 Cond,sans-serif;text-transform:uppercase;letter-spacing:.13em}
+#sales h2{font:normal clamp(26px,5vw,36px)/1 Heavy,sans-serif;text-transform:uppercase;margin-top:3px}
+#sales button{
+ min-height:44px;min-width:44px;justify-content:center;padding:0 15px;touch-action:manipulation;
+ border:1px solid #ffffff38;background:#ffffff09;color:#ebf0ee;border-radius:5px;font:normal 17px/1.05 Cond,sans-serif
+}
+#sales header button{padding:0}
+#sales button:enabled:hover{border-color:#ffffff90;background:#ffffff1a}
+#sales button.slPrimary{background:var(--slGold);border-color:transparent;color:#152129}
+#sales button.slPrimary:enabled:hover{background:#ffdb7b}
+#sales button:disabled{opacity:.48;cursor:default}
+#sales button:focus-visible,#sales input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#sales .slMeta{
+ flex-wrap:wrap;padding:9px var(--slPad);color:var(--slDim);background:#0b141a55;
+ border-bottom:1px solid var(--slLine);font-size:14px;row-gap:5px
+}
+#sales .slMeta span+span{border-left:1px solid var(--slLine);padding-left:10px}
+#sales .slPrice{
+ color:var(--slGold);font:normal 24px/1 Cond,sans-serif;margin-left:auto;gap:6px;max-width:100%;
+ overflow-wrap:anywhere;letter-spacing:.015em
+}
+#sales .slPrice svg{width:20px;height:20px;flex:none}
+#sales .salesScroll{
+ min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:18px var(--slPad);scroll-padding:10px;scrollbar-color:#78898d #14212a;scrollbar-width:thin
+}
+#sales .slList{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#sales article,#sales .slPreview{
+ padding:15px;border:1px solid var(--slLine);border-radius:6px;
+ background:linear-gradient(115deg,#35454e55,#10181e44)
+}
+#sales article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+#sales .slArt svg{width:54px;height:54px}
+#sales .slBird{gap:13px;flex-wrap:wrap;overflow-wrap:anywhere}
+#sales .slBird>div:nth-child(2){flex:1;min-width:100px}
+#sales h3{margin:0 0 3px;font:normal 24px/1 Cond,sans-serif}
+#sales .slBird p{color:#e5e9e9}
+#sales .slBird small{display:block;color:var(--slDim);font-size:14px}
+#sales .slActions{flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#sales .slActions span{margin-right:auto;font-size:14px;color:var(--slDim)}
+#sales article.slWide{grid-template-columns:minmax(0,1fr)}
+#sales .slOwn,#sales .slOwn span{color:#7ee5b6;font-size:15px}
+#sales .slBid,#sales .slOwn,#sales .slWide>.slActions{
+ border-top:1px solid var(--slLine);padding-top:12px
+}
+#sales .slBuyer{flex:1;flex-wrap:wrap;overflow-wrap:anywhere}
+#sales .slBuyer .slPrice{font-size:21px;color:#7ee5b6;margin-right:8px}
+#sales .slBuyer .slPrice svg{width:17px;height:17px}
+#sales .slEmpty{text-align:center;color:var(--slDim);padding:24px 12px}
+#sales .slEmpty svg{width:70px;height:70px;margin:0 auto 15px}
+#sales .slEmpty h3{margin-bottom:7px;color:#fff}
+#sales .slEmpty p{max-width:340px;margin:auto}
+#sales .slWarn{color:#ffdc91}
+#sales form,#sales form>div{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+#sales .slOrder>p{font-size:16px;overflow-wrap:anywhere}
+#sales .slFields small{font-size:14px;color:var(--slDim)}
+#sales .slFields small:empty,#sales output:empty{display:none}
+#sales .slAmount label{display:block;color:var(--slGold);margin-bottom:6px;padding:0;border:0}
+#sales .slAmount button{font-size:23px;padding:0}
+#sales input{
+ min-width:0;flex:1;height:44px;border-radius:5px;text-align:center;user-select:text;cursor:text;
+ font:normal 24px/1 Cond,sans-serif;border:1px solid #ffffff55;background:#0d161c
+}
+#sales form .slActions{justify-content:space-between}
+#sales output{padding:12px var(--slPad);color:#7ee5b6;background:#0b141a99;border-top:1px solid var(--slLine)}
+#sales output.slError{color:#ffb497}
+@media(max-width:620px){
+ #sales article{grid-template-columns:minmax(0,1fr)}
+ #sales .slActions button{flex:1}
+ #sales article .slActions>span{flex:1}
+}
+@media(max-width:450px){
+ #sales header{gap:6px;padding-block:12px}
+ #sales .slMeta{font-size:12px;column-gap:6px}
+ #sales .slMeta span+span{padding-left:6px}
+ #sales .slPrice{font-size:21px}
+ #sales .slBird{gap:8px}
+ #sales .slArt svg{width:42px;height:42px}
+ #sales h3{font-size:21px}
+ #sales article,#sales .slPreview{padding:11px}
+ #sales button{padding-inline:9px;font-size:16px}
+ #sales .slBid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #sales .slBuyer{grid-column:1/-1}
+ #sales .slBuyer .slPrice{margin-right:0}
+}
+@media(max-height:500px){
+ #sales header,#sales .salesScroll,#sales output{padding-block:9px}
+ #sales h2{font-size:26px;margin:0}
+ #sales header small{display:none}
+ #sales .slMeta{padding-block:5px}
+ #sales form,#sales form>div{gap:10px}
+ #sales .slPreview{padding:9px 12px}
+ #sales .slArt svg{width:42px;height:42px}
+}
+@media(min-width:550px) and (max-height:460px){
+ #sales .slPanel:has(form:not([hidden]) .slAmount:not([hidden])){width:min(740px,100%)}
+ #sales form:has(.slAmount:not([hidden])){
+  grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-items:start
+ }
+ #sales .slOrder>p{font-size:15px}
+ #sales .slPreview .slArt{display:none}
+ #sales form button{padding-inline:7px}
+}

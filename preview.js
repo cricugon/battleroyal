@@ -53,7 +53,7 @@ export function start(createTraffic,solo=false){
  scene.add(ambient,light,light.target)
  if(detailed)townFinishes()
  const floor=terrain(scene,detailed);buildings(scene);scenery(scene);
- const updateBar=barInterior(scene,renderer,camera)
+ const updateBar=barInterior(scene,renderer,camera,!solo&&!!createTraffic)
  const renderNava=createNavaView(scene)
  let spawn={x:-41.39,z:-875.52,yaw:-.056,pitch:.077}
  let player={...spawn,weapon:solo?'pistol':null}

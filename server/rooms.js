@@ -12,6 +12,7 @@ import {BarVoice} from './barVoice.js'
 import {KartGrid} from './kartGrid.js'
 import {ActivityNotices} from './activityNotices.js'
 import {OnlineRoster} from './onlineRoster.js'
+import {nearSalesBoard} from '../shared/salesBoard.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -57,6 +58,7 @@ class Room{
   socket.data.ticket=randomUUID()
   this.sockets.set(p.id,socket)
   this.match.publicCoins?.connect(p,this.match.now)
+  if(p.birdsDone)this.match.sales?.sync(p).catch(e=>console.error('No se pudieron actualizar las jaulas y ofertas',e.name))
  }
  start(sockets){
   for(let i=sockets.length-1;i>0;i--){
@@ -416,6 +418,37 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    const {room,player}=socket.data
    if(room!==publicRoom||!allow(q?.type==='field'?7:14)||!room.match.vega)return reply({error:'Espera un momento antes de continuar.'})
    room.match.vega(player,q,reply)
+  })
+  let readingSales=false
+  socket.on('sales',async(q,reply)=>{
+   if(typeof reply!=='function')return
+   const {room,player:p}=socket.data
+   const action=q?.action
+   if(!allow(action==='mine'||action==='board'?8:18)||room!==publicRoom||!room.match.sales||
+      !p||p.trading||readingSales)return reply({error:'No puedes consultar el tablón ahora. Inténtalo de nuevo.'})
+   const {match}=room
+   // Solo la compra y las propuestas exigen estar ante el tablón. El dueño
+   // puede gestionar sus anuncios desde el inventario esté donde esté.
+   const atBar=['board','buy','offer','cancel'].includes(action)
+   const valid=()=>socket.connected&&room.sockets.get(id)===socket&&socket.data.room===room&&
+    match.players.get(id)===p&&p.connected&&!p.team&&!p.bot&&!p.dead&&!p.vehicle&&!p.cinematic&&
+    !p.crossing&&!p.kartTrial&&!socket.data.activityUntil&&(!atBar||nearSalesBoard(p))
+   if(!valid())return reply({error:atBar?'Acércate al tablón del Bar Nuevo.':'Abre el inventario a pie para gestionar tus ventas.'})
+   readingSales=true
+   try{
+    const result=await match.sales.request(p,q,valid)
+    reply(result)
+    // Los precios ofrecidos son privados. Solo una publicación o retirada
+    // cambia la lista que están leyendo los demás en la pared del bar.
+    if(!result.error&&['list','buy','accept','withdraw'].includes(action)){
+     for(const other of room.sockets.values()){
+      if(other!==socket&&nearSalesBoard(other.data.player))other.emit('salesBoardChanged')
+     }
+    }
+   }catch(error){
+    console.error('Error al consultar el tablón del bar',error.name)
+    reply({error:'No se pudo confirmar la operación. Revisa tus ventas y tus jaulas.'})
+   }finally{readingSales=false}
   })
   socket.on('store',(command,order,reply)=>{
    const {room,player}=socket.data
