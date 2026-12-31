@@ -16,7 +16,7 @@ export function editCabin(q,room,trophies,wood,piece,path,update){
  const item=items[slot],trophy=wall?item:item?.trophy
  if(action==='place'){
   if(wall||item||typeof kind!=='string'||!Object.hasOwn(furniture,kind)||!furniture[kind].indoor)return 'Elige un espacio libre para un mueble de interior.'
-  if(!wood[kind])return 'Fabrica primero este mueble en la mesa de trabajo.'
+  if(!wood[kind])return 'Necesitas un mueble guardado. Puedes fabricarlo o comprarlo en Mayor.'
   update.$inc['wood.'+kind]=-1
   items[slot]={kind,trophy:null}
  }else if(action==='pack'){

@@ -166,6 +166,14 @@ El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) se imagina lo que 
 
 Fuentes en [los modelos de la familia](../../julesActors.js), [el guion](../../shared/jules.js), [la puesta en escena](../../julesScene.js) y [las ofertas de Súper M](../../storeDialogue.js).
 
+## El Mueblista y sus vecinos de puesto
+
+**El Mueblista.** Bajo el toldo azul de la [placeta de Mayor](pueblo.md#el-mercadillo-de-mayor) trabaja un hombre de pelo canoso con raya, gafas, camisa verde de cuadros y mandil de cuero con un lápiz rojo. [Saluda con la mano, señala la mesa y abre los brazos](../../streetMarketVendors.js). Le gusta el regateo, sobre todo cuando el precio bueno es el suyo. «¡Pasa, que no cobro por mirar! Por sentarte en la mesa, ya veremos». Al hablar por primera vez [enseña cómo anunciar muebles](comercios.md#el-puesto-de-muebles). Puedes ir antes de conocer a [Axel](#axel). No presupone que sepas trabajar la madera ni que tengas tierras.
+
+Cuenta que la mesa la trajo un vecino. Nunca dice quién y la muestra sigue en su sitio aunque no haya anuncios. El [Tendero de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) le atribuye que sus mesas no cojean. Queda por ver de quién es el suelo torcido.
+
+**El frutero y la florista.** A los lados están el vecino de camisa roja de cuadros que cuida las cajas de fruta y la mujer de moño castaño y ropa celeste que atiende las macetas. Los dos [se mueven en sus puestos](../../streetMarketVendors.js). Todavía no tienen diálogo, ventas ni parentesco establecido con el carpintero.
+
 ## Axel
 
 **Primera aparición en [El rey del río](misiones.md#el-rey-del-río).** Niño bajito, pelirrojo, de piel clara, ojos azules y pecas en las mejillas. Sobre la camisa de cuadros verdes lleva un [chaleco de cazador verde oliva](../../online/avatarOutfit.js) con cuatro bolsillos y un pez bordado en el pecho. Viste pantalones oscuros y calza botas de campo.

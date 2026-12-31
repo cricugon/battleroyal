@@ -118,7 +118,7 @@ export function showLayout({find,tell,view,plot,owned,stock,result,kind,from,sel
    if(cell!=null)find('.wdMark').innerHTML=footprintImage({x:cell%cols,z:Math.floor(cell/cols),w:1,h:1})
    for(const btn of edit.querySelectorAll('[data-put]'))btn.onclick=()=>prepare(btn.dataset.put,null,cell)
    tell(Object.keys(furniture).some(id=>!furniture[id].indoor&&stock[id])?'Toca una casilla y elige qué colocar. También puedes tocar un mueble para moverlo.':
-    pieces.length?'Toca un mueble para moverlo o guardarlo.':'Fabrica un mueble en la mesa de trabajo para colocarlo aquí.')
+    pieces.length?'Toca un mueble para moverlo o guardarlo.':'Puedes colocar muebles fabricados o comprados en Mayor.')
   }
  }
  function refresh(){

@@ -39,6 +39,8 @@ import {DuelCoins} from './coins.js'
 import {PublicCoins} from './publicCoins.js'
 import {MissionCars,VehicleMission,mowing,forage,fiesta,cordero,harina,crayfish,freeze} from './missions.js'
 import {bikeIntroMs} from '../shared/bikeIntro.js'
+import {marketIntroMs} from '../shared/marketIntro.js'
+import {nearFurnitureStall} from '../shared/streetMarket.js'
 import {canSeeBikeShop} from '../shared/vespino.js'
 import {dogs,killDog,handsBusy} from '../shared/cordero.js'
 import {HousingMission} from './housingMission.js'
@@ -384,6 +386,7 @@ export class Match{
    if(prev.huntUnlocked&&user.poachingUnlocked)prev.poachingUnlocked=true
    if(prev.poachingUnlocked&&user.ambushUnlocked)prev.ambushUnlocked=true
    if(prev.ambushUnlocked&&user.taxidermySeen)prev.taxidermySeen=true
+   if(user.marketSeen)prev.marketSeen=true
    this.setAvatar(prev,user.avatar,user.equippedSkins)
    if(prev.returnSpot){
     resumeLocation(this,prev,prev.returnSpot)
@@ -434,6 +437,7 @@ export class Match{
   if(p.huntUnlocked&&user.poachingUnlocked)p.poachingUnlocked=true
   if(p.poachingUnlocked&&user.ambushUnlocked)p.ambushUnlocked=true
   if(p.ambushUnlocked&&user.taxidermySeen)p.taxidermySeen=true
+  if(user.marketSeen)p.marketSeen=true
   if(team){
    this.streaks??=new Streaks()
    Object.assign(p,{team,streak:0,uavs:0,airstrikes:0,coins:0})
@@ -448,6 +452,7 @@ export class Match{
   if(this.players.get(p.id)!==p)return
   if(p.henChore)this.endHenChore(p)
   if(p.bikeIntro)this.finishBikeIntro(p)
+  if(p.marketIntro)this.finishMarketIntro(p)
   rememberTrip(this,p)
   this.birds?.leave(p)
   delete p.swing
@@ -472,6 +477,7 @@ export class Match{
   if(this.players.get(p.id)!==p)return
   if(p.henChore)this.endHenChore(p)
   if(p.bikeIntro)this.finishBikeIntro(p)
+  if(p.marketIntro)this.finishMarketIntro(p)
   rememberTrip(this,p)
   this.birds?.leave(p)
   delete p.swing
@@ -645,6 +651,19 @@ export class Match{
   p.vehicle=c;p.reloadAt=0;p.input=still()
   this.seat(p,c)
  }
+ showMarketIntro(p){
+  if(!this.sales||this.duel||p.team||p.bot||p.marketSeen||p.cinematic||p.crossing||p.hunt||p.vy||
+   p.vegaBusy||p.barSeat!=null||p.boardSeat!=null||this.missionFor(p)||!nearFurnitureStall(p))return
+  p.marketIntro={kind:'marketIntro',phase:'intro',started:this.now,since:this.now}
+  freeze(p)
+ }
+ finishMarketIntro(p){
+  delete p.marketIntro
+  p.cinematic=false
+  p.input=still()
+  p.marketSeen=true
+  this.rememberMarket?.(p.id)
+ }
  showBikeIntro(p){
   p.bikeIntro={kind:'bikeIntro',phase:'intro',started:this.now,since:this.now}
   freeze(p)
@@ -785,6 +804,10 @@ export class Match{
   if(p.kartTrial)return this.karts.act(p,v)
   if(v.type==='kartStart')return this.karts?.start(p)
   if(p.cinematic){
+   if(p.marketIntro){
+    if(v.type==='missionSkip')this.finishMarketIntro(p)
+    return
+   }
    if(p.bikeIntro){
     if(v.type==='missionSkip')this.finishBikeIntro(p)
     return
@@ -799,6 +822,7 @@ export class Match{
    if(v.type==='missionSkip'&&!p.team)this.missionFor(p)?.skip(p)
    return
   }
+  if(v.type==='marketTalk')return this.showMarketIntro(p)
   if(p.lakeTrip){
    // A pie rigen los controles normales. A bordo, solo se puede recoger
    // botín entre lances, sin simultanear la pesca y el combate.
@@ -1164,7 +1188,8 @@ export class Match{
    if(p.henChore&&now-p.henChore.since>=CHORE_MS)this.endHenChore(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
-    if(p.bikeIntro&&(!canSeeBikeShop(p)||now>=p.bikeIntro.since+bikeIntroMs))this.finishBikeIntro(p)
+   if(p.bikeIntro&&(!canSeeBikeShop(p)||now>=p.bikeIntro.since+bikeIntroMs))this.finishBikeIntro(p)
+   if(p.marketIntro&&now>=p.marketIntro.since+marketIntroMs)this.finishMarketIntro(p)
    if(p.cinematic||p.trading||p.barSeat!=null||p.boardSeat!=null)continue
    if(p.bot){
     if(!active.length)continue
@@ -1306,6 +1331,8 @@ export class Match{
    ...(p.navaLeased?.length&&{navaLeased:p.navaLeased}),
    ...(p.hasVespino&&{hasVespino:true}),
    ...(p.bikeIntro&&{mission:p.bikeIntro}),
+   ...(p.marketIntro&&{mission:p.marketIntro}),
+   ...(p.marketSeen&&{marketSeen:true}),
    ...(p.vegaVisited&&{vegaVisited:true}),
    ...(p.navaUnlocked&&{navaUnlocked:true,navaOwned:p.navaOwned}),
    ...(p.farmWork&&{farmWork:this.fieldWork.snapshot(p)}),

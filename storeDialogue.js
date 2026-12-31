@@ -85,7 +85,8 @@ export const lines={
   'Si ves a Axel, dile que los palos de los polos se los guardo, pero pa hacerse un leñero va a tardar años.',
   '¿Te guardo un cartón pa los huevos? Que aquí hay uno que se los lleva en el chaleco y luego viene a por estropajos.',
   '¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.',
-  'Cristóbal, el de Jules, me ha pedío una bujía. Le he dao una vela de cumpleaños, a ver si arranca.'
+  'Cristóbal, el de Jules, me ha pedío una bujía. Le he dao una vela de cumpleaños, a ver si arranca.',
+  '¿Te echo un mantel? El de los muebles de Mayor dice que sus mesas no cojean. ¡Será en su casa, que aquí tengo el suelo torcío!'
  ],
  bye:[
   '¡Hala, tira, que me gastas las baldosas!',

@@ -329,7 +329,7 @@ export function setupWoodStore(db,counter,{birds,players,cars=[]}={}){
     filter[storage+cell]={$exists:false}
    }
    if(op==='place'){
-    if(!user.wood?.[kind])return reject('Primero fabrica ese mueble en la mesa de trabajo.')
+    if(!user.wood?.[kind])return reject('Necesitas un mueble guardado. Puedes fabricarlo o comprarlo en Mayor.')
     filter['wood.'+kind]={$gt:0}
     update.$inc['wood.'+kind]=-1
    }else if(from!==cell&&Object.hasOwn(contents,from)){
@@ -397,7 +397,9 @@ export function setupWoodStore(db,counter,{birds,players,cars=[]}={}){
   filter['wood.rev']=user.wood?.rev??null
   if(p.woodRun){
    if(op!=='craft'||kind!=='rack'||p.woodRun.phase!=='craft')return reject('Sigue la lección de Axel.')
-  }else{
+  }else if(op==='craft'){
+   // La mesa desbloquea la fabricación. Las piezas adquiridas en Mayor
+   // se colocan, recuperan y usan con los mismos permisos de propiedad.
    if(!wood.bench)return reject('Necesitas la mesa de trabajo de Axel.')
    filter['wood.bench']=true
   }

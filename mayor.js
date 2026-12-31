@@ -5,6 +5,7 @@ import {chunk,face,lod,frame,blob} from './geometry.js'
 import {shade} from './surfaces.js'
 import {drain} from './streetprops.js'
 import {cypress} from './cypress.js'
+import {streetMarket} from './streetMarket.js'
 
 const point=(x,z,h)=>[x,meshHeight(x,z)+h,z]
 
@@ -135,5 +136,6 @@ export function mayorCourt(){
  for(let i=0;i<4;i++)weeds(25.08,-934.83,.061,.62,random)
  for(let i=0;i<9;i++)weeds(25.37+random()*1.5,-934.38+random()*.7,.265,.47,random)
  garden(random)
+ streetMarket()
  lod(0)
 }

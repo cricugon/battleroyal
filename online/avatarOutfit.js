@@ -28,6 +28,7 @@ const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
 const grocer=['#202941','#343944','#ffcb50']
 const tobacconist=['#37534f','#3b3634','#bda371']
 function colors(outfit){
+ if(outfit==='mueblista')return ['#386355','#33414e','#f3c26b']
  if(outfit==='axel')return ['#727f40','#394733','#daad60','#497259']
  if(outfit==='mechanic')return ['#23579f','#184586','#8acbff']
  if(outfit==='municipal')return ['#a8c9de','#303d52','#1a5066']
@@ -201,6 +202,32 @@ function print(outfit,lite){
   for(let y=274;y<610;y+=81)snap(224,y,8)
   rect(328,159,9,65,'#262238');rect(330,161,4,36,accent)
   rect(283,207,98,72,shirt);rect(282,199,100,11,'#273b35')
+ }else if(outfit==='mueblista'){
+  // Camisa de cuadros, mandil de cuero, remaches y lápiz de carpintero.
+  for(let i=0;i<1024;i+=43){
+   rect(i,0,13,620,'#152c2980')
+   rect(i+19,0,2,620,'#bad29a76')
+   if(i<620){
+    rect(0,i,1024,13,'#152c2980')
+    rect(0,i+19,1024,2,'#bad29a76')
+   }
+  }
+  const leather='#99552e'
+  rect(0,488,896,41,'#63371e')
+  for(const s of [-1,1]){
+   path('#cc8543',224+s*71,0,224+s*94,0,224+s*116,211,224+s*91,211)
+   path('#285044',224,61,224+s*60,0,224+s*81,82,224+s*42,133)
+  }
+  path(leather,0,619,0,498,83,374,102,171,346,171,365,374,448,498,448,619)
+  rect(108,186,232,4,accent)
+  for(const x of [126,322])snap(x,211,7)
+  rect(307,233,12,116,'#e7441c')
+  rect(308,236,10,7,accent)
+  rect(228,295,116,76,'#723b24')
+  line(234,300,104,64,accent)
+  line(59,433,331,159,accent,3)
+  rect(59,429,331,14,'#613a23')
+  rect(182,439,4,149,accent)
  }else if(outfit==='tendero'){
   // El mandil sigue la deformación de la camisa al atender a un cliente.
   const bib='#315794'

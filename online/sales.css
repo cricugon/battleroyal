@@ -63,6 +63,24 @@
 #sales .slBuyer{flex:1;flex-wrap:wrap;overflow-wrap:anywhere}
 #sales .slBuyer .slPrice{font-size:21px;color:#7ee5b6;margin-right:8px}
 #sales .slBuyer .slPrice svg{width:17px;height:17px}
+#sales .slIntro{color:#d9e3e3;font-size:14px}
+#sales .slFurniture .slArt svg{stroke:none;width:96px;height:auto}
+#sales .slFurniture>div:nth-child(2){min-width:145px}
+#sales .slStock{font-size:14px;color:#bce6cf}
+#sales .slPiece{background:linear-gradient(115deg,#34484e80,#121c22)}
+#sales .slVendor{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+ border-top:1px solid var(--slLine);padding-top:10px
+}
+#sales .slVendor .slBuyer{font:normal 19px/1.1 Cond,sans-serif}
+#sales .slVendor .slPrice{color:var(--slGold);font-size:23px}
+#sales .slRetail bdi{color:var(--slGold)}
+#sales .slVendor .slOwn{grid-column:1/-1;grid-row:2;border:none;padding-top:0}
+#sales .slVendor .slActions:not(.slOwn){grid-column:2;grid-row:1}
+@media(min-width:621px){
+ #sales .slPiece:has(.slVendor+.slVendor) .slVendor{grid-template-columns:minmax(0,1fr) 218px}
+ #sales .slPiece:has(.slVendor+.slVendor) .slRetail button{flex:1}
+}
 #sales .slEmpty{text-align:center;color:var(--slDim);padding:24px 12px}
 #sales .slEmpty svg{width:70px;height:70px;margin:0 auto 15px}
 #sales .slEmpty h3{margin-bottom:7px;color:#fff}
@@ -85,6 +103,9 @@
  #sales article{grid-template-columns:minmax(0,1fr)}
  #sales .slActions button{flex:1}
  #sales article .slActions>span{flex:1}
+ #sales .slVendor:not(.slRetail){grid-template-columns:minmax(0,1fr)}
+ #sales .slVendor:not(.slRetail) .slActions:not(.slOwn){grid-column:1;grid-row:auto}
+ #sales .slStock{font-size:13px}
 }
 @media(max-width:450px){
  #sales header{gap:6px;padding-block:12px}
@@ -99,6 +120,11 @@
  #sales .slBid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #sales .slBuyer{grid-column:1/-1}
  #sales .slBuyer .slPrice{margin-right:0}
+ #sales .slFurniture .slArt svg{width:70px}
+ #sales .slFurniture small{font-size:12px}
+ #sales .slPiece .slStock{flex-basis:100%}
+ #sales .slVendor .slBuyer{grid-column:auto;font-size:17px;gap:5px}
+ #sales .slVendor .slPrice{font-size:21px}
 }
 @media(max-height:500px){
  #sales header,#sales .salesScroll,#sales output{padding-block:9px}

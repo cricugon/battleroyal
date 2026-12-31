@@ -98,7 +98,7 @@ function showcase(kit,{width:w,height:h,depth:d}){
 }
 
 let panes
-function support(kind){
+export function cabinFurnitureModel(kind){
  const root=new T.Group(),size=roomSizes[kind]
  root.name=furniture[kind].name
  root.add(piece('Cabaña · '+root.name,kit=>({table,shelf,showcase})[kind](kit,size)))
@@ -128,7 +128,7 @@ export function cabinInterior(room){
  room.floor.forEach((item,i)=>{
   if(!item)return
   const {kind,trophy}=item
-  const model=support(kind)
+  const model=cabinFurnitureModel(kind)
   if(trophy){
    const figure=trophyModel(trophy)
    figure.position.y=supports[kind]

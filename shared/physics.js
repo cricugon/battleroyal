@@ -40,6 +40,7 @@ import {yardPosts} from './cubillicoPatio.js'
 import {yardMachinePosts} from './julesYard.js'
 import streetLamps from '../geo/streetLamps.json'
 import {benchMayor,prunedTrees} from './mayor.js'
+import {counters,furnitureDisplay,marketFootprint,poles,awning} from './streetMarket.js'
 import {orchardProps} from './lorca.js'
 import {patioCircles,patioSegments} from './casaRoja.js'
 import {parkCircles,parkSegments,parkTrees} from './parqueCorreos.js'
@@ -230,6 +231,21 @@ export function installObstacles({movement=true}={}){
     index({stamp:0,x,z,r,top:ground(x,z)+3},x-r,z-r,x+r,z+r)
   }
   for(const [x,z,r,h] of roadFurniture)index({stamp:0,x,z,r,top:meshHeight(x,z)+h},x-r,z-r,x+r,z+r)
+  // El género y la lona no son blindaje. Sí lo son las mesas, los
+  // montantes y las partes opacas de los muebles de exposición.
+  for(const {x,z} of poles)index({stamp:0,x,z,r:.035,top:ground(x,z)+awning.edge},x,z,x,z)
+  for(const p of [...counters,...furnitureDisplay]){
+    const corners=marketFootprint(p),y=meshHeight(p.x,p.z)
+    const top=h=>quad(...corners.flatMap(([x,z])=>[x,y+h,z]))
+    top(p.height)
+    if(p.kind==='table')continue
+    const height=p.kind==='shelf'?.305:p.kind==='showcase'?.45:p.height
+    if(p.kind)top(height)
+    for(let i=0;i<4;i++){
+      const h=y+(i===0&&p.kind==='shelf'?p.height:height)
+      panel(...corners[i],...corners[(i+1)%4],h,h)
+    }
+  }
   for(const {x,z,h,pts} of southBuildings){
     const top=meshHeight(x,z)+h
     for(let j=0;j<4;j++)panel(...pts[j],...pts[(j+1)%4],top,top)

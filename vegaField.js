@@ -5,6 +5,7 @@ import {furniture,furnitureAt,ARMORY_KG,SHED_KG} from './shared/woodStore.js'
 import {axeOffer,chainsawOffer} from './shared/farmStock.js'
 import {HITS_PER_TREE} from './shared/poplar.js'
 import {woodRate} from './shared/woodSale.js'
+import {furniturePrice} from './shared/furniture.js'
 import {truckCapacity} from './shared/woodTruck.js'
 import {rentGuide} from './fieldGuide.js'
 
@@ -35,7 +36,8 @@ export function manual(){
  <p>Desde el <b>nivel ${furniture.rack.level}</b> puedes fabricar más leñeros por ${furniture.rack.cost} de leña cada uno. Ocupan una casilla y admiten toda la leña que quieras.</p>
  <p>Las armas y la munición solo se guardan en el <b>armero</b>. Se fabrica desde el nivel ${furniture.armory.level}, cuesta ${furniture.armory.cost} de leña, ocupa una casilla y admite hasta ${ARMORY_KG} kg. Búscalo en el plano por el candado. Si tenías munición en el cobertizo, puedes sacarla y llevarla al armero.</p>
  <p>En el <b>nivel ${furniture.cabin.level}</b> se desbloquea la <b>cabaña</b> de madera. Necesitas ${furniture.cabin.cost} de leña y ${furniture.cabin.cols} × ${furniture.cabin.rows} casillas libres. La flecha del plano señala la puerta. Entra y sal a pie por esa puerta.</p>
- <p><b>Decorar cabaña.</b> Elige uno de los seis escudos de pared para colgar una cabeza. Desde el nivel ${furniture.table.level} puedes ocupar los seis huecos de suelo con muebles. Una estantería (${furniture.shelf.cost} de leña) admite una pieza de caza menor. La mesa rústica (${furniture.table.cost}) y la vitrina (${furniture.showcase.cost}) admiten cualquier figura en peana. Puedes mover cada mueble con su trofeo o devolver la pieza a <b>Mis trofeos</b>.</p>
+ <p><b>Mercadillo de Mayor, 8.</b> Bajo el toldo azul puedes comprar cualquier mueble sin mesa ni nivel. El Mueblista cobra el triple de lo que paga el alguacil por la madera. El gallinero vale ${furniturePrice('coop')} monedas. Compara los anuncios de vecinos o hazles una oferta. Si aún no tienes mesa, abre <b>Inventario → Mis muebles</b> para colocarlos. Para vender, elige una pieza guardada y pulsa <b>Poner en venta</b>. Responde a las ofertas en <b>Mis ventas</b>.</p>
+ <p><b>Decorar cabaña.</b> Elige uno de los seis escudos de pared para colgar una cabeza. Para los seis huecos del suelo, puedes comprar muebles a cualquier nivel o fabricarlos desde el nivel ${furniture.table.level}. Una estantería (${furniture.shelf.cost} de leña) admite una pieza de caza menor. La mesa rústica (${furniture.table.cost}) y la vitrina (${furniture.showcase.cost}) admiten cualquier figura en peana. Puedes mover cada mueble con su trofeo o devolver la pieza a <b>Mis trofeos</b>.</p>
  <p>En la mesa pulsa <b>Colocar</b> o entra en <b>Mis huertas</b> desde cualquier lugar a pie. Elige la huerta y toca una casilla del plano. El mueble ocupa desde esa esquina hacia la derecha y hacia abajo. Puedes ampliar el plano, ajustar con las flechas y pulsar <b>Girar</b> (R) para orientar cualquier mueble en pasos de 90°. Confirma cuando la zona marcada esté libre.</p>
  <p>Toca un mueble colocado y elige <b>Mover o girar</b>. Se conserva todo lo que contiene. Para guardarlo en el inventario y poder colocarlo en otra huerta, primero vacíalo.</p>
  <p>Solo tú puedes abrir tus almacenes. Guarda los aperos y acércate al leñero, al armero o al cobertizo para <b>Abrir</b> (E). Elige <b>Guardar</b> o <b>Sacar</b> y la cantidad.</p>

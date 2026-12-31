@@ -13,6 +13,7 @@ import {KartGrid} from './kartGrid.js'
 import {ActivityNotices} from './activityNotices.js'
 import {OnlineRoster} from './onlineRoster.js'
 import {nearSalesBoard} from '../shared/salesBoard.js'
+import {nearFurnitureStall} from '../shared/streetMarket.js'
 
 const duration=10*60*1000
 const order=(a,b)=>b.kills-a.kills||a.deaths-b.deaths||a.name.localeCompare(b.name,'es')
@@ -58,7 +59,7 @@ class Room{
   socket.data.ticket=randomUUID()
   this.sockets.set(p.id,socket)
   this.match.publicCoins?.connect(p,this.match.now)
-  if(p.birdsDone)this.match.sales?.sync(p).catch(e=>console.error('No se pudieron actualizar las jaulas y ofertas',e.name))
+  this.match.sales?.sync(p).catch(e=>console.error('No se pudieron actualizar el inventario y las ofertas',e.name))
  }
  start(sockets){
   for(let i=sockets.length-1;i>0;i--){
@@ -424,30 +425,36 @@ export function createRooms(record,save,award,publicRewards,raceAward){
    if(typeof reply!=='function')return
    const {room,player:p}=socket.data
    const action=q?.action
-   if(!allow(action==='mine'||action==='board'?8:18)||room!==publicRoom||!room.match.sales||
-      !p||p.trading||readingSales)return reply({error:'No puedes consultar el tablón ahora. Inténtalo de nuevo.'})
+   if(!allow(['mine','board','market'].includes(action)?8:18)||room!==publicRoom||!room.match.sales||
+      !p||p.trading||readingSales)return reply({error:'No puedes consultar las ventas ahora. Inténtalo de nuevo.'})
    const {match}=room
-   // Solo la compra y las propuestas exigen estar ante el tablón. El dueño
-   // puede gestionar sus anuncios desde el inventario esté donde esté.
-   const atBar=['board','buy','offer','cancel'].includes(action)
+   // Cada punto solo opera sobre su propio catálogo. El dueño gestiona
+   // ambos desde el inventario, sin tener que acercarse al anuncio.
+   const order=['buy','offer','cancel'].includes(action)
+   const atBar=action==='board'||order&&q.market!==true
+   const atMarket=action==='market'||action==='retail'||order&&q.market===true
    const valid=()=>socket.connected&&room.sockets.get(id)===socket&&socket.data.room===room&&
     match.players.get(id)===p&&p.connected&&!p.team&&!p.bot&&!p.dead&&!p.vehicle&&!p.cinematic&&
-    !p.crossing&&!p.kartTrial&&!socket.data.activityUntil&&(!atBar||nearSalesBoard(p))
-   if(!valid())return reply({error:atBar?'Acércate al tablón del Bar Nuevo.':'Abre el inventario a pie para gestionar tus ventas.'})
+    !p.crossing&&!p.kartTrial&&!socket.data.activityUntil&&(!atBar||nearSalesBoard(p))&&
+    (!atMarket||p.marketSeen&&nearFurnitureStall(p))
+   if(atMarket&&!p.marketSeen&&nearFurnitureStall(p))return reply({error:'Habla primero con el Mueblista.'})
+   if(!valid())return reply({error:atBar?'Acércate al tablón del Bar Nuevo.':atMarket?
+    'Acércate al puesto de muebles del mercadillo.':'Abre el inventario a pie para gestionar tus ventas.'})
    readingSales=true
    try{
     const result=await match.sales.request(p,q,valid)
     reply(result)
-    // Los precios ofrecidos son privados. Solo una publicación o retirada
-    // cambia la lista que están leyendo los demás en la pared del bar.
+    // Los precios ofrecidos son privados. Solo se anuncia a los presentes
+    // el alta o la baja de una publicación en el catálogo correspondiente.
     if(!result.error&&['list','buy','accept','withdraw'].includes(action)){
+     const nearby=result.market?nearFurnitureStall:nearSalesBoard
      for(const other of room.sockets.values()){
-      if(other!==socket&&nearSalesBoard(other.data.player))other.emit('salesBoardChanged')
+      if(other!==socket&&nearby(other.data.player))other.emit('salesBoardChanged')
      }
     }
    }catch(error){
-    console.error('Error al consultar el tablón del bar',error.name)
-    reply({error:'No se pudo confirmar la operación. Revisa tus ventas y tus jaulas.'})
+    console.error('Error al consultar las ventas',error.name)
+    reply({error:'No se pudo confirmar la operación. Revisa tus ventas y tu inventario.'})
    }finally{readingSales=false}
   })
   socket.on('store',(command,order,reply)=>{

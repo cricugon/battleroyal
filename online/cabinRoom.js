@@ -39,7 +39,7 @@ export function collectionView({result,view,find,tell,decorate,preferred,back}){
   actions.append(b)
  }
  if(!homes.length)actions.textContent=wood.cabin?'Coloca tu cabaña en una huerta de la Vega.':
-  'Fabrica una cabaña en la mesa de Axel a partir del nivel 15. Los trofeos se conservan hasta entonces.'
+  'Coloca una cabaña en tu huerta. Puedes comprarla en Mayor o fabricarla desde el nivel 15. Los trofeos se conservan.'
  const list=find('.wdTrophies')
  for(const t of trophies){
   const row=document.createElement('div')
@@ -116,7 +116,7 @@ export function cabinView({plot,cell,result,find,view,tell,save,back,selected,pr
     const b=button(furniture[kind].name+' × '+wood[kind],'place',{kind},preferred===kind&&wood[kind]>0)
     b.disabled=!wood[kind]
    }
-   note('Fabrica los muebles en la mesa de trabajo desde el nivel 16.')
+   note('Compra muebles en el mercadillo de Mayor o fabrícalos desde el nivel 16.')
   }else if(t){
    const plate=document.createElement('p')
    showCard(plate,t)

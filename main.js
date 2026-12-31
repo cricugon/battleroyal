@@ -277,7 +277,7 @@ export async function game(socket,duel,accountId,openWallet){
  }
  function openSales(view,bird){
   if(!sales||!connected||me.dead||me.crossing||me.cinematic||me.vehicle)return
-  atSalesBoard=view==='board'
+  atSalesBoard=view==='board'||view==='market'
   show('sales')
   sales.open(view,bird)
  }
@@ -749,6 +749,8 @@ export async function game(socket,duel,accountId,openWallet){
   p.barAccess=!!me.barAccess&&!duel
   p.barTrapped=!!me.barTrapped
   p.storeBusy=!!me.storeBusy
+  p.marketSeen=!!me.marketSeen
+  p.marketTalking=me.mission?.kind==='marketIntro'
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
   p.vegaRented=me.vegaRented
@@ -880,6 +882,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.weaponSkin=me.weaponSkin
   if(me.mission?.kind==='pigs'&&me.mission.phase==='offer'&&old?.mission?.phase==='finish'&&mode==='play')vega?.shopAtPig(true)
   if(old?.mission?.kind==='bikeIntro'&&!me.mission&&!me.dead&&mode==='play')vega?.shopAtBike()
+  if(old?.mission?.kind==='marketIntro'&&!me.mission&&me.marketSeen&&mode==='play')openSales('market')
   if(old?.mission?.kind==='woodSale'&&old.mission.phase==='offer'&&!me.mission&&!me.dead&&mode==='play')vega?.sellWood()
   if(old&&!old.reload&&me.reload&&active())mag()
   if(me.dead&&!old?.dead){
@@ -1382,6 +1385,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(type==='roadHome')return vega.travel('bonanza')
    if(type==='julesShop')return vega.shopAtJules()
    if(type==='bikeShop')return vega.shopAtBike()
+   if(type==='marketShop')return openSales('market')
    if(type==='henShop')return vega.shopAtHen()
    if(type==='pigTrade')return vega.shopAtPig(details?.offer)
    dispatch({type,...details})
@@ -1393,7 +1397,7 @@ export async function game(socket,duel,accountId,openWallet){
    sales=createSales(by('sales'),async q=>{
     if(!connected||!socket.connected)return {error:'Vuelve a conectarte para consultar las ventas.'}
     try{return await socket.timeout(15000).emitWithAck('sales',q)}
-    catch{return {error:'No se pudo confirmar la operación. Actualiza la lista y revisa tus jaulas.'}}
+    catch{return {error:'No se pudo confirmar la operación. Actualiza la lista y revisa tu inventario.'}}
    },()=>{
     if(mode!=='sales')return
     if(atSalesBoard)dismiss()

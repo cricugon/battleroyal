@@ -73,6 +73,23 @@ test('Trofeos · el montaje y la tarifa dependen de la especie y de la tasación
  }
 })
 
+test('Mercadillo · colocar y recuperar una cabaña amueblada por piezas sin desbloquear la mesa ni la receta',integration,async t=>{
+ const {users,_id,run,read}=await setup(t)
+ await users.updateOne({_id},{$set:{xp:0,'wood.bench':false,'wood.cabin':1,'wood.table':1}})
+ assert.match((await run('craft',{kind:'shed'})).error,/mesa/)
+ assert.ifError((await run('place',{kind:'cabin'})).error)
+ const interior=action=>run('furnish',{action,area:'floor',slot:1,kind:'table'})
+ assert.ifError((await interior('place')).error)
+ assert.ok((await run('pack')).error)
+ assert.ifError((await interior('pack')).error)
+ assert.ifError((await run('pack')).error)
+ const {wood}=await read()
+ assert.equal(wood.table,1)
+ assert.equal(wood.cabin,1)
+ assert.equal(wood.bench,false)
+ assert.equal(wood.logs,600)
+})
+
 test('Interior · la mesa exige nivel 16 y madera, las piezas no se pueden dejar en el huerto',integration,async t=>{
  const {users,_id,p,run,read}=await setup(t)
  for(const [kind,cost] of Object.entries({shelf:10,table:12,showcase:18})){

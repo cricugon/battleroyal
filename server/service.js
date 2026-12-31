@@ -103,6 +103,12 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  await store.recoverCotos()
  publicRoom.match.counter=new StoreCounter(publicRoom.match,store)
  match.sales=await setupSalesBank(db,match)
+ match.rememberMarket=id=>{
+  const task=db.collection('users').updateOne({_id:new ObjectId(id)},{$set:{marketSeen:true}})
+   .catch(err=>console.error('No se pudo guardar la visita al mercadillo',err.name))
+   .finally(()=>pending.delete(task))
+  pending.add(task)
+ }
  const flushBait=setupLynxBait(db,match)
  soloStore(app,auth,store,clients)
  await setupKart(app,db,auth,match,clients,online)

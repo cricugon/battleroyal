@@ -19,6 +19,10 @@ En la portada, pulsa **Recorrer Robledo** o visita `/recorrido.html`. También s
 | [Piscina](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7589099,-2.4509318&heading=309) | Murete blanco, seto, rejilla, cancela y arbolado tras la valla |
 | [Cubillico](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=38.7573514,-2.4472507&heading=124) | Fin de la acera, poste, portón verde y transición al camino de las antenas |
 
+### Mercadillo de la calle Mayor
+
+Al salir de Huertas desde Súper M, sube por Mayor. A la izquierda, a la altura del **8**, queda la placeta frente al número 11. Los tres toldos son de fruta, muebles y flores. En Todos contra todos, acércate al mostrador azul para [comprar muebles al Mueblista o a otros jugadores](README.md#mercadillo-de-la-calle-mayor). Más arriba, junto a Zapateros, sigue el aparcamiento de Vespinos.
+
 ### N-322 hacia Albacete y Venta Bonanza
 
 Desde la salida norte de Robledo sigue la N-322 algo más de un kilómetro. Los tres destinos quedan a la derecha. En Individual puedes viajar hasta ellos desde el mapa cuando vas por libre. En Todos contra todos el plano muestra el camino en el recuadro de la derecha y el límite sigue las curvas a unos 14 metros del eje por cada lado. Se ensancha en los accesos para poder girar y rodear los edificios. Duelo por equipos conserva el límite del pueblo.

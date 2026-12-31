@@ -37,6 +37,8 @@ En Robledo te piden un favor y, cuando vuelves, aún queda discutir quién lo pa
 | El coro, el campanario, el altar y el paso desde Correos hasta el cuartel | [Iglesia de la Purísima](pueblo.md#iglesia-de-la-purísima) |
 | Un lugar, un objeto o una broma que pueda reaparecer | [Lugares y cruces entre historias](pueblo.md) y [guiños de Súper M](comercios.md#qué-se-ha-contado-ya-en-la-tienda) |
 
+El [mercadillo de Mayor](pueblo.md#el-mercadillo-de-mayor) reúne al [Mueblista, la florista y el frutero](personajes.md#el-mueblista-y-sus-vecinos-de-puesto). Para el primer saludo, la broma del mantel en Súper M y las diferencias con el tablón de pájaros, consulta [el puesto de muebles](comercios.md#el-puesto-de-muebles).
+
 ## Encargos
 
 La [guía del menú de inicio](../../missionGuide.js) incluye todas las misiones de cada modo, también las que aún no tienen halo. Que un jugador haya leído [la ficha](../../missionHistory.js) o [el aviso de bienvenida](../../missionNotice.js) no significa que conozca al personaje. Comprueba [los requisitos y las repeticiones](../../shared/missionRules.js) y [el progreso de su cuenta](../../server/history.js) antes de dar por hecho un encuentro.

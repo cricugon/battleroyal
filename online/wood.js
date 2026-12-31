@@ -45,18 +45,18 @@ export function transferLimit(storage,op,item){
 
 // El nivel desbloquea la receta. Los muebles ya fabricados se pueden
 // colocar siempre, incluido el leñero de la lección de Axel.
-export function recipeCard(kind,stock,level,{lesson,mission,plot}){
+export function recipeCard(kind,stock,level,{lesson,mission,plot,placing=false}){
  const {name,cost,cols,rows,level:required}=furniture[kind],count=stock[kind],missing=cost-stock.logs
- const locked=!lesson&&level<required
- const badge=lesson?'Con Axel':required>1?'Nivel '+required:'Libre'
+ const locked=!placing&&!lesson&&level<required
+ const badge=placing?'En inventario':lesson?'Con Axel':required>1?'Nivel '+required:'Libre'
  const deficit=(missing===1?'Falta ':'Faltan ')+missing
  const action=locked?'Bloqueado':missing>0?deficit:'Fabricar'
  return `<article${locked?' class="wdLocked"':''}>${illustration(kind)}
   <div><h3>${name}<span class="wdLevel">${badge}</span></h3>
-  <span>${furniture[kind].indoor?'Interior de cabaña':cols+' × '+rows+(cols*rows===1?' casilla':' casillas')} · ${cost} de leña</span>
+  <span>${furniture[kind].indoor?'Interior de cabaña':cols+' × '+rows+(cols*rows===1?' casilla':' casillas')}${placing?'':' · '+cost+' de leña'}</span>
   <p>${descriptions[kind]}</p></div>
   <div class="wdActions">
-   <button class="wdGood" data-make="${kind}" ${locked||missing>0||mission&&!lesson?'disabled':''} aria-label="Fabricar ${name}${locked?', requiere nivel '+required:missing>0?', '+deficit.toLowerCase()+' de leña':''}">${action}</button>
+   ${placing?'':`<button class="wdGood" data-make="${kind}" ${locked||missing>0||mission&&!lesson?'disabled':''} aria-label="Fabricar ${name}${locked?', requiere nivel '+required:missing>0?', '+deficit.toLowerCase()+' de leña':''}">${action}</button>`}
    ${lesson?'':`<button data-place="${kind}" ${!count||!plot||mission?'disabled':''} aria-label="Colocar ${name}, disponibles ${count}">Colocar · ${count}</button>`}
   </div></article>`
 }
@@ -172,8 +172,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   lesson=mission?.kind==='wood'&&mission.phase==='craft'
   stock=woodStock(me.wood)
   level=me.woodLevel??me.level??1
-  if(!stock.bench&&!lesson&&section!=='collection')return
-  bait=lesson?'':lynxBaitCard({...me,level})
+  bait=lesson||!stock.bench?'':lynxBaitCard({...me,level})
   const here=plotAt(p.x,p.z)
   const owned=ownedPlots()
   plot=owned.includes(here)?here:owned[0]
@@ -184,18 +183,21 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   }
   reserves({})
   recipes()
-  if(!mission&&(plot||stock.trailer))run({op:'list',useStock:true},'Contando la leña…',r=>{
+  if(stock.bench&&!mission&&(plot||stock.trailer))run({op:'list',useStock:true},'Contando la leña…',r=>{
    reserves(r)
    recipes()
   })
  }
  function recipes(success){
   const logs=stock.logs+nearbyLogs+storedLogs
-  const cards=(lesson?['rack']:Object.keys(furniture)).map(kind=>recipeCard(kind,{...stock,logs},level,{lesson,mission,plot})).join('')
+  const placing=!stock.bench&&!lesson
+  const kinds=lesson?['rack']:Object.keys(furniture).filter(kind=>!placing||stock[kind])
+  const cards=kinds.map(kind=>recipeCard(kind,{...stock,logs},level,{lesson,mission,plot,placing})).join('')
   const maps=lesson||mission||!plot?'':'<button class="wdManage">Mis huertas<span>Mover o guardar muebles</span></button>'
   const decor=lesson||mission?'':'<button class="wdManage wdCabins">Mis cabañas y trofeos<span>Decorar el interior</span></button>'
   const sources=nearbyLogs||storedLogs?'<p>Se usa primero la mochila ('+stock.logs+'), luego el carro cercano ('+nearbyLogs+') y después tus almacenes ('+storedLogs+').</p>':''
-  view('Nivel '+level+' · Leña × '+logs,'Mesa de trabajo',sources+'<div class="wdChoices">'+cards+'</div>'+bait+maps+decor)
+  view(placing?'Inventario':'Nivel '+level+' · Leña × '+logs,placing?'Mis muebles':'Mesa de trabajo',
+   sources+'<div class="wdChoices">'+cards+'</div>'+bait+maps+decor)
   if(maps)find('.wdManage').onclick=()=>loadPlan()
   if(decor)find('.wdCabins').onclick=()=>collection()
   tell(success||(lesson?'Fabrica un leñero para continuar con Axel.':mission?'Termina el encargo para usar la mesa.':
@@ -219,7 +221,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  }
  function collection(preferred){
   run({op:'collection'},'Buscando tus trofeos…',result=>{
-   collectionView({result,view,find,tell,decorate,preferred,back:stock.bench&&level?()=>recipes():null})
+   collectionView({result,view,find,tell,decorate,preferred,back:level?()=>recipes():null})
   })
  }
  function decorate(here,cell,preferred){

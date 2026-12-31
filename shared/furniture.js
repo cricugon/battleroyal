@@ -1,3 +1,5 @@
+import {woodValue} from './woodBuyer.js'
+
 // Fuente común para la mesa de trabajo, el servidor y Mi progreso.
 // El nivel 1 indica que basta con haber conseguido la mesa de Axel.
 export const furniture={
@@ -10,6 +12,11 @@ export const furniture={
  shelf:{name:'Estantería',level:16,cost:10,cols:1,rows:1,indoor:true},
  showcase:{name:'Vitrina',level:16,cost:18,cols:1,rows:1,indoor:true},
  aviary:{name:'Expositor de pájaros',level:18,cost:35,cols:1,rows:1}
+}
+
+// En Mayor se paga el triple de lo que daría el alguacil por los troncos.
+export function furniturePrice(kind){
+ return Object.hasOwn(furniture,kind)?3*woodValue(furniture[kind].cost):null
 }
 
 // Cuartos de vuelta sobre Y, como en la escena. El frente (+Z) empieza

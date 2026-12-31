@@ -18,6 +18,7 @@ import {churchGround,buttress,gardenOutline,churchTrees,churchOutline,nearChurch
 import {gardenTrees,counterOutline} from './shared/tunnelPlan.js'
 import {drum,drumX,drumZ} from './shared/balconZapateros.js'
 import {prunedTrees,concrete,openPlot,estancoTree} from './shared/mayor.js'
+import {marketStalls,counters,poles,furnitureDisplay,marketFootprint} from './shared/streetMarket.js'
 import {veraCruzYard} from './shared/veraCruz.js'
 import {cocheras,terraza,cierresBolea,deposito} from './shared/bolea.js'
 import {boleaPlots,boleaStreets,boleaTurn} from './shared/boleaPlots.js'
@@ -144,6 +145,9 @@ export function solidFootprint(pts){
 solidFootprint(anexoPts)
 solidFootprint(alaBarcelona)
 solidFootprint(hunterFence.pts)
+for(const p of [...counters,...furnitureDisplay])solidFootprint(marketFootprint(p))
+for(const p of marketStalls)solid(p.x,p.z,.29)
+for(const p of poles)solid(p.x,p.z,.04)
 for(const pts of [room,yard,annex,eastShed,tableOutline,rim,esquina,counterOutline,cocheras,terraza,chaletBolea.pts])solidFootprint(pts)
 export function barrier(a,b,r=.106,vault){
  put({a,b,r,vault},Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r)

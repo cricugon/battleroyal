@@ -128,7 +128,7 @@ export function openProgress(user){
    ${levels.map(n=>milestone(n,level,owned)).join('')}
   </ol>
   <footer>Gana XP en <b>Todos contra todos</b> y en <b>Duelo por equipos</b> con premios. Las skins también salen en cajas.</footer>
-  <footer hidden>Fabrica los muebles en la <b>mesa de trabajo</b> de Axel. La consigues en <b>Más madera</b> en Todos contra todos. El tamaño se indica en casillas de huerta.</footer>`
+  <footer hidden>Los niveles son para fabricar con la <b>mesa de trabajo</b> de Axel en <b>Más madera</b>. En Todos contra todos puedes comprar muebles ya hechos desde el primer nivel en el <b>mercadillo de Mayor, 8</b>.</footer>`
  const one=q=>dialog.querySelector(q)
  const list=one('.xpList'),select=one('select')
  const help=one('.xpHelp'),guide=one('.xpGuide')

@@ -8,7 +8,8 @@ import {fishOffers} from '../shared/fish.js'
 import {cageIcon,birdPortrait} from '../birdIcon.js'
 import {birdRelease} from '../birdRelease.js'
 import {describe as birdLabel} from '../shared/birds.js'
-import {furniture} from '../shared/furniture.js'
+import {furniture,furniturePrice} from '../shared/furniture.js'
+import {illustration} from './woodArt.js'
 import {axeOffer,chainsawOffer} from '../shared/farmStock.js'
 import {cuttingTool} from '../shared/woodLesson.js'
 import {navigate} from '../gamepadMenu.js'
@@ -200,7 +201,19 @@ export function createBag(root,dispatch,close,openBench,openSales){
   stock.appendChild(row)
   rows.set(id,row)
  }
- const bench=find('.bg-bench'),materials=bench.querySelector('span')
+ const bench=find('.bg-bench'),materials=bench.querySelector('span'),benchTitle=bench.querySelector('strong')
+ const pieces=[]
+ for(const [kind,{name}] of Object.entries(furniture)){
+  const row=document.createElement('div')
+  row.className='bg-row bg-furniture'
+  row.dataset.kind=kind
+  row.hidden=true
+  row.innerHTML=illustration(kind)+'<div class="bg-description"><h4>'+name+' <span class="bg-count"></span></h4>'+
+   '<small>Mercadillo · '+number.format(furniturePrice(kind))+' monedas</small></div>'+
+   (openSales?button('sellFurniture','Poner en venta','Poner en venta · '+name,true):'')
+  stock.append(row)
+  pieces.push({kind,row,count:row.querySelector('.bg-count'),sell:row.querySelector('button')})
+ }
  const sales=find('.bg-sales'),offers=sales.querySelector('span')
  sales.hidden=!openSales
  let pickup=null,nearKey,lotsKey='',player
@@ -238,6 +251,11 @@ export function createBag(root,dispatch,close,openBench,openSales){
   if(type==='close'){close();return}
   if(type==='bench')return workbench()
   if(type==='sales')return openSales('mine')
+  if(type==='sellFurniture'){
+   const kind=btn.closest('[data-kind]').dataset.kind
+   if(player.wood?.[kind]>0&&!player.woodPending&&!player.woodSaving)openSales('sell',{kind})
+   return
+  }
   if(type==='sell'){
    const bird=player.birdGear?.birds.find(b=>b.id===btn.closest('[data-bird-id]').dataset.birdId)
    if(bird&&!player.birdsPending)openSales('sell',bird)
@@ -285,12 +303,27 @@ export function createBag(root,dispatch,close,openBench,openSales){
    }
   }
   const lesson=me.mission?.kind==='wood'&&me.mission.phase==='craft'
-  bench.hidden=!openBench||(!me.wood?.bench&&!lesson)
+  const wood=me.wood??{}
+  let types=0,stored=0
+  // Solo las unidades guardadas pertenecen al inventario. No incluir las del plano.
+  for(const {kind,row,count,sell} of pieces){
+   const units=wood[kind]||0
+   if(row.hidden!==!units)row.hidden=!units
+   if(!units)continue
+   stored+=units
+   types++
+   set(count,'×'+units)
+   const busy=!!(me.woodPending||me.woodSaving)
+   if(sell&&sell.disabled!==busy)sell.disabled=busy
+  }
+  bench.hidden=!openBench||!(wood.bench||lesson||stored||wood.rev)
   if(!bench.hidden){
-   const wood=me.wood??{}
-   const pieces=lesson?['Fabrica un leñero']:Object.keys(furniture).filter(id=>wood[id])
-    .map(id=>furniture[id].name+' × '+wood[id])
-   set(materials,['Leña × '+(wood.logs??0)+' (1 kg por tronco)',...(wood.trailer?['Remolque × '+wood.trailer]:[]),...pieces].join(' · '))
+   set(benchTitle,wood.bench||lesson?'Mesa de trabajo':'Mis muebles')
+   const info=wood.bench||lesson||wood.logs?['Leña × '+(wood.logs??0)+' (1 kg por tronco)']:['Colocar, mover y guardar']
+   if(wood.trailer)info.push('Remolque × '+wood.trailer)
+   if(lesson)info.push('Fabrica un leñero')
+   else if(stored)info.push('Muebles ×\u00a0'+stored)
+   set(materials,info.join(' · '))
   }
   set(hp,me.hp)
   set(armor,me.armor)
@@ -329,7 +362,6 @@ export function createBag(root,dispatch,close,openBench,openSales){
    set(card.querySelector('.bg-loaded'),gun.mag)
    set(card.querySelector('.bg-reserve'),(bag[ITEMS[id].ammo]||0)+' en reserva')
   })
-  let types=0
   // La bolsa de la lección no ocupa peso ni modifica los paquetes propios.
   const loan=me.mission?.kind==='ambush'&&me.mission.phase==='place'
   if(apples.hidden!==!loan)apples.hidden=!loan
@@ -369,15 +401,14 @@ export function createBag(root,dispatch,close,openBench,openSales){
    }
   }
   const poles=me.birdSticks?.filter(s=>s.mine).length??0
-  const canDisplay=!!me.wood?.bench&&(me.woodLevel??me.level??1)>=furniture.aviary.level
-  const looseLogs=bench.hidden&&me.wood?.logs
+  const looseLogs=bench.hidden&&wood.logs
   const borrowed=me.mission?.kind==='wood'&&me.mission.phase==='cut'
   const releaseReason=me.birdsPending?'Guardando las jaulas…':me.mission?'Podrás soltarlo al terminar la misión.':
    me.lakeTrip?'Vuelve del Arquillo para soltarlo.':
    me.vehicle||me.barSeat!=null||me.boardSeat!=null?'Ponte a pie para soltarlo.':
    me.hunt||me.smoke||me.swing||me.kartTrial||me.crossing?'Termina la acción para soltarlo.':''
   const canBrowse=!!openBench&&!!me.taxidermySeen&&!me.mission&&!me.vehicle&&!me.hunt
-  const nextKey=[canBrowse,me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,canDisplay,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+  const nextKey=[canBrowse,me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
    ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
    me.birdGear?.cages,me.birdGear?.bait,releaseReason,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
@@ -407,7 +438,7 @@ export function createBag(root,dispatch,close,openBench,openSales){
    if(me.birdsDone&&me.birdGear){
     const {birds,cages,bait}=me.birdGear
     gear('cage','Jaulas ocupadas '+birds.length+' / '+cages+' · Cebo de liga × '+bait,
-     poles?'Reservadas para los palos · '+poles:birds.length&&canDisplay?'Deja tus pájaros en el expositor de tu huerta para liberar jaulas.':
+     poles?'Reservadas para los palos · '+poles:birds.length?'Si tienes un expositor en tu huerta, deja allí tus pájaros para liberar jaulas.':
       'En el parque o la Vega. Cada palo necesita una jaula libre.',false)
     for(const bird of birds){
      const row=gear('cage',birdLabel(bird),'Axel · '+bird.price+' monedas · '+(releaseReason||'A salvo si mueres'),false)

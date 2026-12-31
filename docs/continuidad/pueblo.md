@@ -25,6 +25,12 @@ Los números corresponden a los [destinos del mapa](../../world.js). La [guía d
 
 En Todos contra todos hay [una moneda secreta](../../server/hiddenCoins.js) que cambia de sitio cuando la recogen o pasa una hora. Nadie se ha atribuido esconderla. El banco, una tapia o un tejado sirven para ambientar una búsqueda sin prometer que el premio esté siempre ahí.
 
+### El mercadillo de Mayor
+
+Desde Súper M, al girar cuesta arriba en Mayor, queda a la izquierda la [placeta del 8](../../MAPA.md#mercadillo-de-la-calle-mayor), antes de las Vespinos. Los [tres puestos](../../streetMarket.js) se ven desde la calle. El rojo es de fruta, el verde de flores y el azul del [Mueblista](personajes.md#el-mueblista-y-sus-vecinos-de-puesto). Junto a su mesa se exponen una mesa rústica, una vitrina y una estantería como las de [la cabaña](#las-choperas-y-la-mesa-de-trabajo).
+
+Los toldos forman parte del pueblo en todos los modos. Solo en Todos contra todos se [compra y regatea](comercios.md#el-puesto-de-muebles) al acercarse a pie al mostrador azul. Ver una cabaña en un huerto tampoco prueba que el dueño tenga nivel 15. Pudo comprarla en Mayor.
+
 ### La charca y el Arquillo
 
 En el parque de Angelón (18) hay una charca con pretil de piedra. En el paseo, del lado que da al bancal, se encuentra al [Inversor Misterioso](personajes.md#el-inversor-misterioso) durante [El negocio del sedal](misiones.md#el-negocio-del-sedal). La carpa de la lección se devuelve al agua. En el mostrador, el [Tendero bromea con lo que pica allí](comercios.md#qué-se-ha-contado-ya-en-la-tienda). El jugador aprende a poner la miga sin comprarle pan. Tras esa lección, en el mismo sitio lo llama [Axel](personajes.md#axel) desde detrás de un árbol. Los cangrejos están en [otro río](#el-río-de-las-cangrejeras).

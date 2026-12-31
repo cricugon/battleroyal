@@ -1,11 +1,13 @@
 import {coinIcon} from './coinIcon.js'
 import {cageIcon,birdPortrait} from '../birdIcon.js'
 import {describe} from '../shared/birds.js'
+import {furniture,furniturePrice} from '../shared/furniture.js'
+import {illustration} from './woodArt.js'
 import {navigate} from '../gamepadMenu.js'
 
 const number=new Intl.NumberFormat('es-ES',{useGrouping:'always'})
 const money=n=>number.format(n)+(n===1?' moneda':' monedas')
-const titles={mine:'Mis ventas',board:'Tablón de ventas',list:'Poner en venta',buy:'Comprar',
+const titles={mine:'Mis ventas',board:'Tablón de ventas',market:'Mercadillo',retail:'Comprar',list:'Poner en venta',buy:'Comprar',
  offer:'Hacer oferta',cancel:'Cancelar oferta',withdraw:'Retirar de la venta',accept:'Aceptar oferta',reject:'Rechazar oferta'}
 const directions={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'west',ArrowRight:'east'}
 
@@ -24,15 +26,37 @@ function price(n){
  return node
 }
 
-function details({bird,seller,mine,price:amount}){
- const row=el('div','slBird'),info=el('div')
+function details({bird,kind,seller,mine,price:amount}){
+ const row=el('div',kind?'slBird slFurniture':'slBird'),info=el('div')
  const art=el('div','slArt')
- art.innerHTML=birdPortrait(bird)
- info.append(el('h3','',bird.name),el('p','',bird.color+' · '+bird.size))
+ if(kind){
+  const {name,cols,rows,indoor,level,cost}=furniture[kind]
+  art.innerHTML=illustration(kind)
+  info.append(el('h3','',name),el('p','',indoor?'Interior de cabaña':'Huerta · '+cols+' × '+rows+(cols*rows===1?' casilla':' casillas')),
+   el('small','','Fabricación · Nivel '+level+' · '+cost+' de leña'))
+ }else{
+  art.innerHTML=birdPortrait(bird)
+  info.append(el('h3','',bird.name),el('p','',bird.color+' · '+bird.size))
+ }
  if(seller)info.append(el('small','',mine?'Tu anuncio':'Vende '+seller))
  row.append(art,info)
  if(amount)row.append(price(amount))
  return row
+}
+
+export function saleRequest(op,item,offer,amount){
+ const q={action:op}
+ if(op==='list'||op==='retail'){
+  if(item.kind)q.kind=item.kind
+  else q.birdId=item.bird.id
+ }else{
+  q.listing=item.id
+  if(item.kind&&['offer','buy','cancel'].includes(op))q.market=true
+ }
+ if(offer)q.offer=offer.id
+ if(op==='buy'||op==='retail')q.price=item.price
+ if(op==='list'||op==='offer')q.price=amount
+ return q
 }
 
 export function createSales(root,request,close){
@@ -86,7 +110,7 @@ export function createSales(root,request,close){
   status.classList.toggle('slError',error)
  }
  function title(name){
-  find('header small').textContent=view==='board'?'Bar Nuevo':'Inventario'
+  find('header small').textContent=view==='market'?'El Mueblista':view==='board'?'Bar Nuevo':'Inventario'
   heading.textContent=titles[name]
   reload.hidden=list.hidden=!!editing
   meta.hidden=!!editing||!snapshot
@@ -96,18 +120,27 @@ export function createSales(root,request,close){
   const btn=el('button',primary?'slPrimary':'',op==='offer'&&item.myOffer?'Cambiar oferta':titles[op])
   btn.type='button'
   btn.dataset.sale=op
-  btn.dataset.target=offer?.id??item.id
-  btn.setAttribute('aria-label',[btn.textContent,describe(item.bird),offer?.buyer].filter(Boolean).join(' · '))
+  btn.dataset.target=offer?.id??item.id??item.kind
+  const label=item.kind?furniture[item.kind].name:describe(item.bird)
+  btn.setAttribute('aria-label',[btn.textContent,label,offer?.buyer||item.seller,money(offer?.price??item.price)].filter(Boolean).join(' · '))
   btn.onclick=()=>{if(!busy)edit(op,item,offer,btn)}
   return btn
  }
- function card(item){
-  const row=el('article'),buttons=el('div','slActions')
-  if(view==='mine'||item.mine||item.myOffer)row.className='slWide'
-  row.append(details(item))
+ function card(item,retail=false){
+  const market=view==='market',needsCage=!item.kind&&snapshot.free<1
+  const row=market?el('div','slVendor'):el('article'),buttons=el('div','slActions')
+  if(market){
+   const who=el('div','slBuyer')
+   who.append(el('bdi','',item.mine?'Tu anuncio':item.seller),price(item.price))
+   row.append(who)
+   if(retail)row.classList.add('slRetail')
+  }else{
+   if(view==='mine'||item.mine||item.myOffer)row.className='slWide'
+   row.append(details(item))
+  }
   if(view==='mine'){
    const withdraw=action(item,'withdraw')
-   withdraw.disabled=snapshot.free<1
+   withdraw.disabled=needsCage
    buttons.append(el('span','',item.offers?.length?'Ofertas recibidas':'Sin ofertas'),withdraw)
    row.append(buttons)
    for(const bid of item.offers??[]){
@@ -124,35 +157,54 @@ export function createSales(root,request,close){
     offered.append(el('span','','Tu oferta · '+money(item.myOffer.price)),action(item,'cancel',false,item.myOffer))
     row.append(offered)
    }
-   if(item.price>1){
+   if(!retail&&item.price>1){
     const bid=action(item,'offer')
-    bid.disabled=snapshot.free<1||snapshot.coins<1
+    bid.disabled=needsCage||snapshot.coins<1
     buttons.append(bid)
    }
-   const buy=action(item,'buy',true)
-   buy.disabled=snapshot.free<1||snapshot.coins<item.price
+   const buy=action(item,retail?'retail':'buy',true)
+   buy.disabled=needsCage||snapshot.coins<item.price
    if(snapshot.coins<item.price)buy.title='Saldo insuficiente'
    buttons.append(buy)
    row.append(buttons)
   }
   return row
  }
+ function marketCatalogue(){
+  const {listings,wood}=snapshot
+  list.append(el('p','slIntro','Compra a cualquier nivel, sin mesa de trabajo. Para vender, elige un mueble del inventario.'))
+  for(const kind of Object.keys(furniture)){
+   const group=el('article','slWide slPiece')
+   group.dataset.kind=kind
+   const header=details({kind})
+   header.append(el('span','slStock','En inventario × '+(wood?.[kind]??0)))
+   group.append(header,card({kind,seller:'El Mueblista',price:furniturePrice(kind)},true))
+   const ads=listings.filter(ad=>ad.kind===kind).sort((a,b)=>a.price-b.price)
+   for(const ad of ads)group.append(card(ad))
+   list.append(group)
+  }
+ }
  function render(){
   const {listings,free,coins}=snapshot
   const mine=view==='mine'
   title(view)
-  meta.replaceChildren(el('span','',listings.length+(listings.length===1?' anuncio':' anuncios')),
-   el('span','',free+(free===1?' jaula libre':' jaulas libres')),price(coins))
+  const birds=view==='board'||listings.some(item=>item.bird)
+  meta.replaceChildren()
+  if(view==='market')meta.append(el('span','',Object.keys(furniture).length+' muebles'))
+  meta.append(el('span','',listings.length+(listings.length===1?' anuncio':' anuncios')))
+  if(birds)meta.append(el('span','',free+(free===1?' jaula libre':' jaulas libres')))
+  meta.append(price(coins))
   list.replaceChildren()
-  if(snapshot.birdsDone===false)list.append(el('p','slWarn','Completa «Más vale pájaro en mano» con Axel para comerciar con aves.'))
+  if(view==='market')return marketCatalogue()
+  if(birds&&snapshot.birdsDone===false)list.append(el('p','slWarn','Completa «Más vale pájaro en mano» con Axel para comerciar con aves.'))
   if(!listings.length){
    const empty=el('div','slEmpty')
-   empty.innerHTML=cageIcon
-   empty.append(el('h3','',mine?'No tienes pájaros en venta':'Todavía no hay anuncios'),
-    el('p','','Para publicar un anuncio, pulsa «Poner en venta» en una jaula de tu inventario.'))
+   if(!mine)empty.innerHTML=cageIcon
+   empty.append(el('h3','',mine?'No tienes anuncios':'Todavía no hay anuncios'),
+    el('p','','Pulsa «Poner en venta» en '+(mine?'un mueble o una jaula':'una jaula')+' de tu inventario.'))
    list.append(empty)
   }else{
-   if(free<1&&snapshot.birdsDone!==false)list.append(el('p','slWarn',mine?'Necesitas una jaula libre para retirar un pájaro.':
+   if(birds&&free<1&&snapshot.birdsDone!==false)list.append(el('p','slWarn',mine?'Necesitas una jaula libre para retirar un pájaro.':
     'Necesitas una jaula libre para comprar o hacer una oferta.'))
    for(const item of listings)list.append(card(item))
   }
@@ -172,20 +224,22 @@ export function createSales(root,request,close){
   hint.textContent=''
   let message
   if(op==='list'){
-   message='El pájaro dejará libre su jaula. Si alguien paga tu precio, la venta será automática.'
-   hint.textContent='Axel paga '+money(item.bird.price)+'. Revisa las ofertas o retira el anuncio en Mis ventas.'
+   const base=item.kind?furniturePrice(item.kind):item.bird.price
+   message=(item.kind?'Se apartará una unidad de tu inventario.':'El pájaro dejará libre su jaula.')+
+    ' Si alguien paga tu precio, la venta será automática.'
+   hint.textContent=(item.kind?'En el puesto cuesta ':'Axel paga ')+money(base)+'. Revisa las ofertas o retira el anuncio en Mis ventas.'
    find('label').textContent='Precio de venta en monedas'
-   input.value=item.bird.price
+   input.value=base
   }else if(op==='offer'){
-   message='El vendedor podrá aceptar o rechazar tu oferta. No se reservan monedas ni jaulas.'
+   message='El vendedor podrá aceptar o rechazar tu oferta. No se reservan monedas'+(item.kind?'.':' ni jaulas.')
    const max=limit()
-   hint.textContent='Puedes ofrecer hasta '+money(max)+'. Al cerrar la venta necesitarás saldo y una jaula libre.'
+   hint.textContent='Puedes ofrecer hasta '+money(max)+'. Al cerrar la venta necesitarás saldo'+(item.kind?'.':' y una jaula libre.')
    find('label').textContent='Tu oferta en monedas'
    input.value=Math.min(item.myOffer?.price??max,max)
-  }else if(op==='buy'){
-   message='¿Comprar por '+money(item.price)+'? El pájaro ocupará una jaula.'
+  }else if(op==='buy'||op==='retail'){
+   message='¿Comprar por '+money(item.price)+'? '+(item.kind?'Recibirás una unidad en tu inventario.':'El pájaro ocupará una jaula.')
    hint.textContent='Saldo tras la compra · '+money(snapshot.coins-item.price)
-  }else if(op==='withdraw')message='¿Retirar el anuncio? El pájaro volverá a una jaula y se cancelarán las ofertas.'
+  }else if(op==='withdraw')message='¿Retirar el anuncio? '+(item.kind?'El mueble volverá al inventario':'El pájaro volverá a una jaula')+' y se cancelarán las ofertas.'
   else if(op==='cancel')message='¿Cancelar tu oferta de '+money(offer.price)+'?'
   else message='¿'+(op==='accept'?'Vender a '+offer.buyer+' por '+money(offer.price):'Rechazar la oferta de '+money(offer.price)+' de '+offer.buyer)+'?'
   find('.slOrder>p').textContent=message
@@ -203,22 +257,16 @@ export function createSales(root,request,close){
   e.preventDefault()
   if(!editing||busy)return
   const {op,item,offer}=editing
-  const q={action:op}
-  if(op==='list')q.birdId=item.bird.id
-  else q.listing=item.id
-  if(offer)q.offer=offer.id
-  if(op==='buy')q.price=item.price
+  const n=Number(input.value)
   if(!amount.hidden){
-   const n=Number(input.value)
    if(!/^\d+$/.test(input.value)||!Number.isSafeInteger(n)||n<1||n>limit()){
     tell(op==='offer'?'Escribe un número entero entre 1 y '+number.format(limit())+'.':'Escribe un precio válido en monedas enteras, como mínimo 1.',true)
     input.focus()
     input.select()
     return
    }
-   q.price=n
   }
-  run(q)
+  run(saleRequest(op,item,offer,n))
  }
  async function run(q){
   const current=version
@@ -276,12 +324,12 @@ export function createSales(root,request,close){
   list.replaceChildren()
   busy=dirty=submit.disabled=reload.disabled=false
  }
- function open(next,bird){
+ function open(next,item){
   hide()
   view=next
   root.hidden=false
   scroll.scrollTop=0
-  if(view==='sell')return edit('list',{bird})
+  if(view==='sell')return edit('list',item.kind?item:{bird:item})
   title(view)
   exit.focus({preventScroll:true})
   return refresh()

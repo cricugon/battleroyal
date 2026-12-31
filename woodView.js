@@ -21,8 +21,34 @@ import {TITLE as henTitle,hasHenRequirements,henAside} from './shared/henLesson.
 import {createHenLessonView} from './henLessonView.js'
 import {woodSaleScene} from './woodSaleScene.js'
 import {woodBuyer} from './shared/woodBuyer.js'
+import {nearFurnitureStall,vendorPoint,furnitureDisplay} from './shared/streetMarket.js'
+import {marketLines} from './shared/marketIntro.js'
 
 const {smoothstep:step}=MathUtils
+const marketTitle='Mercadillo de Mayor'
+function marketScene(p,m,now){
+ const t=Math.max(0,(now-m.since)/1000)
+ const row=marketLines.find(r=>t<r[1])??marketLines.at(-1),index=marketLines.indexOf(row)
+ const [start,end]=row
+ p.marketBeat={t,index,speaking:pulse(t,start,start+.24,end-2.45,end-2.16)}
+ const base={...vendorPoint,y:ground(vendorPoint.x,vendorPoint.z)},portrait=narrow()
+ const approach=step(t,0,3.8)
+ // Al mencionar la mesa recorre la exposición real, con los demás
+ // muebles a su espalda. Luego vuelve al tendero para el regateo.
+ let view
+ if(index===2&&t-start>1.3&&end-t>1.4){
+  const table=furnitureDisplay.find(piece=>piece.kind==='table')
+  const slide=step(t-start,1.3,end-start-1.4)
+  view=shot({...table,y:ground(table.x,table.z)},-1.12+.96*slide,1.5,2.1+portrait,.1,.76,-.38)
+ }else if(index===0){
+  view=shot(base,-1.62+1.34*approach,1.6,4.55+portrait-2.85*approach,.05,1.25+.18*approach,0)
+ }else{
+  const angle=index===3||index===4?.54:-.22
+  view=shot(base,angle+.1*Math.sin(t*.61),1.58,1.7+.58*portrait+.15*Math.sin(t*.38),0,1.45,0)
+ }
+ return {title:marketTitle,where:'Calle Mayor · Puesto de muebles',film:true,row,view}
+}
+
 function bench(){
  return piece('Mesa de trabajo de Axel',({box})=>{
   for(const x of [-.61,.61])for(const z of [-.27,.27])box(0x875338,x,.39,z,.097,.78,.087)
@@ -192,7 +218,13 @@ export function createWoodView(scene,driverModel){
   const hens=m?.kind==='hens',run=m?.kind==='wood'||hens
   if(!run)hide()
   else halo.group.visible=halo.diamond.visible=false
+  if(m?.kind==='marketIntro')return marketScene(p,m,now)
+  p.marketBeat=null
   if(m&&!run)return
+  if(!m&&playing&&!p.crossing&&!p.hunt&&!p.swing&&!p.smoke&&!p.vy&&nearFurnitureStall(p)){
+   return {title:marketTitle,near:true,action:p.marketSeen?'marketShop':'marketTalk',
+    prompt:p.marketSeen?'Ver muebles':'Hablar con el Mueblista',line:'Muebles del puesto y de otros jugadores.'}
+  }
   const mark=(point,label,kind='load',radius=2,mission=m?.kind??'wood')=>{
    p.birdMarker={x:point.x,z:point.z,kind,label,mission}
    const range=gap(p,point)

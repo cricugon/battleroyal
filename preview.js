@@ -21,6 +21,7 @@ import {touchDevice} from './touchDevice.js'
 import {daylight,townFinishes} from './daylight.js'
 import {contactPass} from './contact.js'
 import {createNavaView} from './nava.js'
+import {createMarketVendors} from './streetMarketVendors.js'
 export function start(createTraffic,solo=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,innerWidth/innerHeight,.065,2500);
  const soft=softwareRendering()
@@ -55,6 +56,7 @@ export function start(createTraffic,solo=false){
  const floor=terrain(scene,detailed);buildings(scene);scenery(scene);
  const updateBar=barInterior(scene,renderer,camera,!solo&&!!createTraffic)
  const renderNava=createNavaView(scene)
+ const renderMarket=createMarketVendors(scene)
  let spawn={x:-41.39,z:-875.52,yaw:-.056,pitch:.077}
  let player={...spawn,weapon:solo?'pistol':null}
  const traffic=createTraffic?.({scene,roads,ground,blocked,spawn})
@@ -168,6 +170,7 @@ export function start(createTraffic,solo=false){
  let zoom=1+aim*((ITEMS[view.weapon]?.zoom||1)-1)
  let f=view.fov??360/Math.PI*Math.atan(Math.tan((64+3*sprint)*Math.PI/360)/zoom);if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix()}
  const now=performance.now()
+ renderMarket(camera.position,now,player.marketTalking?player.marketBeat:null)
  const u=Math.round(x),v=Math.round(z),w=Math.round(y)
  // Keep static shadows fixed in world space while walking. Refresh moving
  // casters independently, at a lower rate on the inexpensive preset.

@@ -739,6 +739,18 @@ Con el mando predeterminado, pulsa **Y** o **△** al volante. A pie, mantén **
 
 Si dejaste el 4×4 vacío lejos, puedes pedirlo otra vez en la puerta. Si lleva leña, tendrás que traerlo conduciendo. Al reconectar, el carro conserva el sitio y la carga. Si se guardó leña antes de que el servidor registrase la posición del vehículo, búscalo en la Bolea si ya habías vuelto al pueblo o en la entrada de la Vega si seguías fuera. Si no había hueco, vuelve a pedirlo al alguacil.
 
+#### Mercadillo de la calle Mayor
+
+Desde Súper M gira hacia la cuesta de Mayor. En la placeta del **número 8**, a la izquierda, busca el toldo azul entre la fruta y las flores. En **Todos contra todos** acércate a pie al mostrador y pulsa **E** o toca **Hablar con el Mueblista**. La primera vez te enseñará el puesto. Puedes saltar la presentación.
+
+**Comprar.** El puesto vende todos los [muebles de la mesa](#fabricar-muebles) sin pedir nivel, madera ni la mesa de Axel. Cobra el triple de lo que el alguacil pagaría por los troncos, es decir, **6 monedas por cada unidad de madera** de la receta. El gallinero cuesta 240 y la cabaña 1.200. Comprar un mueble no desbloquea su receta ni los cuidados de las gallinas.
+
+Debajo de cada precio figuran los anuncios de los vecinos para ese mismo mueble. Puedes comprar al instante o hacer una oferta inferior a un jugador. Mientras esperas puedes cambiarla o cancelarla en el puesto. Necesitarás saldo al hacer la oferta y cuando la acepten.
+
+**Vender.** En el inventario elige un mueble guardado, pulsa **Poner en venta** y fija tu precio. Se aparta una unidad. Si está colocado, primero [vacíalo y guárdalo](#cómo-colocar-mover-y-guardar-muebles). Cada venta cobra y entrega el mueble automáticamente aunque el vendedor esté desconectado.
+
+**Inventario → Mis ventas** reúne muebles y [pájaros](#tablón-de-ventas-del-bar-nuevo). A pie puedes aceptar o rechazar ofertas y retirar anuncios desde cualquier lugar. Al retirar un mueble vuelve al inventario. Los cobros y pagos quedan en el extracto.
+
 #### Fabricar muebles
 
 En **Todos contra todos**, abre **Inventario → Mesa de trabajo** (teclas **I** y **T**). Puedes fabricar muebles en cualquier sitio a pie, incluso si aún no tienes huerta. En **Mi progreso → Muebles** puedes consultar el nivel de cada receta, su coste y el espacio que ocupa.
@@ -802,7 +814,7 @@ Solo el dueño puede atenderlas. Puedes trasladar el gallinero en la misma huert
 
 #### Cómo colocar, mover y guardar muebles
 
-Desde cualquier lugar a pie, abre **Inventario → Mesa de trabajo → Mis huertas** y elige una parcela tuya. Verás el plano completo.
+Desde cualquier lugar a pie, abre **Inventario → Mesa de trabajo → Mis huertas** y elige una parcela tuya. Si compraste en el [mercadillo](#mercadillo-de-la-calle-mayor) antes de recibir la mesa de Axel, entra por **Inventario → Mis muebles**. Verás el plano completo.
 
 - **Para mover o girar un mueble**, toca cualquiera de las casillas que ocupa y pulsa **Mover o girar**. Dentro de la misma huerta conserva todo su contenido. Si estás junto a un mueble de almacenamiento también puedes abrirlo y pulsar **Mover**.
 - **Para guardarlo en el inventario**, selecciónalo en el plano y pulsa **Guardar**. Tiene que estar vacío. Para llevarlo a otra huerta, guárdalo y vuelve a colocarlo allí.

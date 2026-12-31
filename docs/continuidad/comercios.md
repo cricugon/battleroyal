@@ -48,7 +48,14 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | [El Vespino de las huertas](pueblo.md#el-vespino-de-las-huertas) | «¿Te echo un pulpo pal Vespino? Siete días pa criar una sandía y en la primera curva, gazpacho.» | Se refiere al pulpo elástico para atar la carga. Los siete días de riego son reales. El pulpo y el gazpacho son ocurrencias, y la cosecha se conserva al viajar. |
 | [A ras de suelo](misiones.md#a-ras-de-suelo) | «¿Te echo una toalla, piloto? Como subas Mayor con el kart y no frenes, te bañas en la fuente.» | Recupera el miedo de [Tú](personajes.md#tú) al bache de Correos. Puede salir antes de conocer al Mecánico. El baño es una exageración y la toalla no se vende. |
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
+| [El Mueblista](personajes.md#el-mueblista-y-sus-vecinos-de-puesto) | «¿Te echo un mantel? El de los muebles de Mayor dice que sus mesas no cojean. ¡Será en su casa, que aquí tengo el suelo torcío!» | [Oferta en Súper M](../../storeDialogue.js) para cualquiera. No da por hecha la visita al mercadillo. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
+
+## El puesto de muebles
+
+En el [mercadillo de Mayor](pueblo.md#el-mercadillo-de-mayor), [el Mueblista](personajes.md#el-mueblista-y-sus-vecinos-de-puesto) enseña el gallinero y toma la mesa de muestra como ejemplo. El [primer saludo](../../shared/marketIntro.js) se ve una vez por cuenta en Todos contra todos. Al [terminar o saltarlo](../../server/match.js) se abre el catálogo. En visitas posteriores se consulta directamente. Es una presentación sin recompensa. Se puede pasar de largo.
+
+El dueño del puesto pide el triple del [valor de los troncos](../../shared/woodBuyer.js) que lleva [cada receta](../../shared/furniture.js). El nivel y la mesa se exigen al fabricar. El cliente puede comparar precios, comprar o proponer menos a otro jugador. Los anuncios y las ofertas de cada vendedor se gestionan desde [Mis ventas](../../online/sales.js), junto con los del [tablón del bar](#el-tablón-de-ventas). Se apartan solo unidades guardadas. [La entrega y el cobro](../../server/salesBank.js) son simultáneos. Comprar un gallinero no sustituye [la lección de Axel](misiones.md#la-cuenta-de-la-vieja).
 
 ## El taller de Cristóbal
 
@@ -203,6 +210,8 @@ En ambos modos consigue que el jugador admita que conducía la mini. Dice que vi
 Para preparar la escena, consulta [las variantes del diálogo](../../shared/wine.js), [el permiso de entrada](../../shared/wineRun.js), [las tiras y las correderas](../../barEntrance.js), [la zona segura](../../shared/barNuevo.js), [el salón](../../barNuevoInterior.js), [las mesas y las paredes](../../barNuevoDecor.js), [la barra](../../barNuevoCounter.js) y [los gestos del Tabernero y la clientela](../../barNuevoPeople.js).
 
 ### El tablón de ventas
+
+Los anuncios de esta pared son de pájaros. Los muebles se compran en [el puesto de Mayor](#el-puesto-de-muebles).
 
 **Solo en Todos contra todos.** El pasillo entre las dos filas de mesas lleva al [tablón de la pared del fondo](../../barNuevoDecor.js), entre los abrigos y la pizarra de mus y dominó. Las [láminas de jilguero, canario y mirlo](../../salesBoardArt.js) adornan el corcho aunque esté vacío. Los anuncios dependen de lo que ofrezcan los jugadores.
 

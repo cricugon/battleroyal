@@ -5,16 +5,21 @@ import {ObjectId} from 'mongodb'
 import {Match} from '../dist/match.mjs'
 import {setupSalesBank} from '../server/salesBank.js'
 import {rollBird,lessonBird} from '../shared/birdSpecies.js'
+import {furniture,furniturePrice} from '../shared/furniture.js'
 
 // Las transacciones trabajan en una copia que se publica solo si terminan.
 // La sala y la cola de cuentas sí son las de la partida pública.
 function database(){
- const db={data:{users:new Map(),birdListings:new Map()}}
+ const db={data:{users:new Map(),birdListings:new Map(),furnitureListings:new Map()}}
  db.client={startSession:()=>({
   async withTransaction(operation){
    this.data=structuredClone(db.data)
    const result=await operation(this)
    db.data=this.data
+   if(db.lostReply){
+    db.lostReply=false
+    throw new Error('Respuesta perdida después de confirmar')
+   }
    return result
   },
   endSession(){}
@@ -32,14 +37,26 @@ function database(){
     if(!sellerId||sellerId===row?.sellerId)return structuredClone(row)
    },
    async insertOne(row,{session}){
-    if([...rows(session).values()].some(r=>r.bird.id===row.bird.id))throw Object.assign(new Error(),{code:11000})
+    if(row.bird&&[...rows(session).values()].some(r=>r.bird.id===row.bird.id))throw Object.assign(new Error(),{code:11000})
     rows(session).set(row._id,structuredClone(row))
    },
-   async updateOne({_id},update,{session}){
+   async updateOne({_id,...filter},update,{session}){
     const row=rows(session).get(String(_id))
     if(!row||db.failAccount===String(_id))return {matchedCount:0}
+    for(const [path,value] of Object.entries(filter)){
+     const current=row.wood?.[path.slice(5)]??null
+     if(value?.$gt!=null?!(current>value.$gt):current!==value)return {matchedCount:0}
+    }
     Object.assign(row,structuredClone(update.$set))
-    if(update.$inc)row.coins+=update.$inc.coins
+    for(const [path,n] of Object.entries(update.$inc??{})){
+     if(path==='coins')row.coins+=n
+     else{
+      assert.match(path,/^wood\./)
+      const key=path.slice(5)
+      row.wood??={}
+      row.wood[key]=(row.wood[key]??0)+n
+     }
+    }
     if(update.$push)(row.walletPending??=[]).push(update.$push.walletPending)
     return {matchedCount:1}
    },
@@ -232,4 +249,154 @@ test('Tablón · salir antes de confirmar o fallar entre los pagos deja el anunc
  assert.ok(!(await buy()).error)
  assert.equal(seller.wallet,180)
  assert.equal(buyer.wallet,20)
+})
+
+test('Mercadillo · catálogo completo sin nivel, mesa ni jaulas, precio del servidor y una entrega por pedido',async()=>{
+ const {buyer,run,user,db}=await fixture()
+ delete user(buyer).missions
+ delete user(buyer).birdGear
+ delete buyer.birdsDone
+ delete buyer.birdGear
+ const retail=(kind,price=furniturePrice(kind))=>run(buyer,'retail',{kind,price})
+ for(const kind of ['constructor','__proto__','logs','rev','bench','wood.rack',['rack'],null]){
+  assert.ok((await retail(kind,120)).error)
+ }
+ for(const price of [0,-5,1,1.5,'120',121,Number.MAX_SAFE_INTEGER+1]){
+  assert.ok((await retail('rack',price)).error)
+ }
+ assert.match((await retail('rack')).error,/monedas/)
+ assert.equal(user(buyer).wood,undefined)
+ let balance=user(buyer).coins=10000,rev=0
+ for(const [kind,{cost}] of Object.entries(furniture)){
+  assert.equal(furniturePrice(kind),6*cost)
+  const result=await retail(kind)
+  assert.deepEqual(result.listings,[],result.error)
+  assert.equal(result.wood[kind],1)
+  assert.equal(result.wood.rev,++rev)
+  assert.equal(result.coins,balance-=6*cost)
+  assert.equal(user(buyer).walletPending.at(-1).amount,-6*cost)
+  assert.equal(result.wood.bench,false)
+  assert.equal(result.birdsDone,false)
+ }
+ db.lostReply=true
+ const second=await retail('rack')
+ assert.equal(second.wood.rack,2)
+ assert.equal(second.wood.rev,rev+1)
+ assert.equal(user(buyer).coins,balance-120)
+ assert.equal(user(buyer).walletPending.length,rev+1)
+ assert.equal(buyer.birdGear,undefined)
+})
+
+test('Mis ventas · solo stock sin colocar, anuncios independientes, ofertas y retirada por el dueño',async()=>{
+ const {seller,buyer,third,bird,run,user,list,summary,db}=await fixture()
+ const id=(await list()).listings[0].id
+ const publish=()=>run(seller,'list',{kind:'shelf',price:55})
+ user(seller).farms={plot:{furniture:[{kind:'shelf'}]}}
+ assert.match((await publish()).error,/guardado/)
+ for(const kind of ['logs','bench','rev','trailer','__proto__',null]){
+  assert.ok((await run(seller,'list',{kind,price:45})).error)
+ }
+ user(seller).wood={shelf:2,logs:24,trailer:10,bench:true,rev:7}
+ db.lostReply=true
+ assert.equal((await publish()).wood.shelf,1)
+ const results=await Promise.all([publish(),publish()])
+ assert.equal(results.filter(r=>r.error).length,1)
+ const mine=(await run(seller,'mine')).listings
+ assert.equal(mine.length,3)
+ assert.deepEqual(mine.find(m=>m.bird).bird,bird)
+ assert.deepEqual(user(seller).wood,{shelf:0,logs:24,trailer:10,bench:true,rev:9})
+ const board=await run(buyer,'board'),market=await run(buyer,'market')
+ assert.deepEqual(board.listings.map(a=>a.id),[id])
+ assert.equal(market.listings.length,2)
+ const [listing,other]=market.listings.map(a=>a.id)
+ assert.notEqual(listing,other)
+ assert.deepEqual(market.listings[0],{id:listing,kind:'shelf',seller:'Ana',mine:false,price:55})
+ const bid={listing,price:27,market:true}
+ for(const action of ['offer','buy']){
+  assert.ok((await run(buyer,action,{...bid,listing:id})).error)
+  assert.ok((await run(buyer,action,{...bid,market:false})).error)
+ }
+ assert.ok((await run(seller,'offer',bid)).error)
+ assert.ok((await run(buyer,'offer',{...bid,price:55})).error)
+ assert.ok((await run(buyer,'withdraw',{listing})).error)
+ await run(buyer,'offer',{listing:id,price:70})
+ const propose=async()=>(await run(buyer,'offer',bid)).listings.find(a=>a.id===listing).myOffer.id
+ const first=await propose()
+ assert.equal(await summary(seller.id),2)
+ assert.equal(seller.saleOffers,2)
+ assert.deepEqual((await run(third,'market')).listings,market.listings)
+ assert.ok(!(await run(seller,'reject',{listing,offer:first})).error)
+ assert.equal(seller.saleOffers,1)
+ const offer=await propose()
+ assert.ok((await run(third,'cancel',{listing,offer,market:true})).error)
+ assert.ok(!(await run(buyer,'cancel',{listing,offer,market:true})).error)
+ await propose()
+ const withdrawal=await run(seller,'withdraw',{listing})
+ assert.equal(withdrawal.wood.shelf,1)
+ assert.equal(withdrawal.wood.rev,10)
+ assert.equal(withdrawal.listings.length,2)
+ assert.ok((await run(seller,'withdraw',{listing})).error)
+ assert.equal(await summary(seller.id),1)
+ assert.equal(user(buyer).walletPending,undefined)
+})
+
+test('Mercadillo · dos compradores y fallo entre pagos dejan una sola entrega y un solo cobro',async()=>{
+ const {seller,buyer,third,run,user,match,db}=await fixture()
+ user(seller).wood={cabin:1}
+ const listing=(await run(seller,'list',{kind:'cabin',price:90})).listings[0].id
+ match.players.delete(seller.id)
+ const buy=p=>run(p,'buy',{listing,market:true,price:90,kind:'table'})
+ db.failAccount=buyer.id
+ assert.ok((await buy(buyer)).error)
+ assert.equal(user(seller).coins,100)
+ assert.equal(user(seller).walletPending,undefined)
+ assert.equal(user(buyer).wood,undefined)
+ delete db.failAccount
+ const buyers=[buyer,third],results=await Promise.all(buyers.map(buy))
+ assert.equal(results.filter(r=>r.error).length,1)
+ const winner=buyers[results.findIndex(r=>!r.error)]
+ assert.equal(winner.wallet,10)
+ assert.equal(winner.wood.cabin,1)
+ assert.equal(winner.wood.table,0)
+ assert.equal(user(seller).wood.cabin,0)
+ assert.equal(user(seller).coins,190)
+ assert.equal(user(seller).walletPending.length,1)
+ assert.match(user(seller).walletPending[0].label,/Mercadillo.*Cabaña/)
+ assert.equal(user(buyer).coins+user(third).coins,110)
+ assert.deepEqual((await run(buyer,'market')).listings,[])
+})
+
+test('Mercadillo · aceptación sin conexión, revisión vigente y sincronización sin pisar cambios posteriores',async()=>{
+ const {seller,buyer,run,user,match,sync}=await fixture()
+ for(const p of [seller,buyer]){
+  delete user(p).missions
+  delete p.birdsDone
+  delete p.birdGear
+ }
+ user(seller).wood={aviary:1}
+ const listing=(await run(seller,'list',{kind:'aviary',price:90})).listings[0].id
+ const offer=(await run(buyer,'offer',{listing,market:true,price:65})).listings[0].myOffer.id
+ const accept=()=>run(seller,'accept',{listing,offer,price:1})
+ match.players.delete(buyer.id)
+ user(buyer).coins=64
+ assert.match((await accept()).error,/monedas/)
+ delete seller.saleOffers
+ await sync(seller)
+ assert.equal(seller.saleOffers,1)
+ assert.equal(seller.birdGear,undefined)
+ user(buyer).coins=90
+ user(buyer).wood={rev:12,logs:7,rack:2}
+ assert.deepEqual((await accept()).listings,[])
+ assert.ok((await accept()).error)
+ assert.equal(user(buyer).coins,25)
+ assert.equal(seller.wallet,165)
+ assert.equal(seller.saleOffers,0)
+ assert.deepEqual(user(buyer).wood,{rev:13,logs:7,rack:2,aviary:1})
+ match.players.set(buyer.id,buyer)
+ await sync(buyer)
+ assert.equal(buyer.wood.aviary,1)
+ assert.equal(buyer.wallet,25)
+ buyer.wood={rev:14,logs:7,rack:3,aviary:1}
+ await sync(buyer)
+ assert.equal(buyer.wood.rack,3)
 })

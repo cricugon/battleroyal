@@ -156,6 +156,8 @@
 #bag .bg-empty h4{font-size:22px;color:#dfe3e3}
 #bag .bg-empty p{max-width:230px;font-size:14px;line-height:1.35}
 #bag .bg-row{gap:11px;padding:8px 0;border-bottom:1px solid var(--bg-line);min-height:53px}
+#bag .bg-furniture>svg{width:clamp(47px,7vw,68px);height:auto;stroke:none;flex:none}
+#bag .bg-furniture .bg-btn{min-height:44px;touch-action:manipulation}
 #bag .bg-trophies{margin-left:auto;min-width:60px;min-height:42px;border-radius:6px;background:var(--accent);color:#18242a;font:18px Cond,sans-serif}
 #bag .bg-row[data-bird-id]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:7px}
 #bag .bg-row.bg-sale-bird{grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr)}
@@ -255,6 +257,9 @@
  #bag .bg-footer{gap:9px;min-height:68px;padding-block:10px}
  #bag .bg-footer .bg-icon{width:32px}
  #bag .bg-footer .bg-btn{padding:0 13px;font-size:15px}
+}
+@media(max-width:405px){
+ #bag .bg-furniture .bg-btn{max-width:83px}
 }
 @media(max-height:550px){
  #bag{--bg-pad:16px;padding-block:6px}
