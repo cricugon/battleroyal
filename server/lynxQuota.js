@@ -1,5 +1,6 @@
 import {ObjectId} from 'mongodb'
 import {dayAt} from '../shared/farming.js'
+import {lynxNotice} from './lynxNotice.js'
 
 // Una vez acreditado el permiso, reservar el reclamo diario de esta
 // cuenta por separado del máximo de fauna de la sala.
@@ -10,7 +11,7 @@ export function setupLynxBait(db,match){
   match.counter.beginTrade(p)
   const task=users.updateOne({_id,'missions.ambush.runs':{$gt:0},$or:[{lynxBaitDay:null},{lynxBaitDay:{$lt:day}}]},
    {$set:{lynxBaitDay:day}}).then(async({matchedCount})=>{
-    if(!matchedCount)return match.notice(p,'Ya has puesto un cebo de lince hoy.')
+    if(!matchedCount)return lynxNotice(match,p,'personal')
     if(!place())await users.updateOne({_id,lynxBaitDay:day},{$unset:{lynxBaitDay:1}})
    }).catch(()=>match.notice(p,'No se pudo confirmar el reclamo de lince.'))
    .finally(()=>{match.counter.endTrade(p);pending.delete(task)})

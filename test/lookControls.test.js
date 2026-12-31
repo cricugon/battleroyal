@@ -25,6 +25,25 @@ function setup(touch=false){
  return {doc,canvas,pointer,state,emit,move}
 }
 
+test('Cerrar la mochila antes de que el ratón se suelte no tapa el aviso con la pausa',()=>{
+ const {doc,canvas,pointer,state,emit}=setup()
+ doc.pointerLockElement=canvas
+ emit(doc,'pointerlockchange')
+ state.playing=false
+ pointer.reset()
+ state.playing=true
+ pointer.start(true)
+ doc.pointerLockElement=null
+ emit(doc,'pointerlockchange')
+ assert.equal(state.pauses,0)
+ // Una salida normal con Escape sigue abriendo el menú.
+ doc.pointerLockElement=canvas
+ emit(doc,'pointerlockchange')
+ doc.pointerLockElement=null
+ emit(doc,'pointerlockchange')
+ assert.equal(state.pauses,1)
+})
+
 test('El ratón de la tablet gira sin pulsar incluso sin captura y sin deltas nativos',()=>{
  const {doc,canvas,pointer,state,emit,move}=setup()
  pointer.start(false)

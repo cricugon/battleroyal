@@ -452,12 +452,17 @@ export function createWildlife(rng=Math.random){
   })
   else show()
  }
+ function lynxBlock(at){
+  if(lynxQuota.count>=6&&lynxQuota.day===dayAt(at))return 'daily'
+  if(at<lynxQuota.nextAt)return 'hour'
+  if(lynxPending)return 'pending'
+  if(lynxAt===Infinity)return 'active'
+ }
  function lure({id,species,x,z,at},cabins){
   if(id==null||lures.has(id)||!Number.isFinite(at)||!Number.isFinite(x)||!Number.isFinite(z))return false
   const lynx=species==='lynx'
   if(!lynx&&species!=='boar'&&species!=='deer')return false
-  if(lynx&&(lynxPending||lynxAt===Infinity||at<lynxQuota.nextAt||
-    lynxQuota.count>=6&&lynxQuota.day===dayAt(at)))return false
+  if(lynx&&lynxBlock(at))return false
   const from=lureRoute({x,z},cabins,rng)
   if(!from)return false
   const arrival=at+60000+round(rng()*60000)
@@ -713,5 +718,5 @@ export function createWildlife(rng=Math.random){
   }
   return true
  }
- return {animals,tick,noise,trace,hit,reserveDeer,releaseDeer,lynxQuota,lures,lure,nextId:()=>++serial}
+ return {animals,tick,noise,trace,hit,reserveDeer,releaseDeer,lynxQuota,lynxBlock,lures,lure,nextId:()=>++serial}
 }

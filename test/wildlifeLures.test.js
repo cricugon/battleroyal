@@ -216,9 +216,11 @@ test('El reclamo del lince comparte reserva, máximo diario y espera tras la mue
  w.lynxQuota.reserve=(now,next,ok)=>{assert.equal(next.count,6);show=ok}
  const l=w.lure(input)
  assert.ok(l)
+ assert.equal(w.lynxBlock(at),'pending')
  assert.equal(w.lure({...input,id:2}),false)
  w.tick(l.arrival,.1,[vegaEntry])
  assert.equal(lynx(w).length,0)
+ assert.equal(w.lynxBlock(l.arrival),'active')
  assert.equal(w.lure({...input,id:2}),false)
  show()
  w.tick(l.arrival+1000,.1,[vegaEntry])
@@ -231,7 +233,9 @@ test('El reclamo del lince comparte reserva, máximo diario y espera tras la mue
  assert.equal(w.lures.size,0)
  assert.equal(w.lure({...input,at:death+3600001}),false)
  w.lynxQuota.count=1
+ assert.equal(w.lynxBlock(death+3599999),'hour')
  assert.equal(w.lure({...input,at:death+3599999}),false)
+ assert.equal(w.lynxBlock(death+3600000),undefined)
  assert.ok(w.lure({...input,at:death+3600000}))
 })
 

@@ -238,6 +238,17 @@ test('A la espera · fabricar y poner un cebo de lince conserva las aves y consu
  assert.deepEqual(me.birdGear.birds,birds)
  const {x,z}=huntTowers[0]
  Object.assign(player,{x:x-20,z,y:vegaHeight(x-20,z),deck:null,yaw:Math.PI/2,jump:0})
+ const quota=match.hunting.wild.lynxQuota
+ quota.nextAt=Math.ceil(match.now/1000)*1000+120000
+ const time=new Date(quota.nextAt).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hourCycle:'h23'})
+ const wait=once(socket,'notice',{signal:AbortSignal.timeout(5000)})
+ socket.emit('action',{type:'hunt',action:'bait',id:'lynxBait'})
+ const [text,duration]=await wait
+ assert.ok(text.includes(time),text)
+ assert.equal(duration,4000)
+ await nextState(socket,me=>!player.trading&&me.bag.lynxBait===1)
+ assert.equal((await users.findOne({_id})).lynxBaitDay,undefined)
+ quota.nextAt=0
  socket.emit('action',{type:'hunt',action:'bait',id:'lynxBait'})
  await nextState(socket,me=>me.huntWait&&!me.bag.lynxBait)
  assert.equal(match.hunting.wild.lures.get(player.id).species,'lynx')

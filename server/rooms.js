@@ -27,7 +27,7 @@ class Room{
   this.match=new Match({
    record,duel,echato:!duel,history:new MatchLog(save),publicRewards,
    emit:(event,data)=>this.emit(event,data),
-   tell:(id,event,data)=>this.sockets.get(id)?.emit(event,data)
+   tell:(id,event,...args)=>this.sockets.get(id)?.emit(event,...args)
   })
   if(duel)this.id=randomUUID()
   this.voice=new BarVoice(this.sockets,process.env,duel?'duel':'public')

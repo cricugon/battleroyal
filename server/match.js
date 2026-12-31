@@ -528,7 +528,7 @@ export class Match{
  warnBlessed(p){
   this.notice(p,blessingMessage(this.blessings.get(p.id)-this.now))
  }
- notice(p,text){this.tell(p.id,'notice',text)}
+ notice(p,text,...duration){this.tell(p.id,'notice',text,...duration)}
  carState(car){
   const {id,x,y,z,yaw}=car,model=missionVehicle(car)
   return {id,x,y,z,yaw,...carCondition(car),

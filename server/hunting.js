@@ -7,6 +7,7 @@ import {atHunter,monteroReturnMs} from '../shared/montero.js'
 import {inVega,plotAt,canMoveVega,vegaHeight} from '../shared/vega.js'
 import {huntTowerFootprint} from '../shared/huntTowers.js'
 import {baitError} from '../shared/huntBait.js'
+import {lynxNotice} from './lynxNotice.js'
 import {shotDamage} from '../shared/ballistics.js'
 import {floorY,rayLimit} from '../shared/physics.js'
 
@@ -146,7 +147,8 @@ export class Hunting{
    if(p.dead||!p.connected||m.players.get(p.id)!==p||!(p.bag[id]>0)||wild.lures.has(p.id))return false
    const bait=wild.lure({id:p.id,species,x,z,at:m.now},p.cabins)
    if(!bait){
-    m.notice(p,lynx?'Ahora no puede acudir un lince.':'Busca un claro con sitio para que se acerque el animal.')
+    if(lynx)lynxNotice(m,p,wild.lynxBlock(m.now))
+    else m.notice(p,'Busca un claro con sitio para que se acerque el animal.')
     return false
    }
    m.consume(p,id,1)

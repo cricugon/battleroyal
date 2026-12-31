@@ -5,8 +5,33 @@ import {MongoClient,ObjectId} from 'mongodb'
 import {setupLynxQuota,setupLynxBait} from '../server/lynxQuota.js'
 import {createWildlife} from '../shared/wildlife.js'
 import {vegaEntry} from '../shared/vega.js'
+import {dayAt} from '../shared/farming.js'
+import {lynxNotice} from '../server/lynxNotice.js'
 
 const uri=process.env.MONGO_TEST_URI
+test('El aviso del lince respeta la hora de Madrid, la medianoche y el primer segundo disponible',()=>{
+ const wild=createWildlife(),quota=wild.lynxQuota
+ function retry(now,next,count=1,personal=false){
+  const at=Date.parse(now)
+  Object.assign(quota,{day:dayAt(at),count,nextAt:Date.parse(next)})
+  let message
+  const reason=personal?'personal':wild.lynxBlock(at)
+  lynxNotice({now:at,hunting:{wild},notice(_,text,duration){
+   assert.equal(duration,4000)
+   message=text
+  }},{},reason)
+  return message
+ }
+ assert.match(retry('2026-12-31T01:01:00Z','2026-12-31T01:10:40Z'),/02:10:40 \(Madrid\)/)
+ assert.match(retry('2026-07-14T08:00:00Z','2026-07-14T08:21:38.100Z'),/10:21:39/)
+ assert.match(retry('2026-03-29T00:55:00Z','2026-03-29T01:05:00Z'),/03:05:00/)
+ assert.match(retry('2026-10-25T00:55:00Z','2026-10-25T01:05:00Z'),/02:05:00/)
+ assert.match(retry('2026-07-14T21:40:00Z','2026-07-14T21:45:00Z',6),/Cupo.*mañana a las 00:00 /)
+ for(const personal of [true,false]){
+  assert.match(retry('2026-12-31T22:42:00Z','2026-12-31T23:19:12Z',6,personal),/mañana a las 00:19:12/)
+ }
+})
+
 test('El cebo de lince admite una colocación válida por cuenta y día de Madrid',{skip:!uri},async t=>{
  const client=await MongoClient.connect(uri)
  const db=client.db('lynx_lure_'+randomUUID())
@@ -15,9 +40,9 @@ test('El cebo de lince admite una colocación válida por cuenta y día de Madri
  await db.collection('users').insertOne({_id,missions:{ambush:{runs:1}}})
  const when=Date.parse('2026-07-14T23:59:58+02:00')
  const counter={beginTrade(){},endTrade(){}}
- let count=0
+ let count=0,last
  function reserve(now,success=true){
-  const m={now,counter,hunting:{},notice(){}}
+  const m={now,counter,hunting:{},notice(_,text){last=text}}
   const flush=setupLynxBait(db,m)
   m.hunting.reserveLynxBait(p,()=>{if(success)count++;return success})
   return flush()
@@ -27,6 +52,7 @@ test('El cebo de lince admite una colocación válida por cuenta y día de Madri
  assert.equal(count,1)
  await reserve(when+1000)
  assert.equal(count,1)
+ assert.match(last,/Ya pusiste cebo de lince hoy.*mañana a las 00:00/)
  await reserve(when+3000)
  assert.equal(count,2)
 })

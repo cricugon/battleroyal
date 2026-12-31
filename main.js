@@ -215,10 +215,10 @@ export async function game(socket,duel,accountId,openWallet){
   clearTimeout(tipTimer);by('tip').textContent=s;by('tip').style.opacity=s?1:0
   tipTimer=setTimeout(()=>by('tip').style.opacity=0,4100)
  }
- function message(s){
+ function message(s,duration=1750){
   games?.announce(s)
   clearTimeout(messageTimer);by('status').textContent=s;by('status').style.opacity=1
-  messageTimer=setTimeout(()=>by('status').style.opacity=0,1750)
+  messageTimer=setTimeout(()=>by('status').style.opacity=0,duration)
  }
  function show(id){
   if(id!=='play')fishSpace.close()

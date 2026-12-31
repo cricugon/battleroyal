@@ -23,6 +23,9 @@ export function bindLookControls(canvas,{touch,enabled,playing,enter,look,button
   drag=mouse=null
   settings?.cancel()
   if(touch)releaseMouse()
+  // Al abrir la mochila se suelta el ratón a propósito. Si se pulsa
+  // «Poner» enseguida, el evento de salida puede llegar ya en la partida.
+  else if(!playing())locked=false
   held.clear()
  }
  function capture(){
