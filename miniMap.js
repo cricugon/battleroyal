@@ -262,7 +262,7 @@ export function createMiniMap(p,interval,perimeter,cars=[]){
   const lake=inLake(x,z),fishing=perimeter===DUEL_BOUNDS||lake?null:fishingPoint(p)
   const river=perimeter===DUEL_BOUNDS||lake?null:p.crayfishMarker
   const birdKey=[p.birdMarker?.kind,p.birdMarker?.label,p.birdMarker?.x,p.birdMarker?.z,...(p.birdPins??[]).map(s=>s.id+s.kind)].join('|')
-  const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.bikeMarker?.x,p.pigMarker?.x,p.pigMarker?.z,p.navaOwned?.join()].join('|')
+  const julesKey=[p.julesMarker?.kind,p.julesMarker?.x,p.julesMarker?.z,p.bikeMarker?.x,p.pigMarker?.x,p.pigMarker?.z,p.navaOwned?.join(),p.navaRented?.join(),p.vegaRented?.join()].join('|')
   if(!force&&julesKey===view.julesKey&&birdKey===view.birdKey&&!moved&&yaw===view.yaw&&drops===previousDrops&&free===previousFree&&
    job?.x===previousMission?.x&&job?.z===previousMission?.z&&job?.kind===previousMission?.kind&&
    p.forageMarker?.kind===previousForage&&p.housingMarker?.kind===previousHousing&&

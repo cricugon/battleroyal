@@ -3,7 +3,7 @@ import {insideCabin,inCabin} from './shared/cabin.js'
 import {huntingTrip} from './shared/poaching.js'
 import {atEntry,atTurn,atFarEnd,gateHere,atNava,atNavaEnd} from './shared/vegaTravel.js'
 import {bikeParkAt} from './shared/bikeParks.js'
-import {inNava,navaPlotAt} from './shared/nava.js'
+import {inNava,navaPlotAt,canFarmNava} from './shared/nava.js'
 import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
 import {julesShop} from './julesShop.js'
@@ -24,7 +24,10 @@ import {addCubillo} from './cubillo.js'
 import {atlas,hectares,cubilloMap} from './vegaMap.js'
 import {boleaBoard} from './boleaBoard.js'
 import {navaBoard} from './navaBoard.js'
+import {rentActions,rentChanged,rentLegend,rentLabel,rentSuccess,canFarmVega} from './rentBoard.js'
 import {fieldView,manual} from './vegaField.js'
+import {atFieldPost} from './fieldPosts.js'
+import {fillGuide,navaManual} from './fieldGuide.js'
 import {createVegaHands} from './vegaHands.js'
 import {touchDevice} from './touchDevice.js'
 import {createWoodWorkshop} from './online/wood.js'
@@ -45,15 +48,16 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
  dialog.setAttribute('aria-labelledby','vgPanelTitle')
  dialog.className=book.className='vgWindow'
  document.body.append(dialog,book)
- const read=()=>{
-  book.innerHTML='<header><h2>Manual de la huerta</h2><button aria-label="Cerrar manual">✕</button></header>'+manual()
+ const read=nava=>{
+  book.innerHTML='<header><h2>Guía de la '+(nava?'Nava':'Vega')+'</h2><button aria-label="Cerrar manual">✕</button></header><section></section>'
+  fillGuide(book.querySelector('section'),nava?navaManual():manual())
   book.querySelector('button').onclick=()=>book.close()
   book.showModal()
   book.querySelector('article').focus()
  }
  const help=document.createElement('button')
  help.textContent='Huertas'
- help.onclick=read
+ help.onclick=()=>read(false)
  document.querySelector('#pausemenu .footmenu')?.prepend(help)
  addVegaSign(scene)
  const touch=touchDevice(),farms={},stamps={}
@@ -101,14 +105,14 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    <button data-solares aria-pressed="${lots}">Solares<span> · Bolea</span></button>
    ${p.navaUnlocked?`<button data-nava aria-pressed="${nava}">La Nava<span> · Secano</span></button>`:''}
   </nav>`:''}
-  <button data-help ${lots||nava?'hidden':''}>Manual</button><button data-exit aria-label="Cerrar">✕</button></header>
+  <button data-help ${lots?'hidden':''}>Manual</button><button data-exit aria-label="Cerrar">✕</button></header>
   <section></section><output role="status">${lots?'Consultando los solares…':nava?'Consultando las parcelas de secano…':'Consultando las huertas…'}</output>`
   if(tab){
    dialog.querySelector('[data-huertas]').onclick=()=>{if(lots||nava)board(true)}
    dialog.querySelector('[data-solares]').onclick=()=>{if(!lots)parcels(false)}
    if(p.navaUnlocked)dialog.querySelector('[data-nava]').onclick=()=>{if(!nava)parcels(true)}
   }
-  dialog.querySelector('[data-help]').onclick=read
+  dialog.querySelector('[data-help]').onclick=()=>read(nava)
   dialog.querySelector('[data-exit]').onclick=()=>finish()
   if(!dialog.open)dialog.showModal()
   else dialog.querySelector('.vgTabs [aria-pressed=true]')?.focus()
@@ -235,16 +239,19 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
   let data,plot,detail,queued=false
   const get=s=>body.querySelector(s)
   function draw(){
-   plot=atGate||plots.find(t=>data.owned.includes(t.id))||plots[0]
+   plot=atGate||plots.find(t=>data.owned.includes(t.id)||data.rents?.[t.id]?.mine)||plots[0]
    body.innerHTML=`<div class="vgBoard">
-    <div class="vgLegend"><span>Libre</span><span>Con dueño</span><span>En venta</span><span></span><b></b></div>
+    <div class="vgLegend"><span>Libre</span><span>Con dueño</span><span>En venta</span><span data-own></span><span data-rents></span><b></b></div>
     ${atlas(p)}
     <div class="vgIds">${plots.map(t=>`<button data-lot="${t.id}">${t.id}</button>`).join('')}</div>
     <aside></aside></div>`
    detail=get('aside')
    for(const b of body.querySelectorAll('[data-lot]')){
     const i=plots.findIndex(t=>t.id===b.dataset.lot)
-    b.onclick=()=>select(plots[i])
+    b.onclick=()=>{
+     select(plots[i])
+     detail.scrollIntoView({block:'nearest'})
+    }
     b.onkeydown=e=>{
      const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key]
      if(!step)return
@@ -259,20 +266,25 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    const old=data
    data=r
    if(!old)draw()
-   get('.vgLegend span:last-of-type').textContent='Tuyas '+data.owned.length+'/'+plotLimit
+   get('.vgLegend [data-own]').textContent='Tuyas '+data.owned.length+'/'+plotLimit
+   get('.vgLegend [data-rents]').textContent=rentLegend(data.rents)
    get('.vgLegend b').textContent=money(data.coins)
    for(const b of body.querySelectorAll('[data-lot]')){
     const key=b.dataset.lot,own=data.owned.includes(key),owner=data.owners[key],ad=data.listings[key]
+    const rent=data.rents?.[key]
     b.classList.toggle('own',own)
-    b.classList.toggle('sold',!!owner&&!own&&!ad)
+    b.classList.toggle('rent',!!rent&&!rent.tenant)
+    b.classList.toggle('rented',!!rent?.mine)
+    b.classList.toggle('sold',!!owner&&!own&&!ad&&!rent?.mine)
     b.classList.toggle('sale',!!ad)
     const who=own?'tuya':owner?'de '+owner:'libre'
-    b.setAttribute('aria-label','Parcela '+key+', '+who+(ad?', en venta por '+money(ad.price):''))
+    b.setAttribute('aria-label','Parcela '+key+', '+who+(ad?', en venta por '+money(ad.price):rent?', '+rentLabel(rent):''))
    }
    // Una actualización de otra parcela no debe borrar el precio que se está
    // escribiendo ni sustituir el anuncio que el comprador está confirmando.
    const k=plot.id,ad=data.listings[k],before=old?.listings[k]
-   const changed=old&&(old.owners[k]!==data.owners[k]||before?.id!==ad?.id||before?.price!==ad?.price)
+   const changed=old&&(old.owners[k]!==data.owners[k]||before?.id!==ad?.id||before?.price!==ad?.price||
+    rentChanged(old.rents?.[k],data.rents?.[k]))
    if(!old||reset||changed||!data.owned.includes(k)&&(old.coins!==data.coins||old.owned.length!==data.owned.length)){
     select(plot)
     if(changed&&!reset)status('La parcela '+k+' ha cambiado. Revisa los nuevos datos.',true)
@@ -285,6 +297,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
   function select(t,mode=''){
    plot=t
    const owned=data.owned.includes(t.id),owner=data.owners[t.id],ad=data.listings[t.id]
+   const rent=data.rents?.[t.id]
    const price=ad?.price??t.price,full=data.owned.length>=plotLimit
    const canBuy=account()&&!full&&data.coins>=price
    const active=detail.contains(document.activeElement)
@@ -296,7 +309,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    detail.innerHTML=`<div><small>Parcela ${t.id}</small><h3>${hectares(t)}</h3>
     <span>${t.area.toLocaleString('es-ES')} m² · ${t.area/6.25} casillas</span><p></p></div>
     <div>${!owner||ad?`<b>${money(price)}</b>`:''}</div>`
-   detail.querySelector('p').textContent=(owned?'Tuya':owner?'De '+owner:'Libre')+(ad?' · En venta':'')
+   detail.querySelector('p').textContent=(owned?'Tuya':owner?'De '+owner:'Libre')+(ad?' · En venta':rent?' · '+rentLabel(rent):'')
    const actions=detail.lastElementChild
    function button(key,title,click,primary=false){
     const b=document.createElement('button')
@@ -305,14 +318,17 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
     actions.append(b)
     return b
    }
+   const renting=town&&account()&&(rent||mode==='offerRent')
    let hint
    if(!town){
-    if(owned&&atEntry(p))button('go','Ir a mi puerta',()=>travel(t.id),true)
-     if(p.navaUnlocked&&atEntry(p))button('navaEnd','Ir a la Nava',()=>travel('navaEnd'))
-    if(atEntry(p)||data.owned.includes(atGate?.id))button('return','Volver a Robledo',()=>travel('town'))
-    hint='Para comprar o vender, ve al despacho de la derecha del Ayuntamiento.'
-   }else if(!account())hint='Inicia sesión para comprar, vender y cultivar.'
-   else if(owned){
+    if((owned||rent?.mine)&&atEntry(p))button('go','Ir a mi puerta',()=>travel(t.id),true)
+    if(p.navaUnlocked&&atEntry(p))button('navaEnd','Ir a la Nava',()=>travel('navaEnd'))
+    if(atEntry(p)||data.owned.includes(atGate?.id)||data.rents?.[atGate?.id]?.mine)button('return','Volver a Robledo',()=>travel('town'))
+    hint='Para comprar, vender o gestionar un rento, ve al despacho de la derecha del Ayuntamiento.'
+   }else if(!account())hint='Inicia sesión para comprar, vender, alquilar y cultivar.'
+   else if(renting){
+    hint=rentActions({data,plot:t.id,maxDaily:t.price,mode,actions,button,status,label,money,save,select:m=>select(t,m),refresh:()=>save({type:'list'},true)})
+   }else if(owned){
     const list=price=>save({type:'listSale',plot:t.id,price,listing:ad?.id})
     if(mode==='edit'){
      actions.innerHTML=`<label>Precio en monedas<input inputmode="numeric" autocomplete="off" data-price value="${ad?.price??''}"></label>
@@ -346,6 +362,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
     }else{
      button('sell',ad?'Cambiar precio':'Poner en venta',()=>select(t,'edit'),true)
      if(ad)button('remove','Retirar anuncio',()=>select(t,'withdraw'))
+     else button('offerRent','Poner a rento',()=>select(t,'offerRent'))
      hint=ad?'Hasta que alguien la compre, puedes seguir cultivándola y cuenta para el límite de '+plotLimit+' huertas.':data.vespino?giftInfo(data.vespino):'Tú eliges a qué precio ponerla en venta.'
     }
    }else if(owner&&!ad)hint='Esta huerta no está en venta. Elige otra en el plano.'
@@ -358,15 +375,15 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
      !canBuy?'Te falta'+(price-data.coins===1?'':'n')+' '+money(price-data.coins)+'.':
      !data.vespino?'Con tu primera huerta te regalamos un Vespino clásico.':'Todos podrán visitarla. Solo tú podrás cultivarla.'
    }
-   if(mode)button('cancel','Cancelar',()=>select(t))
-   if(mode!=='edit'&&(mode||active))(actions.querySelector('button:enabled')||get('.vgIds [aria-pressed=true]')).focus()
+   if(mode&&!renting)button('cancel','Cancelar',()=>select(t))
+   if(mode!=='edit'&&(!mode||!renting)&&(mode||active))(actions.querySelector('button:enabled')||get('.vgIds [aria-pressed=true]')).focus()
    status(hint)
    center()
    if(mode)detail.scrollIntoView({block:'nearest'})
   }
   // El servidor admite una solicitud por jugador. Agrupar avisos y
   // descartar una confirmación si se renovó su ficha mientras esperaba.
-  function save(q){
+  function save(q,refresh=false){
    const read=q.type==='list',controls=detail?.lastElementChild
    if(read?queued:body.inert)return
    if(read)queued=true
@@ -381,10 +398,11 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
      }
      const r=await request(q)
      if(id!==serial)return
-     if(r.owners)update(r,!read&&!r.error)
+     if(r.owners)update(r,refresh||!read&&!r.error)
      if(r.error)return status(r.error,true)
      if(q.type==='buy')status(r.gift?'¡Tu primera huerta! '+giftInfo(r.vespino):'Ya es tuya. Sigue el ramal derecho de la bajada al cementerio hasta la Vega.')
      if(q.type==='listSale')status(q.price===null?'Anuncio retirado. La huerta sigue siendo tuya.':q.plot+' en venta por '+money(q.price)+'. Sigue siendo tuya hasta que alguien la compre.')
+     if(q.type==='rent')status(rentSuccess(q))
     }catch{if(id===serial)status(read?'No se ha podido consultar el registro.':'No se pudo confirmar. Vuelve a consultar el tablón.',true)}
     finally{
      if(!read&&id===serial){
@@ -420,7 +438,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
   reloadBoard?.()
  }
  async function work(t){
-  if(working||!t||!p.vegaOwned?.includes(t.id)||p.hunt||p.huntFocus)return
+  if(working||!t||!canFarmVega(p,t.id)||p.hunt||p.huntFocus)return
   const token=working={id:t.id}
   const failed=msg=>{
    if(working!==token)return
@@ -445,6 +463,15 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
  function act(){
   if(control("KeyE"))return true
   if(!context||dialog.open||workshop.open)return false
+  if(context.guide){
+   const nava=context.guide==='nava'
+   const body=panel('Guía de la '+(nava?'Nava':'Vega'),'Ayuntamiento de Robledo')
+   dialog.querySelector('[data-help]').hidden=true
+   fillGuide(body,nava?navaManual():manual())
+   status('Todos contra todos · Puedes gestionar el rento en el tablón del Ayuntamiento.')
+   body.querySelector('article').focus()
+   return true
+  }
   if(context==='coop'){visit.act();return true}
   if(context.cabin){
    workshop.decorate(context.plot,context.cabin.cell)
@@ -501,7 +528,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
   }
   wasNava=secano
   const here=inVega(p.x,p.z),t=here&&plotAt(p.x,p.z),owned=p.vegaOwned??[]
-  if(working&&(working.id!==t?.id||!owned.includes(t.id)||p.hunt))stow()
+  if(working&&(working.id!==t?.id||!canFarmVega(p,t.id)||p.hunt))stow()
   field?.update(enabled&&!dialog.open)
   if(here){
    zone??=createVega(scene)
@@ -522,6 +549,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
   trophyCard(cabin,position,p.yaw)
   const coopAction=visit.paint(free&&!mission&&!working&&!p.vehicle&&!p.hunt&&!p.huntFocus&&t&&owned.includes(t.id)?t.id:null,position)
   if(free){
+   const guide=(here||secano)&&!mission&&!working&&atFieldPost(p)
    const truck=!mission&&!working&&onFoot(p)&&truckFor(cars,p.id)
    if(mission?.kind==='nava'){
     if(mission.phase==='travel'&&p.vehicle===mission.carId&&atTurn(p)){
@@ -538,14 +566,17 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    else if(truck&&atTrailer(p,truck)){
     context='trailer'
     text='Mover leña · Carro '+(p.wood?.trailer??0)+'/'+truckCapacity
+   }else if(guide){
+    context={guide}
+    text='Leer guía de la '+(guide==='nava'?'Nava':'Vega')
    }else if(!p.vehicle&&bikeParkAt(p)){context='bike';text='Recoger mi Vespino'}
    else if(!mission&&secano){
     if(atNava(p)){context='return';text='Volver a Robledo'}
     else if(atNavaEnd(p)){context='vega';text='Continuar a la Vega'}
-    else if(parcel&&!p.vehicle&&p.navaOwned?.includes(parcel.id)&&p.navaFields?.[parcel.id]){
+    else if(parcel&&!p.vehicle&&canFarmNava(p,parcel.id)&&p.navaFields?.[parcel.id]){
      const f=p.navaFields[parcel.id]
      if(!f.tool||now()>=f.since+passMs(f)){
-      context={secano:parcel};text='Trabajar mi parcela · '+parcel.id
+      context={secano:parcel};text=(p.navaRented?.includes(parcel.id)?'Trabajar a rento':'Trabajar mi parcela')+' · '+parcel.id
      }
     }
    }else if(isAtNotice(p)){context='town';text=p.navaUnlocked?'Tablón · Huertas, solares y secano':'Tablón · Huertas y solares'}
@@ -557,18 +588,19 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    }else if(!mission&&atCubilloExit(p)){
     context='vegaEnd';text=p.vehicle?'¿Volver a la Vega con tu vehículo?':'¿Volver a la Vega?'
    }else if(here&&!p.huntFocus){
-    if(t&&owned.includes(t.id)){
-     if(cabin){
+    if(t&&canFarmVega(p,t.id)){
+     const renting=p.vegaRented?.includes(t.id)
+     if(!renting&&cabin){
       context={plot:t,cabin};text='Decorar cabaña · '+t.id
      }else if(coopAction){
       context='coop';text=coopAction
      }else if(!working&&!p.hunt&&position.x<frontage-.4&&plotAt(position.x,position.z)===t&&!inCabin(p.cabins?.[t.id],position.x,position.z)){
-      const pieces=!mission&&farms[t.id]?.furniture?.length&&nearbyPieces(position,t,farms[t.id])
+      const pieces=!renting&&!mission&&farms[t.id]?.furniture?.length&&nearbyPieces(position,t,farms[t.id])
       if(pieces?.length){
        context={plot:t,pieces}
        text='Abrir '+furniture[pieces[0].kind].name.toLowerCase()+' · '+t.id
       }else{
-       context='field';text='Sacar aperos · Huerta '+t.id
+       context='field';text='Sacar aperos · '+(renting?'Rento ':'Huerta ')+t.id
       }
      }
     }else if(atEntry(p)){context='entry';text=p.navaUnlocked?'Mis huertas · Robledo · La Nava':'Mis huertas · Volver a Robledo'}
@@ -576,7 +608,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
      const gate=gateHere(p)
      if(gate){
       context='gate'
-      text=gate.id+' · '+(owned.includes(gate.id)?'Tu huerta':owners[gate.id]||'En venta')+' · Plano'
+      text=gate.id+' · '+(p.vegaRented?.includes(gate.id)?'Tu rento':p.vegaLeased?.includes(gate.id)?'A rento':owned.includes(gate.id)?'Tu huerta':owners[gate.id]||'En venta')+' · Plano'
      }
     }
    }

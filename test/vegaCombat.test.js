@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Match} from '../dist/match.mjs'
 import {safeZone} from '../shared/shops.js'
 import {plots,vegaEntry} from '../shared/vega.js'
+import {navaPlots,navaHeight} from '../shared/nava.js'
 import {travelPoint,vegaTurn,townReturn} from '../shared/vegaTravel.js'
 
 function scene(){
@@ -36,7 +37,7 @@ test('Vega · se puede cazar en el camino y en una huerta propia o ajena',()=>{
  }
 })
 
-test('Vega · solo el dueño dentro de su finca está a salvo, incluso frente a disparos desde fuera',()=>{
+test('Vega · el dueño está a salvo dentro de su finca, incluso frente a disparos desde fuera',()=>{
  const {m,a,b}=scene()
  const plot=plots[2]
  a.vegaOwned=[plot.id]
@@ -55,6 +56,20 @@ test('Vega · solo el dueño dentro de su finca está a salvo, incluso frente a 
  Object.assign(a,plots[3].inside)
  assert.ok(m.damage(a,b,'smg'))
  assert.ok(a.armor<45)
+})
+
+test('Rento · dueño e inquilino protegidos en su parcela, la protección cesa al devolverla',()=>{
+ const [x,z]=navaPlots[0].center
+ for(const [region,plot,inside] of [['vega',plots[2],plots[2].inside],['nava',navaPlots[0],{x,z,y:navaHeight(x,z)}]]){
+  const {m,a,b}=scene()
+  Object.assign(a,inside,{[region+'Owned']:[plot.id],[region+'Leased']:[plot.id]})
+  Object.assign(b,inside,{[region+'Rented']:[plot.id]})
+  assert.equal(m.damage(a,b,'smg'),false)
+  assert.equal(m.damage(b,a,'smg'),false)
+  assert.deepEqual(m.privateState(b)[region+'Rented'],[plot.id])
+  b[region+'Rented']=[]
+  assert.ok(m.damage(b,a,'smg'))
+ }
 })
 
 test('Vega · los ataques tardíos no cruzan el viaje y al volver a Robledo se recupera el combate',()=>{

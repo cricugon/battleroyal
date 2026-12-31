@@ -4,6 +4,7 @@ import {barnHeight,barnBlocked,barnPoint,barnRay,barnYard,pigBarn} from './pigBa
 // Cada parcela queda a mano izquierda, con una rodada hasta su entrada.
 export const navaEntry={x:9000,z:-4000,y:0,yaw:-Math.PI/2}
 export const navaLimit=2
+export const canFarmNava=(p,key)=>p.navaRented?.includes(key)||p.navaOwned?.includes(key)&&!p.navaLeased?.includes(key)
 
 // Frente y fondo de las parcelas de secano. Una hectárea vale 1.000 monedas.
 const sizes=[
@@ -73,9 +74,9 @@ export function inNava(x,z,margin=0){
 
 // Los postes de los carteles quedan fuera de la rodada. Las encinas
 // nacen en las lindes y en el monte, dejando despejada la tierra de labor.
-export const navaSigns=[{x:9009,z:-3995,heading:-1.15,text:'La Nava'},
+export const navaSigns=[{x:9009,z:-3995,heading:-2.3,text:'La Nava',guide:'nava'},
  {...barnPoint(-6,-39),heading:pigBarn.yaw-1.32,text:'Granja de Josua'},
- {x:endX-9,z:navaRoadZ(endX-9)+6,heading:-1.88,text:'La Vega →'}]
+ {x:endX-12,z:navaRoadZ(endX-12)+6,heading:1.88,text:'La Vega →',guide:'nava'}]
 for(const plot of [navaDemo,...navaPlots]){
  const x=plot.gate.x-4.4
  navaSigns.push({x,z:navaRoadZ(x)-6.3,heading:-.74,plot})

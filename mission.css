@@ -1,57 +1,57 @@
-:is(#missionNotice,#updateNotice,#reportNotice){
+:is(#missionNotice,#updateNotice,#reportNotice,#rentNotice){
  width:min(464px,92vw);max-width:92vw;max-height:92dvh;overflow:auto;touch-action:pan-y;
  padding:clamp(20px,4vw,30px);color:var(--off);background:#101d27;
  border:1px solid #ffffff38;border-radius:14px;box-shadow:0 24px 80px #0009
 }
-:is(#missionNotice,#updateNotice,#reportNotice)::backdrop{background:#030b13b8;backdrop-filter:blur(5px)}
+:is(#missionNotice,#updateNotice,#reportNotice,#rentNotice)::backdrop{background:#030b13b8;backdrop-filter:blur(5px)}
 #noticeMode{display:flex;align-items:center;gap:9px;color:var(--accent);font:16px Cond;letter-spacing:.13em;text-transform:uppercase}
 #noticeMode svg{width:24px}
 #noticeTitle{font:clamp(27px,6.6vw,34px)/1.07 Heavy;text-wrap:balance;margin:11px 0 15px}
-:is(#missionNotice,#updateNotice,#reportNotice) p{font:16px/1.45 Barlow;color:#d8e2eb}
-:is(#missionNotice,#updateNotice,#reportNotice) strong{color:var(--off)}
+:is(#missionNotice,#updateNotice,#reportNotice,#rentNotice) p{font:16px/1.45 Barlow;color:#d8e2eb}
+:is(#missionNotice,#updateNotice,#reportNotice,#rentNotice) strong{color:var(--off)}
 #noticeRisk{display:flex;gap:11px;align-items:flex-start;margin:18px 0 22px;padding-top:16px;border-top:1px solid #ffffff24}
 #noticeRisk svg{color:var(--accent);flex:none;margin-top:1px}
-:is(#missionNotice,#updateNotice,#reportNotice) button{width:100%;min-height:46px;padding:8px;font-size:18px;touch-action:manipulation}
+:is(#missionNotice,#updateNotice,#reportNotice,#rentNotice) button{width:100%;min-height:46px;padding:8px;font-size:18px;touch-action:manipulation}
 #updateNotice{width:min(514px,92vw)}
 @media(max-width:380px){#updateNotice{padding:15px 17px}#updateNotice p{font-size:15px;line-height:1.32}#updateNotice #noticeRisk{margin:12px 0;padding-top:12px}}
 @media(max-height:450px){
- :is(#missionNotice,#updateNotice,#reportNotice){padding:14px 20px;width:min(600px,94vw)}
+ :is(#missionNotice,#updateNotice,#reportNotice,#rentNotice){padding:14px 20px;width:min(600px,94vw)}
  #noticeTitle{font-size:26px;margin:6px 0 9px}
- :is(#missionNotice,#updateNotice,#reportNotice) p{font-size:15px;line-height:1.32}
+ :is(#missionNotice,#updateNotice,#reportNotice,#rentNotice) p{font-size:15px;line-height:1.32}
  #noticeRisk{margin:10px 0 14px;padding-top:10px}
 }
 @media(max-height:350px){
  #updateNotice{padding:9px 16px}
  #updateNotice #noticeRisk{margin:6px 0 8px;padding-top:6px}
 }
-#reportNotice{width:min(522px,94vw);overscroll-behavior:contain;scrollbar-width:thin}
-#reportNotice .reportRule{
+:is(#reportNotice,#rentNotice){width:min(522px,94vw);overscroll-behavior:contain;scrollbar-width:thin}
+:is(#reportNotice,#rentNotice) .noticeRule{
  display:grid;gap:8px;margin-top:16px;padding:13px 15px;background:#1a3040;
  border-left:3px solid var(--accent);border-radius:0 8px 8px 0
 }
-#reportNotice .reportRule strong{color:#ffdc81}
-#reportNotice #noticeRisk{font-size:15px;color:#bfd0de;margin:15px 0 18px;padding:0;border:none}
-#reportNotice #noticeRisk svg{width:18px}
+:is(#reportNotice,#rentNotice) .noticeRule strong{color:#ffdc81}
+:is(#reportNotice,#rentNotice) #noticeRisk{font-size:15px;color:#bfd0de;margin:15px 0 18px;padding:0;border:none}
+:is(#reportNotice,#rentNotice) #noticeRisk svg{width:18px}
 @media(max-width:390px),(max-height:550px){
- #reportNotice{padding:14px 16px 18px}
- #reportNotice p,#reportNotice #noticeRisk{font-size:15px;line-height:1.32}
- #reportNotice #noticeTitle{margin:7px 0 10px}
- #reportNotice .reportRule{margin-top:11px;padding:10px;gap:6px}
- #reportNotice #noticeRisk{margin:11px 0 14px}
+ :is(#reportNotice,#rentNotice){padding:14px 16px 18px}
+ :is(#reportNotice,#rentNotice) p,:is(#reportNotice,#rentNotice) #noticeRisk{font-size:15px;line-height:1.32}
+ :is(#reportNotice,#rentNotice) #noticeTitle{margin:7px 0 10px}
+ :is(#reportNotice,#rentNotice) .noticeRule{margin-top:11px;padding:10px;gap:6px}
+ :is(#reportNotice,#rentNotice) #noticeRisk{margin:11px 0 14px}
 }
 @media(min-width:520px) and (max-height:450px){
- #reportNotice{width:min(750px,94vw)}
- #reportNotice #noticeReward{display:grid;grid-template-columns:2fr 3fr;gap:16px;align-items:center}
- #reportNotice .reportRule{margin:0}
- #reportNotice #noticeMode{float:right;margin:4px 0 0 12px;font-size:14px}
- #reportNotice #noticeTitle{margin-top:0}
+ :is(#reportNotice,#rentNotice){width:min(750px,94vw)}
+ :is(#reportNotice,#rentNotice) #noticeReward{display:grid;grid-template-columns:2fr 3fr;gap:16px;align-items:center}
+ :is(#reportNotice,#rentNotice) .noticeRule{margin:0}
+ :is(#reportNotice,#rentNotice) #noticeMode{float:right;margin:4px 0 0 12px;font-size:14px}
+ :is(#reportNotice,#rentNotice) #noticeTitle{margin-top:0}
 }
 @media(max-height:350px),(max-width:350px) and (max-height:610px){
- #reportNotice{padding:10px 12px 14px}
- #reportNotice p,#reportNotice #noticeRisk{font-size:14px;line-height:1.24}
- #reportNotice #noticeTitle{font-size:23px;margin:4px 0 7px}
- #reportNotice .reportRule{padding:7px 9px}
- #reportNotice #noticeRisk{margin:8px 0 10px}
+ :is(#reportNotice,#rentNotice){padding:10px 12px 14px}
+ :is(#reportNotice,#rentNotice) p,:is(#reportNotice,#rentNotice) #noticeRisk{font-size:14px;line-height:1.24}
+ :is(#reportNotice,#rentNotice) #noticeTitle{font-size:23px;margin:4px 0 7px}
+ :is(#reportNotice,#rentNotice) .noticeRule{padding:7px 9px}
+ :is(#reportNotice,#rentNotice) #noticeRisk{margin:8px 0 10px}
 }
 #missionNotice{
  --inset:clamp(16px,4vw,25px);width:min(544px,94vw);max-width:94vw;max-height:94dvh;padding:0;

@@ -94,14 +94,17 @@ test('Convivencia · una cuenta nueva termina la guía y el aviso de reinicio an
  assert.match(notice.innerHTML,/autofocus>Entendido/)
  assert.equal(user.reportNoticeSeen,undefined)
  notice.close()
+ await next()
+ assert.equal(modals[3].id,'rentNotice')
+ modals[3].close()
  await start
  assert.equal(user.reportNoticeSeen,true)
- assert.deepEqual(calls,[['/api/mission-guide-notice','nueva'],['/api/update-notice','nueva'],['/api/report-notice','nueva']])
+ assert.deepEqual(calls,[['/api/mission-guide-notice','nueva'],['/api/update-notice','nueva'],['/api/report-notice','nueva'],['/api/rent-notice','nueva']])
 })
 
 test('Convivencia · recuerda la lectura por cuenta y reintenta guardarla sin abrir otro aviso',async t=>{
  const {calls,modals}=page(t)
- const veteran={id:'uno',missionGuideSeen:true,updateNoticeSeen:true}
+ const veteran={id:'uno',missionGuideSeen:true,updateNoticeSeen:true,rentNoticeSeen:true}
  const start=lobbyNotices({...veteran})
  await new Promise(resolve=>setImmediate(resolve))
  assert.equal(modals[0].id,'reportNotice')
@@ -117,4 +120,25 @@ test('Convivencia · recuerda la lectura por cuenta y reintenta guardarla sin ab
  modals[1].close()
  await other
  assert.deepEqual(calls[2],['/api/report-notice','dos'])
+})
+
+test('Rento · aparece tras los avisos pendientes una vez por cuenta y explica las condiciones',async t=>{
+ const {calls,modals}=page(t)
+ const veteran={id:'uno',missionGuideSeen:true,updateNoticeSeen:true,reportNoticeSeen:true}
+ const start=lobbyNotices({...veteran})
+ await new Promise(resolve=>setImmediate(resolve))
+ const [notice]=modals
+ assert.equal(notice.id,'rentNotice')
+ assert.match(notice.innerHTML,/Vega y la Nava/)
+ assert.match(notice.innerHTML,/porcentaje.*24 horas/)
+ assert.match(notice.innerHTML,/negativo.*pierdes el rento y los cultivos/)
+ assert.match(notice.innerHTML,/semilla.*precio de venta/)
+ assert.match(notice.innerHTML,/carteles de entrada/)
+ assert.equal(calls.length,0)
+ notice.close()
+ await start
+ await lobbyNotices({...veteran})
+ await lobbyNotices({...veteran,id:'otro',rentNoticeSeen:true})
+ assert.equal(modals.length,1)
+ assert.deepEqual(calls,[['/api/rent-notice','uno'],['/api/rent-notice','uno']])
 })

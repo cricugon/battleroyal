@@ -62,13 +62,26 @@ export async function lobbyNotices(user,openGuide){
   <h2 id="noticeTitle">Cómo reportar a un jugador</h2>
   <div id="noticeReward">
    <p>En la lista de <strong>jugadores en línea</strong>, pulsa la bandera de <strong>Reportar</strong>. Comprueba el nombre y confirma con <strong>Enviar reporte</strong>.</p>
-   <div class="reportRule">
+   <div class="noticeRule">
     <p>Si <strong>${reportThreshold} jugadores distintos</strong> reportan a la misma persona en <strong>menos de ${hours(reportWindowHours)}</strong>, el servidor la expulsa.</p>
     <p>Su cuenta y su IP quedan bloqueadas durante <strong>${hours(reportBanHours)}</strong>. Hasta entonces, ninguna otra cuenta podrá entrar desde esa IP.</p>
    </div>
   </div>
   <p id="noticeRisk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V3m0 1q4-3 8-1t7 0v10q-3 2-7 0t-8 1"/></svg>
    <span>Usa los reportes para denunciar acoso, insultos o trampas. No reportes por pique.</span>
+  </p>`)
+ await accountNotice(user,'rentNotice','robledo-rento-v1','rent-notice',`
+  <div id="noticeMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18v-6a9 9 0 0 1 9-9q0 9-9 9M12 15Q3 15 3 6q9 0 9 9M2 21q10-6 20 0"/></svg>Todos contra todos</div>
+  <h2 id="noticeTitle">Parcelas a rento en la Vega y la Nava</h2>
+  <div id="noticeReward">
+   <p>Ofrece tierras o alquila sin límite en el <strong>tablón del Ayuntamiento</strong>. El dueño fija un porcentaje de cada venta de la cosecha y puede añadir una cuota cada <strong>24 horas</strong>.</p>
+   <div class="noticeRule">
+    <p>La cuota se cobra incluso sin conexión. Si te falta saldo, quedas en negativo. Si vuelve a faltarte en el siguiente cobro, <strong>pierdes el rento y los cultivos</strong>.</p>
+    <p>Si el dueño cancela, debe pagarte la semilla más una parte del precio de venta según el avance del cultivo.</p>
+   </div>
+  </div>
+  <p id="noticeRisk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v13H3zM7 16v5m10-5v5M12 7v.1m0 3v2"/></svg>
+   <span>Consulta las guías completas a pie en los carteles de entrada de ambas zonas.</span>
   </p>`)
 }
 

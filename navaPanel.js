@@ -32,16 +32,18 @@ function remaining(ms){
  const minutes=Math.ceil(ms/60000)
  return (minutes>=60?Math.floor(minutes/60)+' h ':'')+(minutes%60?minutes%60+' min':'')
 }
-function outcome(plot,crop,feed,fees){
+const commission=(rent,gross)=>Math.round(gross*(rent?.percent??0)/100)
+function outcome(plot,crop,feed,fees,rent){
  const quote=yieldQuote(plot,crop,feed)
- return 'Venta '+num(quote.gross)+' · Beneficio '+num(quote.net-fees)
+ const share=commission(rent,quote.gross)
+ return 'Venta '+num(quote.gross)+(share?' · Rento −'+num(share):'')+' · '+(rent?'Margen ':'Beneficio ')+num(quote.net-fees-share)
 }
 
 export function workSecano(plot,p,{panel,request,finish,status,message,now}){
  const body=panel('Parcela '+plot.id,'La Nava · '+ha(plot.area))
  body.className='navaOptions navaWork'
  const alive=()=>body.isConnected&&body.closest('dialog[open]')
- let gear,f,timer,coins,paused
+ let gear,f,timer,coins,paused,rent
  body.onkeydown=e=>{
   const key={ArrowDown:'down',ArrowUp:'up'}[e.key]
   if(key){e.preventDefault();navigate(body.closest('dialog'),key)}
@@ -57,6 +59,12 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
   equipment.textContent=model?model.name+' · '+model.hp+' CV · '+(model.manual?'Manual'+(model.radio?' con radio':''):'Automático · '+model.passMs/1000+' s'):'Sin tractor en propiedad'
   body.replaceChildren(h,equipment)
   if(fees)equipment.textContent+=' · Jornales del cultivo '+num(fees)
+  if(rent){
+   const terms=document.createElement('div')
+   terms.className='navaRig'
+   terms.textContent='Rento de '+rent.owner+' · '+rent.percent+' % de la venta'+(rent.daily?' · Cuota aparte de '+num(rent.daily)+' al día':'')
+   body.append(terms)
+  }
   const left=f.since+passMs(f)-time
   if(left>0){
    status((f.tool==='sell'?'Jules está recogiendo el grano':f.hired?'Jules está trabajando':'Tractor trabajando')+' · '+Math.ceil(left/1000)+' s')
@@ -80,7 +88,7 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
   }
   if(stage==='harvestable'||stage==='harvested'||stage==='fed'){
    const result=document.createElement('p')
-   result.textContent=(fertilizers[f.fertilizer]?.name||'Sin abono')+' · '+outcome(plot,f.cereal,f.fertilizer,fees)
+   result.textContent=(fertilizers[f.fertilizer]?.name||'Sin abono')+' · '+outcome(plot,f.cereal,f.fertilizer,fees,rent)
    result.className='navaIncome'
    body.append(result)
   }
@@ -92,15 +100,16 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
    const id=c.choice,product=supplies[id]
    let title=c.label,detail
    if(c.action==='plow')detail='Arado de vertedera · Prepara la tierra para la siembra.'
-   if(c.action==='sow')detail=cereals[id].minutes/60+' h · '+outcome(plot,id,'pig',fees)+' con purín'
+   if(c.action==='sow')detail=cereals[id].minutes/60+' h · '+outcome(plot,id,'pig',fees,rent)+' con purín'
    if(c.action==='feed'){
     const none=id==='none'
-    detail=(none?'Mitad del margen antes de jornales':id==='pig'?'Cuba de purín':'Esparcidor')+' · '+outcome(plot,f.cereal,id,fees)
+    detail=(none?'Mitad del margen antes de jornales':id==='pig'?'Cuba de purín':'Esparcidor')+' · '+outcome(plot,f.cereal,id,fees,rent)
    }
    if(c.action==='harvest')detail='Segadora · Guarda el grano aquí hasta que decidas vender.'
    if(c.action==='sell'){
-    title='Vender a Jules · +'+num(c.amount)+' monedas'
-    detail='Jules viene aquí a por la cosecha. Después podrás volver a labrar.'
+    const share=commission(rent,c.amount)
+    title='Vender a Jules · +'+num(c.amount-share)+' monedas'
+    detail=share?'Jules recoge el grano aquí. Del total, '+num(share)+' monedas van al dueño.':'Jules viene aquí a por la cosecha. Después podrás volver a labrar.'
    }
    if(product){
     const have=gear.stock[id]||0
@@ -144,7 +153,7 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
   if(crop){
    const estimate=document.createElement('p')
    const feed=c.action==='sow'?'pig':c.action==='feed'?c.choice:f.fertilizer
-   estimate.textContent=outcome(plot,crop,feed,fees)+(c.action==='sow'?' con purín':'')+' · Ya se descuentan '+num(fees)+' en jornales'
+   estimate.textContent=outcome(plot,crop,feed,fees,rent)+(c.action==='sow'?' con purín':'')+' · Ya se descuentan '+num(fees)+' en jornales'
    body.append(estimate)
   }
   option(body,'Pagar '+num(c.hireCost)+' monedas','Jules hace esta labor con tu tractor y tus aperos.',()=>submit(c,true)).dataset.pay=c.action
@@ -166,7 +175,7 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
    if(r.field)paused=r.paused
    if(r.error){paint();status(r.error,true);return}
    finish()
-   message(c.action==='sell'?'Jules te ha pagado '+num(r.amount)+' monedas':
+   message(c.action==='sell'?'Jules te ha pagado '+num(r.amount)+' monedas'+(r.commission?' · Rento del dueño '+num(r.commission):''):
     r.manual?'Recorre las flechas de la parcela':hire?'Jules · '+c.label+' · −'+num(-r.amount)+' monedas':
     c.label+(c.field.passMs?' · '+c.field.passMs/1000+' s':''))
   }catch{if(alive())status('Abre de nuevo la parcela para confirmar la labor.',true)}
@@ -177,6 +186,7 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
   if(!alive())return
   if(r.error||!r.field||!r.gear)return status(r.error||'No se pudo consultar la parcela.',true)
   gear=r.gear
+  rent=r.rent
   coins=r.coins
   paused=r.paused
   f=p.navaFields[plot.id]=r.field

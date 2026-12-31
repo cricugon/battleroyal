@@ -20,6 +20,7 @@ test('La API rechaza peticiones no válidas antes de consultar usuarios', async 
   assert.equal((await fetch(api + 'mission-notice', { method: 'POST' })).status, 401)
   assert.equal((await fetch(api + 'mission-guide-notice', { method: 'POST' })).status, 401)
   assert.equal((await fetch(api + 'update-notice', { method: 'POST' })).status, 401)
+  assert.equal((await fetch(api + 'rent-notice', { method: 'POST' })).status, 401)
   for (const [body, status] of [
     ['{"name":', 400],
     [JSON.stringify({ name: 'a'.repeat(5000) }), 413],
@@ -148,6 +149,13 @@ test('Usuarios, sesiones y estadísticas de MongoDB', {
   assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
   assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
   assert.equal((await auth.identify(req(first.cookie), { forMatch: true })).updateNoticeSeen, undefined)
+  assert.equal((await request('rent-notice', { userId: peer.json.user.id }, first.cookie)).status, 409)
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
+  assert.equal((await request('rent-notice', { userId: updated.id }, first.cookie)).status, 200)
+  seen.rentNoticeSeen = true
+  assert.deepEqual((await request('me', undefined, first.cookie)).json.user, seen)
+  assert.deepEqual((await request('me', undefined, peer.cookie)).json.user, peer.json.user)
+  assert.equal((await auth.identify(req(first.cookie), { forMatch: true })).rentNoticeSeen, undefined)
 
   const revoked = []
   auth.events.on('revoke', id => revoked.push(id))

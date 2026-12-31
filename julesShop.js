@@ -1,5 +1,5 @@
 import {cereals,fertilizers,tractors,tools,supplies,shopOrder,stockLimit,orderLimit} from './shared/navaShop.js'
-import {navaPlots} from './shared/nava.js'
+import {navaPlots,canFarmNava} from './shared/nava.js'
 import {yieldQuote} from './shared/navaCrops.js'
 import {coinIcon} from './online/coinIcon.js'
 import {navigate} from './gamepadMenu.js'
@@ -26,8 +26,8 @@ const art=id=>'<div class="jsArt" aria-hidden="true">'+(supplies[id]?sack(id):
 
 // Los sacos son intercambiables entre parcelas. Los atajos para completar
 // descuentan el stock ya pagado, incluso si sobran sólo unos metros.
-function coverage(owned,stock){
- const plots=navaPlots.filter(plot=>owned?.includes(plot.id))
+function coverage(player,stock){
+ const plots=navaPlots.filter(plot=>canFarmNava(player,plot.id))
  if(plots.length>1)plots.push({id:'Mis parcelas',area:plots.reduce((sum,t)=>sum+t.area,0)})
  const choices=new Map()
  for(const {id,area} of plots){
@@ -298,7 +298,7 @@ export function julesShop(body,p,{request,status,active}){
   const supply=supplies[id]
   const subtitle=tractors[id]?product.description:
    tools[id]?'Lo conservarás para todos tus tractores.':'Tienes para '+ha(stock)+' · Máximo '+ha(stockLimit)
-  const options=supply?coverage(p.navaOwned,stock).map(([m,title])=>'<option value="'+m+'">'+title+'</option>').join(''):''
+  const options=supply?coverage(p,stock).map(([m,title])=>'<option value="'+m+'">'+title+'</option>').join(''):''
   body.innerHTML=`<div class="jsCheckout jsScroll">
    <div class="jsSummary">${art(id)}<div>
     <small>Confirmar compra</small><h3>${product.name}</h3>${tractors[id]?detail(id,gear):`<p>${product.description}</p>`}

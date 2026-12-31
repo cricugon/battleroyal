@@ -5,8 +5,9 @@ import {createJules} from './julesActors.js'
 import {createJulesScene,createJulesEscort,createFieldTractor} from './julesScene.js'
 import {createJulesSale} from './julesSale.js'
 import {julesFence,julesStart} from './shared/julesYard.js'
-import {navaDemo,navaPlots,inNava} from './shared/nava.js'
+import {navaDemo,navaPlots,inNava,canFarmNava} from './shared/nava.js'
 import {atNava,atNavaEnd,atTurn,atEntry} from './shared/vegaTravel.js'
+import {atFieldPost} from './fieldPosts.js'
 import {TITLE,atJules,julesLines,objective,near,workSteps} from './shared/jules.js'
 import {passMs} from './shared/navaCrops.js'
 import {createBikeEncounter} from './bikeIntroView.js'
@@ -44,7 +45,7 @@ export function createJulesView(scene,driverModel,solo){
    }
    if(!machine||machine.sale!==sale){
     machine?.hide()
-    const driver=p.navaOwned?.includes(plot.id)?driverModel:undefined
+    const driver=canFarmNava(p,plot.id)?driverModel:undefined
     machine=sale?createJulesSale(scene):createFieldTractor(scene,driver)
     machine.sale=sale
     machines.set(plot.id,machine)
@@ -109,6 +110,8 @@ export function createJulesView(scene,driverModel,solo){
    if(!p.navaUnlocked&&atJules(p))return p.vegaVisited?
     task('Jules te espera junto a la valla de la explanada.','Hablar con Jules','navaStart'):
     task('Visita primero la Vega por el camino del cementerio.')
+   const guide=solo&&atFieldPost(p)
+   if(guide)return task('Cultivos, rentos y actividades.','Leer guía de la '+(guide==='nava'?'Nava':'Vega'),'fieldGuide','Ayuntamiento de Robledo')
    if(solo&&(atTurn(p)||atEntry(p)||atNava(p)||atNavaEnd(p))){
     const prompt=atNava(p)?'Volver a Robledo':atNavaEnd(p)?'Ir a la Vega':p.navaUnlocked?'Elegir destino':atTurn(p)?'Ir a la Vega':'Volver a Robledo'
     return task('Puedes viajar a pie o con tu vehículo.',prompt,'navaRoute','Camino del cementerio')

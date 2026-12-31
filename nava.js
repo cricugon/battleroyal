@@ -9,6 +9,7 @@ import {cropStage,passMs} from './shared/navaCrops.js'
 import {manualField} from './navaGuide.js'
 import {barnYard} from './shared/pigBarn.js'
 import {onBikePavement} from './shared/bikeParks.js'
+import {addFieldPost} from './fieldPostModel.js'
 
 const {sin,cos,min,max,hypot}=Math
 const plots=[navaDemo,...navaPlots]
@@ -316,6 +317,10 @@ function signs(parent){
  const boards=[]
  for(const sign of navaSigns){
   const {x,z,heading,plot}=sign
+  if(sign.guide){
+   boards.push({group:addFieldPost(parent,sign,navaHeight(x,z)),sign})
+   continue
+  }
   const group=new T.Group()
   group.position.set(x,navaHeight(x,z),z)
   group.rotation.y=heading;parent.add(group)
@@ -338,15 +343,16 @@ function signs(parent){
   for(const b of boards){
    const {face,plot,sign,group}=b
    group.visible=Math.abs(sign.x-camera.x)<138&&Math.abs(sign.z-camera.z)<138
-   if(!group.visible)continue
+   if(!group.visible||sign.guide)continue
    const owner=plot&&player.navaFields?.[plot.id]?.owner
    const mine=plot&&player.navaOwned?.includes(plot.id)
+   const leased=plot&&player.navaLeased?.includes(plot.id),rented=plot&&player.navaRented?.includes(plot.id)
    const text=sign.text|| (plot===navaDemo?'Jules':plot.id)
-   const info=plot?(plot===navaDemo?'TIERRA DE LABOR':mine?'TU PARCELA':owner||'SE VENDE'):'CAMINO DEL CEMENTERIO'
+   const info=plot?(plot===navaDemo?'TIERRA DE LABOR':rented?'TU RENTO':leased?'TU PARCELA · A RENTO':mine?'TU PARCELA':owner||'SE VENDE'):'CAMINO DEL CEMENTERIO'
    if(b.info===info)continue
    b.info=info
    const g=face.image.getContext('2d')
-   const main=mine?'#264d39':!plot?'#225248':plot===navaDemo?'#633c1f':'#483b2d'
+   const main=rented?'#195951':mine?'#264d39':!plot?'#225248':plot===navaDemo?'#633c1f':'#483b2d'
    g.fillStyle=main;g.fillRect(0,0,512,256)
    g.strokeStyle='#e7d6ae';g.lineWidth=4
    g.strokeRect(10,10,492,236)

@@ -39,8 +39,8 @@ function land(g,p,overview){
  for(const t of all){
   const [x,z]=t.center,gate=t.gate
   if(!overview&&Math.abs(p.x-x)>215)continue
-  const mine=p.navaOwned?.includes(t.id)
-  const colour=mine?own:t===navaDemo?'#dcba7e':p.navaFields?.[t.id]?.owner?'#b59872':'#e2bd82'
+  const mine=p.navaOwned?.includes(t.id),rented=p.navaRented?.includes(t.id)
+  const colour=rented?'#87e2d9':mine?own:t===navaDemo?'#dcba7e':p.navaFields?.[t.id]?.owner?'#b59872':'#e2bd82'
   lane([[x,navaRoadZ(x)],[x,gate.z-2]],overview?7:4)
   path(g,t.pts,colour,mine?'#236553':'#61442d',overview?4:1.6)
   g.save()

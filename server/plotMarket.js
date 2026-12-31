@@ -42,7 +42,7 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
   if(!plots.some(p=>p.id===plot)||listing!==undefined&&!validListing(listing)||
    (price===null?!listing:!validPrice(price)))return {error:'Revisa la parcela y el precio en monedas enteras.'}
   const path='vegaSales.'+plot
-  const filter={_id:new ObjectId(id),vegaPlots:plot,[path+'.id']:listing??null}
+  const filter={_id:new ObjectId(id),vegaPlots:plot,[path+'.id']:listing??null,['rentOffers.'+plot]:null}
   const contents='farms.'+plot+'.furniture.0'
   if(price!==null)filter[contents]={$exists:false}
   const update=price===null?{$unset:{[path]:1}}:{$set:{[path]:{price,id:randomUUID()}}}
@@ -59,7 +59,7 @@ export async function setupPlotMarket(users,clock,bikeColor,plotOwners,onSale){
   const _id=new ObjectId(seller),sale='vegaSales.'+plot,land='farms.'+plot,paid='vegaSold.'+plot
   // El recibo y la venta son una sola escritura. El dueño puede seguir
   // trabajando hasta este punto. Si cambió la tierra, se devuelve el dinero.
-  const sold=await users.updateOne({_id,vegaPlots:plot,[sale+'.id']:listing,[sale+'.price']:price,
+  const sold=await users.updateOne({_id,vegaPlots:plot,[sale+'.id']:listing,[sale+'.price']:price,['rentOffers.'+plot]:null,
    [land+'.rev']:rev,[land+'.furniture.0']:{$exists:false}},[{$set:{
     [paid]:token,[sale]:'$$REMOVE',[land]:'$$REMOVE',
     coins:{$add:[{$ifNull:['$coins',0]},price]},farmVersion:increment('farmVersion'),

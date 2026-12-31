@@ -5,6 +5,8 @@ import {furniture,furnitureAt,ARMORY_KG,SHED_KG} from './shared/woodStore.js'
 import {axeOffer,chainsawOffer} from './shared/farmStock.js'
 import {HITS_PER_TREE} from './shared/poplar.js'
 import {woodRate} from './shared/woodSale.js'
+import {truckCapacity} from './shared/woodTruck.js'
+import {rentGuide} from './fieldGuide.js'
 
 const icons={hoe:'⛏️',shovel:'🪏',sickle:'🌾',can:'💧',beans:'🫘',lettuce:'🥬',cucumber:'🥒',potato:'🥔',zucchini:'🌿',tomato:'🍅',melon:'🍈',watermelon:'🍉'}
 
@@ -16,15 +18,19 @@ const time=ms=>{
 export function manual(){
  return `<article class="vgManual" tabindex="0">
  <h3>De la plaza al río</h3>
- <p>En la Vega se puede disparar. <b>Solo estás a salvo de otros jugadores dentro de tu propia parcela.</b> Cualquiera puede cruzar la cancela a pie y visitar los cultivos. Solo el dueño puede trabajar las casillas y abrir o cerrar regueras. Los disparos no dañan la cosecha.</p>
+ <p>En la bajada al cementerio toma el ramal derecho de Huertas. Desde Robledo, las huertas V01 a V20 quedan a la izquierda, junto al río. Desde el otro extremo puedes viajar a El Cubillo. En la entrada de Robledo puedes volver al pueblo o ir a la Nava si ya la has desbloqueado.</p>
+ <p>En Todos contra todos, <b>estás a salvo de otros jugadores dentro de una parcela tuya o que llevas a rento</b>. Los visitantes pueden cruzar la cancela a pie, pero siguen expuestos. Los disparos no dañan los cultivos. Mientras haya rento, solo el inquilino puede trabajar las casillas y manejar las regueras.</p>
  <p>Busca los carteles de <b>Senda alta</b> a la derecha del camino. Sigue las marcas blancas y amarillas a pie, en coche o en Vespino. Arriba puedes salir de la pista, conducir entre las carrascas y bajar por otra senda.</p>
- <h3>Leña y muebles de la huerta</h3>
+ ${rentGuide('vega')}
+ <h3>Leña y remolque</h3>
  <p>Axel te presta su hacha en <b>Más madera</b>. Cuando termines la misión, puedes comprar un <b>hacha</b> por ${axeOffer.price} monedas o una <b>motosierra</b> por ${chainsawOffer.price} en Súper M o el estanco, en <b>Huerta → Herramientas</b>. Puedes comprar la motosierra directamente, incluso sin huerta.</p>
  <p>La primera herramienta se equipa sola. Si tienes las dos, elige una en <b>Inventario → Suministros</b>. Queda equipada hasta que la cambies.</p>
  <p>Puedes entrar en las cuatro choperas con el coche y el remolque. Aparca entre las filas y baja para talar. Los chopos entre huertas dan <b>${HITS_PER_TREE} troncos</b> cada uno. Los árboles de las sendas dan <b>de 5 a ${HITS_PER_TREE}</b> según su tamaño. Acércate a pie y mira al tronco para ver cuánta leña queda.</p>
  <p>Con el hacha, pulsa <b>Cortar leña</b> una vez por golpe. Cada golpe da un tronco y los cortes se conservan. Con la motosierra, pulsa <b>Talar</b> para llevarte toda la leña que quede. Necesitas <b>1 kg libre</b> en la mochila por tronco.</p>
  <p>El árbol empieza a crecer de nuevo cuando cae. Del tocón salen brotes a las 6 horas. A las 12 horas verás un árbol joven y a las 18 uno mediano. A las <b>24 horas</b> vuelve a tener su tamaño original y puedes talarlo otra vez.</p>
  <p>El <b>alguacil</b> compra leña a <b>${woodRate}</b>. Busca su porche de ladrillo en la calle Bolea, cerca de Milagros, donde suele aparcar el coche rojo. Habla con él en la cancela y elige cuántos troncos de la mochila quieres vender o entrégale toda la carga del remolque.</p>
+ <p>Pídele el <b>4×4 con remolque</b>. Admite ${truckCapacity} troncos. A pie, junto al carro, pulsa <b>Mover leña</b>. Si te atascas, frena y pulsa <b>Restablecer 4×4</b> (K). Mantendrás la carga. Para venderla, lleva el carro de vuelta al alguacil.</p>
+ <h3>Construir y amueblar</h3>
  <p>En el inventario abre la <b>Mesa de trabajo</b> de Axel (T). En su lección puedes fabricar tu primer leñero a cualquier nivel. El <b>cobertizo</b> también está disponible desde que tienes la mesa. Cuesta ${furniture.shed.cost} de leña, ocupa 3 × 6 casillas y guarda hasta ${SHED_KG} kg entre leña, semillas, cosecha, capturas y suministros.</p>
  <p>Desde el <b>nivel ${furniture.rack.level}</b> puedes fabricar más leñeros por ${furniture.rack.cost} de leña cada uno. Ocupan una casilla y admiten toda la leña que quieras.</p>
  <p>Las armas y la munición solo se guardan en el <b>armero</b>. Se fabrica desde el nivel ${furniture.armory.level}, cuesta ${furniture.armory.cost} de leña, ocupa una casilla y admite hasta ${ARMORY_KG} kg. Búscalo en el plano por el candado. Si tenías munición en el cobertizo, puedes sacarla y llevarla al armero.</p>
@@ -34,6 +40,7 @@ export function manual(){
  <p>Toca un mueble colocado y elige <b>Mover o girar</b>. Se conserva todo lo que contiene. Para guardarlo en el inventario y poder colocarlo en otra huerta, primero vacíalo.</p>
  <p>Solo tú puedes abrir tus almacenes. Guarda los aperos y acércate al leñero, al armero o al cobertizo para <b>Abrir</b> (E). Elige <b>Guardar</b> o <b>Sacar</b> y la cantidad.</p>
  <h3>Expositor de pájaros</h3>
+ <p>Tras <b>Más vale pájaro en mano</b> con Axel, compra jaulas y cebo de liga en las tiendas. En un claro de la Vega, coloca un palo a pie. Cada palo gasta una porción y reserva una de tus tres posibles jaulas. Cuando pique un pájaro, al cabo de 20 a 60 segundos, pulsa <b>Guardar en jaula</b> o <b>Soltar</b>. Si mueres, conservas las aves enjauladas. Axel compra hasta nueve por hora en el parque de Angelón.</p>
  <p>Desde el <b>nivel ${furniture.aviary.level}</b>, usa ${furniture.aviary.cost} de leña en la mesa de Axel. Coloca el tejadillo en una casilla y elige su orientación con <b>Girar</b> (R). Tiene tres jaulas. Quien se acerque podrá ver y oír cantar a tus pájaros.</p>
  <p>Acércate y pulsa <b>Abrir</b> (E). Con <b>Exponer</b> dejas un pájaro y liberas tu jaula de mano. Con <b>Recuperar</b> vuelve a una jaula libre, sin cambiar de valor. Cada palo de liga reserva una jaula. Solo tú puedes trasladar las aves. Puedes mover el expositor lleno, pero debes vaciarlo antes de guardarlo.</p>
  <h3>Gallinas en la huerta</h3>
@@ -60,12 +67,12 @@ export function manual(){
  <p>Entre los tres compradores puedes vender <b>hasta tres animales distintos en 60 minutos</b> contando ciervos, jabalíes, buitres y linces. Cada animal deja de contar una hora después de la primera venta, aunque vendas más lotes suyos mientras tanto. Si llegas al límite, conservas lo que no has podido vender y puedes seguir cazando.</p>
  <p>En el <b>Montero</b> caben tres piezas. Es irrompible y vuelve a casa del Cazador tras media hora sin uso. Si está en uso, acércate a su aparcamiento para saber por dónde anda. El Cazador consigue otro si hace falta en cualquiera de sus tres encargos. En los demás vehículos cabe una pieza. Otros jugadores pueden llevarse tu coche y los cazadores pueden descargarlo. Del Vespino solo puede quitarte la pieza el cazador que te mató, con la moto parada. Al volver a subirte queda protegida.</p>
  <h3>Comprar y vender huertas</h3>
- <p>En <b>Todos contra todos</b> puedes tener hasta <b>${plotLimit} parcelas</b>. Entra en el despacho de la derecha del Ayuntamiento y abre el tablón del fondo. Elige en el plano una huerta libre o en venta y confirma el precio. Las choperas quedan fuera de la venta.</p>
+ <p>En <b>Todos contra todos</b> puedes tener hasta <b>${plotLimit} huertas en propiedad</b>, además de las que alquiles. Entra en el despacho de la derecha del Ayuntamiento y abre el tablón del fondo. Elige en el plano una huerta libre o en venta y confirma el precio. Las choperas quedan fuera de la venta.</p>
  <p>Elige una huerta tuya y pulsa <b>Poner en venta</b>. Escribe el precio en monedas enteras, desde <b>1 moneda</b>, y pulsa <b>Publicar anuncio</b>. Puedes cambiar el precio o retirar el anuncio en el mismo tablón. Hasta que alguien la compre, sigue siendo tuya y cuenta para el límite.</p>
  <p>Al venderla, cobras automáticamente aunque estés desconectado. El comprador recibe la tierra labrada, los cultivos y las regueras. Si hay una compuerta abierta, se cierra. Cada uno conserva sus aperos, semillas y frutos recogidos.</p>
  <p>Compra los aperos y semillas en la sección <b>Huerta</b> de Súper M o el Estanco. En la bajada al cementerio sigue el ramal derecho de Huertas y pulsa <b>Ir a la Vega</b>.</p>
  <h3>Tu Vespino de los años 70</h3>
- <p>Con tu primera huerta te regalan un Vespino rojo, azul o negro. Solo hay uno por cuenta y te lo quedas aunque vendas todas tus huertas. Solo tú puedes conducirlo y no se rompe.</p>
+ <p>Cuando compras tu primera huerta te regalan un Vespino rojo, azul o negro. Solo hay uno por cuenta y te lo quedas aunque vendas todas tus huertas. Solo tú puedes conducirlo y no se rompe.</p>
  <p>Busca la <b>P</b> en el mapa, acércate a pie y pulsa <b>Recoger mi Vespino</b>. Puedes recuperarlo en cualquiera de los once aparcamientos, aunque lo dejaras lejos o te desconectaras.</p>
  <ul><li>Huertas, frente al cuartel.</li><li>Mayor con Zapateros, en la placeta de tierra.</li><li>N-322, junto a la farmacia.</li><li>N-322, debajo del parque de la biblioteca.</li></ul>
  <p>Fuera de Robledo hay aparcamientos en los dos extremos del camino de la Vega y de la Nava. En El Cubillo los encontrarás junto al acceso de la Vega y en las dos salidas de la N-322.</p>
@@ -75,7 +82,7 @@ export function manual(){
  <p>Pulsa <b>H</b>, el control de guardar el arma o la cruz para guardar los aperos. Para volver a sacarlos usa la interacción dentro de tu huerta. Desde la pausa puedes consultar este manual en <b>Huertas</b>.</p>
  <div class="vgTools">${Object.entries(tools).map(([id,t])=>`<div><b>${icons[id]} ${t.name} · ${t.price}</b><br>${t.info}</div>`).join('')}</div>
  <p>Labra, elige una semilla y siembra. Riega ese mismo día. Cada medianoche en la España peninsular las matas regadas avanzan un día. Sin agua no avanzan y tras tres días completos seguidos sin riego se pierden. La lluvia del juego no sustituye al riego. Usa la azada para limpiar una mata seca.</p>
- <p>Apunta a una mata para ver su progreso y si está lista para cosechar. Sigue regándolas si vas a tardar en recogerlas. Usa la hoz casilla a casilla y vende los frutos en cualquiera de las dos tiendas. Conservas tus aperos, semillas y cosechas al morir o desconectarte.</p>
+ <p>Apunta a una mata para ver su progreso y si está lista para cosechar. Sigue regándola si vas a tardar en recogerla. Usa la hoz casilla a casilla y vende los frutos en cualquiera de las dos tiendas. El porcentaje de rento solo se descuenta de los frutos cultivados en esa parcela.</p>
  <h3>Calendario y precios en monedas</h3>
  <div class="vgTable"><table><thead><tr><th>Cultivo</th><th>Semilla</th><th>Días</th><th>Cortes</th><th>Rebrote</th><th>Frutos / corte</th><th>Venta / ud.</th><th>Total</th></tr></thead><tbody>
  ${Object.entries(crops).map(([id,t])=>`<tr><td>${icons[id]} ${t.name}</td><td>${t.price}</td><td>${t.days}</td><td>${t.harvests}</td><td>${t.regrow?t.regrow+' días':'—'}</td><td>${t.yield}</td><td>${t.sell}</td><td>${t.sell*t.yield*t.harvests}</td></tr>`).join('')}</tbody></table></div>
@@ -83,7 +90,7 @@ export function manual(){
  <h3>Cómo hacer una reguera</h3>
  <p>Con la pala cava una línea desde la primera columna junto al río. Puede doblar en ángulo recto. Deja espacio entre canales, sin bifurcaciones ni circuitos cerrados. No puedes plantar en el cauce. Con <b>Tapar</b> recuperas cada casilla.</p>
  <p>Selecciona la <b>compuerta</b> y usa la boca que toca el río para abrirla o cerrarla. Cada 30 segundos avanza una casilla y riega las matas pegadas a sus lados, sin diagonales. Una reguera de 30 casillas tarda 15 minutos. El agua avanza aunque te vayas y se cierra al final. Puedes cerrarla antes a mano, se conserva lo ya regado.</p>
- <p>Solo puedes abrir una reguera a la vez entre todas tus huertas. Hay tres turnos compartidos. Si están ocupados puedes regar a mano. La Vega solo está disponible en Todos contra todos.</p>
+ <p>Solo puedes abrir una reguera a la vez entre todas tus huertas. Hay tres turnos compartidos. Si están ocupados puedes regar a mano. Para cultivar y gestionar rentos, juega en Todos contra todos.</p>
  </article>`
 }
 
@@ -113,6 +120,7 @@ const tasks=Object.keys(actions),seeds=Object.keys(crops)
 const setText=(el,str)=>{if(el.textContent!==str)el.textContent=str}
 export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop,label}){
  let {farm,inventory,active}=data
+ const plotLabel=plot.id+(data.rent?' · Rento '+data.rent.percent+' %':'')
  let action='till',crop=seeds.find(key=>inventory.seeds[key])||seeds[0]
  let index=null,busy=false,gesture,noticeUntil=0,nextTick=0
  const root=document.createElement('div')
@@ -212,7 +220,7 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   const key=label('pickup')||(touch?'':'E'),reload=label('reload')||(touch?'':'R')
   setText(seed,(reload?reload+' · ':'')+crops[crop].name+' × '+(inventory.seeds[crop]||0)+'  ›')
   const piece=index==null?null:furnitureAt(plot,farm,index)
-  setText(info,plot.id+'  ·  '+(index==null?'Mira el suelo de cerca':piece?furniture[piece.kind].name:describe(farm.cells[index],farm.day)))
+  setText(info,plotLabel+'  ·  '+(index==null?'Mira el suelo de cerca':piece?furniture[piece.kind].name:describe(farm.cells[index],farm.day)))
   if(frame>=noticeUntil){
    hint.classList.remove('vgProblem')
    setText(hint,piece?'Guarda los aperos para abrir el mueble.':tool&&!inventory.tools[tool]?'Falta '+tools[tool].name.toLowerCase()+' · '+tools[tool].price+' monedas':

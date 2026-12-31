@@ -165,7 +165,7 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
  }
 
  function ownedPlots(){
-  return plots.filter(t=>p.vegaOwned?.includes(t.id))
+  return plots.filter(t=>p.vegaOwned?.includes(t.id)&&!p.vegaLeased?.includes(t.id))
  }
  function workbench(me,section){
   mission=me.mission

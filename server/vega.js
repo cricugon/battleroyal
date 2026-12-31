@@ -6,6 +6,7 @@ import {setupBikeShop} from './bikeShop.js'
 import {setupFarms} from './farms.js'
 import {setupBoleaMarket} from './boleaMarket.js'
 import {setupNavaMarket} from './navaMarket.js'
+import {setupRents} from './rents.js'
 import {atCubilloExit} from '../shared/cubillo.js'
 import {highwayPoint,roadSpaces} from '../shared/n322.js'
 import {inVega,plotAt} from '../shared/vega.js'
@@ -82,7 +83,9 @@ export function moveTraveller(match,p,dest){
 }
 
 export async function setupVega(db,match,refreshWallet){
- const users=db.collection('users'),fields=await setupSecano(users,match)
+ const users=db.collection('users'),rents=setupRents(users,match,refreshWallet)
+ await rents.sweep()
+ const fields=await setupSecano(users,match,Date.now,refreshWallet)
  const bikes=setupBikeShop(users,match)
  async function visitVega(player){
   if(player.vegaVisited)return
@@ -202,7 +205,7 @@ export async function setupVega(db,match,refreshWallet){
     if(bike)return reply(collect(match,p,result))
     if((car?.copilot??null)!==(rider?.id??null)||rider&&rider.vehicle!==car)return reply(invalid)
     if((q.to==='nava'||q.to==='navaEnd')&&rider&&!rider.navaUnlocked)return reply({error:'Tu acompañante tiene que terminar «Por el surco».'})
-    const dest=travelPoint(p,q.to,result.owned)
+    const dest=travelPoint(p,q.to,result.owned.concat(p.vegaRented??[]))
     if(!dest||!canTravel())return reply(invalid)
     const moved=moveTraveller(match,p,dest)
     if(moved.error)return reply(moved)
@@ -213,15 +216,23 @@ export async function setupVega(db,match,refreshWallet){
     if(p.navaRun)match.nava.step(p)
     return reply({...result,...moved})
    }
+   if(q.type==='rent'&&isAtNotice(p)&&typeof q.plot==='string'){
+    const nava=q.plot.startsWith('N')
+    if(nava&&!p.navaUnlocked)return reply({error:'Completa el encargo de Jules para acceder a La Nava.'})
+    const error=await rents.request(id,q)
+    const board=await (nava?secano:gardens).catalogue(id)
+    if(error)board.error=error
+    return reply(await rents.catalogue(id,nava?'nava':'vega',board))
+   }
    if(['navaLots','buyNava','listNava'].includes(q.type)&&isAtNotice(p)){
     if(!p.navaUnlocked)return reply({error:'Completa el encargo de Jules para acceder a La Nava.'})
-    if(q.type==='listNava')return reply(await secano.listSale(id,q))
+    if(q.type==='listNava')return reply(await rents.catalogue(id,'nava',await secano.listSale(id,q)))
     const token=randomUUID()
     const result=await match.publicCoins.board([id],async()=>{
      const receipt=q.type==='buyNava'?await secano.buy(id,q,token):await secano.catalogue(id)
      return {coins:{[id]:receipt.coins},receipt}
     })
-    return reply(result.receipt)
+    return reply(await rents.catalogue(id,'nava',result.receipt))
    }
    if(q.type==='listLot'&&isAtNotice(p))return reply(await lots.listSale(id,q))
    if((q.type==='lots'||q.type==='buyLot')&&isAtNotice(p)){
@@ -233,11 +244,11 @@ export async function setupVega(db,match,refreshWallet){
     })
     return reply(result.receipt)
    }
-   if(q.type==='list'&&(local||isAtNotice(p)))return reply(await gardens.catalogue(id))
+   if(q.type==='list'&&(local||isAtNotice(p)))return reply(await rents.catalogue(id,'vega',await gardens.catalogue(id)))
    if(q.type==='listSale'&&isAtNotice(p)){
     const result=await gardens.listSale(id,q)
     if(!result.error)match.emit('plotMarket',{plot:q.plot})
-    return reply(result)
+    return reply(await rents.catalogue(id,'vega',result))
    }
    if(q.type==='buy'&&isAtNotice(p)){
     // Compartir cola con los pagos de misiones y los comercios.
@@ -245,7 +256,7 @@ export async function setupVega(db,match,refreshWallet){
      const receipt=await gardens.buy(id,q)
      return {coins:{[id]:receipt.coins},receipt}
     })
-    return reply(result.receipt)
+    return reply(await rents.catalogue(id,'vega',result.receipt))
    }
    reply(invalid)
   }catch{
@@ -254,9 +265,9 @@ export async function setupVega(db,match,refreshWallet){
    if(q.type==='hens')return reply({error:'No se pudo confirmar. Vuelve a consultar tu gallinero.'})
    if(q.type==='bikeShop')return reply({error:'No se pudo confirmar. Vuelve a consultar el taller del Vespino.'})
    if(q.type==='navaField'||q.type==='navaShop')return reply({error:'No se pudo confirmar. Revisa la parcela o tu equipo antes de repetir.'})
-   reply(['lots','buyLot','listLot','navaLots','buyNava','listNava'].includes(q.type)?
+   reply(['lots','buyLot','listLot','navaLots','buyNava','listNava','rent'].includes(q.type)?
    {error:'No se pudo confirmar. Vuelve a consultar el tablón.'}:failure)}
   finally{delete p.vegaBusy}
  }
- return ()=>Promise.all([gardens.retrySales(),lots.retrySales(),secano.retrySales(),fields.retrySales()])
+ return ()=>Promise.all([gardens.retrySales(),lots.retrySales(),secano.retrySales(),fields.retrySales(),rents.sweep()])
 }

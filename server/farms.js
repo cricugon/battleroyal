@@ -1,6 +1,8 @@
 import {ObjectId} from 'mongodb'
 import {setupPlotMarket} from './plotMarket.js'
 import {preparePlotReturns} from './plotReturn.js'
+import {farmAccess,rentTerms} from './rents.js'
+import {recordHarvest} from './rentProduce.js'
 import {plots,validCell,cellSize} from '../shared/vega.js'
 import {farmStock} from '../shared/farmStock.js'
 import {workFarm,waterUntil,advanceFarm,dayAt,flowMs,tools} from '../shared/farming.js'
@@ -60,9 +62,13 @@ export async function setupFarms(db,clock=Date.now,plotOwners,onSale){
   const now=clock(),farms={},stamps={}
   const close=plots.filter(p=>Math.abs(p.gate.z-z)<190)
   if(!close.length)return {farms,stamps,now}
-  const projection={name:1,vegaPlots:1}
-  for(const p of close)projection['farms.'+p.id]=1
-  const rows=users.find({vegaPlots:{$in:close.map(p=>p.id)}},{projection})
+  const projection={name:1}
+  for(const p of close){
+   projection['farms.'+p.id]=1
+   projection['leases.'+p.id+'.ownerName']=1
+  }
+  const area={$in:close.map(p=>p.id)}
+  const rows=users.find({$or:[{vegaPlots:area},{vegaRented:area}]},{projection})
   for await(const row of rows)for(const plot of close){
    const f=row.farms?.[plot.id]
    if(!f)continue
@@ -70,7 +76,8 @@ export async function setupFarms(db,clock=Date.now,plotOwners,onSale){
    const stamp=[f.rev,dayAt(now),tick].join('.')
    if(known?.[plot.id]===stamp)continue
    advanceFarm(plot,f,now)
-   farms[plot.id]={...f,owner:row.name}
+   const lease=row.leases?.[plot.id]
+   farms[plot.id]={...f,owner:lease?.ownerName??row.name,...(lease&&{tenant:row.name})}
    stamps[plot.id]=stamp
   }
   return {farms,stamps,now}
@@ -90,11 +97,13 @@ export async function setupFarms(db,clock=Date.now,plotOwners,onSale){
    }
   }
   const now=clock(),path='farms.'+key,_id=new ObjectId(id)
-  const user=await users.findOne({_id,vegaPlots:key},{projection:{[path]:1,irrigation:1,farmVersion:1,farmStock:1,name:1}})
-  if(!user)return {error:'Solo su dueño puede trabajar esta huerta.'}
+  const access={_id,...farmAccess(key)}
+  const user=await users.findOne(access,{projection:{[path]:1,['leases.'+key]:1,irrigation:1,farmVersion:1,farmStock:1,name:1}})
+  if(!user)return {error:'Solo el dueño de la huerta libre o su arrendatario puede trabajarla.'}
+  const lease=user.leases?.[key]
   const farm=user.farms[key],inventory=farmStock(user.farmStock)
   const active=user.irrigation?.until>now?user.irrigation:null
-  const result={now,farm,inventory,active,owner:user.name}
+  const result={now,farm,inventory,active,owner:lease?.ownerName??user.name,...rentTerms(lease)}
   const advanced=advanceFarm(plot,farm,now)
   if(!action)return result
   if(rev!==farm.rev)return {...result,error:stale}
@@ -105,12 +114,13 @@ export async function setupFarms(db,clock=Date.now,plotOwners,onSale){
   // Guardar únicamente la casilla trabajada y el avance ocurrido desde
   // la última escritura. La respuesta normal tampoco reenvía toda la huerta.
   const single=!advanced&&Number.isInteger(index)&&action!=='open'&&action!=='close'
+  const picked=action==='harvest'&&farm.cells[index]?.crop
   const problem=workFarm(plot,farm,inventory,{action,index,crop},now)
   if(problem)return {error:problem,now,active}
   farm.rev++
-  const filter={_id,vegaPlots:key,farmVersion:user.farmVersion??null}
+  const filter={...access,farmVersion:user.farmVersion??null,[path+'.rev']:rev}
   const update={$inc:{farmVersion:1},$set:{[path]:farm,farmStock:inventory}}
-  const change={now,inventory,active,rev:farm.rev,water:farm.water,day:farm.day}
+  const change={now,inventory,active,rev:farm.rev,water:farm.water,day:farm.day,...rentTerms(lease)}
   if(single){
    const cell=path+'.cells.'+index
    delete update.$set[path]
@@ -118,6 +128,7 @@ export async function setupFarms(db,clock=Date.now,plotOwners,onSale){
    if(farm.cells[index])update.$set[cell]=farm.cells[index]
    else update.$unset={[cell]:1}
   }
+  if(picked)recordHarvest(update,key,picked,lease)
   if(action==='close'){
    update.$unset={irrigation:1}
    change.active=null

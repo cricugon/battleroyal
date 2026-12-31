@@ -155,6 +155,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
  function describe(){
   if(!data||!selected)return
   const o=selected,sell=selling(),price=cost(o,sell)*batch,owned=has(o)
+  const rent=o.group==='produce'?data.rentFees?.[o.item]?.[batch]??0:0
   const issue=reason(o)
   const sub=o.id==='bigBag'?(owned?'Equipada':'Se equipa al comprar')+' · La conservas aunque mueras o cambies de modo.':
    o.tackle?tackleNote(data,o)+(ITEMS[o.id]?.type==='bait'?' · '+kilos.format(ITEMS[o.id].weight*o.count)+' kg por lote':''):
@@ -169,6 +170,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   el('.smCard').innerHTML=`<div class="smPreview">${glyph(o)}</div><small>${note}</small>
    <h3>${name(o,sell)}</h3><p>${o.info}${yieldInfo}</p><p class="smSub">${sub}</p>`
   if(o.hunt&&o.fee)el('.smSub').textContent=cotoNote(o)
+  if(rent)el('.smSub').textContent=sub+' · Rento −'+money(rent)
   if(canFarm)el('.smBatch').hidden=!o.farm||o.group==='tools'||o.id==='henEggs'
   for(const b of dialog.querySelectorAll('[data-batch]')){
    b.hidden=o!==feedOffer&&!farmSizes.includes(+b.dataset.batch)
@@ -177,7 +179,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   msg.textContent=issue||''
   pay.disabled=pending||!!issue
   pay.textContent=owned?'En propiedad':o.tackle&&data.soloPractice?'Recoger gratis':
-   (sell?'Vender':'Comprar')+(batch>1?' '+batch:'')+' por '+money(price)
+   (sell?'Vender':'Comprar')+(batch>1?' '+batch:'')+' por '+money(price-rent)
   for(const [item,row] of rows){
    row.setAttribute('aria-pressed',String(item===o))
    row.classList.toggle('smOwned',!!has(item))
@@ -224,7 +226,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   rows.clear()
   const info=document.createElement('p')
   info.textContent=poultry?'Compra pienso por raciones. Recoge los huevos en el gallinero y trae aquí el lote para venderlo.':
-   farm?(sell?'Precio por unidad. Solo puedes vender lo que hayas recogido en la Vega.':
+   farm?(sell?'Precio por unidad. Se venden primero los frutos a rento. El botón muestra lo que cobras tras descontar la comisión.':
    farmGroup==='seeds'?'Precio por semilla. Cada una ocupa una casilla de tierra labrada.':
    'Compra cada herramienta una sola vez. Las conservas aunque mueras o salgas de la partida.'):
    solo&&tab==='buy'&&data.birdsDone?'Material de pesca y aves gratis en Individual. Axel recoge las aves sin pagar monedas.':
@@ -292,12 +294,12 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
     if(!touch||label('pickup'))rows.get(selected)?.focus()
    }
    else{
-    const price=cost(selected,order.sell)*batch,fee=selected.hunt&&selected.fee
+    const rent=result.rentFee??0,price=cost(selected,order.sell)*batch-rent,fee=selected.hunt&&selected.fee
     if(selected.id==='henEggs')category(tab,farmGroup)
     else if(selected.fish||selected.id==='crayfish'||selected.hunt&&!result.huntWaitMs)category('sell')
     else describe()
     msg.textContent=result.error||(selected.tackle&&result.soloPractice?'Material recogido.':
-     (order.sell?'Vendido · +':'Comprado · −')+money(price)+(fee?' · Coto −'+fee:''))
+     (order.sell?'Vendido · +':'Comprado · −')+money(price)+(fee?' · Coto −'+fee:rent?' · Rento −'+rent:''))
     if(pay.disabled)rows.get(selected)?.focus({preventScroll:true})
    }
   }catch{
@@ -358,7 +360,8 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const vega=canFarm&&inVega(p.x,p.z)
   const barn=inPigBarn(p.x,p.z)
   const protectedArea=inside||bar||hall||barn
-  const owner=vega&&p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)
+  const plot=vega&&plotAt(p.x,p.z)?.id
+  const owner=plot&&p.vegaOwned?.includes(plot),tenant=plot&&p.vegaRented?.includes(plot)
   const requestWine=inside&&mission?.kind==='wine'&&mission.phase==='shops'&&!mission[location]
   document.body.classList.toggle('inStore',protectedArea)
   document.body.classList.toggle('inVega',vega)
@@ -378,9 +381,9 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   }
   atTill=enabled&&inside&&!requestWine&&counterAt(p)===shop
   const closed=duel&&door(p)
-  hint.hidden=!enabled||!protectedArea&&!closed&&!owner
+  hint.hidden=!enabled||!protectedArea&&!closed&&!owner&&!tenant
   if(hint.hidden)return protectedArea
-  const title=barn?'Granja de Josua · Zona segura':owner?'Tu huerta · Estás protegido':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
+  const title=barn?'Granja de Josua · Zona segura':tenant?'Huerta a rento · Estás protegido':owner?'Tu huerta · Estás protegido':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
   if(safe.textContent!==title)safe.textContent=title
   talk.hidden=!atTill||busy
   if(!talk.hidden){

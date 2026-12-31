@@ -1,11 +1,13 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
-import {navaPlotAt} from '../shared/nava.js'
+import {navaPlotAt,canFarmNava} from '../shared/nava.js'
 import {furrows} from '../shared/navaRows.js'
 import {cropChoices,PASS_MS} from '../shared/navaCrops.js'
 import {atJulesShop,normalizeGear,shopOrder} from '../shared/navaShop.js'
 import {annotate} from './wallet.js'
 import {setupTractorMarket} from './tractorMarket.js'
+import {farmAccess,rentTerms} from './rents.js'
+import {reserveRent,settleRent} from './rentPayments.js'
 
 const locked='Completa «Por el surco» con Jules en Todos contra todos.'
 const stale='La parcela o el equipo han cambiado. Vuelve a abrir la ficha.'
@@ -14,11 +16,15 @@ const reject=error=>({receipt:{error}})
 
 // La parcela y su cosecha cambian de manos juntas. La maquinaria, las
 // existencias y el saldo pertenecen siempre a la cuenta del agricultor.
-export async function setupSecano(users,match,clock=Date.now){
+export async function setupSecano(users,match,clock=Date.now,onCredit){
  const state={},market=await setupTractorMarket(users,match,clock)
- const projection={name:1,navaOwned:1,navaFields:1}
- const rows=users.find({'navaOwned.0':{$exists:true}},{projection})
- for await(const row of rows)for(const plot of row.navaOwned)state[plot]={...row.navaFields[plot],owner:row.name}
+ const projection={name:1,navaFields:1,leases:1}
+ const rows=users.find({$or:[{'navaOwned.0':{$exists:true}},{'navaRented.0':{$exists:true}}]},{projection})
+ function publicField(account,plot){
+  const lease=account.leases?.[plot]
+  return {...account.navaFields[plot],owner:lease?.ownerName??account.name,...(lease&&{tenant:account.name})}
+ }
+ for await(const row of rows)for(const key of Object.keys(row.navaFields??{}))state[key]=publicField(row,key)
  function publish(plot,field){
   state[plot]=field
   match.emit('navaField',{plot,field})
@@ -32,7 +38,7 @@ export async function setupSecano(users,match,clock=Date.now){
    (run?p.farmWork===run&&p.vehicle===run.car&&run.saving:!p.vehicle)&&
    !p.cinematic&&!p.trading&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&!p.hunt&&!p.swing&&!p.kartTrial&&
    !match.missionFor(p)&&(!match.players||match.players.get(id)===p)&&p.navaUnlocked&&
-   (plot?p.navaOwned?.includes(key)&&navaPlotAt(p.x,p.z)===plot:atJulesShop(p))
+   (plot?canFarmNava(p,key)&&navaPlotAt(p.x,p.z)===plot:atJulesShop(p))
   const denied=plot?'Entra a pie en tu parcela para trabajar.':'Acércate a Jules a pie y sin encargos activos.'
   if(!valid())return {error:denied}
   const identity={_id:new ObjectId(id),'missions.nava.runs':{$gt:0}}
@@ -41,7 +47,8 @@ export async function setupSecano(users,match,clock=Date.now){
   if(!plot)Object.assign(fields,{tractorListings:1,tractorOrder:1})
   const path='navaFields.'+key
   if(plot){
-   identity.navaOwned=key
+   Object.assign(identity,farmAccess(key))
+   fields['leases.'+key]=1
    fields[path]=1
   }
   const token=randomUUID()
@@ -55,7 +62,8 @@ export async function setupSecano(users,match,clock=Date.now){
     const gear=normalizeGear(account.navaGear),coins=account.coins??0
     const receipt={gear,coins,now,...detail}
     if(plot){
-     receipt.field={...account.navaFields[key],owner:account.name}
+     receipt.field=publicField(account,key)
+     Object.assign(receipt,rentTerms(account.leases?.[key]))
      const pause=p.farmPaused?.[key]
      if(pause&&pause.rev===receipt.field.rev){
       receipt.paused={action:pause.action,choice:pause.choice,percent:Math.floor(100*pause.done/furrows(plot).total)}
@@ -132,11 +140,23 @@ export async function setupSecano(users,match,clock=Date.now){
     update.$inc={coins:amount}
     annotate(update,(plot?'La Nava · '+key:'Jules')+' · '+label,amount,now)
    }
-   operation={amount,label}
+   const lease=plot&&row.leases?.[key]
+   const commission=lease?.percent&&plan.action==='sell'?Math.round(amount*lease.percent/100):0
+   if(commission){
+    update.$inc.coins-=commission
+    reserveRent(update,lease.owner,commission,key)
+    update.$push.walletPending={$each:[update.$push.walletPending,
+     {label:'Rento · '+key+' · Comisión de cosecha',amount:-commission,at:now}]}
+   }
+   operation={amount,label,...(commission&&{amount:amount-commission,commission})}
    const updated=await users.findOneAndUpdate(filter,update,{projection:fields,returnDocument:'after'})
    if(!updated)return reject(stale)
    return done(updated)
   })
+  // La venta ya está confirmada. Si el abono se interrumpe, el siguiente
+  // ciclo de liquidación lo recupera desde el acumulado del agricultor.
+  if(result.receipt.commission)await settleRent(users,id,onCredit)
+   .catch(error=>console.error('Comisión de secano pendiente',error.name))
   if(plot&&!result.receipt.error&&!result.receipt.manual&&['sow','harvest'].includes(q.action))match.publicCoins.work?.(p,q.action,20)
   return result.receipt
  }

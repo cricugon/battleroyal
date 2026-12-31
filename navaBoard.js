@@ -34,12 +34,12 @@ function plan(){
 
 export function navaBoard(body,options){
  return parcelBoard(body,options,{
-  plots:navaPlots,plan,limit:navaLimit,area,unitPrice:options.money(1000)+' / ha',
+  plots:navaPlots,plan,limit:navaLimit,area,unitPrice:options.money(1000)+' / ha',rent:true,
   readType:'navaLots',buyType:'buyNava',listType:'listNava',
   title:'Parcela',sold:'Vendida',mine:'Tuya',group:'Parcelas de secano',
   saleHelp:'La venta incluye la tierra y lo que tengas sembrado.',
   adHelp:'La parcela sigue contando para el límite hasta que se venda. El cultivo pasa al comprador.',
-  ownerHelp:'Solo tú estás a salvo dentro de tu parcela. Puedes venderla aquí con su cultivo.',
+  ownerHelp:'Puedes venderla con su cultivo o ponerla a rento cuando esté libre. Al alquilarla, ambos estaréis a salvo dentro de ella.',
   limitHelp:()=>'Ya tienes '+navaLimit+' parcelas de secano. Vende una antes de comprar otra.',
   buyHelp:'Máximo '+navaLimit+' parcelas por jugador. Puedes revenderlas aquí con su cultivo.',
   transferHelp:'Incluye el cultivo que haya en la parcela.'

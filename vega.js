@@ -19,6 +19,8 @@ import {aviaryBirds} from './aviaryModel.js'
 import {cabinInterior} from './cabinInterior.js'
 import {huntTowers,towerClearance} from './shared/huntTowers.js'
 import {towerMaterial,addHuntTower} from './huntTowerModel.js'
+import {vegaPosts} from './fieldPosts.js'
+import {addFieldPost} from './fieldPostModel.js'
 
 const start=vegaEntry.z,mid=vegaEntry.x,half=gateWidth/2
 const red=0x9f4f31,wood=0x915e38,dark=0x593e28,brass=0xc4a36a
@@ -634,9 +636,10 @@ function animateDetails(record,p,now){
 function animate(record,p,kit,visitors,farm,owner,now,dt){
  const {plot,hinge,plate,yard}=record
  const d=Math.hypot(p.x-plot.gate.x,p.z-plot.gate.z)
- if(record.owner!==owner||!record.labelled){
-  plate.paint(plot.id+'  ·  '+(plot.area/10000).toFixed(3).replace('.',',')+' ha',owner||plot.price+' monedas',owner)
-  record.owner=owner
+ const title=p.vegaRented?.includes(plot.id)?'Tu rento':p.vegaLeased?.includes(plot.id)?'Tu huerta · A rento':owner
+ if(record.owner!==title||!record.labelled){
+  plate.paint(plot.id+'  ·  '+(plot.area/10000).toFixed(3).replace('.',',')+' ha',title||plot.price+' monedas',title)
+  record.owner=title
   record.labelled=true
  }
  plate.panel.visible=d<72
@@ -694,11 +697,12 @@ export function createVega(scene){
  }
  ends.finish()
  sign(root,mid,1.42,start+5.44,Math.PI,2.7,'Robledo','2 km  ·  Regreso')
- sign(root,frontage+.29,1.62,start-7.5,.87,2.66,'Vega del Cubillo','Huertas  V01 – V20')
+ const guides=vegaPosts.map(post=>addFieldPost(root,post))
  sign(root,mid,1.42,vegaEnd-.46,0,2.8,'El Cubillo','N-322  ·  Taller GG')
  let previous=0
  function update(p,visitors=[],farms={},now=Date.now(),owners={}){
   root.visible=true
+  for(const guide of guides)guide.visible=Math.abs(guide.position.z-p.z)<145
   const dt=Math.max(.001,Math.min(.33,(now-previous)/1000))
   previous=now
   effects.animate(dt)

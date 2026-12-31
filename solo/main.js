@@ -58,6 +58,9 @@ import {inVega} from '../shared/vega.js'
 import {addVegaSign,createVega} from '../vega.js'
 import {atTurn,atEntry,atNavaEnd,travelPoint} from '../shared/vegaTravel.js'
 import {destinations} from '../navaPanel.js'
+import {atFieldPost} from '../fieldPosts.js'
+import {fillGuide,navaManual} from '../fieldGuide.js'
+import {manual} from '../vegaField.js'
 import {readSoloNava,recordSoloNava,soloNavaKey,soloVegaVisited,visitSoloVega} from './missionStats.js'
 const cinematic=m=>m?.kind==='nava'?!!jules.julesFilms[m.phase]:birds.isBirdRun(m)?birds.isFilm(m):m?.kind==='crayfish'||m?.kind==='river'?net.isFilm(m):rod.isFishing(m)?rod.fishingFilm(m):m?.kind==='harina'?flour.isFilm(m.phase):m?.kind==='cordero'?lamb.isFilm(m.phase)||m.actionAt!=null:
  m?.kind==='wine'?m.cinematic:m?.kind==='fiesta'?fair.isFilm(m.phase):fieldFilm(m)
@@ -340,7 +343,7 @@ async function game(){
   rod.place(p,mission)
   if(event==='done')finishFishing()
  }
- function fieldRoute(){
+ function fieldRoute(guide){
   function go(to){
    if(mission&&(!nava()||mission.phase!=='travel'||driving!==jobVehicle||to!=='nava'))return
    const dest=travelPoint({...p,navaRun:mission},to,[])
@@ -353,7 +356,7 @@ async function game(){
    message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'La Vega · Camino a Robledo':'La Nava · Secanos de Jules')
   }
   if(mission)return go('nava')
-  if(!p.navaUnlocked||!(atTurn(p)||atEntry(p)))return go(atTurn(p)||atNavaEnd(p)?'vega':'town')
+  if(!guide&&(!p.navaUnlocked||!(atTurn(p)||atEntry(p))))return go(atTurn(p)||atNavaEnd(p)?'vega':'town')
   overlay('store')
   const box=document.createElement('dialog')
   box.className='vgWindow'
@@ -362,8 +365,16 @@ async function game(){
   function close(){box.close();box.remove();dismiss()}
   box.oncancel=e=>{e.preventDefault();close()}
   box.querySelector('button').onclick=close
-  destinations(box.querySelector('section'),p,to=>{close();go(to)})
+  const body=box.querySelector('section')
+  if(guide){
+   box.querySelector('h2').textContent='Guía de la '+(guide==='nava'?'Nava':'Vega')
+   const note=document.createElement('output')
+   note.textContent='Individual · Para comprar, alquilar y cultivar parcelas, juega en Todos contra todos.'
+   box.append(note)
+   fillGuide(body,guide==='nava'?navaManual():manual())
+  }else destinations(body,p,to=>{close();go(to)})
   box.showModal()
+  if(guide)body.querySelector('article').focus()
  }
  function highway(to){
   if(mission||respawn||!running||p.lakeTrip||driving&&missionVehicle(driving))return
@@ -437,6 +448,11 @@ async function game(){
  function missionAction(type,details){
   if(!running||respawn)return
   if(type==='navaRoute')return fieldRoute()
+  if(!mission&&type==='fieldGuide'){
+   const guide=atFieldPost(p)
+   if(guide)return fieldRoute(guide)
+   return
+  }
   if(!mission&&type==='navaStart'&&p.vegaVisited&&!p.navaUnlocked&&jules.atJules(p)){
    if(blessed())return warnBlessed()
    return beginMission('nava')

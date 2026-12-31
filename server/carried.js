@@ -1,6 +1,7 @@
 import {boot,restoreLot} from './huntLots.js'
 import {playerLocation,resumeLocation} from './playerLocation.js'
 import {pausedWork} from './farmTractor.js'
+import {canFarmNava} from '../shared/nava.js'
 
 // Solo la sala pública puede escribir esta reserva. Ni el cliente ni las
 // otras modalidades aportan cantidades, piezas ni cargadores.
@@ -33,7 +34,7 @@ export class Carried{
   p.lastSpot=JSON.stringify(row?.location??null)
   p.lastWork=JSON.stringify(row?.work??null)
   if(row?.work&&p.navaUnlocked){
-   p.farmPaused=Object.fromEntries(Object.entries(structuredClone(row.work)).filter(([id])=>p.navaOwned?.includes(id)))
+   p.farmPaused=Object.fromEntries(Object.entries(structuredClone(row.work)).filter(([id])=>canFarmNava(p,id)))
   }
   if(row?.logsRev>p.wood?.rev)Object.assign(p.wood,{logs:0,rev:row.logsRev})
   resumeLocation(this.match,p,row?.location)

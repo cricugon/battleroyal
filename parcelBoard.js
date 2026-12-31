@@ -1,3 +1,5 @@
+import {rentActions,rentChanged,rentLegend,rentLabel,rentSuccess} from './rentBoard.js'
+
 const number=n=>n.toLocaleString('es-ES')
 
 // El plano, los precios y el cupo son propios de cada registro. Las
@@ -12,6 +14,7 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
    <div class="blLegend">
     <span data-state="free"></span><span data-state="sale"></span>
     <span data-state="sold">${sold}</span><span data-state="own"></span>
+    ${layout.rent?'<span data-state="rent"></span>':''}
     <b></b>
    </div>
    <div class="blMap">${plan()}</div>
@@ -47,28 +50,29 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
   data=r
   if(!plot){
    draw()
-   plot=plots.find(t=>data.owned.includes(t.id))||plots.find(t=>!data.owners[t.id]||data.listings?.[t.id])||plots[0]
+   plot=plots.find(t=>data.owned.includes(t.id)||data.rents?.[t.id]?.mine)||plots.find(t=>!data.owners[t.id]||data.listings?.[t.id]||data.rents?.[t.id]&&!data.rents[t.id].tenant)||plots[0]
   }
   const {owners,owned,coins,listings={}}=data
   get('.blLegend [data-state=free]').textContent='Municipales '+(lots.size-Object.keys(owners).length)
   get('.blLegend [data-state=sale]').textContent='Particulares '+Object.keys(listings).length
   get('.blLegend [data-state=own]').textContent=own+(limit>1||owned.length>1?'s':'')+' '+owned.length+(owned.length>limit?'':'/'+limit)
+  if(layout.rent)get('.blLegend [data-state=rent]').textContent=rentLegend(data.rents)
   get('.blLegend b').textContent='Saldo · '+money(coins)
   for(const t of plots){
    const {id}=t,ad=listings[id]
    const b=get('[data-solar='+id+']'),shape=get('[data-parcel='+id+']')
-   const mine=owned.includes(id),owner=owners[id]
-   b.dataset.state=shape.dataset.state=mine?'own':ad?'sale':owner?'sold':'free'
-   b.lastElementChild.textContent=mine?(ad?'Anuncio':own):ad?number(ad.price):owner?sold:number(t.price)
+   const mine=owned.includes(id),owner=owners[id],rent=data.rents?.[id]
+   b.dataset.state=shape.dataset.state=mine?'own':rent?.mine?'rented':rent&&!rent.tenant?'rent':ad?'sale':owner?'sold':'free'
+   b.lastElementChild.textContent=rent?rentLabel(rent):mine?(ad?'Anuncio':own):ad?number(ad.price):owner?sold:number(t.price)
    const who=mine?own.toLowerCase():owner?'de '+owner:'municipal'
-   const price=ad?', en venta por '+money(ad.price):owner?'':', '+money(t.price)
+   const price=rent?', '+rentLabel(rent):ad?', en venta por '+money(ad.price):owner?'':', '+money(t.price)
    b.setAttribute('aria-label',title+' '+id+', '+area(t)+', '+who+price)
   }
   // Mantener el precio que se está escribiendo si se actualiza otra oferta.
   // Invalidar también una oferta retirada y publicada de nuevo al mismo precio.
   const id=plot.id,old=before?.listings?.[id],ad=listings[id]
   const changed=before&&(before.owners[id]!==owners[id]||before.owned.includes(id)!==owned.includes(id)||
-   old?.id!==ad?.id||old?.price!==ad?.price)
+   old?.id!==ad?.id||old?.price!==ad?.price||rentChanged(before.rents?.[id],data.rents?.[id]))
   if(!before||reset||changed||!owned.includes(id)&&(coins!==before.coins||owned.length!==before.owned.length)){
    const hadFocus=get('aside').contains(document.activeElement)
    select(plot)
@@ -88,9 +92,10 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
   get('.blMap .chosen')?.classList.remove('chosen')
   get('[data-parcel='+t.id+']').classList.add('chosen')
   const detail=get('aside')
+  const renting=layout.rent&&account()&&(data.rents?.[t.id]||mode==='offerRent')
   detail.innerHTML=`<div><small></small><h3>${title} ${t.id} · ${area(t)}</h3>
    <span>${number(t.width)} m de frente × ${number(t.depth)} m de fondo</span></div>
-   <div><small>${ad?'Precio del anuncio':owner?'Precio municipal':unitPrice}</small><b>${money(price)}</b></div>
+   ${renting?'':`<div><small>${ad?'Precio del anuncio':owner?'Precio municipal':unitPrice}</small><b>${money(price)}</b></div>`}
    <div class="blActions"></div>`
   detail.querySelector('small').textContent=mine?'De tu propiedad':owner?(ad?'Vende · ':'Propietario · ')+owner:'Ayuntamiento'
   const actions=get('.blActions')
@@ -108,6 +113,7 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
   })
   let hint
   if(!account())hint='Inicia sesión para comprar o vender.'
+  else if(renting)hint=rentActions({data,plot:t.id,maxDaily:t.price,mode,actions,button,status,label,money,save,select:m=>select(t,m),refresh:()=>save({type:readType},true)})
   else if(mine){
    if(mode==='edit'){
     edit(actions,button,ad,n=>order(listType,n))
@@ -120,6 +126,7 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
    }else{
     button('sellLot',ad?'Cambiar precio':'Poner en venta',()=>select(t,'edit'),true)
     if(ad)button('removeLot','Retirar anuncio',()=>select(t,'withdraw'))
+    else if(layout.rent)button('offerRent','Poner a rento',()=>select(t,'offerRent'))
     hint=ad?layout.adHelp:layout.ownerHelp
    }
   }else if(owner&&!ad)hint=t.id+' no está en venta. Consulta las ofertas del plano.'
@@ -163,7 +170,7 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
   if(label?.('accept'))toggle.click()
   else input.select()
  }
- function save(q){
+ function save(q,refresh=false){
   const read=q.type===readType,controls=get('.blActions')
   if(read?queued:body.inert)return
   if(read)queued=true
@@ -178,9 +185,10 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
     }
     const r=await send(q)
     if(!active())return
-    if(r.owners)update(r,!read&&!r.error)
+    if(r.owners)update(r,refresh||!read&&!r.error)
     if(r.error)return status(r.error,true)
     if(q.type===buyType)status('Compra registrada. '+q.plot+' ya es de tu propiedad.')
+    if(q.type==='rent')status(rentSuccess(q))
     if(q.type===listType)status(q.price===null?'Anuncio retirado. Conservas '+q.plot+'.':
      'Has anunciado '+q.plot+' por '+money(q.price)+'. Conservas la propiedad hasta que se venda.')
    }catch{

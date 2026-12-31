@@ -738,10 +738,14 @@ export async function game(socket,duel,accountId,openWallet){
   p.storeBusy=!!me.storeBusy
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
+  p.vegaRented=me.vegaRented
+  p.vegaLeased=me.vegaLeased
   p.hasVespino=!!me.hasVespino
   p.vegaVisited=!!me.vegaVisited
   p.navaUnlocked=!!me.navaUnlocked
   p.navaOwned=me.navaOwned??[]
+  p.navaRented=me.navaRented
+  p.navaLeased=me.navaLeased
   p.pigPen=me.pigPen??0
   p.pigFarm=me.pigFarm
   p.farmWork=me.farmWork

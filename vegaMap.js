@@ -165,7 +165,7 @@ export function localMap(g,p,range=150){
   if(Math.abs(t.gate.z-z)>range)continue
   g.fillStyle='#74904c'
   g.fillRect(t.x,t.z,cellSize*t.cols,cellSize*t.rows)
-  g.fillStyle=p.vegaOwned?.includes(t.id)?'#e5b443':'#ab835a'
+  g.fillStyle=p.vegaRented?.includes(t.id)?'#87e2d9':p.vegaOwned?.includes(t.id)?'#e5b443':'#ab835a'
   g.beginPath()
   for(const [a,b] of t.outline)g.lineTo(t.x+a*cellSize,t.z+b*cellSize)
   g.closePath()

@@ -10,6 +10,7 @@ import {lynxBaitRecipe,lynxBaitState,lynxBaitUnlocked} from '../shared/lynxBait.
 import {equipWeapon,removeWeapon} from './weaponSlots.js'
 import {boot,restoreLot} from './huntLots.js'
 import {henSnapshot} from './henFarm.js'
+import {moveProduceLots} from './rentProduce.js'
 import {cabinRoom,editCabin} from './cabinStore.js'
 import {roomOccupied} from '../shared/taxidermy.js'
 import {advanceFarm,crops} from '../shared/farming.js'
@@ -42,7 +43,7 @@ function occupied(stock){
 function storedStock(raw={}){
  const {logs=0,bag={},seeds={},produce={},fishBag=[],weapons=[]}=raw
  const gameBag=(raw.gameBag??[]).map(restoreLot)
- return {logs,bag,seeds,produce,fishBag,gameBag,weapons}
+ return {logs,bag,seeds,produce,fishBag,gameBag,weapons,...(raw.rentProduce&&{rentProduce:raw.rentProduce})}
 }
 
 // La selección del cliente es solo un identificador y una cantidad. Los
@@ -116,6 +117,7 @@ function move(from,to,{group,key},count){
   const [lot]=from[group].splice(key,1)
   to[group].push(lot)
  }else{
+  if(group==='produce')moveProduceLots(from,to,key,count)
   to[group][key]=(to[group][key]??0)+count
   from[group][key]-=count
   if(!from[group][key])delete from[group][key]
@@ -314,9 +316,10 @@ export function setupWoodStore(db,counter,{birds,players,cars=[]}={}){
    update.$inc['wood.'+piece.kind]=1
    update.$unset={[storage+cell]:1}
   }else{
-   if(user.vegaSales?.[key])return reject('Retira el anuncio de la huerta antes de colocar muebles.')
+   if(user.vegaSales?.[key]||user.rentOffers?.[key])return reject('Retira el anuncio de la huerta antes de colocar muebles.')
    if(user.vegaReturn?.pending)return reject('Elige primero qué huerta devolver al Ayuntamiento.')
    filter['vegaSales.'+key]=null
+   filter['rentOffers.'+key]=null
    filter['vegaReturn.pending']={$ne:true}
    // La nueva huella puede solaparse con la original, pero no con otro mueble.
    const problem=placementError(plot,farm,kind,cell,rot)
@@ -365,14 +368,15 @@ export function setupWoodStore(db,counter,{birds,players,cars=[]}={}){
    filter.vegaPlots=plot.id
    storage='woodStorage.'+plot.id+(local?'.'+cell:'')
    Object.assign(fields,{['farms.'+plot.id]:1,[storage]:1,farmVersion:1})
-   if(local)Object.assign(fields,{farmStock:1,birdGear:1})
-   else Object.assign(fields,{name:1,['vegaSales.'+plot.id]:1,'vegaReturn.pending':1})
+   if(local)Object.assign(fields,{farmStock:1,birdGear:1,rentProduce:1})
+   else Object.assign(fields,{name:1,['vegaSales.'+plot.id]:1,['rentOffers.'+plot.id]:1,'vegaReturn.pending':1})
   }
   const user=await users.findOne(filter,{projection:fields})
   if(!user)return {error:denied}
   const wood=woodStock(user.wood)
   sync(p,wood)
   const reject=error=>({wood:p.wood,error})
+  if(plot&&user.rentOffers?.[plot.id]?.tenant)return reject('Esta huerta está cedida a rento.')
   const sources=reserves?materials(p,user,cars):[]
   function extra(){
    if(!reserves)return {}
@@ -454,7 +458,7 @@ export function setupWoodStore(db,counter,{birds,players,cars=[]}={}){
   }
   if(piece.kind==='aviary')return aviary(p,q,user,storage,filter,reject)
   const inside=storedStock(user.woodStorage?.[plot.id]?.[cell])
-  const outside=storedStock({logs:wood.logs,seeds:user.farmStock?.seeds,produce:user.farmStock?.produce,
+  const outside=storedStock({logs:wood.logs,seeds:user.farmStock?.seeds,produce:user.farmStock?.produce,rentProduce:user.rentProduce,
    weapons:p.weapons,bag:{...p.bag},fishBag:[...p.fishBag??[]],gameBag:[...p.gameBag??[]]})
   const capacity=piece.kind==='rack'?null:piece.kind==='armory'?ARMORY_KG:SHED_KG
   if(op!=='open'){
@@ -480,6 +484,7 @@ export function setupWoodStore(db,counter,{birds,players,cars=[]}={}){
    if(group==='logs')update.$set['wood.logs']=outside.logs
    if(group==='seeds'||group==='produce'){
     update.$set['farmStock.'+group]=outside[group]
+    if(group==='produce'&&outside.rentProduce)update.$set.rentProduce=outside.rentProduce
     update.$inc={farmVersion:1}
    }
    // La mochila es de la partida. Se aparta el depósito antes de escribir

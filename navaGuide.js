@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {navaHeight,navaPlots,navaPlotAt} from './shared/nava.js'
+import {navaHeight,navaPlots,navaPlotAt,canFarmNava} from './shared/nava.js'
 import {farmLabels,furrows} from './shared/navaRows.js'
 import {canvas,texture} from './geometry.js'
 
@@ -89,8 +89,8 @@ export function manualField(parent,material){
 let panel,title,chart,bar,hint
 export function paintFarmWork(player,car,now){
  const work=player.farmWork
- const plot=player.navaOwned?.length&&navaPlotAt(player.x,player.z)
- const f=plot&&player.navaOwned.includes(plot.id)&&player.navaFields?.[plot.id]
+ const plot=(player.navaOwned?.length||player.navaRented?.length)&&navaPlotAt(player.x,player.z)
+ const f=plot&&canFarmNava(player,plot.id)&&player.navaFields?.[plot.id]
  const automatic=f?.model&&f.since+f.passMs>now
  if(!automatic&&(!work||!car)){
   if(panel&&!panel.hidden)panel.hidden=true

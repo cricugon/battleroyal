@@ -1,7 +1,7 @@
 import {newTractor} from '../shared/jules.js'
 import {recoverySpace} from '../shared/driving.js'
 import {furrows,farmLabels} from '../shared/navaRows.js'
-import {navaPlotAt} from '../shared/nava.js'
+import {navaPlotAt,canFarmNava} from '../shared/nava.js'
 
 // El cierre que cobra la labor solo vive en esta partida. Al volver,
 // la parcela, su revisión y el equipo vuelven a validarse antes de montar.
@@ -62,7 +62,7 @@ export class FieldWork{
   const run=p.farmWork
   delete p.farmWork
   this.match.missionCars.remove(car)
-  if(run&&!run.saving&&p.navaOwned?.includes(run.plot)){
+  if(run&&!run.saving&&canFarmNava(p,run.plot)){
    ;(p.farmPaused??={})[run.plot]=progress(run)
    this.match.notice(p,'Labor en pausa · Elige la misma labor para continuar')
   }
@@ -70,7 +70,7 @@ export class FieldWork{
  step(p){
   const run=p.farmWork
   if(run.saving)return
-  if(!p.navaOwned?.includes(run.plot))return this.match.park(p,true)
+  if(!canFarmNava(p,run.plot))return this.match.park(p,true)
   const {car,grid:g,marks}=run
   if(Math.abs(car.speed)<.12)return
   const u=(car.x-g.x)/g.dx,v=(car.z-g.z)/g.dz

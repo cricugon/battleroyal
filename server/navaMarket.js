@@ -36,7 +36,7 @@ export async function setupNavaMarket(users,onChange,onTransfer){
   if(!parcels.has(plot)||listing!==undefined&&!validListing(listing)||
      (price===null?!listing:!validPrice(price)))return {error:'Revisa la parcela y el precio en monedas enteras.'}
   const sale='navaSales.'+plot
-  const filter={_id:new ObjectId(id),navaOwned:plot,[sale+'.id']:listing??null}
+  const filter={_id:new ObjectId(id),navaOwned:plot,[sale+'.id']:listing??null,['rentOffers.'+plot]:null}
   const update=price===null?{$unset:{[sale]:1}}:{$set:{[sale]:{price,id:randomUUID()}}}
   const result=await users.updateOne(filter,update)
   if(result.matchedCount)onChange?.({plot})
@@ -49,7 +49,7 @@ export async function setupNavaMarket(users,onChange,onTransfer){
   const _id=new ObjectId(seller),sale='navaSales.'+plot,crop='navaFields.'+plot,paid='navaSold.'+plot
   // Una labor confirmada después de la reserva invalida la copia del
   // cultivo. El vendedor conserva en ese caso el terreno y la última labor.
-  const sold=await users.updateOne({_id,navaOwned:plot,[sale+'.id']:listing,[sale+'.price']:price,
+  const sold=await users.updateOne({_id,navaOwned:plot,[sale+'.id']:listing,[sale+'.price']:price,['rentOffers.'+plot]:null,
    [crop+'.rev']:field.rev,coins:{$lte:Number.MAX_SAFE_INTEGER-price}},[{$set:{
     [paid]:token,[sale]:'$$REMOVE',[crop]:'$$REMOVE',['navaBought.'+plot]:'$$REMOVE',
     navaOwned:{$filter:{input:'$navaOwned',cond:{$ne:['$$this',plot]}}},

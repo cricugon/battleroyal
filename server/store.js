@@ -15,13 +15,15 @@ import {boardDrinks,boardSeats} from '../shared/boardTable.js'
 import {validBarOrder} from './barRequest.js'
 import {setupBoardBank} from './boardBank.js'
 import {setupCoto} from './coto.js'
+import {produceFees,reserveProduceSale} from './rentProduce.js'
+import {settleRent} from './rentPayments.js'
 import {sellHunt,huntLimitError} from './huntSales.js'
 import {taxidermyBank} from './taxidermy.js'
 import {annotate} from './wallet.js'
 import {barLabel,shopLabel} from './walletLabels.js'
 
 const offers=new Map([...OFFERS,...farmOffers,feedOffer,...tackleOffers,...baitOffers].map(offer=>[offer.id,offer]))
-const projection={coins:1,bigBag:1,fishingRod:1,traps:1,birdGear:1,henStock:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1}
+const projection={coins:1,bigBag:1,fishingRod:1,traps:1,birdGear:1,henStock:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1,rentProduce:1,rentFractions:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
@@ -33,7 +35,7 @@ function snapshot(account,p){
   ...(p?.birdsDone&&{birdGear:birdGear(account.birdGear)}),
   ...(p?.hensDone&&{henStock:henStock(account.henStock)}),
   ...(disabledUpgrades?.length&&{disabledUpgrades}),
-  ...(farmStock&&{farmStock,farmVersion})}
+  ...(farmStock&&{farmStock,farmVersion,...produceFees(account)})}
 }
 
 // El importe se calcula siempre con el catálogo del servidor. En las
@@ -67,6 +69,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
   const account=await users.findOne({_id:new ObjectId(p.id)},{projection:receiptFields})
   const state=snapshot(account,p),committed=confirmed(account,token)
   if(committed&&previous.fine)state.fine=previous.fine
+  if(committed&&previous.rentFee)state.rentFee=previous.rentFee
   if(unconfirmed.get(p)===previous){
    unconfirmed.delete(p)
    p.storeUpgrades=state.storeUpgrades
@@ -243,6 +246,11 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     p.woodTool=update.$set.woodTool
    }
    if(trap||birds)return
+   if(committed&&receipt.rentFee){
+    // El cobro ya es firme. Un fallo de la segunda cuenta deja su abono
+    // en rentPending para recuperarlo sin repetir la venta ni la experiencia.
+    return settleRent(users,userId,onCredit).catch(error=>console.error('Comisión de huerta pendiente',error.name))
+   }
    if(committed&&offer.fee)return coto.settle(userId,offer.coto.owner)
    if(rod){
     if(committed)p.fishingRod=true
@@ -268,14 +276,16 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    let account
    try{
     const options={projection,returnDocument:'after'}
-    account=offer.hunt?await sellHunt(users,offer,receipt.at,filter,update,options):
-     await users.findOneAndUpdate(filter,update,options)
+    if(offer.hunt)account=await sellHunt(users,offer,receipt.at,filter,update,options)
+    else if(offer.group!=='produce'||await reserveProduceSale(users,filter,update,receipt,offer.item)){
+     account=await users.findOneAndUpdate(filter,update,options)
+    }
    }catch(error){
     // Si solo se perdió la respuesta, el recibo de esta llamada confirma
     // el movimiento. Otra petición, aunque sea idéntica, no recibe el lote.
     if(p){
      if(offer.fee)coto.schedule()
-     unconfirmed.set(p,{token,settle,fine})
+     unconfirmed.set(p,{token,settle,fine,rentFee:receipt.rentFee})
      const checked=await reconcile(p)
      if(!checked.committed)throw error
      return checked.state
@@ -312,6 +322,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
    if(p&&account.bigBag)p.bigBag=true
    if(p)p.storeUpgrades=account.storeUpgrades??[]
    const state=snapshot(account,p)
+   if(receipt.rentFee)state.rentFee=receipt.rentFee
    if(birds)p.birdGear=state.birdGear
    if(state.henStock)p.henStock=state.henStock
    return fine?{...state,fine}:state

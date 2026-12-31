@@ -66,8 +66,17 @@ const botRespawn=1500
 const botTruce=30000
 const rifleIds=['pistol','smg','shotgun','pistol','marksman','rifle','sniper','pistol','smg','rifle']
 const pick=arr=>arr[randomInt(arr.length)]
-// La protección es del propietario como objetivo. No impide cazar en la finca.
-const protectedPlot=p=>!!p.vegaOwned?.includes(plotAt(p.x,p.z)?.id)||!!p.navaOwned?.includes(navaPlotAt(p.x,p.z)?.id)
+// Tanto el dueño como el arrendatario están protegidos. El coto no cambia.
+function protectedPlot(p){
+ const garden=plotAt(p.x,p.z)?.id
+ if(garden)return !!(p.vegaOwned?.includes(garden)||p.vegaRented?.includes(garden))
+ const field=navaPlotAt(p.x,p.z)?.id
+ return !!field&&!!(p.navaOwned?.includes(field)||p.navaRented?.includes(field))
+}
+const rentKeys=['vegaRented','navaRented','vegaLeased','navaLeased']
+function syncRents(p,user){
+ for(const key of rentKeys)if(user[key])p[key]=user[key]
+}
 const atGardens=p=>inVega(p.x,p.z)||inCubillo(p.x,p.z)||inNava(p.x,p.z)
 const separateAreas=(a,b)=>inCubillo(a.x,a.z)!==inCubillo(b.x,b.z)||inVega(a.x,a.z)!==inVega(b.x,b.z)||inLake(a.x,a.z)!==inLake(b.x,b.z)||inNava(a.x,a.z)!==inNava(b.x,b.z)
 const free=(x,z,duel)=>inBounds(x,z,2,duel)&&!blocked(x,z,.6)&&canMove({},x,z)
@@ -367,6 +376,7 @@ export class Match{
    this.nava?.sync(prev,user)
    this.pigs?.sync(prev,user)
    if(!this.duel&&!prev.team&&user.vegaOwned)prev.vegaOwned=user.vegaOwned
+   if(!this.duel&&!prev.team)syncRents(prev,user)
    if(!this.duel&&!prev.team)prev.hasVespino=!!(user.hasVespino||user.vespino)
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
    if(!this.duel&&!prev.team&&user.huntEligible)prev.huntEligible=true
@@ -416,6 +426,7 @@ export class Match{
   this.nava?.sync(p,user)
   this.pigs?.sync(p,user)
   if(!this.duel&&!team&&user.vegaOwned)p.vegaOwned=user.vegaOwned
+  if(!this.duel&&!team)syncRents(p,user)
   if(!this.duel&&!team)p.hasVespino=!!(user.hasVespino||user.vespino)
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
   if(!this.duel&&!team&&user.huntEligible)p.huntEligible=true
@@ -1289,6 +1300,10 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
+   ...(p.vegaRented?.length&&{vegaRented:p.vegaRented}),
+   ...(p.navaRented?.length&&{navaRented:p.navaRented}),
+   ...(p.vegaLeased?.length&&{vegaLeased:p.vegaLeased}),
+   ...(p.navaLeased?.length&&{navaLeased:p.navaLeased}),
    ...(p.hasVespino&&{hasVespino:true}),
    ...(p.bikeIntro&&{mission:p.bikeIntro}),
    ...(p.vegaVisited&&{vegaVisited:true}),

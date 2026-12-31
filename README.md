@@ -644,7 +644,7 @@ Si tenías varios solares antes del cambio, los conservas y puedes anunciarlos p
 
 Tras [Por el surco](#por-el-surco), en el camino del cementerio puedes elegir **La Nava** o seguir usando el viaje directo a la Vega. El extremo opuesto del [camino de secano](MAPA.md#la-nava) enlaza con la entrada de la Vega. Puedes ir a pie o en vehículo. En la Nava no hay animales de caza.
 
-En **Todos contra todos**, consulta **Ayuntamiento → Secretaría → Tablón → La Nava**. Hay veinte parcelas de una a dos hectáreas. El Ayuntamiento cobra **1.000 monedas por hectárea**. Puedes tener **dos parcelas** entre compras municipales y particulares, además de tus huertas y tu solar. Puedes anunciar una parcela, cambiar su precio o retirar el anuncio. Si la vendes, el cultivo pasa al comprador. Solo el dueño está protegido dentro de su parcela.
+En **Todos contra todos**, consulta **Ayuntamiento → Secretaría → Tablón → La Nava**. Hay veinte parcelas de una a dos hectáreas. El Ayuntamiento cobra **1.000 monedas por hectárea**. Puedes tener **dos parcelas** entre compras municipales y particulares, además de tus huertas y tu solar. Puedes anunciar una parcela, cambiar su precio o retirar el anuncio. Si la vendes, el cultivo pasa al comprador. También puedes [tomar parcelas a rento](#parcelas-a-rento). Están protegidos el dueño y quien las alquila.
 
 En la **Tienda de Jules**, junto a la valla del 21 de Cubillico, compra y selecciona tractor. El de prácticas se lo queda Jules. Todos admiten los mismos aperos.
 
@@ -693,9 +693,9 @@ Tras [A todo cerdo](#a-todo-cerdo), cada gorrino cuesta **500 monedas**. Puedes 
 
 ## La Vega del Cubillo
 
-En **Individual** y **Todos contra todos** puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo) y subir al monte sin tener tierras. La [caza](#caza-en-la-vega), la propiedad y las labores de huerta se juegan en Todos contra todos. Las cancelas se abren a cualquier peatón. Solo el dueño de cada huerta puede usar allí los aperos, cambiar los riegos o recoger la cosecha.
+En **Individual** y **Todos contra todos** puedes recorrer [el camino junto al río](MAPA.md#la-vega-del-cubillo) y subir al monte sin tener tierras. La [caza](#caza-en-la-vega), la propiedad y las labores de huerta se juegan en Todos contra todos. Las cancelas se abren a cualquier peatón. En una huerta [a rento](#parcelas-a-rento), quien la alquila se encarga de los aperos, los riegos y la cosecha.
 
-**En tu propia parcela estás protegido de los ataques de otros jugadores.** Los visitantes siguen expuestos. En la Vega se puede disparar y los tiros no dañan los cultivos. Los vehículos no causan daño por atropello en la zona.
+**Dentro de la parcela están protegidos el propietario y el arrendatario.** Los visitantes siguen expuestos. En la Vega se puede disparar y los tiros no dañan los cultivos. Los vehículos no causan daño por atropello en la zona.
 
 ### Leña y muebles de huerta
 
@@ -827,9 +827,22 @@ Al cerrar la venta, el vendedor cobra automáticamente aunque esté desconectado
 
 Si ya tenías tres huertas al cambiar el límite, al entrar en **Todos contra todos** podrás elegir cuál devolver al Ayuntamiento. Verás el precio de coste y las semillas que recuperarás por cada opción. Al confirmar, recibes las monedas y una semilla por cada mata viva de esa parcela. Si vuelves al menú sin confirmar, el aviso seguirá pendiente.
 
+### Parcelas a rento
+
+En **Todos contra todos**, entra en **Ayuntamiento → Secretaría → Tablón** y elige **Huertas** o **La Nava**. Para la Nava completa primero [Por el surco](#por-el-surco). Puedes **alquilar sin límite**, incluso si ya eres dueño de dos parcelas de esa zona. Alquilar te deja cultivar, pero las misiones y regalos que exigen propiedad siguen requiriendo la compra.
+
+1. **Para ofrecer una finca**, recoge la cosecha, cierra la reguera, retira los muebles y quita cualquier anuncio de venta. Pulsa **Poner a rento** y elige una comisión del 0 al 100 % y un fijo diario de hasta el precio municipal de la parcela. Usa números enteros y deja al menos uno por encima de cero. El trabajo se pausa al anunciarla. Puedes retirar el anuncio y volver a publicarlo con otras condiciones.
+2. **Para alquilar**, elige una parcela marcada **A rento**, pulsa **Tomar a rento** y confirma las condiciones. Usas tus semillas, herramientas y maquinaria. El propietario conserva el título y el coto de caza. Solo el arrendatario trabaja la tierra. No se colocan muebles durante el rento.
+3. **Al vender la cosecha**, el dueño recibe el porcentaje del importe bruto. Si vendes 200 monedas de grano al 15 %, te quedan 170 y el dueño cobra 30. En la Vega se venden primero los frutos de rento. Conservan su procedencia y porcentaje aunque los guardes en un cobertizo o termine el contrato. Puedes consultar los movimientos en el extracto.
+4. **Cada 24 horas desde la firma**, el servidor cobra el fijo, incluso si estás desconectado. Si falta saldo, el primer cargo deja la cuenta en negativo. Si cubres el siguiente pago, se borra el aviso de descubierto. Si vuelve a faltar dinero en dos vencimientos consecutivos, el segundo se cancela sin cargo y el dueño recupera la tierra y sus cultivos.
+5. **Si el dueño cancela**, el tablón calcula la indemnización. Por cada cultivo vivo se paga la semilla y la parte del precio de venta que ya ha crecido. En la Vega cuentan los días de crecimiento por riego del próximo corte. En la Nava cuenta el tiempo de maduración desde la siembra y el valor según el abono usado. El cereal segado pendiente de venta cuenta al 100 %. Si el dueño no tiene saldo suficiente, el contrato sigue en vigor.
+6. **Si el arrendatario deja el rento**, los cultivos quedan para el dueño sin indemnización. El arrendatario conserva lo que ya lleva en el inventario.
+
+Acércate a pie a los **carteles grandes en ambos extremos de cada camino**. Pulsa **E**, usa el botón de interacción del mando o toca la acción para abrir la guía de esa zona.
+
 ### Cómo trabajar tu huerta
 
-1. [Compra una huerta](#cómo-comprar-y-vender-huertas) en el tablón del Ayuntamiento.
+1. [Compra una huerta](#cómo-comprar-y-vender-huertas) o [tómala a rento](#parcelas-a-rento) en el tablón del Ayuntamiento.
 2. En la sección **Huerta** de Súper M o el Estanco compra aperos de 20 a 30 monedas y semillas de 5 a 15. Ambas tiendas compran la cosecha. En **Pausa → Huertas** tienes el manual con los precios, días de crecimiento, frutos por corte y rebrotes.
 3. Al bajar hacia el cementerio toma el primer ramal a la derecha. En el cartel elige **¿Ir a la Vega?** Puedes viajar a pie, en un coche del pueblo o con tu Vespino. Si haces [Doce puntas](#doce-puntas), [Ni un tiro más](#ni-un-tiro-más) o [A la espera](#a-la-espera), viaja en el Montero del Cazador. Para los demás encargos, termina o cancela antes de viajar. Desde la entrada puedes recorrer el camino o ir directamente a tu huerta. Puedes entrar con el vehículo en las cuatro choperas y, una vez superado el talud de las sendas, circular entre los árboles. Para visitar una huerta, aparca fuera y cruza la cancela a pie. Para volver al pueblo usa la entrada de la Vega o la puerta de tu huerta.
 4. Entra en tu parcela y elige **Sacar aperos** con **E**, el botón de interacción del mando o un toque en pantalla. Mira al suelo. El contorno marca una sola casilla en el mundo 3D. Muévete para llegar a la siguiente. Selecciona un útil con **1–7**, la rueda o la barra táctil. Usa **E**, clic o el botón de acción. Cambia las semillas con **R** o tocando su nombre. Con el mando usa el cambio de armas, recarga y el gatillo. Pulsa **H** o la cruz para guardar los aperos.

@@ -170,7 +170,7 @@ test('La Nava · un reinicio entre cobro y entrega reserva la tierra y recupera 
  assert.deepEqual((await read(seller)).navaOwned,[])
 })
 
-test('La Nava · en Secretaría se exige Por el surco y los dos jugadores reciben el cambio de titular',integration,async t=>{
+test('La Nava · en Secretaría se exige Por el surco y ambos jugadores reciben los cambios de titular y rento',integration,async t=>{
  const {createService}=await import('../dist/service.mjs')
  const {users,database}=await setup(t)
  const service=await createService({uri,database}),sockets=[]
@@ -228,6 +228,28 @@ test('La Nava · en Secretaría se exige Por el surco y los dos jugadores recibe
   assert.deepEqual(former.listings,{})
   assert.deepEqual((await buyer.vega({type:'list'})).owned,[])
   assert.deepEqual((await buyer.vega({type:'lots'})).owned,[])
+  const tenant=await connect('Marta',true)
+  const rent={type:'rent',plot}
+  const offer=await buyer.vega({...rent,action:'list',percent:22,daily:7})
+  assert.ifError(offer.error)
+  const listing=offer.rents[plot].id,take={...rent,listing,action:'take'}
+  assert.match((await learner.vega(take)).error,/Jules/)
+  Object.assign(tenant.player,hallPoint(0,-1))
+  assert.ok((await tenant.vega(take)).error)
+  Object.assign(tenant.player,hallNotice)
+  const signed=await tenant.vega(take)
+  assert.ifError(signed.error)
+  assert.equal(signed.rents[plot].mine,true)
+  assert.equal(signed.rents[plot].tenant,'Marta')
+  assert.equal(signed.owners[plot],'Mario')
+  assert.deepEqual(signed.owned,[])
+  assert.deepEqual(service.match.privateState(tenant.player).navaRented,[plot])
+  assert.deepEqual(service.match.privateState(buyer.player).navaLeased,[plot])
+  const back=await buyer.vega({...rent,listing,action:'cancel',compensation:0})
+  assert.ifError(back.error)
+  assert.deepEqual(back.rents,{})
+  assert.deepEqual(back.owned,[plot])
+  assert.deepEqual(tenant.player.navaRented,[])
  }finally{
   for(const socket of sockets)socket.disconnect()
   await service.close()
