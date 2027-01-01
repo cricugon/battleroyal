@@ -7,6 +7,26 @@ import {createBarMicrophone} from './barMicrophone.js'
 import {createBarVoiceMix} from './barVoiceMix.js'
 import {navigate} from '../gamepadMenu.js'
 
+export function setupVoiceVolume(slider,output,apply){
+ const key='robledo.voiceVolume.v1'
+ let saved
+ try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ slider.min=0
+ slider.max=200
+ slider.step=5
+ slider.valueAsNumber=Number.isInteger(saved)&&saved>=0&&saved<=slider.max&&saved%slider.step===0?saved:100
+ function update(){
+  output.value=slider.valueAsNumber+' %'
+  slider.setAttribute('aria-valuetext',output.value)
+  apply(slider.valueAsNumber/100)
+ }
+ slider.oninput=update
+ slider.onchange=()=>{
+  try{localStorage.setItem(key,String(slider.valueAsNumber))}catch{}
+ }
+ update()
+}
+
 const micIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/><path class="voiceSlash" d="M2 2l20 20"/></svg>'
 const phones='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>'
 
@@ -27,7 +47,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,r
    <button class="close" aria-label="Cerrar voces">×</button></header>
   <button id="voiceSelf" autofocus>${micIcon}<span></span></button>
   <p id="voiceNotice" role="status"></p>
-  <label>${phones} Volumen de voces <input type="range" min="0" max="100" step="5" value="100"><output>100 %</output></label>
+  <label>${phones} Volumen de voces <input type="range" aria-label="Volumen de voces"><output></output></label>
   <button id="voiceEnable" hidden>Activar sonido</button>
   <h3></h3>
   <div id="voiceGuests"></div>
@@ -42,7 +62,7 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,r
  const supported=!!window.AudioContext
  const mix=createBarVoiceMix(p)
  const keyPanel=duel?'K':'B'
- let mode,inside=false,timer,level=1,zone
+ let mode,inside=false,timer,level,zone
  function setRange(here){
   if(zone===here)return
   zone=here
@@ -161,11 +181,10 @@ export function createBarVoice(socket,p,{players,enter,resume,label,touch,duel,r
   if(dir&&!(e.target===slider&&(dir==='west'||dir==='east'))){e.preventDefault();navigate(panel,dir)}
   if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()
  }
- slider.oninput=()=>{
-  level=slider.valueAsNumber/100
-  panel.querySelector('output').textContent=slider.value+' %'
+ setupVoiceVolume(slider,panel.querySelector('output'),gain=>{
+  level=gain
   tick()
- }
+ })
  if(pauseButton)pauseButton.onclick=open
  list.onclick=open
  enable.onclick=()=>{

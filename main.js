@@ -74,7 +74,7 @@ import {inCubillo} from './shared/cubillo.js'
 import {inVega} from './shared/vega.js'
 import {inNava} from './shared/nava.js'
 import {paintFarmWork} from './navaGuide.js'
-import {atTurn} from './shared/vegaTravel.js'
+import {atTurn,navaReturn} from './shared/vegaTravel.js'
 import {createBarGames} from './barGames.js'
 import {insideBar} from './shared/barNuevo.js'
 import {boardSeats,boardStandPoint} from './shared/boardTable.js'
@@ -252,6 +252,7 @@ export async function game(socket,duel,accountId,openWallet){
   for(const key of ['pausemenu','mapmenu','about'])by(key).hidden=key!==id
   if(id==='pausemenu'){
    by('pausetitle').textContent=pauseTitle
+   by('quickRobledo').hidden=!!duel||!navaReturn(me)
    by('quickCircuit').textContent=me?.kartDone?'Ir al circuito':'Circuito · Cómo conseguir el kart'
   }
   if(!playing){
@@ -389,6 +390,11 @@ export async function game(socket,duel,accountId,openWallet){
  }
  by('quickCircuit').hidden=!!duel
  by('quickCircuit').onclick=toCircuit
+ by('quickRobledo').onclick=event=>{
+  if(mode!=='pausemenu'||duel||!navaReturn(me))return
+  play(event)
+  vega.travel('town')
+ }
  by('begin').onclick=by('resume').onclick=play
  by('mapbtn').onclick=by('atlas').onclick=()=>show('mapmenu')
  by('mykills').onclick=by('board').onclick=by('rank').onclick=()=>show('scores')
@@ -764,6 +770,8 @@ export async function game(socket,duel,accountId,openWallet){
   p.pigPen=me.pigPen??0
   p.pigFarm=me.pigFarm
   p.farmWork=me.farmWork
+  p.farmPass=me.farmPass
+  if(mode==='pausemenu')by('quickRobledo').hidden=!!duel||!navaReturn(me)
   p.fishingDone=!!me.fishingDone
   p.fishingRod=!!me.fishingRod
   p.bigBag=!!me.bigBag
@@ -818,7 +826,8 @@ export async function game(socket,duel,accountId,openWallet){
   showArmor()
   if(me.crossing)stance.cancel()
   const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
-  if(newLife||old?.kartTrial?.since!==me.kartTrial?.since||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inNava(old.x,old.z)!==inNava(me.x,me.z)||inCubillo(old.x,old.z)!==inCubillo(me.x,me.z)||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
+  const fieldExit=old?.farmPass&&!me.farmPass
+  if(newLife||fieldExit||old?.kartTrial?.since!==me.kartTrial?.since||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inNava(old.x,old.z)!==inNava(me.x,me.z)||inCubillo(old.x,old.z)!==inCubillo(me.x,me.z)||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    const seat=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    driving=me.copilot?null:seat
    windowCar=me.copilot?seat:null

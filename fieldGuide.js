@@ -26,6 +26,7 @@ export function navaManual(){
  <p>Visita la Vega y ve a la explanada del <b>21 de Cubillico</b>. Completa <b>Por el surco</b> con Jules para viajar a la Nava. En la bajada al cementerio, el ramal derecho te deja elegir entre el secano y el viaje directo a la Vega.</p>
  <p>Desde Robledo, las <b>${navaPlots.length} parcelas</b> quedan a la izquierda tras el campo de prácticas. Hay aparcamiento de Vespinos en ambos extremos. Al otro lado están las naves de Josua y el enlace con la Vega. Puedes regresar por el mismo camino.</p>
  <p>En Todos contra todos, el camino es peligroso. <b>Estás a salvo en las dos naves y en las parcelas que posees o tienes a rento.</b> Aquí no hay animales de caza.</p>
+ <p>Cuando vayas por libre, elige <b>Pausa → Volver a Robledo</b> para regresar al camino del cementerio a pie o con tu vehículo.</p>
  ${rentGuide('nava')}
  <h3>Comprar y vender secano</h3>
  <p>Tras la lección de Jules, ve al <b>Ayuntamiento → Secretaría → Tablón → La Nava</b>. Las parcelas miden entre una y dos hectáreas. El Ayuntamiento cobra 1.000 monedas por hectárea. Puedes tener hasta <b>${navaLimit} en propiedad</b>, aparte de las huertas y el solar de Robledo.</p>
@@ -37,8 +38,9 @@ export function navaManual(){
  <p>Compra los aperos una sola vez. Sirven para todos tus tractores. Para abonar te basta la cuba o el esparcidor según el abono que elijas.</p>
  ${Object.values(tools).map(t=>`<p><b>${t.name} · ${num(t.price)}</b>. ${t.description}</p>`).join('')}
  <h3>Labores y cosecha</h3>
+ <p>Al acabar cada labor o vender el grano, sales junto al camino. Desde allí puedes trabajar de nuevo o elegir <b>Volver a Robledo</b> en la ficha de tu parcela. Si te vas mientras trabajan Jules o el tractor automático, seguirás donde estés.</p>
  <p>Compra en casa de Jules semilla y abono suficientes para la superficie de la finca. Puedes pedir hasta ${orderLimit/10000} ha de una vez y guardar hasta ${stockLimit/10000} ha de cada producto. Una hectárea son 10.000 m².</p>
- <p>Entra a pie y pulsa <b>Trabajar mi parcela</b> o <b>Trabajar a rento</b>. Labra, siembra, abona si quieres antes de que madure y cosecha. El reloj corre desde la siembra incluso si sales del juego. Elige cada labor por separado.</p>
+ <p>A pie, en la finca o en su acceso junto al camino, pulsa <b>Trabajar mi parcela</b> o <b>Trabajar a rento</b>. Labra, siembra, abona si quieres antes de que madure y cosecha. El reloj corre desde la siembra incluso si sales del juego. Elige cada labor por separado.</p>
  <p><b>Conducir.</b> Sigue las flechas con los mandos del coche. Los tramos verdes del plano están hechos. Frena y baja para pausar. Para continuar, selecciona la misma labor y el mismo producto. El gasto de reservas se confirma al terminar.</p>
  <p><b>Contratar a Jules.</b> Con el Sierra o el Vega puedes pagarle por cada labor. Revisa primero el jornal. Usa tu equipo y tus productos. Con el Nava la máquina trabaja sola, sin jornales.</p>
  <p><b>Vender a Jules.</b> El grano segado queda en la parcela hasta que elijas venderlo. Jules lo recoge allí y, si hay rento, se reparte la venta. Para empezar otro cultivo, vuelve a labrar.</p>

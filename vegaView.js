@@ -3,7 +3,7 @@ import {insideCabin,inCabin} from './shared/cabin.js'
 import {huntingTrip} from './shared/poaching.js'
 import {atEntry,atTurn,atFarEnd,gateHere,atNava,atNavaEnd} from './shared/vegaTravel.js'
 import {bikeParkAt} from './shared/bikeParks.js'
-import {inNava,navaPlotAt,canFarmNava} from './shared/nava.js'
+import {inNava,workPlotAt,canFarmNava} from './shared/nava.js'
 import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
 import {julesShop} from './julesShop.js'
@@ -490,7 +490,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    status('En el extremo de la Nava también puedes pasar a la Vega.')
   }
   else if(context==='nava')travel('nava')
-  else if(context.secano)workSecano(context.secano,p,{panel,request,finish,status,message,now})
+  else if(context.secano)workSecano(context.secano,p,{panel,request,finish,status,message,now,travel})
   else if(context==='vega')travel('vega')
   else if(context==='return')travel('town')
   else if(context==='cubillo'||context==='vegaEnd')travel(context)
@@ -518,7 +518,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    finish()
    message('Para volver al taller necesitas una huerta de la Vega y tu Vespino.')
   }
-  const secano=inNava(p.x,p.z),parcel=secano&&navaPlotAt(p.x,p.z)
+  const secano=inNava(p.x,p.z),parcel=secano&&workPlotAt(p.x,p.z)
   if(secano&&(!wasNava||now()>=terrainAt)){
    terrainAt=now()+60000
    request({type:'navaTerrain'}).then(r=>{
@@ -573,7 +573,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    else if(!mission&&secano){
     if(atNava(p)){context='return';text='Volver a Robledo'}
     else if(atNavaEnd(p)){context='vega';text='Continuar a la Vega'}
-    else if(parcel&&!p.vehicle&&canFarmNava(p,parcel.id)&&p.navaFields?.[parcel.id]){
+    else if(parcel&&!p.vehicle&&!p.farmPass&&canFarmNava(p,parcel.id)&&p.navaFields?.[parcel.id]){
      const f=p.navaFields[parcel.id]
      if(!f.tool||now()>=f.since+passMs(f)){
       context={secano:parcel};text=(p.navaRented?.includes(parcel.id)?'Trabajar a rento':'Trabajar mi parcela')+' · '+parcel.id

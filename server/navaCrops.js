@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {ObjectId} from 'mongodb'
-import {navaPlotAt,canFarmNava} from '../shared/nava.js'
+import {workPlotAt,canFarmNava} from '../shared/nava.js'
 import {furrows} from '../shared/navaRows.js'
 import {cropChoices,PASS_MS} from '../shared/navaCrops.js'
 import {atJulesShop,normalizeGear,shopOrder} from '../shared/navaShop.js'
@@ -12,6 +12,7 @@ import {reserveRent,settleRent} from './rentPayments.js'
 const locked='Completa «Por el surco» con Jules en Todos contra todos.'
 const stale='La parcela o el equipo han cambiado. Vuelve a abrir la ficha.'
 const busy='El tractor aún está trabajando. Espera a que termine la pasada.'
+const outside='Acércate a pie a tu parcela o a su acceso junto al camino.'
 const reject=error=>({receipt:{error}})
 
 // La parcela y su cosecha cambian de manos juntas. La maquinaria, las
@@ -38,8 +39,8 @@ export async function setupSecano(users,match,clock=Date.now,onCredit){
    (run?p.farmWork===run&&p.vehicle===run.car&&run.saving:!p.vehicle)&&
    !p.cinematic&&!p.trading&&!p.jump&&!p.vy&&!p.vault&&!p.crossing&&!p.hunt&&!p.swing&&!p.kartTrial&&
    !match.missionFor(p)&&(!match.players||match.players.get(id)===p)&&p.navaUnlocked&&
-   (plot?canFarmNava(p,key)&&navaPlotAt(p.x,p.z)===plot:atJulesShop(p))
-  const denied=plot?'Entra a pie en tu parcela para trabajar.':'Acércate a Jules a pie y sin encargos activos.'
+   (plot?canFarmNava(p,key)&&workPlotAt(p.x,p.z)===plot:atJulesShop(p))
+  const denied=plot?outside:'Acércate a Jules a pie y sin encargos activos.'
   if(!valid())return {error:denied}
   const identity={_id:new ObjectId(id),'missions.nava.runs':{$gt:0}}
   if(!plot&&q.action==='buyUsed')return market.buy(identity,q,valid)
@@ -116,7 +117,8 @@ export async function setupSecano(users,match,clock=Date.now,onCredit){
      }
      filter.navaWorkUntil=row.navaWorkUntil??null
      update.$set.navaWorkUntil=now+next.passMs
-     if(next.hired){
+     if(next.passMs&&p.z>=plot.z+plot.depth)next.rowZ=plot.z+plot.depth-7
+     else if(next.hired){
       // Que Jules cruce por delante, con sitio para ver el apero completo.
       const north=p.z-plot.z,south=plot.depth-north
       const forward=north<10||south>=10&&Math.cos(p.yaw)<0
@@ -157,12 +159,16 @@ export async function setupSecano(users,match,clock=Date.now,onCredit){
   // ciclo de liquidación lo recupera desde el acumulado del agricultor.
   if(result.receipt.commission)await settleRent(users,id,onCredit)
    .catch(error=>console.error('Comisión de secano pendiente',error.name))
-  if(plot&&!result.receipt.error&&!result.receipt.manual&&['sow','harvest'].includes(q.action))match.publicCoins.work?.(p,q.action,20)
+  if(plot&&q.action&&!result.receipt.error&&!result.receipt.manual){
+   const {field}=result.receipt
+   if(!run&&field.passMs&&valid())p.farmPass={plot:key,until:field.since+field.passMs}
+   if(['sow','harvest'].includes(q.action))match.publicCoins.work?.(p,q.action,20)
+  }
   return result.receipt
  }
  function work(p,q){
-  const plot=navaPlotAt(p.x,p.z)
-  if(!plot||plot.id!==q.plot)return {error:'Entra a pie en tu parcela para trabajar.'}
+  const plot=workPlotAt(p.x,p.z)
+  if(!plot||plot.id!==q.plot)return {error:outside}
   return request(p,q,plot)
  }
  async function shop(p,q){

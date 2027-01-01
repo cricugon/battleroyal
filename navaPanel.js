@@ -39,10 +39,17 @@ function outcome(plot,crop,feed,fees,rent){
  return 'Venta '+num(quote.gross)+(share?' · Rento −'+num(share):'')+' · '+(rent?'Margen ':'Beneficio ')+num(quote.net-fees-share)
 }
 
-export function workSecano(plot,p,{panel,request,finish,status,message,now}){
+export function workSecano(plot,p,{panel,request,finish,status,message,now,travel}){
  const body=panel('Parcela '+plot.id,'La Nava · '+ha(plot.area))
  body.className='navaOptions navaWork'
  const alive=()=>body.isConnected&&body.closest('dialog[open]')
+ function offerReturn(){
+  if(travel)option(body,'Volver a Robledo','Viaje directo al camino del cementerio',async()=>{
+   if(body.inert||!alive())return
+   body.inert=true
+   try{await travel('town')}finally{body.inert=false}
+  }).dataset.action='return'
+ }
  let gear,f,timer,coins,paused,rent
  body.onkeydown=e=>{
   const key={ArrowDown:'down',ArrowUp:'up'}[e.key]
@@ -93,6 +100,7 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
    body.append(result)
   }
   if(!choices.length){
+   offerReturn()
    status('El cultivo sigue creciendo aunque estés desconectado.')
    return
   }
@@ -132,6 +140,7 @@ export function workSecano(plot,p,{panel,request,finish,status,message,now}){
     hire.disabled=short
    }
   }
+  offerReturn()
   const blocked=choices.every(c=>c.error)
   status(blocked?'Compra lo que te falta a Jules en el 21 de Cubillico.':
    stage==='sown'&&f.readyAt?'Puedes abonar hasta que madure. Si eliges «Dejar sin abono», ya no podrás abonar este cultivo.':

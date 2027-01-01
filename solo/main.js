@@ -56,7 +56,7 @@ import {julesStart} from '../shared/julesYard.js'
 import {navaDemo,inNava} from '../shared/nava.js'
 import {inVega} from '../shared/vega.js'
 import {addVegaSign,createVega} from '../vega.js'
-import {atTurn,atEntry,atNavaEnd,travelPoint} from '../shared/vegaTravel.js'
+import {atTurn,atEntry,atNavaEnd,travelPoint,navaReturn} from '../shared/vegaTravel.js'
 import {destinations} from '../navaPanel.js'
 import {atFieldPost} from '../fieldPosts.js'
 import {fillGuide,navaManual} from '../fieldGuide.js'
@@ -343,20 +343,20 @@ async function game(){
   rod.place(p,mission)
   if(event==='done')finishFishing()
  }
- function fieldRoute(guide){
-  function go(to){
-   if(mission&&(!nava()||mission.phase!=='travel'||driving!==jobVehicle||to!=='nava'))return
-   const dest=travelPoint({...p,navaRun:mission},to,[])
-   if(!dest||!placeTraveller(dest))return
-   if(mission)jules.enterPhase(mission,'drive',playedMs)
-   if(to==='vega'){
-    visitSoloVega(account)
-    p.vegaVisited=true
-   }
-   message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'La Vega · Camino a Robledo':'La Nava · Secanos de Jules')
+ function fieldTravel(to){
+  if(mission&&(!nava()||mission.phase!=='travel'||driving!==jobVehicle||to!=='nava'))return
+  const dest=travelPoint({...p,navaRun:mission},to,[])
+  if(!dest||!placeTraveller(dest))return
+  if(mission)jules.enterPhase(mission,'drive',playedMs)
+  if(to==='vega'){
+   visitSoloVega(account)
+   p.vegaVisited=true
   }
-  if(mission)return go('nava')
-  if(!guide&&(!p.navaUnlocked||!(atTurn(p)||atEntry(p))))return go(atTurn(p)||atNavaEnd(p)?'vega':'town')
+  message(to==='town'?'Robledo · Camino del cementerio':to==='vega'?'La Vega · Camino a Robledo':'La Nava · Secanos de Jules')
+ }
+ function fieldRoute(guide){
+  if(mission)return fieldTravel('nava')
+  if(!guide&&(!p.navaUnlocked||!(atTurn(p)||atEntry(p))))return fieldTravel(atTurn(p)||atNavaEnd(p)?'vega':'town')
   overlay('store')
   const box=document.createElement('dialog')
   box.className='vgWindow'
@@ -372,7 +372,7 @@ async function game(){
    note.textContent='Individual · Para comprar, alquilar y cultivar parcelas, juega en Todos contra todos.'
    box.append(note)
    fillGuide(body,guide==='nava'?navaManual():manual())
-  }else destinations(body,p,to=>{close();go(to)})
+  }else destinations(body,p,to=>{close();fieldTravel(to)})
   box.showModal()
   if(guide)body.querySelector('article').focus()
  }
@@ -878,6 +878,7 @@ async function game(){
  by('hud').hidden=true;by('modal').hidden=id==='store';by('optic').hidden=true
  for(let pane of ['pausemenu','mapmenu','about','armory'])by(pane).hidden=pane!==id;
  by('pausetitle').textContent=wasPlaying?'Pausa':'Controles';by('resume').textContent=wasPlaying?'Continuar':'Jugar'
+ if(id==='pausemenu')by('quickRobledo').hidden=!!(mission||respawn)||!navaReturn(p)
  if(id==='mapmenu')ui.showMap()
  if(id==='armory')ui.showWeapons()
  }
@@ -955,6 +956,11 @@ async function game(){
   if(!running)draw(0,true)
  }
  by('begin').onclick=play;by('resume').onclick=play
+ by('quickRobledo').onclick=event=>{
+  if(mode!=='pausemenu'||mission||respawn||!navaReturn(p))return
+  play(event)
+  fieldTravel('town')
+ }
  by('gun').onclick=openWeapons
  by('mapbtn').onclick=by('atlas').onclick=()=>overlay('mapmenu')
  by('info').onclick=()=>overlay('about')

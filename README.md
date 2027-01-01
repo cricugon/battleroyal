@@ -658,7 +658,11 @@ En **Tractores → Vender** puedes venderle la máquina a Jules por la mitad de 
 
 Compra el **arado** (1.045), la **sembradora** (1.285) y la **segadora** (1.495). Para abonar elige la **cuba de purín** (1.375) o el **esparcidor de gallinaza** (1.195). El equipo se paga una vez y lo conservas aunque vendas la finca. En **Semillas** y **Abonos** puedes pedir la cantidad justa para una parcela o para las dos. Cada compra cubre hasta 4 ha y puedes guardar reservas para 20 ha de cada producto.
 
-Entra a pie en tu parcela y pulsa **Trabajar mi parcela**. Elige cada labor por separado. Labra, siembra, abona si quieres antes de que madure y cosecha. El purín cuesta **100 monedas/ha** y la gallinaza **150 monedas/ha**. El plazo comienza al sembrar y sigue corriendo mientras estás desconectado.
+Pulsa **Trabajar mi parcela** a pie dentro de la finca o en su acceso junto al camino. Elige cada labor por separado. Labra, siembra, abona si quieres antes de que madure y cosecha. El purín cuesta **100 monedas/ha** y la gallinaza **150 monedas/ha**. El plazo comienza al sembrar y sigue corriendo mientras estás desconectado.
+
+Al terminar una labor o vender el grano, apareces junto al camino y puedes empezar la siguiente labor desde allí. Si te vas mientras trabaja Jules o el tractor automático, sigues donde estés. La protección de la parcela termina en la linde.
+
+En exploración libre, **Pausa → Volver a Robledo** te lleva al camino del cementerio a pie o con el vehículo que conduces. También puedes volver desde el menú de la parcela una vez terminada la labor.
 
 - Con el **Sierra** y el **Vega**, pulsa **Conducir** y recorre las flechas con los mandos habituales del coche. Los tramos terminados se vuelven verdes en el plano. Puedes frenar y bajar para pausar. Para continuar, elige otra vez la misma labor y el mismo producto. Incluso tras un reinicio, conservarás los tramos si la parcela sigue siendo tuya y la labor sigue pendiente. Las reservas se descuentan al terminar.
 - También puedes **Contratar a Jules** para cualquiera de las cuatro labores con esos dos modelos. Usa tu tractor, tus aperos y tus productos. Ves el jornal de la parcela antes de pagar y Jules termina la labor en 10 segundos.
@@ -1115,6 +1119,7 @@ En **Duelo por equipos** se oyen los dos equipos de la partida en todo el mapa, 
 
 - **J** o el botón del micrófono activa o apaga tu voz. Cada partida empieza con el micro apagado. Si lo activas, sigue abierto al cambiar de zona, pausar, consultar el mapa, abrir menús o ver una animación. Puedes apagarlo durante la escena con **J** o con el botón bajo la pausa. Puedes escuchar sin abrir tu micro.
 - Abre **Voces** con **B** en Todos contra todos y en carreras o **K** en Duelo. En el móvil toca los auriculares. En el bar puedes usar la acción **Arma anterior** del mando, normalmente **R1 / RB**.
+- Ajusta **Volumen de voces** entre el **0 % y el 200 %**. El 100 % es el volumen inicial. El ajuste se guarda en el navegador para las siguientes partidas y solo afecta a las voces que recibes, incluso con el micro abierto.
 - **Recibido** indica cuántos dispositivos han detectado tu voz recientemente. En **Voces** verás quién la recibió. Si pone **Sin confirmar**, comprobad el sonido del juego, el volumen de voces y si alguno ha silenciado al otro. Desde ahí puedes activar el sonido, ajustar el volumen y silenciar a alguien.
 - Un micro verde junto al nombre señala quién habla. En los karts se ilumina su fila en la clasificación. En el bar la música baja mientras oyes a otra persona. Puedes conversar al pedir, al comer y al jugar a la brisca o al dominó.
 - La voz se interrumpe al ocultar la pestaña, al perder la conexión y al morir en Todos contra todos. Al volver a la misma partida recuperas el estado que elegiste. Salir de la partida libera el micrófono.

@@ -17,6 +17,7 @@ import {taxidermyPrice,makeTrophy} from '../shared/taxidermy.js'
 import {dayAt} from '../shared/farming.js'
 import {xpForLevel} from '../shared/levels.js'
 import {vegaTurn,atTurn,atEntry,townReturn} from '../shared/vegaTravel.js'
+import {navaPlots,navaWorkExit,inNava} from '../shared/nava.js'
 import {townBikeParks as bikeParks,bikeParkAt,vegaBikeParks,navaBikeParks,cubilloBikeParks} from '../shared/bikeParks.js'
 import {woodBuyer} from '../shared/woodBuyer.js'
 import {woodSaleMs} from '../shared/woodSale.js'
@@ -823,6 +824,26 @@ test('Vespino · se recupera la misma moto en el aparcamiento local y se respeta
  assert.equal((await vega({type:'bike'})).vespino,'red')
  assert.equal(p.vehicle,bike)
  assert.equal(bike.x,full.spaces.at(-1).x)
+})
+
+test('La Nava · regreso a Robledo por menú desde el secano a pie y con vehículo',integration,async t=>{
+ const {account,users,match}=await setup(t)
+ const owner=await account('Viajero')
+ await users.updateOne({_id:new ObjectId(owner.id)},{$set:{'missions.nava.runs':1}})
+ const {player:p,vega}=await owner.join()
+ const home=()=>vega({type:'travel',to:'town'})
+ Object.assign(p,navaWorkExit(navaPlots[7]))
+ assert.ok(inNava(p.x,p.z))
+ assert.ok((await home()).point)
+ assert.ok(!inNava(p.x,p.z))
+ assert.ok(Math.hypot(p.x-townReturn.x,p.z-townReturn.z)<8)
+ const car=match.cars[0]
+ Object.assign(car,navaWorkExit(navaPlots[16]),{integrity:70})
+ match.mount(p,car)
+ assert.ok((await home()).point)
+ assert.equal(p.vehicle,car)
+ assert.equal(car.integrity,70)
+ assert.ok(Math.hypot(car.x-townReturn.x,car.z-townReturn.z)<8)
 })
 
 test('Vega · viaja el mismo turismo, conserva los daños y puede volver si hay otro en la salida',integration,async t=>{

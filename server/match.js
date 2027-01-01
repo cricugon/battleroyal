@@ -341,6 +341,7 @@ export class Match{
   this.echatoAI=new Echato(this,bot)
  }
  startLife(p,start){
+  delete p.farmPass
   resetStance(p)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,fallHit:null,shieldUntil:this.now+SHIELD,immunityUntil:0,respawnAt:0,life:p.life+1,
    pitch:-.15,input:still(),jump:0,deck:null,vault:null,vehicle:null,vy:0,vx:0,vz:0,tunnel:false,holstered:false,slot:0,smoke:null,
@@ -469,6 +470,7 @@ export class Match{
   if(p.vehicle)this.park(p,true)
   this.storeBike(p,this.fleet?.suspend(p))
   returnTruck(this,p)
+  delete p.farmPass
   p.connected=false;p.leftAt=this.now;p.input=still()
   if(!p.quit)this.inventory?.save(p)
   if(p.team)this.refreshCoins()
@@ -1184,6 +1186,7 @@ export class Match{
    if(p.riverTrip)this.river.step(p)
    if(p.swing||p.woodRun||p.woodSale)this.wood?.step(p)
    if(p.navaRun)this.nava.step(p)
+   if(p.farmPass)this.fieldWork.stepPass(p)
    if(p.pigRun)this.pigs.step(p)
    if(p.henChore&&now-p.henChore.since>=CHORE_MS)this.endHenChore(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
@@ -1336,6 +1339,7 @@ export class Match{
    ...(p.vegaVisited&&{vegaVisited:true}),
    ...(p.navaUnlocked&&{navaUnlocked:true,navaOwned:p.navaOwned}),
    ...(p.farmWork&&{farmWork:this.fieldWork.snapshot(p)}),
+   ...(p.farmPass&&{farmPass:p.farmPass}),
    ...(p.navaRun&&{mission:{...p.navaRun}}),
    ...(p.pigRun&&{mission:{...p.pigRun}}),
    ...(p.henStock&&{henStock:p.henStock}),

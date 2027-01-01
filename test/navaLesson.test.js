@@ -4,8 +4,8 @@ import {randomUUID} from 'node:crypto'
 import {MongoClient,ObjectId} from 'mongodb'
 import {Match} from '../dist/match.mjs'
 import {julesStart} from '../shared/julesYard.js'
-import {navaEntry,navaDemo,navaEnd,navaPlots,navaHeight} from '../shared/nava.js'
-import {travelPoint,vegaTurn,townReturn} from '../shared/vegaTravel.js'
+import {navaEntry,navaDemo,navaEnd,navaPlots,navaHeight,navaWorkExit} from '../shared/nava.js'
+import {travelPoint,vegaTurn,townReturn,navaReturn} from '../shared/vegaTravel.js'
 import {vegaEntry} from '../shared/vega.js'
 import {readSoloNava,recordSoloNava,soloVegaVisited,visitSoloVega} from '../solo/missionStats.js'
 import {setupSecano} from '../server/navaCrops.js'
@@ -24,6 +24,29 @@ function setup(visited=true){
  const skip=()=>{assert.equal(p.cinematic,true);act('missionSkip');tick()}
  return {m,p,q,act,tick,skip}
 }
+
+test('La Nava · el menú permite volver desde todas las parcelas y respeta las labores y los encargos',()=>{
+ const canReturn=p=>{
+  assert.ok(navaReturn(p))
+  assert.equal(travelPoint(p,'town',[]),townReturn)
+ }
+ for(const plot of navaPlots){
+  const [x,z]=plot.center
+  canReturn({x,z,navaUnlocked:true})
+  canReturn({...navaWorkExit(plot),vehicle:'moto',navaUnlocked:true})
+ }
+ canReturn({...navaEnd,navaUnlocked:true})
+ canReturn(navaEntry)
+ const free={...navaWorkExit(navaPlots[0]),navaUnlocked:true}
+ for(const blocked of [{navaUnlocked:false},vegaTurn,{team:1},{dead:true},{copilot:true},{jump:1},{deck:0},
+    {cinematic:true},{navaRun:{}},{pigRun:{}},{mission:{}},{farmWork:{}},{farmPass:{}}]){
+  const p={...free,...blocked}
+  assert.equal(navaReturn(p),false)
+  assert.equal(travelPoint(p,'town',[]),undefined)
+ }
+ assert.equal(navaReturn(vegaEntry),false)
+ assert.equal(travelPoint(vegaEntry,'town',[]),townReturn)
+})
 
 test('Jules · conocer la Vega, registro independiente y desvíos de ida y vuelta',()=>{
  const {p,act}=setup(false)

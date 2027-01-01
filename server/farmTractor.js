@@ -1,7 +1,9 @@
 import {newTractor} from '../shared/jules.js'
 import {recoverySpace} from '../shared/driving.js'
 import {furrows,farmLabels} from '../shared/navaRows.js'
-import {navaPlotAt,canFarmNava} from '../shared/nava.js'
+import {navaPlotAt,canFarmNava,navaPlots,navaWorkExit,navaHeight,workPlotAt} from '../shared/nava.js'
+import {canMove} from '../shared/physics.js'
+import {placeAtTable} from './barTable.js'
 
 // El cierre que cobra la labor solo vive en esta partida. Al volver,
 // la parcela, su revisión y el equipo vuelven a validarse antes de montar.
@@ -18,6 +20,29 @@ export class FieldWork{
  constructor(match){
   this.match=match
   this.serial=0
+ }
+ exit(p,plot){
+  const m=this.match,at=navaWorkExit(plot),actors=m.occupants().filter(a=>a!==p)
+  // Si alguien aparcó en la rodada, buscar un hueco libre junto a ella
+  // sin sacar al agricultor del alcance de la siguiente labor.
+  for(let r=0;r<=4.5;r+=.9)for(let i=0;i<(r?12:1);i++){
+   const x=at.x+r*Math.sin(i*Math.PI/6),z=at.z-r*Math.cos(i*Math.PI/6)
+   if(!canMove(at,x,z)||m.carAt(x,z)||actors.some(a=>Math.hypot(a.x-x,a.z-z)<.85))continue
+   placeAtTable(p,{x,z,y:navaHeight(x,z),yaw:at.yaw,pitch:-.08,deck:null,vault:null,tunnel:false})
+   return
+  }
+ }
+ stepPass(p){
+  const {plot,until}=p.farmPass
+  // Una pasada no inmoviliza al jugador. Si se marcha no lo traemos
+  // de vuelta, aunque la maquinaria termine su trabajo normalmente.
+  const t=workPlotAt(p.x,p.z)
+  if(p.connected&&!p.vehicle&&!p.cinematic&&!p.trading&&!p.vault&&!this.match.missionFor(p)&&
+    t?.id===plot&&canFarmNava(p,plot)){
+   if(this.match.now<until)return
+   this.exit(p,t)
+  }
+  delete p.farmPass
  }
  start(p,t,plan,rev,began,finish){
   const m=this.match,grid=furrows(t),model=plan.field.model
@@ -82,15 +107,17 @@ export class FieldWork{
   return this.complete(p,run)
  }
  async complete(p,run){
-  let message
+  let message,completed=false
   try{
    const result=await run.finish(run)
+   completed=!result.error
    message=result.error||farmLabels[run.action]+' · Labor terminada en '+run.plot
   }catch{
    message='No se pudo confirmar la labor. Comprueba la parcela.'
   }
   if(p.farmWork!==run)return
   this.match.park(p,true)
+  if(completed&&!p.vehicle&&canFarmNava(p,run.plot))this.exit(p,navaPlots.find(t=>t.id===run.plot))
   this.match.notice(p,message)
  }
 }

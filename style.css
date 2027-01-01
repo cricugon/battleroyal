@@ -99,6 +99,10 @@ kbd{font:inherit;display:inline-flex;align-items:center;justify-content:center;p
 label{font-size:14px;justify-content:space-between;padding:18px 0 22px;border-top:1px solid #ffffff1f}
 input{accent-color:var(--accent);width:40%}
 .actions{gap:10px}
+#quickRobledo{width:100%;margin:12px 0;padding:10px 12px;min-height:46px;gap:8px;justify-content:center;flex-wrap:wrap;border:1px solid #ffca427d;border-radius:8px;background:#ffca4212;color:var(--accent);font:18px/1.1 Cond,sans-serif}
+#quickRobledo svg{width:19px;height:19px}
+#quickRobledo small{font:13px/1.2 Barlow,sans-serif;color:#eef3f6}
+#quickRobledo:hover,#quickRobledo:focus-visible{background:#ffca422b;border-color:var(--accent)}
 .actions button{font:normal 18px Cond;justify-content:center;flex:1;height:48px;border-radius:7px}
 .actions button:not(.primary){border:1px solid #ffffff40;gap:6px}
 .actions button svg{width:19px}

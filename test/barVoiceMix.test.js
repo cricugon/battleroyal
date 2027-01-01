@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createMix,toggleMute} from '../audioMix.js'
+import {setupVoiceVolume} from '../online/barVoice.js'
 import {createBarVoiceMix} from '../online/barVoiceMix.js'
 import {vegaEntry,vegaEnd,plots} from '../shared/vega.js'
 import {beach,deep} from '../shared/arquillo.js'
@@ -134,6 +135,72 @@ test('Silenciar o perder al interlocutor quita el indicador y restituye la músi
  assert.equal(audio[0].srcObject,null)
 })
 
+test('El control de voces parte del 100 %, permite el doble y recuerda también el silencio',t=>{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ const store=new Map()
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:key=>store.get(key)??null,setItem:(key,val)=>store.set(key,val)
+ }})
+ t.after(()=>{
+  if(old)Object.defineProperty(globalThis,'localStorage',old)
+  else delete globalThis.localStorage
+ })
+ const slider={setAttribute(key,value){this[key]=value}},output={}
+ let gain
+ function open(expected){
+  setupVoiceVolume(slider,output,value=>gain=value)
+  assert.equal(gain,expected/100)
+  assert.equal(output.value,expected+' %')
+  assert.equal(slider['aria-valuetext'],output.value)
+ }
+ open(100)
+ assert.equal(slider.max,200)
+ assert.equal(slider.step,5)
+ for(const percent of [slider.max,135,0]){
+  slider.valueAsNumber=percent
+  slider.oninput()
+  assert.equal(gain,percent/100)
+  slider.onchange()
+  open(percent)
+ }
+ localStorage.getItem=()=>'250'
+ open(100)
+ localStorage.getItem=localStorage.setItem=()=>{throw Error('Bloqueado')}
+ open(100)
+ slider.valueAsNumber=200
+ slider.oninput()
+ slider.onchange()
+ assert.equal(gain,2)
+})
+
+test('El 200 % duplica la voz recibida con el micro abierto y respeta la distancia y el silencio',t=>{
+ const {ctx,q,mix,tick,muted}=setup(t),buses=createMix(ctx)
+ const remote={rms:.04},local={rms:.1}
+ mix.stream('b',remote)
+ tick()
+ const gain=remote.source.outputs[1].gain
+ assert.equal(gain.value,1)
+ mix.stream('a',local,true)
+ tick(2)
+ assert.equal(gain.value,2)
+ assert.equal(local.source.outputs.length,1)
+ assert.equal(local.source.outputs[0].outputs.length,0)
+ assert.equal(buses.master.gain.value,.65)
+ assert.equal(buses.effects.gain.value,1)
+ q.x=10
+ tick()
+ const distant=gain.value
+ tick(2)
+ assert.equal(gain.value,2*distant)
+ mix.stream('a',null)
+ tick(2)
+ assert.equal(gain.value,2*distant)
+ muted.add('b')
+ tick(2)
+ assert.equal(gain.value,0)
+ mix.clear()
+})
+
 test('La Vega · WebRTC se oye al volumen elegido en todo el camino y recupera la atenuación al volver',t=>{
  const {ctx,p,q,mix,tick,muted}=setup(t)
  createMix(ctx)
@@ -190,11 +257,13 @@ test('En los exteriores, duelos y carreras se oye al volumen elegido, incluso si
   [{x:undefined,z:undefined},{x:undefined,z:undefined},'race']]){
   Object.assign(p,a)
   Object.assign(q,b)
-  const tick=()=>mix.tick([p,q],muted,.55,channel)
+  const tick=(level=.55)=>mix.tick([p,q],muted,level,channel)
   tick()
   const gain=remote.source.outputs[1]
   assert.equal(gain.gain.value,.55)
   assert.ok(p.barSpeakers.has(q.id))
+  tick(2)
+  assert.equal(gain.gain.value,2)
   muted.add('b')
   tick()
   assert.equal(gain.gain.value,0)
@@ -218,6 +287,8 @@ test('La Vega · el audio de respaldo conserva el volumen y cede la salida al vo
  const gain=source.outputs[1].gain
  assert.equal(gain.value,.45)
  assert.ok(p.barSpeakers.has('b'))
+ tick(2)
+ assert.equal(gain.value,2)
  muted.add('b')
  tick(.45)
  assert.equal(gain.value,0)

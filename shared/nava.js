@@ -64,6 +64,21 @@ export function navaPlotAt(x,z){
  return navaPlots.find(t=>x>=t.x&&x<t.x+t.width&&z>=t.z&&z<t.z+t.depth)
 }
 
+// La rodada puede medir decenas de metros. Su extremo junto al camino
+// sigue la misma curva y el mismo ancho que el firme dibujado en nava.js.
+export function navaWorkExit(plot){
+ const x=plot.gate.x
+ const width=Math.hypot(1,navaRoadZ(x+.5)-navaRoadZ(x-.5))
+ const z=navaRoadZ(x)-3.6*width
+ return {x,z,y:navaHeight(x,z),yaw:0}
+}
+const workExits=navaPlots.map(navaWorkExit)
+// Desde la salida se puede encadenar otra labor. La protección continúa
+// limitada a la tierra de la parcela, que se consulta con navaPlotAt.
+export function workPlotAt(x,z){
+ return navaPlotAt(x,z)??navaPlots.find((t,i)=>(t.gate.x-x)**2+(workExits[i].z-z)**2<=25)
+}
+
 // Mantener la banda de juego ligada al camino evita las zonas vacías
 // que quedarían en las esquinas de un mapa rectangular.
 export function inNava(x,z,margin=0){

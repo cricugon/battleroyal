@@ -142,6 +142,7 @@ export async function setupVega(db,match,refreshWallet){
   }
   if(q.type==='navaTerrain'&&inNava(p.x,p.z))return reply({fields:fields.state,now:Date.now()})
   if(p.copilot&&q.type==='travel')return reply({error:'Solo puede viajar quien conduce el Montero.'})
+  if(q.type==='travel'&&(p.farmWork||p.farmPass))return reply({error:'Termina la labor antes de viajar.'})
   if(p.vehicle&&!['travel','near','list'].includes(q.type))return reply(invalid)
   const id=p.id,local=inVega(p.x,p.z)
   if(q.type==='near'&&local){

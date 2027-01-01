@@ -60,6 +60,8 @@ En [Un cordero para San Antonio](README.md#un-cordero-para-san-antonio), viniend
 
 ### La Nava
 
+En cualquier punto de la Nava libre puedes elegir **Pausa → Volver a Robledo** para regresar al camino del cementerio. Al terminar de trabajar, apareces junto al camino a la altura de tu parcela. Desde ese acceso puedes encadenar otra labor o volver a Robledo desde la ficha de la finca.
+
 La explanada de [Jules](README.md#por-el-surco) está al pie de la cuesta del callejón del **21 de Cubillico**. Los tractores y aperos flanquean los árboles. Busca la valla del fondo, orientada al campo. Después de la lección, en Todos contra todos puedes [comprar allí tractores, aperos, semillas y abono](README.md#la-nava). Jules recoge el grano en la propia parcela. En el tablón de su casa se anuncian tractores de segunda mano. Para contratar a Jules por labor, entra en la parcela que trabajas con el Sierra o el Vega seleccionado.
 
 Junto a las alpacas y al tractor verde está el [taller de Vespino](README.md#taller-de-vespino). Si tienes una huerta de la Vega y tu moto, verás a Cristóbal, el hijo de Jules, en la minimoto con su propio círculo y marcador. Habla con él a pie. El taller funciona aunque todavía no hayas ido a la Nava.
