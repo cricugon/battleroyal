@@ -50,25 +50,47 @@ test('Guía de misiones · consulta privada de requisitos sin publicar las parce
   assert.equal(first.missions.wine.runs, 0)
   assert.equal(first.missions.cordero.runs, 0)
   assert.equal(first.access.knowsVega, false)
+  assert.equal(first.access.plot, false)
   assert.equal(first.access.sphinxAt, null)
   assert.equal(first.access.sphinxReady, false)
   const filter = { _id: new ObjectId(p.id) }
   const now = Date.now(), wait = 24 * 60 * 60 * 1000
   await users.updateOne(filter, { $set: {
-    vegaPlots: ['V1'], navaOwned: ['N2'],
+    vegaPlots: ['V1'], navaOwned: ['N2'], boleaLots: [{ plot: 'B12' }],
     housingReservation: { flat: 'bajo A', at: now, mode: 'public', token: 'privado' }
   } })
   const next = await read()
   assert.deepEqual(next.access, {
-    knowsVega: true, garden: true, field: true, reserved: true,
+    knowsVega: true, garden: true, field: true, plot: true, reserved: true,
     sphinxAt: now + wait, sphinxReady: false, sphinxPaid: false
   })
-  assert.doesNotMatch(JSON.stringify(next), /privado|V1|N2/)
+  assert.doesNotMatch(JSON.stringify(next), /privado|V1|N2|B12/)
   await users.updateOne(filter, { $set: { 'housingReservation.at': now - wait } })
   assert.equal((await read()).access.sphinxReady, true)
   await users.updateOne(filter, { $set: { sphinxPaid: true } })
   assert.equal((await read()).access.sphinxReady, false)
   assert.equal((await history(p)).access, undefined)
+})
+
+test('De piedra y madera · tras vender se conserva el historial y al volver a comprar se omite la visita', options, async t => {
+  const { register, history, builder, users, db } = await setup(t)
+  const p = await register('Casera')
+  const auth = await setupAuth(express(), db)
+  const login = () => auth.identify({ headers: { cookie: p.cookie } }, { forMatch: true })
+  const filter = { _id: new ObjectId(p.id) }
+  await users.updateOne(filter, { $set: { boleaLots: [{ plot: 'B03' }] } })
+  assert.equal((await login()).builderDone, false)
+  assert.equal((await setupPanelStats(db).detail(p.id)).missions.public.builder.eligible, true)
+  await builder(p.id, date, randomUUID(), 78000, 'B03')
+  await users.updateOne(filter, { $unset: { boleaLots: 1 } })
+  const saved = (await history(p)).missions.builder
+  assert.deepEqual([saved.runs, saved.best, saved.bestAt], [1, 78000, date])
+  assert.deepEqual(saved.recent, [{ at: date, elapsed: 78000, coins: 0, xp: 80 }])
+  await users.updateOne(filter, { $set: { boleaLots: [{ plot: 'B16' }] } })
+  const next = await login()
+  assert.equal(next.homePlot, 'B16')
+  assert.equal(next.builderDone, true)
+  assert.equal((await setupPanelStats(db).detail(p.id)).missions.public.builder.eligible, false)
 })
 
 test('Jules · desbloqueo persistente, un solo cobro y conservación de viajes antiguos', options, async t => {

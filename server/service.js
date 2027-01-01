@@ -22,6 +22,7 @@ import {raceRewards} from './kartGrid.js'
 import {setupPigFarm} from './pigFarm.js'
 import {setupVega} from './vega.js'
 import {setupWoodTools} from './woodTools.js'
+import {quarryBank} from './quarry.js'
 import {returnOffer,returnPlot} from './plotReturn.js'
 import {setupWineRecovery} from './wineRecovery.js'
 import {setupFleet} from './fleetRecovery.js'
@@ -115,6 +116,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
  match.pigs.store=await setupPigFarm(db,match)
  const retrySales=await setupVega(db,publicRoom.match,refreshWallet)
  const toolChanges=setupWoodTools(db,match)
+ match.quarry.credit=quarryBank(db.collection('users'))
  await setupSoloActivity(app,db,auth,clients,publicRewards,online)
  await setupPanel(app,db,clients)
  const archiveName='Robledo-Royale.zip'
@@ -265,7 +267,7 @@ export async function createService({uri=process.env.MONGODB_URI||'mongodb://127
   await flushBait()
   await match.inventory.flush()
   await fleet.flush()
-  await Promise.all([...pending,...toolChanges.values(),history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
+  await Promise.all([...pending,...toolChanges.values(),...match.quarry.pending.values(),history.flush(),match.wine.recovery.flush(),match.wood?.bank?.flush(),flushLynx()])
   // La última tala puede haber confirmado su XP al vaciar el banco de chopos.
   await match.publicCoins.flush()
   try{await store.closeBoards()}finally{await mongo.close()}

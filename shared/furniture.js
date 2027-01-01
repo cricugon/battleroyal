@@ -11,6 +11,8 @@ export const furniture={
  table:{name:'Mesa rústica',level:16,cost:12,cols:1,rows:1,indoor:true},
  shelf:{name:'Estantería',level:16,cost:10,cols:1,rows:1,indoor:true},
  showcase:{name:'Vitrina',level:16,cost:18,cols:1,rows:1,indoor:true},
+ bed:{name:'Cama de pino',level:17,cost:24,cols:1,rows:1,indoor:true},
+ sofa:{name:'Sofá de madera',level:17,cost:22,cols:1,rows:1,indoor:true},
  aviary:{name:'Expositor de pájaros',level:18,cost:35,cols:1,rows:1}
 }
 

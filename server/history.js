@@ -157,7 +157,7 @@ export async function setupHistory(app, db, auth) {
     const _id = ObjectId.createFromHexString(res.locals.userId)
     const guide = req.query.guide === '1'
     const projection = guide ? {
-      ...missionProjection, vegaVisited: 1, vegaPlots: 1, navaOwned: 1,
+      ...missionProjection, vegaVisited: 1, vegaPlots: 1, navaOwned: 1, 'boleaLots.plot': 1,
       'housingReservation.at': 1, 'housingReservation.mode': 1, 'housingReservation.flat': 1, sphinxPaid: 1
     } : missionProjection
     const user = await db.collection('users').findOne({ _id }, { projection })
@@ -186,6 +186,7 @@ export async function setupHistory(app, db, auth) {
     const sphinxAt = Number.isSafeInteger(opens) && sphinxAvailable(reservation, false, opens) ? opens : null
     res.json({ missions, access: {
       knowsVega: knowsVega(user ?? {}), garden: !!user?.vegaPlots?.length, field: !!user?.navaOwned?.length,
+      plot: !!user?.boleaLots?.length,
       reserved: !!reservation, sphinxAt, sphinxReady: sphinxAvailable(reservation, user?.sphinxPaid, Date.now()),
       sphinxPaid: !!user?.sphinxPaid
     } })

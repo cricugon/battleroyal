@@ -20,6 +20,8 @@ const icons={
  deerBait:'<path d="M12 8C1 2 2 17 8 21c2 1 3-.5 4-.5s3 1.5 5 .5C22 17 23 3 12 8Zm0 0c0-4-1-5-3-6m4 4c0-3 3-4 6-4-1 3-3 4-6 4ZM7 11q-1 1-1 3"/>',
  lynxBait:'<path d="M3 22 16 8m-9 9Q4 6 19 2l2 1-2 8-4 1 2 1q-3 5-10 4Z"/>',
  axe:'<path d="m3 20 11-14 2 2L5 22zM11 4l2-2 5 4 4 1q-1 6-6 8l-1-5zM15 12q4-1 5-5"/>',
+ pickaxe:'<path d="m3 20 11-13 2 2L5 22zM4 3q7-2 13 4 6 6 4 13l-6-10-2-2z"/>',
+ stone:'<path d="M2 16 6 8l7-5 7 6 2 8-7 4-9-1zM6 8l8 3 6-2m-6 2 1 10M2 16l7-1 5-4"/>',
  chainsaw:'<g transform="rotate(-25 12 12)" stroke-width="1.5"><path d="M4 10h7l1 2v5H4zM4 11H2l-1 5h3m2-6V7h4v3m2 2V8M6.5 13v1m2-1v1M12 12h8a2 2 0 0 1 0 4h-8m3-4v-1m3 1v-1m-3 5v1m3-1v1"/><path d="M15 14h5" stroke-width=".8"/></g>',
  eggs:'<path d="M12 2C7 2 4 11 4 14a8 8 0 1 0 16 0c0-3-3-12-8-12Zm-2 5q-2 2-2 5"/>',
  feed:'<path d="m8 3 2 4c-9 10-7 14 2 14s11-4 2-14l2-4-4 1Zm0 4h8m-4 12V9m0 8-3-3m3 1 3-3"/>',
@@ -408,7 +410,7 @@ export function createBag(root,dispatch,close,openBench,openSales){
    me.vehicle||me.barSeat!=null||me.boardSeat!=null?'Ponte a pie para soltarlo.':
    me.hunt||me.smoke||me.swing||me.kartTrial||me.crossing?'Termina la acción para soltarlo.':''
   const canBrowse=!!openBench&&!!me.taxidermySeen&&!me.mission&&!me.vehicle&&!me.hunt
-  const nextKey=[canBrowse,me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
+  const nextKey=[canBrowse,me.pickaxe,me.stone,me.henStock?.feed,me.henStock?.eggs,me.henStock?.value,poles,looseLogs,borrowed,!!me.huntPermit,!!me.huntUnlocked,me.hunt?.mode==='carry'?me.hunt.animal.id:'',
    ...(me.gameBag??[]).map(t=>t.id),!!me.fishingDone,!!me.fishingRod,me.traps,...(me.fishBag??[]).map(t=>t.id),
    me.birdGear?.cages,me.birdGear?.bait,releaseReason,...(me.birdGear?.birds??[]).map(t=>t.id)].join(',')
   if(lotsKey!==nextKey){
@@ -433,6 +435,8 @@ export function createBag(root,dispatch,close,openBench,openSales){
    if(me.henStock?.eggs)gear('eggs','Huevos × '+me.henStock.eggs,'Súper M o estanco · '+me.henStock.value+' monedas por todos.',false)
    if(me.fishingRod)gear('fishingRod','Caña de pescar','Se equipa en el hidropedal.')
    if(borrowed)gear('axe','Hacha de Axel','Prestada para la lección de tala.',false)
+   if(me.pickaxe)gear('pickaxe','Pico de cantera','N-322 hacia Alcaraz · A la derecha antes de El Horcajo.')
+   if(me.pickaxe||me.stone)gear('stone','Piedra × '+(me.stone??0),'El remolque la guarda aquí sin límite ni peso.',false)
    if(looseLogs)gear('logs','Leña × '+looseLogs,'Para fabricar muebles en la mesa de trabajo de Axel.',false)
    if(me.traps)gear('trap','Cangrejera × '+me.traps,'Gasta una porción de hígado por lance.')
    if(me.birdsDone&&me.birdGear){

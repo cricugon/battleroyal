@@ -13,6 +13,9 @@ import {turnVector} from './shared/furniture.js'
 import {coopRoofY} from './shared/coop.js'
 import {aviaryRoofY} from './shared/aviary.js'
 import {pigBarn,barnLocal} from './shared/pigBarn.js'
+import {boleaPlots} from './shared/boleaPlots.js'
+import {homeFrame,homePlan,worldPoint} from './shared/homes.js'
+import {homeRoofY,roofs,threshold} from './boleaHomeRoof.js'
 
 // A small, top-down height field, in world metres. It follows the camera in
 // eight metre steps. Static geometry is never re-rendered into a GPU target.
@@ -23,7 +26,7 @@ function makeSurface(){
  map.generateMipmaps=false
  const origin=new T.Vector2(Infinity,Infinity),cache=new WeakMap()
  const grid=new Float32Array(14*14),outside={}
- let pixels=new Float32Array(N*N),pending,cabins
+ let pixels=new Float32Array(N*N),pending,cabins,homes
 
  // Cache only broad faces. Chunk both the scan and the Float32 conversion
  // so that a dense building cannot monopolise the first rainy frame.
@@ -89,6 +92,29 @@ function makeSurface(){
      const roof=towerRoofY(tower,ox+(i+.5)/density,z)
      if(roof!=null)pixels[i+j*N]=roof
     }
+   }
+  }
+  // Las casas de la Bolea cambian al construir y ampliar. Cada fila de
+  // solares mira al lado contrario y la fachada es el origen de la cubierta.
+  if(homes)for(const plot of boleaPlots){
+   const home=homes[plot.id]
+   if(!home?.level)continue
+   const {depth}=homePlan(home.level),roof=roofs[home.level-1]
+   const center=worldPoint(plot,0,-depth/2)
+   if(Math.abs(center.x-cx)>rx+11||Math.abs(center.z-cz)>rz+11)continue
+   const x0=Math.max(left,Math.ceil((center.x-11-ox)*density-.5))
+   const x1=Math.min(right,Math.ceil((center.x+11-ox)*density-.5))
+   const z0=Math.max(top,Math.ceil((center.z-11-oz)*density-.5))
+   const z1=Math.min(bottom,Math.ceil((center.z+11-oz)*density-.5))
+   const {x,z}=homeFrame(plot),{dx,dz}=plot.sign,y=ground(x,z)+threshold
+   for(let j=z0;j<z1;j++){
+    const b=oz+(j+.5)/density-z
+    for(let i=x0;i<x1;i++){
+     const a=ox+(i+.5)/density-x
+     const height=homeRoofY(roof,a*dx+b*dz,b*dx-a*dz)
+     if(height!=null)pixels[i+j*N]=y+height
+    }
+    if((j&15)===0)yield
    }
   }
   // Las cabañas son instancias móviles y no forman parte del mapa fijo.
@@ -173,9 +199,10 @@ function makeSurface(){
   if(dx)yield* fill(ox,oz,X,Z,dx>0?right:0,top,dx>0?N:left,bottom)
  }
 
- function update(x,z,loading,buildings){
-  if(cabins!==buildings){
+ function update(x,z,loading,buildings,houses){
+  if(cabins!==buildings||homes!==houses){
    cabins=buildings
+   homes=houses
    pending=null
    origin.set(Infinity,Infinity)
   }
@@ -348,7 +375,8 @@ export function createRain(scene,soft=false){
    }
    cabins=lesson.roofs
   }else lesson=undefined
-  const ready=surface.update(x,z,loading,cabins)
+  const homes=Math.abs(x+80)<140&&Math.abs(z+680)<100?player?.homes:undefined
+  const ready=surface.update(x,z,loading,cabins,homes)
   const count=ready?Math.max(0,Math.min(1,intensity*amountScale)):0
   near(count);far(count)
   const blend=active?1-Math.exp(-4.2*Math.max(0,dt)):1

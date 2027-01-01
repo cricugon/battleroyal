@@ -1,4 +1,5 @@
 import {blocked,ground,clamp} from '../world.js'
+import {houseBlocked,nearEstate} from './homes.js'
 import {canMove,floorY,PLAYER_RADIUS} from './physics.js'
 import {inBounds,outsideTown} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
@@ -28,7 +29,7 @@ export {missionVehicle}
 // El segundo corte queda tres metros detrás del disparador de la escena.
 // Si conduce otro, tampoco puede cruzarlo y devolver la pickup al otro lado.
 const pastControl=(car,x,z)=>car.stopZ!=null&&(z>car.stopZ||onShortcut(x,z,3))
-const southRoute=car=>car.harinaRoute==='river'?'river':car.cupra&&car.harinaRoute
+const southRoute=car=>car.harinaRoute==='river'||car.harinaRoute==='quarry'?car.harinaRoute:car.cupra&&car.harinaRoute
 export function carInBounds(car,x,z,duel,yaw=car.yaw){
  if(car.farmPlot){
   const t=navaPlotAt(x,z)
@@ -318,13 +319,17 @@ function trailerSweep(car,x,z,yaw,cars,actors){
  return trailerYaw
 }
 
-function move(car,travel,turn,cars,actors,impact,duel){
+function move(car,travel,turn,cars,actors,impact,duel,homes){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
  // El cortacésped y la mini de orugas pueden girar sobre su eje.
  const pivot=car.mower||car.mini?0:car.vespino?bikeAxle:axle
  const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
  if(!carInBounds(car,x,z,duel,yaw))return car.farmPlot||pastControl(car,x,z)?stopLine:true
+ if(homes&&nearEstate(x,z)){
+  const {w,l}=bounds(car)
+  for(const a of [-1,0,1])if(houseBlocked(homes,x+a*s*(l-.45),z+a*c*(l-.45),w))return true
+ }
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
  if(!(car.mower||car.vespino?clearNarrow:car.mini?clearMini:clear)(x,z,s,c,car))return true
@@ -460,7 +465,7 @@ function carSpeedLimit(car,duel){
 }
 
 const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0
-export function drive(car,input,dt,cars,actors=[],impact,duel=false){
+export function drive(car,input,dt,cars,actors=[],impact,duel=false,homes){
  if(car.destroyed||!Number.isFinite(dt)||dt<=0)return
  // At the last safe substep the bumper can be a few cm away. Require
  // actual separation before letting the same person take another hit.
@@ -503,10 +508,10 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false){
   if(!travel&&!turn)continue
   // Only a failed sweep counts. An unsuccessful steering attempt followed
   // by a valid straight movement is not a second collision.
-  let obstacle=move(car,travel,turn,cars,actors,impact,duel)
+  let obstacle=move(car,travel,turn,cars,actors,impact,duel,homes)
   if(!obstacle)continue
   if(turn&&travel&&(obstacle===true||obstacle.car)){
-   obstacle=move(car,travel,0,cars,actors,impact,duel)
+   obstacle=move(car,travel,0,cars,actors,impact,duel,homes)
    if(!obstacle)continue
   }
   const damage=obstacle===true||obstacle.car?crashDamage(car.speed,car):0

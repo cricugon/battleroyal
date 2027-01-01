@@ -185,6 +185,16 @@ export function chopSound(distance,fall,chainsaw=false){
  tones.tone(162,37,.91*v,.5,1.89)
  tones.tone(2800,160,.75*v,.47,1.89,true)
 }
+export function pickaxeSound(distance){
+ if(distance>38||ctx?.state!=='running'||paused||isMuted('effects'))return
+ const level=1/(1+.24*distance)
+ // Golpe de acero, resonancia breve del pico y caída de las esquirlas.
+ tones.tone(6500,1150,.71*level,.085,0,true)
+ tones.tone(232,68,.65*level,.136)
+ tones.tone(1730,1610,.17*level,.225,.005)
+ tones.tone(3156,3012,.074*level,.29,.007)
+ for(const t of [.28,.32,.49,.63])tones.tone(2350,370,.19*level,.098,t,true)
+}
 export function knockSound(distance,together=1){
  if(ctx?.state!=='running'||paused||isMuted('effects'))return
  // Ataque seco de los nudillos, cuerpo grave y dos resonancias de la

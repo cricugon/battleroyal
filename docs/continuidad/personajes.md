@@ -10,6 +10,8 @@ El jugador elige su aspecto y su nombre. En los subtítulos habla como **Tú**. 
 
 En [Por el surco](misiones.md#por-el-surco) reconoce a Jules, pregunta qué plantaría él y oye la minimoto de [Cristóbal](#cristóbal). La curiosidad por el cereal no significa que el jugador quiera vender sus huertas ni que tenga alguna.
 
+En [De piedra y madera](misiones.md#de-piedra-y-madera) pregunta por el precio, calcula los viajes que haría con el remolquillo y decide dónde dejar la puerta. Puede haber comprado el solar con una casa ya hecha. El historial de la visita por sí solo no dice qué construyó.
+
 En [A peso de oro](misiones.md#a-peso-de-oro) pregunta si ya están las llaves, recuerda las cien monedas y pone en duda quién ha pagado la esfinge. Puede pedir que la próxima llamada sea por las llaves o proponer que el Inversor venda el adorno. No da por probada su sospecha.
 
 **Un silencio que cuenta.** Cuando el Caballista da por bueno pagar con una promesa, el jugador se queda allí. La cámara espera. Es el Caballista quien acaba preguntando por el dinero. Conviene conservar ese margen para que el jugador saque sus propias conclusiones.
@@ -135,6 +137,18 @@ En [el interrogatorio del Tabernero](misiones.md#no-sirve-cualquier-vino), el ju
 En [El rey del río](misiones.md#el-rey-del-río) lo llama «el del sombrero» un niño que le discute el mérito de sacar carpas. El Inversor no está presente. El jugador le cuenta a [Axel](#axel) lo de Brasil.
 
 Fuentes en [la conversación](../../shared/housing.js), [los gestos y la cámara](../../housingScene.js), [el personaje](../../online/avatarModel.js), [sus complementos](../../online/avatarHair.js), [la reserva](../../server/housingMission.js), [la charla del trío](../../fiestaChat.js) y [las escenas de pesca](../../fishingScene.js).
+
+El albañil que aparece en el relato del Amazonas carece de nombre. Queda sin establecer cualquier relación con [la cuadrilla de la Bolea](#el-albañil-y-el-peón).
+
+## El Albañil y el Peón
+
+Llegan juntos en la [furgoneta blanca de Obras La Bolea](../../fiestaVehicles.js), grande, con una escalera en la baca. Su primera escena es [De piedra y madera](misiones.md#de-piedra-y-madera), en la [entrada del solar](pueblo.md#el-ayuntamiento-y-la-vega) de quien los recibe. Los dos llevan franjas reflectantes y lápices en el bolsillo. Se tratan con confianza. En pantalla figuran sus oficios, sin nombres propios.
+
+**Albañil.** Hombre bajo, con barriga, gafas graduadas, coronilla despejada y unos mechones canosos. Viste de azul. Saluda con la mano y abre los brazos al presentar el presupuesto. Va a lo práctico, empezando por la puerta antes de hablar del precio. «¡Buenas! Ya hemos medido tu solar. ¿Dónde quieres que te dejemos la puerta?» Afirma que han tomado medidas. El jugador llega después y solo ve la puerta de muestra. Desconocemos si ha trabajado con el [Inversor Misterioso](#el-inversor-misterioso).
+
+**Peón.** Chaval bajito y delgado, pelo castaño corto y ropa de faena naranja. Maneja el pico a dos manos en la [demostración de la cantera](pueblo.md#la-cantera-de-el-horcajo). Da los precios de tienda, dice «remolquillo» y se reserva la última palabra. «¿Ves? Te dije que esperáramos pa bajarla de la furgoneta.» Queda en el aire quién acertará dónde dejar la próxima puerta. El [Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) cuenta que le pide dos bocadillos. El Peón nunca lo confirma.
+
+Fuentes en [el diálogo](../../shared/builder.js), [los gestos y la cámara](../../builderView.js), [los monos de obra](../../online/avatarOutfit.js) y [el pelo y las gafas](../../online/avatarHair.js).
 
 ## Jules
 

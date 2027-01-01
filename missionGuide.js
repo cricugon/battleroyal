@@ -3,6 +3,7 @@ import {kartTitle} from './shared/kartLesson.js'
 import {TITLE as netTitle} from './shared/crayfish.js'
 import {TITLE as birdTitle} from './shared/birds.js'
 import {TITLE as henTitle} from './shared/henLesson.js'
+import {TITLE as builderTitle} from './shared/builder.js'
 import {TITLE as woodTitle} from './shared/woodLesson.js'
 import {TITLE as pigTitle} from './shared/josua.js'
 import {TITLE as navaTitle} from './shared/jules.js'
@@ -123,6 +124,11 @@ export const missionGuide={
   note:atAxel,
   unlock:'Puedes criar gallinas, vender huevos y obtener gallinaza. Para comprárselas a Axel por '+amount(HEN_PRICE)+' monedas cada una, coloca un gallinero en tu huerta. Se fabrica desde el nivel '+furniture.coop.level+' con '+furniture.coop.cost+' de leña.'
  },
+ builder:{
+  name:builderTitle,place:'Entrada de tu solar · Alto de la Bolea',condition:'plot',
+  task:'Habla con el albañil en el círculo de luz. Su peón te enseñará a picar piedra en la cantera del camino de Alcaraz, antes del Horcajo.',
+  unlock:'Abre el menú de tu casa en la entrada o dentro para construir, ampliar y amueblar. El pico se vende en Súper M y el estanco. El remolque guarda la piedra directamente en tu inventario, sin límite.'
+ },
  nava:{
   name:navaTitle,place:'Explanada del 21 de Cubillico',local:readSoloNava,drive:true,condition:'knowsVega',
   task:'Baja por el callejón y busca a Jules junto a la valla. Te enseñará a cultivar cereal en la Nava.',
@@ -149,6 +155,7 @@ export const missionGuide={
 }
 
 const conditions={
+ plot:'Compra un solar de la Bolea en el tablón de Secretaría del Ayuntamiento.',
  garden:'Ten al menos una huerta de la Vega en propiedad.',
  field:'Ten al menos una parcela de secano en la Nava. Puedes comprarla tras «'+navaTitle+'».',
  knowsVega:'Visita la Vega por el camino del cementerio. No necesitas comprar tierra.',

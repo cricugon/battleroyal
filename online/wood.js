@@ -22,6 +22,8 @@ const descriptions={
  table:'Para cualquier animal disecado en peana.',
  shelf:'Para conejo, perdiz o torcaz en peana.',
  showcase:'Para cualquier pieza en peana, tras el cristal.',
+ bed:'Cama de pino para el dormitorio de tu casa o cabaña.',
+ sofa:'Asiento de madera para el salón de tu casa o cabaña.',
  aviary:AVIARY_CAPACITY+' jaulas bajo techo. Deja aquí tus pájaros para oírlos cantar.'
 }
 const hints={
@@ -53,7 +55,7 @@ export function recipeCard(kind,stock,level,{lesson,mission,plot,placing=false})
  const action=locked?'Bloqueado':missing>0?deficit:'Fabricar'
  return `<article${locked?' class="wdLocked"':''}>${illustration(kind)}
   <div><h3>${name}<span class="wdLevel">${badge}</span></h3>
-  <span>${furniture[kind].indoor?'Interior de cabaña':cols+' × '+rows+(cols*rows===1?' casilla':' casillas')}${placing?'':' · '+cost+' de leña'}</span>
+  <span>${furniture[kind].indoor?'Cabaña o casa de la Bolea · 1 casilla':cols+' × '+rows+(cols*rows===1?' casilla':' casillas')}${placing?'':' · '+cost+' de leña'}</span>
   <p>${descriptions[kind]}</p></div>
   <div class="wdActions">
    ${placing?'':`<button class="wdGood" data-make="${kind}" ${locked||missing>0||mission&&!lesson?'disabled':''} aria-label="Fabricar ${name}${locked?', requiere nivel '+required:missing>0?', '+deficit.toLowerCase()+' de leña':''}">${action}</button>`}
@@ -195,20 +197,21 @@ export function createWoodWorkshop(p,{request,enter,resume,message,changed,tools
   const cards=kinds.map(kind=>recipeCard(kind,{...stock,logs},level,{lesson,mission,plot,placing})).join('')
   const maps=lesson||mission||!plot?'':'<button class="wdManage">Mis huertas<span>Mover o guardar muebles</span></button>'
   const decor=lesson||mission?'':'<button class="wdManage wdCabins">Mis cabañas y trofeos<span>Decorar el interior</span></button>'
+  const house=lesson||mission||!p.homePlot?'':'<p>Para colocar muebles en la Bolea, ve a tu solar y abre <b>Mi casa → Decorar y visitar</b>.</p>'
   const sources=nearbyLogs||storedLogs?'<p>Se usa primero la mochila ('+stock.logs+'), luego el carro cercano ('+nearbyLogs+') y después tus almacenes ('+storedLogs+').</p>':''
   view(placing?'Inventario':'Nivel '+level+' · Leña × '+logs,placing?'Mis muebles':'Mesa de trabajo',
-   sources+'<div class="wdChoices">'+cards+'</div>'+bait+maps+decor)
+   house+sources+'<div class="wdChoices">'+cards+'</div>'+bait+maps+decor)
   if(maps)find('.wdManage').onclick=()=>loadPlan()
   if(decor)find('.wdCabins').onclick=()=>collection()
   tell(success||(lesson?'Fabrica un leñero para continuar con Axel.':mission?'Termina el encargo para usar la mesa.':
-   plot?'Elige una huerta y toca una casilla del plano.':'Necesitas una huerta propia para colocar los muebles.'))
+   plot?'Elige una huerta y toca una casilla del plano.':house?'Puedes decorar tu casa sin tener huerta.':'Necesitas una huerta para colocar muebles en la Vega.'))
   for(const btn of body.querySelectorAll('[data-make]'))btn.onclick=()=>{
    const kind=btn.dataset.make
    run({op:'craft',kind,rev:stock.rev,useStock:!!(nearbyLogs||storedLogs)},'Fabricando…',r=>{
     if(lesson){finish();message('Leñero fabricado');return}
     if(kind===lynxBaitRecipe.id){finish();message('Cebo de lince guardado en la mochila');return}
     reserves(r)
-    recipes('Has fabricado '+(kind==='cabin'||furniture[kind].indoor?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+(stock.logs+nearbyLogs+storedLogs)+'.')
+    recipes('Has fabricado '+(kind==='cabin'||furniture[kind].indoor&&kind!=='sofa'?'una ':'un ')+furniture[kind].name.toLowerCase()+' · Leña restante × '+(stock.logs+nearbyLogs+storedLogs)+'.')
     find('[data-place="'+kind+'"]:enabled')?.focus()
    })
   }

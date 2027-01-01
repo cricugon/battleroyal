@@ -539,11 +539,19 @@ Habla con el Mecánico y completa **dos vueltas seguidas** entre los conos de la
 
 Al completarla recibes tu kart, acceso a las mejoras y a [Circuito](#circuito) y hasta **80 XP**. Se completa una vez por cuenta y no paga monedas. El kart queda reservado para la contrarreloj y las [carreras](#carrera-de-karts).
 
+### De piedra y madera
+
+En **Todos contra todos**, al comprar un [solar en la Bolea](#solares-de-la-bolea) aparece una **M** con su referencia en el mapa. Entra a pie en el círculo de luz de la entrada y elige **Hablar con el albañil** con **E**, **○ / B** en el mando o el botón de pantalla. La compra puede ser municipal o a otro vecino.
+
+El albañil te explica el presupuesto y su peón te enseña a usar el pico en la cantera. Es una demostración. Tu personaje permanece protegido en el solar y conserva el dinero y los materiales. Si pulsas **Saltar** desde el principio, **Espacio** o **× / A**, consigues el mismo resultado.
+
+Al terminar puedes abrir el menú de tu casa en el solar para construir, ampliar y colocar muebles. Recibes hasta **80 XP** y ninguna moneda. Si se corta la conexión antes de terminar, vuelve al halo. Una vez completada, la visita queda en tu [historial](#historial-de-misiones) aunque vendas el solar. Si compras otro, puedes abrir directamente el menú de la casa.
+
 ### Historial de misiones
 
 En el menú de inicio, abre **Misiones** junto a **Historial** en tu perfil o junto a **Cómo jugar** si entras como invitado. El aviso **Sigue la historia de Robledo** también ofrece el botón **Ver misiones**. Aparece una vez por cuenta o en este navegador para invitados. Al iniciar sesión tras leerlo no tienes que cerrarlo otra vez.
 
-Puedes consultar las **19 misiones de Todos contra todos** y las **10 de Individual** antes de desbloquearlas. Elige una en **Ir a una misión** para ver el lugar, la tarea, los requisitos, los premios y las actividades o encargos que habilita. Las fichas siguen disponibles al terminar. Pulsa un requisito con nombre de misión para saltar a su ficha.
+Puedes consultar las **20 misiones de Todos contra todos** y las **10 de Individual** antes de desbloquearlas. Elige una en **Ir a una misión** para ver el lugar, la tarea, los requisitos, los premios y las actividades o encargos que habilita. Las fichas siguen disponibles al terminar. Pulsa un requisito con nombre de misión para saltar a su ficha.
 
 Con tu cuenta, una marca indica los requisitos cumplidos y un candado los pendientes. Por ejemplo, para [Doce puntas](#doce-puntas) hace falta terminar siete misiones en Todos contra todos. Cuenta la visita al Inversor aunque rechaces el piso. Para [A peso de oro](#a-peso-de-oro) sí hay que reservarlo y esperar 24 horas desde el pago.
 
@@ -638,7 +646,35 @@ Puedes tener **un solo solar de la Bolea por cuenta**, tanto si lo compras al Ay
 
 Para vender, selecciona tu solar en el mismo tablón y pulsa **Poner en venta**. Escribe el precio en monedas enteras y pulsa **Publicar anuncio**. Puedes cambiar el precio o retirar el anuncio. El solar sigue siendo tuyo hasta que otro jugador confirme la compra. Entonces recibes el importe íntegro, incluso si estás desconectado, y cada cuenta ve su movimiento en el extracto.
 
-Si tenías varios solares antes del cambio, los conservas y puedes anunciarlos por separado. Solo podrás comprar otro cuando hayas vendido todos los tuyos. Por ahora no se puede construir, colocar muebles ni cultivar. Los solares no cuentan para el límite de huertas ni dan derecho al Vespino.
+Si tenías varios solares antes del cambio, los conservas y puedes anunciarlos por separado. Solo podrás comprar otro cuando hayas vendido todos los tuyos. Los solares no cuentan para el límite de huertas ni dan derecho al Vespino.
+
+### Construir y decorar tu casa
+
+Busca el círculo de luz a la entrada de tu solar y pulsa **Hablar con el albañil**. Completa [De piedra y madera](#de-piedra-y-madera) una vez en Todos contra todos. Entra a pie en el solar y abre **Construir mi casa** o **Mi casa** con **E**, el mando o el botón de pantalla. Puedes girar la maqueta y consultar los diez niveles antes de decidir. La obra se paga al confirmar y cada nivel requiere el anterior.
+
+| Nivel | Obra | Madera | Piedra | Monedas |
+|---:|---|---:|---:|---:|
+| 1 | Casa de piedra | 400 | 500 | 10.000 |
+| 2 | Casa de labor | 480 | 620 | 12.000 |
+| 3 | Porche de madera | 550 | 740 | 14.000 |
+| 4 | Bodega y sótano | 630 | 880 | 16.000 |
+| 5 | Dos alas | 720 | 1.020 | 18.000 |
+| 6 | Primera planta | 820 | 1.200 | 20.000 |
+| 7 | El mirador y el balcón | 940 | 1.400 | 22.000 |
+| 8 | La cochera | 1.080 | 1.630 | 25.000 |
+| 9 | Gran galería | 1.240 | 1.900 | 29.000 |
+| 10 | La casona con segunda planta | 1.450 | 2.250 | 34.000 |
+| | **Total sin solar** | **8.310** | **12.140** | **200.000** |
+
+La piedra se usa para los muros y la madera para la cubierta y los acabados. Se gasta primero la leña de la mochila, después la del remolque si estás junto a él y por último la de tus leñeros y cobertizos de la Vega.
+
+En **Decorar y visitar**, elige una planta y toca un mueble del inventario y una casilla. Puedes girarlo antes de colocar. Toca una pieza colocada para moverla, incluso a otra planta, o devolverla al inventario. La entrada queda abajo en el plano. El paso central y el garaje se mantienen libres. Al construir el garaje recuperas los muebles que ocupaban ese espacio. Para visitar otro piso, entra por la puerta, abre el mismo menú, selecciona la planta y pulsa **Ir a**.
+
+**La venta incluye la casa y todos los muebles que dejes colocados.** Guarda los que quieras conservar antes de publicar el anuncio. Mientras esté a la venta puedes consultar el plano. Retira el anuncio para volver a hacer obras o decorar.
+
+### Cantera de El Horcajo
+
+Compra el **pico por 25 monedas** en Súper M o el Estanco. Conduce hacia Alcaraz por la salida de Huertas, elige la cantera y toma el desvío de la derecha antes de El Horcajo. Baja del vehículo, acércate al frente de roca y mira hacia él. Pulsa **Picar piedra** para empezar y vuelve a pulsar o apártate para parar. Cada golpe da de **2 a 4 piedras**. El remolque de la cantera las envía automáticamente a tu inventario, sin transporte, peso ni límite de capacidad.
 
 ## La Nava
 
@@ -771,11 +807,15 @@ La mesa usa primero la leña de la mochila, luego la del remolque si estás junt
 | Estantería | 16 | 10 | 1 hueco interior | Una perdiz, una paloma torcaz o un conejo |
 | Mesa rústica | 16 | 12 | 1 hueco interior | Cualquier figura con peana |
 | Vitrina | 16 | 18 | 1 hueco interior | Cualquier figura con peana tras el cristal |
+| Cama de pino | 17 | 24 | 1 hueco interior | Dormitorio de la cabaña o de la casa |
+| Sofá de madera | 17 | 22 | 1 hueco interior | Salón de la cabaña o de la casa |
 | Expositor de pájaros | 18 | 35 | 1 | Tejadillo abierto de jardín con tres jaulas para [aves vivas](#exponer-pájaros) |
 
 El nivel solo se exige al fabricar por libre. Puedes usar todos tus muebles anteriores y el primer leñero que haces con Axel en [Más madera](#más-madera).
 
 La flecha del plano marca la puerta de la **cabaña** y gira con el porche. Tú y tus visitantes podéis entrar y salir a pie por esa puerta. Solo tú puedes cambiar la decoración.
+
+Los cinco muebles de interior se pueden usar también en [la vivienda de la Bolea](#construir-y-decorar-tu-casa). La exposición de trofeos se gestiona en la cabaña.
 
 En **Todos contra todos**, solo el **armero** admite depósitos de armas y munición. Si ya tenías munición en un cobertizo, puedes sacarla y llevarla al armero.
 

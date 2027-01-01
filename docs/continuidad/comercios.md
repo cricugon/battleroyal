@@ -31,6 +31,7 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | La primera siega | Ofrece abono para tapar las calvas del campo. | Ya se ven al llegar. Deja que el Alguacil discuta de quién es la culpa. |
 | Cuatro alpacas | Un candado para la mini porque alguien ha preguntado por ella. Una cuerda que el Caballista le paga «en pases». | No identifica a quien preguntó. No hay constancia de que nadie haya recibido los pases. |
 | Tu primera ¿vivienda? | Ofrece un metro para «el piso ese que te han vendío». | Es un chisme. La reserva es opcional, cuesta 100 monedas y no equivale a recibir las llaves. |
+| [El Peón de la Bolea](personajes.md#el-albañil-y-el-peón) | «¿Te echo un bocadillo, figura? El peón de la Bolea me pide dos. Dice que uno es pa picar entre horas.» | [Oferta en Súper M](../../storeDialogue.js) para cualquier vecino. Es la versión del Tendero. Puede oírse antes de comprar un solar. La [demostración](misiones.md#de-piedra-y-madera) da otro sentido a «picar». |
 | [A peso de oro](misiones.md#a-peso-de-oro) | «¿Te echo una carretilla, figura? Aquí hay quien pide un adorno y hace falta el carné de camión.» | Puede ofrecerla a cualquiera. En [la carga](../../sphinxScene.js) se caga en el jugador y «el del sombrero» por el peso de la esfinge, bromea con que lleva la pirámide dentro y ayuda a meterla en el maletero. Ignora lo que se negocia luego en el patio. |
 | [El negocio del sedal](misiones.md#el-negocio-del-sedal) | «¿Te echo pan pa las carpas? El del sombrero les ofrece un bajo con vistas y pican solas.» | Puede decirlo antes de cualquiera de las misiones del [Inversor](personajes.md#el-inversor-misterioso), sin saber si el cliente ha pagado. La broma encaja con el bajo de la charca que menciona el Inversor en el coche. |
 | [El rey del río](misiones.md#el-rey-del-río) | «¿Te pongo hígado con cebolla, figura? Si es pa los cangrejos, que se la piquen ellos.» | El [Tendero](../../storeDialogue.js) puede soltarlo antes de conocer a Axel. Vende hígado tras la lección. La cebolla es una broma. |
@@ -50,6 +51,10 @@ Desde la puerta automática se ve la mesa de caja a la izquierda y la vitrina de
 | Vida de pueblo | El whisky del cuñao, los envases sin devolver, el banco de la plaza, las migas y el pan. | Ni las deudas ni los parentescos de la broma forman parte de la ficha del jugador. |
 | [El Mueblista](personajes.md#el-mueblista-y-sus-vecinos-de-puesto) | «¿Te echo un mantel? El de los muebles de Mayor dice que sus mesas no cojean. ¡Será en su casa, que aquí tengo el suelo torcío!» | [Oferta en Súper M](../../storeDialogue.js) para cualquiera. No da por hecha la visita al mercadillo. |
 | Puntería y maña | Pilas para el mando, alambre para el tractor del abuelo, una bombilla por si se te enciende. | Puede pinchar al jugador por su torpeza sin saber nada de sus estadísticas. |
+
+## El pico de cantera
+
+Súper M y el estanco venden el [pico de cantera](../../shared/farmStock.js) por 25 monedas en Todos contra todos. El [Peón](personajes.md#el-albañil-y-el-peón) recuerda el precio. Su herramienta de muestra se queda con él. La [compra](../../server/store.js) es permanente e independiente de las misiones de Axel, de la propiedad de un solar y de [la visita del Albañil](misiones.md#de-piedra-y-madera). El jugador puede conocer la [cantera de El Horcajo](pueblo.md#la-cantera-de-el-horcajo) desde antes de recibirlos.
 
 ## El puesto de muebles
 

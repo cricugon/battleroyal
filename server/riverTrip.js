@@ -5,6 +5,7 @@ import {ground} from '../world.js'
 import {still} from '../shared/motion.js'
 import {handleNet} from './missions.js'
 import {RIVER_RETURN,RIVER_ENTRY,RIVER_SPOTS} from '../shared/river.js'
+import {atQuarryGate} from '../shared/quarry.js'
 
 // Dos vecinos pueden salir a pescar simultáneamente. Dejar hueco también
 // para arrancar y para bajar del coche si ya hay alguien en la curva.
@@ -30,10 +31,10 @@ export class RiverTrip{
   if(!car.vespino&&!car.destroyed)car.returnAt=now
   this.match.emit('parked',this.match.carState(car))
  }
- start(p){
+ start(p,quarry=false){
   const m=this.match,c=p.vehicle
-  if(m.duel||p.bot||m.missionFor(p)||!river.atGate(p))return
-  const warning=monteroFishingNotice(c,'river')
+  if(m.duel||p.bot||m.missionFor(p)||!(quarry?atQuarryGate(p):river.atGate(p)))return
+  const warning=monteroFishingNotice(c,quarry?'quarry':'river')
   if(warning)return m.notice(p,warning)
   if(!c||missionVehicle(c)||c.driver!==p.id||c.copilot!=null||c.huntOwner!=null)
    return m.notice(p,'Ven conduciendo un vehículo libre y sin copiloto.')
@@ -43,6 +44,10 @@ export class RiverTrip{
   c.riverOwner=p.id
   p.harinaRoute='river'
   river.onRoad(c,true,at)
+  if(quarry){
+   p.riverTrip.quarry=true
+   c.harinaRoute=p.harinaRoute='quarry'
+  }
   this.sync(p,c)
  }
  sync(p,c){
@@ -50,7 +55,9 @@ export class RiverTrip{
   if(p.vehicle===c)this.match.seat(p,c)
   this.match.emit('parked',this.match.carState(c))
  }
- act(p,v){handleNet(this.match,p,p.riverTrip,v)}
+ // La salida y la reanudación ya exigen la lección de Axel para el río.
+ // La visita corta, aunque se tenga red, no permite pescar.
+ act(p,v){if(!p.riverTrip.quarry)handleNet(this.match,p,p.riverTrip,v)}
  skip(p){river.skip(p.riverTrip)}
  step(p){
   const run=p.riverTrip
@@ -69,6 +76,7 @@ export class RiverTrip{
    m.addLoot(RIVER_SPOTS[i],'crayfish',river.catchCount(m.now-net.since,net.luck))
   }
   delete p.riverTrip
+  if(p.swing?.pickaxe)delete p.swing
   delete p.harinaRoute
   p.cinematic=false
   if(c){

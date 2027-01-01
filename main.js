@@ -58,6 +58,7 @@ import {gunSpec} from './shared/store.js'
 import {createStoreView} from './storeView.js'
 import {createHuntView} from './huntView.js'
 import {createWoodView} from './woodView.js'
+import {createBuilderView} from './builderView.js'
 import {createAxeView} from './poplarView.js'
 import {CHOP_MS,SAW_MS,woodTrees,treeLimit,visiblePoplars} from './shared/poplar.js'
 import {HUNT_DEER} from './shared/huntTutorial.js'
@@ -65,9 +66,13 @@ import {HUNT_BOAR,huntingTrip} from './shared/poaching.js'
 import {createHenChores} from './henChores.js'
 import {createVegaView} from './vegaView.js'
 import {syncBolea,soldBolea} from './boleaEstate.js'
+import {createHomes} from './boleaHomes.js'
 import {roadChoice} from './roadChoice.js'
 import {beach} from './shared/arquillo.js'
 import {atGate as atRiver} from './shared/crayfish.js'
+import {atQuarryGate,quarry} from './shared/quarry.js'
+import {quarryEffects} from './quarryModel.js'
+import {pickaxeSound} from './sound.js'
 import {fishingPose,drivingLesson,atGate} from './shared/fishing.js'
 import {createFishSpace} from './fishSpace.js'
 import {inCubillo} from './shared/cubillo.js'
@@ -87,7 +92,7 @@ const frame=()=>new Promise(resolve=>document.hidden?setTimeout(resolve,50):requ
 const handsBusy=m=>carryingLamb(m)||huntingTrip(m)&&m.phase==='wait'
 
 export async function game(socket,duel,accountId,openWallet){
- let core,p,traffic,entities,ui,status,bag,axePose,loaded=false,finished=false
+ let core,p,traffic,entities,ui,status,bag,axePose,stoneEffects,loaded=false,finished=false
  const keys=new Set(),pauseTitle=by('pausetitle').textContent
  const blessing=createBlessingHud()
  let cotoShown=0,cotoAckAt=0
@@ -109,6 +114,7 @@ export async function game(socket,duel,accountId,openWallet){
  }
  const remaining=()=>me?.blessedUntil?Math.max(0,me.blessedUntil-clock.now()):0
  let me,players=[],loot=[],secretCoin=null,near=null,connected=false,leaving=false
+ let homesView
  const visibleLoot=()=>secretCoin?[...loot,secretCoin]:loot
  let roster,scores,wallet,streaks,crowd,support,playback,sales,atSalesBoard=false
  let henChores,vehicles,driving,windowCar,rideYaw,audible,job,store,dining,games,voice,vega,hunt,workshop,road
@@ -203,6 +209,7 @@ export async function game(socket,duel,accountId,openWallet){
  const jump=()=>moveAction('jump')
  const stance=stanceControls(moveAction,()=>active()&&!me.vehicle&&!me.crossing)
  function clear(){
+  if(p?.swing?.pickaxe)dispatch({type:'quarryStop'})
   const wasFiring=trigger||padTrigger
   stance.cancel()
   keys.clear();trigger=padTrigger=ads=false;pointer.reset();controls.reset();jx=jy=0
@@ -703,7 +710,7 @@ export async function game(socket,duel,accountId,openWallet){
    vehicles.reset()
    fleet.reset(fleet.parked)
    fleet.sync(players,me)
-   entities.sync(players,visibleLoot(),me.id)
+   entities.sync(sameFloor(),visibleLoot(),me.id)
    traffic?.sync(crowd)
    if(support)streaks?.sync({me,support})
   }
@@ -720,7 +727,11 @@ export async function game(socket,duel,accountId,openWallet){
   p.corderoEligible=!!me.corderoEligible&&!duel
   p.corderoBusy=!!me.corderoBusy
   p.harinaBusy=!!me.harinaBusy
-  p.harinaRoute=!duel&&(['crayfish','river'].includes(me.mission?.kind)?'river':me.mission?.kind==='harina')
+  p.harinaRoute=!duel&&(me.mission?.quarry?'quarry':['crayfish','river'].includes(me.mission?.kind)?'river':me.mission?.kind==='harina')
+  p.quarryAccess=!duel
+  p.stone=me.stone??0
+  if(old?.stone!==me.stone)stoneEffects?.load(p.stone)
+  p.pickaxe=!!me.pickaxe
   p.crayfishDone=!!me.crayfishDone
   p.savingCrayfish=!!me.savingCrayfish
   p.crayfishBusy=!!me.crayfishBusy
@@ -734,6 +745,8 @@ export async function game(socket,duel,accountId,openWallet){
    if(tree)chopSound(distance(p,tree),practice.hits===treeLimit(tree))
   }
   p.woodDone=!!me.woodDone
+  p.builderDone=!!me.builderDone
+  p.builderSaving=!!me.builderSaving
   p.hensDone=!!me.hensDone
   p.henStock=me.henStock
   p.axe=!!me.axe
@@ -744,6 +757,7 @@ export async function game(socket,duel,accountId,openWallet){
   p.woodPending=!!me.woodPending
   p.chop=me.chop
   p.swing=me.swing
+  if(p.swing?.pickaxe&&!old?.swing?.pickaxe&&!active())dispatch({type:'quarryStop'})
   p.birdsBusy=!!me.birdsBusy
   p.birdsPending=!!me.birdsPending
   p.birdGear=me.birdGear
@@ -759,6 +773,8 @@ export async function game(socket,duel,accountId,openWallet){
   p.marketTalking=me.mission?.kind==='marketIntro'
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
+  p.homePlot=me.homePlot
+  p.homeFloor=me.homeFloor??0
   p.vegaRented=me.vegaRented
   p.vegaLeased=me.vegaLeased
   p.hasVespino=!!me.hasVespino
@@ -826,7 +842,7 @@ export async function game(socket,duel,accountId,openWallet){
   showArmor()
   if(me.crossing)stance.cancel()
   const retryShot=p.huntMission?.retries&&p.huntMission.retries!==old?.mission?.retries
-  const fieldExit=old?.farmPass&&!me.farmPass
+  const fieldExit=old?.farmPass&&!me.farmPass||old?.homeChange!==me.homeChange
   if(newLife||fieldExit||old?.kartTrial?.since!==me.kartTrial?.since||!!p.fishing!==fishingPose(old.mission)||old.lakeTrip!==me.lakeTrip||!!old?.copilot!==p.copilot||retryShot||inNava(old.x,old.z)!==inNava(me.x,me.z)||inCubillo(old.x,old.z)!==inCubillo(me.x,me.z)||inVega(old.x,old.z)!==inVega(me.x,me.z)||inVega(me.x,me.z)&&Math.abs(me.z-old.z)>10||old?.vehicle!==me.vehicle||old?.barSeat!==me.barSeat||old?.boardSeat!==me.boardSeat||old?.cinematic!==me.cinematic||old?.recoveredAt!==me.recoveredAt){
    const seat=me.vehicle?fleet.cars.find(c=>c.id===me.vehicle):null
    driving=me.copilot?null:seat
@@ -909,12 +925,16 @@ export async function game(socket,duel,accountId,openWallet){
   if(me.dead)by('delay').textContent='Reapareces en '+Math.ceil(me.respawn/1000)+' s'
   if(!replay.active&&!restoring){
    streaks?.sync(data)
-   entities.sync(players,null,me.id,me.board?.visit&&me.board.queue.includes(me.boardSeat))
+   entities.sync(sameFloor(),null,me.id,me.board?.visit&&me.board.queue.includes(me.boardSeat))
   }
   near=closest();status.paint(me,near)
   if(me.cotoNotice&&active()&&!document.hidden)showCoto(me.cotoNotice)
   if(mode==='bag')bag.paint(me,near)
   if(mode==='mapmenu'&&received-lastPanel>550){ui.showMap();lastPanel=received}
+ }
+ function sameFloor(){
+  if(!me.homeFloor&&!players.some(a=>a.homeFloor))return players
+  return players.filter(a=>(a.homeFloor??0)===(me.homeFloor??0))
  }
  function groundLoot(list){
   loot=list;ui.setLoot(list)
@@ -976,6 +996,10 @@ export async function game(socket,duel,accountId,openWallet){
  }
  const frameBases=[]
  socket.on('navaMarket',()=>vega?.navaChanged())
+ socket.on('boleaHome',({plot,home})=>{
+  p.homes={...p.homes,[plot]:home}
+  homesView?.sync(p.homes)
+ })
  socket.on('navaField',({plot,field})=>{(p.navaFields??={})[plot]=field})
  socket.on('boleaMarket',({plot,owner,price})=>{
   soldBolea(plot,owner,price)
@@ -996,6 +1020,8 @@ export async function game(socket,duel,accountId,openWallet){
   publicPoplars=data.poplars??{}
   p.trailRevision=(p.trailRevision??0)+1
   syncBolea(data.boleaOwners,data.boleaListings)
+  p.homes=data.homes??{}
+  homesView?.sync(p.homes)
   p.cabins=data.cabins??{}
   p.birdFlights=[]
   by('feed').replaceChildren()
@@ -1095,7 +1121,7 @@ export async function game(socket,duel,accountId,openWallet){
    if(yaw||pitch)turn(yaw,pitch)
   }
   const command=input(),age=Math.max(0,(performance.now()-received)*.001)
-  driving=fleet.update(dt,age,me,command,players,traffic?.agents)
+  driving=fleet.update(dt,age,me,command,players,traffic?.agents,p.homes)
   if(p.fishing){
    const f=p.fishing
    const smooth=f.phase==='boat'&&Math.hypot(p.x-f.x,p.z-f.z)<3
@@ -1235,6 +1261,7 @@ export async function game(socket,duel,accountId,openWallet){
  function render(dt,force=false){
   const now=clock.now()
   const duration=p.swing?.chainsaw?SAW_MS:CHOP_MS
+  stoneEffects?.update(now)
   const chopping=!!(p.swing&&!me.dead&&mode==='play'&&!me.cinematic&&!p.vehicle&&now-p.swing.since<duration)
   axePose?.(chopping?clamp((now-p.swing.since)/duration,0,1):null,p)
   p.smoke=me.smoke?{kind:me.smoke.kind,elapsed:Math.max(0,now-me.smoke.started)}:null
@@ -1243,6 +1270,7 @@ export async function game(socket,duel,accountId,openWallet){
   updateSuperM(dt,p,players,!!duel,talking)
   updateEstanco(dt,p,players,!!duel,talking)
   updateTownHall(dt,p,players,!!duel)
+  homesView?.update(p)
   const outdoors=active()&&!me.crossing&&!me.smoke
   hunt?.paint(dt,now,me,outdoors&&!vega?.working&&!safe)
   vega?.paint(outdoors&&!me.copilot,me.mission,me,inVega(p.x,p.z)?players.concat(hunt?.animals??[]):[])
@@ -1284,7 +1312,7 @@ export async function game(socket,duel,accountId,openWallet){
   const scoped=aim>.79&&(upgraded||['sniper','marksman'].includes(me.weapon))
   by('optic').classList.toggle('upgraded',!!upgraded)
   by('optic').hidden=!scoped
-  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p))||inNava(p.x,p.z)||inVega(p.x,p.z)||inCubillo(p.x,p.z)||(!duel&&(!me.mission||p.huntMission||me.mission.kind==='nava')&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
+  by('warn').hidden=!!p.lakeTrip||!!p.fishing?.lake||!duel&&(atGate(p)||atRiver(p)||atQuarryGate(p))||inNava(p.x,p.z)||inVega(p.x,p.z)||inCubillo(p.x,p.z)||(!duel&&(!me.mission||p.huntMission||me.mission.kind==='nava')&&atTurn(p))||inBounds(p.x,p.z,5,!!duel,p.harinaRoute)
   const progress=me.reload&&p.weapon?clamp(1-me.reload/gunSpec(p.weapon,me.storeUpgrades).reload):0
   const hidden=!!left||carrying||!!job?.loadingId||safe||!!p.smoke||scoped||me.dead||!!driving||!!vega?.working||chopping
   const cameraCar=driving||(me.wreck&&fleet.cars.find(c=>c.id===me.wreck&&c.destroyed))
@@ -1360,6 +1388,14 @@ export async function game(socket,duel,accountId,openWallet){
   if(!duel){
    if(!core.camera.parent)core.scene.add(core.camera)
    axePose=createAxeView(core.camera)
+   stoneEffects=quarryEffects(core.scene)
+   socket.on('quarryHit',({z})=>{
+    const gap=distance(p,quarry)
+    if(!active()||gap>38)return
+    pickaxeSound(gap)
+    stoneEffects.strike(z,clock.now())
+   })
+   homesView=createHomes(core.scene,ground)
    socket.on('poplar',({id,...state})=>{
     const tree=woodTrees[id]
     if(!p||!tree||publicPoplars[id]?.seq>=state.seq)return
@@ -1370,7 +1406,7 @@ export async function game(socket,duel,accountId,openWallet){
   }
   if(!duel)vega=createVegaView(p,{dispatch,scene:core.scene,camera:core.camera,cars:fleet.cars,label:controls.label,message,account:()=>accountId,
    enter:()=>show('store'),resume:dismiss,send:q=>socket.timeout(15000).emitWithAck('vega',q)})
-  if(!duel)road=roadChoice(p,()=>show('store'),dismiss,to=>to==='lake'?dispatch({type:'lakeTravel'}):vega.travel(to))
+  if(!duel)road=roadChoice(p,()=>show('store'),dismiss,to=>to==='cubillo'?vega.travel(to):dispatch({type:to+'Travel'}))
   if(!duel){
    workshop=kartQuest(core,{controls,dispatch,enter:()=>show('store'),resume:dismiss,onDrive:toCircuit,message})
    socket.on('kartSync',workshop.sync)
@@ -1389,6 +1425,7 @@ export async function game(socket,duel,accountId,openWallet){
   voice=createBarVoice(socket,p,{players:()=>players,enter:()=>{show('voice');audio(clock.now)},
    resume:dismiss,label:controls.label,touch,duel:!!duel,unmute:volume})
   if(!duel)job=createMissionView(core.scene,(type,details)=>{
+   if(type==='quarryMine')send(true)
    if(type==='woodBag'||type==='ambushBag')return show('bag')
    if(type==='roadChoice')return road.open()
    if(type==='roadHome')return vega.travel('bonanza')
@@ -1400,7 +1437,7 @@ export async function game(socket,duel,accountId,openWallet){
    dispatch({type,...details})
    if(['housingPay','housingReject','sphinxPay','sphinxReject','fiestaPay','fiestaReturn','wineAnswer','harinaAnswer'].includes(type))pointer.start(!controls.clicking&&!touch)
   },()=>{dispatch({type:'missionCancel'});dismiss()},controls.label,createHousingView,
-   ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView,createWoodView)
+   ()=>makeAvatar(me.avatar??decodeAvatar(me.avatarCode),hash(me.id)),createWineView,createWoodView,createBuilderView)
   if(duel)streaks=createStreaks({scene:core.scene,ui,dispatch,openMap:()=>show('mapmenu'),resume:dismiss,message})
   if(!duel){
    sales=createSales(by('sales'),async q=>{

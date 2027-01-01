@@ -116,7 +116,7 @@ export function cabinView({plot,cell,result,find,view,tell,save,back,selected,pr
     const b=button(furniture[kind].name+' × '+wood[kind],'place',{kind},preferred===kind&&wood[kind]>0)
     b.disabled=!wood[kind]
    }
-   note('Compra muebles en el mercadillo de Mayor o fabrícalos desde el nivel 16.')
+   note('Muebles de Mayor o de la mesa de trabajo. Nivel 16 para expositores, 17 para cama y sofá.')
   }else if(t){
    const plate=document.createElement('p')
    showCard(plate,t)
@@ -124,7 +124,7 @@ export function cabinView({plot,cell,result,find,view,tell,save,back,selected,pr
    button('Devolver a mis trofeos','take',{id:t.id},true)
   }else{
    const eligible=trophies.filter(t=>trophyFits(t,support))
-   note(wall?'Para cabezas de ciervo, jabalí o lince.':support==='shelf'?
+   note(support==='bed'||support==='sofa'?'Mueble de descanso. No admite trofeos.':wall?'Para cabezas de ciervo, jabalí o lince.':support==='shelf'?
     'Para conejo, perdiz o torcaz.':'Para cualquier pieza entera en peana.')
    if(eligible.length){
     const choice=picker('Trofeo disponible',eligible.map((t,i)=>[(i+1)+' · '+trophyLabel(t)+' · '+trophyCard(t).weight,t.id]))

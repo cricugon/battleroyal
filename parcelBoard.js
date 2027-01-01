@@ -98,6 +98,12 @@ export function parcelBoard(body,{account,money,status,send,active,enqueue,label
    ${renting?'':`<div><small>${ad?'Precio del anuncio':owner?'Precio municipal':unitPrice}</small><b>${money(price)}</b></div>`}
    <div class="blActions"></div>`
   detail.querySelector('small').textContent=mine?'De tu propiedad':owner?(ad?'Vende · ':'Propietario · ')+owner:'Ayuntamiento'
+  const building=data.buildings?.[t.id]
+  if(building){
+   const line=document.createElement('span')
+   line.textContent='Casa de nivel '+building.level+' · '+building.count+(building.count===1?' mueble':' muebles')
+   detail.firstElementChild.append(line)
+  }
   const actions=get('.blActions')
   function button(key,title,click,primary=false){
    const b=document.createElement('button')

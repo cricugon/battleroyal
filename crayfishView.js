@@ -3,11 +3,31 @@ import {createCrayfishScene} from './crayfishScene.js'
 import * as net from './shared/crayfish.js'
 import {monteroFishingNotice} from './shared/montero.js'
 import {RIVER_SPOTS,RIVER_PARK,RIVER_TURN,RIVER_GATE} from './shared/river.js'
+import {quarry,atQuarryGate,atRock,facingRock,inQuarry} from './shared/quarry.js'
 
 const riverName='Río · Villanueva de la Fuente'
+const quarryName='Cantera de El Horcajo'
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 const distance=(p,q)=>Math.round(gap(p,q))+' m'
 const time=(m,i,now)=>Math.max(0,Math.floor((now-m.nets[i].since)/1000))
+function stoneHint(p,m,now){
+ const title=quarryName
+ if(!inQuarry(p.x,p.z)){
+  if(!m.carId&&!p.vehicle)return {title,line:'Sigue a pie o vuelve a Robledo desde Pausa.'}
+  if(p.z>quarry.z+12)return {title,line:'Te has pasado. Da la vuelta y toma la entrada de la cantera.'}
+  if(p.vehicle&&Math.cos(p.yaw)>.5)return {title,line:'Regreso a Robledo por la N-322. También puedes volver desde Pausa.'}
+  return {title,line:(p.z<quarry.z-90?'Sigue hacia Alcaraz hasta la curva de los chopos.':'Frena y gira a la derecha antes de El Horcajo.')+' · '+distance(p,quarry)}
+ }
+ if(p.vehicle)return {title,line:'Aparca y baja. El frente de piedra está al fondo, junto al remolque.'}
+ if(!p.pickaxe)return {title,line:'Compra el pico en Súper M o el estanco. Puedes volver a Robledo desde Pausa.'}
+ if(!atRock(p))return {title,line:'Acércate a la pared del fondo junto al remolque · '+distance(p,quarry)}
+ if(p.stance==='prone')return {title,line:'Incorpórate para usar el pico.'}
+ if(!facingRock(p))return {title,line:'Mira de frente a la piedra para picar.'}
+ const busy=p.swing?.pickaxe,hit=m.lastStone
+ const gain=hit&&now-hit.at<1400?'+'+hit.amount+' · ':''
+ return {title,line:gain+'Piedra × '+p.stone+' · El remolque la guarda sin límite en tu inventario.',
+  action:busy?'quarryStop':'quarryMine',prompt:busy?'Dejar de picar':'Picar piedra'}
+}
 function stock(p){
  const n=p.bag?.liver??0
  return !p.traps||!n?'Compra '+(!p.traps?'cangrejeras':'hígado')+' en Súper M o el estanco.':
@@ -65,6 +85,16 @@ export function createCrayfishView(scene,driverModel){
   const free=m?.kind==='river'
   if(!free&&m?.kind!=='crayfish'){
    film.hide()
+   if(p.quarryAccess&&!m&&!p.team&&!p.lakeTrip){
+    p.riverMarker={...RIVER_GATE,kind:'start',mission:'crayfish',label:p.crayfishDone?'Cantera y río':'Ir a la cantera'}
+    mark(RIVER_GATE,'start',false,1)
+    if(atQuarryGate(p)){
+     const warning=monteroFishingNotice(p.vehicle,'quarry')
+     return {near:true,title:'N-322 · Hacia Alcaraz',
+      line:warning||(!p.vehicle?'Ven en un coche o en Vespino.':p.crayfishDone?'Cantera de El Horcajo o río de Villanueva.':'La cantera está a la derecha, antes de El Horcajo.'),
+      action:p.vehicle&&!warning?(p.crayfishDone?'roadChoice':'quarryTravel'):null,prompt:p.crayfishDone?'Cantera o río':'Ir a la cantera'}
+    }
+   }
    if(m||p.team||!p.fishingDone||p.lakeTrip||p.savingCrayfish)return
    if(!p.crayfishDone){
     mark(net.START,p.crayfishBusy?'busy':'start')
@@ -72,6 +102,7 @@ export function createCrayfishView(scene,driverModel){
      {near:true,title:net.TITLE,line:'Alguien te llama desde detrás del árbol.',action:'crayfishStart',prompt:'Empezar misión'}
     return
    }
+   if(p.quarryAccess)return
    p.riverMarker={...RIVER_GATE,kind:'start',mission:'crayfish',label:'Ir al río'}
    mark(RIVER_GATE,'start',false,1)
    if(net.atGate(p)){
@@ -81,6 +112,13 @@ export function createCrayfishView(scene,driverModel){
      action:p.vehicle?'riverTravel':null,prompt:'Ir al río a pescar'}
    }
    return
+  }
+  if(free&&p.quarryAccess&&(m.quarry||inQuarry(p.x,p.z))){
+   film.hide()
+   mark(quarry,'dump',true)
+   p.crayfishMarker.label=quarryName
+   p.crayfishMarker.quarry=true
+   return stoneHint(p,m,now)
   }
   const t=Math.max(0,(now-m.since)/1000),row=net.line(m,t),title=free?riverName:net.TITLE
   const view=film.update(m,t,row,p,car,now)

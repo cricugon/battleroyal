@@ -1,6 +1,7 @@
 import {barNuevo} from './barnuevo.js'
 import {bonanzaRoad} from './bonanzaRoad.js'
 import {povedilla} from './povedilla.js'
+import {quarryYard} from './quarryModel.js'
 import {cemeteryScenery} from './cementerio.js'
 import {bonanzaServicios} from './bonanzaServicios.js'
 import {ventaBonanza} from './ventaBonanza.js'
@@ -70,6 +71,7 @@ export function scenery(scene){
  }
  enclosures();avenues(scene,bench,lamp);details();parqueCorreos(bench,lamp);highway()
  bonanzaRoad();ventaBonanza();bonanzaServicios();cemeteryScenery();povedilla()
+ scene.add(quarryYard())
  casaRoja();obra();travesiaN322(scene)
  barNuevo(scene);buildSchool(scene);library(scene,lamp,bench);sports(scene);pool(scene);arena();fairground();tunnelGeometry()
  calistenia();parquePiscina(scene,bench)

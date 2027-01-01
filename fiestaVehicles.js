@@ -316,7 +316,7 @@ export function createGear(i=0){
 
 // Atrezo sin conductor para los planos de Venta Bonanza y del control.
 // Los dos vehículos reutilizan la misma suspensión y las mismas ruedas.
-function vanParts(){
+function vanParts(work=false){
  const b=machineParts(),{box,rod,part,join}=b
  lower(b,ice,1.52,2.38,.928)
  box(ice,0,.905,0,1.863,.247,4.745,.048)
@@ -326,13 +326,26 @@ function vanParts(){
  box(0x30414d,0,1.647,1.593,1.674,1.02,.04,.019,-.544)
  box(ice,0,1.053,1.342,1.866,.366,.422,.024)
  box(ice,0,1.003,2.112,1.764,.104,.52)
- box(black,0,1.067,2.06,1.476,.162,.575)
- box(steel,.243,1.16,2.079,.637,.084,.331,.033)
- for(let j=0;j<4;j++)rod(iron,-.101+.077*j,1.153,2.275,-.101+.077*j,1.256,2.067,.032)
- // Capó levantado y varilla de sujeción.
- box(ice,0,1.488,2.068,1.657,.095,.861,.035,-.966)
- box(rubber,0,1.462,2.112,1.394,.067,.65,0,-.966)
- rod(steel,-.631,1.093,2.29,-.632,1.683,2.253,.011)
+ if(work){
+  box(ice,0,1.117,2.057,1.831,.183,.793,.048,.161)
+  box(iron,0,.865,2.383,1.074,.211,.041,.018)
+  for(const s of [-1,1]){
+   box(0xfff6d2,s*.711,.887,2.385,.338,.187,.041,.018)
+   box(red,s*.854,1.188,-2.398,.116,.425,.046,.014)
+   box(iron,0,2.37,1.163*s,1.91,.094,.093)
+   box(steel,s*.276,2.484,-.326,.083,.137,4.027)
+   box(0xee8524,s*.276,2.484,1.693,.084,.14,.08)
+  }
+  for(let i=0;i<13;i++)box(chrome,0,2.478,-2.218+i*.314,.491,.058,.068)
+ }else{
+  box(black,0,1.067,2.06,1.476,.162,.575)
+  box(steel,.243,1.16,2.079,.637,.084,.331,.033)
+  for(let j=0;j<4;j++)rod(iron,-.101+.077*j,1.153,2.275,-.101+.077*j,1.256,2.067,.032)
+  // Capó levantado y varilla de sujeción.
+  box(ice,0,1.488,2.068,1.657,.095,.861,.035,-.966)
+  box(rubber,0,1.462,2.112,1.394,.067,.65,0,-.966)
+  rod(steel,-.631,1.093,2.29,-.632,1.683,2.253,.011)
+ }
  for(const s of [-1,1]){
   const x=s*.944
   box(ice,x,1.231,1.627,.062,.231,.455)
@@ -344,7 +357,7 @@ function vanParts(){
   box(iron,x*1.012,1.089,.768,.031,.071,.202,.014)
   box(iron,x*1.013,1.098,.394,.033,.073,.191,.014)
   box(steel,x*1.006,1.516,-1.933,.016,1.195,.017)
-  box(0x98253b,x*1.016,1.457,-.683,.019,.286,2.32)
+  box(work?0x214862:0x98253b,x*1.016,1.457,-.683,.019,.286,2.32)
   box(gold,x*1.016,1.264,-.682,.018,.044,2.32)
   box(iron,x*1.008,.613,-.288,.018,.143,2.802)
   box(black,s*.405,1.708,-2.39,.716,.834,.053,.025)
@@ -355,6 +368,17 @@ function vanParts(){
  box(black,0,1.546,-2.408,.017,1.511,.014)
  box(iron,-.127,1.101,-2.425,.148,.046,.043)
  return join()
+}
+
+export function createWorkVan(){
+ const van=chassis('Furgoneta de obra')
+ mesh(van,part('workVan',()=>vanParts(true)),'Furgón blanco con escalera')
+ wheels(van,1.52,.779)
+ for(const s of [-1,1])decal(van,'OBRAS LA BOLEA','#214862','#fff5da',.974*s,1.461,-.678,1.96,.264,s*PI/2)
+ decal(van,'1310 OBR','#fcf8f2','#192528',0,.613,2.482,.48,.116)
+ decal(van,'1310 OBR','#fcf8f2','#192528',0,.978,-2.462,.48,.116,PI)
+ van.scale.set(1.055,1.065,1.14)
+ return van
 }
 
 let vapour

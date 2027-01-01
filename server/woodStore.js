@@ -171,7 +171,7 @@ function reserve(p,{group,key,weight},count,deposit,lot){
 
 // Las recetas grandes no caben en una mochila. Mostrar al dueño las
 // reservas utilizables y volver a comprobarlas en la misma escritura.
-function materials(p,user,cars){
+export function materials(p,user,cars){
  const sources=[]
  if(user.wood?.trailer&&atTrailer(p,truckFor(cars,p.id))){
   sources.push({path:'wood.trailer',count:user.wood.trailer})

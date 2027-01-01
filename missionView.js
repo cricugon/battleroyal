@@ -10,6 +10,7 @@ import {createBirdView} from './birdView.js'
 import {createJulesView} from './julesView.js'
 import {createPigVisit} from './pigVisit.js'
 import {TITLE as pigTitle} from './shared/josua.js'
+import {TITLE as builderTitle} from './shared/builder.js'
 import {TITLE as navaTitle,julesAside} from './shared/jules.js'
 import {TITLE as birdTitle,isBirdRun} from './shared/birds.js'
 import {aside as netAside,TITLE as netTitle} from './shared/crayfish.js'
@@ -110,7 +111,7 @@ function plan(g,p,m){
  g.restore()
 }
 
-export function createMissionView(scene,send,cancel,label,createHousing,driverModel,createWine,createWood){
+export function createMissionView(scene,send,cancel,label,createHousing,driverModel,createWine,createWood,createBuilder){
  const movie=createMowingScene(scene),fieldView=createMowingField(scene)
  const stableMovie=createForageScene(scene),stableField=createForageField(scene)
  document.getElementById('hud').insertAdjacentHTML('beforeend',layout)
@@ -120,6 +121,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
  const nets=createCrayfishView(scene,driverModel)
  const birds=createBirdView(scene,driverModel)
  const timber=createWood?.(scene,driverModel)
+ const builder=createBuilder?.(scene,driverModel)
  const jules=createJulesView(scene,driverModel,!createHousing)
  const pigVisit=createPigVisit(scene,driverModel,!createHousing)
  const hunting=createHousing&&createHuntMissionView(scene,driverModel,label)
@@ -218,6 +220,14 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   banner.classList.toggle('failed',failed)
   banner.classList.toggle('birdReward',result.kind==='birds'||result.kind==='wood'||result.kind==='hens')
   write(find('.jobReward h2'),failed?'Misión fallida':'Misión superada')
+  if(result.kind==='builder'){
+   write(find('.jobReward small'),builderTitle)
+   if(error)write(find('.jobReward h2'),error==='completed'?'Misión ya completada':'Sin confirmar')
+   write(find('.jobReward strong'),error?'Comprueba tu ficha de misiones.':'Construcción desbloqueada · Abre el menú de tu casa')
+   write(find('.jobReward p'),error?'':'Pico en Súper M y el estanco · '+coins+' monedas · +'+xp+' XP')
+   write(find('.jobReward span'),Number.isFinite(elapsed)?'Tiempo '+clock(elapsed):'')
+   return
+  }
   if(result.kind==='pigs'){
    write(find('.jobReward strong'),'Cuatro faenas hechas · Corral '+result.pen+' en propiedad')
    write(find('.jobReward p'),'−3.000 monedas · +'+(xp||0)+' XP · Compra tus gorrinos a Josua')
@@ -342,6 +352,7 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   nets.hide()
   birds.hide()
   timber?.hide()
+  builder?.hide()
   jules.hide()
   pigVisit.hide()
   fishing.hide()
@@ -367,11 +378,12 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   document.body.classList.toggle('fishing',angling&&!drivingLesson(m)&&playing)
   document.body.classList.toggle('pedalling',angling&&m.phase==='boat'&&!m.passenger&&!m.mateFishing&&playing)
   const cray=m?.kind==='crayfish'||m?.kind==='river',net=nets.paint(p,m,car,playing,now)
-  const birdRun=isBirdRun(m)||m?.kind==='wood'||m?.kind==='woodSale'||m?.kind==='hens'||m?.kind==='nava'||m?.kind==='bikeIntro'||m?.kind==='marketIntro'||m?.kind==='pigs'
+  const birdRun=isBirdRun(m)||m?.kind==='wood'||m?.kind==='woodSale'||m?.kind==='hens'||m?.kind==='nava'||m?.kind==='bikeIntro'||m?.kind==='marketIntro'||m?.kind==='pigs'||m?.kind==='builder'
   const birdUI=birds.paint(p,m,playing,now)
   const timberUI=timber?.paint(p,m,car,playing,now)
   const pigs=pigVisit.paint(p,m,playing,now)
-  const avian=jules.paint(p,m,car,playing,now)??pigs??timberUI??birdUI
+  const worksite=builder?.paint(p,m,playing,now)
+  const avian=jules.paint(p,m,car,playing,now)??worksite??pigs??timberUI??birdUI
   release.hidden=!avian?.freeBird
   button.parentElement.classList.toggle('birdChoices',!release.hidden)
   if(!release.hidden)write(release.firstElementChild,label('holster')||'N')
@@ -605,6 +617,6 @@ export function createMissionView(scene,send,cancel,label,createHousing,driverMo
   else fiesta.key(e)
  }
  return {act,freeBird,skip,paint,hide,finish,choiceKey,get loadingId(){return feast.loadingId},get focus(){return focus},
-  get birdPrompt(){return ['birdAct','woodStart','hensStart','henShop','hensAct'].includes(action)},
+  get birdPrompt(){return ['birdAct','woodStart','hensStart','henShop','hensAct','builderStart'].includes(action)},
   get prompted(){return !!action&&!root.hidden}}
 }

@@ -1,7 +1,7 @@
 import {STORES as stores,offersFor,tradeError,isUpgrade,ownsUpgrade} from './shared/store.js'
 import {MAX_TRAPS,MAX_CAGES,crayfishOffer,tackleOffers,tackleError} from './shared/tackle.js'
 import {cageIcon} from './birdIcon.js'
-import {axeOffer,chainsawOffer,farmOffers,farmSizes,feedOffer,feedSizes,eggOffer,farmTradeError} from './shared/farmStock.js'
+import {axeOffer,chainsawOffer,pickaxeOffer,farmOffers,farmSizes,feedOffer,feedSizes,eggOffer,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
 import {baitOffers} from './shared/huntBait.js'
@@ -51,7 +51,7 @@ const glueIcon=`<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="rou
  <g fill="#ffe26d" stroke="#b06419"><ellipse cx="39" cy="9" rx="3" ry="5"/>
  <ellipse cx="51" cy="8" rx="5" ry="3"/><ellipse cx="54" cy="19" rx="3" ry="4"/><circle cx="41" cy="25" r="3"/></g>
 </svg>`
-const glyph=o=>cuttingOffers.includes(o)?itemIcon(o.item):o.id==='birdCage'?cageIcon:o.id==='birdBait'?glueIcon:o.hunt?itemIcon('knife'):o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
+const glyph=o=>cuttingOffers.includes(o)||o===pickaxeOffer?itemIcon(o.item):o.id==='birdCage'?cageIcon:o.id==='birdBait'?glueIcon:o.hunt?itemIcon('knife'):o.farm?'<svg class="smPlant" viewBox="0 0 24 24" aria-hidden="true"><path d="'+
  farmIcons[o.item]+'"/></svg>':itemIcon(o.weapon||o.item)
 function tackleNote(data,o){
  if(o.id==='birdCage')return 'Jaulas · '+(data.birdGear?.cages??0)+' / '+MAX_CAGES+' · Ocupadas · '+(data.birdGear?.birds.length??0)
@@ -62,6 +62,7 @@ function tackleNote(data,o){
  return n===0?'Sin cebos':n===1?'Te queda 1 cebo':'Te quedan '+n+' cebos'
 }
 function stockNote(data,o){
+ if(o===pickaxeOffer)return 'Permanente · Se equipa al picar. El remolque guarda la piedra en tu inventario sin ocupar peso.'
  if(o.group==='hens'){
   const feed=data.henStock?.feed??0
   return o.sell?'Lote completo · '+money(o.price):'Pienso guardado · '+feed+(feed===1?' ración':' raciones')
@@ -137,11 +138,12 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   speechTimer=setTimeout(()=>speech.hidden=true,5500)
  }
  const selling=(o=selected)=>o?.farm?o.sell:tab==='sell'
- const has=o=>o.id==='birdCage'?data.birdGear?.cages>=MAX_CAGES:o.id==='trap'?data.traps>=MAX_TRAPS:
+ const has=o=>o===pickaxeOffer?data.pickaxe:o.id==='birdCage'?data.birdGear?.cages>=MAX_CAGES:o.id==='trap'?data.traps>=MAX_TRAPS:
   o.id==='fishingRod'?data.fishingRod:o.group==='tools'?data.farmStock?.tools?.[o.item]:ownsUpgrade(data,o)
  function reason(o){
   if(o.tackle)return tackleError(data,o)
   if(data.guest)return 'Inicia sesión con tu cuenta para comerciar.'
+  if(o===pickaxeOffer&&data.pickaxe)return 'Ya tienes el pico de cantera.'
   if(o.hunt||o.fish)return null
   if(o.group==='hens')return !o.sell&&data.coins<batch*o.price?'No tienes suficientes monedas.':null
   if(o.group==='lures'){
@@ -189,7 +191,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
    else if(sell&&!item.hunt&&!item.fish)row.querySelector('small').textContent='Disponibles · '+(data.bag?.[item.item]||0)
   }
   el('.smPurse b').textContent=data.guest?'Invitado':money(data.coins)
-  el('.smWeight').textContent=cuttingOffers.includes(o)?'Sin peso':o.farm?'Almacén':o.group==='birds'?'Sin peso':kilos.format(data.weight)+' / '+bagCapacity(data)+' kg'
+  el('.smWeight').textContent=cuttingOffers.includes(o)||o===pickaxeOffer?'Sin peso':o.farm?'Almacén':o.group==='birds'?'Sin peso':kilos.format(data.weight)+' / '+bagCapacity(data)+' kg'
  }
  function choose(o){
   if(pending)return
@@ -215,6 +217,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   if(tab==='buy')items.unshift(...tackleOffers.filter(o=>o.group==='birds'?data.birdsDone:o.river?data.crayfishDone:data.fishingDone))
   if(tab==='buy'&&!solo)items.unshift(...baitOffers)
   if(tab==='buy'&&canFarm&&data.woodDone)items.unshift(...cuttingOffers.filter(o=>!has(o)))
+  if(tab==='buy'&&canFarm&&!data.pickaxe)items.unshift(pickaxeOffer)
   if(tab==='sell'&&data.game)items.unshift(...data.game)
   if(tab==='sell'&&data.fish)items.unshift(...data.fish)
   const riverLot=tab==='sell'&&crayfishOffer(data)

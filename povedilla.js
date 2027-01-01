@@ -133,7 +133,7 @@ function roadLines(axis,half,bend){
    const opening=bend&&(Math.abs(b-1558)<5||[442,513,563].some(c=>Math.abs(c-b)<4))
    if(bend&&b>=1805){
     if(b<1809||b>2013||b<1966&&j%2||b>=1966&&b<=1994&&j%3===0)paint(-half)
-   }else if(!opening||j%2)paint(-half)
+   }else if((!opening&&Math.abs(b-264)>9)||j%2)paint(-half)
    if(!opening||j%2)paint(half)
    if((run+s)%13<4||bend&&(b>1890||b>324&&b<600||b< -550))paint(0)
   }
@@ -141,6 +141,16 @@ function roadLines(axis,half,bend){
  }
 }
 function billboards(){
+ addTex('cantera',1024,176,g=>{
+  g.fillStyle='#212424';g.fillRect(0,0,1024,176)
+  g.fillStyle='#efb743';g.fillRect(8,8,1008,160)
+  g.fillStyle='#242727';g.textAlign='center';g.font='bold 98px Arial'
+  g.fillText('CANTERA  ·  EL HORCAJO',512,123,954)
+ })
+ chunk(-517,264,4)
+ const front=frame(-517,meshHeight(-517,264),264,0,-1)
+ front.box(0,3.98,.11,7.61,1.31,.26,0x35312c)
+ front.plane(0,3.98,.25,7.58,1.29,0xffffff,'cantera')
  const rows=Math.ceil(signs.length/2)
  addTex('sierra',1024,256*rows,g=>{
   for(const [i,{text,info}] of signs.entries()){
@@ -428,6 +438,7 @@ function riverside(){
  // Zarzas bajas en ambas márgenes, bajo los chopos de la ribera.
  for(let i=0;i<63;i++){
   const z=238+2.4*i,x=southX(z)+(i%2?1:-1)*(8.36+random()*5.13)
+  if(!(i%2)&&Math.abs(z-264)<11)continue
   chunk(x,z,4)
   blob(x,meshHeight(x,z)+.39,z,.915,.65+random()*.764,2.17,tint(0x546929,.74+random()*.52),0,.179,random)
  }

@@ -172,9 +172,15 @@ Las tres vistas siguen las fotos aportadas del cruce con Caracol. Se mantiene la
 
 ### Solares de la Bolea
 
+Cuando tengas un solar, ve a su entrada y busca el halo del [albañil y el peón](README.md#de-piedra-y-madera). Al acabar la visita, abre **Mi casa** a pie dentro de tus lindes. Desde allí puedes [ver el plano, amueblar cada planta y confirmar obras](README.md#construir-y-decorar-tu-casa). La puerta mira hacia la calle. Desde el nivel 8 hay acceso a la cochera.
+
 Desde la calle de la Bolea, entre las eras y la nave, busca la abertura de la tapia junto al cartel **Solares B01 – B20**. Sube hasta el cruce. A la derecha quedan los solares B01 a B10 y la salida al camino del oeste. A la izquierda están los B11 a B20 y el ensanche para dar la vuelta.
 
 En el [plano con superficies y precios](docs/solares-bolea.png), el norte está arriba. Las dos hileras quedan al sur de la Bolea, en terreno más alto. Los impares dan a la acera norte y los pares a la sur. La calzada mide 6 m de ancho y cada solar tiene una entrada de 5 m. En el [tablón de Secretaría](README.md#solares-de-la-bolea) se compra al Ayuntamiento o a otros jugadores. Los carteles de las parcelas anunciadas muestran el precio que pide su dueño.
+
+### Cantera de El Horcajo
+
+Por Huertas, toma la N-322 hacia Alcaraz y elige el camino de la cantera. Antes de El Horcajo, entra a la derecha junto al cartel. Frente a la roca, junto al remolque, usa el [pico de la tienda](README.md#cantera-de-el-horcajo). Puedes volver sin cargar el vehículo.
 
 ### Camino alto de la Bolea a Mayor por las cuadras
 

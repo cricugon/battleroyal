@@ -67,3 +67,14 @@ test('Guía · las compras, la espera del Inversor y la visita a la Vega se dist
  assert.match(ready.hens.unlock,/nivel 12/)
  assert.match(ready.cordero.prize,/20 monedas por entrega o 10/)
 })
+
+test('De piedra y madera · la visita solo depende del solar y no se repite al cambiar de propiedad',()=>{
+ assert.equal(byId(guideRows({local:true})).builder,undefined)
+ const lesson=(plot,runs=0)=>byId(guideRows({missions:{builder:{runs}},access:{plot}})).builder
+ assert.equal(lesson(false).state,'Bloqueada')
+ assert.equal(lesson(true).state,'Desbloqueada')
+ assert.equal(lesson(true).required.length,1)
+ assert.equal(lesson(true,1).state,'Completada')
+ assert.equal(lesson(false,1).state,'Completada')
+ assert.match(lesson(true,1).repeat,/Una vez por cuenta/)
+})

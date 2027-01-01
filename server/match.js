@@ -1,4 +1,5 @@
 import {randomInt} from 'node:crypto'
+import {insideHome,lotById,nearEstate,onLot} from '../shared/homes.js'
 import {rosterPlayer} from './onlineRoster.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {inCubillo} from '../shared/cubillo.js'
@@ -6,10 +7,12 @@ import {inVega,plotAt} from '../shared/vega.js'
 import {inNava,navaPlotAt} from '../shared/nava.js'
 import {NavaLesson} from './navaLesson.js'
 import {PigLesson} from './pigLesson.js'
+import {BuilderLesson} from './builderLesson.js'
 import {CHORE_MS} from '../shared/henLesson.js'
 import {nearPigBarn} from '../shared/pigBarn.js'
 import {FieldWork} from './farmTractor.js'
 import {RiverTrip} from './riverTrip.js'
+import {Quarry} from './quarry.js'
 import {KartLesson} from './kartLesson.js'
 import {Fishing} from './fishing.js'
 import {Carried} from './carried.js'
@@ -140,8 +143,10 @@ export class Match{
    this.fishing=new Fishing(this)
    this.birds=new Birds(this)
    this.wood=new WoodLesson(this)
+   this.quarry=new Quarry(this)
    this.nava=new NavaLesson(this)
    this.pigs=new PigLesson(this)
+   this.builder=new BuilderLesson(this)
    this.fieldWork=new FieldWork(this)
    this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
@@ -284,6 +289,7 @@ export class Match{
   if(p.woodRun||p.woodSale)return this.wood
   if(p.navaRun)return this.nava
   if(p.pigRun)return this.pigs
+  if(p.builderRun)return this.builder
   if(this.crayfish.owner===p)return this.crayfish
   if(p.fishing||p.lakeTrip)return this.fishing
   if(p.housing)return this.housing
@@ -341,6 +347,7 @@ export class Match{
   this.echatoAI=new Echato(this,bot)
  }
  startLife(p,start){
+  p.homeFloor=0
   delete p.farmPass
   resetStance(p)
   Object.assign(p,start,{hp:100,armor:0,plate:false,dead:false,fallHit:null,shieldUntil:this.now+SHIELD,immunityUntil:0,respawnAt:0,life:p.life+1,
@@ -375,10 +382,13 @@ export class Match{
    }
    this.birds?.sync(prev,user)
    this.wood?.sync(prev,user)
+   this.quarry?.sync(prev,user)
    if(!prev.team&&user.henStock)prev.henStock=user.henStock
    this.nava?.sync(prev,user)
    this.pigs?.sync(prev,user)
+   if(!this.duel&&!prev.team&&user.builderDone)prev.builderDone=true
    if(!this.duel&&!prev.team&&user.vegaOwned)prev.vegaOwned=user.vegaOwned
+   if(!this.duel&&!prev.team)Object.assign(prev,{homePlot:user.homePlot??null,homePlots:user.homePlots,homes:this.homes})
    if(!this.duel&&!prev.team)syncRents(prev,user)
    if(!this.duel&&!prev.team)prev.hasVespino=!!(user.hasVespino||user.vespino)
    if(!this.duel&&!prev.team&&user.kartDone)prev.kartDone=true
@@ -426,10 +436,13 @@ export class Match{
   }
   this.birds?.sync(p,user)
   this.wood?.sync(p,user)
+  this.quarry?.sync(p,user)
   if(!team&&user.henStock)p.henStock=user.henStock
   this.nava?.sync(p,user)
   this.pigs?.sync(p,user)
+  if(!this.duel&&!team&&user.builderDone)p.builderDone=true
   if(!this.duel&&!team&&user.vegaOwned)p.vegaOwned=user.vegaOwned
+  if(!this.duel&&!team)Object.assign(p,{homePlot:user.homePlot??null,homePlots:user.homePlots,homes:this.homes})
   if(!this.duel&&!team)syncRents(p,user)
   if(!this.duel&&!team)p.hasVespino=!!(user.hasVespino||user.vespino)
   if(!this.duel&&!team&&user.kartDone)p.kartDone=true
@@ -714,7 +727,7 @@ export class Match{
   if(!l||l.respawn||distance(l,p)>REACH||Math.abs(l.y-floorY(p))>1.3)return this.notice(p,'Objeto fuera de alcance')
   const y=p.y+Math.min(1.11,eyeHeight(p))
   const dx=l.x-p.x,dy=l.y+.34-y,dz=l.z-p.z,len=Math.hypot(dx,dy,dz)
-  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute,p.cabins)<len-.14)return this.notice(p,'Hay un obstáculo')
+  if(len>.1&&rayLimit(p.x,y,p.z,dx/len,dy/len,dz/len,len,true,!!p.team,p.harinaRoute,p.cabins,p.homes,p.homeFloor)<len-.14)return this.notice(p,'Hay un obstáculo')
   const item=ITEMS[l.item],gun=item.type==='weapon'||l.item==='knife'
   const {slot,replaced,amount,owned,locked}=pickupPlan(p,l)
   if(locked&&item.type==='lure')return this.notice(p,baitRequirement(p,l.item))
@@ -800,6 +813,7 @@ export class Match{
    return
   }
   if(p.copilot&&!['exit','fire','equip','holster','reload','missionCancel'].includes(v.type))return
+  if(v.type==='quarryStop'&&p.swing?.pickaxe){delete p.swing;return}
   if((p.smoke||p.swing)&&v.type!=='missionCancel')return
   if(this.blessed(p)&&['fire','equip','holster','reload'].includes(v.type))return this.warnBlessed(p)
   if(blockedInSafeZone(p,v.type))return
@@ -855,6 +869,7 @@ export class Match{
    if(v.type==='hensAct')return this.wood?.henTask(p,v.index)
    if(v.type==='navaStart')return this.nava?.start(p)
    if(v.type==='pigStart')return this.pigs?.start(p)
+   if(v.type==='builderStart')return this.builder?.start(p)
    if(v.type==='pigAct')return this.pigs?.act(p,v.index,v.rev)
    if(v.type==='navaAct')return this.nava?.act(p,v.phase)
    if(v.type==='woodChop')return this.wood?.chop(p)
@@ -867,6 +882,8 @@ export class Match{
    if(v.type==='corderoStart')return this.cordero.start(p)
    if(v.type==='crayfishStart')return this.crayfish.start(p)
    if(v.type==='riverTravel')return this.river.start(p)
+   if(v.type==='quarryTravel')return this.river.start(p,true)
+   if(v.type==='quarryMine')return this.quarry?.start(p)
    if(v.type==='crayfishAct')return (p.riverTrip?this.river:this.crayfish).act(p,v)
    if(v.type==='harinaStart')return this.harina.start(p)
    if(v.type==='huntStart')return this.huntMission?.start(p)
@@ -1050,7 +1067,7 @@ export class Match{
   const o={x:p.x,y:p.y+eyeHeight(p),z:p.z}
   const actors=[...this.combatants()].filter(a=>a!==p&&a.connected&&!a.cinematic)
   if(this.traffic)actors.push(...this.traffic.actors)
-  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars,true,!!p.team,p.harinaRoute,p.cabins)
+  const {target,end,fallHit}=meleeTarget(o,p.yaw,p.pitch,id,actors,this.cars,true,!!p.team,p.harinaRoute,p.cabins,p.homes,p.homeFloor)
   let hit=false
   if(target){
    if(target===this.echato||this.players.get(target.id)===target){
@@ -1074,19 +1091,20 @@ export class Match{
   if(!w||p.dead||p.vault||p.holstered||p.reloadAt||p.nextShot>this.now||!w.mag)return
   if(p.vehicle||p.copilot){
    if(!p.copilot||!p.vehicle?.montero||p.vehicle.copilot!==p.id)return
-   if(!copilotWindowClear(p.vehicle,rayLimit))return
+   if(!copilotWindowClear(p.vehicle,(...args)=>rayLimit(...args,true,!!p.team,p.harinaRoute,p.cabins,p.homes,p.homeFloor)))return
   }
   const g=gunSpec(w.id,p.activeUpgrades)
   if(!(p.immunityUntil>this.now))p.shieldUntil=0
   p.nextShot=nextShotAt(this.now,p.nextShot,g.interval,held);w.mag--
   const {yaw,pitch}=shotAim(p,w.id,this.now,p.input.aim)
   const o=p.copilot?copilotEye(p.vehicle):{x:p.x,y:p.y+eyeHeight(p),z:p.z}
-  const actors=[...this.players.values()].filter(a=>a!==p&&!a.cinematic&&(!p.team||a.team!==p.team&&a.connected))
-  if(!p.bot&&this.echato&&!this.echato.dead){
+  const floor=p.homeFloor??0
+  const actors=[...this.players.values()].filter(a=>a!==p&&!a.cinematic&&(a.homeFloor??0)===floor&&(!p.team||a.team!==p.team&&a.connected))
+  if(!floor&&!p.bot&&this.echato&&!this.echato.dead){
    this.echatoAI.heard(p)
    if(this.nearEchato(p))actors.push(this.echato)
   }
-  if(this.traffic)actors.push(...this.traffic.actors)
+  if(!floor&&this.traffic)actors.push(...this.traffic.actors)
   const pack=this.streaks?.packs.get(p.team==='blue'?'red':'blue')
   const shepherdDog=this.cordero.owner===p?dogs(this.cordero.run,this.now,ground):undefined
   let hit=false,kill=false,hitZone,mainEnd
@@ -1094,8 +1112,8 @@ export class Match{
   const animals=hunting&&new Map()
   for(let i=0;i<(g.pellets||1);i++){
    const d=shotDirection(yaw,pitch,i,p.input.aim,g.kick)
-   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team,p.harinaRoute,p.cabins)
-   const {target,distance:t,zone}=traceShot(o,d,limit,actors,this.cars,shepherdDog??pack?.dogs)
+   const limit=rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,p.bot?Math.min(echatoRange,g.range):g.range,true,!!p.team,p.harinaRoute,p.cabins,p.homes??this.homes,floor)
+   const {target,distance:t,zone}=traceShot(o,d,limit,actors,floor?[]:this.cars,floor?[]:shepherdDog??pack?.dogs)
    const end=hunting?hunting.trace(animals,o,d,t,g,p):t
    if(i===0)mainEnd={endX:o.x+end*d.x,endY:o.y+end*d.y,endZ:o.z+end*d.z}
    if(end<t)continue
@@ -1167,6 +1185,11 @@ export class Match{
   const active=[]
   for(const p of this.combatants()){
    p.barGuards=!!this.wine.owner&&nearBar(p)
+   // Las escrituras anteriores al límite de un solar siguen siendo válidas.
+   if(p.homePlots?.length>1&&nearEstate(p.x,p.z)&&!p.builderRun){
+    p.homePlot=p.homePlots.find(id=>onLot(p,lotById(id)))??p.homePlot
+   }
+   if(p.homeFloor&&!insideHome(p,lotById(p.homePlot),p.homes?.[p.homePlot]?.level))p.homeFloor=0
    if(!p.connected&&now-p.leftAt>=RECONNECT_MS){this.leave(p);continue}
    if(p.dead){
     if(p.connected&&now>=p.respawnAt){
@@ -1184,10 +1207,12 @@ export class Match{
    }
    if(p.kartTrial){this.karts.step(p);continue}
    if(p.riverTrip)this.river.step(p)
-   if(p.swing||p.woodRun||p.woodSale)this.wood?.step(p)
+   if(p.swing?.pickaxe)this.quarry.step(p)
+   else if(p.swing||p.woodRun||p.woodSale)this.wood?.step(p)
    if(p.navaRun)this.nava.step(p)
    if(p.farmPass)this.fieldWork.stepPass(p)
    if(p.pigRun)this.pigs.step(p)
+   if(p.builderRun)this.builder.step(p)
    if(p.henChore&&now-p.henChore.since>=CHORE_MS)this.endHenChore(p)
    if(fishingPose(p.fishing)){this.fishing.step(p,dt);continue}
    if(p.hunterSale&&now>=p.hunterSale.since+p.hunterSale.duration)this.counter.finishSale(p)
@@ -1200,7 +1225,7 @@ export class Match{
    }else if(now-p.lastInput>400)p.input=p.vehicle&&!p.copilot?{...still(),brake:true}:still()
    const towerFall=p.vault?.belfry
    if(p.vehicle&&!p.copilot){
-    const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount),!!p.team)
+    const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount),!!p.team,p.homes)
     this.seat(p,p.vehicle)
     if(crash){
      const {damage,other}=crash
@@ -1275,7 +1300,7 @@ export class Match{
     casting:!['boat','ride','return'].includes(p.fishing.phase)}}),
    ...(p.kartTrial?.phase==='drive'&&{karting:true,speed:round(this.karts.kart.speed),steer:round(this.karts.kart.steer)}),
    ...(p.hunt&&{hunt:p.hunt}),
-   ...(p.swing?{farmGesture:{action:p.swing.chainsaw?'chainsaw':'chop',started:p.swing.since,id:p.swing.id}}:
+   ...(p.swing?{farmGesture:{action:p.swing.pickaxe?'pickaxe':p.swing.chainsaw?'chainsaw':'chop',started:p.swing.since,id:p.swing.id}}:
     p.farmGesture&&this.now-p.farmGesture.started<gestureMs(p.farmGesture.action)&&{farmGesture:p.farmGesture}),
    ...(showTable&&p.barSeat!=null&&{barSeat:p.barSeat,...(p.barItem&&{barItem:p.barItem})}),
    ...(showTable&&p.boardSeat!=null&&{boardSeat:p.boardSeat}),
@@ -1292,6 +1317,7 @@ export class Match{
     integrity:carCondition(p.vehicle).integrity}),
    ...(p.copilot&&{copilot:true}),
    ...(p.deck!=null&&{deck:p.deck}),
+   ...(p.homeFloor&&{homeFloor:p.homeFloor}),
    ...(lowered(p)&&{stance:p.stance,posture:round(p.posture)}),
    ...(p.backSlope&&{backSlope:round(p.backSlope)}),
    ...(p.dead&&p.fallHit&&{fallHit:p.fallHit}),
@@ -1309,12 +1335,12 @@ export class Match{
   if(p.dead)return
   let hidden
   for(const a of this.combatants()){
-   if(a===p||!a.posture||a.dead||p.team&&p.team===a.team||distance(p,a)>39)continue
+   if(a===p||!a.posture||a.dead||(a.homeFloor??0)!==(p.homeFloor??0)||p.team&&p.team===a.team||distance(p,a)>39)continue
    const o=p.copilot?copilotEye(p.vehicle):{x:p.x,y:p.y+eyeHeight(p),z:p.z}
    const dx=a.x-o.x,dy=a.y+eyeHeight(a)-o.y,dz=a.z-o.z,len=Math.hypot(dx,dy,dz)
    if(len<.5)continue
    const d={x:dx/len,y:dy/len,z:dz/len}
-   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team,p.harinaRoute,p.cabins)<len-.1||traceShot(o,d,len,[],this.cars).distance<len-.1){
+   if(rayLimit(o.x,o.y,o.z,d.x,d.y,d.z,len,true,!!p.team,p.harinaRoute,p.cabins,p.homes,p.homeFloor)<len-.1||traceShot(o,d,len,[],p.homeFloor?[]:this.cars).distance<len-.1){
     hidden??=[]
     hidden.push(a.id)
    }
@@ -1328,6 +1354,8 @@ export class Match{
   return {...this.publicState(p,includeAvatar),yaw:p.yaw,pitch:p.pitch,life:p.life,hp:p.hp,by:p.by,byTeam:p.byTeam,slot:p.slot,weapons,bag:p.bag,
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
+   ...(p.homePlot&&{homePlot:p.homePlot}),
+   ...(p.homeChange&&{homeChange:p.homeChange}),
    ...(p.vegaRented?.length&&{vegaRented:p.vegaRented}),
    ...(p.navaRented?.length&&{navaRented:p.navaRented}),
    ...(p.vegaLeased?.length&&{vegaLeased:p.vegaLeased}),
@@ -1342,6 +1370,9 @@ export class Match{
    ...(p.farmPass&&{farmPass:p.farmPass}),
    ...(p.navaRun&&{mission:{...p.navaRun}}),
    ...(p.pigRun&&{mission:{...p.pigRun}}),
+   ...(p.builderRun&&{mission:{...p.builderRun}}),
+   ...(p.builderDone&&{builderDone:true}),
+   ...(this.publicCoins?.savingBuilder?.has(p.id)&&{builderSaving:true}),
    ...(p.henStock&&{henStock:p.henStock}),
    ...(p.henChore&&{henChore:p.henChore}),
    ...(p.pigPen&&{pigPen:p.pigPen,...(p.pigFarm&&nearPigBarn(p.x,p.z)&&{pigFarm:p.pigFarm})}),
@@ -1352,6 +1383,7 @@ export class Match{
    ...(p.crayfishDone&&{crayfishDone:true,traps:p.traps??0}),
    ...(this.crayfish.saving.has(p.id)&&{savingCrayfish:true}),
    ...(p.riverTrip&&{mission:{...p.riverTrip}}),
+   ...(!this.duel&&!p.bot&&!p.team&&{stone:p.stone??0,pickaxe:!!p.pickaxe}),
    ...(this.crayfish.owner===p?{mission:{...this.crayfish.run}}:this.crayfish.owner&&!p.crayfishDone&&{crayfishBusy:true}),
    ...(p.fishingDone&&{fishingDone:true}),
    ...(p.fishingRod&&{fishingRod:true}),

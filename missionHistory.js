@@ -297,6 +297,19 @@ const artwork={
  <circle cx="115" cy="95" r="31" fill="#243037"/><circle cx="115" cy="95" r="16" fill="#f3d9a8"/>
  <circle cx="192" cy="100" r="20" fill="#243037"/><circle cx="192" cy="100" r="10" fill="#f3d9a8"/></svg>`,
  pigs:pigArt,
+ builder:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
+ <rect width="300" height="152" fill="#94d5dc"/><circle cx="238" cy="38" r="25" fill="#fff3ac"/>
+ <path d="M0 72Q55 42 110 75T300 53V152H0" fill="#688763"/>
+ <path d="M0 112 300 89V152H0" fill="#cd9864"/>
+ <path fill="#f3e2be" d="M80 119V60l54-37 54 37h43v59Z"/>
+ <path stroke="#b09b85" stroke-width="2" d="M80 80h151M80 98h151M99 62v18m44 0v18m45 0v20m26-38v18"/>
+ <path fill="#ad4531" stroke="#743831" stroke-width="5" stroke-linejoin="round" d="M65 67 134 14h62l53 53H186l-52-39-53 39Z"/>
+ <path fill="#43352c" d="M121 119V71h27v48m40-40h30v24h-30z"/><path stroke="#e5b874" stroke-width="3" d="M203 79v24m-15-12h30"/>
+ <g transform="rotate(32 58 89)" stroke="#452e25" stroke-linejoin="round" stroke-width="4">
+ <rect x="51" y="24" width="13" height="124" rx="5" fill="#de843f"/>
+ <path d="M3 66Q44 15 115 56Q64 39 3 66Z" fill="#7e8d96"/><path d="M46 35h23v18H46z" fill="#4a5766"/></g>
+ <path fill="#ffd491" stroke="#80512c" stroke-width="6" d="M175 125h61v17h-61zm27-17h69v17h-69zm34 17h48v17h-48z"/>
+ </svg>`,
  wood:`<svg class="msField" viewBox="0 0 300 152" aria-hidden="true">
  <rect width="300" height="152" fill="#a3d8d6"/><circle cx="210" cy="50" r="32" fill="#fff0b0"/>
  <path fill="#74904a" d="M0 94Q89 77 161 97T300 77V152H0Z"/>

@@ -44,10 +44,11 @@ export function boleaBoard(body,options){
   area:t=>t.area.toLocaleString('es-ES')+' m²',unitPrice:options.money(rate)+' / m²',
   readType:'lots',buyType:'buyLot',listType:'listLot',
   title:'Solar',sold:'Vendido',mine:'Tuyo',group:'Solares',
-  saleHelp:'El solar sigue siendo tuyo hasta que lo compren.',
-  adHelp:'Tu anuncio sigue activo. El solar cuenta para el límite hasta que se venda.',
-  ownerHelp:'Puedes vender este solar a otro jugador. Solo puedes tener un solar a la vez.',
+  saleHelp:'Se venden juntos el terreno, la casa y los muebles colocados. Las obras se pausan mientras se anuncia.',
+  adHelp:'El anuncio incluye la vivienda y los muebles. Retíralo para construir o decorar.',
+  ownerHelp:'Visita tu solar para hablar con el albañil o abrir Mi casa. Si vendes, incluyes la casa y sus muebles.',
+  transferHelp:'Recibes también la vivienda y los muebles colocados.',
   limitHelp:n=>'El límite es un solar por jugador. Vende '+(n>1?'los tuyos':'el tuyo')+' antes de comprar otro.',
-  buyHelp:'Un solar por jugador. Podrás revenderlo aquí. Por ahora no se puede construir.'
+  buyHelp:'Un solar por jugador. Habla con el albañil en tu solar para construir o ampliar tu casa.'
  })
 }

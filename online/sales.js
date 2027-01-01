@@ -32,7 +32,7 @@ function details({bird,kind,seller,mine,price:amount}){
  if(kind){
   const {name,cols,rows,indoor,level,cost}=furniture[kind]
   art.innerHTML=illustration(kind)
-  info.append(el('h3','',name),el('p','',indoor?'Interior de cabaña':'Huerta · '+cols+' × '+rows+(cols*rows===1?' casilla':' casillas')),
+  info.append(el('h3','',name),el('p','',indoor?'Interior de casa o cabaña':'Huerta · '+cols+' × '+rows+(cols*rows===1?' casilla':' casillas')),
    el('small','','Fabricación · Nivel '+level+' · '+cost+' de leña'))
  }else{
   art.innerHTML=birdPortrait(bird)

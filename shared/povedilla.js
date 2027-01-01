@@ -1,4 +1,5 @@
 import {RIVER_ROAD,riverGround} from './river.js'
+import {quarryGround} from './quarry.js'
 
 // Continuación abreviada desde la curva de la Bolea hacia Jaén.
 // Los dos sitios de rodaje miran en el sentido de vuelta a Robledo.
@@ -54,8 +55,16 @@ export const southBounds=[
 // La excursión termina en la explanada del arroyo. La CM-3208 y el
 // siguiente cruce siguen siendo exclusivos del viaje a Povedilla.
 const roadside=RIVER_ROAD.slice(1,-1)
+const rightShoulder=shoulder(-14)
+rightShoulder.splice(rightShoulder.findIndex(([,z])=>z>264),0,
+ [-490,255],[-496,251],[-521,251],[-521,277],[-496,277],[-485,273])
+// Sin el viaje de Axel solo se abre la carretera hasta la cantera.
+export const quarryBounds=[
+ [-323.7,-816.55],...rightShoulder.filter(([,z])=>z<340),
+ ...shoulder(14).filter(([,z])=>z<340).reverse(),[-307,-784.69]
+]
 export const riverBounds=[
- [-323.7,-816.55],...shoulder(-14),[-504,1812],[-513,1819],
+ [-323.7,-816.55],...rightShoulder,[-504,1812],[-513,1819],
  ...roadside.map(([x,z])=>[x,z-10]),[-680,1774],[-704,1774],
  [-713.65,1779],[-713.65,1801],[-704,1806],[-680,1806],
  ...roadside.map(([x,z])=>[x,z+10]).reverse(),[-514,1840],[-504,1851],
@@ -121,5 +130,5 @@ export function southGround(x,z,base){
  const west=Math.max(Math.abs(z-1990)-32,-x-1600,x+482)
  const t=smooth((z+795)/75)*smooth(1-Math.min(north,west)/(95+72*valley))
  const grade=west<north?sample(westLevels,-x):sample(levels,z)
- return riverGround(x,z,base+(grade-base)*t)
+ return quarryGround(x,z,riverGround(x,z,base+(grade-base)*t))
 }

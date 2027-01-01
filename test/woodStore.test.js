@@ -90,13 +90,14 @@ test('Mercadillo · colocar y recuperar una cabaña amueblada por piezas sin des
  assert.equal(wood.logs,600)
 })
 
-test('Interior · la mesa exige nivel 16 y madera, las piezas no se pueden dejar en el huerto',integration,async t=>{
+test('Interior · la mesa exige nivel 16 o 17 y madera, las piezas no se pueden dejar en el huerto',integration,async t=>{
  const {users,_id,p,run,read}=await setup(t)
- for(const [kind,cost] of Object.entries({shelf:10,table:12,showcase:18})){
+ for(const [kind,cost] of Object.entries({shelf:10,table:12,showcase:18,bed:24,sofa:22})){
+  const level=['bed','sofa'].includes(kind)?17:16
   const craft=()=>run('craft',{kind,level:99,logs:500})
-  await users.updateOne({_id},{$set:{xp:xpForLevel(16)-1,'wood.logs':cost}})
-  assert.match((await craft()).error,/nivel 16/)
-  await users.updateOne({_id},{$set:{xp:xpForLevel(16),'wood.logs':cost-1}})
+  await users.updateOne({_id},{$set:{xp:xpForLevel(level)-1,'wood.logs':cost}})
+  assert.match((await craft()).error,new RegExp('nivel '+level))
+  await users.updateOne({_id},{$set:{xp:xpForLevel(level),'wood.logs':cost-1}})
   assert.match((await craft()).error,/leña/)
   await users.updateOne({_id},{$set:{'wood.logs':cost}})
   assert.equal((await craft()).crafted,kind)

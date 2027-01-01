@@ -288,6 +288,18 @@ La cuenta conserva el resultado y la experiencia, sin premio en monedas. Una vez
 
 Fuentes en [los diálogos](../../shared/kartLesson.js), [las escenas del taller](../../kartQuest.js), [el turno y los controles de paso](../../server/kartLesson.js), [las piezas](../../shared/kartParts.js), [los premios](../../server/publicRewards.js) y [la ficha de misiones](../../missionHistory.js).
 
+## De piedra y madera
+
+**`builder` · Solo Todos contra todos · Sin límite de tiempo.** En el [alto de la Bolea](pueblo.md#el-ayuntamiento-y-la-vega), la marca señala la entrada del solar propio. Cuenta tanto la compra municipal como la de segunda mano. No se requiere haber visitado al Inversor ni tener huerta. Pasar por el halo sin confirmar deja la visita pendiente.
+
+1. El [Albañil y el Peón](personajes.md#el-albañil-y-el-peón) han descargado una puerta de muestra junto al furgón blanco. El primero pregunta dónde dejarla. [Tú](personajes.md#tú) quieres conocer el precio del resto. Para empezar hacen falta 10.000 monedas, 400 de madera y 500 de piedra. Se admite madera de la mochila, los almacenes propios de la Vega y el remolque de leña cercano.
+2. El Peón señala dónde conseguir el [pico](comercios.md#el-pico-de-cantera). El Albañil explica la ruta. En un corte a la [cantera](pueblo.md#la-cantera-de-el-horcajo), el Peón pica la roca y el remolquillo se llena. Cuando preguntas por los viajes, el Albañil te aclara que la piedra se guarda sola. Es una demostración privada. Ni el pico ni la carga pasan al jugador, que permanece en su solar.
+3. En la Bolea te explican las [diez etapas](../../shared/homes.js), los balcones, el sótano, el garaje, las plantas y los muebles. El precio acumulado de las obras es de 200.000 monedas. Pides que dejen la puerta donde está. El Peón le recuerda al Albañil que le había dicho que se esperase a bajarla.
+
+**Consecuencias.** Una sola escena protegida. Verla o saltarla abre el [menú de casa](../../server/homes.js), registra el tiempo y concede hasta 80 XP, sin monedas ni cobros. El furgón es de la cuadrilla y se retira al cerrar la escena. El jugador puede volver tras un corte antes de terminar. Si se vende el solar durante la visita, la entrega exige que el jugador aún figure como titular. El progreso confirmado se conserva al vender y no se repite al comprar otro. El [chiste del Tendero](comercios.md#qué-se-ha-contado-ya-en-la-tienda) funciona en cualquier orden.
+
+Fuentes en [el guion](../../shared/builder.js), [la escena](../../builderView.js), [la misión](../../server/builderLesson.js), [la comprobación del solar y los premios](../../server/publicRewards.js), [el historial](../../missionHistory.js) y [la guía](../../missionGuide.js).
+
 ## Qué sobrevive a cada intento
 
 - En la sala pública, los encargos con turno admiten un participante a la vez. Al morir, quedan libres. Se intenta reiniciar al reaparecer si nadie se ha adelantado, hay sitio y aún queda tiempo. En los encargos con plazo, morir no regala otros diez minutos. El río y las aves tienen turnos independientes con Axel. La pesca con el Inversor, [Más madera](#más-madera), [Por el surco](#por-el-surco) y [A todo cerdo](#a-todo-cerdo) llevan el progreso de cada alumno por separado.

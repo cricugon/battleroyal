@@ -21,11 +21,12 @@ function clear(match,a,b,blocker){
  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d=hypot(x,y,z)
  if(d<.1)return true
  const dir={x:x/d,y:y/d,z:z/d}
- return rayLimit(a.x,a.y,a.z,dir.x,dir.y,dir.z,d)>=d-.04&&
+ return rayLimit(a.x,a.y,a.z,dir.x,dir.y,dir.z,d,true,false,false,undefined,match.homes)>=d-.04&&
   traceShot(a,dir,d,blocker?[blocker]:[],match.cars).distance>=d-.04
 }
 
 export function visible(match,a,b){
+ if((a.homeFloor??0)!==(b.homeFloor??0))return false
  // El ocupante más cercano puede tapar al del otro lado, incluso si
  // sigue bajo la tregua y Echato no puede elegirlo como objetivo.
  const car=b.vehicle
@@ -46,7 +47,7 @@ export class Echato{
   this.bursts=0
  }
  canDetect(a,now=this.match.now){
-  return alive(a)&&!(a.shieldUntil>now||a.echatoIgnoreUntil>now)&&distance(this.p,a)<=echatoRange
+  return alive(a)&&!a.homeFloor&&!(a.shieldUntil>now||a.echatoIgnoreUntil>now)&&distance(this.p,a)<=echatoRange
  }
  killed(a){
   // El descanso pertenece a la víctima, incluso si el bot cambia de vida.

@@ -3,7 +3,7 @@
 import {priorMissions} from '../shared/missionRules.js'
 const required=priorMissions('wine')
 const beforeHunt=priorMissions('hunt')
-export const publicMissions=[...beforeHunt,'hunt','poaching','ambush','fishing','crayfish','birds','wood','hens','kart','sphinx','nava','pigs']
+export const publicMissions=[...beforeHunt,'hunt','poaching','ambush','fishing','crayfish','birds','wood','hens','kart','sphinx','nava','pigs','builder']
 export const soloMissionKinds=['mowing','forage','fiesta','wine','cordero','harina','fishing','crayfish','birds','nava']
 export const knowsVega=user=>!!(user.vegaVisited||user.vegaPlots?.length||['wood','hunt','nava'].some(k=>user.missions?.[k]?.runs>0))
 // Entrar al bar durante el encargo de Echato no equivale a completarlo.

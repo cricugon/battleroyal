@@ -116,7 +116,7 @@ export function onlineCars(duel=false){
    }
   }
  }
- function update(dt,age,me,command,players,traffic){
+ function update(dt,age,me,command,players,traffic,homes){
   let own=null
   for(const c of cars){
    const q=targets.get(c.id)
@@ -126,7 +126,7 @@ export function onlineCars(duel=false){
     own=c
     if(age<.32){
      const actors=players.filter(p=>!p.vehicle&&!p.dead&&p.connected).concat(traffic||[])
-     drive(c,command,dt,cars,actors,undefined,duel)
+     drive(c,command,dt,cars,actors,undefined,duel,homes)
     }
    }
    // Follow server motion between updates. Stop extrapolating if the

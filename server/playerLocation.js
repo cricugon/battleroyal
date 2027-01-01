@@ -26,17 +26,17 @@ export function playerLocation(match,p){
  // No reanudar una escena del Inversor o una vuelta en el circuito como
  // si fuera una visita libre. Al salir se guarda el punto tras la limpieza.
  if(inLake(x,z)||p.kartTrial)return null
- return {x,z,yaw,pitch,deck,tunnel,...(p.riverTrip&&{kind:'river'})}
+ return {x,z,yaw,pitch,deck,tunnel,...(p.riverTrip&&{kind:p.riverTrip.quarry?'quarry':'river'})}
 }
 
 export function resumeLocation(match,p,spot){
  if(!spot||p.dead||p.team||![spot.x,spot.z,spot.yaw].every(Number.isFinite))return
  if(spot.kind==='lake')return match.fishing.resume(p,spot)
  if(inNava(spot.x,spot.z)&&!p.navaUnlocked)return
- const river=spot.kind==='river'
- if(river&&(!p.crayfishDone||!inBounds(spot.x,spot.z,0,false,'river')))return
+ const river=spot.kind==='river'||spot.kind==='quarry'
+ if(river&&(spot.kind==='river'&&!p.crayfishDone||!inBounds(spot.x,spot.z,0,false,spot.kind)))return
  const {yaw,deck=null,tunnel=false}=spot
- const candidate={...p,deck,tunnel,harinaRoute:river?'river':false,jump:0}
+ const candidate={...p,deck,tunnel,harinaRoute:river?spot.kind:false,jump:0}
  // Comprobar el piso y los accesos actuales. Un coche puede haberse
  // aparcado en el punto o el dueño puede haber movido su cabaña.
  for(let ring=0;ring<=20;ring++)for(let i=0;i<(ring?16:1);i++){
@@ -52,10 +52,11 @@ export function resumeLocation(match,p,spot){
   if(!Number.isFinite(y))continue
   Object.assign(p,{x,y,z,yaw,pitch:spot.pitch??0,deck,tunnel})
   if(river){
-   p.harinaRoute='river'
+   p.harinaRoute=spot.kind
    const car=match.cars.find(c=>c.riverOwner===p.id&&(c.vespino||c.tripUntil>match.now))
    if(car)delete car.tripUntil
    p.riverTrip=riverVisit(match.now,car?.id??null)
+   if(spot.kind==='quarry')p.riverTrip.quarry=true
   }
   return true
  }

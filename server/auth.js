@@ -104,11 +104,11 @@ export async function setupAuth(app, db, playingSession = () => false, checkAcce
     // sesión y las consultas de datos no cuentan como nuevas conexiones.
     const filter = { _id: session.userId }
     const projection = collection ? profileFields : { ...playerFields,
-      ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1 }),
+      ...((forEntry || forMatch) && { 'vegaReturn.pending': 1, 'vegaReturn.plots': 1, vegaPlots: 1, 'boleaLots.plot': 1 }),
       ...((forMatch || forRoster) && { createdAt: 1 }),
       ...(forMatch && { vegaVisited: 1, vespino: 1, navaOwned: 1, 'pigFarm.id': 1, carried: 1, wineResume: 1, fishingRod: 1, traps: 1, birdGear: 1, birdSales: 1, wood: 1,
         vegaRented: 1, navaRented: 1, vegaLeased: 1, navaLeased: 1,
-        henStock: 1, woodTool: 1, lynxBaitMadeAt: 1, taxidermySeen: 1, marketSeen: 1, 'farmStock.tools.axe': 1, 'farmStock.tools.chainsaw': 1,
+        henStock: 1, woodTool: 1, stone: 1, pickaxe: 1, lynxBaitMadeAt: 1, taxidermySeen: 1, marketSeen: 1, 'farmStock.tools.axe': 1, 'farmStock.tools.chainsaw': 1,
         'kart.equipped': 1, ...progressFields }) }
     const account = forMatch || collection
       ? await users.findOneAndUpdate(filter, { $max: { lastSeenAt: Date.now() } }, { projection })
@@ -121,6 +121,8 @@ export async function setupAuth(app, db, playingSession = () => false, checkAcce
     if (user && forMatch) {
       user.carried = account.carried
       user.vegaOwned = account.vegaPlots ?? []
+      user.homePlots = (account.boleaLots??[]).map(lot=>lot.plot)
+      user.homePlot = user.homePlots[0]??null
       for (const key of ['vegaRented','navaRented','vegaLeased','navaLeased']) user[key] = account[key] ?? []
       user.hasVespino = !!account.vespino
       user.vegaVisited = knowsVega(account)
@@ -128,10 +130,13 @@ export async function setupAuth(app, db, playingSession = () => false, checkAcce
       user.navaOwned = account.navaOwned ?? []
       user.pigPen = account.pigFarm?.id ?? 0
       user.wood = account.wood
+      user.stone = account.stone ?? 0
+      user.pickaxe = account.pickaxe === true
       if (account.marketSeen) user.marketSeen = true
       if (account.lynxBaitMadeAt) user.lynxBaitMadeAt = account.lynxBaitMadeAt
       user.woodDone = account.missions?.wood?.runs > 0
       user.hensDone = account.missions?.hens?.runs > 0
+      user.builderDone = account.missions?.builder?.runs > 0
       user.henStock = account.henStock
       if (user.woodDone) {
         if (account.farmStock?.tools?.axe === true) user.axe = true

@@ -55,7 +55,9 @@ export const floorSlots=['Fondo','Centro','Entrada'].flatMap((side,i)=>[-1,1].ma
 export const roomSizes={
  table:{width:1.9,depth:1,height:.82},
  shelf:{width:1.62,depth:.7,height:1.75},
- showcase:{width:2,depth:1,height:1.65}
+ showcase:{width:2,depth:1,height:1.65},
+ bed:{width:1.55,depth:1.05,height:.82},
+ sofa:{width:1.55,depth:1.05,height:.92}
 }
 
 export function trophyFits(trophy,support){

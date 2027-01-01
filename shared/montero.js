@@ -21,6 +21,8 @@ export function canDriveMontero(car,p){
 
 // El cliente conoce el identificador del vehículo y el servidor, el coche.
 export function monteroFishingNotice(vehicle,destination){
+ if(destination==='quarry'&&(vehicle?.woodTruck||vehicle?.montero||typeof vehicle==='string'&&/^(woodTruck-|montero)/.test(vehicle)))
+  return 'Ve a la cantera en un coche normal o en Vespino.'
  if(vehicle?.woodTruck||typeof vehicle==='string'&&vehicle.startsWith('woodTruck-'))
   return 'El todoterreno del alguacil es para la leña. Para pescar usa otro vehículo.'
  if(!vehicle?.montero&&vehicle!==monteroId&&!(typeof vehicle==='string'&&vehicle.startsWith(monteroId+'-')))return

@@ -1,6 +1,6 @@
 import {approachN322,roadX} from './bonanza.js'
 import {offsetLane} from './cementerio.js'
-import {southBounds,riverBounds} from './povedilla.js'
+import {southBounds,riverBounds,quarryBounds} from './povedilla.js'
 
 // El duelo conserva el polígono convexo original del pueblo.
 export const DUEL_BOUNDS = [
@@ -52,8 +52,9 @@ export const BOUNDS=[
 // sala comparten esta geometría, pero solo el participante cruza la salida.
 export const HARINA_BOUNDS=[...BOUNDS.slice(0,6),...southBounds,...BOUNDS.slice(7)]
 export const RIVER_BOUNDS=[...BOUNDS.slice(0,6),...riverBounds,...BOUNDS.slice(7)]
-export function boundsFor(duel,harinaRoute=false){return duel?DUEL_BOUNDS:harinaRoute==='river'?RIVER_BOUNDS:harinaRoute?HARINA_BOUNDS:BOUNDS}
-export const rings=bounds=>bounds===BOUNDS||bounds===HARINA_BOUNDS||bounds===RIVER_BOUNDS?[bounds,fields]:[bounds]
+export const QUARRY_BOUNDS=[...BOUNDS.slice(0,6),...quarryBounds,...BOUNDS.slice(7)]
+export function boundsFor(duel,harinaRoute=false){return duel?DUEL_BOUNDS:harinaRoute==='quarry'?QUARRY_BOUNDS:harinaRoute==='river'?RIVER_BOUNDS:harinaRoute?HARINA_BOUNDS:BOUNDS}
+export const rings=bounds=>bounds===BOUNDS||bounds===HARINA_BOUNDS||bounds===RIVER_BOUNDS||bounds===QUARRY_BOUNDS?[bounds,fields]:[bounds]
 
 function indexBounds(bounds){
  const edges=rings(bounds).flatMap(ring=>ring.map(([x,z],i)=>{
@@ -68,7 +69,7 @@ function indexBounds(bounds){
  }
  return {rows,edges}
 }
-const flourIndex=indexBounds(HARINA_BOUNDS),riverIndex=indexBounds(RIVER_BOUNDS)
+const flourIndex=indexBounds(HARINA_BOUNDS),riverIndex=indexBounds(RIVER_BOUNDS),quarryIndex=indexBounds(QUARRY_BOUNDS)
 export function inBounds(x,z,margin=0,duel=false,harinaRoute=false){
  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(margin))return false
  // El caso más habitual no necesita comprobar la prolongación ni sus entrantes.
@@ -81,7 +82,7 @@ export function inBounds(x,z,margin=0,duel=false,harinaRoute=false){
  // distancia real al segmento, incluidos sus extremos en curvas y accesos.
  let inside=false
  const clearance=Math.max(0,margin-1e-8)
- const {rows,edges}=harinaRoute==='river'?riverIndex:flourIndex
+ const {rows,edges}=harinaRoute==='quarry'?quarryIndex:harinaRoute==='river'?riverIndex:flourIndex
  const candidates=Math.floor((z-margin)/32)===Math.floor((z+margin)/32)?rows.get(Math.floor(z/32)):edges
  if(!candidates)return false
  for(const {x:a,z:b,dx,dz,low,high,inv} of candidates){

@@ -7,7 +7,7 @@ import {MAX_TRAPS,MAX_CAGES,birdGear,crayfishOffer,tackleOffers} from '../shared
 import {OFFERS,isUpgrade,ownsUpgrade,stockError} from '../shared/store.js'
 import {baitOffers} from '../shared/huntBait.js'
 import {lynxBaitRecipe} from '../shared/lynxBait.js'
-import {farmOffers,farmSizes,farmTradeError,feedSizes,feedOffer,eggOffer} from '../shared/farmStock.js'
+import {farmOffers,farmSizes,farmTradeError,feedSizes,feedOffer,eggOffer,pickaxeOffer} from '../shared/farmStock.js'
 import {henStock} from '../shared/henCare.js'
 import {cuttingTool} from '../shared/woodLesson.js'
 import {barMenu} from '../shared/barMenu.js'
@@ -23,7 +23,7 @@ import {annotate} from './wallet.js'
 import {barLabel,shopLabel} from './walletLabels.js'
 
 const offers=new Map([...OFFERS,...farmOffers,feedOffer,...tackleOffers,...baitOffers].map(offer=>[offer.id,offer]))
-const projection={coins:1,bigBag:1,fishingRod:1,traps:1,birdGear:1,henStock:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1,rentProduce:1,rentFractions:1}
+const projection={coins:1,bigBag:1,pickaxe:1,fishingRod:1,traps:1,birdGear:1,henStock:1,storeVersion:1,storeUpgrades:1,disabledUpgrades:1,farmStock:1,farmVersion:1,rentProduce:1,rentFractions:1}
 const receiptFields={...projection,'storeReceipts.token':1}
 const confirmed=(account,token)=>account?.storeReceipts?.some(r=>r.token===token)
 
@@ -32,6 +32,7 @@ function snapshot(account,p){
  const {coins=0,storeVersion=0,storeUpgrades=[],disabledUpgrades,farmStock,farmVersion}=account
  return {coins,storeVersion,storeUpgrades,...(account.fishingRod&&{fishingRod:true}),...(account.traps&&{traps:account.traps}),
   ...(account.bigBag&&{bigBag:true}),
+  ...(account.pickaxe&&{pickaxe:true}),
   ...(p?.birdsDone&&{birdGear:birdGear(account.birdGear)}),
   ...(p?.hensDone&&{henStock:henStock(account.henStock)}),
   ...(disabledUpgrades?.length&&{disabledUpgrades}),
@@ -192,6 +193,10 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     filter['henStock.value']=offer.price
     update.$set={'henStock.eggs':0,'henStock.value':0}
    }else update.$inc['henStock.feed']=order.count
+  }else if(offer===pickaxeOffer){
+   filter.pickaxe={$ne:true}
+   filter['storeReceipts.token']={$ne:token}
+   update.$set={pickaxe:true}
   }else if(offer.farm){
    // Solo se toca el producto elegido. El trabajo en la parcela usa
    // farmVersion para detectar una compra o venta en paralelo.
@@ -241,6 +246,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     else if(id==='crayfish')work?.('sellCrayfish',offer.sellCount)
     else if(offer.farm&&offer.group==='produce')work?.('sellCrop',receipt.count)
    }
+   if(offer===pickaxeOffer&&committed)p.pickaxe=true
    if(woodTool&&committed){
     p[offer.item]=true
     p.woodTool=update.$set.woodTool
@@ -312,6 +318,7 @@ export function setupStore(db,onCredit,clock=Date.now,random=Math.random){
     if(offer.group==='lures'&&state.coins>=offer.price&&state.storeVersion===version)return {...state,error:'No se pudo confirmar la compra de cebo. Vuelve a abrir la tienda.'}
     if(offer.group==='hens')return {...state,error:!sell&&state.coins< -delta?'No tienes suficientes monedas.':
      'El pedido ha cambiado. Revisa las raciones y los huevos.'}
+    if(offer===pickaxeOffer&&state.pickaxe)return {...state,error:'Ya tienes el pico de cantera.'}
     if(offer.farm)return {...state,error:farmTradeError(state.farmStock,state.coins,offer,order.count)||
      'El pedido ha cambiado. Revisa el saldo y el almacén.'}
     const error=state.storeVersion!==version?'El pedido ha cambiado. Revisa el saldo y la mochila.':

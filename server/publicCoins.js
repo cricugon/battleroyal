@@ -13,6 +13,7 @@ export class PublicCoins{
   this.pending=new Map()
   this.savingHunts=new Set()
   this.savingWood=new Set()
+  this.savingBuilder=new Set()
   this.savingNava=new Set()
  }
  connect(p,now){
@@ -60,7 +61,7 @@ export class PublicCoins{
   const receipt='feria-'+run.started+'-'+run.carId
   this.credit(p,'fine',()=>this.store.fine(p.id,now,receipt),confirm)
  }
- mission(p,elapsed,kind,fined=false,confirm){
+ mission(p,elapsed,kind,detail=false,confirm){
   const huntLesson=kind==='hunt'||kind==='poaching'||kind==='ambush'
   if(huntLesson){
    if(this.match.duel||p.team||p.bot||this.savingHunts.has(p.id))return confirm?.({error:'locked'})
@@ -69,6 +70,11 @@ export class PublicCoins{
    this.savingHunts.add(p.id)
   }
   if(kind==='birds'&&(this.match.duel||p.team||p.bot||!p.crayfishDone))return confirm?.({error:'locked'})
+  if(kind==='builder'){
+   if(p.builderDone)return confirm?.({error:'completed'})
+   if(this.match.duel||p.team||p.bot||!p.homePlot||p.homePlot!==detail||this.savingBuilder.has(p.id))return confirm?.({error:'locked'})
+   this.savingBuilder.add(p.id)
+  }
   if(kind==='wood'&&(this.match.duel||p.team||p.bot||!p.birdsDone))return confirm?.({error:'locked'})
   if(kind==='hens'&&p.hensDone)return confirm?.({error:'completed'})
   if(kind==='hens'&&(this.match.duel||p.team||p.bot||!p.woodDone||!p.vegaOwned?.length)){
@@ -83,7 +89,7 @@ export class PublicCoins{
   const now=this.match.now
   // El jugador puede volver a entrar con otro objeto antes de confirmar la entrega.
   if(kind==='wood'||kind==='hens')this.savingWood.add(p.id)
-  this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed,fined),reward=>{
+  this.credit(p,'mission',token=>this.store[kind](p.id,now,token,elapsed,detail),reward=>{
    const current=this.match.players.get(p.id)
    if(current&&reward&&!reward.error&&current.level!==reward.level){
     current.level=reward.level
@@ -104,8 +110,9 @@ export class PublicCoins{
      if(current)current.navaUnlocked=true
     }
    }
-   if(kind==='wood'||kind==='hens'){
-    this.savingWood.delete(p.id)
+   if(kind==='wood'||kind==='hens'||kind==='builder'){
+    const saving=kind==='builder'?this.savingBuilder:this.savingWood
+    saving.delete(p.id)
     if(reward&&(!reward.error||reward.error==='completed')){
      p[kind+'Done']=true
      if(current)current[kind+'Done']=true

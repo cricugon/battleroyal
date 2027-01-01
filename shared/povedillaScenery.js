@@ -1,4 +1,5 @@
 import {southX,spurZ} from './povedilla.js'
+import {quarrySolids} from './quarry.js'
 import {RIVER_ROAD,streamX} from './river.js'
 
 // Centros, frente, altura al alero y volumen. Solo se puede llegar a
@@ -24,6 +25,7 @@ export function footprint({x,z,dx,dz,w,h,d}){
  return {x,z,h,pts:corners.map(([a,b])=>[x+a*dx+b*dz,z+a*dz-b*dx])}
 }
 export const buildings=[
+ ...quarrySolids,
  footprint({x:-1588,z:1990,dx:0,dz:-1,w:11.8,h:6.93,d:16}),
  ...frontages.map(footprint)
 ]
@@ -42,6 +44,8 @@ function highway(z,side,text,info){
 }
 highway(-456,1,'ALCARAZ','N-322')
 highway(-535,-1,'ROBLEDO','N-322')
+highway(164,1,'CANTERA  →','100 m')
+highway(252,1,'CANTERA  →')
 highway(302,1,'Río de El Horcajo','river')
 highway(380,1,'EL HORCAJO')
 highway(604,-1,'EL HORCAJO')
@@ -67,6 +71,7 @@ for(const [z] of speedSigns)posts.push([southX(z)-7.53,z,.067,3.14])
 export const poplars=[]
 for(let i=0;i<36;i++){
  const s=i%2?1:-1,z=252+i*4.97,x=southX(z)+s*(9.55+5.73*Math.sin(i*1.6)**2)
+ if(s<0&&Math.abs(z-264)<12)continue
  poplars.push([x,z,2.1+.54*Math.cos(i*2.7)])
 }
 for(const s of [-1,1])for(let i=0;i<14;i++){
@@ -95,7 +100,7 @@ for(const [x,z] of reflectors)posts.push([x,z,.069,.94])
 // Barandillas de la vaguada. Las marcas en el centro y el arcén
 // describen un arco continuo entre el cruce y la vista de Alcaraz.
 export const railRuns=[]
-for(const [a,b,side] of [[10,242,-1],[245,391,-1],[249,411,1],[647,875,1],[856,997,-1],[1043,1175,-1],[1043,1175,1],[1751,1801,-1],[1806,1816,-1],[1846,1961,-1]]){
+for(const [a,b,side] of [[10,254,-1],[275,391,-1],[249,411,1],[647,875,1],[856,997,-1],[1043,1175,-1],[1043,1175,1],[1751,1801,-1],[1806,1816,-1],[1846,1961,-1]]){
  const pts=[]
  for(let z=a;z<=b;z+=5)pts.push([southX(z)+side*(a>=1806?9.8:5.32),z])
  railRuns.push(pts)
@@ -170,6 +175,7 @@ for(const z of [1576,1584,1617,1621,1628,1635,1648,1654,1678,1684,1695,1700,1706
 for(let i=0;i<32;i++)countryside.push([-411+14*Math.sin(i),1651+43*Math.sin(2.51*i)**2,4.23+1.2*Math.cos(i)])
 for(let i=0;i<221;i++){
  const z=-425+10.7*i,s=i%3===0?1:-1
+ if(s<0&&Math.abs(z-264)<24)continue
  if(z>380&&z<610||z>1040&&z<1460||s>0&&z>1460&&z<1680||s<0&&z>1813&&z<1847)continue
  const x=southX(z)+s*(17+30*Math.sin(i*1.3)**2)
  const r=2.57+1.55*Math.cos(i*.76)
@@ -177,6 +183,7 @@ for(let i=0;i<221;i++){
 }
 for(let i=0;i<105;i++){
  const s=i%2?1:-1,z=231+i*3.09,x=southX(z)+s*(20+26*Math.sin(i*1.4)**2)
+ if(s<0&&Math.abs(z-264)<20)continue
  countryside.push([x,z,4.4+.98*Math.cos(i*2.7),true])
 }
 for(const s of [-1,1])for(let i=0;i<37;i++){

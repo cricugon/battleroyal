@@ -133,7 +133,9 @@ const cabinet=glass=>'<path fill="#4a332b" d="M28 17h116v82H28z"/><path fill="#8
  (glass?'<path fill="#66b6c3" opacity=".51" d="M38 23h96v57H38z"/><path fill="#fff" opacity=".32" d="M38 56l34-33h14L38 71zm51 24l45-45v12l-32 33Z"/>'+
  '<path fill="#d29553" d="M84 23h4v57h-4z"/><path fill="#ffc650" d="M76 45h4v14h-4zm16 0h4v14h-4z"/>':
  '<path fill="#d69854" d="M37 38h98v6H37zm0 20h98v6H37z"/><path fill="#714534" d="M37 44h98v4H37zm0 20h98v4H37z"/>')
-const drawings={rack,armory,shed,cabin,coop,aviary,lynxBait,table,shelf:cabinet(false),showcase:cabinet(true)}
+const bed='<path fill="#9d5931" d="M17 25h34v66H17zm7 59h128v15H24z"/><path fill="#ecc488" d="M17 25l23-12h14v47H40V28H17zM19 62l35-22h110l-35 22z"/><path fill="#fff3db" d="M24 57l28-17 26 3-29 20-25 8z"/><path fill="#61969c" d="M46 63l32-20h84l-31 22v18H46z"/><path fill="#afe2d9" d="M57 63l30-20h8L65 63v20h-8z"/><path fill="#bd7745" d="M125 54h9v45h-9zm9 7 28-17v26l-28 17z"/>'
+const sofa='<path fill="#955434" d="M23 70h135v18H23zm5 12h10v16H28zm114 0h10v16h-10z"/><rect x="28" y="18" width="124" height="52" rx="11" fill="#41847f"/><path stroke="#265959" stroke-width="3" d="M90 19v55"/><rect x="28" y="57" width="124" height="20" rx="7" fill="#74b3a5"/><path fill="#ddb171" d="M15 44h21v38H15zm129 0h21v38h-21z"/><path fill="#ffdb88" d="M47 29l24 7-5 24-25-6z"/>'
+const drawings={rack,armory,shed,cabin,coop,aviary,lynxBait,table,bed,sofa,shelf:cabinet(false),showcase:cabinet(true)}
 export function illustration(kind){
  return '<svg viewBox="0 0 180 114" aria-hidden="true"><ellipse cx="92" cy="93" rx="72" ry="12" fill="#090d0d" opacity=".34"/>'+drawings[kind]+'</svg>'
 }

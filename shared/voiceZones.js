@@ -4,6 +4,7 @@ import {inLake} from './arquillo.js'
 import {inCubillo} from './cubillo.js'
 import {inBounds} from './perimeter.js'
 import {roadX} from './bonanza.js'
+import {inQuarry} from './quarry.js'
 
 // null conserva la voz de proximidad. La posición basta también para
 // pasajeros y para quienes coinciden allí por encargos diferentes.
@@ -24,6 +25,7 @@ export function voiceZone({x,z}){
 
  // Ambos itinerarios comparten la nacional. Solo el desvío y el lugar
  // de pesca pertenecen al perímetro del río en exclusiva.
+ if(inQuarry(x,z))return 'la cantera'
  if(inBounds(x,z,0,false,true))return z>1965&&x< -500?'Povedilla':'la N-322 hacia Jaén'
  return inBounds(x,z,0,false,'river')?'el río':null
 }

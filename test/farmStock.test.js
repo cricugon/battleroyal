@@ -25,7 +25,7 @@ async function fixture(t){
 }
 
 test('Huerta · las dos tiendas venden los mismos aperos y semillas, y solo compran frutos',()=>{
- const equipment={...tools,axe:{price:25},chainsaw:{price:1500}}
+ const equipment={...tools,axe:{price:25},chainsaw:{price:1500},pickaxe:{price:25}}
  assert.equal(new Set(farmOffers.map(o=>o.id)).size,Object.keys(equipment).length+2*Object.keys(crops).length)
  for(const o of farmOffers){
   if(o.group==='tools'){

@@ -6,6 +6,8 @@ import {bikeParkAt} from './shared/bikeParks.js'
 import {inNava,workPlotAt,canFarmNava} from './shared/nava.js'
 import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
+import {lotById,onLot} from './shared/homes.js'
+import {homePanel} from './online/homePanel.js'
 import {julesShop} from './julesShop.js'
 import {nearPigBarn} from './shared/pigBarn.js'
 import {henShop} from './henShop.js'
@@ -81,13 +83,15 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
   if(r.owned)p.vegaOwned=r.owned
   return r
  }
- let disposeBike
+ let disposeBike,disposeHouse
  function finish(restore=true){
   if(!restore)stow()
   if(workshop.open)return workshop.finish(restore)
   if(!dialog.open)return
   disposeBike?.()
   disposeBike=null
+  disposeHouse?.()
+  disposeHouse=null
   serial++
   reloadBoard=reloadLots=reloadNava=null
   if(book.open)book.close()
@@ -463,6 +467,10 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
  function act(){
   if(control("KeyE"))return true
   if(!context||dialog.open||workshop.open)return false
+  if(context.house){
+   disposeHouse=homePanel(context.house,p,{panel,status,request,finish,message})
+   return true
+  }
   if(context.guide){
    const nava=context.guide==='nava'
    const body=panel('Guía de la '+(nava?'Nava':'Vega'),'Ayuntamiento de Robledo')
@@ -551,7 +559,11 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
   if(free){
    const guide=(here||secano)&&!mission&&!working&&atFieldPost(p)
    const truck=!mission&&!working&&onFoot(p)&&truckFor(cars,p.id)
-   if(mission?.kind==='nava'){
+   const lot=!mission&&p.homePlot&&p.builderDone&&!p.vehicle&&lotById(p.homePlot)
+   if(lot&&onLot(p,lot)){
+    context={house:lot}
+    text=p.homes?.[lot.id]?'Mi casa · Obras y decoración':'Construir mi casa · '+lot.id
+   }else if(mission?.kind==='nava'){
     if(mission.phase==='travel'&&p.vehicle===mission.carId&&atTurn(p)){
      context='nava';text='Ir a la Nava con Jules'
     }

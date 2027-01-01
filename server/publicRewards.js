@@ -11,6 +11,7 @@ import {REWARD as flourReward} from '../shared/harinaStory.js'
 import {birdGear} from '../shared/tackle.js'
 import {PEN_PRICE,newPigFarm} from '../shared/pigCare.js'
 import {pigPens} from '../shared/pigBarn.js'
+import {boleaPlots} from '../shared/boleaPlots.js'
 import {setupBirdBank} from './birdBank.js'
 import {annotate,ledger,missionLabel,walletText} from './wallet.js'
 import {progressFields,knowsVega,wineProgress,wineRequirements,corderoEligible,huntEligible,huntRequirements,poachingDone} from './wineProgress.js'
@@ -121,13 +122,14 @@ export function setupPublicRewards(db){
 
  // El servidor decide el premio. Monedas, experiencia, desbloqueos y recibo
  // se escriben juntos para que una respuesta perdida no duplique la misión.
- async function missionReward(kind,coins,id,now,token,elapsed,decision){
+ async function missionReward(kind,coins,id,now,token,elapsed,decision,plot){
   if(typeof token!=='string'||!token)throw new TypeError('Recibo de misión inválido.')
   const _id=ObjectId.createFromHexString(id)
   const path='missions.'+kind
   const fields={...missionFields,xp:1,[path]:1,...(decision&&{'housingReservation.flat':1}),
    ...(kind==='pigs'&&{navaOwned:1,'pigFarm.id':1}),
    ...(kind==='hens'&&{vegaPlots:1}),
+   ...(kind==='builder'&&{'boleaLots.plot':1}),
    ...(kind==='nava'&&{vegaVisited:1,vegaPlots:1}),
    ...(kind==='sphinx'&&{'housingReservation.at':1,'housingReservation.mode':1,sphinxPaid:1})}
   delete fields[path+'.runs'] // Esta misión se lee entera, incluidas las repeticiones.
@@ -171,6 +173,12 @@ export function setupPublicRewards(db){
     filter['vegaPlots.0']={$exists:true}
    }
    if(mission?.runs&&!canRepeatMission(kind))return result(current,{error:'completed'},0)
+   if(kind==='builder'){
+    // El anuncio puede venderse mientras se muestra la cantera. Exigir
+    // la misma escritura en la operación que concede experiencia.
+    if(!boleaPlots.some(p=>p.id===plot)||!current.boleaLots?.some(lot=>lot.plot===plot))return result(current,{error:'locked'},0)
+    filter['boleaLots.plot']=plot
+   }
    if(kind==='hunt'){
     if(!huntEligible(current))return result(current,{error:'locked'},0)
     Object.assign(filter,huntRequirements)
@@ -285,6 +293,7 @@ export function setupPublicRewards(db){
   birds:(id,now,token,elapsed)=>missionReward('birds',0,id,now,token,elapsed),
   wood:(id,now,token,elapsed)=>missionReward('wood',0,id,now,token,elapsed),
   hens:(id,now,token,elapsed)=>missionReward('hens',0,id,now,token,elapsed),
+  builder:(id,now,token,elapsed,plot)=>missionReward('builder',0,id,now,token,elapsed,null,plot),
   navaCompleted:async id=>{
    const user=await users.findOne({_id:ObjectId.createFromHexString(id)},{projection:{'missions.nava.runs':1}})
    if(!user)throw new Error('Cuenta de jugador no disponible.')

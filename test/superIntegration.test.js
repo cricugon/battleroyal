@@ -27,6 +27,8 @@ import {START as axel} from '../shared/birdSite.js'
 import {coopCenter,coopTask} from '../shared/coop.js'
 import {setupPublicRewards} from '../server/publicRewards.js'
 import {hallNotice} from '../shared/townHall.js'
+import {quarry} from '../shared/quarry.js'
+import {RIVER_GATE} from '../shared/river.js'
 
 const uri=process.env.MONGO_TEST_URI
 const local=/^mongodb:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?]|$)/i.test(uri)
@@ -147,7 +149,7 @@ test('Vega · Individual no permite viajar, consultar, comprar, cultivar ni come
   assert.equal((await vega(request)).status,404)
  }
  for(const shop of ['super','estanco']){
-  for(const item of ['tool-sickle','tool-axe','seed-beans','produce-beans']){
+  for(const item of ['tool-sickle','tool-axe','tool-pickaxe','seed-beans','produce-beans']){
    const request={id:item,count:1,sell:item==='produce-beans',version:0}
    const result=await (await solo(request,shop)).json()
    assert.match(result.error,/Todos contra todos/)
@@ -158,6 +160,54 @@ test('Vega · Individual no permite viajar, consultar, comprar, cultivar ni come
  assert.deepEqual(await (await solo()).json(),{coins:1000,storeVersion:0,storeUpgrades:[]})
  const projection={_id:0,coins:1,vegaPlots:1,vespino:1,farms:1,farmVersion:1,farmStock:1}
  assert.deepEqual(await users.findOne({_id},{projection}),{coins:1000,...saved})
+})
+
+test('Cantera · comprar el pico, picar por la red y conservar la piedra de la cuenta sin ocupar mochila',integration,async t=>{
+ const {account,match,users}=await setup(t)
+ const owner=await account('Cantero')
+ const {player:p,socket,open,trade}=await owner.join()
+ Object.assign(p,storePoint(0,-3))
+ const before=await open()
+ const order={id:'tool-pickaxe',count:1,sell:false,version:before.storeVersion}
+ const receipt=await trade(order)
+ assert.equal(receipt.coins,before.coins-25)
+ assert.ok(receipt.pickaxe&&p.pickaxe)
+ assert.deepEqual(receipt.bag,before.bag)
+ socket.emit('store','close')
+ await nextState(socket,me=>!me.storeBusy)
+ Object.assign(p,estancoPoint(0,-1.62))
+ const second=await open()
+ assert.ok(second.pickaxe)
+ assert.ok((await trade({...order,version:second.storeVersion})).error)
+ socket.emit('store','close')
+ await nextState(socket,me=>!me.storeBusy)
+ const car=Object.assign(match.cars[0],RIVER_GATE)
+ match.mount(p,car)
+ socket.emit('action',{type:'quarryTravel'})
+ await nextState(socket,me=>me.mission?.quarry)
+ Object.assign(car,{x:-504,z:264,y:quarry.y,yaw:-Math.PI/2})
+ match.seat(p,car)
+ match.park(p)
+ Object.assign(p,quarry)
+ socket.emit('action',{type:'quarryMine',amount:999999})
+ const {me}=await nextState(socket,me=>me.stone>0)
+ assert.ok(me.stone>=2&&me.stone<=4)
+ socket.emit('action',{type:'quarryStop'})
+ await nextState(socket,me=>!me.swing)
+ assert.equal(match.publicState(p).stone,undefined)
+ assert.equal(match.publicState(p).pickaxe,undefined)
+ const gone=once(socket,'disconnect',{signal:AbortSignal.timeout(7000)})
+ socket.emit('leave')
+ await gone
+ const saved=await users.findOne({_id:new ObjectId(owner.id)})
+ assert.equal(saved.stone,me.stone)
+ assert.equal(saved.pickaxe,true)
+ assert.equal(saved.farmStock?.tools?.pickaxe,undefined)
+ assert.equal(saved.storeReceipts.filter(row=>row.id===order.id).length,1)
+ const {welcome}=await owner.join()
+ assert.ok(welcome.me.pickaxe)
+ assert.equal(welcome.me.stone,me.stone)
+ assert.equal(welcome.me.bag.stone,undefined)
 })
 
 test('Huerta · en Todos contra todos el Estanco y Súper M comparten el almacén de la cuenta',integration,async t=>{

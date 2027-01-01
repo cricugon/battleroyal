@@ -27,6 +27,7 @@ async function accounts(t){
 test('Las misiones nuevas son irrepetibles y se respetan las excepciones anteriores',()=>{
  assert.equal(canRepeatMission('nueva'),false)
  assert.equal(canRepeatMission('hens'),false)
+ assert.equal(canRepeatMission('builder'),false)
  for(const kind of ['mowing','forage','fiesta','cordero','harina','housing','sphinx'])assert.ok(canRepeatMission(kind))
 })
 
@@ -42,6 +43,26 @@ test('La cuenta de la vieja · dos finales simultáneos solo registran una entre
  const saved=await users.findOne({_id})
  assert.equal(saved.missions.hens.runs,1)
  assert.equal(saved.missions.hens.receipts.length,1)
+ assert.equal(saved.xp,80)
+})
+
+test('De piedra y madera · misma escritura al entregar, un único recibo y 80 XP aunque se vuelva a comprar',integration,async t=>{
+ const {users,_id,id,builder}=await accounts(t)
+ const deliver=(token='a',plot='B03')=>builder(id,now,token,71000,plot)
+ assert.equal((await deliver()).reward.error,'locked')
+ await users.updateOne({_id},{$set:{boleaLots:[{plot:'B03'}],coins:157}})
+ assert.equal((await deliver('a','B02')).reward.error,'locked')
+ const attempts=await Promise.all([deliver('a'),deliver('b')])
+ assert.equal(attempts.filter(a=>a.reward.error==='completed').length,1)
+ const winner=attempts.findIndex(a=>a.reward.first)
+ assert.deepEqual((await deliver(['a','b'][winner])).reward,attempts[winner].reward)
+ await users.updateOne({_id},{$set:{boleaLots:[{plot:'B19'}]}})
+ assert.equal((await deliver('c','B19')).reward.error,'completed')
+ const saved=await users.findOne({_id})
+ assert.equal(saved.missions.builder.runs,1)
+ assert.equal(saved.missions.builder.bestAt,now)
+ assert.equal(saved.missions.builder.receipts.length,1)
+ assert.equal(saved.coins,157)
  assert.equal(saved.xp,80)
 })
 

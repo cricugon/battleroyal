@@ -26,8 +26,10 @@ export const axeOffer={id:'tool-axe',item:'axe',name:'Hacha',price:25,group:'too
  info:'Corta leña en la Vega sin necesidad de tener huerta.'}
 export const chainsawOffer={id:'tool-chainsaw',item:'chainsaw',name:'Motosierra',price:1500,group:'tools',farm:true,sell:false,
  info:'Tala un chopo de una vez y recoge toda la leña que quede. Elige la herramienta en la mochila.'}
+export const pickaxeOffer={id:'tool-pickaxe',item:'pickaxe',name:'Pico de cantera',price:25,group:'tools',farm:true,sell:false,
+ info:'Saca piedra en la cantera de la N-322 hacia Alcaraz, a la derecha antes de El Horcajo.'}
 export const farmOffers=[
- axeOffer,chainsawOffer,
+ axeOffer,chainsawOffer,pickaxeOffer,
  ...Object.entries(tools).map(([item,o])=>({
   ...o,id:'tool-'+item,item,group:'tools',farm:true,sell:false
  })),

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {piece} from './corderoModel.js'
+import {homeSeat} from './homeSeating.js'
 import {trophyModel} from './trophyModel.js'
 import {furniture} from './shared/furniture.js'
 import {floorSlots,roomSizes,wallSlots} from './shared/taxidermy.js'
@@ -99,6 +100,11 @@ function showcase(kit,{width:w,height:h,depth:d}){
 
 let panes
 export function cabinFurnitureModel(kind){
+ if(kind==='sofa'||kind==='bed'){
+  const seat=homeSeat(kind)
+  seat.name=furniture[kind].name
+  return seat
+ }
  const root=new T.Group(),size=roomSizes[kind]
  root.name=furniture[kind].name
  root.add(piece('Cabaña · '+root.name,kit=>({table,shelf,showcase})[kind](kit,size)))

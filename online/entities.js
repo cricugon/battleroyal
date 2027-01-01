@@ -5,6 +5,8 @@ import {gestureMs} from '../shared/vegaAim.js'
 import {createVegaTool} from '../vegaHands.js'
 import {woodTrees,CHOP_MS,HIT_MS,SAW_MS} from '../shared/poplar.js'
 import {axeModel} from '../poplarView.js'
+import {pickaxeModel} from '../quarryModel.js'
+import {pickTarget} from '../shared/quarry.js'
 import {chainsawModel,sawStroke,sawGrips} from '../chainsawModel.js'
 import {poseHuntAvatar} from '../vegaWildlife.js'
 import {remotePedaller,removePedalo} from '../fishingModels.js'
@@ -431,7 +433,7 @@ function meleePose(a,blade,crawl,tilt,pitch){
   }
  }
 }
-const axeEdge=new T.Vector3(0,.596,-.161),edgeLength=axeEdge.length()
+const axeEdge=new T.Vector3(0,.596,-.161),pickTip=new T.Vector3(0,.5435,-.292)
 const shaft=new T.Vector3(),bladeTurn=new T.Quaternion(),chestTurn=new T.Quaternion()
 function brace(a,d,yaw,ready){
  // Corregir el ángulo de aproximación y adelantar o retrasar el apoyo.
@@ -455,7 +457,7 @@ function brace(a,d,yaw,ready){
   foot.rotateX(angle-knee)
  }
 }
-function swingAxe(a,tool,tree,t){
+function swingAxe(a,tool,tree,t,tip=axeEdge){
  const step=T.MathUtils.smoothstep,contact=HIT_MS/CHOP_MS
  const dx=tree.x-a.x,dz=tree.z-a.z,d=hypot(dx,dz),yaw=Math.atan2(dx,dz)
  const ready=step(t,0,.22)*(1-step(t,.8,1))
@@ -483,8 +485,8 @@ function swingAxe(a,tool,tree,t){
   a.chest.worldToLocal(reach.set(tree.x-radius*sin(yaw),tree.y+1.28,tree.z-radius*cos(yaw)))
   a.chest.getWorldQuaternion(chestTurn).invert()
   shaft.set(.15,.16-.025*recoil,1).normalize().applyQuaternion(body.quaternion).applyQuaternion(chestTurn)
-  tool.position.lerp(reach.addScaledVector(shaft,-edgeLength),strike)
-  bladeTurn.setFromUnitVectors(reach.copy(axeEdge).normalize().applyQuaternion(tool.quaternion),shaft)
+  tool.position.lerp(reach.addScaledVector(shaft,-tip.length()),strike)
+  bladeTurn.setFromUnitVectors(reach.copy(tip).normalize().applyQuaternion(tool.quaternion),shaft)
   tool.quaternion.premultiply(chestTurn.identity().slerp(bladeTurn,strike))
  }
  armIK(a.armR,a.foreR,tool.position,-1)
@@ -534,13 +536,13 @@ function sawTree(a,tool,tree,t){
 const implementsByTask=new Map()
 function tendField(a,gesture,now){
  const {action,started}=gesture
- const chop=action==='chop',saw=action==='chainsaw'
+ const pick=action==='pickaxe',chop=action==='chop'||pick,saw=action==='chainsaw'
  const phase=Math.max(0,(now-started)/(saw?SAW_MS:chop?CHOP_MS:gestureMs(action)))
- const tree=(chop||saw)&&woodTrees[gesture.id]
+ const tree=pick?pickTarget(a.z):(chop||saw)&&woodTrees[gesture.id]
  if(phase>=1||(chop||saw)&&!tree)return false
  if(!a.tools)a.tools=new Map()
  if(!a.tools.has(action)){
-  if(!saw&&!implementsByTask.has(action))implementsByTask.set(action,chop?axeModel():createVegaTool(action))
+  if(!saw&&!implementsByTask.has(action))implementsByTask.set(action,pick?pickaxeModel():chop?axeModel():createVegaTool(action))
   const tool=saw?chainsawModel():implementsByTask.get(action).clone()
   a.chest.add(tool)
   a.tools.set(action,tool)
@@ -552,7 +554,7 @@ function tendField(a,gesture,now){
   return true
  }
  if(chop){
-  swingAxe(a,tool,tree,phase)
+  swingAxe(a,tool,tree,phase,pick?pickTip:axeEdge)
   return true
  }
  const down=T.MathUtils.smoothstep(phase,.23,.55)*(1-T.MathUtils.smoothstep(phase,.62,1))
@@ -714,7 +716,7 @@ function animate(a,dt,p,time,replaying,focus,serverTime,inBar,sharedBoat){
  if(a.smoking&&(!t.smoke||t.dead||seated))stopSmokingAvatar(a)
  const punch=t.boardSeat!=null&&boardPunch(p,t.boardSeat)
  const task=t.farmGesture?.action
- const chopping=(task==='chop'||task==='chainsaw')&&!t.dead&&serverTime-t.farmGesture.started<(task==='chop'?CHOP_MS:SAW_MS)
+ const chopping=(task==='chop'||task==='pickaxe'||task==='chainsaw')&&!t.dead&&serverTime-t.farmGesture.started<(task==='chainsaw'?SAW_MS:CHOP_MS)
  meleeGloves(a,distance<9&&(melee||chopping),punch)
  if(t.dead){
   poseHuntAvatar(a,time,null)
@@ -882,7 +884,7 @@ function supplies(soft){
 export function createEntities(scene,soft=false,duel=false){
  const {template,create}=supplies(soft)
  const zone=perimeter(boundsFor(duel)),stage=new T.Group()
- let south,river
+ const extensions=new Map()
  stage.name='Arena de Robledo'
  stage.add(zone)
  scene.add(stage)
@@ -1042,18 +1044,15 @@ export function createEntities(scene,soft=false,duel=false){
   dt=min(.32,max(0,dt))
   time+=dt
   const extended=!duel&&p.harinaRoute
-  if(extended==='river'&&!river){
-   river=perimeter(boundsFor(false,'river'),true)
-   stage.add(river)
-  }else if(extended&&extended!=='river'&&!south){
-   south=perimeter(boundsFor(false,extended),true)
+  if(extended&&!extensions.has(extended)){
+   const south=perimeter(boundsFor(false,extended),true)
+   extensions.set(extended,south)
    stage.add(south)
   }
-  const border=extended==='river'?river:extended?south:zone
+  const border=extensions.get(extended)??zone
   zone.visible=border===zone
-  if(south)south.visible=border===south
   // El agua delimita los puestos. Que la cuadrícula no tape el aparejo.
-  if(river)river.visible=border===river&&(p.x> -666||p.z<1730)
+  for(const [route,grid] of extensions)grid.visible=border===grid&&(route!=='river'||p.x> -666||p.z<1730)
   border.material.uniforms.time.value=time
   const replaying=replayVictim!==null
   const inBar=!replaying&&!duel&&insideBar(p)

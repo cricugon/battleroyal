@@ -111,7 +111,7 @@ test('Mesa · los niveles limitan la fabricación sin impedir colocar muebles ni
   const purchased=recipeCard(kind,{[kind]:1,logs:0},1,{plot:plots[0],placing:true})
   assert.doesNotMatch(purchased,/data-make|disabled|undefined|NaN/)
   assert.match(purchased,/data-place=/)
-  if(furniture[kind].indoor)assert.match(unlocked,/Interior de cabaña/)
+  if(furniture[kind].indoor)assert.match(unlocked,/Cabaña o casa de la Bolea/)
   assert.ok(unlocked.includes(name))
   assert.doesNotMatch(unlocked,/undefined|NaN|disabled/)
   assert.match(card(level,cost-1),/Falta 1</)

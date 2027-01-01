@@ -36,6 +36,7 @@ import {insideBar,barPlot,barCorner} from './shared/barNuevo.js'
 import {bonanzaGround,bonanzaPlaces,continuation,roadX,bonanzaTrees} from './shared/bonanza.js'
 import {southGround,alongPovedilla} from './shared/povedilla.js'
 import {onRiverRoad} from './shared/river.js'
+import {inQuarry} from './shared/quarry.js'
 import {buildings as southBuildings,countryside} from './shared/povedillaScenery.js'
 import {ventaObstacles} from './shared/ventaBonanza.js'
 import {serviciosObstacles} from './shared/bonanzaServicios.js'
@@ -270,6 +271,7 @@ function inCubillicoYard(x,z){
 }
 export function street(x,z){
  if((z< -859.5||x>231)&&inCubillicoYard(x,z))return 'Explanada de Cubillico'
+ if(inQuarry(x,z))return 'Cantera de El Horcajo'
  if(onRiverRoad(x,z))return x< -675?'Río · Pesca de cangrejos':'Carretera de Villanueva de la Fuente'
  if(inLake(x,z))return 'Laguna del Arquillo'
  if(inCubillo(x,z))return insideWorkshop(x,z)?'Taller García González':'El Cubillo · N-322'

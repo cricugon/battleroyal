@@ -40,6 +40,11 @@ export class StoreCounter{
    delete p.pendingDisabled
   }
   if(result?.fishingRod)p.fishingRod=true
+  if(result?.pickaxe){
+   p.pickaxe=true
+   const current=this.match.players.get(p.id)
+   if(current)current.pickaxe=true
+  }
   if(result?.bigBag){
    p.bigBag=true
    const current=this.match.players.get(p.id)

@@ -5,6 +5,7 @@ import {setupSecano} from './navaCrops.js'
 import {setupBikeShop} from './bikeShop.js'
 import {setupFarms} from './farms.js'
 import {setupBoleaMarket} from './boleaMarket.js'
+import {homeStore} from './homes.js'
 import {setupNavaMarket} from './navaMarket.js'
 import {setupRents} from './rents.js'
 import {atCubilloExit} from '../shared/cubillo.js'
@@ -94,13 +95,23 @@ export async function setupVega(db,match,refreshWallet){
  }
  const lots=await setupBoleaMarket(db.collection('users'),sale=>match.emit('boleaMarket',sale),
   ({buyer,seller,plot,price})=>{
-   refreshWallet?.(seller)
+   if(seller)refreshWallet?.(seller)
    refreshWallet?.(buyer)
    const previous=match.players.get(seller)
+   const current=match.players.get(buyer)
+   if(current){current.homePlot=plot;current.homePlots=[plot]}
+   if(previous){
+    previous.homePlots=previous.homePlots?.filter(id=>id!==plot)??[]
+    if(previous.homePlot===plot){previous.homePlot=previous.homePlots[0]??null;previous.homeFloor=0}
+   }
    if(previous)match.notice(previous,'Has vendido el solar '+plot+' por '+price+(price===1?' moneda':' monedas'))
   })
  match.boleaOwners=lots.owners
  match.boleaListings=lots.listings
+ match.homes=lots.homes
+ const house=homeStore(users,match,syncCargo,(p,at)=>{
+  placeAtTable(p,{...at,y:ground(at.x,at.z),pitch:-.09,homeChange:match.now})
+ })
  const secano=await setupNavaMarket(users,change=>match.emit('navaMarket',change),
   ({buyer,seller,plot,price,owner,field})=>{
    const current=match.players.get(buyer),previous=seller&&match.players.get(seller)
@@ -157,6 +168,7 @@ export async function setupVega(db,match,refreshWallet){
   p.vegaBusy=true
   try{
    if(p.swing)return reply(invalid)
+   if(q.type==='house')return reply(await house(p,q))
    if(q.type==='bikeShop')return reply(await bikes.shop(p,q))
    if(q.type==='woodSale')return reply(await woodTrade(users,match,p,q))
    if(q.type==='pigTrade')return reply(await match.pigs.trade(p,q))

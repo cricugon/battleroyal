@@ -17,13 +17,14 @@ export async function setupBoleaMarket(users,onChange,onTransfer){
  // frente a compradores municipales y procesos que coincidan al reiniciar.
  await users.createIndex({'boleaLots.plot':1},{unique:true,sparse:true})
  await users.createIndex({'boleaOrder.plot':1},{unique:true,sparse:true})
- const owners={},listings={}
+ const owners={},listings={},homes={}
  let retry=false
  async function refresh(notify=true){
   const rows=users.find({'boleaLots.plot':{$in:[...parcels.keys()]}},
-   {projection:{_id:0,name:1,'boleaLots.plot':1,boleaSales:1}})
+   {projection:{_id:0,name:1,'boleaLots.plot':1,'boleaLots.home':1,boleaSales:1}})
   for await(const {name,boleaLots,boleaSales} of rows){
-   for(const {plot} of boleaLots){
+   for(const {plot,home} of boleaLots){
+    if(home&&(!homes[plot]||home.rev>homes[plot].rev))homes[plot]=home
     const ad=boleaSales?.[plot]
     if(!parcels.has(plot)||owners[plot]===name&&listings[plot]?.id===ad?.id)continue
     owners[plot]=name
@@ -38,7 +39,9 @@ export async function setupBoleaMarket(users,onChange,onTransfer){
   const user=await users.findOne({_id:new ObjectId(id)},{projection})
   await refresh()
   const owned=(user.boleaLots??[]).map(lot=>lot.plot)
-  return {owners:{...owners},listings:{...listings},owned,coins:user.coins??0}
+  const buildings=Object.fromEntries(Object.entries(homes).map(([id,h])=>[id,{level:h.level,count:h.items.length}]))
+  return {owners:{...owners},listings:{...listings},owned,coins:user.coins??0,
+   ...(Object.keys(buildings).length&&{buildings})}
  }
  async function listSale(id,{plot,price,listing}){
   if(!parcels.has(plot)||listing!==undefined&&!validListing(listing)||
@@ -76,7 +79,7 @@ export async function setupBoleaMarket(users,onChange,onTransfer){
    await users.updateOne(pending,annotate({...clear,$inc:{coins:price}},'Bolea · Reembolso de solar '+plot,price))
    return changed
   }
-  const deed={plot,area:parcels.get(plot).area,price,at,token}
+  const deed={plot,area:parcels.get(plot).area,price,at,token,...(order.home&&{home:order.home})}
   const update={...clear,$push:{boleaLots:deed}}
   if(!seller){
    // La compra municipal se cobra solo si se puede inscribir la escritura.
@@ -117,8 +120,12 @@ export async function setupBoleaMarket(users,onChange,onTransfer){
     const reserve={$set:{boleaOrder:order}}
     if(listing){
      const sale='boleaSales.'+plot
-     const owner=await users.findOne({'boleaLots.plot':plot,[sale+'.id']:listing,[sale+'.price']:price},{projection:{_id:1}})
+     // La casa queda congelada mientras se anuncia. La reserva guarda
+     // una copia para poder completar la transmisión tras un reinicio.
+     const owner=await users.findOne({'boleaLots.plot':plot,[sale+'.id']:listing,[sale+'.price']:price},{projection:{boleaLots:1}})
      if(!owner||owner._id.equals(_id))return reject(changed)
+     const home=owner.boleaLots.find(l=>l.plot===plot)?.home
+     if(home)order.home=home
      order.seller=String(owner._id)
      order.listing=listing
      reserve.$inc={coins:-price}
@@ -154,5 +161,5 @@ export async function setupBoleaMarket(users,onChange,onTransfer){
   }catch(e){retry=true;throw e}
  }
  await recover(false)
- return {owners,listings,catalogue,listSale,buy,retrySales:async()=>{if(retry)await recover()}}
+ return {owners,listings,homes,catalogue,listSale,buy,retrySales:async()=>{if(retry)await recover()}}
 }

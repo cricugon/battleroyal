@@ -7,6 +7,7 @@ import {fieldColors,paintEchato} from './echatoOutfit.js'
 // separate columns so a number never runs across the arms or reads backwards.
 const cloths=new Map(),cuts=new WeakMap()
 const privateCuts={
+ builder:{cache:new WeakMap(),width:.24,depth:128},
  echato:{cache:new WeakMap(),width:.31,depth:160},
  caballista:{cache:new WeakMap(),width:.22,depth:103},
  tendero:{cache:new WeakMap(),width:.26,depth:124}
@@ -28,6 +29,8 @@ const investor=['#433123','#25303a','#d7ad68','#e5d7ba']
 const grocer=['#202941','#343944','#ffcb50']
 const tobacconist=['#37534f','#3b3634','#bda371']
 function colors(outfit){
+ if(outfit==='builder')return ['#206080','#273746','#f5ae3c']
+ if(outfit==='labourer')return ['#df621b','#2d404a','#f7d449','#24354a']
  if(outfit==='mueblista')return ['#386355','#33414e','#f3c26b']
  if(outfit==='axel')return ['#727f40','#394733','#daad60','#497259']
  if(outfit==='mechanic')return ['#23579f','#184586','#8acbff']
@@ -110,7 +113,24 @@ function print(outfit,lite){
    path(['#434b30','#978554','#353327','#5b6741','#a49a71'][i%5],...shape)
   }
  }
- if(outfit==='mechanic'){
+ if(outfit==='builder'||outfit==='labourer'){
+  rect(0,0,896,125,'#243545')
+  rect(0,116,896,10,accent)
+  rect(217,0,16,576,'#152c41')
+  for(let y=125;y<558;y+=62)snap(225,y)
+  pocket(80,210,109,99)
+  rect(113,169,10,44,'#e84329')
+  rect(131,159,9,54,'#ffd140')
+  rect(274,208,92,42,'#213e55')
+  label('OBRAS',320,230,80,22,'#fff')
+  label('OBRAS',672,208,276,51,'#fff')
+  label('LA BOLEA',672,268,276,51,accent)
+  stripe(420,37)
+  if(outfit==='labourer')stripe(480,37)
+  rect(0,576,896,41,'#28282a')
+  rect(199,578,50,37,'#a7a291')
+  stripe(877,25)
+ }else if(outfit==='mechanic'){
   rect(0,0,896,126,'#16365d')
   rect(0,119,896,10,accent)
   rect(895,140,130,38,'#103565')

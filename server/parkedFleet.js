@@ -28,7 +28,7 @@ export function tripState(match,car){
   }
  }else if(car.riverOwner!=null){
   visit.riverOwner=car.riverOwner
-  visit.harinaRoute='river'
+  visit.harinaRoute=car.harinaRoute==='quarry'?'quarry':'river'
  }
  if(car.tripUntil!=null)visit.tripUntil=car.tripUntil
  return visit

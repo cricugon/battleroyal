@@ -3,6 +3,8 @@ import {machineParts} from './machineParts.js'
 import {closedHand,guardSleeve} from './firstPersonGloves.js'
 import {woodTrees,HIT_MS,CHOP_MS} from './shared/poplar.js'
 import {chainsawModel,sawStroke,sawGrips} from './chainsawModel.js'
+import {pickaxeModel} from './quarryModel.js'
+import {pickTarget} from './shared/quarry.js'
 
 const {PI,sin,cos,max}=Math
 const {smoothstep:step,clamp}=T.MathUtils
@@ -83,7 +85,7 @@ export function createAxeView(camera){
  root.visible=false
  root.add(axe,right,left,arm,other)
  camera.add(root)
- let saw
+ let saw,pick
  function sleeveToElbow(hand,sleeve,side,span){
   sleeve.position.copy(hand.position)
   elbow.set(side*.28*span,-.38,-.045).sub(hand.position)
@@ -145,15 +147,21 @@ export function createAxeView(camera){
   if(!root.visible)return
   const t=clamp(progress,0,1),contact=HIT_MS/CHOP_MS
   const span=clamp(camera.aspect*.82,.36,1),narrow=(1-span)*1.56
-  axe.visible=!p?.swing?.chainsaw
-  if(!axe.visible)return cut(t,p,span)
+  const mining=p?.swing?.pickaxe
+  if(mining&&!pick){
+   pick=pickaxeModel()
+   root.add(pick)
+  }
+  if(pick)pick.visible=!!mining
+  axe.visible=!mining&&!p?.swing?.chainsaw
+  if(p?.swing?.chainsaw)return cut(t,p,span)
   if(saw)saw.visible=false
   const load=step(t,0,.27),down=step(t,.255,contact)
   const wind=load*(1-down),hit=clamp((t-.25)/(contact-.25),0,1)**2*(1-step(t,.6,.94))
   const pull=step(t,.58,.73)-step(t,.73,1),drop=1-step(t,0,.13)+step(t,.86,1)
   const kick=max(0,t-contact)
   const recoil=sin(kick*92)*Math.exp(-kick*24)
-  const tree=woodTrees[p?.swing?.id??p?.chop?.id]
+  const tree=mining?pickTarget(p.z):woodTrees[p?.swing?.id??p?.chop?.id]
   const scale=tree?clamp((Math.hypot(p.x-tree.x,p.z-tree.z)-.19)/1.07,.31,.75):.75
   root.scale.setScalar(scale)
   // En vertical, girar los hombros hacia dentro para que los dos puños
@@ -176,8 +184,12 @@ export function createAxeView(camera){
      target.y=clamp(-tip.y/tip.z,-.52,.25)
     }
    }
-   tip.set(0,.596,-.161).applyQuaternion(axe.quaternion)
+   tip.set(0,mining?.5435:.596,mining?-.292:-.161).applyQuaternion(axe.quaternion)
    axe.position.lerp(target.sub(tip),hit)
+  }
+  if(mining){
+   pick.position.copy(axe.position)
+   pick.quaternion.copy(axe.quaternion)
   }
   grasp(right,arm,1,0,span)
   grasp(left,other,-1,.218+.097*wind-.091*hit,span)

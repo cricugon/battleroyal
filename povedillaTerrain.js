@@ -1,5 +1,6 @@
 import {national,spur,southX} from './shared/povedilla.js'
 import {RIVER_ROAD} from './shared/river.js'
+import {quarryRoad} from './shared/quarry.js'
 import {rightTurn,returnTurn} from './shared/povedillaScenery.js'
 
 // Dos franjas en una misma textura. A la izquierda va la nacional de
@@ -16,6 +17,8 @@ export function southSurface(g){
   path([[-490,1990],[-490,2170]],'#00bc00',11.61)
   path(spur,'#00bc00',10.7)
   path(RIVER_ROAD,'#00bc00',9.38)
+  path(quarryRoad,'#00ff00',9.3)
+  path([[-475,255],[-494,260],[-496,251],[-524,248],[-524,280],[-494,276],[-491,269],[-468,274]],'#00ff00')
   path([[-670,1785],[-681,1778],[-700,1778],[-704,1782],[-704,1799],[-699,1802],[-680,1802],[-670,1795]],'#ab0000')
   path([[-475,1458],[-476,1596],[-494,1598],[-498,1458]],'#009900')
   path([[-495,1974],[-495,1943],[-506,1975],[-526,1987]],'#00bf00')

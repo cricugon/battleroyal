@@ -2,6 +2,8 @@ import {blocked,barrier as registerBarrier,solid as registerSolid,ground,terrain
 import {fenceSegments,cubillicoSegments,windowSpans} from './enclosures.js'
 import {elementosAltos} from './caminoAlto.js'
 import {boardEdges} from './boleaPlots.js'
+import {houseBlocked} from './homes.js'
+import {homeRay} from './homeRay.js'
 import {ventaObstacles} from './ventaBonanza.js'
 import {northTree} from './bonanza.js'
 import {laneTrunk,roadFurniture,shedFootprints,farmSheds} from './cementerio.js'
@@ -80,7 +82,8 @@ export function canMove(p,x,z,roam=false,duel=!!p.team){
    barPassage(p,x,z,PLAYER_RADIUS)?houses[barPlot]:
    !duel&&hallPassage(p,x,z,PLAYER_RADIUS)?houses[hallPlot]:
    churchPassage(p,x,z,PLAYER_RADIUS)?houses[12]:null
-  return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,entrance,feet)
+  return bounds && passable(p,x,z) && !blocked(x,z,PLAYER_RADIUS,false,entrance,feet)&&
+    !houseBlocked(p.homes,x,z,PLAYER_RADIUS,p.homeFloor,p)
 }
 
 export function floorY(p){
@@ -390,7 +393,7 @@ function buried(x,y,z){
 
 // The supplied direction is a unit vector. Distances use world metres.
 // The barrier around the playable area exists only in online matches.
-export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false,cabins){
+export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=false,cabins,homes,floor=0){
   if(!(max>0)||!Number.isFinite(max+x+y+z+dx+dy+dz))return 0
   // El Arquillo tiene su propio espacio fuera del mapa urbano. Un rayo
   // desde la playa o el hidropedal termina en la superficie del agua.
@@ -417,6 +420,7 @@ export function rayLimit(x,y,z,dx,dy,dz,max,bounded=true,duel=false,harinaRoute=
     }
     return limit
   }
+  if(!duel&&homes)max=homeRay(homes,floor,x,y,z,dx,dy,dz,max,ground)
   let last=Infinity
   const stamp=++serial
   for(let t=0;;t+=.48){
