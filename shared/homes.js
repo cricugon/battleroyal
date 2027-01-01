@@ -92,6 +92,16 @@ export function buildingAt(homes,x,z,margin=0){
   if(Math.abs(at.x)<plan.width/2+margin&&at.z<margin&&at.z> -plan.depth-margin)return {plot,home,...at}
  }
 }
+export const mayEnterHome=(p,id)=>p?.homePlot===id||p?.homePlots?.includes(id)||p?.homeVisit===id
+export const homeAt=p=>p?.homes&&buildingAt(p.homes,p.x,p.z)
+export function doorAt(p){
+ if(!p?.homes||!nearEstate(p.x,p.z))return
+ for(const plot of boleaPlots){
+  if(!p.homes[plot.id]||Math.abs(p.x-plot.entry[0])>6)continue
+  const {x,z}=localPoint(plot,p.x,p.z)
+  if(z>=0&&z<=2.25&&Math.abs(x)<=1.4)return plot
+ }
+}
 function nearWall(x,z,[x1,z1,x2,z2],r){
  const u=Math.max(Math.min(x1,x2)-x,0,x-Math.max(x1,x2))
  const v=Math.max(Math.min(z1,z2)-z,0,z-Math.max(z1,z2))
@@ -101,6 +111,11 @@ export function houseBlocked(homes,x,z,r,floor=0,from){
  const hit=buildingAt(homes,x,z,r+.16)
  if(!hit)return false
  const {home,plot}=hit,prev=from&&localPoint(plot,from.x,from.z)
+ // Puerta y cochera comparten el permiso. Sin actor se comprueba solo la geometría.
+ // Al salir a pie se pierde el permiso justo en el umbral. Desde ahí
+ // permite seguir alejándose de la puerta, aunque todavía la roce.
+ if(from&&!mayEnterHome(from,plot.id)&&hit.z<r+.08&&
+    (hit.z<0||hit.z<=prev.z))return true
  for(const wall of walls[home.level-1][floor?1:0]){
   if(nearWall(hit.x,hit.z,wall,r+.105)&&(!prev||!nearWall(prev.x,prev.z,wall,r+.105)))return true
  }

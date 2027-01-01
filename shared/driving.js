@@ -1,5 +1,5 @@
 import {blocked,ground,clamp} from '../world.js'
-import {houseBlocked,nearEstate} from './homes.js'
+import {buildingAt,homePlan,houseBlocked,localPoint,nearEstate,TILE} from './homes.js'
 import {canMove,floorY,PLAYER_RADIUS} from './physics.js'
 import {inBounds,outsideTown} from './perimeter.js'
 import {approach,passable} from './tunnel.js'
@@ -130,11 +130,21 @@ export function carBlocks(cars,x,z,r=.35,ignoreId=null){
 
 // Sweep a player's footprint from the seat outwards. A wall, another car
 // or a change of road level must not turn entering/exiting into a shortcut.
-function clearPath(car,cars,x,z,duel){
+function clearPath(car,cars,x,z,duel,p){
+ if(p?.homeFloor)return false
+ let walker=car
+ if(p?.homes&&nearEstate(car.x,car.z)){
+  // La invitación permite pasar a pie, no usar la cochera ajena.
+  const {homes,homePlot,homePlots}=p
+  const hit=buildingAt(homes,car.x,car.z)
+  if(hit&&(car.driver!=null&&car.driver!==p.id||car.copilot!=null||
+   homePlot!==hit.plot.id&&!homePlots?.includes(hit.plot.id)))return false
+  walker={x:car.x,z:car.z,homes,homePlot,homePlots}
+ }
  const steps=Math.ceil(hypot(x-car.x,z-car.z)/.24)
  for(let i=1;i<=steps;i++){
   const u=car.x+(x-car.x)*i/steps,v=car.z+(z-car.z)*i/steps
-  if(!canMove(car,u,v,false,duel)||approach(u,v)||carBlocks(cars,u,v,PLAYER_RADIUS,car.id))return false
+  if(!canMove(walker,u,v,false,duel)||approach(u,v)||carBlocks(cars,u,v,PLAYER_RADIUS,car.id))return false
  }
  return abs(floorY({x,z})-car.y)<.9
 }
@@ -147,7 +157,7 @@ export function canBoardCopilot(car,p){
 }
 
 export function nearCar(cars,p){
- if(p.dead||p.vehicle||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null)return null
+ if(p.dead||p.vehicle||p.vault||p.jump||p.vy||p.tunnel||p.deck!=null||p.homeFloor||p.homeVisit)return null
  let best=null,limit=Infinity
  for(const car of cars){
   if(p.investorCarId&&car.id!==p.investorCarId)continue
@@ -158,7 +168,7 @@ export function nearCar(cars,p){
   const reserved=car.woodTruck||car.vespino||missionVehicle(car)&&car.owner!=null
   if(reserved&&car.owner!==p.id)continue
   const d=gap(p.x-car.x,p.z-car.z,sin(car.yaw),cos(car.yaw),car)
-  if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team))continue
+  if(d>=(car.mower||car.mini?1.9:1.55)**2||!clearPath(car,cars,p.x,p.z,!!p.team,p))continue
   // Prefer a reserved vehicle over a nearby, abandoned one.
   if(reserved||car.montero&&car.huntOwner!=null)return car
   if(d<limit){best=car;limit=d}
@@ -169,7 +179,7 @@ export function nearCar(cars,p){
 // The driver's predicted car and the last network snapshot can be two
 // different objects. A pedestrian in the underpass is below the road deck.
 function ignore(car,a){
- return a.dead||a.tunnel||a.deck!=null||a.jump>1.8||(a.car?a.id===car.id:a.id!=null&&(a.id===car.driver||a.id===car.copilot))
+ return a.dead||a.homeFloor||a.tunnel||a.deck!=null||a.jump>1.8||(a.car?a.id===car.id:a.id!=null&&(a.id===car.driver||a.id===car.copilot))
 }
 
 // Driver's side first. If parked tight against a wall use the other door,
@@ -178,14 +188,14 @@ const exits=[[1.58,.22],[-1.58,.22],[1.5,-.87],[-1.5,-.87],[0,-2.79],[0,2.79]]
 const mowerExits=[[1.26,0],[-1.26,0],[1.26,-.77],[-1.26,-.77],[0,-1.7],[0,1.7]]
 const miniExits=[[1.29,-.25],[-1.29,-.25],[1.29,.79],[-1.29,.79],[0,-2.23],[0,2.23]]
 const vespinoExits=[[.93,-.2],[-.93,-.2],[.86,.57],[-.86,.57],[0,-1.36],[0,1.36]]
-export function exitPoint(car,cars,actors=[],duel=false,copilot=false){
+export function exitPoint(car,cars,actors=[],duel=false,copilot=false,p){
  const s=sin(car.yaw),c=cos(car.yaw)
  for(const [offset,ahead] of car.vespino?vespinoExits:car.mower?mowerExits:car.mini?miniExits:exits){
   const side=copilot?-offset:offset
   const x=car.x+c*side+s*ahead,z=car.z-s*side+c*ahead
   if(car.woodTruck&&carBlocks([car],x,z,PLAYER_RADIUS))continue
   if(inVega(x,z)&&x>roadEdge(z)&&nearbyTrees(x,z)?.some(t=>(t.x-x)**2+(t.z-z)**2<.54**2))continue
-  if(!clearPath(car,cars,x,z,duel))continue
+  if(!clearPath(car,cars,x,z,duel,p))continue
   const y=floorY({x,z})
   if(actors.some(a=>{
    if(ignore(car,a))return false
@@ -298,13 +308,33 @@ function clearMini(x,z,s,c){
  return true
 }
 
+// Comprobar la huella también al dar marcha atrás. Una moto no puede
+// colarse por la puerta peatonal, aunque en esa casa haya cochera.
+export function garageBlocked(car,homes,x,z,yaw,homePlot,parked=false){
+ if(!homes||!nearEstate(x,z))return false
+ const {w,l}=bounds(car),s=sin(yaw),c=cos(yaw)
+ for(const d of [0,l-.45,.45-l]){
+  const u=x+d*s,v=z+d*c
+  if(houseBlocked(homes,u,v,w))return true
+  const hit=buildingAt(homes,u,v,w)
+  if(!hit)continue
+  if(!homePlan(hit.home.level).garage||hit.x<TILE/2+w||hit.z< -3*TILE+w)return true
+  if(parked||homePlot===hit.plot.id&&car.copilot==null)continue
+  // Si cambia el titular con el morro dentro, permitir solo retirarlo.
+  const prev=localPoint(hit.plot,car.x+d*sin(car.yaw),car.z+d*cos(car.yaw))
+  if(hit.z<=prev.z)return true
+ }
+ return false
+}
+
 // Frenar ante el control sin registrar un choque ni dañar la carrocería.
 const stopLine={car:false}
-function trailerSweep(car,x,z,yaw,cars,actors){
+function trailerSweep(car,x,z,yaw,cars,actors,homes,homePlot){
  const prev=towed(car)
  const trailerYaw=trailerHeading(prev,x,z,yaw)
  const q=trailerPoint({x,z,yaw,trailerYaw}),s=sin(trailerYaw),c=cos(trailerYaw)
  if(!carInBounds(prev,q.x,q.z,false,trailerYaw)||blocked(q.x,q.z,trailer.w))return
+ if(garageBlocked(prev,homes,q.x,q.z,trailerYaw,homePlot))return
  if(inVega(q.x,q.z)){
   // La lanza también debe librar los troncos y los postes al girar.
   const l=(trailerAxle-trailer.l)/2,d=trailer.l+l
@@ -319,23 +349,20 @@ function trailerSweep(car,x,z,yaw,cars,actors){
  return trailerYaw
 }
 
-function move(car,travel,turn,cars,actors,impact,duel,homes){
+function move(car,travel,turn,cars,actors,impact,duel,homes,homePlot){
  const yaw=car.yaw+turn,s=sin(yaw),c=cos(yaw)
  // El cortacésped y la mini de orugas pueden girar sobre su eje.
  const pivot=car.mower||car.mini?0:car.vespino?bikeAxle:axle
  const x=car.x+sin(yaw-turn*.5)*travel+pivot*(s-sin(car.yaw))
  const z=car.z+cos(yaw-turn*.5)*travel+pivot*(c-cos(car.yaw))
  if(!carInBounds(car,x,z,duel,yaw))return car.farmPlot||pastControl(car,x,z)?stopLine:true
- if(homes&&nearEstate(x,z)){
-  const {w,l}=bounds(car)
-  for(const a of [-1,0,1])if(houseBlocked(homes,x+a*s*(l-.45),z+a*c*(l-.45),w))return true
- }
+ if(garageBlocked(car,homes,x,z,yaw,homePlot))return true
  const other=occupied(car,x,z,s,c,cars)
  if(other)return other
  if(!(car.mower||car.vespino?clearNarrow:car.mini?clearMini:clear)(x,z,s,c,car))return true
  const y=ground(x,z)
  if(abs(y-car.y)>.36)return true
- const trailerYaw=car.woodTruck?trailerSweep(car,x,z,yaw,cars,actors):null
+ const trailerYaw=car.woodTruck?trailerSweep(car,x,z,yaw,cars,actors,homes,homePlot):null
  if(trailerYaw===undefined)return true
  const actor=occupied(car,x,z,s,c,actors,impact)
  if(actor)return actor
@@ -346,12 +373,13 @@ function move(car,travel,turn,cars,actors,impact,duel,homes){
 
 // Ensayar sobre una copia para no provocar impactos, daños ni cambios de
 // estado. Además de caber, hay que poder bajar y maniobrar en ambos sentidos.
-export function recoverySpace(car,cars,actors){
+export function recoverySpace(car,cars,actors,homes){
  const probe={...car}
- if(move(probe,0,0,cars,actors)||!exitPoint(car,cars,actors))return false
- for(let i=0;i<2;i++)if(move(probe,-.25,0,cars,actors))return false
+ const obstructed=d=>move(probe,d,0,cars,actors,undefined,false,homes)
+ if(obstructed(0)||!exitPoint(car,cars,actors,false,false,{homes}))return false
+ for(let i=0;i<2;i++)if(obstructed(-.25))return false
  Object.assign(probe,car)
- for(let i=0;i<10;i++)if(move(probe,.25,0,cars,actors))return false
+ for(let i=0;i<10;i++)if(obstructed(.25))return false
  return true
 }
 
@@ -363,7 +391,7 @@ export function spawnInvestorCar(id,cars,actors=[],parking=fishingParking()){
  }
 }
 
-export function recoverMissionVehicle(car,cars,actors=[]){
+export function recoverMissionVehicle(car,cars,actors=[],homes){
  const onRoute=car?.woodTruck?(x,z)=>carInBounds(car,x,z,false):
   car?.tractor&&inNava(car.x,car.z)?inNava:(x,z,w)=>inBounds(x,z,w,false,southRoute(car))
  if(!(missionVehicle(car)||car?.woodTruck||car?.montero&&car.huntOwner!=null)||car.destroyed||!onRoute(car.x,car.z,0)||
@@ -382,7 +410,7 @@ export function recoverMissionVehicle(car,cars,actors=[]){
   for(const ray of rays){
    if(ray.closed)continue
    const x=car.x+d*ray.s,z=car.z+d*ray.c,y=ground(x,z)
-   if(!onRoute(x,z,w)||blocked(x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
+   if(!onRoute(x,z,w)||blocked(x,z,w)||houseBlocked(homes,x,z,w)||!passable({},x,z)||approach(x,z)||abs(y-ray.y)>.36||
       nearby.some(a=>{
        const dx=a.x-x,dz=a.z-z
        return a.car?gap(dx,dz,sin(a.yaw),cos(a.yaw),a)<w*w:dx*dx+dz*dz<(w+PLAYER_RADIUS)**2
@@ -395,7 +423,7 @@ export function recoverMissionVehicle(car,cars,actors=[]){
    // hasta 6,5 m. Si no queda salida de frente, orientar hacia el hueco.
    if(!distances.includes(d))continue
    for(const yaw of [car.yaw,ray.yaw]){
-    if(!recoverySpace({...car,x,y,z,yaw,...(car.woodTruck&&{trailerYaw:yaw})},cars,actors))continue
+    if(!recoverySpace({...car,x,y,z,yaw,...(car.woodTruck&&{trailerYaw:yaw})},cars,actors,homes))continue
     if(car.woodTruck)car.trailerYaw=yaw
     Object.assign(car,{x,y,z,yaw:Math.atan2(sin(yaw),cos(yaw)),speed:0,steer:0})
     contacts.delete(car)
@@ -465,7 +493,7 @@ function carSpeedLimit(car,duel){
 }
 
 const axis=value=>Number.isFinite(value)?clamp(value,-1,1):0
-export function drive(car,input,dt,cars,actors=[],impact,duel=false,homes){
+export function drive(car,input,dt,cars,actors=[],impact,duel=false,homes,homePlot){
  if(car.destroyed||!Number.isFinite(dt)||dt<=0)return
  // At the last safe substep the bumper can be a few cm away. Require
  // actual separation before letting the same person take another hit.
@@ -508,10 +536,10 @@ export function drive(car,input,dt,cars,actors=[],impact,duel=false,homes){
   if(!travel&&!turn)continue
   // Only a failed sweep counts. An unsuccessful steering attempt followed
   // by a valid straight movement is not a second collision.
-  let obstacle=move(car,travel,turn,cars,actors,impact,duel,homes)
+  let obstacle=move(car,travel,turn,cars,actors,impact,duel,homes,homePlot)
   if(!obstacle)continue
   if(turn&&travel&&(obstacle===true||obstacle.car)){
-   obstacle=move(car,travel,0,cars,actors,impact,duel,homes)
+   obstacle=move(car,travel,0,cars,actors,impact,duel,homes,homePlot)
    if(!obstacle)continue
   }
   const damage=obstacle===true||obstacle.car?crashDamage(car.speed,car):0

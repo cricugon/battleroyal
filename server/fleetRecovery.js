@@ -31,7 +31,10 @@ export function setupFleet(db,m,retire){
   if(!rows)return
   away.delete(p.id)
   const before=m.cars.length
-  for(const row of rows)if(row.woodTruck)row.logs=p.wood.trailer??0
+  for(const row of rows){
+   row.homePlots=p.homePlots??[p.homePlot]
+   if(row.woodTruck)row.logs=p.wood.trailer??0
+  }
   applyPersonalFleet(m,rows.filter(r=>!r.vespino||user.hasVespino),m.now)
   for(const car of m.cars.slice(before))m.emit('parked',m.carState(car))
  }
@@ -46,7 +49,7 @@ export function setupFleet(db,m,retire){
   const ids=[...new Set(rows.map(r=>r.owner))].filter(id=>ObjectId.isValid(id)).map(id=>new ObjectId(id))
   const accounts=new Map()
   if(ids.length)for await(const u of users.find({_id:{$in:ids}},
-   {projection:{vespino:1,bikeGarage:1,'wood.trailer':1}}))accounts.set(String(u._id),u)
+   {projection:{vespino:1,bikeGarage:1,'wood.trailer':1,'boleaLots.plot':1}}))accounts.set(String(u._id),u)
   // Una transferencia interrumpida puede dejar en la copia anterior del
   // maletero la misma presa que acaba de guardarse en brazos.
   const animals=new Set()
@@ -72,6 +75,7 @@ export function setupFleet(db,m,retire){
     r.vespino=bike.color
     r.bikeParts=bike.installed
    }else continue
+   r.homePlots=u.boleaLots?.map(lot=>lot.plot)??[]
    if(!r.away)visible.push(r)
    else{
     // La moto puede seguir guardada al pasar al siguiente servidor.

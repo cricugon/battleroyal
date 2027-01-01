@@ -8,6 +8,7 @@ import {passMs} from './shared/navaCrops.js'
 import {destinations,workSecano} from './navaPanel.js'
 import {lotById,onLot} from './shared/homes.js'
 import {homePanel} from './online/homePanel.js'
+import {homeDoor} from './online/homeDoor.js'
 import {julesShop} from './julesShop.js'
 import {nearPigBarn} from './shared/pigBarn.js'
 import {henShop} from './henShop.js'
@@ -76,6 +77,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
  }
  const now=()=>Date.now()+offset
  const visit=createCoopVisit(p,{request,message,now})
+ const door=homeDoor(p,{dialog,panel,finish,message,request,status})
  async function request(q){
   const r=await send(q)
   if(r.now)offset=r.now-Date.now()
@@ -467,6 +469,10 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
  function act(){
   if(control("KeyE"))return true
   if(!context||dialog.open||workshop.open)return false
+  if(context.door){
+   door.act(context.door)
+   return true
+  }
   if(context.house){
    disposeHouse=homePanel(context.house,p,{panel,status,request,finish,message})
    return true
@@ -521,6 +527,7 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
  }
  let wasNava=false,terrainAt=0
  function paint(enabled,mission,position=p,visitors=[]){
+  door.update()
   if(mission?.kind!=='pigs'||!['intro','finish','task'].includes(mission.phase))readPens()
   if(disposeBike&&!canSeeBikeShop(p)){
    finish()
@@ -560,7 +567,11 @@ export function createVegaView(p,{scene,camera,cars,dispatch,send,account,enter,
    const guide=(here||secano)&&!mission&&!working&&atFieldPost(p)
    const truck=!mission&&!working&&onFoot(p)&&truckFor(cars,p.id)
    const lot=!mission&&p.homePlot&&p.builderDone&&!p.vehicle&&lotById(p.homePlot)
-   if(lot&&onLot(p,lot)){
+   const call=!mission&&door.prompt()
+   if(call){
+    context={door:call}
+    text=call.text
+   }else if(lot&&onLot(p,lot)){
     context={house:lot}
     text=p.homes?.[lot.id]?'Mi casa · Obras y decoración':'Construir mi casa · '+lot.id
    }else if(mission?.kind==='nava'){

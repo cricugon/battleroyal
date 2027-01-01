@@ -1,5 +1,6 @@
 import {randomInt} from 'node:crypto'
-import {insideHome,lotById,nearEstate,onLot} from '../shared/homes.js'
+import {buildingAt,lotById,nearEstate,onLot} from '../shared/homes.js'
+import {HomeVisits} from './homeVisits.js'
 import {rosterPlayer} from './onlineRoster.js'
 import {gestureMs} from '../shared/vegaAim.js'
 import {inCubillo} from '../shared/cubillo.js'
@@ -147,6 +148,7 @@ export class Match{
    this.nava=new NavaLesson(this)
    this.pigs=new PigLesson(this)
    this.builder=new BuilderLesson(this)
+   this.visits=new HomeVisits(this)
    this.fieldWork=new FieldWork(this)
    this.karts=new KartLesson(this)
    this.huntMission=new HuntMission(this)
@@ -405,9 +407,9 @@ export class Match{
    }
    // During the reconnect grace period another driver may have parked
    // over the disconnected player's last position.
-   if(!prev.dead&&!prev.tunnel&&prev.deck==null&&this.carAt(prev.x,prev.z)){
+   if(!prev.dead&&!prev.homeFloor&&!prev.tunnel&&prev.deck==null&&this.carAt(prev.x,prev.z)){
     const c=this.cars.find(car=>carBlocks([car],prev.x,prev.z))
-    const to=this.safeDoor(c)
+    const to=this.safeDoor(c,true,false,prev)
     Object.assign(prev,to,{jump:0,vy:0,vx:0,vz:0,vault:null})
     resetStance(prev)
    }
@@ -464,6 +466,7 @@ export class Match{
  }
  disconnect(p,reason){
   if(this.players.get(p.id)!==p)return
+  this.visits?.drop(p)
   if(p.henChore)this.endHenChore(p)
   if(p.bikeIntro)this.finishBikeIntro(p)
   if(p.marketIntro)this.finishMarketIntro(p)
@@ -490,6 +493,7 @@ export class Match{
  }
  leave(p,voluntary=false){
   if(this.players.get(p.id)!==p)return
+  this.visits?.drop(p)
   if(p.henChore)this.endHenChore(p)
   if(p.bikeIntro)this.finishBikeIntro(p)
   if(p.marketIntro)this.finishMarketIntro(p)
@@ -574,6 +578,7 @@ export class Match{
   return [...this.combatants()].filter(p=>!p.dead&&!p.vehicle&&p.connected).concat(this.traffic?.actors||[])
  }
  harmCar(car,amount,attacker=null){
+  if(buildingAt(this.homes,car.x,car.z))return false
   if(car.lakeOwner||car.investor||car.tractor||car.crayfish||car.cupra||car.vespino||car.montero||car.woodTruck||car.destroyed||(!attacker&&atGardens(car))||attacker&&separateAreas(car,attacker))return false
   const driver=this.players.get(car.driver)
   if(driver?.cinematic||driver?.immunityUntil>this.now)return false
@@ -597,10 +602,10 @@ export class Match{
   if(!driver&&this.cars.includes(car))this.emit('parked',this.carState(car))
   return true
  }
- safeDoor(c,force=true,copilot=false){
-  const to=exitPoint(c,this.cars,this.occupants(),this.duel,copilot)
+ safeDoor(c,force=true,copilot=false,p){
+  const to=exitPoint(c,this.cars,this.occupants(),this.duel,copilot,p)
   if(to||!force)return to
-  return exitPoint(c,this.cars,[],this.duel,copilot)||this.spawns.find(q=>!this.carAt(q.x,q.z))||this.spawns[0]
+  return exitPoint(c,this.cars,[],this.duel,copilot,p)||this.spawns.find(q=>!this.carAt(q.x,q.z))||this.spawns[0]
  }
  seat(p,c){
   if(c.woodTruck)updateTrailerHeight(c)
@@ -629,6 +634,8 @@ export class Match{
   this.mount(p,c)
  }
  mount(p,c){
+  const garage=buildingAt(this.homes,c.x,c.z)
+  if(p.homeFloor||p.homeVisit||garage&&garage.plot.id!==p.homePlot)return
   if(p.swing||p.woodRun&&(p.woodCar!==c||!c.nico))return
   if(p.navaRun&&(c!==p.navaCar||!['travel','drive'].includes(p.navaRun.phase)))return
   if(c.riverOwner!=null&&c.riverOwner!==p.id||p.riverTrip&&p.riverTrip.carId!==c.id)return
@@ -701,7 +708,7 @@ export class Match{
   if(!force&&p.farmWork?.saving)return this.notice(p,'Guardando la labor…')
   if(!force&&c.farmModel&&Math.abs(c.speed)>1)return this.notice(p,'Frena para bajar del tractor')
   if(!force&&Math.abs(c.speed)>1)return this.notice(p,c.vespino?'Frena para bajar del Vespino':c.mini?'Frena para bajar de la mini':'Frena para bajar del coche')
-  const to=this.safeDoor(c,force,p.copilot)
+  const to=this.safeDoor(c,force,p.copilot,p)
   if(!to)return this.notice(p,c.mini?'No hay sitio para bajar · Mueve la mini':'No hay sitio para bajar · Mueve el coche')
   if(p.copilot){
    delete c.copilot
@@ -1189,7 +1196,7 @@ export class Match{
    if(p.homePlots?.length>1&&nearEstate(p.x,p.z)&&!p.builderRun){
     p.homePlot=p.homePlots.find(id=>onLot(p,lotById(id)))??p.homePlot
    }
-   if(p.homeFloor&&!insideHome(p,lotById(p.homePlot),p.homes?.[p.homePlot]?.level))p.homeFloor=0
+
    if(!p.connected&&now-p.leftAt>=RECONNECT_MS){this.leave(p);continue}
    if(p.dead){
     if(p.connected&&now>=p.respawnAt){
@@ -1225,7 +1232,7 @@ export class Match{
    }else if(now-p.lastInput>400)p.input=p.vehicle&&!p.copilot?{...still(),brake:true}:still()
    const towerFall=p.vault?.belfry
    if(p.vehicle&&!p.copilot){
-    const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount),!!p.team,p.homes)
+    const crash=drive(p.vehicle,p.input,dt,this.cars,this.occupants(),(target,amount)=>this.runOver(p,target,amount),!!p.team,p.homes,p.homePlot)
     this.seat(p,p.vehicle)
     if(crash){
      const {damage,other}=crash
@@ -1238,7 +1245,7 @@ export class Match{
      this.emit('crash',{x:p.x,z:p.z})
     }
     if(p.farmWork)this.fieldWork.step(p)
-   }else if(!p.vehicle&&integrate(p,p.input,dt,p.tunnel?null:this.carAt)){
+   }else if(!p.vehicle&&integrate(p,p.input,dt,p.tunnel||p.homeFloor?null:this.carAt)){
     if(towerFall)p.immunityUntil=0
     this.eliminate(p,null,'fall')
     continue
@@ -1258,6 +1265,7 @@ export class Match{
    if(p.input.firing&&(p.holstered||!weapon(p)||weapon(p)==='knife'||ITEMS[weapon(p)]?.auto))this.fire(p,true)
    if(p.connected&&!p.bot)active.push(p)
   }
+  this.visits?.step()
   this.hunting?.tick(now,dt,active)
   this.huntMission?.step(now,dt)
   this.counter?.step()
@@ -1355,6 +1363,7 @@ export class Match{
    ...(hiddenNames&&{hiddenNames}),
    ...(p.vegaOwned?.length&&{vegaOwned:p.vegaOwned}),
    ...(p.homePlot&&{homePlot:p.homePlot}),
+   ...this.visits?.state(p),
    ...(p.homeChange&&{homeChange:p.homeChange}),
    ...(p.vegaRented?.length&&{vegaRented:p.vegaRented}),
    ...(p.navaRented?.length&&{navaRented:p.navaRented}),

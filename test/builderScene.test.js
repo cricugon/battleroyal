@@ -9,6 +9,7 @@ const code=buildSync({
  stdin:{resolveDir:fileURLToPath(new URL('../',import.meta.url)),contents:`
   export {Scene,PerspectiveCamera,Vector3} from 'three'
   export {actorsReady} from './models.js'
+  export {makeAvatar} from './online/avatarModel.js'
   export {createBuilderView} from './builderView.js'
   export {quarryYard} from './quarryModel.js'
   export {ground} from './world.js'
@@ -44,6 +45,34 @@ test('De piedra y madera · los veinte solares tienen halo, rótulo y acción so
   assert.equal(paint(p,null,true,30),undefined)
   assert.equal(p.builderMarker,null)
  }
+})
+
+test('De piedra y madera · el Albañil conserva la coronilla despejada, los mechones castaños y las gafas graduadas',async()=>{
+ const {Scene,actorsReady,makeAvatar,createBuilderView}=stage(1280,720)
+ await actorsReady(false)
+ const scene=new Scene(),{paint,hide}=createBuilderView(scene)
+ const p={...builderEntry('B01'),homePlot:'B01',y:50.5},m={kind:'builder',plot:'B01',since:0}
+ paint(p,m,true,1000)
+ const master=scene.getObjectByName('Albañil')
+ const reference=makeAvatar({body:0,skin:2,hair:'echato',hairColor:2,glasses:3,outfit:'labourer'})
+ const accessories=person=>person.userData.joints.Head.children.filter(n=>n.isMesh)
+ const head=accessories(master),expected=accessories(reference)
+ assert.equal(head.length,2)
+ for(const [i,part] of head.entries()){
+  for(const key of ['position','color'])assert.deepEqual(part.geometry.attributes[key].array,expected[i].geometry.attributes[key].array)
+ }
+ // Comparar en la postura de reposo para que los gestos no alteren la medida.
+ const body=master.children[0],position=body.geometry.attributes.position
+ assert.ok(body.scale.y<scene.getObjectByName('Peón').children[0].scale.y)
+ const normal=reference.children[0].geometry.attributes.position,base=body.skeleton.boneInverses[0].elements
+ let belly=0
+ for(let i=0;i<position.count;i++)belly=Math.max(belly,(position.getZ(i)-normal.getZ(i))*base[10])
+ assert.ok(belly>.035&&belly<.07,'Volumen del abdomen en metros: '+belly)
+ const [start]=builderLines.find((_,i)=>quarryShot(i))
+ paint(p,m,true,(start+1)*1000)
+ assert.equal(scene.getObjectByName('Albañil'),master)
+ reference.userData.dispose()
+ hide()
 })
 
 test('De piedra y madera · cuadrilla, puerta y demostración del pico en vertical y horizontal',async()=>{

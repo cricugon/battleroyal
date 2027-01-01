@@ -4,6 +4,7 @@ body.smoking :is(#trigger,#zoom,#reticle,#near,#reload,#gun,#jump,#hud .smSpeech
 #storeHint span,#storeHint button{display:flex;align-items:center;gap:6px;border-radius:8px;box-shadow:0 3px 14px #0005}
 #storeHint span{padding:6px 12px;color:#a6fcdc;background:#062921ec;font-size:14px}
 #storeHint svg{width:16px;height:16px}
+#storeHint.homeSafe{bottom:max(10px,calc(23% - 39px));pointer-events:none}
 #barClosedHint:not([hidden]){position:absolute;left:50%;bottom:23%;transform:translateX(-50%);z-index:5;pointer-events:none;
  display:flex;align-items:center;gap:12px;padding:10px 16px;box-sizing:border-box;width:max-content;max-width:min(90vw,440px);
  background:#101f23f2;color:#fff4db;box-shadow:0 4px 16px #0006;border:1px solid #e8ca863d;border-radius:9px;font:16px/1.26 Barlow,sans-serif}

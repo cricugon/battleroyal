@@ -1,4 +1,5 @@
-import {canMove,floorY} from '../shared/physics.js'
+import {canMove,floorY,PLAYER_RADIUS} from '../shared/physics.js'
+import {houseBlocked} from '../shared/homes.js'
 import {inLake} from '../shared/arquillo.js'
 import {free as riverVisit} from '../shared/crayfish.js'
 import {insideBar} from '../shared/barNuevo.js'
@@ -47,7 +48,7 @@ export function resumeLocation(match,p,spot){
   if(!candidate.barAccess&&insideBar(candidate))continue
   const plot=plotAt(x,z)
   if(plot&&!cabinPass({x:0,z:0},p.cabins?.[plot.id],x,z,.36))continue
-  if(!canMove(candidate,x,z)||deck==null&&!tunnel&&match.carAt(x,z))continue
+  if(houseBlocked(p.homes,x,z,PLAYER_RADIUS,p.homeFloor)||!canMove(candidate,x,z)||deck==null&&!tunnel&&match.carAt(x,z))continue
   const y=candidate.y
   if(!Number.isFinite(y))continue
   Object.assign(p,{x,y,z,yaw,pitch:spot.pitch??0,deck,tunnel})

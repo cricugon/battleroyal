@@ -6,6 +6,7 @@ import {setupBikeShop} from './bikeShop.js'
 import {setupFarms} from './farms.js'
 import {setupBoleaMarket} from './boleaMarket.js'
 import {homeStore} from './homes.js'
+import {clearPrivateGarage} from './personalFleet.js'
 import {setupNavaMarket} from './navaMarket.js'
 import {setupRents} from './rents.js'
 import {atCubilloExit} from '../shared/cubillo.js'
@@ -104,6 +105,12 @@ export async function setupVega(db,match,refreshWallet){
     previous.homePlots=previous.homePlots?.filter(id=>id!==plot)??[]
     if(previous.homePlot===plot){previous.homePlot=previous.homePlots[0]??null;previous.homeFloor=0}
    }
+   if(seller){
+    match.visits.step()
+    for(const car of match.cars)if(car.owner===seller&&car.driver==null&&clearPrivateGarage(match,car,null,plot)){
+     match.emit('parked',match.carState(car))
+    }
+   }
    if(previous)match.notice(previous,'Has vendido el solar '+plot+' por '+price+(price===1?' moneda':' monedas'))
   })
  match.boleaOwners=lots.owners
@@ -168,6 +175,7 @@ export async function setupVega(db,match,refreshWallet){
   p.vegaBusy=true
   try{
    if(p.swing)return reply(invalid)
+   if(q.type==='door')return reply(match.visits.request(p,q))
    if(q.type==='house')return reply(await house(p,q))
    if(q.type==='bikeShop')return reply(await bikes.shop(p,q))
    if(q.type==='woodSale')return reply(await woodTrade(users,match,p,q))

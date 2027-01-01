@@ -33,6 +33,11 @@
 }
 .vgWindow{width:min(980px,97vw);height:min(740px,94dvh);max-width:99vw;max-height:99dvh;color:#f8f6e8;background:#102325;border:1px solid #607371;box-shadow:0 20px 70px #000a;border-radius:16px;margin:auto;padding:0;overflow:hidden;font:16px/1.25 Barlow,sans-serif;text-align:left}
 .vgWindow::backdrop{background:#031011b8}
+.vgWindow:has(.boDoor){width:min(460px,95vw);height:fit-content;max-height:94dvh;grid-template-rows:auto minmax(0,auto) auto}
+.vgWindow:has(.boDoor) output{white-space:normal}
+.vgWindow .boDoor,.vgWindow .boKnock{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:18px}
+.vgWindow .boDoor strong,.vgWindow .boKnock strong{flex-basis:100%;font-size:20px;text-align:center;overflow-wrap:anywhere}
+.vgWindow .boKnock{position:absolute;z-index:5;top:8px;left:50%;transform:translateX(-50%);width:min(94%,440px);padding:10px;background:#102829;color:#ffdf80;border:1px solid #e6ba58;border-radius:12px;box-shadow:0 6px 19px #0007}
 .vgWindow:has(.boHome){width:min(1060px,97vw);height:min(730px,96dvh);background:#102729}
 .vgWindow:has(.boHome) header{background:linear-gradient(112deg,#735336,#45372b 56%,#182f30)}
 .vgWindow:has(.boHome) [data-help]{display:none}

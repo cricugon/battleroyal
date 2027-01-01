@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {boleaPlots} from './shared/boleaPlots.js'
-import {TILE,homePlan,homeFrame,homeCell,homeWalls,insideHome,worldPoint,localPoint,cellError} from './shared/homes.js'
+import {TILE,homePlan,homeFrame,homeCell,homeWalls,insideHome,worldPoint,localPoint,cellError,mayEnterHome} from './shared/homes.js'
 import {cabinFurnitureModel} from './cabinInterior.js'
 import {homeKit} from './boleaHomeKit.js'
 import {storey as H,threshold,roofs} from './boleaHomeRoof.js'
@@ -60,6 +60,31 @@ function windowFrame(f,x,paint,{tall=false,flowers=false,front=false}={}){
  panel(x,y,-.02,w,h,0x9fbdc4,'inside')
  panel(x,y,-.024,.06,h,cream,'inside')
  panel(x,y,-.026,w,.065,cream,'inside')
+}
+
+// Carpintería exterior visible al llegar desde la calle sin permiso de entrada.
+function closedDoors({box,panel},paint,garage){
+ const board=(x,y,z,w,h,color)=>panel(x,y,z,w,h,color,'closed')
+ const slab=(x,y,z,w,h,d,color)=>box(x,y,z,w,h,d,color,0,'closed')
+ const cx=garage?-.055:0
+ slab(cx,1.24,0,1.78,2.58,.11,walnut)
+ for(const s of sides){
+  const u=cx+s*.427
+  board(u,1.24,.058,.831,2.48,oak)
+  for(const [y,h] of [[.62,.8],[1.77,1.04]]){
+   board(u,y,.062,.64,h,walnut)
+   board(u,y,.067,.56,h-.086,honey)
+   board(u,y,.072,.51,h-.138,paint)
+  }
+  for(const y of [.48,1.98])slab(cx+s*.744,y,.085,.185,.05,.036,bronze)
+ }
+ slab(cx+.14,1.132,.087,.11,.26,.04,bronze)
+ slab(cx+.19,1.17,.145,.186,.047,.07,brass)
+ if(!garage)return
+ const x=2*TILE,w=3*TILE-.162
+ slab(x,1.18,0,w,2.53,.1,bronze)
+ for(let i=0;i<13;i++)board(x,.056+i*.19,.055,w-.02,.171,paint)
+ slab(x,.54,.092,.41,.075,.09,bronze)
 }
 
 function entrance(f,paint,garage){
@@ -410,12 +435,13 @@ function furnish(root,items,level,floor,slope){
  root.add(furniture)
 }
 
-function model(plan,items,variant,floor,slope,cut){
+function model(plan,items,variant,floor,slope,cut,street=false){
  const root=new T.Group(),kit=homeKit(slope)
  const palette=palettes[variant%palettes.length]
  root.name=plan.name
  if(floor===null){
   for(const n of plan.floors)if(n>=0)envelope(kit,plan,palette,n,n*H,false)
+  if(street)closedDoors(kit.frame(),palette[2],plan.garage)
   porch(kit,plan,palette[1])
   roofline(kit,plan,...palette)
  }else envelope(kit,plan,palette,floor,0,cut)
@@ -464,7 +490,7 @@ export function createHomes(scene,ground=()=>0){
    const {x,z,yaw}=homeFrame(plot)
    const y=ground(x,z)
    function build(floor){
-    const node=model(plan,home.items??[],variant,floor,foundation(plot,plan,ground,y),false)
+    const node=model(plan,home.items??[],variant,floor,foundation(plot,plan,ground,y),false,true)
     node.position.set(x,y+threshold,z)
     node.rotation.y=yaw
     scene.add(node)
@@ -505,8 +531,10 @@ export function createHomes(scene,ground=()=>0){
    }
    lot.outside.visible=true
    // Desde la calle sólo se ven muebles a través de la puerta y la cochera.
-   const front=d2<50**2&&localPoint(plot,p.x,p.z).z> -1
+   const allowed=mayEnterHome(p,plot.id)
+   const front=allowed&&d2<50**2&&localPoint(plot,p.x,p.z).z> -1
    for(const node of lot.outside.children){
+    if(node.name==='closed')node.visible=!allowed
     if(node.name==='detail')node.visible=d2<68**2
     if(node.name==='Muebles')node.visible=front&&d2<19**2
     if(node.name==='inside')node.visible=front

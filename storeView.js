@@ -1,6 +1,7 @@
 import {STORES as stores,offersFor,tradeError,isUpgrade,ownsUpgrade} from './shared/store.js'
 import {MAX_TRAPS,MAX_CAGES,crayfishOffer,tackleOffers,tackleError} from './shared/tackle.js'
 import {cageIcon} from './birdIcon.js'
+import {homeAt} from './shared/homes.js'
 import {axeOffer,chainsawOffer,pickaxeOffer,farmOffers,farmSizes,feedOffer,feedSizes,eggOffer,farmTradeError} from './shared/farmStock.js'
 import {crops} from './shared/farming.js'
 import {huntSaleNote} from './shared/hunting.js'
@@ -362,7 +363,9 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const location=!duel&&shopAt(p),inside=!!location,bar=insideBar(p),hall=!duel&&insideHall(p)
   const vega=canFarm&&inVega(p.x,p.z)
   const barn=inPigBarn(p.x,p.z)
-  const protectedArea=inside||bar||hall||barn
+  const house=homeAt(p)
+  hint.classList.toggle('homeSafe',!!house)
+  const protectedArea=inside||bar||hall||barn||!!house
   const plot=vega&&plotAt(p.x,p.z)?.id
   const owner=plot&&p.vegaOwned?.includes(plot),tenant=plot&&p.vegaRented?.includes(plot)
   const requestWine=inside&&mission?.kind==='wine'&&mission.phase==='shops'&&!mission[location]
@@ -386,7 +389,7 @@ export function createStoreView({solo=false,duel=false,account,enter,resume,mess
   const closed=duel&&door(p)
   hint.hidden=!enabled||!protectedArea&&!closed&&!owner&&!tenant
   if(hint.hidden)return protectedArea
-  const title=barn?'Granja de Josua · Zona segura':tenant?'Huerta a rento · Estás protegido':owner?'Tu huerta · Estás protegido':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
+  const title=house?'Casa '+house.plot.id+' · Zona segura':barn?'Granja de Josua · Zona segura':tenant?'Huerta a rento · Estás protegido':owner?'Tu huerta · Estás protegido':hall?'Ayuntamiento · Zona segura':bar?'Bar Nuevo · Zona segura':closed?stores[closed].name+' · Cerrado en duelo':busy?'Zona segura · Tendero ocupado':stores[shop].name+' · Zona segura'
   if(safe.textContent!==title)safe.textContent=title
   talk.hidden=!atTill||busy
   if(!talk.hidden){

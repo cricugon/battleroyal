@@ -93,6 +93,10 @@ test('La Bolea · las veinte parcelas siguen la pendiente y cambian de planta y 
  for(const plot of boleaPlots){
   const entry=worldPoint(plot,0,0),inside=worldPoint(plot,0,-1)
   const house=scene.children.find(n=>n.position.x===entry.x&&n.position.z===entry.z)
+  view.update(worldPoint(plot,0,1.5))
+  assert.equal(house.getObjectByName('closed').visible,true)
+  view.update({...worldPoint(plot,0,1.5),homePlot:plot.id})
+  assert.equal(house.getObjectByName('closed').visible,false)
   near(house.rotation.y,entry.yaw)
   near(house.position.y,ground(entry.x,entry.z)+threshold)
   const {x,z}=homeCell(items[0].cell),pos=worldPoint(plot,x,z)

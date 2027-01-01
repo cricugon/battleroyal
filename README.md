@@ -670,6 +670,12 @@ La piedra se usa para los muros y la madera para la cubierta y los acabados. Se 
 
 En **Decorar y visitar**, elige una planta y toca un mueble del inventario y una casilla. Puedes girarlo antes de colocar. Toca una pieza colocada para moverla, incluso a otra planta, o devolverla al inventario. La entrada queda abajo en el plano. El paso central y el garaje se mantienen libres. Al construir el garaje recuperas los muebles que ocupaban ese espacio. Para visitar otro piso, entra por la puerta, abre el mismo menú, selecciona la planta y pulsa **Ir a**.
 
+**La casa es zona segura**, incluido el garaje. El jardín y la calle están fuera de la zona protegida. Solo el propietario entra directamente y puede meter un vehículo en la cochera, sin acompañante.
+
+Para visitar a un vecino, acércate a pie a la puerta y pulsa **Llamar a la puerta**. Si está en casa, le aparecerá tu nombre y podrá **Abrir la puerta** o **Rechazar**. Espera junto a la entrada hasta que conteste. La llamada caduca en 30 segundos. Si acepta, entras en su planta. Desde **De visita** puedes cambiar de piso o salir. Solo el dueño puede construir y decorar.
+
+El permiso vale para una visita. Si sales, tendrás que volver a llamar. Si el propietario sale, se desconecta o vende la casa, las visitas vuelven a la entrada. Los permisos tampoco se conservan al reconectar.
+
 **La venta incluye la casa y todos los muebles que dejes colocados.** Guarda los que quieras conservar antes de publicar el anuncio. Mientras esté a la venta puedes consultar el plano. Retira el anuncio para volver a hacer obras o decorar.
 
 ### Cantera de El Horcajo

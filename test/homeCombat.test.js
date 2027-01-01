@@ -51,12 +51,13 @@ function encounter(){
   const q=worldPoint(plot,u,v)
   Object.assign(p,q,{y:ground(q.x,q.z),pitch:0,hp:100,dead:false,shieldUntil:0,homeFloor})
  }
- function attack(gun){
+ function attack(gun,allowed=true){
   match.now+=1200
   a.weapons=gun?[{id:'pistol',mag:12}]:[]
   a.slot=0
   const count=shots.length
   match.action(a,{type:'fire',yaw:a.yaw,pitch:-.29})
+  if(!allowed)return assert.equal(shots.length,count)
   assert.equal(shots.length,count+1)
   assert.equal(shots.at(-1)?.weapon,gun?'pistol':'fists')
  }
@@ -76,29 +77,32 @@ test('La Bolea · Echato ve la puerta abierta pero no ve a través de la piedra 
  assert.equal(visible(match,a,b),false)
 })
 
-for(const gun of [false,true])test('La Bolea · '+(gun?'las balas':'los golpes')+' respetan el tabique y no cruzan de planta',()=>{
+for(const gun of [false,true])test('La Bolea · zona segura ante '+(gun?'balas':'golpes')+' desde dentro y desde la calle',()=>{
  const {match,a,b,c,place,attack}=encounter()
- place(a,-2,-4.33)
- place(b,-2,-5.56)
- attack(gun)
- assert.equal(b.hp,100)
- place(a,0,-4.33)
- place(b,0,-5.56)
- attack(gun)
- assert.ok(b.hp<100)
- for(const floor of [-1,1,2]){
+ for(const floor of [-1,0,1,2]){
   place(a,0,-1,floor)
-  place(b,0,-1.6)
-  place(c,0,-2.3,floor)
-  assert.equal(match.publicState(a).homeFloor,floor)
-  assert.equal(match.privateState(a).homeFloor,floor)
-  attack(gun)
-  assert.equal(b.hp,100)
-  assert.ok(c.hp<100)
-  place(a,0,-1)
-  place(b,0,-2.3,floor)
-  place(c,3,-7)
-  attack(gun)
+  place(b,0,-1.6,floor)
+  place(c,0,.7)
+  assert.equal(match.publicState(a).homeFloor??0,floor)
+  assert.equal(match.privateState(a).homeFloor??0,floor)
+  attack(gun,false)
+  assert.equal(match.damage(a,c,'knife'),false)
+  assert.equal(match.damage(c,a,'knife'),false)
+  assert.equal(match.eliminate(b,null,'fall'),false)
   assert.equal(b.hp,100)
  }
+ place(a,0,.66)
+ place(b,0,-.57)
+ place(c,3,-7)
+ attack(gun)
+ assert.equal(b.hp,100)
+ place(a,3,-1)
+ attack(gun,false)
+ assert.equal(match.damage(a,b,'vehicle',b.life,{amount:100}),false)
+ const car={...worldPoint(boleaPlots[3],3,-2),hp:100}
+ assert.equal(match.harmCar(car,200,c),false)
+ place(a,0,2.1)
+ place(b,0,.85)
+ attack(gun)
+ assert.ok(b.hp<100,'La protección acaba al cruzar el umbral')
 })

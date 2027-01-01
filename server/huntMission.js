@@ -156,7 +156,7 @@ export class HuntMission{
   if(m.now<this.tryAgain)return
   this.tryAgain=m.now+750
   const actors=m.occupants()
-  const moved=inVega(car.x,car.z)?recoverOnTrack(car,run.phase,m.cars,actors):recoverMissionVehicle(car,m.cars,actors)
+  const moved=inVega(car.x,car.z)?recoverOnTrack(car,run.phase,m.cars,actors):recoverMissionVehicle(car,m.cars,actors,m.homes)
   if(!moved)return m.notice(p,'No hay espacio libre cerca')
   car.recoveredAt=m.now
   p.input=still()

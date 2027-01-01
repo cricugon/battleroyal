@@ -1,4 +1,4 @@
-import {createCars,missionVehicle,restoreCars} from '../shared/driving.js'
+import {createCars,garageBlocked,missionVehicle,restoreCars} from '../shared/driving.js'
 import {createMontero,monteroReturnMs} from '../shared/montero.js'
 
 export const abandonedCarMs=120000
@@ -86,6 +86,9 @@ export function applyPublicFleet(match,rows,now=match.now){
   if(![x,y,z,yaw,integrity].every(Number.isFinite))continue
   Object.assign(car,{x,y,z,yaw,integrity,...tripState(match,row)})
   for(const key of ['returnAt','radioStartedAt','farmer'])if(row[key]!=null)car[key]=row[key]
+  // Entre dos arranques puede haber cambiado la planta baja. Solo un
+  // coche que ya no cabe adelanta su vuelta a la plaza de origen.
+  if(garageBlocked(car,match.homes,x,z,yaw,null,true))car.returnAt=now
   if(reviveAt!=null){
    car.destroyed=true
    car.revive=Math.max(0,(reviveAt-now)/1000)

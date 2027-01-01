@@ -6,7 +6,7 @@ import {illustration} from './woodArt.js'
 import {navigate} from '../gamepadMenu.js'
 
 const number=n=>n.toLocaleString('es-ES')
-const floorTitle=n=>['Sótano','Planta baja','Primera planta','Segunda planta'][n+1]
+export const floorTitle=n=>['Sótano','Planta baja','Primera planta','Segunda planta'][n+1]
 const arrows=['↓','→','↑','←']
 const total=homePlans.reduce((sum,t)=>sum+t.price,0)
 const short={table:'Mesa',shelf:'Est.',showcase:'Vitr.',bed:'Cama',sofa:'Sofá'}

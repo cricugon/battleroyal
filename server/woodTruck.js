@@ -182,7 +182,7 @@ export function turnTruck(m,p){
  if(recoverySeconds(car,m.now))return {error:'Espera unos segundos antes de maniobrar.'}
  if(inVega(car.x,car.z)){
   if(!place(m,car,turnSpaces(car)))return {error:'No hay sitio para dar la vuelta. Busca un claro.'}
- }else if(!recoverMissionVehicle(car,m.cars,m.occupants()))return {error:'No hay sitio para maniobrar.'}
+ }else if(!recoverMissionVehicle(car,m.cars,m.occupants(),m.homes))return {error:'No hay sitio para maniobrar.'}
  car.recoveredAt=m.now
  p.input=still()
  m.seat(p,car)

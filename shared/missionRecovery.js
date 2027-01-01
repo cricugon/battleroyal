@@ -54,7 +54,7 @@ export function turnCupra(car,cars,actors){
 
 // En ambos modos se conserva la misma máquina, incluidos el daño y la carga.
 // El conductor y la misión los valida la simulación que recibe la acción.
-export function recoverVehicle(mission,car,now,cars,actors){
+export function recoverVehicle(mission,car,now,cars,actors,homes){
  if(!missionVehicle(car)||car.id!==mission?.carId||car.destroyed||
     ['intro','outro','done'].includes(mission.phase))return 'Vehículo no disponible'
  if(mission.kind==='forage'&&now-mission.started>=LIMIT_MS)return 'Tiempo agotado'
@@ -72,6 +72,6 @@ export function recoverVehicle(mission,car,now,cars,actors){
  const noSpace='No hay espacio libre cerca'
  if(now<retryAt.get(car))return noSpace
  retryAt.set(car,now+750)
- if(!recoverMissionVehicle(car,cars,actors))return noSpace
+ if(!recoverMissionVehicle(car,cars,actors,homes))return noSpace
  car.recoveredAt=now
 }

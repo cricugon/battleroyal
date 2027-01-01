@@ -125,7 +125,7 @@ export class MissionCars{
  recover(p,run,car){
   const m=this.match
   if(!car||p.vehicle!==car||car.driver!==p.id)return
-  const error=recoverVehicle(run,car,m.now,m.cars,m.occupants())
+  const error=recoverVehicle(run,car,m.now,m.cars,m.occupants(),m.homes)
   if(error)return m.notice(p,error)
   p.input=still()
   m.seat(p,car)

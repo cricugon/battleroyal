@@ -657,7 +657,7 @@ export async function game(socket,duel,accountId,openWallet){
  by('jump').onclick=jump
  by('swap').onclick=()=>cycleWeapon(1)
  function closest(){
-  if(me.vehicle||me.smoke||me.cinematic||safeZone(me)||p.fishing&&p.fishing.phase!=='boat')return null
+  if(me.vehicle||me.smoke||me.cinematic||safeZone(p)||p.fishing&&p.fishing.phase!=='boat')return null
   const fishing=fishingTrip()
   let best=null,score=Infinity
   for(const l of loot){
@@ -774,6 +774,13 @@ export async function game(socket,duel,accountId,openWallet){
   p.wallet=me.wallet
   p.vegaOwned=me.vegaOwned
   p.homePlot=me.homePlot
+  p.homeVisit=me.homeVisit
+  p.homeWaiting=me.homeWaiting
+  p.homeBell=me.homeBell
+  if(me.homeBell&&me.homeBell.id!==old?.homeBell?.id||me.homeWaiting&&!old?.homeWaiting){
+   knockSound(1)
+   setTimeout(()=>knockSound(1),175)
+  }
   p.homeFloor=me.homeFloor??0
   p.vegaRented=me.vegaRented
   p.vegaLeased=me.vegaLeased
@@ -1154,7 +1161,7 @@ export async function game(socket,duel,accountId,openWallet){
   const x=p.x,z=p.z
   if(!me.dead&&age<.34){
    const steps=Math.ceil(dt/.025)
-   for(let i=0;i<steps;i++)integrate(p,command,dt/steps,p.tunnel?null:fleet.blocked)
+   for(let i=0;i<steps;i++)integrate(p,command,dt/steps,p.tunnel||p.homeFloor?null:fleet.blocked)
   }
   // Corrections follow the same collision rules as walking. A large
   // discrepancy (e.g. after a suspended tab) resets the local prediction.
@@ -1170,7 +1177,7 @@ export async function game(socket,duel,accountId,openWallet){
    p.y=me.y;p.deck=me.deck??null;p.jump=me.jump;p.vy=me.vy
   }else if(error>.22||(!command.right&&!command.forward&&error>.014)){
    const t=1-Math.exp(-11*dt)
-   moveStep(p,dx*t,dz*t,p.tunnel?null:fleet.blocked)
+   moveStep(p,dx*t,dz*t,p.tunnel||p.homeFloor?null:fleet.blocked)
   }
   const syncJump=elevated
    ?me.vy>0&&!p.vy&&Math.abs(p.y-me.y)<.8

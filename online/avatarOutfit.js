@@ -7,7 +7,7 @@ import {fieldColors,paintEchato} from './echatoOutfit.js'
 // separate columns so a number never runs across the arms or reads backwards.
 const cloths=new Map(),cuts=new WeakMap()
 const privateCuts={
- builder:{cache:new WeakMap(),width:.24,depth:128},
+ builder:{cache:new WeakMap(),width:.12,depth:68},
  echato:{cache:new WeakMap(),width:.31,depth:160},
  caballista:{cache:new WeakMap(),width:.22,depth:103},
  tendero:{cache:new WeakMap(),width:.26,depth:124}

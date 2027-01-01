@@ -18,7 +18,7 @@ const up=new Vector3(0,1,0),normal=new Vector3()
 
 function worker(master){
  const person=makeAvatar(master?
-  {body:0,skin:2,hair:'echato',hairColor:5,outfit:'builder',glasses:3}:
+  {body:0,skin:2,hair:'echato',hairColor:2,outfit:'builder',glasses:3}:
   {body:0,skin:1,hair:1,hairColor:1,outfit:'labourer'})
  person.name=master?'Albañil':'Peón'
  person.children[0].scale.multiply(new Vector3(master?1.06:.92,master?.899:.924,master?1.071:.92))

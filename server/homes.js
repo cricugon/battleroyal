@@ -1,6 +1,8 @@
 import {ObjectId} from 'mongodb'
 import {lotById,onLot,homePlan,homeKinds,cellError,insideHome,worldPoint} from '../shared/homes.js'
 import {woodStock} from '../shared/woodStore.js'
+import {garageBlocked} from '../shared/driving.js'
+import {trailerPoint} from '../shared/woodTruck.js'
 import {materials} from './woodStore.js'
 import {annotate} from './wallet.js'
 
@@ -87,8 +89,14 @@ export function homeStore(users,match,syncCargo,place){
      if(!remaining)break
     }
     if(remaining)return state(row,'Faltan '+remaining+' de madera para la obra.')
-    if(match.cars.some(car=>insideHome(car,plot,plan.level)&&!insideHome(car,plot,current.level)))
-     return state(row,'Retira el vehículo que ocupa la zona de obra.')
+    const works={[key]:{level:plan.level,items:[]}}
+    if(match.cars.some(car=>{
+     if(insideHome(car,plot,plan.level)&&!insideHome(car,plot,current.level))return true
+     if(garageBlocked(car,works,car.x,car.z,car.yaw,key,true))return true
+     if(!car.woodTruck)return false
+     const {x,z}=trailerPoint(car)
+     return garageBlocked({trailerBody:true},works,x,z,car.trailerYaw??car.yaw,key,true)
+    }))return state(row,'Retira el vehículo o remolque que ocupa la zona de obra.')
     inc.stone=-plan.stone
     inc.coins=-plan.price
     guard.stone={$gte:plan.stone}

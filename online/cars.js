@@ -1,4 +1,4 @@
-import {createCars,drive,carBlocks,carInBounds,missionVehicle} from '../shared/driving.js'
+import {createCars,drive,carBlocks,carInBounds,garageBlocked,missionVehicle} from '../shared/driving.js'
 
 // Keep the clock running on the monotonic timer even if the device's
 // wall clock changes. The shortest reply is least affected by queuing.
@@ -126,7 +126,7 @@ export function onlineCars(duel=false){
     own=c
     if(age<.32){
      const actors=players.filter(p=>!p.vehicle&&!p.dead&&p.connected).concat(traffic||[])
-     drive(c,command,dt,cars,actors,undefined,duel,homes)
+     drive(c,command,dt,cars,actors,undefined,duel,homes,me.homePlot)
     }
    }
    // Follow server motion between updates. Stop extrapolating if the
@@ -137,7 +137,7 @@ export function onlineCars(duel=false){
    // Evitar que la extrapolación salte la cinta antes de que llegue la
    // siguiente posición del servidor, tanto en el arcén como en duelo.
    const x=q.x+Math.sin(yaw)*ahead,z=q.z+Math.cos(yaw)*ahead
-   const extrapolate=ahead&&carInBounds(c,x,z,duel)
+   const extrapolate=ahead&&carInBounds(c,x,z,duel)&&!garageBlocked(c,homes,x,z,yaw,q.homePlot)
    c.x+=((extrapolate?x:q.x)-c.x)*t
    c.z+=((extrapolate?z:q.z)-c.z)*t
    c.y+=(q.y-c.y)*t
