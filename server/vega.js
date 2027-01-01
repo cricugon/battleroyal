@@ -183,7 +183,7 @@ export async function setupVega(db,match,refreshWallet){
     if(q.action&&(p.jump||p.vault||p.smoke||p.deck!=null))return reply(invalid)
     const result=await gardens.field(id,q,p)
     if(q.action&&!result.error){
-     p.farmGesture={action:q.action,started:match.now}
+     p.farmGesture={action:q.action==='uproot'?'harvest':q.action,started:match.now}
      // La tierra se puede labrar, cavar y tapar en bucle. Solo cuentan
      // las labores confirmadas que gastan semilla o avanzan el cultivo.
      if(['sow','water','harvest'].includes(q.action))match.publicCoins?.work?.(p,q.action)

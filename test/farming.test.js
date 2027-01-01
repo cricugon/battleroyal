@@ -50,6 +50,47 @@ test('Huerta · ciclos, rebrotes, valor total de una semilla y recogida con la h
  }
 })
 
+test('Huerta · retirar una mata exige hoz, deja tierra sin labrar y respeta el riego de las demás',()=>{
+ const {act,farm,stock,sow,advance}=field()
+ sow(5)
+ sow(6)
+ assert.equal(act('dig',0),null)
+ assert.equal(act('dig',1),null)
+ assert.equal(act('open',0),null)
+ stock.tools.sickle=false
+ assert.match(act('uproot',5),/hoz/)
+ stock.tools.sickle=true
+ const before=structuredClone(stock)
+ assert.ok(act('harvest',5))
+ assert.ok(act('uproot',0))
+ assert.equal(act('uproot',5),null)
+ assert.equal(farm.cells[5],undefined)
+ assert.deepEqual(stock,before)
+ assert.ok(act('uproot',5))
+ advance(start+60000)
+ assert.equal(farm.cells[5],undefined)
+ assert.equal(farm.cells[6].watered,dayAt(start))
+ assert.equal(act('till',5,start+60000),null)
+ assert.ok(act('uproot',5,start+60000))
+})
+
+test('Huerta · si la mata madura antes de confirmar se conserva y solo se puede retirar el rebrote verde',()=>{
+ const {act,farm,stock,sow}=field()
+ sow(0,'tomato')
+ const {days,yield:units}=crops.tomato
+ for(let i=0;i<days;i++)assert.equal(act('water',0,start+i*day),null)
+ const now=start+days*day
+ assert.ok(!ready(farm.cells[0]))
+ assert.match(act('uproot',0,now),/madura/)
+ assert.ok(ready(farm.cells[0]))
+ assert.deepEqual(stock.produce,{})
+ assert.equal(act('harvest',0,now),null)
+ assert.equal(act('uproot',0,now),null)
+ assert.equal(farm.cells[0],undefined)
+ assert.deepEqual(stock.produce,{tomato:units})
+ assert.equal(stock.seeds.tomato,0)
+})
+
 test('Huerta · se pierde la mata tras tres días completos sin riego, también al volver sin conexión',()=>{
  const {act,farm,sow,advance}=field()
  sow(0)
@@ -67,6 +108,7 @@ test('Huerta · se pierde la mata tras tres días completos sin riego, también 
  assert.deepEqual(farm.cells[1],{type:'dry'})
  assert.deepEqual(farm.cells[2],{type:'dry'})
  assert.ok(act('water',1,start+4*day))
+ assert.ok(act('uproot',1,start+4*day))
  assert.equal(act('till',1,start+4*day),null)
  assert.equal(farm.cells[1].type,'soil')
  advance(start+365*day)

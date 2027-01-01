@@ -472,6 +472,7 @@ body.inVega #storeHint{bottom:calc(23% - 38px)}
 .vgSlots svg{width:55%;height:55%}
 .vgSlots i{position:absolute;bottom:2px;right:4px;font:14px/1 Cond,sans-serif}
 #vgWork [data-use]{min-width:160px;padding:8px 16px}
+#vgWork [data-use].vgConfirm{background:#a93520;color:#fff;border-color:#ffc4a0}
 .vgDot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6px;height:6px;background:white;box-shadow:0 0 0 1px #0009;border-radius:100%}
 .vgTarget .vgDot{background:#ffdc81}
 @media (max-width:980px),(max-height:540px){

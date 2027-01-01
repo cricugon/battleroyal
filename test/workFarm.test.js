@@ -61,6 +61,27 @@ test('XP · solo cuentan siembras, riegos y cortes confirmados, una vez por casi
  assert.deepEqual(awards,[[p.id,'sow',1],[p.id,'water',1],[p.id,'harvest',1]])
 })
 
+test('Vega · retirar una mata usa el gesto de la hoz sin dar XP, semillas ni cosecha',integration,async t=>{
+ const {p,match,awards,request}=await setup(t)
+ const field=(action,rev,index=0)=>request({type:'field',action,rev,index,crop:'beans'})
+ assert.ifError((await field('till',0)).error)
+ const sown=await field('sow',1)
+ assert.ifError(sown.error)
+ assert.ok((await field('uproot',1)).error)
+ assert.ok((await field('uproot',2,1)).error)
+ assert.equal(p.farmGesture.action,'sow')
+ const result=await field('uproot',2)
+ assert.ifError(result.error)
+ assert.equal(result.rev,3)
+ assert.equal(result.cell,null)
+ assert.deepEqual(result.inventory,sown.inventory)
+ assert.deepEqual(p.farmGesture,{action:'harvest',started:match.now})
+ assert.deepEqual(awards,[[p.id,'sow',1]])
+ const {farm}=await field()
+ assert.equal(farm.cells[0],undefined)
+ assert.equal(farm.cells[1].crop,'beans')
+})
+
 test('XP · cuenta la receta confirmada, sin premiar la práctica de Axel ni recolocar muebles',integration,async t=>{
  const {p,match,awards,request}=await setup(t)
  const wood=(op,kind,rev)=>request({type:'wood',op,kind,rev,cell:3,useStock:true})

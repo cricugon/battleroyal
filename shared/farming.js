@@ -4,7 +4,7 @@ import {furnitureAt} from './woodStore.js'
 export const tools={
  hoe:{name:'Azada',price:20,info:'Labra la tierra y retira las matas secas.'},
  can:{name:'Regadera',price:20,info:'Riega una mata al momento.'},
- sickle:{name:'Hoz',price:25,info:'Recoge una casilla madura.'},
+ sickle:{name:'Hoz',price:25,info:'Recoge la cosecha o retira matas sin madurar.'},
  shovel:{name:'Pala',price:30,info:'Cava y tapa regueras.'}
 }
 
@@ -136,8 +136,15 @@ export function workFarm(plot,farm,inventory,request,now){
    if(cell.watered===farm.day)return 'Esta mata ya tiene agua para hoy.'
    cell.watered=farm.day
    break
+  case 'uproot':
   case 'harvest':{
    if(!owned.sickle)return 'Necesitas una hoz.'
+   if(action==='uproot'){
+    if(cell?.type!=='crop')return 'Elige una mata para retirarla.'
+    if(ready(cell))return 'Esta mata ya está madura. Puedes cosecharla.'
+    delete cells[index]
+    break
+   }
    if(!ready(cell))return 'Aún no puedes cosechar esta casilla.'
    const spec=crops[cell.crop]
    produce[cell.crop]=(produce[cell.crop]??0)+spec.yield

@@ -33,6 +33,7 @@ test('Guías · ambos caminos explican el acuerdo y distinguen sus labores y pla
   }
  }
  assert.match(garden,/riego para el próximo corte/)
+ assert.match(garden,/Arrancar.*sin recibir frutos ni recuperar la semilla/)
  assert.match(garden,/Cómo hacer una reguera/)
  assert.match(garden,/Gallinas en la huerta/)
  assert.match(grain,/tiempo de maduración desde la siembra/)

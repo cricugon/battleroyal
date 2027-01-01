@@ -85,6 +85,7 @@ export function manual(){
  <div class="vgTools">${Object.entries(tools).map(([id,t])=>`<div><b>${icons[id]} ${t.name} · ${t.price}</b><br>${t.info}</div>`).join('')}</div>
  <p>Labra, elige una semilla y siembra. Riega ese mismo día. Cada medianoche en la España peninsular las matas regadas avanzan un día. Sin agua no avanzan y tras tres días completos seguidos sin riego se pierden. La lluvia del juego no sustituye al riego. Usa la azada para limpiar una mata seca.</p>
  <p>Apunta a una mata para ver su progreso y si está lista para cosechar. Sigue regándola si vas a tardar en recogerla. Usa la hoz casilla a casilla y vende los frutos en cualquiera de las dos tiendas. El porcentaje de rento solo se descuenta de los frutos cultivados en esa parcela.</p>
+ <p>Para liberar una casilla antes de tiempo, usa la <b>hoz</b> y pulsa <b>Arrancar</b>. Confirma sobre la misma mata o aparta la mira para cancelar. Pierdes la planta y sus próximos cortes, sin recibir frutos ni recuperar la semilla. La casilla queda libre para volver a labrar.</p>
  <h3>Calendario y precios en monedas</h3>
  <div class="vgTable"><table><thead><tr><th>Cultivo</th><th>Semilla</th><th>Días</th><th>Cortes</th><th>Rebrote</th><th>Frutos / corte</th><th>Venta / ud.</th><th>Total</th></tr></thead><tbody>
  ${Object.entries(crops).map(([id,t])=>`<tr><td>${icons[id]} ${t.name}</td><td>${t.price}</td><td>${t.days}</td><td>${t.harvests}</td><td>${t.regrow?t.regrow+' días':'—'}</td><td>${t.yield}</td><td>${t.sell}</td><td>${t.sell*t.yield*t.harvests}</td></tr>`).join('')}</tbody></table></div>
@@ -119,12 +120,13 @@ const actions={
  open:['Compuerta','M4 2V13M20 2V13M4 5H20V11H4ZM2 17Q5 14 9 17T16 17T22 17M2 21Q5 18 9 21T16 21T22 21']
 }
 const tasks=Object.keys(actions),seeds=Object.keys(crops)
+const immature=cell=>cell?.type==='crop'&&!ready(cell)
 const setText=(el,str)=>{if(el.textContent!==str)el.textContent=str}
 export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop,label}){
  let {farm,inventory,active}=data
  const plotLabel=plot.id+(data.rent?' · Rento '+data.rent.percent+' %':'')
  let action='till',crop=seeds.find(key=>inventory.seeds[key])||seeds[0]
- let index=null,busy=false,gesture,noticeUntil=0,nextTick=0
+ let index=null,busy=false,gesture,removal,noticeUntil=0,nextTick=0
  const root=document.createElement('div')
  root.id='vgWork'
  root.innerHTML=`<div class="vgSpot"><div></div><small></small></div>
@@ -145,6 +147,7 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   setText(hint,text)
  }
  function pick(key){
+  removal=null
   action=key
   for(const b of buttons){
    const task=b.dataset.task,tool=actions[task][2]
@@ -164,6 +167,9 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
  seed.onclick=changeSeed
  el('[data-stow]').onclick=stop
  const jobAt=i=>action==='open'&&farm.water?.path[0]===i?'close':action
+ function confirming(i,frame){
+  return removal?.index===i&&removal.rev===farm.rev&&frame-removal.start<6000
+ }
  async function work(){
   if(busy||gesture)return
   const i=aimedCell(p,plot)
@@ -172,11 +178,22 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   const job=jobAt(i),tool=actions[action][2],before=farm.cells[i]
   if(tool&&!inventory.tools[tool])return notice('Compra '+tools[tool].name.toLowerCase()+' en las tiendas por '+tools[tool].price+' monedas.',true)
   if(job==='sow'&&!inventory.seeds[crop])return notice('Sin semillas de '+crops[crop].name.toLowerCase()+'. Elige otra o compra en el pueblo.',true)
-  const move={job,i,start:performance.now(),duration:gestureMs(job)}
+  const start=performance.now(),uproot=job==='harvest'&&immature(before)
+  if(uproot){
+   if(!confirming(i,start)){
+    removal={index:i,rev:farm.rev,start}
+    noticeUntil=0
+    return
+   }
+   // Un doble clic involuntario no debe arrancar una mata.
+   if(start-removal.start<350)return
+  }
+  removal=null
+  const move={job,i,start,duration:gestureMs(job)}
   busy=true
   gesture=move
   try{
-   const r=await request({type:'field',plot:plot.id,action:job,index:i,crop,rev:farm.rev})
+   const r=await request({type:'field',plot:plot.id,action:uproot?'uproot':job,index:i,crop,rev:farm.rev})
    if(!root.isConnected)return
    if(!r.error){
     const delay=move.start+move.duration*.55-performance.now()
@@ -195,7 +212,7 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
     changed(farm);nextTick=0
    }
    if(r.error)return notice(r.error,true)
-   notice(job==='harvest'?'Has recogido '+crops[before.crop].name.toLowerCase()+' × '+crops[before.crop].yield:
+   notice(uproot?'Mata arrancada · Casilla libre':job==='harvest'?'Has recogido '+crops[before.crop].name.toLowerCase()+' × '+crops[before.crop].yield:
     ({open:'Agua en marcha · 30 s por casilla',close:'Reguera cerrada',till:'Tierra labrada',sow:'Semilla plantada · Riega hoy',water:'Regada por hoy',dig:'Reguera excavada',fill:'Cauce tapado'})[job])
   }catch{notice('No se pudo confirmar. Guarda los aperos y revisa la huerta.',true)}
   finally{busy=false}
@@ -217,20 +234,27 @@ export function fieldView(p,plot,data,{request,now,changed,zone,hands,touch,stop
   if(index==null)zone.aim(null)
   else zone.aim(plot,index)
   const job=jobAt(index),tool=actions[action][2]
+  const uproot=job==='harvest'&&index!=null&&immature(farm.cells[index])
+  if(removal&&(!uproot||!confirming(index,frame)))removal=null
   hands(enabled?(gesture?.job??(tool&&!inventory.tools[tool]?'inspect':job)):null,phase,frame/1000,plot,index)
   if(!enabled)return
   const key=label('pickup')||(touch?'':'E'),reload=label('reload')||(touch?'':'R')
   setText(seed,(reload?reload+' · ':'')+crops[crop].name+' × '+(inventory.seeds[crop]||0)+'  ›')
   const piece=index==null?null:furnitureAt(plot,farm,index)
-  setText(info,plotLabel+'  ·  '+(index==null?'Mira el suelo de cerca':piece?furniture[piece.kind].name:describe(farm.cells[index],farm.day)))
-  if(frame>=noticeUntil){
+  setText(info,removal?crops[farm.cells[index].crop].name+' · ¿Arrancar sin cosechar?':
+   plotLabel+'  ·  '+(index==null?'Mira el suelo de cerca':piece?furniture[piece.kind].name:describe(farm.cells[index],farm.day)))
+  if(removal){
+   hint.classList.add('vgProblem')
+   setText(hint,'Perderás el cultivo. Aparta la mira para cancelar.')
+  }else if(frame>=noticeUntil){
    hint.classList.remove('vgProblem')
    setText(hint,piece?'Guarda los aperos para abrir el mueble.':tool&&!inventory.tools[tool]?'Falta '+tools[tool].name.toLowerCase()+' · '+tools[tool].price+' monedas':
     action==='open'?'Usa la boca de la reguera junto al río':index==null?'Apunta a una casilla de tu huerta':
     'Fila '+(1+Math.floor(index/plot.cols))+' · Columna '+(1+index%plot.cols)+(index%plot.cols===0?' · Río':''))
   }
-  setText(use,(key?key+' · ':'')+(job==='open'?'Abrir reguera':job==='close'?'Cerrar reguera':actions[job][0]))
-  use.disabled=index==null||!!piece||busy||!!gesture
+  use.classList.toggle('vgConfirm',!!removal)
+  setText(use,(key?key+' · ':'')+(removal?'Confirmar':uproot?'Arrancar':job==='open'?'Abrir reguera':job==='close'?'Cerrar reguera':actions[job][0]))
+  use.disabled=index==null||!!piece||busy||!!gesture||!!removal&&frame-removal.start<350
   root.classList.toggle('vgTarget',index!=null)
  }
  function control(k){

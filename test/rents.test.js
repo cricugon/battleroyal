@@ -82,6 +82,24 @@ test('Rento · dos vecinos compiten por una huerta, solo uno firma y el dueño c
  assert.ifError((await farms.listSale(owner,{plot:garden,price:123})).error)
 })
 
+test('Rento · solo el inquilino puede retirar una mata y no se genera comisión',integration,async t=>{
+ const {owner,tenant,read,lease,edit,clock,farms}=await setup(t)
+ await lease(plots[0],0,20)
+ const plant={type:'crop',crop:'beans',day:dayAt(clock()),growth:1,watered:null,harvests:0}
+ await edit(tenant,{['farms.'+garden+'.cells.1']:plant,'farmStock.tools.sickle':true})
+ const {farm,inventory}=await farms.field(tenant,{plot:garden})
+ const q={plot:garden,action:'uproot',index:1,rev:farm.rev}
+ assert.ok((await farms.field(owner,q)).error)
+ const result=await farms.field(tenant,q)
+ assert.ifError(result.error)
+ assert.equal(result.rent.percent,20)
+ assert.equal(result.cell,null)
+ const account=await read(tenant)
+ assert.equal(account.rentProduce,undefined)
+ assert.deepEqual(account.farmStock,inventory)
+ assert.equal(compensation(plots[0],account.farms[garden],clock()),0)
+})
+
 test('Rento · anuncios caducados, términos inválidos, muebles y cosecha impiden cambiar de manos',integration,async t=>{
  const {owner,tenant,rents,read,list,farms,edit,clock}=await setup(t)
  const q=await list(plots[0])
